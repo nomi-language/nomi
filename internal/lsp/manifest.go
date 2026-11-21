@@ -170,9 +170,8 @@ func (s *Server) manifestDiagnostics(problems, err error) (map[string][]protocol
 }
 
 // manifestCompletion is what completes at pos in text, the nomi.toml at
-// uri: a std module's name inside a list of std names; inside
-// [effects.deps]' `go` or `go_in_tests`, each dependency whose code
-// binds Go; and as a key under [effects.self.modules] or
+// uri: a std module's name inside a list of std names; and as a key under
+// [effects.self.modules] or
 // [effects.deps.modules], each module of the project or dependency
 // with its whole entry, what its own files reach, as the fix of a missing
 // entry writes it (Reach.Entries, analysis.ModuleEntryText). The keys are
@@ -192,15 +191,6 @@ func (s *Server) manifestCompletion(uri, text string, pos protocol.Position) []p
 	switch list := at.list(); {
 	case isStdList(list):
 		names = effects.StdNames()
-	case list == analysis.ListDepsGo || list == analysis.ListDepsGoInTests:
-		kind = protocol.CompletionItemKindFolder
-		if r := reach(); r != nil {
-			for _, m := range r.ModuleReaches() {
-				if m.BindsGo && !analysis.ManifestListHolds(data, m.Path, at.table[0], at.table[1], at.key) {
-					names = append(names, m.Path)
-				}
-			}
-		}
 	case at.entryList() != "":
 		kind = protocol.CompletionItemKindFolder
 		if r := reach(); r != nil {
@@ -283,8 +273,8 @@ func manifestPlaceAt(text string, pos protocol.Position) manifestPlace {
 }
 
 // list is the effects list whose value holds the place, as a change
-// names it (analysis.ListSelfStd): a list of std names or of modules, or
-// one of analysis.EntryLists for an entry, whose module is the key. It is
+// names it (analysis.ListSelfStd): a list of std names, or one of
+// analysis.EntryLists for an entry, whose module is the key. It is
 // "" anywhere else.
 func (at manifestPlace) list() string {
 	switch strings.Join(at.table, ".") {
@@ -301,10 +291,6 @@ func (at manifestPlace) list() string {
 			return analysis.ListDepsStd
 		case "std_in_tests":
 			return analysis.ListDepsStdInTests
-		case "go":
-			return analysis.ListDepsGo
-		case "go_in_tests":
-			return analysis.ListDepsGoInTests
 		}
 	}
 	if list := at.entries(); list != "" && at.key != "" {

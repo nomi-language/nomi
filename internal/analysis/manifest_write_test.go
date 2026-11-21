@@ -15,10 +15,8 @@ const writeTestModule = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n"
 // per line, one above or on a name's line. A comment no key owns stays,
 // and so does a run of blank lines, unless removing a key leaves two runs
 // together. A key the table lacks is added after the keys it has, with no
-// comment. A flag keeps its line while its value stays, has its value
-// written again when it turns true, and goes when it turns false. A table
-// the file lacks goes after the one before it, or before the first the
-// file has.
+// comment. A table the file lacks goes after the one before it, or before
+// the first the file has.
 func TestWriteEffectTables_RulesForComments(t *testing.T) {
 	app := t.TempDir()
 	tight := func() *Effects {
@@ -50,9 +48,9 @@ func TestWriteEffectTables_RulesForComments(t *testing.T) {
 			"std_in_tests = [\"std::instant\"]  # the clock\n" + deps + mods,
 		c: withProcess,
 	}, {
-		name: "a list that no longer holds a name, and a flag turned false",
-		before: "[effects.self]\nstd = [\"std::fs\", \"std::io\"]\n# the clock\nstd_in_tests = [\"std::instant\"]\n\n# ours\ngo = true\n" +
-			"\n[effects.deps]\nentries_required = false\nstd = [\"std::fs\"]\n# theirs\ngo = [\"pg\"]\n" + mods,
+		name: "a list that no longer holds a name, and a list that goes",
+		before: "[effects.self]\nstd = [\"std::fs\", \"std::io\", \"std::net\"]\n# the clock\nstd_in_tests = [\"std::instant\"]\n" +
+			"\n[effects.deps]\nentries_required = false\nstd = [\"std::fs\"]\n# theirs\nstd_in_tests = [\"std::net\"]\n" + mods,
 		after: "[effects.self]\nstd = [\"std::fs\", \"std::io\"]\n# the clock\nstd_in_tests = [\"std::instant\"]\n" +
 			"\n[effects.deps]\nentries_required = false\nstd = [\"std::fs\"]\n" + mods,
 		c: tight(),
@@ -84,11 +82,6 @@ func TestWriteEffectTables_RulesForComments(t *testing.T) {
 		after: "[effects.self]\nstd = [ # all of it\n    \"std::fs\",\n    \"std::io\",\n    \"std::http\",\n    \"std::instant\",\n" +
 			"    \"std::process\",\n    \"std::random\",\n]\n",
 		c: &Effects{Self: &SelfEffects{Std: []string{"std::fs", "std::http", "std::instant", "std::io", "std::process", "std::random"}}},
-	}, {
-		name:   "flags",
-		before: "[effects.self]\nstd = []\ngo = false # none of ours\ngo_in_tests = false\n",
-		after:  "[effects.self]\nstd = []\ngo = false # none of ours\ngo_in_tests = true\n",
-		c:      &Effects{Self: &SelfEffects{Std: []string{}, GoInTests: true}},
 	}, {
 		name:   "a table added before the first the file has",
 		before: "[effects.deps]\n# the ceiling\nstd = [\"std::fs\"]\n",
@@ -199,19 +192,18 @@ func TestWriteEffectTables_SelfModules(t *testing.T) {
 	}
 }
 
-// EffectChanges names a table one side has and the other lacks, a
-// ceiling of no names one side has, and a flag that turns true or false,
-// besides the names each list gains and loses.
-func TestEffectChanges_TablesFlagsAndCeilings(t *testing.T) {
+// EffectChanges names a table one side has and the other lacks, and a
+// ceiling of no names one side has, besides the names each list gains and
+// loses.
+func TestEffectChanges_TablesAndCeilings(t *testing.T) {
 	to := &Effects{
-		Self: &SelfEffects{Std: []string{"std::io"}, Go: true},
+		Self: &SelfEffects{Std: []string{"std::io"}},
 		Deps: &DepsEffects{Std: []string{}, Modules: map[string][]string{"pure": {}}},
 	}
 	got := EffectChanges(&Effects{Deps: &DepsEffects{Modules: map[string][]string{}}}, to)
 	want := []EffectChange{
 		{Change: "add", List: ListSelf},
 		{Change: "add", List: ListSelfStd, Name: "std::io"},
-		{Change: "add", List: ListSelfGo, Name: "true"},
 		{Change: "add", List: ListDepsStd},
 		{Change: "add", List: ListDepsModules, Module: "pure"},
 	}

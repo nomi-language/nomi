@@ -69,8 +69,10 @@ func TestManifestDocument_Diagnostics(t *testing.T) {
 		{"a name listed twice", head + "std = [\"std::io\", \"std::fs\", \"std::io\"]\n", 6, "[effects.self] std lists std::io twice"},
 		{"a misspelled std name", head + "std = [\n    \"std::io\",\n    \"std::fz\",\n]\n", 8,
 			"[effects.self] std names std::fz, which is not a std module\nhelp: did you mean \"std::fs\"?"},
-		{"a module go.mod does not require", clean + "\n[effects.deps]\ngo = [\"example.com/nope\"]\n", 9,
-			"[effects.deps] go names example.com/nope, which is not a dependency of this project"},
+		{"a go key", clean + "\n[effects.deps]\ngo = [\"pricing\"]\n", 9,
+			"[effects.deps] has no key `go`; `std` and `std_in_tests` list the most effects any dependency may have"},
+		{"a module the project does not need", clean + "\n[effects.deps.modules]\n\"nope\" = []\n", 9,
+			"[effects.deps.modules] names nope, which is not a dependency of this project"},
 		{"the project's own path", clean + "\n[effects.deps.modules]\n\"app\" = []\n", 9,
 			"[effects.deps.modules] names app, which is this project"},
 		{"a dependency with no entry", clean + "\n[effects.deps]\nentries_required = true\n", 9,
@@ -137,7 +139,7 @@ func TestManifestCompletion(t *testing.T) {
 		t.Skip("lowers the stdlib; -short")
 	}
 	text := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n[effects.self]\nstd = [\"std::io\", ]\nstd_in_tests = [\"std::f\"]\n\n" +
-		"[effects.deps]\nstd = []\ngo = []\ngo_in_tests = [\"textkit\", ]\n\n[effects.deps.modules]\n\"pricing\" = []\n\n"
+		"[effects.deps]\nstd = []\nentries_required = false\n# not a list: \"textkit\", \n\n[effects.deps.modules]\n\"pricing\" = []\n\n"
 	app := completionProject(t, text)
 	uri := fileuri.FromPath(filepath.Join(app, "nomi.toml"))
 	s := NewServer()
@@ -350,23 +352,21 @@ func TestManifestDocument_NoUnusedNamesWhileAProgramDoesNotCheck(t *testing.T) {
 	}
 }
 
-// A hover on a dependency's path in nomi.toml, in [effects.deps]' go
-// and as a key under [effects.deps.modules], shows what its own files
-// reach, as `nomi add` prints it.
+// A hover on a dependency's name in nomi.toml, as a key under
+// [effects.deps.modules], shows what its own files reach, as `nomi add`
+// prints it.
 func TestManifestDocument_ModuleHover(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
-	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\ngo = [\"pricing\"]\n\n" +
+	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\n\n" +
 		"[effects.deps.modules]\n\"pricing\" = [\"std::fs\"]\n"
 	app := manifestProject(t, manifest)
 	uri := fileuri.FromPath(filepath.Join(app, "nomi.toml"))
 	s := NewServer()
 	want := "```text\npricing\n  std::fs\n```"
-	for _, line := range []int{6, 9} {
-		if got := manifestHoverText(t, s, uri, manifestAt(t, manifest, line, `"pricing"`)); got != want {
-			t.Errorf("hover on the module's path at line %d says\n%s\nwant\n%s", line, got, want)
-		}
+	if got := manifestHoverText(t, s, uri, manifestAt(t, manifest, 8, `"pricing"`)); got != want {
+		t.Errorf("hover on the module's name says\n%s\nwant\n%s", got, want)
 	}
 	if got := manifestHoverText(t, s, uri, manifestAt(t, manifest, 3, `"main"`)); got != "" {
 		t.Errorf("hover on an entry point says %q; want nothing", got)

@@ -61,9 +61,8 @@ type shownSite struct {
 	line, col, endLine, endCol int
 }
 
-// Reached loads the program at path as Check does, a program with Go
-// bindings among them (their Go is neither built nor run), holds it to no
-// list, and answers what it reaches (Program.Reach). The errors are
+// Reached loads the program at path as Check does, holds it to no list,
+// and answers what it reaches (Program.Reach). The errors are
 // Check's, but for the lists' own.
 func Reached(path string, opts ...Option) (*Reach, error) {
 	abs, err := filepath.Abs(path)
@@ -187,7 +186,7 @@ func (r *Reach) NotAllowed(lists *Effects) []NotAllowed {
 	var out []NotAllowed
 	seen := map[string]bool{}
 	for _, w := range r.Walks {
-		for _, n := range notAllowedBy(w.Calls, w.Tests, lists, r.declared, r.Project) {
+		for _, n := range notAllowedBy(w.Calls, w.Tests, lists, r.declared) {
 			key := fmt.Sprint(n.Site, "\x00", n.Name)
 			if !seen[key] {
 				seen[key] = true
@@ -251,14 +250,14 @@ type WhyCall struct {
 }
 
 // Why is each call the walks reach that has the effect name, a std name
-// (`std::fs`) or a `go:` name, or, for a dependency by its name in the program, that its
+// (`std::fs`), or, for a dependency by its name in the program, that its
 // files make, or, for a module of the project by its import path
 // (`pricing`), that its files make, once per site and name, in the walks'
 // order: what `nomi effects --why name` prints. A name nothing has
 // is an error that names the effects the walks find and the modules their
 // code comes from.
 func (r *Reach) Why(name string) ([]WhyCall, error) {
-	byName := strings.HasPrefix(name, "std::") || effects.BindsGo(name)
+	byName := strings.HasPrefix(name, "std::")
 	var found []WhyCall
 	seen := map[string]bool{}
 	var names []string
@@ -299,7 +298,7 @@ func (r *Reach) Why(name string) ([]WhyCall, error) {
 // the call has), and how it is reached. With limit above 0 it prints at
 // most limit calls and a line counting the rest.
 func (r *Reach) WriteWhy(w io.Writer, name string, calls []WhyCall, limit int) {
-	byName := strings.HasPrefix(name, "std::") || effects.BindsGo(name)
+	byName := strings.HasPrefix(name, "std::")
 	verb, has := "have", "have effects"
 	if len(calls) == 1 {
 		verb, has = "has", "has an effect"
@@ -381,10 +380,6 @@ type ModuleReach struct {
 	// of them only the tests have.
 	Std          []string `json:"std"`
 	StdTestsOnly []string `json:"std_tests_only"`
-	// BindsGo reports that the module's files bind Go in calls the walks
-	// reach, and GoTestsOnly that only the tests reach them.
-	BindsGo     bool `json:"binds_go"`
-	GoTestsOnly bool `json:"go_tests_only,omitempty"`
 }
 
 // ModuleReaches is the effects each dependency the programs' code comes
@@ -420,8 +415,7 @@ func (r *Reach) EntryReaches(list string) []ModuleReach {
 		}
 		return c.Module, c.Module != ""
 	}
-	// fromMain is each module and std name, or "go" for a Go binding,
-	// that a walk from main reaches.
+	// fromMain is each module and std name that a walk from main reaches.
 	type key struct{ module, name string }
 	fromMain := map[key]bool{}
 	for _, w := range r.Walks {
@@ -431,14 +425,11 @@ func (r *Reach) EntryReaches(list string) []ModuleReach {
 				continue
 			}
 			u := use(k)
-			name := c.Name
-			if effects.BindsGo(c.Name) {
-				u.BindsGo, name = true, "go"
-			} else if !slices.Contains(u.Std, c.Name) {
+			if !slices.Contains(u.Std, c.Name) {
 				u.Std = append(u.Std, c.Name)
 			}
 			if !w.Tests {
-				fromMain[key{u.Path, name}] = true
+				fromMain[key{u.Path, c.Name}] = true
 			}
 		}
 	}
@@ -450,7 +441,6 @@ func (r *Reach) EntryReaches(list string) []ModuleReach {
 				u.StdTestsOnly = append(u.StdTestsOnly, n)
 			}
 		}
-		u.GoTestsOnly = u.BindsGo && !fromMain[key{u.Path, "go"}]
 		out = append(out, *u)
 	}
 	slices.SortFunc(out, func(a, b ModuleReach) int { return strings.Compare(a.Path, b.Path) })
@@ -459,7 +449,7 @@ func (r *Reach) EntryReaches(list string) []ModuleReach {
 
 // WriteModuleReach prints, under a dependency's name, indented by indent, the
 // effects its own files have: its std names, with (tests only) on those
-// only the tests have, and whether it binds Go, or no effects.
+// only the tests have, or no effects.
 func WriteModuleReach(w io.Writer, indent string, u ModuleReach) {
 	var names []string
 	for _, n := range u.Std {
@@ -468,17 +458,11 @@ func WriteModuleReach(w io.Writer, indent string, u ModuleReach) {
 		}
 		names = append(names, n)
 	}
-	if len(names) > 0 {
-		fmt.Fprintln(w, effects.Wrapped(indent, names))
-	}
-	switch {
-	case u.BindsGo && u.GoTestsOnly:
-		fmt.Fprintln(w, indent+"binds Go (tests only)")
-	case u.BindsGo:
-		fmt.Fprintln(w, indent+"binds Go")
-	case len(names) == 0:
+	if len(names) == 0 {
 		fmt.Fprintln(w, indent+"no effects")
+		return
 	}
+	fmt.Fprintln(w, effects.Wrapped(indent, names))
 }
 
 // callCount is "1 call" or "n calls".

@@ -226,7 +226,7 @@ func answers(t *testing.T, s *Server, p storedProject, key string, every int) []
 		hover := func() {
 			h, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: at})
 			add("hover "+where, h, err)
-			if h != nil && (strings.Contains(out[len(out)-1], "Has effects: `") || strings.Contains(out[len(out)-1], "Binds Go: `")) &&
+			if h != nil && strings.Contains(out[len(out)-1], "Has effects: `") &&
 				(i > 0 && lexed[i-1].Type == token.FN || strings.Contains(out[len(out)-1], " through `")) {
 				functionReachHovers.Add(1)
 			}

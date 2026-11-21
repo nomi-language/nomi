@@ -112,7 +112,7 @@
 // nomi.toml's text (WriteEffectTables, over ManifestTableLayout):
 // `nomi effects --write`, which writes the tightest tables, and the
 // fix of an effect-not-allowed error (AllowEffects), which adds
-// one name or sets one flag. The two tables of entries (EntryLists) are
+// one name. The two tables of entries (EntryLists) are
 // read, compared and written by the same code, given which table
 // (Effects.Entries, SetEntry). Both keep every line outside the four
 // tables, and the

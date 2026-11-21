@@ -257,7 +257,7 @@ func TestWithEffects_NamesThatAreNotNames(t *testing.T) {
 	}{
 		{[]string{"std::fss"}, `vmhost.WithEffects names std::fss, which is not a std module (did you mean "std::fs"?)`},
 		{[]string{"fs"}, `vmhost.WithEffects: "fs" is not a std module; write one as an import does, such as "std::fs"`},
-		{[]string{"go:strings"}, `vmhost.WithEffects: "go:strings" names a Go package; Go is allowed by module, not by package: pass the module that binds it to vmhost.WithGo`},
+		{[]string{"go:strings"}, `vmhost.WithEffects: "go:strings" is not a std module; write one as an import does, such as "std::fs"`},
 		{[]string{"host:nothing"}, "vmhost.WithEffects names host:nothing, which no table passed with vmhost.WithHosts answers (no table is passed with vmhost.WithHosts)"},
 		{[]string{"std::io", "std::io"}, "vmhost.WithEffects lists std::io twice"},
 	}

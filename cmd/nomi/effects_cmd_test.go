@@ -56,14 +56,10 @@ const effectsApp = effectsModule + "\n[dependencies]\npricing = { dir = \"../pri
 const effectsReached = `self: app
   std            std::io
   std_in_tests   std::instant
-  go             false
-  go_in_tests    false
 
 deps
   std            std::fs
   std_in_tests   (none)
-  go             (none)
-  go_in_tests    (none)
   modules
     pricing
       std::fs
@@ -181,14 +177,14 @@ func TestEffects_CommandComparesWithTheTable(t *testing.T) {
 
 // --write changes only the lines of the three tables, from each header to
 // its last key: comments around them, other tables, a table named for a
-// required module, entries_required, and a flag that keeps its value
-// stay as they were. A list that changes keeps the names it still holds
-// in its order, then the new ones, and the comment on its line; a key the
-// file lacks goes after the keys it has.
+// required module and entries_required stay as they were. A list that
+// changes keeps the names it still holds in its order, then the new ones,
+// and the comment on its line; a key the file lacks goes after the keys it
+// has.
 func TestEffects_WriteKeepsTheRestOfNomiToml(t *testing.T) {
 	before := "# The app.\n[module]\nname = \"app\"   # its name\nentry_points = [\"main\"]\n\n" +
 		"[dependencies]\npricing = { dir = \"../pricing\" }\npure = { dir = \"../pure\" }\n\n" +
-		"# What it may reach.\n[effects.self]\nstd = [\"std::io\", \"std::net\"]  # too many\ngo = false # none of ours\n\n" +
+		"# What it may reach.\n[effects.self]\nstd = [\"std::io\", \"std::net\"]  # too many\n\n" +
 		"# The tables of the tools.\n[pricing]\nrates = \"rates.csv\"\n\n" +
 		"[effects.deps]\nentries_required = true # every dependency\nstd = []\n\n" +
 		"[effects.deps.modules]\n\"pricing\" = []\n# trailing comment\n"
@@ -203,7 +199,7 @@ func TestEffects_WriteKeepsTheRestOfNomiToml(t *testing.T) {
 	}
 	want := "# The app.\n[module]\nname = \"app\"   # its name\nentry_points = [\"main\"]\n\n" +
 		"[dependencies]\npricing = { dir = \"../pricing\" }\npure = { dir = \"../pure\" }\n\n" +
-		"# What it may reach.\n[effects.self]\nstd = [\"std::io\"]  # too many\ngo = false # none of ours\nstd_in_tests = [\"std::instant\"]\n\n" +
+		"# What it may reach.\n[effects.self]\nstd = [\"std::io\"]  # too many\nstd_in_tests = [\"std::instant\"]\n\n" +
 		"# The tables of the tools.\n[pricing]\nrates = \"rates.csv\"\n\n" +
 		"[effects.deps]\nentries_required = true # every dependency\nstd = [\"std::fs\"]\n\n" +
 		"[effects.deps.modules]\n\"pricing\" = [\"std::fs\"]\n\"pure\" = []\n# trailing comment\n"
@@ -292,8 +288,7 @@ func annotatedProject(t *testing.T, reports bool) string {
 // --write keeps the comments of the tables it changes: the annotated
 // example the program needs all of is current and stays byte for byte; an
 // entry the program no longer needs goes with its comment, leaving the
-// rest as they were; and an entry written new has no comment, since go
-// under [effects.deps] says which dependencies bind Go.
+// rest as they were; and an entry written new has no comment.
 func TestEffects_WriteKeepsComments(t *testing.T) {
 	app := annotatedProject(t, true)
 	if r := runNomiIn(t, app, "off", "effects", "--write"); r.exit != 0 || r.stdout != "nomi.toml's [effects] tables are current\n" {
@@ -327,9 +322,9 @@ func TestEffects_WriteKeepsComments(t *testing.T) {
 	}
 }
 
-// --format json gives the same facts as data: self's lists and flags,
-// deps' lists with each dependency's std names, those only tests reach,
-// and whether it binds Go, and how nomi.toml's tables differ.
+// --format json gives the same facts as data: self's lists, deps' lists
+// with each dependency's std names and those only tests reach, and how
+// nomi.toml's tables differ.
 func TestEffects_CommandJSON(t *testing.T) {
 	app := effectsProject(t, effectsApp+"\n[effects.self]\nstd = [\"std::io\"]\n")
 	r := runNomiIn(t, app, "off", "effects", "--format", "json")
@@ -341,12 +336,11 @@ func TestEffects_CommandJSON(t *testing.T) {
 		t.Fatalf("the output is not JSON: %v\n%s", err, r.stdout)
 	}
 	if got.Project != "app" || strings.Join(got.Self.Std, " ") != "std::io" || strings.Join(got.Self.StdInTests, " ") != "std::instant" ||
-		got.Self.Go || got.Self.GoInTests || strings.Join(got.Deps.Std, " ") != "std::fs" || len(got.Deps.StdInTests) != 0 ||
-		len(got.Deps.Go) != 0 || len(got.Deps.GoInTests) != 0 || got.Written {
+		strings.Join(got.Deps.Std, " ") != "std::fs" || len(got.Deps.StdInTests) != 0 || got.Written {
 		t.Errorf("lists: %+v", got)
 	}
 	if m := got.Deps.Modules; len(m) != 2 || m[0].Path != "pricing" || strings.Join(m[0].Std, " ") != "std::fs" ||
-		len(m[0].StdTestsOnly) != 0 || m[0].BindsGo || m[1].Path != "pure" || len(m[1].Std) != 0 {
+		len(m[0].StdTestsOnly) != 0 || m[1].Path != "pure" || len(m[1].Std) != 0 {
 		t.Errorf("modules: %+v", m)
 	}
 	wantChanges := []analysis.EffectChange{
@@ -359,7 +353,7 @@ func TestEffects_CommandJSON(t *testing.T) {
 	if got.Table == nil || got.Table.Refused != 1 || fmt.Sprint(got.Table.Changes) != fmt.Sprint(wantChanges) {
 		t.Errorf("table: %+v", got.Table)
 	}
-	for _, field := range []string{`"self": {`, `"deps": {`, `"std_tests_only"`, `"binds_go"`, `"declared_less": []`, `"problems": []`} {
+	for _, field := range []string{`"self": {`, `"deps": {`, `"std_tests_only"`, `"declared_less": []`, `"problems": []`} {
 		if !strings.Contains(r.stdout, field) {
 			t.Errorf("the output has no %s:\n%s", field, r.stdout)
 		}

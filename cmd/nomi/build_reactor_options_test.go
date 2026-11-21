@@ -108,7 +108,7 @@ func TestBuildCommand_ReactorLoadsAndCallsWithOptions(t *testing.T) {
 		`allow: error:nomi_load_with has no option "allow"; its options are "std", "host" and "timeout_ms"`,
 		`not an object: error:nomi_load_with: the options must be one JSON object, such as {"std": ["std::io"], "host": ["lookup"], "timeout_ms": 500}`,
 		`std not an array: error:nomi_load_with: "std" must be an array of std names, such as ["std::io"]; [] allows nothing`,
-		`a go name: error:nomi_load_with's "std": "go:example.com/pkg" names a Go package; a compiled program records no Go import path`,
+		`a go name: error:nomi_load_with's "std": "go:example.com/pkg" is not a std module`,
 		`a misformed name: error:nomi_load_with's "std": "files" is not a std module`,
 		`a misspelled name: error:nomi_load_with's "std" names std::fss, which is not a std module (did you mean "std::fs"?)`,
 		`a host name in std: error:nomi_load_with: "std" holds std names, and host:lookup is a host function; list its key, "lookup", in "host"`,

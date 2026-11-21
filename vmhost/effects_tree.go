@@ -81,7 +81,7 @@ func (r *Reach) Trees() []CallTree {
 		}
 		var standings []standing
 		if r.Lists != nil {
-			standings = standingsOf(w.Calls, w.Tests, r.Lists, r.declared, r.Project)
+			standings = standingsOf(w.Calls, w.Tests, r.Lists, r.declared)
 		}
 		funcs := map[*vm.CallNode]*TreeFunc{}
 		var conv func(n *vm.CallNode) *TreeFunc
