@@ -54,7 +54,7 @@ type stdState struct {
 // stateBootWhy is one entry of stdBootWhys.
 type stateBootWhy struct {
 	fd  *ast.FuncDef
-	why bootCall
+	why BootCallFact[*ast.FuncDef]
 }
 
 const (
@@ -163,7 +163,7 @@ func encodeStdState(s StdState, dir string, rec *stateRecording) (data []byte, e
 	}
 	stdBootWhys.Range(func(k, v any) bool {
 		if fd := k.(*ast.FuncDef); fds[fd] {
-			st.whys = append(st.whys, stateBootWhy{fd: fd, why: v.(bootCall)})
+			st.whys = append(st.whys, stateBootWhy{fd: fd, why: v.(BootCallFact[*ast.FuncDef])})
 		}
 		return true
 	})
