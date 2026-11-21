@@ -23,8 +23,9 @@ import (
 // which the compiler's module does not: `go mod download` in sqlkit, whose
 // module graph holds both drivers through migrate, puts it in the Go module
 // cache first, from the network when the cache lacks it. The postgres
-// driver is Nomi alone. The postgres, migrate and jobs runs skip where
-// postgres.scratch() cannot start a server. Every case must pass.
+// driver and markdown are Nomi alone. The postgres, migrate and jobs runs
+// skip where postgres.scratch() cannot start a server. Every case must
+// pass.
 func TestLibModules(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; builds the sqlite driver's runner; -short")
@@ -102,22 +103,8 @@ func TestLibModules(t *testing.T) {
 			t.Fatalf("go test ./... in lib/sql/sqlite: %v\n%s", err, out)
 		}
 	})
-	markdownDir := filepath.Join(root, "lib", "markdown")
 	t.Run("markdown", func(t *testing.T) {
-		download := exec.Command("go", "mod", "download")
-		download.Dir = markdownDir
-		if out, err := download.CombinedOutput(); err != nil {
-			t.Fatalf("go mod download in lib/markdown: %v\n%s", err, out)
-		}
 		passes(t, root, "test", filepath.Join("lib", "markdown"))
-	})
-	t.Run("markdown's Go tests", func(t *testing.T) {
-		cmd := exec.Command("go", "test", "-count=1", "./...")
-		cmd.Dir = markdownDir
-		cmd.Env = os.Environ()
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("go test ./... in lib/markdown: %v\n%s", err, out)
-		}
 	})
 	imageDir := filepath.Join(root, "lib", "image")
 	t.Run("image", func(t *testing.T) {

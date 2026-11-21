@@ -158,7 +158,7 @@
 // A release runs, tests and builds a project whose Go bindings all belong
 // to first-party lib/ modules without Go (libprebuilt.go says how). `go run
 // ./internal/ffirun/libgen` (GenerateLibMains, over libModules: image,
-// markdown, sql/sqlite, sql/sqlkit) writes
+// sql/sqlite, sql/sqlkit) writes
 // the wrapper and runner a project of all of them would build into
 // librunners/nomi-lib and librunners/nomi-vm-lib. librunners/ is a nested
 // module requiring the compiler and those modules by directory, with its
