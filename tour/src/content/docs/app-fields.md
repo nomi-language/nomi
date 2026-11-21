@@ -592,7 +592,7 @@ end
 If `server.boot` returns `Err("DATABASE_PATH is not set")` for an empty
 `Startup`, `nomi test` reports:
 
-```text
+```console
 FAIL server_test.nomi :: without a database path / never gets this far
   line 2: test returned early
     boot server.boot(Startup{})
