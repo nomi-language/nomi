@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 87
-declared-cases 1136
+declared-cases 1139
 failing 0
 C actors
 E 0
@@ -1137,15 +1137,18 @@ T test result: ok. 3 passed, 0 failed
 T
 C passwords
 E 0
-N 6
-H d9886f6465b4c56bea9e357e098029f9fe07e58bc4e17834ba6f13be9e43ccab
-T ok <root>/std/passwords.nomi :: hash //! test lines 152-161
-T ok <root>/std/passwords.nomi :: verify //! test lines 172-185
-T ok <root>/std/passwords.nomi :: needs_rehash //! test lines 206-211
-T ok <root>/std/passwords.nomi :: algorithm //! test lines 225-229
-T ok <root>/std/passwords.nomi :: impl / parse //! test lines 258-267
-T ok <root>/std/passwords.nomi :: impl / int_param //! test lines 315-319
-T test result: ok. 6 passed, 0 failed
+N 9
+H 7f99570463bd6d7f99936770eee3c318ee6b42785a9ccf3e1ab7e23c2e79bd91
+T ok <root>/std/passwords.nomi :: Argon2id //! test lines 163-186
+T ok <root>/std/passwords.nomi :: Scrypt //! test lines 339-358
+T ok <root>/std/passwords.nomi :: Bcrypt //! test lines 497-521
+T ok <root>/std/passwords.nomi :: hash //! test lines 558-567
+T ok <root>/std/passwords.nomi :: verify //! test lines 578-591
+T ok <root>/std/passwords.nomi :: needs_rehash //! test lines 612-617
+T ok <root>/std/passwords.nomi :: algorithm //! test lines 631-635
+T ok <root>/std/passwords.nomi :: impl / parse //! test lines 664-673
+T ok <root>/std/passwords.nomi :: impl / int_param //! test lines 721-725
+T test result: ok. 9 passed, 0 failed
 T
 C path
 E 0

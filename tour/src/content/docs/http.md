@@ -589,7 +589,9 @@ stored = passwords.hash(form.password)?
 if passwords.verify(form.password, user.password_hash) == Ok(True) then ...
 ```
 
-Argon2id and bcrypt are in the `lib/password_hashers` module. For an
+Pass `hasher: Argon2id{}` to hash with Argon2id instead. `Scrypt` and
+`Bcrypt` are there too, and `verify` takes the list of hashers whose
+hashes the app may hold. For an
 API whose clients send a bearer token instead of a cookie,
 [std::jwt](/reference/jwt/) signs and checks JSON Web Tokens.
 

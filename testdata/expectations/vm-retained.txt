@@ -5367,19 +5367,37 @@ std/parse.nomi:ParseFields.field_texts for Unit	ran
 std/parse.nomi:ParseFields.parse_fields for Unit	ran
 std/parse.nomi:read_fields	ran
 std/parse.nomi:write_fields	ran
+std/passwords.nomi:Debug.inspect for Argon2Params	ran
+std/passwords.nomi:Debug.inspect for Argon2id	ran
+std/passwords.nomi:Debug.inspect for Bcrypt	ran
 std/passwords.nomi:Debug.inspect for Pbkdf2	ran
 std/passwords.nomi:Debug.inspect for Phc	ran
+std/passwords.nomi:Debug.inspect for Scrypt	ran
+std/passwords.nomi:Debug.inspect for ScryptParams	ran
 std/passwords.nomi:Display.to_string for Phc	ran
+std/passwords.nomi:PasswordHasher.hash for Argon2id	ran
+std/passwords.nomi:PasswordHasher.hash for Bcrypt	ran
 std/passwords.nomi:PasswordHasher.hash for Pbkdf2	ran
+std/passwords.nomi:PasswordHasher.hash for Scrypt	ran
+std/passwords.nomi:PasswordHasher.needs_rehash for Argon2id	ran
+std/passwords.nomi:PasswordHasher.needs_rehash for Bcrypt	ran
 std/passwords.nomi:PasswordHasher.needs_rehash for Pbkdf2	ran
+std/passwords.nomi:PasswordHasher.needs_rehash for Scrypt	ran
+std/passwords.nomi:PasswordHasher.recognizes for Argon2id	ran
+std/passwords.nomi:PasswordHasher.recognizes for Bcrypt	ran
 std/passwords.nomi:PasswordHasher.recognizes for Pbkdf2	ran
+std/passwords.nomi:PasswordHasher.recognizes for Scrypt	ran
+std/passwords.nomi:PasswordHasher.verify for Argon2id	ran
+std/passwords.nomi:PasswordHasher.verify for Bcrypt	ran
 std/passwords.nomi:PasswordHasher.verify for Pbkdf2	ran
+std/passwords.nomi:PasswordHasher.verify for Scrypt	ran
 std/passwords.nomi:Pbkdf2.length default	ran
 std/passwords.nomi:Pbkdf2.salt_length default	ran
 std/passwords.nomi:Phc.int_param	ran
 std/passwords.nomi:Phc.param	ran
 std/passwords.nomi:Phc.parse	ran
 std/passwords.nomi:algorithm	ran
+std/passwords.nomi:argon2_params	ran
 std/passwords.nomi:b64	ran
 std/passwords.nomi:digits	ran
 std/passwords.nomi:hash	ran
@@ -5388,6 +5406,8 @@ std/passwords.nomi:needs_rehash	ran
 std/passwords.nomi:needs_rehash default 2	ran
 std/passwords.nomi:parse_params	ran
 std/passwords.nomi:pbkdf2_id	ran
+std/passwords.nomi:scrypt_key	ran
+std/passwords.nomi:scrypt_params	ran
 std/passwords.nomi:verify	ran
 std/passwords.nomi:verify default 3	ran
 std/path.nomi:base	ran

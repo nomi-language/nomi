@@ -326,6 +326,25 @@ func tomlCases() map[string][]argSet {
 	}
 }
 
+// passwordsCases covers std::passwords' kernels: the reference
+// implementation's Argon2id and RFC 7914's scrypt vectors, parameters
+// x/crypto refuses, bcrypt's "U*U" vector and a malformed hash, and a fresh
+// bcrypt hash by shape, since its salt is random.
+func passwordsCases() map[string][]argSet {
+	b := func(text string) any { return rt.Bytes(text) }
+	const uu = "$2a$05$CCCCCCCCCCCCCCCCCCCCC.E5YPO9kmyuRGyh0XouQYb4YMJKvyOeW"
+	return map[string][]argSet{
+		"passwords/host.argon2id": sets(a(b("password"), b("somesalt"), i(2), i(256), i(1), i(32)),
+			a(b("password"), b("somesalt"), i(2), i(256), i(2), i(32))),
+		"passwords/host.scrypt": sets(a(b(""), b(""), i(4), i(1), i(1), i(64)),
+			a(b("x"), b("y"), i(4), i(32768), i(32768), i(32))),
+		"passwords/host.bcrypt_hash": {{args: a(b("hunter2"), i(4)), shapeOnly: true},
+			{args: a(b(strings.Repeat("x", 73)), i(4))}},
+		"passwords/host.bcrypt_verify": sets(a(b("U*U"), s(uu)), a(b("U*V"), s(uu)), a(b("x"), s("not bcrypt"))),
+		"passwords/host.bcrypt_cost":   sets(a(s(uu)), a(s("not bcrypt"))),
+	}
+}
+
 // formatCases covers the locale-aware formatting and parsing rows: the
 // grouping, digit, sign and percent shapes the adapters convert, and each
 // parse error's payload.
@@ -666,6 +685,7 @@ func TestParity_EveryBindingReproducesItsRecordedOutcomes(t *testing.T) {
 	p.run(formatCases())
 	p.run(moneyDateCases())
 	p.run(tomlCases())
+	p.run(passwordsCases())
 	p.regex()
 
 	updateOutcomes(t, funcsGoldenPath, p.lines)

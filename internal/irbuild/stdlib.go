@@ -269,7 +269,13 @@ var hostPackages = [...]struct{ path, local string }{
 	{tomlHostPath, "stdtoml"},
 	{csvHostPath, "stdcsv"},
 	{xmlHostPath, "stdxml"},
+	{passwordsHostPath, "stdpasswords"},
 }
+
+// passwordsHostPath is std/passwords/host's implementation: the Argon2id and
+// scrypt key derivations and bcrypt, over golang.org/x/crypto. Its boundary
+// is Bytes, String, Int and Bool.
+const passwordsHostPath = "github.com/nomi-language/nomi/internal/stdpasswords"
 
 // csvHostPath is std/csv/host's implementation: a CSV reader over a
 // Reader, over Go's encoding/csv, and one record written as CSV. Its

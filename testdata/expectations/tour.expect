@@ -2036,7 +2036,7 @@ T dbg line 63: Response.text(app(Request.add_cookie(testing.request(.Get, "/dash
 T dbg line 64: app(testing.request(.Get, "/dashboard")).status = Status(303)
 T dbg line 71: app(Request.add_cookie(forged, cookie)).status = Status(403)
 T
-C http.md:L607
+C http.md:L609
 E 0
 N 0
 H acd2e735722a17969ba3fa0292bb232a2a0f5c51cd32884fde310ee1a906f14f
@@ -2051,7 +2051,7 @@ T dbg line 14: Response.text(found) = Ok("user 7")
 T dbg line 15: Router.serve(router, testing.request(.Get, "/users/ann")).status = Status(404)
 T dbg line 16: "${Route.path_with(user, {id: 8})}" = "/users/8"
 T
-C http.md:L726
+C http.md:L728
 E 0
 N 1
 H b15893906451bcb5240d4d6eef8c96b3a7a0215aa35368c9214a36d2814ef0b4

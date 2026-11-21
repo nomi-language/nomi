@@ -83,6 +83,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "net"},
 	{module: "parse"},
 	{module: "passwords"},
+	{module: "passwords/host"},
 	{module: "path"},
 	{module: "productable"},
 	{module: "signatures"},
