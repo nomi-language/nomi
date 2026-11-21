@@ -44,8 +44,11 @@ const (
 	viaSiblingReceiver callRoute = "qualImplPlan 9, siblingReceiverPlan: the receiver's file's impl, by spelling"
 
 	// typeQualCall's helpers that take the owner's spelling (ti.Name), at
-	// the sites where one answers the call.
-	viaSynthDebugRender   callRoute = "typeQualCall, synthDebugRender: a synthesized Debug by the owner's spelling"
+	// the sites where one answers the call. synthDebugRender reads the
+	// record first: a record whose impl machineImpls says the machine
+	// renders is viaDebugMachineRow, and the rest are chosen by kind.
+	viaDebugMachineRow    callRoute = "typeQualCall, synthDebugRender: the machine's rendering, by the record's impl's row in machineImpls"
+	viaSynthDebugRender   callRoute = "typeQualCall, synthDebugRender: a synthesized Debug by the owner's spelling and the operand's kind"
 	viaIfaceContainer     callRoute = "typeQualCall, ifaceContainerCall: an interface's container impl by the owner's spelling"
 	viaStdRecvOwnerRecord callRoute = "typeQualCall, stdRecvOwnerPlan: the program's function the record names"
 	viaStdRecvOwner       callRoute = "typeQualCall, stdRecvOwnerPlan: the program's impl over a std container by the owner's spelling"
@@ -69,6 +72,7 @@ var callRoutes = map[callRoute]bool{
 	viaStdIface:           true,
 	viaStdMethod:          true,
 	viaSiblingReceiver:    true,
+	viaDebugMachineRow:    false,
 	viaSynthDebugRender:   true,
 	viaIfaceContainer:     true,
 	viaStdRecvOwnerRecord: false,

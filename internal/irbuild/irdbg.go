@@ -473,7 +473,12 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 			}
 			return true
 		}
-		if k.tag == tagFunc || irDynamicKind(k) || irContextKind(k) || irTypeWitnessKind(k) {
+		// machine: the record of `Debug.inspect` at kt names an impl the
+		// machine renders (machineImpls), so k names no body of its own
+		// and only its parts are walked. A part with no record is chosen
+		// by its kind.
+		machine := kt != nil && bl.g.debugByMachine(bl.g.stdIfaceCallRecord(stdDebug, "inspect", 1, kt).Callee, kt)
+		if !machine && (k.tag == tagFunc || irDynamicKind(k) || irContextKind(k) || irTypeWitnessKind(k)) {
 			// A function renders as rt.FunctionInspectText wherever it
 			// sits: a tuple's part, a list's element, a map's value. A
 			// Dynamic renders through rt.DynamicInspect and a Context
@@ -522,7 +527,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 			// same hook.
 			return walk(member, partCheckerType(kt, k, 0))
 		}
-		if f := bl.stdDebugAt(k); f != nil {
+		if f := bl.stdDebugAt(k); !machine && f != nil {
 			// A std named type renders through std's own retained impl.
 			b := body(k, kt, func() debugBody {
 				if p := bl.stdDebugPlanOf(f, k); p != nil {
@@ -535,7 +540,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 				return true
 			}
 		}
-		if _, _, isGen := genStructOf(k); isGen {
+		if _, _, isGen := genStructOf(k); !machine && isGen {
 			// An instance of a generic std struct (`Captured<Int>`) renders
 			// through std's Debug template instantiated at it.
 			if b := body(k, kt, func() debugBody { return debugBody{sym: bl.stdInstDebugSym(k, nil)} }); b.sym != nil {
@@ -553,7 +558,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 			}
 			return true
 		}
-		if k.tag == tagNamed && (irWrappingDistinct(k.def) || irCompositeDistinct(k.def) || irRetainedMarker(k.def)) {
+		if !machine && k.tag == tagNamed && (irWrappingDistinct(k.def) || irCompositeDistinct(k.def) || irRetainedMarker(k.def)) {
 			// A distinct or a marker in a container is a boxed value that
 			// carries its type: its synthesized non-opaque Debug is rt's
 			// structural `Meters(1)`, and any other Debug is its impl,
@@ -581,7 +586,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 			pick(k, kt, b)
 			return true
 		}
-		if irNominalElemKind(k) {
+		if !machine && irNominalElemKind(k) {
 			synth, ok := register(k, kt)
 			if !ok {
 				return false
@@ -615,7 +620,9 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 			}
 			return true
 		}
-		return irDebugValueKind(k)
+		// A part the machine renders with no parts of its own (a scalar,
+		// a marker, a Dynamic, a Context) names nothing.
+		return irDebugValueKind(k) || machine && (k.comp == nil || len(k.comp.parts) == 0)
 	}
 	if !walk(k, kt) {
 		return nil, false

@@ -12,15 +12,16 @@ import (
 	"github.com/nomi-language/nomi/std"
 )
 
-// operatorFunctions are the interface functions an operator goes
-// through, with the operator a body spells for its own (Equatable's
-// `==`, Add's `+`): operIfaceSpecs' operators and `~~~`, and the
-// comparisons. Comparable's compare answers an Ordering, which no
-// operator spells.
-func operatorFunctions() map[[2]string]string {
+// machineFunctions are the interface functions an operator or a
+// rendering goes through, with the operator a body spells for its own
+// (Equatable's `==`, Add's `+`): operIfaceSpecs' operators and `~~~`,
+// the comparisons, and Debug's inspect. Comparable's compare answers an
+// Ordering and inspect a String, which no operator spells.
+func machineFunctions() map[[2]string]string {
 	out := map[[2]string]string{
 		{"Equatable", "equal"}:    "==",
 		{"Comparable", "compare"}: "",
+		{"Debug", "inspect"}:      "",
 	}
 	for _, s := range operIfaceSpecs {
 		if s.op != "" || s.unary {
@@ -50,12 +51,12 @@ func selfOperatorBody(fd *ast.FuncDef, op string) bool {
 	return lok && rok && l.Name == fd.Params[0].Name && r.Name == fd.Params[1].Name
 }
 
-// stdOperatorImpls is every function of a std impl of an operator's
-// interface (operatorFunctions), by identity, with its declaration and
-// its body (std.StdLib.Bodies).
-func stdOperatorImpls(t *testing.T) map[analysis.StdFunc]ast.Node {
+// stdMachineImpls is every function of a std impl of an operator's or a
+// rendering's interface (machineFunctions), by identity, with its
+// declaration and its body (std.StdLib.Bodies).
+func stdMachineImpls(t *testing.T) map[analysis.StdFunc]ast.Node {
 	t.Helper()
-	fns := operatorFunctions()
+	fns := machineFunctions()
 	lib := std.All()
 	out := map[analysis.StdFunc]ast.Node{}
 	for module, fa := range lib.Files {
@@ -74,7 +75,7 @@ func stdOperatorImpls(t *testing.T) map[analysis.StdFunc]ast.Node {
 		}
 	}
 	if len(out) < 50 {
-		t.Fatalf("found %d std impls of an operator's interface, which is too few to check anything", len(out))
+		t.Fatalf("found %d std impls of an operator's or a rendering's interface, which is too few to check anything", len(out))
 	}
 	return out
 }
@@ -84,14 +85,15 @@ func machineComputed(route operatorRoute) bool {
 	return route == routeNative || route == routeStructural
 }
 
-// Every std impl of an operator's interface that only the machine can
-// compute has a row in machineImpls: a `host fn` no host table binds, and
-// a body that is its own operator over its parameters. And every std row
-// names such an impl, so the table names nothing std does not declare.
-// Adding one to std without a row fails here.
+// Every std impl of an operator's or a rendering's interface that only
+// the machine can compute has a row in machineImpls: a `host fn` no host
+// table binds, and a body that is its own operator over its parameters.
+// And every std row names an impl std declares, so the table names
+// nothing std does not declare. Adding one to std without a row fails
+// here.
 func TestMachineImplsAreComplete(t *testing.T) {
-	impls := stdOperatorImpls(t)
-	fns := operatorFunctions()
+	impls := stdMachineImpls(t)
+	fns := machineFunctions()
 	g := &gen{std: loadStdlibIndex()}
 	var missing []string
 	hosts, selves := 0, 0
@@ -121,26 +123,50 @@ func TestMachineImplsAreComplete(t *testing.T) {
 	if hosts < 10 || selves < 5 {
 		t.Fatalf("found %d unbound host fns and %d self-operator bodies, which is too few to check anything", hosts, selves)
 	}
-	t.Logf("%d std operator impls: %d unbound host fns, %d self-operator bodies", len(impls), hosts, selves)
+	t.Logf("%d std operator and rendering impls: %d unbound host fns, %d self-operator bodies", len(impls), hosts, selves)
 	for row, route := range machineImpls {
 		if row.std.IsZero() || route == routeImpl {
 			continue
 		}
 		if _, declared := impls[row.std]; !declared {
-			t.Errorf("machineImpls has a row for %+v, which no std module declares as an impl of an operator's interface", row.std)
+			t.Errorf("machineImpls has a row for %+v, which no std module declares as an impl of an operator's or a rendering's interface", row.std)
 		}
 	}
 }
 
 // machineCase runs one row of machineImpls: the operator over each pair
-// of values beside a call of the impl's function, made through a
-// function value so that the call reaches the impl's body.
+// of values, or for a Debug row the rendering of each value, beside a
+// call of the impl's function, made through a function value so that the
+// call reaches the impl's body.
 type machineCase struct {
 	row machineImpl
 	// typ is the operands' type, and fn the impl's function as a value.
 	typ, fn string
-	// values are expressions of typ; every ordered pair is compared.
+	// values are expressions of typ; every ordered pair is compared, and
+	// each one rendered.
 	values []string
+}
+
+// rowIface is the interface of row's impl.
+func rowIface(row machineImpl) string {
+	if row.std.IsZero() {
+		return row.derived.iface
+	}
+	iface, _, _ := strings.Cut(row.std.Impl, "<")
+	return iface
+}
+
+// unary reports whether c's impl takes one value, as Debug's inspect does.
+func (c machineCase) unary() bool {
+	return rowIface(c.row) == "Debug"
+}
+
+// lines is how many lines c's part of the cases' program prints.
+func (c machineCase) lines() int {
+	if c.unary() {
+		return len(c.values)
+	}
+	return len(c.values) * len(c.values)
 }
 
 // machineCases cover every row machineImpls lists whose impl has a body
@@ -164,13 +190,67 @@ var machineCases = []machineCase{
 	{machineImpl{derived: derivedImpl{"Equatable", derivedDistinct}}, "Alias", "Alias.equal",
 		[]string{"Alias(Name{text: \"a\"})", "Alias(Name{text: \"A\"})", "Alias(Name{text: \"b\"})"}},
 	{machineImpl{derived: derivedImpl{"Equatable", derivedDistinct}}, "Meters", "Meters.equal", []string{"Meters(1)", "Meters(2)"}},
+	{machineImpl{derived: derivedImpl{"Equatable", derivedMarker}}, "Done", "Done.equal", []string{"Done"}},
 	{machineImpl{derived: derivedImpl{"Equatable", derivedEnum}}, "Maybe<Float>", "Maybe.equal", []string{"None", "Some(1.0)", "Some(Float.nan())"}},
+
+	{debugRow("std/int", "Int"), "Int", "Int.inspect",
+		[]string{"0", "-7", "9223372036854775807", "92233720368547758070", "-92233720368547758070"}},
+	{debugRow("std/float", "Float"), "Float", "Float.inspect",
+		[]string{"0.1", "-2.0", "1.0e21", "1.0e-7", "100.0", "1.0 / 3.0", "-0.0", "123456789012345680000.0",
+			"Float.nan()", "Float.positive_infinity()", "-Float.positive_infinity()"}},
+	{debugRow("std/bool", "Bool"), "Bool", "Bool.inspect", []string{"False", "True"}},
+	{debugRow("std/strings", "String"), "String", "String.inspect",
+		[]string{`""`, `"a\"b"`, `"t\tn\nr\rb\\"`, `"é ü"`, `"\u{1F600}"`, `"\${x}"`, `"\u{0}\u{7}\u{7F}"`, `"\u{200D}\u{FEFF}"`}},
+	{debugRow("std/bytes", "Byte"), "Byte", "Byte.inspect", []string{"0", "255", "0x41"}},
+	{debugRow("std/bytes", "Bytes"), "Bytes", "Bytes.inspect",
+		[]string{`String.to_bytes("")`, `String.to_bytes("ab\"c")`, "Bytes.from_list([0, 255, 0x7F])"}},
+	{debugRow("std/decimal", "Decimal"), "Decimal", "Decimal.inspect",
+		[]string{"1.50d", "-0.001d", "0d", "100d", "123456789012345678901234.5d"}},
+	{debugRow("std/lists", "List"), "List<Int>", "List.inspect", []string{"[]", "[1, 2]"}},
+	{debugRow("std/lists", "List"), "List<List<Int>>", "List.inspect", []string{"[[1], [2, 3], []]"}},
+	{debugRow("std/lists", "List"), "List<String>", "List.inspect", []string{`["a", "b\"c"]`}},
+	{debugRow("std/lists", "List"), "List<Float>", "List.inspect", []string{"[1.0, 2.5, Float.nan()]"}},
+	{debugRow("std/lists", "List"), "List<Decimal>", "List.inspect", []string{"[1.50d, 2d]"}},
+	{debugRow("std/lists", "List"), "List<Maybe<Int>>", "List.inspect", []string{"[Some(1), None]"}},
+	{debugRow("std/vectors", "Vector"), "Vector<Int>", "Vector.inspect", []string{"Vector[]", "Vector[1, 2]"}},
+	{debugRow("std/vectors", "Vector"), "Vector<List<Int>>", "Vector.inspect", []string{"Vector[[1], []]"}},
+	{debugRow("std/vectors", "Vector"), "Vector<Decimal>", "Vector.inspect", []string{"Vector[1.5d]"}},
+	{debugRow("std/maps", "Map"), "Map<String, Int>", "Map.inspect", []string{"{}", `{"b" => 2, "a" => 1}`}},
+	{debugRow("std/maps", "Map"), "Map<Int, List<String>>", "Map.inspect", []string{`{1 => ["x"], 2 => []}`}},
+	{debugRow("std/maps", "Map"), "Map<String, Maybe<Int>>", "Map.inspect", []string{`{"a" => Some(1), "b" => None}`}},
+	{debugRow("std/sets", "Set"), "Set<Int>", "Set.inspect", []string{"Set[]", "Set[3, 1]"}},
+	{debugRow("std/sets", "Set"), "Set<String>", "Set.inspect", []string{`Set["b", "a"]`}},
+	{debugRow("std/sets", "Set"), "Set<Decimal>", "Set.inspect", []string{"Set[1.5d, 2d]"}},
+	{debugRow("std/dynamic", "Dynamic"), "Dynamic", "Dynamic.inspect",
+		[]string{`Json.to_dynamic(Json.String("s\"t"))`, "Json.to_dynamic(Json.Int(-4))", "Json.to_dynamic(Json.Float(2.5))",
+			"Json.to_dynamic(Json.Null)", `Json.to_dynamic(Json.Arr([Json.Bool(True), Json.Obj({"k" => Json.Int(1)})]))`}},
+	{debugRow("std/context", "Context"), "Context", "Context.inspect",
+		[]string{"Context.root()", "Context.with_value(Context.root(), 1)"}},
+	{debugRow("std/maybe", "Maybe"), "Maybe<Int>", "Maybe.inspect", []string{"None", "Some(1)", "Some(-92233720368547758070)"}},
+	{debugRow("std/maybe", "Maybe"), "Maybe<String>", "Maybe.inspect", []string{`Some("x\"y")`}},
+	{debugRow("std/maybe", "Maybe"), "Maybe<List<Int>>", "Maybe.inspect", []string{"Some([1, 2])"}},
+	{debugRow("std/maybe", "Maybe"), "Maybe<(Int, String)>", "Maybe.inspect", []string{`Some((1, "a"))`}},
+	{debugRow("std/maybe", "Maybe"), "Maybe<Maybe<Int>>", "Maybe.inspect", []string{"Some(None)", "Some(Some(2))"}},
+	{debugRow("std/results", "Result"), "Result<Int, String>", "Result.inspect", []string{"Ok(1)", `Err("bad")`}},
+	{debugRow("std/results", "Result"), "Result<Maybe<Int>, List<String>>", "Result.inspect", []string{"Ok(Some(1))", `Err(["e"])`}},
+	{debugRow("std/unit", "Unit"), "Unit", "Unit.inspect", []string{"Unit"}},
+	{machineImpl{derived: derivedImpl{"Debug", derivedMarker}}, "Done", "Done.inspect", []string{"Done"}},
+}
+
+// debugRow is the row of std's Debug of owner, declared in module.
+func debugRow(module, owner string) machineImpl {
+	return stdRow(module, owner, "Debug", "inspect")
 }
 
 // machineCaseTypes are the program's types the cases compare: a struct
 // whose hand-written Equatable ignores case, an enum and a distinct that
-// derive theirs over it, and a distinct over an Int.
-const machineCaseTypes = `import std::io
+// derive theirs over it, a distinct over an Int, and a marker, whose
+// Debug is the universal one.
+const machineCaseTypes = `import
+    std::dynamic.Dynamic
+    std::io
+    std::json.Json
+end
 
 struct Name
     text: String
@@ -197,28 +277,41 @@ derive Equatable for Alias
 type Meters Int
 
 derive Equatable for Meters
+
+type Done
+
+derive Equatable for Done
 `
 
 // machineCaseProgram is a program that prints, for each case and each
 // ordered pair of its values, the operators' answers and the same
 // answers from a call of the impl's function: `==` and `!=` beside
 // `equal`, `<`, `<=`, `>` and `>=` beside `compare`, or an arithmetic
-// operator (List's `+`) beside its function.
+// operator (List's `+`) beside its function; and for a Debug case and
+// each of its values, `Debug.inspect`, which the machine renders, beside
+// a call of the impl's inspect.
 func machineCaseProgram() string {
 	var b strings.Builder
 	b.WriteString(machineCaseTypes)
 	var main strings.Builder
-	fns := operatorFunctions()
+	fns := machineFunctions()
 	for i, c := range machineCases {
-		iface, _, _ := strings.Cut(c.row.std.Impl, "<")
+		if c.unary() {
+			fmt.Fprintf(&b, "\nfn operator_%d(a: %s) -> String\n    Debug.inspect(a)\nend\n", i, c.typ)
+			fmt.Fprintf(&b, "\nfn called_%d(a: %s) -> String\n    f: (%s) -> String = %s\n    f(a)\nend\n", i, c.typ, c.typ, c.fn)
+			for x, v := range c.values {
+				fmt.Fprintf(&main, "    a: %s = %s\n", c.typ, v)
+				fmt.Fprintf(&main, "    io.print(\"%d %d 0|${operator_%d(a)}|${called_%d(a)}\")\n", i, x, i, i)
+			}
+			continue
+		}
 		var result, operator, called string
-		switch iface {
+		switch iface := rowIface(c.row); iface {
 		case "Comparable":
 			result = "Ordering"
 			operator = `"${a < b} ${a <= b} ${a > b} ${a >= b}"`
 			called = `"${r == Ordering.Less} ${r != Ordering.Greater} ${r == Ordering.Greater} ${r != Ordering.Less}"`
-		case "Equatable", "":
-			// A derived row names no std function; each is an Equatable.
+		case "Equatable":
 			result = "Bool"
 			operator = `"${a == b} ${a != b}"`
 			called = `"${r} ${r == False}"`
@@ -257,8 +350,8 @@ var uncalledMachineRows = map[machineImpl]string{
 // whose impl has a body other than its own operator: the rows whose
 // equivalence with the machine's operation is a claim to test.
 func machineCaseRows(t *testing.T) []machineImpl {
-	impls := stdOperatorImpls(t)
-	fns := operatorFunctions()
+	impls := stdMachineImpls(t)
+	fns := machineFunctions()
 	var rows []machineImpl
 	for row, route := range machineImpls {
 		if !machineComputed(route) {
@@ -269,8 +362,7 @@ func machineCaseRows(t *testing.T) []machineImpl {
 			continue
 		}
 		fd, isFn := impls[row.std].(*ast.FuncDef)
-		iface, _, _ := strings.Cut(row.std.Impl, "<")
-		if isFn && !selfOperatorBody(fd, fns[[2]string{iface, row.std.Name}]) {
+		if isFn && !selfOperatorBody(fd, fns[[2]string{rowIface(row), row.std.Name}]) {
 			rows = append(rows, row)
 		}
 	}
@@ -279,10 +371,17 @@ func machineCaseRows(t *testing.T) []machineImpl {
 
 // The machine computes what each row of machineImpls's impl computes:
 // over a sample of values, each operator answers as a call of the impl's
-// function does, and every row whose impl has a body of its own (Int's
-// compare, Unit's equal, List's `+`, Bool's and a derived enum's and
-// distinct's impls) is in the sample. The call is made through a function value,
-// which lowers to a call of the impl's body, never to the operator.
+// function does, and the machine's rendering of each value is the text a
+// call of the impl's inspect answers. Every row whose impl has a body of
+// its own (Int's compare, Unit's equal, List's `+`, Bool's and a derived
+// enum's, distinct's and marker's impls, std's Debug of Int, String,
+// List and the others, the universal Debug of Maybe, Result and Unit) is
+// in the sample, which holds the values the stage-1 probe of item 14
+// compared at every Debug site: big Ints, Float edge values, String
+// escapes and control characters, Decimal scales, empty and nested
+// collections, and Maybe, Result, Dynamic and Context values. The call
+// is made through a function value, which lowers to a call of the impl's
+// body, never to the operator or the renderer.
 //
 // One difference is the language's: `<` and its siblings over Floats
 // are IEEE 754, where Float's compare puts NaN highest (spec §5 *NaN and
@@ -342,7 +441,7 @@ func TestMachineImplsComputeTheirBodies(t *testing.T) {
 	lines := strings.Split(strings.TrimSuffix(obs.stdout, "\n"), "\n")
 	want := 0
 	for _, c := range machineCases {
-		want += len(c.values) * len(c.values)
+		want += c.lines()
 	}
 	if len(lines) != want {
 		t.Fatalf("the cases' program printed %d lines, want %d:\n%s", len(lines), want, obs.stdout)
@@ -353,12 +452,15 @@ func TestMachineImplsComputeTheirBodies(t *testing.T) {
 		if _, err := fmt.Sscanf(parts[0], "%d %d %d", &i, &x, &y); err != nil || len(parts) != 3 {
 			t.Fatalf("the cases' program printed %q", line)
 		}
-		if parts[1] != parts[2] {
-			c := machineCases[i]
+		switch c := machineCases[i]; {
+		case parts[1] == parts[2]:
+		case c.unary():
+			t.Errorf("%+v over %s: the machine renders %q and the impl %q", c.row, c.values[x], parts[1], parts[2])
+		default:
 			t.Errorf("%+v over %s and %s: the operators answer %q and the impl %q", c.row, c.values[x], c.values[y], parts[1], parts[2])
 		}
 	}
-	t.Logf("%d cases, %d pairs", len(machineCases), want)
+	t.Logf("%d cases, %d lines", len(machineCases), want)
 }
 
 // `<` and its siblings over Floats are the machine's IEEE 754
