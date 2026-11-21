@@ -244,6 +244,11 @@ type codeTable struct {
 	borrows sync.Map // *ir.Func -> uint64
 	// own is what each function's returns hand a caller (inplace.go).
 	own ownTable
+	// inlinable and taken are inlinable's and takenApart's memos: per
+	// function, whether its body may be compiled into a caller and the
+	// parameters it only takes apart (inline.go).
+	inlinable sync.Map // *ir.Func -> bool
+	taken     sync.Map // *ir.Func -> map[int]paramGroup
 }
 
 func (m *Machine) slotFor(f *ir.Func) *fnSlot {
@@ -294,7 +299,9 @@ type frame struct {
 	testBody bool
 	// owned are the parameters the caller handed this activation as its
 	// own: bit i for parameter i. Only opCallO and opTailO set any; every
-	// other entry leaves none (inplace.go).
+	// other entry leaves none (inplace.go). While a view runs (inline.go)
+	// they are the view's, as opInline set them, and viewOwned holds the
+	// mask of each code around it, by the view's level.
 	owned uint64
 	// hostView is the machine an intrinsic called from this record was
 	// last handed, made from hostViewOf (boundAt). It outlives the
@@ -346,6 +353,7 @@ type frame struct {
 	// a profile shows under the stdlib function (profile.go).
 	stdEntry  *site
 	stdCaller *ir.Func
+	viewOwned [maxInlineDepth]uint64
 }
 
 // read is temporary t's value, boxed out of its bank.
@@ -837,6 +845,9 @@ func (m *Machine) exec(fr *frame) error {
 		if err == errNeedsGuard {
 			err = m.execGuarded(fr)
 		}
+		if fr.c.parent != nil {
+			err = m.leaveViews(fr, err)
+		}
 	}
 	fr.stk.pop(fr)
 	return err
@@ -852,6 +863,9 @@ func (m *Machine) execProfiled(fr *frame) error {
 		err = m.loop(fr, 0)
 		if err == errNeedsGuard {
 			err = m.execGuarded(fr)
+		}
+		if fr.c.parent != nil {
+			err = m.leaveViews(fr, err)
 		}
 	}
 	m.profReturn(fr)
@@ -1033,7 +1047,7 @@ func (m *Machine) fault(fr *frame, pc int, err error) (int, error) {
 		err = place(err, st.pos, isTodoAt(fr.c, pc))
 	}
 	if propagated, ok := err.(*tryReturn); ok {
-		if fr.testBody {
+		if fr.testBody && fr.c.parent == nil {
 			return -1, propagated
 		}
 		fr.stk.setRet(propagated.value)
@@ -1588,14 +1602,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			owned = 0
 			width = 3 + n
 			if op >= opCallO {
-				for _, mv := range c.moves[code[pc+3+n]] {
-					if fr.owned&mv.need == mv.need {
-						owned |= 1 << mv.arg
-						if fr.owned&mv.deep == mv.deep {
-							owned |= 1 << (ir.DeepBit + mv.arg)
-						}
-					}
-				}
+				owned = handedOver(fr.owned, c.moves[code[pc+3+n]])
 				op -= opCallO - opCall
 				width++
 			}
@@ -1677,6 +1684,77 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			}
 			args, owned, dst, width = vc.args, 0, vc.call.Dst(), 1
 			goto enter
+
+		case opLeave:
+			// A view's return with its answer in the call's destination
+			// (inline.go); every other way out of a view leaves the loop
+			// (Machine.exec).
+			c, at = fr.leaveView(false)
+			code = c.code
+			pc = at + 1
+		case opTailV:
+			// A view's tail call (inline.go): the view leaves, and its
+			// caller makes the call into the destination of the call the
+			// view stands for, as the callee's tail call would.
+			if m.fuel != nil {
+				if err = m.fuel.burn(fr, pc); err != nil {
+					goto failed
+				}
+			}
+			if fr.runtime.Stopping() {
+				if err = safePoint(fr.runtime); err != nil {
+					goto failed
+				}
+			}
+			callee = m.codeOf(c.callees[code[pc+1]])
+			n := int(code[pc+2])
+			args = code[pc+3 : pc+3+n]
+			owned = 0
+			if mv := code[pc+3+n]; mv != 0 {
+				owned = handedOver(fr.owned, c.moves[mv-1])
+			}
+			caps, dst = nil, c.dst
+			c, at = fr.leaveView(false)
+			code = c.code
+			pc, width = at, 1
+			goto enter
+		case opSwitch:
+			// A view's tail call compiled in (inline.go): the callee's view
+			// replaces the view, as a tail call replaces an activation.
+			if m.fuel != nil {
+				if err = m.fuel.burn(fr, pc); err != nil {
+					goto failed
+				}
+			}
+			if fr.runtime.Stopping() {
+				if err = safePoint(fr.runtime); err != nil {
+					goto failed
+				}
+			}
+			c = fr.switchView(c.views[d])
+			code = c.code
+			pc = 0
+		case opInline:
+			// A call compiled into this code (inline.go): its callee's view
+			// becomes the activation's code, as a call's entry would make
+			// the callee's, with the checks a call's entry makes.
+			if m.fuel != nil {
+				if err = m.fuel.burn(fr, pc); err != nil {
+					goto failed
+				}
+			}
+			if fr.runtime.Stopping() {
+				if err = safePoint(fr.runtime); err != nil {
+					goto failed
+				}
+			}
+			if fr.depth >= rt.MaxCallDepth {
+				err = callDepthExceeded{}
+				goto failed
+			}
+			c = fr.enterView(c.views[d])
+			code = c.code
+			pc = 0
 
 		case opJmp:
 			pc = int(code[pc+1])

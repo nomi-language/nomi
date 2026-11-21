@@ -178,7 +178,7 @@ impl List<T>
         rest = drop_front(list, start)
         count = stop - Int.max(start, 0)
 
-        if count >= Iter.count(rest) then
+        if count >= List.length(rest) then
             rest
         else
             take_front(rest, count, [])

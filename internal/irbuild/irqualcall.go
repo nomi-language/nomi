@@ -692,9 +692,11 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		}
 	}
 	container := route == routeMap || route == routeSet || route == routeVector || route == routeList
-	if plan == nil && container && (bl.g.stdModule == "" || bl.stdTestOwnType()) {
-		// A Map, Set or Vector function with no intrinsic is std's Nomi body,
-		// instantiated at the call's types like any generic std member.
+	if plan == nil && container {
+		// A Map, Set, Vector or List function with no intrinsic is std's
+		// Nomi body, instantiated at the call's types like any generic std
+		// member, from a program's body or from a std body
+		// (`List.slice` calling `List.length`).
 		// kindInvalid: sentinel — no receiver kind selects the member.
 		self := kindInvalid
 		var selfType analysis.Type

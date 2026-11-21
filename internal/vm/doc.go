@@ -203,7 +203,8 @@
 // A value kept in registers instead of a record is rebuilt when something
 // reads it boxed: a handler, a stopped frame's variables (frame.readPacked,
 // from code.packed). A debug machine keeps the same registers, so its
-// bytecode is the plain one plus its hooks. On a debug or profiling
+// bytecode is the plain one, with no call compiled into its caller ("Calls
+// compiled into their callers"), plus its hooks. On a debug or profiling
 // machine a fused crossing goes through hookedCallHost, as opHost's does,
 // instead of the fast path, so the debugger records it and the profiler
 // samples at its return.
@@ -216,6 +217,65 @@
 // key kernels that report a bad key by panicking (keys.go), so only it runs
 // under `defer recoverKey`; a cons pays no deferred call
 // (TestMakeValue_OnlyAKeyedLiteralDefers).
+//
+// # Calls compiled into their callers
+//
+// A direct call of a small function compiles the callee's body into the
+// caller's code instead of opening an activation for it (inline.go). The
+// callee's ir.Func is compiled by the compiler every function is compiled
+// by (compileBody), into a code of its own, a view, whose registers are in
+// the caller's window above the caller's own and whose parameters are the
+// registers the caller's operands sit in. The call is `opInline`, which
+// makes the view the activation's code and its callee the activation's
+// function; the view's return makes the caller's code the activation's
+// again, its answer computed into the call's destination (`opLeave`), or
+// left as the stack's last return by the function's own return
+// instruction, which leaves the loop, and delivered there as a call's
+// return is (Machine.leaveViews, frame.deliver). The IR does not
+// change: the reach walk, effects lists, body sums and every record read
+// the call as it is.
+//
+// A view is the callee's activation without a frame. What an instruction
+// reads off its activation (a temporary's register through code.locs, the
+// function a handler names, a site's position and fault edge, the mask of
+// parameters it owns) is the view's while it runs, so a handler runs over
+// it as over the callee's own code. opInline and the view's return do what
+// a call's entry and exit do: the call depth counts the view, the fuel a
+// limit watches is burnt and a stopping frame checked at the entry, the
+// moves an opCallO would make hand the view its owned parameters
+// (frame.viewOwned keeps the caller's mask), and an error leaving the
+// view leaves the loop and is carried to the call's site in the caller
+// (Machine.leaveViews), where Machine.fault places it, takes the call's
+// fault edge or leaves with it, as for an error leaving a callee's
+// activation. A tail call in the callee's body replaces the view, as it
+// would replace the callee's activation: one whose callee compiles in is
+// `opSwitch`, which makes the callee's view (compiled to return where the
+// view does, code.place) the activation's code at the view's depth, and
+// any other is `opTailV`: the view leaves and its caller makes the call
+// into the call's destination.
+// So a trap, a `?`, an assertion's line, the call depth, a stopped case's
+// stack and an update in place are what the call would have made them.
+//
+// What compiles in (planInlines, inlinable): a direct call that is not a
+// tail call and that no crossing answers (hostSite), of a function of at
+// most maxInlineInstrs instructions, each of inlinableInstr's kinds, that
+// writes none of its parameters, returns no control, makes no tail call
+// through a value or from the program into the stdlib (whose line a trap
+// there is reported at, frame.stdEntry) and is no boot, from a function
+// with no exit hooks
+// (code.guard). A function is not compiled into its own body, directly or
+// through the views around it, and views nest at most maxInlineDepth deep.
+// An operand whose parameter the callee only takes apart (takenApart)
+// fuses in the caller as if the callee's tests and reads were the
+// caller's, so a Maybe a crossing answers and a small function matches is
+// never built (maybefuse.go). A debug, profiling or entry-counting machine
+// compiles no views, so its stops, samples and counts are per function as
+// written; NoInlineEnv and WithoutInlining turn them off on any machine.
+// A profile still names a view's function under its caller (profile.go).
+// Machine.Redirect drops the code of every function a view of the
+// redirected function was compiled into, so the REPL's next call compiles
+// the replacement in. TestInline_* hold each of these to the run of the
+// same program with no call compiled in.
 //
 // # Updates written in place
 //

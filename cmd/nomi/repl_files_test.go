@@ -80,6 +80,21 @@ func TestReplVM_ARedefinedImplReachesEarlierFunctions(t *testing.T) {
 		"\"one 1\"\n\"two 1\"\n3\n30\n5\n6\n41\n42\n")
 }
 
+// An earlier function that a small impl function was compiled into (the
+// VM's inlining) calls the redefined one: get's body is in the code of
+// use_get and of twice, which g runs, and redefining get recompiles them
+// with the new body in its place. The calls are not tail calls, which are
+// never compiled in, and g's is a call through a value, which runs the
+// code twice was compiled to before the redefinition.
+func TestReplVM_ARedefinedFunctionCompiledIntoAnEarlierOneIsReplaced(t *testing.T) {
+	replExpect(t, "struct P\n  x: Int\nend\n"+
+		"impl P\n  pub fn get(p: P) -> Int\n    p.x\n  end\nend\n"+
+		"fn use_get(p: P) -> Int\n  P.get(p) + 1\nend\n"+
+		"fn twice(p: P) -> Int\n  use_get(p) * 2\nend\ng = twice\ng(P{x: 3})\n"+
+		"impl P\n  pub fn get(p: P) -> Int\n    p.x * 10\n  end\nend\ng(P{x: 3})\nuse_get(P{x: 3})\n",
+		"8\n62\n31\n")
+}
+
 // A derive in a later input for an earlier input's type replaces the impl
 // the type had, for every derivable interface: the Debug every type has
 // with no derive, a hand-written impl, and an earlier derive. Code an
