@@ -169,10 +169,10 @@ func TestFunctionReach_ADependencysFunction(t *testing.T) {
 	}{
 		{"no tables", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n", "Has effects: `std::fs`."},
 		{"held by deps and its entry", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\nstd = [\"std::fs\"]\n\n" +
-			"[effects.deps.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n",
-			"Has effects: `std::fs`, which `nomi.toml` allows in `[effects.deps]` and in the entry for `example.com/pricing`."},
-		{"refused by its entry", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps.modules]\n\"example.com/pricing\" = []\n",
-			"Has effects: `std::fs`, which `nomi.toml` does not allow in the entry for `example.com/pricing`."},
+			"[effects.deps.modules]\n\"pricing\" = [\"std::fs\"]\n",
+			"Has effects: `std::fs`, which `nomi.toml` allows in `[effects.deps]` and in the entry for `pricing`."},
+		{"refused by its entry", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps.modules]\n\"pricing\" = []\n",
+			"Has effects: `std::fs`, which `nomi.toml` does not allow in the entry for `pricing`."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := writeProject(t, dependencyFiles(tc.app, ""))

@@ -375,7 +375,7 @@ func moduleKey(module string) string { return fmt.Sprintf("%q", module) }
 // ModuleEntryText is module's entry in a table of entries
 // ([effects.self.modules], [effects.deps.modules]) holding
 // names, as the tables write an entry the file lacks
-// (writeEffectTable): `"lib.example/pg" = ["std::fs"]`, one name a
+// (writeEffectTable): `"pg" = ["std::fs"]`, one name a
 // line when it does not fit on one.
 func ModuleEntryText(module string, names []string) string {
 	return strings.Join(tomlList(moduleKey(module)+" = ", names, ""), "\n")
