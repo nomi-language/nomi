@@ -3,6 +3,7 @@ package irbuild
 import (
 	"sort"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -105,9 +106,6 @@ type implMemberSite struct {
 	unit  int
 	fn    *fileFunc
 	synth bool
-	// auto is a synthesized block that is the universal Debug
-	// (autoSynthImpl), which a derived one outranks.
-	auto  bool
 	iface string
 	block *ast.ImplBlock
 	// item is the declaring unit's identity for the function's retained
@@ -154,7 +152,7 @@ func (x *fileIndex) resolveImplMembers(gens []*gen) {
 				k := implMemberKey{recv: d.recv.def.decl, method: it.name}
 				x.implMembers[k] = append(x.implMembers[k],
 					implMemberSite{unit: unit, fn: implMemberFunc(d, it),
-						synth: d.synth, auto: autoSynthImpl(d.decl), iface: d.ifaceKey, block: d.decl,
+						synth: d.synth, iface: d.ifaceKey, block: d.decl,
 						item: it})
 			}
 			// A member the block withheld for a call to instantiate has no
@@ -176,7 +174,7 @@ func (x *fileIndex) resolveImplMembers(gens []*gen) {
 				}
 				k := implMemberKey{recv: d.recv.def.decl, method: method}
 				x.implMembers[k] = append(x.implMembers[k],
-					implMemberSite{unit: unit, fn: f, synth: d.synth, auto: autoSynthImpl(d.decl), iface: d.ifaceKey,
+					implMemberSite{unit: unit, fn: f, synth: d.synth, iface: d.ifaceKey,
 						block: d.decl, withheld: d})
 			}
 		}
@@ -233,53 +231,18 @@ func (x *fileIndex) resolveOwnerMembers(gens []*gen) {
 	}
 }
 
-// writtenImplMembers is the sites somebody WROTE, or every site when nobody
-// did: a synthesized impl is a fallback, not a candidate beside a written one.
-// Among synthesized ones, the universal Debug the front end writes for every
-// type (ast.FuncDef.AutoSynth) yields to a derived one, the precedence the
-// analyzer's coherence check holds (debugEffectiveCollisionGroup): a REPL
-// input may derive Debug for a type an earlier input declared, whose file
-// holds the universal one.
-//
-// One function so the two readers cannot drift. They ask different questions of
-// the same rule — "is my local answer rivalled?" and "which sibling do I
-// call?" — and a rule spelled out at each of them would let the two drift.
+// writtenImplMembers is the sites whose block has the best precedence the
+// checker ranks impl blocks by (analysis.BestImplPrecedence): a written
+// block over a derived one over the universal Debug the front end writes
+// for every type, so a synthesized impl is a fallback, not a candidate
+// beside a written one. A REPL input may derive Debug for a type an
+// earlier input declared, whose file holds the universal one, and the
+// checker's record of a call at the type names the derived block by the
+// same ranking. The universal Debug of a type declared in a body is ranked
+// by its block, which the front end writes in the synthesized band as it
+// writes a module-level one.
 func writtenImplMembers(sites []implMemberSite) []implMemberSite {
-	written := make([]implMemberSite, 0, len(sites))
-	for _, s := range sites {
-		if !s.synth {
-			written = append(written, s)
-		}
-	}
-	if len(written) > 0 {
-		return written
-	}
-	derived := make([]implMemberSite, 0, len(sites))
-	for _, s := range sites {
-		if !s.auto {
-			derived = append(derived, s)
-		}
-	}
-	if len(derived) == 0 {
-		return sites
-	}
-	return derived
-}
-
-// autoSynthImpl reports whether ib is the universal Debug impl the front end
-// synthesized (analysis.SynthesizeUniversalDebug): every function it holds
-// is marked AutoSynth.
-func autoSynthImpl(ib *ast.ImplBlock) bool {
-	if ib == nil || len(ib.Items) == 0 {
-		return false
-	}
-	for _, item := range ib.Items {
-		fd, ok := item.(*ast.FuncDef)
-		if !ok || !fd.AutoSynth {
-			return false
-		}
-	}
-	return true
+	return analysis.BestImplPrecedence(sites, func(s implMemberSite) *ast.ImplBlock { return s.block })
 }
 
 // implMemberFunc projects one impl function onto what a call in ANOTHER FILE

@@ -29,12 +29,12 @@ func TestImplPrecedence_WrittenOverDerivedOverUniversal(t *testing.T) {
 		{"written over derived", []*ImplTypeArgs{derived, written}, written},
 		{"written over both", []*ImplTypeArgs{universal, derived, written}, written},
 	} {
-		got := writtenOverSynthesized(c.blocks)
+		got := BestImplPrecedence(c.blocks, implTypeArgsBlock)
 		if len(got) != 1 || got[0] != c.want {
 			t.Errorf("%s: %d blocks remain, want the one at line %d", c.name, len(got), c.want.Block.Line)
 		}
 	}
-	if got := writtenOverSynthesized([]*ImplTypeArgs{universal}); len(got) != 1 || got[0] != universal {
+	if got := BestImplPrecedence([]*ImplTypeArgs{universal}, implTypeArgsBlock); len(got) != 1 || got[0] != universal {
 		t.Errorf("a type with only the universal Debug keeps it, got %d blocks", len(got))
 	}
 }

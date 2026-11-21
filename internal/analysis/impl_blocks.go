@@ -21,7 +21,7 @@ func (fa *FileAnalysis) implBlockFor(recv Type, iface, origin string, ifaceArgs 
 	if t == nil || iface == "" {
 		return nil
 	}
-	blocks := writtenOverSynthesized(fa.implBlocksOf(t, iface, origin))
+	blocks := BestImplPrecedence(fa.implBlocksOf(t, iface, origin), implTypeArgsBlock)
 	if len(blocks) == 1 {
 		return blocks[0].Block
 	}
@@ -85,26 +85,32 @@ func (fa *FileAnalysis) blockImplOf(t Type, iface string) *ast.ImplBlock {
 	return nil
 }
 
-// writtenOverSynthesized is blocks with those of the best ImplPrecedence
-// alone: the declaring file's universal `impl Debug for Box` yields to the
-// `impl Debug for Box` another file of the program writes, and to a REPL
-// input's `derive Debug for Box` for a type an earlier input declared.
-func writtenOverSynthesized(blocks []*ImplTypeArgs) []*ImplTypeArgs {
-	if len(blocks) < 2 {
-		return blocks
+// BestImplPrecedence is items with those whose block has the best
+// ImplPrecedence alone: the declaring file's universal `impl Debug for Box`
+// yields to the `impl Debug for Box` another file of the program writes,
+// and to a REPL input's `derive Debug for Box` for a type an earlier input
+// declared. block is an item's impl block. The resolver of which block a
+// call reaches (implBlockFor) and the IR builder's index of every file's
+// impl functions rank with it.
+func BestImplPrecedence[T any](items []T, block func(T) *ast.ImplBlock) []T {
+	if len(items) < 2 {
+		return items
 	}
 	best := implUniversal
-	for _, b := range blocks {
-		best = min(best, ImplPrecedence(b.Block))
+	for _, it := range items {
+		best = min(best, ImplPrecedence(block(it)))
 	}
-	var out []*ImplTypeArgs
-	for _, b := range blocks {
-		if ImplPrecedence(b.Block) == best {
-			out = append(out, b)
+	var out []T
+	for _, it := range items {
+		if ImplPrecedence(block(it)) == best {
+			out = append(out, it)
 		}
 	}
 	return out
 }
+
+// implTypeArgsBlock is a's block, for BestImplPrecedence.
+func implTypeArgsBlock(a *ImplTypeArgs) *ast.ImplBlock { return a.Block }
 
 // The ranks of ImplPrecedence, best first.
 const (
