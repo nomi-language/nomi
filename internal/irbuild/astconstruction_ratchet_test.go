@@ -29,11 +29,11 @@ var (
 	maxASTConstructionSites = map[string]int{
 		"Binary":             8,
 		"Block":              5,
-		"Call":               49,
+		"Call":               48,
 		"CaseBranch":         2,
 		"EnumPattern":        2,
 		"ExprStmt":           3,
-		"FieldAccess":        20,
+		"FieldAccess":        19,
 		"FuncDef":            9,
 		"Ident":              26,
 		"If":                 2,
@@ -54,7 +54,7 @@ var (
 		"StructLit":          4,
 		"StructPattern":      1,
 		"TupleLit":           2,
-		"TypeIdent":          29,
+		"TypeIdent":          28,
 		"Unary":              1,
 	}
 	// maxUncarriedCallLiterals is how many of the `ast.Call` literals sit in
