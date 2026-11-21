@@ -41,7 +41,7 @@
 // generated-code check and `nomi effects --check` on each. Its postgres
 // runs skip without `initdb` and `postgres` on PATH and on
 // Windows. The tour links a lib module's browser build through a
-// workspace (internal/tourgo package doc).
+// workspace (internal/tourmodules package doc).
 //
 // # Why std uses host rather than go
 //

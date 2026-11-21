@@ -1,4 +1,4 @@
-package tourgogen
+package tourmodulesgen
 
 import (
 	"bytes"
@@ -7,10 +7,10 @@ import (
 	"testing"
 )
 
-// TestGeneratedFileIsCurrent fails while internal/tourgo's
+// TestGeneratedFileIsCurrent fails while internal/tourmodules's
 // modules_sources_gen.go is not what the tour modules' files under lib/
 // generate: a module's Nomi files or embedded files changed without `go
-// generate ./internal/tourgo`.
+// generate ./internal/tourmodules`.
 func TestGeneratedFileIsCurrent(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
 	want, err := SourcesFile(root)
@@ -22,6 +22,6 @@ func TestGeneratedFileIsCurrent(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(got, want) {
-		t.Fatalf("internal/tourgo/%s is stale: a tour module's Nomi files under lib/ changed; run `go generate ./internal/tourgo`", SourcesFileName)
+		t.Fatalf("internal/tourmodules/%s is stale: a tour module's Nomi files under lib/ changed; run `go generate ./internal/tourmodules`", SourcesFileName)
 	}
 }
