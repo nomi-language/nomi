@@ -943,11 +943,15 @@ type builder struct {
 	blockImports      map[*ast.ImportStmt]bool // imports at the top of a block, which bind only inside it
 	loader            FileLoader
 	projectRoot       string
-	currentModuleName string                   // [module].name from nomi.toml; "" when no manifest
-	moduleIndex       ModuleIndex              // cross-module short-name -> filesystem root; nil/empty when no deps
-	cache             map[string]*FileAnalysis // shared cache for resolved modules
-	loading           map[string]bool          // cycle detection: modules currently being loaded
-	moduleAlias       string                   // implicit file import alias (usually the file basename)
+	currentModuleName string      // the program's own [module].name from nomi.toml; "" when no manifest
+	moduleIndex       ModuleIndex // the modules the program's files import by name
+	// inModule is the key name of the module this file is in ("" for the
+	// program's own), whose names its imports resolve through
+	// (ModuleIndex.target).
+	inModule    string
+	cache       map[string]*FileAnalysis // shared cache for resolved modules
+	loading     map[string]bool          // cycle detection: modules currently being loaded
+	moduleAlias string                   // implicit file import alias (usually the file basename)
 	// stdlibFAs is the stdlib FA map handed in by the caller (typically
 	// std.Load()'s StdLib.Files, keyed by short name — "int", "list", ...).
 	// Threaded through BuildProject(WithCache) for the stdlib-globals
@@ -1088,22 +1092,23 @@ func (b *builder) importerModRel() string {
 // resolveImport attempts to resolve a user module import via the loader.
 // Returns the module's scope and the resolved file path, or nil if unresolved.
 //
-// Cross-module routing: when modulePath's head matches a sibling-module
-// short-name in b.moduleIndex, the load target is rerouted to that
-// module's filesystem root with the rest-of-path. A self-name head
-// (matches the current module's manifest name) is stripped and treated
-// as an intra-module import from the project root. A `std/...` path is
-// not resolved here; resolveStdlibImport owns it.
+// What the path names is ModuleIndex.target's answer for the module this
+// file is in: a first name that names a module (the program's own by its
+// name, or a dependency by a name this file's module gives it) leads into
+// that module's root; any other path is a file of this file's module. A
+// `std/...` path is not resolved here; resolveStdlibImport owns it.
 //
-// The cache key follows the user-facing import path (strings.Join of
-// modulePath as written) so two different sites importing the same
-// module via the same spelling share one cache entry. The
-// self-name-stripping case keys under the bare rest-of-path so a
-// self-named import and a bare-named one of the same module
-// deduplicate.
+// The cache key is the file's key (importDest.key), which every spelling
+// of an import of the file computes alike, so they share one cache entry.
 func (b *builder) resolveImport(modulePath []string) (*Scope, string) {
 	scope, path, _ := b.resolveImportOrMiss(modulePath)
 	return scope, path
+}
+
+// importDest is what path, an import path written in this file, names
+// (ModuleIndex.target).
+func (b *builder) importDest(path []string) importDest {
+	return b.moduleIndex.target(b.inModule, b.currentModuleName, b.projectRoot, path)
 }
 
 // resolveImportOrMiss is resolveImport that also says, when it finds no
@@ -1114,37 +1119,21 @@ func (b *builder) resolveImportOrMiss(modulePath []string) (*Scope, string, *imp
 	if b.loader == nil {
 		return nil, "", nil
 	}
-	modulePath = ShortNameImport(b.stdlibSiblingPath(modulePath), b.moduleIndex, b.currentModuleName)
-	loadRoot := b.projectRoot
-	loadPath := modulePath
-	cacheKey := strings.Join(modulePath, "/")
+	modulePath = b.stdlibSiblingPath(modulePath)
+	t := b.importDest(modulePath)
+	loadRoot, loadPath, cacheKey := t.root, t.rest, t.key
+	// dep is the module name the path starts with, for a path into
+	// another module, std, or a module's root directory.
 	dep := ""
-	if len(modulePath) > 0 {
-		head := modulePath[0]
-		if rest, self := SelfNameImport(modulePath, b.currentModuleName); self {
-			// Self-name reference. Strip the head and resolve against
-			// the current root; the cache key follows the stripped
-			// form so it dedups with bare-name imports of the same
-			// module.
-			loadPath = rest
-			cacheKey = strings.Join(loadPath, "/")
-		} else if otherRoot, ok := b.moduleIndex[head]; ok {
-			// Cross-module reference: route to the dep's root.
-			loadRoot = otherRoot
-			loadPath = modulePath[1:]
-			dep = head
-		}
-	}
-	if len(modulePath) == 1 && modulePath[0] == "std" {
-		dep = "std"
-		loadPath = nil
+	if t.named && (t.module != b.inModule || t.module == "std" || len(loadPath) == 0) {
+		dep = modulePath[0]
 	}
 	if len(loadPath) == 0 {
 		if dep != "" {
-			// The path is a module's short name and nothing below it:
-			// `import std`, or `import std.io`, which selects `io` from a
-			// file `std`. A module is a directory, so there is no file.
-			return nil, "", &importMiss{root: loadRoot, dep: dep, std: dep == "std"}
+			// The path is a module's name and nothing below it: `import
+			// std`, or `import std.io`, which selects `io` from a file
+			// `std`. A module is a directory, so there is no file.
+			return nil, "", &importMiss{root: loadRoot, dep: dep, std: t.module == "std"}
 		}
 		return nil, "", nil
 	}
@@ -1178,15 +1167,9 @@ func (b *builder) resolveImportOrMiss(modulePath []string) (*Scope, string, *imp
 		return nil, "", miss
 	}
 
-	// Create a sub-builder sharing cache and loading sets. The sub-
-	// builder inherits the entry's moduleIndex/currentModuleName: this
-	// matches the rule that the entry's go.mod is the
-	// single source of cross-module truth (siblings don't get their
-	// own per-file index). For files inside a sibling module, that
-	// means transitive intra-sibling imports work via the sibling's
-	// own root (loadRoot here) AND any short-name in the entry's
-	// index keeps resolving — the documented out-of-scope is a
-	// sibling reaching a dep that's only in the sibling's go.mod.
+	// Create a sub-builder sharing cache and loading sets. Its file is in
+	// the module the import leads into, so its own imports resolve
+	// through that module's names.
 	moduleScope := NewScope(nil)
 	sub := &builder{
 		file: &FileAnalysis{
@@ -1203,6 +1186,7 @@ func (b *builder) resolveImportOrMiss(modulePath []string) (*Scope, string, *imp
 		moduleAlias:       moduleAliasForFile(cacheKey, filePath),
 		currentModuleName: b.currentModuleName,
 		moduleIndex:       b.moduleIndex,
+		inModule:          t.module,
 		cache:             b.cache,
 		loading:           b.loading,
 	}
@@ -3837,23 +3821,8 @@ func (b *builder) stampsSourceFile() bool {
 // path (not std's), from this file, when it is inside an `internal/`
 // directory this file is outside of; nil when it may.
 func (b *builder) internalAccessError(checkPath []string) error {
-	head := checkPath[0]
-	sameModule := true
-	importeeModRel := strings.Join(checkPath, "/")
-	if rest, self := SelfNameImport(checkPath, b.currentModuleName); self {
-		// Self-name spelling: strip the head for the check's
-		// importeeModRel so it compares like a bare intra-module
-		// import. sameModule stays true.
-		importeeModRel = strings.Join(rest, "/")
-	} else if root, ok := b.moduleIndex[head]; ok {
-		// A dependency's own file names its module as the project's files
-		// do: it is inside that module, at its path under the module's root.
-		if rel, inside := modRelUnder(root, b.file.FilePath); inside {
-			return checkInternalAccess(rel, strings.Join(checkPath[1:], "/"), true)
-		}
-		sameModule = false
-	}
-	return checkInternalAccess(b.importerModRel(), importeeModRel, sameModule)
+	t := b.importDest(checkPath)
+	return checkInternalAccess(b.importerModRel(), strings.Join(t.rest, "/"), t.module == b.inModule)
 }
 
 // modRelUnder is file's path under root, slash-separated and without its

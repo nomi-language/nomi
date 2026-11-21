@@ -25,7 +25,7 @@ var (
 )
 
 // stateKinds is the number of types the pointer table keys on.
-const stateKinds = 227
+const stateKinds = 226
 
 // stateGlobalValues answers every package-level pointer, map and Type,
 // in name order.
@@ -3445,7 +3445,7 @@ func (e *stateEncoder) stMAstring_MAstring_MAstring_bool(x map[string]map[string
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 219) {
+	if !e.ref(mapPointer(x), 218) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -4489,7 +4489,7 @@ func (e *stateEncoder) stMAtypeMethodSlot_bool(x map[typeMethodSlot]bool) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 220) {
+	if !e.ref(mapPointer(x), 219) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -4560,40 +4560,16 @@ func (d *stateDecoder) stMethodSig(x *MethodSig) {
 	x.BuildsSelf = bool(d.w.Bool())
 }
 
-func (e *stateEncoder) stModuleIndex(x ModuleIndex) {
-	if x == nil {
-		e.w.Uint(0)
-		return
-	}
-	if !e.ref(mapPointer(x), 218) {
-		return
-	}
-	e.w.Uint(uint64(len(x)))
-	for k, v := range x {
-		e.str(string(k))
-		e.str(string(v))
-	}
+func (e *stateEncoder) stModuleIndex(x *ModuleIndex) {
+	e.stMAstring_string(x.Roots)
+	e.stMAstring_MAstring_string(x.Names)
+	e.str(string(x.Own))
 }
 
-func (d *stateDecoder) stModuleIndex() ModuleIndex {
-	r, fresh := d.ref()
-	if !fresh {
-		if r == nil {
-			return nil
-		}
-		return r.(ModuleIndex)
-	}
-	n := d.count()
-	x := make(ModuleIndex, n)
-	d.add(x)
-	for range n {
-		var k string
-		var v string
-		k = string(d.str())
-		v = string(d.str())
-		x[k] = v
-	}
-	return x
+func (d *stateDecoder) stModuleIndex(x *ModuleIndex) {
+	x.Roots = d.stMAstring_string()
+	x.Names = d.stMAstring_MAstring_string()
+	x.Own = string(d.str())
 }
 
 func (e *stateEncoder) stOnceTable(x *OnceTable) {
@@ -5707,7 +5683,7 @@ func (e *stateEncoder) stPTypeRegistry(x *TypeRegistry) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 225) {
+	if e.ref(unsafe.Pointer(x), 224) {
 		e.stTypeRegistry(x)
 	}
 }
@@ -6243,7 +6219,7 @@ func (e *stateEncoder) stPbuilder(x *builder) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 222) {
+	if e.ref(unsafe.Pointer(x), 221) {
 		e.stbuilder(x)
 	}
 }
@@ -6363,7 +6339,7 @@ func (e *stateEncoder) stPkeptDecls(x *keptDecls) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 226) {
+	if e.ref(unsafe.Pointer(x), 225) {
 		e.stkeptDecls(x)
 	}
 }
@@ -6609,7 +6585,7 @@ func (e *stateEncoder) stPrefutablePattern(x *refutablePattern) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 221) {
+	if e.ref(unsafe.Pointer(x), 220) {
 		e.strefutablePattern(x)
 	}
 }
@@ -8409,7 +8385,7 @@ func (d *stateDecoder) stSkeptProgramFiles() []keptProgramFiles {
 
 func (e *stateEncoder) stSkeptRef(x []keptRef) {
 	e.w.Len(x == nil, len(x))
-	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 223) {
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 222) {
 		return
 	}
 	for i := range x {
@@ -8443,7 +8419,7 @@ func (d *stateDecoder) stSkeptRef() []keptRef {
 
 func (e *stateEncoder) stSkeptType(x []keptType) {
 	e.w.Len(x == nil, len(x))
-	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 224) {
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 223) {
 		return
 	}
 	for i := range x {
@@ -9440,7 +9416,8 @@ func (e *stateEncoder) stbuilder(x *builder) {
 	e.hookBuilderLoader(x)
 	e.str(string(x.projectRoot))
 	e.str(string(x.currentModuleName))
-	e.stModuleIndex(x.moduleIndex)
+	e.stModuleIndex(&x.moduleIndex)
+	e.str(string(x.inModule))
 	e.stMAstring_PFileAnalysis(x.cache)
 	e.stMAstring_bool(x.loading)
 	e.str(string(x.moduleAlias))
@@ -9467,7 +9444,8 @@ func (d *stateDecoder) stbuilder(x *builder) {
 	d.hookBuilderLoader(x)
 	x.projectRoot = string(d.str())
 	x.currentModuleName = string(d.str())
-	x.moduleIndex = d.stModuleIndex()
+	d.stModuleIndex(&x.moduleIndex)
+	x.inModule = string(d.str())
 	x.cache = d.stMAstring_PFileAnalysis()
 	x.loading = d.stMAstring_bool()
 	x.moduleAlias = string(d.str())
@@ -9959,4 +9937,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "291fe5648a9c983d"
+const stateCodecDigest = "f877a58ea839c35e"

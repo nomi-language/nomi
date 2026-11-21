@@ -77,8 +77,7 @@ func pricingProjectDeclaring(t *testing.T, table string) *vmhost.Program {
 // app's main.nomi.
 func pricingFiles(table, more string) map[string]string {
 	return map[string]string{
-		"app/go.mod":    "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
-		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
+		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
 		"app/main.nomi": `import
     std::fs
     std::io
@@ -94,7 +93,6 @@ fn main()
     io.print(rules.twice("x", read))
 end
 ` + more,
-		"pricing/go.mod":    "module example.com/pricing\n\ngo 1.27.0\n",
 		"pricing/nomi.toml": "[module]\nname = \"pricing\"\n" + table,
 		"pricing/rules.nomi": `import
     std::fs
@@ -134,7 +132,7 @@ func TestEffectCallsNotAllowed_TheSelfAndDepsTables(t *testing.T) {
 			"std::fs | self | main.nomi:8:17 | [std::io]",
 		}},
 		{"deps alone holds only the dependencies' files", vmhost.Effects{Deps: depsCeiling(io, nil)}, []string{
-			"std::fs | deps example.com/pricing | rules.nomi:7:17 | [std::io]",
+			"std::fs | deps pricing | rules.nomi:7:17 | [std::io]",
 		}},
 		{"self allows nothing", vmhost.Effects{Self: selfAllows()}, []string{
 			"std::fs | self | main.nomi:8:17 | []",
@@ -142,21 +140,21 @@ func TestEffectCallsNotAllowed_TheSelfAndDepsTables(t *testing.T) {
 			"std::io | self | main.nomi:13:13 | []",
 		}},
 		{"no ceiling and no entry", vmhost.Effects{Deps: &vmhost.DepsEffects{}}, nil},
-		{"an entry with no ceiling", vmhost.Effects{Deps: depsCeiling(nil, map[string][]string{"example.com/pricing": io})}, []string{
-			"std::fs | entry example.com/pricing | rules.nomi:7:17 | [std::io]",
+		{"an entry with no ceiling", vmhost.Effects{Deps: depsCeiling(nil, map[string][]string{"pricing": io})}, []string{
+			"std::fs | entry pricing | rules.nomi:7:17 | [std::io]",
 		}},
-		{"an entry allowed nothing, the callback it is handed the program's", vmhost.Effects{Deps: &vmhost.DepsEffects{Modules: map[string][]string{"example.com/pricing": {}}}}, []string{
-			"std::fs | entry example.com/pricing | rules.nomi:7:17 | []",
-			"std::io | entry example.com/pricing | rules.nomi:11:13 | []",
+		{"an entry allowed nothing, the callback it is handed the program's", vmhost.Effects{Deps: &vmhost.DepsEffects{Modules: map[string][]string{"pricing": {}}}}, []string{
+			"std::fs | entry pricing | rules.nomi:7:17 | []",
+			"std::io | entry pricing | rules.nomi:11:13 | []",
 		}},
-		{"within the entry, over the ceiling", vmhost.Effects{Deps: depsCeiling(io, map[string][]string{"example.com/pricing": both})}, []string{
-			"std::fs | deps example.com/pricing | rules.nomi:7:17 | [std::io]",
+		{"within the entry, over the ceiling", vmhost.Effects{Deps: depsCeiling(io, map[string][]string{"pricing": both})}, []string{
+			"std::fs | deps pricing | rules.nomi:7:17 | [std::io]",
 		}},
-		{"within the ceiling, over the entry", vmhost.Effects{Deps: depsCeiling(both, map[string][]string{"example.com/pricing": io})}, []string{
-			"std::fs | entry example.com/pricing | rules.nomi:7:17 | [std::io]",
+		{"within the ceiling, over the entry", vmhost.Effects{Deps: depsCeiling(both, map[string][]string{"pricing": io})}, []string{
+			"std::fs | entry pricing | rules.nomi:7:17 | [std::io]",
 		}},
-		{"over both, once", vmhost.Effects{Deps: depsCeiling(io, map[string][]string{"example.com/pricing": io})}, []string{
-			"std::fs | entry example.com/pricing | rules.nomi:7:17 | [std::io] | ceiling denies too",
+		{"over both, once", vmhost.Effects{Deps: depsCeiling(io, map[string][]string{"pricing": io})}, []string{
+			"std::fs | entry pricing | rules.nomi:7:17 | [std::io] | ceiling denies too",
 		}},
 	}
 	for _, c := range cases {
@@ -188,26 +186,26 @@ func TestEffectCallsNotAllowed_ADependencysOwnSelf(t *testing.T) {
 	}{
 		{"within its own list", "\n[effects.self]\nstd = [\"std::fs\", \"std::io\"]\n", vmhost.Effects{Deps: depsCeiling(both, nil)}, nil},
 		{"over its own list", "\n[effects.self]\nstd = [\"std::io\"]\nstd_in_tests = [\"std::fs\"]\n", vmhost.Effects{Deps: depsCeiling(both, nil)}, []string{
-			"std::fs | own example.com/pricing | rules.nomi:7:17 | [std::io]",
+			"std::fs | own pricing | rules.nomi:7:17 | [std::io]",
 		}},
 		{"a table with no std allows nothing", "\n[effects.self]\n", vmhost.Effects{Deps: depsCeiling(both, nil)}, []string{
-			"std::fs | own example.com/pricing | rules.nomi:7:17 | []",
-			"std::io | own example.com/pricing | rules.nomi:11:13 | []",
+			"std::fs | own pricing | rules.nomi:7:17 | []",
+			"std::io | own pricing | rules.nomi:11:13 | []",
 		}},
 		{"in its own list, not in the project's entry", "\n[effects.self]\nstd = [\"std::fs\", \"std::io\"]\n",
-			vmhost.Effects{Deps: depsCeiling(both, map[string][]string{"example.com/pricing": io})}, []string{
-				"std::fs | entry example.com/pricing | rules.nomi:7:17 | [std::io]",
+			vmhost.Effects{Deps: depsCeiling(both, map[string][]string{"pricing": io})}, []string{
+				"std::fs | entry pricing | rules.nomi:7:17 | [std::io]",
 			}},
 		{"in the project's entry, not in its own list", "\n[effects.self]\nstd = [\"std::io\"]\n",
-			vmhost.Effects{Deps: depsCeiling(both, map[string][]string{"example.com/pricing": both})}, []string{
-				"std::fs | own example.com/pricing | rules.nomi:7:17 | [std::io]",
+			vmhost.Effects{Deps: depsCeiling(both, map[string][]string{"pricing": both})}, []string{
+				"std::fs | own pricing | rules.nomi:7:17 | [std::io]",
 			}},
 		{"its own [effects.deps] is not read", "\n[effects.self]\nstd = [\"std::fs\", \"std::io\"]\n\n[effects.deps]\nstd = []\n",
 			vmhost.Effects{Deps: depsCeiling(both, nil)}, nil},
 		{"a table of deps alone declares nothing", "\n[effects.deps]\nstd = []\n", vmhost.Effects{Deps: depsCeiling(both, nil)}, nil},
 		{"over every list, once", "\n[effects.self]\nstd = [\"std::io\"]\n",
-			vmhost.Effects{Deps: depsCeiling(io, map[string][]string{"example.com/pricing": io})}, []string{
-				"std::fs | own example.com/pricing | rules.nomi:7:17 | [std::io] | entry denies too | ceiling denies too",
+			vmhost.Effects{Deps: depsCeiling(io, map[string][]string{"pricing": io})}, []string{
+				"std::fs | own pricing | rules.nomi:7:17 | [std::io] | entry denies too | ceiling denies too",
 			}},
 		{"a project with self alone", "\n[effects.self]\nstd = []\n", vmhost.Effects{Self: selfAllows(both...)}, nil},
 	}
@@ -365,10 +363,10 @@ func TestEffectCallsNotAllowed_ADependencysOwnModules(t *testing.T) {
 	}{
 		{"within its own entry", "\n[effects.self]\nstd = [\"std::fs\", \"std::io\"]\n\n[effects.self.modules]\n\"rules\" = [\"std::fs\", \"std::io\"]\n", nil},
 		{"over its own entry", "\n[effects.self]\nstd = [\"std::fs\", \"std::io\"]\n\n[effects.self.modules]\n\"rules\" = [\"std::io\"]\n", []string{
-			"std::fs | own example.com/pricing rules | rules.nomi:7:17 | [std::io]",
+			"std::fs | own pricing rules | rules.nomi:7:17 | [std::io]",
 		}},
 		{"over its own entry and its own std", "\n[effects.self]\nstd = [\"std::io\"]\n\n[effects.self.modules]\n\"rules\" = [\"std::io\"]\n", []string{
-			"std::fs | own example.com/pricing rules | rules.nomi:7:17 | [std::io] | own std denies too",
+			"std::fs | own pricing rules | rules.nomi:7:17 | [std::io] | own std denies too",
 		}},
 		{"a module it gives no entry", "\n[effects.self]\nstd = [\"std::fs\", \"std::io\"]\n\n[effects.self.modules]\n\"other\" = []\n", nil},
 		{"its own entries_required is not read", "\n[effects.self]\nentries_required = true\nstd = [\"std::fs\", \"std::io\"]\n", nil},
@@ -389,14 +387,14 @@ func TestEffectCallsNotAllowed_DepsInTests(t *testing.T) {
 	inTests := &vmhost.Effects{Deps: &vmhost.DepsEffects{Std: []string{"std::io"}, StdInTests: []string{"std::fs"}}}
 	checkNotAllowed(t, p, tests, inTests)
 	checkNotAllowed(t, p, vmhost.Roots{}, inTests,
-		"std::fs | deps example.com/pricing | rules.nomi:7:17 | [std::io]",
+		"std::fs | deps pricing | rules.nomi:7:17 | [std::io]",
 	)
 	checkNotAllowed(t, p, tests, &vmhost.Effects{Deps: depsCeiling([]string{"std::io"}, nil)},
-		"std::fs | deps example.com/pricing | rules.nomi:7:17 | [std::io]",
+		"std::fs | deps pricing | rules.nomi:7:17 | [std::io]",
 	)
 	entry := &vmhost.Effects{Deps: &vmhost.DepsEffects{Std: []string{"std::io"}, StdInTests: []string{"std::fs"},
-		Modules: map[string][]string{"example.com/pricing": {"std::io"}}}}
+		Modules: map[string][]string{"pricing": {"std::io"}}}}
 	checkNotAllowed(t, p, tests, entry,
-		"std::fs | entry example.com/pricing | rules.nomi:7:17 | [std::io]",
+		"std::fs | entry pricing | rules.nomi:7:17 | [std::io]",
 	)
 }

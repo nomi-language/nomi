@@ -18,11 +18,11 @@ import (
 // source with no markers is a single-file program named "main", and one
 // whose sections are one module is loaded from memory (SplitMultiFile).
 //
-// A source that names modules, one with a `go.mod` section (a root module
-// that requires and replaces a module of its own under it, such as a
-// generator's), is a project of several modules, which resolve through the
-// files the front end reads from disk: go.mod's requirements, each module's
-// nomi.toml and the catalogs it reads. So it is written as
+// A source that names modules (a root nomi.toml whose [dependencies] names
+// a module of its own under it with a dir, such as a generator's, or a
+// nomi.toml section in a directory under the root) is a project of several
+// modules, which resolve through the files the front end reads from disk:
+// each module's nomi.toml and the catalogs it reads. So it is written as
 // those files under dir, which is emptied first, and loaded from there as
 // the same files written by hand would be. A diagnostic names a file by its
 // path from dir, as the source marks it, and so does a run-time failure (a
@@ -31,9 +31,9 @@ import (
 // (tour/src/lib/go-memfs.js); a test passes a temporary one.
 //
 // A source may instead hold several projects side by side, each a
-// top-level directory with a go.mod of its own (virtualproject's
+// top-level directory with a nomi.toml of its own (virtualproject's
 // projectsDir): the first section's directory is the project, entered at
-// its entry, and the others are modules its go.mod replaces
+// its entry, and the others are modules its nomi.toml names by dir
 // (`../csvdata`). Its run's relative paths start at the project's
 // directory, as `nomi run` there has them. A diagnostic still names a file
 // by its path from dir (`rates/tables.nomi`, `csvdata/csvdata.nomi`), as

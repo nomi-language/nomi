@@ -188,16 +188,16 @@ end
 // A list that allows nothing says so.
 func TestEffectDiagnostic_ADependencyOverItsEntry(t *testing.T) {
 	got, ds := effectDiagnostics(t, "app/main.nomi", dependencyFiles(effectManifest+
-		"\n[effects.deps]\nstd = [\"std::io\"]\n\n[effects.deps.modules]\n\"example.com/pricing\" = []\n", ""))
-	want := "pricing/rules.nomi:4:5: example.com/pricing has the effect std::fs, and its entry under [effects.deps.modules] allows it no effects\n" +
+		"\n[effects.deps]\nstd = [\"std::io\"]\n\n[effects.deps.modules]\n\"pricing\" = []\n", ""))
+	want := "pricing/rules.nomi:4:5: pricing has the effect std::fs, and its entry under [effects.deps.modules] allows it no effects\n" +
 		"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n" +
 		"pricing/rules.nomi:4:5: help: std under [effects.deps] does not allow std::fs either\n" +
-		"pricing/rules.nomi:4:5: help: add \"std::fs\" to \"example.com/pricing\" under [effects.deps.modules] and to std under [effects.deps] in nomi.toml, or remove the call" +
-		"\napp/main.nomi:7:14: note: your code has the effect std::fs in example.com/pricing here: `main` calls `load`"
+		"pricing/rules.nomi:4:5: help: add \"std::fs\" to \"pricing\" under [effects.deps.modules] and to std under [effects.deps] in nomi.toml, or remove the call" +
+		"\napp/main.nomi:7:14: note: your code has the effect std::fs in pricing here: `main` calls `load`"
 	if got != want {
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
 	}
-	if len(ds) != 1 || !slices.Equal(ds[0].Args, []string{"std::fs", "deps.modules", "example.com/pricing"}) {
+	if len(ds) != 1 || !slices.Equal(ds[0].Args, []string{"std::fs", "deps.modules", "pricing"}) {
 		t.Errorf("args %q, want the name, deps.modules and the module", ds[0].Args)
 	}
 }
@@ -207,14 +207,14 @@ func TestEffectDiagnostic_ADependencyOverItsEntry(t *testing.T) {
 // and the help names deps' std, or std_in_tests for a test.
 func TestEffectDiagnostic_ADependencyOverTheCeiling(t *testing.T) {
 	got, ds := effectDiagnostics(t, "app/main.nomi", dependencyFiles(effectManifest+"\n[effects.deps]\nstd = [\"std::io\"]\n", ""))
-	want := "pricing/rules.nomi:4:5: example.com/pricing has the effect std::fs, and [effects.deps] allows dependencies only std::io\n" +
+	want := "pricing/rules.nomi:4:5: pricing has the effect std::fs, and [effects.deps] allows dependencies only std::io\n" +
 		"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n" +
 		"pricing/rules.nomi:4:5: help: add \"std::fs\" to std under [effects.deps] in nomi.toml, or remove the call" +
-		"\napp/main.nomi:7:14: note: your code has the effect std::fs in example.com/pricing here: `main` calls `load`"
+		"\napp/main.nomi:7:14: note: your code has the effect std::fs in pricing here: `main` calls `load`"
 	if got != want {
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
 	}
-	if len(ds) != 1 || !slices.Equal(ds[0].Args, []string{"std::fs", "deps", "example.com/pricing", "std::io"}) {
+	if len(ds) != 1 || !slices.Equal(ds[0].Args, []string{"std::fs", "deps", "pricing", "std::io"}) {
 		t.Errorf("args %q, want the name, deps, the module and std::io", ds[0].Args)
 	}
 	files := dependencyFiles(effectManifest+"\n[effects.deps]\nstd = [\"std::io\"]\n", "")
@@ -259,8 +259,7 @@ end
 // added to the dependency's own.
 func dependencyFiles(app, table string) map[string]string {
 	return map[string]string{
-		"app/go.mod":    "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
-		"app/nomi.toml": app,
+		"app/nomi.toml": app + "\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
 		"app/main.nomi": `import
     std::io
     pricing::rules
@@ -270,7 +269,6 @@ fn main()
     io.print(rules.load("prices.txt"))
 end
 `,
-		"pricing/go.mod":    "module example.com/pricing\n\ngo 1.27.0\n",
 		"pricing/nomi.toml": "[module]\nname = \"pricing\"\n" + table,
 		"pricing/rules.nomi": `import std::fs
 
@@ -290,10 +288,10 @@ end
 func TestEffectDiagnostic_ADependencyOverItsOwnList(t *testing.T) {
 	ownTable := "\n[effects.self]\nstd = [\"std::io\"]\n"
 	deps := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\n"
-	own := "pricing/rules.nomi:4:5: example.com/pricing has the effect std::fs, and its own [effects.self] allows it only std::io\n" +
+	own := "pricing/rules.nomi:4:5: pricing has the effect std::fs, and its own [effects.self] allows it only std::io\n" +
 		"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n"
-	fix := "pricing/rules.nomi:4:5: help: example.com/pricing declares fewer effects than its code has, and the fix is in that module: add \"std::fs\" to std under [effects.self] in pricing/nomi.toml, or remove the call" +
-		"\napp/main.nomi:7:14: note: your code has the effect std::fs in example.com/pricing here: `main` calls `load`"
+	fix := "pricing/rules.nomi:4:5: help: pricing declares fewer effects than its code has, and the fix is in that module: add \"std::fs\" to std under [effects.self] in pricing/nomi.toml, or remove the call" +
+		"\napp/main.nomi:7:14: note: your code has the effect std::fs in pricing here: `main` calls `load`"
 	cases := []struct {
 		name, app, want string
 		own             string
@@ -302,9 +300,9 @@ func TestEffectDiagnostic_ADependencyOverItsOwnList(t *testing.T) {
 		{name: "its own [effects.deps] does not widen it", app: deps,
 			own: ownTable + "\n[effects.deps]\nstd = [\"std::fs\"]\n", want: own + fix},
 		{name: "the project's tables deny it too",
-			app: effectManifest + "\n[effects.deps]\nstd = [\"std::io\"]\n\n[effects.deps.modules]\n\"example.com/pricing\" = [\"std::io\"]\n",
+			app: effectManifest + "\n[effects.deps]\nstd = [\"std::io\"]\n\n[effects.deps.modules]\n\"pricing\" = [\"std::io\"]\n",
 			want: own +
-				"pricing/rules.nomi:4:5: help: the project's nomi.toml does not allow std::fs to it either; to allow it there, add \"std::fs\" to \"example.com/pricing\" under [effects.deps.modules] and to std under [effects.deps]\n" +
+				"pricing/rules.nomi:4:5: help: the project's nomi.toml does not allow std::fs to it either; to allow it there, add \"std::fs\" to \"pricing\" under [effects.deps.modules] and to std under [effects.deps]\n" +
 				fix},
 	}
 	for _, c := range cases {
@@ -315,7 +313,7 @@ func TestEffectDiagnostic_ADependencyOverItsOwnList(t *testing.T) {
 			if got != c.want {
 				t.Errorf("diagnostics:\n%s\nwant:\n%s", got, c.want)
 			}
-			if len(ds) != 1 || ds[0].Code != EffectNotDeclaredCode || !slices.Equal(ds[0].Args, []string{"std::fs", "self", "example.com/pricing", "std::io"}) {
+			if len(ds) != 1 || ds[0].Code != EffectNotDeclaredCode || !slices.Equal(ds[0].Args, []string{"std::fs", "self", "pricing", "std::io"}) {
 				t.Errorf("%d diagnostics, the first coded %q with args %q; want one %s with the name, self, the module and std::io", len(ds), ds[0].Code, ds[0].Args, EffectNotDeclaredCode)
 			}
 		})
@@ -365,15 +363,15 @@ func TestEffectLists_ADependencysOwnEntries(t *testing.T) {
 // nothing.
 func TestEffectLists_EntriesRequired(t *testing.T) {
 	app := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\nentries_required = true\n"
-	want := "app/nomi.toml:7: [effects.deps] entries_required: example.com/pricing has no entry\n" +
-		"app/nomi.toml:7: help: add \"example.com/pricing\" under [effects.deps.modules] in nomi.toml, or give example.com/pricing an [effects.self] table in its own nomi.toml"
+	want := "app/nomi.toml:7: [effects.deps] entries_required: pricing has no entry\n" +
+		"app/nomi.toml:7: help: add \"pricing\" under [effects.deps.modules] in nomi.toml, or give pricing an [effects.self] table in its own nomi.toml"
 	for _, table := range []string{"", "\n[effects.deps]\nstd = [\"std::fs\"]\n"} {
 		if got := listProblems(t, dependencyFiles(app, table)); got != want {
 			t.Errorf("problems with %q in its own nomi.toml:\n%s\nwant:\n%s", table, got, want)
 		}
 	}
 	for _, c := range []struct{ name, app, table string }{
-		{"a project entry", app + "\n[effects.deps.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n", ""},
+		{"a project entry", app + "\n[effects.deps.modules]\n\"pricing\" = [\"std::fs\"]\n", ""},
 		{"its own table", app, "\n[effects.self]\nstd = [\"std::fs\"]\n"},
 		{"the key false", strings.Replace(app, "true", "false", 1), ""},
 		{"the key absent", strings.Replace(app, "entries_required = true\n", "", 1), ""},

@@ -62,7 +62,9 @@ func TestEffectLists_EveryEntryPointRefuses(t *testing.T) {
 		return p
 	}
 	marked := "// FILE: main.nomi\n" + overListFiles["main.nomi"] + "\n// FILE: nomi.toml\n" + overListFiles["nomi.toml"]
-	markedModules := marked + "\n// FILE: go.mod\nmodule example.com/app\n\ngo 1.25\n"
+	// A [dependencies] table makes the block a project of modules, which
+	// LoadMarked writes out.
+	markedModules := marked + "\n[dependencies]\n"
 	var out bytes.Buffer
 	cases := []struct {
 		name string

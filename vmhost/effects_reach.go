@@ -23,12 +23,12 @@ type Reach struct {
 	// Root is the project's directory, the one holding its nomi.toml, or
 	// "" for a program with none.
 	Root string
-	// Project is the project's own module path (projectModule), whose own
+	// Project is the project's own module (projectModule), whose own
 	// files [effects.self] holds.
 	Project string
 	// Modules is each dependency an entry under [effects.deps.modules]
-	// may name that the programs' code comes from: each module go.mod
-	// requires whose Nomi files the programs hold (requiredModules),
+	// may name that the programs' code comes from: each module the project
+	// needs whose Nomi files the programs hold (requiredModules), by its name,
 	// sorted.
 	Modules []string
 	// OwnModules is each module of the project whose files the programs
@@ -42,7 +42,7 @@ type Reach struct {
 	Walks []Walk
 	// ListProblems is what `nomi check` reports about the lists themselves
 	// before it holds any call to them (effectListProblems): a name
-	// that is no std module, a dependency go.mod does not require, a
+	// that is no std module, a name that is no dependency, a
 	// dependency entries_required finds with no entry. Each is given once.
 	ListProblems Diagnostics
 	// declared is each dependency's own [effects.self]

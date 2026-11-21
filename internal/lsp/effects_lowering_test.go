@@ -31,10 +31,8 @@ func TestLoweringDiagnostics_EffectNotDeclared(t *testing.T) {
 	}
 	main := "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"prices.txt\"))\nend\n"
 	dir := writeProject(t, map[string]string{
-		"app/go.mod":         "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
-		"app/nomi.toml":      "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\n",
+		"app/nomi.toml":      "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
 		"app/main.nomi":      main,
-		"pricing/go.mod":     "module example.com/pricing\n\ngo 1.27.0\n",
 		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n\n[effects.self]\nstd = [\"std::io\"]\n",
 		"pricing/rules.nomi": "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n",
 	})
@@ -43,8 +41,8 @@ func TestLoweringDiagnostics_EffectNotDeclared(t *testing.T) {
 		t.Fatalf("lowering diagnostics %s; want one", renderDiagnostics(diags))
 	}
 	d := diags[0]
-	if !strings.HasPrefix(d.Message, "your code has the effect std::fs in example.com/pricing here: `main` calls `load`\n"+
-		"example.com/pricing has the effect std::fs, and its own [effects.self] allows it only std::io\n") {
+	if !strings.HasPrefix(d.Message, "your code has the effect std::fs in pricing here: `main` calls `load`\n"+
+		"pricing has the effect std::fs, and its own [effects.self] allows it only std::io\n") {
 		t.Errorf("message = %q, want the project's call, then the dependency's own list named", d.Message)
 	}
 	if d.Range.Start != (protocol.Position{Line: 6, Character: 13}) {
@@ -121,7 +119,7 @@ func TestLoweringDiagnostics_EffectGoBinding(t *testing.T) {
 	}
 	main := "import std::io\n\ngopkg \"strings\" as gostrings\n\nfn upper(s: String) -> String go gostrings.ToUpper\n\nfn main()\n    io.print(upper(\"hi\"))\nend\n"
 	dir := writeProject(t, map[string]string{
-		"go.mod":    "module example.com/app\n\ngo 1.27.0\n",
+		"go.mod":    "module app\n\ngo 1.27.0\n",
 		"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n",
 		"main.nomi": main,
 	})

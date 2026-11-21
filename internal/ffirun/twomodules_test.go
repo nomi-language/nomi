@@ -77,7 +77,7 @@ replace example.com/sql/lite => ./lite
 
 replace example.com/sql/pg => ./pg
 `, repoRoot(t)),
-		"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
+		"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\nlite = { dir = \"./lite\" }\npg = { dir = \"./pg\" }\n",
 		"main.nomi": `import
     std::io
     lite::describe as ld

@@ -10,13 +10,17 @@ import (
 )
 
 // writeSyntheticGoMod stamps a wrapper module for a project that has no go.mod
-// of its own. It requires the compiler's module, which holds the runtime
+// of its own. It requires the Go modules of the project's Nomi dependencies
+// (requireNomiModules) and the compiler's module, which holds the runtime
 // library too, and takes its `go` directive from the compiler's, for the
 // reasons prepareWrapperModule spells out.
-func writeSyntheticGoMod(dst string) error {
+func writeSyntheticGoMod(projectRoot, dst string) error {
 	f, err := modfile.Parse(dst, []byte("module nomi-build-wrapper\n"), nil)
 	if err != nil {
 		return fmt.Errorf("ffirun: starting synthetic go.mod: %w", err)
+	}
+	if err := requireNomiModules(f, projectRoot); err != nil {
+		return err
 	}
 	if err := prepareWrapperModule(f); err != nil {
 		return err

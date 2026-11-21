@@ -129,7 +129,8 @@ the same in the background. Details:
 - **Embedding, Go FFI and modules.** `vmhost` is the public Go API that the
   CLI, REPL, tour wasm and FFI wrapper use. `internal/ffirun` builds a cached
   Go wrapper for `go` bindings; `internal/modcache` and `internal/modfetch`
-  find and fetch dependencies with no `go` command. Details:
+  find the dependencies each `nomi.toml` names and fetch and lock them in
+  `nomi.lock`, with no `go` command. Details:
   [embedding](vmhost/doc.go),
   [Go FFI](internal/ffirun/doc.go),
   [modules](internal/modcache/doc.go).
@@ -805,8 +806,11 @@ the doctest:
   and its note's match together.
 
 A block runs on an in-memory file system. A `// FILE:` section that is not
-Nomi source or `nomi.toml` is a data file the block starts with; one named
-`go.mod` makes the block a project of modules. A block's entry is its first
+Nomi source or `nomi.toml` is a data file the block starts with. A
+`nomi.toml` section in a directory under the block's root, or a root
+`nomi.toml` with a `[dependencies]` table, makes the block a project of
+modules; with no root `nomi.toml` and a `nomi.toml` in two or more
+top-level directories, it is a block of sibling projects. A block's entry is its first
 file with a `fn main`, else its first Nomi file that declares tests, else
 its first Nomi file. After editing a block's `go` bindings or Go file, or
 the Nomi or Go side of a `lib/` module the tour links (`tourgo.Modules`),

@@ -294,7 +294,8 @@ func ModulesFile(root, work string) ([]byte, error) {
 
 // moduleAdapters generates the adapters of a tour module's bindings, named
 // with prefix, from the module's directory under root: a project staged
-// under work requires the module and replaces it with that directory, as a
+// under work names the module by that directory in its nomi.toml, and
+// requires and replaces it in its go.mod for the Go side, as a
 // program's dependency is, and ffirun reads the module's bindings and its
 // Go package from there.
 func moduleAdapters(root, work string, m tourgo.Module, prefix string) (*ffirun.Linked, error) {
@@ -315,10 +316,28 @@ func moduleAdapters(root, work string, m tourgo.Module, prefix string) (*ffirun.
 	if err := os.WriteFile(filepath.Join(stage, "go.mod"), []byte(project), 0o644); err != nil {
 		return nil, err
 	}
+	manifest := fmt.Sprintf("[module]\nname = \"tour\"\n\n[dependencies]\n%s = { module = %q, version = \"v0.0.0\", dir = %q }\n", m.Name, m.Path, dir)
+	if err := os.WriteFile(filepath.Join(stage, "nomi.toml"), []byte(manifest), 0o644); err != nil {
+		return nil, err
+	}
 	entry := filepath.Join(stage, "main.nomi")
 	if err := os.WriteFile(entry, []byte("fn main() {\n}\n"), 0o644); err != nil {
 		return nil, err
 	}
+	// The adapters are the module's own bindings. The modules it names are
+	// tour modules with adapters of their own, so the stage reads them from
+	// no module cache: the walk leaves them out, as missing.
+	old, had := os.LookupEnv("GOMODCACHE")
+	if err := os.Setenv("GOMODCACHE", filepath.Join(work, "no-module-cache")); err != nil {
+		return nil, err
+	}
+	defer func() {
+		if had {
+			os.Setenv("GOMODCACHE", old)
+		} else {
+			os.Unsetenv("GOMODCACHE")
+		}
+	}()
 	return ffirun.LinkedAdapters(entry, prefix)
 }
 

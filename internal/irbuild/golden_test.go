@@ -60,7 +60,7 @@ func goldenRecord(t *testing.T, population, id string) (expectation.Case, bool) 
 //
 // A record is keyed by the PROGRAM, not by the test: the entry file plus every
 // user module the front end loads for it, plus each module directory's
-// nomi.toml, go.mod, go.sum and Go files. The key is
+// nomi.toml, nomi.lock, go.mod, go.sum and Go files. The key is
 //
 //	<entry>@<sha256(key)[:16]>
 //
@@ -132,7 +132,7 @@ func goldenProgramFiles(entry string) []string {
 			if e.IsDir() {
 				continue
 			}
-			if name == "nomi.toml" || name == "go.mod" || name == "go.sum" ||
+			if name == "nomi.toml" || name == "nomi.lock" || name == "go.mod" || name == "go.sum" ||
 				(strings.HasSuffix(name, ".go") && !strings.HasSuffix(name, "_test.go")) {
 				files[filepath.Join(dir, name)] = true
 			}

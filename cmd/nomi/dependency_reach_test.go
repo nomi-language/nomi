@@ -7,13 +7,12 @@ import (
 )
 
 // reachModules writes, beside the project app in work, the local modules
-// the add tests add: example.com/fetch reads files, example.com/pure
-// computes, example.com/pg binds Go, and example.com/pg2 binds Go too.
+// the add tests add: fetch reads files, pure computes, pg binds Go, and pg2
+// binds Go too.
 func reachModules(t *testing.T, work string) {
 	t.Helper()
 	module := func(name, src string) {
 		dir := filepath.Join(work, name)
-		mustWrite(t, filepath.Join(dir, "go.mod"), "module example.com/"+name+"\n\ngo 1.27.0\n")
 		mustWrite(t, filepath.Join(dir, "nomi.toml"), "[module]\nname = \""+name+"\"\n")
 		mustWrite(t, filepath.Join(dir, name+".nomi"), src)
 	}
@@ -60,10 +59,10 @@ func TestModules_AddSaysWhatTheModuleReaches(t *testing.T) {
 		add     string
 		want    string
 	}{
-		{nil, "pg2", "added example.com/pg2 from ../pg2 (module pg2; import pg2)\n\nmodules\n  example.com/pg2\n    not imported yet"},
-		{[]string{"pure"}, "pure", "added example.com/pure from ../pure (module pure; import pure)\n\nmodules\n  example.com/pure\n    no effects"},
-		{[]string{"pure", "fetch"}, "fetch", "added example.com/fetch from ../fetch (module fetch; import fetch)\n\nmodules\n  example.com/fetch\n    std::fs"},
-		{[]string{"pure", "fetch", "pg"}, "pg", "added example.com/pg from ../pg (module pg; import pg)\n\nmodules\n  example.com/pg\n    binds Go"},
+		{nil, "pg2", "added pg2 from ../pg2 (import pg2)\n\nmodules\n  pg2\n    not imported yet"},
+		{[]string{"pure"}, "pure", "added pure from ../pure (import pure)\n\nmodules\n  pure\n    no effects"},
+		{[]string{"pure", "fetch"}, "fetch", "added fetch from ../fetch (import fetch)\n\nmodules\n  fetch\n    std::fs"},
+		{[]string{"pure", "fetch", "pg"}, "pg", "added pg from ../pg (import pg)\n\nmodules\n  pg\n    binds Go"},
 	}
 	for _, tc := range cases {
 		mustWrite(t, filepath.Join(app, "main.nomi"), reachMain(tc.imports...))
@@ -72,12 +71,12 @@ func TestModules_AddSaysWhatTheModuleReaches(t *testing.T) {
 		}
 	}
 	mustWrite(t, filepath.Join(app, "main.nomi"), reachMain("pure"))
-	if out, want := c.must(app, "remove", "fetch"), "removed example.com/fetch (from ../fetch)"; out != want {
+	if out, want := c.must(app, "remove", "fetch"), "removed fetch (from ../fetch)"; out != want {
 		t.Fatalf("nomi remove printed %q", out)
 	}
 	mustWrite(t, filepath.Join(app, "main.nomi"), reachMain("pure", "fetch")+"\nfn broken() -> Int\n    undefined_name\nend\n")
 	out := c.must(app, "add", "../fetch")
-	want := "added example.com/fetch from ../fetch (module fetch; import fetch)\ncould not work out the effects of example.com/fetch: main.nomi does not check: "
+	want := "added fetch from ../fetch (import fetch)\ncould not work out the effects of fetch: main.nomi does not check: "
 	if !strings.HasPrefix(out, want) || strings.Count(out, "\n") != 1 || !strings.Contains(out, "undefined_name") {
 		t.Errorf("nomi add in a project that does not check printed\n%s\nwant a second line starting\n%s", out, want)
 	}
@@ -101,36 +100,37 @@ func TestModules_AddWritesTheModulesEntry(t *testing.T) {
 	mustWrite(t, filepath.Join(app, "nomi.toml"), manifest)
 
 	mustWrite(t, filepath.Join(app, "main.nomi"), reachMain())
-	want := "added example.com/pure from ../pure (module pure; import pure)\n\nmodules\n  example.com/pure\n    not imported yet\n\n" +
+	want := "added pure from ../pure (import pure)\n\nmodules\n  pure\n    not imported yet\n\n" +
 		"once a file imports it, entries_required needs its entry under [effects.deps.modules]; nomi effects --write writes it\n" +
 		"nomi.toml's [effects] tables allow every effect the program has"
 	if out := c.must(app, "add", "../pure"); out != want {
 		t.Errorf("nomi add of a module nothing imports printed\n%s\nwant\n%s", out, want)
 	}
-	if got := mustRead(t, filepath.Join(app, "nomi.toml")); got != manifest {
-		t.Errorf("nomi add of a module nothing imports changed nomi.toml:\n%s", got)
+	withPure := strings.Replace(manifest, "\n\n[effects.self]", "\n\n[dependencies]\npure = { dir = \"../pure\" }\n\n[effects.self]", 1)
+	if got := mustRead(t, filepath.Join(app, "nomi.toml")); got != withPure {
+		t.Errorf("nomi add of a module nothing imports wrote more than its entry into nomi.toml:\n%s", got)
 	}
 
 	mustWrite(t, filepath.Join(app, "main.nomi"), reachMain("fetch"))
-	want = "added example.com/fetch from ../fetch (module fetch; import fetch)\n\nmodules\n  example.com/fetch\n    std::fs\n\n" +
-		"wrote \"example.com/fetch\" = [\"std::fs\"] under [effects.deps.modules] in nomi.toml\n" +
+	want = "added fetch from ../fetch (import fetch)\n\nmodules\n  fetch\n    std::fs\n\n" +
+		"wrote \"fetch\" = [\"std::fs\"] under [effects.deps.modules] in nomi.toml\n" +
 		"nomi.toml's [effects] tables allow every effect the program has"
 	if out := c.must(app, "add", "../fetch"); out != want {
 		t.Errorf("nomi add of a module that reads files printed\n%s\nwant\n%s", out, want)
 	}
-	if got := mustRead(t, filepath.Join(app, "nomi.toml")); !strings.HasSuffix(got, "[effects.deps.modules]\n\"example.com/fetch\" = [\"std::fs\"]\n") {
+	if got := mustRead(t, filepath.Join(app, "nomi.toml")); !strings.HasSuffix(got, "[effects.deps.modules]\n\"fetch\" = [\"std::fs\"]\n") {
 		t.Errorf("nomi.toml after nomi add ../fetch:\n%s", got)
 	}
 
 	mustWrite(t, filepath.Join(app, "main.nomi"), reachMain("fetch", "pg2"))
-	want = "added example.com/pg2 from ../pg2 (module pg2; import pg2)\n\nmodules\n  example.com/pg2\n    binds Go\n\n" +
-		"wrote \"example.com/pg2\" = [] under [effects.deps.modules] in nomi.toml\n" +
-		"added \"example.com/pg2\" to go under [effects.deps] in nomi.toml, so its Go may run\n" +
+	want = "added pg2 from ../pg2 (import pg2)\n\nmodules\n  pg2\n    binds Go\n\n" +
+		"wrote \"pg2\" = [] under [effects.deps.modules] in nomi.toml\n" +
+		"added \"pg2\" to go under [effects.deps] in nomi.toml, so its Go may run\n" +
 		"nomi.toml's [effects] tables allow every effect the program has"
 	if out := c.must(app, "add", "--allow-go", "../pg2"); out != want {
 		t.Errorf("nomi add --allow-go printed\n%s\nwant\n%s", out, want)
 	}
-	if got := mustRead(t, filepath.Join(app, "nomi.toml")); !strings.Contains(got, "go = [\"example.com/pg2\"]\n") {
+	if got := mustRead(t, filepath.Join(app, "nomi.toml")); !strings.Contains(got, "go = [\"pg2\"]\n") {
 		t.Errorf("nomi add --allow-go did not list the module in go:\n%s", got)
 	}
 	// The tables are the tightest ones now; nomi check would build pg2's Go.
@@ -139,14 +139,14 @@ func TestModules_AddWritesTheModulesEntry(t *testing.T) {
 	}
 
 	mustWrite(t, filepath.Join(app, "main.nomi"), reachMain("fetch", "pg2", "pg"))
-	want = "added example.com/pg from ../pg (module pg; import pg)\n\nmodules\n  example.com/pg\n    binds Go\n\n" +
-		"wrote \"example.com/pg\" = [] under [effects.deps.modules] in nomi.toml\n" +
-		"example.com/pg binds Go, which nomi.toml's [effects.deps] does not allow; add \"example.com/pg\" to go under [effects.deps] in nomi.toml, or pass --allow-go to nomi add\n" +
+	want = "added pg from ../pg (import pg)\n\nmodules\n  pg\n    binds Go\n\n" +
+		"wrote \"pg\" = [] under [effects.deps.modules] in nomi.toml\n" +
+		"pg binds Go, which nomi.toml's [effects.deps] does not allow; add \"pg\" to go under [effects.deps] in nomi.toml, or pass --allow-go to nomi add\n" +
 		"nomi check refuses 1 call under nomi.toml's [effects] tables; nomi effects says how they differ"
 	if out := c.must(app, "add", "../pg"); out != want {
 		t.Errorf("nomi add of a module that binds Go printed\n%s\nwant\n%s", out, want)
 	}
-	if got := mustRead(t, filepath.Join(app, "nomi.toml")); !strings.Contains(got, "go = [\"example.com/pg2\"]\n") {
+	if got := mustRead(t, filepath.Join(app, "nomi.toml")); !strings.Contains(got, "go = [\"pg2\"]\n") {
 		t.Errorf("nomi add without --allow-go changed go:\n%s", got)
 	}
 }
@@ -160,14 +160,12 @@ func TestModules_UpdateSaysWhatChangedInTheReach(t *testing.T) {
 	c := newModuleCLI(t)
 	greet := func(src string) map[string]string {
 		return map[string]string{
-			"go.mod":     "module example.com/greet\n\ngo 1.22\n",
 			"nomi.toml":  "[module]\nname = \"greet\"\n",
 			"greet.nomi": src,
 		}
 	}
 	idle := func(v string) map[string]string {
 		return map[string]string{
-			"go.mod":    "module example.com/idle\n\ngo 1.22\n",
 			"nomi.toml": "[module]\nname = \"idle\"\n",
 			"idle.nomi": "pub fn version() -> String\n    \"" + v + "\"\nend\n",
 		}
@@ -180,14 +178,14 @@ func TestModules_UpdateSaysWhatChangedInTheReach(t *testing.T) {
 	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::io\n    greet\nend\n\nfn main()\n    io.print(greet.hello())\nend\n")
 	c.must(app, "add", "example.com/greet")
 	c.must(app, "add", "example.com/idle")
-	mustWrite(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n\n[effects.deps]\nstd = [\"std::fs\"]\n")
+	mustWrite(t, filepath.Join(app, "nomi.toml"), mustRead(t, filepath.Join(app, "nomi.toml"))+"\n[effects.self]\nstd = [\"std::io\"]\n\n[effects.deps]\nstd = [\"std::fs\"]\n")
 
 	publishFiles(t, c.proxy, "example.com/greet", "v1.1.0", greet("import\n    std::http\n    std::url.Url\nend\n\ngopkg \"strings\" as gostrings\n\n"+
 		"pub fn upper(s: String) -> String go gostrings.ToUpper\n\npub fn hello() -> String\n    _ = http.get(Url\"https://example.com/greeting\")\n    upper(\"hello\")\nend\n"))
 	publishFiles(t, c.proxy, "example.com/idle", "v1.1.0", idle("v1.1.0"))
 	want := "example.com/greet v1.0.0 -> v1.1.0\nexample.com/idle v1.0.0 -> v1.1.0\n\nmodules\n" +
-		"  example.com/greet\n    std::http\n    binds Go\n    now also has the effect std::http\n    no longer has the effect std::fs\n    now binds Go\n" +
-		"  example.com/idle\n    not imported yet\n\n" +
+		"  greet\n    std::http\n    binds Go\n    now also has the effect std::http\n    no longer has the effect std::fs\n    now binds Go\n" +
+		"  idle\n    not imported yet\n\n" +
 		"nomi check refuses 2 calls under nomi.toml's [effects] tables; nomi effects says how they differ"
 	if out := c.must(app, "update"); out != want {
 		t.Errorf("nomi update printed\n%s\nwant\n%s", out, want)

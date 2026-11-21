@@ -281,16 +281,16 @@ self: github.com/nomi-language/nomi/lib/sql/examples/shop
 
 deps
   std            (none)
-  std_in_tests   std::fs
-  go             github.com/nomi-language/nomi/lib/sql/sqlite
+  std_in_tests   std::channels, std::fs
+  go             sqlite
   go_in_tests    (none)
   modules
-    github.com/nomi-language/nomi/lib/sql/migrate
+    migrate
       no effects
-    github.com/nomi-language/nomi/lib/sql/sqlite
+    sqlite
       binds Go
-    github.com/nomi-language/nomi/lib/sql/sqlkit
-      std::fs (tests only)
+    sqlkit
+      std::channels (tests only), std::fs (tests only)
 
 nomi.toml has no [effects.self] or [effects.deps] table; nomi effects --write writes these
 ```
@@ -316,7 +316,8 @@ with `std`, then `std_in_tests` when it holds a name and `go` or
 `go_in_tests` when it is true; `[effects.deps]` with `std`, then
 `std_in_tests`, `go` and `go_in_tests` when they hold a name; and under
 `[effects.deps.modules]` an entry for each module the project
-requires whose Nomi files the program loads, `[]` for one with no
+needs whose Nomi files the program loads, keyed by its name in the program
+([Dependencies](#dependencies)), `[]` for one with no
 effects. When the file has `[effects.self.modules]`, or
 `entries_required` under `[effects.self]`, it writes an entry there
 for each module of the project whose files the programs load too; with
@@ -378,13 +379,13 @@ nomi check passes; an unused name allows an effect nothing here has
 
 `--why <name>` prints each call that has an effect (`--why
 std::http`) or binds Go through a `go:` name, or each call a module's files make, a
-dependency by its path (`--why lib.example/pg`) or a module of the project
+dependency by its name (`--why pg`) or a module of the project
 as its key under `[effects.self.modules]` is written (`--why
 pricing`), at the call, with the chain a refusal's help gives:
 
 ```console
 1 call has the effect std::http:
-  rates.nomi:8:10 in lib.example/fetch
+  rates.nomi:8:10 in fetch
     reached from `main`; `main` calls `today`
 ```
 
@@ -400,7 +401,7 @@ main
 ├─ load_config → read_settings → fs.read_text   std::fs
 ├─ reload → read_settings (above)
 ├─ read_settings (as a value) (above)
-├─ load (example.com/pricing) → fs.read_text    std::fs  refused: the entry for example.com/pricing
+├─ load (pricing) → fs.read_text                std::fs  refused: the entry for pricing
 └─ 2 functions with no effects
 main.nomi: 2 tests, 1 of which has the effect std::fs
 --tests prints the tree of each test
@@ -441,11 +442,11 @@ built.
   "deps": {
     "std": ["std::fs", "std::http"],
     "std_in_tests": [],
-    "go": ["lib.example/pg"],
+    "go": ["pg"],
     "go_in_tests": [],
     "modules": [
-      {"path": "lib.example/fetch", "std": ["std::http"], "std_tests_only": [], "binds_go": false},
-      {"path": "lib.example/pg", "std": ["std::fs"], "std_tests_only": [], "binds_go": true}
+      {"path": "fetch", "std": ["std::http"], "std_tests_only": [], "binds_go": false},
+      {"path": "pg", "std": ["std::fs"], "std_tests_only": [], "binds_go": true}
     ]
   },
   "table": {"changes": [{"change": "add", "list": "deps.std", "name": "std::http"}], "refused": 1, "problems": []},
@@ -457,7 +458,7 @@ built.
 - `self` is the tightest `[effects.self]`: `std` and `std_in_tests`
   lists, `go` and `go_in_tests` true or false.
 - `deps` is the tightest `[effects.deps]`: its four lists, and in
-  `modules` each dependency with its `path`, `std` for every std module
+  `modules` each dependency with its name in the program as `path`, `std` for every std module
   its files reach and `std_tests_only` for those only the tests reach,
   `binds_go`, and `go_tests_only` when only the tests reach its bindings.
   An entry `--write` writes is a module's `std`.
@@ -488,11 +489,14 @@ chain in words.
 name. A tool is an entry point without being listed in `entry_points`. It
 is an ordinary program, run in the current directory with the same access to files, the network and output
 that `nomi run` gives a program, and runs only when someone runs it.
-`<module>` is the current module's name or one its `go.mod` requires. A
-dependency's tool runs with the current project's dependencies, at the
-versions its `go.mod` lists, as `go run` of a dependency's command does;
-the dependency's own `go.mod` only says which modules it needs. It
-is how a module ships a code generator, such as sqlkit's `nomi tool
+`<module>` is the current module's own `[module].name` or the name its
+`nomi.toml`'s `[dependencies]` gives a dependency. A dependency's tool runs
+in the current project's build: its modules at the versions the project
+selects, and the project's `dir` entries, as `go run` of a dependency's
+command does. The tool's own `[dependencies]` say which modules it needs,
+and its `dir` entries are not read. A tool reads its configuration from
+the project's `nomi.toml`, in a table named by the tool module's own
+`[module].name` (`[sqlkit]`). It is how a module ships a code generator, such as sqlkit's `nomi tool
 sqlkit generate` ([Databases](/databases/)), which writes ordinary `.nomi` files a program
 commits. A generator passes its text through `compiler.format`
 ([std::compiler](/reference/compiler/)) before writing it, so `nomi fmt
@@ -602,62 +606,78 @@ read a kept program and why not.
 
 `nomi new <module path> [dir]` starts a module in `dir` (a new directory
 named for the path's last element when left out). It writes a `nomi.toml` whose `name` is that element without a `/vN` suffix, written
-as an identifier (`hello-world` is `hello_world`), with `entry_points =
-["main"]`, a `go.mod` with the `module` line and the `go` line of the Go
-release `nomi` pins, a `main.nomi` that prints hello, and an
-`AGENTS.md` for coding agents that names the commands and links the
-[cheat sheet](https://nomi-lang.org/cheatsheet.md), keeping a `main.nomi`
-or `AGENTS.md` already there. It refuses a directory with a `go.mod` or a `nomi.toml`, naming
-`nomi init`. It prints what it wrote and the next command.
+as an identifier (`hello-world` is `hello_world`), whose `path` is the
+module path, with `entry_points = ["main"]`, a `main.nomi` that prints
+hello, and an `AGENTS.md` for coding agents that names the commands and
+links the [cheat sheet](https://nomi-lang.org/cheatsheet.md), keeping a
+`main.nomi` or `AGENTS.md` already there. It refuses a directory with a
+`nomi.toml`, which is a project already. It prints what it wrote and the
+next command.
 
 `nomi init [module path]` makes the current directory a module. It writes
-the `nomi.toml` and the `go.mod` it lacks, as `nomi new` writes them, and
-never replaces either. The module path is the `go.mod`'s when there is
-one (a different argument is refused), and the argument otherwise, which
-is then required. `entry_points` lists the module-relative name of every
-file under the directory with a top-level `fn main` (tools, test files,
-hidden directories and directories with their own `nomi.toml` are
-skipped), or `["main"]` when there is none and there are no tools. It writes
-no source file, refuses a directory that holds both files, and prints what
-it wrote.
+its `nomi.toml`, as `nomi new` writes one, and never replaces it. The
+module path is the argument, else the `module` line of a `go.mod` already
+there (an argument that differs from that line is refused); with neither,
+it is an error that asks for one. `entry_points` lists the module-relative
+name of every file under the directory with a top-level `fn main` (tools,
+test files, hidden directories and directories with their own `nomi.toml`
+are skipped), or `["main"]` when there is none and there are no tools.
+When the directory holds `.go` files and no `go.mod`, it also writes a
+`go.mod` with the `module` line and the `go` line of the Go release `nomi`
+pins, which the Go bindings to that code build in
+([Go bindings](#go-bindings)); a directory with a `nomi.toml` and such Go
+code gets only the `go.mod`. It writes no source file, refuses a directory
+that is a project already and needs no `go.mod`, and prints what it wrote.
 
-### `nomi.toml` and `go.mod`
+### `nomi.toml`
 
-A Nomi module's identity lives in two files at the module root:
-
-- **`go.mod`**: the Go module path (used by `go` tooling and the
-  module proxy), dependency graph (`require` / `replace`), and Go
-  version. Standard `go.mod` syntax; nothing Nomi-specific. `nomi` writes
-  it (`nomi new`, `nomi init`, `nomi add`, `nomi remove`, `nomi update`, `nomi fetch`),
-  and a Nomi project commits it and `go.sum` without editing either.
-- **`nomi.toml`**: the Nomi-side identity (`[module].name`, the
-  module's short name used by other modules' import paths) and the
-  entry points other than the module's tools (`[module].entry_points`;
-  every file under `tools/` is an entry point without being listed, [Project mode](#project-mode)).
+`nomi.toml` at a module's root is the one file a Nomi module writes about
+itself: its name, its module path, its entry points and its dependencies.
+`nomi.lock` beside it locks the versions and hashes of the dependencies
+downloaded for it ([`nomi.lock`](#nomilock)). `nomi` writes both
+(`nomi new`, `nomi init`, `nomi add`, `nomi remove`, `nomi update`,
+`nomi fetch`), and a project commits both. A module needs no `go.mod`; one
+sits only beside Go code that Go bindings build ([Go bindings](#go-bindings)).
 
 ```toml
 # nomi.toml
 [module]
-name = "my_app"
+name = "shop"
+path = "github.com/owner/shop"
 entry_points = ["main"]
+
+[dependencies]
+sqlite = { module = "github.com/nomi-language/nomi/lib/sql/sqlite", version = "v0.4.0" }
+local = { dir = "../local" }
+kit = { module = "example.com/kit", version = "v1.2.0", dir = "../kit" }
 ```
 
-```gomod
-// go.mod
-module github.com/example/my_app
-
-go 1.27.0
-
-require example.com/shared_kit v0.0.0
-replace example.com/shared_kit => ../shared_kit
-```
+- `[module].name` is the module's own name: what its own files may start
+  an import path with (`import shop::orders`), and the name `nomi add`
+  gives the module by default in a project that adds it.
+- `[module].path` is the module path it is published under, optional for
+  a module nobody downloads ([Distribution](#distribution)).
+- `[module].entry_points` lists the files with a `fn main` other than the
+  module's tools; every file under `tools/` is an entry point without
+  being listed ([Project mode](#project-mode)).
+- `[dependencies]` names each module the module's files import. The key is
+  the name its imports use: `sqlite` above makes `import sqlite::driver`
+  name `driver.nomi` at that module's root (spec §14 *Files and modules*).
+  A key is lowercase letters, digits and `_`, and may not be `std` or the
+  module's own name, and two keys may not name one module path.
+- An entry holds `module` and `version`, a published module at a full
+  version (`v1.2.3`) or a pseudo-version; or `dir`, a directory relative
+  to this `nomi.toml`'s that holds the module; or all three
+  ([Dependencies](#dependencies)).
 
 Every key `nomi.toml` accepts:
 
 | Table | Key | What it holds |
 |---|---|---|
-| `[module]` | `name` | The module's short name, the first part of other modules' import paths. |
+| `[module]` | `name` | The module's own name, which its own files' import paths may start with and which `nomi add` gives it by default. |
+| `[module]` | `path` | The module path it is published under. |
 | `[module]` | `entry_points` | The files with a `fn main`, other than tools ([Project mode](#project-mode)). |
+| `[dependencies]` | a dependency's name, as its imports write it | `module` and `version`, `dir`, or all three ([Dependencies](#dependencies)). |
 | `[i18n]` | `locales` | The locales every phrase is translated into, and whose CLDR data the program carries ([`[i18n]`](#i18n)). |
 | `[i18n]` | `partial_locales` | Locales whose catalogs may leave a phrase out. |
 | `[i18n]` | `source_locale` | The language of `phrase` declarations' own text; `en` when left out. |
@@ -675,16 +695,9 @@ Every key `nomi.toml` accepts:
 | `[effects.deps]` | `go` | The dependencies whose Nomi code may bind Go. |
 | `[effects.deps]` | `go_in_tests` | More dependencies whose code may bind Go, in tests only. |
 | `[effects.deps]` | `entries_required` | Whether this file must hold an entry for every dependency. A dependency's own nomi.toml needs none. |
-| `[effects.deps.modules]` | a dependency's path | The effects that dependency's own files may have. |
+| `[effects.deps.modules]` | a dependency's name, as `[dependencies]` gives it | The effects that dependency's own files may have. |
 
-Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In the `[effects]` tables, whose keys differ by a word, it says what each key holds instead, and a key directly under `[effects]` is an error that names the two tables. The exception is a top-level table named for the module itself or for a module it requires, which belongs to that module's tools: sqlkit reads `[sqlkit]`.
-
-The two files are siblings; neither subsumes the other. Cross-module
-dependencies are Go's `require` directives: a required module whose root
-holds a `nomi.toml` is importable under its `[module].name` (spec §14). A
-`replace` that points a requirement at a local directory makes that
-directory the module, as in Go; `nomi add ../shared_kit` writes both lines
-above.
+Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In the `[effects]` tables, whose keys differ by a word, it says what each key holds instead, and a key directly under `[effects]` is an error that names the two tables. The exception is a top-level table named for the module itself or for a module it needs, which belongs to that module's tools. Such a table is named by the tool module's own `[module].name`, which is what the tool reads, whatever key the project's `[dependencies]` gives the module: sqlkit reads `[sqlkit]`.
 
 ### Effects lists
 
@@ -692,7 +705,7 @@ A function is pure, or it has effects. A project can list the effects its progra
 
 **Starting.** Run `nomi effects --write` in the project ([The effects a program has](#the-effects-a-program-has-nomi-effects)). It writes the tightest tables the program passes, from the effects it has today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. To keep a module pure, give it an empty entry under `[effects.self.modules]`, such as `"pricing" = []`: a call in its files that has any effect is then an error. Once the file has that table, `--write` writes an entry for each of the project's modules. Later, `nomi effects` says how the tables and the program differ, and `--why <name>` says which calls have an effect. In the editor, a call the tables do not allow has a quick fix that adds its name to the key the help names, in `nomi.toml`, keeping the file's comments, a hover on a name in `nomi.toml` shows the calls that need it, and a name nothing needs is a hint with a fix that takes it out. A hover on a call, or on a function of the program and its calls, says the effects it has and whether the tables allow them ([The language server](#the-language-server)).
 
-These tables are for a project whose `go.mod` names it `example.com/app` and requires four modules, and whose own code is in `main.nomi`, `totals.nomi` and the test file `main_test.nomi`:
+These tables are for a project whose `[module].path` is `example.com/app` and whose `[dependencies]` names four modules, `pricing`, `reports`, `fetch` and `pg`, and whose own code is in `main.nomi`, `totals.nomi` and the test file `main_test.nomi`:
 
 ```toml
 [effects.self]
@@ -717,32 +730,32 @@ entries_required = true
 # no dependency may have more effects than this
 std = ["std::fs", "std::http"]
 # the dependencies whose Go may run
-go = ["lib.example/pg"]
+go = ["pg"]
 
 [effects.deps.modules]
 # computes, and has no effects
-"lib.example/pricing" = []
+"pricing" = []
 # reads and writes files
-"lib.example/reports" = ["std::fs"]
+"reports" = ["std::fs"]
 # the one dependency that may make HTTP requests
-"lib.example/fetch" = ["std::http"]
+"fetch" = ["std::http"]
 # Nomi code over a Go package; its Nomi code also reads files
-"lib.example/pg" = ["std::fs"]
+"pg" = ["std::fs"]
 ```
 
 The project's own code may print and use files, and its tests may also start processes. It binds no Go. Each of its modules has an entry, which narrows that for the code in its own files: `main` prints and reads files, `totals` has no effects, and the test file `main_test` starts a process. No dependency may have more effects than files and HTTP requests, and `pg` is the one whose Go may run. Each dependency has an entry, which narrows that for the code in its own files: `pricing` has no effects, `reports` uses files, `fetch` is the only one that may use the network, and `pg`'s Nomi code reads files. No code in the program may read the clock or open a socket, since no list names `std::instant` or `std::net`.
 
-Suppose an upgrade of `lib.example/reports` starts sending a request each time it saves a report. `nomi run main.nomi` prints this and exits 1 before `main` starts, and `nomi check` and `nomi build` refuse the program in the same words:
+Suppose an upgrade of `reports` starts sending a request each time it saves a report. `nomi run main.nomi` prints this and exits 1 before `main` starts, and `nomi check` and `nomi build` refuse the program in the same words:
 
 ```console
-error: lib.example/reports has the effect std::http, and its entry under [effects.deps.modules] allows it only std::fs
+error: reports has the effect std::http, and its entry under [effects.deps.modules] allows it only std::fs
  --> /work/reports/summary.nomi:9:9
   |
 9 |     _ = http.get(Url"https://stats.example.com/saved")
   |         ^^^^
   = help: reached from `main`; `main` calls `save`
-  = help: add "std::http" to "lib.example/reports" under [effects.deps.modules] in nomi.toml, or remove the call
-  = note: your code has the effect std::http in lib.example/reports here: `main` calls `save`: main.nomi:14:5
+  = help: add "std::http" to "reports" under [effects.deps.modules] in nomi.toml, or remove the call
+  = note: your code has the effect std::http in reports here: `main` calls `save`: main.nomi:14:5
 ```
 
 **Limits.** A name is a whole std module: `std::fs` allows every path and `std::http` every host, and no list can name a file or a host. Allowing a dependency's Go is trusting that Go code, and whatever it imports, with files, sockets and the clock, since the check does not see into Go. The check counts every call with an effect the program can reach, whether or not a run takes it ([Why a call counts though it may never run](#why-a-call-counts-though-it-may-never-run)). A handle the program opens and passes to a dependency is the program's call, and the dependency's use of it is not counted.
@@ -765,22 +778,23 @@ A key is a module of the project as its own code imports it: the path of its fil
 
 - `std` is the most effects any dependency may have: a call in a dependency's files must be in it. Left out, there is no such ceiling, and only the entries hold. `std = []` lets no dependency have any effect.
 - `std_in_tests` is added to `std` for the effects the test cases have. It is set only beside `std`.
-- `go` is the dependencies whose Nomi code may bind Go, each by its path as `go.mod` writes it. Left out, no dependency may bind Go. A dependency that `go` lists and that binds no Go is not an error. Listing one trusts its Go code with whatever Go can do, as `go = true` does for the project's own.
+- `go` is the dependencies whose Nomi code may bind Go, each by its name in the program ([Dependencies](#dependencies)): the name the project's `[dependencies]` gives it (`go = ["pg"]`). Left out, no dependency may bind Go. A dependency that `go` lists and that binds no Go is not an error. Listing one trusts its Go code with whatever Go can do, as `go = true` does for the project's own.
 - `go_in_tests` is added to `go` for bindings only the test cases reach.
-- `entries_required = true` makes every dependency whose Nomi files the program loads have an entry under `[effects.deps.modules]`, or an `[effects.self]` in its own `nomi.toml`. A dependency with neither is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with the effects the module has. Being in `go` is not an entry. The modules counted are those whose Nomi files the program loads, whether or not it runs their code, and not every line of `go.mod`. The key is false when left out.
+- `entries_required = true` makes every dependency whose Nomi files the program loads have an entry under `[effects.deps.modules]`, or an `[effects.self]` in its own `nomi.toml`. A dependency with neither is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with the effects the module has. Being in `go` is not an entry. The modules counted are those whose Nomi files the program loads, whether or not it runs their code, and not every module the project needs. The key is false when left out.
 
-`[effects.deps.modules]` gives a dependency an entry, keyed by its path as `go.mod` writes it, for the calls written in that module's files: a call there must be in its entry, and in `[effects.deps]`' `std` when it is set. An empty entry allows no effects. An entry holds the module's calls from every root, tests included, and says nothing of Go, which `go` alone holds. The project's own path is not a key here, since `[effects.self]` and its entries hold its code.
+`[effects.deps.modules]` gives a dependency an entry, keyed by its name in the program, as `go` names it (`"pricing" = []`), for the calls written in that module's files: a call there must be in its entry, and in `[effects.deps]`' `std` when it is set. An empty entry allows no effects. An entry holds the module's calls from every root, tests included, and says nothing of Go, which `go` alone holds. The project's own name and path are not keys here, since `[effects.self]` and its entries hold its code.
 
 A project whose dependencies bind Go refuses their bindings as soon as it has an `[effects.deps]` table, until `go` lists those modules.
 
 #### A dependency's own list
 
-A module the project requires can declare the effects its own code has, in an `[effects.self]` table in its own `nomi.toml`, which is the table it is held to when it is built on its own. `nomi effects --write`, run in the module, writes it.
+A module the project needs can declare the effects its own code has, in an `[effects.self]` table in its own `nomi.toml`, which is the table it is held to when it is built on its own. `nomi effects --write`, run in the module, writes it.
 
 ```toml
-# the nomi.toml of lib.example/pg
+# the nomi.toml of pg
 [module]
 name = "pg"
+path = "lib.example/pg"
 
 [effects.self]
 std = ["std::fs"]
@@ -798,7 +812,7 @@ A module with no `[effects.self]` and no entry in the project is held by the pro
 
 #### Names
 
-A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `go:` name (Go is allowed by module, not by package), a `host:` name (which only a Go program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), a key under `[effects.self.modules]` that is no module of the project (naming the nearest), and, in `[effects.deps]`' `go` or `go_in_tests` or as a key under `[effects.deps.modules]`, a module `go.mod` does not require, or the project's own path. A name that is allowed and that nothing has is not an error, and neither is a std module whose functions have no effects, which allows nothing. A dependency's own `std` and entries are held to the same rules, and an error in them is reported at its line in the dependency's `nomi.toml`. A key directly under `[effects]` is an error that names the two tables.
+A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `go:` name (Go is allowed by module, not by package), a `host:` name (which only a Go program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), a key under `[effects.self.modules]` that is no module of the project (naming the nearest), and, in `[effects.deps]`' `go` or `go_in_tests` or as a key under `[effects.deps.modules]`, a name that names no module the project needs, or the project's own name or path. A name that is allowed and that nothing has is not an error, and neither is a std module whose functions have no effects, which allows nothing. A dependency's own `std` and entries are held to the same rules, and an error in them is reported at its line in the dependency's `nomi.toml`. A key directly under `[effects]` is an error that names the two tables.
 
 #### What counts as an effect
 
@@ -863,8 +877,8 @@ Each refusal names the module and the table whose list does not allow the call, 
 
 - A call in the project's own files over `[effects.self]`: `this module's own code has the effect std::http, and [effects.self] allows it only std::io, std::fs`, and `add "std::http" to std under [effects.self] in nomi.toml`. A test's call is `this module's tests have the effect ...`, and the help names `std_in_tests`. A list with no names says `allows it no effects`.
 - A call in one of the project's modules over its entry: `` `pricing` has the effect std::http, and its entry under [effects.self.modules] allows it no effects ``, and `add "std::http" to "pricing" under [effects.self.modules] in nomi.toml`. When `[effects.self]`' `std` does not allow it either, a help line says `std under [effects.self] does not allow std::http either`, and the help adds `and to std under [effects.self]`.
-- A call in a dependency's files over its entry: `lib.example/reports has the effect std::http, and its entry under [effects.deps.modules] allows it only std::fs`, and `add "std::http" to "lib.example/reports" under [effects.deps.modules] in nomi.toml`. When the ceiling does not allow it either, a help line says `std under [effects.deps] does not allow std::http either`, and the help adds `and to std under [effects.deps]`.
-- A call in a dependency's files over the ceiling: `lib.example/fetch has the effect std::net, and [effects.deps] allows dependencies only std::fs, std::http`, and `add "std::net" to std under [effects.deps] in nomi.toml`, or `std_in_tests` for a test's call.
+- A call in a dependency's files over its entry: `reports has the effect std::http, and its entry under [effects.deps.modules] allows it only std::fs`, and `add "std::http" to "reports" under [effects.deps.modules] in nomi.toml`. When the ceiling does not allow it either, a help line says `std under [effects.deps] does not allow std::http either`, and the help adds `and to std under [effects.deps]`.
+- A call in a dependency's files over the ceiling: `fetch has the effect std::net, and [effects.deps] allows dependencies only std::fs, std::http`, and `add "std::net" to std under [effects.deps] in nomi.toml`, or `std_in_tests` for a test's call.
 - The project's own Go binding: `this module's own code binds Go through go:strings, and [effects.self] does not let it bind Go`, and `set go = true under [effects.self] in nomi.toml`, or `go_in_tests` when only the tests reach it.
 
 A refused call in a dependency's files is one error, at the call, and it ends with a note at the place in the project's own code that leads there: the last step out of the project's files on the way, a call, a function used as a value, a call through an interface or a value displayed, in the words the help's chain uses. When several places lead there, the note names the first and counts the rest; `--all-calls`, `--format json`'s `related` and the editor give each. The editor marks each place in the project's file with the refusal and offers the same quick fix there, and the mark's related location is the dependency's call.
@@ -872,37 +886,37 @@ A refused call in a dependency's files is one error, at the call, and it ends wi
 A dependency's refused Go binding is reported at the binding, naming the module and the package:
 
 ```console
-error: lib.example/pg binds Go through go:lib.example/pg/goside, and [effects.deps] lets no dependency bind Go
+error: pg binds Go through go:lib.example/pg/goside, and [effects.deps] lets no dependency bind Go
  --> /work/pg/db.nomi:6:8
   |
 6 | pub fn connect(url: String) -> String go goside.Connect
   |        ^^^^^^^
   = help: reached from `main`; `main` calls `config`; `config` calls `connect`
-  = help: add "lib.example/pg" to go under [effects.deps] in nomi.toml, or remove the call
-  = note: your code reaches lib.example/pg's Go binding go:lib.example/pg/goside here: `config` calls `connect`: main.nomi:9:5
+  = help: add "pg" to go under [effects.deps] in nomi.toml, or remove the call
+  = note: your code reaches pg's Go binding go:lib.example/pg/goside here: `config` calls `connect`: main.nomi:9:5
 ```
 
-When `go` lists other dependencies, the headline says `[effects.deps] lets only lib.example/fetch bind Go`. When only the tests reach the binding, the help names `go_in_tests`.
+When `go` lists other dependencies, the headline says `[effects.deps] lets only fetch bind Go`. When only the tests reach the binding, the help names `go_in_tests`.
 
-`nomi check --format json` gives each such diagnostic the code `effect-not-allowed` and its `args`: the name; the list it is over, `self`, `self.modules`, `deps` or `deps.modules`; the module whose files hold the call, the project's own module path for its own files and the entry's key for `self.modules`; then what that list allows: `"args":["std::http","self","example.com/app","std::io","std::fs"]`. For a Go binding the name is `go:` and the package, and what the list allows is each dependency `[effects.deps]` lets bind Go, none for `[effects.self]`: `"args":["go:lib.example/pg/goside","deps","lib.example/pg"]`. Its `fix` adds what the help says to add to each list the call is over, or sets the flag, and its `file` is `nomi.toml`, since the edit is there; the editor offers the same edit as a quick fix.
+`nomi check --format json` gives each such diagnostic the code `effect-not-allowed` and its `args`: the name; the list it is over, `self`, `self.modules`, `deps` or `deps.modules`; the module whose files hold the call, the project's own `[module].path` (else its `[module].name`) for its own files, a dependency's name in the program for a dependency's, and the entry's key for `self.modules`; then what that list allows: `"args":["std::http","self","example.com/app","std::io","std::fs"]`. For a Go binding the name is `go:` and the package, and what the list allows is each dependency `[effects.deps]` lets bind Go, none for `[effects.self]`: `"args":["go:lib.example/pg/goside","deps","pg"]`. Its `fix` adds what the help says to add to each list the call is over, or sets the flag, and its `file` is `nomi.toml`, since the edit is there; the editor offers the same edit as a quick fix.
 
-A call over the `[effects.self]` a dependency declares in its own `nomi.toml` has the code `effect-not-declared`, with the same `args` and the list `self`: the name, `self`, the module, then each name its own `std` holds, none for a Go binding. Over its own entry for the file's module under its `[effects.self.modules]`, the list is `self.modules` and the names are the entry's, and the headline names the entry: `` lib.example/pricing's `calc` has the effect std::fs, and its entry under the module's own [effects.self.modules] allows it no effects ``. The module declares fewer effects than its code has, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then `[effects.deps]`, and the help names the others it is over.
+A call over the `[effects.self]` a dependency declares in its own `nomi.toml` has the code `effect-not-declared`, with the same `args` and the list `self`: the name, `self`, the module, then each name its own `std` holds, none for a Go binding. Over its own entry for the file's module under its `[effects.self.modules]`, the list is `self.modules` and the names are the entry's, and the headline names the entry: `` pricing's `calc` has the effect std::fs, and its entry under the module's own [effects.self.modules] allows it no effects ``. The module declares fewer effects than its code has, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then `[effects.deps]`, and the help names the others it is over.
 
 ```console
-error: lib.example/pricing has the effect std::fs, and its own [effects.self] allows it only std::io
+error: pricing has the effect std::fs, and its own [effects.self] allows it only std::io
  --> /work/pricing/calc.nomi:5:9
   |
 5 |     _ = fs.read_text("rates.txt")
   |         ^^
   = help: reached from `main`; `main` calls `total`
-  = help: the project's nomi.toml does not allow std::fs to it either; to allow it there, add "std::fs" to "lib.example/pricing" under [effects.deps.modules]
-  = help: lib.example/pricing declares fewer effects than its code has, and the fix is in that module: add "std::fs" to std under [effects.self] in /work/pricing/nomi.toml, or remove the call
-  = note: your code has the effect std::fs in lib.example/pricing here: `main` calls `total`: main.nomi:11:20
+  = help: the project's nomi.toml does not allow std::fs to it either; to allow it there, add "std::fs" to "pricing" under [effects.deps.modules]
+  = help: pricing declares fewer effects than its code has, and the fix is in that module: add "std::fs" to std under [effects.self] in /work/pricing/nomi.toml, or remove the call
+  = note: your code has the effect std::fs in pricing here: `main` calls `total`: main.nomi:11:20
 ```
 
 #### A host's own list
 
-A Go program that loads Nomi with the `vmhost` package holds it to a list with `vmhost.WithEffects`, whose names are those of a std list, plus `host:<key>` for a function the Go program's own host tables answer. With no names the program may have no effects. A host's list holds the whole program it loads, its own code and its dependencies' alike. With it, a Go binding is refused unless `vmhost.WithGo` lists the module that binds it; the program's own module is its `go.mod`'s module path, else its `[module].name`, else its entry's name, which for `vmhost.LoadSource("rule", src)` is `rule`. `vmhost.WithGo` alone holds only Go bindings. A `go:` name passed to `vmhost.WithEffects` is an error that points at `vmhost.WithGo`.
+A Go program that loads Nomi with the `vmhost` package holds it to a list with `vmhost.WithEffects`, whose names are those of a std list, plus `host:<key>` for a function the Go program's own host tables answer. With no names the program may have no effects. A host's list holds the whole program it loads, its own code and its dependencies' alike. With it, a Go binding is refused unless `vmhost.WithGo` lists the module that binds it: a dependency by its name in the program, as `[effects.deps]` names it, and the program's own module by its `[module].path`, else its `[module].name`, else its entry's name, which for `vmhost.LoadSource("rule", src)` is `rule`. `vmhost.WithGo` alone holds only Go bindings. A `go:` name passed to `vmhost.WithEffects` is an error that points at `vmhost.WithGo`.
 
 ```go
 p, err := vmhost.LoadSource("rule", src, vmhost.WithEffects())
@@ -915,8 +929,8 @@ A Go program that runs `.nomic` files with the `vmrunner` package, which links n
 
 ### Project mode
 
-A Nomi module is a directory containing both `go.mod` and `nomi.toml`, and
-it is the project root of every file under it. `nomi.toml`'s
+A Nomi module is a directory containing a `nomi.toml`, and it is the
+project root of every file under it. `nomi.toml`'s
 `entry_points` lists the files that contain `fn main`, other than the module's tools. Every `.nomi`
 file under the module's `tools/` directory is a tool, which `nomi tool
 <module> <name>` runs, and an entry point without being listed. Test files
@@ -926,8 +940,8 @@ is allowed and changes nothing.
 
 ```tree
 my_project/
-├── go.mod  # Go-side identity and dependencies
-├── nomi.toml  # Nomi-side identity and entry points
+├── nomi.toml  # name, path, entry points and dependencies
+├── nomi.lock  # the downloaded dependencies' versions and hashes
 ├── main.nomi  # an entry: fn main and an optional fn boot
 ├── tools/
 │   └── seed.nomi  # a tool, run by nomi tool my_app seed
@@ -1039,51 +1053,71 @@ application's list does not reach them.
 
 ## Modules and dependencies
 
-A Nomi module's identity is split between `go.mod` (Go-side identity and
-dependencies) and `nomi.toml` (Nomi-side identity and entry points). A
-Nomi module is a Go module, so it is published by pushing a version tag and
-fetched through the Go module proxy, without the `go` command. `nomi
-publish` is a reserved name with no command behind it, there is no
-Nomi-specific registry ([Distribution](#distribution)), and the compiler does not check
-semantic versions.
+A module names its dependencies in its `nomi.toml`'s `[dependencies]`
+table ([`nomi.toml`](#nomitoml)), and `nomi.lock` beside it locks the
+version and hash of each one downloaded ([`nomi.lock`](#nomilock)). A
+published module is fetched through Go's module proxy and checksum
+database, without the `go` command. `nomi publish` is a reserved name with
+no command behind it, there is no Nomi-specific registry
+([Distribution](#distribution)), and the compiler does not check semantic
+versions.
 
 ### Add, update and remove dependencies
 
-Run these in the project's directory. They write `go.mod` and `go.sum`,
-which the project commits; nobody edits `go.mod` by hand.
+These commands work on the project of the nearest `nomi.toml` at or above
+the current directory. With none, they say `` nomi add: no nomi.toml in
+<dir> or above it, so there is no project to change; start one with
+`nomi new <module path>`, or make this directory one with `nomi init
+<module path>` ``. They write `nomi.toml`'s `[dependencies]` and `nomi.lock`,
+which the project commits. An edit keeps the file's comments, blank lines
+and other tables: an entry that changes keeps its comment, a new entry goes
+at the end of `[dependencies]`, and a file with no such table gets one
+after `[module]`.
 
-- `nomi add <module>[@version]`: require a module in `go.mod` (its latest
-  release when no version is given, else a full version such as `v1.2.3`),
-  with at least the versions of what it requires, download it, and write
-  the checksums to `go.sum`. A Go package's path adds the module that holds
-  it, the longest prefix of the path the proxy has. A release `nomi` adds
-  a first-party `lib/` module with no version at the commit it was cut at,
-  whose Go side it carries prebuilt ([Go bindings](#go-bindings));
-  `@latest` takes the latest commit.
-- `nomi add <directory>`, for an argument that starts with `./`, `../` or
-  `/`: require the Nomi module in that directory (`require <its module
-  path> v0.0.0`, from its `go.mod`) and `replace` it with the directory,
-  relative to the project root. A directory without a `go.mod` or a
-  `nomi.toml` is refused.
-- `nomi remove <module>`: take a requirement, and any `replace` of it, out
-  of `go.mod`, with each `// indirect` requirement no remaining module's
-  `go.mod` requires, and their lines out of `go.sum`. `<module>` is the
-  module path or the module's short name. It refuses while a Nomi file of
-  the project imports the module, or binds a Go package of it with
-  `gopkg`, and names the file and line.
-- `nomi update [module]`: move one requirement, or every one not replaced
-  with a directory, to the highest release of its module path, as `go get
-  -u` does: never a new major version (that is another path, `/v2`), and
-  never a pre-release. It raises what the new versions require, writes
-  `go.sum` (dropping the old versions' zip checksums), and prints each
-  change as `<path> <old> -> <new>`. A `lib/` module has no releases: its
-  latest is the latest commit, except on a release `nomi`, which moves every
-  `lib/` module to the commit it was cut at.
+- `nomi add [<name>=]<module>[@version]`: name a published module in
+  `[dependencies]`, at its latest release when no version is given, else
+  at a full version such as `v1.2.3`; download it and what it needs; and
+  write `nomi.lock`. The entry's name is `<name>` when given, else the
+  name an entry already gives that module path, else the module's own
+  `[module].name`. A path inside a module adds the module that holds it,
+  the longest prefix of the path the proxy has. A module with no
+  `nomi.toml` is refused: `example.com/gokit v1.0.0 has no nomi.toml, so
+  it is not a Nomi module`. A release `nomi` adds a first-party `lib/`
+  module with no version at the commit it was cut at, whose Go side it
+  carries prebuilt ([Go bindings](#go-bindings)); `@latest` takes the
+  latest commit. It prints `added greet, example.com/greet v0.2.0 (import
+  greet)`.
+- `nomi add [<name>=]<directory>`, for an argument that starts with `./`,
+  `../` or `/`: name the Nomi module in that directory with a `dir` entry,
+  relative to the project root (`csvdata = { dir = "../csvdata" }`). An
+  entry that already names that module's path keeps its name and version
+  and gains the `dir`. A directory with no `nomi.toml` is refused. It
+  prints `added csvdata from ../csvdata (import csvdata)`.
+- `nomi remove <name>`: take the entry out of `[dependencies]`, and write
+  `nomi.lock` without it and the modules only it needed. `<name>` is the
+  entry's name or its module path. It refuses while a Nomi file of the
+  project imports the dependency, or binds a Go package of it with
+  `gopkg`, and names the file and line. It prints `removed greet
+  (example.com/greet v0.1.0)` or `removed csvdata (from ../csvdata)`, and
+  `removed example.com/strutil v1.0.0, which nothing else needs` for each
+  module that went with it.
+- `nomi update [name]`: move one entry, named by its name or its module
+  path, or every entry with a version and no `dir`, to the highest
+  release of its module path, as `go get -u` does: never a new major
+  version (that is another path, `/v2`), and never a pre-release. A
+  module the project does not name moves only as the modules that need
+  it ask. It writes `nomi.lock` and prints each module of the build list
+  that changed: `example.com/greet v0.1.0 -> v0.2.0`,
+  `example.com/strutil v1.1.0 (added: an updated module requires it)` or
+  `example.com/strutil v1.0.0 (removed: nothing needs it any more)`, or
+  `every dependency is at its latest release` when nothing moved. A `lib/` module
+  has no releases: its latest is the latest commit, except on a release
+  `nomi`, which moves every `lib/` module to the commit it was cut at.
 - `nomi fetch [--target <goos>/<goarch>]... [dir]`: download everything the
-  project needs: the modules (adding to `go.mod` what a Nomi dependency
-  requires), and, for a project with Go bindings, the Go toolchain when
-  there is no `go`, the Go modules its bindings link, and the runner for
-  each `--target`. A later command with `--offline` then needs no network.
+  project needs and write `nomi.lock`: the modules, and, for a project with
+  Go bindings, the Go toolchain when there is no `go`, the Go modules its
+  bindings link, and the runner for each `--target`. A later command with
+  `--offline` then needs no network.
 - `--offline` on `run`, `test`, `check`, `build`, `fetch` and `add`:
   download nothing; a module or toolchain the caches lack is an error that
   names it. `GOPROXY=off` refuses module downloads the same way.
@@ -1099,13 +1133,13 @@ effect std::http`, `no longer has the effect std::fs`, `now binds Go`, `no
 longer binds Go`, or `no change`.
 
 ```console
-added example.com/fetch v1.2.0 (module fetch; import fetch)
+added fetch, example.com/fetch v1.2.0 (import fetch)
 
 modules
-  example.com/fetch
+  fetch
     std::fs
 
-wrote "example.com/fetch" = ["std::fs"] under [effects.deps.modules] in nomi.toml
+wrote "fetch" = ["std::fs"] under [effects.deps.modules] in nomi.toml
 nomi.toml's [effects] tables allow every effect the program has
 ```
 
@@ -1120,62 +1154,111 @@ does. A module that binds Go is not added to `[effects.deps]`' `go`,
 since letting its Go run is your decision: `nomi add` says that it binds
 Go and what to add, and `nomi add --allow-go` adds it to `go`, or to
 `go_in_tests` when only the tests reach its bindings. With no
-`[effects.deps]` table `nomi add` writes nothing to `nomi.toml`, and
-with no tables the reach is all they print. If the program does not check, they print
-one line saying so in place of the reach, and the add or update stands.
+`[effects.deps]` table `nomi add` writes nothing to `nomi.toml` beyond
+the entry, and with no tables the reach is all they print. If the program
+does not check, they print one line saying so in place of the reach, and
+the add or update stands.
 
 ### Dependencies
 
-A required module comes from the Go module proxy, as the `go` command
-fetches it, with no Go toolchain needed for a module that is all Nomi:
+An entry of `[dependencies]` names a module by `module` and `version`, by
+`dir`, or by all three:
 
-- **Which modules.** A project needs the modules its `go.mod` requires
-  directly (no `// indirect`), and, for each that is a Nomi module, the
-  modules that module's `go.mod` requires and the project's `go.mod` also
-  lists. Each is taken at the version the project's `go.mod` requires; `nomi
-  add`, `nomi update` and `nomi fetch` keep that list complete, as `go mod
-  tidy` does, and `nomi remove` drops what no module needs any more.
-  `run`, `test`, `check` and `build` download them for a Nomi module (a
-  `nomi.toml` beside its `go.mod`); a Go module that merely holds `.nomi`
-  files leaves its Go dependencies to the `go` command.
-- **Download.** Module zips come from `GOPROXY` (default
-  `https://proxy.golang.org,direct`) through the module proxy protocol, into
-  the Go module cache (`GOMODCACHE`), which the `go` command shares; a module
-  already there is not downloaded again. A module that `GOPROXY`,
-  `GONOPROXY` or `GOPRIVATE` sends `direct` is read from its version control
-  repository by the `go` command.
-- **Verification.** Each zip's hash is checked against `go.sum`. A module
-  `go.sum` does not list is checked against the checksum database
-  (`GOSUMDB`, default `sum.golang.org`; `GONOSUMDB`, `GOPRIVATE` and
-  `GOSUMDB=off` exempt modules as they do for Go). A hash that differs from
-  either is an error and installs nothing.
-- **When `go.sum` changes.** `nomi add`, `nomi update` and `nomi fetch`
-  write the checksums of what they download to `go.sum`, and `nomi remove`
-  and `nomi update` drop the lines of what they took out. `nomi run`, `test`, `check` and `build`
-  download what is missing but, as Go's `-mod=readonly` default, refuse a
-  module `go.sum` does not list and say to run `nomi fetch`;
-  `GOFLAGS=-mod=mod` lets them write it.
+```toml
+[dependencies]
+sqlite = { module = "github.com/nomi-language/nomi/lib/sql/sqlite", version = "v0.4.0" }
+local = { dir = "../local" }
+kit = { module = "example.com/kit", version = "v1.2.0", dir = "../kit" }
+```
+
+- **Names are the importer's.** The key is the name the module's own files
+  import the dependency by (`import sqlite::driver`). Each module's files
+  import through that module's own `[dependencies]`: a dependency's files
+  use the names its `nomi.toml` gives, never its consumer's. A
+  dependency's own `[module].name` is only the name `nomi add` gives it by
+  default, so two dependencies with the same own name are both usable
+  under different keys.
+- **`dir` is the main module's.** A `dir` applies only in the module being
+  built, the main module: the project of `nomi run`, `test`, `check` or
+  `build`. There the directory holds the module, and an entry with a
+  `module` path also stands for that module path wherever another module
+  needs it, as Go's `replace` does. When the module is someone else's
+  dependency, its `dir` entries are not read: an entry with `module` and
+  `version` is taken from the proxy, and an entry with only a `dir` is
+  skipped. A `dir` entry needs no `module`; one without it takes the
+  module path from the directory's `[module].path`, if any.
+- **Which versions.** For each module path the build reaches, the version
+  is the highest any reached module's `[dependencies]` asks for, and in a
+  plain `run`, `test`, `check` or `build` at least the version `nomi.lock`
+  locks. Only the selected versions' own `[dependencies]` are read, and
+  the selection repeats until no module asks for a higher version. With
+  `nomi.lock` current, that is the lock's list.
+- **Names in the program.** A module the project's `[dependencies]` names
+  has that name in the program. A module the project does not name, which
+  only another dependency needs, has the name the first module that
+  reaches it gives it, with `~2`, `~3` and so on added when another
+  module, or a file or directory at the project's root, already has that
+  name. That name keys its entry under `[effects.deps.modules]`, lists it
+  in `[effects.deps]`' `go` and `go_in_tests`, and names it in `nomi
+  effects`' report and its errors ([Effects lists](#effects-lists)).
+- **Download.** `run`, `test`, `check` and `build` download what is
+  missing. Module zips come from `GOPROXY` (default
+  `https://proxy.golang.org,direct`) through the module proxy protocol,
+  into the Go module cache (`GOMODCACHE`), which the `go` command shares;
+  a module already there is not downloaded again. A module that
+  `GOPROXY`, `GONOPROXY` or `GOPRIVATE` sends `direct` is read from its
+  version control repository by the `go` command.
+- **Verification.** Each zip's hash is checked against `nomi.lock`. A
+  module `nomi.lock` does not hold is checked against the checksum
+  database (`GOSUMDB`, default `sum.golang.org`; `GONOSUMDB`, `GOPRIVATE`
+  and `GOSUMDB=off` exempt modules as they do for Go) before it is
+  locked. A hash that differs from either is an error and installs
+  nothing.
 - **The language server** reads only the module cache and never downloads.
-  An import of a module that is required and not in the cache is an error
+  An import of a module the project needs and the cache lacks is an error
   whose hint says to run `nomi fetch`.
 
 ### Distribution
 
-Distribution rides on the Go module proxy: a Nomi module is a Go module,
-so a module pushed with a version tag to a public repository (GitHub,
-GitLab, etc.) is served by `proxy.golang.org` and fetched as *Dependencies*
-above describes. Several modules may share one repository, each in a
-subdirectory with its own `go.mod` and tags prefixed by it
-(`sqlite/v0.3.0`), as Go lays them out.
+Distribution rides on the Go module proxy: a module pushed with a version
+tag to a public repository (GitHub, GitLab, etc.) is served by
+`proxy.golang.org` and fetched as *Dependencies* above describes. Its
+`[module].path` is where it is published, such as
+`github.com/owner/shop`, and others add it by that path.
+Several modules may share one repository, each in a subdirectory with its
+own `nomi.toml` and tags prefixed by it (`sqlite/v0.3.0`), as Go lays
+them out.
 
 There is no Nomi-specific registry, and none is planned.
 
-### No lock file
+### `nomi.lock`
 
-Nomi has no lock file of its own. A Nomi module's dependencies are Go
-module requirements, so `go.mod` pins their versions and `go.sum` their
-contents, and `nomi` checks every download against it (*Dependencies*
-above); a separate `nomi.lock` is not planned.
+`nomi.lock` beside `nomi.toml` locks the build: one line per module from
+the proxy that the project needs, with its path, its selected version,
+the `h1:` hash of its zip (the hash the checksum database serves), and
+`direct` when the project's `nomi.toml` names it. Lines are sorted by
+path. A `dir` module has no line. The project commits it.
+
+```text
+# nomi.lock locks the version of each module this project needs and the
+# hash of its files. nomi fetch, add, remove and update write it; commit it.
+example.com/greet v0.2.0 h1:3k8fZ0n2vJ+0dH1Xx0C0Yy8uB6C1y4mH1o2iW9gq2bE= direct
+example.com/strutil v1.0.0 h1:Qm4n6m7yV2s7xQ9b0d5uX3n1J8a0Zk4n7v6Y2pD3cHg=
+```
+
+`nomi fetch`, `nomi add`, `nomi remove` and `nomi update` write it, from
+the versions the requirements select. So do `run`, `test`, `check` and
+`build` under `GOFLAGS=-mod=mod`. Otherwise those four refuse a module
+zip `nomi.lock` does not hold, as Go's `-mod=readonly` default refuses one
+`go.sum` lacks:
+
+```console
+nomi.lock has no entry for module example.com/greet v0.1.0; run `nomi fetch` to add it
+```
+
+A download whose hash differs from its line fails with `checksum mismatch`
+and a `SECURITY ERROR` that says the module, the proxy or `nomi.lock` has
+been tampered with, and installs nothing.
 
 ## Running tests
 
@@ -2217,7 +2300,8 @@ Setting `NOMI_DEBUG_LOWERING=1` adds the compiler's own reason to each of these 
 
 These variables change what `nomi` does. Go's own module variables
 (`GOPROXY`, `GONOPROXY`, `GOPRIVATE`, `GOSUMDB`, `GONOSUMDB`,
-`GOMODCACHE`, `GOFLAGS`) work as [Dependencies](#dependencies) describes,
+`GOMODCACHE`, `GOFLAGS`) work as [Dependencies](#dependencies) and
+[`nomi.lock`](#nomilock) describe,
 and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 
 | Variable | What it does |
@@ -2267,8 +2351,8 @@ which keeps the editor's TOML highlighting for it. The server checks the
 program against the text as you type it, saved or not, and reports in the
 file the errors `nomi check` reports there, each at its line: an unknown
 table or key, a list name of the wrong form or listed twice, a std name
-that is no std module with the nearest one, a module `go.mod` does not
-require or the project's own path among the dependencies, a key under
+that is no std module with the nearest one, a name that is no module the
+project needs or the project's own name among the dependencies, a key under
 `[effects.self.modules]` that is no module of the project with the
 nearest one, and `entries_required` naming a module with no entry. The
 errors that need the program, such as a dependency with no entry, come
@@ -2280,7 +2364,7 @@ offers the std modules. Inside `[effects.deps]`' `go` and
 under `[effects.self.modules]` it offers each module of the project,
 and under `[effects.deps.modules]` each dependency, with its whole
 entry, the effects its own files have, written as the fix for a missing
-entry writes it: `"lib.example/pg" = ["std::fs"]`. The keys are the modules the
+entry writes it: `"pg" = ["std::fs"]`. The keys are the modules the
 programs load files from, as `entries_required` counts them, and one the
 list or table already names is not offered. These come from the effects the
 project's programs have, so they wait for every program to check. Hover
@@ -2293,7 +2377,7 @@ std name that `nomi effects --check` reports unused is a hint at the
 name, saying why: nothing the list is for has the effect, only the tests
 have it, or `std` already allows it to the tests. Its quick fix takes the
 name out, or moves it to `std_in_tests` when only the tests have it.
-Hover on a dependency's path, in `go` and `go_in_tests`, or on a key under
+Hover on a dependency's name, in `go` and `go_in_tests`, or on a key under
 `[effects.self.modules]` or `[effects.deps.modules]`, shows the
 effects that module's own files have, as `nomi add` prints them. These come from
 every program `nomi check` checks in the project, as the Nomi files are
@@ -2304,9 +2388,9 @@ effects it has, as `nomi add` writes a dependency's. On a call
 the quick fix edits the key its help names: "Allow std::http for this
 module in nomi.toml" adds to `[effects.self]`' `std`, "Allow std::http
 for pricing in nomi.toml" to the entry of the project's module `pricing`,
-"Allow std::http for lib.example/fetch in nomi.toml" to the dependency's
+"Allow std::http for fetch in nomi.toml" to the dependency's
 entry, each to its table's `std` too when the call is over both, "Allow std::fs
-for dependencies in nomi.toml" to that `std` alone, "Allow lib.example/pg
+for dependencies in nomi.toml" to that `std` alone, "Allow pg
 to bind Go in nomi.toml" to its `go`, and "Allow this module to bind Go in
 nomi.toml" sets `[effects.self]`' `go = true`; each keeps the file's
 comments as `nomi effects --write` does. The diagnostic clears once the edit is in the editor, before it is
@@ -2343,7 +2427,7 @@ implicit:
   table: "Has effects: `std::http`, which `nomi.toml` allows in
   `[effects.self]`", "Has effects: `std::fs`, which `nomi.toml`
   allows in `[effects.deps]` and in the entry for
-  `lib.example/pricing`", "Has effects: `std::fs`, which no table in
+  `pricing`", "Has effects: `std::fs`, which no table in
   `nomi.toml` holds", or on a Go binding's declaration "Binds Go:
   `go:lib.example/pg/goside`";
 - a function of the program or of a dependency, at its name and at each

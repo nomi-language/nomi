@@ -38,8 +38,8 @@
 // # Modules the tour links
 //
 // A tour module is a Nomi module a tour block imports as a program on disk
-// imports a module its go.mod requires, with nothing in the block that
-// says where it comes from: the Databases chapter's `import sqlite` is the
+// imports a module its nomi.toml's [dependencies] names, with nothing in
+// the block that says where it comes from: the Databases chapter's `import sqlite` is the
 // same line a program written by hand has. Modules lists them: the sqlite
 // and postgres drivers, migrate and sqlkit, each from its directory under
 // lib/. The tour links each one's Nomi sources (modules_sources_gen.go,
@@ -58,16 +58,24 @@
 // browser, so there every call answers that Postgres cannot be reached.
 //
 // Source attaches the modules a block imports to its source, as the
-// sections of a project that names modules (a go.mod that requires each
-// one, its files under ModulesDir), which vmhost.LoadMarked writes and
-// loads as it loads any such block; MarkedHosts then answers the modules'
-// bindings beside the block's own.
+// sections of a project that names modules: each module the block imports,
+// and each tour module those name, under ModulesDir/<name>, and a
+// [dependencies] table that names each one by its path and its directory
+// there (`sqlite = { module = "...", version = "v0.0.0", dir =
+// "./tour_modules/sqlite" }`). A block with a nomi.toml section of its own
+// gains the table at the end of that section; one without gets a root
+// nomi.toml that names the module `tour` and its entry. A block that names
+// modules of its own already (virtualproject's namesModules) gets nothing.
+// The dir entries are the main module's, so they also stand for each
+// module's path where one tour module's own nomi.toml names another
+// (sqlkit's migrate). vmhost.LoadMarked
+// writes and loads the result as it loads any such block; MarkedHosts then
+// answers the modules' bindings beside the block's own.
 //
-// The compiler's go.mod requires no tour module. A Nomi module it required
-// would be a dependency of every program whose go.mod is the compiler's
-// (the corpus), linked into its wrapper, and the sqlite driver's module
-// requires modernc.org/sqlite. A replace in the compiler's go.mod would
-// also break `go install github.com/nomi-language/nomi/cmd/nomi@latest`.
+// The compiler's go.mod requires no tour module's Go side. The sqlite
+// driver's module requires modernc.org/sqlite, which every build of the
+// compiler would then carry, and a replace in the compiler's go.mod would
+// break `go install github.com/nomi-language/nomi/cmd/nomi@latest`.
 //
 // Instead every js/wasm build of cmd/nomi-wasm runs in the Go workspace
 // GoWork (internal/tourgo/tour.work, set as GOWORK by
