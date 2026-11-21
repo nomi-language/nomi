@@ -351,7 +351,10 @@ corpus by default and every input under the variable
   (`cmd/nomi/std_lazy_test.go`).
 - The stdlib's state reads back as the build it was written from, field by
   field: `TestStdState_ReadsBackAsTheBuild`, `TestStdState_AProcessReadsIt`
-  (`std/state_test.go`), `NOMI_STD_STATE=off`.
+  (`std/state_test.go`), `NOMI_STD_STATE=off`. An embedded state is read,
+  and every other module built over it, in a process that finds no stdlib
+  directory, as the browser and a release find none (a copy of the test
+  built with `-trimpath`): `TestStdState_TheEmbeddedStateIsRead`.
 - The checker hands irbuild every callee, type argument and expression
   type closed: `TestElaborationGate` fails on a call or expression outside
   derived bodies without one; `TestElaborationCensus`,
