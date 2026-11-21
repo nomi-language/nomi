@@ -21,7 +21,8 @@ import
     std::compiler
     std::fs
     std::io
-    std::json.Json
+    std::json.{Json, ToJson}
+    std::toml.Toml
     postgres::describe as pg
     sqlite::describe
     sqlkit::codegen
@@ -32,10 +33,6 @@ import
     sqlkit::sqltext.{self, Kind, Token}
     sqlkit::types
 end
-
-gopkg "github.com/nomi-language/nomi/lib/sql/sqlkit/toolside"
-
-fn config_text(root: String) -> Result<String, String> go toolside.Config
 
 struct App
     args: List<String>
@@ -66,7 +63,7 @@ fn main() -> Result<Unit, String>
         _           -> return Err("usage: nomi tool sqlkit generate [--check]")
     end
 
-    config = Json.decode(config_text(".")?) |> Result.map_err(fn e -> "nomi.toml: ${e}")?
+    config = sqlkit_config()?
 
     case databases.problems(config)
         []       -> Unit
@@ -91,6 +88,18 @@ fn main() -> Result<Unit, String>
         Err("the generated files are out of date: run `nomi tool sqlkit generate`")
     else
         Ok(Unit)
+    end
+end
+
+// The `[sqlkit]` table of the module's nomi.toml as JSON, `null` when there
+// is none.
+fn sqlkit_config() -> Result<Json, String>
+    text = fs.read_text("nomi.toml") |> Result.map_err(fn e -> "${e}")?
+    manifest = Toml.decode(text) |> Result.map_err(fn e -> "nomi.toml: ${e}")?
+
+    case Map.get(manifest, "sqlkit")
+        Some(table) -> Ok(ToJson.to_json(table))
+        None        -> Ok(Json.Null)
     end
 end
 
