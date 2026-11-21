@@ -150,6 +150,12 @@ type machineCase struct {
 	values []string
 }
 
+// task reports whether c's values are tasks, each rendered inside a
+// `concurrent` block that awaits it, as every task is awaited.
+func (c machineCase) task() bool {
+	return strings.HasPrefix(c.typ, "Task<")
+}
+
 // rowIface is the interface of row's impl.
 func rowIface(row machineImpl) string {
 	if row.std.IsZero() {
@@ -238,6 +244,11 @@ var machineCases = []machineCase{
 	{debugRow("std/results", "Result"), "Result<Maybe<Int>, List<String>>", "Result.inspect", []string{"Ok(Some(1))", `Err(["e"])`}},
 	{debugRow("std/unit", "Unit"), "Unit", "Unit.inspect", []string{"Unit"}},
 	{machineImpl{derived: derivedImpl{"Debug", derivedMarker}}, "Done", "Done.inspect", []string{"Done"}},
+	{debugRow("std/channels", "Channel"), "Channel<Int>", "Channel.inspect", []string{"Channel.buffered<Int>(1)", "Channel.unbuffered<Int>()"}},
+	{debugRow("std/channels", "Sender"), "Sender<Int>", "Sender.inspect", []string{"Channel.buffered<Int>(1).sender"}},
+	{debugRow("std/channels", "Receiver"), "Receiver<String>", "Receiver.inspect", []string{"Channel.buffered<String>(1).receiver"}},
+	{debugRow("std/channels", "Arm"), "Arm<Int>", "Arm.inspect", []string{"Arm.after(Duration.seconds(0), fn -> 1)"}},
+	{debugRow("std/tasks", "Task"), "Task<Int>", "Task.inspect", []string{"Task.spawn(fn -> 1)"}},
 }
 
 // debugRow is the row of std's Debug of owner, declared in module.
@@ -250,9 +261,12 @@ func debugRow(module, owner string) machineImpl {
 // derive theirs over it, a distinct over an Int, and a marker, whose
 // Debug is the universal one.
 const machineCaseTypes = `import
+    std::channels.{Arm, Channel, Receiver, Sender}
+    std::duration.Duration
     std::dynamic.Dynamic
     std::io
     std::json.Json
+    std::tasks.Task
 end
 
 struct Name
@@ -303,6 +317,12 @@ func machineCaseProgram() string {
 			fmt.Fprintf(&b, "\nfn operator_%d(a: %s) -> String\n    Debug.inspect(a)\nend\n", i, c.typ)
 			fmt.Fprintf(&b, "\nfn called_%d(a: %s) -> String\n    f: (%s) -> String = %s\n    f(a)\nend\n", i, c.typ, c.typ, c.fn)
 			for x, v := range c.values {
+				if c.task() {
+					fmt.Fprintf(&main, "    line_%d_%d = concurrent\n        a: %s = %s\n", i, x, c.typ, v)
+					fmt.Fprintf(&main, "        line = \"%d %d 0|${operator_%d(a)}|${called_%d(a)}\"\n", i, x, i, i)
+					fmt.Fprintf(&main, "        _ = Task.await(a)\n        line\n    end\n    io.print(line_%d_%d)\n", i, x)
+					continue
+				}
 				fmt.Fprintf(&main, "    a: %s = %s\n", c.typ, v)
 				fmt.Fprintf(&main, "    io.print(\"%d %d 0|${operator_%d(a)}|${called_%d(a)}\")\n", i, x, i, i)
 			}

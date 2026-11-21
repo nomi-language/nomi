@@ -485,7 +485,8 @@
 // Float's, Decimal's and String's operators, Bool's derived impls) or by
 // shape (the Equatable of Unit, Byte, Bytes, Dynamic and the
 // collections, and std's Debug of the scalars, the collections, Dynamic,
-// Context, Maybe, Result and Unit, which the machine renders), and a
+// Context, Maybe, Result, Unit, a Channel, its halves, an Arm and a Task,
+// which the machine renders), and a
 // derived impl by its interface and the form of its type (an enum's, a
 // marker's or a distinct's Equatable, a marker's Debug, by shape).
 // List's `+` is native too: its impl calls `List.concat`, whose host
@@ -624,7 +625,8 @@
 // synthesized and not opaque as rt's structural `Meters(1)`
 // (`distinctDebugStructural`). A part whose record names an impl the
 // machine renders (`machineImpls`: a scalar's, a collection's, Maybe's,
-// Result's, Unit's, a marker's, Dynamic's and Context's) names no body
+// Result's, Unit's, a marker's, Dynamic's, Context's, a channel's, an
+// arm's and a task's) names no body
 // of its own, and only its parts are walked (`debugByMachine`).
 // `Debug.inspect(x)` reads its own record the same way first
 // (`synthDebugRender`): where the impl it names has a row, rt renders

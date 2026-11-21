@@ -99,20 +99,19 @@ func derivedFormOf(t analysis.Type) derivedForm {
 // the machine holds as rt's value.
 //
 // The machine renders a value as std's written Debug of its type does
-// for Int, Float, Bool, String, Byte, Bytes, Decimal, List, Vector, Map
-// and Set, as the host function std's Debug of Dynamic and of Context is
-// (rt.DynamicInspect, rt.ContextInspect), as the universal Debug of Maybe,
-// Result and Unit does, and as a marker's universal or derived Debug does
-// (its name). Its parts render through their own records
-// (nestedDebugImpls). Every other Debug is called: a struct's, an enum's,
-// an opaque type's, and std's written Debug of its other types. A
-// distinct's over a value has no row either: `Debug.inspect(m)` calls
-// its body, and as a part it renders by its kind
-// (distinctDebugStructural). The universal Debug of a `Channel`, a
-// `Sender`, a `Receiver` and a `Type<T>` witness has no row: its body
-// does not lower, and the spec's rendering of a `Sender` or a
-// `Receiver`, `<channel>`, is not its universal body's, the bare type
-// name. The machine is their one definition, chosen by kind.
+// for Int, Float, Bool, String, Byte, Bytes, Decimal, List, Vector, Map,
+// Set, a channel half, an arm and a task (`<channel>`, `<arm>`, `<task>`,
+// rt's placeholders), as the host function std's Debug of Dynamic and of
+// Context is (rt.DynamicInspect, rt.ContextInspect), as the universal
+// Debug of Maybe, Result, Unit and a `Channel<T>` does, and as a marker's
+// universal or derived Debug does (its name). Its parts render through
+// their own records (nestedDebugImpls). Every other Debug is called: a
+// struct's, an enum's, an opaque type's, and std's written Debug of its
+// other types. A distinct's over a value has no row either:
+// `Debug.inspect(m)` calls its body, and as a part it renders by its kind
+// (distinctDebugStructural). The universal Debug of a `Type<T>` witness
+// has no row: it prints `Type`, where the spec and the machine print the
+// type the witness names (`Type<TraceId>`), which no Nomi body can spell.
 var machineImpls = machineImplTable()
 
 // stdRow names std's function (module, owner, impl, name), as a row of
@@ -174,23 +173,28 @@ func machineImplTable() map[machineImpl]operatorRoute {
 		{derived: derivedImpl{"Equatable", derivedMarker}}:   routeStructural,
 		{derived: derivedImpl{"Equatable", derivedDistinct}}: routeStructural,
 
-		stdRow("std/int", "Int", "Debug", "inspect"):         routeStructural,
-		stdRow("std/float", "Float", "Debug", "inspect"):     routeStructural,
-		stdRow("std/bool", "Bool", "Debug", "inspect"):       routeStructural,
-		stdRow("std/strings", "String", "Debug", "inspect"):  routeStructural,
-		stdRow("std/bytes", "Byte", "Debug", "inspect"):      routeStructural,
-		stdRow("std/bytes", "Bytes", "Debug", "inspect"):     routeStructural,
-		stdRow("std/decimal", "Decimal", "Debug", "inspect"): routeStructural,
-		stdRow("std/lists", "List", "Debug", "inspect"):      routeStructural,
-		stdRow("std/vectors", "Vector", "Debug", "inspect"):  routeStructural,
-		stdRow("std/maps", "Map", "Debug", "inspect"):        routeStructural,
-		stdRow("std/sets", "Set", "Debug", "inspect"):        routeStructural,
-		stdRow("std/dynamic", "Dynamic", "Debug", "inspect"): routeStructural,
-		stdRow("std/context", "Context", "Debug", "inspect"): routeStructural,
-		stdRow("std/maybe", "Maybe", "Debug", "inspect"):     routeStructural,
-		stdRow("std/results", "Result", "Debug", "inspect"):  routeStructural,
-		stdRow("std/unit", "Unit", "Debug", "inspect"):       routeStructural,
-		{derived: derivedImpl{"Debug", derivedMarker}}:       routeStructural,
+		stdRow("std/int", "Int", "Debug", "inspect"):           routeStructural,
+		stdRow("std/float", "Float", "Debug", "inspect"):       routeStructural,
+		stdRow("std/bool", "Bool", "Debug", "inspect"):         routeStructural,
+		stdRow("std/strings", "String", "Debug", "inspect"):    routeStructural,
+		stdRow("std/bytes", "Byte", "Debug", "inspect"):        routeStructural,
+		stdRow("std/bytes", "Bytes", "Debug", "inspect"):       routeStructural,
+		stdRow("std/decimal", "Decimal", "Debug", "inspect"):   routeStructural,
+		stdRow("std/lists", "List", "Debug", "inspect"):        routeStructural,
+		stdRow("std/vectors", "Vector", "Debug", "inspect"):    routeStructural,
+		stdRow("std/maps", "Map", "Debug", "inspect"):          routeStructural,
+		stdRow("std/sets", "Set", "Debug", "inspect"):          routeStructural,
+		stdRow("std/dynamic", "Dynamic", "Debug", "inspect"):   routeStructural,
+		stdRow("std/context", "Context", "Debug", "inspect"):   routeStructural,
+		stdRow("std/maybe", "Maybe", "Debug", "inspect"):       routeStructural,
+		stdRow("std/results", "Result", "Debug", "inspect"):    routeStructural,
+		stdRow("std/unit", "Unit", "Debug", "inspect"):         routeStructural,
+		stdRow("std/channels", "Channel", "Debug", "inspect"):  routeStructural,
+		stdRow("std/channels", "Sender", "Debug", "inspect"):   routeStructural,
+		stdRow("std/channels", "Receiver", "Debug", "inspect"): routeStructural,
+		stdRow("std/channels", "Arm", "Debug", "inspect"):      routeStructural,
+		stdRow("std/tasks", "Task", "Debug", "inspect"):        routeStructural,
+		{derived: derivedImpl{"Debug", derivedMarker}}:         routeStructural,
 	}
 	for _, s := range opaqueSpecs {
 		rows[stdRow(s.origin, s.nomi, "Equatable", "equal")] = routeImpl
