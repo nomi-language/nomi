@@ -33,9 +33,14 @@ func machineFunctions() map[[2]string]string {
 
 // selfOperatorBody reports whether fd's body is its operator op over its
 // own two parameters, as `fn equal(a: List<T>, b: List<T>) -> Bool` is
-// `a == b`: a call of it reaches the operator again.
+// `a == b`: a call of it reaches the operator again. For an interface
+// function with no operator, it is whether the body renders its own
+// parameter (selfRenderBody).
 func selfOperatorBody(fd *ast.FuncDef, op string) bool {
-	if op == "" || fd.Body == nil || len(fd.Body.Stmts) != 1 || len(fd.Params) != 2 {
+	if op == "" {
+		return selfRenderBody(fd)
+	}
+	if fd.Body == nil || len(fd.Body.Stmts) != 1 || len(fd.Params) != 2 {
 		return false
 	}
 	e := fd.Body.Stmts[0]
@@ -49,6 +54,30 @@ func selfOperatorBody(fd *ast.FuncDef, op string) bool {
 	l, lok := b.Left.(*ast.Ident)
 	r, rok := b.Right.(*ast.Ident)
 	return lok && rok && l.Name == fd.Params[0].Name && r.Name == fd.Params[1].Name
+}
+
+// selfRenderBody reports whether fd's body renders its own parameter, as
+// `fn inspect(w: Type<T>) -> String` is `Debug.inspect(w)`: a call of it
+// reaches the rendering again.
+func selfRenderBody(fd *ast.FuncDef) bool {
+	if fd.Name != "inspect" || fd.Body == nil || len(fd.Body.Stmts) != 1 || len(fd.Params) != 1 {
+		return false
+	}
+	e := fd.Body.Stmts[0]
+	if s, isStmt := e.(*ast.ExprStmt); isStmt {
+		e = s.Expr
+	}
+	call, isCall := e.(*ast.Call)
+	if !isCall || len(call.Args) != 1 {
+		return false
+	}
+	callee, isField := call.Func.(*ast.FieldAccess)
+	if !isField || callee.Field == nil || callee.Field.Name != "inspect" {
+		return false
+	}
+	owner, ownerOK := callee.Object.(*ast.TypeIdent)
+	arg, argOK := call.Args[0].(*ast.Ident)
+	return ownerOK && argOK && owner.Name == "Debug" && arg.Name == fd.Params[0].Name
 }
 
 // stdMachineImpls is every function of a std impl of an operator's or a
@@ -254,6 +283,8 @@ var machineCases = []machineCase{
 	{debugRow("std/channels", "Receiver"), "Receiver<String>", "Receiver.inspect", []string{"Channel.buffered<String>(1).receiver"}},
 	{debugRow("std/channels", "Arm"), "Arm<Int>", "Arm.inspect", []string{"Arm.after(Duration.seconds(0), fn -> 1)"}},
 	{debugRow("std/tasks", "Task"), "Task<Int>", "Task.inspect", []string{"Task.spawn(fn -> 1)"}},
+	{debugRow("std/type", "Type"), "Type<Done>", "Type.inspect", []string{"Done"}},
+	{debugRow("std/type", "Type"), "Type<Name>", "Type.inspect", []string{"Name"}},
 	{debugRow("std/tasks", "Outcome"), "Outcome<Int>", "Outcome.inspect",
 		[]string{"Outcome.Completed(1)", "Outcome.Cancelled", `Outcome.Failed(Failure.Errored("e\"f"))`, `Outcome.Failed(Failure.Panicked(""))`}},
 	{debugRow("std/tasks", "Outcome"), "Outcome<List<String>>", "Outcome.inspect", []string{`Outcome.Completed(["a"])`}},
