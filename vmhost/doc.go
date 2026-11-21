@@ -163,10 +163,13 @@
 // effects.UsesLine). ReachedMarked is
 // reachedCalls for a tour block, whose hover in the browser ends with the
 // same lines as the editor's.
-// Program.StdEffectCalls answers, for a std module LoadEmbeddedStdlib
+// Program.StdEffects answers, for a std module LoadEmbeddedStdlib
 // loaded, which of its functions a call to has an effect and by what
-// name, by the same walk started from each function
-// (vm.StdEffectCrossings): the stdlib reference marks them.
+// name, by the same walk started from each function the module's
+// lowering holds (vm.StdEffectCrossings) and from each `host fn`'s
+// crossing, and which functions the walk answers for at all: the stdlib
+// reference marks them. A generic function no lowering of the module's
+// tests instantiates is not answered.
 //
 // What the list does not confine is in WithEffects' doc: the files
 // WithFileSystem hands the program, the host's own functions, what a Go
