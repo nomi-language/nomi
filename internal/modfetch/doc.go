@@ -74,10 +74,8 @@
 // their latest release and answers each change of the build list from the
 // lock it read.
 //
-// A release `nomi` keeps the first-party lib/ modules at the version its
-// prebuilt lib runners were cut at (Options.LibVersion; internal/ffirun
-// package doc, "Prebuilt lib runners"), and every edit keeps the lib/
-// entries on one version (alignLib).
+// Every edit keeps the first-party lib/ entries on one version
+// (alignLib): they are versioned by nomi's commits and tested together.
 //
 // # Tests
 //

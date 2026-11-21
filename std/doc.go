@@ -38,10 +38,8 @@
 // from the proxy into a fresh project and runs sqlite.
 //
 // TestLibModules in cmd/nomi runs their Nomi tests, the shop example's
-// generated-code check and `nomi effects --check` on each, and checks
-// that librunners/ is what `go run ./internal/ffirun/libgen` generates and
-// vets it (internal/ffirun package doc, "Prebuilt lib runners"). Its
-// postgres runs skip without `initdb` and `postgres` on PATH and on
+// generated-code check and `nomi effects --check` on each. Its postgres
+// runs skip without `initdb` and `postgres` on PATH and on
 // Windows. The tour links a lib module's browser build through a
 // workspace (internal/tourgo package doc).
 //

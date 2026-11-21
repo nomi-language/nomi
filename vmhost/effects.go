@@ -218,9 +218,9 @@ type Roots struct {
 	// [effects.self] holds a library to, whatever its own roots reach.
 	Public bool
 	// Besides, when set, starts instead from each function of the
-	// program's own lowering, outside std, that none of these walks
-	// reached, with no boot: what an editor's hover and marks add to what
-	// the program runs (editorWalks).
+	// program's own lowering, outside std, a `once`'s initializer among
+	// them, that none of these walks reached, with no boot: what an
+	// editor's hover and marks add to what the program runs (editorWalks).
 	Besides []Walk
 }
 
@@ -238,7 +238,13 @@ func (p *Program) reachRoots(r Roots) ([]*ir.Func, []*ir.Symbol, vm.EdgeKind) {
 			}
 		}
 		for _, m := range p.res.IR {
-			for _, f := range m.Funcs() {
+			funcs := m.Funcs()
+			for _, c := range m.Cells() {
+				if f := c.Initializer(); f != nil {
+					funcs = append(slices.Clip(funcs), f)
+				}
+			}
+			for _, f := range funcs {
 				if !f.Pos().Stdlib() && !walked[f] {
 					roots = append(roots, f)
 				}

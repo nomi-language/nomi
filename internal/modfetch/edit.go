@@ -88,9 +88,6 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 	if err := module.CheckPath(path); err != nil {
 		return Added{}, fmt.Errorf("%s: %w", arg, err)
 	}
-	if query == "" && opts.LibVersion != "" && strings.HasPrefix(path, libPrefix) {
-		query = opts.LibVersion
-	}
 	switch {
 	case query == "" || query == "latest":
 	case semver.IsValid(query) && semver.Canonical(query) == query || module.IsPseudoVersion(query):
@@ -312,11 +309,7 @@ func Update(root, only string, opts Options) ([]Change, error) {
 		}
 		m := module.Version{Path: r.Module, Version: r.Version}
 		upgrade := f.upgrade
-		if strings.HasPrefix(m.Path, libPrefix) && opts.LibVersion != "" {
-			// A release `nomi` keeps lib/ modules at the version it carries
-			// prebuilt.
-			upgrade = func(module.Version) (string, error) { return opts.LibVersion, nil }
-		} else if strings.HasPrefix(m.Path, libPrefix) {
+		if strings.HasPrefix(m.Path, libPrefix) {
 			// A lib/ module has no tags: its latest is the latest commit.
 			upgrade = func(m module.Version) (string, error) {
 				v, err := f.latest(m.Path)
@@ -344,7 +337,7 @@ func Update(root, only string, opts Options) ([]Change, error) {
 					deps[i].Version = v
 				}
 			}
-			return alignLib(deps, opts.LibVersion), nil
+			return alignLib(deps, ""), nil
 		}); err != nil {
 			return nil, err
 		}

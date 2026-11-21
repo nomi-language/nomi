@@ -214,10 +214,9 @@ open on a machine compiles it, about half a second.
   `sqlite.open` and `sqlite.memory` open their directories themselves, so
   a program that calls either has `std::fs` in the driver too. The
   module's own `nomi.toml` lists all seven.
-- **Targets.** On amd64 and arm64 the engine runs as machine code. In the
-  browser, in a `js/wasm` build and on other architectures std::wasm
-  interprets it, 20 to 50 times slower, which suits a tour example and not
-  a server. `wasip1/wasm` has no std::wasm, so `nomi build --target
+- **Targets.** On amd64 and arm64 the engine runs as machine code;
+  other architectures interpret it, 20 to 50 times slower. A `js/wasm`
+  build runs it on the browser's or Node's own engine. `wasip1/wasm` has no std::wasm, so `nomi build --target
   wasip1/wasm` refuses a program that uses the driver.
 
 To rebuild the engine, with zig 0.15.2 on `PATH`:

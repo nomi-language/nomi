@@ -121,12 +121,6 @@ func discoverForEntry(projectRoot, sourceRoot, entry string) ([]DiscoveredPackag
 			return nil, err
 		}
 	}
-	return finishDiscovery(byImportPath), nil
-}
-
-// finishDiscovery is the discovered packages of byImportPath, each binding
-// once, in a stable order, with aliases assigned.
-func finishDiscovery(byImportPath map[string]*DiscoveredPackage) []DiscoveredPackage {
 	out := make([]DiscoveredPackage, 0, len(byImportPath))
 	for _, pkg := range byImportPath {
 		pkg.Types = uniqueDiscoveredTypes(pkg.Types)
@@ -139,7 +133,7 @@ func finishDiscovery(byImportPath map[string]*DiscoveredPackage) []DiscoveredPac
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ImportPath < out[j].ImportPath })
 	assignAliases(out)
-	return out
+	return out, nil
 }
 
 func uniqueDiscoveredTypes(types []DiscoveredType) []DiscoveredType {

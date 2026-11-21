@@ -36,6 +36,23 @@
 // module (`regex.nomi` binding `compile`) never shares a crossing with
 // std's row (TestHosts_AProjectFileNamedLikeAStdModuleRunsBesideIt).
 //
+// A table is called once, when the machine binds it, with the machine's
+// hostadapt.Env. Each Func then receives the calling activation's *rt.Frame
+// and its operands, every parameter filled: a `host fn`'s defaulted
+// parameter is evaluated in Nomi before the call crosses. A function value
+// among the operands is called back with Env.Call on that frame, which runs
+// it on the same machine and answers its result. A closure that traps
+// answers the trap as Env.Call's error, and a Func that returns that error
+// fails the call that crossed into it, as a trap in Nomi code does. A
+// closure's effects count where the closure is made, so a host's list must
+// name them though only the host calls it. The frame's Go context
+// (rt.Frame.Context) carries the deadline of the Context in force (`with
+// App.context = Context.with_timeout(...)`) and ends when the task is
+// cancelled, by Task.cancel or by the context passed to Call. A Func that
+// waits selects on it. When it ends, the Func either answers a value, and
+// the task goes on with it, or calls rt.CancelIfDone(fr), which stops the
+// task as a cancelled std wait does. hosttable_test.go holds each of these.
+//
 // A program's files are a [FileSystem] (WithFileSystem), adapted to
 // internal/stdio's Backend. [DiskFiles] and [NewMemoryFiles] are the two
 // Nomi builds in.
@@ -184,9 +201,10 @@
 // public functions reach (vm.EffectWalk.FromLate), so a library open
 // beside a program that calls it reads as the program says. Nothing else reads that walk: the
 // lists and `nomi effects` stay rooted where `nomi check` roots them, and
-// a build's pruning and a test's reach where the program runs. It gives each effect call's line ("Has effects: `std::fs`."), and, from the same walks, the lines of
-// each function that can reach one, at its name and its calls
-// (reachedFuncs, over vm.EffectWalk.Reaches), then the line of the app
+// a build's pruning and a test's reach where the program runs. It gives each effect call's line ("Has effects: `std::fs`."), a read of a std `once` whose initializer has effects among them (`io.stdout`, shown on the name it reads, shownSpan), and, from the same walks, the lines of
+// each function that can reach one, at its name and its calls, and of
+// each `once` of the program whose initializer can, at its name and its
+// reads (reachedFuncs, over vm.EffectWalk.Reaches), then the line of the app
 // fields each function uses, which no list holds (vm.EffectWalk.Uses,
 // effects.UsesLine). ReachedMarked is
 // reachedCalls for a tour block, whose hover in the browser ends with the

@@ -192,7 +192,8 @@ func reachedOf(c EffectCall, standings []standing, i int) effects.Reached {
 // the line saying the effects it can have, through which functions, and whether
 // nomi.toml's lists allow it (effects.FunctionReach), on its
 // declaration's name and on each call of it, or use of it as a value, in
-// code outside std. Each name counts once a function: the call of it the
+// code outside std; for a `once`'s initializer, on the once's name and on
+// each read of it. Each name counts once a function: the call of it the
 // fewest edges away, unless a list refuses one, in which case the line
 // says refused and goes through the refused one, as a call's line does;
 // the tables allowing it in one module's files and in another's are named
@@ -257,15 +258,16 @@ func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedl
 		order = append(order, s)
 		return r
 	}
-	// spansOf is where a hover shows f's lines: its declaration's name and
-	// each of sites; nil for a function with no declaration in source.
+	// spansOf is where a hover shows f's lines: its declaration's name, a
+	// function's or the `once` it initializes, and each of sites; nil for
+	// a function with no declaration in source.
 	spansOf := func(f *ir.Func, sites []ir.Pos) []span {
 		path := f.Pos().File()
-		def := p.funcDefAt(path, f.Pos().Line(), f.Pos().Col())
-		if def == nil {
+		line, col, name := p.declAt(path, f.Pos().Line(), f.Pos().Col())
+		if name == "" {
 			return nil
 		}
-		spans := []span{{path, def.Line, def.Col, def.Line, def.Col + len(def.Name)}}
+		spans := []span{{path, line, col, line, col + len(name)}}
 		for _, site := range sites {
 			sp, line, col, endLine, endCol := p.shownSpan(site)
 			spans = append(spans, span{sp, line, col, endLine, endCol})
@@ -713,18 +715,26 @@ func (p *Program) shownAt(c EffectCall) (path string, line, col int) {
 }
 
 // shownSpan is where a report shows the call at, as shownAt says, with the
-// end of the call's callee, one past its last byte; the end is the start
-// when there is no syntax for a call there (syntaxOf).
+// end of the call's callee, one past its last byte. A read of a qualified
+// name (`io.stdout`, a `once` whose initializer has effects, or a std
+// function used as a value) is at its dot and ends with the name, so the
+// name is what a hover and a mark find. The end is the start when there is
+// no syntax for a call or a qualified read there (syntaxOf).
 func (p *Program) shownSpan(at ir.Pos) (path string, line, col, endLine, endCol int) {
 	path, line, col = at.File(), at.Line(), at.Col()
 	endLine, endCol = line, col
-	if call, ok := p.indexOf(path).at[[2]int{line, col}].(*ast.Call); ok {
-		if l, c := leftmost(call.Func); l > 0 {
+	switch n := p.indexOf(path).at[[2]int{line, col}].(type) {
+	case *ast.Call:
+		if l, c := leftmost(n.Func); l > 0 {
 			line, col = l, c
 			endLine, endCol = l, c
-			if s, ok := call.Func.(ast.HasSpan); ok && !s.GetSpan().IsZero() {
+			if s, ok := n.Func.(ast.HasSpan); ok && !s.GetSpan().IsZero() {
 				endLine, endCol = s.GetSpan().EndLine, s.GetSpan().EndCol
 			}
+		}
+	case *ast.FieldAccess:
+		if s := n.GetSpan(); !s.IsZero() {
+			endLine, endCol = s.EndLine, s.EndCol
 		}
 	}
 	return path, line, col, endLine, endCol
@@ -732,11 +742,12 @@ func (p *Program) shownSpan(at ir.Pos) (path string, line, col, endLine, endCol 
 
 // syntaxIndex is where a file's syntax (syntaxOf) has what a report shows:
 // at is the node nodeAtIn answers for each position some node starts at,
-// and funcs each function the file declares, by the position of its name
-// and of its `fn`, either of which its lowered body's position is.
+// and decls each function and `once` the file declares, by the position of
+// its name and, for a function, of its `fn`, any of which its lowered body's
+// position is.
 type syntaxIndex struct {
 	at    map[[2]int]ast.Node
-	funcs map[[2]int]*ast.FuncDef
+	decls map[[2]int]ast.Node
 }
 
 // indexOf is the syntaxIndex of the program's file at path, built once.
@@ -747,7 +758,7 @@ func (p *Program) indexOf(path string) *syntaxIndex {
 	if ix := p.indexed[path]; ix != nil {
 		return ix
 	}
-	ix := &syntaxIndex{at: map[[2]int]ast.Node{}, funcs: map[[2]int]*ast.FuncDef{}}
+	ix := &syntaxIndex{at: map[[2]int]ast.Node{}, decls: map[[2]int]ast.Node{}}
 	for _, top := range nodes {
 		analysis.WalkNodes(top, func(n ast.Node) {
 			if l, c := nodeStart(n); l > 0 {
@@ -755,9 +766,16 @@ func (p *Program) indexOf(path string) *syntaxIndex {
 					ix.at[[2]int{l, c}] = n
 				}
 			}
-			if fd, ok := n.(*ast.FuncDef); ok && fd.Line > 0 {
-				ix.funcs[[2]int{fd.Line, fd.Col}] = fd
-				ix.funcs[[2]int{fd.Line, fd.FnCol}] = fd
+			switch d := n.(type) {
+			case *ast.FuncDef:
+				if d.Line > 0 {
+					ix.decls[[2]int{d.Line, d.Col}] = d
+					ix.decls[[2]int{d.Line, d.FnCol}] = d
+				}
+			case *ast.OnceBinding:
+				if d.Line > 0 {
+					ix.decls[[2]int{d.Line, d.Col}] = d
+				}
 			}
 		})
 	}
@@ -771,7 +789,21 @@ func (p *Program) indexOf(path string) *syntaxIndex {
 // funcDefAt is the function the program's file at path declares at line
 // and col (syntaxIndex), or nil.
 func (p *Program) funcDefAt(path string, line, col int) *ast.FuncDef {
-	return p.indexOf(path).funcs[[2]int{line, col}]
+	fd, _ := p.indexOf(path).decls[[2]int{line, col}].(*ast.FuncDef)
+	return fd
+}
+
+// declAt is where the name of the function or `once` the program's file
+// at path declares at line and col starts (syntaxIndex), and the name; ""
+// when it declares neither there.
+func (p *Program) declAt(path string, line, col int) (nameLine, nameCol int, name string) {
+	switch d := p.indexOf(path).decls[[2]int{line, col}].(type) {
+	case *ast.FuncDef:
+		return d.Line, d.Col, d.Name
+	case *ast.OnceBinding:
+		return d.Line, d.Col, d.Name
+	}
+	return 0, 0, ""
 }
 
 // syntaxOf is the syntax of the program's file at path: its module's, or,
