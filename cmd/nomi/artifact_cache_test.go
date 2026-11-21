@@ -355,20 +355,20 @@ func newCacheDir(t *testing.T) string {
 	return cache
 }
 
-// runFreshIn runs nomi as runNomiIn does with the programs and file records
-// cache keeps set aside, so it reads none: the command as it runs with no
-// program kept.
+// runFreshIn runs nomi as runNomiIn does with the programs, file records
+// and stored passes cache keeps set aside, so it reads none: the command as
+// it runs with no program kept.
 func runFreshIn(t *testing.T, dir, cache string, args ...string) cacheRun {
 	t.Helper()
 	var moved []string
-	for _, kind := range []string{"programs", "files"} {
+	for _, kind := range []string{"programs", "files", "passes"} {
 		kept := filepath.Join(cache, kind)
 		if os.Rename(kept, kept+".aside") == nil {
 			moved = append(moved, kept)
 		}
 	}
 	r := runNomiIn(t, dir, cache, args...)
-	for _, kind := range []string{"programs", "files"} {
+	for _, kind := range []string{"programs", "files", "passes"} {
 		if err := os.RemoveAll(filepath.Join(cache, kind)); err != nil {
 			t.Fatal(err)
 		}
@@ -385,10 +385,13 @@ func runFreshIn(t *testing.T, dir, cache string, args ...string) cacheRun {
 }
 
 // commandsFor are the commands the harness compares for an entry: check,
-// and run or test as the entry is a program or a test file.
+// and run or test as the entry is a program or a test file. A test file is
+// tested with --all, so a stored pass answers no case (vmhost's
+// testpass.go, which TestSkippedCasesWouldPass holds) and every case of the
+// kept program runs.
 func commandsFor(entry string) [][]string {
 	if strings.HasSuffix(entry, "_test.nomi") {
-		return [][]string{{"check", entry}, {"test", entry}}
+		return [][]string{{"check", entry}, {"test", "--all", entry}}
 	}
 	return [][]string{{"check", entry}, {"run", entry}}
 }
@@ -713,9 +716,9 @@ func TestArtifactCacheRebuildsWhatItCannotRead(t *testing.T) {
 	}
 	cache := newCacheDir(t)
 	freshRun := runFreshIn(t, dir, cache, "run", p.entry)
-	freshTest := runFreshIn(t, dir, cache, "test", testFile)
+	freshTest := runFreshIn(t, dir, cache, "test", "--all", testFile)
 	runNomiIn(t, dir, cache, "run", p.entry)
-	runNomiIn(t, dir, cache, "test", testFile)
+	runNomiIn(t, dir, cache, "test", "--all", testFile)
 	records := keptRecords(t, cache)
 	if len(records) != 2 {
 		t.Fatalf("the cache holds %d records after running a program and a test file; want 2", len(records))
@@ -748,11 +751,11 @@ func TestArtifactCacheRebuildsWhatItCannotRead(t *testing.T) {
 			}
 			args, fresh := []string{"run", p.entry}, freshRun
 			if i == 1 {
-				args, fresh = []string{"test", testFile}, freshTest
+				args, fresh = []string{"test", "--all", testFile}, freshTest
 			}
 			// Which record is the program's and which the test file's
 			// is the keys' order, so try both commands' records each way.
-			for _, try := range [][]string{{"run", p.entry}, {"test", testFile}} {
+			for _, try := range [][]string{{"run", p.entry}, {"test", "--all", testFile}} {
 				want := freshRun
 				if try[0] == "test" {
 					want = freshTest
