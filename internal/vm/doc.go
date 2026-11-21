@@ -361,6 +361,15 @@
 // function a run of a corpus, tour, failure or std program or test case
 // enters is in the walk from that run's roots.
 //
+// [Machine.ReachCase] is the walk from one test case that `nomi test` takes
+// before running it (casereach.go): what it reaches that the machine cannot
+// run, the effects its code can have in Effects' sense, and the code itself
+// as parts, each reached function by key with its sum without positions
+// (ir.BodySum) and the lines of its assertions whose failure the program
+// reads as a value. vmhost's stored passes fingerprint a case by its parts.
+// Since the walk is a superset of what a run enters, a part a run could
+// enter is never missing.
+//
 // # Effects
 //
 // [Machine.Effects] answers what stops a function being run where nothing

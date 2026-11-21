@@ -93,8 +93,11 @@ func runCommand(t *testing.T, path string) (observed, int) {
 	return observed{stdout: out.String(), stderr: errOut.String(), exit: code}, 0
 }
 
-// runTests is `nomi test <path>`, captured. The report and the cases' own
-// output share one buffer because they share one stream in `nomi test`.
+// runTests is `nomi test --all <path>`, captured. The report and the cases'
+// own output share one buffer because they share one stream in `nomi
+// test`. Every case runs, so a run through the artifact cache
+// (TestCachedRunsMatchTheRecords) records what its kept program does, not
+// what a stored pass answers.
 func runTests(t *testing.T, path string) (observed, int) {
 	t.Helper()
 	restoreEnv, err := vmhost.DefaultTestEnv()
@@ -104,7 +107,7 @@ func runTests(t *testing.T, path string) (observed, int) {
 	defer restoreEnv()
 	var out, errOut bytes.Buffer
 	rep := vmhost.NewTestReport(&out)
-	tester := &vmcmd.Tester{Out: &out, Stderr: &errOut, Stdin: bytes.NewReader(nil), Rep: rep}
+	tester := &vmcmd.Tester{Out: &out, Stderr: &errOut, Stdin: bytes.NewReader(nil), Rep: rep, Runs: vmhost.RunAll}
 	cases := tester.File(path, vmhost.TestOptions{})
 	o := observed{stderr: errOut.String()}
 	if rep.Summary() {
