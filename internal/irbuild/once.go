@@ -54,7 +54,21 @@ type onceDef struct {
 	why string
 }
 
-func (o *onceDef) lowerable() bool { return o.why == "" }
+func (o *onceDef) lowerable() bool { return o.whyNot() == "" }
+
+// whyNot is why the binding does not lower, empty when it does: the reason
+// declareOnce refused it, or a kind no cell holds (irOnceKind). A kind the
+// value domain does not hold is a gap in the builder, refused at the
+// declaration as the reading sites decline it.
+func (o *onceDef) whyNot() string {
+	if o.why != "" {
+		return o.why
+	}
+	if !irOnceKind(o.k) {
+		return "a once of a kind outside the domain: " + o.k.nomi()
+	}
+	return ""
+}
 
 // declareOnces types every module-level `once` before any body is lowered.
 //
@@ -157,7 +171,7 @@ func (g *gen) onceDecl(ob *ast.OnceBinding) {
 		if ob.TypeAnnotation != nil {
 			detail = d.nomi + ": " + ob.TypeAnnotation.TypeString()
 		}
-		g.reject(d.why, detail, ob)
+		g.reject(d.whyNot(), detail, ob)
 		return
 	}
 
@@ -201,7 +215,7 @@ func (g *gen) refSiblingOnce(at ast.Node, to int, d *onceDef) (kind, bool) {
 	unit := g.files.units[to]
 	key := unit.key + "." + d.nomi
 	if !d.lowerable() {
-		g.reject(d.why, key, at)
+		g.reject(d.whyNot(), key, at)
 		return kindInvalid, true
 	}
 	// The kind belongs to the declaring file's gen, so it is translated before
