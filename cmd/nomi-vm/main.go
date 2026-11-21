@@ -6,7 +6,7 @@
 // start of stdin.
 //
 // `nomi build` builds it with the Go toolchain and caches it per compiler,
-// target and variant (internal/ffirun's runner.go). The build tag
+// target and variant (internal/runners). The build tag
 // nomi_compiler links std/compiler's hosts (compiler.go), which bring the
 // front end with them; without it the runner links no front end.
 package main

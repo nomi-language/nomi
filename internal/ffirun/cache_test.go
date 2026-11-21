@@ -7,6 +7,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/nomi-language/nomi/internal/runners"
 )
 
 // stageMinimalProject writes the smallest possible Nomi project to a
@@ -306,17 +308,17 @@ func TestCache_StagesCompilerModuleAndGoFloor(t *testing.T) {
 	}
 	got := string(staged)
 
-	nomiRoot, err := nomiModuleRoot()
-	if err != nil {
-		t.Fatalf("nomiModuleRoot: %v", err)
+	nomiRoot := runners.LocalCompilerRoot()
+	if nomiRoot == "" {
+		t.Fatal("this test binary links no local compiler tree")
 	}
-	if want := "replace " + compilerModulePath + " => " + nomiRoot; !strings.Contains(got, want) {
+	if want := "replace " + runners.CompilerModulePath + " => " + nomiRoot; !strings.Contains(got, want) {
 		t.Errorf("staged go.mod is missing %q; a wrapper without it tries to "+
 			"download an unpublished module.\ngot:\n%s", want, got)
 	}
-	if strings.Contains(got, compilerModulePath+"/rt") {
+	if strings.Contains(got, runners.CompilerModulePath+"/rt") {
 		t.Errorf("staged go.mod names the runtime library as its own module; it is "+
-			"a package of %s.\ngot:\n%s", compilerModulePath, got)
+			"a package of %s.\ngot:\n%s", runners.CompilerModulePath, got)
 	}
 
 	compilerGo, err := compilerGoDirective()

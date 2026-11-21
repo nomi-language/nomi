@@ -26,6 +26,7 @@ import (
 
 	nomiast "github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/hostgen"
+	"github.com/nomi-language/nomi/internal/runners"
 )
 
 // adapterPrefix names the generated declarations in main.go.
@@ -64,7 +65,7 @@ func generateAdapters(projectRoot string, packages []DiscoveredPackage) (*wrappe
 // generateAdaptersNamed is generateAdapters with the generated declarations
 // named with prefix.
 func generateAdaptersNamed(projectRoot string, packages []DiscoveredPackage, prefix string) (*wrapperAdapters, error) {
-	src, err := resolveCompilerSource()
+	src, err := runners.ResolveCompilerSource()
 	if err != nil {
 		return nil, err
 	}

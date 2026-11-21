@@ -23,7 +23,7 @@ type keptBuild struct {
 	UsesCompiler bool
 	// Reactor says the program is built as a wasip1 reactor, and Families
 	// is the optional families it reaches (vmhost.Program.UsesFamilies),
-	// which decide its runner (ffirun.Variant).
+	// which decide its runner (runners.Variant).
 	Reactor  bool
 	Families []string
 	// Decls and LocaleFiles are --web's nomi.d.ts and locale files.

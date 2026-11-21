@@ -31,12 +31,13 @@
 //     regenerate when go.mod, go.sum, the discovered set, the wrapper
 //     template, the `nomi` that writes it (its build ID,
 //     artifactcache.CompilerID, since its generator decides the adapters'
-//     shape) or the compiler it links (identity.go) changes. The compiler
-//     is in the key because the cached binary statically links the front
-//     end, the IR builder and the VM, not just the generated main.go. A
-//     directory whose project is gone, or that nothing has used for
-//     artifactcache.Unused, is removed, and the count is bounded
-//     (evict.go).
+//     shape) or the compiler it links (runners.CompilerIdentity) changes.
+//     The compiler is in the key because the cached binary statically
+//     links the front end, the IR builder and the VM, not just the
+//     generated main.go. The directory is made through
+//     runners.CacheDirForKey, beside the runners `nomi build` caches, and
+//     is evicted by the same rules (internal/runners package doc, "The
+//     cache").
 //
 // Prepare runs the three stages and returns a Result the CLI acts on.
 // CommandVM is the command that runs the cached wrapper binary.
@@ -119,8 +120,9 @@
 // cache is safe to delete. Under `go test` the real one is refused, so tests
 // set NOMI_FFIRUN_CACHE_ROOT.
 //
-// The wrapper's go.mod names the compiler module one of two ways
-// (compilersource.go):
+// The wrapper's go.mod names the compiler module one of two ways, from the
+// source runners.ResolveCompilerSource answers (internal/runners package
+// doc, "The compiler's source"):
 //
 //   - A versioned `nomi` (main module version a tag, or a pseudo-version
 //     from `go install ...@version`, no +dirty) requires
@@ -145,13 +147,6 @@
 //
 // The `go` every build runs is internal/gotoolchain's: NOMI_GO, else the one
 // on PATH, else the managed toolchain.
-//
-// # Prebuilt runners
-//
-// `nomi build` of a pure-Nomi program finds its runner without building one
-// when it can: beside `nomi`, in a source checkout, in the download cache,
-// or from the release (Runner; prebuilt.go's opening comment gives the
-// order and the same-commit check).
 //
 // # Programs of a dependency's tool
 //

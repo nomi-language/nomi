@@ -3,7 +3,7 @@ package main
 // `nomi build` from a release: a `nomi` with no compiler source and no Go
 // toolchain, beside the prebuilt `nomi-vm` its archive ships, and
 // downloading another platform's runner from a release served locally. See
-// internal/ffirun/prebuilt.go.
+// internal/runners/prebuilt.go.
 
 import (
 	"archive/tar"
@@ -26,7 +26,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/ffirun"
+	"github.com/nomi-language/nomi/internal/runners"
 	"github.com/nomi-language/nomi/internal/stdlibbindings/families"
 	"github.com/nomi-language/nomi/vmrunner"
 )
@@ -99,7 +99,7 @@ func releaseBuild(t *testing.T) fakeReleaseBuild {
 			"wasip1/wasm": filepath.Join(base, "wasip1_wasm", "nomi-vm"),
 		}
 		b.wasiReactor = filepath.Join(base, "wasip1_wasm", "nomi-vm-reactor")
-		ldflags := "-s -w -X github.com/nomi-language/nomi/internal/ffirun.ReleaseVersion=" + releaseTestVersion
+		ldflags := "-s -w -X github.com/nomi-language/nomi/internal/runners.ReleaseVersion=" + releaseTestVersion
 		// The -nonet runners are the lean ones, built with every optional
 		// family's tag, as scripts/release.sh builds them.
 		leanTags := strings.Join(families.LeanTags(), ",")
@@ -139,7 +139,7 @@ func releaseBuild(t *testing.T) fakeReleaseBuild {
 			releaseErr = err
 			return
 		}
-		b.versioned = ffirun.CompilerModuleVersion(info) != ""
+		b.versioned = runners.CompilerModuleVersion(info) != ""
 		releaseBuilt = b
 	})
 	if releaseErr != nil {
@@ -322,7 +322,7 @@ func TestBuildFromRelease_GoBindingsRefuseWithoutGo(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{"development build", "NOMI_COMPILER_SOURCE"}
-	if ffirun.CompilerModuleVersion(info) != "" {
+	if runners.CompilerModuleVersion(info) != "" {
 		want = []string{"no Go toolchain", "Install Go"}
 	}
 	project := filepath.Join(repoRoot(t), "cmd", "nomi", "testdata", "go_bindings")

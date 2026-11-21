@@ -1,4 +1,4 @@
-package ffirun
+package runners
 
 import (
 	"archive/tar"
@@ -362,7 +362,7 @@ func TestRunner_OnlyWasip1HasAReactor(t *testing.T) {
 // TestReleaseRunner_NotARelease:a nomi with no source, no sibling runner and
 // no release tag says there is nowhere to get a runner from.
 func TestReleaseRunner_NotARelease(t *testing.T) {
-	t.Setenv(cacheRootEnv, t.TempDir())
+	t.Setenv(CacheRootEnv, t.TempDir())
 	old := ReleaseVersion
 	ReleaseVersion = ""
 	defer func() { ReleaseVersion = old }()

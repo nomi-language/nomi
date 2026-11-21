@@ -21,6 +21,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ffitypes"
 	"github.com/nomi-language/nomi/internal/hostgen"
 	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/runners"
 )
 
 func validateDiscoveredGoBindings(projectRoot string, packages []DiscoveredPackage) error {
@@ -361,7 +362,7 @@ func validationModules(packages []DiscoveredPackage) *adapterModules {
 		once.Do(func() {
 			if embeddedStd != nil {
 				std = embeddedStd
-			} else if src, err := resolveCompilerSource(); err == nil {
+			} else if src, err := runners.ResolveCompilerSource(); err == nil {
 				std = hostgen.DirSource(filepath.Join(src.Dir, "std"))
 			}
 		})

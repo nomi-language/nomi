@@ -1,4 +1,4 @@
-package ffirun
+package runners
 
 import (
 	"bytes"
@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"runtime/debug"
 	"strings"
 	"sync"
@@ -18,6 +19,41 @@ import (
 
 	"github.com/nomi-language/nomi/internal/gotoolchain"
 )
+
+// CompilerModulePath is the compiler's own module. A runner is built from
+// it, and a Go FFI wrapper imports nomi/vmhost and nomi/hostadapt from it
+// and requires it at the version this `nomi` was built as, or replaces it
+// with a local tree.
+const CompilerModulePath = "github.com/nomi-language/nomi"
+
+// nomiModuleRoot locates the source tree this binary was compiled from, which
+// a development build's runner is built from and its wrapper replaces the
+// compiler module with.
+//
+// The wrapper needs the compiler's Go module, not just this binary:
+// renderWrapper emits `import nomivmhost "github.com/nomi-language/nomi/vmhost"`,
+// and vmhost runs the front end and the IR builder before the VM, so `go
+// build` compiles nomi/analysis, internal/irbuild and the rest from source. A
+// versioned `nomi` gets that source from the module proxy. A development build
+// has only the tree runtime.Caller names, which -trimpath hides and a moved
+// checkout loses; both report ErrNoCompilerSource rather than the stat that
+// failed, which read
+//
+//	nomi run: ffirun: locating nomi module root: stat nomi/go.mod: no such file or directory
+func nomiModuleRoot() (string, error) {
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		return "", fmt.Errorf("ffirun: locating nomi module root")
+	}
+	root := filepath.Clean(filepath.Join(filepath.Dir(file), "..", ".."))
+	if !filepath.IsAbs(file) {
+		return "", ErrNoCompilerSource
+	}
+	if _, err := os.Stat(filepath.Join(root, "go.mod")); err != nil {
+		return "", ErrNoCompilerSource
+	}
+	return root, nil
+}
 
 // compilerSourceEnv names a checkout of the compiler module that a wrapper
 // builds against in place of whatever this `nomi` would otherwise use. It is
@@ -38,7 +74,7 @@ type compilerPlan struct {
 	Version string
 	Dir     string
 	// Why is set on a local plan with no Dir: why this binary is not
-	// versioned, in the words errNoCompilerSource uses when the tree it was
+	// versioned, in the words ErrNoCompilerSource uses when the tree it was
 	// built from is gone.
 	Why string
 }
@@ -65,7 +101,7 @@ func planCompilerSource(info *debug.BuildInfo, override string) compilerPlan {
 	if info == nil {
 		return compilerPlan{Why: "it records no build information"}
 	}
-	if info.Main.Path != compilerModulePath {
+	if info.Main.Path != CompilerModulePath {
 		return compilerPlan{Why: "it is not built as the compiler's own module"}
 	}
 	v := info.Main.Version
@@ -104,31 +140,38 @@ var currentPlan = sync.OnceValue(func() compilerPlan {
 	return planCompilerSource(info, os.Getenv(compilerSourceEnv))
 })
 
-// compilerSource is the compiler module as a wrapper build sees it: a
+// VersionedCompiler reports whether this process's plan names a published
+// version of the compiler module rather than a local tree. It costs nothing
+// to ask: nothing is downloaded.
+func VersionedCompiler() bool { return currentPlan().versioned() }
+
+// CompilerSource is the compiler module as a wrapper build sees it: a
 // directory holding its files, which the generator reads (std/, go.mod,
 // go.sum), and how the wrapper's go.mod names it. A versioned source's Dir is
 // the module cache's copy of that version, and Sum and GoModSum are its
 // go.sum hashes.
-type compilerSource struct {
+type CompilerSource struct {
 	Dir      string
 	Version  string
 	Sum      string
 	GoModSum string
 }
 
-func (s compilerSource) versioned() bool { return s.Version != "" }
+// Versioned reports whether the source is a published version of the
+// module, which a go.mod requires rather than replaces.
+func (s CompilerSource) Versioned() bool { return s.Version != "" }
 
 var (
 	sourceMu     sync.Mutex
-	sourceCached *compilerSource
+	sourceCached *CompilerSource
 )
 
-// resolveCompilerSource answers the compiler source for this process's plan.
+// ResolveCompilerSource answers the compiler source for this process's plan.
 // A versioned plan downloads the module with `go mod download` (a no-op once
 // it is in the module cache), so it needs a Go toolchain, which a wrapper
 // build needs anyway. Only a success is remembered: `nomi-lsp` lives for a
 // whole editing session, and a failed download should be retried.
-func resolveCompilerSource() (compilerSource, error) {
+func ResolveCompilerSource() (CompilerSource, error) {
 	sourceMu.Lock()
 	defer sourceMu.Unlock()
 	if sourceCached != nil {
@@ -136,13 +179,13 @@ func resolveCompilerSource() (compilerSource, error) {
 	}
 	src, err := sourceForPlan(currentPlan())
 	if err != nil {
-		return compilerSource{}, err
+		return CompilerSource{}, err
 	}
 	sourceCached = &src
 	return src, nil
 }
 
-func sourceForPlan(p compilerPlan) (compilerSource, error) {
+func sourceForPlan(p compilerPlan) (CompilerSource, error) {
 	switch {
 	case p.versioned():
 		return downloadCompilerModule(p.Version)
@@ -151,43 +194,43 @@ func sourceForPlan(p compilerPlan) (compilerSource, error) {
 	}
 	root, err := nomiModuleRoot()
 	if err != nil {
-		if errors.Is(err, errNoCompilerSource) && p.Why != "" {
-			return compilerSource{}, &noCompilerSourceError{why: p.Why}
+		if errors.Is(err, ErrNoCompilerSource) && p.Why != "" {
+			return CompilerSource{}, &noCompilerSourceError{why: p.Why}
 		}
-		return compilerSource{}, err
+		return CompilerSource{}, err
 	}
-	return compilerSource{Dir: root}, nil
+	return CompilerSource{Dir: root}, nil
 }
 
 // checkoutSource is the directory NOMI_COMPILER_SOURCE names, once it is
 // known to hold the compiler module.
-func checkoutSource(dir string) (compilerSource, error) {
+func checkoutSource(dir string) (CompilerSource, error) {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
-		return compilerSource{}, fmt.Errorf("ffirun: %s=%s: %w", compilerSourceEnv, dir, err)
+		return CompilerSource{}, fmt.Errorf("ffirun: %s=%s: %w", compilerSourceEnv, dir, err)
 	}
 	path := filepath.Join(abs, "go.mod")
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return compilerSource{}, fmt.Errorf("ffirun: %s=%s does not name a checkout of the compiler: %w",
+		return CompilerSource{}, fmt.Errorf("ffirun: %s=%s does not name a checkout of the compiler: %w",
 			compilerSourceEnv, dir, err)
 	}
-	if got := modfile.ModulePath(data); got != compilerModulePath {
-		return compilerSource{}, fmt.Errorf("ffirun: %s=%s does not name a checkout of the compiler: "+
-			"its go.mod declares module %q, not %q", compilerSourceEnv, dir, got, compilerModulePath)
+	if got := modfile.ModulePath(data); got != CompilerModulePath {
+		return CompilerSource{}, fmt.Errorf("ffirun: %s=%s does not name a checkout of the compiler: "+
+			"its go.mod declares module %q, not %q", compilerSourceEnv, dir, got, CompilerModulePath)
 	}
-	return compilerSource{Dir: abs}, nil
+	return CompilerSource{Dir: abs}, nil
 }
 
 // downloadCompilerModule puts version of the compiler module in the module
 // cache through the user's own GOPROXY, GOFLAGS and checksum database, and
 // answers where it landed with its hashes.
-func downloadCompilerModule(version string) (compilerSource, error) {
+func downloadCompilerModule(version string) (CompilerSource, error) {
 	goBin, err := gotoolchain.FindForFFIWrapper()
 	if err != nil {
-		return compilerSource{}, fmt.Errorf("ffirun: %w", err)
+		return CompilerSource{}, fmt.Errorf("ffirun: %w", err)
 	}
-	ref := compilerModulePath + "@" + version
+	ref := CompilerModulePath + "@" + version
 	cmd := exec.Command(goBin, "mod", "download", "-json", ref)
 	// Outside any module, so a go.mod or go.work around the user's working
 	// directory has no say in fetching the compiler.
@@ -200,7 +243,7 @@ func downloadCompilerModule(version string) (compilerSource, error) {
 		Dir, Sum, GoModSum, Error string
 	}
 	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil && runErr == nil {
-		return compilerSource{}, fmt.Errorf("ffirun: reading `go mod download -json %s`: %w", ref, err)
+		return CompilerSource{}, fmt.Errorf("ffirun: reading `go mod download -json %s`: %w", ref, err)
 	}
 	if runErr != nil || got.Error != "" || got.Dir == "" {
 		detail := strings.TrimSpace(got.Error)
@@ -210,47 +253,47 @@ func downloadCompilerModule(version string) (compilerSource, error) {
 		if detail == "" && runErr != nil {
 			detail = runErr.Error()
 		}
-		return compilerSource{}, fmt.Errorf("ffirun: this project has Go bindings, which build against "+
+		return CompilerSource{}, fmt.Errorf("ffirun: this project has Go bindings, which build against "+
 			"the compiler module %s, and the Go toolchain could not download it: %s", ref, detail)
 	}
-	return compilerSource{Dir: got.Dir, Version: version, Sum: got.Sum, GoModSum: got.GoModSum}, nil
+	return CompilerSource{Dir: got.Dir, Version: version, Sum: got.Sum, GoModSum: got.GoModSum}, nil
 }
 
-// localCompilerRoot is the compiler's directory when this process links a
+// LocalCompilerRoot is the compiler's directory when this process links a
 // local one, without downloading anything: "" for a versioned plan or a
 // missing tree.
-func localCompilerRoot() string {
+func LocalCompilerRoot() string {
 	p := currentPlan()
 	if p.versioned() {
 		return ""
 	}
-	src, err := resolveCompilerSource()
+	src, err := ResolveCompilerSource()
 	if err != nil {
 		return ""
 	}
 	return src.Dir
 }
 
-// errNoCompilerSource is what `nomi run`, `nomi test` and `nomi check` report
+// ErrNoCompilerSource is what `nomi run`, `nomi test` and `nomi check` report
 // for a project with Go FFI when this `nomi` is a development build and the
 // tree it was built from is not on the machine. One value, so every probe
 // says the same thing about one situation; noCompilerSourceError says it with
 // the reason and matches it under errors.Is. It is written for a user: it says
 // what to do and names nothing inside the compiler.
-var errNoCompilerSource = errors.New("this project has Go bindings. " + compilerSourceAdvice)
+var ErrNoCompilerSource = errors.New("this project has Go bindings. " + CompilerSourceAdvice)
 
 type noCompilerSourceError struct{ why string }
 
 func (e *noCompilerSourceError) Error() string {
 	return "this project has Go bindings, and this `nomi` cannot find the compiler module to build them " +
-		"against: " + e.why + ", and the source tree it was built from is gone. " + compilerSourceAdvice
+		"against: " + e.why + ", and the source tree it was built from is gone. " + CompilerSourceAdvice
 }
 
-func (e *noCompilerSourceError) Is(target error) bool { return target == errNoCompilerSource }
+func (e *noCompilerSourceError) Is(target error) bool { return target == ErrNoCompilerSource }
 
-// compilerSourceAdvice is the part of every "no compiler source" refusal that
+// CompilerSourceAdvice is the part of every "no compiler source" refusal that
 // says what to do.
-const compilerSourceAdvice = "A release `nomi`, or one installed with " +
+const CompilerSourceAdvice = "A release `nomi`, or one installed with " +
 	"`go install github.com/nomi-language/nomi/cmd/nomi@<version>`, fetches the compiler module " +
 	"through the Go toolchain and needs only Go installed. A development build links the checkout " +
 	"it was built from: keep that checkout in place, or set " + compilerSourceEnv + " to a checkout " +

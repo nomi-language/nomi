@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/runners"
 )
 
 // TestTimeoutEnv is the environment variable that hands the test wrapper
@@ -171,7 +172,7 @@ func prepareModule(projectRoot, sourceRoot, absEntry string) (*Result, error) {
 		// wrapper is kept apart from the project's.
 		key = projectRoot + "\x00" + sourceRoot
 	}
-	cacheDir, err := cacheDirForKey(key, projectRoot, cacheKindRun)
+	cacheDir, err := runners.CacheDirForKey(key, projectRoot, cacheKindRun)
 	if err != nil {
 		return nil, err
 	}

@@ -33,9 +33,9 @@
 //   - artifacts/programs: internal/progcache, at most once an hour, when
 //     it writes a record.
 //   - builds/ (os.UserCacheDir()/nomi/builds, or NOMI_FFIRUN_CACHE_ROOT):
-//     internal/ffirun's wrapper and runner builds, whose eviction adds
-//     this rule to its own, once a day or when the count is over its
-//     bound.
+//     internal/runners' runner builds and internal/ffirun's wrapper
+//     builds, whose eviction (internal/runners) adds this rule to its own,
+//     once a day or when the count is over its bound.
 //   - ~/.cache/nomi/std (or NOMI_STD_CACHE_ROOT/std): internal/stdcache's
 //     std sources, once per language server.
 //

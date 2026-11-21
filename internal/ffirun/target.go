@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/gotoolchain"
+	"github.com/nomi-language/nomi/internal/runners"
 )
 
 // A bound Go package must build for the target the runner is built for. The
@@ -22,17 +23,6 @@ import (
 // package is reported at its declaration, with the import chain and Go's
 // first error, instead of the compiler's whole output.
 
-// goBuildFailure is a failed `go build` and what it printed: of the
-// wrapper, which holds a program's Go bindings and the adapters generated
-// for them, or of a runner.
-type goBuildFailure struct {
-	err    error
-	output string
-}
-
-func (e *goBuildFailure) Error() string { return e.err.Error() }
-func (e *goBuildFailure) Unwrap() error { return e.err }
-
 // GoBuildFailedCode is the code `nomi check --format json` gives a failed
 // `go build` of the Go a program binds (GoBuildReport). Its message is the
 // toolchain's report: the Go does not compile, which is no Nomi error.
@@ -41,7 +31,7 @@ const GoBuildFailedCode = "go-build-failed"
 // GoBuildReport is the report of the failed `go build` err holds, as its
 // text gives it, and whether err holds one.
 func GoBuildReport(err error) (string, bool) {
-	var failure *goBuildFailure
+	var failure *runners.GoBuildFailure
 	if !errors.As(err, &failure) {
 		return "", false
 	}
@@ -65,15 +55,15 @@ var positionPrefix = regexp.MustCompile(`^\S+?\.(go|s):\d+(:\d+)?: `)
 // targetBuildProblem is buildErr, the failed build of r's runner for target
 // in dir under env, as the `gopkg` declarations whose packages do not build
 // for target, or nil when the failure is not one of those.
-func targetBuildProblem(r *Result, dir string, env []string, target Target, buildErr error) error {
-	var failure *goBuildFailure
+func targetBuildProblem(r *Result, dir string, env []string, target runners.Target, buildErr error) error {
+	var failure *runners.GoBuildFailure
 	if !errors.As(buildErr, &failure) {
 		return nil
 	}
 	// The packages that failed, each with what is wrong with it, in words
 	// that follow "which" or "it".
 	why := map[string]string{}
-	lines := strings.Split(failure.output, "\n")
+	lines := strings.Split(failure.Output, "\n")
 	for i, line := range lines {
 		m := compileHeader.FindStringSubmatch(strings.TrimSpace(line))
 		if m == nil {
