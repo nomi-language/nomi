@@ -301,6 +301,11 @@ type encoder struct {
 	named map[string]string
 	// texts replaces the text of the constants it holds (WithConstTexts).
 	texts map[*Const]string
+	// noPos leaves out every source position, every line a field holds
+	// and what only a debugger reads (withoutPositions): what BodySum
+	// hashes. unnamed are the symbols whose names it then leaves out.
+	noPos   bool
+	unnamed map[*Symbol]bool
 	// embedded is each embedded file the written code names, once per
 	// sum, in the order first written: the files region's table.
 	embedded     []FileEntry
@@ -328,6 +333,15 @@ func WithFileNames(rename func(string) string) EncodeOption {
 func WithConstTexts(texts map[*Const]string) EncodeOption {
 	return func(e *encoder) { e.texts = texts }
 }
+
+// withoutPositions writes no source position, no line a field holds (a
+// `subtests` name's), no debug information (statement marks, variables,
+// pipelines) and no name of a parameter or of a local a Bind declares,
+// whose symbol stands for itself by its place among the symbols written:
+// so code that moved, or whose locals' names spell where they are, encodes
+// as it did where it was.
+// Nothing decodes what it writes: it is what BodySum hashes.
+func withoutPositions(e *encoder) { e.noPos, e.unnamed = true, map[*Symbol]bool{} }
 
 // EncodeImage writes im in the current format. The same image gives the same
 // bytes.
@@ -509,8 +523,10 @@ func (e *encoder) sym(s *Symbol) uint64 {
 	if i, ok := e.syms[s]; ok {
 		return i
 	}
-	e.str(s.name)
-	e.str(s.link)
+	if !e.unnamed[s] {
+		e.str(s.name)
+		e.str(s.link)
+	}
 	if s.impl != nil {
 		e.str(s.impl.Type)
 		e.str(s.impl.Interface)
@@ -577,6 +593,9 @@ func (e *encoder) fn(f *Func) uint64 {
 // pos writes a position as a delta from the previous one in the same buffer:
 // most positions share a file and sit a few lines apart.
 func (e *encoder) pos(w *wbuf, p Pos) {
+	if e.noPos {
+		return
+	}
 	file := e.str(e.file(p.file))
 	var flags byte
 	if file == w.file {
@@ -750,6 +769,27 @@ func (e *encoder) funcBody(w *wbuf, f *Func) {
 	w.uv(e.str(f.name))
 	w.uv(e.sym(f.sym))
 	w.uv(uint64(f.next))
+	if e.noPos {
+		// A parameter and a local a Bind declares are found by their
+		// symbols, not by their names, which may spell a position (a
+		// destructured parameter's `__destr_3_9`, a local the builder made,
+		// `%record12.4`).
+		unnamed := func(s *Symbol) {
+			if _, written := e.syms[s]; s != nil && s.link == "" && !written {
+				e.unnamed[s] = true
+			}
+		}
+		for _, p := range f.params {
+			unnamed(p.Sym)
+		}
+		for _, b := range f.blocks {
+			for _, in := range b.instrs {
+				if n, ok := in.(*Bind); ok {
+					unnamed(n.sym)
+				}
+			}
+		}
+	}
 	w.slen(len(f.params), f.params == nil)
 	for _, p := range f.params {
 		w.uv(e.sym(p.Sym))
@@ -787,6 +827,10 @@ func (e *encoder) funcBody(w *wbuf, f *Func) {
 			e.instr(w, in)
 		}
 		e.term(w, b.term)
+		if e.noPos {
+			// Statement marks, variables and pipelines are a debugger's.
+			continue
+		}
 		w.slen(len(b.stmts), b.stmts == nil)
 		for _, m := range b.stmts {
 			w.uv(uint64(m.Index))
@@ -805,6 +849,9 @@ func (e *encoder) funcBody(w *wbuf, f *Func) {
 			e.fail("%s: the definition of %s is not in any block", f.name, Temp(t))
 		}
 		w.uv(at)
+	}
+	if e.noPos {
+		return
 	}
 	w.slen(len(f.vars), f.vars == nil)
 	for _, v := range f.vars {
@@ -1036,7 +1083,9 @@ func (e *encoder) instr(w *wbuf, in Instr) {
 		w.temp(n.row)
 		w.uv(e.str(n.text))
 		w.temp(n.name)
-		w.uv(uint64(n.nameLine))
+		if !e.noPos {
+			w.uv(uint64(n.nameLine))
+		}
 		w.uv(e.str(n.nameText))
 	case *Not:
 		w.byte1(tagNot)

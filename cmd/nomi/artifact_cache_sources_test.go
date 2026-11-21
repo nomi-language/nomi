@@ -40,8 +40,8 @@ var sourcesTests = []string{"uses_test.nomi", "display_test.nomi", "plain_test.n
 // relink that panicked, and answers the cached run.
 func requireSourcesRun(t *testing.T, dir, cache, file, step string) cacheRun {
 	t.Helper()
-	got := runNomiIn(t, dir, cache, "test", file)
-	fresh := runFreshIn(t, dir, cache, "test", file)
+	got := runNomiIn(t, dir, cache, "test", "--all", file)
+	fresh := runFreshIn(t, dir, cache, "test", "--all", file)
 	if got.String() != fresh.String() {
 		t.Fatalf("after %s, `nomi test %s` with the artifact cache (%v) printed\n%s\nand with none\n%s", step, file, got.report, got, fresh)
 	}

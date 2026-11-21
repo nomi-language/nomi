@@ -419,5 +419,61 @@
 // cmd/nomi's artifact_cache_test.go and internal/expectation's
 // TestCachedRunsMatchTheRecords hold a kept or relinked program to a fresh
 // one, and artifact_cache_sources_test.go a project of several test files
-// after an edit, and a file added where a directory import was.
+// after an edit, and a file added where a directory import was. They test
+// with every case run (RunAll), so a stored pass answers none.
+//
+// # Stored passes
+//
+// `nomi test` does not run a case again when nothing it can run changed
+// since it passed (testpass.go). Test walks each case from its body, its
+// group's boot and the boot's startup (vm.Machine.ReachCase, the walk that
+// finds what a case cannot run), and gets the effects its code can have and
+// its code as parts: each function the walk reaches, keyed by its linkage
+// name, with its sum without positions (ir.BodySum) and the lines of its
+// assertions whose failure the program reads as a value (vm.CodePart). The
+// case's fingerprint (caseFingerprint) is a SHA-256 over a scheme version,
+// the compiler's identity (artifactcache.CompilerID, which a new build of
+// nomi, its std and its VM changes), the case's name, its group's virtual
+// clock, the case's time limit, the program's locales and the parts. Each
+// part guards a class of edit: a function's body, its signature and the
+// layouts of the types it holds are in its sum; a callee, an impl a
+// dispatch may select, a Display, Debug or key body a rendering or a
+// comparison may select and a `once`'s initializer are parts of their own
+// when the walk reaches them, so one that comes, goes or changes moves the
+// fingerprint. A body with no linkage name (the case's, a lambda, a cell's
+// initializer) is keyed by its name and file, and a lambda's code is in
+// the sum of each function that makes it too.
+//
+// When a case passes, Test stores its fingerprint, its parts and the cases
+// it counted, in a record of kind "passes" beside the program's
+// (progcache.Entry.Sibling, with no files of its own, so it is read whatever
+// changed and kept, keyed and pruned as the program's record is). The next
+// Test compares. A case whose fingerprint matches is not run, and is
+// reported passed with the cases its pass counted (CaseResult.Decided,
+// rt.DecidedUnchanged), when it has no effects: no crossing its declaration
+// does not mark pure (Machine.Effects' sense: output and `dbg`, input, the
+// clock, entropy, files, the network, processes, tasks, channels, Go). Its
+// result is then a function of its code alone. An app field it reads is no
+// effect: a test reads one only under its group's `boot`, which publishes
+// the app for each case and is in the case's walk. RunChangedOrEffects, the
+// default, runs a case with effects whatever its fingerprint; RunChanged
+// (`--changed`) skips it too, since its code cannot have changed though what
+// it reads outside may have; RunAll (`--all`) runs every case and stores
+// what passed. Only a pass is stored: a case that fails, is blocked or times
+// out loses its pass. A debugged program and Cases use none.
+//
+// A file's cases share a machine and its `once` cells, so a skipped case
+// must not change what the others see. A pure case reads only cells whose
+// initializers are pure, since an initializer's effects would be in its
+// walk. A pure initializer computes the same value whenever it is forced
+// and writes nothing, so a case after a skipped one that reads the cell
+// forces it itself and sees the value it would have read; only the time it
+// spends forcing it counts against its own limit.
+//
+// A run with no cache runs every case, so the counts and exit status a CI
+// run with an empty cache reports are what they would be without stored
+// passes. `NOMI_DEBUG_ARTIFACT_CACHE=1` says why each case ran: no stored
+// pass, its effects, or the first function whose code changed, came or went.
+// cmd/nomi's TestSkippedCasesWouldPass holds a skipping run to one that runs
+// every case, over corpus and generated projects and a set of edits.
 package vmhost

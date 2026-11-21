@@ -90,6 +90,9 @@ type Program struct {
 	// hint its failure ends with (SetTestTimeout).
 	testTimeout     time.Duration
 	testTimeoutHint string
+	// passes are the stored passes Test reads and writes (UseStoredPasses),
+	// or nil for none.
+	passes *passStore
 	// cfg is the configuration the program was loaded with, which a debugger
 	// expression (CompileExpr) is loaded with too.
 	cfg config
@@ -372,7 +375,7 @@ func (p *Program) Test(out io.Writer, rep *TestReport, file string, opts TestOpt
 		rep.FailFile(file, err)
 		return
 	}
-	for _, c := range p.heldCases(out, opts) {
+	for _, c := range p.heldCases(out, opts, p.passes) {
 		loc := TestLocation{File: file, Line: c.Line, EndLine: c.EndLine}
 		if p.liveTests != nil && rep.Format() != TestFormatJSON {
 			// Streamed as the case wrote it (StreamTestOutput).
@@ -405,6 +408,11 @@ type CaseResult struct {
 	// Subtests reports whether the test ran a `subtests` table: its ok line
 	// names its count of cases.
 	Subtests bool
+	// Decided is how Test decided whether to run the case, for a program
+	// that uses stored passes (UseStoredPasses), and "" otherwise: one of
+	// rt's Decided constants. A case rt.DecidedUnchanged did not run: it
+	// passed, with the cases its stored pass counted, and wrote nothing.
+	Decided string
 	// Output is what the case wrote while it ran: `io.print`, `io.write`,
 	// `io.inspect` and `dbg`, from its boot, setup, body, the tasks it
 	// started and the `once` initializers it forced, with `dbg` coloured as
@@ -428,7 +436,7 @@ type CaseResult struct {
 
 // Count is the cases r counts as, as a report takes them.
 func (r CaseResult) Count() CaseCount {
-	return CaseCount{Subtests: r.Subtests, Cases: r.Cases, Failed: r.FailedCases}
+	return CaseCount{Subtests: r.Subtests, Cases: r.Cases, Failed: r.FailedCases, Decided: r.Decided}
 }
 
 // counted sets r's case counts from the rows of `subtests` tables it ran.
@@ -474,22 +482,29 @@ func (p *Program) Cases(out io.Writer, opts TestOptions) []CaseResult {
 		}
 		return results
 	}
-	return p.heldCases(out, opts)
+	return p.heldCases(out, opts, nil)
 }
 
 // heldCases is Cases for a program its lists allow to run the cases opts
 // selects: the entry's, then each other test file's, which Cases holds
-// on its own.
-func (p *Program) heldCases(out io.Writer, opts TestOptions) []CaseResult {
-	results := p.entryCases(out, opts)
+// on its own. With passes, an entry's case that a stored pass answers does
+// not run (entryCases).
+func (p *Program) heldCases(out io.Writer, opts TestOptions, passes *passStore) []CaseResult {
+	results := p.entryCases(out, opts, passes)
 	for _, t := range p.blockTests {
 		results = append(results, t.Cases(out, opts)...)
 	}
 	return results
 }
 
-// entryCases is Cases for the entry's own cases.
-func (p *Program) entryCases(out io.Writer, opts TestOptions) []CaseResult {
+// entryCases is Cases for the entry's own cases. With passes, a case whose
+// stored pass the walk from it matches does not run and answers that pass
+// (testpass.go), and each case that runs updates its stored pass.
+func (p *Program) entryCases(out io.Writer, opts TestOptions, passes *passStore) []CaseResult {
+	if p.debugger != nil || p.entry == nil {
+		// A debugged run stops where its breakpoints say, in every case.
+		passes = nil
+	}
 	plan, duplicates := frontend.SelectTests(p.prog.Entry().Nodes, opts)
 	if len(duplicates) > 0 {
 		results := make([]CaseResult, len(duplicates))
@@ -513,9 +528,18 @@ func (p *Program) entryCases(out io.Writer, opts TestOptions) []CaseResult {
 		blocked *Blocked
 		err     error
 		run     int // index into the runnable slice, or -1
+		// pass is the case's fingerprint and code, which a pass stores,
+		// or the stored pass that answered a case decided rt.DecidedUnchanged.
+		pass    storedPass
+		decided string
 	}
 	outcomes := make([]outcome, len(plan))
 	var runnable []ir.TestCase
+	var sums *vm.CodeSums
+	if passes != nil {
+		passes.open()
+		sums = passes.sums
+	}
 	for i, tc := range plan {
 		outcomes[i].run = -1
 		if tc.Clock == frontend.InvalidClock {
@@ -531,13 +555,18 @@ func (p *Program) entryCases(out io.Writer, opts TestOptions) []CaseResult {
 			}
 			continue
 		}
-		var boots []*ir.Symbol
-		if b := c.Group().Boot; b != nil {
-			boots = append(boots, b, c.Group().Startup)
-		}
-		if found := m.Unretained([]*ir.Func{c.Fn()}, boots); len(found) > 0 {
-			outcomes[i].blocked = p.blocked(found)
+		reach := m.ReachCase(c, sums)
+		if len(reach.Unretained) > 0 {
+			outcomes[i].blocked = p.blocked(reach.Unretained)
 			continue
+		}
+		if passes != nil {
+			sum := p.caseFingerprint(c, reach.Parts)
+			pass, decided := passes.decide(c.Name(), sum, reach)
+			outcomes[i].pass, outcomes[i].decided = pass, decided
+			if decided == rt.DecidedUnchanged {
+				continue
+			}
 		}
 		outcomes[i].run = len(runnable)
 		runnable = append(runnable, c)
@@ -555,7 +584,12 @@ func (p *Program) entryCases(out io.Writer, opts TestOptions) []CaseResult {
 		if o.run >= 0 {
 			results[i].Output = outputs[o.run]
 		}
+		results[i].Decided = o.decided
+		passed := false
 		switch {
+		case o.decided == rt.DecidedUnchanged:
+			results[i].Cases, results[i].Subtests = o.pass.count.Cases, o.pass.count.Subtests
+			continue
 		case o.blocked != nil:
 			results[i].blockedBy(o.blocked)
 		case o.run >= 0 && limits[o.run] != "":
@@ -567,10 +601,28 @@ func (p *Program) entryCases(out io.Writer, opts TestOptions) []CaseResult {
 				timedOut.Hint = p.testTimeoutHint
 			}
 			results[i].counted(rows[o.run])
+			passed = results[i].Err == nil
 		default:
 			results[i].Err = o.err
 			results[i].counted(0)
 		}
+		if passes != nil {
+			// Only a pass is stored: a case that failed, was blocked or
+			// timed out runs again next time.
+			if passed {
+				o.pass.count = CaseCount{Subtests: results[i].Subtests, Cases: results[i].Cases}
+				passes.keep(tc.FullName(), o.pass)
+			} else {
+				passes.forget(tc.FullName())
+			}
+		}
+	}
+	if passes != nil {
+		names := make([]string, 0, len(p.entry.Tests()))
+		for _, c := range p.entry.Tests() {
+			names = append(names, c.Name())
+		}
+		passes.store(names)
 	}
 	return results
 }
