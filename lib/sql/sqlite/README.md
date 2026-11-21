@@ -169,7 +169,8 @@ of it. A statement crosses into the instance once: its SQL and parameters
 in, every row out (a statement `each_row` reads crosses once for each 64
 rows). The module imports SQLite's file layer from the driver
 (`internal/vfs.nomi`): files opened through a `Dir` as `std::fs`'s `File`, SQLite's own
-byte-range locks over `fs.lock`, and the clock, entropy and sleep. A
+byte-range locks over `fs.lock`, and the clock, the machine's time zone,
+entropy and sleep. A
 module compiles once a process, and its machine code is kept in the
 artifact cache, so a later process opens SQLite in about 25 ms; the first
 open on a machine compiles it, about half a second.
@@ -192,24 +193,27 @@ open on a machine compiles it, about half a second.
 - **Stopping.** A statement stops when its task does: SQLite asks the
   driver every 10,000 steps whether the task is stopping (its progress
   handler) and ends the statement when it is, and the connection goes on.
-- **Local time.** The engine has no time zone database: `localtime` and
-  `utc` in a date function read the local zone as UTC.
+- **Local time.** `localtime` and `utc` in a date function read the zone
+  the machine is set to, `DateTime.local_zone` in std::calendar, at the
+  offset each moment has there, daylight saving included. Where the
+  machine's zone has no name std reads (a copied `/etc/localtime`, Windows
+  without `TZ`), they fail with SQLite's `local time unavailable`.
 - **Page cache.** 16 MiB a connection, where SQLite's default is 2 MiB: a
   page the cache misses is a call out of the engine.
 - **Effects.** A program that opens its databases with `open_in` reaches
-  `std::channels`, `std::instant`, `std::random`, `std::timer` and
-  `std::wasm` in the driver's code, and no `std::fs`: the files are reached
-  through the `Dir`, which the program's own `fs.open_dir` opened. Its
-  entry can say so:
+  `std::calendar` (the machine's zone), `std::channels`, `std::instant`,
+  `std::random`, `std::timer` and `std::wasm` in the driver's code, and no
+  `std::fs`: the files are reached through the `Dir`, which the program's
+  own `fs.open_dir` opened. Its entry can say so:
 
   ```toml
   [effects.deps.modules]
-  "sqlite" = ["std::channels", "std::instant", "std::random", "std::timer", "std::wasm"]
+  "sqlite" = ["std::calendar", "std::channels", "std::instant", "std::random", "std::timer", "std::wasm"]
   ```
 
   `sqlite.open` and `sqlite.memory` open their directories themselves, so
   a program that calls either has `std::fs` in the driver too. The
-  module's own `nomi.toml` lists all six.
+  module's own `nomi.toml` lists all seven.
 - **Targets.** On amd64 and arm64 the engine runs as machine code. In the
   browser, in a `js/wasm` build and on other architectures std::wasm
   interprets it, 20 to 50 times slower, which suits a tour example and not

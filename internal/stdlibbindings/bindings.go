@@ -220,6 +220,7 @@ func Funcs() []Binding {
 		{Name: "calendar.date_parse_raw", Fn: stdcalendar.BoundDateParse, Pure: true},
 		{Name: "calendar.date_parse_style", Fn: stdformat.FFIParseDateStyle, Pure: true},
 		{Name: "calendar.fields_check", Fn: stdformat.FFICheckFields, Pure: true},
+		{Name: "calendar.local_zone_raw", Fn: stdcalendar.LocalZone, World: Outside},
 		{Name: "calendar.naive_add_days", Fn: stdcalendar.BoundNaiveAddDays, Pure: true},
 		{Name: "calendar.naive_add_months", Fn: stdcalendar.BoundNaiveAddMonths, Pure: true},
 		{Name: "calendar.naive_add_nanos", Fn: stdcalendar.BoundNaiveAddNanos, Pure: true},

@@ -146,7 +146,9 @@
 //     `Context.with_timeout` and `deadline_remaining` (both read now),
 //     `Supervisor.flush_bounded` (a bound in real time). A deadline the
 //     program gives as an Instant is Inside (`Context.with_deadline`).
-//     Formatting or parsing a time is Inside.
+//     Formatting or parsing a time is Inside. Reading the zone the machine
+//     is set to (`calendar.local_zone_raw`: TZ, /etc/localtime or the
+//     host's Intl) is Outside, as the clock is.
 //   - Reading the system's entropy is Outside when it is the value the
 //     program gets: `random.os_state` and `secure_bytes`, and generating a
 //     key or a certificate (`signatures/host.generate_*`,
