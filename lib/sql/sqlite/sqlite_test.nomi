@@ -2,7 +2,7 @@ import
     std::calendar.{Date, NaiveDateTime, Time}
     std::channels.{Channel, Receiver, Sender}
     std::duration.Duration
-    std::fs
+    std::fs.{self, Dir}
     std::fs::testing as fs_testing
     std::instant.Instant
     std::json.Json
@@ -665,4 +665,58 @@ test "a commit makes data syncs, and full ones under PRAGMA fullfsync"
 
     assert commit_syncs(False) == (Ok(1), commit("sync_data") + commit("sync_data"))
     assert commit_syncs(True) == (Ok(1), commit("sync") + commit("sync"))
+end
+
+/// The names of the entries of `d`, sorted.
+fn names(d: Dir) -> Result<List<String>, sql.Error>
+    Dir.list(d, ".")
+    |> Result.map(fn entries -> entries |> Iter.map(fn e -> e.name) |> Iter.to_list())
+    |> Result.map_err(fn e -> sql.Error.Connection{message: "${e}"})
+end
+
+// A database opened in a Dir keeps its file and its journal under it, and
+// its temporary files in the temporary Dir, which a close leaves empty; a
+// Dir over a sandbox keeps all of it in memory.
+test "open_in keeps a database's files under the Dirs it is handed"
+    data = fs_testing.dir(fs_testing.Sandbox{})
+    defer Dir.close(data)
+    temp = fs_testing.dir(fs_testing.Sandbox{cwd: "/scratch"})
+    defer Dir.close(temp)
+
+    db = sqlite.open_in(data, "app.db", temp: Some(temp))?
+    defer sql.close_quietly(db)
+    _ = Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")?
+    _ = Conn.exec(db, Sql"INSERT INTO t VALUES (1)")?
+    // A temporary table bigger than its cache spills to a temporary file.
+    _ = Conn.exec(db, Sql"PRAGMA temp_store = FILE")?
+    _ = Conn.exec(db, Sql"PRAGMA temp.cache_size = 2")?
+
+    _ = Conn.exec(
+        db,
+        Sql"CREATE TEMP TABLE scratch AS WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c WHERE x < 2000) SELECT x, zeroblob(100) AS b FROM c",
+    )?
+
+    spilled = names(temp)?
+    Conn.close(db)?
+
+    assert Iter.count(spilled) == 1
+    assert names(temp)? == []
+    assert names(data)? == ["app.db"]
+
+    again = sqlite.open_in(data, "app.db")?
+    defer sql.close_quietly(again)
+    assert ns(again, Sql"SELECT n FROM t")? == [1]
+end
+
+test "a name that leads outside the Dir does not open"
+    data = fs_testing.dir(fs_testing.Sandbox{})
+    defer Dir.close(data)
+
+    opened = case sqlite.open_in(data, "../outside.db")
+        Err(sql.Error.Connection{message: _}) -> "Connection"
+        Err(e)                                -> "${e}"
+        Ok(_)                                 -> "Ok"
+    end
+
+    assert opened == "Connection"
 end

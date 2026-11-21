@@ -1,11 +1,17 @@
 import
     std::embed.Files
-    std::fs
+    std::fs.{self, Dir}
     sqlite::internal::engine.{self, Answer, Cell, Engine, Failure, Stepped}
+    sqlite::internal::vfs
 end
 
 fn started() -> Result<(Engine, Int), Failure>
-    e = engine.start() |> Result.map_err(fn message -> Failure{code: -1, message:, at: -1})?
+    started_in(vfs.Place{})
+end
+
+/// An engine whose files are in `place`, with an in-memory database open.
+fn started_in(place: vfs.Place) -> Result<(Engine, Int), Failure>
+    e = engine.start(place) |> Result.map_err(fn message -> Failure{code: -1, message:, at: -1})?
     defer on error engine.stop(e)
     db = engine.open(e, ":memory:")?
     Ok((e, db))
@@ -95,18 +101,19 @@ end
 test "a file database is written through the file layer and read back"
     dir = fs.make_temp_dir()?
     defer fs.remove_all_quietly(dir)
-    path = "${dir}/x.db"
-    (e, db) = started()?
+    d = fs.open_dir(dir)?
+    defer Dir.close(d)
+    (e, db) = started_in(vfs.Place{dir: Some(d)})?
     defer engine.stop(e)
-    other = engine.open(e, path)?
+    other = engine.open(e, "x.db")?
     _ = engine.exec(e, other, "CREATE TABLE t (n); INSERT INTO t VALUES (42)", [])?
     assert engine.close(e, other) == 0
     assert engine.close(e, db) == 0
-    assert (fs.metadata(path)?).size > 0
+    assert (fs.metadata("${dir}/x.db")?).size > 0
 
-    (again, db2) = started()?
+    (again, db2) = started_in(vfs.Place{dir: Some(d)})?
     defer engine.stop(again)
-    reopened = engine.open(again, path)?
+    reopened = engine.open(again, "x.db")?
     assert (engine.exec(again, reopened, "SELECT n FROM t", [])?).rows == [[Cell.Integer(42)]]
     assert engine.close(again, reopened) == 0
     assert engine.close(again, db2) == 0

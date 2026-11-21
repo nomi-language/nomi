@@ -1,7 +1,10 @@
 //# SQLite's file layer, which the engine's imports call (engine/shim.c):
-//# the files of one connection, over std::fs, the clock, entropy and
-//# sleep, each the std function's own effect. A file is a number the
-//# engine names it by, and `Files` holds each open one. A database's lock
+//# the files of one connection, through the `Dir`s its `Place` holds, and
+//# the clock, entropy and sleep, each the std function's own effect. A name
+//# the engine passes is a path under the database's `Dir`, and a temporary
+//# file is one the temporary `Dir` makes, so the layer reaches no file
+//# outside them. A file is a number the engine names it by, and `Files`
+//# holds each open one. A database's lock
 //# is SQLite's own byte-range locks on the file (`fs.lock`), so another
 //# program's SQLite on the same file, the system's `sqlite3` among them,
 //# waits for this one as it waits for itself.
@@ -9,8 +12,7 @@
 import
     std::channels.{Channel, Receiver, Sender}
     std::duration.Duration
-    std::fs.{self, Access, Kind, LockAttempt, LockMode}
-    std::hex
+    std::fs.{self, Access, Dir, Kind, LockAttempt, LockMode}
     std::instant.Instant
     std::io.{Error, File}
     std::path
@@ -23,7 +25,18 @@ end
 /// engine's calls, so the table is a channel of one slot that a call takes
 /// and puts back.
 pub opaque struct Files
-    slot: Channel<Table>
+    slot:  Channel<Table>
+    place: Place
+end
+
+/// Where a connection's files are: its database's names under `dir`, and
+/// its temporary files in `temp`, else in `dir`. With neither, no file
+/// opens (an engine that only describes statements). `owned` says the
+/// connection opened the two itself, so stopping it closes them.
+pub struct Place
+    dir:   Maybe<Dir> = None
+    temp:  Maybe<Dir> = None
+    owned: Bool = False
 end
 
 struct Table
@@ -31,10 +44,11 @@ struct Table
     opened: Map<Int, Opened>
 end
 
-/// An open file: the handle, its path, and whether it is deleted when it
-/// is closed (a temporary file).
+/// An open file: the handle, the directory it is in and its path there,
+/// and whether it is deleted when it is closed (a temporary file).
 struct Opened
     file:      File
+    dir:       Dir
     path:      String
     temporary: Bool
 end
@@ -46,11 +60,11 @@ once open_create = 0x4
 
 once open_delete_on_close = 0x8
 
-/// No files open.
-pub fn files() -> Files
+/// No files open, in `place`.
+pub fn files(place: Place) -> Files
     slot = Channel.buffered<Table>(1)
     _ = Sender.send(slot.sender, Table{next: 1, opened: {}})
-    Files{slot:}
+    Files{slot:, place:}
 end
 
 fn take(files: Files) -> Table
@@ -91,18 +105,23 @@ fn remove(files: Files, fd: Int) -> Maybe<Opened>
 end
 
 /// Every file still open closed, a temporary one deleted: what is left
-/// when an engine stops before SQLite closed them.
+/// when an engine stops before SQLite closed them. The place's directories
+/// are closed too when the connection opened them.
 pub fn close_all(files: Files)
     table = take(files)
     defer put(files, {..table, opened: {}})
     Iter.each(table.opened, fn (_, entry) -> closed(entry))
+
+    if files.place.owned then
+        Iter.each(Maybe.values([files.place.dir, files.place.temp]), Dir.close)
+    end
 end
 
 fn closed(entry: Opened) -> Bool
     shut = File.close(entry.file) |> Result.is_ok()
 
     if entry.temporary then
-        _ = fs.remove(entry.path)
+        _ = Dir.remove(entry.dir, entry.path)
     end
 
     shut
@@ -215,7 +234,7 @@ pub fn imports(files: Files) -> List<Import>
         answering("delete", [.I32, .I32, .I32], [.I32], fn memory, args ->
             case args
                 [.I32(at), .I32(length), .I32(sync_dir)] ->
-                    [.I32(delete(memory, at, length, sync_dir != 0))]
+                    [.I32(delete(files, memory, at, length, sync_dir != 0))]
 
                 _ ->
                     []
@@ -223,8 +242,11 @@ pub fn imports(files: Files) -> List<Import>
         end),
         answering("access", [.I32, .I32, .I32], [.I32], fn memory, args ->
             case args
-                [.I32(at), .I32(length), .I32(flags)] -> [.I32(access(memory, at, length, flags))]
-                _                                     -> []
+                [.I32(at), .I32(length), .I32(flags)] ->
+                    [.I32(access(files, memory, at, length, flags))]
+
+                _ ->
+                    []
             end
         end),
         answering("random", [.I32, .I32], [.I32], fn memory, args ->
@@ -299,27 +321,31 @@ fn on_file(files: Files, fd: Int, run: (Opened) -> Maybe<Unit>) -> Int
     end
 end
 
-/// Opens the file named at `at`, or a temporary file for a name of no
-/// bytes: its number, negative when it is open only to read, or 0 when it
-/// cannot be opened. A file that may not be written is opened to read, as
-/// SQLite asks of its Unix layer.
+/// Opens the file named at `at` under the database's directory, or a
+/// fresh temporary file for a name of no bytes: its number, negative when
+/// it is open only to read, or 0 when it cannot be opened. A file that may
+/// not be written is opened to read, as SQLite asks of its Unix layer.
 fn open(files: Files, memory: Memory, at: Int, length: Int, flags: Int) -> Int
     temporary = length == 0
 
     named = if temporary then
-        Some(path.join(fs.temp_dir(), "nomi-sqlite-${hex.encode(random.secure_bytes(8))}"))
+        Maybe.or_else(files.place.temp, fn -> files.place.dir)
+        |> Maybe.flat_map(fn d ->
+            Dir.make_temp_file(d) |> Result.to_maybe() |> Maybe.map(fn n -> (d, n))
+        end)
     else
-        name(memory, at, length)
+        files.place.dir
+        |> Maybe.flat_map(fn d -> name(memory, at, length) |> Maybe.map(fn n -> (d, n)))
     end
 
     case named
         None ->
             0
 
-        Some(p) ->
-            access = if temporary or (flags &&& open_create) != 0 then
+        Some((d, p)) ->
+            access = if (flags &&& open_create) != 0 then
                 Access.Create
-            else if (flags &&& open_readwrite) != 0 then
+            else if temporary or (flags &&& open_readwrite) != 0 then
                 Access.ReadWrite
             else
                 Access.Read
@@ -327,13 +353,13 @@ fn open(files: Files, memory: Memory, at: Int, length: Int, flags: Int) -> Int
 
             deleted = temporary or (flags &&& open_delete_on_close) != 0
 
-            case fs.open_file(p, access:)
+            case Dir.open_file(d, p, access:)
                 Ok(file) ->
-                    add(files, Opened{file:, path: p, temporary: deleted})
+                    add(files, Opened{file:, dir: d, path: p, temporary: deleted})
 
                 Err(Error.PermissionDenied{}) when access != Access.Read ->
-                    case fs.open_file(p, access: Access.Read)
-                        Ok(file) -> -add(files, Opened{file:, path: p, temporary: deleted})
+                    case Dir.open_file(d, p, access: Access.Read)
+                        Ok(file) -> -add(files, Opened{file:, dir: d, path: p, temporary: deleted})
                         Err(_)   -> 0
                     end
 
@@ -393,9 +419,10 @@ fn sync(f: Opened, how: Int) -> Maybe<Unit>
     _ = synced |> Result.to_maybe()?
 
     if (how &&& 2) != 0 then
-        fs.sync_dir(
+        Dir.sync_dir(
+            f.dir,
             path.parent(f.path)
-            |> Maybe.with_default(".")
+            |> Maybe.with_default("."),
         )
         |> Result.to_maybe()
     else
@@ -563,15 +590,13 @@ fn reserved(f: File, level: Int) -> Int
     end
 end
 
-/// Deletes the file named at `at`, syncing its directory after when
-/// `sync_dir`: 0 for done, 1 for no such file, -1 for a failure.
-fn delete(memory: Memory, at: Int, length: Int, sync_dir: Bool) -> Int
-    case name(memory, at, length)
-        None ->
-            -1
-
-        Some(p) ->
-            case fs.remove(p)
+/// Deletes the file named at `at` under the database's directory, syncing
+/// its directory after when `sync_dir`: 0 for done, 1 for no such file, -1
+/// for a failure.
+fn delete(files: Files, memory: Memory, at: Int, length: Int, sync_dir: Bool) -> Int
+    case (files.place.dir, name(memory, at, length))
+        (Some(d), Some(p)) ->
+            case Dir.remove(d, p)
                 Err(Error.NotFound{}) ->
                     1
 
@@ -581,22 +606,33 @@ fn delete(memory: Memory, at: Int, length: Int, sync_dir: Bool) -> Int
                 Ok(_) ->
                     if not sync_dir then return 0
 
-                    case fs.sync_dir(
+                    case Dir.sync_dir(
+                        d,
                         path.parent(p)
-                        |> Maybe.with_default(".")
+                        |> Maybe.with_default("."),
                     )
                         Ok(_)  -> 0
                         Err(_) -> -1
                     end
             end
+
+        _ ->
+            -1
     end
 end
 
-/// Whether the file named at `at` is there and not empty (`flags` 0) or
-/// there and writable (`flags` 1): 1 or 0, as SQLite's Unix layer
-/// answers.
-fn access(memory: Memory, at: Int, length: Int, flags: Int) -> Int
-    case name(memory, at, length) |> Maybe.flat_map(fn p -> fs.metadata(p) |> Result.to_maybe())
+/// Whether the file named at `at` under the database's directory is there
+/// and not empty (`flags` 0) or there and writable (`flags` 1): 1 or 0, as
+/// SQLite's Unix layer answers.
+fn access(files: Files, memory: Memory, at: Int, length: Int, flags: Int) -> Int
+    found =
+        files.place.dir
+        |> Maybe.flat_map(fn d ->
+            name(memory, at, length)
+            |> Maybe.flat_map(fn p -> Dir.metadata(d, p) |> Result.to_maybe())
+        end)
+
+    case found
         None ->
             0
 

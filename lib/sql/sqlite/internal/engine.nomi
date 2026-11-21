@@ -97,10 +97,10 @@ pub struct Description
     columns: List<Described>
 end
 
-/// A new engine, with no database open.
-pub fn start() -> Result<Engine, String>
+/// A new engine, with no database open, whose files are in `place`.
+pub fn start(place: vfs.Place) -> Result<Engine, String>
     module = compiled?
-    files = vfs.files()
+    files = vfs.files(place)
 
     instance =
         wasm.instantiate(module, vfs.imports(files))
@@ -109,8 +109,8 @@ pub fn start() -> Result<Engine, String>
     Ok(Engine{instance:, files:})
 end
 
-/// The engine stopped: its instance dropped, and any file it left open
-/// closed.
+/// The engine stopped: its instance dropped, any file it left open
+/// closed, and the directories its place owns closed.
 pub fn stop(e: Engine)
     Instance.drop(e.instance)
     vfs.close_all(e.files)

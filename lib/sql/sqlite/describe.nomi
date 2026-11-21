@@ -6,7 +6,10 @@
 //# count and query plan, or the error that stopped it from preparing and
 //# the byte SQLite gave for it.
 
-import sqlite::internal::engine.{self, Cell, Engine}
+import
+    sqlite::internal::engine.{self, Cell, Engine}
+    sqlite::internal::vfs
+end
 
 /// One migration: its path and its SQL.
 pub struct Migration
@@ -71,7 +74,7 @@ end
 pub fn describe(migrations: List<Migration>, statements: List<String>) -> Description
     none = Description{tables: [], statements: [], error: "", migration: "", offset: -1}
 
-    case engine.start()
+    case engine.start(vfs.Place{})
         Err(message) ->
             {..none, error: message}
 

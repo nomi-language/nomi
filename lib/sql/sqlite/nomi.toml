@@ -2,23 +2,28 @@
 name = "sqlite"
 path = "github.com/nomi-language/nomi/lib/sql/sqlite"
 
-# A library has no roots of its own, so the driver's effects are its
-# tests'. Its engine is a WebAssembly instance (std::wasm), its file layer
-# std::fs, the clock, entropy and sleep, and a connection's turns are
-# channels. A program that opens a database lists these under its deps.
+# The effects a program's calls into the driver reach: its engine is a
+# WebAssembly instance (std::wasm), a connection's turns are channels, and
+# its file layer reads the clock, draws entropy and sleeps. sqlite.open
+# and sqlite.memory open their directories themselves (std::fs);
+# sqlite.open_in reaches files only through the Dir it is handed, so a
+# program that opens its databases that way can leave std::fs out of the
+# driver's entry. A library has no roots of its own, so the tests' are the
+# rest.
 [effects.self]
-std = []
-std_in_tests = [
+std = [
     "std::channels",
     "std::fs",
-    "std::fs::testing",
     "std::instant",
-    "std::process",
     "std::random",
-    "std::sql::testing",
-    "std::tasks",
     "std::timer",
     "std::wasm",
+]
+std_in_tests = [
+    "std::fs::testing",
+    "std::process",
+    "std::sql::testing",
+    "std::tasks",
 ]
 
 [effects.deps]
