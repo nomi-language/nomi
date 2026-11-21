@@ -13,7 +13,7 @@ import
 end
 
 /// The engine: SQLite compiled with engine/shim.c by engine/build.sh.
-pub embed sqlite_wasm `engine/sqlite3.wasm`
+embed sqlite_wasm `engine/sqlite3.wasm`
 
 /// The engine's module, compiled once a process: from the artifact cache
 /// after the first process compiles it.
