@@ -54,7 +54,10 @@
 // cancelled, by Task.cancel or by the context passed to Call. A Func that
 // waits selects on it. When it ends, the Func either answers a value, and
 // the task goes on with it, or calls rt.CancelIfDone(fr), which stops the
-// task as a cancelled std wait does. hosttable_test.go holds each of these.
+// task as a cancelled std wait does. A Call's own activation is stopped as
+// a task is (rt.NewHostFrame): when the context passed to Call ends, the
+// call unwinds and answers that context's error, context.Canceled or
+// context.DeadlineExceeded. hosttable_test.go holds each of these.
 //
 // A program's files are a [FileSystem] (WithFileSystem), adapted to
 // internal/stdio's Backend. [DiskFiles] and [NewMemoryFiles] are the two
