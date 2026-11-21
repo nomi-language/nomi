@@ -16,8 +16,7 @@ import (
 	hostadapt "github.com/nomi-language/nomi/hostadapt"
 	goside1 "github.com/nomi-language/nomi/lib/image/goside"
 	goside2 "github.com/nomi-language/nomi/lib/markdown/goside"
-	goside3 "github.com/nomi-language/nomi/lib/sql/postgres/goside"
-	goside4 "github.com/nomi-language/nomi/lib/sql/sqlite/goside"
+	goside3 "github.com/nomi-language/nomi/lib/sql/sqlite/goside"
 	rt "github.com/nomi-language/nomi/rt"
 	nomivmhost "github.com/nomi-language/nomi/vmhost"
 )
@@ -108,68 +107,28 @@ var (
 	_ = goside1.Width
 //line github.com/nomi-language/nomi/lib/markdown/markdown.nomi:29
 	_ = goside2.ToHTML
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:36
-	_ = (*goside3.Session)(nil)
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:115
-	_ = (*goside3.Listener)(nil)
-//line github.com/nomi-language/nomi/lib/sql/postgres/describe.nomi:82
-	_ = goside3.Describe
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:105
-	_ = goside3.Begin
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:127
-	_ = goside3.CloseListener
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:113
-	_ = goside3.Close
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:107
-	_ = goside3.Commit
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:88
-	_ = goside3.Connect
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:103
-	_ = goside3.EachRow
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:96
-	_ = goside3.Exec
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:123
-	_ = goside3.Listen
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:129
-	_ = goside3.IsClosed
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:135
-	_ = goside3.Received
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:132
-	_ = goside3.Waiting
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:111
-	_ = goside3.Ping
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:90
-	_ = goside3.Pool
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:109
-	_ = goside3.Rollback
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:94
-	_ = goside3.Run
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:92
-	_ = goside3.Scratch
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:125
-	_ = goside3.Wait
 //line github.com/nomi-language/nomi/lib/sql/sqlite/sqlite.nomi:43
-	_ = (*goside4.Conn)(nil)
+	_ = (*goside3.Conn)(nil)
 //line github.com/nomi-language/nomi/lib/sql/sqlite/describe.nomi:74
-	_ = goside4.Describe
+	_ = goside3.Describe
 //line github.com/nomi-language/nomi/lib/sql/sqlite/sqlite.nomi:120
-	_ = goside4.Begin
+	_ = goside3.Begin
 //line github.com/nomi-language/nomi/lib/sql/sqlite/sqlite.nomi:128
-	_ = goside4.Close
+	_ = goside3.Close
 //line github.com/nomi-language/nomi/lib/sql/sqlite/sqlite.nomi:122
-	_ = goside4.Commit
+	_ = goside3.Commit
 //line github.com/nomi-language/nomi/lib/sql/sqlite/sqlite.nomi:118
-	_ = goside4.EachRow
+	_ = goside3.EachRow
 //line github.com/nomi-language/nomi/lib/sql/sqlite/sqlite.nomi:109
-	_ = goside4.Exec
+	_ = goside3.Exec
 //line github.com/nomi-language/nomi/lib/sql/sqlite/sqlite.nomi:93
-	_ = goside4.Open
+	_ = goside3.Open
 //line github.com/nomi-language/nomi/lib/sql/sqlite/sqlite.nomi:126
-	_ = goside4.Ping
+	_ = goside3.Ping
 //line github.com/nomi-language/nomi/lib/sql/sqlite/sqlite.nomi:124
-	_ = goside4.Rollback
+	_ = goside3.Rollback
 //line github.com/nomi-language/nomi/lib/sql/sqlite/sqlite.nomi:101
-	_ = goside4.Run
+	_ = goside3.Run
 )
 
 // checkProgramVM, runProgramVM and runTestFileVM are the wrapper's modes: nomi
@@ -345,47 +304,25 @@ var nomiHostSpec_d2 = &hostadapt.DescSpec{Name: "describe.Migration", Kind: rt.K
 
 var nomiHostSpec_d3 = &hostadapt.DescSpec{Name: "describe.Description", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "tables", Type: rt.SlotRef}, {Name: "statements", Type: rt.SlotRef}, {Name: "error", Type: rt.SlotString}, {Name: "migration", Type: rt.SlotString}, {Name: "offset", Type: rt.SlotInt}}}
 
-var nomiHostSpec_d4 = &hostadapt.DescSpec{Name: "describe.Table", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "name", Type: rt.SlotString}, {Name: "columns", Type: rt.SlotRef}, {Name: "migration", Type: rt.SlotString}}}
+var nomiHostSpec_d4 = &hostadapt.DescSpec{Name: "describe.Table", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "name", Type: rt.SlotString}, {Name: "sql", Type: rt.SlotString}, {Name: "columns", Type: rt.SlotRef}, {Name: "migration", Type: rt.SlotString}}}
 
-var nomiHostSpec_d5 = &hostadapt.DescSpec{Name: "describe.TableColumn", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "name", Type: rt.SlotString}, {Name: "type_name", Type: rt.SlotString}, {Name: "not_null", Type: rt.SlotBool}, {Name: "primary_key", Type: rt.SlotBool}, {Name: "has_default", Type: rt.SlotBool}, {Name: "values", Type: rt.SlotRef}, {Name: "migration", Type: rt.SlotString}}}
+var nomiHostSpec_d5 = &hostadapt.DescSpec{Name: "describe.TableColumn", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "name", Type: rt.SlotString}, {Name: "declared", Type: rt.SlotString}, {Name: "not_null", Type: rt.SlotBool}, {Name: "primary_key", Type: rt.SlotBool}, {Name: "has_default", Type: rt.SlotBool}, {Name: "migration", Type: rt.SlotString}}}
 
-var nomiHostSpec_d6 = &hostadapt.DescSpec{Name: "describe.Statement", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "columns", Type: rt.SlotRef}, {Name: "params", Type: rt.SlotRef}, {Name: "error", Type: rt.SlotString}, {Name: "offset", Type: rt.SlotInt}}}
+var nomiHostSpec_d6 = &hostadapt.DescSpec{Name: "describe.Statement", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "columns", Type: rt.SlotRef}, {Name: "params", Type: rt.SlotInt}, {Name: "plan", Type: rt.SlotRef}, {Name: "error", Type: rt.SlotString}, {Name: "offset", Type: rt.SlotInt}}}
 
-var nomiHostSpec_d7 = &hostadapt.DescSpec{Name: "describe.Column", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "name", Type: rt.SlotString}, {Name: "type_name", Type: rt.SlotString}, {Name: "table", Type: rt.SlotString}, {Name: "column", Type: rt.SlotString}, {Name: "nullable", Type: rt.SlotBool}}}
+var nomiHostSpec_d7 = &hostadapt.DescSpec{Name: "describe.Column", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "name", Type: rt.SlotString}, {Name: "declared", Type: rt.SlotString}, {Name: "table", Type: rt.SlotString}, {Name: "origin", Type: rt.SlotString}, {Name: "not_null", Type: rt.SlotBool}}}
 
-var nomiHostSpec_d8 = &hostadapt.DescSpec{Name: "postgres.Failure", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "kind", Type: rt.SlotInt}, {Name: "code", Type: rt.SlotString}, {Name: "message", Type: rt.SlotString}, {Name: "constraint", Type: rt.SlotInt}, {Name: "name", Type: rt.SlotString}, {Name: "table", Type: rt.SlotString}, {Name: "column", Type: rt.SlotString}}}
+var nomiHostSpec_d8 = &hostadapt.DescSpec{Name: "sqlite.Level", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "depth", Type: rt.SlotInt}, {Name: "token", Type: rt.SlotInt}, {Name: "failure", Type: rt.SlotRef}}}
 
-var nomiHostSpec_d9 = &hostadapt.DescSpec{Name: "results.Result", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "Ok", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}}, {Name: "Err", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}}}
+var nomiHostSpec_d9 = &hostadapt.DescSpec{Name: "sqlite.Failure", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "kind", Type: rt.SlotInt}, {Name: "code", Type: rt.SlotString}, {Name: "message", Type: rt.SlotString}, {Name: "constraint", Type: rt.SlotInt}, {Name: "name", Type: rt.SlotString}, {Name: "table", Type: rt.SlotString}, {Name: "column", Type: rt.SlotString}}}
 
-var nomiHostSpec_d10 = &hostadapt.DescSpec{Name: "postgres.Cell", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "kind", Type: rt.SlotInt}, {Name: "int", Type: rt.SlotInt}, {Name: "float", Type: rt.SlotFloat}, {Name: "text", Type: rt.SlotString}, {Name: "bytes", Type: rt.SlotBytes}, {Name: "items", Type: rt.SlotRef}}}
+var nomiHostSpec_d10 = &hostadapt.DescSpec{Name: "sqlite.Cell", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "kind", Type: rt.SlotInt}, {Name: "int", Type: rt.SlotInt}, {Name: "float", Type: rt.SlotFloat}, {Name: "text", Type: rt.SlotString}, {Name: "bytes", Type: rt.SlotBytes}}}
 
-var nomiHostSpec_d11 = &hostadapt.DescSpec{Name: "postgres.Item", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "kind", Type: rt.SlotInt}, {Name: "int", Type: rt.SlotInt}, {Name: "float", Type: rt.SlotFloat}, {Name: "text", Type: rt.SlotString}, {Name: "bytes", Type: rt.SlotBytes}}}
+var nomiHostSpec_d11 = &hostadapt.DescSpec{Name: "sqlite.RawRow", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "columns", Type: rt.SlotRef}, {Name: "types", Type: rt.SlotRef}, {Name: "cells", Type: rt.SlotRef}}}
 
-var nomiHostSpec_d12 = &hostadapt.DescSpec{Name: "postgres.RawRow", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "columns", Type: rt.SlotRef}, {Name: "cells", Type: rt.SlotRef}}}
+var nomiHostSpec_d12 = &hostadapt.DescSpec{Name: "sqlite.Answer", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "columns", Type: rt.SlotRef}, {Name: "types", Type: rt.SlotRef}, {Name: "rows", Type: rt.SlotRef}, {Name: "changed", Type: rt.SlotInt}, {Name: "failure", Type: rt.SlotRef}}}
 
-var nomiHostSpec_d13 = &hostadapt.DescSpec{Name: "postgres.Answer", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "columns", Type: rt.SlotRef}, {Name: "rows", Type: rt.SlotRef}, {Name: "changed", Type: rt.SlotInt}, {Name: "failure", Type: rt.SlotRef}}}
-
-var nomiHostSpec_d14 = &hostadapt.DescSpec{Name: "results.Result", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "Ok", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}, {Name: "Err", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}}}
-
-var nomiHostSpec_d15 = &hostadapt.DescSpec{Name: "postgres.Notice", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "channel", Type: rt.SlotString}, {Name: "payload", Type: rt.SlotString}, {Name: "failure", Type: rt.SlotRef}}}
-
-var nomiHostSpec_d16 = &hostadapt.DescSpec{Name: "describe.Table", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "name", Type: rt.SlotString}, {Name: "sql", Type: rt.SlotString}, {Name: "columns", Type: rt.SlotRef}, {Name: "migration", Type: rt.SlotString}}}
-
-var nomiHostSpec_d17 = &hostadapt.DescSpec{Name: "describe.TableColumn", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "name", Type: rt.SlotString}, {Name: "declared", Type: rt.SlotString}, {Name: "not_null", Type: rt.SlotBool}, {Name: "primary_key", Type: rt.SlotBool}, {Name: "has_default", Type: rt.SlotBool}, {Name: "migration", Type: rt.SlotString}}}
-
-var nomiHostSpec_d18 = &hostadapt.DescSpec{Name: "describe.Statement", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "columns", Type: rt.SlotRef}, {Name: "params", Type: rt.SlotInt}, {Name: "plan", Type: rt.SlotRef}, {Name: "error", Type: rt.SlotString}, {Name: "offset", Type: rt.SlotInt}}}
-
-var nomiHostSpec_d19 = &hostadapt.DescSpec{Name: "describe.Column", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "name", Type: rt.SlotString}, {Name: "declared", Type: rt.SlotString}, {Name: "table", Type: rt.SlotString}, {Name: "origin", Type: rt.SlotString}, {Name: "not_null", Type: rt.SlotBool}}}
-
-var nomiHostSpec_d20 = &hostadapt.DescSpec{Name: "sqlite.Level", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "depth", Type: rt.SlotInt}, {Name: "token", Type: rt.SlotInt}, {Name: "failure", Type: rt.SlotRef}}}
-
-var nomiHostSpec_d21 = &hostadapt.DescSpec{Name: "sqlite.Failure", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "kind", Type: rt.SlotInt}, {Name: "code", Type: rt.SlotString}, {Name: "message", Type: rt.SlotString}, {Name: "constraint", Type: rt.SlotInt}, {Name: "name", Type: rt.SlotString}, {Name: "table", Type: rt.SlotString}, {Name: "column", Type: rt.SlotString}}}
-
-var nomiHostSpec_d22 = &hostadapt.DescSpec{Name: "sqlite.Cell", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "kind", Type: rt.SlotInt}, {Name: "int", Type: rt.SlotInt}, {Name: "float", Type: rt.SlotFloat}, {Name: "text", Type: rt.SlotString}, {Name: "bytes", Type: rt.SlotBytes}}}
-
-var nomiHostSpec_d23 = &hostadapt.DescSpec{Name: "sqlite.RawRow", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "columns", Type: rt.SlotRef}, {Name: "types", Type: rt.SlotRef}, {Name: "cells", Type: rt.SlotRef}}}
-
-var nomiHostSpec_d24 = &hostadapt.DescSpec{Name: "sqlite.Answer", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "columns", Type: rt.SlotRef}, {Name: "types", Type: rt.SlotRef}, {Name: "rows", Type: rt.SlotRef}, {Name: "changed", Type: rt.SlotInt}, {Name: "failure", Type: rt.SlotRef}}}
+var nomiHostSpec_d13 = &hostadapt.DescSpec{Name: "results.Result", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "Ok", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}}, {Name: "Err", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}}}
 
 // nomiHostBound holds the descriptors the adapters build with, resolved once.
 type nomiHostBound struct {
@@ -404,17 +341,6 @@ type nomiHostBound struct {
 	d11 *rt.TypeDesc
 	d12 *rt.TypeDesc
 	d13 *rt.TypeDesc
-	d14 *rt.TypeDesc
-	d15 *rt.TypeDesc
-	d16 *rt.TypeDesc
-	d17 *rt.TypeDesc
-	d18 *rt.TypeDesc
-	d19 *rt.TypeDesc
-	d20 *rt.TypeDesc
-	d21 *rt.TypeDesc
-	d22 *rt.TypeDesc
-	d23 *rt.TypeDesc
-	d24 *rt.TypeDesc
 }
 
 // nomiHostSpecs lists the descriptor specs the adapters build with, so an engine can
@@ -435,17 +361,6 @@ func nomiHostSpecs() []*hostadapt.DescSpec {
 		nomiHostSpec_d11,
 		nomiHostSpec_d12,
 		nomiHostSpec_d13,
-		nomiHostSpec_d14,
-		nomiHostSpec_d15,
-		nomiHostSpec_d16,
-		nomiHostSpec_d17,
-		nomiHostSpec_d18,
-		nomiHostSpec_d19,
-		nomiHostSpec_d20,
-		nomiHostSpec_d21,
-		nomiHostSpec_d22,
-		nomiHostSpec_d23,
-		nomiHostSpec_d24,
 	}
 }
 
@@ -463,24 +378,6 @@ func nomiHostNames() []string {
 		"image/image.probe_raw",
 		"image/image.width_raw",
 		"markdown/markdown.to_html",
-		"postgres/describe.describe",
-		"postgres/postgres.begin_raw",
-		"postgres/postgres.close_listener_raw",
-		"postgres/postgres.close_raw",
-		"postgres/postgres.commit_raw",
-		"postgres/postgres.connect_raw",
-		"postgres/postgres.each_row_raw",
-		"postgres/postgres.exec_raw",
-		"postgres/postgres.listen_raw",
-		"postgres/postgres.listener_closed_raw",
-		"postgres/postgres.listener_received_raw",
-		"postgres/postgres.listener_waiting_raw",
-		"postgres/postgres.ping_raw",
-		"postgres/postgres.pool_raw",
-		"postgres/postgres.rollback_raw",
-		"postgres/postgres.run_raw",
-		"postgres/postgres.scratch_raw",
-		"postgres/postgres.wait_raw",
 		"sqlite/describe.describe",
 		"sqlite/sqlite.begin_raw",
 		"sqlite/sqlite.close_raw",
@@ -541,40 +438,7 @@ func nomiHostBind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 	if b.d13, err = env.Desc(nomiHostSpec_d13); err != nil {
 		return nil, err
 	}
-	if b.d14, err = env.Desc(nomiHostSpec_d14); err != nil {
-		return nil, err
-	}
-	if b.d15, err = env.Desc(nomiHostSpec_d15); err != nil {
-		return nil, err
-	}
-	if b.d16, err = env.Desc(nomiHostSpec_d16); err != nil {
-		return nil, err
-	}
-	if b.d17, err = env.Desc(nomiHostSpec_d17); err != nil {
-		return nil, err
-	}
-	if b.d18, err = env.Desc(nomiHostSpec_d18); err != nil {
-		return nil, err
-	}
-	if b.d19, err = env.Desc(nomiHostSpec_d19); err != nil {
-		return nil, err
-	}
-	if b.d20, err = env.Desc(nomiHostSpec_d20); err != nil {
-		return nil, err
-	}
-	if b.d21, err = env.Desc(nomiHostSpec_d21); err != nil {
-		return nil, err
-	}
-	if b.d22, err = env.Desc(nomiHostSpec_d22); err != nil {
-		return nil, err
-	}
-	if b.d23, err = env.Desc(nomiHostSpec_d23); err != nil {
-		return nil, err
-	}
-	if b.d24, err = env.Desc(nomiHostSpec_d24); err != nil {
-		return nil, err
-	}
-	funcs := make(map[string]hostadapt.Func, 39)
+	funcs := make(map[string]hostadapt.Func, 21)
 	if err := hostadapt.BindRows(env, b, nomiHostRegRows[:], funcs); err != nil {
 		return nil, err
 	}
@@ -595,34 +459,16 @@ var nomiHostRegRows = [...]hostadapt.Row[*nomiHostBound]{
 	{Key: "image/image.probe_raw", Fn: (*nomiHostBound).fn17Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "image/image.width_raw", Fn: (*nomiHostBound).fn21Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
 	{Key: "markdown/markdown.to_html", Fn: (*nomiHostBound).fn22Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "postgres/describe.describe", Fn: (*nomiHostBound).fn23Regs, In: []rt.SlotType{rt.SlotString, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "postgres/postgres.begin_raw", Fn: (*nomiHostBound).fn46Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef, rt.SlotRef}},
-	{Key: "postgres/postgres.close_listener_raw", Fn: (*nomiHostBound).fn52Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "postgres/postgres.close_raw", Fn: (*nomiHostBound).fn55Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "postgres/postgres.commit_raw", Fn: (*nomiHostBound).fn57Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "postgres/postgres.connect_raw", Fn: (*nomiHostBound).fn59Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: nomiHostSpec_d9},
-	{Key: "postgres/postgres.each_row_raw", Fn: (*nomiHostBound).fn61Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "postgres/postgres.exec_raw", Fn: (*nomiHostBound).fn77Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "postgres/postgres.listen_raw", Fn: (*nomiHostBound).fn84Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: nomiHostSpec_d9},
-	{Key: "postgres/postgres.listener_closed_raw", Fn: (*nomiHostBound).fn87Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "postgres/postgres.listener_received_raw", Fn: (*nomiHostBound).fn88Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "postgres/postgres.listener_waiting_raw", Fn: (*nomiHostBound).fn89Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "postgres/postgres.ping_raw", Fn: (*nomiHostBound).fn90Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "postgres/postgres.pool_raw", Fn: (*nomiHostBound).fn92Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "postgres/postgres.rollback_raw", Fn: (*nomiHostBound).fn94Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "postgres/postgres.run_raw", Fn: (*nomiHostBound).fn96Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "postgres/postgres.scratch_raw", Fn: (*nomiHostBound).fn98Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotString}, Whole: nomiHostSpec_d14},
-	{Key: "postgres/postgres.wait_raw", Fn: (*nomiHostBound).fn99Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "sqlite/describe.describe", Fn: (*nomiHostBound).fn103Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "sqlite/sqlite.begin_raw", Fn: (*nomiHostBound).fn121Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "sqlite/sqlite.close_raw", Fn: (*nomiHostBound).fn127Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "sqlite/sqlite.commit_raw", Fn: (*nomiHostBound).fn129Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "sqlite/sqlite.each_row_raw", Fn: (*nomiHostBound).fn131Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotRef, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "sqlite/sqlite.exec_raw", Fn: (*nomiHostBound).fn142Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "sqlite/sqlite.open_raw", Fn: (*nomiHostBound).fn150Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: nomiHostSpec_d9},
-	{Key: "sqlite/sqlite.ping_raw", Fn: (*nomiHostBound).fn153Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "sqlite/sqlite.rollback_raw", Fn: (*nomiHostBound).fn155Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "sqlite/sqlite.run_raw", Fn: (*nomiHostBound).fn157Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "sqlite/describe.describe", Fn: (*nomiHostBound).fn23Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "sqlite/sqlite.begin_raw", Fn: (*nomiHostBound).fn45Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "sqlite/sqlite.close_raw", Fn: (*nomiHostBound).fn51Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "sqlite/sqlite.commit_raw", Fn: (*nomiHostBound).fn53Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "sqlite/sqlite.each_row_raw", Fn: (*nomiHostBound).fn55Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotRef, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "sqlite/sqlite.exec_raw", Fn: (*nomiHostBound).fn67Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "sqlite/sqlite.open_raw", Fn: (*nomiHostBound).fn75Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: nomiHostSpec_d13},
+	{Key: "sqlite/sqlite.ping_raw", Fn: (*nomiHostBound).fn78Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "sqlite/sqlite.rollback_raw", Fn: (*nomiHostBound).fn80Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "sqlite/sqlite.run_raw", Fn: (*nomiHostBound).fn82Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 }
 
 // in2 reads a Handle as Go *goside1.Image.
@@ -925,37 +771,14 @@ func (b *nomiHostBound) in26(fr *rt.Frame, v rt.Value) (out []string, err error)
 	return out, nil
 }
 
-// out34 builds a String from Go string.
-func (b *nomiHostBound) out34(v string) (rt.Value, error) {
-	return string(v), nil
-}
-
-// out33 builds a List<String> from Go []string.
-func (b *nomiHostBound) out33(v []string) (rt.Value, error) {
-	var xs *rt.List[any]
-	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out34(v[i])
-		if err != nil {
-			return nil, fmt.Errorf("index %d: %w", i, err)
-		}
-		xs = rt.Cons[any](x, xs)
-	}
-	return xs, nil
-}
-
 // out32 builds a TableColumn from Go goside3.TableColumn.
 func (b *nomiHostBound) out32(v goside3.TableColumn) (rt.Value, error) {
 	r := b.d5.New()
 	r.S[0] = string(v.Name)
-	r.S[1] = string(v.TypeName)
+	r.S[1] = string(v.Declared)
 	r.W[0] = rt.BoolWord(bool(v.NotNull))
 	r.W[1] = rt.BoolWord(bool(v.PrimaryKey))
 	r.W[2] = rt.BoolWord(bool(v.HasDefault))
-	w35, err := b.out33(v.Values)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "values", err)
-	}
-	r.R[0] = w35
 	r.S[2] = string(v.Migration)
 	return r, nil
 }
@@ -977,12 +800,13 @@ func (b *nomiHostBound) out31(v []goside3.TableColumn) (rt.Value, error) {
 func (b *nomiHostBound) out30(v goside3.Table) (rt.Value, error) {
 	r := b.d4.New()
 	r.S[0] = string(v.Name)
-	w36, err := b.out31(v.Columns)
+	r.S[1] = string(v.Sql)
+	w33, err := b.out31(v.Columns)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "columns", err)
 	}
-	r.R[0] = w36
-	r.S[1] = string(v.Migration)
+	r.R[0] = w33
+	r.S[2] = string(v.Migration)
 	return r, nil
 }
 
@@ -999,19 +823,37 @@ func (b *nomiHostBound) out29(v []goside3.Table) (rt.Value, error) {
 	return xs, nil
 }
 
-// out41 builds a Column from Go goside3.Column.
-func (b *nomiHostBound) out41(v goside3.Column) (rt.Value, error) {
+// out38 builds a Column from Go goside3.Column.
+func (b *nomiHostBound) out38(v goside3.Column) (rt.Value, error) {
 	r := b.d7.New()
 	r.S[0] = string(v.Name)
-	r.S[1] = string(v.TypeName)
+	r.S[1] = string(v.Declared)
 	r.S[2] = string(v.Table)
-	r.S[3] = string(v.Column)
-	r.W[0] = rt.BoolWord(bool(v.Nullable))
+	r.S[3] = string(v.Origin)
+	r.W[0] = rt.BoolWord(bool(v.NotNull))
 	return r, nil
 }
 
-// out40 builds a List<Column> from Go []goside3.Column.
-func (b *nomiHostBound) out40(v []goside3.Column) (rt.Value, error) {
+// out37 builds a List<Column> from Go []goside3.Column.
+func (b *nomiHostBound) out37(v []goside3.Column) (rt.Value, error) {
+	var xs *rt.List[any]
+	for i := len(v) - 1; i >= 0; i-- {
+		x, err := b.out38(v[i])
+		if err != nil {
+			return nil, fmt.Errorf("index %d: %w", i, err)
+		}
+		xs = rt.Cons[any](x, xs)
+	}
+	return xs, nil
+}
+
+// out41 builds a String from Go string.
+func (b *nomiHostBound) out41(v string) (rt.Value, error) {
+	return string(v), nil
+}
+
+// out40 builds a List<String> from Go []string.
+func (b *nomiHostBound) out40(v []string) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
 		x, err := b.out41(v[i])
@@ -1023,29 +865,30 @@ func (b *nomiHostBound) out40(v []goside3.Column) (rt.Value, error) {
 	return xs, nil
 }
 
-// out39 builds a Statement from Go goside3.Statement.
-func (b *nomiHostBound) out39(v goside3.Statement) (rt.Value, error) {
+// out36 builds a Statement from Go goside3.Statement.
+func (b *nomiHostBound) out36(v goside3.Statement) (rt.Value, error) {
 	r := b.d6.New()
-	w42, err := b.out40(v.Columns)
+	w39, err := b.out37(v.Columns)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "columns", err)
 	}
-	r.R[0] = w42
-	w43, err := b.out33(v.Params)
+	r.R[0] = w39
+	r.SetIntSlot(0, rt.Value(int64(v.Params)))
+	w42, err := b.out40(v.Plan)
 	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "params", err)
+		return nil, fmt.Errorf("field %q: %w", "plan", err)
 	}
-	r.R[1] = w43
+	r.R[1] = w42
 	r.S[0] = string(v.Error)
-	r.SetIntSlot(0, rt.Value(int64(v.Offset)))
+	r.SetIntSlot(1, rt.Value(int64(v.Offset)))
 	return r, nil
 }
 
-// out38 builds a List<Statement> from Go []goside3.Statement.
-func (b *nomiHostBound) out38(v []goside3.Statement) (rt.Value, error) {
+// out35 builds a List<Statement> from Go []goside3.Statement.
+func (b *nomiHostBound) out35(v []goside3.Statement) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out39(v[i])
+		x, err := b.out36(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -1057,64 +900,58 @@ func (b *nomiHostBound) out38(v []goside3.Statement) (rt.Value, error) {
 // out28 builds a Description from Go goside3.Description.
 func (b *nomiHostBound) out28(v goside3.Description) (rt.Value, error) {
 	r := b.d3.New()
-	w37, err := b.out29(v.Tables)
+	w34, err := b.out29(v.Tables)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "tables", err)
 	}
-	r.R[0] = w37
-	w44, err := b.out38(v.Statements)
+	r.R[0] = w34
+	w43, err := b.out35(v.Statements)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "statements", err)
 	}
-	r.R[1] = w44
+	r.R[1] = w43
 	r.S[0] = string(v.Error)
 	r.S[1] = string(v.Migration)
 	r.SetIntSlot(0, rt.Value(int64(v.Offset)))
 	return r, nil
 }
 
-// fn23Regs is postgres/describe.describe over slots.
+// fn23Regs is sqlite/describe.describe over slots.
 func (b *nomiHostBound) fn23Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/describe.describe", &err)
-	a0 := string(s.S[0])
-	a1, err := b.in24(fr, s.R[1])
+	defer hostadapt.Recover("sqlite/describe.describe", &err)
+	a0, err := b.in24(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("postgres/describe.describe", 1, "goside.Describe", "migrations", err)
+		return false, hostadapt.Param("sqlite/describe.describe", 0, "goside.Describe", "migrations", err)
 	}
-	a2, err := b.in26(fr, s.R[2])
+	a1, err := b.in26(fr, s.R[1])
 	if err != nil {
-		return false, hostadapt.Param("postgres/describe.describe", 2, "goside.Describe", "statements", err)
+		return false, hostadapt.Param("sqlite/describe.describe", 1, "goside.Describe", "statements", err)
 	}
-	r0 := goside3.Describe(fr.Context(), a0, a1, a2)
-	w45, err := b.out28(r0)
+	r0 := goside3.Describe(a0, a1)
+	w44, err := b.out28(r0)
 	if err != nil {
 		return false, hostadapt.Returned("goside.Describe", err)
 	}
-	s.R[0] = w45
+	s.R[0] = w44
 	return true, nil
 }
 
-// in47 reads a Handle as Go *goside3.Session.
-func (b *nomiHostBound) in47(fr *rt.Frame, v rt.Value) (out *goside3.Session, err error) {
-	h, err := hostadapt.Handle(v, "postgres.Handle")
+// in46 reads a Handle as Go *goside3.Conn.
+func (b *nomiHostBound) in46(fr *rt.Frame, v rt.Value) (out *goside3.Conn, err error) {
+	h, err := hostadapt.Handle(v, "sqlite.Handle")
 	if err != nil {
 		return out, err
 	}
-	p, ok := h.(*goside3.Session)
+	p, ok := h.(*goside3.Conn)
 	if !ok {
-		return out, fmt.Errorf("postgres.Handle handle holds %T, not *goside3.Session", h)
+		return out, fmt.Errorf("sqlite.Handle handle holds %T, not *goside3.Conn", h)
 	}
 	return p, nil
 }
 
-// out48 builds a Handle from Go *goside3.Session.
-func (b *nomiHostBound) out48(v *goside3.Session) (rt.Value, error) {
-	return rt.HostHandle{TypeName: "postgres.Handle", Value: v}, nil
-}
-
-// out50 builds a Failure from Go goside3.Failure.
-func (b *nomiHostBound) out50(v goside3.Failure) (rt.Value, error) {
-	r := b.d8.New()
+// out48 builds a Failure from Go goside3.Failure.
+func (b *nomiHostBound) out48(v goside3.Failure) (rt.Value, error) {
+	r := b.d9.New()
 	r.SetIntSlot(0, rt.Value(int64(v.Kind)))
 	r.S[0] = string(v.Code)
 	r.S[1] = string(v.Message)
@@ -1125,181 +962,86 @@ func (b *nomiHostBound) out50(v goside3.Failure) (rt.Value, error) {
 	return r, nil
 }
 
-// fn46Regs is postgres/postgres.begin_raw over slots.
-func (b *nomiHostBound) fn46Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/postgres.begin_raw", &err)
-	a0, err := b.in47(fr, s.R[0])
+// out47 builds a Level from Go goside3.Level.
+func (b *nomiHostBound) out47(v goside3.Level) (rt.Value, error) {
+	r := b.d8.New()
+	r.SetIntSlot(0, rt.Value(int64(v.Depth)))
+	r.SetIntSlot(1, rt.Value(int64(v.Token)))
+	w49, err := b.out48(v.Failure)
 	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.begin_raw", 0, "goside.Begin", "s", err)
+		return nil, fmt.Errorf("field %q: %w", "failure", err)
 	}
-	r0, r1 := goside3.Begin(fr.Context(), a0)
-	w49, err := b.out48(r0)
+	r.R[0] = w49
+	return r, nil
+}
+
+// fn45Regs is sqlite/sqlite.begin_raw over slots.
+func (b *nomiHostBound) fn45Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.begin_raw", &err)
+	a0, err := b.in46(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Returned("goside.Begin", fmt.Errorf("%s: marshaling return 0: %w", "postgres/postgres.begin_raw", err))
+		return false, hostadapt.Param("sqlite/sqlite.begin_raw", 0, "goside.Begin", "c", err)
 	}
-	s.R[0] = w49
-	w51, err := b.out50(r1)
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
 	if err != nil {
-		return false, hostadapt.Returned("goside.Begin", fmt.Errorf("%s: marshaling return 1: %w", "postgres/postgres.begin_raw", err))
+		return false, hostadapt.Param("sqlite/sqlite.begin_raw", 1, "goside.Begin", "depth", err)
 	}
-	s.R[1] = w51
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.begin_raw", 2, "goside.Begin", "token", err)
+	}
+	r0 := goside3.Begin(fr.Context(), a0, a1, a2)
+	w50, err := b.out47(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Begin", err)
+	}
+	s.R[0] = w50
 	return true, nil
 }
 
-// in53 reads a ListenHandle as Go *goside3.Listener.
-func (b *nomiHostBound) in53(fr *rt.Frame, v rt.Value) (out *goside3.Listener, err error) {
-	h, err := hostadapt.Handle(v, "postgres.ListenHandle")
+// fn51Regs is sqlite/sqlite.close_raw over slots.
+func (b *nomiHostBound) fn51Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.close_raw", &err)
+	a0, err := b.in46(fr, s.R[0])
 	if err != nil {
-		return out, err
+		return false, hostadapt.Param("sqlite/sqlite.close_raw", 0, "goside.Close", "c", err)
 	}
-	p, ok := h.(*goside3.Listener)
-	if !ok {
-		return out, fmt.Errorf("postgres.ListenHandle handle holds %T, not *goside3.Listener", h)
+	r0 := goside3.Close(a0)
+	w52, err := b.out48(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Close", err)
 	}
-	return p, nil
+	s.R[0] = w52
+	return true, nil
 }
 
-// fn52Regs is postgres/postgres.close_listener_raw over slots.
-func (b *nomiHostBound) fn52Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/postgres.close_listener_raw", &err)
-	a0, err := b.in53(fr, s.R[0])
+// fn53Regs is sqlite/sqlite.commit_raw over slots.
+func (b *nomiHostBound) fn53Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.commit_raw", &err)
+	a0, err := b.in46(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.close_listener_raw", 0, "goside.CloseListener", "l", err)
+		return false, hostadapt.Param("sqlite/sqlite.commit_raw", 0, "goside.Commit", "c", err)
 	}
-	r0 := goside3.CloseListener(a0)
-	w54, err := b.out50(r0)
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
 	if err != nil {
-		return false, hostadapt.Returned("goside.CloseListener", err)
+		return false, hostadapt.Param("sqlite/sqlite.commit_raw", 1, "goside.Commit", "depth", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.commit_raw", 2, "goside.Commit", "token", err)
+	}
+	r0 := goside3.Commit(a0, a1, a2)
+	w54, err := b.out48(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Commit", err)
 	}
 	s.R[0] = w54
 	return true, nil
 }
 
-// fn55Regs is postgres/postgres.close_raw over slots.
-func (b *nomiHostBound) fn55Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/postgres.close_raw", &err)
-	a0, err := b.in47(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.close_raw", 0, "goside.Close", "s", err)
-	}
-	r0 := goside3.Close(a0)
-	w56, err := b.out50(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Close", err)
-	}
-	s.R[0] = w56
-	return true, nil
-}
-
-// fn57Regs is postgres/postgres.commit_raw over slots.
-func (b *nomiHostBound) fn57Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/postgres.commit_raw", &err)
-	a0, err := b.in47(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.commit_raw", 0, "goside.Commit", "s", err)
-	}
-	r0 := goside3.Commit(fr.Context(), a0)
-	w58, err := b.out50(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Commit", err)
-	}
-	s.R[0] = w58
-	return true, nil
-}
-
-// fn59Regs is postgres/postgres.connect_raw over slots.
-func (b *nomiHostBound) fn59Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/postgres.connect_raw", &err)
-	a0 := string(s.S[0])
-	r0, e := goside3.Connect(fr.Context(), a0)
-	if e != nil {
-		rec := b.d9.NewVariant(1)
-		rec.S[0] = e.Error()
-		s.R[0] = rec
-		return false, nil
-	}
-	w60, err := b.out48(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Connect", err)
-	}
-	s.R[0] = w60
-	return true, nil
-}
-
-// in65 reads a Item as Go goside3.Item.
-func (b *nomiHostBound) in65(fr *rt.Frame, v rt.Value) (out goside3.Item, err error) {
-	r, err := hostadapt.Record(v, "postgres.Item")
-	if err != nil {
-		return out, err
-	}
-	{
-		x, err := hostadapt.IntValueField(r, b.d11, 0, 0, "kind")
-		if err != nil {
-			return out, err
-		}
-		y, err := hostadapt.ToSigned[int64](x, "int64")
-		if err != nil {
-			return out, fmt.Errorf("field %q: %w", "kind", err)
-		}
-		out.Kind = y
-	}
-	{
-		x, err := hostadapt.IntValueField(r, b.d11, 1, 1, "int")
-		if err != nil {
-			return out, err
-		}
-		y, err := hostadapt.ToSigned[int64](x, "int64")
-		if err != nil {
-			return out, fmt.Errorf("field %q: %w", "int", err)
-		}
-		out.Int = y
-	}
-	{
-		x, err := hostadapt.FloatField(r, b.d11, 2, 2, "float")
-		if err != nil {
-			return out, err
-		}
-		out.Float = float64(x)
-	}
-	{
-		x, err := hostadapt.StringField(r, b.d11, 3, 0, "text")
-		if err != nil {
-			return out, err
-		}
-		out.Text = string(x)
-	}
-	{
-		x, err := hostadapt.BytesField(r, b.d11, 4, 1, "bytes")
-		if err != nil {
-			return out, err
-		}
-		out.Bytes = []uint8(x)
-	}
-	return out, nil
-}
-
-// in64 reads a List<Item> as Go []goside3.Item.
-func (b *nomiHostBound) in64(fr *rt.Frame, v rt.Value) (out []goside3.Item, err error) {
-	xs, err := hostadapt.List(v)
-	if err != nil {
-		return out, err
-	}
-	out = make([]goside3.Item, 0, hostadapt.Len(xs))
-	i := 0
-	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in65(fr, c.Head)
-		if err != nil {
-			return nil, fmt.Errorf("index %d: %w", i, err)
-		}
-		out = append(out, e)
-		i++
-	}
-	return out, nil
-}
-
-// in63 reads a Cell as Go goside3.Cell.
-func (b *nomiHostBound) in63(fr *rt.Frame, v rt.Value) (out goside3.Cell, err error) {
-	r, err := hostadapt.Record(v, "postgres.Cell")
+// in57 reads a Cell as Go goside3.Cell.
+func (b *nomiHostBound) in57(fr *rt.Frame, v rt.Value) (out goside3.Cell, err error) {
+	r, err := hostadapt.Record(v, "sqlite.Cell")
 	if err != nil {
 		return out, err
 	}
@@ -1346,22 +1088,11 @@ func (b *nomiHostBound) in63(fr *rt.Frame, v rt.Value) (out goside3.Cell, err er
 		}
 		out.Bytes = []uint8(x)
 	}
-	{
-		x, err := hostadapt.RefField(r, b.d10, 5, 0, "items")
-		if err != nil {
-			return out, err
-		}
-		y, err := b.in64(fr, x)
-		if err != nil {
-			return out, fmt.Errorf("field %q: %w", "items", err)
-		}
-		out.Items = y
-	}
 	return out, nil
 }
 
-// in62 reads a List<Cell> as Go []goside3.Cell.
-func (b *nomiHostBound) in62(fr *rt.Frame, v rt.Value) (out []goside3.Cell, err error) {
+// in56 reads a List<Cell> as Go []goside3.Cell.
+func (b *nomiHostBound) in56(fr *rt.Frame, v rt.Value) (out []goside3.Cell, err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -1369,7 +1100,7 @@ func (b *nomiHostBound) in62(fr *rt.Frame, v rt.Value) (out []goside3.Cell, err 
 	out = make([]goside3.Cell, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in63(fr, c.Head)
+		e, err := b.in57(fr, c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -1379,51 +1110,22 @@ func (b *nomiHostBound) in62(fr *rt.Frame, v rt.Value) (out []goside3.Cell, err 
 	return out, nil
 }
 
-// out72 builds a Item from Go goside3.Item.
-func (b *nomiHostBound) out72(v goside3.Item) (rt.Value, error) {
-	r := b.d11.New()
-	r.SetIntSlot(0, rt.Value(int64(v.Kind)))
-	r.SetIntSlot(1, rt.Value(int64(v.Int)))
-	r.W[2] = rt.FloatWord(float64(v.Float))
-	r.S[0] = string(v.Text)
-	r.S[1] = string(rt.Bytes(v.Bytes))
-	return r, nil
-}
-
-// out71 builds a List<Item> from Go []goside3.Item.
-func (b *nomiHostBound) out71(v []goside3.Item) (rt.Value, error) {
-	var xs *rt.List[any]
-	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out72(v[i])
-		if err != nil {
-			return nil, fmt.Errorf("index %d: %w", i, err)
-		}
-		xs = rt.Cons[any](x, xs)
-	}
-	return xs, nil
-}
-
-// out70 builds a Cell from Go goside3.Cell.
-func (b *nomiHostBound) out70(v goside3.Cell) (rt.Value, error) {
+// out63 builds a Cell from Go goside3.Cell.
+func (b *nomiHostBound) out63(v goside3.Cell) (rt.Value, error) {
 	r := b.d10.New()
 	r.SetIntSlot(0, rt.Value(int64(v.Kind)))
 	r.SetIntSlot(1, rt.Value(int64(v.Int)))
 	r.W[2] = rt.FloatWord(float64(v.Float))
 	r.S[0] = string(v.Text)
 	r.S[1] = string(rt.Bytes(v.Bytes))
-	w73, err := b.out71(v.Items)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "items", err)
-	}
-	r.R[0] = w73
 	return r, nil
 }
 
-// out69 builds a List<Cell> from Go []goside3.Cell.
-func (b *nomiHostBound) out69(v []goside3.Cell) (rt.Value, error) {
+// out62 builds a List<Cell> from Go []goside3.Cell.
+func (b *nomiHostBound) out62(v []goside3.Cell) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out70(v[i])
+		x, err := b.out63(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -1432,24 +1134,29 @@ func (b *nomiHostBound) out69(v []goside3.Cell) (rt.Value, error) {
 	return xs, nil
 }
 
-// out67 builds a RawRow from Go goside3.Row.
-func (b *nomiHostBound) out67(v goside3.Row) (rt.Value, error) {
-	r := b.d12.New()
-	w68, err := b.out33(v.Columns)
+// out59 builds a RawRow from Go goside3.Row.
+func (b *nomiHostBound) out59(v goside3.Row) (rt.Value, error) {
+	r := b.d11.New()
+	w60, err := b.out40(v.Columns)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "columns", err)
 	}
-	r.R[0] = w68
-	w74, err := b.out69(v.Cells)
+	r.R[0] = w60
+	w61, err := b.out40(v.Types)
+	if err != nil {
+		return nil, fmt.Errorf("field %q: %w", "types", err)
+	}
+	r.R[1] = w61
+	w64, err := b.out62(v.Cells)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "cells", err)
 	}
-	r.R[1] = w74
+	r.R[2] = w64
 	return r, nil
 }
 
-// in75 reads a Bool as Go bool.
-func (b *nomiHostBound) in75(fr *rt.Frame, v rt.Value) (out bool, err error) {
+// in65 reads a Bool as Go bool.
+func (b *nomiHostBound) in65(fr *rt.Frame, v rt.Value) (out bool, err error) {
 	x, ok := v.(bool)
 	if !ok {
 		return out, hostadapt.Want("Bool", v)
@@ -1457,13 +1164,13 @@ func (b *nomiHostBound) in75(fr *rt.Frame, v rt.Value) (out bool, err error) {
 	return bool(x), nil
 }
 
-// in66 reads a (RawRow) -> Bool as Go func(goside3.Row) bool.
-func (b *nomiHostBound) in66(fr *rt.Frame, v rt.Value) (out func(goside3.Row) bool, err error) {
+// in58 reads a (RawRow) -> Bool as Go func(goside3.Row) bool.
+func (b *nomiHostBound) in58(fr *rt.Frame, v rt.Value) (out func(goside3.Row) bool, err error) {
 	if v == nil {
 		return out, fmt.Errorf("expected a function, got nil")
 	}
 	return func(p0 goside3.Row) bool {
-		x0, err := b.out67(p0)
+		x0, err := b.out59(p0)
 		if err != nil {
 			panic(fmt.Sprintf("Nomi callback arg 0: %v", err))
 		}
@@ -1471,7 +1178,7 @@ func (b *nomiHostBound) in66(fr *rt.Frame, v rt.Value) (out func(goside3.Row) bo
 		if err != nil {
 			panic(hostadapt.CallbackFailure(err, "func(goside.Row) bool"))
 		}
-		y, err := b.in75(fr, res)
+		y, err := b.in65(fr, res)
 		if err != nil {
 			panic(hostadapt.CallbackFailure(err, "func(goside.Row) bool"))
 		}
@@ -1479,700 +1186,10 @@ func (b *nomiHostBound) in66(fr *rt.Frame, v rt.Value) (out func(goside3.Row) bo
 	}, nil
 }
 
-// fn61Regs is postgres/postgres.each_row_raw over slots.
-func (b *nomiHostBound) fn61Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/postgres.each_row_raw", &err)
-	a0, err := b.in47(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.each_row_raw", 0, "goside.EachRow", "s", err)
-	}
-	a1, err := b.in26(fr, s.R[1])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.each_row_raw", 1, "goside.EachRow", "parts", err)
-	}
-	a2, err := b.in62(fr, s.R[2])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.each_row_raw", 2, "goside.EachRow", "params", err)
-	}
-	a3, err := b.in66(fr, s.R[3])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.each_row_raw", 3, "goside.EachRow", "f", err)
-	}
-	r0 := goside3.EachRow(fr.Context(), a0, a1, a2, a3)
-	w76, err := b.out50(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.EachRow", err)
-	}
-	s.R[0] = w76
-	return true, nil
-}
-
-// out80 builds a List<List<Cell>> from Go [][]goside3.Cell.
-func (b *nomiHostBound) out80(v [][]goside3.Cell) (rt.Value, error) {
-	var xs *rt.List[any]
-	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out69(v[i])
-		if err != nil {
-			return nil, fmt.Errorf("index %d: %w", i, err)
-		}
-		xs = rt.Cons[any](x, xs)
-	}
-	return xs, nil
-}
-
-// out78 builds a Answer from Go goside3.Answer.
-func (b *nomiHostBound) out78(v goside3.Answer) (rt.Value, error) {
-	r := b.d13.New()
-	w79, err := b.out33(v.Columns)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "columns", err)
-	}
-	r.R[0] = w79
-	w81, err := b.out80(v.Rows)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "rows", err)
-	}
-	r.R[1] = w81
-	r.SetIntSlot(0, rt.Value(int64(v.Changed)))
-	w82, err := b.out50(v.Failure)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "failure", err)
-	}
-	r.R[2] = w82
-	return r, nil
-}
-
-// fn77Regs is postgres/postgres.exec_raw over slots.
-func (b *nomiHostBound) fn77Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/postgres.exec_raw", &err)
-	a0, err := b.in47(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.exec_raw", 0, "goside.Exec", "s", err)
-	}
-	a1, err := b.in26(fr, s.R[1])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.exec_raw", 1, "goside.Exec", "parts", err)
-	}
-	a2, err := b.in62(fr, s.R[2])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.exec_raw", 2, "goside.Exec", "params", err)
-	}
-	r0 := goside3.Exec(fr.Context(), a0, a1, a2)
-	w83, err := b.out78(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Exec", err)
-	}
-	s.R[0] = w83
-	return true, nil
-}
-
-// out85 builds a ListenHandle from Go *goside3.Listener.
-func (b *nomiHostBound) out85(v *goside3.Listener) (rt.Value, error) {
-	return rt.HostHandle{TypeName: "postgres.ListenHandle", Value: v}, nil
-}
-
-// fn84Regs is postgres/postgres.listen_raw over slots.
-func (b *nomiHostBound) fn84Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/postgres.listen_raw", &err)
-	a0 := string(s.S[0])
-	a1 := string(s.S[1])
-	r0, e := goside3.Listen(fr.Context(), a0, a1)
-	if e != nil {
-		rec := b.d9.NewVariant(1)
-		rec.S[0] = e.Error()
-		s.R[0] = rec
-		return false, nil
-	}
-	w86, err := b.out85(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Listen", err)
-	}
-	s.R[0] = w86
-	return true, nil
-}
-
-// fn87Regs is postgres/postgres.listener_closed_raw over slots.
-func (b *nomiHostBound) fn87Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/postgres.listener_closed_raw", &err)
-	a0, err := b.in53(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.listener_closed_raw", 0, "goside.IsClosed", "l", err)
-	}
-	r0 := goside3.IsClosed(a0)
-	s.W[0] = rt.BoolWord(bool(r0))
-	return true, nil
-}
-
-// fn88Regs is postgres/postgres.listener_received_raw over slots.
-func (b *nomiHostBound) fn88Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/postgres.listener_received_raw", &err)
-	a0, err := b.in53(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.listener_received_raw", 0, "goside.Received", "l", err)
-	}
-	r0 := goside3.Received(a0)
-	s.SetInt64(0, int64(r0))
-	return true, nil
-}
-
-// fn89Regs is postgres/postgres.listener_waiting_raw over slots.
-func (b *nomiHostBound) fn89Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/postgres.listener_waiting_raw", &err)
-	a0, err := b.in53(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.listener_waiting_raw", 0, "goside.Waiting", "l", err)
-	}
-	r0 := goside3.Waiting(a0)
-	s.W[0] = rt.BoolWord(bool(r0))
-	return true, nil
-}
-
-// fn90Regs is postgres/postgres.ping_raw over slots.
-func (b *nomiHostBound) fn90Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/postgres.ping_raw", &err)
-	a0, err := b.in47(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.ping_raw", 0, "goside.Ping", "s", err)
-	}
-	r0 := goside3.Ping(fr.Context(), a0)
-	w91, err := b.out50(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Ping", err)
-	}
-	s.R[0] = w91
-	return true, nil
-}
-
-// fn92Regs is postgres/postgres.pool_raw over slots.
-func (b *nomiHostBound) fn92Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/postgres.pool_raw", &err)
-	a0 := string(s.S[0])
-	r0 := goside3.Pool(a0)
-	w93, err := b.out48(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Pool", err)
-	}
-	s.R[0] = w93
-	return true, nil
-}
-
-// fn94Regs is postgres/postgres.rollback_raw over slots.
-func (b *nomiHostBound) fn94Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/postgres.rollback_raw", &err)
-	a0, err := b.in47(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.rollback_raw", 0, "goside.Rollback", "s", err)
-	}
-	r0 := goside3.Rollback(fr.Context(), a0)
-	w95, err := b.out50(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Rollback", err)
-	}
-	s.R[0] = w95
-	return true, nil
-}
-
-// fn96Regs is postgres/postgres.run_raw over slots.
-func (b *nomiHostBound) fn96Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/postgres.run_raw", &err)
-	a0, err := b.in47(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.run_raw", 0, "goside.Run", "s", err)
-	}
-	a1, err := b.in26(fr, s.R[1])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.run_raw", 1, "goside.Run", "parts", err)
-	}
-	a2, err := b.in62(fr, s.R[2])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.run_raw", 2, "goside.Run", "params", err)
-	}
-	r0 := goside3.Run(fr.Context(), a0, a1, a2)
-	w97, err := b.out78(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Run", err)
-	}
-	s.R[0] = w97
-	return true, nil
-}
-
-// fn98Regs is postgres/postgres.scratch_raw over slots.
-func (b *nomiHostBound) fn98Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/postgres.scratch_raw", &err)
-	r0, e := goside3.Scratch(fr.Context())
-	if e != nil {
-		rec := b.d14.NewVariant(1)
-		rec.S[0] = e.Error()
-		s.R[0] = rec
-		return false, nil
-	}
-	s.S[0] = string(r0)
-	return true, nil
-}
-
-// out100 builds a Notice from Go goside3.Notice.
-func (b *nomiHostBound) out100(v goside3.Notice) (rt.Value, error) {
-	r := b.d15.New()
-	r.S[0] = string(v.Channel)
-	r.S[1] = string(v.Payload)
-	w101, err := b.out50(v.Failure)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "failure", err)
-	}
-	r.R[0] = w101
-	return r, nil
-}
-
-// fn99Regs is postgres/postgres.wait_raw over slots.
-func (b *nomiHostBound) fn99Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("postgres/postgres.wait_raw", &err)
-	a0, err := b.in53(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("postgres/postgres.wait_raw", 0, "goside.Wait", "l", err)
-	}
-	r0 := goside3.Wait(fr.Context(), a0)
-	w102, err := b.out100(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Wait", err)
-	}
-	s.R[0] = w102
-	return true, nil
-}
-
-// in105 reads a Migration as Go goside4.Migration.
-func (b *nomiHostBound) in105(fr *rt.Frame, v rt.Value) (out goside4.Migration, err error) {
-	r, err := hostadapt.Record(v, "describe.Migration")
-	if err != nil {
-		return out, err
-	}
-	{
-		x, err := hostadapt.StringField(r, b.d2, 0, 0, "path")
-		if err != nil {
-			return out, err
-		}
-		out.Path = string(x)
-	}
-	{
-		x, err := hostadapt.StringField(r, b.d2, 1, 1, "text")
-		if err != nil {
-			return out, err
-		}
-		out.Text = string(x)
-	}
-	return out, nil
-}
-
-// in104 reads a List<Migration> as Go []goside4.Migration.
-func (b *nomiHostBound) in104(fr *rt.Frame, v rt.Value) (out []goside4.Migration, err error) {
-	xs, err := hostadapt.List(v)
-	if err != nil {
-		return out, err
-	}
-	out = make([]goside4.Migration, 0, hostadapt.Len(xs))
-	i := 0
-	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in105(fr, c.Head)
-		if err != nil {
-			return nil, fmt.Errorf("index %d: %w", i, err)
-		}
-		out = append(out, e)
-		i++
-	}
-	return out, nil
-}
-
-// out110 builds a TableColumn from Go goside4.TableColumn.
-func (b *nomiHostBound) out110(v goside4.TableColumn) (rt.Value, error) {
-	r := b.d17.New()
-	r.S[0] = string(v.Name)
-	r.S[1] = string(v.Declared)
-	r.W[0] = rt.BoolWord(bool(v.NotNull))
-	r.W[1] = rt.BoolWord(bool(v.PrimaryKey))
-	r.W[2] = rt.BoolWord(bool(v.HasDefault))
-	r.S[2] = string(v.Migration)
-	return r, nil
-}
-
-// out109 builds a List<TableColumn> from Go []goside4.TableColumn.
-func (b *nomiHostBound) out109(v []goside4.TableColumn) (rt.Value, error) {
-	var xs *rt.List[any]
-	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out110(v[i])
-		if err != nil {
-			return nil, fmt.Errorf("index %d: %w", i, err)
-		}
-		xs = rt.Cons[any](x, xs)
-	}
-	return xs, nil
-}
-
-// out108 builds a Table from Go goside4.Table.
-func (b *nomiHostBound) out108(v goside4.Table) (rt.Value, error) {
-	r := b.d16.New()
-	r.S[0] = string(v.Name)
-	r.S[1] = string(v.Sql)
-	w111, err := b.out109(v.Columns)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "columns", err)
-	}
-	r.R[0] = w111
-	r.S[2] = string(v.Migration)
-	return r, nil
-}
-
-// out107 builds a List<Table> from Go []goside4.Table.
-func (b *nomiHostBound) out107(v []goside4.Table) (rt.Value, error) {
-	var xs *rt.List[any]
-	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out108(v[i])
-		if err != nil {
-			return nil, fmt.Errorf("index %d: %w", i, err)
-		}
-		xs = rt.Cons[any](x, xs)
-	}
-	return xs, nil
-}
-
-// out116 builds a Column from Go goside4.Column.
-func (b *nomiHostBound) out116(v goside4.Column) (rt.Value, error) {
-	r := b.d19.New()
-	r.S[0] = string(v.Name)
-	r.S[1] = string(v.Declared)
-	r.S[2] = string(v.Table)
-	r.S[3] = string(v.Origin)
-	r.W[0] = rt.BoolWord(bool(v.NotNull))
-	return r, nil
-}
-
-// out115 builds a List<Column> from Go []goside4.Column.
-func (b *nomiHostBound) out115(v []goside4.Column) (rt.Value, error) {
-	var xs *rt.List[any]
-	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out116(v[i])
-		if err != nil {
-			return nil, fmt.Errorf("index %d: %w", i, err)
-		}
-		xs = rt.Cons[any](x, xs)
-	}
-	return xs, nil
-}
-
-// out114 builds a Statement from Go goside4.Statement.
-func (b *nomiHostBound) out114(v goside4.Statement) (rt.Value, error) {
-	r := b.d18.New()
-	w117, err := b.out115(v.Columns)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "columns", err)
-	}
-	r.R[0] = w117
-	r.SetIntSlot(0, rt.Value(int64(v.Params)))
-	w118, err := b.out33(v.Plan)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "plan", err)
-	}
-	r.R[1] = w118
-	r.S[0] = string(v.Error)
-	r.SetIntSlot(1, rt.Value(int64(v.Offset)))
-	return r, nil
-}
-
-// out113 builds a List<Statement> from Go []goside4.Statement.
-func (b *nomiHostBound) out113(v []goside4.Statement) (rt.Value, error) {
-	var xs *rt.List[any]
-	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out114(v[i])
-		if err != nil {
-			return nil, fmt.Errorf("index %d: %w", i, err)
-		}
-		xs = rt.Cons[any](x, xs)
-	}
-	return xs, nil
-}
-
-// out106 builds a Description from Go goside4.Description.
-func (b *nomiHostBound) out106(v goside4.Description) (rt.Value, error) {
-	r := b.d3.New()
-	w112, err := b.out107(v.Tables)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "tables", err)
-	}
-	r.R[0] = w112
-	w119, err := b.out113(v.Statements)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "statements", err)
-	}
-	r.R[1] = w119
-	r.S[0] = string(v.Error)
-	r.S[1] = string(v.Migration)
-	r.SetIntSlot(0, rt.Value(int64(v.Offset)))
-	return r, nil
-}
-
-// fn103Regs is sqlite/describe.describe over slots.
-func (b *nomiHostBound) fn103Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("sqlite/describe.describe", &err)
-	a0, err := b.in104(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("sqlite/describe.describe", 0, "goside.Describe", "migrations", err)
-	}
-	a1, err := b.in26(fr, s.R[1])
-	if err != nil {
-		return false, hostadapt.Param("sqlite/describe.describe", 1, "goside.Describe", "statements", err)
-	}
-	r0 := goside4.Describe(a0, a1)
-	w120, err := b.out106(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Describe", err)
-	}
-	s.R[0] = w120
-	return true, nil
-}
-
-// in122 reads a Handle as Go *goside4.Conn.
-func (b *nomiHostBound) in122(fr *rt.Frame, v rt.Value) (out *goside4.Conn, err error) {
-	h, err := hostadapt.Handle(v, "sqlite.Handle")
-	if err != nil {
-		return out, err
-	}
-	p, ok := h.(*goside4.Conn)
-	if !ok {
-		return out, fmt.Errorf("sqlite.Handle handle holds %T, not *goside4.Conn", h)
-	}
-	return p, nil
-}
-
-// out124 builds a Failure from Go goside4.Failure.
-func (b *nomiHostBound) out124(v goside4.Failure) (rt.Value, error) {
-	r := b.d21.New()
-	r.SetIntSlot(0, rt.Value(int64(v.Kind)))
-	r.S[0] = string(v.Code)
-	r.S[1] = string(v.Message)
-	r.SetIntSlot(1, rt.Value(int64(v.Constraint)))
-	r.S[2] = string(v.Name)
-	r.S[3] = string(v.Table)
-	r.S[4] = string(v.Column)
-	return r, nil
-}
-
-// out123 builds a Level from Go goside4.Level.
-func (b *nomiHostBound) out123(v goside4.Level) (rt.Value, error) {
-	r := b.d20.New()
-	r.SetIntSlot(0, rt.Value(int64(v.Depth)))
-	r.SetIntSlot(1, rt.Value(int64(v.Token)))
-	w125, err := b.out124(v.Failure)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "failure", err)
-	}
-	r.R[0] = w125
-	return r, nil
-}
-
-// fn121Regs is sqlite/sqlite.begin_raw over slots.
-func (b *nomiHostBound) fn121Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("sqlite/sqlite.begin_raw", &err)
-	a0, err := b.in122(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("sqlite/sqlite.begin_raw", 0, "goside.Begin", "c", err)
-	}
-	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
-	if err != nil {
-		return false, hostadapt.Param("sqlite/sqlite.begin_raw", 1, "goside.Begin", "depth", err)
-	}
-	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
-	if err != nil {
-		return false, hostadapt.Param("sqlite/sqlite.begin_raw", 2, "goside.Begin", "token", err)
-	}
-	r0 := goside4.Begin(fr.Context(), a0, a1, a2)
-	w126, err := b.out123(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Begin", err)
-	}
-	s.R[0] = w126
-	return true, nil
-}
-
-// fn127Regs is sqlite/sqlite.close_raw over slots.
-func (b *nomiHostBound) fn127Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("sqlite/sqlite.close_raw", &err)
-	a0, err := b.in122(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("sqlite/sqlite.close_raw", 0, "goside.Close", "c", err)
-	}
-	r0 := goside4.Close(a0)
-	w128, err := b.out124(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Close", err)
-	}
-	s.R[0] = w128
-	return true, nil
-}
-
-// fn129Regs is sqlite/sqlite.commit_raw over slots.
-func (b *nomiHostBound) fn129Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("sqlite/sqlite.commit_raw", &err)
-	a0, err := b.in122(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("sqlite/sqlite.commit_raw", 0, "goside.Commit", "c", err)
-	}
-	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
-	if err != nil {
-		return false, hostadapt.Param("sqlite/sqlite.commit_raw", 1, "goside.Commit", "depth", err)
-	}
-	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
-	if err != nil {
-		return false, hostadapt.Param("sqlite/sqlite.commit_raw", 2, "goside.Commit", "token", err)
-	}
-	r0 := goside4.Commit(a0, a1, a2)
-	w130, err := b.out124(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Commit", err)
-	}
-	s.R[0] = w130
-	return true, nil
-}
-
-// in133 reads a Cell as Go goside4.Cell.
-func (b *nomiHostBound) in133(fr *rt.Frame, v rt.Value) (out goside4.Cell, err error) {
-	r, err := hostadapt.Record(v, "sqlite.Cell")
-	if err != nil {
-		return out, err
-	}
-	{
-		x, err := hostadapt.IntValueField(r, b.d22, 0, 0, "kind")
-		if err != nil {
-			return out, err
-		}
-		y, err := hostadapt.ToSigned[int64](x, "int64")
-		if err != nil {
-			return out, fmt.Errorf("field %q: %w", "kind", err)
-		}
-		out.Kind = y
-	}
-	{
-		x, err := hostadapt.IntValueField(r, b.d22, 1, 1, "int")
-		if err != nil {
-			return out, err
-		}
-		y, err := hostadapt.ToSigned[int64](x, "int64")
-		if err != nil {
-			return out, fmt.Errorf("field %q: %w", "int", err)
-		}
-		out.Int = y
-	}
-	{
-		x, err := hostadapt.FloatField(r, b.d22, 2, 2, "float")
-		if err != nil {
-			return out, err
-		}
-		out.Float = float64(x)
-	}
-	{
-		x, err := hostadapt.StringField(r, b.d22, 3, 0, "text")
-		if err != nil {
-			return out, err
-		}
-		out.Text = string(x)
-	}
-	{
-		x, err := hostadapt.BytesField(r, b.d22, 4, 1, "bytes")
-		if err != nil {
-			return out, err
-		}
-		out.Bytes = []uint8(x)
-	}
-	return out, nil
-}
-
-// in132 reads a List<Cell> as Go []goside4.Cell.
-func (b *nomiHostBound) in132(fr *rt.Frame, v rt.Value) (out []goside4.Cell, err error) {
-	xs, err := hostadapt.List(v)
-	if err != nil {
-		return out, err
-	}
-	out = make([]goside4.Cell, 0, hostadapt.Len(xs))
-	i := 0
-	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in133(fr, c.Head)
-		if err != nil {
-			return nil, fmt.Errorf("index %d: %w", i, err)
-		}
-		out = append(out, e)
-		i++
-	}
-	return out, nil
-}
-
-// out139 builds a Cell from Go goside4.Cell.
-func (b *nomiHostBound) out139(v goside4.Cell) (rt.Value, error) {
-	r := b.d22.New()
-	r.SetIntSlot(0, rt.Value(int64(v.Kind)))
-	r.SetIntSlot(1, rt.Value(int64(v.Int)))
-	r.W[2] = rt.FloatWord(float64(v.Float))
-	r.S[0] = string(v.Text)
-	r.S[1] = string(rt.Bytes(v.Bytes))
-	return r, nil
-}
-
-// out138 builds a List<Cell> from Go []goside4.Cell.
-func (b *nomiHostBound) out138(v []goside4.Cell) (rt.Value, error) {
-	var xs *rt.List[any]
-	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out139(v[i])
-		if err != nil {
-			return nil, fmt.Errorf("index %d: %w", i, err)
-		}
-		xs = rt.Cons[any](x, xs)
-	}
-	return xs, nil
-}
-
-// out135 builds a RawRow from Go goside4.Row.
-func (b *nomiHostBound) out135(v goside4.Row) (rt.Value, error) {
-	r := b.d23.New()
-	w136, err := b.out33(v.Columns)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "columns", err)
-	}
-	r.R[0] = w136
-	w137, err := b.out33(v.Types)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "types", err)
-	}
-	r.R[1] = w137
-	w140, err := b.out138(v.Cells)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "cells", err)
-	}
-	r.R[2] = w140
-	return r, nil
-}
-
-// in134 reads a (RawRow) -> Bool as Go func(goside4.Row) bool.
-func (b *nomiHostBound) in134(fr *rt.Frame, v rt.Value) (out func(goside4.Row) bool, err error) {
-	if v == nil {
-		return out, fmt.Errorf("expected a function, got nil")
-	}
-	return func(p0 goside4.Row) bool {
-		x0, err := b.out135(p0)
-		if err != nil {
-			panic(fmt.Sprintf("Nomi callback arg 0: %v", err))
-		}
-		res, err := b.env.Call(fr, v, []rt.Value{x0})
-		if err != nil {
-			panic(hostadapt.CallbackFailure(err, "func(goside.Row) bool"))
-		}
-		y, err := b.in75(fr, res)
-		if err != nil {
-			panic(hostadapt.CallbackFailure(err, "func(goside.Row) bool"))
-		}
-		return y
-	}, nil
-}
-
-// fn131Regs is sqlite/sqlite.each_row_raw over slots.
-func (b *nomiHostBound) fn131Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn55Regs is sqlite/sqlite.each_row_raw over slots.
+func (b *nomiHostBound) fn55Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.each_row_raw", &err)
-	a0, err := b.in122(fr, s.R[0])
+	a0, err := b.in46(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("sqlite/sqlite.each_row_raw", 0, "goside.EachRow", "c", err)
 	}
@@ -2188,28 +1205,28 @@ func (b *nomiHostBound) fn131Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err
 	if err != nil {
 		return false, hostadapt.Param("sqlite/sqlite.each_row_raw", 3, "goside.EachRow", "parts", err)
 	}
-	a4, err := b.in132(fr, s.R[4])
+	a4, err := b.in56(fr, s.R[4])
 	if err != nil {
 		return false, hostadapt.Param("sqlite/sqlite.each_row_raw", 4, "goside.EachRow", "params", err)
 	}
-	a5, err := b.in134(fr, s.R[5])
+	a5, err := b.in58(fr, s.R[5])
 	if err != nil {
 		return false, hostadapt.Param("sqlite/sqlite.each_row_raw", 5, "goside.EachRow", "f", err)
 	}
-	r0 := goside4.EachRow(fr.Context(), a0, a1, a2, a3, a4, a5)
-	w141, err := b.out124(r0)
+	r0 := goside3.EachRow(fr.Context(), a0, a1, a2, a3, a4, a5)
+	w66, err := b.out48(r0)
 	if err != nil {
 		return false, hostadapt.Returned("goside.EachRow", err)
 	}
-	s.R[0] = w141
+	s.R[0] = w66
 	return true, nil
 }
 
-// out146 builds a List<List<Cell>> from Go [][]goside4.Cell.
-func (b *nomiHostBound) out146(v [][]goside4.Cell) (rt.Value, error) {
+// out71 builds a List<List<Cell>> from Go [][]goside3.Cell.
+func (b *nomiHostBound) out71(v [][]goside3.Cell) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out138(v[i])
+		x, err := b.out62(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -2218,37 +1235,37 @@ func (b *nomiHostBound) out146(v [][]goside4.Cell) (rt.Value, error) {
 	return xs, nil
 }
 
-// out143 builds a Answer from Go goside4.Answer.
-func (b *nomiHostBound) out143(v goside4.Answer) (rt.Value, error) {
-	r := b.d24.New()
-	w144, err := b.out33(v.Columns)
+// out68 builds a Answer from Go goside3.Answer.
+func (b *nomiHostBound) out68(v goside3.Answer) (rt.Value, error) {
+	r := b.d12.New()
+	w69, err := b.out40(v.Columns)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "columns", err)
 	}
-	r.R[0] = w144
-	w145, err := b.out33(v.Types)
+	r.R[0] = w69
+	w70, err := b.out40(v.Types)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "types", err)
 	}
-	r.R[1] = w145
-	w147, err := b.out146(v.Rows)
+	r.R[1] = w70
+	w72, err := b.out71(v.Rows)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "rows", err)
 	}
-	r.R[2] = w147
+	r.R[2] = w72
 	r.SetIntSlot(0, rt.Value(int64(v.Changed)))
-	w148, err := b.out124(v.Failure)
+	w73, err := b.out48(v.Failure)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "failure", err)
 	}
-	r.R[3] = w148
+	r.R[3] = w73
 	return r, nil
 }
 
-// fn142Regs is sqlite/sqlite.exec_raw over slots.
-func (b *nomiHostBound) fn142Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn67Regs is sqlite/sqlite.exec_raw over slots.
+func (b *nomiHostBound) fn67Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.exec_raw", &err)
-	a0, err := b.in122(fr, s.R[0])
+	a0, err := b.in46(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("sqlite/sqlite.exec_raw", 0, "goside.Exec", "c", err)
 	}
@@ -2264,47 +1281,47 @@ func (b *nomiHostBound) fn142Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err
 	if err != nil {
 		return false, hostadapt.Param("sqlite/sqlite.exec_raw", 3, "goside.Exec", "parts", err)
 	}
-	a4, err := b.in132(fr, s.R[4])
+	a4, err := b.in56(fr, s.R[4])
 	if err != nil {
 		return false, hostadapt.Param("sqlite/sqlite.exec_raw", 4, "goside.Exec", "params", err)
 	}
-	r0 := goside4.Exec(fr.Context(), a0, a1, a2, a3, a4)
-	w149, err := b.out143(r0)
+	r0 := goside3.Exec(fr.Context(), a0, a1, a2, a3, a4)
+	w74, err := b.out68(r0)
 	if err != nil {
 		return false, hostadapt.Returned("goside.Exec", err)
 	}
-	s.R[0] = w149
+	s.R[0] = w74
 	return true, nil
 }
 
-// out151 builds a Handle from Go *goside4.Conn.
-func (b *nomiHostBound) out151(v *goside4.Conn) (rt.Value, error) {
+// out76 builds a Handle from Go *goside3.Conn.
+func (b *nomiHostBound) out76(v *goside3.Conn) (rt.Value, error) {
 	return rt.HostHandle{TypeName: "sqlite.Handle", Value: v}, nil
 }
 
-// fn150Regs is sqlite/sqlite.open_raw over slots.
-func (b *nomiHostBound) fn150Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn75Regs is sqlite/sqlite.open_raw over slots.
+func (b *nomiHostBound) fn75Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.open_raw", &err)
 	a0 := string(s.S[0])
-	r0, e := goside4.Open(a0)
+	r0, e := goside3.Open(a0)
 	if e != nil {
-		rec := b.d9.NewVariant(1)
+		rec := b.d13.NewVariant(1)
 		rec.S[0] = e.Error()
 		s.R[0] = rec
 		return false, nil
 	}
-	w152, err := b.out151(r0)
+	w77, err := b.out76(r0)
 	if err != nil {
 		return false, hostadapt.Returned("goside.Open", err)
 	}
-	s.R[0] = w152
+	s.R[0] = w77
 	return true, nil
 }
 
-// fn153Regs is sqlite/sqlite.ping_raw over slots.
-func (b *nomiHostBound) fn153Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn78Regs is sqlite/sqlite.ping_raw over slots.
+func (b *nomiHostBound) fn78Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.ping_raw", &err)
-	a0, err := b.in122(fr, s.R[0])
+	a0, err := b.in46(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("sqlite/sqlite.ping_raw", 0, "goside.Ping", "c", err)
 	}
@@ -2316,19 +1333,19 @@ func (b *nomiHostBound) fn153Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err
 	if err != nil {
 		return false, hostadapt.Param("sqlite/sqlite.ping_raw", 2, "goside.Ping", "token", err)
 	}
-	r0 := goside4.Ping(a0, a1, a2)
-	w154, err := b.out124(r0)
+	r0 := goside3.Ping(a0, a1, a2)
+	w79, err := b.out48(r0)
 	if err != nil {
 		return false, hostadapt.Returned("goside.Ping", err)
 	}
-	s.R[0] = w154
+	s.R[0] = w79
 	return true, nil
 }
 
-// fn155Regs is sqlite/sqlite.rollback_raw over slots.
-func (b *nomiHostBound) fn155Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn80Regs is sqlite/sqlite.rollback_raw over slots.
+func (b *nomiHostBound) fn80Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.rollback_raw", &err)
-	a0, err := b.in122(fr, s.R[0])
+	a0, err := b.in46(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("sqlite/sqlite.rollback_raw", 0, "goside.Rollback", "c", err)
 	}
@@ -2340,19 +1357,19 @@ func (b *nomiHostBound) fn155Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err
 	if err != nil {
 		return false, hostadapt.Param("sqlite/sqlite.rollback_raw", 2, "goside.Rollback", "token", err)
 	}
-	r0 := goside4.Rollback(a0, a1, a2)
-	w156, err := b.out124(r0)
+	r0 := goside3.Rollback(a0, a1, a2)
+	w81, err := b.out48(r0)
 	if err != nil {
 		return false, hostadapt.Returned("goside.Rollback", err)
 	}
-	s.R[0] = w156
+	s.R[0] = w81
 	return true, nil
 }
 
-// fn157Regs is sqlite/sqlite.run_raw over slots.
-func (b *nomiHostBound) fn157Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn82Regs is sqlite/sqlite.run_raw over slots.
+func (b *nomiHostBound) fn82Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.run_raw", &err)
-	a0, err := b.in122(fr, s.R[0])
+	a0, err := b.in46(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("sqlite/sqlite.run_raw", 0, "goside.Run", "c", err)
 	}
@@ -2368,16 +1385,16 @@ func (b *nomiHostBound) fn157Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err
 	if err != nil {
 		return false, hostadapt.Param("sqlite/sqlite.run_raw", 3, "goside.Run", "parts", err)
 	}
-	a4, err := b.in132(fr, s.R[4])
+	a4, err := b.in56(fr, s.R[4])
 	if err != nil {
 		return false, hostadapt.Param("sqlite/sqlite.run_raw", 4, "goside.Run", "params", err)
 	}
-	r0 := goside4.Run(fr.Context(), a0, a1, a2, a3, a4)
-	w158, err := b.out143(r0)
+	r0 := goside3.Run(fr.Context(), a0, a1, a2, a3, a4)
+	w83, err := b.out68(r0)
 	if err != nil {
 		return false, hostadapt.Returned("goside.Run", err)
 	}
-	s.R[0] = w158
+	s.R[0] = w83
 	return true, nil
 }
 
@@ -2453,114 +1470,6 @@ func nomiHostTable(targetPath string) func(*hostadapt.Env) (map[string]hostadapt
 		if f, ok := funcs["markdown/markdown.to_html"]; ok {
 			if k := nomiExternKey(targetPath, "markdown/markdown.to_html", "to_html", "github.com/nomi-language/nomi/lib/markdown/markdown.nomi"); k != "markdown/markdown.to_html" {
 				delete(funcs, "markdown/markdown.to_html")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/describe.describe"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/describe.describe", "describe", "github.com/nomi-language/nomi/lib/sql/postgres/describe.nomi"); k != "postgres/describe.describe" {
-				delete(funcs, "postgres/describe.describe")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/postgres.begin_raw"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/postgres.begin_raw", "begin_raw", "github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi"); k != "postgres/postgres.begin_raw" {
-				delete(funcs, "postgres/postgres.begin_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/postgres.close_listener_raw"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/postgres.close_listener_raw", "close_listener_raw", "github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi"); k != "postgres/postgres.close_listener_raw" {
-				delete(funcs, "postgres/postgres.close_listener_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/postgres.close_raw"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/postgres.close_raw", "close_raw", "github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi"); k != "postgres/postgres.close_raw" {
-				delete(funcs, "postgres/postgres.close_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/postgres.commit_raw"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/postgres.commit_raw", "commit_raw", "github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi"); k != "postgres/postgres.commit_raw" {
-				delete(funcs, "postgres/postgres.commit_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/postgres.connect_raw"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/postgres.connect_raw", "connect_raw", "github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi"); k != "postgres/postgres.connect_raw" {
-				delete(funcs, "postgres/postgres.connect_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/postgres.each_row_raw"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/postgres.each_row_raw", "each_row_raw", "github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi"); k != "postgres/postgres.each_row_raw" {
-				delete(funcs, "postgres/postgres.each_row_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/postgres.exec_raw"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/postgres.exec_raw", "exec_raw", "github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi"); k != "postgres/postgres.exec_raw" {
-				delete(funcs, "postgres/postgres.exec_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/postgres.listen_raw"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/postgres.listen_raw", "listen_raw", "github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi"); k != "postgres/postgres.listen_raw" {
-				delete(funcs, "postgres/postgres.listen_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/postgres.listener_closed_raw"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/postgres.listener_closed_raw", "listener_closed_raw", "github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi"); k != "postgres/postgres.listener_closed_raw" {
-				delete(funcs, "postgres/postgres.listener_closed_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/postgres.listener_received_raw"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/postgres.listener_received_raw", "listener_received_raw", "github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi"); k != "postgres/postgres.listener_received_raw" {
-				delete(funcs, "postgres/postgres.listener_received_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/postgres.listener_waiting_raw"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/postgres.listener_waiting_raw", "listener_waiting_raw", "github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi"); k != "postgres/postgres.listener_waiting_raw" {
-				delete(funcs, "postgres/postgres.listener_waiting_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/postgres.ping_raw"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/postgres.ping_raw", "ping_raw", "github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi"); k != "postgres/postgres.ping_raw" {
-				delete(funcs, "postgres/postgres.ping_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/postgres.pool_raw"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/postgres.pool_raw", "pool_raw", "github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi"); k != "postgres/postgres.pool_raw" {
-				delete(funcs, "postgres/postgres.pool_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/postgres.rollback_raw"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/postgres.rollback_raw", "rollback_raw", "github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi"); k != "postgres/postgres.rollback_raw" {
-				delete(funcs, "postgres/postgres.rollback_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/postgres.run_raw"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/postgres.run_raw", "run_raw", "github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi"); k != "postgres/postgres.run_raw" {
-				delete(funcs, "postgres/postgres.run_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/postgres.scratch_raw"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/postgres.scratch_raw", "scratch_raw", "github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi"); k != "postgres/postgres.scratch_raw" {
-				delete(funcs, "postgres/postgres.scratch_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["postgres/postgres.wait_raw"]; ok {
-			if k := nomiExternKey(targetPath, "postgres/postgres.wait_raw", "wait_raw", "github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi"); k != "postgres/postgres.wait_raw" {
-				delete(funcs, "postgres/postgres.wait_raw")
 				funcs[k] = f
 			}
 		}

@@ -447,13 +447,17 @@
 // when the walk reaches them, so one that comes, goes or changes moves the
 // fingerprint. A body with no linkage name (the case's, a lambda, a cell's
 // initializer) is keyed by its name and file, and a lambda's code is in
-// the sum of each function that makes it too.
+// the sum of each function that makes it too. The same walk selects the
+// cases `nomi test --reaching` runs (Program.SelectReaching): those whose
+// walk reached a function a source line is in (vm.FuncsAt). Such a run
+// loads every file.
 //
-// When a case passes, Test stores its fingerprint, its parts and the cases
-// it counted, in a record of kind "passes" beside the program's
-// (progcache.Entry.Sibling, with no files of its own, so it is read whatever
-// changed and kept, keyed and pruned as the program's record is). The next
-// Test compares. A case whose fingerprint matches is not run, and is
+// When a case passes, Test stores its fingerprint, its parts, the cases it
+// counted and whether it has effects, in a record of kind "passes" beside
+// the program's (progcache.Entry.Sibling, with no files of its own, so it
+// is read whatever changed and kept, keyed and pruned as the program's
+// record is; its header holds passScheme, and one of another scheme reads
+// as none). The next Test compares. A case whose fingerprint matches is not run, and is
 // reported passed with the cases its pass counted (CaseResult.Decided,
 // rt.DecidedUnchanged), when it has no effects: no crossing its declaration
 // does not mark pure (Machine.Effects' sense: output and `dbg`, input, the
@@ -475,10 +479,37 @@
 // forces it itself and sees the value it would have read; only the time it
 // spends forcing it counts against its own limit.
 //
+// A file whose every selected case would be decided unchanged is not
+// loaded: Cache.TestUnchanged reports its cases from the passes record
+// alone, through the reporting Test uses (reportCases), with the names and
+// lines of a parse of the entry file (frontend.SelectTests) and the counts
+// the passes hold. Decoding the kept program's image is most of what a
+// loaded file whose cases are all skipped costs. The record says which
+// program its passes were decided on: the sum of the kept program's record
+// (progcache.Entry.Sum) a program decoded from it carries, and the time
+// limit. A pass is verified when Test decided it, unchanged or passed, on
+// that program under that limit; any other run leaves its fingerprint and
+// clears the mark. A file is answered when the kept program is a hit with
+// that sum, the limit is the run's, and each selected case has a verified
+// pass the policy lets go unrun (pure, or any under RunChanged). That is
+// each case's fingerprint matching by construction: the program is the
+// bytes it was decided on, so its walk answers the same parts; the
+// compiler keys both records and the scheme heads the passes; the locales
+// are nomi.toml's, which the hit says has not changed. A program loaded or
+// relinked marks nothing, so a file is answered from the second run after
+// its program last changed. The effects lists, which Test checks first,
+// are nomi.toml's over the same program, and a kept program is one they
+// allow. In a test binary TestUnchanged also loads the file and decides
+// each case (verifyUnchanged), and panics when one is not unchanged with
+// the counts it answered.
+//
 // A run with no cache runs every case, so the counts and exit status a CI
 // run with an empty cache reports are what they would be without stored
 // passes. `NOMI_DEBUG_ARTIFACT_CACHE=1` says why each case ran: no stored
-// pass, its effects, or the first function whose code changed, came or went.
-// cmd/nomi's TestSkippedCasesWouldPass holds a skipping run to one that runs
-// every case, over corpus and generated projects and a set of edits.
+// pass, its effects, or the first function whose code changed, came or went;
+// and for each file, that it was answered from its passes record, or why
+// not. On the corpus a warm run answers 332 of its 466 test files from
+// their records; 128 have a case with effects and 6 bind Go. cmd/nomi's TestSkippedCasesWouldPass holds a skipping run
+// to one that runs every case, over corpus and generated projects and a set
+// of edits, each also run through the files answered from their records.
 package vmhost

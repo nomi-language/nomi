@@ -1559,96 +1559,41 @@ func (bl *irScalarBuilder) ownOutputKey(sym *analysis.Symbol, key *string) bool 
 	return false
 }
 
-// hostOutputKey is hostOutput once the call is known to be key's.
+// hostOutputKey is hostOutput once the call is known to be key's. The
+// operand of `io.inspect` renders as `dbg`'s does, from the record of the
+// Debug use at its type (stdIfaceCallRecord, debugRender); that of
+// `io.print` and `io.write` as its interpolation `"${x}"` does. The
+// operand is lowered once, and the rendering is built over its value.
 func (bl *irScalarBuilder) hostOutputKey(t *ast.Call, key string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if len(t.Args) != 1 {
 		return no()
 	}
 	src, k, _, ok := bl.lower(t.Args[0])
-	debug := key == inspectKey
-	if ok && debug && k.tag == tagNamed {
-		plan := bl.namedDebugPlan(k)
-		if plan == nil {
-			// A std type whose Debug impl is a `host fn` (Dynamic).
-			plan = bl.stdHostDebugPlan(t.Args[0], src, k)
-		}
-		if plan != nil {
-			// A std body's plan carries the cached declaration's own symbol,
-			// which is what links across modules; a local impl's is interned
-			// here.
-			callee := plan.sym
-			if callee == nil {
-				callee = bl.g.irCalleeSym(plan.token, plan.name)
-			}
-			constructor := ir.NewCall
-			if plan.host {
-				constructor = ir.NewHostCall
-			}
-			r := constructor(bl.g.irNodePos(t), bl.f.NewTemp(), ir.OrdinaryCall, callee, src)
-			bl.b.Append(r)
-			bl.side(r.Dst(), irScalarSide{k: kindString, deferrable: true})
-			c := ir.NewHostCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), bl.g.irCalleeSym(key, key), r.Dst())
-			bl.b.Append(c)
-			bl.side(c.Dst(), irScalarSide{k: kindUnit, deferrable: true})
-			return c.Dst(), kindUnit, false, true
-		}
-	}
-	if ok && !debug && !irScalarLeafKind(k) && !isDecimalKind(k) {
-		// `io.print(xs)` over a container, a record or a tuple renders as
-		// its interpolation `"${xs}"` does.
-		if r, rendered := bl.displayValue(t.Args[0], src, k, bl.g.operandCheckerType(t.Args[0])); rendered {
-			c := ir.NewHostCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), bl.g.irCalleeSym(key, key), r)
-			bl.b.Append(c)
-			bl.side(c.Dst(), irScalarSide{k: kindUnit, deferrable: true})
-			return c.Dst(), kindUnit, false, true
-		}
-	}
-	var impls []ir.DebugImpl
-	nested := false
-	if ok && debug && !irDebugValueKind(k) {
-		impls, nested = bl.nestedDebugImpls(t, k, bl.g.operandCheckerType(t.Args[0]))
-	}
-	if ok && !irScalarLeafKind(k) && !isDecimalKind(k) && !(debug && irDebugValueKind(k)) && !nested {
-		// Any other value renders as `Debug.inspect(x)` or `"${x}"` would:
-		// through the value's own impl, std's instance for a container, or
-		// structurally. The operand is already lowered, so the rendering is
-		// built over it rather than over a second evaluation.
-		var text ir.Temp
-		var rendered bool
-		if debug {
-			text, rendered = bl.debugOver(t.Args[0], src, k, bl.g.operandCheckerType(t.Args[0]))
-		} else {
-			text, rendered = bl.displayValue(t.Args[0], src, k, bl.g.operandCheckerType(t.Args[0]))
-		}
-		if !rendered {
-			return no()
-		}
-		c := ir.NewHostCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), bl.g.irCalleeSym(key, key), text)
-		bl.b.Append(c)
-		bl.side(c.Dst(), irScalarSide{k: kindUnit, deferrable: true})
-		return c.Dst(), kindUnit, false, true
-	}
-	if !ok || (!irScalarLeafKind(k) && !isDecimalKind(k) && !(debug && irDebugValueKind(k)) && !nested) {
+	if !ok {
 		return no()
 	}
-	if debug || k != kindString {
-		var r *ir.Render
-		at := ast.Node(t.Args[0])
-		if debug && len(impls) > 0 {
-			at = t
-			r = ir.NewRenderDebugWith(bl.g.irNodePos(t), bl.f.NewTemp(), src, impls)
-		} else if debug {
-			at = t
-			r = ir.NewRenderDebug(bl.g.irNodePos(t), bl.f.NewTemp(), src)
-		} else {
-			r = ir.NewRenderDisplay(bl.g.irNodePos(at), bl.f.NewTemp(), src)
+	vt := bl.g.operandCheckerType(t.Args[0])
+	text := src
+	switch {
+	case key == inspectKey:
+		var by callRoute
+		if text, by = bl.debugRender(t, ir.OrdinaryCall, src, k, vt, bl.g.stdIfaceCallRecord(stdDebug, "inspect", 1, vt).Callee); by == "" {
+			if text, ok = bl.debugOver(t.Args[0], src, k, vt); !ok {
+				return no()
+			}
 		}
+	case !irScalarLeafKind(k) && !isDecimalKind(k):
+		if text, ok = bl.displayValue(t.Args[0], src, k, vt); !ok {
+			return no()
+		}
+	case k != kindString:
+		r := ir.NewRenderDisplay(bl.g.irNodePos(t.Args[0]), bl.f.NewTemp(), src)
 		bl.b.Append(r)
 		bl.side(r.Dst(), irScalarSide{k: kindString})
-		src = r.Dst()
+		text = r.Dst()
 	}
-	c := ir.NewHostCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), bl.g.irCalleeSym(key, key), src)
+	c := ir.NewHostCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), bl.g.irCalleeSym(key, key), text)
 	bl.b.Append(c)
 	bl.side(c.Dst(), irScalarSide{k: kindUnit, deferrable: true})
 	return c.Dst(), kindUnit, false, true
@@ -1672,7 +1617,7 @@ func (bl *irScalarBuilder) debugOver(at ast.Node, src ir.Temp, k kind, vt analys
 	}
 	defer bl.g.carryCall(call, bl.g.stdIfaceCallRecord(stdDebug, "inspect", 1, vt))()
 	args := irQualArgs{temps: []ir.Temp{src}, kinds: []kind{k}, mobile: []bool{true}, ok: true}
-	if v, rk, _, by := bl.synthDebugRender(call, args, "Debug", "inspect"); by != "" {
+	if v, rk, _, by := bl.inspectCall(call, args, "Debug", "inspect"); by != "" {
 		return v, rk == kindString
 	}
 	if v, rk, _, ok, handled := bl.ifaceContainerCall(call, args, "Debug", "inspect", vt); handled {
@@ -1684,19 +1629,6 @@ func (bl *irScalarBuilder) debugOver(at ast.Node, src ir.Temp, k kind, vt analys
 	}
 	v, _, _, ok := bl.qualEmit(call, args, plan)
 	return v, ok
-}
-
-// namedDebugPlan plans a call to a retained struct's or enum's Debug impl:
-// std's (stdDebugPlan), or the one structDebugPlan names.
-func (bl *irScalarBuilder) namedDebugPlan(k kind) *irQualPlan {
-	if p := bl.stdDebugPlan(k); p != nil {
-		return p
-	}
-	if !irRetainedStructKind(k.def) && !irRetainedEnumKind(k.def) && !irCompositeDistinct(k.def) && !irWrappingDistinct(k.def) {
-		return nil
-	}
-	plan, _ := bl.structDebugPlan(k)
-	return plan
 }
 
 // irScalarLeafKind is the scalar domain this shape admits: Int, Float, Bool

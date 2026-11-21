@@ -53,8 +53,9 @@
 // globalThis.sqlite3, which scripts/build-tour-wasm.sh stages in
 // tour/public/nomi/sqlite/, pinned by version and checksum, and which the
 // tour's worker loads the first time a run imports sqlite, before the
-// run's budget starts (run-worker.js). The postgres driver's js/wasm side
-// has no pgx, and every call answers that Postgres cannot be reached.
+// run's budget starts (run-worker.js). The postgres driver is Nomi alone,
+// with no bindings to link, over std::net, which has no sockets in the
+// browser, so there every call answers that Postgres cannot be reached.
 //
 // Source attaches the modules a block imports to its source, as the
 // sections of a project that names modules (a go.mod that requires each
@@ -91,7 +92,7 @@
 // its expect block with the same checks, its tools' run included, and under
 // NOMI_REGENERATE_EXPECTATIONS=1 writes what each shows to a file the
 // parent puts in the chapter with the rest. The build adds about 4 to 10
-// seconds a run, more the first time, compiling modernc.org/sqlite and pgx.
+// seconds a run, more the first time, compiling modernc.org/sqlite.
 // tour.expect has no record of such a block. TestTourWasmAnswersTheTourBlocks
 // runs it on the staged wasm under Node, held to the same expect block;
 // TestTourWasmRunsTheSqliteDriversTests runs the driver's own

@@ -32,7 +32,7 @@ const (
 	// whenever the record's layout does; the payload's own format is the
 	// caller's, inside the compiler identity the key holds.
 	recordMagic   = "NOMIPRG\x00"
-	recordVersion = 2
+	recordVersion = 3
 	// unused is how long a record nothing reads is kept, and pruneEvery how
 	// often a process that writes looks for such records.
 	unused     = 5 * 24 * time.Hour
@@ -100,12 +100,14 @@ type state struct {
 	tooBig  bool
 }
 
-// record is a decoded record.
+// record is a decoded record. sum is the SHA-256 of payload, made when it
+// was stored (Entry.Sum).
 type record struct {
 	key     string
 	snap    int64
 	trees   []*state
 	files   []entry
+	sum     [32]byte
 	payload []byte
 }
 
@@ -120,6 +122,7 @@ type Entry struct {
 	files         map[string]entry
 	prev          *record
 	payload       []byte
+	sum           [32]byte
 	debug         bool
 }
 
@@ -183,7 +186,7 @@ func Open(kind, entryFile string, predicted []Tree) *Entry {
 		e.logf("miss: %s", diff)
 		return e
 	}
-	e.payload = rec.payload
+	e.payload, e.sum = rec.payload, rec.sum
 	hits.Add(1)
 	if info, err := os.Stat(e.path); err == nil {
 		artifactcache.Touch(e.path, info)
@@ -208,6 +211,17 @@ func (e *Entry) Payload() []byte {
 		return nil
 	}
 	return e.payload
+}
+
+// Sum is the SHA-256 of Payload, which the record keeps beside it, when
+// the lookup found the program's files unchanged: what a record of another
+// kind names this one's payload by (vmhost's stored passes), with no hash
+// of it made on the lookup.
+func (e *Entry) Sum() ([32]byte, bool) {
+	if e == nil || e.payload == nil {
+		return [32]byte{}, false
+	}
+	return e.sum, true
 }
 
 // Sibling looks up what kind was built from e's program, from e's snapshot:
@@ -257,7 +271,7 @@ func (e *Entry) Sibling(kind string) *Entry {
 		s.logf("found, %s", diff)
 		return s
 	}
-	s.payload = rec.payload
+	s.payload, s.sum = rec.payload, rec.sum
 	if info, err := os.Stat(s.path); err == nil {
 		artifactcache.Touch(s.path, info)
 	}
@@ -426,7 +440,7 @@ func (e *Entry) Store(trees []Tree, files []string, payload []byte) {
 	if e == nil {
 		return
 	}
-	rec := &record{key: e.key, snap: e.snap, payload: payload}
+	rec := &record{key: e.key, snap: e.snap, sum: sha256.Sum256(payload), payload: payload}
 	seenTree := map[Tree]bool{}
 	for _, t := range trees {
 		if seenTree[t] {
@@ -866,8 +880,8 @@ func prune(dir string) {
 }
 
 // The record's layout, after the magic: the version, a CRC-32 of the rest,
-// and the rest: the key, the snapshot's time, the trees, the single files
-// and the payload. Integers are varints; strings and the payload are a
+// and the rest: the key, the snapshot's time, the trees, the single files,
+// the payload's SHA-256 and the payload. Integers are varints; strings and the payload are a
 // length and bytes.
 
 func encodeRecord(rec *record) []byte {
@@ -883,6 +897,7 @@ func encodeRecord(rec *record) []byte {
 		putEntries(&body, st.probes)
 	}
 	putEntries(&body, rec.files)
+	body.Write(rec.sum[:])
 	putUvarint(&body, uint64(len(rec.payload)))
 	body.Write(rec.payload)
 	var out bytes.Buffer
@@ -986,6 +1001,7 @@ func decodeRecord(data []byte) (rec *record, err error) {
 		rec.trees = append(rec.trees, st)
 	}
 	rec.files = r.entries()
+	copy(rec.sum[:], r.bytes(32))
 	size := r.uvarint()
 	if r.err == nil && uint64(len(r.b)) != size {
 		return nil, errTruncated

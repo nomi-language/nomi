@@ -31,8 +31,9 @@ type Module struct {
 // Modules is every module the tour links.
 var Modules = []Module{
 	// sqlkit's generate tool imports postgres/describe beside
-	// sqlite/describe. In the browser the driver's Go side has no pgx
-	// (goside_js.go), and every call answers that Postgres cannot be reached.
+	// sqlite/describe. The driver is Nomi alone over std::net, which has no
+	// sockets in the browser, so there every call answers that Postgres
+	// cannot be reached.
 	{Name: "postgres", Path: "github.com/nomi-language/nomi/lib/sql/postgres", Dir: "lib/sql/postgres", Files: moduleSources["postgres"]},
 	{Name: "sqlite", Path: "github.com/nomi-language/nomi/lib/sql/sqlite", Dir: "lib/sql/sqlite", Files: moduleSources["sqlite"]},
 	// migrate is sqlkit's migration runner. Its go.mod also requires the

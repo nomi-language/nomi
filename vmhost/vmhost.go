@@ -93,6 +93,12 @@ type Program struct {
 	// passes are the stored passes Test reads and writes (UseStoredPasses),
 	// or nil for none.
 	passes *passStore
+	// kept is the sum of the kept program's record (progcache.Entry.Sum)
+	// this program was decoded from (Cache.Program), or zero.
+	kept [32]byte
+	// reaching, when set, narrows the cases Test and Cases answer to those
+	// whose code reaches the function there (SelectReaching).
+	reaching *TestLocation
 	// cfg is the configuration the program was loaded with, which a debugger
 	// expression (CompileExpr) is loaded with too.
 	cfg config
@@ -375,12 +381,22 @@ func (p *Program) Test(out io.Writer, rep *TestReport, file string, opts TestOpt
 		rep.FailFile(file, err)
 		return
 	}
-	for _, c := range p.heldCases(out, opts, p.passes) {
-		loc := TestLocation{File: file, Line: c.Line, EndLine: c.EndLine}
-		if p.liveTests != nil && rep.Format() != TestFormatJSON {
-			// Streamed as the case wrote it (StreamTestOutput).
-			c.Output = ""
+	cases := p.heldCases(out, opts, p.passes)
+	if p.liveTests != nil && rep.Format() != TestFormatJSON {
+		// Streamed as each case wrote it (StreamTestOutput).
+		for i := range cases {
+			cases[i].Output = ""
 		}
+	}
+	reportCases(rep, file, cases, label)
+}
+
+// reportCases reports cases, a file's in source order, to rep as Test
+// does: Cache.TestUnchanged reports a file answered from its passes record
+// through it too.
+func reportCases(rep *TestReport, file string, cases []CaseResult, label func(string) string) {
+	for _, c := range cases {
+		loc := TestLocation{File: file, Line: c.Line, EndLine: c.EndLine}
 		if c.Blocked != nil {
 			if c.BlockedPath == file {
 				loc.ErrorLine = c.BlockedLine
@@ -413,6 +429,10 @@ type CaseResult struct {
 	// rt's Decided constants. A case rt.DecidedUnchanged did not run: it
 	// passed, with the cases its stored pass counted, and wrote nothing.
 	Decided string
+	// Effects says the case's code can have effects, as its walk found
+	// them, for a program that uses stored passes or selects by reach
+	// (SelectReaching).
+	Effects bool
 	// Output is what the case wrote while it ran: `io.print`, `io.write`,
 	// `io.inspect` and `dbg`, from its boot, setup, body, the tasks it
 	// started and the `once` initializers it forced, with `dbg` coloured as
@@ -436,7 +456,7 @@ type CaseResult struct {
 
 // Count is the cases r counts as, as a report takes them.
 func (r CaseResult) Count() CaseCount {
-	return CaseCount{Subtests: r.Subtests, Cases: r.Cases, Failed: r.FailedCases, Decided: r.Decided}
+	return CaseCount{Subtests: r.Subtests, Cases: r.Cases, Failed: r.FailedCases, Decided: r.Decided, Effects: r.Effects}
 }
 
 // counted sets r's case counts from the rows of `subtests` tables it ran.
@@ -532,13 +552,23 @@ func (p *Program) entryCases(out io.Writer, opts TestOptions, passes *passStore)
 		// or the stored pass that answered a case decided rt.DecidedUnchanged.
 		pass    storedPass
 		decided string
+		// skip is a case whose code does not reach the functions
+		// SelectReaching names: it is not reported.
+		skip bool
+		// effects says the case's walk found an effect, which a result
+		// says when the run keeps passes or selects by reach.
+		effects bool
 	}
 	outcomes := make([]outcome, len(plan))
 	var runnable []ir.TestCase
 	var sums *vm.CodeSums
 	if passes != nil {
-		passes.open()
+		passes.open(p.testTimeout)
 		sums = passes.sums
+	}
+	var reaching []*ir.Func
+	if p.reaching != nil && p.entry != nil {
+		reaching = vm.FuncsAt(p.res.IR, p.reaching.File, p.reaching.Line)
 	}
 	for i, tc := range plan {
 		outcomes[i].run = -1
@@ -556,10 +586,15 @@ func (p *Program) entryCases(out io.Writer, opts TestOptions, passes *passStore)
 			continue
 		}
 		reach := m.ReachCase(c, sums)
+		if p.reaching != nil && !reach.Reaches(reaching) {
+			outcomes[i].skip = true
+			continue
+		}
 		if len(reach.Unretained) > 0 {
 			outcomes[i].blocked = p.blocked(reach.Unretained)
 			continue
 		}
+		outcomes[i].effects = len(reach.Effects) > 0
 		if passes != nil {
 			sum := p.caseFingerprint(c, reach.Parts)
 			pass, decided := passes.decide(c.Name(), sum, reach)
@@ -581,6 +616,12 @@ func (p *Program) entryCases(out io.Writer, opts TestOptions, passes *passStore)
 	for i, tc := range plan {
 		o := outcomes[i]
 		results[i].Name, results[i].Line, results[i].EndLine = tc.FullName(), tc.Line, tc.LastLine()
+		if o.skip {
+			continue
+		}
+		if passes != nil || p.reaching != nil {
+			results[i].Effects = o.effects
+		}
 		if o.run >= 0 {
 			results[i].Output = outputs[o.run]
 		}
@@ -589,6 +630,8 @@ func (p *Program) entryCases(out io.Writer, opts TestOptions, passes *passStore)
 		switch {
 		case o.decided == rt.DecidedUnchanged:
 			results[i].Cases, results[i].Subtests = o.pass.count.Cases, o.pass.count.Subtests
+			// Kept as decided now: verified on this program or not.
+			passes.keep(tc.FullName(), o.pass)
 			continue
 		case o.blocked != nil:
 			results[i].blockedBy(o.blocked)
@@ -623,6 +666,15 @@ func (p *Program) entryCases(out io.Writer, opts TestOptions, passes *passStore)
 			names = append(names, c.Name())
 		}
 		passes.store(names)
+	}
+	if p.reaching != nil {
+		kept := results[:0]
+		for i, r := range results {
+			if !outcomes[i].skip {
+				kept = append(kept, r)
+			}
+		}
+		results = kept
 	}
 	return results
 }

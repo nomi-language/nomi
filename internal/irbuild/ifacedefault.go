@@ -236,7 +236,7 @@ func (g *gen) declaredIface(mirror *ifaceDef, frame map[string]kind, types map[s
 		return nil
 	}
 	if tpl := mirror.instOf; tpl != nil {
-		if src := g.ifaces[tpl.Name]; src == nil || src.decl != tpl || src.foreign != "" {
+		if g.ifacesByDecl[tpl] == nil {
 			return nil
 		}
 		return g.ifaceInstAtTyped(tpl, frame, types).def
@@ -244,8 +244,8 @@ func (g *gen) declaredIface(mirror *ifaceDef, frame map[string]kind, types map[s
 	if mirror.decl == nil {
 		return nil
 	}
-	src := g.ifaces[mirror.decl.Name]
-	if src == nil || src.decl != mirror.decl || src.foreign != "" || !src.lowerable {
+	src := g.ifacesByDecl[mirror.decl]
+	if src == nil || !src.lowerable {
 		return nil
 	}
 	return src

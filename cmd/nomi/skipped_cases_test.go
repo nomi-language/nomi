@@ -7,14 +7,17 @@ import (
 	"fmt"
 	"hash/fnv"
 	"io/fs"
+	"maps"
 	"math/rand"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nomi-language/nomi/internal/artifactcache"
 	"github.com/nomi-language/nomi/internal/projectgen"
@@ -26,26 +29,39 @@ import (
 // testpass.go) to what running every case answers. A case a stored pass
 // answers as unchanged must be one that would pass if it ran, with the
 // cases it counts; a wrong skip is the one failure the feature cannot
-// afford.
+// afford. That holds both for a case decided in its loaded file and for a
+// file answered from its passes record with no program loaded
+// (vmhost.Cache.TestUnchanged), which in a test binary also loads the
+// file and panics when a case it answered is decided otherwise.
 //
 // Inputs: a sample of the corpus's projects (each directory under tests/,
 // each exercise under tests/exercism, and each project with a nomi.toml
 // below them, those with Go bindings left out; every one under
-// NOMI_CORPUS_WALKS=full) and a generated project (internal/projectgen).
-// Each is copied to a directory of its own and tested with `nomi test
-// --format json` in this process, with the artifact cache in a directory of
-// the test's own, once to fill it. Then each edit of a seeded set (skipEdits:
-// a constant, an operator or a comparison in a function, lines added and
-// taken away above declarations, a local renamed, two fields of a struct
-// swapped, a derive taken away, a `once`'s value, a default argument, an
-// impl of Display added, a constant in a test, nomi.toml, a file no program
-// loads, and the generated project's own edits, projectgen.EditKinds) is
-// applied, the project tested again through the cache, and tested with
-// every case run and nothing kept (NOMI_ARTIFACT_CACHE=off, --all). Each
-// case's status, case count, message and output must be the same in both,
-// and so after the edit is undone, against the first run. An edit that only
-// moves lines must leave every case with no effects unchanged or `moved`
-// (an assertion whose failure is a value moved), never `changed`.
+// NOMI_CORPUS_WALKS=full), a generated project (internal/projectgen) and a
+// project of two test files and a dependency (fileLevelSkipProject). Each
+// is copied to a directory of its own and tested with `nomi test --format
+// json` in this process, with the artifact cache in a directory of the
+// test's own: once to fill it, once more, which decides each case on the
+// kept program, and a third time, which must answer from its passes record
+// every file whose cases were all unchanged in the second. Then each edit
+// of a seeded set (skipEdits: a constant, an operator or a comparison in a
+// function, lines added and taken away above declarations, a local renamed,
+// two fields of a struct swapped, a derive taken away, a `once`'s value, a
+// default argument, an impl of Display added, a constant in a test,
+// nomi.toml, a file no program loads, which its undo removes, a comment in a
+// file, --timeout, another compiler (artifactcache.CompilerID), and the
+// generated project's own edits, projectgen.EditKinds; for
+// fileLevelSkipProject, a dependency's file, a file one test file does not
+// load and nomi.toml's locales) is applied, the project tested twice through
+// the cache, and tested with every case run and nothing kept
+// (NOMI_ARTIFACT_CACHE=off, --all). In the first run through the cache each
+// file the edit does not reach is answered from its passes record; in the
+// second each file it reaches is decided on its kept program. Each case's
+// status, case count, message and output must be the same in each run, and
+// so after the edit is undone, against the first run. A run under another
+// --timeout or compiler must answer no file from its passes record. An edit
+// that only moves lines must leave every case with no effects unchanged or
+// `moved` (an assertion whose failure is a value moved), never `changed`.
 //
 // A difference a run of every case through the cache shares is the kept
 // program's (vmhost's file records), and fails as that.
@@ -78,7 +94,7 @@ func TestSkippedCasesWouldPass(t *testing.T) {
 		}
 	}
 	gen := projectgen.Generate(projectgen.Config{Seed: 1, Lines: 1200})
-	taken = append(taken, generatedSkipProject(gen, 1))
+	taken = append(taken, generatedSkipProject(gen, 1), fileLevelSkipProject())
 	for _, p := range taken {
 		h := fnv.New64a()
 		h.Write([]byte(p.name))
@@ -109,6 +125,40 @@ type skipProject struct {
 	files map[string]string
 	// gen is the generated project it was written from, or nil.
 	gen *projectgen.Project
+	// settle says its files must be older than the artifact cache's racy
+	// window (two seconds) before its first run: a program that loads a
+	// dependency's file is kept only then (progcache's Store).
+	settle bool
+}
+
+// fileLevelSkipProject is a project for the edits that change what a file's
+// kept program is read from beside its own files: an app of two test files,
+// one that calls a dependency (a module of its own, required in go.mod and
+// replaced by a directory) and one that loads a file of the app, with
+// locales in nomi.toml. Each test asserts a value its edit changes, so a
+// file wrongly answered from its passes record fails.
+func fileLevelSkipProject() skipProject {
+	return skipProject{name: "file level", settle: true, files: map[string]string{
+		"app/go.mod":    "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
+		"app/nomi.toml": "[module]\nname = \"app\"\n\n[i18n]\nsource_locale = \"en\"\nlocales = [\"en\", \"de\"]\n",
+		"app/totals_test.nomi": "import pricing::rules\n\ntest \"the rate doubles\"\n    assert rules.rate() * 2 == 6\nend\n\n" +
+			"test \"the rate is small\"\n    assert rules.rate() < 4\nend\n",
+		"app/shapes.nomi":      "pub fn sides() -> Int\n    4\nend\n",
+		"app/shapes_test.nomi": "import shapes\n\ntest \"a square has four sides\"\n    assert shapes.sides() == 4\nend\n",
+		"pricing/go.mod":       "module example.com/pricing\n\ngo 1.27.0\n",
+		"pricing/nomi.toml":    "[module]\nname = \"pricing\"\n",
+		"pricing/rules.nomi":   "pub fn rate() -> Int\n    3\nend\n",
+	}}
+}
+
+// fileLevelEdits are fileLevelSkipProject's own edits: a dependency's
+// file, a file one test file loads and the other does not, and the locales.
+func fileLevelEdits(p skipProject) []skipEdit {
+	return []skipEdit{
+		{name: "a dependency's file", files: map[string]string{"pricing/rules.nomi": strings.Replace(p.files["pricing/rules.nomi"], "3", "4", 1)}},
+		{name: "a file one test file does not load", files: map[string]string{"app/shapes.nomi": strings.Replace(p.files["app/shapes.nomi"], "4", "5", 1)}},
+		{name: "nomi.toml's locales", files: map[string]string{"app/nomi.toml": strings.Replace(p.files["app/nomi.toml"], `"en", "de"`, `"en"`, 1)}},
+	}
 }
 
 // skipCorpusProjects are the corpus's projects, in path order.
@@ -214,12 +264,16 @@ type skipRecord struct {
 type skipRun map[string]skipRecord
 
 // testProject runs `nomi test --format json` over dir in this process, with
-// the artifact cache cache ("off" for none) and runs.
-func testProject(t *testing.T, dir, cache string, runs vmhost.RunPolicy) skipRun {
+// the artifact cache cache ("off" for none) and runs, under timeout, or
+// the default for zero.
+func testProject(t *testing.T, dir, cache string, runs vmhost.RunPolicy, timeout time.Duration) skipRun {
 	t.Helper()
 	t.Setenv(artifactcache.RootEnv, cache)
 	var out, errOut bytes.Buffer
-	parsed := testArgs{root: dir, format: vmhost.TestFormatJSON, timeout: vmhost.DefaultTestTimeout, runs: runs}
+	if timeout == 0 {
+		timeout = vmhost.DefaultTestTimeout
+	}
+	parsed := testArgs{root: dir, format: vmhost.TestFormatJSON, timeout: timeout, runs: runs}
 	_ = testVM(context.Background(), parsed, &out, &errOut, bytes.NewReader(nil))
 	run := skipRun{}
 	for _, line := range strings.Split(strings.TrimSpace(out.String()), "\n") {
@@ -275,6 +329,49 @@ func differences(got, want skipRun) []string {
 	return out
 }
 
+// answeredFromRecords is how many files run answered from their passes
+// records (vmhost.FilesAnsweredFromPassesForTest).
+func answeredFromRecords(run func()) int64 {
+	before := vmhost.FilesAnsweredFromPassesForTest()
+	run()
+	return vmhost.FilesAnsweredFromPassesForTest() - before
+}
+
+// unchangedFiles counts the files of run whose every case was decided
+// unchanged.
+func unchangedFiles(run skipRun) int {
+	all := map[string]bool{}
+	for _, r := range run {
+		if r.Type != "test" {
+			continue
+		}
+		if _, seen := all[r.File]; !seen {
+			all[r.File] = true
+		}
+		all[r.File] = all[r.File] && r.Decided == "unchanged"
+	}
+	n := 0
+	for _, unchanged := range all {
+		if unchanged {
+			n++
+		}
+	}
+	return n
+}
+
+// withCompiler runs run as a build of nomi whose identity is id, or as
+// this one for "".
+func withCompiler(id string, run func()) {
+	if id == "" {
+		run()
+		return
+	}
+	was := artifactcache.CompilerID
+	artifactcache.CompilerID = func() string { return id }
+	defer func() { artifactcache.CompilerID = was }()
+	run()
+}
+
 // ran counts the cases of run that ran, and those decided as each word.
 func ran(run skipRun) (n int, by map[string]int) {
 	by = map[string]int{}
@@ -316,7 +413,10 @@ func checkSkips(t *testing.T, p skipProject, seed int64, failure string) {
 	}
 	cache := t.TempDir()
 	writeFiles(t, dir, p.files, nil)
-	first := testProject(t, dir, cache, vmhost.RunChangedOrEffects)
+	if p.settle {
+		time.Sleep(2100 * time.Millisecond)
+	}
+	first := testProject(t, dir, cache, vmhost.RunChangedOrEffects, 0)
 	if len(first) == 0 {
 		t.Skipf("%s reports no case", p.name)
 	}
@@ -331,7 +431,7 @@ func checkSkips(t *testing.T, p skipProject, seed int64, failure string) {
 		if len(d) == 0 {
 			return
 		}
-		all := testProject(t, dir, cache, vmhost.RunAll)
+		all := testProject(t, dir, cache, vmhost.RunAll, 0)
 		if len(differences(all, want)) == 0 {
 			t.Fatalf("%safter %s, `nomi test` through the cache answers a case from a stored pass otherwise than running it:\n%s",
 				failure, step, strings.Join(d, "\n"))
@@ -343,17 +443,41 @@ func checkSkips(t *testing.T, p skipProject, seed int64, failure string) {
 		gapSeen = true
 		t.Logf("%s: after %s, the known gap (%s):\n%s", p.name, step, gap, strings.Join(d, "\n"))
 		cache = t.TempDir()
-		testProject(t, dir, cache, vmhost.RunChangedOrEffects)
+		testProject(t, dir, cache, vmhost.RunChangedOrEffects, 0)
+		testProject(t, dir, cache, vmhost.RunChangedOrEffects, 0)
 	}
-	again := testProject(t, dir, cache, vmhost.RunChangedOrEffects)
+	again := testProject(t, dir, cache, vmhost.RunChangedOrEffects, 0)
 	requireSame("a second run with nothing edited", again, first)
 	n, by := ran(again)
 	t.Logf("%s: %d cases, %d ran again with nothing edited %v", p.name, len(first), n, by)
+	var third skipRun
+	answered := answeredFromRecords(func() { third = testProject(t, dir, cache, vmhost.RunChangedOrEffects, 0) })
+	requireSame("a third run with nothing edited", third, first)
+	if want := unchangedFiles(again); answered != int64(want) {
+		t.Errorf("%sa third run with nothing edited answered %d files from their passes records; want the %d whose every case the second decided unchanged",
+			failure, answered, want)
+	}
 	r := rand.New(rand.NewSource(seed))
-	for _, e := range skipEdits(p, r) {
+	edits := skipEdits(p, r)
+	if p.name == "file level" {
+		edits = append(edits, fileLevelEdits(p)...)
+	}
+	for _, e := range edits {
 		writeFiles(t, dir, e.files, e.gone)
-		got := testProject(t, dir, cache, vmhost.RunChangedOrEffects)
-		requireSame(e.name, got, testProject(t, dir, "off", vmhost.RunAll))
+		var got, got2 skipRun
+		answered := answeredFromRecords(func() {
+			withCompiler(e.compiler, func() { got = testProject(t, dir, cache, vmhost.RunChangedOrEffects, e.timeout) })
+		})
+		if (e.timeout != 0 || e.compiler != "") && answered > 0 {
+			t.Errorf("%safter %s, %d files were answered from passes records decided under other settings", failure, e.name, answered)
+		}
+		want := testProject(t, dir, "off", vmhost.RunAll, e.timeout)
+		requireSame(e.name, got, want)
+		answered2 := answeredFromRecords(func() {
+			withCompiler(e.compiler, func() { got2 = testProject(t, dir, cache, vmhost.RunChangedOrEffects, e.timeout) })
+		})
+		requireSame(e.name+", run again", got2, want)
+		t.Logf("%s: after %s, %d then %d files answered from their passes records", p.name, e.name, answered, answered2)
 		n, by := ran(got)
 		if e.moves {
 			if changed := by["changed"]; changed > 0 && !e.movesLiteral {
@@ -383,7 +507,7 @@ func checkSkips(t *testing.T, p skipProject, seed int64, failure string) {
 			undo[rel] = p.files[rel]
 		}
 		writeFiles(t, dir, undo, gone)
-		requireSame(e.name+", undone", testProject(t, dir, cache, vmhost.RunChangedOrEffects), first)
+		requireSame(e.name+", undone", testProject(t, dir, cache, vmhost.RunChangedOrEffects, 0), first)
 	}
 	if gap != "" && !gapSeen {
 		t.Errorf("knownSkipGaps lists %s (%s), and its runs no longer differ: remove the entry", p.name, gap)
@@ -399,6 +523,10 @@ type skipEdit struct {
 	// moves says the edit only moves lines; movesLiteral that a tagged
 	// literal is below where it moves them in its file (the known gap).
 	moves, movesLiteral bool
+	// timeout and compiler, when set, are the edit itself: the project is
+	// tested under that --timeout, or as a build of nomi of that identity.
+	timeout  time.Duration
+	compiler string
 }
 
 var (
@@ -630,6 +758,10 @@ func skipEdits(p skipProject, r *rand.Rand) []skipEdit {
 		out = append(out, skipEdit{name: "nomi.toml", files: map[string]string{"nomi.toml": text + "\n# edited\n"}})
 	}
 	out = append(out, skipEdit{name: "a file no program loads", files: map[string]string{"zz_unloaded.nomi": "pub fn zz_unloaded() -> Int\n    1\nend\n"}})
+	add(lineEdit(p, r, "a comment in a file", func(lines []string) ([]string, bool) {
+		return append(lines, "// edited"), true
+	}))
+	out = append(out, skipEdit{name: "--timeout", timeout: 7 * time.Second}, skipEdit{name: "another compiler", compiler: "another build of nomi"})
 	if p.gen != nil {
 		for _, kind := range projectgen.EditKinds {
 			key, text := p.gen.Edit(kind, 0)
@@ -641,8 +773,9 @@ func skipEdits(p skipProject, r *rand.Rand) []skipEdit {
 
 // TestTestCommand_UnchangedTestsDoNotRun runs `nomi test` over one file
 // with the artifact cache: the second run skips the test with no effects
-// and runs the one that prints, `--all` runs both, `--changed` skips both,
-// and an edit of the function the pure test calls runs it again.
+// and runs the one that prints, `--all` runs both, `--changed` skips both
+// and loads nothing, answering the file from its passes record, and an edit
+// of the function the pure test calls runs it again.
 func TestTestCommand_UnchangedTestsDoNotRun(t *testing.T) {
 	if testing.Short() {
 		t.Skip("runs nomi; -short")
@@ -657,12 +790,14 @@ func TestTestCommand_UnchangedTestsDoNotRun(t *testing.T) {
 		name string
 		args []string
 		want []string
+		// answered says the file is answered from its passes record.
+		answered bool
 	}{
-		{"the first run", nil, []string{"ok t_test.nomi :: pure\n", "ok t_test.nomi :: prints\n  hi\n", "test result: ok. 2 passed, 0 failed\n"}},
-		{"the second run", nil, []string{"ok t_test.nomi :: pure (unchanged)\n", "ok t_test.nomi :: prints\n  hi\n", "test result: ok. 2 passed, 0 failed; 1 ran, 1 unchanged\n"}},
-		{"--all", []string{"--all"}, []string{"ok t_test.nomi :: pure\n", "ok t_test.nomi :: prints\n  hi\n", "test result: ok. 2 passed, 0 failed\n"}},
-		{"--changed", []string{"--changed"}, []string{"ok t_test.nomi :: pure (unchanged)\n", "ok t_test.nomi :: prints (unchanged)\n", "test result: ok. 2 passed, 0 failed; 0 ran, 2 unchanged\n"}},
-		{"an edit of double", nil, []string{"ok t_test.nomi :: pure\n", "ok t_test.nomi :: prints\n  hi\n", "test result: ok. 2 passed, 0 failed\n"}},
+		{"the first run", nil, []string{"ok t_test.nomi :: pure\n", "ok t_test.nomi :: prints\n  hi\n", "test result: ok. 2 passed, 0 failed\n"}, false},
+		{"the second run", nil, []string{"ok t_test.nomi :: pure (unchanged)\n", "ok t_test.nomi :: prints\n  hi\n", "test result: ok. 2 passed, 0 failed; 1 ran, 1 unchanged\n"}, false},
+		{"--all", []string{"--all"}, []string{"ok t_test.nomi :: pure\n", "ok t_test.nomi :: prints\n  hi\n", "test result: ok. 2 passed, 0 failed\n"}, false},
+		{"--changed", []string{"--changed"}, []string{"ok t_test.nomi :: pure (unchanged)\n", "ok t_test.nomi :: prints (unchanged)\n", "test result: ok. 2 passed, 0 failed; 0 ran, 2 unchanged\n"}, true},
+		{"an edit of double", nil, []string{"ok t_test.nomi :: pure\n", "ok t_test.nomi :: prints\n  hi\n", "test result: ok. 2 passed, 0 failed\n"}, false},
 	} {
 		if step.name == "an edit of double" {
 			mustWrite(t, filepath.Join(dir, "t_test.nomi"), strings.Replace(src, "n * 2", "n + n", 1))
@@ -673,10 +808,65 @@ func TestTestCommand_UnchangedTestsDoNotRun(t *testing.T) {
 				t.Fatalf("after %s, `nomi test` printed\n%s\nwant it to hold %q", step.name, got, want)
 			}
 		}
+		answered := slices.ContainsFunc(got.report, func(line string) bool {
+			return strings.HasSuffix(line, "(passes): answered from the record: 2 cases unchanged")
+		})
+		if answered != step.answered {
+			t.Fatalf("after %s, the file was answered from its passes record: %v, want %v\n%s", step.name, answered, step.answered, strings.Join(got.report, "\n"))
+		}
 	}
 	got := runNomiIn(t, dir, cache, "test", "--all", "--changed", "t_test.nomi")
 	if got.exit == 0 || !strings.Contains(got.stderr, "--all and --changed cannot be used together") {
 		t.Fatalf("`nomi test --all --changed` printed\n%s\nwant it refused", got)
+	}
+}
+
+// TestTestCommand_ReachingRunsTheTestsThatReachAFunction runs `nomi test
+// --reaching`: a line of a function, its declaration's or its body's,
+// runs the tests whose code can call it and no other, the JSON records say
+// which has effects, and a line no function holds is an error that names
+// it, as `--run` matching nothing is.
+func TestTestCommand_ReachingRunsTheTestsThatReachAFunction(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs nomi; -short")
+	}
+	dir := t.TempDir()
+	cache := newCacheDir(t)
+	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[module]\nname = \"reach\"\n")
+	mustWrite(t, filepath.Join(dir, "shapes.nomi"), "pub fn sides() -> Int\n    4\nend\n\npub fn corners() -> Int\n    sides()\nend\n\npub fn edges() -> Int\n    12\nend\n")
+	mustWrite(t, filepath.Join(dir, "shapes_test.nomi"), "import\n    std::io\n    shapes\nend\n\n"+
+		"test \"sides\"\n    assert shapes.sides() == 4\nend\n\n"+
+		"test \"corners\"\n    assert shapes.corners() == 4\nend\n\n"+
+		"test \"edges\"\n    assert shapes.edges() == 12\nend\n\n"+
+		"test \"prints\"\n    io.print(\"${shapes.corners()}\")\n    assert True\nend\n")
+	for _, at := range []string{"shapes.nomi:1", "shapes.nomi:2"} {
+		got := runNomiIn(t, dir, cache, "test", "--reaching", at, "--format", "json")
+		run := map[string]skipRecord{}
+		var effects []string
+		for _, line := range strings.Split(strings.TrimSpace(got.stdout), "\n") {
+			var r struct {
+				skipRecord
+				Effects bool `json:"effects"`
+			}
+			if err := json.Unmarshal([]byte(line), &r); err != nil {
+				t.Fatalf("a record of `nomi test --reaching %s` does not read: %v\n%s", at, err, line)
+			}
+			if r.Type == "test" {
+				_, name, _ := strings.Cut(r.Name, " :: ")
+				run[name] = r.skipRecord
+				if r.Effects {
+					effects = append(effects, name)
+				}
+			}
+		}
+		names := slices.Sorted(maps.Keys(run))
+		if got.exit != 0 || !slices.Equal(names, []string{"corners", "prints", "sides"}) || !slices.Equal(effects, []string{"prints"}) {
+			t.Fatalf("`nomi test --reaching %s` ran %v, with effects %v (exit %d), want corners, prints and sides, prints with effects\n%s", at, names, effects, got.exit, got)
+		}
+	}
+	got := runNomiIn(t, dir, cache, "test", "--reaching", "nomi.toml:1")
+	if got.exit == 0 || !strings.Contains(got.stderr, "no test reaches nomi.toml:1") {
+		t.Fatalf("`nomi test --reaching nomi.toml:1` printed\n%s\nwant it refused, naming the line", got)
 	}
 }
 

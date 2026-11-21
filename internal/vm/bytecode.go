@@ -166,14 +166,22 @@ const (
 )
 
 // loc is where one temporary lives: its bank in the top two bits and its
-// register in the rest. An argument operand of a call is a loc too.
+// register in the rest. An argument operand of a call is a loc too. A
+// register past the thirty bits is a compile panic (compilepanic.go), never
+// a register in another bank.
 type loc uint32
 
 const locRegMask = 1<<30 - 1
 
-func mkLoc(b bank, reg int) loc { return loc(uint32(b)<<30 | uint32(reg)) }
-func (l loc) bank() bank        { return bank(l >> 30) }
-func (l loc) reg() int          { return int(l & locRegMask) }
+func mkLoc(b bank, reg int) loc {
+	if reg < 0 || reg > locRegMask {
+		panic(fmt.Sprintf("register %d is past the %d a location holds", reg, locRegMask))
+	}
+	return loc(uint32(b)<<30 | uint32(reg))
+}
+
+func (l loc) bank() bank { return bank(l >> 30) }
+func (l loc) reg() int   { return int(l & locRegMask) }
 
 // code is one compiled function.
 type code struct {
@@ -601,7 +609,18 @@ func (cp *compiler) assignRegisters() {
 
 func (cp *compiler) emit(words ...uint32) { cp.c.code = append(cp.c.code, words...) }
 
-func (cp *compiler) op(o opcode, a uint32) uint32 { return uint32(o) | a<<8 }
+// op is an instruction word: the opcode in the low eight bits and its first
+// operand in the other twenty-four. Every other operand is a word of its
+// own. An operand past twenty-four bits is a compile panic
+// (compilepanic.go), never a truncated register or table index.
+func (cp *compiler) op(o opcode, a uint32) uint32 {
+	if a > maxOpOperand {
+		panic(fmt.Sprintf("%s's operand %d is past the %d an instruction word holds", opNames[o], a, maxOpOperand))
+	}
+	return uint32(o) | a<<8
+}
+
+const maxOpOperand = 1<<24 - 1
 
 // at records the site of the instruction about to be emitted.
 func (cp *compiler) at(pos ir.Pos, faults bool, handler int) {
