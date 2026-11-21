@@ -660,10 +660,11 @@ until you do).
 3. `go generate ./internal/stdlibadapters`.
 4. Add recorded cases for the new row (`internal/stdlibadapters/testdata/*.golden`).
 5. `go test ./internal/hostpair ./internal/stdlibadapters ./internal/hostgen/...`.
-6. A row that is neither `Pure` nor `Held` has an effect, and is a line in
-   the tooling reference's table of functions with effects
-   (`docs/tooling.md`, "Effects lists");
-   `TestEffectTableMatchesTheBindings` (`internal/docscheck`) fails
+6. A row that is neither `Pure` nor `Held` has an effect, and each public
+   std function that reaches it is in the tooling reference's table of
+   functions with effects (`docs/tooling.md`, "Effects lists"), which
+   holds what the stdlib reference marks "Has effects";
+   `TestEffectTableMatchesTheReference` (`cmd/nomi-docgen`) fails
    until the table holds it, and prints the table to paste.
 
 `TestGeneratedFileIsCurrent` fails until you regenerate, and generation refuses
