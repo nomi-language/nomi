@@ -17,8 +17,8 @@ import (
 // Token is one classified identifier occurrence (a definition or a reference).
 // Positions are 1-based; Col and Length count bytes, as the analyzer does,
 // until UTF16 converts them. Type is the LSP semantic token-type name (e.g.
-// "function", "parameter"). Effect marks a token where a hover says the
-// code there has effects, which Collect never sets:
+// "function", "parameter"). Effect marks a token where the compiler cannot
+// show the code is pure, which Collect never sets:
 // hoverdoc.MarkReaching sets it from what a lowering found.
 type Token struct {
 	Line, Col, Length int

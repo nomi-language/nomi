@@ -534,6 +534,15 @@
 // TestUnboundedCrossing_ReadsTheDeclarations hold the lookups to the
 // declarations.
 //
+// An editor's marks read the same test over an effect walk's edges
+// (EffectWalk.Acts and ActCalls, effects.go): a function can act when the
+// edges lead from it to a body that makes an effect in this sense, a held
+// crossing included, along every edge but a `once`'s initializer, since a
+// read of a once is a value. A call in code outside std acts when it makes
+// such a crossing, calls a function that can act, dispatches to an
+// implementation that can (ActCall.Some names a call only some of whose
+// implementations can), or is passed a function value whose body can.
+//
 // Effect is also the word a user reads: a function is pure, or it has
 // effects, and an effects list names the effects a program has
 // (effects.go), as an editor's hover and the stdlib reference say them.

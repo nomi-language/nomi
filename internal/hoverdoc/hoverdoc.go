@@ -4,8 +4,8 @@
 // (cmd/nomi-wasm's nomiHover, cmd/nomi-docgen) can use it without pulling the LSP
 // framework into the binary — notably keeping it out of the tour wasm. A
 // hover on a call that has an effect ends with "Has effects" and its name,
-// from the calls a lowering found, which both callers pass
-// (AppendReach, reach.go).
+// or with what else it can do, from the calls a lowering found, which both
+// callers pass (AppendReach, reach.go).
 package hoverdoc
 
 import (

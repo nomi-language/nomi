@@ -2229,3 +2229,26 @@ your own enters its interface unboxed, so the two forms cost the same.
 
 `nomi check` and the editor suggest this rewrite, with a fix, for a type
 parameter used once as a parameter's type under one bound.
+
+### 53. Pass a handle, or hold it in an app field, rather than a `once`
+
+A function that writes to a stream, a file or a database takes the handle
+as a parameter, or reads it from an app field that `boot` opens. A test
+then hands it a writer into memory or a fake, through the argument or with
+`with App.field = ...`, and the editor draws bold each call that acts
+through the handle, up to `main`
+([The language server](/tooling/editors-and-debugger/#the-language-server)):
+
+```nomi
+import std::io.{Error, Writer}
+
+fn report(to: Writer, count: Int) -> Result<Unit, Error>
+    to |> Writer.print("${count} items")
+end
+```
+
+A `once` that opens a handle hides it: every caller shares the one handle,
+a test cannot replace it, and a read of it is a value, which the editor does
+not mark. `io.stdout`, `io.stderr` and `io.stdin` are the exceptions: the
+standard streams are std's `once` values, and a program reads them where it
+starts, as in `report(io.stdout, 3)`.

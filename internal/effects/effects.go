@@ -301,6 +301,19 @@ func FunctionReach(reached []Reached, listed bool) string {
 	return strings.Join(lines, "\n\n")
 }
 
+// HeldLine is the line of Markdown a hover on a call, or on a function or
+// a call of one, shows when it can act and reaches no effect a list names:
+// it acts only through a handle or a function it is given (a Writer, a
+// channel end, a database), whose effect is named where that was made.
+const HeldLine = "Has effects on what it is passed."
+
+// MayLine is the line of Markdown a hover on a call through an interface
+// shows when only some of the implementations it can reach can act: name
+// is the interface function as the call writes it (`UserStore.find`).
+func MayLine(name string) string {
+	return fmt.Sprintf("May have effects: `%s` is not pure in every implementation.", name)
+}
+
 // usesShown is how many app fields UsesLine names before it counts the
 // rest.
 const usesShown = 5
