@@ -231,7 +231,7 @@ func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLo
 				continue
 			}
 			p.Files[wi.key] = nodes
-			p.FilePaths[wi.key] = ResolveModulePath(wi.root, wi.modPath)
+			p.FilePaths[wi.key] = importDest{module: wi.module, root: wi.root, rest: wi.modPath}.file()
 			imports = walk(nodes)
 			if p.imports == nil {
 				p.imports = map[string][][]string{}
@@ -407,7 +407,7 @@ func existingFile(t importDest) (string, bool) {
 	if len(t.rest) == 0 || t.root == "" {
 		return "", false
 	}
-	path := ResolveModulePath(t.root, t.rest)
+	path := t.file()
 	if info, err := os.Stat(path); err != nil || info.IsDir() {
 		return "", false
 	}

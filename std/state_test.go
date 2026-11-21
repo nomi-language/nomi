@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -105,8 +106,11 @@ func TestStdState_ReadsBackAsTheBuild(t *testing.T) {
 // reads the state on its first stdlib build. Its base modules are then
 // held to Load's, as TestShared_ModulesAreLoadsModules holds a build's. A
 // state another binary's codec wrote, or one of another artifact, is
-// refused, and the grandchild builds the base modules instead.
-// vmhost's TestTourWasmReadsItsEmbeddedStdState holds the tour's wasm to
+// refused, and the grandchild builds the base modules instead. A copy of
+// this test built with -trimpath and run outside the tree finds no stdlib
+// directory, as the browser and a release find none: it reads the state
+// and builds every other module over it, each named beside the state's
+// prelude (analysis.StdFilesDir). vmhost's TestTourWasmReadsItsEmbeddedStdState holds the tour's wasm to
 // the same.
 func TestStdState_TheEmbeddedStateIsRead(t *testing.T) {
 	const name = "TestStdState_TheEmbeddedStateIsRead"
@@ -160,6 +164,36 @@ func TestStdState_TheEmbeddedStateIsRead(t *testing.T) {
 		}
 		requireLoadsModules(t, lib, Load())
 		return
+	case "nodir":
+		if root, err := analysis.StdlibPath(); err == nil {
+			t.Fatalf("this process finds the stdlib at %s, so it cannot stand for one that finds none", root)
+		}
+		var err error
+		if embeddedStdInterfaces, err = os.ReadFile(iface); err != nil {
+			t.Fatal(err)
+		}
+		if embeddedStdState, err = os.ReadFile(state); err != nil {
+			t.Fatal(err)
+		}
+		lib := Shared()
+		if got := sharedCore().stateFrom; got != "embedded" {
+			t.Fatalf("the base modules were read from %q, not the embedded state", got)
+		}
+		if want := filepath.Join(stdBuildDir(), "prelude.nomi"); lib.Files["prelude"].FilePath != want {
+			t.Fatalf("the state's prelude is at %s, not %s", lib.Files["prelude"].FilePath, want)
+		}
+		// Every module beyond the base, built over the state.
+		c := sharedCore()
+		c.mu.Lock()
+		all, err := c.ensureLocked(c.names)
+		c.mu.Unlock()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(all.Files) <= len(lib.Files) {
+			t.Fatalf("building every module added none to the %d the state holds", len(lib.Files))
+		}
+		return
 	}
 	dir = t.TempDir()
 	art, err := StdArtifact()
@@ -182,5 +216,31 @@ func TestStdState_TheEmbeddedStateIsRead(t *testing.T) {
 		if step == "stale" && !strings.Contains(string(out), "not its own") {
 			t.Errorf("a stale embedded state was refused without a word:\n%s", out)
 		}
+	}
+	if testing.Short() {
+		return
+	}
+	// The browser and a release find no stdlib directory, so a build names
+	// the stdlib's files under a relative one, and so must the state read
+	// back there. This test binary finds the in-tree stdlib through
+	// runtime.Caller; a copy built with -trimpath, run outside the tree,
+	// finds none.
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("no go toolchain to build a trimmed copy of this test with")
+	}
+	trimmed := filepath.Join(t.TempDir(), "std.test")
+	if runtime.GOOS == "windows" {
+		trimmed += ".exe"
+	}
+	build := exec.Command("go", "test", "-c", "-trimpath", "-o", trimmed, ".")
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("building a trimmed copy of this test: %v\n%s", err, out)
+	}
+	cmd := exec.Command(trimmed, "-test.run=^"+name+"$", "-test.count=1", "-test.v")
+	cmd.Dir = t.TempDir()
+	cmd.Env = append(os.Environ(), "NOMI_STD_EMBED_STEP=nodir", "NOMI_STD_EMBED_DIR="+dir, "NOMI_ARTIFACT_CACHE=off", "NOMI_STD_PATH=")
+	out, err := cmd.CombinedOutput()
+	if err != nil || !strings.Contains(string(out), "--- PASS: "+name) {
+		t.Fatalf("the step with no stdlib directory failed: %v\n%s", err, out)
 	}
 }
