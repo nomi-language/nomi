@@ -28,7 +28,13 @@ type debugBody struct {
 // at k of std's generic impl, or std's own function. No symbol where the
 // record names none the renderer can call.
 func (bl *irScalarBuilder) recordedDebugBody(k kind, kt analysis.Type) debugBody {
-	r := bl.recordedIfaceFnAt(stdDebug, "inspect", k, kt, []kind{k}, kindString)
+	return bl.recordedDebugBodyOf(bl.g.stdIfaceCallRecord(stdDebug, "inspect", 1, kt).Callee, k, kt)
+}
+
+// recordedDebugBodyOf is recordedDebugBody answered by c, the record of
+// the `Debug.inspect` it means (a `dbg`'s own, dbgRecord).
+func (bl *irScalarBuilder) recordedDebugBodyOf(c analysis.Callee, k kind, kt analysis.Type) debugBody {
+	r := bl.recordedIfaceFnOf(c, stdDebug, "inspect", k, kt, []kind{k}, kindString)
 	switch {
 	case r.structural:
 		return debugBody{structural: true}

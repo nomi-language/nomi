@@ -31,8 +31,13 @@ type recordedIfaceFn struct {
 // answering result. A sort's comparator (recordedComparator) and a
 // renderer's nested Debug body (recordedDebugSym) read it.
 func (bl *irScalarBuilder) recordedIfaceFnAt(iface analysis.StdType, method string, k kind, kt analysis.Type, params []kind, result kind) recordedIfaceFn {
+	return bl.recordedIfaceFnOf(bl.g.stdIfaceCallRecord(iface, method, len(params), kt).Callee, iface, method, k, kt, params, result)
+}
+
+// recordedIfaceFnOf is recordedIfaceFnAt answered by c, the record of the
+// call: a `dbg`'s own (dbgRecord).
+func (bl *irScalarBuilder) recordedIfaceFnOf(c analysis.Callee, iface analysis.StdType, method string, k kind, kt analysis.Type, params []kind, result kind) recordedIfaceFn {
 	g := bl.g
-	c := g.stdIfaceCallRecord(iface, method, len(params), kt).Callee
 	if c.Form == analysis.OperatorStructural {
 		return recordedIfaceFn{structural: true}
 	}

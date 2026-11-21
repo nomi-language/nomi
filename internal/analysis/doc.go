@@ -608,8 +608,9 @@
 // shows when it traps (UnwrapFailures) have the record a hole of that
 // type has, made with the holes' (recordDisplays).
 //
-// Each binary operator that goes through an interface, and each prefix
-// `~~~`, has a record of what it means (operator_uses.go, Operators),
+// Each binary operator that goes through an interface, each prefix
+// `~~~`, and each `dbg`, which renders its operand as `Debug.inspect`
+// does, has a record of what it means (operator_uses.go, Operators),
 // made once the file's variables are closed, by interfaceUse with the
 // impl the checker selected where it is written (a binary operator's
 // OperatorImpls record, else implMethodFor's block) as the block: the

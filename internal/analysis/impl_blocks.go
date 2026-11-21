@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/nomi-language/nomi/internal/ast"
 )
@@ -199,9 +200,12 @@ func (fa *FileAnalysis) ownImpl(impl *OperatorImpl, t Type) bool {
 // block that declares it is one of the blocks of the interface iface
 // (declared by the file of origin, any of the name for OriginUnresolved)
 // whose receiver is t's declaration (implBlocksOf), so not another
-// module's type of t's name, nor, for a type declared inside a body, any
-// type's.
+// module's type of t's name, or, for a type declared inside a body, the
+// one its block holds (blockImplOf).
 func (fa *FileAnalysis) implOfOwnType(m ast.ImplMethodDecl, iface, origin string, t Type) bool {
+	if b := fa.blockImplOf(t, iface); b != nil && slices.Contains(b.Items, ast.Node(m)) {
+		return true
+	}
 	held := fa.implBlockHolding(m)
 	if held == nil {
 		return false

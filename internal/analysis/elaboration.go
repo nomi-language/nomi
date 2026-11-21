@@ -504,7 +504,7 @@ func (v *elabVerifier) visit(n ast.Node, value bool) {
 		if n.Op == "in" {
 			v.checkMembership(n)
 		}
-	case *ast.Unary:
+	case *ast.Unary, *ast.Dbg:
 		v.checkOperator(n)
 	case *ast.TryOp:
 		v.checkTryMarker(n, n.Line, n.Col, "`?`")
@@ -1103,7 +1103,7 @@ const (
 )
 
 // checkOperator holds every operator that goes through an interface (an
-// arithmetic, bitwise or comparison operator, a prefix `~~~`), whatever
+// arithmetic, bitwise or comparison operator, a prefix `~~~`, a `dbg`), whatever
 // its operand's type, a primitive's included, to a record of what it
 // means: std's impl for `Int + Int`, an impl of the operand's type, a
 // comparison by shape, a dispatch on two interface values, or a type
@@ -1130,13 +1130,15 @@ func (v *elabVerifier) checkOperator(n ast.Node) {
 	v.report(n, "implicit", cat, fmt.Sprintf("%s on %s", operatorToken(n), t))
 }
 
-// operatorToken is the operator a binary or unary node spells.
+// operatorToken is the operator a binary or unary node spells, and `dbg`.
 func operatorToken(n ast.Node) string {
 	switch n := n.(type) {
 	case *ast.Binary:
 		return n.Op
 	case *ast.Unary:
 		return n.Op
+	case *ast.Dbg:
+		return "dbg"
 	}
 	return ""
 }

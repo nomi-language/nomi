@@ -630,6 +630,9 @@
 // distinct's over one scalar, Dynamic's, Context's, a channel's, an arm's
 // and a task's) names no body
 // of its own, and only its parts are walked (`debugByMachine`).
+// A `dbg` reads the record the checker made of it, the Debug use at its
+// operand's type (analysis.FileAnalysis.Operators), and renders by a row,
+// calls the impl, or renders by shape as that record says (`dbgRender`).
 // `Debug.inspect(x)` reads its own record the same way first
 // (`synthDebugRender`): where the impl it names has a row, rt renders
 // the value by its shape, and where it has none (a struct's, an enum's,
