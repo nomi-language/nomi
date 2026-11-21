@@ -250,7 +250,7 @@ type irScalarBuilder struct {
 	// ctlReturn decline while it is set, so none of them can leave this
 	// activation instead.
 	loop *irLoopBuild
-	// endless is the `Iter.loop` call with no `break` (analysis.LoopNeverBreaks)
+	// endless is the `Iter.loop` call with no `break` (analysis.NeverReturns)
 	// that endlessLoop is lowering, or nil. iterLoop admits a loop whose exit
 	// nothing reaches only while it is that call, so a loop whose value some
 	// other position would read declines.
@@ -1736,19 +1736,18 @@ func (g *gen) irScalarBody(fd *ast.FuncDef) ([]ast.Node, ast.Node) {
 // exitingRegion reports whether n is an `if` or `case` every branch of which
 // leaves the block by `return`, `break` or `continue` or never finishes, an
 // `Iter.loop` with no `break`, which never finishes, or a block whose tail
-// leaves (blockLeaves). For an `if` or a `case` it is the checker's answer
-// for a node that is itself what leaves (analysis, AlwaysExits over
+// leaves (blockLeaves). For an `if`, a `case` or a call it is the checker's
+// answer for a node that is itself what leaves (analysis, AlwaysExits over
 // leavingRegion), which asks of each branch whether its statements leave,
-// through their operands too. The checker's unreachable-code rule and a
-// block's type ask the wider question of a whole statement (analysis,
-// leaves); the builder finds the region among the operands itself
-// (exitingOperand), since it lowers the operands before it.
+// through their operands too, and of a call whether its record says it
+// never returns. The checker's unreachable-code rule and a block's type ask
+// the wider question of a whole statement (analysis, leaves); the builder
+// finds the region among the operands itself (exitingOperand), since it
+// lowers the operands before it.
 func (g *gen) exitingRegion(n ast.Node) bool {
 	switch v := n.(type) {
-	case *ast.If, *ast.Case:
+	case *ast.If, *ast.Case, *ast.Call:
 		return g.fa.AlwaysExits(n)
-	case *ast.Call:
-		return g.fa.LoopNeverBreaks(n)
 	case *ast.Block:
 		return g.blockLeaves(v)
 	}
@@ -1774,11 +1773,11 @@ func (g *gen) blockLeaves(block *ast.Block) bool {
 }
 
 // neverFinishes reports whether n is an `Iter.loop` with no `break`
-// (analysis.LoopNeverBreaks), or a block whose tail, as irScalarBlock finds
+// (analysis.NeverReturns), or a block whose tail, as irScalarBlock finds
 // it, never finishes: `{ io.print("start")  Iter.loop(fn -> …) }`, nested to any
 // depth.
 func (g *gen) neverFinishes(n ast.Node) bool {
-	if g.fa.LoopNeverBreaks(n) {
+	if g.fa.NeverReturns(n) {
 		return true
 	}
 	block, isBlock := n.(*ast.Block)
@@ -1811,7 +1810,7 @@ func (bl *irScalarBuilder) endlessLoop(n ast.Node) (endless, ok bool) {
 		return true, ok
 	}
 	call, isCall := n.(*ast.Call)
-	if !isCall || !bl.g.fa.LoopNeverBreaks(call) {
+	if !isCall || !bl.g.fa.NeverReturns(call) {
 		return false, false
 	}
 	outer := bl.endless

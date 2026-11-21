@@ -386,10 +386,25 @@
 // and another type imported under the owner's name (`import
 // std::random.{Generator as Iter}`) does not: which callbacks may `break`
 // and `continue` (iterCallbackSlots, read from the record), and, while the
-// call is still being checked, a stateless `Iter.loop`, `Iter.is_empty`'s
-// narrowing and the element ranges a callback takes (stdFuncNamed, the
-// declaration behind the reference at the callee's name, which needs the
-// program's std files: Program.reachedFiles).
+// call is still being checked, a stateless `Iter.loop`, an `Iter.loop` that
+// never returns, `Iter.is_empty`'s narrowing and the element ranges a
+// callback takes (stdFuncNamed, the declaration behind the reference at the
+// callee's name, which needs the program's std files:
+// Program.reachedFiles). A loop that never returns is recorded on the
+// call's record (ResolvedCall.NeverReturns), which a block's type, the
+// unreachable-code rule and the IR builder read; so the unreachable-code
+// rule runs in the check, once the file's bodies are checked, and not as
+// the file is built. The checks that recognize a std function by the
+// symbol a later pass resolved read StdFuncOf of its declaration too:
+// `Task.spawn` and `Task.spawn_all` (structured concurrency),
+// `Supervisor.new` (boot scope) and the std functions an endless
+// iterator reaches (infinite_iter.go). A rule keyed on the std type a call
+// is qualified with reads the declaration the qualifier names
+// (qualifierOf), not its spelling: the value ranges of Int's, Decimal's
+// and Duration's functions and of the collections' counts (callRange), a
+// `Struct.update` patch's update positions, and the hints for `Route.to`
+// and `Set.add`. StdRuleOwners lists those types, and
+// TestStdRuleOwnersAreDeclared holds each to one std declares.
 // A call of an interface's function whose receiver's type is known where
 // it is checked names the impl block it reaches (Callee.Impl,
 // impl_reached.go) and the function that runs there: the block's `fn`, a

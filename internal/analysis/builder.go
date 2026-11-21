@@ -5184,13 +5184,6 @@ func (b *builder) walkBlockWithEnd(block *ast.Block, scope *Scope, endLine, endC
 	if block == nil {
 		return scope
 	}
-	// After the statements are walked, so a bare callee's reference is
-	// recorded (LoopNeverBreaks).
-	defer func() {
-		if te, ok := checkUnreachable(b.file, block); ok {
-			b.file.TypeErrors = append(b.file.TypeErrors, te)
-		}
-	}()
 	for _, stmt := range block.Stmts {
 		switch s := stmt.(type) {
 		case *ast.Binding:

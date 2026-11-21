@@ -29,6 +29,28 @@ func TestIterCallbackFuncsAreDeclared(t *testing.T) {
 	}
 }
 
+// Every std type a checker rule reads a call's qualifier as is one a std
+// module declares functions under, so renaming or moving one fails here
+// instead of silently taking its range rules or its patch away.
+func TestStdRuleOwnersAreDeclared(t *testing.T) {
+	lib := loadStd()
+	declared := map[analysis.StdType]bool{}
+	for _, fa := range lib.Files {
+		for _, id := range fa.StdFuncs() {
+			declared[analysis.StdType{Module: id.Module, Name: id.Owner}] = true
+		}
+	}
+	listed := analysis.StdRuleOwners()
+	if len(declared) == 0 || len(listed) == 0 {
+		t.Fatalf("read %d std owners and %d listed ones, so this test checks nothing", len(declared), len(listed))
+	}
+	for _, o := range listed {
+		if !declared[o] {
+			t.Errorf("a checker rule reads calls on %+v, under which no std module declares a function", o)
+		}
+	}
+}
+
 // checkIterSource checks src, one file over the stdlib, through the
 // iteration-callback placement check as the front end runs it.
 func checkIterSource(src string) []analysis.TypeError {

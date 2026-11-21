@@ -703,30 +703,9 @@ func (r *bootReport) add(pos Pos, msg string) {
 	r.errors = append(r.errors, TypeError{Line: pos.Line, Col: pos.Col, Message: msg})
 }
 
+// isSupervisorNewSymbol reports whether sym is std's `Supervisor.new`, by
+// its declaration (StdFuncOf), and never a program type's `new`.
 func isSupervisorNewSymbol(fa *FileAnalysis, sym *Symbol) bool {
-	if sym == nil || sym.Kind != SymbolFunction || sym.Name != "new" || sym.OwningType != "Supervisor" {
-		return false
-	}
-	if sym.SourceFile != "" {
-		return isStdSupervisorsFile(sym.SourceFile)
-	}
-	if declaredOutsideStd(fa, sym, "std/supervisors") {
-		return false
-	}
-	if fa != nil {
-		if byName := fa.TypeMethods["Supervisor"]; sameSymbolDefinition(sym, byName["new"]) {
-			return true
-		}
-		if fa.Program().ImplIndex != nil {
-			if byName := fa.Program().ImplIndex.TypeMethods["Supervisor"]; sameSymbolDefinition(sym, byName["new"]) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func isStdSupervisorsFile(path string) bool {
-	name, ok := stdlibModuleForPath(path)
-	return ok && name == "supervisors"
+	return sym != nil && sym.Kind == SymbolFunction &&
+		fa.StdFuncOf(sym.Node) == StdFunc{Module: "std/supervisors", Owner: "Supervisor", Name: "new"}
 }
