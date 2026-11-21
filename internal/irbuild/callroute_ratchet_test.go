@@ -23,8 +23,6 @@ var maxCallRouteSites = map[string]int{
 	// A carried record that names the interface and no receiver type
 	// (`Hashable.hash(%0)` in a box's thunk).
 	string(viaStdIface) + callMade: 1,
-	// `T.shout(x)` with T an instance's type argument.
-	string(viaGenericSubst) + callWritten: 14,
 	// `Display.to_string(xs)` over a std container.
 	string(viaIfaceContainer) + callWritten: 7,
 	string(viaIfaceContainer) + callMade:    1,

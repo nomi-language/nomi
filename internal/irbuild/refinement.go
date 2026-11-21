@@ -633,21 +633,13 @@ func (bl *irScalarBuilder) refinementCall(t *ast.Call) (v ir.Temp, k kind, mobil
 	}
 	switch fn := t.Func.(type) {
 	case *ast.TypeIdent:
-		if _, isRefinement := bl.g.refinementDecl(fn.Name); !isRefinement {
+		if !bl.g.refinementAt(fn.Line, fn.Col) {
 			return ir.NoTemp, kindInvalid, false, false, false
 		}
 	case *ast.FieldAccess:
+		// `float.NonNegativeFloat(x)`.
 		_, isModule := fn.Object.(*ast.Ident)
-		if !isModule || fn.Field == nil {
-			return ir.NoTemp, kindInvalid, false, false, false
-		}
-		// `float.NonNegativeFloat(x)`: the declaration the checker resolved
-		// the name to is a refinement.
-		sym := bl.g.checkedRef(fn.Field.Line, fn.Field.Col)
-		if sym == nil {
-			return ir.NoTemp, kindInvalid, false, false, false
-		}
-		if dt, isDistinct := sym.Type.(*analysis.DistinctType); !isDistinct || !dt.Subtype {
+		if !isModule || fn.Field == nil || !bl.g.refinementAt(fn.Field.Line, fn.Field.Col) {
 			return ir.NoTemp, kindInvalid, false, false, false
 		}
 	default:
@@ -702,6 +694,17 @@ func (bl *irScalarBuilder) refinementRule(t *ast.RefinementRule) (ir.Temp, kind,
 	bl.b.Append(call)
 	bl.side(call.Dst(), irScalarSide{k: kindBool})
 	return call.Dst(), kindBool, false, true
+}
+
+// refinementAt reports whether the checker resolved the type name written
+// at line:col to a distinct refinement.
+func (g *gen) refinementAt(line, col int) bool {
+	sym := g.checkedRef(line, col)
+	if sym == nil {
+		return false
+	}
+	dt, isDistinct := sym.Type.(*analysis.DistinctType)
+	return isDistinct && dt.Subtype
 }
 
 // refinementDecl answers the TypeDef that declares the distinct refinement

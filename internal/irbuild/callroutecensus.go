@@ -31,13 +31,10 @@ const (
 	viaForeignIface  callRoute = "qualImplPlan 4, foreignIfacePlan: the impls filed under the owner's key, the operands' kinds"
 	viaImplItem      callRoute = "qualImplPlan 5, implItemPlan: the owner's spelling as a type, its impls"
 	// No program the census runs reaches routes 6, 8 and 9, and other
-	// tests' programs do. A REPL input that derives Debug for an earlier
-	// input's type reaches route 6 from a std instance that renders it
-	// (`List.inspect<R>`, TestReplVM_ALaterDeriveReplacesTheTypesImpl). An
-	// `export fn` whose parameters are std types
-	// (TestExports_ListEachExportedFunctionWithItsBodyAndTypes) reaches
-	// route 8: std/json's `decode_as` instance respells `T.from_json(json)`
-	// with the std type as its owner (stdKindQualCall). A `fn main` whose
+	// tests' programs reach 6 and 9. A REPL input that derives Debug for an
+	// earlier input's type reaches route 6 from a std instance that renders
+	// it (`List.inspect<R>`, TestReplVM_ALaterDeriveReplacesTheTypesImpl).
+	// No test is known to reach route 8. A `fn main` whose
 	// failure is a std type (`-> Result<Unit, CurrencyMismatch>`, the
 	// tour's money page) reaches route 9 through the failure's rendering
 	// (displayImpl).
@@ -48,7 +45,6 @@ const (
 
 	// typeQualCall's helpers that take the owner's spelling (ti.Name), at
 	// the sites where one answers the call.
-	viaGenericSubst       callRoute = "typeQualCall, genericSubstKind: the owner's spelling as a type parameter"
 	viaSynthDebugRender   callRoute = "typeQualCall, synthDebugRender: a synthesized Debug by the owner's spelling"
 	viaIfaceContainer     callRoute = "typeQualCall, ifaceContainerCall: an interface's container impl by the owner's spelling"
 	viaStdRecvOwnerRecord callRoute = "typeQualCall, stdRecvOwnerPlan: the program's function the record names"
@@ -73,7 +69,6 @@ var callRoutes = map[callRoute]bool{
 	viaStdIface:           true,
 	viaStdMethod:          true,
 	viaSiblingReceiver:    true,
-	viaGenericSubst:       true,
 	viaSynthDebugRender:   true,
 	viaIfaceContainer:     true,
 	viaStdRecvOwnerRecord: false,

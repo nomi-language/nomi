@@ -33,14 +33,17 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 	if sym == nil {
 		return no()
 	}
-	if ti, isType := fa.Object.(*ast.TypeIdent); isType && ti.Name == "Struct" && fa.Field.Name == "update" && !bl.g.isBoundTypeParam("Struct") {
-		// `Struct.update(updates: {x: 1}, original: p)`: the patch must stay
-		// a literal the merge reads, which a stand-in for an evaluated
-		// temporary is not, so the update places its own arguments.
-		if bl.recording > 0 {
-			return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) { return bl.structUpdateCall(t) })
+	if ti, isType := fa.Object.(*ast.TypeIdent); isType {
+		if route, _ := bl.qualRoute(t, ti, fa.Field.Name); route == routeStructUpdate {
+			// `Struct.update(updates: {x: 1}, original: p)`, by the route its
+			// record names: the patch must stay a literal the merge reads,
+			// which a stand-in for an evaluated temporary is not, so the
+			// update places its own arguments.
+			if bl.recording > 0 {
+				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) { return bl.structUpdateCall(t) })
+			}
+			return bl.structUpdateCall(t)
 		}
-		return bl.structUpdateCall(t)
 	}
 	// An interface-qualified call (`Display.to_string(value: x)`) names the
 	// interface method's parameters; the planned positional call dispatches

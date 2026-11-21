@@ -141,28 +141,6 @@ func (s *iterSensitivity) resolveIterCallbackSymbol(fn ast.Node) *Symbol {
 	return real
 }
 
-// hasAllLocal reports whether scope defines (locally) every name in names as
-// a function symbol.
-func hasAllLocal(scope *Scope, names []string) bool {
-	if scope == nil {
-		return false
-	}
-	for _, n := range names {
-		sym := scope.LookupLocal(n)
-		if sym == nil {
-			return false
-		}
-		real := sym
-		if real.Resolved != nil {
-			real = real.Resolved
-		}
-		if real.Kind != SymbolFunction {
-			return false
-		}
-	}
-	return true
-}
-
 // iterSensitivity checks where a file places `break`, `continue` and the
 // iter-sensitive functions (iter_signal.go) it uses, its own or another
 // file's.
