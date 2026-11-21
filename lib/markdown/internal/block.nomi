@@ -744,7 +744,7 @@ fn try_parsers(
                     (st, transformed) = case taken_paragraph
                         Some(lp) ->
                             st = close_node(st, lp)
-                            st = {..st, open: drop_last(st.open)}
+                            st = {..st, open: Vector.slice(st.open, 0, Vector.length(st.open) - 1)}
                             transform_paragraph(st, lp)
 
                         None ->
@@ -777,12 +777,6 @@ end
 
 derive Equatable for Parser
 
-fn drop_last(xs: Vector<Int>) -> Vector<Int>
-    xs
-    |> Iter.take(Int.max(0, Vector.length(xs) - 1))
-    |> Iter.to_vector()
-end
-
 fn finish_open(st: Doc, continuable: Bool, result: OpenResult) -> (Doc, OpenResult)
     if result != .NoBlocks or not continuable then return (st, result)
 
@@ -811,12 +805,14 @@ fn close_blocks(st: Doc, from: Int, to: Int) -> Doc
         end
     end)
 
-    kept =
+    kept = if to > from then
         blocks
-        |> Iter.with_index()
-        |> Iter.reject(fn (i, _) -> i >= to and i <= from)
-        |> Iter.map(.second)
-        |> Iter.to_vector()
+    else
+        Vector.concat(
+            Vector.slice(blocks, 0,        to),
+            Vector.slice(blocks, from + 1, Vector.length(blocks)),
+        )
+    end
 
     {..st, open: kept}
 end
@@ -1886,7 +1882,7 @@ end
 fn without_definitions(segs: List<Seg>, removes: List<(Int, Int)>) -> List<Seg>
     if not consecutive(removes, 0) then return remove_ranges(segs, removes, 0)
     last = removes |> Iter.map(.second) |> Iter.max() |> Maybe.with_default(0)
-    segs |> Iter.drop(Int.max(0, last)) |> Iter.to_list()
+    List.slice(segs, last, List.length(segs))
 end
 
 fn consecutive(removes: List<(Int, Int)>, from: Int) -> Bool
@@ -1905,9 +1901,8 @@ fn remove_ranges(segs: List<Seg>, removes: List<(Int, Int)>, offset: Int) -> Lis
 
         [(start, stop), ..rest] ->
             if segs == [] then return segs
-            tail = segs |> Iter.drop(Int.max(0, stop - offset)) |> Iter.to_list()
-            head = segs |> Iter.take(Int.max(0, start - offset)) |> Iter.to_list()
-            remove_ranges(List.concat(head, tail), rest, stop)
+            tail = List.slice(segs, stop - offset, List.length(segs))
+            remove_ranges(List.concat(List.slice(segs, 0, start - offset), tail), rest, stop)
     end
 end
 
@@ -2058,12 +2053,7 @@ fn find_delimiter_row(st: Doc, id: Int, segs: Vector<Seg>, i: Int) -> Doc
             n = node(st, id)
             st = insert_after(st, n.parent, id, table)
 
-            kept =
-                segs
-                |> Iter.take(Int.max(0, i - 1))
-                |> Iter.to_list()
-
-            case Iter.reverse(kept)
+            case Iter.reverse(Vector.slice(segs, 0, i - 1))
                 []             -> remove_child(put(st, id, {..n, lines: []}), n.parent, id)
                 [last, ..rest] -> put(st, id, {..n, lines: [{..last, stop: last.stop - 1}, ..rest]})
             end
