@@ -66,6 +66,9 @@ type CaseCount struct {
 	// runner that keeps none. A test DecidedUnchanged did not run: it
 	// passed, with the cases its stored pass counted.
 	Decided string
+	// Effects says the test's code can have effects, which such a runner
+	// works out before deciding; false when Decided is "".
+	Effects bool
 }
 
 // How a runner that keeps stored passes decided whether to run a test

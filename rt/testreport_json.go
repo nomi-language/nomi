@@ -138,6 +138,7 @@ func (r *TestReporter) ResultAt(loc TestLocation, name string, err error, output
 		Cases:   count.Cases,
 		Output:  stripANSI(output),
 		Decided: count.Decided,
+		Effects: count.Effects,
 	}
 	if err != nil {
 		rec.Status = TestStatusFailed
@@ -182,6 +183,8 @@ type testRecord struct {
 	// Decided is how a runner that keeps stored passes decided whether to
 	// run the test (CaseCount.Decided).
 	Decided string `json:"decided,omitempty"`
+	// Effects says the test's code can have effects (CaseCount.Effects).
+	Effects bool `json:"effects,omitempty"`
 }
 
 type testSummaryRecord struct {
