@@ -286,10 +286,11 @@ func raiseAwaitedCancel(fr *Frame) {
 // CancelIfDone raises the cancellation unwind when fr's context has already
 // ended, and does nothing otherwise.
 //
-// Exported for the blocking operations in this package that are declared in
-// other files — `TimerSleep` in opaque.go, the channel pair in channel.go — so
-// the raise has one implementation and its guard cannot be forgotten at a
-// fourth call site.
+// Every blocking operation calls it after a wait its frame's context ended:
+// `TimerSleep` in opaque.go, the channel pair in channel.go, std's adapters
+// (internal/stdprocess's wait), and an embedder's host function that waits
+// on rt.Frame.Context and should stop its task rather than answer a value.
+// So the raise has one implementation and its guard cannot be forgotten.
 func CancelIfDone(fr *Frame) {
 	select {
 	case <-fr.ctx.Done():

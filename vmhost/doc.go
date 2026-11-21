@@ -36,6 +36,23 @@
 // module (`regex.nomi` binding `compile`) never shares a crossing with
 // std's row (TestHosts_AProjectFileNamedLikeAStdModuleRunsBesideIt).
 //
+// A table is called once, when the machine binds it, with the machine's
+// hostadapt.Env. Each Func then receives the calling activation's *rt.Frame
+// and its operands, every parameter filled: a `host fn`'s defaulted
+// parameter is evaluated in Nomi before the call crosses. A function value
+// among the operands is called back with Env.Call on that frame, which runs
+// it on the same machine and answers its result. A closure that traps
+// answers the trap as Env.Call's error, and a Func that returns that error
+// fails the call that crossed into it, as a trap in Nomi code does. A
+// closure's effects count where the closure is made, so a host's list must
+// name them though only the host calls it. The frame's Go context
+// (rt.Frame.Context) carries the deadline of the Context in force (`with
+// App.context = Context.with_timeout(...)`) and ends when the task is
+// cancelled, by Task.cancel or by the context passed to Call. A Func that
+// waits selects on it. When it ends, the Func either answers a value, and
+// the task goes on with it, or calls rt.CancelIfDone(fr), which stops the
+// task as a cancelled std wait does. hosttable_test.go holds each of these.
+//
 // A program's files are a [FileSystem] (WithFileSystem), adapted to
 // internal/stdio's Backend. [DiskFiles] and [NewMemoryFiles] are the two
 // Nomi builds in.
