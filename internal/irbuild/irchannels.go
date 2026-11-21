@@ -57,30 +57,29 @@ func irHandleFieldKind(k kind) bool {
 			return false
 		}
 	}
-	return irHandleElemEnds(elem, nil, 0) && irConcHandleKind(k)
+	return irHandleElemEnds(elem, nil) && irConcHandleKind(k)
 }
 
 // irHandleElemEnds reports whether a handle's element elem holds no handle
-// that leads back to self (nil outside a declaration's walk), within a small
-// depth: Unit, a leaf, a structural composite (`Map<String, Int>`,
-// `List<List<Int>>`, `(Int, String)`) whose parts end, or a named
-// declaration other than self whose own handles end. A function element
-// ends when its parameters and result do.
-func irHandleElemEnds(elem kind, self *typeDef, depth int) bool {
-	if depth > 8 {
-		return false
-	}
+// that leads back to a declaration on path, the declarations whose walk is
+// open (nil outside one): Unit, a leaf, a structural composite
+// (`Map<String, Int>`, `List<List<Int>>`, `(Int, String)`) whose parts end,
+// or a named declaration off the path whose own handles end. A function
+// element ends when its parameters and result do. However deep the element
+// nests, the walk ends: each named declaration it enters joins the path,
+// and one already on it ends the walk there.
+func irHandleElemEnds(elem kind, path typePath) bool {
 	if elem == kindUnit || irRetainedLeafKind(elem) {
 		return true
 	}
 	if elem.tag == tagNamed && elem.def != nil {
-		return elem.def != self && !irReachesNominalChannel(elem.def, depth+1)
+		return !path.on(elem.def) && !irReachesNominalChannel(elem.def, path)
 	}
 	if elem.comp == nil {
 		return false
 	}
 	for _, p := range elem.comp.parts {
-		if !irHandleElemEnds(p, self, depth+1) {
+		if !irHandleElemEnds(p, path) {
 			return false
 		}
 	}
@@ -90,11 +89,14 @@ func irHandleElemEnds(elem kind, self *typeDef, depth int) bool {
 // irReachesNominalChannel reports whether d, through its unboxed fields,
 // variant payloads, embedded types and a distinct's inner value, holds a
 // channel or task handle whose element does not end (irHandleElemEnds): a
-// handle of d itself, or a chain of handles that comes back round. It
-// answers true past a small depth, which only declines.
-func irReachesNominalChannel(d *typeDef, depth int) bool {
-	if depth > 8 {
-		return true
+// handle of d itself, or a chain of handles that comes back round. A
+// declaration it reaches that is already on path, other than d itself
+// through its own fields, is such a chain or a cycle of declarations the
+// handle check would follow round, and answers true, which declines.
+func irReachesNominalChannel(d *typeDef, path typePath) bool {
+	path = append(path, d)
+	reaches := func(e *typeDef) bool {
+		return path.on(e) || irReachesNominalChannel(e, path)
 	}
 	var visit func(k kind) bool
 	visit = func(k kind) bool {
@@ -108,10 +110,10 @@ func irReachesNominalChannel(d *typeDef, depth int) bool {
 			// turn: `reply: Channel<Result<Int, String>>` inside the
 			// element of `inbox: Channel<Request>`. One that leads back
 			// to d is a cycle the check would follow forever.
-			return !irHandleElemEnds(elem, d, depth+1)
+			return !irHandleElemEnds(elem, path)
 		}
 		if k.tag == tagNamed && k.def != nil && k.def != d {
-			return irReachesNominalChannel(k.def, depth+1)
+			return reaches(k.def)
 		}
 		// A structural composite's parts: `Both (Channel<E>, Int)`.
 		for _, p := range kindParts(k) {
@@ -136,7 +138,7 @@ func irReachesNominalChannel(d *typeDef, depth int) bool {
 				return true
 			}
 		}
-		if e := d.variants[i].embeds; e != nil && irReachesNominalChannel(e, depth+1) {
+		if e := d.variants[i].embeds; e != nil && reaches(e) {
 			return true
 		}
 	}

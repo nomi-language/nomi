@@ -220,6 +220,10 @@ corpus by default and every input under the variable
 - A program that lowers runs, the same twice (the second with every update
   copying) and as its built image:
   `FuzzLoweredProgramsRun`, `knownRunGaps` (`vmhost/run_fuzz_test.go`).
+  A generated function of many parameters, literals and locals, looping by
+  tail calls, prints what its generator computed, on those machines and a
+  debug one: `TestLargeFunctionsRunAsWritten`
+  (`vmhost/large_function_test.go`).
 - Every function a run enters is one the reach walk reaches from that run's
   roots, which is what a built image keeps and an effects list reads:
   the corpus's and the tour's programs, and each test case of the corpus,

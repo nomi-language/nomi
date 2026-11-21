@@ -94,7 +94,8 @@
 //
 //   - A function's tail call to itself (selfTail, exec.go) keeps its window
 //     and moves the operands into the parameters; it neither clears nor
-//     resizes the window and looks nothing up. A function with pending
+//     resizes the window and looks nothing up, however many operands it
+//     moves and whether or not one is a big Int. A function with pending
 //     deferred calls, a boot, a test body and a debug machine take the
 //     general transfer.
 //   - A scalar or string constant whose register nothing else writes is
