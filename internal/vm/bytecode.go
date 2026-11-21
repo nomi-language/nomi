@@ -34,16 +34,19 @@ package vm
 // # WHAT RUNS THROUGH A HANDLER
 //
 // The scalar core — constants, moves, Int and Float arithmetic, comparisons,
-// negation, concatenation, literal and variant tests, payload and field
-// reads, construction of structs, records, tuples and variants, struct
-// updates, direct calls and tail calls, crossings into Go, and every
-// terminator — has typed opcodes. Every other instruction compiles to
+// negation, concatenation, literal and variant tests, a list pattern's
+// length tests and its reads from the front, payload and field reads,
+// construction of structs, records, tuples and variants, struct
+// updates, direct calls and tail calls, calls through a function value or
+// an interface value, crossings into Go, and every terminator — has typed
+// opcodes. Every other instruction compiles to
 // `opIR`, which runs the instruction's handler (`Machine.irInstr`) over
 // operands boxed from their banks into rt values and unboxed back into
 // the destination's bank. Those handlers are the machine's implementations of
 // iteration, assertions, construction of collections and ranges,
 // projections, `?`, defers, once cells, app fields, Context, Debug and
-// Display rendering, and dispatched and indirect calls.
+// Display rendering, and the dispatched and indirect calls opCallV leaves
+// to them (valuecall.go).
 // The boxing seam is here so an instruction kind can move from `opIR` to a
 // typed opcode one kind at a time.
 
@@ -134,6 +137,14 @@ const (
 	// (inplace.go): opCall and opTail, then the index of its moves.
 	opCallO // dstT | callee | n | args... | moves
 	opTailO // dstT | callee | n | args... | moves
+	// A list pattern's questions and reads, straight from the cells: the
+	// length test against a count (min 1: at least it), and the element at
+	// position i or the cells from i on (suffix 1).
+	opMatchL // dst | subj(ref) | count | min | idx
+	opProjL  // dstT | subj(ref) | i | suffix | idx
+	// A call through a function value or a dispatched call, its operands
+	// passed in registers (valuecall.go).
+	opCallV // idx
 	// The opcodes below are emitted only for a machine with a debugger
 	// (debug.go). A machine without one compiles none of them, and its
 	// bytecode is what it would be if they did not exist.
@@ -215,8 +226,9 @@ type code struct {
 	// callback as owned (inplace.go).
 	folds map[*ir.Iter]ir.Fold
 	// callees are the direct callees, resolved at compile time and compiled
-	// on first call.
+	// on first call; vcalls the calls whose callee is a value (valuecall.go).
 	callees []*fnSlot
+	vcalls  []*valueCall
 	// irs are the instructions opIR runs; fails the errors opFail raises.
 	irs []ir.Instr
 	// packed is, per temporary, how a value kept as registers instead of a
@@ -866,6 +878,16 @@ func (cp *compiler) typed(in ir.Instr) bool {
 			cp.emit(cp.op(opProjS, uint32(n.Dst())), uint32(cp.loc(n.Subject()).reg()), uint32(n.Index()),
 				cp.handlerIndex(n))
 			return true
+		case (n.Kind() == ir.ProjElem || n.Kind() == ir.ProjSuffix) && n.Index() >= 0:
+			// A list pattern's element or tail at a position from the front;
+			// the tails counted from the back stay with the handler.
+			suffix := uint32(0)
+			if n.Kind() == ir.ProjSuffix {
+				suffix = 1
+			}
+			cp.emit(cp.op(opProjL, uint32(n.Dst())), uint32(cp.loc(n.Subject()).reg()), uint32(n.Index()), suffix,
+				cp.handlerIndex(n))
+			return true
 		case n.Kind() == ir.ProjField || n.Kind() == ir.ProjRecordField:
 			cp.c.pcache = append(cp.c.pcache, atomic.Pointer[projHit]{})
 			cp.emit(cp.op(opProjF, uint32(n.Dst())), uint32(cp.loc(n.Subject()).reg()), cp.str(n.Name()),
@@ -1071,16 +1093,31 @@ func (cp *compiler) match(n *ir.Match) bool {
 		cp.emit(cp.op(opMatchV, d), uint32(cp.loc(n.Subject()).reg()), cp.str(n.Sym().Name()), cp.str(n.Variant()),
 			cp.handlerIndex(n))
 		return true
+	case ir.MatchListLen, ir.MatchListMin:
+		if !cp.inBank(bankR, n.Subject()) {
+			return false
+		}
+		min := uint32(0)
+		if n.Kind() == ir.MatchListMin {
+			min = 1
+		}
+		cp.emit(cp.op(opMatchL, d), uint32(cp.loc(n.Subject()).reg()), uint32(n.Arity()), min, cp.handlerIndex(n))
+		return true
 	}
 	return false
 }
 
 // call compiles a direct call to a function this program retains, when every
-// argument already lives in the bank its parameter does. Every other call —
-// dispatched, indirect, crossing into Go, unresolved, or one whose arguments
-// change bank — runs through the handler over boxed operands.
+// argument already lives in the bank its parameter does, and a call through a
+// function value or a dispatched call to opCallV (valuecall.go). Every other
+// call (crossing into Go and bound to nothing, unresolved, or one whose
+// arguments change bank) runs through the handler over boxed operands.
 func (cp *compiler) call(n *ir.Call) bool {
-	if n.Form() != ir.CalleeDirect {
+	switch n.Form() {
+	case ir.CalleeIndirect, ir.CalleeDispatched:
+		return cp.valueCall(n)
+	case ir.CalleeDirect:
+	default:
 		return false
 	}
 	if n.Crosses() {
@@ -1391,6 +1428,7 @@ var opNames = [...]string{
 	opRet: "ret", opRetU: "retu", opRetCtl: "retctl", opIR: "ir", opHost: "host", opFail: "fail",
 	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym", opProjS: "projs", opRetP: "retp",
 	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf", opUpdateIn: "update!", opCallO: "call!", opTailO: "tail!",
+	opMatchL: "matchl", opProjL: "projl", opCallV: "callv",
 	opStmt: "stmt", opPC: "pc", opTap: "tap", opEnter: "enter",
 }
 
@@ -1419,6 +1457,8 @@ func (c *code) String() string {
 			fmt.Fprintf(&b, "  ; %s", c.irs[ins>>8])
 		case opHost, opHostM:
 			fmt.Fprintf(&b, "  ; %s", c.hostCalls[ins>>8].call)
+		case opCallV:
+			fmt.Fprintf(&b, "  ; %s", c.vcalls[ins>>8].call)
 		}
 		b.WriteString("\n")
 	}

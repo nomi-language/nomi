@@ -61,8 +61,9 @@ func TestReplVM_ALaterInputDerivesForAnEarlierType(t *testing.T) {
 }
 
 // A redefined impl replaces the earlier one for code earlier inputs
-// compiled too: a function that called the old impl's function, directly
-// or through string interpolation, calls the new one.
+// compiled too: a function that called the old impl's function, directly,
+// through string interpolation or dispatched on an interface value it
+// already called it through, calls the new one.
 func TestReplVM_ARedefinedImplReachesEarlierFunctions(t *testing.T) {
 	replExpect(t, "struct P\n  x: Int\nend\n"+
 		"impl Display for P\n  fn to_string(p: P) -> String\n    \"one ${p.x}\"\n  end\nend\n"+
@@ -70,8 +71,13 @@ func TestReplVM_ARedefinedImplReachesEarlierFunctions(t *testing.T) {
 		"impl Display for P\n  fn to_string(p: P) -> String\n    \"two ${p.x}\"\n  end\nend\nshow(P{x: 1})\n"+
 		"impl P\n  pub fn get(p: P) -> Int\n    p.x\n  end\nend\n"+
 		"fn use_get(p: P) -> Int\n  P.get(p)\nend\nuse_get(P{x: 3})\n"+
-		"impl P\n  pub fn get(p: P) -> Int\n    p.x * 10\n  end\nend\nuse_get(P{x: 3})\n",
-		"\"one 1\"\n\"two 1\"\n3\n30\n")
+		"impl P\n  pub fn get(p: P) -> Int\n    p.x * 10\n  end\nend\nuse_get(P{x: 3})\n"+
+		"interface Shape\n  fn area(s: self) -> Int\nend\n"+
+		"impl Shape for P\n  fn area(p: P) -> Int\n    p.x\n  end\nend\n"+
+		"fn total(s: Shape) -> Int\n  Shape.area(s) + 1\nend\ntotal(P{x: 4})\n"+
+		"area_of = fn s: Shape -> Shape.area(s) + 2\np = P{x: 4}\narea_of(p)\n"+
+		"impl Shape for P\n  fn area(p: P) -> Int\n    p.x * 10\n  end\nend\ntotal(P{x: 4})\narea_of(p)\n",
+		"\"one 1\"\n\"two 1\"\n3\n30\n5\n6\n41\n42\n")
 }
 
 // A derive in a later input for an earlier input's type replaces the impl
