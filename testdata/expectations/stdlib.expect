@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 88
-declared-cases 1234
+declared-cases 1238
 failing 0
 C actors
 E 0
@@ -277,20 +277,23 @@ T test result: ok. 80 passed, 0 failed
 T
 C channels
 E 0
-N 11
-H 15c76b67d9c033b9b7dfff4e2a50fb7d54af1888767b8ab92a4dad4ca19b3acd
+N 14
+H bf1ff06d556a019a1e4ab7a1759c9c8918f9c7b52f31455667f21f37824deb6d
 T ok <root>/std/channels.nomi :: impl / buffered //! test lines 107-109
 T ok <root>/std/channels.nomi :: impl / unbuffered //! test lines 121-130
 T ok <root>/std/channels.nomi :: impl / select //! test lines 158-166
 T ok <root>/std/channels.nomi :: impl / send //! test lines 178-179
 T ok <root>/std/channels.nomi :: impl / close //! test lines 187-191
 T ok <root>/std/channels.nomi :: impl / close_on_drain //! test lines 201-205
-T ok <root>/std/channels.nomi :: impl / receive //! test lines 224-226
-T ok <root>/std/channels.nomi :: impl / receive_within //! test lines 239-242
-T ok <root>/std/channels.nomi :: impl / receive //! test lines 266-268
-T ok <root>/std/channels.nomi :: impl / send //! test lines 275-278
-T ok <root>/std/channels.nomi :: impl / after //! test lines 290-297
-T test result: ok. 11 passed, 0 failed
+T ok <root>/std/channels.nomi :: impl / inspect //! test lines 213-214
+T ok <root>/std/channels.nomi :: impl / receive //! test lines 227-229
+T ok <root>/std/channels.nomi :: impl / receive_within //! test lines 242-245
+T ok <root>/std/channels.nomi :: impl / inspect //! test lines 256-257
+T ok <root>/std/channels.nomi :: impl / receive //! test lines 272-274
+T ok <root>/std/channels.nomi :: impl / send //! test lines 281-284
+T ok <root>/std/channels.nomi :: impl / after //! test lines 296-303
+T ok <root>/std/channels.nomi :: impl / inspect //! test lines 310-311
+T test result: ok. 14 passed, 0 failed
 T
 C code_points
 E 0
@@ -1607,14 +1610,15 @@ T test result: ok. 1 passed, 0 failed
 T
 C tasks
 E 0
-N 5
-H 86139abeeb0aa73ef93033524e220d7c437cf75bc2eedac75addf985ca32cb2b
+N 6
+H e8787a0dfc0381f7f1a03912c5b5289a48ed4d218ca73265adf362bf923abac4
 T ok <root>/std/tasks.nomi :: impl / spawn //! test lines 59-64
 T ok <root>/std/tasks.nomi :: impl / await //! test lines 77-82
 T ok <root>/std/tasks.nomi :: impl / spawn_all //! test lines 97-103
 T ok <root>/std/tasks.nomi :: impl / await_all //! test lines 122-128
 T ok <root>/std/tasks.nomi :: impl / outcome //! test lines 138-157
-T test result: ok. 5 passed, 0 failed
+T ok <root>/std/tasks.nomi :: impl / inspect //! test lines 177-182
+T test result: ok. 6 passed, 0 failed
 T
 C testing
 E 0

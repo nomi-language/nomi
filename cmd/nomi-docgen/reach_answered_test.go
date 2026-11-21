@@ -22,7 +22,7 @@ import (
 // type no test instantiates. Each count only goes down.
 const (
 	maxUnansweredWritten = 100
-	maxUnansweredDerived = 26
+	maxUnansweredDerived = 22
 )
 
 // Every public std function the reference documents is answered by the
