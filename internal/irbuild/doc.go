@@ -634,10 +634,11 @@
 // a distinct's over a value, an opaque type's, std's Debug of its other
 // types) the body is called or named by the arms after, which choose by
 // kind. The universal Debug of a type declared in a body is written and
-// checked in its block (analysis.FileBodies.BlockDebug), where no impl
-// block holds it, so its record answers structurally and the body is
-// called, found by the type's kind, as the body of a part with no
-// checker type is. Two arms name a set of bodies no
+// checked in its block (analysis.FileBodies.BlockDebug), and its record
+// names that body as a module-level type's names its block; where the
+// record cannot read the block (a file lowered from its interface) it
+// answers structurally and the body is found by the type's kind, as the
+// body of a part with no checker type is. Two arms name a set of bodies no
 // single record answers: a part held as an interface value, which renders
 // through every implementor's body (`existentialDebugImpls`, an index
 // query over the program's impls and boxes), and an `Iter<T>` part, which

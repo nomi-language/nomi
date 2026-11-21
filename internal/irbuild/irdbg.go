@@ -409,8 +409,9 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 	// body is the Debug body of the named part k: the one the checker's
 	// record of `Debug.inspect` at kt names (recordedDebugBody), and for a
 	// part with no checker type, byKind's. Where the record answers
-	// structurally, k is a type declared in a body, whose universal Debug
-	// the builder writes and its kind names.
+	// structurally, k is a type declared in a body whose file's bodies the
+	// record could not read (debugBody.structural), and its kind names
+	// the universal Debug its block holds.
 	body := func(k kind, kt analysis.Type, byKind func() debugBody) debugBody {
 		if kt == nil {
 			return byKind()

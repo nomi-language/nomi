@@ -25,7 +25,7 @@ func (fa *FileAnalysis) implBlockFor(recv Type, iface, origin string, ifaceArgs 
 		return blocks[0].Block
 	}
 	if len(blocks) == 0 {
-		return nil
+		return fa.blockImplOf(t, iface)
 	}
 	var found *ast.ImplBlock
 	for _, cand := range fa.implCandidates(t, iface, origin) {
@@ -45,6 +45,43 @@ func (fa *FileAnalysis) implBlockFor(recv Type, iface, origin string, ifaceArgs 
 		}
 	}
 	return found
+}
+
+// blockImplOf is the impl block of the interface iface the front end wrote
+// for t, a type declared in a body, in that body: its universal Debug
+// (FileBodies.BlockDebug), the one impl such a type has, since no impl
+// block can name it. It is read in the file that declares t, whose origin
+// t's body origin names (BodyOrigin). Nil for a module-level type and for
+// any other interface.
+func (fa *FileAnalysis) blockImplOf(t Type, iface string) *ast.ImplBlock {
+	origin, ok := nominalOrigin(t)
+	if !ok || fa == nil {
+		return nil
+	}
+	file, body := bodyOriginFile(origin)
+	if !body {
+		return nil
+	}
+	home := fa
+	if declaredOrigin(fa) != file {
+		p := fa.Program()
+		if p == nil {
+			return nil
+		}
+		if home = p.File(file); home == nil && file == p.entryOrigin() {
+			home = p.File("")
+		}
+		if home == nil {
+			return nil
+		}
+	}
+	for decl, impl := range home.BlockDebug {
+		line, col := declPos(decl)
+		if impl != nil && BodyOrigin(file, line, col) == origin && TypeExprBaseName(impl.Interface) == iface {
+			return impl
+		}
+	}
+	return nil
 }
 
 // writtenOverSynthesized is blocks with the synthesized ones left out when

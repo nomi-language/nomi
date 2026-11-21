@@ -227,10 +227,13 @@ end
 }
 
 // A declared type with no block of the interface is answered by the rule
-// an operator through it has (noImplUse): `Struct.update` on any struct,
-// and the Debug of a type declared inside a body, structurally, even
-// where another module declares a type of the same name with its own
-// Debug (std/xml's Token).
+// an operator through it has (noImplUse): `Struct.update` on any struct
+// structurally. A type declared inside a body has one block, the
+// universal Debug the front end writes in its block
+// (FileBodies.BlockDebug), and `Debug.inspect` of it calls that body, as
+// it calls a module-level type's, even where another module declares a
+// type of the same name with its own Debug (std/xml's Token). Its record
+// said structural, where the program means the body.
 func TestCalleeForm_ADeclaredTypeWithNoBlock(t *testing.T) {
 	fa, errs := checkEntry(t, `struct P
     x: Int
@@ -248,17 +251,35 @@ end
 	if len(errs) > 0 {
 		t.Fatalf("the checker rejects this source: %v", errs)
 	}
-	got := map[int]analysis.OperatorForm{}
+	got := map[int]analysis.Callee{}
+	var token ast.Node
 	for n, rc := range fa.Calls {
-		if call, ok := n.(*ast.Call); ok && (call.Line == 6 || call.Line == 11) && rc.Callee.Kind == analysis.CalleeInterface {
-			got[call.Line] = rc.Callee.Form
+		if call, ok := n.(*ast.Call); ok && (call.Line == 6 || call.Line == 11) && rc.Callee.Method != "" {
+			got[call.Line] = rc.Callee
+			if call.Line == 11 {
+				token = call.Args[0]
+			}
 		}
 	}
-	if got[6] != analysis.OperatorStructural {
-		t.Errorf("Struct.update on a struct: Form %d, want OperatorStructural", got[6])
+	if c := got[6]; c.Kind != analysis.CalleeInterface || c.Form != analysis.OperatorStructural {
+		t.Errorf("Struct.update on a struct: Kind %d Form %d, want an interface's function answered structurally", c.Kind, c.Form)
 	}
-	if got[11] != analysis.OperatorStructural {
-		t.Errorf("Debug.inspect of a block-local type: Form %d, want OperatorStructural", got[11])
+	var body *ast.FuncDef
+	for _, impl := range fa.BlockDebug {
+		for _, item := range impl.Items {
+			if fd, ok := item.(*ast.FuncDef); ok && fd.Name == "inspect" {
+				body = fd
+			}
+		}
+	}
+	if body == nil || token == nil {
+		t.Fatal("the front end wrote no universal Debug for the block-local Token, or the checker recorded no Debug.inspect")
+	}
+	if c := got[11]; c.Kind != analysis.CalleeImpl || c.Form != analysis.OperatorByImpl || c.Decl != body {
+		t.Errorf("Debug.inspect of a block-local type: Kind %d Form %d Decl %T, want the impl its block holds (BlockDebug's inspect)", c.Kind, c.Form, c.Decl)
+	}
+	if c := fa.InterfaceCallee(analysis.StdType{Module: "std/debug", Name: "Debug"}, "inspect", fa.ExprTypes[token]); c.Form != analysis.OperatorByImpl || c.Decl != body {
+		t.Errorf("InterfaceCallee Debug.inspect at the block-local type: Form %d Decl %T, want the body its block holds", c.Form, c.Decl)
 	}
 }
 
