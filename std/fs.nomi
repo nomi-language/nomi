@@ -746,29 +746,31 @@ end
 /// An entry as the listing crossing writes it: its kind's letter, then its
 /// name, or `!` and the name when it is not UTF-8.
 fn decoded(dir: String, coded: String) -> Result<Entry, Error>
-    joined = fn name: String ->
-        if String.ends_with(dir, "/") then
-            "${dir}${name}"
-        else
-            "${dir}/${name}"
+    joined =
+        fn name: String ->
+            if String.ends_with(dir, "/") then
+                "${dir}${name}"
+            else
+                "${dir}/${name}"
+            end
         end
-    end
 
     case String.strip_prefix(coded, "!")
         Some(name) ->
             Err(Error.InvalidPath{path: joined(name), reason: "the name is not UTF-8"})
 
         None ->
-            (kind, name) = case (
-                String.strip_prefix(coded, "f"),
-                String.strip_prefix(coded, "d"),
-                String.strip_prefix(coded, "l"),
-            )
-                (Some(name), _, _) -> (Kind.File, name)
-                (_, Some(name), _) -> (Kind.Directory, name)
-                (_, _, Some(name)) -> (Kind.Symlink, name)
-                _ -> (Kind.Other, String.strip_prefix(coded, "o") |> Maybe.with_default(coded))
-            end
+            (kind, name) =
+                case (
+                    String.strip_prefix(coded, "f"),
+                    String.strip_prefix(coded, "d"),
+                    String.strip_prefix(coded, "l"),
+                )
+                    (Some(name), _, _) -> (Kind.File, name)
+                    (_, Some(name), _) -> (Kind.Directory, name)
+                    (_, _, Some(name)) -> (Kind.Symlink, name)
+                    _ -> (Kind.Other, String.strip_prefix(coded, "o") |> Maybe.with_default(coded))
+                end
 
             Ok(Entry{path: joined(name), name:, kind:})
     end
@@ -899,11 +901,12 @@ fn globbed(at: Dir, pattern: String) -> Result<List<String>, Error>
     names = String.split(pattern, "/") |> Iter.to_list()
     (fixed, rest) = glob_split(names, [])
 
-    base = case (fixed, String.starts_with(pattern, "/"))
-        ([], _)      -> ""
-        ([""], True) -> "/"
-        _            -> String.join(fixed, "/")
-    end
+    base =
+        case (fixed, String.starts_with(pattern, "/"))
+            ([], _)      -> ""
+            ([""], True) -> "/"
+            _            -> String.join(fixed, "/")
+        end
 
     case rest
         [] ->
@@ -914,11 +917,12 @@ fn globbed(at: Dir, pattern: String) -> Result<List<String>, Error>
             end
 
         _ ->
-            depth = if Iter.contains(rest, "**") then
-                -1
-            else
-                Iter.count(rest) - 1
-            end
+            depth =
+                if Iter.contains(rest, "**") then
+                    -1
+                else
+                    Iter.count(rest) - 1
+                end
 
             root = if base == "" then "." else base
 
@@ -1408,9 +1412,10 @@ end
 //! site = Dir.subdir(data, "site")!
 //! defer Dir.close(site)
 //!
-//! escaped = fn p: String ->
-//!     Error.InvalidPath{path: p, reason: "the path leads outside the directory it is confined to"}
-//! end
+//! escaped =
+//!     fn p: String ->
+//!         Error.InvalidPath{path: p, reason: "the path leads outside the directory it is confined to"}
+//!     end
 //!
 //! assert Dir.read_text(site, "index.html") == Ok("<p>")
 //! assert Dir.read_text(site, "../secret.txt") == Err(escaped("../secret.txt"))
@@ -1579,11 +1584,12 @@ impl Dir
     //! assert Dir.read_text(d, "db") == Ok("v2-data")
     //
     pub fn open_file(dir: Dir, path: String, access = Access.Read) -> Result<File, Error>
-        code: Int64 = case access
-            Access.Read      -> 0
-            Access.ReadWrite -> 1
-            Access.Create    -> 2
-        end
+        code: Int64 =
+            case access
+                Access.Read      -> 0
+                Access.ReadWrite -> 1
+                Access.Create    -> 2
+            end
 
         host.open_file(dir.files, path, code)
     end

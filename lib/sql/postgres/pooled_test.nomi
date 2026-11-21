@@ -20,11 +20,12 @@ test "a pool runs a statement beside an open transaction on another connection"
     tx = Conn.begin_transaction(db)?
     _ = Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")?
 
-    beside = concurrent
-        read = Task.spawn(fn -> n_of(db, Sql"SELECT count(*) AS n FROM t"))
-        wrote = Task.spawn(fn -> Conn.exec(db, Sql"INSERT INTO t VALUES (2)"))
-        (Task.await(read), Task.await(wrote))
-    end
+    beside =
+        concurrent
+            read = Task.spawn(fn -> n_of(db, Sql"SELECT count(*) AS n FROM t"))
+            wrote = Task.spawn(fn -> Conn.exec(db, Sql"INSERT INTO t VALUES (2)"))
+            (Task.await(read), Task.await(wrote))
+        end
 
     assert beside == (Ok(0), Ok(1)) or beside == (Ok(1), Ok(1))
     Conn.rollback(tx)?
@@ -40,21 +41,22 @@ test "on one connection a statement beside an open transaction waits for it to e
     tx = Conn.begin_transaction(db)?
     _ = Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")?
 
-    (early, after) = concurrent
-        wrote = Task.spawn(fn -> Conn.exec(db, Sql"INSERT INTO t VALUES (2)"))
+    (early, after) =
+        concurrent
+            wrote = Task.spawn(fn -> Conn.exec(db, Sql"INSERT INTO t VALUES (2)"))
 
-        // The write cannot run while the transaction holds the connection.
-        early = Channel.select(
-            [
-                Arm.after(Duration.milliseconds(200), fn ->
-                    n_of(tx, Sql"SELECT count(*) AS n FROM t")
-                end),
-            ]
-        )
+            // The write cannot run while the transaction holds the connection.
+            early = Channel.select(
+                [
+                    Arm.after(Duration.milliseconds(200), fn ->
+                        n_of(tx, Sql"SELECT count(*) AS n FROM t")
+                    end),
+                ]
+            )
 
-        Conn.rollback(tx)?
-        Ok((early, Task.await(wrote)))
-    end?
+            Conn.rollback(tx)?
+            Ok((early, Task.await(wrote)))
+        end?
 
     assert early == Ok(1)
     assert after == Ok(1)
@@ -113,23 +115,24 @@ test "a pool opens no more connections than it may, and a statement waits for on
     watcher = postgres.connect(url)?
     defer sql.close_quietly(watcher)
 
-    counted = concurrent
-        sleepers = Task.spawn_all(
-            1..=4,
-            fn _ -> Conn.query(db, Sql"SELECT pg_sleep(0.3)"),
-            max_running: 4,
-        )
+    counted =
+        concurrent
+            sleepers = Task.spawn_all(
+                1..=4,
+                fn _ -> Conn.query(db, Sql"SELECT pg_sleep(0.3)"),
+                max_running: 4,
+            )
 
-        _ = Channel.select([Arm.after(Duration.milliseconds(150), fn -> Unit)])
+            _ = Channel.select([Arm.after(Duration.milliseconds(150), fn -> Unit)])
 
-        busy = n_of(
-            watcher,
-            Sql"SELECT count(*) AS n FROM pg_stat_activity WHERE query LIKE 'SELECT pg_sleep%' AND state = 'active'",
-        )
+            busy = n_of(
+                watcher,
+                Sql"SELECT count(*) AS n FROM pg_stat_activity WHERE query LIKE 'SELECT pg_sleep%' AND state = 'active'",
+            )
 
-        _ = Task.await_all(sleepers)
-        busy
-    end
+            _ = Task.await_all(sleepers)
+            busy
+        end
 
     assert counted == Ok(2)
 end

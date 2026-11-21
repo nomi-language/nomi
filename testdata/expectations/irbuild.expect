@@ -3105,7 +3105,7 @@ T
 C internal/irbuild/testdata/anon_struct.nomi@a4c410da3dc462a8
 E 1
 N 0
-H bd0e567a86a5ac6a26dc6a430e16d925110fda392c04be8a9a8668d20b1940db
+H 89a1fd2c3b0e2a51d798ebe1b4ea79aa12fa806e4ece8b3321890417663f38df
 T FAIL <dir>/anon_struct.nomi :: records are structural, ordered by nothing the programmer wrote
 T   30
 T   Hi Bob, you are 42
@@ -3115,7 +3115,7 @@ T   {count: 3, outer: {inner: 1, label: hi}}
 T   1
 T   x is ten, y is 20
 T   30
-T   line 65: assertion failed
+T   line 67: assertion failed
 T     assert no({a: 1, a0: 2})
 T     values:
 T       {a: 1, a0: 2}
@@ -3219,7 +3219,7 @@ T
 C internal/irbuild/testdata/assert_shape.nomi@4009726e11b92b66
 E 1
 N 0
-H 329c0dc8cb5c2bc8c0d1db4aad5c275267b4eabc2cc7f8b2c20bb2c274506baa
+H ee2bf1c5604ac0a66f3bfa11b29f0ede81939a61a75574bf89f4c47cdfcc9796
 T FAIL <dir>/assert_shape.nomi :: a Maybe subject that is None fails
 T   line 37: assertion failed
 T     assert find(2)
@@ -3231,16 +3231,16 @@ T     refute find(1)
 T     actual: Some("Ada")
 T ok <dir>/assert_shape.nomi :: refuting a None passes and carries the None through
 T FAIL <dir>/assert_shape.nomi :: a Result subject that is Err fails
-T   line 64: assertion failed
+T   line 65: assertion failed
 T     assert parse("wat")
 T     actual: Err("not a number")
 T ok <dir>/assert_shape.nomi :: a Result subject that is Ok passes and carries the variant through
 T FAIL <dir>/assert_shape.nomi :: refuting an Ok fails in its own words
-T   line 74: refute failed
+T   line 75: refute failed
 T     refute parse("42")
 T     actual: Ok(42)
 T FAIL <dir>/assert_shape.nomi :: a bound shape subject shows its defining expression above its value
-T   line 80: assertion failed
+T   line 81: assertion failed
 T     assert looked_up
 T     defined as:
 T       find(2)
@@ -4152,7 +4152,7 @@ T
 C internal/irbuild/testdata/debug_display_surfaces.nomi@c8f84eeab400cea9
 E 1
 N 0
-H ad3e6da8200d697bd96c99780718a4e78bfec624fcc5ef25c7d9e07f56ef249d
+H 43fad985c3ff8f3f049833ccd13f2eaa4b9601c1429515d1abda08da86cdacdd
 T ok <dir>/debug_display_surfaces.nomi :: the four renderings of one value
 T   1 Display.to_string(r) = REV-DISPLAY
 T   2 interpolated r       = REV-DISPLAY
@@ -4167,37 +4167,37 @@ T   10 Debug.inspect(b)    = False
 T   11 Debug.inspect(list) = [True, False]
 T   12 materialized payload = False
 T FAIL <dir>/debug_display_surfaces.nomi :: values row for a struct with an impl Display
-T   line 178: assertion failed
+T   line 179: assertion failed
 T     assert no_rev(r)
 T     values:
 T       r
 T         = Rev{alpha: 2, zeta: 1}
 T FAIL <dir>/debug_display_surfaces.nomi :: values row honours a hand-written impl Debug
-T   line 183: assertion failed
+T   line 184: assertion failed
 T     assert no_custom(c)
 T     values:
 T       c
 T         = CUSTOM-DEBUG
 T FAIL <dir>/debug_display_surfaces.nomi :: values row for a struct with no impls at all
-T   line 188: assertion failed
+T   line 189: assertion failed
 T     assert no_plain(p)
 T     values:
 T       p
 T         = Plain{alpha: 2, zeta: 1}
 T FAIL <dir>/debug_display_surfaces.nomi :: values row for a Bool
-T   line 193: assertion failed
+T   line 194: assertion failed
 T     assert no_bool(b)
 T     values:
 T       b
 T         = True
 T FAIL <dir>/debug_display_surfaces.nomi :: values row for a list of Bool
-T   line 198: assertion failed
+T   line 199: assertion failed
 T     assert no_bools(bs)
 T     values:
 T       bs
 T         = [True, False]
 T FAIL <dir>/debug_display_surfaces.nomi :: values row shows an opaque payload Debug hides
-T   line 203: assertion failed
+T   line 204: assertion failed
 T     assert no_meters(m)
 T     values:
 T       m

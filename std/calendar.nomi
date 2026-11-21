@@ -2034,12 +2034,13 @@ impl DateTime
         zone: String,
         mode: Disambiguation,
     ) -> Result<DateTime, Error>
-        mode_tag: Int64 = case mode
-            Disambiguation.Compatible -> 1
-            Disambiguation.Earlier    -> 2
-            Disambiguation.Later      -> 3
-            Disambiguation.Reject     -> 4
-        end
+        mode_tag: Int64 =
+            case mode
+                Disambiguation.Compatible -> 1
+                Disambiguation.Earlier    -> 2
+                Disambiguation.Later      -> 3
+                Disambiguation.Reject     -> 4
+            end
 
         attempt = zoned_in_zone_raw(dt, zone, mode_tag)
 
@@ -2507,16 +2508,17 @@ impl TimeUnit
         unit:    TimeUnit,
         numeric: Bool = False,
     ) -> String
-        position: Int64 = case unit
-            TimeUnit.Second  -> 0
-            TimeUnit.Minute  -> 1
-            TimeUnit.Hour    -> 2
-            TimeUnit.Day     -> 3
-            TimeUnit.Week    -> 4
-            TimeUnit.Month   -> 5
-            TimeUnit.Quarter -> 6
-            TimeUnit.Year    -> 7
-        end
+        position: Int64 =
+            case unit
+                TimeUnit.Second  -> 0
+                TimeUnit.Minute  -> 1
+                TimeUnit.Hour    -> 2
+                TimeUnit.Day     -> 3
+                TimeUnit.Week    -> 4
+                TimeUnit.Month   -> 5
+                TimeUnit.Quarter -> 6
+                TimeUnit.Year    -> 7
+            end
 
         relative_format_raw(locale, count, position, numeric)
     end

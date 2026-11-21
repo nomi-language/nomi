@@ -4291,10 +4291,11 @@ body, closed by `end`, and `fn -> end` is the empty body:
 
 ```nomi
 fn main()
-    shout = fn s: String ->
-        loud = String.uppercase(s)
-        "${loud}!"
-    end
+    shout =
+        fn s: String ->
+            loud = String.uppercase(s)
+            "${loud}!"
+        end
 
     dbg [1, 2]
     |> Iter.map(fn n ->
@@ -5655,11 +5656,12 @@ empty block, whose value is `Unit`.
 
 ```nomi
 fn main()
-    total = begin
-        x = 2
-        y = 3
-        x + y
-    end
+    total =
+        begin
+            x = 2
+            y = 3
+            x + y
+        end
 
     dbg total // 5
 end
@@ -6201,15 +6203,16 @@ end
 ```
 ```nomi
 fn open_app(kind: String, path: String) -> Result<App, sql.Error>
-    store = case kind
-        "sqlite" ->
-            db = sqlite_store.open(path)?
-            defer sql.close_quietly(db.conn) // error: `db` leaves the block as its value
-            db
+    store =
+        case kind
+            "sqlite" ->
+                db = sqlite_store.open(path)?
+                defer sql.close_quietly(db.conn) // error: `db` leaves the block as its value
+                db
 
-        _ ->
-            memory_store()
-    end
+            _ ->
+                memory_store()
+        end
 
     Ok(App{store:})
 end
@@ -7157,10 +7160,11 @@ it. A body whose last expression is `Ok(...)` fixes only the success type.
 
 ```nomi
 // outcome: Result<Int, String>; String comes from `Task.await(t)?`
-outcome = concurrent
-    t = Task.spawn(fn -> fetch()) // fetch(): Result<Int, String>
-    Ok(Task.await(t)?)
-end
+outcome =
+    concurrent
+        t = Task.spawn(fn -> fetch()) // fetch(): Result<Int, String>
+        Ok(Task.await(t)?)
+    end
 ```
 
 - `?` sites with different error types in one boundary are the error ``
@@ -9576,11 +9580,12 @@ fn square(n: Int) -> Int
 end
 
 fn main()
-    total = concurrent
-        a = Task.spawn(fn -> square(3))
-        b = Task.spawn(fn -> square(4))
-        Task.await(a) + Task.await(b)
-    end
+    total =
+        concurrent
+            a = Task.spawn(fn -> square(3))
+            b = Task.spawn(fn -> square(4))
+            Task.await(a) + Task.await(b)
+        end
 
     io.print("${total}") // 25
 end
@@ -9611,10 +9616,11 @@ concurrent
 
     u = Task.await(a)? // an Err leaves the block and cancels b
 
-    o = case Task.await(b)
-        Ok(order) -> order
-        Err(_)    -> default_order // handled here; nothing is cancelled
-    end
+    o =
+        case Task.await(b)
+            Ok(order) -> order
+            Err(_)    -> default_order // handled here; nothing is cancelled
+        end
 
     Ok((u, o))
 end
@@ -9684,15 +9690,16 @@ end
 fn main() -> Unit
     ch: Channel<Int> = Channel.buffered(4)
 
-    total = concurrent
-        p1 = Task.spawn(fn -> produce(ch.sender, 10))
-        p2 = Task.spawn(fn -> produce(ch.sender, 20))
-        cons = Task.spawn(fn -> consume(ch.receiver))
-        Task.await(p1)
-        Task.await(p2)
-        Sender.close(ch.sender)
-        Task.await(cons)
-    end
+    total =
+        concurrent
+            p1 = Task.spawn(fn -> produce(ch.sender, 10))
+            p2 = Task.spawn(fn -> produce(ch.sender, 20))
+            cons = Task.spawn(fn -> consume(ch.receiver))
+            Task.await(p1)
+            Task.await(p2)
+            Sender.close(ch.sender)
+            Task.await(cons)
+        end
 
     io.print("total=${total}") // total=30
 end

@@ -100,10 +100,11 @@ end
 // Puts back the value `update_or`'s body answered, or `aborted` of the one
 // it was given when the body did not answer.
 fn settle<S>(cell: Cell<S>, after: Receiver<S>, held: S, aborted: (S) -> S, zero: Duration)
-    next = case Receiver.receive_within(after, zero)
-        Ok(Some(answered)) -> answered
-        _                  -> aborted(held)
-    end
+    next =
+        case Receiver.receive_within(after, zero)
+            Ok(Some(answered)) -> answered
+            _                  -> aborted(held)
+        end
 
     _ = Sender.send(cell.slot.sender, next)
 end

@@ -252,13 +252,14 @@ impl Steppable for Codepoint
         else
             raw = n + by
 
-            adjusted = if by > 0 and n <= 55_295 and raw >= 55_296 then
-                raw + 2_048
-            else if by < 0 and n >= 57_344 and raw <= 57_343 then
-                raw - 2_048
-            else
-                raw
-            end
+            adjusted =
+                if by > 0 and n <= 55_295 and raw >= 55_296 then
+                    raw + 2_048
+                else if by < 0 and n >= 57_344 and raw <= 57_343 then
+                    raw - 2_048
+                else
+                    raw
+                end
 
             Int.to_codepoint(adjusted)
         end

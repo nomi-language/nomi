@@ -287,12 +287,13 @@ end
 ///     name:    "twice",
 ///     params:  [.I64],
 ///     results: [.I64],
-///     run: fn _, args ->
-///         case args
-///             [.I64(n)] -> Ok([.I64(n * 2)])
-///             _         -> Err("twice takes one I64")
-///         end
-///     end,
+///     run:
+///         fn _, args ->
+///             case args
+///                 [.I64(n)] -> Ok([.I64(n * 2)])
+///                 _         -> Err("twice takes one I64")
+///             end
+///         end,
 /// }
 /// ```
 pub struct Import
@@ -608,18 +609,23 @@ impl Memory
     //!     module: "env",
     //!     name:   "shout",
     //!     params: [.I32, .I32],
-    //!     run: fn memory, args ->
-    //!         case args
-    //!             [.I32(at), .I32(length)] ->
-    //!                 text = Memory.read(memory, at, length) |> Result.map_err(&"${&1}")?
-    //!                 upper = String.uppercase(Bytes.to_string_lossy(text))
-    //!                 _ = Memory.write(memory, at, String.to_bytes(upper)) |> Result.map_err(&"${&1}")?
-    //!                 Ok([])
+    //!     run:
+    //!         fn memory, args ->
+    //!             case args
+    //!                 [.I32(at), .I32(length)] ->
+    //!                     text = Memory.read(memory, at, length) |> Result.map_err(&"${&1}")?
+    //!                     upper = String.uppercase(Bytes.to_string_lossy(text))
     //!
-    //!             _ ->
-    //!                 Err("shout takes two I32s")
-    //!         end
-    //!     end,
+    //!                     _ =
+    //!                         Memory.write(memory, at, String.to_bytes(upper))
+    //!                         |> Result.map_err(&"${&1}")?
+    //!
+    //!                     Ok([])
+    //!
+    //!                 _ ->
+    //!                     Err("shout takes two I32s")
+    //!             end
+    //!         end,
     //! }
     //!
     //! instance = instantiate(module, [shout])!
@@ -650,17 +656,18 @@ impl Memory
     //!     module: "env",
     //!     name:   "shout",
     //!     params: [.I32, .I32],
-    //!     run: fn memory, args ->
-    //!         case args
-    //!             [.I32(at), _] ->
-    //!                 Memory.write(memory, at, String.to_bytes("OK"))
-    //!                 |> Result.map(fn _ -> [])
-    //!                 |> Result.map_err(&"${&1}")
+    //!     run:
+    //!         fn memory, args ->
+    //!             case args
+    //!                 [.I32(at), _] ->
+    //!                     Memory.write(memory, at, String.to_bytes("OK"))
+    //!                     |> Result.map(fn _ -> [])
+    //!                     |> Result.map_err(&"${&1}")
     //!
-    //!             _ ->
-    //!                 Err("shout takes two I32s")
-    //!         end
-    //!     end,
+    //!                 _ ->
+    //!                     Err("shout takes two I32s")
+    //!             end
+    //!         end,
     //! }
     //!
     //! instance = instantiate(module, [stamp])!
@@ -691,13 +698,14 @@ impl Memory
     //!     module: "env",
     //!     name:   "shout",
     //!     params: [.I32, .I32],
-    //!     run: fn memory, _ ->
-    //!         if Memory.size(memory) == Ok(65_536) then
-    //!             Ok([])
-    //!         else
-    //!             Err("the memory is not one page")
-    //!         end
-    //!     end,
+    //!     run:
+    //!         fn memory, _ ->
+    //!             if Memory.size(memory) == Ok(65_536) then
+    //!                 Ok([])
+    //!             else
+    //!                 Err("the memory is not one page")
+    //!             end
+    //!         end,
     //! }
     //!
     //! instance = instantiate(module, [check])!

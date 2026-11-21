@@ -529,12 +529,11 @@ entry_points = ["main"]
   `Result`. A test binds the setup value with a pattern:
   `test "loads rows", db`. Each test runs clock, boot, setup and body
   afresh. `clock Clock.Virtual` makes waits instant.
-- Tasks start only inside a `concurrent` block, `concurrent` alone on its
+- Tasks start only in a `concurrent` block, `concurrent` alone on its
   line and `end`, which waits for them:
   `Task.spawn(fn -> ...)` and `Task.await(task)`, from `std::tasks`. Every task
   is awaited. `std::channels` splits a channel into a `Sender` and a
-  `Receiver`. A `Supervisor` is created only while `boot` builds the app
-  struct.
+  `Receiver`. A `Supervisor` is created only during `boot`.
 
 ```nomi-run
 import
@@ -568,11 +567,12 @@ group "greetings"
     end
 
     test "tasks"
-        total = concurrent
-            a = Task.spawn(fn -> 20)
-            b = Task.spawn(fn -> 22)
-            Task.await(a) + Task.await(b)
-        end
+        total =
+            concurrent
+                a = Task.spawn(fn -> 20)
+                b = Task.spawn(fn -> 22)
+                Task.await(a) + Task.await(b)
+            end
 
         assert total == 42
     end

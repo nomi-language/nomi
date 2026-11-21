@@ -970,11 +970,12 @@ better once the pattern has a payload, a wildcard or an `or`
 names:
 
 ```nomi
-label = if Some(name) = maybe_name then
-    name
-else
-    "unknown"
-end
+label =
+    if Some(name) = maybe_name then
+        name
+    else
+        "unknown"
+    end
 ```
 
 Write a `case` when every outcome continues with work of its own, when there
@@ -1056,23 +1057,25 @@ An `if` chain that picks a value from three or more branches is the same
 choice, so it is this `case` too:
 
 ```nomi
-size = case
-    bytes < 1_024     -> "${bytes} B"
-    bytes < 1_048_576 -> "${bytes / 1_024} KB"
-    _                 -> "${bytes / 1_048_576} MB"
-end
+size =
+    case
+        bytes < 1_024     -> "${bytes} B"
+        bytes < 1_048_576 -> "${bytes / 1_024} KB"
+        _                 -> "${bytes / 1_048_576} MB"
+    end
 ```
 
 not
 
 ```nomi
-size = if bytes < 1_024 then
-    "${bytes} B"
-else if bytes < 1_048_576 then
-    "${bytes / 1_024} KB"
-else
-    "${bytes / 1_048_576} MB"
-end
+size =
+    if bytes < 1_024 then
+        "${bytes} B"
+    else if bytes < 1_048_576 then
+        "${bytes / 1_024} KB"
+    else
+        "${bytes / 1_048_576} MB"
+    end
 ```
 
 A plain `if`/`else` of two branches stays an `if`, and so does a chain

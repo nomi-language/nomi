@@ -403,11 +403,12 @@ test "an Instant is written as SQLite writes a timestamp, and either form reads 
 end
 
 test "a path that cannot be opened is a Connection error"
-    opened = case sqlite.open("/nonexistent/dir/x.db")
-        Err(sql.Error.Connection{message: _}) -> "Connection"
-        Err(e)                                -> "${e}"
-        Ok(_)                                 -> "Ok"
-    end
+    opened =
+        case sqlite.open("/nonexistent/dir/x.db")
+            Err(sql.Error.Connection{message: _}) -> "Connection"
+            Err(e)                                -> "${e}"
+            Ok(_)                                 -> "Ok"
+        end
 
     assert opened == "Connection"
 end
@@ -436,30 +437,31 @@ fn beside_a_transaction(
     opened: Channel<Unit> = Channel.buffered(1)
     finish: Channel<Unit> = Channel.buffered(1)
 
-    (held, wrote, read) = concurrent
-        holder = Task.spawn(fn ->
-            sql.transaction(db, fn tx ->
-                _ = Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")?
-                _ = Sender.send(opened.sender, Unit)
-                _ = Receiver.receive(finish.receiver)
-                outcome
+    (held, wrote, read) =
+        concurrent
+            holder = Task.spawn(fn ->
+                sql.transaction(db, fn tx ->
+                    _ = Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")?
+                    _ = Sender.send(opened.sender, Unit)
+                    _ = Receiver.receive(finish.receiver)
+                    outcome
+                end)
             end)
-        end)
 
-        _ = Receiver.receive(opened.receiver)
+            _ = Receiver.receive(opened.receiver)
 
-        other = Task.spawn(fn ->
-            wrote = Conn.exec(db, Sql"INSERT INTO t VALUES (2)")
-            read = Conn.query(db, Sql"SELECT n FROM t ORDER BY n")
-            (wrote, read)
-        end)
+            other = Task.spawn(fn ->
+                wrote = Conn.exec(db, Sql"INSERT INTO t VALUES (2)")
+                read = Conn.query(db, Sql"SELECT n FROM t ORDER BY n")
+                (wrote, read)
+            end)
 
-        // The other task's statements are waiting by now.
-        timer.sleep(Duration.milliseconds(50))
-        _ = Sender.send(finish.sender, Unit)
-        (wrote, read) = Task.await(other)
-        (Task.await(holder), wrote, read)
-    end
+            // The other task's statements are waiting by now.
+            timer.sleep(Duration.milliseconds(50))
+            _ = Sender.send(finish.sender, Unit)
+            (wrote, read) = Task.await(other)
+            (Task.await(holder), wrote, read)
+        end
 
     seen =
         read?
@@ -490,21 +492,22 @@ test "a statement stops when its task is cancelled, and the connection goes on"
     defer sql.close_quietly(db)
     started: Channel<Unit> = Channel.buffered(1)
 
-    outcome = concurrent
-        endless = Task.spawn(fn ->
-            _ = Sender.send(started.sender, Unit)
+    outcome =
+        concurrent
+            endless = Task.spawn(fn ->
+                _ = Sender.send(started.sender, Unit)
 
-            Conn.query(
-                db,
-                Sql"WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT count(*) AS c FROM n",
-            )
-        end)
+                Conn.query(
+                    db,
+                    Sql"WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT count(*) AS c FROM n",
+                )
+            end)
 
-        _ = Receiver.receive(started.receiver)
-        timer.sleep(Duration.milliseconds(50))
-        Task.cancel(endless)
-        Task.outcome(endless)
-    end
+            _ = Receiver.receive(started.receiver)
+            timer.sleep(Duration.milliseconds(50))
+            Task.cancel(endless)
+            Task.outcome(endless)
+        end
 
     assert outcome is .Cancelled
     rows = Conn.query(db, Sql"SELECT 1 AS one")?
@@ -654,14 +657,15 @@ end
 // own cache. Each of the two commits syncs its new journal, the journal's
 // directory, the journal's header and the database.
 test "a commit makes data syncs, and full ones under PRAGMA fullfsync"
-    commit = fn sync: String ->
-        [
-            "${sync} /work/s.db-journal",
-            "sync_dir /work",
-            "${sync} /work/s.db-journal",
-            "${sync} /work/s.db",
-        ]
-    end
+    commit =
+        fn sync: String ->
+            [
+                "${sync} /work/s.db-journal",
+                "sync_dir /work",
+                "${sync} /work/s.db-journal",
+                "${sync} /work/s.db",
+            ]
+        end
 
     assert commit_syncs(False) == (Ok(1), commit("sync_data") + commit("sync_data"))
     assert commit_syncs(True) == (Ok(1), commit("sync") + commit("sync"))
@@ -712,11 +716,12 @@ test "a name that leads outside the Dir does not open"
     data = fs_testing.dir(fs_testing.Sandbox{})
     defer Dir.close(data)
 
-    opened = case sqlite.open_in(data, "../outside.db")
-        Err(sql.Error.Connection{message: _}) -> "Connection"
-        Err(e)                                -> "${e}"
-        Ok(_)                                 -> "Ok"
-    end
+    opened =
+        case sqlite.open_in(data, "../outside.db")
+            Err(sql.Error.Connection{message: _}) -> "Connection"
+            Err(e)                                -> "${e}"
+            Ok(_)                                 -> "Ok"
+        end
 
     assert opened == "Connection"
 end

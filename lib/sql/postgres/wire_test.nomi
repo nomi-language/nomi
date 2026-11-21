@@ -196,14 +196,15 @@ fn against(ask: String, given: String) -> Result<(String, String), String>
     concurrent
         server = Task.spawn(fn -> fake_server(listener, "pencil", ask))
 
-        client = case wire.open(config)
-            Ok(link) ->
-                wire.close(link)
-                "opened"
+        client =
+            case wire.open(config)
+                Ok(link) ->
+                    wire.close(link)
+                    "opened"
 
-            Err(e) ->
-                "${e}"
-        end
+                Err(e) ->
+                    "${e}"
+            end
 
         Ok((client, Task.await(server)?))
     end
@@ -224,17 +225,18 @@ end
 test "sslmode require refuses a server with no TLS, and prefer talks to it in plain"
     url = postgres.scratch()?
 
-    required = case postgres.connect(String.replace(url, "sslmode=disable", "sslmode=require"))
-        Err(sql.Error.Connection{message:}) ->
-            message
+    required =
+        case postgres.connect(String.replace(url, "sslmode=disable", "sslmode=require"))
+            Err(sql.Error.Connection{message:}) ->
+                message
 
-        Err(e) ->
-            "${e}"
+            Err(e) ->
+                "${e}"
 
-        Ok(opened) ->
-            defer sql.close_quietly(opened)
-            "opened"
-    end
+            Ok(opened) ->
+                defer sql.close_quietly(opened)
+                "opened"
+        end
 
     assert String.contains(required, "the server does not accept TLS connections")
     db = postgres.connect(String.replace(url, "sslmode=disable", "sslmode=prefer"))?

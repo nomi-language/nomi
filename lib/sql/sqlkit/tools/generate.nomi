@@ -57,11 +57,12 @@ struct Generated
 end
 
 fn main() -> Result<Unit, String>
-    check = case App.args
-        []          -> False
-        ["--check"] -> True
-        _           -> return Err("usage: nomi tool sqlkit generate [--check]")
-    end
+    check =
+        case App.args
+            []          -> False
+            ["--check"] -> True
+            _           -> return Err("usage: nomi tool sqlkit generate [--check]")
+        end
 
     config = sqlkit_config()?
 
@@ -241,27 +242,29 @@ fn generate(db: Database) -> Result<List<Generated>, String>
     queries = files |> Iter.flat_map(fn f -> f.queries) |> Iter.to_list()
     tokens = queries |> Iter.map(fn q -> sqltext.tokens(q.sql)) |> Iter.to_list()
 
-    found = case db.dialect
-        .Sqlite ->
-            sqlite_found(migrations, tokens)?
+    found =
+        case db.dialect
+            .Sqlite ->
+                sqlite_found(migrations, tokens)?
 
-        .Postgres ->
-            postgres_found(
-                db,
-                migrations,
-                queries
-                |> Iter.map(fn q -> q.name)
-                |> Iter.to_list(),
-                tokens,
-            )?
-    end
+            .Postgres ->
+                postgres_found(
+                    db,
+                    migrations,
+                    queries
+                    |> Iter.map(fn q -> q.name)
+                    |> Iter.to_list(),
+                    tokens,
+                )?
+        end
 
     tables = found.tables
 
-    schema = case codegen.schema(db, tables, databases.module_of(db, db.schema))
-        Ok(s)   -> s
-        Err(ps) -> return report(ps) |> Result.map(fn _ -> [])
-    end
+    schema =
+        case codegen.schema(db, tables, databases.module_of(db, db.schema))
+            Ok(s)   -> s
+            Err(ps) -> return report(ps) |> Result.map(fn _ -> [])
+        end
 
     described = found.queries
 
@@ -375,15 +378,16 @@ fn postgres_found(
     names:      List<String>,
     tokens:     List<List<Token>>,
 ) -> Result<Found, String>
-    url = case Map.get(App.env, db.dev_url_env)
-        Some(u) when u != "" ->
-            u
+    url =
+        case Map.get(App.env, db.dev_url_env)
+            Some(u) when u != "" ->
+                u
 
-        _ ->
-            return Err(
-                "${db.name}: set ${db.dev_url_env} to the URL of a Postgres server sqlkit can make a scratch database on (postgres://user@localhost:5432/postgres); `generate` applies the migrations there, describes each query and drops the database"
-            )
-    end
+            _ ->
+                return Err(
+                    "${db.name}: set ${db.dev_url_env} to the URL of a Postgres server sqlkit can make a scratch database on (postgres://user@localhost:5432/postgres); `generate` applies the migrations there, describes each query and drops the database"
+                )
+        end
 
     statements =
         tokens |> Iter.map(fn t -> sqltext.postgres_sql(sqltext.parts(t))) |> Iter.to_list()
@@ -428,19 +432,20 @@ fn postgres_table(t: pg.Table, migrations: List<Input>) -> Table
             column_text = text_of(migrations, c.migration)
             line = line_of_word(column_text, c.name, t.name)
 
-            declared = case types.postgres(c.type_name)
-                Some(d) ->
-                    d
+            declared =
+                case types.postgres(c.type_name)
+                    Some(d) ->
+                        d
 
-                None ->
-                    if Iter.is_empty(c.values) and c.type_name != "citext" then
-                        io.print(
-                            "note: ${c.migration}:${line}: `${t.name}.${c.name}` is ${c.type_name}, which sqlkit has no type for: it reads as text, a `String`"
-                        )
-                    end
+                    None ->
+                        if Iter.is_empty(c.values) and c.type_name != "citext" then
+                            io.print(
+                                "note: ${c.migration}:${line}: `${t.name}.${c.name}` is ${c.type_name}, which sqlkit has no type for: it reads as text, a `String`"
+                            )
+                        end
 
-                    "TEXT"
-            end
+                        "TEXT"
+                end
 
             TableColumn{
                 name:        c.name,
@@ -471,19 +476,20 @@ fn postgres_columns(name: String, s: pg.Statement) -> Result<List<Column>, Query
     Ok(
         s.columns
         |> Iter.map(fn c ->
-            declared = case types.postgres(c.type_name)
-                Some(d) ->
-                    d
+            declared =
+                case types.postgres(c.type_name)
+                    Some(d) ->
+                        d
 
-                None ->
-                    if c.table == "" and c.type_name != "citext" then
-                        io.print(
-                            "note: `${name}`: the column `${c.name}` is ${c.type_name}, which sqlkit has no type for: it reads as text, a `String`"
-                        )
-                    end
+                    None ->
+                        if c.table == "" and c.type_name != "citext" then
+                            io.print(
+                                "note: `${name}`: the column `${c.name}` is ${c.type_name}, which sqlkit has no type for: it reads as text, a `String`"
+                            )
+                        end
 
-                    "TEXT"
-            end
+                        "TEXT"
+                end
 
             Column{
                 name:      c.name,
@@ -630,14 +636,15 @@ end
 fn line_of_word(text: String, word: String, after: String) -> Int
     tokens = sqltext.tokens(text)
 
-    start = if after == "" then
-        0
-    else
-        tokens
-        |> Iter.find(fn t -> t.kind == Kind.Word and is_same(t.text, after))
-        |> Maybe.map(fn t -> t.stop)
-        |> Maybe.with_default(0)
-    end
+    start =
+        if after == "" then
+            0
+        else
+            tokens
+            |> Iter.find(fn t -> t.kind == Kind.Word and is_same(t.text, after))
+            |> Maybe.map(fn t -> t.stop)
+            |> Maybe.with_default(0)
+        end
 
     tokens
     |> Iter.find(fn t ->
@@ -666,9 +673,10 @@ fn enum_values(create: String) -> Map<String, List<String>>
     Iter.from(0)
     |> Iter.take(count)
     |> Iter.flat_map(fn i ->
-        at = fn k: Int ->
-            Vector.get(words, i + k) |> Maybe.map(fn t -> t.text) |> Maybe.with_default("")
-        end
+        at =
+            fn k: Int ->
+                Vector.get(words, i + k) |> Maybe.map(fn t -> t.text) |> Maybe.with_default("")
+            end
 
         if is_same(at(0), "CHECK") and at(1) == "(" and is_same(at(3), "IN") and at(4) == "(" then
             values = read_values(words, i + 5, [])
@@ -728,18 +736,20 @@ fn columns(
         |> Iter.map(fn (i, c) ->
             from_table = c.table != "" and c.origin != ""
 
-            outer_joined = case outer
-                Some(ts) -> Iter.contains(ts, c.table)
-                None     -> True
-            end
+            outer_joined =
+                case outer
+                    Some(ts) -> Iter.contains(ts, c.table)
+                    None     -> True
+                end
 
             // SQLite declares no type for an expression; one `CAST` to a type
             // declares it, which is how a sum keeps its DECIMAL scale.
-            cast = if aligned and c.declared == "" and not from_table then
-                Vector.get(items, i) |> Maybe.flat_map(sqltext.cast_type)
-            else
-                None
-            end
+            cast =
+                if aligned and c.declared == "" and not from_table then
+                    Vector.get(items, i) |> Maybe.flat_map(sqltext.cast_type)
+                else
+                    None
+                end
 
             Column{
                 name:      c.name,

@@ -81,16 +81,17 @@ end
 // reports a not-null violation by its column alone; std/sql names it as
 // Postgres 18 names the constraint.
 fn constraint(report: Report, kind: ConstraintKind, column: String) -> sql.Error
-    named = case
-        report.constraint != "" ->
-            report.constraint
+    named =
+        case
+            report.constraint != "" ->
+                report.constraint
 
-        kind == .NotNull and report.table != "" and column != "" ->
-            "${report.table}_${column}_not_null"
+            kind == .NotNull and report.table != "" and column != "" ->
+                "${report.table}_${column}_not_null"
 
-        _ ->
-            ""
-    end
+            _ ->
+                ""
+        end
 
     sql.Error.Constraint{kind:, name: named, table: present(report.table), column: present(column)}
 end

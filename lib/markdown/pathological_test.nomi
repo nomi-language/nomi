@@ -73,11 +73,12 @@ test "deep nesting renders in time linear in the input's length"
     // as deep.
     assert scales_linearly(fn n -> String.repeat("> ", n) + "a", 250)
 
-    nested_list = fn depth: NonNegativeInt ->
-        0..depth
-        |> Iter.map(fn k -> String.repeat("  ", Int.max(0, k)) + "- a\n")
-        |> String.join("")
-    end
+    nested_list =
+        fn depth: NonNegativeInt ->
+            0..depth
+            |> Iter.map(fn k -> String.repeat("  ", Int.max(0, k)) + "- a\n")
+            |> String.join("")
+        end
 
     assert within(cost(nested_list(30)), cost(nested_list(85)))
 end

@@ -179,61 +179,67 @@ end
 //! assert binary_value(.Jsonb, Bytes.from_list([1, 91, 49, 93])) == Ok(Value.Json(Json.decode("[1]")!))
 //
 pub fn binary_value(kind: Kind, data: Bytes) -> Result<Value, String>
-    read = case kind
-        .Bool ->
-            Bytes.uint8_at(data, 0) |> Maybe.map(fn b -> Value.Bool(b != 0))
+    read =
+        case kind
+            .Bool ->
+                Bytes.uint8_at(data, 0) |> Maybe.map(fn b -> Value.Bool(b != 0))
 
-        .Int16 ->
-            Bytes.int16_be_at(data, 0) |> Maybe.map(Value.Int)
+            .Int16 ->
+                Bytes.int16_be_at(data, 0) |> Maybe.map(Value.Int)
 
-        .Int32 ->
-            Bytes.int32_be_at(data, 0) |> Maybe.map(Value.Int)
+            .Int32 ->
+                Bytes.int32_be_at(data, 0) |> Maybe.map(Value.Int)
 
-        .Int64 ->
-            Bytes.int64_be_at(data, 0) |> Maybe.map(Value.Int)
+            .Int64 ->
+                Bytes.int64_be_at(data, 0) |> Maybe.map(Value.Int)
 
-        .Oid ->
-            Bytes.uint32_be_at(data, 0) |> Maybe.map(Value.Int)
+            .Oid ->
+                Bytes.uint32_be_at(data, 0) |> Maybe.map(Value.Int)
 
-        .Float32 ->
-            Bytes.float32_be_at(data, 0) |> Maybe.map(Value.Float)
+            .Float32 ->
+                Bytes.float32_be_at(data, 0) |> Maybe.map(Value.Float)
 
-        .Float64 ->
-            Bytes.float64_be_at(data, 0) |> Maybe.map(Value.Float)
+            .Float64 ->
+                Bytes.float64_be_at(data, 0) |> Maybe.map(Value.Float)
 
-        .Numeric ->
-            numeric_value(data)
+            .Numeric ->
+                numeric_value(data)
 
-        .Text ->
-            Some(Value.Text(Bytes.to_string_lossy(data)))
+            .Text ->
+                Some(Value.Text(Bytes.to_string_lossy(data)))
 
-        .Other ->
-            Some(Value.Text(Bytes.to_string_lossy(data)))
+            .Other ->
+                Some(Value.Text(Bytes.to_string_lossy(data)))
 
-        .Bytea ->
-            Some(Value.Bytes(data))
+            .Bytea ->
+                Some(Value.Bytes(data))
 
-        .Json ->
-            Some(text_value(.Json, Bytes.to_string_lossy(data)))
+            .Json ->
+                Some(text_value(.Json, Bytes.to_string_lossy(data)))
 
-        .Jsonb ->
-            Some(text_value(.Json, Bytes.to_string_lossy(Bytes.slice(data, 1, Bytes.length(data)))))
+            .Jsonb ->
+                Some(
+                    text_value(
+                        .Json,
+                        Bytes.to_string_lossy(Bytes.slice(data, 1, Bytes.length(data))),
+                    )
+                )
 
-        .Uuid ->
-            Uuid.from_bytes(data) |> Result.to_maybe() |> Maybe.map(Value.Uuid)
+            .Uuid ->
+                Uuid.from_bytes(data) |> Result.to_maybe() |> Maybe.map(Value.Uuid)
 
-        .Date ->
-            Bytes.int32_be_at(data, 0) |> Maybe.map(date_value)
+            .Date ->
+                Bytes.int32_be_at(data, 0) |> Maybe.map(date_value)
 
-        .Time ->
-            Bytes.int64_be_at(data, 0) |> Maybe.map(time_value)
+            .Time ->
+                Bytes.int64_be_at(data, 0) |> Maybe.map(time_value)
 
-        .Timestamp ->
-            Bytes.int64_be_at(data, 0) |> Maybe.map(timestamp_value)
+            .Timestamp ->
+                Bytes.int64_be_at(data, 0) |> Maybe.map(timestamp_value)
 
-        .Timestamptz ->
-            Bytes.int64_be_at(data, 0) |> Maybe.map(timestamptz_value)
-    end
+            .Timestamptz ->
+                Bytes.int64_be_at(data, 0) |> Maybe.map(timestamptz_value)
+        end
 
     read |> Maybe.to_result("a value of ${Bytes.length(data)} bytes that does not read as ${kind}")
 end
@@ -337,11 +343,12 @@ fn place_point(whole: Int, exponent: Int, scale: NonNegativeInt) -> String
         integer = String.slice(digits, 0, cut)
         fraction = String.slice(digits, cut, String.length(digits))
 
-        kept = if String.length(fraction) >= scale then
-            String.slice(fraction, 0, scale)
-        else
-            String.pad_end(fraction, scale, "0")
-        end
+        kept =
+            if String.length(fraction) >= scale then
+                String.slice(fraction, 0, scale)
+            else
+                String.pad_end(fraction, scale, "0")
+            end
 
         if scale > 0 then integer + "." + kept else integer
     end

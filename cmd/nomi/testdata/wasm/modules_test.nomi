@@ -17,12 +17,13 @@ fn doubling(results: List<wasm.ValueType>) -> Import
         name:   "twice",
         params: [.I64],
         results:,
-        run: fn _, args ->
-            case args
-                [.I64(n)] -> Ok([.I64(n * 2)])
-                _         -> Err("twice takes one I64")
-            end
-        end,
+        run:
+            fn _, args ->
+                case args
+                    [.I64(n)] -> Ok([.I64(n * 2)])
+                    _         -> Err("twice takes one I64")
+                end
+            end,
     }
 end
 
@@ -31,23 +32,24 @@ fn shouting() -> Import
         module: "env",
         name:   "shout",
         params: [.I32, .I32],
-        run: fn memory, args ->
-            case args
-                [.I32(at), .I32(length)] ->
-                    text = Memory.read(memory, at, length) |> Result.map_err(&"${&1}")?
+        run:
+            fn memory, args ->
+                case args
+                    [.I32(at), .I32(length)] ->
+                        text = Memory.read(memory, at, length) |> Result.map_err(&"${&1}")?
 
-                    _ = Memory.write(
-                        memory,
-                        at,
-                        String.to_bytes(String.uppercase(Bytes.to_string_lossy(text))),
-                    )
+                        _ = Memory.write(
+                            memory,
+                            at,
+                            String.to_bytes(String.uppercase(Bytes.to_string_lossy(text))),
+                        )
 
-                    Ok([])
+                        Ok([])
 
-                _ ->
-                    Err("shout takes two I32s")
-            end
-        end,
+                    _ ->
+                        Err("shout takes two I32s")
+                end
+            end,
     }
 end
 

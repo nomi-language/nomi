@@ -94,11 +94,12 @@ impl Config
     //! ]
     //
     pub fn startup(config: Config) -> List<(String, String)>
-        encoding = if Iter.any_match(config.settings, fn (key, _) -> key == "client_encoding") then
-            []
-        else
-            [("client_encoding", "UTF8")]
-        end
+        encoding =
+            if Iter.any_match(config.settings, fn (key, _) -> key == "client_encoding") then
+                []
+            else
+                [("client_encoding", "UTF8")]
+            end
 
         [
             ("user",     config.user),
@@ -137,32 +138,36 @@ fn from_url(text: String) -> Result<Config, String>
     Query(pairs) = query
 
     base = Config{
-        host: if Url.hostname(url) == "" then
-            "localhost"
-        else
-            Url.hostname(url)
-        end,
+        host:
+            if Url.hostname(url) == "" then
+                "localhost"
+            else
+                Url.hostname(url)
+            end,
         database: String.strip_prefix(url.path, "/") |> Maybe.with_default(url.path),
     }
 
-    with_port = case Url.port(url)
-        Some(port) -> set(base, "port", port)?
-        None       -> base
-    end
+    with_port =
+        case Url.port(url)
+            Some(port) -> set(base, "port", port)?
+            None       -> base
+        end
 
-    with_user = case url.user
-        Some(user) ->
-            named = if user.name == "" then
+    with_user =
+        case url.user
+            Some(user) ->
+                named =
+                    if user.name == "" then
+                        with_port
+                    else
+                        {..with_port, user: user.name}
+                    end
+
+                {..named, password: user.password}
+
+            None ->
                 with_port
-            else
-                {..with_port, user: user.name}
-            end
-
-            {..named, password: user.password}
-
-        None ->
-            with_port
-    end
+        end
 
     Iter.reduce(pairs, Ok(with_user), fn config, (key, value) -> set(config?, key, value))
 end
