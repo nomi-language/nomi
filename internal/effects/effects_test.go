@@ -2,58 +2,41 @@ package effects
 
 import "testing"
 
-// A Go binding is held by the modules list, by the module whose files hold
-// it, and any other call by the std list, by its name; neither list
-// allows the other's calls.
+// A list holds a call by its name, and every list allows an unlisted one.
 func TestAllows(t *testing.T) {
-	std, goModules := []string{"std::io"}, []string{"example.com/pg"}
+	std := []string{"std::io"}
 	cases := []struct {
-		name, module string
-		want         bool
+		name string
+		want bool
 	}{
-		{"std::io", "", true},
-		{"std::fs", "", false},
-		{"go:strings", "example.com/pg", true},
-		{"go:example.com/pg/goside", "example.com/pg", true},
-		{"go:strings", "example.com/app", false},
-		{"host:lookup", "", false},
+		{"std::io", true},
+		{"std::fs", false},
+		{"host:lookup", false},
+		{"dbg", true},
 	}
 	for _, c := range cases {
-		if got := Allows(std, goModules, c.name, c.module); got != c.want {
-			t.Errorf("Allows(%s in %q) = %v, want %v", c.name, c.module, got, c.want)
+		if got := Allows(std, c.name); got != c.want {
+			t.Errorf("Allows(%s) = %v, want %v", c.name, got, c.want)
 		}
-	}
-	if Allows([]string{"go:strings"}, nil, "go:strings", "example.com/pg") {
-		t.Error("a go: name in a std list allows a Go binding")
 	}
 }
 
-// A std list's entries are std names; a module list's are dependency names.
+// A std list's entries are std names.
 func TestEntryForms(t *testing.T) {
 	for _, c := range []struct{ name, want string }{
 		{"std::fs", ""},
 		{"std::startup", ""},
-		{"go:strings", "names a Go package; FIX"},
+		{"host:clock", "names a function an embedding Go program supplies, which only that program can allow"},
+		{"go:strings", `is not a std module; write one as an import does, such as "std::fs"`},
 		{"fs", `is not a std module; write one as an import does, such as "std::fs"`},
 	} {
-		if got := NameProblem(c.name, "FIX"); got != c.want {
+		if got := NameProblem(c.name); got != c.want {
 			t.Errorf("NameProblem(%q) = %q, want %q", c.name, got, c.want)
-		}
-	}
-	for _, c := range []struct{ path, want string }{
-		{"example.com/pg", ""},
-		{"app", ""},
-		{"std::fs", `is a std module, which a list of std names holds; this list names dependencies, such as "pg"`},
-		{"go:example.com/pg", `names a Go package; name the dependency that binds it, as [dependencies] names it, such as "pg"`},
-		{"", `is not a dependency's name; write one as [dependencies] names it, such as "pg"`},
-	} {
-		if got := ModuleProblem(c.path); got != c.want {
-			t.Errorf("ModuleProblem(%q) = %q, want %q", c.path, got, c.want)
 		}
 	}
 }
 
-// A hover's line names the effect the call has, or the Go it binds, and with
+// A hover's line names the effect the call has, and with
 // lists whether they allow it, naming a module's entry that allows it too or
 // the dependency whose own nomi.toml refuses it.
 func TestReachedLine(t *testing.T) {
@@ -66,11 +49,9 @@ func TestReachedLine(t *testing.T) {
 		want            string
 	}{
 		{"std::http", false, false, nil, "", "Has effects: `std::http`."},
-		{"go:example.com/pg/goside", false, false, nil, "", "Binds Go: `go:example.com/pg/goside`."},
 		{"std::http", true, true, self, "", "Has effects: `std::http`, which `nomi.toml` allows in `[effects.self]`."},
 		{"std::http", true, true, []string{deps, entry}, "", "Has effects: `std::http`, which `nomi.toml` allows in `[effects.deps]` and in the entry for `lib.example/fetch`."},
 		{"std::http", true, true, nil, "", "Has effects: `std::http`, which no table in `nomi.toml` holds."},
-		{"go:example.com/pg/goside", true, true, []string{deps}, "", "Binds Go: `go:example.com/pg/goside`, which `nomi.toml` allows in `[effects.deps]`."},
 		{"std::http", true, false, self, "", "Has effects: `std::http`, which `nomi.toml` does not allow in `[effects.self]`."},
 		{"std::http", true, false, []string{entry}, "", "Has effects: `std::http`, which `nomi.toml` does not allow in the entry for `lib.example/fetch`."},
 		{"std::fs", true, false, nil, "example.com/pricing", "Has effects: `std::fs`, which the `nomi.toml` of `example.com/pricing` does not allow."},

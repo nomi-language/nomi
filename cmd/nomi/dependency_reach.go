@@ -112,8 +112,7 @@ func reachesByPath(r *vmhost.Reach) map[string]vmhost.ModuleReach {
 }
 
 // writeReachChange prints how a module's effects went from old to u: each
-// std name it now also has and no longer has, and whether it now
-// binds Go or no longer does, or that nothing changed.
+// std name it now also has and no longer has, or that nothing changed.
 func writeReachChange(w io.Writer, old, u vmhost.ModuleReach) {
 	changed := false
 	for _, n := range u.Std {
@@ -128,12 +127,7 @@ func writeReachChange(w io.Writer, old, u vmhost.ModuleReach) {
 			changed = true
 		}
 	}
-	switch {
-	case u.BindsGo && !old.BindsGo:
-		fmt.Fprintln(w, "    now binds Go")
-	case old.BindsGo && !u.BindsGo:
-		fmt.Fprintln(w, "    no longer binds Go")
-	case !changed:
+	if !changed {
 		fmt.Fprintln(w, "    no change")
 	}
 }
@@ -154,13 +148,10 @@ func writeTableNote(w io.Writer, r *vmhost.Reach, lists *vmhost.Effects) {
 // table for module, which r reaches, and the lines that say what it did or
 // the user must do: with entries_required, the module's tightest entry
 // under [effects.deps.modules] when the program loads it and the
-// table has none; and when it binds Go and the table's go (or go_in_tests,
-// when only the tests reach its bindings) does not list it, the module in
-// that list when allowGo is set, else a line saying it binds Go and what
-// to add. It writes nothing when the table needs nothing, or when
+// table has none. It writes nothing when the table needs nothing, or when
 // nomi.toml has no [effects.deps], which holds no dependency. r.Lists
 // is the tables it writes to, and is replaced by the tables written.
-func addToTable(r *vmhost.Reach, module string, allowGo bool) []string {
+func addToTable(r *vmhost.Reach, module string) []string {
 	lists := r.Lists
 	if lists.Deps == nil {
 		return nil
@@ -181,19 +172,6 @@ func addToTable(r *vmhost.Reach, module string, allowGo bool) []string {
 			lines = append(lines, fmt.Sprintf("wrote %q = [%s] under [effects.deps.modules] in nomi.toml", module, strings.Join(quoted, ", ")))
 		} else {
 			lines = append(lines, "once a file imports it, entries_required needs its entry under [effects.deps.modules]; nomi effects --write writes it")
-		}
-	}
-	goList, goKey := &deps.Go, "go"
-	if !slices.Contains(tight.Go, module) {
-		goList, goKey = &deps.GoInTests, "go_in_tests"
-	}
-	bindsGo := slices.Contains(tight.Go, module) || slices.Contains(tight.GoInTests, module)
-	if bindsGo && !slices.Contains(*goList, module) && !slices.Contains(lists.Deps.Go, module) {
-		if allowGo {
-			*goList = append(*goList, module)
-			lines = append(lines, fmt.Sprintf("added %q to %s under [effects.deps] in nomi.toml, so its Go may run", module, goKey))
-		} else {
-			lines = append(lines, fmt.Sprintf("%s binds Go, which nomi.toml's [effects.deps] does not allow; add %q to %s under [effects.deps] in nomi.toml, or pass --allow-go to nomi add", module, module, goKey))
 		}
 	}
 	if len(analysis.EffectChanges(lists, edited)) == 0 {

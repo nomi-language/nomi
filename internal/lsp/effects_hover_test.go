@@ -25,7 +25,7 @@ func reachLines(hover string) []string {
 	var out []string
 	for _, line := range strings.Split(hover, "\n") {
 		if strings.HasPrefix(line, "Has effects") || strings.HasPrefix(line, "May have effects: `") ||
-			strings.HasPrefix(line, "Binds Go: `") || strings.HasPrefix(line, "Uses `") {
+			strings.HasPrefix(line, "Uses `") {
 			out = append(out, line)
 		}
 	}

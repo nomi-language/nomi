@@ -671,8 +671,8 @@ in a branch that never runs, and the error says how the program reaches
 it. A dependency can declare its own list in its own `[effects.self]`, which holds what its public functions can do, not only what its tests reach,
 and a project that limits its dependencies checks the dependency against
 that list too. Also under `[effects.deps]`,
-`std` is the most effects any one dependency may have, whatever its entry says,
-and `go` names the dependencies whose Go runs, which trusts that Go code: the lists cannot see what it does. The project's own modules
+`std` is the most effects any one dependency may have, whatever its entry
+says. The project's own modules
 can have entries too, under `[effects.self.modules]`, each keyed by
 the module as an import names it. To keep a module from obtaining access
 to anything, give it an empty entry, such as `"pricing" = []`.

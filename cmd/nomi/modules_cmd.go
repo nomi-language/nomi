@@ -113,7 +113,7 @@ func runFetch(args []string, offline bool) error {
 	return nil
 }
 
-const addUsage = "usage: nomi add [--offline] [--allow-go] [<name>=]<module>[@version] | [<name>=]<directory>"
+const addUsage = "usage: nomi add [--offline] [<name>=]<module>[@version] | [<name>=]<directory>"
 
 // isLocalPath reports whether `nomi add`'s argument names a directory rather
 // than a module path: a module path never starts with a dot or a slash.
@@ -130,16 +130,10 @@ func isLocalPath(arg string) bool {
 // entry. The entry's name, the name imports use, is the module's own
 // [module].name, or the name before `=` (`nomi add db=example.com/sqlite`).
 // Then it prints what the module's own files reach, and what nomi.toml's
-// [effects.deps] table needs for it (dependencyReach), adding it to that
-// table's go only with --allow-go.
+// [effects.deps] table needs for it (dependencyReach).
 func runAdd(args []string, offline bool) error {
 	var mods []string
-	allowGo := false
 	for _, arg := range args {
-		if arg == "--allow-go" {
-			allowGo = true
-			continue
-		}
 		if isFlag(arg) {
 			return unknownFlag("nomi add", arg, addUsage)
 		}
@@ -173,7 +167,7 @@ func runAdd(args []string, offline bool) error {
 	}
 	d := &dependencyReach{root: root}
 	d.reachAfter()
-	d.write(os.Stdout, []string{added.Name}, func(r *vmhost.Reach) []string { return addToTable(r, added.Name, allowGo) })
+	d.write(os.Stdout, []string{added.Name}, func(r *vmhost.Reach) []string { return addToTable(r, added.Name) })
 	return nil
 }
 

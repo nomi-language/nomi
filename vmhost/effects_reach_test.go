@@ -19,7 +19,7 @@ var reachFixtures = []struct {
 }{
 	{"a dependency that reads a file for main", "app/main.nomi",
 		dependencyFiles("[module]\nname = \"app\"\nentry_points = [\"main\"]\n", ""),
-		"self.std=[std::io] self.std_in_tests=[] self.go=false self.go_in_tests=false deps.std=[std::fs] deps.std_in_tests=[] deps.go=[] deps.go_in_tests=[] pricing=[std::fs]"},
+		"self.std=[std::io] self.std_in_tests=[] deps.std=[std::fs] deps.std_in_tests=[] pricing=[std::fs]"},
 	{"effect calls only in tests, and a dependency that reaches nothing", "app/main.nomi", map[string]string{
 		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\npure = { dir = \"../pure\" }\n",
 		"app/main.nomi": `import
@@ -39,7 +39,7 @@ end
 		"pure/nomi.toml":  "[module]\nname = \"pure\"\n",
 		"pure/calc.nomi":  "pub fn double(n: Int) -> Int\n    n * 2\nend\n",
 		"pure/other.nomi": "import std::io\n\npub fn say()\n    io.print(\"never called\")\nend\n",
-	}, "self.std=[] self.std_in_tests=[std::fs] self.go=false self.go_in_tests=false deps.std=[] deps.std_in_tests=[] deps.go=[] deps.go_in_tests=[] pure=[]"},
+	}, "self.std=[] self.std_in_tests=[std::fs] deps.std=[] deps.std_in_tests=[] pure=[]"},
 	{"a dependency reached only from tests", "app/main.nomi", map[string]string{
 		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
 		"app/main.nomi": `import
@@ -62,16 +62,16 @@ pub fn load(path: String) -> String
     fs.read_text(path) |> Result.with_default("")
 end
 `,
-	}, "self.std=[std::io] self.std_in_tests=[] self.go=false self.go_in_tests=false deps.std=[] deps.std_in_tests=[std::fs] deps.go=[] deps.go_in_tests=[] pricing=[std::fs]"},
+	}, "self.std=[std::io] self.std_in_tests=[] deps.std=[] deps.std_in_tests=[std::fs] pricing=[std::fs]"},
 	{"the modules of the project main loads, under a table of entries", "main.nomi",
 		selfModulesFiles(`[]`, "\n[effects.self.modules]\n"),
-		"self.std=[std::http std::io] self.std_in_tests=[] self.go=false self.go_in_tests=false self.modules.main=[std::io] self.modules.net::fetch=[std::http] self.modules.pricing=[] deps.std=[] deps.std_in_tests=[] deps.go=[] deps.go_in_tests=[]"},
+		"self.std=[std::http std::io] self.std_in_tests=[] self.modules.main=[std::io] self.modules.net::fetch=[std::http] self.modules.pricing=[] deps.std=[] deps.std_in_tests=[]"},
 	{"a test file's own entry", "pricing_test.nomi",
 		selfModulesFiles(`[]`, "entries_required = true\n"),
 		// pricing.total and fetch.rates are public, so they are roots of the
 		// module's own list whichever file is the entry: std::http is the
 		// code's, and only the test's file read is the tests'.
-		"self.std=[std::http] self.std_in_tests=[std::fs] self.go=false self.go_in_tests=false self.modules.net::fetch=[std::http] self.modules.pricing=[] self.modules.pricing_test=[std::fs] deps.std=[] deps.std_in_tests=[] deps.go=[] deps.go_in_tests=[]"},
+		"self.std=[std::http] self.std_in_tests=[std::fs] self.modules.net::fetch=[std::http] self.modules.pricing=[] self.modules.pricing_test=[std::fs] deps.std=[] deps.std_in_tests=[]"},
 }
 
 // listsText is c as one line: self's lists and each of its entries by key,
@@ -79,14 +79,12 @@ end
 func listsText(c *Effects) string {
 	parts := []string{
 		fmt.Sprintf("self.std=%v", c.Self.Std), fmt.Sprintf("self.std_in_tests=%v", c.Self.StdInTests),
-		fmt.Sprintf("self.go=%v", c.Self.Go), fmt.Sprintf("self.go_in_tests=%v", c.Self.GoInTests),
 	}
 	for _, m := range slices.Sorted(maps.Keys(c.Self.Modules)) {
 		parts = append(parts, fmt.Sprintf("self.modules.%s=%v", m, c.Self.Modules[m]))
 	}
 	parts = append(parts,
 		fmt.Sprintf("deps.std=%v", c.Deps.Std), fmt.Sprintf("deps.std_in_tests=%v", c.Deps.StdInTests),
-		fmt.Sprintf("deps.go=%v", c.Deps.Go), fmt.Sprintf("deps.go_in_tests=%v", c.Deps.GoInTests),
 	)
 	for _, m := range slices.Sorted(maps.Keys(c.Deps.Modules)) {
 		parts = append(parts, fmt.Sprintf("%s=%v", m, c.Deps.Modules[m]))
@@ -99,15 +97,15 @@ func listsText(c *Effects) string {
 func notAllowedByAll(r *Reach, lists *Effects) []NotAllowed {
 	var out []NotAllowed
 	for _, w := range r.Walks {
-		out = append(out, notAllowedBy(w.Calls, w.Tests, lists, nil, r.Project)...)
+		out = append(out, notAllowedBy(w.Calls, w.Tests, lists, nil)...)
 	}
 	return out
 }
 
 // withoutName is c with name taken out of list, a list's path below
-// [effects] (`self.std`, `deps.go`), an entry of a module of the
-// project (`self.modules.pricing`) or a dependency's entry by its path, or
-// with a flag (`self.go`) turned false.
+// [effects] (`self.std`, `deps.std_in_tests`), an entry of a module of
+// the project (`self.modules.pricing`) or a dependency's entry by its
+// path.
 func withoutName(c *Effects, list, name string) *Effects {
 	out := c.Clone()
 	drop := func(names *[]string) {
@@ -124,18 +122,10 @@ func withoutName(c *Effects, list, name string) *Effects {
 		drop(&out.Self.Std)
 	case "self.std_in_tests":
 		drop(&out.Self.StdInTests)
-	case "self.go":
-		out.Self.Go = false
-	case "self.go_in_tests":
-		out.Self.GoInTests = false
 	case "deps.std":
 		drop(&out.Deps.Std)
 	case "deps.std_in_tests":
 		drop(&out.Deps.StdInTests)
-	case "deps.go":
-		drop(&out.Deps.Go)
-	case "deps.go_in_tests":
-		drop(&out.Deps.GoInTests)
 	default:
 		entry := out.Deps.Modules[list]
 		drop(&entry)
@@ -146,8 +136,8 @@ func withoutName(c *Effects, list, name string) *Effects {
 
 // The tightest tables are the ones the check's own rule (notAllowedBy)
 // holds every call to and passes, and every name in them is needed: taken
-// out, some call is refused, and so is a flag that is true, turned false.
-// Each fixture's tables are the ones written out.
+// out, some call is refused. Each fixture's tables are the ones written
+// out.
 func TestTightestLists_PassAndEveryNameIsNeeded(t *testing.T) {
 	for _, fx := range reachFixtures {
 		t.Run(fx.name, func(t *testing.T) {
@@ -163,17 +153,9 @@ func TestTightestLists_PassAndEveryNameIsNeeded(t *testing.T) {
 			if refused := notAllowedByAll(r, tight); len(refused) > 0 {
 				t.Errorf("the tightest table refuses %d calls, the first %s at %s", len(refused), refused[0].Name, refused[0].Site)
 			}
-			flag := func(on bool) []string {
-				if on {
-					return []string{"true"}
-				}
-				return nil
-			}
 			lists := map[string][]string{
 				"self.std": tight.Self.Std, "self.std_in_tests": tight.Self.StdInTests,
-				"self.go": flag(tight.Self.Go), "self.go_in_tests": flag(tight.Self.GoInTests),
 				"deps.std": tight.Deps.Std, "deps.std_in_tests": tight.Deps.StdInTests,
-				"deps.go": tight.Deps.Go, "deps.go_in_tests": tight.Deps.GoInTests,
 			}
 			maps.Copy(lists, tight.Deps.Modules)
 			for key, entry := range tight.Self.Modules {

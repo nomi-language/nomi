@@ -288,9 +288,9 @@ func projectReach(root string) (r *vmhost.Reach) {
 }
 
 // manifestHover is the hover at pos in the nomi.toml at uri: on a std name
-// in an effects list, the calls that need it there (nameHover); on a
-// dependency's path, or a key in a table of entries, what that code
-// reaches (moduleHover); nil anywhere else.
+// in an effects list, the calls that need it there (nameHover); on a key
+// in a table of entries, what that code reaches (moduleHover); nil
+// anywhere else.
 func (s *Server) manifestHover(uri string, pos protocol.Position) *protocol.Hover {
 	text, _ := s.contentForURI(protocol.DocumentUri(uri))
 	at := manifestPlaceAt(text, pos)
@@ -303,8 +303,6 @@ func (s *Server) manifestHover(uri string, pos protocol.Position) *protocol.Hove
 	switch list := at.list(); {
 	case isStdList(list) && strings.HasPrefix(name, "std::"):
 		md = nameHover(s.reaches.of(root), list, at.key, name)
-	case list == analysis.ListDepsGo || list == analysis.ListDepsGoInTests:
-		md = moduleHover(s.reaches.of(root), analysis.ListDepsModules, name)
 	case at.entryList() != "":
 		md = moduleHover(s.reaches.of(root), at.entryList(), name)
 	default:

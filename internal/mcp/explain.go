@@ -24,47 +24,44 @@ var explanations = map[string]string{
 		"`NonZeroInt.try_from(...)`, which answers a `Maybe`. A non-zero literal, and a value whose range rules zero out " +
 		"(`n + 1` with `n` a `NonNegativeInt`), pass as they are.",
 	"effect-not-allowed": "The project's nomi.toml lists the effects its program may have (files, the network, " +
-		"processes, output and input, the clock, randomness, the environment, tasks, channels and other state it makes, Go bindings) in two tables. " +
+		"processes, output and input, the clock, randomness, the environment, tasks, channels and other state it makes) in two tables. " +
 		"A function is pure, or it has effects; each effect is named by the std module the code called. " +
 		"`[effects.self]` holds the calls written in the project's own files: `std` lists the effects they may have, by std module " +
-		"(`std::fs`, as an import writes it), `std_in_tests` adds names for the effects only the tests have, and `go` and `go_in_tests` " +
-		"are true or false, whether its own code, or its tests, may bind Go. Under `[effects.self.modules]` an entry for one " +
+		"(`std::fs`, as an import writes it), and `std_in_tests` adds names for the effects only the tests have. " +
+		"Under `[effects.self.modules]` an entry for one " +
 		"of the project's modules, keyed by the module as its own code imports it (`pricing`, `reports::daily`), lists the std " +
 		"modules whose effects that module's files may have within `std`; an empty entry allows no effects, and `entries_required = true` under " +
 		"`[effects.self]` makes every module the program loads have one. `[effects.deps]` holds the calls written in the " +
 		"files of every module the project depends on: `std` is the most effects any dependency may have, with `std_in_tests` for the " +
-		"tests, `go` and `go_in_tests` list the dependencies whose Go may run, by their names in `[dependencies]`, and under " +
+		"tests, and under " +
 		"`[effects.deps.modules]` a dependency's entry lists the effects its own files may have. `entries_required = true` " +
 		"makes every dependency have an entry, or an `[effects.self]` in its own nomi.toml. A table the project leaves out holds " +
 		"nothing. A dependency whose own nomi.toml has an `[effects.self]` is held to it too; a call over it is " +
-		"`effect-not-declared`. This call has an effect the list the message names does not hold, or binds Go where that table " +
-		"does not let it. A call counts when anything can reach it from `main`, the boot, an exported function or a test, even if " +
+		"`effect-not-declared`. This call has an effect the list the message names does not hold. " +
+		"A call counts when anything can reach it from `main`, the boot, an exported function or a test, even if " +
 		"it never runs: a branch never taken, a function passed as a value and never called, any implementation of an interface " +
 		"function, any `Display` body when a value is displayed. The help's chain says why this one counts. Fix it one of three " +
-		"ways: add the name, or for a dependency's Go binding the module, to the key the help names, or set `go = true` for the " +
-		"project's own binding; remove the call; or change how the program reaches it, following the chain: a call in a `Display` " +
+		"ways: add the name to the key the help names; remove the call; or change how the program reaches it, following the chain: a call in a `Display` " +
 		"body, an interface implementation or a function value nothing needs counts, so move it out of the code the program reaches. " +
-		"Args are the name (for a Go binding `go:` and the Go package, which says which binding it is), the list it is over (`self`, " +
+		"Args are the name, the list it is over (`self`, " +
 		"`self.modules`, `deps`, `deps.modules`, or `host`), the module whose files hold the call (for `self.modules` the entry's " +
-		"key), and what that list allows: std names, or for a Go " +
-		"binding the dependencies `[effects.deps]` lets bind Go. A Go program that embeds Nomi can hold it to lists of its own " +
-		"(`vmhost.WithEffects`, and `vmhost.WithGo` for Go bindings), which hold the whole program; a call over them says the " +
+		"key), and the names that list allows. A Go program that embeds Nomi can hold it to a list of its own " +
+		"(`vmhost.WithEffects`), which holds the whole program; a call over it says the " +
 		"host allows it, and the fix is the host's. `nomi effects` prints the effects the project's own code and each dependency " +
 		"have, `--why <name>` each call that has an effect, and `--write` writes the tightest tables the program passes.",
 	"effect-not-declared": "A module this project depends on has an `[effects.self]` table in its own nomi.toml: its " +
 		"`std` is the list of effects the module declares for its own files, an entry under its own `[effects.self.modules]` " +
-		"narrows that for one of its modules, and its `go = true` declares that it binds Go. The " +
+		"narrows that for one of its modules. The " +
 		"project's nomi.toml has an `[effects.deps]` table, so the module is held to what it declares, as well as to the " +
 		"project's `[effects.deps]` and its entry for the module under `[effects.deps.modules]`. This call, in the " +
-		"module's own files, has an effect the module's own `std`, or its entry for the file's module, does not hold, or binds Go " +
-		"while its own `go` is not true: the module declares fewer effects than its code has. The fix is in that module: add the name to " +
-		"`std` or to the entry, or set `go = true`, under `[effects.self]` in its nomi.toml, or remove the call. Nothing in the " +
-		"project's own tables can allow it, and the module's own `go` never allows what the project's `[effects.deps]` does " +
-		"not. When the project's tables do not allow the call either, the help says which. Only the module's own `std`, its " +
-		"entries and `go` are read; its `std_in_tests`, `go_in_tests`, `entries_required` and `[effects.deps]` are for its own " +
+		"module's own files, has an effect the module's own `std`, or its entry for the file's module, does not hold: " +
+		"the module declares fewer effects than its code has. The fix is in that module: add the name to " +
+		"`std` or to the entry under `[effects.self]` in its nomi.toml, or remove the call. Nothing in the " +
+		"project's own tables can allow it. When the project's tables do not allow the call either, the help says which. " +
+		"Only the module's own `std` and its " +
+		"entries are read; its `std_in_tests`, `entries_required` and `[effects.deps]` are for its own " +
 		"builds. The call counts by the same rules as `effect-not-allowed`: anything that can reach it, even if it never runs. " +
-		"Args are the name, `self` (or `self.modules` over its entry), the module, and the names that list holds, none for a Go " +
-		"binding.",
+		"Args are the name, `self` (or `self.modules` over its entry), the module, and the names that list holds.",
 	"unused-import": "An import names a module or item nothing in the file uses. " +
 		"Unused imports are errors in Nomi. Remove the import, or the unused names from its `{...}` list.",
 	"path-at-use": "A use names a file by its path (`db::posts.find(1)`) after the file was imported " +

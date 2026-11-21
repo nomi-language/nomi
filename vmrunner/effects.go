@@ -15,9 +15,8 @@ import (
 // named as vmhost.WithEffects and nomi.toml's [effects] std
 // lists name them (`std::fs`, `std::io`, `std::startup`), and
 // `host:<key>` for a crossing into a table passed with WithHosts. A
-// compiled image records no Go import path, so a `go` binding is named by
-// its key, `host:<key>`, and a `go:` name is refused. A `host:` name
-// allows that Go function whole: the runner cannot see what it does. With
+// `host:` name allows that Go function whole: the runner cannot see what
+// it does. With
 // no names the program may have no effects. Without this option nothing is
 // held.
 //
@@ -30,7 +29,7 @@ import (
 // and as conservative: a call in a branch that never runs counts.
 //
 // A name listed twice, a name of no form a list knows, a `std::` name that
-// is no std module, a `go:` name and a `host:` key no table answers fail
+// is no std module and a `host:` key no table answers fail
 // the load, in the words vmhost.WithEffects and nomi.toml's lists use
 // (effects.CheckHostList). The runner links no front end; the std
 // modules are a list generated into internal/effects.
@@ -153,7 +152,7 @@ func (cfg *config) hold(im ir.Image, entry *ir.Module, roots []*ir.Func, boots [
 		return nil
 	}
 	for _, l := range cfg.lists {
-		err := effects.CheckHostList(l.via, "vmrunner.WithHosts", "a compiled program records no Go import path and names a Go binding by its key, as host:<key>", l.names,
+		err := effects.CheckHostList(l.via, "vmrunner.WithHosts", l.names,
 			func() (map[string]bool, error) { return hostadapt.TableKeys(hosts...) })
 		if err != nil {
 			return err
@@ -184,9 +183,9 @@ func (cfg *config) hold(im ir.Image, entry *ir.Module, roots []*ir.Func, boots [
 			// A `dbg`, which no list names.
 			continue
 		}
-		name := effects.Name(c.Std, "", hostadapt.DisplayName(c.Crossing))
+		name := effects.Name(c.Std, hostadapt.DisplayName(c.Crossing))
 		for _, l := range cfg.lists {
-			if !l.holds(name) || effects.Allows(l.names, nil, name, "") {
+			if !l.holds(name) || effects.Allows(l.names, name) {
 				continue
 			}
 			refused = append(refused, EffectCall{

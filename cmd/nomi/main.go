@@ -86,12 +86,10 @@ const usage = `usage:
   nomi init [module path]               make the current directory a project: write its
                                         nomi.toml, listing each file with a fn main as an
                                         entry point, and a go.mod beside Go code
-  nomi add [--allow-go] [<name>=]<module>[@version]
-                                        add a dependency to nomi.toml's [dependencies]:
+  nomi add [<name>=]<module>[@version]  add a dependency to nomi.toml's [dependencies]:
                                         its latest release when no version is given,
                                         downloaded and locked in nomi.lock; prints the
-                                        effects its code has, and --allow-go lists it in
-                                        go under [effects.deps] when it binds Go
+                                        effects its code has
   nomi add [<name>=]<directory>         add the Nomi module in a directory, such as
                                         nomi add ../shared
   nomi remove <name>                    remove a dependency no file imports any more

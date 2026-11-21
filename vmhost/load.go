@@ -62,10 +62,6 @@ type config struct {
 	// held says the host holds the program to allowed (WithEffects).
 	held    bool
 	allowed []string
-	// goHeld says the host holds the program's Go bindings to goModules
-	// (WithGo).
-	goHeld    bool
-	goModules []string
 }
 
 func newConfig(opts []Option) config {
@@ -96,16 +92,14 @@ func WithHosts(tables ...HostTable) Option {
 // (Program.EffectCalls), named as nomi.toml's [effects] std lists
 // name them, `std::fs` or `std::startup`, and `host:<key>` for a
 // function a table passed with WithHosts answers. With no names the program
-// may have no effects, and with it set no `go` binding runs
-// unless WithGo lists the module that binds it.
+// may have no effects.
 //
 // The load refuses the program before anything in it runs, with a
 // *EffectError, when a call with an effect is reachable from any function a
 // host can run: main and the boot, every function the entry file declares
 // (Call may call any of them), and the test cases. A name a nomi.toml
-// entry could not be (a misspelled std module, a `go:` name, since Go is
-// allowed by module with WithGo), a `host:` key no table answers, and a
-// name listed twice fail the load; a valid name nothing has does not.
+// entry could not be (a misspelled std module), a `host:` key no table
+// answers, and a name listed twice fail the load; a valid name nothing has does not.
 // Run, Test and Call hold the program again from their own roots, as they
 // hold it to nomi.toml's lists. The project's own [effects] tables
 // still apply, so the program must satisfy both: neither list widens the
@@ -118,8 +112,6 @@ func WithHosts(tables ...HostTable) Option {
 //     only whether the program may have the effect std::fs at all.
 //   - A host function the host supplies is the host's own Go code, and
 //     acts as that code does once its `host:` name is allowed.
-//   - A `go` binding is Go code the VM cannot look inside: WithGo allows a
-//     module's bindings whole.
 //   - Allowing std::compiler lets the program run a nested program, which
 //     no list holds.
 //   - Time and memory are not effects: WithStop and Run's context stop
@@ -132,26 +124,6 @@ func WithEffects(names ...string) Option {
 	return func(c *config) {
 		c.held = true
 		c.allowed = append([]string{}, names...)
-	}
-}
-
-// WithGo lets the modules named bind Go, as nomi.toml's `go` does: a `go`
-// binding reached from anything a host can run is refused, at the load
-// and again by Run, Test and Call, unless modules lists the module whose
-// files hold it, by its path as go.mod writes it. The program's own files
-// are its project's module: its go.mod's module path, else its nomi.toml's
-// `[module].name`, else its entry's module name, which for LoadSource is
-// the name it is given. Which Go package a binding names does not matter.
-//
-// With WithEffects, a Go binding is refused unless WithGo lists its
-// module, and with no WithGo none runs. Without WithEffects, WithGo
-// holds only Go bindings. A module that is neither the project nor one
-// its go.mod requires, and a module listed twice, fail the load. The
-// project's own [effects] tables still apply.
-func WithGo(modules ...string) Option {
-	return func(c *config) {
-		c.goHeld = true
-		c.goModules = append([]string{}, modules...)
 	}
 }
 
