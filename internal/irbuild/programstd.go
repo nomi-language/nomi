@@ -86,6 +86,7 @@ var programStdModules = map[string]bool{
 	"sql/testing":      true,
 	"url":              true,
 	"uuid":             true,
+	"wasm":             true,
 	"websocket":        true,
 }
 

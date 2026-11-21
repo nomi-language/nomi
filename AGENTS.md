@@ -117,6 +117,8 @@ the same in the background. Details:
   [processes](internal/stdprocess/doc.go),
   [HTTP, TLS and TCP](internal/stdhttp/doc.go) (`std/http`,
   `std/tls` and `std/net` over `internal/stdhttp`),
+  [WebAssembly](internal/stdwasm/doc.go) (`std/wasm`, modules run by
+  wazero, their machine code kept in the artifact cache),
   [logging and actors](std/doc.go)
   (`std/log`, `std/log/testing` and `std/actors`, written in Nomi alone).
 - **Locale data and collation.** CLDR data from `internal/cldrgen` in
@@ -133,10 +135,11 @@ the same in the background. Details:
   [modules](internal/modcache/doc.go).
 - **`nomi build` and the REPL.** `nomi build` appends a pruned IR image to
   `nomi-vm` or the wasip1 reactor, or writes a browser folder or a `.nomic`.
-  Each runner has a variant built with the `nomi_nonet` tag
-  (`nomi-vm-nonet`), with no net/http, crypto/tls or net, which a program
-  that reaches no network crossing is appended to; `go generate
-  ./internal/stdlibadapters` writes the split. The same walk holds a
+  Each runner has a lean variant (`nomi-vm-nonet`), built with every
+  optional family's tag (`nomi_nonet`, `nomi_nowasm`), with no net/http,
+  crypto/tls, net or wazero, which a program that reaches no family's
+  crossing is appended to; `go generate ./internal/stdlibadapters` writes
+  the split. No wasip1 runner has WebAssembly modules. The same walk holds a
   program to the effects nomi.toml's `[effects]` lists and an
   embedding host's `vmhost.WithEffects` allow, in `check`, `run`,
   `test`, `build` and every `vmhost` load, run and call (vmhost's

@@ -806,6 +806,15 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 		"xml/host.escape_text", "xml/host.escape_attribute", "xml/host.is_name"} {
 		elsewhere[k] = true
 	}
+	// std/wasm/host's rows hold a compiled module and an instance in
+	// handles, and its memory rows need a Nomi import to be handed the
+	// memory; TestRtFuncs_WasmModules runs the module and instance rows,
+	// and internal/stdwasm's tests and std/wasm's attached tests run each
+	// row over committed modules.
+	for _, k := range []string{"compile", "run", "instantiate", "call", "read", "write", "size", "drop",
+		"memory_read", "memory_write", "memory_size"} {
+		elsewhere["wasm/host."+k] = true
+	}
 	var missing []string
 	for _, b := range stdlibbindings.RtFuncs() {
 		if p.covered[b.Name] == 0 && !elsewhere[b.Name] {

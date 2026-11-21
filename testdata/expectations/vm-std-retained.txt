@@ -764,4 +764,7 @@ tasks.nomi:Failure.inspect	ran
 unit.nomi:Unit.equal	ran
 unit.nomi:Unit.hash	ran
 unit.nomi:Unit.inspect	ran
+wasm/host.nomi:Compiled.inspect	ran
+wasm/host.nomi:Live.inspect	ran
+wasm/host.nomi:Memory.inspect	ran
 xml/host.nomi:Tokens.inspect	ran

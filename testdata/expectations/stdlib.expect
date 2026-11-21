@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 89
-declared-cases 1247
+records 90
+declared-cases 1261
 failing 0
 C actors
 E 0
@@ -1759,6 +1759,26 @@ T ok <root>/std/vectors.nomi :: impl / with_index //! test line 267
 T ok <root>/std/vectors.nomi :: impl / push //! test lines 277-279
 T ok <root>/std/vectors.nomi :: impl / concat //! test line 286
 T test result: ok. 22 passed, 0 failed
+T
+C wasm
+E 0
+N 14
+H 988514e4a4a064b2c8b6d68ad9293c9ff054ca436b45c5a14e4380ba63e5a340
+T ok <root>/std/wasm.nomi :: CompileError //! test line 76
+T ok <root>/std/wasm.nomi :: Value //! test line 118
+T ok <root>/std/wasm.nomi :: Trap //! test lines 144-155
+T ok <root>/std/wasm.nomi :: compile //! test lines 312-322
+T ok <root>/std/wasm.nomi :: instantiate //! test lines 336-351
+T ok <root>/std/wasm.nomi :: run //! test lines 398-409
+T ok <root>/std/wasm.nomi :: impl / call //! test lines 419-437
+T ok <root>/std/wasm.nomi :: impl / read //! test lines 449-465
+T ok <root>/std/wasm.nomi :: impl / write //! test lines 472-489
+T ok <root>/std/wasm.nomi :: impl / size //! test lines 497-511
+T ok <root>/std/wasm.nomi :: impl / drop //! test lines 519-535
+T ok <root>/std/wasm.nomi :: impl / read //! test lines 550-585
+T ok <root>/std/wasm.nomi :: impl / write //! test lines 592-625
+T ok <root>/std/wasm.nomi :: impl / size //! test lines 633-661
+T test result: ok. 14 passed, 0 failed
 T
 C websocket
 E 0

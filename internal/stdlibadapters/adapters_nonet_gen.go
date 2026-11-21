@@ -13,652 +13,653 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// errNoNetwork is every network crossing's answer in a runner built
-// with the nomi_nonet tag. `nomi build` gives a program that reaches one
-// the runner with the network, so a program meets this only on a
-// runner chosen by hand.
-var errNoNetwork = errors.New("this nomi-vm was built without the network; build the program with `nomi build`, which picks the runner that has it")
+// errNoNet answers every crossing of the net family in
+// a runner built with the nomi_nonet tag.
+// A runner refuses a program that reaches one before it runs
+// (vmrunner's familyRefusal), so a program meets this only through a
+// crossing a runner makes for it.
+var errNoNet = errors.New("this nomi-vm was built without the network; build the program with `nomi build`, which picks a runner with all it uses")
 
-// HasNetwork reports whether this build answers the network crossings
-// (NetworkNames) with their adapters: false in a build with the nomi_nonet tag.
-const HasNetwork = false
+// hasNet reports whether this build answers net's crossings with
+// their adapters.
+const hasNet = false
 
 func (b *bound) fn280Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn281Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn282Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn284Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn285Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn286Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn287Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn288Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn289Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn290Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn291Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn292Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn293Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn294Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn295Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn296Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn297Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn298Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn726(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
+	return nil, errNoNet
 }
 
 func (b *bound) fn731Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn733Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn736(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
+	return nil, errNoNet
 }
 
 func (b *bound) fn742Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn744Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn747Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn749Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn751Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn752Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn754Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn756Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn757Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn759Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn760Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn761Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn762Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn763Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn764Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn765Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn767Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn769Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn770Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn771(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
+	return nil, errNoNet
 }
 
 func (b *bound) fn778(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
+	return nil, errNoNet
 }
 
 func (b *bound) fn780Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn782Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn784Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn790Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn792Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn795(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
+	return nil, errNoNet
 }
 
 func (b *bound) fn805Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn807Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn809Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn810(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
+	return nil, errNoNet
 }
 
 func (b *bound) fn815Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn820Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn823Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn825Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn826Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn829Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn831Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn833Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn835Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn836Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn838Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn840Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn842Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn844Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn846Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn848Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn850Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn851Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn852Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn854Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn858Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn860Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn861Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn865Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn867Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn869Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn873Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn875Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn877Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn879Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn882Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn886Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn888Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn890Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn891(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
+	return nil, errNoNet
 }
 
 func (b *bound) fn892(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
+	return nil, errNoNet
 }
 
 func (b *bound) fn893Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn895Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn897Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn898Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn899Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn901Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn903Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn905Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn911Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn913Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn915Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn916Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn917Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn920Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn923Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn924Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn925Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn927Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn932Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn933Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn934Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn939Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn944Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn946Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn948Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn950Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn951Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn956Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn958Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn960Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn961Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn963Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn965Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn966Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn971Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn973Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn974Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn975Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn976Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn977Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn979Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn981Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn983Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn984Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn986Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn987Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn989Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn994Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn996Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn997(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
+	return nil, errNoNet
 }
 
 func (b *bound) fn998Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1000Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1002Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1003Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1004Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1010Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1011Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1014Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1016Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1018Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1019Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1021Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1023Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1027Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1028Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1029Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1033Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1035Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1038Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1041Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }
 
 func (b *bound) fn1044Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNetwork
+	return false, errNoNet
 }

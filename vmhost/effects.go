@@ -293,20 +293,25 @@ func (p *Program) classUsesFrom(roots []*ir.Func, boots []*ir.Symbol) []ClassUse
 	return out
 }
 
-// UsesNetwork reports whether the program reaches a crossing whose adapter
-// needs the network (stdlibadapters.NetworkNames), from main, the boot and,
-// when withExports is set, each exported function: whether `nomi build`
-// must append it to the runner with the network rather than the smaller
-// one built with the nomi_nonet tag.
-func (p *Program) UsesNetwork(withExports bool) bool {
+// UsesFamilies is the key of each optional family (stdlibadapters.Families:
+// the network, WebAssembly modules) whose crossings the program reaches,
+// from main, the boot and, when withExports is set, each exported
+// function, in the families' order: none, and `nomi build` appends it to
+// the lean runner, built with every family's tag; any, and to the runner
+// that has them all.
+func (p *Program) UsesFamilies(withExports bool) []string {
 	roots, boots, _ := p.reachRoots(Roots{Exports: withExports})
-	network := stdlibadapters.NetworkNames()
-	for _, name := range vm.ReachedCrossings(p.entry, p.res.IRModules(), roots, boots) {
-		if _, found := slices.BinarySearch(network, name); found {
-			return true
+	reached := vm.ReachedCrossings(p.entry, p.res.IRModules(), roots, boots)
+	var out []string
+	for _, fam := range stdlibadapters.Families() {
+		if slices.ContainsFunc(reached, func(name string) bool {
+			_, found := slices.BinarySearch(fam.Names, name)
+			return found
+		}) {
+			out = append(out, fam.Key)
 		}
 	}
-	return false
+	return out
 }
 
 // Unsupported is a build refused because the program reaches calls its
