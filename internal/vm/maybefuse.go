@@ -3,6 +3,7 @@ package vm
 import (
 	"fmt"
 	"math"
+	"os"
 
 	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/internal/ir"
@@ -38,9 +39,14 @@ import (
 // tuple so (wrappedReturns), and otherwise out of the record it returns
 // (takeApart), a scalar payload read from its field unboxed.
 //
+// `Maybe.with_default(m, d)` and `Result.with_default(r, d)` take the value
+// apart too (intrinsic.defaults): the call is opDefaultM, the payload read
+// with the default in place of the None's handler, so `Bytes.uint8_at(data,
+// i) |> Maybe.with_default(-1)` builds no Some and boxes no default.
+//
 // A use the fused form cannot answer (a return of the value, a call that
 // takes it, a copy, a test of another enum) keeps the record: the compiler
-// fuses a temporary only when every use is one of the three. A None or an
+// fuses a temporary only when every use is one of these. A None or an
 // Err in the reference register is the record it is, so a payload read of
 // an Err and `?` run their handlers over it and report what they reported.
 //
@@ -147,12 +153,17 @@ func (cp *compiler) fuseMaybes() {
 					read(g, cp.typeOf(n.Dst()))
 				}
 			case *ir.Call:
-				// The payload reads of a compiled-in callee's parameter.
-				if t := cp.fuseTake(n); t != ir.NoTemp {
-					if g, isMember := root[t]; isMember {
-						for _, ty := range cp.m.takenApart(cp.plans[n])[argIndex(n, t)].reads {
-							read(g, ty)
-						}
+				t := cp.fuseTake(n)
+				g, isMember := root[t]
+				switch {
+				case t == ir.NoTemp || !isMember:
+				case cp.defaultTake(n) != ir.NoTemp:
+					// A default's payload read, into the call's destination.
+					read(g, cp.typeOf(n.Dst()))
+				default:
+					// The payload reads of a compiled-in callee's parameter.
+					for _, ty := range cp.m.takenApart(cp.plans[n])[argIndex(n, t)].reads {
+						read(g, ty)
 					}
 				}
 			}
@@ -191,9 +202,10 @@ func (cp *compiler) fuseMaybes() {
 }
 
 // fuseTake is the fused Maybe in takes apart: a variant test's subject, a
-// payload read's, the operand of a `?`, or the operand of a call compiled
-// into this code whose parameter its callee only takes apart (takenApart),
-// when the call passes it once.
+// payload read's, the operand of a `?`, the Maybe or Result a default is
+// taken from (defaultTake), or the operand of a call compiled into this
+// code whose parameter its callee only takes apart (takenApart), when the
+// call passes it once.
 func (cp *compiler) fuseTake(in ir.Instr) ir.Temp {
 	switch n := in.(type) {
 	case *ir.Match:
@@ -207,6 +219,9 @@ func (cp *compiler) fuseTake(in ir.Instr) ir.Temp {
 	case *ir.Try:
 		return n.Src()
 	case *ir.Call:
+		if t := cp.defaultTake(n); t != ir.NoTemp {
+			return t
+		}
 		g := cp.plans[n]
 		if g == nil {
 			return ir.NoTemp
@@ -219,6 +234,30 @@ func (cp *compiler) fuseTake(in ir.Instr) ir.Temp {
 		}
 	}
 	return ir.NoTemp
+}
+
+// NoFusedDefaultEnv names the environment variable that makes every
+// `Maybe.with_default` and `Result.with_default` call its intrinsic over
+// the record, for every machine the process opens.
+const NoFusedDefaultEnv = "NOMI_NO_FUSED_DEFAULT"
+
+// defaultTake is the Maybe or Result crossing n takes its answer from when
+// n lands on an intrinsic that defaults (intrinsic.defaults), or NoTemp. Its
+// answer must sit in registers of one bank with the default and be no
+// value kept in registers of its own (a tuple, a Maybe, a Result), so
+// opDefaultM moves either into the destination as it is.
+func (cp *compiler) defaultTake(n *ir.Call) ir.Temp {
+	if !n.Crosses() || n.Form() != ir.CalleeDirect || n.NumArgs() != 2 || !cp.m.hosts[n.Callee().Name()].defaults ||
+		os.Getenv(NoFusedDefaultEnv) != "" {
+		return ir.NoTemp
+	}
+	from, def, dst := n.Arg(0), n.Arg(1), n.Dst()
+	ty := cp.typeOf(dst)
+	if from == def || !carriesParts(cp.typeOf(from)) || ty == nil || ty.Kind() == ir.KindTuple || carriesParts(ty) ||
+		cp.loc(def).bank() != cp.loc(dst).bank() || cp.loc(dst).bank() == bankNone {
+		return ir.NoTemp
+	}
+	return from
 }
 
 // argIndex is the one operand of n that is t, or -1 when n passes t more
@@ -354,6 +393,14 @@ func (cp *compiler) fusedUse(in ir.Instr) bool {
 	}
 	switch n := in.(type) {
 	case *ir.Call:
+		if from := cp.defaultTake(n); from != ir.NoTemp {
+			tag, ok := cp.fused[from]
+			if !ok {
+				return false
+			}
+			cp.emit(cp.op(opDefaultM, uint32(n.Dst())), uint32(from), tag, uint32(n.Arg(1)))
+			return true
+		}
 		tag, ok := cp.fused[n.Dst()]
 		if !ok || !cp.hostCall(n) {
 			return false

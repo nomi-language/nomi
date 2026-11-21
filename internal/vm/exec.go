@@ -2076,7 +2076,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 		case opTagIs:
 			w[d] = b2w(w[code[pc+1]] == uint64(code[pc+2]))
 			pc += 3
-		case opProjM:
+		case opProjM, opDefaultM:
 			if w[code[pc+2]] != 0 {
 				// The payload's register, which is the fused temporary's own
 				// reference register for a payload kept boxed.
@@ -2097,6 +2097,18 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 					fr.write(ir.Temp(d), fr.boxLoc(src, p.ptype))
 				default:
 					fr.writeBoxed(ir.Temp(d), r[src.reg()])
+				}
+			} else if opcode(ins&0xff) == opDefaultM {
+				// A None or an Err: the default, which is in a register of
+				// the destination's bank (compiler.defaultTake).
+				dl, sl := c.locs[d], c.locs[code[pc+3]]
+				switch dl.bank() {
+				case bankW:
+					stk.setWord(fr.wb+dl.reg(), w[sl.reg()], stk.b[fr.wb+sl.reg()])
+				case bankS:
+					s[dl.reg()] = s[sl.reg()]
+				case bankR:
+					r[dl.reg()] = r[sl.reg()]
 				}
 			} else {
 				// A None: the handler reads the None value the register

@@ -167,13 +167,15 @@
 //     every crossing boxed, and a debug machine records its operands, so it
 //     takes a fresh slice.
 //   - A call answering a Maybe or a Result that every use takes apart
-//     (variant tests, the payload read, `?`) keeps it fused (maybefuse.go):
-//     the payload of a Some or an Ok goes in a register of the payload's
-//     bank, or a tuple payload's components each in one, the None or Err
-//     record in the result's reference register and the tag in a word
-//     register, and the tests and the read are `opTagIs` and `opProjM`
-//     over them, so a Some or an Ok allocates nothing and neither does its
-//     payload. A crossing is `opHostM` and fuses when it can answer in
+//     (variant tests, the payload read, `?`, `Maybe.with_default` and
+//     `Result.with_default`) keeps it fused (maybefuse.go): the payload of
+//     a Some or an Ok goes in a register of the payload's bank, or a tuple
+//     payload's components each in one, the None or Err record in the
+//     result's reference register and the tag in a word register, and the
+//     tests and the read are `opTagIs` and `opProjM` over them, and a
+//     default `opDefaultM`, the payload read with the default for a None
+//     or an Err, so a Some or an Ok allocates nothing and neither does its
+//     payload or a default. A crossing is `opHostM` and fuses when it can answer in
 //     parts: every adapter whose register form carries a Maybe or a Result,
 //     and Map.get, Vector.get and Vector.set by fast paths of their own. A
 //     call of a Nomi function fuses always: its return delivers the parts,

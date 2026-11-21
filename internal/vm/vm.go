@@ -194,11 +194,17 @@ type hostFn func(m *Machine, pos ir.Pos, args []any) (any, error)
 // list names (neither pure, held nor unlisted) names std, the std module
 // that declares it, as an import names it after `std::` (`tasks` for
 // `Task.spawn`), since its key does not always start with it.
+//
+// defaults marks one that answers the payload of its first operand, a
+// Maybe's Some or a Result's Ok, and otherwise its second operand: a Maybe
+// or a Result fused in registers (maybefuse.go) takes it as one of the
+// uses that take it apart, and the call compiles to opDefaultM.
 type intrinsic struct {
 	fn       hostFn
 	pure     bool
 	held     bool
 	unlisted bool
+	defaults bool
 	world    world
 	std      string
 }
@@ -443,8 +449,8 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"Task.await_all":        {fn: taskAwaitAllHost, world: inside, held: true},
 		"Supervisor.spawn":      {fn: supervisorSpawnHost, world: outside, std: "supervisors"},
 		"Supervisor.spawn_all":  {fn: supervisorSpawnAllHost, world: outside, std: "supervisors"},
-		"Maybe.with_default":    {fn: withDefaultHost("Some"), pure: true},
-		"Result.with_default":   {fn: withDefaultHost("Ok"), pure: true},
+		"Maybe.with_default":    {fn: withDefaultHost("Some"), pure: true, defaults: true},
+		"Result.with_default":   {fn: withDefaultHost("Ok"), pure: true, defaults: true},
 		"Channel.buffered":      {fn: channelHost("Channel.buffered"), world: inside, std: "channels"},
 		"Channel.unbuffered":    {fn: channelHost("Channel.unbuffered"), world: inside, std: "channels"},
 		"Sender.send":           {fn: channelHost("Sender.send"), world: inside, held: true},

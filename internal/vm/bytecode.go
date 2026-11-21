@@ -126,6 +126,9 @@ const (
 	opTryM  // tag | idx          `?`: nothing for a Some, the handler for a None
 	opProjS // dstT | subj(ref) | i | idx  a tuple's component i, straight from its slot
 	opRetP  // srcT               a split tuple's return, in parts (tuplesplit.go)
+	// `Maybe.with_default` or `Result.with_default` of a fused Maybe or
+	// Result: the payload read, or for a None or an Err the default.
+	opDefaultM // dstT | srcT | tag | defT
 	// A comparison only its block's branch reads, and the branch, in one
 	// dispatch (branchCompare).
 	opBrCmpI // cond | a | b | tpc | fpc
@@ -1561,7 +1564,7 @@ var opNames = [...]string{
 	opMatchV: "matchv", opProjP: "projp", opProjF: "projf", opMake: "make", opUpdate: "update",
 	opCall: "call", opTail: "tail", opJmp: "jmp", opBr: "br", opBrX: "brx",
 	opRet: "ret", opRetU: "retu", opRetCtl: "retctl", opIR: "ir", opHost: "host", opFail: "fail",
-	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym", opProjS: "projs", opRetP: "retp",
+	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym", opProjS: "projs", opRetP: "retp", opDefaultM: "defaultm",
 	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf", opUpdateIn: "update!", opCallO: "call!", opTailO: "tail!", opLoop: "loop",
 	opMatchL: "matchl", opProjL: "projl", opCallV: "callv",
 	opStmt: "stmt", opPC: "pc", opTap: "tap", opEnter: "enter", opInline: "inline", opLeave: "leave", opTailV: "tailv", opSwitch: "switch",
