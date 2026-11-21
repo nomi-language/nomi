@@ -11,15 +11,18 @@
 //
 // # Std and lib
 //
-// std holds what Go's standard library can back with no third-party code
-// (std/fs, std/sql's vocabulary, std/http over net/http). lib/ holds
+// std holds what Go's standard library and a few small libraries the
+// compiler's module requires can back (std/fs, std/sql's vocabulary,
+// std/http over net/http, std/toml over BurntSushi/toml, std/passwords'
+// Argon2id, scrypt and bcrypt over golang.org/x/crypto). lib/ holds
 // first-party modules that need third-party Go code or are opinionated
 // layers over std: the database drivers (lib/sql/sqlite over
-// modernc.org/sqlite, lib/sql/postgres over pgx), lib/sql/migrate (the
-// migration runner sqlkit's `migrate` calls), lib/sql/sqlkit, lib/markdown
-// over goldmark, lib/image over golang.org/x/image, and lib/jobs/postgres
-// and lib/storage/s3, which are Nomi alone over std. A lib module with Go code documents it in its
-// `goside` package.
+// modernc.org/sqlite, lib/sql/postgres over pgx), lib/markdown over
+// goldmark, lib/image over golang.org/x/image, and lib/sql/migrate (the
+// migration runner sqlkit's `migrate` calls), lib/sql/sqlkit,
+// lib/jobs/postgres and lib/storage/s3, which are Nomi alone over std and
+// the drivers. A lib module with Go code documents it in its `goside`
+// package.
 //
 // Each lib module is its own module with its own go.mod and nomi.toml,
 // nested in this repository, so the compiler's module excludes it and its
