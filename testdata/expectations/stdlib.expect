@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 90
-declared-cases 1274
+declared-cases 1276
 failing 0
 C actors
 E 0
@@ -73,8 +73,8 @@ T test result: ok. 2 passed, 0 failed
 T
 C bytes
 E 0
-N 74
-H 01e0807ca3cbc97bbb1885c82011b0e8129ceb715f8c3d08009a6b793e94433b
+N 76
+H 7ed0d5084a75fca04531e654ab793f506573cad97394e351a3bc957c412be6df
 T ok <root>/std/bytes.nomi :: impl / to_int //! test lines 75-76
 T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 83-84
 T ok <root>/std/bytes.nomi :: impl / inspect //! test lines 93-94
@@ -94,62 +94,64 @@ T ok <root>/std/bytes.nomi :: impl / valid_utf8_length //! test lines 247-248
 T ok <root>/std/bytes.nomi :: impl / concat_all //! test lines 254-257
 T ok <root>/std/bytes.nomi :: impl / index_of //! test lines 264-268
 T ok <root>/std/bytes.nomi :: impl / index_of_byte //! test lines 276-279
-T ok <root>/std/bytes.nomi :: impl / last_index_of //! test lines 288-291
-T ok <root>/std/bytes.nomi :: impl / last_index_of_byte //! test lines 296-297
-T ok <root>/std/bytes.nomi :: impl / contains_bytes //! test lines 303-305
-T ok <root>/std/bytes.nomi :: impl / starts_with //! test lines 310-312
-T ok <root>/std/bytes.nomi :: impl / ends_with //! test lines 317-318
-T ok <root>/std/bytes.nomi :: impl / split //! test lines 326-329
-T ok <root>/std/bytes.nomi :: impl / count //! test lines 336-337
-T ok <root>/std/bytes.nomi :: impl / uint8_at //! test lines 353-355
-T ok <root>/std/bytes.nomi :: impl / int8_at //! test line 361
-T ok <root>/std/bytes.nomi :: impl / uint16_be_at //! test lines 367-368
-T ok <root>/std/bytes.nomi :: impl / uint16_le_at //! test line 373
-T ok <root>/std/bytes.nomi :: impl / int16_be_at //! test line 378
-T ok <root>/std/bytes.nomi :: impl / int16_le_at //! test line 383
-T ok <root>/std/bytes.nomi :: impl / uint32_be_at //! test line 388
-T ok <root>/std/bytes.nomi :: impl / uint32_le_at //! test line 393
-T ok <root>/std/bytes.nomi :: impl / int32_be_at //! test line 398
-T ok <root>/std/bytes.nomi :: impl / int32_le_at //! test line 403
-T ok <root>/std/bytes.nomi :: impl / uint64_be_at //! test lines 409-410
-T ok <root>/std/bytes.nomi :: impl / uint64_le_at //! test line 415
-T ok <root>/std/bytes.nomi :: impl / int64_be_at //! test lines 420-421
-T ok <root>/std/bytes.nomi :: impl / int64_le_at //! test lines 426-427
-T ok <root>/std/bytes.nomi :: impl / float32_be_at //! test line 433
-T ok <root>/std/bytes.nomi :: impl / float32_le_at //! test line 438
-T ok <root>/std/bytes.nomi :: impl / float64_be_at //! test line 443
-T ok <root>/std/bytes.nomi :: impl / float64_le_at //! test line 448
-T ok <root>/std/bytes.nomi :: impl / uvarint_at //! test lines 460-463
-T ok <root>/std/bytes.nomi :: impl / varint_at //! test lines 470-471
-T ok <root>/std/bytes.nomi :: impl / each_while //! test lines 484-489
-T ok <root>/std/bytes.nomi :: impl / contains //! test lines 496-501
-T ok <root>/std/bytes.nomi :: impl / add //! test lines 508-512
-T ok <root>/std/bytes.nomi :: impl / empty_sum //! test lines 522-526
-T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 535-537
-T ok <root>/std/bytes.nomi :: impl / inspect //! test lines 546-549
-T ok <root>/std/bytes.nomi :: impl / compare //! test lines 581-584
-T ok <root>/std/bytes.nomi :: impl / hash //! test lines 604-605
-T ok <root>/std/bytes.nomi :: Builder //! test lines 627-629
-T ok <root>/std/bytes.nomi :: impl / new //! test lines 636-637
-T ok <root>/std/bytes.nomi :: impl / length //! test line 644
-T ok <root>/std/bytes.nomi :: impl / to_bytes //! test line 649
-T ok <root>/std/bytes.nomi :: impl / push //! test line 654
-T ok <root>/std/bytes.nomi :: impl / push_bytes //! test lines 659-664
-T ok <root>/std/bytes.nomi :: impl / push_string //! test lines 670-672
-T ok <root>/std/bytes.nomi :: impl / push_int8 //! test lines 685-686
-T ok <root>/std/bytes.nomi :: impl / push_int16_be //! test lines 692-698
-T ok <root>/std/bytes.nomi :: impl / push_int16_le //! test lines 703-705
-T ok <root>/std/bytes.nomi :: impl / push_int32_be //! test lines 710-711
-T ok <root>/std/bytes.nomi :: impl / push_int32_le //! test lines 716-717
-T ok <root>/std/bytes.nomi :: impl / push_int64_be //! test lines 722-723
-T ok <root>/std/bytes.nomi :: impl / push_int64_le //! test lines 728-729
-T ok <root>/std/bytes.nomi :: impl / push_float32_be //! test lines 736-737
-T ok <root>/std/bytes.nomi :: impl / push_float32_le //! test lines 742-743
-T ok <root>/std/bytes.nomi :: impl / push_float64_be //! test lines 749-750
-T ok <root>/std/bytes.nomi :: impl / push_float64_le //! test lines 755-756
-T ok <root>/std/bytes.nomi :: impl / push_uvarint //! test lines 765-769
-T ok <root>/std/bytes.nomi :: impl / push_varint //! test lines 777-781
-T test result: ok. 74 passed, 0 failed
+T ok <root>/std/bytes.nomi :: impl / index_of_any //! test lines 292-296
+T ok <root>/std/bytes.nomi :: impl / last_index_of //! test lines 305-308
+T ok <root>/std/bytes.nomi :: impl / last_index_of_byte //! test lines 313-314
+T ok <root>/std/bytes.nomi :: impl / last_index_of_any //! test lines 320-322
+T ok <root>/std/bytes.nomi :: impl / contains_bytes //! test lines 328-330
+T ok <root>/std/bytes.nomi :: impl / starts_with //! test lines 335-337
+T ok <root>/std/bytes.nomi :: impl / ends_with //! test lines 342-343
+T ok <root>/std/bytes.nomi :: impl / split //! test lines 351-354
+T ok <root>/std/bytes.nomi :: impl / count //! test lines 361-362
+T ok <root>/std/bytes.nomi :: impl / uint8_at //! test lines 378-380
+T ok <root>/std/bytes.nomi :: impl / int8_at //! test line 386
+T ok <root>/std/bytes.nomi :: impl / uint16_be_at //! test lines 392-393
+T ok <root>/std/bytes.nomi :: impl / uint16_le_at //! test line 398
+T ok <root>/std/bytes.nomi :: impl / int16_be_at //! test line 403
+T ok <root>/std/bytes.nomi :: impl / int16_le_at //! test line 408
+T ok <root>/std/bytes.nomi :: impl / uint32_be_at //! test line 413
+T ok <root>/std/bytes.nomi :: impl / uint32_le_at //! test line 418
+T ok <root>/std/bytes.nomi :: impl / int32_be_at //! test line 423
+T ok <root>/std/bytes.nomi :: impl / int32_le_at //! test line 428
+T ok <root>/std/bytes.nomi :: impl / uint64_be_at //! test lines 434-435
+T ok <root>/std/bytes.nomi :: impl / uint64_le_at //! test line 440
+T ok <root>/std/bytes.nomi :: impl / int64_be_at //! test lines 445-446
+T ok <root>/std/bytes.nomi :: impl / int64_le_at //! test lines 451-452
+T ok <root>/std/bytes.nomi :: impl / float32_be_at //! test line 458
+T ok <root>/std/bytes.nomi :: impl / float32_le_at //! test line 463
+T ok <root>/std/bytes.nomi :: impl / float64_be_at //! test line 468
+T ok <root>/std/bytes.nomi :: impl / float64_le_at //! test line 473
+T ok <root>/std/bytes.nomi :: impl / uvarint_at //! test lines 485-488
+T ok <root>/std/bytes.nomi :: impl / varint_at //! test lines 495-496
+T ok <root>/std/bytes.nomi :: impl / each_while //! test lines 512-517
+T ok <root>/std/bytes.nomi :: impl / contains //! test lines 524-529
+T ok <root>/std/bytes.nomi :: impl / add //! test lines 536-540
+T ok <root>/std/bytes.nomi :: impl / empty_sum //! test lines 550-554
+T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 563-565
+T ok <root>/std/bytes.nomi :: impl / inspect //! test lines 574-577
+T ok <root>/std/bytes.nomi :: impl / compare //! test lines 609-612
+T ok <root>/std/bytes.nomi :: impl / hash //! test lines 632-633
+T ok <root>/std/bytes.nomi :: Builder //! test lines 655-657
+T ok <root>/std/bytes.nomi :: impl / new //! test lines 664-665
+T ok <root>/std/bytes.nomi :: impl / length //! test line 672
+T ok <root>/std/bytes.nomi :: impl / to_bytes //! test line 677
+T ok <root>/std/bytes.nomi :: impl / push //! test line 682
+T ok <root>/std/bytes.nomi :: impl / push_bytes //! test lines 687-692
+T ok <root>/std/bytes.nomi :: impl / push_string //! test lines 698-700
+T ok <root>/std/bytes.nomi :: impl / push_int8 //! test lines 713-714
+T ok <root>/std/bytes.nomi :: impl / push_int16_be //! test lines 720-726
+T ok <root>/std/bytes.nomi :: impl / push_int16_le //! test lines 731-733
+T ok <root>/std/bytes.nomi :: impl / push_int32_be //! test lines 738-739
+T ok <root>/std/bytes.nomi :: impl / push_int32_le //! test lines 744-745
+T ok <root>/std/bytes.nomi :: impl / push_int64_be //! test lines 750-751
+T ok <root>/std/bytes.nomi :: impl / push_int64_le //! test lines 756-757
+T ok <root>/std/bytes.nomi :: impl / push_float32_be //! test lines 764-765
+T ok <root>/std/bytes.nomi :: impl / push_float32_le //! test lines 770-771
+T ok <root>/std/bytes.nomi :: impl / push_float64_be //! test lines 777-778
+T ok <root>/std/bytes.nomi :: impl / push_float64_le //! test lines 783-784
+T ok <root>/std/bytes.nomi :: impl / push_uvarint //! test lines 793-797
+T ok <root>/std/bytes.nomi :: impl / push_varint //! test lines 805-809
+T test result: ok. 76 passed, 0 failed
 T
 C bytes/cursor
 E 0

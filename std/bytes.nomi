@@ -282,6 +282,23 @@ impl Bytes
         index_of_byte_from(data, b, from)
     end
 
+    /// The first index at or after `from` that holds any byte of `set`, or
+    /// None. Each byte of `set` is one candidate, whatever text it may
+    /// encode, and an empty `set` holds none. `from` is clamped as
+    /// `Bytes.index_of`'s is. A scan that stops at a few kinds of byte (a
+    /// tokenizer passing plain text, an escaper looking for what it must
+    /// escape) jumps between them with one search each, in time linear in
+    /// the bytes passed plus the length of `set`.
+    //! data = String.to_bytes("a<b&c")
+    //! special = String.to_bytes("&<>")
+    //! assert Bytes.index_of_any(data, special) == Some(1)
+    //! assert Bytes.index_of_any(data, special, from: 2) == Some(3)
+    //! assert Bytes.index_of_any(data, String.to_bytes("xyz")) == None
+    //
+    pub fn index_of_any(data: Bytes, set: Bytes, from: Int = 0) -> Maybe<NonNegativeInt>
+        index_of_any_from(data, set, from)
+    end
+
     /// The last index where `needle` starts, or None. An empty needle is
     /// found at the end. To search only before an index, search a slice:
     /// `Bytes.slice` does not copy.
@@ -297,6 +314,14 @@ impl Bytes
     //! assert Bytes.last_index_of_byte(Bytes.from_list([]), 7) == None
     //
     pub host fn last_index_of_byte(data: Bytes, b: Byte) -> Maybe<NonNegativeInt>
+
+    /// The last index that holds any byte of `set`, or None. To search only
+    /// before an index, search a slice, as for `Bytes.last_index_of`.
+    //! data = String.to_bytes("a=b;c")
+    //! assert Bytes.last_index_of_any(data, String.to_bytes("=;")) == Some(3)
+    //! assert Bytes.last_index_of_any(data, Bytes.from_list([])) == None
+    //
+    pub host fn last_index_of_any(data: Bytes, set: Bytes) -> Maybe<NonNegativeInt>
 
     /// Whether `needle` occurs in `data`. `Bytes.contains`, the `Contains`
     /// impl that `in` uses, looks for one byte.
@@ -478,6 +503,9 @@ host fn index_of_from(data: Bytes, needle: Bytes, from: Int) -> Maybe<NonNegativ
 
 /// `Bytes.index_of_byte` from a clamped index.
 host fn index_of_byte_from(data: Bytes, b: Byte, from: Int) -> Maybe<NonNegativeInt>
+
+/// `Bytes.index_of_any` from a clamped index.
+host fn index_of_any_from(data: Bytes, set: Bytes, from: Int) -> Maybe<NonNegativeInt>
 
 impl Iter for Bytes
     /// Pushes each byte to `yield`, stopping when it returns False.

@@ -67,6 +67,8 @@ func bytePrimitiveCases() map[string][]hostCase {
 		"bytes.index_of_byte_from":       byteFrom,
 		"bytes.Bytes.last_index_of":      inData,
 		"bytes.Bytes.last_index_of_byte": holds,
+		"bytes.index_of_any_from":        withFrom,
+		"bytes.Bytes.last_index_of_any":  inData,
 		"bytes.Bytes.contains_bytes":     inData,
 		"bytes.Bytes.starts_with":        inData,
 		"bytes.Bytes.ends_with":          inData,

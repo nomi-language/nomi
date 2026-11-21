@@ -847,6 +847,8 @@ func RtFuncs() []Binding {
 		{Name: "bytes.index_of_byte_from", Fn: rt.BytesIndexOfByte, Pure: true},
 		{Name: "bytes.Bytes.last_index_of", Fn: rt.BytesLastIndexOf, Pure: true},
 		{Name: "bytes.Bytes.last_index_of_byte", Fn: rt.BytesLastIndexOfByte, Pure: true},
+		{Name: "bytes.index_of_any_from", Fn: rt.BytesIndexOfAny, Pure: true},
+		{Name: "bytes.Bytes.last_index_of_any", Fn: rt.BytesLastIndexOfAny, Pure: true},
 		{Name: "bytes.Bytes.contains_bytes", Fn: rt.BytesContainsBytes, Pure: true},
 		{Name: "bytes.Bytes.starts_with", Fn: rt.BytesStartsWith, Pure: true},
 		{Name: "bytes.Bytes.ends_with", Fn: rt.BytesEndsWith, Pure: true},
