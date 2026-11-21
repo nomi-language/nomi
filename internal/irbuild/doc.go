@@ -98,6 +98,16 @@
 // an earlier module's (std/calendar's `Error.inspect` hides std/locale's);
 // an identity carries its module, so in `byID` nothing hides.
 //
+// A generic std function is lowered only as the instances programs ask
+// for (stdinst.go). `StdTemplateInstances` asks for one more of each
+// generic function a shared module declares, with every type parameter at
+// Infallible, through the same instance table a program's calls use, from
+// the module's own gen. Its instances are linked into no program: the
+// effects walk reads them for what a body does whatever its type
+// arguments are (vmhost.Program.StdEffects), since a call through a type
+// parameter's interface reaches Infallible's impl, which does nothing. One
+// whose closure declines is left out, its declines noted nowhere.
+//
 // A std module in `programStdModules` is the exception. It is not lowered
 // with the shared stdlib: it is declared with each program that imports
 // it, as one more module (programstd.go), so its types and interfaces are

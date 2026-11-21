@@ -166,10 +166,12 @@
 // Program.StdEffects answers, for a std module LoadEmbeddedStdlib
 // loaded, which of its functions a call to has an effect and by what
 // name, by the same walk started from each function the module's
-// lowering holds (vm.StdEffectCrossings) and from each `host fn`'s
-// crossing, and which functions the walk answers for at all: the stdlib
-// reference marks them. A generic function no lowering of the module's
-// tests instantiates is not answered.
+// lowering holds (vm.StdEffectCrossings), each generic function's
+// instance at Infallible (irbuild.StdTemplateInstances), and each `host
+// fn`'s crossing, and which functions the walk answers for at all: the
+// stdlib reference marks them. A generic function whose instance at
+// Infallible declines, or of a module lowered with each program, is
+// answered only when the module's tests instantiate it.
 //
 // What the list does not confine is in WithEffects' doc: the files
 // WithFileSystem hands the program, the host's own functions, what a Go
