@@ -265,7 +265,7 @@ func run(image *Image, stdout, stderr io.Writer, stdin io.Reader, args []string,
 		fmt.Fprintf(stderr, "nomi: the compiled program cannot be read: %v\n", err)
 		return 1
 	}
-	if err := networkRefusal(im); err != nil {
+	if err := familyRefusal(im); err != nil {
 		fmt.Fprintf(stderr, "nomi: %v\n", err)
 		return 1
 	}

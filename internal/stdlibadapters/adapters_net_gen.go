@@ -3011,6 +3011,6 @@ func (b *bound) fn1053Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// HasNetwork reports whether this build answers the network crossings
-// (NetworkNames) with their adapters: false in a build with the nomi_nonet tag.
-const HasNetwork = true
+// hasNet reports whether this build answers net's crossings with
+// their adapters.
+const hasNet = true

@@ -21,10 +21,11 @@ type keptBuild struct {
 	// build writes it (vmhost.Program.EmbeddedSources).
 	Sources      []vmhost.EmbedSource
 	UsesCompiler bool
-	// Reactor says the program is built as a wasip1 reactor, and NoNetwork
-	// that it reaches no network crossing (ffirun.Variant).
-	Reactor   bool
-	NoNetwork bool
+	// Reactor says the program is built as a wasip1 reactor, and Families
+	// is the optional families it reaches (vmhost.Program.UsesFamilies),
+	// which decide its runner (ffirun.Variant).
+	Reactor  bool
+	Families []string
 	// Decls and LocaleFiles are --web's nomi.d.ts and locale files.
 	Decls       string
 	LocaleFiles map[string][]byte
@@ -122,7 +123,7 @@ func buildInProcess(b buildArgs, absPath string, stderr io.Writer, cache *vmhost
 		k.Decls = p.WebDeclarations()
 	}
 	if !b.noVM {
-		k.NoNetwork = !p.UsesNetwork(b.web || k.Reactor)
+		k.Families = p.UsesFamilies(b.web || k.Reactor)
 	}
 	k.Notes = notes.String()
 	cache.Keep(p, k.encode())

@@ -349,6 +349,12 @@ var stdHostSpecs = []stdHostSpec{
 	// internal/stdcsv and internal/stdxml build (rt/formats.go).
 	{origin: "std/csv/host", nomi: "Records", goType: reflect.TypeFor[rt.CsvRecords]()},
 	{origin: "std/xml/host", nomi: "Tokens", goType: reflect.TypeFor[rt.XmlTokens]()},
+	// `Compiled`, `Live` and `Memory`, std/wasm/host's module, instance and
+	// an instance's memory during an import, for the reason `Child` is:
+	// rt's structs over what internal/stdwasm builds (rt/wasm.go).
+	{origin: "std/wasm/host", nomi: "Compiled", goType: reflect.TypeFor[rt.WasmModule]()},
+	{origin: "std/wasm/host", nomi: "Live", goType: reflect.TypeFor[rt.WasmInstance]()},
+	{origin: "std/wasm/host", nomi: "Memory", goType: reflect.TypeFor[rt.WasmMemory]()},
 	// `Builder`, std/bytes's byte buffer built by appending, for the reason
 	// `Reader` is: rt's struct, a window over an append-only buffer that
 	// only its host calls look inside (rt/bytesbuilder.go). It is a value

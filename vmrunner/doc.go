@@ -42,30 +42,37 @@
 // # Runner variants
 //
 // Every runner comes in two builds. The untagged one links every std
-// module's Go side. The nomi_nonet build (nomi-vm-nonet,
-// nomi-vm-reactor-nonet) fails the network crossings with an error, so it
-// links no net/http, crypto/tls, crypto/x509 or net. Leaving the packages
-// out is the only way to drop them, since importing net/http keeps its
-// client transport alive through DefaultTransport; the wasip1 reactor
-// goes from 27.9 to 17.9 MB stripped.
+// module's Go side. The lean build (nomi-vm-nonet, nomi-vm-reactor-nonet)
+// is built with every optional family's tag (stdlibadapters.LeanTags):
+// nomi_nonet fails the network crossings with an error, so it links no
+// net/http, crypto/tls, crypto/x509 or net, and nomi_nowasm fails std::wasm's,
+// so it links no wazero. Leaving the packages out is the only way to drop
+// them, since importing net/http keeps its client transport alive through
+// DefaultTransport; the wasip1 reactor goes from 27.9 to 17.9 MB stripped.
+// No wasip1 runner has WebAssembly modules, whatever its tags: with wazero
+// the reactor would declare 17.3 MiB of initial memory, past its 16 MiB.
 //
-// `go generate ./internal/stdlibadapters` writes the split
-// (internal/hostgen/stdtable/netsplit.go): adapters_gen.go holds every
-// adapter that does not call internal/stdhttp and NetworkNames,
-// adapters_net_gen.go the ones that do (untagged), and adapters_nonet_gen.go
-// an error stub for each (tagged), so Bind names the same crossings in
-// both. `nomi build` appends to the smaller runner when the pruned image
-// reaches none of NetworkNames (vmhost.Program.UsesNetwork);
-// ffirun.Variant.NoNetwork names, caches and finds it, and a prebuilt
-// runner's -tags must match its name. A runner without the network refuses
-// an image that reaches one before running anything (network.go).
+// `go generate ./internal/stdlibadapters` writes the split by family
+// (internal/hostgen/stdtable/familysplit.go, Families): adapters_gen.go holds
+// every adapter that calls no family's package and the table of families
+// with their crossings (stdlibadapters.Families), adapters_<key>_gen.go a
+// family's adapters, built where it is, and adapters_no<key>_gen.go an
+// error stub for each, built where it is not, so Bind names the same
+// crossings in every build. `nomi build` appends to the lean runner when
+// the pruned image reaches no family's crossing
+// (vmhost.Program.UsesFamilies), and refuses a program that reaches a
+// family no runner of its target has (ffirun.FamiliesOnTarget);
+// ffirun.Variant.NoNetwork names, caches and finds the lean runner, and a
+// prebuilt runner's -tags must match its name. A runner refuses an image
+// that reaches a family it does not link before running anything
+// (families.go).
 //
-// A Go-FFI project follows the same rule: its wrapper reports whether the
-// image reaches a network crossing (ffirun.BuiltImage.NoNetwork), and
-// ffirun.ProjectRunner builds the runner with nomi_nonet when it does not.
-// The tag drops only std's network adapters, never the project's own Go.
-// TestNoNetworkVMImportsNoNetworkCode (cmd/nomi-vm) holds the packages out
-// of the tagged build on every target.
+// A Go-FFI project follows the same rule: its wrapper reports the families
+// the image reaches (ffirun.BuiltImage.Families), and ffirun.ProjectRunner
+// builds the runner with the lean tags when it reaches none. The tags drop
+// only std's families, never the project's own Go.
+// TestLeanVMImportsNoFamilyCode (cmd/nomi-vm) holds the packages out of the
+// lean build on every target.
 //
 // # Image layout and embedded files
 //

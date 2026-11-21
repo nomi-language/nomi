@@ -27,6 +27,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ffirun"
+	"github.com/nomi-language/nomi/internal/stdlibbindings/families"
 	"github.com/nomi-language/nomi/vmrunner"
 )
 
@@ -99,6 +100,9 @@ func releaseBuild(t *testing.T) fakeReleaseBuild {
 		}
 		b.wasiReactor = filepath.Join(base, "wasip1_wasm", "nomi-vm-reactor")
 		ldflags := "-s -w -X github.com/nomi-language/nomi/internal/ffirun.ReleaseVersion=" + releaseTestVersion
+		// The -nonet runners are the lean ones, built with every optional
+		// family's tag, as scripts/release.sh builds them.
+		leanTags := strings.Join(families.LeanTags(), ",")
 		steps := []struct {
 			out, pkg string
 			env      []string
@@ -106,19 +110,19 @@ func releaseBuild(t *testing.T) fakeReleaseBuild {
 		}{
 			{exe(filepath.Join(b.install, "nomi")), "./cmd/nomi", nil, []string{"-ldflags", ldflags}},
 			{exe(filepath.Join(b.install, "nomi-vm")), "./cmd/nomi-vm", nil, []string{"-ldflags", "-s -w"}},
-			{exe(filepath.Join(b.install, "nomi-vm-nonet")), "./cmd/nomi-vm", nil, []string{"-tags", "nomi_nonet", "-ldflags", "-s -w"}},
+			{exe(filepath.Join(b.install, "nomi-vm-nonet")), "./cmd/nomi-vm", nil, []string{"-tags", leanTags, "-ldflags", "-s -w"}},
 			{exe(filepath.Join(b.bare, "nomi")), "./cmd/nomi", nil, []string{"-ldflags", ldflags}},
 			{exe(filepath.Join(b.mismatch, "nomi")), "./cmd/nomi", nil, []string{"-ldflags", ldflags}},
 			{exe(filepath.Join(b.mismatch, "nomi-vm")), "./cmd/nomi-vm", nil, []string{"-buildvcs=false", "-ldflags", "-s -w"}},
-			{exe(filepath.Join(b.mismatch, "nomi-vm-nonet")), "./cmd/nomi-vm", nil, []string{"-buildvcs=false", "-tags", "nomi_nonet", "-ldflags", "-s -w"}},
+			{exe(filepath.Join(b.mismatch, "nomi-vm-nonet")), "./cmd/nomi-vm", nil, []string{"-buildvcs=false", "-tags", leanTags, "-ldflags", "-s -w"}},
 			{b.crossRunner, "./cmd/nomi-vm", []string{"GOOS=" + goos, "GOARCH=" + goarch}, []string{"-ldflags", "-s -w"}},
-			{b.crossRunner + "-nonet", "./cmd/nomi-vm", []string{"GOOS=" + goos, "GOARCH=" + goarch}, []string{"-tags", "nomi_nonet", "-ldflags", "-s -w"}},
+			{b.crossRunner + "-nonet", "./cmd/nomi-vm", []string{"GOOS=" + goos, "GOARCH=" + goarch}, []string{"-tags", leanTags, "-ldflags", "-s -w"}},
 			{b.wasmRunners["js/wasm"], "./cmd/nomi-vm", []string{"GOOS=js", "GOARCH=wasm"}, []string{"-ldflags", "-s -w"}},
-			{b.wasmRunners["js/wasm"] + "-nonet", "./cmd/nomi-vm", []string{"GOOS=js", "GOARCH=wasm"}, []string{"-tags", "nomi_nonet", "-ldflags", "-s -w"}},
+			{b.wasmRunners["js/wasm"] + "-nonet", "./cmd/nomi-vm", []string{"GOOS=js", "GOARCH=wasm"}, []string{"-tags", leanTags, "-ldflags", "-s -w"}},
 			{b.wasmRunners["wasip1/wasm"], "./cmd/nomi-vm", []string{"GOOS=wasip1", "GOARCH=wasm"}, []string{"-ldflags", "-s -w"}},
-			{b.wasmRunners["wasip1/wasm"] + "-nonet", "./cmd/nomi-vm", []string{"GOOS=wasip1", "GOARCH=wasm"}, []string{"-tags", "nomi_nonet", "-ldflags", "-s -w"}},
+			{b.wasmRunners["wasip1/wasm"] + "-nonet", "./cmd/nomi-vm", []string{"GOOS=wasip1", "GOARCH=wasm"}, []string{"-tags", leanTags, "-ldflags", "-s -w"}},
 			{b.wasiReactor, "./cmd/nomi-vm-reactor", []string{"GOOS=wasip1", "GOARCH=wasm"}, []string{"-buildmode=c-shared", "-ldflags", "-s -w"}},
-			{b.wasiReactor + "-nonet", "./cmd/nomi-vm-reactor", []string{"GOOS=wasip1", "GOARCH=wasm"}, []string{"-buildmode=c-shared", "-tags", "nomi_nonet", "-ldflags", "-s -w"}},
+			{b.wasiReactor + "-nonet", "./cmd/nomi-vm-reactor", []string{"GOOS=wasip1", "GOARCH=wasm"}, []string{"-buildmode=c-shared", "-tags", leanTags, "-ldflags", "-s -w"}},
 		}
 		for _, s := range steps {
 			args := append(append([]string{"build", "-trimpath"}, s.extra...), "-o", s.out, s.pkg)

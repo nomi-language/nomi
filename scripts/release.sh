@@ -272,12 +272,14 @@ for target in "${all_targets[@]}"; do
 		fi
 		buildmode="default"
 		case "$name" in nomi-vm-reactor*) buildmode="c-shared" ;; esac
-		# A -nonet runner is built without the network (nomi_nonet): nomi
-		# build appends a program that reaches no network crossing to it.
+		# A -nonet runner is the lean one, built with every optional
+		# family's tag (stdlibadapters.LeanTags: the network and
+		# WebAssembly modules): nomi build appends a program that reaches
+		# no family's crossing to it.
 		tags=""
 		overlay=()
 		case "$name" in
-		*-nonet) tags="nomi_nonet" ;;
+		*-nonet) tags="nomi_nonet,nomi_nowasm" ;;
 		nomi | nomi-lsp)
 			tags="nomi_stdbundle"
 			overlay=(-overlay "$bundle_dir/overlay.json")

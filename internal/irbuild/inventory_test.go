@@ -126,6 +126,8 @@ var stdlibInventory = []stdModuleRow{
 	{module: "toml/host"},
 	{module: "csv"},
 	{module: "csv/host"},
+	{module: "wasm"},
+	{module: "wasm/host"},
 	{module: "xml"},
 	{module: "xml/host"},
 	{module: "type"},
