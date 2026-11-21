@@ -746,14 +746,16 @@ fn stop_answer(stopping: Maybe<List<Value>>) -> Result<List<Int64>, Error>
     end
 end
 
-/// `value`'s kind and bits, or why it is no value of its type.
+/// `value`'s kind and bits, or why it is no value of its type. An
+/// integer's range check is what makes its bits an Int64 (spec §4 *Value
+/// ranges*), so a crossing checks it once.
 fn bits_of(value: Value) -> Result<(Int64, Int64), Error>
     case value
         .I32(n) ->
             if n < -2_147_483_648 or n > 4_294_967_295 then
                 Err(.Mismatch{message: "${n} is outside an I32's range, -2147483648 to 4294967295"})
             else
-                Ok((0, Int64.try_from(n)!))
+                Ok((0, n))
             end
 
         .I64(n) ->
@@ -763,9 +765,10 @@ fn bits_of(value: Value) -> Result<(Int64, Int64), Error>
                         message: "${n} is outside an I64's range, -9223372036854775808 to 18446744073709551615",
                     }
                 )
+            else if n > 9_223_372_036_854_775_807 then
+                Ok((1, n - 18_446_744_073_709_551_616))
             else
-                bits = if n > 9_223_372_036_854_775_807 then n - 18_446_744_073_709_551_616 else n
-                Ok((1, Int64.try_from(bits)!))
+                Ok((1, n))
             end
 
         .F32(x) ->

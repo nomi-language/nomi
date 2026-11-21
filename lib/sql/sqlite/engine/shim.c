@@ -45,8 +45,10 @@ IMPORT(sync) int32_t vfs_sync(int32_t file, int32_t flags);
 IMPORT(size) int64_t vfs_size(int32_t file);
 // The file's SQLite lock moved from level up (lock) or down (unlock) to
 // wanted: the level reached times 4, plus 0 when done, 1 when another
-// handle's lock is in the way, and 2 for a failure.
-IMPORT(lock) int32_t vfs_lock(int32_t file, int32_t level, int32_t wanted);
+// handle's lock is in the way, and 2 for a failure. When lock takes the
+// file from no lock to SHARED, its answer also holds the file's size plus
+// 1, times 256 (0 for none).
+IMPORT(lock) int64_t vfs_lock(int32_t file, int32_t level, int32_t wanted);
 IMPORT(unlock) int32_t vfs_unlock(int32_t file, int32_t level, int32_t wanted);
 // 1 when a handle holds the file's RESERVED lock, this one at level or
 // another, 0 when none does, -1 for a failure.
@@ -90,9 +92,16 @@ typedef struct {
   int64_t ahead_at;
   int32_t ahead_len;
   int64_t next;
+  // The file's size, which lock answered as it took SHARED, when size is
+  // above -1: no other handle changes it while this one holds a lock, and
+  // this one's own write forgets it.
+  int64_t size;
 } File;
 
-static void forget(File *f) { f->ahead_len = 0; }
+static void forget(File *f) {
+  f->ahead_len = 0;
+  f->size = -1;
+}
 
 static int xClose(sqlite3_file *p) {
   File *f = (File *)p;
@@ -163,6 +172,10 @@ static int xSync(sqlite3_file *p, int flags) {
 
 static int xFileSize(sqlite3_file *p, sqlite3_int64 *size) {
   File *f = (File *)p;
+  if (f->size >= 0 && f->level >= SQLITE_LOCK_SHARED) {
+    *size = f->size;
+    return SQLITE_OK;
+  }
   int64_t n = vfs_size(f->fd);
   if (n < 0) return SQLITE_IOERR_FSTAT;
   *size = n;
@@ -173,10 +186,12 @@ static int xFileSize(sqlite3_file *p, sqlite3_int64 *size) {
 // keeps, through lock and unlock, which take SQLite's byte-range locks in
 // vfs.nomi. Each answers the level it reached times 4, plus 0 for done, 1
 // for another handle's lock in the way, and 2 for a failure.
-static int moved(File *f, int32_t answer, int failure) {
+static int moved(File *f, int64_t answer, int failure) {
   // What was read ahead under no lock, or before one, may have changed.
-  if (f->level == SQLITE_LOCK_NONE || answer >> 2 == SQLITE_LOCK_NONE) forget(f);
-  f->level = answer >> 2;
+  if (f->level == SQLITE_LOCK_NONE || (answer & 0xff) >> 2 == SQLITE_LOCK_NONE) forget(f);
+  if (answer >> 8 > 0) f->size = (answer >> 8) - 1;
+  answer &= 0xff;
+  f->level = (int)(answer >> 2);
   switch (answer & 3) {
   case 0:
     return SQLITE_OK;
@@ -255,6 +270,7 @@ static int vOpen(sqlite3_vfs *vfs, sqlite3_filename name, sqlite3_file *p, int f
   f->journal = (flags & SQLITE_OPEN_MAIN_JOURNAL) != 0;
   f->main = (flags & SQLITE_OPEN_MAIN_DB) != 0;
   f->next = -1;
+  f->size = -1;
   f->base.pMethods = &methods;
   if (out) {
     *out = ro ? (flags & ~(SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE)) | SQLITE_OPEN_READONLY : flags;

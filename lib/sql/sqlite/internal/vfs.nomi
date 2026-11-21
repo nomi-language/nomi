@@ -182,13 +182,10 @@ pub fn imports(files: Files) -> List<Import>
 
             [.I64(Maybe.with_default(size, -1))]
         end),
-        answering("lock", [.I32, .I32, .I32], [.I32], fn _, args ->
+        answering("lock", [.I32, .I32, .I32], [.I64], fn _, args ->
             case args
-                [.I32(fd), .I32(level), .I32(wanted)] ->
-                    [.I32(moved(files, fd, level, wanted, raise))]
-
-                _ ->
-                    []
+                [.I32(fd), .I32(level), .I32(wanted)] -> [.I64(locked(files, fd, level, wanted))]
+                _                                     -> []
             end
         end),
         answering("unlock", [.I32, .I32, .I32], [.I32], fn _, args ->
@@ -350,9 +347,15 @@ end
 /// module's memory at `at`: the number read, fewer at the end of the
 /// file, or -1.
 fn read(files: Files, memory: Memory, fd: Int, at: Int, amount: Int, offset: Int) -> Int
-    case (opened(files, fd), PositiveInt.try_from(amount), NonNegativeInt.try_from(offset))
-        (Some(f), Some(max), Some(position)) ->
-            case File.read_at(f.file, position, max:)
+    if offset < 0 then return -1
+    if amount < 1 then return if opened(files, fd) is Some(_) then 0 else -1
+
+    case opened(files, fd)
+        None ->
+            -1
+
+        Some(f) ->
+            case File.read_at(f.file, offset, max: amount)
                 Ok(None) ->
                     0
 
@@ -362,12 +365,6 @@ fn read(files: Files, memory: Memory, fd: Int, at: Int, amount: Int, offset: Int
                 Err(_) ->
                     -1
             end
-
-        (Some(_), None, Some(_)) ->
-            0
-
-        _ ->
-            -1
     end
 end
 
@@ -410,13 +407,13 @@ end
 /// database this driver has open excludes the system's `sqlite3` as it
 /// excludes itself: the PENDING byte, the RESERVED byte after it, and the
 /// 510 SHARED bytes after that.
-once pending_byte = 0x40000000
+once pending_byte: NonNegativeInt = 0x40000000
 
-once reserved_byte = 0x40000001
+once reserved_byte: NonNegativeInt = 0x40000001
 
-once shared_first = 0x40000002
+once shared_first: NonNegativeInt = 0x40000002
 
-once shared_size = 510
+once shared_size: PositiveInt = 510
 
 /// SQLite's lock levels.
 once level_shared = 1
@@ -426,6 +423,25 @@ once level_reserved = 2
 once level_pending = 3
 
 once level_exclusive = 4
+
+/// The file `fd` names locked from `level` up to `wanted`, as `moved`
+/// answers it, and when that takes it from no lock to SHARED, its size
+/// plus 1, times 256, beside: SQLite reads a database's size as each read
+/// transaction starts, and no other handle changes it while this one
+/// holds SHARED, so the engine keeps it until it writes or lets go of its
+/// lock. 0 there is no size.
+fn locked(files: Files, fd: Int, level: Int, wanted: Int) -> Int
+    answer = moved(files, fd, level, wanted, raise)
+    if level != 0 or answer != level_shared * 4 then return answer
+
+    size =
+        opened(files, fd)
+        |> Maybe.flat_map(fn f -> File.size(f.file) |> Result.to_maybe())
+        |> Maybe.map(fn n -> (n + 1) * 256)
+        |> Maybe.with_default(0)
+
+    answer + size
+end
 
 /// The file `fd` names moved from the lock `level` to `wanted` by `move`:
 /// the level reached times 4, plus 0 when done, 1 when another handle's
@@ -450,19 +466,17 @@ end
 /// A lock on `length` bytes from `start`: `mode` 0 lets go, 1 is shared
 /// and 2 exclusive. 0 is done, 1 is another handle's lock in the way, 2 a
 /// failure.
-fn range_lock(f: File, mode: Int, start: Int, length: PositiveInt) -> Int
-    from = NonNegativeInt.try_from(start) |> Maybe.with_default(0)
-
+fn range_lock(f: File, mode: Int, start: NonNegativeInt, length: PositiveInt) -> Int
     attempt = case mode
         0 ->
-            fs.unlock(f, start: from, length: Some(length))
+            fs.unlock(f, start:, length: Some(length))
             |> Result.map(fn _ -> LockAttempt.Acquired)
 
         1 ->
-            fs.try_lock(f, LockMode.Shared, start: from, length: Some(length))
+            fs.try_lock(f, LockMode.Shared, start:, length: Some(length))
 
         _ ->
-            fs.try_lock(f, LockMode.Exclusive, start: from, length: Some(length))
+            fs.try_lock(f, LockMode.Exclusive, start:, length: Some(length))
     end
 
     case attempt
