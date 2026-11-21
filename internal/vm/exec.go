@@ -1585,6 +1585,57 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			}
 			pc += 5 + 3*n
 
+		case opLoop:
+			// A function's tail call to itself (loop.go): the operands move
+			// into the parameters and the body starts again past the
+			// constants loaded at entry, in the same activation, as
+			// opTail's self call does. A test body's tail call calls, by
+			// the opTail after this.
+			if fr.testBody {
+				pc++
+				break
+			}
+			if m.fuel != nil {
+				if err = m.fuel.burn(fr, pc); err != nil {
+					goto failed
+				}
+			}
+			if fr.runtime.Stopping() {
+				if err = safePoint(fr.runtime); err != nil {
+					goto failed
+				}
+			}
+			lp := &c.loops[d]
+			if lp.moves != 0 {
+				fr.owned = handedOver(fr.owned, c.moves[lp.moves-1])
+			} else {
+				fr.owned = 0
+			}
+			if lp.cycles {
+				loopWords(w, stk.b[fr.wb:fr.wb+c.nW], lp.w)
+				loopRegs(s, lp.s)
+				loopRegs(r, lp.r)
+			} else {
+				// No move reads the scratch: each is a register's copy.
+				for _, mv := range lp.w {
+					x := w[mv.src]
+					w[mv.dst] = x
+					if x == rt.BigWord {
+						stk.b[fr.wb+int(mv.dst)] = stk.b[fr.wb+int(mv.src)]
+					}
+				}
+				for _, mv := range lp.s {
+					s[mv.dst] = s[mv.src]
+				}
+				for _, mv := range lp.r {
+					r[mv.dst] = r[mv.src]
+				}
+			}
+			if fr.trace != nil || fr.stages != nil {
+				fr.trace, fr.stages = nil, nil
+			}
+			pc = c.selfEntry
+
 		case opCall, opTail, opCallO, opTailO:
 			if m.fuel != nil {
 				if err = m.fuel.burn(fr, pc); err != nil {
@@ -2013,6 +2064,11 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			// A crossing answering a Maybe its uses only take apart: the
 			// payload (or None) and the tag in registers (maybefuse.go).
 			h := &c.hostCalls[d]
+			if h.inLoop && !m.hooked && fr.readFused(h, int(code[pc+1])) {
+				// A read of the value's storage, done here.
+				pc += 2
+				break
+			}
 			err = m.hostMaybe(fr, h, int(code[pc+1]))
 			w, s, r = stk.w[fr.wb:fr.wb+c.nW], stk.s[fr.sb:fr.sb+c.nS], stk.r[fr.rb:fr.rb+c.nR]
 			if err == nil && fr.bad != nil {
@@ -2025,7 +2081,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 		case opTagIs:
 			w[d] = b2w(w[code[pc+1]] == uint64(code[pc+2]))
 			pc += 3
-		case opProjM:
+		case opProjM, opDefaultM:
 			if w[code[pc+2]] != 0 {
 				// The payload's register, which is the fused temporary's own
 				// reference register for a payload kept boxed.
@@ -2046,6 +2102,18 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 					fr.write(ir.Temp(d), fr.boxLoc(src, p.ptype))
 				default:
 					fr.writeBoxed(ir.Temp(d), r[src.reg()])
+				}
+			} else if opcode(ins&0xff) == opDefaultM {
+				// A None or an Err: the default, which is in a register of
+				// the destination's bank (compiler.defaultTake).
+				dl, sl := c.locs[d], c.locs[code[pc+3]]
+				switch dl.bank() {
+				case bankW:
+					stk.setWord(fr.wb+dl.reg(), w[sl.reg()], stk.b[fr.wb+sl.reg()])
+				case bankS:
+					s[dl.reg()] = s[sl.reg()]
+				case bankR:
+					r[dl.reg()] = r[sl.reg()]
 				}
 			} else {
 				// A None: the handler reads the None value the register
