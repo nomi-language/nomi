@@ -1080,31 +1080,6 @@ impl File
     ///
     /// File.sync(f)?
     /// ```
-    //! import std::fs.{self, Access}
-    //! import std::fs::testing.{self, Failure, Operation, Sandbox}
-    //!
-    //! fn save(data: String) -> Result<Unit, Error>
-    //!     f = fs.open_file("db", access: Access.ReadWrite)?
-    //!     defer File.close_quietly(f)
-    //!     File.write_at(f, 0, String.to_bytes(data))?
-    //!     File.sync(f)
-    //! end
-    //!
-    //! saved = testing.run(Sandbox{files: {"db" => "v1"}}, fn -> save("v2"))
-    //!
-    //! assert saved.value == Ok(Unit)
-    //! assert testing.text(saved, "/work/db") == Some("v2")
-    //!
-    //! broken = Error.Other{operation: "sync", path: "db", code: "EIO"}
-    //!
-    //! failed = testing.run(Sandbox{
-    //!     files:    {"db" => "v1"},
-    //!     failures: [Failure{path: "db", operation: Operation.Sync, error: broken}],
-    //! }, fn -> save("v2"))
-    //!
-    //! assert failed.value == Err(broken)
-    //! assert failed.open == []
-    //
     pub host fn sync(f: File) -> Result<Unit, Error>
 
     /// As `File.sync`, for the data and the metadata reading it back needs
@@ -1120,20 +1095,6 @@ impl File
     ///
     /// File.sync_data(f)?
     /// ```
-    //! import std::fs.{self, Access}
-    //! import std::fs::testing.{self, Sandbox}
-    //!
-    //! ran = testing.run(Sandbox{files: {"log" => "a"}}, fn ->
-    //!     f = fs.open_file("log", access: Access.ReadWrite)?
-    //!     defer File.close_quietly(f)
-    //!     File.write_at(f, 1, String.to_bytes("b"))?
-    //!     File.sync_data(f)
-    //! end)
-    //!
-    //! assert ran.value == Ok(Unit)
-    //! assert testing.text(ran, "/work/log") == Some("ab")
-    //! assert ran.log == ["open /work/log", "sync_data /work/log"]
-    //
     pub host fn sync_data(f: File) -> Result<Unit, Error>
 
     /// Closes the file. A second close is `Closed`, as is every call on a

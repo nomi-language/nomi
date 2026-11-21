@@ -421,7 +421,7 @@ derive Equatable for Access
 ///     File.close(f)
 /// end
 /// ```
-//! import std::fs::testing.{self, Sandbox}
+//! import std::fs::testing.{self, Failure, Operation, Sandbox}
 //!
 //! ran = testing.run(Sandbox{}, fn ->
 //!     [
@@ -479,6 +479,39 @@ derive Equatable for Access
 //! assert patched.value == Ok(Unit)
 //! assert testing.text(patched, "/work/db") == Some("v2-data")
 //! assert patched.open == []
+//!
+//! fn save(data: String) -> Result<Unit, Error>
+//!     f = open_file("db", access: Access.ReadWrite)?
+//!     defer File.close_quietly(f)
+//!     File.write_at(f, 0, String.to_bytes(data))?
+//!     File.sync(f)
+//! end
+//!
+//! saved = testing.run(Sandbox{files: {"db" => "v1"}}, fn -> save("v2"))
+//!
+//! assert saved.value == Ok(Unit)
+//! assert testing.text(saved, "/work/db") == Some("v2")
+//!
+//! broken = Error.Other{operation: "sync", path: "db", code: "EIO"}
+//!
+//! failed = testing.run(Sandbox{
+//!     files:    {"db" => "v1"},
+//!     failures: [Failure{path: "db", operation: Operation.Sync, error: broken}],
+//! }, fn -> save("v2"))
+//!
+//! assert failed.value == Err(broken)
+//! assert failed.open == []
+//!
+//! logged = testing.run(Sandbox{files: {"log" => "a"}}, fn ->
+//!     f = open_file("log", access: Access.ReadWrite)?
+//!     defer File.close_quietly(f)
+//!     File.write_at(f, 1, String.to_bytes("b"))?
+//!     File.sync_data(f)
+//! end)
+//!
+//! assert logged.value == Ok(Unit)
+//! assert testing.text(logged, "/work/log") == Some("ab")
+//! assert logged.log == ["open /work/log", "sync_data /work/log"]
 //
 pub fn open_file(path: String, access = Access.Read) -> Result<File, Error>
     Dir.open_file(Dir{files: host.here()}, path, access:)
