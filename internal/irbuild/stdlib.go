@@ -284,8 +284,8 @@ const csvHostPath = "github.com/nomi-language/nomi/internal/stdcsv"
 const xmlHostPath = "github.com/nomi-language/nomi/internal/stdxml"
 
 // tomlHostPath is std/toml's host implementation: a `Toml"..."` literal's
-// check and build over github.com/BurntSushi/toml. Its boundary is String,
-// Float, Int and List<String>.
+// check and build, and a document's decode, over github.com/BurntSushi/toml.
+// Its boundary is String, Float, Int and List<String>.
 const tomlHostPath = "github.com/nomi-language/nomi/internal/stdtoml"
 
 // phraseHostPath is std/phrase/format's host implementation, the

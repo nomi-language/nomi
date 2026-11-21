@@ -14,7 +14,6 @@ import (
 	hostadapt "github.com/nomi-language/nomi/hostadapt"
 	tourModule0_goside "github.com/nomi-language/nomi/lib/sql/postgres/goside"
 	tourModule1_goside "github.com/nomi-language/nomi/lib/sql/sqlite/goside"
-	tourModule3_toolside "github.com/nomi-language/nomi/lib/sql/sqlkit/toolside"
 	rt "github.com/nomi-language/nomi/rt"
 )
 
@@ -2159,107 +2158,31 @@ func tourModule2Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 var (
 	_ = errors.New
 	_ = fmt.Errorf
+	_ = rt.TupleDesc
 )
-
-var tourModule3Spec_d0 = &hostadapt.DescSpec{Name: "results.Result", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "Ok", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}, {Name: "Err", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}}}
 
 // tourModule3Bound holds the descriptors the adapters build with, resolved once.
 type tourModule3Bound struct {
 	env *hostadapt.Env
-	d0  *rt.TypeDesc
 }
 
 // tourModule3Specs lists the descriptor specs the adapters build with, so an engine can
 // link its own descriptors for them before tourModule3Bind.
 func tourModule3Specs() []*hostadapt.DescSpec {
-	return []*hostadapt.DescSpec{
-		tourModule3Spec_d0,
-	}
+	return []*hostadapt.DescSpec{}
 }
 
 // tourModule3Names lists every binding this file adapts, in table order.
 func tourModule3Names() []string {
-	return []string{
-		"sqlkit/tools/generate.config_text",
-	}
+	return []string{}
 }
 
 // tourModule3Bind resolves every descriptor through env and answers the adapters by
 // binding name.
 func tourModule3Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 	b := &tourModule3Bound{env: env}
-	var err error
-	if b.d0, err = env.Desc(tourModule3Spec_d0); err != nil {
-		return nil, err
-	}
-	if env.AddParts != nil {
-		env.AddParts("sqlkit/tools/generate.config_text", b.fn1Parts)
-	}
-	return map[string]hostadapt.Func{
-		"sqlkit/tools/generate.config_text": b.fn1,
-	}, nil
-}
-
-// in2 reads a String as Go string.
-func (b *tourModule3Bound) in2(fr *rt.Frame, v rt.Value) (out string, err error) {
-	x, ok := v.(string)
-	if !ok {
-		return out, hostadapt.Want("String", v)
-	}
-	return string(x), nil
-}
-
-// out3 builds a String from Go string.
-func (b *tourModule3Bound) out3(v string) (rt.Value, error) {
-	return string(v), nil
-}
-
-// fn1 adapts sqlkit/tools/generate.config_text: config_text(root: String) -> Result<String, String>
-func (b *tourModule3Bound) fn1(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("sqlkit/tools/generate.config_text", &err)
-	if len(args) != 1 {
-		return nil, hostadapt.Arity("sqlkit/tools/generate.config_text", 1, len(args))
-	}
-	a0, err := b.in2(fr, args[0])
-	if err != nil {
-		return nil, hostadapt.Param("sqlkit/tools/generate.config_text", 0, "toolside.Config", "root", err)
-	}
-	r0, e := tourModule3_toolside.Config(a0)
-	if e != nil {
-		rec := b.d0.NewVariant(1)
-		rec.S[0] = e.Error()
-		return rec, nil
-	}
-	v0, err := b.out3(r0)
-	if err != nil {
-		return nil, hostadapt.Returned("toolside.Config", err)
-	}
-	ok := b.d0.NewVariant(0)
-	ok.S[0] = v0.(string)
-	return ok, nil
-}
-
-// fn1Parts is sqlkit/tools/generate.config_text taken apart: the payload and true, or the record and false.
-func (b *tourModule3Bound) fn1Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	defer hostadapt.Recover("sqlkit/tools/generate.config_text", &err)
-	if len(args) != 1 {
-		return nil, false, hostadapt.Arity("sqlkit/tools/generate.config_text", 1, len(args))
-	}
-	a0, err := b.in2(fr, args[0])
-	if err != nil {
-		return nil, false, hostadapt.Param("sqlkit/tools/generate.config_text", 0, "toolside.Config", "root", err)
-	}
-	r0, e := tourModule3_toolside.Config(a0)
-	if e != nil {
-		rec := b.d0.NewVariant(1)
-		rec.S[0] = e.Error()
-		return rec, false, nil
-	}
-	v, err := b.out3(r0)
-	if err != nil {
-		return nil, false, hostadapt.Returned("toolside.Config", err)
-	}
-	return v, true, nil
+	_ = b
+	return map[string]hostadapt.Func{}, nil
 }
 
 // linkedModules is the adapters of every tour module's bindings.

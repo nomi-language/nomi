@@ -17,7 +17,6 @@ import (
 	goside3 "github.com/nomi-language/nomi/lib/password_hashers/goside"
 	goside4 "github.com/nomi-language/nomi/lib/sql/postgres/goside"
 	goside5 "github.com/nomi-language/nomi/lib/sql/sqlite/goside"
-	toolside "github.com/nomi-language/nomi/lib/sql/sqlkit/toolside"
 	rt "github.com/nomi-language/nomi/rt"
 	nomivmrunner "github.com/nomi-language/nomi/vmrunner"
 )
@@ -134,8 +133,6 @@ var (
 	_ = goside5.Rollback
 //line github.com/nomi-language/nomi/lib/sql/sqlite/sqlite.nomi:101
 	_ = goside5.Run
-//line github.com/nomi-language/nomi/lib/sql/sqlkit/tools/generate.nomi:38
-	_ = toolside.Config
 )
 
 var (
@@ -304,7 +301,6 @@ func nomiHostNames() []string {
 		"sqlite/sqlite.ping_raw",
 		"sqlite/sqlite.rollback_raw",
 		"sqlite/sqlite.run_raw",
-		"sqlkit/tools/generate.config_text",
 	}
 }
 
@@ -396,7 +392,6 @@ func nomiHostBind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		env.AddParts("postgres/postgres.listen_raw", b.fn82Parts)
 		env.AddParts("postgres/postgres.scratch_raw", b.fn92Parts)
 		env.AddParts("sqlite/sqlite.open_raw", b.fn137Parts)
-		env.AddParts("sqlkit/tools/generate.config_text", b.fn142Parts)
 	}
 	return map[string]hostadapt.Func{
 		"image/image.crop_raw":                                b.fn1,
@@ -442,7 +437,6 @@ func nomiHostBind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"sqlite/sqlite.ping_raw":                              b.fn139,
 		"sqlite/sqlite.rollback_raw":                          b.fn140,
 		"sqlite/sqlite.run_raw":                               b.fn141,
-		"sqlkit/tools/generate.config_text":                   b.fn142,
 	}, nil
 }
 
@@ -2587,54 +2581,6 @@ func (b *nomiHostBound) fn141(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 	return v0, nil
 }
 
-// fn142 adapts sqlkit/tools/generate.config_text: config_text(root: String) -> Result<String, String>
-func (b *nomiHostBound) fn142(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("sqlkit/tools/generate.config_text", &err)
-	if len(args) != 1 {
-		return nil, hostadapt.Arity("sqlkit/tools/generate.config_text", 1, len(args))
-	}
-	a0, err := b.in24(fr, args[0])
-	if err != nil {
-		return nil, hostadapt.Param("sqlkit/tools/generate.config_text", 0, "toolside.Config", "root", err)
-	}
-	r0, e := toolside.Config(a0)
-	if e != nil {
-		rec := b.d17.NewVariant(1)
-		rec.S[0] = e.Error()
-		return rec, nil
-	}
-	v0, err := b.out16(r0)
-	if err != nil {
-		return nil, hostadapt.Returned("toolside.Config", err)
-	}
-	ok := b.d17.NewVariant(0)
-	ok.S[0] = v0.(string)
-	return ok, nil
-}
-
-// fn142Parts is sqlkit/tools/generate.config_text taken apart: the payload and true, or the record and false.
-func (b *nomiHostBound) fn142Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	defer hostadapt.Recover("sqlkit/tools/generate.config_text", &err)
-	if len(args) != 1 {
-		return nil, false, hostadapt.Arity("sqlkit/tools/generate.config_text", 1, len(args))
-	}
-	a0, err := b.in24(fr, args[0])
-	if err != nil {
-		return nil, false, hostadapt.Param("sqlkit/tools/generate.config_text", 0, "toolside.Config", "root", err)
-	}
-	r0, e := toolside.Config(a0)
-	if e != nil {
-		rec := b.d17.NewVariant(1)
-		rec.S[0] = e.Error()
-		return rec, false, nil
-	}
-	v, err := b.out16(r0)
-	if err != nil {
-		return nil, false, hostadapt.Returned("toolside.Config", err)
-	}
-	return v, true, nil
-}
-
 // nomiHostTable is the VM host table of this wrapper's bindings: the
 // generated adapters, each keyed as the program at targetPath crosses under
 // it.
@@ -2899,12 +2845,6 @@ func nomiHostTable(targetPath string) func(*hostadapt.Env) (map[string]hostadapt
 		if f, ok := funcs["sqlite/sqlite.run_raw"]; ok {
 			if k := nomiExternKey(targetPath, "sqlite/sqlite.run_raw", "run_raw", "github.com/nomi-language/nomi/lib/sql/sqlite/sqlite.nomi"); k != "sqlite/sqlite.run_raw" {
 				delete(funcs, "sqlite/sqlite.run_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["sqlkit/tools/generate.config_text"]; ok {
-			if k := nomiExternKey(targetPath, "sqlkit/tools/generate.config_text", "config_text", "github.com/nomi-language/nomi/lib/sql/sqlkit/tools/generate.nomi"); k != "sqlkit/tools/generate.config_text" {
-				delete(funcs, "sqlkit/tools/generate.config_text")
 				funcs[k] = f
 			}
 		}

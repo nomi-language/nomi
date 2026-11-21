@@ -5944,11 +5944,14 @@ std/tls.nomi:wrap_listener	NETWORK: declared in std/http, std/net or std/tls, so
 std/toml.nomi:CheckedLiteral.build for Toml	ran
 std/toml.nomi:CheckedLiteral.check for Toml	ran
 std/toml.nomi:Debug.inspect for Toml	ran
+std/toml.nomi:Debug.inspect for Toml.DecodeError	ran
+std/toml.nomi:Debug.inspect for Toml.Error	ran
 std/toml.nomi:Debug.inspect for Toml.Value	ran
-std/toml.nomi:Debug.inspect for TomlError	ran
-std/toml.nomi:Display.to_string for TomlError	ran
+std/toml.nomi:Display.to_string for Toml.DecodeError	ran
+std/toml.nomi:Display.to_string for Toml.Error	ran
+std/toml.nomi:Equatable.equal for Toml.DecodeError	ran
 std/toml.nomi:Equatable.equal for Toml.Value	ran
-std/toml.nomi:Equatable.equal for TomlError	ran
+std/toml.nomi:ToJson.to_json for Toml.Value	ran
 std/toml.nomi:ToToml.to_toml for Bool	ran
 std/toml.nomi:ToToml.to_toml for Date	ran
 std/toml.nomi:ToToml.to_toml for Float	ran
@@ -5966,8 +5969,16 @@ std/toml.nomi:ToToml.to_toml for String	ran
 std/toml.nomi:ToToml.to_toml for Time	ran
 std/toml.nomi:ToToml.to_toml for Toml.Value	ran
 std/toml.nomi:Toml.Value.text	ran
+std/toml.nomi:Toml.decode	ran
+std/toml.nomi:Toml.encode	ran
 std/toml.nomi:Toml.parse	ran
 std/toml.nomi:Toml.text	ran
+std/toml.nomi:`!` failure Error	ran
+std/toml.nomi:read_entries	ran
+std/toml.nomi:read_float	ran
+std/toml.nomi:read_items	ran
+std/toml.nomi:read_value	ran
+std/toml.nomi:toml.Toml.Value.to_json_field	ran
 std/url.nomi:CheckedLiteral.build for Url	ran
 std/url.nomi:CheckedLiteral.check for Url	ran
 std/url.nomi:Debug.inspect for Place	ran

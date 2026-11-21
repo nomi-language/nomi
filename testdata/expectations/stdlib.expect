@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 87
-declared-cases 1131
+declared-cases 1136
 failing 0
 C actors
 E 0
@@ -1534,14 +1534,19 @@ T test result: ok. 5 passed, 0 failed
 T
 C toml
 E 0
-N 5
-H 4259384506766e75f68b4f3f59624df3fc0f9dbfa6dfb08fa958bbba6972be09
-T ok <root>/std/toml.nomi :: impl / parse //! test lines 82-86
-T ok <root>/std/toml.nomi :: impl / text //! test lines 95-105
-T ok <root>/std/toml.nomi :: Toml.Value //! test lines 121-127
-T ok <root>/std/toml.nomi :: ToToml //! test lines 210-214
-T ok <root>/std/toml.nomi :: impl / check //! test lines 309-333
-T test result: ok. 5 passed, 0 failed
+N 10
+H ee40f5c4314b256a3aafefc44b406afd0783a0029f5fb94fc8d5df837b605cf5
+T ok <root>/std/toml.nomi :: Toml.DecodeError //! test lines 86-94
+T ok <root>/std/toml.nomi :: impl / decode //! test lines 143-170
+T ok <root>/std/toml.nomi :: impl / decode_as //! test lines 193-205
+T ok <root>/std/toml.nomi :: impl / encode //! test lines 225-234
+T ok <root>/std/toml.nomi :: impl / parse //! test lines 248-254
+T ok <root>/std/toml.nomi :: impl / text //! test lines 261-271
+T ok <root>/std/toml.nomi :: Toml.Value //! test lines 287-293
+T ok <root>/std/toml.nomi :: impl / to_json //! test lines 365-377
+T ok <root>/std/toml.nomi :: ToToml //! test lines 500-504
+T ok <root>/std/toml.nomi :: impl / check //! test lines 599-623
+T test result: ok. 10 passed, 0 failed
 T
 C unit
 E 0

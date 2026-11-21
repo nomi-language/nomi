@@ -310,8 +310,9 @@ func pluralCases() map[string][]argSet {
 }
 
 // tomlCases covers a Toml literal's check over placed and misplaced slots
-// and text that is not TOML, its build over key and value slots, and the
-// quoting and float text its values write.
+// and text that is not TOML, its build over key and value slots, the
+// quoting and float text its values write, and a document's decode and its
+// refusals.
 func tomlCases() map[string][]argSet {
 	return map[string][]argSet{
 		"toml/host.check": sets(a(strs("a = ", "")), a(strs("", " = 1")), a(strs("a = \"", "\"")),
@@ -320,6 +321,8 @@ func tomlCases() map[string][]argSet {
 			a(strs("x = [", ", ", "]"), strs("1", `"two"`))),
 		"toml/host.quote": sets(a(s("")), a(s("plain")), a(s("x\"\nadmin = true")), a(s("tab\t\u0001\\"))),
 		"toml/host.float": sets(a(0.0), a(2.0), a(-2.5), a(1e21), a(math.Inf(1)), a(math.NaN())),
+		"toml/host.decode": sets(a(s("")), a(s("b = 1\na = 'x'\n[t]\nd = 2026-05-04\nxs = [1.5, true]\n")),
+			a(s("[[p]]\nn = 1\n[[p]]\nn = 2\n")), a(s("title = ")), a(s("a = 'é'\nb = = 1\n"))),
 	}
 }
 

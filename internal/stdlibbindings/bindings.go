@@ -305,6 +305,7 @@ func Funcs() []Binding {
 		{Name: "toml/host.build", Fn: stdtoml.FFIBuild, Pure: true},
 		{Name: "toml/host.quote", Fn: stdtoml.FFIQuote, Pure: true},
 		{Name: "toml/host.float", Fn: stdtoml.FFIFloat, Pure: true},
+		{Name: "toml/host.decode", Fn: stdtoml.FFIDecode, Pure: true},
 		{Name: "strings.capture_groups", Fn: stdstrings.FFICaptures, Pure: true},
 		{Name: "strings.capture_groups_all", Fn: stdstrings.FFICapturesAll, Pure: true},
 		{Name: "String.capitalize", Fn: stdstrings.FFICapitalize, Pure: true},
