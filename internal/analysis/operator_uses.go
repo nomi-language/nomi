@@ -67,7 +67,7 @@ func operatorIface(op string) (string, string, bool) {
 }
 
 // recordOperatorUses records what each operator the file's bodies hold
-// means (a binary operator, a prefix `~~~`), once every body is checked
+// means (a binary operator, a prefix `~~~`, a `dbg`), once every body is checked
 // and its variables closed (operatorUseOf). An operator nothing answers
 // has no record: a declared type whose impls the index holds but cannot
 // narrow to one (two files each write one), which the verifier reports.
@@ -90,8 +90,11 @@ func (c *checker) recordOperatorUses() {
 // through, and the type that implements it: a comparison's compared
 // operand's (comparedOperand), any other binary operator's left
 // operand's, `~~~`'s operand's (a subtype's value is its base's, as
-// checkBitwiseNot types it). ok is false for any other node, and for an
-// operand with no type.
+// checkBitwiseNot types it), and a `dbg`'s operand's, which it renders as
+// `Debug.inspect` does (spec §12 *Display and Debug*): `dbg e`'s e, and
+// for a pipe stage's bare `dbg` the value piped in, which is the stage's
+// own type. ok is false for any other node, and for an operand with no
+// type.
 func operatorSubject(fa *FileAnalysis, n ast.Node) (iface, method string, t Type, ok bool) {
 	switch n := n.(type) {
 	case *ast.Binary:
@@ -103,6 +106,12 @@ func operatorSubject(fa *FileAnalysis, n ast.Node) (iface, method string, t Type
 	case *ast.Unary:
 		iface, method, ok = "BitwiseNot", "bitwise_not", n.Op == "~~~"
 		t = fa.ExprTypes[n.Right]
+	case *ast.Dbg:
+		iface, method, ok = "Debug", "inspect", true
+		t = fa.ExprTypes[n]
+		if n.Expr != nil {
+			t = fa.ExprTypes[n.Expr]
+		}
 	}
 	if !ok || t == nil {
 		return "", "", nil, false
@@ -277,12 +286,10 @@ func shapeUse(iface string, t Type) (use *OperatorUse, decided bool) {
 // no impl of iface, is answered: structurally for Equatable and
 // Hashable, which it meets by its structural equality (spec §5 *Equality
 // bounds*, *Hashing and keys*), for Debug, and for Struct, the marker
-// every struct meets. Nil for any other interface: nothing answers. The
-// declared type with no Debug block is one declared inside a body: its
-// universal Debug is written and checked in its block
-// (FileBodies.BlockDebug), no block this lookup finds, so its use is
-// recorded as structural, and the IR builder calls that body, which it
-// finds by the type's kind.
+// every struct meets. Nil for any other interface: nothing answers. Every
+// declared type has a Debug block, a type declared inside a body the one
+// its block holds (implBlockFor, blockImplOf), so Debug is answered here
+// only for a type whose declaring file the program does not hold.
 func noImplUse(iface string, t Type) *OperatorUse {
 	switch iface {
 	case "Equatable", "Hashable", "Debug":

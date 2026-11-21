@@ -1224,6 +1224,43 @@ are stopped, `<file> changed; running again` is printed on standard error,
 and a file that fails to compile is reported as `nomi test` reports it. A
 new test file under the path is picked up by the next run.
 
+### Unchanged tests
+
+`nomi test` does not run a test again when nothing it can run has changed
+since it last passed. When a test passes, the artifact cache keeps a
+fingerprint of its code: the code of every function it can reach, with no
+source positions, the `once` values it reads, its group's `boot`, `setup`
+and `clock`, the `--timeout`, the project's locales and the build of `nomi`.
+On the next run, a test with no effects whose fingerprint matches is
+reported as passed and unchanged, with the cases it counted, and is not run:
+
+```text
+ok a_test.nomi :: adds (unchanged)
+ok a_test.nomi :: rounds (9 cases, unchanged)
+test result: ok. 4216 passed, 0 failed; 3 ran, 4213 unchanged
+```
+
+A test has no effects when everything it can reach computes its results
+from its operands alone: nothing writes output (`dbg` included), reads
+input, the clock, files, the network or the system's randomness, makes a
+channel or a task, starts a process or calls Go. An app field its group's
+`boot` publishes is no effect, since the boot is part of the test's code.
+Such a test's result depends on its code alone,
+so code that did not change cannot pass one run and fail the next. A test
+with effects always runs, since what it reads may have changed. Only a pass
+is kept: a test that failed, was blocked or timed out runs every time until
+it passes. A test is still skipped after lines move above it, unless an
+assertion whose failure it reads as a value (a `testing.check`) moved, or a
+typed literal it reaches moved.
+
+`--all` runs every test, and keeps what passes. `--changed` also skips an
+unchanged test that has effects: its code is the code that passed, but the
+files, clock or network it reads may not be. A run with no cache
+(`NOMI_ARTIFACT_CACHE=off`, a fresh CI machine, the browser) runs every
+test. A standard library module's tests, and a project with Go bindings,
+always run. `NOMI_DEBUG_ARTIFACT_CACHE=1` says on stderr why each test ran:
+no stored pass, its effects, or which function's code differs.
+
 ### Timeouts
 
 Each test may run for 10 seconds of wall-clock time, counting its group's
@@ -1260,7 +1297,9 @@ The text report prints it under the test's `ok`, `FAIL` or `BLOCKED` line,
 indented two spaces, for passing tests too; a failing test's output comes
 before its failure block, and a test stopped early keeps what it wrote
 before stopping. `dbg` lines keep their colour when the report is coloured.
-Tests run one at a time, so outputs never interleave. Output inside an
+Tests run one at a time, so outputs never interleave. An unchanged test
+does not run and writes nothing; it has no effects, so it had nothing to
+write. Output inside an
 `io.capture` belongs to the capture, as anywhere, except `dbg`, which still
 goes to the test. Output a task writes after its test has finished goes to
 stdout in text mode and to stderr in json mode. In a test case outside any
@@ -1345,6 +1384,14 @@ summary record comes last:
   (spec §17 *Subtests*). Its record carries its `cases` count, and a failed
   one its `failed_cases`; the summary counts cases.
 - A test that cannot run counts one blocked test, whatever its rows.
+- When the artifact cache holds the program ([Unchanged tests](#unchanged-tests)),
+  each passed or failed test's record carries `decided`: `unchanged` for
+  a test that did not run, and for one that ran, why: `new` (no stored
+  pass), `changed` (its code or settings differ), `moved` (an assertion
+  whose failure is a value moved), `effects` (it has effects) or `all`
+  (`--all`). The summary then counts the unchanged cases, which `passed`
+  includes, as `unchanged`. Both are omitted when no cache was used or
+  nothing was unchanged.
 
 In json mode stdout carries only records: a test's output is in its record.
 The exit status is the same as in text mode: nonzero when a test file fails

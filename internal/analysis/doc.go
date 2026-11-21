@@ -317,9 +317,10 @@
 // (buildNestedFuncTypes) and the checker checks it there as it leaves the
 // block (enterBlock, checkBlockDebug). So its body carries the records a
 // module-level type's synthesized Debug carries, and the passes over a
-// file's calls and VerifyElaboration cover it (blockDebugImpls). The
-// checker still answers a block-local type's Debug at a use as noImplUse:
-// the impl is no block of the impl index.
+// file's calls and VerifyElaboration cover it (blockDebugImpls). A use of
+// a block-local type's Debug names that body, as a module-level type's
+// names its block: it is no block of the impl index, and implBlockFor
+// reads it from the declaring file's BlockDebug (blockImplOf).
 //
 // An impl block whose header writes no type arguments for a generic
 // interface (`impl Gets for Box`) has a record of the ones it implements
@@ -607,8 +608,9 @@
 // shows when it traps (UnwrapFailures) have the record a hole of that
 // type has, made with the holes' (recordDisplays).
 //
-// Each binary operator that goes through an interface, and each prefix
-// `~~~`, has a record of what it means (operator_uses.go, Operators),
+// Each binary operator that goes through an interface, each prefix
+// `~~~`, and each `dbg`, which renders its operand as `Debug.inspect`
+// does, has a record of what it means (operator_uses.go, Operators),
 // made once the file's variables are closed, by interfaceUse with the
 // impl the checker selected where it is written (a binary operator's
 // OperatorImpls record, else implMethodFor's block) as the block: the

@@ -372,10 +372,10 @@ opaque type Token Int`
 			t.Errorf("%s: auto Debug impl not recorded in fa.Impls (got %v)", ty, fa.Impls[ty])
 		}
 	}
-	// A HAND-WRITTEN non-Debug interface header still requires the name in
-	// scope — the compiler-known header route covers Debug (any block) and
-	// the derivable protocols on synthesized blocks only (see
-	// derive_scope_test.go).
+	// A HAND-WRITTEN interface header requires the name in scope: the
+	// compiler-known header route covers Debug and the derivable protocols
+	// on synthesized blocks only (see derive_scope_test.go and
+	// TestDeriveScope_PreludelessHandWrittenDebugRequiresImport).
 	_, errs = checkSource(`struct P
     x: Int
 end

@@ -142,6 +142,11 @@ type Tester struct {
 	// (vmhost.Program.SetTestTimeout), or zero for no limit. An FFI
 	// wrapper is handed it through vmhost.TestTimeoutEnv.
 	Timeout time.Duration
+	// Runs says which cases run when a stored pass holds their code
+	// (vmhost.Program.UseStoredPasses): `--all` and `--changed`. A program
+	// the artifact cache does not hold, an FFI project's and a stdlib
+	// module's, runs every case.
+	Runs vmhost.RunPolicy
 
 	ffi map[string]*ffirun.Result
 }
@@ -168,6 +173,7 @@ func (t *Tester) File(file string, opts vmhost.TestOptions) int {
 	// checked or lowered again (Run's reason).
 	cache := vmhost.OpenCache(file)
 	if p, ok := cache.Program(loadOpts...); ok {
+		p.UseStoredPasses(cache, t.Runs)
 		return t.test(p, file, opts, label)
 	}
 	goRoot, hasGoRoot := ffirun.GoModRoot(file)
@@ -214,6 +220,7 @@ func (t *Tester) File(file string, opts vmhost.TestOptions) int {
 		t.Rep.FailFile(file, err)
 		return 0
 	}
+	p.UseStoredPasses(cache, t.Runs)
 	return t.test(p, file, opts, label)
 }
 
