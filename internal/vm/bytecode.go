@@ -34,8 +34,9 @@ package vm
 // # WHAT RUNS THROUGH A HANDLER
 //
 // The scalar core — constants, moves, Int and Float arithmetic, comparisons,
-// negation, concatenation, literal and variant tests, payload and field
-// reads, construction of structs, records, tuples and variants, struct
+// negation, concatenation, literal and variant tests, a list pattern's
+// length tests and its reads from the front, payload and field reads,
+// construction of structs, records, tuples and variants, struct
 // updates, direct calls and tail calls, crossings into Go, and every
 // terminator — has typed opcodes. Every other instruction compiles to
 // `opIR`, which runs the instruction's handler (`Machine.irInstr`) over
@@ -134,6 +135,11 @@ const (
 	// (inplace.go): opCall and opTail, then the index of its moves.
 	opCallO // dstT | callee | n | args... | moves
 	opTailO // dstT | callee | n | args... | moves
+	// A list pattern's questions and reads, straight from the cells: the
+	// length test against a count (min 1: at least it), and the element at
+	// position i or the cells from i on (suffix 1).
+	opMatchL // dst | subj(ref) | count | min | idx
+	opProjL  // dstT | subj(ref) | i | suffix | idx
 	// The opcodes below are emitted only for a machine with a debugger
 	// (debug.go). A machine without one compiles none of them, and its
 	// bytecode is what it would be if they did not exist.
@@ -866,6 +872,16 @@ func (cp *compiler) typed(in ir.Instr) bool {
 			cp.emit(cp.op(opProjS, uint32(n.Dst())), uint32(cp.loc(n.Subject()).reg()), uint32(n.Index()),
 				cp.handlerIndex(n))
 			return true
+		case (n.Kind() == ir.ProjElem || n.Kind() == ir.ProjSuffix) && n.Index() >= 0:
+			// A list pattern's element or tail at a position from the front;
+			// the tails counted from the back stay with the handler.
+			suffix := uint32(0)
+			if n.Kind() == ir.ProjSuffix {
+				suffix = 1
+			}
+			cp.emit(cp.op(opProjL, uint32(n.Dst())), uint32(cp.loc(n.Subject()).reg()), uint32(n.Index()), suffix,
+				cp.handlerIndex(n))
+			return true
 		case n.Kind() == ir.ProjField || n.Kind() == ir.ProjRecordField:
 			cp.c.pcache = append(cp.c.pcache, atomic.Pointer[projHit]{})
 			cp.emit(cp.op(opProjF, uint32(n.Dst())), uint32(cp.loc(n.Subject()).reg()), cp.str(n.Name()),
@@ -1070,6 +1086,16 @@ func (cp *compiler) match(n *ir.Match) bool {
 		}
 		cp.emit(cp.op(opMatchV, d), uint32(cp.loc(n.Subject()).reg()), cp.str(n.Sym().Name()), cp.str(n.Variant()),
 			cp.handlerIndex(n))
+		return true
+	case ir.MatchListLen, ir.MatchListMin:
+		if !cp.inBank(bankR, n.Subject()) {
+			return false
+		}
+		min := uint32(0)
+		if n.Kind() == ir.MatchListMin {
+			min = 1
+		}
+		cp.emit(cp.op(opMatchL, d), uint32(cp.loc(n.Subject()).reg()), uint32(n.Arity()), min, cp.handlerIndex(n))
 		return true
 	}
 	return false
@@ -1391,6 +1417,7 @@ var opNames = [...]string{
 	opRet: "ret", opRetU: "retu", opRetCtl: "retctl", opIR: "ir", opHost: "host", opFail: "fail",
 	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym", opProjS: "projs", opRetP: "retp",
 	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf", opUpdateIn: "update!", opCallO: "call!", opTailO: "tail!",
+	opMatchL: "matchl", opProjL: "projl",
 	opStmt: "stmt", opPC: "pc", opTap: "tap", opEnter: "enter",
 }
 

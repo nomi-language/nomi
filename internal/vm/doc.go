@@ -171,6 +171,11 @@
 //     (rt.MapLookupInt, MapLookupString; a big Int's shadow is already a
 //     value), so no lookup boxes its key. Any other operand runs the
 //     intrinsic and takes its record apart.
+//   - A list pattern (`[h, ..t]`, `[a, b]`) tests the cell's cached length
+//     with `opMatchL` and reads an element, or the cells from a position on,
+//     with `opProjL`, walking from the front: an element goes straight into
+//     the destination's register, an Int that fits a word unboxed. A tail
+//     counted from the back (`[.., last]`) is cut by the handler.
 //   - A tuple component read `t.0` is `opProjS`, the slot read straight into
 //     the destination's register. A tuple the function builds and only reads
 //     components of (`case (a, b)`, `(x, y) = (b, a)`) is split

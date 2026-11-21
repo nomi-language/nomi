@@ -198,3 +198,48 @@ end
 		t.Errorf("Vector.length does not compile to opHost alone:\n%s", listing)
 	}
 }
+
+// A list pattern's length tests and reads run from the cells: an Int read
+// out of a list allocates nothing, and none of the pattern's questions or
+// reads compiles to the boxed handler (only the case's unreachable arm does).
+func TestOpCosts_AListPatternReadsItsCells(t *testing.T) {
+	src := `import std::io
+
+fn first_two(xs: List<Int>) -> Int
+    case xs
+        [a, b]         -> a + b
+        [h, ..rest]    -> h + List.length(rest)
+        []             -> 0
+    end
+end
+
+fn down(n: Int, acc: Int, xs: List<Int>) -> Int
+    if n < 1 then acc else down(n - 1, acc + first_two(xs), xs)
+end
+
+fn main()
+    down(%d, 0, [1000, 2000, 3000]) |> io.print()
+end
+`
+	if per := allocsPerActivation(t, src); per > 0.1 {
+		t.Errorf("a list pattern's match and reads allocate %.2f times, want 0", per)
+	}
+	p, err := vmhost.LoadSource("main", strings.Replace(src, "%d", "3", 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	listing, err := p.Disassemble("first_two")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{" matchl ", " projl "} {
+		if !strings.Contains(listing, want) {
+			t.Errorf("first_two compiles no%s:\n%s", want, listing)
+		}
+	}
+	for _, line := range strings.Split(listing, "\n") {
+		if strings.Contains(line, " ir ") && !strings.HasSuffix(line, "; nomatch") {
+			t.Errorf("first_two runs a list pattern through the handler: %s\n%s", line, listing)
+		}
+	}
+}
