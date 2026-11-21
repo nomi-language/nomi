@@ -28,15 +28,7 @@ const (
 	viaByRecord      callRoute = "qualImplPlan 1, recordedCallPlan: the function the record names"
 	viaByDispatch    callRoute = "qualImplPlan 2, dispatchedCallPlan: the interface function the record names"
 	viaConcreteIface callRoute = "qualImplPlan 3, concreteInterfacePlan: the interface the record names, the receiver's kind"
-	// No program the census runs reaches routes 4 and 6. A REPL input
-	// that derives Debug for an earlier input's type reaches route 4 from
-	// a std instance that renders it (`List.inspect<R>`, `Result`'s derived
-	// Debug), and route 6 from the input's own rendering of it
-	// (TestReplVM_ALaterDeriveReplacesTheTypesImpl): the record at the
-	// instance names the interface's function and no impl.
-	viaCallerImpl      callRoute = "qualImplPlan 4, callerImplPlan: the calling program's impl for the receiver's kind"
-	viaStdIface        callRoute = "qualImplPlan 5, stdIfacePlan: std's index by spelling and receiver kind"
-	viaSiblingReceiver callRoute = "qualImplPlan 6, siblingReceiverPlan: the receiver's file's impl, by spelling"
+	viaStdIface      callRoute = "qualImplPlan 4, stdIfacePlan: std's index by spelling and receiver kind"
 
 	// inspectCall's renderings (debugRender): by the form of the call's
 	// record (the machine's rendering where the impl it names has a row
@@ -70,9 +62,7 @@ var callRoutes = map[callRoute]bool{
 	viaByRecord:           false,
 	viaByDispatch:         false,
 	viaConcreteIface:      true,
-	viaCallerImpl:         true,
 	viaStdIface:           true,
-	viaSiblingReceiver:    true,
 	viaDebugRecord:        false,
 	viaDebugNoRecord:      true,
 	viaIfaceContainer:     false,

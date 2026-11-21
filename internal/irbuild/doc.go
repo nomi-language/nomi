@@ -408,8 +408,10 @@
 // whose receiver the builder holds as a value of a known type: a value
 // written `as` an interface, which the builder holds as the value it is
 // although the checker records the interface (the impl index in
-// `concreteInterfacePlan`), and a REPL input's impl a record at an
-// instance names no impl of (`callerImplPlan`, `siblingReceiverPlan`). An
+// `concreteInterfacePlan`). A REPL input's derive for a type an earlier
+// input declared is the type's one impl in the record, written at the type
+// or at an instance (analysis.ImplPrecedence ranks it above the universal
+// Debug the type's file holds), so the first route plans its calls. An
 // interface's default lowered for one implementor, and each of its
 // parameter defaults, is lowered with the implementor's checker type
 // bound to `self` (`implDef.recvType`; at a call, the type the call's
@@ -463,9 +465,7 @@
 // Iter's), and `implIfaceKey` for an impl block's header, which takes its
 // interface's def and, where the builder holds none (std's generic `Iter`
 // in a std module), the declaration the checker resolved the header to
-// (`headerIface`). A call whose owner this file holds no def of is keyed
-// by the std interface its record names, else by the interface the
-// checker binds the owner's spelling to (`qualOwnerKey`). Two impls of one
+// (`headerIface`). Two impls of one
 // interface declaration for one type are a duplicate the checker rejects;
 // `resolveImplDef` refuses both if it ever sees them.
 //
