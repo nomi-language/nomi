@@ -623,6 +623,12 @@ func RtFuncs() []Binding {
 		{Name: "io.File.size", Fn: rt.FileSize, World: Inside, Held: true},
 		{Name: "io.File.truncate", Fn: rt.FileTruncate, World: Inside, Held: true},
 		{Name: "io.File.close", Fn: rt.FileClose, World: Inside, Held: true},
+		// Syncing and locking act on the held File alone; a lock's wait is
+		// the time an operation on the handle takes.
+		{Name: "io.File.sync", Fn: rt.FileSync, World: Inside, Held: true},
+		{Name: "io.File.sync_data", Fn: rt.FileSyncData, World: Inside, Held: true},
+		{Name: "fs/host.lock", Fn: rt.FileLock, World: Inside, Held: true},
+		{Name: "fs/host.sync_dir", Fn: stdio.SyncDir, Class: ClassFiles, World: Outside},
 		{Name: "fs/host.temp_dir", Fn: stdio.TempDir, Class: ClassFiles, World: Outside},
 		{Name: "fs/host.make_temp_dir", Fn: stdio.MakeTempDir, Class: ClassFiles, World: Outside},
 		{Name: "fs/host.current_dir", Fn: stdio.CurrentDir, Class: ClassFiles, World: Outside},

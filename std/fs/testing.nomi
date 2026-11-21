@@ -33,8 +33,9 @@ import
     bool.Bool.{False, True}
     bytes.Bytes
     debug.Debug
+    duration.Duration
     equatable.Equatable
-    fs.{self, Access, Entry, Kind, WriteMode}
+    fs.{self, Access, Entry, Kind, LockAttempt, LockMode, WriteMode}
     fs::host
     int.{Int, Int64}
     io.{Error, File, Reader, Writer}
@@ -114,6 +115,8 @@ pub enum Operation
     Metadata
     /// Closing a file opened to read or write.
     Close
+    /// `File.sync`, `File.sync_data` and `fs.sync_dir`.
+    Sync
 end
 
 derive Equatable for Operation
@@ -128,9 +131,9 @@ pub struct Ran<T>
     /// Each operation as `<operation> <absolute path>`, in order: `read`,
     /// `write`, `open` (`fs.open_file`), `list`, `metadata`,
     /// `link_metadata`, `create_dir`, `create_symlink`, `read_link`,
-    /// `set_mode`, `remove`, `remove_all`, and `rename <from> to <to>`. The
-    /// path is the one the program named, resolved against the working
-    /// directory, before any symlink in it is followed.
+    /// `set_mode`, `remove`, `remove_all`, `sync_dir`, and `rename <from>
+    /// to <to>`. The path is the one the program named, resolved against
+    /// the working directory, before any symlink in it is followed.
     log: List<String>
     /// The absolute path of each handle still open when `body` returned. A
     /// test asserts `ran.open == []` to catch a reader or writer it forgot
@@ -191,6 +194,7 @@ fn operation_code(operation: Operation) -> Int64
         Operation.List     -> 6
         Operation.Metadata -> 7
         Operation.Close    -> 8
+        Operation.Sync     -> 9
     end
 end
 
@@ -223,7 +227,8 @@ end
 /// `InvalidText`, closed handles, `exists`, walks and globs, symlinks
 /// (followed by reads and `metadata`, not by `link_metadata`, `remove`,
 /// `rename` and walks; a dangling one; a loop), `set_mode`, a `File`'s
-/// reads and writes at a position, and `fs.within`'s confinement.
+/// reads and writes at a position, its syncs and its locks against a second
+/// handle, `fs.sync_dir`, and `fs.within`'s confinement.
 ///
 /// std's own tests run it twice, against the disk in a directory from
 /// `fs.make_temp_dir` and against a sandbox inside `run`, so a rule both
@@ -318,6 +323,13 @@ fn rules() -> List<(String, (String) -> Maybe<String>)>
         ("a file reads and writes at a position",                     rule_file),
         ("a file opened to read refuses writes",                      rule_file_read_only),
         ("open_file of a missing file is NotFound unless it creates", rule_file_missing),
+        ("sync keeps the data and sync_dir takes a directory",        rule_sync),
+        ("a lock excludes another handle until it is unlocked",       rule_lock_handles),
+        ("shared locks share and refuse an exclusive one",            rule_lock_shared),
+        ("a lock on a range excludes only that range",                rule_lock_ranges),
+        ("closing a file releases its locks",                         rule_lock_close),
+        ("a lock that cannot be taken times out",                     rule_lock_timeout),
+        ("a file opened to read takes only shared locks",             rule_lock_read_only),
         ("within resolves paths under its directory",                 rule_within),
         ("within refuses paths that lead outside it",                 rule_within_escape),
         ("within of a missing directory is NotFound",                 rule_within_missing),
@@ -934,6 +946,173 @@ fn rule_file_missing(dir: String) -> Maybe<String>
         check("create", opened(fs.open_file(p, access: Access.Create)), Ok(Ok(Unit))),
         check("the new file", fs.read_text(p), Ok("")),
     ])
+end
+
+fn rule_sync(dir: String) -> Maybe<String>
+    p = path.join(dir, "s.txt")
+    missing = path.join(dir, "none")
+
+    case fs.open_file(p, access: Access.Create)
+        Err(e) ->
+            Some("open_file: ${e}")
+
+        Ok(f) ->
+            defer File.close_quietly(f)
+
+            first([
+                check("write", File.write(f, String.to_bytes("kept")), Ok(Unit)),
+                check("sync", File.sync(f), Ok(Unit)),
+                check("sync_data", File.sync_data(f), Ok(Unit)),
+                check("close", File.close(f), Ok(Unit)),
+                check("sync after close", File.sync(f), Err(Error.Closed)),
+                check("the file", fs.read_text(p), Ok("kept")),
+                check("sync_dir", fs.sync_dir(dir), Ok(Unit)),
+                check("sync_dir of a file", fs.sync_dir(p), Err(Error.NotADirectory{path: p})),
+                check(
+                    "sync_dir of a missing path",
+                    fs.sync_dir(missing),
+                    Err(Error.NotFound{path: missing}),
+                ),
+            ])
+    end
+end
+
+/// Calls body with two handles on the file p, made when it is missing, each
+/// open to read and write.
+fn on_two_handles(p: String, body: (File, File) -> Maybe<String>) -> Maybe<String>
+    case fs.open_file(p, access: Access.Create)
+        Err(e) ->
+            Some("open_file: ${e}")
+
+        Ok(a) ->
+            defer File.close_quietly(a)
+
+            case fs.open_file(p, access: Access.ReadWrite)
+                Err(e) ->
+                    Some("open_file again: ${e}")
+
+                Ok(b) ->
+                    defer File.close_quietly(b)
+                    body(a, b)
+            end
+    end
+end
+
+fn rule_lock_handles(dir: String) -> Maybe<String>
+    on_two_handles(path.join(dir, "db"), fn a, b ->
+        first([
+            check("exclusive", fs.try_lock(a, LockMode.Exclusive), Ok(LockAttempt.Acquired)),
+            check("shared beside it", fs.try_lock(b, LockMode.Shared), Ok(LockAttempt.Busy)),
+            check("exclusive beside it", fs.try_lock(b, LockMode.Exclusive), Ok(LockAttempt.Busy)),
+            check("unlock", fs.unlock(a), Ok(Unit)),
+            check(
+                "exclusive after the unlock",
+                fs.try_lock(b, LockMode.Exclusive),
+                Ok(LockAttempt.Acquired),
+            ),
+        ])
+    end)
+end
+
+fn rule_lock_shared(dir: String) -> Maybe<String>
+    on_two_handles(path.join(dir, "db"), fn a, b ->
+        first([
+            check("shared",           fs.try_lock(a, LockMode.Shared), Ok(LockAttempt.Acquired)),
+            check("shared beside it", fs.try_lock(b, LockMode.Shared), Ok(LockAttempt.Acquired)),
+            check(
+                "exclusive beside a shared one",
+                fs.try_lock(a, LockMode.Exclusive),
+                Ok(LockAttempt.Busy),
+            ),
+        ])
+    end)
+end
+
+fn rule_lock_ranges(dir: String) -> Maybe<String>
+    on_two_handles(path.join(dir, "db"), fn a, b ->
+        first([
+            check(
+                "the first ten bytes",
+                fs.try_lock(a, LockMode.Exclusive, length: Some(10)),
+                Ok(LockAttempt.Acquired),
+            ),
+            check(
+                "the next ten",
+                fs.try_lock(b, LockMode.Exclusive, start: 10, length: Some(10)),
+                Ok(LockAttempt.Acquired),
+            ),
+            check(
+                "bytes across both",
+                fs.try_lock(b, LockMode.Shared, start: 5, length: Some(10)),
+                Ok(LockAttempt.Busy),
+            ),
+            check(
+                "every byte past the end",
+                fs.try_lock(a, LockMode.Exclusive, start: 1000),
+                Ok(LockAttempt.Acquired),
+            ),
+            check(
+                "a byte among them",
+                fs.try_lock(b, LockMode.Shared, start: 2000, length: Some(1)),
+                Ok(LockAttempt.Busy),
+            ),
+        ])
+    end)
+end
+
+fn rule_lock_close(dir: String) -> Maybe<String>
+    on_two_handles(path.join(dir, "db"), fn a, b ->
+        first([
+            check("exclusive", fs.try_lock(a, LockMode.Exclusive), Ok(LockAttempt.Acquired)),
+            check("close",     File.close(a),                      Ok(Unit)),
+            check(
+                "exclusive after the close",
+                fs.lock(b, LockMode.Exclusive, timeout: Duration.seconds(1)),
+                Ok(Unit),
+            ),
+        ])
+    end)
+end
+
+fn rule_lock_timeout(dir: String) -> Maybe<String>
+    on_two_handles(path.join(dir, "db"), fn a, b ->
+        first([
+            check("exclusive", fs.lock(a, LockMode.Exclusive), Ok(Unit)),
+            check(
+                "a wait that runs out",
+                fs.lock(b, LockMode.Shared, timeout: Duration.milliseconds(20)),
+                Err(Error.TimedOut),
+            ),
+            check(
+                "no wait",
+                fs.lock(b, LockMode.Shared, timeout: Duration.nanoseconds(0)),
+                Err(Error.TimedOut),
+            ),
+        ])
+    end)
+end
+
+fn rule_lock_read_only(dir: String) -> Maybe<String>
+    p = path.join(dir, "r.db")
+    written = fs.write_text(p, "")
+
+    case fs.open_file(p)
+        Err(e) ->
+            Some("open_file: ${e}")
+
+        Ok(f) ->
+            defer File.close_quietly(f)
+
+            first([
+                check("write the file", written, Ok(Unit)),
+                check(
+                    "exclusive",
+                    fs.try_lock(f, LockMode.Exclusive),
+                    Err(Error.PermissionDenied{path: p}),
+                ),
+                check("shared", fs.try_lock(f, LockMode.Shared), Ok(LockAttempt.Acquired)),
+            ])
+    end
 end
 
 fn rule_within(dir: String) -> Maybe<String>

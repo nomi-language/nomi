@@ -217,7 +217,9 @@ A stream goes from the start of a file to its end. For reading and
 writing anywhere in a file, such as a record in the middle of a database
 file, `fs.open_file` opens it as an [`io.File`](/reference/io/#type-file), whose
 `File.read_at`, `File.write_at` and `File.seek` take a position in bytes.
-Close it with `defer File.close_quietly(f)`.
+Close it with `defer File.close_quietly(f)`. `File.sync` waits until the
+writes are on the disk, and `fs.lock` takes a lock on the file, or on a
+range of its bytes, that other handles respect.
 
 Standard input is a stream too. `io.stdin` is a `Reader`, so a function
 that takes a `Reader` reads standard input, a file or text alike.
