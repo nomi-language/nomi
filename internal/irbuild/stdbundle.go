@@ -7,18 +7,23 @@ package irbuild
 // for the listed ones (programStdModules), several times that under
 // js/wasm. A std bundle holds both, in two sections.
 //
-// The shared section is what buildStdlibIndex produced: the modules' IR, one
-// ir image, so references between them stay pointers, and per module what
-// lowering decided for each declaration (the outcome fields of each stdFunc
-// and stdOnce, and the module's unlowered table). A process with a bundle
-// builds each module's view as buildStdlibIndex does, which reads std's
-// analysis and is cheap, and restores the module's outcome in place of
-// lowering it (restoreStdModule), in the same order, so the index it files
-// is the one a lowering would file.
+// The shared section is what buildStdlibIndex produced: per module, its IR
+// as an object (ir.EncodeObject) and what lowering decided for each
+// declaration (the outcome fields of each stdFunc and stdOnce, and the
+// module's unlowered table), which names each IR function and cell by its
+// linkage name. A process decodes every module's object once, with one
+// ir.Linker (stdObjects), so a reference from one module to another's
+// declaration is to the symbol the other defines. It builds each module's
+// view as buildStdlibIndex does, which reads std's analysis and is cheap,
+// and restores the module's outcome in place of lowering it
+// (restoreStdModule), in the same order, so the index it files is the one a
+// lowering would file.
 //
 // The listed section is one lowering of every listed module
-// (stdbundlelisted.go), decoded only when a program first reaches one of
-// them. Its symbols name the shared modules' by linkage name.
+// (stdbundlelisted.go), its modules objects too, decoded only when a
+// program first reaches one of them, with a linker over the shared
+// modules' (ir.NewLinkerOver): its symbols name the shared modules' by
+// linkage name.
 //
 // Where a bundle comes from:
 //
@@ -43,9 +48,9 @@ package irbuild
 // as this process's SourcePath once decoded, so a bundle written where std
 // lives at one path is used where it lives at another.
 //
-// Under `go test`, a process that lowers the stdlib still runs on the
-// decoded bundle, so every test is a test of the bundle;
-// TestStdBundle_DecodesToTheLowering and
+// A process that lowers the stdlib still runs on the decoded bundle, so
+// its modules are linked by name as a later process's are and every test
+// is a test of the bundle; TestStdBundle_DecodesToTheLowering and
 // TestStdBundle_ListedDecodesToTheLowering compare the two directly.
 
 import (
@@ -76,7 +81,7 @@ const (
 	stdBundleMagic = "NOMISTDB"
 	// stdBundleVersion versions this file's own layout; ir.FormatVersion
 	// versions the images inside it.
-	stdBundleVersion = 5
+	stdBundleVersion = 6
 	// stdBundleUnused is how long a cached bundle no process has used is
 	// kept: each build of the compiler writes its own.
 	stdBundleUnused = 24 * time.Hour
@@ -95,17 +100,48 @@ var stdBundleState struct {
 	listed []byte
 	// path is where this binary's bundle is cached, "" for no cache.
 	path string
+	// objects is the shared modules decoded from the shared section's
+	// objects, which the listed section links over; nil when the process
+	// runs on a lowering that did not encode.
+	objects *stdObjects
+}
+
+// stdObjects is the shared stdlib's modules decoded from their objects with
+// one linker, which a process does once.
+type stdObjects struct {
+	// linker linked them, and is not written after: what is linked against
+	// the shared stdlib by name links over it (ir.NewLinkerOver).
+	linker *ir.Linker
+	// mods are the modules it decoded.
+	mods map[*ir.Module]bool
+}
+
+// linkerOver is a linker over the shared modules', for objects that name
+// theirs by linkage name, or an error when mods, the shared lowering they
+// are to link with, holds a module the objects did not decode (a module
+// restoring lowered, which no object defines).
+func (o *stdObjects) linkerOver(mods []*ir.Module) (*ir.Linker, error) {
+	if o == nil {
+		return nil, errors.New("the shared stdlib is not decoded from its objects")
+	}
+	for _, m := range mods {
+		if !o.mods[m] {
+			return nil, fmt.Errorf("the shared stdlib's %s is not one its objects decoded", m.Name())
+		}
+	}
+	return ir.NewLinkerOver(o.linker), nil
 }
 
 // loadStdlibIndex is the shared stdlib lowering: decoded from the embedded
-// bundle or the cached one, else lowered and written to the cache.
+// bundle or the cached one, else lowered, written to the cache and decoded
+// from what was written.
 func loadStdlibIndex() *stdlibIndex {
 	st := &stdBundleState
 	r := takeStdBundleRead()
 	if r.from == "embedded" {
 		idx, err := restoreStdShared(r.recs)
 		if err == nil {
-			st.from, st.shared, st.listed = "embedded", r.shared, r.listed
+			st.from, st.shared, st.listed, st.objects = "embedded", r.shared, r.listed, r.objects
 			return idx
 		}
 		fmt.Fprintf(os.Stderr, "nomi: the std bundle this binary embeds is not its own, so it lowers the stdlib: %v\n", err)
@@ -116,7 +152,7 @@ func loadStdlibIndex() *stdlibIndex {
 	if r.from == "cache" {
 		idx, err := restoreStdShared(r.recs)
 		if err == nil {
-			st.from, st.shared, st.listed = "cache", r.shared, r.listed
+			st.from, st.shared, st.listed, st.objects = "cache", r.shared, r.listed, r.objects
 			return idx
 		}
 		stdBundleDebug("%s not used: %v", st.path, err)
@@ -132,28 +168,31 @@ func loadStdlibIndex() *stdlibIndex {
 	}
 	st.shared = shared
 	writeStdBundle(shared, nil)
-	if testing.Testing() {
-		// Every test runs on the decoded lowering, as every later process
-		// of a built binary does.
-		dec, err := decodeStdShared(shared)
-		if err != nil {
+	// The process runs on the decoded lowering, as every later process of
+	// the binary does.
+	dec, objects, err := decodeStdShared(shared)
+	if err != nil {
+		if testing.Testing() {
 			panic("irbuild: the std bundle this process wrote does not decode: " + err.Error())
 		}
-		return dec
+		stdBundleDebug("the bundle this process wrote does not decode: %v", err)
+		return idx
 	}
-	return idx
+	st.objects = objects
+	return dec
 }
 
-// stdBundleRead is a bundle found and its shared section's records decoded,
-// which needs no stdlib, so it can run while the stdlib builds
-// (PrefetchStdBundle): the embedded bundle when it decodes, else the cached
-// one when it does. Restoring the records (restoreStdShared) reads the
-// stdlib.
+// stdBundleRead is a bundle found and its shared section's records and
+// objects decoded, which needs no stdlib, so it can run while the stdlib
+// builds (PrefetchStdBundle): the embedded bundle when it decodes, else the
+// cached one when it does. Restoring the records (restoreStdShared) reads
+// the stdlib.
 type stdBundleRead struct {
 	// from is "embedded" or "cache", or "" when neither decoded.
 	from           string
 	shared, listed []byte
 	recs           []*stdModuleRecord
+	objects        *stdObjects
 	// path is where this binary's bundle is cached, "" for no cache; unset
 	// when the embedded bundle decoded.
 	path string
@@ -163,9 +202,9 @@ type stdBundleRead struct {
 func readStdBundle() *stdBundleRead {
 	r := &stdBundleRead{}
 	if len(embeddedStdBundle) > 0 {
-		recs, shared, listed, err := readStdBundleSections(embeddedStdBundle)
+		recs, objects, shared, listed, err := readStdBundleSections(embeddedStdBundle)
 		if err == nil {
-			r.from, r.recs, r.shared, r.listed = "embedded", recs, shared, listed
+			r.from, r.recs, r.objects, r.shared, r.listed = "embedded", recs, objects, shared, listed
 			return r
 		}
 		fmt.Fprintf(os.Stderr, "nomi: the std bundle this binary embeds is not its own, so it lowers the stdlib: %v\n", err)
@@ -184,12 +223,12 @@ func (r *stdBundleRead) readCache() {
 	if err != nil {
 		return
 	}
-	recs, shared, listed, err := readStdBundleSections(data)
+	recs, objects, shared, listed, err := readStdBundleSections(data)
 	if err != nil {
 		stdBundleDebug("%s not used: %v", r.path, err)
 		return
 	}
-	r.from, r.recs, r.shared, r.listed = "cache", recs, shared, listed
+	r.from, r.recs, r.objects, r.shared, r.listed = "cache", recs, objects, shared, listed
 	if info, err := os.Stat(r.path); err == nil {
 		artifactcache.Touch(r.path, info)
 	}
@@ -425,13 +464,13 @@ func restoreStdModule(v *stdModuleView, rec *stdModuleRecord) ([]*stdFunc, []*st
 //	the shared section: uint32 its CRC-32, then its bytes
 //	bool whether a listed section follows; if so its CRC-32 and bytes
 //
-// The shared section is bytes the ir image of every module, then uvarint
-// the record count and each record. A record is the module's name, its index
-// in the image's modules plus one (0 for none), its unlowered table (absent,
-// or count and sorted pairs), its declarations and its onces. An *ir.Func is
-// written as its module's index plus one (0 for nil) and its index in that
-// module's functions; an irCell as its module and its index in that module's
-// cells. The listed section is stdbundlelisted.go's.
+// The shared section is uvarint the record count and each record. A record
+// is the module's name, whether it was lowered in one unit with the record
+// before it, bytes its object ("" for a module with no IR), its unlowered
+// table (absent, or count and sorted pairs), its declarations and its
+// onces. An *ir.Func or an irCell is written as its symbol's linkage name
+// ("" for nil), which one of the section's objects defines. The listed
+// section is stdbundlelisted.go's.
 
 // stdHostDigest is a checksum of the host function registry the lowering
 // reads (stdlibHostFunc): a binary whose registry differs lowers std
@@ -676,49 +715,48 @@ func stdSourceName(bad *string) func(string) string {
 // its order, as a shared section.
 func encodeSharedSection(recs []*stdModuleRecord) ([]byte, error) {
 	var mods []*ir.Module
-	modIdx := map[*ir.Module]int{}
-	type at struct{ mod, i int }
-	funcAt := map[*ir.Func]at{}
-	cellAt := map[*ir.Symbol]at{}
 	for _, rec := range recs {
-		if rec.mod == nil {
-			continue
-		}
-		mi := len(mods)
-		modIdx[rec.mod] = mi
-		mods = append(mods, rec.mod)
-		for i, f := range rec.mod.Funcs() {
-			funcAt[f] = at{mi, i}
-		}
-		for i, c := range rec.mod.Cells() {
-			cellAt[c.Sym()] = at{mi, i}
+		if rec.mod != nil {
+			mods = append(mods, rec.mod)
 		}
 	}
-	var bad []string
-	image, err := ir.EncodeImage(ir.Image{Modules: mods, Entry: -1}, ir.WithFileNames(stdImageName(&bad)))
-	if err != nil {
+	// A process decodes each module's object apart, so a symbol two modules
+	// name without a linkage name would be two symbols there.
+	if err := ir.CheckLinkage(mods, nil); err != nil {
 		return nil, err
 	}
-	if len(bad) > 0 {
-		return nil, fmt.Errorf("the std lowering names files outside std: %s", strings.Join(bad, ", "))
+	funcs := map[string]*ir.Func{}
+	cells := map[string]*ir.Symbol{}
+	for _, m := range mods {
+		for _, f := range m.Funcs() {
+			if s := f.Sym(); s != nil && s.Link() != "" && funcs[s.Link()] == nil {
+				funcs[s.Link()] = f
+			}
+		}
+		for _, c := range m.Cells() {
+			if s := c.Sym(); s.Link() != "" && cells[s.Link()] == nil {
+				cells[s.Link()] = s
+			}
+		}
 	}
+	var bad, missing []string
 	w := &bundleWriter{}
-	w.str(string(image))
 	w.uv(uint64(len(recs)))
-	var missing []string
+	// fn writes f by its linkage name, which must be the name of f itself
+	// among the modules' functions.
 	fn := func(f *ir.Func, what string) {
 		if f == nil {
-			w.uv(0)
+			w.str("")
 			return
 		}
-		p, ok := funcAt[f]
-		if !ok {
+		link := ""
+		if f.Sym() != nil {
+			link = f.Sym().Link()
+		}
+		if link == "" || funcs[link] != f {
 			missing = append(missing, what)
-			w.uv(0)
-			return
 		}
-		w.uv(uint64(p.mod + 1))
-		w.uv(uint64(p.i))
+		w.str(link)
 	}
 	fnMap := func(m map[int]*ir.Func, what string) {
 		if m == nil {
@@ -740,9 +778,13 @@ func encodeSharedSection(recs []*stdModuleRecord) ([]byte, error) {
 		w.str(rec.name)
 		w.bool1(rec.withPrev)
 		if rec.mod == nil {
-			w.uv(0)
+			w.str("")
 		} else {
-			w.uv(uint64(modIdx[rec.mod] + 1))
+			obj, err := ir.EncodeObject(rec.mod, ir.WithFileNames(stdImageName(&bad)))
+			if err != nil {
+				return nil, err
+			}
+			w.str(string(obj))
 		}
 		if rec.unlowered == nil {
 			w.uv(0)
@@ -786,18 +828,17 @@ func encodeSharedSection(recs []*stdModuleRecord) ([]byte, error) {
 			w.bool1(o.settled)
 			w.str(o.why)
 			if o.irCell == nil {
-				w.uv(0)
+				w.str("")
 				continue
 			}
-			p, ok := cellAt[o.irCell]
-			if !ok {
+			if o.irCell.Link() == "" || cells[o.irCell.Link()] != o.irCell {
 				missing = append(missing, rec.name+" once "+o.key)
-				w.uv(0)
-				continue
 			}
-			w.uv(uint64(p.mod + 1))
-			w.uv(uint64(p.i))
+			w.str(o.irCell.Link())
 		}
+	}
+	if len(bad) > 0 {
+		return nil, fmt.Errorf("the std lowering names files outside std: %s", strings.Join(bad, ", "))
 	}
 	if len(missing) > 0 {
 		return nil, fmt.Errorf("the std lowering points outside its modules: %s", strings.Join(missing, ", "))
@@ -817,7 +858,7 @@ func decodeStdBundle(data []byte) (*stdlibIndex, error) {
 		return nil, err
 	}
 	lib := std.All()
-	idx, err := decodeStdShared(shared)
+	idx, _, err := decodeStdShared(shared)
 	if err != nil {
 		return nil, err
 	}
@@ -839,43 +880,48 @@ func decodeStdBundle(data []byte) (*stdlibIndex, error) {
 }
 
 // readStdBundleSections checks data and decodes its shared section's
-// records, answering the sections too.
-func readStdBundleSections(data []byte) (recs []*stdModuleRecord, shared, listed []byte, err error) {
+// records and objects, answering the sections too.
+func readStdBundleSections(data []byte) (recs []*stdModuleRecord, objects *stdObjects, shared, listed []byte, err error) {
 	defer func() {
 		// The reader bounds-checks what it reads; a panic is a bug in this
 		// file, and the bundle is still only a cache.
 		if r := recover(); r != nil {
-			recs, err = nil, fmt.Errorf("decoding the std bundle: %v", r)
+			recs, objects, err = nil, nil, fmt.Errorf("decoding the std bundle: %v", r)
 		}
 	}()
 	shared, listed, err = splitStdBundle(data)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
-	recs, err = readSharedSection(shared)
+	recs, objects, err = readSharedSection(shared)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
-	return recs, shared, listed, nil
+	return recs, objects, shared, listed, nil
 }
 
 // decodeStdShared builds the stdlib index from a shared section, with the
 // modules the shared stdlib has built restored and the others pending,
-// restored when a program reaches them (stdlibIndex.withModules). Every
-// module's IR is the image's, which a program links whole.
-func decodeStdShared(data []byte) (idx *stdlibIndex, err error) {
+// restored when a program reaches them (stdlibIndex.withModules), and
+// answers the objects every module's IR was decoded from, which a program
+// links whole.
+func decodeStdShared(data []byte) (idx *stdlibIndex, objects *stdObjects, err error) {
 	defer func() {
 		// The reader bounds-checks what it reads; a panic is a bug in this
 		// file, and the bundle is still only a cache.
 		if r := recover(); r != nil {
-			idx, err = nil, fmt.Errorf("decoding the std bundle: %v", r)
+			idx, objects, err = nil, nil, fmt.Errorf("decoding the std bundle: %v", r)
 		}
 	}()
-	recs, err := readSharedSection(data)
+	recs, objects, err := readSharedSection(data)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return restoreStdShared(recs)
+	idx, err = restoreStdShared(recs)
+	if err != nil {
+		return nil, nil, err
+	}
+	return idx, objects, nil
 }
 
 // restoreStdShared is decodeStdShared from a shared section's records.
@@ -944,57 +990,57 @@ func restoreStdShared(recs []*stdModuleRecord) (idx *stdlibIndex, err error) {
 	return idx.restoring(lib, false)
 }
 
-// readSharedSection reads a shared section's records, with their IR
-// decoded.
-func readSharedSection(data []byte) ([]*stdModuleRecord, error) {
+// readSharedSection reads a shared section's records, each module's object
+// decoded with one linker, and each function and cell a record names by
+// linkage name resolved to the one the objects define.
+func readSharedSection(data []byte) ([]*stdModuleRecord, *stdObjects, error) {
 	r := &bundleReader{b: data}
+	objects := &stdObjects{linker: ir.NewLinker(), mods: map[*ir.Module]bool{}}
 	var badFile string
-	im, err := ir.DecodeImage(r.bytes(), ir.WithDecodedFileNames(stdSourceName(&badFile)))
-	if r.err != nil {
-		return nil, r.err
-	}
-	if err != nil {
-		return nil, err
-	}
-	if badFile != "" {
-		return nil, fmt.Errorf("the bundle names %s, which is not a std file", badFile)
-	}
-	mods := im.Modules
-	fn := func() *ir.Func {
-		m := r.uv()
-		if m == 0 {
-			return nil
-		}
-		i := r.uv()
-		if r.err != nil || m > uint64(len(mods)) || i >= uint64(len(mods[m-1].Funcs())) {
-			r.fail("function reference")
-			return nil
-		}
-		return mods[m-1].Funcs()[i]
-	}
-	fnMap := func() map[int]*ir.Func {
-		n := r.uv()
-		if n == 0 {
-			return nil
-		}
-		out := map[int]*ir.Func{}
-		for ; n > 1 && r.err == nil; n-- {
-			k := int(r.uv())
-			if f := fn(); f != nil {
-				out[k] = f
-			} else {
+	rename := ir.WithDecodedFileNames(stdSourceName(&badFile))
+	// The names resolve once every object is decoded: a record may name
+	// what another module of its unit defines.
+	funcs := map[string]*ir.Func{}
+	cells := map[string]*ir.Symbol{}
+	var resolve []func()
+	// fn reads a function's linkage name, "" for none unless required, and
+	// sets the function it names once the names resolve.
+	fn := func(required bool, set func(*ir.Func)) {
+		link := r.str()
+		if link == "" {
+			if required {
 				r.fail("function reference")
 			}
+			return
 		}
-		return out
+		resolve = append(resolve, func() {
+			f := funcs[link]
+			if f == nil {
+				r.fail("function reference " + link)
+			}
+			set(f)
+		})
 	}
 	var recs []*stdModuleRecord
 	for n := r.count(); n > 0 && r.err == nil; n-- {
 		rec := &stdModuleRecord{name: r.str(), withPrev: r.bool1()}
-		if m := r.uv(); m > uint64(len(mods)) {
-			r.fail("module reference")
-		} else if m > 0 {
-			rec.mod = mods[m-1]
+		if obj := r.bytes(); r.err == nil && len(obj) > 0 {
+			m, err := decodeObject(objects.linker, obj, rename)
+			if err != nil {
+				return nil, nil, fmt.Errorf("%s's object: %w", rec.name, err)
+			}
+			rec.mod = m
+			objects.mods[m] = true
+			for _, f := range m.Funcs() {
+				if s := f.Sym(); s != nil && s.Link() != "" {
+					funcs[s.Link()] = f
+				}
+			}
+			for _, c := range m.Cells() {
+				if s := c.Sym(); s.Link() != "" {
+					cells[s.Link()] = s
+				}
+			}
 		}
 		if n := r.uv(); n > 0 {
 			rec.unlowered = map[string]string{}
@@ -1013,29 +1059,51 @@ func readSharedSection(data []byte) ([]*stdModuleRecord, error) {
 			}
 			c.rtCall, c.rtHostPkg, c.rtFrame = r.str(), r.str(), r.bool1()
 			c.body, c.pkg, c.why = r.bool1(), r.str(), r.str()
-			c.irBody = fn()
-			c.irSlot = fnMap()
 			rec.cands = append(rec.cands, c)
-		}
-		for n := r.count(); n > 0 && r.err == nil; n-- {
-			o := stdOnceRecord{key: r.str(), settled: r.bool1(), why: r.str()}
-			if m := r.uv(); m > 0 {
-				i := r.uv()
-				if r.err != nil || m > uint64(len(mods)) || i >= uint64(len(mods[m-1].Cells())) {
-					r.fail("cell reference")
-				} else {
-					o.irCell = mods[m-1].Cells()[i].Sym()
+			at := len(rec.cands) - 1
+			fn(false, func(f *ir.Func) { rec.cands[at].irBody = f })
+			if n := r.uv(); n > 0 {
+				slots := map[int]*ir.Func{}
+				rec.cands[at].irSlot = slots
+				for ; n > 1 && r.err == nil; n-- {
+					k := int(r.uv())
+					fn(true, func(f *ir.Func) { slots[k] = f })
 				}
 			}
-			rec.onces = append(rec.onces, o)
+		}
+		// Its capacity is the count, so a pointer into it holds.
+		count := r.count()
+		list := make([]stdOnceRecord, 0, count)
+		for ; count > 0 && r.err == nil; count-- {
+			list = append(list, stdOnceRecord{key: r.str(), settled: r.bool1(), why: r.str()})
+			if link := r.str(); link != "" {
+				o := &list[len(list)-1]
+				resolve = append(resolve, func() {
+					if o.irCell = cells[link]; o.irCell == nil {
+						r.fail("cell reference " + link)
+					}
+				})
+			}
+		}
+		if len(list) > 0 {
+			rec.onces = list
 		}
 		recs = append(recs, rec)
 	}
 	if r.err == nil && len(r.b) != 0 {
 		r.fail("trailing bytes")
 	}
-	if r.err != nil {
-		return nil, r.err
+	for _, res := range resolve {
+		if r.err != nil {
+			break
+		}
+		res()
 	}
-	return recs, nil
+	if r.err != nil {
+		return nil, nil, r.err
+	}
+	if badFile != "" {
+		return nil, nil, fmt.Errorf("the bundle names %s, which is not a std file", badFile)
+	}
+	return recs, objects, nil
 }
