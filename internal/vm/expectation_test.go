@@ -20,13 +20,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/doctest"
 	"github.com/nomi-language/nomi/internal/expectation"
-	"github.com/nomi-language/nomi/internal/ffirun"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/irbuild"
@@ -292,9 +290,6 @@ func vmOpenProgram(path string, out, errOut io.Writer) (*vm.Machine, *ir.Module,
 	if files := tourFiles(path); files != nil {
 		machine = machine.WithFiles(files)
 	}
-	if hosts, ok := tourHosts.Load(path); ok {
-		machine = machine.WithHosts(hosts.(vm.HostTable))
-	}
 	return machine, mod, ""
 }
 
@@ -457,8 +452,7 @@ func stageTourBlock(t *testing.T, dir, code string) string {
 	// tour's runner attaches them (tourgo.Source).
 	code = tourgo.Source(code)
 	// A block that names modules is its files already, as the tour's
-	// runner writes them (vmhost.LoadMarked), and its `go` bindings and
-	// its modules' are answered as the runner answers them.
+	// runner writes them (vmhost.LoadMarked).
 	if project, err := virtualproject.FromMarkedSource(code); err == nil && project.Files != nil {
 		root, err := project.Write(dir)
 		if err != nil {
@@ -466,13 +460,6 @@ func stageTourBlock(t *testing.T, dir, code string) string {
 		}
 		entry := filepath.Join(root, filepath.FromSlash(project.EntryName))
 		tourDataFiles.Store(entry, tourData{dir: project.Dir, files: project.DataFiles})
-		hosts, err := tourgo.MarkedHosts(code)
-		if err != nil {
-			t.Fatalf("a tour block's Go bindings: %v", err)
-		}
-		if hosts != nil {
-			tourHosts.Store(entry, hostadapt.ProjectTable(hosts))
-		}
 		return entry
 	}
 	entrySrc, entryName, virtual, manifest, splitErr := vmhost.SplitMultiFile(code)
@@ -527,24 +514,6 @@ func stageTourBlock(t *testing.T, dir, code string) string {
 			t.Fatalf("staging %s: %v", name, err)
 		}
 	}
-	// A block's `go` bindings run on the Go the tour links
-	// (internal/tourgo), answered by the table tourgo gives the tour's
-	// runner. The front end checks a file on disk against the go.mod above
-	// it, so a go.mod names the block's own Go package as its module.
-	hosts, err := tourgo.Hosts(entryName, entrySrc, virtual)
-	if err != nil {
-		t.Fatalf("a tour block's Go bindings: %v", err)
-	}
-	if hosts != nil {
-		tourHosts.Store(entry, hostadapt.ProjectTable(hosts))
-		for _, b := range tourgo.GoBindings(entryName, entrySrc, virtual) {
-			if !ffirun.IsStdPackage(b.ImportPath) {
-				if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module "+b.ImportPath+"\n"), 0o644); err != nil {
-					t.Fatalf("staging the go.mod: %v", err)
-				}
-			}
-		}
-	}
 	return entry
 }
 
@@ -558,10 +527,6 @@ type tourData struct {
 	dir   string
 	files map[string]string
 }
-
-// tourHosts is each staged tour block's host table for its `go` bindings,
-// by its entry path.
-var tourHosts sync.Map // string -> vm.HostTable
 
 // tourFiles is the in-memory file system a staged tour block runs against,
 // or nil for a program that is not one.

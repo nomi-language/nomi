@@ -821,15 +821,12 @@ carry the files its `embed` declarations name this way. A
 modules; with no root `nomi.toml` and a `nomi.toml` in two or more
 top-level directories, it is a block of sibling projects. A block's entry is its first
 file with a `fn main`, else its first Nomi file that declares tests, else
-its first Nomi file. After editing a block's `go` bindings or Go file, or
-the Nomi or Go side of a `lib/` module the tour links (`tourgo.Modules`),
-run `go generate ./internal/tourgo`; `TestGeneratedFileIsCurrent`
-(`internal/tourgo/tourgogen`) fails until you do, and `make start-tour`
-does not build. `TestTourDoctests` runs and regenerates a block that
-imports a linked module too, in a second test binary it builds with the
-`nomi_tourmodules` tag in `internal/tourgo/tour.work`, which links the
-module's Go (a few seconds more). How blocks of modules, sibling projects, Go
-bindings and the linked modules run is in the
+its first Nomi file. After editing a `lib/` module the tour links
+(`tourgo.Modules`), run `go generate ./internal/tourgo`;
+`TestGeneratedFileIsCurrent` (`internal/tourgo/tourgogen`) fails until you
+do. A block that imports a linked module runs with the module's files
+attached, in `TestTourDoctests` as on the page. How blocks of modules,
+sibling projects and the linked modules run is in the
 [`internal/tourgo` package doc](internal/tourgo/doc.go); the live editor's
 layout is in [`tour/README.md`](tour/README.md).
 

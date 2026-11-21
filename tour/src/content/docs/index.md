@@ -110,8 +110,8 @@ dbg line 12: age_of("Cy") = "no age for Cy"
 <p><code>nomi build</code> writes one executable that needs nothing installed, for your platform or another.</p>
 </div>
 <div class="nomi-home-feature">
-<h3>Go when you need it</h3>
-<p>A program can <a href="/calling-go/">call Go libraries</a> for what the standard library doesn't have.</p>
+<h3>Native code as WebAssembly</h3>
+<p>A library can carry an engine written in C or Rust as WebAssembly and run it through <a href="/reference/wasm/">std::wasm</a>, as the SQLite driver does.</p>
 </div>
 </div>
 
@@ -151,8 +151,7 @@ dbg line 12: age_of("Cy") = "no age for Cy"
 Nomi is very early. This site is the main place to try the language while the
 design is still being worked out. Expressions, types, pattern matching,
 imports, interfaces, derives, tests, collections and control flow are the most
-used and tested parts. Concurrency, calling Go, and module management are
-newer.
+used and tested parts. Concurrency and module management are newer.
 :::
 
 </div>

@@ -1,10 +1,11 @@
 package tourgo
 
+//go:generate go run ./gen
+
 import (
 	"sort"
 	"strings"
 
-	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
@@ -46,11 +47,6 @@ var Modules = []Module{
 	{Name: "sqlkit", Path: "github.com/nomi-language/nomi/lib/sql/sqlkit", Dir: "lib/sql/sqlkit", Requires: []string{"migrate", "postgres", "sqlite"}, Files: moduleSources["sqlkit"], Embedded: moduleEmbedded["sqlkit"]},
 }
 
-// GoWork is the Go workspace file, relative to the repository root, that
-// every js/wasm build of the tour (cmd/nomi-wasm) names as GOWORK: the
-// compiler's module and the directory of each of Modules.
-const GoWork = "internal/tourgo/tour.work"
-
 // ModulesDir is the directory of a block's project that Source writes the
 // modules it imports under, one directory each, named by the module.
 const ModulesDir = "tour_modules"
@@ -91,9 +87,6 @@ func Source(src string) string {
 	}
 	for _, m := range used {
 		dir := ModulesDir + "/" + m.Name
-		// A tour module's go.mod names the Go module its bindings' Go code
-		// is in, as the module's own go.mod does.
-		b.WriteString("\n// FILE: " + dir + "/go.mod\nmodule " + m.Path + "\n")
 		for _, name := range moduleFiles(m) {
 			text := m.Files[name]
 			b.WriteString("\n// FILE: " + dir + "/" + name + "\n")
@@ -135,29 +128,6 @@ func Imported(src string) []string {
 		names = append(names, m.Name)
 	}
 	return names
-}
-
-// Unlinked is the names of the modules src imports whose Go side this
-// binary does not link: every one outside the browser, unless the binary
-// is built with the nomi_tourmodules tag in the GoWork workspace. The tour
-// recorder and the VM harness leave such a block to the staged wasm, which
-// TestTourWasm runs under Node; the doctests run it in a test binary built
-// with the tag.
-func Unlinked(src string) []string {
-	_, used := importedBy(src)
-	var out []string
-	for _, m := range used {
-		linkedHere := false
-		for _, lm := range linkedModules {
-			if lm.module == m.Path {
-				linkedHere = true
-			}
-		}
-		if !linkedHere {
-			out = append(out, m.Name)
-		}
-	}
-	return out
 }
 
 // importedBy is src's project and the modules Source attaches to it.
@@ -251,86 +221,4 @@ func imports(text, module string) bool {
 		}
 	}
 	return false
-}
-
-// carried is the modules a block's project carries under ModulesDir, as
-// Source attached them.
-func carried(project virtualproject.Project) []int {
-	var out []int
-	for i, m := range Modules {
-		if _, ok := project.Files[ModulesDir+"/"+m.Name+"/nomi.toml"]; ok {
-			out = append(out, i)
-		}
-	}
-	return out
-}
-
-// withModules is hosts with the adapters of the modules numbered mods
-// beside it.
-func withModules(hosts func(*hostadapt.Env) (map[string]hostadapt.Func, error), mods []int) func(*hostadapt.Env) (map[string]hostadapt.Func, error) {
-	return func(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
-		out := map[string]hostadapt.Func{}
-		if hosts != nil {
-			own, err := hosts(env)
-			if err != nil {
-				return nil, err
-			}
-			for k, f := range own {
-				out[k] = f
-			}
-		}
-		for _, i := range mods {
-			for _, lm := range linkedModules {
-				if lm.module != Modules[i].Path {
-					continue
-				}
-				funcs, err := lm.bind(env)
-				if err != nil {
-					return nil, err
-				}
-				for k, f := range funcs {
-					out[k] = f
-				}
-			}
-		}
-		return out, nil
-	}
-}
-
-// linkedModule is the adapters of one tour module's bindings, by the
-// module's path: bind answers them by the key a program crosses under,
-// which a block cannot change, since it does not show the module.
-type linkedModule struct {
-	module string
-	bind   func(*hostadapt.Env) (map[string]hostadapt.Func, error)
-}
-
-// ToolHosts is the host table of `nomi tool <module> <name>` run in the
-// project of src, a block Source attached its modules to: MarkedHosts',
-// with the bindings of the tool's own file, tools/<name>.nomi, also under
-// the keys a program whose entry it is crosses under, their bare names
-// (`config_text` for `sqlkit/tools/generate.config_text`, a binding keyed
-// under its module's name), since the tool runs as that program.
-func ToolHosts(src, name string) (func(*hostadapt.Env) (map[string]hostadapt.Func, error), error) {
-	hosts, err := MarkedHosts(src)
-	if err != nil || hosts == nil {
-		return hosts, err
-	}
-	prefix := "tools/" + name + "."
-	return func(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
-		funcs, err := hosts(env)
-		if err != nil {
-			return nil, err
-		}
-		out := make(map[string]hostadapt.Func, len(funcs))
-		for k, f := range funcs {
-			out[k] = f
-			if _, rest, ok := strings.Cut(k, "/"+prefix); ok {
-				out[rest] = f
-			} else if bare, ok := strings.CutPrefix(k, prefix); ok {
-				out[bare] = f
-			}
-		}
-		return out, nil
-	}, nil
 }

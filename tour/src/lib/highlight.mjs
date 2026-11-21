@@ -260,18 +260,17 @@ export function splitFiles(source) {
 
 // fileLanguage names the language a multi-file example's tab holds, by its
 // file name: "nomi" for a Nomi source, "toml" for a manifest or phrase
-// catalog, "json" for JSON data, "go" for a Go file the example binds, and
-// "text" for anything else (`notes.txt`, `go.mod`), shown uncoloured.
+// catalog, "json" for JSON data, and "text" for anything else
+// (`notes.txt`, `go.mod`), shown uncoloured.
 export function fileLanguage(name) {
   if (name.endsWith(".nomi")) return "nomi";
-  if (name.endsWith(".go")) return "go";
   if (name.endsWith(".json")) return "json";
   return name.endsWith(".toml") ? "toml" : "text";
 }
 
-// renderData highlights a file whose language (fileLanguage) is neither
-// Nomi nor Go, both of which need a parse the caller has: TOML and JSON in
-// their colours, anything else uncoloured.
+// renderData highlights a file whose language (fileLanguage) is not Nomi,
+// which needs a parse the caller has: TOML and JSON in their colours,
+// anything else uncoloured.
 export function renderData(lang, code, options = {}) {
   if (lang === "toml") return renderToml(code, options);
   if (lang === "json") return renderJson(code, options);

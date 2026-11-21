@@ -245,7 +245,6 @@ export default defineConfig({
 						{ label: 'App Fields, Defer & Context', link: '/app-fields/' },
 						{ label: 'Input & Output', link: '/input-and-output/' },
 						{ label: 'Concurrency', link: '/concurrency/' },
-						{ label: 'Calling Go', link: '/calling-go/' },
 						{ label: 'Generating Code', link: '/generating-code/' },
 						{ label: 'Building & Shipping', link: '/building-and-shipping/' },
 						{ label: 'Dates & Times', link: '/dates-and-times/' },

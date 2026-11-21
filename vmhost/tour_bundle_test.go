@@ -300,14 +300,6 @@ func buildTourWasm(t *testing.T, out string, state []byte) {
 	if err != nil {
 		t.Fatalf("abs(%s): %v", out, err)
 	}
-	//
-	// GOWORK is the script's as well: the tour links the modules under lib/
-	// through that workspace (tourgo.GoWork), since the compiler's go.mod
-	// does not require them.
-	work, err := filepath.Abs(filepath.Join("..", tourgo.GoWork))
-	if err != nil {
-		t.Fatal(err)
-	}
 	// The std bundle the script embeds, made the script's way
 	// (internal/irbuild/stdbundlegen), each build its own.
 	bundle := t.TempDir()
@@ -320,9 +312,9 @@ func buildTourWasm(t *testing.T, out string, state []byte) {
 	}
 	cmd := exec.Command("go", "build", "-C", "..", "-trimpath", "-buildvcs=false",
 		"-tags", "nomi_stdbundle", "-overlay", filepath.Join(bundle, "overlay.json"), "-o", abs, "./cmd/nomi-wasm")
-	cmd.Env = append(os.Environ(), "GOOS=js", "GOARCH=wasm", "GOWORK="+work)
+	cmd.Env = append(os.Environ(), "GOOS=js", "GOARCH=wasm")
 	if output, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("GOWORK=%s GOOS=js GOARCH=wasm go build -trimpath -buildvcs=false -tags nomi_stdbundle ./cmd/nomi-wasm: %v\n%s", tourgo.GoWork, err, output)
+		t.Fatalf("GOOS=js GOARCH=wasm go build -trimpath -buildvcs=false -tags nomi_stdbundle ./cmd/nomi-wasm: %v\n%s", err, output)
 	}
 	// The script caps the module's memory after building it (internal/wasmmem),
 	// so the rebuild must too or it can never equal the staged file.

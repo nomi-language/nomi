@@ -602,7 +602,7 @@ ordinary value to `case` on.
 ## When a task fails
 
 So far, tasks ended because they finished or because you stopped them. A
-task can also break: a bug, a bad FFI call, an index past the end.
+task can also break: a bug, a `todo` it reaches, an index past the end.
 
 A task ends in one of three ways:
 
@@ -652,4 +652,5 @@ Nomi values are immutable, so a task that dies halfway can't leave in-memory
 data half written. Writes it made outside the program, to a file or a
 database, stay made.
 
-[Calling Go](/calling-go/) is next. It calls functions from Go packages.
+[Generating Code](/generating-code/) is next. It shows how a tool writes
+Nomi code from data, as sqlkit does in [Databases](/databases/).

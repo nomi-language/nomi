@@ -10659,8 +10659,6 @@ An effects list in `nomi.toml` names a program's effects, by the std module the 
 
 ### Binding Go packages: `gopkg` and `go`
 
-Taught in [Calling Go](/calling-go/#binding-the-go-standard-library).
-
 `gopkg "path" as alias` declares a handle for a Go package, resolved by Go's module rules. A Go function binding gives an exported Go function a Nomi name and signature, `fn name(params) -> R go alias.Symbol`, and is called like any function of its file. After `gopkg "strings" as strs`, `fn upper(s: String) -> String go strs.ToUpper` binds Go's `strings.ToUpper` as `upper`. A Go type binding gives a Go type a Nomi name: `opaque type Name go alias.Type`.
 
 - The path is a valid Go import path: `gopkg "callback:= f(s": not a valid Go import path: invalid char ':'`.
@@ -10676,8 +10674,6 @@ Taught in [Calling Go](/calling-go/#binding-the-go-standard-library).
 Building and running a program with Go bindings is in the [tooling reference](/tooling/go-bindings/).
 
 ### How Nomi types project to Go
-
-Taught in [Calling Go](/calling-go/#go-and-nomi-types).
 
 A binding's Nomi types project to Go types:
 
