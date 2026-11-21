@@ -5,7 +5,6 @@ import (
 	"path"
 	"strings"
 	"unicode"
-	"unicode/utf8"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/parser"
@@ -588,7 +587,7 @@ func (c *checker) acquired(e ast.Node) (Type, bool) {
 	e = stripResultOps(e)
 	switch v := e.(type) {
 	case *ast.Call:
-		if isConstructorCall(v) {
+		if c.fa.isConstructorCall(v) {
 			return nil, false
 		}
 	case *ast.Binary:
@@ -712,34 +711,20 @@ func (c *checker) callTakes(call *ast.Call, sym *Symbol) bool {
 	return false
 }
 
-// calleeName is the name of the function call calls: `discard` for
-// `Writer.discard(w)`, `Err` for `.Err(e)`.
-func calleeName(call *ast.Call) string {
-	switch f := call.Func.(type) {
-	case *ast.Ident:
-		return f.Name
-	case *ast.TypeIdent:
-		return f.Name
-	case *ast.FieldAccess:
-		if f.Field != nil {
-			return f.Field.Name
-		}
-	case *ast.DotVariant:
-		return f.Name
-	}
-	return ""
-}
-
-// isConstructorCall reports whether call builds a value of a type: a
-// variant (`Ok(w)`, `Body.Stream(r)`, `.Some(c)`) or a distinct type
-// (`Handle(w)`), whose names are capitalized.
-func isConstructorCall(call *ast.Call) bool {
+// isConstructorCall reports whether call builds a value of a type: its
+// callee names a variant (`Ok(w)`, `Body.Stream(r)`, `.Some(c)`) or a type
+// (`Handle(w)`, a distinct type), by the declaration the checker resolved
+// its name to (calleeAt). A function whose name is capitalized
+// (`Lock.Take(name)` in `impl Lock`) is no constructor.
+func (fa *FileAnalysis) isConstructorCall(call *ast.Call) bool {
 	if _, ok := call.Func.(*ast.DotVariant); ok {
 		return true
 	}
-	name := calleeName(call)
-	r, _ := utf8.DecodeRuneInString(name)
-	return name != "" && unicode.IsUpper(r)
+	switch fa.calleeAt(call.Func).Kind {
+	case CalleeVariant, CalleeConstructor:
+		return true
+	}
+	return false
 }
 
 // scopeNodes are the statements a's name is in scope over.
@@ -927,7 +912,7 @@ func (c *checker) handsOnAt(m ast.Node, sym *Symbol) bool {
 	case *ast.Binding:
 		return c.refersTo(v.Value, sym)
 	case *ast.Call:
-		return isConstructorCall(v) && c.callTakes(v, sym)
+		return c.fa.isConstructorCall(v) && c.callTakes(v, sym)
 	case *ast.ListLit:
 		return c.anyRefers(v.Operands(), sym)
 	case *ast.TupleLit:

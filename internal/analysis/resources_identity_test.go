@@ -262,3 +262,52 @@ end
 `,
 	}}
 }
+
+// A call builds a value, and so neither acquires nor is a use that hands
+// it on, when its callee names a variant or a type, by the declaration the
+// checker resolved it to: `Handle(raw)`, a distinct type's constructor,
+// acquires nothing. An impl function may be named in PascalCase; read by
+// its capital, `Lock.Take("a")` was taken for a constructor and the lock
+// it acquires went unreleased with no error.
+func TestResourceIdentity_ACapitalizedFunctionIsNoConstructor(t *testing.T) {
+	expectReleaseErrors(t, `struct Lock
+    name: String
+end
+
+impl Release for Lock
+    fn release(lock: Lock)
+        Lock.unlock(lock)
+    end
+end
+
+impl Lock
+    fn Take(name: String) -> Result<Lock, String>
+        Ok(Lock{name:})
+    end
+
+    fn unlock(lock: Lock)
+        _ = lock
+    end
+end
+
+type Handle Int
+
+impl Release for Handle
+    fn release(_h: Handle)
+        Unit
+    end
+end
+
+fn wrap(raw: Int) -> Int
+    h = Handle(raw)
+    Handle(n) = h
+    n
+end
+
+fn forgotten() -> Result<Unit, String>
+    lock = Lock.Take("a")?
+    _ = lock.name
+    Ok(Unit)
+end
+`, at(36, 5, "`lock` is never released; write `defer Lock.unlock(lock)` after it, or return it"))
+}
