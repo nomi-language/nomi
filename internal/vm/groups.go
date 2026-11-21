@@ -156,9 +156,14 @@ const (
 type packedTemp struct {
 	kind packKind
 	// tag is a fused Maybe's tag register, and result says the fused value
-	// is a Result rather than a Maybe.
-	tag    uint32
-	result bool
+	// is a Result rather than a Maybe. payload is the register its Some's or
+	// Ok's payload is in: a word or string register of its own, of type
+	// ptype, or the temporary's own reference register, which holds a None
+	// or an Err (maybefuse.go).
+	tag     uint32
+	result  bool
+	payload loc
+	ptype   *ir.ValType
 	// desc, parts and types are a split tuple's descriptor, its components'
 	// registers and their stored types, in component order.
 	desc  *rt.TypeDesc
@@ -183,15 +188,19 @@ func (fr *frame) readPacked(t ir.Temp) (any, error) {
 	p := &c.packed[t]
 	switch p.kind {
 	case packMaybe:
-		v := fr.stk.r[fr.rb+c.locs[t].reg()]
-		if v == nil {
-			break
-		}
 		if fr.stk.w[fr.wb+int(p.tag)] != 0 {
+			v := fr.boxLoc(p.payload, p.ptype)
+			if v == nil {
+				break
+			}
 			if p.result {
 				return okValue(v), nil
 			}
 			return some(v), nil
+		}
+		v := fr.stk.r[fr.rb+c.locs[t].reg()]
+		if v == nil {
+			break
 		}
 		return v, nil
 	case packTuple:

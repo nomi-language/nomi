@@ -527,7 +527,7 @@ func TestRtFuncs_ContextRowsConvertRtsContext(t *testing.T) {
 	if got, err := table["context.Context.inspect"](fr, []rt.Value{root}); err != nil || got != "<context>" {
 		t.Errorf("inspect(root) answered %#v, %v, want %q", got, err, "<context>")
 	}
-	at :=rt.InstantNow() + rt.Instant(time.Hour)
+	at := rt.InstantNow() + rt.Instant(time.Hour)
 	instantDesc := rt.NewDistinctDesc("instant.Instant", hostadapt.Slot(rt.SlotInt))
 	inst := instantDesc.New()
 	inst.W[0] = rt.IntWord(int64(at))

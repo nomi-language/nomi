@@ -27,6 +27,16 @@
 // the binding (spec §19 *How Nomi types project to Go*). The adapter still
 // narrows with a checked conversion, which a value the declared range
 // admits always passes.
+//
+// Each binding of at most hostadapt.MaxSlots operands, whose answer has at
+// most as many parts, gets a register form beside its adapter (regAdapter):
+// the same Go call over a hostadapt.Slots, an engine's registers as they
+// are. A scalar operand is read unboxed and narrowed to its Go type as the
+// adapter narrows it, an Int into an rt.Int without a box; any other goes
+// through the adapter's own conversion. The answer is written by the same
+// rule, a tuple's components and a Maybe's or a Result's payload each into
+// a slot, so the two forms answer and fail alike. Bind hands the form to
+// Env.AddRegs with its operands' and its answer's slot types.
 package hostgen
 
 import (

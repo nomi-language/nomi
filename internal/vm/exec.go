@@ -9,6 +9,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/rt"
 )
@@ -63,6 +64,9 @@ type regStack struct {
 	tb []any
 	ts []string
 	tr []any
+	// slots carry a crossing's operands into an adapter's register form,
+	// and its answer back (hostslots.go). The crossing clears them.
+	slots hostadapt.Slots
 	// frames are the activation records of this stack's activations, reused
 	// by depth on the stack: nf are in use. A frame is not allocated per
 	// call, because the recursion through loop and exec makes Go's escape
@@ -477,87 +481,120 @@ func bigValue(b *rt.BigInt) any {
 // writeField stores field f of rec into temporary t: a scalar slot straight
 // into a register of its bank, anything else boxed through write.
 func (fr *frame) writeField(t ir.Temp, rec *rt.Record, f *rt.FieldDesc) {
-	l := fr.c.locs[t]
-	switch l.bank() {
-	case bankW:
-		switch f.Type {
-		case rt.SlotInt:
-			w := rec.W[f.Slot]
-			i := fr.wb + l.reg()
-			fr.stk.w[i] = w
-			if w == rt.BigWord {
-				fr.stk.setWord(i, w, bigValue(rec.BigSlot(f.Slot)))
-			}
-			return
-		case rt.SlotFloat, rt.SlotBool, rt.SlotByte:
-			fr.stk.w[fr.wb+l.reg()] = rec.W[f.Slot]
-			return
+	var big *rt.BigInt
+	var w uint64
+	var s string
+	var r any
+	switch f.Type.Bank() {
+	case rt.BankWord:
+		w = rec.W[f.Slot]
+		if w == rt.BigWord && f.Type == rt.SlotInt {
+			big = rec.BigSlot(f.Slot)
 		}
-	case bankS:
-		if f.Type == rt.SlotString || f.Type == rt.SlotBytes {
-			fr.stk.s[fr.sb+l.reg()] = rec.S[f.Slot]
-			return
-		}
-	case bankR:
-		if f.Type == rt.SlotRef {
-			fr.stk.r[fr.rb+l.reg()] = rec.R[f.Slot]
-			return
-		}
+	case rt.BankStr:
+		s = rec.S[f.Slot]
+	default:
+		r = rec.R[f.Slot]
 	}
-	fr.write(t, rec.SlotValue(f))
+	fr.writeSlot(t, f.Type, w, big, s, r)
+}
+
+// writeSlot stores a value held as slot type st (its word and the big Int
+// beside it, its string, or its reference, by st's bank) into temporary t:
+// straight into a register of the same bank, anything else boxed through
+// write. A record's field (writeField) and a crossing's answer in slots
+// (hostSlots) arrive here.
+func (fr *frame) writeSlot(t ir.Temp, st rt.SlotType, w uint64, big *rt.BigInt, s string, r any) {
+	if (fr.c.packed == nil || fr.c.packed[t].kind == packNone) && fr.setLoc(fr.c.locs[t], st, w, big, s, r) {
+		return
+	}
+	fr.write(t, slotValue(st, w, big, s, r))
+}
+
+// slotValue is a value held as slot type st, boxed as the rt value of its
+// kind (rt.Record.SlotValue's rule).
+func slotValue(st rt.SlotType, w uint64, big *rt.BigInt, s string, r any) any {
+	switch st {
+	case rt.SlotInt:
+		if w == rt.BigWord && big != nil {
+			return big
+		}
+		return int64(w)
+	case rt.SlotFloat:
+		return math.Float64frombits(w)
+	case rt.SlotBool:
+		return w != 0
+	case rt.SlotByte:
+		return rt.Byte(w)
+	case rt.SlotString:
+		return s
+	case rt.SlotBytes:
+		return rt.Bytes(s)
+	}
+	return r
 }
 
 // fill writes temporary t into field f of a record under construction: a
 // scalar register straight into its slot, anything else boxed.
 func (fr *frame) fill(rec *rt.Record, f *rt.FieldDesc, t ir.Temp) error {
-	l := fr.c.locs[t]
-	switch f.Type {
-	case rt.SlotInt, rt.SlotFloat, rt.SlotBool, rt.SlotByte:
-		if l.bank() == bankW {
-			i := fr.wb + l.reg()
-			w := fr.stk.w[i]
-			rec.W[f.Slot] = w
-			if w == rt.BigWord && f.Type == rt.SlotInt {
-				if b, ok := fr.stk.b[i].(*rt.BigInt); ok {
-					rec.SetBigSlot(f.Slot, b)
-				}
-			}
-			return nil
-		}
-		v, err := fr.read(t)
-		if err != nil {
-			return err
-		}
-		w, big, ok := unboxWord(v)
-		if !ok {
-			return fmt.Errorf("vm: %s: field %q holds a scalar and %s is %T", fr.fn.Name(), f.Name, t, v)
-		}
+	w, big, s, r, err := fr.slotOf(t, f.Type)
+	if err != nil {
+		return fmt.Errorf("vm: %s: field %q %w", fr.fn.Name(), f.Name, err)
+	}
+	switch f.Type.Bank() {
+	case rt.BankWord:
 		rec.W[f.Slot] = w
-		if b, isBig := big.(*rt.BigInt); isBig {
-			rec.SetBigSlot(f.Slot, b)
+		if big != nil {
+			rec.SetBigSlot(f.Slot, big)
 		}
-	case rt.SlotString, rt.SlotBytes:
-		if l.bank() == bankS {
-			rec.S[f.Slot] = fr.stk.s[fr.sb+l.reg()]
-			return nil
-		}
-		v, err := fr.read(t)
-		if err != nil {
-			return err
-		}
-		s, ok := unboxStr(v)
-		if !ok {
-			return fmt.Errorf("vm: %s: field %q holds a string and %s is %T", fr.fn.Name(), f.Name, t, v)
-		}
+	case rt.BankStr:
 		rec.S[f.Slot] = s
 	default:
-		v, err := fr.read(t)
-		if err != nil {
-			return err
-		}
-		rec.R[f.Slot] = v
+		rec.R[f.Slot] = r
 	}
 	return nil
+}
+
+// slotOf is temporary t held as slot type st: its word and the big Int
+// beside it, its string, or its reference, by st's bank. A register of that
+// bank is read as it is; any other is boxed out and taken apart. A record's
+// field under construction (fill) and a crossing's operands in slots
+// (hostSlots) are read here.
+func (fr *frame) slotOf(t ir.Temp, st rt.SlotType) (w uint64, big *rt.BigInt, s string, r any, err error) {
+	l := fr.c.locs[t]
+	if fr.c.packed == nil || fr.c.packed[t].kind == packNone {
+		switch {
+		case l.bank() == bankW && st.Bank() == rt.BankWord:
+			i := fr.wb + l.reg()
+			w = fr.stk.w[i]
+			if w == rt.BigWord && st == rt.SlotInt {
+				big, _ = fr.stk.b[i].(*rt.BigInt)
+			}
+			return w, big, "", nil, nil
+		case l.bank() == bankS && st.Bank() == rt.BankStr:
+			return 0, nil, fr.stk.s[fr.sb+l.reg()], nil, nil
+		}
+	}
+	v, err := fr.read(t)
+	if err != nil {
+		return 0, nil, "", nil, err
+	}
+	switch st.Bank() {
+	case rt.BankWord:
+		w, b, ok := unboxWord(v)
+		if !ok {
+			return 0, nil, "", nil, slotMismatch(fmt.Sprintf("holds a scalar and %s is %T", t, v))
+		}
+		big, _ = b.(*rt.BigInt)
+		return w, big, "", nil, nil
+	case rt.BankStr:
+		s, ok := unboxStr(v)
+		if !ok {
+			return 0, nil, "", nil, slotMismatch(fmt.Sprintf("holds a string and %s is %T", t, v))
+		}
+		return 0, nil, s, nil, nil
+	}
+	return 0, nil, "", v, nil
 }
 
 // hostArgs is fr's scratch slice of n operands for one opHost crossing. Its
@@ -1765,6 +1802,25 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 
 		case opHost:
 			h := &c.hostCalls[d]
+			if h.regs != nil && !m.hooked {
+				// The adapter's register form: operands and answer in
+				// registers, nothing boxed (hostslots.go).
+				_, ran, herr := fr.callSlots(h)
+				w, s, r = stk.w[fr.wb:fr.wb+c.nW], stk.s[fr.sb:fr.sb+c.nS], stk.r[fr.rb:fr.rb+c.nR]
+				if herr != nil {
+					err = herr
+					goto failed
+				}
+				if ran {
+					fr.writeAnswer(h)
+					if fr.bad != nil {
+						err = fr.bad
+						goto failed
+					}
+					pc++
+					break
+				}
+			}
 			// The operands go in the activation record's scratch slice: a
 			// host reads its operands during the call and keeps none of the
 			// slice. A debug machine records them (debugtravel.go), so it
@@ -1811,8 +1867,11 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			// A crossing answering a Maybe its uses only take apart: the
 			// payload (or None) and the tag in registers (maybefuse.go).
 			h := &c.hostCalls[d]
-			err = m.hostMaybe(fr, h, c.locs[h.dst].reg(), int(code[pc+1]))
+			err = m.hostMaybe(fr, h, int(code[pc+1]))
 			w, s, r = stk.w[fr.wb:fr.wb+c.nW], stk.s[fr.sb:fr.sb+c.nS], stk.r[fr.rb:fr.rb+c.nR]
+			if err == nil && fr.bad != nil {
+				err = fr.bad
+			}
 			if err != nil {
 				goto failed
 			}
@@ -1822,14 +1881,26 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			pc += 3
 		case opProjM:
 			if w[code[pc+2]] != 0 {
-				x := r[code[pc+1]]
-				l := c.locs[d]
-				if l.bank() == bankR {
-					r[l.reg()] = x
-				} else if n, isInt := x.(int64); isInt && l.bank() == bankW && uint64(n) != rt.BigWord {
-					w[l.reg()] = uint64(n)
-				} else {
-					fr.write(ir.Temp(d), x)
+				// The payload's register, which is the fused temporary's own
+				// reference register for a payload kept boxed.
+				p := &c.packed[code[pc+1]]
+				src, l := p.payload, c.locs[d]
+				switch {
+				case src.bank() == bankW && l.bank() == bankW:
+					stk.setWord(fr.wb+l.reg(), w[src.reg()], stk.b[fr.wb+src.reg()])
+				case src.bank() == bankS && l.bank() == bankS:
+					s[l.reg()] = s[src.reg()]
+				case src.bank() != bankR:
+					fr.write(ir.Temp(d), fr.boxLoc(src, p.ptype))
+				default:
+					x := r[src.reg()]
+					if l.bank() == bankR {
+						r[l.reg()] = x
+					} else if n, isInt := x.(int64); isInt && l.bank() == bankW && uint64(n) != rt.BigWord {
+						w[l.reg()] = uint64(n)
+					} else {
+						fr.write(ir.Temp(d), x)
+					}
 				}
 			} else {
 				// A None: the handler reads the None value the register

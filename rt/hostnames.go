@@ -40,7 +40,7 @@ var hostTypeNames = map[reflect.Type]StdHostType{
 	reflect.TypeFor[CsvRecords]():     {"std/csv/host", "Records"},
 	reflect.TypeFor[XmlTokens]():      {"std/xml/host", "Tokens"},
 	reflect.TypeFor[BytesBuilder]():   {"std/bytes", "Builder"},
-	reflect.TypeFor[Regex]():        {"std/regex", "Regex"},
+	reflect.TypeFor[Regex]():          {"std/regex", "Regex"},
 	reflect.TypeFor[BoolTrue]():       {"std/bool", "True"},
 	reflect.TypeFor[BoolFalse]():      {"std/bool", "False"},
 }

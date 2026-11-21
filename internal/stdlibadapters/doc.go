@@ -21,6 +21,9 @@
 // (testdata/funcs.golden), the RtFuncs rows by
 // TestRtFuncs_AdaptersReproduceTheRecordedHosts (testdata/rtfuncs.golden) and
 // TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes (testdata/builtins.golden).
+// Each adapter's register form (hostadapt.Regs) is held to the adapter on
+// every argument set of the first two (sameRegs): the same failure, or the
+// same answer's parts.
 package stdlibadapters
 
 //go:generate go run ./gen

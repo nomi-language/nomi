@@ -125,11 +125,32 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 	}
 	b.d8 = rt.TupleDesc(rt.SlotInt, rt.SlotString, rt.SlotBool)
 	b.d9 = rt.TupleDesc(rt.SlotInt, rt.SlotString)
-	if env.AddParts != nil {
-		env.AddParts("ffx.attempt", b.fn5Parts)
-		env.AddParts("ffx.mirror", b.fn42Parts)
-		env.AddParts("ffx.nothing_or_fail", b.fn56Parts)
-		env.AddParts("ffx.run", b.fn66Parts)
+	if env.AddRegs != nil {
+		env.AddRegs("ffx.apply", hostadapt.Regs{Fn: b.fn1Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Carries: false})
+		env.AddRegs("ffx.attempt", hostadapt.Regs{Fn: b.fn5Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotInt}, Carries: true})
+		env.AddRegs("ffx.biggest", hostadapt.Regs{Fn: b.fn8Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotInt}, Carries: false})
+		env.AddRegs("ffx.box_value", hostadapt.Regs{Fn: b.fn10Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}, Carries: false})
+		env.AddRegs("ffx.check", hostadapt.Regs{Fn: b.fn12Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}, Carries: false})
+		env.AddRegs("ffx.echo", hostadapt.Regs{Fn: b.fn18Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("ffx.flip", hostadapt.Regs{Fn: b.fn36Regs, In: []rt.SlotType{rt.SlotByte}, Out: []rt.SlotType{rt.SlotByte}, Carries: false})
+		env.AddRegs("ffx.halve", hostadapt.Regs{Fn: b.fn39Regs, In: []rt.SlotType{rt.SlotFloat}, Out: []rt.SlotType{rt.SlotFloat}, Carries: false})
+		env.AddRegs("ffx.later", hostadapt.Regs{Fn: b.fn42Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("ffx.mirror", hostadapt.Regs{Fn: b.fn44Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: true})
+		env.AddRegs("ffx.narrow", hostadapt.Regs{Fn: b.fn46Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotInt, rt.SlotInt, rt.SlotInt, rt.SlotInt, rt.SlotInt, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Carries: false})
+		env.AddRegs("ffx.negate", hostadapt.Regs{Fn: b.fn55Regs, In: []rt.SlotType{rt.SlotBool}, Out: []rt.SlotType{rt.SlotBool}, Carries: false})
+		env.AddRegs("ffx.new_box", hostadapt.Regs{Fn: b.fn56Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("ffx.nothing", hostadapt.Regs{Fn: b.fn59Regs, In: []rt.SlotType{}, Out: []rt.SlotType{}, Carries: false})
+		env.AddRegs("ffx.nothing_or_fail", hostadapt.Regs{Fn: b.fn60Regs, In: []rt.SlotType{rt.SlotBool}, Out: []rt.SlotType{}, Carries: true})
+		env.AddRegs("ffx.octets", hostadapt.Regs{Fn: b.fn61Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}, Carries: false})
+		env.AddRegs("ffx.points", hostadapt.Regs{Fn: b.fn64Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("ffx.query", hostadapt.Regs{Fn: b.fn67Regs, In: []rt.SlotType{rt.SlotString, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("ffx.run", hostadapt.Regs{Fn: b.fn72Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{}, Carries: true})
+		env.AddRegs("ffx.shout", hostadapt.Regs{Fn: b.fn74Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}, Carries: false})
+		env.AddRegs("ffx.sizes", hostadapt.Regs{Fn: b.fn77Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("ffx.triple", hostadapt.Regs{Fn: b.fn81Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt, rt.SlotString, rt.SlotBool}, Carries: false})
+		env.AddRegs("ffx.triple_or_fail", hostadapt.Regs{Fn: b.fn82Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt, rt.SlotString}, Carries: true})
+		env.AddRegs("ffx.visit", hostadapt.Regs{Fn: b.fn83Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{}, Carries: false})
+		env.AddRegs("ffx.zero_time", hostadapt.Regs{Fn: b.fn85Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
 	}
 	return map[string]hostadapt.Func{
 		"ffx.apply":           b.fn1,
@@ -138,25 +159,25 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"ffx.box_value":       b.fn10,
 		"ffx.check":           b.fn12,
 		"ffx.echo":            b.fn18,
-		"ffx.flip":            b.fn35,
-		"ffx.halve":           b.fn38,
-		"ffx.later":           b.fn41,
-		"ffx.mirror":          b.fn42,
-		"ffx.narrow":          b.fn43,
-		"ffx.negate":          b.fn52,
-		"ffx.new_box":         b.fn53,
-		"ffx.nothing":         b.fn55,
-		"ffx.nothing_or_fail": b.fn56,
-		"ffx.octets":          b.fn57,
-		"ffx.points":          b.fn60,
-		"ffx.query":           b.fn62,
-		"ffx.run":             b.fn66,
-		"ffx.shout":           b.fn68,
-		"ffx.sizes":           b.fn71,
-		"ffx.triple":          b.fn74,
-		"ffx.triple_or_fail":  b.fn75,
-		"ffx.visit":           b.fn76,
-		"ffx.zero_time":       b.fn78,
+		"ffx.flip":            b.fn36,
+		"ffx.halve":           b.fn39,
+		"ffx.later":           b.fn42,
+		"ffx.mirror":          b.fn44,
+		"ffx.narrow":          b.fn46,
+		"ffx.negate":          b.fn55,
+		"ffx.new_box":         b.fn56,
+		"ffx.nothing":         b.fn59,
+		"ffx.nothing_or_fail": b.fn60,
+		"ffx.octets":          b.fn61,
+		"ffx.points":          b.fn64,
+		"ffx.query":           b.fn67,
+		"ffx.run":             b.fn72,
+		"ffx.shout":           b.fn74,
+		"ffx.sizes":           b.fn77,
+		"ffx.triple":          b.fn81,
+		"ffx.triple_or_fail":  b.fn82,
+		"ffx.visit":           b.fn83,
+		"ffx.zero_time":       b.fn85,
 	}, nil
 }
 
@@ -212,6 +233,22 @@ func (b *bound) fn1(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Returned("ffx.apply", err)
 	}
 	return v0, nil
+}
+
+// fn1Regs is ffx.apply over slots.
+func (b *bound) fn1Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.apply", &err)
+	a0, err := b.in2(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("ffx.apply", 0, "ffx.apply", "f", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("ffx.apply", 1, "ffx.apply", "x", err)
+	}
+	r0 := fixture.Apply(a0, a1)
+	s.SetInt64(0, int64(r0))
+	return true, nil
 }
 
 // in6 reads a (String) -> Result<Int, String> as Go func(string) (int64, error).
@@ -290,31 +327,23 @@ func (b *bound) fn5(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return ok, nil
 }
 
-// fn5Parts is ffx.attempt taken apart: the payload and true, or the record and false.
-func (b *bound) fn5Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn5Regs is ffx.attempt over slots.
+func (b *bound) fn5Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("ffx.attempt", &err)
-	if len(args) != 2 {
-		return nil, false, hostadapt.Arity("ffx.attempt", 2, len(args))
-	}
-	a0, err := b.in6(fr, args[0])
+	a0, err := b.in6(fr, s.R[0])
 	if err != nil {
-		return nil, false, hostadapt.Param("ffx.attempt", 0, "ffx.attempt", "f", err)
+		return false, hostadapt.Param("ffx.attempt", 0, "ffx.attempt", "f", err)
 	}
-	a1, err := b.in7(fr, args[1])
-	if err != nil {
-		return nil, false, hostadapt.Param("ffx.attempt", 1, "ffx.attempt", "s", err)
-	}
+	a1 := string(s.S[1])
 	r0, e := fixture.Attempt(a0, a1)
 	if e != nil {
 		rec := b.d0.NewVariant(1)
 		rec.S[0] = e.Error()
-		return rec, false, nil
+		s.R[0] = rec
+		return false, nil
 	}
-	v, err := b.out4(r0)
-	if err != nil {
-		return nil, false, hostadapt.Returned("ffx.attempt", err)
-	}
-	return v, true, nil
+	s.SetInt64(0, int64(r0))
+	return true, nil
 }
 
 // out9 builds a Int from Go uint64.
@@ -334,6 +363,14 @@ func (b *bound) fn8(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Returned("ffx.biggest", err)
 	}
 	return v0, nil
+}
+
+// fn8Regs is ffx.biggest over slots.
+func (b *bound) fn8Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.biggest", &err)
+	r0 := fixture.Biggest()
+	s.SetUint64(0, uint64(r0))
+	return true, nil
 }
 
 // in11 reads a Box as Go *fixture.Box.
@@ -365,6 +402,18 @@ func (b *bound) fn10(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Returned("ffx.box_value", err)
 	}
 	return v0, nil
+}
+
+// fn10Regs is ffx.box_value over slots.
+func (b *bound) fn10Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.box_value", &err)
+	a0, err := b.in11(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("ffx.box_value", 0, "ffx.box_value", "b", err)
+	}
+	r0 := fixture.BoxValue(a0)
+	s.SetInt64(0, int64(r0))
+	return true, nil
 }
 
 // out14 builds a Point from Go fixture.Point.
@@ -462,6 +511,22 @@ func (b *bound) fn12(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Returned("ffx.check", err)
 	}
 	return v0, nil
+}
+
+// fn12Regs is ffx.check over slots.
+func (b *bound) fn12Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.check", &err)
+	a0, err := b.in13(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("ffx.check", 0, "ffx.check", "f", err)
+	}
+	a1, err := b.in16(fr, s.R[1])
+	if err != nil {
+		return false, hostadapt.Param("ffx.check", 1, "ffx.check", "p", err)
+	}
+	r0 := fixture.Check(a0, a1)
+	s.W[0] = rt.BoolWord(bool(r0))
+	return true, nil
 }
 
 // in20 reads a Instant as Go time.Time.
@@ -747,8 +812,24 @@ func (b *bound) fn18(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// in36 reads a Byte as Go uint8.
-func (b *bound) in36(fr *rt.Frame, v rt.Value) (out uint8, err error) {
+// fn18Regs is ffx.echo over slots.
+func (b *bound) fn18Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.echo", &err)
+	a0, err := b.in19(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("ffx.echo", 0, "ffx.echo", "t", err)
+	}
+	r0 := fixture.Echo(a0)
+	w35, err := b.out24(r0)
+	if err != nil {
+		return false, hostadapt.Returned("ffx.echo", err)
+	}
+	s.R[0] = w35
+	return true, nil
+}
+
+// in37 reads a Byte as Go uint8.
+func (b *bound) in37(fr *rt.Frame, v rt.Value) (out uint8, err error) {
 	x, ok := v.(rt.Byte)
 	if !ok {
 		return out, hostadapt.Want("Byte", v)
@@ -756,31 +837,40 @@ func (b *bound) in36(fr *rt.Frame, v rt.Value) (out uint8, err error) {
 	return uint8(x), nil
 }
 
-// out37 builds a Byte from Go uint8.
-func (b *bound) out37(v uint8) (rt.Value, error) {
+// out38 builds a Byte from Go uint8.
+func (b *bound) out38(v uint8) (rt.Value, error) {
 	return rt.Byte(v), nil
 }
 
-// fn35 adapts ffx.flip: flip(b: Byte) -> Byte
-func (b *bound) fn35(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn36 adapts ffx.flip: flip(b: Byte) -> Byte
+func (b *bound) fn36(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.flip", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("ffx.flip", 1, len(args))
 	}
-	a0, err := b.in36(fr, args[0])
+	a0, err := b.in37(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("ffx.flip", 0, "ffx.flip", "b", err)
 	}
 	r0 := fixture.Flip(a0)
-	v0, err := b.out37(r0)
+	v0, err := b.out38(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("ffx.flip", err)
 	}
 	return v0, nil
 }
 
-// in39 reads a Float as Go float32.
-func (b *bound) in39(fr *rt.Frame, v rt.Value) (out float32, err error) {
+// fn36Regs is ffx.flip over slots.
+func (b *bound) fn36Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.flip", &err)
+	a0 := uint8(rt.WordByte(s.W[0]))
+	r0 := fixture.Flip(a0)
+	s.W[0] = rt.ByteWord(rt.Byte(r0))
+	return true, nil
+}
+
+// in40 reads a Float as Go float32.
+func (b *bound) in40(fr *rt.Frame, v rt.Value) (out float32, err error) {
 	x, ok := v.(float64)
 	if !ok {
 		return out, hostadapt.Want("Float", v)
@@ -788,31 +878,43 @@ func (b *bound) in39(fr *rt.Frame, v rt.Value) (out float32, err error) {
 	return hostadapt.ToFloat32[float32](x, "float32")
 }
 
-// out40 builds a Float from Go float32.
-func (b *bound) out40(v float32) (rt.Value, error) {
+// out41 builds a Float from Go float32.
+func (b *bound) out41(v float32) (rt.Value, error) {
 	return float64(v), nil
 }
 
-// fn38 adapts ffx.halve: halve(f: Float) -> Float
-func (b *bound) fn38(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn39 adapts ffx.halve: halve(f: Float) -> Float
+func (b *bound) fn39(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.halve", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("ffx.halve", 1, len(args))
 	}
-	a0, err := b.in39(fr, args[0])
+	a0, err := b.in40(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("ffx.halve", 0, "ffx.halve", "f", err)
 	}
 	r0 := fixture.Halve(a0)
-	v0, err := b.out40(r0)
+	v0, err := b.out41(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("ffx.halve", err)
 	}
 	return v0, nil
 }
 
-// fn41 adapts ffx.later: later(t: Instant, by: Duration) -> Instant
-func (b *bound) fn41(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn39Regs is ffx.halve over slots.
+func (b *bound) fn39Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.halve", &err)
+	a0, err := hostadapt.ToFloat32[float32](rt.WordFloat(s.W[0]), "float32")
+	if err != nil {
+		return false, hostadapt.Param("ffx.halve", 0, "ffx.halve", "f", err)
+	}
+	r0 := fixture.Halve(a0)
+	s.W[0] = rt.FloatWord(float64(r0))
+	return true, nil
+}
+
+// fn42 adapts ffx.later: later(t: Instant, by: Duration) -> Instant
+func (b *bound) fn42(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.later", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("ffx.later", 2, len(args))
@@ -833,8 +935,28 @@ func (b *bound) fn41(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn42 adapts ffx.mirror: mirror(p: Maybe<Point>) -> Maybe<Point>
-func (b *bound) fn42(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn42Regs is ffx.later over slots.
+func (b *bound) fn42Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.later", &err)
+	a0, err := b.in20(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("ffx.later", 0, "ffx.later", "t", err)
+	}
+	a1, err := b.in21(fr, s.R[1])
+	if err != nil {
+		return false, hostadapt.Param("ffx.later", 1, "ffx.later", "by", err)
+	}
+	r0 := fixture.Later(a0, a1)
+	w43, err := b.out25(r0)
+	if err != nil {
+		return false, hostadapt.Returned("ffx.later", err)
+	}
+	s.R[0] = w43
+	return true, nil
+}
+
+// fn44 adapts ffx.mirror: mirror(p: Maybe<Point>) -> Maybe<Point>
+func (b *bound) fn44(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.mirror", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("ffx.mirror", 1, len(args))
@@ -851,29 +973,28 @@ func (b *bound) fn42(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn42Parts is ffx.mirror taken apart: the payload and true, or the record and false.
-func (b *bound) fn42Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn44Regs is ffx.mirror over slots.
+func (b *bound) fn44Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("ffx.mirror", &err)
-	if len(args) != 1 {
-		return nil, false, hostadapt.Arity("ffx.mirror", 1, len(args))
-	}
-	a0, err := b.in23(fr, args[0])
+	a0, err := b.in23(fr, s.R[0])
 	if err != nil {
-		return nil, false, hostadapt.Param("ffx.mirror", 0, "ffx.mirror", "p", err)
+		return false, hostadapt.Param("ffx.mirror", 0, "ffx.mirror", "p", err)
 	}
 	r0 := fixture.Mirror(a0)
 	if r0 == nil {
-		return b.d5.NewVariant(1), false, nil
+		s.R[0] = b.d5.NewVariant(1)
+		return false, nil
 	}
-	v, err := b.out14(*r0)
+	w45, err := b.out14(*r0)
 	if err != nil {
-		return nil, false, hostadapt.Returned("ffx.mirror", err)
+		return false, hostadapt.Returned("ffx.mirror", err)
 	}
-	return v, true, nil
+	s.R[0] = w45
+	return true, nil
 }
 
-// in44 reads a Int as Go int8.
-func (b *bound) in44(fr *rt.Frame, v rt.Value) (out int8, err error) {
+// in47 reads a Int as Go int8.
+func (b *bound) in47(fr *rt.Frame, v rt.Value) (out int8, err error) {
 	if !rt.IsInt(v) {
 		return out, hostadapt.Want("Int", v)
 	}
@@ -881,8 +1002,8 @@ func (b *bound) in44(fr *rt.Frame, v rt.Value) (out int8, err error) {
 	return hostadapt.ToSigned[int8](x, "int8")
 }
 
-// in45 reads a Int as Go int16.
-func (b *bound) in45(fr *rt.Frame, v rt.Value) (out int16, err error) {
+// in48 reads a Int as Go int16.
+func (b *bound) in48(fr *rt.Frame, v rt.Value) (out int16, err error) {
 	if !rt.IsInt(v) {
 		return out, hostadapt.Want("Int", v)
 	}
@@ -890,8 +1011,8 @@ func (b *bound) in45(fr *rt.Frame, v rt.Value) (out int16, err error) {
 	return hostadapt.ToSigned[int16](x, "int16")
 }
 
-// in46 reads a Int as Go int32.
-func (b *bound) in46(fr *rt.Frame, v rt.Value) (out int32, err error) {
+// in49 reads a Int as Go int32.
+func (b *bound) in49(fr *rt.Frame, v rt.Value) (out int32, err error) {
 	if !rt.IsInt(v) {
 		return out, hostadapt.Want("Int", v)
 	}
@@ -899,8 +1020,8 @@ func (b *bound) in46(fr *rt.Frame, v rt.Value) (out int32, err error) {
 	return hostadapt.ToSigned[int32](x, "int32")
 }
 
-// in47 reads a Int as Go int.
-func (b *bound) in47(fr *rt.Frame, v rt.Value) (out int, err error) {
+// in50 reads a Int as Go int.
+func (b *bound) in50(fr *rt.Frame, v rt.Value) (out int, err error) {
 	if !rt.IsInt(v) {
 		return out, hostadapt.Want("Int", v)
 	}
@@ -908,8 +1029,8 @@ func (b *bound) in47(fr *rt.Frame, v rt.Value) (out int, err error) {
 	return hostadapt.ToSigned[int](x, "int")
 }
 
-// in48 reads a Int as Go uint.
-func (b *bound) in48(fr *rt.Frame, v rt.Value) (out uint, err error) {
+// in51 reads a Int as Go uint.
+func (b *bound) in51(fr *rt.Frame, v rt.Value) (out uint, err error) {
 	if !rt.IsInt(v) {
 		return out, hostadapt.Want("Int", v)
 	}
@@ -917,8 +1038,8 @@ func (b *bound) in48(fr *rt.Frame, v rt.Value) (out uint, err error) {
 	return hostadapt.ToUnsigned[uint](x, "uint")
 }
 
-// in49 reads a Int as Go uint16.
-func (b *bound) in49(fr *rt.Frame, v rt.Value) (out uint16, err error) {
+// in52 reads a Int as Go uint16.
+func (b *bound) in52(fr *rt.Frame, v rt.Value) (out uint16, err error) {
 	if !rt.IsInt(v) {
 		return out, hostadapt.Want("Int", v)
 	}
@@ -926,8 +1047,8 @@ func (b *bound) in49(fr *rt.Frame, v rt.Value) (out uint16, err error) {
 	return hostadapt.ToUnsigned[uint16](x, "uint16")
 }
 
-// in50 reads a Int as Go uint32.
-func (b *bound) in50(fr *rt.Frame, v rt.Value) (out uint32, err error) {
+// in53 reads a Int as Go uint32.
+func (b *bound) in53(fr *rt.Frame, v rt.Value) (out uint32, err error) {
 	if !rt.IsInt(v) {
 		return out, hostadapt.Want("Int", v)
 	}
@@ -935,8 +1056,8 @@ func (b *bound) in50(fr *rt.Frame, v rt.Value) (out uint32, err error) {
 	return hostadapt.ToUnsigned[uint32](x, "uint32")
 }
 
-// in51 reads a Int as Go uint64.
-func (b *bound) in51(fr *rt.Frame, v rt.Value) (out uint64, err error) {
+// in54 reads a Int as Go uint64.
+func (b *bound) in54(fr *rt.Frame, v rt.Value) (out uint64, err error) {
 	if !rt.IsInt(v) {
 		return out, hostadapt.Want("Int", v)
 	}
@@ -944,41 +1065,41 @@ func (b *bound) in51(fr *rt.Frame, v rt.Value) (out uint64, err error) {
 	return hostadapt.ToUnsigned[uint64](x, "uint64")
 }
 
-// fn43 adapts ffx.narrow: narrow(a: Int8, b: Int16, c: Int32, d: Int64, e: NonNegativeInt and Int64, f: Uint16, g: Uint32, h: NonNegativeInt and Int64) -> Int
-func (b *bound) fn43(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn46 adapts ffx.narrow: narrow(a: Int8, b: Int16, c: Int32, d: Int64, e: NonNegativeInt and Int64, f: Uint16, g: Uint32, h: NonNegativeInt and Int64) -> Int
+func (b *bound) fn46(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.narrow", &err)
 	if len(args) != 8 {
 		return nil, hostadapt.Arity("ffx.narrow", 8, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in47(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("ffx.narrow", 0, "ffx.narrow", "a", err)
 	}
-	a1, err := b.in45(fr, args[1])
+	a1, err := b.in48(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("ffx.narrow", 1, "ffx.narrow", "b", err)
 	}
-	a2, err := b.in46(fr, args[2])
+	a2, err := b.in49(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("ffx.narrow", 2, "ffx.narrow", "c", err)
 	}
-	a3, err := b.in47(fr, args[3])
+	a3, err := b.in50(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("ffx.narrow", 3, "ffx.narrow", "d", err)
 	}
-	a4, err := b.in48(fr, args[4])
+	a4, err := b.in51(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("ffx.narrow", 4, "ffx.narrow", "e", err)
 	}
-	a5, err := b.in49(fr, args[5])
+	a5, err := b.in52(fr, args[5])
 	if err != nil {
 		return nil, hostadapt.Param("ffx.narrow", 5, "ffx.narrow", "f", err)
 	}
-	a6, err := b.in50(fr, args[6])
+	a6, err := b.in53(fr, args[6])
 	if err != nil {
 		return nil, hostadapt.Param("ffx.narrow", 6, "ffx.narrow", "g", err)
 	}
-	a7, err := b.in51(fr, args[7])
+	a7, err := b.in54(fr, args[7])
 	if err != nil {
 		return nil, hostadapt.Param("ffx.narrow", 7, "ffx.narrow", "h", err)
 	}
@@ -990,8 +1111,48 @@ func (b *bound) fn43(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn52 adapts ffx.negate: negate(b: Bool) -> Bool
-func (b *bound) fn52(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn46Regs is ffx.narrow over slots.
+func (b *bound) fn46Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.narrow", &err)
+	a0, err := hostadapt.SlotSigned[int8](s, 0, "int8")
+	if err != nil {
+		return false, hostadapt.Param("ffx.narrow", 0, "ffx.narrow", "a", err)
+	}
+	a1, err := hostadapt.SlotSigned[int16](s, 1, "int16")
+	if err != nil {
+		return false, hostadapt.Param("ffx.narrow", 1, "ffx.narrow", "b", err)
+	}
+	a2, err := hostadapt.SlotSigned[int32](s, 2, "int32")
+	if err != nil {
+		return false, hostadapt.Param("ffx.narrow", 2, "ffx.narrow", "c", err)
+	}
+	a3, err := hostadapt.SlotSigned[int](s, 3, "int")
+	if err != nil {
+		return false, hostadapt.Param("ffx.narrow", 3, "ffx.narrow", "d", err)
+	}
+	a4, err := hostadapt.SlotUnsigned[uint](s, 4, "uint")
+	if err != nil {
+		return false, hostadapt.Param("ffx.narrow", 4, "ffx.narrow", "e", err)
+	}
+	a5, err := hostadapt.SlotUnsigned[uint16](s, 5, "uint16")
+	if err != nil {
+		return false, hostadapt.Param("ffx.narrow", 5, "ffx.narrow", "f", err)
+	}
+	a6, err := hostadapt.SlotUnsigned[uint32](s, 6, "uint32")
+	if err != nil {
+		return false, hostadapt.Param("ffx.narrow", 6, "ffx.narrow", "g", err)
+	}
+	a7, err := hostadapt.SlotUnsigned[uint64](s, 7, "uint64")
+	if err != nil {
+		return false, hostadapt.Param("ffx.narrow", 7, "ffx.narrow", "h", err)
+	}
+	r0 := fixture.Narrow(a0, a1, a2, a3, a4, a5, a6, a7)
+	s.SetInt64(0, int64(r0))
+	return true, nil
+}
+
+// fn55 adapts ffx.negate: negate(b: Bool) -> Bool
+func (b *bound) fn55(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.negate", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("ffx.negate", 1, len(args))
@@ -1008,13 +1169,22 @@ func (b *bound) fn52(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out54 builds a Box from Go *fixture.Box.
-func (b *bound) out54(v *fixture.Box) (rt.Value, error) {
+// fn55Regs is ffx.negate over slots.
+func (b *bound) fn55Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.negate", &err)
+	a0 := bool(rt.WordBool(s.W[0]))
+	r0 := fixture.Negate(a0)
+	s.W[0] = rt.BoolWord(bool(r0))
+	return true, nil
+}
+
+// out57 builds a Box from Go *fixture.Box.
+func (b *bound) out57(v *fixture.Box) (rt.Value, error) {
 	return rt.HostHandle{TypeName: "ffx.Box", Value: v}, nil
 }
 
-// fn53 adapts ffx.new_box: new_box(n: Int64) -> Box
-func (b *bound) fn53(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn56 adapts ffx.new_box: new_box(n: Int64) -> Box
+func (b *bound) fn56(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.new_box", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("ffx.new_box", 1, len(args))
@@ -1024,15 +1194,31 @@ func (b *bound) fn53(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("ffx.new_box", 0, "ffx.new_box", "n", err)
 	}
 	r0 := fixture.NewBox(a0)
-	v0, err := b.out54(r0)
+	v0, err := b.out57(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("ffx.new_box", err)
 	}
 	return v0, nil
 }
 
-// fn55 adapts ffx.nothing: nothing() -> Unit
-func (b *bound) fn55(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn56Regs is ffx.new_box over slots.
+func (b *bound) fn56Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.new_box", &err)
+	a0, err := hostadapt.SlotSigned[int64](s, 0, "int64")
+	if err != nil {
+		return false, hostadapt.Param("ffx.new_box", 0, "ffx.new_box", "n", err)
+	}
+	r0 := fixture.NewBox(a0)
+	w58, err := b.out57(r0)
+	if err != nil {
+		return false, hostadapt.Returned("ffx.new_box", err)
+	}
+	s.R[0] = w58
+	return true, nil
+}
+
+// fn59 adapts ffx.nothing: nothing() -> Unit
+func (b *bound) fn59(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.nothing", &err)
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("ffx.nothing", 0, len(args))
@@ -1041,8 +1227,15 @@ func (b *bound) fn55(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return rt.Unit{}, nil
 }
 
-// fn56 adapts ffx.nothing_or_fail: nothing_or_fail(fail: Bool) -> Result<Unit, String>
-func (b *bound) fn56(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn59Regs is ffx.nothing over slots.
+func (b *bound) fn59Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.nothing", &err)
+	fixture.Nothing()
+	return true, nil
+}
+
+// fn60 adapts ffx.nothing_or_fail: nothing_or_fail(fail: Bool) -> Result<Unit, String>
+func (b *bound) fn60(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.nothing_or_fail", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("ffx.nothing_or_fail", 1, len(args))
@@ -1062,27 +1255,22 @@ func (b *bound) fn56(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return ok, nil
 }
 
-// fn56Parts is ffx.nothing_or_fail taken apart: the payload and true, or the record and false.
-func (b *bound) fn56Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn60Regs is ffx.nothing_or_fail over slots.
+func (b *bound) fn60Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("ffx.nothing_or_fail", &err)
-	if len(args) != 1 {
-		return nil, false, hostadapt.Arity("ffx.nothing_or_fail", 1, len(args))
-	}
-	a0, err := b.in15(fr, args[0])
-	if err != nil {
-		return nil, false, hostadapt.Param("ffx.nothing_or_fail", 0, "ffx.nothing_or_fail", "fail", err)
-	}
+	a0 := bool(rt.WordBool(s.W[0]))
 	e := fixture.NothingOrFail(a0)
 	if e != nil {
 		rec := b.d6.NewVariant(1)
 		rec.S[0] = e.Error()
-		return rec, false, nil
+		s.R[0] = rec
+		return false, nil
 	}
-	return rt.Unit{}, true, nil
+	return true, nil
 }
 
-// in58 reads a Bytes as Go []fixture.MyByte.
-func (b *bound) in58(fr *rt.Frame, v rt.Value) (out []fixture.MyByte, err error) {
+// in62 reads a Bytes as Go []fixture.MyByte.
+func (b *bound) in62(fr *rt.Frame, v rt.Value) (out []fixture.MyByte, err error) {
 	x, ok := v.(rt.Bytes)
 	if !ok {
 		return out, hostadapt.Want("Bytes", v)
@@ -1096,8 +1284,8 @@ func (b *bound) in58(fr *rt.Frame, v rt.Value) (out []fixture.MyByte, err error)
 	}(), nil
 }
 
-// out59 builds a Bytes from Go []fixture.MyByte.
-func (b *bound) out59(v []fixture.MyByte) (rt.Value, error) {
+// out63 builds a Bytes from Go []fixture.MyByte.
+func (b *bound) out63(v []fixture.MyByte) (rt.Value, error) {
 	return func() rt.Bytes {
 		out := make([]byte, len(v))
 		for i := range len(v) {
@@ -1107,26 +1295,47 @@ func (b *bound) out59(v []fixture.MyByte) (rt.Value, error) {
 	}(), nil
 }
 
-// fn57 adapts ffx.octets: octets(b: Bytes) -> Bytes
-func (b *bound) fn57(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn61 adapts ffx.octets: octets(b: Bytes) -> Bytes
+func (b *bound) fn61(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.octets", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("ffx.octets", 1, len(args))
 	}
-	a0, err := b.in58(fr, args[0])
+	a0, err := b.in62(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("ffx.octets", 0, "ffx.octets", "b", err)
 	}
 	r0 := fixture.Octets(a0)
-	v0, err := b.out59(r0)
+	v0, err := b.out63(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("ffx.octets", err)
 	}
 	return v0, nil
 }
 
-// out61 builds a List<Point> from Go []fixture.Point.
-func (b *bound) out61(v []fixture.Point) (rt.Value, error) {
+// fn61Regs is ffx.octets over slots.
+func (b *bound) fn61Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.octets", &err)
+	a0 := func() []fixture.MyByte {
+		out := make([]fixture.MyByte, len(rt.Bytes(s.S[0])))
+		for i := range len(rt.Bytes(s.S[0])) {
+			out[i] = fixture.MyByte(rt.Bytes(s.S[0])[i])
+		}
+		return out
+	}()
+	r0 := fixture.Octets(a0)
+	s.S[0] = string(func() rt.Bytes {
+		out := make([]byte, len(r0))
+		for i := range len(r0) {
+			out[i] = byte(r0[i])
+		}
+		return rt.Bytes(out)
+	}())
+	return true, nil
+}
+
+// out65 builds a List<Point> from Go []fixture.Point.
+func (b *bound) out65(v []fixture.Point) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
 		x, err := b.out14(v[i])
@@ -1138,8 +1347,8 @@ func (b *bound) out61(v []fixture.Point) (rt.Value, error) {
 	return xs, nil
 }
 
-// fn60 adapts ffx.points: points(n: Int64) -> List<Point>
-func (b *bound) fn60(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn64 adapts ffx.points: points(n: Int64) -> List<Point>
+func (b *bound) fn64(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.points", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("ffx.points", 1, len(args))
@@ -1149,15 +1358,31 @@ func (b *bound) fn60(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("ffx.points", 0, "ffx.points", "n", err)
 	}
 	r0 := fixture.Points(a0)
-	v0, err := b.out61(r0)
+	v0, err := b.out65(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("ffx.points", err)
 	}
 	return v0, nil
 }
 
-// out64 builds a Map<String, List<String>> from Go map[string][]string.
-func (b *bound) out64(v map[string][]string) (rt.Value, error) {
+// fn64Regs is ffx.points over slots.
+func (b *bound) fn64Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.points", &err)
+	a0, err := hostadapt.SlotSigned[int64](s, 0, "int64")
+	if err != nil {
+		return false, hostadapt.Param("ffx.points", 0, "ffx.points", "n", err)
+	}
+	r0 := fixture.Points(a0)
+	w66, err := b.out65(r0)
+	if err != nil {
+		return false, hostadapt.Returned("ffx.points", err)
+	}
+	s.R[0] = w66
+	return true, nil
+}
+
+// out69 builds a Map<String, List<String>> from Go map[string][]string.
+func (b *bound) out69(v map[string][]string) (rt.Value, error) {
 	conv := make([]rt.MapEntry[any, any], 0, len(v))
 	for _, e := range hostadapt.SortedEntries(v) {
 		gk, gv := e.Key, e.Val
@@ -1174,20 +1399,20 @@ func (b *bound) out64(v map[string][]string) (rt.Value, error) {
 	return rt.MapOf(rt.Hash, rt.Equal, conv), nil
 }
 
-// out63 builds a Query from Go fixture.Query.
-func (b *bound) out63(v fixture.Query) (rt.Value, error) {
+// out68 builds a Query from Go fixture.Query.
+func (b *bound) out68(v fixture.Query) (rt.Value, error) {
 	r := b.d7.New()
 	r.S[0] = string(v.Path)
-	w65, err := b.out64(v.Params)
+	w70, err := b.out69(v.Params)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "params", err)
 	}
-	r.R[0] = w65
+	r.R[0] = w70
 	return r, nil
 }
 
-// fn62 adapts ffx.query: query(path: String, words: List<String>) -> Query
-func (b *bound) fn62(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn67 adapts ffx.query: query(path: String, words: List<String>) -> Query
+func (b *bound) fn67(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.query", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("ffx.query", 2, len(args))
@@ -1201,15 +1426,32 @@ func (b *bound) fn62(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("ffx.query", 1, "ffx.query", "words", err)
 	}
 	r0 := fixture.MakeQuery(a0, a1)
-	v0, err := b.out63(r0)
+	v0, err := b.out68(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("ffx.query", err)
 	}
 	return v0, nil
 }
 
-// in67 reads a () -> Result<Unit, String> as Go func() error.
-func (b *bound) in67(fr *rt.Frame, v rt.Value) (out func() error, err error) {
+// fn67Regs is ffx.query over slots.
+func (b *bound) fn67Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.query", &err)
+	a0 := string(s.S[0])
+	a1, err := b.in22(fr, s.R[1])
+	if err != nil {
+		return false, hostadapt.Param("ffx.query", 1, "ffx.query", "words", err)
+	}
+	r0 := fixture.MakeQuery(a0, a1)
+	w71, err := b.out68(r0)
+	if err != nil {
+		return false, hostadapt.Returned("ffx.query", err)
+	}
+	s.R[0] = w71
+	return true, nil
+}
+
+// in73 reads a () -> Result<Unit, String> as Go func() error.
+func (b *bound) in73(fr *rt.Frame, v rt.Value) (out func() error, err error) {
 	if v == nil {
 		return out, fmt.Errorf("expected a function, got nil")
 	}
@@ -1236,13 +1478,13 @@ func (b *bound) in67(fr *rt.Frame, v rt.Value) (out func() error, err error) {
 	}, nil
 }
 
-// fn66 adapts ffx.run: run(f: () -> Result<Unit, String>) -> Result<Unit, String>
-func (b *bound) fn66(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn72 adapts ffx.run: run(f: () -> Result<Unit, String>) -> Result<Unit, String>
+func (b *bound) fn72(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.run", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("ffx.run", 1, len(args))
 	}
-	a0, err := b.in67(fr, args[0])
+	a0, err := b.in73(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("ffx.run", 0, "ffx.run", "f", err)
 	}
@@ -1257,27 +1499,25 @@ func (b *bound) fn66(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return ok, nil
 }
 
-// fn66Parts is ffx.run taken apart: the payload and true, or the record and false.
-func (b *bound) fn66Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn72Regs is ffx.run over slots.
+func (b *bound) fn72Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("ffx.run", &err)
-	if len(args) != 1 {
-		return nil, false, hostadapt.Arity("ffx.run", 1, len(args))
-	}
-	a0, err := b.in67(fr, args[0])
+	a0, err := b.in73(fr, s.R[0])
 	if err != nil {
-		return nil, false, hostadapt.Param("ffx.run", 0, "ffx.run", "f", err)
+		return false, hostadapt.Param("ffx.run", 0, "ffx.run", "f", err)
 	}
 	e := fixture.Run(a0)
 	if e != nil {
 		rec := b.d6.NewVariant(1)
 		rec.S[0] = e.Error()
-		return rec, false, nil
+		s.R[0] = rec
+		return false, nil
 	}
-	return rt.Unit{}, true, nil
+	return true, nil
 }
 
-// in69 reads a String as Go fixture.Label.
-func (b *bound) in69(fr *rt.Frame, v rt.Value) (out fixture.Label, err error) {
+// in75 reads a String as Go fixture.Label.
+func (b *bound) in75(fr *rt.Frame, v rt.Value) (out fixture.Label, err error) {
 	x, ok := v.(string)
 	if !ok {
 		return out, hostadapt.Want("String", v)
@@ -1285,31 +1525,40 @@ func (b *bound) in69(fr *rt.Frame, v rt.Value) (out fixture.Label, err error) {
 	return fixture.Label(x), nil
 }
 
-// out70 builds a String from Go fixture.Label.
-func (b *bound) out70(v fixture.Label) (rt.Value, error) {
+// out76 builds a String from Go fixture.Label.
+func (b *bound) out76(v fixture.Label) (rt.Value, error) {
 	return string(v), nil
 }
 
-// fn68 adapts ffx.shout: shout(s: String) -> String
-func (b *bound) fn68(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn74 adapts ffx.shout: shout(s: String) -> String
+func (b *bound) fn74(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.shout", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("ffx.shout", 1, len(args))
 	}
-	a0, err := b.in69(fr, args[0])
+	a0, err := b.in75(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("ffx.shout", 0, "ffx.shout", "s", err)
 	}
 	r0 := fixture.Shout(a0)
-	v0, err := b.out70(r0)
+	v0, err := b.out76(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("ffx.shout", err)
 	}
 	return v0, nil
 }
 
-// in72 reads a Map<String, List<String>> as Go map[string][]string.
-func (b *bound) in72(fr *rt.Frame, v rt.Value) (out map[string][]string, err error) {
+// fn74Regs is ffx.shout over slots.
+func (b *bound) fn74Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.shout", &err)
+	a0 := fixture.Label(s.S[0])
+	r0 := fixture.Shout(a0)
+	s.S[0] = string(r0)
+	return true, nil
+}
+
+// in78 reads a Map<String, List<String>> as Go map[string][]string.
+func (b *bound) in78(fr *rt.Frame, v rt.Value) (out map[string][]string, err error) {
 	m, ok := v.(rt.Map[any, any])
 	if !ok {
 		return out, hostadapt.Want("Map<String, List<String>>", v)
@@ -1330,8 +1579,8 @@ func (b *bound) in72(fr *rt.Frame, v rt.Value) (out map[string][]string, err err
 	return out, nil
 }
 
-// out73 builds a Map<String, Int> from Go map[string]int64.
-func (b *bound) out73(v map[string]int64) (rt.Value, error) {
+// out79 builds a Map<String, Int> from Go map[string]int64.
+func (b *bound) out79(v map[string]int64) (rt.Value, error) {
 	conv := make([]rt.MapEntry[any, any], 0, len(v))
 	for _, e := range hostadapt.SortedEntries(v) {
 		gk, gv := e.Key, e.Val
@@ -1348,26 +1597,42 @@ func (b *bound) out73(v map[string]int64) (rt.Value, error) {
 	return rt.MapOf(rt.Hash, rt.Equal, conv), nil
 }
 
-// fn71 adapts ffx.sizes: sizes(m: Map<String, List<String>>) -> Map<String, Int>
-func (b *bound) fn71(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn77 adapts ffx.sizes: sizes(m: Map<String, List<String>>) -> Map<String, Int>
+func (b *bound) fn77(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.sizes", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("ffx.sizes", 1, len(args))
 	}
-	a0, err := b.in72(fr, args[0])
+	a0, err := b.in78(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("ffx.sizes", 0, "ffx.sizes", "m", err)
 	}
 	r0 := fixture.Sizes(a0)
-	v0, err := b.out73(r0)
+	v0, err := b.out79(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("ffx.sizes", err)
 	}
 	return v0, nil
 }
 
-// fn74 adapts ffx.triple: triple(n: Int64) -> (Int, String, Bool)
-func (b *bound) fn74(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn77Regs is ffx.sizes over slots.
+func (b *bound) fn77Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.sizes", &err)
+	a0, err := b.in78(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("ffx.sizes", 0, "ffx.sizes", "m", err)
+	}
+	r0 := fixture.Sizes(a0)
+	w80, err := b.out79(r0)
+	if err != nil {
+		return false, hostadapt.Returned("ffx.sizes", err)
+	}
+	s.R[0] = w80
+	return true, nil
+}
+
+// fn81 adapts ffx.triple: triple(n: Int64) -> (Int, String, Bool)
+func (b *bound) fn81(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.triple", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("ffx.triple", 1, len(args))
@@ -1384,8 +1649,22 @@ func (b *bound) fn74(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return tup, nil
 }
 
-// fn75 adapts ffx.triple_or_fail: triple_or_fail(n: Int64) -> Result<(Int, String), String>
-func (b *bound) fn75(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn81Regs is ffx.triple over slots.
+func (b *bound) fn81Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.triple", &err)
+	a0, err := hostadapt.SlotSigned[int64](s, 0, "int64")
+	if err != nil {
+		return false, hostadapt.Param("ffx.triple", 0, "ffx.triple", "n", err)
+	}
+	r0, r1, r2 := fixture.Triple(a0)
+	s.SetInt64(0, int64(r0))
+	s.S[1] = string(r1)
+	s.W[2] = rt.BoolWord(bool(r2))
+	return true, nil
+}
+
+// fn82 adapts ffx.triple_or_fail: triple_or_fail(n: Int64) -> Result<(Int, String), String>
+func (b *bound) fn82(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.triple_or_fail", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("ffx.triple_or_fail", 1, len(args))
@@ -1408,8 +1687,27 @@ func (b *bound) fn75(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return ok, nil
 }
 
-// in77 reads a (Int) -> Unit as Go func(int64).
-func (b *bound) in77(fr *rt.Frame, v rt.Value) (out func(int64), err error) {
+// fn82Regs is ffx.triple_or_fail over slots.
+func (b *bound) fn82Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.triple_or_fail", &err)
+	a0, err := hostadapt.SlotSigned[int64](s, 0, "int64")
+	if err != nil {
+		return false, hostadapt.Param("ffx.triple_or_fail", 0, "ffx.triple_or_fail", "n", err)
+	}
+	r0, r1, e := fixture.TripleOrFail(a0)
+	if e != nil {
+		rec := b.d6.NewVariant(1)
+		rec.S[0] = e.Error()
+		s.R[0] = rec
+		return false, nil
+	}
+	s.SetInt64(0, int64(r0))
+	s.S[1] = string(r1)
+	return true, nil
+}
+
+// in84 reads a (Int) -> Unit as Go func(int64).
+func (b *bound) in84(fr *rt.Frame, v rt.Value) (out func(int64), err error) {
 	if v == nil {
 		return out, fmt.Errorf("expected a function, got nil")
 	}
@@ -1422,13 +1720,13 @@ func (b *bound) in77(fr *rt.Frame, v rt.Value) (out func(int64), err error) {
 	}, nil
 }
 
-// fn76 adapts ffx.visit: visit(f: (Int) -> Unit, n: Int64) -> Unit
-func (b *bound) fn76(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn83 adapts ffx.visit: visit(f: (Int) -> Unit, n: Int64) -> Unit
+func (b *bound) fn83(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.visit", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("ffx.visit", 2, len(args))
 	}
-	a0, err := b.in77(fr, args[0])
+	a0, err := b.in84(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("ffx.visit", 0, "ffx.visit", "f", err)
 	}
@@ -1440,8 +1738,23 @@ func (b *bound) fn76(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return rt.Unit{}, nil
 }
 
-// fn78 adapts ffx.zero_time: zero_time() -> Instant
-func (b *bound) fn78(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn83Regs is ffx.visit over slots.
+func (b *bound) fn83Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.visit", &err)
+	a0, err := b.in84(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("ffx.visit", 0, "ffx.visit", "f", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("ffx.visit", 1, "ffx.visit", "n", err)
+	}
+	fixture.Visit(a0, a1)
+	return true, nil
+}
+
+// fn85 adapts ffx.zero_time: zero_time() -> Instant
+func (b *bound) fn85(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("ffx.zero_time", &err)
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("ffx.zero_time", 0, len(args))
@@ -1452,4 +1765,16 @@ func (b *bound) fn78(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Returned("ffx.zero_time", err)
 	}
 	return v0, nil
+}
+
+// fn85Regs is ffx.zero_time over slots.
+func (b *bound) fn85Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("ffx.zero_time", &err)
+	r0 := fixture.ZeroTime()
+	w86, err := b.out25(r0)
+	if err != nil {
+		return false, hostadapt.Returned("ffx.zero_time", err)
+	}
+	s.R[0] = w86
+	return true, nil
 }
