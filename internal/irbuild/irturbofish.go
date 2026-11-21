@@ -34,11 +34,12 @@ func (bl *irScalarBuilder) turbofishOnInterface(t *ast.Call) bool {
 // type argument, which is what selects the impl
 // (`FromJson.from_json<Int>(json)` declares Self only in its result): a
 // scalar's or a declared type's impl, or a generic std container's
-// instantiated at the argument's components (stdKindQualCall). A type
-// argument none of those answers declines. The caller has asked
-// turbofishOnInterface.
-func (bl *irScalarBuilder) turbofishDispatch(t *ast.Call) (ir.Temp, kind, bool, bool) {
-	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
+// instantiated at the argument's components (stdKindQualCall). At a
+// scalar, handled is false: the call is lowered as written, planned from
+// its record, which names the scalar's impl. A type argument none of
+// those answers declines. The caller has asked turbofishOnInterface.
+func (bl *irScalarBuilder) turbofishDispatch(t *ast.Call) (ir.Temp, kind, bool, bool, bool) {
+	no := func() (ir.Temp, kind, bool, bool, bool) { return ir.NoTemp, kindInvalid, false, false, true }
 	if len(t.TypeArgs) != 1 {
 		return no()
 	}
@@ -47,7 +48,10 @@ func (bl *irScalarBuilder) turbofishDispatch(t *ast.Call) (ir.Temp, kind, bool, 
 	if k := bl.g.typeOf(t.TypeArgs[0]); k != kindInvalid {
 		// The checker's type of the argument is the type the call is for.
 		if v, rk, mobile, ok, handled := bl.stdKindQualCall(t, k, bl.g.checkerTypeArg(bl.g.calleeOf(t).For), fa.Field.Name); handled {
-			return v, rk, mobile, ok
+			return v, rk, mobile, ok, true
+		}
+		if irScalarLeafKind(k) {
+			return ir.NoTemp, kindInvalid, false, false, false
 		}
 	}
 	return no()
@@ -70,9 +74,9 @@ func (bl *irScalarBuilder) returnSelfDispatch(t *ast.Call) (ir.Temp, kind, bool,
 	if !isType {
 		return no()
 	}
-	// The interface spelling only: stdKindQualCall re-lowers the call with
-	// the solved type as its owner at the same position, and that call must
-	// not come back here.
+	// The interface spelling only: stdKindQualCall lowers the call at the
+	// solved type, and a call qualified with that type does not come back
+	// here.
 	owner := bl.g.srcFA().References[analysis.Pos{Line: ti.Line, Col: ti.Col}]
 	if owner == nil || owner.Kind != analysis.SymbolInterface || owner.Name != ti.Name {
 		return no()

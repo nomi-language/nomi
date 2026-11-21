@@ -61,7 +61,9 @@ const (
 	viaIfaceContainer     callRoute = "typeQualCall, ifaceContainerCall: an interface's container impl by the owner's spelling"
 	viaStdRecvOwnerRecord callRoute = "typeQualCall, stdRecvOwnerPlan: the program's function the record names"
 	viaStdRecvOwner       callRoute = "typeQualCall, stdRecvOwnerPlan: the program's impl over a std container by the owner's spelling"
-	viaStdIfaceDefault    callRoute = "typeQualCall, stdIfaceDefaultCall: a std interface's default by the owner's spelling"
+	// The std interface default a call's record names
+	// (recordedStdDefault).
+	viaStdIfaceDefault callRoute = "typeQualCall, stdIfaceDefaultCall: the std interface default the record names"
 
 	// stdPick choosing among several std overloads by the operands' kinds
 	// in stdIfacePlan, the one call route that still picks.
@@ -86,7 +88,7 @@ var callRoutes = map[callRoute]bool{
 	viaIfaceContainer:     true,
 	viaStdRecvOwnerRecord: false,
 	viaStdRecvOwner:       true,
-	viaStdIfaceDefault:    true,
+	viaStdIfaceDefault:    false,
 	viaPickStdIface:       true,
 }
 

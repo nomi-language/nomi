@@ -225,7 +225,9 @@ func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, ifac
 		// program), whatever this file binds the spelling to.
 		d, isIface = bl.g.solvedIface(std.Module, std.Name)
 	} else {
-		d, isIface = bl.g.ifaceNamed(iface)
+		// A program's interface the record names, by its declaration.
+		d = bl.g.recordedIface(t)
+		isIface = d != nil
 	}
 	if isIface && d != nil && bl.g.stdInstCur == nil && !bl.g.stdCases {
 		// A program's interface is dispatched through its own table. A std
@@ -473,11 +475,11 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 			// file declares a type or interface of that name, the bare
 			// name is that declaration, so the call is resolved from the
 			// interface's own.
-			if !bl.g.stdOwnerUnshadowed(owner) {
+			if bl.g.stdNameTaken(owner) {
 				return bl.stdModuleIfaceCall(t, mod, owner, method)
 			}
 		} else if mod != "" {
-			if v, rk, mobile, ok, handled := bl.stdModuleOwnerCall(t, mod, owner, method, bl.g.stdOwnerUnshadowed(owner)); handled {
+			if v, rk, mobile, ok, handled := bl.stdModuleOwnerCall(t, mod, owner, method, !bl.g.stdNameTaken(owner)); handled {
 				return v, rk, mobile, ok
 			}
 			// `lists.List.first(xs)`, `iter.Iter.find(xs, f)`: an operation
@@ -490,7 +492,7 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 	if isType {
 		return bl.typeQualCall(t, ti, method)
 	}
-	bl.qualPreResolve(nil, obj, false, fa.Field)
+	bl.qualPreResolve(t, obj, false, fa.Field)
 	if bl.qualBare == nil {
 		bl.qualBare = bl.checkedBareOperands(t)
 	}
@@ -565,7 +567,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	case routeContextValue:
 		return bl.contextValueCall(t, method)
 	}
-	bl.qualPreResolve(ti, nil, true, nil)
+	bl.qualPreResolve(t, nil, true, nil)
 	if v, rk, mobile, ok, handled := bl.interfaceCall(t); handled {
 		// An operator interface's function, by the record's form
 		// (ifacecall.go).
@@ -591,7 +593,12 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 			if v, rk, mobile, ok, handled := bl.stdKindQualCall(t, k, kt, method); handled {
 				return v, rk, mobile, ok
 			}
-			return no()
+			if !irScalarLeafKind(k) {
+				return no()
+			}
+			// At a scalar the call is planned by the routes below from
+			// its record at the instance, and routed as a call qualified
+			// with the scalar is (qualRoute).
 		}
 	}
 	if v, rk, mobile, ok, handled := bl.stdGenericQualCall(t, method); handled {
@@ -679,7 +686,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		// `Int.min(3, 4)`, `Comparable.min(v, w)`: a std interface's
 		// default that no impl of the receiver writes, instantiated in its
 		// declaring module (stdifacedefault.go).
-		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultCall(t, args, ti.Name, method); handled {
+		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultCall(t, args); handled {
 			bl.g.noteCallRoute(t, viaStdIfaceDefault)
 			return v, rk, mobile, ok
 		}
@@ -718,14 +725,15 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	return bl.qualEmit(t, args, plan)
 }
 
-// qualPreResolve resolves the qualifier before the arguments are lowered.
-// Resolving a sibling file's interface or `fn` (the one field, the call's
-// member, names) imports the kinds its signature names, in the order it
-// happens, so they are imported before any argument needs them.
-func (bl *irScalarBuilder) qualPreResolve(ti *ast.TypeIdent, obj *ast.Ident, isType bool, field *ast.Ident) {
+// qualPreResolve resolves the qualifier of the call t before the arguments
+// are lowered. Resolving a sibling file's interface (the one the record
+// says t is qualified with, recordedIface) or `fn` (the one field, the
+// call's member, names) imports the kinds its signature names, in the
+// order it happens, so they are imported before any argument needs them.
+func (bl *irScalarBuilder) qualPreResolve(t *ast.Call, obj *ast.Ident, isType bool, field *ast.Ident) {
 	g := bl.g
 	if isType {
-		g.ifaceNamed(ti.Name)
+		g.recordedIface(t)
 		return
 	}
 	if g.files == nil || bl.namesLocal(obj) {
@@ -1748,7 +1756,7 @@ func (bl *irScalarBuilder) stdModuleIfaceCall(t *ast.Call, mod, iface, method st
 		// A default no impl of the receiver writes
 		// (`json.ToJson.to_json_field(s)`): the interface's own, which the
 		// call's record names whatever this file binds the name to.
-		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultCall(t, args, iface, method); handled {
+		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultCall(t, args); handled {
 			return v, rk, mobile, ok
 		}
 		return no()
@@ -1804,22 +1812,6 @@ func (g *gen) recordedIface(t *ast.Call) *ifaceDef {
 		return g.ifaceOfDecl(decl)
 	}
 	return nil
-}
-
-// namesStdIfaceBeside reports whether t's record names a std interface
-// that d, the interface t's spelling reaches in this file (ifaceNamed), is
-// not: a call the builder wrote of std's `ToJson.to_json_field` in a file
-// that declares its own `interface ToJson`. The call is then std's, and d
-// is not its interface. A std module's own gen holds its interface
-// (std/json's ToJson) as a declaration of its own, which is the one the
-// record names.
-func (g *gen) namesStdIfaceBeside(t *ast.Call, d *ifaceDef) bool {
-	std, named := g.recordedStdIface(t)
-	if !named || d == nil || d.stdShared || d.stdOrigin != "" {
-		return false
-	}
-	decl := stdInterfaceDecl(g.fa, std)
-	return decl != nil && d.decl != decl
 }
 
 // ifaceImplPlanOf plans the call of a program's impl of the interface
@@ -1959,17 +1951,6 @@ func (bl *irScalarBuilder) resolvedOwnerPlan(t *ast.Call, args irQualArgs, fa *a
 		return bl.qualSiblingImplPlanFor(t, args, k.def, fa.Field.Name)
 	}
 	return nil
-}
-
-// stdOwnerUnshadowed reports whether the bare name owner, written here, still
-// names the std type a module qualifier named (`lists.List`): no type,
-// generic template or interface this file declares or imports takes it.
-func (g *gen) stdOwnerUnshadowed(owner string) bool {
-	if g.userTypeNamed(owner) || g.genericTemplates[owner] != nil {
-		return false
-	}
-	_, iface := g.ifaces[owner]
-	return !iface
 }
 
 // qualWidenEmbeds widens each operand of an embedded type whose parameter is

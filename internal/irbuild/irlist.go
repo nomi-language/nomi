@@ -226,7 +226,7 @@ func (bl *irScalarBuilder) convertTo(at ast.Node, v ir.Temp, have, want kind) (i
 	}
 	if irConjKind(want) {
 		// A value entering an interface conjunction (conjunction.go).
-		if out, how := bl.intoConjunction(at, v, want, have, bl.g.recordedCoercion(at, want, have)); how != irNotCoerced {
+		if out, how := bl.intoConjunction(at, v, want, have, bl.recordedCoercion(at, want, have)); how != irNotCoerced {
 			return out, want, true
 		}
 	}
@@ -237,7 +237,7 @@ func (bl *irScalarBuilder) convertTo(at ast.Node, v ir.Temp, have, want kind) (i
 		// adapter, an element's), by the impl the record names. The VM's
 		// existential is the concrete value itself, boxed where its runtime
 		// type does not name its impl (irboxed.go).
-		if out, how := bl.intoExistential(at, v, want, have, bl.g.recordedCoercion(at, want, have)); how != irNotCoerced {
+		if out, how := bl.intoExistential(at, v, want, have, bl.recordedCoercion(at, want, have)); how != irNotCoerced {
 			return out, want, true
 		}
 	}

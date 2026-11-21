@@ -176,9 +176,9 @@
 // `io`, `io.print(s)` calls the local's field, and std/io's `print` again
 // once the binding's block ends.
 //
-// An identifier the builder writes itself (a respelled call's qualifier,
-// a hole's name, a partial application's operands) goes through
-// `madeIdent`, which marks it as code the checker never checked
+// An identifier the builder writes itself (a hole's name, a partial
+// application's operands) goes through `madeIdent`, which marks it as
+// code the checker never checked
 // (`markUnchecked`). It often stands at a written node's position, where
 // the reference names that node's symbol, so `identRef` never reads one
 // for it. One that reads a local the builder declares carries that
@@ -327,8 +327,10 @@
 // retain: `Generator.bool()`, `Maybe.hash(x)`) is instantiated from the
 // function the record names (`stdGenericQualCall` over
 // `recordedStdTemplate`), as a module's function is (`stdGenericFileCall`);
-// a call that names an interface's function and reaches an impl's
-// (`Debug.inspect(xs)` over a List) is left to the renderers after it.
+// a call its record qualifies with an interface that reaches an impl's
+// function (`Debug.inspect(xs)` over a List) is left to the renderers
+// after it, and one qualified with a type parameter is the impl's function
+// the record names at the instance (`T.mean(xs)` at a Decimal).
 // The plan is built by the code each kind of function already had:
 // `implItemPlan` for this gen's item, `siblingInstanceItemPlan`
 // for another gen's generic instance, `siblingSitePlan` and
@@ -361,10 +363,14 @@
 // (Qualifier QualTypeParam), is the call at the type the instance binds
 // it to (`stdKindQualCall`): at a declared type it is planned from that
 // record (`kindImplCall`), with the instance carried beside the call
-// when no operand is of it (`instCall`); at a scalar it is respelled as
-// the scalar's call, which carries the same
-// record and is answered the same way except where a machine route
-// renders the scalar itself (`displayCall`). Under substVerify,
+// when no operand is of it (`instCall`); at a scalar it is the call as
+// written, which the routes after plan from the same record at the
+// instance (the template, the default, the function it names) and route
+// as a call qualified with the scalar (`qualRoute`), where a machine
+// route renders the scalar itself (`displayCall`). A turbofish's or a
+// solved result's scalar type argument (`FromJson.from_json<A>(j)` at an
+// Int) is the same: the call as written, planned from its record. Under
+// substVerify,
 // `verifyCalleeAt` holds a call a later route plans to the record at the
 // instance.
 //
@@ -401,8 +407,9 @@
 // arguments is resolved by the call's interface instance
 // (Symbol.CallInterface), which the record carries. A call of a std
 // interface's function the builder writes (a tuple slot's
-// `Hashable.hash`, a record field's `ToJson.to_json`, `to_json_field` and
-// `F.from_json`, `debugOver`'s `Debug.inspect`, a rendering's
+// `Hashable.hash`, a record field's `ToJson.to_json`, `to_json_field`,
+// `F.from_json` and `Parse.parse` (parseCall, planned from the function
+// the record names), `debugOver`'s `Debug.inspect`, a rendering's
 // `Display.to_string`, a std interface value's dispatch entry,
 // `stdProgThunk`) carries what the checker records for that call written
 // at the value's type (`stdIfaceCallRecord`,
@@ -412,7 +419,7 @@
 // routes that would read the interface off the call's spelling read it off
 // the record instead (`recordedStdIface`): where this file declares an
 // interface of the same name, the spelling reaches that declaration, which
-// is then not the call's (`namesStdIfaceBeside`). A call qualified by a
+// is then not the call's. A call qualified by a
 // type parameter (`T.from_json(json)` in a std instance) goes through the
 // interface its record names as the function's owner, its bound's, so a
 // type with impls of std's FromJson and a program's reaches std's. The routes after serve
@@ -736,11 +743,11 @@
 // after that), and its order against the routes that are not std's is
 // kept. A
 // program's type or interface of a std name has no std identity, so no
-// route tests that the name is not shadowed. A copy the builder respells
-// with a concrete owner (`stdKindQualCall`'s `Int.to_string` for
-// `T.to_string` at an Int and `Map.contains` for `C.contains`,
-// `Display.to_string` for `T.to_string` at a tuple, a turbofish's type
-// argument) carries the written call's record qualified
+// route tests that the name is not shadowed. A qualifier that is a type
+// parameter the instance binds to a scalar routes as that scalar. A copy
+// the builder respells with a concrete owner (`stdKindQualCall`'s
+// `Map.contains` for `C.contains`, `Display.to_string` for `T.to_string`
+// at a tuple) carries the written call's record qualified
 // with that owner (`respelledCallOf`): for a kind, the std type it is an
 // instance of (`kindQualifier`, by the checker's index of std
 // declarations, whatever this file's scope binds), so a std module that
@@ -1531,8 +1538,8 @@
 //
 // What still resolves a written name: the owner of a type-qualified call
 // (`qualifierKind`), and the owner a respelled copy of a call is written
-// with, which is a scalar's name, a container's base or an interface's
-// name, never a declared type's. Why a written type has
+// with, which is a container's base or an interface's name, never a
+// declared type's or a scalar's. Why a written type has
 // no kind is named from the type the checker recorded for it, the record
 // typeOf reads (sigreason.go's refusal walk). An impl block's receiver is
 // the type the checker recorded for it: the template it names
@@ -1683,12 +1690,17 @@
 //
 // A std interface's default (`ToJson.to_json_field`, `FromJson.from_missing`)
 // is a template over `self` instantiated per receiver in its declaring
-// module (stdifacedefault.go). A call no written impl answers reaches it by
-// the checker's reference, by the qualifier (`Int.from_missing()`), by the
-// type argument (`FromJson.from_missing<List<Int>>()`) or by the bound type
-// of an instance's `T.from_missing()` (`stdIfaceDefaultAtKind`), as in
-// std/json's `decode_field<T>`, which a derived FromJson calls per field.
-// A program block of a std interface inherits no item for such a default: its
+// module (stdifacedefault.go). A call no written impl answers reaches it
+// from its record (`recordedStdDefault`): the record names the interface's
+// function, by its std identity, as the function the call runs, and the
+// type the call is for, at the instance's types inside a generic body
+// (`Int.from_missing()`, `FromJson.from_missing<List<Int>>()`, and an
+// instance's `T.from_missing()`, as in std/json's `decode_field<T>`, which
+// a derived FromJson calls per field). A program interface's inherited
+// default is instead an item of the implementing block, planned from the
+// record as any impl function is (`recordedImplPlan`): a program's file is
+// lowered with the program, a std module once per process, so a std
+// default is a template each program instantiates. A program block of a std interface inherits no item for such a default: its
 // dispatch entry, and a std type's, is a thunk that makes the direct call
 // (`stdProgThunk`, recorded by `irRecordImpls`).
 //
@@ -1750,9 +1762,10 @@
 // body (`compare(b, a)`) is that function at the receiver
 // (`stdIfaceOwnCall`), reaching std's, the program's or a derived impl.
 //
-// A call reaches the template when the checker resolved it to the
-// interface's function and no route that finds a written impl function
-// answered it (`stdIfaceDefaultCall`, the last arm of `qualCallLowered`):
+// A call reaches the template when its record names the interface's
+// function as the one it runs and no route that finds a written impl
+// function answered it (`stdIfaceDefaultCall`, the last arm of
+// `typeQualCall`):
 // `Day.steps_between(a, b)`, `Discrete.steps_between(a, b)`, and either
 // inside a generic body once its argument is known. So an `open` override
 // is found first (`stdIfaceOverride` admits it beside a `stdIfaceSpecs`

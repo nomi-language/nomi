@@ -1110,10 +1110,13 @@ func (bl *irScalarBuilder) stdGenericQualCall(t *ast.Call, method string) (ir.Te
 // the instance being built, calleeAt) when a program instantiates it for
 // itself (stdInstCallAt): a generic template (stdTemplateOf), or a
 // monomorphic function whose body the std lowering does not retain
-// (stdUnretainedMonoBody). Nil for any other record, and for a call that
-// names an interface's function and reaches an impl's (`Debug.inspect(xs)`
-// over a List), which the routes after it render or call through the
-// container's impl (inspectCall, ifaceContainerCall).
+// (stdUnretainedMonoBody). Nil for any other record, and for a call the
+// record says is qualified with an interface that reaches an impl's
+// function (`Debug.inspect(xs)` over a List), which the routes after it
+// render or call through the container's impl (inspectCall,
+// ifaceContainerCall, displayCall). A call qualified with a type, or with
+// a type parameter the instance binds (`T.mean(xs)` at a Decimal), is the
+// impl's function the record names there.
 func (bl *irScalarBuilder) recordedStdTemplate(t *ast.Call) *stdFunc {
 	c := bl.g.calleeAt(t)
 	switch c.Kind {
@@ -1121,7 +1124,7 @@ func (bl *irScalarBuilder) recordedStdTemplate(t *ast.Call) *stdFunc {
 	default:
 		return nil
 	}
-	if c.Std.Impl != "" && c.RouteOwner().Kind != analysis.QualType {
+	if c.Std.Impl != "" && c.RouteOwner().Kind == analysis.QualInterface {
 		return nil
 	}
 	if f := bl.g.stdInsts.stdTemplateOf(c.Std); f != nil {
@@ -1219,19 +1222,18 @@ func stdModuleInherentHost(v *stdModuleView, recv, name string) bool {
 
 // stdKindQualCall lowers `method` on the concrete kind a type parameter or a
 // turbofish names: a declared type's impl as the function the call's record
-// names at the instance (kindImplCall), a scalar's as the type-qualified
-// call the machine lowers (`Int.to_string(x)` renders the Int itself), and
-// a generic std container's impl (`List<Int>`, `Maybe<String>`,
-// `Map<String, Int>`) as an instance selected by the receiver. kt is the
-// checker's type k was read from, nil when the caller has none. handled is
-// false when k names none of these.
+// names at the instance (kindImplCall), and a generic std container's impl
+// (`List<Int>`, `Maybe<String>`, `Map<String, Int>`) as an instance
+// selected by the receiver. kt is the checker's type k was read from, nil
+// when the caller has none. handled is false when k names none of these,
+// and at a scalar, whose call the caller lowers as written.
 func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, kt analysis.Type, method string) (ir.Temp, kind, bool, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool, bool) { return ir.NoTemp, kindInvalid, false, false, false }
 	fa, qualified := t.Func.(*ast.FieldAccess)
 	if !qualified || fa.Field == nil {
 		return no()
 	}
-	if v, rk, mobile, ok, handled := bl.parseFieldsCall(t, k, method); handled {
+	if v, rk, mobile, ok, handled := bl.parseFieldsCall(t, k, kt, method); handled {
 		// `P.parse_fields(texts)` at an anonymous struct (irparsefields.go).
 		return v, rk, mobile, ok, true
 	}
@@ -1247,16 +1249,12 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, kt analysis.Type
 			return v, rk, mobile, ok, true
 		}
 	}
-	if owner, scalar := irDispatchScalarName(k); scalar {
-		call := *t
-		call.TypeArgs = nil
-		call.Func = &ast.FieldAccess{Object: &ast.TypeIdent{Name: owner, Line: fa.Line, Col: fa.Col},
-			Field: fa.Field, Line: fa.Line, Col: fa.Col}
-		// The copy is the same call, qualified with the scalar's std
-		// type, which typeQualCall's machine routes key on (displayCall).
-		defer bl.g.carryCall(&call, bl.g.respelledCallOf(t, bl.g.kindQualifier(k)))()
-		v, rk, mobile, ok := bl.lower(&call)
-		return v, rk, mobile, ok, true
+	if irScalarLeafKind(k) {
+		// A scalar has no route of its own here: its call is the call as
+		// written, which the caller's routes plan from the record at the
+		// instance's types (calleeAt), as a call written at the scalar is
+		// planned (typeQualCall, qualRoute).
+		return no()
 	}
 	if irKindDeclared(k) {
 		if k.def.genericOf != nil {
@@ -1332,7 +1330,7 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, kt analysis.Type
 	if f == nil {
 		// No impl of the container writes method: a std interface's
 		// default (`T.from_missing()` at a `List<Int>`).
-		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultAtKind(t, bl.irQualLowerArgs(t), k, kt, method); handled {
+		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultCall(t, bl.irQualLowerArgs(t)); handled {
 			return v, rk, mobile, ok, true
 		}
 		return no()
@@ -1435,7 +1433,7 @@ func (bl *irScalarBuilder) kindImplCall(t *ast.Call, k kind, kt analysis.Type, m
 	if plan == nil {
 		// No impl of k writes method: a std interface's default
 		// (`T.from_missing()` at a derived struct).
-		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultAtKind(t, args, k, kt, method); handled {
+		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultCall(t, args); handled {
 			return v, rk, mobile, ok
 		}
 		return ir.NoTemp, kindInvalid, false, false

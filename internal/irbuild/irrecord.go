@@ -253,16 +253,14 @@ func (bl *irScalarBuilder) updateBaseField(at ast.Node, k kind, base ir.Temp, na
 
 // structUpdateCall lowers `Struct.update(base, {f: v})`: std's own `Struct`,
 // a bare anonymous patch, the base forced, then the same merge a spread uses.
-// A `Struct` a type parameter or local interface names declines here. Its
-// arguments may be named by `Struct`'s parameters
-// (`Struct.update(updates: {x: 1}, original: p)`); they are evaluated in
-// Nomi's order, as written.
+// Both callers reach it by the route the call's record names, std's
+// Struct by its identity, so a `Struct` a type parameter or a program's
+// interface names never does. Its arguments may be named by `Struct`'s
+// parameters (`Struct.update(updates: {x: 1}, original: p)`); they are
+// evaluated in Nomi's order, as written.
 func (bl *irScalarBuilder) structUpdateCall(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if len(t.Args) != 2 || !bl.g.stdStructUpdateIsStds() {
-		return no()
-	}
-	if _, local := bl.g.ifaceNamed("Struct"); local {
 		return no()
 	}
 	ops, ok := bl.g.structUpdateOperands(t)

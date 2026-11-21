@@ -160,12 +160,10 @@ type irScalarBuilder struct {
 	instKind kind
 	// instType is the checker's type instKind was read from, or nil.
 	instType analysis.Type
-	// defaultRecv is the receiver of a std interface default with no
-	// `self` operand that stdIfaceDefaultAtKind is lowering
-	// (`T.from_missing()` at T's binding), else kindInvalid, and
-	// defaultRecvType the checker's type it was read from, or nil.
-	defaultRecv     kind
-	defaultRecvType analysis.Type
+	// payloadOf is the prelude variant call whose one payload
+	// preludePayloadValue is converting to the variant's payload type, whose
+	// conversion record holds the payload's (recordedCoercion).
+	payloadOf *ast.Call
 	// foldCallbacks are the callback lambdas of the `Iter.reduce`,
 	// `Iter.scan` and `Iter.map_reduce` calls being lowered. The value says
 	// whether the callback answers its accumulator, as a reduce's and a
@@ -1078,7 +1076,9 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// `FromJson.from_json<Int>(j)`: the type argument selects the impl.
 		// Any other call's type arguments are already in the signature
 		// the checker instantiated it at, which every route below reads.
-		return bl.turbofishDispatch(t)
+		if v, k, mobile, ok, handled := bl.turbofishDispatch(t); handled {
+			return v, k, mobile, ok
+		}
 	}
 	// TAIL POSITION IS A FACT AND NOT A SHAPE, which is `ir/call.go`'s own
 	// division: `analysis/tail_position.go` computes it, `ast.Call.IsTailCall`
