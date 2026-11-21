@@ -88,7 +88,7 @@ tooling, and dependencies. The language itself is different from Go.
   There are no packages.
 - Nomi can [call Go code](/calling-go/) when you need a library the
   standard library doesn't have. You don't need Go installed: Nomi's own
-  libraries that wrap Go come prebuilt, and for your own Go code `nomi`
-  uses the `go` on your `PATH` or downloads the release it was built with.
+  libraries hold no Go, and for your own Go code `nomi` uses the `go` on
+  your `PATH` or downloads the release it was built with.
 
 The tour starts with [Bindings & Expressions](/bindings-and-expressions/).
