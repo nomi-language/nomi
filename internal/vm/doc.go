@@ -453,7 +453,10 @@
 // (effects.go, listedCrossing): a held crossing (`intrinsic.held`,
 // `Binding.Held`) acts only through a value its operand already holds, a
 // Reader, a channel end or a task, and the list names the effect where
-// that value was made; the one unlisted crossing, `dbg`
+// that value was made, as it does for a dispatch into a std implementation
+// of a type only std code makes (a store from `storage.local`), whose
+// effects are named at the call that makes the value (heldDispatch); the
+// one unlisted crossing, `dbg`
 // (`intrinsic.unlisted`), is reported with its call marked Unlisted and
 // named by its key, and no list names it.
 // TestReach_EveryEnteredFunctionIsReached holds it to the machine: every

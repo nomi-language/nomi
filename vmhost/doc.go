@@ -73,7 +73,10 @@
 // A list names every effect but a pure call, a held one, which acts
 // only through a value its operand already holds and is named where that
 // value was made (internal/vm's effects.go): making a channel is
-// `std::channels`, and sending on one is nothing, and a `dbg`. A `dbg`
+// `std::channels`, and sending on one is nothing; a dispatch into a std
+// implementation of a type only std code makes is named where std makes
+// the value, so `storage.local` is `std::storage` and `Store.put` on its
+// store is nothing; and a `dbg`. A `dbg`
 // prints and is an effect the walk reports, named `dbg` (effectName), but
 // every list allows it (effects.Listed), so no list needs an entry for it
 // and the tightest lists hold none: `nomi build` refuses a program that
