@@ -96,7 +96,7 @@ func stripBodies(n ast.Node) {
 			if isResourceImpl(m) {
 				// A Release or Commit impl's bodies stay: another file's
 				// release check reads the call each one makes, the type's
-				// usual release or commit (releaseFunctionOf).
+				// usual release or commit (resourceSite).
 				ast.Inspect(m, func(d ast.Node) bool {
 					clearAttachedTests(d)
 					return true
