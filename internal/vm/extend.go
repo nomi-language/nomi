@@ -119,4 +119,13 @@ func (m *Machine) Redirect(old, replacement *ir.Func) {
 	s.f = replacement
 	s.code.Store(m.codeOf(m.slotFor(replacement)))
 	s.value.Store(nil)
+	// A function old was compiled into (inline.go) compiles again on its
+	// next call, with the replacement in its place.
+	m.codes.slots.Range(func(_, v any) bool {
+		slot := v.(*fnSlot)
+		if c := slot.code.Load(); c != nil && c.inlines(old) {
+			slot.code.CompareAndSwap(c, nil)
+		}
+		return true
+	})
 }

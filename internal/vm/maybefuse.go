@@ -102,7 +102,13 @@ func carriesParts(ty *ir.ValType) bool {
 // always does, since its return delivers into the registers (deliverParts):
 // in parts when the callee returns its Some or Ok of a tuple so
 // (wrappedReturns), else taken out of the record it returns.
+//
+// A call compiled into its caller (inline.go) takes apart an operand whose
+// parameter its callee only takes apart (takenApart): the operand fuses as
+// it would if the callee's tests and reads were the caller's, and the view
+// holds the parameter in the caller's registers (inheritFused).
 func (cp *compiler) fuseMaybes() {
+	cp.inheritFused()
 	root, groups := cp.valueGroups(func(in ir.Instr) bool {
 		call, isCall := in.(*ir.Call)
 		if !isCall || !carriesParts(cp.typeOf(call.Dst())) {
@@ -112,21 +118,7 @@ func (cp *compiler) fuseMaybes() {
 			return cp.m.fastPathOf(site.Callee().Name()) != fastNone
 		}
 		return call.Form() == ir.CalleeDirect
-	}, func(in ir.Instr) ir.Temp {
-		switch n := in.(type) {
-		case *ir.Match:
-			if fusedMatch(n) {
-				return n.Subject()
-			}
-		case *ir.Proj:
-			if fusedProj(n) {
-				return n.Subject()
-			}
-		case *ir.Try:
-			return n.Src()
-		}
-		return ir.NoTemp
-	}, false, nil)
+	}, cp.fuseTake, false, nil)
 	if len(groups) == 0 {
 		return
 	}
@@ -136,26 +128,34 @@ func (cp *compiler) fuseMaybes() {
 	// own reference register.
 	ptypes := map[ir.Temp]*ir.ValType{}
 	plain := map[ir.Temp]bool{}
+	read := func(g ir.Temp, ty *ir.ValType) {
+		if ct := carriedType(cp.typeOf(g)); ct != nil && (classOf(ct) != classOf(ty) || ct.Kind() != ty.Kind()) {
+			// An Err's payload read, which runs its handler over the
+			// record (opProjM).
+			return
+		}
+		if prev, seen := ptypes[g]; seen && (classOf(prev) != classOf(ty) || prev.Kind() != ty.Kind()) {
+			plain[g] = true
+		}
+		ptypes[g] = ty
+	}
 	for _, b := range cp.c.fn.Blocks() {
 		for _, in := range b.Instrs() {
-			p, isProj := in.(*ir.Proj)
-			if !isProj || !fusedProj(p) {
-				continue
+			switch n := in.(type) {
+			case *ir.Proj:
+				if g, isMember := root[n.Subject()]; isMember && fusedProj(n) {
+					read(g, cp.typeOf(n.Dst()))
+				}
+			case *ir.Call:
+				// The payload reads of a compiled-in callee's parameter.
+				if t := cp.fuseTake(n); t != ir.NoTemp {
+					if g, isMember := root[t]; isMember {
+						for _, ty := range cp.m.takenApart(cp.plans[n])[argIndex(n, t)].reads {
+							read(g, ty)
+						}
+					}
+				}
 			}
-			g, isMember := root[p.Subject()]
-			if !isMember {
-				continue
-			}
-			ty := cp.typeOf(p.Dst())
-			if ct := carriedType(cp.typeOf(g)); ct != nil && (classOf(ct) != classOf(ty) || ct.Kind() != ty.Kind()) {
-				// An Err's payload read, which runs its handler over the
-				// record (opProjM).
-				continue
-			}
-			if prev, seen := ptypes[g]; seen && (classOf(prev) != classOf(ty) || prev.Kind() != ty.Kind()) {
-				plain[g] = true
-			}
-			ptypes[g] = ty
 		}
 	}
 	packs := map[ir.Temp]packedTemp{}
@@ -181,11 +181,59 @@ func (cp *compiler) fuseMaybes() {
 		}
 		packs[g] = p
 	}
-	cp.fused = map[ir.Temp]uint32{}
+	if cp.fused == nil {
+		cp.fused = map[ir.Temp]uint32{}
+	}
 	for t, g := range root {
 		cp.fused[t] = packs[g].tag
 		cp.pack(t, packs[g])
 	}
+}
+
+// fuseTake is the fused Maybe in takes apart: a variant test's subject, a
+// payload read's, the operand of a `?`, or the operand of a call compiled
+// into this code whose parameter its callee only takes apart (takenApart),
+// when the call passes it once.
+func (cp *compiler) fuseTake(in ir.Instr) ir.Temp {
+	switch n := in.(type) {
+	case *ir.Match:
+		if fusedMatch(n) {
+			return n.Subject()
+		}
+	case *ir.Proj:
+		if fusedProj(n) {
+			return n.Subject()
+		}
+	case *ir.Try:
+		return n.Src()
+	case *ir.Call:
+		g := cp.plans[n]
+		if g == nil {
+			return ir.NoTemp
+		}
+		taken := cp.m.takenApart(g)
+		for i := 0; i < n.NumArgs(); i++ {
+			if _, apart := taken[i]; apart && argIndex(n, n.Arg(i)) == i {
+				return n.Arg(i)
+			}
+		}
+	}
+	return ir.NoTemp
+}
+
+// argIndex is the one operand of n that is t, or -1 when n passes t more
+// than once or not at all.
+func argIndex(n *ir.Call, t ir.Temp) int {
+	at := -1
+	for i := 0; i < n.NumArgs(); i++ {
+		if n.Arg(i) == t {
+			if at >= 0 {
+				return -1
+			}
+			at = i
+		}
+	}
+	return at
 }
 
 // takeApart writes the Maybe or Result record v into fused temporary t: a
