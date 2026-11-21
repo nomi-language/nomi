@@ -55,7 +55,7 @@ type FileFacts struct {
 	// ("orders.nomi").
 	Path, Base  string
 	Boot        BootFacts
-	Once        OnceFacts
+	Once        OnceFacts[DeclRef]
 	App         AppFacts
 	ImplImports ImplImportFacts
 	// Demands is the file's own ImplManifest, bucket by bucket in order,
@@ -123,32 +123,34 @@ type BootVisit struct {
 	Values             []BootValueFact
 }
 
-// OnceFacts is the once-cycle check's reading of one file.
-type OnceFacts struct {
+// OnceFacts is the once-cycle check's reading of one file, each
+// declaration keyed by K: its DeclRef in a file's stored facts, its node in
+// a check (programOnceGraph).
+type OnceFacts[K comparable] struct {
 	// Decls is each `once` with a value and each function with a body the
-	// file defines, by name: the program's graph is built from every
-	// file's.
-	Decls []OnceDeclFact
-	// Reports is the names of the file's `once` bindings in the order its
-	// report visits them.
-	Reports []string
+	// file defines: the program's graph is built from every file's.
+	Decls []OnceDeclFact[K]
+	// Reports is the file's `once` bindings in the order its report visits
+	// them.
+	Reports []K
 }
 
 // OnceDeclFact is one `once`'s initializer or one function's body: what it
 // reads and calls (onceRef), each target a project file's declaration.
 // Display is how a chain names it; Line and Col are a `once`'s declaration,
 // and TypeCycle says type inference reports it already.
-type OnceDeclFact struct {
-	Name, Display string
-	Once          bool
-	Line, Col     int
-	TypeCycle     bool
-	Refs          []OnceRefFact
+type OnceDeclFact[K comparable] struct {
+	Key       K
+	Display   string
+	Once      bool
+	Line, Col int
+	TypeCycle bool
+	Refs      []OnceRefFact[K]
 }
 
 // OnceRefFact is one read of a `once` or call of a function, at Line.
-type OnceRefFact struct {
-	Target  DeclRef
+type OnceRefFact[K comparable] struct {
+	Target  K
 	Read    bool
 	Line    int
 	Display string
@@ -484,7 +486,7 @@ func FileFactsOf(key string, fa *FileAnalysis, nodes []ast.Node, namer *FactsNam
 	bootMu.Unlock()
 
 	// The once-cycle check.
-	f.Once = onceFactsOf(key, fa, nodes, namer, ownRef)
+	f.Once = onceFactsOf(fa, nodes, namer, ownRef)
 
 	// The application-field roots, when the file's answer is its own.
 	if !appTypes {
@@ -1184,7 +1186,7 @@ type implPairErr struct {
 	err  TypeError
 }
 
-const factsMagic = "NOMIFACTS3"
+const factsMagic = "NOMIFACTS4"
 
 // Encode writes f.
 func (f *FileFacts) Encode() []byte {

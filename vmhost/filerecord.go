@@ -120,7 +120,7 @@ type keptFile struct {
 	Advice Diagnostics
 }
 
-const fileRecordMagic = "NOMIFILES6"
+const fileRecordMagic = "NOMIFILES7"
 
 func (r *fileRecord) encode() []byte {
 	var b bytes.Buffer
