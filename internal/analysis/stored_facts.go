@@ -29,6 +29,19 @@ import (
 // a program and answers what the passes over the program's analyses
 // answer, diagnostic for diagnostic (TestStoredReductionsMatchTheProgram).
 //
+// A check and ReduceFacts share each reduction's reading and rule, keyed
+// by declaration in a check and by DeclRef here: the once-cycle graph and
+// report (onceDeclsOf, onceCycleErrors, onceReport), the whole-file import
+// decision (implImportsOf, foreignImplsOf, unusedImports), the missing-impl
+// bucket and order (missingInBucket, missingInOrder) and the boot-only
+// depths and messages (bootDepthsOf, bootCallMessage). A check's boot-only
+// graph holds every std function its program's own functions reach outside
+// lambdas, where the facts take a std callee's depth from std alone
+// (stdBootFact), so the two answer apart for a std boot-only function only
+// a test body or a lambda calls: the facts report the call, a check does
+// not. The application-field roots are CheckAppRoots' own answer
+// (AppFacts.Errors).
+//
 // A file's facts depend on the file's own check, and on nothing of
 // another file's bodies: a call names its callee by DeclRef, and a call
 // into std carries what std's facts say of the callee, which is the same
@@ -872,8 +885,11 @@ func reduceBoot(files map[string]*FileFacts, keys []string, r *Reductions) {
 			}
 		}
 	}
-	depth := map[DeclRef]int{}
-	targetDepth := func(c BootCallFact) (int, bool) {
+	calls := make(map[DeclRef][]BootCallFact, len(fns))
+	for ref, f := range fns {
+		calls[ref] = f.fact.Calls
+	}
+	depth, why := bootDepthsOf(calls, func(c BootCallFact, depth map[DeclRef]int) (int, bool) {
 		switch {
 		case c.Supervisor:
 			return 0, true
@@ -882,37 +898,7 @@ func reduceBoot(files map[string]*FileFacts, keys []string, r *Reductions) {
 		}
 		d, ok := depth[c.Target.Fn]
 		return d, ok
-	}
-	for changed := true; changed; {
-		changed = false
-		for ref, f := range fns {
-			best := -1
-			for _, c := range f.fact.Calls {
-				if d, ok := targetDepth(c); ok && (best < 0 || d < best) {
-					best = d
-				}
-			}
-			if best < 0 {
-				continue
-			}
-			if d, ok := depth[ref]; !ok || best+1 < d {
-				depth[ref] = best + 1
-				changed = true
-			}
-		}
-	}
-	why := func(ref DeclRef) (BootCallFact, bool) {
-		d, ok := depth[ref]
-		if !ok {
-			return BootCallFact{}, false
-		}
-		for _, c := range fns[ref].fact.Calls {
-			if at, ok := targetDepth(c); ok && at == d-1 {
-				return c, true
-			}
-		}
-		return BootCallFact{}, false
-	}
+	})
 	bootOnly := func(t BootTarget) bool {
 		if t.Std {
 			return t.StdDepth > 0
@@ -929,7 +915,7 @@ func reduceBoot(files map[string]*FileFacts, keys []string, r *Reductions) {
 		ref := t.Fn
 		for !seen[ref] {
 			seen[ref] = true
-			c, ok := why(ref)
+			c, ok := why[ref]
 			if !ok {
 				break
 			}
@@ -977,11 +963,7 @@ func reduceBoot(files map[string]*FileFacts, keys []string, r *Reductions) {
 		}
 		reportCall := func(c BootCallFact) {
 			if c.Supervisor {
-				add(c.Line, c.Col, "a supervisor here would be a new one every time this runs, and each "+
-					"is kept for the life of the program with a `max_running` of its "+
-					"own — so the bound would be per call rather than per downstream. "+
-					"Create it while `boot` builds the app value: in boot, or in "+
-					"something boot calls")
+				add(c.Line, c.Col, supervisorHereMessage)
 				return
 			}
 			if !bootOnly(c.Target) || entryBoot(c.Target) {
@@ -989,9 +971,7 @@ func reduceBoot(files map[string]*FileFacts, keys []string, r *Reductions) {
 				// bootReport.reportCall.
 				return
 			}
-			add(c.Line, c.Col, fmt.Sprintf("%s, so it can only be called while `boot` builds "+
-				"the app value, in boot or in something boot calls: a supervisor made here would be a new one every time "+
-				"this runs, so the bound would be per call rather than per downstream", becauseText(c.Target.Display, steps(c.Target))))
+			add(c.Line, c.Col, bootCallMessage(becauseText(c.Target.Display, steps(c.Target))))
 		}
 		lambdasAndValues := func(v *BootVisit) {
 			for _, c := range v.LambdaCalls {
@@ -1001,9 +981,7 @@ func reduceBoot(files map[string]*FileFacts, keys []string, r *Reductions) {
 				if !bootOnly(val.Target) {
 					continue
 				}
-				add(val.Line, val.Col, fmt.Sprintf("%s, so it cannot be passed as a value: a function value may be called anywhere, "+
-					"and a supervisor can only be created while `boot` builds the app value. Call it in boot instead",
-					becauseText(val.Target.Display, steps(val.Target))))
+				add(val.Line, val.Col, bootValueMessage(becauseText(val.Target.Display, steps(val.Target))))
 			}
 		}
 		for i := range files[key].Boot.Visits {

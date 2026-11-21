@@ -412,45 +412,55 @@ func newBootGraph(files []*FileAnalysis, sums []*bootSummary, std []*FileAnalysi
 	return g
 }
 
-// bootDepths works out which of fns are boot-only. A function's depth is
-// one more than the least depth among its calls' callees, Supervisor.new's
-// being 0, to a fixed point, and its why is its first call in order to a
-// callee of that least depth: the first step of a shortest chain to
-// Supervisor.new. Neither depends on the order the functions are visited
-// in, so the boot-only check over stored facts (stored_facts.go), which
-// keys functions by declaration name, reports the same chain.
+// bootDepths works out which of fns are boot-only (bootDepthsOf).
 func bootDepths(fns map[*ast.FuncDef]*bootFn) (map[*ast.FuncDef]int, map[*ast.FuncDef]bootCall) {
-	depth := map[*ast.FuncDef]int{}
-	calleeDepth := func(c bootCall) (int, bool) {
+	calls := make(map[*ast.FuncDef][]bootCall, len(fns))
+	for fd, fn := range fns {
+		calls[fd] = fn.calls
+	}
+	return bootDepthsOf(calls, func(c bootCall, depth map[*ast.FuncDef]int) (int, bool) {
 		if c.callee == nil {
 			return 0, true
 		}
 		d, ok := depth[c.callee]
 		return d, ok
-	}
+	})
+}
+
+// bootDepthsOf works out which of the functions calls holds, keyed by K,
+// are boot-only. A function's depth is one more than the least depth among
+// its calls' callees (calleeDepth, from the depths so far: Supervisor.new's
+// is 0, and a callee not boot-only has none), to a fixed point, and its why
+// is its first call in order to a callee of that least depth: the first step
+// of a shortest chain to Supervisor.new. Neither depends on the order the
+// functions are visited in, so a check, keyed by declaration, and the
+// boot-only check over stored facts (reduceBoot), keyed by declaration name,
+// report the same chain.
+func bootDepthsOf[K comparable, C any](calls map[K][]C, calleeDepth func(C, map[K]int) (int, bool)) (map[K]int, map[K]C) {
+	depth := map[K]int{}
 	for changed := true; changed; {
 		changed = false
-		for fd, fn := range fns {
+		for k, cs := range calls {
 			best := -1
-			for _, c := range fn.calls {
-				if d, ok := calleeDepth(c); ok && (best < 0 || d < best) {
+			for _, c := range cs {
+				if d, ok := calleeDepth(c, depth); ok && (best < 0 || d < best) {
 					best = d
 				}
 			}
 			if best < 0 {
 				continue
 			}
-			if d, ok := depth[fd]; !ok || best+1 < d {
-				depth[fd] = best + 1
+			if d, ok := depth[k]; !ok || best+1 < d {
+				depth[k] = best + 1
 				changed = true
 			}
 		}
 	}
-	why := make(map[*ast.FuncDef]bootCall, len(depth))
-	for fd, d := range depth {
-		for _, c := range fns[fd].calls {
-			if at, ok := calleeDepth(c); ok && at == d-1 {
-				why[fd] = c
+	why := make(map[K]C, len(depth))
+	for k, d := range depth {
+		for _, c := range calls[k] {
+			if at, ok := calleeDepth(c, depth); ok && at == d-1 {
+				why[k] = c
 				break
 			}
 		}
@@ -616,18 +626,12 @@ func (r *bootReport) lambdasAndValues(body *bootBody) {
 		if _, bootOnly := r.g.why[fd]; !bootOnly {
 			continue
 		}
-		r.add(v.pos, fmt.Sprintf("%s, so it cannot be passed as a value: a function value may be called anywhere, "+
-			"and a supervisor can only be created while `boot` builds the app value. Call it in boot instead",
-			r.because(bootCall{callee: fd, sym: v.sym})))
+		r.add(v.pos, bootValueMessage(r.because(bootCall{callee: fd, sym: v.sym})))
 	}
 }
 func (r *bootReport) reportCall(c bootCall) {
 	if c.callee == nil {
-		r.add(Pos{Line: c.call.Line, Col: c.call.Col}, "a supervisor here would be a new one every time this runs, and each "+
-			"is kept for the life of the program with a `max_running` of its "+
-			"own — so the bound would be per call rather than per downstream. "+
-			"Create it while `boot` builds the app value: in boot, or in "+
-			"something boot calls")
+		r.add(Pos{Line: c.call.Line, Col: c.call.Col}, supervisorHereMessage)
 		return
 	}
 	if _, bootOnly := r.g.why[c.callee]; !bootOnly {
@@ -639,9 +643,30 @@ func (r *bootReport) reportCall(c bootCall) {
 		// a test).
 		return
 	}
-	r.add(Pos{Line: c.call.Line, Col: c.call.Col}, fmt.Sprintf("%s, so it can only be called while `boot` builds "+
-		"the app value, in boot or in something boot calls: a supervisor made here would be a new one every time "+
-		"this runs, so the bound would be per call rather than per downstream", r.because(c)))
+	r.add(Pos{Line: c.call.Line, Col: c.call.Col}, bootCallMessage(r.because(c)))
+}
+
+// supervisorHereMessage is the error at a call of Supervisor.new a root
+// makes.
+const supervisorHereMessage = "a supervisor here would be a new one every time this runs, and each " +
+	"is kept for the life of the program with a `max_running` of its " +
+	"own — so the bound would be per call rather than per downstream. " +
+	"Create it while `boot` builds the app value: in boot, or in " +
+	"something boot calls"
+
+// bootCallMessage is the error at a root's call of a boot-only function,
+// because saying why it is one (becauseText).
+func bootCallMessage(because string) string {
+	return because + ", so it can only be called while `boot` builds " +
+		"the app value, in boot or in something boot calls: a supervisor made here would be a new one every time " +
+		"this runs, so the bound would be per call rather than per downstream"
+}
+
+// bootValueMessage is the error where a boot-only function is named as a
+// value, because saying why it is one (becauseText).
+func bootValueMessage(because string) string {
+	return because + ", so it cannot be passed as a value: a function value may be called anywhere, " +
+		"and a supervisor can only be created while `boot` builds the app value. Call it in boot instead"
 }
 
 // because is "`f` creates a supervisor (...)", naming the chain of calls
