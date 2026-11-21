@@ -4515,6 +4515,7 @@ std/html.nomi:UrlValue.to_url for Maybe<Url>	ran
 std/html.nomi:UrlValue.to_url for SafeUrl	ran
 std/html.nomi:UrlValue.to_url for Url	ran
 std/html.nomi:assemble	ran
+std/html.nomi:entity	ran
 std/html.nomi:slot_attribute	ran
 std/html.nomi:slot_attribute_maybe	ran
 std/html.nomi:slot_attribute_maybe	ran
@@ -4531,6 +4532,7 @@ std/html.nomi:slot_url_path_maybe	ran
 std/html.nomi:slot_url_query	ran
 std/html.nomi:slot_url_query_maybe	ran
 std/html.nomi:slot_url_start	ran
+std/html.nomi:unescape	ran
 std/http.nomi:Body.bytes_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Body.read_all	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Body.reader	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments

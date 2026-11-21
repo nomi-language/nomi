@@ -121,6 +121,7 @@ var vectorFuncs = map[string]vectorFn{
 	"set":       {vecs: 1, rest: []string{"int", "elem"}, result: "maybeVector"},
 	"concat":    {vecs: 2, result: "vector"},
 	"next_item": {vecs: 1, result: "nextItem"},
+	"slice":     {vecs: 1, rest: []string{"int", "int"}, result: "vector"},
 
 	"equal":     {vecs: 2, result: "bool"},
 	"compare":   {vecs: 2, result: "ordering"},

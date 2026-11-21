@@ -495,6 +495,7 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"Vector.concat":       {fn: vectorHost("Vector.concat"), pure: true},
 		"Vector.set":          {fn: vectorHost("Vector.set"), pure: true},
 		"Vector.next_item":    {fn: vectorHost("Vector.next_item"), pure: true},
+		"Vector.slice":        {fn: vectorHost("Vector.slice"), pure: true},
 		"Vector.contains":     {fn: vectorContainsHost, pure: true},
 		"Map.get":             {fn: mapHost("Map.get"), pure: true},
 		"Map.put":             {fn: mapHost("Map.put"), pure: true},
