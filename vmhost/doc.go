@@ -341,6 +341,13 @@
 // interfaces and kept objects.
 // filerecord.go's file comment lists the steps. These hold beyond them:
 //
+//   - The changes must be the program's: a file whose text changed must be
+//     one of its sources; a source that came is a miss unless a changed
+//     file imports it, since a kept interface's imports name only the
+//     files that were there and an import that named a directory names a
+//     file once it is there; and when only sources the program does not
+//     load went, there is nothing to check and lower again, which is a
+//     miss too.
 //   - Each file checked again must report nothing (analysis.FileCheck.Clean):
 //     neither its own diagnostics nor the errors its build works out about
 //     the program's impls (a second type-owned impl block, colliding
@@ -390,7 +397,11 @@
 // `nomi check, after a ... (file records)` operations measure each edit in
 // process. `NOMI_DEBUG_ARTIFACT_CACHE=1` reports a relink (`relinked 2 of 8
 // files`), a relowering with another file's bodies, or why there was none.
+// A panic while relinking is a bug in Nomi: the command checks the whole
+// program instead and writes the panic to stderr, which the cache's
+// harness compares with a run that keeps nothing.
 // cmd/nomi's artifact_cache_test.go and internal/expectation's
 // TestCachedRunsMatchTheRecords hold a kept or relinked program to a fresh
-// one.
+// one, and artifact_cache_sources_test.go a file added where a directory
+// import was.
 package vmhost
