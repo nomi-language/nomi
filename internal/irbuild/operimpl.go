@@ -25,25 +25,16 @@ import (
 // `Day` into one slot, and resolveImplDef's duplicate rule would refuse all
 // three.
 //
-// # A SECOND INDEX, NOT A WIDER KEY, because of one consultation site
+// # A SECOND INDEX, NOT A WIDER KEY
 //
 // Widening `implsByIface`'s key to carry the interface's type arguments changes
-// a map that `bindsImpl`, `noEquatableImpl`, `debugerased.go`,
-// `debuginspect.go`, `irinterfacecall.go`, `irqualcall.go` and `genericimpl.go`
-// all read. Most of those would merely need a mechanical edit. `noEquatableImpl` is
-// the one that would not, and it decides the shape of this file:
-//
-//	if g.implsByIface[stdIfaceImplKey(stdEquatable)][k] != nil { return false }
-//
-// It answers "this builder has ESTABLISHED that no impl Equatable exists", and a
-// TRUE answer sends `==` to the STRUCTURAL comparator. Under a widened key that
-// lookup becomes "no row for (Equatable, k, <which rhs?>)", and the honest
-// rewrite is an EXISTENTIAL over the rhs axis — "no row for any rhs". A
-// mechanical rewrite that kept the shape of a single lookup would answer TRUE
-// for a type that HAS an impl, and `==` would silently take the structural
-// fallback: a WRONG ANSWER, not a refusal, on a comparison that lowers.
-// Eight sites, and the failure at one of them is invisible to the corpus unless
-// a fixture happens to compare two values of a type whose Equatable impl exists.
+// a map that `bindsImpl`, `debugerased.go`, `debuginspect.go`,
+// `irinterfacecall.go`, `irqualcall.go` and `genericimpl.go` all read, each
+// asking for one receiver's impl of an interface. Under a widened key each
+// lookup becomes "a row for (iface, k, <which rhs?>)", and the honest rewrite
+// is an EXISTENTIAL over the rhs axis. A mechanical rewrite that kept the shape
+// of a single lookup would answer "no impl" for a type that HAS one, at a site
+// a fixture may never reach.
 //
 // A SECOND INDEX cannot produce that failure, and the reason is structural
 // rather than careful: no operator impl is registered in `implsByIface` at all,

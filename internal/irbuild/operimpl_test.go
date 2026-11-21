@@ -73,12 +73,11 @@ end
 // being a property of eight consultation sites.
 //
 // The alternative is widening `implsByIface`'s key with the interface's type
-// arguments. `noEquatableImpl` reads `implsByIface[stdIfaceImplKey(stdEquatable)][k]` to decide
-// whether `==` may take the STRUCTURAL fallback, and under a widened key a
-// lookup that lost its existential over the rhs axis answers "no impl" for a
-// type that HAS one: a wrong answer on a comparison that lowers, not a
-// refusal, and invisible to the corpus unless a fixture happens to compare two
-// values of such a type.
+// arguments. Every lookup there asks for one receiver's impl of an
+// interface, and under a widened key a lookup that lost its existential over
+// the rhs axis answers "no impl" for a type that HAS one: a wrong answer, not
+// a refusal, and invisible to the corpus unless a fixture reaches that
+// lookup with such a type.
 //
 // The second index cannot produce that failure BY CONSTRUCTION, and this is that
 // construction asserted: no impl in `implsByIface` is an operator impl, on a
@@ -93,7 +92,7 @@ func TestOperImpl_OperatorImplsNeverEnterImplsByIface(t *testing.T) {
 			if d.oper != nil {
 				t.Errorf("implsByIface has an operator impl under %q (%s). The whole argument for a "+
 					"second index is that every lookup in this map is unchanged; a row here voids "+
-					"it, and noEquatableImpl fails to a WRONG ANSWER rather than to a build error",
+					"it, and a lookup of one receiver's impl fails to a WRONG ANSWER rather than to a build error",
 					key, d.label())
 			}
 		}

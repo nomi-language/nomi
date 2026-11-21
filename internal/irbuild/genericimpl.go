@@ -13,9 +13,10 @@ import (
 // instantiation. `g.implsByIface[iface][kind]` is keyed on the `*typeDef`
 // pointer, so an instance def is a new pointer, and an impl registered only on
 // the generic receiver would leave the map empty for every instance. That
-// would be a wrong answer with no diagnostic: noEquatableImpl(k) would answer
-// that no impl Equatable exists, and `==` would take the structural fallback
-// while a hand-written `impl Equatable for Box<T>` sat unused.
+// would be a wrong answer with no diagnostic: the key table would record no
+// `equal` for the instance (irRecordKeyImpls), and a Map key or a Set element
+// of it would compare by shape while a hand-written `impl Equatable for Box<T>`
+// sat unused.
 //
 // So this file registers each impl block once per instance, under the
 // template's substitution frame, so Describe's entry for `Wrapped<Point>` in

@@ -37,8 +37,7 @@ import (
 // MODULE is several FILES: `pub struct Point` in a.nomi and `impl Debug for
 // Point` in b.nomi is legal. So "which impl serves Point.inspect" is a
 // PROGRAM-wide question, and asking it by scanning one gen would answer "none"
-// for a type that has one. foreignNoImpl answers `==` the same way,
-// and buildImplIndex boxing.
+// for a type that has one. buildImplIndex answers boxing the same way.
 //
 // It is built once, after every gen's declareFuncs and before any body is
 // lowered, which is the one window where every impl table is complete and no

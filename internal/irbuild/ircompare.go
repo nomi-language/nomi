@@ -332,22 +332,6 @@ func (bl *irScalarBuilder) ordering(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.
 	return ir.NoTemp, false
 }
 
-// A local struct with scalar fields and no Equatable impl anywhere in the
-// program, as noEquatableImpl establishes. Such a type compares
-// structurally. An impl, derived or written, keeps the comparison on the
-// impl route and outside this producer.
-func (g *gen) irStructEqualityKind(k kind) bool {
-	if k.tag != tagNamed || irParamShape(k) != ir.ValStruct || k.def.foreign != "" || !g.noEquatableImpl(k) {
-		return false
-	}
-	for _, f := range k.def.fields {
-		if !irScalarLeafKind(f.k) || f.k.def != nil {
-			return false
-		}
-	}
-	return true
-}
-
 // shortCircuit lowers `a and b` / `a or b` through the shared shape.
 func (bl *irScalarBuilder) shortCircuit(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
