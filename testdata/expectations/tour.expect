@@ -220,7 +220,7 @@ T [static/index.html, static/style.css]
 T <h1>Hello</h1>
 T
 T
-C calling-go.md:L188
+C calling-go.md:L187
 E 0
 N 0
 H 46952e420e0adb4ecb98ffa8edb1eb17ffb2009326aa46a5a07ee3021d0fc42b
@@ -228,7 +228,7 @@ T HI
 T ababab
 T Ok(42)
 T
-C calling-go.md:L38
+C calling-go.md:L37
 E 0
 N 0
 H c418f9870799c22c5d9c4e071311233d0cded72acbe7ffc5522d2e4fd38b9601
@@ -1965,7 +1965,7 @@ T dbg line 10: xs |> Iter.map(&Point{x: &1, y: 0}) |> Iter.to_list() = [Point{x:
 T dbg line 11: xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list() = [2, 2, 3]
 T dbg line 12: xs |> Iter.map(&"id ${&1}") |> Iter.to_list() = ["id 1", "id 2", "id 3"]
 T
-C generating-code.md:L53
+C generating-code.md:L52
 E 0
 N 0
 H 035d3950800ba92bb9ccb32e6bbeea1ac17d6b00d6ad9ba69e681ae7ca5dff35
@@ -2915,25 +2915,25 @@ H 8edb29ad3fa5a82585349eec1056eeb77f2a018f84a67fd640ed9def17226968
 T 42
 T error: user IDs must be positive
 T
-C modules-and-imports.md:L465
+C modules-and-imports.md:L466
 E 0
 N 0
 H 902f4d30a6318ad21ab741f67b38666b0049d410161f1b813e69f49ba1e3897a
 T Hello, Ada!
 T
-C modules-and-imports.md:L529
+C modules-and-imports.md:L520
 E 0
 N 0
 H c059e0adf7079f98201b00fe223ea412bdc2030283353a6c4f1c82e862e00534
 T Total: 59.97
 T
-C modules-and-imports.md:L554
+C modules-and-imports.md:L545
 E 0
 N 0
 H e0caefe9dbd4bc56e05b379569210b208444c5bea7daadb72ef64641b8df767f
 T Buy milk.
 T
-C modules-and-imports.md:L716
+C modules-and-imports.md:L688
 E 0
 N 0
 H 4407083af216f5bc9252370a3029d7e4c7d86e595014bf4cb3b16dd3c794b4da
