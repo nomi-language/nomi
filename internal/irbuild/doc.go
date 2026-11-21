@@ -487,8 +487,9 @@
 // collections, and std's Debug of the scalars, the collections, Dynamic,
 // Context, Maybe, Result, Outcome, Failure, Fragment, Unit, a Channel,
 // its halves, an Arm and a Task, which the machine renders, and std's
-// Display of Int, Float, Bool and String, which `Display.to_string`
-// renders as an interpolation hole does: `displayCall`), and a
+// Display of Int, Float, Bool, True, False, String and Decimal, which
+// `Display.to_string` renders as an interpolation hole does:
+// `displayCall`), and a
 // derived impl by its interface and the form of its type (an enum's, a
 // marker's or a distinct's Equatable, a marker's Debug and the Debug of a
 // distinct over one scalar, by shape).
@@ -632,21 +633,21 @@
 // distinct's over one scalar, Dynamic's, Context's, a channel's, an arm's
 // and a task's) names no body
 // of its own, and only its parts are walked (`debugByMachine`).
-// A `dbg` reads the record the checker made of it, the Debug use at its
-// operand's type (analysis.FileAnalysis.Operators), and renders by a row,
-// calls the impl, or renders by shape as that record says (`dbgRender`).
-// `Debug.inspect(x)` reads its own record the same way
-// (`synthDebugRender`), by its form: where the impl it names has a row,
-// rt renders the value by its shape; where it names this unit's own body
-// (a struct's, an enum's, a distinct's over a tuple or another composite,
-// an opaque type's), the call is planned from that function
-// (`recordedCallPlan`); where it names another unit's or std's body, rt
-// renders the value with that body named; by dispatch, an interface value
-// renders through its implementors' bodies; by shape, a function value is
-// its name-free constant and any other value renders by its shape. Only a
-// call in an instance whose frame has no checker type for the operand,
-// whose record stays per instance, renders by the operand's kind
-// (`viaDebugNoRecord`). The universal Debug of a type declared in a body is written and
+// A top-level rendering has one rule, `debugRender`, whatever its
+// spelling: a `dbg` reads the record the checker made of it, the Debug use
+// at its operand's type (analysis.FileAnalysis.Operators), and
+// `Debug.inspect(x)` its own record; `io.inspect(x)` reads the record of
+// `Debug.inspect` at its operand's type (`stdIfaceCallRecord`). By its
+// form: where the impl it names has a row, rt renders the value by its
+// shape; where it names any other impl, that body is called (a
+// `Debug.inspect` of this unit's own body is planned from that function
+// as any recorded call is, `recordedCallPlan`); by dispatch, an interface
+// value renders through its implementors' bodies; by shape, a function
+// value is its name-free constant and any other value renders by its
+// shape. Only a use in an instance whose frame has no checker type for
+// the operand, whose record stays per instance, renders by the operand's
+// kind (`viaDebugNoRecord`). A body named for rt's renderer is only ever a
+// nested part's, which has no call site of its own. The universal Debug of a type declared in a body is written and
 // checked in its block (analysis.FileBodies.BlockDebug), and its record
 // names that body as a module-level type's names its block; where the
 // record cannot read the block (a file lowered from its interface) it

@@ -1113,7 +1113,7 @@ func (bl *irScalarBuilder) stdGenericQualCall(t *ast.Call, method string) (ir.Te
 // (stdUnretainedMonoBody). Nil for any other record, and for a call that
 // names an interface's function and reaches an impl's (`Debug.inspect(xs)`
 // over a List), which the routes after it render or call through the
-// container's impl (synthDebugRender, ifaceContainerCall).
+// container's impl (inspectCall, ifaceContainerCall).
 func (bl *irScalarBuilder) recordedStdTemplate(t *ast.Call) *stdFunc {
 	c := bl.g.calleeAt(t)
 	switch c.Kind {
