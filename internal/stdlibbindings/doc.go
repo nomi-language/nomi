@@ -85,9 +85,12 @@
 //     File, a connection, a listener, a request or a response, a WebSocket,
 //     a process, a sandbox's or a fake's state, a csv or xml token reader
 //     over a Reader, a WebAssembly instance or the memory an import of one
-//     is handed. The list names the effect where the value was made,
-//     so it names no call to a Held row. A Held row is still an effect, and
-//     the evaluations that refuse effects refuse it.
+//     is handed, the program's embedded files (`embed/host`, through the
+//     handle an `embed` declaration's Files holds). The list names the
+//     effect where the value was made, so it names no call to a Held row,
+//     and an `embed` declaration is no call: reading the program's own
+//     files is named by no list. A Held row is still an effect, and the
+//     evaluations that refuse effects refuse it.
 //   - Anything else, which a list names by the std module the program's
 //     code called: what acts on or reads from something outside the
 //     machine, and what makes state inside it that later calls act through
@@ -95,9 +98,8 @@
 //     `process/host.new_fake`, `http/host.pipe`, `new_jar`,
 //     `supervisors.Supervisor.new_exact`, `wasm/host.instantiate`), what
 //     reads state the program
-//     installed (`locale.locale_loaded_raw`, `phrase/format.noun_raw`), a
-//     nonce drawn for a result (`signatures/host.sign`, `http/host.seal`)
-//     and the program's embedded files (`embed/host`).
+//     installed (`locale.locale_loaded_raw`, `phrase/format.noun_raw`), and
+//     a nonce drawn for a result (`signatures/host.sign`, `http/host.seal`).
 //
 // The VM's intrinsics say the same in their own table (internal/vm's
 // vm.go: `pure` and `held`, held by TestEveryIntrinsicDecidesItsWorld:

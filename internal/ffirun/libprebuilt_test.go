@@ -28,10 +28,10 @@ func TestLibBindingsMiss_OnlyLibModulesAtTheReleasesVersion(t *testing.T) {
 		}
 		return full
 	}
-	sqlite := compilerModulePath + "/lib/sql/sqlite"
-	atRelease := module("cache/github.com/nomi-language/nomi/lib/sql/sqlite@"+release, sqlite)
-	atOther := module("cache/github.com/nomi-language/nomi/lib/sql/sqlite@v0.0.0-20261103000000-012345678901", sqlite)
-	local := module("checkout/lib/sql/sqlite", sqlite)
+	image := compilerModulePath + "/lib/image"
+	atRelease := module("cache/github.com/nomi-language/nomi/lib/image@"+release, image)
+	atOther := module("cache/github.com/nomi-language/nomi/lib/image@v0.0.0-20261103000000-012345678901", image)
+	local := module("checkout/lib/image", image)
 	migrate := module("cache/github.com/nomi-language/nomi/lib/sql/migrate@"+release, compilerModulePath+"/lib/sql/migrate")
 	app := module("app", "example.com/app")
 
@@ -43,18 +43,18 @@ func TestLibBindingsMiss_OnlyLibModulesAtTheReleasesVersion(t *testing.T) {
 		}
 		return []DiscoveredPackage{pkg}
 	}
-	if miss := libBindingsMiss(bound(filepath.Join(atRelease, "sqlite.nomi"), filepath.Join(atRelease, "sub", "describe.nomi"))); miss != nil {
-		t.Fatalf("sqlite at the release's version is refused: %s", miss)
+	if miss := libBindingsMiss(bound(filepath.Join(atRelease, "image.nomi"), filepath.Join(atRelease, "sub", "codec.nomi"))); miss != nil {
+		t.Fatalf("image at the release's version is refused: %s", miss)
 	}
 	for _, c := range []struct {
 		name, file, want string
 	}{
-		{"another version", filepath.Join(atOther, "sqlite.nomi"), sqlite + " is at v0.0.0-20261103000000-012345678901, and this nomi carries the lib/ modules' Go prebuilt at " + release},
-		{"a local directory", filepath.Join(local, "sqlite.nomi"), "from a directory on disk"},
+		{"another version", filepath.Join(atOther, "image.nomi"), image + " is at v0.0.0-20261103000000-012345678901, and this nomi carries the lib/ modules' Go prebuilt at " + release},
+		{"a local directory", filepath.Join(local, "image.nomi"), "from a directory on disk"},
 		{"a lib module the runners do not link", filepath.Join(migrate, "migrate.nomi"), "a release carries only the first-party lib/ modules' Go prebuilt"},
 		{"the project's own", filepath.Join(app, "ffi.nomi"), "binds the Go package example.com/goside"},
 	} {
-		miss := libBindingsMiss(bound(filepath.Join(atRelease, "sqlite.nomi"), c.file))
+		miss := libBindingsMiss(bound(filepath.Join(atRelease, "image.nomi"), c.file))
 		if miss == nil {
 			t.Errorf("%s: served by the prebuilt wrapper", c.name)
 			continue

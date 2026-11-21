@@ -336,6 +336,7 @@ function usesTree(files) {
 // never reads a data file left editable.
 function readOnlyReason(file, lang, globs) {
   const base = file.name.slice(file.name.lastIndexOf("/") + 1);
+  if (file.base64) return "A binary file; its tab shows only its size";
   if (lang === "go") return "The tour compiles this Go ahead of time";
   if (base === "go.mod" || base === "go.sum") return "Managed by nomi add and nomi remove";
   if (base === "nomi.toml" && onlyModuleTable(file.body)) {
@@ -343,6 +344,14 @@ function readOnlyReason(file, lang, globs) {
   }
   if (globs.some((glob) => globMatch(glob, file.name))) return "Only its name matters to this example";
   return "";
+}
+
+// base64Placeholder is the one line a base64 file's tab shows: the size of
+// the bytes its section holds.
+function base64Placeholder(text) {
+  const digits = text.replace(/[^A-Za-z0-9+/]/g, "").length;
+  const bytes = Math.floor((digits * 3) / 4);
+  return `(a binary file of ${bytes.toLocaleString("en-US")} bytes)`;
 }
 
 // onlyModuleTable reports whether a nomi.toml's only table header is
@@ -1217,9 +1226,10 @@ function splitPanes(widget, main, bar, editors, panes, first) {
 }
 
 // Stitch a per-tab file list back into the source string the wasm
-// runtime expects — same FILE-marker convention SplitMultiFile parses.
+// runtime expects, with the FILE markers virtualproject reads: a base64
+// file's marker says so.
 function stitchFiles(files) {
-  return files.map((f) => `// FILE: ${f.name}\n${f.body}`).join("\n\n");
+  return files.map((f) => `// FILE: ${f.name}${f.base64 ? " (base64)" : ""}\n${f.body}`).join("\n\n");
 }
 
 // Help tooltip for the live-indicator dot — same look as the LSP hover
@@ -2200,7 +2210,9 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 
     const hl = pane.querySelector(".nomi-hl");
     const ta = pane.querySelector(".nomi-src");
-    ta.value = file.body;
+    // A base64 file's tab is one line saying what it holds; the run reads
+    // the section as the block wrote it (stitchSource).
+    ta.value = file.base64 ? base64Placeholder(file.body) : file.body;
     // Setting the value leaves the caret at the end, and focusing the pane
     // later would scroll the textarea and the page to it.
     ta.setSelectionRange(0, 0);
@@ -2211,7 +2223,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       pane.classList.add("is-readonly");
     }
 
-    return { file, lang, readOnly, pane, hl, ta, captures: null, code: file.body };
+    return { file, lang, readOnly, pane, hl, ta, captures: null, code: ta.value };
   });
 
   const split = splitPanes(widget, main, bar, editors, panes, first);
@@ -2285,7 +2297,8 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   };
   // The tabs as the run reads them; hover sends the same text, so a hover
   // after a run reuses the worker's analysis of it.
-  const stitchSource = () => stitchFiles(panes.map((p) => ({ name: p.file.name, body: p.ta.value })));
+  const stitchSource = () =>
+    stitchFiles(panes.map((p) => ({ name: p.file.name, base64: p.file.base64, body: p.file.base64 ? p.file.body : p.ta.value })));
 
   const run = () => {
     const id = ++reqSeq;

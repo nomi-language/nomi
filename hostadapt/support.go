@@ -310,24 +310,21 @@ type Unsigned interface {
 // for the Go side stops, with an error the adapter names its binding in.
 func ToSigned[T Signed](v rt.Value, goType string) (T, error) {
 	var zero T
-	takes := fmt.Sprintf("an Int that fits in %d bits", unsafe.Sizeof(zero)*8)
 	n, ok := v.(int64)
-	if !ok {
-		return 0, overflows(goType, takes, v)
+	if t := T(n); ok && int64(t) == n {
+		return t, nil
 	}
-	t := T(n)
-	if int64(t) != n {
-		return 0, overflows(goType, takes, v)
-	}
-	return t, nil
+	return 0, overflows(goType, fmt.Sprintf("an Int that fits in %d bits", unsafe.Sizeof(zero)*8), v)
 }
 
 // ToUnsigned narrows an Int to a Go unsigned type.
 func ToUnsigned[T Unsigned](v rt.Value, goType string) (T, error) {
 	var zero T
-	takes := fmt.Sprintf("an Int from 0 to %d", uint64(^zero))
+	fail := func() (T, error) {
+		return 0, overflows(goType, fmt.Sprintf("an Int from 0 to %d", uint64(^zero)), v)
+	}
 	if !rt.IsInt(v) || rt.IntSign(v) < 0 {
-		return 0, overflows(goType, takes, v)
+		return fail()
 	}
 	var u uint64
 	switch x := v.(type) {
@@ -336,13 +333,13 @@ func ToUnsigned[T Unsigned](v rt.Value, goType string) (T, error) {
 	case *rt.BigInt:
 		z := x.Big()
 		if !z.IsUint64() {
-			return 0, overflows(goType, takes, v)
+			return fail()
 		}
 		u = z.Uint64()
 	}
 	t := T(u)
 	if uint64(t) != u {
-		return 0, overflows(goType, takes, v)
+		return fail()
 	}
 	return t, nil
 }

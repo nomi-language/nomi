@@ -280,15 +280,16 @@ self: github.com/nomi-language/nomi/lib/sql/examples/shop
   go_in_tests    false
 
 deps
-  std            (none)
-  std_in_tests   std::channels, std::fs
-  go             sqlite
+  std            std::channels, std::fs, std::instant, std::random, std::timer,
+                 std::wasm
+  std_in_tests   (none)
+  go             (none)
   go_in_tests    (none)
   modules
     migrate
       no effects
     sqlite
-      binds Go
+      std::channels, std::fs, std::instant, std::random, std::timer, std::wasm
     sqlkit
       std::channels (tests only), std::fs (tests only)
 
@@ -816,7 +817,7 @@ A std name is a std module as an import writes it (`std::fs`, `std::net`), or `s
 
 #### What counts as an effect
 
-The lists name a program's effects. An effect acts on, or reads from, something outside the program: files, the network, processes, output and input, the clock, entropy, the environment and the arguments, tasks, a nested program, and every Go binding. An effect also makes state that later calls act through: a channel, a Reader or Writer over memory, a sandbox or a fake, a cookie jar, a supervisor, a WebAssembly instance. A signature or a seal draws a nonce and is one. Two kinds of call are not named. A pure function computes its answer from its operands alone: formatting a time, a seeded generator, parsing. A call that acts only through a value it is given is named where that value was made: getting a handle is the call (opening a file, dialing, listening, starting a process, the standard streams, making a channel), and using it is not, so a function handed an open file and writing to it, or handed a channel and sending on it, has no effect a list names. What a call costs is not an effect, and neither is an exit status, a trap or a failed assertion. `dbg` prints, and is an effect: the editor and `nomi effects --tree` show it as `dbg`. No list needs an entry for it, since `nomi build` refuses a program that holds one, so a module whose entry is `[]` may hold a `dbg` while you work on it. A boot that takes a `Startup` reads the environment and the arguments, and is `std::startup`, reported at the boot.
+The lists name a program's effects. An effect acts on, or reads from, something outside the program: files, the network, processes, output and input, the clock, entropy, the environment and the arguments, tasks, a nested program, and every Go binding. An effect also makes state that later calls act through: a channel, a Reader or Writer over memory, a sandbox or a fake, a cookie jar, a supervisor, a WebAssembly instance. A signature or a seal draws a nonce and is one. Two kinds of call are not named. A pure function computes its answer from its operands alone: formatting a time, a seeded generator, parsing. A call that acts only through a value it is given is named where that value was made: getting a handle is the call (opening a file, dialing, listening, starting a process, the standard streams, making a channel), and using it is not, so a function handed an open file and writing to it, or handed a channel and sending on it, has no effect a list names. Reading the program's own embedded files (`Files.read`) acts through the tree an `embed` declaration holds, and a declaration is no call, so no list names it. What a call costs is not an effect, and neither is an exit status, a trap or a failed assertion. `dbg` prints, and is an effect: the editor and `nomi effects --tree` show it as `dbg`. No list needs an entry for it, since `nomi build` refuses a program that holds one, so a module whose entry is `[]` may hold a `dbg` while you work on it. A boot that takes a `Startup` reads the environment and the arguments, and is `std::startup`, reported at the boot.
 
 These std functions cross into Go and have effects a list names, by the module that declares them:
 
@@ -825,7 +826,6 @@ These std functions cross into Go and have effects a list names, by the module t
 | `std::channels` | `after`, `buffered`, `receive_within`, `unbuffered` |
 | `std::compiler` | `check`, `check_project`, `hover`, `run`, `run_file` |
 | `std::context` | `deadline_remaining`, `with_timeout` |
-| `std::embed` | `read`, `sum` |
 | `std::fs` | `copy`, `create`, `create_dir`, `create_symlink`, `current_dir`, `link_metadata`, `list`, `make_temp_dir`, `metadata`, `new_sandbox`, `open`, `open_file`, `read`, `read_link`, `read_text`, `remove`, `remove_all`, `rename`, `set_mode`, `sync_dir`, `temp_dir`, `within`, `write` |
 | `std::http` | `answer_content`, `certificate_load`, `default_client`, `dial_with`, `listen`, `listen_tls`, `lookup`, `net_listen_with`, `new_client`, `new_jar`, `new_tracer`, `pipe`, `seal`, `send`, `test_certificate`, `tls_config`, `tls_dial`, `tls_listen`, `ws_connect`, `ws_pipe` |
 | `std::instant` | `now` |
@@ -1953,7 +1953,7 @@ const { exitCode, fatal } = await run("./app.wasm", {
 - Standard input is a string, served and then ended; an async function, asked for one line at a time, with `null` ending the input; or absent, so `io.read_line` returns `Ok(None)` at once.
 - The environment holds what `env` gives plus `NOMI_COLOR=never`, unless `env` sets it, so diagnostics carry no colour codes. Nothing comes from the page's URL or cookies. Arguments and environment together must fit in the 8 KB Go's loader reserves for them.
 
-`setup` (of `run` and `load`) is a module URL, resolved as `url` is, for what a program's Go bindings need from JavaScript before it starts. The module is imported where the program runs, in its worker or on the page for `worker: false`, and its default export is called and awaited before the program's first instruction. A setup that throws or rejects ends the run with exit code 2 and a `fatal` naming the module. The sqlite driver's browser build is one user: it calls SQLite's WebAssembly build through `globalThis.sqlite3`, which its setup module sets with `globalThis.sqlite3 = await sqlite3InitModule()`.
+`setup` (of `run` and `load`) is a module URL, resolved as `url` is, for what a program's Go bindings need from JavaScript before it starts. The module is imported where the program runs, in its worker or on the page for `worker: false`, and its default export is called and awaited before the program's first instruction. A setup that throws or rejects ends the run with exit code 2 and a `fatal` naming the module.
 
 The exit code is `nomi run`'s: 0, an `Exit`'s code (spec §15 *Entry callbacks*), or 1 for a `main` returning any other `Err`, a trap or a failed assertion. When the Go runtime stops (an allocation past the 1 GiB cap, a deadlock), the run resolves with exit code 2 and Go's own line, such as `fatal error: out of memory`, as `fatal`.
 
@@ -2269,7 +2269,7 @@ once.
 
 A program with `gopkg` bindings needs a Go toolchain, unless every binding is a first-party `lib/` module's (the SQLite driver, image) and the `nomi` is a release. Pure-Nomi programs and tests need none.
 
-- A release carries the `lib/` modules' Go side prebuilt, at the commit it was cut at: `nomi-lib`, which `nomi run`, `nomi test` and `nomi check` run such a program in, and `nomi-vm-lib`, which `nomi build` appends it to, for each native platform and `js/wasm`. They ship in a lib archive per platform beside the main one, which `nomi` downloads from its release the first time it needs it unless it is unpacked beside `nomi`, and they must come from the same commit as `nomi`. `nomi add` takes a `lib/` module at that commit, and `nomi update` moves every `lib/` module to it. A project that also has a binding of its own, or a `lib/` module at another commit, builds a wrapper with Go as below; with no Go, the error names the binding or the version, and for a version, that `nomi update` aligns it. `wasip1/wasm` has no prebuilt `lib/` runner, since modernc.org/sqlite does not build for it.
+- A release carries the `lib/` modules' Go side prebuilt, at the commit it was cut at: `nomi-lib`, which `nomi run`, `nomi test` and `nomi check` run such a program in, and `nomi-vm-lib`, which `nomi build` appends it to, for each native platform and `js/wasm`. They ship in a lib archive per platform beside the main one, which `nomi` downloads from its release the first time it needs it unless it is unpacked beside `nomi`, and they must come from the same commit as `nomi`. `nomi add` takes a `lib/` module at that commit, and `nomi update` moves every `lib/` module to it. A project that also has a binding of its own, or a `lib/` module at another commit, builds a wrapper with Go as below; with no Go, the error names the binding or the version, and for a version, that `nomi update` aligns it. `wasip1/wasm` has no prebuilt `lib/` runner.
 - `nomi run`, `nomi check` and `nomi test` compile the bound packages, with Nomi's own Go module, into a wrapper they cache under the user cache directory (`nomi/builds/`, safe to delete). A wrapper is removed once its project is gone or nothing has used it for 14 days, which a command looks for at most once a day. The first run of a project is slower; later runs reuse the wrapper until the project's Go code, its `go.mod` or `nomi` changes, and editing `.nomi` files never rebuilds it. A released or `go install`ed `nomi` compiles against Nomi's module at its own version, which Go fetches; one built from a clone compiles against the clone ([Installing Nomi](install.md)).
 - With no `go` on `PATH`, `nomi` downloads the Go release it was built with and uses that ([The Go toolchain](#the-go-toolchain)).
 - A bound package may be in a module from the Go module cache, a dependency's included.

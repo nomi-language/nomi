@@ -131,9 +131,11 @@ pub struct Ran<T>
     /// Each operation as `<operation> <absolute path>`, in order: `read`,
     /// `write`, `open` (`fs.open_file`), `list`, `metadata`,
     /// `link_metadata`, `create_dir`, `create_symlink`, `read_link`,
-    /// `set_mode`, `remove`, `remove_all`, `sync_dir`, and `rename <from>
-    /// to <to>`. The path is the one the program named, resolved against
-    /// the working directory, before any symlink in it is followed.
+    /// `set_mode`, `remove`, `remove_all`, `sync_dir`, `sync` and
+    /// `sync_data` (`File.sync` and `File.sync_data`, at the path the file
+    /// was opened by), and `rename <from> to <to>`. The path is the one the
+    /// program named, resolved against the working directory, before any
+    /// symlink in it is followed.
     log: List<String>
     /// The absolute path of each handle still open when `body` returned. A
     /// test asserts `ran.open == []` to catch a reader or writer it forgot

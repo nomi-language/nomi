@@ -1,6 +1,7 @@
 package virtualproject
 
 import (
+	"encoding/base64"
 	"fmt"
 	"os"
 	"path"
@@ -23,7 +24,8 @@ type Project struct {
 	// DataFiles are the files a program reads at run time, by their path
 	// from the project root: every marked file that is not a Nomi source or
 	// nomi.toml (`notes.txt`, `data/prices.csv`), catalogs' `.toml` files
-	// included, each ending in one newline unless it is empty (dataText).
+	// included, each ending in one newline unless it is empty (dataText),
+	// and a `(base64)` section's file holding its decoded bytes.
 	// The tour seeds a block's in-memory file system with them.
 	DataFiles map[string]string
 	// Files is set for a block that names modules (namesModules): every
@@ -51,20 +53,52 @@ type Project struct {
 	TestFiles []string
 }
 
+// FileMarker is a block's `// FILE: <path>` line, a directive on a line of
+// its own: the path, then ` (base64)` for a file that is not text, whose
+// section holds its bytes in standard base64 (line breaks ignored). The
+// tour client's FILE_MARKER (tour/src/lib/highlight.mjs) is the same
+// expression, which TestFileMarkersMatch (internal/docscheck) holds.
+var FileMarker = regexp.MustCompile(`^\s*//\s*FILE:\s*([A-Za-z0-9_.\-/]+\.[A-Za-z0-9]+)(\s+\(base64\))?\s*$`)
+
 var (
-	fileMarker      = regexp.MustCompile(`^\s*//\s*FILE:\s*([A-Za-z0-9_.\-/]+\.[A-Za-z0-9]+)\s*$`)
 	hasTopLevelMain = regexp.MustCompile(`(?m)^fn\s+main\b`)
 	// declaresTests matches a file with a top-level `test` or `group`.
 	declaresTests = regexp.MustCompile(`(?m)^(test|group)\s+"`)
 )
+
+// Marker is the path line's `// FILE:` marker names, and whether the
+// section is base64, or ok false for a line that is no marker.
+func Marker(line string) (name string, base64 bool, ok bool) {
+	m := FileMarker.FindStringSubmatch(line)
+	if m == nil {
+		return "", false, false
+	}
+	return m[1], m[2] != "", true
+}
+
+// Base64Body is the body of the `// FILE: <path> (base64)` section of a
+// file holding data: standard base64, 76 characters a line, each line
+// ending in a newline.
+func Base64Body(data []byte) string {
+	var b strings.Builder
+	text := base64.StdEncoding.EncodeToString(data)
+	for len(text) > 76 {
+		b.WriteString(text[:76] + "\n")
+		text = text[76:]
+	}
+	if text != "" {
+		b.WriteString(text + "\n")
+	}
+	return b.String()
+}
 
 // FileNames answers the path of each file src's `// FILE:` lines mark, as
 // written, in order: none for a source with no markers.
 func FileNames(src string) []string {
 	var names []string
 	for _, line := range strings.Split(src, "\n") {
-		if m := fileMarker.FindStringSubmatch(line); m != nil {
-			names = append(names, m[1])
+		if name, _, ok := Marker(line); ok {
+			names = append(names, name)
 		}
 	}
 	return names
@@ -96,25 +130,44 @@ func FromMarkedSourceAt(src, entry string) (Project, error) {
 
 func fromMarked(src, forced string, asModules bool) (Project, error) {
 	files := map[string]string{}
+	// binary holds the sections marked `(base64)`, whose files hold their
+	// decoded bytes as they are: no newline is trimmed or added.
+	binary := map[string]bool{}
 	currentName := ""
 	var nomiNames []string
 	firstName := ""
 	var order []string
 	var currentBuf strings.Builder
+	var decodeErr error
 	flush := func() {
 		if currentName == "" {
 			return
 		}
 		files[currentName] = currentBuf.String()
 		currentBuf.Reset()
+		if !binary[currentName] {
+			return
+		}
+		data, err := base64.StdEncoding.DecodeString(strings.TrimSpace(files[currentName]))
+		switch {
+		case isNomiSource(currentName) || strings.HasSuffix(currentName, ".toml"):
+			err = fmt.Errorf("// FILE: %s is marked (base64), and a Nomi file or a .toml file is text", currentName)
+		case err != nil:
+			err = fmt.Errorf("// FILE: %s is marked (base64), and its section is not base64: %v", currentName, err)
+		}
+		if err != nil && decodeErr == nil {
+			decodeErr = err
+		}
+		files[currentName] = string(data)
 	}
 
 	hasMarker := false
 	for _, line := range strings.SplitAfter(src, "\n") {
 		trimmed := strings.TrimRight(line, "\n")
-		if m := fileMarker.FindStringSubmatch(trimmed); m != nil {
+		if name, b64, ok := Marker(trimmed); ok {
 			flush()
-			currentName = m[1]
+			currentName = name
+			binary[name] = b64
 			order = append(order, currentName)
 			if firstName == "" {
 				firstName = currentName
@@ -134,6 +187,9 @@ func fromMarked(src, forced string, asModules bool) (Project, error) {
 	if !hasMarker {
 		return Project{EntrySource: src, EntryName: "main"}, nil
 	}
+	if decodeErr != nil {
+		return Project{}, decodeErr
+	}
 	if forced != "" {
 		if _, ok := files[forced]; !ok || !isNomiSource(forced) {
 			return Project{}, fmt.Errorf("// FILE: %s is not a Nomi file of the block", forced)
@@ -144,7 +200,7 @@ func fromMarked(src, forced string, asModules bool) (Project, error) {
 	var entry string
 	candidates := nomiNames
 	if asModules || namesModules(files) {
-		project, entry, candidates, err = fromModuleFiles(files, order, forced)
+		project, entry, candidates, err = fromModuleFiles(files, binary, order, forced)
 	} else {
 		entry = forced
 		if entry == "" {
@@ -153,7 +209,7 @@ func fromMarked(src, forced string, asModules bool) (Project, error) {
 		if entry == "" {
 			entry = fallbackEntry(files, nomiNames)
 		}
-		project, err = fromFiles(files, entry)
+		project, err = fromFiles(files, binary, entry)
 		if !isNomiSource(entry) {
 			entry = ""
 		}
@@ -218,7 +274,7 @@ func namesModules(files map[string]string) bool {
 // files in the block's order (order is the sections' paths as marked). In
 // a block of sibling projects, the root module is the project projectsDir
 // picks.
-func fromModuleFiles(marked map[string]string, order []string, forced string) (Project, string, []string, error) {
+func fromModuleFiles(marked map[string]string, binary map[string]bool, order []string, forced string) (Project, string, []string, error) {
 	files := make(map[string]string, len(marked))
 	moduleDirs := map[string]bool{}
 	for name, body := range marked {
@@ -231,7 +287,7 @@ func fromModuleFiles(marked map[string]string, order []string, forced string) (P
 		}
 		// A file ends as a file on disk does, with one newline: the blank
 		// lines between sections are not part of it.
-		files[clean] = dataText(body)
+		files[clean] = dataText(body, binary[name])
 		if path.Base(clean) == "nomi.toml" && path.Dir(clean) != "." {
 			moduleDirs[path.Dir(clean)] = true
 		}
@@ -347,7 +403,7 @@ func FromSources(entryPoint string, sources map[string]string, manifest *analysi
 // fromFiles is the project of a block that names no modules, entered at
 // entry when it is one of its Nomi files, else at its first Nomi file by
 // name.
-func fromFiles(files map[string]string, entry string) (Project, error) {
+func fromFiles(files map[string]string, binary map[string]bool, entry string) (Project, error) {
 	files = cloneFiles(files)
 	var manifest *analysis.Manifest
 	if tomlSrc, ok := files["nomi.toml"]; ok {
@@ -394,7 +450,7 @@ func fromFiles(files map[string]string, entry string) (Project, error) {
 			dataFiles[strings.TrimPrefix(name, "./")] = body
 		default:
 			// A file the program reads at run time.
-			dataFiles[strings.TrimPrefix(name, "./")] = dataText(body)
+			dataFiles[strings.TrimPrefix(name, "./")] = dataText(body, binary[name])
 		}
 	}
 	if len(virtualFiles) == 0 {
@@ -447,8 +503,12 @@ func (p Project) Write(dir string) (string, error) {
 
 // dataText is a file's text as its section holds it: the blank lines
 // that separate it from the next section are not part of it, and a text
-// that is not empty ends with one newline, as a text file does.
-func dataText(body string) string {
+// that is not empty ends with one newline, as a text file does. A binary
+// section's file is its decoded bytes, unchanged.
+func dataText(body string, binary bool) string {
+	if binary {
+		return body
+	}
 	text := strings.TrimRight(body, "\n")
 	if text == "" {
 		return ""

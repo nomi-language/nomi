@@ -157,13 +157,12 @@
 //
 // A release runs, tests and builds a project whose Go bindings all belong
 // to first-party lib/ modules without Go (libprebuilt.go says how). `go run
-// ./internal/ffirun/libgen` (GenerateLibMains, over libModules: image,
-// sql/sqlite, sql/sqlkit) writes
-// the wrapper and runner a project of all of them would build into
+// ./internal/ffirun/libgen` (GenerateLibMains, over libModules: image)
+// writes the wrapper and runner a project of all of them would build into
 // librunners/nomi-lib and librunners/nomi-vm-lib. librunners/ is a nested
 // module requiring the compiler and those modules by directory, with its
 // generated sources committed. They name each declaring file by module path
-// plus path in it (github.com/nomi-language/nomi/lib/sql/sqlite/sqlite.nomi),
+// plus path in it (github.com/nomi-language/nomi/lib/image/image.nomi),
 // never the generating machine's, and the wrapper's entry-scoped keys match
 // a module cache target by that suffix once each @version is dropped (the
 // template's Relocated blocks, nomiWithoutVersions). TestLibModules
@@ -194,10 +193,9 @@
 //   - A separate archive, since the lib runners would double every
 //     download for users who need neither (the sizes are in
 //     libprebuilt.go). A pure-Nomi program still gets the plain nomi-vm.
-//   - No nomi_nonet lib runner and no wasip1 lib runner or reactor, for the
-//     reasons libprebuilt.go gives. A wasip1 build of a lib/ project falls
-//     back to a project runner built with Go. No std/compiler variant
-//     either, as for the plain runner.
+//   - No nomi_nonet lib runner and no wasip1 lib runner or reactor. A
+//     wasip1 build of a lib/ project falls back to a project runner built
+//     with Go. No std/compiler variant either, as for the plain runner.
 //   - A source build generates its own wrapper: LibVersion is empty for
 //     every build release.sh does not make.
 //   - A release `nomi` keeps lib/ modules at LibVersion: `nomi add` of a

@@ -220,22 +220,24 @@ function emit(code, cls, options) {
   return out;
 }
 
-// A multi-file block's `// FILE: <name>.<ext>` line, as the Go side's
-// SplitMultiFile reads it: a directive on a line of its own.
-const FILE_MARKER = /^\s*\/\/\s*FILE:\s*([A-Za-z0-9_.\-/]+\.[A-Za-z0-9]+)\s*$/;
+// A multi-file block's `// FILE: <name>.<ext>` line, a directive on a
+// line of its own, with ` (base64)` after the name for a file that is not
+// text, whose section holds its bytes in base64. It is the Go side's
+// virtualproject.FileMarker, which TestFileMarkersMatch holds it to.
+const FILE_MARKER = /^\s*\/\/\s*FILE:\s*([A-Za-z0-9_.\-/]+\.[A-Za-z0-9]+)(\s+\(base64\))?\s*$/;
 
 // fileSections cuts a block at its `// FILE:` lines, or answers null when
 // it has none (a single-file block): `head`, the lines before the first
-// marker, which no run reads, and each file's name, marker line and the
-// lines up to the next marker. The block is every line of these, in order,
-// joined by line breaks.
+// marker, which no run reads, and each file's name, whether its section is
+// base64, its marker line and the lines up to the next marker. The block
+// is every line of these, in order, joined by line breaks.
 export function fileSections(source) {
   const lines = source.split("\n");
   const head = [];
   const files = [];
   for (const line of lines) {
     const m = FILE_MARKER.exec(line);
-    if (m) files.push({ name: m[1], marker: line, lines: [] });
+    if (m) files.push({ name: m[1], base64: !!m[2], marker: line, lines: [] });
     else if (files.length) files[files.length - 1].lines.push(line);
     else head.push(line);
   }
@@ -248,11 +250,12 @@ export function fileText(file) {
   return file.lines.join("\n").replace(/^\n+/, "").replace(/\n+$/, "");
 }
 
-// splitFiles is each file of a multi-file block, [{ name, body }], or null
-// for a single-file block.
+// splitFiles is each file of a multi-file block, [{ name, base64, body }],
+// or null for a single-file block. A base64 file's body is its section's
+// base64 text.
 export function splitFiles(source) {
   const sections = fileSections(source);
-  return sections && sections.files.map((f) => ({ name: f.name, body: fileText(f) }));
+  return sections && sections.files.map((f) => ({ name: f.name, base64: f.base64, body: fileText(f) }));
 }
 
 // fileLanguage names the language a multi-file example's tab holds, by its
@@ -293,7 +296,10 @@ export function renderFiles(sections, file) {
   if (sections.head.length) out.push(part("", "nomi", sections.head));
   for (const f of sections.files) {
     out.push(`<span class="tok-comment">${escapeHtml(f.marker)}</span>`);
-    if (f.lines.length) out.push(part(f.name, fileLanguage(f.name), f.lines));
+    // A base64 section's text stays in the block, which the editor reads
+    // its source from, and is not shown.
+    if (f.base64) out.push(`<span hidden>${escapeHtml(f.lines.join("\n"))}</span>`);
+    else if (f.lines.length) out.push(part(f.name, fileLanguage(f.name), f.lines));
   }
   return out.join("\n");
 }
