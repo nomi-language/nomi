@@ -2552,9 +2552,13 @@ implicit:
   allows in `[effects.deps]` and in the entry for
   `pricing`", "Has effects: `std::fs`, which no table in
   `nomi.toml` holds", or on a Go binding's declaration "Binds Go:
-  `go:lib.example/pg/goside`";
+  `go:lib.example/pg/goside`". A read of a `once` whose initializer has
+  an effect is such a place too: `io.stdout` ends with "Has effects:
+  `std::io`", since its initializer asks for the standard output, while a
+  function that only writes to a `Writer` passed to it has none;
 - a function of the program or of a dependency, at its name and at each
-  call of it, ends with the effects it can have. One effect is said in
+  call of it, ends with the effects it can have, and so does a `once` of
+  the program, at its name and at each read of it. One effect is said in
   full, through the functions on the way: "Has effects: `std::fs`
   through `read_settings`, which `nomi.toml` allows in
   `[effects.self]`". Several are kept short: each one the lists
@@ -2587,9 +2591,11 @@ a lowering of the block's program.
 code has effects without hovering. The server gives the token
 there the semantic token modifier `effect`: the name a call calls
 (`read_text` in `fs.read_text(path)`, `load_config` in `load_config()`),
-a function used as a value, and a function's name where it is declared.
-A qualifier such as `fs` is not marked, and neither is anything that
-has no effects. The marks arrive with the hover lines, when the
+a function used as a value, the name a read of a `once` with effects
+reads (`stdout` in `io.stdout`), and the name of a function or `once`
+where it is declared. A qualifier such as `fs` is not marked, and neither
+is anything that has no effects: a pure `once`, or a read of an app
+field. The marks arrive with the hover lines, when the
 background lowering finishes, and the server then asks the editor for the
 tokens again. Each editor extension draws them bold: Neovim with no
 setting, VS Code in any theme that makes `markup.bold` bold, as the

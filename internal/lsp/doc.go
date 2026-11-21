@@ -167,11 +167,16 @@
 // at its callee, where the diagnostics point (shownSpan), with the line
 // hover shows ("Has effects: `std::fs`.", effects.ReachedLine), refused or allowed as the lists'
 // one rule decides (standingsOf), naming the table of nomi.toml that
-// allows or refuses it, or saying that no table holds it; a site that is
-// no call, a `go` binding's declaration, is a point, which the token
-// starting there shows. The same walks say which effects each function of
-// the program and its dependencies can have (vm.EffectWalk.Reaches, vmhost's
-// reachedFuncs): its name, and each call of it outside std, says the one
+// allows or refuses it, or saying that no table holds it. A read of a std
+// `once` whose initializer has effects (`io.stdout`) is such a call, which
+// the walk takes to the initializer: a qualified read is shown from its dot
+// to the end of the name it reads, and a site that is no call or qualified
+// read (a bare once read, a `go` binding's declaration) is a point, which
+// the token starting there shows. The same walks say which effects each
+// function of the program and its dependencies can have, a `once`'s
+// initializer among them (vm.EffectWalk.Reaches, vmhost's reachedFuncs):
+// its name, a once's name, and each call of it, or read of the once,
+// outside std, says the one
 // effect it can have in full, through the functions on the way, or of
 // several each refused one in full, four at most, and the rest in one
 // line by name (effects.FunctionReach); a generic function's
@@ -196,8 +201,9 @@
 // lowering read.
 // Semantic tokens read the same calls: hoverdoc.MarkReaching gives the
 // token a hover there would add a line on the `effect` modifier
-// (modEffect), the last token of a callee, a function's name or the
-// token at a point, and the tour's highlighter marks its tokens with it
+// (modEffect), the last token of a callee or of a qualified once read, a
+// function's or a once's name or the token at a point, and the tour's
+// highlighter marks its tokens with it
 // too. Hover and the tokens do not wait for a run, as the published
 // diagnostics do not: before the run of the text shown has finished a
 // hover has no line and no token is marked. A run that finishes with calls
