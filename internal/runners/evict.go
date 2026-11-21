@@ -30,8 +30,8 @@ import (
 // The marker does two jobs, and they are the same job: it says WHICH
 // project root this directory belongs to (in its contents) and WHEN
 // that root last used it (in its mtime). The mtime half matters
-// because a warm cache hit writes nothing (Cached, and the Go FFI
-// wrapper's ensureWrapper in internal/ffirun, short-circuit), so before this file existed a project built daily
+// because a warm cache hit writes nothing (Cached short-circuits), so
+// before this file existed a project built daily
 // for a fortnight looked exactly as cold as one abandoned on day one.
 // CacheDirForKey rewrites the marker on every call, warm or cold, so
 // last-use is a real reading rather than last-REGENERATION.
@@ -435,7 +435,7 @@ func evictCache(root, keep string) (int, error) {
 	}
 	entries, err := scanCacheEntries(root)
 	if err != nil {
-		return 0, fmt.Errorf("ffirun: scanning cache root %s: %w", root, err)
+		return 0, fmt.Errorf("scanning cache root %s: %w", root, err)
 	}
 	return applyEviction(root, planEviction(entries, keep, max, time.Now())), nil
 }

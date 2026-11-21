@@ -900,8 +900,6 @@ func emitNode(n ast.Node) Doc {
 		return emitEmbedDecl(v)
 	case *ast.ExternType:
 		return emitExternType(v)
-	case *ast.ExternPackage:
-		return emitExternPackage(v)
 	case *ast.StringInterp:
 		return emitStringInterp(v)
 	case *ast.TaggedString:
@@ -5353,39 +5351,14 @@ func emitOnceBinding(v *ast.OnceBinding) Doc {
 	return Concat(parts...)
 }
 
-func emitExternPackage(v *ast.ExternPackage) Doc {
-	parts := []Doc{Text("gopkg ")}
-	parts = append(parts, Text(encodeNomiString(v.ImportPath)))
-	if v.Alias != "" && v.Alias != inferredGoPackageAlias(v.ImportPath) {
-		parts = append(parts, Text(" as "), Text(v.Alias))
-	}
-	return Concat(parts...)
-}
-
-func inferredGoPackageAlias(importPath string) string {
-	importPath = strings.TrimSuffix(importPath, "/")
-	if importPath == "" {
-		return ""
-	}
-	if idx := strings.LastIndex(importPath, "/"); idx >= 0 {
-		return importPath[idx+1:]
-	}
-	return importPath
-}
-
-// emitExternFunc renders `[pub ]host fn name(params)[: Ret]` or a Go
-// binding.
+// emitExternFunc renders `[pub ]host fn name(params)[: Ret]`.
 func emitExternFunc(v *ast.ExternFunc) Doc {
 	parts := emitDocBeforeAttachedTests(v.Doc, v.AttachedTests)
 	parts = append(parts, emitAttachedTests(v.AttachedTests)...)
 	if v.Public {
 		parts = append(parts, Text("pub "))
 	}
-	if v.ForeignAlias != "" {
-		parts = append(parts, Text("fn "), Text(v.Name), emitTypeParams(v.TypeParams))
-	} else {
-		parts = append(parts, Text("host fn "), Text(v.Name), emitTypeParams(v.TypeParams))
-	}
+	parts = append(parts, Text("host fn "), Text(v.Name), emitTypeParams(v.TypeParams))
 
 	parts = append(parts, emitParamList(v.Line, funcParamDocs(v.Params), v.Params, v.ParamsEndTrivia))
 
@@ -5393,9 +5366,6 @@ func emitExternFunc(v *ast.ExternFunc) Doc {
 		parts = append(parts, Text(" -> "), emitTypeExpr(v.ReturnTypeExpr))
 	}
 	parts = append(parts, emitWhereClause(v.WhereClauses)...)
-	if v.ForeignAlias != "" {
-		parts = append(parts, Text(" go "), Text(v.ForeignAlias), Text("."), Text(v.ForeignName))
-	}
 	return Concat(parts...)
 }
 
@@ -5430,7 +5400,7 @@ func emitEmbedDecl(v *ast.EmbedDecl) Doc {
 	return Concat(parts...)
 }
 
-// emitExternType renders `[pub ]host type Name[<T, ...>]` or a Go binding.
+// emitExternType renders `[pub ]host type Name[<T, ...>]`.
 func emitExternType(v *ast.ExternType) Doc {
 	// Doc-comment first, then decorators — see emitStructDef for the parser
 	// constraint that drives this order.
@@ -5440,15 +5410,7 @@ func emitExternType(v *ast.ExternType) Doc {
 	if v.Public {
 		parts = append(parts, Text("pub "))
 	}
-	if v.ForeignAlias != "" {
-		if v.Opaque {
-			parts = append(parts, Text("opaque "))
-		}
-		parts = append(parts, Text("type "), Text(v.Name), emitTypeParams(v.TypeParams))
-		parts = append(parts, Text(" go "), Text(v.ForeignAlias), Text("."), Text(v.ForeignName))
-	} else {
-		parts = append(parts, Text("host type "), Text(v.Name), emitTypeParams(v.TypeParams))
-	}
+	parts = append(parts, Text("host type "), Text(v.Name), emitTypeParams(v.TypeParams))
 	parts = append(parts, emitWhereClause(v.WhereClauses)...)
 	return Concat(parts...)
 }

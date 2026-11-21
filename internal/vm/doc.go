@@ -512,7 +512,7 @@
 // and a stdlib adapter's row in internal/stdlibbindings (`Binding.Pure`),
 // which `go generate ./internal/stdlibadapters` carries into the
 // generated `stdlibadapters.Pure`. Every other crossing is an effect: the
-// tables WithHosts adds (std/compiler's hosts, a project's `go` bindings)
+// tables WithHosts adds (std/compiler's hosts, an embedder's tables)
 // and what WithHostLookup answers. A held crossing and `dbg`, which an
 // effect list does not name, are effects here. Cost is not purity: a pure crossing
 // whose one call costs more as an operand's value grows, rather than its

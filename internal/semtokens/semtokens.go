@@ -97,33 +97,6 @@ func Collect(fa *analysis.FileAnalysis) []Token {
 			(kind == analysis.SymbolBinding || kind == analysis.SymbolParam) {
 			return
 		}
-		if isExternPackageHandle(sym) {
-			if pkg, ok := sym.Node.(*ast.ExternPackage); ok {
-				if pkg.AliasLine == 0 || (pos.Line == pkg.ImportPathLine && pos.Col == pkg.ImportPathCol) {
-					return
-				}
-			}
-			if !reference {
-				switch pkg := sym.Node.(type) {
-				case *ast.ExternPackage:
-					if pos.Line != pkg.AliasLine || pos.Col != pkg.AliasCol {
-						return
-					}
-				case *ast.ImportStmt:
-					return
-				default:
-					return
-				}
-			}
-			toks = append(toks, Token{
-				Line:   pos.Line,
-				Col:    pos.Col,
-				Length: symbolSpan(pos, sym, reference, fa.References),
-				Type:   "namespace",
-			})
-			seen[pos] = true
-			return
-		}
 		t, ok := kindToType(kind)
 		if !ok {
 			return
@@ -242,14 +215,6 @@ func isExternalDefinitionSymbol(sym *analysis.Symbol) bool {
 	default:
 		return false
 	}
-}
-
-func isExternPackageHandle(sym *analysis.Symbol) bool {
-	if sym == nil {
-		return false
-	}
-	_, ok := sym.Node.(*ast.ExternPackage)
-	return ok
 }
 
 func semanticKind(sym *analysis.Symbol) analysis.SymbolKind {

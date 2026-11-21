@@ -31,8 +31,7 @@ import (
 // that a machine could not run or its nomi.toml's [effects] lists do
 // not allow. So a hit says the program checks, and a
 // program a hit runs reports nothing a fresh load would have reported
-// differently. A program with Go bindings is never kept; its wrapper builds
-// it.
+// differently.
 type Cache struct {
 	entry *progcache.Entry
 	path  string

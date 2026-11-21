@@ -406,7 +406,7 @@ type gen struct {
 	// above — and its function list cannot grow on a discarded run anyway,
 	// because `irScalarBuild` declines while `g.probing > 0`.
 	irMod *ir.Module
-	// irHostKeys are the extern keys this unit's Go-bound `host fn` bodies
+	// irHostKeys are the extern keys this unit's `host fn` bodies
 	// cross under. See irhostfn.go.
 	irHostKeys []string
 	// irTestBoots are the `group` boots this unit has offered for VM
@@ -1033,13 +1033,11 @@ type gen struct {
 	// so a module without the protocol asks once. See iter.go.
 	iter       *iterAnchor
 	iterLoaded bool
-	// hostPkgs is this module's `gopkg` declarations by NOMI alias, and
-	// hostTypes its Go-bound `host type` declarations by Nomi name. Both nil
-	// for a module with no FFI, which is nearly all of them — a nil map reads
-	// as the empty one, so no `loaded` flag is needed beside either. The
-	// *typeDef values are process-wide, because a `host fn`'s kinds are
-	// compared by pointer from another gen. See hostpkg.go.
-	hostPkgs  map[string]*hostPkg
+	// hostTypes is a user file's `host type` declarations by Nomi name, nil
+	// for a module that declares none, which is nearly all of them (a nil
+	// map reads as the empty one). The *typeDef values are process-wide,
+	// because a `host fn`'s kinds are compared by pointer from another gen.
+	// See hostpkg.go.
 	hostTypes map[string]*typeDef
 }
 
@@ -1074,13 +1072,11 @@ func (g *gen) declareTypes() {
 	if g.typesDone {
 		return
 	}
-	// FFI handles FIRST, ahead of the interface shells: a `gopkg`-bound
+	// Host handles FIRST, ahead of the interface shells: a user file's
 	// `host type` is a named type a struct field or an interface function's
 	// parameter may hold, and it resolves through no table any later wave
-	// builds. It reads only `*ast.ExternPackage` and `*ast.ExternType` nodes,
-	// so a module with no FFI pays one walk over its own declarations and
-	// records nothing. See hostpkg.go.
-	g.collectHostPkgs()
+	// builds. See hostpkg.go.
+	g.collectHostTypes()
 
 	// Interface SHELLS before types: a struct field or an enum payload may be
 	// interface-typed — an existential — and typeOf can only answer that once
@@ -1115,13 +1111,13 @@ func (g *gen) declareFuncs() {
 		}
 		g.declareFunc(fd, fd.Name, g.signature(fd))
 	}
-	// A Go-bound `host fn`, on the same footing as a `fn` and for the reason
-	// that matters: a call site resolves it through `g.funcs` like any other,
-	// so the call lowering, the named-argument walk and the arity check all
-	// run unchanged against a foreign callee. See hostpkg.go.
+	// A user file's `host fn`, on the same footing as a `fn` and for the
+	// reason that matters: a call site resolves it through `g.funcs` like any
+	// other, so the call lowering, the named-argument walk and the arity
+	// check all run unchanged against a host callee. See hostpkg.go.
 	for _, n := range g.nodes {
 		ef, isExtern := n.(*ast.ExternFunc)
-		if !isExtern || !(hostBoundFn(ef) || (g.stdModule == "" && hostTableFn(ef))) {
+		if !isExtern || g.stdModule != "" || !hostTableFn(ef) {
 			continue
 		}
 		g.declareFunc(ef, ef.Name, g.hostSignature(ef))
@@ -1258,11 +1254,6 @@ func (g *gen) emitModule(m *Module) ([]Unsupported, []Suppression) {
 			g.testDecl(byOwner[n])
 		case *ast.OnceBinding:
 			g.onceDecl(t)
-		case *ast.ExternPackage:
-			// `gopkg "example.com/app/ffi" as ffi`. Declares nothing; a
-			// declaration whose module could not be located is refused here.
-			// See hostpkg.go.
-			g.hostPkgDecl(t)
 		case *ast.ExternFunc:
 			g.hostFnDecl(t)
 		case *ast.ExternType:

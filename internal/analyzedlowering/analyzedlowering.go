@@ -53,7 +53,7 @@ type Found struct {
 // and the span are where a hover shows it: an effect call's callee as the
 // author wrote it, where a diagnostic about it points, a function's name,
 // or a call's callee (1-based lines and byte columns, the end one past the
-// last byte). A site that is no call in source, such as a `go` binding's
+// last byte). A site that is no call in source, such as a `host fn`'s
 // declaration, is a point: its End is its start. Text is the Markdown a
 // hover on it shows: what it reaches and whether nomi.toml's lists allow
 // it (effects.ReachedLine, effects.FunctionReach). Uses marks a

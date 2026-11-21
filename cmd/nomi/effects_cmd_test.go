@@ -232,8 +232,6 @@ reports = { dir = "../reports" }
 std = ["std::io", "std::fs"]
 # added to std for its tests
 std_in_tests = ["std::process"]
-# its own code binds no Go
-go = false
 
 [effects.self.modules]
 # prints and reads files
@@ -248,8 +246,6 @@ go = false
 entries_required = true
 # no dependency may reach more than this
 std = ["std::fs", "std::http"]
-# the dependencies whose Go may run
-go = ["pg"]
 
 [effects.deps.modules]
 # computes, and has no effects
@@ -258,15 +254,14 @@ go = ["pg"]
 "reports" = ["std::fs"]
 # the one dependency that may make HTTP requests
 "fetch" = ["std::http"]
-# Nomi code over a Go package; its Nomi code also reads files
+# reads its configuration file
 "pg" = ["std::fs"]
 `
 
 // annotatedProject is the project annotatedManifest describes,
 // app, with that manifest: its main prints and reads a file,
 // totals computes, and its test file starts a process; pricing computes,
-// reports writes a file, fetch makes an HTTP request, and pg binds Go and
-// reads a file. With reports false, main does not call reports.
+// reports writes a file, fetch makes an HTTP request, and pg reads a file. With reports false, main does not call reports.
 func annotatedProject(t *testing.T, reports bool) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -289,7 +284,7 @@ func annotatedProject(t *testing.T, reports bool) string {
 	mustWrite(t, filepath.Join(dir, "reports", "summary.nomi"), "import std::fs\n\npub fn save(path: String, text: String)\n    _ = fs.write_text(path, text)\nend\n")
 	mustWrite(t, filepath.Join(dir, "fetch", "rates.nomi"), "import\n    std::http\n    std::url.Url\nend\n\n"+
 		"pub fn today() -> String\n    case http.get(Url\"https://rates.example.com/today\")\n        Ok(response) -> \"${response.status}\"\n        Err(_)       -> \"offline\"\n    end\nend\n")
-	mustWrite(t, filepath.Join(dir, "pg", "db.nomi"), "import std::fs\n\ngopkg \"strings\" as gostrings\n\npub fn upper(s: String) -> String go gostrings.ToUpper\n\n"+
+	mustWrite(t, filepath.Join(dir, "pg", "db.nomi"), "import std::fs\n\npub fn upper(s: String) -> String\n    String.uppercase(s)\nend\n\n"+
 		"pub fn config() -> String\n    fs.read_text(\"pg.conf\") |> Result.with_default(\"\")\nend\n")
 	return app
 }
@@ -321,7 +316,7 @@ func TestEffects_WriteKeepsComments(t *testing.T) {
 	}
 
 	app = annotatedProject(t, true)
-	withoutPG := strings.TrimSuffix(annotatedManifest, "# Nomi code over a Go package; its Nomi code also reads files\n\"pg\" = [\"std::fs\"]\n")
+	withoutPG := strings.TrimSuffix(annotatedManifest, "# reads its configuration file\n\"pg\" = [\"std::fs\"]\n")
 	mustWrite(t, filepath.Join(app, "nomi.toml"), withoutPG)
 	if r := runNomiIn(t, app, "off", "effects", "--write"); r.exit != 0 {
 		t.Errorf("nomi effects --write with no entry for pg:\n%s", r)
@@ -571,33 +566,6 @@ end
 		"    reached from `main`; `main` calls `Display.to_string for Loud`; `Display.to_string for Loud` calls `load`\n"
 	if why.exit != 0 || why.stdout != want {
 		t.Errorf("--why std::fs:\n%s\nwant stdout:\n%s", why, want)
-	}
-}
-
-// A program with Go bindings is reported without its Go built: a
-// dependency that binds Go is in deps' go, and --why names each binding.
-func TestEffects_GoBindings(t *testing.T) {
-	dir := t.TempDir()
-	app := filepath.Join(dir, "app")
-	mustWrite(t, filepath.Join(app, "nomi.toml"), effectsModule+"\n[dependencies]\npg = { dir = \"../pg\" }\n")
-	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::io\n    pg::db\nend\n\nfn main()\n    io.print(db.upper(\"hi\"))\nend\n")
-	mustWrite(t, filepath.Join(dir, "pg", "nomi.toml"), "[module]\nname = \"pg\"\n")
-	mustWrite(t, filepath.Join(dir, "pg", "db.nomi"), "gopkg \"strings\" as gostrings\n\npub fn upper(s: String) -> String go gostrings.ToUpper\n")
-
-	plain := runNomiIn(t, app, "off", "effects")
-	if plain.exit != 0 || !strings.HasPrefix(plain.stdout, "self: app\n  std            std::io\n  std_in_tests   (none)\n  go             false\n  go_in_tests    false\n\n"+
-		"deps\n  std            (none)\n  std_in_tests   (none)\n  go             pg\n") ||
-		!strings.Contains(plain.stdout, "    pg\n      binds Go\n") {
-		t.Errorf("nomi effects:\n%s", plain)
-	}
-	why := runNomiIn(t, app, "off", "effects", "--why", "pg")
-	want := "1 call in pg has an effect:\n  db.nomi:3:8: go:strings\n    reached from `main`; `main` calls `upper`\n"
-	if why.exit != 0 || why.stdout != want {
-		t.Errorf("--why pg:\n%s\nwant stdout:\n%s", why, want)
-	}
-	write := runNomiIn(t, app, "off", "effects", "--write")
-	if write.exit != 0 || !strings.Contains(write.stdout, "[effects.deps]\nstd = []\ngo = [\"pg\"]\n\n[effects.deps.modules]\n\"pg\" = []\n") {
-		t.Errorf("nomi effects --write with a dependency that binds Go:\n%s", write)
 	}
 }
 

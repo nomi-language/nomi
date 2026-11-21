@@ -2,7 +2,7 @@
 // versions, under which names, and where each one is: a local directory a
 // [dependencies] entry names with `dir`, or its extracted copy in the Go
 // module cache (GOMODCACHE). It reads only the disk and never downloads, so
-// the language server, the checker and the FFI wrapper can use it.
+// the language server and the checker can use it.
 // internal/modfetch puts missing modules in the cache; a process that may
 // download (the `nomi` CLI, cmd/nomi/modules_cmd.go) installs it with
 // SetFetcher, and Load calls it before reading, so `run`, `test`, `check`
@@ -69,10 +69,10 @@
 // the dependency's directory, so `nomi tool` sets NOMI_MAIN_MODULE
 // (MainModuleEnv) to the project root, and while it is set a graph rooted
 // at a module the project needs is the project's (MainModule, asked by
-// Walk, Resolve, Load's fetch and ffirun.Prepare). The tool then reads
+// Walk, Resolve and Load's fetch). The tool then reads
 // sibling modules at the project's versions and through its dir entries,
 // which `nomi add` and `nomi update` keep on one commit for lib/ modules. It
-// is an environment variable so the FFI wrapper the tool runs in reads the
+// is an environment variable so the process the tool runs in reads the
 // same graph. TestLibRelease_AProjectOfLibModulesNeedsNoGo (cmd/nomi) runs
 // sqlkit's generator from the module cache on a release `nomi` with no Go.
 //
@@ -84,6 +84,5 @@
 // name no file and no [dependencies] entry gives (`nomi add`, with the
 // directory when one nearby holds a module of that name), or a dependency
 // that is not a Nomi module; MissingHint for a needed module the cache
-// lacks (`nomi fetch`). For a `gopkg` no go.mod provides, the checker and a
-// run's FFI validation give the same answer (ffirun.GoImportProblemFix).
+// lacks (`nomi fetch`).
 package modcache

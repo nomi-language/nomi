@@ -31,7 +31,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/doctest"
 	"github.com/nomi-language/nomi/internal/expectation"
-	"github.com/nomi-language/nomi/internal/ffirun"
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/tourgo"
@@ -61,30 +60,11 @@ func repoRoot(t *testing.T) string {
 	return dir
 }
 
-// requireFFIPreparation fails the test when the FFI wrapper for path cannot
-// be prepared.
-//
-// vmcmd reports a preparation failure as the file's own `FAIL` line, which is
-// right for `nomi test` and wrong for a recorder: written down, it reads as
-// the program's output. The usual cause is NOMI_FFIRUN_CACHE_ROOT being unset
-// or unusable, which internal/ffirun refuses under `go test` by design, so
-// that a test never reads or evicts a developer's real build cache.
-func requireFFIPreparation(t *testing.T, path string) {
-	t.Helper()
-	if _, err := ffirun.Prepare(path); err != nil {
-		t.Fatalf("preparing the FFI wrapper for %s: %v\n"+
-			"The recorder will not record a run whose wrapper could not be prepared: "+
-			"its transcript would be the preparation error, read as the program's output.",
-			path, err)
-	}
-}
-
 // runCommand runs path the way the command that owns it would: `nomi test`
 // when it declares tests, `nomi run` otherwise. It answers the cases the run
 // accounted for, 0 for a program.
 func runCommand(t *testing.T, path string) (observed, int) {
 	t.Helper()
-	requireFFIPreparation(t, path)
 	if hasTests, err := vmhost.FileDeclaresTests(path); err == nil && hasTests {
 		return runTests(t, path)
 	}
@@ -107,7 +87,7 @@ func runTests(t *testing.T, path string) (observed, int) {
 	defer restoreEnv()
 	var out, errOut bytes.Buffer
 	rep := vmhost.NewTestReport(&out)
-	tester := &vmcmd.Tester{Out: &out, Stderr: &errOut, Stdin: bytes.NewReader(nil), Rep: rep, Runs: vmhost.RunAll}
+	tester := &vmcmd.Tester{Out: &out, Stderr: &errOut, Rep: rep, Runs: vmhost.RunAll}
 	cases := tester.File(path, vmhost.TestOptions{})
 	o := observed{stderr: errOut.String()}
 	if rep.Summary() {
@@ -145,66 +125,18 @@ func nomiFilesUnder(t *testing.T, root string) []string {
 
 // pinRecorderEnv fixes every environment variable that shapes a record.
 //
-// NOMI_FFIRUN_CACHE_ROOT is required: ffirun refuses the default cache root
-// under `go test`. NOMI_COLOR=never keeps escape sequences out of every
+// NOMI_COLOR=never keeps escape sequences out of every
 // transcript whatever the shell exports. NOMI_ENV is cleared, as a fresh shell
 // has it, because `nomi test` defaults it to "test" and leaves a caller's value
 // alone, and one corpus program prints it.
 func pinRecorderEnv(t *testing.T) {
 	t.Helper()
-	t.Setenv("NOMI_FFIRUN_CACHE_ROOT", t.TempDir())
 	t.Setenv("NOMI_COLOR", "never")
 	if prior, ok := os.LookupEnv("NOMI_ENV"); ok {
 		if err := os.Unsetenv("NOMI_ENV"); err != nil {
 			t.Fatalf("clearing NOMI_ENV: %v", err)
 		}
 		t.Cleanup(func() { _ = os.Setenv("NOMI_ENV", prior) })
-	}
-}
-
-// TestExpectation_APreparationFailureIsNeverRecorded is the planted positive
-// for requireFFIPreparation: with an unusable cache root, the FFI project's
-// preparation fails, and the report vmcmd would print for it is a plausible
-// failing `nomi test` transcript that differs from the committed record. That
-// transcript is what a recorder without the check would write down.
-func TestExpectation_APreparationFailureIsNeverRecorded(t *testing.T) {
-	notADir := filepath.Join(t.TempDir(), "regular-file")
-	if err := os.WriteFile(notADir, []byte("not a directory"), 0o644); err != nil {
-		t.Fatalf("staging the unusable cache root: %v", err)
-	}
-	t.Setenv("NOMI_FFIRUN_CACHE_ROOT", filepath.Join(notADir, "builds"))
-	t.Setenv("NOMI_COLOR", "never")
-
-	const rel = "18-ffi-and-dynamic/callback_ffi_app/main_test.nomi"
-	path := filepath.Join(repoRoot(t), "tests", filepath.FromSlash(rel))
-	if _, err := ffirun.Prepare(path); err == nil {
-		t.Fatalf("preparing %s succeeded with an unusable cache root, so this test "+
-			"measures nothing", rel)
-	}
-	root, err := expectation.Root()
-	if err != nil {
-		t.Fatal(err)
-	}
-	o, _ := runTests(t, path)
-	got := expectation.Normalize(o.transcript(), root)
-	if !expectation.IsFailing(got) || o.exit != 1 {
-		t.Errorf("the run with a failed preparation reported no failure (exit %d):\n%s", o.exit, got)
-	}
-	want, err := expectation.Load("corpus")
-	if err != nil {
-		t.Fatal(err)
-	}
-	recorded, ok := want.Lookup(rel)
-	if !ok {
-		t.Fatalf("corpus.expect has no record for %s; the population changed", rel)
-	}
-	if recorded.Transcript == got {
-		t.Errorf("the failed-preparation transcript equals the committed record for %s, "+
-			"so the wrapper makes no observable difference and this guard is vacuous", rel)
-	}
-	if recorded.Exit != 0 || recorded.Cases == 0 {
-		t.Errorf("the committed record for %s is exit %d / %d case(s); it should be a passing "+
-			"wrapper run with cases", rel, recorded.Exit, recorded.Cases)
 	}
 }
 

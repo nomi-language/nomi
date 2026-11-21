@@ -40,10 +40,9 @@
 // `direct` (GONOPROXY or GOPRIVATE names it, or the proxies before
 // `direct` do not have it; directError) is downloaded by the go command
 // when one is on PATH, and its hash is then checked against nomi.lock as
-// any download's. With no `go` on PATH, and never through the toolchain
-// nomi downloads for Go bindings, it is an error that names the module,
-// says why it went `direct` and what to set to serve it from a proxy
-// (directError.noGo). The go command's part ends with Nomi's Go bindings.
+// any download's. With no `go` on PATH it is an error that names the
+// module, says why it went `direct` and what to set to serve it from a
+// proxy (directError.noGo).
 //
 // # go.mod
 //
@@ -56,9 +55,9 @@
 // it. WriteGoMod writes it when the file there is missing or differs; a
 // fetch that writes nomi.lock calls it, and so do `nomi new` and `nomi
 // init` (cmd/nomi). GoModProblem says what is wrong with the file, which
-// `nomi check` fails with, naming `nomi fetch`. A go.mod with any directive
-// but `module` (NomiOwnsGoMod) is the one Go code in the module builds in,
-// and neither touches it; a module with no path gets none.
+// `nomi check` fails with, naming `nomi fetch`. A module holds no Go code,
+// so a go.mod there that says more than its module line is nomi's too, and
+// is rewritten; a module with no path gets none.
 //
 // # Editing [dependencies]
 //

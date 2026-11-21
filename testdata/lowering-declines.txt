@@ -68,9 +68,8 @@ d	invariant	irScalarBuilder.wrapperRef | false | !ok ¦¦ k != result ¦¦ len(c
 b	-	gen.checkedRefValueKinds | false | ft == nil#1	filefuncref.go:262	-	the checker records a function type for every reference used as a function value (CallType or ExprTypes)
 b	-	irScalarBuilder.siblingFuncRef | false | g.siblingPrivate(to, f)#1	filefuncref.go:291	-	the checker refuses another file's private declaration except in its partner test ("'area' is private and cannot be imported", "file 'shapes' has no member 'area'"), so no other caller reaches it
 d	unlowerable	irScalarBuilder.siblingFuncRef | false | !f.lowerable()#1	filefuncref.go:304	-	a sibling fn is unlowerable only when its signature names a type the registry refuses (kindInvalid), a decorator, or no body; the domain-guard reason applies
-d	ffi	irScalarBuilder.siblingFuncRef | false | host && !irHostFnHasVMBody(params, result)#1	filefuncref.go:312	-	needs a Go-bound sibling host fn returning a function; Go FFI not exercisable from `nomi check` here (user host fns need an embedder host table)
-b	-	irScalarBuilder.siblingFuncRef | false | !irCallableValueKind(fk)#1	filefuncref.go:321	-	a lowerable sibling signature's params/result are already in the callable domain (Unit params allowed by irCallableValueKind)
-b	-	irScalarBuilder.siblingFuncRef | note | "an iter-sensitive function passed where its break or continue cannot be caught: " + f.nam…#1	filefuncref.go:325	-	the checker admits an iter-sensitive function as a value only as an iteration function's callback argument, which typeQualCall and namedQualCall mark (markCtlRef) before it lowers; any other value use is the error "uses `continue`, so it can only be passed as an iteration callback itself"
+b	-	irScalarBuilder.siblingFuncRef | false | !irCallableValueKind(fk)#1	filefuncref.go:318	-	a lowerable sibling signature's params/result are already in the callable domain (Unit params allowed by irCallableValueKind)
+b	-	irScalarBuilder.siblingFuncRef | note | "an iter-sensitive function passed where its break or continue cannot be caught: " + f.nam…#1	filefuncref.go:322	-	the checker admits an iter-sensitive function as a value only as an iteration function's callback argument, which typeQualCall and namedQualCall mark (markCtlRef) before it lowers; any other value use is the error "uses `continue`, so it can only be passed as an iteration callback itself"
 a	-	typeRegistry.ensureTypes | computed | return grp.state >= groupResolving#1	foreign.go:260	expect,irbuild,projectgen,vmhost	
 d	registry	typeRegistry.ensureTypes | computed | return g.building != nil && g.building.state >= groupResolving#1	foreign.go:265	-	false only while a file on no cycle registers its shells, which resolves no type name; once it resolves, a demand gets a pending mirror (deferringGroup); a fail-safe
 a	-	gen.importKind | false | unguarded#1	foreign.go:655	irbuild	
@@ -101,12 +100,12 @@ d	unlowerable	gen.importGenericInstance | false | !d.lowerable#2	foreigngeneric.
 a	-	gen.foreignTemplateAt | false | g.reg == nil ¦¦ origin == ""#1	foreigngeneric.go:128	irbuild,expect,vmhost	
 a	-	gen.foreignTemplateOf | false | o == nil ¦¦ o.unit == g.fileUnit#1	foreigngeneric.go:138	expect,irbuild,projectgen,vmhost,grid	
 a	-	gen.foreignTemplateOf | false | tpl == nil#1	foreigngeneric.go:149	expect,irbuild,projectgen,vmhost	
-a	-	gen.genericTemplateOf | false | unguarded#1	generictype.go:771	irbuild,expect,vmhost	
-a	-	gen.templateAt | false | len(params) == 0#1	generictype.go:788	irbuild,expect,vmhost	
-a	-	gen.templateAt | false | tpl == nil#1	generictype.go:802	expect	
-b	-	gen.literalTypeArgs | false | n == 0 ¦¦ len(typeArgs) != n#1	generictype.go:921	-	the checker types a generic typed literal at its declaration's type arguments, so the counts agree; n == 0 is a non-generic literal, which its caller does not send here
-a	-	gen.literalTypeArgs | false | k != kindUnit && !irRetainedLeafKind(k) && !irCallableValueKind(k)#1	generictype.go:930	irbuild	
-d	ffi	gen.hostFnReject | note | reason#1	hostpkg.go:483	-	gapGoFnDefaultedParam's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
+a	-	gen.genericTemplateOf | false | unguarded#1	generictype.go:767	irbuild,expect,vmhost	
+a	-	gen.templateAt | false | len(params) == 0#1	generictype.go:784	irbuild,expect,vmhost	
+a	-	gen.templateAt | false | tpl == nil#1	generictype.go:798	expect	
+b	-	gen.literalTypeArgs | false | n == 0 ¦¦ len(typeArgs) != n#1	generictype.go:917	-	the checker types a generic typed literal at its declaration's type arguments, so the counts agree; n == 0 is a non-generic literal, which its caller does not send here
+a	-	gen.literalTypeArgs | false | k != kindUnit && !irRetainedLeafKind(k) && !irCallableValueKind(k)#1	generictype.go:926	irbuild	
+d	ffi	gen.hostFnReject | note | reason#1	hostpkg.go:210	-	gapGoFnDefaultedParam's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
 d	invariant	irScalarBuilder.interfaceCall | false | unguarded#1	ifacecall.go:128	-	a qualified call of an operator interface's function whose record answers no form the switch reads (noteUnreadCall, held at 0 sites over the golden programs), or a form its interface has no arm for (an arithmetic function by shape, which the checker never records); no program in the corpus or std reaches it
 d	domain	gen.irImplForwardDefault | note | why#1	ifacedefault.go:90	-	why names a forwarding default whose parameter or result has no IR type: a domain guard over the impl's signature
 b	-	irScalarBuilder.membership | note | "an `in` test the checker did not check"#1	in.go:25	-	the checker records the call of every `in` test it checks (FileAnalysis.Memberships); the one it does not, with no `Contains` in scope in a std file, is its error
@@ -203,9 +202,9 @@ b	-	irScalarBuilder.loopElsePath | note | "an Iter.loop binding else path that n
 b	-	irScalarBuilder.loopElsePath | note | "an Iter.loop binding else path that neither leaves nor falls back"#2	irelsebinding.go:319	-	an else that is not a fallback (sig.leaves) must leave on every path: a path that falls through is the checker's "this pattern has no single payload a fallback could stand in for; every path through `else` must return, break or continue"; a fallback else, whose sig does not leave, writes its value, Unit included
 a	-	irScalarBuilder.rebuildPart | computed | return ok && k == want#1	irembedsrebuild.go:114	expect,irbuild,vmhost,grid	
 b	-	irScalarBuilder.rebuildSelfRef | note | "a value of " + key[0].nomi() + " where " + key[1].nomi() + " is expected, whose type hold…#1	irembedsrebuild.go:347	-	only adapters (rebuildBody) or the self function reach rebuildSelfRef while a key is being built; the top-level caller's caps are always empty
-a	-	irScalarBuilder.equality | false | unguarded#1	irequality.go:69	irbuild	
-b	-	irScalarBuilder.bareVariantOwnKind | false | !ok#1	irequality.go:340	-	defensive: preludeValueName succeeded on the caller's bareEqualityOperand test, which already resolved the variant
-a	-	irScalarBuilder.bareVariantOwnKind | false | !ok ¦¦ vs.carries()#1	irequality.go:343	expect,irbuild,projectgen,vmhost,grid	
+a	-	irScalarBuilder.equality | false | unguarded#1	irequality.go:72	irbuild	
+b	-	irScalarBuilder.bareVariantOwnKind | false | !ok#1	irequality.go:368	-	defensive: preludeValueName succeeded on the caller's bareEqualityOperand test, which already resolved the variant
+a	-	irScalarBuilder.bareVariantOwnKind | false | !ok ¦¦ vs.carries()#1	irequality.go:371	expect,irbuild,projectgen,vmhost,grid	
 b	-	irScalarBuilder.fieldAccessor | false | bl.g.fa == nil#1	irfieldaccessor.go:19	-	defensive: fa is set whenever a body is lowered from a checked file
 b	-	irScalarBuilder.fieldAccessor | false | !found#1	irfieldaccessor.go:23	-	checker records every accessor it accepts in FieldAccessors; a rejected one never reaches the builder
 b	-	irScalarBuilder.fieldRead | false | dotted && !appObject#1	irfieldread.go:63	-	a dotted type qualifier object (`Json.Case.Snake`) is a variant, never a field read the checker types as one
@@ -244,13 +243,8 @@ d	shape	irScalarBuilder.litFor | false | unguarded#1	irfuncbody.go:2596	-	every 
 d	shape	irScalarBuilder.typedRegionValue | note | "an `if` or `case` whose every arm leaves the body, used as an operand"#1	irfuncbody.go:2831	-	`1 + if c then return 1 else return 2 end` lowers without reaching it; no program found that does
 a	-	irScalarBuilder.typedRegionValue | false | !ok#1	irfuncbody.go:2837	expect,irbuild,projectgen,vmhost,grid	
 a	-	irScalarBuilder.annotatedValue | note | "a binding annotation outside the retained value domain: " + want.nomi()#1	irfuncbody.go:2866	irbuild	
-b	-	gen.irHostFnRetain | note | "a `host fn` returning a function, which a Go func cannot become"#1	irhostfn.go:68	-	FFI binding validation rejects a function result before lowering: "function type func() is only supported in direct callback parameter position"
-b	-	gen.irHostFnRetain | note | "no function shell"#1	irhostfn.go:79	-	irFuncShellWithCallee returns nil only for a result with no IR type, which a lowerable host signature never has
-b	-	gen.irHostFnRetain | note | why#1	irhostfn.go:83	-	lint fence: builder invariant check
-b	-	gen.irImplHostLower | note | "a Go-bound impl function in the stdlib"#1	irimpl.go:122	-	std-only fence: no std module declares a Go-bound impl function
-b	-	gen.irImplHostLower | note | "no function shell"#1	irimpl.go:124	-	irFuncShellAt returns nil only for a result with no IR type (fence)
-b	-	gen.irImplHostLower | note | "a `host fn` returning a function, which a Go func cannot become"#1	irimpl.go:126	-	FFI binding validation rejects a function result before lowering
-b	-	gen.irImplHostLower | note | why#1	irimpl.go:129	-	lint fence: builder invariant check
+b	-	gen.irHostFnRetain | note | "no function shell"#1	irhostfn.go:52	-	irFuncShellWithCallee returns nil only for a result with no IR type, which a lowerable host signature never has
+b	-	gen.irHostFnRetain | note | why#1	irhostfn.go:56	-	lint fence: builder invariant check
 d	shape	irScalarBuilder.inferredRegionValue | note | "an `if` or `case` whose every arm leaves the body, used for its value"#1	irinferredbranch.go:42	-	`x = if c then return 1 else return 2 end` then `x` lowers by another route (and `1 + if ... return ... end` too); no program found that reaches it
 a	-	irScalarBuilder.inferredRegionValue | false | !ok ¦¦ diverged#1	irinferredbranch.go:46	irbuild	
 b	-	irScalarBuilder.namedIntrinsicCall | false | sym == nil#1	irintrinsicnamed.go:64	-	the checker records a reference for every callee (analysis package doc, "Elaboration"; TestElaborationGate)
@@ -420,14 +414,13 @@ b	-	irScalarBuilder.qualCallLowered | false | !(plan != nil)#1	irqualcall.go:450
 b	-	irScalarBuilder.qualCallLowered | false | bl.namesLocal(obj)#1	irqualcall.go:503	-	a call on a bound local's member is routed to indirectCall earlier (qualCalleeIsValue); s.k(1, 2) lowers
 a	-	irScalarBuilder.qualCallLowered | false | plan == nil#1	irqualcall.go:513	expect,irbuild	
 a	-	irScalarBuilder.typeQualCall | false | !irScalarLeafKind(k)#1	irqualcall.go:597	irbuild	
-a	-	irScalarBuilder.typeQualCall | false | plan == nil#1	irqualcall.go:723	expect,irbuild,projectgen,vmhost,grid	
-b	-	irScalarBuilder.siblingCall | false | f == nil ¦¦ f.decl == nil ¦¦ bl.g.siblingPrivate(site.unit, f)#1	irqualcall.go:1256	-	defensive fence: lookupBare/siblingQualSite only answer sites with a fn and decl; and the checker refuses another file's private declaration except in its partner test ("'area' is private and cannot be imported", "file 'shapes' has no member 'area'"), so no other caller reaches it
-d	unlowerable	irScalarBuilder.siblingCall | false | !ok ¦¦ len(params) != len(f.decl.Params)#1	irqualcall.go:1268	-	a sibling function whose signature does not import (importKind) or whose instance does not resolve; its result is held. No program found that reaches this one
-d	ffi	irScalarBuilder.siblingCall | note | "a `go`-bound sibling declaration with no VM body"#1	irqualcall.go:1276	-	needs a Go-bound sibling host fn taking/returning a function; Go FFI not exercised here
-b	-	irScalarBuilder.qualEmit | note | "a host or dispatched call to a function that uses break or continue: " + p.name#1	irqualcall.go:1409	-	defensive fence: an iter-sensitive function is a user `fn` with a body, which no plan calls as a host or dispatched call
-d	invariant	irScalarBuilder.stdModuleIfaceCall | false | plan == nil#1	irqualcall.go:1686	-	the gap it held (a std interface's impl beside a local interface of its name) lowers (TestIRStdIface_AQualifiedImplBesideALocalInterfaceOfItsName); std and program receivers, a function value and a local struct of the name all find a plan; a generic or existential receiver beside a local interface of the name is refused by the checker first, which resolves `calendar.DateParts` in a type to the local interface
-b	-	irScalarBuilder.stdModuleOwnerCall | false | bareReaches#1	irqualcall.go:1788	-	not a decline: handled false lets the module-qualified caller in qualCallLowered take the two-segment route, and the head passes bareReaches false
-a	-	irScalarBuilder.stdModuleOwnerCall | false | plan == nil#1	irqualcall.go:1793	irbuild	
+a	-	irScalarBuilder.typeQualCall | false | plan == nil#1	irqualcall.go:725	expect,irbuild,projectgen,vmhost,grid	
+b	-	irScalarBuilder.siblingCall | false | f == nil ¦¦ f.decl == nil ¦¦ bl.g.siblingPrivate(site.unit, f)#1	irqualcall.go:1262	-	defensive fence: lookupBare/siblingQualSite only answer sites with a fn and decl; and the checker refuses another file's private declaration except in its partner test ("'area' is private and cannot be imported", "file 'shapes' has no member 'area'"), so no other caller reaches it
+d	unlowerable	irScalarBuilder.siblingCall | false | !ok ¦¦ len(params) != len(f.decl.Params)#1	irqualcall.go:1274	-	a sibling function whose signature does not import (importKind) or whose instance does not resolve; its result is held. No program found that reaches this one
+b	-	irScalarBuilder.qualEmit | note | "a host or dispatched call to a function that uses break or continue: " + p.name#1	irqualcall.go:1408	-	defensive fence: an iter-sensitive function is a user `fn` with a body, which no plan calls as a host or dispatched call
+d	invariant	irScalarBuilder.stdModuleIfaceCall | false | plan == nil#1	irqualcall.go:1685	-	the gap it held (a std interface's impl beside a local interface of its name) lowers (TestIRStdIface_AQualifiedImplBesideALocalInterfaceOfItsName); std and program receivers, a function value and a local struct of the name all find a plan; a generic or existential receiver beside a local interface of the name is refused by the checker first, which resolves `calendar.DateParts` in a type to the local interface
+b	-	irScalarBuilder.stdModuleOwnerCall | false | bareReaches#1	irqualcall.go:1787	-	not a decline: handled false lets the module-qualified caller in qualCallLowered take the two-segment route, and the head passes bareReaches false
+a	-	irScalarBuilder.stdModuleOwnerCall | false | plan == nil#1	irqualcall.go:1792	irbuild	
 a	-	irScalarBuilder.rangeMake | false | !ok ¦¦ ek != elem#1	irrange.go:35	irbuild	
 a	-	irScalarBuilder.rangeCall | false | !args.ok ¦¦ len(args.kinds) == 0 ¦¦ !irRetainedRangeKind(args.kinds[0])#1	irrange.go:60	irbuild	
 b	-	irScalarBuilder.rangeCall | false | len(args.kinds) != 1#1	irrange.go:66	-	checker types Range.bounded?(r) with one argument
@@ -505,15 +498,15 @@ b	-	irScalarBuilder.subtests | note | "a `subtests` statement whose row type the
 a	-	irScalarBuilder.subtests | note | "a `subtests` row type outside the domain"#1	irsubtests.go:53	irbuild	
 b	-	irScalarBuilder.subtestsNameFunc | note | "a `subtests` name that does not lower to a String: " + k.nomi()#1	irsubtests.go:109	-	checker rejects a name that is no String: "the name of a `subtests` row must be a String, got ..."
 b	-	irScalarBuilder.subtestsRowFunc | note | "a `subtests` statement with an empty body"#1	irsubtests.go:126	-	checker rejects a body without an assert/refute or verdict: "`subtests` body must contain an assert or refute ..."
-a	-	irScalarBuilder.supervisorSpawn | false | !args.ok ¦¦ !irSupervisorKind(args.kinds[0])#1	irsupervisor.go:77	irbuild	
-b	-	irScalarBuilder.supervisorSpawn | false | fk.tag != tagFunc ¦¦ fk.comp == nil ¦¦ len(funcParams(fk)) != 0 ¦¦ funcResult(fk) != kindU…#1	irsupervisor.go:81	-	Supervisor.spawn's task is `() -> Unit`; another callback type is the checker's argument type error
-a	-	irScalarBuilder.stdShortCallPlanFor | false | !planned ¦¦ canon.irBody == nil#1	irsupervisor.go:119	expect,irbuild,vmhost	
-a	-	irScalarBuilder.stdShortCallPlanFor | false | !callDefaultFill(f, slot) ¦¦ canon.irSlot[slot] == nil#1	irsupervisor.go:123	expect,irbuild	
-d	shape	irScalarBuilder.stdShortCallPlanFor | false | namedArgNode(t.Args) != nil#1	irsupervisor.go:149	-	named args in a short call that is the assertion subject itself (`assert Time.new(1, 2, nanosecond: 5)`) lowered; could not reach the qualRecord==t branch with a named arg
-d	invariant	irScalarBuilder.stdShortCallPlanFor | false | !irSlotSignature(args.kinds, f.params, f.result)#1	irsupervisor.go:162	-	could not find a defaulted std call whose operand kinds differ from the declared params
-d	instantiation	irScalarBuilder.stdUnretainedShortCall | note | why#1	irsupervisor.go:285	-	why names a std body that did not instantiate; its own declines are the sites
-b	-	irScalarBuilder.supervisorSpawnAll | false | !args.ok ¦¦ !irSupervisorKind(args.kinds[0])#1	irsupervisor.go:375	-	propagation/checker: operands are checker-typed and the first is Supervisor
-d	conversion	irScalarBuilder.supervisorSpawnAll | false | fn.tag != tagFunc ¦¦ fn.comp == nil ¦¦ len(funcParams(fn)) != 1 ¦¦ funcParams(fn)[0] != el…#1	irsupervisor.go:386	-	a function over an existential (`show(x: Display)`) with Int rows lowered; could not find an accepted function whose parameter differs from the element
+a	-	irScalarBuilder.supervisorSpawn | false | !args.ok ¦¦ !irSupervisorKind(args.kinds[0])#1	irsupervisor.go:80	irbuild	
+b	-	irScalarBuilder.supervisorSpawn | false | fk.tag != tagFunc ¦¦ fk.comp == nil ¦¦ len(funcParams(fk)) != 0 ¦¦ funcResult(fk) != kindU…#1	irsupervisor.go:84	-	Supervisor.spawn's task is `() -> Unit`; another callback type is the checker's argument type error
+a	-	irScalarBuilder.stdShortCallPlanFor | false | !planned ¦¦ canon.irBody == nil#1	irsupervisor.go:122	expect,irbuild,vmhost	
+a	-	irScalarBuilder.stdShortCallPlanFor | false | !callDefaultFill(f, slot) ¦¦ canon.irSlot[slot] == nil#1	irsupervisor.go:126	expect,irbuild	
+d	shape	irScalarBuilder.stdShortCallPlanFor | false | namedArgNode(t.Args) != nil#1	irsupervisor.go:152	-	named args in a short call that is the assertion subject itself (`assert Time.new(1, 2, nanosecond: 5)`) lowered; could not reach the qualRecord==t branch with a named arg
+d	invariant	irScalarBuilder.stdShortCallPlanFor | false | !irSlotSignature(args.kinds, f.params, f.result)#1	irsupervisor.go:165	-	could not find a defaulted std call whose operand kinds differ from the declared params
+d	instantiation	irScalarBuilder.stdUnretainedShortCall | note | why#1	irsupervisor.go:288	-	why names a std body that did not instantiate; its own declines are the sites
+b	-	irScalarBuilder.supervisorSpawnAll | false | !args.ok ¦¦ !irSupervisorKind(args.kinds[0])#1	irsupervisor.go:378	-	propagation/checker: operands are checker-typed and the first is Supervisor
+d	conversion	irScalarBuilder.supervisorSpawnAll | false | fn.tag != tagFunc ¦¦ fn.comp == nil ¦¦ len(funcParams(fn)) != 1 ¦¦ funcParams(fn)[0] != el…#1	irsupervisor.go:389	-	a function over an existential (`show(x: Display)`) with Int rows lowered; could not find an accepted function whose parameter differs from the element
 b	-	gen.irTestBodyBuild | note | "a case the builder refused: " + c.refusedBy#1	irtestbody.go:134	-	refusals come from an unreadable clock clause (checker.checkTestClock rejects first), a non-test statement in a group body (parser rejects), or prompt cases of an imported module, which no check or run builds (tried prompt_import/)
 b	-	gen.irTestBodyBuild | note | "an empty test body"#1	irtestbody.go:137	-	checker rejects: "test block must contain at least one assert or refute"
 b	-	gen.irTestBodyBuild | note | "a test on a synthesized line"#1	irtestbody.go:140	-	defensive fence: only synthesized test cases have a non-emittable line; source tests always have one

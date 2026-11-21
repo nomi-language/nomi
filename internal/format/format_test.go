@@ -4689,20 +4689,6 @@ end
 	}
 }
 
-func TestFormat_GoPackageHandle(t *testing.T) {
-	src := `gopkg "taggedffiapp" as ffi
-`
-	want := `gopkg "taggedffiapp" as ffi
-`
-	got, err := Format(src)
-	if err != nil {
-		t.Fatalf("expected parse to succeed, got: %v", err)
-	}
-	if got != want {
-		t.Errorf("got:\n%s\nwant:\n%s", got, want)
-	}
-}
-
 // A short block that would have fit on one line still renders multiline —
 // the old single-line collapse is gone.
 func TestFormat_ImportBlock_NoSingleLineCollapse(t *testing.T) {

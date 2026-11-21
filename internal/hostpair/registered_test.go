@@ -17,8 +17,7 @@ import (
 // of an internal/stdlibbindings row is not in `.nomi` source and cannot be
 // generated. Measured, and each measurement is a test rather than a claim:
 //
-//   - No std declaration names a Go symbol at all:
-//     TestNoStdlibHostDeclarationNamesAGoSymbol (0 bound, 261 silent).
+//   - Nomi source names no Go symbol: a `host fn` carries none.
 //   - The Go symbol is not a mangle of its Nomi key:
 //     TestTheBoundGoSymbolIsNotAMangleOfItsNomiKey.
 //   - Pairing by SIGNATURE against the adapter package is not a function:

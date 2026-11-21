@@ -260,7 +260,7 @@ func (bl *irScalarBuilder) recordedCallee(t *ast.Call, args irQualArgs) (analysi
 
 // recordedImplPlan is recordedCallPlan for a program's function, or a std
 // module's lowered with this gen: the item a gen registered for the
-// declaration it lowers (recordedImplItem), its `fn` or Go-bound `host fn`,
+// declaration it lowers (recordedImplItem), its `fn`,
 // or for a default the record's block (Callee.Impl) inherits, the
 // interface's function; at the receiver an operand of the call is, else,
 // with no operand of its receiver, the owner function or the instance the
@@ -314,11 +314,6 @@ func (bl *irScalarBuilder) recordedImplPlan(t *ast.Call, args irQualArgs, key st
 	}
 	if p := bl.recordedWithheldPlan(t, args, decl, block, key); p != nil {
 		return p
-	}
-	if ef, ok := decl.(*ast.ExternFunc); ok {
-		if p := bl.hostTemplateImplPlan(t, args, ef); p != nil {
-			return p
-		}
 	}
 	if ib, ok := c.Impl.(*ast.ImplBlock); ok {
 		// `List.from_sql(value)`: a block over a std container called with

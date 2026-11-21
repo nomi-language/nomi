@@ -6,9 +6,9 @@
 //
 // Loading runs the shared front end (internal/frontend), lowers the program
 // to IR (internal/irbuild's GenerateIR) and opens the VM (internal/vm) over it.
-// `nomi run`, `nomi test`, `nomi check`, the REPL, the tour and an FFI
-// project's wrapper all run through this package, so an embedder runs a
-// program exactly as `nomi run` does.
+// `nomi run`, `nomi test`, `nomi check`, the REPL and the tour all run
+// through this package, so an embedder runs a program exactly as `nomi run`
+// does.
 //
 // A program that reaches a function the VM cannot run fails with a *Blocked
 // before the program's first effect: for each body the compiler could not
@@ -20,15 +20,14 @@
 // is reported at that signature's type, with the type the refusal comes
 // from (irbuild.Decline.Signature, signatureDiagnostic).
 //
-// It is a public package because a generated FFI wrapper is a separate Go
-// module, and a separate module can import only the public packages of this
-// one.
+// It is a public package because an embedder is a separate Go module, and a
+// separate module can import only the public packages of this one.
 //
 // # Embedding
 //
-// Go functions a program calls are host tables (WithHosts) of hostadapt.Func
-// values over the VM's own Values: an FFI wrapper generates one from the
-// project's `go` bindings, and an embedder writes one for the `host fn`s and
+// Nomi source binds no Go code. A Go program that embeds Nomi supplies the
+// functions its program declares as host tables (WithHosts) of
+// hostadapt.Func values over the VM's own Values: one for the `host fn`s and
 // `host type`s its program declares, keyed by the declaration's key
 // (frontend.HostKey). A machine binds std/compiler's table first and every
 // other table under its keys' project names (hostadapt.ProjectTable,
@@ -171,9 +170,7 @@
 // from the roots `nomi check` holds once, lists or not, and answers each
 // call it reaches beside the problems (reachedCalls), with the line a
 // hover on it shows (effects.ReachedLine). CheckJSON writes `nomi
-// check --format json`'s records, for `nomi check` and for an FFI
-// program's wrapper (ReportCheck), whose records `nomi check` passes
-// through, so a program with Go bindings is reported as any other is.
+// check --format json`'s records.
 //
 // Reached and Program.Reach answer the effects a program has, from the roots
 // `nomi check` holds (Walk per root set), with the module each call is
@@ -183,9 +180,8 @@
 // smallest pair of tables the walks pass (tightestLists, beside
 // notAllowedBy and held to it by TestTightestLists_PassAndEveryNameIsNeeded:
 // every call passes, and taking out any one name, or turning a flag false,
-// refuses one), so the tables it writes are ones the check passes. Reached loads as Check does, a `go` binding
-// taken as provided, so a program with Go bindings is read without its
-// wrapper. What `nomi effects` and the language server's nomi.toml
+// refuses one), so the tables it writes are ones the check passes. Reached
+// loads as Check does. What `nomi effects` and the language server's nomi.toml
 // say is one set of answers on Reach: ReachedAll adds the reach of each
 // program frontend.CheckedFiles names, Why and WriteWhy are `--why`,
 // Trees is `--tree`, each root's calls down to each effect, read from
@@ -227,8 +223,7 @@
 // list are internal/effects's, which vmrunner calls too: a host that
 // loads compiled programs (vmrunner.WithEffects, the wasip1 reactor's
 // nomi_load_with) holds them with the same names, walk and words, over the
-// decoded image. vmhost adds what only it can read: a `go` binding's
-// package from source, which names the call for a reader, the module its
+// decoded image. vmhost adds what only it can read: the module a call's
 // file is in, the std modules a name may be, and nomi.toml's lists.
 //
 // # The engine and nomi check
@@ -353,7 +348,7 @@
 // target in its own record (cmd/nomi's build_cache.go, [OpenCacheFor]) and
 // also writes the lowering's record.
 //
-// Only a program with no Go bindings that loads cleanly is kept: no
+// Only a program that loads cleanly is kept: no
 // diagnostic, no warning, no declined body, and nothing its main, boot or
 // test cases reach that a machine cannot run (Program.runsClean). So a hit
 // says the program checks, and a kept program reports nothing a fresh load
@@ -366,8 +361,8 @@
 // with tests. Positions keep their paths. A hit decodes the image into a
 // [Program] whose analysis holds only the entry (parsed again for a test
 // file, whose cases are selected from its nodes), with the machine and
-// reporting a fresh load uses. The CLI looks the record up before
-// ffirun.Prepare, which parses the program to find Go bindings.
+// reporting a fresh load uses. The CLI looks the record up before it loads
+// the program.
 //
 // The record names what the program was built from (Program.inputs): the
 // project root's tree and each dependency module's, walked for every

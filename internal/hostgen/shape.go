@@ -22,10 +22,8 @@
 // A Nomi-to-Go Int position takes a fixed-width Go integer only when that
 // range fits it (fits): std's `Instant.as_nanos` is an `Int64` and fills
 // an int64; a plain `Int` does not, and its Go function takes rt.Int or
-// *big.Int. A project's `go` bindings are held to the same rule, and
-// internal/ffirun reports the refusal, an IntRangeError, as an error at
-// the binding (spec §19 *How Nomi types project to Go*). The adapter still
-// narrows with a checked conversion, which a value the declared range
+// *big.Int. Generation refuses a row that breaks the rule with an
+// IntRangeError. The adapter still narrows with a checked conversion, which a value the declared range
 // admits always passes.
 //
 // Each binding of at most hostadapt.MaxSlots operands, whose answer has at

@@ -56,36 +56,35 @@ $ go install github.com/nomi-language/nomi/cmd/nomi@latest github.com/nomi-langu
 With no tagged versions, `@latest` is the newest commit on `main`; `@<commit>`
 names another one. `nomi --version` prints the module's pseudo-version.
 
-This `nomi` needs no checkout. A project with Go bindings compiles against the
-compiler module at `nomi`'s own version, which the Go toolchain fetches into
-the module cache like any other dependency, through your `GOPROXY` and
-checksum database. `go install` installs no `nomi-vm`, so `nomi build` and
-`nomi build-vm` build nomi-vm with Go from that module, for `--target` platforms too, and
-caches it. The executable `nomi build` writes needs nothing installed.
+This `nomi` needs no checkout. `go install` installs no `nomi-vm`, so
+`nomi build` and `nomi build-vm` build nomi-vm with Go from the compiler
+module at `nomi`'s own version, which the Go toolchain fetches into the
+module cache like any other dependency, through your `GOPROXY` and checksum
+database, for `--target` platforms too, and caches it. The executable `nomi build` writes needs nothing installed.
 
 ## What Nomi needs besides itself
 
 A release archive's `nomi` (once releases are published) and a `go
-install`ed one need nothing else for a project without Go bindings, its
+install`ed one need nothing else to run, check and test a project, its
 dependencies included: `nomi` fetches the modules `nomi.toml` names through
 the Go module proxy itself (`nomi add`, `nomi fetch`). `nomi new` starts a
 project (`nomi init` makes an existing directory one), and `nomi` writes its
 `nomi.toml` dependencies and `nomi.lock` from then on.
 
-The first-party `lib/` modules, the SQLite driver and image among them,
-hold no Go, so a project of them needs none either.
+Nomi source binds no Go code. The first-party `lib/` modules, the SQLite
+driver and image among them, run their C engines as WebAssembly, so a
+project of them needs no Go either.
 
-A project with Go bindings, its own or a dependency's, is built with
-Go. With a `go` on `PATH`, `nomi` uses it. With none, `nomi` downloads the Go release
+A `nomi-vm` built from source, and a program importing `std::compiler`,
+whose `nomi-vm` no release ships, are built with Go. With a `go` on `PATH`,
+`nomi` uses it. With none, `nomi` downloads the Go release
 it was built with from go.dev the first time it needs one (about 70 MB),
 checks it against a checksum compiled into `nomi`, and keeps it in
 `~/Library/Caches/nomi/go` on macOS or `~/.cache/nomi/go` on Linux. Set
 `NOMI_GO` to a `go` command, or a Go installation's root, to choose one
 yourself. The editor's language server never downloads modules or Go: run
-`nomi fetch` in the project once, which downloads everything the project
-needs, so the editor finds every module and `--offline` commands need no
-network. Go bindings build without cgo, so a Go package that calls C cannot
-be bound.
+`nomi fetch` in the project once, which downloads every module the project
+needs, so the editor finds them and `--offline` commands need no network.
 
 ## Windows
 

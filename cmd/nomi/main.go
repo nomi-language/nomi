@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"github.com/nomi-language/nomi/internal/dap"
-	"github.com/nomi-language/nomi/internal/ffirun"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/termcolor"
 	"github.com/nomi-language/nomi/internal/vmcmd"
@@ -98,11 +97,8 @@ const usage = `usage:
   nomi remove <name>                    remove a dependency no file imports any more
   nomi update [name]                    move one dependency, or all of them, to its
                                         latest release of the same module path
-  nomi fetch [--target <goos>/<goarch>]... [dir]
-                                        download everything the project needs and lock
-                                        it in nomi.lock: its modules and, for Go bindings,
-                                        Go itself when there is no go on PATH and each
-                                        --target's runner, so --offline works later
+  nomi fetch [dir]                      download the modules the project needs and lock
+                                        them in nomi.lock, so --offline works later
   --offline                             on run, test, check, build, fetch, add and
                                         effects: download nothing, and name what
                                         is missing
@@ -361,9 +357,8 @@ var checkHints bool
 
 // parseCheckArgs reads `nomi check [--format full|short|json] [--hints] <path>`:
 // exactly one path, and the diagnostics format, which it selects for the
-// process (and any FFI wrapper it starts) through NOMI_DIAGNOSTICS. With
-// json, runCheck writes the records, and an FFI wrapper writes its own
-// diagnostics' records for runCheck to pass through.
+// process through NOMI_DIAGNOSTICS. With json, runCheck writes the
+// records.
 func parseCheckArgs(args []string) (string, error) {
 	const checkUsage = "usage: nomi check [--format full|short|json] [--hints] <path>"
 	var paths []string
@@ -416,7 +411,7 @@ func runCheck(path string) error {
 		return fmt.Errorf("nomi check: %w", pathError(path, err))
 	}
 	if singleFile {
-		if err := checkFile(files[0], vmhost.WithWarnings(os.Stderr), nil); err != nil {
+		if err := checkFile(files[0], vmhost.WithWarnings(os.Stderr)); err != nil {
 			if ownLines(err) {
 				// Diagnostics name their own file.
 				vmhost.WriteFailure(os.Stderr, err)
@@ -439,7 +434,7 @@ func runCheck(path string) error {
 	failed := map[string]bool{}
 	reported := map[string]bool{}
 	for _, file := range files {
-		if err := checkFile(file, vmhost.WithWarnings(os.Stderr), nil); err != nil {
+		if err := checkFile(file, vmhost.WithWarnings(os.Stderr)); err != nil {
 			failed[file] = true
 			writeCheckFailure(os.Stderr, file, err, reported)
 			continue
@@ -552,10 +547,8 @@ func ownLines(err error) bool {
 // they were then, so it is not checked again (vmhost.Cache); its advice,
 // kept with it, is written as a fresh check writes it.
 //
-// warn takes the program's warnings (vmhost.WithWarnings). records, under
-// `nomi check --format json`, takes the records an FFI program's wrapper
-// writes of its warnings and errors (ffirun.Check).
-func checkFile(absPath string, warn vmhost.Option, records io.Writer) error {
+// warn takes the program's warnings (vmhost.WithWarnings).
+func checkFile(absPath string, warn vmhost.Option) error {
 	opts := []vmhost.Option{warn}
 	if checkHints {
 		opts = append(opts, vmhost.WithHints())
@@ -563,13 +556,6 @@ func checkFile(absPath string, warn vmhost.Option, records io.Writer) error {
 	cache := vmhost.OpenCache(absPath)
 	if cache.Checked(opts...) {
 		return nil
-	}
-	res, err := ffirun.Prepare(absPath)
-	if err != nil {
-		return err
-	}
-	if !res.FastPath {
-		return ffirun.Check(res, absPath, records)
 	}
 	return vmhost.Check(absPath, append(opts, vmhost.WithCache(cache))...)
 }

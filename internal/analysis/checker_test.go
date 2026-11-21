@@ -5927,7 +5927,7 @@ func TestCheckDeclaredParamNeedsType(t *testing.T) {
 func TestCheckTypeOnlyParam(t *testing.T) {
 	const types = "struct Request\n  path: String\nend\n\nenum Method\n  Get\n  Post\nend\n\ntype Cents Int\n\ntypealias Id Int\n\n"
 	for _, tc := range []struct{ name, src string }{
-		{"go fn", "gopkg \"example.com/app/ffi\" as ffi\n\npub fn echo_upper(String) -> String go ffi.EchoUpper\n"},
+		{"host fn", "pub host fn echo_upper(String) -> String\n"},
 		{"fn", "fn plain(Int) -> Int\n  1\nend\n"},
 		{"struct", types + "fn stats(Request) -> Int\n  1\nend\n\nfn main()\n  _ = stats(Request{path: \"/\"})\nend\n"},
 		{"multi-variant enum", types + "fn verb(Method) -> Int\n  1\nend\n\nfn main()\n  _ = verb(.Post)\nend\n"},
@@ -6005,7 +6005,7 @@ func TestCheckTypeOnlyParamNamesAType(t *testing.T) {
 // one against an expected type.
 func TestCheckDeclaredParamNamed(t *testing.T) {
 	// one against an expected type.
-	_, errs := checkSource("gopkg \"example.com/app/ffi\" as ffi\n\npub fn echo_upper(s: String) -> String go ffi.EchoUpper\n")
+	_, errs := checkSource("pub host fn echo_upper(s: String) -> String\n")
 	expectNoErrors(t, errs)
 	_, errs = checkSource("fn apply(f: ((Int, Int)) -> Int) -> Int\n  f((1, 2))\nend\n\nfn main()\n  _ = apply(fn (a, b) -> a + b)\n  _ = apply(fn _pair -> 0)\nend\n")
 	expectNoErrors(t, errs)

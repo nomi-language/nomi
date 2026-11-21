@@ -4,13 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"regexp"
 	"strings"
 	"time"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/ffirun"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/virtualproject"
 	"github.com/nomi-language/nomi/internal/vm"
@@ -20,7 +18,7 @@ import (
 )
 
 // The test reporter and the failure renderer are rt's, so every runner —
-// `nomi test`, the FFI wrapper, an embedder — prints the same lines.
+// `nomi test`, an embedder — prints the same lines.
 
 // TestOptions selects cases: Line with LineSet is `nomi test --line N`, and
 // Run is `nomi test --run <regexp>`, matched against a case's name as a
@@ -140,20 +138,6 @@ const DefaultTestTimeout = 10 * time.Second
 // failure with.
 const TestTimeoutHint = "`nomi test --timeout <duration>` sets how long a case may run " +
 	"(10s unless given), and `--timeout 0` removes the limit"
-
-// TestTimeoutEnv carries `nomi test --timeout` to an FFI project's test
-// wrapper, which runs the cases in its own process (TestTimeoutFromEnv).
-const TestTimeoutEnv = ffirun.TestTimeoutEnv
-
-// TestTimeoutFromEnv is the limit TestTimeoutEnv names, or zero (no limit)
-// when it is unset or not a duration.
-func TestTimeoutFromEnv() time.Duration {
-	d, err := time.ParseDuration(os.Getenv(TestTimeoutEnv))
-	if err != nil || d < 0 {
-		return 0
-	}
-	return d
-}
 
 // SetTestTimeout makes every test case the program runs from now on (Test,
 // Cases) stop once it has run for d of wall-clock time, its group's clock,

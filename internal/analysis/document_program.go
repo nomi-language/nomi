@@ -11,7 +11,6 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
-	"github.com/nomi-language/nomi/internal/syntheticextern"
 )
 
 // ProgramEdit replaces the whole text of one project file of a checked
@@ -72,9 +71,6 @@ type CheckedProgram struct {
 	// implFingerprints holds each such file's impls fingerprint
 	// (implsFingerprint), by module key.
 	implFingerprints map[string]string
-	// externs reports that the root declared Go bindings, which the build
-	// injected into the files' nodes.
-	externs bool
 	// damaged holds the declarations the resilient parse repaired in each
 	// file, by module key (parser.ParseResilient).
 	damaged map[string][]parser.Span
@@ -258,8 +254,7 @@ func (dm *DocumentManager) checkProgramLocked(root, entry string, texts map[stri
 // checks them. Every other file is parsed, built and checked afresh, and the
 // program's reductions run over every file. The caller has made sure that
 // nothing a kept file's analysis holds depends on a file that changed
-// (recheckDependents), and that the root declares no Go bindings, which a
-// program with kept files does not look for again. With keep nil it is a
+// (recheckDependents). With keep nil it is a
 // check of every file. parsed holds texts already parsed, by module key,
 // each of which the check takes instead of parsing its text again; nothing
 // else may hold their nodes.
@@ -387,15 +382,7 @@ func (dm *DocumentManager) checkProgramFrom(root, entry string, texts map[string
 	}
 	entryText, _ := text(entry)
 	nodes := expand(entry, parse(entry, entryText))
-	var externs []syntheticextern.Decl
-	if reused == nil {
-		externs = dm.syntheticExternsForRoot(root)
-	}
-	p.externs = len(externs) > 0
 	entryPath := filepath.Join(root, filepath.FromSlash(entry)+".nomi")
-	if injected, err := syntheticextern.Inject(nodes, externs, isFFIEntryPath(entryPath)); err == nil {
-		nodes = injected
-	}
 	// A partner test's derives for its partner's types read the partner
 	// as the build below loads it.
 	nodes, partnerErrs := LowerPartnerDerives(nodes, entry, func(key string) ([]ast.Node, bool) {
@@ -403,11 +390,7 @@ func (dm *DocumentManager) checkProgramFrom(root, entry string, texts map[string
 		if !ok {
 			return nil, false
 		}
-		nodes, err := syntheticextern.Inject(parseFile(src).nodes, externs, false)
-		if err != nil {
-			return nil, false
-		}
-		return expand(key, nodes), true
+		return expand(key, parseFile(src).nodes), true
 	})
 	nodes, lowerErrs := LowerDerives(nodes)
 	lowerErrs = append(partnerErrs, lowerErrs...)
@@ -454,12 +437,7 @@ func (dm *DocumentManager) checkProgramFrom(root, entry string, texts map[string
 			}
 			return nodes, err
 		}
-		// A file of root: its bindings are the entry's, looked up once.
-		nodes, err := syntheticextern.Inject(parse(key, src), externs, false)
-		if err != nil {
-			return nil, err
-		}
-		return expand(key, nodes), nil
+		return expand(key, parse(key, src)), nil
 	}
 	entryFA, siblings, siblingNodes := buildProjectWithCache(prog, primitives, modules, stdlibFAs, root, entryPath, entry, true, loader, nil, &buildInputs{reused: reused})
 	if reused != nil {

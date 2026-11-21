@@ -2,7 +2,7 @@
 
 This reference covers the `nomi` command and the files around a program:
 the commands and their flags, `nomi.toml`, modules and dependencies, the test
-runner, what each kind of build writes, Go bindings, environment variables,
+runner, what each kind of build writes, the Go toolchain, environment variables,
 and the editor and debugger support. What the language does is in the
 [specification](spec.md), and the standard library's types and functions are
 in the [standard library reference](/reference/). To install `nomi`, see
@@ -168,18 +168,13 @@ module name is the file name, so a `greet.nomi` beside `greet` is a different
 file that `import greet` would read. A script in a module's subdirectory is
 not one of the module's entries and needs no `entry_points` line; one beside
 the module's `nomi.toml` is, and is listed by its bare name. `nomi check` and
-`nomi test` on a directory still look only at `.nomi` files. A script binds
-Go as a `.nomi` file does: Go FFI discovery reads the script itself and the
-`.nomi` files of its project, but no other extensionless file beside it, and
-a `gopkg` resolves through the nearest `go.mod` above the script, as it does
-for any declaring file. A script that binds only Go standard library packages
-needs no `go.mod`.
+`nomi test` on a directory still look only at `.nomi` files.
 
 ### The REPL
 
 The REPL compiles each input as one more file of the session's program, which sees the declarations and top-level bindings of the inputs before it, and runs it on one live VM. An earlier input is never checked, compiled or run again, so an input takes as long in a long session as in a new one: a later input reads the value an earlier binding computed, and a closure keeps the value it captured. Redefining a function affects later inputs only, and so does redeclaring a type with a different declaration: earlier values, functions and impls keep the old type, and a later input that names the type gets the new one, which starts with no impls. When the two meet in an error, each is named by the input that declared it (`expected Point (input 1), got Point (input 5)`). Redeclaring a type exactly as it is keeps it, and redefining an impl replaces the old one everywhere. An input that fails to check, faults or is blocked prints its error and changes nothing.
 
-An input may be any declaration a file may hold: `fn`, `host fn`, a type, an interface, an `impl` or `derive`, an `import`, `gopkg`, `once`, `embed`, `test` and `group`, and `phrase` and `noun` declarations. A `phrase`, `noun` or `embed` is redefined as a function is: an earlier function keeps the one it was written against. The REPL is no project, so its source locale is `en` and it reads no catalogs, as a file run outside a project does. An input continues onto the next line while a `{`, `(` or `[` is open, while it ends in an operator, and while a backtick or `"""` string is open.
+An input may be any declaration a file may hold: `fn`, `host fn`, a type, an interface, an `impl` or `derive`, an `import`, `once`, `embed`, `test` and `group`, and `phrase` and `noun` declarations. A `phrase`, `noun` or `embed` is redefined as a function is: an earlier function keeps the one it was written against. The REPL is no project, so its source locale is `en` and it reads no catalogs, as a file run outside a project does. An input continues onto the next line while a `{`, `(` or `[` is open, while it ends in an operator, and while a backtick or `"""` string is open.
 
 ### Checking: `nomi check`
 
@@ -215,8 +210,7 @@ which `..` writes (code `restated-current-value`), and a call whose Maybe
 the value's refinement answers plainly, `List.first(names)` for a
 NonEmptyList `names`, whose `NonEmptyList.first(names)` is the element
 (code `plain-counterpart`). Each prints as `hint:`
-and fails no file; without the flag `nomi check` says nothing of them. A
-program with Go bindings, checked through its wrapper, reports none.
+and fails no file; without the flag `nomi check` says nothing of them.
 
 `--format short` prints each error as one `path:line:col: message` line
 instead of with its source lines (`--format full`, the default), as
@@ -263,9 +257,6 @@ checked, and a summary last.
   ([The errors](#the-errors)) is fixed in `nomi.toml`.
 - A `"type":"file"` record's `status` is `ok` or `failed`; a file checked
   through an importer that loads it names it as `through`.
-- A program with Go bindings gives the same records. When the Go it binds
-  does not compile, the error is one record with code `go-build-failed`,
-  whose message is the Go compiler's report.
 
 The exit status is the same as in text mode.
 
@@ -583,13 +574,13 @@ reads it and checks and compiles nothing: an unchanged program of 50,000
 lines runs in about 0.06 s instead of 2 s. A program is kept only when it
 checks with no error and every part of it a run or its tests reach can
 run, so a command that reads one prints exactly what it would print
-otherwise. A program with Go bindings is not kept.
+otherwise.
 
 A program is read again only while the files its build can read are as
 they were: the `.nomi` files it loads, `nomi.toml` and the other `.toml`
-files (phrase catalogs) and `go.mod` and `go.sum` in its project and its
+files (phrase catalogs), `nomi.lock` and `go.mod` in its project and its
 dependencies, the files under a folder an `embed` pattern names, and any
-`nomi.toml`, `main.nomi` or `go.mod` above the project. A `.nomi` file the
+`nomi.toml` or `main.nomi` above the project. A `.nomi` file the
 program does not load changes it only by being added or removed, since
 that can change what an import names. Any such change, or a new `nomi`,
 builds the program again, and after an edit to the `.nomi` files alone it
@@ -637,13 +628,9 @@ it is an error that asks for one. `entry_points` lists the module-relative
 name of every file under the directory with a top-level `fn main` (tools,
 test files, hidden directories and directories with their own `nomi.toml`
 are skipped), or `["main"]` when there is none and there are no tools.
-It also writes the `go.mod` `nomi` keeps ([`go.mod`](#gomod)), except
-when the directory holds `.go` files and no `go.mod`: then it writes a
-`go.mod` with the `module` line and the `go` line of the Go release `nomi`
-pins, which the Go bindings to that code build in
-([Go bindings](#go-bindings)), and a directory with a `nomi.toml` and such
-Go code gets only that `go.mod`. It writes no source file, refuses a
-directory that is a project already and needs no `go.mod`, and prints what
+It also writes the `go.mod` `nomi` keeps ([`go.mod`](#gomod)), in place
+of one already there that says more than its module line. It writes no
+source file, refuses a directory that is a project already, and prints what
 it wrote.
 
 ### `nomi.toml`
@@ -731,8 +718,6 @@ These tables are for a project whose `[module].path` is `example.com/app` and wh
 std = ["std::io", "std::fs"]
 # added to std for its tests
 std_in_tests = ["std::process"]
-# its own code binds no Go
-go = false
 
 [effects.self.modules]
 # prints and reads files
@@ -747,8 +732,6 @@ go = false
 entries_required = true
 # no dependency may have more effects than this
 std = ["std::fs", "std::http"]
-# the dependencies whose Go may run
-go = ["pg"]
 
 [effects.deps.modules]
 # computes, and has no effects
@@ -757,11 +740,11 @@ go = ["pg"]
 "reports" = ["std::fs"]
 # the one dependency that may make HTTP requests
 "fetch" = ["std::http"]
-# Nomi code over a Go package; its Nomi code also reads files
+# reads its configuration file
 "pg" = ["std::fs"]
 ```
 
-The project's own code may print and use files, and its tests may also start processes. It binds no Go. Each of its modules has an entry, which narrows that for the code in its own files: `main` prints and reads files, `totals` has no effects, and the test file `main_test` starts a process. No dependency may have more effects than files and HTTP requests, and `pg` is the one whose Go may run. Each dependency has an entry, which narrows that for the code in its own files: `pricing` has no effects, `reports` uses files, `fetch` is the only one that may use the network, and `pg`'s Nomi code reads files. No code in the program may read the clock or open a socket, since no list names `std::instant` or `std::net`.
+The project's own code may print and use files, and its tests may also start processes. Each of its modules has an entry, which narrows that for the code in its own files: `main` prints and reads files, `totals` has no effects, and the test file `main_test` starts a process. No dependency may have more effects than files and HTTP requests. Each dependency has an entry, which narrows that for the code in its own files: `pricing` has no effects, `reports` uses files, `fetch` is the only one that may use the network, and `pg` reads its configuration file. No code in the program may read the clock or open a socket, since no list names `std::instant` or `std::net`.
 
 Suppose an upgrade of `reports` starts sending a request each time it saves a report. `nomi run main.nomi` prints this and exits 1 before `main` starts, and `nomi check` and `nomi build` refuse the program in the same words:
 
@@ -1132,8 +1115,7 @@ after `[module]`.
 - `nomi remove <name>`: take the entry out of `[dependencies]`, and write
   `nomi.lock` without it and the modules only it needed. `<name>` is the
   entry's name or its module path. It refuses while a Nomi file of the
-  project imports the dependency, or binds a Go package of it with
-  `gopkg`, and names the file and line. It prints `removed greet
+  project imports the dependency, and names the file and line. It prints `removed greet
   (example.com/greet v0.1.0)` or `removed csvdata (from ../csvdata)`, and
   `removed example.com/strutil v1.0.0, which nothing else needs` for each
   module that went with it.
@@ -1148,11 +1130,8 @@ after `[module]`.
   `example.com/strutil v1.0.0 (removed: nothing needs it any more)`, or
   `every dependency is at its latest release` when nothing moved. A `lib/` module
   has no releases: its latest is the latest commit.
-- `nomi fetch [--target <goos>/<goarch>]... [dir]`: download everything the
-  project needs and write `nomi.lock`: the modules, and, for a project with
-  Go bindings, the Go toolchain when there is no `go`, the Go modules its
-  bindings link, and the runner for each `--target`. A later command with
-  `--offline` then needs no network.
+- `nomi fetch [dir]`: download the modules the project needs and write
+  `nomi.lock`. A later command with `--offline` then needs no network.
 - `--offline` on `run`, `test`, `check`, `build`, `fetch` and `add`:
   download nothing; a module or toolchain the caches lack is an error that
   names it. `GOPROXY=off` refuses module downloads the same way.
@@ -1272,8 +1251,7 @@ names the URL with the password left out (`https://ci:xxxxx@...`).
 sends `direct`, because `GONOPROXY` or `GOPRIVATE` names it or because
 the proxies before `direct` do not have it, is downloaded by the `go`
 command when one is on `PATH`, with its own credentials, and its hash is
-checked against `nomi.lock` like any download's. This holds while Nomi
-still builds Go bindings with the `go` command. With no `go` on `PATH` it
+checked against `nomi.lock` like any download's. With no `go` on `PATH` it
 is an error that names the module, says why it went `direct`, and says
 what to set to serve it from a proxy instead.
 
@@ -1343,11 +1321,10 @@ command that writes `nomi.lock`. `nomi check` fails while it is missing
 or out of date ([Checking](#checking-nomi-check)). The project commits it.
 A module with no `[module].path` gets none.
 
-A `go.mod` that holds any line but `module` and comments (a `go` line, a
-`require`, a `replace`) belongs to Go code the module builds
-([Go bindings](#go-bindings)), and `nomi` leaves it as it is. To hand such
-a file back to `nomi` once the module has no Go, delete it and run `nomi
-fetch`.
+A module holds no Go code, so a `go.mod` beside a `nomi.toml` with a
+`[module].path` is always the one `nomi` keeps: one that says more than its
+module line (a `go` line, a `require`, a `replace`) is out of date, and the
+commands above write it again.
 
 ## Running tests
 
@@ -1394,8 +1371,7 @@ call it, directly or through an impl a dispatch may choose, which is the
 walk that decides whether a test is unchanged. Each test that runs says
 whether it has effects (`"effects": true` in its JSON record). A line no
 test reaches is an error, `no test reaches <file>:<line>`. Every test file
-under the path is loaded to answer it. A project with Go bindings is not
-searched: its test files fail when the line is in its own tree.
+under the path is loaded to answer it.
 
 `--run` and `--line` both narrow: `--line 12 --run sqlite` runs the test
 on line 12 for the sqlite row only. A file in which the pattern selects
@@ -1452,8 +1428,7 @@ changed, since the first decides each test on the program the cache kept.
 unchanged test that has effects: its code is the code that passed, but the
 files, clock or network it reads may not be. A run with no cache
 (`NOMI_ARTIFACT_CACHE=off`, a fresh CI machine, the browser) runs every
-test. A standard library module's tests, and a project with Go bindings,
-always run. `NOMI_DEBUG_ARTIFACT_CACHE=1` says on stderr why each test ran:
+test. A standard library module's tests always run. `NOMI_DEBUG_ARTIFACT_CACHE=1` says on stderr why each test ran:
 no stored pass, its effects, or which function's code differs; and for each
 file, that it was answered from what the cache kept, or why it was loaded.
 
@@ -1899,12 +1874,7 @@ nomi build: 1 todo and 2 dbgs remain:
 
 A prebuilt `nomi-vm` must come from the same commit as `nomi`. Both carry it in their build information, and `nomi build` refuses a `nomi-vm` from another commit. So a release builds executables for every platform with no Go toolchain, and a built binary needs nothing at all.
 
-Two kinds of program still need Go, which builds their own `nomi-vm` from the compiler module at the release's version:
-
-- a project with Go FFI bindings, whose `nomi-vm` links them;
-- a program importing `std::compiler`, whose `nomi-vm` links the front end and is not shipped.
-
-That Go is the `go` on `PATH`, or, with none, the Go release `nomi` was built with, which `nomi` downloads ([The Go toolchain](#the-go-toolchain)), so neither needs Go installed.
+A program importing `std::compiler` still needs Go, which builds its own `nomi-vm` from the compiler module at the release's version: that `nomi-vm` links the front end and is not shipped. That Go is the `go` on `PATH`, or, with none, the Go release `nomi` was built with, which `nomi` downloads ([The Go toolchain](#the-go-toolchain)), so it needs no Go installed.
 
 A WebAssembly target, `js/wasm` or `wasip1/wasm`, writes `<name>.wasm` by default. Nothing may follow a module's last section, so the program goes inside the module:
 
@@ -1914,10 +1884,6 @@ A WebAssembly target, `js/wasm` or `wasip1/wasm`, writes `<name>.wasm` by defaul
 - Go's own loader runs a `js/wasm` module under Node unchanged: `node "$(go env GOROOT)/lib/wasm/wasm_exec_node.js" hello.wasm`. That loader hands the module Node's whole environment as `startup.env`, and Go's js/wasm runtime refuses to start when the arguments and environment together pass 8 KB ("total length of command line and environment variables exceeds limit"). In a large environment, run it with only what the program reads, as `env -i PATH="$PATH" node ...`. `nomi.js` passes only the `env` its caller gives.
 
 A `wasip1/wasm` program with at least one `export fn` is written as a WASI reactor instead of a command module (spec §7 *Exported Functions*). The program is appended to `nomi-vm-reactor`, the same VM linked as a reactor, which is found, built, downloaded and checked as `nomi-vm` is. `nomi-wasi.js` and `nomi-wasi.d.ts`, the JavaScript host for it, are written beside the module.
-
-A project with Go bindings builds for a WebAssembly target as for any other: its `nomi-vm`, with the bound Go packages and the generated adapters linked in, is built for `js/wasm` or `wasip1/wasm`. Every bound package, and every package it imports, must build for that target. One that does not is an error at its `gopkg`, naming the target, the import chain to the package that does not build, and why: it has no Go files for the target, or Go's first compile error there.
-
-For example, `modernc.org/libc` has no files for either WebAssembly target, so a binding that reaches `modernc.org/sqlite` reads `` main.nomi:3:8: Go package "sq" does not build for js/wasm: it imports modernc.org/libc/sys/types (sq → modernc.org/sqlite → modernc.org/libc/sys/types), which has no Go files for js/wasm (build constraints exclude every one) ``. A project with Go bindings and an `export fn` builds for `wasip1/wasm` as a reactor that links its bindings, with `nomi-wasi.js` and `nomi-wasi.d.ts` beside it.
 
 The `js/wasm` build keeps the browser build's limits: its file system is in memory, empty under Node, and a call nests at most 1,000 deep. A command-line program that reads real files belongs on `wasip1/wasm`. Every release ships a runner-only archive for each WebAssembly target, so a release `nomi` downloads it as it would any other platform's. The `js/wasm` archive also carries the `wasm_exec.js` of the Go that built its `nomi-vm`, and the `wasip1/wasm` archive carries `nomi-vm-reactor` beside `nomi-vm`.
 
@@ -1967,8 +1933,6 @@ A std host function that acts outside the program in a way some target cannot ha
 
 The walk counts a call in a branch the program never takes, so `--allow-unsupported <class>` (repeatable) builds anyway. Such a call returns `Err(io.Error.Unsupported{operation:, target:})` when it runs; it never traps. `--no-vm` names no target and is not checked.
 
-A project with Go bindings is checked the same way, over the std calls it reaches. A Go binding itself carries no class: what a bound Go function does is opaque to the compiler, and whether its package builds for the target is for Go to decide (above). A bound function that reads a file in a `js/wasm` module reaches Go's in-memory file system there, as std::fs's calls do.
-
 A class is about what a target can do. What a project lets its program reach, on any target, is an [effects list](#effects-lists).
 
 A `wasip1/wasm` build of a program that compiles or runs a WebAssembly module with std::wasm is refused too, with `` nomi build: this program uses WebAssembly modules, which no runner for wasip1/wasm has; build it for another target ``: no wasip1 runner links the WebAssembly runtime. On the other targets the runner a program is appended to has it, and a program that reaches neither std::wasm nor the network gets the smaller runner with neither.
@@ -1981,7 +1945,6 @@ A `wasip1/wasm` build of a program that compiles or runs a WebAssembly module wi
 
 - It records the program's exported functions, so a program with an `export fn` and no `fn main` builds too. `nomi-vm` and `nomi run` refuse to run such a program, with `` this program has no `fn main`; it is called through its exported functions ``, and exit 1.
 - It refuses what `nomi build` refuses, with the same text.
-- It refuses a project with Go bindings, whose bindings only a VM built with them can run: `` nomi build --no-vm: this project has Go bindings, which only a VM built with them can run, so it has no portable compiled program ``.
 - `--no-vm` takes no `--target` and no `--web`. A test file has no compiled program.
 
 A `.nomic` file is a header followed by the program's image:
@@ -2042,7 +2005,7 @@ The static files are the files of a `web/` folder: the one at the root of the pr
 - A rebuild replaces only the generated files and the static files it copies. Anything else in the output folder stays, such as a host's `_headers`, and so does a file copied by an earlier build whose source has since been deleted from `web/`.
 - A rebuild removes each locale file an earlier build wrote that it does not write. It also removes a `wasm_exec.js`, `nomi-web.js` or `nomi-worker.js` whose contents are exactly what an older `nomi build --web` wrote there, and leaves a file of that name with any other contents. A static file may have one of those names, and is copied like any other.
 
-`--static` without `--web` is a usage error, and so is `--web` with a `--target` other than `js/wasm`. A project with Go bindings builds: `app.wasm` is its own `nomi-vm`, with the bound Go packages linked in, built for `js/wasm` as `--target js/wasm` builds it ([Executables](#executables)), and a bound package that does not build for `js/wasm` is an error at its `gopkg`. A program importing `std::compiler` builds, and its `app.wasm` is larger because its `nomi-vm` links the front end; `nomi build` says how to serve a module over 20 MB.
+`--static` without `--web` is a usage error, and so is `--web` with a `--target` other than `js/wasm`. A program importing `std::compiler` builds, and its `app.wasm` is larger because its `nomi-vm` links the front end; `nomi build` says how to serve a module over 20 MB.
 
 A page runs the program with `run`:
 
@@ -2076,7 +2039,7 @@ const { exitCode, fatal } = await run("./app.wasm", {
 - Standard input is a string, served and then ended; an async function, asked for one line at a time, with `null` ending the input; or absent, so `io.read_line` returns `Ok(None)` at once.
 - The environment holds what `env` gives plus `NOMI_COLOR=never`, unless `env` sets it, so diagnostics carry no colour codes. Nothing comes from the page's URL or cookies. Arguments and environment together must fit in the 8 KB Go's loader reserves for them.
 
-`setup` (of `run` and `load`) is a module URL, resolved as `url` is, for what a program's Go bindings need from JavaScript before it starts. The module is imported where the program runs, in its worker or on the page for `worker: false`, and its default export is called and awaited before the program's first instruction. A setup that throws or rejects ends the run with exit code 2 and a `fatal` naming the module.
+`setup` (of `run` and `load`) is a module URL, resolved as `url` is, for JavaScript to run before the program starts. The module is imported where the program runs, in its worker or on the page for `worker: false`, and its default export is called and awaited before the program's first instruction. A setup that throws or rejects ends the run with exit code 2 and a `fatal` naming the module.
 
 The exit code is `nomi run`'s: 0, an `Exit`'s code (spec §15 *Entry callbacks*), or 1 for a `main` returning any other `Err`, a trap or a failed assertion. When the Go runtime stops (an allocation past the 1 GiB cap, a deadlock), the run resolves with exit code 2 and Go's own line, such as `fatal error: out of memory`, as `fatal`.
 
@@ -2090,10 +2053,10 @@ The page needs a server, since a browser does not fetch modules from `file:` URL
 
 - It builds the generated files into a temporary directory and serves them, with the static files served from where they are, by the same rule and with the same precedence and refusals as `nomi build --web`.
 - It serves on `http://localhost:<port>/`, on port 8000 or the next free one up to 8099 unless `--port` names one (`--port 0` takes any free port), with `app.wasm` as `application/wasm`, the locale files as `application/json`, and every response marked `Cache-Control: no-cache`. It prints the URL; `--open` also opens it in the default browser.
-- It watches the entry, every file the program loads, the project's `nomi.toml`, and the `go.mod` and Go files beside the program's files, polling them every 250 ms, and rebuilds once a burst of changes has settled. The page reloads itself after a successful rebuild. It polls the static folder too, and a change there reloads the page without a rebuild.
+- It watches the entry, every file the program loads and the project's `nomi.toml`, polling them every 250 ms, and rebuilds once a burst of changes has settled. The page reloads itself after a successful rebuild. It polls the static folder too, and a change there reloads the page without a rebuild.
 - A failed build is printed on the terminal and shown over the page, which keeps running the last build that succeeded until the error is fixed; when the first build fails, the page shows the error alone. A static file given a generated name while the server runs is reported the same way and not served.
 - Every `.html` page served, the generated one or a static one, gets one more script, `/__nomi/dev.js`, added before its `</head>` (or at its end when it has none). It listens to the server-sent event stream `/__nomi/events`. Each event is `{"build": n, "static": m, "error": "..."}`: `n` counts the successful builds and `m` the changes to the static files, and a page reloads when either differs from the one it was served at. `nomi build --web` never writes any of this.
-- Ctrl-C stops the server and removes the temporary directory. A project with Go bindings is served as `--web` builds it.
+- Ctrl-C stops the server and removes the temporary directory.
 
 The browser program takes no arguments, so a word after the file is a usage error. `--port`, `--open` and `--static` without `--web` are usage errors too, and so is `--watch` with `--web`, since `--web` already rebuilds on every change. Without `--web`, `nomi run` takes only `--watch` ([`--watch`](#running-again-on-every-change---watch)), `--profile` ([`--profile`](#where-the-time-goes---profile)) and `--offline` before the file, and every word after the file is the program's.
 
@@ -2284,9 +2247,8 @@ not take is an error result naming it: `` nomi_load_with has no option
   A refused load leaves no program, so the runner may load again.
 - `"host"` (`nomi_load_with`): the keys of the host functions linked into
   the runner that the program may call, each as its table registers it,
-  without `host:` (`["lookup"]`). A runner `nomi build --target wasip1/wasm`
-  generates for a project with Go bindings links them this way, and a
-  refusal names such a call `host:lookup`. With `"std"` given and `"host"`
+  without `host:` (`["lookup"]`). A refusal names such a call
+  `host:lookup`. With `"std"` given and `"host"`
   not, no host function is allowed; `"host"` alone holds only host
   functions. A key no linked table answers is an error.
 - `"timeout_ms"` (both): a whole number of milliseconds above 0. On
@@ -2388,24 +2350,15 @@ browser cached from the last deploy, is refused: the image and its files
 share a build id. Anywhere but a browser build `Locale.load` returns at
 once.
 
-## Go bindings
+## The Go toolchain
 
-A program with `gopkg` bindings needs a Go toolchain. Pure-Nomi programs and tests need none, and no first-party `lib/` module binds Go: the SQLite driver and image carry their engines as WebAssembly.
-
-- `nomi run`, `nomi check` and `nomi test` compile the bound packages, with Nomi's own Go module, into a wrapper they cache under the user cache directory (`nomi/builds/`, safe to delete). A wrapper is removed once its project is gone or nothing has used it for 14 days, which a command looks for at most once a day. The first run of a project is slower; later runs reuse the wrapper until the project's Go code, its `go.mod` or `nomi` changes, and editing `.nomi` files never rebuilds it. A released or `go install`ed `nomi` compiles against Nomi's module at its own version, which Go fetches; one built from a clone compiles against the clone ([Installing Nomi](install.md)).
-- With no `go` on `PATH`, `nomi` downloads the Go release it was built with and uses that ([The Go toolchain](#the-go-toolchain)).
-- A bound package may be in a module from the Go module cache, a dependency's included.
-- Go bindings build with `CGO_ENABLED=0`, so a `gopkg` naming a package that needs cgo, itself or through a package it imports, is a check error at the path: `` gopkg "example.com/app/wrap": needs cgo: it imports example.com/cdriver/internal/csql (...), whose files import "C", and Go bindings build with CGO_ENABLED=0 ``.
-
-### The Go toolchain
-
-A module's Go code (the `gopkg` bindings of spec §19), in the project or in a
-dependency, is built into the program's runner with a Go toolchain: the `go`
-on `PATH`; or, with none, the Go release `nomi` was built with, which `nomi`
-downloads once from go.dev, checks against a SHA-256 compiled into `nomi`,
-and keeps in its cache (`<user cache>/nomi/go/`). `NOMI_GO` names a `go` (or
-a Go root) to use instead of both. The language server uses that toolchain
-only once it is downloaded.
+Running, checking and testing a program need no Go toolchain, and neither
+does building one from a release, which ships its `nomi-vm`. A `nomi-vm`
+built from the compiler's source needs one ([Executables](#executables)):
+the `go` on `PATH`; or, with none, the Go release `nomi` was built with,
+which `nomi` downloads once from go.dev, checks against a SHA-256 compiled
+into `nomi`, and keeps in its cache (`<user cache>/nomi/go/`). `NOMI_GO`
+names a `go` (or a Go root) to use instead of both.
 
 ## When code cannot run yet
 
@@ -2414,7 +2367,7 @@ A program that reaches a function the compiler cannot compile yet fails before i
 - `nomi run` prints an error at the code the compiler stopped at, with its source line and any hint, such as ``this call to `skip_odd` is not supported yet, so `fn evens` cannot run``, and exits 1. The last hint of every such error says the gap is in Nomi, not the program, and links the issue tracker.
 - `nomi check` compiles the program the same way without running it and reports the same errors for everything `main` or a test reaches.
 - `nomi test` runs every case it can and reports each case it cannot as `BLOCKED <file> :: <case> <path>:<line>:<col>: <message>`, with any hint indented on the line below. The location is the code the compiler stopped at, in the file that holds it: a module the test imports, or, for a standard library module's cases, the stdlib file whose function the case reaches. It appends `, K blocked` to its summary when K is not zero, and exits nonzero when anything failed or was blocked. A program the checker rejects is never blocked: `nomi test` fails the file with the errors `nomi check` reports, including an error in another standard library module that a stdlib module's cases reach.
-- A run stopped by something else (a Go crossing nothing binds, or a VM limit) prints `BLOCKED <file> [<function>] <reason>` lines instead.
+- A run stopped by something else (a host function no host table answers, or a VM limit) prints `BLOCKED <file> [<function>] <reason>` lines instead.
 
 Setting `NOMI_DEBUG_LOWERING=1` adds the compiler's own reason to each of these errors as a hint.
 
@@ -2434,12 +2387,12 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 | `NOMI_DIAGNOSTICS` | `short` prints each diagnostic as one `path:line:col: message` line, for every command. |
 | `NOMI_ALL_CALLS` | Any value prints every call `[effects]` lists refuse, not the first of each name, as `--all-calls` does ([Effects lists](#effects-lists)). |
 | `NOMI_DEBUG_LOWERING` | For work on the compiler. Any value but `0` adds the compiler's own reason to each "not supported yet" error ([When code cannot run yet](#when-code-cannot-run-yet)). |
-| `NOMI_GO` | The `go` command, or a Go root, that builds Go bindings, ahead of the `go` on `PATH` and the downloaded toolchain ([The Go toolchain](#the-go-toolchain)). |
+| `NOMI_GO` | The `go` command, or a Go root, that builds a `nomi-vm` from source, ahead of the `go` on `PATH` and the downloaded toolchain ([The Go toolchain](#the-go-toolchain)). |
 | `NOMI_GO_DOWNLOAD_URL` | Where the managed Go toolchain is downloaded from, in place of `https://go.dev/dl/`. |
 | `NOMI_TOOLCHAIN_ROOT` | The directory that holds downloaded Go toolchains, in place of `<user cache>/nomi/go`. |
-| `NOMI_COMPILER_SOURCE` | For work on the compiler. A checkout of the compiler that the wrapper of a program with Go bindings builds against, in place of the compiler version `nomi` was built from. |
-| `NOMI_FFIRUN_CACHE_ROOT` | The directory that holds Go-binding builds, in place of `<user cache>/nomi/builds`. The cache is safe to delete. |
-| `NOMI_FFIRUN_CACHE_MAX_ENTRIES` | How many build directories that cache keeps before it removes the oldest (256 unless set); zero or less keeps every one. |
+| `NOMI_COMPILER_SOURCE` | For work on the compiler. A checkout of the compiler that a `nomi-vm` is built from, in place of the compiler version `nomi` was built from. |
+| `NOMI_FFIRUN_CACHE_ROOT` | The directory that holds the `nomi-vm` runners `nomi build` builds or downloads, in place of `<user cache>/nomi/builds`. The cache is safe to delete. |
+| `NOMI_FFIRUN_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps before it removes the oldest (256 unless set); zero or less keeps every one. |
 | `NOMI_STD_CACHE_ROOT` | The directory, in place of `<user cache>/nomi`, under which the language server writes the standard library's source for go-to-definition into std. |
 | `NOMI_ARTIFACT_CACHE` | The directory, in place of `<user cache>/nomi/artifacts`, where `nomi` keeps what it compiles once and reads back in later runs: each program `nomi run`, `check`, `test` and `build` compiled ([The artifact cache](#the-artifact-cache)), the machine code of each WebAssembly module a program compiled, which a built program reads and writes too, and for a `nomi` built from source the standard library's interfaces and its lowering, which a release embeds instead. `off` keeps nothing. The cache is safe to delete. |
 | `NOMI_DEBUG_ARTIFACT_CACHE` | `1` reports on stderr whether each command read a kept program, and why not, and whether it kept one. |

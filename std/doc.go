@@ -66,28 +66,6 @@
 //     one Nomi module, so such a package is not separately distributable
 //     and carries neither nomi.toml nor go.mod.
 //
-// Why std does not use the `go` spelling:
-//
-//   - It would need a Go toolchain. A `go`-bound module makes
-//     internal/ffirun stage and build a wrapper, so a program importing it
-//     needs a Go toolchain; on a machine without Go, the first `nomi run`
-//     downloads one (the managed toolchain, about 70 MB) and every new set
-//     of bindings is a Go build. internal/ffirun's
-//     hostkeyword_toolchain_test.go asserts that no stdlib import takes
-//     that path.
-//   - It pays the FFI projection on every call. An rt-backed `host fn` is
-//     called with the VM's own values; a `go` binding goes through the FFI
-//     projection, which converts each argument into a Go value and the
-//     result back. `Bytes` crossing as `[]byte` makes an O(1) length read
-//     cost an O(n) copy.
-//   - rt's own types do not project. `rt.Bytes` is a Go string, so the
-//     boundary would read it as a Nomi `String`, and `rt.Maybe[rt.Byte]` is
-//     a struct, so a `Maybe<Byte>` return would arrive as a record of its Go
-//     fields.
-//
-// A user's `go` binding pays the same projection, which is correct: it
-// crosses a real FFI boundary into code the compiler does not own.
-//
 // # Modules written only in Nomi
 //
 // The modules below have no Go package of their own. Each is lowered with

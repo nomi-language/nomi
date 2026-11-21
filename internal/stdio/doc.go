@@ -59,7 +59,7 @@
 // A machine's default is the host's (rt.WithFiles; vmhost.WithFileSystem),
 // else this build's (defaultBackend). `std::fs::testing.run` and `fs.within`
 // replace it for their body (rt.EnterFiles); tasks inherit it as they
-// inherit `io.capture`. `nomi test`, in process and in a Go FFI wrapper,
+// inherit `io.capture`. `nomi test`
 // gives a test file the disk with its working directory at its module root.
 //
 // `std::fs::testing.conformance` holds the memory backend to the disk, and std's

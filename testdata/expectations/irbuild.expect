@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 385
+records 380
 declared-cases 0
 failing 85
 C assert_subject_test.nomi@295b6bb031afecb5
@@ -9971,43 +9971,4 @@ T ok <dir>/toml_literal_test.nomi :: a key slot is one quoted key part
 T ok <dir>/toml_literal_test.nomi :: a program's own type writes itself as another ToToml
 T ok <dir>/toml_literal_test.nomi :: a program's own type cannot write TOML text
 T test result: ok. 9 passed, 0 failed
-T
-C tests/18-ffi-and-dynamic/callback_ffi_app/main_test.nomi@a8f6d6d5f9b9cccb
-E 0
-N 0
-H 8e6cfe4d010288bc19c4fb841f348f5ba5b92e790fd735d3645b545427610261
-T ok <dir>/main_test.nomi :: Go callback parameter can call Nomi lambda
-T test result: ok. 1 passed, 0 failed
-T
-C tests/18-ffi-and-dynamic/duration_ffi_app/main_test.nomi@75c0f04838440624
-E 0
-N 0
-H b22fd84eac2eb7d2f757e9c0c4de9dbd830b798a1ef27f5a7e6caab7dcaf970f
-T ok <dir>/main_test.nomi :: Go time.Duration projects to Nomi Duration
-T ok <dir>/main_test.nomi :: Nomi Duration passes back to Go time.Duration
-T test result: ok. 2 passed, 0 failed
-T
-C tests/18-ffi-and-dynamic/inline_go_block_app/main_test.nomi@2773d7dc4b7bfe16
-E 0
-N 0
-H bbc6576e5c0f998807426b72174239f3851af3462ac722968c3745ef93d5ce24
-T ok <dir>/main_test.nomi :: local Go package functions are available
-T ok <dir>/main_test.nomi :: local Go package types can back opaque Nomi types
-T test result: ok. 2 passed, 0 failed
-T
-C tests/18-ffi-and-dynamic/tagged_ffi_app/main_test.nomi@4e93739d344ecd49
-E 0
-N 0
-H 50e72742378b0953245c9c8a435122cc4a79fb67bd89052bc2fd92671f8aa62e
-T ok <dir>/main_test.nomi :: project-local Go export is available to tests
-T ok <dir>/main_test.nomi :: project-local Go type binding is available to tests
-T test result: ok. 2 passed, 0 failed
-T
-C tests/18-ffi-and-dynamic/time_ffi_app/main_test.nomi@5cd4012842b11fab
-E 0
-N 0
-H 9be36e6a847c0f8492901ae5bbe30960707f9ce05a8d53157bbc73a93aa8bf1f
-T ok <dir>/main_test.nomi :: Go time.Time projects to Nomi Instant
-T ok <dir>/main_test.nomi :: Nomi Instant passes back to Go time.Time
-T test result: ok. 2 passed, 0 failed
 T

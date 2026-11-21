@@ -133,9 +133,7 @@ type stdHostSpec struct {
 	//
 	// So the authority is internal/stdlibbindings' Types(), and
 	// TestStdHostHandleRowsMatchTheBindingsTypeTable asserts both
-	// directions against it. declaredHostType checks the other half — NO
-	// declaration under `std/` may name a Go symbol — because a `gopkg` handle
-	// introduced into a facade also puts the module on the FFI wrapper path.
+	// directions against it.
 	//
 	// What the bit decides here is the `values:` RENDERING: a handle renders
 	// as `"<" + short type name + ">"`, so a row's operand renders
@@ -186,13 +184,7 @@ func (s *stdHostSpec) declaredHostType(decl *ast.ExternType) bool {
 			return false
 		}
 	}
-	// NO GO BINDING, for every row. Nothing under `std/` names a Go symbol, and
-	// a row here must not redirect a declaration that grew a `go` binding,
-	// because that declaration would be discovered as a co-located adapter and
-	// reached through the FFI projection instead.
-	// `ForeignName` is hostpkg.go's own gate for the same distinction, read
-	// here rather than restated.
-	return decl.ForeignName == ""
+	return true
 }
 
 // stdHostSpecs is the whole set, and every row is a decision.
@@ -542,7 +534,7 @@ func decimalKind() kind {
 // its origin module, which a user file cannot spell (analysis/manifest.go's
 // LoadManifest rejects `[package].name = "std"`), so a user's own
 // `pub host type Context` never adopts rt's representation. A user `host
-// type` (Go-bound or an embedder's plain handle) matches the declaration in
+// type` (an embedder's plain handle) matches the declaration in
 // the module that declares it, so an inferred position agrees with an
 // annotated one, including when the two came from different analyses of
 // that module.
@@ -612,7 +604,7 @@ func projectPhantomHost(ty *analysis.DistinctType) (kind, bool) {
 // irStdHandleKind is a std `host type` carried as an opaque Go handle
 // (Regex): a value, whose equality and hash rt.Equal and rt.Hash answer by
 // the handle's key (rt.HostKeyed), at the top or nested. A project's
-// Go-bound opaque type is not one: what its equality means is its own.
+// host handle is not one: what its equality means is its own.
 func irStdHandleKind(k kind) bool {
 	if k.tag != tagNamed || k.def == nil || !k.def.rtOpaque {
 		return false

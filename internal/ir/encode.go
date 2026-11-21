@@ -52,7 +52,7 @@ const FormatVersion = 52
 const formatMagic = "NOMIIR\x00"
 
 // Image is what a runner needs to start a program without lowering one: the
-// linked modules, which of them is the entry, and the Go-bound host keys the
+// linked modules, which of them is the entry, and the host keys the
 // program crosses under.
 type Image struct {
 	// Modules are the linked set, in link order: the program's own units,
@@ -60,7 +60,7 @@ type Image struct {
 	Modules []*Module
 	// Entry is the index into Modules of the entry unit, or -1.
 	Entry int
-	// HostKeys are the extern keys of the program's Go-bound `host fn`
+	// HostKeys are the extern keys of the program's own `host fn`
 	// bodies, sorted.
 	HostKeys []string
 	// HasMain reports whether the entry declares `fn main`. A program

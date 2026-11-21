@@ -131,7 +131,7 @@ func TestIRRetainedStdPopulationRuns(t *testing.T) {
 			lines = append(lines, key+"\tran")
 			continue
 		}
-		class := vmFailureClass(lastErr, nil)
+		class := vmFailureClass(lastErr)
 		failures[class] = append(failures[class], key)
 		lines = append(lines, key+"\t"+class)
 	}

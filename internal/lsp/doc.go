@@ -171,7 +171,7 @@
 // `once` whose initializer has effects (`io.stdout`) is such a call, which
 // the walk takes to the initializer: a qualified read is shown from its dot
 // to the end of the name it reads, and a site that is no call or qualified
-// read (a bare once read, a `go` binding's declaration) is a point, which
+// read (a bare once read, a `host fn`'s declaration) is a point, which
 // the token starting there shows. The same walks say which effects each
 // function of the program and its dependencies can have, a `once`'s
 // initializer among them (vm.EffectWalk.Reaches, vmhost's reachedFuncs):
@@ -269,10 +269,10 @@
 // as Nomi code, one to three sentences from the spec, and the page that
 // teaches it. KeywordAt lexes only when the word under the cursor is in
 // lexer.ReservedWords or lexer.ContextualWords, then reads the context from
-// neighbouring tokens and enclosing nodes: `as` in an import, `gopkg` or
+// neighbouring tokens and enclosing nodes: `as` in an import or
 // pattern; `case`, `if` and `dbg` after `|>`; a binding's `else`
 // (ast.BindingElse); `or` in an ast.OrPattern; `for` and `with` on a
-// `derive` line; `type` after `host` or before a `go` binding; `where
+// `derive` line; `type` after `host`; `where
 // self`.
 //
 // A contextual word is a keyword only where an AST node records its

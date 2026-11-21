@@ -182,7 +182,7 @@ type fileSite struct {
 	unit int
 	fn   *fileFunc
 	once *ast.OnceBinding
-	// host marks a Go-bound `host fn`, whose fn is hostShellOf's shell.
+	// host marks a user file's `host fn`, whose fn is hostShellOf's shell.
 	host bool
 }
 
@@ -250,12 +250,12 @@ func buildFileIndex(p *Program, reg *typeRegistry) *fileIndex {
 				}
 
 			case *ast.ExternFunc:
-				// A Go-bound `host fn` is a callable a sibling file may name,
+				// A `host fn` is a callable a sibling file may name,
 				// so it belongs in this index exactly as a `fn` does. Keyed on
 				// the EXTERN node, because that is what the analyzer resolves
 				// a reference to; the shell is what the signature and the Go
 				// name are read off. See hostpkg.go.
-				if !hostCallable(d) {
+				if !hostTableFn(d) {
 					continue
 				}
 				x.byDecl[d] = fileSite{unit: i, fn: fileFuncShell(reg, hostShellOf(d), false), host: true}
@@ -319,7 +319,7 @@ func (x *fileIndex) resolveSignatures(gens []*gen) {
 			if isSynthesized(n) {
 				continue
 			}
-			// A Go-bound `host fn`'s signature is typed here too, through the
+			// A `host fn`'s signature is typed here too, through the
 			// SAME shell buildFileIndex indexed — so the cross-file kinds and
 			// the declaring gen's own `g.funcs` entry are resolved from one
 			// declaration rather than from two independently built ones. See
@@ -329,7 +329,7 @@ func (x *fileIndex) resolveSignatures(gens []*gen) {
 			case *ast.FuncDef:
 				fd = d
 			case *ast.ExternFunc:
-				if !hostCallable(d) {
+				if !hostTableFn(d) {
 					continue
 				}
 				fd = hostShellOf(d)
@@ -383,7 +383,7 @@ func fileFuncShell(reg *typeRegistry, fd *ast.FuncDef, inStd bool) *fileFunc {
 		f.why, f.generic = "generic sibling file function", true
 		return f
 	}
-	// A Go-bound `host fn` has no Body and IS lowerable, so the body clause is
+	// A `host fn` has no Body and IS lowerable, so the body clause is
 	// asked about the shell rather than about the shape. Everything else here
 	// still applies to one: it must be `pub` to be reachable and it must not be
 	// generic. Its unit builds the accessors a call that omits a defaulted

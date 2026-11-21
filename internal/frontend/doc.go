@@ -1,5 +1,4 @@
-// Package frontend is Nomi's front end: parse, inject the synthetic host
-// declarations an FFI project mirrors from its Go bindings, expand keyword
+// Package frontend is Nomi's front end: parse, expand keyword
 // declarations, lower derives, synthesize derived and universal Debug
 // impls, analyze the whole import graph, and check that every `host`
 // declaration has something to answer it. It executes nothing.
@@ -226,13 +225,12 @@
 //     the front end reports nothing, and analysis.EmbedWarnings returns the
 //     file's warnings (code `embed-missing`), which vmhost hands to
 //     WithWarnings once a load has checked (vmhost.Program.Warnings; `nomi
-//     run`, `check`, `test`, the FFI wrapper's modes and the REPL pass one;
+//     run`, `check`, `test` and the REPL pass one;
 //     `nomi check --format json` writes them with severity `warning`), and
 //     the language server publishes them beside `dbg` and `todo`
 //     (embedWarningDiagnostics). A build refuses them as errors where it
 //     refuses a `todo` (vmhost's Program.missingEmbeds,
-//     EmbedInfo.MissingErrors), for every target and the FFI wrapper's
-//     builds. A program with a warning is not kept, and the base is a tree
+//     EmbedInfo.MissingErrors), for every target. A program with a warning is not kept, and the base is a tree
 //     of a kept record, so its appearing is a miss.
 //   - No bytes held. ast.EmbeddedFiles holds each file's path, Source (the
 //     path on disk, or the data file's key), size and SHA-256, computed by
@@ -288,6 +286,5 @@
 // not cases, and run with their test. `nomi test` reads the same list from
 // each file's source alone (SourceSelectsTestLine, SourceSelectsTests) to
 // report a selection that names nothing and to skip a file `--run` selects
-// nothing in; the FFI wrapper gets the pattern as an argument and selects
-// with the same SelectTests.
+// nothing in.
 package frontend

@@ -89,8 +89,6 @@ func (dm *DocumentManager) recheckDependents(prev *CheckedProgram, edits []Progr
 	switch {
 	case c == nil:
 		return nil, "the program was not checked"
-	case prev.externs:
-		return nil, "the project declares Go bindings"
 	case prev.unread:
 		return nil, "the program reads files of other modules"
 	case len(c.checked) != len(prev.Files)-1:

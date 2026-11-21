@@ -2,7 +2,7 @@
 // adapters that call one Go package, which a runner may leave out, so a
 // program that reaches none of them runs on a runner that links none of
 // that package's code. It imports nothing, so the adapter generator
-// (internal/hostgen/stdtable), the runner builds (internal/ffirun) and the
+// (internal/hostgen/stdtable), the runner builds (internal/runners) and the
 // generated adapters (internal/stdlibadapters, whose Families adds each
 // family's crossings and whether a build links it) read the one table.
 //

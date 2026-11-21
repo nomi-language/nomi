@@ -10,7 +10,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nomi-language/nomi/internal/ffirun"
 	"github.com/nomi-language/nomi/internal/runners"
 	"github.com/nomi-language/nomi/vmhost"
 	"github.com/nomi-language/nomi/vmrunner"
@@ -33,8 +32,7 @@ import (
 // main), and one with at least one `export fn` is a WASI reactor
 // (nomi-vm-reactor: `_initialize`, nomi_alloc, nomi_call, nomi_free and
 // nomi_main), whose image carries the exported functions as `--web`'s does,
-// with nomi-wasi.js and nomi-wasi.d.ts written beside it. A project with Go
-// bindings gets its own reactor, which links them (ffirun.ProjectRunner).
+// with nomi-wasi.js and nomi-wasi.d.ts written beside it.
 //
 // A program the front end rejects, or one the VM would block, is refused with
 // the text `nomi run` prints, and nothing is written.
@@ -214,87 +212,30 @@ func build(b buildArgs, stderr io.Writer) error {
 	}
 	// A build of the same files for the same target is kept in the artifact
 	// cache, as a run's lowering is: a hit needs no check, no lowering and
-	// no image, only the runner. It is kept only for a program with no Go
-	// bindings, so the wrapper is not asked about it.
+	// no image, only the runner.
 	cache := vmhost.OpenCacheFor(absPath, buildKind(b))
 	kept, hit := decodeKeptBuild(cache.Kept())
-	var res *ffirun.Result
 	if !hit {
-		res, err = ffirun.Prepare(absPath)
-		if b.noVM && hasGoBindings(res, err) {
-			return errNoVMGoBindings
-		}
-		if err != nil {
-			return fmt.Errorf("nomi build: %w", ffirun.ForBuild(err))
-		}
-	}
-	var image []byte
-	var sources []vmhost.EmbedSource
-	var runner, decls string
-	var reactor bool
-	var localeFiles map[string][]byte
-	if hit || res.FastPath {
-		if !hit {
-			var err error
-			if kept, err = buildInProcess(b, absPath, stderr, cache); err != nil {
-				return err
-			}
-		} else {
-			io.WriteString(stderr, kept.Notes)
-		}
-		image, sources, reactor, decls, localeFiles = kept.Image, kept.Sources, kept.Reactor, kept.Decls, kept.LocaleFiles
-		if b.noVM {
-			return writeImageFile(b.out, image, sources, kept.UsesCompiler)
-		}
-		// A program that reaches no optional family's crossing is appended
-		// to the lean runner, a third smaller (runners.Variant); one that
-		// reaches a family its target's runners never have has no runner.
-		if err := runners.FamiliesOnTarget(kept.Families, b.target); err != nil {
-			return fmt.Errorf("nomi build: %w", err)
-		}
-		variant := runners.Variant{Compiler: kept.UsesCompiler, Reactor: reactor, NoNetwork: len(kept.Families) == 0}
-		if runner, err = runners.Runner(b.target, variant, stderr); err != nil {
-			return fmt.Errorf("nomi build: %w", err)
+		if kept, err = buildInProcess(b, absPath, stderr, cache); err != nil {
+			return err
 		}
 	} else {
-		if err := ffirun.CheckProjectBuild(); err != nil {
-			return fmt.Errorf("nomi build: %w", err)
-		}
-		// The wrapper lowers the program with the project's bindings, and
-		// the runner links them: for --web a js/wasm module, as for
-		// --target js/wasm.
-		built, report, ok, err := ffirun.BuildImageVM(res, absPath, ffirun.ImageBuild{
-			Command: buildCommand(b),
-			Target:  b.target,
-			Web:     b.web,
-			Allowed: b.allowUnsupported,
-		})
-		if err != nil {
-			return fmt.Errorf("nomi build: %w", err)
-		}
-		if !ok {
-			fmt.Fprint(stderr, report)
-			return errBuildRefused
-		}
-		// The wrapper built a reactor's image with its exported functions,
-		// and the project's runner is then its reactor variant.
-		reactor = b.target == wasip1 && built.HasExports
-		image = built.Image
-		if sources, err = vmhost.DecodeEmbedSources(built.Sources); err != nil {
-			return fmt.Errorf("nomi build: %w", err)
-		}
-		if b.web {
-			if built.UsesFiles {
-				fmt.Fprintln(stderr, vmhost.WebFilesNote)
-			}
-			decls, localeFiles = built.Declarations, built.LocaleFiles
-		}
-		if err := runners.FamiliesOnTarget(built.Families, b.target); err != nil {
-			return fmt.Errorf("nomi build: %w", err)
-		}
-		if runner, err = ffirun.ProjectRunner(res, b.target, runners.Variant{Compiler: built.UsesCompiler, Reactor: reactor, NoNetwork: len(built.Families) == 0}); err != nil {
-			return fmt.Errorf("nomi build: %w", err)
-		}
+		io.WriteString(stderr, kept.Notes)
+	}
+	image, sources, reactor, decls, localeFiles := kept.Image, kept.Sources, kept.Reactor, kept.Decls, kept.LocaleFiles
+	if b.noVM {
+		return writeImageFile(b.out, image, sources, kept.UsesCompiler)
+	}
+	// A program that reaches no optional family's crossing is appended to
+	// the lean runner, a third smaller (runners.Variant); one that reaches a
+	// family its target's runners never have has no runner.
+	if err := runners.FamiliesOnTarget(kept.Families, b.target); err != nil {
+		return fmt.Errorf("nomi build: %w", err)
+	}
+	variant := runners.Variant{Compiler: kept.UsesCompiler, Reactor: reactor, NoNetwork: len(kept.Families) == 0}
+	runner, err := runners.Runner(b.target, variant, stderr)
+	if err != nil {
+		return fmt.Errorf("nomi build: %w", err)
 	}
 	if b.web {
 		return writeWebFolder(b, runner, image, sources, decls, localeFiles, static, stderr)
@@ -338,12 +279,6 @@ func programEntry(cmd, entry string) (string, error) {
 		return "", fmt.Errorf("nomi %s: %s is a stdlib module, not a program", cmd, vmhost.DisplayPath(absPath))
 	}
 	return absPath, nil
-}
-
-// hasGoBindings reports whether ffirun.Prepare's answer is a project with Go
-// bindings, which only a runner built with them can run.
-func hasGoBindings(res *ffirun.Result, err error) bool {
-	return err == nil && !res.FastPath || ffirun.NeedsCompilerSource(err)
 }
 
 // writeExecutable writes runner's bytes, then image (its code, then its
@@ -442,11 +377,6 @@ func writeAtomic(out string, perm os.FileMode, write func(io.Writer) error) erro
 // wasip1 is the target whose module is a WASI reactor when the program has
 // an `export fn`.
 var wasip1 = runners.Target{GOOS: "wasip1", GOARCH: "wasm"}
-
-// errNoVMGoBindings is `nomi build --no-vm` for an FFI project: its Go
-// bindings need a runner built with them, which the shared nomi-vm is not.
-var errNoVMGoBindings = errors.New("nomi build --no-vm: this project has Go bindings, which only a VM " +
-	"built with them can run, so it has no portable compiled program. Use `nomi build` for an executable that links them")
 
 // writeImageFile writes the .nomic file `nomi build --no-vm` makes: image,
 // its code and then its files region streamed from sources, behind a

@@ -283,7 +283,7 @@ func checkedRefFuncType(fa *analysis.FileAnalysis, ref ast.Node) *analysis.FuncT
 }
 
 // siblingFuncRef is unit `to`'s `fn` f as a function value. host marks a
-// Go-bound `host fn` reached by a bare name (fileSite.host).
+// `host fn` reached by a bare name (fileSite.host).
 func (bl *irScalarBuilder) siblingFuncRef(ref ast.Node, to int, f *fileFunc, host bool) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	g := bl.g
@@ -306,9 +306,6 @@ func (bl *irScalarBuilder) siblingFuncRef(ref ast.Node, to int, f *fileFunc, hos
 		var ok bool
 		params, result, ok = g.siblingSignature(f)
 		if !ok {
-			return no()
-		}
-		if host && !irHostFnHasVMBody(params, result) {
 			return no()
 		}
 		sym = g.irSiblingCalleeSym(to, f)

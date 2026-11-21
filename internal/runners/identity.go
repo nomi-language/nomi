@@ -3,10 +3,8 @@ package runners
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -29,26 +27,20 @@ var identitySkipDirs = map[string]bool{
 	".bare": true,
 }
 
-// CompilerIdentity is the COMPILER half of every runner's and Go FFI
-// wrapper's cache key: a content hash of the Go module a runner or a
-// generated wrapper LINKS from source.
+// CompilerIdentity is the COMPILER half of every runner's cache key: a
+// content hash of the Go module a runner LINKS from source.
 //
-// Why the key needs it at all. The cached artifact in a build directory is not
-// just the generated `main.go` — it is `nomi-ffi-wrapper`, an ~18 MB
-// EXECUTABLE that statically links `nomi/analysis` and the VM. The rest of
-// the key (the project's go.mod / go.sum, the wrapper template, the discovered
-// binding set) names nothing about the compiler, so without this a warm cache
-// would re-execute a binary built by a DIFFERENT compiler and report that
-// compiler's answer.
+// Why the key needs it at all. The cached artifact in a build directory is a
+// nomi-vm EXECUTABLE that statically links the VM. The rest of the key (the
+// target and the variant) names nothing about the compiler, so without this
+// a warm cache would hand out a runner built by a DIFFERENT compiler.
 //
 // Why the SOURCE TREE and not the running binary. A development build's
-// wrapper go.mod says `replace github.com/nomi-language/nomi => <tree>` (see
-// prepareWrapperModule), so what gets compiled into the artifact is the SOURCE
-// at that root. The running `nomi` binary is
-// not that input and can be arbitrarily stale relative to it — editing the
-// analyzer and running the old `nomi` still produces a wrapper containing the
-// EDIT. Hashing the running executable would therefore key on the wrong thing
-// and would also cost an 18 MB read per invocation.
+// runner is built from the source at the compiler's root. The running `nomi`
+// binary is not that input and can be arbitrarily stale relative to it:
+// editing the VM and running the old `nomi` still produces a runner
+// containing the EDIT. Hashing the running executable would therefore key on
+// the wrong thing and would also cost a large read per invocation.
 //
 // It is memoized for the process. The identity of a compiler cannot change
 // while that compiler runs; `internal/irbuild` expresses the same fact as a
@@ -132,61 +124,19 @@ func versionedCompilerIdentity(version string) string {
 //
 // The one selection heuristic is the embed detector: it is a line-anchored
 // substring scan, not a parse, so a `//go:embed` line appearing inside a STRING
-// LITERAL reads as a directive. `codegen.go`'s wrapper template contains
-// exactly that, and the consequence is that `internal/ffirun`'s own directory
-// subtree is hashed too. Over-inclusion costs a rebuild; under-inclusion costs
-// a wrong answer, so the scan is deliberately the loose one.
+// LITERAL reads as a directive, and that package's directory subtree is
+// hashed too. Over-inclusion costs a rebuild; under-inclusion costs a wrong
+// answer, so the scan is deliberately the loose one.
+//
+// The hash is the version, the Go toolchain, then every selected file under
+// every root.
 func hashCompilerTrees(roots []string) (string, error) {
-	return HashTrees(identityVersion, roots, compilerTrees)
-}
-
-// TreeScope is the per-tree policy. Its two fields travel together — both
-// differ between the compiler's trees and a project's, and both are about the
-// same question, which files of a tree are LINKED — so they are one value
-// rather than two booleans threaded separately through three functions.
-type TreeScope struct {
-	// excludeNomiSources drops `.nomi` files from the embed-subtree rule. The
-	// compiler's `std/**.nomi` is embedded INTO the binary and was measured
-	// changing a warm cache's answer, so the compiler keeps them. A project's
-	// `.nomi` is read at RUN time by rt.LoadFile and is absent from the whole
-	// key on purpose, so a project drops them.
-	excludeNomiSources bool
-	// missingRootIsAbsent folds a root that does not exist in as ABSENT instead
-	// of failing. A missing COMPILER root means the wrapper build was going to
-	// fail anyway, and silently selecting nothing there would produce a stable,
-	// meaningless identity — the one failure a derived key must never have. A
-	// missing PROJECT root is ordinary: a `replace` may name a directory the
-	// user has not created yet, and `TestCache_AbsolutizesReplaces` stages
-	// exactly that. `nomi run` must reach `go build` and let it say so, never
-	// refuse because a key input is unavailable.
-	missingRootIsAbsent bool
-}
-
-var (
-	// compilerTrees is the scope of the compiler module's tree.
-	compilerTrees = TreeScope{}
-	// ProjectTrees is the scope of a Go FFI project's own Go tree and the
-	// trees its local `replace` lines name (internal/ffirun).
-	ProjectTrees = TreeScope{excludeNomiSources: true, missingRootIsAbsent: true}
-)
-
-// HashTrees is the engine both halves of the key share: version, Go toolchain,
-// then every selected file under every root. It is one function so the
-// compiler half and the project half cannot drift into two selection rules
-// that disagree about what a build input is.
-func HashTrees(version string, roots []string, scope TreeScope) (string, error) {
 	h := sha256.New()
-	fmt.Fprintf(h, "%s\x00%s\x00", version, runtime.Version())
+	fmt.Fprintf(h, "%s\x00%s\x00", identityVersion, runtime.Version())
 	for _, root := range roots {
 		fmt.Fprintf(h, "root\x00%s\x00", filepath.ToSlash(root))
-		rels, err := identityFilesScoped(root, scope)
+		rels, err := identityFiles(root)
 		if err != nil {
-			if scope.missingRootIsAbsent && errors.Is(err, fs.ErrNotExist) {
-				// A distinct marker, not a skip: the day the directory appears,
-				// its content has to move the identity and force the relink.
-				fmt.Fprint(h, "rootgone\x00")
-				continue
-			}
 			return "", err
 		}
 		for _, rel := range rels {
@@ -218,30 +168,24 @@ func hashOneFile(h io.Writer, path, rel string) error {
 			fmt.Fprintf(h, "gone\x00%s\x00", rel)
 			return nil
 		}
-		return fmt.Errorf("ffirun: hashing compiler input %s: %w", path, err)
+		return fmt.Errorf("hashing compiler input %s: %w", path, err)
 	}
 	defer f.Close()
 	info, err := f.Stat()
 	if err != nil {
-		return fmt.Errorf("ffirun: hashing compiler input %s: %w", path, err)
+		return fmt.Errorf("hashing compiler input %s: %w", path, err)
 	}
 	fmt.Fprintf(h, "file\x00%s\x00%d\x00", rel, info.Size())
 	if _, err := io.Copy(h, f); err != nil {
-		return fmt.Errorf("ffirun: hashing compiler input %s: %w", path, err)
+		return fmt.Errorf("hashing compiler input %s: %w", path, err)
 	}
 	return nil
 }
 
 // identityFiles returns the slash-separated paths, relative to root and sorted,
-// of every file the COMPILER scope selects. Sorting is what makes the hash
+// of every file the identity selects. Sorting is what makes the hash
 // independent of directory-walk order across filesystems.
 func identityFiles(root string) ([]string, error) {
-	return identityFilesScoped(root, compilerTrees)
-}
-
-// identityFilesScoped is identityFiles under an explicit scope. See
-// TreeScope for what the two differ about.
-func identityFilesScoped(root string, scope TreeScope) ([]string, error) {
 	selected := map[string]bool{}
 	var embedDirs []string
 	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
@@ -287,10 +231,10 @@ func identityFilesScoped(root string, scope TreeScope) ([]string, error) {
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("ffirun: scanning tree %s: %w", root, err)
+		return nil, fmt.Errorf("scanning tree %s: %w", root, err)
 	}
 	for _, dir := range embedDirs {
-		if err := addEmbedSubtree(root, dir, selected, scope); err != nil {
+		if err := addEmbedSubtree(root, dir, selected); err != nil {
 			return nil, err
 		}
 	}
@@ -305,12 +249,10 @@ func identityFilesScoped(root string, scope TreeScope) ([]string, error) {
 // addEmbedSubtree selects every regular file under dir. A `//go:embed` pattern
 // is resolved relative to the containing package's directory and may not
 // contain `..`, so the subtree is a superset of whatever the directive names —
-// including patterns added later, which is the point.
-//
-// The scope's excludeNomiSources drops `.nomi` files. Under a PROJECT root this
-// rule is the only way a `.nomi` file could enter the key at all, and project
-// `.nomi` is excluded on purpose so editing one does not force an 18 MB relink.
-func addEmbedSubtree(root, dir string, selected map[string]bool, scope TreeScope) error {
+// including patterns added later, which is the point. The compiler's
+// `std/**.nomi` is embedded INTO the binary and was measured changing a warm
+// cache's answer, so `.nomi` files are selected too.
+func addEmbedSubtree(root, dir string, selected map[string]bool) error {
 	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			if os.IsNotExist(err) {
@@ -327,9 +269,6 @@ func addEmbedSubtree(root, dir string, selected map[string]bool, scope TreeScope
 		if !d.Type().IsRegular() {
 			return nil
 		}
-		if scope.excludeNomiSources && strings.HasSuffix(d.Name(), ".nomi") {
-			return nil
-		}
 		rel, err := filepath.Rel(root, path)
 		if err != nil {
 			return err
@@ -338,7 +277,7 @@ func addEmbedSubtree(root, dir string, selected map[string]bool, scope TreeScope
 		return nil
 	})
 	if err != nil {
-		return fmt.Errorf("ffirun: scanning embedded assets under %s: %w", dir, err)
+		return fmt.Errorf("scanning embedded assets under %s: %w", dir, err)
 	}
 	return nil
 }
@@ -348,7 +287,7 @@ func addEmbedSubtree(root, dir string, selected map[string]bool, scope TreeScope
 func fileHasEmbedDirective(path string) (bool, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return false, fmt.Errorf("ffirun: reading %s: %w", path, err)
+		return false, fmt.Errorf("reading %s: %w", path, err)
 	}
 	const directive = "//go:embed"
 	if strings.HasPrefix(string(data), directive) {

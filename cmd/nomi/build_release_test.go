@@ -171,28 +171,22 @@ const releaseHello = "import std::io\n\nfn main()\n  io.print(\"hi\")\nend\n"
 // TestBuildFromRelease_TheInstalledRunnerBuildsEveryProgram: a release-shaped
 // `nomi` with its archive's nomi-vm beside it, no compiler source and no
 // Go, builds every whole-program corpus program, and each binary
-// matches its golden record. A program with Go FFI or importing std/compiler
-// is refused with the reason, and nothing is built from source or downloaded.
+// matches its golden record. A program importing std/compiler is refused
+// with the reason, and nothing is built from source or downloaded.
 func TestBuildFromRelease_TheInstalledRunnerBuildsEveryProgram(t *testing.T) {
 	t.Parallel()
 	b := releaseBuild(t)
 	cache := t.TempDir()
 	env := releaseEnv(t, cache)
-	ffi, compiler := 0, 0
-	ffiRefusal := "this project has Go bindings, and `nomi build` links them into the executable"
+	compiler := 0
 	compilerRefusal := "this program imports std/compiler, whose hosts link the whole front end"
 	if b.versioned {
-		ffiRefusal = "no Go toolchain: this project has Go FFI, so `nomi build` compiles a nomi-vm"
 		compilerRefusal = "no Go toolchain: `nomi build` builds nomi-vm"
 	}
 	built := buildMatchesRecords(t, exe(filepath.Join(b.install, "nomi")), env,
 		[]recordPopulation{{"corpus", "tests"}},
 		func(stderr string) bool {
-			switch {
-			case strings.Contains(stderr, ffiRefusal):
-				ffi++
-				return true
-			case strings.Contains(stderr, compilerRefusal):
+			if strings.Contains(stderr, compilerRefusal) {
 				compiler++
 				return true
 			}
@@ -200,9 +194,6 @@ func TestBuildFromRelease_TheInstalledRunnerBuildsEveryProgram(t *testing.T) {
 		})
 	if built == 0 {
 		t.Fatal("no program was built, so this test compared nothing")
-	}
-	if ffi == 0 {
-		t.Fatal("no FFI program was refused; tests/18-ffi-and-dynamic has Go FFI projects, so the refusal went unexercised")
 	}
 	entries, err := os.ReadDir(cache)
 	if err != nil {
@@ -213,8 +204,8 @@ func TestBuildFromRelease_TheInstalledRunnerBuildsEveryProgram(t *testing.T) {
 			t.Fatalf("the cache holds %s: a runner was built or downloaded instead of the installed one", e.Name())
 		}
 	}
-	t.Logf("%d programs built from the installed runner; refused: %d with Go FFI, %d importing std/compiler",
-		built, ffi, compiler)
+	t.Logf("%d programs built from the installed runner; refused: %d importing std/compiler",
+		built, compiler)
 }
 
 // TestBuildFromRelease_AVariantNamedLikeAnInterfaceBuilds: a release nomi has
@@ -302,45 +293,6 @@ end
 	}
 	if _, err := os.Stat(out); !os.IsNotExist(err) {
 		t.Fatalf("a refused build left something at -o (%v)", err)
-	}
-}
-
-// TestBuildFromRelease_GoBindingsRefuseWithoutGo: a release-shaped `nomi`
-// on a machine with no Go refuses every command that has to compile a
-// project's Go side, exits non-zero, and says what is missing.
-//
-// What is missing depends on what this checkout stamps into the binary. Built
-// at a clean tagged commit, as a release is, it is versioned and would fetch
-// the compiler module, so the refusal is the missing Go toolchain. Built
-// anywhere else it is a development build whose tree -trimpath hides, so the
-// refusal names NOMI_COMPILER_SOURCE.
-func TestBuildFromRelease_GoBindingsRefuseWithoutGo(t *testing.T) {
-	b := releaseBuild(t)
-	nomi := exe(filepath.Join(b.install, "nomi"))
-	info, err := buildinfo.ReadFile(nomi)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []string{"development build", "NOMI_COMPILER_SOURCE"}
-	if runners.CompilerModuleVersion(info) != "" {
-		want = []string{"no Go toolchain", "Install Go"}
-	}
-	project := filepath.Join(repoRoot(t), "cmd", "nomi", "testdata", "go_bindings")
-	entry := filepath.Join(project, "main.nomi")
-	for _, args := range [][]string{
-		{"run", entry},
-		{"test", project},
-		{"check", entry},
-		{"build", entry, "-o", filepath.Join(t.TempDir(), "gobindings")},
-	} {
-		// `nomi test` reports a file it cannot run as that file's failure on
-		// stdout; the other commands write stderr.
-		got := runProcess(t, releaseEnv(t, t.TempDir()), project, "", nomi, args...)
-		out := got.stdout + got.stderr
-		if got.exit == 0 || !strings.Contains(out, want[0]) || !strings.Contains(out, want[1]) {
-			t.Fatalf("nomi %s: exit %d, want a refusal naming %q and %q:\n%s",
-				args[0], got.exit, want[0], want[1], got.transcript())
-		}
 	}
 }
 

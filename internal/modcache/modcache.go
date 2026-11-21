@@ -105,7 +105,7 @@ type Materialize func(m module.Version) (string, error)
 // whose dir entries name sibling directories of its checkout that a
 // module cache copy does not hold, is not read as the main module's: the
 // tool's graph is the project's (MainModule). It is an environment
-// variable so that the FFI wrapper the run may start reads the same graph.
+// variable so that a process the run starts reads the same graph.
 const MainModuleEnv = "NOMI_MAIN_MODULE"
 
 // MainModule is the directory whose nomi.toml is the main module of a

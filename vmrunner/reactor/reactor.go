@@ -13,7 +13,7 @@
 // over the program `nomi build` embedded in the module's memory, or one a
 // runner hands nomi_load. cmd/nomi-vm-reactor is such a main package, and
 // so is the runner `nomi build --target wasip1/wasm` generates for a
-// project with Go bindings and an `export fn` (internal/ffirun), which
+// program with an `export fn`, which
 // passes its host table to Use. On any other target the package declares
 // Use and reads the options, and nothing else.
 //

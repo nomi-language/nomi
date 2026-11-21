@@ -28,7 +28,7 @@ import (
 // phrase catalog, embedded files.
 var stdLazyFixed = []string{
 	"tests/01-foundations/standard_streams/streams.nomi",
-	"tests/18-ffi-and-dynamic/context_ffi_app/main.nomi",
+	"tests/19-locales/app_locale/main.nomi",
 	"tests/19-locales/phrase_functions_test.nomi",
 	"tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi",
 	"std/json.nomi",

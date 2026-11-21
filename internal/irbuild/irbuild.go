@@ -155,11 +155,6 @@ func Analyze(entryPath string) (*Program, error) {
 
 // AnalyzeFile is Analyze with the host's front-end configuration: cfg.Provided
 // names the `host fn` keys the host's tables answer.
-//
-// Source-bound declarations (`go alias.Symbol`) are always treated as
-// provided here: the VM reaches them through adapters the FFI wrapper
-// generates, never by looking a key up in a registry, so a missing
-// registration is not something this front end can see or needs to.
 func AnalyzeFile(entryPath string, cfg frontend.Config) (*Program, error) {
 	abs, err := filepath.Abs(entryPath)
 	if err != nil {
@@ -171,7 +166,6 @@ func AnalyzeFile(entryPath string, cfg frontend.Config) (*Program, error) {
 	// mode produced it. Parse errors fall through to the chosen mode so the
 	// reported text is its own.
 	hasTests, _ := frontend.FileDeclaresTests(abs)
-	cfg.SourceBoundProvided = true
 	fe := frontend.New(cfg)
 	proj, err := fe.CheckFile(abs, frontend.Mode{Tests: hasTests})
 	if err != nil {
@@ -190,7 +184,6 @@ func AnalyzeFileSource(entryPath, src string, cfg frontend.Config) (*Program, er
 		return nil, err
 	}
 	hasTests, _ := frontend.SourceDeclaresTests(src)
-	cfg.SourceBoundProvided = true
 	fe := frontend.New(cfg)
 	proj, err := fe.CheckFileSource(abs, src, frontend.Mode{Tests: hasTests})
 	if err != nil {
@@ -279,7 +272,7 @@ type Result struct {
 	IR []*ir.Module
 	// irLibraries shares immutable graphs with the process-cached stdlib index.
 	irLibraries []*ir.Module
-	// irHostKeys are the extern keys the program's Go-bound `host fn` bodies
+	// irHostKeys are the extern keys the program's `host fn` bodies
 	// cross under: bindings only a host that linked the project's Go
 	// packages can supply. See irhostfn.go.
 	irHostKeys map[string]bool
@@ -335,7 +328,7 @@ func (r *Result) IRModules() []*ir.Module {
 	return append(mods, r.irLibraries...)
 }
 
-// HostKeys are the extern keys the program's Go-bound `host fn` bodies cross
+// HostKeys are the extern keys the program's `host fn` bodies cross
 // under, sorted: what a runner's host tables must answer. ir.Image.HostKeys
 // holds the same list.
 func (r *Result) HostKeys() []string {

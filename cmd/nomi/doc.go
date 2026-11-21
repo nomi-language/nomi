@@ -14,8 +14,6 @@
 // does with the image, the runner variants without the network, the image's
 // layout and embedded files, the WebAssembly forms, the wasip1 reactor,
 // .nomic files and runners from a release are in the vmrunner package doc.
-// A program with Go bindings gets its own runner and has its image lowered
-// in its FFI wrapper (internal/ffirun package doc).
 //
 // `--web` writes a browser folder (build_web.go): the js/wasm module
 // app.wasm, nomi.js (Go's wasm_exec.js wrapped in a function, then the
@@ -26,11 +24,7 @@
 // locale (fetched by Locale.load through nomi.js), and its image's phrase
 // tables omit those locales' texts. nomi.js's load starts the worker in
 // call mode, which runs one exported function at a time on the booted
-// program. A project with Go bindings gets its own runner for a
-// WebAssembly target too; `--web`'s image, nomi.d.ts and locale files come
-// from the wrapper. A bound package that does not build for the target is
-// reported at its `gopkg` with the import chain. A Go binding carries no
-// effect class: Go's build decides.
+// program.
 //
 // `nomi run --web` (run_web.go) serves the generated files from a
 // temporary directory and the static files in place, on localhost. It polls

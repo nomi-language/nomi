@@ -13,7 +13,6 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/effects"
-	"github.com/nomi-language/nomi/internal/ffirun"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/modcache"
@@ -55,12 +54,8 @@ import (
 //     import spells it: `net.dial(...)` is `std::net`, though the crossing
 //     is http's host function, and a crossing the code makes itself
 //     (`io.print`, `Task.spawn`, a std host function used as a value) by
-//     the module that declares it. A `go` binding is `go:` and the import
-//     path of the `gopkg` its declaration names, read from the declaring
-//     file's syntax (ffirun.BindingImportPath), so no `go` command runs;
-//     the name tells a reader which binding it is, and a list holds it by
-//     its module, never by its package. An
-//     embedder's own `host fn` is `host:` and its key. The entry boot that
+//     the module that declares it. An embedder's own `host fn` is `host:`
+//     and its key. The entry boot that
 //     takes a Startup reads the environment and the arguments: `std::startup`
 //     at the boot.
 //   - A call is charged to the module whose file holds it (moduleOf): the
@@ -1006,36 +1001,14 @@ func (p *Program) declaredLists(calls []EffectCall) map[string]*analysis.SelfEff
 }
 
 // effectName is the name of an effect call (effects.Name): `std::`
-// and its std module, or for a crossing no std module declares, `go:` and
-// the Go import path its declaration's `gopkg` names, read from the
-// declaring file. A crossing whose declaration binds no Go package is an
+// and its std module, or for a crossing no std module declares, an
 // embedder's host function, `host:` and its key. An unlisted call (a
 // `dbg`) is its key alone, which no list names (effects.Listed).
 func (p *Program) effectName(c vm.EffectCall) string {
 	if c.Unlisted {
 		return hostadapt.DisplayName(c.Crossing)
 	}
-	goPath := ""
-	if c.Std == "" {
-		goPath, _ = ffirun.BindingImportPath(p.fileNodes(c.At.File()), c.At.Line())
-	}
-	return effects.Name(c.Std, goPath, hostadapt.DisplayName(c.Crossing))
-}
-
-// fileNodes is the parsed file at path: the program's own nodes for it when
-// it holds them, else the file read from disk (a program reopened from the
-// artifact cache holds only its entry), or nil.
-func (p *Program) fileNodes(path string) []ast.Node {
-	for _, m := range p.prog.Modules {
-		if m.Path == path && m.Nodes != nil {
-			return m.Nodes
-		}
-	}
-	if !filepath.IsAbs(path) {
-		return nil
-	}
-	nodes, _ := ffirun.ParseFile(path)
-	return nodes
+	return effects.Name(c.Std, "", hostadapt.DisplayName(c.Crossing))
 }
 
 // moduleOf is the module whose file path is: "" for the program's own

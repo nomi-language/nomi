@@ -13,7 +13,7 @@ import (
 // The one implementation of `nomi test`'s reporting.
 //
 // Every caller must produce this output byte for byte: `nomi test` on the VM,
-// the FFI wrapper's test mode, and the golden files that record it. A second
+// and the golden files that record it. A second
 // formatter would make every comparison between them a comparison of
 // formatters.
 //
@@ -316,11 +316,6 @@ func (r *TestReporter) BlockedCount() int { return r.blocked }
 
 // Counts returns the tally: the two numbers Summary prints and the exit status
 // is derived from.
-//
-// It exists because the FFI wrapper reports a file's cases through this
-// reporter and then has to hand the same two numbers back to the parent
-// process over its result marker. Counting them a second time in the wrapper
-// is what this type's header rules out.
 func (r *TestReporter) Counts() (passed, failed int) { return r.passed, r.failed }
 
 // Summary prints the `test result:` line and reports whether anything failed

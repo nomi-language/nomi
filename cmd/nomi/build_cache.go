@@ -11,8 +11,8 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// keptBuild is what `nomi build` keeps in the artifact cache for a program
-// with no Go bindings: everything the build made from the program before it
+// keptBuild is what `nomi build` keeps in the artifact cache for a
+// program: everything the build made from the program before it
 // picks a runner, so a build of unchanged files for the same target only
 // writes the runner and the image again.
 type keptBuild struct {
@@ -58,8 +58,7 @@ func decodeKeptBuild(data []byte) (keptBuild, bool) {
 	return k, true
 }
 
-// buildInProcess makes the image of the program at absPath, which has no Go
-// bindings, for b's target, and keeps it in cache. A refusal is written to
+// buildInProcess makes the image of the program at absPath for b's target, and keeps it in cache. A refusal is written to
 // stderr and answered as errBuildRefused.
 func buildInProcess(b buildArgs, absPath string, stderr io.Writer, cache *vmhost.Cache) (keptBuild, error) {
 	var k keptBuild

@@ -12,12 +12,12 @@ import (
 )
 
 // TestGoVersions_EveryTrackedGoModMatchesTheRoot holds every tracked go.mod
-// of Go code (FFI fixtures under tests/, testdata modules) to the root
-// go.mod's `go` line. A fixture left on an older line is built by a
-// different language version than the compiler it exercises, and nobody
-// notices until a toolchain bump breaks it. The go.mod nomi writes beside a
-// Nomi module's nomi.toml holds only its module line (modfetch.GoModText)
-// and builds no Go, so it has no `go` line to hold.
+// of Go code (the benchmarks' Go programs) to the root go.mod's `go` line.
+// A module left on an older line is built by a different language version
+// than the compiler it exercises, and nobody notices until a toolchain bump
+// breaks it. The go.mod nomi writes beside a Nomi module's nomi.toml holds
+// only its module line (modfetch.GoModText) and builds no Go, so it has no
+// `go` line to hold.
 func TestGoVersions_EveryTrackedGoModMatchesTheRoot(t *testing.T) {
 	root, files := trackedFilesMatching(t, "go.mod", "*/go.mod")
 	want := goDirective(t, root, "go.mod")
@@ -36,7 +36,7 @@ func TestGoVersions_EveryTrackedGoModMatchesTheRoot(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if modfetch.NomiOwnsGoMod(data) {
+		if f, err := modfile.ParseLax(rel, data, nil); err == nil && f.Go == nil {
 			continue
 		}
 		checked++

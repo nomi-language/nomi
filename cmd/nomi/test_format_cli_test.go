@@ -485,58 +485,6 @@ func TestTestCommand_JSONFormatRejectsUnknownFormat(t *testing.T) {
 	}
 }
 
-// The FFI path runs the file in a generated wrapper process; its records and
-// its test output must be split the same way.
-func TestTestCommand_JSONFormatFFI(t *testing.T) {
-	if testing.Short() {
-		t.Skip("integration; -short")
-	}
-	cacheRoot := t.TempDir()
-	projectRoot, _ := stageEchoFixture(t)
-	testPath := filepath.Join(projectRoot, "main_test.nomi")
-	mustWrite(t, testPath, `import std::io
-
-gopkg "echobinding" as ffi
-
-fn echo_upper(s: String) -> String go ffi.EchoUpper
-
-test "ffi passes"
-  io.print("printed by an ffi test")
-  assert echo_upper("hello") == "HELLO"
-end
-
-test "ffi fails"
-  assert echo_upper("a") == "b"
-end
-`)
-	stdout, stderr, err := runNomiSplit(t, cacheRoot, projectRoot, "test", testPath, "--format", "json")
-	if err == nil {
-		t.Fatalf("expected a failing exit status")
-	}
-	if strings.Contains(stderr, "printed by an ffi test") {
-		t.Fatalf("test output reached stderr instead of its record:\n%s", stderr)
-	}
-	records := parseJSONRecords(t, stdout)
-	if len(records) != 3 {
-		t.Fatalf("want two tests and a summary:\n%s", stdout)
-	}
-	if got := records[0].Output; got != "printed by an ffi test\n" {
-		t.Errorf("the ffi test's output = %q", got)
-	}
-	if r := records[0]; r.Status != "passed" || r.Line != 7 {
-		t.Errorf("first record = %+v", r)
-	}
-	if r := records[1]; r.Status != "failed" || r.Line != 12 || r.ErrorLine != 13 {
-		t.Errorf("second record = %+v", r)
-	}
-	if s := records[2]; s.Type != "summary" || s.Passed != 1 || s.Failed != 1 {
-		t.Errorf("summary = %+v", s)
-	}
-	if entries, _ := os.ReadDir(cacheRoot); len(entries) == 0 {
-		t.Errorf("no wrapper cache entry, so the file never took the FFI path this test is about")
-	}
-}
-
 const outputFixture = `import std::io
 
 test "passes"

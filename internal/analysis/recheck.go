@@ -527,8 +527,6 @@ func (dm *DocumentManager) rebuildEditedBodies(prev *CheckedProgram, edits []Pro
 	switch {
 	case c == nil:
 		return nil, "the program was not checked"
-	case prev.externs:
-		return nil, "the project declares Go bindings"
 	}
 	var plan []bodyEdit
 	moves := false
@@ -648,7 +646,6 @@ func (dm *DocumentManager) rebuildEditedBodies(prev *CheckedProgram, edits []Pro
 		Syntax:           prev.Syntax,
 		fingerprints:     prev.fingerprints,
 		implFingerprints: prev.implFingerprints,
-		externs:          prev.externs,
 		damaged:          prev.damaged,
 		Inputs:           prev.Inputs,
 		reachesEntry:     prev.reachesEntry,

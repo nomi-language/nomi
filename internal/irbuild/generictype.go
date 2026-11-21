@@ -120,10 +120,6 @@ type genericTemplate struct {
 	// registered ONCE PER INSTANCE under the substitution frame. See
 	// genericimpl.go, which owns the mechanism and the reasoning.
 	impls []*genericImplTemplate
-	// hostImpls are the inherent blocks on this template whose every item is
-	// a Go-bound function. They register nowhere: a call to one of them
-	// crosses to the one Go function whatever T is (hostTemplateImplPlan).
-	hostImpls []*ast.ImplBlock
 	// scope is the block that declares a block-local template, nil for a
 	// module-level one. Its instances are resolved, and their impls built,
 	// with that block's declarations visible, as its fields may name them.

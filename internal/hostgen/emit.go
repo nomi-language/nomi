@@ -69,13 +69,6 @@ type Generator struct {
 	descMemo map[string]string
 	entries  []entry
 
-	// ownPkg is the import path of the package the file is generated into,
-	// whose types and functions are spelled unqualified. Empty for a
-	// package of its own.
-	ownPkg string
-	// prefix names the file's top-level declarations, so a fragment can be
-	// emitted into a file that declares its own.
-	prefix string
 	// linked says the binding being added is a linked function value's
 	// (Binding.Fn, the stdlib), which may answer a tuple as an anonymous Go
 	// struct (tupleStruct). A project's binding answers one as several Go
@@ -180,55 +173,9 @@ func (g *Generator) Source(header string) ([]byte, error) {
 	return src, nil
 }
 
-// Fragment renders the file's declarations without a package clause or an
-// import block, for a file that has its own, and answers the imports they
-// need by path. A fragment's top-level names carry the generator's prefix
-// (SetPrefix): Bind is `<prefix>Bind`, and so on.
-func (g *Generator) Fragment() ([]byte, map[string]string) {
-	imports := make(map[string]string, len(g.imports))
-	for p, a := range g.imports {
-		imports[p] = a
-	}
-	return g.decls(), imports
-}
-
-// SetPrefix names the generated top-level declarations with prefix, so they
-// can share a package with other code.
-func (g *Generator) SetPrefix(prefix string) { g.prefix = prefix }
-
-// SetOwnPackage makes the generator spell types and functions of the package
-// at importPath unqualified: the package the output is compiled into.
-func (g *Generator) SetOwnPackage(importPath string) { g.ownPkg = importPath }
-
-// UseImport makes the generator refer to the package at importPath by alias,
-// and reserves names the generated code must not take as an alias.
-func (g *Generator) UseImport(importPath, alias string) {
-	g.imports[importPath] = alias
-	g.taken[alias] = true
-}
-
-// Reserve keeps names the generated code must not take as import aliases.
-func (g *Generator) Reserve(names ...string) {
-	for _, n := range names {
-		g.taken[n] = true
-	}
-}
-
-// ident is a generated top-level name. Unprefixed, it is the stdlib files'
-// spelling (bound, Specs, Names, Bind, spec_d0).
-func (g *Generator) ident(name string) string {
-	if g.prefix == "" {
-		return name
-	}
-	return g.prefix + strings.ToUpper(name[:1]) + name[1:]
-}
-
 func (g *Generator) decls() []byte {
 	var out bytes.Buffer
-	bound, spec := g.ident("bound"), g.ident("spec_")
-	if g.prefix == "" {
-		spec = "spec_"
-	}
+	const bound, spec = "bound", "spec_"
 	fmt.Fprintf(&out, "var (\n\t_ = %s.New\n\t_ = %s.Errorf\n", g.imports["errors"], g.imports["fmt"])
 	if len(g.entries) == 0 {
 		// Only adapters name rt; a file binding Go types alone has none.
@@ -247,7 +194,7 @@ func (g *Generator) decls() []byte {
 	}
 	out.WriteString("}\n\n")
 
-	fmt.Fprintf(&out, "// %s lists the descriptor specs the adapters build with, so an engine can\n// link its own descriptors for them before %s.\nfunc %s() []*hostadapt.DescSpec {\n\treturn []*hostadapt.DescSpec{\n", g.ident("Specs"), g.ident("Bind"), g.ident("Specs"))
+	fmt.Fprintf(&out, "// %s lists the descriptor specs the adapters build with, so an engine can\n// link its own descriptors for them before %s.\nfunc %s() []*hostadapt.DescSpec {\n\treturn []*hostadapt.DescSpec{\n", "Specs", "Bind", "Specs")
 	for _, d := range g.descs {
 		if d.spec != "" {
 			fmt.Fprintf(&out, "\t\t%s%s,\n", spec, d.field)
@@ -255,13 +202,13 @@ func (g *Generator) decls() []byte {
 	}
 	out.WriteString("\t}\n}\n\n")
 
-	fmt.Fprintf(&out, "// %s lists every binding this file adapts, in table order.\nfunc %s() []string {\n\treturn []string{\n", g.ident("Names"), g.ident("Names"))
+	fmt.Fprintf(&out, "// %s lists every binding this file adapts, in table order.\nfunc %s() []string {\n\treturn []string{\n", "Names", "Names")
 	for _, e := range g.entries {
 		fmt.Fprintf(&out, "\t\t%q,\n", e.key)
 	}
 	out.WriteString("\t}\n}\n\n")
 
-	fmt.Fprintf(&out, "// %s resolves every descriptor through env and answers the adapters by\n// binding name.\nfunc %s(env *hostadapt.Env) (map[string]hostadapt.Func, error) {\n\tb := &%s{env: env}\n", g.ident("Bind"), g.ident("Bind"), bound)
+	fmt.Fprintf(&out, "// %s resolves every descriptor through env and answers the adapters by\n// binding name.\nfunc %s(env *hostadapt.Env) (map[string]hostadapt.Func, error) {\n\tb := &%s{env: env}\n", "Bind", "Bind", bound)
 	if slices.ContainsFunc(g.descs, func(d descField) bool { return d.spec != "" }) {
 		out.WriteString("\tvar err error\n")
 	}
@@ -278,7 +225,7 @@ func (g *Generator) decls() []byte {
 			fmt.Fprintf(&out, "\tfuncs[%q] = b.%s\n", e.key, e.method)
 		}
 	}
-	rows := g.ident("regRows")
+	const rows = "regRows"
 	hasRows := slices.ContainsFunc(g.entries, func(e entry) bool { return e.row != nil })
 	if hasRows {
 		fmt.Fprintf(&out, "\tif err := hostadapt.BindRows(env, b, %s[:], funcs); err != nil {\n\t\treturn nil, err\n\t}\n", rows)
@@ -364,9 +311,8 @@ func (g *Generator) boxed(b Binding, name string) (regCall, []byte, error) {
 	// hostFn.takesFrame is.
 	takesFrame := ft.NumIn() > 0 && isFrame(ft.In(0))
 	// A Go function whose first parameter is context.Context is handed the
-	// caller's task context (spec §19 *The task's context*): the frame's Go
-	// context, which carries the ambient deadline and ends when the task is
-	// cancelled. The declaration leaves the parameter out.
+	// caller's task context: the frame's Go context, which carries the
+	// ambient deadline and ends when the task is cancelled. The declaration leaves the parameter out.
 	takesContext := ft.NumIn() > 0 && isGoContext(ft.In(0))
 	first := 0
 	if takesFrame || takesContext {
@@ -498,7 +444,7 @@ func (g *Generator) callee(b Binding) (Type, string, error) {
 			return nil, "", fmt.Errorf("the binding's Go type is not a function")
 		}
 		call := b.Go.Name
-		if b.Go.Pkg != "" && b.Go.Pkg != g.ownPkg {
+		if b.Go.Pkg != "" {
 			call = g.alias(b.Go.Pkg) + "." + b.Go.Name
 		}
 		return ft, call, nil
@@ -1869,7 +1815,7 @@ func (g *Generator) typ(t Type) (string, error) {
 		if strings.ContainsAny(t.Name(), "[]") {
 			return "", fmt.Errorf("Go %s is a generic instantiation; the generator does not spell those", t)
 		}
-		if t.PkgPath() == "" || (g.ownPkg != "" && t.PkgPath() == g.ownPkg) {
+		if t.PkgPath() == "" {
 			return t.Name(), nil
 		}
 		return g.alias(t.PkgPath()) + "." + t.Name(), nil

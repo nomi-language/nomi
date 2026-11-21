@@ -11,8 +11,7 @@ import (
 )
 
 // ValidateHosts checks that every `host fn` and `host type` a user file
-// declares has something to answer it: Config.Provided, or, with
-// SourceBoundProvided, a `go` binding the consumer compiles itself. A stdlib
+// declares has something to answer it: Config.Provided. A stdlib
 // module's declarations are the language's own and are never reported.
 //
 // Keys are the ones a host registers under: an entry file's declaration by its
@@ -35,15 +34,9 @@ func (c *Checker) ValidateHosts(modules map[string][]ast.Node) error {
 			var line, col int
 			switch d := n.(type) {
 			case *ast.ExternFunc:
-				if c.cfg.SourceBoundProvided && d.ForeignName != "" {
-					continue
-				}
 				key, line, col = HostKey(moduleName, d.Name), d.Line, d.Col
 			case *ast.ExternType:
-				if c.cfg.SourceBoundProvided && d.ForeignName != "" {
-					continue
-				}
-				if c.cfg.HostTypesAreHandles && d.ForeignName == "" {
+				if c.cfg.HostTypesAreHandles {
 					continue
 				}
 				key, line, col = HostKey(moduleName, d.Name), d.Line, d.Col

@@ -129,7 +129,7 @@ func TestManaged_InstallsOnceThenReusesIt(t *testing.T) {
 	t.Cleanup(func() { downloadAllowed, downloadProgress, downloadOffline = false, nil, false })
 
 	// The language server's process: never downloads.
-	_, err := FindForFFIWrapper()
+	_, err := FindForBuild()
 	if err == nil || !strings.Contains(err.Error(), "run `nomi fetch`") {
 		t.Fatalf("a process that may not download: %v", err)
 	}
@@ -140,16 +140,16 @@ func TestManaged_InstallsOnceThenReusesIt(t *testing.T) {
 	// Offline: refused, naming --offline.
 	AllowDownload(nil)
 	SetOffline(true)
-	if _, err := FindForFFIWrapper(); err == nil || !strings.Contains(err.Error(), "--offline") {
+	if _, err := FindForBuild(); err == nil || !strings.Contains(err.Error(), "--offline") {
 		t.Fatalf("an offline process: %v", err)
 	}
 	SetOffline(false)
 
 	var progress bytes.Buffer
 	AllowDownload(&progress)
-	got, err := FindForFFIWrapper()
+	got, err := FindForBuild()
 	if err != nil {
-		t.Fatalf("FindForFFIWrapper with the managed toolchain allowed: %v", err)
+		t.Fatalf("FindForBuild with the managed toolchain allowed: %v", err)
 	}
 	want := filepath.Join(root, version, "go", "bin", "go")
 	if got != want {
@@ -176,15 +176,15 @@ func TestFind_NOMIGOWins(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv(goOverrideEnv, bin)
-	if got, err := FindForFFIWrapper(); err != nil || got != bin {
+	if got, err := FindForBuild(); err != nil || got != bin {
 		t.Fatalf("NOMI_GO=%s: got %q, %v", bin, got, err)
 	}
 	t.Setenv(goOverrideEnv, dir)
-	if got, err := FindForFFIWrapper(); err != nil || got != bin {
+	if got, err := FindForBuild(); err != nil || got != bin {
 		t.Fatalf("NOMI_GO=<GOROOT> %s: got %q, %v", dir, got, err)
 	}
 	t.Setenv(goOverrideEnv, filepath.Join(dir, "missing"))
-	if _, err := FindForFFIWrapper(); err == nil || !strings.Contains(err.Error(), "NOMI_GO=") {
+	if _, err := FindForBuild(); err == nil || !strings.Contains(err.Error(), "NOMI_GO=") {
 		t.Fatalf("a NOMI_GO that does not exist: %v", err)
 	}
 }

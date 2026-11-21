@@ -26,33 +26,12 @@ func GoModText(path string) []byte {
 	return []byte(goModHeader + "module " + modfile.AutoQuote(path) + "\n")
 }
 
-// NomiOwnsGoMod reports whether data, a go.mod's text, is one nomi keeps: it
-// holds no directive but `module`. A go.mod with any other (`go`,
-// `require`, `replace`, ...) is the one Go code in the module builds in,
-// and nomi leaves it as it is.
-func NomiOwnsGoMod(data []byte) bool {
-	f, err := modfile.ParseLax(GoModName, data, nil)
-	if err != nil {
-		return false
-	}
-	for _, stmt := range f.Syntax.Stmt {
-		switch stmt := stmt.(type) {
-		case *modfile.CommentBlock:
-		case *modfile.Line:
-			if len(stmt.Token) == 0 || stmt.Token[0] != "module" {
-				return false
-			}
-		default:
-			return false
-		}
-	}
-	return true
-}
-
 // goModPlan is what nomi keeps as the go.mod beside root's nomi.toml: its
 // file, the text it writes there and the text there now (nil when there is
-// none), or keep false when nomi keeps none there: the nomi.toml gives no
-// [module].path, or the go.mod there is Go code's (NomiOwnsGoMod).
+// none), or keep false when nomi keeps none there, since the nomi.toml gives
+// no [module].path. A module holds no Go code, so every go.mod beside a
+// nomi.toml with a path is nomi's, and one that says more than its module
+// line is rewritten.
 func goModPlan(root string) (file string, want, have []byte, keep bool, err error) {
 	mf, err := modcache.ReadModuleFile(root)
 	if err != nil || mf == nil || mf.Path == "" {
@@ -65,8 +44,6 @@ func goModPlan(root string) (file string, want, have []byte, keep bool, err erro
 		have = nil
 	case err != nil:
 		return "", nil, nil, false, err
-	case !NomiOwnsGoMod(have):
-		return "", nil, nil, false, nil
 	}
 	return file, GoModText(mf.Path), have, true, nil
 }

@@ -8,7 +8,7 @@ import (
 )
 
 // A Go io.Reader or io.Writer crosses as std/io's Reader or Writer, and
-// back (spec: "Go binding signatures project").
+// back.
 //
 // Go to Nomi, the Go value becomes a handle's source or sink (rt.NewReader,
 // rt.NewWriter), named "<go>" in an error, closed through its own Close

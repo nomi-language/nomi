@@ -17,9 +17,6 @@ var reachFixtures = []struct {
 	files       map[string]string
 	want        string
 }{
-	{"a dependency that binds Go, reached from main and a test", "app/main.nomi",
-		goProject("[module]\nname = \"app\"\nentry_points = [\"main\"]\n", ""),
-		"self.std=[std::io] self.std_in_tests=[] self.go=false self.go_in_tests=false deps.std=[] deps.std_in_tests=[] deps.go=[pg] deps.go_in_tests=[] pg=[]"},
 	{"a dependency that reads a file for main", "app/main.nomi",
 		dependencyFiles("[module]\nname = \"app\"\nentry_points = [\"main\"]\n", ""),
 		"self.std=[std::io] self.std_in_tests=[] self.go=false self.go_in_tests=false deps.std=[std::fs] deps.std_in_tests=[] deps.go=[] deps.go_in_tests=[] pricing=[std::fs]"},
@@ -43,19 +40,15 @@ end
 		"pure/calc.nomi":  "pub fn double(n: Int) -> Int\n    n * 2\nend\n",
 		"pure/other.nomi": "import std::io\n\npub fn say()\n    io.print(\"never called\")\nend\n",
 	}, "self.std=[] self.std_in_tests=[std::fs] self.go=false self.go_in_tests=false deps.std=[] deps.std_in_tests=[] deps.go=[] deps.go_in_tests=[] pure=[]"},
-	{"the project's own Go, and a dependency reached only from tests", "app/main.nomi", map[string]string{
+	{"a dependency reached only from tests", "app/main.nomi", map[string]string{
 		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
 		"app/main.nomi": `import
     std::io
     pricing::rules
 end
 
-gopkg "strings" as gostrings
-
-fn upper(s: String) -> String go gostrings.ToUpper
-
 fn main()
-    io.print(upper("hi"))
+    io.print("hi")
 end
 
 test "loads"
@@ -69,23 +62,7 @@ pub fn load(path: String) -> String
     fs.read_text(path) |> Result.with_default("")
 end
 `,
-	}, "self.std=[std::io] self.std_in_tests=[] self.go=true self.go_in_tests=false deps.std=[] deps.std_in_tests=[std::fs] deps.go=[] deps.go_in_tests=[] pricing=[std::fs]"},
-	{"the project's own Go only in tests", "main.nomi", map[string]string{
-		"go.mod":    "module app\n\ngo 1.27.0\n",
-		"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
-		"main.nomi": `gopkg "strings" as gostrings
-
-fn upper(s: String) -> String go gostrings.ToUpper
-
-fn main()
-    _ = 1
-end
-
-test "upper"
-    assert upper("hi") == "HI"
-end
-`,
-	}, "self.std=[] self.std_in_tests=[] self.go=false self.go_in_tests=true deps.std=[] deps.std_in_tests=[] deps.go=[] deps.go_in_tests=[]"},
+	}, "self.std=[std::io] self.std_in_tests=[] self.go=false self.go_in_tests=false deps.std=[] deps.std_in_tests=[std::fs] deps.go=[] deps.go_in_tests=[] pricing=[std::fs]"},
 	{"the modules of the project main loads, under a table of entries", "main.nomi",
 		selfModulesFiles(`[]`, "\n[effects.self.modules]\n"),
 		"self.std=[std::http std::io] self.std_in_tests=[] self.go=false self.go_in_tests=false self.modules.main=[std::io] self.modules.net::fetch=[std::http] self.modules.pricing=[] deps.std=[] deps.std_in_tests=[] deps.go=[] deps.go_in_tests=[]"},

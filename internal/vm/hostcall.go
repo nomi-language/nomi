@@ -48,7 +48,7 @@ import (
 
 // HostTable binds one table of generated adapters against a machine's Env and
 // answers them by crossing name. A generated adapter file's `Bind` is one. An
-// alias, so a generated FFI wrapper, a separate module that cannot name this
+// alias, so an embedder, a separate module that cannot name this
 // package, passes one by its type.
 type HostTable = func(env *hostadapt.Env) (map[string]hostadapt.Func, error)
 

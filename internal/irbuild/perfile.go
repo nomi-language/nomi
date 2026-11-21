@@ -524,7 +524,7 @@ func keptStateOf(p *Program, own int, gens []*gen, reg *typeRegistry, linked *li
 // Keep is the lowering kept for lowering its files one at a time, or an
 // error saying why it cannot be: it was not a whole program's lowering, or
 // it holds what a file's lowering on its own does not reproduce (exported
-// functions, Go bindings, a typed literal checked at load in a std
+// functions, host functions of its own, a typed literal checked at load in a std
 // instance).
 func (r *Result) Keep() (*KeptLowering, error) {
 	k := r.kept
@@ -536,7 +536,7 @@ func (r *Result) Keep() (*KeptLowering, error) {
 	case len(r.Exports) > 0:
 		return nil, errors.New("irbuild: the program exports functions")
 	case len(r.irHostKeys) > 0:
-		return nil, errors.New("irbuild: the program has Go bindings")
+		return nil, errors.New("irbuild: the program declares host functions")
 	}
 	out := &KeptLowering{EntryPath: k.entryPath, HasMain: r.HasMain, EntryBoots: k.entryBoots,
 		Listed: k.listed, Erased: k.erased, Boxed: k.boxed, SynthRefused: k.synthRefused,
@@ -844,7 +844,7 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering, aske
 		return nil, miss("the file refuses %v, the whole lowering %v", got, kept.Refusals[f.Path])
 	}
 	if len(whole.Exports) > 0 || len(whole.irHostKeys) > 0 {
-		return nil, miss("the file exports a function or has Go bindings")
+		return nil, miss("the file exports a function or declares host functions")
 	}
 	st := whole.perFileTables
 	if extra := missing(st.erased, kept.Erased); extra != "" {

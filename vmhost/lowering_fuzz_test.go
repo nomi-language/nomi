@@ -217,7 +217,6 @@ func checkLowersKeeping(dir, src string, keep **Program) (out lowerOutcome) {
 	if err != nil {
 		return lowerOutcome{rejection: err.Error()}
 	}
-	fc.SourceBoundProvided = true
 	var analyzed *irbuild.Program
 	p, err := lower(cfg, func() (*irbuild.Program, error) {
 		prog, err := irbuild.AnalyzeFile(entry, fc)
@@ -319,7 +318,6 @@ func seedUnresolved(dir, src string, fc frontend.Config) (reports []string) {
 			reports = nil
 		}
 	}()
-	fc.SourceBoundProvided = true
 	prog, err := irbuild.AnalyzeFile(entry, fc)
 	if err != nil {
 		return nil
