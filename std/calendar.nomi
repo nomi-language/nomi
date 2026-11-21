@@ -53,7 +53,7 @@
 //# Each of the five types has a typed literal, the usual way to write a
 //# value:
 //#
-//# ```
+//# ```text
 //# Date"YYYY-MM-DD"
 //# Time"HH:MM:SS[.fff…]"
 //# NaiveDateTime"YYYY-MM-DDTHH:MM:SS[.fff…]"
@@ -163,7 +163,7 @@
 //#
 //# ## The conversion lattice
 //#
-//# ```
+//# ```text
 //#                                 Date  ──────┐
 //#                                             │
 //#                                 Time  ──────┤  of / at_midnight

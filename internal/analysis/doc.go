@@ -841,13 +841,20 @@
 // it. So that another file can read those bodies, a file's interface keeps
 // the bodies of its `impl Release` and `impl Commit` blocks (stripBodies in
 // interface.go), as it keeps interface defaults; every other body is
-// stripped. A kept body is not checked, so no reference names its call's
-// function, and a call of the type's usual release or commit is
-// recognized by that function's name (resourceKind.releases, commits).
-// A call of the protocol's own function is recognized by the declaration
-// the callee names: `Release.release` and `Commit.commit` by their
-// identity (StdFuncOf), and `Writer.commit` as the impl's function, so a
-// program's own `commit` or `release` is neither. A return leaves by
+// stripped. What each body's call names is part of the file's interface
+// too: the inference phase that types unannotated `once` bindings
+// (OnceTable) checks the call's callee with a checker for the declaring
+// file and records the declaration it names (resourceSite,
+// FileDecls.resourceCalls), in a build from source and one from
+// interfaces alike, and the stdlib's state keeps the record. A call is the
+// type's usual release or commit when its callee names that declaration
+// (resourceKind.releases, commits), so a program's own `close` or
+// `discard` is neither. A body edit that changes what the call names
+// checks the program again (OnceTable.reinfer). A call of the protocol's
+// own function is recognized by the declaration the callee names:
+// `Release.release` and `Commit.commit` by their identity (StdFuncOf), and
+// `Writer.commit` as the impl's function, so a program's own `commit` or
+// `release` is neither. A return leaves by
 // failing when its value is std's `Err(...)` or `None` by the variant the
 // checker resolved (isFailureValue, variantAt), so `Fail(e)` under an
 // import of `Err as Fail` fails and a program enum's `Err` does not.

@@ -118,6 +118,12 @@ type FileDecls struct {
 	// interface function at a receiver of that name may reach
 	// (Callee.Impl, reachedImpl).
 	ImplBlocks map[string]map[string][]*ImplTypeArgs
+	// resourceCalls holds, for each function of the file's `impl Release`
+	// and `impl Commit` blocks, the declaration of the function its one
+	// call names: the type's usual release or commit, which the inference
+	// phase records (resourceSite) and every file's release check reads
+	// (resourceKind). Nil for a body that is not one call.
+	resourceCalls map[*ast.FuncDef]ast.Node
 	// BootErrors are this file's boot errors from the project build: a
 	// `fn boot` outside an entry file, or a boot signature or application
 	// struct that is not valid. The checker reports them with the file.

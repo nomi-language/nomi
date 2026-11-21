@@ -50,14 +50,14 @@ Ok(2026-05-27)
 
 To import several items from one type or file, list them in `{...}`:
 
-```nomi ignore
+```nomi
 import shape.Shape.{Circle, Rectangle}
 ```
 
 That imports the variants `Circle` and `Rectangle` of the `Shape` enum. To
 import `Shape` itself as well, add `self`:
 
-```nomi ignore
+```nomi
 import shape.Shape.{self, Circle, Rectangle}
 ```
 

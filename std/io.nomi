@@ -1270,7 +1270,7 @@ end
 /// the script writes it. The assertion above the diff writes that literal
 /// collapsed, as `==`'s does:
 ///
-/// ```text
+/// ```console
 ///   line 12: the transcript differs from the script
 ///     assert io.replay(""" lines 14-18 """, main)
 ///     io.replay: the transcript (-) and what main printed (+) differ
