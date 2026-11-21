@@ -63,7 +63,7 @@ func (bl *irScalarBuilder) vectorCallPlan(t *ast.Call, args irQualArgs, method s
 		return bl.seqContainsPlan(t, args, "Vector")
 	}
 	switch method {
-	case "length", "get", "push", "concat", "set", "next_item":
+	case "length", "get", "push", "concat", "set", "next_item", "slice":
 	default:
 		return nil
 	}

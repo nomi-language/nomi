@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 88
-declared-cases 1250
+declared-cases 1256
 failing 0
 C actors
 E 0
@@ -930,8 +930,8 @@ T ok jwt.verify
 T ok jwt.verify_as
 C lists
 E 0
-N 32
-H 0a14cbbc54cc94cfdf42e63aed137166bc6ae5ae6ea930bf3954ba8495ad8435
+N 34
+H 7f043b7d9f9031b52b300e9bae8126bd79a652022dad76fe92894155024bb109
 T ok type List
 T ok List.next_item
 T ok List.length
@@ -939,6 +939,8 @@ T ok List.concat
 T ok List.first
 T ok List.tail
 T ok List.remove_at
+T ok List.insert
+T ok List.slice
 T ok List.remove
 T ok List.starts_with
 T ok List.ends_with
@@ -1543,14 +1545,18 @@ H f01ff405457379af3a290ce9aab350978e30af5a10358920b9a8ea7d31e0eafb
 T ok interface Variants
 C vectors
 E 0
-N 22
-H f32d8612b3f5cff677959309a201402f389340ed26b783701a15f8f4458ef5cd
+N 26
+H d1bc395fa77801b5b921ab74df4f0c2bff6e6adb39a610553d62911746d7e462
 T ok Vector.length
 T ok Vector.get
 T ok Vector.push
 T ok Vector.set
 T ok Vector.concat
 T ok Vector.next_item
+T ok Vector.slice
+T ok Vector.pop
+T ok Vector.insert
+T ok Vector.remove_at
 T ok Vector.contains (impl Contains for Vector<T>)
 T ok Vector.add (impl Add<Vector<T>, Vector<T>> for Vector<T>)
 T ok Vector.empty_sum (impl Summable for Vector<T>)
