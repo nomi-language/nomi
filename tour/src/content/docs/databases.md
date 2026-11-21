@@ -27,9 +27,9 @@ The examples run in this page on a real SQLite. Edit them and they run
 again.
 
 For Postgres, add `github.com/nomi-language/nomi/lib/sql/postgres` instead
-and open a pool of connections with `postgres.pool(url)`. Both drivers give
-you a `Conn`, so the Nomi code in this chapter works with either. The SQL
-text is the database's own: SQLite fills in an `INTEGER PRIMARY KEY` that
+and open a pool of connections with `postgres.pool(url)`, a driver written
+in Nomi. Both give you a `Conn`, so the Nomi code here works with either.
+The SQL is the database's own: SQLite fills in an `INTEGER PRIMARY KEY` that
 an insert leaves out, and Postgres needs `GENERATED ALWAYS AS IDENTITY` for
 that.
 

@@ -16,9 +16,9 @@
 // std/http over net/http, std/toml over BurntSushi/toml, std/passwords'
 // Argon2id, scrypt and bcrypt over golang.org/x/crypto). lib/ holds
 // first-party modules that need third-party Go code or are opinionated
-// layers over std: the database drivers (lib/sql/sqlite over
-// modernc.org/sqlite, lib/sql/postgres over pgx), lib/markdown over
-// goldmark, lib/image over golang.org/x/image, and lib/sql/migrate (the
+// layers over std: lib/sql/sqlite over modernc.org/sqlite, lib/markdown
+// over goldmark, lib/image over golang.org/x/image, and lib/sql/postgres
+// (the Postgres driver, over std::net and std::tls), lib/sql/migrate (the
 // migration runner sqlkit's `migrate` calls), lib/sql/sqlkit,
 // lib/jobs/postgres and lib/storage/s3, which are Nomi alone over std and
 // the drivers. A lib module with Go code documents it in its `goside`
@@ -38,16 +38,15 @@
 // from the proxy into a fresh project and runs sqlite.
 //
 // TestLibModules in cmd/nomi runs their Nomi tests, the shop example's
-// generated-code check and the drivers' Go tests, and checks that
+// generated-code check and the sqlite driver's Go tests, and checks that
 // librunners/ is what `go run ./internal/ffirun/libgen` generates and vets
 // it (internal/ffirun package doc, "Prebuilt lib runners"). It first runs
-// `go mod download` in each driver, which needs the network when the Go
-// module cache lacks modernc.org/sqlite or pgx. Its postgres runs skip
-// without `initdb` and `postgres` on PATH and on Windows. CI's lib job vets
-// and tests their Go side. By hand:
+// `go mod download` in sqlkit, which needs the network when the Go module
+// cache lacks modernc.org/sqlite. Its postgres runs skip without `initdb`
+// and `postgres` on PATH and on Windows. CI's lib job vets and tests their
+// Go side. By hand:
 //
 //	go test -C lib/sql/sqlite ./...
-//	go test -C lib/sql/postgres ./...
 //
 // and `go vet` the same way in each lib module. The tour links a lib
 // module's browser build through a workspace (internal/tourgo package doc).

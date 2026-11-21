@@ -26,9 +26,7 @@ package ffirun
 // downloaded from its release before, then downloads the lib archive
 // (findLibWrapper, releaseBinary), so a user who never uses a lib/ module
 // with Go never fetches them. No wasip1 runner ships: modernc.org/sqlite
-// does not build for wasip1. No nomi_nonet variant ships: pgx links net and
-// crypto/tls whatever the tag says, so it saves 2.4 MB natively (it would
-// save 9 MB of js/wasm's 28.7 MB).
+// does not build for wasip1. No nomi_nonet variant ships.
 //
 // Prepare uses nomi-lib when every binding the program's files declare is in
 // a lib/ module of libModules, in the module cache at LibVersion, the
@@ -71,12 +69,11 @@ const libPrefix = compilerModulePath + "/lib/"
 
 // libModules are the lib/ modules whose Go bindings the prebuilt runners
 // link, by their directory in the repository. A lib/ module with no `go`
-// binding (migrate, jobs/postgres, storage/s3) needs no entry: a project
-// using it alone has no Go bindings.
+// binding (postgres, migrate, jobs/postgres, storage/s3) needs no entry: a
+// project using it alone has no Go bindings.
 var libModules = []string{
 	"lib/image",
 	"lib/markdown",
-	"lib/sql/postgres",
 	"lib/sql/sqlite",
 	"lib/sql/sqlkit",
 }
