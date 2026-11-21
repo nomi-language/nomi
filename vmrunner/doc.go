@@ -192,8 +192,5 @@
 // downloads, checksum-verifies and caches another platform's runner from
 // the same release (internal/ffirun/prebuilt.go). A wasm runner's commit is
 // read from its data section (internal/gobuildinfo), since debug/buildinfo
-// cannot read a WebAssembly module. A project of lib/ modules at the
-// release's commit is appended to nomi-vm-lib from the target's lib
-// archive, found and checked the same way (internal/ffirun package doc,
-// "Prebuilt lib runners").
+// cannot read a WebAssembly module.
 package vmrunner

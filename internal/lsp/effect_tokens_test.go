@@ -2,7 +2,9 @@ package lsp
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -211,5 +213,96 @@ func TestSemanticTokens_NoEffectModifierWithoutALowering(t *testing.T) {
 		if tok.modifiers&modEffect != 0 {
 			t.Errorf("token at %d:%d carries the effect modifier with no lowering", tok.line+1, tok.col+1)
 		}
+	}
+}
+
+// effectTokensStreams writes through io.stdout and io.stderr, std's `once`
+// values whose initializers ask for the standard streams: the reads have
+// the effect, and report and Writer.print, which only use a handle passed
+// to them, have none.
+const effectTokensStreams = `import std::io.{self, Error, Writer}
+
+fn report(to: Writer, count: Int) -> Result<Unit, Error>
+    to |> Writer.print("${count} items")
+end
+
+fn main() -> Result<Unit, Error>
+    report(io.stdout, 3)?
+    report(io.stderr, 0)?
+    Ok(Unit)
+end
+`
+
+// effectTokensOnces declares a once whose initializer reads a file, one
+// whose initializer reads that one, and a pure one, and reads an app
+// field, which is no effect.
+const effectTokensOnces = `import
+    std::fs
+    std::io
+end
+
+struct App
+    name: String
+end
+
+fn boot() -> Result<App, String>
+    Ok(App{name: "Ada"})
+end
+
+once settings: String = fs.read_text("settings.txt") |> Result.with_default("")
+
+once banner: String = "${settings}!"
+
+once limit = 6
+
+fn main()
+    io.print(banner)
+    io.print("${limit} ${App.name}")
+end
+`
+
+// markedWords is the text of each token of toks that carries the effect
+// modifier, as `line:word`, in order.
+func markedWords(toks []decodedSemanticToken, text string) []string {
+	lines := strings.Split(text, "\n")
+	var out []string
+	for _, tok := range toks {
+		if tok.modifiers&modEffect != 0 {
+			out = append(out, fmt.Sprintf("%d:%s", tok.line+1, lines[tok.line][tok.col:tok.col+tok.length]))
+		}
+	}
+	return out
+}
+
+// A read of a `once` whose initializer has effects is marked as a call
+// that has them is: the name read (the `stdout` of `io.stdout`, a bare
+// read of the program's own once), and the declaration of a once of the
+// program. Exactly those, and the functions holding them, are marked: not
+// a function a handle is passed to, the interface function it calls, a
+// pure once or an app field read.
+func TestSemanticTokens_EffectModifierOnOnceReads(t *testing.T) {
+	if testing.Short() {
+		t.Skip("lowers the stdlib; -short")
+	}
+	for _, tc := range []struct {
+		name, text, needle, hover string
+		want                      []string
+	}{
+		{"std streams", effectTokensStreams, "stdout", "Has effects: `std::io`.", []string{"7:main", "8:stdout", "9:stderr"}},
+		{"own onces", effectTokensOnces, "banner)", "Has effects: `std::fs` through `once settings`.",
+			[]string{"14:settings", "14:read_text", "16:banner", "16:settings", "20:main", "21:print", "21:banner", "22:print"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := writeProject(t, map[string]string{
+				"main.nomi": tc.text,
+				"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
+			})
+			s, c := startEffectServer(t, dir, map[string]string{"main.nomi": tc.text})
+			uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
+			waitReachAt(t, s, c, uri, tc.text, tc.needle, tc.hover)
+			if got := markedWords(semanticTokensOf(t, c, uri), tc.text); !slices.Equal(got, tc.want) {
+				t.Errorf("the tokens with the effect modifier are %q, want %q", got, tc.want)
+			}
+		})
 	}
 }

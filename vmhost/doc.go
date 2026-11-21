@@ -201,9 +201,10 @@
 // public functions reach (vm.EffectWalk.FromLate), so a library open
 // beside a program that calls it reads as the program says. Nothing else reads that walk: the
 // lists and `nomi effects` stay rooted where `nomi check` roots them, and
-// a build's pruning and a test's reach where the program runs. It gives each effect call's line ("Has effects: `std::fs`."), and, from the same walks, the lines of
-// each function that can reach one, at its name and its calls
-// (reachedFuncs, over vm.EffectWalk.Reaches), then the line of the app
+// a build's pruning and a test's reach where the program runs. It gives each effect call's line ("Has effects: `std::fs`."), a read of a std `once` whose initializer has effects among them (`io.stdout`, shown on the name it reads, shownSpan), and, from the same walks, the lines of
+// each function that can reach one, at its name and its calls, and of
+// each `once` of the program whose initializer can, at its name and its
+// reads (reachedFuncs, over vm.EffectWalk.Reaches), then the line of the app
 // fields each function uses, which no list holds (vm.EffectWalk.Uses,
 // effects.UsesLine). ReachedMarked is
 // reachedCalls for a tour block, whose hover in the browser ends with the

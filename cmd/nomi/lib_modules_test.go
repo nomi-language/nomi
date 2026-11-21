@@ -63,25 +63,6 @@ func TestLibModules(t *testing.T) {
 		t.Helper()
 		passesWith(t, nil, dir, args...)
 	}
-	// A release's prebuilt lib binaries are built from librunners/, whose
-	// main packages are generated from the lib/ modules' bindings.
-	t.Run("librunners is current", func(t *testing.T) {
-		download := exec.Command("go", "mod", "download")
-		download.Dir = filepath.Join(root, "librunners")
-		if out, err := download.CombinedOutput(); err != nil {
-			t.Fatalf("go mod download in librunners: %v\n%s", err, out)
-		}
-		check := exec.Command("go", "run", "./internal/ffirun/libgen", "-check")
-		check.Dir = root
-		if out, err := check.CombinedOutput(); err != nil {
-			t.Fatalf("librunners/ is stale; run `go run ./internal/ffirun/libgen`: %v\n%s", err, out)
-		}
-		vet := exec.Command("go", "vet", "./...")
-		vet.Dir = filepath.Join(root, "librunners")
-		if out, err := vet.CombinedOutput(); err != nil {
-			t.Fatalf("go vet ./... in librunners: %v\n%s", err, out)
-		}
-	})
 	// Each module's [effects] tables say exactly what its public functions,
 	// and its tests beyond them, have: `nomi effects --check` passes.
 	t.Run("effects lists", func(t *testing.T) {

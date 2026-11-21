@@ -54,12 +54,9 @@ nomi test lib/sql/postgres
 nomi test lib/sql/migrate
 nomi test lib/sql/sqlkit
 nomi test lib/sql/examples/shop
-go test -C lib/sql/sqlite ./...
 ```
 
 and `nomi tool sqlkit generate --check` in `lib/sql/examples/shop`.
 
-The SQLite driver's Go code builds into the program's runner the first time
-a program that uses it runs, with the `go` on `PATH` or the toolchain `nomi`
-downloads (no cgo is needed). The tour links the driver's browser build
-into its wasm (see `internal/tourgo`). The Postgres driver has no Go code.
+The SQLite driver runs SQLite compiled to WebAssembly on std::wasm, and the
+Postgres driver is Nomi over std::net and std::tls, so neither has Go code.

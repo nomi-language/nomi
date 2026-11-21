@@ -67,9 +67,6 @@ func enableDownloads(offline bool, log io.Writer) {
 	if isTerminal(os.Stderr) {
 		moduleLog = log
 	}
-	// A release downloads its prebuilt lib/ runners (ffirun.AllowLibDownload)
-	// the first time a project of lib/ modules runs.
-	ffirun.AllowLibDownload(moduleLog, offline)
 	modcache.SetFetcher(func(root string) error {
 		_, err := modfetch.Fetch(root, modfetch.Options{Offline: offline, Log: moduleLog})
 		return err
@@ -184,7 +181,7 @@ func runAdd(args []string, offline bool) error {
 	if n, rest, ok := strings.Cut(arg, "="); ok && !strings.ContainsAny(n, `/\.@`) {
 		name, arg = n, rest
 	}
-	opts := modfetch.Options{Offline: offline, Log: os.Stderr, LibVersion: ffirun.LibVersion}
+	opts := modfetch.Options{Offline: offline, Log: os.Stderr}
 	var added modfetch.Added
 	if isLocalPath(arg) {
 		added, err = modfetch.AddLocal(root, name, arg, opts)
@@ -366,7 +363,7 @@ func runUpdate(args []string) error {
 	// whether or not the project checks.
 	d := &dependencyReach{root: root}
 	d.before, _ = reachOf(root, nil)
-	changes, err := modfetch.Update(root, only, modfetch.Options{Log: os.Stderr, LibVersion: ffirun.LibVersion})
+	changes, err := modfetch.Update(root, only, modfetch.Options{Log: os.Stderr})
 	if err != nil {
 		return fmt.Errorf("nomi update: %w", err)
 	}

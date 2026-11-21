@@ -50,14 +50,6 @@ type Result struct {
 	projectRoot string
 	discovered  []DiscoveredPackage
 	allRequires []string
-
-	// prebuilt is the prebuilt lib wrapper (libprebuilt.go) that runs the
-	// program in place of a generated one, or "": then WrapperPath and
-	// WrapperDir are empty.
-	prebuilt string
-	// libMiss is why a release's prebuilt lib wrapper could not run the
-	// program, which a missing Go toolchain's failure names.
-	libMiss *libMiss
 }
 
 // GoModRoot returns the go.mod root that would control FFI discovery for
@@ -168,12 +160,6 @@ func prepareModule(projectRoot, sourceRoot, absEntry string) (*Result, error) {
 		discovered:         discovered,
 		allRequires:        allRequires,
 	}
-	// A release runs a program whose bindings are all the lib/ modules' at
-	// its own version in its prebuilt wrapper, which was validated and
-	// generated when the release was cut.
-	if r.prebuilt, r.libMiss = prebuiltLib(discovered); r.prebuilt != "" {
-		return r, nil
-	}
 	if err := validateDiscoveredGoBindings(projectRoot, discovered); err != nil {
 		return nil, err
 	}
@@ -193,7 +179,7 @@ func prepareModule(projectRoot, sourceRoot, absEntry string) (*Result, error) {
 		// Wipe the cache so the next attempt starts fresh rather
 		// than serving a half-written wrapper.
 		_ = os.RemoveAll(cacheDir)
-		return nil, r.explainNeedsGo(err)
+		return nil, err
 	}
 	r.WrapperPath = filepath.Join(cacheDir, "main.go")
 	r.WrapperDir = cacheDir
@@ -233,7 +219,7 @@ func commandMode(r *Result, mode, entryAbsPath string, args ...string) (*exec.Cm
 	}
 	wrapperBin, err := ensureCachedWrapperBinary(r)
 	if err != nil {
-		return nil, r.explainNeedsGo(err)
+		return nil, err
 	}
 	cmd := exec.Command(wrapperBin, append([]string{wrapperModeFlag, mode, entryAbsPath}, args...)...)
 	// Start in the wrapper dir, matching the old go-run launch shape. The
@@ -287,7 +273,7 @@ func Check(r *Result, entryAbsPath string, records io.Writer) error {
 	}
 	wrapperBin, err := ensureCachedWrapperBinary(r)
 	if err != nil {
-		return r.explainNeedsGo(err)
+		return err
 	}
 	cmd := exec.Command(wrapperBin, wrapperModeFlag, "check", entryAbsPath)
 	cmd.Dir = r.WrapperDir
@@ -348,7 +334,7 @@ func runTestMode(r *Result, mode, testAbsPath string, line int, lineSet bool, ru
 	}
 	wrapperBin, err := ensureCachedWrapperBinary(r)
 	if err != nil {
-		return 0, 0, 0, r.explainNeedsGo(err)
+		return 0, 0, 0, err
 	}
 	args := []string{wrapperModeFlag, mode, testAbsPath}
 	json := format == "json"

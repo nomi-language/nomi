@@ -61,7 +61,7 @@ func TestEffectLead_TheProjectsLastStep(t *testing.T) {
 	}, {
 		name: "a function value",
 		main: "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    read = rules.load\n    io.print(read(\"prices.txt\"))\nend\n",
-		want: []string{"app/main.nomi:7:17-7:17: your code has the effect std::fs in pricing here: `main` uses `load` as a value, which counts whether or not it is called"},
+		want: []string{"app/main.nomi:7:17-7:22: your code has the effect std::fs in pricing here: `main` uses `load` as a value, which counts whether or not it is called"},
 	}}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
