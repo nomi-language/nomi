@@ -761,13 +761,17 @@
 // records its receiver and its answer (analysis.Callee.For, Form;
 // TestElaborationGate). The calls of an operator interface's function
 // are lowered by one switch on it (`interfaceCall`, "Operators from their
-// records"). The renderings and the JSON of a record (Display's, Debug's
-// and ToJson's functions) still pick their routine by the operand's kind,
-// since those routines also serve calls with no answer recorded: those
-// the builder writes holding a kind alone (a main's failure rendering) and
-// a per-instance record an instance entered with no checker type cannot
-// resolve. Under test `verifyCallForm` holds each of their picks to the
-// record where there is one. A dispatched record is answered according to
+// records"). The renderings (`debugRender`, `displayCall`) and the JSON
+// of an anonymous struct (`recordToJsonCall`, `recordJsonKindCall`, taken
+// where the record answers ToJson's or FromJson's function structurally)
+// pick their routine by the record's form. A rendering also serves calls
+// with no answer recorded: those the builder writes holding a kind alone
+// (a main's failure rendering) and a per-instance record an instance
+// entered with no checker type cannot resolve, which render by the
+// operand's kind (`viaDebugNoRecord`). The dispatch entry of an anonymous
+// struct boxed as a ToJson value is built for the boxed kind
+// (stdprogiface.go). Under test `verifyCallForm` holds a routine's pick
+// to the record where the routine reads another. A dispatched record is answered according to
 // how the builder holds the value the checker types as an interface
 // value, which one predicate says (`heldAs`): boxed (an existential or a
 // conjunction), answered only by a routine that dispatches on the held

@@ -573,9 +573,8 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	}
 	switch route {
 	case routeToJson:
-		// Only std's ToJson admits a record (irrecordjson.go).
+		// A record the call's record answers structurally (irrecordjson.go).
 		if v, rk, mobile, ok, handled := bl.recordToJsonCall(t, method); handled {
-			bl.g.verifyCallForm(t, kindInvalid, "recordToJsonCall", analysis.OperatorStructural)
 			return v, rk, mobile, ok
 		}
 	case routePreludePredicate:

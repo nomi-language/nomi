@@ -10,7 +10,7 @@ import (
 // verifyCallForm fails, under substVerify, when the builder lowers t, a
 // qualified call of an interface's function whose receiver it holds as a
 // value of kind recv, by routine, a routine chosen by the operand's kind
-// (a rendering, a record's JSON, a std container's generic impl), which
+// (a rendering, a std container's generic impl), which
 // answers it as one of want, and the checker's record of how the call is
 // answered (analysis.Callee.Form, at the instance's types: calleeAt) is
 // none of them. A call of an operator interface's function the record
