@@ -5,7 +5,7 @@ Argon2id and bcrypt for `std/passwords`, over
 `PasswordHasher`s, so `passwords.hash` makes their hashes and
 `passwords.verify` checks them beside std's PBKDF2 ones.
 
-```
+```sh
 nomi add github.com/nomi-language/nomi/lib/password_hashers
 ```
 

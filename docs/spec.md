@@ -4634,7 +4634,7 @@ iteration ran.
 At most 100,000 calls may be in progress at once on one task. The call that
 would start one more is a trap at its line:
 
-```
+```console
 line 4: stack overflow: more than 100000 nested calls
 ```
 
@@ -7149,7 +7149,7 @@ end
   implements `Display`, and by its `Debug` otherwise. A `None` says it found
   nothing:
 
-  ```text
+  ```console
   line 7: `half(3)` failed: 3 is odd
   line 4: `Date.new(2024, 13, 1)` failed: invalid value: month out of range: 13
   line 3: `Map.get(counts, "z")` found nothing
@@ -8670,7 +8670,7 @@ A terminal that has to reach the end of its source (`to_list`, `count`,
 `sort`, `sum`, ...) asks `is_infinite` first and traps on `True`, naming the
 terminal and the source, at the program's line:
 
-```text
+```console
 line 6: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 ```
 
@@ -8905,7 +8905,7 @@ A fold or loop takes its starting value before the callback:
   parameter, or `Iter.reduce` after a starting value for two whose first parameter's type
   is its result's:
 
-  ```text
+  ```console
   `keep` uses `continue`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.map(xs, keep)`
   `add_until_zero` uses `break`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.reduce(xs, <start>, add_until_zero)`
   ```
@@ -9066,9 +9066,11 @@ Taught in [Modules & Imports](/modules-and-imports/#declaration-order-and-cycles
 
 Files may import each other in a cycle. Names resolve across the whole program, so the order of imports and declarations never matters. A parent file may import a child and the child the parent:
 
-```
-http.nomi           // imports http/request; declares HttpRequest
-http/request.nomi   // imports http.HttpRequest
+```tree
+my_project/
+├── http.nomi  # imports http/request; declares HttpRequest
+└── http/
+    └── request.nomi  # imports http.HttpRequest
 ```
 
 A `once` whose initializer reads its own value is a compile error at its declaration, `` cyclic 'once' binding: `a` depends on itself: it reads `once a` (main.nomi:1) ``. A cycle closed through a function value traps when the read re-enters (§6 *`once` Bindings*).
@@ -9833,7 +9835,7 @@ Taught in [Testing](/testing/#attached-tests).
 
 An **attached test** is a run of `//!` lines immediately before a declaration. It runs under `nomi test` like a `test`, and its lines are checked in the scope of the declaration that follows. Its lines hold what a test body holds, `subtests` included, and it too needs an assertion: `attached test must contain at least one assert or refute`.
 
-```
+```text
 attached-test      = attached-test-line+
 attached-test-line = "//!" [statement]
 ```
@@ -9957,7 +9959,7 @@ end
 
 **Reports.** After the last row, when any row failed, the statement fails with a report that lists each failed row: the row rendered as a `values:` row renders a value, or its name as a String literal, then that row's assertion report, then the count. Passing rows are not listed. Two rows may share a name.
 
-```text
+```console
 FAIL palindrome_test.nomi :: determines palindromes
   subtest ("abc", True): line 5: assertion failed
     assert is_palindrome(line) == known_palindrome
@@ -9973,7 +9975,7 @@ FAIL palindrome_test.nomi :: determines palindromes
 
 A row whose name trapped is listed under the rendered row with `its name trapped:` and the trap's text (without its own `line N:` when the trap is on the name's line), then the name as written:
 
-```text
+```console
   subtest 0: line 12: its name trapped: `NonZeroInt.try_from(n)` found nothing
     "${10 / NonZeroInt.try_from(n)!}"
 ```
@@ -10084,7 +10086,7 @@ The prefix is a type, found by ordinary name lookup, and its `Literal` or `Check
 
 **One `from_fragments` per prefix.** A typed literal names no interface, so its prefix type may declare `from_fragments` only once. When another of its impls, or its inherent block, also declares `from_fragments`, the literal is an error at the prefix that names the rival declaration:
 
-```text
+```console
 typed literal 'Pick"..."' is ambiguous: `impl Other for Pick` also declares `from_fragments`, at line 16, and a typed literal has no way to say which one it means — rename one of them, or drop `impl Other for Pick`
 ```
 
@@ -10362,7 +10364,7 @@ A raw body, ``Html`...` ``, is a template with no slots under the same rules.
 
 **How it is built.** The literal is read once, when the program is checked; nothing is parsed when it runs. It stands for a call of std::html's `assemble` over the static text and one call per slot. The slot's context picks that function, and in element content the value's type does too (`slot_text` for a `ToHtml`, `slot_text_display` for another `Display`), as it does for a `Maybe` in a context that takes a `Display` (`slot_attribute_maybe`); the function's parameter type is the slot's type rule:
 
-```text
+```nomi
 html.assemble(["<p class=\"", html.slot_attribute(c), "\">", html.slot_text(x), "</p>"])
 ```
 
@@ -10372,7 +10374,7 @@ The slot expressions are the program's own, so hovering and errors inside a slot
 
 A top-level declaration that starts with a keyword and a name is a **keyword declaration**:
 
-```
+```text
 [pub] keyword name [(params)] [-> type] [raw body]
 ```
 
@@ -10472,7 +10474,7 @@ Each check is an error at the declaration, in its text, or in the catalog entry 
 6. **Enum selectors.** A `:string` selector over an enum has an arm for each variant and no other key, as `case` does: ``en: `m` has no `Pending` arm; `.match $s` needs an arm for every variant of `Status` ``.
 7. **Freshness.** An entry's `source` is the declaration's current text, compared as MF2 data models, so layout and declaration order do not count. A stale entry in `locales` is an error:
 
-   ```
+   ```console
    pl: `cart_items` was translated from an older English text
      was: {$count :integer} items
      now: {$count :integer} items in your cart
@@ -10489,7 +10491,7 @@ Taught in [Building & Shipping](/building-and-shipping/#executables).
 
 An `embed` declaration names files a program carries inside itself:
 
-```
+```text
 [pub] embed name `pattern ...`
 ```
 
@@ -10646,7 +10648,7 @@ A binding's Nomi types project to Go types:
 
 **The check.** Bindings are checked against Go source before the program loads: the project's own packages, packages of required modules in the Go module cache or a local `replace`, the packages a bound package's signatures and struct fields name, and bound standard library packages, read from the toolchain's GOROOT with this platform's build constraints. A missing name, a generic Go function and a signature mismatch are errors that point at the binding:
 
-```text
+```console
 Go function "Index" in package "slices" is generic, and a binding needs one concrete signature; write a non-generic Go function that calls it and bind that
 signature mismatch for Go function "ToUpper" in package "strings": parameter 1 "x" projects to String, but Nomi declares Int
 ```

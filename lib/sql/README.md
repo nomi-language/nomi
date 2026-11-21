@@ -20,7 +20,7 @@ commit on `main`.
 
 ## Using the modules
 
-```
+```sh
 nomi add github.com/nomi-language/nomi/lib/sql/sqlite
 nomi add github.com/nomi-language/nomi/lib/sql/migrate
 nomi add github.com/nomi-language/nomi/lib/sql/sqlkit
@@ -48,7 +48,7 @@ in `sqlite` and `postgres`. The postgres and migrate runs start a throwaway serv
 with `initdb` and `postgres` from `PATH`, and are skipped where those are
 absent and on Windows. By hand, from the repository root:
 
-```
+```sh
 nomi test lib/sql/sqlite
 nomi test lib/sql/postgres
 nomi test lib/sql/migrate

@@ -18,7 +18,7 @@ the shop's schema.
 | `main.nomi` | The program the tour's Databases chapter runs: it adds a user, places an order, marks it paid, reads the user back and prints each user's order count, on an in-memory database. |
 | `shop_test.nomi` | The tests. |
 
-```
+```sh
 nomi tool sqlkit generate --check   # the generated files match the SQL
 nomi test .
 nomi run main.nomi
