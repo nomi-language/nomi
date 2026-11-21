@@ -17,8 +17,9 @@ import (
 // `nomi build` would append a program to, found, built or downloaded as that
 // does (ffirun.Runner). `--reactor` writes the wasip1 reactor with nothing
 // embedded instead, which takes a .nomic through nomi_load. `--no-network`
-// picks the variant built without the network (ffirun.Variant.NoNetwork),
-// a third smaller, whose network crossings answer an error.
+// picks the lean variant (ffirun.Variant.NoNetwork), a third smaller,
+// built without the network and WebAssembly modules, whose crossings of
+// those answer an error.
 
 const buildVMUsage = "usage: nomi build-vm [--target <goos>/<goarch>] [--compiler] [--no-network] [-o <out>]\n" +
 	"       nomi build-vm --reactor [--compiler] [--no-network] [-o <out>]"

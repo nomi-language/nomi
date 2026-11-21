@@ -108,6 +108,7 @@ var stdNames = []string{
 	"std::uuid",
 	"std::variants",
 	"std::vectors",
+	"std::wasm",
 	"std::websocket",
 	"std::xml",
 }

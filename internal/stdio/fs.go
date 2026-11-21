@@ -154,6 +154,14 @@ func Remove(fr *rt.Frame, path string) rt.Result[rt.Unit, rt.IOError] {
 	return unit(backendOf(fr).Remove(path))
 }
 
+// SyncDir is `fs.sync_dir`: the entries of the directory are durable.
+func SyncDir(fr *rt.Frame, path string) rt.Result[rt.Unit, rt.IOError] {
+	if e := validPath(path); e != nil {
+		return failed[rt.Unit](e)
+	}
+	return unit(backendOf(fr).SyncDir(path))
+}
+
 // RemoveAll is `fs.remove_all`: Ok when nothing is at path.
 func RemoveAll(fr *rt.Frame, path string) rt.Result[rt.Unit, rt.IOError] {
 	if e := validPath(path); e != nil {

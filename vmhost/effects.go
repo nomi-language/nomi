@@ -213,12 +213,35 @@ type Roots struct {
 	// Callable adds every function the entry file declares, any of which
 	// Call may call.
 	Callable bool
+	// Besides, when set, starts instead from each function of the
+	// program's own lowering, outside std, that none of these walks
+	// reached, with no boot: what an editor's hover and marks add to what
+	// the program runs (editorWalks).
+	Besides []Walk
 }
 
 // reachRoots is the functions and boots r names, and the edge kind its
 // functions are reached by.
 func (p *Program) reachRoots(r Roots) ([]*ir.Func, []*ir.Symbol, vm.EdgeKind) {
 	var roots []*ir.Func
+	if r.Besides != nil {
+		walked := map[*ir.Func]bool{}
+		for _, w := range r.Besides {
+			if w.reach != nil {
+				for _, f := range w.reach.Walked() {
+					walked[f] = true
+				}
+			}
+		}
+		for _, m := range p.res.IR {
+			for _, f := range m.Funcs() {
+				if !f.Pos().Stdlib() && !walked[f] {
+					roots = append(roots, f)
+				}
+			}
+		}
+		return roots, nil, vm.EdgeRoot
+	}
 	var boots []*ir.Symbol
 	if p.entry != nil {
 		if boot := p.entry.Boot(); boot != nil {
@@ -293,20 +316,25 @@ func (p *Program) classUsesFrom(roots []*ir.Func, boots []*ir.Symbol) []ClassUse
 	return out
 }
 
-// UsesNetwork reports whether the program reaches a crossing whose adapter
-// needs the network (stdlibadapters.NetworkNames), from main, the boot and,
-// when withExports is set, each exported function: whether `nomi build`
-// must append it to the runner with the network rather than the smaller
-// one built with the nomi_nonet tag.
-func (p *Program) UsesNetwork(withExports bool) bool {
+// UsesFamilies is the key of each optional family (stdlibadapters.Families:
+// the network, WebAssembly modules) whose crossings the program reaches,
+// from main, the boot and, when withExports is set, each exported
+// function, in the families' order: none, and `nomi build` appends it to
+// the lean runner, built with every family's tag; any, and to the runner
+// that has them all.
+func (p *Program) UsesFamilies(withExports bool) []string {
 	roots, boots, _ := p.reachRoots(Roots{Exports: withExports})
-	network := stdlibadapters.NetworkNames()
-	for _, name := range vm.ReachedCrossings(p.entry, p.res.IRModules(), roots, boots) {
-		if _, found := slices.BinarySearch(network, name); found {
-			return true
+	reached := vm.ReachedCrossings(p.entry, p.res.IRModules(), roots, boots)
+	var out []string
+	for _, fam := range stdlibadapters.Families() {
+		if slices.ContainsFunc(reached, func(name string) bool {
+			_, found := slices.BinarySearch(fam.Names, name)
+			return found
+		}) {
+			out = append(out, fam.Key)
 		}
 	}
-	return false
+	return out
 }
 
 // Unsupported is a build refused because the program reaches calls its
@@ -484,7 +512,7 @@ func (p *Program) EffectCalls(r Roots) []EffectCall {
 // walk is the walk EffectCalls answers the calls of, with what each
 // function outside std can reach (Walk.reach).
 func (p *Program) walk(r Roots) Walk {
-	w := Walk{Tests: r.Tests != nil, p: p}
+	w := Walk{Tests: r.Tests != nil, fills: r.Besides != nil, p: p}
 	roots, boots, kind := p.reachRoots(r)
 	if len(roots) == 0 && len(boots) == 0 {
 		return w
@@ -769,6 +797,10 @@ func standingsOf(calls []EffectCall, tests bool, lists *Effects, declared map[st
 type Walk struct {
 	Tests bool
 	Calls []EffectCall
+	// fills reports a walk from the functions other walks did not reach
+	// (Roots.Besides): the hover lines it finds go only where theirs leave
+	// none (reachedCalls), so a function they reach reads as they say.
+	fills bool
 	// reach is the walk Calls come from, in the same order, which answers
 	// what each function outside std can reach (reachedFuncs); nil when the
 	// walk had no roots.

@@ -4272,12 +4272,16 @@ std/fs.nomi:Debug.inspect for Chunks	ran
 std/fs.nomi:Debug.inspect for Entry	ran
 std/fs.nomi:Debug.inspect for Kind	ran
 std/fs.nomi:Debug.inspect for Lines	ran
+std/fs.nomi:Debug.inspect for LockAttempt	ran
+std/fs.nomi:Debug.inspect for LockMode	ran
 std/fs.nomi:Debug.inspect for Metadata	ran
 std/fs.nomi:Debug.inspect for Walk	ran
 std/fs.nomi:Debug.inspect for WriteMode	ran
 std/fs.nomi:Equatable.equal for Access	ran
 std/fs.nomi:Equatable.equal for Entry	ran
 std/fs.nomi:Equatable.equal for Kind	ran
+std/fs.nomi:Equatable.equal for LockAttempt	ran
+std/fs.nomi:Equatable.equal for LockMode	ran
 std/fs.nomi:Equatable.equal for Metadata	ran
 std/fs.nomi:Equatable.equal for WriteMode	ran
 std/fs.nomi:Iter.each_while for Chunks	ran
@@ -4298,10 +4302,16 @@ std/fs.nomi:glob	ran
 std/fs.nomi:glob_split	ran
 std/fs.nomi:is_wild	ran
 std/fs.nomi:kind_at	ran
+std/fs.nomi:length_code	ran
 std/fs.nomi:lines	ran
 std/fs.nomi:link_metadata	ran
 std/fs.nomi:list	ran
 std/fs.nomi:listed	ran
+std/fs.nomi:lock	ran
+std/fs.nomi:lock default 3	ran
+std/fs.nomi:lock default 4	ran
+std/fs.nomi:lock default 5	ran
+std/fs.nomi:lock_code	ran
 std/fs.nomi:make_temp_dir	ran
 std/fs.nomi:metadata	ran
 std/fs.nomi:metadata_of	ran
@@ -4317,7 +4327,14 @@ std/fs.nomi:remove_all	ran
 std/fs.nomi:remove_all_quietly	ran
 std/fs.nomi:rename	ran
 std/fs.nomi:set_mode	ran
+std/fs.nomi:sync_dir	ran
 std/fs.nomi:temp_dir	ran
+std/fs.nomi:try_lock	ran
+std/fs.nomi:try_lock default 3	ran
+std/fs.nomi:try_lock default 4	ran
+std/fs.nomi:unlock	ran
+std/fs.nomi:unlock default 2	ran
+std/fs.nomi:unlock default 3	ran
 std/fs.nomi:walk	ran
 std/fs.nomi:walk_dir	ran
 std/fs.nomi:walk_entries	ran
@@ -4384,9 +4401,11 @@ std/fs/testing.nomi:check	ran
 std/fs/testing.nomi:check	ran
 std/fs/testing.nomi:check	ran
 std/fs/testing.nomi:check	ran
+std/fs/testing.nomi:check	ran
 std/fs/testing.nomi:conformance	ran
 std/fs/testing.nomi:first	ran
 std/fs/testing.nomi:names	ran
+std/fs/testing.nomi:on_two_handles	ran
 std/fs/testing.nomi:operation_code	ran
 std/fs/testing.nomi:rule_append	ran
 std/fs/testing.nomi:rule_atomic	ran
@@ -4407,6 +4426,12 @@ std/fs/testing.nomi:rule_lines	ran
 std/fs/testing.nomi:rule_lines_twice	ran
 std/fs/testing.nomi:rule_link_loop	ran
 std/fs/testing.nomi:rule_list_file	ran
+std/fs/testing.nomi:rule_lock_close	ran
+std/fs/testing.nomi:rule_lock_handles	ran
+std/fs/testing.nomi:rule_lock_ranges	ran
+std/fs/testing.nomi:rule_lock_read_only	ran
+std/fs/testing.nomi:rule_lock_shared	ran
+std/fs/testing.nomi:rule_lock_timeout	ran
 std/fs/testing.nomi:rule_metadata	ran
 std/fs/testing.nomi:rule_missing_parent	ran
 std/fs/testing.nomi:rule_new	ran
@@ -4423,6 +4448,7 @@ std/fs/testing.nomi:rule_replace	ran
 std/fs/testing.nomi:rule_set_mode	ran
 std/fs/testing.nomi:rule_sorted	ran
 std/fs/testing.nomi:rule_symlink	ran
+std/fs/testing.nomi:rule_sync	ran
 std/fs/testing.nomi:rule_walk	ran
 std/fs/testing.nomi:rule_walk_missing	ran
 std/fs/testing.nomi:rule_within	ran

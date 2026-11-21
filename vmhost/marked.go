@@ -116,8 +116,9 @@ func loadMarkedProject(project virtualproject.Project, dir, root string, opts []
 type ReachedCall = analyzedlowering.Reached
 
 // ReachedMarked is each effect call the entry of a tour-style source
-// reaches from the roots `nomi check` holds to its nomi.toml's lists, as an
-// editor's hover shows it (reachedCalls, hoverdoc.AppendReach), each with
+// reaches from the roots `nomi check` holds to its nomi.toml's lists, and
+// from each function they do not reach, as an editor's hover shows it
+// (editorWalks, reachedCalls, hoverdoc.AppendReach), each with
 // its file named as the block's tabs name it. The block is loaded as
 // LoadMarked loads it, but not held to its lists, so a call they refuse is
 // shown refused; its other test files are not loaded.
@@ -130,7 +131,7 @@ func ReachedMarked(src, dir string, opts ...Option) ([]ReachedCall, error) {
 	if err != nil {
 		return nil, err
 	}
-	calls := p.reachedCalls(p.walks(p.checkedRoots()))
+	calls := p.reachedCalls(p.editorWalks(p.walks(p.checkedRoots())))
 	for i := range calls {
 		if p.fileNames != nil {
 			calls[i].Path = p.fileNames(calls[i].Path)

@@ -27,14 +27,26 @@ import (
 // a call in the hovered file (inFile, given a call's Path) whose callee
 // holds pos, or a call with no callee in source (a `go` binding's
 // declaration, whose span is a point) that starts where tok, the token
-// under pos, starts. Each line is given once, in reached's order.
+// under pos, starts. Each line is given once, in reached's order. A line
+// that fills (Reached.Fills) is given only when no other is: one program's
+// lowering may find a function its roots do not reach that another
+// program's does.
 func AppendReach(content string, reached []analyzedlowering.Reached, inFile func(path string) bool, pos, tok analysis.Pos) string {
 	before := func(l1, c1, l2, c2 int) bool { return l1 < l2 || l1 == l2 && c1 < c2 }
+	at := func(r analyzedlowering.Reached) bool {
+		return inFile(r.Path) && (!before(pos.Line, pos.Col, r.Line, r.Col) && before(pos.Line, pos.Col, r.EndLine, r.EndCol) ||
+			r.EndLine == r.Line && r.EndCol == r.Col && tok.Line == r.Line && tok.Col == r.Col)
+	}
+	reaching := false
+	for _, r := range reached {
+		if !r.Fills && !r.Uses && at(r) {
+			reaching = true
+			break
+		}
+	}
 	shown := map[string]bool{}
 	for _, r := range reached {
-		at := !before(pos.Line, pos.Col, r.Line, r.Col) && before(pos.Line, pos.Col, r.EndLine, r.EndCol) ||
-			r.EndLine == r.Line && r.EndCol == r.Col && tok.Line == r.Line && tok.Col == r.Col
-		if !at || shown[r.Text] || !inFile(r.Path) {
+		if !at(r) || shown[r.Text] || r.Fills && reaching {
 			continue
 		}
 		shown[r.Text] = true

@@ -245,9 +245,13 @@ func build(b buildArgs, stderr io.Writer) error {
 		if b.noVM {
 			return writeImageFile(b.out, image, sources, kept.UsesCompiler)
 		}
-		// A program that reaches no network crossing is appended to the
-		// runner without the network, a third smaller (ffirun.Variant).
-		variant := ffirun.Variant{Compiler: kept.UsesCompiler, Reactor: reactor, NoNetwork: kept.NoNetwork}
+		// A program that reaches no optional family's crossing is appended
+		// to the lean runner, a third smaller (ffirun.Variant); one that
+		// reaches a family its target's runners never have has no runner.
+		if err := ffirun.FamiliesOnTarget(kept.Families, b.target); err != nil {
+			return fmt.Errorf("nomi build: %w", err)
+		}
+		variant := ffirun.Variant{Compiler: kept.UsesCompiler, Reactor: reactor, NoNetwork: len(kept.Families) == 0}
 		if runner, err = ffirun.Runner(b.target, variant, stderr); err != nil {
 			return fmt.Errorf("nomi build: %w", err)
 		}
@@ -284,7 +288,10 @@ func build(b buildArgs, stderr io.Writer) error {
 			}
 			decls, localeFiles = built.Declarations, built.LocaleFiles
 		}
-		if runner, err = ffirun.ProjectRunner(res, b.target, ffirun.Variant{Compiler: built.UsesCompiler, Reactor: reactor, NoNetwork: built.NoNetwork}); err != nil {
+		if err := ffirun.FamiliesOnTarget(built.Families, b.target); err != nil {
+			return fmt.Errorf("nomi build: %w", err)
+		}
+		if runner, err = ffirun.ProjectRunner(res, b.target, ffirun.Variant{Compiler: built.UsesCompiler, Reactor: reactor, NoNetwork: len(built.Families) == 0}); err != nil {
 			return fmt.Errorf("nomi build: %w", err)
 		}
 	}

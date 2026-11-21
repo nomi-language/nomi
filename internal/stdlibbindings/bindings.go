@@ -16,6 +16,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdregex"
 	"github.com/nomi-language/nomi/internal/stdstrings"
 	"github.com/nomi-language/nomi/internal/stdtoml"
+	"github.com/nomi-language/nomi/internal/stdwasm"
 	"github.com/nomi-language/nomi/internal/stdxml"
 	"github.com/nomi-language/nomi/rt"
 )
@@ -56,8 +57,9 @@ type Binding struct {
 	// operand's value grows, rather than its size: `strings.String.repeat`
 	// (its count), `decimal.Decimal.divide`, `round`, `round_exact`, `sqrt`
 	// and `sqrt_exact` (their scale), `decimal.Decimal.pow` (its exponent),
-	// `hash.pbkdf2_sha256` (its iterations) and `http/host.gunzip` (what the
-	// data expands to). A call into Go is not interrupted, and an
+	// `hash.pbkdf2_sha256` (its iterations), `http/host.gunzip` (what the
+	// data expands to), and `wasm/host.compile` and `wasm/host.run` (what
+	// the module's code does). A call into Go is not interrupted, and an
 	// evaluation's steps bound only the size of what it builds, so an
 	// evaluation that must end (a refinement rule, a typed literal's
 	// handler, a `check`, an editor's or a debugger's evaluation) refuses a
@@ -623,6 +625,12 @@ func RtFuncs() []Binding {
 		{Name: "io.File.size", Fn: rt.FileSize, World: Inside, Held: true},
 		{Name: "io.File.truncate", Fn: rt.FileTruncate, World: Inside, Held: true},
 		{Name: "io.File.close", Fn: rt.FileClose, World: Inside, Held: true},
+		// Syncing and locking act on the held File alone; a lock's wait is
+		// the time an operation on the handle takes.
+		{Name: "io.File.sync", Fn: rt.FileSync, World: Inside, Held: true},
+		{Name: "io.File.sync_data", Fn: rt.FileSyncData, World: Inside, Held: true},
+		{Name: "fs/host.lock", Fn: rt.FileLock, World: Inside, Held: true},
+		{Name: "fs/host.sync_dir", Fn: stdio.SyncDir, Class: ClassFiles, World: Outside},
 		{Name: "fs/host.temp_dir", Fn: stdio.TempDir, Class: ClassFiles, World: Outside},
 		{Name: "fs/host.make_temp_dir", Fn: stdio.MakeTempDir, Class: ClassFiles, World: Outside},
 		{Name: "fs/host.current_dir", Fn: stdio.CurrentDir, Class: ClassFiles, World: Outside},
@@ -806,6 +814,21 @@ func RtFuncs() []Binding {
 		{Name: "xml/host.escape_text", Fn: stdxml.EscapeText, Pure: true},
 		{Name: "xml/host.escape_attribute", Fn: stdxml.EscapeAttribute, Pure: true},
 		{Name: "xml/host.is_name", Fn: stdxml.IsName, Pure: true},
+		// A module's compile and `run` depend only on their operands, and
+		// each can take long: a module compiles in time that grows with its
+		// size, and nothing bounds how long a call runs. An instance is
+		// state inside the machine that the operations after act through.
+		{Name: "wasm/host.compile", Fn: stdwasm.Compile, Pure: true, Unbounded: true},
+		{Name: "wasm/host.run", Fn: stdwasm.Run, Pure: true, Unbounded: true},
+		{Name: "wasm/host.instantiate", Fn: stdwasm.Instantiate, World: Inside},
+		{Name: "wasm/host.call", Fn: stdwasm.Call, World: Inside, Held: true},
+		{Name: "wasm/host.read", Fn: stdwasm.Read, World: Inside, Held: true},
+		{Name: "wasm/host.write", Fn: stdwasm.Write, World: Inside, Held: true},
+		{Name: "wasm/host.size", Fn: stdwasm.Size, World: Inside, Held: true},
+		{Name: "wasm/host.drop", Fn: stdwasm.Drop, World: Inside, Held: true},
+		{Name: "wasm/host.memory_read", Fn: stdwasm.MemoryRead, World: Inside, Held: true},
+		{Name: "wasm/host.memory_write", Fn: stdwasm.MemoryWrite, World: Inside, Held: true},
+		{Name: "wasm/host.memory_size", Fn: stdwasm.MemorySize, World: Inside, Held: true},
 		{Name: "iter.as_count", Fn: rt.IntAsCount, Pure: true},
 		// Byte-level primitives for binary formats and wire protocols:
 		// std/bytes's reads at an index, searches, UTF-8 repair and

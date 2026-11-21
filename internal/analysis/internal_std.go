@@ -41,6 +41,7 @@ var internalStdModules = map[string]string{
 	"mail/host":       "mail",
 	"passwords/host":  "passwords",
 	"signatures/host": "signatures",
+	"wasm/host":       "wasm",
 }
 
 // InternalStdModule reports whether the std module name (`money/format`) is

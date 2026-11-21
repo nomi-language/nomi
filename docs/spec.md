@@ -6017,8 +6017,9 @@ type's usual release or commit: `impl Release for Writer` calls
 `Writer.close(w)`. In std, `Reader` releases with `Reader.close_quietly`,
 `Writer` with `Writer.discard` and commits with `Writer.close`, `File` with
 `File.close_quietly`, `Child` with `Child.kill`, `http.StreamedResponse`
-(what `http.stream` returns) with `StreamedResponse.close`, and `sql.Conn`
-with `sql.close_quietly`. A type of the program's own may implement either.
+(what `http.stream` returns) with `StreamedResponse.close`, `wasm.Instance`
+with `Instance.drop`, and `sql.Conn` with `sql.close_quietly`. A type of the
+program's own may implement either.
 
 **An acquisition must be released.** An acquisition is a call whose result is
 a value of a Release type, or a `Result` with one in its `Ok`, and which

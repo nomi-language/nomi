@@ -582,9 +582,14 @@ A file saved with the same text is not a change. The settings in `NOMI_`
 variables are part of what is kept, so a command with other settings
 builds again.
 
-`std` holds the standard library's artifacts and `programs` the programs'.
-A program nothing has read for five days is removed by the next command
-that keeps one, which looks at most once an hour. A build of `nomi` keeps
+`std` holds the standard library's artifacts, `programs` the programs',
+and `wasm` the machine code of each WebAssembly module a program compiled
+with `wasm.compile`, one directory a module by the SHA-256 of its bytes, so
+the next process reads the code back instead of compiling the module
+again. A module nothing has compiled for two weeks is removed by a later
+compile, which looks at most once a day. A program nothing has read for
+five days is removed by the next command that keeps one, which looks at
+most once an hour. A build of `nomi` keeps
 its own standard library artifacts, which go a day after the last command
 of that build read them, when another build writes its own. The cache is
 safe to delete. `NOMI_ARTIFACT_CACHE=off` keeps and reads nothing, and
@@ -797,7 +802,7 @@ A std name is a std module as an import writes it (`std::fs`, `std::net`), or `s
 
 #### What counts as an effect
 
-The lists name a program's effects. An effect acts on, or reads from, something outside the program: files, the network, processes, output and input, the clock, entropy, the environment and the arguments, tasks, a nested program, and every Go binding. An effect also makes state that later calls act through: a channel, a Reader or Writer over memory, a sandbox or a fake, a cookie jar, a supervisor. A signature or a seal draws a nonce and is one. Two kinds of call are not named. A pure function computes its answer from its operands alone: formatting a time, a seeded generator, parsing. A call that acts only through a value it is given is named where that value was made: getting a handle is the call (opening a file, dialing, listening, starting a process, the standard streams, making a channel), and using it is not, so a function handed an open file and writing to it, or handed a channel and sending on it, has no effect a list names. What a call costs is not an effect, and neither is an exit status, a trap or a failed assertion. `dbg` prints, and is an effect: the editor and `nomi effects --tree` show it as `dbg`. No list needs an entry for it, since `nomi build` refuses a program that holds one, so a module whose entry is `[]` may hold a `dbg` while you work on it. A boot that takes a `Startup` reads the environment and the arguments, and is `std::startup`, reported at the boot.
+The lists name a program's effects. An effect acts on, or reads from, something outside the program: files, the network, processes, output and input, the clock, entropy, the environment and the arguments, tasks, a nested program, and every Go binding. An effect also makes state that later calls act through: a channel, a Reader or Writer over memory, a sandbox or a fake, a cookie jar, a supervisor, a WebAssembly instance. A signature or a seal draws a nonce and is one. Two kinds of call are not named. A pure function computes its answer from its operands alone: formatting a time, a seeded generator, parsing. A call that acts only through a value it is given is named where that value was made: getting a handle is the call (opening a file, dialing, listening, starting a process, the standard streams, making a channel), and using it is not, so a function handed an open file and writing to it, or handed a channel and sending on it, has no effect a list names. What a call costs is not an effect, and neither is an exit status, a trap or a failed assertion. `dbg` prints, and is an effect: the editor and `nomi effects --tree` show it as `dbg`. No list needs an entry for it, since `nomi build` refuses a program that holds one, so a module whose entry is `[]` may hold a `dbg` while you work on it. A boot that takes a `Startup` reads the environment and the arguments, and is `std::startup`, reported at the boot.
 
 These std functions cross into Go and have effects a list names, by the module that declares them:
 
@@ -807,7 +812,7 @@ These std functions cross into Go and have effects a list names, by the module t
 | `std::compiler` | `check`, `check_project`, `hover`, `run`, `run_file` |
 | `std::context` | `deadline_remaining`, `with_timeout` |
 | `std::embed` | `read`, `sum` |
-| `std::fs` | `copy`, `create`, `create_dir`, `create_symlink`, `current_dir`, `link_metadata`, `list`, `make_temp_dir`, `metadata`, `new_sandbox`, `open`, `open_file`, `read`, `read_link`, `read_text`, `remove`, `remove_all`, `rename`, `set_mode`, `temp_dir`, `within`, `write` |
+| `std::fs` | `copy`, `create`, `create_dir`, `create_symlink`, `current_dir`, `link_metadata`, `list`, `make_temp_dir`, `metadata`, `new_sandbox`, `open`, `open_file`, `read`, `read_link`, `read_text`, `remove`, `remove_all`, `rename`, `set_mode`, `sync_dir`, `temp_dir`, `within`, `write` |
 | `std::http` | `answer_content`, `certificate_load`, `default_client`, `dial_with`, `listen`, `listen_tls`, `lookup`, `net_listen_with`, `new_client`, `new_jar`, `new_tracer`, `pipe`, `seal`, `send`, `test_certificate`, `tls_config`, `tls_dial`, `tls_listen`, `ws_connect`, `ws_pipe` |
 | `std::instant` | `now` |
 | `std::io` | `eprint`, `ewrite`, `from_bytes`, `from_chunks`, `from_fn`, `from_text`, `from_text_chunks`, `inspect`, `memory_writer`, `print`, `read_line`, `standard_error`, `standard_input`, `standard_output`, `write`, `writer_from_fn` |
@@ -820,6 +825,7 @@ These std functions cross into Go and have effects a list names, by the module t
 | `std::supervisors` | `flush_bounded`, `new_exact`, `spawn`, `spawn_all` |
 | `std::tasks` | `spawn`, `spawn_all` |
 | `std::timer` | `sleep` |
+| `std::wasm` | `instantiate` |
 
 
 
@@ -1759,6 +1765,8 @@ A project with Go bindings is checked the same way, over the std calls it reache
 
 A class is about what a target can do. What a project lets its program reach, on any target, is an [effects list](#effects-lists).
 
+A `wasip1/wasm` build of a program that compiles or runs a WebAssembly module with std::wasm is refused too, with `` nomi build: this program uses WebAssembly modules, which no runner for wasip1/wasm has; build it for another target ``: no wasip1 runner links the WebAssembly runtime. On the other targets the runner a program is appended to has it, and a program that reaches neither std::wasm nor the network gets the smaller runner with neither.
+
 `nomi build --web` of a program that reaches `files` prints one line, `` nomi build --web: this program uses files; in the browser it sees only the files run's "files" option gives it ``.
 
 ### Compiled programs and `nomi-vm`
@@ -1782,7 +1790,7 @@ A `.nomic` file is a header followed by the program's image:
 | 18 + `n` | 8 | `L`, the image's length, a little-endian u64 |
 | 26 + `n` | `L` | The image, the same bytes `nomi build` appends to `nomi-vm` |
 
-`nomi build-vm [--target <goos>/<goarch>] [--compiler] [--no-network] [-o <out>]` writes a copy of the `nomi-vm` that `nomi build` appends programs to, with no program: `nomi-vm` by default, with `.exe` or `.wasm` as the target needs. `--no-network` writes the smaller `nomi-vm` that `nomi build` uses for a program that never uses std::http, std::net or std::tls: it runs any other program, and refuses one that reaches the network before running it. It comes from where `nomi build` gets one, so a release needs no Go toolchain for it. For `js/wasm` it also writes the matching `wasm_exec.js` beside it. For `wasip1/wasm` it writes the command module.
+`nomi build-vm [--target <goos>/<goarch>] [--compiler] [--no-network] [-o <out>]` writes a copy of the `nomi-vm` that `nomi build` appends programs to, with no program: `nomi-vm` by default, with `.exe` or `.wasm` as the target needs. `--no-network` writes the smaller `nomi-vm` that `nomi build` uses for a program that never uses std::http, std::net, std::tls or std::wasm: it runs any other program, and refuses one that reaches the network or a WebAssembly module before running it. It comes from where `nomi build` gets one, so a release needs no Go toolchain for it. For `js/wasm` it also writes the matching `wasm_exec.js` beside it. For `wasip1/wasm` it writes the command module.
 
 `nomi build-vm --reactor [--compiler] [--no-network] [-o <out>]` writes `nomi-vm-reactor` with no program instead (`nomi-vm-reactor.wasm` by default), which takes its program through `nomi_load` ([Calling exported functions](#calling-exported-functions)). It writes `nomi-wasi.js` and `nomi-wasi.d.ts` beside it, the JavaScript host that runs it in a browser or Node, creating the folder they go in if it does not exist. The reactor exists only for `wasip1/wasm`, so that is its target, and `--target` with any other value is a usage error.
 
@@ -2226,7 +2234,7 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 | `NOMI_FFIRUN_CACHE_ROOT` | The directory that holds Go-binding builds, in place of `<user cache>/nomi/builds`. The cache is safe to delete. |
 | `NOMI_FFIRUN_CACHE_MAX_ENTRIES` | How many build directories that cache keeps before it removes the oldest (256 unless set); zero or less keeps every one. |
 | `NOMI_STD_CACHE_ROOT` | The directory, in place of `<user cache>/nomi`, under which the language server writes the standard library's source for go-to-definition into std. |
-| `NOMI_ARTIFACT_CACHE` | The directory, in place of `<user cache>/nomi/artifacts`, where `nomi` keeps what it compiles once and reads back in later runs: each program `nomi run`, `check`, `test` and `build` compiled ([The artifact cache](#the-artifact-cache)), and for a `nomi` built from source the standard library's interfaces and its lowering, which a release embeds instead. `off` keeps nothing. The cache is safe to delete. |
+| `NOMI_ARTIFACT_CACHE` | The directory, in place of `<user cache>/nomi/artifacts`, where `nomi` keeps what it compiles once and reads back in later runs: each program `nomi run`, `check`, `test` and `build` compiled ([The artifact cache](#the-artifact-cache)), the machine code of each WebAssembly module a program compiled, which a built program reads and writes too, and for a `nomi` built from source the standard library's interfaces and its lowering, which a release embeds instead. `off` keeps nothing. The cache is safe to delete. |
 | `NOMI_DEBUG_ARTIFACT_CACHE` | `1` reports on stderr whether each command read a kept program, and why not, and whether it kept one. |
 | `NOMI_DEBUG_STD_BUNDLE` | For work on the compiler. `1` reports on stderr why a cached standard library lowering or its cached interfaces were not used. |
 | `NOMI_STD_WHOLE` | For work on the compiler. `1` builds every standard library module when a command starts, as the language server does, rather than only the modules the program imports. |
@@ -2357,11 +2365,16 @@ implicit:
   line.
 
 These lines come from the last lowering of an open file whose program
-reaches the code, so they show in every file of the program and in a
+holds the code, so they show in every file of the program and in a
 dependency's file too, once the lowering the server runs in the
-background after an open or an edit has finished. A function that
-lowering never reaches has none. The editors on nomi-lang.org show the
-same lines, from a lowering of the block's program.
+background after an open or an edit has finished. They cover every
+function the program holds, not only those `main`, an export or a test
+reaches, so a function you have just written and nothing calls yet shows
+its effects too; its calls are held to the tables outside tests, and none
+of them is an error, since nothing runs it. A generic function that no
+call instantiates has no line yet, and neither does a body the compiler
+cannot lower yet. The editors on nomi-lang.org show the same lines, from
+a lowering of the block's program.
 
 **Marks.** The same places are marked in the text, so you can see which
 code has effects without hovering. The server gives the token
