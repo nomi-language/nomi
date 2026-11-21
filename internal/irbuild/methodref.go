@@ -17,8 +17,8 @@ import "github.com/nomi-language/nomi/internal/ast"
 // here, before the variant resolver sees it.
 //
 // A CALL of the same method is a different path and lowers:
-// `assert Codepoint.to_int(a) == 65` lowers with no refusal
-// (stdMethodCallPlan).
+// `assert Codepoint.to_int(a) == 65` lowers with no refusal, from the
+// function the call's record names (recordedCallPlan).
 //
 // # Why a NON-LOWERABLE callee keeps its own reason instead
 //

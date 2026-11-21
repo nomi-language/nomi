@@ -21,15 +21,15 @@ const (
 	// maxNameTableReads is how many places read a name-keyed declaration
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
 	// `onces[name]`.
-	maxNameTableReads = 39
+	maxNameTableReads = 37
 	// maxNameLookupCalls is how many calls reach a function in
 	// nameLookups, which find a declaration from a name though their own
 	// names do not say so.
-	maxNameLookupCalls = 10
+	maxNameLookupCalls = 7
 	// maxLookupTableReads is how many places read one of lookupTables by a
 	// name: the generic templates, owner blocks, prelude anchors and block
 	// imports, and the maps of a body's type scope.
-	maxLookupTableReads = 30
+	maxLookupTableReads = 29
 	// maxUncheckedSynthesizedBodies is how many sites lower code the
 	// checker never checked (calls of markUnchecked): madeIdent, which
 	// every identifier the builder writes goes through.
@@ -40,7 +40,7 @@ const (
 	// maxStdIndexReads is how many places read the std index by a spelling
 	// (stdIndexTables) rather than by the identity a record carries
 	// (`byID`).
-	maxStdIndexReads = 59
+	maxStdIndexReads = 55
 	// maxKindImports is how many calls translate a kind of another file's
 	// gen into this gen's mirrors (kindImports).
 	maxKindImports = 74
@@ -94,7 +94,6 @@ var mirrorCaches = map[string]bool{
 // declaration it names in the builder's own tables, whose names the
 // `...Named` rule misses.
 var nameLookups = map[string]bool{
-	"qualifierKind":      true,
 	"ownerDecl":          true,
 	"stdNameTaken":       true,
 	"blockLocalTemplate": true,

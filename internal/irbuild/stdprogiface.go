@@ -581,7 +581,7 @@ func (g *gen) buildStdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, haveType
 		// A std container's impl is a template instantiated at the call,
 		// which a std module's cases reach under their module's own name
 		// for its interface (`ToJson` in std/json's cases) too.
-		v, rk, _, ok, handled = bl.ifaceContainerCall(at, args, d.decl.Name, m.name, haveType)
+		v, rk, _, ok, handled = bl.ifaceContainerCall(at, args, m.name, haveType)
 	}
 	if !handled {
 		var plan *irQualPlan

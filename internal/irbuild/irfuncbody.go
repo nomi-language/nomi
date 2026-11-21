@@ -1620,7 +1620,7 @@ func (bl *irScalarBuilder) debugOver(at ast.Node, src ir.Temp, k kind, vt analys
 	if v, rk, _, by := bl.inspectCall(call, args, "Debug", "inspect"); by != "" {
 		return v, rk == kindString
 	}
-	if v, rk, _, ok, handled := bl.ifaceContainerCall(call, args, "Debug", "inspect", vt); handled {
+	if v, rk, _, ok, handled := bl.ifaceContainerCall(call, args, "inspect", vt); handled {
 		return v, ok && rk == kindString
 	}
 	plan := bl.qualImplPlan(call, args, "Debug", "inspect")

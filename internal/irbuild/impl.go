@@ -1627,61 +1627,6 @@ func (g *gen) snapshot() func() {
 	}
 }
 
-// --- call sites ---------------------------------------------------------------
-
-// qualifierKind is the kind a call qualifier names, or kindInvalid.
-func (g *gen) qualifierKind(owner string) kind {
-	// A type parameter of an enclosing generic type, resolved through the
-	// substitution frame. Asked first, for the reason typeOf's
-	// *ast.SimpleType arm asks genericSubstKind first: a type parameter
-	// shadows a same-named type for the length of its activation.
-	//
-	// This is what makes `T.hello(value.value)` inside
-	// `impl Greet for Wrapper<T>` an ordinary concrete call. The body is only
-	// ever lowered inside an instantiation, so `T` has a concrete answer
-	// here. Declines when no frame is open or the name is not one of its
-	// parameters, so nothing else pays for it.
-	//
-	// One insertion point and not an arm per call form, which is the
-	// property generictype.go claims for genericSubstKind's placement in
-	// typeOf: every qualified-call shape funnels through here for its
-	// receiver kind. See genericimpl.go.
-	// kindInvalid: lookup — a miss tries the next form.
-	if k, isParam := g.genericSubstKind(owner); isParam && k != kindInvalid {
-		return k
-	}
-	switch owner {
-	case "Int":
-		return kindInt
-	case "Float":
-		return kindFloat
-	case "String":
-		return kindString
-	case "Bool":
-		return kindBool
-	case "Unit":
-		return kindUnit
-	}
-	if d, isBlockLocal := g.blockLocalNamed(owner); isBlockLocal {
-		// A type declared in an enclosing block wins its name there.
-		if d.lowerable {
-			return named(d)
-		}
-		return kindInvalid
-	}
-	if d, isImported := g.blockImportedNamed(owner); isImported {
-		// So does a type an enclosing block's import binds.
-		if d.lowerable {
-			return named(d)
-		}
-		return kindInvalid
-	}
-	if d, found := g.types[owner]; found && d.lowerable {
-		return named(d)
-	}
-	return kindInvalid
-}
-
 // `embedsVariant` (types.go) answers WHICH VARIANT of an enum embeds a
 // value, which is what `coerce` needs to construct one; `ir.Table.Embeds`
 // records the edge and `ir.Type` carries no variant structure to name the
