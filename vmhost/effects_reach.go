@@ -397,7 +397,8 @@ func (r *Reach) ModuleReaches() []ModuleReach {
 // analysis.EntryLists, has, sorted by key: each module of the project,
 // by its import path, for [effects.self.modules], and each dependency
 // the programs' code comes from, by its path, for
-// [effects.deps.modules].
+// [effects.deps.modules]. An effect no list names (a `dbg`) is not
+// among them.
 func (r *Reach) EntryReaches(list string) []ModuleReach {
 	byPath := map[string]*ModuleReach{}
 	use := func(path string) *ModuleReach {
@@ -426,7 +427,7 @@ func (r *Reach) EntryReaches(list string) []ModuleReach {
 	for _, w := range r.Walks {
 		for _, c := range w.Calls {
 			k, ok := keyOf(c)
-			if !ok {
+			if !ok || !effects.Listed(c.Name) {
 				continue
 			}
 			u := use(k)

@@ -125,22 +125,40 @@ function consoleBlock(code) {
 // A ```tree block is a directory listing drawn with box characters. It is
 // rebuilt as nested lists whose connecting lines are CSS borders: box
 // characters only join at a line height of 1, which is too tight to read.
-// A directory (a name ending in `/`) is bold.
+// A directory (a name ending in `/`) is bold. An entry may carry a note
+// after its name (`main.nomi  # the entry`); the notes are muted and start
+// in one column, set by the longest entry.
 function treeBlock(code) {
   const lines = code.split("\n").filter((line) => line.trim() !== "");
-  const root = { name: lines[0].trim(), children: [] };
+  const entry = (text, depth) => {
+    const m = /^(.*?)\s+#\s+(.*)$/.exec(text);
+    return { name: (m ? m[1] : text).trim(), note: m ? m[2] : "", depth, children: [] };
+  };
+  const root = entry(lines[0], 0);
+  const all = [root];
   const stack = [root];
   for (const line of lines.slice(1)) {
     const m = /^((?:[│ ] {3})*)[├└]── (.*)$/.exec(line);
     if (!m) continue;
     const depth = m[1].length / 4 + 1;
-    const node = { name: m[2], children: [] };
+    const node = entry(m[2], depth);
+    all.push(node);
     stack.length = depth;
     stack[depth - 1].children.push(node);
     stack[depth] = node;
   }
-  const label = (name) =>
-    name.endsWith("/") ? span("tree-dir", name) : { type: "text", value: name };
+  // Where an entry's name ends, in em: each level indents 1.85em
+  // (.nomi-filetree ul and li in tour.css) and the font's characters are
+  // 0.6em wide.
+  const end = (n) => n.depth * 1.85 + n.name.length * 0.6;
+  const column = Math.max(...all.filter((n) => n.note).map(end), 0) + 1.8;
+  const label = (n) => {
+    const name = n.name.endsWith("/") ? span("tree-dir", n.name) : { type: "text", value: n.name };
+    if (!n.note) return [name];
+    const note = span("tree-note", n.note);
+    note.properties.style = `margin-left:${(column - end(n)).toFixed(2)}em`;
+    return [name, note];
+  };
   const list = (nodes) => ({
     type: "element",
     tagName: "ul",
@@ -149,14 +167,14 @@ function treeBlock(code) {
       type: "element",
       tagName: "li",
       properties: {},
-      children: [label(n.name), ...(n.children.length ? [list(n.children)] : [])],
+      children: [...label(n), ...(n.children.length ? [list(n.children)] : [])],
     })),
   });
   return {
     type: "element",
     tagName: "div",
     properties: { className: "nomi-tour nomi-filetree" },
-    children: [label(root.name), list(root.children)],
+    children: [...label(root), list(root.children)],
   };
 }
 

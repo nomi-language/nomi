@@ -208,6 +208,9 @@ pre.nomi-tour {
 }
 .sl-markdown-content .nomi-filetree li:last-child::after { display: none; }
 .nomi-filetree .tree-dir { font-weight: 600; }
+/* A note after an entry's name; its left margin puts every note of a
+   tree in one column (treeBlock in rehype-shiki.mjs). */
+.nomi-filetree .tree-note { color: var(--tok-comment); }
 .nomi-code-gomod .tok-kw { color: var(--tok-kw); }
 .nomi-code-gomod .tok-num { color: var(--tok-num); }
 .nomi-code-gomod .tok-comment { color: var(--tok-comment); }

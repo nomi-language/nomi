@@ -178,19 +178,25 @@ type hostFn func(m *Machine, pos ir.Pos, args []any) (any, error)
 // effect an effects list names where the value was made: a list names no
 // call to it (effects.go). It is still an effect.
 //
+// unlisted marks an effect the walk reports and no effects list names:
+// `dbg`, which prints, and which no built program holds, since `nomi
+// build` refuses one. It is still an effect, shown where a reader looks,
+// and it names no std module (effects.go).
+//
 // world says whether a call to it acts outside the machine, the build fact
 // a target is checked by (effects.go): a pure intrinsic is inside and
 // leaves it unset, and every other one sets it, a held one inside, which
 // TestEveryIntrinsicDecidesItsWorld holds. One a
-// list names (neither pure nor held) names std, the std module that
-// declares it, as an import names it after `std::` (`tasks` for
+// list names (neither pure, held nor unlisted) names std, the std module
+// that declares it, as an import names it after `std::` (`tasks` for
 // `Task.spawn`), since its key does not always start with it.
 type intrinsic struct {
-	fn    hostFn
-	pure  bool
-	held  bool
-	world world
-	std   string
+	fn       hostFn
+	pure     bool
+	held     bool
+	unlisted bool
+	world    world
+	std      string
 }
 
 // WithHostEnv sets environment entries that override the process
@@ -532,7 +538,7 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		// colour rule, called rather than transcribed. See dbg.go in this
 		// package for the two facts that are this consumer's own: which
 		// writer the colour decision is made about, and the Debug rendering.
-		dbgKey: {fn: dbgHost, world: outside, std: "io"},
+		dbgKey: {fn: dbgHost, world: outside, unlisted: true},
 	}
 	if debugEveryMachine.Load() {
 		m.WithDebugger(NewDebugger())

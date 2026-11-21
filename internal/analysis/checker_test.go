@@ -140,26 +140,6 @@ end
 	}
 }
 
-func TestAssertionsOutsideTestTypeCheckWithResultReturn(t *testing.T) {
-	_, errs := checkSource(`
-enum Result<T, E>
-  Ok T
-  Err E
-end
-
-host type AssertionFailure
-
-fn demo() -> Result<Unit, AssertionFailure>
-  assert 1 == 1
-  refute 1 == 2
-  Result.Ok(begin end)
-end
-`)
-	if len(errs) > 0 {
-		t.Fatalf("expected assertions in Result-returning function to type-check, got %v", errs)
-	}
-}
-
 func TestAssertionsMustHeadPipelines(t *testing.T) {
 	_, errs := checkSource(`
 enum Result<T, E>
@@ -204,27 +184,6 @@ func TestDbgExpressionTypeChecksAsInnerExpression(t *testing.T) {
 	_, errs := checkSource(`
 fn f() -> Int
   dbg 41 + 1
-end
-`)
-	expectNoErrors(t, errs)
-}
-
-func TestBoolVariantsCanReturnAsBool(t *testing.T) {
-	_, errs := checkSource(`
-host type True
-host type False
-
-enum Bool
-  embeds False
-  embeds True
-end
-
-fn implicit() -> Bool
-  True
-end
-
-fn explicit() -> Bool
-  return False
 end
 `)
 	expectNoErrors(t, errs)

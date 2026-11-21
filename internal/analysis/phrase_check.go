@@ -140,7 +140,7 @@ func phraseParamOf(fa *FileAnalysis, name string, t Type) mf2.Param {
 			p.Kind = mf2.KindList
 		}
 		if it, ok := t.(*InterfaceType); ok {
-			p.Localize = it.Name == "Localize"
+			p.Localize = isStdType(it, stdLocalizeType)
 			return p
 		}
 		if et, ok := t.(*EnumType); ok && len(et.TypeArgs) == 0 {

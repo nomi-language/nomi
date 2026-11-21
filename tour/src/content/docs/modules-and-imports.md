@@ -679,7 +679,7 @@ it. A dependency can declare its own list in its own `[effects.self]`,
 and a project that limits its dependencies checks the dependency against
 that list too. Also under `[effects.deps]`,
 `std` is the most effects any one dependency may have, whatever its entry says,
-and `go` names the dependencies whose Go runs. The project's own modules
+and `go` names the dependencies whose Go runs, which trusts that Go code: the lists cannot see what it does. The project's own modules
 can have entries too, under `[effects.self.modules]`, each keyed by
 the module as an import names it. To keep a module pure, give it an empty
 entry, such as `"pricing" = []`.

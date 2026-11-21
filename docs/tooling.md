@@ -42,12 +42,12 @@ One engine runs every Nomi program: the VM, under `nomi run`, `nomi test`, the R
 
 `nomi run <file>` runs the file's top-level `fn main`, which need not be `pub`. A program whose functions a host calls (spec §7 *Exported Functions*) has no `main`, and is built with `nomi build --web` instead. For a file in a directory of its own, the project root is that directory, and every import resolves from it ([Project root discovery](#project-root-discovery)).
 
-```
+```tree
 my_project/
-  app.nomi           # declares fn main; `import math` works
-  math.nomi          # import path `math`
-  models/
-    user.nomi        # import path `models::user`
+├── app.nomi  # declares fn main; import math works
+├── math.nomi  # import path math
+└── models/
+    └── user.nomi  # import path models::user
 ```
 
 ```sh
@@ -743,7 +743,7 @@ error: lib.example/reports has the effect std::http, and its entry under [effect
 
 - `std` is the effects they may have, by std module. The table with no `std` allows no std call.
 - `std_in_tests` is added to `std` for the effects the test cases have.
-- `go` is `true` or `false`: whether the project's own code may bind Go. A binding is allowed or not whichever Go package it binds: Go's standard library, the project's own wrapper package or a third-party package. It is false when left out.
+- `go` is `true` or `false`: whether the project's own code may bind Go. A binding is allowed or not whichever Go package it binds: Go's standard library, the project's own wrapper package or a third-party package. It is false when left out. Go code can read files, open sockets and start processes, and the lists cannot see inside it, so `go = true` is trust in that Go code, not a bound on what it does. The std names bound only what Nomi code does.
 - `go_in_tests` is `true` or `false`, for bindings only the test cases reach.
 - `entries_required = true` makes every module of the project whose files the program loads have an entry under `[effects.self.modules]`. A module with none is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with the effects the module has. The key is false when left out.
 
@@ -755,7 +755,7 @@ A key is a module of the project as its own code imports it: the path of its fil
 
 - `std` is the most effects any dependency may have: a call in a dependency's files must be in it. Left out, there is no such ceiling, and only the entries hold. `std = []` lets no dependency have any effect.
 - `std_in_tests` is added to `std` for the effects the test cases have. It is set only beside `std`.
-- `go` is the dependencies whose Nomi code may bind Go, each by its path as `go.mod` writes it. Left out, no dependency may bind Go. A dependency that `go` lists and that binds no Go is not an error.
+- `go` is the dependencies whose Nomi code may bind Go, each by its path as `go.mod` writes it. Left out, no dependency may bind Go. A dependency that `go` lists and that binds no Go is not an error. Listing one trusts its Go code with whatever Go can do, as `go = true` does for the project's own.
 - `go_in_tests` is added to `go` for bindings only the test cases reach.
 - `entries_required = true` makes every dependency whose Nomi files the program loads have an entry under `[effects.deps.modules]`, or an `[effects.self]` in its own `nomi.toml`. A dependency with neither is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with the effects the module has. Being in `go` is not an entry. The modules counted are those whose Nomi files the program loads, whether or not it runs their code, and not every line of `go.mod`. The key is false when left out.
 
@@ -792,7 +792,7 @@ A std name is a std module as an import writes it (`std::fs`, `std::net`), or `s
 
 #### What counts as an effect
 
-The lists name a program's effects. An effect acts on, or reads from, something outside the program: files, the network, processes, output and input, the clock, entropy, the environment and the arguments, tasks, a nested program, and every Go binding. An effect also makes state that later calls act through: a channel, a Reader or Writer over memory, a sandbox or a fake, a cookie jar, a supervisor. A signature or a seal draws a nonce and is one. Two kinds of call are not named. A pure function computes its answer from its operands alone: formatting a time, a seeded generator, parsing. A call that acts only through a value it is given is named where that value was made: getting a handle is the call (opening a file, dialing, listening, starting a process, the standard streams, making a channel), and using it is not, so a function handed an open file and writing to it, or handed a channel and sending on it, has no effect a list names. What a call costs is not an effect, and neither is an exit status, a trap or a failed assertion. `dbg` writes to standard error and is `std::io`. A boot that takes a `Startup` reads the environment and the arguments, and is `std::startup`, reported at the boot.
+The lists name a program's effects. An effect acts on, or reads from, something outside the program: files, the network, processes, output and input, the clock, entropy, the environment and the arguments, tasks, a nested program, and every Go binding. An effect also makes state that later calls act through: a channel, a Reader or Writer over memory, a sandbox or a fake, a cookie jar, a supervisor. A signature or a seal draws a nonce and is one. Two kinds of call are not named. A pure function computes its answer from its operands alone: formatting a time, a seeded generator, parsing. A call that acts only through a value it is given is named where that value was made: getting a handle is the call (opening a file, dialing, listening, starting a process, the standard streams, making a channel), and using it is not, so a function handed an open file and writing to it, or handed a channel and sending on it, has no effect a list names. What a call costs is not an effect, and neither is an exit status, a trap or a failed assertion. `dbg` prints, and is an effect: the editor and `nomi effects --tree` show it as `dbg`. No list needs an entry for it, since `nomi build` refuses a program that holds one, so a module whose entry is `[]` may hold a `dbg` while you work on it. A boot that takes a `Startup` reads the environment and the arguments, and is `std::startup`, reported at the boot.
 
 These std functions cross into Go and have effects a list names, by the module that declares them:
 
@@ -805,7 +805,7 @@ These std functions cross into Go and have effects a list names, by the module t
 | `std::fs` | `copy`, `create`, `create_dir`, `create_symlink`, `current_dir`, `link_metadata`, `list`, `make_temp_dir`, `metadata`, `new_sandbox`, `open`, `open_file`, `read`, `read_link`, `read_text`, `remove`, `remove_all`, `rename`, `set_mode`, `temp_dir`, `within`, `write` |
 | `std::http` | `answer_content`, `certificate_load`, `default_client`, `dial_with`, `listen`, `listen_tls`, `lookup`, `net_listen_with`, `new_client`, `new_jar`, `new_tracer`, `pipe`, `seal`, `send`, `test_certificate`, `tls_config`, `tls_dial`, `tls_listen`, `ws_connect`, `ws_pipe` |
 | `std::instant` | `now` |
-| `std::io` | `dbg`, `eprint`, `ewrite`, `from_bytes`, `from_chunks`, `from_fn`, `from_text`, `from_text_chunks`, `inspect`, `memory_writer`, `print`, `read_line`, `standard_error`, `standard_input`, `standard_output`, `write`, `writer_from_fn` |
+| `std::io` | `eprint`, `ewrite`, `from_bytes`, `from_chunks`, `from_fn`, `from_text`, `from_text_chunks`, `inspect`, `memory_writer`, `print`, `read_line`, `standard_error`, `standard_input`, `standard_output`, `write`, `writer_from_fn` |
 | `std::locale` | `locale_load_raw`, `locale_loaded_raw` |
 | `std::phrase::format` | `load_raw`, `noun_raw` |
 | `std::process` | `new_fake`, `start` |
@@ -912,18 +912,18 @@ there are not tools, and neither is a file in an `internal/` directory
 there, which is where a tool's helpers go. Listing a tool in `entry_points`
 is allowed and changes nothing.
 
-```
+```tree
 my_project/
-  go.mod             # Go-side identity and dependencies (require, replace)
-  nomi.toml          # Nomi-side identity and entry points
-  main.nomi          # an entry: fn main and an optional fn boot
-  tools/
-    seed.nomi        # a tool, an entry run by nomi tool my_app seed
-  math.nomi          # library file (no fn main)
-  models/
-    user.nomi
-  internal/
-    impl.nomi        # reachable from anywhere in this module; blocked cross-module
+├── go.mod  # Go-side identity and dependencies
+├── nomi.toml  # Nomi-side identity and entry points
+├── main.nomi  # an entry: fn main and an optional fn boot
+├── tools/
+│   └── seed.nomi  # a tool, run by nomi tool my_app seed
+├── math.nomi  # a library file (no fn main)
+├── models/
+│   └── user.nomi
+└── internal/
+    └── impl.nomi  # usable only inside this module
 ```
 
 ```sh
