@@ -2040,7 +2040,9 @@ returning a `Maybe` that every caller who already knows the list has
 elements must unwrap. Return a `Maybe` when emptiness comes from data the
 caller does not control, as `Iter.first` on any iterable does. A literal
 with an element needs no check, and neither does a binding of one with
-no type written. A caller holding a List computed when the program runs
+no type written. A function that needs a name or a key takes a
+`NonEmptyString` the same way, and a string literal with any text, or a
+binding of one, needs no check. A caller holding a List computed when the program runs
 checks it once, with `NonEmptyList.try_from`, where the list is made:
 
 ```nomi

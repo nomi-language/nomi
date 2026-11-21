@@ -2386,7 +2386,10 @@ A value enters a subtype three ways:
   `xs` a `List`, is the error ``` `[..xs]` may be empty, and a NonEmptyList holds something: none of its spreads is of a non-empty type, and it writes no element ```,
   and an empty one, `[]`, breaks the rule. A subtype declared over one
   of them keeps its own rule, so its literal's elements are literals. A
-  literal headed by a collection's name, `Vector[...]` or `Set[...]`,
+  string literal where a `NonEmptyString` is expected holds something by
+  its shape when it writes any text, whatever its `${...}` parts are:
+  `"n=${n}"` is one. One made only of `${...}` parts, `"${name}"`, may
+  be empty. A literal headed by a collection's name, `Vector[...]` or `Set[...]`,
   builds a subtype of that collection where one is expected, as the
   unnamed literal does.
   A range literal whose endpoints are both literals is one where a subtype
@@ -2422,35 +2425,47 @@ A value enters a subtype three ways:
 
 A binding with no type written keeps what its value proves about holding
 something, as it keeps a number's range (*Value ranges*). A List,
-Vector, Set or Map value holds something when it is of a non-empty type,
-a literal that holds something by its shape as above, a read of a
-binding that holds something, a block whose last expression holds
-something, or an `if` with an `else` or a `case` whose every branch that
-finishes holds something. With `names = ["a", "b"]`, `names` and
-`[..names]` pass where a `NonEmptyList<String>` is expected, with nothing
-run when the program does; `names` is still a `List<String>` wherever
-else it is read, as `x = 3` is an Int. An unannotated `once` whose value
-holds something is the non-empty subtype: `once words = ["a"]` is a
-`NonEmptyList<String>` in every file that reads it. A binding with a type
-written, a parameter and a field hold what their type states, and a
+Vector, Set, Map or String value holds something when it is of a
+non-empty type, a literal that holds something by its shape as above, a
+read of a binding that holds something, a block whose last expression
+holds something, or an `if` with an `else` or a `case` whose every
+branch that finishes holds something. With `names = ["a", "b"]`, `names`
+and `[..names]` pass where a `NonEmptyList<String>` is expected, with
+nothing run when the program does; `names` is still a `List<String>`
+wherever else it is read, as `x = 3` is an Int. With `label = "n=${n}"`,
+`label` passes where a `NonEmptyString` is expected the same way. An
+unannotated `once` whose value holds something is the non-empty subtype:
+`once words = ["a"]` is a `NonEmptyList<String>` and `once title =
+"Nomi"` a `NonEmptyString` in every file that reads it. A binding with a
+type written, a parameter and a field hold what their type states, and a
 value a function computes holds what its result type states:
-`Iter.to_list(xs)` is a `List`, and `NonEmptyList.push(xs, y)` a
-`NonEmptyList`. With `flag` a Bool, `if flag then ["a"] else []` may be
-empty.
+`Iter.to_list(xs)` is a `List`, `NonEmptyList.push(xs, y)` a
+`NonEmptyList`, and `String.trim(s)` a `String`. With `flag` a Bool, `if
+flag then ["a"] else []` may be empty, and so may `""` and `"${s}"`.
 
 ```nomi
 once words = ["nomi", "pipeline"]
+
+once title = "Nomi"
 
 fn first_word(xs: NonEmptyList<String>) -> String
     NonEmptyList.first(xs)
 end
 
+fn initial(s: NonEmptyString) -> String
+    String.take(s, 1)
+end
+
 fn main()
     local = ["map", "filter"]
     both = [..local, ..words]
+    n = 2
+    label = "n=${n}"
     dbg first_word(words) // "nomi"
     dbg first_word(local) // "map"
     dbg first_word(both)  // "map"
+    dbg initial(title)    // "N"
+    dbg initial(label)    // "n"
 end
 ```
 
