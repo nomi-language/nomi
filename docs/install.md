@@ -73,8 +73,8 @@ project (`nomi init` makes an existing directory one), and `nomi` writes its
 `go.mod` and `go.sum` from then on.
 
 A release `nomi` also runs, tests and builds a project whose Go bindings are
-all the first-party `lib/` modules' (the SQLite and Postgres drivers,
-sqlkit, markdown, image, the password hashers) with no Go: their Go side is prebuilt in a lib
+all the first-party `lib/` modules' (the SQLite driver, sqlkit, image)
+with no Go: their Go side is prebuilt in a lib
 archive per platform, `nomi_<version>_<os>_<arch>_lib.tar.gz` (`.zip` on
 Windows), which `nomi` downloads from its release the first time a project
 needs it (about 24 MB), unless you unpack it beside `nomi`. That needs the

@@ -16,13 +16,13 @@
 // std/http over net/http, std/toml over BurntSushi/toml, std/passwords'
 // Argon2id, scrypt and bcrypt over golang.org/x/crypto). lib/ holds
 // first-party modules that need third-party Go code or are opinionated
-// layers over std: lib/sql/sqlite over modernc.org/sqlite, lib/markdown
-// over goldmark, lib/image over golang.org/x/image, and lib/sql/postgres
-// (the Postgres driver, over std::net and std::tls), lib/sql/migrate (the
-// migration runner sqlkit's `migrate` calls), lib/sql/sqlkit,
-// lib/jobs/postgres and lib/storage/s3, which are Nomi alone over std and
-// the drivers. A lib module with Go code documents it in its `goside`
-// package.
+// layers over std: lib/sql/sqlite over modernc.org/sqlite, lib/image over
+// golang.org/x/image, and lib/markdown (CommonMark with GitHub's
+// extensions), lib/sql/postgres (the Postgres driver, over std::net and
+// std::tls), lib/sql/migrate (the migration runner sqlkit's `migrate`
+// calls), lib/sql/sqlkit, lib/jobs/postgres and lib/storage/s3, which are
+// Nomi alone over std and the drivers. A lib module with Go code documents
+// it in its `goside` package.
 //
 // Each lib module is its own module with its own go.mod and nomi.toml,
 // nested in this repository, so the compiler's module excludes it and its
