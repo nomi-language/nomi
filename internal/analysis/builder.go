@@ -1137,7 +1137,7 @@ func (b *builder) resolveImportOrMiss(modulePath []string) (*Scope, string, *imp
 		}
 		return nil, "", nil
 	}
-	filePath := ResolveModulePath(loadRoot, loadPath)
+	filePath := t.file()
 
 	// Check cache first
 	if cached, ok := b.cache[cacheKey]; ok {

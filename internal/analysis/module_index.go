@@ -73,6 +73,16 @@ type importDest struct {
 	named bool
 }
 
+// file is the file t names: rest under its module's root, the stdlib's
+// under StdFilesDir.
+func (t importDest) file() string {
+	root := t.root
+	if t.module == "std" {
+		root = StdFilesDir(root)
+	}
+	return ResolveModulePath(root, t.rest)
+}
+
 // target is what path, an import path written in a file of the module
 // keyed in, names, for a program whose own files are under projectRoot
 // and whose own module is named self. The path's first name is looked up

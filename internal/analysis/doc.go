@@ -1224,8 +1224,9 @@
 // internal/ast/astcodec in the same stream, sharing its pointer table, so a
 // map keyed by a FuncDef keys the decoded node the decoded nodes hold.
 // Strings are written once each, in a table, and a path under the
-// directory the stdlib was found in is written relative to it, so a state
-// reads back wherever a process finds the stdlib.
+// directory the stdlib's files are named under is written relative to it,
+// so a state reads back wherever a process names them ([StdFilesDir]: the
+// directory it finds the stdlib in, else the relative `std`).
 //
 // A build installs the canonical std types for the process
 // (installCanonicalStdTypes), and the state points at whichever Bool the
