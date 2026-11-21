@@ -141,10 +141,22 @@ func InstalledForTest(dm *DocumentManager, uri string) BuiltForTest {
 	return out
 }
 
-// UnionDemandsForTest exposes unionDemands, the fold of files' own
-// ImplManifests that MissingImpls reads, to external _test packages.
+// UnionDemandsForTest answers the fold of files' own ImplManifests that
+// MissingImpls reads (programDemands): each bucket some recording outside
+// the stdlib demands, with its recordings each once in position order.
 func UnionDemandsForTest(files []*FileAnalysis) map[string]map[string][]Recording {
-	return unionDemands(files)
+	d := newProgramDemands(&Program{ImplIndex: &ProjectImplIndex{}, files: files}, nil, files)
+	out := map[string]map[string][]Recording{}
+	for b, bk := range d.buckets {
+		if bk.wanted == 0 {
+			continue
+		}
+		if out[b.iface] == nil {
+			out[b.iface] = map[string][]Recording{}
+		}
+		out[b.iface][b.typeName] = bk.recs
+	}
+	return out
 }
 
 // KeepStaleDemandsForTest runs f with FinalizeCoherence's cache keeping

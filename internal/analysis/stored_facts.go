@@ -1092,50 +1092,35 @@ func reduceCoherence(files map[string]*FileFacts, keys []string, supply *Program
 			}
 		}
 	}
-	var errs []implPairErr
+	missing := map[implPair]TypeError{}
 	// identity is the identity index with the base's laid under the
 	// supply's, made on first use (ProgramSupply.over).
 	var identity map[ImplIdentityKey]bool
 	for p, b := range buckets {
-		if !b.wanted || !missingImplsChecked(p.iface) {
+		if !b.wanted {
 			continue
 		}
 		recs := slices.Clone(b.recs)
 		if std.base != nil {
 			recs = append(recs, std.base.demands[p.iface][p.typeName]...)
 		}
-		sortRecordings(recs)
-		recs = dropSortedDuplicates(recs)
-		impls, covered := supply.over(std.base, p.typeName, &identity)
-		ids := supply.Identity
-		if identity != nil {
-			ids = identity
-		}
-		idx := &ProjectImplIndex{
-			Impls:                 map[string]map[string]bool{p.typeName: impls},
-			ImplsByIdentity:       ids,
-			implNamesWithIdentity: map[string]map[string]bool{p.typeName: covered},
-		}
-		if e, ok := idx.missingImpl(p.iface, p.typeName, recs, nil); ok {
-			errs = append(errs, implPairErr{p, e})
+		_, e, ok := missingInBucket(p, recs, func() *ProjectImplIndex {
+			impls, covered := supply.over(std.base, p.typeName, &identity)
+			ids := supply.Identity
+			if identity != nil {
+				ids = identity
+			}
+			return &ProjectImplIndex{
+				Impls:                 map[string]map[string]bool{p.typeName: impls},
+				ImplsByIdentity:       ids,
+				implNamesWithIdentity: map[string]map[string]bool{p.typeName: covered},
+			}
+		})
+		if ok {
+			missing[p] = e
 		}
 	}
-	sort.Slice(errs, func(i, j int) bool {
-		if errs[i].pair.iface != errs[j].pair.iface {
-			return errs[i].pair.iface < errs[j].pair.iface
-		}
-		return errs[i].pair.typeName < errs[j].pair.typeName
-	})
-	out := make([]TypeError, len(errs))
-	for i, e := range errs {
-		out[i] = e.err
-	}
-	return out
-}
-
-type implPairErr struct {
-	pair implPair
-	err  TypeError
+	return missingInOrder(missing)
 }
 
 const factsMagic = "NOMIFACTS4"
