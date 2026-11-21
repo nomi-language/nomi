@@ -1041,10 +1041,10 @@ func (c *checker) checkCollectionRefinementLit(n ast.Node, ty Type) Type {
 				// the rule, whatever its elements are.
 				return ty
 			}
-			// Only spreads, none of a non-empty type: `[..xs]`.
+			// Only spreads, none of which holds something: `[..xs]`.
 			line, col := startOf(n)
 			c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-				"`%s` may be empty, and a %s holds something: none of its spreads is of a non-empty type, and it writes no element",
+				"`%s` may be empty, and a %s holds something: none of its spreads holds something, and it writes no element",
 				RenderLiteral(n), dt.Name)}.WithHint(fmt.Sprintf(
 				"write an element beside the spread, spread a %s, or check the value with `%s.try_from(...)`, a `Maybe<%s>`",
 				dt.Name, dt.Name, formatTypeForError(dt))))

@@ -2383,7 +2383,7 @@ A value enters a subtype three ways:
   `[..xs, y]` and `[..xs, ..ys]` with `ys` a `NonEmptyList` are each one, with
   each element checked against the element type as usual. A literal
   made only of spreads of collections that may be empty, `[..xs]` with
-  `xs` a `List`, is the error ``` `[..xs]` may be empty, and a NonEmptyList holds something: none of its spreads is of a non-empty type, and it writes no element ```,
+  `xs` a `List`, is the error ``` `[..xs]` may be empty, and a NonEmptyList holds something: none of its spreads holds something, and it writes no element ```,
   and an empty one, `[]`, breaks the rule. A subtype declared over one
   of them keeps its own rule, so its literal's elements are literals. A
   string literal where a `NonEmptyString` is expected holds something by
