@@ -364,7 +364,7 @@
 // when no operand is of it (`instCall`); at a scalar it is respelled as
 // the scalar's call, which carries the same
 // record and is answered the same way except where a machine route
-// renders the scalar itself (`scalarTextCall`). Under substVerify,
+// renders the scalar itself (`displayCall`). Under substVerify,
 // `verifyCalleeAt` holds a call a later route plans to the record at the
 // instance.
 //
@@ -486,7 +486,9 @@
 // shape (the Equatable of Unit, Byte, Bytes, Dynamic and the
 // collections, and std's Debug of the scalars, the collections, Dynamic,
 // Context, Maybe, Result, Outcome, Failure, Fragment, Unit, a Channel,
-// its halves, an Arm and a Task, which the machine renders), and a
+// its halves, an Arm and a Task, which the machine renders, and std's
+// Display of Int, Float, Bool and String, which `Display.to_string`
+// renders as an interpolation hole does: `displayCall`), and a
 // derived impl by its interface and the form of its type (an enum's, a
 // marker's or a distinct's Equatable, a marker's Debug and the Debug of a
 // distinct over one scalar, by shape).

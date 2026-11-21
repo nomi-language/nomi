@@ -149,8 +149,9 @@ const (
 	// routePreludePredicate is a prelude enum's variant test
 	// (preludePredicates, preludePredicateCall).
 	routePreludePredicate
-	// routeScalarText is a scalar's `to_string` (scalarTextCall), and
-	// routeDisplay `Display.to_string`, rendered by the operand's kind.
+	// routeScalarText is a scalar's `to_string`, and routeDisplay
+	// `Display.to_string`, rendered as the form of the call's record says
+	// (displayCall).
 	routeScalarText
 	routeDisplay
 	// routeEachWhile is `Bytes.each_while` and `String.each_while`, and

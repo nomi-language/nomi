@@ -56,6 +56,13 @@ const (
 	// derives for.
 	viaDebugRecord   callRoute = "typeQualCall, synthDebugRender: a rendering by the form of the call's record"
 	viaDebugNoRecord callRoute = "typeQualCall, synthDebugRender: a rendering by the operand's kind, with no record at the instance's types"
+	// `Display.to_string(x)` rendered by the machine by the operand's
+	// kind, where the record names an impl with no row at a value the
+	// builder holds as a scalar: `Display.to_string(False)` in std/bool,
+	// whose record names False's derived impl at a Bool. No program the
+	// census runs reaches it. displayCall renders every other recorded
+	// call by its record's form.
+	viaDisplayKind callRoute = "typeQualCall: Display.to_string rendered by the operand's kind, its record naming an impl with no row"
 	// typeQualCall's helpers that take the owner's spelling (ti.Name), at
 	// the sites where one answers the call.
 	viaIfaceContainer     callRoute = "typeQualCall, ifaceContainerCall: an interface's container impl by the owner's spelling"
@@ -83,6 +90,7 @@ var callRoutes = map[callRoute]bool{
 	viaSiblingReceiver:    true,
 	viaDebugRecord:        false,
 	viaDebugNoRecord:      true,
+	viaDisplayKind:        true,
 	viaIfaceContainer:     true,
 	viaStdRecvOwnerRecord: false,
 	viaStdRecvOwner:       true,
