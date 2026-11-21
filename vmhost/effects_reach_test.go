@@ -68,7 +68,10 @@ end
 		"self.std=[std::http std::io] self.std_in_tests=[] self.go=false self.go_in_tests=false self.modules.main=[std::io] self.modules.net::fetch=[std::http] self.modules.pricing=[] deps.std=[] deps.std_in_tests=[] deps.go=[] deps.go_in_tests=[]"},
 	{"a test file's own entry", "pricing_test.nomi",
 		selfModulesFiles(`[]`, "entries_required = true\n"),
-		"self.std=[] self.std_in_tests=[std::fs std::http] self.go=false self.go_in_tests=false self.modules.net::fetch=[std::http] self.modules.pricing=[] self.modules.pricing_test=[std::fs] deps.std=[] deps.std_in_tests=[] deps.go=[] deps.go_in_tests=[]"},
+		// pricing.total and fetch.rates are public, so they are roots of the
+		// module's own list whichever file is the entry: std::http is the
+		// code's, and only the test's file read is the tests'.
+		"self.std=[std::http] self.std_in_tests=[std::fs] self.go=false self.go_in_tests=false self.modules.net::fetch=[std::http] self.modules.pricing=[] self.modules.pricing_test=[std::fs] deps.std=[] deps.std_in_tests=[] deps.go=[] deps.go_in_tests=[]"},
 }
 
 // listsText is c as one line: self's lists and each of its entries by key,

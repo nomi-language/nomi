@@ -56,8 +56,8 @@ func TestRtFuncs_WasmModules(t *testing.T) {
 	want("bytes that are no module", text(call("wasm/host.compile", rt.Bytes("not wasm"))),
 		`results.Result/4.Err{0=String("invalid magic number")}`)
 	upper := ok("wasm/host.compile", call("wasm/host.compile", fixture("upper")))
-	want("a run", text(call("wasm/host.run", upper, "upper", rt.Bytes("abc"))), `results.Result/4.Ok{0=Bytes("ABC")}`)
-	want("a run of no export", text(call("wasm/host.run", upper, "lower", rt.Bytes("abc"))),
+	want("a run", text(call("wasm/host.run", upper, "upper", rt.Bytes("abc"), int64(1<<24))), `results.Result/4.Ok{0=Bytes("ABC")}`)
+	want("a run of no export", text(call("wasm/host.run", upper, "lower", rt.Bytes("abc"), int64(1<<24))),
 		`results.Result/4.Err{0=[String("no_export"), String("lower")]}`)
 
 	values := ok("wasm/host.compile", call("wasm/host.compile", fixture("values")))

@@ -28,7 +28,7 @@ func TestAllows(t *testing.T) {
 	}
 }
 
-// A std list's entries are std names; a module list's are module paths.
+// A std list's entries are std names; a module list's are dependency names.
 func TestEntryForms(t *testing.T) {
 	for _, c := range []struct{ name, want string }{
 		{"std::fs", ""},
@@ -43,9 +43,9 @@ func TestEntryForms(t *testing.T) {
 	for _, c := range []struct{ path, want string }{
 		{"example.com/pg", ""},
 		{"app", ""},
-		{"std::fs", `is a std module, which a list of std names holds; this list names modules, such as "example.com/pg"`},
-		{"go:example.com/pg", `names a Go package; name the module that binds it, as go.mod writes it, such as "example.com/pg"`},
-		{"", `is not a module path; write one as go.mod writes it, such as "example.com/pg"`},
+		{"std::fs", `is a std module, which a list of std names holds; this list names dependencies, such as "pg"`},
+		{"go:example.com/pg", `names a Go package; name the dependency that binds it, as [dependencies] names it, such as "pg"`},
+		{"", `is not a dependency's name; write one as [dependencies] names it, such as "pg"`},
 	} {
 		if got := ModuleProblem(c.path); got != c.want {
 			t.Errorf("ModuleProblem(%q) = %q, want %q", c.path, got, c.want)
