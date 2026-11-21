@@ -398,12 +398,15 @@
 // symbol a later pass resolved read StdFuncOf of its declaration too:
 // `Task.spawn` and `Task.spawn_all` (structured concurrency),
 // `Supervisor.new` (boot scope) and the std functions an endless
-// iterator reaches (infinite_iter.go). A rule keyed on the std type a call
-// is qualified with reads the declaration the qualifier names
-// (qualifierOf), not its spelling: the value ranges of Int's, Decimal's
-// and Duration's functions and of the collections' counts (callRange), a
-// `Struct.update` patch's update positions, and the hints for `Route.to`
-// and `Set.add`. A rule about a checked type asks whether it is std's by
+// iterator reaches (infinite_iter.go). stdFuncNamed answers for an
+// interface's function as for a `fn`, so a `Struct.update` patch's update
+// positions are `Struct.update`'s by its declaration. StdRuleFuncs lists
+// the functions those rules name, and TestStdRuleFuncsAreDeclared holds
+// each to one std declares. A rule keyed on the std type a call is
+// qualified with reads the declaration the qualifier names (qualifierOf),
+// not its spelling: the value ranges of Int's, Decimal's and Duration's
+// functions and of the collections' counts (callRange), and the hints for
+// `Route.to` and `Set.add`. A rule about a checked type asks whether it is std's by
 // its nominal identity (isStdType: origin and name, or a type the checker
 // builds for it with no declaration at hand), never by its name alone: a
 // `?` over a Result, a Maybe's payload, a Bool, a Vector, Iter, Set,

@@ -7,10 +7,12 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 )
 
-// Every std function the iteration-callback table lists is one a std
-// module declares, so renaming or moving one fails here instead of
-// silently taking `break` and `continue` away from its callback.
-func TestIterCallbackFuncsAreDeclared(t *testing.T) {
+// Every std function a checker rule recognizes a call of (the
+// iteration-callback table, `Struct.update`, `Release.release`, ...) is
+// one a std module declares, so renaming or moving one fails here instead
+// of silently taking its rule away: `break` and `continue` from a
+// callback, a patch's update positions, a release.
+func TestStdRuleFuncsAreDeclared(t *testing.T) {
 	lib := loadStd()
 	declared := map[analysis.StdFunc]bool{}
 	for _, fa := range lib.Files {
@@ -18,13 +20,13 @@ func TestIterCallbackFuncsAreDeclared(t *testing.T) {
 			declared[id] = true
 		}
 	}
-	listed := analysis.IterCallbackFuncs()
+	listed := analysis.StdRuleFuncs()
 	if len(declared) == 0 || len(listed) == 0 {
-		t.Fatalf("read %d std functions and %d listed callbacks, so this test checks nothing", len(declared), len(listed))
+		t.Fatalf("read %d std functions and %d listed ones, so this test checks nothing", len(declared), len(listed))
 	}
 	for _, f := range listed {
 		if !declared[f] {
-			t.Errorf("the iteration-callback table lists %+v, which no std module declares", f)
+			t.Errorf("a checker rule recognizes calls of %+v, which no std module declares", f)
 		}
 	}
 }
