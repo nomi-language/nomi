@@ -70,16 +70,17 @@ func tourBlock0Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 	if b.d2, err = env.Desc(tourBlock0Spec_d2); err != nil {
 		return nil, err
 	}
-	if env.AddParts != nil {
-		env.AddParts("urls.parse", b.fn4Parts)
-		env.AddParts("urls.parse_query", b.fn9Parts)
-		env.AddParts("urls.unescape_query", b.fn10Parts)
+	if env.AddRegs != nil {
+		env.AddRegs("urls.escape_query", hostadapt.Regs{Fn: b.fn1Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}, Carries: false})
+		env.AddRegs("urls.parse", hostadapt.Regs{Fn: b.fn4Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Carries: true})
+		env.AddRegs("urls.parse_query", hostadapt.Regs{Fn: b.fn10Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Carries: true})
+		env.AddRegs("urls.unescape_query", hostadapt.Regs{Fn: b.fn12Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}, Carries: true})
 	}
 	return map[string]hostadapt.Func{
 		"urls.escape_query":   b.fn1,
 		"urls.parse":          b.fn4,
-		"urls.parse_query":    b.fn9,
-		"urls.unescape_query": b.fn10,
+		"urls.parse_query":    b.fn10,
+		"urls.unescape_query": b.fn12,
 	}, nil
 }
 
@@ -113,6 +114,15 @@ func (b *tourBlock0Bound) fn1(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 		return nil, hostadapt.Returned("urltools.EscapeQuery", err)
 	}
 	return v0, nil
+}
+
+// fn1Regs is urls.escape_query over slots.
+func (b *tourBlock0Bound) fn1Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("urls.escape_query", &err)
+	a0 := string(s.S[0])
+	r0 := tourBlock0_urltools.EscapeQuery(a0)
+	s.S[0] = string(r0)
+	return true, nil
 }
 
 // out7 builds a List<String> from Go []string.
@@ -186,31 +196,27 @@ func (b *tourBlock0Bound) fn4(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 	return ok, nil
 }
 
-// fn4Parts is urls.parse taken apart: the payload and true, or the record and false.
-func (b *tourBlock0Bound) fn4Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn4Regs is urls.parse over slots.
+func (b *tourBlock0Bound) fn4Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("urls.parse", &err)
-	if len(args) != 1 {
-		return nil, false, hostadapt.Arity("urls.parse", 1, len(args))
-	}
-	a0, err := b.in2(fr, args[0])
-	if err != nil {
-		return nil, false, hostadapt.Param("urls.parse", 0, "urltools.Parse", "raw", err)
-	}
+	a0 := string(s.S[0])
 	r0, e := tourBlock0_urltools.Parse(a0)
 	if e != nil {
 		rec := b.d0.NewVariant(1)
 		rec.S[0] = e.Error()
-		return rec, false, nil
+		s.R[0] = rec
+		return false, nil
 	}
-	v, err := b.out5(r0)
+	w9, err := b.out5(r0)
 	if err != nil {
-		return nil, false, hostadapt.Returned("urltools.Parse", err)
+		return false, hostadapt.Returned("urltools.Parse", err)
 	}
-	return v, true, nil
+	s.R[0] = w9
+	return true, nil
 }
 
-// fn9 adapts urls.parse_query: parse_query(raw: String) -> Result<Map<String, List<String>>, String>
-func (b *tourBlock0Bound) fn9(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn10 adapts urls.parse_query: parse_query(raw: String) -> Result<Map<String, List<String>>, String>
+func (b *tourBlock0Bound) fn10(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("urls.parse_query", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("urls.parse_query", 1, len(args))
@@ -234,31 +240,27 @@ func (b *tourBlock0Bound) fn9(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 	return ok, nil
 }
 
-// fn9Parts is urls.parse_query taken apart: the payload and true, or the record and false.
-func (b *tourBlock0Bound) fn9Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn10Regs is urls.parse_query over slots.
+func (b *tourBlock0Bound) fn10Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("urls.parse_query", &err)
-	if len(args) != 1 {
-		return nil, false, hostadapt.Arity("urls.parse_query", 1, len(args))
-	}
-	a0, err := b.in2(fr, args[0])
-	if err != nil {
-		return nil, false, hostadapt.Param("urls.parse_query", 0, "urltools.ParseQuery", "raw", err)
-	}
+	a0 := string(s.S[0])
 	r0, e := tourBlock0_urltools.ParseQuery(a0)
 	if e != nil {
 		rec := b.d0.NewVariant(1)
 		rec.S[0] = e.Error()
-		return rec, false, nil
+		s.R[0] = rec
+		return false, nil
 	}
-	v, err := b.out6(r0)
+	w11, err := b.out6(r0)
 	if err != nil {
-		return nil, false, hostadapt.Returned("urltools.ParseQuery", err)
+		return false, hostadapt.Returned("urltools.ParseQuery", err)
 	}
-	return v, true, nil
+	s.R[0] = w11
+	return true, nil
 }
 
-// fn10 adapts urls.unescape_query: unescape_query(value: String) -> Result<String, String>
-func (b *tourBlock0Bound) fn10(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn12 adapts urls.unescape_query: unescape_query(value: String) -> Result<String, String>
+func (b *tourBlock0Bound) fn12(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("urls.unescape_query", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("urls.unescape_query", 1, len(args))
@@ -282,27 +284,19 @@ func (b *tourBlock0Bound) fn10(fr *rt.Frame, args []rt.Value) (_ rt.Value, err e
 	return ok, nil
 }
 
-// fn10Parts is urls.unescape_query taken apart: the payload and true, or the record and false.
-func (b *tourBlock0Bound) fn10Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn12Regs is urls.unescape_query over slots.
+func (b *tourBlock0Bound) fn12Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("urls.unescape_query", &err)
-	if len(args) != 1 {
-		return nil, false, hostadapt.Arity("urls.unescape_query", 1, len(args))
-	}
-	a0, err := b.in2(fr, args[0])
-	if err != nil {
-		return nil, false, hostadapt.Param("urls.unescape_query", 0, "urltools.UnescapeQuery", "value", err)
-	}
+	a0 := string(s.S[0])
 	r0, e := tourBlock0_urltools.UnescapeQuery(a0)
 	if e != nil {
 		rec := b.d2.NewVariant(1)
 		rec.S[0] = e.Error()
-		return rec, false, nil
+		s.R[0] = rec
+		return false, nil
 	}
-	v, err := b.out3(r0)
-	if err != nil {
-		return nil, false, hostadapt.Returned("urltools.UnescapeQuery", err)
-	}
-	return v, true, nil
+	s.S[0] = string(r0)
+	return true, nil
 }
 
 // calling-go.md, block 2
@@ -345,8 +339,10 @@ func tourBlock1Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 	if b.d0, err = env.Desc(tourBlock1Spec_d0); err != nil {
 		return nil, err
 	}
-	if env.AddParts != nil {
-		env.AddParts("parse_int", b.fn1Parts)
+	if env.AddRegs != nil {
+		env.AddRegs("parse_int", hostadapt.Regs{Fn: b.fn1Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotInt}, Carries: true})
+		env.AddRegs("repeat", hostadapt.Regs{Fn: b.fn4Regs, In: []rt.SlotType{rt.SlotString, rt.SlotInt}, Out: []rt.SlotType{rt.SlotString}, Carries: false})
+		env.AddRegs("upper", hostadapt.Regs{Fn: b.fn7Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}, Carries: false})
 	}
 	return map[string]hostadapt.Func{
 		"parse_int": b.fn1,
@@ -394,27 +390,19 @@ func (b *tourBlock1Bound) fn1(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 	return ok, nil
 }
 
-// fn1Parts is parse_int taken apart: the payload and true, or the record and false.
-func (b *tourBlock1Bound) fn1Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn1Regs is parse_int over slots.
+func (b *tourBlock1Bound) fn1Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("parse_int", &err)
-	if len(args) != 1 {
-		return nil, false, hostadapt.Arity("parse_int", 1, len(args))
-	}
-	a0, err := b.in2(fr, args[0])
-	if err != nil {
-		return nil, false, hostadapt.Param("parse_int", 0, "strconv.Atoi", "s", err)
-	}
+	a0 := string(s.S[0])
 	r0, e := tourBlock1_strconv.Atoi(a0)
 	if e != nil {
 		rec := b.d0.NewVariant(1)
 		rec.S[0] = e.Error()
-		return rec, false, nil
+		s.R[0] = rec
+		return false, nil
 	}
-	v, err := b.out3(r0)
-	if err != nil {
-		return nil, false, hostadapt.Returned("strconv.Atoi", err)
-	}
-	return v, true, nil
+	s.SetInt64(0, int64(r0))
+	return true, nil
 }
 
 // in5 reads a Int as Go int.
@@ -453,6 +441,19 @@ func (b *tourBlock1Bound) fn4(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 	return v0, nil
 }
 
+// fn4Regs is repeat over slots.
+func (b *tourBlock1Bound) fn4Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("repeat", &err)
+	a0 := string(s.S[0])
+	a1, err := hostadapt.SlotSigned[int](s, 1, "int")
+	if err != nil {
+		return false, hostadapt.Param("repeat", 1, "strings.Repeat", "count", err)
+	}
+	r0 := tourBlock1_strings.Repeat(a0, a1)
+	s.S[0] = string(r0)
+	return true, nil
+}
+
 // fn7 adapts upper: upper(s: String) -> String
 func (b *tourBlock1Bound) fn7(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("upper", &err)
@@ -469,6 +470,15 @@ func (b *tourBlock1Bound) fn7(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 		return nil, hostadapt.Returned("strings.ToUpper", err)
 	}
 	return v0, nil
+}
+
+// fn7Regs is upper over slots.
+func (b *tourBlock1Bound) fn7Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("upper", &err)
+	a0 := string(s.S[0])
+	r0 := tourBlock1_strings.ToUpper(a0)
+	s.S[0] = string(r0)
+	return true, nil
 }
 
 // linked is every Go function the tour links.

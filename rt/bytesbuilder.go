@@ -142,7 +142,7 @@ func putFixed(dst []byte, u uint64, width int, big bool) {
 }
 
 // low64Of is n's low 64 bits, two's complement.
-func low64Of(n Int) uint64 { return uint64(Wrap64(n.Value())) }
+func low64Of(n Int) uint64 { return n.Low64() }
 
 // BytesBuilderPushInt8 is `Builder.push_int8`: n's low 8 bits.
 func BytesBuilderPushInt8(b BytesBuilder, n Int) BytesBuilder {
@@ -254,6 +254,10 @@ func BytesBuilderPushVarint(b BytesBuilder, n Int) BytesBuilder {
 
 // zigzag is n's zigzag code.
 func zigzag(n Int) Int {
+	if x, small := n.Int64(); small {
+		// 2n or -2n - 1 of an int64, exactly, in 64 bits.
+		return UintInt(uint64(x<<1) ^ uint64(x>>63))
+	}
 	twice := IntAdd(n.Value(), n.Value())
 	if n.Sign() < 0 {
 		return IntOf(IntSub(IntNeg(twice), int64(1)))

@@ -1,6 +1,7 @@
 package vm
 
 import (
+	"fmt"
 	"math"
 
 	"github.com/nomi-language/nomi/internal/ir"
@@ -10,22 +11,23 @@ import (
 // A fused Maybe: a crossing that answers a Maybe or a Result whose every
 // use takes it apart at once, `case Map.get(m, k)` with `Some(v)` and `None`
 // arms, `Vector.get(v, i)?` or `case String.to_int(s)`. The compiler keeps
-// the value as two registers instead of a record: the temporary's own
-// reference register holds the payload of a Some or an Ok, or the record a
-// None or an Err is, and a word register holds 1 for a Some or an Ok and 0
-// otherwise. The variant tests read the word (opTagIs), the payload read
-// takes the reference register as it is (opProjM), and `?` leaves only on a
-// 0 (opTryM). A Some or an Ok is then no allocation at all.
+// the value as registers instead of a record: the payload of a Some or an
+// Ok in a register of the payload's bank (a word for an Int, a string for a
+// Bytes; the temporary's own reference register for a payload kept boxed),
+// the record a None or an Err is in the temporary's own reference register,
+// and a word register holding 1 for a Some or an Ok and 0 otherwise. The
+// variant tests read the word (opTagIs), the payload read moves the
+// payload's register (opProjM), and `?` leaves only on a 0 (opTryM). A Some
+// or an Ok is then no allocation at all, and neither is its payload.
 //
 // A crossing fuses when it can answer in parts: Map.get, Vector.get and
-// Vector.set by their fast paths below, and every adapter whose binding answers a Maybe
-// or a Result through its parts form (hostadapt.PartsFunc, which
-// internal/hostgen writes for every such binding with a payload of its
-// own). A crossing with neither keeps its record, which fusing would only
-// take apart. An adapter in fusedAdapters also has a fast path, tried
-// first: `Bytes.get` reads its buffer and index from their registers, so
-// a byte loop boxes neither operand, and falls back to the parts form for
-// an operand held anywhere else.
+// Vector.set by their fast paths below, and every adapter whose register
+// form carries a Maybe or a Result with a payload of one part
+// (hostadapt.Regs.Carries, which internal/hostgen writes for every such
+// binding): its operands are read from their registers and its payload
+// written to the payload's register (hostslots.go), so `Bytes.get(data,
+// i)` or `Bytes.uint32_be_at(data, i)` in a loop boxes nothing. A crossing
+// with neither keeps its record, which fusing would only take apart.
 //
 // A use the fused form cannot answer (a return of the value, a call that
 // takes it, a copy, a test of another enum) keeps the record: the compiler
@@ -41,8 +43,8 @@ import (
 // records it and the profiler samples at its return.
 
 // fastMaybe is a fused crossing's fast path: the lookup, done in the loop over
-// the operands' registers, the adapter's parts form, or none, for a crossing
-// that runs what it lands on and takes the record it answers apart.
+// the operands' registers, the adapter's register form, or none, for a
+// crossing that runs what it lands on and takes the record it answers apart.
 type fastMaybe uint8
 
 const (
@@ -50,22 +52,16 @@ const (
 	fastMapGet
 	fastVectorGet
 	fastVectorSet
-	fastParts
-	fastBytesGet
+	fastRegs
 )
 
 // fusedIntrinsics are the intrinsics that answer a Maybe in registers, with
-// their fast paths. An adapter answers in parts by its binding instead.
+// their fast paths. An adapter answers in parts by its register form
+// instead.
 var fusedIntrinsics = map[string]fastMaybe{
 	"Map.get":    fastMapGet,
 	"Vector.get": fastVectorGet,
 	"Vector.set": fastVectorSet,
-}
-
-// fusedAdapters are the adapters with a fast path of their own, which
-// falls back to their parts form.
-var fusedAdapters = map[string]fastMaybe{
-	"bytes.Bytes.get": fastBytesGet,
 }
 
 // fastPathOf is how a crossing named name answers in parts, or fastNone.
@@ -73,11 +69,8 @@ func (m *Machine) fastPathOf(name string) fastMaybe {
 	if intr := m.hosts[name].fn; intr != nil {
 		return fusedIntrinsics[name]
 	}
-	if parts, err := m.adapterParts(name); err == nil && parts != nil {
-		if fast, ok := fusedAdapters[name]; ok {
-			return fast
-		}
-		return fastParts
+	if r, err := m.adapterRegs(name); err == nil && r != nil && r.Carries && len(r.Out) <= 1 {
+		return fastRegs
 	}
 	return fastNone
 }
@@ -99,10 +92,11 @@ func carriesParts(ty *ir.ValType) bool {
 func (cp *compiler) fuseMaybes() {
 	root, groups := cp.valueGroups(func(in ir.Instr) bool {
 		call, isCall := in.(*ir.Call)
-		if !isCall || call.Form() != ir.CalleeDirect || !call.Crosses() {
+		if !isCall || !carriesParts(cp.typeOf(call.Dst())) {
 			return false
 		}
-		return carriesParts(cp.typeOf(call.Dst())) && cp.m.fastPathOf(call.Callee().Name()) != fastNone
+		site, _, crosses := cp.hostSite(call)
+		return crosses && cp.m.fastPathOf(site.Callee().Name()) != fastNone
 	}, func(in ir.Instr) ir.Temp {
 		switch n := in.(type) {
 		case *ir.Match:
@@ -121,17 +115,85 @@ func (cp *compiler) fuseMaybes() {
 	if len(groups) == 0 {
 		return
 	}
-	tags := map[ir.Temp]uint32{}
+	// A payload every read lands in one word or string register's bank
+	// gets a register of that bank; any other stays boxed in the group's
+	// own reference register.
+	ptypes := map[ir.Temp]*ir.ValType{}
+	plain := map[ir.Temp]bool{}
+	for _, b := range cp.c.fn.Blocks() {
+		for _, in := range b.Instrs() {
+			p, isProj := in.(*ir.Proj)
+			if !isProj || !fusedProj(p) {
+				continue
+			}
+			g, isMember := root[p.Subject()]
+			if !isMember {
+				continue
+			}
+			ty := cp.typeOf(p.Dst())
+			if prev, seen := ptypes[g]; seen && (classOf(prev) != classOf(ty) || prev.Kind() != ty.Kind()) {
+				plain[g] = true
+			}
+			ptypes[g] = ty
+		}
+	}
+	packs := map[ir.Temp]packedTemp{}
 	for _, g := range groups {
-		tags[g] = uint32(cp.c.nW)
+		ty := cp.typeOf(g)
+		p := packedTemp{kind: packMaybe, tag: uint32(cp.c.nW), result: ty.Sym().Name() == resultDesc.Name, payload: cp.c.locs[g]}
 		cp.c.nW++
+		if pt := ptypes[g]; pt != nil && !plain[g] {
+			switch classOf(pt) {
+			case bankW:
+				p.payload, p.ptype = mkLoc(bankW, cp.c.nW), pt
+				cp.c.nW++
+			case bankS:
+				p.payload, p.ptype = mkLoc(bankS, cp.c.nS), pt
+				cp.c.nS++
+			}
+		}
+		packs[g] = p
 	}
 	cp.fused = map[ir.Temp]uint32{}
 	for t, g := range root {
-		cp.fused[t] = tags[g]
-		ty := cp.typeOf(g)
-		cp.pack(t, packedTemp{kind: packMaybe, tag: tags[g], result: ty.Sym().Name() == resultDesc.Name})
+		cp.fused[t] = packs[g].tag
+		cp.pack(t, packs[g])
 	}
+}
+
+// setPayload writes a fused crossing's Some or Ok payload v, boxed, into
+// the payload's register of fused temporary t, and its tag 1.
+func (fr *frame) setPayload(t ir.Temp, tag int, v any) {
+	p := &fr.c.packed[t]
+	switch p.payload.bank() {
+	case bankW:
+		w, big, ok := unboxWord(v)
+		if !ok {
+			fr.bad = fmt.Errorf("vm: %s: %s's payload holds %s and received %T", fr.fn.Name(), t, p.ptype, v)
+			return
+		}
+		fr.stk.setWord(fr.wb+p.payload.reg(), w, big)
+	case bankS:
+		s, ok := unboxStr(v)
+		if !ok {
+			fr.bad = fmt.Errorf("vm: %s: %s's payload holds %s and received %T", fr.fn.Name(), t, p.ptype, v)
+			return
+		}
+		fr.stk.s[fr.sb+p.payload.reg()] = s
+	default:
+		fr.stk.r[fr.rb+p.payload.reg()] = v
+	}
+	fr.stk.w[fr.wb+tag] = 1
+}
+
+// setNone writes a fused crossing's None or Err record v into fused
+// temporary t's own reference register, and its tag 0. The adapter's None,
+// under its own descriptor, is the shared one.
+func (fr *frame) setNone(t ir.Temp, tag int, v any) {
+	if _, _, isMaybe := maybeParts(v); isMaybe {
+		v = noneValue
+	}
+	fr.stk.r[fr.rb+fr.c.locs[t].reg()], fr.stk.w[fr.wb+tag] = v, 0
 }
 
 // fusedMatch reports whether n is a variant test a fused Maybe or Result
@@ -166,8 +228,10 @@ func (cp *compiler) fusedUse(in ir.Instr) bool {
 			return false
 		}
 		h := &cp.c.hostCalls[len(cp.c.hostCalls)-1]
-		if h.fast = cp.m.fastPathOf(h.name); h.fast != fastNone && h.intr == nil {
-			h.parts, _ = cp.m.adapterParts(h.name)
+		if h.fast = cp.m.fastPathOf(h.name); h.fast == fastRegs {
+			if !cp.bindRegs(h, true) {
+				h.fast = fastNone
+			}
 		}
 		cp.c.code[len(cp.c.code)-1] = uint32(cp.op(opHostM, uint32(len(cp.c.hostCalls)-1)))
 		cp.emit(tag)
@@ -188,7 +252,7 @@ func (cp *compiler) fusedUse(in ir.Instr) bool {
 		if !ok {
 			return false
 		}
-		cp.emit(cp.op(opProjM, uint32(n.Dst())), uint32(cp.loc(n.Subject()).reg()), tag, cp.handlerIndex(n))
+		cp.emit(cp.op(opProjM, uint32(n.Dst())), uint32(n.Subject()), tag, cp.handlerIndex(n))
 		return true
 	case *ir.Try:
 		tag, ok := cp.fused[n.Src()]
@@ -201,10 +265,10 @@ func (cp *compiler) fusedUse(in ir.Instr) bool {
 	return false
 }
 
-// hostMaybe runs a fused crossing, leaving its payload (or the None or Err
-// record) in the reference register ref and its tag in word register tag of
-// fr's window.
-func (m *Machine) hostMaybe(fr *frame, h *hostCall, ref, tag int) error {
+// hostMaybe runs a fused crossing, leaving its payload in the payload's
+// register, or the None or Err record in its destination's reference
+// register, and its tag in word register tag of fr's window.
+func (m *Machine) hostMaybe(fr *frame, h *hostCall, tag int) error {
 	stk := fr.stk
 	fast := h.fast
 	if m.hooked {
@@ -216,7 +280,7 @@ func (m *Machine) hostMaybe(fr *frame, h *hostCall, ref, tag int) error {
 			var done bool
 			_, err := m.profCross(fr, h.call, h.name, func() (any, error) {
 				var err error
-				done, err = m.vectorSetM(fr, h, ref, tag)
+				done, err = m.vectorSetM(fr, h, tag)
 				return nil, err
 			})
 			if done || err != nil {
@@ -233,47 +297,59 @@ func (m *Machine) hostMaybe(fr *frame, h *hostCall, ref, tag int) error {
 				// A big index's word is math.MinInt64, which is past any
 				// vector, as the big index is.
 				if got := rt.VectorGet(vec, int64(stk.w[fr.wb+il.reg()])); got.Tag == rt.TagSome {
-					stk.r[fr.rb+ref], stk.w[fr.wb+tag] = got.Some, 1
+					fr.setPayload(h.dst, tag, got.Some)
 				} else {
-					stk.r[fr.rb+ref], stk.w[fr.wb+tag] = noneValue, 0
+					fr.setNone(h.dst, tag, noneValue)
 				}
 				return nil
 			}
 		}
 	case fastVectorSet:
-		if done, err := m.vectorSetM(fr, h, ref, tag); done || err != nil {
+		if done, err := m.vectorSetM(fr, h, tag); done || err != nil {
 			return err
 		}
-	case fastBytesGet:
-		bl, il := fr.c.locs[h.args[0]], fr.c.locs[h.args[1]]
-		if bl.bank() == bankS && il.bank() == bankW {
-			// A big index's word is math.MinInt64, which is past any
-			// buffer, as the big index is.
-			if b, ok := rt.BytesAt(rt.Bytes(stk.s[fr.sb+bl.reg()]), int64(stk.w[fr.wb+il.reg()])); ok {
-				stk.r[fr.rb+ref], stk.w[fr.wb+tag] = b, 1
-			} else {
-				stk.r[fr.rb+ref], stk.w[fr.wb+tag] = noneValue, 0
-			}
-			return nil
+	case fastRegs:
+		carried, ran, err := fr.callSlots(h)
+		if err != nil {
+			return err
 		}
-		fast = fastParts
+		if !ran {
+			// An operand of another kind, which the adapter refuses.
+			break
+		}
+		sl := &stk.slots
+		switch {
+		case !carried:
+			fr.setNone(h.dst, tag, sl.R[0])
+		case len(h.regs.Out) == 0:
+			fr.setPayload(h.dst, tag, rt.Unit{})
+		default:
+			st := h.regs.Out[0]
+			if p := &fr.c.packed[h.dst]; fr.setLoc(p.payload, st, sl.W[0], sl.Big[0], sl.S[0], sl.R[0]) {
+				stk.w[fr.wb+tag] = 1
+			} else {
+				fr.setPayload(h.dst, tag, slotValue(st, sl.W[0], sl.Big[0], sl.S[0], sl.R[0]))
+			}
+		}
+		fr.clearSlots(h)
+		return nil
 	case fastMapGet:
 		ml := fr.c.locs[h.args[0]]
 		if ml.bank() == bankR {
 			if mp, ok := stk.r[fr.rb+ml.reg()].(vmap); ok {
 				if v, found, done := m.scalarKeyLookup(fr, mp, h.args[1]); done {
 					if found {
-						stk.r[fr.rb+ref], stk.w[fr.wb+tag] = v, 1
+						fr.setPayload(h.dst, tag, v)
 					} else {
-						stk.r[fr.rb+ref], stk.w[fr.wb+tag] = noneValue, 0
+						fr.setNone(h.dst, tag, noneValue)
 					}
 					return nil
 				}
 			}
 		}
 	}
-	// Any other operand: what the crossing lands on, its parts form when it
-	// has one, else the record it answers taken apart.
+	// Any other operand: what the crossing lands on, the record it answers
+	// taken apart.
 	var args []any
 	if m.dbg != nil {
 		args = make([]any, len(h.args))
@@ -287,24 +363,6 @@ func (m *Machine) hostMaybe(fr *frame, h *hostCall, ref, tag int) error {
 			return err
 		}
 		args[i] = v
-	}
-	if fast == fastParts {
-		v, isSome, err := callParts(h.parts, fr.runtime, args)
-		clear(args)
-		if err != nil {
-			return err
-		}
-		if isSome {
-			stk.r[fr.rb+ref], stk.w[fr.wb+tag] = v, 1
-		} else {
-			if _, _, isMaybe := maybeParts(v); isMaybe {
-				// The adapter's None, under its own descriptor, is the
-				// shared one.
-				v = noneValue
-			}
-			stk.r[fr.rb+ref], stk.w[fr.wb+tag] = v, 0
-		}
-		return nil
 	}
 	var v any
 	var err error
@@ -323,9 +381,9 @@ func (m *Machine) hostMaybe(fr *frame, h *hostCall, ref, tag int) error {
 		return err
 	}
 	if payload, isSome := carriedPayload(v); isSome {
-		stk.r[fr.rb+ref], stk.w[fr.wb+tag] = payload, 1
+		fr.setPayload(h.dst, tag, payload)
 	} else {
-		stk.r[fr.rb+ref], stk.w[fr.wb+tag] = v, 0
+		fr.stk.r[fr.rb+fr.c.locs[h.dst].reg()], stk.w[fr.wb+tag] = v, 0
 	}
 	return nil
 }
@@ -335,7 +393,7 @@ func (m *Machine) hostMaybe(fr *frame, h *hostCall, ref, tag int) error {
 // activation owns the vector (inplace.go), as opHost's in-place form does,
 // so an owned set allocates nothing. done is false when an operand is not
 // where the fast path reads it, for the intrinsic to answer.
-func (m *Machine) vectorSetM(fr *frame, h *hostCall, ref, tag int) (done bool, err error) {
+func (m *Machine) vectorSetM(fr *frame, h *hostCall, tag int) (done bool, err error) {
 	stk := fr.stk
 	vl, il := fr.c.locs[h.args[0]], fr.c.locs[h.args[1]]
 	if vl.bank() != bankR || il.bank() != bankW {
@@ -350,7 +408,7 @@ func (m *Machine) vectorSetM(fr *frame, h *hostCall, ref, tag int) (done bool, e
 	// the big index is.
 	index := int64(stk.w[fr.wb+il.reg()])
 	if !rt.VectorInRange(vec, index) {
-		stk.r[fr.rb+ref], stk.w[fr.wb+tag] = noneValue, 0
+		fr.setNone(h.dst, tag, noneValue)
 		return true, nil
 	}
 	item, err := fr.read(h.args[2])
@@ -358,7 +416,7 @@ func (m *Machine) vectorSetM(fr *frame, h *hostCall, ref, tag int) (done bool, e
 		return true, err
 	}
 	owned := h.inPlace != nil && fr.owned&h.need == h.need
-	stk.r[fr.rb+ref], stk.w[fr.wb+tag] = vectorSetBox(box, vec, index, item, owned), 1
+	fr.setPayload(h.dst, tag, vectorSetBox(box, vec, index, item, owned))
 	return true, nil
 }
 
