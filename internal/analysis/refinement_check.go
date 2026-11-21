@@ -585,7 +585,11 @@ func refinementMismatchHint(want, have Type) (string, bool) {
 			dt.Name), true
 	}
 	for _, anc := range RefinementAncestors(dt) {
-		if TypesIdentical(anc, have) {
+		// A generic call's NonEmptyList<T> given a List<String>: the
+		// ancestor at the argument's type arguments is the value's type.
+		args := map[*TypeParam_]Type{}
+		matchTypeParams(anc, have, args)
+		if TypesIdentical(anc, have) || len(args) > 0 && TypesIdentical(Substitute(anc, args), have) {
 			return fmt.Sprintf("%s is a subtype of %s; check the value with `%s.try_from(...)`, which is `Some` %s",
 				dt.Name, refinementParentsText(dt), dt.Name, tryFromSomeWhen(dt)), true
 		}
@@ -1062,38 +1066,93 @@ func (c *checker) checkCollectionRefinementLit(n ast.Node, ty Type) Type {
 	return ty
 }
 
-// stdNonEmptyCollections are the std subtypes whose only rule is that the
-// collection holds something, by declaring file and name.
-var stdNonEmptyCollections = map[[2]string]bool{
+// stdNonEmptySubtypes are the std subtypes whose only rule is that the
+// value holds something, by declaring file and name: a collection's
+// (true) and the String's (false).
+var stdNonEmptySubtypes = map[[2]string]bool{
 	{"std/lists", "NonEmptyList"}:     true,
 	{"std/vectors", "NonEmptyVector"}: true,
 	{"std/maps", "NonEmptyMap"}:       true,
 	{"std/sets", "NonEmptySet"}:       true,
+	{"std/strings", "NonEmptyString"}: false,
+}
+
+// isStdNonEmpty reports whether dt is one of stdNonEmptySubtypes, at any
+// type arguments. A subtype declared over one of them is not: its own
+// rule says more.
+func isStdNonEmpty(dt *DistinctType) bool {
+	if dt == nil || !dt.Subtype || dt.Intersection {
+		return false
+	}
+	_, ok := stdNonEmptySubtypes[[2]string{dt.Origin, dt.Name}]
+	return ok
 }
 
 // isStdNonEmptyCollection reports whether dt is NonEmptyList,
-// NonEmptyVector, NonEmptyMap or NonEmptySet, at any type arguments. A
-// subtype declared over one of them is not: its own rule says more.
+// NonEmptyVector, NonEmptyMap or NonEmptySet, at any type arguments.
 func isStdNonEmptyCollection(dt *DistinctType) bool {
-	return dt != nil && dt.Subtype && !dt.Intersection && stdNonEmptyCollections[[2]string{dt.Origin, dt.Name}]
+	return isStdNonEmpty(dt) && stdNonEmptySubtypes[[2]string{dt.Origin, dt.Name}]
 }
 
 // nonEmptyByType reports whether a value of t holds something because of
-// its type: t is a std non-empty collection subtype or a subtype below one.
+// its type: t is a std non-empty subtype of a List, Vector, Map, Set or
+// String, or a subtype below one.
 func nonEmptyByType(t Type) bool {
 	for _, s := range refinementChain(t) {
-		if isStdNonEmptyCollection(refinementOf(s)) {
+		if isStdNonEmpty(refinementOf(s)) {
 			return true
 		}
 	}
 	return false
 }
 
+// holdsSomething reports whether the value of n, a checked expression,
+// holds at least one element (spec §4 *Value ranges*): its type is
+// non-empty (nonEmptyByType), it is a literal that holds something
+// (literalHoldsSomething), a read of a binding whose value proved it
+// (bindRange), or a block whose last expression, or an `if` or `case`
+// whose every branch that finishes, holds something. A binding with no
+// type written and a `once` keep what this answers of their values, and a
+// literal's spreads are judged by it.
+func (c *checker) holdsSomething(n ast.Node) bool {
+	if c.fa == nil || n == nil {
+		return false
+	}
+	g := ungroupExpr(n)
+	if nonEmptyByType(c.fa.ExprTypes[n]) || nonEmptyByType(c.fa.ExprTypes[g]) {
+		return true
+	}
+	switch v := g.(type) {
+	case *ast.ListLit, *ast.MapLit:
+		return c.literalHoldsSomething(g)
+	case *ast.Ident:
+		sym := c.fa.References[Pos{Line: v.Line, Col: v.Col}]
+		return sym != nil && c.symRanges[sym].nonEmpty
+	case *ast.Block:
+		return c.holdsSomething(tailExpr(v))
+	}
+	branches, ok := valueBranches(g)
+	if !ok {
+		return false
+	}
+	finishing, ok := c.finishingBranches(branches)
+	if !ok || len(finishing) == 0 {
+		return false
+	}
+	for _, b := range finishing {
+		if !c.holdsSomething(b) {
+			return false
+		}
+	}
+	return true
+}
+
 // literalHoldsSomething reports whether the list, vector, set or map
 // literal n, already checked, holds at least one element whatever its
-// elements are: it writes an element or an entry, or spreads a value whose
-// type is non-empty (nonEmptyByType). `[..xs]` with xs a List may be empty;
-// `[..xs, y]` and `[..ys]` with ys a NonEmptyList are not.
+// elements are: it writes an element or an entry, or spreads a value that
+// holds something (holdsSomething). `[..xs]` with xs a List parameter may
+// be empty; `[..xs, y]`, and `[..ys]` with ys a NonEmptyList or bound to
+// `["a"]`, are not.
 func (c *checker) literalHoldsSomething(n ast.Node) bool {
 	var spreads []ast.Spread
 	switch v := ungroupExpr(n).(type) {
@@ -1111,7 +1170,7 @@ func (c *checker) literalHoldsSomething(n ast.Node) bool {
 		return false
 	}
 	for _, sp := range spreads {
-		if c.fa != nil && nonEmptyByType(c.fa.ExprTypes[sp.Head]) {
+		if c.holdsSomething(sp.Head) {
 			return true
 		}
 	}

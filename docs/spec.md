@@ -2377,8 +2377,9 @@ A value enters a subtype three ways:
   A list, vector, set or map literal where `NonEmptyList`,
   `NonEmptyVector`, `NonEmptySet` or `NonEmptyMap` is expected needs no
   literal elements when its shape proves it holds something: it writes
-  an element or an entry, or spreads a value of one of those types (or a
-  subtype of one). `[a, b]`, `Vector[f(x)]`, `Set[x]`, `{k => v}`,
+  an element or an entry, or spreads a value that holds something: one
+  of those types (or a subtype of one), or a binding that holds
+  something (below). `[a, b]`, `Vector[f(x)]`, `Set[x]`, `{k => v}`,
   `[..xs, y]` and `[..xs, ..ys]` with `ys` a `NonEmptyList` are each one, with
   each element checked against the element type as usual. A literal
   made only of spreads of collections that may be empty, `[..xs]` with
@@ -2419,8 +2420,43 @@ A value enters a subtype three ways:
   (adding two non-negative values gives a non-negative one); elsewhere it
   is ``` `Port.unchecked` builds a Port without checking its rule, and only the file that declares Port may call it ```.
 
+A binding with no type written keeps what its value proves about holding
+something, as it keeps a number's range (*Value ranges*). A List,
+Vector, Set or Map value holds something when it is of a non-empty type,
+a literal that holds something by its shape as above, a read of a
+binding that holds something, a block whose last expression holds
+something, or an `if` with an `else` or a `case` whose every branch that
+finishes holds something. With `names = ["a", "b"]`, `names` and
+`[..names]` pass where a `NonEmptyList<String>` is expected, with nothing
+run when the program does; `names` is still a `List<String>` wherever
+else it is read, as `x = 3` is an Int. An unannotated `once` whose value
+holds something is the non-empty subtype: `once words = ["a"]` is a
+`NonEmptyList<String>` in every file that reads it. A binding with a type
+written, a parameter and a field hold what their type states, and a
+value a function computes holds what its result type states:
+`Iter.to_list(xs)` is a `List`, and `NonEmptyList.push(xs, y)` a
+`NonEmptyList`. With `flag` a Bool, `if flag then ["a"] else []` may be
+empty.
+
+```nomi
+once words = ["nomi", "pipeline"]
+
+fn first_word(xs: NonEmptyList<String>) -> String
+    NonEmptyList.first(xs)
+end
+
+fn main()
+    local = ["map", "filter"]
+    both = [..local, ..words]
+    dbg first_word(words) // "nomi"
+    dbg first_word(local) // "map"
+    dbg first_word(both)  // "map"
+end
+```
+
 Any other value of the base where a subtype is expected, unless a check
-narrowed it (*Narrowing*) or its range proves the rule (*Value ranges*), is an error that names `try_from`: with `n: Int`, `p: Port = n` is
+narrowed it (*Narrowing*), its range proves the rule (*Value ranges*) or
+it holds something (above), is an error that names `try_from`: with `n: Int`, `p: Port = n` is
 `type mismatch: expected Port, got Int` with the help
 ``Port is a subtype of Int; check the value with `Port.try_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not``,
 and `Port(n)` is

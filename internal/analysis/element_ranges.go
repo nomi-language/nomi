@@ -262,7 +262,7 @@ func (c *checker) seedSym(sym *Symbol, ty Type, f *elemFact) {
 	if c.symRanges == nil {
 		c.symRanges = map[*Symbol]famRange{}
 	}
-	c.symRanges[sym] = famRange{f.fam, r}
+	c.symRanges[sym] = famRange{fam: f.fam, r: r}
 }
 
 // seedPattern gives the names a parameter's pattern binds their parts of
