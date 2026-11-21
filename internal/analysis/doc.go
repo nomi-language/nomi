@@ -399,22 +399,23 @@
 // `Task.spawn` and `Task.spawn_all` (structured concurrency),
 // `Supervisor.new` (boot scope) and the std functions an endless
 // iterator reaches (infinite_iter.go). stdFuncNamed answers for an
-// interface's function as for a `fn`, so a `Struct.update` patch's update
-// positions are `Struct.update`'s by its declaration. StdRuleFuncs lists
-// the functions those rules name, and TestStdRuleFuncsAreDeclared holds
-// each to one std declares. A rule keyed on the std type a call is
+// interface's function as for a `fn`: a `Struct.update` patch's update
+// positions are `Struct.update`'s by its declaration, and the release
+// rules' `Release.release` and `Commit.commit` are theirs. StdRuleFuncs
+// lists the functions those rules name, and TestStdRuleFuncsAreDeclared
+// holds each to one std declares. A rule keyed on the std type a call is
 // qualified with reads the declaration the qualifier names (qualifierOf),
 // not its spelling: the value ranges of Int's, Decimal's and Duration's
 // functions and of the collections' counts (callRange), and the hints for
-// `Route.to` and `Set.add`. A rule about a checked type asks whether it is std's by
-// its nominal identity (isStdType: origin and name, or a type the checker
-// builds for it with no declaration at hand), never by its name alone: a
-// `?` over a Result, a Maybe's payload, a Bool, a Vector, Iter, Set,
-// Range, `Localize` or `Fragment`. A prelude type's name is reserved in a
-// program's files, but `Localize` is not: a program's own interface of
-// that name is no phrase placeholder's. StdRuleTypes lists the types both
-// kinds of rule name, and TestStdRuleTypesAreDeclared holds each to one
-// std declares.
+// `Route.to` and `Set.add`. A rule about a checked type asks whether it is
+// std's by its nominal identity (isStdType: origin and name, or a type the
+// checker builds for it with no declaration at hand), never by its name
+// alone: a `?` over a Result, a Maybe's payload, a Bool, a Vector, Iter,
+// Set, Range, `Localize` or `Fragment`. A prelude type's name is reserved
+// in a program's files, but `Localize` is not: a program's own interface
+// of that name is no phrase placeholder's. StdRuleTypes lists the types
+// both kinds of rule name, and TestStdRuleTypesAreDeclared holds each to
+// one std declares.
 // A call of an interface's function whose receiver's type is known where
 // it is checked names the impl block it reaches (Callee.Impl,
 // impl_reached.go) and the function that runs there: the block's `fn`, a
@@ -838,7 +839,16 @@
 // it. So that another file can read those bodies, a file's interface keeps
 // the bodies of its `impl Release` and `impl Commit` blocks (stripBodies in
 // interface.go), as it keeps interface defaults; every other body is
-// stripped.
+// stripped. A kept body is not checked, so no reference names its call's
+// function, and a call of the type's usual release or commit is
+// recognized by that function's name (resourceKind.releases, commits).
+// A call of the protocol's own function is recognized by the declaration
+// the callee names: `Release.release` and `Commit.commit` by their
+// identity (StdFuncOf), and `Writer.commit` as the impl's function, so a
+// program's own `commit` or `release` is neither. A return leaves by
+// failing when its value is std's `Err(...)` or `None` by the variant the
+// checker resolved (isFailureValue, variantAt), so `Fail(e)` under an
+// import of `Err as Fail` fails and a program enum's `Err` does not.
 //
 // collectAcquisitions walks the body for bindings whose name has a Release
 // type and whose value, without its `?`, `!` and parentheses, is an

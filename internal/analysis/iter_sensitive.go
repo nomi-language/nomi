@@ -56,10 +56,10 @@ func iterOwnerFunc(name string) StdFunc {
 
 // StdRuleFuncs is every std function a checker rule recognizes a call of
 // by its identity (iterCallbackSlots, `Iter.loop`, `Iter.is_empty`,
-// stdStructUpdate), for the test that holds each to a declaration std
-// makes.
+// stdStructUpdate, stdReleaseFunc, stdCommitFunc), for the test that holds
+// each to a declaration std makes.
 func StdRuleFuncs() []StdFunc {
-	out := []StdFunc{iterOwnerFunc("loop"), iterOwnerFunc("is_empty"), stdStructUpdate}
+	out := []StdFunc{iterOwnerFunc("loop"), iterOwnerFunc("is_empty"), stdStructUpdate, stdReleaseFunc, stdCommitFunc}
 	for f := range iterCallbackSlots {
 		out = append(out, f)
 	}

@@ -68,16 +68,58 @@ func isResourceImpl(n *ast.ImplBlock) bool {
 	return false
 }
 
+// stdReleaseFunc and stdCommitFunc are std's `Release.release` and
+// `Commit.commit`, which a call of releases or commits a value of any type
+// that implements them.
+var (
+	stdReleaseFunc = StdFunc{Module: "std/resources", Owner: "Release", Name: "release"}
+	stdCommitFunc  = StdFunc{Module: "std/resources", Owner: "Commit", Name: "commit"}
+)
+
 // resourceKind is what the rules need of a Release type: the call its
 // `release` makes, written as a caller writes it (`Writer.discard`), and,
-// for a Commit type, the call its `commit` makes (`Writer.close`). The
-// names are each call's own function name, which a deferred call or a
-// commit is recognized by.
+// for a Commit type, the call its `commit` makes (`Writer.close`).
+// releaseFn and commitFn are each call's own function name, "" for an impl
+// whose body is not one call, and releaseImpl and commitImpl the impl's
+// functions (resourceImplFunc). A deferred call or a commit is recognized
+// by them (releases, commits).
 type resourceKind struct {
-	release   string
-	releaseFn string
-	commit    string
-	commitFn  string
+	release     string
+	releaseFn   string
+	releaseImpl *ast.FuncDef
+	commit      string
+	commitFn    string
+	commitImpl  *ast.FuncDef
+}
+
+// releases reports whether call is a release of a value of k's type: a
+// call of the function its impl's `release` calls, by that function's
+// name, or of the protocol's own function, `Release.release` or the type's
+// impl of it, by the declaration the callee names (callsProtocol).
+func (k *resourceKind) releases(fa *FileAnalysis, call *ast.Call) bool {
+	return k.releaseFn != "" && calleeName(call) == k.releaseFn || fa.callsProtocol(call, stdReleaseFunc, k.releaseImpl)
+}
+
+// commits is releases for k's commit; false for a type that is no Commit.
+func (k *resourceKind) commits(fa *FileAnalysis, call *ast.Call) bool {
+	if k.commit == "" {
+		return false
+	}
+	return k.commitFn != "" && calleeName(call) == k.commitFn || fa.callsProtocol(call, stdCommitFunc, k.commitImpl)
+}
+
+// callsProtocol reports whether call's callee is std's protocol function
+// iface (`Release.release`, `Commit.commit`) or impl, a type's impl of it
+// (`Writer.commit`), by the declaration the checker resolved the callee's
+// name to (calleeDeclSymbol, stdFuncNamed): through an alias of the type
+// or the interface too, and never a program function of the same name.
+func (fa *FileAnalysis) callsProtocol(call *ast.Call, iface StdFunc, impl *ast.FuncDef) bool {
+	if impl != nil {
+		if sym := fa.calleeDeclSymbol(call.Func); sym != nil && sym.Node == ast.Node(impl) {
+			return true
+		}
+	}
+	return fa.stdFuncNamed(call.Func) == iface
 }
 
 // resourceKindOf is ty's resourceKind, or nil when ty implements no
@@ -109,9 +151,10 @@ func (c *checker) resourceKindOf(ty Type) *resourceKind {
 		c.resourceKinds[key] = nil
 		return nil
 	}
-	k := &resourceKind{}
+	k := &resourceKind{releaseImpl: release}
 	k.release, k.releaseFn = c.resourceCall(release, name, origin, "release")
 	if commit := c.resourceImplFunc(name, origin, "Commit", "commit"); commit != nil {
+		k.commitImpl = commit
 		k.commit, k.commitFn = c.resourceCall(commit, name, origin, "commit")
 	}
 	c.resourceKinds[key] = k
@@ -123,11 +166,12 @@ func (c *checker) resourceKindOf(ty Type) *resourceKind {
 // { Writer.discard(w) }` gives `Writer.discard` and `discard`. A function
 // called by its bare name is qualified by its module, as a caller outside
 // it writes it (`sql.close_quietly`). A body that is not one call gives the
-// interface function itself (`Writer.release`).
+// interface function itself (`Writer.release`) and no function name: the
+// release is then fd itself.
 func (c *checker) resourceCall(fd *ast.FuncDef, name, origin, method string) (string, string) {
 	fallback := typeNameHead(name) + "." + method
 	if fd.Body == nil || len(fd.Body.Stmts) != 1 {
-		return fallback, method
+		return fallback, ""
 	}
 	stmt := fd.Body.Stmts[0]
 	if es, ok := stmt.(*ast.ExprStmt); ok {
@@ -135,7 +179,7 @@ func (c *checker) resourceCall(fd *ast.FuncDef, name, origin, method string) (st
 	}
 	call, ok := stmt.(*ast.Call)
 	if !ok {
-		return fallback, method
+		return fallback, ""
 	}
 	switch f := call.Func.(type) {
 	case *ast.FieldAccess:
@@ -148,7 +192,7 @@ func (c *checker) resourceCall(fd *ast.FuncDef, name, origin, method string) (st
 		}
 		return strings.TrimSuffix(path.Base(origin), ".nomi") + "." + f.Name, f.Name
 	}
-	return fallback, method
+	return fallback, ""
 }
 
 // resourceImplFunc is the function method of the impl of iface for the type
@@ -629,7 +673,8 @@ func (a *acquisition) scopeNodes() []ast.Node {
 // exit; a `defer on error` only on an error exit, so a value it covers must
 // also be handed on.
 func (c *checker) checkAcquisition(rb *releaseBody, a *acquisition) {
-	deferAt, deferFn, errDeferAt := -1, "", -1
+	deferAt, errDeferAt := -1, -1
+	var deferCall *ast.Call
 	if a.block != nil {
 		for i := a.index + 1; i < len(a.block.Stmts); i++ {
 			d, ok := a.block.Stmts[i].(*ast.Defer)
@@ -646,7 +691,7 @@ func (c *checker) checkAcquisition(rb *releaseBody, a *acquisition) {
 				}
 				continue
 			}
-			deferAt, deferFn = i, calleeName(call)
+			deferAt, deferCall = i, call
 			break
 		}
 	}
@@ -676,7 +721,7 @@ func (c *checker) checkAcquisition(rb *releaseBody, a *acquisition) {
 		return
 	}
 	c.checkErrorExits(rb, a, deferAt, true)
-	if a.kind.commit == "" || (deferFn != a.kind.releaseFn && deferFn != "release") {
+	if a.kind.commit == "" || !a.kind.releases(c.fa, deferCall) {
 		// A deferred release that is not the discarding one (a writer's
 		// `close_quietly`) commits as it releases.
 		return
@@ -705,7 +750,7 @@ func (c *checker) checkErrorExits(rb *releaseBody, a *acquisition, releaseAt int
 		if c.handsOnIn(n, a.sym) || (i == len(nodes)-1 && releaseAt < 0 && c.yields(n, a.sym)) {
 			return
 		}
-		line, col, what := firstErrorExit(n)
+		line, col, what := c.firstErrorExit(n)
 		if line == 0 {
 			continue
 		}
@@ -735,7 +780,7 @@ func (c *checker) checkErrorExits(rb *releaseBody, a *acquisition, releaseAt int
 // firstErrorExit is the position of the first `?` or `return` of `Err` or
 // `None` in n outside a lambda or a nested function, and what it does as
 // the leak message words it.
-func firstErrorExit(n ast.Node) (int, int, string) {
+func (c *checker) firstErrorExit(n ast.Node) (int, int, string) {
 	line, col, what := 0, 0, ""
 	ast.Inspect(n, func(m ast.Node) bool {
 		if line != 0 {
@@ -747,7 +792,7 @@ func firstErrorExit(n ast.Node) (int, int, string) {
 		case *ast.TryOp:
 			line, col, what = v.Line, v.Col, "this `?` returns an error"
 		case *ast.Return:
-			if isFailureValue(v) {
+			if c.isFailureValue(v) {
 				line, col, what = v.Line, v.Col, "this `return` runs"
 			}
 		}
@@ -1176,7 +1221,7 @@ func (f *pathFlow) returnAt(e ast.Node, stmt ast.Node) {
 	if f.handOn && f.carries(e) {
 		f.settled = true
 	}
-	if !isFailureValue(e) && !f.settled {
+	if !f.c.isFailureValue(e) && !f.settled {
 		line, col := stmtStart(e)
 		if span := stmtSpan(e); !span.IsZero() {
 			line, col = span.StartLine, span.StartCol
@@ -1231,28 +1276,45 @@ func (f *pathFlow) miss(m pathMiss) {
 	f.misses = append(f.misses, m)
 }
 
-// isFailureValue reports whether e is an `Err(...)` or a `None`, a return
-// that leaves by failing.
-func isFailureValue(e ast.Node) bool {
+// isFailureValue reports whether e is std's `Err(...)` or `None`, a
+// return that leaves by failing: the variant the checker resolved its name
+// to (variantAt), of std's Result or Maybe, however it is written
+// (`Result.Err(e)`, `.None`, `Fail(e)` under `import
+// std::results.Result.{Err as Fail}`), and never a program enum's variant
+// of the same name.
+func (c *checker) isFailureValue(e ast.Node) bool {
 	switch v := e.(type) {
 	case *ast.Return:
-		return v.Value != nil && isFailureValue(v.Value)
+		return v.Value != nil && c.isFailureValue(v.Value)
 	case *ast.ExprStmt:
-		return isFailureValue(v.Expr)
+		return c.isFailureValue(v.Expr)
 	case *ast.GroupedExpr:
-		return isFailureValue(v.Expr)
+		return c.isFailureValue(v.Expr)
 	case *ast.Call:
-		return calleeName(v) == "Err"
-	case *ast.Ident:
-		return v.Name == "None"
-	case *ast.TypeIdent:
-		return v.Name == "None"
-	case *ast.DotVariant:
-		return v.Name == "None"
-	case *ast.FieldAccess:
-		return v.Field != nil && v.Field.Name == "None"
+		et, name := c.fa.variantAt(v.Func)
+		return name == "Err" && isStdType(et, stdResultType)
 	}
-	return false
+	et, name := c.fa.variantAt(e)
+	return name == "None" && isStdType(et, stdMaybeType)
+}
+
+// variantAt is the enum and the declared name of the variant the checker
+// resolved n's name to (`Err`, `Result.Err`, `.Err`, an alias imported
+// for it); nil and "" when n names no variant.
+func (fa *FileAnalysis) variantAt(n ast.Node) (*EnumType, string) {
+	pos, named := calleeKey(n)
+	if !named {
+		return nil, ""
+	}
+	ref := fa.References[pos]
+	if ref == nil {
+		return nil, ""
+	}
+	sym := resolveRef(ref)
+	if sym.Kind != SymbolEnumVariant {
+		return nil, ""
+	}
+	return variantEnum(sym.Type), sym.Name
 }
 
 // node follows n, which does not end the body unless it holds a return.
@@ -1363,12 +1425,13 @@ func (f *pathFlow) inner(b *ast.Block) {
 // commit, or `commit` itself), or its release called outright, which
 // discards on purpose. Either way the path has decided what to keep.
 func (f *pathFlow) isCommit(call *ast.Call) bool {
-	return f.settles(calleeName(call)) && f.c.callTakes(call, f.a.sym)
+	return f.settles(call) && f.c.callTakes(call, f.a.sym)
 }
 
-func (f *pathFlow) settles(name string) bool {
-	k := f.a.kind
-	return name == k.commitFn || name == "commit" || name == k.releaseFn || name == "release"
+// settles reports whether call commits or releases a value of the path's
+// kind (resourceKind.commits, releases).
+func (f *pathFlow) settles(call *ast.Call) bool {
+	return f.a.kind.commits(f.c.fa, call) || f.a.kind.releases(f.c.fa, call)
 }
 
 // isCommitPipe reports whether b is `w |> Writer.close()`, or a pipe into
@@ -1381,7 +1444,7 @@ func (f *pathFlow) isCommitPipe(b *ast.Binary) bool {
 	if !ok {
 		return false
 	}
-	return f.settles(calleeName(call))
+	return f.settles(call)
 }
 
 func (f *pathFlow) containsCommit(n ast.Node) bool {
