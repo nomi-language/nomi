@@ -2207,16 +2207,16 @@ fn send(
 
     (kind, data, input) = case request.body
         .Empty ->
-            (0, String.to_bytes(""), Reader.from_bytes(String.to_bytes("")))
+            (0, String.to_bytes(""), None)
 
         .Stream(r) ->
-            (2, String.to_bytes(""), r)
+            (2, String.to_bytes(""), Some(r))
 
         .Produce(_) ->
             return Err(Error.InvalidRequest{reason: "a request body cannot be Body.Produce"})
 
         other ->
-            (1, Body.bytes_of(other), Reader.from_bytes(String.to_bytes("")))
+            (1, Body.bytes_of(other), None)
     end
 
     http_host.send(
@@ -2233,11 +2233,7 @@ fn send(
         flat(request.trailers),
         stream,
         Maybe.with_default(max_body, -1),
-        case request.trace
-            Some(t) -> t.handle
-            None    -> http_host.new_tracer()
-        end,
-        Maybe.is_some(request.trace),
+        Maybe.map(request.trace, fn t -> t.handle),
     )
     |> Result.map_err(Error.from_parts)
 end

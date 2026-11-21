@@ -111,8 +111,8 @@ const ClassFiles = stdlibbindings.ClassFiles
 // ClassProcesses is the class of a function that starts a program.
 const ClassProcesses = stdlibbindings.ClassProcesses
 
-// ClassNetwork is the class of a function that reaches the network as an
-// HTTP client.
+// ClassNetwork is the class of a function that makes an HTTP client, the
+// handle a program sends network requests through.
 const ClassNetwork = stdlibbindings.ClassNetwork
 
 // ClassConnect is the class of a function that opens a connection or asks

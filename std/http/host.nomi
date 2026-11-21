@@ -66,11 +66,14 @@ pub host fn default_client() -> Client
 /// Closes the client's idle connections.
 pub host fn close_idle(client: Client) -> Unit
 
-/// Sends one request. `headers` and `trailers` alternate name and value;
-/// `body_kind` is 0 for none, 1 for `data`, 2 for `input`; a negative
-/// `content_length` is unknown. With `stream` the body stays open; without
-/// it the body is read whole, refused past `max_body` bytes unless that is
-/// negative. An `Err` is an `http.Error` variant's name and its fields.
+/// Sends one request through `client`, a handle the caller made, so a
+/// call makes nothing of its own. `headers` and `trailers` alternate name
+/// and value; `body_kind` is 0 for none, 1 for `data`, 2 for `input`,
+/// which is `None` for the others; a negative `content_length` is
+/// unknown. With `stream` the body stays open; without it the body is
+/// read whole, refused past `max_body` bytes unless that is negative.
+/// `tracer` records the request's events when it is given. An `Err` is an
+/// `http.Error` variant's name and its fields.
 pub host fn send(
     client:         Client,
     method:         String,
@@ -78,15 +81,14 @@ pub host fn send(
     headers:        List<String>,
     body_kind:      Int,
     data:           Bytes,
-    input:          Reader,
+    input:          Maybe<Reader>,
     content_length: Int,
     host:           String,
     close:          Bool,
     trailers:       List<String>,
     stream:         Bool,
     max_body:       Int,
-    tracer:         Handle,
-    traced:         Bool,
+    tracer:         Maybe<Handle>,
 ) -> Result<Exchange, List<String>>
 
 pub host fn status(exchange: Exchange) -> Int

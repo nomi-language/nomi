@@ -1,6 +1,7 @@
 package vmhost
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -103,6 +104,48 @@ end
 		"keep/keep.nomi:20:14: help: reached from `main`; `main` calls `save`; `save` calls `put` through an interface, and any implementation of it counts, including `Sink.put for Disk`\n" +
 		"keep/keep.nomi:20:14: help: add \"std::fs\" to \"keep\" under [effects.deps.modules] in nomi.toml, or remove the call\n" +
 		"app/main.nomi:7:14: note: your code has the effect std::fs in keep here: `main` calls `save`"
+	if got != want {
+		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// Making a client is the network effect, named where the client is made;
+// sending through one already made adds no name. A dependency handed the
+// app's client fetches with an empty entry, and one that makes its own
+// client is refused at the making.
+func TestEffectHandles_AClientIsAHandle(t *testing.T) {
+	main := `import
+    std::http.Client
+    std::io
+    std::url.Url
+    keep
+end
+
+fn main()
+    io.print(keep.status(Client.new(), Url"https://example.com/"))
+end
+`
+	status := func(client string) string {
+		return `import
+    std::http.Client
+    std::url.Url
+end
+
+pub fn status(client: Client, url: Url) -> String
+    case Client.get(` + client + `, url)
+        Ok(r) -> "${r.status}"
+        Err(_) -> "offline"
+    end
+end
+`
+	}
+	std := `["std::io", "std::http"]`
+	checkedRootsPass(t, "app/main.nomi", handleFiles(std, main, status("client")))
+	got, _ := effectDiagnostics(t, "app/main.nomi", handleFiles(std, main, strings.Replace(status("Client.new()"), "(client: Client,", "(_client: Client,", 1)))
+	want := "keep/keep.nomi:7:21: keep has the effect std::http, and its entry under [effects.deps.modules] allows it no effects\n" +
+		"keep/keep.nomi:7:21: help: reached from `main`; `main` calls `status`\n" +
+		"keep/keep.nomi:7:21: help: add \"std::http\" to \"keep\" under [effects.deps.modules] in nomi.toml, or remove the call\n" +
+		"app/main.nomi:9:14: note: your code has the effect std::http in keep here: `main` calls `status`"
 	if got != want {
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
 	}
