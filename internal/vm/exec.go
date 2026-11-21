@@ -75,6 +75,9 @@ type regStack struct {
 	nf     int
 	// hw is the most records in use since the stack was last parked.
 	hw int
+	// hostViews are, by call depth, the machine an intrinsic called at that
+	// depth on this stack was last handed (boundAt).
+	hostViews []hostView
 	// thread is the debugger's record of the goroutine using this stack, on
 	// a debug machine. See debug.go.
 	thread *thread
@@ -177,8 +180,9 @@ func putStack(s *regStack) {
 	for _, fr := range s.frames[:s.hw] {
 		// The references that would keep a program reachable; newFrame
 		// clears the rest on reuse.
-		fr.c, fr.fn, fr.runtime, fr.hostView, fr.hostViewOf = nil, nil, nil, nil, nil
+		fr.c, fr.fn, fr.runtime = nil, nil, nil
 	}
+	clear(s.hostViews)
 	s.rr, s.rty, s.nf, s.hw = nil, nil, 0, 0
 	clear(s.rpb)
 	clear(s.rpr)
@@ -303,14 +307,9 @@ type frame struct {
 	// they are the view's, as opInline set them, and viewOwned holds the
 	// mask of each code around it, by the view's level.
 	owned uint64
-	// hostView is the machine an intrinsic called from this record was
-	// last handed, made from hostViewOf (boundAt). It outlives the
-	// activation, so the next one at this level reuses it when it would
-	// be the same.
-	hostView, hostViewOf *Machine
 	// hargs is the scratch slice opHost passes a host its operands in,
 	// grown to the most any crossing from this record has taken and
-	// cleared after each call. It outlives the activation, as hostView does.
+	// cleared after each call. It outlives the activation.
 	hargs []any
 	// level is this record's index in its stack's frames.
 	level int

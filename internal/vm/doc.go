@@ -239,7 +239,9 @@
 // reads off its activation (a temporary's register through code.locs, the
 // function a handler names, a site's position and fault edge, the mask of
 // parameters it owns) is the view's while it runs, so a handler runs over
-// it as over the callee's own code. opInline and the view's return do what
+// it as over the callee's own code, and an intrinsic it calls is handed
+// the machine its stack keeps for the view's depth, as the callee's
+// activation would be (Machine.boundAt). opInline and the view's return do what
 // a call's entry and exit do: the call depth counts the view, the fuel a
 // limit watches is burnt and a stopping frame checked at the entry, the
 // moves an opCallO would make hand the view its owned parameters
