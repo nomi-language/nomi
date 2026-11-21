@@ -527,7 +527,16 @@
 // (True's or False's marker that `Bool.False(x)` binds); by any other impl, a call of the one the
 // record names (`implEquality`: the program's item, derived or written,
 // else std's function planned as the operator's call). The kind chooses
-// only the IR shape of a comparison by shape. An `==` the builder writes
+// only the IR shape of a comparison by shape. A part the builder compares
+// itself there, a tuple's slot or a distinct's inner value
+// (`structuralEqual`), is compared by the checker's record of
+// `Equatable.equal` at the part's checker type (`partEqualBody`, through
+// `recordedIfaceFnOf`, the resolution a comparator and a nested Debug
+// body read): a program's written impl is called, and a part the record
+// answers by shape, by dispatch, by a `machineImpls` row, by a derived
+// impl or by std's own impl is compared by its shape, as rt.Equal
+// compares a part inside a container, through the written bodies the
+// key table names (`irRecordKeyImpls`, vm/keys.go). An `==` the builder writes
 // for a call (`Maybe.equal(a, b)`, `Equatable.equal(a, b)`) carries the
 // call's record (`carryUse`).
 //
@@ -618,9 +627,11 @@
 // compare (Decimal's) becomes a value through a forwarding body
 // (`irHostForward`). An element with no checker type where the
 // comparator is asked for has no record to read, and its comparator is
-// chosen by its kind; under substVerify `noteComparator` counts those by
-// distinct site, and TestIRGolden_RecordsMatchTheVM holds the count to
-// `maxComparatorSites`, a count that only goes down.
+// chosen by its kind. Under substVerify `noteElemImpl` counts, by
+// distinct site, each comparator and each part's equality chosen with no
+// checker type or with a record its instance leaves unresolved, and
+// TestIRGolden_RecordsMatchTheVM holds the counts to `maxElemImplSites`,
+// counts that only go down.
 //
 // A rendering of a container, a tuple or a record (`dbg`, `Debug.inspect`,
 // `io.debug`) names the Debug body of each nested declared part for rt's

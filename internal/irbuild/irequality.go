@@ -27,7 +27,9 @@ package irbuild
 // tuple slot by slot, because `ir.Compare` admits neither shape and the
 // VM's executor is not this package's to widen: structural equality on
 // two distincts of one static type is its inner values' equality, and on
-// two tuples it is every slot's.
+// two tuples it is every slot's. Each such part is compared as the
+// checker's record at its type says (partEqualBody): a written impl by a
+// call of it, any other by its shape.
 
 import (
 	"slices"
@@ -174,8 +176,19 @@ func (bl *irScalarBuilder) equalityNegate(t *ast.Binary, op ir.CompareOp, eq ir.
 // checker type st, built from the shapes `ir.Compare` admits: a distinct
 // through its inner value and a tuple slot by slot, joined by `and`. Every
 // operand is already a value, so the short circuit changes nothing
-// observable.
+// observable. A part whose record names a written impl is compared by a
+// call of it (partEqualBody); the kind chooses only the shape every other
+// part is compared by.
 func (bl *irScalarBuilder) structuralEqual(t *ast.Binary, lhs, rhs ir.Temp, k kind, st analysis.Type) (ir.Temp, bool) {
+	if sym, written, ok := bl.partEqualBody(t, k, st); written {
+		if !ok {
+			return ir.NoTemp, false
+		}
+		call := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), sym, lhs, rhs)
+		bl.b.Append(call)
+		bl.side(call.Dst(), irScalarSide{k: kindBool})
+		return call.Dst(), true
+	}
 	switch {
 	case k == kindInt || k == kindFloat || k == kindString || k == kindBool:
 		return bl.equalityCompare(t, ir.OpEq, irParamShape(k), lhs, rhs), true
@@ -200,31 +213,11 @@ func (bl *irScalarBuilder) structuralEqual(t *ast.Binary, lhs, rhs ir.Temp, k ki
 		// routes say.
 		return bl.equalityCompare(t, ir.OpEq, ir.ValContainer, lhs, rhs), true
 	case k.tag == tagNamed && irRetainedMarker(k.def):
-		// A marker has one value, so a marker slot is equal unless a
-		// written Equatable impl says otherwise: the one the checker's
-		// record of `Equatable.equal` at the slot's type names
-		// (recordedIfaceFnAt). A record that answers by shape, by a
-		// derived impl or by std's own impl compares the one value as
-		// equal, and a slot the record does not answer declines.
-		r := bl.recordedIfaceFnAt(stdEquatable, "equal", k, st, []kind{k, k}, kindBool)
-		var sym *ir.Symbol
-		switch {
-		case r.synth || r.structural || r.std != nil:
-			c := ir.NewBool(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), true)
-			bl.b.Append(c)
-			bl.side(c.Dst(), irScalarSide{k: kindBool})
-			return c.Dst(), true
-		case r.local != nil:
-			sym = bl.g.irImplSym(r.local)
-		case r.sym != nil:
-			sym = r.sym
-		default:
-			return ir.NoTemp, false
-		}
-		call := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), sym, lhs, rhs)
-		bl.b.Append(call)
-		bl.side(call.Dst(), irScalarSide{k: kindBool})
-		return call.Dst(), true
+		// A marker has one value, so a marker slot is equal.
+		c := ir.NewBool(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), true)
+		bl.b.Append(c)
+		bl.side(c.Dst(), irScalarSide{k: kindBool})
+		return c.Dst(), true
 	case irRetainedRecordKind(k):
 		return bl.equalityCompare(t, ir.OpEq, ir.ValStruct, lhs, rhs), true
 	case k.tag == tagNamed && irRetainedStructKind(k.def) && irParamShape(k) == ir.ValStruct:
@@ -236,7 +229,7 @@ func (bl *irScalarBuilder) structuralEqual(t *ast.Binary, lhs, rhs ir.Temp, k ki
 		r := bl.distinctProjection(t, rhs, k, false, "irequality.go structuralEqual")
 		var inner analysis.Type
 		if dt, ok := analysis.ResolveTypeVar(st).(*analysis.DistinctType); ok {
-			inner = dt.Inner
+			inner = analysis.DistinctInner(dt)
 		}
 		return bl.structuralEqual(t, l, r, k.def.inner, inner)
 	case irRetainedTupleKind(k):
@@ -257,6 +250,41 @@ func (bl *irScalarBuilder) structuralEqual(t *ast.Binary, lhs, rhs ir.Temp, k ki
 		return acc, true
 	}
 	return ir.NoTemp, false
+}
+
+// partEqualBody is the Equatable body a part of kind k and checker type
+// st, compared inside the comparison t, is compared by: the program's
+// written impl the checker's record of `Equatable.equal` at st names
+// (recordedIfaceFnOf, the resolution a comparator and a nested Debug body
+// read), which the builder calls. written is false where the record
+// answers by shape or by dispatch, by an impl machineImpls lists, by a
+// derived impl, which compares each part by its own record as a
+// comparison by shape does, or by std's own impl, which the machine
+// computes (Decimal's `host fn` is rt's equality, and rt reaches std's
+// written impls of its records through the key table, irRecordStdKey):
+// the part is then compared by its shape. ok is false for a written impl
+// the builder cannot call. A part with no checker type, or with a record
+// its instance leaves unresolved, is compared by its shape and counted
+// (noteElemImpl).
+func (bl *irScalarBuilder) partEqualBody(t *ast.Binary, k kind, st analysis.Type) (sym *ir.Symbol, written, ok bool) {
+	var c analysis.Callee
+	if st != nil {
+		c = bl.g.stdIfaceCallRecord(stdEquatable, "equal", 2, st).Callee
+	}
+	bl.noteElemImpl(t, "a part's equality", st, c.Form)
+	if c.Form != analysis.OperatorByImpl || bl.g.machineRouteOf(operatorUseOfCall(stdEquatable, c, st)) != routeUnset {
+		return nil, false, true
+	}
+	r := bl.recordedIfaceFnOf(c, stdEquatable, "equal", k, st, []kind{k, k}, kindBool)
+	switch {
+	case r.synth || r.structural || r.std != nil || r.template != nil:
+		return nil, false, true
+	case r.local != nil:
+		return bl.g.irImplSym(r.local), true, true
+	case r.sym != nil:
+		return r.sym, true, true
+	}
+	return nil, true, false
 }
 
 // equalityAnd joins two computed Bool answers with the shared short circuit.

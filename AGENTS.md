@@ -249,9 +249,11 @@ corpus by default and every input under the variable
   `TestIRGolden_RecordsMatchTheVM`
   (`internal/irbuild/operatorform_ratchet_test.go`).
 - Every comparator a sort, a Range or a tuple orders by is chosen from
-  the checker's record of `Comparable.compare`, and the distinct sites
-  of an element with no checker type, chosen by kind, only go down:
-  `noteComparator`, `NOMI_SUBST_VERIFY=1`, `maxComparatorSites`, checked
+  the checker's record of `Comparable.compare`, and every tuple slot's
+  and distinct's inner equality from the record of `Equatable.equal` at
+  the part's type; the distinct sites of an element with no checker type
+  or an unresolved per-instance record, chosen by kind, only go down:
+  `noteElemImpl`, `NOMI_SUBST_VERIFY=1`, `maxElemImplSites`, checked
   by `TestIRGolden_RecordsMatchTheVM`
   (`internal/irbuild/comparatorform_ratchet_test.go`).
 - Every Debug body a rendering names for a nested part is chosen from the
