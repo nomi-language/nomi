@@ -1,5 +1,4 @@
 import { codeToHast } from "shiki";
-import { fileLanguage, splitFiles } from "./highlight.mjs";
 
 function textContent(node) {
   if (!node) return "";
@@ -205,31 +204,6 @@ function goModBlock(code) {
   return chipped("nomi-tour nomi-code-gomod", "gomod", children);
 }
 
-// A multi-file ```nomi-run block's Go files (`// FILE: urltools.go`), which
-// its editor shows read-only: the tour links that Go ahead of time
-// (internal/tourgo). Shiki highlights each here, at build time, into a hidden
-// span inside the block's <pre> named by the file, which tour-client.mjs
-// moves into the file's tab. The text is the file as its tab holds it
-// (splitFiles).
-async function goFileSpans(source) {
-  const spans = [];
-  for (const { name, body: code } of (splitFiles(source) ?? []).filter((f) => fileLanguage(f.name) === "go")) {
-    const root = await codeToHast(code, {
-      lang: "go",
-      themes: { light: "one-light", dark: "one-dark-pro" },
-    });
-    const pre = root.children?.find((node) => node.type === "element" && node.tagName === "pre");
-    const codeNode = pre?.children?.find((node) => node.type === "element" && node.tagName === "code");
-    spans.push({
-      type: "element",
-      tagName: "span",
-      properties: { hidden: true, dataNomiFile: name },
-      children: codeNode?.children || [],
-    });
-  }
-  return spans;
-}
-
 function chipped(preClass, chip, children) {
   return {
     type: "element",
@@ -261,7 +235,6 @@ function recordedOutput(parent, index) {
 export default function rehypeShiki() {
   return async function transform(tree) {
     const edits = [];
-    const goFiles = [];
     const recorded = [];
 
     function visit(node, parent) {
@@ -377,9 +350,6 @@ export default function rehypeShiki() {
                 recorded.push({ pre: child, text: recordedOutput(node, i) ?? "" });
               }
             }
-            if (hasClass(code, "language-nomi-run")) {
-              goFiles.push({ pre: child, source: textContent(code) });
-            }
           }
         }
         visit(child, node);
@@ -389,9 +359,6 @@ export default function rehypeShiki() {
     visit(tree, null);
     for (const edit of edits) {
       edit.parent.children[edit.index] = await highlight(edit.code, SHIKI_LANGS[edit.fence]);
-    }
-    for (const { pre, source } of goFiles) {
-      pre.children.push(...(await goFileSpans(source)));
     }
     for (const { pre, text } of recorded) {
       pre.children.push({

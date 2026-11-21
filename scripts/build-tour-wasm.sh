@@ -42,11 +42,6 @@ echo "==> nomi wasm"
 # (github.com/nomi-language/nomi/...), and the bytes no longer depend on where
 # the checkout lives.
 #
-# GOWORK too, also matched by the rebuild: the tour links the modules under
-# lib/ its blocks import, which the compiler's go.mod does not require,
-# through the workspace internal/tourgo/tour.work (internal/tourgo/doc.go,
-# "Modules the tour links").
-#
 # The std bundle too, also matched by the rebuild: the wasm embeds the
 # stdlib's lowering (internal/irbuild/stdbundle.go), its interfaces and
 # facts (std/shared.go) and its base modules' state (std/state.go), so a
@@ -59,7 +54,7 @@ echo "==> nomi wasm"
 BUNDLE_DIR="$(mktemp -d)"
 trap 'rm -rf "$BUNDLE_DIR"' EXIT
 go run -C "$ROOT" ./internal/irbuild/stdbundlegen "$BUNDLE_DIR"
-GOWORK="$ROOT/internal/tourgo/tour.work" GOOS=js GOARCH=wasm go build -C "$ROOT" -trimpath -buildvcs=false \
+GOOS=js GOARCH=wasm go build -C "$ROOT" -trimpath -buildvcs=false \
   -tags nomi_stdbundle -overlay "$BUNDLE_DIR/overlay.json" -o "$OUT/nomi.wasm" ./cmd/nomi-wasm
 # Declare a 1 GiB maximum on the module's memory (Go's linker declares none),
 # so a visitor's program that allocates without bound fails with Go's "out of

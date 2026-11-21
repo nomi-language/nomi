@@ -306,13 +306,13 @@ function isSetupFile(name) {
 
 // projectDir is the directory a block runs in, from the block's root, as
 // vmhost.LoadMarked picks it: "" for a block whose root is its project,
-// else, for a block of sibling projects (no go.mod at its root, and one in
-// two or more top-level directories), the top-level directory of its first
-// file, with a trailing slash ("rates/").
+// else, for a block of sibling projects (no nomi.toml at its root, and one
+// in two or more top-level directories), the top-level directory of its
+// first file, with a trailing slash ("rates/").
 function projectDir(files) {
-  if (files.some((f) => f.name === "go.mod")) return "";
+  if (files.some((f) => f.name === "nomi.toml")) return "";
   const modules = new Set(
-    files.filter((f) => /^[^/]+\/go\.mod$/.test(f.name)).map((f) => f.name.split("/")[0]),
+    files.filter((f) => /^[^/]+\/nomi\.toml$/.test(f.name)).map((f) => f.name.split("/")[0]),
   );
   if (modules.size < 2 || !files[0].name.includes("/")) return "";
   return files[0].name.split("/")[0] + "/";
@@ -327,17 +327,15 @@ function usesTree(files) {
 
 // A file in a live example is editable only when an edit can change what
 // the example prints. readOnlyReason answers why a file is not, the
-// tooltip its lock carries, or "" for an editable file: a Go file (the
-// tour compiles it ahead of time), go.mod and go.sum, a nomi.toml whose
-// only table is [module], and a data file the block's fence marks with a
-// `read-only:<glob>` word (globs, from data-nomi-read-only), whose
-// contents the program never reads. vmhost's TestTourDoctests holds a
+// tooltip its lock carries, or "" for an editable file: go.mod and go.sum,
+// a nomi.toml whose only table is [module], and a data file the block's
+// fence marks with a `read-only:<glob>` word (globs, from
+// data-nomi-read-only), whose contents the program never reads. vmhost's TestTourDoctests holds a
 // marked file to that: a run that reads one fails, and so does a run that
 // never reads a data file left editable.
 function readOnlyReason(file, lang, globs) {
   const base = file.name.slice(file.name.lastIndexOf("/") + 1);
   if (file.base64) return "A binary file; its tab shows only its size";
-  if (lang === "go") return "The tour compiles this Go ahead of time";
   if (base === "go.mod" || base === "go.sum") return "Managed by nomi add and nomi remove";
   if (base === "nomi.toml" && onlyModuleTable(file.body)) {
     return "Only names the module; an edit can't change the output";
@@ -2184,13 +2182,6 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const out = outputPanel("Output");
   widget.append(main, out.panel);
 
-  // The Go files' highlighting, which the build put in the block (one hidden
-  // span per file, rehype-shiki.mjs).
-  const goHighlight = {};
-  for (const span of pre.querySelectorAll("span[data-nomi-file]")) {
-    goHighlight[span.dataset.nomiFile] = span.innerHTML;
-  }
-
   // The block opens on its first file, the one the prose is about, unless
   // that is a setup file (go.mod, nomi.toml), which is never opened first.
   // A block of sibling projects opens on its project's first such file.
@@ -2253,10 +2244,6 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 
   const paint = (p) => {
     p.code = p.ta.value;
-    if (p.lang === "go" && goHighlight[p.file.name] !== undefined) {
-      p.hl.innerHTML = goHighlight[p.file.name];
-      return;
-    }
     if (p.lang !== "nomi") {
       p.hl.innerHTML = renderData(p.lang, p.code, EDITOR_RENDER);
       return;

@@ -293,7 +293,8 @@ type FuncReach struct {
 	// Reached is, for each key of the calls Func can reach, the one the
 	// fewest edges from it.
 	Reached []FuncReached
-	// Sites is where code outside std calls Func, or uses it as a value.
+	// Sites is where code outside std calls Func, uses it as a value, or
+	// reads the `once` it initializes.
 	Sites []ir.Pos
 }
 
@@ -362,12 +363,13 @@ func (o *EffectWalk) Reaches(key func(call int) string) []FuncReach {
 }
 
 // sites is, for each function outside std the walk reached, where code
-// outside std calls it or uses it as a value, in the walk's order.
+// outside std calls it, uses it as a value or, for a `once`'s
+// initializer, reads the once, in the walk's order.
 func (o *EffectWalk) sites() map[*ir.Func][]ir.Pos {
 	sites := map[*ir.Func][]ir.Pos{}
 	for _, f := range o.order {
 		for _, e := range o.edges[f] {
-			if (e.kind == EdgeCall || e.kind == EdgeValue) && e.at != nil && !f.Pos().Stdlib() && !e.to.Pos().Stdlib() {
+			if (e.kind == EdgeCall || e.kind == EdgeValue || e.kind == EdgeOnce) && e.at != nil && !f.Pos().Stdlib() && !e.to.Pos().Stdlib() {
 				sites[e.to] = append(sites[e.to], e.at.Pos())
 			}
 		}
@@ -382,7 +384,8 @@ type FuncUses struct {
 	// Fields is each app field Func reads or replaces, its own body or a
 	// function it can reach, by its name in the app type, sorted.
 	Fields []string
-	// Sites is where code outside std calls Func, or uses it as a value.
+	// Sites is where code outside std calls Func, uses it as a value, or
+	// reads the `once` it initializes.
 	Sites []ir.Pos
 }
 
