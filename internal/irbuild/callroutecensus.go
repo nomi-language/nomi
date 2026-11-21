@@ -27,7 +27,7 @@ const (
 	// qualImplPlan's routes, in the order it tries them.
 	viaByRecord      callRoute = "qualImplPlan 1, recordedCallPlan: the function the record names"
 	viaByDispatch    callRoute = "qualImplPlan 2, dispatchedCallPlan: the interface function the record names"
-	viaConcreteIface callRoute = "qualImplPlan 3, concreteInterfacePlan: the owner's spelling as an interface, the receiver's kind"
+	viaConcreteIface callRoute = "qualImplPlan 3, concreteInterfacePlan: the interface the record names, the receiver's kind"
 	viaForeignIface  callRoute = "qualImplPlan 4, foreignIfacePlan: the impls filed under the owner's key, the operands' kinds"
 	viaImplItem      callRoute = "qualImplPlan 5, implItemPlan: the owner's spelling as a type, its impls"
 	// No program the census runs reaches routes 6, 8 and 9, and other

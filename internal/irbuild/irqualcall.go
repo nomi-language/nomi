@@ -788,8 +788,11 @@ func (bl *irScalarBuilder) checkedBareOperands(t *ast.Call) []kind {
 // qualImplPlan resolves `Owner.method(args)`: from the function the call's
 // record names (recordedCallPlan), else, for a call the record leaves to
 // dispatch where it runs on a receiver held as an interface value, from the
-// interface function it names (dispatchedCallPlan), else by the owner's
-// spelling and the operands' kinds, this module's own impl blocks first,
+// interface function it names (dispatchedCallPlan), else, for a call the
+// record qualifies with an interface this gen holds a def of, from that
+// interface by its declaration and the receiver's kind (recordedIface,
+// concreteInterfacePlan), else by the owner's spelling and the operands'
+// kinds, this module's own impl blocks first,
 // then the stdlib index. The later routes serve a call the record leaves
 // to dispatch whose receiver the builder holds as a value of a known type,
 // a call with no record, and a recorded function recordedCallPlan does not
@@ -807,8 +810,7 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 		// run-time type through the function the record names.
 		return bl.planned(t, viaByDispatch, p)
 	}
-	d, isIface := bl.g.ifaceNamed(owner)
-	if isIface && d != nil && !bl.g.namesStdIfaceBeside(t, d) {
+	if d := bl.g.recordedIface(t); d != nil {
 		return bl.planned(t, viaConcreteIface, bl.concreteInterfacePlan(t, args, d, method))
 	}
 	// An interface this file holds no def of, or a std interface the
@@ -900,12 +902,12 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 }
 
 // qualOwnerKey is the key (ifaceKey) of the impls of the interface the
-// qualified call t names as owner: this file's def owner reaches, unless
-// t's record names a std interface that def is not; else the std
-// interface t's record names; else the interface the checker binds owner
-// to in this file's scope. "" when owner names no interface.
+// qualified call t names as owner: this gen's def of the interface t's
+// record names (recordedIface); else the std interface t's record names;
+// else the interface the checker binds owner to in this file's scope. ""
+// when owner names no interface.
 func (g *gen) qualOwnerKey(t *ast.Call, owner string) string {
-	if d, isIface := g.ifaceNamed(owner); isIface && d != nil && !g.namesStdIfaceBeside(t, d) {
+	if d := g.recordedIface(t); d != nil {
 		return g.implsKey(d)
 	}
 	if std, named := g.recordedStdIface(t); named {
@@ -1777,6 +1779,31 @@ func (g *gen) recordedStdIface(t *ast.Call) (analysis.StdType, bool) {
 		q = c.Owner
 	}
 	return q.Std, q.Kind == analysis.QualInterface && !q.Std.IsZero()
+}
+
+// recordedIface is this gen's def of the interface the record of t says
+// the call is qualified with (analysis.Callee.RouteOwner), found by its
+// declaration (ifaceOfDecl): a program's interface, this file's own or a
+// mirror of another file's however the call spells it (a dotted owner, an
+// alias), and a std interface where this gen lowers the std module that
+// declares it. Nil for a call qualified otherwise, and for a std interface
+// this gen does not declare, whose impls the routes after find by its key
+// (recordedStdIface).
+func (g *gen) recordedIface(t *ast.Call) *ifaceDef {
+	q := g.routeCallee(t).RouteOwner()
+	if q.Kind != analysis.QualInterface {
+		return nil
+	}
+	if q.Decl != nil {
+		return g.ifaceOfDecl(q.Decl)
+	}
+	if q.Std.IsZero() {
+		return nil
+	}
+	if decl := stdInterfaceDecl(g.fa, q.Std); decl != nil {
+		return g.ifaceOfDecl(decl)
+	}
+	return nil
 }
 
 // namesStdIfaceBeside reports whether t's record names a std interface

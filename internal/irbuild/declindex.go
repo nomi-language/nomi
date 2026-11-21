@@ -46,6 +46,26 @@ func (r *typeRegistry) ifaceDefOf(o *typeOwner) *ifaceDef {
 	return d
 }
 
+// ifaceOfDecl is this gen's def of the interface declaration decl: its
+// own (ifacesByDecl), or its mirror of another program file's
+// (mirrorIface, the one def any spelling of it reaches here). Nil for a
+// declaration this gen holds no def of: none, or a std module's that this
+// gen does not lower.
+func (g *gen) ifaceOfDecl(decl ast.Node) *ifaceDef {
+	if isNilNode(decl) {
+		return nil
+	}
+	if d := g.ifacesByDecl[decl]; d != nil {
+		return d
+	}
+	if g.reg != nil {
+		if o := g.reg.byDecl[decl]; o != nil && o.isIface && o.unit != g.fileUnit {
+			return g.mirrorIface(o)
+		}
+	}
+	return nil
+}
+
 // declNode is the declaration the checker's nominal type (origin, name)
 // names: the node name resolves to in the module scope of the file whose
 // analyzer origin is origin, this gen's own file or, through the registry
