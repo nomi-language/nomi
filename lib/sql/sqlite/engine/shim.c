@@ -38,7 +38,8 @@ IMPORT(read) int32_t vfs_read(int32_t file, void *buf, int32_t amount, int64_t o
 // 0, or -1 for a failure.
 IMPORT(write) int32_t vfs_write(int32_t file, const void *buf, int32_t amount, int64_t offset);
 IMPORT(truncate) int32_t vfs_truncate(int32_t file, int64_t size);
-// flags: 1 syncs the data only, 2 syncs the file's directory too.
+// flags: 1 is a full sync (PRAGMA fullfsync), 2 syncs the file's directory
+// too.
 IMPORT(sync) int32_t vfs_sync(int32_t file, int32_t flags);
 // The file's size, or -1.
 IMPORT(size) int64_t vfs_size(int32_t file);
@@ -145,9 +146,13 @@ static int xTruncate(sqlite3_file *p, sqlite3_int64 size) {
   return vfs_truncate(f->fd, size) == 0 ? SQLITE_OK : SQLITE_IOERR_TRUNCATE;
 }
 
+// xSync syncs as SQLite's Unix layer does: an ordinary sync, NORMAL with
+// or without DATAONLY, is the driver's data sync (fdatasync, fsync on
+// macOS), and only a FULL one, which PRAGMA fullfsync and
+// checkpoint_fullfsync ask for, waits for the drive's own cache.
 static int xSync(sqlite3_file *p, int flags) {
   File *f = (File *)p;
-  int32_t how = (flags & SQLITE_SYNC_DATAONLY) ? 1 : 0;
+  int32_t how = (flags & 0x0F) == SQLITE_SYNC_FULL ? 1 : 0;
   // A journal SQLite created is in its directory once the directory is
   // synced, which is done once, at the journal's first sync.
   if (f->journal && !f->dir_synced) how |= 2;

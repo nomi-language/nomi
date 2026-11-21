@@ -274,8 +274,8 @@ func FileTruncate(f File, sizeArg Int) Result[Unit, IOError] {
 // FileSync is `File.sync`: what was written is durable, the metadata too.
 func FileSync(f File) Result[Unit, IOError] { return fileSync(f, false) }
 
-// FileSyncData is `File.sync_data`: the data is durable, and of the
-// metadata what reading it back needs.
+// FileSyncData is `File.sync_data`: the data and, of the metadata, what
+// reading it back needs reach the device (on macOS its cache).
 func FileSyncData(f File) Result[Unit, IOError] { return fileSync(f, true) }
 
 func fileSync(f File, dataOnly bool) Result[Unit, IOError] {

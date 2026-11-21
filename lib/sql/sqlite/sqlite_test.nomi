@@ -3,6 +3,7 @@ import
     std::channels.{Channel, Receiver, Sender}
     std::duration.Duration
     std::fs
+    std::fs::testing as fs_testing
     std::instant.Instant
     std::json.Json
     std::process.{self, Command, Status}
@@ -619,4 +620,49 @@ test "localtime is UTC"
     assert values_of(db, Sql"SELECT datetime(0, 'unixepoch', 'localtime') AS t")? == [
         [Value.Text("1970-01-01 00:00:00")],
     ]
+end
+
+/// A sandboxed file database's commit of one row, with `PRAGMA
+/// fullfsync` on when `full`: what the insert answered, and each `sync`,
+/// `sync_data` and `sync_dir` the sandbox logged, in order.
+fn commit_syncs(full: Bool) -> (Result<Int, sql.Error>, List<String>)
+    ran = fs_testing.run(fs_testing.Sandbox{}, fn -> commit_one(full))
+
+    syncs =
+        ran.log
+        |> Iter.filter(fn entry -> String.starts_with(entry, "sync"))
+        |> Iter.to_list()
+
+    (ran.value, syncs)
+end
+
+fn commit_one(full: Bool) -> Result<Int, sql.Error>
+    db = sqlite.open("s.db")?
+    defer sql.close_quietly(db)
+
+    if full then
+        _ = Conn.exec(db, Sql"PRAGMA fullfsync = ON")?
+    end
+
+    _ = Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")?
+    Conn.exec(db, Sql"INSERT INTO t VALUES (1)")
+end
+
+// A commit syncs as SQLite's Unix layer does: an ordinary sync is
+// `File.sync_data`, which on macOS hands the data to the drive, and only
+// under `PRAGMA fullfsync` is it `File.sync`, which waits for the drive's
+// own cache. Each of the two commits syncs its new journal, the journal's
+// directory, the journal's header and the database.
+test "a commit makes data syncs, and full ones under PRAGMA fullfsync"
+    commit = fn sync: String ->
+        [
+            "${sync} /work/s.db-journal",
+            "sync_dir /work",
+            "${sync} /work/s.db-journal",
+            "${sync} /work/s.db",
+        ]
+    end
+
+    assert commit_syncs(False) == (Ok(1), commit("sync_data") + commit("sync_data"))
+    assert commit_syncs(True) == (Ok(1), commit("sync") + commit("sync"))
 end

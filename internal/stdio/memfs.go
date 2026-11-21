@@ -639,10 +639,16 @@ func (f *memFile) Truncate(size int64) error {
 }
 
 // sync has nothing to do, since every write is in the node as it is made,
-// unless a Failure fails it.
-func (f *memFile) sync(bool) error {
+// unless a Failure fails it. The log names which sync it was, `sync` or
+// `sync_data`, so a test sees which one a program asked for.
+func (f *memFile) sync(dataOnly bool) error {
 	f.m.mu.Lock()
 	defer f.m.mu.Unlock()
+	word := "sync"
+	if dataOnly {
+		word = "sync_data"
+	}
+	f.m.record(word, f.lexical)
 	if e := f.m.failure(OpSync, f.lexical); e != nil {
 		return rt.IOFailure{E: *e}
 	}

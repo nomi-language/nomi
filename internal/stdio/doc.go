@@ -48,8 +48,8 @@
 // again (rt.FileLock). Each backend answers the asking once:
 //
 //   - On Linux and macOS (osfile_ofd.go) a sync is Go's Sync, which on macOS
-//     is F_FULLFSYNC, and a data sync is fdatasync on Linux and the same
-//     F_FULLFSYNC on macOS. A lock is an open file description lock
+//     is F_FULLFSYNC, and a data sync is fdatasync on Linux and fsync(2) on
+//     macOS, which leaves the data in the drive's cache. A lock is an open file description lock
 //     (F_OFD_SETLK), which belongs to the handle: two handles in one
 //     process exclude each other as two processes do, and the kernel drops
 //     a handle's locks when it closes.

@@ -381,13 +381,16 @@ fn write(files: Files, memory: Memory, fd: Int, at: Int, amount: Int, offset: In
     end)
 end
 
-/// Syncs the file `f`: its data only for `how` 1, and its directory too
-/// for `how` 2, which a new journal needs to outlast a crash.
+/// Syncs the file `f` as SQLite's Unix layer does: `File.sync_data` for
+/// an ordinary sync, and `File.sync`, which on macOS waits for the drive's
+/// cache, for `how` 1, a sync `PRAGMA fullfsync` or
+/// `checkpoint_fullfsync` asks for. With `how` 2 it syncs the file's
+/// directory too, which a new journal needs to outlast a crash.
 fn sync(f: Opened, how: Int) -> Maybe<Unit>
     synced = if (how &&& 1) != 0 then
-        File.sync_data(f.file)
-    else
         File.sync(f.file)
+    else
+        File.sync_data(f.file)
     end
 
     _ = synced |> Result.to_maybe()?

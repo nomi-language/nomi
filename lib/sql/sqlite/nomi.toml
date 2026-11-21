@@ -11,6 +11,7 @@ std = []
 std_in_tests = [
     "std::channels",
     "std::fs",
+    "std::fs::testing",
     "std::instant",
     "std::process",
     "std::random",

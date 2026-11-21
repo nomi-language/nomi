@@ -1109,7 +1109,11 @@ impl File
 
     /// As `File.sync`, for the data and the metadata reading it back needs
     /// (the size), leaving out the times: `fdatasync` on Linux, which can
-    /// save the device a write. Elsewhere it is `File.sync`.
+    /// save the device a write. On macOS it is `fsync`, which hands the
+    /// data to the drive and does not flush the drive's own cache, so a
+    /// power cut can still lose it; `File.sync` waits for the media. It is
+    /// the sync SQLite makes there unless `PRAGMA fullfsync` is on.
+    /// Elsewhere it is `File.sync`.
     ///
     /// ```nomi
     /// File.write_at(f, offset, record)?
@@ -1128,6 +1132,7 @@ impl File
     //!
     //! assert ran.value == Ok(Unit)
     //! assert testing.text(ran, "/work/log") == Some("ab")
+    //! assert ran.log == ["open /work/log", "sync_data /work/log"]
     //
     pub host fn sync_data(f: File) -> Result<Unit, Error>
 
