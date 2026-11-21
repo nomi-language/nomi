@@ -329,7 +329,7 @@ func TestEvict_LegacyEntryWithNoOriginIsReachableByTheBound(t *testing.T) {
 
 // TestEvict_OnlyTouchesCacheKeyNames is the blast-radius guard. A
 // cache root that is also holding something else — a mis-set
-// NOMI_FFIRUN_CACHE_ROOT, or a human's notes — must not be swept. The
+// NOMI_RUNNER_CACHE_ROOT, or a human's notes — must not be swept. The
 // dead entry's removal proves the sweep ran over the same directory.
 func TestEvict_OnlyTouchesCacheKeyNames(t *testing.T) {
 	cacheRoot := t.TempDir()

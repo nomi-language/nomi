@@ -17,7 +17,7 @@ import (
 // SCHEME below (what is selected, in what order) is itself a change of
 // identity. Without it, a bug fix to the selector would leave every cache dir
 // on disk claiming an identity computed by the old selector.
-const identityVersion = "ffirun-compiler-identity/1"
+const identityVersion = "runner-compiler-identity/1"
 
 // identitySkipDirs are directories that hold no input to a wrapper build. They
 // are named rather than pattern-matched because each is a specific thing: the

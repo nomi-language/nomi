@@ -736,7 +736,7 @@ test "nomi test defaults NOMI_ENV"
 end
 `)
 	cmd := exec.Command(nomiBin, "test", dir)
-	cmd.Env = append(withoutEnv(os.Environ(), "NOMI_ENV"), "NOMI_FFIRUN_CACHE_ROOT="+cacheRoot)
+	cmd.Env = append(withoutEnv(os.Environ(), "NOMI_ENV"), "NOMI_RUNNER_CACHE_ROOT="+cacheRoot)
 	var buf bytes.Buffer
 	cmd.Stdout = &buf
 	cmd.Stderr = &buf
@@ -1620,7 +1620,7 @@ func runNomiWithStd(t *testing.T, cacheRoot, stdPath string, args ...string) (st
 			env = append(env, kv)
 		}
 	}
-	env = append(env, "NOMI_FFIRUN_CACHE_ROOT="+cacheRoot)
+	env = append(env, "NOMI_RUNNER_CACHE_ROOT="+cacheRoot)
 	if stdPath != "" {
 		env = append(env, "NOMI_STD_PATH="+stdPath)
 	}
@@ -2303,11 +2303,11 @@ end
 // runNomi invokes the test-built nomi binary with the supplied args.
 // Captures stdout + stderr together so a diagnostic written to
 // stderr (the normal case for load-time errors) is visible. Sets
-// NOMI_FFIRUN_CACHE_ROOT so a test's runner builds get an isolated cache.
+// NOMI_RUNNER_CACHE_ROOT so a test's runner builds get an isolated cache.
 func runNomi(t *testing.T, cacheRoot string, args ...string) (string, error) {
 	t.Helper()
 	cmd := exec.Command(nomiBin, args...)
-	cmd.Env = append(os.Environ(), "NOMI_FFIRUN_CACHE_ROOT="+cacheRoot)
+	cmd.Env = append(os.Environ(), "NOMI_RUNNER_CACHE_ROOT="+cacheRoot)
 	var buf bytes.Buffer
 	cmd.Stdout = &buf
 	cmd.Stderr = &buf
@@ -2322,7 +2322,7 @@ func runNomiInDir(t *testing.T, cacheRoot, dir, stdin string, args ...string) (s
 	cmd := exec.Command(nomiBin, args...)
 	cmd.Dir = dir
 	cmd.Stdin = strings.NewReader(stdin)
-	cmd.Env = append(os.Environ(), "NOMI_FFIRUN_CACHE_ROOT="+cacheRoot)
+	cmd.Env = append(os.Environ(), "NOMI_RUNNER_CACHE_ROOT="+cacheRoot)
 	var buf bytes.Buffer
 	cmd.Stdout = &buf
 	cmd.Stderr = &buf

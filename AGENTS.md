@@ -971,7 +971,7 @@ Rules enforced by something in the repository:
   command read or kept nothing.
 - The build cache of runners (`internal/runners`) refuses the real user
   cache under `go test`; set
-  `NOMI_FFIRUN_CACHE_ROOT`. The managed toolchain's cache refuses it too
+  `NOMI_RUNNER_CACHE_ROOT`. The managed toolchain's cache refuses it too
   (`NOMI_TOOLCHAIN_ROOT`), and a module download refuses a `GOMODCACHE`
   the test did not set.
 - The tree-sitter CLI reads a global parser-directories config that may point

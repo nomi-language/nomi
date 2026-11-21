@@ -92,7 +92,7 @@ func runNomiSplit(t *testing.T, cacheRoot, dir string, args ...string) (string, 
 	t.Helper()
 	cmd := exec.Command(nomiBin, args...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "NOMI_FFIRUN_CACHE_ROOT="+cacheRoot, "NO_COLOR=1", "NOMI_COLOR=")
+	cmd.Env = append(os.Environ(), "NOMI_RUNNER_CACHE_ROOT="+cacheRoot, "NO_COLOR=1", "NOMI_COLOR=")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -223,7 +223,7 @@ func TestTestCommand_JSONFormatMessageHasNoColour(t *testing.T) {
 	dir, _ := writeFormatFixture(t)
 	cmd := exec.Command(nomiBin, "test", "fixture_test.nomi", "--format", "json")
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "NOMI_FFIRUN_CACHE_ROOT="+t.TempDir(), "NOMI_COLOR=always")
+	cmd.Env = append(os.Environ(), "NOMI_RUNNER_CACHE_ROOT="+t.TempDir(), "NOMI_COLOR=always")
 	var stdout bytes.Buffer
 	cmd.Stdout = &stdout
 	_ = cmd.Run()
@@ -268,7 +268,7 @@ func runReportFixture(t *testing.T, dir string, env []string, args ...string) st
 	t.Helper()
 	cmd := exec.Command(nomiBin, append([]string{"test", "a_test.nomi"}, args...)...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "NOMI_FFIRUN_CACHE_ROOT="+t.TempDir(), "NO_COLOR=", "CLICOLOR_FORCE=", "NOMI_COLOR=")
+	cmd.Env = append(os.Environ(), "NOMI_RUNNER_CACHE_ROOT="+t.TempDir(), "NO_COLOR=", "CLICOLOR_FORCE=", "NOMI_COLOR=")
 	cmd.Env = append(cmd.Env, env...)
 	var stdout bytes.Buffer
 	cmd.Stdout = &stdout
@@ -574,7 +574,7 @@ func runOutputFixture(t *testing.T, dir string, env []string, args ...string) (s
 	t.Helper()
 	cmd := exec.Command(nomiBin, append([]string{"test", "a_test.nomi"}, args...)...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "NOMI_FFIRUN_CACHE_ROOT="+t.TempDir(), "NO_COLOR=", "CLICOLOR_FORCE=", "NOMI_COLOR=")
+	cmd.Env = append(os.Environ(), "NOMI_RUNNER_CACHE_ROOT="+t.TempDir(), "NO_COLOR=", "CLICOLOR_FORCE=", "NOMI_COLOR=")
 	cmd.Env = append(cmd.Env, env...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout

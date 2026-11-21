@@ -44,7 +44,7 @@ func TestReach_EveryEnteredFunctionIsReached(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; lowers and runs every program and test case of five populations; -short")
 	}
-	t.Setenv("NOMI_FFIRUN_CACHE_ROOT", t.TempDir())
+	t.Setenv("NOMI_RUNNER_CACHE_ROOT", t.TempDir())
 	s := &soundness{t: t}
 	for _, population := range []string{"corpus", "tour"} {
 		set, err := expectation.Load(population)

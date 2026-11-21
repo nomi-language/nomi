@@ -64,7 +64,7 @@ const (
 	// maxEntriesEnv overrides maxCacheEntries. Zero or negative
 	// disables eviction entirely; tests use it to plant a small
 	// bound.
-	maxEntriesEnv = "NOMI_FFIRUN_CACHE_MAX_ENTRIES"
+	maxEntriesEnv = "NOMI_RUNNER_CACHE_MAX_ENTRIES"
 
 	// maxCacheEntries is the ceiling on cache directories.
 	//
@@ -184,7 +184,7 @@ func maxCacheEntriesSetting() int {
 // could have produced: exactly 16 lowercase hex digits.
 //
 // This is a safety property and not tidiness. Eviction is a
-// RemoveAll, NOMI_FFIRUN_CACHE_ROOT is a user-settable path, and a
+// RemoveAll, NOMI_RUNNER_CACHE_ROOT is a user-settable path, and a
 // root pointed at a home directory must not turn cache hygiene into
 // data loss. Only names the cache itself could have written are ever
 // candidates.

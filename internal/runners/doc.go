@@ -32,12 +32,12 @@
 // # The cache
 //
 // Every runner cache directory is made through CacheDirForKey under os.UserCacheDir()/nomi/builds/<hash>/, or
-// under NOMI_FFIRUN_CACHE_ROOT, which a test must set. A runner's vm.json
+// under NOMI_RUNNER_CACHE_ROOT, which a test must set. A runner's vm.json
 // (Record) says which compiler, target and variant built it, and a runner
 // is reused only when every field matches (Cached). Each directory records
 // the root it belongs to; one whose root is gone, or that nothing has used
 // for artifactcache.Unused, is removed, and the count is bounded by
-// NOMI_FFIRUN_CACHE_MAX_ENTRIES (evict.go).
+// NOMI_RUNNER_CACHE_MAX_ENTRIES (evict.go).
 //
 // The `go` every build runs is internal/gotoolchain's: NOMI_GO, else the one
 // on PATH, else the managed toolchain.
