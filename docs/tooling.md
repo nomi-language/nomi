@@ -759,7 +759,7 @@ error: reports has the effect std::http, and its entry under [effects.deps.modul
   = note: your code has the effect std::http in reports here: `main` calls `save`: main.nomi:14:5
 ```
 
-**Limits.** A name is a whole std module: `std::fs` allows every path and `std::http` every host, and no list can name a file or a host. Allowing a dependency's Go is trusting that Go code, and whatever it imports, with files, sockets and the clock, since the check does not see into Go. The check counts every call with an effect the program can reach, whether or not a run takes it ([Why a call counts though it may never run](#why-a-call-counts-though-it-may-never-run)). A handle the program opens and passes to a dependency is the program's call, and the dependency's use of it is not counted.
+**Limits.** A name is a whole std module: `std::fs` allows every path and `std::http` every host, and no list can name a file or a host. Allowing a dependency's Go is trusting that Go code, and whatever it imports, with files, sockets and the clock, since the check does not see into Go. The check counts every call with an effect the program can reach, whether or not a run takes it ([Why a call counts though it may never run](#why-a-call-counts-though-it-may-never-run)). A handle the program opens and passes to a dependency is the program's call, and the dependency's use of it is not counted, so a `Dir` gives a dependency one directory and no more ([Authority by handle](#authority-by-handle)).
 
 #### The keys
 
@@ -850,6 +850,27 @@ A call is named by the std module the code called, not the one that crosses: std
 #### What a module is charged for
 
 A call is charged to the module whose file holds it, and a module's list holds only those calls: `[effects.self]` the project's, an entry under `[effects.self.modules]` its module's files, and `[effects.deps]` and its entries the dependencies'. When `pricing` calls a helper in `net::fetch` that sends a request, the request is in `net::fetch`'s file, so `net::fetch`'s entry must allow `std::http`, and `"pricing" = []` still holds. A callback the program passes to a dependency is the program's code, so the dependency is not charged when it calls it.
+
+#### Authority by handle
+
+A list names a whole std module, but a handle the program passes carries narrower authority. A std::fs `Dir` is one directory: `fs.open_dir` is the call a list names `std::fs`, and each call through the `Dir` reaches only what is under it and is named by no list. So the program opens the directories, and a dependency handed one needs no `std::fs` in its entry:
+
+```nomi
+// main.nomi, whose [effects.self] allows std::fs
+fn main() -> Result<Unit, io.Error>
+    data = fs.open_dir("data")?
+    defer Dir.close(data)
+    reports.write_daily(data)
+end
+```
+
+```toml
+[effects.deps.modules]
+# writes its files through the Dir it is handed, and opens none itself
+"reports" = []
+```
+
+In `reports`, `write_daily(dir: Dir)` writes with `Dir.write_text(dir, "daily.csv", text)`, which the empty entry allows; a call there to `fs.write_text` or `fs.open_dir` is refused at the call. The SQLite driver's `sqlite.open_in(dir, name)` works this way. A `Dir` from `std::fs::testing.dir` holds files in memory, for the dependency's tests.
 
 #### When it is checked
 

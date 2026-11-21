@@ -398,6 +398,44 @@ Err(invalid path "../private.txt": the path leads outside the directory it is co
 On the disk the operating system enforces the confinement, so a symlink
 changed while the function runs cannot lead out either.
 
+A function can take the directory instead. `fs.open_dir` opens a `Dir`,
+and `Dir`'s functions are the ones above, each reaching only what is under
+it. The signature says what the function can touch, and a library handed
+a `Dir` needs no `std::fs` in an [effects
+list](/tooling/projects/#authority-by-handle):
+
+```nomi-run read-only:private.txt
+// FILE: main.nomi
+import
+    std::fs.{self, Dir}
+    std::io
+end
+
+// Reaches only what is under the Dir it is handed.
+fn page(site: Dir, name: String) -> Result<String, io.Error>
+    Dir.read_text(site, name) |> Result.map(String.trim)
+end
+
+fn main() -> Result<Unit, io.Error>
+    site = fs.open_dir("site")?
+    defer Dir.close(site)
+
+    io.print(page(site, "index.txt"))
+    io.print(page(site, "../private.txt"))
+    Ok(Unit)
+end
+
+// FILE: site/index.txt
+home
+
+// FILE: private.txt
+secret
+```
+<!-- expect
+Ok(home)
+Err(invalid path "../private.txt": the path leads outside the directory it is confined to)
+-->
+
 ## Testing code that uses files
 
 A test should not depend on what is on the disk of the computer it runs
