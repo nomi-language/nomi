@@ -327,8 +327,10 @@
 // retain: `Generator.bool()`, `Maybe.hash(x)`) is instantiated from the
 // function the record names (`stdGenericQualCall` over
 // `recordedStdTemplate`), as a module's function is (`stdGenericFileCall`);
-// a call that names an interface's function and reaches an impl's
-// (`Debug.inspect(xs)` over a List) is left to the renderers after it.
+// a call its record qualifies with an interface that reaches an impl's
+// function (`Debug.inspect(xs)` over a List) is left to the renderers
+// after it, and one qualified with a type parameter is the impl's function
+// the record names at the instance (`T.mean(xs)` at a Decimal).
 // The plan is built by the code each kind of function already had:
 // `implItemPlan` for this gen's item, `siblingInstanceItemPlan`
 // for another gen's generic instance, `siblingSitePlan` and

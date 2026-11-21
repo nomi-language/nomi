@@ -1110,10 +1110,13 @@ func (bl *irScalarBuilder) stdGenericQualCall(t *ast.Call, method string) (ir.Te
 // the instance being built, calleeAt) when a program instantiates it for
 // itself (stdInstCallAt): a generic template (stdTemplateOf), or a
 // monomorphic function whose body the std lowering does not retain
-// (stdUnretainedMonoBody). Nil for any other record, and for a call that
-// names an interface's function and reaches an impl's (`Debug.inspect(xs)`
-// over a List), which the routes after it render or call through the
-// container's impl (inspectCall, ifaceContainerCall).
+// (stdUnretainedMonoBody). Nil for any other record, and for a call the
+// record says is qualified with an interface that reaches an impl's
+// function (`Debug.inspect(xs)` over a List), which the routes after it
+// render or call through the container's impl (inspectCall,
+// ifaceContainerCall, displayCall). A call qualified with a type, or with
+// a type parameter the instance binds (`T.mean(xs)` at a Decimal), is the
+// impl's function the record names there.
 func (bl *irScalarBuilder) recordedStdTemplate(t *ast.Call) *stdFunc {
 	c := bl.g.calleeAt(t)
 	switch c.Kind {
@@ -1121,7 +1124,7 @@ func (bl *irScalarBuilder) recordedStdTemplate(t *ast.Call) *stdFunc {
 	default:
 		return nil
 	}
-	if c.Std.Impl != "" && c.RouteOwner().Kind != analysis.QualType {
+	if c.Std.Impl != "" && c.RouteOwner().Kind == analysis.QualInterface {
 		return nil
 	}
 	if f := bl.g.stdInsts.stdTemplateOf(c.Std); f != nil {
