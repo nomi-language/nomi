@@ -19,8 +19,8 @@ import (
 //
 //   - "no checker type": a part whose checker type the renderer does not
 //     have where it names the part's body, chosen by its kind.
-//   - "a type declared in a body": a part whose type no impl can name,
-//     whose universal Debug the builder writes.
+//   - "a type declared in a body": a part whose type no impl block
+//     holds, whose universal Debug is written in its block.
 //   - "an interface value's implementors": a part held as an interface
 //     value, which renders through any implementor's body.
 //   - "an Iter's sources": an `Iter<T>` part, which renders as any source
@@ -46,9 +46,9 @@ func debugImplRatchet() censusRatchet {
 	return r
 }
 
-// A type declared in a body renders through the universal Debug the
-// builder writes for it, which no record names, inside a tuple and as a
-// Maybe's payload.
+// A type declared in a body renders through the universal Debug written
+// in its block, which no record names, inside a tuple and as a Maybe's
+// payload.
 func TestNoteDebugImpl_ATypeDeclaredInABody(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "main.nomi")
 	src := `fn main()

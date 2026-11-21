@@ -25,7 +25,7 @@ version.
 
 ## Build
 
-```
+```sh
 go build -o nomi ./cmd/nomi   # the CLI, at ./nomi (gitignored)
 go install ./cmd/nomi         # `nomi` on your PATH
 go install ./cmd/nomi-lsp     # the language server
@@ -33,7 +33,7 @@ go install ./cmd/nomi-lsp     # the language server
 
 ## Test
 
-```
+```sh
 go test ./... -count=1         # compiler, VM, LSP, runtime library
 go test ./rt/... -count=1      # the runtime library on its own
 ./nomi test tests
@@ -74,7 +74,7 @@ Pushing a `v*` tag runs `.github/workflows/release.yml`, which runs
 `scripts/release.sh <tag>` and attaches its output to a GitHub release. The
 script can be run by hand too:
 
-```
+```sh
 ./scripts/release.sh v0.1.0
 ```
 

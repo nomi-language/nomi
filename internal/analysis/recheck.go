@@ -637,7 +637,7 @@ func (dm *DocumentManager) rebuildEditedBodies(prev *CheckedProgram, edits []Pro
 		edited[e.fa] = true
 	}
 	if prog.Onces.reinfer(edited) {
-		return nil, "an unannotated once's type may have changed"
+		return nil, "an unannotated once's type or a resource's usual release may have changed"
 	}
 
 	next := &CheckedProgram{

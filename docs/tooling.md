@@ -50,8 +50,8 @@ my_project/
     └── user.nomi  # import path models::user
 ```
 
-```sh
-nomi run app.nomi
+```console
+$ nomi run app.nomi
 ```
 
 File mode needs no config file, which suits scripts and small projects.
@@ -80,7 +80,7 @@ A compiled program (`.nomic`) has no source to watch and is refused.
 `nomi run --profile <file> [args]` runs the program and, when it ends, prints
 on standard error where its time went, by Nomi function:
 
-```text
+```console
 nomi profile: 2.68s sampled over 2.68s, one sample every 1ms
 garbage collector: 0.70s of CPU over 51 cycles, on threads beside the program
 
@@ -272,7 +272,7 @@ is a project directory or a file, the current directory by default. It
 counts what the check counts: `main`, the boot and the exported functions,
 then the test cases.
 
-```
+```console
 self: github.com/nomi-language/nomi/lib/sql/examples/shop
   std            std::io
   std_in_tests   std::instant
@@ -370,7 +370,7 @@ exit 0. A project with no `[effects]` tables has nothing to hold,
 which `--check` says, and exits 0. With `--format json` it prints the
 object below and exits the same way.
 
-```
+```console
 nomi.toml's [effects] tables differ:
   unused   self.std  std::net
 nomi check passes; an unused name allows an effect nothing here has
@@ -382,7 +382,7 @@ dependency by its path (`--why lib.example/pg`) or a module of the project
 as its key under `[effects.self.modules]` is written (`--why
 pricing`), at the call, with the chain a refusal's help gives:
 
-```
+```console
 1 call has the effect std::http:
   rates.nomi:8:10 in lib.example/fetch
     reached from `main`; `main` calls `today`
@@ -394,7 +394,7 @@ A name the program does not have is an error that lists the effects it has.
 calls from the root down to each effect. Only the branches that lead to
 one are shown:
 
-```
+```console
 main
 ├─ io.print                                     std::io
 ├─ load_config → read_settings → fs.read_text   std::fs
@@ -516,8 +516,8 @@ the command with its diagnostics. A path whose files declare no such type
 is an error. The command writes types only: no client, fetch wrapper or
 validation.
 
-```
-nomi types models.nomi api -o ../web/src/api-types.ts
+```console
+$ nomi types models.nomi api -o ../web/src/api-types.ts
 ```
 
 A type maps to the JSON its `ToJson` writes:
@@ -637,8 +637,8 @@ name = "my_app"
 entry_points = ["main"]
 ```
 
-```
-# go.mod
+```gomod
+// go.mod
 module github.com/example/my_app
 
 go 1.27.0
@@ -729,7 +729,7 @@ The project's own code may print and use files, and its tests may also start pro
 
 Suppose an upgrade of `lib.example/reports` starts sending a request each time it saves a report. `nomi run main.nomi` prints this and exits 1 before `main` starts, and `nomi check` and `nomi build` refuse the program in the same words:
 
-```
+```console
 error: lib.example/reports has the effect std::http, and its entry under [effects.deps.modules] allows it only std::fs
  --> /work/reports/summary.nomi:9:9
   |
@@ -838,7 +838,7 @@ A call is charged to the module whose file holds it, and a module's list holds o
 
 The check walks what the program can reach, as `nomi build` does to choose what a build keeps, and counts every call it can reach whether or not a run takes it: a call in a branch that never runs; a function used as a value, whether or not anything calls it; every implementation of an interface function the program calls through the interface; the `Display`, `Debug`, `Equatable` and `Hashable` bodies of each type a value the program displays, inspects, compares or hashes may be or hold, at any depth, and every such body where the value's type does not say what it holds, as an interface value's does not; every hand-written `Debug` body from a test's assertion, whose failure report shows its values; a `once`'s initializer when the program reads it; and the boot. The diagnostic's help line gives the chain from a root, each step in those words.
 
-```
+```console
 error: this module's own code has the effect std::http, and [effects.self] allows it only std::io, std::fs
  --> main.nomi:8:10
   |
@@ -864,7 +864,7 @@ A refused call in a dependency's files is one error, at the call, and it ends wi
 
 A dependency's refused Go binding is reported at the binding, naming the module and the package:
 
-```
+```console
 error: lib.example/pg binds Go through go:lib.example/pg/goside, and [effects.deps] lets no dependency bind Go
  --> /work/pg/db.nomi:6:8
   |
@@ -881,7 +881,7 @@ When `go` lists other dependencies, the headline says `[effects.deps] lets only 
 
 A call over the `[effects.self]` a dependency declares in its own `nomi.toml` has the code `effect-not-declared`, with the same `args` and the list `self`: the name, `self`, the module, then each name its own `std` holds, none for a Go binding. Over its own entry for the file's module under its `[effects.self.modules]`, the list is `self.modules` and the names are the entry's, and the headline names the entry: `` lib.example/pricing's `calc` has the effect std::fs, and its entry under the module's own [effects.self.modules] allows it no effects ``. The module declares fewer effects than its code has, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then `[effects.deps]`, and the help names the others it is over.
 
-```
+```console
 error: lib.example/pricing has the effect std::fs, and its own [effects.self] allows it only std::io
  --> /work/pricing/calc.nomi:5:9
   |
@@ -931,10 +931,10 @@ my_project/
     └── impl.nomi  # usable only inside this module
 ```
 
-```sh
-cd my_project
-nomi run main.nomi        # runs the entry main.nomi
-nomi tool my_app seed     # runs tools/seed.nomi
+```console
+$ cd my_project
+$ nomi run main.nomi        # runs the entry main.nomi
+$ nomi tool my_app seed     # runs tools/seed.nomi
 ```
 
 Every entry point, each file listed in `entry_points` and each tool, must
@@ -1091,7 +1091,7 @@ adds what changed from the old version, one line each: `now also has the
 effect std::http`, `no longer has the effect std::fs`, `now binds Go`, `no
 longer binds Go`, or `no change`.
 
-```
+```console
 added example.com/fetch v1.2.0 (module fetch; import fetch)
 
 modules
@@ -1272,7 +1272,7 @@ is at the line it was running in its own file, outside the standard
 library, and lists where it was running, innermost call first, each as
 `<path>:<line> in <function>` (a test body is named by its test):
 
-```text
+```console
 FAIL coins_test.nomi :: flips forever
   line 7: did not finish within 10s, so it was stopped
   it was running:
@@ -1305,7 +1305,7 @@ stdout in text mode and to stderr in json mode. In a test case outside any
 `io.capture`, stderr is part of the case's output, which the report shows
 under the case.
 
-```text
+```console
 ok a_test.nomi :: passes
   dbg line 4: 5 = 5
   printed
@@ -1319,7 +1319,7 @@ FAIL a_test.nomi :: fails
 
 When `assert a == b` fails, both operands are Strings and at least one holds a line break, the report shows a line diff in place of their two rows. The left operand is the actual value and the right the expected, so the value under test goes on the left. Each row is a marker, `│`, then the line as it is: `-` marks a line only the expected side has, `+` a line only the actual side has, and a blank marker a line both have. When the expected side is a `"""` literal in the file, each of its lines carries its line number in the file; a line only the actual side has carries no number. The assertion line shows that literal collapsed, `""" lines 8-10 """`, or `""" ... """` when its lines are not numbered (an interpolated value with a line break changed their count). A changed empty line reads `(empty line)`. More than three unchanged lines away from a change collapse to `... N lines match ...`. A changed line that ends in whitespace ends in `$` (a trailing tab reads `\t`), a carriage return reads `\r`, and when only one side ends in a newline the other's last line is followed by `\ no newline at end`. A report with a line diff has no `values:` row for a String equal to either side, line for line, with trailing whitespace and final newlines set aside; when no row is left, the `values:` heading goes too.
 
-```text
+```console
   line 7: assertion failed
     assert output == """ lines 8-10 """
     expected """ ... """ (-) and actual output (+) differ
@@ -1649,7 +1649,7 @@ the line its `|>` is on.
 - a file without `fn main`, which has nothing to build, unless it has an `export fn` and the target is `wasip1/wasm` (below);
 - a program with a `todo` or a `dbg` in any of its files, whether or not a run would reach it (spec §11 *Unwritten code: `todo`* and spec §8 *`dbg`*). It prints one list of every `todo` and every `dbg`, in file and source order, under one header that counts them (`nomi build: 2 todos remain:`, or `1 todo and 2 dbgs remain:` with both). Each line is the position and the item: a `todo` with its reason, a `dbg` with its operand cut after 40 characters with `...`, and `|> dbg` for a pipe stage.
 
-```text
+```console
 nomi build: 1 todo and 2 dbgs remain:
   main.nomi:2:5 todo "parse the header"
   main.nomi:7:5 dbg total + 1000000000 + 2000000000 + 300000...
@@ -1770,11 +1770,11 @@ A `.nomic` file is a header followed by the program's image:
 
 A `nomi-vm` with no program of its own takes one when it starts:
 
-```
-nomi-vm <program.nomic> [args...]
-nomi-vm [-] [args...]          # the .nomic file framed on stdin
-nomi-vm --version
-nomi-vm --help
+```console
+$ nomi-vm <program.nomic> [args...]
+$ nomi-vm [-] [args...]          # the .nomic file framed on stdin
+$ nomi-vm --version
+$ nomi-vm --help
 ```
 
 Given a path, it reads the `.nomic` file there and passes the words after the path to the program as `startup.args`. Given no path, or `-`, it reads one `.nomic` file from the start of standard input, using the header's length, and reads nothing past its last byte. The rest of standard input is the program's own input, and the words after `-` are its arguments. So `cat app.nomic input.txt | nomi-vm` runs `app` over `input.txt`. Stdin is the way to hand a program to a host with no filesystem, such as a browser's WASI shim.
@@ -1820,14 +1820,20 @@ const { exitCode, fatal } = await run("./app.wasm", {
   env: { NAME: "x" },      // startup.env; default {}
   stdout: (text) => {},    // default: console.log, one call per line
   stderr: (text) => {},    // default: console.error, one call per line
-  stdin: "all of it\n",    // or an async () => string | null; default: end of input
+  // or an async () => string | null; default: end of input
+  stdin: "all of it\n",
   timeoutMs: 10_000,       // default: none
   signal: controller.signal,
-  locales: "./locales/",   // where Locale.load fetches <tag>.nomil; default beside app.wasm
-  files: { "data/prices.csv": csvText },  // the program's files, string or Uint8Array; default none
-  setup: "./setup.mjs",    // a module whose default export runs, awaited, before the program; default none
+  // where Locale.load fetches <tag>.nomil; default beside app.wasm
+  locales: "./locales/",
+  // the program's files, string or Uint8Array; default none
+  files: { "data/prices.csv": csvText },
+  // a module whose default export runs, awaited, before the program;
+  // default none
+  setup: "./setup.mjs",
 });
-// files: every file in the program's file system when it ended, by path, as Uint8Array
+// files: every file in the program's file system when it ended, by
+// path, as Uint8Array
 ```
 
 `run` fetches and compiles the module once per URL; every later run of it reuses the compiled module. Each run gets a fresh instance in its own worker, so a page stays responsive while a program loops, and `timeoutMs` and `signal` can stop it. The run then resolves with exit code 124 (timeout) or 130 (abort) and a `fatal` text. `worker: false` runs on the page's own thread, one run at a time; a timeout or abort then resolves the run and drops its output, but cannot stop the program.
@@ -1946,11 +1952,13 @@ const put = (text) => {
 };
 const [name, nameLen] = put("guess");
 const [args, argsLen] = put(JSON.stringify([game, "e"]));
-const packed = BigInt.asUintN(64, x.nomi_call(name, nameLen, args, argsLen));
+const result = x.nomi_call(name, nameLen, args, argsLen);
+const packed = BigInt.asUintN(64, result);
 x.nomi_free(name, nameLen);
 x.nomi_free(args, argsLen);
 const ptr = Number(packed >> 32n), len = Number(packed & 0xffffffffn);
-const answer = JSON.parse(new TextDecoder().decode(new Uint8Array(x.memory.buffer, ptr, len)));
+const bytes = new Uint8Array(x.memory.buffer, ptr, len);
+const answer = JSON.parse(new TextDecoder().decode(bytes));
 x.nomi_free(ptr, len);
 ```
 
@@ -2028,7 +2036,7 @@ not take is an error result naming it: `` nomi_load_with has no option
   The error result names each call at the file and line the program was
   built from, and says how it is reached, in the words `vmhost` uses:
 
-  ```
+  ```console
   greeter.nomi:4: this program has the effect std::io, and the host allows no effects
   greeter.nomi:4: help: reached from `hello`
   greeter.nomi:4: help: add "std::io" to the names the host passes to nomi_load_with's "std", or remove the call
@@ -2381,8 +2389,8 @@ run by fix-all.
 coding agent asks the compiler what an editor asks it. To add it to Claude
 Code:
 
-```sh
-claude mcp add nomi -- nomi mcp
+```console
+$ claude mcp add nomi -- nomi mcp
 ```
 
 Other clients take the same command in their MCP settings, as a `stdio`

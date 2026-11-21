@@ -484,22 +484,25 @@
 // (machineimpl.go): std's function (analysis.StdFunc) natively (Int's,
 // Float's, Decimal's and String's operators, Bool's derived impls) or by
 // shape (the Equatable of Unit, Byte, Bytes, Dynamic and the
-// collections), and a derived Equatable by its interface and the form of
-// its type (an enum's or a distinct's, by shape). List's `+` is native
-// too: its impl calls `List.concat`, whose host operation `arithmetic`
-// lowers. `machineRouteOf` reads it for an operator's record, by the
-// identity of the impl in the parse of std the record was answered in
-// (`operatorImplStd`: a std body's own, or at an instance the program's
-// parse the instance's types are from), and an operator whose record
-// names a row takes the row's route: `arithmetic` and `bitwiseNot` lower
-// the machine's operation, and `equality` and `ordering` compare
-// natively or by shape. A by-impl record of any other impl is a call of
-// it. `TestMachineImplsAreComplete` requires
-// a row for every std operator impl only the machine computes (a `host
+// collections, and std's Debug of the scalars, the collections, Dynamic,
+// Context, Maybe, Result and Unit, which the machine renders), and a
+// derived impl by its interface and the form of its type (an enum's, a
+// marker's or a distinct's Equatable, a marker's Debug, by shape).
+// List's `+` is native too: its impl calls `List.concat`, whose host
+// operation `arithmetic` lowers. `machineRouteOf` reads it for an
+// operator's record, by the identity of the impl in the parse of std the
+// record was answered in (`operatorImplStd`: a std body's own, or at an
+// instance the program's parse the instance's types are from), and an
+// operator whose record names a row takes the row's route: `arithmetic`
+// and `bitwiseNot` lower the machine's operation, `equality` and
+// `ordering` compare natively or by shape, and a rendering renders the
+// value (`debugByMachine`, below). A by-impl record of any
+// other impl is a call of it. `TestMachineImplsAreComplete` requires a
+// row for every std operator impl only the machine computes (a `host
 // fn` no host table binds, a body that is its own operator, which a call
 // of the impl from its own body would reach again), and
-// `TestMachineImplsComputeTheirBodies` runs each row's operators beside a
-// call of its body.
+// `TestMachineImplsComputeTheirBodies` runs each row's operators, and
+// each Debug row's rendering, beside a call of its body.
 //
 // `==` and `!=` are one switch on the record (`equality`, irequality.go),
 // with one arm for each form: by dispatch, two interface values compared
@@ -617,12 +620,22 @@
 // `Debug.inspect` at that type names (`recordedDebugBody`, through
 // `recordedIfaceFnAt`, the resolution the comparator reads too). The
 // part's kind decides only how it renders: a container, a tuple and a
-// prelude enum through their parts, and a distinct or marker whose Debug
-// is synthesized and not opaque as rt's structural `Meters(1)`
-// (`distinctDebugStructural`). The record of a type declared in a body,
-// which no impl can name, answers structurally: the builder writes that
-// type's universal Debug itself, and its kind names it, as it names the
-// body of a part with no checker type. Two arms name a set of bodies no
+// prelude enum through their parts, and a distinct whose Debug is
+// synthesized and not opaque as rt's structural `Meters(1)`
+// (`distinctDebugStructural`). A part whose record names an impl the
+// machine renders (`machineImpls`: a scalar's, a collection's, Maybe's,
+// Result's, Unit's, a marker's, Dynamic's and Context's) names no body
+// of its own, and only its parts are walked (`debugByMachine`).
+// `Debug.inspect(x)` reads its own record the same way first
+// (`synthDebugRender`): where the impl it names has a row, rt renders
+// the value by its shape, and where it has none (a struct's, an enum's,
+// a distinct's over a value, an opaque type's, std's Debug of its other
+// types) the body is called or named by the arms after, which choose by
+// kind. The universal Debug of a type declared in a body is written and
+// checked in its block (analysis.FileBodies.BlockDebug), where no impl
+// block holds it, so its record answers structurally and the body is
+// called, found by the type's kind, as the body of a part with no
+// checker type is. Two arms name a set of bodies no
 // single record answers: a part held as an interface value, which renders
 // through every implementor's body (`existentialDebugImpls`, an index
 // query over the program's impls and boxes), and an `Iter<T>` part, which
@@ -892,9 +905,6 @@
 // Such a rendering names no impl, so `displayImpl` writes
 // `Display.to_string(x)` and finds the impl by the kind's name: the one
 // place the package writes that call (`TestDisplayToStringCallSitesOnlyGoDown`).
-// The universal Debug of a block-local type is synthesized here and never
-// checked, so its holes have no record; they are Strings, each its own
-// text.
 //
 // # Regex
 //
