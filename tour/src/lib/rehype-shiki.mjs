@@ -122,6 +122,13 @@ function consoleBlock(code) {
   return { type: "element", tagName: "pre", properties: { className: "nomi-tour nomi-console" }, children };
 }
 
+// A ```text block is plain text that is neither code nor what a terminal
+// prints: a data file with no grammar here, a diagram, a rule of the
+// grammar. It gets the box the other blocks get and no color.
+function textBlock(code) {
+  return { type: "element", tagName: "pre", properties: { className: "nomi-tour nomi-text" }, children: [{ type: "text", value: code }] };
+}
+
 // A ```tree block is a directory listing drawn with box characters. It is
 // rebuilt as nested lists whose connecting lines are CSS borders: box
 // characters only join at a line height of 1, which is too tight to read.
@@ -274,6 +281,9 @@ export default function rehypeShiki() {
             continue;
           } else if (hasClass(code, "language-console")) {
             node.children[i] = consoleBlock(textContent(code).replace(/\n+$/, ""));
+            continue;
+          } else if (hasClass(code, "language-text")) {
+            node.children[i] = textBlock(textContent(code).replace(/\n+$/, ""));
             continue;
           } else if (hasClass(code, "language-nomi-hint")) {
             // ```nomi-hint after a ```nomi-run lesson block: the lesson's

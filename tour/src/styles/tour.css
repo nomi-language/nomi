@@ -96,8 +96,8 @@ pre.nomi-tour {
   line-height: 1.5;
   white-space: pre;
 }
-/* Every other fenced block (```text output, error messages) scrolls inside
-   its box like the highlighted ones, rather than spilling past its border. */
+/* A fence the renderer has no form for (rehype-shiki.mjs) scrolls inside
+   its box like the others, rather than spilling past its border. */
 .sl-markdown-content pre:not(.nomi-tour) {
   max-width: 100%;
   overflow-x: auto;
