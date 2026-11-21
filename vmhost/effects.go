@@ -212,6 +212,11 @@ type Roots struct {
 	// Callable adds every function the entry file declares, any of which
 	// Call may call.
 	Callable bool
+	// Public adds every function of the project's own files that another
+	// module can call (publicFuncs), each walked from once the other roots
+	// are, so a function they reach keeps their chain: what the project's
+	// [effects.self] holds a library to, whatever its own roots reach.
+	Public bool
 	// Besides, when set, starts instead from each function of the
 	// program's own lowering, outside std, that none of these walks
 	// reached, with no boot: what an editor's hover and marks add to what
@@ -294,6 +299,90 @@ func (p *Program) reachRoots(r Roots) ([]*ir.Func, []*ir.Symbol, vm.EdgeKind) {
 		}
 	}
 	return roots, boots, vm.EdgeRoot
+}
+
+// publicFuncs is each function of the program's lowering, in the
+// project's own files, that another module can call (spec §14
+// *Visibility*), as an unknown caller of the project would: a `pub fn`,
+// at the top of a file or in an inherent impl, and each function of an
+// interface's impl for a type they can build, a `pub` type that is not
+// `opaque`. None in a test file, whose test cases
+// reach its code, and only impls in an `internal/` directory, whose
+// functions and types no other module names. Each instance of a generic
+// function is among them; a generic function no call instantiates has no
+// lowered body, and is not. The walk from them also starts from the
+// bodies a value of each type their code makes may run
+// (vm.ReachedEffects).
+func (p *Program) publicFuncs() []*ir.Func {
+	type own struct {
+		nodes []ast.Node
+		// published is false for a file in an internal/ directory, and own
+		// is nil for a test file.
+		published bool
+	}
+	files := map[string]*own{}
+	var order []string
+	for _, m := range p.res.IR {
+		for _, f := range m.Funcs() {
+			file := f.Pos().File()
+			if _, seen := files[file]; seen || f.Pos().Stdlib() || file == "" || p.moduleOf(file) != "" {
+				continue
+			}
+			if _, isStd := std.ImageName(file); isStd {
+				continue
+			}
+			parts := strings.Split(p.importOf(file), "::")
+			if strings.HasSuffix(parts[len(parts)-1], "_test") {
+				files[file] = nil
+				continue
+			}
+			files[file] = &own{nodes: p.syntaxOf(file), published: !slices.Contains(parts[:len(parts)-1], "internal")}
+			order = append(order, file)
+		}
+	}
+	// built is the types another module can build a value of.
+	built := map[string]bool{}
+	for _, file := range order {
+		if !files[file].published {
+			continue
+		}
+		for _, n := range files[file].nodes {
+			switch d := n.(type) {
+			case *ast.StructDef:
+				built[d.Name] = built[d.Name] || d.Public && !d.Opaque
+			case *ast.EnumDef:
+				built[d.Name] = built[d.Name] || d.Public && !d.Opaque
+			case *ast.TypeDef:
+				built[d.Name] = built[d.Name] || d.Public && !d.Opaque
+			}
+		}
+	}
+	public := map[*ast.FuncDef]bool{}
+	for _, file := range order {
+		o := files[file]
+		for _, n := range o.nodes {
+			switch d := n.(type) {
+			case *ast.FuncDef:
+				public[d] = o.published && d.Public
+			case *ast.ImplBlock:
+				impl := d.Interface != nil && built[analysis.TypeExprBaseName(d.Receiver)]
+				for _, item := range d.Items {
+					if fd, ok := item.(*ast.FuncDef); ok {
+						public[fd] = impl || o.published && fd.Public && d.Interface == nil
+					}
+				}
+			}
+		}
+	}
+	var out []*ir.Func
+	for _, m := range p.res.IR {
+		for _, f := range m.Funcs() {
+			if o := files[f.Pos().File()]; o != nil && public[p.funcDefAt(f.Pos().File(), f.Pos().Line(), f.Pos().Col())] {
+				out = append(out, f)
+			}
+		}
+	}
+	return out
 }
 
 // classUsesFrom is the classed calls reached from roots and boots.
@@ -513,10 +602,14 @@ func (p *Program) EffectCalls(r Roots) []EffectCall {
 func (p *Program) walk(r Roots) Walk {
 	w := Walk{Tests: r.Tests != nil, fills: r.Besides != nil, p: p}
 	roots, boots, kind := p.reachRoots(r)
-	if len(roots) == 0 && len(boots) == 0 {
+	var late []*ir.Func
+	if r.Public && r.Tests == nil {
+		late = p.publicFuncs()
+	}
+	if len(roots) == 0 && len(boots) == 0 && len(late) == 0 {
 		return w
 	}
-	w.reach = vm.ReachedEffects(p.entry, p.res.IRModules(), roots, kind, boots, compilerCrossing)
+	w.reach = vm.ReachedEffects(p.entry, p.res.IRModules(), roots, late, kind, boots, compilerCrossing)
 	calls := w.reach.Calls
 	out := make([]EffectCall, len(calls))
 	// modules is each file's module and import path.

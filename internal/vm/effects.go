@@ -246,6 +246,10 @@ type EffectWalk struct {
 	// position order, as an edge from nowhere of the kind that reached it
 	// (Tree).
 	roots []reachEdge
+	// parent is the function whose visit first reached each one, and
+	// lateRoots each root the walk took late (FromLate).
+	parent    map[*ir.Func]*ir.Func
+	lateRoots map[*ir.Func]bool
 	// callersOf is the edges turned around (callers), built once.
 	callersOnce sync.Once
 	callersOf   map[*ir.Func][]*ir.Func
@@ -254,6 +258,27 @@ type EffectWalk struct {
 // Walked is each function the walk reached, std's among them, in position
 // order.
 func (o *EffectWalk) Walked() []*ir.Func { return o.order }
+
+// FromLate reports whether the walk first reached f from a late root
+// (ReachedEffects' late, or a body madeBodies took), so no earlier root
+// reaches it.
+func (o *EffectWalk) FromLate(f *ir.Func) bool {
+	if len(o.lateRoots) == 0 {
+		return false
+	}
+	for n := 0; f != nil && n <= len(o.order); n++ {
+		p, ok := o.parent[f]
+		if !ok {
+			return o.lateRoots[f]
+		}
+		f = p
+	}
+	return false
+}
+
+// CallFromLate reports whether the function holding Calls[i] is one the
+// walk first reached from a late root (FromLate).
+func (o *EffectWalk) CallFromLate(i int) bool { return o.FromLate(o.holders[i]) }
 
 // FuncReach is the effect calls one function outside std that a walk
 // reached can reach (EffectWalk.Reaches).
@@ -578,14 +603,16 @@ func toward(callers map[*ir.Func][]*ir.Func, starts []*ir.Func) map[*ir.Func]*ir
 }
 
 // ReachedEffects is every effect call reached from roots, each of
-// rootKind (EdgeRoot, or EdgeTest for test cases), and boots, made by code
-// outside std, in position order, as an EffectWalk. other answers whether
+// rootKind (EdgeRoot, or EdgeTest for test cases), and boots, then from
+// each of late that nothing reached, made by code outside std, in position
+// order, as an EffectWalk: a function late and roots both reach keeps the
+// chain from roots. other answers whether
 // a crossing neither an intrinsic nor a std row answers is an effect call
 // (listedCrossing). Like the walk, it over-approximates: a call in a branch
 // the program never takes counts, and each Chain is the path by which the
 // walk first reached the function holding the call.
-func ReachedEffects(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootKind EdgeKind, boots []*ir.Symbol, other func(key string) (listed bool, std string)) *EffectWalk {
-	o := walkEffects(entry, mods, roots, rootKind, boots, other)
+func ReachedEffects(entry *ir.Module, mods []*ir.Module, roots, late []*ir.Func, rootKind EdgeKind, boots []*ir.Symbol, other func(key string) (listed bool, std string)) *EffectWalk {
+	o := walkEffects(entry, mods, roots, late, rootKind, boots, other)
 	m, w, reached, order, beneath := o.m, o.w, o.reached, o.order, o.beneath
 	crossings := o.crossings
 
@@ -659,7 +686,7 @@ func ReachedEffects(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootK
 		}
 		return a.Crossing < b.Crossing
 	})
-	walk := &EffectWalk{order: order, edges: w.edges, uses: w.uses}
+	walk := &EffectWalk{order: order, edges: w.edges, uses: w.uses, parent: w.parent, lateRoots: w.lateRoots}
 	for _, f := range order {
 		if _, reachedBy := w.parent[f]; !reachedBy {
 			walk.roots = append(walk.roots, reachEdge{to: f, kind: w.kinds[f]})
@@ -698,11 +725,12 @@ type crossing struct {
 	unlisted bool
 }
 
-// walkEffects walks from roots, each of rootKind, and boots, and finds the
-// effect crossing each std function it reaches makes or reaches.
-func walkEffects(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootKind EdgeKind, boots []*ir.Symbol, other func(key string) (listed bool, std string)) *effectWalk {
+// walkEffects walks from roots, each of rootKind, and boots, then late
+// (ReachedEffects), and finds the effect crossing each std function it
+// reaches makes or reaches.
+func walkEffects(entry *ir.Module, mods []*ir.Module, roots, late []*ir.Func, rootKind EdgeKind, boots []*ir.Symbol, other func(key string) (listed bool, std string)) *effectWalk {
 	m := NewProgram(entry, mods, io.Discard)
-	w := &reachWalk{m: m, seen: map[*ir.Func]bool{}, found: map[string]Unretained{}, rootKind: rootKind,
+	w := &reachWalk{m: m, seen: map[*ir.Func]bool{}, found: map[string]Unretained{}, rootKind: rootKind, late: late,
 		parent: map[*ir.Func]*ir.Func{}, kinds: map[*ir.Func]EdgeKind{}, edges: map[*ir.Func][]reachEdge{},
 		uses: map[*ir.Func][]string{}}
 	reached, _ := w.run(roots, boots)
@@ -780,7 +808,7 @@ type StdEffect struct {
 // roots alone, so it over-approximates as that does. other answers a
 // crossing neither an intrinsic nor a std row answers (listedCrossing).
 func StdEffectCrossings(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, other func(key string) (listed bool, std string)) map[*ir.Func]StdEffect {
-	o := walkEffects(entry, mods, roots, EdgeRoot, nil, other)
+	o := walkEffects(entry, mods, roots, nil, EdgeRoot, nil, other)
 	out := map[*ir.Func]StdEffect{}
 	for _, f := range roots {
 		if key, ok := o.beneath[f]; ok {

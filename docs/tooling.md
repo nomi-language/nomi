@@ -269,8 +269,9 @@ The exit status is the same as in text mode.
 path` checks have, whether or not `nomi.toml` has
 `[effects]` tables ([Effects lists](#effects-lists)). The path
 is a project directory or a file, the current directory by default. It
-counts what the check counts: `main`, the boot and the exported functions,
-then the test cases.
+counts what the check counts: `main`, the boot, the exported functions and
+the public functions ([When it is checked](#when-it-is-checked)), then
+the test cases.
 
 ```console
 self: github.com/nomi-language/nomi/lib/sql/examples/shop
@@ -291,14 +292,15 @@ deps
     sqlite
       std::channels, std::fs, std::instant, std::random, std::timer, std::wasm
     sqlkit
-      std::channels (tests only), std::fs (tests only)
+      std::channels, std::fs (tests only)
 
 nomi.toml has no [effects.self] or [effects.deps] table; nomi effects --write writes these
 ```
 
 The report is the tightest tables the check passes, in their own words.
 Under `self`, the project's own code: `std` holds the effects `main`, the
-boot and the exported functions have in the project's own files,
+boot, the exported functions and the public functions have in the
+project's own files,
 `std_in_tests` those only the tests have beyond that, and `go` and
 `go_in_tests` whether those files bind Go. Under `deps`, the code of the
 modules it depends on: the same lists over every dependency's files,
@@ -853,11 +855,11 @@ A call is charged to the module whose file holds it, and a module's list holds o
 
 #### When it is checked
 
-`nomi check` holds `main`, the boot and the exported functions to each table's `std` and `go`, and the test cases to those with `std_in_tests` and `go_in_tests`. `nomi run` holds `main`, the boot and the exported functions, `nomi test` the cases it runs, and `nomi build` what the build keeps. Each refuses before the program does anything, prints the diagnostics and exits 1. They print one diagnostic per name and list: the first call in source order, with its chain and fix, and a help line `and 14 more calls have the effect std::io; --all-calls lists them` for the rest. `--all-calls` on those four commands prints every call, and `--format json` and the editor always give every call. The artifact cache keeps no program its lists refuse, and an edit to `nomi.toml` is a change like any other. The editor shows each diagnostic at its call and rechecks when `nomi.toml` changes, as you type in it or when it is saved.
+`nomi check` holds `main`, the boot, the exported functions and the project's public functions to each table's `std` and `go`, and the test cases to those with `std_in_tests` and `go_in_tests`. A public function is one another module can call: a `pub fn` at the top of a file or in an inherent `impl`, outside an `internal/` directory and a test file, and each function of an interface's `impl` for a `pub` type that is not `opaque`, since another module can build a value of it. The check also counts the `impl` bodies of each type a value of which a public function's code makes, since the value can leave through the function. So a library with no `main` is held to its `[effects.self]` by everything it publishes, and `std_in_tests` holds what only its tests reach. A public function `main` reaches is reported reached from `main`. A generic function no call instantiates has no body to walk, so its calls are checked once something instantiates it, a test included; this is the one part of a library's own code the check does not see. A dependency's public functions are not roots: `[effects.deps]` holds a dependency's code where the program reaches it, so a library function the program never calls never refuses it. `nomi effects`, the editor and `nomi mcp` read the same roots. `nomi run` holds `main`, the boot and the exported functions, `nomi test` the cases it runs, and `nomi build` what the build keeps. Each refuses before the program does anything, prints the diagnostics and exits 1. They print one diagnostic per name and list: the first call in source order, with its chain and fix, and a help line `and 14 more calls have the effect std::io; --all-calls lists them` for the rest. `--all-calls` on those four commands prints every call, and `--format json` and the editor always give every call. The artifact cache keeps no program its lists refuse, and an edit to `nomi.toml` is a change like any other. The editor shows each diagnostic at its call and rechecks when `nomi.toml` changes, as you type in it or when it is saved.
 
 #### Why a call counts though it may never run
 
-The check walks what the program can reach, as `nomi build` does to choose what a build keeps, and counts every call it can reach whether or not a run takes it: a call in a branch that never runs; a function used as a value, whether or not anything calls it; every implementation of an interface function the program calls through the interface; the `Display`, `Debug`, `Equatable` and `Hashable` bodies of each type a value the program displays, inspects, compares or hashes may be or hold, at any depth, and every such body where the value's type does not say what it holds, as an interface value's does not; every hand-written `Debug` body from a test's assertion, whose failure report shows its values; a `once`'s initializer when the program reads it; and the boot. The diagnostic's help line gives the chain from a root, each step in those words.
+The check walks what the program can reach, as `nomi build` does to choose what a build keeps, and counts every call it can reach whether or not a run takes it: a call in a branch that never runs; a function used as a value, whether or not anything calls it; every implementation of an interface function the program calls through the interface; the `Display`, `Debug`, `Equatable` and `Hashable` bodies of each type a value the program displays, inspects, compares or hashes may be or hold, at any depth, and every such body where the value's type does not say what it holds, as an interface value's does not; every hand-written `Debug` body from a test's assertion, whose failure report shows its values; a `once`'s initializer when the program reads it; the boot; and every public function of the project's own files, with the `impl` bodies of each type its code makes ([When it is checked](#when-it-is-checked)). The diagnostic's help line gives the chain from a root, each step in those words.
 
 ```console
 error: this module's own code has the effect std::http, and [effects.self] allows it only std::io, std::fs

@@ -116,6 +116,24 @@
 // WithEffects and WithGo reads no dependency's table. With WithGo
 // alone the host holds only Go bindings (hostHolds).
 //
+// The roots `nomi check` holds to the lists (checkedRoots) are main and
+// the boot, the exported functions, the project's public functions and
+// the test cases. A public function is one another module can call
+// (publicFuncs): a `pub fn` outside an `internal/` directory and a test
+// file, at the top of a file or in an inherent impl, and each function of
+// an interface's impl for a `pub` type that is not `opaque`, which
+// another module can build. The walk takes them as late roots
+// (vm.ReachedEffects): after main's walk, so a function main reaches keeps
+// main's chain, and then from the bodies a value of each type their code
+// makes may run (vm's madeBodies), since such a value can leave through a
+// public function. So a library with no main is held to its own
+// [effects.self] by everything it publishes, and std_in_tests holds what
+// only its tests reach. A dependency's public functions are not roots:
+// its calls count where the program reaches them. A generic function no
+// call instantiates has no lowered body and is not walked. Run holds main,
+// the boot and the exports, and a build's pruning, a test's reach and
+// the target check keep their own roots (reachRoots).
+//
 // A refused call in a dependency's files is reported at the call, and its
 // diagnostic's Related holds each place the project's own code leads
 // there (leadsTo): each edge out of a function in the project's files into
@@ -159,9 +177,11 @@
 // the effects code has, read from editorWalks: the walks `nomi check`
 // holds to the lists, then the same walk from every function of the
 // program's lowering they do not reach (Roots.Besides), whose lines fill
-// only the places theirs leave empty. Nothing else reads that walk: the
-// lists, `nomi effects`, a build's pruning and a test's reach stay
-// rooted where the program runs. It gives each effect call's line ("Has effects: `std::fs`."), and, from the same walks, the lines of
+// only the places theirs leave empty, as do the lines of what only the
+// public functions reach (vm.EffectWalk.FromLate), so a library open
+// beside a program that calls it reads as the program says. Nothing else reads that walk: the
+// lists and `nomi effects` stay rooted where `nomi check` roots them, and
+// a build's pruning and a test's reach where the program runs. It gives each effect call's line ("Has effects: `std::fs`."), and, from the same walks, the lines of
 // each function that can reach one, at its name and its calls
 // (reachedFuncs, over vm.EffectWalk.Reaches), then the line of the app
 // fields each function uses, which no list holds (vm.EffectWalk.Uses,
