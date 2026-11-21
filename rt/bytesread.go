@@ -38,7 +38,7 @@ func unsignedAt(data Bytes, at Int, width int, big bool) Maybe[Int] {
 	if !ok {
 		return None[Int]()
 	}
-	return Some(IntOf(IntFromUint64(u)))
+	return Some(UintInt(u))
 }
 
 // signedAt is fixedAt read as two's complement at its width.
@@ -120,7 +120,7 @@ func BytesUvarintAt(data Bytes, at Int) (Int, int64) {
 		}
 		u |= uint64(b&0x7f) << shift
 		if b < 0x80 {
-			return IntOf(IntFromUint64(u)), int64(k + 1)
+			return UintInt(u), int64(k + 1)
 		}
 		shift += 7
 	}
@@ -151,6 +151,10 @@ func BytesVarintAt(data Bytes, at Int) (Int, int64) {
 	u, next := BytesUvarintAt(data, at)
 	if next < 0 {
 		return u, next
+	}
+	if x, small := u.Int64(); small {
+		// A varint of at most 63 bits: its zigzag decoding fits int64.
+		return SmallInt(int64(uint64(x)>>1) ^ -(x & 1)), next
 	}
 	v := u.Value()
 	half, _ := IntShr(v, int64(1))
