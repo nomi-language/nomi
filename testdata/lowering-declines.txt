@@ -101,11 +101,11 @@ d	unlowerable	gen.importGenericInstance | false | !d.lowerable#2	foreigngeneric.
 a	-	gen.foreignTemplateAt | false | g.reg == nil ¦¦ origin == ""#1	foreigngeneric.go:128	irbuild,expect,vmhost	
 a	-	gen.foreignTemplateOf | false | o == nil ¦¦ o.unit == g.fileUnit#1	foreigngeneric.go:138	expect,irbuild,projectgen,vmhost,grid	
 a	-	gen.foreignTemplateOf | false | tpl == nil#1	foreigngeneric.go:149	expect,irbuild,projectgen,vmhost	
-a	-	gen.genericTemplateOf | false | unguarded#1	generictype.go:761	irbuild,expect,vmhost	
-a	-	gen.templateAt | false | len(params) == 0#1	generictype.go:778	irbuild,expect,vmhost	
-a	-	gen.templateAt | false | tpl == nil#1	generictype.go:792	expect	
-b	-	gen.literalTypeArgs | false | n == 0 ¦¦ len(typeArgs) != n#1	generictype.go:911	-	the checker types a generic typed literal at its declaration's type arguments, so the counts agree; n == 0 is a non-generic literal, which its caller does not send here
-a	-	gen.literalTypeArgs | false | k != kindUnit && !irRetainedLeafKind(k) && !irCallableValueKind(k)#1	generictype.go:920	irbuild	
+a	-	gen.genericTemplateOf | false | unguarded#1	generictype.go:771	irbuild,expect,vmhost	
+a	-	gen.templateAt | false | len(params) == 0#1	generictype.go:788	irbuild,expect,vmhost	
+a	-	gen.templateAt | false | tpl == nil#1	generictype.go:802	expect	
+b	-	gen.literalTypeArgs | false | n == 0 ¦¦ len(typeArgs) != n#1	generictype.go:921	-	the checker types a generic typed literal at its declaration's type arguments, so the counts agree; n == 0 is a non-generic literal, which its caller does not send here
+a	-	gen.literalTypeArgs | false | k != kindUnit && !irRetainedLeafKind(k) && !irCallableValueKind(k)#1	generictype.go:930	irbuild	
 d	ffi	gen.hostFnReject | note | reason#1	hostpkg.go:483	-	gapGoFnDefaultedParam's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
 d	invariant	irScalarBuilder.interfaceCall | false | unguarded#1	ifacecall.go:128	-	a qualified call of an operator interface's function whose record answers no form the switch reads (noteUnreadCall, held at 0 sites over the golden programs), or a form its interface has no arm for (an arithmetic function by shape, which the checker never records); no program in the corpus or std reaches it
 d	domain	gen.irImplForwardDefault | note | why#1	ifacedefault.go:90	-	why names a forwarding default whose parameter or result has no IR type: a domain guard over the impl's signature
@@ -125,12 +125,12 @@ b	-	irScalarBuilder.runCaptured | false | !args.ok ¦¦ args.kinds[0] != kindStr
 b	-	irScalarBuilder.caseArmTest | note | "an ad-hoc case condition outside a straight Bool expression"#1	ircaseguard.go:47	-	the checker requires a subject-less case arm condition to be Bool; !ok propagates the condition's own decline
 b	-	irScalarBuilder.caseArmTest | note | "a case guard that is not Bool: " + ck.nomi()#1	ircaseguard.go:58	-	the checker requires a `when` guard to be Bool
 a	-	irScalarBuilder.caseArmTest | false | !ok ¦¦ ck != kindBool#1	ircaseguard.go:60	irbuild	
-a	-	irScalarBuilder.channelCall | false | !args.ok ¦¦ len(args.kinds) != fn.args#1	irchannels.go:182	irbuild	
-a	-	irScalarBuilder.channelCall | false | result != kindUnit && !irCallableValueKind(result)#1	irchannels.go:198	irbuild	
-d	route	irScalarBuilder.channelCtorFromTarget | false | fn.owner != "Channel" ¦¦ !recorded#1	irchannels.go:216	-	a channel constructor whose callee's instantiation and whose own type the checker did not record, a dispatch miss; the checker records every call it accepts. No program found that reaches this one
-b	-	irScalarBuilder.channelCtorFromTarget | false | !args.ok ¦¦ len(args.kinds) != fn.args#1	irchannels.go:225	-	checker enforces constructor arity
-b	-	irScalarBuilder.channelCtorFromTarget | false | k != kindInt#1	irchannels.go:229	-	checker types the capacity as Int (std declares capacity: Int)
-b	-	irScalarBuilder.channelHalf | false | f == nil ¦¦ f.boxed ¦¦ !irConcHandleKind(f.k)#1	irchannels.go:239	-	defensive fence: std Channel always has unboxed sender/receiver handle fields; the checker rejects other field names
+a	-	irScalarBuilder.channelCall | false | !args.ok ¦¦ len(args.kinds) != fn.args#1	irchannels.go:184	irbuild	
+a	-	irScalarBuilder.channelCall | false | result != kindUnit && !irCallableValueKind(result)#1	irchannels.go:200	irbuild	
+d	route	irScalarBuilder.channelCtorFromTarget | false | fn.owner != "Channel" ¦¦ !recorded#1	irchannels.go:218	-	a channel constructor whose callee's instantiation and whose own type the checker did not record, a dispatch miss; the checker records every call it accepts. No program found that reaches this one
+b	-	irScalarBuilder.channelCtorFromTarget | false | !args.ok ¦¦ len(args.kinds) != fn.args#1	irchannels.go:227	-	checker enforces constructor arity
+b	-	irScalarBuilder.channelCtorFromTarget | false | k != kindInt#1	irchannels.go:231	-	checker types the capacity as Int (std declares capacity: Int)
+b	-	irScalarBuilder.channelHalf | false | f == nil ¦¦ f.boxed ¦¦ !irConcHandleKind(f.k)#1	irchannels.go:241	-	defensive fence: std Channel always has unboxed sender/receiver handle fields; the checker rejects other field names
 a	-	gen.checkedLiteralSite | computed | return done#1	irchecked.go:70	irbuild	
 b	-	gen.declareCheckSite | note | "a checked literal with no check"#1	irchecked.go:83	-	the checker marks a literal checked (CheckedLiterals) only when it resolves its `check` function, which checkedLiteralCheck reads back
 b	-	gen.declareCheckSite | note | "a checked literal whose check does not resolve"#1	irchecked.go:88	-	a checked literal's handler resolves as the literal's own does (literalImplFor); two rival handlers are the checker's ambiguity error
@@ -175,8 +175,8 @@ d	invariant	irScalarBuilder.vectorUpdate | false | !isVector#1	ircurrentvalue.go
 b	-	irScalarBuilder.decimalLiteral | false | err != nil#1	irdecimal.go:12	-	the checker rejects what reached it (gapDecimalDoubledUnderscore's reproducer): invalid decimal "1__0.5d"
 a	-	irScalarBuilder.lowerExact | false | bl.g.dc.abandoned()#1	irdecline.go:318	expect,irbuild,projectgen,vmhost,grid	
 a	-	irScalarBuilder.lowerExact | computed | return ok#1	irdecline.go:370	expect,irbuild,projectgen,vmhost,grid	
-d	invariant	irScalarBuilder.fillDefaultRun | note | "a default naming what only its declaring file can, with no accessor for it"#1	irdefaults.go:206	-	a default naming another file's private names is filled through that file's accessor (byAccessor); defaultsLowerHere fails only when neither applies, which no program found
-d	plan	irScalarBuilder.fillFromAccessors | false | sym == nil#1	irdefaults.go:323	-	an omitted parameter whose declaring file built no accessor: its default declined there (irSlotAccessorRetain). The parameter kinds are the callee's held signature's. No program found that reaches this one
+d	invariant	irScalarBuilder.fillDefaultRun | note | "a default naming what only its declaring file can, with no accessor for it"#1	irdefaults.go:207	-	a default naming another file's private names is filled through that file's accessor (byAccessor); defaultsLowerHere fails only when neither applies, which no program found
+d	plan	irScalarBuilder.fillFromAccessors | false | sym == nil#1	irdefaults.go:324	-	an omitted parameter whose declaring file built no accessor: its default declined there (irSlotAccessorRetain). The parameter kinds are the callee's held signature's. No program found that reaches this one
 b	-	irScalarBuilder.deferCall | note | "a defer outside the own statements of a body, a block or a loop callback"#1	irdefer.go:62	-	the checker admits `defer` only as a statement of a body, block or callback, which each open a defer scope
 b	-	irScalarBuilder.deferCall | note | "a defer of something other than a call"#1	irdefer.go:65	-	checker rejects: "`defer` requires a function call"
 d	shape	irScalarBuilder.deferCall | note | "a deferred call that does not lower to one call"#1	irdefer.go:76	-	every call shape tried (user fn, generic, default args, closure, interface/impl/bounded calls, io.print) lowers to one deferrable call
@@ -214,10 +214,10 @@ b	-	irScalarBuilder.fieldProject | false | k.tag != tagNamed ¦¦ !irRetainedStr
 b	-	irScalarBuilder.fieldProject | false | f == nil#1	irfieldread.go:130	-	checker rejects an unknown struct field ("has no field")
 b	-	irScalarBuilder.enumFieldRead | note | "an enum field read whose variants disagree on its type: ." + name#1	irfieldread.go:173	-	checker: reading a field off an enum whose variants give it two types is the error "field 'w' is Int in Shape.Rect and Float in Shape.Circle, so reading it off a Shape has no one type" (gapEnumFieldReadDisagree's reproducer, ported)
 b	-	irScalarBuilder.enumFieldRead | false | !found#1	irfieldread.go:178	-	no variant supplies the field: the checker refuses a field read that no variant of the enum declares; a read some variants lack is admitted and faults at run time
-b	-	irScalarBuilder.lowerNode | false | !(t.ResolvedEnum != "")#1	irfuncbody.go:364	-	checker resolves a bare `.Variant` against the expected enum or reports an error
-b	-	irScalarBuilder.lowerNode | false | !modelled#1	irfuncbody.go:526	-	checker: "unary - operand must be numeric, got X" (Int, Float, Decimal all modelled)
-b	-	irScalarBuilder.binary | false | !arithmetic#1	irfuncbody.go:744	-	parser fence: every binary token other than and/or/comparisons/|> is in irArithOps (infixPrecedence)
-d	domain	irScalarBuilder.inValueDomain | note | "a value of a kind outside the value domain: " + k.nomi()#1	irfuncbody.go:893	-	the value domain's entry for lowered values; over tests/ and std/ nothing reaches it. The one out-of-domain kind known, a channel of an enum that carries that channel (`Channel<Request>` for `Ask{reply: Channel<Request>}`), declines at `Channel.buffered<Request>(1)` first, and a function taking one is refused at its signature
+b	-	irScalarBuilder.lowerNode | false | !(t.ResolvedEnum != "")#1	irfuncbody.go:362	-	checker resolves a bare `.Variant` against the expected enum or reports an error
+b	-	irScalarBuilder.lowerNode | false | !modelled#1	irfuncbody.go:524	-	checker: "unary - operand must be numeric, got X" (Int, Float, Decimal all modelled)
+b	-	irScalarBuilder.binary | false | !arithmetic#1	irfuncbody.go:742	-	parser fence: every binary token other than and/or/comparisons/|> is in irArithOps (infixPrecedence)
+d	domain	irScalarBuilder.inValueDomain | note | "a value of a kind outside the value domain: " + k.nomi()#1	irfuncbody.go:891	-	the value domain's entry for lowered values; over tests/ and std/ nothing reaches it. The one out-of-domain kind known, a channel of an enum that carries that channel (`Channel<Request>` for `Ask{reply: Channel<Request>}`), declines at `Channel.buffered<Request>(1)` first, and a function taking one is refused at its signature
 a	-	irScalarBuilder.call | false | f != nil#1	irfuncbody.go:1245	expect,irbuild,projectgen,vmhost,grid	
 a	-	irScalarBuilder.call/lower | false | !(p != nil)#1	irfuncbody.go:1285	expect,irbuild,projectgen,vmhost,grid	
 b	-	irScalarBuilder.call | false | len(t.Args) > len(tpl.decl.Params)#1	irfuncbody.go:1310	-	checker rejects a call with more arguments than parameters
@@ -315,13 +315,13 @@ b	-	irScalarBuilder.indirectCall | false | !irCallableValueKind(result) && resul
 b	-	irScalarBuilder.indirectCall | false | supplier == ir.NoTemp#1	irlambda.go:656	-	an omitted argument without a default is a checker error ("missing argument for parameter")
 b	-	irScalarBuilder.funcRef | note | "an iter-sensitive function passed where its break or continue cannot be caught: " + t.Nam…#1	irlambda.go:764	-	the checker admits an iter-sensitive function as a value only as an iteration function's callback argument, which typeQualCall and namedQualCall mark (markCtlRef) before it lowers; any other value use is the error "uses `continue`, so it can only be passed as an iteration callback itself"
 a	-	irScalarBuilder.lambdaResultKind | false | k == kindInvalid ¦¦ k == kindNever#1	irlambda.go:798	irbuild	
-d	domain	gen.irSpreadTailKind | false | k.tag != tagList ¦¦ k.comp == nil ¦¦ len(k.comp.parts) != 1#1	irlist.go:154	-	a List literal's kind is its record's List (literalKind); a record outside the stored types was not found
-a	-	gen.irSpreadTailKind | computed | return elem == kindUnit ¦¦ g.irValType(elem) != nil#1	irlist.go:157	irbuild	
-a	-	irScalarBuilder.convertTo | false | want.tag == tagFunc && have.tag == tagFunc#1	irlist.go:268	irbuild	
-a	-	irScalarBuilder.convertTo | false | want.tag == tagSeq && want.comp != nil#1	irlist.go:276	irbuild	
-a	-	irScalarBuilder.convertTo | false | !rebuilt#1	irlist.go:283	vmhost,irbuild	
-a	-	irScalarBuilder.lowerTypedOperand | false | bl.g.dc.abandoned()#1	irlist.go:363	irbuild	
-a	-	irScalarBuilder.lowerItemsAt | false | !ok ¦¦ v == ir.NoTemp#1	irlist.go:503	irbuild	
+d	domain	gen.irSpreadTailKind | false | k.tag != tagList ¦¦ k.comp == nil ¦¦ len(k.comp.parts) != 1#1	irlist.go:155	-	a List literal's kind is its record's List (literalKind); a record outside the stored types was not found
+a	-	gen.irSpreadTailKind | computed | return elem == kindUnit ¦¦ g.irValType(elem) != nil#1	irlist.go:158	irbuild	
+a	-	irScalarBuilder.convertTo | false | want.tag == tagFunc && have.tag == tagFunc#1	irlist.go:269	irbuild	
+a	-	irScalarBuilder.convertTo | false | want.tag == tagSeq && want.comp != nil#1	irlist.go:277	irbuild	
+a	-	irScalarBuilder.convertTo | false | !rebuilt#1	irlist.go:284	vmhost,irbuild	
+a	-	irScalarBuilder.lowerTypedOperand | false | bl.g.dc.abandoned()#1	irlist.go:364	irbuild	
+a	-	irScalarBuilder.lowerItemsAt | false | !ok ¦¦ v == ir.NoTemp#1	irlist.go:504	irbuild	
 d	domain	irScalarBuilder.listCallPlan | note | "a List function without a retained typed list operand"#1	irlistops.go:39	-	needs a List.first/tail/concat operand with no stored type; lists of functions, existentials and Iters all have one (g5/l_list.nomi)
 d	instantiation	irScalarBuilder.listCallPlan | note | "a List function result outside the retained domain: " + result.nomi()#1	irlistops.go:71	-	listResultKind failing (no prelude Maybe, or Maybe not instantiated at the element) joined with a stored-type test the held result passes; the failure half is undecided. No program found that reaches this one
 d	invariant	irScalarBuilder.listCaseTest | false | !irCaseListKind(k)#1	irlistpattern.go:18	-	every caller holds k to irCaseListKind: patternTestNode passes a lowered List kind, which irCallableValueKind's List arms all satisfy, and a variant payload's List. nominalCaseTest passes a composite distinct's inner List, whose element nothing shown holds to irCallOperandKind; deciding it needs that shown for a lowerable distinct's inner
@@ -375,14 +375,14 @@ d	shape	irScalarBuilder.recursiveNestedFunc | note | "a recursive nested fn: its
 d	invariant	irScalarBuilder.neverCaseRegion | note | "a `case` on Infallible whose result has no kind"#1	irnever.go:99	-	inferred, binding and statement `case` on Infallible with arms all lower
 d	invariant	irScalarBuilder.neverCaseRegion | false | !ok ¦¦ k != kindNever#1	irnever.go:104	-	as 102; lowerNever answered Never for every Infallible subject tried
 a	-	irScalarBuilder.neverAs | false | have != kindNever ¦¦ want == kindNever ¦¦ bl.g.irValType(want) == nil#1	irnever.go:187	expect,irbuild,projectgen,vmhost,grid	
-a	-	declineCensus.declineOnceRead | note | "a read of `once " + d.nomi + "`, which cannot lower: " + why#1	ironce.go:144	irbuild	
+a	-	declineCensus.declineOnceRead | note | "a read of `once " + d.nomi + "`, which cannot lower: " + why#1	ironce.go:141	irbuild	
 b	-	irScalarBuilder.orPatternTest | note | "an `or` pattern whose alternatives bind " + join.mismatch + " at two kinds"#1	irorpattern.go:71	-	the checker requires every alternative to bind a name at one type, and one type lowers to one kind
-b	-	irScalarBuilder.parseFieldsCall | false | len(t.Args) != 1#1	irparsefields.go:45	-	`ParseFields.field_texts` takes one argument; another count is the checker arity error
-b	-	irScalarBuilder.parseFieldTexts | false | len(t.Args) != 1#1	irparsefields.go:95	-	`ParseFields.field_texts` takes one argument; another count is the checker arity error
-b	-	irScalarBuilder.parseFieldTexts | false | !ok ¦¦ sk != k#1	irparsefields.go:99	-	the checker types the argument as the receiver type; !ok passes on its own decline
-d	domain	irScalarBuilder.parseFieldsOf/no | note | "ParseFields.parse_fields at " + k.nomi() + ": " + why#1	irparsefields.go:118	-	why names a field kind with no parse (domain guard over the struct's fields)
-b	-	irScalarBuilder.unitParseFields | false | len(t.Args) != 1#1	irparsefields.go:256	-	`ParseFields.parse_fields` takes one argument; another count is the checker arity error
-b	-	irScalarBuilder.unitParseFields | false | !ok#1	irparsefields.go:263	-	defensive fence: Maybe<Unit> is std's prelude Maybe at Unit, which maybeOf always builds
+b	-	irScalarBuilder.parseFieldsCall | false | len(t.Args) != 1#1	irparsefields.go:46	-	`ParseFields.field_texts` takes one argument; another count is the checker arity error
+b	-	irScalarBuilder.parseFieldTexts | false | len(t.Args) != 1#1	irparsefields.go:96	-	`ParseFields.field_texts` takes one argument; another count is the checker arity error
+b	-	irScalarBuilder.parseFieldTexts | false | !ok ¦¦ sk != k#1	irparsefields.go:100	-	the checker types the argument as the receiver type; !ok passes on its own decline
+d	domain	irScalarBuilder.parseFieldsOf/no | note | "ParseFields.parse_fields at " + k.nomi() + ": " + why#1	irparsefields.go:119	-	why names a field kind with no parse (domain guard over the struct's fields)
+b	-	irScalarBuilder.unitParseFields | false | len(t.Args) != 1#1	irparsefields.go:226	-	`ParseFields.parse_fields` takes one argument; another count is the checker arity error
+b	-	irScalarBuilder.unitParseFields | false | !ok#1	irparsefields.go:233	-	defensive fence: Maybe<Unit> is std's prelude Maybe at Unit, which maybeOf always builds
 a	-	irScalarBuilder.partialApplication/no | note | "a partial application over a callee whose parameters the builder cannot see, or with a no…#1	irpartial.go:59	irbuild	
 d	shape	irScalarBuilder.partialApplication | false | !ok ¦¦ len(params) != len(kinds)#1	irpartial.go:65	-	gapPartialCapturedLambda's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
 d	invariant	irScalarBuilder.partialApplication | false | !planned#1	irpartial.go:78	-	a named open argument over a callee whose declaration is not in view (partialCalleeByType's unnamed parameters): the checker allows names only where it sees the declaration, and local, sibling, owner and std callees plan; the route for a callee the builder names no parameters of is not shown to match the checker's, so it stays a decline
@@ -406,30 +406,28 @@ b	-	irScalarBuilder.pipe | false | unguarded#1	irpipe.go:141	-	checker: a bare f
 a	-	irScalarBuilder.preludePredicateCall | false | !args.ok ¦¦ len(args.kinds) != 1#1	irpreludepred.go:28	irbuild	
 b	-	irScalarBuilder.preludePredicateCall | false | k.tag != tagNamed ¦¦ k.def == nil ¦¦ k.def.preludeOf == nil ¦¦ k.def.preludeOf.spec != spe…#1	irpreludepred.go:32	-	the checker types the operand as std Maybe/Result
 b	-	irScalarBuilder.preludePredicateCall | false | v == nil#1	irpreludepred.go:36	-	Some/None/Ok/Err always exist
-a	-	irScalarBuilder.preludeBareValue | false | want.tag != tagNamed ¦¦ !irRetainedEnumKind(want.def) ¦¦ want.def.preludeOf == nil#1	irpreludevalues.go:112	expect,irbuild,projectgen,vmhost,grid	
-b	-	irScalarBuilder.preludeBareValue | false | !anchored ¦¦ a.spec != want.def.preludeOf.spec#1	irpreludevalues.go:120	-	probe: most callers fall back (irfuncbody.go:334, irlist.go:569, irqualcall.go:113/117); `.None` in annotation, ==, list, tuple and lambda positions all lower
-b	-	irScalarBuilder.preludeBareValue | false | !found ¦¦ vs.carries()#1	irpreludevalues.go:124	-	same as :123; None carries nothing
-a	-	irScalarBuilder.preludeBareValue | false | !ok#1	irpreludevalues.go:129	expect,irbuild,projectgen,vmhost,grid	
-b	-	irScalarBuilder.preludeBareValue | false | !ok ¦¦ resolved.carries() ¦¦ a.spec != want.def.preludeOf.spec#1	irpreludevalues.go:133	-	same as :123
-b	-	irScalarBuilder.preludeBareValue | false | v == nil#1	irpreludevalues.go:139	-	same as :123; the resolved prelude variant exists
-a	-	irScalarBuilder.ifaceContainerCall | false | (bl.g.stdModule != "" && !bl.stdInstRangeReceiver(args) && !bl.stdTestOwnType()) ¦¦ !args.…#1	irqualcall.go:215	expect,irbuild,projectgen,vmhost,grid	
-a	-	irScalarBuilder.ifaceContainerCall | false | local#1	irqualcall.go:218	expect,irbuild,projectgen,vmhost	
-a	-	irScalarBuilder.ifaceContainerCall | false | isIface && d != nil && bl.g.stdInstCur == nil && !bl.g.stdCases#1	irqualcall.go:236	expect,irbuild,projectgen,vmhost,grid	
-a	-	irScalarBuilder.ifaceContainerCall | false | base == ""#1	irqualcall.go:241	expect,irbuild,projectgen,vmhost,grid	
-a	-	irScalarBuilder.ifaceContainerCall | false | f == nil ¦¦ bl.g.stdInsts == nil#1	irqualcall.go:265	expect,irbuild,projectgen,vmhost,grid	
-a	-	irScalarBuilder.ifaceContainerCall | false | ib == nil ¦¦ ib.Interface == nil ¦¦ typeText(ib.Interface) != iface && !strings.HasPrefix(…#1	irqualcall.go:269	expect,irbuild,projectgen,vmhost,grid	
-b	-	irScalarBuilder.qualCallLowered | false | !(plan != nil)#1	irqualcall.go:448	-	defensive fence: the checker resolved the owner to a program's declaration this file does not reach by its name, a subtype whose generated `try_from` every such declaration has, and resolvedOwnerPlan plans the call to it (vmhost TestRefinement_AGenericSubtypesLiteralNeedsNoNameInScope reaches the block)
-b	-	irScalarBuilder.qualCallLowered | false | bl.namesLocal(obj)#1	irqualcall.go:501	-	a call on a bound local's member is routed to indirectCall earlier (qualCalleeIsValue); s.k(1, 2) lowers
-a	-	irScalarBuilder.qualCallLowered | false | plan == nil#1	irqualcall.go:511	expect,irbuild	
-a	-	irScalarBuilder.typeQualCall | false | !irScalarLeafKind(k)#1	irqualcall.go:595	irbuild	
-a	-	irScalarBuilder.typeQualCall | false | plan == nil#1	irqualcall.go:717	expect,irbuild,projectgen,vmhost,grid	
-b	-	irScalarBuilder.siblingCall | false | f == nil ¦¦ f.decl == nil ¦¦ bl.g.siblingPrivate(site.unit, f)#1	irqualcall.go:1323	-	defensive fence: lookupBare/siblingQualSite only answer sites with a fn and decl; and the checker refuses another file's private declaration except in its partner test ("'area' is private and cannot be imported", "file 'shapes' has no member 'area'"), so no other caller reaches it
-d	unlowerable	irScalarBuilder.siblingCall | false | !ok ¦¦ len(params) != len(f.decl.Params)#1	irqualcall.go:1335	-	a sibling function whose signature does not import (importKind) or whose instance does not resolve; its result is held. No program found that reaches this one
-d	ffi	irScalarBuilder.siblingCall | note | "a `go`-bound sibling declaration with no VM body"#1	irqualcall.go:1343	-	needs a Go-bound sibling host fn taking/returning a function; Go FFI not exercised here
-b	-	irScalarBuilder.qualEmit | note | "a host or dispatched call to a function that uses break or continue: " + p.name#1	irqualcall.go:1476	-	defensive fence: an iter-sensitive function is a user `fn` with a body, which no plan calls as a host or dispatched call
-d	invariant	irScalarBuilder.stdModuleIfaceCall | false | plan == nil#1	irqualcall.go:1746	-	the gap it held (a std interface's impl beside a local interface of its name) lowers (TestIRStdIface_AQualifiedImplBesideALocalInterfaceOfItsName); std and program receivers, a function value and a local struct of the name all find a plan; a generic or existential receiver beside a local interface of the name is refused by the checker first, which resolves `calendar.DateParts` in a type to the local interface
-b	-	irScalarBuilder.stdModuleOwnerCall | false | bareReaches#1	irqualcall.go:1839	-	not a decline: handled false lets the module-qualified caller in qualCallLowered take the two-segment route, and the head passes bareReaches false
-a	-	irScalarBuilder.stdModuleOwnerCall | false | plan == nil#1	irqualcall.go:1844	irbuild	
+a	-	irScalarBuilder.preludeBareValue | false | want.tag != tagNamed ¦¦ !irRetainedEnumKind(want.def) ¦¦ want.def.preludeOf == nil#1	irpreludevalues.go:117	expect,irbuild,projectgen,vmhost,grid	
+b	-	irScalarBuilder.preludeBareValue | false | !anchored ¦¦ a.spec != want.def.preludeOf.spec#1	irpreludevalues.go:125	-	probe: most callers fall back (irfuncbody.go:334, irlist.go:569, irqualcall.go:113/117); `.None` in annotation, ==, list, tuple and lambda positions all lower
+b	-	irScalarBuilder.preludeBareValue | false | !found ¦¦ vs.carries()#1	irpreludevalues.go:129	-	same as :123; None carries nothing
+a	-	irScalarBuilder.preludeBareValue | false | !ok#1	irpreludevalues.go:134	expect,irbuild,projectgen,vmhost,grid	
+b	-	irScalarBuilder.preludeBareValue | false | !ok ¦¦ resolved.carries() ¦¦ a.spec != want.def.preludeOf.spec#1	irpreludevalues.go:138	-	same as :123
+b	-	irScalarBuilder.preludeBareValue | false | v == nil#1	irpreludevalues.go:144	-	same as :123; the resolved prelude variant exists
+a	-	irScalarBuilder.ifaceContainerCall | false | (bl.g.stdModule != "" && !bl.stdInstRangeReceiver(args) && !bl.stdTestOwnType()) ¦¦ !args.…#1	irqualcall.go:222	expect,irbuild,projectgen,vmhost,grid	
+a	-	irScalarBuilder.ifaceContainerCall | false | q.Kind == analysis.QualType ¦¦ q.Kind == analysis.QualTypeParam ¦¦ q.Kind == analysis.Qual…#1	irqualcall.go:226	expect,irbuild,vmhost,grid	
+a	-	irScalarBuilder.ifaceContainerCall | false | isIface && d != nil && bl.g.stdInstCur == nil && !bl.g.stdCases#1	irqualcall.go:246	expect,irbuild,projectgen,vmhost,grid	
+a	-	irScalarBuilder.ifaceContainerCall | false | c.Kind != analysis.CalleeImpl ¦¦ c.Std.IsZero() ¦¦ base == "" ¦¦ base != c.Std.Owner#1	irqualcall.go:252	expect,irbuild,vmhost,grid	
+b	-	irScalarBuilder.qualCallLowered | false | !(plan != nil)#1	irqualcall.go:450	-	defensive fence: the checker resolved the owner to a program's declaration this file does not reach by its name, a subtype whose generated `try_from` every such declaration has, and resolvedOwnerPlan plans the call to it (vmhost TestRefinement_AGenericSubtypesLiteralNeedsNoNameInScope reaches the block)
+b	-	irScalarBuilder.qualCallLowered | false | bl.namesLocal(obj)#1	irqualcall.go:503	-	a call on a bound local's member is routed to indirectCall earlier (qualCalleeIsValue); s.k(1, 2) lowers
+a	-	irScalarBuilder.qualCallLowered | false | plan == nil#1	irqualcall.go:513	expect,irbuild	
+a	-	irScalarBuilder.typeQualCall | false | !irScalarLeafKind(k)#1	irqualcall.go:597	irbuild	
+a	-	irScalarBuilder.typeQualCall | false | plan == nil#1	irqualcall.go:723	expect,irbuild,projectgen,vmhost,grid	
+b	-	irScalarBuilder.siblingCall | false | f == nil ¦¦ f.decl == nil ¦¦ bl.g.siblingPrivate(site.unit, f)#1	irqualcall.go:1256	-	defensive fence: lookupBare/siblingQualSite only answer sites with a fn and decl; and the checker refuses another file's private declaration except in its partner test ("'area' is private and cannot be imported", "file 'shapes' has no member 'area'"), so no other caller reaches it
+d	unlowerable	irScalarBuilder.siblingCall | false | !ok ¦¦ len(params) != len(f.decl.Params)#1	irqualcall.go:1268	-	a sibling function whose signature does not import (importKind) or whose instance does not resolve; its result is held. No program found that reaches this one
+d	ffi	irScalarBuilder.siblingCall | note | "a `go`-bound sibling declaration with no VM body"#1	irqualcall.go:1276	-	needs a Go-bound sibling host fn taking/returning a function; Go FFI not exercised here
+b	-	irScalarBuilder.qualEmit | note | "a host or dispatched call to a function that uses break or continue: " + p.name#1	irqualcall.go:1409	-	defensive fence: an iter-sensitive function is a user `fn` with a body, which no plan calls as a host or dispatched call
+d	invariant	irScalarBuilder.stdModuleIfaceCall | false | plan == nil#1	irqualcall.go:1686	-	the gap it held (a std interface's impl beside a local interface of its name) lowers (TestIRStdIface_AQualifiedImplBesideALocalInterfaceOfItsName); std and program receivers, a function value and a local struct of the name all find a plan; a generic or existential receiver beside a local interface of the name is refused by the checker first, which resolves `calendar.DateParts` in a type to the local interface
+b	-	irScalarBuilder.stdModuleOwnerCall | false | bareReaches#1	irqualcall.go:1788	-	not a decline: handled false lets the module-qualified caller in qualCallLowered take the two-segment route, and the head passes bareReaches false
+a	-	irScalarBuilder.stdModuleOwnerCall | false | plan == nil#1	irqualcall.go:1793	irbuild	
 a	-	irScalarBuilder.rangeMake | false | !ok ¦¦ ek != elem#1	irrange.go:35	irbuild	
 a	-	irScalarBuilder.rangeCall | false | !args.ok ¦¦ len(args.kinds) == 0 ¦¦ !irRetainedRangeKind(args.kinds[0])#1	irrange.go:60	irbuild	
 b	-	irScalarBuilder.rangeCall | false | len(args.kinds) != 1#1	irrange.go:66	-	checker types Range.bounded?(r) with one argument
@@ -448,18 +446,18 @@ b	-	irScalarBuilder.recordRead | false | !found#1	irrecord.go:114	-	checker reje
 a	-	irScalarBuilder.structSpread | false | !ok ¦¦ !irRetainedUpdateKind(k)#1	irrecord.go:132	irbuild	
 b	-	irScalarBuilder.structMergeVals | false | !found#1	irrecord.go:197	-	checker rejects an unknown field in a spread or a Struct.update patch
 b	-	irScalarBuilder.updateBaseField | false | f == nil#1	irrecord.go:245	-	checker rejects a nested `..` update on an unknown field
-a	-	irScalarBuilder.structUpdateCall | false | len(t.Args) != 2 ¦¦ !bl.g.stdStructUpdateIsStds()#1	irrecord.go:263	irbuild	
-b	-	irScalarBuilder.structUpdateCall | false | !ok#1	irrecord.go:270	-	checker rejects a Struct.update call whose two arguments cannot be placed
-d	domain	irScalarBuilder.structUpdateValue | note | "a Struct.update patch value that is not an anonymous struct: " + rk.nomi()#1	irrecord.go:365	-	the checker types the patch as an anonymous struct of the base's fields; the remaining case is a base kind outside irRetainedUpdateKind (domain guard)
-b	-	irScalarBuilder.recordMerge | false | !found ¦¦ !inRecord#1	irrecord.go:427	-	checker rejects a patch field the target lacks
-d	domain	irScalarBuilder.recordToJsonCall | false | jsonK == kindInvalid#1	irrecordjson.go:93	-	domain guard over the call's Json result type
-d	invariant	irScalarBuilder.recordJsonKindCall | false | ft == nil#1	irrecordjson.go:121	-	checkedCallSignature reads the callee reference's CallType, which the gate guarantees for a generic callee; `T.from_missing()` is dispatched through FromJson, so a non-generic record of it would leave ft nil; not found
-b	-	irScalarBuilder.recordJsonKindCall | false | !irMaybeKind(mk) ¦¦ mk.def.variant("None") == nil#1	irrecordjson.go:125	-	FromJson.from_missing returns Maybe<Self>, the prelude Maybe, which has None
-b	-	irScalarBuilder.recordJsonKindCall | false | !ok ¦¦ sk != k#1	irrecordjson.go:141	-	the checker types the argument as the receiver type; !ok passes on its own decline
-a	-	irScalarBuilder.recordToJsonOf/no | note | "ToJson.to_json at " + sk.nomi() + ": " + why#1	irrecordjson.go:184	irbuild	
-b	-	irScalarBuilder.recordToJsonFieldOf | false | maybeK.tag != tagNamed ¦¦ maybeK.def == nil ¦¦ !irMaybeKind(maybeK)#1	irrecordjson.go:334	-	the caller passes ToJson.to_json_field's Maybe<Json> result kind, the prelude Maybe
-d	domain	irScalarBuilder.recordFromJsonOf/no | note | "FromJson.from_json at " + k.nomi() + ": " + why#1	irrecordjson.go:401	-	why names a record field kind with no FromJson route (domain guard over the record's fields)
-a	-	irScalarBuilder.relabelsAt | note | "a " + have.nomi() + " the checker says converts to " + want.nomi() + " with no work, whic…#1	irrelabel.go:124	irbuild	
+a	-	irScalarBuilder.structUpdateCall | false | len(t.Args) != 2 ¦¦ !bl.g.stdStructUpdateIsStds()#1	irrecord.go:264	irbuild	
+b	-	irScalarBuilder.structUpdateCall | false | !ok#1	irrecord.go:268	-	checker rejects a Struct.update call whose two arguments cannot be placed
+d	domain	irScalarBuilder.structUpdateValue | note | "a Struct.update patch value that is not an anonymous struct: " + rk.nomi()#1	irrecord.go:363	-	the checker types the patch as an anonymous struct of the base's fields; the remaining case is a base kind outside irRetainedUpdateKind (domain guard)
+b	-	irScalarBuilder.recordMerge | false | !found ¦¦ !inRecord#1	irrecord.go:425	-	checker rejects a patch field the target lacks
+d	domain	irScalarBuilder.recordToJsonCall | false | jsonK == kindInvalid#1	irrecordjson.go:84	-	domain guard over the call's Json result type
+d	invariant	irScalarBuilder.recordJsonKindCall | false | ft == nil#1	irrecordjson.go:111	-	checkedCallSignature reads the callee reference's CallType, which the gate guarantees for a generic callee; `T.from_missing()` is dispatched through FromJson, so a non-generic record of it would leave ft nil; not found
+b	-	irScalarBuilder.recordJsonKindCall | false | !irMaybeKind(mk) ¦¦ mk.def.variant("None") == nil#1	irrecordjson.go:115	-	FromJson.from_missing returns Maybe<Self>, the prelude Maybe, which has None
+b	-	irScalarBuilder.recordJsonKindCall | false | !ok ¦¦ sk != k#1	irrecordjson.go:128	-	the checker types the argument as the receiver type; !ok passes on its own decline
+a	-	irScalarBuilder.recordToJsonOf/no | note | "ToJson.to_json at " + sk.nomi() + ": " + why#1	irrecordjson.go:171	irbuild	
+b	-	irScalarBuilder.recordToJsonFieldOf | false | maybeK.tag != tagNamed ¦¦ maybeK.def == nil ¦¦ !irMaybeKind(maybeK)#1	irrecordjson.go:321	-	the caller passes ToJson.to_json_field's Maybe<Json> result kind, the prelude Maybe
+d	domain	irScalarBuilder.recordFromJsonOf/no | note | "FromJson.from_json at " + k.nomi() + ": " + why#1	irrecordjson.go:388	-	why names a record field kind with no FromJson route (domain guard over the record's fields)
+a	-	irScalarBuilder.relabelsAt | note | "a " + have.nomi() + " the checker says converts to " + want.nomi() + " with no work, whic…#1	irrelabel.go:127	irbuild	
 b	-	irScalarBuilder.tryValue | false | !recorded ¦¦ (bl.inTest && !testBoundary) ¦¦ isNilNode(operand)#1	irretainedtry.go:25	-	the checker records every try's boundary and rejects try in subtests rows, once and defaults; tries in test bodies, test blocks, test lambdas and group setup lower
 b	-	irScalarBuilder.tryValue | false | !concurrent && !testBoundary && (!strings.HasPrefix(boundary, "fn ") ¦¦ bl.parent != nil)#1	irretainedtry.go:28	-	boundaries are fn, lambda, concurrent, test and setup; lambdas and concurrent bodies take the concurrent path, nested fns lower
 b	-	irScalarBuilder.tryValue | false | !concurrent && !testBoundary && !irTryBoundaryKind(bl.returnKind)#1	irretainedtry.go:31	-	the checker requires the enclosing fn to return Result or Maybe
@@ -476,8 +474,8 @@ d	plan	irScalarBuilder.joinSpreadParts | false | p == nil#1	irspread.go:210	-	Li
 d	invariant	irScalarBuilder.joinSpreadParts | false | !ok ¦¦ rk != k#1	irspread.go:214	-	the four joins answer their operands' kind; no other answer found
 a	-	irScalarBuilder.stdFieldDefault | computed | return ok && k == f.k#1	irstdfielddefault.go:55	expect,irbuild	
 a	-	irScalarBuilder.stdFieldDefault | computed | return ok && k == f.k#2	irstdfielddefault.go:60	expect,irbuild,projectgen,vmhost,grid	
-d	instantiation	gen.noteStdBodyDeclined | note | "the std body of " + f.key + " did not lower: " + why#1	irstdmethodcall.go:150	-	the decline coverage (NOMI_DECLINE_COVERAGE=1) runs no suite that reaches it: it adds a note only after stdUnretainedPlan answers nil for a std body its module declined, and TestStdBodiesTheCacheDeclinesAreBuiltPerProgram requires every monomorphic declined body to be built per program; no accepted program reaching it found
-d	instantiation	irScalarBuilder.stdUnretainedPlan | note | why#1	irstdmethodcall.go:168	-	std mono bodies that reach generics (Generator.bool, uniform, list, map) build; not found
+d	instantiation	gen.noteStdBodyDeclined | note | "the std body of " + f.key + " did not lower: " + why#1	irstdmethodcall.go:111	-	the decline coverage (NOMI_DECLINE_COVERAGE=1) runs no suite that reaches it: it adds a note only after stdUnretainedPlan answers nil for a std body its module declined, and TestStdBodiesTheCacheDeclinesAreBuiltPerProgram requires every monomorphic declined body to be built per program; no accepted program reaching it found
+d	instantiation	irScalarBuilder.stdUnretainedPlan | note | why#1	irstdmethodcall.go:129	-	std mono bodies that reach generics (Generator.bool, uniform, list, map) build; not found
 b	-	irScalarBuilder.strPrefixTest | false | !ok ¦¦ k != kindString#1	irstrprefix.go:30	-	checker rejects a string prefix pattern over a non-String subject; nested prefix patterns lower (g5/m_pat.nomi)
 b	-	irScalarBuilder.strPrefixTest | false | !ok ¦¦ lk != kindString#1	irstrprefix.go:34	-	defensive: the prefix is a String literal, which litFor lowers at String
 a	-	irScalarBuilder.structMake | false | k.tag != tagNamed ¦¦ k.def == nil#1	irstruct.go:715	irbuild	
@@ -536,9 +534,9 @@ b	-	irScalarBuilder.testDestructure | note | "a test pattern over a setup with n
 d	conversion	irScalarBuilder.setupValue | note | "a setup value whose kind is not the setup's: " + k.nomi() + " vs " + se.k.nomi()#1	irtestsetup.go:238	-	`return []` against List<Int> and `None` against Maybe<Int> lowered; could not find a setup value lowerWant leaves at another kind
 b	-	irScalarBuilder.setupValue | note | "a bare return in a setup whose value is not Unit"#1	irtestsetup.go:244	-	checker rejects: "return type mismatch: boundary returns Int, got Unit" for a bare return in a non-Unit setup
 a	-	irScalarBuilder.tupleMakeWant | false | !ok ¦¦ !irCompositePartKind(pk)#1	irtuple.go:82	irbuild	
-b	-	irScalarBuilder.tupleHashOf | false | ok && k != kindInt#1	irtuplehash.go:215	-	Hashable.hash returns Int; std's hash mixing is checked as Int
-d	invariant	irScalarBuilder.turbofishDispatch | false | len(t.TypeArgs) != 1#1	irturbofish.go:43	-	gapTurbofishTwoTypeArgs's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
-a	-	irScalarBuilder.turbofishDispatch | false | unguarded#1	irturbofish.go:53	irbuild	
+b	-	irScalarBuilder.tupleHashOf | false | ok && k != kindInt#1	irtuplehash.go:219	-	Hashable.hash returns Int; std's hash mixing is checked as Int
+d	invariant	irScalarBuilder.turbofishDispatch | false | len(t.TypeArgs) != 1#1	irturbofish.go:44	-	gapTurbofishTwoTypeArgs's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
+a	-	irScalarBuilder.turbofishDispatch | false | unguarded#1	irturbofish.go:57	irbuild	
 a	-	irScalarBuilder.arithmetic | false | unguarded#1	iruseroperator.go:32	expect,irbuild	
 d	invariant	irScalarBuilder.bitwiseNot | false | unguarded#1	iruseroperator.go:137	-	a `~~~` whose record names no impl an arm reads (noteUnreadOperator, held at 0 sites over the golden programs), or whose impl the builder cannot call (std's with no IR body or a host call, a program's that is unlowerable); no program found that reaches it
 b	-	irScalarBuilder.enumCaseTest | false | !ok#1	irvariantpattern.go:64	-	a non-variant pattern over Bool is a checker error
@@ -575,12 +573,12 @@ d	domain	irScalarBuilder.vectorMakeOf | note | "a vector literal whose element i
 b	-	irScalarBuilder.vectorCaseTest | false | !isVector#1	irvectorpattern.go:52	-	the checker types a vector pattern only against a vector
 b	-	irScalarBuilder.setCaseTest | false | !isSet#1	irvectorpattern.go:102	-	the checker types a set pattern only against a set
 b	-	irScalarBuilder.isTest | note | "an `is` test whose pattern always matches " + sk.nomi()#1	is.go:38	-	the checker rejects an `is` test whose pattern matches every value of its type (checkIs)
-d	domain	irScalarBuilder.viewSourceIn | false | !ok#1	iterview.go:127	-	the record's domain names the walk of the source's type; a lowered kind that is not that domain's needs the registry to project the type differently (domain guard)
-a	-	irScalarBuilder.viewSourceOfKind | computed | return vs.user != nil#1	iterview.go:164	irbuild	
-d	route	irScalarBuilder.viewSourceOfKind | false | dom == 0#1	iterview.go:168	-	probe: a kind with no walk answers false; innerSourceElem asks it of a flat_map result that may be a List
-d	domain	irScalarBuilder.seqView | false | !irCallableValueKind(elem) && elem != kindUnit#1	iterview.go:181	-	three of four callers hold elem: subtests tests rowK with this predicate first; sourceViewFunc's elem is viewSourceOfKind's over a lowered value, and every domain there gives a callable or Unit element (String, Byte, a retained Range's, Vector's or Set's element, a Map's (K, V) tuple of callable-or-Unit parts, a Maybe's payload, a user source's declared element). convertTo and lowerWant pass the element of any tagSeq kind a caller expects, and seqKindIn interns Iter<T> at any T; deciding it needs each expected Iter kind shown to come from a held signature or a domain-checked projection
-d	conversion	irScalarBuilder.viewAs | false | !irHeldKind(elem) ¦¦ !bl.g.irErases(elem, from, nil)#1	iterview.go:216	-	a source whose element is outside the callable values (Unit) and is not the wanted interface's value; rebuildAdapter takes only callable values (domain guard). A Vector, Set, Maybe, List, Map, Range or String of Int, Bool, a struct or a tuple into Iter<Display>, Iter<Named> and Iter<A and B> lowers (probe)
-a	-	irScalarBuilder.viewAs | false | !own#1	iterview.go:224	irbuild	
+d	domain	irScalarBuilder.viewSourceIn | false | !ok#1	iterview.go:133	-	the record's domain names the walk of the source's type; a lowered kind that is not that domain's needs the registry to project the type differently (domain guard)
+a	-	irScalarBuilder.viewSourceOfKind | computed | return vs.user != nil#1	iterview.go:170	irbuild	
+d	route	irScalarBuilder.viewSourceOfKind | false | dom == 0#1	iterview.go:174	-	probe: a kind with no walk answers false; innerSourceElem asks it of a flat_map result that may be a List
+d	domain	irScalarBuilder.seqView | false | !irCallableValueKind(elem) && elem != kindUnit#1	iterview.go:187	-	three of four callers hold elem: subtests tests rowK with this predicate first; sourceViewFunc's elem is viewSourceOfKind's over a lowered value, and every domain there gives a callable or Unit element (String, Byte, a retained Range's, Vector's or Set's element, a Map's (K, V) tuple of callable-or-Unit parts, a Maybe's payload, a user source's declared element). convertTo and lowerWant pass the element of any tagSeq kind a caller expects, and seqKindIn interns Iter<T> at any T; deciding it needs each expected Iter kind shown to come from a held signature or a domain-checked projection
+d	conversion	irScalarBuilder.viewAs | false | !irHeldKind(elem) ¦¦ !bl.g.irErases(elem, from, vs.elemType)#1	iterview.go:222	-	a source whose element is outside the callable values (Unit) and is not the wanted interface's value; rebuildAdapter takes only callable values (domain guard). A Vector, Set, Maybe, List, Map, Range or String of Int, Bool, a struct or a tuple into Iter<Display>, Iter<Named> and Iter<A and B> lowers (probe)
+a	-	irScalarBuilder.viewAs | false | !own#1	iterview.go:230	irbuild	
 b	-	gen.elemOrders | computed | return (k == kindInt ¦¦ k == kindFloat) && g.compareResolves(at, k, stdEnumKind(stdEnumOrd…#1	lists.go:118	-	only a Range literal or Range walk asks compareResolves about a List element, and irRetainedRangeKind admits no List element, so a non-Int/Float list element never reaches it
 d	unlowerable	gen.literalImplFor | false | it == nil ¦¦ !it.lowerable#1	literal.go:293	-	the checker resolves a typed literal to its handler impl; the registry's item fails this only when unlowerable (domain guard)
 a	-	gen.stdLiteralImpl | false | g.std == nil#1	literal.go:456	irbuild	
@@ -607,11 +605,11 @@ b	-	gen.siblingPrivate | note | "private sibling file function"#1	siblings.go:12
 d	unlowerable	gen.compareResolves | false | !impl.lowerable#1	stdenum.go:1505	-	derive Comparable over Vector/Float/enum/Duration/List fields lowers; needs a synthesized impl whose emission fails
 a	-	gen.compareResolves | computed | return it != nil && len(it.params) == 2 && it.params[0] == k && it.params[1] == k && it.re…#1	stdenum.go:1508	irbuild,vmhost	
 a	-	gen.compareResolves | computed | return scalarCompares(k)#1	stdenum.go:1519	irbuild	
-d	domain	irScalarBuilder.stdIfaceDefaultCall | note | "a stdlib interface default with no receiver operand: " + f.key#1	stdifacedefault.go:255	-	`FromJson.from_missing()` with no argument names its receiver by the call's result type; stdIfaceDefaultOwnerSelf fails only when that type projects outside the domain
-b	-	irScalarBuilder.stdIfaceDefaultCall | note | "a stdlib interface default with no receiver operand: " + f.key#2	stdifacedefault.go:259	-	the checker requires every argument of a default, so its self operand is present
-d	invariant	irScalarBuilder.stdIfaceDefaultCall | note | "a stdlib interface default on an erased receiver: " + f.key#1	stdifacedefault.go:265	-	the checker refuses a default whose result or second operand is `self` on an interface value; `ToJson.to_json_field(x)` over a ToJson value and `Iter.is_infinite(xs)` over an Iter lower by other routes
-b	-	irScalarBuilder.stdIfaceDefaultCall | note | "a stdlib interface default whose self operands differ: " + f.key#1	stdifacedefault.go:269	-	the checker requires a default's `self` operands to be one type ("its 2 `self` arguments must be one implementing type")
-d	instantiation	irScalarBuilder.stdIfaceDefaultCall | note | why#1	stdifacedefault.go:283	-	why names the default's instance that did not lower; its own declines are the sites
+d	domain	irScalarBuilder.stdIfaceDefaultCall | note | "a stdlib interface default with no receiver operand: " + f.key#1	stdifacedefault.go:199	-	`FromJson.from_missing()` with no argument names its receiver by the call's result type; stdIfaceDefaultOwnerSelf fails only when that type projects outside the domain
+b	-	irScalarBuilder.stdIfaceDefaultCall | note | "a stdlib interface default with no receiver operand: " + f.key#2	stdifacedefault.go:202	-	the checker requires every argument of a default, so its self operand is present
+d	invariant	irScalarBuilder.stdIfaceDefaultCall | note | "a stdlib interface default on an erased receiver: " + f.key#1	stdifacedefault.go:208	-	the checker refuses a default whose result or second operand is `self` on an interface value; `ToJson.to_json_field(x)` over a ToJson value and `Iter.is_infinite(xs)` over an Iter lower by other routes
+b	-	irScalarBuilder.stdIfaceDefaultCall | note | "a stdlib interface default whose self operands differ: " + f.key#1	stdifacedefault.go:212	-	the checker requires a default's `self` operands to be one type ("its 2 `self` arguments must be one implementing type")
+d	instantiation	irScalarBuilder.stdIfaceDefaultCall | note | why#1	stdifacedefault.go:226	-	why names the default's instance that did not lower; its own declines are the sites
 a	-	irScalarBuilder.stdInstCallAt | false | f == nil ¦¦ bl.g.stdInsts == nil#1	stdinst.go:868	expect,irbuild,projectgen,vmhost,grid	
 a	-	irScalarBuilder.stdInstCallAt/no | false | unguarded#1	stdinst.go:874	vmhost	
 d	invariant	irScalarBuilder.stdInstCallAt | note | "a generic stdlib call whose type arguments are unrecorded or outside the domain: " + f.ke…#1	stdinst.go:887	-	stdInstTypeArgs failing: a receiver's type argument outside the domain (stdRecvTypeArgs, a dispatch probe) or call type arguments the checker did not record (calleeTypeArgs). No program found that reaches this one
@@ -619,9 +617,9 @@ a	-	irScalarBuilder.stdInstCallAt | note | why#1	stdinst.go:897	vmhost
 b	-	irScalarBuilder.stdInstCall | false | len(args)+len(accessors) != len(params)#1	stdinst.go:1035	-	an omitted default is filled by its accessor at the instance (stdDefaultAccessors) when the written arguments are a prefix, which they are here, since namedQualCall places named arguments first; the checker rejects arity mismatches
 d	invariant	irScalarBuilder.stdInstCall | false | !pre.ok ¦¦ len(pre.temps) != len(params)#1	stdinst.go:1042	-	pre-lowered operands always match the instance arity; not found
 d	invariant	irScalarBuilder.stdInstCall | false | named#1	stdinst.go:1058	-	named args to std generics (Maybe.map(f: ...), Generator.uniform(options: ...)) lower, so they are reordered before here; not found
-d	instantiation	irScalarBuilder.stdReceiverlessImplCall | false | plan == nil#1	stdinst.go:1373	-	every std receiverless impl function (Summable.empty_sum) plans; not found
-d	invariant	irScalarBuilder.kindImplCall | false | plan == nil#1	stdinst.go:1441	-	gapGenericBoundImplOtherFile's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
-d	unlowerable	irScalarBuilder.stdRecvKindCall | false | plan == nil#1	stdrecvimpl.go:615	-	stdRecvCallPlan finds the std impl the checker's DispatchImpl names; a miss is an unlowerable impl (domain guard)
+d	instantiation	irScalarBuilder.stdReceiverlessImplCall | false | plan == nil#1	stdinst.go:1363	-	every std receiverless impl function (Summable.empty_sum) plans; not found
+d	invariant	irScalarBuilder.kindImplCall | false | plan == nil#1	stdinst.go:1431	-	gapGenericBoundImplOtherFile's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
+d	unlowerable	irScalarBuilder.stdRecvKindCall | false | plan == nil#1	stdrecvimpl.go:508	-	stdRecvCallPlan finds the std impl the checker's DispatchImpl names; a miss is an unlowerable impl (domain guard)
 b	-	gen.stdDefaultAccessors | note | why#1	stdslotfill.go:226	-	std-only fence: why names a default accessor that did not build. Its signature is the function's at type arguments calleeTypeArgs held to the value domain, and its body is std's own default lowered in its module (`Direction.Ascending`)
 d	scope	irScalarBuilder.testImport/no | note | "an `import` in a block that rebinds a name the module scope binds differently"#1	stdtests.go:345	-	gapBlockImportRebindsModuleAlias's reproducer lowers now without reaching it (vmhost's declineReproducers); a block import of a function, a std type or a file over the module scope's binding lowers (tests/14-modules-and-packaging/block_imports_test.nomi, block_import_alias_test.nomi); no other program reaching it found
 b	-	irScalarBuilder.errEdgeTry | note | "a `?` rebuilding its error whose boundary is not a Result"#1	tryfrom.go:100	-	its callers come with a Result boundary: the checker records a conversion only when the boundary returns Result<_, F> (checkTryBoundary), and irTryWidens requires one

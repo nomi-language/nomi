@@ -3,6 +3,7 @@ package irbuild
 import (
 	"fmt"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -283,12 +284,12 @@ func (bl *irScalarBuilder) convertTo(at ast.Node, v ir.Temp, have, want kind) (i
 	return v, have, false
 }
 
-// erasesUnboxed reports whether a value of kind have is, unchanged, a value
-// of the existential want: it erases into want (irErases) and enters it
-// without a box (irBoxPlanFor), so a source of such values is viewed as a
-// source of want's.
-func (bl *irScalarBuilder) erasesUnboxed(want, have kind) bool {
-	return irExistentialKind(want) && bl.g.irErases(want, have, nil) && bl.g.irBoxPlanFor(want, have, nil, nil) == nil
+// erasesUnboxed reports whether a value of kind have, of checker type ht
+// or nil, is, unchanged, a value of the existential want: it erases into
+// want (irErases) and enters it without a box (irBoxPlanFor), so a source
+// of such values is viewed as a source of want's.
+func (bl *irScalarBuilder) erasesUnboxed(want, have kind, ht analysis.Type) bool {
+	return irExistentialKind(want) && bl.g.irErases(want, have, ht) && bl.g.irBoxPlanFor(want, have, ht, nil) == nil
 }
 
 // lowerWant lowers at as a value of kind want, coercing what it lowers to

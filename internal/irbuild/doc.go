@@ -315,14 +315,14 @@
 // (`hostTemplateImplPlan`). A program's block over a std container is
 // registered at the container kind an operand is before the lookup
 // (`stdRecvRecordedAt`, the on-demand registration `stdRecvImplAt`), and
-// `stdRecvOwnerPlan`, which `typeQualCall` tries before the container
-// routes, plans from the record first (`recordedImplPlan`). A std
+// one called with no operand of the container (`List.from_sql(value)`) at
+// the instance the record is for (`Callee.For`); `stdRecvOwnerPlan`, which
+// `typeQualCall` tries before the container routes, is that plan. A std
 // function is the one of its identity (`stdFuncByID`), and so is the one
 // a call qualified through a std module reaches (`mod.Type.method`,
-// `mod.Iface.method`: `stdModuleTypePlan`, `stdModuleIfacePlan`) and an
-// overloaded std spelling's (`stdMethodCallPlan`), each read through
-// `recordedStdFunc`; only `stdIfacePlan` still picks among std's
-// overloads by the operands' kinds (`stdPick`). A std function a program
+// `mod.Iface.method`: `stdModuleTypePlan`, `stdModuleIfacePlan`), each
+// read through `recordedStdFunc`; only `stdIfacePlan` still picks among
+// std's overloads by the operands' kinds (`stdPick`). A std function a program
 // instantiates for itself (a generic one, or one whose body std does not
 // retain: `Generator.bool()`, `Maybe.hash(x)`) is instantiated from the
 // function the record names (`stdGenericQualCall` over
@@ -393,16 +393,18 @@
 // module where this file declares the name) takes it too.
 // `verifyDispatched` holds a dispatch plan to a record with no Impl.
 //
-// The routes after it choose by the owner's spelling, the receiver's kind
-// or a name-keyed table, and plan a static call. They serve calls the
-// record leaves to dispatch whose receiver the builder holds as a value of
-// a known type: a call in an interface's default whose implementing
-// block has no checker type (the impl index in `concreteInterfacePlan`), a
-// value written `as` an interface, which the builder holds as the value it
-// is although the checker records the interface (`foreignIfacePlan`,
-// `siblingReceiverPlan`), and a type parameter's the instance's types do
-// not resolve (a parameter whose frame has no checker type, the few
-// `checkSubstCensus` names).
+// The routes after it choose by the receiver's kind or a name-keyed table,
+// and plan a static call. They serve calls the record leaves to dispatch
+// whose receiver the builder holds as a value of a known type: a value
+// written `as` an interface, which the builder holds as the value it is
+// although the checker records the interface (the impl index in
+// `concreteInterfacePlan`), and a REPL input's impl a record at an
+// instance names no impl of (`callerImplPlan`, `siblingReceiverPlan`). An
+// interface's default lowered for one implementor, and each of its
+// parameter defaults, is lowered with the implementor's checker type
+// bound to `self` (`implDef.recvType`; at a call, the type the call's
+// record is for, `fnSig.defaultSelfType`), so a call on `self` there is
+// planned from the record at that type.
 // A receiver that implements a generic interface at several type
 // arguments is resolved by the call's interface instance
 // (Symbol.CallInterface), which the record carries. A call of a std
@@ -413,29 +415,28 @@
 // `Display.to_string`, a std interface value's dispatch entry,
 // `stdProgThunk`) carries what the checker records for that call written
 // at the value's type (`stdIfaceCallRecord`,
-// analysis.FileAnalysis.InterfaceCallee); one on a value held by its kind
-// alone (an instance a kind walk asks for, `checkSubstCensus`) names the
-// interface's function and no type, and is planned by the routes after. Either way the record names the std interface, and the
-// routes that would read the interface off the call's spelling read it off
-// the record instead (`recordedStdIface`): where this file declares an
-// interface of the same name, the spelling reaches that declaration, which
-// is then not the call's. A call qualified by a
-// type parameter (`T.from_json(json)` in a std instance) goes through the
-// interface its record names as the function's owner, its bound's, so a
-// type with impls of std's FromJson and a program's reaches std's. The routes after serve
-// calls whose record names no function (an interpolation hole rendered by
-// kind, `Display.to_string`), and one kind of record-named call the
-// declaration lookup does not reach: a function of a program's block over
-// a std container called with no operand of the container
-// (`List.from_sql(value)`), whose instance `stdRecvOwnerPlan` reads from
-// the checked result. `TestQualImplPlanRoutesOnlyGoDown` counts
-// `qualImplPlan`'s routes. The call route census (`noteCallRoute`,
-// callroutecensus.go) counts the distinct sites each route after the
-// record's answers, and the sites `typeQualCall`'s helpers that take the
-// owner's spelling and `stdPick`'s choice among overloads answer, split
-// into calls written in the source, written
-// for a derive, and made by the builder; `maxCallRouteSites` holds each to
-// a maximum that only goes down.
+// analysis.FileAnalysis.InterfaceCallee): the type a value entering an
+// interface has is the coercion's record of it, else the type the checker
+// recorded for the expression (`valueCheckerType`), and a collection
+// relabelled as one of an interface passes each element's down
+// (`relabels`). One on a value held by its kind alone (an instance a kind
+// walk asks for, `checkSubstCensus`) names the interface's function and no
+// type, and is planned by the routes after. Either way the record names
+// the std interface, and the routes that would read the interface off the
+// call's spelling read it off the record instead (`recordedStdIface`):
+// where this file declares an interface of the same name, the spelling
+// reaches that declaration, which is then not the call's. A call qualified
+// by a type parameter (`T.from_json(json)` in a std instance) goes through
+// the interface its record names as the function's owner, its bound's, so
+// a type with impls of std's FromJson and a program's reaches std's. The
+// routes after serve calls whose record names no function (an
+// interpolation hole rendered by kind, `Display.to_string`).
+// `TestQualImplPlanRoutesOnlyGoDown` counts `qualImplPlan`'s routes. The
+// call route census (`noteCallRoute`, callroutecensus.go) counts the
+// distinct sites each route after the record's answers, and the sites
+// `stdPick`'s choice among overloads answers, split into calls written in
+// the source, written for a derive, and made by the builder;
+// `maxCallRouteSites` holds each to a maximum that only goes down.
 //
 // The impl tables (`implsByIface`, `instImpls`, and the sibling sites'
 // `implMemberSite.iface`) are keyed by the interface's identity, its

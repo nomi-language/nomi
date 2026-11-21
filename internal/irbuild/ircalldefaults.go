@@ -49,7 +49,7 @@ func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int
 				case !bound:
 					return false
 				case o.unit != bl.g.fileUnit:
-					src, _, ok = bl.ifaceSlotDefault(o, p, sig.params, frame, sig.defaultTypes, args, i)
+					src, _, ok = bl.ifaceSlotDefault(o, p, sig.params, frame, sig.defaultTypes, sig.defaultSelfType, args, i)
 				default:
 					// Lowered for the call's implementor, as the
 					// interface's default bodies are (gen.defaultSelf).

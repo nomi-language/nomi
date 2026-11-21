@@ -10,23 +10,12 @@ import (
 // source, calls the front end writes for a derive, and calls the builder
 // made. Each count only goes down: a call the record plans
 // (recordedCallPlan, dispatchedCallPlan) needs none of them, and a route
-// no call reaches is deleted. A class with no entry is held at 0, as
-// qualImplPlan's routes 4, 5, 6, 8 and 9, stdRecvOwnerPlan's routes by
-// spelling and every stdPick choice are. The counts leave out sites in
-// std's files (noteCallRoute), and were the same with the artifact cache
-// empty, warm and off.
-var maxCallRouteSites = map[string]int{
-	// An interface's default lowered for one implementor
-	// (`Shape.side(value)` with value: self): the record leaves the call
-	// to dispatch, and the implementor's kind picks the impl.
-	string(viaConcreteIface) + callWritten: 3,
-	// A carried record that names the interface and no receiver type
-	// (`Hashable.hash(%0)` in a box's thunk).
-	string(viaStdIface) + callMade: 1,
-	// `Display.to_string(xs)` over a std container.
-	string(viaIfaceContainer) + callWritten: 7,
-	string(viaIfaceContainer) + callMade:    1,
-}
+// no call reaches is deleted. A class with no entry is held at 0, as every
+// class is: qualImplPlan's routes 3 to 6, a rendering with no record and
+// every stdPick choice. The counts leave out sites in std's files
+// (noteCallRoute), and were the same with the artifact cache empty, warm
+// and off.
+var maxCallRouteSites = map[string]int{}
 
 // callRouteRatchet holds the call route census to maxCallRouteSites: every
 // route callRoutes holds, from every origin.

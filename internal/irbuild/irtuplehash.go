@@ -72,8 +72,8 @@ func (bl *irScalarBuilder) tupleHashCall(t *ast.Call) (v ir.Temp, k kind, mobile
 // whose checker type is st: a tuple's i-th element, an anonymous record's
 // field named as sk's i-th, and a std generic container's i-th type
 // argument, in the order stdRecvParts lists sk's (a List's element, a
-// Map's key and value, a Maybe's payload). Nil when st is nil or not that
-// shape.
+// Map's key and value, a Maybe's payload), and an Iter's element. Nil when
+// st is nil or not that shape.
 func partCheckerType(st analysis.Type, sk kind, i int) analysis.Type {
 	containerArg := func(args []analysis.Type) analysis.Type {
 		if _, parts, ok := stdRecvParts(sk); ok && len(parts) == len(args) && i < len(args) {
@@ -82,6 +82,10 @@ func partCheckerType(st analysis.Type, sk kind, i int) analysis.Type {
 		return nil
 	}
 	switch t := analysis.ResolveTypeVar(st).(type) {
+	case *analysis.InterfaceType:
+		if sk.tag == tagSeq && i == 0 && len(t.TypeArgs) == 1 {
+			return t.TypeArgs[0]
+		}
 	case *analysis.EnumType:
 		return containerArg(t.TypeArgs)
 	case *analysis.StructType:

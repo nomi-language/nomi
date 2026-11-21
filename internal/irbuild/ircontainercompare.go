@@ -14,7 +14,7 @@ func (bl *irScalarBuilder) containerCompareAny(t *ast.Call, args irQualArgs, own
 	if v, k, mobile, ok := bl.containerCompare(t, args, owner); ok {
 		return v, k, mobile, ok
 	}
-	if v, k, mobile, ok, handled := bl.ifaceContainerCall(t, args, "Comparable", "compare", bl.g.firstOperandType(t)); handled {
+	if v, k, mobile, ok, handled := bl.ifaceContainerCall(t, args, "compare", bl.g.firstOperandType(t)); handled {
 		return v, k, mobile, ok
 	}
 	return ir.NoTemp, kindInvalid, false, false

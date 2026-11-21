@@ -284,9 +284,10 @@ type fnSig struct {
 	defaultFrame map[string]kind
 	defaultTypes map[string]analysis.Type
 	// defaultSelfType is, for a call filling an interface function's
-	// defaults, the checker's type of the implementor its `self` is (the
-	// call's type argument for the interface's SelfParam), nil where the
-	// call has no record of it (an accessor a dispatch reaches).
+	// defaults, the checker's type of the implementor its `self` is: the
+	// type the call's record is for (analysis.Callee.For), or for an
+	// accessor, the implementing block's (implDef.recvType). Nil where
+	// neither is recorded.
 	defaultSelfType analysis.Type
 }
 

@@ -11,7 +11,7 @@ import (
 // A qualified call reaches the function it calls through an intrinsic arm
 // of call that its record names (intrinsicArm), typeQualCall's helpers and
 // qualImplPlan's routes. Of the helpers and routes, qualImplPlan's first
-// two and stdRecvOwnerPlan's first read the call's record
+// two, stdRecvOwnerPlan and ifaceContainerCall read the call's record
 // (recordedCallPlan, dispatchedCallPlan, recordedImplPlan); the others
 // decide by what the builder spells or holds: an owner's name, a
 // name-keyed table, an operand's kind. callRouteCensus counts the distinct
@@ -28,20 +28,15 @@ const (
 	viaByRecord      callRoute = "qualImplPlan 1, recordedCallPlan: the function the record names"
 	viaByDispatch    callRoute = "qualImplPlan 2, dispatchedCallPlan: the interface function the record names"
 	viaConcreteIface callRoute = "qualImplPlan 3, concreteInterfacePlan: the interface the record names, the receiver's kind"
-	viaForeignIface  callRoute = "qualImplPlan 4, foreignIfacePlan: the impls filed under the owner's key, the operands' kinds"
-	viaImplItem      callRoute = "qualImplPlan 5, implItemPlan: the owner's spelling as a type, its impls"
-	// No program the census runs reaches routes 6, 8 and 9, and other
-	// tests' programs reach 6 and 9. A REPL input that derives Debug for an
-	// earlier input's type reaches route 6 from a std instance that renders
-	// it (`List.inspect<R>`, TestReplVM_ALaterDeriveReplacesTheTypesImpl).
-	// No test is known to reach route 8. A `fn main` whose
-	// failure is a std type (`-> Result<Unit, CurrencyMismatch>`, the
-	// tour's money page) reaches route 9 through the failure's rendering
-	// (displayImpl).
-	viaCallerImpl      callRoute = "qualImplPlan 6, callerImplPlan: the calling program's impl for the receiver's kind"
-	viaStdIface        callRoute = "qualImplPlan 7, stdIfacePlan: std's index by spelling and receiver kind"
-	viaStdMethod       callRoute = "qualImplPlan 8, stdMethodCallPlan: std's index by spelling"
-	viaSiblingReceiver callRoute = "qualImplPlan 9, siblingReceiverPlan: the receiver's file's impl, by spelling"
+	// No program the census runs reaches routes 4 and 6. A REPL input
+	// that derives Debug for an earlier input's type reaches route 4 from
+	// a std instance that renders it (`List.inspect<R>`, `Result`'s derived
+	// Debug), and route 6 from the input's own rendering of it
+	// (TestReplVM_ALaterDeriveReplacesTheTypesImpl): the record at the
+	// instance names the interface's function and no impl.
+	viaCallerImpl      callRoute = "qualImplPlan 4, callerImplPlan: the calling program's impl for the receiver's kind"
+	viaStdIface        callRoute = "qualImplPlan 5, stdIfacePlan: std's index by spelling and receiver kind"
+	viaSiblingReceiver callRoute = "qualImplPlan 6, siblingReceiverPlan: the receiver's file's impl, by spelling"
 
 	// inspectCall's renderings (debugRender): by the form of the call's
 	// record (the machine's rendering where the impl it names has a row
@@ -52,15 +47,13 @@ const (
 	// by qualImplPlan's first route. No program the census runs reaches
 	// viaDebugNoRecord; `nomi test tests` and the REPL do, in std's Debug
 	// of a Range an Iter's sources name (nestedDebugImpls, which
-	// instantiates it with no checker type) and of an instance a REPL input
-	// derives for.
+	// instantiates it with no checker type) and in a derived Debug lowered
+	// at an expansive member's instance, whose frame has no checker type.
 	viaDebugRecord   callRoute = "typeQualCall, inspectCall: a rendering by the form of the call's record"
 	viaDebugNoRecord callRoute = "typeQualCall, inspectCall: a rendering by the operand's kind, with no record at the instance's types"
-	// typeQualCall's helpers that take the owner's spelling (ti.Name), at
-	// the sites where one answers the call.
-	viaIfaceContainer     callRoute = "typeQualCall, ifaceContainerCall: an interface's container impl by the owner's spelling"
+	// typeQualCall's helpers that read the call's record.
+	viaIfaceContainer     callRoute = "typeQualCall, ifaceContainerCall: the std container impl the record names"
 	viaStdRecvOwnerRecord callRoute = "typeQualCall, stdRecvOwnerPlan: the program's function the record names"
-	viaStdRecvOwner       callRoute = "typeQualCall, stdRecvOwnerPlan: the program's impl over a std container by the owner's spelling"
 	// The std interface default a call's record names
 	// (recordedStdDefault).
 	viaStdIfaceDefault callRoute = "typeQualCall, stdIfaceDefaultCall: the std interface default the record names"
@@ -77,17 +70,13 @@ var callRoutes = map[callRoute]bool{
 	viaByRecord:           false,
 	viaByDispatch:         false,
 	viaConcreteIface:      true,
-	viaForeignIface:       true,
-	viaImplItem:           true,
 	viaCallerImpl:         true,
 	viaStdIface:           true,
-	viaStdMethod:          true,
 	viaSiblingReceiver:    true,
 	viaDebugRecord:        false,
 	viaDebugNoRecord:      true,
-	viaIfaceContainer:     true,
+	viaIfaceContainer:     false,
 	viaStdRecvOwnerRecord: false,
-	viaStdRecvOwner:       true,
 	viaStdIfaceDefault:    false,
 	viaPickStdIface:       true,
 }
