@@ -171,6 +171,15 @@
 //     (rt.MapLookupInt, MapLookupString; a big Int's shadow is already a
 //     value), so no lookup boxes its key. Any other operand runs the
 //     intrinsic and takes its record apart.
+//   - A call through a function value or a dispatched call on an interface
+//     value that is no tail call is `opCallV` (valuecall.go): the callee's
+//     bytecode is found at run time (a dispatch keeps its last selection
+//     per receiver descriptor), and it is entered as a direct call is, its
+//     operands moved from their registers and a closure's captures written
+//     after them, so the call boxes nothing and makes no operand slice. A
+//     function value whose body is Go, a receiver held in a box, a callee
+//     whose parameter banks differ from the operands', and a debug or
+//     profiling machine take the handler.
 //   - A list pattern (`[h, ..t]`, `[a, b]`) tests the cell's cached length
 //     with `opMatchL` and reads an element, or the cells from a position on,
 //     with `opProjL`, walking from the front: an element goes straight into
@@ -306,14 +315,16 @@
 // before. A function value the program writes (ir.FuncValue.KeepsFields,
 // ir.Ref.KeepsFields) keeps the AppFields in force where it is made
 // (rt.KeptFields). Every call of a function value with an IR body, from
-// bytecode, from an iteration driver or from Go, goes through callValue,
-// which runs the body on rt.EnterKeptFields: the caller's runtime frame with
-// the kept fields in force and their context floored by the caller's
-// deadline. The caller's frame is not changed, so its fields are in force
-// again however the body leaves. A tail call through a function value
-// enters them on the frame it replaces (tail.go). When the kept fields are
-// the caller's, as at every call in a program that replaces no field, the
-// call costs one pointer comparison. A function value the builder makes to
+// bytecode, from an iteration driver or from Go, runs the body on
+// rt.EnterKeptFields' frame: the caller's runtime frame with the kept
+// fields in force and their context floored by the caller's deadline. The
+// caller's frame is not changed, so its fields are in force again however
+// the body leaves. A tail call through a function value enters them on the
+// frame it replaces (tail.go). When the kept fields are the caller's, as at
+// every call in a program that replaces no field, the frame is the caller's
+// own and the call costs one pointer comparison: opCallV calls the body in
+// registers then (valuecall.go), and callValue makes every other call. A
+// function value the builder makes to
 // call the program's impl functions on a caller's behalf (an Iter view's
 // `each_while`, a comparator) keeps nothing, and its calls run under the
 // caller's fields as a dispatched call's do. A supervised task starts from

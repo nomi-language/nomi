@@ -1076,6 +1076,18 @@ func (c *code) line(pc int) int {
 // says it does.
 func (m *Machine) loop(fr *frame, pc int) (err error) {
 	c := fr.c
+	// A call's callee, its operands' locations, a function value's
+	// captures, the operands handed over as the callee's own, the
+	// destination and the call's width, which opCall and opCallV set
+	// before they enter the callee at `enter`.
+	var (
+		callee *code
+		args   []uint32
+		caps   []any
+		owned  uint64
+		dst    ir.Temp
+		width  int
+	)
 	code := c.code
 	stk := fr.stk
 	w := stk.w[fr.wb : fr.wb+c.nW]
@@ -1568,13 +1580,13 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 					goto failed
 				}
 			}
-			callee := m.codeOf(c.callees[code[pc+1]])
+			callee = m.codeOf(c.callees[code[pc+1]])
 			n := int(code[pc+2])
-			args := code[pc+3 : pc+3+n]
+			args = code[pc+3 : pc+3+n]
 			op := opcode(ins & 0xff)
 			// owned are the arguments handed to the callee as its own.
-			var owned uint64
-			width := 3 + n
+			owned = 0
+			width = 3 + n
 			if op >= opCallO {
 				for _, mv := range c.moves[code[pc+3+n]] {
 					if fr.owned&mv.need == mv.need {
@@ -1633,48 +1645,38 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 				}
 				continue
 			}
-			if fr.depth >= rt.MaxCallDepth {
-				err = callDepthExceeded{}
-				goto failed
+			caps, dst = nil, ir.Temp(d)
+			goto enter
+
+		case opCallV:
+			// A call whose callee is a value (valuecall.go): entered as a
+			// direct call is, or made by the handler.
+			vc := c.vcalls[d]
+			var ok bool
+			if callee, caps, ok = m.valueCallee(fr, vc, r); !ok {
+				err = m.irInstr(fr, c.irs[vc.handler])
+				w, s, r = stk.w[fr.wb:fr.wb+c.nW], stk.s[fr.sb:fr.sb+c.nS], stk.r[fr.rb:fr.rb+c.nR]
+				if err == nil && fr.bad != nil {
+					err = fr.bad
+				}
+				if err != nil {
+					goto failed
+				}
+				pc++
+				break
 			}
-			cf := stk.newFrame()
-			cf.c, cf.fn, cf.runtime, cf.depth, cf.testBody, cf.owned = callee, callee.fn, fr.runtime, fr.depth+1, false, owned
-			if callee.boot {
-				// A test's call of an entry boot builds the app on a boot
-				// frame, as a group's `boot` line does.
-				cf.runtime = rt.EnterBoot(cf.runtime)
-			}
-			cf.wb, cf.sb, cf.rb = stk.push(callee)
-			pw, ps, pr := cf.wb, cf.sb, cf.rb
-			for _, a := range args {
-				l := loc(a)
-				switch l.bank() {
-				case bankW:
-					x := w[l.reg()]
-					stk.w[pw] = x
-					if x == rt.BigWord {
-						stk.b[pw] = stk.b[fr.wb+l.reg()]
-					}
-					pw++
-				case bankS:
-					stk.s[ps] = s[l.reg()]
-					ps++
-				case bankR:
-					stk.r[pr] = r[l.reg()]
-					pr++
+			if m.fuel != nil {
+				if err = m.fuel.burn(fr, pc); err != nil {
+					goto failed
 				}
 			}
-			err = m.exec(cf)
-			w, s, r = stk.w[fr.wb:fr.wb+c.nW], stk.s[fr.sb:fr.sb+c.nS], stk.r[fr.rb:fr.rb+c.nR]
-			if err != nil {
-				goto failed
+			if fr.runtime.Stopping() {
+				if err = safePoint(fr.runtime); err != nil {
+					goto failed
+				}
 			}
-			fr.deliver(ir.Temp(d))
-			if fr.bad != nil {
-				err = fr.bad
-				goto failed
-			}
-			pc += width
+			args, owned, dst, width = vc.args, 0, vc.call.Dst(), 1
+			goto enter
 
 		case opJmp:
 			pc = int(code[pc+1])
@@ -2013,6 +2015,61 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			return fmt.Errorf("vm: %s: opcode %d at %d", fr.fn.Name(), ins&0xff, pc)
 		}
 		continue
+	enter:
+		// A call of callee from this activation, opCall's or opCallV's: a
+		// window on this stack, each operand moved from its register into
+		// the parameter register of the same bank, a function value's
+		// captures written after them, and the answer delivered into dst.
+		{
+			if fr.depth >= rt.MaxCallDepth {
+				err = callDepthExceeded{}
+				goto failed
+			}
+			cf := stk.newFrame()
+			cf.c, cf.fn, cf.runtime, cf.depth, cf.testBody, cf.owned = callee, callee.fn, fr.runtime, fr.depth+1, false, owned
+			if callee.boot {
+				// A test's call of an entry boot builds the app on a boot
+				// frame, as a group's `boot` line does.
+				cf.runtime = rt.EnterBoot(cf.runtime)
+			}
+			cf.wb, cf.sb, cf.rb = stk.push(callee)
+			pw, ps, pr := cf.wb, cf.sb, cf.rb
+			for _, a := range args {
+				l := loc(a)
+				switch l.bank() {
+				case bankW:
+					x := w[l.reg()]
+					stk.w[pw] = x
+					if x == rt.BigWord {
+						stk.b[pw] = stk.b[fr.wb+l.reg()]
+					}
+					pw++
+				case bankS:
+					stk.s[ps] = s[l.reg()]
+					ps++
+				case bankR:
+					stk.r[pr] = r[l.reg()]
+					pr++
+				}
+			}
+			if caps != nil {
+				if err = cf.writeCaptures(len(args), caps); err != nil {
+					goto failed
+				}
+			}
+			err = m.exec(cf)
+			w, s, r = stk.w[fr.wb:fr.wb+c.nW], stk.s[fr.sb:fr.sb+c.nS], stk.r[fr.rb:fr.rb+c.nR]
+			if err != nil {
+				goto failed
+			}
+			fr.deliver(dst)
+			if fr.bad != nil {
+				err = fr.bad
+				goto failed
+			}
+			pc += width
+			continue
+		}
 	failed:
 		fr.bad = nil
 		pc, err = m.fault(fr, at, err)
