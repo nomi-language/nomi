@@ -326,11 +326,12 @@ func (g *Generator) adapter(b Binding) (string, *regRow, error) {
 		return "", nil, err
 	}
 	if len(c.params) <= hostadapt.MaxSlots {
-		// The call names the Go function's package by the alias the boxed
-		// adapter took.
-		imports, taken := maps.Clone(g.imports), maps.Clone(g.taken)
 		restore()
-		g.imports, g.taken = imports, taken
+		// The call names the Go function's package by an alias, which the
+		// form imports again.
+		if _, _, err := g.callee(b); err != nil {
+			return "", nil, err
+		}
 		row, err := g.regAdapter(c)
 		if err != nil || row != nil {
 			return "", row, err
@@ -349,27 +350,9 @@ func (g *Generator) adapter(b Binding) (string, *regRow, error) {
 // conversions it calls are written as it goes; the text is the caller's
 // to write.
 func (g *Generator) boxed(b Binding, name string) (regCall, []byte, error) {
-	var ft Type
-	var call string
-	if b.Go != nil {
-		ft = b.Go.Type
-		if ft == nil || ft.Kind() != reflect.Func {
-			return regCall{}, nil, fmt.Errorf("the binding's Go type is not a function")
-		}
-		call = b.Go.Name
-		if b.Go.Pkg != "" && b.Go.Pkg != g.ownPkg {
-			call = g.alias(b.Go.Pkg) + "." + b.Go.Name
-		}
-	} else {
-		fv := reflect.ValueOf(b.Fn)
-		if !fv.IsValid() || fv.Kind() != reflect.Func {
-			return regCall{}, nil, fmt.Errorf("the binding is not a function value")
-		}
-		ft = ReflectType(fv.Type())
-		var err error
-		if call, err = g.funcName(fv); err != nil {
-			return regCall{}, nil, err
-		}
+	ft, call, err := g.callee(b)
+	if err != nil {
+		return regCall{}, nil, err
 	}
 	if ft.IsVariadic() {
 		return regCall{}, nil, fmt.Errorf("a variadic Go function has no Nomi projection")
@@ -504,6 +487,28 @@ func (g *Generator) boxed(b Binding, name string) (regCall, []byte, error) {
 		binding: b, name: name + "Regs", key: key, shown: shown, want: want,
 		params: params, callLine: callLine, hasErr: hasErr, vals: vals,
 	}, w.Bytes(), nil
+}
+
+// callee is binding b's Go function type and the expression that calls it,
+// importing its package.
+func (g *Generator) callee(b Binding) (Type, string, error) {
+	if b.Go != nil {
+		ft := b.Go.Type
+		if ft == nil || ft.Kind() != reflect.Func {
+			return nil, "", fmt.Errorf("the binding's Go type is not a function")
+		}
+		call := b.Go.Name
+		if b.Go.Pkg != "" && b.Go.Pkg != g.ownPkg {
+			call = g.alias(b.Go.Pkg) + "." + b.Go.Name
+		}
+		return ft, call, nil
+	}
+	fv := reflect.ValueOf(b.Fn)
+	if !fv.IsValid() || fv.Kind() != reflect.Func {
+		return nil, "", fmt.Errorf("the binding is not a function value")
+	}
+	call, err := g.funcName(fv)
+	return ReflectType(fv.Type()), call, err
 }
 
 // regParam is one operand as the register form reads it: its declared
