@@ -629,26 +629,16 @@ func (bl *irScalarBuilder) fromJsonAt(t *ast.Call, json ir.Temp, jk kind, part k
 		v, rk, _, ok := bl.kindImplCall(call, part, pt, "from_json", false)
 		return v, rk, ok
 	}
-	if bl.g.std != nil {
-		var f *stdFunc
-		for _, c := range bl.g.std.byType[owner+".from_json"] {
-			if c.iface != "FromJson" {
-				continue
-			}
-			if f != nil {
-				return ir.NoTemp, kindInvalid, false
-			}
-			f = c
+	if f := bl.recordedStdFunc(call); f != nil && bl.g.stdInsts.stdTemplateOf(bl.g.calleeAt(call).Std) == nil {
+		// Std's own function the record names (`Int.from_json`); a
+		// generic container's template is instantiated below.
+		args := bl.irQualLowerArgs(call)
+		plan := bl.stdFuncPlan(call, args, f)
+		if plan == nil {
+			return ir.NoTemp, kindInvalid, false
 		}
-		if f != nil {
-			args := bl.irQualLowerArgs(call)
-			plan := bl.stdFuncPlan(call, args, f)
-			if plan == nil {
-				return ir.NoTemp, kindInvalid, false
-			}
-			v, rk, _, ok := bl.qualEmit(call, args, plan)
-			return v, rk, ok
-		}
+		v, rk, _, ok := bl.qualEmit(call, args, plan)
+		return v, rk, ok
 	}
 	if v, rk, _, ok, handled := bl.stdKindQualCall(call, part, pt, "from_json"); handled {
 		return v, rk, ok

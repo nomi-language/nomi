@@ -816,8 +816,10 @@
 // the summaries of its own files (std's are left out: std imports no module
 // of the program, so no cycle through a program's `once` passes through
 // it), and each file reports the `once` bindings it declares that lie on a
-// cycle, with the shortest chain back. A program opened from its record
-// reduces the same graph from each file's OnceFacts.
+// cycle, with the shortest chain back. A summary is read as OnceFacts, keyed
+// by declaration node in a check and by DeclRef in a file's stored facts,
+// and one piece of code builds the graph from them and reports it, so a
+// program opened from its record or relinked reduces the same graph.
 //
 // The graph is precise where the checker resolved the target and silent
 // elsewhere, so the check has no false positives from dispatch: an arc is a

@@ -728,10 +728,6 @@ func storedReportsOf(p *CheckedProgram, rec *storedRecord, appTypes bool) (map[s
 			return nil, false
 		}
 	}
-	std, ok := StdContextOf(entry)
-	if !ok {
-		return nil, false
-	}
 	facts := map[string]*FileFacts{}
 	for key, f := range rec.Files {
 		ff, err := DecodeFileFacts(f.Facts)
@@ -740,8 +736,8 @@ func storedReportsOf(p *CheckedProgram, rec *storedRecord, appTypes bool) (map[s
 		}
 		facts[key] = ff
 	}
-	red := ReduceFacts(facts, rec.Supply, std)
-	if len(red.Coherence) > 0 || !red.AppExact {
+	red, ok := ReduceFacts(facts, rec.Supply, entry)
+	if !ok || len(red.Coherence) > 0 || !red.AppExact {
 		return nil, false
 	}
 	for key := range rec.Files {

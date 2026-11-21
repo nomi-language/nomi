@@ -384,11 +384,11 @@ func irHoldsBoxedEnum(k kind) bool {
 // irDisplayInstanceContainer reports whether have is a std container whose
 // Display std answers with an impl instantiated at have, and whose text is
 // not structural (irDisplayErasedContainer): a Maybe, a Result or a Set.
-func (g *gen) irDisplayInstanceContainer(have kind) bool {
+func (g *gen) irDisplayInstanceContainer(have kind, haveType analysis.Type) bool {
 	if _, _, container := stdRecvParts(have); !container || g.stdModule != "" {
 		return false
 	}
-	fn, _ := g.irContainerDisplayInstance(have, nil)
+	fn, _ := g.irContainerDisplayInstance(have, haveType)
 	return fn != nil
 }
 
@@ -560,6 +560,10 @@ func (bl *irScalarBuilder) intoExistential(at ast.Node, v ir.Temp, want, have ki
 	var haveType analysis.Type
 	if rec != nil {
 		impl, haveType = rec.Impl, bl.g.checkerTypeArg(rec.Value)
+	} else {
+		// No coercion recorded here (a comparison's operand, an operand
+		// widened into an `embeds` variant): the value's own type.
+		haveType = bl.g.valueCheckerType(at, have)
 	}
 	if p := bl.g.irBoxPlanFor(want, have, haveType, impl); p != nil {
 		return bl.eraseBoxed(at, v, want, p), irCoercedBoxed

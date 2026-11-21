@@ -38,7 +38,7 @@ func (bl *irScalarBuilder) funcWiden(at ast.Node, fn ir.Temp, have, want kind) (
 	if int(fn) < len(bl.sides) && bl.sides[fn].ctl != irCtlNone {
 		return ir.NoTemp, false
 	}
-	if slices.Equal(hp, wp) && bl.erasesUnboxed(funcResult(want), funcResult(have)) {
+	if slices.Equal(hp, wp) && bl.erasesUnboxed(funcResult(want), funcResult(have), nil) {
 		// Only the result widens, into an existential that holds the
 		// value itself (`Response` where std::http's `ToResponse` is
 		// expected): every call through the function already answers
