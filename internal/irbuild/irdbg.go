@@ -225,7 +225,12 @@ func (bl *irScalarBuilder) dbgWant(t *ast.Dbg, operand ast.Node, want kind) (ir.
 	}
 	txt := ir.NewString(bl.g.irNodePos(t), bl.f.NewTemp(), renderNode(operand))
 	bl.b.Append(txt)
-	rendered, ok := bl.dbgRender(t, operand, src, k, bl.g.operandCheckerType(operand))
+	vt := bl.g.operandCheckerType(operand)
+	rendered, by := bl.debugRender(t, ir.OrdinaryCall, src, k, vt, bl.dbgRecord(t, vt).Callee)
+	ok = by != ""
+	if !ok {
+		rendered, ok = bl.debugOver(operand, src, k, vt)
+	}
 	if !ok {
 		return no()
 	}
@@ -238,43 +243,76 @@ func (bl *irScalarBuilder) dbgWant(t *ast.Dbg, operand ast.Node, want kind) (ir.
 	return src, k, true, true
 }
 
-// dbgRender renders src, the operand of the `dbg` t, of kind k and
-// checker type vt, as its record (dbgRecord) says: where the impl it names
-// has a row in machineImpls, by the machine, through the bodies the
-// records of its parts name (nestedDebugImpls); where it names another
-// impl, as a call of that body (recordedDebugBodyOf); an interface value
-// through every implementor's body (existentialDebugImpls); a function
-// value as its name-free constant; any other value with no impl by its
-// shape. A rendering none of these forms renders as `Debug.inspect` of
-// the operand does (debugOver), which declines where it cannot.
-func (bl *irScalarBuilder) dbgRender(t *ast.Dbg, operand ast.Node, src ir.Temp, k kind, vt analysis.Type) (ir.Temp, bool) {
-	c := bl.dbgRecord(t, vt).Callee
-	pos := bl.g.irNodePos(t)
-	var impls []ir.DebugImpl
-	formed := false
-	switch {
-	case c.Form == analysis.OperatorByImpl && !bl.g.debugByMachine(c, vt):
-		if b := bl.recordedDebugBodyOf(c, k, vt); b.sym != nil {
-			r := ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, b.sym, src)
-			bl.b.Append(r)
-			bl.side(r.Dst(), irScalarSide{k: kindString, deferrable: true})
-			return r.Dst(), true
+// debugRender renders src, a value of kind k and checker type kt, for the
+// Debug use at (a `dbg`, or a call of `Debug.inspect` or `io.inspect`),
+// as c, the record of the `Debug.inspect` it means, says, and answers the
+// route that decided it, "" where it declines. One rule serves every
+// spelling. Where c names an impl that machineImpls renders, the machine
+// renders the value, through the bodies the records of its parts name
+// (nestedDebugImpls). Where it names any other impl, that body is called,
+// at site (recordedDebugBodyOf). Where it leaves the call to dispatch, an
+// interface value renders through every implementor's body
+// (existentialDebugImpls), and an `Iter<T>` by its source. Where it
+// answers structurally, a function value is its name-free constant and
+// any other value renders by its shape. A record of no form here, one in
+// an instance whose frame carries no checker type for the operand
+// (OperatorPerInstance, unresolved), renders by the value's kind
+// (viaDebugNoRecord). A body named for the renderer is only ever a
+// nested part's, which has no call site of its own.
+func (bl *irScalarBuilder) debugRender(at ast.Node, site ir.CallSite, src ir.Temp, k kind, kt analysis.Type, c analysis.Callee) (ir.Temp, callRoute) {
+	pos := bl.g.irNodePos(at)
+	call, _ := at.(*ast.Call)
+	by := viaDebugRecord
+	switch c.Form {
+	case analysis.OperatorByImpl:
+		if bl.g.debugByMachine(c, kt) {
+			break
 		}
-	case c.Form == analysis.OperatorDispatched && heldAs(k) == heldBoxed:
-		impls, formed = bl.existentialDebugImpls(k)
-	case c.Form == analysis.OperatorStructural && k.tag == tagFunc:
-		r := ir.NewString(pos, bl.f.NewTemp(), rt.FunctionInspectText())
+		b := bl.recordedDebugBodyOf(c, k, kt)
+		if b.sym == nil {
+			return ir.NoTemp, ""
+		}
+		r := ir.NewCall(pos, bl.f.NewTemp(), site, b.sym, src)
 		bl.b.Append(r)
-		return r.Dst(), true
-	case c.Form == analysis.OperatorByImpl, c.Form == analysis.OperatorStructural, c.Form == analysis.OperatorDispatched:
-		formed = irStructuralDebugKind(k)
-		if !formed {
-			impls, formed = bl.nestedDebugImpls(t, k, vt)
+		bl.side(r.Dst(), irScalarSide{k: kindString, deferrable: true})
+		return r.Dst(), by
+	case analysis.OperatorDispatched:
+		if heldAs(k) != heldBoxed {
+			// An `Iter<T>`: the machine renders it, by its source.
+			break
+		}
+		impls, ok := bl.existentialDebugImpls(k)
+		if !ok {
+			return ir.NoTemp, ""
+		}
+		bl.g.verifyCallForm(call, k, "debugRender", analysis.OperatorDispatched)
+		return bl.emitDebugRender(pos, src, impls), by
+	case analysis.OperatorStructural:
+		if k.tag == tagFunc {
+			// Any function value: a name-free constant
+			// (rt.FunctionInspectText). The operand was evaluated.
+			bl.g.verifyCallForm(call, k, "debugRender", analysis.OperatorStructural)
+			r := ir.NewString(pos, bl.f.NewTemp(), rt.FunctionInspectText())
+			bl.b.Append(r)
+			return r.Dst(), by
+		}
+	default:
+		by = viaDebugNoRecord
+	}
+	var impls []ir.DebugImpl
+	if !irStructuralDebugKind(k) {
+		var ok bool
+		if impls, ok = bl.nestedDebugImpls(at, k, kt); !ok {
+			return ir.NoTemp, ""
 		}
 	}
-	if !formed {
-		return bl.debugOver(operand, src, k, vt)
-	}
+	bl.g.verifyCallForm(call, k, "debugRender", analysis.OperatorByImpl, analysis.OperatorStructural)
+	return bl.emitDebugRender(pos, src, impls), by
+}
+
+// emitDebugRender appends the Debug rendering of src at pos, through
+// impls where there are any, and answers its String.
+func (bl *irScalarBuilder) emitDebugRender(pos ir.Pos, src ir.Temp, impls []ir.DebugImpl) ir.Temp {
 	var r *ir.Render
 	if len(impls) > 0 {
 		r = ir.NewRenderDebugWith(pos, bl.f.NewTemp(), src, impls)
@@ -283,7 +321,7 @@ func (bl *irScalarBuilder) dbgRender(t *ast.Dbg, operand ast.Node, src ir.Temp, 
 	}
 	bl.b.Append(r)
 	bl.side(r.Dst(), irScalarSide{k: kindString})
-	return r.Dst(), true
+	return r.Dst()
 }
 
 // dbgRecord is the record of `Debug.inspect(operand)` the `dbg` t means,
@@ -311,22 +349,6 @@ func (bl *irScalarBuilder) dbgRecord(t *ast.Dbg, vt analysis.Type) *analysis.Res
 
 // A non-final `dbg`'s value is dropped by irdiscard.go's `irStatementDrop`,
 // which also serves an explicit `_ = expr`.
-
-// stdHostDebugPlan is the host crossing a std type's `impl Debug` declares as
-// a `host fn`, selected as `Debug.inspect(operand)` selects it, or nil.
-func (bl *irScalarBuilder) stdHostDebugPlan(operand ast.Node, src ir.Temp, k kind) *irQualPlan {
-	if k.tag != tagNamed || k.def == nil || bl.g.implsByIface[stdIfaceImplKey(stdDebug)][k] != nil {
-		return nil
-	}
-	line, col := nodePos(operand)
-	call := &ast.Call{Args: []ast.Node{operand}, Line: line, Col: col}
-	args := irQualArgs{temps: []ir.Temp{src}, kinds: []kind{k}, mobile: []bool{true}, ok: true}
-	p := bl.stdIfacePlan(call, args, "Debug", "inspect")
-	if p == nil || !p.host || p.result != kindString {
-		return nil
-	}
-	return p
-}
 
 // debugImplSym is the Debug body of k, a named type: its impl in this file,
 // the impl another file's generic instance was built against, or another

@@ -86,21 +86,11 @@ func BytesLength(data Bytes) int64 { return int64(len(data)) }
 // BytesGet is `Bytes.get`: the byte at index, or None when out of range. An
 // index past int64's range is past any buffer.
 func BytesGet(data Bytes, at Int) Maybe[Byte] {
-	b, ok := BytesAt(data, at.Saturated())
-	if !ok {
+	index := at.Saturated()
+	if index < 0 || index >= int64(len(data)) {
 		return None[Byte]()
 	}
-	return Some(b)
-}
-
-// BytesAt is the byte at index and true, or false when index is outside
-// data: BytesGet over a machine index, which the VM's fused `Bytes.get`
-// calls with the index from its register (internal/vm's maybefuse.go).
-func BytesAt(data Bytes, index int64) (Byte, bool) {
-	if index < 0 || index >= int64(len(data)) {
-		return 0, false
-	}
-	return Byte(data[index]), true
+	return Some(Byte(data[index]))
 }
 
 // BytesSliceBounds is `Bytes.slice`'s clamp, resolved against a length.

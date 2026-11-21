@@ -172,20 +172,29 @@ func tourModule1Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 	if b.d11, err = env.Desc(tourModule1Spec_d11); err != nil {
 		return nil, err
 	}
-	if env.AddParts != nil {
-		env.AddParts("sqlite/sqlite.open_raw", b.fn48Parts)
+	if env.AddRegs != nil {
+		env.AddRegs("sqlite/describe.describe", hostadapt.Regs{Fn: b.fn1Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("sqlite/sqlite.begin_raw", hostadapt.Regs{Fn: b.fn23Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("sqlite/sqlite.close_raw", hostadapt.Regs{Fn: b.fn30Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("sqlite/sqlite.commit_raw", hostadapt.Regs{Fn: b.fn32Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("sqlite/sqlite.each_row_raw", hostadapt.Regs{Fn: b.fn34Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotRef, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("sqlite/sqlite.exec_raw", hostadapt.Regs{Fn: b.fn46Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("sqlite/sqlite.open_raw", hostadapt.Regs{Fn: b.fn54Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Carries: true})
+		env.AddRegs("sqlite/sqlite.ping_raw", hostadapt.Regs{Fn: b.fn57Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("sqlite/sqlite.rollback_raw", hostadapt.Regs{Fn: b.fn59Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("sqlite/sqlite.run_raw", hostadapt.Regs{Fn: b.fn61Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
 	}
 	return map[string]hostadapt.Func{
 		"sqlite/describe.describe":   b.fn1,
-		"sqlite/sqlite.begin_raw":    b.fn22,
-		"sqlite/sqlite.close_raw":    b.fn28,
-		"sqlite/sqlite.commit_raw":   b.fn29,
-		"sqlite/sqlite.each_row_raw": b.fn30,
-		"sqlite/sqlite.exec_raw":     b.fn41,
-		"sqlite/sqlite.open_raw":     b.fn48,
-		"sqlite/sqlite.ping_raw":     b.fn50,
-		"sqlite/sqlite.rollback_raw": b.fn51,
-		"sqlite/sqlite.run_raw":      b.fn52,
+		"sqlite/sqlite.begin_raw":    b.fn23,
+		"sqlite/sqlite.close_raw":    b.fn30,
+		"sqlite/sqlite.commit_raw":   b.fn32,
+		"sqlite/sqlite.each_row_raw": b.fn34,
+		"sqlite/sqlite.exec_raw":     b.fn46,
+		"sqlite/sqlite.open_raw":     b.fn54,
+		"sqlite/sqlite.ping_raw":     b.fn57,
+		"sqlite/sqlite.rollback_raw": b.fn59,
+		"sqlite/sqlite.run_raw":      b.fn61,
 	}, nil
 }
 
@@ -426,8 +435,28 @@ func (b *tourModule1Bound) fn1(fr *rt.Frame, args []rt.Value) (_ rt.Value, err e
 	return v0, nil
 }
 
-// in23 reads a Handle as Go *tourModule1_goside.Conn.
-func (b *tourModule1Bound) in23(fr *rt.Frame, v rt.Value) (out *tourModule1_goside.Conn, err error) {
+// fn1Regs is sqlite/describe.describe over slots.
+func (b *tourModule1Bound) fn1Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/describe.describe", &err)
+	a0, err := b.in2(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/describe.describe", 0, "goside.Describe", "migrations", err)
+	}
+	a1, err := b.in4(fr, s.R[1])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/describe.describe", 1, "goside.Describe", "statements", err)
+	}
+	r0 := tourModule1_goside.Describe(a0, a1)
+	w22, err := b.out6(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Describe", err)
+	}
+	s.R[0] = w22
+	return true, nil
+}
+
+// in24 reads a Handle as Go *tourModule1_goside.Conn.
+func (b *tourModule1Bound) in24(fr *rt.Frame, v rt.Value) (out *tourModule1_goside.Conn, err error) {
 	h, err := hostadapt.Handle(v, "sqlite.Handle")
 	if err != nil {
 		return out, err
@@ -439,8 +468,8 @@ func (b *tourModule1Bound) in23(fr *rt.Frame, v rt.Value) (out *tourModule1_gosi
 	return p, nil
 }
 
-// in24 reads a Int as Go int64.
-func (b *tourModule1Bound) in24(fr *rt.Frame, v rt.Value) (out int64, err error) {
+// in25 reads a Int as Go int64.
+func (b *tourModule1Bound) in25(fr *rt.Frame, v rt.Value) (out int64, err error) {
 	if !rt.IsInt(v) {
 		return out, hostadapt.Want("Int", v)
 	}
@@ -448,8 +477,8 @@ func (b *tourModule1Bound) in24(fr *rt.Frame, v rt.Value) (out int64, err error)
 	return hostadapt.ToSigned[int64](x, "int64")
 }
 
-// out26 builds a Failure from Go tourModule1_goside.Failure.
-func (b *tourModule1Bound) out26(v tourModule1_goside.Failure) (rt.Value, error) {
+// out27 builds a Failure from Go tourModule1_goside.Failure.
+func (b *tourModule1Bound) out27(v tourModule1_goside.Failure) (rt.Value, error) {
 	r := b.d7.New()
 	r.SetIntSlot(0, rt.Value(int64(v.Kind)))
 	r.S[0] = string(v.Code)
@@ -461,91 +490,155 @@ func (b *tourModule1Bound) out26(v tourModule1_goside.Failure) (rt.Value, error)
 	return r, nil
 }
 
-// out25 builds a Level from Go tourModule1_goside.Level.
-func (b *tourModule1Bound) out25(v tourModule1_goside.Level) (rt.Value, error) {
+// out26 builds a Level from Go tourModule1_goside.Level.
+func (b *tourModule1Bound) out26(v tourModule1_goside.Level) (rt.Value, error) {
 	r := b.d6.New()
 	r.SetIntSlot(0, rt.Value(int64(v.Depth)))
 	r.SetIntSlot(1, rt.Value(int64(v.Token)))
-	w27, err := b.out26(v.Failure)
+	w28, err := b.out27(v.Failure)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "failure", err)
 	}
-	r.R[0] = w27
+	r.R[0] = w28
 	return r, nil
 }
 
-// fn22 adapts sqlite/sqlite.begin_raw: begin_raw(h: Handle, depth: Depth, token: Int64) -> Level
-func (b *tourModule1Bound) fn22(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn23 adapts sqlite/sqlite.begin_raw: begin_raw(h: Handle, depth: Depth, token: Int64) -> Level
+func (b *tourModule1Bound) fn23(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.begin_raw", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("sqlite/sqlite.begin_raw", 3, len(args))
 	}
-	a0, err := b.in23(fr, args[0])
+	a0, err := b.in24(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.begin_raw", 0, "goside.Begin", "c", err)
 	}
-	a1, err := b.in24(fr, args[1])
+	a1, err := b.in25(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.begin_raw", 1, "goside.Begin", "depth", err)
 	}
-	a2, err := b.in24(fr, args[2])
+	a2, err := b.in25(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.begin_raw", 2, "goside.Begin", "token", err)
 	}
 	r0 := tourModule1_goside.Begin(fr.Context(), a0, a1, a2)
-	v0, err := b.out25(r0)
+	v0, err := b.out26(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Begin", err)
 	}
 	return v0, nil
 }
 
-// fn28 adapts sqlite/sqlite.close_raw: close_raw(h: Handle) -> Failure
-func (b *tourModule1Bound) fn28(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn23Regs is sqlite/sqlite.begin_raw over slots.
+func (b *tourModule1Bound) fn23Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.begin_raw", &err)
+	a0, err := b.in24(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.begin_raw", 0, "goside.Begin", "c", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.begin_raw", 1, "goside.Begin", "depth", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.begin_raw", 2, "goside.Begin", "token", err)
+	}
+	r0 := tourModule1_goside.Begin(fr.Context(), a0, a1, a2)
+	w29, err := b.out26(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Begin", err)
+	}
+	s.R[0] = w29
+	return true, nil
+}
+
+// fn30 adapts sqlite/sqlite.close_raw: close_raw(h: Handle) -> Failure
+func (b *tourModule1Bound) fn30(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.close_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("sqlite/sqlite.close_raw", 1, len(args))
 	}
-	a0, err := b.in23(fr, args[0])
+	a0, err := b.in24(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.close_raw", 0, "goside.Close", "c", err)
 	}
 	r0 := tourModule1_goside.Close(a0)
-	v0, err := b.out26(r0)
+	v0, err := b.out27(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Close", err)
 	}
 	return v0, nil
 }
 
-// fn29 adapts sqlite/sqlite.commit_raw: commit_raw(h: Handle, depth: Depth, token: Int64) -> Failure
-func (b *tourModule1Bound) fn29(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn30Regs is sqlite/sqlite.close_raw over slots.
+func (b *tourModule1Bound) fn30Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.close_raw", &err)
+	a0, err := b.in24(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.close_raw", 0, "goside.Close", "c", err)
+	}
+	r0 := tourModule1_goside.Close(a0)
+	w31, err := b.out27(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Close", err)
+	}
+	s.R[0] = w31
+	return true, nil
+}
+
+// fn32 adapts sqlite/sqlite.commit_raw: commit_raw(h: Handle, depth: Depth, token: Int64) -> Failure
+func (b *tourModule1Bound) fn32(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.commit_raw", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("sqlite/sqlite.commit_raw", 3, len(args))
 	}
-	a0, err := b.in23(fr, args[0])
+	a0, err := b.in24(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.commit_raw", 0, "goside.Commit", "c", err)
 	}
-	a1, err := b.in24(fr, args[1])
+	a1, err := b.in25(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.commit_raw", 1, "goside.Commit", "depth", err)
 	}
-	a2, err := b.in24(fr, args[2])
+	a2, err := b.in25(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.commit_raw", 2, "goside.Commit", "token", err)
 	}
 	r0 := tourModule1_goside.Commit(a0, a1, a2)
-	v0, err := b.out26(r0)
+	v0, err := b.out27(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Commit", err)
 	}
 	return v0, nil
 }
 
-// in32 reads a Cell as Go tourModule1_goside.Cell.
-func (b *tourModule1Bound) in32(fr *rt.Frame, v rt.Value) (out tourModule1_goside.Cell, err error) {
+// fn32Regs is sqlite/sqlite.commit_raw over slots.
+func (b *tourModule1Bound) fn32Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.commit_raw", &err)
+	a0, err := b.in24(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.commit_raw", 0, "goside.Commit", "c", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.commit_raw", 1, "goside.Commit", "depth", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.commit_raw", 2, "goside.Commit", "token", err)
+	}
+	r0 := tourModule1_goside.Commit(a0, a1, a2)
+	w33, err := b.out27(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Commit", err)
+	}
+	s.R[0] = w33
+	return true, nil
+}
+
+// in36 reads a Cell as Go tourModule1_goside.Cell.
+func (b *tourModule1Bound) in36(fr *rt.Frame, v rt.Value) (out tourModule1_goside.Cell, err error) {
 	r, err := hostadapt.Record(v, "sqlite.Cell")
 	if err != nil {
 		return out, err
@@ -596,8 +689,8 @@ func (b *tourModule1Bound) in32(fr *rt.Frame, v rt.Value) (out tourModule1_gosid
 	return out, nil
 }
 
-// in31 reads a List<Cell> as Go []tourModule1_goside.Cell.
-func (b *tourModule1Bound) in31(fr *rt.Frame, v rt.Value) (out []tourModule1_goside.Cell, err error) {
+// in35 reads a List<Cell> as Go []tourModule1_goside.Cell.
+func (b *tourModule1Bound) in35(fr *rt.Frame, v rt.Value) (out []tourModule1_goside.Cell, err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -605,7 +698,7 @@ func (b *tourModule1Bound) in31(fr *rt.Frame, v rt.Value) (out []tourModule1_gos
 	out = make([]tourModule1_goside.Cell, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in32(fr, c.Head)
+		e, err := b.in36(fr, c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -615,8 +708,8 @@ func (b *tourModule1Bound) in31(fr *rt.Frame, v rt.Value) (out []tourModule1_gos
 	return out, nil
 }
 
-// out38 builds a Cell from Go tourModule1_goside.Cell.
-func (b *tourModule1Bound) out38(v tourModule1_goside.Cell) (rt.Value, error) {
+// out42 builds a Cell from Go tourModule1_goside.Cell.
+func (b *tourModule1Bound) out42(v tourModule1_goside.Cell) (rt.Value, error) {
 	r := b.d8.New()
 	r.SetIntSlot(0, rt.Value(int64(v.Kind)))
 	r.SetIntSlot(1, rt.Value(int64(v.Int)))
@@ -626,11 +719,11 @@ func (b *tourModule1Bound) out38(v tourModule1_goside.Cell) (rt.Value, error) {
 	return r, nil
 }
 
-// out37 builds a List<Cell> from Go []tourModule1_goside.Cell.
-func (b *tourModule1Bound) out37(v []tourModule1_goside.Cell) (rt.Value, error) {
+// out41 builds a List<Cell> from Go []tourModule1_goside.Cell.
+func (b *tourModule1Bound) out41(v []tourModule1_goside.Cell) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out38(v[i])
+		x, err := b.out42(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -639,29 +732,29 @@ func (b *tourModule1Bound) out37(v []tourModule1_goside.Cell) (rt.Value, error) 
 	return xs, nil
 }
 
-// out34 builds a RawRow from Go tourModule1_goside.Row.
-func (b *tourModule1Bound) out34(v tourModule1_goside.Row) (rt.Value, error) {
+// out38 builds a RawRow from Go tourModule1_goside.Row.
+func (b *tourModule1Bound) out38(v tourModule1_goside.Row) (rt.Value, error) {
 	r := b.d9.New()
-	w35, err := b.out18(v.Columns)
+	w39, err := b.out18(v.Columns)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "columns", err)
 	}
-	r.R[0] = w35
-	w36, err := b.out18(v.Types)
+	r.R[0] = w39
+	w40, err := b.out18(v.Types)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "types", err)
 	}
-	r.R[1] = w36
-	w39, err := b.out37(v.Cells)
+	r.R[1] = w40
+	w43, err := b.out41(v.Cells)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "cells", err)
 	}
-	r.R[2] = w39
+	r.R[2] = w43
 	return r, nil
 }
 
-// in40 reads a Bool as Go bool.
-func (b *tourModule1Bound) in40(fr *rt.Frame, v rt.Value) (out bool, err error) {
+// in44 reads a Bool as Go bool.
+func (b *tourModule1Bound) in44(fr *rt.Frame, v rt.Value) (out bool, err error) {
 	x, ok := v.(bool)
 	if !ok {
 		return out, hostadapt.Want("Bool", v)
@@ -669,13 +762,13 @@ func (b *tourModule1Bound) in40(fr *rt.Frame, v rt.Value) (out bool, err error) 
 	return bool(x), nil
 }
 
-// in33 reads a (RawRow) -> Bool as Go func(tourModule1_goside.Row) bool.
-func (b *tourModule1Bound) in33(fr *rt.Frame, v rt.Value) (out func(tourModule1_goside.Row) bool, err error) {
+// in37 reads a (RawRow) -> Bool as Go func(tourModule1_goside.Row) bool.
+func (b *tourModule1Bound) in37(fr *rt.Frame, v rt.Value) (out func(tourModule1_goside.Row) bool, err error) {
 	if v == nil {
 		return out, fmt.Errorf("expected a function, got nil")
 	}
 	return func(p0 tourModule1_goside.Row) bool {
-		x0, err := b.out34(p0)
+		x0, err := b.out38(p0)
 		if err != nil {
 			panic(fmt.Sprintf("Nomi callback arg 0: %v", err))
 		}
@@ -683,7 +776,7 @@ func (b *tourModule1Bound) in33(fr *rt.Frame, v rt.Value) (out func(tourModule1_
 		if err != nil {
 			panic(hostadapt.CallbackFailure(err, "func(goside.Row) bool"))
 		}
-		y, err := b.in40(fr, res)
+		y, err := b.in44(fr, res)
 		if err != nil {
 			panic(hostadapt.CallbackFailure(err, "func(goside.Row) bool"))
 		}
@@ -691,21 +784,21 @@ func (b *tourModule1Bound) in33(fr *rt.Frame, v rt.Value) (out func(tourModule1_
 	}, nil
 }
 
-// fn30 adapts sqlite/sqlite.each_row_raw: each_row_raw(h: Handle, depth: Depth, token: Int64, parts: List<String>, params: List<Cell>, f: (RawRow) -> Bool) -> Failure
-func (b *tourModule1Bound) fn30(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn34 adapts sqlite/sqlite.each_row_raw: each_row_raw(h: Handle, depth: Depth, token: Int64, parts: List<String>, params: List<Cell>, f: (RawRow) -> Bool) -> Failure
+func (b *tourModule1Bound) fn34(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.each_row_raw", &err)
 	if len(args) != 6 {
 		return nil, hostadapt.Arity("sqlite/sqlite.each_row_raw", 6, len(args))
 	}
-	a0, err := b.in23(fr, args[0])
+	a0, err := b.in24(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.each_row_raw", 0, "goside.EachRow", "c", err)
 	}
-	a1, err := b.in24(fr, args[1])
+	a1, err := b.in25(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.each_row_raw", 1, "goside.EachRow", "depth", err)
 	}
-	a2, err := b.in24(fr, args[2])
+	a2, err := b.in25(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.each_row_raw", 2, "goside.EachRow", "token", err)
 	}
@@ -713,27 +806,63 @@ func (b *tourModule1Bound) fn30(fr *rt.Frame, args []rt.Value) (_ rt.Value, err 
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.each_row_raw", 3, "goside.EachRow", "parts", err)
 	}
-	a4, err := b.in31(fr, args[4])
+	a4, err := b.in35(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.each_row_raw", 4, "goside.EachRow", "params", err)
 	}
-	a5, err := b.in33(fr, args[5])
+	a5, err := b.in37(fr, args[5])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.each_row_raw", 5, "goside.EachRow", "f", err)
 	}
 	r0 := tourModule1_goside.EachRow(fr.Context(), a0, a1, a2, a3, a4, a5)
-	v0, err := b.out26(r0)
+	v0, err := b.out27(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.EachRow", err)
 	}
 	return v0, nil
 }
 
-// out45 builds a List<List<Cell>> from Go [][]tourModule1_goside.Cell.
-func (b *tourModule1Bound) out45(v [][]tourModule1_goside.Cell) (rt.Value, error) {
+// fn34Regs is sqlite/sqlite.each_row_raw over slots.
+func (b *tourModule1Bound) fn34Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.each_row_raw", &err)
+	a0, err := b.in24(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.each_row_raw", 0, "goside.EachRow", "c", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.each_row_raw", 1, "goside.EachRow", "depth", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.each_row_raw", 2, "goside.EachRow", "token", err)
+	}
+	a3, err := b.in4(fr, s.R[3])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.each_row_raw", 3, "goside.EachRow", "parts", err)
+	}
+	a4, err := b.in35(fr, s.R[4])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.each_row_raw", 4, "goside.EachRow", "params", err)
+	}
+	a5, err := b.in37(fr, s.R[5])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.each_row_raw", 5, "goside.EachRow", "f", err)
+	}
+	r0 := tourModule1_goside.EachRow(fr.Context(), a0, a1, a2, a3, a4, a5)
+	w45, err := b.out27(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.EachRow", err)
+	}
+	s.R[0] = w45
+	return true, nil
+}
+
+// out50 builds a List<List<Cell>> from Go [][]tourModule1_goside.Cell.
+func (b *tourModule1Bound) out50(v [][]tourModule1_goside.Cell) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out37(v[i])
+		x, err := b.out41(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -742,48 +871,48 @@ func (b *tourModule1Bound) out45(v [][]tourModule1_goside.Cell) (rt.Value, error
 	return xs, nil
 }
 
-// out42 builds a Answer from Go tourModule1_goside.Answer.
-func (b *tourModule1Bound) out42(v tourModule1_goside.Answer) (rt.Value, error) {
+// out47 builds a Answer from Go tourModule1_goside.Answer.
+func (b *tourModule1Bound) out47(v tourModule1_goside.Answer) (rt.Value, error) {
 	r := b.d10.New()
-	w43, err := b.out18(v.Columns)
+	w48, err := b.out18(v.Columns)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "columns", err)
 	}
-	r.R[0] = w43
-	w44, err := b.out18(v.Types)
+	r.R[0] = w48
+	w49, err := b.out18(v.Types)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "types", err)
 	}
-	r.R[1] = w44
-	w46, err := b.out45(v.Rows)
+	r.R[1] = w49
+	w51, err := b.out50(v.Rows)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "rows", err)
 	}
-	r.R[2] = w46
+	r.R[2] = w51
 	r.SetIntSlot(0, rt.Value(int64(v.Changed)))
-	w47, err := b.out26(v.Failure)
+	w52, err := b.out27(v.Failure)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "failure", err)
 	}
-	r.R[3] = w47
+	r.R[3] = w52
 	return r, nil
 }
 
-// fn41 adapts sqlite/sqlite.exec_raw: exec_raw(h: Handle, depth: Depth, token: Int64, parts: List<String>, params: List<Cell>) -> Answer
-func (b *tourModule1Bound) fn41(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn46 adapts sqlite/sqlite.exec_raw: exec_raw(h: Handle, depth: Depth, token: Int64, parts: List<String>, params: List<Cell>) -> Answer
+func (b *tourModule1Bound) fn46(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.exec_raw", &err)
 	if len(args) != 5 {
 		return nil, hostadapt.Arity("sqlite/sqlite.exec_raw", 5, len(args))
 	}
-	a0, err := b.in23(fr, args[0])
+	a0, err := b.in24(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.exec_raw", 0, "goside.Exec", "c", err)
 	}
-	a1, err := b.in24(fr, args[1])
+	a1, err := b.in25(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.exec_raw", 1, "goside.Exec", "depth", err)
 	}
-	a2, err := b.in24(fr, args[2])
+	a2, err := b.in25(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.exec_raw", 2, "goside.Exec", "token", err)
 	}
@@ -791,25 +920,57 @@ func (b *tourModule1Bound) fn41(fr *rt.Frame, args []rt.Value) (_ rt.Value, err 
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.exec_raw", 3, "goside.Exec", "parts", err)
 	}
-	a4, err := b.in31(fr, args[4])
+	a4, err := b.in35(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.exec_raw", 4, "goside.Exec", "params", err)
 	}
 	r0 := tourModule1_goside.Exec(fr.Context(), a0, a1, a2, a3, a4)
-	v0, err := b.out42(r0)
+	v0, err := b.out47(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Exec", err)
 	}
 	return v0, nil
 }
 
-// out49 builds a Handle from Go *tourModule1_goside.Conn.
-func (b *tourModule1Bound) out49(v *tourModule1_goside.Conn) (rt.Value, error) {
+// fn46Regs is sqlite/sqlite.exec_raw over slots.
+func (b *tourModule1Bound) fn46Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.exec_raw", &err)
+	a0, err := b.in24(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.exec_raw", 0, "goside.Exec", "c", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.exec_raw", 1, "goside.Exec", "depth", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.exec_raw", 2, "goside.Exec", "token", err)
+	}
+	a3, err := b.in4(fr, s.R[3])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.exec_raw", 3, "goside.Exec", "parts", err)
+	}
+	a4, err := b.in35(fr, s.R[4])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.exec_raw", 4, "goside.Exec", "params", err)
+	}
+	r0 := tourModule1_goside.Exec(fr.Context(), a0, a1, a2, a3, a4)
+	w53, err := b.out47(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Exec", err)
+	}
+	s.R[0] = w53
+	return true, nil
+}
+
+// out55 builds a Handle from Go *tourModule1_goside.Conn.
+func (b *tourModule1Bound) out55(v *tourModule1_goside.Conn) (rt.Value, error) {
 	return rt.HostHandle{TypeName: "sqlite.Handle", Value: v}, nil
 }
 
-// fn48 adapts sqlite/sqlite.open_raw: open_raw(path: String) -> Result<Handle, String>
-func (b *tourModule1Bound) fn48(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn54 adapts sqlite/sqlite.open_raw: open_raw(path: String) -> Result<Handle, String>
+func (b *tourModule1Bound) fn54(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.open_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("sqlite/sqlite.open_raw", 1, len(args))
@@ -824,7 +985,7 @@ func (b *tourModule1Bound) fn48(fr *rt.Frame, args []rt.Value) (_ rt.Value, err 
 		rec.S[0] = e.Error()
 		return rec, nil
 	}
-	v0, err := b.out49(r0)
+	v0, err := b.out55(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Open", err)
 	}
@@ -833,96 +994,140 @@ func (b *tourModule1Bound) fn48(fr *rt.Frame, args []rt.Value) (_ rt.Value, err 
 	return ok, nil
 }
 
-// fn48Parts is sqlite/sqlite.open_raw taken apart: the payload and true, or the record and false.
-func (b *tourModule1Bound) fn48Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn54Regs is sqlite/sqlite.open_raw over slots.
+func (b *tourModule1Bound) fn54Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.open_raw", &err)
-	if len(args) != 1 {
-		return nil, false, hostadapt.Arity("sqlite/sqlite.open_raw", 1, len(args))
-	}
-	a0, err := b.in5(fr, args[0])
-	if err != nil {
-		return nil, false, hostadapt.Param("sqlite/sqlite.open_raw", 0, "goside.Open", "path", err)
-	}
+	a0 := string(s.S[0])
 	r0, e := tourModule1_goside.Open(a0)
 	if e != nil {
 		rec := b.d11.NewVariant(1)
 		rec.S[0] = e.Error()
-		return rec, false, nil
+		s.R[0] = rec
+		return false, nil
 	}
-	v, err := b.out49(r0)
+	w56, err := b.out55(r0)
 	if err != nil {
-		return nil, false, hostadapt.Returned("goside.Open", err)
+		return false, hostadapt.Returned("goside.Open", err)
 	}
-	return v, true, nil
+	s.R[0] = w56
+	return true, nil
 }
 
-// fn50 adapts sqlite/sqlite.ping_raw: ping_raw(h: Handle, depth: Depth, token: Int64) -> Failure
-func (b *tourModule1Bound) fn50(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn57 adapts sqlite/sqlite.ping_raw: ping_raw(h: Handle, depth: Depth, token: Int64) -> Failure
+func (b *tourModule1Bound) fn57(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.ping_raw", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("sqlite/sqlite.ping_raw", 3, len(args))
 	}
-	a0, err := b.in23(fr, args[0])
+	a0, err := b.in24(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.ping_raw", 0, "goside.Ping", "c", err)
 	}
-	a1, err := b.in24(fr, args[1])
+	a1, err := b.in25(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.ping_raw", 1, "goside.Ping", "depth", err)
 	}
-	a2, err := b.in24(fr, args[2])
+	a2, err := b.in25(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.ping_raw", 2, "goside.Ping", "token", err)
 	}
 	r0 := tourModule1_goside.Ping(a0, a1, a2)
-	v0, err := b.out26(r0)
+	v0, err := b.out27(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Ping", err)
 	}
 	return v0, nil
 }
 
-// fn51 adapts sqlite/sqlite.rollback_raw: rollback_raw(h: Handle, depth: Depth, token: Int64) -> Failure
-func (b *tourModule1Bound) fn51(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn57Regs is sqlite/sqlite.ping_raw over slots.
+func (b *tourModule1Bound) fn57Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.ping_raw", &err)
+	a0, err := b.in24(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.ping_raw", 0, "goside.Ping", "c", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.ping_raw", 1, "goside.Ping", "depth", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.ping_raw", 2, "goside.Ping", "token", err)
+	}
+	r0 := tourModule1_goside.Ping(a0, a1, a2)
+	w58, err := b.out27(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Ping", err)
+	}
+	s.R[0] = w58
+	return true, nil
+}
+
+// fn59 adapts sqlite/sqlite.rollback_raw: rollback_raw(h: Handle, depth: Depth, token: Int64) -> Failure
+func (b *tourModule1Bound) fn59(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.rollback_raw", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("sqlite/sqlite.rollback_raw", 3, len(args))
 	}
-	a0, err := b.in23(fr, args[0])
+	a0, err := b.in24(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.rollback_raw", 0, "goside.Rollback", "c", err)
 	}
-	a1, err := b.in24(fr, args[1])
+	a1, err := b.in25(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.rollback_raw", 1, "goside.Rollback", "depth", err)
 	}
-	a2, err := b.in24(fr, args[2])
+	a2, err := b.in25(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.rollback_raw", 2, "goside.Rollback", "token", err)
 	}
 	r0 := tourModule1_goside.Rollback(a0, a1, a2)
-	v0, err := b.out26(r0)
+	v0, err := b.out27(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Rollback", err)
 	}
 	return v0, nil
 }
 
-// fn52 adapts sqlite/sqlite.run_raw: run_raw(h: Handle, depth: Depth, token: Int64, parts: List<String>, params: List<Cell>) -> Answer
-func (b *tourModule1Bound) fn52(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn59Regs is sqlite/sqlite.rollback_raw over slots.
+func (b *tourModule1Bound) fn59Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.rollback_raw", &err)
+	a0, err := b.in24(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.rollback_raw", 0, "goside.Rollback", "c", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.rollback_raw", 1, "goside.Rollback", "depth", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.rollback_raw", 2, "goside.Rollback", "token", err)
+	}
+	r0 := tourModule1_goside.Rollback(a0, a1, a2)
+	w60, err := b.out27(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Rollback", err)
+	}
+	s.R[0] = w60
+	return true, nil
+}
+
+// fn61 adapts sqlite/sqlite.run_raw: run_raw(h: Handle, depth: Depth, token: Int64, parts: List<String>, params: List<Cell>) -> Answer
+func (b *tourModule1Bound) fn61(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.run_raw", &err)
 	if len(args) != 5 {
 		return nil, hostadapt.Arity("sqlite/sqlite.run_raw", 5, len(args))
 	}
-	a0, err := b.in23(fr, args[0])
+	a0, err := b.in24(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.run_raw", 0, "goside.Run", "c", err)
 	}
-	a1, err := b.in24(fr, args[1])
+	a1, err := b.in25(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.run_raw", 1, "goside.Run", "depth", err)
 	}
-	a2, err := b.in24(fr, args[2])
+	a2, err := b.in25(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.run_raw", 2, "goside.Run", "token", err)
 	}
@@ -930,16 +1135,48 @@ func (b *tourModule1Bound) fn52(fr *rt.Frame, args []rt.Value) (_ rt.Value, err 
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.run_raw", 3, "goside.Run", "parts", err)
 	}
-	a4, err := b.in31(fr, args[4])
+	a4, err := b.in35(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.run_raw", 4, "goside.Run", "params", err)
 	}
 	r0 := tourModule1_goside.Run(fr.Context(), a0, a1, a2, a3, a4)
-	v0, err := b.out42(r0)
+	v0, err := b.out47(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Run", err)
 	}
 	return v0, nil
+}
+
+// fn61Regs is sqlite/sqlite.run_raw over slots.
+func (b *tourModule1Bound) fn61Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.run_raw", &err)
+	a0, err := b.in24(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.run_raw", 0, "goside.Run", "c", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.run_raw", 1, "goside.Run", "depth", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.run_raw", 2, "goside.Run", "token", err)
+	}
+	a3, err := b.in4(fr, s.R[3])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.run_raw", 3, "goside.Run", "parts", err)
+	}
+	a4, err := b.in35(fr, s.R[4])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.run_raw", 4, "goside.Run", "params", err)
+	}
+	r0 := tourModule1_goside.Run(fr.Context(), a0, a1, a2, a3, a4)
+	w62, err := b.out47(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Run", err)
+	}
+	s.R[0] = w62
+	return true, nil
 }
 
 // The tour module migrate (github.com/nomi-language/nomi/lib/sql/migrate)

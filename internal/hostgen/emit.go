@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/iancoleman/strcase"
+	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/rt"
 )
@@ -85,8 +86,9 @@ type descField struct {
 
 type entry struct {
 	key, method string
-	// parts is the binding's parts form (partsAdapter), or "".
-	parts string
+	// regs is the binding's register form as a hostadapt.Regs literal
+	// (regAdapter), or "".
+	regs string
 }
 
 // New starts a generated file in package pkg. handles maps every registered
@@ -120,12 +122,12 @@ func New(pkg string, res *Resolver, handles map[string]string) *Generator {
 // reused by a later binding.
 func (g *Generator) Add(b Binding) error {
 	restore := g.snapshot()
-	method, parts, err := g.adapter(b)
+	method, regs, err := g.adapter(b)
 	if err != nil {
 		restore()
 		return fmt.Errorf("%s: %w", b.Key, err)
 	}
-	g.entries = append(g.entries, entry{key: b.Key, method: method, parts: parts})
+	g.entries = append(g.entries, entry{key: b.Key, method: method, regs: regs})
 	return nil
 }
 
@@ -268,11 +270,11 @@ func (g *Generator) decls() []byte {
 	if len(g.entries) == 0 {
 		out.WriteString("\t_ = b\n")
 	}
-	if slices.ContainsFunc(g.entries, func(e entry) bool { return e.parts != "" }) {
-		out.WriteString("\tif env.AddParts != nil {\n")
+	if slices.ContainsFunc(g.entries, func(e entry) bool { return e.regs != "" }) {
+		out.WriteString("\tif env.AddRegs != nil {\n")
 		for _, e := range g.entries {
-			if e.parts != "" {
-				fmt.Fprintf(&out, "\t\tenv.AddParts(%q, b.%s)\n", e.key, e.parts)
+			if e.regs != "" {
+				fmt.Fprintf(&out, "\t\tenv.AddRegs(%q, %s)\n", e.key, e.regs)
 			}
 		}
 		out.WriteString("\t}\n")
@@ -375,17 +377,15 @@ func (g *Generator) adapter(b Binding) (string, string, error) {
 	}
 
 	name := g.fresh("fn")
-	var w, pre bytes.Buffer
+	var w bytes.Buffer
 	key := strconv.Quote(b.Key)
 	fmt.Fprintf(&w, "// %s adapts %s: %s(%s) -> %s\n", name, b.Key, decl.Name, paramList(decl), want)
 	fmt.Fprintf(&w, "func (b *bound) %s(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {\n", name)
-	// pre is the body up to the Go call, shared with the parts form, its
-	// failure values spelled failValues.
 	if !b.PanicsPropagate {
-		fmt.Fprintf(&pre, "\tdefer hostadapt.Recover(%s, &err)\n", key)
+		fmt.Fprintf(&w, "\tdefer hostadapt.Recover(%s, &err)\n", key)
 	}
 	n := len(decl.Params)
-	fmt.Fprintf(&pre, "\tif len(args) != %d {\n\t\treturn %s, hostadapt.Arity(%s, %d, len(args))\n\t}\n", n, failValues, key, n)
+	fmt.Fprintf(&w, "\tif len(args) != %d {\n\t\treturn nil, hostadapt.Arity(%s, %d, len(args))\n\t}\n", n, key, n)
 	var argNames []string
 	switch {
 	case takesFrame:
@@ -393,6 +393,8 @@ func (g *Generator) adapter(b Binding) (string, string, error) {
 	case takesContext:
 		argNames = append(argNames, "fr.Context()")
 	}
+	// params are what the register form reads each operand as.
+	params := make([]regParam, n)
 	for i := range n {
 		ps, err := res.Shape(b.Decl.Module, decl.Params[i].TypeAnnotation)
 		if err != nil {
@@ -403,7 +405,8 @@ func (g *Generator) adapter(b Binding) (string, string, error) {
 			return "", "", fmt.Errorf("parameter %s (%s) to Go %s: %w", decl.Params[i].Name, ps, ft.In(first+i), err)
 		}
 		argNames = append(argNames, fmt.Sprintf("a%d", i))
-		fmt.Fprintf(&pre, "\ta%d, err := b.%s(fr, args[%d])\n\tif err != nil {\n\t\treturn %s, hostadapt.Param(%s, %d, %q, %q, err)\n\t}\n", i, conv, i, failValues, key, i, shown, paramName(i))
+		fmt.Fprintf(&w, "\ta%d, err := b.%s(fr, args[%d])\n\tif err != nil {\n\t\treturn nil, hostadapt.Param(%s, %d, %q, %q, err)\n\t}\n", i, conv, i, key, i, shown, paramName(i))
+		params[i] = regParam{shape: ps, goT: ft.In(first + i), conv: conv, name: paramName(i)}
 	}
 	results := make([]string, numOut)
 	for i := range numVals {
@@ -412,12 +415,11 @@ func (g *Generator) adapter(b Binding) (string, string, error) {
 	if hasErr {
 		results[numOut-1] = "e"
 	}
-	if numOut == 0 {
-		fmt.Fprintf(&pre, "\t%s(%s)\n", call, strings.Join(argNames, ", "))
-	} else {
-		fmt.Fprintf(&pre, "\t%s := %s(%s)\n", strings.Join(results, ", "), call, strings.Join(argNames, ", "))
+	callLine := fmt.Sprintf("\t%s(%s)\n", call, strings.Join(argNames, ", "))
+	if numOut > 0 {
+		callLine = fmt.Sprintf("\t%s := %s(%s)\n", strings.Join(results, ", "), call, strings.Join(argNames, ", "))
 	}
-	w.WriteString(strings.ReplaceAll(pre.String(), failValues, "nil"))
+	w.WriteString(callLine)
 
 	payload := want
 	if hasErr {
@@ -446,72 +448,99 @@ func (g *Generator) adapter(b Binding) (string, string, error) {
 	}
 	fmt.Fprintf(&w, "\treturn %s, nil\n}\n\n", value)
 	g.methods.Write(w.Bytes())
-	parts, err := g.partsAdapter(b, name+"Parts", pre.String(), want, hasErr, vals, shown)
+	regs, err := g.regAdapter(regCall{
+		binding: b, name: name + "Regs", key: key, shown: shown, want: want,
+		params: params, callLine: callLine, hasErr: hasErr, vals: vals,
+	})
 	if err != nil {
 		return "", "", err
 	}
-	return name, parts, nil
+	return name, regs, nil
 }
 
-// failValues stands for an adapter body's failure values in the text the
-// adapter and its parts form share: `nil` in the one and `nil, false` in
-// the other.
-const failValues = "\x00fail\x00"
+// regParam is one operand as the register form reads it: its declared
+// shape, its Go parameter type, and the adapter's conversion for it.
+type regParam struct {
+	shape *Shape
+	goT   Type
+	conv  string
+	name  string
+}
 
-// partsAdapter writes the parts form of a binding that answers a Maybe or
-// a Result (hostadapt.PartsFunc), and answers its name, or "" for a binding
-// whose result has no payload to hand over by itself: a Some's or an Ok's
-// payload as the value the record would hold, true; a None's or an Err's
-// record, false. An engine that takes the result apart where it lands (the
-// VM's fused Maybe, maybefuse.go) then builds no Some or Ok. pre is the
-// adapter's body up to the Go call, want the declared result, hasErr
-// whether a trailing Go error is the Err, vals the Go results that carry a
-// value.
-func (g *Generator) partsAdapter(b Binding, name, pre string, want *Shape, hasErr bool, vals []Type, shown string) (string, error) {
-	if want.Kind != SMaybe && want.Kind != SResult {
+// regCall is what the register form of one binding is written from: the
+// adapter's operands, its Go call, and its results.
+type regCall struct {
+	binding  Binding
+	name     string
+	key      string
+	shown    string
+	want     *Shape
+	params   []regParam
+	callLine string
+	hasErr   bool
+	vals     []Type
+}
+
+// regAdapter writes a binding's register form (hostadapt.RegFunc) and
+// answers the hostadapt.Regs literal Bind hands to Env.AddRegs, or "" for a
+// binding with more operands or answer parts than hostadapt.MaxSlots.
+//
+// Each operand is read from its slot: a scalar unboxed, converted to its Go
+// type as the adapter's conversion would, and any other value through the
+// adapter's own conversion. The answer is written unboxed by the same rule:
+// a scalar into its slot, anything else converted as the adapter converts
+// it, into R. A Maybe or a Result answers its payload's parts and true, or
+// its None or Err record in R[0] and false, so a form fails and answers as
+// the adapter does.
+func (g *Generator) regAdapter(c regCall) (string, error) {
+	if len(c.params) > hostadapt.MaxSlots {
 		return "", nil
+	}
+	in := make([]rt.SlotType, len(c.params))
+	for i, p := range c.params {
+		in[i] = p.shape.Slot()
 	}
 	var w bytes.Buffer
-	fmt.Fprintf(&w, "// %s is %s taken apart: the payload and true, or the record and false.\n", name, b.Key)
-	fmt.Fprintf(&w, "func (b *bound) %s(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {\n", name)
-	w.WriteString(strings.ReplaceAll(pre, failValues, "nil, false"))
-	payload := func(s *Shape, t Type, expr string) error {
-		conv, err := g.out(s, t)
+	fmt.Fprintf(&w, "// %s is %s over slots.\n", c.name, c.binding.Key)
+	fmt.Fprintf(&w, "func (b *bound) %s(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {\n", c.name)
+	if !c.binding.PanicsPropagate {
+		fmt.Fprintf(&w, "\tdefer hostadapt.Recover(%s, &err)\n", c.key)
+	}
+	for i, p := range c.params {
+		fail := fmt.Sprintf("\tif err != nil {\n\t\treturn false, hostadapt.Param(%s, %d, %q, %q, err)\n\t}\n", c.key, i, c.shown, p.name)
+		x, fallible, err := g.slotRead(p, i)
 		if err != nil {
-			return err
+			return "", fmt.Errorf("parameter %s: %w", p.name, err)
 		}
-		fmt.Fprintf(&w, "\tv, err := b.%s(%s)\n\tif err != nil {\n\t\treturn nil, false, hostadapt.Returned(%q, err)\n\t}\n\treturn v, true, nil\n}\n\n", conv, expr, shown)
-		return nil
+		if fallible {
+			fmt.Fprintf(&w, "\ta%d, err := %s\n%s", i, x, fail)
+		} else {
+			fmt.Fprintf(&w, "\ta%d := %s\n", i, x)
+		}
+	}
+	w.WriteString(c.callLine)
+
+	// payload and vals are the answer's carried value and the Go results
+	// that make it; carries says a Maybe or a Result is taken apart.
+	payload, vals, carries := c.want, c.vals, false
+	exprs := make([]string, len(vals))
+	for i := range vals {
+		exprs[i] = fmt.Sprintf("r%d", i)
 	}
 	switch {
-	case hasErr:
-		res := g.enumDesc(want)
-		fmt.Fprintf(&w, "\tif e != nil {\n\t\trec := b.%s.NewVariant(1)\n\t\trec.S[0] = e.Error()\n\t\treturn rec, false, nil\n\t}\n", res)
-		switch len(vals) {
-		case 0:
-			w.WriteString("\treturn rt.Unit{}, true, nil\n}\n\n")
-		case 1:
-			if err := payload(want.Elems[0], vals[0], "r0"); err != nil {
-				return "", err
-			}
-		default:
-			// A tuple payload is built where the adapter builds it.
-			return "", nil
-		}
-	case len(vals) != 1:
-		return "", nil
-	case want.Kind == SMaybe && vals[0].Kind() == reflect.Pointer && !isRtGeneric(vals[0], "Maybe", "Result"):
-		d := g.enumDesc(want)
-		fmt.Fprintf(&w, "\tif r0 == nil {\n\t\treturn b.%s.NewVariant(1), false, nil\n\t}\n", d)
-		if err := payload(want.Elems[0], vals[0].Elem(), "*r0"); err != nil {
-			return "", err
-		}
-	case isRtGeneric(vals[0], "Maybe", "Result"):
+	case c.hasErr:
+		res := g.enumDesc(c.want)
+		fmt.Fprintf(&w, "\tif e != nil {\n\t\trec := b.%s.NewVariant(1)\n\t\trec.S[0] = e.Error()\n\t\ts.R[0] = rec\n\t\treturn false, nil\n\t}\n", res)
+		payload, carries = c.want.Elems[0], true
+	case len(vals) == 1 && c.want.Kind == SMaybe && vals[0].Kind() == reflect.Pointer && !isRtGeneric(vals[0], "Maybe", "Result"):
+		fmt.Fprintf(&w, "\tif r0 == nil {\n\t\ts.R[0] = b.%s.NewVariant(1)\n\t\treturn false, nil\n\t}\n", g.enumDesc(c.want))
+		payload, vals, exprs, carries = c.want.Elems[0], []Type{vals[0].Elem()}, []string{"*r0"}, true
+	case len(vals) == 1 && isRtGeneric(vals[0], "Maybe", "Result"):
 		base, args, _ := rtGenericArgs(vals[0])
-		if (base == "Maybe") != (want.Kind == SMaybe) {
-			return "", nil
+		if (base == "Maybe") != (c.want.Kind == SMaybe) {
+			break
 		}
-		whole, err := g.out(want, vals[0])
+		whole, err := g.out(c.want, vals[0])
 		if err != nil {
 			return "", err
 		}
@@ -519,15 +548,142 @@ func (g *Generator) partsAdapter(b Binding, name, pre string, want *Shape, hasEr
 		if base == "Result" {
 			tag, field = "rt.TagOk", "Ok"
 		}
-		fmt.Fprintf(&w, "\tif r0.Tag != %s {\n\t\trec, err := b.%s(r0)\n\t\tif err != nil {\n\t\t\treturn nil, false, hostadapt.Returned(%q, err)\n\t\t}\n\t\treturn rec, false, nil\n\t}\n", tag, whole, shown)
-		if err := payload(want.Elems[0], args[0], "r0."+field); err != nil {
-			return "", err
-		}
+		fmt.Fprintf(&w, "\tif r0.Tag != %s {\n\t\trec, err := b.%s(r0)\n\t\tif err != nil {\n\t\t\treturn false, hostadapt.Returned(%q, err)\n\t\t}\n\t\ts.R[0] = rec\n\t\treturn false, nil\n\t}\n", tag, whole, c.shown)
+		payload, vals, exprs, carries = c.want.Elems[0], []Type{args[0]}, []string{"r0." + field}, true
+	}
+	// parts are the payload's shapes, one per Go result that makes it.
+	var parts []*Shape
+	switch {
+	case len(vals) == 0:
+	case len(vals) == 1:
+		parts = []*Shape{payload}
+	case payload.Kind == STuple && len(payload.Elems) == len(vals):
+		parts = payload.Elems
 	default:
+		return "", fmt.Errorf("the Go function returns %d values and the declaration answers %s", len(vals), payload)
+	}
+	if len(parts) > hostadapt.MaxSlots {
 		return "", nil
 	}
+	out := make([]rt.SlotType, len(parts))
+	for j, s := range parts {
+		out[j] = s.Slot()
+		wrap := fmt.Sprintf("hostadapt.Returned(%q, err)", c.shown)
+		if len(parts) > 1 {
+			wrap = fmt.Sprintf("hostadapt.Returned(%q, fmt.Errorf(\"%%s: marshaling return %d: %%w\", %s, err))", c.shown, j, c.key)
+		}
+		if err := g.slotWrite(&w, j, s, vals[j], exprs[j], wrap); err != nil {
+			return "", fmt.Errorf("result %d: %w", j, err)
+		}
+	}
+	w.WriteString("\treturn true, nil\n}\n\n")
 	g.methods.Write(w.Bytes())
-	return name, nil
+	return fmt.Sprintf("hostadapt.Regs{Fn: b.%s, In: %s, Out: %s, Carries: %v}", c.name, slotList(in), slotList(out), carries), nil
+}
+
+// slotRead is the Go expression reading operand i of p from slots s as p's
+// Go type, and whether it is fallible: an expression of two values, (T,
+// error).
+func (g *Generator) slotRead(p regParam, i int) (string, bool, error) {
+	if !isScalar(p.shape) {
+		return fmt.Sprintf("b.%s(fr, s.R[%d])", p.conv, i), true, nil
+	}
+	var x string
+	switch p.shape.Kind {
+	case SInt:
+		goT, err := g.typ(p.goT)
+		if err != nil {
+			return "", false, err
+		}
+		switch {
+		case isRtInt(p.goT):
+			return fmt.Sprintf("s.Int(%d)", i), false, nil
+		case isBigInt(p.goT):
+			return fmt.Sprintf("rt.IntBig(s.IntValue(%d))", i), false, nil
+		}
+		switch p.goT.Kind() {
+		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+			return fmt.Sprintf("hostadapt.SlotSigned[%s](s, %d, %q)", goT, i, p.goT.String()), true, nil
+		}
+		return fmt.Sprintf("hostadapt.SlotUnsigned[%s](s, %d, %q)", goT, i, p.goT.String()), true, nil
+	case SFloat:
+		x = fmt.Sprintf("rt.WordFloat(s.W[%d])", i)
+	case SBool:
+		x = fmt.Sprintf("rt.WordBool(s.W[%d])", i)
+	case SByte:
+		x = fmt.Sprintf("rt.WordByte(s.W[%d])", i)
+	case SString:
+		x = fmt.Sprintf("s.S[%d]", i)
+	case SBytes:
+		x = fmt.Sprintf("rt.Bytes(s.S[%d])", i)
+	}
+	return g.narrow(p.shape, p.goT, x)
+}
+
+// slotWrite writes the Go value expr of type t, the answer's part j of
+// shape s, into slots s: a scalar unboxed into its slot, anything else
+// converted as the adapter converts it into R. A failed conversion returns
+// wrap, which holds the conversion's err.
+func (g *Generator) slotWrite(w *bytes.Buffer, j int, s *Shape, t Type, expr, wrap string) error {
+	if !isScalar(s) {
+		conv, err := g.out(s, t)
+		if err != nil {
+			return err
+		}
+		v := g.fresh("w")
+		fmt.Fprintf(w, "\t%s, err := b.%s(%s)\n\tif err != nil {\n\t\treturn false, %s\n\t}\n\ts.R[%d] = %s\n", v, conv, expr, wrap, j, v)
+		return nil
+	}
+	if err := compatible(s, t); err != nil {
+		return err
+	}
+	if s.Kind == SInt {
+		switch {
+		case isRtInt(t):
+			fmt.Fprintf(w, "\ts.SetInt(%d, %s)\n", j, expr)
+		case isBigInt(t):
+			v := g.fresh("w")
+			fmt.Fprintf(w, "\t%s, err := hostadapt.FromBig(%s)\n\tif err != nil {\n\t\treturn false, %s\n\t}\n\ts.SetIntValue(%d, %s)\n", v, expr, wrap, j, v)
+		default:
+			switch t.Kind() {
+			case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+				fmt.Fprintf(w, "\ts.SetInt64(%d, int64(%s))\n", j, expr)
+			default:
+				fmt.Fprintf(w, "\ts.SetUint64(%d, uint64(%s))\n", j, expr)
+			}
+		}
+		return nil
+	}
+	x, _, err := g.widen(s, t, expr)
+	if err != nil {
+		return err
+	}
+	switch s.Kind {
+	case SFloat:
+		fmt.Fprintf(w, "\ts.W[%d] = rt.FloatWord(%s)\n", j, x)
+	case SBool:
+		fmt.Fprintf(w, "\ts.W[%d] = rt.BoolWord(%s)\n", j, x)
+	case SByte:
+		fmt.Fprintf(w, "\ts.W[%d] = rt.ByteWord(%s)\n", j, x)
+	case SString:
+		fmt.Fprintf(w, "\ts.S[%d] = %s\n", j, x)
+	case SBytes:
+		fmt.Fprintf(w, "\ts.S[%d] = string(%s)\n", j, x)
+	}
+	return nil
+}
+
+// slotList is the Go literal of a list of slot types.
+func slotList(slots []rt.SlotType) string {
+	names := map[rt.SlotType]string{
+		rt.SlotRef: "rt.SlotRef", rt.SlotInt: "rt.SlotInt", rt.SlotFloat: "rt.SlotFloat", rt.SlotBool: "rt.SlotBool",
+		rt.SlotByte: "rt.SlotByte", rt.SlotString: "rt.SlotString", rt.SlotBytes: "rt.SlotBytes",
+	}
+	parts := make([]string, len(slots))
+	for i, s := range slots {
+		parts[i] = names[s]
+	}
+	return "[]rt.SlotType{" + strings.Join(parts, ", ") + "}"
 }
 
 // results converts the value-carrying Go results r0..rN-1 into one rt.Value

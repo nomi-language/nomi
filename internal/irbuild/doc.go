@@ -364,7 +364,7 @@
 // when no operand is of it (`instCall`); at a scalar it is respelled as
 // the scalar's call, which carries the same
 // record and is answered the same way except where a machine route
-// renders the scalar itself (`scalarTextCall`). Under substVerify,
+// renders the scalar itself (`displayCall`). Under substVerify,
 // `verifyCalleeAt` holds a call a later route plans to the record at the
 // instance.
 //
@@ -486,7 +486,10 @@
 // shape (the Equatable of Unit, Byte, Bytes, Dynamic and the
 // collections, and std's Debug of the scalars, the collections, Dynamic,
 // Context, Maybe, Result, Outcome, Failure, Fragment, Unit, a Channel,
-// its halves, an Arm and a Task, which the machine renders), and a
+// its halves, an Arm and a Task, which the machine renders, and std's
+// Display of Int, Float, Bool, True, False, String and Decimal, which
+// `Display.to_string` renders as an interpolation hole does:
+// `displayCall`), and a
 // derived impl by its interface and the form of its type (an enum's, a
 // marker's or a distinct's Equatable, a marker's Debug and the Debug of a
 // distinct over one scalar, by shape).
@@ -630,15 +633,21 @@
 // distinct's over one scalar, Dynamic's, Context's, a channel's, an arm's
 // and a task's) names no body
 // of its own, and only its parts are walked (`debugByMachine`).
-// A `dbg` reads the record the checker made of it, the Debug use at its
-// operand's type (analysis.FileAnalysis.Operators), and renders by a row,
-// calls the impl, or renders by shape as that record says (`dbgRender`).
-// `Debug.inspect(x)` reads its own record the same way first
-// (`synthDebugRender`): where the impl it names has a row, rt renders
-// the value by its shape, and where it has none (a struct's, an enum's,
-// a distinct's over a tuple or another composite, an opaque type's, std's Debug of its other
-// types) the body is called or named by the arms after, which choose by
-// kind. The universal Debug of a type declared in a body is written and
+// A top-level rendering has one rule, `debugRender`, whatever its
+// spelling: a `dbg` reads the record the checker made of it, the Debug use
+// at its operand's type (analysis.FileAnalysis.Operators), and
+// `Debug.inspect(x)` its own record; `io.inspect(x)` reads the record of
+// `Debug.inspect` at its operand's type (`stdIfaceCallRecord`). By its
+// form: where the impl it names has a row, rt renders the value by its
+// shape; where it names any other impl, that body is called (a
+// `Debug.inspect` of this unit's own body is planned from that function
+// as any recorded call is, `recordedCallPlan`); by dispatch, an interface
+// value renders through its implementors' bodies; by shape, a function
+// value is its name-free constant and any other value renders by its
+// shape. Only a use in an instance whose frame has no checker type for
+// the operand, whose record stays per instance, renders by the operand's
+// kind (`viaDebugNoRecord`). A body named for rt's renderer is only ever a
+// nested part's, which has no call site of its own. The universal Debug of a type declared in a body is written and
 // checked in its block (analysis.FileBodies.BlockDebug), and its record
 // names that body as a module-level type's names its block; where the
 // record cannot read the block (a file lowered from its interface) it
@@ -752,13 +761,17 @@
 // records its receiver and its answer (analysis.Callee.For, Form;
 // TestElaborationGate). The calls of an operator interface's function
 // are lowered by one switch on it (`interfaceCall`, "Operators from their
-// records"). The renderings and the JSON of a record (Display's, Debug's
-// and ToJson's functions) still pick their routine by the operand's kind,
-// since those routines also serve calls with no answer recorded: those
-// the builder writes holding a kind alone (a main's failure rendering) and
-// a per-instance record an instance entered with no checker type cannot
-// resolve. Under test `verifyCallForm` holds each of their picks to the
-// record where there is one. A dispatched record is answered according to
+// records"). The renderings (`debugRender`, `displayCall`) and the JSON
+// of an anonymous struct (`recordToJsonCall`, `recordJsonKindCall`, taken
+// where the record answers ToJson's or FromJson's function structurally)
+// pick their routine by the record's form. A rendering also serves calls
+// with no answer recorded: those the builder writes holding a kind alone
+// (a main's failure rendering) and a per-instance record an instance
+// entered with no checker type cannot resolve, which render by the
+// operand's kind (`viaDebugNoRecord`). The dispatch entry of an anonymous
+// struct boxed as a ToJson value is built for the boxed kind
+// (stdprogiface.go). Under test `verifyCallForm` holds a routine's pick
+// to the record where the routine reads another. A dispatched record is answered according to
 // how the builder holds the value the checker types as an interface
 // value, which one predicate says (`heldAs`): boxed (an existential or a
 // conjunction), answered only by a routine that dispatches on the held

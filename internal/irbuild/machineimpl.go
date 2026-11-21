@@ -130,6 +130,18 @@ func scalarType(t analysis.Type) bool {
 // an opaque type's (`<opaque Meters>`), a distinct's over anything else
 // (`Coord(3, 4)`, which rt would spell `Coord((3, 4))`), and std's written
 // Debug of its other types.
+//
+// The machine renders a value as std's Display of its type does for Int,
+// Float, Bool, String and Decimal (rt.DisplayText, ir.Render at
+// RenderDisplay; Decimal's `host fn` is the same rt function), and as the
+// derived Display of True and False does over the Bool the machine holds
+// (`True`, `False`), the rendering an interpolation hole of the type
+// lowers to (analysis.DisplayScalar, DisplayText). The marker of True or
+// False that Bool's derived body binds is no Bool, and its body is called
+// (displayCall). Every other Display is called. A std container's Display
+// is called too: the machine's text is its body's only where every
+// element is structural, which the hole's record decides by the element
+// type (analysis.DisplayStructural) and no row can say.
 var machineImpls = machineImplTable()
 
 // stdRow names std's function (module, owner, impl, name), as a row of
@@ -219,6 +231,14 @@ func machineImplTable() map[machineImpl]operatorRoute {
 		stdRow("std/type", "Type", "Debug", "inspect"):         routeStructural,
 		{derived: derivedImpl{"Debug", derivedMarker}}:         routeStructural,
 		{derived: derivedImpl{"Debug", derivedWrapping}}:       routeStructural,
+
+		stdRow("std/int", "Int", "Display", "to_string"):         routeStructural,
+		stdRow("std/float", "Float", "Display", "to_string"):     routeStructural,
+		stdRow("std/bool", "Bool", "Display", "to_string"):       routeStructural,
+		stdRow("std/bool", "True", "Display", "to_string"):       routeStructural,
+		stdRow("std/bool", "False", "Display", "to_string"):      routeStructural,
+		stdRow("std/strings", "String", "Display", "to_string"):  routeStructural,
+		stdRow("std/decimal", "Decimal", "Display", "to_string"): routeStructural,
 	}
 	for _, s := range opaqueSpecs {
 		rows[stdRow(s.origin, s.nomi, "Equatable", "equal")] = routeImpl

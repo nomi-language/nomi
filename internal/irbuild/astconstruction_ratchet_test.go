@@ -29,7 +29,7 @@ var (
 	maxASTConstructionSites = map[string]int{
 		"Binary":             8,
 		"Block":              5,
-		"Call":               48,
+		"Call":               47,
 		"CaseBranch":         2,
 		"EnumPattern":        2,
 		"ExprStmt":           3,
@@ -60,7 +60,7 @@ var (
 	// maxUncarriedCallLiterals is how many of the `ast.Call` literals sit in
 	// a function that gives the call no record: no carrier (astCarriers)
 	// names it, or names a node it is part of.
-	maxUncarriedCallLiterals = 16
+	maxUncarriedCallLiterals = 15
 )
 
 // astCarriers are the functions that give a node the builder made what

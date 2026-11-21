@@ -322,8 +322,10 @@ corpus by default and every input under the variable
   (`cmd/nomi/artifact_cache_test.go`), `TestCachedRunsMatchTheRecords`,
   `NOMI_CACHED_RUNS=full` (`internal/expectation/cached_test.go`).
 - A test `nomi test` answers as unchanged from a stored pass is one that
-  passes when every test runs, after each edit of a seeded set, and an
-  edit that only moves lines runs no test with no effects again:
+  passes when every test runs, after each edit of a seeded set, whether
+  its file was loaded or answered from its passes record (which a test
+  binary also loads and decides, panicking on a difference), and an edit
+  that only moves lines runs no test with no effects again:
   `TestSkippedCasesWouldPass`, `NOMI_CORPUS_WALKS=full`, `NOMI_GEN_SEED`
   (`cmd/nomi/skipped_cases_test.go`). A function's sum without positions
   stays when its code moves and changes when its code does:

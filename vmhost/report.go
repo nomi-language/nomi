@@ -166,6 +166,18 @@ func (p *Program) SetTestTimeout(d time.Duration, hint string) {
 	p.testTimeout, p.testTimeoutHint = d, hint
 }
 
+// SelectReaching narrows the entry's cases Test and Cases answer to those
+// whose code can run the function at at.File's line at.Line: of the
+// functions declared in that file whose code spans the line, the one
+// declared last, each instance of a generic one included
+// (vm.FuncsAt). A case is held to it by the walk that decides whether it
+// runs (vm.Machine.ReachCase); a case that does not reach it is not
+// answered. The cases it answers say whether their code has effects
+// (CaseResult.Effects).
+func (p *Program) SelectReaching(at TestLocation) {
+	p.reaching = &at
+}
+
 // CaseReport renders the VM's case results as the tour's playground shows them after a block's
 // output, in `nomi test`'s words: a case the
 // VM could not run prints one `BLOCKED <case> <blocker>` line per blocker (the

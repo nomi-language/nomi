@@ -15,13 +15,15 @@ import (
 // machineFunctions are the interface functions an operator or a
 // rendering goes through, with the operator a body spells for its own
 // (Equatable's `==`, Add's `+`): operIfaceSpecs' operators and `~~~`,
-// the comparisons, and Debug's inspect. Comparable's compare answers an
-// Ordering and inspect a String, which no operator spells.
+// the comparisons, Debug's inspect and Display's to_string. Comparable's
+// compare answers an Ordering, and inspect and to_string a String, which
+// no operator spells.
 func machineFunctions() map[[2]string]string {
 	out := map[[2]string]string{
 		{"Equatable", "equal"}:    "==",
 		{"Comparable", "compare"}: "",
 		{"Debug", "inspect"}:      "",
+		{"Display", "to_string"}:  "",
 	}
 	for _, s := range operIfaceSpecs {
 		if s.op != "" || s.unary {
@@ -194,9 +196,21 @@ func rowIface(row machineImpl) string {
 	return iface
 }
 
-// unary reports whether c's impl takes one value, as Debug's inspect does.
+// unary reports whether c's impl takes one value, as Debug's inspect and
+// Display's to_string do.
 func (c machineCase) unary() bool {
-	return rowIface(c.row) == "Debug"
+	iface := rowIface(c.row)
+	return iface == "Debug" || iface == "Display"
+}
+
+// rendering is the interface function a unary case's operator side
+// calls, which the machine renders: `Debug.inspect` or
+// `Display.to_string`.
+func (c machineCase) rendering() string {
+	if rowIface(c.row) == "Display" {
+		return "Display.to_string"
+	}
+	return "Debug.inspect"
 }
 
 // lines is how many lines c's part of the cases' program prints.
@@ -291,6 +305,18 @@ var machineCases = []machineCase{
 	{debugRow("std/tasks", "Failure"), "Failure", "Failure.inspect", []string{`Failure.Panicked("p")`, `Failure.Errored("\u{0}")`}},
 	{debugRow("std/literals", "Fragment"), "Fragment<Int>", "Fragment.inspect", []string{`Fragment.Static("s\"t")`, "Fragment.Dynamic(-3)"}},
 	{debugRow("std/literals", "Fragment"), "Fragment<Maybe<String>>", "Fragment.inspect", []string{`Fragment.Dynamic(Some("x"))`}},
+	{displayRow("std/int", "Int"), "Int", "Int.to_string", []string{"0", "-7", "92233720368547758070"}},
+	{displayRow("std/float", "Float"), "Float", "Float.to_string",
+		[]string{"0.0", "-0.0", "0.1", "1.0e21", "Float.nan()", "Float.positive_infinity()"}},
+	{displayRow("std/bool", "Bool"), "Bool", "Bool.to_string", []string{"False", "True"}},
+	{displayRow("std/strings", "String"), "String", "String.to_string", []string{`""`, `"a\"b\t"`, `"\u{0}"`}},
+	{displayRow("std/decimal", "Decimal"), "Decimal", "Decimal.to_string",
+		[]string{"1.50d", "-0.001d", "0d", "100d", "123456789012345678901234.5d"}},
+}
+
+// displayRow is the row of std's Display of owner, declared in module.
+func displayRow(module, owner string) machineImpl {
+	return stdRow(module, owner, "Display", "to_string")
 }
 
 // debugRow is the row of std's Debug of owner, declared in module.
@@ -369,7 +395,7 @@ func machineCaseProgram() string {
 	fns := machineFunctions()
 	for i, c := range machineCases {
 		if c.unary() {
-			fmt.Fprintf(&b, "\nfn operator_%d(a: %s) -> String\n    Debug.inspect(a)\nend\n", i, c.typ)
+			fmt.Fprintf(&b, "\nfn operator_%d(a: %s) -> String\n    %s(a)\nend\n", i, c.typ, c.rendering())
 			fmt.Fprintf(&b, "\nfn called_%d(a: %s) -> String\n    f: (%s) -> String = %s\n    f(a)\nend\n", i, c.typ, c.typ, c.fn)
 			for x, v := range c.values {
 				if c.task() {
@@ -420,8 +446,10 @@ func machineCaseProgram() string {
 // compares two constants, and a derived equal of a type with one value
 // answers True.
 var uncalledMachineRows = map[machineImpl]string{
-	stdRow("std/bool", "True", "Equatable", "equal"):  "a True value is not lowered on its own",
-	stdRow("std/bool", "False", "Equatable", "equal"): "a False value is not lowered on its own",
+	stdRow("std/bool", "True", "Equatable", "equal"):    "a True value is not lowered on its own",
+	stdRow("std/bool", "False", "Equatable", "equal"):   "a False value is not lowered on its own",
+	stdRow("std/bool", "True", "Display", "to_string"):  "a True value is not lowered on its own",
+	stdRow("std/bool", "False", "Display", "to_string"): "a False value is not lowered on its own",
 }
 
 // machineCaseRows are the rows of machineImpls the machine computes

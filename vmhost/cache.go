@@ -169,6 +169,7 @@ func (c *Cache) Program(opts ...Option) (*Program, bool) {
 	if p.entry == nil || !p.runsClean() {
 		return nil, false
 	}
+	p.kept, _ = c.entry.Sum()
 	return p, true
 }
 

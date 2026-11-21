@@ -1113,7 +1113,7 @@ func (bl *irScalarBuilder) stdGenericQualCall(t *ast.Call, method string) (ir.Te
 // (stdUnretainedMonoBody). Nil for any other record, and for a call that
 // names an interface's function and reaches an impl's (`Debug.inspect(xs)`
 // over a List), which the routes after it render or call through the
-// container's impl (synthDebugRender, ifaceContainerCall).
+// container's impl (inspectCall, ifaceContainerCall).
 func (bl *irScalarBuilder) recordedStdTemplate(t *ast.Call) *stdFunc {
 	c := bl.g.calleeAt(t)
 	switch c.Kind {
@@ -1253,7 +1253,7 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, kt analysis.Type
 		call.Func = &ast.FieldAccess{Object: &ast.TypeIdent{Name: owner, Line: fa.Line, Col: fa.Col},
 			Field: fa.Field, Line: fa.Line, Col: fa.Col}
 		// The copy is the same call, qualified with the scalar's std
-		// type, which typeQualCall's machine routes key on (scalarTextCall).
+		// type, which typeQualCall's machine routes key on (displayCall).
 		defer bl.g.carryCall(&call, bl.g.respelledCallOf(t, bl.g.kindQualifier(k)))()
 		v, rk, mobile, ok := bl.lower(&call)
 		return v, rk, mobile, ok, true

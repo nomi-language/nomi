@@ -48,28 +48,19 @@ import (
 // The checker admits the record only when each field implements the
 // interface (analysis/structural_bounds.go).
 
-// recordJsonCallArg reports whether t, a call `ToJson.to_json(x)`, has a
-// record operand: by the checked parameter, or, for a call this file
-// synthesized, by the kind its bound operand name holds.
-func (bl *irScalarBuilder) recordJsonCallArg(t *ast.Call) bool {
-	if len(t.Args) != 1 || namedArgNode(t.Args) != nil {
-		return false
-	}
-	if ft := bl.g.checkedCallSignature(t); ft != nil {
-		return len(ft.Params) == 1 && irRetainedRecordKind(bl.g.project(ft.Params[0]))
-	}
-	id, isIdent := t.Args[0].(*ast.Ident)
-	if !isIdent {
-		return false
-	}
-	l, bound := bl.boundHere(id)
-	return bound && irRetainedRecordKind(l.k)
+// recordJsonCall reports whether the record of t, a call of a ToJson or
+// FromJson function, answers it structurally (analysis.Callee.Form, at the
+// instance's types: calleeAt), which the checker records for an
+// anonymous struct alone, and t passes its operands by position.
+func (bl *irScalarBuilder) recordJsonCall(t *ast.Call) bool {
+	return bl.g.calleeAt(t).Form == analysis.OperatorStructural && namedArgNode(t.Args) == nil
 }
 
 // recordToJsonCall lowers `ToJson.to_json(x)`, or `ToJson.to_json_field(x)`
-// as method names, when x is a record. handled is false when it is not.
+// as method names, when the call's record answers it structurally: x is
+// a record. handled is false when it is not.
 func (bl *irScalarBuilder) recordToJsonCall(t *ast.Call, method string) (v ir.Temp, k kind, mobile, ok, handled bool) {
-	if !bl.recordJsonCallArg(t) {
+	if len(t.Args) != 1 || !bl.recordJsonCall(t) {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
 	// The record's checker type: the checked parameter's, or for a call
@@ -82,7 +73,7 @@ func (bl *irScalarBuilder) recordToJsonCall(t *ast.Call, method string) (v ir.Te
 	if !sok {
 		return ir.NoTemp, kindInvalid, false, false, true
 	}
-	// The operand has the record type recordJsonCallArg found.
+	// The operand has the record type the structural record is for.
 	irLoweredRecordRetained(sk, "ToJson."+method)
 	bl.noteQualRecordRow(t, subj, sk)
 	if method == "to_json_field" {
@@ -101,21 +92,20 @@ func (bl *irScalarBuilder) recordToJsonCall(t *ast.Call, method string) (v ir.Te
 
 // recordJsonKindCall lowers `T.to_json(r)` or `T.from_json(json)` with T
 // bound to the record kind k, whose checker type is kt (nil where the
-// caller has none). handled is false for any other call.
+// caller has none), when the call's record at the instance answers it
+// structurally. handled is false for any other call.
 func (bl *irScalarBuilder) recordJsonKindCall(t *ast.Call, k kind, kt analysis.Type, method string) (ir.Temp, kind, bool, bool, bool) {
-	if !irRetainedRecordKind(k) || namedArgNode(t.Args) != nil {
+	fn := bl.g.calleeAt(t).Std
+	if !bl.recordJsonCall(t) || (fn.Owner != stdToJson.Name && fn.Owner != stdFromJson.Name) || fn.Module != stdToJson.Module {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	fa, qualified := t.Func.(*ast.FieldAccess)
-	if !qualified {
-		return ir.NoTemp, kindInvalid, false, false, false
-	}
-	if len(t.Args) == 0 && method == "from_missing" {
+	// The record answers ToJson and FromJson structurally for an
+	// anonymous struct alone.
+	irLoweredRecordRetained(k, "a structural "+method)
+	switch {
+	case len(t.Args) == 0 && fn.Name == "from_missing":
 		// `T.from_missing()`: FromJson's default, None, since no impl can
 		// be written for a record.
-		if iface := bl.boundCallIface(fa); iface != "FromJson" && iface != "" {
-			return ir.NoTemp, kindInvalid, false, false, false
-		}
 		ft := bl.g.checkedCallSignature(t)
 		if ft == nil {
 			return ir.NoTemp, kindInvalid, false, false, true
@@ -126,12 +116,9 @@ func (bl *irScalarBuilder) recordJsonKindCall(t *ast.Call, k kind, kt analysis.T
 		}
 		v, rk, _, ok := bl.variantValue(t, mk.def, mk.def.variant("None"), nil, true)
 		return v, rk, false, ok, true
-	}
-	if len(t.Args) != 1 {
+	case len(t.Args) != 1:
 		return ir.NoTemp, kindInvalid, false, false, false
-	}
-	switch iface := bl.boundCallIface(fa); {
-	case method == "to_json" && (iface == "ToJson" || iface == ""):
+	case fn.Owner == stdToJson.Name && fn.Name == "to_json":
 		jsonK := kindInvalid
 		if ft := bl.g.checkedCallSignature(t); ft != nil {
 			jsonK = bl.g.project(ft.Return)
@@ -143,7 +130,7 @@ func (bl *irScalarBuilder) recordJsonKindCall(t *ast.Call, k kind, kt analysis.T
 		bl.noteQualRecordRow(t, subj, sk)
 		v, rk, ok := bl.recordToJsonOf(t, subj, k, bl.g.operandCheckerType(t.Args[0]), jsonK, "")
 		return v, rk, false, ok, true
-	case method == "from_json" && (iface == "FromJson" || iface == ""):
+	case fn.Owner == stdFromJson.Name && fn.Name == "from_json":
 		resultK := kindInvalid
 		if ft := bl.g.checkedCallSignature(t); ft != nil {
 			resultK = bl.g.project(ft.Return)
