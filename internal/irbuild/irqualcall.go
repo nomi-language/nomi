@@ -643,7 +643,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	if route == routeRange && !bl.callsProgramFunc(t) {
 		return bl.rangeCall(t, args, method)
 	}
-	if v, k, mobile, by := bl.inspectCall(t, args, ti.Name, method); by != "" {
+	if v, k, mobile, by := bl.inspectCall(t, args, method); by != "" {
 		bl.g.noteCallRoute(t, by)
 		return v, k, mobile, true
 	}
@@ -1471,18 +1471,20 @@ func (bl *irScalarBuilder) displayCall(t *ast.Call, args irQualArgs) (v ir.Temp,
 // record names this unit's own impl function (a struct's, an enum's, an
 // opaque or composite distinct's, written, derived or universal), it
 // declines, and the call is planned from the function the record names,
-// as any recorded call is (qualImplPlan's recordedCallPlan).
-func (bl *irScalarBuilder) inspectCall(t *ast.Call, args irQualArgs, owner, method string) (ir.Temp, kind, bool, callRoute) {
+// as any recorded call is (qualImplPlan's recordedCallPlan). What the call
+// is qualified with is the record's (Callee.RouteOwner), whatever it is
+// spelled.
+func (bl *irScalarBuilder) inspectCall(t *ast.Call, args irQualArgs, method string) (ir.Temp, kind, bool, callRoute) {
 	no := func() (ir.Temp, kind, bool, callRoute) { return ir.NoTemp, kindInvalid, false, "" }
 	if method != "inspect" || !args.ok || len(args.kinds) != 1 {
 		return no()
 	}
 	k := args.kinds[0]
-	if owner != "Debug" {
+	if owner := bl.g.routeCallee(t).RouteOwner().Std; owner != stdDebug {
 		// `Vector.inspect(v)`: the container's own Debug impl named by its
 		// type is `Debug.inspect(v)`, whose nominal elements render through
 		// their own impls; std has one body for both.
-		if base := irContainerBaseName(k); base == "" || base != owner || base == "Range" || bl.g.ownOwner(t) {
+		if base := irContainerBaseName(k); base == "" || base != owner.Name || base == "Range" || bl.g.ownOwner(t) {
 			return no()
 		}
 	}
