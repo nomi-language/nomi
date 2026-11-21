@@ -614,7 +614,10 @@
 // literal's handler's `Result<T, E>` or a checked literal's check's
 // LiteralError (TypedLiteral.Failure), and the error a `!` over a Result
 // shows when it traps (UnwrapFailures) have the record a hole of that
-// type has, made with the holes' (recordDisplays).
+// type has, made with the holes' (recordDisplays). DisplayOf answers that
+// record for any type, which the builder asks for a value it renders by
+// Display where nothing written records one (`io.print(x)`, the error
+// `main` returns), as it asks InterfaceCallee for a call it writes.
 //
 // Each binary operator that goes through an interface, each prefix
 // `~~~`, and each `dbg`, which renders its operand as `Debug.inspect`

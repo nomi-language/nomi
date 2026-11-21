@@ -237,15 +237,6 @@ func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, ifac
 		return no()
 	}
 	self := args.kinds[0]
-	if iface == "Display" && method == "to_string" && len(args.kinds) == 1 &&
-		(irRetainedRecordKind(self) || irRetainedTupleKind(self)) && irStructuralDisplayKind(self) {
-		// An anonymous record or a tuple has no impl: it renders
-		// structurally, which is rt.DisplayText.
-		r := ir.NewRenderDisplay(bl.g.irNodePos(t.Args[0]), bl.f.NewTemp(), args.temps[0])
-		bl.b.Append(r)
-		bl.side(r.Dst(), irScalarSide{k: kindString})
-		return r.Dst(), kindString, false, true, true
-	}
 	base := irContainerBaseName(self)
 	if base == "" {
 		return no()
@@ -610,24 +601,9 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	}
 	args := bl.qualCallArgs(t)
 	var plan *irQualPlan
-	switch route {
-	case routeScalarText:
-		bl.g.verifyCallForm(t, args.recvKind(), "scalarTextCall", analysis.OperatorByImpl)
-		return bl.scalarTextCall(t, args, routeKey.Owner.Name)
-	case routeDisplay:
-		if args.ok && len(args.kinds) == 1 && args.mobile[0] && irDisplayScalar(args.kinds[0]) && bl.g.stdModule == "" {
-			bl.g.verifyCallForm(t, args.recvKind(), "scalarTextCall", analysis.OperatorByImpl)
-			v, k, mobile, ok := bl.scalarTextCall(t, args, args.kinds[0].nomi())
-			return v, k, mobile, ok
-		}
-		if args.ok && len(args.kinds) == 1 && irStdDisplayExistential(args.kinds[0]) {
-			bl.g.verifyCallForm(t, args.recvKind(), "RenderDisplayErased", analysis.OperatorDispatched)
-			// `Display.to_string(v)` over std Display's existential: the VM
-			// renders the value it holds through that value's own impl.
-			r := ir.NewRenderDisplayErased(bl.g.irNodePos(t.Args[0]), bl.f.NewTemp(), args.temps[0])
-			bl.b.Append(r)
-			bl.side(r.Dst(), irScalarSide{k: kindString})
-			return r.Dst(), kindString, false, true
+	if route == routeScalarText || route == routeDisplay {
+		if v, ok, handled := bl.displayCall(t, args); handled {
+			return v, kindString, false, ok
 		}
 	}
 	if route == routeIter {
@@ -667,35 +643,18 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	}
 	if v, k, mobile, ok, handled := bl.ifaceContainerCall(t, args, ti.Name, method, bl.g.firstOperandType(t)); handled {
 		bl.g.noteCallRoute(t, viaIfaceContainer)
-		if route == routeDisplay && args.ok && len(args.kinds) == 1 && (irRetainedRecordKind(args.kinds[0]) || irRetainedTupleKind(args.kinds[0])) {
-			bl.g.verifyCallForm(t, args.recvKind(), "ifaceContainerCall", analysis.OperatorStructural)
-		} else {
-			bl.g.verifyCallForm(t, args.recvKind(), "ifaceContainerCall", analysis.OperatorByImpl)
-		}
+		bl.g.verifyCallForm(t, args.recvKind(), "ifaceContainerCall", analysis.OperatorByImpl)
 		return v, k, mobile, ok
 	}
-	if route == routeDisplay && args.ok && len(args.kinds) == 1 {
-		// The rest of `Display.to_string`'s cases, after the interface's
-		// container impls (ifaceContainerCall).
-		if irStructuralDisplayKind(args.kinds[0]) {
-			// `Display.to_string(x)` over a value with no nominal part, as
-			// std's own instances call it on an element
-			// (`List.to_string<Bool>` renders each Bool this way): the text
-			// is structural, which rt.DisplayText is.
-			bl.g.verifyCallForm(t, args.recvKind(), "RenderDisplay", analysis.OperatorStructural, analysis.OperatorByImpl)
-			r := ir.NewRenderDisplay(bl.g.irNodePos(t.Args[0]), bl.f.NewTemp(), args.temps[0])
-			bl.b.Append(r)
-			bl.side(r.Dst(), irScalarSide{k: kindString})
-			return r.Dst(), kindString, false, true
-		}
-		if irRetainedRecordKind(args.kinds[0]) || irRetainedTupleKind(args.kinds[0]) {
-			// A tuple or record with a nominal part renders as its
-			// interpolation does.
-			if r, ok := bl.displayValue(t.Args[0], args.temps[0], args.kinds[0], nil); ok {
-				bl.g.verifyCallForm(t, args.recvKind(), "displayValue", analysis.OperatorStructural)
-				return r, kindString, false, true
-			}
-		}
+	if route == routeDisplay && args.ok && len(args.kinds) == 1 && irStructuralDisplayKind(args.kinds[0]) {
+		// `Display.to_string(False)` in std/bool, whose record names
+		// False's impl at a value the builder holds as a Bool: the machine
+		// renders the Bool (viaDisplayKind).
+		bl.g.noteCallRoute(t, viaDisplayKind)
+		r := ir.NewRenderDisplay(bl.g.irNodePos(t.Args[0]), bl.f.NewTemp(), args.temps[0])
+		bl.b.Append(r)
+		bl.side(r.Dst(), irScalarSide{k: kindString})
+		return r.Dst(), kindString, false, true
 	}
 	if p := bl.stdRecvOwnerPlan(t, args, ti.Name, method); p != nil {
 		// `List.show(xs)`: the program's impl over a std container.
@@ -1601,8 +1560,6 @@ func irQualPlanTarget(p *irQualPlan) (ast.Node, *ast.ImplBlock) {
 	return n, nil
 }
 
-// irDisplayScalar is a kind whose `Display.to_string` is the scalar renderer
-// used for `Int.to_string` and its siblings.
 // irStdDisplayExistential is std Display's existential (`List<Display>`'s
 // element, `Fragment<Display>`'s payload). Display is a prelude interface no
 // program may redeclare, so the name is its identity.
@@ -1610,38 +1567,58 @@ func irStdDisplayExistential(k kind) bool {
 	return irExistentialKind(k) && k.iface.nomi == "Display"
 }
 
-func irDisplayScalar(k kind) bool {
-	return k == kindInt || k == kindFloat || k == kindBool || k == kindString
-}
-
-// Concrete scalar Display calls consume the same Render node as interpolation.
-func (bl *irScalarBuilder) scalarTextCall(t *ast.Call, args irQualArgs, owner string) (ir.Temp, kind, bool, bool) {
-	if !args.ok {
-		return ir.NoTemp, kindInvalid, false, false
+// displayCall lowers `Display.to_string(x)`, and a scalar's `to_string`
+// (`Int.to_string(n)`), as the form of the call's record says, where that
+// form decides it, and answers handled false where it does not: by an
+// impl machineImpls renders (std's Display of Int, Float, Bool and
+// String), the machine's rendering of the value, which interpolation
+// lowers too; by dispatch, the value std's Display holds, rendered
+// through its own impl; by shape (a tuple, an anonymous record), as its
+// interpolation renders. Any other impl is the value's own, which the
+// routes after call: a std container's instance (ifaceContainerCall) or
+// the function the record names.
+func (bl *irScalarBuilder) displayCall(t *ast.Call, args irQualArgs) (v ir.Temp, ok, handled bool) {
+	if !args.ok || len(args.kinds) != 1 {
+		return ir.NoTemp, false, false
 	}
-	if len(args.kinds) != 1 || !irScalarLeafKind(args.kinds[0]) || args.kinds[0] != bl.g.qualifierKind(owner) {
-		// The checker types the one operand of `Int.to_string` as an Int,
-		// and the Display route names the operand's own kind.
-		panic("irbuild: a scalar's to_string over an operand that is not that scalar: " + owner)
+	k, src, at := args.kinds[0], args.temps[0], t.Args[0]
+	c := bl.g.calleeAt(t)
+	switch c.Form {
+	case analysis.OperatorByImpl:
+		if bl.g.machineRouteOf(operatorUseOfCall(stdDisplayType, c, bl.g.checkerTypeArg(c.For))) != routeStructural {
+			return ir.NoTemp, false, false
+		}
+		r := ir.NewRenderDisplay(bl.g.irNodePos(at), bl.f.NewTemp(), src)
+		bl.b.Append(r)
+		bl.side(r.Dst(), irScalarSide{k: kindString})
+		return r.Dst(), true, true
+	case analysis.OperatorDispatched:
+		v, ok := bl.renderDisplay(at, src, k, &analysis.DisplayRender{Form: analysis.DisplayInterface}, nil)
+		return v, ok, true
+	case analysis.OperatorStructural:
+		v, ok := bl.displayValue(at, src, k, bl.g.firstOperandType(t))
+		return v, ok, true
 	}
-	r := ir.NewRenderDisplay(bl.g.irNodePos(t.Args[0]), bl.f.NewTemp(), args.temps[0])
-	bl.b.Append(r)
-	bl.side(r.Dst(), irScalarSide{k: kindString})
-	return r.Dst(), kindString, false, true
+	return ir.NoTemp, false, false
 }
 
 // synthDebugRender lowers `Debug.inspect(x)` to the Debug renderer `dbg`
-// uses where the machine renders the value, and answers the route that
-// decided it, "" where it declines. Where the call's record names an
-// impl the machine computes (machineImpls: std's Debug of a scalar or a
+// uses, as the form of the call's record says, and answers the route that
+// decided it, "" where it declines. Where the record names an impl the
+// machine computes (machineImpls: std's Debug of a scalar or a
 // collection, the universal Debug of Maybe, Result, Unit and a marker),
-// the value renders by its shape. Otherwise it is chosen by kind: a
-// function value's name-free constant, an interface value through its
-// implementors' bodies, a retained struct, enum or marker with its own
-// impl through that impl (that is how a nested field's Debug and an
-// enum's derived Debug over an embedded value delegate), a value with
-// none by its shape, and a value of another kind with an impl of its own
-// is left to the routes after, which call it.
+// the value renders by its shape. Where it names this unit's own impl
+// function (a struct's, an enum's, an opaque or composite distinct's,
+// written, derived or universal), it declines, and the call is planned
+// from the function the record names (qualImplPlan's recordedCallPlan).
+// Where it names another unit's or std's body, the value renders with
+// that body named for the renderer (nestedDebugImpls, which reads the
+// record at the value's type). Where it leaves the call to dispatch, an
+// interface value renders through its implementors' bodies, and where it
+// answers structurally, a function value is its name-free constant and
+// any other value renders by its shape. A call whose record names no
+// form here, one in an instance whose frame carries no checker type for
+// the operand (OperatorPerInstance, unresolved), renders by its kind.
 func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner, method string) (ir.Temp, kind, bool, callRoute) {
 	no := func() (ir.Temp, kind, bool, callRoute) { return ir.NoTemp, kindInvalid, false, "" }
 	if method != "inspect" || !args.ok || len(args.kinds) != 1 {
@@ -1656,39 +1633,30 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 			return no()
 		}
 	}
-	if c := bl.g.calleeAt(t); bl.g.debugByMachine(c, bl.g.checkerTypeArg(c.For)) {
+	render := func(by callRoute) (ir.Temp, kind, bool, callRoute) {
 		if r, ok := bl.renderDebug(t, args.temps[0], k); ok {
-			return r, kindString, false, viaDebugMachineRow
+			return r, kindString, false, by
 		}
 		return no()
 	}
-	if k.tag == tagFunc && bl.g.implsByIface[stdIfaceImplKey(stdDebug)][k] == nil {
-		// `Debug.inspect` of any function value is a name-free constant
-		// (rt.FunctionInspectText). The operand was evaluated.
-		bl.g.verifyCallForm(t, k, "synthDebugRender", analysis.OperatorStructural)
-		c := ir.NewString(bl.g.irNodePos(t), bl.f.NewTemp(), rt.FunctionInspectText())
-		bl.b.Append(c)
-		return c.Dst(), kindString, false, viaSynthDebugRender
-	}
-	if k.tag == tagNamed && (irRetainedStructKind(k.def) || irRetainedEnumKind(k.def) || irRetainedMarker(k.def)) && bl.g.implsByIface[stdIfaceImplKey(stdDebug)][k] != nil {
-		plan, structural := bl.distinctDebugPlan(k)
-		if plan != nil {
-			bl.g.verifyCallForm(t, k, "synthDebugRender", analysis.OperatorByImpl, analysis.OperatorStructural)
-			v, rk, mobile, ok := bl.qualEmit(t, args, plan)
-			if !ok {
-				return no()
-			}
-			return v, rk, mobile, viaSynthDebugRender
+	c := bl.g.calleeAt(t)
+	switch c.Form {
+	case analysis.OperatorByImpl:
+		if bl.g.debugByMachine(c, bl.g.checkerTypeArg(c.For)) {
+			return render(viaDebugRecord)
 		}
-		if !structural {
+		if og, it := bl.g.recordedImplItem(c.Decl, nil, k); it != nil && og == bl.g {
+			// This unit's own body: a call of it, which the record plans.
 			return no()
 		}
-		bl.g.verifyCallForm(t, k, "synthDebugRender", analysis.OperatorByImpl, analysis.OperatorStructural)
-		return bl.emitDebugRender(t, args.temps[0], nil), kindString, false, viaSynthDebugRender
-	}
-	if heldAs(k) == heldBoxed {
-		// A local interface's existential holds its concrete value in the
-		// VM: the renderer is told every implementer's Debug body.
+		return render(viaDebugRecord)
+	case analysis.OperatorDispatched:
+		if heldAs(k) != heldBoxed {
+			// An `Iter<T>`: the machine renders it, by its source.
+			return render(viaDebugRecord)
+		}
+		// An interface value holds its concrete value in the VM: the
+		// renderer is told every implementer's Debug body.
 		impls, ok := bl.existentialDebugImpls(k)
 		if !ok {
 			return no()
@@ -1697,15 +1665,19 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 		r := ir.NewRenderDebugWith(bl.g.irNodePos(t), bl.f.NewTemp(), args.temps[0], impls)
 		bl.b.Append(r)
 		bl.side(r.Dst(), irScalarSide{k: kindString})
-		return r.Dst(), kindString, false, viaSynthDebugRender
+		return r.Dst(), kindString, false, viaDebugRecord
+	case analysis.OperatorStructural:
+		if k.tag == tagFunc {
+			// `Debug.inspect` of any function value is a name-free constant
+			// (rt.FunctionInspectText). The operand was evaluated.
+			bl.g.verifyCallForm(t, k, "synthDebugRender", analysis.OperatorStructural)
+			s := ir.NewString(bl.g.irNodePos(t), bl.f.NewTemp(), rt.FunctionInspectText())
+			bl.b.Append(s)
+			return s.Dst(), kindString, false, viaDebugRecord
+		}
+		return render(viaDebugRecord)
 	}
-	if bl.g.implsByIface[stdIfaceImplKey(stdDebug)][k] != nil {
-		return no()
-	}
-	if r, ok := bl.renderDebug(t, args.temps[0], k); ok {
-		return r, kindString, false, viaSynthDebugRender
-	}
-	return no()
+	return render(viaDebugNoRecord)
 }
 
 // renderDebug renders src, a value of kind k that the machine renders by
