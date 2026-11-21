@@ -118,7 +118,9 @@ the same in the background. Details:
   [HTTP, TLS and TCP](internal/stdhttp/doc.go) (`std/http`,
   `std/tls` and `std/net` over `internal/stdhttp`),
   [WebAssembly](internal/stdwasm/doc.go) (`std/wasm`, modules run by
-  wazero, their machine code kept in the artifact cache),
+  wazero, their machine code kept in the artifact cache, and in a js
+  build by the host's own engine; `scripts/test-js.sh` runs a package's
+  tests built for js under Node),
   [logging and actors](std/doc.go)
   (`std/log`, `std/log/testing` and `std/actors`, written in Nomi alone).
 - **Locale data and collation.** CLDR data from `internal/cldrgen` in
@@ -349,7 +351,10 @@ corpus by default and every input under the variable
   (`cmd/nomi/std_lazy_test.go`).
 - The stdlib's state reads back as the build it was written from, field by
   field: `TestStdState_ReadsBackAsTheBuild`, `TestStdState_AProcessReadsIt`
-  (`std/state_test.go`), `NOMI_STD_STATE=off`.
+  (`std/state_test.go`), `NOMI_STD_STATE=off`. An embedded state is read,
+  and every other module built over it, in a process that finds no stdlib
+  directory, as the browser and a release find none (a copy of the test
+  built with `-trimpath`): `TestStdState_TheEmbeddedStateIsRead`.
 - The checker hands irbuild every callee, type argument and expression
   type closed: `TestElaborationGate` fails on a call or expression outside
   derived bodies without one; `TestElaborationCensus`,

@@ -1,6 +1,7 @@
 package vm
 
 import (
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -106,11 +107,15 @@ func (w *reachWalk) run(roots []*ir.Func, boots []*ir.Symbol) (map[*ir.Func]bool
 	for _, f := range roots {
 		w.push(f, root)
 	}
-	for len(w.queue) > 0 {
-		f := w.queue[len(w.queue)-1]
-		w.queue = w.queue[:len(w.queue)-1]
-		w.cur = f
-		w.visit(f)
+	w.drain()
+	// A late root is taken once everything before it is walked, and only
+	// when nothing reached it, so a function both reach keeps the chain
+	// from the roots.
+	for _, f := range w.late {
+		w.pushLate(f, root)
+	}
+	if len(w.late) > 0 && w.edges != nil {
+		w.madeBodies(root)
 	}
 	out := make([]Unretained, 0, len(w.found))
 	for _, u := range w.found {
@@ -125,10 +130,109 @@ func (w *reachWalk) run(roots []*ir.Func, boots []*ir.Symbol) (map[*ir.Func]bool
 	return w.seen, out
 }
 
+// madeBodies roots, by root, every body outside std that a table or a
+// dispatch selects for a value of a declared type that code the late
+// roots reach makes (an ir.Make of the type), and then what those bodies
+// make, until no more: a caller of the late roots that is handed such a
+// value may render, compare, hash or dispatch on it. It follows the
+// edges the walk recorded, so a function the earlier roots reached first
+// counts too.
+func (w *reachWalk) madeBodies(root EdgeKind) {
+	bodies := w.m.typeBodies()
+	visited := map[*ir.Func]bool{}
+	made := map[string]bool{}
+	queue := slices.Clone(w.late)
+	for len(queue) > 0 {
+		f := queue[0]
+		queue = queue[1:]
+		if visited[f] {
+			continue
+		}
+		visited[f] = true
+		for _, b := range f.Blocks() {
+			for _, in := range b.Instrs() {
+				mk, ok := in.(*ir.Make)
+				if !ok || mk.Typ() == nil {
+					continue
+				}
+				name, _, _ := strings.Cut(mk.Typ().Name(), "<")
+				if made[name] {
+					continue
+				}
+				made[name] = true
+				for _, sym := range bodies[name] {
+					g, err := w.m.resolveFunc(sym, f.Name())
+					if err != nil || g.Pos().Stdlib() {
+						continue
+					}
+					w.pushLate(g, root)
+					queue = append(queue, g)
+				}
+			}
+		}
+		for _, e := range w.edges[f] {
+			queue = append(queue, e.to)
+		}
+	}
+}
+
+// pushLate takes f as a late root, by root, when nothing reached it yet,
+// and walks what it reaches.
+func (w *reachWalk) pushLate(f *ir.Func, root EdgeKind) {
+	if f == nil || w.seen[f] {
+		return
+	}
+	if w.lateRoots == nil {
+		w.lateRoots = map[*ir.Func]bool{}
+	}
+	w.lateRoots[f] = true
+	w.cur = nil
+	w.push(f, root)
+	w.drain()
+}
+
+// typeBodies is every body the machine's dispatch and its Display, row
+// Debug, Equatable and Hashable tables hold for each declared type, by
+// the type's name without its arguments, each table's in the order of
+// the names (byTypeName).
+func (m *Machine) typeBodies() map[string][]*ir.Symbol {
+	out := map[string][]*ir.Symbol{}
+	add := func(table map[string]*ir.Symbol) {
+		for _, name := range slices.Sorted(maps.Keys(table)) {
+			base, _, _ := strings.Cut(name, "<")
+			out[base] = append(out[base], table[name])
+		}
+	}
+	methods := slices.Collect(maps.Keys(m.dispatch))
+	sort.Slice(methods, func(i, j int) bool { return methods[i].Name() < methods[j].Name() })
+	for _, method := range methods {
+		add(m.dispatch[method])
+	}
+	for _, table := range []map[string]*ir.Symbol{m.displays, m.rowDebugs, m.equates, m.hashes} {
+		add(table)
+	}
+	return out
+}
+
+// drain visits every function queued and every one their visits queue.
+func (w *reachWalk) drain() {
+	for len(w.queue) > 0 {
+		f := w.queue[len(w.queue)-1]
+		w.queue = w.queue[:len(w.queue)-1]
+		w.cur = f
+		w.visit(f)
+	}
+}
+
 type reachWalk struct {
 	m     *Machine
 	seen  map[*ir.Func]bool
 	queue []*ir.Func
+	// late is the roots the walk starts from once it has walked
+	// everything the others reach (run).
+	late []*ir.Func
+	// lateRoots is each function the late phase took as a root (pushLate).
+	lateRoots map[*ir.Func]bool
 	found map[string]Unretained
 	// keys marks every key body (keys.go) queued, which an instruction
 	// that may hash or compare a value whose type does not bound the

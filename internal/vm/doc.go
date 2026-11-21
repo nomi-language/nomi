@@ -426,7 +426,12 @@
 // One walk (reach.go) answers what a program can run from its roots: main,
 // test cases or exports, with their boots. It follows calls, every
 // retained impl of a dispatched method, function values, once
-// initializers and the bodies the machine's tables run. A table that
+// initializers and the bodies the machine's tables run. An effects walk
+// may also take late roots (ReachedEffects' late, vmhost's public
+// functions of a project): each one nothing reached, once the others are
+// walked, and then every body outside std that a table or a dispatch
+// selects for a value of a declared type that code the late roots reach
+// makes (madeBodies). A table that
 // selects a body by a value's type name (Display, Equatable, Hashable) is
 // read through the type of the operand that renders, compares or hashes:
 // the walk reaches the bodies of the declared types that type is or holds,
@@ -448,7 +453,10 @@
 // (effects.go, listedCrossing): a held crossing (`intrinsic.held`,
 // `Binding.Held`) acts only through a value its operand already holds, a
 // Reader, a channel end or a task, and the list names the effect where
-// that value was made; the one unlisted crossing, `dbg`
+// that value was made, as it does for a dispatch into a std implementation
+// of a type only std code makes (a store from `storage.local`), whose
+// effects are named at the call that makes the value (heldDispatch); the
+// one unlisted crossing, `dbg`
 // (`intrinsic.unlisted`), is reported with its call marked Unlisted and
 // named by its key, and no list names it.
 // TestReach_EveryEnteredFunctionIsReached holds it to the machine: every

@@ -93,7 +93,7 @@ func stateGlobalValues() []any {
 		stdDebugDecl,
 		stdHandleTypes,
 		stdIndex,
-		stdNonEmptyCollections,
+		stdNonEmptySubtypes,
 		stdSetDecl,
 		stdVectorDecl,
 		subtestsNameExitless,
@@ -9937,4 +9937,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "f877a58ea839c35e"
+const stateCodecDigest = "fad0ccea276fdc77"

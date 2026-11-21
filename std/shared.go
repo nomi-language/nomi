@@ -76,8 +76,9 @@ package std
 // NOMI_DEBUG_STD_BUNDLE=1 reports why one was not used. The facts are
 // decoded on another goroutine while the base modules build
 // (decodeFactsAhead), each module's file named under the directory a build
-// finds the stdlib in (analysis.StdlibPath); installFacts decodes them
-// again when the build put the prelude elsewhere. Building every
+// names the stdlib's files under (analysis.StdFilesDir: the one it finds
+// the stdlib in, else the relative `std`); installFacts decodes them again
+// when the build put the prelude elsewhere. Building every
 // module from interfaces takes about 53 ms, against 345 ms to analyze it
 // from source. TestShared_ModulesAreLoadsModules holds the result to Load's.
 //
@@ -566,9 +567,8 @@ func (c *stdCore) decodeFacts(dir string) (*analysis.StdFacts, error) {
 
 // factsAhead is the artifact's facts decoded on another goroutine while the
 // base modules build, with each module's file under dir, where a build
-// finds the stdlib (analysis.StdlibPath, asked once through stdlibRoot).
-// installFacts takes them when the build put the prelude there, and
-// decodes them again otherwise.
+// names the stdlib's files (stdBuildDir). installFacts takes them when the
+// build put the prelude there, and decodes them again otherwise.
 type factsAhead struct {
 	dir   string
 	facts *analysis.StdFacts
@@ -576,13 +576,9 @@ type factsAhead struct {
 	done  chan struct{}
 }
 
-// decodeFactsAhead starts decoding the facts (factsAhead), or answers nil
-// when the stdlib has no directory to name files under.
+// decodeFactsAhead starts decoding the facts (factsAhead).
 func (c *stdCore) decodeFactsAhead() *factsAhead {
-	dir, err := stdlibRoot()
-	if err != nil {
-		return nil
-	}
+	dir := stdBuildDir()
 	a := &factsAhead{dir: dir, done: make(chan struct{})}
 	go func() {
 		defer close(a.done)

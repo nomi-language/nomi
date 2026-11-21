@@ -24,21 +24,21 @@ func TestWriteEffectTables_RulesForComments(t *testing.T) {
 	tight := func() *Effects {
 		return &Effects{
 			Self: &SelfEffects{Std: []string{"std::fs", "std::io"}, StdInTests: []string{"std::instant"}},
-			Deps: &DepsEffects{Std: []string{"std::fs"}, Modules: map[string][]string{"example.com/pricing": {"std::fs"}, "example.com/pure": {}}},
+			Deps: &DepsEffects{Std: []string{"std::fs"}, Modules: map[string][]string{"pricing": {"std::fs"}, "pure": {}}},
 		}
 	}
 	withoutPure := tight()
-	delete(withoutPure.Deps.Modules, "example.com/pure")
+	delete(withoutPure.Deps.Modules, "pure")
 	withKit := tight()
-	withKit.Deps.Modules = map[string][]string{"example.com/kit": {}, "example.com/pricing": {"std::fs"}}
+	withKit.Deps.Modules = map[string][]string{"kit": {}, "pricing": {"std::fs"}}
 	withAll := tight()
-	withAll.Deps.Modules["example.com/kit"] = []string{}
+	withAll.Deps.Modules["kit"] = []string{}
 	withProcess := tight()
 	withProcess.Self.Std = []string{"std::fs", "std::io", "std::process"}
 	// self, deps and mods are the three tables as tight writes them.
 	self := "[effects.self]\nstd = [\"std::fs\", \"std::io\"]\nstd_in_tests = [\"std::instant\"]\n"
 	deps := "\n[effects.deps]\nstd = [\"std::fs\"]\n"
-	mods := "\n[effects.deps.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n\"example.com/pure\" = []\n"
+	mods := "\n[effects.deps.modules]\n\"pricing\" = [\"std::fs\"]\n\"pure\" = []\n"
 	cases := []struct {
 		name, before, after string
 		c                   *Effects
@@ -52,7 +52,7 @@ func TestWriteEffectTables_RulesForComments(t *testing.T) {
 	}, {
 		name: "a list that no longer holds a name, and a flag turned false",
 		before: "[effects.self]\nstd = [\"std::fs\", \"std::io\"]\n# the clock\nstd_in_tests = [\"std::instant\"]\n\n# ours\ngo = true\n" +
-			"\n[effects.deps]\nentries_required = false\nstd = [\"std::fs\"]\n# theirs\ngo = [\"example.com/pg\"]\n" + mods,
+			"\n[effects.deps]\nentries_required = false\nstd = [\"std::fs\"]\n# theirs\ngo = [\"pg\"]\n" + mods,
 		after: "[effects.self]\nstd = [\"std::fs\", \"std::io\"]\n# the clock\nstd_in_tests = [\"std::instant\"]\n" +
 			"\n[effects.deps]\nentries_required = false\nstd = [\"std::fs\"]\n" + mods,
 		c: tight(),
@@ -64,19 +64,19 @@ func TestWriteEffectTables_RulesForComments(t *testing.T) {
 	}, {
 		name: "a comment no key owns",
 		before: self + deps + "\n[effects.deps.modules]\n# Dependencies, by path.\n\n" +
-			"# computes\n\"example.com/pricing\" = []\n# reaches nothing\n\"example.com/pure\" = []\n",
+			"# computes\n\"pricing\" = []\n# reaches nothing\n\"pure\" = []\n",
 		after: self + deps + "\n[effects.deps.modules]\n# Dependencies, by path.\n\n" +
-			"# computes\n\"example.com/pricing\" = [\"std::fs\"]\n",
+			"# computes\n\"pricing\" = [\"std::fs\"]\n",
 		c: withoutPure,
 	}, {
 		name:   "blank lines a removed key leaves together",
-		before: self + deps + "\n[effects.deps.modules]\n\"example.com/kit\" = []\n\n\"example.com/pure\" = []\n\n\"example.com/pricing\" = [\"std::fs\"]\n",
-		after:  self + deps + "\n[effects.deps.modules]\n\"example.com/kit\" = []\n\n\"example.com/pricing\" = [\"std::fs\"]\n",
+		before: self + deps + "\n[effects.deps.modules]\n\"kit\" = []\n\n\"pure\" = []\n\n\"pricing\" = [\"std::fs\"]\n",
+		after:  self + deps + "\n[effects.deps.modules]\n\"kit\" = []\n\n\"pricing\" = [\"std::fs\"]\n",
 		c:      withKit,
 	}, {
 		name:   "a key added",
-		before: self + deps + "\n[effects.deps.modules]\n# a kit\n\"example.com/kit\" = []\n\n# computes\n\"example.com/pricing\" = [\"std::fs\"]\n",
-		after:  self + deps + "\n[effects.deps.modules]\n# a kit\n\"example.com/kit\" = []\n\n# computes\n\"example.com/pricing\" = [\"std::fs\"]\n\n\"example.com/pure\" = []\n",
+		before: self + deps + "\n[effects.deps.modules]\n# a kit\n\"kit\" = []\n\n# computes\n\"pricing\" = [\"std::fs\"]\n",
+		after:  self + deps + "\n[effects.deps.modules]\n# a kit\n\"kit\" = []\n\n# computes\n\"pricing\" = [\"std::fs\"]\n\n\"pure\" = []\n",
 		c:      withAll,
 	}, {
 		name:   "a list grown past the width",
@@ -101,10 +101,10 @@ func TestWriteEffectTables_RulesForComments(t *testing.T) {
 		c:      &Effects{Self: tight().Self},
 	}, {
 		name:   "CRLF line endings",
-		before: "# app\r\n[module]\r\nname = \"app\"\r\n\r\n[effects.self]\r\n# all\r\nstd = [\"std::io\"]\r\n\r\n[effects.deps.modules]\r\n\"example.com/pure\" = [] # none\r\n",
+		before: "# app\r\n[module]\r\nname = \"app\"\r\n\r\n[effects.self]\r\n# all\r\nstd = [\"std::io\"]\r\n\r\n[effects.deps.modules]\r\n\"pure\" = [] # none\r\n",
 		after: "# app\r\n[module]\r\nname = \"app\"\r\n\r\n[effects.self]\r\n# all\r\nstd = [\"std::io\", \"std::fs\"]\r\nstd_in_tests = [\"std::instant\"]\r\n\r\n" +
 			"[effects.deps]\r\nstd = [\"std::fs\"]\r\n\r\n" +
-			"[effects.deps.modules]\r\n\"example.com/pure\" = [] # none\r\n\"example.com/pricing\" = [\"std::fs\"]\r\n",
+			"[effects.deps.modules]\r\n\"pure\" = [] # none\r\n\"pricing\" = [\"std::fs\"]\r\n",
 		c: tight(),
 	}}
 	for _, c := range cases {
@@ -205,7 +205,7 @@ func TestWriteEffectTables_SelfModules(t *testing.T) {
 func TestEffectChanges_TablesFlagsAndCeilings(t *testing.T) {
 	to := &Effects{
 		Self: &SelfEffects{Std: []string{"std::io"}, Go: true},
-		Deps: &DepsEffects{Std: []string{}, Modules: map[string][]string{"example.com/pure": {}}},
+		Deps: &DepsEffects{Std: []string{}, Modules: map[string][]string{"pure": {}}},
 	}
 	got := EffectChanges(&Effects{Deps: &DepsEffects{Modules: map[string][]string{}}}, to)
 	want := []EffectChange{
@@ -213,7 +213,7 @@ func TestEffectChanges_TablesFlagsAndCeilings(t *testing.T) {
 		{Change: "add", List: ListSelfStd, Name: "std::io"},
 		{Change: "add", List: ListSelfGo, Name: "true"},
 		{Change: "add", List: ListDepsStd},
-		{Change: "add", List: ListDepsModules, Module: "example.com/pure"},
+		{Change: "add", List: ListDepsModules, Module: "pure"},
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("changes %+v\nwant %+v", got, want)

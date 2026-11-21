@@ -133,10 +133,12 @@ func (p *Program) editorWalks(checked []Walk) []Walk {
 // (effects.ReachedLine), as standingsOf decides. Then the lines of the
 // functions the calls are in, and of those that call them
 // (reachedFuncs). A call a walk's lists refuse reads as refused, whatever
-// the other walks decide, except that a walk that fills (Walk.fills)
-// changes no line an earlier walk made, and the lines it adds are marked
-// Fills, which a hover shows only where another program's lowering has
-// no line (hoverdoc.AppendReach).
+// the other walks decide, except that a line that fills changes no line
+// an earlier walk made, and is marked Fills, which a hover shows only
+// where another program's lowering has no line (hoverdoc.AppendReach): a
+// walk that fills (Walk.fills), and a call only a public function reaches
+// (vm.EffectWalk.FromLate), which a program that calls the function says
+// more of.
 func (p *Program) reachedCalls(walks []Walk) []analyzedlowering.Reached {
 	type key struct {
 		at   ir.Pos
@@ -153,16 +155,18 @@ func (p *Program) reachedCalls(walks []Walk) []analyzedlowering.Reached {
 		for i, c := range w.Calls {
 			r := reachedOf(c, standings[wi], i)
 			text := effects.ReachedLine(r, listed)
+			fills := w.fills || w.reach.CallFromLate(i)
 			k := key{c.at, c.Name}
 			if j, seen := index[k]; seen {
-				if !r.Allowed && !w.fills {
+				if !r.Allowed && !fills {
 					out[j].Text = text
 				}
+				out[j].Fills = out[j].Fills && fills
 				continue
 			}
 			index[k] = len(out)
 			path, line, col, endLine, endCol := p.shownSpan(c.at)
-			out = append(out, analyzedlowering.Reached{Path: path, Line: line, Col: col, EndLine: endLine, EndCol: endCol, Text: text, Fills: w.fills})
+			out = append(out, analyzedlowering.Reached{Path: path, Line: line, Col: col, EndLine: endLine, EndCol: endCol, Text: text, Fills: fills})
 		}
 	}
 	return append(out, p.reachedFuncs(walks, standings)...)
@@ -197,9 +201,10 @@ func reachedOf(c EffectCall, standings []standing, i int) effects.Reached {
 // call through an interface) holds what any of them can. A generic
 // function no call instantiates has no instance, and so no line. A
 // function with no declaration in source (a lambda, a synthesized body)
-// has none. A walk that fills adds lines only at the places no earlier
-// walk gave one, so its lists' standing never changes a line theirs
-// made. After
+// has none. A walk that fills, and a function only a public function
+// reaches, add lines only at the places no earlier walk gave one, so
+// their lists' standing never changes a line theirs made, and the line is
+// marked Fills while only they give it. After
 // them, at the same places, the line of the app fields each function reads
 // or replaces, itself or through a function it can reach
 // (vm.EffectWalk.Uses, effects.UsesLine), marked Uses: information a
@@ -237,16 +242,17 @@ func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedl
 	}
 	var order []span
 	at := map[span]*reach{}
-	// use is the line at s that w adds to, nil when w fills and an earlier
-	// walk made it.
-	use := func(s span, w Walk) *reach {
+	// use is the line at s that a walk adds to, nil when its line fills
+	// and an earlier walk's line, which does not, made it.
+	use := func(s span, fills bool) *reach {
 		if r := at[s]; r != nil {
-			if w.fills && !r.fills {
+			if fills && !r.fills {
 				return nil
 			}
+			r.fills = r.fills && fills
 			return r
 		}
-		r := &reach{by: map[string]effects.Reached{}, fills: w.fills}
+		r := &reach{by: map[string]effects.Reached{}, fills: fills}
 		at[s] = r
 		order = append(order, s)
 		return r
@@ -282,8 +288,9 @@ func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedl
 				r.Through = rc.Through
 				lines = append(lines, r)
 			}
+			fills := w.fills || w.reach.FromLate(f.Func)
 			for _, s := range spansOf(f.Func, f.Sites) {
-				if to := use(s, w); to != nil {
+				if to := use(s, fills); to != nil {
 					for _, r := range lines {
 						add(to, r)
 					}
@@ -443,9 +450,10 @@ func (p *Program) holdToHost() error {
 }
 
 // checkedRoots is what `nomi check` holds to the lists, as it lowers: main
-// and the boot with each exported function, and each test case.
+// and the boot with each exported function and each public function of
+// the project's own files (publicFuncs), and each test case.
 func (p *Program) checkedRoots() []Roots {
-	rs := []Roots{{Exports: p.HasExports()}}
+	rs := []Roots{{Exports: p.HasExports(), Public: true}}
 	if p.prog.HasTests {
 		rs = append(rs, Roots{Tests: &TestOptions{}})
 	}

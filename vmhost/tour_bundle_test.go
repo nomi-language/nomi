@@ -859,10 +859,10 @@ func TestTourWasmHoversAcrossTabs(t *testing.T) {
 // test file (sqlite_test.nomi: std/sql/testing's conformance suite, every
 // value read back, the constraint names) through the staged wasm, as the
 // page runs a block that imports sqlite: the driver's SQLite engine, a
-// WebAssembly module, interpreted by the browser build's std::wasm, over
-// the page's in-memory files. cmd/nomi's TestLibModules runs the same file
-// (lib/sql/sqlite/sqlite_test.nomi) natively, so the two builds answer it
-// alike.
+// WebAssembly module, run on Node's own engine by the browser build's
+// std::wasm, over the page's in-memory files. cmd/nomi's TestLibModules
+// runs the same file (lib/sql/sqlite/sqlite_test.nomi) natively, so the two
+// builds answer it alike.
 func TestTourWasmRunsTheSqliteDriversTests(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; loads a 25MB wasm under node; -short")

@@ -2038,9 +2038,10 @@ prelude's `NonEmptyList` (or `NonEmptyVector`, `NonEmptyMap`,
 `NonEmptySet`) and returns its answer, rather than taking a `List` and
 returning a `Maybe` that every caller who already knows the list has
 elements must unwrap. Return a `Maybe` when emptiness comes from data the
-caller does not control, as `Iter.first` on any iterable does. A caller
-holding a List checks it once, with `NonEmptyList.try_from`, where the
-list is made:
+caller does not control, as `Iter.first` on any iterable does. A literal
+with an element needs no check, and neither does a binding of one with
+no type written. A caller holding a List computed when the program runs
+checks it once, with `NonEmptyList.try_from`, where the list is made:
 
 ```nomi
 fn average(xs: NonEmptyList<Float>) -> Float
