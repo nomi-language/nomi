@@ -24,6 +24,12 @@
 // have effects is the one the binding rows, the VM's intrinsics and
 // std/compiler's hosts give (vm.EffectCrossings).
 //
+// fence_languages_test.go: every fenced block in an authored Markdown file
+// and in a std doc comment has a language, one the site's block renderer
+// (tour/src/lib/rehype-shiki.mjs) gives a form, read from the renderer
+// itself. A file only GitHub renders may use the few more languages listed
+// there with their reasons.
+//
 // zed_highlights_test.go: Zed's highlights.scm is what
 // scripts/sync-zed-highlights.sh generates from the canonical query.
 //

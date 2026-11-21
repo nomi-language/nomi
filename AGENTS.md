@@ -921,6 +921,14 @@ Rules enforced by something in the repository:
   go.mod together.
   It also fails on a spec citation outside the spec that names no chapter,
   or a heading its chapter lacks.
+- `TestEveryFenceHasALanguageTheSiteRenders` (`internal/docscheck`) fails
+  for a fence in authored Markdown or a std doc comment with no language,
+  or one `tour/src/lib/rehype-shiki.mjs` gives no form. The forms: `nomi`
+  for code; `console` for commands (with a `$` prompt) and anything a
+  terminal prints, diagnostics and test reports included; `tree` for a
+  directory listing; `gomod` and `toml` for go.mod and nomi.toml; `text`
+  for anything else that is not code. A file only GitHub renders uses
+  `sh` for commands to copy.
 - `TestScriptsNameGoPackagesThatExist` and `TestScriptsAreExecutable` hold
   `scripts/` to the tree.
 - `nomi run`, `check`, `test` and `build` keep each program in the artifact
