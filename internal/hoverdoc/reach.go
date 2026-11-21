@@ -8,10 +8,11 @@ import (
 
 // The effects a call has.
 //
-// A hover on a call that has an effect ends with one line saying the
+// A hover on a call that has an effect, or on a read of a std `once` whose
+// initializer has one (`io.stdout`), ends with one line saying the
 // effect ("Has effects: `std::fs`.") and whether nomi.toml's lists allow it
-// (effects.ReachedLine), and a hover on a function of the program, or a
-// call of one, with a line for each effect the function can have
+// (effects.ReachedLine), and a hover on a function or `once` of the
+// program, or a call or read of one, with a line for each effect it can have
 // (effects.FunctionReach), and then, for a function that reads or
 // replaces app fields, a line naming them (effects.UsesLine), from what
 // a lowering of the program found (analyzedlowering.Reached). The language
@@ -59,8 +60,9 @@ func AppendReach(content string, reached []analyzedlowering.Reached, inFile func
 // file inFile names, with byte columns (semtokens.Collect), that names the
 // code at a place in reached that AppendReach shows a line for, other than
 // a line of the app fields a function uses (Reached.Uses): the last
-// token of a call's callee, the one that ends where its span ends (the
-// `read_text` of `fs.read_text`, a function's name in its declaration),
+// token of a call's callee or a once read, the one that ends where its
+// span ends (the `read_text` of `fs.read_text`, the `stdout` of
+// `io.stdout`, a function's or a once's name in its declaration),
 // or, for a place that is a point, the token that starts there. So a token
 // is marked exactly when a hover on it ends with its effects, and a
 // qualifier before the name is left plain.
