@@ -144,13 +144,19 @@ func PopulateImplIfaceOrigins(idx *ProjectImplIndex, filesByKey map[string]*File
 // block holding fn names, resolved in fa, the file that writes the block:
 // through the module its header qualifies the interface with (`impl
 // calendar.DateParts for Q` beside fa's own `interface DateParts` names
-// std/calendar's), else by name in fa's scope. A synthesized impl whose
-// interface fa's scope does not bind (the universal Debug of a std file
-// that imports none) names the declaration its block's header resolves
-// to, compilerKnownSynthNamed's.
+// std/calendar's), else by the header's name in fa's scope, an import
+// alias's included (`impl Freeable for Lock` names std/resources' Release).
+// A synthesized impl whose interface fa's scope does not bind (the
+// universal Debug of a std file that imports none) names the declaration
+// its block's header resolves to, compilerKnownSynthNamed's. name is the
+// interface's declared name, which the header spells where fn carries no
+// header (ImplIface).
 func declaringOriginOfImplInterface(fa *FileAnalysis, fn *ast.FuncDef, name string) string {
 	if fa == nil {
 		return OriginUnresolved
+	}
+	if fn.ImplIface != nil {
+		name = TypeExprBaseName(fn.ImplIface)
 	}
 	if module := fa.ImplBlockInterfaceModule[fn]; module != "" {
 		if it := interfaceThrough(fa, module, name); it != nil {

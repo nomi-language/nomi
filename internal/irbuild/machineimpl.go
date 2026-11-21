@@ -97,7 +97,8 @@ func scalarType(t analysis.Type) bool {
 // A std impl must have a row when nothing else computes it: a `host fn`
 // no host table binds (Int's, Float's, Decimal's and String's
 // arithmetic), and a body that is its own operator over its parameters
-// (`a == b` in List's Equatable), which a call would reach again
+// (`a == b` in List's Equatable) or its own rendering of its parameter
+// (`Debug.inspect(w)` in Type's Debug), which a call would reach again
 // (TestMachineImplsAreComplete). The others have one because the machine
 // computes what their body does (Int's compare, Unit's equal, Bool's
 // derived impls, List's `+`, whose body calls `List.concat`;
@@ -117,7 +118,10 @@ func scalarType(t analysis.Type) bool {
 // for Int, Float, Bool, String, Byte, Bytes, Decimal, List, Vector, Map,
 // Set, a channel half, an arm and a task (`<channel>`, `<arm>`, `<task>`,
 // rt's placeholders), as the host function std's Debug of Dynamic and of
-// Context is (rt.DynamicInspect, rt.ContextInspect), as the universal
+// Context is (rt.DynamicInspect, rt.ContextInspect), as std's Debug of a
+// `Type<T>` witness, whose body is the machine's rendering and prints the
+// type the witness names (`Type<TraceId>`, rt.TypeWitnessInspect), which no
+// Nomi body can spell, as the universal
 // Debug of Maybe, Result, Outcome, Failure, Fragment, Unit and a
 // `Channel<T>` does, and as a marker's
 // universal or derived Debug does (its name), and a distinct's over one
@@ -125,9 +129,7 @@ func scalarType(t analysis.Type) bool {
 // (nestedDebugImpls). Every other Debug is called: a struct's, an enum's,
 // an opaque type's (`<opaque Meters>`), a distinct's over anything else
 // (`Coord(3, 4)`, which rt would spell `Coord((3, 4))`), and std's written
-// Debug of its other types. The universal Debug of a `Type<T>` witness
-// has no row: it prints `Type`, where the spec and the machine print the
-// type the witness names (`Type<TraceId>`), which no Nomi body can spell.
+// Debug of its other types.
 var machineImpls = machineImplTable()
 
 // stdRow names std's function (module, owner, impl, name), as a row of
@@ -214,6 +216,7 @@ func machineImplTable() map[machineImpl]operatorRoute {
 		stdRow("std/channels", "Receiver", "Debug", "inspect"): routeStructural,
 		stdRow("std/channels", "Arm", "Debug", "inspect"):      routeStructural,
 		stdRow("std/tasks", "Task", "Debug", "inspect"):        routeStructural,
+		stdRow("std/type", "Type", "Debug", "inspect"):         routeStructural,
 		{derived: derivedImpl{"Debug", derivedMarker}}:         routeStructural,
 		{derived: derivedImpl{"Debug", derivedWrapping}}:       routeStructural,
 	}
