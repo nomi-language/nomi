@@ -490,3 +490,43 @@ func bytesPerActivation(t *testing.T, src string) float64 {
 	}
 	return (measure(high) - measure(low)) / (high - low)
 }
+
+// pick takes apart the Maybe second answers, so the body compiled into
+// pick returns it in parts and leaves the machine's loop, and pick goes on
+// to a tail call of report, a function whose `defer` needs exit hooks.
+// main calls pick through a value, so pick runs as an activation of its
+// own rather than compiled into main.
+const tailIntoExitHooksAfterAView = `import std::io
+
+fn second(v: Vector<Int>) -> Maybe<Int>
+    x = Vector.get(v, 1)?
+    Some(x * 10)
+end
+
+fn report(n: Int) -> Int
+    defer io.print("reported")
+    n
+end
+
+fn pick(v: Vector<Int>) -> Int
+    case second(v)
+        Some(x) -> report(x)
+        None    -> report(-1)
+    end
+end
+
+fn main()
+    f = pick
+    io.print("${f(Vector[1])} ${f(Vector[1, 2])}")
+end
+`
+
+// A tail call the caller makes after a body compiled into it left the
+// machine's loop enters a function that needs exit hooks with them
+// installed, as it does after a call.
+func TestInline_ATailCallAfterACompiledInBodyInstallsExitHooks(t *testing.T) {
+	got := inlineBothWays(t, tailIntoExitHooksAfterAView, []string{"pick"})
+	if got != "reported\nreported\n-1 20\n" {
+		t.Fatalf("transcript:\n%s", got)
+	}
+}
