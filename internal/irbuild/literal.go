@@ -305,8 +305,9 @@ func (g *gen) literalImplFor(t *ast.TaggedString, fd *ast.FuncDef) (literalTarge
 	return g.stdLiteralImpl(t, fd, label)
 }
 
-// literalHandlerRivals reports whether MORE THAN ONE written impl block
-// provides `method` for the tag's type, anywhere in the program.
+// literalHandlerRivals reports whether MORE THAN ONE impl block of the best
+// precedence (writtenImplMembers) provides `method` for the tag's type,
+// anywhere in the program.
 //
 // PROGRAM-wide, through the sibling impl index (siblingimpl.go): the orphan
 // rule admits `impl I for T` in T's module, a Nomi module is several files,
@@ -329,13 +330,14 @@ func (g *gen) literalHandlerRivals(t *ast.TaggedString, method string) bool {
 		sites := g.files.implMembers[implMemberKey{recv: d.decl, method: method}]
 		return len(writtenImplMembers(sites)) > 1
 	}
-	k, n := named(d), 0
+	k := named(d)
+	var sites []implMemberSite
 	for _, b := range g.implOrder {
-		if b.recv == k && !b.synth && b.items[method] != nil {
-			n++
+		if b.recv == k && b.items[method] != nil {
+			sites = append(sites, implMemberSite{block: b.decl})
 		}
 	}
-	return n > 1
+	return len(writtenImplMembers(sites)) > 1
 }
 
 // siblingLiteralImpl is the sibling half of literalImpl: the handler the

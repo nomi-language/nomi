@@ -1163,11 +1163,14 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			// enters an `Iter<Int>` parameter as it does in a local call.
 			return bl.siblingCall(t, site)
 		}
-		if hasNamed && !irSeededIterCallee(fa) {
-			// A seeded iteration call places its own `from:` and `f:`
-			// (iterReduceCall, iterLoop), since its callback is lowered in a
-			// signalling form and its seed may come from the callback.
-			return bl.namedQualCall(t, fa)
+		if hasNamed {
+			// A seeded iteration call, as its record names it, places its
+			// own `from:` and `f:` (iterReduceCall, iterLoop), since its
+			// callback is lowered in a signalling form and its seed may come
+			// from the callback.
+			if route, _ := bl.g.recordedQualRoute(t, fa.Field.Name); route != routeIterSeeded && route != routeIterLoop {
+				return bl.namedQualCall(t, fa)
+			}
 		}
 		// Output primitives take rendered text, so insert Render before resolving
 		// ordinary qualified calls. Their signatures describe source values.
@@ -1184,7 +1187,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	// builder looks nothing up by the name's spelling to decide.
 	target := bl.g.calleeOf(t)
 	sym := resolveSymbol(target.Ref)
-	if target.Kind != analysis.CalleeValue && bl.bareIterLoop(sym) {
+	if target.Kind != analysis.CalleeValue && target.Std == stdIterLoop {
 		// `import std::iter.Iter.{loop}` then `loop(...)`: Iter.loop.
 		return bl.iterLoop(t)
 	}
@@ -1482,21 +1485,9 @@ func (bl *irScalarBuilder) structFromRecord(at, arg ast.Node, of func(rec kind) 
 	return bl.structMakeOf(lit, d)
 }
 
-// bareIterLoop reports whether a bare callee name is std's Iter.loop brought
-// into scope by a selective import, and not a local or a file function.
-// irSeededIterCallee reports whether fa names std's `Iter.reduce`, `scan`,
-// `map_reduce` or `loop`: `Iter` is a reserved type name, so the qualified
-// spelling is always std's.
-func irSeededIterCallee(fa *ast.FieldAccess) bool {
-	ti, isType := fa.Object.(*ast.TypeIdent)
-	return isType && ti.Name == "Iter" && fa.Field != nil && (irSeededIterMethod(fa.Field.Name) || fa.Field.Name == "loop")
-}
-
-// bareIterLoop reports whether sym, the declaration the checker resolved a
-// bare callee to, is std's Iter.loop (`import std::iter.Iter.{loop}`).
-func (bl *irScalarBuilder) bareIterLoop(sym *analysis.Symbol) bool {
-	return sym != nil && sym.OwningType == "Iter" && sym.Name == "loop" && bl.g.iterOwns("Iter")
-}
+// stdIterLoop is std's Iter.loop, which a bare call names when a selective
+// import brings it into scope (`import std::iter.Iter.{loop}`).
+var stdIterLoop = analysis.StdFunc{Module: stdIterType.Module, Owner: stdIterType.Name, Name: "loop"}
 
 // hostOutput keeps rendering in the IR and passes its String to the host.
 // Print and write use Display; inspect uses Debug and holds effectful operands once.
@@ -1617,7 +1608,7 @@ func (bl *irScalarBuilder) debugOver(at ast.Node, src ir.Temp, k kind, vt analys
 	}
 	defer bl.g.carryCall(call, bl.g.stdIfaceCallRecord(stdDebug, "inspect", 1, vt))()
 	args := irQualArgs{temps: []ir.Temp{src}, kinds: []kind{k}, mobile: []bool{true}, ok: true}
-	if v, rk, _, by := bl.inspectCall(call, args, "Debug", "inspect"); by != "" {
+	if v, rk, _, by := bl.inspectCall(call, args, "inspect"); by != "" {
 		return v, rk == kindString
 	}
 	if v, rk, _, ok, handled := bl.ifaceContainerCall(call, args, "inspect", vt); handled {

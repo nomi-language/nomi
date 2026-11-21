@@ -980,8 +980,8 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 	// AN OPERATOR IMPL NEVER ENTERS `implsByIface`, and this return is the whole
 	// of that claim: one line to check, rather than a property of eight
 	// consultation sites. No lookup in that map ever sees an operator impl,
-	// which is why the second index cannot reproduce `noEquatableImpl`'s
-	// wrong-answer failure. See operimpl.go.
+	// so no lookup of one receiver's impl there can lose an impl to the rhs
+	// axis. See operimpl.go.
 	//
 	// The shape agreement is asked HERE and not earlier because it compares the
 	// item's resolved parameter kinds against the header's type arguments, and
@@ -1647,62 +1647,3 @@ func (g *gen) implements(d *ifaceDef, k kind, kt analysis.Type) bool {
 
 // existential is the kind of values whose static type is the interface d.
 func existential(d *ifaceDef) kind { return kind{tag: tagIface, iface: d} }
-
-// noEquatableImpl reports whether this builder can ESTABLISH that no `impl
-// Equatable` exists for k anywhere in the program.
-//
-// Asked by irStructEqualityKind, whether a struct-shaped Map key compares
-// structurally. It has to be positive rather than "the lookup for a
-// callable impl missed", because that lookup misses for two opposite
-// reasons: no impl at all, which is exactly when the key compares
-// structurally, and an impl this builder cannot lower, which is when the
-// comparison CALLS something and a structural answer would be a silent
-// wrong answer. `stdlibImplOf` collapses those two into one nil.
-//
-// Three sources. The FOREIGN arm leaves this gen and establishes the answer
-// program-wide off the declaration node the mirror carries; the reasoning, including why the OWNER'S FILE is the wrong scope to
-// ask, is in foreign.go's foreignNoImpl.
-//
-// The std probe reads `byIface` BEFORE the `why`/signature filtering
-// stdlibImplOf applies, which is the whole point: a std impl that exists and
-// was refused must refuse the comparison, not silently become structural.
-func (g *gen) noEquatableImpl(k kind) bool {
-	if k.def == nil {
-		return false
-	}
-	if k.def.foreign != "" {
-		// A MIRROR holds none of the owner's impl table, and the answer is not
-		// in this gen at all. It is established program-wide, keyed on the
-		// declaration node the mirror carries verbatim. See foreign.go.
-		return g.foreignNoImpl(stdEquatable, k.def)
-	}
-	if g.implsByIface[stdIfaceImplKey(stdEquatable)][k] != nil {
-		return false
-	}
-	if reg := g.programReg(); reg != nil && g.reg == nil && k.def.decl != nil && reg.byDecl[k.def.decl] != nil {
-		// A std instance's body at a type the program declares: this gen's
-		// tables are std's, and the program's impls, derived ones included,
-		// are in its own files.
-		return !reg.declaresImpl(stdEquatable, k.def.decl)
-	}
-	if g.std != nil && len(g.std.byIface["Equatable.equal"][k]) > 0 {
-		return false
-	}
-	return true
-}
-
-// programReg is the registry of the program this gen lowers for: its own,
-// or, for a std instance gen, which has none, its program's units' one.
-func (g *gen) programReg() *typeRegistry {
-	if g.reg != nil {
-		return g.reg
-	}
-	if s := g.stdInsts; s != nil {
-		for _, og := range s.program {
-			if og != nil && og.reg != nil {
-				return og.reg
-			}
-		}
-	}
-	return nil
-}

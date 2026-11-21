@@ -815,14 +815,12 @@ type gen struct {
 	// (std/calendar ships twelve `Add` impls for NaiveDateTime), so that map
 	// collapses them and refuses all of them as duplicates.
 	//
-	// A second index rather than a wider shared key, and the argument is about
-	// one consultation site rather than about effort: `noEquatableImpl` reads
-	// `implsByIface[stdIfaceImplKey(stdEquatable)][k]` to decide whether `==` may take the
-	// STRUCTURAL fallback, and under a widened key a lookup that lost its
-	// existential over the rhs axis would answer "no impl" for a type that has
-	// one — a wrong answer on a comparison that lowers, not a refusal.
-	// Nothing operator-shaped is registered in implsByIface at all, so every
-	// lookup in it is unaffected by construction. See operimpl.go.
+	// A second index rather than a wider shared key: every lookup in
+	// implsByIface asks for one receiver's impl of an interface, and under a
+	// widened key a lookup that lost its existential over the rhs axis would
+	// answer "no impl" for a type that has one. Nothing operator-shaped is
+	// registered in implsByIface at all, so every lookup in it is unaffected
+	// by construction. See operimpl.go.
 	//
 	// Used for the duplicate rule; an operator reaches its impl by its
 	// record (recordedOperatorImpl).
@@ -982,12 +980,6 @@ type gen struct {
 	// of this file alone when it is on no cycle; nil until the build starts
 	// and for a stdlib module. See typecycle.go.
 	building *typeGroup
-	// funcsDone marks declareFuncs having finished, which is the earliest this
-	// gen's impl table is complete. A cross-file question about whether
-	// the program declares an impl at all — noEquatableImpl's foreign arm —
-	// answers "unknown" while any gen is short of it rather than reading a
-	// half-built table, and unknown over-refuses. See foreign.go.
-	funcsDone bool
 	// nodes is the module's checked AST, held so the type table can be built
 	// on demand from another file's resolution rather than only in order.
 	nodes []ast.Node
@@ -1132,7 +1124,6 @@ func (g *gen) declareFuncs() {
 	// registered here; settleImpls lowers the synthesized ones once every
 	// file's impls are registered and indexed.
 	g.buildImpls(g.nodes)
-	g.funcsDone = true
 }
 
 // settleImpls lowers the module's synthesized impl blocks speculatively.

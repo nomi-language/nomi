@@ -40,7 +40,7 @@ const (
 	// maxStdIndexReads is how many places read the std index by a spelling
 	// (stdIndexTables) rather than by the identity a record carries
 	// (`byID`).
-	maxStdIndexReads = 55
+	maxStdIndexReads = 54
 	// maxKindImports is how many calls translate a kind of another file's
 	// gen into this gen's mirrors (kindImports).
 	maxKindImports = 74

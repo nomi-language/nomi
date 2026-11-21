@@ -121,12 +121,6 @@ type typeRegistry struct {
 	// namespace key their gens compare. See component.go.
 	pkgOf []string
 	owner []int
-	// declared is, by interface (std's Equatable or Hashable), every
-	// declaration the program writes an impl of it for, gathered once on
-	// first ask and nil until then, since most programs never ask. Keyed on
-	// the declaration node because that is the type's identity and the
-	// question is asked from a gen that holds only a mirror. See declaresImpl.
-	declared map[string]map[ast.Node]bool
 	// erasedInsts is every generic instance some file holds erased, by the
 	// owner's def's portable spelling (erasedKey): an impl another file
 	// writes for it is recorded for dispatch there (irInstanceImpls).
@@ -899,118 +893,6 @@ func (g *gen) importNamed(src *typeDef) (kind, bool) {
 		return kindInvalid, false
 	}
 	return named(d), true
-}
-
-// --- what a mirror cannot see for itself ------------------------------------
-
-// foreignNoImpl establishes, for a MIRROR, that no file in the program writes
-// an `impl iface` for the type — the question noEquatableImpl asks of a local
-// declaration by reading its own table.
-//
-// It has to be POSITIVE, and the reason is the one noEquatableImpl gives: a
-// missing impl is exactly when `==` is structural equality, and an impl this
-// builder cannot CALL from here is when `==` calls something instead, so a
-// structural answer is right in the first case and a silent wrong answer in the
-// second. A failed lookup cannot tell those apart. Answering false
-// unconditionally would be correct and would refuse every `==` on a sibling
-// file's struct, including the common case where the program declares no impl
-// at all.
-//
-// The PROGRAM, not the owner's file. Nomi's orphan rule admits an `impl Equatable for Point` in Point's
-// MODULE or in Equatable's, and a Nomi module is several FILES — so `struct
-// Point` in a.nomi and `impl Equatable for Point` in b.nomi is legal, and
-// reading only a.nomi's gen would answer "no impl" for a type that has one.
-//
-// Nothing here is keyed on a name. The declaration NODE is the identity, the
-// mirror carries the owner's own node verbatim (importDef), and a receiver is
-// matched by that node — so two files each declaring a `Point` cannot answer
-// for each other. The interface is matched on its SPELLING, which is what the
-// local arm does too, and the error direction is the safe one: a user who
-// declares their own `interface Equatable` makes this answer false and
-// over-refuse, never the reverse.
-func (g *gen) foreignNoImpl(iface analysis.StdType, d *typeDef) bool {
-	if g.reg == nil || d.decl == nil {
-		return false
-	}
-	o := g.reg.byDecl[d.decl]
-	if o == nil {
-		// Not a user declaration this program indexed. A stdlib-anchored def
-		// reached through a sibling file gets here, and its impls live in the
-		// stdlib index rather than in any gen's table, so absence is not
-		// established.
-		return false
-	}
-	// The owner's own def, reached through the node rather than trusted from
-	// the mirror: `src.decl != d.decl` means the owner's table no longer holds
-	// the declaration this mirror was built from, and a mirror whose original
-	// cannot be found establishes nothing.
-	if src := g.reg.defOf(o); src == nil || src.decl != d.decl {
-		return false
-	}
-	return !g.reg.declaresImpl(iface, d.decl)
-}
-
-// declaresImpl reports whether ANY file in the program writes an
-// `impl iface` (std's Equatable or Hashable) for this declaration, lowerable
-// or not.
-//
-// "Or not" is the load-bearing half. An impl that exists and cannot be lowered
-// must make the comparison REFUSE, not silently become structural — the same
-// rule noEquatableImpl's std probe follows by reading `byIface` before the
-// `why` filtering stdlibImplOf applies. A `derive Equatable` counts: the front
-// end turns it into an impl block and `==` dispatches to it.
-//
-// Answers false — "no impl" — only once every gen's table is COMPLETE. While
-// any is short of declareFuncs the answer is "declared", which over-refuses,
-// because a half-built table cannot be told apart from an empty one.
-func (r *typeRegistry) declaresImpl(iface analysis.StdType, decl ast.Node) bool {
-	key := stdIfaceImplKey(iface)
-	if r.declared[key] == nil {
-		for _, g := range r.gens {
-			if g == nil || !g.funcsDone {
-				return true
-			}
-		}
-		if r.declared == nil {
-			r.declared = map[string]map[ast.Node]bool{}
-		}
-		set := map[ast.Node]bool{}
-		for _, g := range r.gens {
-			for _, impl := range g.implOrder {
-				if impl.ifaceKey != key || impl.recv.tag != tagNamed || impl.recv.def == nil {
-					continue
-				}
-				if impl.recv.def.decl != nil {
-					set[impl.recv.def.decl] = true
-				}
-			}
-			// A generic type's impls, derived or written, are registered
-			// against each instance as it is built, never in implOrder; an
-			// instance's decl is its template's.
-			for _, tpl := range g.genericTemplates {
-				markTemplateImpl(set, tpl, iface.Name)
-			}
-			for _, tpl := range g.blockLocalTemplates {
-				markTemplateImpl(set, tpl, iface.Name)
-			}
-		}
-		r.declared[key] = set
-	}
-	return r.declared[key][decl]
-}
-
-// markTemplateImpl adds tpl's declaration to set when one of its impl blocks
-// is an `impl iface`.
-func markTemplateImpl(set map[ast.Node]bool, tpl *genericTemplate, iface string) {
-	if tpl == nil || tpl.decl == nil {
-		return
-	}
-	for _, it := range tpl.impls {
-		if it.decl != nil && it.decl.Interface != nil && implReceiverBaseName(it.decl.Interface) == iface {
-			set[tpl.decl] = true
-			return
-		}
-	}
 }
 
 // walkNames collects names from a node tree, with `pick` deciding which names

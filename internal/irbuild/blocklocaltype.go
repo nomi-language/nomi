@@ -286,7 +286,7 @@ func (g *gen) registerBlockLocalDebug(blocks []*ast.Block) []*implDef {
 				if !ok {
 					continue
 				}
-				impl := &implDef{decl: ib, synth: true, items: map[string]*implItem{}, lowerable: true, typeScope: scope}
+				impl := &implDef{decl: ib, synth: isSynthesized(ib), items: map[string]*implItem{}, lowerable: true, typeScope: scope}
 				g.implOrder = append(g.implOrder, impl)
 				out = append(out, impl)
 				leave := g.enterTypeScope(scope)

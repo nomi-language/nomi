@@ -120,9 +120,10 @@ func (g *gen) irStructuralValueKind(k kind) bool {
 	return g.irValType(k) != nil
 }
 
-// irMapTransportKind admits a declared struct key. Only mapMake builds one,
-// after irStructEqualityKind settles that native hashes and compares the key
-// structurally; Map calls and Debug keep their scalar-key checks.
+// irMapTransportKind admits a declared struct key. Only mapMake builds one;
+// the machine hashes and compares the key as `==` does, through the written
+// impls the key table names (irRecordKeyImpls). Map calls and Debug keep
+// their scalar-key checks.
 func irMapTransportKind(k kind) bool {
 	return k.tag == tagMap && k.comp != nil && len(k.comp.parts) == 2 &&
 		k.comp.parts[0].tag == tagNamed && k.comp.parts[0].def != nil && irRetainedStructKind(k.comp.parts[0].def) &&
@@ -302,8 +303,7 @@ func (bl *irScalarBuilder) mapEntriesOver(t *ast.MapLit, want kind, base ir.Temp
 		return no()
 	}
 	parts := k.comp.parts
-	if (!irMapKeyKind(parts[0]) && !bl.g.irStructEqualityKind(parts[0]) && !bl.g.irStructuralValueKind(parts[0])) ||
-		(!irMapValueKind(parts[1]) && !bl.g.irStructuralValueKind(parts[1])) || !bl.g.irMapKeyOK(parts[0]) {
+	if !bl.g.irMapKeyOK(parts[0]) || (!irMapValueKind(parts[1]) && !bl.g.irStructuralValueKind(parts[1])) {
 		bl.g.dc.note("a map literal outside the retained maps: " + k.nomi())
 		return no()
 	}

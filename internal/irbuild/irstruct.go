@@ -152,8 +152,7 @@ func irRetainedStructKindIn(d *typeDef, outer []*typeDef) bool {
 			continue
 		}
 		// A std struct's scalar list field, `Json.ShapeError.path`, is
-		// carried as the list itself. Its Debug is std's own impl, and
-		// irStructEqualityKind still requires scalar fields.
+		// carried as the list itself. Its Debug is std's own impl.
 		if _, std := stdStructIndex(d); std {
 			if !irStdStructFieldKind(d, f.k) {
 				return false
