@@ -2081,9 +2081,17 @@ func b2w(b bool) uint64 {
 // the operands are read, then the callee replaces the caller in this frame
 // and its parameters receive the operands.
 func (fr *frame) moveTailArgs(callee *code, args []uint32) {
+	big := fr.takeTailArgs(args)
+	fr.enterCode(callee)
+	fr.putTailArgs(big)
+}
+
+// takeTailArgs reads a tail call's operands into the register stack's
+// scratch, before anything writes a parameter one of them may be, and
+// reports whether a word among them is a big Int, whose shadow it reads too.
+func (fr *frame) takeTailArgs(args []uint32) (big bool) {
 	stk := fr.stk
 	stk.tw, stk.ts, stk.tr = stk.tw[:0], stk.ts[:0], stk.tr[:0]
-	big := false
 	for _, a := range args {
 		l := loc(a)
 		switch l.bank() {
@@ -2107,7 +2115,13 @@ func (fr *frame) moveTailArgs(callee *code, args []uint32) {
 			}
 		}
 	}
-	fr.enterCode(callee)
+	return big
+}
+
+// putTailArgs writes the operands takeTailArgs read into the parameters,
+// the first registers of their banks.
+func (fr *frame) putTailArgs(big bool) {
+	stk := fr.stk
 	copy(stk.w[fr.wb:], stk.tw)
 	if big {
 		copy(stk.b[fr.wb:], stk.tb)
@@ -2193,11 +2207,15 @@ func (fr *frame) selfTailWords(args []uint32) {
 }
 
 // selfTailSlow is selfTail for operands that do not fit its arrays or that
-// carry a big Int: moveTailArgs' path, which re-enters the same code.
+// carry a big Int: they move through the register stack's scratch, and the
+// window stays as selfTail's does. Entering the code again would clear the
+// string and reference banks, and the body restarts past the constants
+// loaded at entry (consthoist.go), so a hoisted string would read as "".
 //
 //go:noinline
 func (fr *frame) selfTailSlow(args []uint32) {
-	fr.moveTailArgs(fr.c, args)
+	fr.putTailArgs(fr.takeTailArgs(args))
+	fr.trace, fr.stages = nil, nil
 }
 
 // call runs one function to its Return, from Go.
