@@ -108,8 +108,8 @@
 // (instance.convention): `alloc(size) -> ptr`, the input written there,
 // the named function called with (ptr, len), and the (ptr << 32 | len) it
 // returns read back. Run does it in a fresh instance with no imports and
-// the default limit, dropped after; RunOn in a live instance, so a request
-// and its answer cross in one call.
+// the limit it is given, dropped after; RunOn in a live instance, so a
+// request and its answer cross in one call.
 //
 // The modules the tests run are assembled by fixtures_test.go from the
 // text in testdata/<name>.wat, with no WebAssembly toolchain, by the

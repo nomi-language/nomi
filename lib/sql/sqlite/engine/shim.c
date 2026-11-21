@@ -19,6 +19,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "sqlite3.h"
 
@@ -62,6 +63,10 @@ IMPORT(random) int32_t vfs_random(void *buf, int32_t length);
 IMPORT(sleep) int32_t vfs_sleep(int32_t microseconds);
 // Milliseconds since the Unix epoch.
 IMPORT(now) int64_t vfs_now(void);
+// The UTC offset, in seconds, of the zone the machine is set to at a
+// second since the Unix epoch, or INT32_MIN when the machine's zone has no
+// name the driver can read.
+IMPORT(local_offset) int32_t vfs_local_offset(int64_t seconds);
 // 1 when the task whose call is running is stopping, which interrupts the
 // statement: SQLite's progress handler.
 IMPORT(stop) int32_t vfs_stop(void);
@@ -333,6 +338,18 @@ static int vCurrentTime(sqlite3_vfs *vfs, double *out) {
   vCurrentTimeInt64(vfs, &ms);
   *out = ms / 86400000.0;
   return SQLITE_OK;
+}
+
+// SQLite's localtime and utc modifiers read the machine's local time with
+// localtime_r, which build.sh names this: WASI's C library has no time
+// zone and reads every one as UTC. The local time is the UTC one moved by
+// the offset the driver answers. A machine whose zone cannot be read
+// fails the call, and SQLite reports "local time unavailable".
+struct tm *nomi_localtime_r(const time_t *t, struct tm *tm) {
+  int32_t offset = vfs_local_offset((int64_t)*t);
+  if (offset == INT32_MIN) return 0;
+  time_t local = *t + offset;
+  return gmtime_r(&local, tm);
 }
 
 static int vGetLastError(sqlite3_vfs *vfs, int n, char *out) {

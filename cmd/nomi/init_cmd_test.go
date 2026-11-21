@@ -6,25 +6,31 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/gotoolchain"
+	"github.com/nomi-language/nomi/internal/modfetch"
 )
 
 // `nomi init` makes the current directory a project: it writes its
-// nomi.toml, lists each file with a `fn main` as an entry point, writes a
-// go.mod only beside Go code, writes no source, and never replaces a file.
+// nomi.toml, lists each file with a `fn main` as an entry point, writes the
+// go.mod nomi keeps (the module line alone), or beside Go code a go.mod
+// with a go line, writes no source, and never replaces a file.
 func TestModules_InitMakesTheDirectoryAProject(t *testing.T) {
 	c := newModuleCLI(t)
 	goMod := func(path string) string { return "module " + path + "\n\ngo " + gotoolchain.GoLine() + "\n" }
+	nomiGoMod := func(path string) string { return string(modfetch.GoModText(path)) }
 
 	// An empty directory gets a nomi.toml, with `main` as its entry point.
 	empty := t.TempDir()
-	if out := c.must(empty, "init", "github.com/you/hello-world"); out != "wrote nomi.toml" {
+	if out := c.must(empty, "init", "github.com/you/hello-world"); out != "wrote nomi.toml and go.mod" {
 		t.Errorf("nomi init in an empty directory printed\n%s", out)
 	}
 	if got := mustRead(t, filepath.Join(empty, "nomi.toml")); got != "[module]\nname = \"hello_world\"\npath = \"github.com/you/hello-world\"\nentry_points = [\"main\"]\n" {
 		t.Errorf("nomi.toml is\n%s", got)
 	}
-	if isRegular(filepath.Join(empty, "go.mod")) || isRegular(filepath.Join(empty, "main.nomi")) {
-		t.Error("nomi init wrote a go.mod or a main.nomi")
+	if got, want := mustRead(t, filepath.Join(empty, "go.mod")), nomiGoMod("github.com/you/hello-world"); got != want {
+		t.Errorf("go.mod is\n%s\nwant\n%s", got, want)
+	}
+	if isRegular(filepath.Join(empty, "main.nomi")) {
+		t.Error("nomi init wrote a main.nomi")
 	}
 	_, stderr, err := c.run(empty, "init")
 	if err == nil || stderr != "nomi init: this directory is already a Nomi project: it holds nomi.toml" {
@@ -38,7 +44,7 @@ func TestModules_InitMakesTheDirectoryAProject(t *testing.T) {
 	mustWrite(t, filepath.Join(tools, "cmd", "seed.nomi"), "fn main() end\n")
 	mustWrite(t, filepath.Join(tools, "util.nomi"), "pub fn two() -> Int\n    2\nend\n")
 	mustWrite(t, filepath.Join(tools, "util_test.nomi"), "test \"two\"\n    assert 2 == 2\nend\n")
-	if out := c.must(tools, "init", "example.com/tools"); out != "wrote nomi.toml\nnext: nomi run cmd/seed.nomi" {
+	if out := c.must(tools, "init", "example.com/tools"); out != "wrote nomi.toml and go.mod\nnext: nomi run cmd/seed.nomi" {
 		t.Errorf("nomi init beside two entries printed\n%s", out)
 	}
 	if got := mustRead(t, filepath.Join(tools, "nomi.toml")); got != "[module]\nname = \"tools\"\npath = \"example.com/tools\"\nentry_points = [\"cmd/seed\", \"main\"]\n" {

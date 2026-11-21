@@ -17,14 +17,12 @@ import (
 // sqlkit, on the Postgres jobs queue and its notify example, on the S3
 // storage backend and its MinIO project (skipped without `minio` on PATH),
 // `nomi tool sqlkit generate --check` and `nomi test .` in the shop
-// example, image's Go tests (`go test ./...` in its own Go module), and
-// `nomi effects --check` on every module, which holds its tables to what
-// its public functions and its tests have.
+// example, `nomi test` on image, and `nomi effects --check` on every
+// module, which holds its tables to what its public functions and its
+// tests have.
 // Each is its own module with its own go.mod, which root `go test ./...`
-// does not reach. image requires golang.org/x/image, which the compiler's
-// module does not: `go mod download` in lib/image puts it in the Go module
-// cache first, from the network when the cache lacks it. The other modules
-// are Nomi alone. The postgres, migrate and jobs runs skip where
+// does not reach. They are Nomi alone, sqlite and image with their engines
+// as WebAssembly. The postgres, migrate and jobs runs skip where
 // postgres.scratch() cannot start a server. Every case must pass.
 func TestLibModules(t *testing.T) {
 	if testing.Short() {
@@ -35,18 +33,23 @@ func TestLibModules(t *testing.T) {
 	// downloaded.
 	cache := t.TempDir()
 	env := append(buildEnv(cache), noManagedGoEnv(t.TempDir())...)
-	nomi := func(t *testing.T, dir string, args ...string) string {
+	// nomiWith runs nomi with extra variables after env's.
+	nomiWith := func(t *testing.T, extra []string, dir string, args ...string) string {
 		t.Helper()
-		run := runProcess(t, env, dir, "", nomiBin, args...)
+		run := runProcess(t, append(env[:len(env):len(env)], extra...), dir, "", nomiBin, args...)
 		out := run.stdout + run.stderr
 		if run.exit != 0 {
 			t.Fatalf("nomi %v in %s exited %d:\n%s", args, dir, run.exit, out)
 		}
 		return out
 	}
-	passes := func(t *testing.T, dir string, args ...string) {
+	nomi := func(t *testing.T, dir string, args ...string) string {
 		t.Helper()
-		out := termcolor.StripANSI(nomi(t, dir, args...))
+		return nomiWith(t, nil, dir, args...)
+	}
+	passesWith := func(t *testing.T, extra []string, dir string, args ...string) {
+		t.Helper()
+		out := termcolor.StripANSI(nomiWith(t, extra, dir, args...))
 		summary := regexp.MustCompile(`test result: \S+\. (\d+) passed, (\d+) failed(?:, (\d+) blocked)?`).FindStringSubmatch(out)
 		if summary == nil {
 			t.Fatalf("no summary line in `nomi %v`:\n%s", args, out)
@@ -55,6 +58,10 @@ func TestLibModules(t *testing.T) {
 		if passed == 0 || summary[2] != "0" || (summary[3] != "" && summary[3] != "0") {
 			t.Fatalf("`nomi %v` in %s: %s; every case must pass.\n\n%s", args, dir, summary[0], vmCorpusNonPassing(out))
 		}
+	}
+	passes := func(t *testing.T, dir string, args ...string) {
+		t.Helper()
+		passesWith(t, nil, dir, args...)
 	}
 	// A release's prebuilt lib binaries are built from librunners/, whose
 	// main packages are generated from the lib/ modules' bindings.
@@ -97,8 +104,10 @@ func TestLibModules(t *testing.T) {
 			nomi(t, root, "effects", "--check", dir)
 		}
 	})
+	// The driver's localtime test reads the zone the machine is set to: a
+	// zone with daylight saving, whatever the machine running this is set to.
 	t.Run("sqlite", func(t *testing.T) {
-		passes(t, root, "test", filepath.Join("lib", "sql", "sqlite"))
+		passesWith(t, []string{"TZ=America/New_York"}, root, "test", filepath.Join("lib", "sql", "sqlite"))
 	})
 	t.Run("sqlkit", func(t *testing.T) {
 		passes(t, root, "test", filepath.Join("lib", "sql", "sqlkit"))
@@ -114,22 +123,8 @@ func TestLibModules(t *testing.T) {
 	t.Run("markdown", func(t *testing.T) {
 		passes(t, root, "test", filepath.Join("lib", "markdown"))
 	})
-	imageDir := filepath.Join(root, "lib", "image")
 	t.Run("image", func(t *testing.T) {
-		download := exec.Command("go", "mod", "download")
-		download.Dir = imageDir
-		if out, err := download.CombinedOutput(); err != nil {
-			t.Fatalf("go mod download in lib/image: %v\n%s", err, out)
-		}
 		passes(t, root, "test", filepath.Join("lib", "image"))
-	})
-	t.Run("image's Go tests", func(t *testing.T) {
-		cmd := exec.Command("go", "test", "-count=1", "./...")
-		cmd.Dir = imageDir
-		cmd.Env = os.Environ()
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("go test ./... in lib/image: %v\n%s", err, out)
-		}
 	})
 	// The postgres driver's tests run on postgres.scratch()'s throwaway
 	// server, which needs initdb and postgres on PATH and a POSIX shell.

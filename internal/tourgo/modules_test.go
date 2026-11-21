@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/tourgo"
 	"golang.org/x/mod/modfile"
 )
@@ -87,22 +88,22 @@ func TestTourWorkspaceUsesEveryModule(t *testing.T) {
 		if path := modfile.ModulePath(goMod); path != m.Path {
 			t.Errorf("%s/go.mod is module %s; tourgo.Modules says %s", m.Dir, path, m.Path)
 		}
-		// The tour modules its go.mod requires are its Requires, which
+		// The tour modules its nomi.toml names are its Requires, which
 		// Source attaches with it.
-		f, err := modfile.Parse(m.Dir+"/go.mod", goMod, nil)
-		if err != nil {
-			t.Fatal(err)
+		mf, err := modcache.ReadModuleFile(filepath.Join(root, m.Dir))
+		if err != nil || mf == nil {
+			t.Fatalf("%s/nomi.toml: %v", m.Dir, err)
 		}
 		var requires []string
-		for _, r := range f.Require {
+		for _, r := range mf.Requires {
 			for _, other := range tourgo.Modules {
-				if r.Mod.Path == other.Path {
+				if r.Module == other.Path {
 					requires = append(requires, other.Name)
 				}
 			}
 		}
 		if strings.Join(requires, " ") != strings.Join(m.Requires, " ") {
-			t.Errorf("%s/go.mod requires the tour modules %q; tourgo.Modules says %q", m.Dir, requires, m.Requires)
+			t.Errorf("%s/nomi.toml names the tour modules %q; tourgo.Modules says %q", m.Dir, requires, m.Requires)
 		}
 	}
 	if strings.Join(got, " ") != strings.Join(want, " ") {

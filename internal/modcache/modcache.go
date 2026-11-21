@@ -36,8 +36,9 @@ type Dep struct {
 	Nomi bool
 	// Direct is set for a module the project's nomi.toml names.
 	Direct bool
-	// Self is the module's own [module].name, which a tool of the module
-	// names its table in the project's nomi.toml by.
+	// Self is the module's own [module].name, which names it in the
+	// project only when the project's key for it is the same: an effects
+	// list that writes it is told the key (Name).
 	Self string
 	// Names is each name the module's own files import a module by, its
 	// own [module].name (Self) among them, and that module's Name.

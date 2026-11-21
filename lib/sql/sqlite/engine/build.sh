@@ -17,6 +17,10 @@
 #   HAVE_USLEEP=1                the busy handler sleeps in milliseconds, not seconds
 #   SQLITE_DEFAULT_CACHE_SIZE=-16384  a 16 MiB page cache, not 2 MiB: a page
 #                                the cache misses is a call out of the module
+#   HAVE_LOCALTIME_R=1, localtime_r=nomi_localtime_r
+#                                SQLite's local time is shim.c's, over the
+#                                module's local_offset import: WASI's C
+#                                library reads every zone as UTC
 # and, as the Go build of SQLite this module used before enabled them:
 #   SQLITE_ENABLE_COLUMN_METADATA  sqlite/describe reads each column's table
 #   SQLITE_ENABLE_FTS5, SQLITE_ENABLE_RTREE, SQLITE_ENABLE_GEOPOLY,
@@ -68,6 +72,8 @@ zig cc -target wasm32-wasi -mexec-model=reactor -O2 -s \
 	-DSQLITE_DEFAULT_MEMSTATUS=0 \
 	-DHAVE_USLEEP=1 \
 	-DSQLITE_DEFAULT_CACHE_SIZE=-16384 \
+	-DHAVE_LOCALTIME_R=1 \
+	-Dlocaltime_r=nomi_localtime_r \
 	-DSQLITE_ENABLE_COLUMN_METADATA \
 	-DSQLITE_ENABLE_FTS5 \
 	-DSQLITE_ENABLE_RTREE \

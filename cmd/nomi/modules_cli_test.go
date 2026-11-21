@@ -135,14 +135,6 @@ func TestModules_APureNomiDependencyNeedsNoGo(t *testing.T) {
 // at proxy.
 func publishFiles(t *testing.T, proxy, path, version string, files map[string]string) {
 	t.Helper()
-	enc, err := module.EscapePath(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	dir := filepath.Join(proxy, filepath.FromSlash(enc), "@v")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
 	names := make([]string, 0, len(files))
 	for name := range files {
 		names = append(names, name)
@@ -156,17 +148,33 @@ func publishFiles(t *testing.T, proxy, path, version string, files map[string]st
 	if err := modzip.Create(&zipBuf, module.Version{Path: path, Version: version}, zf); err != nil {
 		t.Fatal(err)
 	}
-	list, _ := os.ReadFile(filepath.Join(dir, "list"))
 	goMod := files["go.mod"]
 	if goMod == "" {
 		// The proxy serves a module with no go.mod a synthesized one.
 		goMod = "module " + path + "\n"
 	}
+	publishZip(t, proxy, path, version, goMod, zipBuf.Bytes())
+}
+
+// publishZip writes path@version to the file module proxy at proxy as a
+// proxy serves it: its zip, its go.mod and its info, and the version in
+// its list.
+func publishZip(t *testing.T, proxy, path, version, goMod string, zip []byte) {
+	t.Helper()
+	enc, err := module.EscapePath(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(proxy, filepath.FromSlash(enc), "@v")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	list, _ := os.ReadFile(filepath.Join(dir, "list"))
 	for name, data := range map[string][]byte{
 		"list":            append(list, []byte(version+"\n")...),
 		version + ".info": []byte(`{"Version":"` + version + `","Time":"2026-01-01T00:00:00Z"}`),
 		version + ".mod":  []byte(goMod),
-		version + ".zip":  zipBuf.Bytes(),
+		version + ".zip":  zip,
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
 			t.Fatal(err)

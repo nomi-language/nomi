@@ -1,6 +1,7 @@
 //# SQLite's file layer, which the engine's imports call (engine/shim.c):
 //# the files of one connection, through the `Dir`s its `Place` holds, and
-//# the clock, entropy and sleep, each the std function's own effect. A name
+//# the clock, the machine's time zone, entropy and sleep, each the std
+//# function's own effect. A name
 //# the engine passes is a path under the database's `Dir`, and a temporary
 //# file is one the temporary `Dir` makes, so the layer reaches no file
 //# outside them. A file is a number the engine names it by, and `Files`
@@ -10,6 +11,7 @@
 //# waits for this one as it waits for itself.
 
 import
+    std::calendar.DateTime
     std::channels.{Channel, Receiver, Sender}
     std::duration.Duration
     std::fs.{self, Access, Dir, Kind, LockAttempt, LockMode}
@@ -282,12 +284,28 @@ pub fn imports(files: Files) -> List<Import>
         answering("now", [], [.I64], fn _, _ ->
             [.I64(Instant.as_nanos(Instant.now()) / 1_000_000)]
         end),
+        answering("local_offset", [.I64], [.I32], fn _, args ->
+            case args
+                [.I64(seconds)] -> [.I32(local_offset(seconds))]
+                _               -> []
+            end
+        end),
         // SQLite's progress handler: a statement stops when its task does.
         {
             ..answering("stop", [], [.I32], fn _, _ -> [.I32(0)]),
             stopping: Some([.I32(1)]),
         },
     ]
+end
+
+/// The UTC offset, in seconds, of the zone the machine is set to at
+/// `seconds` since the epoch, which follows its daylight saving; the least
+/// I32 when the machine's zone has no name (`DateTime.local_zone`).
+fn local_offset(seconds: Int) -> Int
+    DateTime.local_zone()
+    |> Result.flat_map(&DateTime.from_instant_in(Instant.from_seconds(seconds), &1))
+    |> Result.map(&Duration.as_seconds(DateTime.offset(&1)))
+    |> Result.with_default(-2_147_483_648)
 end
 
 /// The import `vfs.name`, whose function answers its results; an answer

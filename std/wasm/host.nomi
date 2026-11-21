@@ -75,9 +75,15 @@ pub host fn memory_write(memory: Memory, at: Int, data: Bytes) -> Result<Unit, L
 /// `size` for the memory an import is handed.
 pub host fn memory_size(memory: Memory) -> Result<Int, List<String>>
 
-/// The export `name` of a fresh instance of `module` called once over
-/// `input`, by std::wasm's `run` convention.
-pub host fn run(module: Compiled, name: String, input: Bytes) -> Result<Bytes, List<String>>
+/// The export `name` of a fresh instance of `module`, its memory limited
+/// to `limit` bytes, called once over `input`, by std::wasm's `run`
+/// convention.
+pub host fn run(
+    module: Compiled,
+    name:   String,
+    input:  Bytes,
+    limit:  Int,
+) -> Result<Bytes, List<String>>
 
 /// The export `name` of `instance` called once over `input`, by std::wasm's
 /// `run` convention.

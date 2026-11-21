@@ -397,11 +397,12 @@ pub fn instantiate(
     |> Result.map_err(error_of)
 end
 
-/// The function exported as `name` of a fresh instance of `module`, with no imports
-/// and a memory limit of 256 MiB, called once with `input`, and the bytes
-/// it returns. The instance is dropped after. It acts on nothing, so it is
-/// pure: a typed literal's handler may not call it, since nothing bounds
-/// how long a module runs, but any pure function may.
+/// The function exported as `name` of a fresh instance of `module`, with no imports,
+/// called once with `input`, and the bytes it returns. The instance's memory
+/// may grow to `memory_limit` bytes, as `instantiate`'s may. The instance is
+/// dropped after. It acts on nothing, so it is pure: a typed literal's
+/// handler may not call it, since nothing bounds how long a module runs,
+/// but any pure function may.
 ///
 /// The module meets this convention, which a C or Rust function can:
 ///
@@ -427,8 +428,13 @@ end
 //! assert run(upper, "upper", String.to_bytes("hello, wasm")) == Ok(String.to_bytes("HELLO, WASM"))
 //! assert run(upper, "lower", String.to_bytes("x")) == Err(.NoExport{name: "lower"})
 //
-pub fn run(module: Module, name: String, input: Bytes) -> Result<Bytes, Error>
-    host.run(module.compiled, name, input) |> Result.map_err(error_of)
+pub fn run(
+    module:       Module,
+    name:         String,
+    input:        Bytes,
+    memory_limit: NonNegativeInt = 268_435_456,
+) -> Result<Bytes, Error>
+    host.run(module.compiled, name, input, memory_limit) |> Result.map_err(error_of)
 end
 
 impl Instance

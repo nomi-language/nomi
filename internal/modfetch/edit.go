@@ -433,8 +433,8 @@ func (f *fetcher) resolve(path, query string) (module.Version, string, error) {
 // version is taken only when m.Version is one.
 func (f *fetcher) upgrade(m module.Version) (string, error) {
 	list, err := f.proxyGet(m.Path, "@v/list")
-	if errors.Is(err, errDirect) {
-		v, err := f.goLatest(m.Path)
+	if d := (*directError)(nil); errors.As(err, &d) {
+		v, err := f.goLatest(m.Path, d)
 		if err != nil {
 			return "", err
 		}

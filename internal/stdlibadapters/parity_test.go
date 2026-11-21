@@ -240,6 +240,8 @@ func calendarCases() map[string][]argSet {
 			a(zones[0], rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 100)))),
 		"calendar.zoned_with_zone_raw": sets(
 			a(zones[0], s("Asia/Tokyo")), a(zones[1], s("America/Los_Angeles")), a(zones[0], s("Mars/Olympus"))),
+		// The machine's zone, under the TZ the suite sets.
+		"calendar.local_zone_raw": sets(a()),
 	}
 	var inZone []argSet
 	for _, n := range naives {
@@ -677,6 +679,8 @@ func (p *parity) regex() {
 }
 
 func TestParity_EveryBindingReproducesItsRecordedOutcomes(t *testing.T) {
+	// calendar.local_zone_raw reads the machine's zone, which TZ names.
+	t.Setenv("TZ", "Asia/Tokyo")
 	p := newParity(t)
 	p.run(calendarCases())
 	p.run(randomCases())

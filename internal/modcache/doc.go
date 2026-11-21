@@ -49,9 +49,11 @@
 // its entry under [effects.deps.modules]: the project's key for a module
 // the project names, else the key of the first module that reaches it,
 // with `~2`, `~3` added when that name is taken by another module or by a
-// file or directory at the project's root (rootNames). A dependency's own
-// [module].name (Dep.Self) names only the table its tools read in the
-// project's nomi.toml.
+// file or directory at the project's root (rootNames). A tool of a
+// dependency runs under the project's key for it, and reads its table in
+// the project's nomi.toml by that key (cmd/nomi's `nomi tool`,
+// vmhost.ToolModuleEnv); a dependency's own [module].name (Dep.Self) is
+// only what an effects list that writes it is told to write instead.
 //
 // # The main module
 //

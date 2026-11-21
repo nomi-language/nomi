@@ -233,16 +233,16 @@ func TestManifest_EffectEntryForms(t *testing.T) {
 	}
 }
 
-// A top-level table named for the module itself or a module it needs
-// belongs to that module's tools, which read it under the module's own
-// [module].name, whatever the project names the module; any other is an
-// error.
+// A top-level table named for the module itself, or by the key its
+// [dependencies] gives a module it needs, belongs to that module's tools,
+// which `nomi tool` runs under that name; any other is an error, the
+// dependency's own [module].name among them.
 func TestManifest_ARequiredModulesTableIsItsTools(t *testing.T) {
 	root := t.TempDir()
 	app := filepath.Join(root, "app")
 	kit := filepath.Join(root, "kit")
 	for path, text := range map[string]string{
-		filepath.Join(app, "nomi.toml"): "[module]\nname = \"app\"\n\n[dependencies]\ntools = { dir = \"../kit\" }\n\n[kit.database.main]\ndialect = \"sqlite\"\n\n[app]\nanything = 1\n",
+		filepath.Join(app, "nomi.toml"): "[module]\nname = \"app\"\n\n[dependencies]\ntools = { dir = \"../kit\" }\n\n[tools.database.main]\ndialect = \"sqlite\"\n\n[app]\nanything = 1\n",
 		filepath.Join(kit, "nomi.toml"): "[module]\nname = \"kit\"\n",
 	} {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -255,10 +255,16 @@ func TestManifest_ARequiredModulesTableIsItsTools(t *testing.T) {
 	if _, err := LoadManifest(app); err != nil {
 		t.Fatalf("a required module's table is refused: %v", err)
 	}
-	writeManifestFile(t, app, "nomi.toml", "[module]\nname = \"app\"\n\n[kitt.database.main]\ndialect = \"sqlite\"\n")
-	_, err := LoadManifest(app)
-	want := filepath.Join(app, "nomi.toml") + ":4: nomi.toml has no [kitt] table; its tables are [dependencies], [effects], [i18n], [module], [money]"
-	if err == nil || err.Error() != want {
-		t.Errorf("error: %v\nwant: %s", err, want)
+	for _, c := range []struct{ manifest, want string }{
+		{"[module]\nname = \"app\"\n\n[dependencies]\ntools = { dir = \"../kit\" }\n\n[kit.database.main]\ndialect = \"sqlite\"\n",
+			":7: nomi.toml has no [kit] table; its tables are [dependencies], [effects], [i18n], [module], [money]"},
+		{"[module]\nname = \"app\"\n\n[kitt.database.main]\ndialect = \"sqlite\"\n",
+			":4: nomi.toml has no [kitt] table; its tables are [dependencies], [effects], [i18n], [module], [money]"},
+	} {
+		writeManifestFile(t, app, "nomi.toml", c.manifest)
+		_, err := LoadManifest(app)
+		if want := filepath.Join(app, "nomi.toml") + c.want; err == nil || err.Error() != want {
+			t.Errorf("error: %v\nwant: %s", err, want)
+		}
 	}
 }

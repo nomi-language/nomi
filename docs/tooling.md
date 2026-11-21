@@ -197,6 +197,12 @@ is checked on its own. A failed check of a directory prints `FAIL <file>` for ea
 holds errors, a file the program imports or a phrase catalog, with
 its errors below it, and an error two programs share once.
 
+In a module whose `nomi.toml` has a `[module].path`, `nomi check` also
+fails on a `go.mod` that is missing or is not the one `nomi` writes for
+that path ([`go.mod`](#gomod)), and names the command that writes it:
+``FAIL go.mod: missing: ...; run `nomi fetch` to write it``. It writes
+nothing itself.
+
 A file that does not parse reports every syntax error it holds in one
 run: the first of each declaration, and the first of each statement inside
 a body. A statement after a damaged one is read on its own, so one mistake
@@ -497,10 +503,15 @@ that `nomi run` gives a program, and runs only when someone runs it.
 in the current project's build: its modules at the versions the project
 selects, and the project's `dir` entries, as `go run` of a dependency's
 command does. The tool's own `[dependencies]` say which modules it needs,
-and its `dir` entries are not read. A tool reads its configuration from
-the project's `nomi.toml`, in a table named by the tool module's own
-`[module].name` (`[sqlkit]`). It is how a module ships a code generator, such as sqlkit's `nomi tool
-sqlkit generate` ([Databases](/databases/)), which writes ordinary `.nomi` files a program
+and its `dir` entries are not read. The tool runs with `NOMI_TOOL_MODULE`
+in its `startup.env` set to `<module>`, the name the project gives its
+module. It reads its configuration from the project's `nomi.toml` in the
+table of that name, and code it generates imports the module's files by
+it: a project with `db = { module = ".../sqlkit", ... }` writes
+`[db.database.main]`, runs `nomi tool db generate`, and gets code that
+imports `db::sqlkit` and `db::runtime`. It is how a module ships a code
+generator, such as sqlkit's `nomi tool sqlkit generate`
+([Databases](/databases/)), which writes ordinary `.nomi` files a program
 commits. A generator passes its text through `compiler.format`
 ([std::compiler](/reference/compiler/)) before writing it, so `nomi fmt
 -check` finds the files it writes formatted.
@@ -610,7 +621,8 @@ read a kept program and why not.
 `nomi new <module path> [dir]` starts a module in `dir` (a new directory
 named for the path's last element when left out). It writes a `nomi.toml` whose `name` is that element without a `/vN` suffix, written
 as an identifier (`hello-world` is `hello_world`), whose `path` is the
-module path, with `entry_points = ["main"]`, a `main.nomi` that prints
+module path, with `entry_points = ["main"]`, the `go.mod` `nomi` keeps for
+that path ([`go.mod`](#gomod)), a `main.nomi` that prints
 hello, and an `AGENTS.md` for coding agents that names the commands and
 links the [cheat sheet](https://nomi-lang.org/cheatsheet.md), keeping a
 `main.nomi` or `AGENTS.md` already there. It refuses a directory with a
@@ -625,12 +637,14 @@ it is an error that asks for one. `entry_points` lists the module-relative
 name of every file under the directory with a top-level `fn main` (tools,
 test files, hidden directories and directories with their own `nomi.toml`
 are skipped), or `["main"]` when there is none and there are no tools.
-When the directory holds `.go` files and no `go.mod`, it also writes a
+It also writes the `go.mod` `nomi` keeps ([`go.mod`](#gomod)), except
+when the directory holds `.go` files and no `go.mod`: then it writes a
 `go.mod` with the `module` line and the `go` line of the Go release `nomi`
 pins, which the Go bindings to that code build in
-([Go bindings](#go-bindings)); a directory with a `nomi.toml` and such Go
-code gets only the `go.mod`. It writes no source file, refuses a directory
-that is a project already and needs no `go.mod`, and prints what it wrote.
+([Go bindings](#go-bindings)), and a directory with a `nomi.toml` and such
+Go code gets only that `go.mod`. It writes no source file, refuses a
+directory that is a project already and needs no `go.mod`, and prints what
+it wrote.
 
 ### `nomi.toml`
 
@@ -639,8 +653,9 @@ itself: its name, its module path, its entry points and its dependencies.
 `nomi.lock` beside it locks the versions and hashes of the dependencies
 downloaded for it ([`nomi.lock`](#nomilock)). `nomi` writes both
 (`nomi new`, `nomi init`, `nomi add`, `nomi remove`, `nomi update`,
-`nomi fetch`), and a project commits both. A module needs no `go.mod`; one
-sits only beside Go code that Go bindings build ([Go bindings](#go-bindings)).
+`nomi fetch`), and a project commits both. A module with a
+`[module].path` also has the one-line `go.mod` `nomi` writes for it
+([`go.mod`](#gomod)), so Go's module proxy can serve it.
 
 ```toml
 # nomi.toml
@@ -700,7 +715,7 @@ Every key `nomi.toml` accepts:
 | `[effects.deps]` | `entries_required` | Whether this file must hold an entry for every dependency. A dependency's own nomi.toml needs none. |
 | `[effects.deps.modules]` | a dependency's name, as `[dependencies]` gives it | The effects that dependency's own files may have. |
 
-Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In the `[effects]` tables, whose keys differ by a word, it says what each key holds instead, and a key directly under `[effects]` is an error that names the two tables. The exception is a top-level table named for the module itself or for a module it needs, which belongs to that module's tools. Such a table is named by the tool module's own `[module].name`, which is what the tool reads, whatever key the project's `[dependencies]` gives the module: sqlkit reads `[sqlkit]`.
+Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In the `[effects]` tables, whose keys differ by a word, it says what each key holds instead, and a key directly under `[effects]` is an error that names the two tables. The exception is a top-level table named for the module itself or by a key of its `[dependencies]`, which belongs to that module's tools: `nomi tool` runs them under that name, and they read the table by it ([Tools](#tools-nomi-tool)). A dependency's own `[module].name` names no table unless the project's key for it is the same.
 
 ### Effects lists
 
@@ -825,6 +840,7 @@ These std functions cross into Go and have effects a list names, by the module t
 
 | Module | Functions with effects |
 |---|---|
+| `std::calendar` | `local_zone_raw` |
 | `std::channels` | `after`, `buffered`, `receive_within`, `unbuffered` |
 | `std::compiler` | `check`, `check_project`, `hover`, `run`, `run_file` |
 | `std::context` | `deadline_remaining`, `with_timeout` |
@@ -1228,9 +1244,9 @@ kit = { module = "example.com/kit", version = "v1.2.0", dir = "../kit" }
   missing. Module zips come from `GOPROXY` (default
   `https://proxy.golang.org,direct`) through the module proxy protocol,
   into the Go module cache (`GOMODCACHE`), which the `go` command shares;
-  a module already there is not downloaded again. A module that
-  `GOPROXY`, `GONOPROXY` or `GOPRIVATE` sends `direct` is read from its
-  version control repository by the `go` command.
+  a module already there is not downloaded again. A proxy is an
+  `https://` or `http://` server, or a `file://` directory laid out as
+  one ([Private modules](#private-modules)).
 - **Verification.** Each zip's hash is checked against `nomi.lock`. A
   module `nomi.lock` does not hold is checked against the checksum
   database (`GOSUMDB`, default `sum.golang.org`; `GONOSUMDB`, `GOPRIVATE`
@@ -1241,6 +1257,30 @@ kit = { module = "example.com/kit", version = "v1.2.0", dir = "../kit" }
   An import of a module the project needs and the cache lacks is an error
   whose hint says to run `nomi fetch`.
 
+### Private modules
+
+A private module comes from a module proxy, as a public one does: an
+`https://` server that serves the module proxy protocol, or a `file://`
+directory laid out as one. Name it first in `GOPROXY`
+(`GOPROXY=https://proxy.example.com,https://proxy.golang.org`), and keep
+the checksum database out with `GOPRIVATE` or `GONOSUMDB`. `GOPRIVATE`
+also sends a module `direct`, past every proxy, as it does for Go, so add
+`GONOPROXY=none` to have the proxy serve the modules `GOPRIVATE` names.
+
+A proxy's credentials are the user info of its URL in `GOPROXY`:
+`https://ci:<token>@proxy.example.com`, which `nomi` sends as basic
+authentication. `nomi` reads no `.netrc` and no `GOAUTH`, and an error
+names the URL with the password left out (`https://ci:xxxxx@...`).
+
+`nomi` reads no version control repository itself. A module `GOPROXY`
+sends `direct`, because `GONOPROXY` or `GOPRIVATE` names it or because
+the proxies before `direct` do not have it, is downloaded by the `go`
+command when one is on `PATH`, with its own credentials, and its hash is
+checked against `nomi.lock` like any download's. This holds while Nomi
+still builds Go bindings with the `go` command. With no `go` on `PATH` it
+is an error that names the module, says why it went `direct`, and says
+what to set to serve it from a proxy instead.
+
 ### Distribution
 
 Distribution rides on the Go module proxy: a module pushed with a version
@@ -1250,7 +1290,12 @@ tag to a public repository (GitHub, GitLab, etc.) is served by
 `github.com/owner/shop`, and others add it by that path.
 Several modules may share one repository, each in a subdirectory with its
 own `nomi.toml` and tags prefixed by it (`sqlite/v0.3.0`), as Go lays
-them out.
+them out. A major version from 2 on is its own module path, ending in
+`/v2`, `/v3` and so on, as in Go. The proxy serves a module in a
+subdirectory, or at a `/vN` path, only with a `go.mod` there that names
+it, and that `go.mod` also keeps the subdirectory's files out of the zip
+of the module around it, so each such module commits the `go.mod` `nomi`
+writes ([`go.mod`](#gomod)).
 
 There is no Nomi-specific registry, and none is planned.
 
@@ -1282,6 +1327,31 @@ nomi.lock has no entry for module example.com/greet v0.1.0; run `nomi fetch` to 
 A download whose hash differs from its line fails with `checksum mismatch`
 and a `SECURITY ERROR` that says the module, the proxy or `nomi.lock` has
 been tampered with, and installs nothing.
+
+### `go.mod`
+
+A module whose `nomi.toml` has a `[module].path` has a `go.mod` beside it
+that holds only its module line, which `nomi` writes:
+
+```gomod
+// Generated by nomi from nomi.toml's [module].path. Do not edit.
+module github.com/owner/shop/v2
+```
+
+It is there for Go's module proxy, which reads a module's path from it
+([Distribution](#distribution)); `nomi` reads nothing else from it, and
+the module's dependencies stay in `nomi.toml` and `nomi.lock`. `nomi new`,
+`nomi init`, `nomi add`, `nomi remove`, `nomi update` and `nomi fetch`
+write it when it is missing or says anything else, and so does any
+command that writes `nomi.lock`. `nomi check` fails while it is missing
+or out of date ([Checking](#checking-nomi-check)). The project commits it.
+A module with no `[module].path` gets none.
+
+A `go.mod` that holds any line but `module` and comments (a `go` line, a
+`require`, a `replace`) belongs to Go code the module builds
+([Go bindings](#go-bindings)), and `nomi` leaves it as it is. To hand such
+a file back to `nomi` once the module has no Go, delete it and run `nomi
+fetch`.
 
 ## Running tests
 
@@ -2326,7 +2396,7 @@ once.
 
 ## Go bindings
 
-A program with `gopkg` bindings needs a Go toolchain, unless every binding is a first-party `lib/` module's (the SQLite driver, image) and the `nomi` is a release. Pure-Nomi programs and tests need none.
+A program with `gopkg` bindings needs a Go toolchain. Pure-Nomi programs and tests need none, and no first-party `lib/` module binds Go: the SQLite driver and image carry their engines as WebAssembly.
 
 - A release carries the `lib/` modules' Go side prebuilt, at the commit it was cut at: `nomi-lib`, which `nomi run`, `nomi test` and `nomi check` run such a program in, and `nomi-vm-lib`, which `nomi build` appends it to, for each native platform and `js/wasm`. They ship in a lib archive per platform beside the main one, which `nomi` downloads from its release the first time it needs it unless it is unpacked beside `nomi`, and they must come from the same commit as `nomi`. `nomi add` takes a `lib/` module at that commit, and `nomi update` moves every `lib/` module to it. A project that also has a binding of its own, or a `lib/` module at another commit, builds a wrapper with Go as below; with no Go, the error names the binding or the version, and for a version, that `nomi update` aligns it. `wasip1/wasm` has no prebuilt `lib/` runner.
 - `nomi run`, `nomi check` and `nomi test` compile the bound packages, with Nomi's own Go module, into a wrapper they cache under the user cache directory (`nomi/builds/`, safe to delete). A wrapper is removed once its project is gone or nothing has used it for 14 days, which a command looks for at most once a day. The first run of a project is slower; later runs reuse the wrapper until the project's Go code, its `go.mod` or `nomi` changes, and editing `.nomi` files never rebuilds it. A released or `go install`ed `nomi` compiles against Nomi's module at its own version, which Go fetches; one built from a clone compiles against the clone ([Installing Nomi](install.md)).
@@ -2359,13 +2429,14 @@ Setting `NOMI_DEBUG_LOWERING=1` adds the compiler's own reason to each of these 
 
 These variables change what `nomi` does. Go's own module variables
 (`GOPROXY`, `GONOPROXY`, `GOPRIVATE`, `GOSUMDB`, `GONOSUMDB`,
-`GOMODCACHE`, `GOFLAGS`) work as [Dependencies](#dependencies) and
-[`nomi.lock`](#nomilock) describe,
+`GOMODCACHE`, `GOFLAGS`) work as [Dependencies](#dependencies),
+[Private modules](#private-modules) and [`nomi.lock`](#nomilock) describe,
 and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 
 | Variable | What it does |
 |---|---|
 | `NOMI_ENV` | `nomi test` sets it to `test` unless it is set ([The test environment](#the-test-environment)). Programs read it from `startup.env`. |
+| `NOMI_TOOL_MODULE` | `nomi tool <module> <name>` sets it to `<module>`, the name the project gives the tool's module, which the tool reads its table in `nomi.toml` by and imports the module by in code it generates ([Tools](#tools-nomi-tool)). |
 | `NOMI_COLOR` | `always` (or `1`, `true`, `yes`, `force`) colours diagnostics and test reports even into a pipe; `never` (or `0`, `false`, `no`) never colours them. Otherwise `NO_COLOR` or `TERM=dumb` turns colour off, `CLICOLOR_FORCE` turns it on, and colour goes only to a terminal. |
 | `NOMI_DIAGNOSTICS` | `short` prints each diagnostic as one `path:line:col: message` line, for every command. |
 | `NOMI_ALL_CALLS` | Any value prints every call `[effects]` lists refuse, not the first of each name, as `--all-calls` does ([Effects lists](#effects-lists)). |
