@@ -1208,6 +1208,17 @@ on their own: a test that matches runs all its rows. The ` / ` between a
 group and its test is part of the name, with its spaces, and a pattern
 does not split on it.
 
+`nomi test --reaching <file>:<line>` runs only the tests whose code can run
+the function at that line: the function declared there, or the innermost
+one whose body holds the line, with every instance of a generic one. A
+test reaches it when its body, its group's `boot` or anything they call can
+call it, directly or through an impl a dispatch may choose, which is the
+walk that decides whether a test is unchanged. Each test that runs says
+whether it has effects (`"effects": true` in its JSON record). A line no
+test reaches is an error, `no test reaches <file>:<line>`. Every test file
+under the path is loaded to answer it. A project with Go bindings is not
+searched: its test files fail when the line is in its own tree.
+
 `--run` and `--line` both narrow: `--line 12 --run sqlite` runs the test
 on line 12 for the sqlite row only. A file in which the pattern selects
 no test is not loaded. The count, the summary line and the exit status
@@ -1396,9 +1407,10 @@ summary record comes last:
   a test that did not run, and for one that ran, why: `new` (no stored
   pass), `changed` (its code or settings differ), `moved` (an assertion
   whose failure is a value moved), `effects` (it has effects) or `all`
-  (`--all`). The summary then counts the unchanged cases, which `passed`
-  includes, as `unchanged`. Both are omitted when no cache was used or
-  nothing was unchanged.
+  (`--all`), and `effects` set to `true` for a test whose code can have
+  effects, as `--reaching` records carry it too. The summary then counts
+  the unchanged cases, which `passed` includes, as `unchanged`. These are
+  omitted when no cache was used or nothing was unchanged.
 
 In json mode stdout carries only records: a test's output is in its record.
 The exit status is the same as in text mode: nonzero when a test file fails
@@ -2413,7 +2425,8 @@ arguments is read from there.
 | `definition` | `file`, `line`, `col` | The `locations` the name there is declared at. |
 | `references` | `file`, `line`, `col` | Every use of the name there, its declaration included. |
 | `search_std` | `query`, `limit` | The standard library's public functions that match, each as a program calls it (`String.split`), with its signature and first doc paragraph. |
-| `run_tests` | `path`, `line` | `nomi test --format json`'s records: `tests` and `summary`, plus `ok`. |
+| `run_tests` | `path`, `line`, `all`, `changed`, `unchanged` | `nomi test --format json`'s records, with `all` and `changed` as `--all` and `--changed`: `tests` that ran or failed, each with `decided` and `pure`, `unchanged_tests`, the count of tests a stored pass answered (listed in `tests` too with `unchanged`), `files` that failed to load, `summary` with `ran`, the cases that ran, plus `ok`. |
+| `tests_reaching` | `file`, `line`, `path`, `all`, `changed` | The tests under `path` (the working directory by default) whose code can run the function at that line, as `nomi test --reaching` finds and runs them: each with its file, line, name, outcome, `decided` and `pure`, then `summary` and `ok`. |
 | `format` | `source` or `file` | The formatted text and whether it changed. It never writes the file. |
 | `explain` | `code` | What a diagnostic's `code` means and how to fix it; with no code, the codes. |
 
@@ -2434,9 +2447,14 @@ for, so `List<T> -> Int` finds `Iter.count` though it returns a
 through an impl or a refinement's base. Any other query matches names and
 the text of doc comments.
 
-`check` and `run_tests` run `nomi check` and `nomi test` as child processes
-of the same `nomi`, and download the modules a project needs as those
-commands do. The other tools run in process: the language server's
+A test is `pure` when its result depends on its code alone ([Unchanged
+tests](#unchanged-tests)), so after an edit that leaves its code as it was,
+it passes as it did. A large suite answers mostly `unchanged_tests`, such
+as 3 tests in `tests` and 4,213 unchanged, since an edit reaches few tests.
+
+`check`, `run_tests` and `tests_reaching` run `nomi check` and `nomi test`
+as child processes of the same `nomi`, and download the modules a project
+needs as those commands do. The other tools run in process: the language server's
 analysis for positions, which reads each file from the disk when a tool
 names it, and the formatter.
 

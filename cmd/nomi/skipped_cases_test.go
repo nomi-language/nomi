@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"hash/fnv"
 	"io/fs"
+	"maps"
 	"math/rand"
 	"os"
 	"path/filepath"
@@ -817,6 +818,55 @@ func TestTestCommand_UnchangedTestsDoNotRun(t *testing.T) {
 	got := runNomiIn(t, dir, cache, "test", "--all", "--changed", "t_test.nomi")
 	if got.exit == 0 || !strings.Contains(got.stderr, "--all and --changed cannot be used together") {
 		t.Fatalf("`nomi test --all --changed` printed\n%s\nwant it refused", got)
+	}
+}
+
+// TestTestCommand_ReachingRunsTheTestsThatReachAFunction runs `nomi test
+// --reaching`: a line of a function, its declaration's or its body's,
+// runs the tests whose code can call it and no other, the JSON records say
+// which has effects, and a line no function holds is an error that names
+// it, as `--run` matching nothing is.
+func TestTestCommand_ReachingRunsTheTestsThatReachAFunction(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs nomi; -short")
+	}
+	dir := t.TempDir()
+	cache := newCacheDir(t)
+	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[module]\nname = \"reach\"\n")
+	mustWrite(t, filepath.Join(dir, "shapes.nomi"), "pub fn sides() -> Int\n    4\nend\n\npub fn corners() -> Int\n    sides()\nend\n\npub fn edges() -> Int\n    12\nend\n")
+	mustWrite(t, filepath.Join(dir, "shapes_test.nomi"), "import\n    std::io\n    shapes\nend\n\n"+
+		"test \"sides\"\n    assert shapes.sides() == 4\nend\n\n"+
+		"test \"corners\"\n    assert shapes.corners() == 4\nend\n\n"+
+		"test \"edges\"\n    assert shapes.edges() == 12\nend\n\n"+
+		"test \"prints\"\n    io.print(\"${shapes.corners()}\")\n    assert True\nend\n")
+	for _, at := range []string{"shapes.nomi:1", "shapes.nomi:2"} {
+		got := runNomiIn(t, dir, cache, "test", "--reaching", at, "--format", "json")
+		run := map[string]skipRecord{}
+		var effects []string
+		for _, line := range strings.Split(strings.TrimSpace(got.stdout), "\n") {
+			var r struct {
+				skipRecord
+				Effects bool `json:"effects"`
+			}
+			if err := json.Unmarshal([]byte(line), &r); err != nil {
+				t.Fatalf("a record of `nomi test --reaching %s` does not read: %v\n%s", at, err, line)
+			}
+			if r.Type == "test" {
+				_, name, _ := strings.Cut(r.Name, " :: ")
+				run[name] = r.skipRecord
+				if r.Effects {
+					effects = append(effects, name)
+				}
+			}
+		}
+		names := slices.Sorted(maps.Keys(run))
+		if got.exit != 0 || !slices.Equal(names, []string{"corners", "prints", "sides"}) || !slices.Equal(effects, []string{"prints"}) {
+			t.Fatalf("`nomi test --reaching %s` ran %v, with effects %v (exit %d), want corners, prints and sides, prints with effects\n%s", at, names, effects, got.exit, got)
+		}
+	}
+	got := runNomiIn(t, dir, cache, "test", "--reaching", "nomi.toml:1")
+	if got.exit == 0 || !strings.Contains(got.stderr, "no test reaches nomi.toml:1") {
+		t.Fatalf("`nomi test --reaching nomi.toml:1` printed\n%s\nwant it refused, naming the line", got)
 	}
 }
 

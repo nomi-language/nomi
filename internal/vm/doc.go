@@ -368,7 +368,9 @@
 // (ir.BodySum) and the lines of its assertions whose failure the program
 // reads as a value. vmhost's stored passes fingerprint a case by its parts.
 // Since the walk is a superset of what a run enters, a part a run could
-// enter is never missing.
+// enter is never missing. `nomi test --reaching` selects by the same walk:
+// [FuncsAt] names the functions a source line is in and
+// [CaseReach.Reaches] whether a case's walk reached one.
 //
 // # Effects
 //

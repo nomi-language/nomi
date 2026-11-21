@@ -447,7 +447,10 @@
 // when the walk reaches them, so one that comes, goes or changes moves the
 // fingerprint. A body with no linkage name (the case's, a lambda, a cell's
 // initializer) is keyed by its name and file, and a lambda's code is in
-// the sum of each function that makes it too.
+// the sum of each function that makes it too. The same walk selects the
+// cases `nomi test --reaching` runs (Program.SelectReaching): those whose
+// walk reached a function a source line is in (vm.FuncsAt). Such a run
+// loads every file.
 //
 // When a case passes, Test stores its fingerprint, its parts, the cases it
 // counted and whether it has effects, in a record of kind "passes" beside

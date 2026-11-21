@@ -44,10 +44,12 @@ const usage = `usage:
   nomi <file> [args]                    the same as nomi run, for a file that ends in
                                         .nomi or starts with #!; with a first line of
                                         #!/usr/bin/env nomi it runs as an executable script
-  nomi test [path] [--line N] [--run <regexp>] [--format text|json] [--timeout <duration>] [--all | --changed] [--watch]
+  nomi test [path] [--line N] [--run <regexp>] [--reaching <file>:<line>] [--format text|json] [--timeout <duration>] [--all | --changed] [--watch]
                                         run test files on the VM; --run runs only the
                                         cases whose names (as the report prints them,
-                                        after "file :: ") the regexp matches; --watch runs them
+                                        after "file :: ") the regexp matches; --reaching
+                                        only those whose code can run the function at
+                                        that line; --watch runs them
                                         again whenever a .nomi file under path, or a
                                         file the tests load, changes; a case that runs
                                         longer than --timeout (default 10s, 0 for none)
@@ -578,7 +580,7 @@ func runTest(args []string) error {
 
 func isStdlibTestPath(path string) bool { return vmcmd.IsStdlibPath(path) }
 
-const testUsage = "usage: nomi test [path] [--line N] [--run <regexp>] [--format text|json] [--timeout <duration>] [--all | --changed] [--watch]"
+const testUsage = "usage: nomi test [path] [--line N] [--run <regexp>] [--reaching <file>:<line>] [--format text|json] [--timeout <duration>] [--all | --changed] [--watch]"
 
 // testArgs is `nomi test`'s parsed command line. Flags may appear in any order
 // around the path.
@@ -594,6 +596,9 @@ type testArgs struct {
 	// runs is --all or --changed: which cases a stored pass answers
 	// (vmhost.RunPolicy).
 	runs vmhost.RunPolicy
+	// reaching is --reaching <file>:<line>: only the cases whose code
+	// reaches the function there run (vmcmd.Tester.Reaching).
+	reaching *vmhost.TestLocation
 }
 
 func parseTestArgs(args []string) (testArgs, error) {
@@ -629,6 +634,22 @@ func parseTestArgs(args []string) (testArgs, error) {
 			parsed.opts.Run = re
 		case arg == "--watch":
 			parsed.watch = true
+		case arg == "--reaching" || strings.HasPrefix(arg, "--reaching="):
+			value, inline := strings.CutPrefix(arg, "--reaching=")
+			if !inline {
+				i++
+				if i >= len(args) {
+					return usage()
+				}
+				value = args[i]
+			}
+			file, lineText, _ := strings.Cut(value, ":")
+			line, err := strconv.Atoi(lineText)
+			abs, absErr := filepath.Abs(file)
+			if file == "" || err != nil || line <= 0 || absErr != nil {
+				return testArgs{}, fmt.Errorf("nomi test: invalid --reaching %q: want <file>:<line>", value)
+			}
+			parsed.reaching = &vmhost.TestLocation{File: abs, Line: line}
 		case arg == "--all" || arg == "--changed":
 			runs := vmhost.RunAll
 			if arg == "--changed" {

@@ -350,7 +350,7 @@ func unchangedCases(path string, rec passesRecord, image [32]byte, opts TestOpti
 			return nil, name + " has effects"
 		}
 		results[i] = CaseResult{Name: name, Line: tc.Line, EndLine: tc.LastLine(),
-			Cases: pass.count.Cases, Subtests: pass.count.Subtests, Decided: rt.DecidedUnchanged}
+			Cases: pass.count.Cases, Subtests: pass.count.Subtests, Decided: rt.DecidedUnchanged, Effects: !pass.pure}
 	}
 	return results, ""
 }
