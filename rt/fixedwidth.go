@@ -14,7 +14,7 @@ import (
 // machine word.
 
 // low32Of is n's low 32 bits.
-func low32Of(n Int) uint32 { return uint32(Wrap64(n.Value())) }
+func low32Of(n Int) uint32 { return uint32(n.Low64()) }
 
 // rotation is k taken modulo width, for a left rotation: a negative k
 // rotates right. A k past int64's range is reduced exactly.

@@ -97,10 +97,10 @@ type rtFuncsSuite struct {
 	covered map[string]int
 	golden  map[string]string
 	lines   []string
-	// parts is the adapters' parts forms, each held to its adapter's
-	// answer (sameParts); partsChecked counts the argument sets.
-	parts        map[string]hostadapt.PartsFunc
-	partsChecked int
+	// regs is the adapters' register forms, each held to its adapter's
+	// answer (sameRegs); regsChecked counts the argument sets.
+	regs        map[string]hostadapt.Regs
+	regsChecked int
 
 	calls, values, faults, panics, refusals, fastRecords int
 }
@@ -118,7 +118,7 @@ func newRtFuncsSuite(t *testing.T) *rtFuncsSuite {
 	if p.table, err = Bind(env); err != nil {
 		t.Fatalf("Bind: %v", err)
 	}
-	p.parts = partsTable(t)
+	p.regs = regsTable(t)
 	for _, spec := range Specs() {
 		if spec.Kind == rt.KindStruct || spec.Kind == rt.KindDistinct {
 			d, err := env.Desc(spec)
@@ -235,10 +235,10 @@ func (p *rtFuncsSuite) check(key string, c hostCase) {
 			p.values++
 		}
 	}
-	if sameParts(p.t, line, p.parts[key], whole, func(fn hostadapt.PartsFunc) (rt.Value, bool, error) {
-		return fn(fr, rtArgs)
-	}, c.shapeOnly) {
-		p.partsChecked++
+	if sameRegs(p.t, line, p.regs[key], whole, func(s *hostadapt.Slots) (bool, error) {
+		return p.regs[key].Fn(fr, s)
+	}, rtArgs, c.shapeOnly) {
+		p.regsChecked++
 	}
 	p.lines = append(p.lines, strconv.Quote(line)+"\t"+strconv.Quote(first))
 	p.covered[key]++
@@ -713,8 +713,8 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	if len(p.lines) != len(p.golden) {
 		t.Errorf("%d argument sets ran and %s records %d", len(p.lines), hostGoldenPath, len(p.golden))
 	}
-	if p.partsChecked == 0 {
-		t.Errorf("no argument set reached a parts form; the comparison has stopped reaching them")
+	if p.regsChecked == 0 {
+		t.Errorf("no argument set reached a register form; the comparison has stopped reaching them")
 	}
 
 	// The rows that joined the table after the hand-written hosts were deleted

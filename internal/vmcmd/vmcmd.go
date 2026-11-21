@@ -10,6 +10,7 @@
 package vmcmd
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io"
@@ -147,6 +148,11 @@ type Tester struct {
 	// the artifact cache does not hold, an FFI project's and a stdlib
 	// module's, runs every case.
 	Runs vmhost.RunPolicy
+	// Reaching, when set, runs only the cases whose code reaches the
+	// function there (vmhost.Program.SelectReaching): `--reaching`. A file
+	// is then always loaded, and an FFI project's file fails, since its
+	// wrapper selects by name and line only.
+	Reaching *vmhost.TestLocation
 
 	ffi map[string]*ffirun.Result
 }
@@ -172,6 +178,13 @@ func (t *Tester) File(file string, opts vmhost.TestOptions) int {
 	// A file kept in the artifact cache is tested without its files being
 	// checked or lowered again (Run's reason).
 	cache := vmhost.OpenCache(file)
+	// A file whose every selected case a stored pass of the kept program
+	// answers is not loaded at all.
+	if n, ok := t.counted(func() bool {
+		return t.Reaching == nil && cache.TestUnchanged(t.Rep, file, opts, label, t.Runs, t.Timeout, loadOpts...)
+	}); ok {
+		return n
+	}
 	if p, ok := cache.Program(loadOpts...); ok {
 		p.UseStoredPasses(cache, t.Runs)
 		return t.test(p, file, opts, label)
@@ -194,6 +207,15 @@ func (t *Tester) File(file string, opts vmhost.TestOptions) int {
 			return 0
 		}
 		t.ffi[cacheKey] = res
+	}
+	if !res.FastPath && t.Reaching != nil {
+		// The wrapper selects by name and line only. A line outside the
+		// project's tree is one its tests can reach only through a
+		// dependency, which is not searched.
+		if root, _ := filepath.Abs(cmp.Or(goRoot, fileDir)); within(root, t.Reaching.File) {
+			t.Rep.FailFile(file, fmt.Errorf("--reaching selects no test in a project with Go bindings, whose tests run in its wrapper"))
+		}
+		return 0
 	}
 	if !res.FastPath {
 		// The wrapper's stdout is its report, so it goes where Rep writes;
@@ -236,12 +258,33 @@ func (t *Tester) loadOptions() []vmhost.Option {
 }
 
 func (t *Tester) test(p *vmhost.Program, file string, opts vmhost.TestOptions, label func(string) string) int {
+	n, _ := t.counted(func() bool {
+		p.SetTestTimeout(t.Timeout, vmhost.TestTimeoutHint)
+		if t.Reaching != nil {
+			p.SelectReaching(*t.Reaching)
+		}
+		p.Test(t.Out, t.Rep, file, opts, label)
+		return true
+	})
+	return n
+}
+
+// counted runs report, which reports a file's cases into t.Rep when it
+// answers true, and answers how many cases it reported.
+func (t *Tester) counted(report func() bool) (int, bool) {
 	passed, failed := t.Rep.Counts()
 	blocked := t.Rep.BlockedCount()
-	p.SetTestTimeout(t.Timeout, vmhost.TestTimeoutHint)
-	p.Test(t.Out, t.Rep, file, opts, label)
+	if !report() {
+		return 0, false
+	}
 	passed2, failed2 := t.Rep.Counts()
-	return passed2 - passed + failed2 - failed + t.Rep.BlockedCount() - blocked
+	return passed2 - passed + failed2 - failed + t.Rep.BlockedCount() - blocked, true
+}
+
+// within reports whether path is dir or under it.
+func within(dir, path string) bool {
+	rel, err := filepath.Rel(dir, path)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 // IsStdlibPath reports whether path is inside the stdlib's source directory.
@@ -264,9 +307,5 @@ func IsStdlibPath(path string) bool {
 	if realStd, err := filepath.EvalSymlinks(absStd); err == nil {
 		absStd = realStd
 	}
-	rel, err := filepath.Rel(absStd, absPath)
-	if err != nil {
-		return false
-	}
-	return rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+	return within(absStd, absPath)
 }

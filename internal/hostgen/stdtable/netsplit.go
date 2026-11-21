@@ -85,7 +85,7 @@ func splitNetwork(src []byte) (Files, error) {
 			return nil, fmt.Errorf("stdtable: a declaration other than an adapter method calls %s at %s", netAlias, fset.Position(d.Pos()))
 		}
 		moved = append(moved, d)
-		if !isPartsForm(fd) {
+		if !isRegForm(fd) {
 			movedFns[fd.Name.Name] = true
 		}
 	}
@@ -322,7 +322,14 @@ func stubFile(fset *token.FileSet, header, pkg string, moved []ast.Decl) ([]byte
 	var out bytes.Buffer
 	out.WriteString("//go:build " + NetworkTag + "\n\n")
 	out.WriteString(header)
-	out.WriteString("\npackage " + pkg + "\n\nimport (\n\t\"errors\"\n\n\t\"github.com/nomi-language/nomi/rt\"\n)\n\n")
+	// A register form's stub names hostadapt.Slots.
+	hostadapt := ""
+	for _, d := range moved {
+		if isRegForm(d.(*ast.FuncDecl)) {
+			hostadapt = "\t\"github.com/nomi-language/nomi/hostadapt\"\n"
+		}
+	}
+	out.WriteString("\npackage " + pkg + "\n\nimport (\n\t\"errors\"\n\n" + hostadapt + "\t\"github.com/nomi-language/nomi/rt\"\n)\n\n")
 	out.WriteString("// errNoNetwork is every network crossing's answer in a runner built\n" +
 		"// with the " + NetworkTag + " tag. `nomi build` gives a program that reaches one\n" +
 		"// the runner with the network, so a program meets this only on a\n" +
@@ -338,8 +345,8 @@ func stubFile(fset *token.FileSet, header, pkg string, moved []ast.Decl) ([]byte
 			return nil, err
 		}
 		fail := "nil"
-		if isPartsForm(fd) {
-			fail = "nil, false"
+		if isRegForm(fd) {
+			fail = "false"
 		}
 		fmt.Fprintf(&out, "\n%s {\n\treturn %s, errNoNetwork\n}\n", sig.String(), fail)
 	}
@@ -350,10 +357,13 @@ func stubFile(fset *token.FileSet, header, pkg string, moved []ast.Decl) ([]byte
 	return formatted, nil
 }
 
-// isPartsForm reports whether fd is an adapter's parts form
-// (hostadapt.PartsFunc), which answers three results where the adapter
-// answers two. Bind hands it to Env.AddParts rather than naming it in its
-// table.
-func isPartsForm(fd *ast.FuncDecl) bool {
-	return fd.Type.Results != nil && fd.Type.Results.NumFields() == 3
+// isRegForm reports whether fd is an adapter's register form
+// (hostadapt.RegFunc), which answers a bool where the adapter answers an
+// rt.Value. Bind hands it to Env.AddRegs rather than naming it in its table.
+func isRegForm(fd *ast.FuncDecl) bool {
+	if fd.Type.Results == nil || len(fd.Type.Results.List) == 0 {
+		return false
+	}
+	id, ok := fd.Type.Results.List[0].Type.(*ast.Ident)
+	return ok && id.Name == "bool"
 }

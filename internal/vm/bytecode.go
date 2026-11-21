@@ -117,9 +117,9 @@ const (
 	opFail          // idx                a compile-time refusal, raised on arrival
 	// A Maybe a crossing answers and its uses only take apart, held as a tag
 	// and a payload in registers instead of a record (maybefuse.go).
-	opHostM // idx | tag          the crossing: payload (or None) to its ref register, 1 or 0 to tag
+	opHostM // idx | tag          the crossing: payload to its register (None to the ref register), 1 or 0 to tag
 	opTagIs // dst | tag | want   the variant test: tag == want
-	opProjM // dstT | ref | tag | idx  the payload read; the handler for a None
+	opProjM // dstT | srcT | tag | idx the payload read; the handler for a None
 	opTryM  // tag | idx          `?`: nothing for a Some, the handler for a None
 	opProjS // dstT | subj(ref) | i | idx  a tuple's component i, straight from its slot
 	opRetP  // srcT               a split tuple's return, in parts (tuplesplit.go)
@@ -1057,18 +1057,19 @@ func (cp *compiler) match(n *ir.Match) bool {
 // dispatched, indirect, crossing into Go, unresolved, or one whose arguments
 // change bank — runs through the handler over boxed operands.
 func (cp *compiler) call(n *ir.Call) bool {
-	if n.Form() == ir.CalleeDirect && n.Crosses() {
-		return cp.hostCall(n)
-	}
 	if n.Form() != ir.CalleeDirect {
 		return false
+	}
+	if n.Crosses() {
+		return cp.hostCall(n)
+	}
+	if cp.hostCall(n) {
+		// A call of a function whose whole body is one crossing.
+		return true
 	}
 	callee, err := cp.m.resolveFunc(n.Callee(), cp.c.fn.Name())
 	if err != nil {
 		return false
-	}
-	if cp.forwardedHostCall(n, callee) {
-		return true
 	}
 	banks := paramBanks(callee)
 	if len(banks) != n.NumArgs() {
@@ -1115,10 +1116,15 @@ type hostCall struct {
 	name string
 	args []ir.Temp
 	dst  ir.Temp
-	// fast is an opHostM crossing's fast path (maybefuse.go), and parts the
-	// adapter's parts form it calls for fastParts.
-	fast  fastMaybe
-	parts hostadapt.PartsFunc
+	// fast is an opHostM crossing's fast path (maybefuse.go).
+	fast fastMaybe
+	// regs is the adapter's register form the crossing runs through, its
+	// operands and its answer in registers (hostSlots), or nil for one
+	// that runs the adapter over boxed values.
+	regs *hostadapt.Regs
+	// direct says every operand's register holds it as its slot does
+	// (compiler.directSlots).
+	direct bool
 	// inPlace is the in-place form of a crossing that may write its owned
 	// receiver (inplace.go), which runs when the activation owns the
 	// parameters in need; nil for any other crossing.
@@ -1128,11 +1134,16 @@ type hostCall struct {
 
 // hostCall compiles a crossing into opHost, which calls what the crossing
 // lands on with no lookup: the intrinsic of its name, else the bound adapter
-// that answers it. A name neither answers runs through the handler, which
-// reports it.
+// that answers it. n is the crossing, or a call of a function whose whole
+// body is one (hostSite). A name neither answers runs through the handler,
+// which reports it.
 func (cp *compiler) hostCall(n *ir.Call) bool {
-	name := n.Callee().Name()
-	h := hostCall{call: n, name: name, dst: n.Dst()}
+	site, args, ok := cp.hostSite(n)
+	if !ok {
+		return false
+	}
+	name := site.Callee().Name()
+	h := hostCall{call: site, name: name, args: args, dst: n.Dst()}
 	if h.intr = cp.m.hosts[name].fn; h.intr == nil {
 		fn, err := cp.m.adapter(name)
 		if err != nil || fn == nil {
@@ -1140,37 +1151,55 @@ func (cp *compiler) hostCall(n *ir.Call) bool {
 		}
 		h.fn = fn
 	}
-	h.args = make([]ir.Temp, n.NumArgs())
-	for i := range h.args {
-		h.args[i] = n.Arg(i)
-	}
 	if need, takes := cp.takes[n]; takes && h.intr != nil {
 		h.inPlace, h.need = inPlaceHost(name), need
+	}
+	if h.intr == nil {
+		cp.bindRegs(&h, false)
 	}
 	cp.c.hostCalls = append(cp.c.hostCalls, h)
 	cp.emit(cp.op(opHost, uint32(len(cp.c.hostCalls)-1)))
 	return true
 }
 
-// forwardedHostCall compiles a call to a function whose whole body is one
-// crossing over its own parameters, returned as it is, into that crossing
-// at the call site: opHost reading the caller's arguments, with no
-// activation for the callee. `String.split<String>`'s instance is one: its
-// body is `M.split_in(separator, s)`, String's host fn with the parameters
-// swapped. Without it each such call costs an activation and two more
-// instructions than the crossing it forwards to. A fault the crossing raises
-// is reported at the call.
+// hostSite is the crossing call n compiles to and the caller's operands it
+// reads: n itself when it crosses, or the one crossing the whole body of
+// the function n calls is.
+//
+// Such a body is one crossing over the function's own parameters, returned
+// as it is, and the call compiles into that crossing at the call site:
+// opHost reading the caller's arguments, with no activation for the callee.
+// `String.split<String>`'s instance is one: its body is `M.split_in(separator,
+// s)`, String's host fn with the parameters swapped, and so is
+// `Bytes.index_of`, over its private `index_of_from`. Without it each such
+// call costs an activation and two more instructions than the crossing it
+// forwards to. A fault the crossing raises is reported at the call. The
+// crossing must land on an adapter, not an intrinsic.
 //
 // A tail call in a function with deferred calls keeps its transfer, since the
 // transfer runs those calls before the callee and the crossing would run
 // them after.
-func (cp *compiler) forwardedHostCall(n *ir.Call, callee *ir.Func) bool {
+func (cp *compiler) hostSite(n *ir.Call) (*ir.Call, []ir.Temp, bool) {
+	if n.Form() != ir.CalleeDirect {
+		return nil, nil, false
+	}
+	if n.Crosses() {
+		args := make([]ir.Temp, n.NumArgs())
+		for i := range args {
+			args[i] = n.Arg(i)
+		}
+		return n, args, true
+	}
 	if cp.c.tails[n] && funcDefers(cp.c.fn) {
-		return false
+		return nil, nil, false
+	}
+	callee, err := cp.m.resolveFunc(n.Callee(), cp.c.fn.Name())
+	if err != nil {
+		return nil, nil, false
 	}
 	blocks := callee.Blocks()
 	if len(blocks) != 1 || len(callee.Params()) != n.NumArgs() {
-		return false
+		return nil, nil, false
 	}
 	// param is the caller's argument each of the callee's temporaries holds:
 	// a parameter's own, or a local read of a parameter.
@@ -1190,47 +1219,40 @@ func (cp *compiler) forwardedHostCall(n *ir.Call, callee *ir.Func) bool {
 		case *ir.Ref:
 			arg, isParam := bySym[x.Sym()]
 			if inner != nil || x.Kind() != ir.RefLocal || !isParam {
-				return false
+				return nil, nil, false
 			}
 			param[x.Dst()] = arg
 		case *ir.Call:
 			if inner != nil || x.Form() != ir.CalleeDirect || !x.Crosses() {
-				return false
+				return nil, nil, false
 			}
 			inner = x
 			result[x.Dst()] = true
 		case *ir.Copy:
 			if !result[x.Src()] {
-				return false
+				return nil, nil, false
 			}
 			result[x.Dst()] = true
 		default:
-			return false
+			return nil, nil, false
 		}
 	}
 	ret, isRet := blocks[0].Term().(*ir.Return)
 	if inner == nil || !isRet || ret.Ctl() != ir.CtlNone || !ret.HasVal() || !result[ret.Val()] {
-		return false
+		return nil, nil, false
 	}
-	name := inner.Callee().Name()
-	if cp.m.hosts[name].fn != nil {
-		return false
-	}
-	fn, err := cp.m.adapter(name)
-	if err != nil || fn == nil {
-		return false
+	if cp.m.hosts[inner.Callee().Name()].fn != nil {
+		return nil, nil, false
 	}
 	args := make([]ir.Temp, inner.NumArgs())
 	for i := range args {
 		arg, isParam := param[inner.Arg(i)]
 		if !isParam {
-			return false
+			return nil, nil, false
 		}
 		args[i] = arg
 	}
-	cp.c.hostCalls = append(cp.c.hostCalls, hostCall{call: inner, fn: fn, name: name, args: args, dst: n.Dst()})
-	cp.emit(cp.op(opHost, uint32(len(cp.c.hostCalls)-1)))
-	return true
+	return inner, args, true
 }
 
 // funcDefers reports whether f registers a deferred call anywhere.
