@@ -12,7 +12,8 @@ package irbuild
 //     derived struct's, enum's or distinct's), compared as shapeEquality
 //     says;
 //   - by an impl the machine computes natively (machineImpls: Int's,
-//     Float's, String's and Bool's), one ir.Compare of the scalar;
+//     Float's, String's, Bool's and Decimal's), one ir.Compare of the
+//     scalar or the Decimal;
 //   - by any other impl, a call of the one the record names: the
 //     program's (equatableImplCall), or std's own (recordedCallPlan).
 //
@@ -53,7 +54,7 @@ func (bl *irScalarBuilder) equality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.
 	switch {
 	case form == analysis.OperatorDispatched && irHeldKind(k):
 		return bl.equalityCompare(t, op, ir.ValIface, lhs, rhs), true
-	case machine == routeNative && irScalarLeafKind(k):
+	case machine == routeNative && (irScalarLeafKind(k) || isDecimalKind(k)):
 		return bl.equalityCompare(t, op, irParamShape(k), lhs, rhs), true
 	case form == analysis.OperatorStructural || machine != routeUnset:
 		// By shape, and an impl the machine computes natively over a value

@@ -237,6 +237,7 @@ var machineCases = []machineCase{
 	{stdRow("std/lists", "List", "Add<List<T>, List<T>>", "add"), "List<Int>", "List.add", []string{"[]", "[1]", "[2, 3]"}},
 	{stdRow("std/maps", "Map", "Equatable", "equal"), "Map<String, Int>", "Map.equal", []string{`{}`, `{"a" => 1}`, `{"a" => 2}`}},
 	{stdRow("std/bytes", "Bytes", "Equatable", "equal"), "Bytes", "Bytes.equal", []string{`String.to_bytes("a")`, `String.to_bytes("b")`}},
+	{stdRow("std/decimal", "Decimal", "Equatable", "equal"), "Decimal", "Decimal.equal", []string{"1.5d", "1.50d", "-1.5d", "0d", "0.000d", "2d"}},
 	{machineImpl{derived: derivedImpl{"Equatable", derivedStruct}}, "Spot", "Spot.equal",
 		[]string{
 			"Spot{name: Name{text: \"a\"}, at: 1.0, cost: 1.5d, tag: Tag.Plain}",
@@ -481,11 +482,13 @@ var uncalledMachineRows = map[machineImpl]string{
 }
 
 // machineCaseRows are the rows of machineImpls the machine computes
-// whose impl has a body other than its own operator: the rows whose
-// equivalence with the machine's operation is a claim to test.
+// whose impl has a body other than its own operator, or is a `host fn` a
+// host table binds: the rows whose equivalence with the machine's
+// operation is a claim to test.
 func machineCaseRows(t *testing.T) []machineImpl {
 	impls := stdMachineImpls(t)
 	fns := machineFunctions()
+	g := &gen{std: stdlibLowering()}
 	var rows []machineImpl
 	for row, route := range machineImpls {
 		if !machineComputed(route) {
@@ -495,9 +498,15 @@ func machineCaseRows(t *testing.T) []machineImpl {
 			rows = append(rows, row)
 			continue
 		}
-		fd, isFn := impls[row.std].(*ast.FuncDef)
-		if isFn && !selfOperatorBody(fd, fns[[2]string{rowIface(row), row.std.Name}]) {
-			rows = append(rows, row)
+		switch d := impls[row.std].(type) {
+		case *ast.FuncDef:
+			if !selfOperatorBody(d, fns[[2]string{rowIface(row), row.std.Name}]) {
+				rows = append(rows, row)
+			}
+		case *ast.ExternFunc:
+			if f := g.stdFuncByID(row.std); f != nil && f.lowerable() {
+				rows = append(rows, row)
+			}
 		}
 	}
 	return rows
@@ -510,7 +519,8 @@ func machineCaseRows(t *testing.T) []machineImpl {
 // its own (Int's compare, Unit's equal, List's `+`, Bool's and a derived
 // struct's, enum's, distinct's and marker's impls, std's Debug of Int,
 // String, List and the others, the universal Debug of Maybe, Result and
-// Unit) is in the sample, which holds the values the stage-1
+// Unit) or is a bound `host fn` (Decimal's equal, over values equal at
+// different scales) is in the sample, which holds the values the stage-1
 // probe of item 14 compared at every Debug site: big Ints, Float edge
 // values, String
 // escapes and control characters, Decimal scales, empty and nested

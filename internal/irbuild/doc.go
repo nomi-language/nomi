@@ -500,9 +500,10 @@
 // b` for two Lists. Which impls the machine computes itself, and how, is
 // one table keyed by the identity the record carries, `machineImpls`
 // (machineimpl.go): std's function (analysis.StdFunc) natively (Int's,
-// Float's, Decimal's and String's operators, Bool's derived impls) or by
-// shape (the Equatable of Unit, Byte, Bytes, Dynamic and the
-// collections, and std's Debug of the scalars, the collections, Dynamic,
+// Float's, Decimal's and String's operators, Decimal's `==` among them,
+// Bool's derived impls) or by shape (the Equatable of Unit, Byte, Bytes,
+// Dynamic and the collections, and std's Debug of the scalars, the
+// collections, Dynamic,
 // Context, Maybe, Result, Outcome, Failure, Fragment, Unit, a Channel,
 // its halves, an Arm and a Task, which the machine renders, and std's
 // Display of Int, Float, Bool, True, False, String and Decimal, which
@@ -533,7 +534,7 @@
 // and a by-impl record of an impl `machineImpls` computes by shape), an
 // ir.Compare of the operands' shape or a comparison through their parts
 // (`shapeEquality`); by an impl the machine computes natively, an
-// ir.Compare of the scalar, or by shape over a value held
+// ir.Compare of the scalar or the Decimal, or by shape over a value held
 // as no scalar (True's or False's marker that `Bool.False(x)` binds); by
 // any other impl, a call of the one the record names (`implEquality`:
 // the program's item, else std's function planned as the operator's

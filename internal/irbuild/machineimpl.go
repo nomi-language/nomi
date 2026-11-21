@@ -11,8 +11,9 @@ type operatorRoute uint8
 const (
 	routeUnset operatorRoute = iota
 	// routeNative is the machine's own operation: over scalars, ir.Arith,
-	// ir.UnaryArith, ir.Concat, an ir.Compare of a scalar shape; over
-	// Lists, the concatenation `List.concat` is the host operation of.
+	// ir.UnaryArith, ir.Concat, an ir.Compare of a scalar's or a Decimal's
+	// shape; over Lists, the concatenation `List.concat` is the host
+	// operation of.
 	routeNative
 	// routeStructural answers by the operands' shape: a comparison of
 	// it, or, for Debug, the machine's rendering of the value
@@ -83,8 +84,9 @@ func scalarType(t analysis.Type) bool {
 // machineImpls says, for an operator or a rendering whose record names
 // one of these impls, how it is lowered instead of as a call of it:
 // routeNative is the machine's operation over scalars (ir.Arith,
-// ir.UnaryArith, ir.Concat, an ir.Compare of a scalar shape) or over
-// Lists (the concatenation `List.concat` is the host operation of), and
+// ir.UnaryArith, ir.Concat, an ir.Compare of a scalar's or a Decimal's
+// shape) or over Lists (the concatenation `List.concat` is the host
+// operation of), and
 // routeStructural a comparison by the operands' shape (an ir.Compare of a
 // container or a variant, a distinct through its inner value, Unit's and
 // a marker's constant answer), which rt.Equal answers as the impl's body
@@ -101,9 +103,10 @@ func scalarType(t analysis.Type) bool {
 // (`Debug.inspect(w)` in Type's Debug), which a call would reach again
 // (TestMachineImplsAreComplete). The others have one because the machine
 // computes what their body does (Int's compare, Unit's equal, Bool's
-// derived impls, List's `+`, whose body calls `List.concat`;
-// TestMachineImplsComputeTheirBodies). Float's compare is
-// the one row whose operators differ from its body, as the spec says:
+// derived impls, List's `+`, whose body calls `List.concat`, Decimal's
+// equal, whose `host fn` is rt.EqDecimal, the function rt.Equal compares
+// two Decimals with; TestMachineImplsComputeTheirBodies). Float's compare
+// is the one row whose operators differ from its body, as the spec says:
 // `<` over Floats is IEEE 754, and compare puts NaN highest (spec §5 *NaN
 // and the three comparison behaviours*).
 //
@@ -183,6 +186,7 @@ func machineImplTable() map[machineImpl]operatorRoute {
 		stdRow("std/decimal", "Decimal", "Multiply<Decimal, Decimal>", "multiply"):          routeNative,
 		stdRow("std/decimal", "Decimal", "Divide<NonZeroDecimal, Decimal>", "divide"):       routeNative,
 		stdRow("std/decimal", "Decimal", "Remainder<NonZeroDecimal, Decimal>", "remainder"): routeNative,
+		stdRow("std/decimal", "Decimal", "Equatable", "equal"):                              routeNative,
 
 		stdRow("std/strings", "String", "Add<String, String>", "add"): routeNative,
 		stdRow("std/strings", "String", "Equatable", "equal"):         routeNative,
