@@ -1780,14 +1780,14 @@ T bread
 T milk
 T nothing yet
 T
-C files.md:L228
+C files.md:L230
 E 0
 N 0
 H a0ed10c8e4291ee06c8d1aa253634d252c4c928c7f055cc701f9265cfad3742c
 T Ok(3)
 T Ok(2)
 T
-C files.md:L276
+C files.md:L278
 E 0
 N 0
 H 47852bb9f3ba8222f228520f8ad4e384705c5daa10b164cd436f9fd83507c787
@@ -1799,7 +1799,7 @@ T notes.txt
 T photos/alps.jpg
 T True
 T
-C files.md:L324
+C files.md:L326
 E 0
 N 0
 H 5b03d0c916a290485d6f7ad3fe182ddbb94936f415ef1a3dd34e51104cf845be
@@ -1809,14 +1809,14 @@ T notes/2026/trip.md File
 T notes/todo.md File
 T [notes/2026/trip.md, notes/todo.md]
 T
-C files.md:L369
+C files.md:L371
 E 0
 N 0
 H 53d04b5d618e6eda85f5687eff79cc52e3040cd1d800a9032cec162115e1cd9b
 T Ok(home)
 T Err(invalid path "../private.txt": the path leads outside the directory fs.within confines calls to)
 T
-C files.md:L406
+C files.md:L408
 E 0
 N 1
 H c5dd1c6210a5cc1978f4c1bdc5765a3df9f6f7b1f3cdac0f7fcc37aec17d308e

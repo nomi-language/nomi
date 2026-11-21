@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 89
-declared-cases 1247
+declared-cases 1253
 failing 0
 C actors
 E 0
@@ -557,47 +557,51 @@ T test result: ok. 47 passed, 0 failed
 T
 C fs
 E 0
-N 29
-H 464a63b9db65ada45d6d8e081f2bac5881890998c0e28034d8041a486b33451e
-T ok <root>/std/fs.nomi :: WriteMode //! test lines 54-62
-T ok <root>/std/fs.nomi :: read //! test lines 133-136
-T ok <root>/std/fs.nomi :: read_text //! test lines 154-160
-T ok <root>/std/fs.nomi :: write //! test lines 174-181
-T ok <root>/std/fs.nomi :: write_text //! test lines 192-199
-T ok <root>/std/fs.nomi :: lines //! test lines 219-232
-T ok <root>/std/fs.nomi :: chunks //! test lines 244-250
-T ok <root>/std/fs.nomi :: open //! test lines 299-310
-T ok <root>/std/fs.nomi :: create //! test lines 338-374
-T ok <root>/std/fs.nomi :: open_file //! test lines 408-465
-T ok <root>/std/fs.nomi :: within //! test lines 504-515
-T ok <root>/std/fs.nomi :: list //! test lines 534-544
-T ok <root>/std/fs.nomi :: walk //! test lines 606-618
-T ok <root>/std/fs.nomi :: glob //! test lines 686-704
-T ok <root>/std/fs.nomi :: create_dir //! test lines 794-804
-T ok <root>/std/fs.nomi :: remove //! test lines 817-828
-T ok <root>/std/fs.nomi :: remove_all //! test lines 840-847
-T ok <root>/std/fs.nomi :: remove_all_quietly //! test lines 859-863
-T ok <root>/std/fs.nomi :: rename //! test lines 875-882
-T ok <root>/std/fs.nomi :: copy //! test lines 894-898
-T ok <root>/std/fs.nomi :: metadata //! test lines 910-917
-T ok <root>/std/fs.nomi :: link_metadata //! test lines 931-939
-T ok <root>/std/fs.nomi :: create_symlink //! test lines 965-972
-T ok <root>/std/fs.nomi :: read_link //! test lines 984-993
-T ok <root>/std/fs.nomi :: set_mode //! test lines 1008-1015
-T ok <root>/std/fs.nomi :: exists //! test lines 1036-1042
-T ok <root>/std/fs.nomi :: temp_dir //! test lines 1061-1063
-T ok <root>/std/fs.nomi :: make_temp_dir //! test lines 1084-1096
-T ok <root>/std/fs.nomi :: current_dir //! test lines 1110-1112
-T test result: ok. 29 passed, 0 failed
+N 33
+H a2f0dba0584cb7cd109f3a5ca99291c9c5bac05634e22b2973651d05695a6e97
+T ok <root>/std/fs.nomi :: WriteMode //! test lines 55-63
+T ok <root>/std/fs.nomi :: read //! test lines 137-140
+T ok <root>/std/fs.nomi :: read_text //! test lines 158-164
+T ok <root>/std/fs.nomi :: write //! test lines 178-185
+T ok <root>/std/fs.nomi :: write_text //! test lines 196-203
+T ok <root>/std/fs.nomi :: lines //! test lines 223-236
+T ok <root>/std/fs.nomi :: chunks //! test lines 248-254
+T ok <root>/std/fs.nomi :: open //! test lines 303-314
+T ok <root>/std/fs.nomi :: create //! test lines 342-378
+T ok <root>/std/fs.nomi :: open_file //! test lines 412-469
+T ok <root>/std/fs.nomi :: lock //! test lines 534-548
+T ok <root>/std/fs.nomi :: try_lock //! test lines 574-591
+T ok <root>/std/fs.nomi :: unlock //! test lines 615-630
+T ok <root>/std/fs.nomi :: within //! test lines 685-696
+T ok <root>/std/fs.nomi :: list //! test lines 715-725
+T ok <root>/std/fs.nomi :: walk //! test lines 787-799
+T ok <root>/std/fs.nomi :: glob //! test lines 867-885
+T ok <root>/std/fs.nomi :: create_dir //! test lines 975-985
+T ok <root>/std/fs.nomi :: remove //! test lines 998-1009
+T ok <root>/std/fs.nomi :: remove_all //! test lines 1021-1028
+T ok <root>/std/fs.nomi :: remove_all_quietly //! test lines 1040-1044
+T ok <root>/std/fs.nomi :: rename //! test lines 1056-1063
+T ok <root>/std/fs.nomi :: sync_dir //! test lines 1084-1096
+T ok <root>/std/fs.nomi :: copy //! test lines 1108-1112
+T ok <root>/std/fs.nomi :: metadata //! test lines 1124-1131
+T ok <root>/std/fs.nomi :: link_metadata //! test lines 1145-1153
+T ok <root>/std/fs.nomi :: create_symlink //! test lines 1179-1186
+T ok <root>/std/fs.nomi :: read_link //! test lines 1198-1207
+T ok <root>/std/fs.nomi :: set_mode //! test lines 1222-1229
+T ok <root>/std/fs.nomi :: exists //! test lines 1250-1256
+T ok <root>/std/fs.nomi :: temp_dir //! test lines 1275-1277
+T ok <root>/std/fs.nomi :: make_temp_dir //! test lines 1298-1310
+T ok <root>/std/fs.nomi :: current_dir //! test lines 1324-1326
+T test result: ok. 33 passed, 0 failed
 T
 C fs/testing
 E 0
 N 4
-H df9ffecab9a9e8e0ed444b02c2564cf4ca1f3c193d7363f58245f37d7e8669c5
-T ok <root>/std/fs/testing.nomi :: Failure //! test lines 74-81
-T ok <root>/std/fs/testing.nomi :: run //! test lines 144-152
-T ok <root>/std/fs/testing.nomi :: text //! test lines 199-201
-T ok <root>/std/fs/testing.nomi :: conformance //! test lines 231-239
+H 9a4a6ed91da54090b40999e0cbb5bbc0a0328d18ae2eb4fd6aa39f2c2049ec92
+T ok <root>/std/fs/testing.nomi :: Failure //! test lines 75-82
+T ok <root>/std/fs/testing.nomi :: run //! test lines 147-155
+T ok <root>/std/fs/testing.nomi :: text //! test lines 203-205
+T ok <root>/std/fs/testing.nomi :: conformance //! test lines 236-244
 T test result: ok. 4 passed, 0 failed
 T
 C hash
@@ -830,8 +834,8 @@ T test result: ok. 58 passed, 0 failed
 T
 C io
 E 0
-N 36
-H 825e32f7e894b3b2e237d20a25e655380b643a823014e1f5fb8d7700f9fdb29c
+N 38
+H f23c0236d58ef3b00fff07573f5b9e951d0e159a22bd1ad57e482756f07d3c72
 T ok <root>/std/io.nomi :: Error //! test lines 112-119
 T ok <root>/std/io.nomi :: print //! test lines 250-256
 T ok <root>/std/io.nomi :: write //! test lines 270-276
@@ -866,9 +870,11 @@ T ok <root>/std/io.nomi :: impl / write_all //! test lines 837-842
 T ok <root>/std/io.nomi :: impl / write_lines //! test lines 860-871
 T ok <root>/std/io.nomi :: impl / from_fn //! test lines 902-916
 T ok <root>/std/io.nomi :: impl / collect //! test lines 935-945
-T ok <root>/std/io.nomi :: capture //! test lines 1140-1163
-T ok <root>/std/io.nomi :: replay //! test lines 1290-1394
-T test result: ok. 36 passed, 0 failed
+T ok <root>/std/io.nomi :: impl / sync //! test lines 1083-1106
+T ok <root>/std/io.nomi :: impl / sync_data //! test lines 1119-1130
+T ok <root>/std/io.nomi :: capture //! test lines 1213-1236
+T ok <root>/std/io.nomi :: replay //! test lines 1363-1467
+T test result: ok. 38 passed, 0 failed
 T
 C iter
 E 0

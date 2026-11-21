@@ -76,8 +76,13 @@ type Backend interface {
 	// Create opens path to write it in mode.
 	Create(path string, mode WriteMode) (rt.WriteSink, *rt.IOError)
 	// OpenFile opens path for reads and writes at a position, as access
-	// says. A directory is IsADirectory.
+	// says. A directory is IsADirectory. The source syncs the file and locks
+	// ranges of it for its own handle.
 	OpenFile(path string, access Access) (rt.FileSource, *rt.IOError)
+	// SyncDir makes the entries of the directory dir durable, so a file
+	// made, renamed or removed in it outlasts a crash. Something other than
+	// a directory is NotADirectory.
+	SyncDir(dir string) *rt.IOError
 	// List is dir's entries, sorted by name. A symlink is listed as one,
 	// whatever it points to.
 	List(dir string) ([]DirEntry, *rt.IOError)

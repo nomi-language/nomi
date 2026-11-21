@@ -147,9 +147,10 @@ func TestRtFuncs_HandlesAndSandboxes(t *testing.T) {
 // TestRtFuncs_FilesAndWithin holds the File rows, link_metadata of a link,
 // and fs.within's crossings to what they do through the generated adapters:
 // a File reads and writes at a position on the disk, a write past the end
-// fills the gap, a handle opened to read refuses a write, a closed one
-// answers Closed, and a frame that enters what `within` answers reaches
-// only the directory, until `release`.
+// fills the gap, it syncs, its lock keeps another handle's out until it
+// unlocks, `sync_dir` takes only a directory, a handle opened to read
+// refuses a write, a closed one answers Closed, and a frame that enters what
+// `within` answers reaches only the directory, until `release`.
 func TestRtFuncs_FilesAndWithin(t *testing.T) {
 	table, err := Bind(&hostadapt.Env{})
 	if err != nil {
@@ -196,6 +197,27 @@ func TestRtFuncs_FilesAndWithin(t *testing.T) {
 	ok(disk, "io.File.truncate", f, int64(2))
 	if got := text(ok(disk, "io.File.size", f)); got != "Int(2)" {
 		t.Errorf("size after truncate is %s", got)
+	}
+	ok(disk, "io.File.sync", f)
+	ok(disk, "io.File.sync_data", f)
+	lock := func(f any, mode int64) string {
+		return text(ok(disk, "fs/host.lock", f, mode, int64(0), int64(0), hDur(0)))
+	}
+	other := ok(disk, "fs/host.open_file", p, int64(1))
+	if got := lock(f, 2); got != "Bool(true)" {
+		t.Errorf("an exclusive lock answered %s", got)
+	}
+	if got := lock(other, 1); got != "Bool(false)" {
+		t.Errorf("a shared lock beside another handle's exclusive one answered %s", got)
+	}
+	lock(f, 0)
+	if got := lock(other, 1); got != "Bool(true)" {
+		t.Errorf("a shared lock after the unlock answered %s", got)
+	}
+	ok(disk, "io.File.close", other)
+	ok(disk, "fs/host.sync_dir", dir)
+	if got := text(call(disk, "fs/host.sync_dir", p)); got != `results.Result/4.Err{0=io.Error/4.NotADirectory{path=String("`+p+`")}}` {
+		t.Errorf("sync_dir of a file answered %s", got)
 	}
 	ok(disk, "io.File.close", f)
 	if got := text(call(disk, "io.File.close", f)); got != "results.Result/4.Err{0=io.Error/4.Closed{}}" {

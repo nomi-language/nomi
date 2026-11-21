@@ -93,6 +93,7 @@ var contextCheckedRows = map[string]bool{
 	"fs/host.open_file": true, "fs/host.within": true, "fs/host.release": true, "io.file_read": true,
 	"io.File.read_at": true, "io.File.write": true, "io.File.write_at": true, "io.File.seek": true,
 	"io.File.position": true, "io.File.size": true, "io.File.truncate": true, "io.File.close": true,
+	"io.File.sync": true, "io.File.sync_data": true, "fs/host.lock": true, "fs/host.sync_dir": true,
 	// Starting programs and the fake: TestRtFuncs_ProcessesAndTheFake.
 	"process/host.start": true, "process/host.child_stdin": true, "process/host.child_stdout": true,
 	"process/host.child_stderr": true, "process/host.wait": true, "process/host.captured": true,
