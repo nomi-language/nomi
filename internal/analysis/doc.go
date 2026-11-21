@@ -467,8 +467,16 @@
 // interface declaration they name, so `impl a.Show for User` supplies no
 // `b.Show`. An impl header names its interface through its qualifier
 // (`impl a.Show`, `impl scale_a.Scale<Int>`) in the module it qualifies
-// it with, and the block is recorded under that declaration
-// (recordImplTypeArgsFromBlock, interfaceThrough). One rule names an
+// it with, else through its file's scope, and the block is recorded under
+// that declaration (recordImplTypeArgsFromBlock, interfaceThrough). Every
+// table that keys an impl by its interface keys it by the declaration's
+// name (implInterfaceName), never the header's spelling: after `import
+// std::resources.{Release as Freeable}`, `impl Freeable for Lock` is
+// Lock's Release, a duplicate of an `impl Release for Lock`, and its
+// identity's origin is read through the header (ImplIface). The passes
+// that run before a file has a scope (the universal Debug, a partner's
+// impls, a file's interface) read a header through the file's import
+// aliases (importedAs). One rule names an
 // interface in a diagnostic about whether a type implements it
 // (ProjectImplIndex.shownInterface): through its file (throughFile,
 // `b.Show`) where the type implements another interface of the name, else
@@ -606,7 +614,10 @@
 // literal's handler's `Result<T, E>` or a checked literal's check's
 // LiteralError (TypedLiteral.Failure), and the error a `!` over a Result
 // shows when it traps (UnwrapFailures) have the record a hole of that
-// type has, made with the holes' (recordDisplays).
+// type has, made with the holes' (recordDisplays). DisplayOf answers that
+// record for any type, which the builder asks for a value it renders by
+// Display where nothing written records one (`io.print(x)`, the error
+// `main` returns), as it asks InterfaceCallee for a call it writes.
 //
 // Each binary operator that goes through an interface, each prefix
 // `~~~`, and each `dbg`, which renders its operand as `Debug.inspect`

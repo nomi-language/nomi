@@ -555,7 +555,7 @@ func FileFactsOf(key string, fa *FileAnalysis, nodes []ast.Node, namer *FactsNam
 		}
 		fi := ForeignImplFact{Recv: recv, HasInterface: block.Interface != nil}
 		if block.Interface != nil {
-			fi.Iface = TypeExprBaseName(block.Interface)
+			fi.Iface = implInterfaceName(fa, block.Interface)
 		}
 		for _, item := range block.Items {
 			fi.Items = append(fi.Items, own[item])

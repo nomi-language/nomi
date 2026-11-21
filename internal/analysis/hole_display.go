@@ -152,6 +152,19 @@ func (fa *FileAnalysis) ImplCallee(m ast.ImplMethodDecl) Callee {
 	return fa.withStd(fa.withDeclaringFile(out))
 }
 
+// DisplayOf is how a value of type t renders by Display, read against
+// fa's program, whose impls t's types have: what the checker records for
+// an interpolation hole of that type. The IR builder asks it for a value
+// it renders by Display where nothing written records one (`io.print(x)`,
+// `Display.to_string(x)`, the error `main` returns), as it asks
+// InterfaceCallee for a call it writes. Nil for a nil fa or t.
+func (fa *FileAnalysis) DisplayOf(t Type) *DisplayRender {
+	if fa == nil || t == nil {
+		return nil
+	}
+	return fa.displayRenderOf(t, 0)
+}
+
 // displayRenderOf is how a value of type t renders by Display.
 func (fa *FileAnalysis) displayRenderOf(t Type, depth int) *DisplayRender {
 	t = ResolveClosed(t)

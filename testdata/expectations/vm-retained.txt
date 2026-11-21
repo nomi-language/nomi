@@ -5367,19 +5367,37 @@ std/parse.nomi:ParseFields.field_texts for Unit	ran
 std/parse.nomi:ParseFields.parse_fields for Unit	ran
 std/parse.nomi:read_fields	ran
 std/parse.nomi:write_fields	ran
+std/passwords.nomi:Debug.inspect for Argon2Params	ran
+std/passwords.nomi:Debug.inspect for Argon2id	ran
+std/passwords.nomi:Debug.inspect for Bcrypt	ran
 std/passwords.nomi:Debug.inspect for Pbkdf2	ran
 std/passwords.nomi:Debug.inspect for Phc	ran
+std/passwords.nomi:Debug.inspect for Scrypt	ran
+std/passwords.nomi:Debug.inspect for ScryptParams	ran
 std/passwords.nomi:Display.to_string for Phc	ran
+std/passwords.nomi:PasswordHasher.hash for Argon2id	ran
+std/passwords.nomi:PasswordHasher.hash for Bcrypt	ran
 std/passwords.nomi:PasswordHasher.hash for Pbkdf2	ran
+std/passwords.nomi:PasswordHasher.hash for Scrypt	ran
+std/passwords.nomi:PasswordHasher.needs_rehash for Argon2id	ran
+std/passwords.nomi:PasswordHasher.needs_rehash for Bcrypt	ran
 std/passwords.nomi:PasswordHasher.needs_rehash for Pbkdf2	ran
+std/passwords.nomi:PasswordHasher.needs_rehash for Scrypt	ran
+std/passwords.nomi:PasswordHasher.recognizes for Argon2id	ran
+std/passwords.nomi:PasswordHasher.recognizes for Bcrypt	ran
 std/passwords.nomi:PasswordHasher.recognizes for Pbkdf2	ran
+std/passwords.nomi:PasswordHasher.recognizes for Scrypt	ran
+std/passwords.nomi:PasswordHasher.verify for Argon2id	ran
+std/passwords.nomi:PasswordHasher.verify for Bcrypt	ran
 std/passwords.nomi:PasswordHasher.verify for Pbkdf2	ran
+std/passwords.nomi:PasswordHasher.verify for Scrypt	ran
 std/passwords.nomi:Pbkdf2.length default	ran
 std/passwords.nomi:Pbkdf2.salt_length default	ran
 std/passwords.nomi:Phc.int_param	ran
 std/passwords.nomi:Phc.param	ran
 std/passwords.nomi:Phc.parse	ran
 std/passwords.nomi:algorithm	ran
+std/passwords.nomi:argon2_params	ran
 std/passwords.nomi:b64	ran
 std/passwords.nomi:digits	ran
 std/passwords.nomi:hash	ran
@@ -5388,6 +5406,8 @@ std/passwords.nomi:needs_rehash	ran
 std/passwords.nomi:needs_rehash default 2	ran
 std/passwords.nomi:parse_params	ran
 std/passwords.nomi:pbkdf2_id	ran
+std/passwords.nomi:scrypt_key	ran
+std/passwords.nomi:scrypt_params	ran
 std/passwords.nomi:verify	ran
 std/passwords.nomi:verify default 3	ran
 std/path.nomi:base	ran
@@ -5944,11 +5964,14 @@ std/tls.nomi:wrap_listener	NETWORK: declared in std/http, std/net or std/tls, so
 std/toml.nomi:CheckedLiteral.build for Toml	ran
 std/toml.nomi:CheckedLiteral.check for Toml	ran
 std/toml.nomi:Debug.inspect for Toml	ran
+std/toml.nomi:Debug.inspect for Toml.DecodeError	ran
+std/toml.nomi:Debug.inspect for Toml.Error	ran
 std/toml.nomi:Debug.inspect for Toml.Value	ran
-std/toml.nomi:Debug.inspect for TomlError	ran
-std/toml.nomi:Display.to_string for TomlError	ran
+std/toml.nomi:Display.to_string for Toml.DecodeError	ran
+std/toml.nomi:Display.to_string for Toml.Error	ran
+std/toml.nomi:Equatable.equal for Toml.DecodeError	ran
 std/toml.nomi:Equatable.equal for Toml.Value	ran
-std/toml.nomi:Equatable.equal for TomlError	ran
+std/toml.nomi:ToJson.to_json for Toml.Value	ran
 std/toml.nomi:ToToml.to_toml for Bool	ran
 std/toml.nomi:ToToml.to_toml for Date	ran
 std/toml.nomi:ToToml.to_toml for Float	ran
@@ -5966,8 +5989,16 @@ std/toml.nomi:ToToml.to_toml for String	ran
 std/toml.nomi:ToToml.to_toml for Time	ran
 std/toml.nomi:ToToml.to_toml for Toml.Value	ran
 std/toml.nomi:Toml.Value.text	ran
+std/toml.nomi:Toml.decode	ran
+std/toml.nomi:Toml.encode	ran
 std/toml.nomi:Toml.parse	ran
 std/toml.nomi:Toml.text	ran
+std/toml.nomi:`!` failure Error	ran
+std/toml.nomi:read_entries	ran
+std/toml.nomi:read_float	ran
+std/toml.nomi:read_items	ran
+std/toml.nomi:read_value	ran
+std/toml.nomi:toml.Toml.Value.to_json_field	ran
 std/url.nomi:CheckedLiteral.build for Url	ran
 std/url.nomi:CheckedLiteral.check for Url	ran
 std/url.nomi:Debug.inspect for Place	ran

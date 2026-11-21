@@ -3002,7 +3002,10 @@ only `impl a.Show for User`, the call `b.Show.show(u)` is the error
 ``no impl of `b.Show` for `User` (required via call site)``, and a bound
 `where T: b.Show` or a value `s: b.Show = u` is rejected the same way. A
 call, a bound and a value find only impls of the interface they name,
-however the program spells it.
+however the program spells it. An impl is likewise of the interface its
+header names: after `import std::resources.{Release as Freeable}`, `impl
+Freeable for Lock` is Lock's `Release`, and beside an `impl Release for
+Lock` it is a duplicate impl.
 
 A tuple type and an anonymous struct type are structural: two of the same
 shape are one type (§4 *Built-in Types*). A function type is structural. A

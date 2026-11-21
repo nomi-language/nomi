@@ -15,13 +15,15 @@ import (
 // machineFunctions are the interface functions an operator or a
 // rendering goes through, with the operator a body spells for its own
 // (Equatable's `==`, Add's `+`): operIfaceSpecs' operators and `~~~`,
-// the comparisons, and Debug's inspect. Comparable's compare answers an
-// Ordering and inspect a String, which no operator spells.
+// the comparisons, Debug's inspect and Display's to_string. Comparable's
+// compare answers an Ordering, and inspect and to_string a String, which
+// no operator spells.
 func machineFunctions() map[[2]string]string {
 	out := map[[2]string]string{
 		{"Equatable", "equal"}:    "==",
 		{"Comparable", "compare"}: "",
 		{"Debug", "inspect"}:      "",
+		{"Display", "to_string"}:  "",
 	}
 	for _, s := range operIfaceSpecs {
 		if s.op != "" || s.unary {
@@ -33,9 +35,14 @@ func machineFunctions() map[[2]string]string {
 
 // selfOperatorBody reports whether fd's body is its operator op over its
 // own two parameters, as `fn equal(a: List<T>, b: List<T>) -> Bool` is
-// `a == b`: a call of it reaches the operator again.
+// `a == b`: a call of it reaches the operator again. For an interface
+// function with no operator, it is whether the body renders its own
+// parameter (selfRenderBody).
 func selfOperatorBody(fd *ast.FuncDef, op string) bool {
-	if op == "" || fd.Body == nil || len(fd.Body.Stmts) != 1 || len(fd.Params) != 2 {
+	if op == "" {
+		return selfRenderBody(fd)
+	}
+	if fd.Body == nil || len(fd.Body.Stmts) != 1 || len(fd.Params) != 2 {
 		return false
 	}
 	e := fd.Body.Stmts[0]
@@ -49,6 +56,30 @@ func selfOperatorBody(fd *ast.FuncDef, op string) bool {
 	l, lok := b.Left.(*ast.Ident)
 	r, rok := b.Right.(*ast.Ident)
 	return lok && rok && l.Name == fd.Params[0].Name && r.Name == fd.Params[1].Name
+}
+
+// selfRenderBody reports whether fd's body renders its own parameter, as
+// `fn inspect(w: Type<T>) -> String` is `Debug.inspect(w)`: a call of it
+// reaches the rendering again.
+func selfRenderBody(fd *ast.FuncDef) bool {
+	if fd.Name != "inspect" || fd.Body == nil || len(fd.Body.Stmts) != 1 || len(fd.Params) != 1 {
+		return false
+	}
+	e := fd.Body.Stmts[0]
+	if s, isStmt := e.(*ast.ExprStmt); isStmt {
+		e = s.Expr
+	}
+	call, isCall := e.(*ast.Call)
+	if !isCall || len(call.Args) != 1 {
+		return false
+	}
+	callee, isField := call.Func.(*ast.FieldAccess)
+	if !isField || callee.Field == nil || callee.Field.Name != "inspect" {
+		return false
+	}
+	owner, ownerOK := callee.Object.(*ast.TypeIdent)
+	arg, argOK := call.Args[0].(*ast.Ident)
+	return ownerOK && argOK && owner.Name == "Debug" && arg.Name == fd.Params[0].Name
 }
 
 // stdMachineImpls is every function of a std impl of an operator's or a
@@ -165,9 +196,21 @@ func rowIface(row machineImpl) string {
 	return iface
 }
 
-// unary reports whether c's impl takes one value, as Debug's inspect does.
+// unary reports whether c's impl takes one value, as Debug's inspect and
+// Display's to_string do.
 func (c machineCase) unary() bool {
-	return rowIface(c.row) == "Debug"
+	iface := rowIface(c.row)
+	return iface == "Debug" || iface == "Display"
+}
+
+// rendering is the interface function a unary case's operator side
+// calls, which the machine renders: `Debug.inspect` or
+// `Display.to_string`.
+func (c machineCase) rendering() string {
+	if rowIface(c.row) == "Display" {
+		return "Display.to_string"
+	}
+	return "Debug.inspect"
 }
 
 // lines is how many lines c's part of the cases' program prints.
@@ -254,12 +297,24 @@ var machineCases = []machineCase{
 	{debugRow("std/channels", "Receiver"), "Receiver<String>", "Receiver.inspect", []string{"Channel.buffered<String>(1).receiver"}},
 	{debugRow("std/channels", "Arm"), "Arm<Int>", "Arm.inspect", []string{"Arm.after(Duration.seconds(0), fn -> 1)"}},
 	{debugRow("std/tasks", "Task"), "Task<Int>", "Task.inspect", []string{"Task.spawn(fn -> 1)"}},
+	{debugRow("std/type", "Type"), "Type<Done>", "Type.inspect", []string{"Done"}},
+	{debugRow("std/type", "Type"), "Type<Name>", "Type.inspect", []string{"Name"}},
 	{debugRow("std/tasks", "Outcome"), "Outcome<Int>", "Outcome.inspect",
 		[]string{"Outcome.Completed(1)", "Outcome.Cancelled", `Outcome.Failed(Failure.Errored("e\"f"))`, `Outcome.Failed(Failure.Panicked(""))`}},
 	{debugRow("std/tasks", "Outcome"), "Outcome<List<String>>", "Outcome.inspect", []string{`Outcome.Completed(["a"])`}},
 	{debugRow("std/tasks", "Failure"), "Failure", "Failure.inspect", []string{`Failure.Panicked("p")`, `Failure.Errored("\u{0}")`}},
 	{debugRow("std/literals", "Fragment"), "Fragment<Int>", "Fragment.inspect", []string{`Fragment.Static("s\"t")`, "Fragment.Dynamic(-3)"}},
 	{debugRow("std/literals", "Fragment"), "Fragment<Maybe<String>>", "Fragment.inspect", []string{`Fragment.Dynamic(Some("x"))`}},
+	{displayRow("std/int", "Int"), "Int", "Int.to_string", []string{"0", "-7", "92233720368547758070"}},
+	{displayRow("std/float", "Float"), "Float", "Float.to_string",
+		[]string{"0.0", "-0.0", "0.1", "1.0e21", "Float.nan()", "Float.positive_infinity()"}},
+	{displayRow("std/bool", "Bool"), "Bool", "Bool.to_string", []string{"False", "True"}},
+	{displayRow("std/strings", "String"), "String", "String.to_string", []string{`""`, `"a\"b\t"`, `"\u{0}"`}},
+}
+
+// displayRow is the row of std's Display of owner, declared in module.
+func displayRow(module, owner string) machineImpl {
+	return stdRow(module, owner, "Display", "to_string")
 }
 
 // debugRow is the row of std's Debug of owner, declared in module.
@@ -338,7 +393,7 @@ func machineCaseProgram() string {
 	fns := machineFunctions()
 	for i, c := range machineCases {
 		if c.unary() {
-			fmt.Fprintf(&b, "\nfn operator_%d(a: %s) -> String\n    Debug.inspect(a)\nend\n", i, c.typ)
+			fmt.Fprintf(&b, "\nfn operator_%d(a: %s) -> String\n    %s(a)\nend\n", i, c.typ, c.rendering())
 			fmt.Fprintf(&b, "\nfn called_%d(a: %s) -> String\n    f: (%s) -> String = %s\n    f(a)\nend\n", i, c.typ, c.typ, c.fn)
 			for x, v := range c.values {
 				if c.task() {

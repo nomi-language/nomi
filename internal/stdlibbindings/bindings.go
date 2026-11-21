@@ -8,6 +8,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdhttp"
 	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/internal/stdlocale"
+	"github.com/nomi-language/nomi/internal/stdpasswords"
 	"github.com/nomi-language/nomi/internal/stdphraseformat"
 	"github.com/nomi-language/nomi/internal/stdplural"
 	"github.com/nomi-language/nomi/internal/stdprocess"
@@ -305,6 +306,15 @@ func Funcs() []Binding {
 		{Name: "toml/host.build", Fn: stdtoml.FFIBuild, Pure: true},
 		{Name: "toml/host.quote", Fn: stdtoml.FFIQuote, Pure: true},
 		{Name: "toml/host.float", Fn: stdtoml.FFIFloat, Pure: true},
+		{Name: "toml/host.decode", Fn: stdtoml.FFIDecode, Pure: true},
+		// A key derivation's cost is its parameters', and bcrypt's
+		// verification's is the cost its stored hash records. bcrypt draws its
+		// own salt, a result whose meaning does not depend on it: Inside.
+		{Name: "passwords/host.argon2id", Fn: stdpasswords.Argon2id, Pure: true, Unbounded: true},
+		{Name: "passwords/host.scrypt", Fn: stdpasswords.Scrypt, Pure: true, Unbounded: true},
+		{Name: "passwords/host.bcrypt_hash", Fn: stdpasswords.BcryptHash, World: Inside},
+		{Name: "passwords/host.bcrypt_verify", Fn: stdpasswords.BcryptVerify, Pure: true, Unbounded: true},
+		{Name: "passwords/host.bcrypt_cost", Fn: stdpasswords.BcryptCost, Pure: true},
 		{Name: "strings.capture_groups", Fn: stdstrings.FFICaptures, Pure: true},
 		{Name: "strings.capture_groups_all", Fn: stdstrings.FFICapturesAll, Pure: true},
 		{Name: "String.capitalize", Fn: stdstrings.FFICapitalize, Pure: true},

@@ -699,15 +699,23 @@ func (b *builder) SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
 // explicit Debug — either a hand-written `impl Debug for T { fn inspect(value: T) }`
 // block, or the `@derive Debug` decorator derive lowering stamps on the
 // type decl beside the impl block it writes (also captured here via the
-// impl-block scan). Both forms suppress auto-synthesis for that type.
+// impl-block scan). Both forms suppress auto-synthesis for that type. The
+// pass runs before the file has a scope, so a header names Debug through
+// the file's import aliases (importedAs): `impl Dbg for T` after `import
+// std::debug.{Debug as Dbg}` is an explicit Debug.
 func typesWithExplicitDebug(nodes []ast.Node) map[string]bool {
 	out := map[string]bool{}
+	aliases := importedAs(nodes)
 	for _, n := range nodes {
 		// Explicit block-form `impl Debug for T { ... }` (hand-written OR
 		// derive-/auto-synthesized — all synthesis emits blocks). A Debug block
 		// suppresses auto-synthesis for its receiver type.
 		if blk, ok := n.(*ast.ImplBlock); ok {
-			if blk.Interface != nil && TypeExprBaseName(blk.Interface) == "Debug" {
+			iface := TypeExprBaseName(blk.Interface)
+			if imported, ok := aliases[iface]; ok {
+				iface = imported
+			}
+			if blk.Interface != nil && iface == "Debug" {
 				if recv := TypeExprBaseName(blk.Receiver); recv != "" {
 					out[recv] = true
 				}

@@ -100,13 +100,7 @@ func TestSkippedCasesWouldPass(t *testing.T) {
 // knownSkipGaps are the projects, by name, after whose edits the program
 // the artifact cache keeps runs otherwise than the files make it, every case
 // run: a kept-program fault, not a stored pass's (requireSame).
-var knownSkipGaps = map[string]string{
-	// After a body edit of the generic `search`, whose instance the test
-	// file asks for, the relink lowers both files; a later edit's relink
-	// lowers only binary_search.nomi and keeps the earlier `find<2>` and
-	// `search<2>`, so the cases run code the file no longer holds.
-	"exercism/binary-search": "a relink keeps a generic instance an earlier relink made",
-}
+var knownSkipGaps = map[string]string{}
 
 // skipProject is a project the harness copies and edits: its files by path
 // from its root.

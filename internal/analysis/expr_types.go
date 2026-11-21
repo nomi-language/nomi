@@ -180,7 +180,7 @@ func (p *Program) ImplOfInterface(impl ast.Node, it *InterfaceType) bool {
 	case *ast.FuncDef:
 		origin = idx.ImplIfaceOrigin[d]
 	case *ast.ExternFunc:
-		origin = externImplIfaceOrigin(p.File(idx.ImplExternFiles[d]), it.Name)
+		origin = externImplIfaceOrigin(p.File(idx.ImplExternFiles[d]), d, it.Name)
 	}
 	return sameNominalIdentity(origin, it.Name, it.Origin, it.Name)
 }

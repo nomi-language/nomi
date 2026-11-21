@@ -683,7 +683,7 @@ func (c *checker) checkImplInstantiations(n *ast.ImplBlock) {
 	if c == nil || c.fa == nil || n.Interface == nil {
 		return
 	}
-	ifaceName := TypeExprBaseName(n.Interface)
+	ifaceName := implInterfaceName(c.fa, n.Interface)
 	recvName := TypeExprBaseName(n.Receiver)
 	if ifaceName == "" || recvName == "" {
 		return
@@ -767,7 +767,7 @@ func (c *checker) checkCoveredByStdImpl(n *ast.ImplBlock, own *ImplTypeArgs, oth
 	var rivals []string
 	for _, o := range others {
 		if strings.HasPrefix(o.File, "std/") && ContainsTypeParam(&TupleType{Elems: o.Args}) && argsMayOverlap(own.Args, o.Args) {
-			rivals = append(rivals, "`"+(&InterfaceType{Name: TypeExprBaseName(n.Interface), TypeArgs: o.Args}).String()+"`")
+			rivals = append(rivals, "`"+(&InterfaceType{Name: implInterfaceName(c.fa, n.Interface), TypeArgs: o.Args}).String()+"`")
 		}
 	}
 	if len(rivals) == 0 {

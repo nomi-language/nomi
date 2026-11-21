@@ -55,12 +55,13 @@ const ReturnLeakCode = "leaks-on-return"
 const DeferOnErrorNoFailureCode = "defer-on-error-cannot-fail"
 
 // isResourceImpl reports whether n is an `impl Release` or `impl Commit`,
-// whose functions' bodies name the type's usual release and commit.
-func isResourceImpl(n *ast.ImplBlock) bool {
+// whose functions' bodies name the type's usual release and commit. iface
+// is the name of the interface n's header names (implInterfaceName).
+func isResourceImpl(n *ast.ImplBlock, iface string) bool {
 	if n == nil || n.Interface == nil {
 		return false
 	}
-	switch TypeExprBaseName(n.Interface) {
+	switch iface {
 	case "Release", "Commit":
 		return true
 	}
@@ -230,7 +231,7 @@ type resourceSite struct {
 // resourceSitesOf answers the sites of node, a top-level declaration.
 func resourceSitesOf(fa *FileAnalysis, nodes []ast.Node, node ast.Node) []resourceSite {
 	block, ok := node.(*ast.ImplBlock)
-	if !ok || !isResourceImpl(block) || IsSynthesizedLine(block.Line) {
+	if !ok || !isResourceImpl(block, implInterfaceName(fa, block.Interface)) || IsSynthesizedLine(block.Line) {
 		return nil
 	}
 	var out []resourceSite

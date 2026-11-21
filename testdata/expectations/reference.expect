@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 86
-declared-cases 1210
+declared-cases 1218
 failing 0
 C actors
 E 0
@@ -1121,8 +1121,11 @@ T ok parse.read_fields
 T ok parse.write_fields
 C passwords
 E 0
-N 6
-H dbe0c13db42109d95f6c8998e3a90a8afb6f3f9f65a331585f0f7476e2d7f622
+N 9
+H 667e14520cdd41c6016426955bc1b911b004a5662b95753ae9ead0f4d1c87d15
+T ok struct Argon2id
+T ok struct Scrypt
+T ok struct Bcrypt
 T ok passwords.hash
 T ok passwords.verify
 T ok passwords.needs_rehash
@@ -1451,12 +1454,17 @@ T ok CipherSuite.name_of
 T ok Error.to_string (impl Display for Error)
 C toml
 E 0
-N 5
-H 66b804a71cf64f3a190e259915a545cac6e47641e6e428581ef8282227643b0b
+N 10
+H ac19697b4a51e73205925cf5dddd5ac1aa5d996e2c64f299fad9e17aa7d3da86
+T ok Toml.decode
+T ok Toml.decode_as
+T ok Toml.encode
 T ok Toml.parse
 T ok Toml.text
 T ok Toml.check (impl CheckedLiteral<ToToml, Toml> for Toml)
+T ok struct Toml.DecodeError
 T ok enum Toml.Value
+T ok Toml.Value.to_json (impl ToJson for Toml.Value)
 T ok interface ToToml
 C unit
 E 0

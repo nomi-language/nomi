@@ -391,7 +391,9 @@
 //     declaration no kept object holds (irbuild.FileMiss.Undefined) is
 //     redone with that file's bodies (ProgramInterfaces.SetBodies), and the
 //     instance is kept in that file's object, where a whole lowering puts it
-//     (Result.Rekeep).
+//     (Result.Rekeep), one made for it if the file had none: every
+//     function made from a project file's declaration is in that file's
+//     object, so the file's next lowering drops it when its body changes.
 //   - A body edit of a generic declaration drops the instances of it its
 //     file's object held for other files. When kept objects of files not
 //     lowered again name them (irbuild.FileMiss.Dropped), the relink starts
@@ -401,9 +403,12 @@
 //     files that name an instance are not lowered again: their objects name
 //     it by its linkage name, which the new instance keeps. The relink is a
 //     miss if a dropped instance is not defined after the last file
-//     (Result.Undefined). At 5k generated lines an edit of core/util's
-//     `first_or`, which seven files call at Int, lowers two files and runs
-//     in about 0.18 s, against 0.45 s whole.
+//     (Result.Undefined). A dropped instance a dispatch entry of the
+//     edited file's object reached (an instance of a generic impl another
+//     file boxes into an interface) is asked for by holding its type
+//     erased, which names nothing, and is a miss. At 5k generated lines an
+//     edit of core/util's `first_or`, which seven files call at Int, lowers
+//     two files and runs in about 0.18 s, against 0.45 s whole.
 //
 // The entry imports every unit no other unit imports, so any leaf interface
 // edit rechecks it, and its check registers most of the program. At 50k

@@ -30,16 +30,6 @@ var maxCallRouteSites = map[string]int{
 	string(viaStdIfaceDefault) + callWritten: 4,
 	string(viaStdIfaceDefault) + callDerived: 5,
 	string(viaStdIfaceDefault) + callMade:    2,
-	// `Debug.inspect(x)` whose record names an impl with no row in
-	// machineImpls, or no impl, chosen by the operand's kind: a struct's
-	// or an enum's body, an interface value's implementors, a function
-	// value, a distinct over a value, the universal Debug of a `Type<T>`
-	// and a type declared in a body, most of them in derived Debug bodies.
-	// A record whose impl has a row is viaDebugMachineRow, which reads the
-	// record.
-	string(viaSynthDebugRender) + callWritten: 66,
-	string(viaSynthDebugRender) + callDerived: 102,
-	string(viaSynthDebugRender) + callMade:    0,
 }
 
 // callRouteRatchet holds the call route census to maxCallRouteSites: every
