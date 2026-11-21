@@ -432,15 +432,19 @@ func TestRunOn(t *testing.T) {
 	}
 }
 
-// run calls a fresh instance by its convention, and refuses a module that
-// does not meet it.
+// run calls a fresh instance by its convention, within the memory limit
+// it is given, and refuses a module that does not meet it.
 func TestRun(t *testing.T) {
 	upper := mustCompile(t, "upper")
-	if got := Run(upper, "upper", "hello, wasm"); got.Tag != rt.TagOk || got.Ok != "HELLO, WASM" {
+	limit := rt.SmallInt(DefaultLimit)
+	if got := Run(upper, "upper", "hello, wasm", limit); got.Tag != rt.TagOk || got.Ok != "HELLO, WASM" {
 		t.Errorf("run upper = %+v", got)
 	}
-	if got := Run(upper, "upper", ""); got.Tag != rt.TagOk || got.Ok != "" {
+	if got := Run(upper, "upper", "", limit); got.Tag != rt.TagOk || got.Ok != "" {
 		t.Errorf("run upper over nothing = %+v", got)
+	}
+	if got := Run(upper, "upper", "x", rt.SmallInt(pageSize-1)); got.Tag == rt.TagOk || !reflect.DeepEqual(slice(got.Err), []string{"trapped", "memory_limit"}) {
+		t.Errorf("run upper under a limit below its one page = %+v, want trapped memory_limit", got)
 	}
 	values := mustCompile(t, "values")
 	for _, tc := range []struct {
@@ -452,7 +456,7 @@ func TestRun(t *testing.T) {
 		{values, "add_i32", []string{"no_export", "alloc"}},
 		{mustCompile(t, "imports"), "shout", []string{"missing_import", "env", "shout"}},
 	} {
-		if got := Run(tc.m, tc.export, "x"); got.Tag == rt.TagOk || !reflect.DeepEqual(slice(got.Err), tc.want) {
+		if got := Run(tc.m, tc.export, "x", limit); got.Tag == rt.TagOk || !reflect.DeepEqual(slice(got.Err), tc.want) {
 			t.Errorf("run %s = %+v, want %q", tc.export, got, tc.want)
 		}
 	}

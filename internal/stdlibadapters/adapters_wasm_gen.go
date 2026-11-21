@@ -40,7 +40,8 @@ func (b *bound) fn1147Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	}
 	a1 := string(s.S[1])
 	a2 := rt.Bytes(rt.Bytes(s.S[2]))
-	r0 := stdwasm.Run(a0, a1, a2)
+	a3 := s.Int(3)
+	r0 := stdwasm.Run(a0, a1, a2, a3)
 	if r0.Tag != rt.TagOk {
 		rec, err := b.out1149(r0)
 		if err != nil {
