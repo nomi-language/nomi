@@ -26,10 +26,6 @@ var maxCallRouteSites = map[string]int{
 	// `Display.to_string(xs)` over a std container.
 	string(viaIfaceContainer) + callWritten: 7,
 	string(viaIfaceContainer) + callMade:    1,
-	// `Decimal.min(a, b)`, a derive's `ToJson.to_json_field(f)`.
-	string(viaStdIfaceDefault) + callWritten: 4,
-	string(viaStdIfaceDefault) + callDerived: 5,
-	string(viaStdIfaceDefault) + callMade:    2,
 }
 
 // callRouteRatchet holds the call route census to maxCallRouteSites: every

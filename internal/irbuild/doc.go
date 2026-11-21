@@ -412,7 +412,7 @@
 // routes that would read the interface off the call's spelling read it off
 // the record instead (`recordedStdIface`): where this file declares an
 // interface of the same name, the spelling reaches that declaration, which
-// is then not the call's (`namesStdIfaceBeside`). A call qualified by a
+// is then not the call's. A call qualified by a
 // type parameter (`T.from_json(json)` in a std instance) goes through the
 // interface its record names as the function's owner, its bound's, so a
 // type with impls of std's FromJson and a program's reaches std's. The routes after serve
@@ -1683,12 +1683,17 @@
 //
 // A std interface's default (`ToJson.to_json_field`, `FromJson.from_missing`)
 // is a template over `self` instantiated per receiver in its declaring
-// module (stdifacedefault.go). A call no written impl answers reaches it by
-// the checker's reference, by the qualifier (`Int.from_missing()`), by the
-// type argument (`FromJson.from_missing<List<Int>>()`) or by the bound type
-// of an instance's `T.from_missing()` (`stdIfaceDefaultAtKind`), as in
-// std/json's `decode_field<T>`, which a derived FromJson calls per field.
-// A program block of a std interface inherits no item for such a default: its
+// module (stdifacedefault.go). A call no written impl answers reaches it
+// from its record (`recordedStdDefault`): the record names the interface's
+// function, by its std identity, as the function the call runs, and the
+// type the call is for, at the instance's types inside a generic body
+// (`Int.from_missing()`, `FromJson.from_missing<List<Int>>()`, and an
+// instance's `T.from_missing()`, as in std/json's `decode_field<T>`, which
+// a derived FromJson calls per field). A program interface's inherited
+// default is instead an item of the implementing block, planned from the
+// record as any impl function is (`recordedImplPlan`): a program's file is
+// lowered with the program, a std module once per process, so a std
+// default is a template each program instantiates. A program block of a std interface inherits no item for such a default: its
 // dispatch entry, and a std type's, is a thunk that makes the direct call
 // (`stdProgThunk`, recorded by `irRecordImpls`).
 //
@@ -1750,9 +1755,10 @@
 // body (`compare(b, a)`) is that function at the receiver
 // (`stdIfaceOwnCall`), reaching std's, the program's or a derived impl.
 //
-// A call reaches the template when the checker resolved it to the
-// interface's function and no route that finds a written impl function
-// answered it (`stdIfaceDefaultCall`, the last arm of `qualCallLowered`):
+// A call reaches the template when its record names the interface's
+// function as the one it runs and no route that finds a written impl
+// function answered it (`stdIfaceDefaultCall`, the last arm of
+// `typeQualCall`):
 // `Day.steps_between(a, b)`, `Discrete.steps_between(a, b)`, and either
 // inside a generic body once its argument is known. So an `open` override
 // is found first (`stdIfaceOverride` admits it beside a `stdIfaceSpecs`

@@ -160,12 +160,6 @@ type irScalarBuilder struct {
 	instKind kind
 	// instType is the checker's type instKind was read from, or nil.
 	instType analysis.Type
-	// defaultRecv is the receiver of a std interface default with no
-	// `self` operand that stdIfaceDefaultAtKind is lowering
-	// (`T.from_missing()` at T's binding), else kindInvalid, and
-	// defaultRecvType the checker's type it was read from, or nil.
-	defaultRecv     kind
-	defaultRecvType analysis.Type
 	// foldCallbacks are the callback lambdas of the `Iter.reduce`,
 	// `Iter.scan` and `Iter.map_reduce` calls being lowered. The value says
 	// whether the callback answers its accumulator, as a reduce's and a

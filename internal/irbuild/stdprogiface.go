@@ -596,7 +596,7 @@ func (g *gen) buildStdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, haveType
 		if plan == nil {
 			// No impl writes the method: the interface's default
 			// (`ToJson.to_json_field`), instantiated at the held kind.
-			v, rk, _, ok, handled = bl.stdIfaceDefaultCall(at, args, d.decl.Name, m.name)
+			v, rk, _, ok, handled = bl.stdIfaceDefaultCall(at, args)
 			if !handled {
 				return false
 			}

@@ -1332,7 +1332,7 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, kt analysis.Type
 	if f == nil {
 		// No impl of the container writes method: a std interface's
 		// default (`T.from_missing()` at a `List<Int>`).
-		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultAtKind(t, bl.irQualLowerArgs(t), k, kt, method); handled {
+		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultCall(t, bl.irQualLowerArgs(t)); handled {
 			return v, rk, mobile, ok, true
 		}
 		return no()
@@ -1435,7 +1435,7 @@ func (bl *irScalarBuilder) kindImplCall(t *ast.Call, k kind, kt analysis.Type, m
 	if plan == nil {
 		// No impl of k writes method: a std interface's default
 		// (`T.from_missing()` at a derived struct).
-		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultAtKind(t, args, k, kt, method); handled {
+		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultCall(t, args); handled {
 			return v, rk, mobile, ok
 		}
 		return ir.NoTemp, kindInvalid, false, false

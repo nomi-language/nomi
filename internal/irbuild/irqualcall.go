@@ -679,7 +679,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		// `Int.min(3, 4)`, `Comparable.min(v, w)`: a std interface's
 		// default that no impl of the receiver writes, instantiated in its
 		// declaring module (stdifacedefault.go).
-		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultCall(t, args, ti.Name, method); handled {
+		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultCall(t, args); handled {
 			bl.g.noteCallRoute(t, viaStdIfaceDefault)
 			return v, rk, mobile, ok
 		}
@@ -1748,7 +1748,7 @@ func (bl *irScalarBuilder) stdModuleIfaceCall(t *ast.Call, mod, iface, method st
 		// A default no impl of the receiver writes
 		// (`json.ToJson.to_json_field(s)`): the interface's own, which the
 		// call's record names whatever this file binds the name to.
-		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultCall(t, args, iface, method); handled {
+		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultCall(t, args); handled {
 			return v, rk, mobile, ok
 		}
 		return no()
@@ -1804,22 +1804,6 @@ func (g *gen) recordedIface(t *ast.Call) *ifaceDef {
 		return g.ifaceOfDecl(decl)
 	}
 	return nil
-}
-
-// namesStdIfaceBeside reports whether t's record names a std interface
-// that d, the interface t's spelling reaches in this file (ifaceNamed), is
-// not: a call the builder wrote of std's `ToJson.to_json_field` in a file
-// that declares its own `interface ToJson`. The call is then std's, and d
-// is not its interface. A std module's own gen holds its interface
-// (std/json's ToJson) as a declaration of its own, which is the one the
-// record names.
-func (g *gen) namesStdIfaceBeside(t *ast.Call, d *ifaceDef) bool {
-	std, named := g.recordedStdIface(t)
-	if !named || d == nil || d.stdShared || d.stdOrigin != "" {
-		return false
-	}
-	decl := stdInterfaceDecl(g.fa, std)
-	return decl != nil && d.decl != decl
 }
 
 // ifaceImplPlanOf plans the call of a program's impl of the interface
