@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/nomi-language/nomi/internal/artifactcache"
 )
 
 // cacheRootEnv lets tests override the cache root so we don't write
@@ -110,6 +112,13 @@ func cacheRoot() (string, error) {
 //   - GoSum: the project's go.sum file content (empty string hash if
 //     the project has no go.sum yet)
 //   - Template: the wrapper template text baked into the nomi binary
+//   - Generator: the build identity of the running `nomi`
+//     (artifactcache.CompilerID), which writes main.go: its adapters'
+//     shape is internal/hostgen's, and the hostadapt they call is the one
+//     it was built against, neither of which Template or Compiler names.
+//     Two binaries built from different commits generate different
+//     wrappers for one tree. Empty when the binary has no build ID, which
+//     leaves Template to speak for it.
 //   - Discovered: each discovered package's bindings as the wrapper
 //     compiles them (discoveredHashInput), plus the direct requires
 //   - Shapes: every Nomi type shape the generated adapters convert, through
@@ -124,7 +133,7 @@ func cacheRoot() (string, error) {
 //     library package, and empty otherwise. The adapters were generated
 //     from that toolchain's source and the wrapper links it (gostd.go).
 //
-// The first five fields describe the generated main.go. The next two
+// The first six fields describe the generated main.go. The next two
 // describe the ~18 MB executable beside it, which is the artifact a
 // warm cache actually re-executes; between them they cover every
 // build input that no checksum speaks for.
@@ -132,6 +141,7 @@ type hashRecord struct {
 	GoMod      string `json:"go_mod"`
 	GoSum      string `json:"go_sum"`
 	Template   string `json:"template"`
+	Generator  string `json:"generator"`
 	Discovered string `json:"discovered"`
 	Shapes     string `json:"shapes"`
 	Compiler   string `json:"compiler"`
@@ -185,6 +195,7 @@ func computeHashes(projectRoot string, discovered []DiscoveredPackage, allRequir
 		GoMod:      sha256Hex(goModBytes),
 		GoSum:      sha256Hex(goSumBytes),
 		Template:   "sha256:" + templateHash(), // already in hex
+		Generator:  generatorIdentity(),
 		Discovered: sha256Hex([]byte(combined)),
 		Shapes:     sha256Hex([]byte(adapterShapesHashInput(discovered))),
 		Compiler:   compilerID,
@@ -192,6 +203,11 @@ func computeHashes(projectRoot string, discovered []DiscoveredPackage, allRequir
 		GoStd:      goStd,
 	}, nil
 }
+
+// generatorIdentity is hashRecord's Generator: the running binary's build
+// identity. A var so a test can stand in for a binary built from other
+// source.
+var generatorIdentity = artifactcache.CompilerID
 
 // discoveredHashInput is one discovered package as the Discovered hash field
 // reads it: every field the generated wrapper's code depends on, and no

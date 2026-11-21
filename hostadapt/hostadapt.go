@@ -8,18 +8,27 @@
 // projection rules are these: a Go
 // multiple return is a tuple, a trailing `error` wraps the rest in
 // `Result<_, String>`, `*T` is `Maybe<T>`, a Go struct is the Nomi struct the
-// declaration names, and a registered host type is an opaque handle.
+// declaration names, and a registered host type is an opaque handle. A std
+// row's Go function, linked into the generator, may also answer a tuple as
+// an anonymous struct of fields F0, F1, ..., as an rt.Maybe's payload
+// (`rt.Maybe[struct{ F0 rt.Int; F1 int64 }]` is `Maybe<(Int, Int)>`), which
+// is how internal/irbuild reads an rt signature's tuple.
 //
 // Every binding of at most MaxSlots operands, whose answer has at most
-// MaxSlots parts, has a second adapter, its register form (RegFunc): the
+// MaxSlots parts, is generated as its register form (RegFunc) instead: the
 // same call over operands and an answer kept unboxed in Slots, as an
 // engine's registers hold them. An Int that fits int64, a Float, a Bool, a
 // Byte, a String and a Bytes cross it without a box, a tuple answers its
 // components and a Maybe or a Result its payload and whether it carries
 // one, so an engine that reads and writes registers builds no box, no
-// tuple and no Some or Ok for the call. Bind hands each to Env.AddRegs
-// with the slot types of its operands and its answer (Regs). Each form
-// reuses the adapter's own conversions, so the two fail alike.
+// tuple and no Some or Ok for the call. A generated table lists these
+// forms as rows (Row), and Bind hands each to Env.AddRegs with the slot
+// types of its operands and its answer (Regs, BindRows). The binding's
+// adapter is that form over boxed values (Regs.Func): its operands laid
+// into slots, refused as a conversion refuses a value of another kind,
+// and its answer built whole from the parts (Regs.Answer), which an
+// engine that keeps the answer whole calls too. So each binding's
+// conversions are written once, and its two forms fail alike.
 //
 // This package is public because a generated FFI wrapper is a separate Go
 // module and can import only public packages. It imports rt and nothing else
@@ -173,10 +182,29 @@ type Env struct {
 
 	mu    sync.Mutex
 	descs map[string]*rt.TypeDesc
+	// bySpec is each spec's answer: a table asks for one more than once.
+	bySpec map[*DescSpec]*rt.TypeDesc
 }
 
 // Desc answers the descriptor for spec, checked against the spec's layout.
 func (e *Env) Desc(spec *DescSpec) (*rt.TypeDesc, error) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if d, ok := e.bySpec[spec]; ok {
+		return d, nil
+	}
+	d, err := e.desc(spec)
+	if err != nil {
+		return nil, err
+	}
+	if e.bySpec == nil {
+		e.bySpec = map[*DescSpec]*rt.TypeDesc{}
+	}
+	e.bySpec[spec] = d
+	return d, nil
+}
+
+func (e *Env) desc(spec *DescSpec) (*rt.TypeDesc, error) {
 	if e.Resolve != nil {
 		d, err := e.Resolve(spec)
 		if err != nil {
@@ -187,8 +215,6 @@ func (e *Env) Desc(spec *DescSpec) (*rt.TypeDesc, error) {
 		}
 		return d, nil
 	}
-	e.mu.Lock()
-	defer e.mu.Unlock()
 	key := spec.Key()
 	if d, ok := e.descs[key]; ok {
 		return d, nil

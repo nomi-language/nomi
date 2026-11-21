@@ -337,6 +337,10 @@ type compiler struct {
 	// split are the temporaries holding a tuple as its components, and each
 	// component's register (tuplesplit.go).
 	split map[ir.Temp][]loc
+	// retWrap are the Somes and Oks of a split tuple the function only
+	// returns, each with its tuple, which the return carries in parts
+	// (wrappedReturns).
+	retWrap map[ir.Temp]ir.Temp
 	// uses and writes count each temporary's reads and definitions.
 	uses, writes []int
 	// hoisted are the constants loaded at entry (consthoist.go).
@@ -1144,6 +1148,9 @@ type hostCall struct {
 	// direct says every operand's register holds it as its slot does
 	// (compiler.directSlots).
 	direct bool
+	// whole says the destination keeps the register form's answer whole,
+	// built from its parts (compiler.regsAt).
+	whole bool
 	// inPlace is the in-place form of a crossing that may write its owned
 	// receiver (inplace.go), which runs when the activation owns the
 	// parameters in need; nil for any other crossing.
@@ -1332,6 +1339,13 @@ func (cp *compiler) term(b *ir.Block, cmp *ir.Compare) {
 		case !t.HasVal():
 			cp.emit(cp.op(opRetU, 0))
 		case cp.split != nil && cp.split[t.Val()] != nil:
+			cp.emit(cp.op(opRetP, uint32(t.Val())))
+		case cp.retWrap[t.Val()] != ir.NoTemp:
+			// A Some or an Ok of a split tuple, returned as the tuple's
+			// parts (wrappedReturns).
+			cp.emit(cp.op(opRetP, uint32(cp.retWrap[t.Val()])))
+		case cp.c.packed != nil && cp.c.packed[t.Val()].wrap != nil:
+			// A return slot carrying a Some or an Ok of a tuple in parts.
 			cp.emit(cp.op(opRetP, uint32(t.Val())))
 		default:
 			cp.emit(cp.op(opRet, uint32(t.Val())))

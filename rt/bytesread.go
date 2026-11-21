@@ -102,14 +102,30 @@ func BytesFloat32LEAt(data Bytes, at Int) Maybe[float64] { return floatAt(data, 
 func BytesFloat64BEAt(data Bytes, at Int) Maybe[float64] { return floatAt(data, at, 8, true) }
 func BytesFloat64LEAt(data Bytes, at Int) Maybe[float64] { return floatAt(data, at, 8, false) }
 
-// BytesUvarintAt is std/bytes's private `uvarint_raw`, behind
-// `Bytes.uvarint_at`: the unsigned LEB128 integer starting at index at and
-// the index after its last byte, or -1 for the index when data ends before
-// a byte without its high bit set. The integer has any size.
-func BytesUvarintAt(data Bytes, at Int) (Int, int64) {
+// varintAt is a varint and the index after it, the tuple Bytes.uvarint_at
+// and Bytes.varint_at answer: an rt signature spells a Nomi tuple as an
+// anonymous struct of F0, F1, ...
+type varintAt = struct {
+	F0 Int
+	F1 int64
+}
+
+// BytesUvarintAt is std/bytes's `Bytes.uvarint_at`: the unsigned LEB128
+// integer starting at index at and the index after its last byte, or None
+// when data ends before a byte without its high bit set. The integer has
+// any size.
+func BytesUvarintAt(data Bytes, at Int) Maybe[varintAt] {
+	if v, next, ok := uvarintAt(data, at); ok {
+		return Some(varintAt{v, next})
+	}
+	return None[varintAt]()
+}
+
+// uvarintAt is BytesUvarintAt's integer and index, and false for its None.
+func uvarintAt(data Bytes, at Int) (Int, int64, bool) {
 	i := at.Saturated()
 	if i < 0 || i >= int64(len(data)) {
-		return SmallInt(0), -1
+		return SmallInt(0), 0, false
 	}
 	var u uint64
 	var shift uint
@@ -120,48 +136,48 @@ func BytesUvarintAt(data Bytes, at Int) (Int, int64) {
 		}
 		u |= uint64(b&0x7f) << shift
 		if b < 0x80 {
-			return UintInt(u), int64(k + 1)
+			return UintInt(u), int64(k + 1), true
 		}
 		shift += 7
 	}
-	return SmallInt(0), -1
+	return SmallInt(0), 0, false
 }
 
-// uvarintBig is BytesUvarintAt for an integer past 64 bits: the groups
-// gathered into a big.Int from the most significant one down.
-func uvarintBig(data Bytes, start int) (Int, int64) {
+// uvarintBig is uvarintAt for an integer past 64 bits: the groups gathered
+// into a big.Int from the most significant one down.
+func uvarintBig(data Bytes, start int) (Int, int64, bool) {
 	end := start
 	for end < len(data) && data[end] >= 0x80 {
 		end++
 	}
 	if end == len(data) {
-		return SmallInt(0), -1
+		return SmallInt(0), 0, false
 	}
 	z := new(big.Int)
 	for k := end; k >= start; k-- {
 		z.Lsh(z, 7)
 		z.Or(z, big.NewInt(int64(data[k]&0x7f)))
 	}
-	return BigIntOf(z), int64(end + 1)
+	return BigIntOf(z), int64(end + 1), true
 }
 
-// BytesVarintAt is std/bytes's private `varint_raw`, behind
-// `Bytes.varint_at`: BytesUvarintAt's integer decoded from zigzag.
-func BytesVarintAt(data Bytes, at Int) (Int, int64) {
-	u, next := BytesUvarintAt(data, at)
-	if next < 0 {
-		return u, next
+// BytesVarintAt is std/bytes's `Bytes.varint_at`: BytesUvarintAt's integer
+// decoded from zigzag.
+func BytesVarintAt(data Bytes, at Int) Maybe[varintAt] {
+	u, next, ok := uvarintAt(data, at)
+	if !ok {
+		return None[varintAt]()
 	}
 	if x, small := u.Int64(); small {
 		// A varint of at most 63 bits: its zigzag decoding fits int64.
-		return SmallInt(int64(uint64(x)>>1) ^ -(x & 1)), next
+		return Some(varintAt{SmallInt(int64(uint64(x)>>1) ^ -(x & 1)), next})
 	}
 	v := u.Value()
 	half, _ := IntShr(v, int64(1))
 	if IntAnd(v, int64(1)) == int64(0) {
-		return IntOf(half), next
+		return Some(varintAt{IntOf(half), next})
 	}
-	return IntOf(IntNot(half)), next
+	return Some(varintAt{IntOf(IntNot(half)), next})
 }
 
 // from is a search's start index clamped into data, as Bytes.slice clamps

@@ -29,14 +29,19 @@
 // admits always passes.
 //
 // Each binding of at most hostadapt.MaxSlots operands, whose answer has at
-// most as many parts, gets a register form beside its adapter (regAdapter):
-// the same Go call over a hostadapt.Slots, an engine's registers as they
-// are. A scalar operand is read unboxed and narrowed to its Go type as the
-// adapter narrows it, an Int into an rt.Int without a box; any other goes
-// through the adapter's own conversion. The answer is written by the same
-// rule, a tuple's components and a Maybe's or a Result's payload each into
-// a slot, so the two forms answer and fail alike. Bind hands the form to
-// Env.AddRegs with its operands' and its answer's slot types.
+// most as many parts, is generated as its register form alone (regAdapter):
+// the Go call over a hostadapt.Slots, an engine's registers as they are. A
+// scalar operand is read unboxed and narrowed to its Go type, an Int into
+// an rt.Int without a box; any other goes through the conversion an
+// adapter over boxed values uses. The answer is written by the same rule,
+// a tuple's components and a Maybe's or a Result's payload each into a
+// slot. The form is a row of the file's regRows, which Bind hands to
+// hostadapt.BindRows: it goes to Env.AddRegs with its operands' and its
+// answer's slot types, and its adapter in Bind's table is the form over
+// boxed values (hostadapt.Regs.Func), so a binding's conversions are
+// written once. The boxed adapter is still built first, and dropped, so a
+// binding is refused for what either form refuses. A binding past the
+// limit keeps a boxed adapter of its own.
 package hostgen
 
 import (

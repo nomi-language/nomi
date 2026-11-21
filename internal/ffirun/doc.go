@@ -29,9 +29,11 @@
 //  3. Cache (cache.go): keep the generated wrapper and its binary under
 //     os.UserCacheDir()/nomi/builds/<hash>/ with a hash record, and
 //     regenerate when go.mod, go.sum, the discovered set, the wrapper
-//     template or the compiler (identity.go) changes. The compiler is in
-//     the key because the cached binary statically links the front end,
-//     the IR builder and the VM, not just the generated main.go. A
+//     template, the `nomi` that writes it (its build ID,
+//     artifactcache.CompilerID, since its generator decides the adapters'
+//     shape) or the compiler it links (identity.go) changes. The compiler
+//     is in the key because the cached binary statically links the front
+//     end, the IR builder and the VM, not just the generated main.go. A
 //     directory whose project is gone, or that nothing has used for
 //     artifactcache.Unused, is removed, and the count is bounded
 //     (evict.go).

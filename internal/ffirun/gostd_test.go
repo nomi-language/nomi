@@ -228,9 +228,9 @@ fn new_int(x: Int) -> Maybe<Int> go big.NewInt
 }
 
 // The adapters a wrapper links must compile whatever the bindings are: a
-// tuple result builds its descriptor with no env lookup, so Bind declares
-// no `err` it would never use, and a file that binds Go types alone still
-// uses its rt import.
+// tuple result's adapter is its register form, whose row asks the env for
+// no descriptor, so Bind declares no `err` it would never use, and a file
+// that binds Go types alone still uses its rt import.
 func TestStdBindings_AdaptersDeclareOnlyWhatTheyUse(t *testing.T) {
 	root, got := discoverStd(t, `gopkg "strings" as strs
 
@@ -243,7 +243,7 @@ fn cut(s: String, sep: String) -> (String, String, Bool) go strs.Cut
 	if err != nil {
 		t.Fatalf("generateAdapters: %v", err)
 	}
-	if !strings.Contains(adapters.Decls, "rt.TupleDesc(") || strings.Contains(adapters.Decls, "var err error") {
+	if !strings.Contains(adapters.Decls, "hostadapt.BindRows(") || strings.Contains(adapters.Decls, "var err error") {
 		t.Errorf("Bind of a tuple-only adapter declares an unused err:\n%s", adapters.Decls)
 	}
 

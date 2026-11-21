@@ -273,8 +273,9 @@ func nomiHostNames() []string {
 // binding name.
 func nomiHostBind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 	b := &nomiHostBound{env: env}
+	funcs := make(map[string]hostadapt.Func, 0)
 	_ = b
-	return map[string]hostadapt.Func{}, nil
+	return funcs, nil
 }
 
 // nomiHostTable is the VM host table of this wrapper's bindings: the
