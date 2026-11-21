@@ -2592,8 +2592,11 @@ A range comes from:
   `microseconds`, `milliseconds`, `seconds`, `minutes` and `hours`: the
   argument's range in nanoseconds, so `Duration.minutes(p)` with `p` a
   `PositiveInt` is a `PositiveDuration`; `String.length`, `List.length`,
-  `Vector.length`, `Map.size`, `Set.size` and `Iter.count` of a
-  non-empty subtype: positive; `Int.max(a, b)`, `Decimal.max` and
+  `Vector.length`, `Map.size`, `Set.size` and `Iter.count` of a value
+  that holds something (*Literals, `try_from` and `unchecked`*), as a
+  value of a non-empty subtype does and a binding with no type written
+  of `["a"]` does: positive, so with `names = ["a"]`,
+  `List.length(names)` is a `PositiveInt`; `Int.max(a, b)`, `Decimal.max` and
   `Duration.max`: at least the higher of the arguments' lowest values
   and at most the higher of their highest, and `min` the other way
   round, so `Int.max(1, n)` is a `PositiveInt`; `Int.clamp(v, a..=b)`,

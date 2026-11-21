@@ -49,6 +49,10 @@ fn positive(xs: NonEmptyList<PositiveInt>) -> Int
     NonEmptyList.first(xs)
 end
 
+fn pos(p: PositiveInt) -> Int
+    p
+end
+
 `
 
 // nonEmptySource is nonEmptyDecls and one function over xs: List<Int>,
@@ -127,25 +131,64 @@ func TestNonEmptyBinding_Rejected(t *testing.T) {
 			"argument 1: expected PositiveInt, got Int"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := nonEmptySource(tc.body) + "\nonce none: List<Int> = []\n\nfn pos(p: PositiveInt) -> Int\n    p\nend\n"
-			_, errs := checkSourceWithStdlib(src)
-			errs = withoutUnusedBindingErrors(errs)
-			for _, e := range errs {
-				if strings.HasPrefix(diagText(e), tc.want) {
-					requirePosition(t, e)
-					return
-				}
-			}
-			if len(errs) == 0 {
-				t.Fatalf("the checker accepts this; want %q", tc.want)
-			}
-			var msgs []string
-			for _, e := range errs {
-				msgs = append(msgs, diagText(e))
-			}
-			t.Fatalf("errors = %q, want one reading %q", msgs, tc.want)
+			expectNonEmptyError(t, nonEmptySource(tc.body)+"\nonce none: List<Int> = []\n", tc.want)
 		})
 	}
+}
+
+// The length or size of a value that holds something is positive (spec §4
+// *Value ranges*), a binding's included: `List.length(local)` passes where
+// a PositiveInt is expected with local bound to `[1]`, and with local a
+// parameter, an annotated binding or one that may be empty it does not.
+func TestNonEmptyBinding_Lengths(t *testing.T) {
+	for _, tc := range []struct{ name, body string }{
+		{"a local list", "    local = [1, 2]\n    pos(List.length(local))"},
+		{"a local list piped", "    local = [1, 2]\n    local |> List.length() |> pos()"},
+		{"a local vector", "    local = Vector[1]\n    pos(Vector.length(local))"},
+		{"a local set", "    local = Set[\"a\"]\n    pos(Set.size(local))"},
+		{"a local map", "    local = {\"a\" => 1}\n    pos(Map.size(local))"},
+		{"a literal", "    pos(List.length([..xs, 1]))"},
+		{"a binding of every branch", "    local = if flag then [1] else [2, 3]\n    pos(List.length(local))"},
+		{"a once list", "    pos(List.length(words))"},
+		{"a length bound and read", "    local = [1]\n    n = List.length(local)\n    pos(n)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(nonEmptySource(tc.body))
+			expectNoStdlibErrors(t, errs)
+		})
+	}
+	for _, tc := range []struct{ name, body string }{
+		{"a parameter", "    pos(List.length(xs))"},
+		{"a type written on the binding", "    local: List<Int> = [1]\n    pos(List.length(local))"},
+		{"a binding that may be empty", "    local = if flag then [1] else []\n    pos(List.length(local))"},
+		{"spreads that may be empty", "    pos(List.length([..xs]))"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			expectNonEmptyError(t, nonEmptySource(tc.body), "argument 1: expected PositiveInt, got NonNegativeInt")
+		})
+	}
+}
+
+// expectNonEmptyError fails unless src has an error, at a position, that
+// starts with want.
+func expectNonEmptyError(t *testing.T, src, want string) {
+	t.Helper()
+	_, errs := checkSourceWithStdlib(src)
+	errs = withoutUnusedBindingErrors(errs)
+	for _, e := range errs {
+		if strings.HasPrefix(diagText(e), want) {
+			requirePosition(t, e)
+			return
+		}
+	}
+	if len(errs) == 0 {
+		t.Fatalf("the checker accepts this; want %q", want)
+	}
+	var msgs []string
+	for _, e := range errs {
+		msgs = append(msgs, diagText(e))
+	}
+	t.Fatalf("errors = %q, want one reading %q", msgs, want)
 }
 
 // A local keeps its literal's type, List<Int>, wherever it is read and
