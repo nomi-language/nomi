@@ -647,7 +647,7 @@ app/main.nomi:8:24: note: your code has the effect std::http in prices here: `ma
 The error is at the call in `prices`, and its note points at the call in
 `app` that leads there, where the editor marks it too. A call counts even
 in a branch that never runs, and the error says how the program reaches
-it. A dependency can declare its own list in its own `[effects.self]`,
+it. A dependency can declare its own list in its own `[effects.self]`, which holds what its public functions can do, not only what its tests reach,
 and a project that limits its dependencies checks the dependency against
 that list too. Also under `[effects.deps]`,
 `std` is the most effects any one dependency may have, whatever its entry says,

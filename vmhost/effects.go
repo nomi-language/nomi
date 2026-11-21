@@ -64,7 +64,7 @@ import (
 //     takes a Startup reads the environment and the arguments: `std::startup`
 //     at the boot.
 //   - A call is charged to the module whose file holds it (moduleOf): the
-//     program for its own files, a dependency, by its Go module path, for
+//     program for its own files, a dependency, by its name in the program, for
 //     the files under the nearest nomi.toml above them; and within that
 //     module to the file, by its import path (importOf). A callback the
 //     program passes into std or a dependency is the program's, and the
@@ -87,7 +87,7 @@ import (
 // [effects.self.modules], keyed by the file's import path (importOf),
 // a std list. A call in a dependency's files is held by
 // [effects.deps]: a Go binding by its go, which lists dependencies by
-// module path, any other call by its std, a ceiling when the table sets
+// their names in the program, any other call by its std, a ceiling when the table sets
 // one, and by the project's entry for that module under
 // [effects.deps.modules], a std list. It is held too to the
 // [effects.self] in the dependency's own nomi.toml (moduleAt): its
@@ -212,6 +212,11 @@ type Roots struct {
 	// Callable adds every function the entry file declares, any of which
 	// Call may call.
 	Callable bool
+	// Public adds every function of the project's own files that another
+	// module can call (publicFuncs), each walked from once the other roots
+	// are, so a function they reach keeps their chain: what the project's
+	// [effects.self] holds a library to, whatever its own roots reach.
+	Public bool
 	// Besides, when set, starts instead from each function of the
 	// program's own lowering, outside std, that none of these walks
 	// reached, with no boot: what an editor's hover and marks add to what
@@ -294,6 +299,90 @@ func (p *Program) reachRoots(r Roots) ([]*ir.Func, []*ir.Symbol, vm.EdgeKind) {
 		}
 	}
 	return roots, boots, vm.EdgeRoot
+}
+
+// publicFuncs is each function of the program's lowering, in the
+// project's own files, that another module can call (spec §14
+// *Visibility*), as an unknown caller of the project would: a `pub fn`,
+// at the top of a file or in an inherent impl, and each function of an
+// interface's impl for a type they can build, a `pub` type that is not
+// `opaque`. None in a test file, whose test cases
+// reach its code, and only impls in an `internal/` directory, whose
+// functions and types no other module names. Each instance of a generic
+// function is among them; a generic function no call instantiates has no
+// lowered body, and is not. The walk from them also starts from the
+// bodies a value of each type their code makes may run
+// (vm.ReachedEffects).
+func (p *Program) publicFuncs() []*ir.Func {
+	type own struct {
+		nodes []ast.Node
+		// published is false for a file in an internal/ directory, and own
+		// is nil for a test file.
+		published bool
+	}
+	files := map[string]*own{}
+	var order []string
+	for _, m := range p.res.IR {
+		for _, f := range m.Funcs() {
+			file := f.Pos().File()
+			if _, seen := files[file]; seen || f.Pos().Stdlib() || file == "" || p.moduleOf(file) != "" {
+				continue
+			}
+			if _, isStd := std.ImageName(file); isStd {
+				continue
+			}
+			parts := strings.Split(p.importOf(file), "::")
+			if strings.HasSuffix(parts[len(parts)-1], "_test") {
+				files[file] = nil
+				continue
+			}
+			files[file] = &own{nodes: p.syntaxOf(file), published: !slices.Contains(parts[:len(parts)-1], "internal")}
+			order = append(order, file)
+		}
+	}
+	// built is the types another module can build a value of.
+	built := map[string]bool{}
+	for _, file := range order {
+		if !files[file].published {
+			continue
+		}
+		for _, n := range files[file].nodes {
+			switch d := n.(type) {
+			case *ast.StructDef:
+				built[d.Name] = built[d.Name] || d.Public && !d.Opaque
+			case *ast.EnumDef:
+				built[d.Name] = built[d.Name] || d.Public && !d.Opaque
+			case *ast.TypeDef:
+				built[d.Name] = built[d.Name] || d.Public && !d.Opaque
+			}
+		}
+	}
+	public := map[*ast.FuncDef]bool{}
+	for _, file := range order {
+		o := files[file]
+		for _, n := range o.nodes {
+			switch d := n.(type) {
+			case *ast.FuncDef:
+				public[d] = o.published && d.Public
+			case *ast.ImplBlock:
+				impl := d.Interface != nil && built[analysis.TypeExprBaseName(d.Receiver)]
+				for _, item := range d.Items {
+					if fd, ok := item.(*ast.FuncDef); ok {
+						public[fd] = impl || o.published && fd.Public && d.Interface == nil
+					}
+				}
+			}
+		}
+	}
+	var out []*ir.Func
+	for _, m := range p.res.IR {
+		for _, f := range m.Funcs() {
+			if o := files[f.Pos().File()]; o != nil && public[p.funcDefAt(f.Pos().File(), f.Pos().Line(), f.Pos().Col())] {
+				out = append(out, f)
+			}
+		}
+	}
+	return out
 }
 
 // classUsesFrom is the classed calls reached from roots and boots.
@@ -460,7 +549,7 @@ type EffectCall struct {
 	// and its key.
 	Name string
 	// Module is the module charged for the call, the one whose file holds
-	// it: a dependency's Go module path, or "" for the program's own files.
+	// it: a dependency's name in the program (requiredModule.path), or "" for the program's own files.
 	Module string
 	// Import is the file that holds the call as the code of its own Nomi
 	// module imports it (importOf): `pricing`, `reports::daily`. It is the
@@ -513,10 +602,14 @@ func (p *Program) EffectCalls(r Roots) []EffectCall {
 func (p *Program) walk(r Roots) Walk {
 	w := Walk{Tests: r.Tests != nil, fills: r.Besides != nil, p: p}
 	roots, boots, kind := p.reachRoots(r)
-	if len(roots) == 0 && len(boots) == 0 {
+	var late []*ir.Func
+	if r.Public && r.Tests == nil {
+		late = p.publicFuncs()
+	}
+	if len(roots) == 0 && len(boots) == 0 && len(late) == 0 {
 		return w
 	}
-	w.reach = vm.ReachedEffects(p.entry, p.res.IRModules(), roots, kind, boots, compilerCrossing)
+	w.reach = vm.ReachedEffects(p.entry, p.res.IRModules(), roots, late, kind, boots, compilerCrossing)
 	calls := w.reach.Calls
 	out := make([]EffectCall, len(calls))
 	// modules is each file's module and import path.
@@ -675,7 +768,7 @@ type standing struct {
 // from tests when tests is set, in order, by EffectCallsNotAllowed's
 // rules, which decide here: the one rule that holds a call to a list
 // (effects.Allows), for every list. declared is each module's own
-// [effects.self], by its Go module path (declaredLists); nil holds no
+// [effects.self], by its name in the program (declaredLists); nil holds no
 // module to a table of its own. project is the project's module path,
 // which the program's own Go bindings are charged to. Nil for nil lists.
 func standingsOf(calls []EffectCall, tests bool, lists *Effects, declared map[string]*analysis.SelfEffects, project string) []standing {
@@ -717,7 +810,7 @@ func standingsOf(calls []EffectCall, tests bool, lists *Effects, declared map[st
 		// holds the call, and its entries, keyed by key. [effects.self]
 		// holds the project's own files, its entries keyed by the file's
 		// module as the project imports it; [effects.deps] a
-		// dependency's, its entries keyed by the module's path, and its
+		// dependency's, its entries keyed by the module's name, and its
 		// ceiling, when it sets none, a Go binding alone.
 		var (
 			ceiling, goModules     []string
@@ -891,7 +984,7 @@ func tightestLists(walks []Walk, deps, own []string) *Effects {
 }
 
 // declaredLists is the own [effects.self] of each module whose files
-// hold one of calls and whose own nomi.toml has one, by its Go module path
+// hold one of calls and whose own nomi.toml has one, by its name in the program
 // (moduleAt).
 func (p *Program) declaredLists(calls []EffectCall) map[string]*analysis.SelfEffects {
 	out := map[string]*analysis.SelfEffects{}
@@ -941,7 +1034,7 @@ func (p *Program) fileNodes(path string) []ast.Node {
 
 // moduleOf is the module whose file path is: "" for the program's own
 // files (an in-memory one among them) and the standard library's, else the
-// Go module path of the dependency moduleAt finds.
+// name in the program of the dependency moduleAt finds.
 func (p *Program) moduleOf(path string) string {
 	if m := p.moduleAt(path); m != nil {
 		return m.path
@@ -1078,7 +1171,7 @@ func (p *Program) moduleAt(path string) *requiredModule {
 }
 
 // requiredModules is each module other than the project whose Nomi files
-// the program holds, by its Go module path: the modules the program's
+// the program holds, by its name in the program: the modules the program's
 // code comes from, whether or not the program reaches their code. A
 // program reopened from the artifact cache holds only its entry, and so
 // none; a program is kept only when its lists pass, and the record names

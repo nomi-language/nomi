@@ -185,9 +185,10 @@ type checker struct {
 	// a check proved a subtype of it (subtype_narrowing.go).
 	narrowed map[*Symbol]Type
 	// ranges is the range of each numeric expression the checker
-	// computed one for, and symRanges each binding's where the checker
-	// is: the value it was bound to, or what a check narrowed it to
-	// (ranges.go).
+	// computed one for, and symRanges what each binding's value proves
+	// where the checker is: the range of the value it was bound to, or
+	// what a check narrowed it to, or that a collection it was bound to
+	// holds something (ranges.go).
 	ranges    map[ast.Node]famRange
 	symRanges map[*Symbol]famRange
 	// callbackElems is each callback a std Iter function calls with its

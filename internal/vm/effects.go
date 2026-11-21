@@ -45,7 +45,13 @@ import (
 // named by that std function's module, at the instruction that took the
 // edge. A function outside std that std reaches back into (an impl std
 // dispatches to, a Display body) names its own calls: a callback that reads
-// a file is named `fs` at its own call, in its own file. A crossing made
+// a file is named `fs` at its own call, in its own file. A dispatch into a
+// std implementation of a type only std code makes is a held use of the
+// value it is given, as a held crossing is: it names nothing, and what the
+// type's std implementations reach is named where std makes the value, at
+// the call that leads into the std function making it (heldDispatch). A
+// type code outside std makes keeps its dispatches named, and so does a
+// host value, a built-in or an enum no reached code makes. A crossing made
 // directly by code outside std (`io.print`, `Task.spawn`, a std host
 // function used as a value, a project's binding) is named by the std module
 // that declares it, which is its key's module path (`fs/host.read`) or the
@@ -246,6 +252,10 @@ type EffectWalk struct {
 	// position order, as an edge from nowhere of the kind that reached it
 	// (Tree).
 	roots []reachEdge
+	// parent is the function whose visit first reached each one, and
+	// lateRoots each root the walk took late (FromLate).
+	parent    map[*ir.Func]*ir.Func
+	lateRoots map[*ir.Func]bool
 	// callersOf is the edges turned around (callers), built once.
 	callersOnce sync.Once
 	callersOf   map[*ir.Func][]*ir.Func
@@ -254,6 +264,27 @@ type EffectWalk struct {
 // Walked is each function the walk reached, std's among them, in position
 // order.
 func (o *EffectWalk) Walked() []*ir.Func { return o.order }
+
+// FromLate reports whether the walk first reached f from a late root
+// (ReachedEffects' late, or a body madeBodies took), so no earlier root
+// reaches it.
+func (o *EffectWalk) FromLate(f *ir.Func) bool {
+	if len(o.lateRoots) == 0 {
+		return false
+	}
+	for n := 0; f != nil && n <= len(o.order); n++ {
+		p, ok := o.parent[f]
+		if !ok {
+			return o.lateRoots[f]
+		}
+		f = p
+	}
+	return false
+}
+
+// CallFromLate reports whether the function holding Calls[i] is one the
+// walk first reached from a late root (FromLate).
+func (o *EffectWalk) CallFromLate(i int) bool { return o.FromLate(o.holders[i]) }
 
 // FuncReach is the effect calls one function outside std that a walk
 // reached can reach (EffectWalk.Reaches).
@@ -578,14 +609,16 @@ func toward(callers map[*ir.Func][]*ir.Func, starts []*ir.Func) map[*ir.Func]*ir
 }
 
 // ReachedEffects is every effect call reached from roots, each of
-// rootKind (EdgeRoot, or EdgeTest for test cases), and boots, made by code
-// outside std, in position order, as an EffectWalk. other answers whether
+// rootKind (EdgeRoot, or EdgeTest for test cases), and boots, then from
+// each of late that nothing reached, made by code outside std, in position
+// order, as an EffectWalk: a function late and roots both reach keeps the
+// chain from roots. other answers whether
 // a crossing neither an intrinsic nor a std row answers is an effect call
 // (listedCrossing). Like the walk, it over-approximates: a call in a branch
 // the program never takes counts, and each Chain is the path by which the
 // walk first reached the function holding the call.
-func ReachedEffects(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootKind EdgeKind, boots []*ir.Symbol, other func(key string) (listed bool, std string)) *EffectWalk {
-	o := walkEffects(entry, mods, roots, rootKind, boots, other)
+func ReachedEffects(entry *ir.Module, mods []*ir.Module, roots, late []*ir.Func, rootKind EdgeKind, boots []*ir.Symbol, other func(key string) (listed bool, std string)) *EffectWalk {
+	o := walkEffects(entry, mods, roots, late, rootKind, boots, other)
 	m, w, reached, order, beneath := o.m, o.w, o.reached, o.order, o.beneath
 	crossings := o.crossings
 
@@ -634,7 +667,7 @@ func ReachedEffects(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootK
 		named := map[site]bool{}
 		for _, e := range w.edges[f] {
 			key, reaches := beneath[e.to]
-			if !reaches || !e.to.Pos().Stdlib() {
+			if !reaches || !e.to.Pos().Stdlib() || o.held(e) {
 				continue
 			}
 			s := site{e.at, stdModuleOf(e.to.Pos().File())}
@@ -659,7 +692,7 @@ func ReachedEffects(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootK
 		}
 		return a.Crossing < b.Crossing
 	})
-	walk := &EffectWalk{order: order, edges: w.edges, uses: w.uses}
+	walk := &EffectWalk{order: order, edges: w.edges, uses: w.uses, parent: w.parent, lateRoots: w.lateRoots}
 	for _, f := range order {
 		if _, reachedBy := w.parent[f]; !reachedBy {
 			walk.roots = append(walk.roots, reachEdge{to: f, kind: w.kinds[f]})
@@ -684,9 +717,16 @@ type effectWalk struct {
 	// beneath is each reached std function's effect crossing reached
 	// without leaving std: the first the function itself makes, or else
 	// one a std function it reaches makes, spread back along the edges
-	// between std functions in position order. An unlisted crossing names
-	// no std module, so a call into std is never named for one.
+	// between std functions in position order, a held dispatch's left out
+	// and a making's to the bodies of what it makes included
+	// (heldDispatch). An unlisted crossing names no std module, so a call
+	// into std is never named for one.
 	beneath map[*ir.Func]string
+	// heldTypeOf is each std dispatch body a dispatch into names nothing,
+	// with its type's name, and makes each std function that makes a value
+	// of such a type, with the type's bodies (heldDispatch).
+	heldTypeOf map[*ir.Func]string
+	makes      map[*ir.Func][]*ir.Func
 }
 
 // crossing is a call that crosses into Go and is an effect call, with the
@@ -698,15 +738,17 @@ type crossing struct {
 	unlisted bool
 }
 
-// walkEffects walks from roots, each of rootKind, and boots, and finds the
-// effect crossing each std function it reaches makes or reaches.
-func walkEffects(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootKind EdgeKind, boots []*ir.Symbol, other func(key string) (listed bool, std string)) *effectWalk {
+// walkEffects walks from roots, each of rootKind, and boots, then late
+// (ReachedEffects), and finds the effect crossing each std function it
+// reaches makes or reaches.
+func walkEffects(entry *ir.Module, mods []*ir.Module, roots, late []*ir.Func, rootKind EdgeKind, boots []*ir.Symbol, other func(key string) (listed bool, std string)) *effectWalk {
 	m := NewProgram(entry, mods, io.Discard)
-	w := &reachWalk{m: m, seen: map[*ir.Func]bool{}, found: map[string]Unretained{}, rootKind: rootKind,
+	w := &reachWalk{m: m, seen: map[*ir.Func]bool{}, found: map[string]Unretained{}, rootKind: rootKind, late: late,
 		parent: map[*ir.Func]*ir.Func{}, kinds: map[*ir.Func]EdgeKind{}, edges: map[*ir.Func][]reachEdge{},
 		uses: map[*ir.Func][]string{}}
 	reached, _ := w.run(roots, boots)
 	o := &effectWalk{m: m, w: w, other: other, reached: reached, order: inOrder(reached), beneath: map[*ir.Func]string{}}
+	o.heldDispatch()
 	callers := map[*ir.Func][]*ir.Func{}
 	var spread []*ir.Func
 	for _, f := range o.order {
@@ -714,9 +756,12 @@ func walkEffects(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootKind
 			continue
 		}
 		for _, e := range w.edges[f] {
-			if e.to.Pos().Stdlib() {
+			if e.to.Pos().Stdlib() && !o.held(e) {
 				callers[e.to] = append(callers[e.to], f)
 			}
+		}
+		for _, impl := range o.makes[f] {
+			callers[impl] = append(callers[impl], f)
 		}
 		for _, c := range o.crossings(f) {
 			if !c.unlisted {
@@ -737,6 +782,95 @@ func walkEffects(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootKind
 		}
 	}
 	return o
+}
+
+// heldDispatch finds the std bodies a dispatched call reaches that act
+// only through the value it is given, a handle (held), and the std
+// functions that make those values (makes). A value of a declared type
+// that only std code constructs (an ir.Make of the type in a reached std
+// function, and in no reached function outside std) is made by a call
+// into std: what any of the type's std implementations does is named
+// there, at the call that leads to the making, as a held crossing's
+// effect is named where its value was made, so a dispatch into one of
+// them names nothing. A struct no reached code constructs has no value
+// for a dispatch to select, so neither does a dispatch into its bodies.
+// A type whose values code outside std constructs, and an enum, a
+// distinct type, a host value or a built-in that no reached code
+// constructs (an adapter may make one), keeps its dispatches named.
+func (o *effectWalk) heldDispatch() {
+	// impls is each reached std dispatch body by the name of its type, and
+	// structs the types whose bodies take a struct.
+	impls := map[string][]*ir.Func{}
+	structs := map[string]bool{}
+	typeOf := map[*ir.Func]string{}
+	for _, table := range o.m.dispatch {
+		for name, sym := range table {
+			f, err := o.m.resolveFunc(sym, "")
+			if err != nil || !o.reached[f] || !f.Pos().Stdlib() {
+				continue
+			}
+			base, _, _ := strings.Cut(name, "<")
+			if _, done := typeOf[f]; !done {
+				typeOf[f] = base
+				impls[base] = append(impls[base], f)
+				if ps := f.Params(); len(ps) > 0 {
+					if t := f.TempType(ps[0].Temp); t != nil && t.Kind() == ir.KindStruct {
+						structs[base] = true
+					}
+				}
+			}
+		}
+	}
+	if len(impls) == 0 {
+		return
+	}
+	inStd := map[string][]*ir.Func{}
+	outside := map[string]bool{}
+	for _, f := range o.order {
+		for _, b := range f.Blocks() {
+			for _, in := range b.Instrs() {
+				mk, ok := in.(*ir.Make)
+				if !ok || mk.Typ() == nil {
+					continue
+				}
+				base, _, _ := strings.Cut(mk.Typ().Name(), "<")
+				if _, has := impls[base]; !has {
+					continue
+				}
+				switch {
+				case !f.Pos().Stdlib():
+					outside[base] = true
+				case !slices.Contains(inStd[base], f):
+					inStd[base] = append(inStd[base], f)
+				}
+			}
+		}
+	}
+	o.heldTypeOf = map[*ir.Func]string{}
+	o.makes = map[*ir.Func][]*ir.Func{}
+	for base, bodies := range impls {
+		makers := inStd[base]
+		if outside[base] || len(makers) == 0 && !structs[base] {
+			continue
+		}
+		for _, impl := range bodies {
+			o.heldTypeOf[impl] = base
+		}
+		for _, f := range makers {
+			o.makes[f] = append(o.makes[f], bodies...)
+		}
+	}
+	for f := range o.makes {
+		sort.Slice(o.makes[f], func(i, j int) bool { return funcBefore(o.makes[f][i], o.makes[f][j]) })
+	}
+}
+
+// held reports whether e is a dispatch into a std body whose type's values
+// only std code makes (heldDispatch), whose effects are named where the
+// value is made.
+func (o *effectWalk) held(e reachEdge) bool {
+	_, ok := o.heldTypeOf[e.to]
+	return ok && e.kind == EdgeDispatch
 }
 
 // crossings is each effect crossing f makes itself, in instruction order.
@@ -780,7 +914,7 @@ type StdEffect struct {
 // roots alone, so it over-approximates as that does. other answers a
 // crossing neither an intrinsic nor a std row answers (listedCrossing).
 func StdEffectCrossings(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, other func(key string) (listed bool, std string)) map[*ir.Func]StdEffect {
-	o := walkEffects(entry, mods, roots, EdgeRoot, nil, other)
+	o := walkEffects(entry, mods, roots, nil, EdgeRoot, nil, other)
 	out := map[*ir.Func]StdEffect{}
 	for _, f := range roots {
 		if key, ok := o.beneath[f]; ok {

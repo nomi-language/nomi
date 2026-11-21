@@ -80,3 +80,41 @@ pricing = { dir = "../pricing" }
 		t.Errorf("problems:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+// A dependency's entry is keyed by its name in the program, the key the
+// project's [dependencies] gives it. An entry keyed by the module's path,
+// or by its own [module].name when that differs, is an error at its line
+// whose help names the key to write.
+func TestEffectLists_AnEntryKeyedByAModulePath(t *testing.T) {
+	dir := writeProject(t, map[string]string{
+		"app/nomi.toml": `[module]
+name = "app"
+entry_points = ["main"]
+
+[effects.deps.modules]
+"example.com/pricing" = []
+"rules" = []
+"prices" = []
+
+[dependencies]
+prices = { dir = "../pricing" }
+`,
+		"app/main.nomi":      "import std::io\n\nfn main()\n    io.print(\"hi\")\nend\n",
+		"pricing/nomi.toml":  "[module]\nname = \"rules\"\npath = \"example.com/pricing\"\n",
+		"pricing/rules.nomi": "pub fn add(a: Int, b: Int) -> Int\n    a + b\nend\n",
+	})
+	p, err := Load(filepath.Join(dir, "app", "main.nomi"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.ReplaceAll(p.effectListProblems().Error(), filepath.Join(dir, "app")+string(filepath.Separator), "")
+	want := strings.Join([]string{
+		"nomi.toml:6: [effects.deps.modules] names example.com/pricing, which is not a dependency's name in this project",
+		`nomi.toml:6: help: did you mean "prices"? a dependency is named by its key under [dependencies]`,
+		"nomi.toml:7: [effects.deps.modules] names rules, which is not a dependency's name in this project",
+		`nomi.toml:7: help: did you mean "prices"? a dependency is named by its key under [dependencies]`,
+	}, "\n")
+	if got != want {
+		t.Errorf("problems:\n%s\nwant:\n%s", got, want)
+	}
+}

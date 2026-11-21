@@ -305,7 +305,7 @@ func (c *checker) narrowedSubtype(t Type, f subtypeFact) (Type, *famRange) {
 		tr = meet(f.fam, stated, f.rng)
 		r.typed = false
 	}
-	fr := &famRange{f.fam, r}
+	fr := &famRange{fam: f.fam, r: r}
 	if _, exact := f.fam.facts(t); !exact {
 		return nil, fr
 	}
@@ -357,6 +357,16 @@ func (c *checker) nonEmptySubtypeOf(t Type) Type {
 		return nil
 	}
 	return inst
+}
+
+// nonEmptyCollectionOf is nonEmptySubtypeOf(t) when t is a List, Vector,
+// Map or Set: what a value of t that holds something is (holdsSomething).
+func (c *checker) nonEmptyCollectionOf(t Type) Type {
+	ne := c.nonEmptySubtypeOf(t)
+	if ne == nil || !isStdNonEmptyCollection(refinementOf(ne)) {
+		return nil
+	}
+	return ne
 }
 
 // stdSubtypeDecl is the std subtype name declared in the std file origin,
