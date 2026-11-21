@@ -17,10 +17,6 @@
 //# transaction has a token, so a `Conn` whose savepoint or transaction has
 //# ended answers `Finished`. The pool keeps each open transaction's cell
 //# and link, for `close`.
-//#
-//# No cell here holds a record that holds a link: the transaction's link
-//# is a field of `Tx` itself, and the pool's lists of links hold them
-//# bare, since a cell of a record holding a link does not lower yet.
 
 import
     std::channels.{Channel, Receiver, Sender}
@@ -45,9 +41,8 @@ pub opaque struct Db
     permits: Channel<Unit>
     idle:    Cell<List<Link>>
     state:   Cell<DbState>
-    /// The open transactions, and the links they hold.
+    /// The open transactions, with the links they hold.
     open: Cell<List<Entry>>
-    held: Cell<List<Link>>
 end
 
 // What every `Conn` of a pool shares.
@@ -56,11 +51,11 @@ struct DbState
     next_id: Int
 end
 
-// An open transaction as the pool keeps it, with the id of its link.
+// An open transaction as the pool keeps it, with its link.
 struct Entry
     id:   Int
     cell: Cell<TxState>
-    link: Int
+    link: Link
 end
 
 /// A transaction, shared by its `Conn` and every savepoint's: its link,
@@ -117,7 +112,6 @@ fn db(config: Result<Config, String>, single: Bool, max: PositiveInt) -> Db
         idle:  Cell.new([]),
         state: Cell.new(DbState{closed: False, next_id: 1}),
         open:  Cell.new([]),
-        held:  Cell.new([]),
     }
 end
 
@@ -308,11 +302,7 @@ pub fn start(db: Db) -> Result<Level, sql.Error>
         else
             id = state.next_id
 
-            Cell.update(db.open, fn entries ->
-                ([Entry{id:, cell:, link: link.id}, ..entries], Unit)
-            end)
-
-            Cell.update(db.held, fn links -> ([link, ..links], Unit))
+            Cell.update(db.open, fn entries -> ([Entry{id:, cell:, link:}, ..entries], Unit))
             ({..state, next_id: id + 1}, Some(id))
         end
     end)
@@ -454,7 +444,7 @@ fn finish(db: Db, at: Level, state: TxState)
     case List.first(state.tokens)
         Some(token) when state.open and token == at.token ->
             Cell.put(at.tx.cell, {..state, open: False, tokens: []})
-            forget(db, at.tx.id, at.tx.link)
+            forget(db, at.tx.id)
             give_back(db, at.tx.link)
             give_permit(db)
 
@@ -463,14 +453,10 @@ fn finish(db: Db, at: Level, state: TxState)
     end
 end
 
-// Drops the transaction `id` and its link from the pool's open ones.
-fn forget(db: Db, id: Int, link: Link)
+// Drops the transaction `id` from the pool's open ones.
+fn forget(db: Db, id: Int)
     Cell.update(db.open, fn entries ->
         (entries |> Iter.reject(fn e -> e.id == id) |> Iter.to_list(), Unit)
-    end)
-
-    Cell.update(db.held, fn links ->
-        (links |> Iter.reject(fn l -> l.id == link.id) |> Iter.to_list(), Unit)
     end)
 end
 
@@ -506,8 +492,7 @@ end
 // A transaction open on the pool, and its link.
 fn open_one(db: Db) -> Maybe<(Cell<TxState>, Link)>
     entry = List.first(Cell.read(db.open))?
-    link = Cell.read(db.held) |> Iter.find(fn l -> l.id == entry.link)?
-    Some((entry.cell, link))
+    Some((entry.cell, entry.link))
 end
 
 /// Closes the pool, whichever of its `Conn`s it is called on: every open
@@ -519,14 +504,7 @@ pub fn close(db: Db) -> Result<Unit, sql.Error>
     if not first then return Ok(Unit)
 
     entries = Cell.update(db.open, fn entries -> ([], entries))
-    held = Cell.update(db.held, fn links -> ([], links))
-
-    Iter.each(entries, fn entry ->
-        case Iter.find(held, fn l -> l.id == entry.link)
-            Some(link) -> end_closed(db, entry, link)
-            None       -> Unit
-        end
-    end)
+    Iter.each(entries, &end_closed(db, &1))
 
     links = Cell.update(db.idle, fn links -> ([], links))
     Iter.each(links, wire.close)
@@ -535,7 +513,8 @@ end
 
 // Rolls back a transaction the pool's close ends, and gives its link and
 // permit back. The pool is closed, so the link is closed.
-fn end_closed(db: Db, entry: Entry, link: Link)
+fn end_closed(db: Db, entry: Entry)
+    link = entry.link
     state = Cell.take(entry.cell)
     defer Cell.put(entry.cell, {..state, open: False, tokens: []})
 
