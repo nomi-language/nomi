@@ -398,62 +398,101 @@ func nomiHostBind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 	if b.d27, err = env.Desc(nomiHostSpec_d27); err != nil {
 		return nil, err
 	}
-	if env.AddParts != nil {
-		env.AddParts("postgres/postgres.connect_raw", b.fn60Parts)
-		env.AddParts("postgres/postgres.listen_raw", b.fn82Parts)
-		env.AddParts("postgres/postgres.scratch_raw", b.fn92Parts)
-		env.AddParts("sqlite/sqlite.open_raw", b.fn137Parts)
-		env.AddParts("remove_all", b.fn142Parts)
-		env.AddParts("temp_dir", b.fn143Parts)
-		env.AddParts("sqlkit/tools/generate.config_text", b.fn144Parts)
+	if env.AddRegs != nil {
+		env.AddRegs("image/image.crop_raw", hostadapt.Regs{Fn: b.fn1Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("image/image.decode_raw", hostadapt.Regs{Fn: b.fn6Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Carries: false})
+		env.AddRegs("image/image.encode_jpeg_raw", hostadapt.Regs{Fn: b.fn13Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}, Carries: false})
+		env.AddRegs("image/image.encode_png_raw", hostadapt.Regs{Fn: b.fn15Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBytes}, Carries: false})
+		env.AddRegs("image/image.fill_raw", hostadapt.Regs{Fn: b.fn16Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("image/image.fit_raw", hostadapt.Regs{Fn: b.fn18Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("image/image.format_raw", hostadapt.Regs{Fn: b.fn20Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}, Carries: false})
+		env.AddRegs("image/image.height_raw", hostadapt.Regs{Fn: b.fn22Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}, Carries: false})
+		env.AddRegs("image/image.probe_raw", hostadapt.Regs{Fn: b.fn24Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("image/image.width_raw", hostadapt.Regs{Fn: b.fn28Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}, Carries: false})
+		env.AddRegs("markdown/markdown.to_html", hostadapt.Regs{Fn: b.fn29Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}, Carries: false})
+		env.AddRegs("password_hashers/password_hashers.argon2id_raw", hostadapt.Regs{Fn: b.fn31Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes, rt.SlotInt, rt.SlotInt, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}, Carries: false})
+		env.AddRegs("password_hashers/password_hashers.bcrypt_cost_raw", hostadapt.Regs{Fn: b.fn33Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotInt}, Carries: false})
+		env.AddRegs("password_hashers/password_hashers.bcrypt_hash_raw", hostadapt.Regs{Fn: b.fn34Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotString, rt.SlotString}, Carries: false})
+		env.AddRegs("password_hashers/password_hashers.bcrypt_verify_raw", hostadapt.Regs{Fn: b.fn35Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotString}, Out: []rt.SlotType{rt.SlotBool, rt.SlotString}, Carries: false})
+		env.AddRegs("postgres/describe.describe", hostadapt.Regs{Fn: b.fn36Regs, In: []rt.SlotType{rt.SlotString, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("postgres/postgres.begin_raw", hostadapt.Regs{Fn: b.fn57Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Carries: false})
+		env.AddRegs("postgres/postgres.close_listener_raw", hostadapt.Regs{Fn: b.fn65Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("postgres/postgres.close_raw", hostadapt.Regs{Fn: b.fn68Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("postgres/postgres.commit_raw", hostadapt.Regs{Fn: b.fn70Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("postgres/postgres.connect_raw", hostadapt.Regs{Fn: b.fn72Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Carries: true})
+		env.AddRegs("postgres/postgres.each_row_raw", hostadapt.Regs{Fn: b.fn74Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("postgres/postgres.exec_raw", hostadapt.Regs{Fn: b.fn90Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("postgres/postgres.listen_raw", hostadapt.Regs{Fn: b.fn97Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Carries: true})
+		env.AddRegs("postgres/postgres.listener_closed_raw", hostadapt.Regs{Fn: b.fn100Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}, Carries: false})
+		env.AddRegs("postgres/postgres.listener_received_raw", hostadapt.Regs{Fn: b.fn102Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}, Carries: false})
+		env.AddRegs("postgres/postgres.listener_waiting_raw", hostadapt.Regs{Fn: b.fn103Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}, Carries: false})
+		env.AddRegs("postgres/postgres.ping_raw", hostadapt.Regs{Fn: b.fn104Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("postgres/postgres.pool_raw", hostadapt.Regs{Fn: b.fn106Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("postgres/postgres.rollback_raw", hostadapt.Regs{Fn: b.fn108Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("postgres/postgres.run_raw", hostadapt.Regs{Fn: b.fn110Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("postgres/postgres.scratch_raw", hostadapt.Regs{Fn: b.fn112Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotString}, Carries: true})
+		env.AddRegs("postgres/postgres.wait_raw", hostadapt.Regs{Fn: b.fn113Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("sqlite/describe.describe", hostadapt.Regs{Fn: b.fn117Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("sqlite/sqlite.begin_raw", hostadapt.Regs{Fn: b.fn135Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("sqlite/sqlite.close_raw", hostadapt.Regs{Fn: b.fn141Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("sqlite/sqlite.commit_raw", hostadapt.Regs{Fn: b.fn143Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("sqlite/sqlite.each_row_raw", hostadapt.Regs{Fn: b.fn145Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotRef, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("sqlite/sqlite.exec_raw", hostadapt.Regs{Fn: b.fn156Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("sqlite/sqlite.open_raw", hostadapt.Regs{Fn: b.fn164Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Carries: true})
+		env.AddRegs("sqlite/sqlite.ping_raw", hostadapt.Regs{Fn: b.fn167Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("sqlite/sqlite.rollback_raw", hostadapt.Regs{Fn: b.fn169Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("sqlite/sqlite.run_raw", hostadapt.Regs{Fn: b.fn171Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Carries: false})
+		env.AddRegs("remove_all", hostadapt.Regs{Fn: b.fn173Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{}, Carries: true})
+		env.AddRegs("temp_dir", hostadapt.Regs{Fn: b.fn174Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotString}, Carries: true})
+		env.AddRegs("sqlkit/tools/generate.config_text", hostadapt.Regs{Fn: b.fn175Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}, Carries: true})
 	}
 	return map[string]hostadapt.Func{
 		"image/image.crop_raw":                                b.fn1,
-		"image/image.decode_raw":                              b.fn5,
-		"image/image.encode_jpeg_raw":                         b.fn10,
-		"image/image.encode_png_raw":                          b.fn12,
-		"image/image.fill_raw":                                b.fn13,
-		"image/image.fit_raw":                                 b.fn14,
-		"image/image.format_raw":                              b.fn15,
-		"image/image.height_raw":                              b.fn17,
-		"image/image.probe_raw":                               b.fn19,
-		"image/image.width_raw":                               b.fn22,
-		"markdown/markdown.to_html":                           b.fn23,
-		"password_hashers/password_hashers.argon2id_raw":      b.fn25,
-		"password_hashers/password_hashers.bcrypt_cost_raw":   b.fn27,
-		"password_hashers/password_hashers.bcrypt_hash_raw":   b.fn28,
-		"password_hashers/password_hashers.bcrypt_verify_raw": b.fn29,
-		"postgres/describe.describe":                          b.fn30,
-		"postgres/postgres.begin_raw":                         b.fn50,
-		"postgres/postgres.close_listener_raw":                b.fn56,
-		"postgres/postgres.close_raw":                         b.fn58,
-		"postgres/postgres.commit_raw":                        b.fn59,
-		"postgres/postgres.connect_raw":                       b.fn60,
-		"postgres/postgres.each_row_raw":                      b.fn61,
-		"postgres/postgres.exec_raw":                          b.fn76,
-		"postgres/postgres.listen_raw":                        b.fn82,
-		"postgres/postgres.listener_closed_raw":               b.fn84,
-		"postgres/postgres.listener_received_raw":             b.fn86,
-		"postgres/postgres.listener_waiting_raw":              b.fn87,
-		"postgres/postgres.ping_raw":                          b.fn88,
-		"postgres/postgres.pool_raw":                          b.fn89,
-		"postgres/postgres.rollback_raw":                      b.fn90,
-		"postgres/postgres.run_raw":                           b.fn91,
-		"postgres/postgres.scratch_raw":                       b.fn92,
-		"postgres/postgres.wait_raw":                          b.fn93,
-		"sqlite/describe.describe":                            b.fn96,
-		"sqlite/sqlite.begin_raw":                             b.fn113,
-		"sqlite/sqlite.close_raw":                             b.fn118,
-		"sqlite/sqlite.commit_raw":                            b.fn119,
-		"sqlite/sqlite.each_row_raw":                          b.fn120,
-		"sqlite/sqlite.exec_raw":                              b.fn130,
-		"sqlite/sqlite.open_raw":                              b.fn137,
-		"sqlite/sqlite.ping_raw":                              b.fn139,
-		"sqlite/sqlite.rollback_raw":                          b.fn140,
-		"sqlite/sqlite.run_raw":                               b.fn141,
-		"remove_all":                                          b.fn142,
-		"temp_dir":                                            b.fn143,
-		"sqlkit/tools/generate.config_text":                   b.fn144,
+		"image/image.decode_raw":                              b.fn6,
+		"image/image.encode_jpeg_raw":                         b.fn13,
+		"image/image.encode_png_raw":                          b.fn15,
+		"image/image.fill_raw":                                b.fn16,
+		"image/image.fit_raw":                                 b.fn18,
+		"image/image.format_raw":                              b.fn20,
+		"image/image.height_raw":                              b.fn22,
+		"image/image.probe_raw":                               b.fn24,
+		"image/image.width_raw":                               b.fn28,
+		"markdown/markdown.to_html":                           b.fn29,
+		"password_hashers/password_hashers.argon2id_raw":      b.fn31,
+		"password_hashers/password_hashers.bcrypt_cost_raw":   b.fn33,
+		"password_hashers/password_hashers.bcrypt_hash_raw":   b.fn34,
+		"password_hashers/password_hashers.bcrypt_verify_raw": b.fn35,
+		"postgres/describe.describe":                          b.fn36,
+		"postgres/postgres.begin_raw":                         b.fn57,
+		"postgres/postgres.close_listener_raw":                b.fn65,
+		"postgres/postgres.close_raw":                         b.fn68,
+		"postgres/postgres.commit_raw":                        b.fn70,
+		"postgres/postgres.connect_raw":                       b.fn72,
+		"postgres/postgres.each_row_raw":                      b.fn74,
+		"postgres/postgres.exec_raw":                          b.fn90,
+		"postgres/postgres.listen_raw":                        b.fn97,
+		"postgres/postgres.listener_closed_raw":               b.fn100,
+		"postgres/postgres.listener_received_raw":             b.fn102,
+		"postgres/postgres.listener_waiting_raw":              b.fn103,
+		"postgres/postgres.ping_raw":                          b.fn104,
+		"postgres/postgres.pool_raw":                          b.fn106,
+		"postgres/postgres.rollback_raw":                      b.fn108,
+		"postgres/postgres.run_raw":                           b.fn110,
+		"postgres/postgres.scratch_raw":                       b.fn112,
+		"postgres/postgres.wait_raw":                          b.fn113,
+		"sqlite/describe.describe":                            b.fn117,
+		"sqlite/sqlite.begin_raw":                             b.fn135,
+		"sqlite/sqlite.close_raw":                             b.fn141,
+		"sqlite/sqlite.commit_raw":                            b.fn143,
+		"sqlite/sqlite.each_row_raw":                          b.fn145,
+		"sqlite/sqlite.exec_raw":                              b.fn156,
+		"sqlite/sqlite.open_raw":                              b.fn164,
+		"sqlite/sqlite.ping_raw":                              b.fn167,
+		"sqlite/sqlite.rollback_raw":                          b.fn169,
+		"sqlite/sqlite.run_raw":                               b.fn171,
+		"remove_all":                                          b.fn173,
+		"temp_dir":                                            b.fn174,
+		"sqlkit/tools/generate.config_text":                   b.fn175,
 	}, nil
 }
 
@@ -518,8 +557,40 @@ func (b *nomiHostBound) fn1(fr *rt.Frame, args []rt.Value) (_ rt.Value, err erro
 	return v0, nil
 }
 
-// in6 reads a Bytes as Go []uint8.
-func (b *nomiHostBound) in6(fr *rt.Frame, v rt.Value) (out []uint8, err error) {
+// fn1Regs is image/image.crop_raw over slots.
+func (b *nomiHostBound) fn1Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("image/image.crop_raw", &err)
+	a0, err := b.in2(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("image/image.crop_raw", 0, "goside.Crop", "i", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("image/image.crop_raw", 1, "goside.Crop", "x", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("image/image.crop_raw", 2, "goside.Crop", "y", err)
+	}
+	a3, err := hostadapt.SlotSigned[int64](s, 3, "int64")
+	if err != nil {
+		return false, hostadapt.Param("image/image.crop_raw", 3, "goside.Crop", "w", err)
+	}
+	a4, err := hostadapt.SlotSigned[int64](s, 4, "int64")
+	if err != nil {
+		return false, hostadapt.Param("image/image.crop_raw", 4, "goside.Crop", "h", err)
+	}
+	r0 := goside1.Crop(a0, a1, a2, a3, a4)
+	w5, err := b.out4(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Crop", err)
+	}
+	s.R[0] = w5
+	return true, nil
+}
+
+// in7 reads a Bytes as Go []uint8.
+func (b *nomiHostBound) in7(fr *rt.Frame, v rt.Value) (out []uint8, err error) {
 	x, ok := v.(rt.Bytes)
 	if !ok {
 		return out, hostadapt.Want("Bytes", v)
@@ -527,8 +598,8 @@ func (b *nomiHostBound) in6(fr *rt.Frame, v rt.Value) (out []uint8, err error) {
 	return []uint8(x), nil
 }
 
-// out8 builds a Failure from Go goside1.Failure.
-func (b *nomiHostBound) out8(v goside1.Failure) (rt.Value, error) {
+// out9 builds a Failure from Go goside1.Failure.
+func (b *nomiHostBound) out9(v goside1.Failure) (rt.Value, error) {
 	r := b.d1.New()
 	r.SetIntSlot(0, rt.Value(int64(v.Kind)))
 	r.S[0] = string(v.Message)
@@ -537,13 +608,13 @@ func (b *nomiHostBound) out8(v goside1.Failure) (rt.Value, error) {
 	return r, nil
 }
 
-// fn5 adapts image/image.decode_raw: decode_raw(data: Bytes, max_pixels: Pixels) -> (Handle, Failure)
-func (b *nomiHostBound) fn5(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn6 adapts image/image.decode_raw: decode_raw(data: Bytes, max_pixels: Pixels) -> (Handle, Failure)
+func (b *nomiHostBound) fn6(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("image/image.decode_raw", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("image/image.decode_raw", 2, len(args))
 	}
-	a0, err := b.in6(fr, args[0])
+	a0, err := b.in7(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("image/image.decode_raw", 0, "goside.Decode", "data", err)
 	}
@@ -553,26 +624,48 @@ func (b *nomiHostBound) fn5(fr *rt.Frame, args []rt.Value) (_ rt.Value, err erro
 	}
 	r0, r1 := goside1.Decode(a0, a1)
 	tup := b.d0.New()
-	w7, err := b.out4(r0)
+	w8, err := b.out4(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Decode", fmt.Errorf("%s: marshaling return 0: %w", "image/image.decode_raw", err))
 	}
-	tup.R[0] = w7
-	w9, err := b.out8(r1)
+	tup.R[0] = w8
+	w10, err := b.out9(r1)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Decode", fmt.Errorf("%s: marshaling return 1: %w", "image/image.decode_raw", err))
 	}
-	tup.R[1] = w9
+	tup.R[1] = w10
 	return tup, nil
 }
 
-// out11 builds a Bytes from Go []uint8.
-func (b *nomiHostBound) out11(v []uint8) (rt.Value, error) {
+// fn6Regs is image/image.decode_raw over slots.
+func (b *nomiHostBound) fn6Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("image/image.decode_raw", &err)
+	a0 := []uint8(rt.Bytes(s.S[0]))
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("image/image.decode_raw", 1, "goside.Decode", "maxPixels", err)
+	}
+	r0, r1 := goside1.Decode(a0, a1)
+	w11, err := b.out4(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Decode", fmt.Errorf("%s: marshaling return 0: %w", "image/image.decode_raw", err))
+	}
+	s.R[0] = w11
+	w12, err := b.out9(r1)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Decode", fmt.Errorf("%s: marshaling return 1: %w", "image/image.decode_raw", err))
+	}
+	s.R[1] = w12
+	return true, nil
+}
+
+// out14 builds a Bytes from Go []uint8.
+func (b *nomiHostBound) out14(v []uint8) (rt.Value, error) {
 	return rt.Bytes(v), nil
 }
 
-// fn10 adapts image/image.encode_jpeg_raw: encode_jpeg_raw(h: Handle, quality: Quality) -> Bytes
-func (b *nomiHostBound) fn10(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn13 adapts image/image.encode_jpeg_raw: encode_jpeg_raw(h: Handle, quality: Quality) -> Bytes
+func (b *nomiHostBound) fn13(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("image/image.encode_jpeg_raw", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("image/image.encode_jpeg_raw", 2, len(args))
@@ -586,15 +679,31 @@ func (b *nomiHostBound) fn10(fr *rt.Frame, args []rt.Value) (_ rt.Value, err err
 		return nil, hostadapt.Param("image/image.encode_jpeg_raw", 1, "goside.EncodeJPEG", "quality", err)
 	}
 	r0 := goside1.EncodeJPEG(a0, a1)
-	v0, err := b.out11(r0)
+	v0, err := b.out14(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.EncodeJPEG", err)
 	}
 	return v0, nil
 }
 
-// fn12 adapts image/image.encode_png_raw: encode_png_raw(h: Handle) -> Bytes
-func (b *nomiHostBound) fn12(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn13Regs is image/image.encode_jpeg_raw over slots.
+func (b *nomiHostBound) fn13Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("image/image.encode_jpeg_raw", &err)
+	a0, err := b.in2(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("image/image.encode_jpeg_raw", 0, "goside.EncodeJPEG", "i", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("image/image.encode_jpeg_raw", 1, "goside.EncodeJPEG", "quality", err)
+	}
+	r0 := goside1.EncodeJPEG(a0, a1)
+	s.S[0] = string(rt.Bytes(r0))
+	return true, nil
+}
+
+// fn15 adapts image/image.encode_png_raw: encode_png_raw(h: Handle) -> Bytes
+func (b *nomiHostBound) fn15(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("image/image.encode_png_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("image/image.encode_png_raw", 1, len(args))
@@ -604,15 +713,27 @@ func (b *nomiHostBound) fn12(fr *rt.Frame, args []rt.Value) (_ rt.Value, err err
 		return nil, hostadapt.Param("image/image.encode_png_raw", 0, "goside.EncodePNG", "i", err)
 	}
 	r0 := goside1.EncodePNG(a0)
-	v0, err := b.out11(r0)
+	v0, err := b.out14(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.EncodePNG", err)
 	}
 	return v0, nil
 }
 
-// fn13 adapts image/image.fill_raw: fill_raw(h: Handle, width: Pixels, height: Pixels) -> Handle
-func (b *nomiHostBound) fn13(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn15Regs is image/image.encode_png_raw over slots.
+func (b *nomiHostBound) fn15Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("image/image.encode_png_raw", &err)
+	a0, err := b.in2(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("image/image.encode_png_raw", 0, "goside.EncodePNG", "i", err)
+	}
+	r0 := goside1.EncodePNG(a0)
+	s.S[0] = string(rt.Bytes(r0))
+	return true, nil
+}
+
+// fn16 adapts image/image.fill_raw: fill_raw(h: Handle, width: Pixels, height: Pixels) -> Handle
+func (b *nomiHostBound) fn16(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("image/image.fill_raw", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("image/image.fill_raw", 3, len(args))
@@ -637,8 +758,32 @@ func (b *nomiHostBound) fn13(fr *rt.Frame, args []rt.Value) (_ rt.Value, err err
 	return v0, nil
 }
 
-// fn14 adapts image/image.fit_raw: fit_raw(h: Handle, max_width: Pixels, max_height: Pixels) -> Handle
-func (b *nomiHostBound) fn14(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn16Regs is image/image.fill_raw over slots.
+func (b *nomiHostBound) fn16Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("image/image.fill_raw", &err)
+	a0, err := b.in2(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("image/image.fill_raw", 0, "goside.Fill", "i", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("image/image.fill_raw", 1, "goside.Fill", "w", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("image/image.fill_raw", 2, "goside.Fill", "h", err)
+	}
+	r0 := goside1.Fill(a0, a1, a2)
+	w17, err := b.out4(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Fill", err)
+	}
+	s.R[0] = w17
+	return true, nil
+}
+
+// fn18 adapts image/image.fit_raw: fit_raw(h: Handle, max_width: Pixels, max_height: Pixels) -> Handle
+func (b *nomiHostBound) fn18(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("image/image.fit_raw", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("image/image.fit_raw", 3, len(args))
@@ -663,13 +808,37 @@ func (b *nomiHostBound) fn14(fr *rt.Frame, args []rt.Value) (_ rt.Value, err err
 	return v0, nil
 }
 
-// out16 builds a String from Go string.
-func (b *nomiHostBound) out16(v string) (rt.Value, error) {
+// fn18Regs is image/image.fit_raw over slots.
+func (b *nomiHostBound) fn18Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("image/image.fit_raw", &err)
+	a0, err := b.in2(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("image/image.fit_raw", 0, "goside.Fit", "i", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("image/image.fit_raw", 1, "goside.Fit", "maxW", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("image/image.fit_raw", 2, "goside.Fit", "maxH", err)
+	}
+	r0 := goside1.Fit(a0, a1, a2)
+	w19, err := b.out4(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Fit", err)
+	}
+	s.R[0] = w19
+	return true, nil
+}
+
+// out21 builds a String from Go string.
+func (b *nomiHostBound) out21(v string) (rt.Value, error) {
 	return string(v), nil
 }
 
-// fn15 adapts image/image.format_raw: format_raw(h: Handle) -> String
-func (b *nomiHostBound) fn15(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn20 adapts image/image.format_raw: format_raw(h: Handle) -> String
+func (b *nomiHostBound) fn20(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("image/image.format_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("image/image.format_raw", 1, len(args))
@@ -679,20 +848,32 @@ func (b *nomiHostBound) fn15(fr *rt.Frame, args []rt.Value) (_ rt.Value, err err
 		return nil, hostadapt.Param("image/image.format_raw", 0, "goside.Format", "i", err)
 	}
 	r0 := goside1.Format(a0)
-	v0, err := b.out16(r0)
+	v0, err := b.out21(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Format", err)
 	}
 	return v0, nil
 }
 
-// out18 builds a Int from Go int64.
-func (b *nomiHostBound) out18(v int64) (rt.Value, error) {
+// fn20Regs is image/image.format_raw over slots.
+func (b *nomiHostBound) fn20Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("image/image.format_raw", &err)
+	a0, err := b.in2(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("image/image.format_raw", 0, "goside.Format", "i", err)
+	}
+	r0 := goside1.Format(a0)
+	s.S[0] = string(r0)
+	return true, nil
+}
+
+// out23 builds a Int from Go int64.
+func (b *nomiHostBound) out23(v int64) (rt.Value, error) {
 	return rt.Value(int64(v)), nil
 }
 
-// fn17 adapts image/image.height_raw: height_raw(h: Handle) -> Int
-func (b *nomiHostBound) fn17(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn22 adapts image/image.height_raw: height_raw(h: Handle) -> Int
+func (b *nomiHostBound) fn22(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("image/image.height_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("image/image.height_raw", 1, len(args))
@@ -702,47 +883,72 @@ func (b *nomiHostBound) fn17(fr *rt.Frame, args []rt.Value) (_ rt.Value, err err
 		return nil, hostadapt.Param("image/image.height_raw", 0, "goside.Height", "i", err)
 	}
 	r0 := goside1.Height(a0)
-	v0, err := b.out18(r0)
+	v0, err := b.out23(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Height", err)
 	}
 	return v0, nil
 }
 
-// out20 builds a Info from Go goside1.Info.
-func (b *nomiHostBound) out20(v goside1.Info) (rt.Value, error) {
+// fn22Regs is image/image.height_raw over slots.
+func (b *nomiHostBound) fn22Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("image/image.height_raw", &err)
+	a0, err := b.in2(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("image/image.height_raw", 0, "goside.Height", "i", err)
+	}
+	r0 := goside1.Height(a0)
+	s.SetInt64(0, int64(r0))
+	return true, nil
+}
+
+// out25 builds a Info from Go goside1.Info.
+func (b *nomiHostBound) out25(v goside1.Info) (rt.Value, error) {
 	r := b.d2.New()
 	r.S[0] = string(v.Format)
 	r.SetIntSlot(0, rt.Value(int64(v.Width)))
 	r.SetIntSlot(1, rt.Value(int64(v.Height)))
-	w21, err := b.out8(v.Failure)
+	w26, err := b.out9(v.Failure)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "failure", err)
 	}
-	r.R[0] = w21
+	r.R[0] = w26
 	return r, nil
 }
 
-// fn19 adapts image/image.probe_raw: probe_raw(data: Bytes) -> Info
-func (b *nomiHostBound) fn19(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn24 adapts image/image.probe_raw: probe_raw(data: Bytes) -> Info
+func (b *nomiHostBound) fn24(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("image/image.probe_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("image/image.probe_raw", 1, len(args))
 	}
-	a0, err := b.in6(fr, args[0])
+	a0, err := b.in7(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("image/image.probe_raw", 0, "goside.Probe", "data", err)
 	}
 	r0 := goside1.Probe(a0)
-	v0, err := b.out20(r0)
+	v0, err := b.out25(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Probe", err)
 	}
 	return v0, nil
 }
 
-// fn22 adapts image/image.width_raw: width_raw(h: Handle) -> Int
-func (b *nomiHostBound) fn22(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn24Regs is image/image.probe_raw over slots.
+func (b *nomiHostBound) fn24Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("image/image.probe_raw", &err)
+	a0 := []uint8(rt.Bytes(s.S[0]))
+	r0 := goside1.Probe(a0)
+	w27, err := b.out25(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Probe", err)
+	}
+	s.R[0] = w27
+	return true, nil
+}
+
+// fn28 adapts image/image.width_raw: width_raw(h: Handle) -> Int
+func (b *nomiHostBound) fn28(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("image/image.width_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("image/image.width_raw", 1, len(args))
@@ -752,15 +958,27 @@ func (b *nomiHostBound) fn22(fr *rt.Frame, args []rt.Value) (_ rt.Value, err err
 		return nil, hostadapt.Param("image/image.width_raw", 0, "goside.Width", "i", err)
 	}
 	r0 := goside1.Width(a0)
-	v0, err := b.out18(r0)
+	v0, err := b.out23(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Width", err)
 	}
 	return v0, nil
 }
 
-// in24 reads a String as Go string.
-func (b *nomiHostBound) in24(fr *rt.Frame, v rt.Value) (out string, err error) {
+// fn28Regs is image/image.width_raw over slots.
+func (b *nomiHostBound) fn28Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("image/image.width_raw", &err)
+	a0, err := b.in2(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("image/image.width_raw", 0, "goside.Width", "i", err)
+	}
+	r0 := goside1.Width(a0)
+	s.SetInt64(0, int64(r0))
+	return true, nil
+}
+
+// in30 reads a String as Go string.
+func (b *nomiHostBound) in30(fr *rt.Frame, v rt.Value) (out string, err error) {
 	x, ok := v.(string)
 	if !ok {
 		return out, hostadapt.Want("String", v)
@@ -768,26 +986,35 @@ func (b *nomiHostBound) in24(fr *rt.Frame, v rt.Value) (out string, err error) {
 	return string(x), nil
 }
 
-// fn23 adapts markdown/markdown.to_html: to_html(source: String) -> String
-func (b *nomiHostBound) fn23(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn29 adapts markdown/markdown.to_html: to_html(source: String) -> String
+func (b *nomiHostBound) fn29(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("markdown/markdown.to_html", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("markdown/markdown.to_html", 1, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in30(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("markdown/markdown.to_html", 0, "goside.ToHTML", "source", err)
 	}
 	r0 := goside2.ToHTML(a0)
-	v0, err := b.out16(r0)
+	v0, err := b.out21(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.ToHTML", err)
 	}
 	return v0, nil
 }
 
-// in26 reads a Int as Go uint32.
-func (b *nomiHostBound) in26(fr *rt.Frame, v rt.Value) (out uint32, err error) {
+// fn29Regs is markdown/markdown.to_html over slots.
+func (b *nomiHostBound) fn29Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("markdown/markdown.to_html", &err)
+	a0 := string(s.S[0])
+	r0 := goside2.ToHTML(a0)
+	s.S[0] = string(r0)
+	return true, nil
+}
+
+// in32 reads a Int as Go uint32.
+func (b *nomiHostBound) in32(fr *rt.Frame, v rt.Value) (out uint32, err error) {
 	if !rt.IsInt(v) {
 		return out, hostadapt.Want("Int", v)
 	}
@@ -795,69 +1022,104 @@ func (b *nomiHostBound) in26(fr *rt.Frame, v rt.Value) (out uint32, err error) {
 	return hostadapt.ToUnsigned[uint32](x, "uint32")
 }
 
-// fn25 adapts password_hashers/password_hashers.argon2id_raw: argon2id_raw(password: Bytes, salt: Bytes, time: Passes, memory_kib: Kib, threads: Lanes, length: HashLength) -> Bytes
-func (b *nomiHostBound) fn25(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn31 adapts password_hashers/password_hashers.argon2id_raw: argon2id_raw(password: Bytes, salt: Bytes, time: Passes, memory_kib: Kib, threads: Lanes, length: HashLength) -> Bytes
+func (b *nomiHostBound) fn31(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("password_hashers/password_hashers.argon2id_raw", &err)
 	if len(args) != 6 {
 		return nil, hostadapt.Arity("password_hashers/password_hashers.argon2id_raw", 6, len(args))
 	}
-	a0, err := b.in6(fr, args[0])
+	a0, err := b.in7(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("password_hashers/password_hashers.argon2id_raw", 0, "goside.Argon2id", "password", err)
 	}
-	a1, err := b.in6(fr, args[1])
+	a1, err := b.in7(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("password_hashers/password_hashers.argon2id_raw", 1, "goside.Argon2id", "salt", err)
 	}
-	a2, err := b.in26(fr, args[2])
+	a2, err := b.in32(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("password_hashers/password_hashers.argon2id_raw", 2, "goside.Argon2id", "time", err)
 	}
-	a3, err := b.in26(fr, args[3])
+	a3, err := b.in32(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("password_hashers/password_hashers.argon2id_raw", 3, "goside.Argon2id", "memoryKiB", err)
 	}
-	a4, err := b.in26(fr, args[4])
+	a4, err := b.in32(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("password_hashers/password_hashers.argon2id_raw", 4, "goside.Argon2id", "threads", err)
 	}
-	a5, err := b.in26(fr, args[5])
+	a5, err := b.in32(fr, args[5])
 	if err != nil {
 		return nil, hostadapt.Param("password_hashers/password_hashers.argon2id_raw", 5, "goside.Argon2id", "length", err)
 	}
 	r0 := goside3.Argon2id(a0, a1, a2, a3, a4, a5)
-	v0, err := b.out11(r0)
+	v0, err := b.out14(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Argon2id", err)
 	}
 	return v0, nil
 }
 
-// fn27 adapts password_hashers/password_hashers.bcrypt_cost_raw: bcrypt_cost_raw(stored: String) -> Int
-func (b *nomiHostBound) fn27(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn31Regs is password_hashers/password_hashers.argon2id_raw over slots.
+func (b *nomiHostBound) fn31Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("password_hashers/password_hashers.argon2id_raw", &err)
+	a0 := []uint8(rt.Bytes(s.S[0]))
+	a1 := []uint8(rt.Bytes(s.S[1]))
+	a2, err := hostadapt.SlotUnsigned[uint32](s, 2, "uint32")
+	if err != nil {
+		return false, hostadapt.Param("password_hashers/password_hashers.argon2id_raw", 2, "goside.Argon2id", "time", err)
+	}
+	a3, err := hostadapt.SlotUnsigned[uint32](s, 3, "uint32")
+	if err != nil {
+		return false, hostadapt.Param("password_hashers/password_hashers.argon2id_raw", 3, "goside.Argon2id", "memoryKiB", err)
+	}
+	a4, err := hostadapt.SlotUnsigned[uint32](s, 4, "uint32")
+	if err != nil {
+		return false, hostadapt.Param("password_hashers/password_hashers.argon2id_raw", 4, "goside.Argon2id", "threads", err)
+	}
+	a5, err := hostadapt.SlotUnsigned[uint32](s, 5, "uint32")
+	if err != nil {
+		return false, hostadapt.Param("password_hashers/password_hashers.argon2id_raw", 5, "goside.Argon2id", "length", err)
+	}
+	r0 := goside3.Argon2id(a0, a1, a2, a3, a4, a5)
+	s.S[0] = string(rt.Bytes(r0))
+	return true, nil
+}
+
+// fn33 adapts password_hashers/password_hashers.bcrypt_cost_raw: bcrypt_cost_raw(stored: String) -> Int
+func (b *nomiHostBound) fn33(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("password_hashers/password_hashers.bcrypt_cost_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("password_hashers/password_hashers.bcrypt_cost_raw", 1, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in30(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("password_hashers/password_hashers.bcrypt_cost_raw", 0, "goside.BcryptCost", "stored", err)
 	}
 	r0 := goside3.BcryptCost(a0)
-	v0, err := b.out18(r0)
+	v0, err := b.out23(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.BcryptCost", err)
 	}
 	return v0, nil
 }
 
-// fn28 adapts password_hashers/password_hashers.bcrypt_hash_raw: bcrypt_hash_raw(password: Bytes, cost: Cost) -> (String, String)
-func (b *nomiHostBound) fn28(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn33Regs is password_hashers/password_hashers.bcrypt_cost_raw over slots.
+func (b *nomiHostBound) fn33Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("password_hashers/password_hashers.bcrypt_cost_raw", &err)
+	a0 := string(s.S[0])
+	r0 := goside3.BcryptCost(a0)
+	s.SetInt64(0, int64(r0))
+	return true, nil
+}
+
+// fn34 adapts password_hashers/password_hashers.bcrypt_hash_raw: bcrypt_hash_raw(password: Bytes, cost: Cost) -> (String, String)
+func (b *nomiHostBound) fn34(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("password_hashers/password_hashers.bcrypt_hash_raw", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("password_hashers/password_hashers.bcrypt_hash_raw", 2, len(args))
 	}
-	a0, err := b.in6(fr, args[0])
+	a0, err := b.in7(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("password_hashers/password_hashers.bcrypt_hash_raw", 0, "goside.BcryptHash", "password", err)
 	}
@@ -872,17 +1134,31 @@ func (b *nomiHostBound) fn28(fr *rt.Frame, args []rt.Value) (_ rt.Value, err err
 	return tup, nil
 }
 
-// fn29 adapts password_hashers/password_hashers.bcrypt_verify_raw: bcrypt_verify_raw(password: Bytes, stored: String) -> (Bool, String)
-func (b *nomiHostBound) fn29(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn34Regs is password_hashers/password_hashers.bcrypt_hash_raw over slots.
+func (b *nomiHostBound) fn34Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("password_hashers/password_hashers.bcrypt_hash_raw", &err)
+	a0 := []uint8(rt.Bytes(s.S[0]))
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("password_hashers/password_hashers.bcrypt_hash_raw", 1, "goside.BcryptHash", "cost", err)
+	}
+	r0, r1 := goside3.BcryptHash(a0, a1)
+	s.S[0] = string(r0)
+	s.S[1] = string(r1)
+	return true, nil
+}
+
+// fn35 adapts password_hashers/password_hashers.bcrypt_verify_raw: bcrypt_verify_raw(password: Bytes, stored: String) -> (Bool, String)
+func (b *nomiHostBound) fn35(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("password_hashers/password_hashers.bcrypt_verify_raw", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("password_hashers/password_hashers.bcrypt_verify_raw", 2, len(args))
 	}
-	a0, err := b.in6(fr, args[0])
+	a0, err := b.in7(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("password_hashers/password_hashers.bcrypt_verify_raw", 0, "goside.BcryptVerify", "password", err)
 	}
-	a1, err := b.in24(fr, args[1])
+	a1, err := b.in30(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("password_hashers/password_hashers.bcrypt_verify_raw", 1, "goside.BcryptVerify", "stored", err)
 	}
@@ -893,8 +1169,19 @@ func (b *nomiHostBound) fn29(fr *rt.Frame, args []rt.Value) (_ rt.Value, err err
 	return tup, nil
 }
 
-// in32 reads a Migration as Go goside4.Migration.
-func (b *nomiHostBound) in32(fr *rt.Frame, v rt.Value) (out goside4.Migration, err error) {
+// fn35Regs is password_hashers/password_hashers.bcrypt_verify_raw over slots.
+func (b *nomiHostBound) fn35Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("password_hashers/password_hashers.bcrypt_verify_raw", &err)
+	a0 := []uint8(rt.Bytes(s.S[0]))
+	a1 := string(s.S[1])
+	r0, r1 := goside3.BcryptVerify(a0, a1)
+	s.W[0] = rt.BoolWord(bool(r0))
+	s.S[1] = string(r1)
+	return true, nil
+}
+
+// in38 reads a Migration as Go goside4.Migration.
+func (b *nomiHostBound) in38(fr *rt.Frame, v rt.Value) (out goside4.Migration, err error) {
 	r, err := hostadapt.Record(v, "describe.Migration")
 	if err != nil {
 		return out, err
@@ -916,8 +1203,8 @@ func (b *nomiHostBound) in32(fr *rt.Frame, v rt.Value) (out goside4.Migration, e
 	return out, nil
 }
 
-// in31 reads a List<Migration> as Go []goside4.Migration.
-func (b *nomiHostBound) in31(fr *rt.Frame, v rt.Value) (out []goside4.Migration, err error) {
+// in37 reads a List<Migration> as Go []goside4.Migration.
+func (b *nomiHostBound) in37(fr *rt.Frame, v rt.Value) (out []goside4.Migration, err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -925,7 +1212,7 @@ func (b *nomiHostBound) in31(fr *rt.Frame, v rt.Value) (out []goside4.Migration,
 	out = make([]goside4.Migration, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in32(fr, c.Head)
+		e, err := b.in38(fr, c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -935,8 +1222,8 @@ func (b *nomiHostBound) in31(fr *rt.Frame, v rt.Value) (out []goside4.Migration,
 	return out, nil
 }
 
-// in33 reads a List<String> as Go []string.
-func (b *nomiHostBound) in33(fr *rt.Frame, v rt.Value) (out []string, err error) {
+// in39 reads a List<String> as Go []string.
+func (b *nomiHostBound) in39(fr *rt.Frame, v rt.Value) (out []string, err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -944,7 +1231,7 @@ func (b *nomiHostBound) in33(fr *rt.Frame, v rt.Value) (out []string, err error)
 	out = make([]string, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in24(fr, c.Head)
+		e, err := b.in30(fr, c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -954,11 +1241,11 @@ func (b *nomiHostBound) in33(fr *rt.Frame, v rt.Value) (out []string, err error)
 	return out, nil
 }
 
-// out39 builds a List<String> from Go []string.
-func (b *nomiHostBound) out39(v []string) (rt.Value, error) {
+// out45 builds a List<String> from Go []string.
+func (b *nomiHostBound) out45(v []string) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out16(v[i])
+		x, err := b.out21(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -967,106 +1254,25 @@ func (b *nomiHostBound) out39(v []string) (rt.Value, error) {
 	return xs, nil
 }
 
-// out38 builds a TableColumn from Go goside4.TableColumn.
-func (b *nomiHostBound) out38(v goside4.TableColumn) (rt.Value, error) {
+// out44 builds a TableColumn from Go goside4.TableColumn.
+func (b *nomiHostBound) out44(v goside4.TableColumn) (rt.Value, error) {
 	r := b.d8.New()
 	r.S[0] = string(v.Name)
 	r.S[1] = string(v.TypeName)
 	r.W[0] = rt.BoolWord(bool(v.NotNull))
 	r.W[1] = rt.BoolWord(bool(v.PrimaryKey))
 	r.W[2] = rt.BoolWord(bool(v.HasDefault))
-	w40, err := b.out39(v.Values)
+	w46, err := b.out45(v.Values)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "values", err)
 	}
-	r.R[0] = w40
+	r.R[0] = w46
 	r.S[2] = string(v.Migration)
 	return r, nil
 }
 
-// out37 builds a List<TableColumn> from Go []goside4.TableColumn.
-func (b *nomiHostBound) out37(v []goside4.TableColumn) (rt.Value, error) {
-	var xs *rt.List[any]
-	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out38(v[i])
-		if err != nil {
-			return nil, fmt.Errorf("index %d: %w", i, err)
-		}
-		xs = rt.Cons[any](x, xs)
-	}
-	return xs, nil
-}
-
-// out36 builds a Table from Go goside4.Table.
-func (b *nomiHostBound) out36(v goside4.Table) (rt.Value, error) {
-	r := b.d7.New()
-	r.S[0] = string(v.Name)
-	w41, err := b.out37(v.Columns)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "columns", err)
-	}
-	r.R[0] = w41
-	r.S[1] = string(v.Migration)
-	return r, nil
-}
-
-// out35 builds a List<Table> from Go []goside4.Table.
-func (b *nomiHostBound) out35(v []goside4.Table) (rt.Value, error) {
-	var xs *rt.List[any]
-	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out36(v[i])
-		if err != nil {
-			return nil, fmt.Errorf("index %d: %w", i, err)
-		}
-		xs = rt.Cons[any](x, xs)
-	}
-	return xs, nil
-}
-
-// out46 builds a Column from Go goside4.Column.
-func (b *nomiHostBound) out46(v goside4.Column) (rt.Value, error) {
-	r := b.d10.New()
-	r.S[0] = string(v.Name)
-	r.S[1] = string(v.TypeName)
-	r.S[2] = string(v.Table)
-	r.S[3] = string(v.Column)
-	r.W[0] = rt.BoolWord(bool(v.Nullable))
-	return r, nil
-}
-
-// out45 builds a List<Column> from Go []goside4.Column.
-func (b *nomiHostBound) out45(v []goside4.Column) (rt.Value, error) {
-	var xs *rt.List[any]
-	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out46(v[i])
-		if err != nil {
-			return nil, fmt.Errorf("index %d: %w", i, err)
-		}
-		xs = rt.Cons[any](x, xs)
-	}
-	return xs, nil
-}
-
-// out44 builds a Statement from Go goside4.Statement.
-func (b *nomiHostBound) out44(v goside4.Statement) (rt.Value, error) {
-	r := b.d9.New()
-	w47, err := b.out45(v.Columns)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "columns", err)
-	}
-	r.R[0] = w47
-	w48, err := b.out39(v.Params)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "params", err)
-	}
-	r.R[1] = w48
-	r.S[0] = string(v.Error)
-	r.SetIntSlot(0, rt.Value(int64(v.Offset)))
-	return r, nil
-}
-
-// out43 builds a List<Statement> from Go []goside4.Statement.
-func (b *nomiHostBound) out43(v []goside4.Statement) (rt.Value, error) {
+// out43 builds a List<TableColumn> from Go []goside4.TableColumn.
+func (b *nomiHostBound) out43(v []goside4.TableColumn) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
 		x, err := b.out44(v[i])
@@ -1078,53 +1284,155 @@ func (b *nomiHostBound) out43(v []goside4.Statement) (rt.Value, error) {
 	return xs, nil
 }
 
-// out34 builds a Description from Go goside4.Description.
-func (b *nomiHostBound) out34(v goside4.Description) (rt.Value, error) {
+// out42 builds a Table from Go goside4.Table.
+func (b *nomiHostBound) out42(v goside4.Table) (rt.Value, error) {
+	r := b.d7.New()
+	r.S[0] = string(v.Name)
+	w47, err := b.out43(v.Columns)
+	if err != nil {
+		return nil, fmt.Errorf("field %q: %w", "columns", err)
+	}
+	r.R[0] = w47
+	r.S[1] = string(v.Migration)
+	return r, nil
+}
+
+// out41 builds a List<Table> from Go []goside4.Table.
+func (b *nomiHostBound) out41(v []goside4.Table) (rt.Value, error) {
+	var xs *rt.List[any]
+	for i := len(v) - 1; i >= 0; i-- {
+		x, err := b.out42(v[i])
+		if err != nil {
+			return nil, fmt.Errorf("index %d: %w", i, err)
+		}
+		xs = rt.Cons[any](x, xs)
+	}
+	return xs, nil
+}
+
+// out52 builds a Column from Go goside4.Column.
+func (b *nomiHostBound) out52(v goside4.Column) (rt.Value, error) {
+	r := b.d10.New()
+	r.S[0] = string(v.Name)
+	r.S[1] = string(v.TypeName)
+	r.S[2] = string(v.Table)
+	r.S[3] = string(v.Column)
+	r.W[0] = rt.BoolWord(bool(v.Nullable))
+	return r, nil
+}
+
+// out51 builds a List<Column> from Go []goside4.Column.
+func (b *nomiHostBound) out51(v []goside4.Column) (rt.Value, error) {
+	var xs *rt.List[any]
+	for i := len(v) - 1; i >= 0; i-- {
+		x, err := b.out52(v[i])
+		if err != nil {
+			return nil, fmt.Errorf("index %d: %w", i, err)
+		}
+		xs = rt.Cons[any](x, xs)
+	}
+	return xs, nil
+}
+
+// out50 builds a Statement from Go goside4.Statement.
+func (b *nomiHostBound) out50(v goside4.Statement) (rt.Value, error) {
+	r := b.d9.New()
+	w53, err := b.out51(v.Columns)
+	if err != nil {
+		return nil, fmt.Errorf("field %q: %w", "columns", err)
+	}
+	r.R[0] = w53
+	w54, err := b.out45(v.Params)
+	if err != nil {
+		return nil, fmt.Errorf("field %q: %w", "params", err)
+	}
+	r.R[1] = w54
+	r.S[0] = string(v.Error)
+	r.SetIntSlot(0, rt.Value(int64(v.Offset)))
+	return r, nil
+}
+
+// out49 builds a List<Statement> from Go []goside4.Statement.
+func (b *nomiHostBound) out49(v []goside4.Statement) (rt.Value, error) {
+	var xs *rt.List[any]
+	for i := len(v) - 1; i >= 0; i-- {
+		x, err := b.out50(v[i])
+		if err != nil {
+			return nil, fmt.Errorf("index %d: %w", i, err)
+		}
+		xs = rt.Cons[any](x, xs)
+	}
+	return xs, nil
+}
+
+// out40 builds a Description from Go goside4.Description.
+func (b *nomiHostBound) out40(v goside4.Description) (rt.Value, error) {
 	r := b.d6.New()
-	w42, err := b.out35(v.Tables)
+	w48, err := b.out41(v.Tables)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "tables", err)
 	}
-	r.R[0] = w42
-	w49, err := b.out43(v.Statements)
+	r.R[0] = w48
+	w55, err := b.out49(v.Statements)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "statements", err)
 	}
-	r.R[1] = w49
+	r.R[1] = w55
 	r.S[0] = string(v.Error)
 	r.S[1] = string(v.Migration)
 	r.SetIntSlot(0, rt.Value(int64(v.Offset)))
 	return r, nil
 }
 
-// fn30 adapts postgres/describe.describe: describe(url: String, migrations: List<Migration>, statements: List<String>) -> Description
-func (b *nomiHostBound) fn30(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn36 adapts postgres/describe.describe: describe(url: String, migrations: List<Migration>, statements: List<String>) -> Description
+func (b *nomiHostBound) fn36(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/describe.describe", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("postgres/describe.describe", 3, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in30(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/describe.describe", 0, "goside.Describe", "url", err)
 	}
-	a1, err := b.in31(fr, args[1])
+	a1, err := b.in37(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/describe.describe", 1, "goside.Describe", "migrations", err)
 	}
-	a2, err := b.in33(fr, args[2])
+	a2, err := b.in39(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/describe.describe", 2, "goside.Describe", "statements", err)
 	}
 	r0 := goside4.Describe(fr.Context(), a0, a1, a2)
-	v0, err := b.out34(r0)
+	v0, err := b.out40(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Describe", err)
 	}
 	return v0, nil
 }
 
-// in51 reads a Handle as Go *goside4.Session.
-func (b *nomiHostBound) in51(fr *rt.Frame, v rt.Value) (out *goside4.Session, err error) {
+// fn36Regs is postgres/describe.describe over slots.
+func (b *nomiHostBound) fn36Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("postgres/describe.describe", &err)
+	a0 := string(s.S[0])
+	a1, err := b.in37(fr, s.R[1])
+	if err != nil {
+		return false, hostadapt.Param("postgres/describe.describe", 1, "goside.Describe", "migrations", err)
+	}
+	a2, err := b.in39(fr, s.R[2])
+	if err != nil {
+		return false, hostadapt.Param("postgres/describe.describe", 2, "goside.Describe", "statements", err)
+	}
+	r0 := goside4.Describe(fr.Context(), a0, a1, a2)
+	w56, err := b.out40(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Describe", err)
+	}
+	s.R[0] = w56
+	return true, nil
+}
+
+// in58 reads a Handle as Go *goside4.Session.
+func (b *nomiHostBound) in58(fr *rt.Frame, v rt.Value) (out *goside4.Session, err error) {
 	h, err := hostadapt.Handle(v, "postgres.Handle")
 	if err != nil {
 		return out, err
@@ -1136,13 +1444,13 @@ func (b *nomiHostBound) in51(fr *rt.Frame, v rt.Value) (out *goside4.Session, er
 	return p, nil
 }
 
-// out52 builds a Handle from Go *goside4.Session.
-func (b *nomiHostBound) out52(v *goside4.Session) (rt.Value, error) {
+// out59 builds a Handle from Go *goside4.Session.
+func (b *nomiHostBound) out59(v *goside4.Session) (rt.Value, error) {
 	return rt.HostHandle{TypeName: "postgres.Handle", Value: v}, nil
 }
 
-// out54 builds a Failure from Go goside4.Failure.
-func (b *nomiHostBound) out54(v goside4.Failure) (rt.Value, error) {
+// out61 builds a Failure from Go goside4.Failure.
+func (b *nomiHostBound) out61(v goside4.Failure) (rt.Value, error) {
 	r := b.d11.New()
 	r.SetIntSlot(0, rt.Value(int64(v.Kind)))
 	r.S[0] = string(v.Code)
@@ -1154,33 +1462,54 @@ func (b *nomiHostBound) out54(v goside4.Failure) (rt.Value, error) {
 	return r, nil
 }
 
-// fn50 adapts postgres/postgres.begin_raw: begin_raw(h: Handle) -> (Handle, Failure)
-func (b *nomiHostBound) fn50(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn57 adapts postgres/postgres.begin_raw: begin_raw(h: Handle) -> (Handle, Failure)
+func (b *nomiHostBound) fn57(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/postgres.begin_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("postgres/postgres.begin_raw", 1, len(args))
 	}
-	a0, err := b.in51(fr, args[0])
+	a0, err := b.in58(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.begin_raw", 0, "goside.Begin", "s", err)
 	}
 	r0, r1 := goside4.Begin(fr.Context(), a0)
 	tup := b.d0.New()
-	w53, err := b.out52(r0)
+	w60, err := b.out59(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Begin", fmt.Errorf("%s: marshaling return 0: %w", "postgres/postgres.begin_raw", err))
 	}
-	tup.R[0] = w53
-	w55, err := b.out54(r1)
+	tup.R[0] = w60
+	w62, err := b.out61(r1)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Begin", fmt.Errorf("%s: marshaling return 1: %w", "postgres/postgres.begin_raw", err))
 	}
-	tup.R[1] = w55
+	tup.R[1] = w62
 	return tup, nil
 }
 
-// in57 reads a ListenHandle as Go *goside4.Listener.
-func (b *nomiHostBound) in57(fr *rt.Frame, v rt.Value) (out *goside4.Listener, err error) {
+// fn57Regs is postgres/postgres.begin_raw over slots.
+func (b *nomiHostBound) fn57Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("postgres/postgres.begin_raw", &err)
+	a0, err := b.in58(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.begin_raw", 0, "goside.Begin", "s", err)
+	}
+	r0, r1 := goside4.Begin(fr.Context(), a0)
+	w63, err := b.out59(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Begin", fmt.Errorf("%s: marshaling return 0: %w", "postgres/postgres.begin_raw", err))
+	}
+	s.R[0] = w63
+	w64, err := b.out61(r1)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Begin", fmt.Errorf("%s: marshaling return 1: %w", "postgres/postgres.begin_raw", err))
+	}
+	s.R[1] = w64
+	return true, nil
+}
+
+// in66 reads a ListenHandle as Go *goside4.Listener.
+func (b *nomiHostBound) in66(fr *rt.Frame, v rt.Value) (out *goside4.Listener, err error) {
 	h, err := hostadapt.Handle(v, "postgres.ListenHandle")
 	if err != nil {
 		return out, err
@@ -1192,67 +1521,115 @@ func (b *nomiHostBound) in57(fr *rt.Frame, v rt.Value) (out *goside4.Listener, e
 	return p, nil
 }
 
-// fn56 adapts postgres/postgres.close_listener_raw: close_listener_raw(l: ListenHandle) -> Failure
-func (b *nomiHostBound) fn56(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn65 adapts postgres/postgres.close_listener_raw: close_listener_raw(l: ListenHandle) -> Failure
+func (b *nomiHostBound) fn65(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/postgres.close_listener_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("postgres/postgres.close_listener_raw", 1, len(args))
 	}
-	a0, err := b.in57(fr, args[0])
+	a0, err := b.in66(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.close_listener_raw", 0, "goside.CloseListener", "l", err)
 	}
 	r0 := goside4.CloseListener(a0)
-	v0, err := b.out54(r0)
+	v0, err := b.out61(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.CloseListener", err)
 	}
 	return v0, nil
 }
 
-// fn58 adapts postgres/postgres.close_raw: close_raw(h: Handle) -> Failure
-func (b *nomiHostBound) fn58(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn65Regs is postgres/postgres.close_listener_raw over slots.
+func (b *nomiHostBound) fn65Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("postgres/postgres.close_listener_raw", &err)
+	a0, err := b.in66(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.close_listener_raw", 0, "goside.CloseListener", "l", err)
+	}
+	r0 := goside4.CloseListener(a0)
+	w67, err := b.out61(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.CloseListener", err)
+	}
+	s.R[0] = w67
+	return true, nil
+}
+
+// fn68 adapts postgres/postgres.close_raw: close_raw(h: Handle) -> Failure
+func (b *nomiHostBound) fn68(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/postgres.close_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("postgres/postgres.close_raw", 1, len(args))
 	}
-	a0, err := b.in51(fr, args[0])
+	a0, err := b.in58(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.close_raw", 0, "goside.Close", "s", err)
 	}
 	r0 := goside4.Close(a0)
-	v0, err := b.out54(r0)
+	v0, err := b.out61(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Close", err)
 	}
 	return v0, nil
 }
 
-// fn59 adapts postgres/postgres.commit_raw: commit_raw(h: Handle) -> Failure
-func (b *nomiHostBound) fn59(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn68Regs is postgres/postgres.close_raw over slots.
+func (b *nomiHostBound) fn68Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("postgres/postgres.close_raw", &err)
+	a0, err := b.in58(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.close_raw", 0, "goside.Close", "s", err)
+	}
+	r0 := goside4.Close(a0)
+	w69, err := b.out61(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Close", err)
+	}
+	s.R[0] = w69
+	return true, nil
+}
+
+// fn70 adapts postgres/postgres.commit_raw: commit_raw(h: Handle) -> Failure
+func (b *nomiHostBound) fn70(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/postgres.commit_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("postgres/postgres.commit_raw", 1, len(args))
 	}
-	a0, err := b.in51(fr, args[0])
+	a0, err := b.in58(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.commit_raw", 0, "goside.Commit", "s", err)
 	}
 	r0 := goside4.Commit(fr.Context(), a0)
-	v0, err := b.out54(r0)
+	v0, err := b.out61(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Commit", err)
 	}
 	return v0, nil
 }
 
-// fn60 adapts postgres/postgres.connect_raw: connect_raw(url: String) -> Result<Handle, String>
-func (b *nomiHostBound) fn60(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn70Regs is postgres/postgres.commit_raw over slots.
+func (b *nomiHostBound) fn70Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("postgres/postgres.commit_raw", &err)
+	a0, err := b.in58(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.commit_raw", 0, "goside.Commit", "s", err)
+	}
+	r0 := goside4.Commit(fr.Context(), a0)
+	w71, err := b.out61(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Commit", err)
+	}
+	s.R[0] = w71
+	return true, nil
+}
+
+// fn72 adapts postgres/postgres.connect_raw: connect_raw(url: String) -> Result<Handle, String>
+func (b *nomiHostBound) fn72(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/postgres.connect_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("postgres/postgres.connect_raw", 1, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in30(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.connect_raw", 0, "goside.Connect", "url", err)
 	}
@@ -1262,7 +1639,7 @@ func (b *nomiHostBound) fn60(fr *rt.Frame, args []rt.Value) (_ rt.Value, err err
 		rec.S[0] = e.Error()
 		return rec, nil
 	}
-	v0, err := b.out52(r0)
+	v0, err := b.out59(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Connect", err)
 	}
@@ -1271,31 +1648,27 @@ func (b *nomiHostBound) fn60(fr *rt.Frame, args []rt.Value) (_ rt.Value, err err
 	return ok, nil
 }
 
-// fn60Parts is postgres/postgres.connect_raw taken apart: the payload and true, or the record and false.
-func (b *nomiHostBound) fn60Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn72Regs is postgres/postgres.connect_raw over slots.
+func (b *nomiHostBound) fn72Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("postgres/postgres.connect_raw", &err)
-	if len(args) != 1 {
-		return nil, false, hostadapt.Arity("postgres/postgres.connect_raw", 1, len(args))
-	}
-	a0, err := b.in24(fr, args[0])
-	if err != nil {
-		return nil, false, hostadapt.Param("postgres/postgres.connect_raw", 0, "goside.Connect", "url", err)
-	}
+	a0 := string(s.S[0])
 	r0, e := goside4.Connect(fr.Context(), a0)
 	if e != nil {
 		rec := b.d12.NewVariant(1)
 		rec.S[0] = e.Error()
-		return rec, false, nil
+		s.R[0] = rec
+		return false, nil
 	}
-	v, err := b.out52(r0)
+	w73, err := b.out59(r0)
 	if err != nil {
-		return nil, false, hostadapt.Returned("goside.Connect", err)
+		return false, hostadapt.Returned("goside.Connect", err)
 	}
-	return v, true, nil
+	s.R[0] = w73
+	return true, nil
 }
 
-// in65 reads a Item as Go goside4.Item.
-func (b *nomiHostBound) in65(fr *rt.Frame, v rt.Value) (out goside4.Item, err error) {
+// in78 reads a Item as Go goside4.Item.
+func (b *nomiHostBound) in78(fr *rt.Frame, v rt.Value) (out goside4.Item, err error) {
 	r, err := hostadapt.Record(v, "postgres.Item")
 	if err != nil {
 		return out, err
@@ -1346,8 +1719,8 @@ func (b *nomiHostBound) in65(fr *rt.Frame, v rt.Value) (out goside4.Item, err er
 	return out, nil
 }
 
-// in64 reads a List<Item> as Go []goside4.Item.
-func (b *nomiHostBound) in64(fr *rt.Frame, v rt.Value) (out []goside4.Item, err error) {
+// in77 reads a List<Item> as Go []goside4.Item.
+func (b *nomiHostBound) in77(fr *rt.Frame, v rt.Value) (out []goside4.Item, err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -1355,7 +1728,7 @@ func (b *nomiHostBound) in64(fr *rt.Frame, v rt.Value) (out []goside4.Item, err 
 	out = make([]goside4.Item, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in65(fr, c.Head)
+		e, err := b.in78(fr, c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -1365,8 +1738,8 @@ func (b *nomiHostBound) in64(fr *rt.Frame, v rt.Value) (out []goside4.Item, err 
 	return out, nil
 }
 
-// in63 reads a Cell as Go goside4.Cell.
-func (b *nomiHostBound) in63(fr *rt.Frame, v rt.Value) (out goside4.Cell, err error) {
+// in76 reads a Cell as Go goside4.Cell.
+func (b *nomiHostBound) in76(fr *rt.Frame, v rt.Value) (out goside4.Cell, err error) {
 	r, err := hostadapt.Record(v, "postgres.Cell")
 	if err != nil {
 		return out, err
@@ -1419,7 +1792,7 @@ func (b *nomiHostBound) in63(fr *rt.Frame, v rt.Value) (out goside4.Cell, err er
 		if err != nil {
 			return out, err
 		}
-		y, err := b.in64(fr, x)
+		y, err := b.in77(fr, x)
 		if err != nil {
 			return out, fmt.Errorf("field %q: %w", "items", err)
 		}
@@ -1428,8 +1801,8 @@ func (b *nomiHostBound) in63(fr *rt.Frame, v rt.Value) (out goside4.Cell, err er
 	return out, nil
 }
 
-// in62 reads a List<Cell> as Go []goside4.Cell.
-func (b *nomiHostBound) in62(fr *rt.Frame, v rt.Value) (out []goside4.Cell, err error) {
+// in75 reads a List<Cell> as Go []goside4.Cell.
+func (b *nomiHostBound) in75(fr *rt.Frame, v rt.Value) (out []goside4.Cell, err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -1437,7 +1810,7 @@ func (b *nomiHostBound) in62(fr *rt.Frame, v rt.Value) (out []goside4.Cell, err 
 	out = make([]goside4.Cell, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in63(fr, c.Head)
+		e, err := b.in76(fr, c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -1447,8 +1820,8 @@ func (b *nomiHostBound) in62(fr *rt.Frame, v rt.Value) (out []goside4.Cell, err 
 	return out, nil
 }
 
-// out72 builds a Item from Go goside4.Item.
-func (b *nomiHostBound) out72(v goside4.Item) (rt.Value, error) {
+// out85 builds a Item from Go goside4.Item.
+func (b *nomiHostBound) out85(v goside4.Item) (rt.Value, error) {
 	r := b.d14.New()
 	r.SetIntSlot(0, rt.Value(int64(v.Kind)))
 	r.SetIntSlot(1, rt.Value(int64(v.Int)))
@@ -1458,11 +1831,11 @@ func (b *nomiHostBound) out72(v goside4.Item) (rt.Value, error) {
 	return r, nil
 }
 
-// out71 builds a List<Item> from Go []goside4.Item.
-func (b *nomiHostBound) out71(v []goside4.Item) (rt.Value, error) {
+// out84 builds a List<Item> from Go []goside4.Item.
+func (b *nomiHostBound) out84(v []goside4.Item) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out72(v[i])
+		x, err := b.out85(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -1471,27 +1844,27 @@ func (b *nomiHostBound) out71(v []goside4.Item) (rt.Value, error) {
 	return xs, nil
 }
 
-// out70 builds a Cell from Go goside4.Cell.
-func (b *nomiHostBound) out70(v goside4.Cell) (rt.Value, error) {
+// out83 builds a Cell from Go goside4.Cell.
+func (b *nomiHostBound) out83(v goside4.Cell) (rt.Value, error) {
 	r := b.d13.New()
 	r.SetIntSlot(0, rt.Value(int64(v.Kind)))
 	r.SetIntSlot(1, rt.Value(int64(v.Int)))
 	r.W[2] = rt.FloatWord(float64(v.Float))
 	r.S[0] = string(v.Text)
 	r.S[1] = string(rt.Bytes(v.Bytes))
-	w73, err := b.out71(v.Items)
+	w86, err := b.out84(v.Items)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "items", err)
 	}
-	r.R[0] = w73
+	r.R[0] = w86
 	return r, nil
 }
 
-// out69 builds a List<Cell> from Go []goside4.Cell.
-func (b *nomiHostBound) out69(v []goside4.Cell) (rt.Value, error) {
+// out82 builds a List<Cell> from Go []goside4.Cell.
+func (b *nomiHostBound) out82(v []goside4.Cell) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out70(v[i])
+		x, err := b.out83(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -1500,24 +1873,24 @@ func (b *nomiHostBound) out69(v []goside4.Cell) (rt.Value, error) {
 	return xs, nil
 }
 
-// out67 builds a RawRow from Go goside4.Row.
-func (b *nomiHostBound) out67(v goside4.Row) (rt.Value, error) {
+// out80 builds a RawRow from Go goside4.Row.
+func (b *nomiHostBound) out80(v goside4.Row) (rt.Value, error) {
 	r := b.d15.New()
-	w68, err := b.out39(v.Columns)
+	w81, err := b.out45(v.Columns)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "columns", err)
 	}
-	r.R[0] = w68
-	w74, err := b.out69(v.Cells)
+	r.R[0] = w81
+	w87, err := b.out82(v.Cells)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "cells", err)
 	}
-	r.R[1] = w74
+	r.R[1] = w87
 	return r, nil
 }
 
-// in75 reads a Bool as Go bool.
-func (b *nomiHostBound) in75(fr *rt.Frame, v rt.Value) (out bool, err error) {
+// in88 reads a Bool as Go bool.
+func (b *nomiHostBound) in88(fr *rt.Frame, v rt.Value) (out bool, err error) {
 	x, ok := v.(bool)
 	if !ok {
 		return out, hostadapt.Want("Bool", v)
@@ -1525,13 +1898,13 @@ func (b *nomiHostBound) in75(fr *rt.Frame, v rt.Value) (out bool, err error) {
 	return bool(x), nil
 }
 
-// in66 reads a (RawRow) -> Bool as Go func(goside4.Row) bool.
-func (b *nomiHostBound) in66(fr *rt.Frame, v rt.Value) (out func(goside4.Row) bool, err error) {
+// in79 reads a (RawRow) -> Bool as Go func(goside4.Row) bool.
+func (b *nomiHostBound) in79(fr *rt.Frame, v rt.Value) (out func(goside4.Row) bool, err error) {
 	if v == nil {
 		return out, fmt.Errorf("expected a function, got nil")
 	}
 	return func(p0 goside4.Row) bool {
-		x0, err := b.out67(p0)
+		x0, err := b.out80(p0)
 		if err != nil {
 			panic(fmt.Sprintf("Nomi callback arg 0: %v", err))
 		}
@@ -1539,7 +1912,7 @@ func (b *nomiHostBound) in66(fr *rt.Frame, v rt.Value) (out func(goside4.Row) bo
 		if err != nil {
 			panic(hostadapt.CallbackFailure(err, "func(goside.Row) bool"))
 		}
-		y, err := b.in75(fr, res)
+		y, err := b.in88(fr, res)
 		if err != nil {
 			panic(hostadapt.CallbackFailure(err, "func(goside.Row) bool"))
 		}
@@ -1547,41 +1920,69 @@ func (b *nomiHostBound) in66(fr *rt.Frame, v rt.Value) (out func(goside4.Row) bo
 	}, nil
 }
 
-// fn61 adapts postgres/postgres.each_row_raw: each_row_raw(h: Handle, parts: List<String>, params: List<Cell>, f: (RawRow) -> Bool) -> Failure
-func (b *nomiHostBound) fn61(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn74 adapts postgres/postgres.each_row_raw: each_row_raw(h: Handle, parts: List<String>, params: List<Cell>, f: (RawRow) -> Bool) -> Failure
+func (b *nomiHostBound) fn74(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/postgres.each_row_raw", &err)
 	if len(args) != 4 {
 		return nil, hostadapt.Arity("postgres/postgres.each_row_raw", 4, len(args))
 	}
-	a0, err := b.in51(fr, args[0])
+	a0, err := b.in58(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.each_row_raw", 0, "goside.EachRow", "s", err)
 	}
-	a1, err := b.in33(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.each_row_raw", 1, "goside.EachRow", "parts", err)
 	}
-	a2, err := b.in62(fr, args[2])
+	a2, err := b.in75(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.each_row_raw", 2, "goside.EachRow", "params", err)
 	}
-	a3, err := b.in66(fr, args[3])
+	a3, err := b.in79(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.each_row_raw", 3, "goside.EachRow", "f", err)
 	}
 	r0 := goside4.EachRow(fr.Context(), a0, a1, a2, a3)
-	v0, err := b.out54(r0)
+	v0, err := b.out61(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.EachRow", err)
 	}
 	return v0, nil
 }
 
-// out79 builds a List<List<Cell>> from Go [][]goside4.Cell.
-func (b *nomiHostBound) out79(v [][]goside4.Cell) (rt.Value, error) {
+// fn74Regs is postgres/postgres.each_row_raw over slots.
+func (b *nomiHostBound) fn74Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("postgres/postgres.each_row_raw", &err)
+	a0, err := b.in58(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.each_row_raw", 0, "goside.EachRow", "s", err)
+	}
+	a1, err := b.in39(fr, s.R[1])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.each_row_raw", 1, "goside.EachRow", "parts", err)
+	}
+	a2, err := b.in75(fr, s.R[2])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.each_row_raw", 2, "goside.EachRow", "params", err)
+	}
+	a3, err := b.in79(fr, s.R[3])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.each_row_raw", 3, "goside.EachRow", "f", err)
+	}
+	r0 := goside4.EachRow(fr.Context(), a0, a1, a2, a3)
+	w89, err := b.out61(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.EachRow", err)
+	}
+	s.R[0] = w89
+	return true, nil
+}
+
+// out93 builds a List<List<Cell>> from Go [][]goside4.Cell.
+func (b *nomiHostBound) out93(v [][]goside4.Cell) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out69(v[i])
+		x, err := b.out82(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -1590,70 +1991,94 @@ func (b *nomiHostBound) out79(v [][]goside4.Cell) (rt.Value, error) {
 	return xs, nil
 }
 
-// out77 builds a Answer from Go goside4.Answer.
-func (b *nomiHostBound) out77(v goside4.Answer) (rt.Value, error) {
+// out91 builds a Answer from Go goside4.Answer.
+func (b *nomiHostBound) out91(v goside4.Answer) (rt.Value, error) {
 	r := b.d16.New()
-	w78, err := b.out39(v.Columns)
+	w92, err := b.out45(v.Columns)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "columns", err)
 	}
-	r.R[0] = w78
-	w80, err := b.out79(v.Rows)
+	r.R[0] = w92
+	w94, err := b.out93(v.Rows)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "rows", err)
 	}
-	r.R[1] = w80
+	r.R[1] = w94
 	r.SetIntSlot(0, rt.Value(int64(v.Changed)))
-	w81, err := b.out54(v.Failure)
+	w95, err := b.out61(v.Failure)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "failure", err)
 	}
-	r.R[2] = w81
+	r.R[2] = w95
 	return r, nil
 }
 
-// fn76 adapts postgres/postgres.exec_raw: exec_raw(h: Handle, parts: List<String>, params: List<Cell>) -> Answer
-func (b *nomiHostBound) fn76(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn90 adapts postgres/postgres.exec_raw: exec_raw(h: Handle, parts: List<String>, params: List<Cell>) -> Answer
+func (b *nomiHostBound) fn90(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/postgres.exec_raw", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("postgres/postgres.exec_raw", 3, len(args))
 	}
-	a0, err := b.in51(fr, args[0])
+	a0, err := b.in58(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.exec_raw", 0, "goside.Exec", "s", err)
 	}
-	a1, err := b.in33(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.exec_raw", 1, "goside.Exec", "parts", err)
 	}
-	a2, err := b.in62(fr, args[2])
+	a2, err := b.in75(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.exec_raw", 2, "goside.Exec", "params", err)
 	}
 	r0 := goside4.Exec(fr.Context(), a0, a1, a2)
-	v0, err := b.out77(r0)
+	v0, err := b.out91(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Exec", err)
 	}
 	return v0, nil
 }
 
-// out83 builds a ListenHandle from Go *goside4.Listener.
-func (b *nomiHostBound) out83(v *goside4.Listener) (rt.Value, error) {
+// fn90Regs is postgres/postgres.exec_raw over slots.
+func (b *nomiHostBound) fn90Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("postgres/postgres.exec_raw", &err)
+	a0, err := b.in58(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.exec_raw", 0, "goside.Exec", "s", err)
+	}
+	a1, err := b.in39(fr, s.R[1])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.exec_raw", 1, "goside.Exec", "parts", err)
+	}
+	a2, err := b.in75(fr, s.R[2])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.exec_raw", 2, "goside.Exec", "params", err)
+	}
+	r0 := goside4.Exec(fr.Context(), a0, a1, a2)
+	w96, err := b.out91(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Exec", err)
+	}
+	s.R[0] = w96
+	return true, nil
+}
+
+// out98 builds a ListenHandle from Go *goside4.Listener.
+func (b *nomiHostBound) out98(v *goside4.Listener) (rt.Value, error) {
 	return rt.HostHandle{TypeName: "postgres.ListenHandle", Value: v}, nil
 }
 
-// fn82 adapts postgres/postgres.listen_raw: listen_raw(url: String, channel: String) -> Result<ListenHandle, String>
-func (b *nomiHostBound) fn82(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn97 adapts postgres/postgres.listen_raw: listen_raw(url: String, channel: String) -> Result<ListenHandle, String>
+func (b *nomiHostBound) fn97(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/postgres.listen_raw", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("postgres/postgres.listen_raw", 2, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in30(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.listen_raw", 0, "goside.Listen", "url", err)
 	}
-	a1, err := b.in24(fr, args[1])
+	a1, err := b.in30(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.listen_raw", 1, "goside.Listen", "channel", err)
 	}
@@ -1663,7 +2088,7 @@ func (b *nomiHostBound) fn82(fr *rt.Frame, args []rt.Value) (_ rt.Value, err err
 		rec.S[0] = e.Error()
 		return rec, nil
 	}
-	v0, err := b.out83(r0)
+	v0, err := b.out98(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Listen", err)
 	}
@@ -1672,174 +2097,272 @@ func (b *nomiHostBound) fn82(fr *rt.Frame, args []rt.Value) (_ rt.Value, err err
 	return ok, nil
 }
 
-// fn82Parts is postgres/postgres.listen_raw taken apart: the payload and true, or the record and false.
-func (b *nomiHostBound) fn82Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn97Regs is postgres/postgres.listen_raw over slots.
+func (b *nomiHostBound) fn97Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("postgres/postgres.listen_raw", &err)
-	if len(args) != 2 {
-		return nil, false, hostadapt.Arity("postgres/postgres.listen_raw", 2, len(args))
-	}
-	a0, err := b.in24(fr, args[0])
-	if err != nil {
-		return nil, false, hostadapt.Param("postgres/postgres.listen_raw", 0, "goside.Listen", "url", err)
-	}
-	a1, err := b.in24(fr, args[1])
-	if err != nil {
-		return nil, false, hostadapt.Param("postgres/postgres.listen_raw", 1, "goside.Listen", "channel", err)
-	}
+	a0 := string(s.S[0])
+	a1 := string(s.S[1])
 	r0, e := goside4.Listen(fr.Context(), a0, a1)
 	if e != nil {
 		rec := b.d12.NewVariant(1)
 		rec.S[0] = e.Error()
-		return rec, false, nil
+		s.R[0] = rec
+		return false, nil
 	}
-	v, err := b.out83(r0)
+	w99, err := b.out98(r0)
 	if err != nil {
-		return nil, false, hostadapt.Returned("goside.Listen", err)
+		return false, hostadapt.Returned("goside.Listen", err)
 	}
-	return v, true, nil
+	s.R[0] = w99
+	return true, nil
 }
 
-// out85 builds a Bool from Go bool.
-func (b *nomiHostBound) out85(v bool) (rt.Value, error) {
+// out101 builds a Bool from Go bool.
+func (b *nomiHostBound) out101(v bool) (rt.Value, error) {
 	return bool(v), nil
 }
 
-// fn84 adapts postgres/postgres.listener_closed_raw: listener_closed_raw(l: ListenHandle) -> Bool
-func (b *nomiHostBound) fn84(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn100 adapts postgres/postgres.listener_closed_raw: listener_closed_raw(l: ListenHandle) -> Bool
+func (b *nomiHostBound) fn100(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/postgres.listener_closed_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("postgres/postgres.listener_closed_raw", 1, len(args))
 	}
-	a0, err := b.in57(fr, args[0])
+	a0, err := b.in66(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.listener_closed_raw", 0, "goside.IsClosed", "l", err)
 	}
 	r0 := goside4.IsClosed(a0)
-	v0, err := b.out85(r0)
+	v0, err := b.out101(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.IsClosed", err)
 	}
 	return v0, nil
 }
 
-// fn86 adapts postgres/postgres.listener_received_raw: listener_received_raw(l: ListenHandle) -> Int
-func (b *nomiHostBound) fn86(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn100Regs is postgres/postgres.listener_closed_raw over slots.
+func (b *nomiHostBound) fn100Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("postgres/postgres.listener_closed_raw", &err)
+	a0, err := b.in66(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.listener_closed_raw", 0, "goside.IsClosed", "l", err)
+	}
+	r0 := goside4.IsClosed(a0)
+	s.W[0] = rt.BoolWord(bool(r0))
+	return true, nil
+}
+
+// fn102 adapts postgres/postgres.listener_received_raw: listener_received_raw(l: ListenHandle) -> Int
+func (b *nomiHostBound) fn102(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/postgres.listener_received_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("postgres/postgres.listener_received_raw", 1, len(args))
 	}
-	a0, err := b.in57(fr, args[0])
+	a0, err := b.in66(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.listener_received_raw", 0, "goside.Received", "l", err)
 	}
 	r0 := goside4.Received(a0)
-	v0, err := b.out18(r0)
+	v0, err := b.out23(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Received", err)
 	}
 	return v0, nil
 }
 
-// fn87 adapts postgres/postgres.listener_waiting_raw: listener_waiting_raw(l: ListenHandle) -> Bool
-func (b *nomiHostBound) fn87(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn102Regs is postgres/postgres.listener_received_raw over slots.
+func (b *nomiHostBound) fn102Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("postgres/postgres.listener_received_raw", &err)
+	a0, err := b.in66(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.listener_received_raw", 0, "goside.Received", "l", err)
+	}
+	r0 := goside4.Received(a0)
+	s.SetInt64(0, int64(r0))
+	return true, nil
+}
+
+// fn103 adapts postgres/postgres.listener_waiting_raw: listener_waiting_raw(l: ListenHandle) -> Bool
+func (b *nomiHostBound) fn103(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/postgres.listener_waiting_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("postgres/postgres.listener_waiting_raw", 1, len(args))
 	}
-	a0, err := b.in57(fr, args[0])
+	a0, err := b.in66(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.listener_waiting_raw", 0, "goside.Waiting", "l", err)
 	}
 	r0 := goside4.Waiting(a0)
-	v0, err := b.out85(r0)
+	v0, err := b.out101(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Waiting", err)
 	}
 	return v0, nil
 }
 
-// fn88 adapts postgres/postgres.ping_raw: ping_raw(h: Handle) -> Failure
-func (b *nomiHostBound) fn88(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn103Regs is postgres/postgres.listener_waiting_raw over slots.
+func (b *nomiHostBound) fn103Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("postgres/postgres.listener_waiting_raw", &err)
+	a0, err := b.in66(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.listener_waiting_raw", 0, "goside.Waiting", "l", err)
+	}
+	r0 := goside4.Waiting(a0)
+	s.W[0] = rt.BoolWord(bool(r0))
+	return true, nil
+}
+
+// fn104 adapts postgres/postgres.ping_raw: ping_raw(h: Handle) -> Failure
+func (b *nomiHostBound) fn104(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/postgres.ping_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("postgres/postgres.ping_raw", 1, len(args))
 	}
-	a0, err := b.in51(fr, args[0])
+	a0, err := b.in58(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.ping_raw", 0, "goside.Ping", "s", err)
 	}
 	r0 := goside4.Ping(fr.Context(), a0)
-	v0, err := b.out54(r0)
+	v0, err := b.out61(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Ping", err)
 	}
 	return v0, nil
 }
 
-// fn89 adapts postgres/postgres.pool_raw: pool_raw(url: String) -> Handle
-func (b *nomiHostBound) fn89(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn104Regs is postgres/postgres.ping_raw over slots.
+func (b *nomiHostBound) fn104Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("postgres/postgres.ping_raw", &err)
+	a0, err := b.in58(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.ping_raw", 0, "goside.Ping", "s", err)
+	}
+	r0 := goside4.Ping(fr.Context(), a0)
+	w105, err := b.out61(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Ping", err)
+	}
+	s.R[0] = w105
+	return true, nil
+}
+
+// fn106 adapts postgres/postgres.pool_raw: pool_raw(url: String) -> Handle
+func (b *nomiHostBound) fn106(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/postgres.pool_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("postgres/postgres.pool_raw", 1, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in30(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.pool_raw", 0, "goside.Pool", "url", err)
 	}
 	r0 := goside4.Pool(a0)
-	v0, err := b.out52(r0)
+	v0, err := b.out59(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Pool", err)
 	}
 	return v0, nil
 }
 
-// fn90 adapts postgres/postgres.rollback_raw: rollback_raw(h: Handle) -> Failure
-func (b *nomiHostBound) fn90(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn106Regs is postgres/postgres.pool_raw over slots.
+func (b *nomiHostBound) fn106Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("postgres/postgres.pool_raw", &err)
+	a0 := string(s.S[0])
+	r0 := goside4.Pool(a0)
+	w107, err := b.out59(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Pool", err)
+	}
+	s.R[0] = w107
+	return true, nil
+}
+
+// fn108 adapts postgres/postgres.rollback_raw: rollback_raw(h: Handle) -> Failure
+func (b *nomiHostBound) fn108(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/postgres.rollback_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("postgres/postgres.rollback_raw", 1, len(args))
 	}
-	a0, err := b.in51(fr, args[0])
+	a0, err := b.in58(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.rollback_raw", 0, "goside.Rollback", "s", err)
 	}
 	r0 := goside4.Rollback(fr.Context(), a0)
-	v0, err := b.out54(r0)
+	v0, err := b.out61(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Rollback", err)
 	}
 	return v0, nil
 }
 
-// fn91 adapts postgres/postgres.run_raw: run_raw(h: Handle, parts: List<String>, params: List<Cell>) -> Answer
-func (b *nomiHostBound) fn91(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn108Regs is postgres/postgres.rollback_raw over slots.
+func (b *nomiHostBound) fn108Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("postgres/postgres.rollback_raw", &err)
+	a0, err := b.in58(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.rollback_raw", 0, "goside.Rollback", "s", err)
+	}
+	r0 := goside4.Rollback(fr.Context(), a0)
+	w109, err := b.out61(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Rollback", err)
+	}
+	s.R[0] = w109
+	return true, nil
+}
+
+// fn110 adapts postgres/postgres.run_raw: run_raw(h: Handle, parts: List<String>, params: List<Cell>) -> Answer
+func (b *nomiHostBound) fn110(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/postgres.run_raw", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("postgres/postgres.run_raw", 3, len(args))
 	}
-	a0, err := b.in51(fr, args[0])
+	a0, err := b.in58(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.run_raw", 0, "goside.Run", "s", err)
 	}
-	a1, err := b.in33(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.run_raw", 1, "goside.Run", "parts", err)
 	}
-	a2, err := b.in62(fr, args[2])
+	a2, err := b.in75(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.run_raw", 2, "goside.Run", "params", err)
 	}
 	r0 := goside4.Run(fr.Context(), a0, a1, a2)
-	v0, err := b.out77(r0)
+	v0, err := b.out91(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Run", err)
 	}
 	return v0, nil
 }
 
-// fn92 adapts postgres/postgres.scratch_raw: scratch_raw() -> Result<String, String>
-func (b *nomiHostBound) fn92(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn110Regs is postgres/postgres.run_raw over slots.
+func (b *nomiHostBound) fn110Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("postgres/postgres.run_raw", &err)
+	a0, err := b.in58(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.run_raw", 0, "goside.Run", "s", err)
+	}
+	a1, err := b.in39(fr, s.R[1])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.run_raw", 1, "goside.Run", "parts", err)
+	}
+	a2, err := b.in75(fr, s.R[2])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.run_raw", 2, "goside.Run", "params", err)
+	}
+	r0 := goside4.Run(fr.Context(), a0, a1, a2)
+	w111, err := b.out91(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Run", err)
+	}
+	s.R[0] = w111
+	return true, nil
+}
+
+// fn112 adapts postgres/postgres.scratch_raw: scratch_raw() -> Result<String, String>
+func (b *nomiHostBound) fn112(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/postgres.scratch_raw", &err)
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("postgres/postgres.scratch_raw", 0, len(args))
@@ -1850,7 +2373,7 @@ func (b *nomiHostBound) fn92(fr *rt.Frame, args []rt.Value) (_ rt.Value, err err
 		rec.S[0] = e.Error()
 		return rec, nil
 	}
-	v0, err := b.out16(r0)
+	v0, err := b.out21(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Scratch", err)
 	}
@@ -1859,58 +2382,69 @@ func (b *nomiHostBound) fn92(fr *rt.Frame, args []rt.Value) (_ rt.Value, err err
 	return ok, nil
 }
 
-// fn92Parts is postgres/postgres.scratch_raw taken apart: the payload and true, or the record and false.
-func (b *nomiHostBound) fn92Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn112Regs is postgres/postgres.scratch_raw over slots.
+func (b *nomiHostBound) fn112Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("postgres/postgres.scratch_raw", &err)
-	if len(args) != 0 {
-		return nil, false, hostadapt.Arity("postgres/postgres.scratch_raw", 0, len(args))
-	}
 	r0, e := goside4.Scratch(fr.Context())
 	if e != nil {
 		rec := b.d17.NewVariant(1)
 		rec.S[0] = e.Error()
-		return rec, false, nil
+		s.R[0] = rec
+		return false, nil
 	}
-	v, err := b.out16(r0)
-	if err != nil {
-		return nil, false, hostadapt.Returned("goside.Scratch", err)
-	}
-	return v, true, nil
+	s.S[0] = string(r0)
+	return true, nil
 }
 
-// out94 builds a Notice from Go goside4.Notice.
-func (b *nomiHostBound) out94(v goside4.Notice) (rt.Value, error) {
+// out114 builds a Notice from Go goside4.Notice.
+func (b *nomiHostBound) out114(v goside4.Notice) (rt.Value, error) {
 	r := b.d18.New()
 	r.S[0] = string(v.Channel)
 	r.S[1] = string(v.Payload)
-	w95, err := b.out54(v.Failure)
+	w115, err := b.out61(v.Failure)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "failure", err)
 	}
-	r.R[0] = w95
+	r.R[0] = w115
 	return r, nil
 }
 
-// fn93 adapts postgres/postgres.wait_raw: wait_raw(l: ListenHandle) -> Notice
-func (b *nomiHostBound) fn93(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn113 adapts postgres/postgres.wait_raw: wait_raw(l: ListenHandle) -> Notice
+func (b *nomiHostBound) fn113(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("postgres/postgres.wait_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("postgres/postgres.wait_raw", 1, len(args))
 	}
-	a0, err := b.in57(fr, args[0])
+	a0, err := b.in66(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("postgres/postgres.wait_raw", 0, "goside.Wait", "l", err)
 	}
 	r0 := goside4.Wait(fr.Context(), a0)
-	v0, err := b.out94(r0)
+	v0, err := b.out114(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Wait", err)
 	}
 	return v0, nil
 }
 
-// in98 reads a Migration as Go goside5.Migration.
-func (b *nomiHostBound) in98(fr *rt.Frame, v rt.Value) (out goside5.Migration, err error) {
+// fn113Regs is postgres/postgres.wait_raw over slots.
+func (b *nomiHostBound) fn113Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("postgres/postgres.wait_raw", &err)
+	a0, err := b.in66(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("postgres/postgres.wait_raw", 0, "goside.Wait", "l", err)
+	}
+	r0 := goside4.Wait(fr.Context(), a0)
+	w116, err := b.out114(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Wait", err)
+	}
+	s.R[0] = w116
+	return true, nil
+}
+
+// in119 reads a Migration as Go goside5.Migration.
+func (b *nomiHostBound) in119(fr *rt.Frame, v rt.Value) (out goside5.Migration, err error) {
 	r, err := hostadapt.Record(v, "describe.Migration")
 	if err != nil {
 		return out, err
@@ -1932,8 +2466,8 @@ func (b *nomiHostBound) in98(fr *rt.Frame, v rt.Value) (out goside5.Migration, e
 	return out, nil
 }
 
-// in97 reads a List<Migration> as Go []goside5.Migration.
-func (b *nomiHostBound) in97(fr *rt.Frame, v rt.Value) (out []goside5.Migration, err error) {
+// in118 reads a List<Migration> as Go []goside5.Migration.
+func (b *nomiHostBound) in118(fr *rt.Frame, v rt.Value) (out []goside5.Migration, err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -1941,7 +2475,7 @@ func (b *nomiHostBound) in97(fr *rt.Frame, v rt.Value) (out []goside5.Migration,
 	out = make([]goside5.Migration, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in98(fr, c.Head)
+		e, err := b.in119(fr, c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -1951,8 +2485,8 @@ func (b *nomiHostBound) in97(fr *rt.Frame, v rt.Value) (out []goside5.Migration,
 	return out, nil
 }
 
-// out103 builds a TableColumn from Go goside5.TableColumn.
-func (b *nomiHostBound) out103(v goside5.TableColumn) (rt.Value, error) {
+// out124 builds a TableColumn from Go goside5.TableColumn.
+func (b *nomiHostBound) out124(v goside5.TableColumn) (rt.Value, error) {
 	r := b.d20.New()
 	r.S[0] = string(v.Name)
 	r.S[1] = string(v.Declared)
@@ -1963,11 +2497,11 @@ func (b *nomiHostBound) out103(v goside5.TableColumn) (rt.Value, error) {
 	return r, nil
 }
 
-// out102 builds a List<TableColumn> from Go []goside5.TableColumn.
-func (b *nomiHostBound) out102(v []goside5.TableColumn) (rt.Value, error) {
+// out123 builds a List<TableColumn> from Go []goside5.TableColumn.
+func (b *nomiHostBound) out123(v []goside5.TableColumn) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out103(v[i])
+		x, err := b.out124(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -1976,25 +2510,25 @@ func (b *nomiHostBound) out102(v []goside5.TableColumn) (rt.Value, error) {
 	return xs, nil
 }
 
-// out101 builds a Table from Go goside5.Table.
-func (b *nomiHostBound) out101(v goside5.Table) (rt.Value, error) {
+// out122 builds a Table from Go goside5.Table.
+func (b *nomiHostBound) out122(v goside5.Table) (rt.Value, error) {
 	r := b.d19.New()
 	r.S[0] = string(v.Name)
 	r.S[1] = string(v.Sql)
-	w104, err := b.out102(v.Columns)
+	w125, err := b.out123(v.Columns)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "columns", err)
 	}
-	r.R[0] = w104
+	r.R[0] = w125
 	r.S[2] = string(v.Migration)
 	return r, nil
 }
 
-// out100 builds a List<Table> from Go []goside5.Table.
-func (b *nomiHostBound) out100(v []goside5.Table) (rt.Value, error) {
+// out121 builds a List<Table> from Go []goside5.Table.
+func (b *nomiHostBound) out121(v []goside5.Table) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out101(v[i])
+		x, err := b.out122(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -2003,8 +2537,8 @@ func (b *nomiHostBound) out100(v []goside5.Table) (rt.Value, error) {
 	return xs, nil
 }
 
-// out109 builds a Column from Go goside5.Column.
-func (b *nomiHostBound) out109(v goside5.Column) (rt.Value, error) {
+// out130 builds a Column from Go goside5.Column.
+func (b *nomiHostBound) out130(v goside5.Column) (rt.Value, error) {
 	r := b.d22.New()
 	r.S[0] = string(v.Name)
 	r.S[1] = string(v.Declared)
@@ -2014,11 +2548,11 @@ func (b *nomiHostBound) out109(v goside5.Column) (rt.Value, error) {
 	return r, nil
 }
 
-// out108 builds a List<Column> from Go []goside5.Column.
-func (b *nomiHostBound) out108(v []goside5.Column) (rt.Value, error) {
+// out129 builds a List<Column> from Go []goside5.Column.
+func (b *nomiHostBound) out129(v []goside5.Column) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out109(v[i])
+		x, err := b.out130(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -2027,30 +2561,30 @@ func (b *nomiHostBound) out108(v []goside5.Column) (rt.Value, error) {
 	return xs, nil
 }
 
-// out107 builds a Statement from Go goside5.Statement.
-func (b *nomiHostBound) out107(v goside5.Statement) (rt.Value, error) {
+// out128 builds a Statement from Go goside5.Statement.
+func (b *nomiHostBound) out128(v goside5.Statement) (rt.Value, error) {
 	r := b.d21.New()
-	w110, err := b.out108(v.Columns)
+	w131, err := b.out129(v.Columns)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "columns", err)
 	}
-	r.R[0] = w110
+	r.R[0] = w131
 	r.SetIntSlot(0, rt.Value(int64(v.Params)))
-	w111, err := b.out39(v.Plan)
+	w132, err := b.out45(v.Plan)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "plan", err)
 	}
-	r.R[1] = w111
+	r.R[1] = w132
 	r.S[0] = string(v.Error)
 	r.SetIntSlot(1, rt.Value(int64(v.Offset)))
 	return r, nil
 }
 
-// out106 builds a List<Statement> from Go []goside5.Statement.
-func (b *nomiHostBound) out106(v []goside5.Statement) (rt.Value, error) {
+// out127 builds a List<Statement> from Go []goside5.Statement.
+func (b *nomiHostBound) out127(v []goside5.Statement) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out107(v[i])
+		x, err := b.out128(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -2059,49 +2593,69 @@ func (b *nomiHostBound) out106(v []goside5.Statement) (rt.Value, error) {
 	return xs, nil
 }
 
-// out99 builds a Description from Go goside5.Description.
-func (b *nomiHostBound) out99(v goside5.Description) (rt.Value, error) {
+// out120 builds a Description from Go goside5.Description.
+func (b *nomiHostBound) out120(v goside5.Description) (rt.Value, error) {
 	r := b.d6.New()
-	w105, err := b.out100(v.Tables)
+	w126, err := b.out121(v.Tables)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "tables", err)
 	}
-	r.R[0] = w105
-	w112, err := b.out106(v.Statements)
+	r.R[0] = w126
+	w133, err := b.out127(v.Statements)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "statements", err)
 	}
-	r.R[1] = w112
+	r.R[1] = w133
 	r.S[0] = string(v.Error)
 	r.S[1] = string(v.Migration)
 	r.SetIntSlot(0, rt.Value(int64(v.Offset)))
 	return r, nil
 }
 
-// fn96 adapts sqlite/describe.describe: describe(migrations: List<Migration>, statements: List<String>) -> Description
-func (b *nomiHostBound) fn96(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn117 adapts sqlite/describe.describe: describe(migrations: List<Migration>, statements: List<String>) -> Description
+func (b *nomiHostBound) fn117(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/describe.describe", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("sqlite/describe.describe", 2, len(args))
 	}
-	a0, err := b.in97(fr, args[0])
+	a0, err := b.in118(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/describe.describe", 0, "goside.Describe", "migrations", err)
 	}
-	a1, err := b.in33(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/describe.describe", 1, "goside.Describe", "statements", err)
 	}
 	r0 := goside5.Describe(a0, a1)
-	v0, err := b.out99(r0)
+	v0, err := b.out120(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Describe", err)
 	}
 	return v0, nil
 }
 
-// in114 reads a Handle as Go *goside5.Conn.
-func (b *nomiHostBound) in114(fr *rt.Frame, v rt.Value) (out *goside5.Conn, err error) {
+// fn117Regs is sqlite/describe.describe over slots.
+func (b *nomiHostBound) fn117Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/describe.describe", &err)
+	a0, err := b.in118(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/describe.describe", 0, "goside.Describe", "migrations", err)
+	}
+	a1, err := b.in39(fr, s.R[1])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/describe.describe", 1, "goside.Describe", "statements", err)
+	}
+	r0 := goside5.Describe(a0, a1)
+	w134, err := b.out120(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Describe", err)
+	}
+	s.R[0] = w134
+	return true, nil
+}
+
+// in136 reads a Handle as Go *goside5.Conn.
+func (b *nomiHostBound) in136(fr *rt.Frame, v rt.Value) (out *goside5.Conn, err error) {
 	h, err := hostadapt.Handle(v, "sqlite.Handle")
 	if err != nil {
 		return out, err
@@ -2113,8 +2667,8 @@ func (b *nomiHostBound) in114(fr *rt.Frame, v rt.Value) (out *goside5.Conn, err 
 	return p, nil
 }
 
-// out116 builds a Failure from Go goside5.Failure.
-func (b *nomiHostBound) out116(v goside5.Failure) (rt.Value, error) {
+// out138 builds a Failure from Go goside5.Failure.
+func (b *nomiHostBound) out138(v goside5.Failure) (rt.Value, error) {
 	r := b.d24.New()
 	r.SetIntSlot(0, rt.Value(int64(v.Kind)))
 	r.S[0] = string(v.Code)
@@ -2126,26 +2680,26 @@ func (b *nomiHostBound) out116(v goside5.Failure) (rt.Value, error) {
 	return r, nil
 }
 
-// out115 builds a Level from Go goside5.Level.
-func (b *nomiHostBound) out115(v goside5.Level) (rt.Value, error) {
+// out137 builds a Level from Go goside5.Level.
+func (b *nomiHostBound) out137(v goside5.Level) (rt.Value, error) {
 	r := b.d23.New()
 	r.SetIntSlot(0, rt.Value(int64(v.Depth)))
 	r.SetIntSlot(1, rt.Value(int64(v.Token)))
-	w117, err := b.out116(v.Failure)
+	w139, err := b.out138(v.Failure)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "failure", err)
 	}
-	r.R[0] = w117
+	r.R[0] = w139
 	return r, nil
 }
 
-// fn113 adapts sqlite/sqlite.begin_raw: begin_raw(h: Handle, depth: Depth, token: Int64) -> Level
-func (b *nomiHostBound) fn113(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn135 adapts sqlite/sqlite.begin_raw: begin_raw(h: Handle, depth: Depth, token: Int64) -> Level
+func (b *nomiHostBound) fn135(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.begin_raw", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("sqlite/sqlite.begin_raw", 3, len(args))
 	}
-	a0, err := b.in114(fr, args[0])
+	a0, err := b.in136(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.begin_raw", 0, "goside.Begin", "c", err)
 	}
@@ -2158,38 +2712,78 @@ func (b *nomiHostBound) fn113(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 		return nil, hostadapt.Param("sqlite/sqlite.begin_raw", 2, "goside.Begin", "token", err)
 	}
 	r0 := goside5.Begin(fr.Context(), a0, a1, a2)
-	v0, err := b.out115(r0)
+	v0, err := b.out137(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Begin", err)
 	}
 	return v0, nil
 }
 
-// fn118 adapts sqlite/sqlite.close_raw: close_raw(h: Handle) -> Failure
-func (b *nomiHostBound) fn118(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn135Regs is sqlite/sqlite.begin_raw over slots.
+func (b *nomiHostBound) fn135Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.begin_raw", &err)
+	a0, err := b.in136(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.begin_raw", 0, "goside.Begin", "c", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.begin_raw", 1, "goside.Begin", "depth", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.begin_raw", 2, "goside.Begin", "token", err)
+	}
+	r0 := goside5.Begin(fr.Context(), a0, a1, a2)
+	w140, err := b.out137(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Begin", err)
+	}
+	s.R[0] = w140
+	return true, nil
+}
+
+// fn141 adapts sqlite/sqlite.close_raw: close_raw(h: Handle) -> Failure
+func (b *nomiHostBound) fn141(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.close_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("sqlite/sqlite.close_raw", 1, len(args))
 	}
-	a0, err := b.in114(fr, args[0])
+	a0, err := b.in136(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.close_raw", 0, "goside.Close", "c", err)
 	}
 	r0 := goside5.Close(a0)
-	v0, err := b.out116(r0)
+	v0, err := b.out138(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Close", err)
 	}
 	return v0, nil
 }
 
-// fn119 adapts sqlite/sqlite.commit_raw: commit_raw(h: Handle, depth: Depth, token: Int64) -> Failure
-func (b *nomiHostBound) fn119(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn141Regs is sqlite/sqlite.close_raw over slots.
+func (b *nomiHostBound) fn141Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.close_raw", &err)
+	a0, err := b.in136(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.close_raw", 0, "goside.Close", "c", err)
+	}
+	r0 := goside5.Close(a0)
+	w142, err := b.out138(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Close", err)
+	}
+	s.R[0] = w142
+	return true, nil
+}
+
+// fn143 adapts sqlite/sqlite.commit_raw: commit_raw(h: Handle, depth: Depth, token: Int64) -> Failure
+func (b *nomiHostBound) fn143(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.commit_raw", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("sqlite/sqlite.commit_raw", 3, len(args))
 	}
-	a0, err := b.in114(fr, args[0])
+	a0, err := b.in136(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.commit_raw", 0, "goside.Commit", "c", err)
 	}
@@ -2202,15 +2796,39 @@ func (b *nomiHostBound) fn119(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 		return nil, hostadapt.Param("sqlite/sqlite.commit_raw", 2, "goside.Commit", "token", err)
 	}
 	r0 := goside5.Commit(a0, a1, a2)
-	v0, err := b.out116(r0)
+	v0, err := b.out138(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Commit", err)
 	}
 	return v0, nil
 }
 
-// in122 reads a Cell as Go goside5.Cell.
-func (b *nomiHostBound) in122(fr *rt.Frame, v rt.Value) (out goside5.Cell, err error) {
+// fn143Regs is sqlite/sqlite.commit_raw over slots.
+func (b *nomiHostBound) fn143Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.commit_raw", &err)
+	a0, err := b.in136(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.commit_raw", 0, "goside.Commit", "c", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.commit_raw", 1, "goside.Commit", "depth", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.commit_raw", 2, "goside.Commit", "token", err)
+	}
+	r0 := goside5.Commit(a0, a1, a2)
+	w144, err := b.out138(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Commit", err)
+	}
+	s.R[0] = w144
+	return true, nil
+}
+
+// in147 reads a Cell as Go goside5.Cell.
+func (b *nomiHostBound) in147(fr *rt.Frame, v rt.Value) (out goside5.Cell, err error) {
 	r, err := hostadapt.Record(v, "sqlite.Cell")
 	if err != nil {
 		return out, err
@@ -2261,8 +2879,8 @@ func (b *nomiHostBound) in122(fr *rt.Frame, v rt.Value) (out goside5.Cell, err e
 	return out, nil
 }
 
-// in121 reads a List<Cell> as Go []goside5.Cell.
-func (b *nomiHostBound) in121(fr *rt.Frame, v rt.Value) (out []goside5.Cell, err error) {
+// in146 reads a List<Cell> as Go []goside5.Cell.
+func (b *nomiHostBound) in146(fr *rt.Frame, v rt.Value) (out []goside5.Cell, err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -2270,7 +2888,7 @@ func (b *nomiHostBound) in121(fr *rt.Frame, v rt.Value) (out []goside5.Cell, err
 	out = make([]goside5.Cell, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in122(fr, c.Head)
+		e, err := b.in147(fr, c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -2280,8 +2898,8 @@ func (b *nomiHostBound) in121(fr *rt.Frame, v rt.Value) (out []goside5.Cell, err
 	return out, nil
 }
 
-// out128 builds a Cell from Go goside5.Cell.
-func (b *nomiHostBound) out128(v goside5.Cell) (rt.Value, error) {
+// out153 builds a Cell from Go goside5.Cell.
+func (b *nomiHostBound) out153(v goside5.Cell) (rt.Value, error) {
 	r := b.d25.New()
 	r.SetIntSlot(0, rt.Value(int64(v.Kind)))
 	r.SetIntSlot(1, rt.Value(int64(v.Int)))
@@ -2291,11 +2909,11 @@ func (b *nomiHostBound) out128(v goside5.Cell) (rt.Value, error) {
 	return r, nil
 }
 
-// out127 builds a List<Cell> from Go []goside5.Cell.
-func (b *nomiHostBound) out127(v []goside5.Cell) (rt.Value, error) {
+// out152 builds a List<Cell> from Go []goside5.Cell.
+func (b *nomiHostBound) out152(v []goside5.Cell) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out128(v[i])
+		x, err := b.out153(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -2304,34 +2922,34 @@ func (b *nomiHostBound) out127(v []goside5.Cell) (rt.Value, error) {
 	return xs, nil
 }
 
-// out124 builds a RawRow from Go goside5.Row.
-func (b *nomiHostBound) out124(v goside5.Row) (rt.Value, error) {
+// out149 builds a RawRow from Go goside5.Row.
+func (b *nomiHostBound) out149(v goside5.Row) (rt.Value, error) {
 	r := b.d26.New()
-	w125, err := b.out39(v.Columns)
+	w150, err := b.out45(v.Columns)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "columns", err)
 	}
-	r.R[0] = w125
-	w126, err := b.out39(v.Types)
+	r.R[0] = w150
+	w151, err := b.out45(v.Types)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "types", err)
 	}
-	r.R[1] = w126
-	w129, err := b.out127(v.Cells)
+	r.R[1] = w151
+	w154, err := b.out152(v.Cells)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "cells", err)
 	}
-	r.R[2] = w129
+	r.R[2] = w154
 	return r, nil
 }
 
-// in123 reads a (RawRow) -> Bool as Go func(goside5.Row) bool.
-func (b *nomiHostBound) in123(fr *rt.Frame, v rt.Value) (out func(goside5.Row) bool, err error) {
+// in148 reads a (RawRow) -> Bool as Go func(goside5.Row) bool.
+func (b *nomiHostBound) in148(fr *rt.Frame, v rt.Value) (out func(goside5.Row) bool, err error) {
 	if v == nil {
 		return out, fmt.Errorf("expected a function, got nil")
 	}
 	return func(p0 goside5.Row) bool {
-		x0, err := b.out124(p0)
+		x0, err := b.out149(p0)
 		if err != nil {
 			panic(fmt.Sprintf("Nomi callback arg 0: %v", err))
 		}
@@ -2339,7 +2957,7 @@ func (b *nomiHostBound) in123(fr *rt.Frame, v rt.Value) (out func(goside5.Row) b
 		if err != nil {
 			panic(hostadapt.CallbackFailure(err, "func(goside.Row) bool"))
 		}
-		y, err := b.in75(fr, res)
+		y, err := b.in88(fr, res)
 		if err != nil {
 			panic(hostadapt.CallbackFailure(err, "func(goside.Row) bool"))
 		}
@@ -2347,13 +2965,13 @@ func (b *nomiHostBound) in123(fr *rt.Frame, v rt.Value) (out func(goside5.Row) b
 	}, nil
 }
 
-// fn120 adapts sqlite/sqlite.each_row_raw: each_row_raw(h: Handle, depth: Depth, token: Int64, parts: List<String>, params: List<Cell>, f: (RawRow) -> Bool) -> Failure
-func (b *nomiHostBound) fn120(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn145 adapts sqlite/sqlite.each_row_raw: each_row_raw(h: Handle, depth: Depth, token: Int64, parts: List<String>, params: List<Cell>, f: (RawRow) -> Bool) -> Failure
+func (b *nomiHostBound) fn145(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.each_row_raw", &err)
 	if len(args) != 6 {
 		return nil, hostadapt.Arity("sqlite/sqlite.each_row_raw", 6, len(args))
 	}
-	a0, err := b.in114(fr, args[0])
+	a0, err := b.in136(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.each_row_raw", 0, "goside.EachRow", "c", err)
 	}
@@ -2365,31 +2983,67 @@ func (b *nomiHostBound) fn120(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.each_row_raw", 2, "goside.EachRow", "token", err)
 	}
-	a3, err := b.in33(fr, args[3])
+	a3, err := b.in39(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.each_row_raw", 3, "goside.EachRow", "parts", err)
 	}
-	a4, err := b.in121(fr, args[4])
+	a4, err := b.in146(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.each_row_raw", 4, "goside.EachRow", "params", err)
 	}
-	a5, err := b.in123(fr, args[5])
+	a5, err := b.in148(fr, args[5])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.each_row_raw", 5, "goside.EachRow", "f", err)
 	}
 	r0 := goside5.EachRow(fr.Context(), a0, a1, a2, a3, a4, a5)
-	v0, err := b.out116(r0)
+	v0, err := b.out138(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.EachRow", err)
 	}
 	return v0, nil
 }
 
-// out134 builds a List<List<Cell>> from Go [][]goside5.Cell.
-func (b *nomiHostBound) out134(v [][]goside5.Cell) (rt.Value, error) {
+// fn145Regs is sqlite/sqlite.each_row_raw over slots.
+func (b *nomiHostBound) fn145Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.each_row_raw", &err)
+	a0, err := b.in136(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.each_row_raw", 0, "goside.EachRow", "c", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.each_row_raw", 1, "goside.EachRow", "depth", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.each_row_raw", 2, "goside.EachRow", "token", err)
+	}
+	a3, err := b.in39(fr, s.R[3])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.each_row_raw", 3, "goside.EachRow", "parts", err)
+	}
+	a4, err := b.in146(fr, s.R[4])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.each_row_raw", 4, "goside.EachRow", "params", err)
+	}
+	a5, err := b.in148(fr, s.R[5])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.each_row_raw", 5, "goside.EachRow", "f", err)
+	}
+	r0 := goside5.EachRow(fr.Context(), a0, a1, a2, a3, a4, a5)
+	w155, err := b.out138(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.EachRow", err)
+	}
+	s.R[0] = w155
+	return true, nil
+}
+
+// out160 builds a List<List<Cell>> from Go [][]goside5.Cell.
+func (b *nomiHostBound) out160(v [][]goside5.Cell) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out127(v[i])
+		x, err := b.out152(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -2398,40 +3052,40 @@ func (b *nomiHostBound) out134(v [][]goside5.Cell) (rt.Value, error) {
 	return xs, nil
 }
 
-// out131 builds a Answer from Go goside5.Answer.
-func (b *nomiHostBound) out131(v goside5.Answer) (rt.Value, error) {
+// out157 builds a Answer from Go goside5.Answer.
+func (b *nomiHostBound) out157(v goside5.Answer) (rt.Value, error) {
 	r := b.d27.New()
-	w132, err := b.out39(v.Columns)
+	w158, err := b.out45(v.Columns)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "columns", err)
 	}
-	r.R[0] = w132
-	w133, err := b.out39(v.Types)
+	r.R[0] = w158
+	w159, err := b.out45(v.Types)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "types", err)
 	}
-	r.R[1] = w133
-	w135, err := b.out134(v.Rows)
+	r.R[1] = w159
+	w161, err := b.out160(v.Rows)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "rows", err)
 	}
-	r.R[2] = w135
+	r.R[2] = w161
 	r.SetIntSlot(0, rt.Value(int64(v.Changed)))
-	w136, err := b.out116(v.Failure)
+	w162, err := b.out138(v.Failure)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "failure", err)
 	}
-	r.R[3] = w136
+	r.R[3] = w162
 	return r, nil
 }
 
-// fn130 adapts sqlite/sqlite.exec_raw: exec_raw(h: Handle, depth: Depth, token: Int64, parts: List<String>, params: List<Cell>) -> Answer
-func (b *nomiHostBound) fn130(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn156 adapts sqlite/sqlite.exec_raw: exec_raw(h: Handle, depth: Depth, token: Int64, parts: List<String>, params: List<Cell>) -> Answer
+func (b *nomiHostBound) fn156(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.exec_raw", &err)
 	if len(args) != 5 {
 		return nil, hostadapt.Arity("sqlite/sqlite.exec_raw", 5, len(args))
 	}
-	a0, err := b.in114(fr, args[0])
+	a0, err := b.in136(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.exec_raw", 0, "goside.Exec", "c", err)
 	}
@@ -2443,34 +3097,66 @@ func (b *nomiHostBound) fn130(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.exec_raw", 2, "goside.Exec", "token", err)
 	}
-	a3, err := b.in33(fr, args[3])
+	a3, err := b.in39(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.exec_raw", 3, "goside.Exec", "parts", err)
 	}
-	a4, err := b.in121(fr, args[4])
+	a4, err := b.in146(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.exec_raw", 4, "goside.Exec", "params", err)
 	}
 	r0 := goside5.Exec(fr.Context(), a0, a1, a2, a3, a4)
-	v0, err := b.out131(r0)
+	v0, err := b.out157(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Exec", err)
 	}
 	return v0, nil
 }
 
-// out138 builds a Handle from Go *goside5.Conn.
-func (b *nomiHostBound) out138(v *goside5.Conn) (rt.Value, error) {
+// fn156Regs is sqlite/sqlite.exec_raw over slots.
+func (b *nomiHostBound) fn156Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.exec_raw", &err)
+	a0, err := b.in136(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.exec_raw", 0, "goside.Exec", "c", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.exec_raw", 1, "goside.Exec", "depth", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.exec_raw", 2, "goside.Exec", "token", err)
+	}
+	a3, err := b.in39(fr, s.R[3])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.exec_raw", 3, "goside.Exec", "parts", err)
+	}
+	a4, err := b.in146(fr, s.R[4])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.exec_raw", 4, "goside.Exec", "params", err)
+	}
+	r0 := goside5.Exec(fr.Context(), a0, a1, a2, a3, a4)
+	w163, err := b.out157(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Exec", err)
+	}
+	s.R[0] = w163
+	return true, nil
+}
+
+// out165 builds a Handle from Go *goside5.Conn.
+func (b *nomiHostBound) out165(v *goside5.Conn) (rt.Value, error) {
 	return rt.HostHandle{TypeName: "sqlite.Handle", Value: v}, nil
 }
 
-// fn137 adapts sqlite/sqlite.open_raw: open_raw(path: String) -> Result<Handle, String>
-func (b *nomiHostBound) fn137(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn164 adapts sqlite/sqlite.open_raw: open_raw(path: String) -> Result<Handle, String>
+func (b *nomiHostBound) fn164(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.open_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("sqlite/sqlite.open_raw", 1, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in30(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.open_raw", 0, "goside.Open", "path", err)
 	}
@@ -2480,7 +3166,7 @@ func (b *nomiHostBound) fn137(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 		rec.S[0] = e.Error()
 		return rec, nil
 	}
-	v0, err := b.out138(r0)
+	v0, err := b.out165(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Open", err)
 	}
@@ -2489,36 +3175,32 @@ func (b *nomiHostBound) fn137(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 	return ok, nil
 }
 
-// fn137Parts is sqlite/sqlite.open_raw taken apart: the payload and true, or the record and false.
-func (b *nomiHostBound) fn137Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn164Regs is sqlite/sqlite.open_raw over slots.
+func (b *nomiHostBound) fn164Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.open_raw", &err)
-	if len(args) != 1 {
-		return nil, false, hostadapt.Arity("sqlite/sqlite.open_raw", 1, len(args))
-	}
-	a0, err := b.in24(fr, args[0])
-	if err != nil {
-		return nil, false, hostadapt.Param("sqlite/sqlite.open_raw", 0, "goside.Open", "path", err)
-	}
+	a0 := string(s.S[0])
 	r0, e := goside5.Open(a0)
 	if e != nil {
 		rec := b.d12.NewVariant(1)
 		rec.S[0] = e.Error()
-		return rec, false, nil
+		s.R[0] = rec
+		return false, nil
 	}
-	v, err := b.out138(r0)
+	w166, err := b.out165(r0)
 	if err != nil {
-		return nil, false, hostadapt.Returned("goside.Open", err)
+		return false, hostadapt.Returned("goside.Open", err)
 	}
-	return v, true, nil
+	s.R[0] = w166
+	return true, nil
 }
 
-// fn139 adapts sqlite/sqlite.ping_raw: ping_raw(h: Handle, depth: Depth, token: Int64) -> Failure
-func (b *nomiHostBound) fn139(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn167 adapts sqlite/sqlite.ping_raw: ping_raw(h: Handle, depth: Depth, token: Int64) -> Failure
+func (b *nomiHostBound) fn167(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.ping_raw", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("sqlite/sqlite.ping_raw", 3, len(args))
 	}
-	a0, err := b.in114(fr, args[0])
+	a0, err := b.in136(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.ping_raw", 0, "goside.Ping", "c", err)
 	}
@@ -2531,20 +3213,44 @@ func (b *nomiHostBound) fn139(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 		return nil, hostadapt.Param("sqlite/sqlite.ping_raw", 2, "goside.Ping", "token", err)
 	}
 	r0 := goside5.Ping(a0, a1, a2)
-	v0, err := b.out116(r0)
+	v0, err := b.out138(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Ping", err)
 	}
 	return v0, nil
 }
 
-// fn140 adapts sqlite/sqlite.rollback_raw: rollback_raw(h: Handle, depth: Depth, token: Int64) -> Failure
-func (b *nomiHostBound) fn140(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn167Regs is sqlite/sqlite.ping_raw over slots.
+func (b *nomiHostBound) fn167Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.ping_raw", &err)
+	a0, err := b.in136(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.ping_raw", 0, "goside.Ping", "c", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.ping_raw", 1, "goside.Ping", "depth", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.ping_raw", 2, "goside.Ping", "token", err)
+	}
+	r0 := goside5.Ping(a0, a1, a2)
+	w168, err := b.out138(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Ping", err)
+	}
+	s.R[0] = w168
+	return true, nil
+}
+
+// fn169 adapts sqlite/sqlite.rollback_raw: rollback_raw(h: Handle, depth: Depth, token: Int64) -> Failure
+func (b *nomiHostBound) fn169(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.rollback_raw", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("sqlite/sqlite.rollback_raw", 3, len(args))
 	}
-	a0, err := b.in114(fr, args[0])
+	a0, err := b.in136(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.rollback_raw", 0, "goside.Rollback", "c", err)
 	}
@@ -2557,20 +3263,44 @@ func (b *nomiHostBound) fn140(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 		return nil, hostadapt.Param("sqlite/sqlite.rollback_raw", 2, "goside.Rollback", "token", err)
 	}
 	r0 := goside5.Rollback(a0, a1, a2)
-	v0, err := b.out116(r0)
+	v0, err := b.out138(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Rollback", err)
 	}
 	return v0, nil
 }
 
-// fn141 adapts sqlite/sqlite.run_raw: run_raw(h: Handle, depth: Depth, token: Int64, parts: List<String>, params: List<Cell>) -> Answer
-func (b *nomiHostBound) fn141(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn169Regs is sqlite/sqlite.rollback_raw over slots.
+func (b *nomiHostBound) fn169Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.rollback_raw", &err)
+	a0, err := b.in136(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.rollback_raw", 0, "goside.Rollback", "c", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.rollback_raw", 1, "goside.Rollback", "depth", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.rollback_raw", 2, "goside.Rollback", "token", err)
+	}
+	r0 := goside5.Rollback(a0, a1, a2)
+	w170, err := b.out138(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Rollback", err)
+	}
+	s.R[0] = w170
+	return true, nil
+}
+
+// fn171 adapts sqlite/sqlite.run_raw: run_raw(h: Handle, depth: Depth, token: Int64, parts: List<String>, params: List<Cell>) -> Answer
+func (b *nomiHostBound) fn171(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlite/sqlite.run_raw", &err)
 	if len(args) != 5 {
 		return nil, hostadapt.Arity("sqlite/sqlite.run_raw", 5, len(args))
 	}
-	a0, err := b.in114(fr, args[0])
+	a0, err := b.in136(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.run_raw", 0, "goside.Run", "c", err)
 	}
@@ -2582,29 +3312,61 @@ func (b *nomiHostBound) fn141(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.run_raw", 2, "goside.Run", "token", err)
 	}
-	a3, err := b.in33(fr, args[3])
+	a3, err := b.in39(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.run_raw", 3, "goside.Run", "parts", err)
 	}
-	a4, err := b.in121(fr, args[4])
+	a4, err := b.in146(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.run_raw", 4, "goside.Run", "params", err)
 	}
 	r0 := goside5.Run(fr.Context(), a0, a1, a2, a3, a4)
-	v0, err := b.out131(r0)
+	v0, err := b.out157(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Run", err)
 	}
 	return v0, nil
 }
 
-// fn142 adapts remove_all: remove_all(path: String) -> Result<Unit, String>
-func (b *nomiHostBound) fn142(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn171Regs is sqlite/sqlite.run_raw over slots.
+func (b *nomiHostBound) fn171Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	defer hostadapt.Recover("sqlite/sqlite.run_raw", &err)
+	a0, err := b.in136(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.run_raw", 0, "goside.Run", "c", err)
+	}
+	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.run_raw", 1, "goside.Run", "depth", err)
+	}
+	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.run_raw", 2, "goside.Run", "token", err)
+	}
+	a3, err := b.in39(fr, s.R[3])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.run_raw", 3, "goside.Run", "parts", err)
+	}
+	a4, err := b.in146(fr, s.R[4])
+	if err != nil {
+		return false, hostadapt.Param("sqlite/sqlite.run_raw", 4, "goside.Run", "params", err)
+	}
+	r0 := goside5.Run(fr.Context(), a0, a1, a2, a3, a4)
+	w172, err := b.out157(r0)
+	if err != nil {
+		return false, hostadapt.Returned("goside.Run", err)
+	}
+	s.R[0] = w172
+	return true, nil
+}
+
+// fn173 adapts remove_all: remove_all(path: String) -> Result<Unit, String>
+func (b *nomiHostBound) fn173(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("remove_all", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("remove_all", 1, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in30(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("remove_all", 0, "testside.RemoveAll", "path", err)
 	}
@@ -2619,27 +3381,22 @@ func (b *nomiHostBound) fn142(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 	return ok, nil
 }
 
-// fn142Parts is remove_all taken apart: the payload and true, or the record and false.
-func (b *nomiHostBound) fn142Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn173Regs is remove_all over slots.
+func (b *nomiHostBound) fn173Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("remove_all", &err)
-	if len(args) != 1 {
-		return nil, false, hostadapt.Arity("remove_all", 1, len(args))
-	}
-	a0, err := b.in24(fr, args[0])
-	if err != nil {
-		return nil, false, hostadapt.Param("remove_all", 0, "testside.RemoveAll", "path", err)
-	}
+	a0 := string(s.S[0])
 	e := testside.RemoveAll(a0)
 	if e != nil {
 		rec := b.d12.NewVariant(1)
 		rec.S[0] = e.Error()
-		return rec, false, nil
+		s.R[0] = rec
+		return false, nil
 	}
-	return rt.Unit{}, true, nil
+	return true, nil
 }
 
-// fn143 adapts temp_dir: temp_dir() -> Result<String, String>
-func (b *nomiHostBound) fn143(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn174 adapts temp_dir: temp_dir() -> Result<String, String>
+func (b *nomiHostBound) fn174(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("temp_dir", &err)
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("temp_dir", 0, len(args))
@@ -2650,7 +3407,7 @@ func (b *nomiHostBound) fn143(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 		rec.S[0] = e.Error()
 		return rec, nil
 	}
-	v0, err := b.out16(r0)
+	v0, err := b.out21(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("testside.TempDir", err)
 	}
@@ -2659,32 +3416,27 @@ func (b *nomiHostBound) fn143(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 	return ok, nil
 }
 
-// fn143Parts is temp_dir taken apart: the payload and true, or the record and false.
-func (b *nomiHostBound) fn143Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn174Regs is temp_dir over slots.
+func (b *nomiHostBound) fn174Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("temp_dir", &err)
-	if len(args) != 0 {
-		return nil, false, hostadapt.Arity("temp_dir", 0, len(args))
-	}
 	r0, e := testside.TempDir()
 	if e != nil {
 		rec := b.d17.NewVariant(1)
 		rec.S[0] = e.Error()
-		return rec, false, nil
+		s.R[0] = rec
+		return false, nil
 	}
-	v, err := b.out16(r0)
-	if err != nil {
-		return nil, false, hostadapt.Returned("testside.TempDir", err)
-	}
-	return v, true, nil
+	s.S[0] = string(r0)
+	return true, nil
 }
 
-// fn144 adapts sqlkit/tools/generate.config_text: config_text(root: String) -> Result<String, String>
-func (b *nomiHostBound) fn144(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn175 adapts sqlkit/tools/generate.config_text: config_text(root: String) -> Result<String, String>
+func (b *nomiHostBound) fn175(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlkit/tools/generate.config_text", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("sqlkit/tools/generate.config_text", 1, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in30(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("sqlkit/tools/generate.config_text", 0, "toolside.Config", "root", err)
 	}
@@ -2694,7 +3446,7 @@ func (b *nomiHostBound) fn144(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 		rec.S[0] = e.Error()
 		return rec, nil
 	}
-	v0, err := b.out16(r0)
+	v0, err := b.out21(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("toolside.Config", err)
 	}
@@ -2703,27 +3455,19 @@ func (b *nomiHostBound) fn144(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 	return ok, nil
 }
 
-// fn144Parts is sqlkit/tools/generate.config_text taken apart: the payload and true, or the record and false.
-func (b *nomiHostBound) fn144Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn175Regs is sqlkit/tools/generate.config_text over slots.
+func (b *nomiHostBound) fn175Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("sqlkit/tools/generate.config_text", &err)
-	if len(args) != 1 {
-		return nil, false, hostadapt.Arity("sqlkit/tools/generate.config_text", 1, len(args))
-	}
-	a0, err := b.in24(fr, args[0])
-	if err != nil {
-		return nil, false, hostadapt.Param("sqlkit/tools/generate.config_text", 0, "toolside.Config", "root", err)
-	}
+	a0 := string(s.S[0])
 	r0, e := toolside.Config(a0)
 	if e != nil {
 		rec := b.d17.NewVariant(1)
 		rec.S[0] = e.Error()
-		return rec, false, nil
+		s.R[0] = rec
+		return false, nil
 	}
-	v, err := b.out16(r0)
-	if err != nil {
-		return nil, false, hostadapt.Returned("toolside.Config", err)
-	}
-	return v, true, nil
+	s.S[0] = string(r0)
+	return true, nil
 }
 
 // nomiHostTable is the VM host table of this wrapper's bindings: the
