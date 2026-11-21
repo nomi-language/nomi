@@ -15,7 +15,10 @@
 // module declares, `go:` and the Go import path of the `gopkg` its
 // declaration names, when the caller can read that from source, and
 // otherwise `host:` and the crossing's key. A compiled image records no Go
-// import path, so a runner names a Go binding by its key.
+// import path, so a runner names a Go binding by its key. A `dbg` prints
+// and is an effect the walk reports, but no list names it, since `nomi
+// build` refuses a program that holds one: it is named `dbg`, of none of
+// those forms (Listed), and every list allows it.
 //
 // Two lists hold a call (Allows): a list of std names holds every call
 // but a Go binding, by its name, and a list of modules holds a Go binding

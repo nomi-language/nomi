@@ -70,10 +70,16 @@
 // (TestEffectLists_EveryEntryPointRefuses). Evaluate refuses every
 // effect already.
 //
-// A list names every effect but a pure call and a held one, which acts
+// A list names every effect but a pure call, a held one, which acts
 // only through a value its operand already holds and is named where that
 // value was made (internal/vm's effects.go): making a channel is
-// `std::channels`, and sending on one is nothing.
+// `std::channels`, and sending on one is nothing, and a `dbg`. A `dbg`
+// prints and is an effect the walk reports, named `dbg` (effectName), but
+// every list allows it (effects.Listed), so no list needs an entry for it
+// and the tightest lists hold none: `nomi build` refuses a program that
+// holds one, so none ships. A hover shows it with nothing about the lists
+// (effects.ReachedLine), and `nomi effects --tree` shows it as needing no
+// entry.
 //
 // One rule holds a call to a list (effects.Allows, through
 // standingsOf, which notAllowedBy filters to the refusals): a `go` binding

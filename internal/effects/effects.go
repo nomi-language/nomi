@@ -28,6 +28,15 @@ func BindsGo(name string) bool {
 	return strings.HasPrefix(name, "go:")
 }
 
+// Listed reports whether a list names name, an effect's name: every effect
+// but an unlisted one, a `dbg`, which prints and which no built program
+// holds. An unlisted effect is named by its crossing's key alone (`dbg`),
+// of none of the forms `std::`, `go:` and `host:` that Name gives the
+// others, and every list allows it (Allows).
+func Listed(name string) bool {
+	return strings.HasPrefix(name, "std::") || BindsGo(name) || strings.HasPrefix(name, "host:")
+}
+
 // NameProblem is what is wrong with the form of name as an entry in a list
 // of std names, or "": `std::` and a module. goFix, which ends the problem
 // with a `go:` name, says how the list's holder allows a Go binding
@@ -97,9 +106,13 @@ func ModuleProblem(path string) string {
 
 // Allows reports whether an effect named name, written in module's
 // files, is allowed by std, a list of std names, and goModules, the
-// modules whose code may bind Go: a Go binding when goModules holds its
-// module, any other call when std holds its name.
+// modules whose code may bind Go: an unlisted effect always (Listed), a
+// Go binding when goModules holds its module, any other call when std
+// holds its name.
 func Allows(std, goModules []string, name, module string) bool {
+	if !Listed(name) {
+		return true
+	}
 	if BindsGo(name) {
 		return slices.Contains(goModules, module)
 	}
@@ -219,8 +232,8 @@ type Reached struct {
 
 // ReachedLine is the one line of Markdown an editor's hover shows for r:
 // the effect it has, or for a Go binding that it binds Go, through which
-// functions, and, when the program has effects tables (listed), whether
-// they allow it.
+// functions, and, when the program has effects tables (listed) and a list
+// names the effect (Listed), whether they allow it.
 func ReachedLine(r Reached, listed bool) string {
 	line := fmt.Sprintf("Has effects: `%s`", r.Name)
 	if BindsGo(r.Name) {
@@ -230,7 +243,7 @@ func ReachedLine(r Reached, listed bool) string {
 		line += " through `" + strings.Join(r.Through, "`, `") + "`"
 	}
 	switch {
-	case !listed:
+	case !listed || !Listed(r.Name):
 	case r.Allowed && len(r.In) == 0:
 		line += ", which no table in `nomi.toml` holds"
 	case r.Allowed:

@@ -178,6 +178,10 @@ func (cfg *config) hold(im ir.Image, entry *ir.Module, roots []*ir.Func, boots [
 	}
 	var refused []EffectCall
 	for _, c := range vm.ReachedEffects(entry, im.Modules, roots, vm.EdgeRoot, boots, other).Calls {
+		if c.Unlisted {
+			// A `dbg`, which no list names.
+			continue
+		}
 		name := effects.Name(c.Std, "", hostadapt.DisplayName(c.Crossing))
 		for _, l := range cfg.lists {
 			if !l.holds(name) || effects.Allows(l.names, nil, name, "") {
