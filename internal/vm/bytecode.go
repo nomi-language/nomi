@@ -1125,6 +1125,9 @@ type hostCall struct {
 	// direct says every operand's register holds it as its slot does
 	// (compiler.directSlots).
 	direct bool
+	// whole says the destination keeps the register form's answer whole,
+	// built from its parts (compiler.regsAt).
+	whole bool
 	// inPlace is the in-place form of a crossing that may write its owned
 	// receiver (inplace.go), which runs when the activation owns the
 	// parameters in need; nil for any other crossing.

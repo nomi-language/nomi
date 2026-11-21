@@ -22,49 +22,56 @@ import (
 // no Some and no Ok. An operand held in another bank is boxed out and taken
 // apart, so every operand reaches the form, by the rule fill follows.
 //
-// A crossing runs its boxed adapter instead when the register form cannot
-// hold what its destination needs: a Maybe or a Result kept whole (its
-// record is what the destination holds, so the adapter builds it), a tuple
-// kept whole, or a tuple payload. A debug or profiling machine's crossing
-// goes through hookedCallHost with boxed operands, which it records. A
-// table WithHostLookup answers has no register forms, and neither does a
-// host's own table unless internal/hostgen generated it: an embedder's
-// adapters (vmhost.WithHosts) are called over boxed values as they always
-// are.
+// A destination that keeps the answer whole (a Maybe or a Result kept as
+// its record, a tuple kept whole) gets the record built from the parts
+// (hostadapt.Regs.Answer), as the adapter over boxed values builds it, so
+// its operands still cross unboxed. A fused crossing whose payload is a
+// tuple runs the adapter over boxed values. So does a debug or profiling
+// machine's crossing, through hookedCallHost with boxed operands, which it
+// records. A table WithHostLookup answers has no register forms, and
+// neither does a host's own table unless internal/hostgen generated it: an
+// embedder's adapters (vmhost.WithHosts) are called over boxed values as
+// they always are.
 
 // bindRegs gives crossing h the register form it runs through, and reports
 // whether it has one (else it runs its adapter boxed).
 func (cp *compiler) bindRegs(h *hostCall, fused bool) bool {
-	h.regs = cp.regsAt(h.name, h.args, h.dst, fused)
+	h.regs, h.whole = cp.regsAt(h.name, h.args, h.dst, fused)
 	h.direct = h.regs != nil && cp.directSlots(h.args, h.regs.In)
 	return h.regs != nil
 }
 
 // regsAt is the register form a crossing to name with operands args and
-// destination dst runs through, or nil for one that runs its adapter boxed.
-// fused says the destination is a fused Maybe or Result, which takes a
-// carrying form's payload; any other destination takes a form's whole
-// answer, so a form that carries one is no use to it.
-func (cp *compiler) regsAt(name string, args []ir.Temp, dst ir.Temp, fused bool) *hostadapt.Regs {
+// destination dst runs through, or nil for one that runs its adapter boxed,
+// and whether dst keeps the answer whole. fused says the destination is a
+// fused Maybe or Result, which takes a carrying form's payload of one
+// part. A tuple's components go straight into a split destination whose
+// registers hold them; any other destination keeps the whole answer,
+// built from the parts.
+func (cp *compiler) regsAt(name string, args []ir.Temp, dst ir.Temp, fused bool) (*hostadapt.Regs, bool) {
 	r, err := cp.m.adapterRegs(name)
-	if err != nil || r == nil || len(r.In) != len(args) || r.Carries != fused {
-		return nil
+	if err != nil || r == nil || len(r.In) != len(args) {
+		return nil, false
 	}
-	if len(r.Out) > 1 {
-		// A tuple, whose components go straight into a split destination's
-		// registers; a record would have to be built here as the adapter
-		// builds it.
-		ls, splits := cp.split[dst]
-		if fused || !splits || len(ls) != len(r.Out) {
-			return nil
+	if fused {
+		if !r.Carries || len(r.Out) > 1 {
+			return nil, false
 		}
-		for i, l := range ls {
-			if !bankHolds(l.bank(), r.Out[i]) {
-				return nil
-			}
+		return r, false
+	}
+	if r.Carries || len(r.Out) <= 1 {
+		return r, r.Carries
+	}
+	ls, splits := cp.split[dst]
+	if !splits || len(ls) != len(r.Out) {
+		return r, true
+	}
+	for i, l := range ls {
+		if !bankHolds(l.bank(), r.Out[i]) {
+			return r, true
 		}
 	}
-	return r
+	return r, false
 }
 
 // directSlots reports whether every operand in args lives in a register
@@ -155,15 +162,18 @@ func (fr *frame) clearSlots(h *hostCall) {
 }
 
 // writeAnswer writes the answer a register form left in the slots into
-// crossing h's destination: nothing for Unit, its one part, or a tuple's
-// components into the destination's split registers.
-func (fr *frame) writeAnswer(h *hostCall) {
+// crossing h's destination: the whole answer for one that keeps it, else
+// nothing for Unit, its one part, or a tuple's components into the
+// destination's split registers.
+func (fr *frame) writeAnswer(h *hostCall, carried bool) {
 	sl := &fr.stk.slots
 	out := h.regs.Out
-	switch len(out) {
-	case 0:
+	switch {
+	case h.whole:
+		fr.write(h.dst, h.regs.Answer(sl, carried))
+	case len(out) == 0:
 		fr.write(h.dst, rt.Unit{})
-	case 1:
+	case len(out) == 1:
 		fr.writeSlot(h.dst, out[0], sl.W[0], sl.Big[0], sl.S[0], sl.R[0])
 	default:
 		// regsAt keeps a tuple answer for a split destination whose

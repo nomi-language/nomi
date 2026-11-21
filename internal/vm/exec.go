@@ -1805,14 +1805,14 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			if h.regs != nil && !m.hooked {
 				// The adapter's register form: operands and answer in
 				// registers, nothing boxed (hostslots.go).
-				_, ran, herr := fr.callSlots(h)
+				carried, ran, herr := fr.callSlots(h)
 				w, s, r = stk.w[fr.wb:fr.wb+c.nW], stk.s[fr.sb:fr.sb+c.nS], stk.r[fr.rb:fr.rb+c.nR]
 				if herr != nil {
 					err = herr
 					goto failed
 				}
 				if ran {
-					fr.writeAnswer(h)
+					fr.writeAnswer(h, carried)
 					if fr.bad != nil {
 						err = fr.bad
 						goto failed

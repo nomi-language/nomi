@@ -141,7 +141,9 @@
 //     register stack's hostadapt.Slots, and each part of the answer from
 //     there into the destination's register, so an Int that fits int64, a
 //     Float, a Bool, a Byte, a String and a Bytes cross without a box, and a
-//     tuple answered into a split destination builds no record. Any other
+//     tuple answered into a split destination builds no record. A
+//     destination that keeps a Maybe, a Result or a tuple whole gets it
+//     built from the parts (hostadapt.Regs.Answer). Any other
 //     crossing's operands go in a scratch slice the activation record keeps
 //     (frame.hostArgs) and clears after the call: a host reads its operands
 //     during the call and keeps none of the slice (a host that keeps a value

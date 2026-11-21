@@ -84,11 +84,11 @@ type descField struct {
 	tuple string // Go expression for a tuple descriptor
 }
 
+// entry is one binding: its boxed adapter's method, or its register
+// form's row.
 type entry struct {
 	key, method string
-	// regs is the binding's register form as a hostadapt.Regs literal
-	// (regAdapter), or "".
-	regs string
+	row         *regRow
 }
 
 // New starts a generated file in package pkg. handles maps every registered
@@ -122,12 +122,12 @@ func New(pkg string, res *Resolver, handles map[string]string) *Generator {
 // reused by a later binding.
 func (g *Generator) Add(b Binding) error {
 	restore := g.snapshot()
-	method, regs, err := g.adapter(b)
+	method, row, err := g.adapter(b)
 	if err != nil {
 		restore()
 		return fmt.Errorf("%s: %w", b.Key, err)
 	}
-	g.entries = append(g.entries, entry{key: b.Key, method: method, regs: regs})
+	g.entries = append(g.entries, entry{key: b.Key, method: method, row: row})
 	return nil
 }
 
@@ -267,23 +267,34 @@ func (g *Generator) decls() []byte {
 			fmt.Fprintf(&out, "\tb.%s = %s\n", d.field, d.tuple)
 		}
 	}
-	if len(g.entries) == 0 {
+	fmt.Fprintf(&out, "\tfuncs := make(map[string]hostadapt.Func, %d)\n", len(g.entries))
+	for _, e := range g.entries {
+		if e.row == nil {
+			fmt.Fprintf(&out, "\tfuncs[%q] = b.%s\n", e.key, e.method)
+		}
+	}
+	rows := g.ident("regRows")
+	hasRows := slices.ContainsFunc(g.entries, func(e entry) bool { return e.row != nil })
+	if hasRows {
+		fmt.Fprintf(&out, "\tif err := hostadapt.BindRows(env, b, %s[:], funcs); err != nil {\n\t\treturn nil, err\n\t}\n", rows)
+	} else {
 		out.WriteString("\t_ = b\n")
 	}
-	if slices.ContainsFunc(g.entries, func(e entry) bool { return e.regs != "" }) {
-		out.WriteString("\tif env.AddRegs != nil {\n")
+	out.WriteString("\treturn funcs, nil\n}\n\n")
+	if hasRows {
+		fmt.Fprintf(&out, "// %s lists the register form of each binding that has one; its adapter\n// is that form over boxed values (hostadapt.BindRows).\nvar %s = [...]hostadapt.Row[*%s]{\n", rows, rows, bound)
 		for _, e := range g.entries {
-			if e.regs != "" {
-				fmt.Fprintf(&out, "\t\tenv.AddRegs(%q, %s)\n", e.key, e.regs)
+			if e.row == nil {
+				continue
 			}
+			fmt.Fprintf(&out, "\t{Key: %q, Fn: (*%s).%s, In: %s, Out: %s", e.key, bound, e.row.method, slotList(e.row.in), slotList(e.row.out))
+			if e.row.whole != "" {
+				fmt.Fprintf(&out, ", Whole: %s%s", spec, e.row.whole)
+			}
+			out.WriteString("},\n")
 		}
-		out.WriteString("\t}\n")
+		out.WriteString("}\n\n")
 	}
-	out.WriteString("\treturn map[string]hostadapt.Func{\n")
-	for _, e := range g.entries {
-		fmt.Fprintf(&out, "\t\t%q: b.%s,\n", e.key, e.method)
-	}
-	out.WriteString("\t}, nil\n}\n\n")
 	methods := g.methods.String()
 	if bound != "bound" {
 		methods = strings.ReplaceAll(methods, "(b *bound)", "(b *"+bound+")")
@@ -294,13 +305,50 @@ func (g *Generator) decls() []byte {
 
 // --- the adapter -------------------------------------------------------------
 
-func (g *Generator) adapter(b Binding) (string, string, error) {
+// adapter writes the binding's register form and answers its row, or for
+// a binding with more operands or answer parts than hostadapt.MaxSlots,
+// writes its boxed adapter and answers the method's name. The boxed
+// adapter is built first either way, so a binding is refused for what
+// either form's conversions refuse; a binding with a register form then
+// keeps that form alone, and its adapter is the form over boxed values
+// (hostadapt.Regs.Func).
+func (g *Generator) adapter(b Binding) (string, *regRow, error) {
+	name := g.fresh("fn")
+	restore := g.snapshot()
+	c, boxed, err := g.boxed(b, name)
+	if err != nil {
+		return "", nil, err
+	}
+	if len(c.params) <= hostadapt.MaxSlots {
+		// The call names the Go function's package by the alias the boxed
+		// adapter took.
+		imports, taken := maps.Clone(g.imports), maps.Clone(g.taken)
+		restore()
+		g.imports, g.taken = imports, taken
+		row, err := g.regAdapter(c)
+		if err != nil || row != nil {
+			return "", row, err
+		}
+		restore()
+		if c, boxed, err = g.boxed(b, name); err != nil {
+			return "", nil, err
+		}
+	}
+	g.methods.Write(boxed)
+	return name, nil, nil
+}
+
+// boxed builds binding b's adapter over boxed values as method name, and
+// answers the text with what its register form is written from. The
+// conversions it calls are written as it goes; the text is the caller's
+// to write.
+func (g *Generator) boxed(b Binding, name string) (regCall, []byte, error) {
 	var ft Type
 	var call string
 	if b.Go != nil {
 		ft = b.Go.Type
 		if ft == nil || ft.Kind() != reflect.Func {
-			return "", "", fmt.Errorf("the binding's Go type is not a function")
+			return regCall{}, nil, fmt.Errorf("the binding's Go type is not a function")
 		}
 		call = b.Go.Name
 		if b.Go.Pkg != "" && b.Go.Pkg != g.ownPkg {
@@ -309,16 +357,16 @@ func (g *Generator) adapter(b Binding) (string, string, error) {
 	} else {
 		fv := reflect.ValueOf(b.Fn)
 		if !fv.IsValid() || fv.Kind() != reflect.Func {
-			return "", "", fmt.Errorf("the binding is not a function value")
+			return regCall{}, nil, fmt.Errorf("the binding is not a function value")
 		}
 		ft = ReflectType(fv.Type())
 		var err error
 		if call, err = g.funcName(fv); err != nil {
-			return "", "", err
+			return regCall{}, nil, err
 		}
 	}
 	if ft.IsVariadic() {
-		return "", "", fmt.Errorf("a variadic Go function has no Nomi projection")
+		return regCall{}, nil, fmt.Errorf("a variadic Go function has no Nomi projection")
 	}
 	decl := b.Decl.Decl
 	// A Go function whose first parameter is *rt.Frame is handed the
@@ -337,11 +385,11 @@ func (g *Generator) adapter(b Binding) (string, string, error) {
 	}
 	for i := first; i < ft.NumIn(); i++ {
 		if isGoContext(ft.In(i)) {
-			return "", "", fmt.Errorf("%s takes a context.Context as parameter %d; only a first parameter may be a context.Context", call, i+1)
+			return regCall{}, nil, fmt.Errorf("%s takes a context.Context as parameter %d; only a first parameter may be a context.Context", call, i+1)
 		}
 	}
 	if len(decl.Params) != ft.NumIn()-first {
-		return "", "", fmt.Errorf("the declaration takes %d parameter(s) and %s takes %d", len(decl.Params), call, ft.NumIn()-first)
+		return regCall{}, nil, fmt.Errorf("the declaration takes %d parameter(s) and %s takes %d", len(decl.Params), call, ft.NumIn()-first)
 	}
 	res := g.res
 	if b.Res != nil {
@@ -349,7 +397,7 @@ func (g *Generator) adapter(b Binding) (string, string, error) {
 	}
 	want, err := res.Shape(b.Decl.Module, decl.ReturnTypeExpr)
 	if err != nil {
-		return "", "", fmt.Errorf("result: %w", err)
+		return regCall{}, nil, fmt.Errorf("result: %w", err)
 	}
 	numOut := ft.NumOut()
 	hasErr := numOut > 0 && isErrorType(ft.Out(numOut-1))
@@ -359,7 +407,7 @@ func (g *Generator) adapter(b Binding) (string, string, error) {
 	}
 	for i := range numVals {
 		if isErrorType(ft.Out(i)) {
-			return "", "", fmt.Errorf("Go result %d is error; error is only supported as the final result", i)
+			return regCall{}, nil, fmt.Errorf("Go result %d is error; error is only supported as the final result", i)
 		}
 	}
 
@@ -376,7 +424,6 @@ func (g *Generator) adapter(b Binding) (string, string, error) {
 		return decl.Params[i].Name
 	}
 
-	name := g.fresh("fn")
 	var w bytes.Buffer
 	key := strconv.Quote(b.Key)
 	fmt.Fprintf(&w, "// %s adapts %s: %s(%s) -> %s\n", name, b.Key, decl.Name, paramList(decl), want)
@@ -398,15 +445,15 @@ func (g *Generator) adapter(b Binding) (string, string, error) {
 	for i := range n {
 		ps, err := res.Shape(b.Decl.Module, decl.Params[i].TypeAnnotation)
 		if err != nil {
-			return "", "", fmt.Errorf("parameter %s: %w", decl.Params[i].Name, err)
+			return regCall{}, nil, fmt.Errorf("parameter %s: %w", decl.Params[i].Name, err)
 		}
 		conv, err := g.in(ps, ft.In(first+i))
 		if err != nil {
-			return "", "", fmt.Errorf("parameter %s (%s) to Go %s: %w", decl.Params[i].Name, ps, ft.In(first+i), err)
+			return regCall{}, nil, fmt.Errorf("parameter %s (%s) to Go %s: %w", decl.Params[i].Name, ps, ft.In(first+i), err)
 		}
 		argNames = append(argNames, fmt.Sprintf("a%d", i))
 		fmt.Fprintf(&w, "\ta%d, err := b.%s(fr, args[%d])\n\tif err != nil {\n\t\treturn nil, hostadapt.Param(%s, %d, %q, %q, err)\n\t}\n", i, conv, i, key, i, shown, paramName(i))
-		params[i] = regParam{shape: ps, goT: ft.In(first + i), conv: conv, name: paramName(i)}
+		params[i] = regParam{shape: ps, goT: ft.In(first + i), name: paramName(i)}
 	}
 	results := make([]string, numOut)
 	for i := range numVals {
@@ -424,7 +471,7 @@ func (g *Generator) adapter(b Binding) (string, string, error) {
 	payload := want
 	if hasErr {
 		if want.Kind != SResult || want.Elems[1].Kind != SString {
-			return "", "", fmt.Errorf("%s returns a trailing error, so the declaration must return Result<_, String>, not %s", call, want)
+			return regCall{}, nil, fmt.Errorf("%s returns a trailing error, so the declaration must return Result<_, String>, not %s", call, want)
 		}
 		payload = want.Elems[0]
 		res := g.enumDesc(want)
@@ -436,34 +483,28 @@ func (g *Generator) adapter(b Binding) (string, string, error) {
 	}
 	value, err := g.results(&w, key, shown, payload, vals)
 	if err != nil {
-		return "", "", err
+		return regCall{}, nil, err
 	}
 	if hasErr {
 		res := g.enumDesc(want)
 		fmt.Fprintf(&w, "\tok := b.%s.NewVariant(0)\n", res)
 		if err := g.store(&w, "ok", 0, payload, nil, value, true, ""); err != nil {
-			return "", "", err
+			return regCall{}, nil, err
 		}
 		value = "ok"
 	}
 	fmt.Fprintf(&w, "\treturn %s, nil\n}\n\n", value)
-	g.methods.Write(w.Bytes())
-	regs, err := g.regAdapter(regCall{
+	return regCall{
 		binding: b, name: name + "Regs", key: key, shown: shown, want: want,
 		params: params, callLine: callLine, hasErr: hasErr, vals: vals,
-	})
-	if err != nil {
-		return "", "", err
-	}
-	return name, regs, nil
+	}, w.Bytes(), nil
 }
 
 // regParam is one operand as the register form reads it: its declared
-// shape, its Go parameter type, and the adapter's conversion for it.
+// shape and its Go parameter type.
 type regParam struct {
 	shape *Shape
 	goT   Type
-	conv  string
 	name  string
 }
 
@@ -481,9 +522,18 @@ type regCall struct {
 	vals     []Type
 }
 
+// regRow is a binding's register form as its table's row lists it
+// (hostadapt.Row): the method, its operands' and its answer's slot types,
+// and for an answer it takes apart, the Maybe's or Result's descriptor.
+type regRow struct {
+	method  string
+	in, out []rt.SlotType
+	whole   string
+}
+
 // regAdapter writes a binding's register form (hostadapt.RegFunc) and
-// answers the hostadapt.Regs literal Bind hands to Env.AddRegs, or "" for a
-// binding with more operands or answer parts than hostadapt.MaxSlots.
+// answers its row, or nil for a binding with more operands or answer parts
+// than hostadapt.MaxSlots.
 //
 // Each operand is read from its slot: a scalar unboxed, converted to its Go
 // type as the adapter's conversion would, and any other value through the
@@ -492,9 +542,9 @@ type regCall struct {
 // it, into R. A Maybe or a Result answers its payload's parts and true, or
 // its None or Err record in R[0] and false, so a form fails and answers as
 // the adapter does.
-func (g *Generator) regAdapter(c regCall) (string, error) {
+func (g *Generator) regAdapter(c regCall) (*regRow, error) {
 	if len(c.params) > hostadapt.MaxSlots {
-		return "", nil
+		return nil, nil
 	}
 	in := make([]rt.SlotType, len(c.params))
 	for i, p := range c.params {
@@ -510,7 +560,7 @@ func (g *Generator) regAdapter(c regCall) (string, error) {
 		fail := fmt.Sprintf("\tif err != nil {\n\t\treturn false, hostadapt.Param(%s, %d, %q, %q, err)\n\t}\n", c.key, i, c.shown, p.name)
 		x, fallible, err := g.slotRead(p, i)
 		if err != nil {
-			return "", fmt.Errorf("parameter %s: %w", p.name, err)
+			return nil, fmt.Errorf("parameter %s: %w", p.name, err)
 		}
 		if fallible {
 			fmt.Fprintf(&w, "\ta%d, err := %s\n%s", i, x, fail)
@@ -542,7 +592,7 @@ func (g *Generator) regAdapter(c regCall) (string, error) {
 		}
 		whole, err := g.out(c.want, vals[0])
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		tag, field := "rt.TagSome", "Some"
 		if base == "Result" {
@@ -560,10 +610,10 @@ func (g *Generator) regAdapter(c regCall) (string, error) {
 	case payload.Kind == STuple && len(payload.Elems) == len(vals):
 		parts = payload.Elems
 	default:
-		return "", fmt.Errorf("the Go function returns %d values and the declaration answers %s", len(vals), payload)
+		return nil, fmt.Errorf("the Go function returns %d values and the declaration answers %s", len(vals), payload)
 	}
 	if len(parts) > hostadapt.MaxSlots {
-		return "", nil
+		return nil, nil
 	}
 	out := make([]rt.SlotType, len(parts))
 	for j, s := range parts {
@@ -573,12 +623,16 @@ func (g *Generator) regAdapter(c regCall) (string, error) {
 			wrap = fmt.Sprintf("hostadapt.Returned(%q, fmt.Errorf(\"%%s: marshaling return %d: %%w\", %s, err))", c.shown, j, c.key)
 		}
 		if err := g.slotWrite(&w, j, s, vals[j], exprs[j], wrap); err != nil {
-			return "", fmt.Errorf("result %d: %w", j, err)
+			return nil, fmt.Errorf("result %d: %w", j, err)
 		}
 	}
 	w.WriteString("\treturn true, nil\n}\n\n")
 	g.methods.Write(w.Bytes())
-	return fmt.Sprintf("hostadapt.Regs{Fn: b.%s, In: %s, Out: %s, Carries: %v}", c.name, slotList(in), slotList(out), carries), nil
+	row := &regRow{method: c.name, in: in, out: out}
+	if carries {
+		row.whole = g.enumDesc(c.want)
+	}
+	return row, nil
 }
 
 // slotRead is the Go expression reading operand i of p from slots s as p's
@@ -586,7 +640,11 @@ func (g *Generator) regAdapter(c regCall) (string, error) {
 // error).
 func (g *Generator) slotRead(p regParam, i int) (string, bool, error) {
 	if !isScalar(p.shape) {
-		return fmt.Sprintf("b.%s(fr, s.R[%d])", p.conv, i), true, nil
+		conv, err := g.in(p.shape, p.goT)
+		if err != nil {
+			return "", false, err
+		}
+		return fmt.Sprintf("b.%s(fr, s.R[%d])", conv, i), true, nil
 	}
 	var x string
 	switch p.shape.Kind {

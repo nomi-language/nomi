@@ -21,9 +21,12 @@
 // (testdata/funcs.golden), the RtFuncs rows by
 // TestRtFuncs_AdaptersReproduceTheRecordedHosts (testdata/rtfuncs.golden) and
 // TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes (testdata/builtins.golden).
-// Each adapter's register form (hostadapt.Regs) is held to the adapter on
-// every argument set of the first two (sameRegs): the same failure, or the
-// same answer's parts.
+// A binding of at most hostadapt.MaxSlots operands and answer parts is
+// generated as its register form alone, listed in regRows, and its adapter
+// is that form over boxed values (hostadapt.BindRows), so the recordings
+// hold the form, and sameRegs holds the parts a machine reads from it to
+// the whole answer the adapter builds, on every argument set of the first
+// two: the same failure, or the same answer's parts.
 package stdlibadapters
 
 //go:generate go run ./gen
