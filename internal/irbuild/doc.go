@@ -1282,13 +1282,21 @@
 // too when the caller says a file it lowers later asks for it again
 // (`asked`); otherwise the miss's [FileMiss].Dropped lists each such name
 // and the files that name it, so the caller can lower one of them again
-// and check with [Result.Undefined] that the name came back. A file the
+// and check with [Result.Undefined] that the name came back. A dropped
+// function a dispatch entry of the old object reached, from a declaration
+// the file still has (`entriesReaching`: an instance of its generic impl
+// that another file boxes into an interface), is asked for by holding its
+// type erased, which names nothing a file lowered again could ask for, and
+// is a miss. A file the
 // check read with its bodies is lowered as a linked library is, so the
 // file can ask it for an instance no kept object holds,
 // and [Rekeep] adds each function that module makes and the file's object
 // lacks to that object (`mergeLinked`), so a later edit carries or drops it
-// by its declaration. The module of a file with no object is kept beside
-// the std instances.
+// by its declaration. A file with no object gets one, as a file whose
+// declarations are all generic, which lowers nothing of its own, does once
+// an edit of its bodies drops every instance it held: every function made
+// from a project file's declaration is in that file's object, and the std
+// instances hold only std's.
 //
 // The typed literals a program checks at load are kept too
 // ([KeptLiteral]): each site with its cell and failure renderer named by

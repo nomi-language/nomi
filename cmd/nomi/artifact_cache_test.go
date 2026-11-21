@@ -17,6 +17,9 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/projectgen"
 	"github.com/nomi-language/nomi/internal/rotation"
 )
@@ -40,7 +43,13 @@ import (
 // entries; it fails unless a command relinked from file records after each
 // projectgen edit but the hub's signature edit (relinkingKinds), and prints
 // the cache's reasons when one did not. TestCachedBuildMatchesFreshRotating
-// runs two more edit sequences a day.
+// runs two more edit sequences a day. The fuzzer's and the rotating
+// sequences end with templateCacheEdits: the bodies the file lowers for
+// other files' asking (a generic function's, an impl's function's, an
+// interface default's) edited twice in a row and then put back, so a
+// relink runs over an earlier relink of the same template.
+// TestCachedBuildMatchesFreshAfterTemplateEdits runs those edits over the
+// corpus projects' files, a sample by default.
 //
 // TestArtifactCacheRebuildsWhatItCannotRead, TestFileRecordsRebuildWhatTheyCannotRead
 // and TestArtifactCacheTwoProcessesRace hold damaged records and racing
@@ -174,6 +183,102 @@ func fuzzCacheEdits(p cacheProject, rel, src string, seed int64) []cacheEdit {
 		)
 	}
 	return append(edits, cacheEdit{what: "original back", rel: rel, text: p.files[rel]})
+}
+
+// templateCacheEdits edit, in rel, the bodies a file lowers for other
+// files' asking (a generic function's, an impl's function's, an interface
+// default's): in the first two such bodies that hold a one-line string
+// literal, the literal gains a `~` after its opening quote, then a second
+// one, and then the original text comes back. Each is a body edit that
+// still checks, so the commands after it relink the program, and the
+// second edit of a body relinks over the first's relink. None when rel
+// does not parse or holds no such body.
+func templateCacheEdits(p cacheProject, rel string) []cacheEdit {
+	src := p.files[rel]
+	nodes, err := parser.Parse(lexer.Lex(src))
+	if err != nil {
+		return nil
+	}
+	var bodies []ast.Node
+	for _, n := range nodes {
+		switch d := n.(type) {
+		case *ast.FuncDef:
+			if len(d.TypeParams) > 0 && d.Body != nil {
+				bodies = append(bodies, d.Body)
+			}
+		case *ast.ImplBlock:
+			for _, item := range d.Items {
+				if fn, ok := item.(*ast.FuncDef); ok && fn.Body != nil {
+					bodies = append(bodies, fn.Body)
+				}
+			}
+		case *ast.InterfaceDef:
+			for _, m := range d.Methods {
+				if m.Body != nil {
+					bodies = append(bodies, m.Body)
+				}
+			}
+		}
+	}
+	lineStarts := []int{0}
+	for i := 0; i < len(src); i++ {
+		if src[i] == '\n' {
+			lineStarts = append(lineStarts, i+1)
+		}
+	}
+	// offset is the byte offset just inside the opening quote of a
+	// one-line literal whose span is s, or -1.
+	offset := func(s ast.Span) int {
+		if s.StartLine < 1 || s.StartLine > len(lineStarts) {
+			return -1
+		}
+		at := lineStarts[s.StartLine-1] + s.StartCol - 1
+		if at < 0 || at >= len(src) || src[at] != '"' || strings.HasPrefix(src[at:], `"""`) {
+			return -1
+		}
+		return at + 1
+	}
+	var sites []int
+	for _, body := range bodies {
+		site := -1
+		ast.Inspect(body, func(n ast.Node) bool {
+			if site >= 0 {
+				return false
+			}
+			switch lit := n.(type) {
+			case *ast.StringLit:
+				if !lit.Raw && !lit.Triple {
+					site = offset(lit.Span)
+				}
+			case *ast.StringInterp:
+				if !lit.Triple {
+					site = offset(lit.Span)
+				}
+			}
+			return site < 0
+		})
+		if site >= 0 {
+			sites = append(sites, site)
+		}
+		if len(sites) == 2 {
+			break
+		}
+	}
+	if len(sites) == 0 {
+		return nil
+	}
+	marked := func(mark string) string {
+		out := src
+		for i := len(sites) - 1; i >= 0; i-- {
+			out = out[:sites[i]] + mark + out[sites[i]:]
+		}
+		return out
+	}
+	return []cacheEdit{
+		{what: "template bodies edited", rel: rel, text: marked("~")},
+		{what: "template bodies edited again", rel: rel, text: marked("~~")},
+		{what: "template bodies back", rel: rel, text: src},
+	}
 }
 
 // genCacheEdits are projectgen's edit kinds, each made once and then
@@ -544,7 +649,7 @@ func FuzzCachedBuildMatchesFresh(f *testing.F) {
 			t.Skip()
 		}
 		p, rel := pickCacheFile(projects, project, file)
-		edits := fuzzCacheEdits(p, rel, src, cacheSeed(src))
+		edits := append(fuzzCacheEdits(p, rel, src, cacheSeed(src)), templateCacheEdits(p, rel)...)
 		if p.gen != nil {
 			// The generated project's edits of signatures, impls and files
 			// first, each undone, then the fuzzer's.
@@ -587,6 +692,50 @@ func TestCachedBuildMatchesFreshSample(t *testing.T) {
 	// and their undoing relink the program from its file records.
 	if relinked == 0 {
 		t.Fatal("no command relinked a program from its file records, so the comparisons say nothing about them")
+	}
+}
+
+// TestCachedBuildMatchesFreshAfterTemplateEdits edits, in every file of a
+// corpus project but its entry, the bodies the file lowers for other files'
+// asking (templateCacheEdits): twice in a row, then back. The second edit
+// relinks over the first's relink, which is where an instance kept outside
+// its template's file outlived the edit. It walks a sample of those files,
+// and every one under NOMI_CORPUS_WALKS=full, and fails unless a command
+// relinked after a second edit.
+func TestCachedBuildMatchesFreshAfterTemplateEdits(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs nomi several times per edit; -short")
+	}
+	projects, err := cacheProjects()
+	if err != nil {
+		t.Fatal(err)
+	}
+	type input struct {
+		p     cacheProject
+		edits []cacheEdit
+	}
+	var inputs []input
+	for _, p := range projects {
+		if p.gen != nil {
+			continue
+		}
+		for _, rel := range p.nomiFiles() {
+			if edits := templateCacheEdits(p, rel); rel != p.entry && len(edits) > 0 {
+				inputs = append(inputs, input{p, edits})
+			}
+		}
+	}
+	walk := rotation.CorpusWalk(t, 8)
+	again := 0
+	for i, in := range inputs {
+		if !walk.Takes(i) {
+			continue
+		}
+		_, _, byEdit := runCacheEditsBy(t, in.p, in.edits)
+		again += byEdit["template bodies edited again"]
+	}
+	if again == 0 {
+		t.Fatal("no command relinked a program after a second edit of its template bodies, so the comparisons say nothing about them")
 	}
 }
 
@@ -664,7 +813,7 @@ func TestCachedBuildMatchesFreshRotating(t *testing.T) {
 		rng := rand.New(rand.NewSource(seed))
 		p, rel := pickCacheFile(projects, uint(rng.Intn(len(projects))), uint(rng.Intn(1<<16)))
 		t.Logf("seed %d edits %s in %s", seed, rel, p.name)
-		edits := fuzzCacheEdits(p, rel, p.files[rel], seed)
+		edits := append(fuzzCacheEdits(p, rel, p.files[rel], seed), templateCacheEdits(p, rel)...)
 		if p.gen != nil {
 			edits = append(genCacheEdits(p), edits...)
 		}
