@@ -79,25 +79,27 @@ var (
 // resourceKind is what the rules need of a Release type: the call its
 // `release` makes, written as a caller writes it (`Writer.discard`), and,
 // for a Commit type, the call its `commit` makes (`Writer.close`).
-// releaseFn and commitFn are each call's own function name, "" for an impl
-// whose body is not one call, and releaseImpl and commitImpl the impl's
-// functions (resourceImplFunc). A deferred call or a commit is recognized
-// by them (releases, commits).
+// releaseDecl and commitDecl are the declarations those calls name, as the
+// impl's file recorded them (resourceCallee), nil for an impl whose body is
+// not one call, and releaseImpl and commitImpl the impl's functions
+// (resourceImplFunc). A deferred call or a commit is recognized by them
+// (releases, commits).
 type resourceKind struct {
 	release     string
-	releaseFn   string
+	releaseDecl ast.Node
 	releaseImpl *ast.FuncDef
 	commit      string
-	commitFn    string
+	commitDecl  ast.Node
 	commitImpl  *ast.FuncDef
 }
 
-// releases reports whether call is a release of a value of k's type: a
-// call of the function its impl's `release` calls, by that function's
-// name, or of the protocol's own function, `Release.release` or the type's
-// impl of it, by the declaration the callee names (callsProtocol).
+// releases reports whether call is a release of a value of k's type, by
+// the declaration its callee names (calleeDeclSymbol): the function the
+// impl's `release` calls, or the protocol's own function,
+// `Release.release` or the type's impl of it (callsProtocol). A program's
+// own function of the same name is neither.
 func (k *resourceKind) releases(fa *FileAnalysis, call *ast.Call) bool {
-	return k.releaseFn != "" && calleeName(call) == k.releaseFn || fa.callsProtocol(call, stdReleaseFunc, k.releaseImpl)
+	return fa.callsDecl(call, k.releaseDecl) || fa.callsProtocol(call, stdReleaseFunc, k.releaseImpl)
 }
 
 // commits is releases for k's commit; false for a type that is no Commit.
@@ -105,7 +107,18 @@ func (k *resourceKind) commits(fa *FileAnalysis, call *ast.Call) bool {
 	if k.commit == "" {
 		return false
 	}
-	return k.commitFn != "" && calleeName(call) == k.commitFn || fa.callsProtocol(call, stdCommitFunc, k.commitImpl)
+	return fa.callsDecl(call, k.commitDecl) || fa.callsProtocol(call, stdCommitFunc, k.commitImpl)
+}
+
+// callsDecl reports whether call's callee names decl, a function's
+// declaration, by the declaration the checker resolved the callee's name
+// to; false for a nil decl.
+func (fa *FileAnalysis) callsDecl(call *ast.Call, decl ast.Node) bool {
+	if decl == nil {
+		return false
+	}
+	sym := fa.calleeDeclSymbol(call.Func)
+	return sym != nil && sym.Node == decl
 }
 
 // callsProtocol reports whether call's callee is std's protocol function
@@ -114,10 +127,8 @@ func (k *resourceKind) commits(fa *FileAnalysis, call *ast.Call) bool {
 // name to (calleeDeclSymbol, stdFuncNamed): through an alias of the type
 // or the interface too, and never a program function of the same name.
 func (fa *FileAnalysis) callsProtocol(call *ast.Call, iface StdFunc, impl *ast.FuncDef) bool {
-	if impl != nil {
-		if sym := fa.calleeDeclSymbol(call.Func); sym != nil && sym.Node == ast.Node(impl) {
-			return true
-		}
+	if impl != nil && fa.callsDecl(call, impl) {
+		return true
 	}
 	return fa.stdFuncNamed(call.Func) == iface
 }
@@ -151,48 +162,121 @@ func (c *checker) resourceKindOf(ty Type) *resourceKind {
 		c.resourceKinds[key] = nil
 		return nil
 	}
-	k := &resourceKind{releaseImpl: release}
-	k.release, k.releaseFn = c.resourceCall(release, name, origin, "release")
+	k := &resourceKind{releaseImpl: release, releaseDecl: c.fa.resourceCallee(release)}
+	k.release = c.resourceCall(release, name, origin, "release")
 	if commit := c.resourceImplFunc(name, origin, "Commit", "commit"); commit != nil {
-		k.commitImpl = commit
-		k.commit, k.commitFn = c.resourceCall(commit, name, origin, "commit")
+		k.commitImpl, k.commitDecl = commit, c.fa.resourceCallee(commit)
+		k.commit = c.resourceCall(commit, name, origin, "commit")
 	}
 	c.resourceKinds[key] = k
 	return k
 }
 
-// resourceCall reads the call fd, a Release or Commit impl's function
-// method for the type named name, makes: the body of `fn release(w: Writer)
-// { Writer.discard(w) }` gives `Writer.discard` and `discard`. A function
-// called by its bare name is qualified by its module, as a caller outside
-// it writes it (`sql.close_quietly`). A body that is not one call gives the
-// interface function itself (`Writer.release`) and no function name: the
-// release is then fd itself.
-func (c *checker) resourceCall(fd *ast.FuncDef, name, origin, method string) (string, string) {
-	fallback := typeNameHead(name) + "." + method
-	if fd.Body == nil || len(fd.Body.Stmts) != 1 {
-		return fallback, ""
+// resourceCallOf is the one call the body of fd, a Release or Commit impl's
+// function, makes, or nil for a body that is not one call.
+func resourceCallOf(fd *ast.FuncDef) *ast.Call {
+	if fd == nil || fd.Body == nil || len(fd.Body.Stmts) != 1 {
+		return nil
 	}
 	stmt := fd.Body.Stmts[0]
 	if es, ok := stmt.(*ast.ExprStmt); ok {
 		stmt = es.Expr
 	}
-	call, ok := stmt.(*ast.Call)
-	if !ok {
-		return fallback, ""
+	call, _ := stmt.(*ast.Call)
+	return call
+}
+
+// resourceCall is the call fd, a Release or Commit impl's function method
+// for the type named name, makes, written as a caller writes it: the body
+// of `fn release(w: Writer) { Writer.discard(w) }` gives `Writer.discard`.
+// A function called by its bare name is qualified by its module, as a
+// caller outside it writes it (`sql.close_quietly`). A body that is not
+// one call gives the interface function itself (`Writer.release`): the
+// release is then fd itself.
+func (c *checker) resourceCall(fd *ast.FuncDef, name, origin, method string) string {
+	fallback := typeNameHead(name) + "." + method
+	call := resourceCallOf(fd)
+	if call == nil {
+		return fallback
 	}
 	switch f := call.Func.(type) {
 	case *ast.FieldAccess:
 		if q := qualifierText(f.Object); q != "" && f.Field != nil {
-			return q + "." + f.Field.Name, f.Field.Name
+			return q + "." + f.Field.Name
 		}
 	case *ast.Ident:
 		if origin == "" || origin == OriginUnresolved || origin == OriginEntry || origin == declaredOrigin(c.fa) {
-			return f.Name, f.Name
+			return f.Name
 		}
-		return strings.TrimSuffix(path.Base(origin), ".nomi") + "." + f.Name, f.Name
+		return strings.TrimSuffix(path.Base(origin), ".nomi") + "." + f.Name
 	}
-	return fallback, ""
+	return fallback
+}
+
+// resourceSite is a function of an `impl Release` or `impl Commit` block,
+// whose body is one call that names the type's usual release or commit
+// (spec §9 *Releasing resources*). Another file's release check reads that
+// function, so it is part of the file's interface: the interface keeps
+// the body (stripBodies), and the inference phase (OnceTable) checks the
+// call's callee with a checker for the declaring file and records the
+// declaration it names in the file's analysis (FileDecls.resourceCalls),
+// in a build from source and from interfaces alike.
+type resourceSite struct {
+	fa    *FileAnalysis
+	nodes []ast.Node
+	owner string
+	fd    *ast.FuncDef
+}
+
+// resourceSitesOf answers the sites of node, a top-level declaration.
+func resourceSitesOf(fa *FileAnalysis, nodes []ast.Node, node ast.Node) []resourceSite {
+	block, ok := node.(*ast.ImplBlock)
+	if !ok || !isResourceImpl(block) || IsSynthesizedLine(block.Line) {
+		return nil
+	}
+	var out []resourceSite
+	for _, item := range block.Items {
+		if fd, ok := item.(*ast.FuncDef); ok {
+			out = append(out, resourceSite{fa: fa, nodes: nodes, owner: TypeExprBaseName(block.Receiver), fd: fd})
+		}
+	}
+	return out
+}
+
+// resolve checks the callee of the site's call, as its body is now, with a
+// checker for its own file and records the declaration it names, nil for a
+// body that is not one call or a callee that names no function. Errors
+// that check finds are dropped: the declaring file's own CheckTypes
+// reports them. It reports whether the record changed.
+func (s resourceSite) resolve() bool {
+	var decl ast.Node
+	if call := resourceCallOf(s.fd); call != nil {
+		sub := newChecker(s.fa, s.nodes)
+		sub.selfTypeName = s.owner
+		sub.checkNode(call.Func)
+		if sym := s.fa.calleeDeclSymbol(call.Func); sym != nil {
+			decl = sym.Node
+		}
+	}
+	was, had := s.fa.resourceCalls[s.fd]
+	if had && was == decl {
+		return false
+	}
+	if s.fa.resourceCalls == nil {
+		s.fa.resourceCalls = map[*ast.FuncDef]ast.Node{}
+	}
+	s.fa.resourceCalls[s.fd] = decl
+	return had
+}
+
+// resourceCallee is the declaration the body of fd, a Release or Commit
+// impl's function, calls, as the inference phase recorded it in the
+// declaring file's analysis; nil for a body that is not one call.
+func (fa *FileAnalysis) resourceCallee(fd *ast.FuncDef) ast.Node {
+	if home := fa.declaringFileOf(fd); home != nil {
+		return home.resourceCalls[fd]
+	}
+	return nil
 }
 
 // resourceImplFunc is the function method of the impl of iface for the type
