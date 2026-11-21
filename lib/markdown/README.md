@@ -4,7 +4,7 @@ Markdown for Nomi's `std/html`, over
 [goldmark](https://github.com/yuin/goldmark): `markdown.render(text)` is
 `text` rendered as HTML, an `Html` a template inserts as it is.
 
-```
+```sh
 nomi add github.com/nomi-language/nomi/lib/markdown
 ```
 

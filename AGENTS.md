@@ -61,7 +61,7 @@ The repository root is the compiler's Go module,
 
 Every way of running Nomi uses the same pipeline:
 
-```
+```text
 source → front end (parse, analyze, type-check) → internal/irbuild → IR
        → internal/vm (compiles each ir.Func to bytecode on first call) over rt values
 ```
@@ -148,7 +148,7 @@ the same in the background. Details:
 
 From the repository root:
 
-```
+```sh
 go build -o nomi ./cmd/nomi   # local CLI at ./nomi (gitignored)
 go install ./cmd/nomi         # `nomi` on PATH
 go install ./cmd/nomi-lsp     # the language server editors launch
@@ -190,7 +190,7 @@ Details: [the std bundle](internal/irbuild/doc.go).
 
 ## Test
 
-```
+```sh
 go test ./... -count=1         # everything, rt included
 go test ./rt/... -count=1      # the runtime library on its own
 make test                      # stdlib tests, corpus, then go test
@@ -454,7 +454,7 @@ reference editor (a `//!` prompt as its reference page renders and runs it)
 with its outcome. The VM's output must match them byte for byte.
 Regenerate with:
 
-```
+```sh
 NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/expectation -run 'TestExpectation_(Corpus|Stdlib|Tour|Failure)$' -count=1
 NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/irbuild -count=1 -timeout 30m
 NOMI_REGENERATE_EXPECTATIONS=1 go test ./cmd/nomi-docgen -run TestReferenceInteractiveTestsOnTheVM -count=1
@@ -856,7 +856,7 @@ deletes the item), and a Choices line may not point at it.
 Needs Node 22+. `NODE22_BIN` in the Makefile defaults to Homebrew's path;
 override it elsewhere.
 
-```
+```sh
 make start-tour                           # wasm build + dev server at http://localhost:4321/
 make deploy-tour                          # production build into tour/dist
 go test ./vmhost -run TestTourDoctests    # run every nomi-run block
