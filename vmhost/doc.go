@@ -206,7 +206,19 @@
 // each `once` of the program whose initializer can, at its name and its
 // reads (reachedFuncs, over vm.EffectWalk.Reaches), then the line of the app
 // fields each function uses, which no list holds (vm.EffectWalk.Uses,
-// effects.UsesLine). ReachedMarked is
+// effects.UsesLine). The same walks say what can act
+// (vm.EffectWalk.Acts and ActCalls): a function or a call that can reach
+// a host function its declaration does not mark pure, by the test that
+// decides whether a test case is pure, held crossings included. A function
+// or call that can act and reaches no effect call has the line that it acts
+// on what it is passed (effects.HeldLine), and a call through an interface
+// only some of whose implementations can act the line that it may
+// (effects.MayLine), which stands alone at that call. A line is Marked,
+// and an editor draws its token bold, at each call that can act and at
+// the name of each function, not a once, that can: a read of a once, a
+// function named as a value and a once's name keep their lines unmarked,
+// and so does a call the builder made where the source names a function as
+// a value, which has no call syntax (actingCalls). ReachedMarked is
 // reachedCalls for a tour block, whose hover in the browser ends with the
 // same lines as the editor's.
 // Program.StdEffects answers, for a std module LoadEmbeddedStdlib

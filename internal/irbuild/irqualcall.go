@@ -801,12 +801,10 @@ func (bl *irScalarBuilder) checkedBareOperands(t *ast.Call) []kind {
 // interface function it names (dispatchedCallPlan), else, for a call the
 // record qualifies with an interface this gen holds a def of, from that
 // interface by its declaration and the receiver's kind (recordedIface,
-// concreteInterfacePlan). The routes after those serve a call whose record
-// names an interface's function and no type the builder can read the
-// receiver's impl from (irbuild package doc, "Qualified calls from their
-// records"): inside a std instance a REPL input's program impl
-// (callerImplPlan), std's index by the receiver's kind (stdIfacePlan), and
-// a REPL input's impl in the receiver's file (siblingReceiverPlan).
+// concreteInterfacePlan), else from std's index by the receiver's kind
+// (stdIfacePlan), for a call whose record names an interface's function
+// and no type the builder can read the receiver's impl from (irbuild
+// package doc, "Qualified calls from their records").
 func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
 	key := owner + "." + method
 	if p := bl.recordedCallPlan(t, args, key); p != nil {
@@ -820,37 +818,7 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 	if d := bl.g.recordedIface(t); d != nil {
 		return bl.planned(t, viaConcreteIface, bl.concreteInterfacePlan(t, args, d, method))
 	}
-	// An interface this file holds no def of, or a std interface the
-	// record names where this file's own interface takes its name: its
-	// impls are the ones filed under its key.
-	ifaceKey := bl.g.qualOwnerKey(t, owner)
-	if args.ok && len(args.kinds) > 0 {
-		if p := bl.callerImplPlan(t, args, ifaceKey, method, args.kinds[0]); p != nil {
-			return bl.planned(t, viaCallerImpl, p)
-		}
-	}
-	if p := bl.stdIfacePlan(t, args, owner, method); p != nil {
-		return bl.planned(t, viaStdIface, p)
-	}
-	return bl.planned(t, viaSiblingReceiver, bl.siblingReceiverPlan(t, args, owner, ifaceKey, method))
-}
-
-// qualOwnerKey is the key (ifaceKey) of the impls of the interface the
-// qualified call t names as owner: this gen's def of the interface t's
-// record names (recordedIface); else the std interface t's record names;
-// else the interface the checker binds owner to in this file's scope. ""
-// when owner names no interface.
-func (g *gen) qualOwnerKey(t *ast.Call, owner string) string {
-	if d := g.recordedIface(t); d != nil {
-		return g.implsKey(d)
-	}
-	if std, named := g.recordedStdIface(t); named {
-		return stdIfaceImplKey(std)
-	}
-	if it := g.headerIface(&ast.SimpleType{Name: owner}); it != nil {
-		return ifaceKey(it.Origin, it.Name)
-	}
-	return ""
+	return bl.planned(t, viaStdIface, bl.stdIfacePlan(t, args, owner, method))
 }
 
 // implItemPlan is the call of one impl function the call t names, its
@@ -881,43 +849,6 @@ func (bl *irScalarBuilder) implItemPlan(t *ast.Call, args irQualArgs, only *impl
 		return nil
 	}
 	return &irQualPlan{token: only, name: key, result: only.result, args: filled}
-}
-
-// siblingReceiverPlan resolves `Display.to_string(shapes.origin())`: an
-// interface call whose receiver another file declares reaches that file's
-// impl, written or synthesized, as `shapes.Point.to_string` would. The named
-// interface's member first (the impls filed under key, its ifaceKey), so a
-// method name two of the receiver's impls share (`Comparable.compare`,
-// `Ranked.compare`) is the one the call names.
-//
-// Every route that plans an interface call goes through here, so `io.print(p)`
-// and `"${p}"` reach the impl the written `Display.to_string(p)` reaches.
-func (bl *irScalarBuilder) siblingReceiverPlan(t *ast.Call, args irQualArgs, owner, key, method string) *irQualPlan {
-	if !args.ok || len(args.kinds) == 0 {
-		return nil
-	}
-	if q := bl.g.routeCallee(t).RouteOwner(); q.Kind == analysis.QualType || q.Kind == analysis.QualTypeParam {
-		// A call qualified with a type is that type's routes'; this one is
-		// for an interface whose receiver another file may declare.
-		return nil
-	}
-	if _, undeclared := undeclaredRecvOwner(args.kinds[0]); undeclared && bl.g.stdModule == "" {
-		// `Contains.contains(s, rate)`: a program's impl of a std
-		// interface for a receiver no file declares, which the orphan
-		// rule admits through a type argument the program declares
-		// (`impl Contains<Rate> for String`), in whichever file writes it.
-		_, item := bl.stdRecvCallee(t)
-		return bl.stdRecvPick(t, args, bl.g.stdRecvCandidates(args.kinds[0], bl.g.firstOperandType(t), method, owner, item), method)
-	}
-	if args.kinds[0].tag != tagNamed || args.kinds[0].def == nil {
-		return nil
-	}
-	if key != "" {
-		if p := bl.qualSiblingIfaceImplPlan(t, args, args.kinds[0].def, method, key); p != nil {
-			return p
-		}
-	}
-	return bl.qualSiblingImplPlanFor(t, args, args.kinds[0].def, method)
 }
 
 // qualSiblingImplPlanFor resolves `Owner.method(args)` to an impl function

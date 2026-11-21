@@ -447,8 +447,12 @@
 // reaches a block, the one the
 // checker selected at the use or the one block of the interface for the
 // receiver's type, narrowed by the interface's type arguments at the
-// use (implBlockFor), whatever the receiver's shape: an Int, a String, a
-// List and a Map have std's blocks, a derived type its derived one;
+// use (implBlockFor) and by rank among the blocks found (ImplPrecedence:
+// written over derived over the universal Debug, so a REPL input's
+// derive for an earlier input's type is the block a call at the type
+// reaches, written there or at an instance), whatever the receiver's
+// shape: an Int, a String, a List and a Map have std's blocks, a derived
+// type its derived one;
 // else OperatorStructural where the receiver's shape answers it (a
 // tuple, an anonymous struct, a collection with no block, a function
 // value: shapeUse) or the receiver is a declared type with no block of

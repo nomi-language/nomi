@@ -8,8 +8,8 @@ import (
 
 // onceReachStreams writes to the standard streams through io.stdout and
 // io.stderr, std's `once` values whose initializers ask for the streams:
-// the reads have the effect, and report and Writer.print, which only use
-// a handle passed to them, have none.
+// the reads have the effect, and report and Writer.print act only on the
+// handle passed to them.
 const onceReachStreams = `import std::io.{self, Error, Writer}
 
 fn report(to: Writer, count: Int) -> Result<Unit, Error>
@@ -24,9 +24,11 @@ end
 `
 
 // A read of a std `once` whose initializer has effects ends its hover with
-// the effect, on the name it reads, as a call's does, and the function
-// holding it is marked; the function the handle is passed to and the
-// interface function it calls are not.
+// the effect, on the name it reads, as a call's does, and is not marked:
+// it is a value. The function the handle is passed to, its calls and the
+// interface function it calls say they act on what they are passed, and
+// are marked, and so is the function holding the calls, whose hover names
+// the effect of the reads.
 func TestOnceReach_StdStreams(t *testing.T) {
 	dir := writeProject(t, map[string]string{
 		"main.nomi": onceReachStreams,
@@ -37,6 +39,7 @@ func TestOnceReach_StdStreams(t *testing.T) {
 		t.Fatal(err)
 	}
 	io := "Has effects: `std::io`, which `nomi.toml` allows in `[effects.self]`."
+	held := "Has effects on what it is passed."
 	for _, tc := range []struct {
 		needle string
 		nth    int
@@ -46,13 +49,18 @@ func TestOnceReach_StdStreams(t *testing.T) {
 		{"stderr", 0, []string{io}},
 		{"main", 0, []string{io}},
 		{"io.stdout", 0, nil},
-		{"report", 0, nil},
-		{"report", 1, nil},
-		{"print", 0, nil},
+		{"report", 0, []string{held}},
+		{"report", 1, []string{held}},
+		{"print", 0, []string{held}},
+		{"to |>", 0, nil},
 	} {
 		if got := hoverReach(t, p, dir, "main.nomi", tc.needle, tc.nth); !slices.Equal(got, tc.want) {
 			t.Errorf("hover on %q (occurrence %d) ends with %q, want %q", tc.needle, tc.nth, got, tc.want)
 		}
+	}
+	want := []string{"3:report", "4:Writer.print", "7:main", "8:report", "9:report"}
+	if got := markedSpans(t, p, dir, "main.nomi"); !slices.Equal(got, want) {
+		t.Errorf("the marked places are %q, want %q", got, want)
 	}
 }
 
@@ -114,11 +122,12 @@ pub fn loud(text: String)
 end
 `
 
-// A `once` of the program whose initializer has effects is marked as a
-// function is: its declaration's name and each read of it end their hover
+// A `once` of the program whose initializer has effects has a line as a
+// function does: its declaration's name and each read of it end their hover
 // with the effects, a once read inside another's initializer included, and
 // a once nothing reads too. A pure once, and an app field read, have no
-// line.
+// line. None of them is marked, and neither is a std function named as a
+// value: the calls in the initializers are, and the calls that can act.
 func TestOnceReach_OwnOnces(t *testing.T) {
 	dir := writeProject(t, map[string]string{
 		"main.nomi":  onceReachOwn,
@@ -159,6 +168,14 @@ func TestOnceReach_OwnOnces(t *testing.T) {
 	} {
 		if got := hoverReach(t, p, dir, tc.file, tc.needle, tc.nth); !slices.Equal(got, tc.want) {
 			t.Errorf("%s (%q in %s): hover ends with %q, want %q", tc.what, tc.needle, tc.file, got, tc.want)
+		}
+	}
+	for file, want := range map[string][]string{
+		"main.nomi":  {"15:fs.read_text", "21:fs.read_text", "32:main", "33:io.print", "34:io.print", "35:shout.loud", "36:Iter.each"},
+		"shout.nomi": {"6:fs.read_text", "8:loud", "9:sys.Writer.print"},
+	} {
+		if got := markedSpans(t, p, dir, file); !slices.Equal(got, want) {
+			t.Errorf("the marked places in %s are %q, want %q", file, got, want)
 		}
 	}
 }

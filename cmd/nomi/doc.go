@@ -106,10 +106,11 @@
 // keep and read the value import under an alias (replStdSpelling).
 // The front end synthesizes a Debug impl for every type in its file, so a
 // later input's Debug impl, written or derived, is a second one in the
-// program; the lowering ranks them as the coherence check does: a
+// program; the checker's records rank them as the coherence check does: a
 // synthesized universal Debug (ast.FuncDef.AutoSynth) yields to a derived
-// or written one (irbuild's writtenImplMembers), and once the input ran its
-// functions are redirected as a redefined impl's are. An impl in a third
+// or written one (analysis.ImplPrecedence), so a call at the type, in an
+// earlier input's generic body or std's, reaches the later impl, and once
+// the input ran its functions are redirected as a redefined impl's are. An impl in a third
 // file (neither the type's nor the caller's) is found for a std generic
 // instance by the type's declaration (irbuild's implForDecl), as
 // `Json.encode_as(r)` needs for a later input's `derive ToJson for R`.

@@ -708,7 +708,7 @@ Any other table or key is an error at its line, naming the nearest key when one 
 
 A function is pure, or it has effects. A project can list the effects its program may have, in two tables in `nomi.toml`, each with a table of entries under it, and `nomi check`, `run`, `test` and `build` refuse a program that has more, before it runs. `[effects.self]` holds the calls written in the project's own files, and an entry under `[effects.self.modules]` narrows that for one of its modules. `[effects.deps]` holds the calls written in the files of the modules it depends on, directly or through other modules, and an entry under `[effects.deps.modules]` narrows that for one dependency. Code in the project that has an effect it was not meant to, such as a helper that starts making network requests, is a compile error at the call. So is a dependency that has a new effect after an upgrade, with the module named. A table the project leaves out holds nothing, so a project with neither is held to nothing. [Effect classes](#effect-classes) are a different thing: what a build target lacks, where these lists are what a project allows.
 
-**Starting.** Run `nomi effects --write` in the project ([The effects a program has](#the-effects-a-program-has-nomi-effects)). It writes the tightest tables the program passes, from the effects it has today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. To keep a module pure, give it an empty entry under `[effects.self.modules]`, such as `"pricing" = []`: a call in its files that has any effect is then an error. Once the file has that table, `--write` writes an entry for each of the project's modules. Later, `nomi effects` says how the tables and the program differ, and `--why <name>` says which calls have an effect. In the editor, a call the tables do not allow has a quick fix that adds its name to the key the help names, in `nomi.toml`, keeping the file's comments, a hover on a name in `nomi.toml` shows the calls that need it, and a name nothing needs is a hint with a fix that takes it out. A hover on a call, or on a function of the program and its calls, says the effects it has and whether the tables allow them ([The language server](#the-language-server)).
+**Starting.** Run `nomi effects --write` in the project ([The effects a program has](#the-effects-a-program-has-nomi-effects)). It writes the tightest tables the program passes, from the effects it has today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. To keep a module from obtaining access to anything, give it an empty entry under `[effects.self.modules]`, such as `"pricing" = []`: a call in its files that has an effect a list names is then an error, and the module acts only through the handles it is passed. Once the file has that table, `--write` writes an entry for each of the project's modules. Later, `nomi effects` says how the tables and the program differ, and `--why <name>` says which calls have an effect. In the editor, a call the tables do not allow has a quick fix that adds its name to the key the help names, in `nomi.toml`, keeping the file's comments, a hover on a name in `nomi.toml` shows the calls that need it, and a name nothing needs is a hint with a fix that takes it out. A hover on a call, or on a function of the program and its calls, says the effects it has and whether the tables allow them, and the editor draws bold each call that can act ([The language server](#the-language-server)).
 
 These tables are for a project whose `[module].path` is `example.com/app` and whose `[dependencies]` names four modules, `pricing`, `reports`, `fetch` and `pg`, and whose own code is in `main.nomi`, `totals.nomi` and the test file `main_test.nomi`:
 
@@ -771,7 +771,7 @@ error: reports has the effect std::http, and its entry under [effects.deps.modul
 - `go_in_tests` is `true` or `false`, for bindings only the test cases reach.
 - `entries_required = true` makes every module of the project whose files the program loads have an entry under `[effects.self.modules]`. A module with none is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with the effects the module has. The key is false when left out.
 
-`[effects.self.modules]` gives one of the project's modules an entry, for the calls written in that module's files: a call there must be in its entry, and in `[effects.self]`' `std`, with `std_in_tests` for the effects the test cases have. An empty entry allows no effects: the module is pure. An entry holds the module's calls from every root, tests included, and says nothing of Go, which `go` alone holds. A module with no entry is held by `[effects.self]` alone. The table is under `[effects.self]`, so a file with this table and no `std` there allows no std call.
+`[effects.self.modules]` gives one of the project's modules an entry, for the calls written in that module's files: a call there must be in its entry, and in `[effects.self]`' `std`, with `std_in_tests` for the effects the test cases have. An empty entry allows no effects: the module obtains access to nothing, and acts only through the handles it is passed. An entry holds the module's calls from every root, tests included, and says nothing of Go, which `go` alone holds. A module with no entry is held by `[effects.self]` alone. The table is under `[effects.self]`, so a file with this table and no `std` there allows no std call.
 
 A key is a module of the project as its own code imports it: the path of its file from the project's root, without `.nomi`, with `::` between directories (spec §14 *Files and modules*). `pricing.nomi` is `pricing`, `reports/daily.nomi` is `reports::daily`, a test file `pricing_test.nomi` is `pricing_test`, and a nested testing module `fs/testing.nomi` is `fs::testing`. A test file is a module of its own and has its own entry. A file under a directory that holds its own `nomi.toml` is another module's, and no key here. A key that names no module of the project is an error at the key, naming the nearest.
 
@@ -2507,8 +2507,13 @@ implicit:
   `nomi.toml` holds", or on a Go binding's declaration "Binds Go:
   `go:lib.example/pg/goside`". A read of a `once` whose initializer has
   an effect is such a place too: `io.stdout` ends with "Has effects:
-  `std::io`", since its initializer asks for the standard output, while a
-  function that only writes to a `Writer` passed to it has none;
+  `std::io`", since its initializer asks for the standard output;
+- a call that can act and has no effect a list names, since it acts only
+  through a handle it is passed, ends with "Has effects on what it is
+  passed.": `Writer.print(to, text)`, `Channel.send`, and a function that
+  calls them with a writer it was given. A call through an interface
+  value only some of whose implementations can act ends with "May have
+  effects: `UserStore.find` is not pure in every implementation.";
 - a function of the program or of a dependency, at its name and at each
   call of it, ends with the effects it can have, and so does a `once` of
   the program, at its name and at each read of it. One effect is said in
@@ -2540,22 +2545,39 @@ call instantiates has no line yet, and neither does a body the compiler
 cannot lower yet. The editors on nomi-lang.org show the same lines, from
 a lowering of the block's program.
 
-**Marks.** The same places are marked in the text, so you can see which
-code has effects without hovering. The server gives the token
-there the semantic token modifier `effect`: the name a call calls
-(`read_text` in `fs.read_text(path)`, `load_config` in `load_config()`),
-a function used as a value, the name a read of a `once` with effects
-reads (`stdout` in `io.stdout`), and the name of a function or `once`
-where it is declared. A qualifier such as `fs` is not marked, and neither
-is anything that has no effects: a pure `once`, or a read of an app
-field. The marks arrive with the hover lines, when the
+**Marks.** Bold marks a call the compiler cannot show is pure: running
+it can do something besides compute its result. The server gives the
+token the semantic token modifier `effect`: the name a call calls
+(`read_text` in `fs.read_text(path)`, `print` in `Writer.print(to, text)`,
+`report` in `report(io.stdout, 3)`), and the name of a function whose
+body holds such a call, where it is declared, so the mark climbs from
+the call through every caller up to `main`. It says the call can act,
+not that it does: `report(buffer, 3)` with a writer into memory, as a
+test passes, is marked as `report(io.stdout, 3)` is. A call is marked
+when what it calls can reach a host function that is not pure, a write
+through a handle it is passed included: the rule `nomi test` uses to
+decide that a case is pure. A call through an interface value counts
+every implementation the program has, and a call passed a function
+counts that function (`Iter.each(xs, io.print)`). The hover says which
+of three it is: "Has effects: `std::fs`." for an effect a list names,
+"Has effects on what it is passed." for a call that acts only through a
+handle or a function it is given, and "May have effects: `UserStore.find`
+is not pure in every implementation." for a call through an interface
+some of whose implementations are pure. A read is not marked, since it
+gets a value rather than acting: a read of a `once` (`io.stdout`, whose
+hover still names its effect), an app field, a parameter, and a function
+named as a value. Neither is a `once`'s name; the call in its
+initializer is. A qualifier such as `fs` is not marked. Effects lists
+answer a different question: where a module may obtain access. A module
+whose entry is empty can still act through the handles it is passed, and
+its calls are marked. The marks arrive with the hover lines, when the
 background lowering finishes, and the server then asks the editor for the
 tokens again. Each editor extension draws them bold: Neovim with no
 setting, VS Code in any theme that makes `markup.bold` bold, as the
 default themes do, and Zed once semantic tokens are on, as for phrase
 bodies below. Helix does not read semantic tokens. A theme that already
 makes every function name bold shows no mark at a declaration; the hover
-there still says `Has effects`. To style the mark yourself, use the
+there still says what the function can do. To style the mark yourself, use the
 modifier's name: in VS Code,
 `"editor.semanticTokenColorCustomizations": { "rules": { "*.effect:nomi":
 { "underline": true } } }`; in Zed, a rule under `semantic_token_rules`

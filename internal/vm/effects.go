@@ -76,7 +76,11 @@ import (
 // (EffectWalk.Leads), which a refusal of a call in a dependency's file
 // names in the project's code, and the same pass from every holder turns
 // the edges from the walk's roots into the call tree `nomi effects
-// --tree` prints (EffectWalk.Tree).
+// --tree` prints (EffectWalk.Tree). A pass back from every body that makes
+// a crossing its declaration does not mark pure, held ones included, answers
+// which functions can act and which calls do (EffectWalk.Acts, ActCalls),
+// what an editor marks: a wider set than the effect calls, by the test
+// that decides whether a test case is pure (effectOf).
 
 // world says whether a crossing acts outside the machine, the build fact a
 // target is checked by (a row's World); the zero value is no decision.
@@ -259,6 +263,11 @@ type EffectWalk struct {
 	// callersOf is the edges turned around (callers), built once.
 	callersOnce sync.Once
 	callersOf   map[*ir.Func][]*ir.Func
+	// m is the machine the walk ran on, and acts each function that can
+	// act (Acts), built once.
+	m        *Machine
+	actsOnce sync.Once
+	acts     map[*ir.Func]bool
 }
 
 // Walked is each function the walk reached, std's among them, in position
@@ -363,13 +372,13 @@ func (o *EffectWalk) Reaches(key func(call int) string) []FuncReach {
 }
 
 // sites is, for each function outside std the walk reached, where code
-// outside std calls it, uses it as a value or, for a `once`'s
-// initializer, reads the once, in the walk's order.
+// outside std calls it, a dispatched call among them, uses it as a value
+// or, for a `once`'s initializer, reads the once, in the walk's order.
 func (o *EffectWalk) sites() map[*ir.Func][]ir.Pos {
 	sites := map[*ir.Func][]ir.Pos{}
 	for _, f := range o.order {
 		for _, e := range o.edges[f] {
-			if (e.kind == EdgeCall || e.kind == EdgeValue || e.kind == EdgeOnce) && e.at != nil && !f.Pos().Stdlib() && !e.to.Pos().Stdlib() {
+			if (e.kind == EdgeCall || e.kind == EdgeDispatch || e.kind == EdgeValue || e.kind == EdgeOnce) && e.at != nil && !f.Pos().Stdlib() && !e.to.Pos().Stdlib() {
 				sites[e.to] = append(sites[e.to], e.at.Pos())
 			}
 		}
@@ -426,6 +435,186 @@ func (o *EffectWalk) Uses() []FuncUses {
 			out = append(out, FuncUses{Func: f, Fields: u, Sites: sites[f]})
 		}
 	}
+	return out
+}
+
+// Acts reports whether f, a function the walk reached, can act: whether
+// its body, or a function the walk's edges lead to from it, makes a
+// crossing whose declaration does not mark it pure. That is effectOf's
+// test, the one that decides whether a test case's result its code alone
+// decides (ReachCase), so a held crossing (a write through a Writer it is
+// passed) and a `dbg` act, as an effect call does. The edges are the
+// walk's: a dispatched call reaches every implementation, and a function
+// value counts where it is made. The one edge Acts does not follow is a
+// `once`'s initializer: a read of a once is a value, made once.
+func (o *EffectWalk) Acts(f *ir.Func) bool { return o.acting()[f] }
+
+// acting is each function that can act (Acts), from one pass backward
+// along the edges but a once's from the functions whose bodies cross.
+func (o *EffectWalk) acting() map[*ir.Func]bool {
+	o.actsOnce.Do(func() {
+		callers := map[*ir.Func][]*ir.Func{}
+		var starts []*ir.Func
+		for _, f := range o.order {
+			for _, e := range o.edges[f] {
+				if e.kind != EdgeOnce {
+					callers[e.to] = append(callers[e.to], f)
+				}
+			}
+			if slices.ContainsFunc(f.Blocks(), func(b *ir.Block) bool { return slices.ContainsFunc(b.Instrs(), o.crossesActing) }) {
+				starts = append(starts, f)
+			}
+		}
+		o.acts = map[*ir.Func]bool{}
+		for f := range toward(callers, starts) {
+			o.acts[f] = true
+		}
+	})
+	return o.acts
+}
+
+// crossesActing reports whether in makes a crossing whose declaration does
+// not mark it pure (effectOf).
+func (o *EffectWalk) crossesActing(in ir.Instr) bool {
+	e, unbounded := o.m.effectOf(in, "")
+	return e != "" && !unbounded
+}
+
+// Acting is each function outside std the walk reached that can act
+// (Acts), in position order, with the places code outside std calls it,
+// uses it as a value, or reads the `once` it initializes; Reached is
+// empty.
+func (o *EffectWalk) Acting() []FuncReach {
+	acts := o.acting()
+	sites := o.sites()
+	var out []FuncReach
+	for _, f := range o.order {
+		if acts[f] && !f.Pos().Stdlib() {
+			out = append(out, FuncReach{Func: f, Sites: sites[f]})
+		}
+	}
+	return out
+}
+
+// ActCall is a call in code outside std that can act (EffectWalk.ActCalls).
+type ActCall struct {
+	// At is the call, and In the function whose body holds it.
+	At ir.Pos
+	In *ir.Func
+	// Some is, for a dispatched call that only some of the implementations
+	// it reaches can act in, the interface function's name; "" otherwise.
+	Some string
+}
+
+// ActCalls is each call in code outside std the walk reached that can act,
+// in position order: a crossing whose declaration does not mark it pure, a
+// direct call of a function that can act (Acts), a dispatched call one of
+// whose implementations can, and a call or an iteration (an ir.Iter) one
+// of whose operands holds a function value whose body can act
+// (`Iter.each(xs, io.print)`), which it may run. A value holds a function
+// value when it is one, or a copy, a record, a closure or an iteration
+// made over one. A function value named and not called, a read of a
+// `once`, and a rendering are no call.
+func (o *EffectWalk) ActCalls() []ActCall {
+	acts := o.acting()
+	var out []ActCall
+	for _, f := range o.order {
+		if f.Pos().Stdlib() || !acts[f] {
+			continue
+		}
+		// What f's edges say of each instruction that took one: a direct
+		// call of a function that can act, a function value whose body
+		// can, and each dispatched call's implementations, and those that
+		// can act.
+		type tally struct{ all, acting int }
+		direct := map[ir.Instr]bool{}
+		value := map[ir.Instr]bool{}
+		dispatch := map[ir.Instr]*tally{}
+		for _, e := range o.edges[f] {
+			if e.at == nil {
+				continue
+			}
+			switch e.kind {
+			case EdgeCall:
+				direct[e.at] = direct[e.at] || acts[e.to]
+			case EdgeValue:
+				value[e.at] = value[e.at] || acts[e.to]
+			case EdgeDispatch:
+				t := dispatch[e.at]
+				if t == nil {
+					t = &tally{}
+					dispatch[e.at] = t
+				}
+				t.all++
+				if acts[e.to] {
+					t.acting++
+				}
+			}
+		}
+		// held is each temporary that holds a function value whose body
+		// can act.
+		held := map[ir.Temp]bool{}
+		var uses []ir.Temp
+		holds := func(in ir.Instr) bool {
+			uses = in.AppendUses(uses[:0])
+			return slices.ContainsFunc(uses, func(t ir.Temp) bool { return held[t] })
+		}
+		for changed := true; changed; {
+			changed = false
+			for _, b := range f.Blocks() {
+				for _, in := range b.Instrs() {
+					d := in.Dst()
+					if d == ir.NoTemp || held[d] {
+						continue
+					}
+					switch in.(type) {
+					case *ir.Copy, *ir.Make, *ir.FuncValue, *ir.Iter:
+						if value[in] || holds(in) {
+							held[d] = true
+							changed = true
+						}
+					case *ir.Ref:
+						if value[in] {
+							held[d] = true
+							changed = true
+						}
+					}
+				}
+			}
+		}
+		for _, b := range f.Blocks() {
+			for _, in := range b.Instrs() {
+				var c *ir.Call
+				switch n := in.(type) {
+				case *ir.Call:
+					c = n
+				case *ir.Defer:
+					c = n.Call()
+				case *ir.Iter:
+					if holds(in) {
+						out = append(out, ActCall{At: in.Pos(), In: f})
+					}
+					continue
+				}
+				if c == nil {
+					continue
+				}
+				if c.Form() == ir.CalleeDirect && c.Crosses() {
+					if o.crossesActing(c) || holds(c) {
+						out = append(out, ActCall{At: c.Pos(), In: f})
+					}
+					continue
+				}
+				switch t := dispatch[in]; {
+				case direct[in] || holds(c) || t != nil && t.acting == t.all:
+					out = append(out, ActCall{At: in.Pos(), In: f})
+				case t != nil && t.acting > 0:
+					out = append(out, ActCall{At: in.Pos(), In: f, Some: c.Callee().Name()})
+				}
+			}
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return posBefore(out[i].At, out[j].At) })
 	return out
 }
 
@@ -695,7 +884,7 @@ func ReachedEffects(entry *ir.Module, mods []*ir.Module, roots, late []*ir.Func,
 		}
 		return a.Crossing < b.Crossing
 	})
-	walk := &EffectWalk{order: order, edges: w.edges, uses: w.uses, parent: w.parent, lateRoots: w.lateRoots}
+	walk := &EffectWalk{order: order, edges: w.edges, uses: w.uses, parent: w.parent, lateRoots: w.lateRoots, m: m}
 	for _, f := range order {
 		if _, reachedBy := w.parent[f]; !reachedBy {
 			walk.roots = append(walk.roots, reachEdge{to: f, kind: w.kinds[f]})

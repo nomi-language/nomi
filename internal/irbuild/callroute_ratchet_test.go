@@ -11,7 +11,7 @@ import (
 // made. Each count only goes down: a call the record plans
 // (recordedCallPlan, dispatchedCallPlan) needs none of them, and a route
 // no call reaches is deleted. A class with no entry is held at 0, as every
-// class is: qualImplPlan's routes 3 to 6, a rendering with no record and
+// class is: qualImplPlan's routes 3 and 4, a rendering with no record and
 // every stdPick choice. The counts leave out sites in std's files
 // (noteCallRoute), and were the same with the artifact cache empty, warm
 // and off.

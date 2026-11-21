@@ -10,18 +10,24 @@ import (
 //
 // A hover on a call that has an effect, or on a read of a std `once` whose
 // initializer has one (`io.stdout`), ends with one line saying the
-// effect ("Has effects: `std::fs`.") and whether nomi.toml's lists allow it
-// (effects.ReachedLine), and a hover on a function or `once` of the
+// effect ("Has effects: `std::fs`.") and whether nomi.toml's lists allow
+// it (effects.ReachedLine), and a hover on a function or `once` of the
 // program, or a call or read of one, with a line for each effect it can have
-// (effects.FunctionReach), and then, for a function that reads or
-// replaces app fields, a line naming them (effects.UsesLine), from what
-// a lowering of the program found (analyzedlowering.Reached). The language
-// server passes the calls its last lowering runs found; the tour's editors
-// pass those of a lowering of the block's program (vmhost.ReachedMarked).
-// AppendReach is the one place that picks the calls a hover shows and
-// appends their lines, so both show the same thing. MarkReaching marks the
-// semantic token at each of the same places but the app field lines, which
-// both editors draw bold.
+// (effects.FunctionReach). A call or function that can act with no effect
+// a list names says it acts on what it is passed (effects.HeldLine), and a
+// call through an interface only some of whose implementations can act
+// says it may (effects.MayLine). A function that reads or replaces app
+// fields then has a line naming them (effects.UsesLine). The lines come
+// from what a lowering of the program found (analyzedlowering.Reached).
+// The language server passes the calls its last lowering runs found; the
+// tour's editors pass those of a lowering of the block's program
+// (vmhost.ReachedMarked). AppendReach is the one place that picks the
+// calls a hover shows and appends their lines, so both show the same
+// thing. MarkReaching marks the semantic token at each place the lowering
+// marked (Reached.Marked): a call the compiler cannot show is pure, and
+// the name of a function whose body holds one. Both editors draw it bold.
+// A read of a `once` and a function named as a value keep their line and
+// are not marked.
 
 // AppendReach is content, a hover's markdown at pos, with the line of
 // each call in reached that the hover is on appended after a blank line:
@@ -58,14 +64,12 @@ func AppendReach(content string, reached []analyzedlowering.Reached, inFile func
 
 // MarkReaching sets Effect on each of toks, the semantic tokens of the
 // file inFile names, with byte columns (semtokens.Collect), that names the
-// code at a place in reached that AppendReach shows a line for, other than
-// a line of the app fields a function uses (Reached.Uses): the last
-// token of a call's callee or a once read, the one that ends where its
-// span ends (the `read_text` of `fs.read_text`, the `stdout` of
-// `io.stdout`, a function's or a once's name in its declaration),
-// or, for a place that is a point, the token that starts there. So a token
-// is marked exactly when a hover on it ends with its effects, and a
-// qualifier before the name is left plain.
+// code at a place in reached that the lowering marked (Reached.Marked):
+// the last token of a call's callee, the one that ends where its span
+// ends (the `read_text` of `fs.read_text`, a function's name in its
+// declaration), or, for a place that is a point, the token that starts
+// there. So a token is marked exactly when a hover on it ends with a line
+// saying the call can act, and a qualifier before the name is left plain.
 func MarkReaching(toks []semtokens.Token, reached []analyzedlowering.Reached, inFile func(path string) bool) {
 	if len(reached) == 0 {
 		return
@@ -74,7 +78,7 @@ func MarkReaching(toks []semtokens.Token, reached []analyzedlowering.Reached, in
 	ends := map[at]at{}
 	points := map[at]bool{}
 	for _, r := range reached {
-		if r.Uses || !inFile(r.Path) {
+		if !r.Marked || !inFile(r.Path) {
 			continue
 		}
 		if r.EndLine == r.Line && r.EndCol == r.Col {

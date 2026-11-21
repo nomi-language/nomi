@@ -19,12 +19,13 @@ import (
 )
 
 // reachLines are the lines of a hover that say what a call reaches
-// outside the machine, and which app fields it uses
+// outside the machine, that it can act, and which app fields it uses
 // (loweringChecks.reachedIn, hoverdoc.AppendReach).
 func reachLines(hover string) []string {
 	var out []string
 	for _, line := range strings.Split(hover, "\n") {
-		if strings.HasPrefix(line, "Has effects: `") || strings.HasPrefix(line, "Binds Go: `") || strings.HasPrefix(line, "Uses `") {
+		if strings.HasPrefix(line, "Has effects") || strings.HasPrefix(line, "May have effects: `") ||
+			strings.HasPrefix(line, "Binds Go: `") || strings.HasPrefix(line, "Uses `") {
 			out = append(out, line)
 		}
 	}
@@ -204,9 +205,9 @@ func TestEffectHover_AProgramOpenedFromItsRecord(t *testing.T) {
 	at := positionOf(t, edited, "io.print", false)
 	mainAt := positionOf(t, edited, "main()", false)
 	want := []analyzedlowering.Reached{{Path: fileuri.ToPath(uri), Line: int(at.Line) + 1, Col: int(at.Character) + 1,
-		EndLine: int(at.Line) + 1, EndCol: int(at.Character) + 1 + len("io.print"), Text: "Has effects: `std::io`."},
+		EndLine: int(at.Line) + 1, EndCol: int(at.Character) + 1 + len("io.print"), Text: "Has effects: `std::io`.", Marked: true},
 		{Path: fileuri.ToPath(uri), Line: int(mainAt.Line) + 1, Col: int(mainAt.Character) + 1,
-			EndLine: int(mainAt.Line) + 1, EndCol: int(mainAt.Character) + 1 + len("main"), Text: "Has effects: `std::io`."}}
+			EndLine: int(mainAt.Line) + 1, EndCol: int(mainAt.Character) + 1 + len("main"), Text: "Has effects: `std::io`.", Marked: true}}
 	for _, run := range []string{"the edit", "the edit again"} {
 		was := vmhost.StoredRelowersForTest()
 		stored := s.docs.StoredLowering(uri, edited)

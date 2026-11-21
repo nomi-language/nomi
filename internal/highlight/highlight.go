@@ -1,6 +1,6 @@
 // Package highlight provides the analyzer-derived semantic tokens used to
 // highlight a Nomi snippet (via internal/semtokens, the same classifier the LSP
-// uses), with the tokens that have effects marked from a
+// uses), with the tokens of calls that can act marked from a
 // lowering of the snippet's program as the language server marks them
 // (hoverdoc.MarkReaching). It is exposed to the browser as nomiSemTokens (cmd/nomi-wasm); the
 // shared JS highlighter (tour/src/lib/highlight.mjs) overlays these
@@ -75,8 +75,8 @@ func AnalyzeNodes(code string, lib *std.StdLib) (*analysis.FileAnalysis, []ast.N
 
 // SemanticTokens analyzes a snippet and returns its analyzer-derived semantic
 // tokens (the overlay layer), with columns and lengths in UTF-16 code units:
-// the browser indexes the snippet as a JavaScript string. A token where a
-// hover says has effects is marked Effect
+// the browser indexes the snippet as a JavaScript string. A token the
+// lowering marked, a call that can act, is marked Effect
 // (hoverdoc.MarkReaching): reached is what a lowering of the snippet's
 // program found (vmhost.ReachedMarked), and inFile names the snippet's file
 // as reached names it (InFile). Best-effort: a snippet that fails to
