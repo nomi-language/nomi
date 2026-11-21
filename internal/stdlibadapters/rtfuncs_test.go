@@ -491,6 +491,8 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"html/host.escape":                   unary(append(strs, hStr(`<a href="x">it's & co</a>`))...),
 		"html/host.filter_url":               unary(hStr("https://example.com/a"), hStr("/posts/1"), hStr("mailto:a@b.c"), hStr("javascript:alert(1)"), hStr(" javascript:x"), hStr("a/b:c")),
 		"html/host.escape_url_path":          unary(append(strs, hStr("script:alert(1)"), hStr("a b/c"))...),
+		"html/host.unescape_references":      unary(append(strs, hStr("caf&eacute; &#233; &#xE9; &amp &copy2 &notit; &#0; &#x80; &#x; &nLt; &zzz;"))...),
+		"html/host.named_reference":          unary(hStr("eacute"), hStr("amp"), hStr("fjlig"), hStr("nLt"), hStr("notit"), hStr("AMP;"), hStr(""), hStr("#65"), hStr("zzz")),
 		"url/host.escape_query":              unary(strs...),
 		"url/host.escape_path_segment":       unary(strs...),
 		"url/host.unescape_query":            unary(hStr("tea+%26+cake"), hStr("caf%C3%A9"), hStr("100%"), hStr("%FF"), hStr("%zz"), hStr("a%2Fb")),

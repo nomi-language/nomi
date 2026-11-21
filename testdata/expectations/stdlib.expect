@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 90
-declared-cases 1276
+declared-cases 1278
 failing 0
 C actors
 E 0
@@ -644,26 +644,28 @@ T test result: ok. 2 passed, 0 failed
 T
 C html
 E 0
-N 17
-H 5fc8d99f9570c0fff868c8b75c247c66cc38bf92edf6dffa3088da68701cad40
-T ok <root>/std/html.nomi :: Html //! test lines 74-82
-T ok <root>/std/html.nomi :: impl / inspect //! test line 92
-T ok <root>/std/html.nomi :: impl / trusted //! test line 103
-T ok <root>/std/html.nomi :: impl / text //! test line 110
-T ok <root>/std/html.nomi :: impl / empty //! test line 117
-T ok <root>/std/html.nomi :: impl / concat //! test line 124
-T ok <root>/std/html.nomi :: impl / each //! test lines 131-132
-T ok <root>/std/html.nomi :: impl / to_string //! test lines 139-140
-T ok <root>/std/html.nomi :: impl / write_to //! test lines 147-151
-T ok <root>/std/html.nomi :: ToHtml //! test lines 164-165
-T ok <root>/std/html.nomi :: impl / to_html //! test lines 208-212
-T ok <root>/std/html.nomi :: UrlValue //! test lines 226-229
-T ok <root>/std/html.nomi :: SafeUrl //! test lines 243-244
-T ok <root>/std/html.nomi :: impl / to_url //! test lines 255-258
-T ok <root>/std/html.nomi :: Css //! test lines 293-294
-T ok <root>/std/html.nomi :: impl / to_css //! test lines 305-308
-T ok <root>/std/html.nomi :: OptionalAttribute //! test lines 321-324
-T test result: ok. 17 passed, 0 failed
+N 19
+H 7681d57bfc5dbb9754b1a447414a6e32bb22b48a21d34b797242cf4000ebf007
+T ok <root>/std/html.nomi :: Html //! test lines 77-85
+T ok <root>/std/html.nomi :: impl / inspect //! test line 95
+T ok <root>/std/html.nomi :: impl / trusted //! test line 106
+T ok <root>/std/html.nomi :: impl / text //! test line 113
+T ok <root>/std/html.nomi :: impl / empty //! test line 120
+T ok <root>/std/html.nomi :: impl / concat //! test line 127
+T ok <root>/std/html.nomi :: impl / each //! test lines 134-135
+T ok <root>/std/html.nomi :: impl / to_string //! test lines 142-143
+T ok <root>/std/html.nomi :: impl / write_to //! test lines 150-154
+T ok <root>/std/html.nomi :: unescape //! test lines 171-176
+T ok <root>/std/html.nomi :: entity //! test lines 187-193
+T ok <root>/std/html.nomi :: ToHtml //! test lines 205-206
+T ok <root>/std/html.nomi :: impl / to_html //! test lines 249-253
+T ok <root>/std/html.nomi :: UrlValue //! test lines 267-270
+T ok <root>/std/html.nomi :: SafeUrl //! test lines 284-285
+T ok <root>/std/html.nomi :: impl / to_url //! test lines 296-299
+T ok <root>/std/html.nomi :: Css //! test lines 334-335
+T ok <root>/std/html.nomi :: impl / to_css //! test lines 346-349
+T ok <root>/std/html.nomi :: OptionalAttribute //! test lines 362-365
+T test result: ok. 19 passed, 0 failed
 T
 C http
 E 0

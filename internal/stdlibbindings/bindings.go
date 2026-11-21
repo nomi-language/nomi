@@ -447,6 +447,8 @@ func RtFuncs() []Binding {
 		{Name: "html/host.escape", Fn: rt.HTMLEscape, Pure: true},
 		{Name: "html/host.filter_url", Fn: rt.HTMLFilterURL, Pure: true},
 		{Name: "html/host.escape_url_path", Fn: rt.HTMLEscapeURLPath, Pure: true},
+		{Name: "html/host.unescape_references", Fn: rt.HTMLUnescape, Pure: true},
+		{Name: "html/host.named_reference", Fn: rt.HTMLEntity, Pure: true},
 		{Name: "url/host.escape_query", Fn: rt.URLEscapeQuery, Pure: true},
 		{Name: "url/host.unescape_query", Fn: rt.URLUnescapeQuery, Pure: true},
 		{Name: "url/host.escape_path_segment", Fn: rt.URLEscapePathSegment, Pure: true},
