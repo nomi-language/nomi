@@ -14,6 +14,7 @@ var stdNames = []string{
 	"std::bitwise",
 	"std::bool",
 	"std::bytes",
+	"std::bytes::cursor",
 	"std::calendar",
 	"std::channels",
 	"std::code_points",

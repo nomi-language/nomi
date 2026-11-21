@@ -75,6 +75,7 @@ var programStdModules = map[string]bool{
 	"jwt":              true,
 	"actors":           true,
 	"bits":             true,
+	"bytes/cursor":     true,
 	"csv":              true,
 	"xml":              true,
 	"sql":              true,

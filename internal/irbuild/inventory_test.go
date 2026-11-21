@@ -26,6 +26,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "bitwise"},
 	{module: "bool"},
 	{module: "bytes"},
+	{module: "bytes/cursor"},
 	{module: "calendar"},
 	{module: "channels"},
 	{module: "code_points"},

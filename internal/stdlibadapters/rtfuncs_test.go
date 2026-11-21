@@ -553,7 +553,7 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"float.Float.ceil":                    unary(floats...),
 		"float.Float.trunc":                   unary(floats...),
 		"float.Float.to_int":                  unary(floats...),
-		"float.float_bits":                    unary(floats...),
+		"float.Float.to_bits":                 unary(floats...),
 		"float.Float.nan":                     cases(args()),
 		"float.Float.positive_infinity":       cases(args()),
 		"float.Float.negative_infinity":       cases(args()),
@@ -690,7 +690,7 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	p := newRtFuncsSuite(t)
 	all := map[string][]hostCase{}
-	for _, part := range []map[string][]hostCase{p.scalarCases(), p.jsonCases(), p.concurrencyCases(), cryptoCases()} {
+	for _, part := range []map[string][]hostCase{p.scalarCases(), p.jsonCases(), p.concurrencyCases(), cryptoCases(), bytePrimitiveCases()} {
 		for k, v := range part {
 			all[k] = v
 		}
@@ -921,6 +921,8 @@ func canonText(v rt.Value, shapeOnly bool) string {
 		return fmt.Sprintf("Dynamic(%#v)", x.Inner)
 	case rt.Supervisor:
 		return "Supervisor"
+	case rt.BytesBuilder:
+		return scalar("Builder", fmt.Sprintf("%q", string(rt.BytesBuilderToBytes(x))))
 	case rt.HostHandle:
 		// The handle's Go type, not its contents: a fresh handle is a new
 		// pointer.

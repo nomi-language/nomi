@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
-records 85
-declared-cases 1103
+records 86
+declared-cases 1206
 failing 0
 C actors
 E 0
@@ -57,8 +57,8 @@ T ok enum Bool
 T ok Bool.inspect (impl Debug for Bool)
 C bytes
 E 0
-N 22
-H 4932d32be1259d31c68b19ec86f640474fb6b3930fffbda80b1ab935b2a4ba7f
+N 74
+H 781ecc350e3604af48bf27741b577fb5104ce209c6eee843e349dac4b71a2766
 T ok Byte.to_int
 T ok Byte.to_string (impl Display for Byte)
 T ok Byte.inspect (impl Debug for Byte)
@@ -73,6 +73,38 @@ T ok Bytes.concat
 T ok Bytes.to_list
 T ok Bytes.from_list
 T ok Bytes.to_string
+T ok Bytes.to_string_lossy
+T ok Bytes.valid_utf8_length
+T ok Bytes.concat_all
+T ok Bytes.index_of
+T ok Bytes.index_of_byte
+T ok Bytes.last_index_of
+T ok Bytes.last_index_of_byte
+T ok Bytes.contains_bytes
+T ok Bytes.starts_with
+T ok Bytes.ends_with
+T ok Bytes.split
+T ok Bytes.count
+T ok Bytes.uint8_at
+T ok Bytes.int8_at
+T ok Bytes.uint16_be_at
+T ok Bytes.uint16_le_at
+T ok Bytes.int16_be_at
+T ok Bytes.int16_le_at
+T ok Bytes.uint32_be_at
+T ok Bytes.uint32_le_at
+T ok Bytes.int32_be_at
+T ok Bytes.int32_le_at
+T ok Bytes.uint64_be_at
+T ok Bytes.uint64_le_at
+T ok Bytes.int64_be_at
+T ok Bytes.int64_le_at
+T ok Bytes.float32_be_at
+T ok Bytes.float32_le_at
+T ok Bytes.float64_be_at
+T ok Bytes.float64_le_at
+T ok Bytes.uvarint_at
+T ok Bytes.varint_at
 T ok Bytes.each_while (impl Iter for Bytes)
 T ok Bytes.contains (impl Contains for Bytes)
 T ok Bytes.add (impl Add<Bytes, Bytes> for Bytes)
@@ -81,6 +113,62 @@ T ok Bytes.to_string Display (impl Display for Bytes)
 T ok Bytes.inspect (impl Debug for Bytes)
 T ok Bytes.compare (impl Comparable for Bytes)
 T ok Bytes.hash (impl Hashable for Bytes)
+T ok type Builder
+T ok Builder.new
+T ok Builder.length
+T ok Builder.to_bytes
+T ok Builder.push
+T ok Builder.push_bytes
+T ok Builder.push_string
+T ok Builder.push_int8
+T ok Builder.push_int16_be
+T ok Builder.push_int16_le
+T ok Builder.push_int32_be
+T ok Builder.push_int32_le
+T ok Builder.push_int64_be
+T ok Builder.push_int64_le
+T ok Builder.push_float32_be
+T ok Builder.push_float32_le
+T ok Builder.push_float64_be
+T ok Builder.push_float64_le
+T ok Builder.push_uvarint
+T ok Builder.push_varint
+C bytes/cursor
+E 0
+N 32
+H 5b73059e12190ad0ff132224c2b2b7febfec47fc7a0b81df7d5c7f91d79bcb32
+T ok struct Cursor
+T ok Cursor.new
+T ok Cursor.position
+T ok Cursor.remaining
+T ok Cursor.is_at_end
+T ok Cursor.rest
+T ok Cursor.peek
+T ok Cursor.skip
+T ok Cursor.read_byte
+T ok Cursor.read_bytes
+T ok Cursor.read_until
+T ok Cursor.read_until_byte
+T ok Cursor.read_uint8
+T ok Cursor.read_int8
+T ok Cursor.read_uint16_be
+T ok Cursor.read_uint16_le
+T ok Cursor.read_int16_be
+T ok Cursor.read_int16_le
+T ok Cursor.read_uint32_be
+T ok Cursor.read_uint32_le
+T ok Cursor.read_int32_be
+T ok Cursor.read_int32_le
+T ok Cursor.read_uint64_be
+T ok Cursor.read_uint64_le
+T ok Cursor.read_int64_be
+T ok Cursor.read_int64_le
+T ok Cursor.read_float32_be
+T ok Cursor.read_float32_le
+T ok Cursor.read_float64_be
+T ok Cursor.read_float64_le
+T ok Cursor.read_uvarint
+T ok Cursor.read_varint
 C calendar
 E 0
 N 79
@@ -362,8 +450,8 @@ T ok Files.paths
 T ok Files.sub
 C float
 E 0
-N 43
-H a7c56e02c329f98ebe3856b189a5f7ba6d64c7ee55d1f966beb8954f45ce4ca3
+N 47
+H 5b3ce3bd132c40d4f2e1fa94380ae4d46f8c38525c5bf9f5fed1f9ed38510e32
 T ok Float.nan
 T ok Float.positive_infinity
 T ok Float.negative_infinity
@@ -395,6 +483,10 @@ T ok Float.format
 T ok Float.format_percent
 T ok Float.parse_in
 T ok Float.parse_percent_in
+T ok Float.to_bits
+T ok Float.from_bits
+T ok Float.to_bits_32
+T ok Float.from_bits_32
 T ok Float.to_string (impl Display for Float)
 T ok Float.empty_sum (impl Summable for Float)
 T ok Float.empty_product (impl Productable for Float)
@@ -598,8 +690,8 @@ T ok Instant.subtract Subtract<Duration, Instant> (impl Subtract<Duration, Insta
 T ok Instant.subtract Subtract<Instant, Duration> (impl Subtract<Instant, Duration> for Instant)
 C int
 E 0
-N 43
-H 27cae7bef61107033dba91b4f3565c587be1b34bd417dee5c207f1b98a35d50e
+N 58
+H adb012ecc4bf88b3c88883d35dff0acb49a09aee7b29fb3d08a4c89b68ee3443
 T ok type Int
 T ok Int.to_float
 T ok Int.to_decimal
@@ -608,6 +700,21 @@ T ok Int.to_codepoint
 T ok Int.wrapping_add
 T ok Int.wrapping_sub
 T ok Int.wrapping_mul
+T ok Int.wrapping_add_32
+T ok Int.wrapping_sub_32
+T ok Int.wrapping_mul_32
+T ok Int.rotate_left_32
+T ok Int.rotate_right_32
+T ok Int.rotate_left_64
+T ok Int.rotate_right_64
+T ok Int.leading_zeros_32
+T ok Int.leading_zeros_64
+T ok Int.trailing_zeros_32
+T ok Int.trailing_zeros_64
+T ok Int.swap_bytes_16
+T ok Int.swap_bytes_32
+T ok Int.swap_bytes_64
+T ok Int.wrap_signed
 T ok Int.bit_count
 T ok Int.bit_length
 T ok Int.modulo

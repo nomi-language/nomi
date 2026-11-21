@@ -145,12 +145,12 @@
 //     or an Ok allocates nothing. A crossing fuses when it can answer in
 //     parts: every generated adapter whose binding answers a Maybe or a
 //     Result with a payload of its own has a parts form
-//     (hostadapt.PartsFunc), and Map.get, Vector.get and Vector.set have
-//     fast paths of their own. Vector.set's writes an owned vector in place
+//     (hostadapt.PartsFunc), and Map.get, Vector.get, Vector.set and the
+//     `Bytes.get` adapter have fast paths of their own. Vector.set's writes an owned vector in place
 //     as opHost's in-place form does, so `Vector.set(v, i, x)!` on an owned
 //     vector allocates nothing. The parts form converts the operands as the adapter does,
 //     so a String or Bytes operand still allocates its box. The fast path reads
-//     the vector and index, or the map and a scalar key, from their
+//     the vector and index, the buffer and index, or the map and a scalar key, from their
 //     registers: an Int key of any size, a Float or a String is hashed and
 //     compared where it sits (rt.MapLookupInt, MapLookupString; a big Int's
 //     shadow is already a value), so no lookup boxes its key. Any other
