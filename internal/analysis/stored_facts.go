@@ -29,6 +29,19 @@ import (
 // a program and answers what the passes over the program's analyses
 // answer, diagnostic for diagnostic (TestStoredReductionsMatchTheProgram).
 //
+// A check and ReduceFacts share each reduction's reading and rule, keyed
+// by declaration in a check and by DeclRef here: the once-cycle graph and
+// report (onceDeclsOf, onceCycleErrors, onceReport), the whole-file import
+// decision (implImportsOf, foreignImplsOf, unusedImports), the missing-impl
+// bucket and order (missingInBucket, missingInOrder) and the boot-only
+// depths and messages (bootDepthsOf, bootCallMessage). A check's boot-only
+// graph holds every std function its program's own functions reach outside
+// lambdas, where the facts take a std callee's depth from std alone
+// (stdBootFact), so the two answer apart for a std boot-only function only
+// a test body or a lambda calls: the facts report the call, a check does
+// not. The application-field roots are CheckAppRoots' own answer
+// (AppFacts.Errors).
+//
 // A file's facts depend on the file's own check, and on nothing of
 // another file's bodies: a call names its callee by DeclRef, and a call
 // into std carries what std's facts say of the callee, which is the same
@@ -55,7 +68,7 @@ type FileFacts struct {
 	// ("orders.nomi").
 	Path, Base  string
 	Boot        BootFacts
-	Once        OnceFacts
+	Once        OnceFacts[DeclRef]
 	App         AppFacts
 	ImplImports ImplImportFacts
 	// Demands is the file's own ImplManifest, bucket by bucket in order,
@@ -123,32 +136,34 @@ type BootVisit struct {
 	Values             []BootValueFact
 }
 
-// OnceFacts is the once-cycle check's reading of one file.
-type OnceFacts struct {
+// OnceFacts is the once-cycle check's reading of one file, each
+// declaration keyed by K: its DeclRef in a file's stored facts, its node in
+// a check (programOnceGraph).
+type OnceFacts[K comparable] struct {
 	// Decls is each `once` with a value and each function with a body the
-	// file defines, by name: the program's graph is built from every
-	// file's.
-	Decls []OnceDeclFact
-	// Reports is the names of the file's `once` bindings in the order its
-	// report visits them.
-	Reports []string
+	// file defines: the program's graph is built from every file's.
+	Decls []OnceDeclFact[K]
+	// Reports is the file's `once` bindings in the order its report visits
+	// them.
+	Reports []K
 }
 
 // OnceDeclFact is one `once`'s initializer or one function's body: what it
 // reads and calls (onceRef), each target a project file's declaration.
 // Display is how a chain names it; Line and Col are a `once`'s declaration,
 // and TypeCycle says type inference reports it already.
-type OnceDeclFact struct {
-	Name, Display string
-	Once          bool
-	Line, Col     int
-	TypeCycle     bool
-	Refs          []OnceRefFact
+type OnceDeclFact[K comparable] struct {
+	Key       K
+	Display   string
+	Once      bool
+	Line, Col int
+	TypeCycle bool
+	Refs      []OnceRefFact[K]
 }
 
 // OnceRefFact is one read of a `once` or call of a function, at Line.
-type OnceRefFact struct {
-	Target  DeclRef
+type OnceRefFact[K comparable] struct {
+	Target  K
 	Read    bool
 	Line    int
 	Display string
@@ -163,27 +178,28 @@ type AppFacts struct {
 	Errors []TypeError
 }
 
-// ImplImportFacts is the whole-file import check's reading of one file.
+// ImplImportFacts is a file's stored reading for the whole-file import
+// check (CheckImplImports): the imports it decides, the impl functions of
+// other project files the file's references resolve or dispatch to, and
+// its impl blocks for a type it does not declare. A check reads the same
+// from each file's analysis, keyed by analysis and node (keptImplUses).
 type ImplImportFacts struct {
-	// Imports are the file's whole-file imports no name uses, each with the
-	// file it imports ("" for none of the program's) and its diagnostic.
-	Imports []ImplImportFact
-	// Uses are the impl functions of other project files its references
-	// resolve or dispatch to.
-	Uses []DeclRef
-	// Foreign are its impl blocks for a type it does not declare.
-	Foreign []ForeignImplFact
+	Imports []ImplImportFact[string]
+	Uses    []DeclRef
+	Foreign []ForeignImplFact[DeclRef]
 }
 
-// ImplImportFact is one whole-file import no name uses.
-type ImplImportFact struct {
-	Target string
+// ImplImportFact is one whole-file import no name uses: the file it imports,
+// keyed by F (the zero F for none of the program's), and its diagnostic.
+type ImplImportFact[F comparable] struct {
+	Target F
 	Err    TypeError
 }
 
-// ForeignImplFact is an impl block for a type its file does not declare.
-type ForeignImplFact struct {
-	Items        []string
+// ForeignImplFact is an impl block for a type its file does not declare,
+// its functions keyed by K.
+type ForeignImplFact[K comparable] struct {
+	Items        []K
 	Recv, Iface  string
 	HasInterface bool
 }
@@ -484,7 +500,7 @@ func FileFactsOf(key string, fa *FileAnalysis, nodes []ast.Node, namer *FactsNam
 	bootMu.Unlock()
 
 	// The once-cycle check.
-	f.Once = onceFactsOf(key, fa, nodes, namer, ownRef)
+	f.Once = onceFactsOf(fa, nodes, namer, ownRef)
 
 	// The application-field roots, when the file's answer is its own.
 	if !appTypes {
@@ -498,43 +514,23 @@ func FileFactsOf(key string, fa *FileAnalysis, nodes []ast.Node, namer *FactsNam
 			scopes[file.ModuleScope] = k
 		}
 	}
-	for _, ii := range fa.ImplImports {
-		target := scopes[ii.module]
-		if target == "" || target == OriginEntry {
+	f.ImplImports.Imports = implImportsOf(fa, func(s *Scope) string {
+		target, ok := scopes[s]
+		if ok && (target == "" || target == OriginEntry) {
 			// The program's check holds its entry under no key.
 			target = namer.entry
-			if _, ok := scopes[ii.module]; !ok {
-				target = ""
-			}
 		}
-		f.ImplImports.Imports = append(f.ImplImports.Imports, ImplImportFact{Target: target, Err: unusedImportError(ii.UnusedImport)})
-	}
+		return target
+	})
 	uses := map[DeclRef]bool{}
-	use := func(node ast.Node) {
+	implUsesOf(fa, func(node ast.Node) {
 		if !namer.isImplItem(node) {
 			return
 		}
 		if r, ok := namer.ref(node); ok && r.File != key {
 			uses[r] = true
 		}
-	}
-	for _, ref := range fa.References {
-		if ref == nil {
-			continue
-		}
-		if ref.DispatchImpl != nil {
-			use(ref.DispatchImpl)
-		}
-		for r := ref; r != nil; r = r.Resolved {
-			if r.Kind != SymbolFunction {
-				continue
-			}
-			switch r.Node.(type) {
-			case *ast.FuncDef, *ast.ExternFunc:
-				use(r.Node)
-			}
-		}
-	}
+	})
 	for r := range uses {
 		f.ImplImports.Uses = append(f.ImplImports.Uses, r)
 	}
@@ -542,26 +538,7 @@ func FileFactsOf(key string, fa *FileAnalysis, nodes []ast.Node, namer *FactsNam
 		a, b := f.ImplImports.Uses[i], f.ImplImports.Uses[j]
 		return a.File < b.File || a.File == b.File && a.Name < b.Name
 	})
-	declared := map[string]bool{}
-	collectDeclaredTypeNames(nodes, declared)
-	for _, n := range nodes {
-		block, ok := n.(*ast.ImplBlock)
-		if !ok || block.Receiver == nil {
-			continue
-		}
-		recv := TypeExprBaseName(block.Receiver)
-		if recv == "" || declared[recv] {
-			continue
-		}
-		fi := ForeignImplFact{Recv: recv, HasInterface: block.Interface != nil}
-		if block.Interface != nil {
-			fi.Iface = implInterfaceName(fa, block.Interface)
-		}
-		for _, item := range block.Items {
-			fi.Items = append(fi.Items, own[item])
-		}
-		f.ImplImports.Foreign = append(f.ImplImports.Foreign, fi)
-	}
+	f.ImplImports.Foreign = foreignImplsOf(fa, nodes, func(item ast.Node) DeclRef { return DeclRef{File: key, Name: own[item]} })
 
 	// The demands.
 	for _, iface := range sortedKeys(fa.ImplManifest) {
@@ -809,21 +786,26 @@ func cloneSet(m map[string]bool) map[string]bool {
 	return out
 }
 
-// StdContext is what the reductions read of the stdlib: its base's demands
-// (StdBase), the same for every program in a process.
-type StdContext struct {
+// stdContext is what the reductions read of the stdlib: its base's demands
+// (StdBase), the same for every program in a process. The facts hold no
+// file of the stdlib, so a reduction without them would read a program's
+// demands of std's impls, and std's of the program's, as unmet.
+type stdContext struct {
 	base *StdBase
 }
 
-// StdContextOf answers the stdlib fa's program reads, and false when the
-// program is not built over a stdlib base holding every std file, the
-// only form ReduceFacts reads.
-func StdContextOf(fa *FileAnalysis) (StdContext, bool) {
+// stdContextOf answers the stdlib fa's program reads, and false when the
+// program is not built over a stdlib base holding every std file, the only
+// form the reductions over facts read.
+func stdContextOf(fa *FileAnalysis) (stdContext, bool) {
+	if fa == nil {
+		return stdContext{}, false
+	}
 	p := fa.Program()
 	if p == nil || p.stdBase == nil || !p.stdBase.ownsAll(p.Files()) {
-		return StdContext{}, false
+		return stdContext{}, false
 	}
-	return StdContext{base: p.stdBase}, true
+	return stdContext{base: p.stdBase}, true
 }
 
 // Reductions is what the program's reductions over bodies report, by
@@ -850,8 +832,16 @@ func (r *Reductions) Clean(appTypes bool) bool {
 }
 
 // ReduceFacts runs the program's reductions over its project files' facts,
-// by module key, with the program's supply and the stdlib's demands.
-func ReduceFacts(files map[string]*FileFacts, supply *ProgramSupply, std StdContext) *Reductions {
+// by module key, with the program's supply and the stdlib over reads: over
+// is an analysis of one of the program's files, checked from source or
+// against interfaces. It answers false, and reduces nothing, when over's
+// program is not built over a stdlib base holding every std file, nil over
+// included: the stdlib's demands are then nowhere to read.
+func ReduceFacts(files map[string]*FileFacts, supply *ProgramSupply, over *FileAnalysis) (*Reductions, bool) {
+	std, ok := stdContextOf(over)
+	if !ok {
+		return nil, false
+	}
 	keys := sortedKeys(files)
 	r := &Reductions{Boot: map[string][]TypeError{}, Once: map[string][]TypeError{}, AppRoots: map[string][]TypeError{}, ImplImports: map[string][]TypeError{}, AppExact: true}
 	reduceBoot(files, keys, r)
@@ -868,7 +858,7 @@ func ReduceFacts(files map[string]*FileFacts, supply *ProgramSupply, std StdCont
 	}
 	reduceImplImports(files, keys, std, r)
 	r.Coherence = reduceCoherence(files, keys, supply, std)
-	return r
+	return r, true
 }
 
 // reduceBoot is CheckBootScope over facts: the program's graph of project
@@ -895,8 +885,11 @@ func reduceBoot(files map[string]*FileFacts, keys []string, r *Reductions) {
 			}
 		}
 	}
-	depth := map[DeclRef]int{}
-	targetDepth := func(c BootCallFact) (int, bool) {
+	calls := make(map[DeclRef][]BootCallFact, len(fns))
+	for ref, f := range fns {
+		calls[ref] = f.fact.Calls
+	}
+	depth, why := bootDepthsOf(calls, func(c BootCallFact, depth map[DeclRef]int) (int, bool) {
 		switch {
 		case c.Supervisor:
 			return 0, true
@@ -905,37 +898,7 @@ func reduceBoot(files map[string]*FileFacts, keys []string, r *Reductions) {
 		}
 		d, ok := depth[c.Target.Fn]
 		return d, ok
-	}
-	for changed := true; changed; {
-		changed = false
-		for ref, f := range fns {
-			best := -1
-			for _, c := range f.fact.Calls {
-				if d, ok := targetDepth(c); ok && (best < 0 || d < best) {
-					best = d
-				}
-			}
-			if best < 0 {
-				continue
-			}
-			if d, ok := depth[ref]; !ok || best+1 < d {
-				depth[ref] = best + 1
-				changed = true
-			}
-		}
-	}
-	why := func(ref DeclRef) (BootCallFact, bool) {
-		d, ok := depth[ref]
-		if !ok {
-			return BootCallFact{}, false
-		}
-		for _, c := range fns[ref].fact.Calls {
-			if at, ok := targetDepth(c); ok && at == d-1 {
-				return c, true
-			}
-		}
-		return BootCallFact{}, false
-	}
+	})
 	bootOnly := func(t BootTarget) bool {
 		if t.Std {
 			return t.StdDepth > 0
@@ -952,7 +915,7 @@ func reduceBoot(files map[string]*FileFacts, keys []string, r *Reductions) {
 		ref := t.Fn
 		for !seen[ref] {
 			seen[ref] = true
-			c, ok := why(ref)
+			c, ok := why[ref]
 			if !ok {
 				break
 			}
@@ -1000,11 +963,7 @@ func reduceBoot(files map[string]*FileFacts, keys []string, r *Reductions) {
 		}
 		reportCall := func(c BootCallFact) {
 			if c.Supervisor {
-				add(c.Line, c.Col, "a supervisor here would be a new one every time this runs, and each "+
-					"is kept for the life of the program with a `max_running` of its "+
-					"own — so the bound would be per call rather than per downstream. "+
-					"Create it while `boot` builds the app value: in boot, or in "+
-					"something boot calls")
+				add(c.Line, c.Col, supervisorHereMessage)
 				return
 			}
 			if !bootOnly(c.Target) || entryBoot(c.Target) {
@@ -1012,9 +971,7 @@ func reduceBoot(files map[string]*FileFacts, keys []string, r *Reductions) {
 				// bootReport.reportCall.
 				return
 			}
-			add(c.Line, c.Col, fmt.Sprintf("%s, so it can only be called while `boot` builds "+
-				"the app value, in boot or in something boot calls: a supervisor made here would be a new one every time "+
-				"this runs, so the bound would be per call rather than per downstream", becauseText(c.Target.Display, steps(c.Target))))
+			add(c.Line, c.Col, bootCallMessage(becauseText(c.Target.Display, steps(c.Target))))
 		}
 		lambdasAndValues := func(v *BootVisit) {
 			for _, c := range v.LambdaCalls {
@@ -1024,9 +981,7 @@ func reduceBoot(files map[string]*FileFacts, keys []string, r *Reductions) {
 				if !bootOnly(val.Target) {
 					continue
 				}
-				add(val.Line, val.Col, fmt.Sprintf("%s, so it cannot be passed as a value: a function value may be called anywhere, "+
-					"and a supervisor can only be created while `boot` builds the app value. Call it in boot instead",
-					becauseText(val.Target.Display, steps(val.Target))))
+				add(val.Line, val.Col, bootValueMessage(becauseText(val.Target.Display, steps(val.Target))))
 			}
 		}
 		for i := range files[key].Boot.Visits {
@@ -1049,8 +1004,10 @@ func reduceBoot(files map[string]*FileFacts, keys []string, r *Reductions) {
 	}
 }
 
-// reduceImplImports is CheckImplImports over facts.
-func reduceImplImports(files map[string]*FileFacts, keys []string, std StdContext, r *Reductions) {
+// reduceImplImports is CheckImplImports over facts: the uses and demands
+// of every file, the stdlib base's demands among them, and each file's
+// imports decided by unusedImports.
+func reduceImplImports(files map[string]*FileFacts, keys []string, std stdContext, r *Reductions) {
 	usedBy := map[DeclRef]map[string]bool{}
 	pairs := map[implPair]bool{}
 	for _, key := range keys {
@@ -1066,32 +1023,20 @@ func reduceImplImports(files map[string]*FileFacts, keys []string, std StdContex
 		}
 	}
 	demanded := func(p implPair) bool {
-		return pairs[p] || std.base != nil && std.base.pairs[p]
+		return pairs[p] || std.base.pairs[p]
 	}
-	usesImplIn := func(target string) bool {
-		f := files[target]
-		if f == nil {
-			return false
+	foreignOf := func(target string) ([]ForeignImplFact[DeclRef], bool) {
+		if f := files[target]; f != nil {
+			return f.ImplImports.Foreign, true
 		}
-		for _, block := range f.ImplImports.Foreign {
-			for _, item := range block.Items {
-				for from := range usedBy[DeclRef{File: target, Name: item}] {
-					if from != target {
-						return true
-					}
-				}
-			}
-			if block.HasInterface && demanded(implPair{typeName: block.Recv, iface: block.Iface}) {
-				return true
-			}
-		}
-		return false
+		return nil, false
 	}
 	for _, key := range keys {
 		var errs []TypeError
-		for _, ii := range files[key].ImplImports.Imports {
-			if ii.Target == "" || files[ii.Target] == nil || !usesImplIn(ii.Target) {
-				errs = append(errs, ii.Err)
+		imports := files[key].ImplImports.Imports
+		for i, unused := range unusedImports(imports, foreignOf, usedBy, demanded) {
+			if unused {
+				errs = append(errs, imports[i].Err)
 			}
 		}
 		if len(errs) > 0 {
@@ -1102,7 +1047,7 @@ func reduceImplImports(files map[string]*FileFacts, keys []string, std StdContex
 
 // reduceCoherence is FinalizeCoherence over facts: programDemands' buckets
 // with the files in key order, then the stdlib base's.
-func reduceCoherence(files map[string]*FileFacts, keys []string, supply *ProgramSupply, std StdContext) []TypeError {
+func reduceCoherence(files map[string]*FileFacts, keys []string, supply *ProgramSupply, std stdContext) []TypeError {
 	if supply == nil {
 		return nil
 	}
@@ -1138,53 +1083,38 @@ func reduceCoherence(files map[string]*FileFacts, keys []string, supply *Program
 			}
 		}
 	}
-	var errs []implPairErr
+	missing := map[implPair]TypeError{}
 	// identity is the identity index with the base's laid under the
 	// supply's, made on first use (ProgramSupply.over).
 	var identity map[ImplIdentityKey]bool
 	for p, b := range buckets {
-		if !b.wanted || !missingImplsChecked(p.iface) {
+		if !b.wanted {
 			continue
 		}
 		recs := slices.Clone(b.recs)
 		if std.base != nil {
 			recs = append(recs, std.base.demands[p.iface][p.typeName]...)
 		}
-		sortRecordings(recs)
-		recs = dropSortedDuplicates(recs)
-		impls, covered := supply.over(std.base, p.typeName, &identity)
-		ids := supply.Identity
-		if identity != nil {
-			ids = identity
-		}
-		idx := &ProjectImplIndex{
-			Impls:                 map[string]map[string]bool{p.typeName: impls},
-			ImplsByIdentity:       ids,
-			implNamesWithIdentity: map[string]map[string]bool{p.typeName: covered},
-		}
-		if e, ok := idx.missingImpl(p.iface, p.typeName, recs, nil); ok {
-			errs = append(errs, implPairErr{p, e})
+		_, e, ok := missingInBucket(p, recs, func() *ProjectImplIndex {
+			impls, covered := supply.over(std.base, p.typeName, &identity)
+			ids := supply.Identity
+			if identity != nil {
+				ids = identity
+			}
+			return &ProjectImplIndex{
+				Impls:                 map[string]map[string]bool{p.typeName: impls},
+				ImplsByIdentity:       ids,
+				implNamesWithIdentity: map[string]map[string]bool{p.typeName: covered},
+			}
+		})
+		if ok {
+			missing[p] = e
 		}
 	}
-	sort.Slice(errs, func(i, j int) bool {
-		if errs[i].pair.iface != errs[j].pair.iface {
-			return errs[i].pair.iface < errs[j].pair.iface
-		}
-		return errs[i].pair.typeName < errs[j].pair.typeName
-	})
-	out := make([]TypeError, len(errs))
-	for i, e := range errs {
-		out[i] = e.err
-	}
-	return out
+	return missingInOrder(missing)
 }
 
-type implPairErr struct {
-	pair implPair
-	err  TypeError
-}
-
-const factsMagic = "NOMIFACTS3"
+const factsMagic = "NOMIFACTS4"
 
 // Encode writes f.
 func (f *FileFacts) Encode() []byte {
@@ -1290,10 +1220,6 @@ func (dm *DocumentManager) StoredFactsForTest(full *CheckedProgram) (fromSource,
 			whole.AppRoots[key] = errs
 		}
 	}
-	std, ok := StdContextOf(entry)
-	if !ok {
-		return fromSource, fromInterfaces, whole, nil
-	}
 	supply := SupplyOf(entry)
 	if supply != nil {
 		var err error
@@ -1301,7 +1227,8 @@ func (dm *DocumentManager) StoredFactsForTest(full *CheckedProgram) (fromSource,
 			panic(err)
 		}
 	}
-	return fromSource, fromInterfaces, whole, ReduceFacts(decoded, supply, std)
+	stored, _ = ReduceFacts(decoded, supply, entry)
+	return fromSource, fromInterfaces, whole, stored
 }
 
 // Supply answers the supply side of the missing-impl check of the program

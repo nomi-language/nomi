@@ -436,3 +436,31 @@ var reductionsEdits = []editStep{
 	restore("body back", "chain"),
 	restore("body back", "lib"),
 }
+
+// The reductions over stored facts read the stdlib's demands and supply
+// from the base the program is built over, which ReduceFacts takes from an
+// analysis of the program and never defaults: with no base, a program's
+// demand of a std impl reads as unmet, as `no impl of Display for String`
+// for this program's interpolation.
+func TestReduceFacts_ReadsTheStdlibOfTheProgram(t *testing.T) {
+	p := incrementalProject{name: "std-context", entry: "main", texts: map[string]string{
+		"names": "pub fn greet(name: String) -> String\n    \"hello ${name}\"\nend\n",
+		"main":  "import\n    names\nend\n\nfn main()\n    dbg names.greet(\"x\")\nend\n",
+	}}
+	dm := newManager()
+	full := dm.CheckProgram(p.root(), p.entry, p.texts)
+	requireClean(t, full, "the program")
+	red, ok, noStd := analysis.ReduceSourceFactsForTest(full, full.Files[full.Entry])
+	if !ok {
+		t.Fatal("ReduceFacts refuses a program built over the stdlib's base")
+	}
+	if !red.Clean(false) {
+		t.Fatalf("the reductions over the program's facts find something: %+v", *red)
+	}
+	if len(noStd) != 1 || !strings.Contains(noStd[0].Message, "no impl of `Display` for `String`") {
+		t.Fatalf("the facts reduced with no stdlib find %v, want the missing Display for String an empty stdlib reads; without it this test does not tell a reduction with the stdlib from one without", noStd)
+	}
+	if _, ok, _ := analysis.ReduceSourceFactsForTest(full, nil); ok {
+		t.Fatal("ReduceFacts reduces with no analysis to read the stdlib from")
+	}
+}
