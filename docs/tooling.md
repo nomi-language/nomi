@@ -42,12 +42,12 @@ One engine runs every Nomi program: the VM, under `nomi run`, `nomi test`, the R
 
 `nomi run <file>` runs the file's top-level `fn main`, which need not be `pub`. A program whose functions a host calls (spec §7 *Exported Functions*) has no `main`, and is built with `nomi build --web` instead. For a file in a directory of its own, the project root is that directory, and every import resolves from it ([Project root discovery](#project-root-discovery)).
 
-```
+```tree
 my_project/
-  app.nomi           # declares fn main; `import math` works
-  math.nomi          # import path `math`
-  models/
-    user.nomi        # import path `models::user`
+├── app.nomi  # declares fn main; import math works
+├── math.nomi  # import path math
+└── models/
+    └── user.nomi  # import path models::user
 ```
 
 ```sh
@@ -912,18 +912,18 @@ there are not tools, and neither is a file in an `internal/` directory
 there, which is where a tool's helpers go. Listing a tool in `entry_points`
 is allowed and changes nothing.
 
-```
+```tree
 my_project/
-  go.mod             # Go-side identity and dependencies (require, replace)
-  nomi.toml          # Nomi-side identity and entry points
-  main.nomi          # an entry: fn main and an optional fn boot
-  tools/
-    seed.nomi        # a tool, an entry run by nomi tool my_app seed
-  math.nomi          # library file (no fn main)
-  models/
-    user.nomi
-  internal/
-    impl.nomi        # reachable from anywhere in this module; blocked cross-module
+├── go.mod  # Go-side identity and dependencies
+├── nomi.toml  # Nomi-side identity and entry points
+├── main.nomi  # an entry: fn main and an optional fn boot
+├── tools/
+│   └── seed.nomi  # a tool, run by nomi tool my_app seed
+├── math.nomi  # a library file (no fn main)
+├── models/
+│   └── user.nomi
+└── internal/
+    └── impl.nomi  # usable only inside this module
 ```
 
 ```sh
