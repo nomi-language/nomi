@@ -2015,9 +2015,9 @@ impl DateTime
     end
 
     /// The moment the clocks of an IANA zone showed the wall reading `dt`.
-    /// An unknown zone is `Err(UnknownZone ...)`. A reading in a gap or a
-    /// fold resolves as `mode` says (`Disambiguation`), and is an `Err`,
-    /// `Nonexistent` or `Ambiguous`, only with `Disambiguation.Reject`.
+    /// An unknown zone, `"Local"` and `""` among them (`local_zone` names the
+    /// machine's), is `Err(UnknownZone ...)`. A reading in a gap or a fold is
+    /// resolved by `mode`, and is an `Err` only with `Disambiguation.Reject`.
     //! assert DateTime.in_zone(NaiveDateTime"2026-06-15T12:00:00", "America/New_York")?
     //!     == DateTime"2026-06-15T12:00:00-04:00[America/New_York]"
     //!

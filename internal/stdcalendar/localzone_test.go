@@ -6,6 +6,8 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+
+	"github.com/nomi-language/nomi/rt"
 )
 
 // links is a file system of symbolic links for zoneFromFile: a path maps
@@ -109,5 +111,21 @@ func TestLocalZone_ReadsTZ(t *testing.T) {
 	t.Setenv("TZ", "Mars/Olympus")
 	if zone, err := LocalZone(); err == nil {
 		t.Fatalf("LocalZone() under TZ=Mars/Olympus = %q, want an error", zone)
+	}
+}
+
+// TestLoadZone_LocalAndEmptyAreNoZones: Go reads "Local" as the machine's
+// zone and "" as UTC; neither is an IANA name, and a program reads the
+// machine's zone through LocalZone, which a list names.
+func TestLoadZone_LocalAndEmptyAreNoZones(t *testing.T) {
+	for _, zone := range []string{"Local", ""} {
+		if loc, cerr, ok := LoadZone(zone); ok || loc != nil {
+			t.Errorf("LoadZone(%q) loaded %v; it must be an unknown zone", zone, loc)
+		} else if cerr.Tag != rt.TagUnknownZone {
+			t.Errorf("LoadZone(%q) answered tag %v; want UnknownZone", zone, cerr.Tag)
+		}
+	}
+	if _, _, ok := LoadZone("UTC"); !ok {
+		t.Error(`LoadZone("UTC") failed`)
 	}
 }
