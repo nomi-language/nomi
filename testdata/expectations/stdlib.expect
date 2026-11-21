@@ -260,14 +260,14 @@ T
 C context
 E 0
 N 7
-H 690817f664f384f29f814103845ff9e32c2891dc3348caa016cec44898f5f7a1
-T ok <root>/std/context.nomi :: impl / root //! test lines 42-43
-T ok <root>/std/context.nomi :: impl / deadline //! test line 48
-T ok <root>/std/context.nomi :: impl / deadline_remaining //! test line 54
-T ok <root>/std/context.nomi :: impl / with_deadline //! test lines 63-64
-T ok <root>/std/context.nomi :: impl / with_timeout //! test lines 73-77
-T ok <root>/std/context.nomi :: impl / with_value //! test lines 87-89
-T ok <root>/std/context.nomi :: impl / value //! test lines 99-101
+H cd898599b5d67e836c84b944267276658e76414b28eb3214a27038d1b9e65dfc
+T ok <root>/std/context.nomi :: impl / root //! test lines 43-44
+T ok <root>/std/context.nomi :: impl / deadline //! test line 49
+T ok <root>/std/context.nomi :: impl / deadline_remaining //! test line 55
+T ok <root>/std/context.nomi :: impl / with_deadline //! test lines 64-65
+T ok <root>/std/context.nomi :: impl / with_timeout //! test lines 74-78
+T ok <root>/std/context.nomi :: impl / with_value //! test lines 88-90
+T ok <root>/std/context.nomi :: impl / value //! test lines 100-102
 T test result: ok. 7 passed, 0 failed
 T
 C csv

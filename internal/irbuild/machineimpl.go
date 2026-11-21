@@ -4,8 +4,8 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 )
 
-// operatorRoute is how an operator whose record names an impl
-// machineImpls lists is lowered instead of as a call of it.
+// operatorRoute is how an operator, or a rendering, whose record names an
+// impl machineImpls lists is lowered instead of as a call of it.
 type operatorRoute uint8
 
 const (
@@ -14,7 +14,9 @@ const (
 	// ir.UnaryArith, ir.Concat, an ir.Compare of a scalar shape; over
 	// Lists, the concatenation `List.concat` is the host operation of.
 	routeNative
-	// routeStructural compares by the operands' shape.
+	// routeStructural answers by the operands' shape: a comparison of
+	// it, or, for Debug, the machine's rendering of the value
+	// (rt.DebugText, ir.Render at RenderDebug).
 	routeStructural
 	// routeImpl calls the impl's function.
 	routeImpl
@@ -38,25 +40,44 @@ type derivedImpl struct {
 }
 
 // derivedForm is the form of the declared type a derived impl is for:
-// an enum, a distinct, or another (a struct).
+// an enum, a marker (a distinct with no inner value, neither opaque nor
+// generic), another distinct, or another (a struct).
 type derivedForm uint8
 
 const (
 	derivedOther derivedForm = iota
 	derivedEnum
+	derivedMarker
 	derivedDistinct
 )
 
-// machineImpls says, for an operator whose record names one of these
-// impls, how the operator is lowered instead of as a call of it:
+// derivedFormOf is the form of t, the type a derived impl is for.
+func derivedFormOf(t analysis.Type) derivedForm {
+	switch d := analysis.ResolveTypeVar(t).(type) {
+	case *analysis.EnumType:
+		return derivedEnum
+	case *analysis.DistinctType:
+		if d.Inner == nil && !d.Opaque && len(d.TypeParams) == 0 {
+			return derivedMarker
+		}
+		return derivedDistinct
+	}
+	return derivedOther
+}
+
+// machineImpls says, for an operator or a rendering whose record names
+// one of these impls, how it is lowered instead of as a call of it:
 // routeNative is the machine's operation over scalars (ir.Arith,
 // ir.UnaryArith, ir.Concat, an ir.Compare of a scalar shape) or over
 // Lists (the concatenation `List.concat` is the host operation of), and
 // routeStructural a comparison by the operands' shape (an ir.Compare of a
 // container or a variant, a distinct through its inner value, Unit's and
 // a marker's constant answer), which rt.Equal answers as the impl's body
+// does. For Debug, routeStructural is the machine's rendering of the
+// value by its shape (rt.DebugText), which answers as the impl's body
 // does. A row of routeImpl keeps an impl a wider row names called. An
-// operator whose record names an impl with no row calls it.
+// operator or a rendering whose record names an impl with no row calls
+// it.
 //
 // A std impl must have a row when nothing else computes it: a `host fn`
 // no host table binds (Int's, Float's, Decimal's and String's
@@ -71,11 +92,27 @@ const (
 // and the three comparison behaviours*).
 //
 // A derived Equatable compares each part with `==`: an enum's by its tag
-// and payloads, a distinct's by its inner value, which is the comparison
-// by shape. A derived struct's Equatable and a derived Comparable are
-// called, and so is the derived Equatable of a std newtype rt declares
-// (opaqueSpecs: Duration, Codepoint), which the machine holds as rt's
-// value.
+// and payloads, a distinct's by its inner value, a marker's as its one
+// value, which is the comparison by shape. A derived struct's Equatable
+// and a derived Comparable are called, and so is the derived Equatable
+// of a std newtype rt declares (opaqueSpecs: Duration, Codepoint), which
+// the machine holds as rt's value.
+//
+// The machine renders a value as std's written Debug of its type does
+// for Int, Float, Bool, String, Byte, Bytes, Decimal, List, Vector, Map
+// and Set, as the host function std's Debug of Dynamic and of Context is
+// (rt.DynamicInspect, rt.ContextInspect), as the universal Debug of Maybe,
+// Result and Unit does, and as a marker's universal or derived Debug does
+// (its name). Its parts render through their own records
+// (nestedDebugImpls). Every other Debug is called: a struct's, an enum's,
+// an opaque type's, and std's written Debug of its other types. A
+// distinct's over a value has no row either: `Debug.inspect(m)` calls
+// its body, and as a part it renders by its kind
+// (distinctDebugStructural). The universal Debug of a `Channel`, a
+// `Sender`, a `Receiver` and a `Type<T>` witness has no row: its body
+// does not lower, and the spec's rendering of a `Sender` or a
+// `Receiver`, `<channel>`, is not its universal body's, the bare type
+// name. The machine is their one definition, chosen by kind.
 var machineImpls = machineImplTable()
 
 // stdRow names std's function (module, owner, impl, name), as a row of
@@ -134,7 +171,26 @@ func machineImplTable() map[machineImpl]operatorRoute {
 		stdRow("std/vectors", "Vector", "Equatable", "equal"):  routeStructural,
 
 		{derived: derivedImpl{"Equatable", derivedEnum}}:     routeStructural,
+		{derived: derivedImpl{"Equatable", derivedMarker}}:   routeStructural,
 		{derived: derivedImpl{"Equatable", derivedDistinct}}: routeStructural,
+
+		stdRow("std/int", "Int", "Debug", "inspect"):         routeStructural,
+		stdRow("std/float", "Float", "Debug", "inspect"):     routeStructural,
+		stdRow("std/bool", "Bool", "Debug", "inspect"):       routeStructural,
+		stdRow("std/strings", "String", "Debug", "inspect"):  routeStructural,
+		stdRow("std/bytes", "Byte", "Debug", "inspect"):      routeStructural,
+		stdRow("std/bytes", "Bytes", "Debug", "inspect"):     routeStructural,
+		stdRow("std/decimal", "Decimal", "Debug", "inspect"): routeStructural,
+		stdRow("std/lists", "List", "Debug", "inspect"):      routeStructural,
+		stdRow("std/vectors", "Vector", "Debug", "inspect"):  routeStructural,
+		stdRow("std/maps", "Map", "Debug", "inspect"):        routeStructural,
+		stdRow("std/sets", "Set", "Debug", "inspect"):        routeStructural,
+		stdRow("std/dynamic", "Dynamic", "Debug", "inspect"): routeStructural,
+		stdRow("std/context", "Context", "Debug", "inspect"): routeStructural,
+		stdRow("std/maybe", "Maybe", "Debug", "inspect"):     routeStructural,
+		stdRow("std/results", "Result", "Debug", "inspect"):  routeStructural,
+		stdRow("std/unit", "Unit", "Debug", "inspect"):       routeStructural,
+		{derived: derivedImpl{"Debug", derivedMarker}}:       routeStructural,
 	}
 	for _, s := range opaqueSpecs {
 		rows[stdRow(s.origin, s.nomi, "Equatable", "equal")] = routeImpl
@@ -156,19 +212,24 @@ func (g *gen) machineRouteOf(use *analysis.OperatorUse) operatorRoute {
 		route, listed = machineImpls[machineImpl{std: s}]
 	}
 	if !listed && use.Impl.Derived() {
-		form := derivedOther
-		switch analysis.ResolveTypeVar(use.Impl.Receiver).(type) {
-		case *analysis.EnumType:
-			form = derivedEnum
-		case *analysis.DistinctType:
-			form = derivedDistinct
-		}
-		route = machineImpls[machineImpl{derived: derivedImpl{use.Impl.Interface, form}}]
+		route = machineImpls[machineImpl{derived: derivedImpl{use.Impl.Interface, derivedFormOf(use.Impl.Receiver)}}]
 	}
 	if route == routeImpl {
 		return routeUnset
 	}
 	return route
+}
+
+// debugByMachine reports whether c, the record of a use of Debug's
+// inspect on a value of checker type recv, names an impl whose row in
+// machineImpls is the machine's rendering of the value: the value names
+// no body of its own, and rt renders it, through the bodies the records
+// of its parts name (nestedDebugImpls).
+func (g *gen) debugByMachine(c analysis.Callee, recv analysis.Type) bool {
+	if c.Form != analysis.OperatorByImpl {
+		return false
+	}
+	return g.machineRouteOf(operatorUseOfCall(stdDebug, c, recv)) == routeStructural
 }
 
 // operatorImplStd is std's identity of the impl function an operator's

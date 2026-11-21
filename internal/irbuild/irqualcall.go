@@ -661,8 +661,8 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	if route == routeRange && !bl.callsProgramFunc(t) {
 		return bl.rangeCall(t, args, method)
 	}
-	if v, k, mobile, ok := bl.synthDebugRender(t, args, ti.Name, method); ok {
-		bl.g.noteCallRoute(t, viaSynthDebugRender)
+	if v, k, mobile, by := bl.synthDebugRender(t, args, ti.Name, method); by != "" {
+		bl.g.noteCallRoute(t, by)
 		return v, k, mobile, true
 	}
 	if v, k, mobile, ok, handled := bl.ifaceContainerCall(t, args, ti.Name, method, bl.g.firstOperandType(t)); handled {
@@ -1631,12 +1631,19 @@ func (bl *irScalarBuilder) scalarTextCall(t *ast.Call, args irQualArgs, owner st
 }
 
 // synthDebugRender lowers `Debug.inspect(x)` to the Debug renderer `dbg`
-// uses, for a value with no local Debug impl or a marker whose Debug is the
-// synthesized default. A retained struct, enum or marker with its own impl
-// calls that impl; that is how a nested field's Debug and an enum's derived
-// Debug over an embedded value delegate.
-func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner, method string) (ir.Temp, kind, bool, bool) {
-	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
+// uses where the machine renders the value, and answers the route that
+// decided it, "" where it declines. Where the call's record names an
+// impl the machine computes (machineImpls: std's Debug of a scalar or a
+// collection, the universal Debug of Maybe, Result, Unit and a marker),
+// the value renders by its shape. Otherwise it is chosen by kind: a
+// function value's name-free constant, an interface value through its
+// implementors' bodies, a retained struct, enum or marker with its own
+// impl through that impl (that is how a nested field's Debug and an
+// enum's derived Debug over an embedded value delegate), a value with
+// none by its shape, and a value of another kind with an impl of its own
+// is left to the routes after, which call it.
+func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner, method string) (ir.Temp, kind, bool, callRoute) {
+	no := func() (ir.Temp, kind, bool, callRoute) { return ir.NoTemp, kindInvalid, false, "" }
 	if method != "inspect" || !args.ok || len(args.kinds) != 1 {
 		return no()
 	}
@@ -1649,25 +1656,37 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 			return no()
 		}
 	}
+	if c := bl.g.calleeAt(t); bl.g.debugByMachine(c, bl.g.checkerTypeArg(c.For)) {
+		if r, ok := bl.renderDebug(t, args.temps[0], k); ok {
+			return r, kindString, false, viaDebugMachineRow
+		}
+		return no()
+	}
 	if k.tag == tagFunc && bl.g.implsByIface[stdIfaceImplKey(stdDebug)][k] == nil {
 		// `Debug.inspect` of any function value is a name-free constant
 		// (rt.FunctionInspectText). The operand was evaluated.
 		bl.g.verifyCallForm(t, k, "synthDebugRender", analysis.OperatorStructural)
 		c := ir.NewString(bl.g.irNodePos(t), bl.f.NewTemp(), rt.FunctionInspectText())
 		bl.b.Append(c)
-		return c.Dst(), kindString, false, true
+		return c.Dst(), kindString, false, viaSynthDebugRender
 	}
 	if k.tag == tagNamed && (irRetainedStructKind(k.def) || irRetainedEnumKind(k.def) || irRetainedMarker(k.def)) && bl.g.implsByIface[stdIfaceImplKey(stdDebug)][k] != nil {
 		plan, structural := bl.distinctDebugPlan(k)
 		if plan != nil {
 			bl.g.verifyCallForm(t, k, "synthDebugRender", analysis.OperatorByImpl, analysis.OperatorStructural)
-			return bl.qualEmit(t, args, plan)
+			v, rk, mobile, ok := bl.qualEmit(t, args, plan)
+			if !ok {
+				return no()
+			}
+			return v, rk, mobile, viaSynthDebugRender
 		}
 		if !structural {
 			return no()
 		}
 		bl.g.verifyCallForm(t, k, "synthDebugRender", analysis.OperatorByImpl, analysis.OperatorStructural)
-	} else if heldAs(k) == heldBoxed {
+		return bl.emitDebugRender(t, args.temps[0], nil), kindString, false, viaSynthDebugRender
+	}
+	if heldAs(k) == heldBoxed {
 		// A local interface's existential holds its concrete value in the
 		// VM: the renderer is told every implementer's Debug body.
 		impls, ok := bl.existentialDebugImpls(k)
@@ -1678,34 +1697,48 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 		r := ir.NewRenderDebugWith(bl.g.irNodePos(t), bl.f.NewTemp(), args.temps[0], impls)
 		bl.b.Append(r)
 		bl.side(r.Dst(), irScalarSide{k: kindString})
-		return r.Dst(), kindString, false, true
-	} else if bl.g.implsByIface[stdIfaceImplKey(stdDebug)][k] != nil {
+		return r.Dst(), kindString, false, viaSynthDebugRender
+	}
+	if bl.g.implsByIface[stdIfaceImplKey(stdDebug)][k] != nil {
 		return no()
-	} else if !irStructuralDebugKind(k) {
-		// A container of nominal values, such as a std struct's list of
-		// rows: the renderer names each nested type's Debug body.
-		impls, ok := bl.nestedDebugImpls(t, k, bl.g.checkerTypeArg(bl.g.calleeOf(t).For))
-		if !ok {
-			return no()
+	}
+	if r, ok := bl.renderDebug(t, args.temps[0], k); ok {
+		return r, kindString, false, viaSynthDebugRender
+	}
+	return no()
+}
+
+// renderDebug renders src, a value of kind k that the machine renders by
+// its shape, for `Debug.inspect` at t: a container of nominal values,
+// such as a std struct's list of rows, names each nested part's Debug
+// body for the renderer (nestedDebugImpls), and a value with none
+// renders plainly. ok is false where a part has no body to name.
+func (bl *irScalarBuilder) renderDebug(t *ast.Call, src ir.Temp, k kind) (ir.Temp, bool) {
+	var impls []ir.DebugImpl
+	if !irStructuralDebugKind(k) {
+		var ok bool
+		if impls, ok = bl.nestedDebugImpls(t, k, bl.g.checkerTypeArg(bl.g.calleeOf(t).For)); !ok {
+			return ir.NoTemp, false
 		}
-		bl.g.verifyCallForm(t, k, "synthDebugRender", analysis.OperatorByImpl, analysis.OperatorStructural)
-		// An `Iter<T>` whose possible sources name no impl renders
-		// structurally, as the plain render below does.
-		var r *ir.Render
-		if len(impls) > 0 {
-			r = ir.NewRenderDebugWith(bl.g.irNodePos(t), bl.f.NewTemp(), args.temps[0], impls)
-		} else {
-			r = ir.NewRenderDebug(bl.g.irNodePos(t), bl.f.NewTemp(), args.temps[0])
-		}
-		bl.b.Append(r)
-		bl.side(r.Dst(), irScalarSide{k: kindString})
-		return r.Dst(), kindString, false, true
 	}
 	bl.g.verifyCallForm(t, k, "synthDebugRender", analysis.OperatorByImpl, analysis.OperatorStructural)
-	r := ir.NewRenderDebug(bl.g.irNodePos(t), bl.f.NewTemp(), args.temps[0])
+	// An `Iter<T>` whose possible sources name no impl renders
+	// structurally, as a plain render does.
+	return bl.emitDebugRender(t, src, impls), true
+}
+
+// emitDebugRender appends the Debug rendering of src at t, through impls
+// where there are any, and answers its String.
+func (bl *irScalarBuilder) emitDebugRender(t *ast.Call, src ir.Temp, impls []ir.DebugImpl) ir.Temp {
+	var r *ir.Render
+	if len(impls) > 0 {
+		r = ir.NewRenderDebugWith(bl.g.irNodePos(t), bl.f.NewTemp(), src, impls)
+	} else {
+		r = ir.NewRenderDebug(bl.g.irNodePos(t), bl.f.NewTemp(), src)
+	}
 	bl.b.Append(r)
 	bl.side(r.Dst(), irScalarSide{k: kindString})
-	return r.Dst(), kindString, false, true
+	return r.Dst()
 }
 
 // qualCalleeIsValue reports whether a qualified callee is a value read by a

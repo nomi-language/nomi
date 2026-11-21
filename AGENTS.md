@@ -260,8 +260,9 @@ corpus by default and every input under the variable
   `TestIRGolden_RecordsMatchTheVM`
   (`internal/irbuild/debugimplform_ratchet_test.go`).
 - Every std operator impl only the machine computes has a row in
-  `machineImpls`, and each row's operators answer as a call of its body:
-  `TestMachineImplsAreComplete`, `TestMachineImplsComputeTheirBodies`
+  `machineImpls`, and each row's operators, and each Debug row's
+  rendering, answer as a call of its body: `TestMachineImplsAreComplete`,
+  `TestMachineImplsComputeTheirBodies`
   (`internal/irbuild/machineimpl_test.go`).
 - Whether a pattern can fail is the checker's record, which irbuild reads,
   and each pattern it answers for with no record is a listed class whose
