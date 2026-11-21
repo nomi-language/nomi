@@ -395,7 +395,7 @@ func EmbeddedPaths(root string, d *ast.EmbedDecl) ([]string, error) {
 	r := embedResolver{decl: d, site: &ExpansionSite{Root: root, Embed: DiskEmbedFS{Root: root}, SkipEmbedContents: true}}
 	files := r.resolve()
 	if len(r.errs) > 0 {
-		return nil, fmt.Errorf("line %d: %s", r.errs[0].Line, r.errs[0].Message)
+		return nil, fmt.Errorf("%s (line %d)", r.errs[0].Message, r.errs[0].Line)
 	}
 	out := make([]string, len(files))
 	for i, f := range files {
