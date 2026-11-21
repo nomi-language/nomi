@@ -181,33 +181,37 @@ func (s *Slots) set(i int, st rt.SlotType, v rt.Value) bool {
 // Some or Ok holding it, or the None or Err record in R[0] when it
 // answered carried false.
 func (r *Regs) Answer(s *Slots, carried bool) rt.Value {
-	if r.Carries && !carried {
+	switch {
+	case !r.Carries:
+		return r.Payload(s)
+	case !carried:
 		return s.R[0]
 	}
-	var v rt.Value
+	rec := r.Whole.NewVariant(0)
+	f := &rec.Variant().Fields[0]
+	if len(r.Out) == 1 {
+		s.store(rec, f, 0)
+	} else {
+		rec.R[f.Slot] = r.Payload(s)
+	}
+	return rec
+}
+
+// Payload is the value the parts a call of the form left in s make: Unit
+// for none, the one part, or a tuple of them. For a carrying form that
+// answered carried, it is the Some's or Ok's payload.
+func (r *Regs) Payload(s *Slots) rt.Value {
 	switch len(r.Out) {
 	case 0:
-		v = rt.Unit{}
+		return rt.Unit{}
 	case 1:
-		if r.Carries {
-			rec := r.Whole.NewVariant(0)
-			s.store(rec, &rec.Variant().Layout.Fields[0], 0)
-			return rec
-		}
 		return s.Value(0, r.Out[0])
-	default:
-		tup := r.Tuple.New()
-		for i := range r.Out {
-			s.store(tup, &tup.Desc.Layout.Fields[i], i)
-		}
-		v = tup
 	}
-	if r.Carries {
-		rec := r.Whole.NewVariant(0)
-		rec.R[rec.Variant().Layout.Fields[0].Slot] = v
-		return rec
+	tup := r.Tuple.New()
+	for i := range r.Out {
+		s.store(tup, &tup.Desc.Fields[i], i)
 	}
-	return v
+	return tup
 }
 
 // store writes part i into field f of record rec, which holds it as the

@@ -25,10 +25,9 @@ import (
 // A destination that keeps the answer whole (a Maybe or a Result kept as
 // its record, a tuple kept whole) gets the record built from the parts
 // (hostadapt.Regs.Answer), as the adapter over boxed values builds it, so
-// its operands still cross unboxed. A fused crossing whose payload is a
-// tuple runs the adapter over boxed values. So does a debug or profiling
-// machine's crossing, through hookedCallHost with boxed operands, which it
-// records. A table WithHostLookup answers has no register forms, and
+// its operands still cross unboxed. A debug or profiling machine's
+// crossing runs the adapter over boxed values, through hookedCallHost,
+// which records them. A table WithHostLookup answers has no register forms, and
 // neither does a host's own table unless internal/hostgen generated it: an
 // embedder's adapters (vmhost.WithHosts) are called over boxed values as
 // they always are.
@@ -44,8 +43,8 @@ func (cp *compiler) bindRegs(h *hostCall, fused bool) bool {
 // regsAt is the register form a crossing to name with operands args and
 // destination dst runs through, or nil for one that runs its adapter boxed,
 // and whether dst keeps the answer whole. fused says the destination is a
-// fused Maybe or Result, which takes a carrying form's payload of one
-// part. A tuple's components go straight into a split destination whose
+// fused Maybe or Result, which takes a carrying form's payload: its one
+// part, or a tuple's parts into its payload's (hostMaybe). A tuple's components go straight into a split destination whose
 // registers hold them; any other destination keeps the whole answer,
 // built from the parts.
 func (cp *compiler) regsAt(name string, args []ir.Temp, dst ir.Temp, fused bool) (*hostadapt.Regs, bool) {
@@ -54,7 +53,7 @@ func (cp *compiler) regsAt(name string, args []ir.Temp, dst ir.Temp, fused bool)
 		return nil, false
 	}
 	if fused {
-		if !r.Carries || len(r.Out) > 1 {
+		if !r.Carries {
 			return nil, false
 		}
 		return r, false

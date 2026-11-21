@@ -388,9 +388,15 @@ func (fr *frame) write(t ir.Temp, v any) {
 	if t == ir.NoTemp || int(t) >= len(c.locs) {
 		return
 	}
-	if c.packed != nil && c.packed[t].kind == packTuple {
-		fr.unpack(t, v)
-		return
+	if c.packed != nil {
+		switch c.packed[t].kind {
+		case packTuple:
+			fr.unpack(t, v)
+			return
+		case packMaybe:
+			fr.takeApart(t, int(c.packed[t].tag), v)
+			return
+		}
 	}
 	l := c.locs[t]
 	switch l.bank() {
@@ -635,7 +641,9 @@ const retParts bank = 4
 // setRetParts records the split tuple p of fr's window as the last return,
 // its components copied into the stack's scratch, so a caller that keeps
 // the tuple split itself takes them with no record between (deliver), and
-// any other reader gets the record built (ret).
+// any other reader gets the record built (ret). A tuple the function
+// returns as the payload of its Some or Ok (p.wrap) is that Some or Ok,
+// which a caller that keeps the Maybe fused takes the same way.
 func (s *regStack) setRetParts(fr *frame, p *packedTemp) {
 	n := len(p.parts)
 	if cap(s.rpw) < n {
@@ -679,6 +687,10 @@ func (s *regStack) ret() any {
 				vals[i] = boxNone(p.types[i])
 			}
 		}
+		if p.wrap != nil {
+			// The Some's or Ok's tag is 0 in both.
+			return p.wrap.MakeVariant(0, p.desc.Make(vals...))
+		}
 		return p.desc.Make(vals...)
 	case bankW:
 		var big any
@@ -700,7 +712,7 @@ func (fr *frame) deliver(t ir.Temp) {
 	if t == ir.NoTemp || int(t) >= len(c.locs) {
 		return
 	}
-	if c.packed != nil && c.packed[t].kind == packTuple {
+	if c.packed != nil && c.packed[t].kind != packNone {
 		fr.deliverParts(t)
 		return
 	}
@@ -1759,8 +1771,14 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			stk.rcls, stk.rty = bankNone, nil
 			return m.finish(fr, nil)
 		case opRetP:
-			// A tuple the function kept split, returned in parts.
-			stk.setRetParts(fr, &c.packed[d])
+			// A tuple the function kept split, returned in parts, or a
+			// return slot holding a Some or an Ok of one in parts
+			// (wrapReturns), or any other value boxed when its tag is clear.
+			if p := &c.packed[d]; p.kind == packMaybe && w[p.tag] == 0 {
+				stk.setRet(r[c.locs[d].reg()])
+			} else {
+				stk.setRetParts(fr, p)
+			}
 			return m.finish(fr, nil)
 		case opRetCtl:
 			t := c.ctls[d]
@@ -1886,6 +1904,12 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 				p := &c.packed[code[pc+1]]
 				src, l := p.payload, c.locs[d]
 				switch {
+				case p.parts != nil:
+					// A tuple payload: its components moved into a split
+					// tuple's registers, or built for any other reader.
+					if !fr.moveParts(ir.Temp(d), p) {
+						fr.write(ir.Temp(d), fr.boxParts(p))
+					}
 				case src.bank() == bankW && l.bank() == bankW:
 					stk.setWord(fr.wb+l.reg(), w[src.reg()], stk.b[fr.wb+src.reg()])
 				case src.bank() == bankS && l.bank() == bankS:

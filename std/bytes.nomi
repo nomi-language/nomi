@@ -462,12 +462,7 @@ impl Bytes
     //! assert Bytes.uvarint_at(data, 2) == Some((7, 3))
     //! assert Bytes.uvarint_at(Bytes.from_list([0x80]), 0) == None
     //
-    pub fn uvarint_at(data: Bytes, index: Int) -> Maybe<(NonNegativeInt, NonNegativeInt)>
-        (value, next) = uvarint_raw(data, index)
-        if next < 0 then return None
-
-        Some((value, next))
-    end
+    pub host fn uvarint_at(data: Bytes, index: Int) -> Maybe<(NonNegativeInt, NonNegativeInt)>
 
     /// The zigzag varint starting at `index`, and the index after it: an
     /// unsigned varint (`Bytes.uvarint_at`) whose 0, 1, 2, 3 stand for 0,
@@ -475,12 +470,7 @@ impl Bytes
     //! assert Bytes.varint_at(Bytes.from_list([0x03]), 0) == Some((-2, 1))
     //! assert Bytes.varint_at(Bytes.from_list([0x04]), 0) == Some((2, 1))
     //
-    pub fn varint_at(data: Bytes, index: Int) -> Maybe<(Int, NonNegativeInt)>
-        (value, next) = varint_raw(data, index)
-        if next < 0 then return None
-
-        Some((value, next))
-    end
+    pub host fn varint_at(data: Bytes, index: Int) -> Maybe<(Int, NonNegativeInt)>
 end
 
 /// `Bytes.index_of` from a clamped index.
@@ -488,13 +478,6 @@ host fn index_of_from(data: Bytes, needle: Bytes, from: Int) -> Maybe<NonNegativ
 
 /// `Bytes.index_of_byte` from a clamped index.
 host fn index_of_byte_from(data: Bytes, b: Byte, from: Int) -> Maybe<NonNegativeInt>
-
-/// `Bytes.uvarint_at`'s value and the index after it, or -1 for the index
-/// when the buffer ends first.
-host fn uvarint_raw(data: Bytes, index: Int) -> (NonNegativeInt, Int)
-
-/// `Bytes.varint_at`'s value and the index after it, or -1 for the index.
-host fn varint_raw(data: Bytes, index: Int) -> (Int, Int)
 
 impl Iter for Bytes
     /// Pushes each byte to `yield`, stopping when it returns False.

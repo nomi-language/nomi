@@ -8,7 +8,11 @@
 // projection rules are these: a Go
 // multiple return is a tuple, a trailing `error` wraps the rest in
 // `Result<_, String>`, `*T` is `Maybe<T>`, a Go struct is the Nomi struct the
-// declaration names, and a registered host type is an opaque handle.
+// declaration names, and a registered host type is an opaque handle. A std
+// row's Go function, linked into the generator, may also answer a tuple as
+// an anonymous struct of fields F0, F1, ..., as an rt.Maybe's payload
+// (`rt.Maybe[struct{ F0 rt.Int; F1 int64 }]` is `Maybe<(Int, Int)>`), which
+// is how internal/irbuild reads an rt signature's tuple.
 //
 // Every binding of at most MaxSlots operands, whose answer has at most
 // MaxSlots parts, is generated as its register form (RegFunc) instead: the

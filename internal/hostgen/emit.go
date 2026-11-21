@@ -76,6 +76,11 @@ type Generator struct {
 	// prefix names the file's top-level declarations, so a fragment can be
 	// emitted into a file that declares its own.
 	prefix string
+	// linked says the binding being added is a linked function value's
+	// (Binding.Fn, the stdlib), which may answer a tuple as an anonymous Go
+	// struct (tupleStruct). A project's binding answers one as several Go
+	// results.
+	linked bool
 }
 
 type descField struct {
@@ -313,6 +318,7 @@ func (g *Generator) decls() []byte {
 // keeps that form alone, and its adapter is the form over boxed values
 // (hostadapt.Regs.Func).
 func (g *Generator) adapter(b Binding) (string, *regRow, error) {
+	g.linked = b.Go == nil
 	name := g.fresh("fn")
 	restore := g.snapshot()
 	c, boxed, err := g.boxed(b, name)
@@ -600,6 +606,13 @@ func (g *Generator) regAdapter(c regCall) (*regRow, error) {
 		}
 		fmt.Fprintf(&w, "\tif r0.Tag != %s {\n\t\trec, err := b.%s(r0)\n\t\tif err != nil {\n\t\t\treturn false, hostadapt.Returned(%q, err)\n\t\t}\n\t\ts.R[0] = rec\n\t\treturn false, nil\n\t}\n", tag, whole, c.shown)
 		payload, vals, exprs, carries = c.want.Elems[0], []Type{args[0]}, []string{"r0." + field}, true
+		if g.tupleStruct(payload, args[0]) {
+			// A tuple payload answers its components, a part each.
+			vals, exprs = make([]Type, len(payload.Elems)), make([]string, len(payload.Elems))
+			for i := range vals {
+				vals[i], exprs[i] = args[0].Field(i).Type, fmt.Sprintf("r0.%s.F%d", field, i)
+			}
+		}
 	}
 	// parts are the payload's shapes, one per Go result that makes it.
 	var parts []*Shape
@@ -1235,6 +1248,19 @@ func (g *Generator) out(s *Shape, t Type) (string, error) {
 		}
 	case s.Kind == SUnit:
 		w.WriteString("\treturn rt.Unit{}, nil\n")
+	case g.tupleStruct(s, t):
+		slots := make([]rt.SlotType, len(s.Elems))
+		for i, e := range s.Elems {
+			slots[i] = e.Slot()
+		}
+		fmt.Fprintf(&w, "\ttup := b.%s.New()\n", g.tupleDesc(slots))
+		offsets := layoutOffsets(slots)
+		for i, e := range s.Elems {
+			if err := g.store(&w, "tup", offsets[i], e, t.Field(i).Type, fmt.Sprintf("v.F%d", i), false, fmt.Sprintf("fmt.Errorf(\"item %d: %%w\", err)", i)); err != nil {
+				return "", fmt.Errorf("tuple item %d: %w", i, err)
+			}
+		}
+		w.WriteString("\treturn tup, nil\n")
 	case isRtGeneric(t, "Maybe", "Result", "List", "Map"):
 		if err := g.outRtGeneric(&w, s, t); err != nil {
 			return "", err
@@ -1805,6 +1831,22 @@ func sameFields(s *Shape, fields map[string]goField) error {
 	return nil
 }
 
+// tupleStruct reports whether Go type t is how a linked binding answers
+// tuple shape s: an anonymous struct whose fields are F0, F1, ... in order,
+// one per component, which is how internal/irbuild reads an rt signature's
+// tuple too (tupleKindOfGoType).
+func (g *Generator) tupleStruct(s *Shape, t Type) bool {
+	if !g.linked || s.Kind != STuple || t.Kind() != reflect.Struct || t.Name() != "" || t.NumField() != len(s.Elems) {
+		return false
+	}
+	for i := range t.NumField() {
+		if t.Field(i).Name != fmt.Sprintf("F%d", i) {
+			return false
+		}
+	}
+	return true
+}
+
 // typ spells a Go type in the generated file, importing its package.
 func (g *Generator) typ(t Type) (string, error) {
 	if base, args, ok := rtGenericArgs(t); ok {
@@ -1867,6 +1909,18 @@ func (g *Generator) typ(t Type) (string, error) {
 			sig += " (" + strings.Join(out, ", ") + ")"
 		}
 		return sig, nil
+	case reflect.Struct:
+		// An anonymous struct: a linked binding's tuple (tupleStruct).
+		fields := make([]string, t.NumField())
+		for i := range t.NumField() {
+			f := t.Field(i)
+			s, err := g.typ(f.Type)
+			if err != nil {
+				return "", err
+			}
+			fields[i] = f.Name + " " + s
+		}
+		return "struct{ " + strings.Join(fields, "; ") + " }", nil
 	case reflect.Interface:
 		if t.NumMethod() == 0 {
 			return "any", nil
