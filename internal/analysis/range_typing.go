@@ -171,7 +171,9 @@ func (c *checker) opRange(op string, left, right ast.Node, fam *numericFamily) (
 //     `minutes` and `hours`: the argument's range times the unit's
 //     nanoseconds;
 //   - `String.length`, `List.length`, `Vector.length`, `Map.size`,
-//     `Set.size` and `Iter.count` of a non-empty subtype: positive.
+//     `Set.size` and `Iter.count` of a value that holds something
+//     (holdsSomething): of a non-empty subtype, a literal that writes an
+//     element, or a read of a binding bound to one: positive.
 //
 // The type a function is called on is the std type its qualifier names
 // (qualifierOf), however it is written: `Dur.abs(d)` under `import
@@ -305,7 +307,7 @@ func (c *checker) callRange(call *ast.Call, piped ast.Node, fam *numericFamily, 
 			r = quotient(fam, a, pointRange(new(big.Rat).SetInt(unit)), false)
 		}
 	case fam == intFamily && len(args) == 1 && nonEmptyCounts[owner] == name:
-		if !nonEmptyByType(c.fa.ExprTypes[args[0]]) {
+		if !c.holdsSomething(args[0]) {
 			return numRange{}, false
 		}
 		r = numRange{known: true, lo: closedBound(big.NewRat(1, 1)), hi: infBound(), nonZero: true}

@@ -38,12 +38,14 @@ func TestHover_NarrowedBinding(t *testing.T) {
 // shows the subtype its value proves, as `once k = 60 * 60` shows
 // PositiveInt (spec §4 *Value ranges*).
 func TestHover_NonEmptyBinding(t *testing.T) {
-	const decls = "once words = [\"a\"]\nonce k = 60 * 60\nfn first(xs: NonEmptyList<String>) -> String\n  NonEmptyList.first(xs)\nend\n"
+	const decls = "once words = [\"a\"]\nonce k = 60 * 60\nonce title = \"nomi\"\nfn first(xs: NonEmptyList<String>) -> String\n  NonEmptyList.first(xs)\nend\n"
 	for _, tc := range []struct{ name, src, want, not string }{
 		{"a local list", "fn f() -> Int\n  local = [\"b\"]\n  _ = first(local)\n  List.length(▮local)\nend\n", "List<String>", "NonEmptyList"},
 		{"a local number", "fn f() -> Int\n  n = 3\n  ▮n + 1\nend\n", "Int", "PositiveInt"},
 		{"a once list", "fn f() -> Int\n  List.length(▮words)\nend\n", "NonEmptyList<String>", ""},
 		{"a once number", "fn f() -> Int\n  ▮k + 1\nend\n", "PositiveInt", ""},
+		{"a local string", "fn f() -> Int\n  local = \"b\"\n  String.length(▮local)\nend\n", "String", "NonEmptyString"},
+		{"a once string", "fn f() -> Int\n  String.length(▮title)\nend\n", "NonEmptyString", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src, pos := hoverMarkerPosition(t, decls+tc.src)

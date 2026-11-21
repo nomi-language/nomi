@@ -1351,11 +1351,13 @@
 // holds wherever it is read, with no fixed point for loops or recursion;
 // nothing relates two bindings. An unannotated `once` takes the subtype
 // its value's range proves as its type (onceRangeType). The same three
-// carry a List's, Vector's, Set's or Map's holding something, which one
-// function answers of an expression (holdsSomething: a non-empty type, a
-// literal that holds something, a read of a binding that does, and a
-// block's tail or every finishing branch of an `if` or `case`, through
-// valueBranches and finishingBranches, which exprRange shares): bindRange
+// carry a List's, Vector's, Set's, Map's or String's holding something,
+// which one function answers of an expression (holdsSomething: a
+// non-empty type, a literal that holds something, a string literal with
+// any text among them, a read of a binding that does, and a block's tail
+// or every finishing branch of an `if` or `case`, through valueBranches
+// and finishingBranches, which exprRange shares, and callRange asks of a
+// length's or size's argument): bindRange
 // keeps it for a binding with no type written as a nonEmpty fact in
 // checker.symRanges, provenRefinement converts a value that holds
 // something where its std non-empty subtype is expected (provenNonEmpty),

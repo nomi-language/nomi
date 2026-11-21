@@ -28,10 +28,10 @@ import (
 // nothing of `i`. Bindings are immutable, so a binding's range holds
 // everywhere it is read and no loop or recursion needs a fixed point.
 //
-// A binding of a List, Vector, Set or Map keeps, the same way, whether its
-// value holds something (holdsSomething), and converts where the std
-// non-empty subtype is expected (provenNonEmpty); a `once` takes that
-// subtype as its type (onceRangeType).
+// A binding of a List, Vector, Set, Map or String keeps, the same way,
+// whether its value holds something (holdsSomething), and converts where
+// the std non-empty subtype is expected (provenNonEmpty); a `once` takes
+// that subtype as its type (onceRangeType).
 //
 // A Float's range holds only of a value that is no NaN: a Float of no
 // known range may be NaN, and only `+` of two non-negative values and
@@ -797,8 +797,8 @@ func (c *checker) finishingBranches(branches []ast.Node) ([]ast.Node, bool) {
 }
 
 // famRange is what a value proves: a range and the numeric family it is
-// of, or, with fam nil, that a List, Vector, Set or Map holds something
-// (nonEmpty; holdsSomething).
+// of, or, with fam nil, that a List, Vector, Set, Map or String holds
+// something (nonEmpty; holdsSomething).
 type famRange struct {
 	fam      *numericFamily
 	r        numRange
@@ -824,11 +824,11 @@ func (c *checker) bindingRange(sym *Symbol, fam *numericFamily) numRange {
 
 // bindRange gives sym, bound to value with no type written, what value
 // proves: its range, so `k = 60 * 60` holds 3600 wherever k is read, or,
-// for a List, Vector, Set or Map, that it holds something
+// for a List, Vector, Set, Map or String, that it holds something
 // (holdsSomething), so `names = ["a"]` passes where a NonEmptyList is
-// expected. A binding is immutable, so the fact holds wherever it is in
-// scope. An annotated binding holds what its type states, as a parameter
-// does.
+// expected and `name = "Ada"` where a NonEmptyString is. A binding is
+// immutable, so the fact holds wherever it is in scope. An annotated
+// binding holds what its type states, as a parameter does.
 func (c *checker) bindRange(sym *Symbol, value ast.Node) {
 	fact := famRange{fam: familyOfBase(RefinementBase(sym.Type))}
 	switch {
@@ -837,7 +837,7 @@ func (c *checker) bindRange(sym *Symbol, value ast.Node) {
 		if !fact.r.known {
 			return
 		}
-	case c.holdsSomething(value) && c.nonEmptyCollectionOf(sym.Type) != nil:
+	case c.holdsSomething(value) && c.nonEmptySubtypeOf(sym.Type) != nil:
 		fact.nonEmpty = true
 	default:
 		return
@@ -850,14 +850,15 @@ func (c *checker) bindRange(sym *Symbol, value ast.Node) {
 
 // onceRangeType is the type of a `once` bound to value, checked as ty:
 // the narrowest std numeric subtype value's range proves, the literals'
-// included, when it is below ty, and for a List, Vector, Set or Map whose
-// value holds something (holdsSomething), its std non-empty subtype:
-// `once words = ["a"]` is a NonEmptyList<String>.
+// included, when it is below ty, and for a List, Vector, Set, Map or
+// String whose value holds something (holdsSomething), its std non-empty
+// subtype: `once words = ["a"]` is a NonEmptyList<String>, and `once name
+// = "Ada"` a NonEmptyString.
 func (c *checker) onceRangeType(value ast.Node, ty Type) Type {
 	fam := familyOfBase(RefinementBase(ty))
 	if fam == nil {
 		if c.holdsSomething(value) {
-			if ne := c.nonEmptyCollectionOf(ty); ne != nil {
+			if ne := c.nonEmptySubtypeOf(ty); ne != nil {
 				return ne
 			}
 		}
@@ -870,14 +871,14 @@ func (c *checker) onceRangeType(value ast.Node, ty Type) Type {
 
 // provenRefinement is want when n, checked as have, is of want's family
 // and its range proves want's rules (provableTarget, within), or the std
-// non-empty collection subtype want names when n holds something
-// (provenNonEmpty): the value converts to it with nothing run, since a
-// subtype is its base at run time. Nil otherwise.
+// non-empty subtype want names when n holds something (provenNonEmpty):
+// the value converts to it with nothing run, since a subtype is its base
+// at run time. Nil otherwise.
 func (c *checker) provenRefinement(n ast.Node, have, want Type) Type {
 	if have == nil || want == nil || refinementOf(want) == nil {
 		return nil
 	}
-	if isStdNonEmptyCollection(refinementOf(want)) {
+	if isStdNonEmpty(refinementOf(want)) {
 		return c.provenNonEmpty(n, have, want)
 	}
 	fam := familyOfBase(RefinementBase(want))
@@ -897,15 +898,17 @@ func (c *checker) provenRefinement(n ast.Node, have, want Type) Type {
 	return want
 }
 
-// provenNonEmpty is the std non-empty subtype of have, a List, Vector, Set
-// or Map, at have's type arguments, when that subtype is want's and n's
-// value holds something (holdsSomething): with `names = ["a"]`, `names`
-// passes where a NonEmptyList<String> is expected, and where a generic
-// call's NonEmptyList<T> is, which it solves. The value then meets want
-// as a `once` of the subtype does, its type arguments converting or not
-// as theirs do (a List<Circle> as a NonEmptyList<Shape>). Nil otherwise.
+// provenNonEmpty is the std non-empty subtype of have, a List, Vector,
+// Set, Map or String, at have's type arguments, when that subtype is
+// want's and n's value holds something (holdsSomething): with `names =
+// ["a"]`, `names` passes where a NonEmptyList<String> is expected, and
+// where a generic call's NonEmptyList<T> is, which it solves; `"a${x}"`
+// and a binding of it pass where a NonEmptyString is. The value then
+// meets want as a `once` of the subtype does, its type arguments
+// converting or not as theirs do (a List<Circle> as a
+// NonEmptyList<Shape>). Nil otherwise.
 func (c *checker) provenNonEmpty(n ast.Node, have, want Type) Type {
-	proven := c.nonEmptyCollectionOf(have)
+	proven := c.nonEmptySubtypeOf(have)
 	if proven == nil {
 		return nil
 	}
