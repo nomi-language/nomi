@@ -891,8 +891,12 @@ func (bl *irScalarBuilder) implItemPlan(t *ast.Call, args irQualArgs, only *impl
 // Every route that plans an interface call goes through here, so `io.print(p)`
 // and `"${p}"` reach the impl the written `Display.to_string(p)` reaches.
 func (bl *irScalarBuilder) siblingReceiverPlan(t *ast.Call, args irQualArgs, owner, key, method string) *irQualPlan {
-	// kindInvalid: lookup — the owner names no type, so it is an interface whose receiver another file may declare.
-	if !args.ok || len(args.kinds) == 0 || bl.g.qualifierKind(owner) != kindInvalid {
+	if !args.ok || len(args.kinds) == 0 {
+		return nil
+	}
+	if q := bl.g.routeCallee(t).RouteOwner(); q.Kind == analysis.QualType || q.Kind == analysis.QualTypeParam {
+		// A call qualified with a type is that type's routes'; this one is
+		// for an interface whose receiver another file may declare.
 		return nil
 	}
 	if _, undeclared := undeclaredRecvOwner(args.kinds[0]); undeclared && bl.g.stdModule == "" {

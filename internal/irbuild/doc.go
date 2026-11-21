@@ -1537,10 +1537,11 @@
 // where `Hours` is a function of `Day` beside a namespaced `Day.Hours`, is
 // the function's call.
 //
-// What still resolves a written name: the owner of a type-qualified call
-// (`qualifierKind`), and the owner a respelled copy of a call is written
-// with, which is a container's base or an interface's name, never a
-// declared type's or a scalar's. Why a written type has
+// What still resolves a written name: whether this file's tables reach
+// the declaration a type-qualified call's owner names by its spelling
+// (`qualOwner`, `stdNameTaken`), and the owner a respelled copy of a call
+// is written with, which is a container's base or an interface's name,
+// never a declared type's or a scalar's. Why a written type has
 // no kind is named from the type the checker recorded for it, the record
 // typeOf reads (sigreason.go's refusal walk). An impl block's receiver is
 // the type the checker recorded for it: the template it names
@@ -1879,13 +1880,11 @@
 // instance, an operator's its record's, a field's its declaration's. None
 // is chosen by the builder: `verifyExprKind` holds each one with a record
 // to that record, with no exception, and the census counts the ones with
-// none. Three places still give an operand a kind from another operand
+// none. Two places still give an operand a kind from another operand
 // rather than its own record: an equality's bare prelude variant beside a
 // typed operand takes that operand's (`x == None`, `None == x`,
-// `bareEqualityOperands`), so does a prelude constructor call there
-// (`x == Maybe.Some(v)`, `preludeCallWant`), and a type-qualified call's
-// owner takes the kind its spelling names (`qualifierKind`: `Int.parse`,
-// `T.method` in an instance).
+// `bareEqualityOperands`), and so does a prelude constructor call there
+// (`x == Maybe.Some(v)`, `preludeCallWant`).
 //
 // `convertTo` converts a value of one kind to the representation a
 // position of another kind holds: a value of Infallible retyped
