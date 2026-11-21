@@ -40,8 +40,7 @@ start with [First Steps](/learn/values/).
 Nomi is very early. This site is the main place to try the language while the
 design is still being worked out. Expressions, types, pattern matching,
 imports, interfaces, derives, tests, collections and control flow are the most
-used and tested parts. Concurrency, calling Go, and module management are
-newer.
+used and tested parts. Concurrency and module management are newer.
 :::
 
 ## Running Nomi
@@ -86,9 +85,9 @@ tooling, and dependencies. The language itself is different from Go.
   manifest, `nomi.toml`, and it is versioned and used as one unit. Inside a
   module, you import a file, and `pub` controls what other files can see.
   There are no packages.
-- Nomi can [call Go code](/calling-go/) when you need a library the
-  standard library doesn't have. You don't need Go installed: Nomi's own
-  libraries that wrap Go come prebuilt, and for your own Go code `nomi`
-  uses the `go` on your `PATH` or downloads the release it was built with.
+- A Nomi program reaches Go through the standard library, which is built
+  on Go's. A library that needs native code, such as the
+  [SQLite driver](/databases/), carries it as WebAssembly and runs it
+  through [std::wasm](/reference/wasm/). You don't need Go installed.
 
 The tour starts with [Bindings & Expressions](/bindings-and-expressions/).

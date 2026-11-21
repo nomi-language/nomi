@@ -17,11 +17,9 @@
 // tour (no server). The stdlib is //go:embed'd into the binary, so
 // `import std::io` and friends work in the browser with no filesystem.
 //
-//	GOWORK=$PWD/internal/tourgo/tour.work GOOS=js GOARCH=wasm go build -o nomi.wasm ./cmd/nomi-wasm
+//	GOOS=js GOARCH=wasm go build -o nomi.wasm ./cmd/nomi-wasm
 //
-// The workspace adds the tour modules under lib/ (the sql modules), whose
-// sources internal/tourgo links and the compiler's go.mod does not
-// require; scripts/build-tour-wasm.sh builds it so.
+// scripts/build-tour-wasm.sh builds it so, with the std bundle embedded.
 package main
 
 import (
@@ -84,7 +82,7 @@ func run(this js.Value, args []js.Value) (res any) {
 
 	// Multi-file convention: `// FILE: <name>` markers split the source
 	// into files (an optional `// FILE: nomi.toml` manifest, catalogs,
-	// data files, and with a `go.mod` modules of its own); with no markers
+	// data files, and with a [dependencies] table modules of its own); with no markers
 	// the input is a single-file program named "main" (vmhost.LoadMarked).
 	// The VM runs the block: one front-end pass and one IR lowering serve
 	// both the program and its tests, as `nomi run` and `nomi test` do.
@@ -93,14 +91,7 @@ func run(this js.Value, args []js.Value) (res any) {
 	// (`// FILE: notes.txt`) seed an in-memory file system of its own, which
 	// its std/fs calls reach, so every run starts from the files the block
 	// shows.
-	// Its `go` bindings are answered by the Go this binary links for the
-	// tour's examples (internal/tourgo); one it does not link is an error
-	// at the binding.
-	hosts, err := tourgo.MarkedHosts(src)
-	if err != nil {
-		return failed("", err.Error(), stageCompile)
-	}
-	p, hasTests, err := vmhost.LoadMarked(src, projectDir, vmhost.WithHosts(hosts), vmhost.WithErrorOutput(&buf))
+	p, hasTests, err := vmhost.LoadMarked(src, projectDir, vmhost.WithErrorOutput(&buf))
 	if err != nil {
 		return failed("", err.Error(), stageCompile)
 	}
@@ -151,11 +142,7 @@ func tool(this js.Value, args []js.Value) (res any) {
 	}
 	src := args[0].String()
 	attached := tourgo.Source(src)
-	hosts, err := tourgo.ToolHosts(attached, args[2].String())
-	if err != nil {
-		return failed("", err.Error(), stageCompile)
-	}
-	written, err := vmhost.ToolMarked(attached, projectDir, args[1].String(), args[2].String(), &buf, vmhost.WithHosts(hosts), vmhost.WithErrorOutput(&buf))
+	written, err := vmhost.ToolMarked(attached, projectDir, args[1].String(), args[2].String(), &buf, vmhost.WithErrorOutput(&buf))
 	if err != nil {
 		if vmhost.LoadFailed(err) {
 			return failed("", err.Error(), stageCompile)
@@ -349,10 +336,7 @@ func reachedOf(src string) []vmhost.ReachedCall {
 	if len(reaches) >= maxReaches {
 		clear(reaches)
 	}
-	var calls []vmhost.ReachedCall
-	if hosts, err := tourgo.MarkedHosts(src); err == nil {
-		calls, _ = vmhost.ReachedMarked(src, projectDir, vmhost.WithHosts(hosts))
-	}
+	calls, _ := vmhost.ReachedMarked(src, projectDir)
 	reaches[src] = calls
 	return calls
 }

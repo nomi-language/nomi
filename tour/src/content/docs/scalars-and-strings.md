@@ -237,7 +237,7 @@ Nomi looks at text at four levels:
   that make up text.
 - [`Bytes`](/reference/bytes/#type-bytes) is immutable binary data, and a
   [`Byte`](/reference/bytes/#type-byte) is one byte of it. Use it for UTF-8
-  encoding, file and network data, and Go's `[]byte` when calling Go.
+  encoding, and for file and network data.
 
 Most string functions count graphemes. [`String.length`](/reference/strings/#stringlength),
 [`String.slice`](/reference/strings/#stringslice) and

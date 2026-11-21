@@ -70,7 +70,6 @@ test("a file's language comes from its name", () => {
   assert.equal(fileLanguage("app/nomi.toml"), "toml");
   assert.equal(fileLanguage("messages/en.toml"), "toml");
   assert.equal(fileLanguage("go.mod"), "text");
-  assert.equal(fileLanguage("urltools.go"), "go");
   assert.equal(fileLanguage("data.json"), "json");
   assert.equal(fileLanguage("main.nomi"), "nomi");
 });
