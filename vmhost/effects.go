@@ -781,7 +781,8 @@ type Walk struct {
 // tightestLists is the smallest pair of effects tables under which
 // notAllowedBy allows every call walks reach, beside no module's own
 // table: removing any one name from them, or turning a flag false,
-// refuses a call. Self's Std holds each name a walk from main reaches in
+// refuses a call. An unlisted call (a `dbg`) adds nothing, since every
+// list allows it. Self's Std holds each name a walk from main reaches in
 // the project's own files, and its Go says whether they bind Go there;
 // StdInTests and GoInTests hold what only the tests reach. Deps' lists do
 // the same for the dependencies' files, its Std the ceiling, and its Go
@@ -818,6 +819,7 @@ func tightestLists(walks []Walk, deps, own []string) *Effects {
 		for _, c := range w.Calls {
 			bindsGo := effects.BindsGo(c.Name)
 			switch {
+			case !effects.Listed(c.Name):
 			case c.Module == "" && bindsGo:
 				self.Go = self.Go || !w.Tests
 				self.GoInTests = self.GoInTests || w.Tests
@@ -877,8 +879,12 @@ func (p *Program) declaredLists(calls []EffectCall) map[string]*analysis.SelfEff
 // and its std module, or for a crossing no std module declares, `go:` and
 // the Go import path its declaration's `gopkg` names, read from the
 // declaring file. A crossing whose declaration binds no Go package is an
-// embedder's host function, `host:` and its key.
+// embedder's host function, `host:` and its key. An unlisted call (a
+// `dbg`) is its key alone, which no list names (effects.Listed).
 func (p *Program) effectName(c vm.EffectCall) string {
+	if c.Unlisted {
+		return hostadapt.DisplayName(c.Crossing)
+	}
 	goPath := ""
 	if c.Std == "" {
 		goPath, _ = ffirun.BindingImportPath(p.fileNodes(c.At.File()), c.At.Line())
