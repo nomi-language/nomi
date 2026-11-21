@@ -157,12 +157,13 @@
 //
 // A release runs, tests and builds a project whose Go bindings all belong
 // to first-party lib/ modules without Go (libprebuilt.go says how). `go run
-// ./internal/ffirun/libgen` (GenerateLibMains, over libModules: image)
-// writes the wrapper and runner a project of all of them would build into
-// librunners/nomi-lib and librunners/nomi-vm-lib. librunners/ is a nested
-// module requiring the compiler and those modules by directory, with its
-// generated sources committed. They name each declaring file by module path
-// plus path in it (github.com/nomi-language/nomi/lib/image/image.nomi),
+// ./internal/ffirun/libgen` (GenerateLibMains, over libModules, which is
+// empty: no lib/ module binds Go) writes the wrapper and runner a project
+// of all of them would build into librunners/nomi-lib and
+// librunners/nomi-vm-lib. librunners/ is a nested module requiring the
+// compiler and those modules by directory, with its generated sources
+// committed. They name each declaring file by module path plus path in it
+// (github.com/nomi-language/nomi/lib/<module>/<file>.nomi),
 // never the generating machine's, and the wrapper's entry-scoped keys match
 // a module cache target by that suffix once each @version is dropped (the
 // template's Relocated blocks, nomiWithoutVersions). TestLibModules

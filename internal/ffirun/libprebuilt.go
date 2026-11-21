@@ -68,11 +68,10 @@ const libPrefix = compilerModulePath + "/lib/"
 
 // libModules are the lib/ modules whose Go bindings the prebuilt runners
 // link, by their directory in the repository. A lib/ module with no `go`
-// binding (markdown, the sql modules, jobs/postgres, storage/s3) needs no
-// entry: a project using it alone has no Go bindings.
-var libModules = []string{
-	"lib/image",
-}
+// binding needs no entry: a project using it alone has no Go bindings. No
+// lib/ module binds Go (image and sqlite run their engines as
+// WebAssembly), so the list is empty and the runners link no binding.
+var libModules []string
 
 // LibModules are the module paths of libModules.
 func LibModules() []string {

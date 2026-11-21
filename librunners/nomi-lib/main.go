@@ -14,7 +14,6 @@ import (
 	errors "errors"
 	fmt "fmt"
 	hostadapt "github.com/nomi-language/nomi/hostadapt"
-	goside "github.com/nomi-language/nomi/lib/image/goside"
 	rt "github.com/nomi-language/nomi/rt"
 	nomivmhost "github.com/nomi-language/nomi/vmhost"
 )
@@ -80,30 +79,7 @@ func main() {
 // The Go symbols the project binds, referenced here so the Go compiler checks
 // each one exists (and reports a missing one at its Nomi declaration) whether
 // or not the adapter generator could adapt it.
-var (
-//line github.com/nomi-language/nomi/lib/image/image.nomi:23
-	_ = (*goside.Image)(nil)
-//line github.com/nomi-language/nomi/lib/image/image.nomi:55
-	_ = goside.Crop
-//line github.com/nomi-language/nomi/lib/image/image.nomi:43
-	_ = goside.Decode
-//line github.com/nomi-language/nomi/lib/image/image.nomi:57
-	_ = goside.EncodeJPEG
-//line github.com/nomi-language/nomi/lib/image/image.nomi:59
-	_ = goside.EncodePNG
-//line github.com/nomi-language/nomi/lib/image/image.nomi:53
-	_ = goside.Fill
-//line github.com/nomi-language/nomi/lib/image/image.nomi:51
-	_ = goside.Fit
-//line github.com/nomi-language/nomi/lib/image/image.nomi:49
-	_ = goside.Format
-//line github.com/nomi-language/nomi/lib/image/image.nomi:47
-	_ = goside.Height
-//line github.com/nomi-language/nomi/lib/image/image.nomi:41
-	_ = goside.Probe
-//line github.com/nomi-language/nomi/lib/image/image.nomi:45
-	_ = goside.Width
-)
+var ()
 
 // checkProgramVM, runProgramVM and runTestFileVM are the wrapper's modes: nomi
 // check's, nomi run's and nomi test's. The VM calls the project's bindings
@@ -268,296 +244,32 @@ func runTestFileVM(testPath string, args []string, format nomivmhost.TestFormat)
 var (
 	_ = errors.New
 	_ = fmt.Errorf
+	_ = rt.TupleDesc
 )
-
-var nomiHostSpec_d0 = &hostadapt.DescSpec{Name: "image.Failure", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "kind", Type: rt.SlotInt}, {Name: "message", Type: rt.SlotString}, {Name: "width", Type: rt.SlotInt}, {Name: "height", Type: rt.SlotInt}}}
-
-var nomiHostSpec_d1 = &hostadapt.DescSpec{Name: "image.Info", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "format", Type: rt.SlotString}, {Name: "width", Type: rt.SlotInt}, {Name: "height", Type: rt.SlotInt}, {Name: "failure", Type: rt.SlotRef}}}
 
 // nomiHostBound holds the descriptors the adapters build with, resolved once.
 type nomiHostBound struct {
 	env *hostadapt.Env
-	d0  *rt.TypeDesc
-	d1  *rt.TypeDesc
 }
 
 // nomiHostSpecs lists the descriptor specs the adapters build with, so an engine can
 // link its own descriptors for them before nomiHostBind.
 func nomiHostSpecs() []*hostadapt.DescSpec {
-	return []*hostadapt.DescSpec{
-		nomiHostSpec_d0,
-		nomiHostSpec_d1,
-	}
+	return []*hostadapt.DescSpec{}
 }
 
 // nomiHostNames lists every binding this file adapts, in table order.
 func nomiHostNames() []string {
-	return []string{
-		"image/image.crop_raw",
-		"image/image.decode_raw",
-		"image/image.encode_jpeg_raw",
-		"image/image.encode_png_raw",
-		"image/image.fill_raw",
-		"image/image.fit_raw",
-		"image/image.format_raw",
-		"image/image.height_raw",
-		"image/image.probe_raw",
-		"image/image.width_raw",
-	}
+	return []string{}
 }
 
 // nomiHostBind resolves every descriptor through env and answers the adapters by
 // binding name.
 func nomiHostBind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 	b := &nomiHostBound{env: env}
-	var err error
-	if b.d0, err = env.Desc(nomiHostSpec_d0); err != nil {
-		return nil, err
-	}
-	if b.d1, err = env.Desc(nomiHostSpec_d1); err != nil {
-		return nil, err
-	}
-	funcs := make(map[string]hostadapt.Func, 10)
-	if err := hostadapt.BindRows(env, b, nomiHostRegRows[:], funcs); err != nil {
-		return nil, err
-	}
+	funcs := make(map[string]hostadapt.Func, 0)
+	_ = b
 	return funcs, nil
-}
-
-// nomiHostRegRows lists the register form of each binding that has one; its adapter
-// is that form over boxed values (hostadapt.BindRows).
-var nomiHostRegRows = [...]hostadapt.Row[*nomiHostBound]{
-	{Key: "image/image.crop_raw", Fn: (*nomiHostBound).fn1Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "image/image.decode_raw", Fn: (*nomiHostBound).fn5Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef, rt.SlotRef}},
-	{Key: "image/image.encode_jpeg_raw", Fn: (*nomiHostBound).fn9Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}},
-	{Key: "image/image.encode_png_raw", Fn: (*nomiHostBound).fn10Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBytes}},
-	{Key: "image/image.fill_raw", Fn: (*nomiHostBound).fn11Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "image/image.fit_raw", Fn: (*nomiHostBound).fn13Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "image/image.format_raw", Fn: (*nomiHostBound).fn15Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "image/image.height_raw", Fn: (*nomiHostBound).fn16Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "image/image.probe_raw", Fn: (*nomiHostBound).fn17Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "image/image.width_raw", Fn: (*nomiHostBound).fn21Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
-}
-
-// in2 reads a Handle as Go *goside.Image.
-func (b *nomiHostBound) in2(fr *rt.Frame, v rt.Value) (out *goside.Image, err error) {
-	h, err := hostadapt.Handle(v, "image.Handle")
-	if err != nil {
-		return out, err
-	}
-	p, ok := h.(*goside.Image)
-	if !ok {
-		return out, fmt.Errorf("image.Handle handle holds %T, not *goside.Image", h)
-	}
-	return p, nil
-}
-
-// out3 builds a Handle from Go *goside.Image.
-func (b *nomiHostBound) out3(v *goside.Image) (rt.Value, error) {
-	return rt.HostHandle{TypeName: "image.Handle", Value: v}, nil
-}
-
-// fn1Regs is image/image.crop_raw over slots.
-func (b *nomiHostBound) fn1Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("image/image.crop_raw", &err)
-	a0, err := b.in2(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("image/image.crop_raw", 0, "goside.Crop", "i", err)
-	}
-	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
-	if err != nil {
-		return false, hostadapt.Param("image/image.crop_raw", 1, "goside.Crop", "x", err)
-	}
-	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
-	if err != nil {
-		return false, hostadapt.Param("image/image.crop_raw", 2, "goside.Crop", "y", err)
-	}
-	a3, err := hostadapt.SlotSigned[int64](s, 3, "int64")
-	if err != nil {
-		return false, hostadapt.Param("image/image.crop_raw", 3, "goside.Crop", "w", err)
-	}
-	a4, err := hostadapt.SlotSigned[int64](s, 4, "int64")
-	if err != nil {
-		return false, hostadapt.Param("image/image.crop_raw", 4, "goside.Crop", "h", err)
-	}
-	r0 := goside.Crop(a0, a1, a2, a3, a4)
-	w4, err := b.out3(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Crop", err)
-	}
-	s.R[0] = w4
-	return true, nil
-}
-
-// out7 builds a Failure from Go goside.Failure.
-func (b *nomiHostBound) out7(v goside.Failure) (rt.Value, error) {
-	r := b.d0.New()
-	r.SetIntSlot(0, rt.Value(int64(v.Kind)))
-	r.S[0] = string(v.Message)
-	r.SetIntSlot(1, rt.Value(int64(v.Width)))
-	r.SetIntSlot(2, rt.Value(int64(v.Height)))
-	return r, nil
-}
-
-// fn5Regs is image/image.decode_raw over slots.
-func (b *nomiHostBound) fn5Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("image/image.decode_raw", &err)
-	a0 := []uint8(rt.Bytes(s.S[0]))
-	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
-	if err != nil {
-		return false, hostadapt.Param("image/image.decode_raw", 1, "goside.Decode", "maxPixels", err)
-	}
-	r0, r1 := goside.Decode(a0, a1)
-	w6, err := b.out3(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Decode", fmt.Errorf("%s: marshaling return 0: %w", "image/image.decode_raw", err))
-	}
-	s.R[0] = w6
-	w8, err := b.out7(r1)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Decode", fmt.Errorf("%s: marshaling return 1: %w", "image/image.decode_raw", err))
-	}
-	s.R[1] = w8
-	return true, nil
-}
-
-// fn9Regs is image/image.encode_jpeg_raw over slots.
-func (b *nomiHostBound) fn9Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("image/image.encode_jpeg_raw", &err)
-	a0, err := b.in2(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("image/image.encode_jpeg_raw", 0, "goside.EncodeJPEG", "i", err)
-	}
-	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
-	if err != nil {
-		return false, hostadapt.Param("image/image.encode_jpeg_raw", 1, "goside.EncodeJPEG", "quality", err)
-	}
-	r0 := goside.EncodeJPEG(a0, a1)
-	s.S[0] = string(rt.Bytes(r0))
-	return true, nil
-}
-
-// fn10Regs is image/image.encode_png_raw over slots.
-func (b *nomiHostBound) fn10Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("image/image.encode_png_raw", &err)
-	a0, err := b.in2(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("image/image.encode_png_raw", 0, "goside.EncodePNG", "i", err)
-	}
-	r0 := goside.EncodePNG(a0)
-	s.S[0] = string(rt.Bytes(r0))
-	return true, nil
-}
-
-// fn11Regs is image/image.fill_raw over slots.
-func (b *nomiHostBound) fn11Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("image/image.fill_raw", &err)
-	a0, err := b.in2(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("image/image.fill_raw", 0, "goside.Fill", "i", err)
-	}
-	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
-	if err != nil {
-		return false, hostadapt.Param("image/image.fill_raw", 1, "goside.Fill", "w", err)
-	}
-	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
-	if err != nil {
-		return false, hostadapt.Param("image/image.fill_raw", 2, "goside.Fill", "h", err)
-	}
-	r0 := goside.Fill(a0, a1, a2)
-	w12, err := b.out3(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Fill", err)
-	}
-	s.R[0] = w12
-	return true, nil
-}
-
-// fn13Regs is image/image.fit_raw over slots.
-func (b *nomiHostBound) fn13Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("image/image.fit_raw", &err)
-	a0, err := b.in2(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("image/image.fit_raw", 0, "goside.Fit", "i", err)
-	}
-	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
-	if err != nil {
-		return false, hostadapt.Param("image/image.fit_raw", 1, "goside.Fit", "maxW", err)
-	}
-	a2, err := hostadapt.SlotSigned[int64](s, 2, "int64")
-	if err != nil {
-		return false, hostadapt.Param("image/image.fit_raw", 2, "goside.Fit", "maxH", err)
-	}
-	r0 := goside.Fit(a0, a1, a2)
-	w14, err := b.out3(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Fit", err)
-	}
-	s.R[0] = w14
-	return true, nil
-}
-
-// fn15Regs is image/image.format_raw over slots.
-func (b *nomiHostBound) fn15Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("image/image.format_raw", &err)
-	a0, err := b.in2(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("image/image.format_raw", 0, "goside.Format", "i", err)
-	}
-	r0 := goside.Format(a0)
-	s.S[0] = string(r0)
-	return true, nil
-}
-
-// fn16Regs is image/image.height_raw over slots.
-func (b *nomiHostBound) fn16Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("image/image.height_raw", &err)
-	a0, err := b.in2(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("image/image.height_raw", 0, "goside.Height", "i", err)
-	}
-	r0 := goside.Height(a0)
-	s.SetInt64(0, int64(r0))
-	return true, nil
-}
-
-// out18 builds a Info from Go goside.Info.
-func (b *nomiHostBound) out18(v goside.Info) (rt.Value, error) {
-	r := b.d1.New()
-	r.S[0] = string(v.Format)
-	r.SetIntSlot(0, rt.Value(int64(v.Width)))
-	r.SetIntSlot(1, rt.Value(int64(v.Height)))
-	w19, err := b.out7(v.Failure)
-	if err != nil {
-		return nil, fmt.Errorf("field %q: %w", "failure", err)
-	}
-	r.R[0] = w19
-	return r, nil
-}
-
-// fn17Regs is image/image.probe_raw over slots.
-func (b *nomiHostBound) fn17Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("image/image.probe_raw", &err)
-	a0 := []uint8(rt.Bytes(s.S[0]))
-	r0 := goside.Probe(a0)
-	w20, err := b.out18(r0)
-	if err != nil {
-		return false, hostadapt.Returned("goside.Probe", err)
-	}
-	s.R[0] = w20
-	return true, nil
-}
-
-// fn21Regs is image/image.width_raw over slots.
-func (b *nomiHostBound) fn21Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("image/image.width_raw", &err)
-	a0, err := b.in2(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("image/image.width_raw", 0, "goside.Width", "i", err)
-	}
-	r0 := goside.Width(a0)
-	s.SetInt64(0, int64(r0))
-	return true, nil
 }
 
 // nomiHostTable is the VM host table of this wrapper's bindings: the
@@ -569,149 +281,6 @@ func nomiHostTable(targetPath string) func(*hostadapt.Env) (map[string]hostadapt
 		if err != nil {
 			return nil, err
 		}
-		if f, ok := funcs["image/image.crop_raw"]; ok {
-			if k := nomiExternKey(targetPath, "image/image.crop_raw", "crop_raw", "github.com/nomi-language/nomi/lib/image/image.nomi"); k != "image/image.crop_raw" {
-				delete(funcs, "image/image.crop_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["image/image.decode_raw"]; ok {
-			if k := nomiExternKey(targetPath, "image/image.decode_raw", "decode_raw", "github.com/nomi-language/nomi/lib/image/image.nomi"); k != "image/image.decode_raw" {
-				delete(funcs, "image/image.decode_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["image/image.encode_jpeg_raw"]; ok {
-			if k := nomiExternKey(targetPath, "image/image.encode_jpeg_raw", "encode_jpeg_raw", "github.com/nomi-language/nomi/lib/image/image.nomi"); k != "image/image.encode_jpeg_raw" {
-				delete(funcs, "image/image.encode_jpeg_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["image/image.encode_png_raw"]; ok {
-			if k := nomiExternKey(targetPath, "image/image.encode_png_raw", "encode_png_raw", "github.com/nomi-language/nomi/lib/image/image.nomi"); k != "image/image.encode_png_raw" {
-				delete(funcs, "image/image.encode_png_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["image/image.fill_raw"]; ok {
-			if k := nomiExternKey(targetPath, "image/image.fill_raw", "fill_raw", "github.com/nomi-language/nomi/lib/image/image.nomi"); k != "image/image.fill_raw" {
-				delete(funcs, "image/image.fill_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["image/image.fit_raw"]; ok {
-			if k := nomiExternKey(targetPath, "image/image.fit_raw", "fit_raw", "github.com/nomi-language/nomi/lib/image/image.nomi"); k != "image/image.fit_raw" {
-				delete(funcs, "image/image.fit_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["image/image.format_raw"]; ok {
-			if k := nomiExternKey(targetPath, "image/image.format_raw", "format_raw", "github.com/nomi-language/nomi/lib/image/image.nomi"); k != "image/image.format_raw" {
-				delete(funcs, "image/image.format_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["image/image.height_raw"]; ok {
-			if k := nomiExternKey(targetPath, "image/image.height_raw", "height_raw", "github.com/nomi-language/nomi/lib/image/image.nomi"); k != "image/image.height_raw" {
-				delete(funcs, "image/image.height_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["image/image.probe_raw"]; ok {
-			if k := nomiExternKey(targetPath, "image/image.probe_raw", "probe_raw", "github.com/nomi-language/nomi/lib/image/image.nomi"); k != "image/image.probe_raw" {
-				delete(funcs, "image/image.probe_raw")
-				funcs[k] = f
-			}
-		}
-		if f, ok := funcs["image/image.width_raw"]; ok {
-			if k := nomiExternKey(targetPath, "image/image.width_raw", "width_raw", "github.com/nomi-language/nomi/lib/image/image.nomi"); k != "image/image.width_raw" {
-				delete(funcs, "image/image.width_raw")
-				funcs[k] = f
-			}
-		}
 		return funcs, nil
 	}
-}
-
-// nomiExternKey is the key one host declaration registers under FOR THIS LOAD,
-// which is ONE key and not two.
-//
-// NOTE FOR AN EDITOR: this comment is inside a Go RAW STRING LITERAL (the
-// wrapper template), so it must not contain a backtick. A backtick here
-// terminates the literal and the file stops parsing several declarations
-// later, which reads as an error in unrelated code.
-//
-// The runtime qualifies a non-entry file's host declarations with its module
-// name and the ENTRY's with nothing, so 'ffi.nomi' declares 'ffi.echo_upper'
-// when 'main.nomi' is the entry and 'echo_upper' when it is the entry itself.
-// Discovery cannot know which file will be loaded — a project has many — so it
-// emits both spellings and this function picks the one that applies.
-//
-// ONE key, chosen, rather than binding both: the program crosses under exactly
-// one of them.
-//
-// entry is "" for a declaration whose key does not depend on the entry: an
-// owner-qualified one ('impl Box { host fn … }') keys on the receiver type, and
-// a file with no module name already has the entry's shape.
-//
-// declared is every file that declares the binding under module's key: two
-// files with the same base name and no go.mod above them share that key.
-//
-// Symlinks are resolved because the two paths reach here by different routes —
-// one is an argument the user typed, the other came out of a filesystem walk.
-// A resolution failure falls back to string equality, which is the same answer
-// for every path with no symlink in it.
-//
-// A built executable passes its image's name for the entry, which is relative
-// to the project root (vmhost names image files as go build -trimpath does):
-// it is the declaring file when it ends that file's path at a separator.
-func nomiExternKey(target, module, entry string, declared ...string) string {
-	if entry == "" {
-		return module
-	}
-	rt, terr := stdfilepath.EvalSymlinks(target)
-	for _, d := range declared {
-		if target == d {
-			return entry
-		}
-		// A prebuilt runner names a declaring file by its module's path and
-		// its path in the module, and the target is in the module cache,
-		// where the module's directory ends in @ and its version.
-		if !stdfilepath.IsAbs(d) && stdfilepath.IsAbs(target) {
-			if s := nomiWithoutVersions(stdfilepath.ToSlash(target)); len(s) > len(d) && s[len(s)-len(d)-1:] == "/"+d {
-				return entry
-			}
-			continue
-		}
-		if !stdfilepath.IsAbs(target) {
-			if s := stdfilepath.ToSlash(d); len(s) > len(target) && s[len(s)-len(target)-1:] == "/"+target {
-				return entry
-			}
-			continue
-		}
-		rd, derr := stdfilepath.EvalSymlinks(d)
-		if terr == nil && derr == nil && rt == rd {
-			return entry
-		}
-	}
-	return module
-}
-
-// nomiWithoutVersions is path with each element's @version removed, so a file
-// in the module cache reads as its module's path and its path in the module.
-func nomiWithoutVersions(path string) string {
-	out := make([]byte, 0, len(path))
-	skip := false
-	for i := 0; i < len(path); i++ {
-		switch c := path[i]; {
-		case c == '/':
-			skip = false
-			out = append(out, c)
-		case c == '@':
-			skip = true
-		case !skip:
-			out = append(out, c)
-		}
-	}
-	return string(out)
 }

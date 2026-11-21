@@ -9,12 +9,13 @@ import (
 
 // libBindingsMiss lets the prebuilt lib wrapper run a program only when
 // every binding is in a lib/ module it links, from the module cache at
-// LibVersion, and otherwise names the first binding that is not.
+// LibVersion, and otherwise names the first binding that is not. No lib/
+// module binds Go, so the test links one of its own, lib/image.
 func TestLibBindingsMiss_OnlyLibModulesAtTheReleasesVersion(t *testing.T) {
 	const release = "v0.0.0-20261104000000-abcdefabcdef"
-	saved := LibVersion
-	LibVersion = release
-	t.Cleanup(func() { LibVersion = saved })
+	saved, savedModules := LibVersion, libModules
+	LibVersion, libModules = release, []string{"lib/image"}
+	t.Cleanup(func() { LibVersion, libModules = saved, savedModules })
 
 	root := t.TempDir()
 	module := func(dir, path string) string {
