@@ -165,27 +165,28 @@ type AppFacts struct {
 	Errors []TypeError
 }
 
-// ImplImportFacts is the whole-file import check's reading of one file.
+// ImplImportFacts is a file's stored reading for the whole-file import
+// check (CheckImplImports): the imports it decides, the impl functions of
+// other project files the file's references resolve or dispatch to, and
+// its impl blocks for a type it does not declare. A check reads the same
+// from each file's analysis, keyed by analysis and node (keptImplUses).
 type ImplImportFacts struct {
-	// Imports are the file's whole-file imports no name uses, each with the
-	// file it imports ("" for none of the program's) and its diagnostic.
-	Imports []ImplImportFact
-	// Uses are the impl functions of other project files its references
-	// resolve or dispatch to.
-	Uses []DeclRef
-	// Foreign are its impl blocks for a type it does not declare.
-	Foreign []ForeignImplFact
+	Imports []ImplImportFact[string]
+	Uses    []DeclRef
+	Foreign []ForeignImplFact[DeclRef]
 }
 
-// ImplImportFact is one whole-file import no name uses.
-type ImplImportFact struct {
-	Target string
+// ImplImportFact is one whole-file import no name uses: the file it imports,
+// keyed by F (the zero F for none of the program's), and its diagnostic.
+type ImplImportFact[F comparable] struct {
+	Target F
 	Err    TypeError
 }
 
-// ForeignImplFact is an impl block for a type its file does not declare.
-type ForeignImplFact struct {
-	Items        []string
+// ForeignImplFact is an impl block for a type its file does not declare,
+// its functions keyed by K.
+type ForeignImplFact[K comparable] struct {
+	Items        []K
 	Recv, Iface  string
 	HasInterface bool
 }
@@ -500,43 +501,23 @@ func FileFactsOf(key string, fa *FileAnalysis, nodes []ast.Node, namer *FactsNam
 			scopes[file.ModuleScope] = k
 		}
 	}
-	for _, ii := range fa.ImplImports {
-		target := scopes[ii.module]
-		if target == "" || target == OriginEntry {
+	f.ImplImports.Imports = implImportsOf(fa, func(s *Scope) string {
+		target, ok := scopes[s]
+		if ok && (target == "" || target == OriginEntry) {
 			// The program's check holds its entry under no key.
 			target = namer.entry
-			if _, ok := scopes[ii.module]; !ok {
-				target = ""
-			}
 		}
-		f.ImplImports.Imports = append(f.ImplImports.Imports, ImplImportFact{Target: target, Err: unusedImportError(ii.UnusedImport)})
-	}
+		return target
+	})
 	uses := map[DeclRef]bool{}
-	use := func(node ast.Node) {
+	implUsesOf(fa, func(node ast.Node) {
 		if !namer.isImplItem(node) {
 			return
 		}
 		if r, ok := namer.ref(node); ok && r.File != key {
 			uses[r] = true
 		}
-	}
-	for _, ref := range fa.References {
-		if ref == nil {
-			continue
-		}
-		if ref.DispatchImpl != nil {
-			use(ref.DispatchImpl)
-		}
-		for r := ref; r != nil; r = r.Resolved {
-			if r.Kind != SymbolFunction {
-				continue
-			}
-			switch r.Node.(type) {
-			case *ast.FuncDef, *ast.ExternFunc:
-				use(r.Node)
-			}
-		}
-	}
+	})
 	for r := range uses {
 		f.ImplImports.Uses = append(f.ImplImports.Uses, r)
 	}
@@ -544,26 +525,7 @@ func FileFactsOf(key string, fa *FileAnalysis, nodes []ast.Node, namer *FactsNam
 		a, b := f.ImplImports.Uses[i], f.ImplImports.Uses[j]
 		return a.File < b.File || a.File == b.File && a.Name < b.Name
 	})
-	declared := map[string]bool{}
-	collectDeclaredTypeNames(nodes, declared)
-	for _, n := range nodes {
-		block, ok := n.(*ast.ImplBlock)
-		if !ok || block.Receiver == nil {
-			continue
-		}
-		recv := TypeExprBaseName(block.Receiver)
-		if recv == "" || declared[recv] {
-			continue
-		}
-		fi := ForeignImplFact{Recv: recv, HasInterface: block.Interface != nil}
-		if block.Interface != nil {
-			fi.Iface = implInterfaceName(fa, block.Interface)
-		}
-		for _, item := range block.Items {
-			fi.Items = append(fi.Items, own[item])
-		}
-		f.ImplImports.Foreign = append(f.ImplImports.Foreign, fi)
-	}
+	f.ImplImports.Foreign = foreignImplsOf(fa, nodes, func(item ast.Node) DeclRef { return DeclRef{File: key, Name: own[item]} })
 
 	// The demands.
 	for _, iface := range sortedKeys(fa.ImplManifest) {
@@ -1051,7 +1013,9 @@ func reduceBoot(files map[string]*FileFacts, keys []string, r *Reductions) {
 	}
 }
 
-// reduceImplImports is CheckImplImports over facts.
+// reduceImplImports is CheckImplImports over facts: the uses and demands
+// of every file, the stdlib base's demands among them, and each file's
+// imports decided by unusedImports.
 func reduceImplImports(files map[string]*FileFacts, keys []string, std StdContext, r *Reductions) {
 	usedBy := map[DeclRef]map[string]bool{}
 	pairs := map[implPair]bool{}
@@ -1070,30 +1034,18 @@ func reduceImplImports(files map[string]*FileFacts, keys []string, std StdContex
 	demanded := func(p implPair) bool {
 		return pairs[p] || std.base != nil && std.base.pairs[p]
 	}
-	usesImplIn := func(target string) bool {
-		f := files[target]
-		if f == nil {
-			return false
+	foreignOf := func(target string) ([]ForeignImplFact[DeclRef], bool) {
+		if f := files[target]; f != nil {
+			return f.ImplImports.Foreign, true
 		}
-		for _, block := range f.ImplImports.Foreign {
-			for _, item := range block.Items {
-				for from := range usedBy[DeclRef{File: target, Name: item}] {
-					if from != target {
-						return true
-					}
-				}
-			}
-			if block.HasInterface && demanded(implPair{typeName: block.Recv, iface: block.Iface}) {
-				return true
-			}
-		}
-		return false
+		return nil, false
 	}
 	for _, key := range keys {
 		var errs []TypeError
-		for _, ii := range files[key].ImplImports.Imports {
-			if ii.Target == "" || files[ii.Target] == nil || !usesImplIn(ii.Target) {
-				errs = append(errs, ii.Err)
+		imports := files[key].ImplImports.Imports
+		for i, unused := range unusedImports(imports, foreignOf, usedBy, demanded) {
+			if unused {
+				errs = append(errs, imports[i].Err)
 			}
 		}
 		if len(errs) > 0 {
