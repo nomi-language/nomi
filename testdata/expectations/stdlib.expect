@@ -1819,22 +1819,22 @@ T
 C wasm
 E 0
 N 15
-H 602f409abd4eed104809e7969ad9a6adecc8713156f99b10798f9a07fb26f85e
+H a82d53aa9653c22bdd180b71dd672b1adc3651ddb9d002c5e052721f3b0af1d6
 T ok <root>/std/wasm.nomi :: CompileError //! test line 78
 T ok <root>/std/wasm.nomi :: Value //! test line 120
 T ok <root>/std/wasm.nomi :: Trap //! test lines 146-157
 T ok <root>/std/wasm.nomi :: compile //! test lines 325-335
 T ok <root>/std/wasm.nomi :: instantiate //! test lines 349-364
-T ok <root>/std/wasm.nomi :: run //! test lines 417-428
-T ok <root>/std/wasm.nomi :: impl / call //! test lines 438-456
-T ok <root>/std/wasm.nomi :: impl / run //! test lines 473-488
-T ok <root>/std/wasm.nomi :: impl / read //! test lines 495-511
-T ok <root>/std/wasm.nomi :: impl / write //! test lines 518-535
-T ok <root>/std/wasm.nomi :: impl / size //! test lines 543-557
-T ok <root>/std/wasm.nomi :: impl / drop //! test lines 565-581
-T ok <root>/std/wasm.nomi :: impl / read //! test lines 596-636
-T ok <root>/std/wasm.nomi :: impl / write //! test lines 643-677
-T ok <root>/std/wasm.nomi :: impl / size //! test lines 685-714
+T ok <root>/std/wasm.nomi :: run //! test lines 418-429
+T ok <root>/std/wasm.nomi :: impl / call //! test lines 444-462
+T ok <root>/std/wasm.nomi :: impl / run //! test lines 479-494
+T ok <root>/std/wasm.nomi :: impl / read //! test lines 501-517
+T ok <root>/std/wasm.nomi :: impl / write //! test lines 524-541
+T ok <root>/std/wasm.nomi :: impl / size //! test lines 549-563
+T ok <root>/std/wasm.nomi :: impl / drop //! test lines 571-587
+T ok <root>/std/wasm.nomi :: impl / read //! test lines 602-642
+T ok <root>/std/wasm.nomi :: impl / write //! test lines 649-683
+T ok <root>/std/wasm.nomi :: impl / size //! test lines 691-720
 T test result: ok. 15 passed, 0 failed
 T
 C websocket
