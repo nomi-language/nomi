@@ -83,6 +83,7 @@
 //   - Held: the function acts only through a value its operand already
 //     holds: reading, writing, closing or waiting on a Reader, a Writer, a
 //     File, a connection, a listener, a request or a response, a WebSocket,
+//     sending through an HTTP client,
 //     a process, a sandbox's or a fake's state, a csv or xml token reader
 //     over a Reader, a WebAssembly instance or the memory an import of one
 //     is handed, the program's embedded files (`embed/host`, through the
@@ -122,11 +123,14 @@
 //
 //   - Obtaining a handle on something outside is Outside; using a handle
 //     the code already holds is Inside. Opening a file, dialing,
-//     listening, starting a process and asking for the standard streams
+//     listening, starting a process, making an HTTP client
+//     (`http/host.new_client`, and `default_client`, the one Go's
+//     DefaultClient is) and asking for the standard streams
 //     (`io.standard_input`, `standard_output`, `standard_error`) are
 //     Outside. Reading, writing, closing or waiting on a Reader, a Writer,
-//     a File, a connection, a server, a request, a WebSocket or a process
-//     is Inside, the time such an operation waits and the Date header a
+//     a File, a connection, a server, a request, a WebSocket or a process,
+//     and sending a request through a client (`http/host.send`), are
+//     Inside, the time such an operation waits and the Date header a
 //     response carries included: the code that obtained the handle acted
 //     outside, and code handed one acts on its authority. Most of these
 //     handles also have an in-memory form (a Reader over bytes, a sandbox's

@@ -1044,14 +1044,14 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 	funcs := make(map[string]hostadapt.Func, 656)
 	funcs["http/host.new_client"] = b.fn744
 	funcs["http/host.send"] = b.fn754
-	funcs["http/host.listen"] = b.fn789
-	funcs["http/host.listen_tls"] = b.fn796
-	funcs["http/host.tls_config"] = b.fn813
-	funcs["http/host.dial_with"] = b.fn828
-	funcs["http/host.wire_request"] = b.fn909
-	funcs["http/host.wire_response"] = b.fn910
-	funcs["http/host.respond"] = b.fn1015
-	funcs["process/host.start"] = b.fn1064
+	funcs["http/host.listen"] = b.fn791
+	funcs["http/host.listen_tls"] = b.fn798
+	funcs["http/host.tls_config"] = b.fn815
+	funcs["http/host.dial_with"] = b.fn830
+	funcs["http/host.wire_request"] = b.fn911
+	funcs["http/host.wire_response"] = b.fn912
+	funcs["http/host.respond"] = b.fn1017
+	funcs["process/host.start"] = b.fn1066
 	if err := hostadapt.BindRows(env, b, regRows[:], funcs); err != nil {
 		return nil, err
 	}
@@ -1461,252 +1461,252 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "fs/host.sandbox_open", Fn: (*bound).fn742Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "http/host.default_client", Fn: (*bound).fn749Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "http/host.close_idle", Fn: (*bound).fn751Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.status", Fn: (*bound).fn760Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "http/host.protocol", Fn: (*bound).fn762Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.headers", Fn: (*bound).fn765Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.trailers", Fn: (*bound).fn767Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.body_bytes", Fn: (*bound).fn769Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBytes}},
-	{Key: "http/host.body_reader", Fn: (*bound).fn770Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.close_body", Fn: (*bound).fn772Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.content_length", Fn: (*bound).fn774Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "http/host.transfer_encoding", Fn: (*bound).fn775Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.closes", Fn: (*bound).fn777Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "http/host.uncompressed", Fn: (*bound).fn778Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "http/host.final_url", Fn: (*bound).fn779Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.canonical_key", Fn: (*bound).fn780Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.status_text", Fn: (*bound).fn781Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.headers_wire", Fn: (*bound).fn782Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.parse_http_version", Fn: (*bound).fn783Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.basic_auth", Fn: (*bound).fn785Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.add_cookie", Fn: (*bound).fn787Regs, In: []rt.SlotType{rt.SlotString, rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.cross_origin_check", Fn: (*bound).fn788Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.with_tls", Fn: (*bound).fn798Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.test_certificate", Fn: (*bound).fn800Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.certificate_from_pem", Fn: (*bound).fn802Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "http/host.certificate_load", Fn: (*bound).fn808Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "http/host.certificate_info", Fn: (*bound).fn810Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.tls_with_certificate", Fn: (*bound).fn823Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.cipher_suites", Fn: (*bound).fn825Regs, In: []rt.SlotType{rt.SlotBool}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.cipher_suite_name", Fn: (*bound).fn827Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.lookup", Fn: (*bound).fn833Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "http/host.pipe", Fn: (*bound).fn838Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.split_host_port", Fn: (*bound).fn841Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "http/host.join_host_port", Fn: (*bound).fn843Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.conn_close_read", Fn: (*bound).fn844Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.conn_no_delay", Fn: (*bound).fn847Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBool}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.conn_linger", Fn: (*bound).fn849Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.conn_keep_alive", Fn: (*bound).fn851Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBool, rt.SlotInt, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.conn_multipath", Fn: (*bound).fn853Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "http/host.tls_dial", Fn: (*bound).fn854Regs, In: []rt.SlotType{rt.SlotString, rt.SlotInt, rt.SlotInt, rt.SlotString, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "http/host.tls_client", Fn: (*bound).fn856Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "http/host.tls_server", Fn: (*bound).fn858Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "http/host.conn_reader", Fn: (*bound).fn860Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.conn_writer", Fn: (*bound).fn862Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.conn_close", Fn: (*bound).fn864Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.conn_close_write", Fn: (*bound).fn866Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.conn_local", Fn: (*bound).fn868Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.conn_remote", Fn: (*bound).fn869Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.conn_deadline", Fn: (*bound).fn870Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.tls_state_parts", Fn: (*bound).fn872Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d24},
-	{Key: "http/host.hello_parts", Fn: (*bound).fn876Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.hello_supports", Fn: (*bound).fn878Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.tls_wrap_listener", Fn: (*bound).fn879Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.in_local", Fn: (*bound).fn883Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.in_tls", Fn: (*bound).fn885Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d24},
-	{Key: "http/host.extend_read_deadline", Fn: (*bound).fn887Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
-	{Key: "http/host.upgrade", Fn: (*bound).fn891Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "http/host.exchange_tls", Fn: (*bound).fn893Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d24},
-	{Key: "http/host.new_tracer", Fn: (*bound).fn895Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.tracer_events", Fn: (*bound).fn897Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.wire_read_request", Fn: (*bound).fn900Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
-	{Key: "http/host.wire_read_response", Fn: (*bound).fn904Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
-	{Key: "http/host.wire_parts", Fn: (*bound).fn906Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.wire_body", Fn: (*bound).fn908Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBytes}},
-	{Key: "http/host.chunked_reader", Fn: (*bound).fn911Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.chunked_writer", Fn: (*bound).fn913Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.gzip_bytes", Fn: (*bound).fn915Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}},
-	{Key: "http/host.gunzip", Fn: (*bound).fn916Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d20},
-	{Key: "http/host.gzip_writer", Fn: (*bound).fn917Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.gzip_reader", Fn: (*bound).fn919Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.multipart_reader", Fn: (*bound).fn921Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotBool}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.next_part", Fn: (*bound).fn923Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
-	{Key: "http/host.part_headers", Fn: (*bound).fn929Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.part_reader", Fn: (*bound).fn931Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.part_form_name", Fn: (*bound).fn933Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.part_file_name", Fn: (*bound).fn934Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.multipart_write", Fn: (*bound).fn935Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
-	{Key: "http/host.close_connections", Fn: (*bound).fn938Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.ws_accept_key", Fn: (*bound).fn941Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.ws_valid_key", Fn: (*bound).fn942Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "http/host.ws_open", Fn: (*bound).fn943Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBool, rt.SlotInt, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.ws_connect", Fn: (*bound).fn945Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotString, rt.SlotRef, rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "http/host.ws_protocol", Fn: (*bound).fn950Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.ws_id", Fn: (*bound).fn951Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "http/host.ws_receive", Fn: (*bound).fn952Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "http/host.ws_send", Fn: (*bound).fn957Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBool, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "http/host.ws_ping", Fn: (*bound).fn962Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "http/host.ws_close", Fn: (*bound).fn964Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "http/host.ws_pipe", Fn: (*bound).fn966Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.tls_verify_hostname", Fn: (*bound).fn968Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.net_listen_with", Fn: (*bound).fn969Regs, In: []rt.SlotType{rt.SlotString, rt.SlotBool, rt.SlotInt, rt.SlotInt, rt.SlotInt, rt.SlotBool}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "http/host.net_listener_deadline", Fn: (*bound).fn974Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.tls_listen", Fn: (*bound).fn976Regs, In: []rt.SlotType{rt.SlotString, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "http/host.net_listener_address", Fn: (*bound).fn978Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.net_accept", Fn: (*bound).fn979Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "http/host.net_listener_close", Fn: (*bound).fn981Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.address", Fn: (*bound).fn983Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.next", Fn: (*bound).fn984Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d24},
-	{Key: "http/host.shutdown", Fn: (*bound).fn989Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.in_method", Fn: (*bound).fn991Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.in_host", Fn: (*bound).fn992Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.in_remote", Fn: (*bound).fn993Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.in_target", Fn: (*bound).fn994Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.in_protocol", Fn: (*bound).fn995Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.in_headers", Fn: (*bound).fn997Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.in_trailers", Fn: (*bound).fn999Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.in_content_length", Fn: (*bound).fn1001Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "http/host.in_transfer_encoding", Fn: (*bound).fn1002Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.in_close", Fn: (*bound).fn1004Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "http/host.in_body", Fn: (*bound).fn1005Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.parse_multipart", Fn: (*bound).fn1007Regs, In: []rt.SlotType{rt.SlotString, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
-	{Key: "http/host.encode_multipart", Fn: (*bound).fn1012Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.file_content_disposition", Fn: (*bound).fn1014Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.produce", Fn: (*bound).fn1016Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotRef, rt.SlotRef, rt.SlotInt, rt.SlotBool}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.finish", Fn: (*bound).fn1018Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.answered_already", Fn: (*bound).fn1020Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "http/host.detect_content_type", Fn: (*bound).fn1021Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.new_mux", Fn: (*bound).fn1022Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "http/host.check_pattern", Fn: (*bound).fn1028Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.route", Fn: (*bound).fn1029Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.answer_content", Fn: (*bound).fn1032Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString, rt.SlotRef, rt.SlotString, rt.SlotInt, rt.SlotRef, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.answer_redirect", Fn: (*bound).fn1034Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString, rt.SlotRef, rt.SlotString, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.format_time", Fn: (*bound).fn1036Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.parse_time", Fn: (*bound).fn1037Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d18},
-	{Key: "http/host.limit_body", Fn: (*bound).fn1039Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.read_at_most", Fn: (*bound).fn1041Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes, rt.SlotRef}},
-	{Key: "http/host.cookie_text", Fn: (*bound).fn1045Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.cookie_valid", Fn: (*bound).fn1046Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.parse_cookie", Fn: (*bound).fn1047Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
-	{Key: "http/host.parse_set_cookie", Fn: (*bound).fn1051Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
-	{Key: "http/host.new_jar", Fn: (*bound).fn1053Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.jar_cookies", Fn: (*bound).fn1056Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.jar_set", Fn: (*bound).fn1059Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.with_jar", Fn: (*bound).fn1062Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "process/host.child_stdin", Fn: (*bound).fn1069Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "process/host.child_stdout", Fn: (*bound).fn1072Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "process/host.child_stderr", Fn: (*bound).fn1074Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "process/host.wait", Fn: (*bound).fn1076Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "process/host.captured", Fn: (*bound).fn1081Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}},
-	{Key: "process/host.kill", Fn: (*bound).fn1082Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "process/host.new_fake", Fn: (*bound).fn1084Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "process/host.fake_answer", Fn: (*bound).fn1087Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotRef, rt.SlotBool, rt.SlotInt, rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "process/host.fake_refuse", Fn: (*bound).fn1090Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotRef, rt.SlotBool, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "process/host.fake_calls", Fn: (*bound).fn1092Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "process/host.fake_command", Fn: (*bound).fn1093Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "process/host.fake_dir", Fn: (*bound).fn1095Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "process/host.fake_env", Fn: (*bound).fn1096Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "process/host.fake_input", Fn: (*bound).fn1099Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}},
-	{Key: "csv/host.open", Fn: (*bound).fn1100Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotBool, rt.SlotBool, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "csv/host.next", Fn: (*bound).fn1104Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "csv/host.line", Fn: (*bound).fn1107Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "csv/host.stopped", Fn: (*bound).fn1108Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "csv/host.message", Fn: (*bound).fn1110Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "csv/host.failure", Fn: (*bound).fn1111Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "csv/host.decode", Fn: (*bound).fn1113Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotRef, rt.SlotRef, rt.SlotBool, rt.SlotBool, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotString}},
-	{Key: "csv/host.encode", Fn: (*bound).fn1117Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotBool}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "xml/host.open", Fn: (*bound).fn1118Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBool}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "xml/host.next", Fn: (*bound).fn1121Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "xml/host.current", Fn: (*bound).fn1123Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "xml/host.stopped", Fn: (*bound).fn1125Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "xml/host.message", Fn: (*bound).fn1127Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "xml/host.failure", Fn: (*bound).fn1128Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "xml/host.decode", Fn: (*bound).fn1130Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBool}, Out: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotString}},
-	{Key: "xml/host.escape_text", Fn: (*bound).fn1134Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "xml/host.escape_attribute", Fn: (*bound).fn1135Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "xml/host.is_name", Fn: (*bound).fn1136Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "wasm/host.compile", Fn: (*bound).fn1137Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
-	{Key: "wasm/host.run", Fn: (*bound).fn1142Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d46},
-	{Key: "wasm/host.instantiate", Fn: (*bound).fn1146Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "wasm/host.call", Fn: (*bound).fn1158Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "wasm/host.run_on", Fn: (*bound).fn1164Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d46},
-	{Key: "wasm/host.read", Fn: (*bound).fn1165Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d46},
-	{Key: "wasm/host.write", Fn: (*bound).fn1166Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "wasm/host.size", Fn: (*bound).fn1168Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d15},
-	{Key: "wasm/host.drop", Fn: (*bound).fn1171Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "wasm/host.memory_read", Fn: (*bound).fn1173Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d46},
-	{Key: "wasm/host.memory_write", Fn: (*bound).fn1175Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
-	{Key: "wasm/host.memory_size", Fn: (*bound).fn1177Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d15},
-	{Key: "iter.as_count", Fn: (*bound).fn1178Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "bytes.Bytes.to_string_lossy", Fn: (*bound).fn1179Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "bytes.Bytes.valid_utf8_length", Fn: (*bound).fn1180Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "bytes.Bytes.concat_all", Fn: (*bound).fn1181Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBytes}},
-	{Key: "bytes.index_of_from", Fn: (*bound).fn1182Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.index_of_byte_from", Fn: (*bound).fn1184Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotByte, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.last_index_of", Fn: (*bound).fn1185Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.last_index_of_byte", Fn: (*bound).fn1186Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotByte}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.index_of_any_from", Fn: (*bound).fn1187Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.last_index_of_any", Fn: (*bound).fn1188Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.contains_bytes", Fn: (*bound).fn1189Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "bytes.Bytes.starts_with", Fn: (*bound).fn1190Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "bytes.Bytes.ends_with", Fn: (*bound).fn1191Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "bytes.Bytes.split", Fn: (*bound).fn1192Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "bytes.Bytes.count", Fn: (*bound).fn1194Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "bytes.Bytes.uint8_at", Fn: (*bound).fn1195Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.int8_at", Fn: (*bound).fn1196Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.uint16_be_at", Fn: (*bound).fn1197Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.uint16_le_at", Fn: (*bound).fn1198Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.int16_be_at", Fn: (*bound).fn1199Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.int16_le_at", Fn: (*bound).fn1200Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.uint32_be_at", Fn: (*bound).fn1201Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.uint32_le_at", Fn: (*bound).fn1202Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.int32_be_at", Fn: (*bound).fn1203Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.int32_le_at", Fn: (*bound).fn1204Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.uint64_be_at", Fn: (*bound).fn1205Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.uint64_le_at", Fn: (*bound).fn1206Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.int64_be_at", Fn: (*bound).fn1207Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.int64_le_at", Fn: (*bound).fn1208Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.float32_be_at", Fn: (*bound).fn1209Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotFloat}, Whole: spec_d41},
-	{Key: "bytes.Bytes.float32_le_at", Fn: (*bound).fn1210Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotFloat}, Whole: spec_d41},
-	{Key: "bytes.Bytes.float64_be_at", Fn: (*bound).fn1211Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotFloat}, Whole: spec_d41},
-	{Key: "bytes.Bytes.float64_le_at", Fn: (*bound).fn1212Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotFloat}, Whole: spec_d41},
-	{Key: "bytes.Bytes.uvarint_at", Fn: (*bound).fn1213Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt, rt.SlotInt}, Whole: spec_d24},
-	{Key: "bytes.Bytes.varint_at", Fn: (*bound).fn1217Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt, rt.SlotInt}, Whole: spec_d24},
-	{Key: "bytes.builder_new", Fn: (*bound).fn1218Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "bytes.Builder.length", Fn: (*bound).fn1221Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "bytes.Builder.to_bytes", Fn: (*bound).fn1223Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBytes}},
-	{Key: "bytes.Builder.push", Fn: (*bound).fn1224Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotByte}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "bytes.Builder.push_bytes", Fn: (*bound).fn1226Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "bytes.Builder.push_string", Fn: (*bound).fn1228Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "bytes.Builder.push_int8", Fn: (*bound).fn1230Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "bytes.Builder.push_int16_be", Fn: (*bound).fn1232Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "bytes.Builder.push_int16_le", Fn: (*bound).fn1234Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "bytes.Builder.push_int32_be", Fn: (*bound).fn1236Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "bytes.Builder.push_int32_le", Fn: (*bound).fn1238Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "bytes.Builder.push_int64_be", Fn: (*bound).fn1240Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "bytes.Builder.push_int64_le", Fn: (*bound).fn1242Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "bytes.Builder.push_float32_be", Fn: (*bound).fn1244Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotFloat}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "bytes.Builder.push_float32_le", Fn: (*bound).fn1246Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotFloat}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "bytes.Builder.push_float64_be", Fn: (*bound).fn1248Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotFloat}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "bytes.Builder.push_float64_le", Fn: (*bound).fn1250Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotFloat}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "bytes.Builder.push_uvarint", Fn: (*bound).fn1252Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "bytes.Builder.push_varint", Fn: (*bound).fn1254Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "int.Int.wrapping_add_32", Fn: (*bound).fn1256Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "int.Int.wrapping_sub_32", Fn: (*bound).fn1257Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "int.Int.wrapping_mul_32", Fn: (*bound).fn1258Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "int.Int.rotate_left_32", Fn: (*bound).fn1259Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "int.Int.rotate_left_64", Fn: (*bound).fn1260Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "int.Int.leading_zeros_32", Fn: (*bound).fn1261Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "int.Int.leading_zeros_64", Fn: (*bound).fn1262Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "int.Int.trailing_zeros_32", Fn: (*bound).fn1263Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "int.Int.trailing_zeros_64", Fn: (*bound).fn1264Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "int.Int.swap_bytes_16", Fn: (*bound).fn1265Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "int.Int.swap_bytes_32", Fn: (*bound).fn1266Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "int.Int.swap_bytes_64", Fn: (*bound).fn1267Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "int.Int.wrap_signed", Fn: (*bound).fn1268Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "float.Float.to_bits", Fn: (*bound).fn1269Regs, In: []rt.SlotType{rt.SlotFloat}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "float.Float.from_bits", Fn: (*bound).fn1270Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotFloat}},
-	{Key: "float.Float.to_bits_32", Fn: (*bound).fn1271Regs, In: []rt.SlotType{rt.SlotFloat}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "float.Float.from_bits_32", Fn: (*bound).fn1272Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotFloat}},
+	{Key: "http/host.status", Fn: (*bound).fn762Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "http/host.protocol", Fn: (*bound).fn764Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.headers", Fn: (*bound).fn767Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.trailers", Fn: (*bound).fn769Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.body_bytes", Fn: (*bound).fn771Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBytes}},
+	{Key: "http/host.body_reader", Fn: (*bound).fn772Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.close_body", Fn: (*bound).fn774Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.content_length", Fn: (*bound).fn776Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "http/host.transfer_encoding", Fn: (*bound).fn777Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.closes", Fn: (*bound).fn779Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "http/host.uncompressed", Fn: (*bound).fn780Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "http/host.final_url", Fn: (*bound).fn781Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.canonical_key", Fn: (*bound).fn782Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.status_text", Fn: (*bound).fn783Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.headers_wire", Fn: (*bound).fn784Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.parse_http_version", Fn: (*bound).fn785Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.basic_auth", Fn: (*bound).fn787Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.add_cookie", Fn: (*bound).fn789Regs, In: []rt.SlotType{rt.SlotString, rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.cross_origin_check", Fn: (*bound).fn790Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.with_tls", Fn: (*bound).fn800Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.test_certificate", Fn: (*bound).fn802Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.certificate_from_pem", Fn: (*bound).fn804Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "http/host.certificate_load", Fn: (*bound).fn810Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "http/host.certificate_info", Fn: (*bound).fn812Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.tls_with_certificate", Fn: (*bound).fn825Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.cipher_suites", Fn: (*bound).fn827Regs, In: []rt.SlotType{rt.SlotBool}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.cipher_suite_name", Fn: (*bound).fn829Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.lookup", Fn: (*bound).fn835Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "http/host.pipe", Fn: (*bound).fn840Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.split_host_port", Fn: (*bound).fn843Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "http/host.join_host_port", Fn: (*bound).fn845Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.conn_close_read", Fn: (*bound).fn846Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.conn_no_delay", Fn: (*bound).fn849Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBool}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.conn_linger", Fn: (*bound).fn851Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.conn_keep_alive", Fn: (*bound).fn853Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBool, rt.SlotInt, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.conn_multipath", Fn: (*bound).fn855Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "http/host.tls_dial", Fn: (*bound).fn856Regs, In: []rt.SlotType{rt.SlotString, rt.SlotInt, rt.SlotInt, rt.SlotString, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "http/host.tls_client", Fn: (*bound).fn858Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "http/host.tls_server", Fn: (*bound).fn860Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "http/host.conn_reader", Fn: (*bound).fn862Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.conn_writer", Fn: (*bound).fn864Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.conn_close", Fn: (*bound).fn866Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.conn_close_write", Fn: (*bound).fn868Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.conn_local", Fn: (*bound).fn870Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.conn_remote", Fn: (*bound).fn871Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.conn_deadline", Fn: (*bound).fn872Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.tls_state_parts", Fn: (*bound).fn874Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d24},
+	{Key: "http/host.hello_parts", Fn: (*bound).fn878Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.hello_supports", Fn: (*bound).fn880Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.tls_wrap_listener", Fn: (*bound).fn881Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.in_local", Fn: (*bound).fn885Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.in_tls", Fn: (*bound).fn887Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d24},
+	{Key: "http/host.extend_read_deadline", Fn: (*bound).fn889Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
+	{Key: "http/host.upgrade", Fn: (*bound).fn893Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "http/host.exchange_tls", Fn: (*bound).fn895Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d24},
+	{Key: "http/host.new_tracer", Fn: (*bound).fn897Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.tracer_events", Fn: (*bound).fn899Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.wire_read_request", Fn: (*bound).fn902Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
+	{Key: "http/host.wire_read_response", Fn: (*bound).fn906Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
+	{Key: "http/host.wire_parts", Fn: (*bound).fn908Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.wire_body", Fn: (*bound).fn910Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBytes}},
+	{Key: "http/host.chunked_reader", Fn: (*bound).fn913Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.chunked_writer", Fn: (*bound).fn915Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.gzip_bytes", Fn: (*bound).fn917Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}},
+	{Key: "http/host.gunzip", Fn: (*bound).fn918Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d20},
+	{Key: "http/host.gzip_writer", Fn: (*bound).fn919Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.gzip_reader", Fn: (*bound).fn921Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.multipart_reader", Fn: (*bound).fn923Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotBool}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.next_part", Fn: (*bound).fn925Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
+	{Key: "http/host.part_headers", Fn: (*bound).fn931Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.part_reader", Fn: (*bound).fn933Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.part_form_name", Fn: (*bound).fn935Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.part_file_name", Fn: (*bound).fn936Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.multipart_write", Fn: (*bound).fn937Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
+	{Key: "http/host.close_connections", Fn: (*bound).fn940Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.ws_accept_key", Fn: (*bound).fn943Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.ws_valid_key", Fn: (*bound).fn944Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "http/host.ws_open", Fn: (*bound).fn945Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBool, rt.SlotInt, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.ws_connect", Fn: (*bound).fn947Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotString, rt.SlotRef, rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "http/host.ws_protocol", Fn: (*bound).fn952Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.ws_id", Fn: (*bound).fn953Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "http/host.ws_receive", Fn: (*bound).fn954Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "http/host.ws_send", Fn: (*bound).fn959Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBool, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "http/host.ws_ping", Fn: (*bound).fn964Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "http/host.ws_close", Fn: (*bound).fn966Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "http/host.ws_pipe", Fn: (*bound).fn968Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.tls_verify_hostname", Fn: (*bound).fn970Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.net_listen_with", Fn: (*bound).fn971Regs, In: []rt.SlotType{rt.SlotString, rt.SlotBool, rt.SlotInt, rt.SlotInt, rt.SlotInt, rt.SlotBool}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "http/host.net_listener_deadline", Fn: (*bound).fn976Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.tls_listen", Fn: (*bound).fn978Regs, In: []rt.SlotType{rt.SlotString, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "http/host.net_listener_address", Fn: (*bound).fn980Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.net_accept", Fn: (*bound).fn981Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "http/host.net_listener_close", Fn: (*bound).fn983Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.address", Fn: (*bound).fn985Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.next", Fn: (*bound).fn986Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d24},
+	{Key: "http/host.shutdown", Fn: (*bound).fn991Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.in_method", Fn: (*bound).fn993Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.in_host", Fn: (*bound).fn994Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.in_remote", Fn: (*bound).fn995Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.in_target", Fn: (*bound).fn996Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.in_protocol", Fn: (*bound).fn997Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.in_headers", Fn: (*bound).fn999Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.in_trailers", Fn: (*bound).fn1001Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.in_content_length", Fn: (*bound).fn1003Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "http/host.in_transfer_encoding", Fn: (*bound).fn1004Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.in_close", Fn: (*bound).fn1006Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "http/host.in_body", Fn: (*bound).fn1007Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.parse_multipart", Fn: (*bound).fn1009Regs, In: []rt.SlotType{rt.SlotString, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
+	{Key: "http/host.encode_multipart", Fn: (*bound).fn1014Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.file_content_disposition", Fn: (*bound).fn1016Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.produce", Fn: (*bound).fn1018Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotRef, rt.SlotRef, rt.SlotInt, rt.SlotBool}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.finish", Fn: (*bound).fn1020Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.answered_already", Fn: (*bound).fn1022Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "http/host.detect_content_type", Fn: (*bound).fn1023Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.new_mux", Fn: (*bound).fn1024Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "http/host.check_pattern", Fn: (*bound).fn1030Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.route", Fn: (*bound).fn1031Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.answer_content", Fn: (*bound).fn1034Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString, rt.SlotRef, rt.SlotString, rt.SlotInt, rt.SlotRef, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.answer_redirect", Fn: (*bound).fn1036Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString, rt.SlotRef, rt.SlotString, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.format_time", Fn: (*bound).fn1038Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.parse_time", Fn: (*bound).fn1039Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d18},
+	{Key: "http/host.limit_body", Fn: (*bound).fn1041Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.read_at_most", Fn: (*bound).fn1043Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes, rt.SlotRef}},
+	{Key: "http/host.cookie_text", Fn: (*bound).fn1047Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.cookie_valid", Fn: (*bound).fn1048Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.parse_cookie", Fn: (*bound).fn1049Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
+	{Key: "http/host.parse_set_cookie", Fn: (*bound).fn1053Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
+	{Key: "http/host.new_jar", Fn: (*bound).fn1055Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.jar_cookies", Fn: (*bound).fn1058Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.jar_set", Fn: (*bound).fn1061Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "http/host.with_jar", Fn: (*bound).fn1064Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "process/host.child_stdin", Fn: (*bound).fn1071Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "process/host.child_stdout", Fn: (*bound).fn1074Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "process/host.child_stderr", Fn: (*bound).fn1076Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "process/host.wait", Fn: (*bound).fn1078Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "process/host.captured", Fn: (*bound).fn1083Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}},
+	{Key: "process/host.kill", Fn: (*bound).fn1084Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "process/host.new_fake", Fn: (*bound).fn1086Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "process/host.fake_answer", Fn: (*bound).fn1089Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotRef, rt.SlotBool, rt.SlotInt, rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "process/host.fake_refuse", Fn: (*bound).fn1092Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotRef, rt.SlotBool, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "process/host.fake_calls", Fn: (*bound).fn1094Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "process/host.fake_command", Fn: (*bound).fn1095Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "process/host.fake_dir", Fn: (*bound).fn1097Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "process/host.fake_env", Fn: (*bound).fn1098Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "process/host.fake_input", Fn: (*bound).fn1101Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}},
+	{Key: "csv/host.open", Fn: (*bound).fn1102Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotBool, rt.SlotBool, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "csv/host.next", Fn: (*bound).fn1106Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "csv/host.line", Fn: (*bound).fn1109Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "csv/host.stopped", Fn: (*bound).fn1110Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "csv/host.message", Fn: (*bound).fn1112Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "csv/host.failure", Fn: (*bound).fn1113Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "csv/host.decode", Fn: (*bound).fn1115Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotRef, rt.SlotRef, rt.SlotBool, rt.SlotBool, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotString}},
+	{Key: "csv/host.encode", Fn: (*bound).fn1119Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotBool}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "xml/host.open", Fn: (*bound).fn1120Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBool}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "xml/host.next", Fn: (*bound).fn1123Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "xml/host.current", Fn: (*bound).fn1125Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "xml/host.stopped", Fn: (*bound).fn1127Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "xml/host.message", Fn: (*bound).fn1129Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "xml/host.failure", Fn: (*bound).fn1130Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "xml/host.decode", Fn: (*bound).fn1132Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBool}, Out: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotString}},
+	{Key: "xml/host.escape_text", Fn: (*bound).fn1136Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "xml/host.escape_attribute", Fn: (*bound).fn1137Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "xml/host.is_name", Fn: (*bound).fn1138Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "wasm/host.compile", Fn: (*bound).fn1139Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d19},
+	{Key: "wasm/host.run", Fn: (*bound).fn1144Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d46},
+	{Key: "wasm/host.instantiate", Fn: (*bound).fn1148Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "wasm/host.call", Fn: (*bound).fn1160Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "wasm/host.run_on", Fn: (*bound).fn1166Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d46},
+	{Key: "wasm/host.read", Fn: (*bound).fn1167Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d46},
+	{Key: "wasm/host.write", Fn: (*bound).fn1168Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "wasm/host.size", Fn: (*bound).fn1170Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d15},
+	{Key: "wasm/host.drop", Fn: (*bound).fn1173Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "wasm/host.memory_read", Fn: (*bound).fn1175Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d46},
+	{Key: "wasm/host.memory_write", Fn: (*bound).fn1177Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d31},
+	{Key: "wasm/host.memory_size", Fn: (*bound).fn1179Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d15},
+	{Key: "iter.as_count", Fn: (*bound).fn1180Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "bytes.Bytes.to_string_lossy", Fn: (*bound).fn1181Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "bytes.Bytes.valid_utf8_length", Fn: (*bound).fn1182Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "bytes.Bytes.concat_all", Fn: (*bound).fn1183Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBytes}},
+	{Key: "bytes.index_of_from", Fn: (*bound).fn1184Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.index_of_byte_from", Fn: (*bound).fn1186Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotByte, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.last_index_of", Fn: (*bound).fn1187Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.last_index_of_byte", Fn: (*bound).fn1188Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotByte}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.index_of_any_from", Fn: (*bound).fn1189Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.last_index_of_any", Fn: (*bound).fn1190Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.contains_bytes", Fn: (*bound).fn1191Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "bytes.Bytes.starts_with", Fn: (*bound).fn1192Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "bytes.Bytes.ends_with", Fn: (*bound).fn1193Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "bytes.Bytes.split", Fn: (*bound).fn1194Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "bytes.Bytes.count", Fn: (*bound).fn1196Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "bytes.Bytes.uint8_at", Fn: (*bound).fn1197Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.int8_at", Fn: (*bound).fn1198Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.uint16_be_at", Fn: (*bound).fn1199Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.uint16_le_at", Fn: (*bound).fn1200Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.int16_be_at", Fn: (*bound).fn1201Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.int16_le_at", Fn: (*bound).fn1202Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.uint32_be_at", Fn: (*bound).fn1203Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.uint32_le_at", Fn: (*bound).fn1204Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.int32_be_at", Fn: (*bound).fn1205Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.int32_le_at", Fn: (*bound).fn1206Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.uint64_be_at", Fn: (*bound).fn1207Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.uint64_le_at", Fn: (*bound).fn1208Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.int64_be_at", Fn: (*bound).fn1209Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.int64_le_at", Fn: (*bound).fn1210Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
+	{Key: "bytes.Bytes.float32_be_at", Fn: (*bound).fn1211Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotFloat}, Whole: spec_d41},
+	{Key: "bytes.Bytes.float32_le_at", Fn: (*bound).fn1212Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotFloat}, Whole: spec_d41},
+	{Key: "bytes.Bytes.float64_be_at", Fn: (*bound).fn1213Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotFloat}, Whole: spec_d41},
+	{Key: "bytes.Bytes.float64_le_at", Fn: (*bound).fn1214Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotFloat}, Whole: spec_d41},
+	{Key: "bytes.Bytes.uvarint_at", Fn: (*bound).fn1215Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt, rt.SlotInt}, Whole: spec_d24},
+	{Key: "bytes.Bytes.varint_at", Fn: (*bound).fn1219Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt, rt.SlotInt}, Whole: spec_d24},
+	{Key: "bytes.builder_new", Fn: (*bound).fn1220Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "bytes.Builder.length", Fn: (*bound).fn1223Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "bytes.Builder.to_bytes", Fn: (*bound).fn1225Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBytes}},
+	{Key: "bytes.Builder.push", Fn: (*bound).fn1226Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotByte}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "bytes.Builder.push_bytes", Fn: (*bound).fn1228Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "bytes.Builder.push_string", Fn: (*bound).fn1230Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "bytes.Builder.push_int8", Fn: (*bound).fn1232Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "bytes.Builder.push_int16_be", Fn: (*bound).fn1234Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "bytes.Builder.push_int16_le", Fn: (*bound).fn1236Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "bytes.Builder.push_int32_be", Fn: (*bound).fn1238Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "bytes.Builder.push_int32_le", Fn: (*bound).fn1240Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "bytes.Builder.push_int64_be", Fn: (*bound).fn1242Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "bytes.Builder.push_int64_le", Fn: (*bound).fn1244Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "bytes.Builder.push_float32_be", Fn: (*bound).fn1246Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotFloat}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "bytes.Builder.push_float32_le", Fn: (*bound).fn1248Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotFloat}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "bytes.Builder.push_float64_be", Fn: (*bound).fn1250Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotFloat}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "bytes.Builder.push_float64_le", Fn: (*bound).fn1252Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotFloat}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "bytes.Builder.push_uvarint", Fn: (*bound).fn1254Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "bytes.Builder.push_varint", Fn: (*bound).fn1256Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "int.Int.wrapping_add_32", Fn: (*bound).fn1258Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "int.Int.wrapping_sub_32", Fn: (*bound).fn1259Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "int.Int.wrapping_mul_32", Fn: (*bound).fn1260Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "int.Int.rotate_left_32", Fn: (*bound).fn1261Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "int.Int.rotate_left_64", Fn: (*bound).fn1262Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "int.Int.leading_zeros_32", Fn: (*bound).fn1263Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "int.Int.leading_zeros_64", Fn: (*bound).fn1264Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "int.Int.trailing_zeros_32", Fn: (*bound).fn1265Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "int.Int.trailing_zeros_64", Fn: (*bound).fn1266Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "int.Int.swap_bytes_16", Fn: (*bound).fn1267Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "int.Int.swap_bytes_32", Fn: (*bound).fn1268Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "int.Int.swap_bytes_64", Fn: (*bound).fn1269Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "int.Int.wrap_signed", Fn: (*bound).fn1270Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "float.Float.to_bits", Fn: (*bound).fn1271Regs, In: []rt.SlotType{rt.SlotFloat}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "float.Float.from_bits", Fn: (*bound).fn1272Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotFloat}},
+	{Key: "float.Float.to_bits_32", Fn: (*bound).fn1273Regs, In: []rt.SlotType{rt.SlotFloat}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "float.Float.from_bits_32", Fn: (*bound).fn1274Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotFloat}},
 }
 
 // in2 reads a Date as Go rt.Date.
@@ -10213,8 +10213,27 @@ func (b *bound) in752(fr *rt.Frame, v rt.Value) (out rt.HTTPClient, err error) {
 	return x, nil
 }
 
-// in755 reads a Handle as Go rt.HTTPHandle.
-func (b *bound) in755(fr *rt.Frame, v rt.Value) (out rt.HTTPHandle, err error) {
+// in755 reads a Maybe<Reader> as Go rt.Maybe[rt.Reader].
+func (b *bound) in755(fr *rt.Frame, v rt.Value) (out rt.Maybe[rt.Reader], err error) {
+	r, tag, err := hostadapt.Variant(v, "maybe.Maybe")
+	if err != nil {
+		return out, err
+	}
+	switch tag {
+	case "Some":
+		x, err := b.in591(fr, hostadapt.Payload(r))
+		if err != nil {
+			return out, fmt.Errorf("Some: %w", err)
+		}
+		return rt.Maybe[rt.Reader]{Tag: rt.TagSome, Some: x}, nil
+	case "None":
+		return rt.Maybe[rt.Reader]{Tag: rt.TagNone}, nil
+	}
+	return out, fmt.Errorf("unmarshal Maybe: unknown variant %q", tag)
+}
+
+// in757 reads a Handle as Go rt.HTTPHandle.
+func (b *bound) in757(fr *rt.Frame, v rt.Value) (out rt.HTTPHandle, err error) {
 	x, ok := v.(rt.HTTPHandle)
 	if !ok {
 		return out, hostadapt.Want("Handle", v)
@@ -10222,36 +10241,55 @@ func (b *bound) in755(fr *rt.Frame, v rt.Value) (out rt.HTTPHandle, err error) {
 	return x, nil
 }
 
-// out757 builds a Exchange from Go rt.HTTPExchange.
-func (b *bound) out757(v rt.HTTPExchange) (rt.Value, error) {
+// in756 reads a Maybe<Handle> as Go rt.Maybe[rt.HTTPHandle].
+func (b *bound) in756(fr *rt.Frame, v rt.Value) (out rt.Maybe[rt.HTTPHandle], err error) {
+	r, tag, err := hostadapt.Variant(v, "maybe.Maybe")
+	if err != nil {
+		return out, err
+	}
+	switch tag {
+	case "Some":
+		x, err := b.in757(fr, hostadapt.Payload(r))
+		if err != nil {
+			return out, fmt.Errorf("Some: %w", err)
+		}
+		return rt.Maybe[rt.HTTPHandle]{Tag: rt.TagSome, Some: x}, nil
+	case "None":
+		return rt.Maybe[rt.HTTPHandle]{Tag: rt.TagNone}, nil
+	}
+	return out, fmt.Errorf("unmarshal Maybe: unknown variant %q", tag)
+}
+
+// out759 builds a Exchange from Go rt.HTTPExchange.
+func (b *bound) out759(v rt.HTTPExchange) (rt.Value, error) {
 	return v, nil
 }
 
-// out756 builds a Result<Exchange, List<String>> from Go rt.Result[rt.HTTPExchange, *rt.List[string]].
-func (b *bound) out756(v rt.Result[rt.HTTPExchange, *rt.List[string]]) (rt.Value, error) {
+// out758 builds a Result<Exchange, List<String>> from Go rt.Result[rt.HTTPExchange, *rt.List[string]].
+func (b *bound) out758(v rt.Result[rt.HTTPExchange, *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d31.NewVariant(0)
-		w758, err := b.out757(v.Ok)
+		w760, err := b.out759(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w758
+		r.R[0] = w760
 		return r, nil
 	case rt.TagErr:
 		r := b.d31.NewVariant(1)
-		w759, err := b.out247(v.Err)
+		w761, err := b.out247(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w759
+		r.R[0] = w761
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// in761 reads a Exchange as Go rt.HTTPExchange.
-func (b *bound) in761(fr *rt.Frame, v rt.Value) (out rt.HTTPExchange, err error) {
+// in763 reads a Exchange as Go rt.HTTPExchange.
+func (b *bound) in763(fr *rt.Frame, v rt.Value) (out rt.HTTPExchange, err error) {
 	x, ok := v.(rt.HTTPExchange)
 	if !ok {
 		return out, hostadapt.Want("Exchange", v)
@@ -10259,8 +10297,8 @@ func (b *bound) in761(fr *rt.Frame, v rt.Value) (out rt.HTTPExchange, err error)
 	return x, nil
 }
 
-// out763 builds a List<Int> from Go *rt.List[int64].
-func (b *bound) out763(v *rt.List[int64]) (rt.Value, error) {
+// out765 builds a List<Int> from Go *rt.List[int64].
+func (b *bound) out765(v *rt.List[int64]) (rt.Value, error) {
 	n := 0
 	if v != nil {
 		n = v.Len
@@ -10282,8 +10320,8 @@ func (b *bound) out763(v *rt.List[int64]) (rt.Value, error) {
 	return xs, nil
 }
 
-// in790 reads a (String, Int) -> Unit as Go func(*rt.Frame, string, int64) rt.Unit.
-func (b *bound) in790(fr *rt.Frame, v rt.Value) (out func(*rt.Frame, string, int64) rt.Unit, err error) {
+// in792 reads a (String, Int) -> Unit as Go func(*rt.Frame, string, int64) rt.Unit.
+func (b *bound) in792(fr *rt.Frame, v rt.Value) (out func(*rt.Frame, string, int64) rt.Unit, err error) {
 	if v == nil {
 		return out, fmt.Errorf("expected a function, got nil")
 	}
@@ -10300,8 +10338,8 @@ func (b *bound) in790(fr *rt.Frame, v rt.Value) (out func(*rt.Frame, string, int
 	}, nil
 }
 
-// in791 reads a () -> Unit as Go func(*rt.Frame) rt.Unit.
-func (b *bound) in791(fr *rt.Frame, v rt.Value) (out func(*rt.Frame) rt.Unit, err error) {
+// in793 reads a () -> Unit as Go func(*rt.Frame) rt.Unit.
+func (b *bound) in793(fr *rt.Frame, v rt.Value) (out func(*rt.Frame) rt.Unit, err error) {
 	if v == nil {
 		return out, fmt.Errorf("expected a function, got nil")
 	}
@@ -10318,36 +10356,36 @@ func (b *bound) in791(fr *rt.Frame, v rt.Value) (out func(*rt.Frame) rt.Unit, er
 	}, nil
 }
 
-// out793 builds a Listener from Go rt.HTTPListener.
-func (b *bound) out793(v rt.HTTPListener) (rt.Value, error) {
+// out795 builds a Listener from Go rt.HTTPListener.
+func (b *bound) out795(v rt.HTTPListener) (rt.Value, error) {
 	return v, nil
 }
 
-// out792 builds a Result<Listener, List<String>> from Go rt.Result[rt.HTTPListener, *rt.List[string]].
-func (b *bound) out792(v rt.Result[rt.HTTPListener, *rt.List[string]]) (rt.Value, error) {
+// out794 builds a Result<Listener, List<String>> from Go rt.Result[rt.HTTPListener, *rt.List[string]].
+func (b *bound) out794(v rt.Result[rt.HTTPListener, *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d31.NewVariant(0)
-		w794, err := b.out793(v.Ok)
+		w796, err := b.out795(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w794
+		r.R[0] = w796
 		return r, nil
 	case rt.TagErr:
 		r := b.d31.NewVariant(1)
-		w795, err := b.out247(v.Err)
+		w797, err := b.out247(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w795
+		r.R[0] = w797
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// in797 reads a TlsConfig as Go rt.TLSConfig.
-func (b *bound) in797(fr *rt.Frame, v rt.Value) (out rt.TLSConfig, err error) {
+// in799 reads a TlsConfig as Go rt.TLSConfig.
+func (b *bound) in799(fr *rt.Frame, v rt.Value) (out rt.TLSConfig, err error) {
 	x, ok := v.(rt.TLSConfig)
 	if !ok {
 		return out, hostadapt.Want("TlsConfig", v)
@@ -10355,36 +10393,36 @@ func (b *bound) in797(fr *rt.Frame, v rt.Value) (out rt.TLSConfig, err error) {
 	return x, nil
 }
 
-// out804 builds a Certificate from Go rt.TLSCertificate.
-func (b *bound) out804(v rt.TLSCertificate) (rt.Value, error) {
+// out806 builds a Certificate from Go rt.TLSCertificate.
+func (b *bound) out806(v rt.TLSCertificate) (rt.Value, error) {
 	return v, nil
 }
 
-// out803 builds a Result<Certificate, List<String>> from Go rt.Result[rt.TLSCertificate, *rt.List[string]].
-func (b *bound) out803(v rt.Result[rt.TLSCertificate, *rt.List[string]]) (rt.Value, error) {
+// out805 builds a Result<Certificate, List<String>> from Go rt.Result[rt.TLSCertificate, *rt.List[string]].
+func (b *bound) out805(v rt.Result[rt.TLSCertificate, *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d31.NewVariant(0)
-		w805, err := b.out804(v.Ok)
+		w807, err := b.out806(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w805
+		r.R[0] = w807
 		return r, nil
 	case rt.TagErr:
 		r := b.d31.NewVariant(1)
-		w806, err := b.out247(v.Err)
+		w808, err := b.out247(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w806
+		r.R[0] = w808
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// in811 reads a Certificate as Go rt.TLSCertificate.
-func (b *bound) in811(fr *rt.Frame, v rt.Value) (out rt.TLSCertificate, err error) {
+// in813 reads a Certificate as Go rt.TLSCertificate.
+func (b *bound) in813(fr *rt.Frame, v rt.Value) (out rt.TLSCertificate, err error) {
 	x, ok := v.(rt.TLSCertificate)
 	if !ok {
 		return out, hostadapt.Want("Certificate", v)
@@ -10392,20 +10430,20 @@ func (b *bound) in811(fr *rt.Frame, v rt.Value) (out rt.TLSCertificate, err erro
 	return x, nil
 }
 
-// out815 builds a Handle from Go rt.HTTPHandle.
-func (b *bound) out815(v rt.HTTPHandle) (rt.Value, error) {
+// out817 builds a Handle from Go rt.HTTPHandle.
+func (b *bound) out817(v rt.HTTPHandle) (rt.Value, error) {
 	return v, nil
 }
 
-// in816 reads a Maybe<Certificate> as Go rt.Maybe[rt.TLSCertificate].
-func (b *bound) in816(fr *rt.Frame, v rt.Value) (out rt.Maybe[rt.TLSCertificate], err error) {
+// in818 reads a Maybe<Certificate> as Go rt.Maybe[rt.TLSCertificate].
+func (b *bound) in818(fr *rt.Frame, v rt.Value) (out rt.Maybe[rt.TLSCertificate], err error) {
 	r, tag, err := hostadapt.Variant(v, "maybe.Maybe")
 	if err != nil {
 		return out, err
 	}
 	switch tag {
 	case "Some":
-		x, err := b.in811(fr, hostadapt.Payload(r))
+		x, err := b.in813(fr, hostadapt.Payload(r))
 		if err != nil {
 			return out, fmt.Errorf("Some: %w", err)
 		}
@@ -10416,13 +10454,13 @@ func (b *bound) in816(fr *rt.Frame, v rt.Value) (out rt.Maybe[rt.TLSCertificate]
 	return out, fmt.Errorf("unmarshal Maybe: unknown variant %q", tag)
 }
 
-// in814 reads a (Handle) -> Maybe<Certificate> as Go func(*rt.Frame, rt.HTTPHandle) rt.Maybe[rt.TLSCertificate].
-func (b *bound) in814(fr *rt.Frame, v rt.Value) (out func(*rt.Frame, rt.HTTPHandle) rt.Maybe[rt.TLSCertificate], err error) {
+// in816 reads a (Handle) -> Maybe<Certificate> as Go func(*rt.Frame, rt.HTTPHandle) rt.Maybe[rt.TLSCertificate].
+func (b *bound) in816(fr *rt.Frame, v rt.Value) (out func(*rt.Frame, rt.HTTPHandle) rt.Maybe[rt.TLSCertificate], err error) {
 	if v == nil {
 		return out, fmt.Errorf("expected a function, got nil")
 	}
 	return func(fr *rt.Frame, p0 rt.HTTPHandle) rt.Maybe[rt.TLSCertificate] {
-		x0, err := b.out815(p0)
+		x0, err := b.out817(p0)
 		if err != nil {
 			panic(fmt.Sprintf("Nomi callback arg 0: %v", err))
 		}
@@ -10430,7 +10468,7 @@ func (b *bound) in814(fr *rt.Frame, v rt.Value) (out func(*rt.Frame, rt.HTTPHand
 		if err != nil {
 			panic(hostadapt.Unwind{Err: err})
 		}
-		y, err := b.in816(fr, res)
+		y, err := b.in818(fr, res)
 		if err != nil {
 			panic(hostadapt.Unwind{Err: err})
 		}
@@ -10438,8 +10476,8 @@ func (b *bound) in814(fr *rt.Frame, v rt.Value) (out func(*rt.Frame, rt.HTTPHand
 	}, nil
 }
 
-// out818 builds a List<List<String>> from Go *rt.List[*rt.List[string]].
-func (b *bound) out818(v *rt.List[*rt.List[string]]) (rt.Value, error) {
+// out820 builds a List<List<String>> from Go *rt.List[*rt.List[string]].
+func (b *bound) out820(v *rt.List[*rt.List[string]]) (rt.Value, error) {
 	n := 0
 	if v != nil {
 		n = v.Len
@@ -10461,13 +10499,13 @@ func (b *bound) out818(v *rt.List[*rt.List[string]]) (rt.Value, error) {
 	return xs, nil
 }
 
-// in817 reads a (List<List<String>>) -> String as Go func(*rt.Frame, *rt.List[*rt.List[string]]) string.
-func (b *bound) in817(fr *rt.Frame, v rt.Value) (out func(*rt.Frame, *rt.List[*rt.List[string]]) string, err error) {
+// in819 reads a (List<List<String>>) -> String as Go func(*rt.Frame, *rt.List[*rt.List[string]]) string.
+func (b *bound) in819(fr *rt.Frame, v rt.Value) (out func(*rt.Frame, *rt.List[*rt.List[string]]) string, err error) {
 	if v == nil {
 		return out, fmt.Errorf("expected a function, got nil")
 	}
 	return func(fr *rt.Frame, p0 *rt.List[*rt.List[string]]) string {
-		x0, err := b.out818(p0)
+		x0, err := b.out820(p0)
 		if err != nil {
 			panic(fmt.Sprintf("Nomi callback arg 0: %v", err))
 		}
@@ -10483,87 +10521,87 @@ func (b *bound) in817(fr *rt.Frame, v rt.Value) (out func(*rt.Frame, *rt.List[*r
 	}, nil
 }
 
-// out820 builds a TlsConfig from Go rt.TLSConfig.
-func (b *bound) out820(v rt.TLSConfig) (rt.Value, error) {
+// out822 builds a TlsConfig from Go rt.TLSConfig.
+func (b *bound) out822(v rt.TLSConfig) (rt.Value, error) {
 	return v, nil
 }
 
-// out819 builds a Result<TlsConfig, List<String>> from Go rt.Result[rt.TLSConfig, *rt.List[string]].
-func (b *bound) out819(v rt.Result[rt.TLSConfig, *rt.List[string]]) (rt.Value, error) {
+// out821 builds a Result<TlsConfig, List<String>> from Go rt.Result[rt.TLSConfig, *rt.List[string]].
+func (b *bound) out821(v rt.Result[rt.TLSConfig, *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d31.NewVariant(0)
-		w821, err := b.out820(v.Ok)
+		w823, err := b.out822(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w821
+		r.R[0] = w823
 		return r, nil
 	case rt.TagErr:
 		r := b.d31.NewVariant(1)
-		w822, err := b.out247(v.Err)
+		w824, err := b.out247(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w822
+		r.R[0] = w824
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out830 builds a Conn from Go rt.NetConn.
-func (b *bound) out830(v rt.NetConn) (rt.Value, error) {
+// out832 builds a Conn from Go rt.NetConn.
+func (b *bound) out832(v rt.NetConn) (rt.Value, error) {
 	return v, nil
 }
 
-// out829 builds a Result<Conn, List<String>> from Go rt.Result[rt.NetConn, *rt.List[string]].
-func (b *bound) out829(v rt.Result[rt.NetConn, *rt.List[string]]) (rt.Value, error) {
+// out831 builds a Result<Conn, List<String>> from Go rt.Result[rt.NetConn, *rt.List[string]].
+func (b *bound) out831(v rt.Result[rt.NetConn, *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d31.NewVariant(0)
-		w831, err := b.out830(v.Ok)
+		w833, err := b.out832(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w831
+		r.R[0] = w833
 		return r, nil
 	case rt.TagErr:
 		r := b.d31.NewVariant(1)
-		w832, err := b.out247(v.Err)
+		w834, err := b.out247(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w832
+		r.R[0] = w834
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out834 builds a Result<List<String>, List<String>> from Go rt.Result[*rt.List[string], *rt.List[string]].
-func (b *bound) out834(v rt.Result[*rt.List[string], *rt.List[string]]) (rt.Value, error) {
+// out836 builds a Result<List<String>, List<String>> from Go rt.Result[*rt.List[string], *rt.List[string]].
+func (b *bound) out836(v rt.Result[*rt.List[string], *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d31.NewVariant(0)
-		w835, err := b.out247(v.Ok)
+		w837, err := b.out247(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w835
+		r.R[0] = w837
 		return r, nil
 	case rt.TagErr:
 		r := b.d31.NewVariant(1)
-		w836, err := b.out247(v.Err)
+		w838, err := b.out247(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w836
+		r.R[0] = w838
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out839 builds a List<Conn> from Go *rt.List[rt.NetConn].
-func (b *bound) out839(v *rt.List[rt.NetConn]) (rt.Value, error) {
+// out841 builds a List<Conn> from Go *rt.List[rt.NetConn].
+func (b *bound) out841(v *rt.List[rt.NetConn]) (rt.Value, error) {
 	n := 0
 	if v != nil {
 		n = v.Len
@@ -10571,7 +10609,7 @@ func (b *bound) out839(v *rt.List[rt.NetConn]) (rt.Value, error) {
 	items := make([]rt.Value, 0, n)
 	i := 0
 	for c := v; c != nil; c = c.Tail {
-		x, err := b.out830(c.Head)
+		x, err := b.out832(c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -10585,8 +10623,8 @@ func (b *bound) out839(v *rt.List[rt.NetConn]) (rt.Value, error) {
 	return xs, nil
 }
 
-// in845 reads a Conn as Go rt.NetConn.
-func (b *bound) in845(fr *rt.Frame, v rt.Value) (out rt.NetConn, err error) {
+// in847 reads a Conn as Go rt.NetConn.
+func (b *bound) in847(fr *rt.Frame, v rt.Value) (out rt.NetConn, err error) {
 	x, ok := v.(rt.NetConn)
 	if !ok {
 		return out, hostadapt.Want("Conn", v)
@@ -10594,16 +10632,16 @@ func (b *bound) in845(fr *rt.Frame, v rt.Value) (out rt.NetConn, err error) {
 	return x, nil
 }
 
-// out873 builds a Maybe<List<List<String>>> from Go rt.Maybe[*rt.List[*rt.List[string]]].
-func (b *bound) out873(v rt.Maybe[*rt.List[*rt.List[string]]]) (rt.Value, error) {
+// out875 builds a Maybe<List<List<String>>> from Go rt.Maybe[*rt.List[*rt.List[string]]].
+func (b *bound) out875(v rt.Maybe[*rt.List[*rt.List[string]]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagSome:
 		r := b.d24.NewVariant(0)
-		w874, err := b.out818(v.Some)
+		w876, err := b.out820(v.Some)
 		if err != nil {
 			return nil, fmt.Errorf("Some: %w", err)
 		}
-		r.R[0] = w874
+		r.R[0] = w876
 		return r, nil
 	case rt.TagNone:
 		return b.d24.NewVariant(1), nil
@@ -10611,8 +10649,8 @@ func (b *bound) out873(v rt.Maybe[*rt.List[*rt.List[string]]]) (rt.Value, error)
 	return nil, fmt.Errorf("Go rt.Maybe carries tag %d, which names no variant", v.Tag)
 }
 
-// in880 reads a TcpListener as Go rt.NetListener.
-func (b *bound) in880(fr *rt.Frame, v rt.Value) (out rt.NetListener, err error) {
+// in882 reads a TcpListener as Go rt.NetListener.
+func (b *bound) in882(fr *rt.Frame, v rt.Value) (out rt.NetListener, err error) {
 	x, ok := v.(rt.NetListener)
 	if !ok {
 		return out, hostadapt.Want("TcpListener", v)
@@ -10620,13 +10658,13 @@ func (b *bound) in880(fr *rt.Frame, v rt.Value) (out rt.NetListener, err error) 
 	return x, nil
 }
 
-// out881 builds a TcpListener from Go rt.NetListener.
-func (b *bound) out881(v rt.NetListener) (rt.Value, error) {
+// out883 builds a TcpListener from Go rt.NetListener.
+func (b *bound) out883(v rt.NetListener) (rt.Value, error) {
 	return v, nil
 }
 
-// in884 reads a Incoming as Go rt.HTTPIncoming.
-func (b *bound) in884(fr *rt.Frame, v rt.Value) (out rt.HTTPIncoming, err error) {
+// in886 reads a Incoming as Go rt.HTTPIncoming.
+func (b *bound) in886(fr *rt.Frame, v rt.Value) (out rt.HTTPIncoming, err error) {
 	x, ok := v.(rt.HTTPIncoming)
 	if !ok {
 		return out, hostadapt.Want("Incoming", v)
@@ -10634,16 +10672,16 @@ func (b *bound) in884(fr *rt.Frame, v rt.Value) (out rt.HTTPIncoming, err error)
 	return x, nil
 }
 
-// out888 builds a Result<Unit, String> from Go rt.Result[rt.Unit, string].
-func (b *bound) out888(v rt.Result[rt.Unit, string]) (rt.Value, error) {
+// out890 builds a Result<Unit, String> from Go rt.Result[rt.Unit, string].
+func (b *bound) out890(v rt.Result[rt.Unit, string]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d19.NewVariant(0)
-		w889, err := b.out451(v.Ok)
+		w891, err := b.out451(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w889
+		r.R[0] = w891
 		return r, nil
 	case rt.TagErr:
 		r := b.d19.NewVariant(1)
@@ -10653,8 +10691,8 @@ func (b *bound) out888(v rt.Result[rt.Unit, string]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out898 builds a List<List<List<String>>> from Go *rt.List[*rt.List[*rt.List[string]]].
-func (b *bound) out898(v *rt.List[*rt.List[*rt.List[string]]]) (rt.Value, error) {
+// out900 builds a List<List<List<String>>> from Go *rt.List[*rt.List[*rt.List[string]]].
+func (b *bound) out900(v *rt.List[*rt.List[*rt.List[string]]]) (rt.Value, error) {
 	n := 0
 	if v != nil {
 		n = v.Len
@@ -10662,7 +10700,7 @@ func (b *bound) out898(v *rt.List[*rt.List[*rt.List[string]]]) (rt.Value, error)
 	items := make([]rt.Value, 0, n)
 	i := 0
 	for c := v; c != nil; c = c.Tail {
-		x, err := b.out818(c.Head)
+		x, err := b.out820(c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -10676,16 +10714,16 @@ func (b *bound) out898(v *rt.List[*rt.List[*rt.List[string]]]) (rt.Value, error)
 	return xs, nil
 }
 
-// out901 builds a Result<Handle, String> from Go rt.Result[rt.HTTPHandle, string].
-func (b *bound) out901(v rt.Result[rt.HTTPHandle, string]) (rt.Value, error) {
+// out903 builds a Result<Handle, String> from Go rt.Result[rt.HTTPHandle, string].
+func (b *bound) out903(v rt.Result[rt.HTTPHandle, string]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d19.NewVariant(0)
-		w902, err := b.out815(v.Ok)
+		w904, err := b.out817(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w902
+		r.R[0] = w904
 		return r, nil
 	case rt.TagErr:
 		r := b.d19.NewVariant(1)
@@ -10695,16 +10733,16 @@ func (b *bound) out901(v rt.Result[rt.HTTPHandle, string]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out925 builds a Maybe<Handle> from Go rt.Maybe[rt.HTTPHandle].
-func (b *bound) out925(v rt.Maybe[rt.HTTPHandle]) (rt.Value, error) {
+// out927 builds a Maybe<Handle> from Go rt.Maybe[rt.HTTPHandle].
+func (b *bound) out927(v rt.Maybe[rt.HTTPHandle]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagSome:
 		r := b.d24.NewVariant(0)
-		w926, err := b.out815(v.Some)
+		w928, err := b.out817(v.Some)
 		if err != nil {
 			return nil, fmt.Errorf("Some: %w", err)
 		}
-		r.R[0] = w926
+		r.R[0] = w928
 		return r, nil
 	case rt.TagNone:
 		return b.d24.NewVariant(1), nil
@@ -10712,16 +10750,16 @@ func (b *bound) out925(v rt.Maybe[rt.HTTPHandle]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Maybe carries tag %d, which names no variant", v.Tag)
 }
 
-// out924 builds a Result<Maybe<Handle>, String> from Go rt.Result[rt.Maybe[rt.HTTPHandle], string].
-func (b *bound) out924(v rt.Result[rt.Maybe[rt.HTTPHandle], string]) (rt.Value, error) {
+// out926 builds a Result<Maybe<Handle>, String> from Go rt.Result[rt.Maybe[rt.HTTPHandle], string].
+func (b *bound) out926(v rt.Result[rt.Maybe[rt.HTTPHandle], string]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d19.NewVariant(0)
-		w927, err := b.out925(v.Ok)
+		w929, err := b.out927(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w927
+		r.R[0] = w929
 		return r, nil
 	case rt.TagErr:
 		r := b.d19.NewVariant(1)
@@ -10731,8 +10769,8 @@ func (b *bound) out924(v rt.Result[rt.Maybe[rt.HTTPHandle], string]) (rt.Value, 
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// in936 reads a List<Bytes> as Go *rt.List[rt.Bytes].
-func (b *bound) in936(fr *rt.Frame, v rt.Value) (out *rt.List[rt.Bytes], err error) {
+// in938 reads a List<Bytes> as Go *rt.List[rt.Bytes].
+func (b *bound) in938(fr *rt.Frame, v rt.Value) (out *rt.List[rt.Bytes], err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -10753,8 +10791,8 @@ func (b *bound) in936(fr *rt.Frame, v rt.Value) (out *rt.List[rt.Bytes], err err
 	return out, nil
 }
 
-// in939 reads a Listener as Go rt.HTTPListener.
-func (b *bound) in939(fr *rt.Frame, v rt.Value) (out rt.HTTPListener, err error) {
+// in941 reads a Listener as Go rt.HTTPListener.
+func (b *bound) in941(fr *rt.Frame, v rt.Value) (out rt.HTTPListener, err error) {
 	x, ok := v.(rt.HTTPListener)
 	if !ok {
 		return out, hostadapt.Want("Listener", v)
@@ -10762,113 +10800,113 @@ func (b *bound) in939(fr *rt.Frame, v rt.Value) (out rt.HTTPListener, err error)
 	return x, nil
 }
 
-// out946 builds a Result<Handle, List<String>> from Go rt.Result[rt.HTTPHandle, *rt.List[string]].
-func (b *bound) out946(v rt.Result[rt.HTTPHandle, *rt.List[string]]) (rt.Value, error) {
+// out948 builds a Result<Handle, List<String>> from Go rt.Result[rt.HTTPHandle, *rt.List[string]].
+func (b *bound) out948(v rt.Result[rt.HTTPHandle, *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d31.NewVariant(0)
-		w947, err := b.out815(v.Ok)
+		w949, err := b.out817(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w947
+		r.R[0] = w949
 		return r, nil
 	case rt.TagErr:
 		r := b.d31.NewVariant(1)
-		w948, err := b.out247(v.Err)
+		w950, err := b.out247(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w948
+		r.R[0] = w950
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out953 builds a Result<Maybe<Bytes>, List<String>> from Go rt.Result[rt.Maybe[rt.Bytes], *rt.List[string]].
-func (b *bound) out953(v rt.Result[rt.Maybe[rt.Bytes], *rt.List[string]]) (rt.Value, error) {
+// out955 builds a Result<Maybe<Bytes>, List<String>> from Go rt.Result[rt.Maybe[rt.Bytes], *rt.List[string]].
+func (b *bound) out955(v rt.Result[rt.Maybe[rt.Bytes], *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d31.NewVariant(0)
-		w954, err := b.out301(v.Ok)
+		w956, err := b.out301(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w954
+		r.R[0] = w956
 		return r, nil
 	case rt.TagErr:
 		r := b.d31.NewVariant(1)
-		w955, err := b.out247(v.Err)
+		w957, err := b.out247(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w955
+		r.R[0] = w957
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out958 builds a Result<Unit, List<String>> from Go rt.Result[rt.Unit, *rt.List[string]].
-func (b *bound) out958(v rt.Result[rt.Unit, *rt.List[string]]) (rt.Value, error) {
+// out960 builds a Result<Unit, List<String>> from Go rt.Result[rt.Unit, *rt.List[string]].
+func (b *bound) out960(v rt.Result[rt.Unit, *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d31.NewVariant(0)
-		w959, err := b.out451(v.Ok)
+		w961, err := b.out451(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w959
+		r.R[0] = w961
 		return r, nil
 	case rt.TagErr:
 		r := b.d31.NewVariant(1)
-		w960, err := b.out247(v.Err)
+		w962, err := b.out247(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w960
+		r.R[0] = w962
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out970 builds a Result<TcpListener, List<String>> from Go rt.Result[rt.NetListener, *rt.List[string]].
-func (b *bound) out970(v rt.Result[rt.NetListener, *rt.List[string]]) (rt.Value, error) {
+// out972 builds a Result<TcpListener, List<String>> from Go rt.Result[rt.NetListener, *rt.List[string]].
+func (b *bound) out972(v rt.Result[rt.NetListener, *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d31.NewVariant(0)
-		w971, err := b.out881(v.Ok)
+		w973, err := b.out883(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w971
+		r.R[0] = w973
 		return r, nil
 	case rt.TagErr:
 		r := b.d31.NewVariant(1)
-		w972, err := b.out247(v.Err)
+		w974, err := b.out247(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w972
+		r.R[0] = w974
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out986 builds a Incoming from Go rt.HTTPIncoming.
-func (b *bound) out986(v rt.HTTPIncoming) (rt.Value, error) {
+// out988 builds a Incoming from Go rt.HTTPIncoming.
+func (b *bound) out988(v rt.HTTPIncoming) (rt.Value, error) {
 	return v, nil
 }
 
-// out985 builds a Maybe<Incoming> from Go rt.Maybe[rt.HTTPIncoming].
-func (b *bound) out985(v rt.Maybe[rt.HTTPIncoming]) (rt.Value, error) {
+// out987 builds a Maybe<Incoming> from Go rt.Maybe[rt.HTTPIncoming].
+func (b *bound) out987(v rt.Maybe[rt.HTTPIncoming]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagSome:
 		r := b.d24.NewVariant(0)
-		w987, err := b.out986(v.Some)
+		w989, err := b.out988(v.Some)
 		if err != nil {
 			return nil, fmt.Errorf("Some: %w", err)
 		}
-		r.R[0] = w987
+		r.R[0] = w989
 		return r, nil
 	case rt.TagNone:
 		return b.d24.NewVariant(1), nil
@@ -10876,8 +10914,8 @@ func (b *bound) out985(v rt.Maybe[rt.HTTPIncoming]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Maybe carries tag %d, which names no variant", v.Tag)
 }
 
-// out1009 builds a List<Bytes> from Go *rt.List[rt.Bytes].
-func (b *bound) out1009(v *rt.List[rt.Bytes]) (rt.Value, error) {
+// out1011 builds a List<Bytes> from Go *rt.List[rt.Bytes].
+func (b *bound) out1011(v *rt.List[rt.Bytes]) (rt.Value, error) {
 	n := 0
 	if v != nil {
 		n = v.Len
@@ -10899,16 +10937,16 @@ func (b *bound) out1009(v *rt.List[rt.Bytes]) (rt.Value, error) {
 	return xs, nil
 }
 
-// out1008 builds a Result<List<Bytes>, String> from Go rt.Result[*rt.List[rt.Bytes], string].
-func (b *bound) out1008(v rt.Result[*rt.List[rt.Bytes], string]) (rt.Value, error) {
+// out1010 builds a Result<List<Bytes>, String> from Go rt.Result[*rt.List[rt.Bytes], string].
+func (b *bound) out1010(v rt.Result[*rt.List[rt.Bytes], string]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d19.NewVariant(0)
-		w1010, err := b.out1009(v.Ok)
+		w1012, err := b.out1011(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w1010
+		r.R[0] = w1012
 		return r, nil
 	case rt.TagErr:
 		r := b.d19.NewVariant(1)
@@ -10918,36 +10956,36 @@ func (b *bound) out1008(v rt.Result[*rt.List[rt.Bytes], string]) (rt.Value, erro
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out1024 builds a Mux from Go rt.HTTPMux.
-func (b *bound) out1024(v rt.HTTPMux) (rt.Value, error) {
+// out1026 builds a Mux from Go rt.HTTPMux.
+func (b *bound) out1026(v rt.HTTPMux) (rt.Value, error) {
 	return v, nil
 }
 
-// out1023 builds a Result<Mux, List<String>> from Go rt.Result[rt.HTTPMux, *rt.List[string]].
-func (b *bound) out1023(v rt.Result[rt.HTTPMux, *rt.List[string]]) (rt.Value, error) {
+// out1025 builds a Result<Mux, List<String>> from Go rt.Result[rt.HTTPMux, *rt.List[string]].
+func (b *bound) out1025(v rt.Result[rt.HTTPMux, *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d31.NewVariant(0)
-		w1025, err := b.out1024(v.Ok)
+		w1027, err := b.out1026(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w1025
+		r.R[0] = w1027
 		return r, nil
 	case rt.TagErr:
 		r := b.d31.NewVariant(1)
-		w1026, err := b.out247(v.Err)
+		w1028, err := b.out247(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w1026
+		r.R[0] = w1028
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// in1030 reads a Mux as Go rt.HTTPMux.
-func (b *bound) in1030(fr *rt.Frame, v rt.Value) (out rt.HTTPMux, err error) {
+// in1032 reads a Mux as Go rt.HTTPMux.
+func (b *bound) in1032(fr *rt.Frame, v rt.Value) (out rt.HTTPMux, err error) {
 	x, ok := v.(rt.HTTPMux)
 	if !ok {
 		return out, hostadapt.Want("Mux", v)
@@ -10955,8 +10993,8 @@ func (b *bound) in1030(fr *rt.Frame, v rt.Value) (out rt.HTTPMux, err error) {
 	return x, nil
 }
 
-// out1038 builds a Result<Int, String> from Go rt.Result[rt.Int, string].
-func (b *bound) out1038(v rt.Result[rt.Int, string]) (rt.Value, error) {
+// out1040 builds a Result<Int, String> from Go rt.Result[rt.Int, string].
+func (b *bound) out1040(v rt.Result[rt.Int, string]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d18.NewVariant(0)
@@ -10970,16 +11008,16 @@ func (b *bound) out1038(v rt.Result[rt.Int, string]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out1042 builds a Maybe<Error> from Go rt.Maybe[rt.IOError].
-func (b *bound) out1042(v rt.Maybe[rt.IOError]) (rt.Value, error) {
+// out1044 builds a Maybe<Error> from Go rt.Maybe[rt.IOError].
+func (b *bound) out1044(v rt.Maybe[rt.IOError]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagSome:
 		r := b.d24.NewVariant(0)
-		w1043, err := b.out579(v.Some)
+		w1045, err := b.out579(v.Some)
 		if err != nil {
 			return nil, fmt.Errorf("Some: %w", err)
 		}
-		r.R[0] = w1043
+		r.R[0] = w1045
 		return r, nil
 	case rt.TagNone:
 		return b.d24.NewVariant(1), nil
@@ -10987,16 +11025,16 @@ func (b *bound) out1042(v rt.Maybe[rt.IOError]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Maybe carries tag %d, which names no variant", v.Tag)
 }
 
-// out1048 builds a Result<List<List<String>>, String> from Go rt.Result[*rt.List[*rt.List[string]], string].
-func (b *bound) out1048(v rt.Result[*rt.List[*rt.List[string]], string]) (rt.Value, error) {
+// out1050 builds a Result<List<List<String>>, String> from Go rt.Result[*rt.List[*rt.List[string]], string].
+func (b *bound) out1050(v rt.Result[*rt.List[*rt.List[string]], string]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d19.NewVariant(0)
-		w1049, err := b.out818(v.Ok)
+		w1051, err := b.out820(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w1049
+		r.R[0] = w1051
 		return r, nil
 	case rt.TagErr:
 		r := b.d19.NewVariant(1)
@@ -11006,13 +11044,13 @@ func (b *bound) out1048(v rt.Result[*rt.List[*rt.List[string]], string]) (rt.Val
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out1054 builds a Jar from Go rt.HTTPJar.
-func (b *bound) out1054(v rt.HTTPJar) (rt.Value, error) {
+// out1056 builds a Jar from Go rt.HTTPJar.
+func (b *bound) out1056(v rt.HTTPJar) (rt.Value, error) {
 	return v, nil
 }
 
-// in1057 reads a Jar as Go rt.HTTPJar.
-func (b *bound) in1057(fr *rt.Frame, v rt.Value) (out rt.HTTPJar, err error) {
+// in1059 reads a Jar as Go rt.HTTPJar.
+func (b *bound) in1059(fr *rt.Frame, v rt.Value) (out rt.HTTPJar, err error) {
 	x, ok := v.(rt.HTTPJar)
 	if !ok {
 		return out, hostadapt.Want("Jar", v)
@@ -11020,8 +11058,8 @@ func (b *bound) in1057(fr *rt.Frame, v rt.Value) (out rt.HTTPJar, err error) {
 	return x, nil
 }
 
-// in1060 reads a List<List<String>> as Go *rt.List[*rt.List[string]].
-func (b *bound) in1060(fr *rt.Frame, v rt.Value) (out *rt.List[*rt.List[string]], err error) {
+// in1062 reads a List<List<String>> as Go *rt.List[*rt.List[string]].
+func (b *bound) in1062(fr *rt.Frame, v rt.Value) (out *rt.List[*rt.List[string]], err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -11042,36 +11080,36 @@ func (b *bound) in1060(fr *rt.Frame, v rt.Value) (out *rt.List[*rt.List[string]]
 	return out, nil
 }
 
-// out1066 builds a Child from Go rt.ChildProcess.
-func (b *bound) out1066(v rt.ChildProcess) (rt.Value, error) {
+// out1068 builds a Child from Go rt.ChildProcess.
+func (b *bound) out1068(v rt.ChildProcess) (rt.Value, error) {
 	return v, nil
 }
 
-// out1065 builds a Result<Child, Error> from Go rt.Result[rt.ChildProcess, rt.IOError].
-func (b *bound) out1065(v rt.Result[rt.ChildProcess, rt.IOError]) (rt.Value, error) {
+// out1067 builds a Result<Child, Error> from Go rt.Result[rt.ChildProcess, rt.IOError].
+func (b *bound) out1067(v rt.Result[rt.ChildProcess, rt.IOError]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d31.NewVariant(0)
-		w1067, err := b.out1066(v.Ok)
+		w1069, err := b.out1068(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w1067
+		r.R[0] = w1069
 		return r, nil
 	case rt.TagErr:
 		r := b.d31.NewVariant(1)
-		w1068, err := b.out579(v.Err)
+		w1070, err := b.out579(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w1068
+		r.R[0] = w1070
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn1064 adapts process/host.start: start(program: String, args: List<String>, env: Map<String, String>, clear_env: Bool, dir: String, stdin: Int64, input: Reader, stdout: Int64, stderr: Int64) -> Result<Child, Error>
-func (b *bound) fn1064(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn1066 adapts process/host.start: start(program: String, args: List<String>, env: Map<String, String>, clear_env: Bool, dir: String, stdin: Int64, input: Reader, stdout: Int64, stderr: Int64) -> Result<Child, Error>
+func (b *bound) fn1066(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 9 {
 		return nil, hostadapt.Arity("process/host.start", 9, len(args))
 	}
@@ -11112,15 +11150,15 @@ func (b *bound) fn1064(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("process/host.start", 8, "process/host.start", "stderr", err)
 	}
 	r0 := stdprocess.Start(fr, a0, a1, a2, a3, a4, a5, a6, a7, a8)
-	v0, err := b.out1065(r0)
+	v0, err := b.out1067(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("process/host.start", err)
 	}
 	return v0, nil
 }
 
-// in1070 reads a Child as Go rt.ChildProcess.
-func (b *bound) in1070(fr *rt.Frame, v rt.Value) (out rt.ChildProcess, err error) {
+// in1072 reads a Child as Go rt.ChildProcess.
+func (b *bound) in1072(fr *rt.Frame, v rt.Value) (out rt.ChildProcess, err error) {
 	x, ok := v.(rt.ChildProcess)
 	if !ok {
 		return out, hostadapt.Want("Child", v)
@@ -11128,100 +11166,100 @@ func (b *bound) in1070(fr *rt.Frame, v rt.Value) (out rt.ChildProcess, err error
 	return x, nil
 }
 
-// fn1069Regs is process/host.child_stdin over slots.
-func (b *bound) fn1069Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1070(fr, s.R[0])
+// fn1071Regs is process/host.child_stdin over slots.
+func (b *bound) fn1071Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1072(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("process/host.child_stdin", 0, "process/host.child_stdin", "child", err)
 	}
 	r0 := stdprocess.Stdin(a0)
-	w1071, err := b.out586(r0)
+	w1073, err := b.out586(r0)
 	if err != nil {
 		return false, hostadapt.Returned("process/host.child_stdin", err)
-	}
-	s.R[0] = w1071
-	return true, nil
-}
-
-// fn1072Regs is process/host.child_stdout over slots.
-func (b *bound) fn1072Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1070(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("process/host.child_stdout", 0, "process/host.child_stdout", "child", err)
-	}
-	r0 := stdprocess.Stdout(a0)
-	w1073, err := b.out583(r0)
-	if err != nil {
-		return false, hostadapt.Returned("process/host.child_stdout", err)
 	}
 	s.R[0] = w1073
 	return true, nil
 }
 
-// fn1074Regs is process/host.child_stderr over slots.
+// fn1074Regs is process/host.child_stdout over slots.
 func (b *bound) fn1074Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1070(fr, s.R[0])
+	a0, err := b.in1072(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("process/host.child_stderr", 0, "process/host.child_stderr", "child", err)
+		return false, hostadapt.Param("process/host.child_stdout", 0, "process/host.child_stdout", "child", err)
 	}
-	r0 := stdprocess.Stderr(a0)
+	r0 := stdprocess.Stdout(a0)
 	w1075, err := b.out583(r0)
 	if err != nil {
-		return false, hostadapt.Returned("process/host.child_stderr", err)
+		return false, hostadapt.Returned("process/host.child_stdout", err)
 	}
 	s.R[0] = w1075
 	return true, nil
 }
 
-// out1077 builds a Result<List<Int>, Error> from Go rt.Result[*rt.List[int64], rt.IOError].
-func (b *bound) out1077(v rt.Result[*rt.List[int64], rt.IOError]) (rt.Value, error) {
+// fn1076Regs is process/host.child_stderr over slots.
+func (b *bound) fn1076Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1072(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("process/host.child_stderr", 0, "process/host.child_stderr", "child", err)
+	}
+	r0 := stdprocess.Stderr(a0)
+	w1077, err := b.out583(r0)
+	if err != nil {
+		return false, hostadapt.Returned("process/host.child_stderr", err)
+	}
+	s.R[0] = w1077
+	return true, nil
+}
+
+// out1079 builds a Result<List<Int>, Error> from Go rt.Result[*rt.List[int64], rt.IOError].
+func (b *bound) out1079(v rt.Result[*rt.List[int64], rt.IOError]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d31.NewVariant(0)
-		w1078, err := b.out763(v.Ok)
+		w1080, err := b.out765(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w1078
+		r.R[0] = w1080
 		return r, nil
 	case rt.TagErr:
 		r := b.d31.NewVariant(1)
-		w1079, err := b.out579(v.Err)
+		w1081, err := b.out579(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w1079
+		r.R[0] = w1081
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn1076Regs is process/host.wait over slots.
-func (b *bound) fn1076Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1070(fr, s.R[0])
+// fn1078Regs is process/host.wait over slots.
+func (b *bound) fn1078Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1072(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("process/host.wait", 0, "process/host.wait", "child", err)
 	}
 	r0 := stdprocess.Wait(fr, a0)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out1077(r0)
+		rec, err := b.out1079(r0)
 		if err != nil {
 			return false, hostadapt.Returned("process/host.wait", err)
 		}
 		s.R[0] = rec
 		return false, nil
 	}
-	w1080, err := b.out763(r0.Ok)
+	w1082, err := b.out765(r0.Ok)
 	if err != nil {
 		return false, hostadapt.Returned("process/host.wait", err)
 	}
-	s.R[0] = w1080
+	s.R[0] = w1082
 	return true, nil
 }
 
-// fn1081Regs is process/host.captured over slots.
-func (b *bound) fn1081Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1070(fr, s.R[0])
+// fn1083Regs is process/host.captured over slots.
+func (b *bound) fn1083Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1072(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("process/host.captured", 0, "process/host.captured", "child", err)
 	}
@@ -11234,39 +11272,39 @@ func (b *bound) fn1081Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1082Regs is process/host.kill over slots.
-func (b *bound) fn1082Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1070(fr, s.R[0])
+// fn1084Regs is process/host.kill over slots.
+func (b *bound) fn1084Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1072(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("process/host.kill", 0, "process/host.kill", "child", err)
 	}
 	r0 := stdprocess.Kill(a0)
-	w1083, err := b.out451(r0)
+	w1085, err := b.out451(r0)
 	if err != nil {
 		return false, hostadapt.Returned("process/host.kill", err)
 	}
-	s.R[0] = w1083
+	s.R[0] = w1085
 	return true, nil
 }
 
-// out1085 builds a Fake from Go rt.ProcessFake.
-func (b *bound) out1085(v rt.ProcessFake) (rt.Value, error) {
+// out1087 builds a Fake from Go rt.ProcessFake.
+func (b *bound) out1087(v rt.ProcessFake) (rt.Value, error) {
 	return v, nil
 }
 
-// fn1084Regs is process/host.new_fake over slots.
-func (b *bound) fn1084Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1086Regs is process/host.new_fake over slots.
+func (b *bound) fn1086Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	r0 := stdprocess.NewFake()
-	w1086, err := b.out1085(r0)
+	w1088, err := b.out1087(r0)
 	if err != nil {
 		return false, hostadapt.Returned("process/host.new_fake", err)
 	}
-	s.R[0] = w1086
+	s.R[0] = w1088
 	return true, nil
 }
 
-// in1088 reads a Fake as Go rt.ProcessFake.
-func (b *bound) in1088(fr *rt.Frame, v rt.Value) (out rt.ProcessFake, err error) {
+// in1090 reads a Fake as Go rt.ProcessFake.
+func (b *bound) in1090(fr *rt.Frame, v rt.Value) (out rt.ProcessFake, err error) {
 	x, ok := v.(rt.ProcessFake)
 	if !ok {
 		return out, hostadapt.Want("Fake", v)
@@ -11274,9 +11312,9 @@ func (b *bound) in1088(fr *rt.Frame, v rt.Value) (out rt.ProcessFake, err error)
 	return x, nil
 }
 
-// fn1087Regs is process/host.fake_answer over slots.
-func (b *bound) fn1087Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1088(fr, s.R[0])
+// fn1089Regs is process/host.fake_answer over slots.
+func (b *bound) fn1089Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1090(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("process/host.fake_answer", 0, "process/host.fake_answer", "fake", err)
 	}
@@ -11293,17 +11331,17 @@ func (b *bound) fn1087Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	a5 := rt.Bytes(rt.Bytes(s.S[5]))
 	a6 := rt.Bytes(rt.Bytes(s.S[6]))
 	r0 := stdprocess.FakeAnswer(a0, a1, a2, a3, a4, a5, a6)
-	w1089, err := b.out451(r0)
+	w1091, err := b.out451(r0)
 	if err != nil {
 		return false, hostadapt.Returned("process/host.fake_answer", err)
 	}
-	s.R[0] = w1089
+	s.R[0] = w1091
 	return true, nil
 }
 
-// fn1090Regs is process/host.fake_refuse over slots.
-func (b *bound) fn1090Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1088(fr, s.R[0])
+// fn1092Regs is process/host.fake_refuse over slots.
+func (b *bound) fn1092Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1090(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("process/host.fake_refuse", 0, "process/host.fake_refuse", "fake", err)
 	}
@@ -11318,17 +11356,17 @@ func (b *bound) fn1090Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 		return false, hostadapt.Param("process/host.fake_refuse", 4, "process/host.fake_refuse", "error", err)
 	}
 	r0 := stdprocess.FakeRefuse(a0, a1, a2, a3, a4)
-	w1091, err := b.out451(r0)
+	w1093, err := b.out451(r0)
 	if err != nil {
 		return false, hostadapt.Returned("process/host.fake_refuse", err)
 	}
-	s.R[0] = w1091
+	s.R[0] = w1093
 	return true, nil
 }
 
-// fn1092Regs is process/host.fake_calls over slots.
-func (b *bound) fn1092Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1088(fr, s.R[0])
+// fn1094Regs is process/host.fake_calls over slots.
+func (b *bound) fn1094Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1090(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("process/host.fake_calls", 0, "process/host.fake_calls", "fake", err)
 	}
@@ -11337,25 +11375,25 @@ func (b *bound) fn1092Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1093Regs is process/host.fake_command over slots.
-func (b *bound) fn1093Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1088(fr, s.R[0])
+// fn1095Regs is process/host.fake_command over slots.
+func (b *bound) fn1095Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1090(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("process/host.fake_command", 0, "process/host.fake_command", "fake", err)
 	}
 	a1 := s.Int(1)
 	r0 := stdprocess.FakeCommand(a0, a1)
-	w1094, err := b.out247(r0)
+	w1096, err := b.out247(r0)
 	if err != nil {
 		return false, hostadapt.Returned("process/host.fake_command", err)
 	}
-	s.R[0] = w1094
+	s.R[0] = w1096
 	return true, nil
 }
 
-// fn1095Regs is process/host.fake_dir over slots.
-func (b *bound) fn1095Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1088(fr, s.R[0])
+// fn1097Regs is process/host.fake_dir over slots.
+func (b *bound) fn1097Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1090(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("process/host.fake_dir", 0, "process/host.fake_dir", "fake", err)
 	}
@@ -11365,8 +11403,8 @@ func (b *bound) fn1095Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// out1097 builds a Map<String, String> from Go rt.Map[string, string].
-func (b *bound) out1097(v rt.Map[string, string]) (rt.Value, error) {
+// out1099 builds a Map<String, String> from Go rt.Map[string, string].
+func (b *bound) out1099(v rt.Map[string, string]) (rt.Value, error) {
 	ents := rt.MapEntries(v)
 	conv := make([]rt.MapEntry[any, any], len(ents))
 	for i, e := range ents {
@@ -11383,25 +11421,25 @@ func (b *bound) out1097(v rt.Map[string, string]) (rt.Value, error) {
 	return rt.MapOf(rt.Hash, rt.Equal, conv), nil
 }
 
-// fn1096Regs is process/host.fake_env over slots.
-func (b *bound) fn1096Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1088(fr, s.R[0])
+// fn1098Regs is process/host.fake_env over slots.
+func (b *bound) fn1098Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1090(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("process/host.fake_env", 0, "process/host.fake_env", "fake", err)
 	}
 	a1 := s.Int(1)
 	r0 := stdprocess.FakeEnv(a0, a1)
-	w1098, err := b.out1097(r0)
+	w1100, err := b.out1099(r0)
 	if err != nil {
 		return false, hostadapt.Returned("process/host.fake_env", err)
 	}
-	s.R[0] = w1098
+	s.R[0] = w1100
 	return true, nil
 }
 
-// fn1099Regs is process/host.fake_input over slots.
-func (b *bound) fn1099Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1088(fr, s.R[0])
+// fn1101Regs is process/host.fake_input over slots.
+func (b *bound) fn1101Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1090(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("process/host.fake_input", 0, "process/host.fake_input", "fake", err)
 	}
@@ -11411,8 +11449,8 @@ func (b *bound) fn1099Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// in1101 reads a Maybe<Codepoint> as Go rt.Maybe[rt.Codepoint].
-func (b *bound) in1101(fr *rt.Frame, v rt.Value) (out rt.Maybe[rt.Codepoint], err error) {
+// in1103 reads a Maybe<Codepoint> as Go rt.Maybe[rt.Codepoint].
+func (b *bound) in1103(fr *rt.Frame, v rt.Value) (out rt.Maybe[rt.Codepoint], err error) {
 	r, tag, err := hostadapt.Variant(v, "maybe.Maybe")
 	if err != nil {
 		return out, err
@@ -11430,13 +11468,13 @@ func (b *bound) in1101(fr *rt.Frame, v rt.Value) (out rt.Maybe[rt.Codepoint], er
 	return out, fmt.Errorf("unmarshal Maybe: unknown variant %q", tag)
 }
 
-// out1102 builds a Records from Go rt.CsvRecords.
-func (b *bound) out1102(v rt.CsvRecords) (rt.Value, error) {
+// out1104 builds a Records from Go rt.CsvRecords.
+func (b *bound) out1104(v rt.CsvRecords) (rt.Value, error) {
 	return v, nil
 }
 
-// fn1100Regs is csv/host.open over slots.
-func (b *bound) fn1100Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1102Regs is csv/host.open over slots.
+func (b *bound) fn1102Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in591(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("csv/host.open", 0, "csv/host.open", "reader", err)
@@ -11445,7 +11483,7 @@ func (b *bound) fn1100Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	if err != nil {
 		return false, hostadapt.Param("csv/host.open", 1, "csv/host.open", "delimiter", err)
 	}
-	a2, err := b.in1101(fr, s.R[2])
+	a2, err := b.in1103(fr, s.R[2])
 	if err != nil {
 		return false, hostadapt.Param("csv/host.open", 2, "csv/host.open", "comment", err)
 	}
@@ -11453,16 +11491,16 @@ func (b *bound) fn1100Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	a4 := bool(rt.WordBool(s.W[4]))
 	a5 := s.Int(5)
 	r0 := stdcsv.Open(a0, a1, a2, a3, a4, a5)
-	w1103, err := b.out1102(r0)
+	w1105, err := b.out1104(r0)
 	if err != nil {
 		return false, hostadapt.Returned("csv/host.open", err)
 	}
-	s.R[0] = w1103
+	s.R[0] = w1105
 	return true, nil
 }
 
-// in1105 reads a Records as Go rt.CsvRecords.
-func (b *bound) in1105(fr *rt.Frame, v rt.Value) (out rt.CsvRecords, err error) {
+// in1107 reads a Records as Go rt.CsvRecords.
+func (b *bound) in1107(fr *rt.Frame, v rt.Value) (out rt.CsvRecords, err error) {
 	x, ok := v.(rt.CsvRecords)
 	if !ok {
 		return out, hostadapt.Want("Records", v)
@@ -11470,24 +11508,24 @@ func (b *bound) in1105(fr *rt.Frame, v rt.Value) (out rt.CsvRecords, err error) 
 	return x, nil
 }
 
-// fn1104Regs is csv/host.next over slots.
-func (b *bound) fn1104Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1105(fr, s.R[0])
+// fn1106Regs is csv/host.next over slots.
+func (b *bound) fn1106Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1107(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("csv/host.next", 0, "csv/host.next", "records", err)
 	}
 	r0 := stdcsv.Next(fr, a0)
-	w1106, err := b.out247(r0)
+	w1108, err := b.out247(r0)
 	if err != nil {
 		return false, hostadapt.Returned("csv/host.next", err)
 	}
-	s.R[0] = w1106
+	s.R[0] = w1108
 	return true, nil
 }
 
-// fn1107Regs is csv/host.line over slots.
-func (b *bound) fn1107Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1105(fr, s.R[0])
+// fn1109Regs is csv/host.line over slots.
+func (b *bound) fn1109Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1107(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("csv/host.line", 0, "csv/host.line", "records", err)
 	}
@@ -11496,24 +11534,24 @@ func (b *bound) fn1107Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1108Regs is csv/host.stopped over slots.
-func (b *bound) fn1108Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1105(fr, s.R[0])
+// fn1110Regs is csv/host.stopped over slots.
+func (b *bound) fn1110Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1107(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("csv/host.stopped", 0, "csv/host.stopped", "records", err)
 	}
 	r0 := stdcsv.Stopped(a0)
-	w1109, err := b.out763(r0)
+	w1111, err := b.out765(r0)
 	if err != nil {
 		return false, hostadapt.Returned("csv/host.stopped", err)
 	}
-	s.R[0] = w1109
+	s.R[0] = w1111
 	return true, nil
 }
 
-// fn1110Regs is csv/host.message over slots.
-func (b *bound) fn1110Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1105(fr, s.R[0])
+// fn1112Regs is csv/host.message over slots.
+func (b *bound) fn1112Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1107(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("csv/host.message", 0, "csv/host.message", "records", err)
 	}
@@ -11522,29 +11560,29 @@ func (b *bound) fn1110Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1111Regs is csv/host.failure over slots.
-func (b *bound) fn1111Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1105(fr, s.R[0])
+// fn1113Regs is csv/host.failure over slots.
+func (b *bound) fn1113Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1107(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("csv/host.failure", 0, "csv/host.failure", "records", err)
 	}
 	r0 := stdcsv.Failure(a0)
-	w1112, err := b.out579(r0)
+	w1114, err := b.out579(r0)
 	if err != nil {
 		return false, hostadapt.Returned("csv/host.failure", err)
 	}
-	s.R[0] = w1112
+	s.R[0] = w1114
 	return true, nil
 }
 
-// fn1113Regs is csv/host.decode over slots.
-func (b *bound) fn1113Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1115Regs is csv/host.decode over slots.
+func (b *bound) fn1115Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1, err := b.in411(fr, s.R[1])
 	if err != nil {
 		return false, hostadapt.Param("csv/host.decode", 1, "csv/host.decode", "delimiter", err)
 	}
-	a2, err := b.in1101(fr, s.R[2])
+	a2, err := b.in1103(fr, s.R[2])
 	if err != nil {
 		return false, hostadapt.Param("csv/host.decode", 2, "csv/host.decode", "comment", err)
 	}
@@ -11552,27 +11590,27 @@ func (b *bound) fn1113Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	a4 := bool(rt.WordBool(s.W[4]))
 	a5 := s.Int(5)
 	r0, r1, r2, r3 := stdcsv.Decode(a0, a1, a2, a3, a4, a5)
-	w1114, err := b.out818(r0)
+	w1116, err := b.out820(r0)
 	if err != nil {
 		return false, hostadapt.Returned("csv/host.decode", fmt.Errorf("%s: marshaling return 0: %w", "csv/host.decode", err))
 	}
-	s.R[0] = w1114
-	w1115, err := b.out763(r1)
+	s.R[0] = w1116
+	w1117, err := b.out765(r1)
 	if err != nil {
 		return false, hostadapt.Returned("csv/host.decode", fmt.Errorf("%s: marshaling return 1: %w", "csv/host.decode", err))
 	}
-	s.R[1] = w1115
-	w1116, err := b.out763(r2)
+	s.R[1] = w1117
+	w1118, err := b.out765(r2)
 	if err != nil {
 		return false, hostadapt.Returned("csv/host.decode", fmt.Errorf("%s: marshaling return 2: %w", "csv/host.decode", err))
 	}
-	s.R[2] = w1116
+	s.R[2] = w1118
 	s.S[3] = string(r3)
 	return true, nil
 }
 
-// fn1117Regs is csv/host.encode over slots.
-func (b *bound) fn1117Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1119Regs is csv/host.encode over slots.
+func (b *bound) fn1119Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in324(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("csv/host.encode", 0, "csv/host.encode", "fields", err)
@@ -11587,29 +11625,29 @@ func (b *bound) fn1117Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// out1119 builds a Tokens from Go rt.XmlTokens.
-func (b *bound) out1119(v rt.XmlTokens) (rt.Value, error) {
+// out1121 builds a Tokens from Go rt.XmlTokens.
+func (b *bound) out1121(v rt.XmlTokens) (rt.Value, error) {
 	return v, nil
 }
 
-// fn1118Regs is xml/host.open over slots.
-func (b *bound) fn1118Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1120Regs is xml/host.open over slots.
+func (b *bound) fn1120Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in591(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("xml/host.open", 0, "xml/host.open", "reader", err)
 	}
 	a1 := bool(rt.WordBool(s.W[1]))
 	r0 := stdxml.Open(a0, a1)
-	w1120, err := b.out1119(r0)
+	w1122, err := b.out1121(r0)
 	if err != nil {
 		return false, hostadapt.Returned("xml/host.open", err)
 	}
-	s.R[0] = w1120
+	s.R[0] = w1122
 	return true, nil
 }
 
-// in1122 reads a Tokens as Go rt.XmlTokens.
-func (b *bound) in1122(fr *rt.Frame, v rt.Value) (out rt.XmlTokens, err error) {
+// in1124 reads a Tokens as Go rt.XmlTokens.
+func (b *bound) in1124(fr *rt.Frame, v rt.Value) (out rt.XmlTokens, err error) {
 	x, ok := v.(rt.XmlTokens)
 	if !ok {
 		return out, hostadapt.Want("Tokens", v)
@@ -11617,9 +11655,9 @@ func (b *bound) in1122(fr *rt.Frame, v rt.Value) (out rt.XmlTokens, err error) {
 	return x, nil
 }
 
-// fn1121Regs is xml/host.next over slots.
-func (b *bound) fn1121Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1122(fr, s.R[0])
+// fn1123Regs is xml/host.next over slots.
+func (b *bound) fn1123Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1124(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("xml/host.next", 0, "xml/host.next", "tokens", err)
 	}
@@ -11628,39 +11666,39 @@ func (b *bound) fn1121Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1123Regs is xml/host.current over slots.
-func (b *bound) fn1123Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1122(fr, s.R[0])
+// fn1125Regs is xml/host.current over slots.
+func (b *bound) fn1125Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1124(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("xml/host.current", 0, "xml/host.current", "tokens", err)
 	}
 	r0 := stdxml.Current(a0)
-	w1124, err := b.out818(r0)
+	w1126, err := b.out820(r0)
 	if err != nil {
 		return false, hostadapt.Returned("xml/host.current", err)
-	}
-	s.R[0] = w1124
-	return true, nil
-}
-
-// fn1125Regs is xml/host.stopped over slots.
-func (b *bound) fn1125Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1122(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("xml/host.stopped", 0, "xml/host.stopped", "tokens", err)
-	}
-	r0 := stdxml.Stopped(a0)
-	w1126, err := b.out763(r0)
-	if err != nil {
-		return false, hostadapt.Returned("xml/host.stopped", err)
 	}
 	s.R[0] = w1126
 	return true, nil
 }
 
-// fn1127Regs is xml/host.message over slots.
+// fn1127Regs is xml/host.stopped over slots.
 func (b *bound) fn1127Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1122(fr, s.R[0])
+	a0, err := b.in1124(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("xml/host.stopped", 0, "xml/host.stopped", "tokens", err)
+	}
+	r0 := stdxml.Stopped(a0)
+	w1128, err := b.out765(r0)
+	if err != nil {
+		return false, hostadapt.Returned("xml/host.stopped", err)
+	}
+	s.R[0] = w1128
+	return true, nil
+}
+
+// fn1129Regs is xml/host.message over slots.
+func (b *bound) fn1129Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1124(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("xml/host.message", 0, "xml/host.message", "tokens", err)
 	}
@@ -11669,84 +11707,84 @@ func (b *bound) fn1127Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1128Regs is xml/host.failure over slots.
-func (b *bound) fn1128Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1122(fr, s.R[0])
+// fn1130Regs is xml/host.failure over slots.
+func (b *bound) fn1130Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1124(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("xml/host.failure", 0, "xml/host.failure", "tokens", err)
 	}
 	r0 := stdxml.Failure(a0)
-	w1129, err := b.out579(r0)
+	w1131, err := b.out579(r0)
 	if err != nil {
 		return false, hostadapt.Returned("xml/host.failure", err)
 	}
-	s.R[0] = w1129
+	s.R[0] = w1131
 	return true, nil
 }
 
-// fn1130Regs is xml/host.decode over slots.
-func (b *bound) fn1130Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1132Regs is xml/host.decode over slots.
+func (b *bound) fn1132Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := bool(rt.WordBool(s.W[1]))
 	r0, r1, r2, r3 := stdxml.Decode(a0, a1)
-	w1131, err := b.out763(r0)
+	w1133, err := b.out765(r0)
 	if err != nil {
 		return false, hostadapt.Returned("xml/host.decode", fmt.Errorf("%s: marshaling return 0: %w", "xml/host.decode", err))
 	}
-	s.R[0] = w1131
-	w1132, err := b.out898(r1)
+	s.R[0] = w1133
+	w1134, err := b.out900(r1)
 	if err != nil {
 		return false, hostadapt.Returned("xml/host.decode", fmt.Errorf("%s: marshaling return 1: %w", "xml/host.decode", err))
 	}
-	s.R[1] = w1132
-	w1133, err := b.out763(r2)
+	s.R[1] = w1134
+	w1135, err := b.out765(r2)
 	if err != nil {
 		return false, hostadapt.Returned("xml/host.decode", fmt.Errorf("%s: marshaling return 2: %w", "xml/host.decode", err))
 	}
-	s.R[2] = w1133
+	s.R[2] = w1135
 	s.S[3] = string(r3)
 	return true, nil
 }
 
-// fn1134Regs is xml/host.escape_text over slots.
-func (b *bound) fn1134Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1136Regs is xml/host.escape_text over slots.
+func (b *bound) fn1136Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	r0 := stdxml.EscapeText(a0)
 	s.S[0] = string(r0)
 	return true, nil
 }
 
-// fn1135Regs is xml/host.escape_attribute over slots.
-func (b *bound) fn1135Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1137Regs is xml/host.escape_attribute over slots.
+func (b *bound) fn1137Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	r0 := stdxml.EscapeAttribute(a0)
 	s.S[0] = string(r0)
 	return true, nil
 }
 
-// fn1136Regs is xml/host.is_name over slots.
-func (b *bound) fn1136Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1138Regs is xml/host.is_name over slots.
+func (b *bound) fn1138Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	r0 := stdxml.IsName(a0)
 	s.W[0] = rt.BoolWord(bool(r0))
 	return true, nil
 }
 
-// out1139 builds a Compiled from Go rt.WasmModule.
-func (b *bound) out1139(v rt.WasmModule) (rt.Value, error) {
+// out1141 builds a Compiled from Go rt.WasmModule.
+func (b *bound) out1141(v rt.WasmModule) (rt.Value, error) {
 	return v, nil
 }
 
-// out1138 builds a Result<Compiled, String> from Go rt.Result[rt.WasmModule, string].
-func (b *bound) out1138(v rt.Result[rt.WasmModule, string]) (rt.Value, error) {
+// out1140 builds a Result<Compiled, String> from Go rt.Result[rt.WasmModule, string].
+func (b *bound) out1140(v rt.Result[rt.WasmModule, string]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d19.NewVariant(0)
-		w1140, err := b.out1139(v.Ok)
+		w1142, err := b.out1141(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w1140
+		r.R[0] = w1142
 		return r, nil
 	case rt.TagErr:
 		r := b.d19.NewVariant(1)
@@ -11756,8 +11794,8 @@ func (b *bound) out1138(v rt.Result[rt.WasmModule, string]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// in1143 reads a Compiled as Go rt.WasmModule.
-func (b *bound) in1143(fr *rt.Frame, v rt.Value) (out rt.WasmModule, err error) {
+// in1145 reads a Compiled as Go rt.WasmModule.
+func (b *bound) in1145(fr *rt.Frame, v rt.Value) (out rt.WasmModule, err error) {
 	x, ok := v.(rt.WasmModule)
 	if !ok {
 		return out, hostadapt.Want("Compiled", v)
@@ -11765,8 +11803,8 @@ func (b *bound) in1143(fr *rt.Frame, v rt.Value) (out rt.WasmModule, err error) 
 	return x, nil
 }
 
-// out1144 builds a Result<Bytes, List<String>> from Go rt.Result[rt.Bytes, *rt.List[string]].
-func (b *bound) out1144(v rt.Result[rt.Bytes, *rt.List[string]]) (rt.Value, error) {
+// out1146 builds a Result<Bytes, List<String>> from Go rt.Result[rt.Bytes, *rt.List[string]].
+func (b *bound) out1146(v rt.Result[rt.Bytes, *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d46.NewVariant(0)
@@ -11774,18 +11812,18 @@ func (b *bound) out1144(v rt.Result[rt.Bytes, *rt.List[string]]) (rt.Value, erro
 		return r, nil
 	case rt.TagErr:
 		r := b.d46.NewVariant(1)
-		w1145, err := b.out247(v.Err)
+		w1147, err := b.out247(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w1145
+		r.R[0] = w1147
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// in1148 reads a List<Int> as Go *rt.List[int64].
-func (b *bound) in1148(fr *rt.Frame, v rt.Value) (out *rt.List[int64], err error) {
+// in1150 reads a List<Int> as Go *rt.List[int64].
+func (b *bound) in1150(fr *rt.Frame, v rt.Value) (out *rt.List[int64], err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -11806,89 +11844,13 @@ func (b *bound) in1148(fr *rt.Frame, v rt.Value) (out *rt.List[int64], err error
 	return out, nil
 }
 
-// in1147 reads a List<List<Int>> as Go *rt.List[*rt.List[int64]].
-func (b *bound) in1147(fr *rt.Frame, v rt.Value) (out *rt.List[*rt.List[int64]], err error) {
+// in1149 reads a List<List<Int>> as Go *rt.List[*rt.List[int64]].
+func (b *bound) in1149(fr *rt.Frame, v rt.Value) (out *rt.List[*rt.List[int64]], err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
 	}
 	items := make([]*rt.List[int64], 0, hostadapt.Len(xs))
-	i := 0
-	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in1148(fr, c.Head)
-		if err != nil {
-			return out, fmt.Errorf("index %d: %w", i, err)
-		}
-		items = append(items, e)
-		i++
-	}
-	for k := len(items) - 1; k >= 0; k-- {
-		out = rt.Cons(items[k], out)
-	}
-	return out, nil
-}
-
-// out1151 builds a Memory from Go rt.WasmMemory.
-func (b *bound) out1151(v rt.WasmMemory) (rt.Value, error) {
-	return v, nil
-}
-
-// in1152 reads a Result<List<Int>, String> as Go rt.Result[*rt.List[int64], string].
-func (b *bound) in1152(fr *rt.Frame, v rt.Value) (out rt.Result[*rt.List[int64], string], err error) {
-	r, tag, err := hostadapt.Variant(v, "results.Result")
-	if err != nil {
-		return out, err
-	}
-	switch tag {
-	case "Ok":
-		x, err := b.in1148(fr, hostadapt.Payload(r))
-		if err != nil {
-			return out, fmt.Errorf("Ok: %w", err)
-		}
-		return rt.Result[*rt.List[int64], string]{Tag: rt.TagOk, Ok: x}, nil
-	case "Err":
-		x, err := b.in172(fr, hostadapt.Payload(r))
-		if err != nil {
-			return out, fmt.Errorf("Err: %w", err)
-		}
-		return rt.Result[*rt.List[int64], string]{Tag: rt.TagErr, Err: x}, nil
-	}
-	return out, fmt.Errorf("unmarshal Result: unknown variant %q", tag)
-}
-
-// in1150 reads a (Memory, List<Int>) -> Result<List<Int>, String> as Go func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string].
-func (b *bound) in1150(fr *rt.Frame, v rt.Value) (out func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string], err error) {
-	if v == nil {
-		return out, fmt.Errorf("expected a function, got nil")
-	}
-	return func(fr *rt.Frame, p0 rt.WasmMemory, p1 *rt.List[int64]) rt.Result[*rt.List[int64], string] {
-		x0, err := b.out1151(p0)
-		if err != nil {
-			panic(fmt.Sprintf("Nomi callback arg 0: %v", err))
-		}
-		x1, err := b.out763(p1)
-		if err != nil {
-			panic(fmt.Sprintf("Nomi callback arg 1: %v", err))
-		}
-		res, err := b.env.Call(fr, v, []rt.Value{x0, x1})
-		if err != nil {
-			panic(hostadapt.Unwind{Err: err})
-		}
-		y, err := b.in1152(fr, res)
-		if err != nil {
-			panic(hostadapt.Unwind{Err: err})
-		}
-		return y
-	}, nil
-}
-
-// in1149 reads a List<(Memory, List<Int>) -> Result<List<Int>, String>> as Go *rt.List[func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string]].
-func (b *bound) in1149(fr *rt.Frame, v rt.Value) (out *rt.List[func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string]], err error) {
-	xs, err := hostadapt.List(v)
-	if err != nil {
-		return out, err
-	}
-	items := make([]func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string], 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
 		e, err := b.in1150(fr, c.Head)
@@ -11904,36 +11866,112 @@ func (b *bound) in1149(fr *rt.Frame, v rt.Value) (out *rt.List[func(*rt.Frame, r
 	return out, nil
 }
 
-// out1154 builds a Live from Go rt.WasmInstance.
-func (b *bound) out1154(v rt.WasmInstance) (rt.Value, error) {
+// out1153 builds a Memory from Go rt.WasmMemory.
+func (b *bound) out1153(v rt.WasmMemory) (rt.Value, error) {
 	return v, nil
 }
 
-// out1153 builds a Result<Live, List<String>> from Go rt.Result[rt.WasmInstance, *rt.List[string]].
-func (b *bound) out1153(v rt.Result[rt.WasmInstance, *rt.List[string]]) (rt.Value, error) {
+// in1154 reads a Result<List<Int>, String> as Go rt.Result[*rt.List[int64], string].
+func (b *bound) in1154(fr *rt.Frame, v rt.Value) (out rt.Result[*rt.List[int64], string], err error) {
+	r, tag, err := hostadapt.Variant(v, "results.Result")
+	if err != nil {
+		return out, err
+	}
+	switch tag {
+	case "Ok":
+		x, err := b.in1150(fr, hostadapt.Payload(r))
+		if err != nil {
+			return out, fmt.Errorf("Ok: %w", err)
+		}
+		return rt.Result[*rt.List[int64], string]{Tag: rt.TagOk, Ok: x}, nil
+	case "Err":
+		x, err := b.in172(fr, hostadapt.Payload(r))
+		if err != nil {
+			return out, fmt.Errorf("Err: %w", err)
+		}
+		return rt.Result[*rt.List[int64], string]{Tag: rt.TagErr, Err: x}, nil
+	}
+	return out, fmt.Errorf("unmarshal Result: unknown variant %q", tag)
+}
+
+// in1152 reads a (Memory, List<Int>) -> Result<List<Int>, String> as Go func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string].
+func (b *bound) in1152(fr *rt.Frame, v rt.Value) (out func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string], err error) {
+	if v == nil {
+		return out, fmt.Errorf("expected a function, got nil")
+	}
+	return func(fr *rt.Frame, p0 rt.WasmMemory, p1 *rt.List[int64]) rt.Result[*rt.List[int64], string] {
+		x0, err := b.out1153(p0)
+		if err != nil {
+			panic(fmt.Sprintf("Nomi callback arg 0: %v", err))
+		}
+		x1, err := b.out765(p1)
+		if err != nil {
+			panic(fmt.Sprintf("Nomi callback arg 1: %v", err))
+		}
+		res, err := b.env.Call(fr, v, []rt.Value{x0, x1})
+		if err != nil {
+			panic(hostadapt.Unwind{Err: err})
+		}
+		y, err := b.in1154(fr, res)
+		if err != nil {
+			panic(hostadapt.Unwind{Err: err})
+		}
+		return y
+	}, nil
+}
+
+// in1151 reads a List<(Memory, List<Int>) -> Result<List<Int>, String>> as Go *rt.List[func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string]].
+func (b *bound) in1151(fr *rt.Frame, v rt.Value) (out *rt.List[func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string]], err error) {
+	xs, err := hostadapt.List(v)
+	if err != nil {
+		return out, err
+	}
+	items := make([]func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string], 0, hostadapt.Len(xs))
+	i := 0
+	for c := xs; c != nil; c = c.Tail {
+		e, err := b.in1152(fr, c.Head)
+		if err != nil {
+			return out, fmt.Errorf("index %d: %w", i, err)
+		}
+		items = append(items, e)
+		i++
+	}
+	for k := len(items) - 1; k >= 0; k-- {
+		out = rt.Cons(items[k], out)
+	}
+	return out, nil
+}
+
+// out1156 builds a Live from Go rt.WasmInstance.
+func (b *bound) out1156(v rt.WasmInstance) (rt.Value, error) {
+	return v, nil
+}
+
+// out1155 builds a Result<Live, List<String>> from Go rt.Result[rt.WasmInstance, *rt.List[string]].
+func (b *bound) out1155(v rt.Result[rt.WasmInstance, *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d31.NewVariant(0)
-		w1155, err := b.out1154(v.Ok)
+		w1157, err := b.out1156(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w1155
+		r.R[0] = w1157
 		return r, nil
 	case rt.TagErr:
 		r := b.d31.NewVariant(1)
-		w1156, err := b.out247(v.Err)
+		w1158, err := b.out247(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w1156
+		r.R[0] = w1158
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// in1159 reads a Live as Go rt.WasmInstance.
-func (b *bound) in1159(fr *rt.Frame, v rt.Value) (out rt.WasmInstance, err error) {
+// in1161 reads a Live as Go rt.WasmInstance.
+func (b *bound) in1161(fr *rt.Frame, v rt.Value) (out rt.WasmInstance, err error) {
 	x, ok := v.(rt.WasmInstance)
 	if !ok {
 		return out, hostadapt.Want("Live", v)
@@ -11941,31 +11979,31 @@ func (b *bound) in1159(fr *rt.Frame, v rt.Value) (out rt.WasmInstance, err error
 	return x, nil
 }
 
-// out1160 builds a Result<List<Int>, List<String>> from Go rt.Result[*rt.List[int64], *rt.List[string]].
-func (b *bound) out1160(v rt.Result[*rt.List[int64], *rt.List[string]]) (rt.Value, error) {
+// out1162 builds a Result<List<Int>, List<String>> from Go rt.Result[*rt.List[int64], *rt.List[string]].
+func (b *bound) out1162(v rt.Result[*rt.List[int64], *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d31.NewVariant(0)
-		w1161, err := b.out763(v.Ok)
+		w1163, err := b.out765(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w1161
+		r.R[0] = w1163
 		return r, nil
 	case rt.TagErr:
 		r := b.d31.NewVariant(1)
-		w1162, err := b.out247(v.Err)
+		w1164, err := b.out247(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w1162
+		r.R[0] = w1164
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out1169 builds a Result<Int, List<String>> from Go rt.Result[int64, *rt.List[string]].
-func (b *bound) out1169(v rt.Result[int64, *rt.List[string]]) (rt.Value, error) {
+// out1171 builds a Result<Int, List<String>> from Go rt.Result[int64, *rt.List[string]].
+func (b *bound) out1171(v rt.Result[int64, *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d15.NewVariant(0)
@@ -11973,18 +12011,18 @@ func (b *bound) out1169(v rt.Result[int64, *rt.List[string]]) (rt.Value, error) 
 		return r, nil
 	case rt.TagErr:
 		r := b.d15.NewVariant(1)
-		w1170, err := b.out247(v.Err)
+		w1172, err := b.out247(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w1170
+		r.R[0] = w1172
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// in1174 reads a Memory as Go rt.WasmMemory.
-func (b *bound) in1174(fr *rt.Frame, v rt.Value) (out rt.WasmMemory, err error) {
+// in1176 reads a Memory as Go rt.WasmMemory.
+func (b *bound) in1176(fr *rt.Frame, v rt.Value) (out rt.WasmMemory, err error) {
 	x, ok := v.(rt.WasmMemory)
 	if !ok {
 		return out, hostadapt.Want("Memory", v)
@@ -11992,33 +12030,33 @@ func (b *bound) in1174(fr *rt.Frame, v rt.Value) (out rt.WasmMemory, err error) 
 	return x, nil
 }
 
-// fn1178Regs is iter.as_count over slots.
-func (b *bound) fn1178Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1180Regs is iter.as_count over slots.
+func (b *bound) fn1180Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	r0 := rt.IntAsCount(a0)
 	s.SetInt(0, r0)
 	return true, nil
 }
 
-// fn1179Regs is bytes.Bytes.to_string_lossy over slots.
-func (b *bound) fn1179Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1181Regs is bytes.Bytes.to_string_lossy over slots.
+func (b *bound) fn1181Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	r0 := rt.BytesToStringLossy(a0)
 	s.S[0] = string(r0)
 	return true, nil
 }
 
-// fn1180Regs is bytes.Bytes.valid_utf8_length over slots.
-func (b *bound) fn1180Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1182Regs is bytes.Bytes.valid_utf8_length over slots.
+func (b *bound) fn1182Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	r0 := rt.BytesValidUTF8Length(a0)
 	s.SetInt64(0, int64(r0))
 	return true, nil
 }
 
-// fn1181Regs is bytes.Bytes.concat_all over slots.
-func (b *bound) fn1181Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in936(fr, s.R[0])
+// fn1183Regs is bytes.Bytes.concat_all over slots.
+func (b *bound) fn1183Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in938(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("bytes.Bytes.concat_all", 0, "bytes.Bytes.concat_all", "parts", err)
 	}
@@ -12027,8 +12065,8 @@ func (b *bound) fn1181Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// out1183 builds a Maybe<Int> from Go rt.Maybe[int64].
-func (b *bound) out1183(v rt.Maybe[int64]) (rt.Value, error) {
+// out1185 builds a Maybe<Int> from Go rt.Maybe[int64].
+func (b *bound) out1185(v rt.Maybe[int64]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagSome:
 		r := b.d23.NewVariant(0)
@@ -12040,14 +12078,14 @@ func (b *bound) out1183(v rt.Maybe[int64]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Maybe carries tag %d, which names no variant", v.Tag)
 }
 
-// fn1182Regs is bytes.index_of_from over slots.
-func (b *bound) fn1182Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1184Regs is bytes.index_of_from over slots.
+func (b *bound) fn1184Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := rt.Bytes(rt.Bytes(s.S[1]))
 	a2 := s.Int(2)
 	r0 := rt.BytesIndexOf(a0, a1, a2)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out1183(r0)
+		rec, err := b.out1185(r0)
 		if err != nil {
 			return false, hostadapt.Returned("bytes.index_of_from", err)
 		}
@@ -12058,14 +12096,14 @@ func (b *bound) fn1182Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1184Regs is bytes.index_of_byte_from over slots.
-func (b *bound) fn1184Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1186Regs is bytes.index_of_byte_from over slots.
+func (b *bound) fn1186Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := rt.Byte(rt.WordByte(s.W[1]))
 	a2 := s.Int(2)
 	r0 := rt.BytesIndexOfByte(a0, a1, a2)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out1183(r0)
+		rec, err := b.out1185(r0)
 		if err != nil {
 			return false, hostadapt.Returned("bytes.index_of_byte_from", err)
 		}
@@ -12076,13 +12114,13 @@ func (b *bound) fn1184Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1185Regs is bytes.Bytes.last_index_of over slots.
-func (b *bound) fn1185Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1187Regs is bytes.Bytes.last_index_of over slots.
+func (b *bound) fn1187Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := rt.Bytes(rt.Bytes(s.S[1]))
 	r0 := rt.BytesLastIndexOf(a0, a1)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out1183(r0)
+		rec, err := b.out1185(r0)
 		if err != nil {
 			return false, hostadapt.Returned("bytes.Bytes.last_index_of", err)
 		}
@@ -12093,13 +12131,13 @@ func (b *bound) fn1185Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1186Regs is bytes.Bytes.last_index_of_byte over slots.
-func (b *bound) fn1186Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1188Regs is bytes.Bytes.last_index_of_byte over slots.
+func (b *bound) fn1188Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := rt.Byte(rt.WordByte(s.W[1]))
 	r0 := rt.BytesLastIndexOfByte(a0, a1)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out1183(r0)
+		rec, err := b.out1185(r0)
 		if err != nil {
 			return false, hostadapt.Returned("bytes.Bytes.last_index_of_byte", err)
 		}
@@ -12110,14 +12148,14 @@ func (b *bound) fn1186Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1187Regs is bytes.index_of_any_from over slots.
-func (b *bound) fn1187Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1189Regs is bytes.index_of_any_from over slots.
+func (b *bound) fn1189Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := rt.Bytes(rt.Bytes(s.S[1]))
 	a2 := s.Int(2)
 	r0 := rt.BytesIndexOfAny(a0, a1, a2)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out1183(r0)
+		rec, err := b.out1185(r0)
 		if err != nil {
 			return false, hostadapt.Returned("bytes.index_of_any_from", err)
 		}
@@ -12128,13 +12166,13 @@ func (b *bound) fn1187Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1188Regs is bytes.Bytes.last_index_of_any over slots.
-func (b *bound) fn1188Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1190Regs is bytes.Bytes.last_index_of_any over slots.
+func (b *bound) fn1190Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := rt.Bytes(rt.Bytes(s.S[1]))
 	r0 := rt.BytesLastIndexOfAny(a0, a1)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out1183(r0)
+		rec, err := b.out1185(r0)
 		if err != nil {
 			return false, hostadapt.Returned("bytes.Bytes.last_index_of_any", err)
 		}
@@ -12145,8 +12183,8 @@ func (b *bound) fn1188Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1189Regs is bytes.Bytes.contains_bytes over slots.
-func (b *bound) fn1189Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1191Regs is bytes.Bytes.contains_bytes over slots.
+func (b *bound) fn1191Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := rt.Bytes(rt.Bytes(s.S[1]))
 	r0 := rt.BytesContainsBytes(a0, a1)
@@ -12154,8 +12192,8 @@ func (b *bound) fn1189Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1190Regs is bytes.Bytes.starts_with over slots.
-func (b *bound) fn1190Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1192Regs is bytes.Bytes.starts_with over slots.
+func (b *bound) fn1192Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := rt.Bytes(rt.Bytes(s.S[1]))
 	r0 := rt.BytesStartsWith(a0, a1)
@@ -12163,8 +12201,8 @@ func (b *bound) fn1190Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1191Regs is bytes.Bytes.ends_with over slots.
-func (b *bound) fn1191Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1193Regs is bytes.Bytes.ends_with over slots.
+func (b *bound) fn1193Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := rt.Bytes(rt.Bytes(s.S[1]))
 	r0 := rt.BytesEndsWith(a0, a1)
@@ -12172,21 +12210,21 @@ func (b *bound) fn1191Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1192Regs is bytes.Bytes.split over slots.
-func (b *bound) fn1192Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1194Regs is bytes.Bytes.split over slots.
+func (b *bound) fn1194Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := rt.Bytes(rt.Bytes(s.S[1]))
 	r0 := rt.BytesSplit(a0, a1)
-	w1193, err := b.out1009(r0)
+	w1195, err := b.out1011(r0)
 	if err != nil {
 		return false, hostadapt.Returned("bytes.Bytes.split", err)
 	}
-	s.R[0] = w1193
+	s.R[0] = w1195
 	return true, nil
 }
 
-// fn1194Regs is bytes.Bytes.count over slots.
-func (b *bound) fn1194Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1196Regs is bytes.Bytes.count over slots.
+func (b *bound) fn1196Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := rt.Bytes(rt.Bytes(s.S[1]))
 	r0 := rt.BytesCount(a0, a1)
@@ -12194,8 +12232,8 @@ func (b *bound) fn1194Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1195Regs is bytes.Bytes.uint8_at over slots.
-func (b *bound) fn1195Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1197Regs is bytes.Bytes.uint8_at over slots.
+func (b *bound) fn1197Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesUint8At(a0, a1)
@@ -12211,13 +12249,13 @@ func (b *bound) fn1195Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1196Regs is bytes.Bytes.int8_at over slots.
-func (b *bound) fn1196Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1198Regs is bytes.Bytes.int8_at over slots.
+func (b *bound) fn1198Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesInt8At(a0, a1)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out1183(r0)
+		rec, err := b.out1185(r0)
 		if err != nil {
 			return false, hostadapt.Returned("bytes.Bytes.int8_at", err)
 		}
@@ -12228,8 +12266,8 @@ func (b *bound) fn1196Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1197Regs is bytes.Bytes.uint16_be_at over slots.
-func (b *bound) fn1197Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1199Regs is bytes.Bytes.uint16_be_at over slots.
+func (b *bound) fn1199Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesUint16BEAt(a0, a1)
@@ -12245,8 +12283,8 @@ func (b *bound) fn1197Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1198Regs is bytes.Bytes.uint16_le_at over slots.
-func (b *bound) fn1198Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1200Regs is bytes.Bytes.uint16_le_at over slots.
+func (b *bound) fn1200Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesUint16LEAt(a0, a1)
@@ -12262,13 +12300,13 @@ func (b *bound) fn1198Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1199Regs is bytes.Bytes.int16_be_at over slots.
-func (b *bound) fn1199Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1201Regs is bytes.Bytes.int16_be_at over slots.
+func (b *bound) fn1201Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesInt16BEAt(a0, a1)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out1183(r0)
+		rec, err := b.out1185(r0)
 		if err != nil {
 			return false, hostadapt.Returned("bytes.Bytes.int16_be_at", err)
 		}
@@ -12279,13 +12317,13 @@ func (b *bound) fn1199Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1200Regs is bytes.Bytes.int16_le_at over slots.
-func (b *bound) fn1200Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1202Regs is bytes.Bytes.int16_le_at over slots.
+func (b *bound) fn1202Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesInt16LEAt(a0, a1)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out1183(r0)
+		rec, err := b.out1185(r0)
 		if err != nil {
 			return false, hostadapt.Returned("bytes.Bytes.int16_le_at", err)
 		}
@@ -12296,8 +12334,8 @@ func (b *bound) fn1200Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1201Regs is bytes.Bytes.uint32_be_at over slots.
-func (b *bound) fn1201Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1203Regs is bytes.Bytes.uint32_be_at over slots.
+func (b *bound) fn1203Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesUint32BEAt(a0, a1)
@@ -12313,8 +12351,8 @@ func (b *bound) fn1201Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1202Regs is bytes.Bytes.uint32_le_at over slots.
-func (b *bound) fn1202Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1204Regs is bytes.Bytes.uint32_le_at over slots.
+func (b *bound) fn1204Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesUint32LEAt(a0, a1)
@@ -12330,13 +12368,13 @@ func (b *bound) fn1202Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1203Regs is bytes.Bytes.int32_be_at over slots.
-func (b *bound) fn1203Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1205Regs is bytes.Bytes.int32_be_at over slots.
+func (b *bound) fn1205Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesInt32BEAt(a0, a1)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out1183(r0)
+		rec, err := b.out1185(r0)
 		if err != nil {
 			return false, hostadapt.Returned("bytes.Bytes.int32_be_at", err)
 		}
@@ -12347,13 +12385,13 @@ func (b *bound) fn1203Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1204Regs is bytes.Bytes.int32_le_at over slots.
-func (b *bound) fn1204Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1206Regs is bytes.Bytes.int32_le_at over slots.
+func (b *bound) fn1206Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesInt32LEAt(a0, a1)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out1183(r0)
+		rec, err := b.out1185(r0)
 		if err != nil {
 			return false, hostadapt.Returned("bytes.Bytes.int32_le_at", err)
 		}
@@ -12364,8 +12402,8 @@ func (b *bound) fn1204Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1205Regs is bytes.Bytes.uint64_be_at over slots.
-func (b *bound) fn1205Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1207Regs is bytes.Bytes.uint64_be_at over slots.
+func (b *bound) fn1207Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesUint64BEAt(a0, a1)
@@ -12381,8 +12419,8 @@ func (b *bound) fn1205Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1206Regs is bytes.Bytes.uint64_le_at over slots.
-func (b *bound) fn1206Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1208Regs is bytes.Bytes.uint64_le_at over slots.
+func (b *bound) fn1208Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesUint64LEAt(a0, a1)
@@ -12398,13 +12436,13 @@ func (b *bound) fn1206Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1207Regs is bytes.Bytes.int64_be_at over slots.
-func (b *bound) fn1207Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1209Regs is bytes.Bytes.int64_be_at over slots.
+func (b *bound) fn1209Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesInt64BEAt(a0, a1)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out1183(r0)
+		rec, err := b.out1185(r0)
 		if err != nil {
 			return false, hostadapt.Returned("bytes.Bytes.int64_be_at", err)
 		}
@@ -12415,13 +12453,13 @@ func (b *bound) fn1207Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1208Regs is bytes.Bytes.int64_le_at over slots.
-func (b *bound) fn1208Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1210Regs is bytes.Bytes.int64_le_at over slots.
+func (b *bound) fn1210Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesInt64LEAt(a0, a1)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out1183(r0)
+		rec, err := b.out1185(r0)
 		if err != nil {
 			return false, hostadapt.Returned("bytes.Bytes.int64_le_at", err)
 		}
@@ -12432,8 +12470,8 @@ func (b *bound) fn1208Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1209Regs is bytes.Bytes.float32_be_at over slots.
-func (b *bound) fn1209Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1211Regs is bytes.Bytes.float32_be_at over slots.
+func (b *bound) fn1211Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesFloat32BEAt(a0, a1)
@@ -12449,8 +12487,8 @@ func (b *bound) fn1209Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1210Regs is bytes.Bytes.float32_le_at over slots.
-func (b *bound) fn1210Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1212Regs is bytes.Bytes.float32_le_at over slots.
+func (b *bound) fn1212Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesFloat32LEAt(a0, a1)
@@ -12466,8 +12504,8 @@ func (b *bound) fn1210Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1211Regs is bytes.Bytes.float64_be_at over slots.
-func (b *bound) fn1211Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1213Regs is bytes.Bytes.float64_be_at over slots.
+func (b *bound) fn1213Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesFloat64BEAt(a0, a1)
@@ -12483,8 +12521,8 @@ func (b *bound) fn1211Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1212Regs is bytes.Bytes.float64_le_at over slots.
-func (b *bound) fn1212Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1214Regs is bytes.Bytes.float64_le_at over slots.
+func (b *bound) fn1214Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesFloat64LEAt(a0, a1)
@@ -12500,8 +12538,8 @@ func (b *bound) fn1212Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// out1215 builds a (Int, Int) from Go struct{ F0 rt.Int; F1 int64 }.
-func (b *bound) out1215(v struct {
+// out1217 builds a (Int, Int) from Go struct{ F0 rt.Int; F1 int64 }.
+func (b *bound) out1217(v struct {
 	F0 rt.Int
 	F1 int64
 }) (rt.Value, error) {
@@ -12511,19 +12549,19 @@ func (b *bound) out1215(v struct {
 	return tup, nil
 }
 
-// out1214 builds a Maybe<(Int, Int)> from Go rt.Maybe[struct{ F0 rt.Int; F1 int64 }].
-func (b *bound) out1214(v rt.Maybe[struct {
+// out1216 builds a Maybe<(Int, Int)> from Go rt.Maybe[struct{ F0 rt.Int; F1 int64 }].
+func (b *bound) out1216(v rt.Maybe[struct {
 	F0 rt.Int
 	F1 int64
 }]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagSome:
 		r := b.d24.NewVariant(0)
-		w1216, err := b.out1215(v.Some)
+		w1218, err := b.out1217(v.Some)
 		if err != nil {
 			return nil, fmt.Errorf("Some: %w", err)
 		}
-		r.R[0] = w1216
+		r.R[0] = w1218
 		return r, nil
 	case rt.TagNone:
 		return b.d24.NewVariant(1), nil
@@ -12531,13 +12569,13 @@ func (b *bound) out1214(v rt.Maybe[struct {
 	return nil, fmt.Errorf("Go rt.Maybe carries tag %d, which names no variant", v.Tag)
 }
 
-// fn1213Regs is bytes.Bytes.uvarint_at over slots.
-func (b *bound) fn1213Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1215Regs is bytes.Bytes.uvarint_at over slots.
+func (b *bound) fn1215Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesUvarintAt(a0, a1)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out1214(r0)
+		rec, err := b.out1216(r0)
 		if err != nil {
 			return false, hostadapt.Returned("bytes.Bytes.uvarint_at", err)
 		}
@@ -12549,13 +12587,13 @@ func (b *bound) fn1213Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1217Regs is bytes.Bytes.varint_at over slots.
-func (b *bound) fn1217Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1219Regs is bytes.Bytes.varint_at over slots.
+func (b *bound) fn1219Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := s.Int(1)
 	r0 := rt.BytesVarintAt(a0, a1)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out1214(r0)
+		rec, err := b.out1216(r0)
 		if err != nil {
 			return false, hostadapt.Returned("bytes.Bytes.varint_at", err)
 		}
@@ -12567,25 +12605,25 @@ func (b *bound) fn1217Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// out1219 builds a Builder from Go rt.BytesBuilder.
-func (b *bound) out1219(v rt.BytesBuilder) (rt.Value, error) {
+// out1221 builds a Builder from Go rt.BytesBuilder.
+func (b *bound) out1221(v rt.BytesBuilder) (rt.Value, error) {
 	return v, nil
 }
 
-// fn1218Regs is bytes.builder_new over slots.
-func (b *bound) fn1218Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1220Regs is bytes.builder_new over slots.
+func (b *bound) fn1220Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	r0 := rt.BytesBuilderNew(a0)
-	w1220, err := b.out1219(r0)
+	w1222, err := b.out1221(r0)
 	if err != nil {
 		return false, hostadapt.Returned("bytes.builder_new", err)
 	}
-	s.R[0] = w1220
+	s.R[0] = w1222
 	return true, nil
 }
 
-// in1222 reads a Builder as Go rt.BytesBuilder.
-func (b *bound) in1222(fr *rt.Frame, v rt.Value) (out rt.BytesBuilder, err error) {
+// in1224 reads a Builder as Go rt.BytesBuilder.
+func (b *bound) in1224(fr *rt.Frame, v rt.Value) (out rt.BytesBuilder, err error) {
 	x, ok := v.(rt.BytesBuilder)
 	if !ok {
 		return out, hostadapt.Want("Builder", v)
@@ -12593,9 +12631,9 @@ func (b *bound) in1222(fr *rt.Frame, v rt.Value) (out rt.BytesBuilder, err error
 	return x, nil
 }
 
-// fn1221Regs is bytes.Builder.length over slots.
-func (b *bound) fn1221Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
+// fn1223Regs is bytes.Builder.length over slots.
+func (b *bound) fn1223Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1224(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("bytes.Builder.length", 0, "bytes.Builder.length", "b", err)
 	}
@@ -12604,9 +12642,9 @@ func (b *bound) fn1221Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1223Regs is bytes.Builder.to_bytes over slots.
-func (b *bound) fn1223Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
+// fn1225Regs is bytes.Builder.to_bytes over slots.
+func (b *bound) fn1225Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1224(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("bytes.Builder.to_bytes", 0, "bytes.Builder.to_bytes", "b", err)
 	}
@@ -12615,264 +12653,264 @@ func (b *bound) fn1223Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1224Regs is bytes.Builder.push over slots.
-func (b *bound) fn1224Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
+// fn1226Regs is bytes.Builder.push over slots.
+func (b *bound) fn1226Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1224(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("bytes.Builder.push", 0, "bytes.Builder.push", "b", err)
 	}
 	a1 := rt.Byte(rt.WordByte(s.W[1]))
 	r0 := rt.BytesBuilderPush(a0, a1)
-	w1225, err := b.out1219(r0)
+	w1227, err := b.out1221(r0)
 	if err != nil {
 		return false, hostadapt.Returned("bytes.Builder.push", err)
-	}
-	s.R[0] = w1225
-	return true, nil
-}
-
-// fn1226Regs is bytes.Builder.push_bytes over slots.
-func (b *bound) fn1226Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("bytes.Builder.push_bytes", 0, "bytes.Builder.push_bytes", "b", err)
-	}
-	a1 := rt.Bytes(rt.Bytes(s.S[1]))
-	r0 := rt.BytesBuilderPushBytes(a0, a1)
-	w1227, err := b.out1219(r0)
-	if err != nil {
-		return false, hostadapt.Returned("bytes.Builder.push_bytes", err)
 	}
 	s.R[0] = w1227
 	return true, nil
 }
 
-// fn1228Regs is bytes.Builder.push_string over slots.
+// fn1228Regs is bytes.Builder.push_bytes over slots.
 func (b *bound) fn1228Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
+	a0, err := b.in1224(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("bytes.Builder.push_string", 0, "bytes.Builder.push_string", "b", err)
+		return false, hostadapt.Param("bytes.Builder.push_bytes", 0, "bytes.Builder.push_bytes", "b", err)
 	}
-	a1 := string(s.S[1])
-	r0 := rt.BytesBuilderPushString(a0, a1)
-	w1229, err := b.out1219(r0)
+	a1 := rt.Bytes(rt.Bytes(s.S[1]))
+	r0 := rt.BytesBuilderPushBytes(a0, a1)
+	w1229, err := b.out1221(r0)
 	if err != nil {
-		return false, hostadapt.Returned("bytes.Builder.push_string", err)
+		return false, hostadapt.Returned("bytes.Builder.push_bytes", err)
 	}
 	s.R[0] = w1229
 	return true, nil
 }
 
-// fn1230Regs is bytes.Builder.push_int8 over slots.
+// fn1230Regs is bytes.Builder.push_string over slots.
 func (b *bound) fn1230Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
+	a0, err := b.in1224(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("bytes.Builder.push_int8", 0, "bytes.Builder.push_int8", "b", err)
+		return false, hostadapt.Param("bytes.Builder.push_string", 0, "bytes.Builder.push_string", "b", err)
 	}
-	a1 := s.Int(1)
-	r0 := rt.BytesBuilderPushInt8(a0, a1)
-	w1231, err := b.out1219(r0)
+	a1 := string(s.S[1])
+	r0 := rt.BytesBuilderPushString(a0, a1)
+	w1231, err := b.out1221(r0)
 	if err != nil {
-		return false, hostadapt.Returned("bytes.Builder.push_int8", err)
+		return false, hostadapt.Returned("bytes.Builder.push_string", err)
 	}
 	s.R[0] = w1231
 	return true, nil
 }
 
-// fn1232Regs is bytes.Builder.push_int16_be over slots.
+// fn1232Regs is bytes.Builder.push_int8 over slots.
 func (b *bound) fn1232Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
+	a0, err := b.in1224(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("bytes.Builder.push_int16_be", 0, "bytes.Builder.push_int16_be", "b", err)
+		return false, hostadapt.Param("bytes.Builder.push_int8", 0, "bytes.Builder.push_int8", "b", err)
 	}
 	a1 := s.Int(1)
-	r0 := rt.BytesBuilderPushInt16BE(a0, a1)
-	w1233, err := b.out1219(r0)
+	r0 := rt.BytesBuilderPushInt8(a0, a1)
+	w1233, err := b.out1221(r0)
 	if err != nil {
-		return false, hostadapt.Returned("bytes.Builder.push_int16_be", err)
+		return false, hostadapt.Returned("bytes.Builder.push_int8", err)
 	}
 	s.R[0] = w1233
 	return true, nil
 }
 
-// fn1234Regs is bytes.Builder.push_int16_le over slots.
+// fn1234Regs is bytes.Builder.push_int16_be over slots.
 func (b *bound) fn1234Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
+	a0, err := b.in1224(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("bytes.Builder.push_int16_le", 0, "bytes.Builder.push_int16_le", "b", err)
+		return false, hostadapt.Param("bytes.Builder.push_int16_be", 0, "bytes.Builder.push_int16_be", "b", err)
 	}
 	a1 := s.Int(1)
-	r0 := rt.BytesBuilderPushInt16LE(a0, a1)
-	w1235, err := b.out1219(r0)
+	r0 := rt.BytesBuilderPushInt16BE(a0, a1)
+	w1235, err := b.out1221(r0)
 	if err != nil {
-		return false, hostadapt.Returned("bytes.Builder.push_int16_le", err)
+		return false, hostadapt.Returned("bytes.Builder.push_int16_be", err)
 	}
 	s.R[0] = w1235
 	return true, nil
 }
 
-// fn1236Regs is bytes.Builder.push_int32_be over slots.
+// fn1236Regs is bytes.Builder.push_int16_le over slots.
 func (b *bound) fn1236Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
+	a0, err := b.in1224(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("bytes.Builder.push_int32_be", 0, "bytes.Builder.push_int32_be", "b", err)
+		return false, hostadapt.Param("bytes.Builder.push_int16_le", 0, "bytes.Builder.push_int16_le", "b", err)
 	}
 	a1 := s.Int(1)
-	r0 := rt.BytesBuilderPushInt32BE(a0, a1)
-	w1237, err := b.out1219(r0)
+	r0 := rt.BytesBuilderPushInt16LE(a0, a1)
+	w1237, err := b.out1221(r0)
 	if err != nil {
-		return false, hostadapt.Returned("bytes.Builder.push_int32_be", err)
+		return false, hostadapt.Returned("bytes.Builder.push_int16_le", err)
 	}
 	s.R[0] = w1237
 	return true, nil
 }
 
-// fn1238Regs is bytes.Builder.push_int32_le over slots.
+// fn1238Regs is bytes.Builder.push_int32_be over slots.
 func (b *bound) fn1238Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
+	a0, err := b.in1224(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("bytes.Builder.push_int32_le", 0, "bytes.Builder.push_int32_le", "b", err)
+		return false, hostadapt.Param("bytes.Builder.push_int32_be", 0, "bytes.Builder.push_int32_be", "b", err)
 	}
 	a1 := s.Int(1)
-	r0 := rt.BytesBuilderPushInt32LE(a0, a1)
-	w1239, err := b.out1219(r0)
+	r0 := rt.BytesBuilderPushInt32BE(a0, a1)
+	w1239, err := b.out1221(r0)
 	if err != nil {
-		return false, hostadapt.Returned("bytes.Builder.push_int32_le", err)
+		return false, hostadapt.Returned("bytes.Builder.push_int32_be", err)
 	}
 	s.R[0] = w1239
 	return true, nil
 }
 
-// fn1240Regs is bytes.Builder.push_int64_be over slots.
+// fn1240Regs is bytes.Builder.push_int32_le over slots.
 func (b *bound) fn1240Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
+	a0, err := b.in1224(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("bytes.Builder.push_int64_be", 0, "bytes.Builder.push_int64_be", "b", err)
+		return false, hostadapt.Param("bytes.Builder.push_int32_le", 0, "bytes.Builder.push_int32_le", "b", err)
 	}
 	a1 := s.Int(1)
-	r0 := rt.BytesBuilderPushInt64BE(a0, a1)
-	w1241, err := b.out1219(r0)
+	r0 := rt.BytesBuilderPushInt32LE(a0, a1)
+	w1241, err := b.out1221(r0)
 	if err != nil {
-		return false, hostadapt.Returned("bytes.Builder.push_int64_be", err)
+		return false, hostadapt.Returned("bytes.Builder.push_int32_le", err)
 	}
 	s.R[0] = w1241
 	return true, nil
 }
 
-// fn1242Regs is bytes.Builder.push_int64_le over slots.
+// fn1242Regs is bytes.Builder.push_int64_be over slots.
 func (b *bound) fn1242Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
+	a0, err := b.in1224(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("bytes.Builder.push_int64_le", 0, "bytes.Builder.push_int64_le", "b", err)
+		return false, hostadapt.Param("bytes.Builder.push_int64_be", 0, "bytes.Builder.push_int64_be", "b", err)
 	}
 	a1 := s.Int(1)
-	r0 := rt.BytesBuilderPushInt64LE(a0, a1)
-	w1243, err := b.out1219(r0)
+	r0 := rt.BytesBuilderPushInt64BE(a0, a1)
+	w1243, err := b.out1221(r0)
 	if err != nil {
-		return false, hostadapt.Returned("bytes.Builder.push_int64_le", err)
+		return false, hostadapt.Returned("bytes.Builder.push_int64_be", err)
 	}
 	s.R[0] = w1243
 	return true, nil
 }
 
-// fn1244Regs is bytes.Builder.push_float32_be over slots.
+// fn1244Regs is bytes.Builder.push_int64_le over slots.
 func (b *bound) fn1244Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
+	a0, err := b.in1224(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("bytes.Builder.push_float32_be", 0, "bytes.Builder.push_float32_be", "b", err)
+		return false, hostadapt.Param("bytes.Builder.push_int64_le", 0, "bytes.Builder.push_int64_le", "b", err)
 	}
-	a1 := float64(rt.WordFloat(s.W[1]))
-	r0 := rt.BytesBuilderPushFloat32BE(a0, a1)
-	w1245, err := b.out1219(r0)
+	a1 := s.Int(1)
+	r0 := rt.BytesBuilderPushInt64LE(a0, a1)
+	w1245, err := b.out1221(r0)
 	if err != nil {
-		return false, hostadapt.Returned("bytes.Builder.push_float32_be", err)
+		return false, hostadapt.Returned("bytes.Builder.push_int64_le", err)
 	}
 	s.R[0] = w1245
 	return true, nil
 }
 
-// fn1246Regs is bytes.Builder.push_float32_le over slots.
+// fn1246Regs is bytes.Builder.push_float32_be over slots.
 func (b *bound) fn1246Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
+	a0, err := b.in1224(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("bytes.Builder.push_float32_le", 0, "bytes.Builder.push_float32_le", "b", err)
+		return false, hostadapt.Param("bytes.Builder.push_float32_be", 0, "bytes.Builder.push_float32_be", "b", err)
 	}
 	a1 := float64(rt.WordFloat(s.W[1]))
-	r0 := rt.BytesBuilderPushFloat32LE(a0, a1)
-	w1247, err := b.out1219(r0)
+	r0 := rt.BytesBuilderPushFloat32BE(a0, a1)
+	w1247, err := b.out1221(r0)
 	if err != nil {
-		return false, hostadapt.Returned("bytes.Builder.push_float32_le", err)
+		return false, hostadapt.Returned("bytes.Builder.push_float32_be", err)
 	}
 	s.R[0] = w1247
 	return true, nil
 }
 
-// fn1248Regs is bytes.Builder.push_float64_be over slots.
+// fn1248Regs is bytes.Builder.push_float32_le over slots.
 func (b *bound) fn1248Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
+	a0, err := b.in1224(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("bytes.Builder.push_float64_be", 0, "bytes.Builder.push_float64_be", "b", err)
+		return false, hostadapt.Param("bytes.Builder.push_float32_le", 0, "bytes.Builder.push_float32_le", "b", err)
 	}
 	a1 := float64(rt.WordFloat(s.W[1]))
-	r0 := rt.BytesBuilderPushFloat64BE(a0, a1)
-	w1249, err := b.out1219(r0)
+	r0 := rt.BytesBuilderPushFloat32LE(a0, a1)
+	w1249, err := b.out1221(r0)
 	if err != nil {
-		return false, hostadapt.Returned("bytes.Builder.push_float64_be", err)
+		return false, hostadapt.Returned("bytes.Builder.push_float32_le", err)
 	}
 	s.R[0] = w1249
 	return true, nil
 }
 
-// fn1250Regs is bytes.Builder.push_float64_le over slots.
+// fn1250Regs is bytes.Builder.push_float64_be over slots.
 func (b *bound) fn1250Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
+	a0, err := b.in1224(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("bytes.Builder.push_float64_le", 0, "bytes.Builder.push_float64_le", "b", err)
+		return false, hostadapt.Param("bytes.Builder.push_float64_be", 0, "bytes.Builder.push_float64_be", "b", err)
 	}
 	a1 := float64(rt.WordFloat(s.W[1]))
-	r0 := rt.BytesBuilderPushFloat64LE(a0, a1)
-	w1251, err := b.out1219(r0)
+	r0 := rt.BytesBuilderPushFloat64BE(a0, a1)
+	w1251, err := b.out1221(r0)
 	if err != nil {
-		return false, hostadapt.Returned("bytes.Builder.push_float64_le", err)
+		return false, hostadapt.Returned("bytes.Builder.push_float64_be", err)
 	}
 	s.R[0] = w1251
 	return true, nil
 }
 
-// fn1252Regs is bytes.Builder.push_uvarint over slots.
+// fn1252Regs is bytes.Builder.push_float64_le over slots.
 func (b *bound) fn1252Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
+	a0, err := b.in1224(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("bytes.Builder.push_uvarint", 0, "bytes.Builder.push_uvarint", "b", err)
+		return false, hostadapt.Param("bytes.Builder.push_float64_le", 0, "bytes.Builder.push_float64_le", "b", err)
 	}
-	a1 := s.Int(1)
-	r0 := rt.BytesBuilderPushUvarint(a0, a1)
-	w1253, err := b.out1219(r0)
+	a1 := float64(rt.WordFloat(s.W[1]))
+	r0 := rt.BytesBuilderPushFloat64LE(a0, a1)
+	w1253, err := b.out1221(r0)
 	if err != nil {
-		return false, hostadapt.Returned("bytes.Builder.push_uvarint", err)
+		return false, hostadapt.Returned("bytes.Builder.push_float64_le", err)
 	}
 	s.R[0] = w1253
 	return true, nil
 }
 
-// fn1254Regs is bytes.Builder.push_varint over slots.
+// fn1254Regs is bytes.Builder.push_uvarint over slots.
 func (b *bound) fn1254Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1222(fr, s.R[0])
+	a0, err := b.in1224(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("bytes.Builder.push_varint", 0, "bytes.Builder.push_varint", "b", err)
+		return false, hostadapt.Param("bytes.Builder.push_uvarint", 0, "bytes.Builder.push_uvarint", "b", err)
 	}
 	a1 := s.Int(1)
-	r0 := rt.BytesBuilderPushVarint(a0, a1)
-	w1255, err := b.out1219(r0)
+	r0 := rt.BytesBuilderPushUvarint(a0, a1)
+	w1255, err := b.out1221(r0)
 	if err != nil {
-		return false, hostadapt.Returned("bytes.Builder.push_varint", err)
+		return false, hostadapt.Returned("bytes.Builder.push_uvarint", err)
 	}
 	s.R[0] = w1255
 	return true, nil
 }
 
-// fn1256Regs is int.Int.wrapping_add_32 over slots.
+// fn1256Regs is bytes.Builder.push_varint over slots.
 func (b *bound) fn1256Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1224(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("bytes.Builder.push_varint", 0, "bytes.Builder.push_varint", "b", err)
+	}
+	a1 := s.Int(1)
+	r0 := rt.BytesBuilderPushVarint(a0, a1)
+	w1257, err := b.out1221(r0)
+	if err != nil {
+		return false, hostadapt.Returned("bytes.Builder.push_varint", err)
+	}
+	s.R[0] = w1257
+	return true, nil
+}
+
+// fn1258Regs is int.Int.wrapping_add_32 over slots.
+func (b *bound) fn1258Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	a1 := s.Int(1)
 	r0 := rt.IntWrapAdd32(a0, a1)
@@ -12880,8 +12918,8 @@ func (b *bound) fn1256Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1257Regs is int.Int.wrapping_sub_32 over slots.
-func (b *bound) fn1257Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1259Regs is int.Int.wrapping_sub_32 over slots.
+func (b *bound) fn1259Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	a1 := s.Int(1)
 	r0 := rt.IntWrapSub32(a0, a1)
@@ -12889,8 +12927,8 @@ func (b *bound) fn1257Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1258Regs is int.Int.wrapping_mul_32 over slots.
-func (b *bound) fn1258Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1260Regs is int.Int.wrapping_mul_32 over slots.
+func (b *bound) fn1260Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	a1 := s.Int(1)
 	r0 := rt.IntWrapMul32(a0, a1)
@@ -12898,8 +12936,8 @@ func (b *bound) fn1258Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1259Regs is int.Int.rotate_left_32 over slots.
-func (b *bound) fn1259Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1261Regs is int.Int.rotate_left_32 over slots.
+func (b *bound) fn1261Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	a1 := s.Int(1)
 	r0 := rt.IntRotateLeft32(a0, a1)
@@ -12907,8 +12945,8 @@ func (b *bound) fn1259Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1260Regs is int.Int.rotate_left_64 over slots.
-func (b *bound) fn1260Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1262Regs is int.Int.rotate_left_64 over slots.
+func (b *bound) fn1262Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	a1 := s.Int(1)
 	r0 := rt.IntRotateLeft64(a0, a1)
@@ -12916,64 +12954,64 @@ func (b *bound) fn1260Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1261Regs is int.Int.leading_zeros_32 over slots.
-func (b *bound) fn1261Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1263Regs is int.Int.leading_zeros_32 over slots.
+func (b *bound) fn1263Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	r0 := rt.IntLeadingZeros32(a0)
 	s.SetInt64(0, int64(r0))
 	return true, nil
 }
 
-// fn1262Regs is int.Int.leading_zeros_64 over slots.
-func (b *bound) fn1262Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1264Regs is int.Int.leading_zeros_64 over slots.
+func (b *bound) fn1264Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	r0 := rt.IntLeadingZeros64(a0)
 	s.SetInt64(0, int64(r0))
 	return true, nil
 }
 
-// fn1263Regs is int.Int.trailing_zeros_32 over slots.
-func (b *bound) fn1263Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1265Regs is int.Int.trailing_zeros_32 over slots.
+func (b *bound) fn1265Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	r0 := rt.IntTrailingZeros32(a0)
 	s.SetInt64(0, int64(r0))
 	return true, nil
 }
 
-// fn1264Regs is int.Int.trailing_zeros_64 over slots.
-func (b *bound) fn1264Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1266Regs is int.Int.trailing_zeros_64 over slots.
+func (b *bound) fn1266Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	r0 := rt.IntTrailingZeros64(a0)
 	s.SetInt64(0, int64(r0))
 	return true, nil
 }
 
-// fn1265Regs is int.Int.swap_bytes_16 over slots.
-func (b *bound) fn1265Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1267Regs is int.Int.swap_bytes_16 over slots.
+func (b *bound) fn1267Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	r0 := rt.IntSwapBytes16(a0)
 	s.SetInt64(0, int64(r0))
 	return true, nil
 }
 
-// fn1266Regs is int.Int.swap_bytes_32 over slots.
-func (b *bound) fn1266Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1268Regs is int.Int.swap_bytes_32 over slots.
+func (b *bound) fn1268Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	r0 := rt.IntSwapBytes32(a0)
 	s.SetInt64(0, int64(r0))
 	return true, nil
 }
 
-// fn1267Regs is int.Int.swap_bytes_64 over slots.
-func (b *bound) fn1267Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1269Regs is int.Int.swap_bytes_64 over slots.
+func (b *bound) fn1269Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	r0 := rt.IntSwapBytes64(a0)
 	s.SetInt64(0, int64(r0))
 	return true, nil
 }
 
-// fn1268Regs is int.Int.wrap_signed over slots.
-func (b *bound) fn1268Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1270Regs is int.Int.wrap_signed over slots.
+func (b *bound) fn1270Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	a1 := s.Int(1)
 	r0 := rt.IntWrapSigned(a0, a1)
@@ -12981,32 +13019,32 @@ func (b *bound) fn1268Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1269Regs is float.Float.to_bits over slots.
-func (b *bound) fn1269Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1271Regs is float.Float.to_bits over slots.
+func (b *bound) fn1271Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := float64(rt.WordFloat(s.W[0]))
 	r0 := rt.FloatBits(a0)
 	s.SetInt64(0, int64(r0))
 	return true, nil
 }
 
-// fn1270Regs is float.Float.from_bits over slots.
-func (b *bound) fn1270Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1272Regs is float.Float.from_bits over slots.
+func (b *bound) fn1272Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	r0 := rt.FloatFromBits(a0)
 	s.W[0] = rt.FloatWord(float64(r0))
 	return true, nil
 }
 
-// fn1271Regs is float.Float.to_bits_32 over slots.
-func (b *bound) fn1271Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1273Regs is float.Float.to_bits_32 over slots.
+func (b *bound) fn1273Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := float64(rt.WordFloat(s.W[0]))
 	r0 := rt.FloatToBits32(a0)
 	s.SetInt64(0, int64(r0))
 	return true, nil
 }
 
-// fn1272Regs is float.Float.from_bits_32 over slots.
-func (b *bound) fn1272Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1274Regs is float.Float.from_bits_32 over slots.
+func (b *bound) fn1274Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	r0 := rt.FloatFromBits32(a0)
 	s.W[0] = rt.FloatWord(float64(r0))
@@ -13752,6 +13790,7 @@ var held = map[string]bool{
 	"http/host.protocol":              true,
 	"http/host.read_at_most":          true,
 	"http/host.respond":               true,
+	"http/host.send":                  true,
 	"http/host.shutdown":              true,
 	"http/host.status":                true,
 	"http/host.tls_client":            true,

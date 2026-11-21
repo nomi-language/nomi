@@ -105,9 +105,10 @@ const ClassFiles = "files"
 // program. A js/wasm or wasip1 module lacks it.
 const ClassProcesses = "processes"
 
-// ClassNetwork is the effect class of a function that reaches the
-// network as an HTTP client: a browser has it through fetch, and wasip1
-// does not.
+// ClassNetwork is the effect class of a function that makes an HTTP
+// client, the handle a program reaches the network through as a client
+// (`http/host.new_client`, `default_client`): a browser has it through
+// fetch, and wasip1 does not.
 const ClassNetwork = "network"
 
 // ClassConnect is the effect class of a function that opens a
@@ -649,10 +650,10 @@ func RtFuncs() []Binding {
 		{Name: "fs/host.sandbox_files", Fn: stdio.SandboxFiles, World: Inside, Held: true},
 		{Name: "fs/host.sandbox_log", Fn: stdio.SandboxLog, World: Inside, Held: true},
 		{Name: "fs/host.sandbox_open", Fn: stdio.SandboxOpen, World: Inside, Held: true},
-		{Name: "http/host.new_client", Fn: stdhttp.NewClient, World: Inside},
-		{Name: "http/host.default_client", Fn: stdhttp.DefaultClient, World: Inside},
+		{Name: "http/host.new_client", Fn: stdhttp.NewClient, Class: ClassNetwork, World: Outside},
+		{Name: "http/host.default_client", Fn: stdhttp.DefaultClient, Class: ClassNetwork, World: Outside},
 		{Name: "http/host.close_idle", Fn: stdhttp.CloseIdle, World: Inside, Held: true},
-		{Name: "http/host.send", Fn: stdhttp.Send, Class: ClassNetwork, World: Outside},
+		{Name: "http/host.send", Fn: stdhttp.Send, World: Inside, Held: true},
 		{Name: "http/host.status", Fn: stdhttp.Status, World: Inside, Held: true},
 		{Name: "http/host.protocol", Fn: stdhttp.Protocol, World: Inside, Held: true},
 		{Name: "http/host.headers", Fn: stdhttp.Headers, World: Inside, Held: true},

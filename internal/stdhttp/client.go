@@ -196,10 +196,11 @@ const (
 	bodyStream
 )
 
-// Send is `std::http::host.send`: one request on c under the frame's context. An
-// Err is the http.Error's variant name and its fields (errorParts). With
-// stream false the body is read whole, refused past maxBody bytes when
-// maxBody is not negative; with stream true it stays open for the reader.
+// Send is `std::http::host.send`: one request on c under the frame's context,
+// traced by tracer when it is given. An Err is the http.Error's variant name
+// and its fields (errorParts). With stream false the body is read whole,
+// refused past maxBody bytes when maxBody is not negative; with stream true
+// it stays open for the reader. input is the body only for bodyStream.
 func Send(
 	fr *rt.Frame,
 	c rt.HTTPClient,
@@ -207,15 +208,14 @@ func Send(
 	headers *rt.List[string],
 	bodyKindArg rt.Int,
 	data rt.Bytes,
-	input rt.Reader,
+	input rt.Maybe[rt.Reader],
 	contentLengthArg rt.Int,
 	host string,
 	closes bool,
 	trailers *rt.List[string],
 	stream bool,
 	maxBodyArg rt.Int,
-	tracer rt.HTTPHandle,
-	traced bool,
+	tracer rt.Maybe[rt.HTTPHandle],
 ) rt.Result[rt.HTTPExchange, *rt.List[string]] {
 	bodyKind := bodyKindArg.Saturated()
 	contentLength := contentLengthArg.Saturated()
@@ -227,15 +227,15 @@ func Send(
 	if fr != nil && fr.Context() != nil {
 		ctx = fr.Context()
 	}
-	if traced {
-		ctx = httptrace.WithClientTrace(ctx, tracerOf(tracer).trace())
+	if tracer.Tag == rt.TagSome {
+		ctx = httptrace.WithClientTrace(ctx, tracerOf(tracer.Some).trace())
 	}
 	var body io.Reader
-	switch bodyKind {
-	case bodyBytes:
+	switch {
+	case bodyKind == bodyBytes:
 		body = bytes.NewReader([]byte(data))
-	case bodyStream:
-		body = readerInput{fr: fr, r: input}
+	case bodyKind == bodyStream && input.Tag == rt.TagSome:
+		body = readerInput{fr: fr, r: input.Some}
 	}
 	req, err := http.NewRequestWithContext(ctx, method, target, body)
 	if err != nil {
