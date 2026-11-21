@@ -1641,6 +1641,42 @@ overflowing chain bound to a name moves under the binding, one indent in. A
 pipeline with a `then` or `tap` stage is always stacked, since that lambda's
 body ends at the next `|>`.
 
+**Values after `=` and `:`.** A value bound to a name (a local binding, a
+destructuring, a `once`), a struct field's value in a literal and a field's
+default in a declaration stay on the name's line when they fit there. A
+value the grammar closes with `end` (an `if`, a `case`, a lambda, a `begin`
+or `concurrent` block, with or without a `?` or `!` after its `end`) that
+does not fit moves to the lines below, one indent in, so its keyword and
+its `end` share a column. `nomi fmt` rewrites this:
+
+```text
+misses = if String.contains(game.word, letter) then
+    game.misses
+else
+    game.misses + 1
+end
+```
+
+as this:
+
+```nomi
+misses =
+    if String.contains(game.word, letter) then
+        game.misses
+    else
+        game.misses + 1
+    end
+```
+
+A value closed by a bracket (a struct literal, a call, a list or a map)
+stays on the name's line and breaks inside its brackets, and a lambda whose
+body is a struct or triple-quoted literal stays there too, since it ends
+with the literal's closer. An overflowing pipeline moves under, as above.
+An `if` or a lambda that does not fit on the name's line but fits on one
+line below it is written there on one line. A binding `else` keeps its
+value on the binding's line, and so do a named argument, a map entry, a
+parameter's default, `return` and `assert`.
+
 **Bodies.** A function's, a declaration's and a test's body always goes on
 the lines below its header, one indent in, closed by `end` at the header's
 indent; an empty one is `end` on the header's line.
