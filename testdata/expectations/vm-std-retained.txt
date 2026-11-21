@@ -127,8 +127,10 @@ calendar.nomi:DateTime.hash	ran
 calendar.nomi:DateTime.in_zone	ran
 calendar.nomi:DateTime.in_zone_resolve	ran
 calendar.nomi:DateTime.inspect	ran
+calendar.nomi:DateTime.local_zone	ran
 calendar.nomi:DateTime.localize	ran
 calendar.nomi:DateTime.now_in	ran
+calendar.nomi:DateTime.now_local	ran
 calendar.nomi:DateTime.offset	ran
 calendar.nomi:DateTime.parse	ran
 calendar.nomi:DateTime.to_instant	ran
