@@ -633,12 +633,18 @@
 // A `dbg` reads the record the checker made of it, the Debug use at its
 // operand's type (analysis.FileAnalysis.Operators), and renders by a row,
 // calls the impl, or renders by shape as that record says (`dbgRender`).
-// `Debug.inspect(x)` reads its own record the same way first
-// (`synthDebugRender`): where the impl it names has a row, rt renders
-// the value by its shape, and where it has none (a struct's, an enum's,
-// a distinct's over a tuple or another composite, an opaque type's, std's Debug of its other
-// types) the body is called or named by the arms after, which choose by
-// kind. The universal Debug of a type declared in a body is written and
+// `Debug.inspect(x)` reads its own record the same way
+// (`synthDebugRender`), by its form: where the impl it names has a row,
+// rt renders the value by its shape; where it names this unit's own body
+// (a struct's, an enum's, a distinct's over a tuple or another composite,
+// an opaque type's), the call is planned from that function
+// (`recordedCallPlan`); where it names another unit's or std's body, rt
+// renders the value with that body named; by dispatch, an interface value
+// renders through its implementors' bodies; by shape, a function value is
+// its name-free constant and any other value renders by its shape. Only a
+// call in an instance whose frame has no checker type for the operand,
+// whose record stays per instance, renders by the operand's kind
+// (`viaDebugNoRecord`). The universal Debug of a type declared in a body is written and
 // checked in its block (analysis.FileBodies.BlockDebug), and its record
 // names that body as a module-level type's names its block; where the
 // record cannot read the block (a file lowered from its interface) it

@@ -43,12 +43,21 @@ const (
 	viaStdMethod       callRoute = "qualImplPlan 8, stdMethodCallPlan: std's index by spelling"
 	viaSiblingReceiver callRoute = "qualImplPlan 9, siblingReceiverPlan: the receiver's file's impl, by spelling"
 
+	// synthDebugRender's renderings: by the form of the call's record
+	// (the machine's rendering where the impl it names has a row in
+	// machineImpls, another unit's or std's body named for the renderer,
+	// an interface value's implementors, a function's constant, a value's
+	// shape), and by the operand's kind where the call has no record at
+	// the instance's types. A record naming this unit's own body is planned
+	// by qualImplPlan's first route. No program the census runs reaches
+	// viaDebugNoRecord; `nomi test tests` and the REPL do, in std's Debug
+	// of a Range an Iter's sources name (nestedDebugImpls, which
+	// instantiates it with no checker type) and of an instance a REPL input
+	// derives for.
+	viaDebugRecord   callRoute = "typeQualCall, synthDebugRender: a rendering by the form of the call's record"
+	viaDebugNoRecord callRoute = "typeQualCall, synthDebugRender: a rendering by the operand's kind, with no record at the instance's types"
 	// typeQualCall's helpers that take the owner's spelling (ti.Name), at
-	// the sites where one answers the call. synthDebugRender reads the
-	// record first: a record whose impl machineImpls says the machine
-	// renders is viaDebugMachineRow, and the rest are chosen by kind.
-	viaDebugMachineRow    callRoute = "typeQualCall, synthDebugRender: the machine's rendering, by the record's impl's row in machineImpls"
-	viaSynthDebugRender   callRoute = "typeQualCall, synthDebugRender: a synthesized Debug by the owner's spelling and the operand's kind"
+	// the sites where one answers the call.
 	viaIfaceContainer     callRoute = "typeQualCall, ifaceContainerCall: an interface's container impl by the owner's spelling"
 	viaStdRecvOwnerRecord callRoute = "typeQualCall, stdRecvOwnerPlan: the program's function the record names"
 	viaStdRecvOwner       callRoute = "typeQualCall, stdRecvOwnerPlan: the program's impl over a std container by the owner's spelling"
@@ -72,8 +81,8 @@ var callRoutes = map[callRoute]bool{
 	viaStdIface:           true,
 	viaStdMethod:          true,
 	viaSiblingReceiver:    true,
-	viaDebugMachineRow:    false,
-	viaSynthDebugRender:   true,
+	viaDebugRecord:        false,
+	viaDebugNoRecord:      true,
 	viaIfaceContainer:     true,
 	viaStdRecvOwnerRecord: false,
 	viaStdRecvOwner:       true,
