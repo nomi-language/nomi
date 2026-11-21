@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -34,13 +35,10 @@ import (
 // report (onceDeclsOf, onceCycleErrors, onceReport), the whole-file import
 // decision (implImportsOf, foreignImplsOf, unusedImports), the missing-impl
 // bucket and order (missingInBucket, missingInOrder) and the boot-only
-// depths and messages (bootDepthsOf, bootCallMessage). A check's boot-only
-// graph holds every std function its program's own functions reach outside
-// lambdas, where the facts take a std callee's depth from std alone
-// (stdBootFact), so the two answer apart for a std boot-only function only
-// a test body or a lambda calls: the facts report the call, a check does
-// not. The application-field roots are CheckAppRoots' own answer
-// (AppFacts.Errors).
+// reading, graph and report (bootReading, bootGraphOf, bootGraph.report),
+// where a call into std carries the callee's depth in std's own graph
+// (stdBootFact) in both. The application-field roots are CheckAppRoots' own
+// answer (AppFacts.Errors).
 //
 // A file's facts depend on the file's own check, and on nothing of
 // another file's bodies: a call names its callee by DeclRef, and a call
@@ -67,7 +65,7 @@ type FileFacts struct {
 	// Path is the file's path, and Base its name, as diagnostics name it
 	// ("orders.nomi").
 	Path, Base  string
-	Boot        BootFacts
+	Boot        BootFacts[DeclRef]
 	Once        OnceFacts[DeclRef]
 	App         AppFacts
 	ImplImports ImplImportFacts
@@ -77,30 +75,35 @@ type FileFacts struct {
 	Demands []DemandFact
 }
 
-// BootFacts is the boot-only check's reading of one file.
-type BootFacts struct {
-	// Fns is each function the file defines with a body, by name: the
-	// program's graph is built from every file's.
-	Fns []BootFnFact
+// BootFacts is the boot-only check's reading of one file, each function
+// keyed by K: its DeclRef in a file's stored facts, its declaration in a
+// check (CheckBootScope).
+type BootFacts[K comparable] struct {
+	// Fns is each function the file defines with a body: the program's
+	// graph is built from every file's.
+	Fns []BootFnFact[K]
 	// Visits is what the file's report visits, in order: each function and
 	// each test body.
-	Visits []BootVisit
+	Visits []BootVisit[K]
 }
 
 // BootFnFact is one function's calls outside lambdas, and every project
-// function it calls, lambdas included.
-type BootFnFact struct {
-	Name   string
-	Calls  []BootCallFact
-	Called []DeclRef
+// function it calls, lambdas included. Entry says it is an entry boot (a
+// top-level `fn boot` of a file that defines `fn main`), which a test may
+// call.
+type BootFnFact[K comparable] struct {
+	Key    K
+	Entry  bool
+	Calls  []BootCallFact[K]
+	Called []K
 }
 
 // BootTarget is a function a body calls or names: a project file's (Fn),
 // or std's, with its depth from Supervisor.new (0 when it is not boot-only)
-// and the steps of its chain (bootSteps), which are the same in every
-// program.
-type BootTarget struct {
-	Fn       DeclRef
+// and the steps of its chain, which are the same in every program
+// (stdBootFact).
+type BootTarget[K comparable] struct {
+	Fn       K
 	Std      bool
 	StdDepth int
 	StdSteps []string
@@ -109,31 +112,31 @@ type BootTarget struct {
 }
 
 // BootCallFact is one call, to Supervisor.new or to Target.
-type BootCallFact struct {
+type BootCallFact[K comparable] struct {
 	Line, Col  int
 	Supervisor bool
-	Target     BootTarget
+	Target     BootTarget[K]
 }
 
 // BootValueFact is a function named as a value.
-type BootValueFact struct {
+type BootValueFact[K comparable] struct {
 	Line, Col int
-	Target    BootTarget
+	Target    BootTarget[K]
 }
 
-// BootVisit is one function or test body the report visits. A test body is
-// a root; a function is one unless Boot (it is `boot`, a function a test
-// group's boot calls, or an entry boot), and is `main`, or private and
-// called by no function of the program.
-type BootVisit struct {
+// BootVisit is one function or test body the report visits, a function
+// keyed by Key. A test body is a root; a function is one unless Boot (it is
+// `boot`, a function a test group's boot calls, or an entry boot), and is
+// `main`, or private and called by no function of the program.
+type BootVisit[K comparable] struct {
 	Test               bool
-	Name               string
+	Key                K
 	Main, Public, Boot bool
 	// Fn, when above zero, says the function is Fns[Fn-1], whose Calls are
 	// its calls, and Calls is empty.
 	Fn                 int
-	Calls, LambdaCalls []BootCallFact
-	Values             []BootValueFact
+	Calls, LambdaCalls []BootCallFact[K]
+	Values             []BootValueFact[K]
 }
 
 // OnceFacts is the once-cycle check's reading of one file, each
@@ -396,107 +399,20 @@ func FileFactsOf(key string, fa *FileAnalysis, nodes []ast.Node, namer *FactsNam
 		p := topLevelPos(node)
 		return DeclRef{File: key, Name: fmt.Sprintf("@%d:%d", p.Line, p.Col)}
 	}
-	std := stdFnsOf(fa.Program())
-	target := func(sym *Symbol) BootTarget {
-		fd := funcDefOf(sym)
-		t := BootTarget{Display: bootName(sym, fd)}
-		if fd == nil {
-			return t
-		}
-		if _, isOwn := own[fd]; isOwn {
-			t.Fn = DeclRef{File: key, Name: own[fd]}
-			return t
-		}
-		if r, ok := namer.ref(fd); ok {
-			t.Fn = r
-			return t
-		}
-		if sf := std(fd); sf != nil {
-			t.Std = true
-			t.StdDepth, t.StdSteps = stdBootFact(fd, std)
-			return t
-		}
-		t.Fn = ownRef(fd)
-		return t
-	}
-	calls := func(refs []bootRef) []BootCallFact {
-		out := make([]BootCallFact, 0, len(refs))
-		for _, r := range refs {
-			c := BootCallFact{Line: r.call.Line, Col: r.call.Col, Supervisor: r.supervisor}
-			if !r.supervisor {
-				c.Target = target(r.sym)
-			}
-			out = append(out, c)
-		}
-		return out
-	}
-	values := func(vs []bootValue) []BootValueFact {
-		out := make([]BootValueFact, 0, len(vs))
-		for _, v := range vs {
-			out = append(out, BootValueFact{Line: v.pos.Line, Col: v.pos.Col, Target: target(v.sym)})
-		}
-		return out
-	}
-
 	// The boot-only check.
 	bootMu.Lock()
-	s := fa.bootSummaryOf()
-	for fd, fn := range s.fns {
-		bf := BootFnFact{Name: ownRef(fd).Name, Calls: calls(fn.body.calls)}
-		seen := map[DeclRef]bool{}
-		for _, sym := range fn.called {
-			if t := target(sym); !t.Std && t.Fn.File != "" && !seen[t.Fn] {
-				seen[t.Fn] = true
-				bf.Called = append(bf.Called, t.Fn)
-			}
+	read := bootReading[DeclRef]{fa: fa, s: fa.bootSummaryOf(), std: stdFnsOf(fa.Program()), key: func(fd *ast.FuncDef) (DeclRef, bool) {
+		if name, isOwn := own[fd]; isOwn {
+			return DeclRef{File: key, Name: name}, true
 		}
-		f.Boot.Fns = append(f.Boot.Fns, bf)
-	}
-	sort.Slice(f.Boot.Fns, func(i, j int) bool { return f.Boot.Fns[i].Name < f.Boot.Fns[j].Name })
-	fnIndex := map[string]int{}
-	for i, bf := range f.Boot.Fns {
-		fnIndex[bf.Name] = i + 1
-	}
-	covered := map[*ast.FuncDef]bool{}
-	for _, node := range nodes {
-		if td, ok := node.(*ast.TestDecl); ok {
-			for _, sym := range s.testBootsOf(fa, td) {
-				if fd := funcDefOf(sym); fd != nil {
-					covered[fd] = true
-				}
-			}
+		if r, ok := namer.ref(fd); ok {
+			return r, true
 		}
-	}
-	visit := func(name string, body *bootBody) BootVisit {
-		return BootVisit{Name: name, Calls: calls(body.calls), LambdaCalls: calls(body.lambdaCalls), Values: values(body.values)}
-	}
-	var walk func(items []ast.Node)
-	walk = func(items []ast.Node) {
-		for _, node := range items {
-			switch n := node.(type) {
-			case *ast.FuncDef:
-				if n.Body == nil {
-					continue
-				}
-				v := visit(ownRef(n).Name, s.bodyOf(fa, n, n.Body))
-				if i := fnIndex[v.Name]; i > 0 && s.fns[n] != nil {
-					v.Fn, v.Calls = i, nil
-				}
-				v.Main, v.Public = n.Name == "main", n.Public
-				v.Boot = n.Name == "boot" || covered[n] || fa.Program().BootFunctions[n]
-				f.Boot.Visits = append(f.Boot.Visits, v)
-			case *ast.TestDecl:
-				if n.Body != nil {
-					v := visit("", s.bodyOf(fa, n, n.Body))
-					v.Test = true
-					f.Boot.Visits = append(f.Boot.Visits, v)
-				}
-			case *ast.ImplBlock:
-				walk(n.Items)
-			}
-		}
-	}
-	walk(nodes)
+		return ownRef(fd), false
+	}}
+	f.Boot.Fns = read.fns()
+	slices.SortFunc(f.Boot.Fns, func(a, b BootFnFact[DeclRef]) int { return strings.Compare(a.Key.Name, b.Key.Name) })
+	f.Boot.Visits = read.visits(nodes, f.Boot.Fns)
 	bootMu.Unlock()
 
 	// The once-cycle check.
@@ -586,27 +502,20 @@ func (f *FileFacts) recording(d *DemandFact) Recording {
 }
 
 // stdFnsOf answers the analysis of the std file of p that declares a
-// function with a body, or nil. Each std analysis is indexed once per
-// process: std's analyses are shared and never change.
+// function with a body, or nil.
 func stdFnsOf(p *Program) func(*ast.FuncDef) *FileAnalysis {
 	files := map[*FileAnalysis]bool{}
 	for _, f := range p.Files() {
-		if f == nil {
-			continue
+		if f != nil && isStdFile(f) {
+			files[f] = true
 		}
-		if _, ok := stdIndexed.Load(f); !ok {
-			if _, isStd := stdlibModuleForPath(f.FilePath); !isStd {
-				continue
-			}
-			for _, sym := range f.Definitions {
-				if fd, ok := sym.Node.(*ast.FuncDef); ok && sym.Kind == SymbolFunction && fd.Body != nil {
-					stdFnFile.Store(fd, f)
-				}
-			}
-			stdIndexed.Store(f, true)
-		}
-		files[f] = true
 	}
+	return stdFnsIn(files)
+}
+
+// stdFnsIn answers the analysis of the std file among files, std files
+// isStdFile indexed, that declares a function with a body, or nil.
+func stdFnsIn(files map[*FileAnalysis]bool) func(*ast.FuncDef) *FileAnalysis {
 	return func(fd *ast.FuncDef) *FileAnalysis {
 		if f, ok := stdFnFile.Load(fd); ok && files[f.(*FileAnalysis)] {
 			return f.(*FileAnalysis)
@@ -615,62 +524,28 @@ func stdFnsOf(p *Program) func(*ast.FuncDef) *FileAnalysis {
 	}
 }
 
+// isStdFile reports whether f is a std file, and indexes its functions
+// with bodies when it is (stdFnsIn). Each std analysis is indexed once per
+// process: std's analyses are shared and never change.
+func isStdFile(f *FileAnalysis) bool {
+	if _, ok := stdIndexed.Load(f); ok {
+		return true
+	}
+	if _, isStd := stdlibModuleForPath(f.FilePath); !isStd {
+		return false
+	}
+	for _, sym := range f.Definitions {
+		if fd, ok := sym.Node.(*ast.FuncDef); ok && sym.Kind == SymbolFunction && fd.Body != nil {
+			stdFnFile.Store(fd, f)
+		}
+	}
+	stdIndexed.Store(f, true)
+	return true
+}
+
 // stdFnFile holds each indexed std function's analysis, and stdIndexed the
 // std analyses indexed.
 var stdFnFile, stdIndexed sync.Map
-
-// stdBootFacts caches stdBootFact's answers: std's graph is closed, since
-// std's functions call only std's, so a std function's depth and chain are
-// the same in every program.
-var stdBootFacts sync.Map // *ast.FuncDef -> stdBootAnswer
-
-type stdBootAnswer struct {
-	depth int
-	steps []string
-}
-
-// stdBootFact answers fd's depth from Supervisor.new (0 when it is not
-// boot-only) and its chain's steps, over the std functions std declares.
-func stdBootFact(fd *ast.FuncDef, std func(*ast.FuncDef) *FileAnalysis) (int, []string) {
-	if a, ok := stdBootFacts.Load(fd); ok {
-		ans := a.(stdBootAnswer)
-		return ans.depth, ans.steps
-	}
-	g := &bootGraph{fns: map[*ast.FuncDef]*bootFn{}}
-	queue := []*ast.FuncDef{fd}
-	for len(queue) > 0 {
-		next := queue[0]
-		queue = queue[1:]
-		if g.fns[next] != nil {
-			continue
-		}
-		f := std(next)
-		if f == nil {
-			continue
-		}
-		var fn *bootFn
-		if cached, ok := stdBootFns.Load(next); ok {
-			fn = cached.(*bootFn)
-		} else if facts, ok := stdFactsBootFn(f, next); ok {
-			fn = facts
-			stdBootFns.Store(next, fn)
-		} else {
-			fn = &bootFn{fd: next, fa: f, sym: f.Definitions[Pos{Line: next.Line, Col: next.Col}]}
-			fn.calls = bootCallsOf(readBootRefs(f, next.Body, func(*Symbol) {}))
-			stdBootFns.Store(next, fn)
-		}
-		g.fns[next] = fn
-		for _, c := range fn.calls {
-			if c.callee != nil && g.fns[c.callee] == nil {
-				queue = append(queue, c.callee)
-			}
-		}
-	}
-	g.depth, g.why = bootDepths(g.fns)
-	ans := stdBootAnswer{depth: g.depth[fd], steps: bootSteps(g, fd)}
-	stdBootFacts.Store(fd, ans)
-	return ans.depth, ans.steps
-}
 
 // SupplyOf answers the supply side of the missing-impl check of fa's
 // program, a program checked from source, or nil when it has no impl index.
@@ -861,144 +736,16 @@ func ReduceFacts(files map[string]*FileFacts, supply *ProgramSupply, over *FileA
 	return r, true
 }
 
-// reduceBoot is CheckBootScope over facts: the program's graph of project
-// functions, boot-only by bootDepths' rule with std's callees at their
-// depths, then each file's visits.
+// reduceBoot is CheckBootScope over facts: the program's graph of every
+// file's functions (bootGraphOf), then each file's report.
 func reduceBoot(files map[string]*FileFacts, keys []string, r *Reductions) {
-	type fn struct {
-		file *FileFacts
-		fact *BootFnFact
+	read := make([]bootFile[DeclRef], len(keys))
+	for i, key := range keys {
+		read[i] = bootFile[DeclRef]{base: files[key].Base, fns: files[key].Boot.Fns}
 	}
-	fns := map[DeclRef]fn{}
-	called := map[DeclRef]bool{}
+	g := bootGraphOf(read)
 	for _, key := range keys {
-		f := files[key]
-		for i := range f.Boot.Fns {
-			bf := &f.Boot.Fns[i]
-			ref := DeclRef{File: key, Name: bf.Name}
-			if _, dup := fns[ref]; dup {
-				continue
-			}
-			fns[ref] = fn{file: f, fact: bf}
-			for _, c := range bf.Called {
-				called[c] = true
-			}
-		}
-	}
-	calls := make(map[DeclRef][]BootCallFact, len(fns))
-	for ref, f := range fns {
-		calls[ref] = f.fact.Calls
-	}
-	depth, why := bootDepthsOf(calls, func(c BootCallFact, depth map[DeclRef]int) (int, bool) {
-		switch {
-		case c.Supervisor:
-			return 0, true
-		case c.Target.Std:
-			return c.Target.StdDepth, c.Target.StdDepth > 0
-		}
-		d, ok := depth[c.Target.Fn]
-		return d, ok
-	})
-	bootOnly := func(t BootTarget) bool {
-		if t.Std {
-			return t.StdDepth > 0
-		}
-		_, ok := depth[t.Fn]
-		return ok
-	}
-	steps := func(t BootTarget) []string {
-		if t.Std {
-			return t.StdSteps
-		}
-		var out []string
-		seen := map[DeclRef]bool{}
-		ref := t.Fn
-		for !seen[ref] {
-			seen[ref] = true
-			c, ok := why[ref]
-			if !ok {
-				break
-			}
-			at := fmt.Sprintf("%s:%d", fns[ref].file.Base, c.Line)
-			if c.Supervisor {
-				out = append(out, "`Supervisor.new` at "+at)
-				break
-			}
-			out = append(out, "`"+c.Target.Display+"` at "+at)
-			if c.Target.Std {
-				out = append(out, c.Target.StdSteps...)
-				break
-			}
-			ref = c.Target.Fn
-		}
-		return out
-	}
-	// entryBoot is the program's BootFunctions over facts: a top-level
-	// `fn boot` of a file that defines `fn main`.
-	entryBoot := func(t BootTarget) bool {
-		if t.Std || t.Fn.Name != "boot" {
-			return false
-		}
-		f := files[t.Fn.File]
-		if f == nil {
-			return false
-		}
-		for _, v := range f.Boot.Visits {
-			if v.Main && !v.Test && v.Name == "main" {
-				return true
-			}
-		}
-		return false
-	}
-	for _, key := range keys {
-		var errs []TypeError
-		reported := map[Pos]bool{}
-		add := func(line, col int, msg string) {
-			pos := Pos{Line: line, Col: col}
-			if reported[pos] {
-				return
-			}
-			reported[pos] = true
-			errs = append(errs, TypeError{Line: line, Col: col, Message: msg})
-		}
-		reportCall := func(c BootCallFact) {
-			if c.Supervisor {
-				add(c.Line, c.Col, supervisorHereMessage)
-				return
-			}
-			if !bootOnly(c.Target) || entryBoot(c.Target) {
-				// A test's call of an entry boot runs it as boot, as in
-				// bootReport.reportCall.
-				return
-			}
-			add(c.Line, c.Col, bootCallMessage(becauseText(c.Target.Display, steps(c.Target))))
-		}
-		lambdasAndValues := func(v *BootVisit) {
-			for _, c := range v.LambdaCalls {
-				reportCall(c)
-			}
-			for _, val := range v.Values {
-				if !bootOnly(val.Target) {
-					continue
-				}
-				add(val.Line, val.Col, bootValueMessage(becauseText(val.Target.Display, steps(val.Target))))
-			}
-		}
-		for i := range files[key].Boot.Visits {
-			v := &files[key].Boot.Visits[i]
-			root := v.Test || !v.Boot && (v.Main || !called[DeclRef{File: key, Name: v.Name}] && !v.Public)
-			if root {
-				calls := v.Calls
-				if v.Fn > 0 {
-					calls = files[key].Boot.Fns[v.Fn-1].Calls
-				}
-				for _, c := range calls {
-					reportCall(c)
-				}
-			}
-			lambdasAndValues(v)
-		}
-		if len(errs) > 0 {
+		if errs := g.report(files[key].Boot); len(errs) > 0 {
 			r.Boot[key] = errs
 		}
 	}
@@ -1114,7 +861,7 @@ func reduceCoherence(files map[string]*FileFacts, keys []string, supply *Program
 	return missingInOrder(missing)
 }
 
-const factsMagic = "NOMIFACTS4"
+const factsMagic = "NOMIFACTS5"
 
 // Encode writes f.
 func (f *FileFacts) Encode() []byte {
