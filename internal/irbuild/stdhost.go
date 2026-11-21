@@ -349,6 +349,11 @@ var stdHostSpecs = []stdHostSpec{
 	// internal/stdcsv and internal/stdxml build (rt/formats.go).
 	{origin: "std/csv/host", nomi: "Records", goType: reflect.TypeFor[rt.CsvRecords]()},
 	{origin: "std/xml/host", nomi: "Tokens", goType: reflect.TypeFor[rt.XmlTokens]()},
+	// `Builder`, std/bytes's byte buffer built by appending, for the reason
+	// `Reader` is: rt's struct, a window over an append-only buffer that
+	// only its host calls look inside (rt/bytesbuilder.go). It is a value
+	// with no equality, not a handle to running state.
+	{origin: "std/bytes", nomi: "Builder", goType: reflect.TypeFor[rt.BytesBuilder]()},
 }
 
 // stdHostDefs is the process-wide *typeDef per spec, keyed by spec index.
