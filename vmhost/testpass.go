@@ -5,19 +5,29 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
+	"io"
+	"os"
 	"slices"
 	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
 
 	"github.com/nomi-language/nomi/internal/artifactcache"
+	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/internal/irbuild"
+	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/progcache"
 	"github.com/nomi-language/nomi/internal/vm"
 	"github.com/nomi-language/nomi/rt"
 )
 
 // Stored passes: `nomi test` does not run again a case with no effects
-// whose code has not changed since it passed. How, and why that is safe,
-// is the package doc's "Stored passes".
+// whose code has not changed since it passed, and does not load a file
+// whose every case is such a case. How, and why that is safe, is the
+// package doc's "Stored passes".
 
 // RunPolicy says which of a file's cases Test runs when the program uses
 // stored passes (UseStoredPasses).
@@ -39,8 +49,7 @@ const (
 const passesKind = "passes"
 
 // passScheme is the version of what a fingerprint holds. It moves whenever
-// caseFingerprint's contents do, so no pass stored under an older scheme
-// matches.
+// caseFingerprint's contents do; a record of another scheme reads as none.
 const passScheme = 1
 
 // UseStoredPasses makes Test read and write the stored passes of c's
@@ -50,18 +59,30 @@ func (p *Program) UseStoredPasses(c *Cache, policy RunPolicy) {
 	if c == nil || c.kind != loadKind || p.prog.Entry().Path != c.path {
 		return
 	}
-	p.passes = &passStore{cache: c, policy: policy}
+	p.passes = &passStore{cache: c, policy: policy, image: p.kept}
 }
 
 // passStore is what Test reads and writes of a program's stored passes.
 type passStore struct {
 	cache  *Cache
 	policy RunPolicy
-	entry  *progcache.Entry
-	// was is the record as read, now what Test will write, each by case
-	// name.
-	was, now map[string]storedPass
+	// image is the sum of the kept program's record (progcache.Entry.Sum)
+	// this program was decoded from (Cache.Program), or zero for one
+	// loaded or relinked: what a pass this run decides is verified on.
+	image [32]byte
+	entry *progcache.Entry
+	// was is the record as read, now what Test will write.
+	was, now passesRecord
 	sums     *vm.CodeSums
+}
+
+// passesRecord is the record of a program's stored passes: each case's by
+// name, and the kept program and the time limit its verified passes were
+// decided on.
+type passesRecord struct {
+	image   [32]byte
+	timeout time.Duration
+	passes  map[string]storedPass
 }
 
 // storedPass is one case's stored pass.
@@ -69,18 +90,28 @@ type storedPass struct {
 	sum   [32]byte
 	count CaseCount
 	parts []vm.CodePart
+	// pure says the case's walk found no effect.
+	pure bool
+	// verified says sum was made, and matched or stored, from the
+	// program its record's image names, under its record's timeout: what
+	// lets a run answer the case with no program loaded (Cache.TestUnchanged).
+	verified bool
 }
 
-// open reads the record, once.
-func (s *passStore) open() {
+// open reads the record, once, under the program's time limit. A pass
+// verified on another program or under another limit keeps its
+// fingerprint and is no longer verified.
+func (s *passStore) open(timeout time.Duration) {
 	if s.entry != nil {
 		return
 	}
 	s.entry = s.cache.entry.Sibling(passesKind)
 	s.was = decodePasses(s.entry.Payload())
-	s.now = make(map[string]storedPass, len(s.was))
-	for name, pass := range s.was {
-		s.now[name] = pass
+	s.now = passesRecord{image: s.image, timeout: timeout, passes: make(map[string]storedPass, len(s.was.passes))}
+	same := s.image != [32]byte{} && s.was.image == s.image && s.was.timeout == timeout
+	for name, pass := range s.was.passes {
+		pass.verified = pass.verified && same
+		s.now.passes[name] = pass
 	}
 	s.sums = vm.NewCodeSums()
 }
@@ -133,14 +164,17 @@ func (p *Program) caseFingerprint(c ir.TestCase, parts []vm.CodePart) [32]byte {
 // is reach, is decided (one of rt's Decided constants): rt.DecidedUnchanged
 // when a stored pass holds sum and the policy lets an unchanged case with
 // reach's effects go unrun, with that pass; otherwise why it runs, with
-// what a pass of it would store.
+// what a pass of it would store. Either pass is verified when this
+// program is a kept one's (passStore.image).
 func (s *passStore) decide(name string, sum [32]byte, reach vm.CaseReach) (storedPass, string) {
-	now := storedPass{sum: sum, parts: reach.Parts}
-	pass, ok := s.was[name]
+	verified := s.image != [32]byte{}
+	pure := len(reach.Effects) == 0
+	now := storedPass{sum: sum, parts: reach.Parts, pure: pure, verified: verified}
+	pass, ok := s.was.passes[name]
 	switch {
 	case s.policy == RunAll:
 		return now, rt.DecidedAll
-	case len(reach.Effects) > 0 && s.policy != RunChanged:
+	case !pure && s.policy != RunChanged:
 		s.entry.Logf("%s: ran: it has effects (%s)", name, reach.Effects[0])
 		return now, rt.DecidedEffects
 	case !ok:
@@ -155,6 +189,7 @@ func (s *passStore) decide(name string, sum [32]byte, reach vm.CaseReach) (store
 		return now, rt.DecidedChanged
 	}
 	s.entry.Logf("%s: unchanged", name)
+	pass.pure, pass.verified = pure, verified
 	return pass, rt.DecidedUnchanged
 }
 
@@ -207,8 +242,8 @@ func partName(key string) string {
 }
 
 // keep stores pass as c's, and forget drops c's stored pass.
-func (s *passStore) keep(name string, pass storedPass) { s.now[name] = pass }
-func (s *passStore) forget(name string)                { delete(s.now, name) }
+func (s *passStore) keep(name string, pass storedPass) { s.now.passes[name] = pass }
+func (s *passStore) forget(name string)                { delete(s.now.passes, name) }
 
 // store writes the record when it changed, holding only the cases names
 // lists, the file's cases now.
@@ -216,9 +251,9 @@ func (s *passStore) store(names []string) {
 	if s.entry == nil {
 		return
 	}
-	for name := range s.now {
+	for name := range s.now.passes {
 		if !slices.Contains(names, name) {
-			delete(s.now, name)
+			delete(s.now.passes, name)
 		}
 	}
 	data := encodePasses(s.now)
@@ -228,14 +263,138 @@ func (s *passStore) store(names []string) {
 	s.entry.Store(nil, nil, data)
 }
 
+// storedFiles counts the test files this process answered from their
+// passes records (Cache.TestUnchanged).
+var storedFiles atomic.Int64
+
+// FilesAnsweredFromPassesForTest is how many test files this process
+// answered from their passes records with no program loaded: what a test
+// of stored passes reads to know which path a run took.
+func FilesAnsweredFromPassesForTest() int64 { return storedFiles.Load() }
+
+// TestUnchanged reports the cases opts selects in c's entry file, as
+// Test reports them, from the program's passes record alone, when the
+// kept program is a hit and every selected case has a pass verified on
+// it under timeout that policy lets go unrun: one with no effects, or any
+// under RunChanged. It answers whether it did; when it did not, the file
+// loads and Test decides each case. opts are Load's; one Cache.Program
+// would refuse makes it a miss.
+//
+// A verified pass's fingerprint was made from the program the kept
+// record's payload decodes to, which is that payload's sum (passStore.image),
+// under the time limit the passes record names. Every other input of the
+// fingerprint is fixed by the kept record being a hit: the program's files'
+// text, nomi.toml's locales among them, the compiler, which keys both
+// records, and the scheme, which keys the passes record. So each case Test
+// would decide from the program answers its fingerprint, and is decided
+// unchanged. In a test binary the file is loaded as well and each case
+// decided, and a case decided otherwise panics.
+func (c *Cache) TestUnchanged(rep *TestReport, file string, opts TestOptions, label func(string) string, policy RunPolicy, timeout time.Duration, loadOpts ...Option) bool {
+	if c == nil || c.kind != loadKind || policy == RunAll || irbuild.DeclinesPlanted() {
+		return false
+	}
+	if cfg := newConfig(loadOpts); !cfg.cacheable() {
+		return false
+	}
+	image, ok := c.entry.Sum()
+	if !ok {
+		return false
+	}
+	entry := c.entry.Sibling(passesKind)
+	results, why := unchangedCases(c.path, decodePasses(entry.Payload()), image, opts, policy, timeout)
+	if why != "" {
+		entry.Logf("loaded: %s", why)
+		return false
+	}
+	if testing.Testing() {
+		c.verifyUnchanged(results, opts, policy, timeout, loadOpts)
+	}
+	entry.Logf("answered from the record: %d cases unchanged", len(results))
+	storedFiles.Add(1)
+	reportCases(rep, file, results, label)
+	return true
+}
+
+// unchangedCases is TestUnchanged's answer from rec for the entry file at
+// path: each case opts selects, as Test would answer it decided
+// unchanged, or why a case is not answered so.
+func unchangedCases(path string, rec passesRecord, image [32]byte, opts TestOptions, policy RunPolicy, timeout time.Duration) ([]CaseResult, string) {
+	switch {
+	case len(rec.passes) == 0:
+		return nil, "no stored pass"
+	case rec.image != image:
+		return nil, "its passes were not decided on the kept program"
+	case rec.timeout != timeout:
+		return nil, fmt.Sprintf("its passes were decided under --timeout %s", rec.timeout)
+	}
+	src, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err.Error()
+	}
+	nodes, err := parser.Parse(lexer.Lex(string(src)))
+	if err != nil {
+		return nil, "it does not parse"
+	}
+	plan, duplicates := frontend.SelectTests(nodes, opts)
+	if len(duplicates) > 0 {
+		return nil, "it declares a test name twice"
+	}
+	results := make([]CaseResult, len(plan))
+	for i, tc := range plan {
+		name := tc.FullName()
+		pass, ok := rec.passes[name]
+		switch {
+		case !ok || !pass.verified:
+			return nil, name + " has no verified pass"
+		case !pass.pure && policy != RunChanged:
+			return nil, name + " has effects"
+		}
+		results[i] = CaseResult{Name: name, Line: tc.Line, EndLine: tc.LastLine(),
+			Cases: pass.count.Cases, Subtests: pass.count.Subtests, Decided: rt.DecidedUnchanged}
+	}
+	return results, ""
+}
+
+// verifyUnchanged loads c's program and decides each case opts selects as
+// Test does, and panics when one is not decided unchanged with the cases
+// TestUnchanged answered for it: a test binary's check that a file
+// answered from its passes record answers as the loaded file would.
+func (c *Cache) verifyUnchanged(answered []CaseResult, opts TestOptions, policy RunPolicy, timeout time.Duration, loadOpts []Option) {
+	p, ok := c.Program(loadOpts...)
+	if !ok {
+		panic(fmt.Sprintf("vmhost: %s was answered from its passes record, and its kept program does not load", c.path))
+	}
+	p.SetTestTimeout(timeout, "")
+	p.UseStoredPasses(c, policy)
+	got := p.entryCases(io.Discard, opts, p.passes)
+	if len(got) != len(answered) {
+		panic(fmt.Sprintf("vmhost: %s was answered from its passes record with %d cases, and its program decides %d", c.path, len(answered), len(got)))
+	}
+	for i, r := range got {
+		if r.Decided != rt.DecidedUnchanged || r.Name != answered[i].Name || r.Count() != answered[i].Count() || r.Line != answered[i].Line || r.EndLine != answered[i].EndLine {
+			panic(fmt.Sprintf("vmhost: %s :: %s was answered from its passes record as %+v, and its program decides it %q as %+v",
+				c.path, answered[i].Name, answered[i].Count(), r.Decided, r.Count()))
+		}
+	}
+}
+
 const (
 	passesMagic   = "NOMIPASS"
-	passesVersion = 1
+	passesVersion = 2
 )
 
-// encodePasses writes passes by case name: a table of the distinct parts,
-// then each case's name, sum, count and parts as indices into the table.
-func encodePasses(passes map[string]storedPass) []byte {
+// Pass flags, a byte per case.
+const (
+	passSubtests = 1 << iota
+	passPure
+	passVerified
+)
+
+// encodePasses writes rec: the scheme, the image and the timeout, a table
+// of the distinct parts, then each case's name, sum, flags, count and parts
+// as indices into the table, by name.
+func encodePasses(rec passesRecord) []byte {
+	passes := rec.passes
 	names := make([]string, 0, len(passes))
 	for name := range passes {
 		names = append(names, name)
@@ -257,6 +416,9 @@ func encodePasses(passes map[string]storedPass) []byte {
 	var b bytes.Buffer
 	b.WriteString(passesMagic)
 	putUvarint(&b, passesVersion)
+	putUvarint(&b, passScheme)
+	b.Write(rec.image[:])
+	putUvarint(&b, uint64(rec.timeout))
 	putUvarint(&b, uint64(len(table)))
 	for _, p := range table {
 		putString(&b, p.Key)
@@ -271,11 +433,17 @@ func encodePasses(passes map[string]storedPass) []byte {
 		pass := passes[name]
 		putString(&b, name)
 		b.Write(pass.sum[:])
+		var flags byte
 		if pass.count.Subtests {
-			b.WriteByte(1)
-		} else {
-			b.WriteByte(0)
+			flags |= passSubtests
 		}
+		if pass.pure {
+			flags |= passPure
+		}
+		if pass.verified {
+			flags |= passVerified
+		}
+		b.WriteByte(flags)
 		putUvarint(&b, uint64(pass.count.Cases))
 		putUvarint(&b, uint64(len(pass.parts)))
 		for _, p := range pass.parts {
@@ -285,12 +453,12 @@ func encodePasses(passes map[string]storedPass) []byte {
 	return b.Bytes()
 }
 
-// decodePasses reads what encodePasses wrote, or nothing from a record that
-// is missing or does not read.
-func decodePasses(data []byte) map[string]storedPass {
-	out := map[string]storedPass{}
+// decodePasses reads what encodePasses wrote, or an empty record from one
+// that is missing, does not read, or is of another version or scheme.
+func decodePasses(data []byte) passesRecord {
+	none := passesRecord{passes: map[string]storedPass{}}
 	if !bytes.HasPrefix(data, []byte(passesMagic)) {
-		return out
+		return none
 	}
 	r := bytes.NewReader(data[len(passesMagic):])
 	bad := false
@@ -314,12 +482,13 @@ func decodePasses(data []byte) map[string]storedPass {
 		copy(s[:], read(32))
 		return s
 	}
-	if uv() != passesVersion {
-		return map[string]storedPass{}
+	if uv() != passesVersion || uv() != passScheme || bad {
+		return none
 	}
+	out := passesRecord{image: sum(), timeout: time.Duration(uv()), passes: map[string]storedPass{}}
 	n := uv()
 	if bad || n > uint64(r.Len()) {
-		return map[string]storedPass{}
+		return none
 	}
 	table := make([]vm.CodePart, 0, n)
 	for i := uint64(0); i < n && !bad; i++ {
@@ -338,8 +507,13 @@ func decodePasses(data []byte) map[string]storedPass {
 	for i := uint64(0); i < cases && !bad; i++ {
 		name := string(read(uv()))
 		pass := storedPass{sum: sum()}
-		flag := read(1)
-		pass.count.Subtests = len(flag) == 1 && flag[0] == 1
+		var flags byte
+		if f := read(1); len(f) == 1 {
+			flags = f[0]
+		}
+		pass.count.Subtests = flags&passSubtests != 0
+		pass.pure = flags&passPure != 0
+		pass.verified = flags&passVerified != 0
 		pass.count.Cases = int(uv())
 		parts := uv()
 		if parts > uint64(r.Len()) {
@@ -354,10 +528,10 @@ func decodePasses(data []byte) map[string]storedPass {
 			}
 			pass.parts = append(pass.parts, table[k])
 		}
-		out[name] = pass
+		out.passes[name] = pass
 	}
 	if bad || r.Len() != 0 {
-		return map[string]storedPass{}
+		return none
 	}
 	return out
 }

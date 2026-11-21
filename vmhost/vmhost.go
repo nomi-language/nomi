@@ -93,6 +93,9 @@ type Program struct {
 	// passes are the stored passes Test reads and writes (UseStoredPasses),
 	// or nil for none.
 	passes *passStore
+	// kept is the sum of the kept program's record (progcache.Entry.Sum)
+	// this program was decoded from (Cache.Program), or zero.
+	kept [32]byte
 	// cfg is the configuration the program was loaded with, which a debugger
 	// expression (CompileExpr) is loaded with too.
 	cfg config
@@ -375,12 +378,22 @@ func (p *Program) Test(out io.Writer, rep *TestReport, file string, opts TestOpt
 		rep.FailFile(file, err)
 		return
 	}
-	for _, c := range p.heldCases(out, opts, p.passes) {
-		loc := TestLocation{File: file, Line: c.Line, EndLine: c.EndLine}
-		if p.liveTests != nil && rep.Format() != TestFormatJSON {
-			// Streamed as the case wrote it (StreamTestOutput).
-			c.Output = ""
+	cases := p.heldCases(out, opts, p.passes)
+	if p.liveTests != nil && rep.Format() != TestFormatJSON {
+		// Streamed as each case wrote it (StreamTestOutput).
+		for i := range cases {
+			cases[i].Output = ""
 		}
+	}
+	reportCases(rep, file, cases, label)
+}
+
+// reportCases reports cases, a file's in source order, to rep as Test
+// does: Cache.TestUnchanged reports a file answered from its passes record
+// through it too.
+func reportCases(rep *TestReport, file string, cases []CaseResult, label func(string) string) {
+	for _, c := range cases {
+		loc := TestLocation{File: file, Line: c.Line, EndLine: c.EndLine}
 		if c.Blocked != nil {
 			if c.BlockedPath == file {
 				loc.ErrorLine = c.BlockedLine
@@ -537,7 +550,7 @@ func (p *Program) entryCases(out io.Writer, opts TestOptions, passes *passStore)
 	var runnable []ir.TestCase
 	var sums *vm.CodeSums
 	if passes != nil {
-		passes.open()
+		passes.open(p.testTimeout)
 		sums = passes.sums
 	}
 	for i, tc := range plan {
@@ -589,6 +602,8 @@ func (p *Program) entryCases(out io.Writer, opts TestOptions, passes *passStore)
 		switch {
 		case o.decided == rt.DecidedUnchanged:
 			results[i].Cases, results[i].Subtests = o.pass.count.Cases, o.pass.count.Subtests
+			// Kept as decided now: verified on this program or not.
+			passes.keep(tc.FullName(), o.pass)
 			continue
 		case o.blocked != nil:
 			results[i].blockedBy(o.blocked)

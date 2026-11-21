@@ -172,6 +172,13 @@ func (t *Tester) File(file string, opts vmhost.TestOptions) int {
 	// A file kept in the artifact cache is tested without its files being
 	// checked or lowered again (Run's reason).
 	cache := vmhost.OpenCache(file)
+	// A file whose every selected case a stored pass of the kept program
+	// answers is not loaded at all.
+	if n, ok := t.counted(func() bool {
+		return cache.TestUnchanged(t.Rep, file, opts, label, t.Runs, t.Timeout, loadOpts...)
+	}); ok {
+		return n
+	}
 	if p, ok := cache.Program(loadOpts...); ok {
 		p.UseStoredPasses(cache, t.Runs)
 		return t.test(p, file, opts, label)
@@ -236,12 +243,24 @@ func (t *Tester) loadOptions() []vmhost.Option {
 }
 
 func (t *Tester) test(p *vmhost.Program, file string, opts vmhost.TestOptions, label func(string) string) int {
+	n, _ := t.counted(func() bool {
+		p.SetTestTimeout(t.Timeout, vmhost.TestTimeoutHint)
+		p.Test(t.Out, t.Rep, file, opts, label)
+		return true
+	})
+	return n
+}
+
+// counted runs report, which reports a file's cases into t.Rep when it
+// answers true, and answers how many cases it reported.
+func (t *Tester) counted(report func() bool) (int, bool) {
 	passed, failed := t.Rep.Counts()
 	blocked := t.Rep.BlockedCount()
-	p.SetTestTimeout(t.Timeout, vmhost.TestTimeoutHint)
-	p.Test(t.Out, t.Rep, file, opts, label)
+	if !report() {
+		return 0, false
+	}
 	passed2, failed2 := t.Rep.Counts()
-	return passed2 - passed + failed2 - failed + t.Rep.BlockedCount() - blocked
+	return passed2 - passed + failed2 - failed + t.Rep.BlockedCount() - blocked, true
 }
 
 // IsStdlibPath reports whether path is inside the stdlib's source directory.

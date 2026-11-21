@@ -46,7 +46,10 @@
 // file's later text with a build of earlier text.
 //
 // [Entry.Sibling] opens another kind's record for the same program from the
-// same snapshot (vmhost's file records). [Entry.ChangedSources] answers the
+// same snapshot (vmhost's file records and stored passes). A record keeps
+// its payload's SHA-256, made when it is stored, and a hit answers it
+// ([Entry.Sum]): a record of another kind names by it the payload it was
+// made from, with no hash made on the lookup. [Entry.ChangedSources] answers the
 // files whose text changed and the `.nomi` files added and removed in a
 // tree walked for sources, when nothing else differs: what a relink reads.
 //

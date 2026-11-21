@@ -38,7 +38,8 @@ type CaseReach struct {
 	// Effects is each effect the case's code can have, "F calls K", sorted:
 	// empty for a case whose result its code alone decides.
 	Effects []string
-	// Parts is the code the case can run, sorted by key and then sum.
+	// Parts is the code the case can run, sorted by key, sum and lines, so
+	// one program's walk answers them in one order.
 	Parts []CodePart
 }
 
@@ -141,7 +142,10 @@ func (m *Machine) ReachCase(c ir.TestCase, sums *CodeSums) CaseReach {
 		if k := strings.Compare(a.Key, b.Key); k != 0 {
 			return k
 		}
-		return slices.Compare(a.Sum[:], b.Sum[:])
+		if k := slices.Compare(a.Sum[:], b.Sum[:]); k != 0 {
+			return k
+		}
+		return slices.Compare(a.Lines, b.Lines)
 	})
 	return out
 }

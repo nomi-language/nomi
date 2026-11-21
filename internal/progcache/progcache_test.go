@@ -2,6 +2,7 @@ package progcache
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"os"
 	"path/filepath"
 	"slices"
@@ -65,6 +66,31 @@ func lookup(t *testing.T, root string) string {
 	t.Helper()
 	e := Open("load", filepath.Join(root, "main.nomi"), []Tree{{Dir: root}})
 	return string(e.Payload())
+}
+
+// TestAHitAnswersItsPayloadsSum holds Entry.Sum: a hit answers the SHA-256
+// of the payload it holds, a sibling's hit its own, a miss none, and a
+// record stored with another payload another sum.
+func TestAHitAnswersItsPayloadsSum(t *testing.T) {
+	useCache(t)
+	root := project(t)
+	entry := filepath.Join(root, "main.nomi")
+	if _, ok := Open("load", entry, []Tree{{Dir: root}}).Sum(); ok {
+		t.Fatal("a miss answers a sum")
+	}
+	keep(t, root, "image")
+	e := Open("load", entry, []Tree{{Dir: root}})
+	if sum, ok := e.Sum(); !ok || sum != sha256.Sum256([]byte("image")) {
+		t.Fatalf("a hit answers the sum %x, %v; want the payload's", sum, ok)
+	}
+	e.Sibling("passes").Store(nil, nil, []byte("passes"))
+	if sum, ok := Open("load", entry, []Tree{{Dir: root}}).Sibling("passes").Sum(); !ok || sum != sha256.Sum256([]byte("passes")) {
+		t.Fatalf("a sibling's hit answers the sum %x, %v; want its payload's", sum, ok)
+	}
+	keep(t, root, "another image")
+	if sum, _ := Open("load", entry, []Tree{{Dir: root}}).Sum(); sum != sha256.Sum256([]byte("another image")) {
+		t.Fatalf("a record stored again answers the sum %x; want its new payload's", sum)
+	}
 }
 
 func TestARecordIsReadUntilAFileItReadChanges(t *testing.T) {

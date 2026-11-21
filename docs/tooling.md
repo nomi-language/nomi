@@ -1253,13 +1253,20 @@ it passes. A test is still skipped after lines move above it, unless an
 assertion whose failure it reads as a value (a `testing.check`) moved, or a
 typed literal it reaches moved.
 
+A file whose every selected test is unchanged and has no effects is not
+loaded at all, as long as none of the files its program is built from
+changed: its tests are reported from what the cache kept, as they would be
+if it were loaded. That starts with the second run after its program last
+changed, since the first decides each test on the program the cache kept.
+
 `--all` runs every test, and keeps what passes. `--changed` also skips an
 unchanged test that has effects: its code is the code that passed, but the
 files, clock or network it reads may not be. A run with no cache
 (`NOMI_ARTIFACT_CACHE=off`, a fresh CI machine, the browser) runs every
 test. A standard library module's tests, and a project with Go bindings,
 always run. `NOMI_DEBUG_ARTIFACT_CACHE=1` says on stderr why each test ran:
-no stored pass, its effects, or which function's code differs.
+no stored pass, its effects, or which function's code differs; and for each
+file, that it was answered from what the cache kept, or why it was loaded.
 
 ### Timeouts
 
