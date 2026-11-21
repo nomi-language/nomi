@@ -12,11 +12,12 @@ import (
 // found, and UTF-8 checked or repaired. Each reads its operands alone and
 // costs at most a pass over them.
 
-// fixedAt is the width bytes of data from index at, as an unsigned integer
-// in the byte order big says, and false when they are not all inside data.
-// An index past int64's range is past any buffer.
-func fixedAt(data Bytes, at Int, width int, big bool) (uint64, bool) {
-	i := at.Saturated()
+// BytesWordAt is the width bytes of data from index i, as an unsigned
+// integer in the byte order big says, or with signed as two's complement at
+// its width, extended to 64 bits; false when they are not all inside data.
+// Every fixed-width read and `Bytes.get` is this one at its width, and the
+// VM runs a read whose operands and answer are in registers with it.
+func BytesWordAt(data Bytes, i int64, width int, big, signed bool) (uint64, bool) {
 	if i < 0 || i > int64(len(data))-int64(width) {
 		return 0, false
 	}
@@ -29,7 +30,17 @@ func fixedAt(data Bytes, at Int, width int, big bool) (uint64, bool) {
 			u |= b << (8 * uint(k))
 		}
 	}
+	if signed {
+		shift := 64 - 8*uint(width)
+		u = uint64(int64(u<<shift) >> shift)
+	}
 	return u, true
+}
+
+// fixedAt is BytesWordAt unsigned at index at. An index past int64's range
+// is past any buffer.
+func fixedAt(data Bytes, at Int, width int, big bool) (uint64, bool) {
+	return BytesWordAt(data, at.Saturated(), width, big, false)
 }
 
 // unsignedAt is fixedAt as std's Maybe of a non-negative Int.
@@ -41,14 +52,13 @@ func unsignedAt(data Bytes, at Int, width int, big bool) Maybe[Int] {
 	return Some(UintInt(u))
 }
 
-// signedAt is fixedAt read as two's complement at its width.
+// signedAt is BytesWordAt read as two's complement at its width.
 func signedAt(data Bytes, at Int, width int, big bool) Maybe[int64] {
-	u, ok := fixedAt(data, at, width, big)
+	u, ok := BytesWordAt(data, at.Saturated(), width, big, true)
 	if !ok {
 		return None[int64]()
 	}
-	shift := 64 - 8*uint(width)
-	return Some(int64(u<<shift) >> shift)
+	return Some(int64(u))
 }
 
 // BytesUint8At and its siblings are `Bytes.uint8_at`, `Bytes.int8_at` and

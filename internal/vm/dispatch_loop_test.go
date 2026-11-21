@@ -35,7 +35,7 @@ end
 // (the self tail call restarts past them), and a jump to a jump to a return
 // is the return. bounded's iteration is twelve instructions: four
 // multiplies, three additions, a subtraction of Floats, one of Ints, two
-// compare-and-branches and the tail call.
+// compare-and-branches and the self tail call's jump (opLoop).
 func TestDispatch_ATailRecursiveLoopIsItsWork(t *testing.T) {
 	p, err := vmhost.LoadSource("main", escapeLoop)
 	if err != nil {
@@ -63,11 +63,11 @@ func TestDispatch_ATailRecursiveLoopIsItsWork(t *testing.T) {
 			continue
 		}
 		iteration = append(iteration, op)
-		if op == "tail" {
+		if op == "loop" {
 			break
 		}
 	}
-	want := "mulf mulf addf brcmpf brcmpi subf addf mulf mulf addf subi tail"
+	want := "mulf mulf addf brcmpf brcmpi subf addf mulf mulf addf subi loop"
 	if loads != 4 || strings.Join(iteration, " ") != want {
 		t.Errorf("bounded loads %d constants at entry and iterates over %q, want 4 and %q:\n%s",
 			loads, strings.Join(iteration, " "), want, listing)

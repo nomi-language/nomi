@@ -126,6 +126,9 @@ const (
 	opTryM  // tag | idx          `?`: nothing for a Some, the handler for a None
 	opProjS // dstT | subj(ref) | i | idx  a tuple's component i, straight from its slot
 	opRetP  // srcT               a split tuple's return, in parts (tuplesplit.go)
+	// `Maybe.with_default` or `Result.with_default` of a fused Maybe or
+	// Result: the payload read, or for a None or an Err the default.
+	opDefaultM // dstT | srcT | tag | defT
 	// A comparison only its block's branch reads, and the branch, in one
 	// dispatch (branchCompare).
 	opBrCmpI // cond | a | b | tpc | fpc
@@ -137,6 +140,10 @@ const (
 	// (inplace.go): opCall and opTail, then the index of its moves.
 	opCallO // dstT | callee | n | args... | moves
 	opTailO // dstT | callee | n | args... | moves
+	// A function's tail call to itself as a jump (loop.go): the moves of
+	// its plan, then the body again. The opTail or opTailO after it is
+	// the call a test body makes instead.
+	opLoop // plan
 	// A list pattern's questions and reads, straight from the cells: the
 	// length test against a count (min 1: at least it), and the element at
 	// position i or the cells from i on (suffix 1).
@@ -232,6 +239,8 @@ type code struct {
 	// moves are, per opCallO and opTailO, the arguments it may hand its
 	// callee as owned.
 	moves [][]move
+	// loops are the plans of the self tail calls compiled to opLoop.
+	loops []loopPlan
 	// folds are the folds that may hand their accumulator to their
 	// callback as owned (inplace.go).
 	folds map[*ir.Iter]ir.Fold
@@ -1241,14 +1250,24 @@ func (cp *compiler) call(n *ir.Call) bool {
 		o = opTail
 	}
 	ms := cp.moves[n]
+	mv := -1
 	if len(ms) > 0 {
 		o += opCallO - opCall
+		cp.c.moves = append(cp.c.moves, movesOf(ms))
+		mv = len(cp.c.moves) - 1
+	}
+	if plan, ok := cp.loopPlanOf(n, callee, args); ok {
+		plan.moves = mv + 1
+		cp.c.loops = append(cp.c.loops, plan)
+		cp.emit(cp.op(opLoop, uint32(len(cp.c.loops)-1)))
+		// The tail call a test body makes instead, at the same site.
+		st := cp.c.sites[len(cp.c.sites)-1]
+		cp.at(st.pos, st.faults, st.handler)
 	}
 	cp.emit(cp.op(o, uint32(n.Dst())), idx, uint32(len(args)))
 	cp.emit(args...)
-	if len(ms) > 0 {
-		cp.c.moves = append(cp.c.moves, movesOf(ms))
-		cp.emit(uint32(len(cp.c.moves) - 1))
+	if mv >= 0 {
+		cp.emit(uint32(mv))
 	}
 	return true
 }
@@ -1274,8 +1293,11 @@ type hostCall struct {
 	name string
 	args []ir.Temp
 	dst  ir.Temp
-	// fast is an opHostM crossing's fast path (maybefuse.go).
-	fast fastMaybe
+	// fast is an opHostM crossing's fast path (maybefuse.go), and inLoop
+	// says the dispatch loop runs it, a read of the value's storage
+	// (frame.readFused).
+	fast   fastPath
+	inLoop bool
 	// regs is the adapter's register form the crossing runs through, its
 	// operands and its answer in registers (hostSlots), or nil for one
 	// that runs the adapter over boxed values.
@@ -1545,8 +1567,8 @@ var opNames = [...]string{
 	opMatchV: "matchv", opProjP: "projp", opProjF: "projf", opMake: "make", opUpdate: "update",
 	opCall: "call", opTail: "tail", opJmp: "jmp", opBr: "br", opBrX: "brx",
 	opRet: "ret", opRetU: "retu", opRetCtl: "retctl", opIR: "ir", opHost: "host", opFail: "fail",
-	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym", opProjS: "projs", opRetP: "retp",
-	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf", opUpdateIn: "update!", opCallO: "call!", opTailO: "tail!",
+	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym", opProjS: "projs", opRetP: "retp", opDefaultM: "defaultm",
+	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf", opUpdateIn: "update!", opCallO: "call!", opTailO: "tail!", opLoop: "loop",
 	opMatchL: "matchl", opProjL: "projl", opCallV: "callv",
 	opStmt: "stmt", opPC: "pc", opTap: "tap", opEnter: "enter", opInline: "inline", opLeave: "leave", opTailV: "tailv", opSwitch: "switch",
 }
@@ -1576,8 +1598,13 @@ func (c *code) String() string {
 			fmt.Fprintf(&b, "  ; %s", c.irs[ins>>8])
 		case opHost, opHostM:
 			fmt.Fprintf(&b, "  ; %s", c.hostCalls[ins>>8].call)
+			if c.hostCalls[ins>>8].inLoop {
+				b.WriteString(", read in the loop")
+			}
 		case opCallV:
 			fmt.Fprintf(&b, "  ; %s", c.vcalls[ins>>8].call)
+		case opLoop:
+			fmt.Fprintf(&b, "  ; %s", c.loops[ins>>8])
 		case opInline, opSwitch:
 			v := c.views[ins>>8]
 			fmt.Fprintf(&b, "  ; %s = %s, compiled in\n", v.dst, v.fn.Name())
