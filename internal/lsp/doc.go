@@ -199,12 +199,17 @@
 // lowered the text shown, then another open document's run's in the file,
 // whose program reaches it, when the file is as on disk, which that
 // lowering read.
+// A call that can act and reaches no effect call, through a handle it is
+// passed, says so ("Has effects on what it is passed.", effects.HeldLine),
+// and a call through an interface only some of whose implementations can
+// act says it may (effects.MayLine).
 // Semantic tokens read the same calls: hoverdoc.MarkReaching gives the
-// token a hover there would add a line on the `effect` modifier
-// (modEffect), the last token of a callee or of a qualified once read, a
-// function's or a once's name or the token at a point, and the tour's
-// highlighter marks its tokens with it
-// too. Hover and the tokens do not wait for a run, as the published
+// `effect` modifier (modEffect), which each editor draws bold, to the
+// token at each place the lowering marked (analyzedlowering.Reached's
+// Marked): the last token of the callee of a call the compiler cannot show
+// is pure, and the name of a function whose body holds one. A read of a
+// once, a once's name and a function named as a value keep their hover
+// line and no mark. The tour's highlighter marks its tokens the same way. Hover and the tokens do not wait for a run, as the published
 // diagnostics do not: before the run of the text shown has finished a
 // hover has no line and no token is marked. A run that finishes with calls
 // other than the document's last run found asks the editor to request

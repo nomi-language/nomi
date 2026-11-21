@@ -80,14 +80,15 @@ func semanticTokensOf(t *testing.T, c *rpcClient, uri string) []decodedSemanticT
 	return decodeSemanticTokenData(got.Data)
 }
 
-// The callee of each call that has an effect carries the effect modifier
-// once the lowering run has finished, as the hover there says "Has
-// effects": a direct effect call, a call of the program's
-// own function that reaches one through others, a function used as a
-// value, and such a function's name in its declaration, in the entry and
-// in another file of its program. A qualifier before the name, and a call
-// that has no effects, carry none. A finished run asks the editor
-// for the tokens again.
+// The callee of each call the compiler cannot show is pure carries the
+// effect modifier once the lowering run has finished, as the hover there
+// says "Has effects": a direct effect call, a call of the program's own
+// function that reaches one through others, a call passed a function that
+// acts, and such a function's name in its declaration, in the entry and in
+// another file of its program. A qualifier before the name, a function
+// named as a value, a call through a function value (which the walk counts
+// where the value is made) and a call that has no effects carry none. A
+// finished run asks the editor for the tokens again.
 func TestSemanticTokens_EffectModifier(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
@@ -115,7 +116,10 @@ func TestSemanticTokens_EffectModifier(t *testing.T) {
 		{mainToks, effectTokensMain, "io.print(load_config", "io", false, "the qualifier of an effect call"},
 		{mainToks, effectTokensMain, "print(load_config()", "load_config", true, "a call of an own function that has effects"},
 		{mainToks, effectTokensMain, "fn load_config", "load_config", true, "the declaration of an own function that has effects"},
-		{mainToks, effectTokensMain, "apply(read_settings", "read_settings", true, "a function used as a value"},
+		{mainToks, effectTokensMain, "apply(read_settings", "read_settings", false, "a function used as a value"},
+		{mainToks, effectTokensMain, "apply(read_settings", "apply", true, "a call passed a function that acts"},
+		{mainToks, effectTokensMain, "f(path)", "f", false, "a call through a function value"},
+		{mainToks, effectTokensMain, "fn apply", "apply", false, "a function whose calls run only what it is passed"},
 		{mainToks, effectTokensMain, "store.load(path)", "load", true, "a call of another file's function"},
 		{mainToks, effectTokensMain, "${twice(2)", "twice", false, "a pure call"},
 		{mainToks, effectTokensMain, "fn twice", "twice", false, "a pure function's declaration"},
@@ -217,9 +221,8 @@ func TestSemanticTokens_NoEffectModifierWithoutALowering(t *testing.T) {
 }
 
 // effectTokensStreams writes through io.stdout and io.stderr, std's `once`
-// values whose initializers ask for the standard streams: the reads have
-// the effect, and report and Writer.print, which only use a handle passed
-// to them, have none.
+// values whose initializers ask for the standard streams: report and
+// Writer.print act on the handle passed to them.
 const effectTokensStreams = `import std::io.{self, Error, Writer}
 
 fn report(to: Writer, count: Int) -> Result<Unit, Error>
@@ -274,12 +277,12 @@ func markedWords(toks []decodedSemanticToken, text string) []string {
 	return out
 }
 
-// A read of a `once` whose initializer has effects is marked as a call
-// that has them is: the name read (the `stdout` of `io.stdout`, a bare
-// read of the program's own once), and the declaration of a once of the
-// program. Exactly those, and the functions holding them, are marked: not
-// a function a handle is passed to, the interface function it calls, a
-// pure once or an app field read.
+// A token is marked where the compiler cannot show a call is pure: a call
+// that acts, through a handle it is passed too, and the name of a function
+// whose body holds one. A read of a `once`, whose hover still names the
+// effect of its initializer, is a value and is not marked, and neither is
+// a once's name, a parameter, a pure once or an app field read; the call
+// in a once's initializer is.
 func TestSemanticTokens_EffectModifierOnOnceReads(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
@@ -288,9 +291,9 @@ func TestSemanticTokens_EffectModifierOnOnceReads(t *testing.T) {
 		name, text, needle, hover string
 		want                      []string
 	}{
-		{"std streams", effectTokensStreams, "stdout", "Has effects: `std::io`.", []string{"7:main", "8:stdout", "9:stderr"}},
+		{"std streams", effectTokensStreams, "stdout", "Has effects: `std::io`.", []string{"3:report", "4:print", "7:main", "8:report", "9:report"}},
 		{"own onces", effectTokensOnces, "banner)", "Has effects: `std::fs` through `once settings`.",
-			[]string{"14:settings", "14:read_text", "16:banner", "16:settings", "20:main", "21:print", "21:banner", "22:print"}},
+			[]string{"14:read_text", "20:main", "21:print", "22:print"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := writeProject(t, map[string]string{
@@ -304,5 +307,34 @@ func TestSemanticTokens_EffectModifierOnOnceReads(t *testing.T) {
 				t.Errorf("the tokens with the effect modifier are %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+// The program of the effects documentation: report and Writer.print act
+// on the writer report is passed, so each call of report, report's name
+// and main's are marked, and a hover on each says so; the reads of the
+// streams and the parameter are not marked.
+func TestSemanticTokens_EffectModifierOnHeldCalls(t *testing.T) {
+	if testing.Short() {
+		t.Skip("lowers the stdlib; -short")
+	}
+	dir := writeProject(t, map[string]string{
+		"main.nomi": effectTokensStreams,
+		"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
+	})
+	s, c := startEffectServer(t, dir, map[string]string{"main.nomi": effectTokensStreams})
+	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
+	const held = "Has effects on what it is passed."
+	for _, at := range []struct{ needle, want string }{
+		{"report(to", held}, {"Writer.print", held}, {"print(\"", held}, {"report(io.stdout", held},
+		{"report(io.stderr", held}, {"main()", "Has effects: `std::io`."}, {"stdout", "Has effects: `std::io`."},
+		{"stderr", "Has effects: `std::io`."},
+	} {
+		waitReachAt(t, s, c, uri, effectTokensStreams, at.needle, at.want)
+	}
+	waitReachAt(t, s, c, uri, effectTokensStreams, "to |>")
+	want := []string{"3:report", "4:print", "7:main", "8:report", "9:report"}
+	if got := markedWords(semanticTokensOf(t, c, uri), effectTokensStreams); !slices.Equal(got, want) {
+		t.Errorf("the tokens with the effect modifier are %q, want %q", got, want)
 	}
 }

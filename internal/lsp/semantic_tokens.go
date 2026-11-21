@@ -49,10 +49,9 @@ const (
 	// semantic_token_rules.json; Neovim dims the lines itself and leaves the
 	// modifier's group (@lsp.mod.attachedTest.nomi) unset.
 	modAttachedTest = 1 << 1
-	// modEffect marks a token where code has effects: the callee of a call
-	// that has one, or of a call of a function that can, a function used as
-	// a value that can, and such a function's name in its declaration
-	// (hoverdoc.MarkReaching), the places a hover says "Has effects". Each
+	// modEffect marks a token where the compiler cannot show code is pure:
+	// the callee of a call that can act, and the name of a function whose
+	// body holds one, in its declaration (hoverdoc.MarkReaching). Each
 	// editor extension draws it bold.
 	modEffect = 1 << 2
 )

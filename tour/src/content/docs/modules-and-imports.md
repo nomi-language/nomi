@@ -569,6 +569,27 @@ std = ["std::io", "std::fs"]
 Buy milk.
 -->
 
+The editor draws bold each call that can do something besides compute
+its result, and the name of each function whose body holds one, up to
+`main`. A call that acts only through a handle it is passed is bold too,
+and its hover says `Has effects on what it is passed.` Here `report`,
+`Writer.print`, both calls of `report` and `main` are bold, and the reads
+of `io.stdout` and `io.stderr` are not, since they only get a value:
+
+```nomi
+import std::io.{self, Error, Writer}
+
+fn report(to: Writer, count: Int) -> Result<Unit, Error>
+    to |> Writer.print("${count} items")
+end
+
+fn main() -> Result<Unit, Error>
+    report(io.stdout, 3)?
+    report(io.stderr, 0)?
+    Ok(Unit)
+end
+```
+
 A project can limit each dependency too. In the project's own `nomi.toml`,
 an entry under `[effects.deps.modules]`, keyed by the dependency's name in
 `[dependencies]`, lists the effects its files may have, and
@@ -653,8 +674,8 @@ that list too. Also under `[effects.deps]`,
 `std` is the most effects any one dependency may have, whatever its entry says,
 and `go` names the dependencies whose Go runs, which trusts that Go code: the lists cannot see what it does. The project's own modules
 can have entries too, under `[effects.self.modules]`, each keyed by
-the module as an import names it. To keep a module pure, give it an empty
-entry, such as `"pricing" = []`.
+the module as an import names it. To keep a module from obtaining access
+to anything, give it an empty entry, such as `"pricing" = []`.
 [Effects lists](/tooling/projects/#effects-lists)
 in the tooling reference covers lists for tests and for each dependency, and
 what counts as an effect.

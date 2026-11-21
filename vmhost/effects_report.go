@@ -131,7 +131,8 @@ func (p *Program) editorWalks(checked []Walk) []Walk {
 // diagnostic about it points and its callee's span (shownSpan), and the
 // line saying the effect it has and whether nomi.toml's lists allow it
 // (effects.ReachedLine), as standingsOf decides. Then the lines of the
-// functions the calls are in, and of those that call them
+// functions the calls are in, and of those that call them, and of the
+// calls and functions that can act with no effect a list names
 // (reachedFuncs). A call a walk's lists refuse reads as refused, whatever
 // the other walks decide, except that a line that fills changes no line
 // an earlier walk made, and is marked Fills, which a hover shows only
@@ -139,13 +140,20 @@ func (p *Program) editorWalks(checked []Walk) []Walk {
 // walk that fills (Walk.fills), and a call only a public function reaches
 // (vm.EffectWalk.FromLate), which a program that calls the function says
 // more of.
+//
+// A line is Marked, drawn bold, at a call that can act
+// (vm.EffectWalk.ActCalls, actingCalls): what the compiler cannot show
+// is pure. So the read of a `once` (`io.stdout`) and a std function named
+// as a value have their line and no mark.
 func (p *Program) reachedCalls(walks []Walk) []analyzedlowering.Reached {
 	type key struct {
 		at   ir.Pos
 		name string
 	}
+	acting, actOrder := p.actingCalls(walks)
 	index := map[key]int{}
 	var out []analyzedlowering.Reached
+	called := map[span]bool{}
 	listed := p.effects != nil
 	standings := make([][]standing, len(walks))
 	for wi, w := range walks {
@@ -153,6 +161,12 @@ func (p *Program) reachedCalls(walks []Walk) []analyzedlowering.Reached {
 			standings[wi] = standingsOf(w.Calls, w.Tests, p.effects, p.declaredLists(w.Calls), p.projectModule())
 		}
 		for i, c := range w.Calls {
+			s := p.spanOf(c.at)
+			a := acting[s]
+			if a != nil && a.some != "" {
+				// The line that it may act stands for the call (reachedFuncs).
+				continue
+			}
 			r := reachedOf(c, standings[wi], i)
 			text := effects.ReachedLine(r, listed)
 			fills := w.fills || w.reach.CallFromLate(i)
@@ -165,11 +179,12 @@ func (p *Program) reachedCalls(walks []Walk) []analyzedlowering.Reached {
 				continue
 			}
 			index[k] = len(out)
-			path, line, col, endLine, endCol := p.shownSpan(c.at)
-			out = append(out, analyzedlowering.Reached{Path: path, Line: line, Col: col, EndLine: endLine, EndCol: endCol, Text: text, Fills: fills})
+			called[s] = true
+			out = append(out, analyzedlowering.Reached{Path: s.path, Line: s.line, Col: s.col, EndLine: s.endLine, EndCol: s.endCol,
+				Text: text, Marked: a != nil, Fills: fills})
 		}
 	}
-	return append(out, p.reachedFuncs(walks, standings)...)
+	return append(out, p.reachedFuncs(walks, standings, acting, actOrder, called)...)
 }
 
 // reachedOf is how standings, the standings of a walk's calls, nil when
@@ -184,6 +199,57 @@ func reachedOf(c EffectCall, standings []standing, i int) effects.Reached {
 		}
 	}
 	return r
+}
+
+// span is where a hover shows a line: a file, as the program names it,
+// and the callee's or the name's span (shownSpan).
+type span struct {
+	path                       string
+	line, col, endLine, endCol int
+}
+
+// spanOf is the span a report shows the call or read at at (shownSpan).
+func (p *Program) spanOf(at ir.Pos) span {
+	path, line, col, endLine, endCol := p.shownSpan(at)
+	return span{path, line, col, endLine, endCol}
+}
+
+// actingCall is what the walks say of one call that can act
+// (vm.ActCall): the interface function, for a call only some of whose
+// implementations can, and whether only a walk that fills, or a public
+// function alone, reaches it.
+type actingCall struct {
+	some  string
+	fills bool
+}
+
+// actingCalls is each call walks reach that can act (vm.EffectWalk.ActCalls),
+// by its callee's span, with the spans in the order the walks found them.
+// A call with no call syntax where it is, whose span is a point
+// (shownSpan), is one the builder made where the source names a function
+// as a value (`io.print` passed on), and is no call.
+func (p *Program) actingCalls(walks []Walk) (map[span]*actingCall, []span) {
+	out := map[span]*actingCall{}
+	var order []span
+	for _, w := range walks {
+		if w.reach == nil {
+			continue
+		}
+		for _, c := range w.reach.ActCalls() {
+			s := p.spanOf(c.At)
+			if s.endLine == s.line && s.endCol == s.col {
+				continue
+			}
+			fills := w.fills || w.reach.FromLate(c.In)
+			if a := out[s]; a != nil {
+				a.fills = a.fills && fills
+				continue
+			}
+			out[s] = &actingCall{some: c.Some, fills: fills}
+			order = append(order, s)
+		}
+	}
+	return out, order
 }
 
 // reachedFuncs is the hover lines of the functions of the program and its
@@ -205,18 +271,33 @@ func reachedOf(c EffectCall, standings []standing, i int) effects.Reached {
 // has none. A walk that fills, and a function only a public function
 // reaches, add lines only at the places no earlier walk gave one, so
 // their lists' standing never changes a line theirs made, and the line is
-// marked Fills while only they give it. After
+// marked Fills while only they give it.
+//
+// A function that can act (vm.EffectWalk.Acts) and reaches no effect call
+// has the line that it acts on what it is passed (effects.HeldLine), at
+// the same places, and so does each call in acting, the calls that can
+// act, that has no line of its own and no line in called, the places of
+// the effect calls' lines. A call through an interface only some of
+// whose implementations can act has the line that it may
+// (effects.MayLine) and no other. A line is Marked at a call in acting,
+// and at the name of a function, not a `once`, that can act. After
 // them, at the same places, the line of the app fields each function reads
 // or replaces, itself or through a function it can reach
 // (vm.EffectWalk.Uses, effects.UsesLine), marked Uses: information a
 // hover shows, which no list holds and no token marks. standings are each
 // walk's standings (reachedCalls).
-func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedlowering.Reached {
+func (p *Program) reachedFuncs(walks []Walk, standings [][]standing, acting map[span]*actingCall, actOrder []span, called map[span]bool) []analyzedlowering.Reached {
 	// reach is what one declaration, or one call, can reach: each name's
 	// line, in the order the names were first found.
 	type reach struct {
 		names []string
 		by    map[string]effects.Reached
+		// held reports that it can act with no effect call, and may names
+		// the interface function of a call only some of whose
+		// implementations can; marked that a token is drawn bold there.
+		held   bool
+		may    string
+		marked bool
 		// fills reports that a walk that fills made the place's line.
 		fills bool
 	}
@@ -237,10 +318,6 @@ func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedl
 		}
 		to.by[r.Name] = r
 	}
-	type span struct {
-		path                       string
-		line, col, endLine, endCol int
-	}
 	var order []span
 	at := map[span]*reach{}
 	// use is the line at s that a walk adds to, nil when its line fills
@@ -260,19 +337,23 @@ func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedl
 	}
 	// spansOf is where a hover shows f's lines: its declaration's name, a
 	// function's or the `once` it initializes, and each of sites; nil for
-	// a function with no declaration in source.
-	spansOf := func(f *ir.Func, sites []ir.Pos) []span {
+	// a function with no declaration in source. marks says which of them
+	// are drawn bold: the name of a function that acts, never a once's,
+	// and each site that is a call in acting.
+	spansOf := func(f *ir.Func, sites []ir.Pos, acts bool) (spans []span, marks []bool) {
 		path := f.Pos().File()
-		line, col, name := p.declAt(path, f.Pos().Line(), f.Pos().Col())
+		line, col, name, once := p.declAt(path, f.Pos().Line(), f.Pos().Col())
 		if name == "" {
-			return nil
+			return nil, nil
 		}
-		spans := []span{{path, line, col, line, col + len(name)}}
+		spans = []span{{path, line, col, line, col + len(name)}}
+		marks = []bool{acts && !once}
 		for _, site := range sites {
-			sp, line, col, endLine, endCol := p.shownSpan(site)
-			spans = append(spans, span{sp, line, col, endLine, endCol})
+			s := p.spanOf(site)
+			spans = append(spans, s)
+			marks = append(marks, acting[s] != nil)
 		}
-		return spans
+		return spans, marks
 	}
 	// fields is the app fields each span's function uses, in the order
 	// the spans were first found (effects.UsesLine).
@@ -283,7 +364,9 @@ func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedl
 			continue
 		}
 		key := func(i int) string { return w.Calls[i].Name + "\x00" + w.Calls[i].Module }
+		named := map[*ir.Func]bool{}
 		for _, f := range w.reach.Reaches(key) {
+			named[f.Func] = true
 			var lines []effects.Reached
 			for _, rc := range f.Reached {
 				r := reachedOf(w.Calls[rc.Call], standings[wi], rc.Call)
@@ -291,16 +374,32 @@ func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedl
 				lines = append(lines, r)
 			}
 			fills := w.fills || w.reach.FromLate(f.Func)
-			for _, s := range spansOf(f.Func, f.Sites) {
+			spans, marks := spansOf(f.Func, f.Sites, w.reach.Acts(f.Func))
+			for i, s := range spans {
 				if to := use(s, fills); to != nil {
 					for _, r := range lines {
 						add(to, r)
 					}
+					to.marked = to.marked || marks[i]
+				}
+			}
+		}
+		for _, f := range w.reach.Acting() {
+			if named[f.Func] {
+				continue
+			}
+			fills := w.fills || w.reach.FromLate(f.Func)
+			spans, marks := spansOf(f.Func, f.Sites, true)
+			for i, s := range spans {
+				if to := use(s, fills); to != nil {
+					to.held = true
+					to.marked = to.marked || marks[i]
 				}
 			}
 		}
 		for _, f := range w.reach.Uses() {
-			for _, s := range spansOf(f.Func, f.Sites) {
+			spans, _ := spansOf(f.Func, f.Sites, false)
+			for _, s := range spans {
 				if _, seen := fields[s]; !seen {
 					fieldOrder = append(fieldOrder, s)
 				}
@@ -312,22 +411,60 @@ func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedl
 			}
 		}
 	}
+	for _, s := range actOrder {
+		a := acting[s]
+		if to := use(s, a.fills); to != nil {
+			if a.some != "" {
+				to.may = cmp.Or(p.spanText(s), a.some)
+			}
+			to.held = true
+			to.marked = true
+		}
+	}
 	listed := p.effects != nil
 	out := make([]analyzedlowering.Reached, 0, len(order)+len(fieldOrder))
 	for _, s := range order {
 		r := at[s]
-		lines := make([]effects.Reached, len(r.names))
-		for i, n := range r.names {
-			lines[i] = r.by[n]
+		var text string
+		switch {
+		case r.may != "":
+			text = effects.MayLine(r.may)
+		case len(r.names) > 0:
+			lines := make([]effects.Reached, len(r.names))
+			for i, n := range r.names {
+				lines[i] = r.by[n]
+			}
+			text = effects.FunctionReach(lines, listed)
+		case r.held && !called[s]:
+			text = effects.HeldLine
+		default:
+			continue
 		}
 		out = append(out, analyzedlowering.Reached{Path: s.path, Line: s.line, Col: s.col, EndLine: s.endLine, EndCol: s.endCol,
-			Text: effects.FunctionReach(lines, listed), Fills: r.fills})
+			Text: text, Marked: r.marked, Fills: r.fills})
 	}
 	for _, s := range fieldOrder {
 		out = append(out, analyzedlowering.Reached{Path: s.path, Line: s.line, Col: s.col, EndLine: s.endLine, EndCol: s.endCol,
 			Text: effects.UsesLine(p.appFieldNames(fields[s])), Uses: true})
 	}
 	return out
+}
+
+// spanText is the text of the program's source at s when s is on one
+// line, as the author wrote it (`UserStore.find`); "" otherwise.
+func (p *Program) spanText(s span) string {
+	if s.line != s.endLine || s.endCol <= s.col {
+		return ""
+	}
+	text, err := p.sourceOf(s.path)
+	if err != nil {
+		return ""
+	}
+	lines := strings.Split(text, "\n")
+	if s.line > len(lines) || s.endCol-1 > len(lines[s.line-1]) {
+		return ""
+	}
+	return lines[s.line-1][s.col-1 : s.endCol-1]
 }
 
 // EffectError is a program refused because it has effects the lists
@@ -794,16 +931,16 @@ func (p *Program) funcDefAt(path string, line, col int) *ast.FuncDef {
 }
 
 // declAt is where the name of the function or `once` the program's file
-// at path declares at line and col starts (syntaxIndex), and the name; ""
-// when it declares neither there.
-func (p *Program) declAt(path string, line, col int) (nameLine, nameCol int, name string) {
+// at path declares at line and col starts (syntaxIndex), the name, and
+// whether it is a once's; "" when it declares neither there.
+func (p *Program) declAt(path string, line, col int) (nameLine, nameCol int, name string, once bool) {
 	switch d := p.indexOf(path).decls[[2]int{line, col}].(type) {
 	case *ast.FuncDef:
-		return d.Line, d.Col, d.Name
+		return d.Line, d.Col, d.Name, false
 	case *ast.OnceBinding:
-		return d.Line, d.Col, d.Name
+		return d.Line, d.Col, d.Name, true
 	}
-	return 0, 0, ""
+	return 0, 0, "", false
 }
 
 // syntaxOf is the syntax of the program's file at path: its module's, or,
