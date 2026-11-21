@@ -825,6 +825,7 @@ These std functions cross into Go and have effects a list names, by the module t
 
 | Module | Functions with effects |
 |---|---|
+| `std::calendar` | `local_zone_raw` |
 | `std::channels` | `after`, `buffered`, `receive_within`, `unbuffered` |
 | `std::compiler` | `check`, `check_project`, `hover`, `run`, `run_file` |
 | `std::context` | `deadline_remaining`, `with_timeout` |
