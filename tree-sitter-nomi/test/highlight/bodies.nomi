@@ -17,11 +17,10 @@ fn short(n: Int) -> String
 end
 
 fn total() -> Int
-    x =
-        begin
-            //  ^ keyword
-            1
-        end
+    x = begin
+        //  ^ keyword
+        1
+    end
 
     x
 end
