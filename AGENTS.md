@@ -806,7 +806,12 @@ the doctest:
   and its note's match together.
 
 A block runs on an in-memory file system. A `// FILE:` section that is not
-Nomi source or `nomi.toml` is a data file the block starts with. A
+Nomi source or `nomi.toml` is a data file the block starts with. A file
+that is not text is a section marked `// FILE: <path> (base64)`, whose
+lines hold its bytes in standard base64; the editor shows its tab as one
+read-only line with its size, and `read-only:` and the data-file rules
+apply to it as to any data file. The generated sections of a tour module
+carry the files its `embed` declarations name this way. A
 `nomi.toml` section in a directory under the block's root, or a root
 `nomi.toml` with a `[dependencies]` table, makes the block a project of
 modules; with no root `nomi.toml` and a `nomi.toml` in two or more

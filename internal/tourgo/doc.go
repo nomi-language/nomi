@@ -47,12 +47,13 @@
 // in the browser, the adapters of its `go` bindings (linked_modules_gen.go's
 // linkedModules), generated as ffirun generates a wrapper's, built for js
 // only, over the js/wasm build of its Go side; none of the tour modules has
-// any. `go generate ./internal/tourgo` writes both files from the tree,
-// and TestGeneratedFileIsCurrent fails while either is stale. The sqlite
-// driver's engine, the WebAssembly module its `embed` holds, is not
-// linked: a block's files are text, and Source writes a module's files as
-// text sections, which a binary file does not survive, so a block that
-// imports sqlite cannot open a database. The postgres driver is Nomi alone
+// any. The files a module's `embed` declarations name (the sqlite
+// driver's engine, a WebAssembly module) are in modules_sources_gen.go
+// too, in base64 (ModuleEmbedded finds them as the front end resolves the
+// patterns), and Source writes each as a `// FILE: <path> (base64)`
+// section, so a binary file reaches the block's project byte for byte.
+// `go generate ./internal/tourgo` writes both files from the tree,
+// and TestGeneratedFileIsCurrent fails while either is stale. The postgres driver is Nomi alone
 // over std::net, which has no sockets in the browser, so there every call
 // answers that Postgres cannot be reached.
 //

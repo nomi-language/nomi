@@ -26,6 +26,10 @@ type Module struct {
 	// Files is the text of its nomi.toml and Nomi files, its tests left
 	// out, by their path in Dir: modules_sources_gen.go's copy of the tree.
 	Files map[string]string
+	// Embedded is the files its `embed` declarations name, by their path
+	// in Dir, each in base64 as its `// FILE: <path> (base64)` section
+	// holds it, so a file that is not text reaches the block unchanged.
+	Embedded map[string]string
 }
 
 // Modules is every module the tour links.
@@ -34,12 +38,12 @@ var Modules = []Module{
 	// sqlite/describe. The driver is Nomi alone over std::net, which has no
 	// sockets in the browser, so there every call answers that Postgres
 	// cannot be reached.
-	{Name: "postgres", Path: "github.com/nomi-language/nomi/lib/sql/postgres", Dir: "lib/sql/postgres", Files: moduleSources["postgres"]},
-	{Name: "sqlite", Path: "github.com/nomi-language/nomi/lib/sql/sqlite", Dir: "lib/sql/sqlite", Files: moduleSources["sqlite"]},
+	{Name: "postgres", Path: "github.com/nomi-language/nomi/lib/sql/postgres", Dir: "lib/sql/postgres", Files: moduleSources["postgres"], Embedded: moduleEmbedded["postgres"]},
+	{Name: "sqlite", Path: "github.com/nomi-language/nomi/lib/sql/sqlite", Dir: "lib/sql/sqlite", Files: moduleSources["sqlite"], Embedded: moduleEmbedded["sqlite"]},
 	// migrate is sqlkit's migration runner. Its nomi.toml also names the
 	// postgres driver, for its tools and tests.
-	{Name: "migrate", Path: "github.com/nomi-language/nomi/lib/sql/migrate", Dir: "lib/sql/migrate", Requires: []string{"postgres", "sqlite"}, Files: moduleSources["migrate"]},
-	{Name: "sqlkit", Path: "github.com/nomi-language/nomi/lib/sql/sqlkit", Dir: "lib/sql/sqlkit", Requires: []string{"migrate", "postgres", "sqlite"}, Files: moduleSources["sqlkit"]},
+	{Name: "migrate", Path: "github.com/nomi-language/nomi/lib/sql/migrate", Dir: "lib/sql/migrate", Requires: []string{"postgres", "sqlite"}, Files: moduleSources["migrate"], Embedded: moduleEmbedded["migrate"]},
+	{Name: "sqlkit", Path: "github.com/nomi-language/nomi/lib/sql/sqlkit", Dir: "lib/sql/sqlkit", Requires: []string{"migrate", "postgres", "sqlite"}, Files: moduleSources["sqlkit"], Embedded: moduleEmbedded["sqlkit"]},
 }
 
 // GoWork is the Go workspace file, relative to the repository root, that
@@ -58,7 +62,7 @@ const ModulesDir = "tour_modules"
 // a [dependencies] table that names each module the block imports and each
 // tour module those name, by its path and its directory under ModulesDir,
 // in the block's own nomi.toml or in one Source writes, and each module's
-// files there.
+// files there, its embedded ones as base64 sections.
 func Source(src string) string {
 	project, used := importedBy(src)
 	if len(used) == 0 {
@@ -97,6 +101,9 @@ func Source(src string) string {
 			if len(text) > 0 && text[len(text)-1] != '\n' {
 				b.WriteString("\n")
 			}
+		}
+		for _, name := range sortedKeys(m.Embedded) {
+			b.WriteString("\n// FILE: " + dir + "/" + name + " (base64)\n" + m.Embedded[name])
 		}
 	}
 	return b.String()
@@ -204,9 +211,12 @@ func moduleNamed(name string) Module {
 }
 
 // moduleFiles is the paths of m's files, in order.
-func moduleFiles(m Module) []string {
-	out := make([]string, 0, len(m.Files))
-	for name := range m.Files {
+func moduleFiles(m Module) []string { return sortedKeys(m.Files) }
+
+// sortedKeys is files' paths, in order.
+func sortedKeys(files map[string]string) []string {
+	out := make([]string, 0, len(files))
+	for name := range files {
 		out = append(out, name)
 	}
 	sort.Strings(out)

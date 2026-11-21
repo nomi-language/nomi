@@ -109,8 +109,12 @@ can be split into two groups of tabs, and the output can move below the code.
 A block that is a solution and its test opens the first time, in a large view
 at least 1100px wide, with the two side by side. A file is editable only when
 an edit can change what the block prints (`readOnlyReason`): Go files,
-`go.mod`, `go.sum`, a `nomi.toml` whose only table is `[module]`, and data
-files a `read-only:` word marks are locked. Highlighting, hovers and runs use
+`go.mod`, `go.sum`, a `nomi.toml` whose only table is `[module]`, data
+files a `read-only:` word marks, and binary files are locked. A binary
+file is a `// FILE: <path> (base64)` section: its tab shows one line with
+its size, the run sends the section's base64 as the block holds it, and
+the static rendering keeps the base64 in the page, hidden, since the
+editor reads its source from there. Highlighting, hovers and runs use
 the same grammar, queries, analyzer and VM the editors use, compiled to wasm.
 Each file is highlighted in its own language (`fileLanguage` in
 `src/lib/highlight.mjs`): Nomi by the grammar, a `nomi.toml` or catalog as
