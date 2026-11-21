@@ -146,6 +146,8 @@ type Machine struct {
 	// copyUpdates says every struct update copies its base, as on a debug
 	// machine (inplace.go).
 	copyUpdates bool
+	// noInline says every direct call opens an activation (inline.go).
+	noInline bool
 	// dvia names, on a debug machine's view, the Go-driven operation whose
 	// callbacks the view starts (`Iter.map`, a host call), which the logical
 	// call stack shows between the callback and its caller.

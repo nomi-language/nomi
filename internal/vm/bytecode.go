@@ -154,6 +154,16 @@ const (
 	// opEnter is emitted only for a machine counting entries (entries.go),
 	// at pc 0 of every function.
 	opEnter // _                 counts an entry into the function's body
+	// Calls compiled into their callers (inline.go). opInline runs the
+	// callee's view in this activation's window; opLeave is a view's
+	// return whose answer is in the call's destination already; opTailV is
+	// a view's tail call, which the view's caller makes (moves is the
+	// index of its moves plus one, or 0); opSwitch is a view's tail call
+	// whose callee's view replaces the view.
+	opInline // view
+	opLeave  // _
+	opTailV  // _ | callee | n | args... | moves
+	opSwitch // view
 )
 
 // Comparison conditions for opCmpI and opCmpF.
@@ -266,6 +276,25 @@ type code struct {
 	// wordParams says every parameter is a word, at most eight of them, so
 	// a self tail call moves words only (selfTailWords).
 	wordParams bool
+	// views are the callees this code's opInline and opSwitch run, each
+	// compiled into the activation's window (inline.go). A view's parent
+	// is the code its call is in, callPC that call's pc, dst its
+	// destination, level how many views enclose it and itself, and hands
+	// the arguments the call may hand it as its own. inlined is every
+	// function a view in this code, at any depth, was compiled from.
+	views   []*code
+	parent  *code
+	callPC  int
+	dst     ir.Temp
+	level   int
+	hands   []move
+	inlined []*ir.Func
+	// refused says a view has a tail call it cannot compile as opTailV,
+	// so its call opens an activation instead. switched says the view is
+	// one a tail call switches to (opSwitch), which returns where the
+	// view it replaces does.
+	refused  bool
+	switched bool
 }
 
 // site is one instruction's entry in the line and fault table.
@@ -365,6 +394,13 @@ type compiler struct {
 	// takes are the crossings that may write their receiver in place, with
 	// the parameters each needs owned.
 	takes map[*ir.Call]uint64
+	// site is where a view compiles into its caller, or nil for a
+	// function's own code; plans are the calls this function compiles into
+	// views, with their callees, and viewTails a view's tail calls, which
+	// its caller makes (opTailV) (inline.go).
+	site      *inlineSite
+	plans     map[*ir.Call]*ir.Func
+	viewTails map[*ir.Call]bool
 }
 
 // compile turns f into bytecode. It cannot fail: an instruction the typed
@@ -378,17 +414,34 @@ func (m *Machine) compile(f *ir.Func) (c *code) {
 	if CompileHook != nil {
 		CompileHook(f)
 	}
-	c = &code{fn: f, boot: m.isBootFunc(f)}
-	cp := &compiler{m: m, c: c, blocks: map[ir.BlockID]int{},
+	c = m.compileBody(f, nil)
+	if len(c.views) > 0 {
+		c.settleWindow()
+	}
+	return c
+}
+
+// compileBody compiles f: a function's own code, or with site, a view of f
+// compiled into its caller (inline.go). A view's registers start where the
+// caller's end, its parameters are the caller's operands' registers, its
+// tail calls replace it (opSwitch, opTailV), and it has no entry hooks.
+func (m *Machine) compileBody(f *ir.Func, site *inlineSite) *code {
+	c := &code{fn: f, boot: site == nil && m.isBootFunc(f), guard: needsExitHooks(f)}
+	cp := &compiler{m: m, c: c, site: site, blocks: map[ir.BlockID]int{},
 		ksIndex: map[string]uint32{}, kwIndex: map[uint64]uint32{}, calleeI: map[*ir.Func]uint32{}}
 	cp.assignRegisters()
+	if site == nil {
+		c.tails = ir.TailTransfers(f)
+	} else {
+		cp.viewTails = ir.TailTransfers(f)
+	}
+	cp.planInlines()
 	cp.fuseMaybes()
 	cp.splitTuples()
 	if o := m.ownership(f); o != nil {
 		cp.inPlace, cp.moves, cp.takes = o.Updates, o.Moves, o.Takes
 		c.folds = o.Folds
 	}
-	c.tails = ir.TailTransfers(f)
 	blocks := f.Blocks()
 	if len(blocks) == 0 {
 		cp.fail(f.Pos(), fmt.Errorf("vm: %s has no entry block", f.Name()))
@@ -440,7 +493,8 @@ func (m *Machine) compile(f *ir.Func) (c *code) {
 	}
 	// A jump to a return is the return: the shared exit block every arm of a
 	// value-producing `if` or `case` jumps to is one instruction. A jump to
-	// a jump is followed, so a chain ending in a return folds too.
+	// a jump is followed, so a chain ending in a return folds too, and so
+	// does one ending in a view's opLeave (inline.go).
 	for _, st := range c.sites {
 		if opcode(c.code[st.pc]&0xff) != opJmp {
 			continue
@@ -454,7 +508,7 @@ func (m *Machine) compile(f *ir.Func) (c *code) {
 		}
 		target := c.code[to]
 		switch opcode(target & 0xff) {
-		case opRet, opRetU, opRetP:
+		case opRet, opRetU, opRetP, opLeave:
 			c.code[st.pc], c.code[st.pc+1] = target, uint32(opNop)
 		}
 	}
@@ -502,6 +556,10 @@ func (cp *compiler) assignRegisters() {
 	c.types = make([]*ir.ValType, n)
 	assigned := make([]bool, n)
 	counts := [4]int{}
+	if cp.site != nil {
+		// A view's registers start where its caller's end.
+		counts = cp.site.base
+	}
 	give := func(t ir.Temp) loc {
 		ty := f.TempType(t)
 		b := classOf(ty)
@@ -515,7 +573,7 @@ func (cp *compiler) assignRegisters() {
 		assigned[t] = true
 		return c.locs[t]
 	}
-	for _, p := range f.Params() {
+	for i, p := range f.Params() {
 		if p.Temp == ir.NoTemp || int(p.Temp) >= n {
 			continue
 		}
@@ -523,7 +581,18 @@ func (cp *compiler) assignRegisters() {
 			c.params = append(c.params, c.locs[p.Temp])
 			continue
 		}
+		if cp.site != nil {
+			// A view's parameter is the register its caller's operand is
+			// in, which nothing in the view writes (inlinableBody).
+			c.locs[p.Temp], c.types[p.Temp], assigned[p.Temp] = cp.site.args[i], f.TempType(p.Temp), true
+			c.params = append(c.params, cp.site.args[i])
+			continue
+		}
 		c.params = append(c.params, give(p.Temp))
+	}
+	for _, t := range cp.answers() {
+		// A view's answer, computed straight into its call's destination.
+		c.locs[t], c.types[t], assigned[t] = cp.site.parent.loc(cp.site.call.Dst()), f.TempType(t), true
 	}
 	cp.aliased = map[ir.Instr]bool{}
 	for _, b := range f.Blocks() {
@@ -728,17 +797,12 @@ func (cp *compiler) instr(in ir.Instr, handler int) {
 		// constant loaded at entry.
 		return
 	}
-	switch n := in.(type) {
-	case *ir.Defer:
-		cp.c.guard = true
-	case *ir.Store:
-		if n.Kind() == ir.StoreContext {
-			cp.c.guard = true
-		}
-	}
 	cp.at(in.Pos(), ir.InstrFaults(in).Any(), handler)
 	if cp.fusedUse(in) || cp.splitUse(in) || cp.typed(in) {
 		return
+	}
+	if n, isCall := in.(*ir.Call); isCall && cp.viewTails[n] {
+		cp.c.refused = true
 	}
 	cp.viaHandler(in)
 }
@@ -1143,12 +1207,35 @@ func (cp *compiler) call(n *ir.Call) bool {
 		}
 		args[i] = uint32(a)
 	}
-	idx, ok := cp.calleeI[callee]
-	if !ok {
-		idx = uint32(len(cp.c.callees))
-		cp.c.callees = append(cp.c.callees, cp.m.slotFor(callee))
-		cp.calleeI[callee] = idx
+	if cp.viewTails[n] {
+		if cp.switchCall(n, cp.m.slotFor(callee).f, args) {
+			return true
+		}
+		// A view's tail call: its caller makes it, as the callee's own
+		// would make the target its caller's callee.
+		cp.emit(cp.op(opTailV, 0), cp.calleeIndex(callee), uint32(len(args)))
+		cp.emit(args...)
+		mv := uint32(0)
+		if ms := cp.moves[n]; len(ms) > 0 {
+			cp.c.moves = append(cp.c.moves, movesOf(ms))
+			mv = uint32(len(cp.c.moves))
+		}
+		cp.emit(mv)
+		return true
 	}
+	if g := cp.plans[n]; g != nil {
+		if cp.inlineCall(n, g, args) {
+			return true
+		}
+		for i := range args {
+			if cp.c.packed != nil && cp.c.packed[n.Arg(i)].kind != packNone {
+				// An operand fused for the view that did not compile: the
+				// handler rebuilds it for the call (readPacked).
+				return false
+			}
+		}
+	}
+	idx := cp.calleeIndex(callee)
 	o := opCall
 	if cp.c.tails[n] {
 		o = opTail
@@ -1164,6 +1251,17 @@ func (cp *compiler) call(n *ir.Call) bool {
 		cp.emit(uint32(len(cp.c.moves) - 1))
 	}
 	return true
+}
+
+// calleeIndex is callee's entry in the code's callee table.
+func (cp *compiler) calleeIndex(callee *ir.Func) uint32 {
+	idx, ok := cp.calleeI[callee]
+	if !ok {
+		idx = uint32(len(cp.c.callees))
+		cp.c.callees = append(cp.c.callees, cp.m.slotFor(callee))
+		cp.calleeI[callee] = idx
+	}
+	return idx
 }
 
 // hostCall is one opHost site: the call, what it lands on (an intrinsic,
@@ -1318,6 +1416,24 @@ func (cp *compiler) hostSite(n *ir.Call) (*ir.Call, []ir.Temp, bool) {
 	return inner, args, true
 }
 
+// needsExitHooks reports whether f registers deferred calls or rebinds the
+// Context, whose activation runs exit hooks (code.guard).
+func needsExitHooks(f *ir.Func) bool {
+	for _, b := range f.Blocks() {
+		for _, in := range b.Instrs() {
+			switch n := in.(type) {
+			case *ir.Defer:
+				return true
+			case *ir.Store:
+				if n.Kind() == ir.StoreContext {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
 // funcDefers reports whether f registers a deferred call anywhere.
 func funcDefers(f *ir.Func) bool {
 	for _, b := range f.Blocks() {
@@ -1367,6 +1483,9 @@ func (cp *compiler) term(b *ir.Block, cmp *ir.Compare) {
 		}
 	case *ir.Return:
 		cp.at(t.Pos(), false, -1)
+		if cp.leave(t) {
+			return
+		}
 		switch {
 		case t.Ctl() != ir.CtlNone:
 			// A signalling callback's control return: the outcome and its
@@ -1429,7 +1548,7 @@ var opNames = [...]string{
 	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym", opProjS: "projs", opRetP: "retp",
 	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf", opUpdateIn: "update!", opCallO: "call!", opTailO: "tail!",
 	opMatchL: "matchl", opProjL: "projl", opCallV: "callv",
-	opStmt: "stmt", opPC: "pc", opTap: "tap", opEnter: "enter",
+	opStmt: "stmt", opPC: "pc", opTap: "tap", opEnter: "enter", opInline: "inline", opLeave: "leave", opTailV: "tailv", opSwitch: "switch",
 }
 
 // String disassembles c, one instruction per line: its offset, opcode, the
@@ -1459,6 +1578,12 @@ func (c *code) String() string {
 			fmt.Fprintf(&b, "  ; %s", c.hostCalls[ins>>8].call)
 		case opCallV:
 			fmt.Fprintf(&b, "  ; %s", c.vcalls[ins>>8].call)
+		case opInline, opSwitch:
+			v := c.views[ins>>8]
+			fmt.Fprintf(&b, "  ; %s = %s, compiled in\n", v.dst, v.fn.Name())
+			for _, line := range strings.SplitAfter(strings.TrimSuffix(v.String(), "\n"), "\n") {
+				b.WriteString("        | " + line)
+			}
 		}
 		b.WriteString("\n")
 	}
