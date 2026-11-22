@@ -110,8 +110,8 @@ dbg line 12: age_of("Cy") = "no age for Cy"
 <p><code>nomi build</code> writes one executable that needs nothing installed, for your platform or another.</p>
 </div>
 <div class="nomi-home-feature">
-<h3>Effects you can check</h3>
-<p>The compiler knows which functions only compute. <code>nomi.toml</code> lists what your code and each dependency may reach, such as files or the network, and <a href="/modules-and-imports/#the-effects-a-project-may-have">anything else is a compile error</a>.</p>
+<h3>It knows what is pure</h3>
+<p>The compiler knows which functions only compute and which can touch files, the network or the clock. The editor marks the difference, <code>nomi test</code> <a href="/tooling/running-tests/#unchanged-tests">skips pure tests whose code did not change</a>, and <code>nomi.toml</code> can <a href="/modules-and-imports/#the-effects-a-project-may-have">hold a dependency to no effects</a>.</p>
 </div>
 </div>
 
