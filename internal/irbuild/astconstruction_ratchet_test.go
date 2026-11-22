@@ -53,7 +53,7 @@ var (
 		"StructLit":          4,
 		"StructPattern":      1,
 		"TupleLit":           2,
-		"TypeIdent":          27,
+		"TypeIdent":          23,
 		"Unary":              1,
 	}
 	// maxUncarriedCallLiterals is how many of the `ast.Call` literals sit in

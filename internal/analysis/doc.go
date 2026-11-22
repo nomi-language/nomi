@@ -1310,7 +1310,7 @@
 // `try_from`: the checker resolves the generated call's owner through the
 // alias, and the IR builder calls the function by the declaration the
 // checker resolved it to, which this file may have no name for
-// (resolvedOwnerPlan).
+// (typeQualCall).
 //
 // A subtype's value is a value of the types it refines, its
 // parents: DistinctType.Inner, the first, and MoreParents, the rest of

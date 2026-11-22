@@ -1253,7 +1253,7 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, kt analysis.Type
 		// A scalar has no route of its own here: its call is the call as
 		// written, which the caller's routes plan from the record at the
 		// instance's types (calleeAt), as a call written at the scalar is
-		// planned (typeQualCall, qualRoute).
+		// planned (typeQualCall, recordedQualRoute).
 		return no()
 	}
 	if irKindDeclared(k) {

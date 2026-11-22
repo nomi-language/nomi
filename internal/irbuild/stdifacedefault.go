@@ -31,7 +31,7 @@ import (
 // the interface by its shape. `Int.min(3, 4)`, `Comparable.min(3, 4)`,
 // `Version.min(a, b)` on a derived impl, the interface named through its
 // module in a file that declares an interface of its name
-// (`json.ToJson.to_json_field(s)`, by stdModuleIfaceCall), and the same
+// (`json.ToJson.to_json_field(s)`), and the same
 // calls inside a generic body, whose record the instance's types answer
 // (calleeAt: `T.from_missing()` at a `List<Int>` or a derived struct). So
 // do the calls the builder writes with the record a written call has

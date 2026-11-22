@@ -484,9 +484,9 @@ type stdProgThunkToken struct {
 // haveType, the checker's type have was read from (nil where the caller
 // has none), and planned as a rendering's
 // `Display.to_string(v)` is (irdisplayhole.go): the interface's container
-// family first (ifaceContainerCall), then the qualified-call planner; or,
-// where this file binds the bare name to something else, the call through
-// the declaring module (`matcher.Matcher.find_in`, stdModuleIfacePlan). So
+// family first (ifaceContainerCall), then the qualified-call planner,
+// which plans it from the function the record names whatever this file
+// binds the bare name to (`Matcher.find_in` beside a local `Matcher`). So
 // std's impl is whatever a direct call with a value of have reaches: a
 // family operation (`List.contains`), an instance of std's generic body, a
 // retained body (`Int.hash`) or a host function (`Regex.find_in`). nil when
