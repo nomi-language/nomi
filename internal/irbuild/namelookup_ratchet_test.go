@@ -36,7 +36,7 @@ const (
 	// maxStdIndexReads is how many places read the std index by a spelling
 	// (stdIndexTables) rather than by the identity a record carries
 	// (`byID`, `byIface`).
-	maxStdIndexReads = 31
+	maxStdIndexReads = 30
 	// maxIfaceNameLookupCalls is how many calls find an interface's def
 	// from a name (ifaceNameLookups) rather than from the checker's record
 	// of an impl block's interface (implBlockRecord) or of a type. The
