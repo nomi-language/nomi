@@ -4801,6 +4801,7 @@ Values cross as `ToJson` writes them and `FromJson` reads them:
 | struct | object, as `derive ToJson` writes it | object |
 | enum | a bare variant's name as a string; `{"Variant": payload}` for one with a payload | string or object |
 | `Maybe<T>` | the value, or `null` for `None` | the value or `null` |
+| `Result<T, E>` | `{"Ok": value}` or `{"Err": error}`, as an enum's variant with a payload | object |
 | `Unit` (a result only) | nothing | `undefined` |
 
 A `Float` parameter reads a whole number too, since JavaScript writes `2.0`

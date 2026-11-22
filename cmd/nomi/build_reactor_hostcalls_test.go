@@ -56,14 +56,22 @@ const hostCallsUtil = `pub host fn shout(text: String) -> String
 
 const hostCallsRefused = `host fn apply(n: Int, f: (Int) -> Int) -> Int
 
-host fn lookup(id: Int) -> Result<String, String>
-
 export fn twice(n: Int) -> Int
     apply(n, fn x -> x * 2)
 end
+`
+
+const hostCallsResult = `host fn lookup(id: Int) -> Result<String, String>
 
 export fn find(id: Int) -> String
-    Result.with_default(lookup(id), "none")
+    case lookup(id)
+        Ok(name) -> name
+        Err(why) -> "not found: ${why}"
+    end
+end
+
+export fn found(id: Int) -> Result<String, String>
+    lookup(id)
 end
 `
 
@@ -79,8 +87,9 @@ end
 // Ints, a String, a struct, a Unit result and a sibling file's key; a host
 // that throws, which fails the call with its message, after which the
 // program takes more calls; a `host fn` the host does not list, which fails
-// the load naming its key; one whose parameter is a function value and one
-// whose result is a Result, refused at the load as having no JSON form; a
+// the load naming its key; one whose parameter is a function value, refused
+// at the load as having no JSON form; one whose result is a Result, whose
+// host answers either arm inside the envelope, and an export returning it; a
 // host list ("host") that refuses one of the crossings; a program with no
 // `host fn` under a host that supplies the three-line stub; the program
 // built into a reactor; and nomi-wasi.js's hosts option.
@@ -100,10 +109,12 @@ func TestBuildCommand_ReactorAnswersHostFunctionsThroughItsImport(t *testing.T) 
 	mustWrite(t, filepath.Join(dir, "app.nomi"), hostCallsApp)
 	mustWrite(t, filepath.Join(dir, "helpers", "util.nomi"), hostCallsUtil)
 	mustWrite(t, filepath.Join(dir, "refused.nomi"), hostCallsRefused)
+	mustWrite(t, filepath.Join(dir, "result.nomi"), hostCallsResult)
 	mustWrite(t, filepath.Join(dir, "plain.nomi"), hostCallsPlain)
 	nomi("build-vm", "--reactor", "-o", filepath.Join("vm", "nomi-vm-reactor.wasm"))
 	nomi("build", "--no-vm", "app.nomi")
 	nomi("build", "--no-vm", "refused.nomi")
+	nomi("build", "--no-vm", "result.nomi")
 	nomi("build", "--no-vm", "plain.nomi")
 	nomi("build", "--target", "wasip1/wasm", "-o", "app.wasm", "app.nomi")
 
@@ -114,7 +125,7 @@ func TestBuildCommand_ReactorAnswersHostFunctionsThroughItsImport(t *testing.T) 
 	script := filepath.Join(t.TempDir(), "hostcalls.mjs")
 	mustWrite(t, script, hostCallsNodeScript)
 	got := runNode(t, os.Environ(), dir, "", node, "--no-warnings", script,
-		filepath.Join("vm", "nomi-vm-reactor.wasm"), "app.nomic", "refused.nomic", "plain.nomic", "app.wasm")
+		filepath.Join("vm", "nomi-vm-reactor.wasm"), "app.nomic", "refused.nomic", "result.nomic", "plain.nomic", "app.wasm")
 	if got.exit != 0 {
 		t.Fatalf("driving the reactor: exit %d\n%s", got.exit, got.transcript())
 	}
@@ -135,9 +146,10 @@ func TestBuildCommand_ReactorAnswersHostFunctionsThroughItsImport(t *testing.T) 
 			`list its key in nomi_load_with's "host_calls"`,
 		`a function value: error:nomi_load_with's "host_calls" lists "apply", and parameter ` + "`f` of host function `apply` " +
 			"cannot cross as JSON: `(Int) -> Int` does not implement `ToJson` (`host fn apply(n: Int, f: (Int) -> Int) -> Int`)" + noForm,
-		`a Result: error:nomi_load_with's "host_calls" lists "lookup", and the result of host function ` + "`lookup` " +
-			"cannot cross as JSON: `Result<String, String>` does not implement `FromJson` " +
-			"(`host fn lookup(id: Int) -> Result<String, String>`)" + noForm,
+		`a Result: {"ok":["find(id: Int) -> String","found(id: Int) -> Result<String, String>"]}`,
+		`find Ok: {"ok":"ada"}`,
+		`find Err: {"ok":"not found: no user 2"}`,
+		`found Err: {"ok":{"Err":"no user 2"}}`,
 		"held: error:app.nomi:16: this program has the effect host:greet, and the host allows only " +
 			"host:add, host:mirror, host:note, host:helpers/util.shout",
 		"held, all allowed: " + signatures,
@@ -174,7 +186,8 @@ func TestBuildCommand_ReactorAnswersHostFunctionsThroughItsImport(t *testing.T) 
 }
 
 // hostCallsNodeScript drives the reactor under node:wasi. argv: the
-// reactor, then app.nomic, refused.nomic and plain.nomic, then app.wasm, a
+// reactor, then app.nomic, refused.nomic, result.nomic and plain.nomic, then
+// app.wasm, a
 // reactor with app built in. Its start is the JavaScript host tooling.md
 // shows, over a table of host functions. It writes one `label: answer`
 // line per step.
@@ -184,7 +197,7 @@ import { WASI } from "node:wasi";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
-const [reactorPath, appPath, refusedPath, plainPath, builtInPath] = process.argv.slice(2);
+const [reactorPath, appPath, refusedPath, resultPath, plainPath, builtInPath] = process.argv.slice(2);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const reactor = await WebAssembly.compile(await readFile(reactorPath));
@@ -275,7 +288,12 @@ say("unlisted", loadWith(await start(reactor, table), app, { host_calls: ["add",
 say("none listed", loadWith(await start(reactor, table), app, {}));
 const refused = await readFile(refusedPath);
 say("a function value", loadWith(await start(reactor, {}), refused, { host_calls: ["apply"] }));
-say("a Result", loadWith(await start(reactor, {}), refused, { host_calls: ["lookup"] }));
+const lookup = (id) => (id === 1 ? { Ok: "ada" } : { Err: "no user " + id });
+const r = await start(reactor, { lookup });
+say("a Result", loadWith(r, await readFile(resultPath), { host_calls: ["lookup"] }));
+say("find Ok", call(r, "find", [1]));
+say("find Err", call(r, "find", [2]));
+say("found Err", call(r, "found", [2]));
 say("held", loadWith(await start(reactor, table), app, { host_calls: keys, host: ["add", "mirror", "note", "helpers/util.shout"] }));
 say("held, all allowed", loadWith(await start(reactor, table), app, { host_calls: keys, std: [], host: keys }));
 
