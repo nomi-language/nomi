@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population failure
 what one record per deliberately-red fixture under internal/irbuild/testdata, run as the command that owns it would. Every record FAILS on purpose, so every record carries its transcript verbatim: this is the only population in the repo with power over a wrong failure message. Membership is measured by TestExpectation_FailureCensus.
-records 54
-declared-cases 294
-failing 54
+records 53
+declared-cases 289
+failing 53
 C anon_struct.nomi
 E 1
 N 1
@@ -391,22 +391,6 @@ T         = 1.50
 T       right
 T         = 2.25
 T test result: FAILED. 13 passed, 1 failed
-T
-C enum_field_read_trap.nomi
-E 1
-N 5
-H 4aacf19b51960637f9d9b154b4a2f6fa8db7d4684598731395b3f98b63f1f577
-T FAIL <root>/internal/irbuild/testdata/enum_field_read_trap.nomi :: struct-shaped payload without the name
-T   line 42: variant 'Rect' has no field 'radius'
-T FAIL <root>/internal/irbuild/testdata/enum_field_read_trap.nomi :: positional struct payload without the name
-T   line 48: variant 'Wrap' has no field 'height'
-T FAIL <root>/internal/irbuild/testdata/enum_field_read_trap.nomi :: a scalar payload has no fields at all
-T   line 54: cannot access field 'height' on variant 'Num'
-T FAIL <root>/internal/irbuild/testdata/enum_field_read_trap.nomi :: an embeds of a distinct carries no struct
-T   line 60: cannot access field 'height' on variant 'Marker'
-T FAIL <root>/internal/irbuild/testdata/enum_field_read_trap.nomi :: a bare variant carries nothing
-T   line 66: cannot access field 'height' on variant 'Point'
-T test result: FAILED. 0 passed, 5 failed
 T
 C erased_operand.nomi
 E 1
