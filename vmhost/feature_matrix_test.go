@@ -1590,8 +1590,8 @@ var mxCheckerRules = []mxCheckerRule{
 	{match: func(c mxCell) bool {
 		return mxHasWrap(c, "derived JSON") && !mxJsonable(c.f.typ) && !strings.Contains(c.f.decls, "derive FromJson for "+c.f.typ)
 	},
-		want: "no impl of `(ToJson|FromJson|Equatable)`|does not require (ToJson|FromJson|Equatable)|has no member '(from|to)_json'",
-		why:  "a derived ToJson and FromJson need every field to implement them"},
+		want: "no impl of `(ToJson|FromJson|Equatable)`|does not require (ToJson|FromJson|Equatable)|has no member '(from|to)_json'|has no impl of FromJson",
+		why:  "a derived ToJson and FromJson need every field to implement them, and a subtype has no FromJson of its base's"},
 }
 
 // mxHasWrap reports whether c has the wrapping context named name.
@@ -1609,7 +1609,8 @@ func mxHasWrap(c mxCell, name string) bool {
 // them, a Result of them, a Map keyed by String, and an anonymous struct
 // of them. A tuple
 // implements neither (spec §12 *Tuples, anonymous structs and functions*),
-// and std's impls are for Map<String, V> alone.
+// std's impls are for Map<String, V> alone, and a subtype has no FromJson
+// of its base's (spec §4 *Subtypes*).
 func mxJsonable(typ string) bool {
 	if strings.Contains(typ, "->") || strings.Contains(typ, "(") {
 		return false
@@ -1623,9 +1624,7 @@ func mxJsonable(typ string) bool {
 	t = strings.ReplaceAll(t, "Map<String, ", "Map<")
 	for _, id := range mxIdent.FindAllString(t, -1) {
 		switch id {
-		case "Int", "Float", "Decimal", "String", "Bool", "List", "Vector", "Set", "Map", "Maybe", "Result", "and",
-			// The prelude's subtypes are their bases' values.
-			"NonNegativeInt", "NonZeroInt", "PositiveInt":
+		case "Int", "Float", "Decimal", "String", "Bool", "List", "Vector", "Set", "Map", "Maybe", "Result":
 		default:
 			return false
 		}

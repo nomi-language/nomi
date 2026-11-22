@@ -1450,7 +1450,19 @@
 // shifts by a negative count; the VM's checks are a backstop.
 //
 // A subtype implements no interface of its own: it has its base's impls,
-// and at run time it is its base's value (irbuild erases it). So every
+// save those of an interface that makes a value of its type, whose
+// function names `self` in its result and has no default the interface
+// writes (interfaceMakesSelf; subtype_impls.go): `Parse`, `FromJson`,
+// `Summable`, `Discrete` and the rest. The base's impl of one makes a
+// value of the base that no rule of the subtype checked, so every
+// conformance site asks subtypeLacksImpl before it reads the base's
+// impls (typeImplementsInterface, typeSatisfiesInterfaceForImplMatch,
+// implCandidates, recordConformanceRecording), and the error is
+// InheritedImplMakesBaseCode's (subtypeMakesBaseError). A generic call
+// whose arguments solve a type parameter to a subtype under a bound of
+// such an interface is called at the base (widenPastMadeSelf), so
+// `Iter.sum(ports)` is an Int. At run time a subtype is its base's
+// value (irbuild erases it). So every
 // record the checker makes of a value's run-time shape reads a distinct
 // subtype as its base: the Iter view a source becomes (iterViewOf), a
 // spread's head (checkSpreadHeads), and whether a value enters an

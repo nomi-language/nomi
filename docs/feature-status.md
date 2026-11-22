@@ -34,8 +34,6 @@ match each item above.
 - **`continue` in `Iter.loop` retries with the same state.** By design, and stated in the spec's `loop` section. `continue (i + 1, s)` is a checker error naming the working form (`internal/analysis/continue_value.go`).
 - **Programs the checker accepts and the VM cannot run.** The IR builder declines some bodies. `nomi check` lowers the program without running it and reports each declined body that `main` or a test reaches as an error at the expression the builder stopped at (`vmhost.Program.Unsupported`), one per function; a function only a declined function calls is reported once its caller lowers. It takes test files and directories of them, and lowers each case as `nomi test` would; on a stdlib module it lowers the module's `//!` cases. `nomi run` stops with the same errors before its first effect, and `nomi test` reports each case it cannot run as `BLOCKED` with the same error; `NOMI_DEBUG_LOWERING=1` adds the builder's own reason to each as a hint. The language server reports them when a file is opened or saved and 400 ms after the last edit of a burst (`internal/lsp/lowering.go`). Each shape found is pinned in `vmhost/lowering_gaps_test.go` and listed here. One is known: a struct, or a `once` of one, with a field holding a channel or a task whose element reaches a cycle of two or more declarations (`P{q: List<Q>}` and `Q{p: List<P>}`, with a field `Channel<P>`).
 
-- **A subtype's value made by its base's impl skips the subtype's rule.** A subtype has its base's impls (spec §4 *Subtypes*), so a function of one that returns `self` makes a value of the base and the checker types it at the subtype: with `subtype Port Int when fn p -> p >= 1 and p <= 65535`, `Parse.parse<Port>("0")`, `parse.read_fields<{v: Port}>`, a route parameter of type `Port`, `Json.decode_as<Port>("0")`, `FromSql.from_sql<Port>`, `Summable.empty_sum<Port>()`, `Discrete.next` of `Port(65535)` and `total: Port = Iter.sum(ports)` all answer a `Port` that breaks its rule. `derive FromJson` for a struct with a `Port` field is refused, as having no impl. Pinned in `knownTypeOpGaps` (`vmhost/type_ops_gaps_test.go`); which of the rule being applied, or the base's type being the result, is a language decision not yet made.
-
 ## Gaps in shipped features
 
 Parts of a shipped feature that are not built. Each line is open work.
@@ -54,6 +52,15 @@ Parts of a shipped feature that are not built. Each line is open work.
   `1..n` stays a `Range<Int>`, since `Range<T>` is invariant.
   A `once` reaches other code with the range its type states, not its
   exact value, and a Duration's typed literal has no range.
+  A record with a field of a subtype is no `FromJson` and no
+  `ParseFields`, since a subtype has no `Parse` or `FromJson` of its
+  base's (spec §4 *Subtypes*): `Json.decode_as<{port: Port}>`, `derive
+  FromJson` for a struct with a `Port` field, `parse.read_fields<{v:
+  Port}>`, `parse.write_fields` of one and a route's `{id: Port}`
+  parameters are refused. The readers the compiler writes for a record
+  should read such a field at its base and check it with the subtype's
+  `try_from`, a breach the reader's failure. Pinned in `knownTypeOpGaps`
+  (`vmhost/type_ops_gaps_test.go`).
 
 - **Checked literals.** `Url`, `Toml`, `Cron` and std::http's `Route` are the std types that implement `CheckedLiteral`; `Regex`, `Uuid` and the calendar types keep `Literal`, since their slots splice text or can fail. `LiteralError`'s fields have no defaults, so a `check` names all three. A checked literal with no slots is built each time it is reached, not once per site as a backtick literal is. A `Url` path slot of `.` or `..` is written `%2E` or `%2E%2E`, which a WHATWG URL parser, as browsers use, still reads as a dot segment. A `Toml` literal checks its static text with a stand-in for each slot, so two key slots that hold the same value at run time, or a key slot whose value matches a static key, write a key twice, which a TOML reader refuses; an `Int` slot outside 64 bits is written whole, which a reader may refuse too.
 
