@@ -111,7 +111,7 @@ const (
 // is.
 type originRecord struct {
 	CompilerRoot string `json:"compiler_root"`
-	Kind        string `json:"kind"`
+	Kind         string `json:"kind"`
 }
 
 // recordOrigin writes the marker, replacing any existing one so its
