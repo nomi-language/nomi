@@ -21,17 +21,13 @@ const (
 	maxNamedLookups = 0
 	// maxNameTableReads is how many places read a name-keyed declaration
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
-	// `onces[name]`. The one left is projectPreludeEnum's check that this
-	// file declares no type of a prelude enum's name, for a type the checker
-	// produced by instantiating it, which carries no Origin.
-	maxNameTableReads = 1
+	// `onces[name]`: none.
+	maxNameTableReads = 0
 	// maxLookupTableReads is how many places read one of lookupTables by a
-	// name: the generic templates, owner blocks, prelude anchors and block
-	// imports. Those left are projectPreludeEnum's prelude anchor by the
-	// instantiated type's name (above), and moduleScope's names only blocks
-	// bind (blockImports), which typeRefOwner reads for a dotted type name
-	// with no reference at it.
-	maxLookupTableReads = 4
+	// name: the generic templates, owner blocks and block imports. Those
+	// left are moduleScope's names only blocks bind (blockImports), which
+	// typeRefOwner reads for a dotted type name with no reference at it.
+	maxLookupTableReads = 3
 	// maxUncheckedSynthesizedBodies is how many sites lower code the
 	// checker never checked (calls of markUnchecked): madeIdent, which
 	// every identifier the builder writes goes through.
@@ -157,12 +153,11 @@ var mirrorCaches = map[string]bool{
 }
 
 // lookupTables are the name-keyed tables beside the four declaration
-// tables: generic templates, inherent blocks by owner, prelude anchors and
-// block imports, and the names a body's type scope once kept tables of.
+// tables: generic templates, inherent blocks by owner and block imports,
+// and the names of the tables a body's type scope may not keep.
 var lookupTables = map[string]bool{
 	"genericTemplates": true,
 	"ownerImpls":       true,
-	"preludeByName":    true,
 	"blockImports":     true,
 	"defs":             true,
 	"imported":         true,

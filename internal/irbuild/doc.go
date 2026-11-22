@@ -211,10 +211,7 @@
 // (`solvedIface`, `ifaceOfType`, `stdSharedIface`), an impl block's
 // interface (`implBlockRecord`), a bound's type (`boundIfaces`). The
 // builder still resolves a name the program wrote where no record names
-// the declaration: a type the checker produced by instantiating a prelude
-// enum (`Some(1)`'s) carries no Origin, so projectPreludeEnum finds its
-// anchor by the type's name and checks that this file declares no type of
-// it; a type name in a declaration read from std's stored interfaces (a
+// the declaration: a type name in a declaration read from std's stored interfaces (a
 // std module lowered with the program) has no reference at it, so the
 // type-cycle walk resolves it in the module scope (`typeRefOwner`); and an
 // inherent block's receiver is a refinement by its name in the module scope

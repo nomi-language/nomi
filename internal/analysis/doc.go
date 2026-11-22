@@ -296,7 +296,12 @@
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
-// declaration's own. Derive-synthesized bodies and the functions a
+// declaration's own. A type the checker instantiates from a declaration
+// keeps the declaration's Origin, and a type it makes for std's `Result`
+// with no declaration in hand (a `?` operand's expected type) names
+// std/results, so no struct, enum, distinct type or interface an
+// expression's type or expected type holds is OriginUnresolved, and the
+// builder finds every declaration by identity. Derive-synthesized bodies and the functions a
 // `phrase` or `noun` expands into are reported apart, by the declaration
 // around them.
 //

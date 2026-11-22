@@ -683,13 +683,10 @@ type gen struct {
 	comps map[string][]*compKind
 	// The prelude enums, resolved against this module's analysis. See
 	// prelude.go: preludeByDecl is keyed by the *ast.EnumDef the analyzer
-	// resolved to, which IS the identity; preludeByName is the same anchors
-	// under their Nomi spelling, for a pattern head's qualifier. preludeInsts
-	// interns one *typeDef per instantiation and preludeOrder keeps them in
+	// resolved to, which IS the identity. preludeInsts interns one *typeDef per instantiation and preludeOrder keeps them in
 	// creation order so unlowerability propagates deterministically.
 	preludesLoaded bool
 	preludeByDecl  map[*ast.EnumDef]*preludeAnchor
-	preludeByName  map[string]*preludeAnchor
 	preludeInsts   map[string][]*typeDef
 	preludeOrder   []*typeDef
 	// The generic std types' per-gen instances: `Channel<Request>`,
