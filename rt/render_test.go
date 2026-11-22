@@ -351,3 +351,26 @@ func TestRender_EveryRendererWritesAPayloadOfPartsAsWritten(t *testing.T) {
 		t.Fatalf("checked %d renderings, want %d", n, len(renderers)*len(cases)*2)
 	}
 }
+
+// A positional variant's Debug is the call that builds it when its payload
+// is a struct the variant shares its name with, `Click(Click{x: 1})`, as
+// the derived Debug writes it (spec §12 *Derive*), and a struct-payload
+// variant is its fields.
+func TestDebugText_APositionalVariantOfASameNamedStructIsACall(t *testing.T) {
+	click := NewStructDesc("ui.Click", []FieldSpec{{"x", SlotInt}})
+	event := NewEnumDesc("ui.Event", []VariantSpec{
+		{Name: "Click", Shape: VariantPositional, Fields: []FieldSpec{{Type: SlotRef}}},
+		{Name: "Rect", Shape: VariantFields, Fields: []FieldSpec{{"w", SlotInt}}},
+	})
+	for _, c := range []struct {
+		v    any
+		want string
+	}{
+		{event.MakeVariant(0, click.Make(int64(1))), "Click(Click{x: 1})"},
+		{event.MakeVariant(1, int64(2)), "Rect{w: 2}"},
+	} {
+		if got, err := DebugText(c.v, nil); err != nil || got != c.want {
+			t.Errorf("Debug %q, %v; want %q", got, err, c.want)
+		}
+	}
+}
