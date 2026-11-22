@@ -143,8 +143,8 @@ type FileDecls struct {
 	TypeMethods map[string]map[string]*Symbol
 	// ImplBlockReceiver records, for each impl-block item FuncDef this file
 	// declares, the receiver type base name taken from the BLOCK HEADER (not
-	// the first parameter). Coherence (detectImplCollisions /
-	// detectOrphanImpls) keys interface-impl methods on the receiver; for
+	// the first parameter). The orphan rule (detectOrphanImpls) keys
+	// interface-impl methods on the receiver; for
 	// block forms the first parameter is the concrete receiver type.
 	// Bodyless marker impls have no function item at all, so
 	// funcDefReceiverBaseName can't recover it — this override map supplies

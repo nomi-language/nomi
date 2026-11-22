@@ -7802,9 +7802,13 @@ end
   only adds constraints: `impl Iter for Range<T> where T: Discrete`.
 - An interface whose functions all have defaults, or that declares none, is
   implemented by the one-line `impl Iface for Type end`.
-- One impl per interface, type and type arguments, program-wide. A duplicate is
-  an error (*Several instantiations for one type*), and so is an impl beside a
-  `derive` of the same interface (*Derive*).
+- One impl block per interface, type and type arguments, program-wide, whatever
+  functions each block writes. A second block is an error at its header, two
+  empty `impl Marked for P end` blocks included (*Several instantiations for
+  one type*), and so is an impl beside a `derive` of the same interface
+  (*Derive*). Two blocks that differ only in their `where` clauses are a
+  duplicate. One block that writes a function twice is `` function 'show' is
+  declared twice in `impl Show for P` ``.
 - A file holding an impl does not itself implement anything. A stateless API
   that must take part in an interface is a zero-sized type with an impl.
 - Nomi has no extension methods. A file cannot add type-qualified members to an
@@ -8154,9 +8158,9 @@ end
   beside `impl Holds<Int> for Wrap<T>` is `` overlapping impls: `Holds<T>` for
   `Wrap` is generic in its type arguments, so it covers `Holds<Int>`, which
   `Wrap` also implements ``. Two impls at the same arguments are `` duplicate
-  impl: `Holds<Int>` is implemented for `Box` by modules ... (function
-  `holds`); a type implements an interface once at each set of type arguments
-  ``, which names the modules that declare them.
+  impl: `Holds<Int>` is implemented for `Box` by modules ...; a type
+  implements an interface once at each set of type arguments ``, which names
+  the modules that declare them and points at the other block.
 - The orphan rule applies to each impl (*Foreign Types*).
 - **A call takes the impl its arguments' types choose,** statically, in every
   call form: type- or interface-qualified, a pipe stage, a partial capture, an

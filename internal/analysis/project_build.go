@@ -1183,19 +1183,9 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		}
 		var programErrs []TypeError
 		if share != nil {
-			programErrs = append(programErrs, share.implCollisions(implIndex, own, qualifiedImplBlockReceivers, pathOf)...)
+			programErrs = append(programErrs, share.implCollisions(pathOf)...)
 		} else {
-			collisionIndex, collisionFiles := CollisionImplIndex(ifaceImpls, ifaceImplFiles, implIndex)
-			collisionIfaceKeys := make(map[*ast.FuncDef]string, len(implBlockInterfaceKeys)+len(implIndex.ImplBlockInterfaceKey))
-			for fn, key := range implIndex.ImplBlockInterfaceKey {
-				collisionIfaceKeys[fn] = key
-			}
-			for fn, key := range implBlockInterfaceKeys {
-				collisionIfaceKeys[fn] = key
-			}
-			programErrs = append(
-				programErrs, detectImplCollisions(collisionIndex, collisionFiles, qualifiedImplBlockReceivers, collisionIfaceKeys, implIndex.ImplIfaceOrigin, pathOf)...,
-			)
+			programErrs = append(programErrs, detectImplCollisions(programImplBlocks(filesByKey), receiverNames{entry: entryOriginOf(filesByKey), primitives: clashPrimitives}, pathOf)...)
 		}
 		// Inherent type-function name collisions (two type-body `fn m` items
 		// for one type after lowering).

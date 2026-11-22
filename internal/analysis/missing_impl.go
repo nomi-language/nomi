@@ -93,7 +93,7 @@ func DetectMissingImpls(idx *ProjectImplIndex, typeDecls map[string]Pos) []TypeE
 	var errs []TypeError
 
 	// Deterministic iteration: sort ifaces, then types within each iface.
-	// Same posture as detectImplCollisions / detectOrphanImpls.
+	// Same posture as detectOrphanImpls.
 	ifaceNames := make([]string, 0, len(idx.ImplManifest))
 	for iface := range idx.ImplManifest {
 		ifaceNames = append(ifaceNames, iface)
