@@ -379,6 +379,7 @@ func (e *stateEncoder) stDistinctType(x *DistinctType) {
 	e.str(string(x.Origin))
 	e.str(string(x.Name))
 	e.stType(x.Inner)
+	e.w.Bool(x.WrittenAsParts)
 	e.w.Bool(x.Opaque)
 	e.str(string(x.OwningSourceFile))
 	e.stSstring(x.TypeParams)
@@ -395,6 +396,7 @@ func (d *stateDecoder) stDistinctType(x *DistinctType) {
 	x.Origin = string(d.str())
 	x.Name = string(d.str())
 	x.Inner = d.stType()
+	x.WrittenAsParts = bool(d.w.Bool())
 	x.Opaque = bool(d.w.Bool())
 	x.OwningSourceFile = string(d.str())
 	x.TypeParams = d.stSstring()
@@ -9218,6 +9220,7 @@ func (e *stateEncoder) stVariantDef(x *VariantDef) {
 	e.stType(x.DataType)
 	e.stSFieldDef(x.Fields)
 	e.stType(x.Embedded)
+	e.w.Bool(x.WrittenAsParts)
 }
 
 func (d *stateDecoder) stVariantDef(x *VariantDef) {
@@ -9226,6 +9229,7 @@ func (d *stateDecoder) stVariantDef(x *VariantDef) {
 	x.DataType = d.stType()
 	x.Fields = d.stSFieldDef()
 	x.Embedded = d.stType()
+	x.WrittenAsParts = bool(d.w.Bool())
 }
 
 func (e *stateEncoder) stWhereBound(x *WhereBound) {
@@ -9941,4 +9945,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "6a00106b4ab60ac2"
+const stateCodecDigest = "429eb28b8ab1042a"

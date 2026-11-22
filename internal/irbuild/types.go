@@ -75,7 +75,8 @@ type typeDef struct {
 	// (ir.Make's MakeDistinct).
 	isDistinct bool
 	// spread says a distinct's inner type is written as a tuple of its
-	// parts, `type Coord (Int, Int)` (writtenAsParts; ir.ValType.SetSpread).
+	// parts, `type Coord (Int, Int)`: the checker's record
+	// (analysis.DistinctType.WrittenAsParts; ir.ValType.SetSpread).
 	spread bool
 	// inner is a wrapping distinct's wrapped kind, kindInvalid for a
 	// zero-sized marker (`type Expired`), which has no inner at all.
@@ -263,7 +264,8 @@ type variantDef struct {
 	// what makes `Shape.Circle{radius: 1.0}` construct a Circle and wrap it.
 	embeds *typeDef
 	// spread says a positional payload is written as a tuple of its parts,
-	// `Node(Tree, Tree)` (writtenAsParts; ir.Variant.Spread).
+	// `Node(Tree, Tree)`: the checker's record (writtenAsParts;
+	// ir.Variant.Spread).
 	spread bool
 }
 
@@ -774,6 +776,7 @@ func (g *gen) resolveEnumVariants(d *typeDef, t *ast.EnumDef, tps map[string]boo
 		})
 		return
 	}
+	et, _ := g.srcFA().DeclaredType(t).(*analysis.EnumType)
 	for _, v := range t.Variants {
 		vd := variantDef{nomi: v.Name, tag: len(d.variants) + 1, kind: v.Kind}
 		switch v.Kind {
@@ -809,7 +812,7 @@ func (g *gen) resolveEnumVariants(d *typeDef, t *ast.EnumDef, tps map[string]boo
 				continue
 			}
 			vd.payloads = append(vd.payloads, payload{k: k})
-			vd.spread = writtenAsParts(v.DataTypeExpr, 2)
+			vd.spread = writtenAsParts(et, v.Name)
 
 		case "struct":
 			bad := false
@@ -938,17 +941,25 @@ func (g *gen) resolveDistinctInner(d *typeDef, t *ast.TypeDef, tps map[string]bo
 		return
 	}
 	d.inner = k
-	d.spread = writtenAsParts(t.InnerTypeExpr, 1)
+	dt, _ := g.srcFA().DeclaredType(t).(*analysis.DistinctType)
+	d.spread = dt != nil && dt.WrittenAsParts
 	d.note(k)
 }
 
-// writtenAsParts reports whether te, a variant's payload or a distinct's
-// inner type, is written as a tuple of at least min parts, `(Int, Int)`,
-// which a rendering spreads: `Node(Leaf, Leaf)`, `Coord(3, 4)`. A variant
-// takes two, since `V(T)` is one payload; a distinct takes one.
-func writtenAsParts(te ast.TypeExpr, min int) bool {
-	ft, ok := te.(*ast.FuncType)
-	return ok && ft.Return == nil && len(ft.Params) >= min
+// writtenAsParts is the checker's record of whether et's variant name
+// declares its payload as a tuple of its parts, `Node (Tree, Tree)`,
+// which a rendering spreads: `Node(Leaf, Leaf)`
+// (analysis.VariantDef.WrittenAsParts).
+func writtenAsParts(et *analysis.EnumType, name string) bool {
+	if et == nil {
+		return false
+	}
+	for _, v := range et.Variants {
+		if v.Name == name {
+			return v.WrittenAsParts
+		}
+	}
+	return false
 }
 
 // maxEnumTag is the largest tag a uint8 tag field can carry. Tag 0 is reserved
