@@ -108,8 +108,9 @@ func (bl *irScalarBuilder) fieldProject(at ast.Node, name string, subj ir.Temp, 
 	if _, isRange := rangeElem(k); isRange && irRetainedRangeKind(k) {
 		// `r.start`, `r.end`, `r.inclusive`: the VM holds a Range as std's
 		// struct record, so its declared fields read like any struct's.
-		// std's own Range bodies (`impl Display for Range<T>`) read them.
-		if f := k.def.field(name); f != nil && irRetainedValueKind(f.k) {
+		// std's own Range bodies (`impl Display for Range<T>`) read them,
+		// an abstract body's (abstract.go) at an element held as its bound.
+		if f := k.def.field(name); f != nil && irCallableValueKind(f.k) {
 			p := ir.NewProjField(bl.g.irNodePos(at), bl.f.NewTemp(), subj,
 				bl.g.irTypes().Symbol(f, name), name, irParamShape(f.k))
 			bl.b.Append(p)

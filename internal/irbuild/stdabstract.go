@@ -14,7 +14,10 @@ import (
 // function's own type parameters and its impl block's, each left open and
 // held as its bounds. Each is in a module of its own, marked abstract, as
 // a program's abstract bodies are, and so are the instances they reach.
-// Nothing runs one, and no program links them.
+// Nothing runs one, and no program links them, so the gen that asks for
+// them builds a def of each std interface a type parameter is held as, as a
+// program's gen does (stdProgBuilds): `T: Hashable` in std/lists is held
+// as a Hashable value, and `Hashable.hash(x)` dispatches on it.
 //
 // The body is what the function does whatever its type arguments are: a
 // call through a type parameter's interface function is a call through
