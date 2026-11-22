@@ -253,7 +253,7 @@ func BoundOffsetAddMonths(odt rt.OffsetDateTime, n rt.Int) rt.OffsetDateTime {
 // BoundZonedInZone is `DateTime.in_zone_resolve`.
 //
 // `mode` is a Disambiguation TAG rather than the enum: rt's `Disambiguation` is
-// a one-field Go struct, so the FFI would marshal it onto a Nomi STRUCT while
+// a one-field Go struct, so the host projection would map it onto a Nomi STRUCT while
 // std declares an enum. The facade maps the four variants onto these tags, and
 // rt's constants are the other half of that pairing.
 func BoundZonedInZone(dt rt.NaiveDateTime, zone string, mode int64) rt.CalendarZonedResult {

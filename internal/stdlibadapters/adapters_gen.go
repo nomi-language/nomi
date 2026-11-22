@@ -2340,7 +2340,7 @@ func (b *bound) fn38Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 		return false, hostadapt.Param("calendar.civil_format_fields", 2, "calendar.civil_format_fields", "fields", err)
 	}
 	a3 := string(s.S[3])
-	r0 := stdformat.FFIFormatCivilFields(fr, a0, a1, a2, a3)
+	r0 := stdformat.HostFormatCivilFields(fr, a0, a1, a2, a3)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -2354,7 +2354,7 @@ func (b *bound) fn42Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 		return false, hostadapt.Param("calendar.civil_format_pattern", 1, "calendar.civil_format_pattern", "fields", err)
 	}
 	a2 := string(s.S[2])
-	r0 := stdformat.FFIFormatCivilPattern(a0, a1, a2)
+	r0 := stdformat.HostFormatCivilPattern(a0, a1, a2)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -2372,7 +2372,7 @@ func (b *bound) fn43Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 		return false, hostadapt.Param("calendar.civil_format_style", 2, "calendar.civil_format_style", "fields", err)
 	}
 	a3 := string(s.S[3])
-	r0 := stdformat.FFIFormatCivilStyle(fr, a0, a1, a2, a3)
+	r0 := stdformat.HostFormatCivilStyle(fr, a0, a1, a2, a3)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -2461,7 +2461,7 @@ func (b *bound) fn54Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("calendar.date_parse_pattern", &err)
 	a0 := string(s.S[0])
 	a1 := string(s.S[1])
-	r0 := stdformat.FFIParseDatePattern(a0, a1)
+	r0 := stdformat.HostParseDatePattern(a0, a1)
 	w55, err := b.out51(r0)
 	if err != nil {
 		return false, hostadapt.Returned("calendar.date_parse_pattern", err)
@@ -2493,7 +2493,7 @@ func (b *bound) fn58Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	}
 	a2 := string(s.S[2])
 	a3 := bool(rt.WordBool(s.W[3]))
-	r0 := stdformat.FFIParseDateStyle(fr, a0, a1, a2, a3)
+	r0 := stdformat.HostParseDateStyle(fr, a0, a1, a2, a3)
 	w59, err := b.out51(r0)
 	if err != nil {
 		return false, hostadapt.Returned("calendar.date_parse_style", err)
@@ -2510,7 +2510,7 @@ func (b *bound) fn60Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 		return false, hostadapt.Param("calendar.fields_check", 0, "calendar.fields_check", "kind", err)
 	}
 	a1 := string(s.S[1])
-	r0 := stdformat.FFICheckFields(a0, a1)
+	r0 := stdformat.HostCheckFields(a0, a1)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -2650,7 +2650,7 @@ func (b *bound) fn75Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("calendar.naive_parse_pattern", &err)
 	a0 := string(s.S[0])
 	a1 := string(s.S[1])
-	r0 := stdformat.FFIParseNaivePattern(a0, a1)
+	r0 := stdformat.HostParseNaivePattern(a0, a1)
 	w76, err := b.out72(r0)
 	if err != nil {
 		return false, hostadapt.Returned("calendar.naive_parse_pattern", err)
@@ -2788,7 +2788,7 @@ func (b *bound) fn93Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 		return false, hostadapt.Param("calendar.pattern_check", 0, "calendar.pattern_check", "kind", err)
 	}
 	a1 := string(s.S[1])
-	r0 := stdformat.FFICheckPattern(a0, a1)
+	r0 := stdformat.HostCheckPattern(a0, a1)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -2806,7 +2806,7 @@ func (b *bound) fn94Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 		return false, hostadapt.Param("calendar.relative_format_raw", 2, "calendar.relative_format_raw", "unit", err)
 	}
 	a3 := bool(rt.WordBool(s.W[3]))
-	r0 := stdformat.FFIFormatRelative(fr, a0, a1, a2, a3)
+	r0 := stdformat.HostFormatRelative(fr, a0, a1, a2, a3)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -2846,7 +2846,7 @@ func (b *bound) fn97Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("calendar.time_parse_pattern", &err)
 	a0 := string(s.S[0])
 	a1 := string(s.S[1])
-	r0 := stdformat.FFIParseTimePattern(a0, a1)
+	r0 := stdformat.HostParseTimePattern(a0, a1)
 	w100, err := b.out98(r0)
 	if err != nil {
 		return false, hostadapt.Returned("calendar.time_parse_pattern", err)
@@ -2878,7 +2878,7 @@ func (b *bound) fn103Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	}
 	a2 := string(s.S[2])
 	a3 := bool(rt.WordBool(s.W[3]))
-	r0 := stdformat.FFIParseTimeStyle(fr, a0, a1, a2, a3)
+	r0 := stdformat.HostParseTimeStyle(fr, a0, a1, a2, a3)
 	w104, err := b.out98(r0)
 	if err != nil {
 		return false, hostadapt.Returned("calendar.time_parse_style", err)
@@ -3152,7 +3152,7 @@ func (b *bound) fn137Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	a0 := string(s.S[0])
 	a1 := string(s.S[1])
 	a2 := string(s.S[2])
-	r0 := stdformat.FFICollatorCompare(fr, a0, a1, a2)
+	r0 := stdformat.HostCollatorCompare(fr, a0, a1, a2)
 	s.SetInt64(0, int64(r0))
 	return true, nil
 }
@@ -3161,7 +3161,7 @@ func (b *bound) fn137Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 func (b *bound) fn138Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("collation.collator_inspect_raw", &err)
 	a0 := string(s.S[0])
-	r0 := stdformat.FFICollatorInspect(a0)
+	r0 := stdformat.HostCollatorInspect(a0)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -3183,7 +3183,7 @@ func (b *bound) fn139Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 		return false, hostadapt.Param("collation.collator_new_raw", 3, "collation.collator_new_raw", "case_first", err)
 	}
 	a4 := bool(rt.WordBool(s.W[4]))
-	r0 := stdformat.FFICollatorNew(a0, a1, a2, a3, a4)
+	r0 := stdformat.HostCollatorNew(a0, a1, a2, a3, a4)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -3193,7 +3193,7 @@ func (b *bound) fn140Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	defer hostadapt.Recover("collation.collator_sort_key_raw", &err)
 	a0 := string(s.S[0])
 	a1 := string(s.S[1])
-	r0 := stdformat.FFICollatorSortKey(fr, a0, a1)
+	r0 := stdformat.HostCollatorSortKey(fr, a0, a1)
 	s.S[0] = string(rt.Bytes(r0))
 	return true, nil
 }
@@ -3203,7 +3203,7 @@ func (b *bound) fn141Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	defer hostadapt.Recover("currency.currency_check", &err)
 	a0 := string(s.S[0])
 	a1 := s.Int(1)
-	r0 := stdformat.FFICurrencyCheck(fr, a0, a1)
+	r0 := stdformat.HostCurrencyCheck(fr, a0, a1)
 	s.SetInt64(0, int64(r0))
 	return true, nil
 }
@@ -3212,7 +3212,7 @@ func (b *bound) fn141Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 func (b *bound) fn142Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("currency.currency_code_of", &err)
 	a0 := string(s.S[0])
-	r0 := stdformat.FFICurrencyCodeOf(a0)
+	r0 := stdformat.HostCurrencyCodeOf(a0)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -3221,7 +3221,7 @@ func (b *bound) fn142Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 func (b *bound) fn143Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("currency.currency_digits_of", &err)
 	a0 := string(s.S[0])
-	r0 := stdformat.FFICurrencyDigitsOf(fr, a0)
+	r0 := stdformat.HostCurrencyDigitsOf(fr, a0)
 	s.SetInt64(0, int64(r0))
 	return true, nil
 }
@@ -3236,7 +3236,7 @@ func (b *bound) fn144Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	a2 := s.Int(2)
 	a3 := s.Int(3)
 	a4 := bool(rt.WordBool(s.W[4]))
-	r0 := stdformat.FFIFormatDecimal(fr, a0, a1, a2, a3, a4)
+	r0 := stdformat.HostFormatDecimal(fr, a0, a1, a2, a3, a4)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -3253,7 +3253,7 @@ func (b *bound) fn145Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	if err != nil {
 		return false, hostadapt.Param("duration.duration_format_raw", 2, "duration.duration_format_raw", "width", err)
 	}
-	r0 := stdformat.FFIFormatDuration(fr, a0, a1, a2)
+	r0 := stdformat.HostFormatDuration(fr, a0, a1, a2)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -3267,7 +3267,7 @@ func (b *bound) fn146Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	a1 := string(s.S[1])
 	a2 := s.Int(2)
 	a3 := s.Int(3)
-	r0 := stdformat.FFIFormatDecimalPercent(fr, a0, a1, a2, a3)
+	r0 := stdformat.HostFormatDecimalPercent(fr, a0, a1, a2, a3)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -3340,7 +3340,7 @@ func (b *bound) fn147Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 		return false, hostadapt.Param("decimal.decimal_parse_in", 1, "decimal.decimal_parse_in", "locale", err)
 	}
 	a2 := bool(rt.WordBool(s.W[2]))
-	r0 := stdformat.FFIParseDecimal(fr, a0, a1, a2)
+	r0 := stdformat.HostParseDecimal(fr, a0, a1, a2)
 	if r0.Tag != rt.TagOk {
 		rec, err := b.out148(r0)
 		if err != nil {
@@ -3362,7 +3362,7 @@ func (b *bound) fn153Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 		return false, hostadapt.Param("decimal.decimal_parse_percent_in", 1, "decimal.decimal_parse_percent_in", "locale", err)
 	}
 	a2 := bool(rt.WordBool(s.W[2]))
-	r0 := stdformat.FFIParseDecimalPercent(fr, a0, a1, a2)
+	r0 := stdformat.HostParseDecimalPercent(fr, a0, a1, a2)
 	if r0.Tag != rt.TagOk {
 		rec, err := b.out148(r0)
 		if err != nil {
@@ -3385,7 +3385,7 @@ func (b *bound) fn154Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	a2 := s.Int(2)
 	a3 := s.Int(3)
 	a4 := bool(rt.WordBool(s.W[4]))
-	r0 := stdformat.FFIFormatFloat(fr, a0, a1, a2, a3, a4)
+	r0 := stdformat.HostFormatFloat(fr, a0, a1, a2, a3, a4)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -3398,7 +3398,7 @@ func (b *bound) fn155Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	}
 	a1 := float64(rt.WordFloat(s.W[1]))
 	a2 := s.Int(2)
-	r0 := stdformat.FFIFormatFloatPercent(fr, a0, a1, a2)
+	r0 := stdformat.HostFormatFloatPercent(fr, a0, a1, a2)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -3431,7 +3431,7 @@ func (b *bound) fn156Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 		return false, hostadapt.Param("float.float_parse_in", 1, "float.float_parse_in", "locale", err)
 	}
 	a2 := bool(rt.WordBool(s.W[2]))
-	r0 := stdformat.FFIParseFloat(fr, a0, a1, a2)
+	r0 := stdformat.HostParseFloat(fr, a0, a1, a2)
 	if r0.Tag != rt.TagOk {
 		rec, err := b.out157(r0)
 		if err != nil {
@@ -3453,7 +3453,7 @@ func (b *bound) fn159Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 		return false, hostadapt.Param("float.float_parse_percent_in", 1, "float.float_parse_percent_in", "locale", err)
 	}
 	a2 := bool(rt.WordBool(s.W[2]))
-	r0 := stdformat.FFIParseFloatPercent(fr, a0, a1, a2)
+	r0 := stdformat.HostParseFloatPercent(fr, a0, a1, a2)
 	if r0.Tag != rt.TagOk {
 		rec, err := b.out157(r0)
 		if err != nil {
@@ -3475,7 +3475,7 @@ func (b *bound) fn160Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	a1 := s.Int(1)
 	a2 := bool(rt.WordBool(s.W[2]))
 	a3 := s.Int(3)
-	r0 := stdformat.FFIFormatInt(fr, a0, a1, a2, a3)
+	r0 := stdformat.HostFormatInt(fr, a0, a1, a2, a3)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -3508,7 +3508,7 @@ func (b *bound) fn161Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 		return false, hostadapt.Param("int.int_parse_in", 1, "int.int_parse_in", "locale", err)
 	}
 	a2 := bool(rt.WordBool(s.W[2]))
-	r0 := stdformat.FFIParseInt(fr, a0, a1, a2)
+	r0 := stdformat.HostParseInt(fr, a0, a1, a2)
 	if r0.Tag != rt.TagOk {
 		rec, err := b.out162(r0)
 		if err != nil {
@@ -3542,7 +3542,7 @@ func (b *bound) out165(v []string) (rt.Value, error) {
 // fn164Regs is locale.locale_available over slots.
 func (b *bound) fn164Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("locale.locale_available", &err)
-	r0 := stdlocale.FFIAvailable(fr)
+	r0 := stdlocale.HostAvailable(fr)
 	w167, err := b.out165(r0)
 	if err != nil {
 		return false, hostadapt.Returned("locale.locale_available", err)
@@ -3555,7 +3555,7 @@ func (b *bound) fn164Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 func (b *bound) fn168Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("locale.locale_load_raw", &err)
 	a0 := string(s.S[0])
-	r0 := stdlocale.FFILoad(fr, a0)
+	r0 := stdlocale.HostLoad(fr, a0)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -3563,7 +3563,7 @@ func (b *bound) fn168Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 // fn169Regs is locale.locale_loaded_raw over slots.
 func (b *bound) fn169Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("locale.locale_loaded_raw", &err)
-	r0 := stdlocale.FFILoaded(fr)
+	r0 := stdlocale.HostLoaded(fr)
 	w170, err := b.out165(r0)
 	if err != nil {
 		return false, hostadapt.Returned("locale.locale_loaded_raw", err)
@@ -3627,7 +3627,7 @@ func (b *bound) fn171Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	if err != nil {
 		return false, hostadapt.Param("phrase/format.format_raw", 6, "phrase/format.format_raw", "texts", err)
 	}
-	r0 := stdphraseformat.FFIFormat(fr, a0, a1, a2, a3, a4, a5, a6)
+	r0 := stdphraseformat.HostFormat(fr, a0, a1, a2, a3, a4, a5, a6)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -3640,7 +3640,7 @@ func (b *bound) fn174Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	if err != nil {
 		return false, hostadapt.Param("phrase/format.load_raw", 1, "phrase/format.load_raw", "locale", err)
 	}
-	r0 := stdphraseformat.FFILoad(fr, a0, a1)
+	r0 := stdphraseformat.HostLoad(fr, a0, a1)
 	w175, err := b.out165(r0)
 	if err != nil {
 		return false, hostadapt.Returned("phrase/format.load_raw", err)
@@ -3656,7 +3656,7 @@ func (b *bound) fn176Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	if err != nil {
 		return false, hostadapt.Param("phrase/format.noun_raw", 1, "phrase/format.noun_raw", "locale", err)
 	}
-	r0 := stdphraseformat.FFINoun(fr, a0, a1)
+	r0 := stdphraseformat.HostNoun(fr, a0, a1)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -3677,7 +3677,7 @@ func (b *bound) fn177Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 		return false, hostadapt.Param("money/format.money_format_raw", 5, "money/format.money_format_raw", "display", err)
 	}
 	a6 := bool(rt.WordBool(s.W[6]))
-	r0 := stdformat.FFIFormatMoney(fr, a0, a1, a2, a3, a4, a5, a6)
+	r0 := stdformat.HostFormatMoney(fr, a0, a1, a2, a3, a4, a5, a6)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -3694,7 +3694,7 @@ func (b *bound) fn178Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	a3 := s.Int(3)
 	a4 := bool(rt.WordBool(s.W[4]))
 	a5 := bool(rt.WordBool(s.W[5]))
-	r0 := stdformat.FFIParseMoney(fr, a0, a1, a2, a3, a4, a5)
+	r0 := stdformat.HostParseMoney(fr, a0, a1, a2, a3, a4, a5)
 	if r0.Tag != rt.TagOk {
 		rec, err := b.out148(r0)
 		if err != nil {
@@ -3711,7 +3711,7 @@ func (b *bound) fn178Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 func (b *bound) fn179Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("locale.locale_fallbacks", &err)
 	a0 := string(s.S[0])
-	r0 := stdlocale.FFIFallbacks(fr, a0)
+	r0 := stdlocale.HostFallbacks(fr, a0)
 	w180, err := b.out165(r0)
 	if err != nil {
 		return false, hostadapt.Returned("locale.locale_fallbacks", err)
@@ -3733,7 +3733,7 @@ func (b *bound) out182(v stdlocale.LocaleAttempt) (rt.Value, error) {
 func (b *bound) fn181Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("locale.locale_from_posix_raw", &err)
 	a0 := string(s.S[0])
-	r0 := stdlocale.FFIFromPosix(a0)
+	r0 := stdlocale.HostFromPosix(a0)
 	w183, err := b.out182(r0)
 	if err != nil {
 		return false, hostadapt.Returned("locale.locale_from_posix_raw", err)
@@ -3746,7 +3746,7 @@ func (b *bound) fn181Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 func (b *bound) fn184Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("locale.locale_language", &err)
 	a0 := string(s.S[0])
-	r0 := stdlocale.FFILanguage(a0)
+	r0 := stdlocale.HostLanguage(a0)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -3763,7 +3763,7 @@ func (b *bound) fn185Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 		return false, hostadapt.Param("locale.locale_negotiate", 1, "locale.locale_negotiate", "available", err)
 	}
 	a2 := string(s.S[2])
-	r0 := stdlocale.FFINegotiate(a0, a1, a2)
+	r0 := stdlocale.HostNegotiate(a0, a1, a2)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -3772,7 +3772,7 @@ func (b *bound) fn185Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 func (b *bound) fn186Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("locale.locale_parse_raw", &err)
 	a0 := string(s.S[0])
-	r0 := stdlocale.FFIParse(a0)
+	r0 := stdlocale.HostParse(a0)
 	w187, err := b.out182(r0)
 	if err != nil {
 		return false, hostadapt.Returned("locale.locale_parse_raw", err)
@@ -3785,7 +3785,7 @@ func (b *bound) fn186Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 func (b *bound) fn188Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("locale.locale_region", &err)
 	a0 := string(s.S[0])
-	r0 := stdlocale.FFIRegion(a0)
+	r0 := stdlocale.HostRegion(a0)
 	if r0 == nil {
 		s.R[0] = b.d18.NewVariant(1)
 		return false, nil
@@ -3798,7 +3798,7 @@ func (b *bound) fn188Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 func (b *bound) fn189Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("locale.locale_script", &err)
 	a0 := string(s.S[0])
-	r0 := stdlocale.FFIScript(a0)
+	r0 := stdlocale.HostScript(a0)
 	if r0 == nil {
 		s.R[0] = b.d18.NewVariant(1)
 		return false, nil
@@ -3815,7 +3815,7 @@ func (b *bound) fn190Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 		return false, hostadapt.Param("plural.plural_cardinal_tag", 0, "plural.plural_cardinal_tag", "locale", err)
 	}
 	a1 := string(s.S[1])
-	r0 := stdplural.FFICardinalTag(fr, a0, a1)
+	r0 := stdplural.HostCardinalTag(fr, a0, a1)
 	s.SetInt64(0, int64(r0))
 	return true, nil
 }
@@ -3845,7 +3845,7 @@ func (b *bound) fn191Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	if err != nil {
 		return false, hostadapt.Param("plural.plural_cardinal_tags", 0, "plural.plural_cardinal_tags", "locale", err)
 	}
-	r0 := stdplural.FFICardinalTags(fr, a0)
+	r0 := stdplural.HostCardinalTags(fr, a0)
 	w194, err := b.out192(r0)
 	if err != nil {
 		return false, hostadapt.Returned("plural.plural_cardinal_tags", err)
@@ -3862,7 +3862,7 @@ func (b *bound) fn195Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 		return false, hostadapt.Param("plural.plural_ordinal_tag", 0, "plural.plural_ordinal_tag", "locale", err)
 	}
 	a1 := s.Int(1)
-	r0 := stdplural.FFIOrdinalTag(fr, a0, a1)
+	r0 := stdplural.HostOrdinalTag(fr, a0, a1)
 	s.SetInt64(0, int64(r0))
 	return true, nil
 }
@@ -3874,7 +3874,7 @@ func (b *bound) fn196Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	if err != nil {
 		return false, hostadapt.Param("plural.plural_ordinal_tags", 0, "plural.plural_ordinal_tags", "locale", err)
 	}
-	r0 := stdplural.FFIOrdinalTags(fr, a0)
+	r0 := stdplural.HostOrdinalTags(fr, a0)
 	w197, err := b.out192(r0)
 	if err != nil {
 		return false, hostadapt.Returned("plural.plural_ordinal_tags", err)
@@ -3889,7 +3889,7 @@ func (b *bound) fn198Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	a0 := s.Int(0)
 	a1 := s.Int(1)
 	a2 := s.Int(2)
-	r0, r1 := stdrandom.FFIBetween(a0, a1, a2)
+	r0, r1 := stdrandom.HostBetween(a0, a1, a2)
 	s.SetInt(0, r0)
 	s.SetInt64(1, int64(r1))
 	return true, nil
@@ -3898,7 +3898,7 @@ func (b *bound) fn198Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 // fn199Regs is random.os_state over slots.
 func (b *bound) fn199Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("random.os_state", &err)
-	r0, e := stdrandom.FFIFromOS()
+	r0, e := stdrandom.HostFromOS()
 	if e != nil {
 		rec := b.d19.NewVariant(1)
 		rec.S[0] = e.Error()
@@ -3912,7 +3912,7 @@ func (b *bound) fn199Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 // fn200Regs is random.secure_bytes over slots.
 func (b *bound) fn200Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
-	r0 := stdrandom.FFISecureBytes(a0)
+	r0 := stdrandom.HostSecureBytes(a0)
 	s.S[0] = string(rt.Bytes(r0))
 	return true, nil
 }
@@ -3921,7 +3921,7 @@ func (b *bound) fn200Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 func (b *bound) fn201Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("random.unit_float_state", &err)
 	a0 := s.Int(0)
-	r0, r1 := stdrandom.FFIUnitFloat(a0)
+	r0, r1 := stdrandom.HostUnitFloat(a0)
 	s.W[0] = rt.FloatWord(float64(r0))
 	s.SetInt64(1, int64(r1))
 	return true, nil
@@ -3936,7 +3936,7 @@ func (b *bound) out203(v *stdregex.Regex) (rt.Value, error) {
 func (b *bound) fn202Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("Regex.compile", &err)
 	a0 := string(s.S[0])
-	r0, e := stdregex.FFICompile(a0)
+	r0, e := stdregex.HostCompile(a0)
 	if e != nil {
 		rec := b.d20.NewVariant(1)
 		rec.S[0] = e.Error()
@@ -3972,7 +3972,7 @@ func (b *bound) fn205Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 		return false, hostadapt.Param("Regex.is_contained_in", 0, "Regex.is_contained_in", "re", err)
 	}
 	a1 := string(s.S[1])
-	r0 := stdregex.FFIMatch(a0, a1)
+	r0 := stdregex.HostMatch(a0, a1)
 	s.W[0] = rt.BoolWord(bool(r0))
 	return true, nil
 }
@@ -3985,7 +3985,7 @@ func (b *bound) fn207Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 		return false, hostadapt.Param("Regex.find_in", 0, "Regex.find_in", "re", err)
 	}
 	a1 := string(s.S[1])
-	r0 := stdregex.FFIFind(a0, a1)
+	r0 := stdregex.HostFind(a0, a1)
 	if r0 == nil {
 		s.R[0] = b.d18.NewVariant(1)
 		return false, nil
@@ -4002,7 +4002,7 @@ func (b *bound) fn208Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 		return false, hostadapt.Param("Regex.find_all_in", 0, "Regex.find_all_in", "re", err)
 	}
 	a1 := string(s.S[1])
-	r0 := stdregex.FFIFindAll(a0, a1)
+	r0 := stdregex.HostFindAll(a0, a1)
 	w209, err := b.out165(r0)
 	if err != nil {
 		return false, hostadapt.Returned("Regex.find_all_in", err)
@@ -4018,7 +4018,7 @@ func (b *bound) fn210Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	if err != nil {
 		return false, hostadapt.Param("Regex.pattern", 0, "Regex.pattern", "re", err)
 	}
-	r0 := stdregex.FFIPattern(a0)
+	r0 := stdregex.HostPattern(a0)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -4031,7 +4031,7 @@ func (b *bound) fn211Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 		return false, hostadapt.Param("Regex.is_prefix_of", 0, "Regex.is_prefix_of", "re", err)
 	}
 	a1 := string(s.S[1])
-	r0 := stdregex.FFIPrefixOf(a0, a1)
+	r0 := stdregex.HostPrefixOf(a0, a1)
 	s.W[0] = rt.BoolWord(bool(r0))
 	return true, nil
 }
@@ -4045,7 +4045,7 @@ func (b *bound) fn212Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	}
 	a1 := string(s.S[1])
 	a2 := string(s.S[2])
-	r0 := stdregex.FFIReplace(a0, a1, a2)
+	r0 := stdregex.HostReplace(a0, a1, a2)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -4058,7 +4058,7 @@ func (b *bound) fn213Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 		return false, hostadapt.Param("Regex.split_in", 0, "Regex.split_in", "re", err)
 	}
 	a1 := string(s.S[1])
-	r0 := stdregex.FFISplit(a0, a1)
+	r0 := stdregex.HostSplit(a0, a1)
 	w214, err := b.out165(r0)
 	if err != nil {
 		return false, hostadapt.Returned("Regex.split_in", err)
@@ -4075,7 +4075,7 @@ func (b *bound) fn215Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 		return false, hostadapt.Param("Regex.is_suffix_of", 0, "Regex.is_suffix_of", "re", err)
 	}
 	a1 := string(s.S[1])
-	r0 := stdregex.FFISuffixOf(a0, a1)
+	r0 := stdregex.HostSuffixOf(a0, a1)
 	s.W[0] = rt.BoolWord(bool(r0))
 	return true, nil
 }
@@ -4087,7 +4087,7 @@ func (b *bound) fn216Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	if err != nil {
 		return false, hostadapt.Param("toml/host.check", 0, "toml/host.check", "statics", err)
 	}
-	r0, r1, r2 := stdtoml.FFICheck(a0)
+	r0, r1, r2 := stdtoml.HostCheck(a0)
 	s.SetInt64(0, int64(r0))
 	s.SetInt64(1, int64(r1))
 	s.S[2] = string(r2)
@@ -4105,7 +4105,7 @@ func (b *bound) fn217Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	if err != nil {
 		return false, hostadapt.Param("toml/host.build", 1, "toml/host.build", "slots", err)
 	}
-	r0 := stdtoml.FFIBuild(a0, a1)
+	r0 := stdtoml.HostBuild(a0, a1)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -4114,7 +4114,7 @@ func (b *bound) fn217Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 func (b *bound) fn218Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("toml/host.quote", &err)
 	a0 := string(s.S[0])
-	r0 := stdtoml.FFIQuote(a0)
+	r0 := stdtoml.HostQuote(a0)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -4123,7 +4123,7 @@ func (b *bound) fn218Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 func (b *bound) fn219Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("toml/host.float", &err)
 	a0 := float64(rt.WordFloat(s.W[0]))
-	r0 := stdtoml.FFIFloat(a0)
+	r0 := stdtoml.HostFloat(a0)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -4132,7 +4132,7 @@ func (b *bound) fn219Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 func (b *bound) fn220Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("toml/host.decode", &err)
 	a0 := string(s.S[0])
-	r0, r1, r2, r3, r4 := stdtoml.FFIDecode(a0)
+	r0, r1, r2, r3, r4 := stdtoml.HostDecode(a0)
 	w221, err := b.out165(r0)
 	if err != nil {
 		return false, hostadapt.Returned("toml/host.decode", fmt.Errorf("%s: marshaling return 0: %w", "toml/host.decode", err))
@@ -4282,7 +4282,7 @@ func (b *bound) fn227Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	if err != nil {
 		return false, hostadapt.Param("strings.capture_groups", 1, "strings.capture_groups", "re", err)
 	}
-	r0 := stdstrings.FFICaptures(a0, a1)
+	r0 := stdstrings.HostCaptures(a0, a1)
 	if r0 == nil {
 		s.R[0] = b.d24.NewVariant(1)
 		return false, nil
@@ -4316,7 +4316,7 @@ func (b *bound) fn231Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	if err != nil {
 		return false, hostadapt.Param("strings.capture_groups_all", 1, "strings.capture_groups_all", "re", err)
 	}
-	r0 := stdstrings.FFICapturesAll(a0, a1)
+	r0 := stdstrings.HostCapturesAll(a0, a1)
 	w233, err := b.out232(r0)
 	if err != nil {
 		return false, hostadapt.Returned("strings.capture_groups_all", err)
@@ -4329,7 +4329,7 @@ func (b *bound) fn231Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 func (b *bound) fn234Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("String.capitalize", &err)
 	a0 := string(s.S[0])
-	r0 := stdstrings.FFICapitalize(a0)
+	r0 := stdstrings.HostCapitalize(a0)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -4342,7 +4342,7 @@ func (b *bound) fn235Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	if err != nil {
 		return false, hostadapt.Param("String.capitalize_in", 1, "String.capitalize_in", "locale", err)
 	}
-	r0 := stdstrings.FFICapitalizeIn(a0, a1)
+	r0 := stdstrings.HostCapitalizeIn(a0, a1)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -4351,7 +4351,7 @@ func (b *bound) fn235Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 func (b *bound) fn236Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("String.fold_case", &err)
 	a0 := string(s.S[0])
-	r0 := stdstrings.FFIFoldCase(a0)
+	r0 := stdstrings.HostFoldCase(a0)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -4400,7 +4400,7 @@ func (b *bound) fn241Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	if err != nil {
 		return false, hostadapt.Param("String.lowercase_in", 1, "String.lowercase_in", "locale", err)
 	}
-	r0 := stdstrings.FFILowercaseIn(a0, a1)
+	r0 := stdstrings.HostLowercaseIn(a0, a1)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -4413,7 +4413,7 @@ func (b *bound) fn242Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	if err != nil {
 		return false, hostadapt.Param("String.uppercase_in", 1, "String.uppercase_in", "locale", err)
 	}
-	r0 := stdstrings.FFIUppercaseIn(a0, a1)
+	r0 := stdstrings.HostUppercaseIn(a0, a1)
 	s.S[0] = string(r0)
 	return true, nil
 }
@@ -4437,7 +4437,7 @@ func (b *bound) fn243Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	if err != nil {
 		return false, hostadapt.Param("strings.join_list_raw", 3, "strings.join_list_raw", "width", err)
 	}
-	r0 := stdformat.FFIJoinList(fr, a0, a1, a2, a3)
+	r0 := stdformat.HostJoinList(fr, a0, a1, a2, a3)
 	s.S[0] = string(r0)
 	return true, nil
 }

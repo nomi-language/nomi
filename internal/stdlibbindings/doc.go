@@ -5,7 +5,7 @@
 // here. The table holds two lists.
 //
 //   - Funcs: the stdlib modules whose implementation is Go (std/calendar,
-//     std/locale, std/plural, std/random and std/regex), in their FFI-shaped
+//     std/locale, std/plural, std/random and std/regex), in their host-shaped
 //     surface, std/currency's code checks and std/money/format's money
 //     formatting, plus std/strings' `capture_groups` and
 //     `capture_groups_all`, behind `String.captures`, which take a `Regex`
@@ -241,12 +241,12 @@
 // internal/hostpair's symbolsource_test.go checks each:
 //
 //   - Pairing by signature against the adapter package is not a function:
-//     about half of its FFI-shaped exports share a signature with another,
+//     about half of its host-shaped exports share a signature with another,
 //     and nine `func(d DateTime, n int64) DateTime` adders are
 //     indistinguishable.
 //   - Computing the Go name from the Nomi name misses about a third of the
 //     rows, and the exceptions are not typos: `random.os_state` is
-//     `FFIFromOS`, `Regex.compile` drops its receiver, and every `_raw` or
+//     `HostFromOS`, `Regex.compile` drops its receiver, and every `_raw` or
 //     `_state` row drops its suffix.
 //
 // It holds function values rather than names, for this reason. A pair of

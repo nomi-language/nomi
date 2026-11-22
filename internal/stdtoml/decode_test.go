@@ -45,7 +45,7 @@ func TestDecodeListsValuesInDocumentOrder(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			nodes, offset, _, _, message := FFIDecode(tc.text)
+			nodes, offset, _, _, message := HostDecode(tc.text)
 			if offset != -1 {
 				t.Fatalf("refused at %d: %s", offset, message)
 			}
@@ -69,7 +69,7 @@ func TestDecodeRefuses(t *testing.T) {
 		{"an offset std/calendar cannot hold", "o = 2026-01-01T00:00:00+20:00\n", 0, 1, 1, "o: the offset of 2026-01-01T00:00:00+20:00 is past ±18:00"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			nodes, offset, line, col, message := FFIDecode(tc.text)
+			nodes, offset, line, col, message := HostDecode(tc.text)
 			if nodes != nil || offset != tc.offset || line != tc.line || col != tc.col || message != tc.message {
 				t.Fatalf("got %q at %d (%d:%d) %q, want at %d (%d:%d) %q",
 					nodes, offset, line, col, message, tc.offset, tc.line, tc.col, tc.message)
@@ -83,7 +83,7 @@ func TestDecodeRefuses(t *testing.T) {
 func TestDecodeRefusesWhatALiteralRefuses(t *testing.T) {
 	for _, text := range []string{"title = ", "a = = 1", "[t]\n[t]\n", "x = 'é\n"} {
 		r := check([]string{text})
-		_, offset, _, _, message := FFIDecode(text)
+		_, offset, _, _, message := HostDecode(text)
 		if r == nil || int64(r.offset) != offset || r.message != message {
 			t.Errorf("%q: the literal refuses %+v and decode %d %q", text, r, offset, message)
 		}

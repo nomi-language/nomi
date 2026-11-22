@@ -459,9 +459,9 @@ func locate(statics []string, ps []place, at int) (int, int) {
 	return 0, 0
 }
 
-// FFICheck is std/toml's `check`: fragment -1 when the statics are a TOML
+// HostCheck is std/toml's `check`: fragment -1 when the statics are a TOML
 // literal, else the static, code point offset and message of the refusal.
-func FFICheck(statics []string) (fragment, offset int64, message string) {
+func HostCheck(statics []string) (fragment, offset int64, message string) {
 	r := check(statics)
 	if r == nil {
 		return -1, 0, ""
@@ -469,12 +469,12 @@ func FFICheck(statics []string) (fragment, offset int64, message string) {
 	return int64(r.fragment), int64(r.offset), r.message
 }
 
-// FFIBuild is std/toml's `build`: the statics with each slot's TOML between
+// HostBuild is std/toml's `build`: the statics with each slot's TOML between
 // them, written as a key where the slot stands for a key. slots holds each
 // slot's `Toml.Value` as std/toml's `Toml.Value.text` writes it, never text
 // a program wrote: a `String` is one basic string, which a key slot writes
 // as it is, and any other value is quoted as a key.
-func FFIBuild(statics, slots []string) string {
+func HostBuild(statics, slots []string) string {
 	// check accepted the statics before the program ran.
 	ps, _ := places(statics)
 	var b strings.Builder
@@ -482,7 +482,7 @@ func FFIBuild(statics, slots []string) string {
 		if i > 0 && i-1 < len(slots) {
 			v := slots[i-1]
 			if i-1 < len(ps) && ps[i-1] == placeKey && !isBasicString(v) {
-				v = FFIQuote(v)
+				v = HostQuote(v)
 			}
 			b.WriteString(v)
 		}
@@ -510,9 +510,9 @@ func isBasicString(text string) bool {
 	return false
 }
 
-// FFIQuote is text as a TOML basic string: `"` and `\` escaped, and every
+// HostQuote is text as a TOML basic string: `"` and `\` escaped, and every
 // control character written as an escape.
-func FFIQuote(text string) string {
+func HostQuote(text string) string {
 	var b strings.Builder
 	b.WriteByte('"')
 	for _, r := range text {
@@ -545,10 +545,10 @@ func FFIQuote(text string) string {
 	return b.String()
 }
 
-// FFIFloat is value as a TOML float: `inf`, `-inf` and `nan` for those, and
+// HostFloat is value as a TOML float: `inf`, `-inf` and `nan` for those, and
 // otherwise the shortest text that reads back as value, with a `.0` when it
 // would otherwise read as an integer.
-func FFIFloat(value float64) string {
+func HostFloat(value float64) string {
 	switch {
 	case math.IsNaN(value):
 		return "nan"
