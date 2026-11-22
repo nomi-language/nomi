@@ -557,9 +557,12 @@ json.nomi:Decimal.from_json	ran
 json.nomi:Decimal.to_json	ran
 json.nomi:Float.from_json	ran
 json.nomi:Float.to_json	ran
+json.nomi:FromJson.Options.equal	ran
 json.nomi:Instant.to_json	ran
 json.nomi:Int.from_json	ran
 json.nomi:Int.to_json	ran
+json.nomi:Json.Case.equal	ran
+json.nomi:Json.Case.to_string	ran
 json.nomi:Json.DecodeError.to_string	ran
 json.nomi:Json.Error.to_string	ran
 json.nomi:Json.ShapeError.to_string	ran
@@ -578,6 +581,7 @@ json.nomi:String.from_json	ran
 json.nomi:String.to_json	ran
 json.nomi:Time.from_json	ran
 json.nomi:Time.to_json	ran
+json.nomi:ToJson.Options.equal	ran
 json.nomi:object_of_fields	ran
 json.nomi:shape_error_prepend	ran
 json.nomi:shape_error_root	ran

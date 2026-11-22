@@ -2496,22 +2496,7 @@ func newStdGen(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAnal
 // (stdtests.go). It joins the program before its types are built, since a
 // case's block import of a listed module's type is bound then.
 func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAnalysis, cands []*stdCandidate, settled map[*stdCandidate]bool, onces []*stdOnce, earlier *stdlibIndex, in *programBuild) *gen {
-	g := &gen{dc: newDeclineCensus(DeclineHooks{}), nomiPath: path, pkg: pkg, // stdModule, so this gen can answer "which stdlib module am I". The
-		// module name is the caller's — buildStdlibIndex takes it from
-		// std.Load()'s keys — and a user gen never reaches this constructor, so
-		// a non-empty stdModule IS "this is the embedded stdlib module of that
-		// name". loadIter's declaresStdIter is the one reader. See native.go.
-		stdModule: module, fa: fa, // nodes, which every `g.nodes` reader in this package needs for a
-		// stdlib module too: declaresIterImpl (iter.go), declaresBoot
-		// (appfield.go), templateWall (generictype.go), the
-		// generic-impl template collection (genericimpl.go), collectHostTypes
-		// (hostpkg.go), declareOnces (once.go), typeParamNames and
-		// nestedTypeKeys (sigreason.go). Without it
-		// declaresIterImpl would answer "this module declares no `impl Iter`
-		// block" about std/iter.nomi, whose whole API is one.
-		// TestStdModuleView_PopulatesNodes and
-		// TestIterAnchor_DeclaringModuleIsItsOwnProtocol hold it.
-		nodes: nodes, funcs: map[string]*fnSig{}, types: map[string]*typeDef{}, ifaces: map[string]*ifaceDef{}, implsByIface: map[string]map[kind]*implDef{}, tids: map[kind]bool{}}
+	g := newStdGenShell(module, path, pkg, nodes, fa)
 	if earlier != nil {
 		g.stdUnitSyms = earlier.unitSyms
 	}
@@ -2535,6 +2520,36 @@ func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAn
 	// After bindStdSiblings, and on a field of its own, so a later rebind of
 	// the siblings cannot drop it. See stdonce.go's bindStdOnces.
 	g.bindStdOnces(onces)
+	return g
+}
+
+// newStdGenShell is a gen for one stdlib module with nothing declared: the
+// one construction newStdGenIn and newStdTypesGen share.
+func newStdGenShell(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAnalysis) *gen {
+	return &gen{dc: newDeclineCensus(DeclineHooks{}), nomiPath: path, pkg: pkg, // stdModule, so this gen can answer "which stdlib module am I". The
+		// module name is the caller's — buildStdlibIndex takes it from
+		// std.Load()'s keys — and a user gen never reaches this constructor, so
+		// a non-empty stdModule IS "this is the embedded stdlib module of that
+		// name". loadIter's declaresStdIter is the one reader. See native.go.
+		stdModule: module, fa: fa, // nodes, which every `g.nodes` reader in this package needs for a
+		// stdlib module too: declaresIterImpl (iter.go), declaresBoot
+		// (appfield.go), templateWall (generictype.go), the
+		// generic-impl template collection (genericimpl.go), collectHostTypes
+		// (hostpkg.go), declareOnces (once.go), typeParamNames and
+		// nestedTypeKeys (sigreason.go). Without it
+		// declaresIterImpl would answer "this module declares no `impl Iter`
+		// block" about std/iter.nomi, whose whole API is one.
+		// TestStdModuleView_PopulatesNodes and
+		// TestIterAnchor_DeclaringModuleIsItsOwnProtocol hold it.
+		nodes: nodes, funcs: map[string]*fnSig{}, types: map[string]*typeDef{}, ifaces: map[string]*ifaceDef{}, implsByIface: map[string]map[kind]*implDef{}, tids: map[kind]bool{}}
+}
+
+// newStdTypesGen is the gen that builds a std module's types for the process
+// (stdtypes.go): declared, and lowering nothing.
+func newStdTypesGen(module string, nodes []ast.Node, fa *analysis.FileAnalysis) *gen {
+	g := newStdGenShell(module, module+".nomi", "nomistdtypes/"+module, nodes, fa)
+	g.stdTypesBuild = true
+	g.loadPreludes()
 	return g
 }
 

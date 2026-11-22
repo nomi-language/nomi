@@ -175,6 +175,12 @@ type typeDef struct {
 	// opaque newtype (`rt.Duration`). typeDecl replays nothing for one. See
 	// opaque.go.
 	rtDeclared bool
+	// stdOrigin is the declaring module's analyzer origin (`std/json`) of a
+	// process-wide def stdtypes.go built from a type std declares in Nomi
+	// with no spec row, and empty for every other def. Such a def is the
+	// type's one def in the process: every gen that names the type holds
+	// it, as it holds an rtDeclared one.
+	stdOrigin string
 	// rtOpaque marks a def that is a LEAF this builder may not look inside: a
 	// blessed stdlib primitive whose Go type rt declares (`rt.Bytes`). See
 	// stdhost.go.
@@ -475,12 +481,17 @@ func (g *gen) declareTypeShells(nodes []ast.Node) {
 				refusal{construct: "duplicate type declaration", detail: name})
 			continue
 		}
-		d := g.adoptedStdDef(n)
+		d := g.adoptedStdDef(n, name)
 		if d == nil {
 			d = &typeDef{nomi: name, decl: n, line: n.LineNum(), isEnum: isEnum, isDistinct: isDistinct, // Optimistic: resolution has to resolve a field whose type is
 				// declared later in the file, and settleLowerable below retracts
 				// this for every declaration that turns out refused.
 				lowerable: true}
+			if g.stdTypesBuild {
+				// Marked before any field resolves, so a field naming it
+				// interns process-wide (stdtypes.go).
+				d.stdOrigin = g.fa.Origin
+			}
 			order = append(order, d)
 		}
 		g.types[name] = d
@@ -497,13 +508,22 @@ func (g *gen) declareTypeShells(nodes []ast.Node) {
 	g.typeOrder = order
 }
 
-// adoptedStdDef is the PROCESS-WIDE def a std declaration adopts instead of
-// a shell, or nil. Such a def stays out of the module's `typeOrder`: its
-// representation is fixed in rt, so there is nothing for resolution to
+// adoptedStdDef is the PROCESS-WIDE def a std declaration of name adopts
+// instead of a shell, or nil: a spec row's, or the one stdtypes.go built
+// from the declaration. Such a def stays out of the module's `typeOrder`:
+// its representation is fixed, so there is nothing for resolution to
 // resolve and nothing for settleLowerable to retract, and a per-gen shell
 // would give two gens two pointers for one Nomi type, which is the
 // identity a stdFunc's kinds are compared by.
-func (g *gen) adoptedStdDef(n ast.Node) *typeDef {
+func (g *gen) adoptedStdDef(n ast.Node, name string) *typeDef {
+	if d := g.adoptedSpecDef(n); d != nil {
+		return d
+	}
+	return g.adoptedStdTypeDef(name)
+}
+
+// adoptedSpecDef is adoptedStdDef's spec row, or nil.
+func (g *gen) adoptedSpecDef(n ast.Node) *typeDef {
 	switch t := n.(type) {
 	case *ast.TypeDef:
 		// A stdlib opaque newtype (opaque.go), or a nil-inner MARKER

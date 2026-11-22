@@ -392,6 +392,11 @@ func stdSpecTypeName(d *typeDef) (string, bool) {
 // stdStructSpecs, opaqueSpecs or stdHostSpecs, a prelude anchor, a std
 // generic struct instance), and false for any other def.
 func stdSpecOf(d *typeDef) (origin, nomi string, ok bool) {
+	if d.stdOrigin != "" {
+		// A type std declares in Nomi with no spec row, whose one def
+		// stdtypes.go built: named by its declaration's identity.
+		return d.stdOrigin, d.nomi, true
+	}
 	if i, ok := stdEnumDef(d); ok {
 		spec := stdEnumSpecs[i]
 		return spec.origin, spec.nomi, true

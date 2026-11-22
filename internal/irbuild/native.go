@@ -341,6 +341,9 @@ type gen struct {
 	// stdlib positions, as a shared std module's are, so a trap inside it is
 	// reported at the program's call (ownPos).
 	programStd bool
+	// stdTypesBuild is set on the gen that builds a std module's types for
+	// the process (stdtypes.go), which lowers no body.
+	stdTypesBuild bool
 	// stdCases is set on the gen that lowers a shared std module's own
 	// `//!` and `test` cases (stdtests.go): those are a program, which holds
 	// std interfaces as values through its own defs (stdProgBuilds), though

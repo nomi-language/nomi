@@ -924,10 +924,18 @@ func (bl *irScalarBuilder) fieldDefault(at ast.Node, d *typeDef, f *fieldDef) (i
 	if f.deflt == nil || f.stdDeflt != nil {
 		return ir.NoTemp, false
 	}
-	if d.foreign != "" {
+	if bl.defaultElsewhere(d) {
 		return bl.foreignFieldDefault(at, d, "", f.nomi, f.k)
 	}
 	return bl.declDefault(f.deflt, f.k)
+}
+
+// defaultElsewhere reports whether d's field defaults are another file's
+// source, which only that file's gen lowers: a mirror's, or a std type's
+// process-wide def outside its own module (stdtypes.go), which has no
+// declaring gen in the program and so no accessor.
+func (bl *irScalarBuilder) defaultElsewhere(d *typeDef) bool {
+	return d.foreign != "" || (d.stdOrigin != "" && bl.g.srcFA().Origin != d.stdOrigin)
 }
 
 // declDefault lowers a declared default expression with the local scopes

@@ -183,6 +183,20 @@
 // family's kinds are held to its Go types by reflection
 // (TestStdStructGoWidthMatchesTheDeclaredField and its siblings).
 //
+// A struct, enum or distinct type a shared std module declares in Nomi with
+// no row has one process-wide def too, built from its declaration by the
+// code that builds a program file's (stdtypes.go): a gen of the module's own
+// runs buildTypes over the module's nodes once per process, and admits each
+// def that lowers and holds only package-neutral kinds. The module's shared
+// gen adopts those defs (`adoptedStdDef`) as it adopts a row's, and every
+// gen's projection answers them by the declaration the checker's (origin,
+// name) names (`localNamed`, `stdDeclaredDef`), so `Json.Case` is one
+// pointer in std/json's signatures and in every program, spelled
+// `json.Json.Case` at run time (stdSpecOf). A generic declaration and a
+// type that holds an interface value have none, and a literal outside its
+// module that omits a defaulted field of one declines, since the default is
+// std's source (fieldDefault).
+//
 // # What a name names
 //
 // What an identifier the builder lowers names is the checker's reference
@@ -1636,8 +1650,8 @@
 // default; `stdTypeExprType`; `onceSymbolType` for an unannotated `once`),
 // so a std signature and a program's are read the same way. A position the
 // projection refuses (a type a program-std module declares, `Iter<T>`, a
-// std interface with no rt table held as a value, a std type with no
-// process-wide def) refuses the function as a shared one;
+// std interface with no rt table held as a value, a std type whose def
+// holds one) refuses the function as a shared one;
 // TestStdSignaturePositionsProject holds every position to a record and
 // counts those refusals by class. A
 // parameter's kind is its annotation's, its pattern's record, or its
@@ -1656,8 +1670,10 @@
 // mirrored from the declaring gen's def (`siblingOwner`, and
 // `siblingIfaceOwner` for an interface). `nominalDef` adds a std type's def
 // from its projection, and `typeDeclDef` answers the declaration a
-// checker's symbol names. project's arms for a program's types read them
-// (`localNamed`, `solvedIface`). A gen's def of a declaration is filed by
+// checker's symbol names. project's arms for a declared type read them
+// (`localNamed`, `solvedIface`), and for a type no program file declares
+// that a shared std module declares in Nomi, the process's def
+// (`stdDeclaredDef`; "Std spec rows"). A gen's def of a declaration is filed by
 // its node where its shell is made (`defsByDecl`, `ifacesByDecl`: every type
 // and interface the gen declares, block-local ones included, and no mirror;
 // `templatesByDecl`: each module-level generic declaration's template) and

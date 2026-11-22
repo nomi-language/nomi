@@ -477,7 +477,8 @@ func stdNamedRecv(k kind) (string, bool) {
 		return "", false
 	}
 	d := k.def
-	if !d.rtDeclared || d.decl != nil || d.genStructOf != nil || d.genHostOf != nil || d.preludeOf != nil ||
+	processWide := (d.rtDeclared && d.decl == nil) || d.stdOrigin != ""
+	if !processWide || d.genStructOf != nil || d.genHostOf != nil || d.preludeOf != nil ||
 		d.genericOf != nil || d.foreign != "" {
 		return "", false
 	}
