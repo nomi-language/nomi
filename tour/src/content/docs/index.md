@@ -55,12 +55,16 @@ Delete the `None` line, and Nomi won't run the program. It says:
 > non-exhaustive case on Maybe: missing None. Add an arm for each missing
 > variant, or a `_` arm.
 
+The `//!` line above `age_of` is a test attached to it, and the last lines
+of the output are its report.
+
 You can edit most examples on this site. Change one and it runs in your
 browser.
 
 </div>
 
 ```nomi-run
+//! assert age_of("Bo") == "Bo is 7"
 fn age_of(name: String) -> String
     ages = {"Ada" => 36, "Bo" => 7}
 
@@ -76,8 +80,10 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 11: age_of("Ada") = "Ada is 36"
-dbg line 12: age_of("Cy") = "no age for Cy"
+dbg line 12: age_of("Ada") = "Ada is 36"
+dbg line 13: age_of("Cy") = "no age for Cy"
+ok age_of //! test line 1
+test result: ok. 1 passed, 0 failed
 -->
 
 </div>
@@ -106,7 +112,7 @@ and runs on its own virtual machine.
 </div>
 <div class="nomi-home-feature">
 <h3>Tests beside the code</h3>
-<p><code>test</code> blocks are ordinary Nomi, next to what they test, and <code>nomi test</code> runs them.</p>
+<p>An <a href="/testing/#attached-tests">attached test</a> is a <code>//!</code> line above the function it checks, like the one in the example above. Longer tests go in <code>test</code> blocks in the same file, and <code>nomi test</code> runs both.</p>
 </div>
 <div class="nomi-home-feature">
 <h3>A web service out of the box</h3>
