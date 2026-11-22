@@ -25,7 +25,7 @@ const (
 	// maxLookupTableReads is how many places read one of lookupTables by a
 	// name: the generic templates, owner blocks, prelude anchors and block
 	// imports, and the maps of a body's type scope.
-	maxLookupTableReads = 24
+	maxLookupTableReads = 18
 	// maxUncheckedSynthesizedBodies is how many sites lower code the
 	// checker never checked (calls of markUnchecked): madeIdent, which
 	// every identifier the builder writes goes through.

@@ -38,41 +38,26 @@ import (
 // # A type ALIAS is transparent and gets no def
 //
 // `typealias Count Int` introduces no type: `Count` IS `Int`, in both
-// directions, with no conversion. So an alias is recorded as a name-to-KIND
-// binding rather than a `*typeDef`, and an annotation that spells it has the
-// target's type in the checker's record. A `type UserId Int` — a distinct — is the opposite and
-// takes an ordinary def: it converts each way, which is exactly what separates
-// the two in the fixture.
+// directions, with no conversion. So the builder holds nothing for an
+// alias: an annotation that spells it has the target's type in the
+// checker's record. A `type UserId Int` — a distinct — is the opposite and
+// takes an ordinary def: it converts each way, which is exactly what
+// separates the two in the fixture.
 
 // blockTypeDecls is the type declarations written directly in one block.
 type blockTypeDecls struct {
-	// defs are the struct/enum/distinct declarations, by the name they
-	// introduce. Two declarations of one name in ONE block is a front-end
-	// error, so this map cannot lose a declaration to a collision.
-	defs map[string]*typeDef
-	// defOrder is the same defs in source order. Resolution walks this rather
-	// than the map: a struct field may name a sibling declared beside it, and
-	// map iteration order would make the output a function of the hash seed.
-	// Two builds in ONE process cannot catch that, because a randomized order
-	// agrees with itself there.
+	// defOrder is the struct, enum and distinct declarations' defs, in
+	// source order: a struct field may name a sibling declared beside it,
+	// and an order that came from a map would make the output a function of
+	// the hash seed.
 	defOrder []*typeDef
-	// aliases are the `typealias` declarations, by name, and aliasOrder the
-	// same in source order. Separate from defs because an alias introduces no
-	// type — see the file comment.
-	aliases    map[string]kind
-	aliasOrder []*ast.TypeAlias
-	// templates are the generic struct and enum declarations, by name. Each
-	// also has a shell in defs, as a module-level generic has one in
-	// gen.types, so a bare mention of the name reports `generic type`.
-	templates map[string]*genericTemplate
-	// imports are the `import` statements at the top of the block, and
-	// imported the def of each type they bind, by the name it is bound
-	// under (bindBlockImports): the declaration the checker resolved the
-	// import to, so the name resolves to it for the rest of the block, as it
-	// does for the checker (blockImportTypes). Apart from defs because the
-	// block does not declare them: an imported std type is not a user type.
-	imports  []*ast.ImportStmt
-	imported map[string]*typeDef
+	// templates are the generic struct and enum declarations' templates, by
+	// declaration. Each also has a def in defOrder, as a module-level
+	// generic has one in gen.types, so a bare mention reports `generic
+	// type`.
+	templates map[ast.Node]*genericTemplate
+	// imports are the `import` statements at the top of the block.
+	imports []*ast.ImportStmt
 	// importedIfaces is the def of each monomorphic interface the imports
 	// bind, by the name it is bound under (bindBlockImports): a sibling
 	// file's mirror, a std interface's shared def, or a std interface's
@@ -148,12 +133,6 @@ func (g *gen) declareBlockTypes(b *ast.Block, order *[]*typeDef) {
 			name, isEnum = t.Name, true
 		case *ast.TypeDef:
 			name, isDistinct = t.Name, true
-		case *ast.TypeAlias:
-			if scope == nil {
-				scope = newBlockTypeDecls()
-			}
-			scope.aliasOrder = append(scope.aliasOrder, t)
-			continue
 		case *ast.ImportStmt:
 			if scope == nil {
 				scope = newBlockTypeDecls()
@@ -166,19 +145,10 @@ func (g *gen) declareBlockTypes(b *ast.Block, order *[]*typeDef) {
 		if scope == nil {
 			scope = newBlockTypeDecls()
 		}
-		if _, dup := scope.defs[name]; dup {
-			// Two declarations of one name in one block is a front-end error.
-			// Refuse rather than let the second shell win silently, exactly as
-			// buildTypes does for the module scope.
-			scope.defs[name].refusals = append(scope.defs[name].refusals,
-				refusal{construct: "duplicate type declaration", detail: name})
-			continue
-		}
 		d := &typeDef{nomi: name, decl: stmt, line: stmt.LineNum(), isEnum: isEnum, isDistinct: isDistinct, // Optimistic for the reason buildTypes states: resolution has to
 			// resolve a field naming a type declared later in the same block,
 			// and settleLowerable retracts this for whatever turns out refused.
 			lowerable: true}
-		scope.defs[name] = d
 		g.fileDef(stmt, d)
 		scope.defOrder = append(scope.defOrder, d)
 		*order = append(*order, d)
@@ -188,7 +158,7 @@ func (g *gen) declareBlockTypes(b *ast.Block, order *[]*typeDef) {
 			// block-local type.
 			tpl := g.newGenericTemplate(stmt, name, tps, g.blockLocalDebug(stmt))
 			tpl.scope = scope
-			scope.templates[name] = tpl
+			scope.templates[stmt] = tpl
 		}
 	}
 	if scope == nil {
@@ -200,11 +170,8 @@ func (g *gen) declareBlockTypes(b *ast.Block, order *[]*typeDef) {
 
 func newBlockTypeDecls() *blockTypeDecls {
 	return &blockTypeDecls{
-		defs:           map[string]*typeDef{},
-		imported:       map[string]*typeDef{},
 		importedIfaces: map[string]*ifaceDef{},
-		aliases:        map[string]kind{},
-		templates:      map[string]*genericTemplate{},
+		templates:      map[ast.Node]*genericTemplate{},
 	}
 }
 
@@ -322,12 +289,7 @@ func (g *gen) resolveBlockTypeDecls() {
 // resolveBlockScope resolves one block's declarations with its overlay active.
 func (g *gen) resolveBlockScope(scope *blockTypeDecls) {
 	defer g.enterTypeScope(scope)()
-	// Imported types first: a declaration or an alias may name one.
 	g.bindBlockImports(scope)
-	// Aliases first: a struct field may be annotated with one.
-	for _, a := range scope.aliasOrder {
-		scope.aliases[a.Name] = g.aliasTarget(a)
-	}
 	for _, d := range scope.orderedDefs() {
 		switch t := d.decl.(type) {
 		case *ast.StructDef:
@@ -340,13 +302,12 @@ func (g *gen) resolveBlockScope(scope *blockTypeDecls) {
 	}
 }
 
-// bindBlockImports puts each monomorphic struct, enum, distinct type or
-// interface the block's imports bind into the block's overlay under the name
-// the import binds, as the def of the declaration the checker resolved it to:
-// another file's type or interface by its mirror, a std type by the def its
-// analyzer type projects to, a std interface by its shared def or program
-// def (importedIfaceDef). A generic type or interface is left to the
-// name-keyed lookups, and testImport declines an import that rebinds one.
+// bindBlockImports puts each monomorphic interface the block's imports bind
+// into the block's overlay under the name the import binds, as the def of
+// the declaration the checker resolved it to: another file's interface by
+// its mirror, a std interface by its shared def or program def
+// (importedIfaceDef). A generic interface is left to the name-keyed
+// lookups, and testImport declines an import that rebinds one.
 func (g *gen) bindBlockImports(scope *blockTypeDecls) {
 	if len(scope.imports) == 0 || g.fa == nil {
 		return
@@ -366,10 +327,7 @@ func (g *gen) bindBlockImports(scope *blockTypeDecls) {
 		}
 		slices.Sort(names)
 		for _, name := range names {
-			sym := resolveSymbol(bound.Symbols[name])
-			if d := g.importedTypeDef(sym); d != nil {
-				scope.imported[name] = d
-			} else if d := g.importedIfaceDef(sym); d != nil {
+			if d := g.importedIfaceDef(resolveSymbol(bound.Symbols[name])); d != nil {
 				scope.importedIfaces[name] = d
 			}
 		}
@@ -460,21 +418,6 @@ func (g *gen) blockImportedIface(name string) (*ifaceDef, bool) {
 		}
 	}
 	return nil, false
-}
-
-// aliasTarget is the kind a `typealias` names, or kindInvalid.
-//
-// An alias is transparent, so this is the ONE fact it contributes and there is
-// no def to build. A target the builder has no representation for makes the
-// alias unusable: a use of the name declines where it is written, so nothing
-// is reported here.
-func (g *gen) aliasTarget(t *ast.TypeAlias) kind {
-	if t == nil || t.TargetTypeExpr == nil || len(t.Bounds) > 0 {
-		// A BOUND alias (`typealias Num Add and Multiply`) names a conjunction
-		// of interfaces rather than a type, so there is no kind to bind.
-		return kindInvalid
-	}
-	return g.typeOf(t.TargetTypeExpr)
 }
 
 // typeScopeActive reports whether scope's declarations are visible now.
@@ -576,7 +519,7 @@ func (g *gen) indexBlockLocals() {
 			case *analysis.EnumType:
 				params = t.TypeParamDefs
 			}
-			if tpl := scope.templates[d.nomi]; tpl != nil && len(params) != 0 {
+			if tpl := scope.templates[d.decl]; tpl != nil && len(params) != 0 {
 				g.blockLocalTemplates[params[0]] = tpl
 			}
 		}
