@@ -119,6 +119,23 @@ func TestReplVM_ALaterDeriveReplacesTheTypesImpl(t *testing.T) {
 			"True\nFalse\nSome(1)\nSome(2)\n\"{\\\"x\\\":1}\"\n\"{\\\"x\\\":2}\"\nOk(R{x: 3})\n[Penny, Nickel]\n")
 }
 
+// A rendering an earlier input compiled while a type's Debug was its shape
+// renders through the Debug impl a later input writes for the type, and
+// through the derive that replaces it, wherever the value sits: alone, in
+// a List, as another struct's field, in a Maybe, and under a `dbg`.
+func TestReplVM_ALaterDebugImplReachesEarlierRenderings(t *testing.T) {
+	replExpect(t, "struct R\n  x: Int\nend\nstruct S\n  r: R\nend\n"+
+		"fn show(r: R) -> String\n  Debug.inspect(r)\nend\n"+
+		"fn parts(rs: List<R>, s: S, m: Maybe<R>) -> String\n  \"${Debug.inspect(rs)} ${Debug.inspect(s)} ${Debug.inspect(m)}\"\nend\n"+
+		"fn traced(r: R) -> R\n  dbg r\nend\n"+
+		"show(R{x: 1})\n"+
+		"impl Debug for R\n  fn inspect(r: R) -> String\n    \"custom ${r.x}\"\n  end\nend\n"+
+		"show(R{x: 2})\nparts([R{x: 3}], S{r: R{x: 4}}, Some(R{x: 5}))\n_ = traced(R{x: 6})\n"+
+		"derive Debug for R\nshow(R{x: 7})\nparts([R{x: 8}], S{r: R{x: 9}}, Some(R{x: 10}))\n",
+		"\"R{x: 1}\"\n\"custom 2\"\n\"[custom 3] S{r: custom 4} Some(custom 5)\"\ndbg line 4: r = custom 6\n"+
+			"\"R{x: 7}\"\n\"[R{x: 8}] S{r: R{x: 9}} Some(R{x: 10})\"\n")
+}
+
 // An undefined name's hint offers every name the session has in scope, not
 // only the ones the input's file imports: a value, a function, a once and a
 // type of earlier inputs.
