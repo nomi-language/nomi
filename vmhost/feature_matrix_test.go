@@ -1599,7 +1599,8 @@ func mxHasWrap(c mxCell, name string) bool {
 
 // mxJsonable reports whether the checker admits a field of type typ in a
 // struct deriving ToJson and FromJson: std's scalars and containers of
-// them, a Map keyed by String, and an anonymous struct of them. A tuple
+// them, a Result of them, a Map keyed by String, and an anonymous struct
+// of them. A tuple
 // implements neither (spec §12 *Tuples, anonymous structs and functions*),
 // and std's impls are for Map<String, V> alone.
 func mxJsonable(typ string) bool {
@@ -1615,7 +1616,7 @@ func mxJsonable(typ string) bool {
 	t = strings.ReplaceAll(t, "Map<String, ", "Map<")
 	for _, id := range mxIdent.FindAllString(t, -1) {
 		switch id {
-		case "Int", "Float", "Decimal", "String", "Bool", "List", "Vector", "Set", "Map", "Maybe", "and",
+		case "Int", "Float", "Decimal", "String", "Bool", "List", "Vector", "Set", "Map", "Maybe", "Result", "and",
 			// The prelude's subtypes are their bases' values.
 			"NonNegativeInt", "NonZeroInt", "PositiveInt":
 		default:
