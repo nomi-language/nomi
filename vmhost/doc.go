@@ -161,18 +161,20 @@
 // only its tests reach. A dependency's public functions are not roots:
 // its calls count where the program reaches them. A public generic
 // function is a root through its abstract body as well as its instances
-// (irbuild.Result.Abstract): the body with its type parameter held as its
-// bound's interface, lowered only for this walk into modules nothing runs,
-// so a use of the bound, a dispatch or, where no value of the type selects
+// (irbuild.Result.Abstract): the body with each type parameter held as its
+// bounds' interface, lowered only for this walk into modules nothing runs,
+// so a use of a bound, a dispatch or, where no value of the type selects
 // the implementation, a call through the bound (ir.NewBoundCall), reaches
-// every implementation the program retains and the answer holds for every
-// type a caller gives it. One with
-// no such body, which only a bound-free function's instance answers for,
-// is an effects-not-determined error under [effects.self] at its name
+// every implementation the program retains, a generic function it calls at
+// its type parameters is read the same way, and the answer holds for every
+// type a caller gives it. The functions of an impl block over a generic
+// type, and each generic function of a block, are roots the same way. One whose abstract body does not lower is an
+// effects-not-determined error under [effects.self] at its name
 // (undeterminedDiagnostics), which `nomi effects` prints too
 // (Reach.Undetermined). A relinked program (filerecord.go) and a lowering
-// of one file build no abstract bodies, so only a whole load answers a
-// generic function nothing instantiates. Run holds main,
+// of one file build no abstract bodies, so a program whose [effects.self]
+// holds generic code of its own is never relinked: a whole load answers
+// it after every edit. Run holds main,
 // the boot and the exports, and a build's pruning, a test's reach and
 // the target check keep their own roots (reachRoots).
 //
@@ -245,10 +247,10 @@
 // its `once` values a read of, and by what name, by the same walk started
 // from each function and `once` initializer the module's lowering holds
 // (vm.StdEffectCrossings), each generic function's
-// instance at Infallible (irbuild.StdTemplateInstances), and each `host
-// fn`'s crossing, and which functions the walk answers for at all: the
-// stdlib reference marks them. A generic function whose instance at
-// Infallible declines, or of a module lowered with each program, is
+// abstract body (irbuild.StdAbstractBodies, or for a module lowered with
+// each program the program's own, Result.Abstract), and each `host fn`'s
+// crossing, and which functions the walk answers for at all: the stdlib
+// reference marks them. A generic function whose abstract body declines is
 // answered only when the module's tests instantiate it.
 //
 // What the list does not confine is in WithEffects' doc: the files

@@ -837,16 +837,18 @@ That analysis has no answer for the functions below, so the reference gives them
 | Module | Not determined |
 |---|---|
 | `std::actors` | `Actor.call`, `Actor.cast`, `Actor.inspect`, `Actor.start`, `Actor.stop`, `Reply.inspect`, `Reply.send` |
-| `std::iter` | `Iter.chunk_by`, `Iter.chunks`, `Iter.cycle`, `Iter.drop`, `Iter.drop_while`, `Iter.filter`, `Iter.flat_map`, `Iter.from`, `Iter.map`, `Iter.take`, `Iter.take_while`, `Iter.with_index`, `Iter.zip` |
-| `std::json` | `FromJson.Options.equal`, `FromJson.Options.inspect`, `Json.Case.equal`, `Json.Case.inspect`, `Json.Case.to_string`, `ToJson.Options.equal`, `ToJson.Options.inspect`, `json.decode_defaulted_field`, `json.decode_field` |
-| `std::lists` | `List.equal` |
-| `std::maps` | `Map.equal`, `Map.keys`, `Map.values` |
-| `std::ranges` | `Range.each_while` |
+| `std::iter` | `Iter.chunk_by`, `Iter.chunks`, `Iter.concat`, `Iter.cycle`, `Iter.drop`, `Iter.drop_while`, `Iter.filter`, `Iter.flat_map`, `Iter.from`, `Iter.iterate`, `Iter.map`, `Iter.repeat`, `Iter.take`, `Iter.take_while`, `Iter.with_index`, `Iter.zip` |
+| `std::json` | `FromJson.Options.equal`, `FromJson.Options.inspect`, `Json.Case.equal`, `Json.Case.inspect`, `Json.Case.to_string`, `ToJson.Options.equal`, `ToJson.Options.inspect` |
+| `std::lists` | `List.equal`, `List.hash` |
+| `std::maps` | `Map.equal`, `Map.hash` |
+| `std::maybe` | `Maybe.hash` |
+| `std::ranges` | `Range.contains`, `Range.each_while`, `Range.known_count`, `Range.start`, `Range.step_by` |
+| `std::results` | `Result.hash` |
 | `std::sessions` | `Session.add_flash`, `Session.renew` |
-| `std::sets` | `Set.contains`, `Set.each_while`, `Set.equal`, `Set.insert`, `Set.remove`, `Set.size`, `Set.union` |
+| `std::sets` | `Set.contains`, `Set.each_while`, `Set.equal`, `Set.hash`, `Set.insert`, `Set.remove`, `Set.size`, `Set.union` |
 | `std::sql` | `Conn.release` |
 | `std::testing` | `Clock.inspect` |
-| `std::vectors` | `Vector.equal` |
+| `std::vectors` | `Vector.equal`, `Vector.hash` |
 
 #### How a call is named
 
@@ -879,7 +881,7 @@ In `reports`, `write_daily(dir: Dir)` writes with `Dir.write_text(dir, "daily.cs
 
 #### When it is checked
 
-`nomi check` holds `main`, the boot, the exported functions and the project's public functions to each table's `std`, and the test cases to it with `std_in_tests`. A public function is one another module can call: a `pub fn` at the top of a file or in an inherent `impl`, outside an `internal/` directory and a test file, and each function of an interface's `impl` for a `pub` type that is not `opaque`, since another module can build a value of it. The check also counts the `impl` bodies of each type a value of which a public function's code makes, since the value can leave through the function. So a library with no `main` is held to its `[effects.self]` by everything it publishes, and `std_in_tests` holds what only its tests reach. A public function `main` reaches is reported reached from `main`. A public generic function runs at whatever types its callers give it, so one of a single bounded type parameter is read with that parameter held as its bound's interface: a call through the bound counts every implementation the program has, as a call through an interface value does, whether or not anything instantiates the function. That holds for a function of the bound that takes no value of the type (`T.from_sql(v)`) too. A bound-free generic function is read from a call that instantiates it, a test's included, since nothing it does depends on its type. Under `[effects.self]`, any other public generic function is an error at its name (`effects-not-determined`), and so is one whose body does not lower that way: the list cannot hold what it does at types no call gives it. A dependency's public functions are not roots: `[effects.deps]` holds a dependency's code where the program reaches it, so a library function the program never calls never refuses it. `nomi effects`, the editor and `nomi mcp` read the same roots. `nomi run` holds `main`, the boot and the exported functions, `nomi test` the cases it runs, and `nomi build` what the build keeps. Each refuses before the program does anything, prints the diagnostics and exits 1. They print one diagnostic per name and list: the first call in source order, with its chain and fix, and a help line `and 14 more calls have the effect std::io; --all-calls lists them` for the rest. `--all-calls` on those four commands prints every call, and `--format json` and the editor always give every call. The artifact cache keeps no program its lists refuse, and an edit to `nomi.toml` is a change like any other. The editor shows each diagnostic at its call and rechecks when `nomi.toml` changes, as you type in it or when it is saved.
+`nomi check` holds `main`, the boot, the exported functions and the project's public functions to each table's `std`, and the test cases to it with `std_in_tests`. A public function is one another module can call: a `pub fn` at the top of a file or in an inherent `impl`, outside an `internal/` directory and a test file, and each function of an interface's `impl` for a `pub` type that is not `opaque`, since another module can build a value of it. The check also counts the `impl` bodies of each type a value of which a public function's code makes, since the value can leave through the function. So a library with no `main` is held to its `[effects.self]` by everything it publishes, and `std_in_tests` holds what only its tests reach. A public function `main` reaches is reported reached from `main`. A public generic function runs at whatever types its callers give it, so it is read with each type parameter held as its bounds, whether or not anything instantiates the function: a call through a bound counts every implementation the program has, as a call through an interface value does, and that holds for a function of the bound that takes no value of the type (`T.from_sql(v)`) too. A type parameter with no bound is held as any value. A generic function it calls at its type parameters, or at a type made of them (`Maybe<T>`), is read the same way, and so is each function of an `impl` block over a generic type and each generic function of any `impl` block. A use of `Comparable`, `Debug` or `Display` through a bound counts every implementation in the program, whatever file declares it; a derived or built-in one acts on nothing. Under `[effects.self]`, a public generic function whose body the compiler cannot yet read that way is an error at its name (`effects-not-determined`), with the reason as its help: the list cannot hold what it does at types no call gives it. A dependency's public functions are not roots: `[effects.deps]` holds a dependency's code where the program reaches it, so a library function the program never calls never refuses it. `nomi effects`, the editor and `nomi mcp` read the same roots. `nomi run` holds `main`, the boot and the exported functions, `nomi test` the cases it runs, and `nomi build` what the build keeps. Each refuses before the program does anything, prints the diagnostics and exits 1. They print one diagnostic per name and list: the first call in source order, with its chain and fix, and a help line `and 14 more calls have the effect std::io; --all-calls lists them` for the rest. `--all-calls` on those four commands prints every call, and `--format json` and the editor always give every call. The artifact cache keeps no program its lists refuse, and an edit to `nomi.toml` is a change like any other. The editor shows each diagnostic at its call and rechecks when `nomi.toml` changes, as you type in it or when it is saved.
 
 #### Why a call counts though it may never run
 
@@ -2627,9 +2629,9 @@ function the program holds, not only those `main`, an export or a test
 reaches, so a function you have just written and nothing calls yet shows
 its effects too; its calls are held to the tables outside tests, and none
 of them is an error, since nothing runs it. A generic function that no
-call instantiates has a line when it is public and the check reads its
-body at its bound's interface; any other has no line yet, and neither
-does a body the compiler cannot lower yet. The editors on nomi-lang.org show the same lines, from
+call instantiates, and a function of an `impl` block over a generic type,
+has its line from its body read for every type, as the check reads it,
+private or not; a body the compiler cannot lower yet has none. The editors on nomi-lang.org show the same lines, from
 a lowering of the block's program.
 
 **Marks.** Bold marks a call the compiler cannot show is pure: running

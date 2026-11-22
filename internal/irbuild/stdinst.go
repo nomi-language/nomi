@@ -222,7 +222,7 @@ func (s *stdInstances) defaultAccessor(f *stdFunc, tps []string, args []kind, ty
 // instantiateAt is instantiate for f's body (slot -1) or defaultAccessor
 // for its parameter slot's default.
 func (s *stdInstances) instantiateAt(f *stdFunc, tps []string, args []kind, types []analysis.Type, slot int, caller *gen) (*stdInst, string) {
-	key := stdInstKey(f.decl, args)
+	key := openInstKey(s.dc, stdInstKey(f.decl, args), types)
 	if slot >= 0 {
 		key += "\x00default " + strconv.Itoa(slot)
 	}

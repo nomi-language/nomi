@@ -179,6 +179,20 @@ func (g *gen) project(t analysis.Type) kind {
 		if g == nil {
 			return kindInvalid
 		}
+		// A type parameter an abstract body leaves open is held as its
+		// bounds (abstract.go), told by its identity, which no frame's
+		// name can shadow.
+		if open, isOpen := g.dc.openType(ty); isOpen {
+			// This gen's kind of its bounds, or where this gen's view names
+			// no bound (a std module's that does not import it), the kind
+			// where it was opened, which for a std interface is the same
+			// in every gen.
+			// kindInvalid: sentinel — no kind of the bounds here falls to the opener's.
+			if k := g.abstractHeldKind(open); k != kindInvalid {
+				return k
+			}
+			return g.dc.open[open]
+		}
 		if k, bound := g.genericSubstKind(ty.Name_); bound {
 			return k
 		}

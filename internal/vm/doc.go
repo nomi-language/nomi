@@ -453,7 +453,10 @@
 // test cases or exports, with their boots. It follows calls, every
 // retained impl of a dispatched method and of a bound call's (an abstract
 // body's call through a type parameter's bound, which the compiler compiles
-// to a failure, since no machine runs one), function values, once
+// to a failure, since no machine runs one; it reaches the implementations
+// every symbol of the function's name records, since a std interface of
+// irbuild's fixed table records each file's under a symbol of its own:
+// boundImpls), function values, once
 // initializers and the bodies the machine's tables run. An effects walk
 // may also take late roots (ReachedEffects' late, vmhost's public
 // functions of a project): each one nothing reached, once the others are

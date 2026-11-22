@@ -73,8 +73,7 @@ const (
 	irFromImpl
 )
 
-// irFuncSigOf is `funcDecl`'s producer, and abstractDecl's for a bounded
-// generic's abstract body (abstract.go).
+// irFuncSigOf is `funcDecl`'s producer.
 func irFuncSigOf(fd *ast.FuncDef, sig *fnSig) irFuncSig {
 	return irFuncSig{result: sig.result, decl: sig.decl, name: fd.Name, origin: irFromModule}
 }

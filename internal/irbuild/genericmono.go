@@ -276,7 +276,7 @@ func calleeRefPos(callee ast.Node) (int, int) {
 // resolveMonoInstance owns interning and signature resolution. Reporting is
 // separate so a retained attempt can decline without duplicating a refusal.
 func (g *gen) resolveMonoInstance(tpl *monoTemplate, args []kind, types []analysis.Type, name string) (*monoInst, string, string) {
-	key := monoInstKey(tpl, args)
+	key := openInstKey(g.dc, monoInstKey(tpl, args), types)
 	if got, found := g.monoInsts[key]; found {
 		return got, "", ""
 	}

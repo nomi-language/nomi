@@ -263,6 +263,17 @@ func (bl *irScalarBuilder) debugRender(at ast.Node, site ir.CallSite, src ir.Tem
 	pos := bl.g.irNodePos(at)
 	call, _ := at.(*ast.Call)
 	by := viaDebugRecord
+	if p := bl.g.boundStdPlan("Debug", "inspect"); p != nil && (irExistentialKind(k) || irConjKind(k)) &&
+		c.Form != analysis.OperatorByImpl && c.Form != analysis.OperatorStructural {
+		// In an abstract body, a value held as an interface, which a type
+		// parameter left open is, whose type may be any: a call through
+		// the bound of Debug's inspect, which the walk answers by every
+		// file's implementation (boundcall.go).
+		r := ir.NewBoundCall(pos, bl.f.NewTemp(), site, p.sym, src)
+		bl.b.Append(r)
+		bl.side(r.Dst(), irScalarSide{k: kindString})
+		return r.Dst(), by
+	}
 	switch c.Form {
 	case analysis.OperatorByImpl:
 		if bl.g.debugByMachine(c, kt) {

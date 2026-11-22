@@ -327,6 +327,21 @@ func (bl *irScalarBuilder) ordering(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.
 		if v, ok := bl.rankedCompare(t, op, lhs, rhs, k, rmobile); ok {
 			return v, true
 		}
+	case form == analysis.OperatorDispatched:
+		// Values of a type parameter an abstract body leaves open, held as
+		// its Comparable bound: a call through the bound of compare, and a
+		// test of its rank (boundcall.go).
+		if p := bl.g.boundComparePlan(); p != nil {
+			call, done := bl.operatorCall(t)
+			defer done()
+			args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{k, k}, mobile: []bool{true, rmobile}, ok: true}
+			if ordered, ok := bl.rankedCall(call, args, p); ok {
+				c := ir.NewCompareRank(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op, ordered)
+				bl.b.Append(c)
+				bl.side(c.Dst(), irScalarSide{k: kindBool})
+				return c.Dst(), true
+			}
+		}
 	}
 	bl.g.noteUnreadOperator(t, familyOrdering)
 	return ir.NoTemp, false

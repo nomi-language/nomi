@@ -119,6 +119,16 @@ func (bl *irScalarBuilder) interfaceCall(t *ast.Call) (v ir.Temp, k kind, mobile
 			}
 			v, ok = bl.hashValue(t)
 			return v, kindInt, false, ok, true
+		case stdComparable:
+			// Values of a type parameter an abstract body leaves open,
+			// held as its Comparable bound: a call through the bound
+			// (boundComparePlan).
+			if p := bl.g.boundComparePlan(); p != nil {
+				if args := bl.irQualLowerArgs(t); args.ok {
+					v, k, mobile, ok = bl.qualEmit(t, args, p)
+					return v, k, mobile, ok, true
+				}
+			}
 		}
 	}
 	bl.g.noteUnreadCall(t, c)

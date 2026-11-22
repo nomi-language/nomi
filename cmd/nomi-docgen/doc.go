@@ -56,17 +56,16 @@
 // returns its rules' names), and a call through an interface value
 // reaches every impl (`storage.list_all` reaches the file store's).
 // A generic function is walked from the instances the module's tests and
-// examples make, and from its instance at Infallible
-// (irbuild.StdTemplateInstances), which has what its body does whatever
-// its type arguments are; an effect reached only through a type
-// parameter's interface function or a function the call passes is the
-// caller's. A generic function with neither has no line, whether or not
-// it has an effect: one whose instance at Infallible declines (its body
-// needs an impl Infallible has none of, or the builder lowers its calls to
-// something other than its body, as `Set.insert` and `Iter.map`), and one
-// of a module lowered with each program that its tests never instantiate
-// (`Actor.start`, which no example can call, since a supervisor is made
-// only in a boot). No list in docgen names a function with effects.
+// examples make, and from its abstract body (irbuild.StdAbstractBodies,
+// or the program's own for a module lowered with each program), which has
+// what its body does whatever its type arguments are; an effect reached
+// only through a function the call passes is the caller's, and one
+// through a type parameter's interface function counts std's
+// implementations, as the walk stays in std. A generic function with
+// neither has no line, whether or not it has an effect: one whose abstract
+// body declines (the builder lowers its calls to something other than its
+// body, as `Set.insert` and `Iter.map`, or cannot yet lower it with its
+// type parameters held as their bounds, as `Actor.start`). No list in docgen names a function with effects.
 //
 // The tooling reference's "Effects lists" holds two tables from the same
 // walk (effect_table_test.go): the public functions and `once` values
