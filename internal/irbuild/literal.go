@@ -460,11 +460,9 @@ func (g *gen) stdLiteralImpl(t *ast.TaggedString, fd *ast.FuncDef, label string)
 	tag, method := t.Tag, fd.Name
 	d := g.literalTagDef(t)
 	anchored := d != nil && d.rtDeclared
-	// stdSole, not a pick: the desugaring has no argument kinds yet — it is
-	// deciding what the handler's parameter type IS — so a spelling several
-	// declarations answer to has nothing here to choose between them with, and
-	// declining keeps the caller's refusal naming the handler.
-	f := stdSole(g.std.byType[tag+"."+method])
+	// The std function of the handler the checker resolved, by its
+	// declaration's identity.
+	f := g.stdFuncByID(g.srcFA().StdFuncOf(fd))
 	if f == nil || !f.lowerable() || (!anchored && f.decl != fd) {
 		return literalTarget{}, false
 	}
@@ -530,7 +528,7 @@ func (g *gen) genericLiteralImpl(t *ast.TaggedString, fd *ast.FuncDef, label str
 	if g.std == nil || g.stdInsts == nil {
 		return literalTarget{}, false
 	}
-	f := stdSole(g.std.byType[t.Tag+"."+fd.Name])
+	f := g.stdFuncByID(g.srcFA().StdFuncOf(fd))
 	if f == nil || !stdGenericTemplateUsable(f) {
 		return literalTarget{}, false
 	}

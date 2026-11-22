@@ -180,8 +180,7 @@ func (g *gen) stdProgIfaceOf(sym *analysis.Symbol) *ifaceDef {
 	if d := g.stdProgIfaces[decl]; d != nil {
 		return d
 	}
-	g.loadStdIfaces()
-	if i, rt := g.stdIfaceByName[decl.Name]; rt && stdIfaceSpecs[i].module == it.Origin {
+	if stdSpecIface(analysis.StdType{Module: it.Origin, Name: decl.Name}) != nil {
 		return nil
 	}
 	d := &ifaceDef{

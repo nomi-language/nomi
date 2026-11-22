@@ -270,7 +270,10 @@ func TestOpaqueStdlibIndexResolvesTheOpaqueSurface(t *testing.T) {
 		"Instant.now", "Instant.from_seconds", "Instant.to_seconds", "Instant.is_before",
 	}
 	for _, name := range lowerable {
-		f := stdSole(idx.byType[name])
+		var f *stdFunc
+		if fs := idx.byType[name]; len(fs) == 1 {
+			f = fs[0]
+		}
 		if f == nil {
 			t.Errorf("%s: not in the stdlib index at all", name)
 			continue

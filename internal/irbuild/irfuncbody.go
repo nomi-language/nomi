@@ -1245,7 +1245,6 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			}
 		}
 		if id := target.Std; !id.IsZero() && id.Owner == "" && !isProgramStd(stdShortModule(id.Module)) {
-			module, name := stdShortModule(id.Module), id.Name
 			// `import std::io.read_line` then `read_line()`: the call
 			// `io.read_line()` plans, under any alias the import gave it.
 			lower := func() (ir.Temp, kind, bool, bool) {
@@ -1253,7 +1252,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 					bl.qualBare = bl.checkedBareOperands(t)
 				}
 				args := bl.irQualLowerArgs(t)
-				if p := bl.stdFilePlan(t, args, module, name); p != nil {
+				if p := bl.stdFilePlan(t, args); p != nil {
 					return bl.qualEmit(t, args, p)
 				}
 				return no()

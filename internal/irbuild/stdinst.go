@@ -612,13 +612,14 @@ func (s *stdInstances) callsGenericSibling(f *stdFunc, visiting map[*stdFunc]boo
 			return
 		}
 		if c, isCall := n.(*ast.Call); isCall {
-			switch callee := c.Func.(type) {
+			// The function the checker resolved the call to.
+			var id analysis.StdFunc
+			if rc := v.fa.Calls[c]; rc != nil {
+				id = rc.Callee.Std
+			}
+			callee := s.std.byID[id]
+			switch fn := c.Func.(type) {
 			case *ast.Ident:
-				// The function the checker resolved the bare name to.
-				var id analysis.StdFunc
-				if rc := v.fa.Calls[c]; rc != nil {
-					id = rc.Callee.Std
-				}
 				switch {
 				case id.IsZero():
 				case stdShortModule(id.Module) == f.module:
@@ -626,26 +627,31 @@ func (s *stdInstances) callsGenericSibling(f *stdFunc, visiting map[*stdFunc]boo
 						found = true
 						return
 					}
-				case id.Owner == "" && s.otherModuleCallee(f.module, s.std.byFile[stdHostKey(id)], visiting):
+				case id.Owner == "" && s.otherModuleCallee(f.module, callee, visiting):
 					found = true
 					return
 				}
 			case *ast.FieldAccess:
-				if ti, isType := callee.Object.(*ast.TypeIdent); isType && callee.Field != nil &&
-					(stdModuleGenericTemplate(v, ti.Name, callee.Field.Name) != nil ||
-						s.unretainedMono(stdModuleMonoFunc(v, ti.Name, callee.Field.Name), visiting) ||
-						s.otherModuleTemplate(f.module, ti.Name, callee.Field.Name, visiting) ||
-						s.otherModuleOverload(f.module, s.std.byType[ti.Name+"."+callee.Field.Name], visiting) ||
-						s.namesStdIfaceDefault(v.fa, callee)) {
-					found = true
-					return
-				}
-				if id, isIdent := callee.Object.(*ast.Ident); isIdent && callee.Field != nil {
-					if module, isStd := stdFileOfScope(v.fa, scopeOfRef(v.fa, refAt(v.fa, id), id.Name)); isStd &&
-						s.otherModuleCallee(f.module, s.std.byFile[module+"."+callee.Field.Name], visiting) {
+				if _, isType := fn.Object.(*ast.TypeIdent); isType && fn.Field != nil {
+					switch {
+					case s.namesStdIfaceDefault(v.fa, fn):
+						found = true
+						return
+					case id.IsZero():
+					case stdShortModule(id.Module) == f.module:
+						if s.stdTemplateOf(id) != nil || s.unretainedMono(stdModuleMonoFunc(v, id.Owner, id.Name), visiting) {
+							found = true
+							return
+						}
+					case s.otherModuleCallee(f.module, callee, visiting) ||
+						(callee != nil && (stdGenericTemplateUsable(callee) || s.unretainedMono(callee, visiting))):
 						found = true
 						return
 					}
+				}
+				if _, isIdent := fn.Object.(*ast.Ident); isIdent && fn.Field != nil && s.otherModuleCallee(f.module, callee, visiting) {
+					found = true
+					return
 				}
 			}
 		}
@@ -684,17 +690,6 @@ func (s *stdInstances) otherModuleCallee(module string, callee *stdFunc, visitin
 	return callee.rtCall != "" || c.irBody != nil
 }
 
-// otherModuleOverload is otherModuleCallee for a type-qualified spelling,
-// which may name an overload set: whether any member is such a callee.
-func (s *stdInstances) otherModuleOverload(module string, fs []*stdFunc, visiting map[*stdFunc]bool) bool {
-	for _, f := range fs {
-		if s.otherModuleCallee(module, f, visiting) {
-			return true
-		}
-	}
-	return false
-}
-
 // stdModuleMonoFunc is the one monomorphic Nomi-bodied function the module
 // declares under `recv.name` ("" for a free function), or nil.
 func stdModuleMonoFunc(v *stdModuleView, recv, name string) *stdFunc {
@@ -715,16 +710,6 @@ func stdModuleMonoFunc(v *stdModuleView, recv, name string) *stdFunc {
 		return nil
 	}
 	return found
-}
-
-// otherModuleTemplate reports whether `owner.method` names one generic
-// template another std module declares (`String.contains` named in
-// std/regex), or one monomorphic function of it that a program builds for
-// itself (unretainedMono), as a program builds a sibling's.
-func (s *stdInstances) otherModuleTemplate(module, owner, method string, visiting map[*stdFunc]bool) bool {
-	fs := s.std.byType[owner+"."+method]
-	return len(fs) == 1 && fs[0].module != module &&
-		(stdGenericTemplateUsable(fs[0]) || s.unretainedMono(fs[0], visiting))
 }
 
 // stdGenericTemplate is the generic stdlib declaration `owner.method` names,

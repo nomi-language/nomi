@@ -1726,15 +1726,6 @@ func stdPick(fs []*stdFunc, args []kind) *stdFunc {
 	return match
 }
 
-// stdSole is the declaration a spelling names when it names exactly one, for the
-// two callers that have no argument kinds to select with.
-func stdSole(fs []*stdFunc) *stdFunc {
-	if len(fs) == 1 {
-		return fs[0]
-	}
-	return nil
-}
-
 // underlay adds every entry `earlier` holds that this index, a std
 // module's own (bindStdSiblings), does not, leaving this index's own
 // entries untouched.

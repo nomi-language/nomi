@@ -29,6 +29,25 @@ func stdHostKey(id analysis.StdFunc) string {
 	return stdShortModule(id.Module) + "." + id.Owner + "." + id.Name
 }
 
+// stdFuncAtRef is the std function the checker resolved ref to: a
+// FieldAccess's last name (`io.print`, `String.contains`) or a bare
+// identifier. The zero StdFunc when it resolved to none.
+func (g *gen) stdFuncAtRef(ref ast.Node) analysis.StdFunc {
+	var sym *analysis.Symbol
+	switch t := ref.(type) {
+	case *ast.FieldAccess:
+		if t.Field != nil {
+			sym = g.checkedRef(t.Field.Line, t.Field.Col)
+		}
+	case *ast.Ident:
+		sym = g.checkedRef(t.Line, t.Col)
+	}
+	if sym == nil || g.srcFA() == nil {
+		return analysis.StdFunc{}
+	}
+	return g.srcFA().StdFuncOf(sym.Node)
+}
+
 // stdFuncByID is the std function id names, the one the std index files
 // under that identity (stdlibIndex.byID): a module-level function or an
 // impl's, of any module the index holds. Nil for the zero id and for one

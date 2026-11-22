@@ -1059,27 +1059,25 @@ func (bl *irScalarBuilder) qualFilePlan(t *ast.Call, args irQualArgs, ownerID *a
 	// Stdlib file APIs have separate generic, testing and host-call routes.
 	// They are outside the concrete type-qualified method path, except the
 	// hosts with VM adapters (RtFuncs rows, with or without the frame).
-	std, isStd := bl.g.stdFileQualifier(ownerID)
+	_, isStd := bl.g.stdFileQualifier(ownerID)
 	if !isStd {
-		std, isStd = bl.stdOwnFileQualifier(ownerID)
+		_, isStd = bl.stdOwnFileQualifier(ownerID)
 	}
 	if !isStd {
 		return bl.ownSiblingPlan(t, args, ownerID)
 	}
-	return bl.stdFilePlan(t, args, std, method)
+	return bl.stdFilePlan(t, args)
 }
 
-// stdFilePlan plans a call to std file std's top-level function method,
-// written `io.read_line()` or bare after `import std::io.read_line`.
-func (bl *irScalarBuilder) stdFilePlan(t *ast.Call, args irQualArgs, std, method string) *irQualPlan {
-	if bl.g.std == nil {
-		return nil
-	}
+// stdFilePlan plans a call to a std file's top-level function, written
+// `io.read_line()` or bare after `import std::io.read_line`: the function
+// the call's record names.
+func (bl *irScalarBuilder) stdFilePlan(t *ast.Call, args irQualArgs) *irQualPlan {
 	// A host function by whichever row answers it (an rt function, with or
 	// without the frame, a Go-backed adapter, a std/compiler crossing), or a
 	// Nomi body (`json.shape_error_root`): the std module's cached function,
 	// as derive synthesis calls it.
-	return bl.stdFuncPlan(t, args, bl.g.std.byFile[std+"."+method])
+	return bl.stdFuncPlan(t, args, bl.g.stdFuncByID(bl.g.calleeAt(t).Std))
 }
 
 // irFrameHost admits an RtFuncs row that takes the caller's frame: the VM's
