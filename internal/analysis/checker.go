@@ -14457,6 +14457,8 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		// The interface need not be in this file's scope: the default is
 		// the type's member as a function the impl writes is, so it is read
 		// from the interface's own declaration when this file names none.
+		// Debug's functions are every type's so, with a block of Debug or
+		// none (universalDebugFor).
 		if len(providers) == 1 {
 			if it := c.implementedInterface(tqBaseName, providers[0]); it != nil {
 				if ft := interfaceMethodFuncType(it, n.Field.Name); ft != nil {
@@ -14464,6 +14466,14 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 						if msym := c.fa.interfaceMemberAt(it, n.Field.Name); msym != nil {
 							c.fa.References[fieldPos] = msym
 						}
+					}
+					if self := c.fa.qualifierType(n); self != nil && it.SelfParam != nil && c.calleeNode != ast.Node(n) {
+						// `f = Square.describe`: a function value, for the
+						// type that qualifies it, where a call's arguments
+						// would say which.
+						vt := typeParamQualifiedMethodFuncType(it, n.Field.Name, self)
+						c.attachCallTypeArgs(n, vt, map[*TypeParam_]Type{it.SelfParam: self})
+						return vt
 					}
 					return ft
 				}
@@ -20339,10 +20349,22 @@ func (c *checker) visibleInterface(id ifaceIdentity) *InterfaceType {
 // inherited default reachable through the type exactly as a function the
 // impl writes is, with no import of the interface (`Square.describe(sq)`
 // beside `Square.area(sq)`).
+//
+// Every type implements Debug (spec §12 *Display and Debug*), so Debug
+// counts for every declared type whether a block of it exists or not:
+// `Point.inspect(p)` names Debug's function for a type with no impl, and
+// the call is answered by the type's shape (noImplUse), as
+// `Debug.inspect(p)` is (universalDebugFor).
 func (c *checker) interfacesWritingMethod(typeName, origin, method string) []ifaceIdentity {
 	out := c.interfacesDeclaringMethod(typeName, origin, method)
+	if id, ok := c.universalDebugFor(typeName, method); ok && !slices.ContainsFunc(out, func(o ifaceIdentity) bool {
+		return o.Name == id.Name && (o.Origin == id.Origin || o.Origin == OriginUnresolved)
+	}) {
+		out = append(out, id)
+	}
 	idx := c.fa.Program().ImplIndex
 	if idx == nil {
+		sortIfaceIdentities(out)
 		return out
 	}
 	seen := map[ifaceIdentity]bool{}
@@ -20377,6 +20399,21 @@ func (c *checker) interfacesWritingMethod(typeName, origin, method string) []ifa
 	}
 	sortIfaceIdentities(out)
 	return out
+}
+
+// universalDebugFor is std's Debug, by its identity, when typeName names
+// a declared type in this file's registry (no interface, which qualifies
+// its own functions) and Debug declares method: every type implements
+// Debug, with a block of it or by its shape.
+func (c *checker) universalDebugFor(typeName, method string) (ifaceIdentity, bool) {
+	if stdDebugDecl == nil || interfaceMethodFuncType(stdDebugDecl, method) == nil {
+		return ifaceIdentity{}, false
+	}
+	switch c.reg.Lookup(typeName).(type) {
+	case nil, *InterfaceType, *ConjunctionType:
+		return ifaceIdentity{}, false
+	}
+	return ifaceIdentity{Origin: stdDebugDecl.Origin, Name: stdDebugDecl.Name}, true
 }
 
 // implementedInterface is the declaration of id, an interface typeName
