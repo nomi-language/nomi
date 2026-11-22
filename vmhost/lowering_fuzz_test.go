@@ -30,7 +30,7 @@ import (
 // files, the first of them the entry; without, it is one file, main.nomi.
 // The files are written to a fresh directory and checked there as
 // `nomi check <entry>` checks a file (Check), so sibling imports, nested
-// directories, nomi.toml and `go` bindings resolve as they do on disk.
+// directories and nomi.toml resolve as they do on disk.
 // Nothing runs but what `nomi check` runs: the handlers of the typed
 // literals checked at compile time (Program.checkLiterals).
 //

@@ -437,9 +437,8 @@ func TestCacheDir_RecordsProjectRoot(t *testing.T) {
 }
 
 // TestCacheDir_StampAdvancesOnAWarmHit is the reason the marker
-// carries last use rather than last regeneration. A warm hit (Cached,
-// or the Go FFI wrapper's ensureWrapper) short-circuits and writes
-// nothing, so without this the LRU would rank a project built every day
+// carries last use rather than last regeneration. A warm hit (Cached)
+// short-circuits and writes nothing, so without this the LRU would rank a project built every day
 // beside one abandoned
 // on day one.
 func TestCacheDir_StampAdvancesOnAWarmHit(t *testing.T) {

@@ -276,7 +276,7 @@ end
 // testdata/modules/todo: main, which its nomi.toml lists, and the tool
 // tools/seed, which it need not list. Each imports a file under an
 // `internal/` directory it may reach, and main also imports a sibling Nomi
-// module, stringkit, through a go.mod replace with no Go code on either side.
+// module, stringkit, which nomi.toml names by its directory.
 func TestRunCommand_ModuleProjectEntryPoints(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")

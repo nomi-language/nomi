@@ -435,7 +435,7 @@ func (r *Resolver) variant(home *Module, enum string, v ast.EnumVariant) (ShapeV
 // lookup finds the declaration of a type name: the module's own first, then
 // the modules its imports name, then, for a program's file, which has the
 // prelude without importing it, the modules std's prelude re-exports from
-// (`NonNegativeInt` in a `go` binding's declaration).
+// (`NonNegativeInt` in a declaration whose file does not import it).
 func (r *Resolver) lookup(mod *Module, name string) (*Module, ast.Node) {
 	if d := typeDecl(mod.Nodes, name); d != nil {
 		return mod, d

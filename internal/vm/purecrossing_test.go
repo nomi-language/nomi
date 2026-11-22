@@ -48,7 +48,7 @@ func TestPureCrossing_ReadsTheDeclarations(t *testing.T) {
 		"io.print", "Task.spawn", "Sender.send",
 		// The clock, randomness and files.
 		"instant.Instant.now", "context.Context.with_timeout", "random.os_state", "fs/host.read",
-		// A project's own `go` binding.
+		// A project's own `host fn`, which an embedder answers.
 		"mylib.double",
 	} {
 		if m.pureCrossing(name) {

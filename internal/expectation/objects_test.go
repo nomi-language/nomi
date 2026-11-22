@@ -28,8 +28,7 @@ import (
 // objects-link step does. Its objects-irbuild step runs
 // TestIRGolden_RecordsMatchTheVM under NOMI_LINK_OBJECTS=1, so every
 // program irbuild.expect records is linked through objects and held to its
-// record. A program run through a generated FFI wrapper lowers in the
-// wrapper's process, which sees only NOMI_LINK_OBJECTS. TestLink_* in
+// record. TestLink_* in
 // internal/ir hold the linker's rules, and TestLinkedStd_* in
 // internal/irbuild hold that two programs reaching listed std modules link
 // one kept lowering of them.

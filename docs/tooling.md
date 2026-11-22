@@ -2248,9 +2248,7 @@ is synchronous, so a sleeping task blocks the calling thread for its duration
 
 The reactor's exports are the same for every program: a program's own
 function names travel as data, in `nomi_call`'s name, rather than as
-per-function exports such as `guess(i32, i32) -> i32`. A project with Go
-bindings and an `export fn` gets a reactor of its own, with the bound Go
-packages linked in, which exports the same functions.
+per-function exports such as `guess(i32, i32) -> i32`.
 
 ### A program's locale data
 

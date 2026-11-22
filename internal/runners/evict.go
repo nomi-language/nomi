@@ -46,8 +46,7 @@ import (
 //  2. Unused. An entry nothing has used for artifactcache.Unused, the
 //     age every cache Nomi keeps drops an entry at (internal/artifactcache
 //     package doc, "Pruning"). This is what empties a cache under its
-//     bound of the wrappers of a compiler build or a project nobody
-//     runs any more.
+//     bound of the runners of a compiler build nobody runs any more.
 //
 //  3. Bounded LRU. Everything else, including the legacy entries that
 //     carry no marker, ranked by last use and cut at maxCacheEntries.
@@ -79,8 +78,8 @@ const (
 	// THE CEILING IT BUYS IS 4.6 GB, and a reader who sees "bounded"
 	// will assume less, so: the bound is on COUNT, not bytes. 256
 	// entries of the kind that SURVIVES a sweep — live-rooted, and so
-	// holding a linked wrapper binary — is 256 x 18.1 MB = 4.6 GB,
-	// measured across the 1119 wrapper-holding directories of the
+	// holding a linked runner binary — is 256 x 18.1 MB = 4.6 GB,
+	// measured across the 1119 binary-holding directories of the
 	// 2656.
 	//
 	// The 7.6 MB average across ALL 2656 is the wrong denominator and
@@ -101,7 +100,7 @@ const (
 	// rule. This is the concurrent-build defence — see planEviction.
 	//
 	// The number: the longest thing that runs inside a cache
-	// directory is a cold `go build` of the wrapper, ~2 s, and the
+	// directory is a cold `go build` of a runner, ~2 s, and the
 	// longest whole-corpus sweep that keeps hitting one directory is
 	// 213 s. One hour is 17x the sweep and three orders of magnitude
 	// over the build. What it costs: an entry that dies now survives
@@ -236,8 +235,7 @@ type cacheEntry struct {
 // DIRECTORY's own mtime otherwise. The fallback is the best available
 // reading for a legacy entry: a directory's mtime moves when a file
 // is created or removed in it, which covers every write the cache
-// makes (the wrapper binary, the hash.json rename, a regenerated
-// main.go). It does NOT move on a warm hit, so a legacy entry can
+// makes (the runner binary and its vm.json). It does NOT move on a warm hit, so a legacy entry can
 // read older than it truly is — which is exactly why the marker
 // exists, and why legacy entries are reachable only by the bound and
 // never by the dead-root rule.
@@ -284,7 +282,7 @@ func rootIsGone(path string) bool {
 //
 // SAFETY AGAINST A CONCURRENT BUILD. Several `nomi run` / `nomi
 // build` processes share this root, and two omp instances in one
-// directory share it too. The failure to avoid is unlinking a wrapper
+// directory share it too. The failure to avoid is unlinking a runner
 // out from under a running `go build`, which surfaces as a spurious
 // ENOENT compile error. Three things stand between the sweep and that:
 //
@@ -296,7 +294,7 @@ func rootIsGone(path string) bool {
 //     every rule. CacheDirForKey stamps the marker BEFORE any other
 //     work in the directory, so a process that is currently building
 //     has a stamp seconds old, and an hour of grace is three orders
-//     of magnitude more than the ~2 s a cold wrapper build takes.
+//     of magnitude more than the ~2 s a cold runner build takes.
 //     This is why there is no lock file: an O_EXCL lock is only
 //     correct with a staleness timeout for the process that crashed
 //     holding it, and that timeout IS this window, reached with more
