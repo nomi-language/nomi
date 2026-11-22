@@ -99,6 +99,9 @@ func (g *gen) irScalarLower(fd *ast.FuncDef, sig irFuncSig, sh *irFuncShell, wan
 	p, ok := g.irScalarBuild(fd, sig, sh)
 	if !ok {
 		g.dc.close()
+		if g.dc.abstract {
+			g.dc.declinedFns = append(g.dc.declinedFns, fd)
+		}
 		if irFuncObserved != nil {
 			irFuncObserved(sig.origin, sig.name, nil)
 		}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -246,6 +247,14 @@ func kindSpelling(k kind) string {
 	parts := make([]string, len(args))
 	for i, a := range args {
 		parts[i] = kindSpelling(a)
+		if len(d.genericArgs) > 0 && i < len(d.genericTypes) {
+			// An abstract body's instance at a type parameter it leaves
+			// open, the one checker type an instance's argument is a type
+			// parameter at (abstract.go), is spelled as it.
+			if p, open := d.genericTypes[i].(*analysis.TypeParam_); open {
+				parts[i] = p.Name_
+			}
+		}
 	}
 	return name + "<" + strings.Join(parts, ", ") + ">"
 }

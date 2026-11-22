@@ -1428,7 +1428,9 @@
 // call through the bound, ir.NewBoundCall (boundcall.go). An instance an
 // abstract body asks for at its type parameters keeps them open, so
 // another generic function it calls, and an impl its record resolves at
-// `Maybe<T>`, is read the same way.
+// `Maybe<T>`, is read the same way. The impl blocks over a generic type
+// are built at its instance at its own type parameters, and a generic
+// function of a block at its own.
 //
 // An instance is built at the type arguments the checker instantiated the
 // call at, and nothing here solves them. `calleeTypeArgs` reads them off

@@ -167,7 +167,8 @@
 // the implementation, a call through the bound (ir.NewBoundCall), reaches
 // every implementation the program retains, a generic function it calls at
 // its type parameters is read the same way, and the answer holds for every
-// type a caller gives it. One whose abstract body does not lower is an
+// type a caller gives it. The functions of an impl block over a generic
+// type, and each generic function of a block, are roots the same way. One whose abstract body does not lower is an
 // effects-not-determined error under [effects.self] at its name
 // (undeterminedDiagnostics), which `nomi effects` prints too
 // (Reach.Undetermined). A relinked program (filerecord.go) and a lowering

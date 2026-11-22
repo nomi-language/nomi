@@ -49,7 +49,7 @@ import (
 // Nothing runs an abstract body. funcDecl queues each generic function a
 // program lowers no body for (abstractQueue): a monomorphization template, a
 // bounded function dict.go's seam claims, and a bound-free one whose erased
-// body (generic.go) declined. Result.Abstract lowers the queue on first use,
+// body (generic.go) declined; implDecl queues the impl blocks below. Result.Abstract lowers the queue on first use,
 // after the lowering is otherwise done, with every gen's module set aside:
 // what an abstract body builds, the body itself, the instances and std
 // instances it asks for and the helpers they make, goes into modules of its
@@ -67,15 +67,32 @@ import (
 // whose abstract body declined, or reached an instance that declined, and
 // one that has no template to instantiate (monoTemplateFor declines it).
 //
-// Generic impl functions and the functions of generic impl blocks are not
-// answered here: their instances are walked as any function's are.
+// The functions of an impl block over a generic type have abstract bodies
+// the same way: implDecl queues the type's template, whose instance at its
+// own type parameters registers every block over it (registerInstanceImpls)
+// and builds their functions, and an instance whose type parameters carry
+// a block's own `where` bounds too builds that block's. A generic function
+// of its own in any block, which each call instantiates (withheldMember),
+// is built at its own type parameters under the block's frame
+// (methodInstance). A function whose body declines is not determined; a
+// derived one is the compiler's and acts on nothing, so only its own
+// absence is known.
 
-// abstractBody is one generic function the lowering answers on first use
-// (lowerAbstractBodies): sig is its declared signature, whose template
-// (irMonoTemplate) the abstract body instantiates.
+// abstractBody is one declaration the lowering answers for every type on
+// first use (lowerAbstractBodies), one of:
+//
+//   - fd, a generic function, with sig its declared signature, whose
+//     template (irMonoTemplate) the abstract body instantiates;
+//   - tpl, a generic type the program's impl blocks are written over, whose
+//     instance at its own type parameters builds each block's functions;
+//   - impl, a block of a type with no type parameters left to bind that
+//     withholds generic functions of its own (withheldMember), each built
+//     at its own type parameters.
 type abstractBody struct {
-	fd  *ast.FuncDef
-	sig *fnSig
+	fd   *ast.FuncDef
+	sig  *fnSig
+	tpl  *genericTemplate
+	impl *implDef
 }
 
 // AbstractDecline is a generic function whose effects for every type it may
@@ -127,12 +144,17 @@ func newAbstractLowering(gens []*gen, dc *declineCensus, insts *stdInstances) *a
 
 // queueAbstract queues fd, declared with sig, for lowerAbstractBodies.
 func (g *gen) queueAbstract(fd *ast.FuncDef, sig *fnSig) {
-	for _, a := range g.abstractQueue {
-		if a.fd == fd {
+	g.queueAbstractBody(abstractBody{fd: fd, sig: sig})
+}
+
+// queueAbstractBody queues a, once.
+func (g *gen) queueAbstractBody(a abstractBody) {
+	for _, q := range g.abstractQueue {
+		if q.fd == a.fd && q.tpl == a.tpl && q.impl == a.impl {
 			return
 		}
 	}
-	g.abstractQueue = append(g.abstractQueue, abstractBody{fd: fd, sig: sig})
+	g.abstractQueue = append(g.abstractQueue, a)
 }
 
 // lowerAbstractBodies lowers each queued abstract body of gens, with every
@@ -150,7 +172,7 @@ func lowerAbstractBodies(gens []*gen, dc *declineCensus, insts *stdInstances) ([
 	unmute := irMuteObservers()
 	dc.abstract, dc.open = true, map[*analysis.TypeParam_]bool{}
 	defer func() {
-		dc.abstract, dc.open = false, nil
+		dc.abstract, dc.open, dc.declinedFns = false, nil, nil
 		unmute()
 		resume()
 		for i, g := range gens {
@@ -161,19 +183,41 @@ func lowerAbstractBodies(gens []*gen, dc *declineCensus, insts *stdInstances) ([
 	for _, g := range gens {
 		errs, masked := len(g.errs), len(g.masked)
 		for _, a := range g.abstractQueue {
-			before := dc.declined
-			why, ok := g.abstractInstance(a.fd, a.sig)
+			before, beforeFns := dc.declined, len(dc.declinedFns)
+			why, ok := g.abstractEntry(a)
+			decls := a.decls()
 			if ok {
-				// The body and the instances it asked for, of this file and
-				// the others: one that declines leaves the body's answer
-				// short.
+				// The bodies and the instances they asked for, of this file
+				// and the others: one that declines leaves the answer short.
+				// When every body that declined is one of a's declarations,
+				// only those are short, and of a type's, only those with no
+				// body at all: a block with a `where` of its own declines at
+				// an instance that does not meet it and is built at one that
+				// does. Any other decline is an instance or a body one of
+				// them asked for, and leaves them all short.
 				irFlushLateInstances(gens)
 				if dc.declined > before {
 					why, ok = dc.lastDeclined, false
+					own := declinedAmong(dc.declinedFns[beforeFns:], decls)
+					if dc.declined-before == len(dc.declinedFns)-beforeFns && own != nil {
+						if a.tpl != nil {
+							own = g.abstractMissing(own)
+						}
+						decls, ok = own, len(own) == 0
+					}
 				}
 			}
-			if !ok {
-				declines = append(declines, AbstractDecline{Fn: a.fd.Name, At: g.irNodePos(a.fd),
+			if ok {
+				continue
+			}
+			for _, fd := range decls {
+				if analysis.IsSynthesizedLine(fd.Line) {
+					// A derived body is the compiler's, whatever its type:
+					// it renders, compares or hashes the parts and acts on
+					// nothing.
+					continue
+				}
+				declines = append(declines, AbstractDecline{Fn: a.qualified(fd), At: g.irNodePos(fd),
 					Reason: "its body, with its type parameters held as their bounds, does not lower: " + why})
 			}
 		}
@@ -188,6 +232,242 @@ func lowerAbstractBodies(gens []*gen, dc *declineCensus, insts *stdInstances) ([
 		}
 	}
 	return mods, declines
+}
+
+// abstractEntry queues a's abstract bodies, and answers the builder's
+// reason when there are none.
+func (g *gen) abstractEntry(a abstractBody) (string, bool) {
+	switch {
+	case a.fd != nil:
+		return g.abstractInstance(a.fd, a.sig)
+	case a.tpl != nil:
+		return g.abstractTypeInstance(a.tpl)
+	}
+	return g.abstractMethods(a.impl)
+}
+
+// decls is each function declaration a answers for: the function, each
+// function of the type's impl blocks, or each generic function the block
+// withholds.
+func (a abstractBody) decls() []*ast.FuncDef {
+	switch {
+	case a.fd != nil:
+		return []*ast.FuncDef{a.fd}
+	case a.tpl != nil:
+		var out []*ast.FuncDef
+		for _, it := range a.tpl.impls {
+			out = append(out, implFuncDecls(it.decl)...)
+		}
+		return out
+	}
+	var out []*ast.FuncDef
+	for _, fd := range implFuncDecls(a.impl.decl) {
+		if _, withheld := a.impl.withheldMember(fd.Name); withheld {
+			out = append(out, fd)
+		}
+	}
+	return out
+}
+
+// qualified is fd's name as a diagnostic names it: an impl function's with
+// its receiver's.
+func (a abstractBody) qualified(fd *ast.FuncDef) string {
+	switch {
+	case a.tpl != nil:
+		return a.tpl.nomi + "." + fd.Name
+	case a.impl != nil && a.impl.decl != nil:
+		return analysis.TypeExprBaseName(a.impl.decl.Receiver) + "." + fd.Name
+	}
+	return fd.Name
+}
+
+// abstractMissing is each of decls this gen's abstract module holds no
+// body at.
+func (g *gen) abstractMissing(decls []*ast.FuncDef) []*ast.FuncDef {
+	held := map[[2]int]bool{}
+	if g.irMod != nil {
+		for _, f := range g.irMod.Funcs() {
+			held[[2]int{f.Pos().Line(), f.Pos().Col()}] = true
+		}
+	}
+	var out []*ast.FuncDef
+	for _, fd := range decls {
+		if at := g.irNodePos(fd); !held[[2]int{at.Line(), at.Col()}] {
+			out = append(out, fd)
+		}
+	}
+	return out
+}
+
+// declinedAmong is each of decls among declined, the declarations whose
+// bodies declined, once; nil when one of declined is not among decls, or
+// none declined.
+func declinedAmong(declined, decls []*ast.FuncDef) []*ast.FuncDef {
+	var out []*ast.FuncDef
+	for _, fd := range declined {
+		if !slices.Contains(decls, fd) {
+			return nil
+		}
+		if !slices.Contains(out, fd) {
+			out = append(out, fd)
+		}
+	}
+	return out
+}
+
+// implFuncDecls is each function ib writes.
+func implFuncDecls(ib *ast.ImplBlock) []*ast.FuncDef {
+	if ib == nil {
+		return nil
+	}
+	var out []*ast.FuncDef
+	for _, item := range ib.Items {
+		if fd, ok := item.(*ast.FuncDef); ok {
+			out = append(out, fd)
+		}
+	}
+	return out
+}
+
+// abstractTypeInstance queues the abstract bodies of the functions the impl
+// blocks over tpl write: the instance of tpl at its own type parameters,
+// each held as its bounds, whose blocks registerInstanceImpls registers and
+// flushGenericImpls builds, and each generic function a block withholds at
+// its own type parameters too (abstractMethods).
+func (g *gen) abstractTypeInstance(tpl *genericTemplate) (string, bool) {
+	params := g.declTypeParamDefs(tpl.decl)
+	if len(params) != len(tpl.params) {
+		return "the checker recorded no type parameters for `" + tpl.nomi + "`", false
+	}
+	if why, ok := g.abstractTypeInstanceAt(tpl, params, nil); !ok {
+		return why, false
+	}
+	// A block with a `where` of its own serves only the instances that meet
+	// it (instanceMeetsWhere), so its functions are built at type
+	// parameters that carry its bounds too.
+	for _, it := range tpl.impls {
+		if len(it.decl.WhereClauses) > 0 {
+			if why, ok := g.abstractTypeInstanceAt(tpl, params, it.decl); !ok {
+				return why, false
+			}
+		}
+	}
+	return "", true
+}
+
+// abstractTypeInstanceAt is abstractTypeInstance at params, tpl's type
+// parameters, each carrying the bounds ib's `where` clauses give it as
+// well when ib is set.
+func (g *gen) abstractTypeInstanceAt(tpl *genericTemplate, params []*analysis.TypeParam_, ib *ast.ImplBlock) (string, bool) {
+	args := make([]kind, len(params))
+	types := make([]analysis.Type, len(params))
+	for i, p := range params {
+		open := *p
+		if ib != nil {
+			open.Bounds = append(slices.Clip(open.Bounds), g.whereBounds(ib.WhereClauses, p.Name_)...)
+		}
+		// kindInvalid: reports — the reason names the type parameter.
+		if args[i] = g.abstractHeldKind(&open); args[i] == kindInvalid {
+			return "`" + p.Name_ + "` has no kind held as its bounds", false
+		}
+		types[i] = &open
+		g.dc.open[&open] = true
+	}
+	k, ok := g.genericInstance(tpl, args, types)
+	if !ok || k.def == nil {
+		return "`" + tpl.nomi + "` has no instance at its type parameters", false
+	}
+	for i := 0; i < len(g.genericImplQueue); i++ {
+		if e := g.genericImplQueue[i]; e.recv == k.def {
+			if why, ok := g.abstractMethods(e.impl); !ok {
+				return why, false
+			}
+		}
+	}
+	return "", true
+}
+
+// whereBounds is the interfaces where's clauses bound the type parameter
+// name to, as the checker resolved each bound (its type for the written
+// bound).
+func (g *gen) whereBounds(where []ast.WhereConstraint, name string) []*analysis.InterfaceType {
+	var out []*analysis.InterfaceType
+	for _, wc := range where {
+		if wc.Name != name {
+			continue
+		}
+		for _, b := range wc.Bounds {
+			switch t := analysis.ResolveTypeVar(g.recordedTypeOrNil(b)).(type) {
+			case *analysis.InterfaceType:
+				out = append(out, t)
+			case *analysis.ConjunctionType:
+				out = append(out, t.Members...)
+			}
+		}
+	}
+	return out
+}
+
+// recordedTypeOrNil is the checker's type for te, or nil.
+func (g *gen) recordedTypeOrNil(te ast.TypeExpr) analysis.Type {
+	t, _ := g.recordedTypeExpr(te)
+	return t
+}
+
+// abstractMethods queues the abstract body of each generic function block
+// d withholds for a call to instantiate (withheldMember): its instance at
+// its own type parameters, each held as its bounds, under d's frame.
+func (g *gen) abstractMethods(d *implDef) (string, bool) {
+	for _, fd := range implFuncDecls(d.decl) {
+		w, withheld := d.withheldMember(fd.Name)
+		if !withheld {
+			continue
+		}
+		params := g.declTypeParams(fd)
+		own := make([]kind, len(w.tps))
+		types := make([]analysis.Type, len(w.tps))
+		for i, tp := range w.tps {
+			p := params[tp.Name]
+			if p == nil {
+				return "the checker recorded no type for `" + tp.Name + "` of `" + fd.Name + "`", false
+			}
+			// kindInvalid: reports — the reason names the type parameter.
+			if own[i] = g.abstractHeldKind(p); own[i] == kindInvalid {
+				return "`" + tp.Name + "` has no kind held as its bounds", false
+			}
+			types[i] = p
+			g.dc.open[p] = true
+		}
+		if g.methodInstance(d, fd.Name, w, own, types) == nil {
+			return "`" + fd.Name + "` has no instance at its type parameters", false
+		}
+	}
+	return "", true
+}
+
+// declTypeParamDefs is the checker's type parameters of decl, a generic
+// type's declaration, in order: those its type (its definition's) declares.
+func (g *gen) declTypeParamDefs(decl ast.Node) []*analysis.TypeParam_ {
+	fa := g.srcFA()
+	if fa == nil || decl == nil {
+		return nil
+	}
+	var line, col int
+	switch d := decl.(type) {
+	case *ast.StructDef:
+		line, col = d.Line, d.Col
+	case *ast.EnumDef:
+		line, col = d.Line, d.Col
+	case *ast.TypeDef:
+		line, col = d.Line, d.Col
+	default:
+		return nil
+	}
+	sym := fa.Definitions[analysis.Pos{Line: line, Col: col}]
+	if sym == nil || sym.Node != decl {
+		return nil
+	}
+	return typeParamDefsOf(sym.Type)
 }
 
 // abstractInstance queues fd's abstract body: the instance of its template

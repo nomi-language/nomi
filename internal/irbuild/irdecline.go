@@ -118,8 +118,12 @@ type declineCensus struct {
 	// abstract bodies (ir.Module.SetAbstract), which no program links. open
 	// is the type parameters those bodies leave open, which project answers
 	// by their identity (openType).
-	abstract bool
-	open     map[*analysis.TypeParam_]bool
+	// declinedFns is, while abstract is set, each declaration whose body
+	// declined (irScalarLower), in order: what an abstract body's answer
+	// is short of.
+	abstract    bool
+	open        map[*analysis.TypeParam_]bool
+	declinedFns []*ast.FuncDef
 }
 
 // newDeclineCensus is a lowering's census, observed by hooks.

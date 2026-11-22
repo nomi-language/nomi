@@ -169,3 +169,77 @@ end
 	files := genericLibrary("[]", src)
 	checkedRootsPass(t, "genlib.nomi", files)
 }
+
+// boxPrelude is a generic struct and a plain one for the impl block cases
+// below.
+const boxPrelude = shapesPrelude + `
+pub struct Box<T>
+    value: T
+end
+
+pub struct Tag
+    name: String
+end
+`
+
+// Every function of a generic impl block, and every generic function of an
+// impl block, is walked through its abstract body whether or not anything
+// instantiates it: an inherent block over a generic type, a generic
+// function of that block, an interface's impl for the type whose block has
+// a bound of its own, and a generic function of a plain type's block.
+func TestEffectRoots_EveryImplFunctionIsWalkedThroughItsAbstractBody(t *testing.T) {
+	cases := []struct {
+		name, src, at, chain string
+	}{
+		{"a generic block's function", `
+impl Box<T>
+    pub fn load(b: Box<T>, path: String) -> T
+        _ = fs.read_text(path)
+        b.value
+    end
+end
+`, "23:13", "reached from `Box<T>.load`"},
+		{"a generic function of a generic block", `
+impl Box<T>
+    pub fn map<U>(b: Box<T>, f: (T) -> U, path: String) -> Box<U>
+        _ = fs.read_text(path)
+        Box{value: f(b.value)}
+    end
+end
+`, "23:13", "reached from `Box<T>.map`"},
+		{"an interface's impl whose block has a bound", `
+impl Describe for Box<T> where T: Describe
+    fn describe(b: Box<T>) -> String
+        _ = fs.read_text("notes.txt")
+        Describe.describe(b.value)
+    end
+end
+`, "23:13", "reached from `Describe.describe for Box<T>`"},
+		{"a generic function of a plain type's block", `
+impl Tag
+    pub fn pair<U>(t: Tag, u: U, path: String) -> (Tag, U)
+        _ = fs.read_text(path)
+        (t, u)
+    end
+end
+`, "23:13", "reached from `Tag.pair`"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			src := boxPrelude + c.src
+			got, ds := effectDiagnostics(t, "genlib.nomi", genericLibrary("[]", src))
+			want := "genlib.nomi:" + c.at + ": this module's own code has the effect std::fs, and [effects.self] allows it no effects\n" +
+				"genlib.nomi:" + c.at + ": help: " + c.chain + "\n" +
+				"genlib.nomi:" + c.at + ": help: add \"std::fs\" to std under [effects.self] in nomi.toml, or remove the call"
+			if got != want {
+				t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
+			}
+			for _, d := range ds {
+				if d.Code != EffectNotAllowedCode {
+					t.Errorf("a %s diagnostic: %s; want only %s", d.Code, d.Message, EffectNotAllowedCode)
+				}
+			}
+			checkedRootsPass(t, "genlib.nomi", genericLibrary(`["std::fs"]`, src))
+		})
+	}
+}
