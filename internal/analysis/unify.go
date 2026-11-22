@@ -1250,7 +1250,7 @@ func substituteWithNominals(t Type, subs map[*TypeParam_]Type, visiting map[*Typ
 			if dt != v.DataType || emb != v.Embedded || !fieldsSamePointers(fields, v.Fields) {
 				changed = true
 			}
-			variants[i] = VariantDef{Name: v.Name, Kind: v.Kind, DataType: dt, Fields: fields, Embedded: emb}
+			variants[i] = VariantDef{Name: v.Name, Kind: v.Kind, DataType: dt, Fields: fields, Embedded: emb, WrittenAsParts: v.WrittenAsParts}
 		}
 		if !changed {
 			return t
@@ -1383,6 +1383,7 @@ func substituteWithNominals(t Type, subs map[*TypeParam_]Type, visiting map[*Typ
 			Origin:           t.Origin,
 			Name:             t.Name,
 			Inner:            t.Inner,
+			WrittenAsParts:   t.WrittenAsParts,
 			Rule:             t.Rule,
 			MoreParents:      t.MoreParents,
 			Subtype:          t.Subtype,

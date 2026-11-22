@@ -55,16 +55,20 @@ Delete the `None` line, and Nomi won't run the program. It says:
 > non-exhaustive case on Maybe: missing None. Add an arm for each missing
 > variant, or a `_` arm.
 
+The `//!` line above `age_of` is a test attached to it, and the last lines
+of the output are its report.
+
 You can edit most examples on this site. Change one and it runs in your
 browser.
 
 </div>
 
 ```nomi-run
+//! assert age_of("Bo") == "Bo is 7"
 fn age_of(name: String) -> String
     ages = {"Ada" => 36, "Bo" => 7}
 
-    case ages |> Map.get(name)
+    case Map.get(ages, name)
         Some(age) -> "${name} is ${age}"
         None      -> "no age for ${name}"
     end
@@ -76,8 +80,10 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 11: age_of("Ada") = "Ada is 36"
-dbg line 12: age_of("Cy") = "no age for Cy"
+dbg line 12: age_of("Ada") = "Ada is 36"
+dbg line 13: age_of("Cy") = "no age for Cy"
+ok age_of //! test line 1
+test result: ok. 1 passed, 0 failed
 -->
 
 </div>
@@ -106,15 +112,15 @@ and runs on its own virtual machine.
 </div>
 <div class="nomi-home-feature">
 <h3>Tests beside the code</h3>
-<p><code>test</code> blocks are ordinary Nomi, next to what they test, and <code>nomi test</code> runs them.</p>
+<p>An <a href="/testing/#attached-tests">attached test</a> is a <code>//!</code> line above the function it checks, like the one in the example above. Longer tests go in <code>test</code> blocks in the same file, and <code>nomi test</code> runs both.</p>
 </div>
 <div class="nomi-home-feature">
 <h3>A web service out of the box</h3>
 <p>An <a href="/http/">HTTP server</a> with typed routes and checked HTML templates, <a href="/databases/">SQL checked against your schema</a>, <a href="/background-work/">background jobs</a>, and <a href="/reference/">the rest of the library</a>.</p>
 </div>
 <div class="nomi-home-feature">
-<h3>In your editor</h3>
-<p>A language server and formatter for Zed, VS Code, Neovim and Helix, and a <a href="/tooling/editors-and-debugger/">debugger</a> for the first three.</p>
+<h3>Tools that come with it</h3>
+<p><a href="/tooling/formatting/"><code>nomi fmt</code></a> lays every file out one way, with no settings to argue over. A language server, a <a href="/tooling/editors-and-debugger/#debugging">debugger</a>, a REPL and an <a href="/tooling/editors-and-debugger/#coding-agents-nomi-mcp">MCP server for coding agents</a> are built in.</p>
 </div>
 </div>
 

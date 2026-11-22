@@ -316,6 +316,39 @@ func (lib *StdLib) ModuleNames() []string {
 	return names
 }
 
+// BaseModules answers the modules every stdlib built a module at a time is
+// first built with (stdBaseModules), without what they import.
+func BaseModules() []string { return slices.Clone(stdBaseModules) }
+
+// ModuleImports answers the stdlib modules module imports at any depth,
+// its bodies' and attached tests' imports included, sorted, whether or not
+// they are built: the artifact's index for a stdlib built from interfaces
+// (analysis.StdModuleImports), and otherwise the same read from lib's
+// nodes. A module the stdlib lacks imports nothing.
+func (lib *StdLib) ModuleImports(module string) []string {
+	direct := func(name string) []string {
+		if lib.core != nil {
+			return lib.core.art.imports[name]
+		}
+		return analysis.StdModuleImports(name, lib.Nodes[name])
+	}
+	seen := map[string]bool{module: true}
+	queue := slices.Clone(direct(module))
+	var out []string
+	for len(queue) > 0 {
+		name := queue[0]
+		queue = queue[1:]
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		out = append(out, name)
+		queue = append(queue, direct(name)...)
+	}
+	sort.Strings(out)
+	return out
+}
+
 // All is the process's stdlib with every module built: what reads the
 // whole stdlib rather than a program's part of it (the language server,
 // the stdlib reference, a test that walks every module).

@@ -275,6 +275,9 @@ type Result struct {
 	abstract *abstractLowering
 	// irLibraries shares immutable graphs with the process-cached stdlib index.
 	irLibraries []*ir.Module
+	// sharedStd is how many of irLibraries, the first, are the shared
+	// stdlib's modules (GenerateIR's).
+	sharedStd int
 	// irHostKeys are the extern keys the program's `host fn` bodies
 	// cross under: bindings only a host that linked the project's Go
 	// packages can supply. See irhostfn.go.
@@ -371,8 +374,6 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	// blockers. See suppression.go.
 	var masked []Suppression
 	hasMain := false
-	// The lowered standard library, built once for the process.
-	std := stdlibLowering()
 	own := len(p.Modules)
 	p = withProgramStd(p)
 	// The listed std modules p reaches, lowered once for the process and
@@ -387,6 +388,10 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 			linked = ls
 		}
 	}
+	// The lowered standard library, built once for the process. Taken after
+	// the listed lowering is, whose decoding decodes the shared modules it
+	// names, so the program links them.
+	std := stdlibLowering()
 	// Every type declaration in the program, keyed by the node that declared
 	// it and named program-uniquely, so one module can name both its own
 	// `Point` and a sibling file's. See foreign.go.
@@ -506,17 +511,11 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	if p.stdCases != nil {
 		cases = p.stdCases(&programBuild{reg: reg, files: files, impls: impls, insts: insts, units: len(gens)})
 	}
-	// The VM links by IR symbol, so it links every cached stdlib module, in
-	// package order.
-	stdPkgs := make([]string, 0, len(std.irModules))
-	for pkg := range std.irModules {
-		stdPkgs = append(stdPkgs, pkg)
-	}
-	sort.Strings(stdPkgs)
-	irLibraries := make([]*ir.Module, 0, len(stdPkgs))
-	for _, pkg := range stdPkgs {
-		irLibraries = append(irLibraries, std.irModules[pkg])
-	}
+	// The libraries the program's withdrawn reads are checked against: every
+	// cached stdlib module, in package order, only consulted. What the
+	// program links is its closure of them, chosen once its own modules are
+	// done (linkedShared).
+	irLibraries := std.sortedModules()
 	if linked != nil {
 		irLibraries = append(irLibraries, linked.mods...)
 	}
@@ -603,9 +602,18 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	if reg.linked != nil {
 		dropLinkedDuplicates(append(append([]*ir.Module(nil), irMods...), instMods...), reg.linked)
 	}
+	// The VM links by IR symbol: the program links the cached stdlib
+	// modules of its closure, in package order, then the listed modules and
+	// its instances.
+	var linkedMods []*ir.Module
+	if linked != nil {
+		linkedMods = linked.mods
+	}
+	shared := std.linkedShared(std.irModules, programStdImports(p), irMods, linkedMods, instMods)
+	irLibraries = append(append(slices.Clip(shared), linkedMods...), instMods...)
 
 	res = &Result{HasMain: hasMain,
-		IR: irMods, irLibraries: irLibraries, irHostKeys: hostKeys, Literals: literals, Refinements: refinements, RefinementRules: refinementRules,
+		IR: irMods, irLibraries: irLibraries, sharedStd: len(shared), irHostKeys: hostKeys, Literals: literals, Refinements: refinements, RefinementRules: refinementRules,
 		Exports: exports, HostFns: hostFns, instMods: instMods}
 	if linked != nil {
 		res.linkedMods = linked.units

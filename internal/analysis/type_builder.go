@@ -1305,6 +1305,7 @@ func buildEnumType(fa *FileAnalysis, reg *TypeRegistry, n *ast.EnumDef) []TypeEr
 			vd.Kind = VariantBare
 		case "positional":
 			vd.Kind = VariantPositional
+			vd.WrittenAsParts = writtenParts(v.DataTypeExpr) != nil
 			if v.DataTypeExpr != nil {
 				resolved, err := ResolveDeclaredType(v.DataTypeExpr, reg, tp, fa)
 				if err != nil {
@@ -1527,6 +1528,7 @@ func buildTypeDef(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeDef) []TypeErr
 	defer distinctBuilt(dt)
 	dt.TypeParams = typeParamNames(n.TypeParams)
 	dt.TypeParamDefs = typeParamDefsFromMap(n.TypeParams, tp)
+	dt.WrittenAsParts = writtenParts(n.InnerTypeExpr) != nil
 
 	if n.InnerTypeExpr != nil {
 		resolved, err := ResolveDeclaredType(n.InnerTypeExpr, reg, tp, fa)

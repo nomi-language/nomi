@@ -20,11 +20,14 @@ package ir
 // one that differed.
 //
 // A LINKER MAY LINK OVER ANOTHER (NewLinkerOver). The objects a process
-// decodes once, the stdlib's, are linked by one linker, and what is linked
-// against them later (the std modules declared with each program) by a
-// linker over it: a name the base knows is the base's symbol and its
-// definition the base's, and the base is never written, so several linkers
-// over one base may run at once.
+// decodes once each, the stdlib's, are linked by one linker, and what is
+// linked against them later (the std modules declared with each program) by
+// a linker over it: a name the base knows is the base's symbol and its
+// definition the base's, and a linker over a base never writes it. A
+// Linker is not safe for concurrent use, so a caller that links more into
+// a base keeps every linker over it from decoding meanwhile
+// (internal/irbuild's stdObjects decodes the stdlib's objects one module
+// at a time, as the process needs them).
 
 import (
 	"bytes"

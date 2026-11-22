@@ -94,6 +94,10 @@ func (v ElabViolation) String() string {
 //     (IrrefutablePatterns), every pattern that names a variant has the
 //     variant's (PatternVariants), and every binding with an `else` has
 //     the record of what its `else` may fall back to (BindingFallbacks).
+//   - Every enum and distinct type declaration has the type the checker
+//     built for it, an enum's with each of its variants (DeclaredType),
+//     which says whether a payload or an inner type is written as its
+//     parts.
 //
 // Closed means: no unsolved inference variable anywhere in the type, at
 // any depth, and no type parameter other than the enclosing declaration's
@@ -222,6 +226,7 @@ func (v *elabVerifier) checkTypeRecords(n ast.Node) {
 		}
 	}
 	v.checkPattern(n)
+	v.checkDeclaredType(n)
 	if pb, isBinding := n.(*ast.PatternBinding); isBinding && pb.Else != nil {
 		if _, recorded := v.fa.BindingFallback(pb); !recorded {
 			v.report(n, "implicit", ElabBindingFallbackUnrecorded, "PatternBinding")
@@ -276,6 +281,37 @@ func (v *elabVerifier) checkPattern(n ast.Node) {
 		}
 	}
 }
+
+// checkDeclaredType reports n, when it is an enum or a distinct type's
+// declaration, that has no type the checker built for it
+// (FileAnalysis.DeclaredType), or an enum's with a variant the type does
+// not hold: the builder reads from that type whether a payload or an
+// inner type is written as its parts (VariantDef.WrittenAsParts,
+// DistinctType.WrittenAsParts).
+func (v *elabVerifier) checkDeclaredType(n ast.Node) {
+	switch d := n.(type) {
+	case *ast.EnumDef:
+		et, ok := v.fa.DeclaredType(d).(*EnumType)
+		if !ok {
+			v.report(n, "implicit", ElabDeclaredTypeUnrecorded, "enum "+d.Name)
+			return
+		}
+		for _, dv := range d.Variants {
+			if findVariant(et, dv.Name) == nil {
+				v.report(n, "implicit", ElabDeclaredTypeUnrecorded, "enum "+d.Name+" variant "+dv.Name)
+			}
+		}
+	case *ast.TypeDef:
+		if _, ok := v.fa.DeclaredType(d).(*DistinctType); !ok {
+			v.report(n, "implicit", ElabDeclaredTypeUnrecorded, "type "+d.Name)
+		}
+	}
+}
+
+// ElabDeclaredTypeUnrecorded is the category of an enum or a distinct
+// type's declaration with no type the checker built for it, or an enum's
+// variant that type does not hold (FileAnalysis.DeclaredType).
+const ElabDeclaredTypeUnrecorded = "implicit: declared type not recorded"
 
 // exemptHead is n's head, when n is a literal or a pattern that names
 // one, or an impl item's interface, its block's node; else nil.

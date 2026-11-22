@@ -1033,12 +1033,12 @@ func enumVariantPattern(enumName string, v ast.EnumVariant, suffix string, line,
 	case "bare":
 		return &ast.EnumPattern{Variant: variantTypeExpr, Line: line, Col: col}
 	case "positional":
-		// DataTypeExpr is either a single type or a FuncType (tuple) for
-		// arity ≥ 2. Single → one ident binding. Tuple → nested tuple
-		// pattern with one ident per arg: `Variant((a0, a1, ...))`.
-		if ft, isTuple := v.DataTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
-			patterns := make([]ast.Node, len(ft.Params))
-			for i := range ft.Params {
+		// A payload written as one type binds one ident; one written as
+		// parts (writtenParts) a tuple pattern with one ident per part:
+		// `Variant((a0, a1, ...))`.
+		if ws := writtenParts(v.DataTypeExpr); ws != nil {
+			patterns := make([]ast.Node, len(ws))
+			for i := range ws {
 				name := positionalBindName(i, suffix)
 				patterns[i] = &ast.IdentPattern{Name: name, Line: line, Col: col}
 			}
@@ -1142,8 +1142,8 @@ func equatableVariantPayloadEq(v ast.EnumVariant, line, col int) ast.Node {
 		return trueLit(line, col)
 	case "positional":
 		arity := 1
-		if ft, isTuple := v.DataTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
-			arity = len(ft.Params)
+		if ws := writtenParts(v.DataTypeExpr); ws != nil {
+			arity = len(ws)
 		}
 		parts := make([]ast.Node, arity)
 		for i := 0; i < arity; i++ {
@@ -1194,13 +1194,9 @@ func equatableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 		distinctUnwrap(t.Name, "bv", identExpr("b", line, col), line, col),
 	}
 	// Tuple inner type → element-wise equality on `.first`, `.second`, ...
-	if ft, isTuple := t.InnerTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 1 {
-		// Note: a 1-arity FuncType with Return == nil shouldn't occur from
-		// the parser (`type Name (Int)` is grouped, not a tuple), but if
-		// it ever does this still produces a single-component AND-chain
-		// which is just one Equatable.equal call — semantically correct.
-		parts := make([]ast.Node, len(ft.Params))
-		for i := range ft.Params {
+	if ws := writtenParts(t.InnerTypeExpr); ws != nil {
+		parts := make([]ast.Node, len(ws))
+		for i := range ws {
 			parts[i] = equatableEqualsCall(
 				fieldAccess(identExpr("av", line, col), tupleItemName(i), line, col),
 				fieldAccess(identExpr("bv", line, col), tupleItemName(i), line, col),
@@ -2068,11 +2064,10 @@ func checkDeriveComponentTypes(fa, into *FileAnalysis, impls *ProjectImplIndex, 
 			case "bare":
 				// No payload to verify.
 			case "positional":
-				// DataTypeExpr is either a single type or a FuncType (tuple)
-				// for arity ≥ 2. Walk each arity slot independently so the
-				// error message names the slot index.
-				if ft, isTuple := v.DataTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
-					for i, p := range ft.Params {
+				// A payload written as parts (writtenParts) is verified
+				// part by part, so the error message names the slot index.
+				if ws := writtenParts(v.DataTypeExpr); ws != nil {
+					for i, p := range ws {
 						report(declFA, fmt.Sprintf("variant '%s' payload[%d]", v.Name, i), fmt.Sprintf("%s[%d]", v.Name, i), variantPos, p)
 					}
 				} else if v.DataTypeExpr != nil {
@@ -2099,8 +2094,8 @@ func checkDeriveComponentTypes(fa, into *FileAnalysis, impls *ProjectImplIndex, 
 		innerPos := Pos{File: fa.FilePath, Line: t.Line, Col: t.Col}
 		// Tuple inner: verify each element. Non-tuple inner: verify the
 		// single inner type.
-		if ft, isTuple := t.InnerTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 1 {
-			for i, p := range ft.Params {
+		if ws := writtenParts(t.InnerTypeExpr); ws != nil {
+			for i, p := range ws {
 				report(declFA, fmt.Sprintf("inner tuple component[%d]", i), fmt.Sprintf("inner[%d]", i), innerPos, p)
 			}
 		} else {
@@ -3008,8 +3003,8 @@ func hashableVariantBody(v ast.EnumVariant, index int, line, col int) ast.Node {
 		return idx
 	case "positional":
 		arity := 1
-		if ft, isTuple := v.DataTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
-			arity = len(ft.Params)
+		if ws := writtenParts(v.DataTypeExpr); ws != nil {
+			arity = len(ws)
 		}
 		parts := make([]ast.Node, arity)
 		for i := 0; i < arity; i++ {
@@ -3047,9 +3042,9 @@ func hashableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 	stmts := []ast.Node{
 		distinctUnwrap(t.Name, "inner", identExpr("value", line, col), line, col),
 	}
-	if ft, isTuple := t.InnerTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 1 {
-		parts := make([]ast.Node, len(ft.Params))
-		for i := range ft.Params {
+	if ws := writtenParts(t.InnerTypeExpr); ws != nil {
+		parts := make([]ast.Node, len(ws))
+		for i := range ws {
 			parts[i] = hashableHashCall(
 				fieldAccess(identExpr("inner", line, col), tupleItemName(i), line, col),
 				line, col,
@@ -3392,8 +3387,8 @@ func comparableVariantPayload(v ast.EnumVariant, line, col int) ast.Node {
 		return orderingIdent("Equal", line, col)
 	case "positional":
 		arity := 1
-		if ft, isTuple := v.DataTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
-			arity = len(ft.Params)
+		if ws := writtenParts(v.DataTypeExpr); ws != nil {
+			arity = len(ws)
 		}
 		pairs := make([]exprPair, arity)
 		for i := 0; i < arity; i++ {
@@ -3437,9 +3432,9 @@ func comparableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 		distinctUnwrap(t.Name, "av", identExpr("a", line, col), line, col),
 		distinctUnwrap(t.Name, "bv", identExpr("b", line, col), line, col),
 	}
-	if ft, isTuple := t.InnerTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 1 {
-		pairs := make([]exprPair, len(ft.Params))
-		for i := range ft.Params {
+	if ws := writtenParts(t.InnerTypeExpr); ws != nil {
+		pairs := make([]exprPair, len(ws))
+		for i := range ws {
 			pairs[i] = exprPair{
 				left:  fieldAccess(identExpr("av", line, col), tupleItemName(i), line, col),
 				right: fieldAccess(identExpr("bv", line, col), tupleItemName(i), line, col),
@@ -3665,8 +3660,8 @@ func stringifyVariantBody(iface string, v ast.EnumVariant, wrapping map[string]b
 		return staticString(v.Name, line, col)
 	case "positional":
 		arity := 1
-		if ft, isTuple := v.DataTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
-			arity = len(ft.Params)
+		if ws := writtenParts(v.DataTypeExpr); ws != nil {
+			arity = len(ws)
 		}
 		exprs := make([]ast.Node, arity)
 		for i := 0; i < arity; i++ {
@@ -3714,9 +3709,9 @@ func stringifyDistinctStmts(iface string, t *ast.TypeDef, line, col int) []ast.N
 	stmts := []ast.Node{
 		distinctUnwrap(t.Name, "inner", identExpr("value", line, col), line, col),
 	}
-	if ft, isTuple := t.InnerTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 1 {
-		exprs := make([]ast.Node, len(ft.Params))
-		for i := range ft.Params {
+	if ws := writtenParts(t.InnerTypeExpr); ws != nil {
+		exprs := make([]ast.Node, len(ws))
+		for i := range ws {
 			exprs[i] = fieldAccess(identExpr("inner", line, col), tupleItemName(i), line, col)
 		}
 		// `Pair(1, "x")`: the call that builds it.
@@ -3903,8 +3898,8 @@ func toJsonVariantExpr(v ast.EnumVariant, opts deriveOptions, line, col int) ast
 		return jsonString(v.Name, line, col)
 	case "positional":
 		arity := 1
-		if ft, isTuple := v.DataTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
-			arity = len(ft.Params)
+		if ws := writtenParts(v.DataTypeExpr); ws != nil {
+			arity = len(ws)
 		}
 		var payload ast.Node
 		if arity == 1 {
@@ -3942,9 +3937,9 @@ func toJsonDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 	stmts := []ast.Node{
 		distinctUnwrap(t.Name, "inner", identExpr("value", line, col), line, col),
 	}
-	if ft, isTuple := t.InnerTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
-		items := make([]ast.Node, len(ft.Params))
-		for i := range ft.Params {
+	if ws := writtenParts(t.InnerTypeExpr); ws != nil {
+		items := make([]ast.Node, len(ws))
+		for i := range ws {
 			items[i] = toJsonCall(fieldAccess(identExpr("inner", line, col), tupleItemName(i), line, col), line, col)
 		}
 		stmts = append(stmts, exprStmt(jsonArr(items, line, col), line, col))
@@ -4124,8 +4119,7 @@ func fromJsonEnumExpr(e *ast.EnumDef, opts deriveOptions, line, col int) ast.Nod
 
 // tupleVariant reports a variant whose payload is a tuple, `V (A, B)`.
 func tupleVariant(v ast.EnumVariant) bool {
-	ft, isTuple := v.DataTypeExpr.(*ast.FuncType)
-	return v.Kind == "positional" && isTuple && ft.Return == nil && len(ft.Params) >= 2
+	return v.Kind == "positional" && writtenParts(v.DataTypeExpr) != nil
 }
 
 // fromJsonVariantPayloadExpr decodes `__payload`, the value under a payload
@@ -4163,19 +4157,19 @@ func fromJsonVariantPayloadExpr(e *ast.EnumDef, v ast.EnumVariant, opts deriveOp
 	}
 	switch v.Kind {
 	case "positional":
-		ft, isTuple := v.DataTypeExpr.(*ast.FuncType)
-		if !isTuple || ft.Return != nil || len(ft.Params) < 2 {
+		ws := writtenParts(v.DataTypeExpr)
+		if ws == nil {
 			return decodeThen(v.DataTypeExpr, payload(), "__a0", "", okCall(ctor(identExpr("__a0", line, col)), line, col))
 		}
-		items := make([]ast.Node, len(ft.Params))
-		heads := make([]ast.Node, len(ft.Params))
-		for i := range ft.Params {
+		items := make([]ast.Node, len(ws))
+		heads := make([]ast.Node, len(ws))
+		for i := range ws {
 			items[i] = identExpr(fmt.Sprintf("__a%d", i), line, col)
 			heads[i] = &ast.IdentPattern{Name: fmt.Sprintf("__j%d", i), Line: line, Col: col}
 		}
 		var body ast.Node = okCall(ctor(&ast.TupleLit{Items: items, Line: line, Col: col}), line, col)
-		for i := len(ft.Params) - 1; i >= 0; i-- {
-			body = decodeThen(ft.Params[i], identExpr(fmt.Sprintf("__j%d", i), line, col), fmt.Sprintf("__a%d", i), fmt.Sprintf("[%d]", i), body)
+		for i := len(ws) - 1; i >= 0; i-- {
+			body = decodeThen(ws[i], identExpr(fmt.Sprintf("__j%d", i), line, col), fmt.Sprintf("__a%d", i), fmt.Sprintf("[%d]", i), body)
 		}
 		return &ast.Case{
 			Value: payload(),
@@ -4194,7 +4188,7 @@ func fromJsonVariantPayloadExpr(e *ast.EnumDef, v ast.EnumVariant, opts deriveOp
 				{
 					Pattern: &ast.WildcardPattern{Line: line, Col: col},
 					Body: errCall(jsonShapePrepend(
-						jsonCall("shape_error_root", []ast.Node{staticString(ft.TypeString(), line, col), payload()}, line, col),
+						jsonCall("shape_error_root", []ast.Node{staticString(v.DataTypeExpr.TypeString(), line, col), payload()}, line, col),
 						v.Name, line, col), line, col),
 					Line: line,
 					Col:  col,

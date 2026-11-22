@@ -29,6 +29,11 @@ import (
 // user's hand-written `impl Debug` and nothing else, so a std type's Debug
 // (Decimal's `d`) and a derived or universal one never reach a row. rt/render_test.go pins all six, and the golden
 // files in testdata/expectations pin what programs print.
+//
+// They agree on a declared type's call form: each writes a payload-carrying
+// variant or a distinct value through callText, so a payload written as a
+// tuple of its parts reads as those parts, `Node(Leaf, 1, Leaf)`, in a row,
+// a Display, a Debug and a debugger's variable alike.
 
 // RowText is how a Value reads in an assertion's `values:` row: a String is
 // its literal (StringLiteral) and everything else is its DisplayText. Nested
@@ -167,7 +172,7 @@ func displayRecordWith(r *Record, elem func(any) string) string {
 				// reads as the same variant held as its fields does.
 				return elem(p)
 			}
-			return FormatVariant(v.Name, elem(r.Field(0)))
+			return callText(v.Name, r.Field(0), v.Spread, elem)
 		}
 		return InspectStruct(ShortTypeName(v.Name), namedParts(r, elem))
 
@@ -175,7 +180,7 @@ func displayRecordWith(r *Record, elem func(any) string) string {
 		if r.NumFields() == 0 {
 			return r.Desc.Short
 		}
-		return FormatVariant(r.Desc.Short, elem(r.Field(0)))
+		return callText(r.Desc.Short, r.Field(0), r.Desc.Spread, elem)
 	}
 	if r.Desc.Name == "sets.Set" {
 		// A Set reads as its members, `[1, 2]`, as its Debug does, never as
@@ -226,6 +231,19 @@ func FormatTuple(parts []string) string { return "(" + strings.Join(parts, ", ")
 // FormatVariant is a payload-carrying variant or a distinct value around its
 // rendered payload: `Some(1)`, `Id(5)`.
 func FormatVariant(name, payload string) string { return name + "(" + payload + ")" }
+
+// callText is a payload-carrying variant or a distinct value as the call
+// that builds it, its payload rendered by render: `Some(1)`, `Id(5)`. A
+// payload written as a tuple of its parts (spread: VariantDesc.Spread,
+// TypeDesc.Spread) is those parts, `Node(Leaf, 1, Leaf)`, `Coord(3, 4)`,
+// where a payload of one tuple type is the tuple, `Some((1, 2))`. Every
+// rendering of a declared type's call form is this one.
+func callText(name string, payload any, spread bool, render func(any) string) string {
+	if t, ok := payload.(*Record); spread && ok && t != nil && t.Desc.Kind == KindTuple {
+		return name + FormatTuple(recordParts(t, render))
+	}
+	return FormatVariant(name, render(payload))
+}
 
 // FormatMapPairs joins rendered key/value pairs in the order given: `{}`
 // when empty, `{k => v, w => x}` otherwise. FormatMap is this over an rt.Map.
@@ -437,27 +455,22 @@ func debugRecord(r *Record, hook DebugHook) (string, error) {
 	return StructOpen(r.Desc.Short) + strings.Join(parts, ", ") + "}", nil
 }
 
-// debugCall renders a payload-carrying variant or a distinct value as the
-// call that builds it: `Some(1)`, `Id(5)`. A payload written as a tuple of
-// its parts (spread) is those parts, `Node(Leaf, Leaf)`, `Coord(3, 4)`.
+// debugCall is callText with each part rendered by DebugText, stopping at
+// the first error.
 func debugCall(name string, payload any, spread bool, hook DebugHook) (string, error) {
-	if t, ok := payload.(*Record); spread && ok && t != nil && t.Desc.Kind == KindTuple {
-		l := t.Layout()
-		parts := make([]string, len(l.Fields))
-		for i := range l.Fields {
-			s, err := DebugText(t.slot(&l.Fields[i]), hook)
-			if err != nil {
-				return "", err
-			}
-			parts[i] = s
+	var first error
+	s := callText(name, payload, spread, func(x any) string {
+		if first != nil {
+			return ""
 		}
-		return name + FormatTuple(parts), nil
+		s, err := DebugText(x, hook)
+		first = err
+		return s
+	})
+	if first != nil {
+		return "", first
 	}
-	s, err := DebugText(payload, hook)
-	if err != nil {
-		return "", err
-	}
-	return FormatVariant(name, s), nil
+	return s, nil
 }
 
 // declaredDebugParts renders the fields l lays out in r, `name: value`, in

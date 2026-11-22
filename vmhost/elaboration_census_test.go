@@ -135,8 +135,9 @@ func TestElaborationGate(t *testing.T) {
 // (Symbol.CallInterface), a type expression's type (TypeExprTypes), a
 // pattern's type, variant and whether it always matches (PatternTypes,
 // PatternVariants, IrrefutablePatterns), what a binding's `else` may
-// fall back to (BindingFallbacks) and whether a project's `host fn` crosses
-// as JSON (HostJSONForms).
+// fall back to (BindingFallbacks), whether a project's `host fn` crosses
+// as JSON (HostJSONForms) and the type each enum and distinct type
+// declaration builds, with every variant (DeclaredType).
 var gatedImplicit = map[string]bool{
 	analysis.ElabPlacementUnrecorded:          true,
 	analysis.ElabCalleeUnclassified:           true,
@@ -161,6 +162,7 @@ var gatedImplicit = map[string]bool{
 	analysis.ElabPatternIrrefutableUnrecorded: true,
 	analysis.ElabBindingFallbackUnrecorded:    true,
 	analysis.ElabHostJSONFormUnrecorded:       true,
+	analysis.ElabDeclaredTypeUnrecorded:       true,
 }
 
 // elabRepositoryGroups is every group of programs this repository holds,

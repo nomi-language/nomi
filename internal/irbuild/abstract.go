@@ -498,26 +498,7 @@ func (g *gen) abstractMethods(d *implDef) (string, bool) {
 // declTypeParamDefs is the checker's type parameters of decl, a generic
 // type's declaration, in order: those its type (its definition's) declares.
 func (g *gen) declTypeParamDefs(decl ast.Node) []*analysis.TypeParam_ {
-	fa := g.srcFA()
-	if fa == nil || decl == nil {
-		return nil
-	}
-	var line, col int
-	switch d := decl.(type) {
-	case *ast.StructDef:
-		line, col = d.Line, d.Col
-	case *ast.EnumDef:
-		line, col = d.Line, d.Col
-	case *ast.TypeDef:
-		line, col = d.Line, d.Col
-	default:
-		return nil
-	}
-	sym := fa.Definitions[analysis.Pos{Line: line, Col: col}]
-	if sym == nil || sym.Node != decl {
-		return nil
-	}
-	return typeParamDefsOf(sym.Type)
+	return typeParamDefsOf(g.srcFA().DeclaredType(decl))
 }
 
 // abstractInstance queues fd's abstract body: the instance of its template
