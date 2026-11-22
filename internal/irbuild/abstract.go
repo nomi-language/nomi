@@ -77,9 +77,13 @@ import (
 // a block's own `where` bounds too builds that block's. A generic function
 // of its own in any block, which each call instantiates (withheldMember),
 // is built at its own type parameters under the block's frame
-// (methodInstance). A function whose body declines is not determined; a
-// derived one is the compiler's and acts on nothing, so only its own
-// absence is known.
+// (methodInstance), a block of owner functions (`impl Session<T>`'s
+// `Session.new<T>`) among them. A block for an interface type (`impl
+// Release for Conn`), which the lowering declines since no dispatch
+// reaches it, has its functions built here with the receiver held as a
+// value of the interface (abstractIfaceImpl). A function whose body
+// declines is not determined; a derived one is the compiler's and acts on
+// nothing, so only its own absence is known.
 
 // abstractBody is one declaration the lowering answers for every type on
 // first use (lowerAbstractBodies), one of:
@@ -90,7 +94,9 @@ import (
 //     instance at its own type parameters builds each block's functions;
 //   - impl, a block of a type with no type parameters left to bind that
 //     withholds generic functions of its own (withheldMember), each built
-//     at its own type parameters.
+//     at its own type parameters, or a block for an interface type
+//     (`impl Release for Conn`), which no program lowers, each of whose
+//     functions is built with its receiver held as that interface.
 type abstractBody struct {
 	fd   *ast.FuncDef
 	sig  *fnSig
@@ -261,8 +267,30 @@ func (g *gen) abstractEntry(a abstractBody) (string, bool) {
 		return g.abstractInstance(a.fd, a.sig)
 	case a.tpl != nil:
 		return g.abstractTypeInstance(a.tpl)
+	case !a.impl.lowerable:
+		return g.abstractIfaceImpl(a.impl)
 	}
 	return g.abstractMethods(a.impl)
+}
+
+// abstractIfaceImpl builds the functions of d, a block for an interface
+// type the lowering declined (`impl Release for Conn`), with the receiver
+// held as a value of that interface, as an abstract body holds a type
+// parameter as its bound. No dispatch registers them: nothing runs them.
+func (g *gen) abstractIfaceImpl(d *implDef) (string, bool) {
+	recv := g.typeOf(d.decl.Receiver)
+	if recv.tag != tagIface {
+		return d.why + ": " + d.whyDetail, false
+	}
+	held := g.registerImplAt(d.decl, recv)
+	if !held.lowerable {
+		return held.why + ": " + held.whyDetail, false
+	}
+	defer g.enterTypeScope(held.typeScope)()
+	for _, it := range held.order {
+		g.implFunc(held, it)
+	}
+	return "", true
 }
 
 // decls is each function declaration a answers for: the function, each
@@ -278,6 +306,9 @@ func (a abstractBody) decls() []*ast.FuncDef {
 			out = append(out, implFuncDecls(it.decl)...)
 		}
 		return out
+	}
+	if !a.impl.lowerable {
+		return implFuncDecls(a.impl.decl)
 	}
 	var out []*ast.FuncDef
 	for _, fd := range implFuncDecls(a.impl.decl) {

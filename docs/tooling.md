@@ -795,6 +795,7 @@ A call to one of these public std functions has the effect its row names, the na
 
 | Module | Functions with effects |
 |---|---|
+| `std::actors` | `Actor.call`, `Actor.start` |
 | `std::calendar` | `DateTime.local_zone`, `DateTime.now_in`, `DateTime.now_local`, `NaiveDateTime.utc_now` |
 | `std::channels` | `Arm.after`, `Channel.buffered`, `Channel.unbuffered`, `Receiver.receive_within` |
 | `std::compiler` | `compiler.check`, `compiler.check_project`, `compiler.hover`, `compiler.run`, `compiler.run_file` |
@@ -819,7 +820,7 @@ A call to one of these public std functions has the effect its row names, the na
 | `std::process` | `process.output`, `process.run`, `process.spawn` |
 | `std::process::testing` | `testing.run` |
 | `std::random` | `Seed.from_os`, `random.secure_bytes` |
-| `std::sessions` | `Session.new`, `Session.set`, `sessions.with_session`, `sessions.write` |
+| `std::sessions` | `Session.new`, `Session.renew`, `Session.set`, `sessions.with_session`, `sessions.write` |
 | `std::signatures` | `PrivateKey.generate_ecdsa_p256`, `PrivateKey.generate_ed25519`, `PrivateKey.generate_rsa`, `signatures.sign`, `signatures.sign_with` |
 | `std::sql::testing` | `Fake.new`, `testing.conformance`, `testing.conformance_answer`, `testing.rules` |
 | `std::storage` | `storage.handler`, `storage.local`, `storage.local_dir` |
@@ -831,15 +832,6 @@ A call to one of these public std functions has the effect its row names, the na
 | `std::uuid` | `Uuid.v4`, `Uuid.v7` |
 | `std::wasm` | `wasm.instantiate` |
 | `std::websocket` | `websocket.connect` |
-
-That analysis has no answer for the functions below, so the reference gives them no "Has effects" line and the table above leaves them out, whether or not a call to one has an effect. The check of a program that calls one still counts the effects the call reaches.
-
-| Module | Not determined |
-|---|---|
-| `std::actors` | `Actor.call`, `Actor.cast`, `Actor.inspect`, `Actor.start`, `Actor.stop`, `Reply.inspect`, `Reply.send` |
-| `std::json` | `FromJson.Options.inspect`, `ToJson.Options.inspect` |
-| `std::sessions` | `Session.add_flash`, `Session.renew` |
-| `std::sql` | `Conn.release` |
 
 #### How a call is named
 

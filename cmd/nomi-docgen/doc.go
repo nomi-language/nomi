@@ -69,15 +69,13 @@
 // the builder cannot yet lower with its type parameters held as their
 // bounds. No list in docgen names a function with effects.
 //
-// The tooling reference's "Effects lists" holds two tables from the same
-// walk (effect_table_test.go): the public functions and `once` values
-// with effects, by the name a list holds, and the public ones the walk has
-// no answer for.
-// TestEffectTableMatchesTheReference and
-// TestReferenceEffectsAnswerEveryFunction fail while either differs from
-// the walk and print the table to paste; the second names each function
-// that is newly unanswered, so a new one fails there rather than reading
-// as pure, with what would let the walk answer it.
+// The tooling reference's "Effects lists" holds a table from the same walk
+// (effect_table_test.go): the public functions and `once` values with
+// effects, by the name a list holds. TestEffectTableMatchesTheReference
+// fails while it differs from the walk and prints the table to paste.
+// TestReferenceEffectsAnswerEveryFunction fails for each public function
+// the walk has no answer for, so a new one fails there rather than
+// reading as pure, with what would let the walk answer it.
 //
 // # Stdlib reference examples
 //
