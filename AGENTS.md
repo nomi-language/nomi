@@ -330,7 +330,11 @@ corpus by default and every input under the variable
   `NOMI_LINK_OBJECTS` (`internal/expectation/objects_test.go`).
 - Every program irbuild.expect records links through objects to its whole
   lowering's functions: `TestStdObjects_ProgramsLinkAsTheirWholeLowering`
-  (`internal/irbuild/stdobjects_test.go`).
+  (`internal/irbuild/stdobjects_test.go`). What keeps each std module
+  lowered once for the process instead of with each program (a host
+  function, a host type, a process-wide type, an import by such a module) is
+  pinned per module: `TestStdObjects_WhatHoldsEachModuleShared`,
+  `sharedModuleHolds` (same file).
 - A debug machine runs every program as a plain one does:
   `TestExpectation_ADebugMachineRunsEveryProgramAsAPlainOneDoes`,
   `NOMI_DEBUG_IDENTICAL=full` (`internal/expectation/debugmachine_test.go`).
@@ -364,6 +368,11 @@ corpus by default and every input under the variable
   derived bodies without one; `TestElaborationCensus`,
   `NOMI_ELAB_CENSUS=1`, `NOMI_ELAB_DIR` count the rest (derived bodies,
   implicit operations) (`vmhost/elaboration_census_test.go`).
+- A Debug body the front end synthesizes prints what rt's structural
+  rendering prints for the same value: the Debug probe, a build with
+  `-tags nomi_debugprobe`, which with `NOMI_DEBUG_PROBE=<file>` and
+  `NOMI_NO_INLINE=1` writes both renderings of every call of such a body
+  (`internal/vm/debugprobe_on.go`).
 - `nomi fmt` keeps meaning: `FuzzFormatKeepsMeaning`, `knownFormatGaps`
   (`vmhost/format_meaning_test.go`).
 - An incremental check matches a full one: `FuzzIncrementalMatchesFull`

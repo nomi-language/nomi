@@ -322,9 +322,12 @@
 // rename, highlights, the completion index, a served file's stored
 // references) skips the band.
 //
-// A struct, enum or distinct type declared in a body gets the universal
-// Debug a module-level one gets, though no impl can name it. The builder
-// writes it (synthesizeBlockDebug) as it walks the declaring block, in the
+// A struct, enum or distinct type declared in a body has no impl, and no
+// impl can name it: `Debug.inspect` of it is answered by its shape
+// (noImplUse), which rt renders as the literal that builds it. An opaque
+// one gets the name-only universal Debug a module-level opaque type gets.
+// The builder writes it (synthesizeBlockDebug) as it walks the declaring
+// block, in the
 // band's leftover slot (synthOriginBlock), keeps it by the declaration
 // (FileBodies.BlockDebug) and resolves it in the block's scope, where a
 // variant the block declares does not take a name the synthesized body
@@ -334,9 +337,10 @@
 // block (enterBlock, checkBlockDebug). So its body carries the records a
 // module-level type's synthesized Debug carries, and the passes over a
 // file's calls and VerifyElaboration cover it (blockDebugImpls). A use of
-// a block-local type's Debug names that body, as a module-level type's
-// names its block: it is no block of the impl index, and implBlockFor
-// reads it from the declaring file's BlockDebug (blockImplOf).
+// an opaque block-local type's Debug names that body, as a module-level
+// type's names its block: it is no block of the impl index, and
+// implBlockFor reads it from the declaring file's BlockDebug
+// (blockImplOf).
 //
 // An impl block whose header writes no type arguments for a generic
 // interface (`impl Gets for Box`) has a record of the ones it implements

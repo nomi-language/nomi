@@ -193,7 +193,7 @@ func resolveSpec(spec *hostadapt.DescSpec) (*rt.TypeDesc, error) {
 	case rt.KindEnum:
 		return enumDesc(spec.Name, spec.Variants), nil
 	case rt.KindDistinct:
-		return distinctDesc(spec.Name, spec.Inner), nil
+		return distinctDesc(spec.Name, spec.Inner, false), nil
 	}
 	return nil, errors.New("no descriptor of this kind")
 }

@@ -147,6 +147,84 @@ func embeddedVariantType(st analysis.Type, name string) analysis.Type {
 	return nil
 }
 
+// declaredPartType is the checker type of the field named name of st, a
+// struct's or a struct-shaped variant's checker type (variant names the
+// variant, "" for a struct), at st's type arguments. Nil when st is nil
+// or has no such field.
+func declaredPartType(st analysis.Type, variant, name string) analysis.Type {
+	var fields []analysis.FieldDef
+	var params []*analysis.TypeParam_
+	var args []analysis.Type
+	switch t := analysis.ResolveTypeVar(st).(type) {
+	case *analysis.StructType:
+		fields, params, args = t.Fields, t.TypeParamDefs, t.TypeArgs
+	case *analysis.EnumType:
+		for _, v := range t.Variants {
+			if v.Name == variant {
+				fields = v.Fields
+			}
+		}
+		params, args = t.TypeParamDefs, t.TypeArgs
+	}
+	for _, f := range fields {
+		if f.Name == name {
+			return typeAtArgs(f.Type, params, args)
+		}
+	}
+	return nil
+}
+
+// typeAtArgs is t, a declaration's part, with the declaration's type
+// parameters params replaced by args, or nil where they do not match.
+func typeAtArgs(t analysis.Type, params []*analysis.TypeParam_, args []analysis.Type) analysis.Type {
+	if len(params) == 0 {
+		return t
+	}
+	if len(args) != len(params) {
+		return nil
+	}
+	at, ok := analysis.ReplaceTypeParams(t, func(p *analysis.TypeParam_) (analysis.Type, bool) {
+		for i, d := range params {
+			if d == p {
+				return args[i], true
+			}
+		}
+		return nil, false
+	})
+	if !ok {
+		return nil
+	}
+	return at
+}
+
+// opaqueType reports whether st is the checker type of an opaque struct,
+// enum or distinct type, whose rendering shows no structure.
+func opaqueType(st analysis.Type) bool {
+	switch t := analysis.ResolveTypeVar(st).(type) {
+	case *analysis.StructType:
+		return t.Opaque
+	case *analysis.EnumType:
+		return t.Opaque
+	case *analysis.DistinctType:
+		return t.Opaque
+	}
+	return false
+}
+
+// declOpaque reports whether decl, a struct, enum or distinct
+// declaration, is opaque, for a part with no checker type (opaqueType).
+func declOpaque(decl ast.Node) bool {
+	switch d := decl.(type) {
+	case *ast.StructDef:
+		return d.Opaque
+	case *ast.EnumDef:
+		return d.Opaque
+	case *ast.TypeDef:
+		return d.Opaque
+	}
+	return false
+}
+
 // variantPayloadType is the checker type of the payload of the variant
 // named name of st, a non-generic enum's checker type (Json's `Obj` is
 // `Map<String, Json>`). Nil when st is nil, generic or has no such

@@ -645,15 +645,17 @@ func SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
 	return out
 }
 
-// synthesizeBlockDebug is the universal Debug SynthesizeUniversalDebug
-// writes for a module-level declaration, written for decl, a struct, enum
-// or distinct type declared in a body, which no impl can name. index is
-// decl's place among the block-local types of its file, which gives its
-// positions (synthOriginBlock). The builder resolves it in decl's block
-// and the checker checks it there (FileBodies.BlockDebug). It answers nil
-// for a distinct refinement, whose Debug is its base's.
+// synthesizeBlockDebug is the universal Debug of decl, an opaque struct,
+// enum or distinct type declared in a body, which no impl can name: the
+// name-only body SynthesizeUniversalDebug writes for a module-level opaque
+// type. index is decl's place among the block-local types of its file,
+// which gives its positions (synthOriginBlock). The builder resolves it in
+// decl's block and the checker checks it there (FileBodies.BlockDebug).
+// It answers nil for every other type declared in a body, whose Debug is
+// its shape (noImplUse), which rt renders as the literal that builds it,
+// and for a distinct refinement, whose Debug is its base's.
 func synthesizeBlockDebug(decl ast.Node, index int) *ast.ImplBlock {
-	if _, ok := typeDeclName(decl); !ok || isDistinctRefinementDecl(decl) {
+	if _, ok := typeDeclName(decl); !ok || !typeDeclIsOpaque(decl) || isDistinctRefinementDecl(decl) {
 		return nil
 	}
 	site := synthSite{origin: synthOriginBlock, index: index}

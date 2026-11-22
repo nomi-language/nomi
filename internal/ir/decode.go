@@ -541,6 +541,7 @@ func (d *decoder) valTypeRec(r *rbuf, t *ValType) {
 	}
 	t.names = d.strList(r)
 	t.result = d.vt(r.uv())
+	t.spread = r.bool1()
 	if r.byte1() != 0 {
 		l := &Layout{Fields: d.fields(r)}
 		if n, isNil := r.slen(); !isNil {
@@ -550,6 +551,7 @@ func (d *decoder) valTypeRec(r *rbuf, t *ValType) {
 				v.Name = d.str(r.uv())
 				v.Form = VariantForm(r.byte1())
 				v.Fields = d.fields(r)
+				v.Spread = r.bool1()
 			}
 		}
 		t.layout = l
