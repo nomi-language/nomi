@@ -181,7 +181,7 @@ type checker struct {
 	undeterminedPatterns []undeterminedPattern
 	// narrowed is the type each name holds where the checker is: in an arm
 	// that matched it against an embedded variant (narrowing.go), or where
-	// a check proved a subtype of it (subtype_narrowing.go).
+	// a check proved a refinement of it (refinement_narrowing.go).
 	narrowed map[*Symbol]Type
 	// ranges is the range of each numeric expression the checker
 	// computed one for, and symRanges what each binding's value proves
@@ -1576,7 +1576,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	refreshReceiverMembers(fa)
 	c := newChecker(fa, nodes)
 	c.checkIntersections(nodes)
-	c.checkBodyTypesOverSubtypes(nodes)
+	c.checkBodyTypesOverRefinements(nodes)
 
 	for _, node := range nodes {
 		c.checkAttachedTests(node)
@@ -2489,7 +2489,7 @@ func (c *checker) checkFunc(fn *ast.FuncDef) {
 	// return type is a list, swap that expression's check to the
 	// expected-type variant ahead of checkBlock — otherwise checkListLit
 	// runs first and reports a spurious mismatch (locking the element type
-	// to the first item) before subtype coercion gets a chance. We do this
+	// to the first item) before refinement coercion gets a chance. We do this
 	// by checking earlier statements normally, then the last with
 	// `checkNodeExpecting`.
 	// A trailing lambda gets the declared FuncType here, which infers its
@@ -3189,7 +3189,7 @@ func (c *checker) checkOnce(n *ast.OnceBinding) {
 			// interfaces, which reads it open, disagreed with a full check.
 			return
 		}
-		// A `once` is a constant: the narrowest std numeric subtype its
+		// A `once` is a constant: the narrowest std numeric refinement its
 		// value's range proves is its type, for every file that reads it
 		// (ranges.go). `once k = 60 * 60` is a PositiveInt.
 		valTy = c.onceRangeType(n.Value, valTy)
@@ -3611,7 +3611,7 @@ func (c *checker) resolveBoundaryReturns(bodyTy Type, returns []boundaryReturn, 
 		}
 		if err := c.unify(result, ret.ty, nil); err != nil && !TypesEqual(result, ret.ty) {
 			if declared && c.unifyInto(result, ret.ty, nil) == nil {
-				// A value of a subtype returned where its ancestor is the
+				// A value of a refinement returned where its ancestor is the
 				// result converts up.
 				continue
 			}
@@ -4469,13 +4469,13 @@ func (c *checker) checkNodeExpecting(node ast.Node, expected Type) Type {
 	defer func() { c.exprStack = c.exprStack[:len(c.exprStack)-1] }()
 	ty := c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.checkNodeExpectingType(node, expected)))
 	c.fa.recordExprType(node, ty)
-	// A value whose range proves the subtype expected is one (ranges.go).
+	// A value whose range proves the refinement expected is one (ranges.go).
 	if proven := c.provenRefinement(node, ty, expected); proven != nil {
 		ty = proven
 		c.fa.recordExprType(node, ty)
 	}
 	// A callback takes its source's elements as the position passes them
-	// where their range proves its parameter's subtype (element_ranges.go).
+	// where their range proves its parameter's refinement (element_ranges.go).
 	if passed := c.callbackAsPassed(node, ty, expected); passed != nil {
 		ty = passed
 		c.fa.recordExprType(node, ty)
@@ -4810,7 +4810,7 @@ func (c *checker) checkMapLitExpected(n *ast.MapLit, expected Type) Type {
 	if n.TypeName != nil && !n.ShapeHead {
 		return c.checkMapLit(n)
 	}
-	if dt, ok := resolveTypeVar(expected).(*DistinctType); ok && (n.TypeName == nil || c.shapeHeadSubtype(dt) != nil) && c.buildsDistinct(dt) {
+	if dt, ok := resolveTypeVar(expected).(*DistinctType); ok && (n.TypeName == nil || c.shapeHeadRefinement(dt) != nil) && c.buildsDistinct(dt) {
 		if mt, ok := resolveTypeVar(literalInnerOf(dt)).(*MapType); ok {
 			ty := c.checkMapLitExpected(n, mt)
 			if ty == nil {
@@ -4986,7 +4986,7 @@ var (
 // maps of one type. A list's, vector's or set's spread may instead be any
 // other Iter (spreadElemType), which counts as the collection of its
 // elements; there each later spread's elements must be the first one's, a
-// subtype beside an ancestor joining as the ancestor (refinementJoin), and
+// refinement beside an ancestor joining as the ancestor (refinementJoin), and
 // one of other elements is the error at it, the literal keeping the first
 // spread's type. A spread whose type is still open takes the literal's.
 // With no spread of a type of its own, the literal is the expected type
@@ -6811,9 +6811,9 @@ func (c *checker) callFnTypeFromResolved(node ast.Node) Type {
 // T, so it fills what the endpoints leave open: `c: Range<List<Int>> =
 // []..[]` (spec §5 *Type arguments from the arguments*).
 func (c *checker) checkRangeLit(n *ast.RangeLit, expected Type) Type {
-	// A range literal where a subtype of Range is expected builds it, as
+	// A range literal where a refinement of Range is expected builds it, as
 	// `[1, 2]` builds a NonEmptyList: checked against the Range at the end
-	// of the subtype's chain, its rules run when the program is compiled
+	// of the refinement's chain, its rules run when the program is compiled
 	// (checkCollectionRefinementLit).
 	if dt, ok := resolveTypeVar(expected).(*DistinctType); ok && refinementOf(dt) != nil && c.buildsDistinct(dt) {
 		if in := resolveTypeVar(literalInnerOf(dt)); isStdRangeType(in) {
@@ -7198,7 +7198,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	} else if (n.Op == "and" || n.Op == "or") && !operandsChecked {
 		// The right operand runs only where the left one is True for
 		// `and` and False for `or`, and is checked with what that proves
-		// (subtype_narrowing.go): `d != 0 and n % d == 0`.
+		// (refinement_narrowing.go): `d != 0 and n % d == 0`.
 		c.withCondition(n.Left, n.Op == "and", func() { right = c.checkNode(n.Right) })
 	} else if !comparison && !operandsChecked {
 		right = c.checkNode(n.Right)
@@ -7206,7 +7206,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	if n.Op != "|>" && (refinementOf(left) != nil || refinementOf(right) != nil) {
 		// An operand of a refinement is its base's value: `p + 1.0` is a
 		// Float, `port == 80` compares Ints (refinement.go). The value's
-		// range types it as a std numeric subtype where it proves one
+		// range types it as a std numeric refinement where it proves one
 		// (range_typing.go).
 		left, right = RefinementBase(left), RefinementBase(right)
 	}
@@ -7575,9 +7575,9 @@ func (c *checker) selectOperatorImpl(opIface operatorInterface, left, right, exp
 	}
 	var fits []implCandidate
 	for _, cand := range cands {
-		if c.fitsInto(cand.args[0], right) || TypesEqual(cand.args[0], right) || subtypeOperandFits(cand.args[0], right) {
-			// A subtype right operand, `Divide<NonZeroInt, Int>`, is chosen
-			// by its base; checkSubtypeOperand holds the operand to it.
+		if c.fitsInto(cand.args[0], right) || TypesEqual(cand.args[0], right) || refinementOperandFits(cand.args[0], right) {
+			// A refinement right operand, `Divide<NonZeroInt, Int>`, is chosen
+			// by its base; checkRefinementOperand holds the operand to it.
 			fits = append(fits, cand)
 		}
 	}
@@ -7630,9 +7630,9 @@ func (c *checker) reportAmbiguousOperator(line, col int, opIface operatorInterfa
 }
 
 func (c *checker) checkOperatorRhs(n *ast.Binary, opIface operatorInterface, right, rhsExpected, result Type) (Type, bool) {
-	if subtypeOperandFits(rhsExpected, right) {
-		// `x / d` where the impl takes a NonZeroInt (operand_subtype.go).
-		c.checkSubtypeOperand(n.Right, n.Op, rhsExpected)
+	if refinementOperandFits(rhsExpected, right) {
+		// `x / d` where the impl takes a NonZeroInt (operand_refinement.go).
+		c.checkRefinementOperand(n.Right, n.Op, rhsExpected)
 		return result, true
 	}
 	c.settleTodo(n.Right, rhsExpected)
@@ -8242,7 +8242,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 			}
 		}
 
-		// A parameter solved to a subtype under a bound whose impl would
+		// A parameter solved to a refinement under a bound whose impl would
 		// make a value of it is the base's, as checkGenericCall widens it.
 		pipeValues := make([][2]Type, 0, len(slotTypes))
 		for slot, t := range slotTypes {
@@ -8439,7 +8439,7 @@ func (c *checker) checkUnary(n *ast.Unary) Type {
 
 	switch n.Op {
 	case "-":
-		// A subtype's value is its base's: `-n` with n a NonNegativeInt
+		// A refinement's value is its base's: `-n` with n a NonNegativeInt
 		// is an Int, and its range types it (range_typing.go).
 		base := RefinementBase(operand)
 		if base != TypeInt && base != TypeFloat && base != TypeDecimal {
@@ -8470,7 +8470,7 @@ func (c *checker) checkUnary(n *ast.Unary) Type {
 // type's `BitwiseNot<Out>` impl, or of a type parameter's bound.
 func (c *checker) checkBitwiseNot(n *ast.Unary, operand Type) Type {
 	const iface = "BitwiseNot"
-	// An operand of a subtype is its base's value (refinement.go):
+	// An operand of a refinement is its base's value (refinement.go):
 	// `~~~Int.pow(2, 70)` is an Int's.
 	if refinementOf(operand) != nil {
 		operand = RefinementBase(operand)
@@ -9637,8 +9637,8 @@ func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInter
 			"no matching %s impl for %s %s %s", opIface.Interface, left, opIface.Op, right))
 		return nil, true
 	}
-	if subtypeOperandFits(rhsExpected, right) {
-		c.checkSubtypeOperand(n.Args[1], operatorCallName(n.Func), rhsExpected)
+	if refinementOperandFits(rhsExpected, right) {
+		c.checkRefinementOperand(n.Args[1], operatorCallName(n.Func), rhsExpected)
 	} else if err := c.unify(rhsExpected, right, nil); err != nil && !TypesEqual(rhsExpected, right) {
 		at := operandPos(n.Args[1], n.Line, n.Col)
 		c.report(TypeError{Line: at.Line, Col: at.Col, Message: c.typef("argument 2: expected %s, got %s", rhsExpected, right)}.
@@ -10993,9 +10993,9 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		c.recordInterfaceConformanceFromParam(argTy, ft.Params[slot], c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam)
 	}
 
-	// A parameter the arguments solved to a subtype, under a bound whose
-	// impl would make a value of it, is called at the subtype's base
-	// (subtype_impls.go): `Iter.sum(ports)` is an Int.
+	// A parameter the arguments solved to a refinement, under a bound whose
+	// impl would make a value of it, is called at the refinement's base
+	// (refinement_impls.go): `Iter.sum(ports)` is an Int.
 	subs = c.widenPastMadeSelf(ft, subs, argSolved, solving.iface, instArgs)
 
 	// Interface-method dispatch (`Iface.method(arg, ...)`): record
@@ -11353,7 +11353,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 //     argument solved a parameter to as against its base, as a later
 //     branch of an `if` is (earlierArmsExpected):
 //     `Option.with_default(found, -1)` with found an `Option<NonNegativeInt>`
-//     is an Int, unless the literal satisfies a std numeric subtype at or
+//     is an Int, unless the literal satisfies a std numeric refinement at or
 //     above the refinement, which it is checked as:
 //     `Option.with_default(found, 0)` is a NonNegativeInt;
 //   - a parameter widened from a refinement to an ancestor
@@ -11423,13 +11423,13 @@ func typeParamsOf(t Type) []*TypeParam_ {
 func (st *argSolving) expected(param Type, subs map[*TypeParam_]Type, arg ast.Node) Type {
 	if len(st.fromArgs) > 0 && holdsRefinementLiteral(arg) {
 		if tp, ok := resolveTypeVar(param).(*TypeParam_); ok && st.fromArgs[tp] && refinementOf(Substitute(param, subs)) != nil {
-			// A literal that satisfies the std numeric subtype the other
+			// A literal that satisfies the std numeric refinement the other
 			// arguments solved, or the nearest ancestor of it that is one,
-			// is that subtype: `Option.with_default(count, 1)` is a
+			// is that refinement: `Option.with_default(count, 1)` is a
 			// NonNegativeInt (narrowLiteralJoin).
 			solved := Substitute(param, subs)
 			for _, t := range append([]Type{solved}, RefinementAncestors(solved)...) {
-				if literalFitsNumericSubtype(valueOfArg(arg), t) {
+				if literalFitsNumericRefinement(valueOfArg(arg), t) {
 					return t
 				}
 			}
@@ -11766,10 +11766,10 @@ func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *I
 		}
 		line, col := nodeLineCol(n.Args[0])
 		rec = Recording{Pos: c.recPos(line, col), Kind: RecordingKindOperator, Op: "in", IfaceOrigin: iface.Origin}
-	} else if sub := c.subtypeMissing(concrete, iface); sub != nil && !IsSynthesizedLine(n.Line) {
+	} else if sub := c.refinementMissing(concrete, iface); sub != nil && !IsSynthesizedLine(n.Line) {
 		// `Parse.parse<Port>(text)`: Port has no impl of Parse
-		// (subtype_impls.go).
-		c.report(subtypeMakesBaseError(n.Line, n.Col, sub, iface, fmt.Sprintf("`%s.%s`", iface.Name, fa.Field.Name)))
+		// (refinement_impls.go).
+		c.report(refinementMakesBaseError(n.Line, n.Col, sub, iface, fmt.Sprintf("`%s.%s`", iface.Name, fa.Field.Name)))
 		return true
 	} else if !IsSynthesizedLine(n.Line) && c.interfaceSelfUnmet(concrete, iface) {
 		// A derived body's calls are the derive's: CheckDeriveBounds
@@ -12009,8 +12009,8 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 	}
 	if dt := refinementOf(concrete); dt != nil && dt.Inner != nil {
 		// A refinement has its parent's impls, save one that makes a
-		// value of its type (subtype_impls.go).
-		if subtypeLacksImpl(dt, iface) {
+		// value of its type (refinement_impls.go).
+		if refinementLacksImpl(dt, iface) {
 			return false
 		}
 		return typeImplementsInterface(c, DistinctInner(dt), iface, recPos, recKind)
@@ -13965,8 +13965,8 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 	if !c.elselessLinks[n] && ifChainLacksElse(n) {
 		return c.checkElselessIf(n, condTy, expected, patternInput, narrowSym, narrowTy)
 	}
-	// A condition narrows the bindings it proves a std subtype of in each
-	// branch (subtype_narrowing.go).
+	// A condition narrows the bindings it proves a std refinement of in each
+	// branch (refinement_narrowing.go).
 	var cond ast.Node
 	if !patternInput {
 		cond = n.Cond
@@ -14028,8 +14028,8 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 		// pre-existing stdlib shapes.
 		if err := c.unify(thenTy, elseTy, nil); err != nil {
 			if joined := c.branchesJoin(expected, thenTy, elseTy); joined != nil {
-				// A literal branch beside a std numeric subtype it
-				// satisfies is that subtype (narrowLiteralJoin).
+				// A literal branch beside a std numeric refinement it
+				// satisfies is that refinement (narrowLiteralJoin).
 				thenTy = c.narrowLiteralJoin(joined, []ast.Node{n.Then, n.Else}, []Type{thenTy, elseTy})
 			} else if c.elselessLinks[n] {
 				// Two branches of a chain with no final `else` that do not
@@ -15684,8 +15684,8 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 		return nil
 	}
 	if len(n.Spreads) == 0 {
-		// A literal element beside a std numeric subtype it satisfies is
-		// that subtype: `[n, 0]` and `[0, n]` with n a NonNegativeInt are
+		// A literal element beside a std numeric refinement it satisfies is
+		// that refinement: `[n, 0]` and `[0, n]` with n a NonNegativeInt are
 		// List<NonNegativeInt>s.
 		elemTy = c.narrowLiteralJoin(elemTy, itemNodes, itemTys)
 	}
@@ -16399,7 +16399,7 @@ func (c *checker) checkSpreadLit(n *ast.ListLit, shape spreadShape, elemTy Type)
 // is checked where elemTy is expected, and one that does not fit is the
 // error at it. With join, elemTy is what the spreads decided rather than a
 // type the position expects: an element then binds what elemTy leaves open,
-// and one of an ancestor of elemTy, or of a subtype sharing one, widens it
+// and one of an ancestor of elemTy, or of a refinement sharing one, widens it
 // to the ancestor they share (refinementJoin). It answers the element type
 // after the elements.
 func (c *checker) checkSpreadLitItems(n *ast.ListLit, shape spreadShape, elemTy Type, join bool) Type {
@@ -18070,28 +18070,28 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 	widened := false
 	// In a case with no subject, an arm runs where its condition is true
 	// and every earlier one false, which narrows what they prove
-	// (subtype_narrowing.go).
-	var earlier []subtypeFact
+	// (refinement_narrowing.go).
+	var earlier []refinementFact
 	for _, branch := range n.Branches {
 		if branch.Pattern != nil && scrutineeTy != nil {
 			c.checkPattern(branch.Pattern, scrutineeTy)
 			c.notePatternBindings(patternSites(branch.Pattern), n.Value)
 		}
 		var bodyTy Type
-		var armFacts []subtypeFact
+		var armFacts []refinementFact
 		if n.Value == nil && scrutineeTy == nil && branch.Pattern != nil && !isAdHocCatchAll(branch.Pattern) {
-			armFacts = mergeSubtypeFacts(earlier, c.condFacts(branch.Pattern, true))
+			armFacts = mergeRefinementFacts(earlier, c.condFacts(branch.Pattern, true))
 			// A guard that fails lets a later arm run with this condition
 			// true, so a guarded arm's condition proves nothing there.
 			if branch.Guard == nil {
-				earlier = mergeSubtypeFacts(earlier, c.condFacts(branch.Pattern, false))
+				earlier = mergeRefinementFacts(earlier, c.condFacts(branch.Pattern, false))
 			}
 		} else {
 			armFacts = earlier
 		}
 		narrowSym, narrowTy := c.narrowingFor(n.Value, scrutineeTy, branch.Pattern)
 		c.withNarrowing(narrowSym, narrowTy, func() {
-			restore := c.narrowSubtypes(armFacts)
+			restore := c.narrowRefinements(armFacts)
 			defer restore()
 			if branch.Guard != nil {
 				c.checkCondition(branch.Guard, "`when` guard")
@@ -18153,8 +18153,8 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 		resultTy = branchJoin(resultTy, bodyTy)
 	}
 	if widened {
-		// A literal arm beside a std numeric subtype it satisfies is that
-		// subtype, whichever arm comes first.
+		// A literal arm beside a std numeric refinement it satisfies is that
+		// refinement, whichever arm comes first.
 		resultTy = c.narrowLiteralJoin(resultTy, armNodes, armTys)
 	}
 	if resultTy != nil && !isInfallibleLike(resultTy) {
@@ -19971,8 +19971,8 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName, ifaceOrigin str
 	}
 	if dt := refinementOf(valTy); dt != nil && dt.Inner != nil {
 		// A refinement has its parent's impls, save one that makes a
-		// value of its type (subtype_impls.go).
-		if c.fa.subtypeLacksImplNamed(dt, ifaceName, ifaceOrigin) {
+		// value of its type (refinement_impls.go).
+		if c.fa.refinementLacksImplNamed(dt, ifaceName, ifaceOrigin) {
 			return false
 		}
 		return c.typeImplementsInterface(DistinctInner(dt), ifaceName, ifaceOrigin, recPos, recKind)
@@ -20072,10 +20072,10 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 	if dt := refinementOf(resolved); dt != nil && dt.Inner != nil {
 		// A refinement's demand is its base's (refinement.go), save one
 		// of an interface whose impl makes a value of its type, which the
-		// subtype has none of (subtype_impls.go).
-		if iface := c.fa.interfaceNamed(ifaceName, rec.IfaceOrigin); subtypeLacksImpl(dt, iface) {
-			if c.subtypeMissing(dt, iface) != nil {
-				c.report(subtypeMakesBaseError(rec.Pos.Line, rec.Pos.Col, dt, iface, ""))
+		// refinement has none of (refinement_impls.go).
+		if iface := c.fa.interfaceNamed(ifaceName, rec.IfaceOrigin); refinementLacksImpl(dt, iface) {
+			if c.refinementMissing(dt, iface) != nil {
+				c.report(refinementMakesBaseError(rec.Pos.Line, rec.Pos.Col, dt, iface, ""))
 				return
 			}
 			// The base has no impl either: its demand names the base.

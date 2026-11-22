@@ -124,7 +124,7 @@ back at the end, finish with [`Iter.to_list()`](/reference/iter/#iterto_list).
 this.
 
 A function that needs at least one element takes a
-[`NonEmptyList`](/structs-enums-distinct/#subtypes), whose
+[`NonEmptyList`](/structs-enums-distinct/#refinements), whose
 `NonEmptyList.first` and `NonEmptyList.max` return the element rather than a
 `Option`; `NonEmptyVector`, `NonEmptyMap` and `NonEmptySet` do the same for
 the other collections. `List.first` on a NonEmptyList is still an `Option`,
@@ -446,7 +446,7 @@ A range whose end is below its start, such as `5..=1`, is empty. To count
 down, step by a negative amount: `Range.step_by(5..=1, -1)` gives 5, 4, 3,
 2 and 1.
 
-A function that needs a range with something in it takes a subtype of
+A function that needs a range with something in it takes a refinement of
 `Range`: `Int.clamp(n, 0..=10)` takes a `ClosedRange` and
 `Generator.int(1..=6)` a `BoundedRange`, so `Int.clamp(n, 10..=0)` is an
 error when the program is compiled. A range computed when it runs goes

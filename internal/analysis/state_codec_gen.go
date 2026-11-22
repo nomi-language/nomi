@@ -79,7 +79,7 @@ func stateGlobalValues() []any {
 		noProgram,
 		nonEmptyCounts,
 		nullNames,
-		operandSubtypeInterfaces,
+		operandRefinementInterfaces,
 		pendingDefault,
 		preludeImportsCache,
 		preludeImportsCacheErr,
@@ -93,7 +93,7 @@ func stateGlobalValues() []any {
 		stdDebugDecl,
 		stdHandleTypes,
 		stdIndex,
-		stdNonEmptySubtypes,
+		stdNonEmptyRefinements,
 		stdSetDecl,
 		stdVectorDecl,
 		subtestsNameExitless,
@@ -386,7 +386,7 @@ func (e *stateEncoder) stDistinctType(x *DistinctType) {
 	e.stSPTypeParam_(x.TypeParamDefs)
 	e.stSType(x.TypeArgs)
 	e.str(string(x.Rule))
-	e.w.Bool(x.Subtype)
+	e.w.Bool(x.Refinement)
 	e.w.Bool(x.Intersection)
 	e.stSType(x.MoreParents)
 	e.stPunbuiltDecl(x.unbuilt)
@@ -403,7 +403,7 @@ func (d *stateDecoder) stDistinctType(x *DistinctType) {
 	x.TypeParamDefs = d.stSPTypeParam_()
 	x.TypeArgs = d.stSType()
 	x.Rule = string(d.str())
-	x.Subtype = bool(d.w.Bool())
+	x.Refinement = bool(d.w.Bool())
 	x.Intersection = bool(d.w.Bool())
 	x.MoreParents = d.stSType()
 	x.unbuilt = d.stPunbuiltDecl()
@@ -9945,4 +9945,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "ad26bf405ba88628"
+const stateCodecDigest = "5ef72822526ec6a1"

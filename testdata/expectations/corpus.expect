@@ -2039,6 +2039,18 @@ H 0ef8acd590713201da9feae80bfd8f745db519b3b41c25693a378be935094c0b
 T --- stderr ---
 T nomi run: <root>/tests/10-generics-and-type-wrappers/opaque_types/status.nomi declares no `fn main`, so there is no program to run
 T
+C 10-generics-and-type-wrappers/refined_types_test.nomi
+E 0
+N 6
+H 0c55320920a127ffcd1a1f8b0f68df0b015a8ce7beceaf227c7c92887f8308f1
+T ok <root>/tests/10-generics-and-type-wrappers/refined_types_test.nomi :: a validated type is built from a checked literal or try_from
+T ok <root>/tests/10-generics-and-type-wrappers/refined_types_test.nomi :: a type over a refinement checks the refinement's rules
+T ok <root>/tests/10-generics-and-type-wrappers/refined_types_test.nomi :: a rule's type implements TryFrom of its base
+T ok <root>/tests/10-generics-and-type-wrappers/refined_types_test.nomi :: an intersection of refinements takes a value of each
+T ok <root>/tests/10-generics-and-type-wrappers/refined_types_test.nomi :: a generic alias is its target
+T ok <root>/tests/10-generics-and-type-wrappers/refined_types_test.nomi :: the checker refuses what converts nowhere
+T test result: ok. 6 passed, 0 failed
+T
 C 10-generics-and-type-wrappers/refinement_modules/refinement_modules_test.nomi
 E 0
 N 2
@@ -2074,27 +2086,15 @@ T
 C 10-generics-and-type-wrappers/std_refinements_test.nomi
 E 0
 N 7
-H 8c454be88a3dda49d10d98d4ac1d0bfb5ba5367ba7cb699c9f313a947a673f25
+H e34418e221dd79947f35e6fcaf3e3d03ee6026f660a137045d1c91b52aec8aee
 T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: the prelude's numeric refinements take literals
 T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: a PositiveInt passes as a NonNegativeInt, a NonZeroInt and an Int
 T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: try_from checks each parent's rule and its own
 T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: the converted functions take refined arguments
 T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: a PositiveDuration takes a typed literal
 T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: a computed value goes through try_from
-T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: arithmetic keeps the std numeric subtypes where they hold
+T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: arithmetic keeps the std numeric refinements where they hold
 T test result: ok. 7 passed, 0 failed
-T
-C 10-generics-and-type-wrappers/subtypes_test.nomi
-E 0
-N 6
-H cacf4e249de058a7ca224b1bf004e8142c82290fdb3d3b88aef1b0e9071698e0
-T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: a validated type is built from a checked literal or try_from
-T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: a type over a subtype checks the subtype's rules
-T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: a rule's type implements TryFrom of its base
-T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: an intersection of subtypes takes a value of each
-T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: a generic alias is its target
-T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: the checker refuses what converts nowhere
-T test result: ok. 6 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/turbofish_test.nomi
 E 0
@@ -2763,6 +2763,13 @@ H 237c5977cadc3f265580afb495787a9124ed0dcd2f04f9edad205da1586c69e9
 T --- stderr ---
 T nomi run: <root>/tests/12-derives-and-standard-interfaces/ordering/test_helpers.nomi declares no `fn main`, so there is no program to run
 T
+C 12-derives-and-standard-interfaces/refinement_fields_test.nomi
+E 0
+N 1
+H 3b3b1a22a3d010c39bb557088e00bcaae70ecd60484c0754f642263aafafb555
+T ok <root>/tests/12-derives-and-standard-interfaces/refinement_fields_test.nomi :: refinement fields compare and hash as their base values do
+T test result: ok. 1 passed, 0 failed
+T
 C 12-derives-and-standard-interfaces/set_debug_test.nomi
 E 0
 N 3
@@ -2781,13 +2788,6 @@ T ok <root>/tests/12-derives-and-standard-interfaces/std_generics_over_program_t
 T ok <root>/tests/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi :: an interface value inside a tuple entering a Map or a default
 T ok <root>/tests/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi :: List.compare over tuples holding a program's Comparable
 T test result: ok. 4 passed, 0 failed
-T
-C 12-derives-and-standard-interfaces/subtype_fields_test.nomi
-E 0
-N 1
-H d1f2eda118e9bde1580de5908d0611846b88b0245185b6f14ddd91299404cdd0
-T ok <root>/tests/12-derives-and-standard-interfaces/subtype_fields_test.nomi :: subtype fields compare and hash as their base values do
-T test result: ok. 1 passed, 0 failed
 T
 C 12-derives-and-standard-interfaces/summable_test.nomi
 E 0

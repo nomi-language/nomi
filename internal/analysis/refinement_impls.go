@@ -8,7 +8,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// A subtype has its base's impls (spec §4 *Subtypes*), save those of an
+// A refinement has its base's impls (spec §4 *Refinements*), save those of an
 // interface that makes a value of its implementing type.
 //
 // A function of an interface makes a value of its type when its result
@@ -17,18 +17,18 @@ import (
 // its body: it has no default, or its default is a host function
 // (`Struct.update`), builds `self(x)` (distinct_self.go) or names what its
 // `where self` requires, whose functions may make one. The base's impl of
-// such an interface makes a value of the base, which no rule of the subtype
-// has checked, so a subtype does not have that impl (interfaceMakesSelf):
+// such an interface makes a value of the base, which no rule of the refinement
+// has checked, so a refinement does not have that impl (interfaceMakesSelf):
 // `Parse.parse<Port>(text)` and `Summable.empty_sum<Port>()` are errors
-// (InheritedImplMakesBaseCode), save where the interface reads a subtype
+// (RefinementImplMakesBaseCode), save where the interface reads a refinement
 // at its base and checks it (FromJson, and a record's field read as
-// ParseFields; subtype_reads.go), and a generic call whose type parameter
-// the arguments solve to a subtype and whose bounds include such an
+// ParseFields; refinement_reads.go), and a generic call whose type parameter
+// the arguments solve to a refinement and whose bounds include such an
 // interface is called at the base instead (widenPastMadeSelf), so
 // `Iter.sum(ports)` is an Int and `Discrete.next(p)` an `Option<Int>`.
 //
-// Every site that answers whether a type has an impl asks subtypeLacksImpl
-// where it would read a subtype as its base: the checker's two
+// Every site that answers whether a type has an impl asks refinementLacksImpl
+// where it would read a refinement as its base: the checker's two
 // typeImplementsInterface, typeSatisfiesInterfaceForImplMatch for an impl's
 // own bounds, implCandidates, and recordConformanceRecording for a demand.
 //
@@ -36,13 +36,13 @@ import (
 // only a `self` it was given (`Comparable.max`) or one a function that
 // makes one answered, so an interface whose every function naming `self`
 // in its result is such a default (`Comparable`, with `min`, `max` and
-// `clamp`) still serves a subtype. A base's impl that writes its own body
+// `clamp`) still serves a refinement. A base's impl that writes its own body
 // for such a default (Float's `max`) is held to the default's contract.
 
-// InheritedImplMakesBaseCode tags the error for a subtype where an impl of an
-// interface that makes a value of its type is needed: the subtype has no
+// RefinementImplMakesBaseCode tags the error for a refinement where an impl of an
+// interface that makes a value of its type is needed: the refinement has no
 // such impl, and its base's makes a value of the base.
-const InheritedImplMakesBaseCode = "inherited-impl-makes-base"
+const RefinementImplMakesBaseCode = "refinement-impl-makes-base"
 
 // interfaceMakesSelf reports whether a function of iface makes a value of
 // its implementing type that an impl's own body builds.
@@ -95,23 +95,23 @@ func selfMaker(iface *InterfaceType) string {
 	return ""
 }
 
-// subtypeLacksImpl reports whether t is a subtype, at the top, that has no
+// refinementLacksImpl reports whether t is a refinement, at the top, that has no
 // impl of iface because iface makes a value of its implementing type and
-// does not read a subtype at its base (interfaceReadsSubtype).
-func subtypeLacksImpl(t Type, iface *InterfaceType) bool {
+// does not read a refinement at its base (interfaceReadsRefinement).
+func refinementLacksImpl(t Type, iface *InterfaceType) bool {
 	dt := refinementOf(t)
-	return dt != nil && dt.Inner != nil && interfaceMakesSelf(iface) && !interfaceReadsSubtype(iface)
+	return dt != nil && dt.Inner != nil && interfaceMakesSelf(iface) && !interfaceReadsRefinement(iface)
 }
 
-// subtypeLacksImplNamed is subtypeLacksImpl for an interface named by name
+// refinementLacksImplNamed is refinementLacksImpl for an interface named by name
 // and origin, as the conformance sites that carry no *InterfaceType name it:
 // the declaration origin's file holds (interfaceDeclaredAt), or with no
 // recorded origin the one name reaches in fa's scope.
-func (fa *FileAnalysis) subtypeLacksImplNamed(t Type, name, origin string) bool {
+func (fa *FileAnalysis) refinementLacksImplNamed(t Type, name, origin string) bool {
 	if refinementOf(t) == nil {
 		return false
 	}
-	return subtypeLacksImpl(t, fa.interfaceNamed(name, origin))
+	return refinementLacksImpl(t, fa.interfaceNamed(name, origin))
 }
 
 // interfaceNamed is the interface named name that origin declares, or with
@@ -125,11 +125,11 @@ func (fa *FileAnalysis) interfaceNamed(name, origin string) *InterfaceType {
 	return iface
 }
 
-// subtypeMissing is the subtype in concrete that leaves it without an impl
-// of bound, when concrete has none and the type with its subtypes erased
+// refinementMissing is the refinement in concrete that leaves it without an impl
+// of bound, when concrete has none and the type with its refinements erased
 // has one: `Port` for `Port` or `List<Port>` and FromJson. Nil otherwise.
-func (c *checker) subtypeMissing(concrete Type, bound *InterfaceType) Type {
-	if bound == nil || !interfaceMakesSelf(bound) || interfaceReadsSubtype(bound) || !refinementInType(concrete) {
+func (c *checker) refinementMissing(concrete Type, bound *InterfaceType) Type {
+	if bound == nil || !interfaceMakesSelf(bound) || interfaceReadsRefinement(bound) || !refinementInType(concrete) {
 		return nil
 	}
 	if !typeSatisfiesInterfaceForImplMatch(eraseRefinements(concrete, 0), bound, c.implsContext(), c.implTypeArgsContext(), nil) {
@@ -146,12 +146,12 @@ func (c *checker) subtypeMissing(concrete Type, bound *InterfaceType) Type {
 }
 
 // widenPastMadeSelf is subs with each type parameter that an argument solved
-// to a subtype, and that a bound of an interface that makes a value of its
-// type constrains, solved to the subtype's base instead, when every
+// to a refinement, and that a bound of an interface that makes a value of its
+// type constrains, solved to the refinement's base instead, when every
 // argument converts to the parameter's type at the base: `Iter.sum(ports)`
 // sums Ints, and `Discrete.next(p)` is Int's. bounds are the call's own
 // where-bounds; iface is the interface a qualified call names, whose `self`
-// it bounds. A parameter a type argument names (written) keeps its subtype,
+// it bounds. A parameter a type argument names (written) keeps its refinement,
 // and its bound's error names it. values pairs each parameter's declared
 // type with its argument's. It is subs unchanged when nothing widens.
 func (c *checker) widenPastMadeSelf(ft *FuncType, subs map[*TypeParam_]Type, written map[*TypeParam_]bool, iface *InterfaceType, values [][2]Type) map[*TypeParam_]Type {
@@ -203,15 +203,15 @@ func paramMakesSelf(tp *TypeParam_, ft *FuncType, iface *InterfaceType) bool {
 	return false
 }
 
-// ReadsSubtype reports whether a type parameter that bounds bound, standing
-// for t at an instance of a generic declaration, reads a subtype: a bound
+// ReadsRefinement reports whether a type parameter that bounds bound, standing
+// for t at an instance of a generic declaration, reads a refinement: a bound
 // makes a value of its type (interfaceMakesSelf) and t is or holds a
-// subtype. Such an instance makes values of the subtypes t holds through
-// that bound, so it is not the instance at t with its subtypes erased: the
-// IR builder keeps one apart for t (SubtypeShape), where every other
-// instance at a subtype is its base's.
-func ReadsSubtype(bounds []*InterfaceType, t Type) bool {
-	if !HoldsSubtype(t) {
+// refinement. Such an instance makes values of the refinements t holds through
+// that bound, so it is not the instance at t with its refinements erased: the
+// IR builder keeps one apart for t (RefinementShape), where every other
+// instance at a refinement is its base's.
+func ReadsRefinement(bounds []*InterfaceType, t Type) bool {
+	if !HoldsRefinement(t) {
 		return false
 	}
 	for _, b := range bounds {
@@ -222,25 +222,25 @@ func ReadsSubtype(bounds []*InterfaceType, t Type) bool {
 	return false
 }
 
-// HoldsSubtype reports whether t is a subtype or holds one at any depth.
-func HoldsSubtype(t Type) bool {
+// HoldsRefinement reports whether t is a refinement or holds one at any depth.
+func HoldsRefinement(t Type) bool {
 	return t != nil && refinementInType(t)
 }
 
-// SubtypeShape spells where t holds its subtypes: each subtype by its
+// RefinementShape spells where t holds its refinements: each refinement by its
 // declaring file and name (an intersection by its members joined by `&`),
-// followed by its type arguments, every part that is no subtype and holds
+// followed by its type arguments, every part that is no refinement and holds
 // none as `_`, and the parts of any other type in order, an anonymous
 // struct's with their field names. Two types of one shape with their
-// subtypes erased hold the same subtypes at the same places exactly when
+// refinements erased hold the same refinements at the same places exactly when
 // their spellings are equal.
-func SubtypeShape(t Type) string {
+func RefinementShape(t Type) string {
 	var b strings.Builder
-	writeSubtypeShape(&b, t, 0)
+	writeRefinementShape(&b, t, 0)
 	return b.String()
 }
 
-func writeSubtypeShape(b *strings.Builder, t Type, depth int) {
+func writeRefinementShape(b *strings.Builder, t Type, depth int) {
 	t = resolveTypeVar(t)
 	if depth > maxTypeWalkDepth || !refinementInType(t) {
 		b.WriteByte('_')
@@ -253,7 +253,7 @@ func writeSubtypeShape(b *strings.Builder, t Type, depth int) {
 				if i > 0 {
 					b.WriteByte('&')
 				}
-				writeSubtypeShape(b, m, depth+1)
+				writeRefinementShape(b, m, depth+1)
 			}
 			return
 		}
@@ -271,7 +271,7 @@ func writeSubtypeShape(b *strings.Builder, t Type, depth int) {
 		if anon != nil {
 			b.WriteString(anon.Fields[i].Name + ":")
 		}
-		writeSubtypeShape(b, k, depth+1)
+		writeRefinementShape(b, k, depth+1)
 	}
 	b.WriteByte(')')
 }
@@ -321,11 +321,11 @@ func DeclTypeParamBounds(fa *FileAnalysis, fd *ast.FuncDef, ib *ast.ImplBlock) m
 	return out
 }
 
-// subtypeMakesBaseError is the error for subtype t where an impl of iface is
+// refinementMakesBaseError is the error for refinement t where an impl of iface is
 // needed and iface makes a value of its implementing type. required says
 // what needs it, as the neighbouring bound errors say it (`where T: Parse`,
 // `Parse.parse`), and may be empty.
-func subtypeMakesBaseError(line, col int, t Type, iface *InterfaceType, required string) TypeError {
+func refinementMakesBaseError(line, col int, t Type, iface *InterfaceType, required string) TypeError {
 	base := formatTypeForError(RefinementBase(t))
 	sub := formatTypeForError(t)
 	need := ""
@@ -336,14 +336,14 @@ func subtypeMakesBaseError(line, col int, t Type, iface *InterfaceType, required
 	if fn := selfMaker(iface); fn != "" {
 		maker = "`" + iface.Name + "." + fn + "`"
 	}
-	return TypeError{Line: line, Col: col, Code: InheritedImplMakesBaseCode, Message: fmt.Sprintf(
-		"%s has no impl of %s%s: %s is a subtype of %s, and %s's %s makes %s %s that %s's rule has not checked",
-		sub, iface, need, sub, base, base, maker, ArticleFor(base), base, sub)}.WithHint(subtypeMakesBaseHelp(t))
+	return TypeError{Line: line, Col: col, Code: RefinementImplMakesBaseCode, Message: fmt.Sprintf(
+		"%s has no impl of %s%s: %s is a refinement of %s, and %s's %s makes %s %s that %s's rule has not checked",
+		sub, iface, need, sub, base, base, maker, ArticleFor(base), base, sub)}.WithHint(refinementMakesBaseHelp(t))
 }
 
-// subtypeMakesBaseHelp is the fix for a subtype with no impl of an interface
+// refinementMakesBaseHelp is the fix for a refinement with no impl of an interface
 // that makes a value: make the base's value and check it with try_from.
-func subtypeMakesBaseHelp(t Type) string {
+func refinementMakesBaseHelp(t Type) string {
 	base := formatTypeForError(RefinementBase(t))
 	dt := refinementOf(t)
 	if dt.Intersection {

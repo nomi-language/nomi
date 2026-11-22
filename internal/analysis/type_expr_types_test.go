@@ -35,9 +35,9 @@ end
 
 typealias Pairs (Int, Int)
 
-subtype Small Int when fn n -> n < 10
+refine Small Int when fn n -> n < 10
 
-subtype Many<T> List<T> when fn xs -> not Iter.is_empty(xs)
+refine Many<T> List<T> when fn xs -> not Iter.is_empty(xs)
 
 interface Sized
     fn size(x: self) -> Int
@@ -78,8 +78,8 @@ end`
 		{7, "Float", "Float"},                   // enum payload
 		{8, "Option<String>", "Option<String>"}, // enum record field
 		{11, "(Int, Int)", "(Int, Int)"},        // alias target
-		{13, "Int", "Int"},                      // subtype parent
-		{15, "List<T>", "List<T>"},              // generic subtype parent
+		{13, "Int", "Int"},                      // refinement parent
+		{15, "List<T>", "List<T>"},              // generic refinement parent
 		{21, "Sized", "Sized"},                  // impl header interface
 		{21, "Box<T>", "Box<T>"},                // impl header receiver
 		{22, "Box<T>", "Box<T>"},                // impl fn parameter

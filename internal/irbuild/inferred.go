@@ -315,8 +315,8 @@ func (g *gen) project(t analysis.Type) kind {
 		return g.localNamed(ty, func(d *typeDef) bool { return d.isEnum })
 
 	case *analysis.DistinctType:
-		if ty.Subtype {
-			// A subtype is its base (refinement.go), a generic
+		if ty.Refinement {
+			// A refinement is its base (refinement.go), a generic
 			// one's at its type arguments.
 			return g.project(analysis.RefinementBase(ty))
 		}

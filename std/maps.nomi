@@ -280,7 +280,7 @@ end
 //! none: Map<String, Int> = {}
 //! assert NonEmptyMap.try_from(none) == None
 //
-pub subtype NonEmptyMap<K, V> Map<K, V> when fn m -> Map.size(m) > 0
+pub refine NonEmptyMap<K, V> Map<K, V> when fn m -> Map.size(m) > 0
 
 impl NonEmptyMap<K, V>
     /// A NonEmptyMap of `key` mapped to `value`, then the entries of

@@ -432,7 +432,7 @@
 // record and no call. A Range of any other element calls its linked impls
 // per element. A Range's parts (`Range.start`, `Range.stop`,
 // `Range.is_inclusive`) are pure hosts over its record (rangehosts.go),
-// so a subtype rule that reads them runs when a literal is checked.
+// so a refinement rule that reads them runs when a literal is checked.
 //
 // `Iter.zip` pulls its right side one element per left element. When the
 // right side is the view of a List, a Vector or a `Range<Int>` (its Src),

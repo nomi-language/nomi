@@ -6,13 +6,13 @@ import (
 	"testing"
 )
 
-// A std function whose argument would otherwise trap takes a subtype, so a
+// A std function whose argument would otherwise trap takes a refinement, so a
 // literal that breaks it is a compile error at the literal, naming the rule
 // (spec §4 *Literals, `try_from` and `unchecked`): the named divisors, a bit
 // count, the format functions' digit counts and fraction ranges, allocate's
 // Ratios, Generator.float's FiniteRange, csv's Delimiter and Bits.field's
 // FieldBits.
-func TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError(t *testing.T) {
+func TestStdRefinementArguments_ALiteralThatWouldTrapIsACompileError(t *testing.T) {
 	nonNegative := "is not a NonNegativeInt: `fn n -> n >= 0` is false"
 	nonEmpty := "breaks the rule of NonEmptyRange<NonNegativeInt>, a supertype of it: `fn r -> Range.contains(r, Range.start(r))` is false"
 	ratios := "this Ratios literal breaks its rule: `fn ratios -> Iter.all_match(ratios, fn r -> r >= 0) and Iter.any_match(ratios, fn r -> r > 0)` is false"
@@ -59,9 +59,9 @@ func TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError(t *testing.T) 
 }
 
 // The same functions take a value computed when the program runs through
-// the subtype's try_from, which answers None for a value that would have
+// the refinement's try_from, which answers None for a value that would have
 // trapped, and Some for one the function then takes.
-func TestStdSubtypeArguments_AComputedValueGoesThroughTryFrom(t *testing.T) {
+func TestStdRefinementArguments_AComputedValueGoesThroughTryFrom(t *testing.T) {
 	p, err := LoadSource("main", `import
     std::bits.{Bits, FieldBits}
     std::csv.{self, Delimiter}

@@ -2,15 +2,15 @@ package vmhost_test
 
 import "testing"
 
-// A subtype's pattern, `Port(n)`, matches the value itself, since a
-// subtype's value is its base's (spec §4 *Subtypes*), in every position a
+// A refinement's pattern, `Port(n)`, matches the value itself, since a
+// refinement's value is its base's (spec §4 *Refinements*), in every position a
 // pattern takes: a `case` arm, a payload nested in a variant pattern, a
 // binding with an `else`, a pattern `if` and an `is` test, with a name, a
 // `_` or a literal inside it.
-func TestSubtypePattern_RunsInEveryPosition(t *testing.T) {
+func TestRefinementPattern_RunsInEveryPosition(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
-subtype Port Int when fn port -> port >= 1 and port <= 65535
+refine Port Int when fn port -> port >= 1 and port <= 65535
 
 fn arm(p: Port) -> Int
     case p

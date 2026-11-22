@@ -7,18 +7,18 @@ import (
 )
 
 // An instance of a generic function is keyed and named by its arguments'
-// kinds, and a subtype's kind is its base's, so the instance at a subtype is
+// kinds, and a refinement's kind is its base's, so the instance at a refinement is
 // its base's: `Iter.map` over `List<NonNegativeInt>` is the instance over
 // `List<Int>`. One whose type parameter is bounded by an interface that
-// makes a value of its type and stands for a type that holds a subtype
-// (analysis.ReadsSubtype) makes values of that subtype, which its base's
+// makes a value of its type and stands for a type that holds a refinement
+// (analysis.ReadsRefinement) makes values of that refinement, which its base's
 // instance does not check, so it is an instance of its own. Its reads are,
-// per type parameter, where its argument holds the subtypes it reads
-// (analysis.SubtypeShape), "" for a parameter that reads none. The reads
-// are part of the instance's intern key (subtypeReadsKey) and of its
+// per type parameter, where its argument holds the refinements it reads
+// (analysis.RefinementShape), "" for a parameter that reads none. The reads
+// are part of the instance's intern key (refinementReadsKey) and of its
 // linkage name (writeInstArgs), so `Json.decode_as<{port: Port}>` and
 // `Json.decode_as<{port: Int}>` are two functions, and every instance that
-// reads no subtype keeps the key and the name its kinds give it.
+// reads no refinement keeps the key and the name its kinds give it.
 //
 // Every place that interns an instance of a function reads its reads here:
 // a std generic function's, impl function's or interface default's
@@ -28,37 +28,37 @@ import (
 // path asks for with no checker types reads nothing; the paths that pass
 // none ask for a function with no type parameters (a monomorphic std body
 // built per program). A generic type's instance is one per kind, its impl
-// functions with it, so the checker refuses a subtype where a `where` of
-// such an impl would read one (analysis.ReadsSubtype).
+// functions with it, so the checker refuses a refinement where a `where` of
+// such an impl would read one (analysis.ReadsRefinement).
 
-// subtypeReads is the reads of an instance whose type parameters names
+// refinementReads is the reads of an instance whose type parameters names
 // stand for the checker types types (nil where the path has none), bounded
 // as bounds answers. bounds is asked only when an argument holds a
-// subtype. Nil when no parameter reads one.
-func subtypeReads(names []string, types []analysis.Type, bounds func() map[string][]*analysis.InterfaceType) []string {
+// refinement. Nil when no parameter reads one.
+func refinementReads(names []string, types []analysis.Type, bounds func() map[string][]*analysis.InterfaceType) []string {
 	var out []string
 	var bs map[string][]*analysis.InterfaceType
 	for i, name := range names {
-		if i >= len(types) || !analysis.HoldsSubtype(types[i]) {
+		if i >= len(types) || !analysis.HoldsRefinement(types[i]) {
 			continue
 		}
 		if bs == nil {
 			bs = bounds()
 		}
-		if !analysis.ReadsSubtype(bs[name], types[i]) {
+		if !analysis.ReadsRefinement(bs[name], types[i]) {
 			continue
 		}
 		if out == nil {
 			out = make([]string, len(names))
 		}
-		out[i] = analysis.SubtypeShape(types[i])
+		out[i] = analysis.RefinementShape(types[i])
 	}
 	return out
 }
 
-// subtypeReadsKey is the part of an instance's intern key its reads make:
-// "" for an instance that reads no subtype.
-func subtypeReadsKey(reads []string) string {
+// refinementReadsKey is the part of an instance's intern key its reads make:
+// "" for an instance that reads no refinement.
+func refinementReadsKey(reads []string) string {
 	if reads == nil {
 		return ""
 	}
@@ -67,7 +67,7 @@ func subtypeReadsKey(reads []string) string {
 
 // writeInstArgs spells an instance's type arguments for its linkage name:
 // each kind (writePortableKind), and after an argument whose parameter
-// reads a subtype, `!` and where it holds them.
+// reads a refinement, `!` and where it holds them.
 func writeInstArgs(b *strings.Builder, args []kind, reads []string) {
 	for i, a := range args {
 		if i > 0 {
@@ -81,7 +81,7 @@ func writeInstArgs(b *strings.Builder, args []kind, reads []string) {
 }
 
 // instArgsNomi is an instance's type arguments as Nomi writes them, for
-// its display name: an argument whose parameter reads a subtype is its
+// its display name: an argument whose parameter reads a refinement is its
 // checker type, and any other its kind.
 func instArgsNomi(args []kind, types []analysis.Type, reads []string) string {
 	parts := make([]string, len(args))

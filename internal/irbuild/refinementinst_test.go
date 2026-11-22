@@ -7,12 +7,12 @@ import (
 )
 
 // An instance of a generic std function whose type parameter is bounded by
-// an interface that makes a value of its type, at a subtype, is one of its
+// an interface that makes a value of its type, at a refinement, is one of its
 // own, with a linkage name of its own: `Json.decode_as<NonNegativeInt>` is
 // not `Json.decode_as<Int>`, though the two have one kind. An instance
 // whose parameter has no such bound is its base's: `Option.is_some` over a
 // `Option<NonNegativeInt>` is the one over `Option<Int>`.
-func TestSubtypeInstance_AReadOfASubtypeIsAnInstanceOfItsOwn(t *testing.T) {
+func TestRefinementInstance_AReadOfARefinementIsAnInstanceOfItsOwn(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
@@ -23,7 +23,7 @@ func TestSubtypeInstance_AReadOfASubtypeIsAnInstanceOfItsOwn(t *testing.T) {
 	}
 	sym := resolvedScopeSymbol(intFile.ModuleScope, "NonNegativeInt")
 	if sym == nil || !analysis.IsRefinement(sym.Type) {
-		t.Fatal("std/int declares no subtype NonNegativeInt")
+		t.Fatal("std/int declares no refinement NonNegativeInt")
 	}
 	nonNeg := sym.Type
 
@@ -41,7 +41,7 @@ func TestSubtypeInstance_AReadOfASubtypeIsAnInstanceOfItsOwn(t *testing.T) {
 		}
 		read, why := s.instantiateTyped(f, tps, []kind{k}, []analysis.Type{sub}, nil)
 		if read == nil {
-			t.Fatalf("%v at the subtype does not build: %s", id, why)
+			t.Fatalf("%v at the refinement does not build: %s", id, why)
 		}
 		return at, read
 	}

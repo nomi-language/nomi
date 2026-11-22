@@ -5,11 +5,11 @@ import (
 	"testing"
 )
 
-// numericSubtypeDecls take each std numeric subtype, so a case passes its
+// numericRefinementDecls take each std numeric refinement, so a case passes its
 // expression where one is expected and checks only when the expression is
-// that subtype or below it. Each expression is bound first, with no type
+// that refinement or below it. Each expression is bound first, with no type
 // written, so nothing expected reaches it.
-const numericSubtypeDecls = `import std::duration.{Duration, PositiveDuration}
+const numericRefinementDecls = `import std::duration.{Duration, PositiveDuration}
 
 fn nn(n: NonNegativeInt) -> NonNegativeInt
     n
@@ -69,11 +69,11 @@ fn main()
     du: PositiveDuration = Duration"1s"
 `
 
-// An operator on the std numeric subtypes is the narrowest of them the
+// An operator on the std numeric refinements is the narrowest of them the
 // operation's range proves (spec §4 *Value ranges*), and a
-// literal beside one is that subtype where it satisfies its rules
+// literal beside one is that refinement where it satisfies its rules
 // (spec §4 *Chains and conversion*), whichever side the literal is on.
-func TestNumericSubtypes_KeptWhereTheyProvablyHold(t *testing.T) {
+func TestNumericRefinements_KeptWhereTheyProvablyHold(t *testing.T) {
 	for _, tc := range []struct{ name, body string }{
 		{"non-negative plus a literal is positive", "    v = n + 1\n    _ = pos(v)"},
 		{"the literal first", "    v = 1 + n\n    _ = pos(v)"},
@@ -108,18 +108,18 @@ func TestNumericSubtypes_KeptWhereTheyProvablyHold(t *testing.T) {
 		{"non-negative minus one after a check", "    v = if p > 1 then p - 1 else 1\n    _ = pos(v)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := numericSubtypeDecls + tc.body + "\n    _ = (n, z, p, count, f, pf, zf, d, zd, du)\nend\n"
+			src := numericRefinementDecls + tc.body + "\n    _ = (n, z, p, count, f, pf, zf, d, zd, du)\nend\n"
 			_, errs := checkSourceWithStdlib(src)
 			expectNoStdlibErrors(t, errs)
 		})
 	}
 }
 
-// Where the operation or the literal does not keep a subtype, the value
+// Where the operation or the literal does not keep a refinement, the value
 // is the nearest ancestor, the base at the latest: a literal that breaks
 // the rule, `-`, `/` and `%`, a sum with a non-zero operand that may be
 // negative, a float product, and an operation on literals alone.
-func TestNumericSubtypes_TheBaseWhereNothingHolds(t *testing.T) {
+func TestNumericRefinements_TheBaseWhereNothingHolds(t *testing.T) {
 	for _, tc := range []struct{ name, body, want, at string }{
 		{"a negative literal", "    v = n + -1\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
 		{"subtraction", "    v = n - 1\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
@@ -136,7 +136,7 @@ func TestNumericSubtypes_TheBaseWhereNothingHolds(t *testing.T) {
 		{"a later collection literal", "    v = List.concat([n], [-1])\n    _ = nns(v)", "argument 1: expected List<NonNegativeInt>, got List<Int>", "v"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := numericSubtypeDecls + tc.body + "\n    _ = (n, z, p, count, f, pf, zf, d, zd, du)\nend\n"
+			src := numericRefinementDecls + tc.body + "\n    _ = (n, z, p, count, f, pf, zf, d, zd, du)\nend\n"
 			_, errs := checkSourceWithStdlib(src)
 			if len(errs) == 0 {
 				t.Fatalf("the program checks; want %q", tc.want)
@@ -154,12 +154,12 @@ func TestNumericSubtypes_TheBaseWhereNothingHolds(t *testing.T) {
 	}
 }
 
-// A user's subtype gets no arithmetic of its own: its value is its
-// ancestors' for arithmetic, so a sum of two `Small`s is the std subtype
+// A user's refinement gets no arithmetic of its own: its value is its
+// ancestors' for arithmetic, so a sum of two `Small`s is the std refinement
 // Small refines, and a literal beside a `Small` is no Small, since the
 // checker does not run Small's rule.
-func TestNumericSubtypes_AUserSubtypeGetsNothingNew(t *testing.T) {
-	const decls = "subtype Small NonNegativeInt when fn n -> n < 10\n\nfn small(s: Small) -> Small\n    s\nend\n\nfn nn(n: NonNegativeInt) -> NonNegativeInt\n    n\nend\n\n"
+func TestNumericRefinements_AUserRefinementGetsNothingNew(t *testing.T) {
+	const decls = "refine Small NonNegativeInt when fn n -> n < 10\n\nfn small(s: Small) -> Small\n    s\nend\n\nfn nn(n: NonNegativeInt) -> NonNegativeInt\n    n\nend\n\n"
 	for _, tc := range []struct{ name, body string }{
 		{"a sum is the std ancestor's", "    v = s + s\n    _ = nn(v)"},
 		{"a literal branch meets it at the std ancestor", "    v = if True then 1 else s\n    _ = nn(v)"},

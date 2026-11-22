@@ -5297,8 +5297,8 @@ func emitTypeAlias(v *ast.TypeAlias) Doc {
 	return Concat(parts...)
 }
 
-// emitTypeDef renders a distinct type or a subtype: `[pub ][opaque ]type Name [InnerType]`,
-// `[pub ]subtype Name Parent [and Parent...]`.
+// emitTypeDef renders a distinct type or a refinement: `[pub ][opaque ]type Name [InnerType]`,
+// `[pub ]refine Name Parent [and Parent...]`.
 // A zero-sized type (`type Expired`) has no inner type. The `opaque`
 // modifier (only valid on distinct types) renders after `pub` when both
 // are present.
@@ -5315,8 +5315,8 @@ func emitTypeDef(v *ast.TypeDef) Doc {
 		parts = append(parts, Text("opaque "))
 	}
 	keyword := "type "
-	if v.Subtype {
-		keyword = "subtype "
+	if v.Refinement {
+		keyword = "refine "
 	}
 	parts = append(parts, Text(keyword), Text(v.Name), emitTypeParams(v.TypeParams))
 	if v.InnerTypeExpr != nil {

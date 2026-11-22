@@ -8,7 +8,7 @@ type Email String when is_email
 
 type UserId PositiveInt
 
-subtype Strict NonNegativeInt and NonZeroInt
+refine Strict NonNegativeInt and NonZeroInt
 
 typealias Pair<T> (T, T)
 
@@ -45,7 +45,7 @@ test "a validated type is built from a checked literal or try_from"
     assert Email.try_from("x@y") == Some(Email("x@y"))
 end
 
-test "a type over a subtype checks the subtype's rules"
+test "a type over a refinement checks the refinement's rules"
     assert UserId.try_from(0) == None
     assert UserId.try_from(7) == Some(UserId(7))
     p: PositiveInt = 9
@@ -59,7 +59,7 @@ test "a rule's type implements TryFrom of its base"
     assert z == None
 end
 
-test "an intersection of subtypes takes a value of each"
+test "an intersection of refinements takes a value of each"
     p: PositiveInt = 8
     assert half(p) == 4
     assert half(6) == 3
@@ -78,10 +78,10 @@ test "the checker refuses what converts nowhere"
     ) == "return type mismatch: expected String, got Email"
 
     assert first_error(
-        "subtype Celsius Float\n"
-    ) == "a subtype with no rule has the same values as Float: `Celsius` adds no `when`, and nothing it narrows has one\nhelp: name it with `typealias Celsius Float`, declare a new type with `type Celsius Float`, or give the subtype a rule with `when`"
+        "refine Celsius Float\n"
+    ) == "a refinement with no rule has the same values as Float: `Celsius` adds no `when`, and nothing it narrows has one\nhelp: name it with `typealias Celsius Float`, declare a new type with `type Celsius Float`, or give the refinement a rule with `when`"
 
     assert first_error(
         "typealias Small Int when fn n -> n < 10\n"
-    ) == "a typealias has no rule, since it is its target under another name: for the values of Int that satisfy a rule, declare `subtype Small Int when ...`"
+    ) == "a typealias has no rule, since it is its target under another name: for the values of Int that satisfy a rule, declare `refine Small Int when ...`"
 end

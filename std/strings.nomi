@@ -818,7 +818,7 @@ end
 //! assert NonEmptyString.try_from(String.trim("  ")) == None
 //! assert NonEmptyString.try_from(String.trim(" x ")) == Some("x")
 //
-pub subtype NonEmptyString String when fn s -> s != ""
+pub refine NonEmptyString String when fn s -> s != ""
 
 /// What a list `String.join_list` writes means: CLDR's list pattern types.
 pub enum ListStyle

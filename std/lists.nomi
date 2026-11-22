@@ -422,7 +422,7 @@ end
 //! assert NonEmptyList.try_from(none) == None
 //! assert NonEmptyList.try_from([1]) == Some([1])
 //
-pub subtype NonEmptyList<T> List<T> when fn list -> not Iter.is_empty(list)
+pub refine NonEmptyList<T> List<T> when fn list -> not Iter.is_empty(list)
 
 impl NonEmptyList<T>
     /// A NonEmptyList of `first` followed by the elements of `rest`, which

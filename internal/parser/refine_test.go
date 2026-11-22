@@ -7,43 +7,43 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// `subtype` declares a subtype (spec §4 *Subtypes*): its parents follow the
+// `refine` declares a refinement (spec §4 *Refinements*): its parents follow the
 // name, joined by `and`, and its `when` rule is optional. A `type` over
 // `A and B` wraps the intersection as its one inner type.
 
-func TestParseSubtype_KeywordAndParents(t *testing.T) {
-	nodes := parse(t, "pub subtype PositiveInt NonNegativeInt and NonZeroInt\n")
+func TestParseRefine_KeywordAndParents(t *testing.T) {
+	nodes := parse(t, "pub refine PositiveInt NonNegativeInt and NonZeroInt\n")
 	td, ok := nodes[0].(*ast.TypeDef)
 	if !ok {
 		t.Fatalf("got %T, want *ast.TypeDef", nodes[0])
 	}
-	if !td.Subtype || !td.Public || td.Rule != nil {
-		t.Fatalf("Subtype %v, Public %v, Rule %v; want a public subtype with no rule", td.Subtype, td.Public, td.Rule)
+	if !td.Refinement || !td.Public || td.Rule != nil {
+		t.Fatalf("Refinement %v, Public %v, Rule %v; want a public refinement with no rule", td.Refinement, td.Public, td.Rule)
 	}
 	if td.InnerTypeExpr.TypeString() != "NonNegativeInt" || len(td.MoreParents) != 1 || td.MoreParents[0].TypeString() != "NonZeroInt" {
 		t.Fatalf("parents %s and %v, want NonNegativeInt and [NonZeroInt]", td.InnerTypeExpr.TypeString(), td.MoreParents)
 	}
 }
 
-func TestParseSubtype_RuleAndWhere(t *testing.T) {
-	nodes := parse(t, "subtype Sorted<T> List<T> where T: Comparable when fn xs -> True\n")
+func TestParseRefine_RuleAndWhere(t *testing.T) {
+	nodes := parse(t, "refine Sorted<T> List<T> where T: Comparable when fn xs -> True\n")
 	td := nodes[0].(*ast.TypeDef)
-	if !td.Subtype || td.Rule == nil || len(td.WhereClauses) != 1 || len(td.TypeParams) != 1 {
-		t.Fatalf("got %+v, want a generic subtype with a bound and a rule", td)
+	if !td.Refinement || td.Rule == nil || len(td.WhereClauses) != 1 || len(td.TypeParams) != 1 {
+		t.Fatalf("got %+v, want a generic refinement with a bound and a rule", td)
 	}
-	if td.RuleCol != 47 {
-		t.Errorf("when at column %d, want 47", td.RuleCol)
+	if td.RuleCol != 46 {
+		t.Errorf("when at column %d, want 46", td.RuleCol)
 	}
 }
 
-func TestParseSubtype_TypeKeepsItsIntersection(t *testing.T) {
+func TestParseRefine_TypeKeepsItsIntersection(t *testing.T) {
 	for _, src := range []string{
 		"type Strict NonNegativeInt and NonZeroInt\n",
 		"type Email String when is_email\n",
 	} {
 		td := parse(t, src)[0].(*ast.TypeDef)
-		if td.Subtype || len(td.MoreParents) != 0 {
-			t.Errorf("%q: Subtype %v, MoreParents %v; want a type with one inner type", src, td.Subtype, td.MoreParents)
+		if td.Refinement || len(td.MoreParents) != 0 {
+			t.Errorf("%q: Refinement %v, MoreParents %v; want a type with one inner type", src, td.Refinement, td.MoreParents)
 		}
 	}
 	td := parse(t, "type Strict NonNegativeInt and NonZeroInt\n")[0].(*ast.TypeDef)
@@ -52,7 +52,7 @@ func TestParseSubtype_TypeKeepsItsIntersection(t *testing.T) {
 	}
 }
 
-func TestParseSubtype_IntersectionInEveryTypePosition(t *testing.T) {
+func TestParseRefine_IntersectionInEveryTypePosition(t *testing.T) {
 	src := "struct Box\n    n: NonNegativeInt and NonZeroInt\nend\n\n" +
 		"fn half(n: NonNegativeInt and NonZeroInt) -> NonNegativeInt and NonZeroInt\n    n\nend\n"
 	nodes := parse(t, src)
@@ -69,10 +69,10 @@ func TestParseSubtype_IntersectionInEveryTypePosition(t *testing.T) {
 	}
 }
 
-func TestParseSubtype_Rejections(t *testing.T) {
+func TestParseRefine_Rejections(t *testing.T) {
 	for _, tc := range []struct{ src, want string }{
-		{"subtype Port\n", "`subtype Port` names the type it narrows"},
-		{"subtype Port when fn p -> True\n", "`subtype Port` names the type it narrows"},
+		{"refine Port\n", "`refine Port` names the type it narrows"},
+		{"refine Port when fn p -> True\n", "`refine Port` names the type it narrows"},
 	} {
 		err := parseError(t, tc.src)
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
@@ -81,9 +81,9 @@ func TestParseSubtype_Rejections(t *testing.T) {
 	}
 }
 
-func TestParseSubtype_IsAReservedWord(t *testing.T) {
-	err := parseError(t, "fn f(subtype: String) -> String\n    subtype\nend\n")
+func TestParseRefine_IsAReservedWord(t *testing.T) {
+	err := parseError(t, "fn f(refine: String) -> String\n    refine\nend\n")
 	if err == nil {
-		t.Fatal("`subtype` as a parameter name parses; it is a reserved word")
+		t.Fatal("`refine` as a parameter name parses; it is a reserved word")
 	}
 }

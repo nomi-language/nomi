@@ -74,8 +74,8 @@ type stdInst struct {
 	args []kind
 	// types is the checker's type of each of args, or nil (substFrame).
 	types []analysis.Type
-	// reads is where each of args holds the subtypes the instance reads,
-	// or nil when it reads none (subtypeinst.go).
+	// reads is where each of args holds the refinements the instance reads,
+	// or nil when it reads none (refinementinst.go).
 	reads []string
 	// gen builds this instance's body; the signature below was resolved
 	// through it, so the two cannot disagree about an annotation.
@@ -225,8 +225,8 @@ func (s *stdInstances) defaultAccessor(f *stdFunc, tps []string, args []kind, ty
 // instantiateAt is instantiate for f's body (slot -1) or defaultAccessor
 // for its parameter slot's default.
 func (s *stdInstances) instantiateAt(f *stdFunc, tps []string, args []kind, types []analysis.Type, slot int, caller *gen) (*stdInst, string) {
-	reads := subtypeReads(tps, types, func() map[string][]*analysis.InterfaceType { return s.stdParamBounds(f) })
-	key := openInstKey(s.dc, stdInstKey(f.decl, args), types) + subtypeReadsKey(reads)
+	reads := refinementReads(tps, types, func() map[string][]*analysis.InterfaceType { return s.stdParamBounds(f) })
+	key := openInstKey(s.dc, stdInstKey(f.decl, args), types) + refinementReadsKey(reads)
 	if slot >= 0 {
 		key += "\x00default " + strconv.Itoa(slot)
 	}

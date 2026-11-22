@@ -16,19 +16,19 @@ import "github.com/nomi-language/nomi/internal/ast"
 //
 // `d` is a NonZeroInt on the last line. A comparison of a numeric binding
 // with a constant (comparisonFact) narrows its range (ranges.go), and the
-// binding has the narrowest std numeric subtype the range proves;
+// binding has the narrowest std numeric refinement the range proves;
 // `Iter.is_empty` of a List, Vector, Map, Set or String, or an `==` or
 // `!=` with an empty literal, proves it holds something; `not`, `and` and
-// `or` combine them. A binding of a user's subtype keeps its type, since no
-// std subtype is below it, though its range narrows. Bindings are
+// `or` combine them. A binding of a user's refinement keeps its type, since no
+// std refinement is below it, though its range narrows. Bindings are
 // immutable, so a narrowed binding holds its value everywhere in the
-// region, a lambda's body included. A subtype is its base at run time, so
-// a narrowed read is recorded with the subtype (FileAnalysis.ExprTypes) and
+// region, a lambda's body included. A refinement is its base at run time, so
+// a narrowed read is recorded with the refinement (FileAnalysis.ExprTypes) and
 // lowers as any read does.
 
-// subtypeFact is what a condition proves of one binding: a range its value
+// refinementFact is what a condition proves of one binding: a range its value
 // lies in (fam set), or that it holds something.
-type subtypeFact struct {
+type refinementFact struct {
 	sym      *Symbol
 	fam      *numericFamily
 	rng      numRange
@@ -46,7 +46,7 @@ type subtypeFact struct {
 //   - `Iter.is_empty(x)` false, `x != empty` true and `x == empty` false,
 //     with empty `[]`, `{}` or `""`, prove x holds something, when x is a
 //     List, Vector, Map, Set or String.
-func (c *checker) condFacts(cond ast.Node, truth bool) []subtypeFact {
+func (c *checker) condFacts(cond ast.Node, truth bool) []refinementFact {
 	switch n := ungroupExpr(cond).(type) {
 	case *ast.Unary:
 		if n.Op == "not" {
@@ -58,35 +58,35 @@ func (c *checker) condFacts(cond ast.Node, truth bool) []subtypeFact {
 			if (n.Op == "and") != truth {
 				return nil
 			}
-			return mergeSubtypeFacts(c.condFacts(n.Left, truth), c.condFacts(n.Right, truth))
+			return mergeRefinementFacts(c.condFacts(n.Left, truth), c.condFacts(n.Right, truth))
 		case "==", "!=", "<", "<=", ">", ">=":
 			if f, ok := c.emptinessFact(n, truth); ok {
-				return []subtypeFact{f}
+				return []refinementFact{f}
 			}
 			if f, ok := c.comparisonFact(n, truth); ok {
-				return []subtypeFact{f}
+				return []refinementFact{f}
 			}
 		case "|>":
 			// `xs |> Iter.is_empty()`.
 			if call, ok := ungroupExpr(n.Right).(*ast.Call); ok && len(call.Args) == 0 && c.isIterIsEmpty(call.Func) && !truth {
-				if sym := c.narrowableBinding(n.Left); sym != nil && c.nonEmptySubtypeOf(c.bindingType(sym)) != nil {
-					return []subtypeFact{{sym: sym, nonEmpty: true}}
+				if sym := c.narrowableBinding(n.Left); sym != nil && c.nonEmptyRefinementOf(c.bindingType(sym)) != nil {
+					return []refinementFact{{sym: sym, nonEmpty: true}}
 				}
 			}
 		}
 	case *ast.Call:
 		if len(n.Args) == 1 && c.isIterIsEmpty(n.Func) && !truth {
-			if sym := c.narrowableBinding(n.Args[0]); sym != nil && c.nonEmptySubtypeOf(c.bindingType(sym)) != nil {
-				return []subtypeFact{{sym: sym, nonEmpty: true}}
+			if sym := c.narrowableBinding(n.Args[0]); sym != nil && c.nonEmptyRefinementOf(c.bindingType(sym)) != nil {
+				return []refinementFact{{sym: sym, nonEmpty: true}}
 			}
 		}
 	}
 	return nil
 }
 
-// mergeSubtypeFacts joins two lists of facts, one fact per binding.
-func mergeSubtypeFacts(a, b []subtypeFact) []subtypeFact {
-	out := append([]subtypeFact(nil), a...)
+// mergeRefinementFacts joins two lists of facts, one fact per binding.
+func mergeRefinementFacts(a, b []refinementFact) []refinementFact {
+	out := append([]refinementFact(nil), a...)
 	for _, f := range b {
 		merged := false
 		for i := range out {
@@ -140,26 +140,26 @@ func (c *checker) isIterIsEmpty(callee ast.Node) bool {
 
 // emptinessFact is what `x == empty` or `x != empty` proves, with empty
 // an empty list, map or string literal on either side.
-func (c *checker) emptinessFact(n *ast.Binary, truth bool) (subtypeFact, bool) {
+func (c *checker) emptinessFact(n *ast.Binary, truth bool) (refinementFact, bool) {
 	if n.Op != "==" && n.Op != "!=" {
-		return subtypeFact{}, false
+		return refinementFact{}, false
 	}
 	binding, other := n.Left, n.Right
 	if emptyLiteral(binding) {
 		binding, other = other, binding
 	}
 	if !emptyLiteral(other) {
-		return subtypeFact{}, false
+		return refinementFact{}, false
 	}
 	// `x != []` true, or `x == []` false.
 	if (n.Op == "!=") != truth {
-		return subtypeFact{}, false
+		return refinementFact{}, false
 	}
 	sym := c.narrowableBinding(binding)
-	if sym == nil || c.nonEmptySubtypeOf(c.bindingType(sym)) == nil {
-		return subtypeFact{}, false
+	if sym == nil || c.nonEmptyRefinementOf(c.bindingType(sym)) == nil {
+		return refinementFact{}, false
 	}
-	return subtypeFact{sym: sym, nonEmpty: true}, true
+	return refinementFact{sym: sym, nonEmpty: true}, true
 }
 
 // emptyLiteral reports whether n is `[]`, `{}` or `""`.
@@ -177,7 +177,7 @@ func emptyLiteral(n ast.Node) bool {
 
 // comparisonFact is what `x op k` proves where it is truth, with x a
 // binding of Int, Float, Decimal or Duration, possibly one of their
-// subtypes, and k a constant of its base on either side: an expression
+// refinements, and k a constant of its base on either side: an expression
 // whose range is one value (a literal, possibly negated, or a binding of
 // one). The comparison states a range: `x > k` is (k, +inf), `x <= k` is
 // (-inf, k], `x == k` is k alone, and `x != k` excludes k. A false
@@ -187,7 +187,7 @@ func emptyLiteral(n ast.Node) bool {
 // is `x == k`, proves anything, unless x's range already rules NaN out;
 // `x != 0.0` true proves nothing of a Float that may be NaN, since NaN is
 // no NonZeroFloat.
-func (c *checker) comparisonFact(n *ast.Binary, truth bool) (subtypeFact, bool) {
+func (c *checker) comparisonFact(n *ast.Binary, truth bool) (refinementFact, bool) {
 	if sym := c.narrowableBinding(n.Left); sym != nil {
 		if f, ok := c.comparisonFactOf(sym, n.Right, n.Op, truth); ok {
 			return f, true
@@ -196,30 +196,30 @@ func (c *checker) comparisonFact(n *ast.Binary, truth bool) (subtypeFact, bool) 
 	if sym := c.narrowableBinding(n.Right); sym != nil {
 		return c.comparisonFactOf(sym, n.Left, mirroredComparison(n.Op), truth)
 	}
-	return subtypeFact{}, false
+	return refinementFact{}, false
 }
 
 // comparisonFactOf is comparisonFact with the binding sym on the left and
 // other, which must be a constant, on the right.
-func (c *checker) comparisonFactOf(sym *Symbol, other ast.Node, op string, truth bool) (subtypeFact, bool) {
+func (c *checker) comparisonFactOf(sym *Symbol, other ast.Node, op string, truth bool) (refinementFact, bool) {
 	fam := familyOfBase(RefinementBase(c.bindingType(sym)))
 	if fam == nil {
-		return subtypeFact{}, false
+		return refinementFact{}, false
 	}
 	k, ok := c.exprRange(other, fam).isPoint()
 	if !ok {
-		return subtypeFact{}, false
+		return refinementFact{}, false
 	}
 	// A Float binding with a range of its own is no NaN, and compares as
 	// an ordered value.
 	ordered := fam != floatFamily || c.bindingRange(sym, fam).known
 	if !truth {
 		if !ordered && op != "!=" {
-			return subtypeFact{}, false
+			return refinementFact{}, false
 		}
 		op = negatedComparison(op)
 	} else if !ordered && op == "!=" {
-		return subtypeFact{}, false
+		return refinementFact{}, false
 	}
 	r := fullRange()
 	switch op {
@@ -236,10 +236,10 @@ func (c *checker) comparisonFactOf(sym *Symbol, other ast.Node, op string, truth
 	case "!=":
 		r.excl = k
 	default:
-		return subtypeFact{}, false
+		return refinementFact{}, false
 	}
 	r.typed = true
-	return subtypeFact{sym: sym, fam: fam, rng: r.normalize(fam)}, true
+	return refinementFact{sym: sym, fam: fam, rng: r.normalize(fam)}, true
 }
 
 // mirroredComparison is op with its operands swapped: `0 < x` is `x > 0`.
@@ -277,20 +277,20 @@ func negatedComparison(op string) string {
 	return op
 }
 
-// narrowedSubtype is the type f gives its binding, whose type is t, and
+// narrowedRefinement is the type f gives its binding, whose type is t, and
 // the range it has there, or nil when f narrows neither: a numeric fact
 // meets the binding's range, and the binding is the narrowest std numeric
-// subtype the range proves when that is below t and t is the base or a
-// std subtype of its family (a user's subtype keeps its type, since no std
-// subtype is below it). The type rests on what the range has that rests
+// refinement the range proves when that is below t and t is the base or a
+// std refinement of its family (a user's refinement keeps its type, since no std
+// refinement is below it). The type rests on what the range has that rests
 // on something other than literals: a binding whose range is its
 // literals' (`x = 3`, or an element of `[1, 2, 3]`, spec §4 *Value
 // ranges*) is typed by what t states met with f, so `if x > 2 then
 // return ...` leaves x an Int, as it was, though its range is 1 to 2, and
 // the range it has there still rests on literals.
-func (c *checker) narrowedSubtype(t Type, f subtypeFact) (Type, *famRange) {
+func (c *checker) narrowedRefinement(t Type, f refinementFact) (Type, *famRange) {
 	if f.nonEmpty {
-		return c.nonEmptySubtypeOf(t), nil
+		return c.nonEmptyRefinementOf(t), nil
 	}
 	if f.fam == nil || familyOfBase(RefinementBase(t)) != f.fam {
 		return nil, nil
@@ -316,11 +316,11 @@ func (c *checker) narrowedSubtype(t Type, f subtypeFact) (Type, *famRange) {
 	return nt, fr
 }
 
-// nonEmptySubtypeOf is the std non-empty subtype of t, a List, Vector,
-// Map, Set or String that is no subtype, at t's type arguments, or nil:
+// nonEmptyRefinementOf is the std non-empty refinement of t, a List, Vector,
+// Map, Set or String that is no refinement, at t's type arguments, or nil:
 // what a check that it is not empty narrows a binding of t to, and what a
 // value of t that holds something is (holdsSomething).
-func (c *checker) nonEmptySubtypeOf(t Type) Type {
+func (c *checker) nonEmptyRefinementOf(t Type) Type {
 	t = resolveTypeVar(t)
 	if t == nil || refinementOf(t) != nil {
 		return nil
@@ -346,7 +346,7 @@ func (c *checker) nonEmptySubtypeOf(t Type) Type {
 			return nil
 		}
 	}
-	decl := c.stdSubtypeDecl(origin, name)
+	decl := c.stdRefinementDecl(origin, name)
 	if decl == nil || len(decl.TypeParamDefs) != len(args) {
 		return nil
 	}
@@ -361,12 +361,12 @@ func (c *checker) nonEmptySubtypeOf(t Type) Type {
 	return inst
 }
 
-// stdSubtypeDecl is the std subtype name declared in the std file origin,
+// stdRefinementDecl is the std refinement name declared in the std file origin,
 // looked up as numericFamilyType looks up a numeric one, or nil.
-func (c *checker) stdSubtypeDecl(origin, name string) *DistinctType {
+func (c *checker) stdRefinementDecl(origin, name string) *DistinctType {
 	is := func(t Type) *DistinctType {
 		dt, ok := t.(*DistinctType)
-		if !ok || !dt.Subtype || dt.Intersection || dt.Origin != origin || dt.Name != name {
+		if !ok || !dt.Refinement || dt.Intersection || dt.Origin != origin || dt.Name != name {
 			return nil
 		}
 		return dt
@@ -384,9 +384,9 @@ func (c *checker) stdSubtypeDecl(origin, name string) *DistinctType {
 	return nil
 }
 
-// narrowSubtypes narrows the bindings facts name until the returned func
+// narrowRefinements narrows the bindings facts name until the returned func
 // runs, which restores what they held before.
-func (c *checker) narrowSubtypes(facts []subtypeFact) func() {
+func (c *checker) narrowRefinements(facts []refinementFact) func() {
 	type saved struct {
 		sym        *Symbol
 		t          Type
@@ -400,7 +400,7 @@ func (c *checker) narrowSubtypes(facts []subtypeFact) func() {
 		if t == nil {
 			continue
 		}
-		nt, fr := c.narrowedSubtype(t, f)
+		nt, fr := c.narrowedRefinement(t, f)
 		if nt == nil && fr == nil {
 			continue
 		}
@@ -451,7 +451,7 @@ func (c *checker) withCondition(cond ast.Node, truth bool, check func()) {
 		check()
 		return
 	}
-	restore := c.narrowSubtypes(c.condFacts(cond, truth))
+	restore := c.narrowRefinements(c.condFacts(cond, truth))
 	defer restore()
 	check()
 }
@@ -462,7 +462,7 @@ func (c *checker) withCondition(cond ast.Node, truth bool, check func()) {
 // leaves, true; after an `else if` chain with no final `else` whose
 // branches all leave, every condition is false; after `assert c`, c is
 // true, and after `refute c` false.
-func (c *checker) factsAfter(stmt ast.Node) []subtypeFact {
+func (c *checker) factsAfter(stmt ast.Node) []refinementFact {
 	if es, ok := stmt.(*ast.ExprStmt); ok {
 		stmt = es.Expr
 	}
@@ -485,12 +485,12 @@ func (c *checker) factsAfter(stmt ast.Node) []subtypeFact {
 			}
 			return nil
 		}
-		var facts []subtypeFact
+		var facts []refinementFact
 		for _, link := range ifChainLinks(n) {
 			if link.CondPattern != nil || link.Cond == nil || !c.blockLeaves(link.Then) {
 				return nil
 			}
-			facts = mergeSubtypeFacts(facts, c.condFacts(link.Cond, false))
+			facts = mergeRefinementFacts(facts, c.condFacts(link.Cond, false))
 		}
 		if !ifChainLacksElse(n) {
 			return nil
@@ -515,7 +515,7 @@ func (c *checker) blockNarrowings(stmt ast.Node, undo []func()) []func() {
 	if len(facts) == 0 {
 		return undo
 	}
-	return append(undo, c.narrowSubtypes(facts))
+	return append(undo, c.narrowRefinements(facts))
 }
 
 // undoNarrowings runs undo last first.

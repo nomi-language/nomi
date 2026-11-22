@@ -4,16 +4,16 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// The std numeric subtypes (spec §4 *Value ranges*). Each of Int, Float,
-// Decimal and std::duration's Duration has three subtypes, NonZero,
+// The std numeric refinements (spec §4 *Value ranges*). Each of Int, Float,
+// Decimal and std::duration's Duration has three refinements, NonZero,
 // NonNegative and Positive (the intersection of the other two, with a rule
 // that says the same), and the checker knows their rules: a value's range
-// (ranges.go) decides which of them it is. A user-declared subtype's rule
+// (ranges.go) decides which of them it is. A user-declared refinement's rule
 // runs only when the program is built, so a value of one is its
-// ancestors' for arithmetic: `small + small` with `subtype Small
+// ancestors' for arithmetic: `small + small` with `refine Small
 // NonNegativeInt when ...` is a NonNegativeInt.
 
-// numericFamily is one base and its three std subtypes.
+// numericFamily is one base and its three std refinements.
 type numericFamily struct {
 	origin, base                   string
 	nonZero, nonNegative, positive string
@@ -47,16 +47,16 @@ func familyOfBase(t Type) *numericFamily {
 			return decimalFamily
 		}
 	case *DistinctType:
-		if !t.Subtype && t.Origin == durationFamily.origin && t.Name == durationFamily.base {
+		if !t.Refinement && t.Origin == durationFamily.origin && t.Name == durationFamily.base {
 			return durationFamily
 		}
 	}
 	return nil
 }
 
-// facts answers which of fam's rules sit on t's chain of subtypes, and
-// whether those are all the rules t has: exact is false for a subtype
-// with a rule of its own outside the family (`subtype Small
+// facts answers which of fam's rules sit on t's chain of refinements, and
+// whether those are all the rules t has: exact is false for a refinement
+// with a rule of its own outside the family (`refine Small
 // NonNegativeInt when ...`), whose literals the checker cannot decide.
 func (fam *numericFamily) facts(t Type) (f numericFacts, exact bool) {
 	exact = true
@@ -102,11 +102,11 @@ func numericLiteral(n ast.Node) bool {
 	return false
 }
 
-// literalFitsNumericSubtype reports whether the literal n satisfies every
-// rule of t, decided when checking: t is one of the std numeric subtypes,
+// literalFitsNumericRefinement reports whether the literal n satisfies every
+// rule of t, decided when checking: t is one of the std numeric refinements,
 // or an intersection of them, and n a literal of its base whose value
 // (literalRange) lies in t's range.
-func literalFitsNumericSubtype(n ast.Node, t Type) bool {
+func literalFitsNumericRefinement(n ast.Node, t Type) bool {
 	if refinementOf(t) == nil {
 		return false
 	}
@@ -126,9 +126,9 @@ func literalFitsNumericSubtype(n ast.Node, t Type) bool {
 	return within(r, want)
 }
 
-// numericFamilyType answers the subtype of fam whose rules are f, fam's
+// numericFamilyType answers the refinement of fam whose rules are f, fam's
 // base when f holds none, looked up among the types near (the operands,
-// whose chains name the family's subtypes they reach), then the program's
+// whose chains name the family's refinements they reach), then the program's
 // file of fam and the file's own names. Nil when none of them has it.
 func (c *checker) numericFamilyType(fam *numericFamily, f numericFacts, base Type, near ...Type) Type {
 	name := ""
@@ -168,14 +168,14 @@ func (c *checker) numericFamilyType(fam *numericFamily, f numericFacts, base Typ
 
 // narrowLiteralJoin is the type values at nodes, of types tys, join to
 // where joined is what they joined to with no regard for their literals:
-// when the values that are no literals (literalLeaves) join to a subtype
-// below joined, the join is the narrowest std numeric subtype the union of
+// when the values that are no literals (literalLeaves) join to a refinement
+// below joined, the join is the narrowest std numeric refinement the union of
 // their types' ranges and the literals' values proves (ranges.go), when
-// that is the subtype they joined to or an ancestor of it, below joined:
+// that is the refinement they joined to or an ancestor of it, below joined:
 // `if c then n else 0` with n a NonNegativeInt is a NonNegativeInt,
-// whichever branch the literal is, and with s a user's `subtype Small
+// whichever branch the literal is, and with s a user's `refine Small
 // NonNegativeInt when ...`, `if c then s else 1` is a NonNegativeInt.
-// joined otherwise. Each literal is then checked as that subtype.
+// joined otherwise. Each literal is then checked as that refinement.
 func (c *checker) narrowLiteralJoin(joined Type, nodes []ast.Node, tys []Type) Type {
 	if joined == nil || len(nodes) != len(tys) {
 		return joined
@@ -224,7 +224,7 @@ func (c *checker) narrowLiteralJoin(joined Type, nodes []ast.Node, tys []Type) T
 			r = union(r, lr)
 		}
 	}
-	found := c.rangeSubtype(fam, r, typed)
+	found := c.rangeRefinement(fam, r, typed)
 	if found == nil || TypesIdentical(found, joined) || !refinesInto(found, joined) || (!TypesIdentical(typed, found) && !refinesInto(typed, found)) {
 		return joined
 	}

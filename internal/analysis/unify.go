@@ -355,11 +355,11 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 	// converts down or across, a join (unifySym) admits neither way, and
 	// an invariant type argument compares exactly.
 	//
-	// A subtype with no rule of its own, an intersection of subtypes among
+	// A refinement with no rule of its own, an intersection of refinements among
 	// them, has exactly the values of all its parents, so a value that
 	// converts to each parent converts into it: a PositiveInt is a
 	// `NonNegativeInt and NonZeroInt`.
-	if m.widensRefinement() && intoRulelessSubtype(b, a, func(have, parent Type) bool {
+	if m.widensRefinement() && intoRulelessRefinement(b, a, func(have, parent Type) bool {
 		return unifyIn(m, parent, have, subs, impls, implTypeArgs, rigid) == nil
 	}) {
 		return nil
@@ -831,9 +831,9 @@ func implReceiverMatchesSeen(info *ImplTypeArgs, concrete Type, impls []ImplTabl
 	}
 	for tp, boundConcrete := range subs {
 		for _, bound := range tp.Bounds {
-			if interfaceReadsSubtype(bound) && ReadsSubtype([]*InterfaceType{bound}, boundConcrete) && !blockReadsSubtype(info, bound) {
+			if interfaceReadsRefinement(bound) && ReadsRefinement([]*InterfaceType{bound}, boundConcrete) && !blockReadsRefinement(info, bound) {
 				// A block lowered once for its receiver's kind would read
-				// the subtype as its base (subtype_reads.go).
+				// the refinement as its base (refinement_reads.go).
 				return false
 			}
 			if !typeSatisfiesInterfaceForImplMatch(boundConcrete, bound, impls, implTypeArgs, seen) {
@@ -850,8 +850,8 @@ func typeSatisfiesInterfaceForImplMatch(concrete Type, iface *InterfaceType, imp
 	}
 	if dt := refinementOf(concrete); dt != nil && dt.Inner != nil {
 		// A refinement has its parent's impls, save one that makes a
-		// value of its type (subtype_impls.go).
-		if subtypeLacksImpl(dt, iface) {
+		// value of its type (refinement_impls.go).
+		if refinementLacksImpl(dt, iface) {
 			return false
 		}
 		return typeSatisfiesInterfaceForImplMatch(DistinctInner(dt), iface, impls, implTypeArgs, seen)
@@ -1377,7 +1377,7 @@ func substituteWithNominals(t Type, subs map[*TypeParam_]Type, visiting map[*Typ
 			return t
 		}
 		if t.Intersection {
-			return NewSubtypeIntersection(args)
+			return NewRefinementIntersection(args)
 		}
 		return &DistinctType{
 			Origin:           t.Origin,
@@ -1386,7 +1386,7 @@ func substituteWithNominals(t Type, subs map[*TypeParam_]Type, visiting map[*Typ
 			WrittenAsParts:   t.WrittenAsParts,
 			Rule:             t.Rule,
 			MoreParents:      t.MoreParents,
-			Subtype:          t.Subtype,
+			Refinement:       t.Refinement,
 			Opaque:           t.Opaque,
 			OwningSourceFile: t.OwningSourceFile,
 			TypeParams:       t.TypeParams,

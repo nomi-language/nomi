@@ -744,6 +744,18 @@
 10-generics-and-type-wrappers/opaque_types/status.nomi:Status.suspend	ran
 10-generics-and-type-wrappers/opaque_types/status.nomi:Status.suspended_reason	ran
 10-generics-and-type-wrappers/opaque_types/status.nomi:Status.suspended_until	ran
+10-generics-and-type-wrappers/refined_types_test.nomi:Email.unchecked	ran
+10-generics-and-type-wrappers/refined_types_test.nomi:Strict.try_from	ran
+10-generics-and-type-wrappers/refined_types_test.nomi:Strict.unchecked	ran
+10-generics-and-type-wrappers/refined_types_test.nomi:TryFrom.try_from for Email	ran
+10-generics-and-type-wrappers/refined_types_test.nomi:TryFrom.try_from for UserId	ran
+10-generics-and-type-wrappers/refined_types_test.nomi:UserId.unchecked	ran
+10-generics-and-type-wrappers/refined_types_test.nomi:first_error	ran
+10-generics-and-type-wrappers/refined_types_test.nomi:half	ran
+10-generics-and-type-wrappers/refined_types_test.nomi:is_email	ran
+10-generics-and-type-wrappers/refined_types_test.nomi:load	ran
+10-generics-and-type-wrappers/refined_types_test.nomi:smallest	ran
+10-generics-and-type-wrappers/refined_types_test.nomi:swap	ran
 10-generics-and-type-wrappers/refinement_modules/refinement_modules_test.nomi:Hill.try_from	ran
 10-generics-and-type-wrappers/refinement_modules/refinement_modules_test.nomi:Hill.unchecked	ran
 10-generics-and-type-wrappers/refinement_modules/refinement_modules_test.nomi:total	ran
@@ -777,18 +789,6 @@
 10-generics-and-type-wrappers/std_refinements_test.nomi:literal Duration"1m" at 113:31 failure	ran
 10-generics-and-type-wrappers/std_refinements_test.nomi:literal Duration"1m30s" at 81:31 failure	ran
 10-generics-and-type-wrappers/std_refinements_test.nomi:paced	ran
-10-generics-and-type-wrappers/subtypes_test.nomi:Email.unchecked	ran
-10-generics-and-type-wrappers/subtypes_test.nomi:Strict.try_from	ran
-10-generics-and-type-wrappers/subtypes_test.nomi:Strict.unchecked	ran
-10-generics-and-type-wrappers/subtypes_test.nomi:TryFrom.try_from for Email	ran
-10-generics-and-type-wrappers/subtypes_test.nomi:TryFrom.try_from for UserId	ran
-10-generics-and-type-wrappers/subtypes_test.nomi:UserId.unchecked	ran
-10-generics-and-type-wrappers/subtypes_test.nomi:first_error	ran
-10-generics-and-type-wrappers/subtypes_test.nomi:half	ran
-10-generics-and-type-wrappers/subtypes_test.nomi:is_email	ran
-10-generics-and-type-wrappers/subtypes_test.nomi:load	ran
-10-generics-and-type-wrappers/subtypes_test.nomi:smallest	ran
-10-generics-and-type-wrappers/subtypes_test.nomi:swap	ran
 10-generics-and-type-wrappers/type_argument_conversion/routes.nomi:serve	ran
 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:Equatable.equal for Pt	ran
 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:Hashable.hash for Pt	ran
@@ -1320,15 +1320,15 @@
 12-derives-and-standard-interfaces/ordering/ordering_test.nomi:Debug.inspect for OrderedPoint	ran
 12-derives-and-standard-interfaces/ordering/test_helpers.nomi:has_diagnostic	ran
 12-derives-and-standard-interfaces/ordering/test_helpers.nomi:hover_signature	ran
+12-derives-and-standard-interfaces/refinement_fields_test.nomi:Equatable.equal for Pace	ran
+12-derives-and-standard-interfaces/refinement_fields_test.nomi:Hashable.hash for Pace	ran
+12-derives-and-standard-interfaces/refinement_fields_test.nomi:literal Duration"1m" at 18:31 failure	ran
+12-derives-and-standard-interfaces/refinement_fields_test.nomi:literal Duration"1m" at 19:39 failure	ran
+12-derives-and-standard-interfaces/refinement_fields_test.nomi:literal Duration"1m" at 21:68 failure	ran
+12-derives-and-standard-interfaces/refinement_fields_test.nomi:literal Duration"5s" at 20:36 failure	ran
 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Comparable.compare for Rev	ran
 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Equatable.equal for Loose	ran
 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Equatable.equal for Pt	ran
-12-derives-and-standard-interfaces/subtype_fields_test.nomi:Equatable.equal for Pace	ran
-12-derives-and-standard-interfaces/subtype_fields_test.nomi:Hashable.hash for Pace	ran
-12-derives-and-standard-interfaces/subtype_fields_test.nomi:literal Duration"1m" at 18:31 failure	ran
-12-derives-and-standard-interfaces/subtype_fields_test.nomi:literal Duration"1m" at 19:39 failure	ran
-12-derives-and-standard-interfaces/subtype_fields_test.nomi:literal Duration"1m" at 21:68 failure	ran
-12-derives-and-standard-interfaces/subtype_fields_test.nomi:literal Duration"5s" at 20:36 failure	ran
 12-derives-and-standard-interfaces/summable_test.nomi:Add.add for Cents	ran
 12-derives-and-standard-interfaces/summable_test.nomi:Summable.empty_sum for Cents	ran
 12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran

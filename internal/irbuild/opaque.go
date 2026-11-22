@@ -100,7 +100,7 @@ type opaqueSpec struct {
 	// TestOpaqueDefsArePackageNeutral enforces it.
 	inner kind
 	// decl is the inner type as std's declaration writes it (typeText). A
-	// subtype is written as itself (`opaque type Codepoint Int64`), though
+	// refinement is written as itself (`opaque type Codepoint Int64`), though
 	// inner is its base's kind.
 	decl string
 	// goType is rt's Go type, held as the TYPE rather than as its spelling for

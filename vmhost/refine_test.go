@@ -6,10 +6,10 @@ import (
 	"testing"
 )
 
-// Validated types, `type`s over subtypes and subtypes with no rule of
-// their own run (spec §4 *Subtypes*, *Validated types*).
+// Validated types, `type`s over refinements and refinements with no rule of
+// their own run (spec §4 *Refinements*, *Validated types*).
 
-const subtypeSrc = `import std::io
+const refineSrc = `import std::io
 
 fn is_email(s: String) -> Bool
     String.contains(s, "@")
@@ -19,7 +19,7 @@ type Email String when is_email
 
 type UserId PositiveInt
 
-subtype Strict NonNegativeInt and NonZeroInt
+refine Strict NonNegativeInt and NonZeroInt
 
 fn user(e: Email) -> String
     Email(s) = e
@@ -36,8 +36,8 @@ end
 
 `
 
-func TestSubtype_ValidatedTypesRun(t *testing.T) {
-	p, err := LoadSource("main", subtypeSrc+`fn main()
+func TestRefine_ValidatedTypesRun(t *testing.T) {
+	p, err := LoadSource("main", refineSrc+`fn main()
     io.inspect(Email("a@b.c"))
     io.inspect(user(Email("a@b.c")))
     io.inspect(Email.try_from("nope"))
@@ -69,25 +69,25 @@ end
 	}
 }
 
-func TestSubtype_ValidatedLiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
+func TestRefine_ValidatedLiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 	for _, tc := range []struct{ body, want string }{
 		{"    io.inspect(Email(\"nope\"))\n",
 			"\"nope\" is not an Email: `is_email` is false"},
 		{"    io.inspect(UserId(0))\n",
-			"0 is not a UserId: UserId wraps PositiveInt, which is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
+			"0 is not a UserId: UserId wraps PositiveInt, which is a refinement of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
 		{"    io.inspect(third(-3))\n",
 			"-3 is not a NonNegativeInt, as NonNegativeInt and NonZeroInt requires: `fn n -> n >= 0` is false"},
 		{"    io.inspect(half(0))\n",
-			"0 is not a Strict: Strict is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
+			"0 is not a Strict: Strict is a refinement of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
 	} {
-		ds := literalDiagnostics(t, subtypeSrc+"fn main()\n"+tc.body+"end\n")
+		ds := literalDiagnostics(t, refineSrc+"fn main()\n"+tc.body+"end\n")
 		if len(ds) != 1 || ds[0].Message != tc.want || ds[0].Code != InvalidRefinementCode {
 			t.Errorf("%s: diagnostics = %v, want one reading %q", strings.TrimSpace(tc.body), ds, tc.want)
 		}
 	}
 }
 
-func TestSubtype_TryFromRuns(t *testing.T) {
+func TestRefine_TryFromRuns(t *testing.T) {
 	p, err := LoadSource("main", `import std::io
 
 type Percent Int when fn n -> n >= 0 and n <= 100
@@ -148,7 +148,7 @@ end
 	}
 }
 
-func TestSubtype_GenericAliasesRun(t *testing.T) {
+func TestRefine_GenericAliasesRun(t *testing.T) {
 	p, err := LoadSource("main", `import std::io
 
 typealias Pair<T> (T, T)

@@ -10,7 +10,7 @@ import (
 
 // What a `type` gets, `try_from`, `unchecked` and its TryFrom impl, is
 // decided by what its inner type's name resolves to (spec §4 *Validated
-// types*), so a subtype another file declares, or names through a
+// types*), so a refinement another file declares, or names through a
 // typealias, is one; and a generic validated type implements TryFrom at
 // its parameters.
 
@@ -37,7 +37,7 @@ func runProject(t *testing.T, files map[string]string) string {
 
 const kindsSrc = `import std::duration.{PositiveDuration}
 
-pub subtype Small Int when fn n -> n < 10
+pub refine Small Int when fn n -> n < 10
 
 pub typealias Tiny Small
 
@@ -46,7 +46,7 @@ pub typealias Wait PositiveDuration
 pub type Plain Int
 `
 
-func TestTryFrom_ATypeOverAnotherFilesSubtypeImplementsIt(t *testing.T) {
+func TestTryFrom_ATypeOverAnotherFilesRefinementImplementsIt(t *testing.T) {
 	got := runProject(t, map[string]string{"kinds.nomi": kindsSrc, "main.nomi": `import std::io
 import kinds.{Small, Tiny, Plain}
 
@@ -80,17 +80,17 @@ end
 	}
 }
 
-// Only the alias is imported: the parent check reaches the subtype the
+// Only the alias is imported: the parent check reaches the refinement the
 // alias names by its declaration, or by its std module, which this file
 // has no name for.
-func TestTryFrom_ATypeOverAnImportedAliasOfASubtype(t *testing.T) {
+func TestTryFrom_ATypeOverAnImportedAliasOfARefinement(t *testing.T) {
 	got := runProject(t, map[string]string{"kinds.nomi": kindsSrc, "main.nomi": `import std::io
 import std::duration.{Duration}
 import kinds.{Tiny, Wait}
 
 type Bit Tiny
 
-subtype Mid Tiny when fn n -> n > 2
+refine Mid Tiny when fn n -> n > 2
 
 type Delay Wait
 
@@ -142,7 +142,7 @@ end
 }
 
 // A generic validated type's rule is checked for effects as a generic
-// subtype's is: its `try_from` is in `impl TryFrom<base(Loud)> for
+// refinement's is: its `try_from` is in `impl TryFrom<base(Loud)> for
 // Loud<T>`, whose every instance the check finds.
 func TestTryFrom_AGenericValidatedRuleWithEffectsIsAnError(t *testing.T) {
 	ds := literalDiagnostics(t, "import std::io\n\n"+

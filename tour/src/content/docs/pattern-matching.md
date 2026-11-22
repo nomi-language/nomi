@@ -660,9 +660,9 @@ The checks happen where values enter, so the operations after them cannot
 fail:
 
 - A value that must meet a rule has a
-  [subtype](/structs-enums-distinct/#subtypes): a count is a
+  [refinement](/structs-enums-distinct/#refinements): a count is a
   `NonNegativeInt`, a list with a first element a `NonEmptyList`.
-- A literal passed where a subtype is expected is checked when the program
+- A literal passed where a refinement is expected is checked when the program
   compiles.
 - A check narrows a binding: after `if d == 0 then return ...`, `d` is a
   `NonZeroInt`. The compiler also follows ranges, so each `d` in `1..=n` is

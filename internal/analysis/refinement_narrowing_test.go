@@ -8,8 +8,8 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// narrowingDecls take the std subtypes a condition narrows to, so a case
-// checks only when the binding it passes has that subtype there.
+// narrowingDecls take the std refinements a condition narrows to, so a case
+// checks only when the binding it passes has that refinement there.
 const narrowingDecls = `fn nn(NonNegativeInt) -> Int
     1
 end
@@ -71,7 +71,7 @@ func narrowingSource(body string) string {
 	return narrowingDecls + "fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int\n" + body + "\nend\n"
 }
 
-// A recognized condition narrows its binding to the std subtype it proves
+// A recognized condition narrows its binding to the std refinement it proves
 // in the code it guards (spec §4 *Narrowing*).
 func TestNarrowing_AConditionNarrowsWhereItHolds(t *testing.T) {
 	for _, tc := range []struct{ name, body string }{
@@ -137,7 +137,7 @@ end
 
 // What a condition does not prove narrows nothing: a branch where it may
 // be either way, a Float comparison that NaN can pass or fail, an `or`
-// that is true, an `if` whose branch goes on, a user's subtype, and a
+// that is true, an `if` whose branch goes on, a user's refinement, and a
 // value that is no binding.
 func TestNarrowing_NothingElseNarrows(t *testing.T) {
 	for _, tc := range []struct{ name, body, want string }{
@@ -162,13 +162,13 @@ func TestNarrowing_NothingElseNarrows(t *testing.T) {
 	}
 }
 
-// A user's subtype over another subtype has a rule the checker does not
+// A user's refinement over another refinement has a rule the checker does not
 // read as an Int's bounds, so no condition proves one, and a binding of
-// one keeps its type rather than narrowing to a std subtype that is no
-// Small; its range still narrows, and proves a std subtype where one is
+// one keeps its type rather than narrowing to a std refinement that is no
+// Small; its range still narrows, and proves a std refinement where one is
 // expected.
-func TestNarrowing_AUserSubtypeNeitherNarrowsNorIsNarrowed(t *testing.T) {
-	const decls = "subtype Small NonNegativeInt when fn n -> n < 10\n\nfn small(s: Small) -> Int\n    s\nend\n\nfn pos(n: PositiveInt) -> Int\n    n\nend\n\n"
+func TestNarrowing_AUserRefinementNeitherNarrowsNorIsNarrowed(t *testing.T) {
+	const decls = "refine Small NonNegativeInt when fn n -> n < 10\n\nfn small(s: Small) -> Int\n    s\nend\n\nfn pos(n: PositiveInt) -> Int\n    n\nend\n\n"
 	_, errs := checkSourceWithStdlib(decls + "fn f(n: Int) -> Int\n    if n >= 0 and n < 10 then small(n) else 0\nend\n")
 	expectErrorAmong(t, errs, "expected Small, got NonNegativeInt")
 	src := decls + "fn f(s: Small) -> Small\n    if s > 0 then\n        _ = pos(s)\n        s\n    else\n        s\n    end\nend\n"
@@ -188,9 +188,9 @@ func TestNarrowing_AUserSubtypeNeitherNarrowsNorIsNarrowed(t *testing.T) {
 	}
 }
 
-// A narrowed read is recorded with its subtype, which hover and pipe
+// A narrowed read is recorded with its refinement, which hover and pipe
 // hints show and the IR builder reads, and the binding keeps its own.
-func TestNarrowing_TheReadHasTheSubtype(t *testing.T) {
+func TestNarrowing_TheReadHasTheRefinement(t *testing.T) {
 	src := "fn f(d: Int) -> Int\n    if d > 0 then\n        d\n    else\n        d\n    end\nend\n"
 	fa, errs := checkSourceWithStdlib(src)
 	expectNoStdlibErrors(t, errs)

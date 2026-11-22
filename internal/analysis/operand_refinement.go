@@ -7,28 +7,28 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// Operators whose right operand is a subtype (spec §8 *Integer division and
+// Operators whose right operand is a refinement (spec §8 *Integer division and
 // remainder*, §8 *Bitwise operators*). std's `/` and `%` on Int, Decimal and
 // Duration take a NonZero divisor (`impl Divide<NonZeroInt, Int> for Int`,
 // `impl Remainder<NonZeroDuration, Duration> for Duration`), and Int's `<<<`
 // and `>>>` a NonNegativeInt count, so a checked program never divides by
 // zero or shifts by a negative count. The impl is chosen by the right
-// operand's base, as an operand of a subtype is its base's value
-// (selectOperatorImpl, subtypeOperandFits), and the operand is then held to
-// the subtype: it passes when its type is the subtype or below it, or its
-// range proves the subtype's rules (provenRefinement: a non-zero literal, a
+// operand's base, as an operand of a refinement is its base's value
+// (selectOperatorImpl, refinementOperandFits), and the operand is then held to
+// the refinement: it passes when its type is the refinement or below it, or its
+// range proves the refinement's rules (provenRefinement: a non-zero literal, a
 // binding checked first, arithmetic that rules zero out). Otherwise it is an
-// error at the operand that says to check it first or take the subtype. A
-// user's impl may take a subtype of its own the same way: `impl
+// error at the operand that says to check it first or take the refinement. A
+// user's impl may take a refinement of its own the same way: `impl
 // Remainder<NonZeroMinutes, Minutes> for Minutes`.
 //
 // The VM's division-by-zero and negative-shift traps stay as a backstop
 // that no checked program reaches.
 
-// operandSubtypeInterfaces are the operator interfaces whose right operand an
-// impl may declare as a subtype (refinement_check.go lifts the rule that an
-// impl's interface takes no subtype argument for them).
-var operandSubtypeInterfaces = map[string]bool{
+// operandRefinementInterfaces are the operator interfaces whose right operand an
+// impl may declare as a refinement (refinement_check.go lifts the rule that an
+// impl's interface takes no refinement argument for them).
+var operandRefinementInterfaces = map[string]bool{
 	"Divide": true, "Remainder": true, "ShiftLeft": true, "ShiftRight": true,
 }
 
@@ -36,23 +36,23 @@ var operandSubtypeInterfaces = map[string]bool{
 const ZeroDivisorCode = "literal-zero-divisor"
 
 // UncheckedOperandCode tags the error for a right operand of `/`, `%`,
-// `<<<` or `>>>` that is not shown to be the subtype the operator takes.
+// `<<<` or `>>>` that is not shown to be the refinement the operator takes.
 const UncheckedOperandCode = "unchecked-operand"
 
-// subtypeOperandFits reports whether an impl whose right operand is want
-// serves a right operand of type right: want is a subtype and right is of
-// its base. Whether the operand's value is a want is checkSubtypeOperand's.
-func subtypeOperandFits(want, right Type) bool {
+// refinementOperandFits reports whether an impl whose right operand is want
+// serves a right operand of type right: want is a refinement and right is of
+// its base. Whether the operand's value is a want is checkRefinementOperand's.
+func refinementOperandFits(want, right Type) bool {
 	if refinementOf(want) == nil || right == nil {
 		return false
 	}
 	return TypesEqual(RefinementBase(want), RefinementBase(right))
 }
 
-// checkSubtypeOperand holds operand, the right operand of op (an operator,
-// or the name of its function, `Int.divide`), to want, the subtype the
+// checkRefinementOperand holds operand, the right operand of op (an operator,
+// or the name of its function, `Int.divide`), to want, the refinement the
 // selected impl takes. It reports false when it reported an error.
-func (c *checker) checkSubtypeOperand(operand ast.Node, op string, want Type) bool {
+func (c *checker) checkRefinementOperand(operand ast.Node, op string, want Type) bool {
 	if operand == nil || refinementOf(want) == nil {
 		return true
 	}
@@ -71,8 +71,8 @@ func (c *checker) checkSubtypeOperand(operand ast.Node, op string, want Type) bo
 	}
 	if lit, typed := ungroupExpr(operand).(*ast.TaggedString); typed && refinementLiteral(lit) && TypesIdentical(have, RefinementBase(want)) {
 		// `span % Duration"15m"`: a typed literal is checked against the
-		// subtype's rules when the program is compiled, as one is where a
-		// subtype is expected.
+		// refinement's rules when the program is compiled, as one is where a
+		// refinement is expected.
 		c.recordRefinedLiteral(lit, want)
 		return true
 	}
@@ -84,13 +84,13 @@ func (c *checker) checkSubtypeOperand(operand ast.Node, op string, want Type) bo
 	if line <= 0 || IsSynthesizedLine(line) {
 		return false
 	}
-	c.report(c.operandSubtypeError(operand, op, have, want, line, col))
+	c.report(c.operandRefinementError(operand, op, have, want, line, col))
 	return false
 }
 
-// operandSubtypeError is the error for operand, of type have, where op takes
+// operandRefinementError is the error for operand, of type have, where op takes
 // a want.
-func (c *checker) operandSubtypeError(operand ast.Node, op string, have, want Type, line, col int) TypeError {
+func (c *checker) operandRefinementError(operand ast.Node, op string, have, want Type, line, col int) TypeError {
 	wantName := formatTypeForError(want)
 	base := RefinementBase(want)
 

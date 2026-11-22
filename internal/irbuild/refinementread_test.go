@@ -9,13 +9,13 @@ import (
 	"github.com/nomi-language/nomi/internal/vm"
 )
 
-// A read of a subtype reads its base and checks the subtype's rules, in
+// A read of a refinement reads its base and checks the refinement's rules, in
 // every reader: an anonymous struct's JSON, a derived FromJson, a std
 // container's elements, a record read from texts by a listed std module
-// (std::parse) and a route's parameters, a private subtype's and a generic
+// (std::parse) and a route's parameters, a private refinement's and a generic
 // one's included. The instance that reads Port is not the one at Int, so
 // one program reads `{port: 0}` as both, each its own way.
-func TestSubtypeRead_EachReaderChecksTheSubtype(t *testing.T) {
+func TestRefinementRead_EachReaderChecksTheRefinement(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
@@ -28,9 +28,9 @@ func TestSubtypeRead_EachReaderChecksTheSubtype(t *testing.T) {
     std::parse
 end
 
-subtype Port Int when fn p -> p >= 1 and p <= 65535
+refine Port Int when fn p -> p >= 1 and p <= 65535
 
-subtype Many<A> List<A> when fn xs -> not Iter.is_empty(xs)
+refine Many<A> List<A> when fn xs -> not Iter.is_empty(xs)
 
 struct Server
     ports: Map<String, Port>

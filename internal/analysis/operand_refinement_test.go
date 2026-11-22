@@ -10,7 +10,7 @@ import (
 // std's `/` and `%` on Int, Decimal and Duration take a NonZero divisor, and
 // Int's `<<<` and `>>>` a NonNegativeInt count (spec §8 *Integer division
 // and remainder*, *Bitwise operators*). A divisor or count passes when its
-// type or its range proves the subtype, and is an error at the operand
+// type or its range proves the refinement, and is an error at the operand
 // otherwise.
 
 func operandErrors(errs []analysis.TypeError) []analysis.TypeError {
@@ -23,14 +23,14 @@ func operandErrors(errs []analysis.TypeError) []analysis.TypeError {
 	return out
 }
 
-const operandSubtypeSource = `import std::duration.{Duration, NonZeroDuration}
+const operandRefinementSource = `import std::duration.{Duration, NonZeroDuration}
 
 fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
     dbg %s
 end
 `
 
-func TestOperandSubtype_LiteralZeroDivisor(t *testing.T) {
+func TestOperandRefinement_LiteralZeroDivisor(t *testing.T) {
 	// divisor is the divisor as written, where the error is reported, and
 	// literal is how the message spells it.
 	for _, tc := range []struct{ name, expr, divisor, literal string }{
@@ -52,7 +52,7 @@ func TestOperandSubtype_LiteralZeroDivisor(t *testing.T) {
 		{"Duration by Int", "span / 0", "0", "0"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := strings.Replace(operandSubtypeSource, "%s", tc.expr, 1)
+			src := strings.Replace(operandRefinementSource, "%s", tc.expr, 1)
 			_, errs := checkSourceWithStdlib(src)
 			errs = withoutUnusedBindingErrors(errs)
 			got := operandErrors(errs)
@@ -79,7 +79,7 @@ func TestOperandSubtype_LiteralZeroDivisor(t *testing.T) {
 	}
 }
 
-func TestOperandSubtype_UncheckedOperand(t *testing.T) {
+func TestOperandRefinement_UncheckedOperand(t *testing.T) {
 	for _, tc := range []struct{ name, expr, message, hint string }{
 		{"int binding", "x / z", "`/` divides by a NonZeroInt; `z` is an Int",
 			"check it first (`if z == 0 then ...`) or take a NonZeroInt"},
@@ -104,7 +104,7 @@ func TestOperandSubtype_UncheckedOperand(t *testing.T) {
 		{"negative literal count", "x <<< -1", "`<<<` shifts by a NonNegativeInt, and -1 is not one", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := strings.Replace(operandSubtypeSource, "%s", tc.expr, 1)
+			src := strings.Replace(operandRefinementSource, "%s", tc.expr, 1)
 			_, errs := checkSourceWithStdlib(src)
 			errs = withoutUnusedBindingErrors(errs)
 			got := operandErrors(errs)
@@ -124,7 +124,7 @@ func TestOperandSubtype_UncheckedOperand(t *testing.T) {
 	}
 }
 
-func TestOperandSubtype_Accepted(t *testing.T) {
+func TestOperandRefinement_Accepted(t *testing.T) {
 	for _, tc := range []struct{ name, expr string }{
 		{"float divide", "f / 0.0"},
 		{"float remainder", "f % -0.0"},
@@ -181,10 +181,10 @@ end
 	}
 }
 
-// An impl may take a subtype as the right operand of `/`, `%`, `<<<` and
+// An impl may take a refinement as the right operand of `/`, `%`, `<<<` and
 // `>>>`, and the operator holds its operand to it; any other operator's
 // impl may not.
-func TestOperandSubtype_UserImpl(t *testing.T) {
+func TestOperandRefinement_UserImpl(t *testing.T) {
 	src := `type Ticks Int
 
 impl Divide<NonZeroInt, Ticks> for Ticks
@@ -214,7 +214,7 @@ end
 `)
 	found := false
 	for _, e := range errs {
-		if strings.Contains(e.Message, "an impl's interface cannot take the subtype `NonZeroInt` as an argument") {
+		if strings.Contains(e.Message, "an impl's interface cannot take the refinement `NonZeroInt` as an argument") {
 			found = true
 		}
 	}
@@ -226,7 +226,7 @@ end
 // A generic function whose bound divides by its own type does not take an
 // Int, whose `/` divides by a NonZeroInt; one bounded by the divisor's type
 // does.
-func TestOperandSubtype_GenericBound(t *testing.T) {
+func TestOperandRefinement_GenericBound(t *testing.T) {
 	_, errs := checkSourceWithStdlib(`fn half<T>(x: T, two: T) -> T where T: Divide<T, T>
     x / two
 end

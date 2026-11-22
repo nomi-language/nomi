@@ -7,9 +7,9 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// Reading a subtype (spec §4 *Subtypes*). A subtype has no impl of an
-// interface that makes a value of its type (subtype_impls.go), save one that
-// reads a subtype: its base's impl reads the value and the subtype's rules
+// Reading a refinement (spec §4 *Refinements*). A refinement has no impl of an
+// interface that makes a value of its type (refinement_impls.go), save one that
+// reads a refinement: its base's impl reads the value and the refinement's rules
 // check it, a value that breaks one being the read's failure. std/json's
 // FromJson is the one: `T.from_json(json)` at a Port is Int's `from_json`
 // and then `Port.try_from` of the Int, a breach the ShapeError
@@ -17,30 +17,30 @@ import (
 // So `Json.decode_as<Port>`, an anonymous struct's field of type Port, and a
 // derived FromJson's field of type `List<Port>` each read Ints and check
 // them. A record read from texts (std/parse's ParseFields) reads each field
-// with its type's Parse, and a field of a subtype with its base's, which the
+// with its type's Parse, and a field of a refinement with its base's, which the
 // reader checks the same way, a breach the record's None
 // (structuralDemands).
 //
 // The check is recorded with no position: the IR builder asks for it where
-// it lowers a call of a reader's function at a subtype, in whatever body,
+// it lowers a call of a reader's function at a refinement, in whatever body,
 // at the types the call is for there (CalleeAt, InterfaceCallee), and for a
-// record's field at the field's type (SubtypeChecks). An instance whose
-// type parameter reads a subtype is an instance of its own
-// (ReadsSubtype), so the check is never shared with the instance at the
+// record's field at the field's type (RefinementCheckCalls). An instance whose
+// type parameter reads a refinement is an instance of its own
+// (ReadsRefinement), so the check is never shared with the instance at the
 // base. A generic type's impl is lowered once for its receiver's kind, so a
 // `where` of a program's impl, or of a std module's other than the
-// interface's own, reads no subtype (blockReadsSubtype).
+// interface's own, reads no refinement (blockReadsRefinement).
 
-// subtypeReaders are the interfaces that read a subtype at its base.
-var subtypeReaders = []StdType{stdFromJsonType}
+// refinementReaders are the interfaces that read a refinement at its base.
+var refinementReaders = []StdType{stdFromJsonType}
 
 // stdJsonShapeErrorType is std/json's ShapeError, a FromJson read's failure.
 var stdJsonShapeErrorType = StdType{Module: "std/json", Name: "Json.ShapeError"}
 
-// interfaceReadsSubtype reports whether iface reads a subtype at its base
-// (subtypeReaders).
-func interfaceReadsSubtype(iface *InterfaceType) bool {
-	for _, s := range subtypeReaders {
+// interfaceReadsRefinement reports whether iface reads a refinement at its base
+// (refinementReaders).
+func interfaceReadsRefinement(iface *InterfaceType) bool {
+	for _, s := range refinementReaders {
 		if isStdType(iface, s) {
 			return true
 		}
@@ -48,23 +48,23 @@ func interfaceReadsSubtype(iface *InterfaceType) bool {
 	return false
 }
 
-// blockReadsSubtype reports whether the impl block info, at a type argument
-// that reads a subtype under bound (ReadsSubtype), reads it: a block of
+// blockReadsRefinement reports whether the impl block info, at a type argument
+// that reads a refinement under bound (ReadsRefinement), reads it: a block of
 // bound's own std module (std/json's FromJson for List<T>, Option<T>,
 // Map<String, V> and the rest), whose functions std instantiates for each
 // instance's types. Any other block is lowered once for its receiver's
-// kind, which would read the subtype as its base.
-func blockReadsSubtype(info *ImplTypeArgs, bound *InterfaceType) bool {
+// kind, which would read the refinement as its base.
+func blockReadsRefinement(info *ImplTypeArgs, bound *InterfaceType) bool {
 	return info != nil && bound != nil && IsStdlibKey(info.File) && info.File == bound.Origin
 }
 
-// subtypeReadByKindHelp is the help for concrete, which holds a subtype, where
-// bound, an interface that reads a subtype, is not met only because an impl
-// whose `where` reads the subtype is one a generic type's instances share
-// (blockReadsSubtype): read the type with its subtypes erased and check
+// refinementReadByKindHelp is the help for concrete, which holds a refinement, where
+// bound, an interface that reads a refinement, is not met only because an impl
+// whose `where` reads the refinement is one a generic type's instances share
+// (blockReadsRefinement): read the type with its refinements erased and check
 // the value. ok is false for any other unmet bound.
-func (c *checker) subtypeReadByKindHelp(concrete Type, bound *InterfaceType) (string, bool) {
-	if bound == nil || !interfaceReadsSubtype(bound) || !HoldsSubtype(concrete) {
+func (c *checker) refinementReadByKindHelp(concrete Type, bound *InterfaceType) (string, bool) {
+	if bound == nil || !interfaceReadsRefinement(bound) || !HoldsRefinement(concrete) {
 		return "", false
 	}
 	erased := eraseRefinements(concrete, 0)
@@ -82,7 +82,7 @@ func (c *checker) subtypeReadByKindHelp(concrete Type, bound *InterfaceType) (st
 		formatTypeForError(concrete), bound.Name, formatTypeForError(sub), formatTypeForError(erased), tryFromText(sub)), true
 }
 
-// tryFromText names the check of the subtype t a help points to: its
+// tryFromText names the check of the refinement t a help points to: its
 // `try_from`, or for an intersection the `try_from` of each member.
 func tryFromText(t Type) string {
 	dt := refinementOf(t)
@@ -92,37 +92,37 @@ func tryFromText(t Type) string {
 	return fmt.Sprintf("`%s.try_from(...)`", typeName(t))
 }
 
-// SubtypeBreach is what a read of a subtype answers for a value that breaks
+// RefinementBreach is what a read of a refinement answers for a value that breaks
 // one of its rules.
-type SubtypeBreach uint8
+type RefinementBreach uint8
 
 const (
 	// BreachNone is an `Option<self>`'s None.
-	BreachNone SubtypeBreach = iota + 1
+	BreachNone RefinementBreach = iota + 1
 	// BreachShapeError is a `Result<self, Json.ShapeError>`'s Err of the
-	// ShapeError expecting the subtype (SubtypeRead.Expected), got the
+	// ShapeError expecting the refinement (RefinementRead.Expected), got the
 	// value's Debug text, with an empty path.
 	BreachShapeError
 )
 
-// A SubtypeRead is how a call of a reader's function at a subtype checks
+// A RefinementRead is how a call of a reader's function at a refinement checks
 // the value its base's impl answers.
-type SubtypeRead struct {
-	// Type is the subtype.
+type RefinementRead struct {
+	// Type is the refinement.
 	Type Type
-	// Expected is the subtype as a ShapeError names it.
+	// Expected is the refinement as a ShapeError names it.
 	Expected string
-	// Checks are the calls that decide it (SubtypeChecks).
-	Checks []SubtypeCheck
+	// Checks are the calls that decide it (RefinementCheckCalls).
+	Checks []RefinementCheck
 	// Breach is what the call answers for a value a check refuses.
-	Breach SubtypeBreach
+	Breach RefinementBreach
 }
 
-// SubtypeReadAt is the read c, a call's callee, makes when it calls a
+// RefinementReadAt is the read c, a call's callee, makes when it calls a
 // reader's function that answers a value of its type (`from_json`,
-// `from_missing`) at a subtype, its For, which reaches the base's impl. Nil
-// for any other call, and where the subtype's checks cannot be named.
-func (fa *FileAnalysis) SubtypeReadAt(c Callee) *SubtypeRead {
+// `from_missing`) at a refinement, its For, which reaches the base's impl. Nil
+// for any other call, and where the refinement's checks cannot be named.
+func (fa *FileAnalysis) RefinementReadAt(c Callee) *RefinementRead {
 	if fa == nil || c.For == nil {
 		return nil
 	}
@@ -130,31 +130,31 @@ func (fa *FileAnalysis) SubtypeReadAt(c Callee) *SubtypeRead {
 		return nil
 	}
 	iface := fa.calleeInterface(c)
-	if iface == nil || !interfaceReadsSubtype(iface) {
+	if iface == nil || !interfaceReadsRefinement(iface) {
 		return nil
 	}
-	var breach SubtypeBreach
+	var breach RefinementBreach
 	for _, m := range iface.Methods {
 		if m.Name == c.Method {
-			breach = subtypeBreachOf(m.Return, iface.SelfParam)
+			breach = refinementBreachOf(m.Return, iface.SelfParam)
 		}
 	}
 	if breach == 0 {
 		return nil
 	}
-	checks := fa.SubtypeChecks(c.For)
+	checks := fa.RefinementCheckCalls(c.For)
 	if checks == nil {
 		return nil
 	}
-	return &SubtypeRead{Type: c.For, Expected: formatTypeForError(c.For), Checks: checks, Breach: breach}
+	return &RefinementRead{Type: c.For, Expected: formatTypeForError(c.For), Checks: checks, Breach: breach}
 }
 
-// subtypeBreachOf is the breach of a function whose result is ret, self
+// refinementBreachOf is the breach of a function whose result is ret, self
 // the interface's implementing type: BreachNone for `Option<self>`,
 // BreachShapeError for `Result<self, Json.ShapeError>`, and zero for a
 // result that makes no value of self or has no failure to report a breach
 // in.
-func subtypeBreachOf(ret Type, self *TypeParam_) SubtypeBreach {
+func refinementBreachOf(ret Type, self *TypeParam_) RefinementBreach {
 	e, ok := resolveTypeVar(ret).(*EnumType)
 	if !ok || self == nil || len(e.TypeArgs) == 0 || resolveTypeVar(e.TypeArgs[0]) != Type(self) {
 		return 0
@@ -204,28 +204,28 @@ func (fa *FileAnalysis) stdInterface(s StdType) *InterfaceType {
 	return it
 }
 
-// A SubtypeCheck is one call that decides whether a value is a subtype:
-// `S.try_from(v)`, S the subtype Type, v a value of its base.
-type SubtypeCheck struct {
+// A RefinementCheck is one call that decides whether a value is a refinement:
+// `S.try_from(v)`, S the refinement Type, v a value of its base.
+type RefinementCheck struct {
 	Type Type
 	Call Callee
 }
 
-// SubtypeChecks are the calls that decide whether a value of t's base is a
-// t, t a subtype: `S.try_from(v)` with v of the base, at S's type
+// RefinementCheckCalls are the calls that decide whether a value of t's base is a
+// t, t a refinement: `S.try_from(v)` with v of the base, at S's type
 // arguments, for S t itself, whose `try_from` checks every rule of its
 // ancestors and its own, or for an intersection each member. The value is
-// a t when each answers Some. Nil when t is no subtype, or a `try_from`
+// a t when each answers Some. Nil when t is no refinement, or a `try_from`
 // the program does not reach.
-func (fa *FileAnalysis) SubtypeChecks(t Type) []SubtypeCheck {
+func (fa *FileAnalysis) RefinementCheckCalls(t Type) []RefinementCheck {
 	dt := refinementOf(t)
 	if fa == nil || dt == nil || dt.Inner == nil {
 		return nil
 	}
 	if dt.Intersection {
-		var out []SubtypeCheck
+		var out []RefinementCheck
 		for _, m := range dt.TypeArgs {
-			checks := fa.SubtypeChecks(m)
+			checks := fa.RefinementCheckCalls(m)
 			if checks == nil {
 				return nil
 			}
@@ -237,10 +237,10 @@ func (fa *FileAnalysis) SubtypeChecks(t Type) []SubtypeCheck {
 	if !ok {
 		return nil
 	}
-	return []SubtypeCheck{{Type: dt, Call: c}}
+	return []RefinementCheck{{Type: dt, Call: c}}
 }
 
-// tryFromCallee is the callee of `S.try_from(v)` for the subtype dt, at its
+// tryFromCallee is the callee of `S.try_from(v)` for the refinement dt, at its
 // type arguments: what the checker records for that call written in the
 // file that declares S.
 func (fa *FileAnalysis) tryFromCallee(dt *DistinctType) (Callee, bool) {

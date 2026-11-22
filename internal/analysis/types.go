@@ -317,19 +317,19 @@ type DistinctType struct {
 	// Rule is the rule as written after `when`, on one line (`fn port ->
 	// port >= 1`), and empty for a declaration with none.
 	Rule string
-	// Subtype is set for a `subtype` declaration, and for the intersection
-	// of subtypes `A and B` (Intersection). A subtype's value is a value
+	// Refinement is set for a `refine` declaration, and for the intersection
+	// of refinements `A and B` (Intersection). A refinement's value is a value
 	// of Inner: it converts up to Inner and each of Inner's ancestors, and
 	// is Inner at run time (refinement.go). Without it, a distinct type
 	// with a Rule is a validated type: it converts to nothing, and is
 	// built only through a check of its rule.
-	Subtype bool
-	// Intersection is set for `A and B` of subtypes, an anonymous subtype
+	Refinement bool
+	// Intersection is set for `A and B` of refinements, an anonymous refinement
 	// whose parents are its members: TypeArgs holds them, sorted, and Inner
-	// and MoreParents are the same members (NewSubtypeIntersection).
+	// and MoreParents are the same members (NewRefinementIntersection).
 	Intersection bool
-	// MoreParents are a subtype's parents after Inner, its first:
-	// `subtype PositiveInt NonNegativeInt and NonZeroInt when ...` holds
+	// MoreParents are a refinement's parents after Inner, its first:
+	// `refine PositiveInt NonNegativeInt and NonZeroInt when ...` holds
 	// NonZeroInt. Every parent reaches the same base, and a value converts
 	// up to each of them and their ancestors (refinement.go).
 	MoreParents []Type
