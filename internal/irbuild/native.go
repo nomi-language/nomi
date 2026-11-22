@@ -835,9 +835,6 @@ type gen struct {
 	// an interface's default one per block that inherits it. Filed by
 	// addImplItem, which every registration of an item goes through.
 	implItemsByDecl map[ast.Node][]*implItem
-	// operAnchors memoizes "is this name the stdlib operator interface", per
-	// module. Nil until the first impl block asks.
-	operAnchors map[string]*operIfaceSpec
 	// implBlock is the USER impl block whose function body is being lowered
 	// right now, or nil outside one. It exists for exactly one question: a
 	// bare `each_while(left, yield)` inside `impl Iter for Tree` names a

@@ -13,8 +13,8 @@ package irbuild
 //
 //   - `Shape.Dot` and `Probe.Reading.Steady` are bare variants. The first has
 //     an `*ast.TypeIdent` object and the second a nested `*ast.FieldAccess`
-//     one that `dottedTypeQualifier` answers for, so a nested
-//     `*ast.FieldAccess` is admitted only when `dottedTypeQualifier` declines
+//     one that `dottedTypeName` answers for, so a nested
+//     `*ast.FieldAccess` is admitted only when `dottedTypeName` declines
 //     it, and `p.address.city` lowers its object through `bl.lower`.
 //   - `header.default_name` (a sibling file's `once` read through its API
 //     object) and `io.print` without a call (a module name read as a value)
@@ -59,7 +59,7 @@ func (bl *irScalarBuilder) fieldRead(t *ast.FieldAccess) (ir.Temp, kind, bool, b
 		// A field chain `p.address.city`, or a field of an application
 		// field (`Config.done.sender`). A dotted type qualifier is a bare
 		// variant instead.
-		if _, dotted := bl.dottedTypeQualifier(t.Object); dotted && !appObject {
+		if bl.dottedTypeName(t.Object) && !appObject {
 			return no()
 		}
 	case *ast.StructLit, *ast.GroupedExpr, *ast.TupleLit, *ast.If, *ast.Case, *ast.Block, *ast.TaggedString,

@@ -73,12 +73,10 @@ import (
 //
 // # IDENTITY
 //
-// The interface must be STD's. `operIfaceAnchoredIn` mirrors `stdIfaceAnchors`
-// exactly: `fa.ModuleScope.Lookup(name)` must yield an IMPORT symbol whose
-// module path is the declaring std module (`stdImportModuleOf` reports the
-// ORIGIN module even through the prelude's re-export), and the resolved
-// declaration must have the shape `operIfaceSpec` records. A user's own
-// `interface Add<R, O>` is not an import, so it anchors nothing here and takes
+// The interface must be STD's: the one the checker recorded for the impl
+// block (implBlockRecord) is the spec's (module, name), and std declares it
+// in the shape `operIfaceSpec` records (`operIfaceOf`). A user's own
+// `interface Add<R, O>` is another interface, so it is no spec's and takes
 // `resolveImplDef`'s generic-interface-template route instead.
 
 // operIfaceSpec is one stdlib OPERATOR interface: `pub interface Add<Rhs, Out>`
@@ -171,34 +169,16 @@ type operKey struct {
 	out   kind
 }
 
-// operIfaceAnchoredIn reports whether `name` in this module is the stdlib
-// operator interface of that name, with the declared shape.
-//
-// A free function taking the analysis rather than a gen method, on
-// `stdIfaceAnchors`' and `structIfaceAnchored`' footing: one implementation of
-// "is this the std interface", so there is nothing for a second to drift from.
-func operIfaceAnchoredIn(fa *analysis.FileAnalysis, name string) (*operIfaceSpec, bool) {
-	s, known := operIfaceByName[name]
-	if !known || fa == nil || fa.ModuleScope == nil {
+// operIfaceOf is the operator interface spec of std interface id, when std
+// declares it in the spec's shape (matchesDecl). The zero id, a program's
+// interface, is none.
+func (g *gen) operIfaceOf(id analysis.StdType) (*operIfaceSpec, bool) {
+	s, known := operIfaceByName[id.Name]
+	if !known || s.module != id.Module {
 		return nil, false
 	}
-	sym := fa.ModuleScope.Lookup(name)
-	if sym == nil {
-		return nil, false
-	}
-	if mod, imported := stdImportModuleOf(sym, stdImporterOf(fa, sym)); !imported || mod != s.module {
-		// Not reached through an import of the DECLARING std module: a local
-		// declaration, a sibling's, or a dependency's. No anchor, and the
-		// ordinary paths report. This is the identity check and it is the whole
-		// of it — see stdiface.go's file comment.
-		return nil, false
-	}
-	res := sym
-	for res.Resolved != nil {
-		res = res.Resolved
-	}
-	decl, isDecl := res.Node.(*ast.InterfaceDef)
-	if !isDecl || !s.matchesDecl(decl) {
+	decl := stdInterfaceDecl(g.fa, id)
+	if decl == nil || !s.matchesDecl(decl) {
 		return nil, false
 	}
 	return s, true
@@ -282,26 +262,6 @@ func isNamedTypeExpr(te ast.TypeExpr, name string) bool {
 	return simple && st.Name == name
 }
 
-// operIfaceAnchored is operIfaceAnchoredIn against this gen's module, memoized.
-//
-// Memoized because resolveImplDef asks once per impl block and the lookup walks
-// a resolution chain; the answer is a property of the module, so one answer per
-// gen is the whole of what is needed.
-func (g *gen) operIfaceAnchored(name string) (*operIfaceSpec, bool) {
-	if g.operAnchors == nil {
-		g.operAnchors = map[string]*operIfaceSpec{}
-	}
-	if s, cached := g.operAnchors[name]; cached {
-		return s, s != nil
-	}
-	s, ok := operIfaceAnchoredIn(g.fa, name)
-	if !ok {
-		s = nil
-	}
-	g.operAnchors[name] = s
-	return s, s != nil
-}
-
 // admitOperImpl claims `impl Add<Days, Day> for Day` for this file's parallel
 // index, reporting whether it did.
 //
@@ -312,12 +272,13 @@ func (g *gen) operIfaceAnchored(name string) (*operIfaceSpec, bool) {
 // operShapeRefusal, since it compares the block's own parameter kinds against
 // the header's type arguments.
 //
-// Declines, leaving `generic interface impl` to report, for
-// every header that is not one of the four anchored operator interfaces at
+// iface is the std interface the checker recorded for the block. Declines,
+// leaving `generic interface impl` to report, for every header that is not
+// one of the operator interfaces at
 // exactly two type arguments, both of which resolve to kinds this builder
 // represents.
-func (g *gen) admitOperImpl(d *implDef, ib *ast.ImplBlock, name string) bool {
-	s, anchored := g.operIfaceAnchored(name)
+func (g *gen) admitOperImpl(d *implDef, ib *ast.ImplBlock, name string, iface analysis.StdType) bool {
+	s, anchored := g.operIfaceOf(iface)
 	if !anchored {
 		return false
 	}

@@ -615,43 +615,7 @@ func (g *gen) loadStdIfaces() {
 // is simply not there under that name, because `defineInterface` does not
 // register it the way `defineStruct` does. So the anchor alone says "std
 // declares a Display this module can see", which is true and is not the
-// question.
-//
-// `ifaceNamed` is this package's own answer to WHICH Display, and it is the
-// one every other resolution path reads: this module's declaration first, then
-// a sibling file's mirror. Asking it here is what makes the preference
-// uniform, and it is what keeps `projectStdIface` — whose input is a solved
-// type carrying only a NAME — from adopting rt's table for a user's interface,
-// which would be a wrong answer rather than a refusal.
-// qualifiedStdIface reports whether a module-qualified name such as
-// `calendar.DateParts` names a std interface, read through the qualifier's
-// scope, so a file's own interface of the same name does not shadow it as
-// it shadows the bare name in stdIfaceNamed. def is the interface's
-// dispatch table, nil for one with none.
-func (g *gen) qualifiedStdIface(te ast.TypeExpr) (def *ifaceDef, ok bool) {
-	qt, isQualified := te.(*ast.QualifiedType)
-	if !isQualified {
-		return nil, false
-	}
-	qualifier, name, named := qualifiedTypeParts(qt)
-	if !named {
-		return nil, false
-	}
-	sym := resolvedScopeSymbol(g.moduleScope(qualifier), name)
-	if sym == nil {
-		return nil, false
-	}
-	it, isIface := sym.Type.(*analysis.InterfaceType)
-	if !isIface || !strings.HasPrefix(it.Origin, "std/") {
-		return nil, false
-	}
-	g.loadStdIfaces()
-	if i, anchored := g.stdIfaceByName[name]; anchored {
-		def = stdIfaceDefs()[i]
-	}
-	return def, true
-}
-
+// question. `ifaceNamed` is this package's answer to WHICH Display.
 func (g *gen) stdIfaceNamed(name string) (*ifaceDef, bool) {
 	if d, imported := g.blockImportedIface(name); imported {
 		// A block's import binds the name (bindBlockImports), which the
@@ -704,8 +668,8 @@ func (g *gen) projectStdIface(ty *analysis.InterfaceType) (kind, bool) {
 	if len(ty.TypeArgs) > 0 || len(ty.TypeParams) > 0 {
 		return kindInvalid, false
 	}
-	d, anchored := g.stdIfaceNamed(ty.Name)
-	if !anchored {
+	d := g.stdSharedIface(analysis.StdType{Module: ty.Origin, Name: ty.Name})
+	if d == nil {
 		return kindInvalid, false
 	}
 	return existential(d), true
@@ -720,13 +684,39 @@ func projectSharedStdIface(ty *analysis.InterfaceType) kind {
 	if len(ty.TypeArgs) > 0 || len(ty.TypeParams) > 0 {
 		return kindInvalid
 	}
-	declared := stdIfaceDeclaredInStd()
-	for i := range stdIfaceSpecs {
-		if stdIfaceSpecs[i].module == ty.Origin && stdIfaceSpecs[i].nomi == ty.Name && declared[i] {
-			return stdIfaceKind(i)
-		}
+	if d := stdSpecIface(analysis.StdType{Module: ty.Origin, Name: ty.Name}); d != nil {
+		return existential(d)
 	}
 	return kindInvalid
+}
+
+// stdSpecIface is the shared def of the stdIfaceSpecs row whose (module,
+// name) is id, when std declares it in the row's shape, or nil.
+func stdSpecIface(id analysis.StdType) *ifaceDef {
+	declared := stdIfaceDeclaredInStd()
+	for i := range stdIfaceSpecs {
+		if stdIfaceSpecs[i].module == id.Module && stdIfaceSpecs[i].nomi == id.Name && declared[i] {
+			return stdIfaceDefs()[i]
+		}
+	}
+	return nil
+}
+
+// stdSharedIface is the process-wide def of std interface id, found by its
+// identity: a stdIfaceSpecs row's (stdSpecIface), or the universal
+// structural marker's when std declares `Struct` in its shape
+// (structIfaceMatches). nil for any other interface, and for the zero id.
+func (g *gen) stdSharedIface(id analysis.StdType) *ifaceDef {
+	if id.IsZero() {
+		return nil
+	}
+	if id.Module == structIfaceModule && id.Name == structIfaceName {
+		if decl := stdInterfaceDecl(g.fa, id); decl != nil && structIfaceMatches(decl) {
+			return structIfaceDef()
+		}
+		return nil
+	}
+	return stdSpecIface(id)
 }
 
 // stdIfaceDeclaredInStd is, per spec, whether the spec's declaring std module

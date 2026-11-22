@@ -587,7 +587,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 			// function as a value (ownerfuncref.go).
 			return bl.ownerFuncRef(t)
 		}
-		if _, dotted := bl.dottedTypeQualifier(t.Object); dotted {
+		if bl.dottedTypeName(t.Object) {
 			// `Probe.Reading.Steady`: a variant of a namespaced enum, or of
 			// one named through a whole-file import.
 			if dst, k, mobile, ok := bl.variantBare(t); ok {
@@ -599,7 +599,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		}
 		if bl.moduleQualifiedIfaceOwner(t.Object) {
 			// `other.Shape.area`: another file's interface function as a
-			// value. dottedTypeQualifier answers for types only; the body
+			// value. dottedTypeName answers for types only; the body
 			// is the qualified call, which resolves as the written one does.
 			return bl.ownerFuncRef(t)
 		}
@@ -622,8 +622,8 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		if owner, isIdent := ast.QualifierIdent(t.Object); isIdent {
 			// `fakes.Quiet`: a marker named through its file's qualifier.
 			// A locally bound name is a value, never a qualifier
-			// (dottedTypeQualifier declines it).
-			if _, dotted := bl.dottedTypeQualifier(t); dotted {
+			// (dottedTypeName declines it).
+			if bl.dottedTypeName(t) {
 				if dst, k, mobile, ok := bl.markerValue(t); ok {
 					return dst, k, mobile, true
 				}

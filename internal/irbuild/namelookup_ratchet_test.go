@@ -17,11 +17,11 @@ import (
 const (
 	// maxNamedLookups is how many functions of this package find a
 	// declaration from a name: those named `...Named` that take a string.
-	maxNamedLookups = 9
+	maxNamedLookups = 8
 	// maxNameTableReads is how many places read a name-keyed declaration
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
 	// `onces[name]`.
-	maxNameTableReads = 28
+	maxNameTableReads = 25
 	// maxLookupTableReads is how many places read one of lookupTables by a
 	// name: the generic templates, owner blocks, prelude anchors and block
 	// imports, and the maps of a body's type scope.
@@ -32,7 +32,7 @@ const (
 	maxUncheckedSynthesizedBodies = 1
 	// maxAnchorTableReads is how many places read one of anchorTables by a
 	// name: a std declaration's representation found by its spelling.
-	maxAnchorTableReads = 8
+	maxAnchorTableReads = 5
 	// maxStdIndexReads is how many places read the std index by a spelling
 	// (stdIndexTables) rather than by the identity a record carries
 	// (`byID`, `byIface`).
@@ -40,21 +40,10 @@ const (
 	// maxIfaceNameLookupCalls is how many calls find an interface's def
 	// from a name (ifaceNameLookups) rather than from the checker's record
 	// of an impl block's interface (implBlockRecord) or of a type. The
-	// classes left, by call:
-	//
-	//   - a bound's interface by its spelling: dictBoundIface's two
-	//     callers and its two lookups (4);
-	//   - a generic interface's template by name: ifaceTemplate at an
-	//     impl header and in instimpl.go, and its own lookup (3);
-	//   - the universal Debug of a type declared in a body, which has no
-	//     record (FileBodies.BlockDebug): stdIfaceNamed at the impl
-	//     header (1);
-	//   - a checker-solved interface type projected by its name
-	//     (projectStdIface) (1);
-	//   - whether a name is shadowed, inside stdIfaceNamed and
-	//     stdProgIfaceNamed and for a qualified call's bare owner
-	//     (stdProgBareNames, stdProgBareConflict) (6).
-	maxIfaceNameLookupCalls = 15
+	// class left is a bound's interface by its spelling: dictBoundIface's
+	// two callers, its two lookups and stdIfaceNamed's own of ifaceNamed
+	// (5).
+	maxIfaceNameLookupCalls = 5
 	// maxKindImports is how many calls translate a kind of another file's
 	// gen into this gen's mirrors (kindImports).
 	maxKindImports = 74

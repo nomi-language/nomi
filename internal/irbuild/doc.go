@@ -488,12 +488,22 @@
 // gen holds (a local declaration, a sibling's mirror, a std interface's
 // def or an instance of any of them), `stdIfaceImplKey` for a std
 // interface the builder names (`==` reads Equatable's impls, a `for`
-// Iter's), and `implIfaceKey` for an impl block's header, which takes its
+// Iter's), and `implIfaceKey` for an impl block, which takes its
 // interface's def and, where the builder holds none (std's generic `Iter`
-// in a std module), the declaration the checker resolved the header to
-// (`headerIface`). Two impls of one
-// interface declaration for one type are a duplicate the checker rejects;
-// `resolveImplDef` refuses both if it ever sees them.
+// in a std module), the interface the checker recorded for the block. Two
+// impls of one interface declaration for one type are a duplicate the
+// checker rejects; `resolveImplDef` refuses both if it ever sees them.
+//
+// An impl block's interface is the one the checker recorded for it
+// (`implBlockRecord`, analysis.ImplBlockTypeArgs), however its header
+// spells it: a program's interface, a sibling's through its mirror and a
+// std module's lowered with the program by their declaration
+// (`solvedIface`), a generic one's template instantiated at the block's
+// type arguments (`instantiableTemplate`), an operator interface by its
+// spec (`operIfaceOf`), and std's own by its identity (`stdSharedIface`,
+// `stdProgIfaceForImpl`). The universal Debug the front end writes for a
+// type declared in a body (FileBodies.BlockDebug) has no record and is
+// std's Debug by construction.
 //
 // # Operators from their records
 //
@@ -1618,7 +1628,7 @@
 // parameters (`receiverTypeParamNames`). Whether a dotted chain in
 // expression position (`Probe.Reading.Steady`, `shapes.Colour.Red`) names
 // a type is the checker's reference at its last name
-// (`dottedTypeQualifier`, `dottedTypeRef`). A generic struct literal's,
+// (`dottedTypeName`, `dottedTypeRef`). A generic struct literal's,
 // a struct call form's and a struct-shaped variant literal's template is
 // the one the type the checker gave the construction names
 // (`genericTemplateOf`, `templateAt`), as an inferred instance's is

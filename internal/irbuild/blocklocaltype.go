@@ -404,8 +404,8 @@ func (g *gen) importedTypeDef(sym *analysis.Symbol) *typeDef {
 
 // importedIfaceDef is the def of the monomorphic interface sym declares,
 // found by its declaration rather than by its name, or nil. The name-keyed
-// lookups (ifaceNamed, stdIfaceNamed, stdProgIfaceNamed) read the module
-// scope, which a block's import does not reach.
+// lookups (ifaceNamed, stdIfaceNamed) read the module scope, which a
+// block's import does not reach.
 func (g *gen) importedIfaceDef(sym *analysis.Symbol) *ifaceDef {
 	if sym == nil || sym.Kind != analysis.SymbolInterface {
 		return nil

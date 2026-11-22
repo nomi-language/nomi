@@ -252,11 +252,9 @@ func (g *gen) importIfaceKind(src *ifaceDef) (kind, bool) {
 		// reference crosses back. Its own def is the identity and the mirror
 		// must not be a second one, exactly as importNamed's crossing-back arm
 		// requires for a type.
-		local := g.ifaces[src.nomi]
-		if local == nil || local.decl != src.decl {
-			// A file's names are unique, so its def for the name is that
-			// declaration's.
-			panic("irbuild: importIfaceKind: the declaring file's own " + src.nomi + " is not the declaration its mirror carries")
+		local := g.ifacesByDecl[src.decl]
+		if local == nil {
+			panic("irbuild: importIfaceKind: the declaring file holds no def of its own " + src.nomi)
 		}
 		if !local.lowerable {
 			g.importWhy = local.why
@@ -401,7 +399,7 @@ func (g *gen) ifaceNamed(name string) (*ifaceDef, bool) {
 	if d, imported := g.blockImportedIface(name); imported {
 		// A sibling file's interface a block's import binds
 		// (bindBlockImports). A std interface the import binds is
-		// stdIfaceNamed's or stdProgIfaceNamed's to answer.
+		// stdIfaceNamed's to answer.
 		if d.stdOrigin == "" && !d.stdShared {
 			return d, true
 		}

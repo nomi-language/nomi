@@ -19,30 +19,6 @@ import (
 // interface mirror the bare imported name reaches (foreignIface), so
 // `db: sql.Conn` and `db: Conn` are one existential.
 
-// qualifiedModuleIface is qualifiedStdIface for a program module's
-// interface an impl header names through its qualifier (`impl other.Shape
-// for Sq`): this gen's def of the interface the checker recorded for the
-// header (solvedIface), so a file's own interface of the same name does not
-// shadow it. It answers for a program's own modules and for the std modules
-// lowered with the program (programStdModules), which the registry holds.
-// A generic header (`impl other.Scale<Int> for Sq`) is the interface
-// template's to instantiate.
-func (g *gen) qualifiedModuleIface(te ast.TypeExpr) (*ifaceDef, bool) {
-	qt, isQualified := te.(*ast.QualifiedType)
-	if !isQualified || ast.IsPublic(qt.Module) {
-		return nil, false
-	}
-	if _, simple := qt.Member.(*ast.SimpleType); !simple {
-		return nil, false
-	}
-	rec, _ := g.recordedTypeExpr(te)
-	it, isIface := analysis.ResolveClosed(rec).(*analysis.InterfaceType)
-	if !isIface {
-		return nil, false
-	}
-	return g.solvedIface(it.Origin, it.Name)
-}
-
 // moduleQualifiedIfaceOwner reports whether n, the owner of a reference
 // `<qualifier>.<Name>.member`, names an interface a program module exports,
 // through a qualifier this body does not bind as a value: by the
@@ -105,59 +81,24 @@ func stdIfaceImplKey(iface analysis.StdType) string {
 	return ifaceKey(iface.Module, iface.Name)
 }
 
-// implIfaceKey is the key impl block d, whose header is te and names name,
-// is filed under (ifaceKey): its interface's def's, or, for an interface
-// the builder holds no def of (std's generic `Iter` in a std module), the
-// one the checker binds the header to. A derived Debug in a std module
+// implIfaceKey is the key impl block d, whose header names name, is filed
+// under (ifaceKey): its interface's def's, or, for an interface the builder
+// holds no def of (std's generic `Iter` in a std module), the one the
+// checker recorded for the block (rec). A derived Debug in a std module
 // that imports no `Debug` is std's by construction, as resolveImplDef says.
-func (g *gen) implIfaceKey(d *implDef, te ast.TypeExpr, name string) string {
+func (g *gen) implIfaceKey(d *implDef, rec *analysis.ImplTypeArgs, name string) string {
 	for _, def := range []*ifaceDef{d.iface, d.stdIface} {
 		if def != nil {
 			return g.implsKey(def)
 		}
 	}
-	if it := g.headerIface(te); it != nil {
-		return ifaceKey(it.Origin, it.Name)
+	if rec != nil {
+		return ifaceKey(rec.Origin, rec.Interface)
 	}
 	if d.synth && name == "Debug" {
 		return g.implsKey(g.stdDebugDef())
 	}
 	return ifaceKey(analysis.OriginUnresolved, name)
-}
-
-// headerIface is the interface te, an impl header or a call's owner, names
-// in this file, or nil: the declaration the checker resolved it to, or for
-// one the front end or the builder wrote (a `derive`'s header), whose
-// position holds no reference to an interface, the declaration its name
-// has in this file's scope, through its qualifier's when it has one.
-func (g *gen) headerIface(te ast.TypeExpr) *analysis.InterfaceType {
-	if g.fa == nil || te == nil {
-		return nil
-	}
-	scope := g.fa.ModuleScope
-	if q, qualified := te.(*ast.QualifiedType); qualified {
-		scope = scopeOfRef(g.fa, refAt(g.fa, &ast.Ident{Line: q.ModuleLine, Col: q.ModuleCol}), q.Module)
-		te = q.Member
-	}
-	var name string
-	var line, col int
-	switch h := te.(type) {
-	case *ast.SimpleType:
-		name, line, col = h.Name, h.Line, h.Col
-	case *ast.GenericType:
-		name, line, col = h.Name, h.Line, h.Col
-	default:
-		return nil
-	}
-	sym := resolveSymbol(g.fa.References[analysis.Pos{Line: line, Col: col}])
-	if sym == nil || sym.Kind != analysis.SymbolInterface {
-		sym = resolvedScopeSymbol(scope, name)
-	}
-	if sym == nil {
-		return nil
-	}
-	it, _ := sym.Type.(*analysis.InterfaceType)
-	return it
 }
 
 // qualifiedTypeParts splits an *ast.QualifiedType into a qualifier and a plain

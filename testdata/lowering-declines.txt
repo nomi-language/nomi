@@ -207,7 +207,7 @@ b	-	irScalarBuilder.bareVariantOwnKind | false | !ok#1	irequality.go:368	-	defen
 a	-	irScalarBuilder.bareVariantOwnKind | false | !ok ¦¦ vs.carries()#1	irequality.go:371	expect,irbuild,projectgen,vmhost,grid	
 b	-	irScalarBuilder.fieldAccessor | false | bl.g.fa == nil#1	irfieldaccessor.go:19	-	defensive: fa is set whenever a body is lowered from a checked file
 b	-	irScalarBuilder.fieldAccessor | false | !found#1	irfieldaccessor.go:23	-	checker records every accessor it accepts in FieldAccessors; a rejected one never reaches the builder
-b	-	irScalarBuilder.fieldRead | false | dotted && !appObject#1	irfieldread.go:63	-	a dotted type qualifier object (`Json.Case.Snake`) is a variant, never a field read the checker types as one
+b	-	irScalarBuilder.fieldRead | false | bl.dottedTypeName(t.Object) && !appObject#1	irfieldread.go:63	-	a dotted type qualifier object (`Json.Case.Snake`) is a variant, never a field read the checker types as one
 a	-	irScalarBuilder.fieldRead | false | unguarded#1	irfieldread.go:73	irbuild	
 b	-	irScalarBuilder.fieldProject | false | k.tag != tagNamed ¦¦ !irRetainedStructKind(k.def)#1	irfieldread.go:126	-	checker rejects field access on a non-struct, non-record, non-enum value
 b	-	irScalarBuilder.fieldProject | false | f == nil#1	irfieldread.go:131	-	checker rejects an unknown struct field ("has no field")

@@ -68,34 +68,6 @@ type ifaceInstKey struct {
 	args string
 }
 
-// ifaceTemplate is the *ast.InterfaceDef of a generic interface declared in this
-// file or, when its signatures mean the same here, in a sibling file, or nil.
-//
-// Read off the interface's def rather than kept in a second map: the template
-// def already carries the declaration and the refusal every unreached mention
-// reports. A parallel registry would be a second place for "which interfaces
-// are generic" to be answered.
-func (g *gen) ifaceTemplate(name string) *ast.InterfaceDef {
-	d, _ := g.ifaceNamed(name)
-	if d == nil || d.lowerable || d.instOf != nil {
-		return nil
-	}
-	if d.why != "generic interface" || d.decl == nil {
-		return nil
-	}
-	// Exactly the shape declareIfaces put the marker on: type parameters, and
-	// no interface-level where clause. Re-derived from the DECLARATION rather
-	// than trusted from the marker, so a future arm that reuses the same `why`
-	// for a different shape cannot silently be admitted here.
-	if len(d.decl.TypeParams) == 0 || len(d.decl.WhereClauses) > 0 {
-		return nil
-	}
-	if d.foreign != "" && !g.portableSignatures(d) {
-		return nil
-	}
-	return d.decl
-}
-
 // portableSignatures reports whether a sibling file's generic interface can
 // be instantiated here: its functions' signatures are resolved in this file,
 // so every name they mention must resolve to the same declaration in both
@@ -172,11 +144,9 @@ func (g *gen) ifaceInstAtTyped(tpl *ast.InterfaceDef, subst map[string]kind, typ
 		instArgs:  args,
 		unit:      -1,
 	}
-	if m := g.ifaces[tpl.Name]; m != nil && m.decl == tpl && m.foreign != "" {
+	if o := g.templateOwner(tpl); o != nil {
 		// A sibling file's template: an inherited default is lowered in
 		// that file (ifacedefault.go), which it reaches through these.
-		d.foreign, d.unit = m.foreign, m.unit
-	} else if o := g.templateOwner(tpl); o != nil {
 		d.foreign, d.unit = o.fileKey, o.unit
 	}
 	if t := g.stdProgIfaces[tpl]; t != nil {

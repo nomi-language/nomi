@@ -799,27 +799,26 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 			return
 		}
 		d.ifaceName = name
-		// `impl other.Shape for Sq`: the qualifier names a program
-		// module's interface, whatever this file declares under the bare
-		// name. A std module lowered with the program (`impl sql.ToSql for
-		// Status`) is one: its interface is the program's, the def the bare
-		// imported name reaches, so a value boxed as it in any file
-		// dispatches to this impl.
-		// `impl calendar.DateParts for Q`: the qualifier names a shared std
-		// interface.
-		qualified := false
-		if def, named := g.qualifiedModuleIface(ib.Interface); named {
-			d.iface, qualified = def, true
-		} else if std, named := g.qualifiedStdIface(ib.Interface); named {
-			d.iface, qualified = std, true
+		// The interface is the one the checker recorded for the block
+		// (implBlockRecord), however the header spells it: a program
+		// module's, a sibling's through its mirror, a std module's lowered
+		// with the program (`impl sql.ToSql for Status`), whose def a value
+		// boxed as it in any file dispatches through, or std's.
+		rec := g.implBlockRecord(ib)
+		if rec != nil && rec.Interface == "" {
+			rec = nil
+		}
+		var def *ifaceDef
+		if rec != nil {
+			def, _ = g.solvedIface(rec.Origin, rec.Interface)
 		}
 		// A GENERIC interface, monomorphized at this block's type arguments.
 		// Asked FIRST, and the order is the whole safety argument: the template
-		// def below is deliberately unlowerable, so falling through would
-		// refuse the very block this instantiation serves. The instance is
-		// the template at the block's type arguments, solved under the frame
-		// a generic receiver's instance was registered at. See ifaceinst.go.
-		if tpl := g.ifaceTemplate(name); tpl != nil && !qualified {
+		// def is deliberately unlowerable, so falling through would refuse the
+		// very block this instantiation serves. The instance is the template
+		// at the block's type arguments, solved under the frame a generic
+		// receiver's instance was registered at. See ifaceinst.go.
+		if tpl := g.instantiableTemplate(def); tpl != nil {
 			inst, why, detail := g.ifaceInstanceFor(tpl, ib)
 			if why != "" {
 				d.lowerable, d.why, d.whyDetail = false, why, detail
@@ -832,18 +831,24 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 			// parameter kinds are the INSTANCE's, already substituted.
 			g.pushIfaceSubst(substIfaceImpl, d, inst.subst, inst.types)
 			defer g.popIfaceSubst()
+		} else if def != nil {
+			d.iface = def
+		} else if rec != nil {
+			// A stdlib interface with an rt table (stdIfaceSpecs), or the
+			// universal structural marker.
+			d.iface = g.stdSharedIface(rec.Std())
 		}
 		// TYPE ARGUMENTS WRITTEN AGAINST AN INTERFACE WITH NO TEMPLATE HERE —
-		// a STDLIB generic interface (`impl Add<Score, Score> for Score`) or a
-		// sibling's. Nothing to instantiate, so the key stays.
+		// a STDLIB generic interface (`impl Add<Score, Score> for Score`).
+		// Nothing to instantiate, so the key stays.
 		//
 		// AN EXPLICIT ARM RATHER THAN A FALL-THROUGH: a fall-through and a
 		// deliberate decline print the same refusal. `Add`/`Subtract`/
 		// `Multiply`/`Divide` are excluded from `stdIfaceSpecs` because
 		// `stdIfaceSpec.matches` returns false on `len(decl.TypeParams) > 0`,
-		// so `stdIfaceNamed` answers nothing for them and there is no
-		// declaration for this builder to instantiate.
-		if d.iface == nil {
+		// so std's shared defs hold none of them and there is no declaration
+		// for this builder to instantiate.
+		if d.iface == nil && rec != nil {
 			// The four operator interfaces, which need no `*ifaceDef`: the
 			// callee is chosen from a statically known left operand at all
 			// three of their call shapes, each interface declares one method
@@ -856,7 +861,7 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 			// second copy of them is exactly the drift this function's own
 			// comment exists to prevent. The divert is at the LAST step, the
 			// registration — see the `d.oper != nil` arm there.
-			g.admitOperImpl(d, ib, name)
+			g.admitOperImpl(d, ib, name, rec.Std())
 			if gt, explicit := ifaceHeaderArgs(ib.Interface); explicit && d.oper == nil {
 				// `impl Contains<Regex> for Text`: a std or sibling generic
 				// interface at written arguments. The items carry their own
@@ -873,40 +878,25 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 				d.instArgs = args
 			}
 		}
-		if d.iface == nil && !qualified {
-			// The program's interface the checker recorded for the block
-			// (implBlockRecord). A sibling file's interface resolves to a
-			// mirror, so an impl written here is recorded under the
-			// owner's method symbol and not under a second one. See
-			// existential.go.
-			if rec := g.implBlockRecord(ib); rec != nil {
-				d.iface, _ = g.solvedIface(rec.Origin, rec.Interface)
-			}
-		}
-		if d.iface == nil {
-			// A stdlib interface. Asked last, so a local declaration and a
-			// sibling's mirror both win: the same precedence typeOf uses, and
-			// the same the analyzer's own "project wins" shadowing rule uses.
-			// See stdiface.go.
-			d.iface, _ = g.stdIfaceNamed(name)
-		}
-		if d.iface == nil && name == "Debug" && d.synth && g.programStd {
-			// The universal Debug the front end synthesizes for every type
-			// a std module lowered with the program declares
-			// (programStdModules, analysis.SynthesizeUniversalDebug).
-			// A std module has no prelude, and one that never names Debug
-			// (std/url, std/money) imports none, so the block's `Debug`
-			// resolves to nothing in its scope. It is std's Debug by
-			// construction: without this its impls are filed under no
-			// interface, and a program cannot hold a `Url` as a `Debug`.
+		if d.iface == nil && rec == nil && (d.typeScope != nil || (name == "Debug" && d.synth && g.programStd)) {
+			// The universal Debug the front end writes for a type declared
+			// in a body (FileBodies.BlockDebug, registered with its block's
+			// scope), or synthesizes for every type a std module lowered
+			// with the program declares (programStdModules,
+			// analysis.SynthesizeUniversalDebug). Neither has a record of
+			// its interface: the first is std's Debug by construction, and
+			// a std module has no prelude, so one that never names Debug
+			// (std/url, std/money) resolves the second's header to nothing.
+			// Without this its impls are filed under no interface, and a
+			// program cannot hold a `Url` as a `Debug`.
 			d.iface = g.stdDebugDef()
 		}
-		if d.iface == nil && d.oper == nil {
+		if d.iface == nil && d.oper == nil && rec != nil {
 			// Any other std interface: the def a value of the receiver
 			// held as it dispatches through. See stdprogiface.go.
-			d.stdIface = g.stdProgIfaceForImpl(ib)
+			d.stdIface = g.stdProgIfaceForImpl(ib, rec)
 		}
-		d.ifaceKey = g.implIfaceKey(d, ib.Interface, name)
+		d.ifaceKey = g.implIfaceKey(d, rec, name)
 		if d.iface != nil && !d.iface.lowerable {
 			d.lowerable, d.why, d.whyDetail = false, d.iface.why, name
 			return

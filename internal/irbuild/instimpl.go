@@ -228,6 +228,17 @@ func (g *gen) instMethodHome(d *ifaceDef, m *ifaceMethod) (*gen, any, string) {
 	return owning, token, ifaceInstLabel(d) + "." + m.name
 }
 
+// instantiableTemplate is the declaration of the generic interface template
+// d is when this gen instantiates it itself: this file's, or another file's
+// whose signatures mean the same here (portableSignatures); nil otherwise.
+func (g *gen) instantiableTemplate(d *ifaceDef) *ast.InterfaceDef {
+	tpl := g.genericTemplateDecl(d)
+	if tpl == nil || (d.foreign != "" && !g.portableSignatures(d)) {
+		return nil
+	}
+	return tpl
+}
+
 // genericTemplateDecl is the declaration of the generic interface template
 // d is, this file's or a mirror of another's, or nil.
 func (g *gen) genericTemplateDecl(d *ifaceDef) *ast.InterfaceDef {
@@ -241,13 +252,14 @@ func (g *gen) genericTemplateDecl(d *ifaceDef) *ast.InterfaceDef {
 }
 
 // ifaceInstOf is the template's instance at subst: instantiated here when
-// its signatures mean the same here (ifaceTemplate), else mirrored from the
-// declaring file's. types is subst as the checker's types, or nil.
+// this gen instantiates it (instantiableTemplate of its def here), else
+// mirrored from the declaring file's. types is subst as the checker's
+// types, or nil.
 func (g *gen) ifaceInstOf(tpl *ast.InterfaceDef, subst map[string]kind, types map[string]analysis.Type) *ifaceInst {
 	if inst := g.stdProgInst(tpl, subst, types); inst != nil {
 		return inst
 	}
-	if g.ifaceTemplate(tpl.Name) == tpl {
+	if g.instantiableTemplate(g.ifaceOfDecl(tpl)) == tpl {
 		return g.ifaceInstAtTyped(tpl, subst, types)
 	}
 	return g.foreignIfaceInst(tpl, subst, types)
