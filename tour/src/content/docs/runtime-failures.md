@@ -74,7 +74,7 @@ Beyond those, a run stops when it:
   contents changed on disk after the program was compiled
   ([Embedded files](/spec/typed-literals-and-keyword-declarations/#embedded-files)).
 
-```nomi-run error
+```nomi
 fn depth(n: Int) -> Int
     if n == 0 then 0 else 1 + depth(n - 1)
 end
@@ -84,10 +84,15 @@ fn main()
     dbg depth(200_000)
 end
 ```
-<!-- expect
+
+```console
+$ nomi run main.nomi
 dbg line 6: depth(1_000) = 1000
 line 2: stack overflow: more than 100000 nested calls
--->
+```
+
+The editors on this site run in your browser with a smaller limit, 1,000
+nested calls, so this one is shown and not run.
 
 A program that never finishes runs until something outside stops it.
 
@@ -135,11 +140,30 @@ main.nomi:2:13: help: check it first (`if seats == 0 then ...`) or take a NonZer
 
 ## How that compares
 
-Other languages make these choices:
+Other languages draw these lines in other places:
 
-| | A `case` or `match` that misses a value | A value that may be missing |
-| --- | --- | --- |
-| Elm | Compile error | `Maybe`; there is no `null` |
-| Gleam | Compile error | `Option` or `Result`; values are not nullable |
-| Rust | Compile error | `Option`; a reference is never null |
-| Go | Allowed: a `switch` with no matching case and no `default` runs nothing | `nil`, the zero value of pointers, slices, maps, channels, functions and interfaces |
+| | Nomi | Elm | Gleam | Rust | Go |
+| --- | --- | --- | --- | --- | --- |
+| Integer division by zero | Compile error | Returns `0` | Returns `0` | Panic | Panic |
+| Index past the end | `Option` | `Maybe` | No indexing | Panic | Panic |
+| Integer overflow | None | Target decides | None on Erlang | Debug panic, release wraps | Wraps |
+| A failed task | Trap when awaited | Typed error | Linked processes crash | `Err` from `join` | Panic ends the program |
+
+- **Nomi** has no `xs[i]`: `Vector.get` and `Iter.get` return an `Option`,
+  and an `Int` has no size limit. A task that returns an `Err` has not failed; that is its
+  result. A task fails when its body traps. Every task is waited on, and
+  how you wait decides: `Task.await` traps with the same fault, and
+  `Task.outcome` returns the failure as a value.
+- **Elm**'s `//` returns `0`, but `modBy 0 n` crashes. Its integers are
+  exact within 32 bits; past that the compilation target decides.
+- **Gleam**'s `/` returns `0`, and the separate function `int.divide`
+  returns an `Error` instead. On JavaScript its `Int` is a
+  64-bit float. A process affects no other unless they are linked:
+  `process.spawn` links the new process to its parent, and
+  `process.spawn_unlinked` does not.
+- **Rust**'s `v[i]` panics and `get` returns an `Option`.
+- **Go** refuses a constant zero divisor when compiling.
+- **Calling the host language:** a Nomi program reaches code outside it only
+  through the standard library, WebAssembly that std::wasm runs, and the
+  host functions of a program that embeds it. Elm has no direct calls, only flags and ports. A Gleam external's type is trusted, and a wrong one
+  can crash at run time.
