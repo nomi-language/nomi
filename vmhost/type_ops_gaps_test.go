@@ -33,24 +33,6 @@ type typeOpGap struct {
 // same change.
 var knownTypeOpGaps = []typeOpGap{
 	{
-		name: "an interface value as a ParseFields field",
-		kind: "should reject",
-		fix: "a field's Parse and Display are asked of typeImplementsInterface, which answers true for a type with no impl name " +
-			"(an Iter, an existential, a conjunction), so the checker admits a record no Parse reads (analysis)",
-		cells:  regexp.MustCompile(`^(iter|iter unit|iter of iters|display value|user interface value|interface conjunction value) × parse fields$`),
-		detail: regexp.MustCompile(``),
-		src:    "import std::parse\n\nfn main()\n    _ = parse.write_fields({v: [1] |> Iter.map(fn n -> n)})\nend\n",
-	},
-	{
-		name: "a type parameter as a ParseFields field",
-		kind: "should reject",
-		fix: "a field's Parse is asked of typeImplementsInterface, which answers true for a type holding a type parameter " +
-			"rather than from the parameter's bounds, so `{v: T}` with T bound only by Display is admitted (analysis)",
-		cells:  regexp.MustCompile(`^type parameter × parse fields$`),
-		detail: regexp.MustCompile(``),
-		src:    "import std::parse\n\nfn texts<T>(x: T) -> List<(String, String)> where T: Display\n    parse.write_fields({v: x})\nend\n\nfn main()\n    _ = texts(1)\nend\n",
-	},
-	{
 		name: "a refinement read by its parent's Parse",
 		kind: "wrong output",
 		fix: "a refinement has its parent's impls, so a field of one is read by the parent's `parse` and its predicate is never " +

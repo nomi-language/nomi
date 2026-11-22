@@ -642,11 +642,13 @@ func toRejection(c toCell) (want, why string) {
 // The checker's texts for a value with no equality (`==` cannot compare
 // it, a Set element or Map key cannot be one, an Equatable or Hashable
 // bound or impl it does not meet), for one with no Display, and for a
-// record whose field does not implement Parse and Display.
+// record whose field does not implement Parse and Display: the bound's
+// error, or the demand of a field that is an interface value or a type
+// parameter.
 const (
 	toNoEquality = "cannot compare|cannot be a (Set element|Map key)|(implement|impl of|require) `?(Equatable|Hashable)"
 	toNoDisplay  = "(implement|impl of|require) `?Display"
-	toNoParse    = "does not implement ParseFields"
+	toNoParse    = "does not implement ParseFields|require (Parse|Display) of"
 )
 
 // The default run checks every cell of a core type under a core operation,
