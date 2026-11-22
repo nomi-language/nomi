@@ -288,6 +288,10 @@ type Result struct {
 	// Exports are the program's `export fn` declarations, in unit order
 	// and then declaration order (exports.go).
 	Exports []Export
+	// HostFns are the `host fn`s at the top of the program's own files, in
+	// unit order and then declaration order, with the conversions a host
+	// that answers them in JSON needs (exports.go).
+	HostFns []HostFn
 	// instMods are the program's std instances, the last of irLibraries.
 	instMods []*ir.Module
 	// linkedMods are the kept lowering's modules of the listed std modules
@@ -543,6 +547,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	// file's walk ended. See siblinggeneric.go.
 	irFlushLateInstances(gens)
 	exports := collectExports(p, gens)
+	hostFns := collectHostFns(p, gens)
 	var irMods []*ir.Module
 	var literals []LiteralSite
 	hostKeys := map[string]bool{}
@@ -598,7 +603,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 
 	res = &Result{HasMain: hasMain,
 		IR: irMods, irLibraries: irLibraries, irHostKeys: hostKeys, Literals: literals, Refinements: refinements, RefinementRules: refinementRules,
-		Exports: exports, instMods: instMods}
+		Exports: exports, HostFns: hostFns, instMods: instMods}
 	if linked != nil {
 		res.linkedMods = linked.units
 	}

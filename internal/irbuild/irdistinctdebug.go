@@ -101,7 +101,7 @@ func (bl *irScalarBuilder) stdDebugAt(k kind) *stdFunc {
 	if k.tag != tagNamed || k.def == nil || bl.g.std == nil || bl.g.implsByIface[stdIfaceImplKey(stdDebug)][k] != nil {
 		return nil
 	}
-	return stdPick(bl.g.std.byIface["Debug.inspect"][k], []kind{k})
+	return stdPick(bl.g.std.stdIfaceImpls(stdDebug.Func("inspect"), k), []kind{k})
 }
 
 // stdDebugPlanOf calls f, std's own `Debug.inspect` at k, or nil when f

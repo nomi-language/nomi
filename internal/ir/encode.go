@@ -46,7 +46,7 @@ import (
 
 // FormatVersion is the version the encoder writes and the only one the
 // decoder reads. Bump it with any change to what is written.
-const FormatVersion = 52
+const FormatVersion = 53
 
 // formatMagic opens every encoded image.
 const formatMagic = "NOMIIR\x00"
@@ -72,6 +72,11 @@ type Image struct {
 	// Exports are the program's exported functions (`export fn`), the
 	// functions a host calls by name, in declaration order.
 	Exports []Export
+	// HostFns are the `host fn`s of the program's own files, in
+	// declaration order, with the conversions a host that answers them in
+	// JSON runs (vmrunner.WithHostCalls). Only an image for a host that
+	// calls exported functions carries them.
+	HostFns []HostFn
 	// Locales is the CLDR data the program carries (internal/cldrdata's
 	// text format): the locales its nomi.toml lists, cut to the parts it
 	// reaches. Empty for a program that reaches no locale data.
@@ -173,20 +178,60 @@ type ExportParam struct {
 // Signature is e as Nomi declares it, without `export fn`:
 // `guess(game: Game, letter: String) -> Game`.
 func (e *Export) Signature() string {
-	var b strings.Builder
-	b.WriteString(e.Name)
-	b.WriteByte('(')
+	params := make([]string, len(e.Params))
 	for i, p := range e.Params {
-		if i > 0 {
-			b.WriteString(", ")
-		}
-		b.WriteString(p.Name + ": " + p.Type)
+		params[i] = p.Name + ": " + p.Type
 	}
-	b.WriteByte(')')
-	if e.Result != "" {
-		b.WriteString(" -> " + e.Result)
+	return signature(e.Name, params, e.Result)
+}
+
+// HostFn is one `host fn` of the program's own files, as a host that
+// answers it in JSON calls it: each argument encoded by its parameter's
+// Encode, the host's JSON answer decoded by Decode.
+type HostFn struct {
+	// Key is the key the host answers it under (frontend.HostKey).
+	Key    string
+	Name   string
+	Params []HostFnParam
+	// Result is the declared result type as Nomi writes it, or "" for a
+	// Unit result, which has no Decode.
+	Result string
+	// Decode takes the host's JSON text and answers a Result<Result,
+	// String>, whose Err is why the text is not one.
+	Decode *Func
+	// NoJSON is why the signature cannot cross as JSON, or "" when it
+	// can. An image carries no conversion of one that cannot.
+	NoJSON string
+}
+
+// HostFnParam is one parameter of a HostFn.
+type HostFnParam struct {
+	Name string
+	// Type is the declared type as Nomi writes it.
+	Type string
+	// Encode takes the argument and answers its JSON text (a String).
+	Encode *Func
+}
+
+// Signature is h as Nomi declares it, without `host fn`:
+// `greet(name: String) -> String`.
+func (h *HostFn) Signature() string {
+	params := make([]string, len(h.Params))
+	for i, p := range h.Params {
+		params[i] = p.Name + ": " + p.Type
 	}
-	return b.String()
+	return signature(h.Name, params, h.Result)
+}
+
+// signature is a function's declaration as Nomi writes it without its
+// keyword: its name, its `name: Type` params, and its result unless that
+// is "".
+func signature(name string, params []string, result string) string {
+	out := name + "(" + strings.Join(params, ", ") + ")"
+	if result != "" {
+		out += " -> " + result
+	}
+	return out
 }
 
 // EntryModule is Modules[Entry], or nil.
@@ -388,6 +433,20 @@ func EncodeImage(im Image, opts ...EncodeOption) ([]byte, error) {
 		}
 		w.uv(e.str(x.Result))
 		w.uv(e.fn(x.Encode))
+	}
+	w.uv(uint64(len(im.HostFns)))
+	for _, h := range im.HostFns {
+		w.uv(e.str(h.Key))
+		w.uv(e.str(h.Name))
+		w.uv(uint64(len(h.Params)))
+		for _, p := range h.Params {
+			w.uv(e.str(p.Name))
+			w.uv(e.str(p.Type))
+			w.uv(e.fn(p.Encode))
+		}
+		w.uv(e.str(h.Result))
+		w.uv(e.fn(h.Decode))
+		w.uv(e.str(h.NoJSON))
 	}
 	w.uv(e.str(string(im.Locales)))
 	e.drain()

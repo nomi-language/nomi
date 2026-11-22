@@ -79,6 +79,13 @@ func relinkThroughObjects(res *Result) error {
 			x.Params[j].Decode = remap(x.Params[j].Decode)
 		}
 	}
+	for i := range res.HostFns {
+		h := &res.HostFns[i]
+		h.Decode = remap(h.Decode)
+		for j := range h.Params {
+			h.Params[j].Encode = remap(h.Params[j].Encode)
+		}
+	}
 	if err := relinkRefinementFuncs(res, l); err != nil {
 		return err
 	}

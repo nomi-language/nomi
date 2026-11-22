@@ -634,10 +634,11 @@ type stdFunc struct {
 	// recv is the impl block's receiver type name ("String", "Int"), empty for a
 	// top-level declaration.
 	recv string
-	// iface is the impl block's interface base NAME ("Debug", "Add"), empty for
-	// an inherent block or a top-level declaration. It is what byIface is keyed
-	// on, because that is the qualifier a call site writes.
-	iface string
+	// iface is the interface the impl block implements, by the checker's
+	// record of the block (analysis.ImplBlockTypeArgs), zero for an inherent
+	// block, a top-level declaration and an impl of an interface no std
+	// module declares. byIface files the function under it.
+	iface analysis.StdType
 	name  string
 	// selfIdx is the parameter position holding the receiver, or -1 when the
 	// function has none. Only 0 is served: the design doc's dispatch table says
@@ -736,7 +737,10 @@ type stdlibIndex struct {
 	// file's API object spells it. Free functions only: that is all a file API
 	// object reaches in Nomi.
 	byFile map[string]*stdFunc
-	// byIface keys "Debug.inspect" and then the RECEIVER kind. An interface
+	// byIface keys an interface's function by its identity (the interface
+	// as Owner, analysis.StdType.Func: `std/debug`'s `Debug.inspect`) and
+	// then the RECEIVER kind, from the checker's record of the interface
+	// each impl block implements; read through stdIfaceImpls. An interface
 	// qualifier with a statically-known scalar receiver is the concrete-qualifier
 	// row of the design's dispatch table: it names exactly one function, so it
 	// lowers to a direct call and needs no table at run time.
@@ -745,7 +749,7 @@ type stdlibIndex struct {
 	// is NOT enough on its own: all eleven `impl Add<X, NaiveDateTime>` blocks
 	// have `NaiveDateTime` in the receiver position and differ only in the
 	// operand.
-	byIface map[string]map[kind][]*stdFunc
+	byIface map[analysis.StdFunc]map[kind][]*stdFunc
 	// unlowered names, per module namespace key (modulePkg), each function,
 	// wrapper, accessor and `once` whose body the builder did not retain, and
 	// the reason. A program's call to one declines, and noteStdBodyDeclined
@@ -934,7 +938,7 @@ func newStdlibIndex(names []string) *stdlibIndex {
 		byID:        map[analysis.StdFunc]*stdFunc{},
 		byType:      map[string][]*stdFunc{},
 		byFile:      map[string]*stdFunc{},
-		byIface:     map[string]map[kind][]*stdFunc{},
+		byIface:     map[analysis.StdFunc]map[kind][]*stdFunc{},
 		irModules:   map[string]*ir.Module{},
 		unlowered:   map[string]map[string]string{},
 		modulePkg:   map[string]string{},
@@ -1556,8 +1560,8 @@ func (x *stdlibIndex) add(f *stdFunc) {
 	// TestEveryScalarHostFnIsBoundOrDeclared would read calendar and decimal
 	// externs as scalar-and-unbound when they are non-scalar.
 	// kindInvalid: no-position — indexes the registry by receiver kind; no Nomi position.
-	if f.iface != "" && f.selfIdx == 0 && len(f.params) > 0 && f.params[0] != kindInvalid {
-		key := f.iface + "." + f.name
+	if !f.iface.IsZero() && f.selfIdx == 0 && len(f.params) > 0 && f.params[0] != kindInvalid {
+		key := f.iface.Func(f.name)
 		byRecv := x.byIface[key]
 		if byRecv == nil {
 			byRecv = map[kind][]*stdFunc{}
@@ -1661,7 +1665,7 @@ const shadowedByInherent = "stdlib interface impl shadowed by an inherent method
 func stdPrecedenceWinner(group []*stdFunc) *stdFunc {
 	var inherent *stdFunc
 	for _, f := range group {
-		if f.iface != "" {
+		if !f.iface.IsZero() {
 			continue
 		}
 		if inherent != nil {
@@ -1715,7 +1719,7 @@ func stdPick(fs []*stdFunc, args []kind) *stdFunc {
 		if !sameParamKinds(f.params, args) {
 			continue
 		}
-		if match == nil || (match.iface != "" && f.iface == "") {
+		if match == nil || (!match.iface.IsZero() && f.iface.IsZero()) {
 			match = f
 		}
 	}
@@ -2016,18 +2020,18 @@ func collectStdCandidates(module string, nodes []ast.Node, fa *analysis.FileAnal
 	for _, n := range nodes {
 		switch t := n.(type) {
 		case *ast.FuncDef:
-			out = append(out, stdCandidateFor(module, "", "", "", t.Name, t.Params, t.ReturnTypeExpr,
+			out = append(out, stdCandidateFor(module, "", analysis.StdType{}, "", t.Name, t.Params, t.ReturnTypeExpr,
 				len(t.TypeParams) > 0 || len(t.WhereClauses) > 0, len(t.Decorators) > 0, t, fa))
 		case *ast.ExternFunc:
 			generic := len(t.TypeParams) > 0 || len(t.WhereClauses) > 0
 			if generic && phantomOnly(typeParamNames(t.TypeParams), fa, nil, stdSig{t.Params, t.ReturnTypeExpr, t.WhereClauses}) {
 				generic = false
 			}
-			out = append(out, stdCandidateFor(module, "", "", "", t.Name, t.Params, t.ReturnTypeExpr,
+			out = append(out, stdCandidateFor(module, "", analysis.StdType{}, "", t.Name, t.Params, t.ReturnTypeExpr,
 				generic, false, t, fa))
 		case *ast.ImplBlock:
 			recv := analysis.TypeExprBaseName(t.Receiver)
-			iface := analysis.TypeExprBaseName(t.Interface)
+			iface := analysis.ImplBlockTypeArgs(fa, t).Std()
 			ifaceKey := stdImplKey(t.Interface)
 			implGeneric := len(t.Generics) > 0 || len(t.WhereClauses) > 0
 			// The type parameters the GENERIC RECEIVER contributes, which the
@@ -2118,7 +2122,7 @@ func collectStdCandidates(module string, nodes []ast.Node, fa *analysis.FileAnal
 				if !m.Extern {
 					continue
 				}
-				out = append(out, stdCandidateFor(module, t.Name, "", "", m.Name, m.Params, m.ReturnTypeExpr,
+				out = append(out, stdCandidateFor(module, t.Name, analysis.StdType{}, "", m.Name, m.Params, m.ReturnTypeExpr,
 					len(t.TypeParams) > 0 || len(t.WhereClauses) > 0 ||
 						len(m.TypeParams) > 0 || len(m.WhereClauses) > 0, false, m, fa))
 			}
@@ -2129,7 +2133,7 @@ func collectStdCandidates(module string, nodes []ast.Node, fa *analysis.FileAnal
 
 // decl is the function's declaration: an *ast.FuncDef for a Nomi body, an
 // *ast.ExternFunc or an interface's *ast.InterfaceMethod for a `host fn`.
-func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Param, ret ast.TypeExpr, generic, blocked bool, decl ast.Node, fa *analysis.FileAnalysis) *stdCandidate {
+func stdCandidateFor(module, recv string, iface analysis.StdType, ifaceKey, name string, params []ast.Param, ret ast.TypeExpr, generic, blocked bool, decl ast.Node, fa *analysis.FileAnalysis) *stdCandidate {
 	fd, _ := decl.(*ast.FuncDef)
 	progSig := false
 	f := &stdFunc{
@@ -2599,7 +2603,7 @@ func (g *gen) bindStdSiblingViews(module, pkg string, cands []*stdCandidate, set
 		// `timer.sleep(...)` inside std/timer need it: the implicit file alias
 		// is how a stdlib module names its own free functions.
 		byFile:    map[string]*stdFunc{},
-		byIface:   map[string]map[kind][]*stdFunc{},
+		byIface:   map[analysis.StdFunc]map[kind][]*stdFunc{},
 		modulePkg: map[string]string{module: pkg},
 	}
 	// A bare call finds its sibling by the declaration the checker resolved
@@ -2707,13 +2711,13 @@ func (g *gen) emitStdBody(f *stdFunc, fd *ast.FuncDef, pkg string) bool {
 // index misses and the existing refusal reports. A declaration whose parameters
 // disagree answers nil rather than being called against a signature nobody
 // wrote, which is stdSignatureMatches' rule one level up.
-func (g *gen) stdlibImplOf(key string, recv kind, params ...kind) *stdFunc {
+func (g *gen) stdlibImplOf(fn analysis.StdFunc, recv kind, params ...kind) *stdFunc {
 	if g.std == nil || recv.def == nil {
 		return nil
 	}
 	// stdPick answers a single-member set unconditionally, so the shape checks
 	// below are the ones that decide.
-	f := stdPick(g.std.byIface[key][recv], params)
+	f := stdPick(g.std.stdIfaceImpls(fn, recv), params)
 	if f == nil || f.why != "" || len(f.params) != len(params) {
 		return nil
 	}
@@ -2723,6 +2727,19 @@ func (g *gen) stdlibImplOf(key string, recv kind, params ...kind) *stdFunc {
 		}
 	}
 	return f
+}
+
+// stdIfaceImpls is std's functions of the interface function fn (named
+// as analysis.StdType.Func names one: the interface's module, the
+// interface as Owner) for a receiver of kind recv: those of the impl
+// blocks the checker recorded as implementing that interface
+// (analysis.ImplBlockTypeArgs), an overload set (byIface). The one
+// lookup of a std impl by its interface.
+func (x *stdlibIndex) stdIfaceImpls(fn analysis.StdFunc, recv kind) []*stdFunc {
+	if x == nil {
+		return nil
+	}
+	return x.byIface[fn][recv]
 }
 
 // stdOperatorFits reports whether the std function f, the impl an
@@ -2911,9 +2928,9 @@ func (g *gen) irRecordStdKey(f *stdFunc) {
 	}
 	k := f.params[0]
 	switch {
-	case f.iface == "Equatable" && f.name == "equal" && len(f.params) == 2:
+	case f.iface == stdEquatable && f.name == "equal" && len(f.params) == 2:
 		g.irMod.ImplementEquatable(g.irTypeSym(k.def), f.irBody.Sym())
-	case f.iface == "Hashable" && f.name == "hash" && len(f.params) == 1:
+	case f.iface == stdHashable && f.name == "hash" && len(f.params) == 1:
 		g.irMod.ImplementHashable(g.irTypeSym(k.def), f.irBody.Sym())
 	}
 }
@@ -2922,7 +2939,7 @@ func (g *gen) irRecordStdKey(f *stdFunc) {
 // non-generic type for erased Display renderings, as irRecordDisplayImpls
 // does for a program's own.
 func (g *gen) irRecordStdDisplay(f *stdFunc) {
-	if f.iface != "Display" || f.name != "to_string" || f.irBody == nil || len(f.params) != 1 {
+	if f.iface != stdDisplay || f.name != "to_string" || f.irBody == nil || len(f.params) != 1 {
 		return
 	}
 	k := f.params[0]

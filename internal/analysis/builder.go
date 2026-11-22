@@ -11,16 +11,20 @@ import (
 	"unicode"
 )
 
-// ImplTypeArgs is the type-argument template for an `impl Iface for T<...>` or
-// `impl Iface<...> for T<...>`. `TypeParamDefs` are the impl'd type's formal
-// type-param pointers (e.g. List's `T`); `Args` are the interface's type
-// arguments expressed in terms of those pointers. Args may be written in the
-// impl header (`Add<Days, Day>`) or solved from method signatures (`Iter<T>`
-// from `next`). To get the concrete interface type args for a use site like
-// `List<Int>`, substitute TypeParamDefs[i] -> use-site TypeArgs[i] into each
-// Args entry by pointer identity. The unifier consults this (via
-// unifyInterfaceAgainstConcrete) to bind any generic interface's type
-// parameters from a concrete receiver.
+// ImplTypeArgs is the record of one interface impl block: the interface it
+// implements (Interface and Origin), its resolved receiver, and the
+// interface's type arguments, for `impl Iface for T<...>` and `impl
+// Iface<...> for T<...>` alike. Every impl block the file writes, derives
+// or has synthesized has one (FileAnalysis.ImplBlocks, ImplBlockTypeArgs).
+// `TypeParamDefs` are the impl'd type's formal type-param pointers (e.g.
+// List's `T`); `Args` are the interface's type arguments expressed in terms
+// of those pointers, nil for an interface with none. Args may be written in
+// the impl header (`Add<Days, Day>`) or solved from method signatures
+// (`Iter<T>` from `next`). To get the concrete interface type args for a
+// use site like `List<Int>`, substitute TypeParamDefs[i] -> use-site
+// TypeArgs[i] into each Args entry by pointer identity. The unifier
+// consults this (via unifyInterfaceAgainstConcrete) to bind any generic
+// interface's type parameters from a concrete receiver.
 type ImplTypeArgs struct {
 	TypeParamDefs []*TypeParam_
 	Args          []Type
@@ -35,9 +39,12 @@ type ImplTypeArgs struct {
 	// type arguments leaves unsolved: no item's signature names it, and
 	// its Args entry is the interface's own parameter. nil when none is.
 	Open []bool
-	// Origin is the interface declaration's build key, so impls of two
-	// same-named interfaces are never candidates for one call.
-	Origin string
+	// Interface is the name of the interface declaration the header
+	// resolved to (`Release` for `impl Freeable for Lock`), and Origin is
+	// that declaration's build key: together the interface's identity, so
+	// impls of two same-named interfaces are never candidates for one call.
+	Interface string
+	Origin    string
 	// File is the Origin of the file that writes the impl: "std/lists" for
 	// std's `impl Contains<T> for List<T>`.
 	File string

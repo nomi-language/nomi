@@ -1535,7 +1535,7 @@ func (g *gen) stdCompareAt(k, ord kind) *stdFunc {
 	if g.std == nil {
 		return nil
 	}
-	f := stdPick(g.std.byIface["Comparable.compare"][k], []kind{k, k})
+	f := stdPick(g.std.stdIfaceImpls(stdComparable.Func("compare"), k), []kind{k, k})
 	if f == nil || f.result != ord || !compareSignature(f, k) {
 		return nil
 	}

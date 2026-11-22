@@ -17,18 +17,21 @@ import (
 type DeclAt struct{ Line, Col int }
 
 // StdEffects is, for a std module LoadEmbeddedStdlib loaded, the name a
-// call to each function the module declares is an effect call by, as
-// EffectCalls names a program's call to it and an effects list holds it
-// (`std::fs`), keyed by the function's position; a function a call to
-// which is no effect call is not in names. answered is each function the
-// walk answers for, with an effect or none.
+// call to each function the module declares, or a read of each `once` it
+// declares, is an effect by, as EffectCalls names a program's call to it
+// and an effects list holds it (`std::fs`), keyed by the declaration's
+// position; a function or `once` with no effect is not in names. answered
+// is each declaration the walk answers for, with an effect or none.
 //
 // A `host fn` is answered by its crossing: it is an effect call when the
 // crossing is one (internal/stdlibbindings, "Effects and World"), an
-// impl's function among them. A function written in Nomi is answered when
-// the walk has a body of it, and is an effect call when the effect check's
-// walk, started from that body, reaches an effect crossing without leaving
-// std (vm.StdEffectCrossings), so it over-approximates as the check does.
+// impl's function among them. A function written in Nomi, and a `once`,
+// whose initializer is a body like a function's, is answered when the
+// walk has its body, and has an effect when the effect check's walk,
+// started from that body, reaches an effect crossing without leaving std
+// (vm.StdEffectCrossings), so it over-approximates as the check does. A
+// `once`'s effect is its initializer's, which runs the first time the
+// value is read (`io.stdout` is `std::io`).
 // A generic function is walked from each instance the module's lowering
 // holds, which are those its own tests and examples use, and from its
 // instance at Infallible (irbuild.StdTemplateInstances), which reaches
@@ -53,7 +56,13 @@ func (p *Program) StdEffects() (names map[DeclAt]string, answered map[DeclAt]boo
 		if entry == nil && m.Name() == file {
 			entry = m
 		}
-		for _, f := range m.Funcs() {
+		bodies := slices.Clone(m.Funcs())
+		for _, c := range m.Cells() {
+			if init := c.Initializer(); init != nil {
+				bodies = append(bodies, init)
+			}
+		}
+		for _, f := range bodies {
 			if f.Pos().File() == file {
 				roots = append(roots, f)
 				answered[DeclAt{f.Pos().Line(), f.Pos().Col()}] = true

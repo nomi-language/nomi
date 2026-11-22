@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/frontend"
 )
@@ -98,7 +99,7 @@ func stdSettleLowerUnlowered(t *testing.T, src string, unmark bool) (map[string]
 	empty := &stdlibIndex{
 		byType:    map[string][]*stdFunc{},
 		byFile:    map[string]*stdFunc{},
-		byIface:   map[string]map[kind][]*stdFunc{},
+		byIface:   map[analysis.StdFunc]map[kind][]*stdFunc{},
 		modulePkg: map[string]string{},
 		byKey:     map[string]*stdFunc{},
 		byOnce:    map[string]*stdOnce{},

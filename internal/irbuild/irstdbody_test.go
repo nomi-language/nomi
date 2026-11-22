@@ -5,6 +5,7 @@ package irbuild
 import (
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/frontend"
 )
 
@@ -64,7 +65,7 @@ func lowerStdSourceOnly(t *testing.T, src string) {
 	nodes, fa := proj.Nodes, proj.FA
 	empty := &stdlibIndex{
 		byType: map[string][]*stdFunc{}, byFile: map[string]*stdFunc{},
-		byIface:   map[string]map[kind][]*stdFunc{},
+		byIface:   map[analysis.StdFunc]map[kind][]*stdFunc{},
 		modulePkg: map[string]string{},
 		byKey:     map[string]*stdFunc{},
 		byOnce:    map[string]*stdOnce{}, views: map[string]*stdModuleView{},

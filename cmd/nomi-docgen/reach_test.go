@@ -46,7 +46,9 @@ func referenceEntries(page string) []referenceEntry {
 // the name a refusal gives. A host function with an effect is
 // one; so is a function written in Nomi whose walk reaches one
 // (`fs.exists` calls fs's host `metadata`, `Seed.from_os` random's
-// `os_state`); a function whose walk reaches none carries no line.
+// `os_state`), and a `once` whose initializer's walk reaches one
+// (`io.stdout`); a function or `once` whose walk reaches none carries no
+// line.
 func TestReferenceMarksFunctionsWithEffects(t *testing.T) {
 	lib := std.Load()
 	for _, tc := range []struct {
@@ -57,6 +59,8 @@ func TestReferenceMarksFunctionsWithEffects(t *testing.T) {
 		{"random", "Seed", "from_os", "std::random"},
 		{"random", "Seed", "from_int", ""},
 		{"io", "io", "print", "std::io"},
+		{"io", "io", "stdout", "std::io"},
+		{"float", "Float", "pi", ""},
 		{"tasks", "Task", "spawn", "std::tasks"},
 		{"strings", "String", "uppercase", ""},
 		{"http", "http", "get", "std::http"},

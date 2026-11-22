@@ -221,10 +221,7 @@ func (g *gen) ifaceInstArgs(tpl *ast.InterfaceDef, ib *ast.ImplBlock) (map[strin
 		names = append(names, tp.Name)
 	}
 	subst := map[string]kind{}
-	rec := analysis.ImplBlockTypeArgs(g.srcFA(), ib)
-	if rec == nil && g.fa != g.srcFA() {
-		rec = analysis.ImplBlockTypeArgs(g.fa, ib)
-	}
+	rec := g.implBlockRecord(ib)
 	var types map[string]analysis.Type
 	recordType := func(i int, n string) {
 		if rec == nil || i >= len(rec.Args) || (i < len(rec.Open) && rec.Open[i]) {
@@ -387,4 +384,17 @@ func (g *gen) ifaceMethodTypeParamIsOpen(im *ast.InterfaceMethod) bool {
 		}
 	}
 	return false
+}
+
+// implBlockRecord is the checker's record of impl block ib
+// (analysis.ImplBlockTypeArgs): the interface it implements by identity,
+// its receiver and its interface type arguments, read in the file whose
+// check wrote the block (srcFA), else in this gen's. nil for the
+// universal Debug of a type declared in a body, which has none.
+func (g *gen) implBlockRecord(ib *ast.ImplBlock) *analysis.ImplTypeArgs {
+	rec := analysis.ImplBlockTypeArgs(g.srcFA(), ib)
+	if rec == nil && g.fa != g.srcFA() {
+		rec = analysis.ImplBlockTypeArgs(g.fa, ib)
+	}
+	return rec
 }

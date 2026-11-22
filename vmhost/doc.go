@@ -54,7 +54,23 @@
 // cancelled, by Task.cancel or by the context passed to Call. A Func that
 // waits selects on it. When it ends, the Func either answers a value, and
 // the task goes on with it, or calls rt.CancelIfDone(fr), which stops the
-// task as a cancelled std wait does. hosttable_test.go holds each of these.
+// task as a cancelled std wait does. A Call's own activation is stopped as
+// a task is (rt.NewHostFrame): when the context passed to Call ends, the
+// call unwinds and answers that context's error, context.Canceled or
+// context.DeadlineExceeded. hosttable_test.go holds each of these.
+//
+// A host that is not Go answers a program's `host fn`s in JSON instead,
+// through the WASI reactor's one import, nomi.host_call (vmrunner's
+// WithHostCalls; the tooling reference's "Calling exported functions"):
+// each argument is encoded by its type's ToJson and the answer decoded by
+// the result's FromJson, std/json's conversions an `export fn`'s arguments
+// and result cross by. The checker records which `host fn`s have that form
+// (analysis.FileBodies.HostJSONForms), irbuild instantiates their
+// conversions (irbuild.HostFn), and BuildExportsImage carries them
+// (ir.HostFn). A function value, an opaque `host type` or a stream has no
+// JSON form, so such a function is answered only from Go. A build for such a
+// host loads with WithLoaderHosts, which admits a `host fn` no table
+// answers.
 //
 // A program's files are a [FileSystem] (WithFileSystem), adapted to
 // internal/stdio's Backend. [DiskFiles] and [NewMemoryFiles] are the two
@@ -213,9 +229,10 @@
 // reachedCalls for a tour block, whose hover in the browser ends with the
 // same lines as the editor's.
 // Program.StdEffects answers, for a std module LoadEmbeddedStdlib
-// loaded, which of its functions a call to has an effect and by what
-// name, by the same walk started from each function the module's
-// lowering holds (vm.StdEffectCrossings), each generic function's
+// loaded, which of its functions a call to has an effect, and which of
+// its `once` values a read of, and by what name, by the same walk started
+// from each function and `once` initializer the module's lowering holds
+// (vm.StdEffectCrossings), each generic function's
 // instance at Infallible (irbuild.StdTemplateInstances), and each `host
 // fn`'s crossing, and which functions the walk answers for at all: the
 // stdlib reference marks them. A generic function whose instance at

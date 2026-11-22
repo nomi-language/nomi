@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/std"
 )
 
@@ -666,7 +667,7 @@ func TestCollapsedStdlibKeysCostOnlyCoverage(t *testing.T) {
 						t.Errorf("%s: %q lost the inherent/interface-impl contest and carries NO "+
 							"reason; a declaration the source ruled against must say so, or it is "+
 							"invisible to every guard that asks what refused",
-							where, f.key+" ("+f.iface+")")
+							where, f.key+" ("+f.iface.Name+")")
 					}
 					if f.lowerable() {
 						t.Errorf("%s: %q lost the contest and LOWERS anyway (rtCall=%q body=%v); "+
@@ -693,13 +694,17 @@ func TestCollapsedStdlibKeysCostOnlyCoverage(t *testing.T) {
 	for _, spelling := range spellings {
 		check("byType["+spelling+"]", idx.byType[spelling])
 	}
-	ifaceKeys := make([]string, 0, len(idx.byIface))
+	ifaceKeys := make([]analysis.StdFunc, 0, len(idx.byIface))
 	for key := range idx.byIface {
 		ifaceKeys = append(ifaceKeys, key)
 	}
-	sort.Strings(ifaceKeys)
-	for _, key := range ifaceKeys {
-		byRecv := idx.byIface[key]
+	sort.Slice(ifaceKeys, func(i, j int) bool {
+		a, b := ifaceKeys[i], ifaceKeys[j]
+		return a.Module+"."+a.Owner+"."+a.Name < b.Module+"."+b.Owner+"."+b.Name
+	})
+	for _, fn := range ifaceKeys {
+		byRecv := idx.byIface[fn]
+		key := fn.Module + "." + fn.Owner + "." + fn.Name
 		recvs := make([]string, 0, len(byRecv))
 		index := map[string]kind{}
 		for recv := range byRecv {

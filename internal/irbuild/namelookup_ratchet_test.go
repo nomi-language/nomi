@@ -39,8 +39,26 @@ const (
 	maxAnchorTableReads = 8
 	// maxStdIndexReads is how many places read the std index by a spelling
 	// (stdIndexTables) rather than by the identity a record carries
-	// (`byID`).
-	maxStdIndexReads = 54
+	// (`byID`, `byIface`).
+	maxStdIndexReads = 36
+	// maxIfaceNameLookupCalls is how many calls find an interface's def
+	// from a name (ifaceNameLookups) rather than from the checker's record
+	// of an impl block's interface (implBlockRecord) or of a type. The
+	// classes left, by call:
+	//
+	//   - a bound's interface by its spelling: dictBoundIface's two
+	//     callers and its two lookups (4);
+	//   - a generic interface's template by name: ifaceTemplate at an
+	//     impl header and in instimpl.go, and its own lookup (3);
+	//   - the universal Debug of a type declared in a body, which has no
+	//     record (FileBodies.BlockDebug): stdIfaceNamed at the impl
+	//     header (1);
+	//   - a checker-solved interface type projected by its name
+	//     (projectStdIface) (1);
+	//   - whether a name is shadowed, inside stdIfaceNamed and
+	//     stdProgIfaceNamed and for a qualified call's bare owner
+	//     (stdProgBareNames, stdProgBareConflict) (6).
+	maxIfaceNameLookupCalls = 15
 	// maxKindImports is how many calls translate a kind of another file's
 	// gen into this gen's mirrors (kindImports).
 	maxKindImports = 74
@@ -62,14 +80,22 @@ var anchorTables = map[string]bool{
 }
 
 // stdIndexTables are the std index's tables by spelling (`Owner.name`,
-// `Iface.name`, `module.name`, `Type.name`) and a std gen's own `once`s by
-// `Owner.name`.
+// `module.name`, `Type.name`) and a std gen's own `once`s by `Owner.name`.
 var stdIndexTables = map[string]bool{
 	"byType":   true,
-	"byIface":  true,
 	"byFile":   true,
 	"byOnce":   true,
 	"stdOnces": true,
+}
+
+// ifaceNameLookups are the functions that find an interface's def from
+// its name in this gen's scope.
+var ifaceNameLookups = map[string]bool{
+	"ifaceNamed":        true,
+	"stdIfaceNamed":     true,
+	"stdProgIfaceNamed": true,
+	"ifaceTemplate":     true,
+	"dictBoundIface":    true,
 }
 
 // kindImports are the functions that translate a kind from the gen that
@@ -125,7 +151,7 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 	}
 	fset := token.NewFileSet()
 	var named, reads, calls, lookupReads, unchecked []string
-	var anchorReads, stdIndexReads, imports, mirrorWrites []string
+	var anchorReads, stdIndexReads, imports, mirrorWrites, ifaceLookups []string
 	tables := map[string]bool{"funcs": true, "types": true, "ifaces": true, "onces": true}
 	for _, e := range entries {
 		name := e.Name()
@@ -151,6 +177,8 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 						calls = append(calls, fset.Position(n.Pos()).String()+" "+sel.Sel.Name)
 					case kindImports[sel.Sel.Name]:
 						imports = append(imports, fset.Position(n.Pos()).String()+" "+sel.Sel.Name)
+					case ifaceNameLookups[sel.Sel.Name]:
+						ifaceLookups = append(ifaceLookups, fset.Position(n.Pos()).String()+" "+sel.Sel.Name)
 					}
 				}
 			case *ast.AssignStmt:
@@ -196,6 +224,7 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 	check("reads of a std or host anchor by name (anchorTables)", anchorReads, maxAnchorTableReads, "maxAnchorTableReads")
 	check("reads of the std index by spelling (stdIndexTables)", stdIndexReads, maxStdIndexReads, "maxStdIndexReads")
 	check("calls that import another gen's kind (kindImports)", imports, maxKindImports, "maxKindImports")
+	check("calls that find an interface by name (ifaceNameLookups)", ifaceLookups, maxIfaceNameLookupCalls, "maxIfaceNameLookupCalls")
 	check("writes of a mirror cache (mirrorCaches)", mirrorWrites, maxMirrorCacheWrites, "maxMirrorCacheWrites")
 }
 
