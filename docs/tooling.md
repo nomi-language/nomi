@@ -1082,7 +1082,10 @@ the current directory. With none, they say `` nomi add: no nomi.toml in
 which the project commits. An edit keeps the file's comments, blank lines
 and other tables: an entry that changes keeps its comment, a new entry goes
 at the end of `[dependencies]`, and a file with no such table gets one
-after `[module]`.
+after `[module]`. They check only `[dependencies]`: an error elsewhere in
+`nomi.toml` is `nomi check`'s to report, so `nomi add sqlkit=<dir>` works
+in a project whose `[sqlkit]` table is an error until `sqlkit` is a
+dependency.
 
 - `nomi add [<name>=]<module>[@version]`: name a published module in
   `[dependencies]`, at its latest release when no version is given, else
@@ -1175,15 +1178,21 @@ kit = { module = "example.com/kit", version = "v1.2.0", dir = "../kit" }
   dependency's own `[module].name` is only the name `nomi add` gives it by
   default, so two dependencies with the same own name are both usable
   under different keys.
-- **`dir` is the main module's.** A `dir` applies only in the module being
-  built, the main module: the project of `nomi run`, `test`, `check` or
-  `build`. There the directory holds the module, and an entry with a
-  `module` path also stands for that module path wherever another module
-  needs it, as Go's `replace` does. When the module is someone else's
-  dependency, its `dir` entries are not read: an entry with `module` and
-  `version` is taken from the proxy, and an entry with only a `dir` is
-  skipped. A `dir` entry needs no `module`; one without it takes the
-  module path from the directory's `[module].path`, if any.
+- **`dir` is read where the directory is.** A `dir` applies in the module
+  being built, the main module (the project of `nomi run`, `test`,
+  `check` or `build`), and in every module loaded from a directory. There
+  the directory, relative to that module's own `nomi.toml`, holds the
+  module, and the module path it holds stands for that path wherever
+  another module needs it, as Go's `replace` does. So a project with only
+  `sqlkit = { dir = "../nomi/lib/sql/sqlkit" }` also takes `migrate`,
+  `postgres` and `sqlite` from the directories sqlkit's own `nomi.toml`
+  names. The main module's own entry for a module path wins over a
+  dependency's `dir` for it, whether that entry is a `dir` or a version.
+  A module downloaded from the proxy is in the module cache, away from
+  its author's disk, so its `dir` entries are not read: an entry with
+  `module` and `version` is taken from the proxy, and an entry with only
+  a `dir` is skipped. A `dir` entry needs no `module`; one without it
+  takes the module path from the directory's `[module].path`, if any.
 - **Which versions.** For each module path the build reaches, the version
   is the highest any reached module's `[dependencies]` asks for, and in a
   plain `run`, `test`, `check` or `build` at least the version `nomi.lock`
@@ -1262,7 +1271,10 @@ There is no Nomi-specific registry, and none is planned.
 the proxy that the project needs, with its path, its selected version,
 the `h1:` hash of its zip (the hash the checksum database serves), and
 `direct` when the project's `nomi.toml` names it. Lines are sorted by
-path. A `dir` module has no line. The project commits it.
+path. A module loaded from a directory, by the project's `dir` entry or
+by one of a module so loaded, has no line, so a project whose
+dependencies are all directories gets no `nomi.lock`, and one already
+there is written with no lines. The project commits it.
 
 ```text
 # nomi.lock locks the version of each module this project needs and the
@@ -1314,6 +1326,12 @@ written, or writes none when there is none, and `nomi check` says nothing
 about it. Go files that Go leaves out of the module do not count: those
 under a `testdata` directory, a directory whose name starts with `.` or
 `_`, or a directory with a `go.mod` of its own.
+
+In a directory with no Go code, nothing reads a `go.sum`, or a `go.mod`
+beside a `nomi.toml` with no `[module].path`. `nomi check`, `new`, `init`,
+`fetch`, `add`, `remove` and `update` then print one line, `note: go.mod
+and go.sum are not read: ...`, that says they can be deleted. `nomi`
+deletes neither.
 
 ## Running tests
 

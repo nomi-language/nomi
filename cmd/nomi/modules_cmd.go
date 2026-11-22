@@ -107,6 +107,7 @@ func runFetch(args []string, offline bool) error {
 		}
 	}
 	fmt.Printf("%d module%s in the module cache for %s\n", n, plural(n), vmDisplay(root))
+	noteUnreadGoFiles(os.Stderr, root)
 	return nil
 }
 
@@ -165,6 +166,7 @@ func runAdd(args []string, offline bool) error {
 	d := &dependencyReach{root: root}
 	d.reachAfter()
 	d.write(os.Stdout, []string{added.Name}, func(r *vmhost.Reach) []string { return addToTable(r, added.Name) })
+	noteUnreadGoFiles(os.Stderr, root)
 	return nil
 }
 
@@ -214,6 +216,7 @@ func runRemove(args []string) error {
 			fmt.Printf("removed %s %s, which nothing else needs\n", m.Path, m.Version)
 		}
 	}
+	noteUnreadGoFiles(os.Stderr, root)
 	return nil
 }
 
@@ -328,6 +331,7 @@ func runUpdate(args []string) error {
 	if err != nil {
 		return fmt.Errorf("nomi update: %w", err)
 	}
+	defer noteUnreadGoFiles(os.Stderr, root)
 	if len(changes) == 0 {
 		if only != "" {
 			fmt.Printf("%s is at its latest release\n", only)
@@ -426,6 +430,7 @@ func runNew(args []string) error {
 		}
 	}
 	fmt.Printf("next: %s\n", run)
+	noteUnreadGoFiles(os.Stderr, dir)
 	return nil
 }
 
@@ -522,14 +527,7 @@ func manifestRoot(cmd, dir string) (string, error) {
 // missing, or not the text nomi writes for the module's [module].path. The
 // error is nil when nomi keeps no go.mod there or the one there is current.
 func goModFailure(path string) (string, error) {
-	abs, err := filepath.Abs(path)
-	if err != nil {
-		return "", nil
-	}
-	if info, err := os.Stat(abs); err == nil && !info.IsDir() {
-		abs = filepath.Dir(abs)
-	}
-	root := moduleRootOf(abs)
+	root := moduleOf(path)
 	if root == "" {
 		return "", nil
 	}
@@ -540,6 +538,45 @@ func goModFailure(path string) (string, error) {
 		return "", nil
 	}
 	return filepath.Join(root, modfetch.GoModName), errors.New(problem)
+}
+
+// noteUnreadGoFiles writes one line to w naming the go.mod and go.sum
+// beside the nomi.toml of the module that holds path that nothing reads
+// (modfetch.UnreadGoFiles), or nothing when there are none. `nomi check`
+// and the commands that write a module's nomi.toml, nomi.lock or go.mod
+// call it once each.
+func noteUnreadGoFiles(w io.Writer, path string) {
+	root := moduleOf(path)
+	if root == "" {
+		return
+	}
+	names, err := modfetch.UnreadGoFiles(root)
+	if err != nil || len(names) == 0 {
+		return
+	}
+	files := make([]string, len(names))
+	for i, name := range names {
+		files[i] = vmDisplay(filepath.Join(root, name))
+	}
+	verb, them := "is", "it"
+	if len(files) > 1 {
+		verb, them = "are", "they"
+	}
+	fmt.Fprintf(w, "note: %s %s not read: nomi.toml and nomi.lock hold this module's dependencies, and it has no Go code, so %s can be deleted\n",
+		joinAnd(files), verb, them)
+}
+
+// moduleOf is the directory of the nomi.toml of the module that holds
+// path, a file or a directory, or "" when there is none.
+func moduleOf(path string) string {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return ""
+	}
+	if info, err := os.Stat(abs); err == nil && !info.IsDir() {
+		abs = filepath.Dir(abs)
+	}
+	return moduleRootOf(abs)
 }
 
 func isRegular(path string) bool {

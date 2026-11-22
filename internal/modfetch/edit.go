@@ -49,7 +49,7 @@ func editDependencies(root string, edit func([]modcache.Requirement) ([]modcache
 	if err != nil {
 		return err
 	}
-	out, err := analysis.WriteDependencies(root, data, deps)
+	out, err := analysis.WriteDependencies(data, deps)
 	if err != nil {
 		return fmt.Errorf("writing %s: %w", path, err)
 	}
