@@ -1,6 +1,12 @@
 package analysis
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/nomi-language/nomi/internal/ast"
+)
 
 // A subtype has its base's impls (spec §4 *Subtypes*), save those of an
 // interface that makes a value of its implementing type.
@@ -13,9 +19,10 @@ import "fmt"
 // `where self` requires, whose functions may make one. The base's impl of
 // such an interface makes a value of the base, which no rule of the subtype
 // has checked, so a subtype does not have that impl (interfaceMakesSelf):
-// `Parse.parse<Port>(text)`, `Json.decode_as<List<Port>>(text)` and a
-// record of a Port field read as FromJson or ParseFields are errors
-// (InheritedImplMakesBaseCode), and a generic call whose type parameter
+// `Parse.parse<Port>(text)` and `Summable.empty_sum<Port>()` are errors
+// (InheritedImplMakesBaseCode), save where the interface reads a subtype
+// at its base and checks it (FromJson, and a record's field read as
+// ParseFields; subtype_reads.go), and a generic call whose type parameter
 // the arguments solve to a subtype and whose bounds include such an
 // interface is called at the base instead (widenPastMadeSelf), so
 // `Iter.sum(ports)` is an Int and `Discrete.next(p)` a `Maybe<Int>`.
@@ -89,10 +96,11 @@ func selfMaker(iface *InterfaceType) string {
 }
 
 // subtypeLacksImpl reports whether t is a subtype, at the top, that has no
-// impl of iface because iface makes a value of its implementing type.
+// impl of iface because iface makes a value of its implementing type and
+// does not read a subtype at its base (interfaceReadsSubtype).
 func subtypeLacksImpl(t Type, iface *InterfaceType) bool {
 	dt := refinementOf(t)
-	return dt != nil && dt.Inner != nil && interfaceMakesSelf(iface)
+	return dt != nil && dt.Inner != nil && interfaceMakesSelf(iface) && !interfaceReadsSubtype(iface)
 }
 
 // subtypeLacksImplNamed is subtypeLacksImpl for an interface named by name
@@ -121,7 +129,7 @@ func (fa *FileAnalysis) interfaceNamed(name, origin string) *InterfaceType {
 // of bound, when concrete has none and the type with its subtypes erased
 // has one: `Port` for `Port` or `List<Port>` and FromJson. Nil otherwise.
 func (c *checker) subtypeMissing(concrete Type, bound *InterfaceType) Type {
-	if bound == nil || !interfaceMakesSelf(bound) || !refinementInType(concrete) {
+	if bound == nil || !interfaceMakesSelf(bound) || interfaceReadsSubtype(bound) || !refinementInType(concrete) {
 		return nil
 	}
 	if !typeSatisfiesInterfaceForImplMatch(eraseRefinements(concrete, 0), bound, c.implsContext(), c.implTypeArgsContext(), nil) {
@@ -193,6 +201,124 @@ func paramMakesSelf(tp *TypeParam_, ft *FuncType, iface *InterfaceType) bool {
 		}
 	}
 	return false
+}
+
+// ReadsSubtype reports whether a type parameter that bounds bound, standing
+// for t at an instance of a generic declaration, reads a subtype: a bound
+// makes a value of its type (interfaceMakesSelf) and t is or holds a
+// subtype. Such an instance makes values of the subtypes t holds through
+// that bound, so it is not the instance at t with its subtypes erased: the
+// IR builder keeps one apart for t (SubtypeShape), where every other
+// instance at a subtype is its base's.
+func ReadsSubtype(bounds []*InterfaceType, t Type) bool {
+	if !HoldsSubtype(t) {
+		return false
+	}
+	for _, b := range bounds {
+		if interfaceMakesSelf(b) {
+			return true
+		}
+	}
+	return false
+}
+
+// HoldsSubtype reports whether t is a subtype or holds one at any depth.
+func HoldsSubtype(t Type) bool {
+	return t != nil && refinementInType(t)
+}
+
+// SubtypeShape spells where t holds its subtypes: each subtype by its
+// declaring file and name (an intersection by its members joined by `&`),
+// followed by its type arguments, every part that is no subtype and holds
+// none as `_`, and the parts of any other type in order, an anonymous
+// struct's with their field names. Two types of one shape with their
+// subtypes erased hold the same subtypes at the same places exactly when
+// their spellings are equal.
+func SubtypeShape(t Type) string {
+	var b strings.Builder
+	writeSubtypeShape(&b, t, 0)
+	return b.String()
+}
+
+func writeSubtypeShape(b *strings.Builder, t Type, depth int) {
+	t = resolveTypeVar(t)
+	if depth > maxTypeWalkDepth || !refinementInType(t) {
+		b.WriteByte('_')
+		return
+	}
+	kids := typeChildren(t)
+	if dt := refinementOf(t); dt != nil {
+		if dt.Intersection {
+			for i, m := range kids {
+				if i > 0 {
+					b.WriteByte('&')
+				}
+				writeSubtypeShape(b, m, depth+1)
+			}
+			return
+		}
+		b.WriteString(dt.Origin + "." + dt.Name)
+		if len(kids) == 0 {
+			return
+		}
+	}
+	anon, _ := t.(*AnonStructType)
+	b.WriteByte('(')
+	for i, k := range kids {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		if anon != nil {
+			b.WriteString(anon.Fields[i].Name + ":")
+		}
+		writeSubtypeShape(b, k, depth+1)
+	}
+	b.WriteByte(')')
+}
+
+// DeclTypeParamBounds is the bounds of each type parameter of fd, a
+// function fa declares, by name, as the checker typed fd: its own, which
+// its signature and its `where` give it, and, for a function of impl block
+// ib (nil for none), the block's, which the block's `where` gives it.
+func DeclTypeParamBounds(fa *FileAnalysis, fd *ast.FuncDef, ib *ast.ImplBlock) map[string][]*InterfaceType {
+	out := map[string][]*InterfaceType{}
+	add := func(p *TypeParam_, bounds []*InterfaceType) {
+		for _, b := range bounds {
+			if b != nil && !slices.Contains(out[p.Name_], b) {
+				out[p.Name_] = append(out[p.Name_], b)
+			}
+		}
+	}
+	if info := ImplBlockTypeArgs(fa, ib); info != nil {
+		for _, p := range info.TypeParamDefs {
+			add(p, p.Bounds)
+		}
+	}
+	if fa == nil || fd == nil {
+		return out
+	}
+	sym := fa.Definitions[Pos{Line: fd.Line, Col: fd.Col}]
+	if sym == nil || sym.Node != fd {
+		return out
+	}
+	ft, _ := sym.Type.(*FuncType)
+	if ft == nil {
+		return out
+	}
+	for _, t := range append(slices.Clip(ft.Params), ft.Return) {
+		walkType(t, func(p Type) bool {
+			if tp, ok := p.(*TypeParam_); ok {
+				add(tp, tp.Bounds)
+			}
+			return true
+		})
+	}
+	for _, wb := range ft.WhereBounds {
+		if wb.Param != nil {
+			add(wb.Param, append(slices.Clip(wb.Param.Bounds), wb.Bounds...))
+		}
+	}
+	return out
 }
 
 // subtypeMakesBaseError is the error for subtype t where an impl of iface is

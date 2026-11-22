@@ -71,10 +71,22 @@ func structuralDemands(t Type, iface *InterfaceType) (demands []partDemand, meet
 	}
 	for _, p := range parts {
 		for _, need := range needs {
-			demands = append(demands, partDemand{t: p, iface: need})
+			demands = append(demands, fieldDemand(p, need))
 		}
 	}
 	return demands, true, true
+}
+
+// fieldDemand is what a part p of a tuple or anonymous struct asks of its
+// type for the whole to meet need. A field of a subtype asks Parse, which a
+// record read from texts (ParseFields) reads each field with, of the
+// subtype's base: the record's reader reads the base and checks the
+// subtype's rules (subtype_reads.go). Any other part asks need of p.
+func fieldDemand(p Type, need *InterfaceType) partDemand {
+	if dt := refinementOf(p); dt != nil && dt.Inner != nil && isStdInterfaceNamed(need, "Parse") {
+		return partDemand{t: RefinementBase(p), iface: need}
+	}
+	return partDemand{t: p, iface: need}
 }
 
 // structuralNeeds is what a tuple, or an anonymous struct when anon is

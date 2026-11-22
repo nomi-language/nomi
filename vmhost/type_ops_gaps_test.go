@@ -31,21 +31,7 @@ type typeOpGap struct {
 
 // knownTypeOpGaps are the grid's failures. A fix removes its entry in the
 // same change.
-var knownTypeOpGaps = []typeOpGap{
-	{
-		name: "a record's subtype field read through its base",
-		kind: "should accept",
-		fix: "a subtype has no Parse or FromJson of its base's (spec §4 *Subtypes*), so an anonymous struct with a subtype field " +
-			"is no ParseFields and no FromJson, and `parse.read_fields<{v: Port}>`, a route's `{id: Port}` parameters and " +
-			"`write_fields` of one are refused; the readers the compiler writes for a record (irparsefields.go, irrecordjson.go, " +
-			"and derive FromJson's body) read the field at its base and check it with the subtype's try_from, a breach their failure",
-		cells:  regexp.MustCompile(`^(refinement|refinement of two parents|intersection of subtypes|string refinement|string refinement walked) × parse fields$`),
-		detail: regexp.MustCompile(`has no impl of Parse`),
-		src: "import\n    std::assertions.AssertionFailure\n    std::parse\nend\n\nsubtype Port Int when fn p -> p >= 1\n\n" +
-			"fn main() -> Result<Unit, AssertionFailure>\n    assert parse.read_fields<{v: Port}>({\"v\" => \"0\"}) == None\n" +
-			"    assert parse.read_fields<{v: Port}>({\"v\" => \"80\"}) == Some({v: 80})\n    Ok(Unit)\nend\n",
-	},
-}
+var knownTypeOpGaps = []typeOpGap{}
 
 // knownTypeOpGapFor is the gap that excuses c's outcome o, or nil.
 func knownTypeOpGapFor(c toCell, o mxOutcome) *typeOpGap {

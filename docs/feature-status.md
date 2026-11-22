@@ -52,15 +52,10 @@ Parts of a shipped feature that are not built. Each line is open work.
   `1..n` stays a `Range<Int>`, since `Range<T>` is invariant.
   A `once` reaches other code with the range its type states, not its
   exact value, and a Duration's typed literal has no range.
-  A record with a field of a subtype is no `FromJson` and no
-  `ParseFields`, since a subtype has no `Parse` or `FromJson` of its
-  base's (spec §4 *Subtypes*): `Json.decode_as<{port: Port}>`, `derive
-  FromJson` for a struct with a `Port` field, `parse.read_fields<{v:
-  Port}>`, `parse.write_fields` of one and a route's `{id: Port}`
-  parameters are refused. The readers the compiler writes for a record
-  should read such a field at its base and check it with the subtype's
-  `try_from`, a breach the reader's failure. Pinned in `knownTypeOpGaps`
-  (`vmhost/type_ops_gaps_test.go`).
+  A generic type other than std::json's containers reads no subtype as
+  FromJson, since its impl is one for every instance of one kind (spec
+  §4 *Subtypes*): `Box<Port>` and std::presence's `Presence<Port>` are
+  no `FromJson`.
 
 - **Checked literals.** `Url`, `Toml`, `Cron` and std::http's `Route` are the std types that implement `CheckedLiteral`; `Regex`, `Uuid` and the calendar types keep `Literal`, since their slots splice text or can fail. `LiteralError`'s fields have no defaults, so a `check` names all three. A checked literal with no slots is built each time it is reached, not once per site as a backtick literal is. A `Url` path slot of `.` or `..` is written `%2E` or `%2E%2E`, which a WHATWG URL parser, as browsers use, still reads as a dot segment. A `Toml` literal checks its static text with a stand-in for each slot, so two key slots that hold the same value at run time, or a key slot whose value matches a static key, write a key twice, which a TOML reader refuses; an `Int` slot outside 64 bits is written whole, which a reader may refuse too.
 

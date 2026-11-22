@@ -1122,7 +1122,12 @@ var mxStdImports = []struct{ name, module, item string }{
 }
 
 var (
-	mxIdent         = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`)
+	mxIdent = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`)
+	// mxSubtypeDecl is a subtype a feature declares, its name and parent;
+	// mxStdSubtypes are the prelude's subtypes, which JSON reads as their
+	// bases.
+	mxSubtypeDecl   = regexp.MustCompile(`(?m)^subtype (\w+)(?:<([^>]*)>)? (\S+) when`)
+	mxStdSubtypes   = regexp.MustCompile(`\b(NonNegativeInt|NonZeroInt|PositiveInt|NonNegativeFloat|NonZeroFloat|PositiveFloat|NonEmptyString|NonEmptyList|NonEmptyVector|NonEmptySet|NonEmptyMap)\b`)
 	mxDeclName      = regexp.MustCompile(`(?m)^(?:struct|enum|type|subtype|interface|fn|once|typealias|phrase) ([A-Za-z_][A-Za-z0-9_]*)`)
 	mxValidatedType = regexp.MustCompile(`(?m)^(?:pub )?type [A-Za-z0-9_]+ [^\n]* when `)
 	mxPubDecl       = regexp.MustCompile(`(?m)^(struct|enum|type|subtype|interface|fn|once|typealias|phrase) `)
@@ -1588,10 +1593,10 @@ var mxCheckerRules = []mxCheckerRule{
 		want: "no impl of `Equatable`|does not require Equatable",
 		why:  "a derived Equatable needs every field Equatable, and a function or an Iter is not"},
 	{match: func(c mxCell) bool {
-		return mxHasWrap(c, "derived JSON") && !mxJsonable(c.f.typ) && !strings.Contains(c.f.decls, "derive FromJson for "+c.f.typ)
+		return mxHasWrap(c, "derived JSON") && !mxJsonable(c.f.typ, c.f.decls) && !strings.Contains(c.f.decls, "derive FromJson for "+c.f.typ)
 	},
-		want: "no impl of `(ToJson|FromJson|Equatable)`|does not require (ToJson|FromJson|Equatable)|has no member '(from|to)_json'|has no impl of FromJson",
-		why:  "a derived ToJson and FromJson need every field to implement them, and a subtype has no FromJson of its base's"},
+		want: "no impl of `(ToJson|FromJson|Equatable)`|does not require (ToJson|FromJson|Equatable)|has no member '(from|to)_json'",
+		why:  "a derived ToJson and FromJson need every field to implement them"},
 }
 
 // mxHasWrap reports whether c has the wrapping context named name.
@@ -1606,12 +1611,26 @@ func mxHasWrap(c mxCell, name string) bool {
 
 // mxJsonable reports whether the checker admits a field of type typ in a
 // struct deriving ToJson and FromJson: std's scalars and containers of
-// them, a Result of them, a Map keyed by String, and an anonymous struct
-// of them. A tuple
+// them, a Result of them, a Map keyed by String, an anonymous struct of
+// them, and a subtype of one of them, std's or one decls declares, which
+// FromJson reads at its base and checks (spec §4 *Subtypes*). A tuple
 // implements neither (spec §12 *Tuples, anonymous structs and functions*),
-// std's impls are for Map<String, V> alone, and a subtype has no FromJson
-// of its base's (spec §4 *Subtypes*).
-func mxJsonable(typ string) bool {
+// and std's impls are for Map<String, V> alone.
+func mxJsonable(typ, decls string) bool {
+	for _, m := range mxSubtypeDecl.FindAllStringSubmatch(decls, -1) {
+		parent := m[3]
+		for _, param := range strings.Split(m[2], ",") {
+			if param = strings.TrimSpace(param); param != "" {
+				parent = regexp.MustCompile(`\b`+param+`\b`).ReplaceAllString(parent, "Int")
+			}
+		}
+		if !mxJsonable(parent, "") {
+			continue
+		}
+		typ = regexp.MustCompile(`\b`+m[1]+`\b`).ReplaceAllString(typ, "Int")
+	}
+	typ = mxStdSubtypes.ReplaceAllString(typ, "Int")
+	typ = strings.ReplaceAll(typ, " and ", ", ")
 	if strings.Contains(typ, "->") || strings.Contains(typ, "(") {
 		return false
 	}

@@ -1278,7 +1278,13 @@
 // names its lowering holds while it runs, `holdDeclKeys`) and a
 // process-wide std interface (`stdIfaceDefs`) by its spec's module and
 // name, so a bundle's reader and writer name `impl CheckedLiteral<Display,
-// Url> for Url`'s functions alike. An impl function adds its block's
+// Url> for Url`'s functions alike. An instance that reads a subtype, one
+// whose type parameter is bounded by an interface that makes a value of its
+// type and stands for a type that holds a subtype, is an instance of its own,
+// and after each such argument its name adds `!` and where the argument
+// holds its subtypes, each by its declaring file and name
+// (`std/json.Json.decode_as<2!std/int.NonNegativeInt>`; subtypeinst.go); every other
+// instance at a subtype is its base's. An impl function adds its block's
 // receiver and substitution, a default accessor its slot (after the type
 // arguments, for a generic std function's); an interface method a program
 // interns for a std interface (`stdIfaceMethodToken`) is the program's.
@@ -2140,6 +2146,22 @@
 // `struct Span ... when ... end` is an ordinary struct; only its
 // construction is checked. Its `unchecked` builds it from the record of its
 // fields, as the call form `Span({...})` does.
+//
+// A read of a subtype (subtyperead.go) is a call of FromJson's function at
+// a subtype, which reaches its base's impl: the checker's record of the
+// call at the instance's types (analysis.FileAnalysis.SubtypeReadAt)
+// names each `try_from` that decides the value, and the builder calls
+// them on what the base's impl answered (typeQualCall's readNarrowed, and
+// the field reads irrecordjson.go writes), answering the record's breach,
+// a ShapeError or None, when one is None. A record read from texts checks
+// each field of a subtype after its base's Parse (irparsefields.go), a
+// breach the record's None. A container needs nothing more: its impl
+// reads each element through the element's own call, in an instance that
+// reads the subtype and so is its own (subtypeinst.go). A `try_from` is
+// called by the record the checker made of it, its reference carried at
+// the callee (carryCall, calleeRef) for a generic subtype's type
+// arguments, and reached from another module, a private subtype's
+// included (fileOwnFunc).
 //
 // Each literal the checker typed as a subtype
 // (analysis.FileAnalysis.RefinedLiterals) becomes a RefinementSite: the

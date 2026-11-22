@@ -579,6 +579,10 @@ type gen struct {
 	// for something the checker recorded under another node, or whose
 	// arguments the builder wrote at their slots (carryCall).
 	carriedCalls map[*ast.Call]*analysis.ResolvedCall
+	// carriedRefs is the reference at the callee of each call the builder
+	// made whose record names one (Callee.Ref), where the checker recorded
+	// none (carryCall).
+	carriedRefs map[ast.Node]*analysis.Symbol
 	// carriedPatterns is whether each pattern the builder made in place of
 	// a checked one always matches (carryPattern).
 	carriedPatterns map[ast.Node]bool

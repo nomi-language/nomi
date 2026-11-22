@@ -825,6 +825,11 @@ func implReceiverMatchesSeen(info *ImplTypeArgs, concrete Type, impls []ImplTabl
 	}
 	for tp, boundConcrete := range subs {
 		for _, bound := range tp.Bounds {
+			if interfaceReadsSubtype(bound) && ReadsSubtype([]*InterfaceType{bound}, boundConcrete) && !blockReadsSubtype(info, bound) {
+				// A block lowered once for its receiver's kind would read
+				// the subtype as its base (subtype_reads.go).
+				return false
+			}
 			if !typeSatisfiesInterfaceForImplMatch(boundConcrete, bound, impls, implTypeArgs, seen) {
 				return false
 			}

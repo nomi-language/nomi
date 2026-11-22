@@ -168,7 +168,7 @@ func (x *fileIndex) resolveImplMembers(gens []*gen) {
 					continue
 				}
 				f := &fileFunc{name: method, params0: w.params, generic: true, why: "generic impl function"}
-				if d.ifaceName == "" && w.decl != nil && !w.decl.Public {
+				if w.decl != nil && fileOwnFunc(d, w.decl.Public) {
 					f.why = "private sibling file impl function"
 				}
 				k := implMemberKey{recv: d.recv.def.decl, method: method}
@@ -218,7 +218,7 @@ func (x *fileIndex) resolveOwnerMembers(gens []*gen) {
 						continue
 					}
 					f := &fileFunc{name: method, params0: w.params, generic: true, why: "generic impl function"}
-					if w.decl != nil && !w.decl.Public {
+					if w.decl != nil && fileOwnFunc(d, w.decl.Public) {
 						f.why = "private sibling file impl function"
 					}
 					k := implMemberKey{recv: decl, method: method}
@@ -268,14 +268,23 @@ func implMemberFunc(d *implDef, it *implItem) *fileFunc {
 		if f.why == "" {
 			f.why = "call to an unlowered impl"
 		}
-	case d.ifaceName == "" && !it.public:
-		// An INHERENT impl function without `pub` is file-private, and the
-		// analyzer says so: "type 'Widget' has no member 'hidden'". So no such
-		// call can reach the builder and this arm is a fence rather than a
-		// route — see implItem.public for the measurement, and
-		// fileFuncShell for the same fence over a free function. An INTERFACE
-		// impl function carries no `pub` and is deliberately not checked.
+	case fileOwnFunc(d, it.public):
+		// See fileOwnFunc: no call another file writes reaches it, so this
+		// arm is a fence rather than a route — see implItem.public for the
+		// measurement, and fileFuncShell for the same fence over a free
+		// function.
 		f.why = "private sibling file impl function"
 	}
 	return f
+}
+
+// fileOwnFunc reports whether a function of block d, public or not, is its
+// file's own, which no call in another file reaches: an INHERENT impl
+// function without `pub`, which the analyzer refuses from elsewhere ("type
+// 'Widget' has no member 'hidden'"). An INTERFACE impl function carries no
+// `pub` and is not one, and neither is one of a block the front end writes
+// (a private subtype's `try_from`), which the builder calls where a reader
+// in another module checks a value of the subtype (subtyperead.go).
+func fileOwnFunc(d *implDef, public bool) bool {
+	return d.ifaceName == "" && !public && (d.decl == nil || d.decl.SynthOriginLine == 0)
 }

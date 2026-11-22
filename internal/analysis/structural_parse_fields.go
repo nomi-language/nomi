@@ -20,7 +20,7 @@ func isParseFields(iface *InterfaceType) bool {
 // ParseFields field, or "" when it has both.
 func (c *checker) parseFieldFault(t Type, recPos Pos, recKind RecordingKind) string {
 	for _, need := range parseFieldNeeds {
-		if !typeImplementsInterface(c, t, need, recPos, recKind) {
+		if d := fieldDemand(t, need); !typeImplementsInterface(c, d.t, d.iface, recPos, recKind) {
 			return need.Name
 		}
 	}

@@ -475,6 +475,9 @@ func (c *checker) boundHelp(concrete Type, bound *InterfaceType) string {
 	if sub := c.subtypeMissing(concrete, bound); sub != nil {
 		return subtypeMakesBaseHelp(sub)
 	}
+	if help, ok := c.subtypeReadByKindHelp(concrete, bound); ok {
+		return help
+	}
 	name := fmt.Sprint(concrete)
 	if bound.Name == "Display" {
 		if _, fn := resolveTypeVar(concrete).(*FuncType); fn {

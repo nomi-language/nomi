@@ -152,8 +152,11 @@ func (g *gen) leavesDefaults(t *ast.Call, params int) bool {
 
 // carryCall makes rec the record of call, a call the builder made, until
 // done is called: the record of the stage or function value it stands for,
-// or the slots the builder wrote its arguments at. A call that lives as
-// long as the body it is in never calls done. A nil rec carries nothing.
+// or the slots the builder wrote its arguments at. A record whose callee
+// names its reference (Callee.Ref, which carries a generic callee's type
+// arguments) is the reference at the call's callee too (calleeRef). A call
+// that lives as long as the body it is in never calls done. A nil rec
+// carries nothing.
 func (g *gen) carryCall(call *ast.Call, rec *analysis.ResolvedCall) (done func()) {
 	if rec == nil {
 		return func() {}
@@ -162,7 +165,26 @@ func (g *gen) carryCall(call *ast.Call, rec *analysis.ResolvedCall) (done func()
 		g.carriedCalls = map[*ast.Call]*analysis.ResolvedCall{}
 	}
 	g.carriedCalls[call] = rec
-	return func() { delete(g.carriedCalls, call) }
+	if ref := rec.Callee.Ref; ref != nil && call.Func != nil {
+		if g.carriedRefs == nil {
+			g.carriedRefs = map[ast.Node]*analysis.Symbol{}
+		}
+		g.carriedRefs[call.Func] = ref
+	}
+	return func() {
+		delete(g.carriedCalls, call)
+		delete(g.carriedRefs, call.Func)
+	}
+}
+
+// calleeRef is the reference at ref, a call's callee: the one the record
+// of a call the builder made carries (carryCall), else the checker's.
+func (g *gen) calleeRef(ref ast.Node) *analysis.Symbol {
+	if sym := g.carriedRefs[ref]; sym != nil {
+		return sym
+	}
+	line, col := calleeRefPos(ref)
+	return g.srcFA().References[analysis.Pos{Line: line, Col: col}]
 }
 
 // callsProgramFunc reports whether the checker resolved call t to a `fn` one

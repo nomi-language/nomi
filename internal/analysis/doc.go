@@ -1452,13 +1452,24 @@
 // A subtype implements no interface of its own: it has its base's impls,
 // save those of an interface that makes a value of its type, whose
 // function names `self` in its result and has no default the interface
-// writes (interfaceMakesSelf; subtype_impls.go): `Parse`, `FromJson`,
-// `Summable`, `Discrete` and the rest. The base's impl of one makes a
-// value of the base that no rule of the subtype checked, so every
-// conformance site asks subtypeLacksImpl before it reads the base's
-// impls (typeImplementsInterface, typeSatisfiesInterfaceForImplMatch,
+// writes (interfaceMakesSelf; subtype_impls.go): `Parse`, `Summable`,
+// `Discrete` and the rest. The base's impl of one makes a value of the
+// base that no rule of the subtype checked, so every conformance site
+// asks subtypeLacksImpl before it reads the base's impls
+// (typeImplementsInterface, typeSatisfiesInterfaceForImplMatch,
 // implCandidates, recordConformanceRecording), and the error is
-// InheritedImplMakesBaseCode's (subtypeMakesBaseError). A generic call
+// InheritedImplMakesBaseCode's (subtypeMakesBaseError). A reader,
+// FromJson, is the exception (subtypeReaders; subtype_reads.go): it reads
+// a subtype at its base, and the IR builder checks the value against the
+// subtype's rules by the record SubtypeReadAt answers for the call at the
+// instance's types, which names each `try_from` to call (SubtypeChecks)
+// and what a breach answers. A record read from texts asks Parse of a
+// subtype field's base (fieldDemand) and checks the field the same way.
+// An instance whose type parameter reads a subtype (ReadsSubtype) is one
+// of its own in the builder, so the check is never shared with the
+// instance at the base; a generic type's impl is one per kind, so the
+// `where` of any impl but std::json's own reads no subtype
+// (blockReadsSubtype, implReceiverMatches). A generic call
 // whose arguments solve a type parameter to a subtype under a bound of
 // such an interface is called at the base (widenPastMadeSelf), so
 // `Iter.sum(ports)` is an Int. At run time a subtype is its base's
