@@ -24,10 +24,8 @@ const (
 	// `onces[name]`: none.
 	maxNameTableReads = 0
 	// maxLookupTableReads is how many places read one of lookupTables by a
-	// name: the generic templates, owner blocks and block imports. Those
-	// left are moduleScope's names only blocks bind (blockImports), which
-	// typeRefOwner reads for a dotted type name with no reference at it.
-	maxLookupTableReads = 3
+	// name: the generic templates and owner blocks: none.
+	maxLookupTableReads = 0
 	// maxUncheckedSynthesizedBodies is how many sites lower code the
 	// checker never checked (calls of markUnchecked): madeIdent, which
 	// every identifier the builder writes goes through.
@@ -152,8 +150,9 @@ var mirrorCaches = map[string]bool{
 }
 
 // lookupTables are the name-keyed tables beside the four declaration
-// tables: generic templates, inherent blocks by owner and block imports,
-// and the names of the tables a body's type scope may not keep.
+// tables: generic templates and inherent blocks by owner, and the names of
+// the tables a builder may not keep by a name it reads (block imports, a
+// body's type scope).
 var lookupTables = map[string]bool{
 	"genericTemplates": true,
 	"ownerImpls":       true,

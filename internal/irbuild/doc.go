@@ -211,10 +211,7 @@
 // (`solvedIface`, `ifaceOfType`, `stdSharedIface`), an impl block's
 // interface (`implBlockRecord`), a bound's type (`boundIfaces`). The
 // builder still resolves a name the program wrote where no record names
-// the declaration: a type name in a declaration read from std's stored interfaces (a
-// std module lowered with the program) has no reference at it, so the
-// type-cycle walk resolves it in the module scope (`typeRefOwner`); and an
-// inherent block's receiver is a refinement by its name in the module scope
+// the declaration: an inherent block's receiver is a refinement by its name in the module scope
 // (`refinementDecl`). It compares two files' bindings of every name a
 // sibling's generic interface signature or interface default mentions
 // before it lowers that code in this file (`portableSignatures`,
