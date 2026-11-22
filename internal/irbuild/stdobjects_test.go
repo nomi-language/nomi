@@ -3,11 +3,14 @@ package irbuild
 import (
 	"bytes"
 	"fmt"
+	"sort"
 	"strings"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/expectation"
 	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/std"
 )
 
 // TestStdObjects_ProgramsLinkAsTheirWholeLowering lowers programs whole and
@@ -80,6 +83,305 @@ func TestStdObjects_ProgramsLinkAsTheirWholeLowering(t *testing.T) {
 	}
 	t.Logf("%d of %d programs linked through objects as their whole lowering (%d bodies defined twice, kept once); %d refused by the front end",
 		linked, len(set.Cases), dropped, refused)
+}
+
+// sharedModuleHolds is each std module lowered once for the process, with
+// the first thing that keeps it out of programStdModules, the modules
+// declared with each program and linked by name as a program's files are
+// (programstd.go's rule). TestStdObjects_WhatHoldsEachModuleShared derives
+// it. The classes, in the order the first is taken:
+//
+//   - "host fn": it declares a `host fn`, which a call reaches through the
+//     host registry's row (stdFunc.rtCall), not a symbol an object defines.
+//   - "host type": it declares a `host type`, whose values are an rt Go type.
+//   - "process-wide type": it declares a type the projection with no gen
+//     answers (projectShared): one def for the process, from a spec row,
+//     which every program shares by pointer. A type's symbol has no linkage
+//     name, so no object can carry it.
+//   - "imported by a held module": a held module imports it, and a shared
+//     body cannot name a type each program declares again.
+//   - "prelude": the prelude, every file's scope.
+//
+// A module with none of these is "none": nothing static keeps it shared,
+// and whether it lowers with no decline as a listed module is what listing
+// it would test. Declaring a generic type holds nothing (a listed module
+// may declare one), so the log only notes it.
+var sharedModuleHolds = map[string]string{
+	"add":             "imported by a held module",
+	"assertions":      "host fn",
+	"averageable":     "host fn",
+	"base64":          "host fn",
+	"bitwise":         "imported by a held module",
+	"bool":            "host type",
+	"bytes":           "host fn",
+	"calendar":        "host fn",
+	"channels":        "host fn",
+	"code_points":     "host fn",
+	"collation":       "host fn",
+	"comparable":      "process-wide type",
+	"compiler":        "host fn",
+	"contains":        "imported by a held module",
+	"context":         "host fn",
+	"convert":         "imported by a held module",
+	"csv/host":        "host fn",
+	"currency":        "host fn",
+	"debug":           "process-wide type",
+	"decimal":         "host fn",
+	"discrete":        "imported by a held module",
+	"display":         "process-wide type",
+	"divide":          "imported by a held module",
+	"duration":        "host fn",
+	"dynamic":         "host fn",
+	"embed/host":      "host fn",
+	"equatable":       "imported by a held module",
+	"float":           "host fn",
+	"fs/host":         "host fn",
+	"hash":            "host fn",
+	"hashable":        "imported by a held module",
+	"hex":             "host fn",
+	"html/host":       "host fn",
+	"http/host":       "host fn",
+	"instant":         "host fn",
+	"int":             "host fn",
+	"io":              "host fn",
+	"iter":            "host fn",
+	"json":            "host fn",
+	"lists":           "host fn",
+	"literals":        "process-wide type",
+	"locale":          "host fn",
+	"localize":        "process-wide type",
+	"mail/host":       "host fn",
+	"maps":            "host fn",
+	"matcher":         "imported by a held module",
+	"maybe":           "imported by a held module",
+	"money/format":    "host fn",
+	"multiply":        "imported by a held module",
+	"passwords/host":  "host fn",
+	"path/host":       "host fn",
+	"phrase/format":   "host fn",
+	"plural":          "host fn",
+	"prelude":         "prelude",
+	"process/host":    "host fn",
+	"productable":     "imported by a held module",
+	"random":          "host fn",
+	"ranges":          "imported by a held module",
+	"regex":           "host fn",
+	"remainder":       "imported by a held module",
+	"resources":       "imported by a held module",
+	"results":         "host type",
+	"sets":            "imported by a held module",
+	"signatures/host": "host fn",
+	"startup":         "process-wide type",
+	"steppable":       "imported by a held module",
+	"strings":         "host fn",
+	"structs":         "none",
+	"subtract":        "imported by a held module",
+	"summable":        "imported by a held module",
+	"supervisors":     "host fn",
+	"tasks":           "host fn",
+	"testing":         "host fn",
+	"timer":           "host fn",
+	"toml/host":       "host fn",
+	"type":            "host type",
+	"unit":            "host type",
+	"url/host":        "host fn",
+	"variants":        "imported by a held module",
+	"vectors":         "host fn",
+	"wasm/host":       "host fn",
+	"xml/host":        "host fn",
+}
+
+// TestStdObjects_WhatHoldsEachModuleShared names, for every std module
+// lowered once for the process, the first thing that keeps it from being
+// lowered as a program's files are (sharedModuleHolds), and requires the
+// pinned list: a module whose first cause changes, one that starts to
+// qualify among them, fails until the list is changed, and so does a module
+// added to or moved out of the shared lowering. -v logs every cause of each
+// module, the module that holds it by import, and how large the shared
+// lowering is: modules, functions and cells, and the bytes of the modules'
+// objects.
+//
+// Linking is not what holds a module. Every shared module is already an
+// object linked by name: the std bundle holds each one encoded with
+// ir.EncodeObject, a process decodes them all with one ir.Linker, and
+// TestStdBundle_DecodesToTheLowering holds that to the lowering byte for
+// byte; TestStdObjects_ProgramsLinkAsTheirWholeLowering and
+// internal/expectation's TestObjectsLinkToTheSameProgram link a program
+// beside them. What differs is how a program's lowering reads a shared
+// module: through the std index's records and process-wide defs, where a
+// listed module is declared with the program and read by linkage name.
+func TestStdObjects_WhatHoldsEachModuleShared(t *testing.T) {
+	lib := std.All()
+	names := make([]string, 0, len(lib.Nodes))
+	for name := range lib.Nodes {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	causes := map[string][]string{}
+	generics := map[string]bool{}
+	var shared, listed []string
+	for _, name := range names {
+		if isProgramStd(name) {
+			listed = append(listed, name)
+			continue
+		}
+		shared = append(shared, name)
+		if name == "prelude" {
+			causes[name] = []string{"prelude"}
+			continue
+		}
+		fa := lib.Files[name]
+		has := map[string]bool{}
+		for _, n := range lib.Nodes[name] {
+			ast.Inspect(n, func(m ast.Node) bool {
+				var typeName string
+				generic := false
+				switch d := m.(type) {
+				case *ast.ExternFunc:
+					has["host fn"] = true
+					return false
+				case *ast.ExternType:
+					has["host type"] = true
+					return false
+				case *ast.StructDef:
+					typeName, generic = d.Name, len(d.TypeParams) > 0
+				case *ast.EnumDef:
+					typeName, generic = d.Name, len(d.TypeParams) > 0
+				case *ast.TypeDef:
+					typeName, generic = d.Name, len(d.TypeParams) > 0
+				case *ast.InterfaceDef:
+					typeName, generic = d.Name, len(d.TypeParams) > 0
+				}
+				switch {
+				case typeName == "":
+				case generic:
+					has["generic type"] = true
+				case fa != nil && fa.ModuleScope != nil:
+					if sym := fa.ModuleScope.Lookup(typeName); sym != nil && sym.Type != nil && projectShared(sym.Type) != kindInvalid {
+						has["process-wide type"] = true
+					}
+				}
+				return true
+			})
+		}
+		for _, class := range []string{"host fn", "host type", "process-wide type"} {
+			if has[class] {
+				causes[name] = append(causes[name], class)
+			}
+		}
+		if has["generic type"] {
+			generics[name] = true
+		}
+	}
+	// A module a held module imports is held with it, whatever else holds
+	// it. The prelude only re-exports, so its imports hold nothing
+	// (programstd.go's rule).
+	heldBy := map[string]string{}
+	held := func(name string) bool { return len(causes[name]) > 0 || heldBy[name] != "" }
+	for changed := true; changed; {
+		changed = false
+		for _, from := range shared {
+			if from == "prelude" || !held(from) {
+				continue
+			}
+			for _, imported := range importedStdModules(lib.Nodes[from], true) {
+				if isProgramStd(imported) || imported == from || heldBy[imported] != "" || lib.Nodes[imported] == nil {
+					continue
+				}
+				heldBy[imported] = from
+				changed = true
+			}
+		}
+	}
+	for _, name := range shared {
+		if heldBy[name] != "" {
+			causes[name] = append(causes[name], "imported by a held module")
+		}
+	}
+	got := map[string]string{}
+	count := map[string]int{}
+	for _, name := range shared {
+		first := "none"
+		if len(causes[name]) > 0 {
+			first = causes[name][0]
+		}
+		got[name] = first
+		count[first]++
+		for _, c := range causes[name][min(1, len(causes[name])):] {
+			count["also "+c]++
+		}
+		if generics[name] {
+			count["declares a generic type"]++
+		}
+	}
+	classes := make([]string, 0, len(count))
+	for c := range count {
+		classes = append(classes, c)
+	}
+	sort.Strings(classes)
+	var summary strings.Builder
+	for _, c := range classes {
+		fmt.Fprintf(&summary, "\n  %s: %d", c, count[c])
+	}
+	t.Logf("%d std modules: %d listed, %d shared; the first cause that holds each shared module:%s", len(names), len(listed), len(shared), summary.String())
+	for _, name := range shared {
+		line := fmt.Sprintf("std/%s: %s", name, got[name])
+		if len(causes[name]) > 1 {
+			line = fmt.Sprintf("std/%s: %s", name, strings.Join(causes[name], ", "))
+		}
+		if by := heldBy[name]; by != "" {
+			line += " (std/" + by + ")"
+		}
+		if generics[name] {
+			line += "; declares a generic type"
+		}
+		t.Log(line)
+	}
+	var diffs []string
+	for _, name := range shared {
+		if want, ok := sharedModuleHolds[name]; !ok {
+			diffs = append(diffs, fmt.Sprintf("std/%s is shared, held by %q, and not listed", name, got[name]))
+		} else if want != got[name] {
+			diffs = append(diffs, fmt.Sprintf("std/%s: held by %q, listed as %q", name, got[name], want))
+		}
+	}
+	for name := range sharedModuleHolds {
+		if _, ok := got[name]; !ok {
+			diffs = append(diffs, fmt.Sprintf("std/%s is listed and is not a shared module", name))
+		}
+	}
+	if len(diffs) > 0 {
+		sort.Strings(diffs)
+		var pin strings.Builder
+		for _, name := range shared {
+			fmt.Fprintf(&pin, "\t%q: %q,\n", name, got[name])
+		}
+		t.Errorf("sharedModuleHolds differs from the stdlib:\n  %s\nthe stdlib's list:\n%s", strings.Join(diffs, "\n  "), pin.String())
+	}
+
+	// The shared lowering's size, for the record.
+	idx := stdlibLowering()
+	funcs, cells, bytesTotal, withIR := 0, 0, 0, 0
+	for _, name := range shared {
+		m := idx.irModules[idx.modulePkg[name]]
+		if m == nil {
+			continue
+		}
+		data, err := ir.EncodeObject(m)
+		if err != nil {
+			t.Errorf("std/%s does not encode as an object: %v", name, err)
+			continue
+		}
+		withIR++
+		funcs += len(m.Funcs())
+		cells += len(m.Cells())
+		bytesTotal += len(data)
+	}
+	t.Logf("the shared lowering: %d modules restored (%d pending), %d with IR, %d functions, %d cells, %d bytes as objects",
+		len(idx.order), len(idx.pending), withIR, funcs, cells, bytesTotal)
+	if withIR == 0 {
+		t.Fatal("no shared module has IR, so the census counted nothing")
+	}
 }
 
 // funcObjects is each lowered function's IR encoded on its own, cached by
