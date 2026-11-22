@@ -115,7 +115,7 @@ func (bl *irScalarBuilder) relabels(have, want kind, ht analysis.Type) (relabel 
 // work and the kinds cannot relabel: the builder declines rather than
 // rebuild a value the hover says costs nothing.
 func (bl *irScalarBuilder) relabelsAt(at ast.Node, have, want kind) (relabel, ok bool) {
-	rec := bl.g.conversionAt(at)
+	rec := bl.conversionAt(at)
 	ht := bl.g.valueCheckerType(at, have)
 	if rec == nil || rec.Cost == analysis.ConversionPerInstance || bl.g.project(rec.From) != have || bl.g.project(rec.To) != want {
 		return bl.relabels(have, want, ht), true

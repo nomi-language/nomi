@@ -121,7 +121,7 @@ func (bl *irScalarBuilder) namedIntrinsicCall(t *ast.Call, fa *ast.FieldAccess) 
 		line, col := nodePos(a)
 		stand := &ast.Ident{Name: "\x00named", Line: line, Col: col}
 		args[slot], temps[slot], kinds[slot] = stand, v, k
-		placed[stand] = irPlacedArg{temp: v, k: k}
+		placed[stand] = irPlacedArg{temp: v, k: k, written: a}
 		bl.placed[stand] = placed[stand]
 	}
 	// The stand-ins are written at their slots, in order.

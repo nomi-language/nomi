@@ -19,9 +19,26 @@ import (
 // before a supplied one takes its default before the call is planned.
 
 // irPlacedArg is one operand a named-argument call already evaluated.
+// written is the operand as written, which the stand-in stands for: the
+// checker's records of the value it becomes where it is passed (a
+// coercion into an interface value, a conversion) are keyed by it, and
+// coercionAt and conversionAt read them there. nil for a slot a default
+// filled, which has no written operand.
 type irPlacedArg struct {
-	temp ir.Temp
-	k    kind
+	temp    ir.Temp
+	k       kind
+	written ast.Node
+}
+
+// writtenAtSlot is the operand of t that fills slot by plan, nil when the
+// slot is left to its default.
+func writtenAtSlot(t *ast.Call, plan argPlan, slot int) ast.Node {
+	for i, s := range plan.slots {
+		if s == slot {
+			return argExpr(t.Args[i])
+		}
+	}
+	return nil
 }
 
 func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.Temp, kind, bool, bool) {
@@ -180,7 +197,7 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 				switch {
 				case tmp == ir.NoTemp || kinds[i] == params[i]:
 				case irHeldKind(params[i]):
-					v, got, erased := bl.convertTo(t, tmp, kinds[i], params[i])
+					v, got, erased := bl.convertTo(writtenAtSlot(t, plan, i), tmp, kinds[i], params[i])
 					if !erased {
 						return no()
 					}
@@ -206,14 +223,13 @@ func (bl *irScalarBuilder) namedPlacedCall(t *ast.Call, fa *ast.FieldAccess, pla
 	placed := make(map[ast.Node]irPlacedArg, len(args))
 	for slot := range args {
 		line, col := t.Line, t.Col
-		for i, s := range plan.slots {
-			if s == slot {
-				line, col = nodePos(argExpr(t.Args[i]))
-			}
+		written := writtenAtSlot(t, plan, slot)
+		if written != nil {
+			line, col = nodePos(written)
 		}
 		stand := &ast.Ident{Name: "\x00named", Line: line, Col: col}
 		args[slot] = stand
-		placed[stand] = irPlacedArg{temp: temps[slot], k: kinds[slot]}
+		placed[stand] = irPlacedArg{temp: temps[slot], k: kinds[slot], written: written}
 	}
 	if bl.placed == nil {
 		bl.placed = map[ast.Node]irPlacedArg{}
