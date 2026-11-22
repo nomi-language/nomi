@@ -12,18 +12,20 @@ in the [standard library reference](/reference/). To install `nomi`, see
 
 ### The `nomi` command
 
-`nomi` is the one tool. Each command has its section:
+`nomi` is the one tool. Each command has its section. `nomi <command>
+--help`, `nomi <command> -h` and `nomi help <command>` print a command's
+usage, and `nomi help` lists them all:
 
 | Command | What it does |
 |---|---|
-| `nomi run <file>` | Run a program ([Running a program](#running-a-program)), in a module one of its entry points ([Project mode](#project-mode)); `nomi <file>` runs a script ([Scripts](#scripts-nomi-file)), `--watch` runs it again on every change ([`--watch`](#running-again-on-every-change---watch)), and `--profile` reports where its time went ([`--profile`](#where-the-time-goes---profile)). |
+| `nomi run <file>` | Run a program ([Running a program](#running-a-program)), in a module one of its entry points, or name the module's directory to run its one entry point ([Project mode](#project-mode)); `nomi <file>` runs a script ([Scripts](#scripts-nomi-file)), `--watch` runs it again on every change ([`--watch`](#running-again-on-every-change---watch)), and `--profile` reports where its time went ([`--profile`](#where-the-time-goes---profile)). |
 | `nomi run --web <file>` | Serve a browser build on localhost and rebuild it on a change ([A program in the browser](#a-program-in-the-browser)). |
 | `nomi test [path]` | Run tests ([Running tests](#running-tests)). |
 | `nomi check <path>` | Check a program without running it, as text or JSON ([Checking](#checking-nomi-check)). |
 | `nomi effects [path]` | Print the effects a program's own code and its dependencies have, and with `--write` write the `[effects]` tables that allow them ([The effects a program has](#the-effects-a-program-has-nomi-effects)). |
 | `nomi fmt [-w\|-l\|-d\|-check] <paths>` | Format source ([Formatting](#formatting)). |
 | `nomi` | The REPL ([The REPL](#the-repl)). |
-| `nomi build <file>` | Write an executable ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
+| `nomi build <file>` | Write an executable from a file or a module's directory ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
 | `nomi build-vm` | Write `nomi-vm`, or with `--reactor` the WASI reactor, with no program ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
 | `nomi new`, `nomi init` | Start a project ([Starting a project](#starting-a-project-nomi-new-and-nomi-init)). |
 | `nomi add`, `nomi remove`, `nomi update`, `nomi fetch` | Change and download dependencies ([Add, update and remove dependencies](#add-update-and-remove-dependencies)). |
@@ -32,6 +34,7 @@ in the [standard library reference](/reference/). To install `nomi`, see
 | `nomi phrases accept <locale> <phrase>` | Mark a translation current ([`[i18n]`](#i18n)). |
 | `nomi dap` | The debugger editors start ([Debugging](#debugging)). |
 | `nomi mcp` | The compiler as tools for a coding agent ([Coding agents](#coding-agents-nomi-mcp)). |
+| `nomi help [command]` | List the commands, or print one's usage. |
 | `nomi version` | Print the version, as `nomi --version` does. |
 
 ### Running a program
@@ -593,22 +596,39 @@ read a kept program and why not.
 
 ### Starting a project: `nomi new` and `nomi init`
 
-`nomi new <module path> [dir]` starts a module in `dir` (a new directory
-named for the path's last element when left out). It writes a `nomi.toml` whose `name` is that element without a `/vN` suffix, written
-as an identifier (`hello-world` is `hello_world`), whose `path` is the
-module path, with `entry_points = ["main"]`, the `go.mod` `nomi` keeps for
-that path ([`go.mod`](#gomod)), a `main.nomi` that prints
-hello, and an `AGENTS.md` for coding agents that names the commands and
-links the [cheat sheet](https://nomi-lang.org/cheatsheet.md), keeping a
-`main.nomi` or `AGENTS.md` already there. It refuses a directory with a
-`nomi.toml`, which is a project already. It prints what it wrote and the
-next command.
+```console
+$ nomi new hello
+wrote hello/nomi.toml, hello/main.nomi and hello/AGENTS.md
+next: cd hello && nomi run main.nomi
+```
 
-`nomi init [module path]` makes the current directory a module. It writes
-its `nomi.toml`, as `nomi new` writes one, and never replaces it. The
-module path is the argument, else the `module` line of a `go.mod` already
-there (an argument that differs from that line is refused); with neither,
-it is an error that asks for one. `entry_points` lists the module-relative
+`nomi new <name> [dir]` starts a module in `dir` (a new directory named
+`name` when left out). It writes a `nomi.toml` with that `name` and
+`entry_points = ["main"]`, a `main.nomi` that prints hello, and an
+`AGENTS.md` for coding agents that names the commands and links the
+[cheat sheet](https://nomi-lang.org/cheatsheet.md), keeping a `main.nomi`
+or `AGENTS.md` already there. A name is lowercase letters, digits and `_`,
+not starting with a digit, the form an import path starts with
+(`hello_world`, not `hello-world`), and not `std`. Such a module has no
+`[module].path`: nothing needs one but downloading the module from
+another project ([Distribution](#distribution)).
+
+`nomi new <module path> [dir]` starts a module others download by that
+path. An argument with a `.` or a `/` is a module path, such as
+`github.com/you/hello-world/v2`. Its `nomi.toml` also has the `path`, its
+`name` is the path's last element without a `/vN` suffix, written as a
+name (`hello-world` is `hello_world`), `dir` defaults to that name, and it
+also writes the `go.mod` `nomi` keeps for the path ([`go.mod`](#gomod)).
+
+`nomi new` refuses a name or path it could not write in `nomi.toml`, and a
+directory with a `nomi.toml`, which is a project already, before it writes
+anything. It prints what it wrote and the next command.
+
+`nomi init [name | module path]` makes the current directory a module. It
+writes its `nomi.toml`, as `nomi new` writes one, and never replaces it.
+The name or module path is the argument, else the `module` line of a
+`go.mod` already there (an argument that differs from that line is
+refused); with neither, it is an error that asks for one. `entry_points` lists the module-relative
 name of every file under the directory with a top-level `fn main` (tools,
 test files, hidden directories and directories with their own `nomi.toml`
 are skipped), or `["main"]` when there is none and there are no tools.
@@ -665,7 +685,7 @@ Every key `nomi.toml` accepts:
 | Table | Key | What it holds |
 |---|---|---|
 | `[module]` | `name` | The module's own name, which its own files' import paths may start with and which `nomi add` gives it by default. |
-| `[module]` | `path` | The module path it is published under. |
+| `[module]` | `path` | The module path it is published under; optional for a module nobody downloads. |
 | `[module]` | `entry_points` | The files with a `fn main`, other than tools ([Project mode](#project-mode)). |
 | `[dependencies]` | a dependency's name, as its imports write it | `module` and `version`, `dir`, or all three ([Dependencies](#dependencies)). |
 | `[i18n]` | `locales` | The locales every phrase is translated into, and whose CLDR data the program carries ([`[i18n]`](#i18n)). |
@@ -950,8 +970,16 @@ my_project/
 ```console
 $ cd my_project
 $ nomi run main.nomi        # runs the entry main.nomi
+$ nomi run .                # the same: entry_points lists one file
 $ nomi tool my_app seed     # runs tools/seed.nomi
 ```
+
+`nomi run`, `nomi run --watch`, `nomi run --web` and `nomi build` take a
+module's directory in place of a file when its `nomi.toml` lists one entry
+point (tools are not counted), and run or build that file. When it lists
+several, the error names each file and asks for one. A directory with no
+`nomi.toml`, or whose `entry_points` is empty, is refused with
+`nomi run: <dir> is a directory; name the program's .nomi file`.
 
 Every entry point, each file listed in `entry_points` and each tool, must
 have exactly one `fn main`, and every other file must have none. A file
@@ -1062,8 +1090,7 @@ versions.
 These commands work on the project of the nearest `nomi.toml` at or above
 the current directory. With none, they say `` nomi add: no nomi.toml in
 <dir> or above it, so there is no project to change; start one with
-`nomi new <module path>`, or make this directory one with `nomi init
-<module path>` ``. They write `nomi.toml`'s `[dependencies]` and `nomi.lock`,
+`nomi new <name>`, or make this directory one with `nomi init <name>` ``. They write `nomi.toml`'s `[dependencies]` and `nomi.lock`,
 which the project commits. An edit keeps the file's comments, blank lines
 and other tables: an entry that changes keeps its comment, a new entry goes
 at the end of `[dependencies]`, and a file with no such table gets one
@@ -1844,6 +1871,8 @@ the line its `|>` is on.
 ### Executables
 
 `nomi build <file> [-o <out>] [--target <goos>/<goarch>]` writes one executable: the `nomi-vm` binary with the compiled program appended to it, the way `deno compile` and `bun build --compile` work. At startup `nomi-vm` reads the program from its own file and runs `main` exactly as `nomi run` does: the same arguments, standard input, signal handling, output and exit status. It skips the front end, so a hello-world program starts in a few milliseconds, and then runs on the same VM at `nomi run` speed. It is not native code.
+
+The executable goes in the working directory, named after the file without `.nomi`, unless `-o` names it. `nomi build <dir>` builds the one entry point of a module's directory ([Project mode](#project-mode)) and names the executable after the directory, as `go build` does. Beside the directory that name is the directory's own, so `nomi build` refuses it there and `-o` names another file.
 
 `nomi build` refuses what `nomi run` would refuse, with the same text, and writes nothing: a front-end error, or an error at each piece of code the compiler cannot compile. It also refuses:
 

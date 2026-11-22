@@ -27,15 +27,15 @@ const offlineFlag = "--offline"
 // not the first of each name (vmhost.AllCallsEnv).
 const allCallsFlag = "--all-calls"
 
-// takeFlag removes flag, a flag that takes no value, from a command's
-// arguments, and reports whether it was there. For `run` only the flags
-// before the program's file are the command's; the rest are the program's
-// own.
-func takeFlag(cmd, flag string, args []string) ([]string, bool) {
+// takeFlag removes flag, a flag that takes no value, from c's arguments,
+// and reports whether it was there. For a command with a program's
+// arguments (`run`), only the flags before the program's file are the
+// command's; the rest are the program's own.
+func takeFlag(c command, flag string, args []string) ([]string, bool) {
 	found := false
 	out := make([]string, 0, len(args))
 	for i, arg := range args {
-		if cmd == "run" && !isFlag(arg) {
+		if c.programArgs && !isFlag(arg) {
 			return append(out, args[i:]...), found
 		}
 		if arg == flag {
@@ -360,15 +360,16 @@ func runUpdate(args []string) error {
 	return nil
 }
 
-const newUsage = "usage: nomi new <module path> [dir]"
+const newUsage = "usage: nomi new <name | module path> [dir]"
 
-// runNew is `nomi new <module path> [dir]`: start a Nomi module in dir
-// (default: a new directory named for the path's last element) with a
-// nomi.toml naming the module and its path, the go.mod nomi keeps for that
-// path (modfetch.WriteGoMod), a main.nomi that prints hello and an
-// AGENTS.md for coding agents, keeping either of the last two, and a go.mod
-// of Go code, already there. It refuses a directory that holds a
-// nomi.toml, which is a project already.
+// runNew is `nomi new <name | module path> [dir]`: start a Nomi module in
+// dir (default: a new directory named for the module) with a nomi.toml
+// naming the module and its path, if it has one (moduleArg), the go.mod nomi
+// keeps for that path (modfetch.WriteGoMod), a main.nomi that prints hello
+// and an AGENTS.md for coding agents, keeping either of the last two, and a
+// go.mod of Go code, already there. It refuses a directory that holds a
+// nomi.toml, which is a project already. It writes nothing until its
+// arguments are checked.
 func runNew(args []string) error {
 	var pos []string
 	for _, arg := range args {
@@ -380,8 +381,7 @@ func runNew(args []string) error {
 	if len(pos) < 1 || len(pos) > 2 {
 		return errors.New(newUsage)
 	}
-	path := pos[0]
-	name, err := checkModulePath("new", path)
+	name, path, err := moduleArg("new", pos[0])
 	if err != nil {
 		return err
 	}
@@ -398,7 +398,7 @@ func runNew(args []string) error {
 	files := []struct{ name, text string }{
 		{"nomi.toml", manifestText(name, path, []string{"main"})},
 		{"main.nomi", "import std::io\n\nfn main()\n    io.print(\"hello\")\nend\n"},
-		{"AGENTS.md", agentsText(name)},
+		{"AGENTS.md", agentsText(name, path)},
 	}
 	var wrote, kept []string
 	for _, f := range files {
@@ -416,7 +416,7 @@ func runNew(args []string) error {
 		return fmt.Errorf("nomi new: %w", err)
 	} else if wroteGoMod {
 		wrote = append(wrote, filepath.ToSlash(filepath.Join(dir, modfetch.GoModName)))
-	} else {
+	} else if path != "" && isRegular(filepath.Join(dir, modfetch.GoModName)) {
 		kept = append(kept, modfetch.GoModName)
 	}
 	fmt.Printf("wrote %s\n", joinAnd(wrote))
@@ -434,10 +434,15 @@ func runNew(args []string) error {
 	return nil
 }
 
-// agentsText is the AGENTS.md nomi new writes for a coding agent. It names
-// the commands and links the cheat sheet, docs/cheatsheet.md as the site
-// publishes it, rather than holding a copy of its rules.
-func agentsText(name string) string {
+// agentsText is the AGENTS.md nomi new writes for a coding agent, for the
+// module name and its path, "" for none. It names the commands and links
+// the cheat sheet, docs/cheatsheet.md as the site publishes it, rather than
+// holding a copy of its rules.
+func agentsText(name, path string) string {
+	goMod := ""
+	if path != "" {
+		goMod = "- `go.mod` holds only the module line, which `nomi` writes from `nomi.toml` so Go's module proxy can serve the module. Do not edit it.\n"
+	}
 	return "# " + name + "\n\n" +
 		"This is a Nomi project. Nomi is a statically typed language where every value is immutable. " +
 		"It looks like Rust, Go and Elixir in places, and code written from their habits does not compile: " +
@@ -445,15 +450,15 @@ func agentsText(name string) string {
 		"Read the cheat sheet before writing Nomi: https://nomi-lang.org/cheatsheet.md. " +
 		"The whole language and standard library are in one file at https://nomi-lang.org/llms-full.txt.\n\n" +
 		"## Commands\n\n" +
-		"- `nomi run main.nomi` runs the program.\n" +
+		"- `nomi run .` runs the program, the one entry point `nomi.toml` lists. With several, name the file: `nomi run main.nomi`.\n" +
 		"- `nomi test` runs every `test` block under this directory.\n" +
-		"- `nomi check main.nomi` reports errors without running. `--format json` writes them as JSON Lines, with fixes to apply.\n" +
+		"- `nomi check .` reports errors without running. `--format json` writes them as JSON Lines, with fixes to apply.\n" +
 		"- `nomi fmt -w .` formats every file. The formatter owns layout.\n" +
 		"- `nomi add <module>` adds a dependency to `nomi.toml` and `nomi.lock`.\n" +
 		"- `nomi mcp` serves the compiler to a coding agent over the Model Context Protocol: check, types, definitions, std search, tests and formatting.\n\n" +
 		"## Layout\n\n" +
 		"- `nomi.toml` names the module, lists its entry points, the files with a `fn main`, and names its dependencies.\n" +
-		"- `go.mod` holds only the module line, which `nomi` writes from `nomi.toml` so Go's module proxy can serve the module. Do not edit it.\n" +
+		goMod +
 		"- `main.nomi` is the program's entry point.\n" +
 		"- Tests sit beside the code they test, in `test \"name\"` blocks closed by `end`.\n"
 }
@@ -519,7 +524,7 @@ func manifestRoot(cmd, dir string) (string, error) {
 		d = parent
 	}
 	return "", fmt.Errorf("nomi %s: no nomi.toml in %s or above it, so there is no project to change; "+
-		"start one with `nomi new <module path>`, or make this directory one with `nomi init <module path>`", cmd, vmDisplay(abs))
+		"start one with `nomi new <name>`, or make this directory one with `nomi init <name>`", cmd, vmDisplay(abs))
 }
 
 // goModFailure is the go.mod beside the nomi.toml of the module that holds
