@@ -613,7 +613,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 			// value.
 			return bl.ownerFuncRef(t)
 		}
-		if _, mod, ok := bl.qualDottedOwner(t.Object); ok && mod != "" {
+		if bl.g.stdOwnerFuncRef(t) {
 			// `lists.List.first`: a function of a std owner the builder
 			// holds no def for, through its module's qualifier. The value's
 			// body is that qualified call.
@@ -1257,7 +1257,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	// spelling reaches.
 	sig := bl.g.sigByDecl[target.Decl]
 	if sig == nil && !hasNamed {
-		if v, k, mobile, ok, handled := bl.bareStdMethodCall(t, sym); handled {
+		if v, k, mobile, ok, handled := bl.bareStdMethodCall(t); handled {
 			return v, k, mobile, ok
 		}
 	}

@@ -2195,7 +2195,7 @@ func stdCandidateFor(module, recv string, iface analysis.StdType, ifaceKey, name
 		// is not the problem.
 		f.why = "stdlib generic function"
 	case blocked:
-		f.why = "stdlib function outside the scalar subset"
+		f.why = stdOutsideSubsetWhy
 	case progSig:
 		f.why = stdProgSigWhy
 	case fd == nil && defaulted:

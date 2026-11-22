@@ -732,10 +732,15 @@
 // `declareFunc`), a std module's own sibling by its declaration
 // (`stdSiblingDecls`, a `host fn`'s too), another file's function by its
 // declaration (`fileIndex.byDecl`), and a std function a selective import
-// brought in by the symbol the checker resolved the name to. A function
-// named as a value (`funcRef`) and a partial's callee are found the same
-// way, and so is another file's function named through its file
-// (`file.name`, by the reference at the member: `siblingFuncAt`). A read of
+// brought in by the std function the record names (`bareStdMethodCall`:
+// Callee.Std, the index's byID). A function named as a value (`funcRef`)
+// and a partial's callee are found the same way, and so is another file's
+// function named through its file (`file.name`, by the reference at the
+// member: `siblingFuncAt`), and a std type's function named through its
+// module (`lists.List.first`, by the reference at the member:
+// `stdOwnerFuncRef`). Another file's owner functions (`Box.of(1)`) are
+// keyed by the declaration the checker recorded each block's receiver as
+// naming (`receiverOwnerDecl`, fileIndex.ownerMembers). A read of
 // a `once`, bare or qualified, finds the binding the reference resolves to
 // (`declaredOnceValue`: `oncesByDecl`, or the declaring file's through
 // `fileIndex.byDecl`). No local, `once`, function or sibling table is read

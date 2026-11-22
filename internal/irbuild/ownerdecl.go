@@ -136,17 +136,19 @@ func stdTypeModule(sym *analysis.Symbol) (string, bool) {
 // facts about this call node (its solved signature, the types of its bare
 // operands) are the ones every arm reads. The owner is the record's
 // (typeQualCall), so a declaration this file has of the owner's name (a
-// local `struct Date`) is not the call's. handled is false when the callee
-// is not such a method.
-func (bl *irScalarBuilder) bareStdMethodCall(t *ast.Call, sym *analysis.Symbol) (ir.Temp, kind, bool, bool, bool) {
+// local `struct Date`) is not the call's. Whether the callee is such a
+// method is the record's too: a std function of an owning type the std
+// index holds (Callee.Std, byID). handled is false when it is not.
+func (bl *irScalarBuilder) bareStdMethodCall(t *ast.Call) (ir.Temp, kind, bool, bool, bool) {
 	g := bl.g
 	if g.std == nil {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	if sym == nil || sym.OwningType == "" || sym.Name == "" || len(g.std.byType[sym.OwningType+"."+sym.Name]) == 0 {
+	std := g.calleeOf(t).Std
+	if std.Owner == "" || g.std.byID[std] == nil {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	lower := func() (ir.Temp, kind, bool, bool) { return bl.typeQualCall(t, sym.Name) }
+	lower := func() (ir.Temp, kind, bool, bool) { return bl.typeQualCall(t, std.Name) }
 	var v ir.Temp
 	var k kind
 	var mobile, ok bool

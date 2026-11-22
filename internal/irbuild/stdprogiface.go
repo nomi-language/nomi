@@ -102,14 +102,16 @@ func (g *gen) stdProgMethodSym(d *ifaceDef, m *ifaceMethod) *ir.Symbol {
 
 // stdProgBuilds reports whether this gen has defs for std interfaces:
 // a program's own gens, the std modules lowered with it and a shared std
-// module's cases (stdCases), and a std instance built for one of those,
-// which uses its caller's (stdProgCaller); never the stdlib lowered once
-// for the process.
+// module's cases (stdCases), the gen that asks for a shared module's
+// abstract bodies (StdAbstractBodies), whose modules nothing links, and a
+// std instance built for one of those, which uses its caller's
+// (stdProgCaller); never the stdlib lowered once for the process.
 func (g *gen) stdProgBuilds() bool {
 	if g.stdProgCaller != nil {
 		return true
 	}
-	return (g.stdModule == "" || g.programStd || g.stdCases) && g.stdInstCur == nil
+	abstract := g.dc != nil && g.dc.abstract
+	return (g.stdModule == "" || g.programStd || g.stdCases || abstract) && g.stdInstCur == nil
 }
 
 // stdProgIfaceNamed is the def of the std interface a bare name names in

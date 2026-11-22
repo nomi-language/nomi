@@ -196,11 +196,11 @@ func (x *fileIndex) resolveOwnerMembers(gens []*gen) {
 		}
 		sort.Strings(owners)
 		for _, owner := range owners {
-			decl := g.ownerDecl(owner)
-			if decl == nil {
-				continue
-			}
 			for _, d := range g.ownerImpls[owner] {
+				decl := g.receiverOwnerDecl(d.decl)
+				if decl == nil {
+					continue
+				}
 				for _, it := range d.order {
 					k := implMemberKey{recv: decl, method: it.name}
 					x.ownerMembers[k] = append(x.ownerMembers[k],
