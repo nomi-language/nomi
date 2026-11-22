@@ -79,13 +79,8 @@ func (bl *irScalarBuilder) setCallPlan(t *ast.Call, args irQualArgs, method stri
 	if !args.ok {
 		return nil
 	}
-	switch method {
-	case "size", "contains", "insert", "remove", "union", "intersection", "difference", "is_subset_of":
-	default:
-		return nil
-	}
-	fn := setFuncs[method]
-	if len(args.kinds) != fn.args {
+	fn, intrinsic := setFuncs[method]
+	if !intrinsic || len(args.kinds) != fn.args {
 		return nil
 	}
 	k := args.kinds[0]

@@ -61,11 +61,13 @@
 // what its body does whatever its type arguments are; an effect reached
 // only through a function the call passes is the caller's, and one
 // through a type parameter's interface function counts std's
-// implementations, as the walk stays in std. A generic function with
-// neither has no line, whether or not it has an effect: one whose abstract
-// body declines (the builder lowers its calls to something other than its
-// body, as `Set.insert` and `Iter.map`, or cannot yet lower it with its
-// type parameters held as their bounds, as `Actor.start`). No list in docgen names a function with effects.
+// implementations, as the walk stays in std. A function every call of
+// which the builder lowers to an operation of the machine (`Iter.map`,
+// `Set.insert`, irbuild.StdLowersToMachine) is answered by the operation,
+// which has no effect of its own. A generic function with none of these
+// has no line, whether or not it has an effect: one whose abstract body
+// the builder cannot yet lower with its type parameters held as their
+// bounds. No list in docgen names a function with effects.
 //
 // The tooling reference's "Effects lists" holds two tables from the same
 // walk (effect_table_test.go): the public functions and `once` values
