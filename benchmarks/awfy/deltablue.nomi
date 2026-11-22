@@ -492,6 +492,8 @@ impl Planner
                 if b.direction == Some(.Forward) then
                     set_value(p, b.v2, variable(p, b.v1).value * scale + offset)
                 else
+                    // The suite's integer division throws on a zero scale.
+                    if scale == 0 then unreachable "a scale constraint's scale is never zero"
                     set_value(p, b.v1, (variable(p, b.v2).value - offset) / scale)
                 end
         end

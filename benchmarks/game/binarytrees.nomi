@@ -55,7 +55,9 @@ fn main()
     Iter.iterate(min_depth, &(&1 + 2))
     |> Iter.take_while(&(&1 <= max_depth))
     |> Iter.each(fn depth ->
-        iterations = 1 <<< (max_depth - depth + min_depth)
+        shift = max_depth - depth + min_depth
+        if shift < 0 then unreachable "take_while stops past max_depth"
+        iterations = 1 <<< shift
         total = Iter.reduce(1..=iterations, 0, fn sum, _ -> sum + check(make(depth)))
         io.print("${iterations}\t trees of depth ${depth}\t check: ${total}")
     end)

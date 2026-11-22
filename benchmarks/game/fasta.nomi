@@ -76,6 +76,7 @@ end
 fn repeat(id: String, description: String, source: String, n: Int)
     io.print(">${id} ${description}")
     width = String.length(source)
+    if width == 0 then unreachable "the ALU sequence is not empty"
     doubled = source + source
 
     _ = Iter.reduce(line_lengths(n), 0, fn start, length ->

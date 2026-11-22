@@ -11,14 +11,14 @@ import
     std::reverse.Reverse
 end
 
-fn frequencies(sequence: List<String>, k: Int) -> Map<String, Int>
+fn frequencies(sequence: List<String>, k: PositiveInt) -> Map<String, Int>
     sequence
     |> Iter.windows(k)
     |> Iter.map(&String.join(&1))
     |> Iter.frequencies()
 end
 
-fn percentages(sequence: List<String>, k: Int)
+fn percentages(sequence: List<String>, k: PositiveInt)
     counts = frequencies(sequence, k)
     total = Int.to_float(Iter.count(sequence) - k + 1)
 
@@ -26,13 +26,13 @@ fn percentages(sequence: List<String>, k: Int)
     |> Iter.sort_by(fn (key, count) -> (Reverse.of(count), key))
     |> Iter.each(fn (key, count) ->
         percent = 100.0 * Int.to_float(count) / total
-        io.print("${key} ${Float.format(percent, Locale`en`, 3, 3, False)}")
+        io.print("${key} ${Float.format(percent, Locale`en`, 3..=3, False)}")
     end)
 
     io.print("")
 end
 
-fn occurrences(sequence: List<String>, fragment: String)
+fn occurrences(sequence: List<String>, fragment: NonEmptyString)
     count =
         frequencies(sequence, String.length(fragment)) |> Map.get(fragment) |> Maybe.with_default(0)
 
@@ -52,6 +52,6 @@ fn main()
     percentages(sequence, 1)
     percentages(sequence, 2)
 
-    ["GGT", "GGTA", "GGTATT", "GGTATTTTAATT", "GGTATTTTAATTTATAGT"]
-    |> Iter.each(&occurrences(sequence, &1))
+    fragments: List<NonEmptyString> = ["GGT", "GGTA", "GGTATT", "GGTATTTTAATT", "GGTATTTTAATTTATAGT"]
+    fragments |> Iter.each(&occurrences(sequence, &1))
 end
