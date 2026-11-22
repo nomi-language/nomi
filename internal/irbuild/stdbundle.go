@@ -346,13 +346,19 @@ func (x *stdlibIndex) linkedShared(have map[string]*ir.Module, imports []string,
 }
 
 // programStdImports is the std modules p's files import, the listed std
-// modules declared with it among them (importedStdModules).
+// modules declared with it among them (moduleStdImports).
 func programStdImports(p *Program) []string {
 	var out []string
-	for _, m := range p.Modules {
-		out = append(out, importedStdModules(m.Nodes, strings.HasPrefix(m.Name, "std/"))...)
+	for i := range p.Modules {
+		out = append(out, moduleStdImports(&p.Modules[i])...)
 	}
 	return out
+}
+
+// moduleStdImports is the std modules m's file imports (importedStdModules),
+// which seed the closure of shared modules its program links.
+func moduleStdImports(m *Module) []string {
+	return importedStdModules(m.Nodes, strings.HasPrefix(m.Name, "std/"))
 }
 
 // definers is the name of each shared module whose object defines a

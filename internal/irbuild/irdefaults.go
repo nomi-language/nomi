@@ -308,8 +308,14 @@ func (bl *irScalarBuilder) fillFromAccessors(at ast.Node, params []kind, temps [
 		}
 		// params are the callee's held signature's.
 		irHeldOperand(params[slot], "a defaulted parameter")
-		sym := home.accessor(slot)
+		// A home with no accessors (implSlotHome of an impl function no
+		// accessor is built for) has none for the slot either.
+		var sym *ir.Symbol
+		if home.accessor != nil {
+			sym = home.accessor(slot)
+		}
 		if sym == nil {
+			bl.g.dc.note("a defaulted parameter with no accessor")
 			return false
 		}
 		var c *ir.Call
