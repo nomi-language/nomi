@@ -3,10 +3,6 @@
 # TestIRRetainedPopulationRuns). A line that leaves `ran` is a regression;
 # name the cause of every moved line. Regenerate with:
 #   NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/irbuild -run '^TestIRRetainedPopulationRuns$' -count=1
-01-foundations/block_scoping/block_scoping_test.nomi:Debug.inspect for Color	ran
-01-foundations/block_scoping/block_scoping_test.nomi:Debug.inspect for Defaulted	ran
-01-foundations/block_scoping/block_scoping_test.nomi:Debug.inspect for Point	ran
-01-foundations/block_scoping/block_scoping_test.nomi:Debug.inspect for UserId	ran
 01-foundations/block_scoping/test_helpers.nomi:has_diagnostic	ran
 01-foundations/block_scoping/test_helpers.nomi:hover_signature	ran
 01-foundations/comment_positions_test.nomi:Debug.inspect for Color	ran
