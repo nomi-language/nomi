@@ -1982,9 +1982,6 @@ const { exitCode, fatal } = await run("./app.wasm", {
   locales: "./locales/",
   // the program's files, string or Uint8Array; default none
   files: { "data/prices.csv": csvText },
-  // a module whose default export runs, awaited, before the program;
-  // default none
-  setup: "./setup.mjs",
 });
 // files: every file in the program's file system when it ended, by
 // path, as Uint8Array
@@ -1995,8 +1992,6 @@ const { exitCode, fatal } = await run("./app.wasm", {
 - Output reaches the callbacks as written, so a prompt written with `io.write` and no newline appears before the program waits for input.
 - Standard input is a string, served and then ended; an async function, asked for one line at a time, with `null` ending the input; or absent, so `io.read_line` returns `Ok(None)` at once.
 - The environment holds what `env` gives plus `NOMI_COLOR=never`, unless `env` sets it, so diagnostics carry no colour codes. Nothing comes from the page's URL or cookies. Arguments and environment together must fit in the 8 KB Go's loader reserves for them.
-
-`setup` (of `run` and `load`) is a module URL, resolved as `url` is, for JavaScript to run before the program starts. The module is imported where the program runs, in its worker or on the page for `worker: false`, and its default export is called and awaited before the program's first instruction. A setup that throws or rejects ends the run with exit code 2 and a `fatal` naming the module.
 
 The exit code is `nomi run`'s: 0, an `Exit`'s code (spec §15 *Entry callbacks*), or 1 for a `main` returning any other `Err`, a trap or a failed assertion. When the Go runtime stops (an allocation past the 1 GiB cap, a deadlock), the run resolves with exit code 2 and Go's own line, such as `fatal error: out of memory`, as `fatal`.
 
