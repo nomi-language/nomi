@@ -424,8 +424,9 @@
 // impl_reached.go) and the function that runs there: the block's `fn`, a
 // derive's synthesized one, its `host fn`, or the interface's default the
 // block inherits. The block is the one of the receiver's type and the
-// interface (FileAnalysis.ImplBlocks, each block with its resolved
-// receiver and its interface's origin, so a program's `Error` and
+// interface (FileAnalysis.ImplBlocks, each block's one record of the
+// interface it implements by identity, its resolved receiver and its
+// interface type arguments, ImplBlockTypeArgs, so a program's `Error` and
 // std/json's, or a file's `DateParts` and std/calendar's, are told apart;
 // the universal or derived Debug block of a std file that does not import
 // Debug is registered under std's own, compilerKnownSynthTypeOf),

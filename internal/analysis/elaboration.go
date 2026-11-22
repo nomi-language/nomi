@@ -76,10 +76,10 @@ func (v ElabViolation) String() string {
 //     callee receives as a view over the source, has the record of the
 //     view (IterViews). An expression whose type converts to the expected
 //     one below its top has the record of the conversion, each part that
-//     enters an interface at a closed type (Conversions). An impl block of
-//     a generic interface whose
-//     header writes no type arguments has the record of the ones it
-//     implements (ImplTypeArgSets, ImplBlockTypeArgs). A call of an
+//     enters an interface at a closed type (Conversions). Every impl block
+//     has the record of the interface it implements, and one of a generic
+//     interface of the type arguments it implements (ImplBlocks,
+//     ImplBlockTypeArgs). A call of an
 //     interface function the checker selected no impl for, with a
 //     recorded signature, has the record of the interface instance it
 //     goes through (Symbol.CallInterface).
@@ -137,8 +137,14 @@ type ElabCounts struct {
 // VerifyElaborationCounting is VerifyElaboration that also counts the
 // value expressions, calls and generic calls it checked.
 func VerifyElaborationCounting(fa *FileAnalysis, nodes []ast.Node) ([]ElabViolation, ElabCounts) {
-	nodes = append(slices.Clone(nodes), blockDebugImpls(fa, nodes)...)
-	v := &elabVerifier{fa: fa, scopes: map[ast.Node]map[*TypeParam_]bool{}, names: map[ast.Node]map[string]bool{}, callees: map[ast.Node]bool{}, labels: map[ast.Node]string{}}
+	blockDebug := blockDebugImpls(fa, nodes)
+	nodes = append(slices.Clone(nodes), blockDebug...)
+	v := &elabVerifier{fa: fa, scopes: map[ast.Node]map[*TypeParam_]bool{}, names: map[ast.Node]map[string]bool{}, callees: map[ast.Node]bool{}, labels: map[ast.Node]string{}, blockDebug: map[*ast.ImplBlock]bool{}}
+	for _, n := range blockDebug {
+		if ib, ok := n.(*ast.ImplBlock); ok {
+			v.blockDebug[ib] = true
+		}
+	}
 	v.receivers = coercionReceivers(fa, nodes)
 	for _, top := range nodes {
 		v.assignScopes(top, nil, nil, "")
@@ -308,27 +314,45 @@ const (
 	ElabBindingFallbackUnrecorded    = "implicit: binding's fallback not recorded"
 )
 
-// checkImplBlockArgs reports an impl block of a generic interface whose
-// header writes no type arguments when the file has no record of the ones
-// it implements (ImplBlockTypeArgs).
+// checkImplBlockArgs reports an interface impl block of the file's
+// declarations with no record of the interface it implements
+// (ImplBlockTypeArgs), and one of a generic interface with no record of
+// the type arguments it implements. The universal Debug of a type
+// declared in a body (FileBodies.BlockDebug) is std's Debug by
+// construction and has no record.
 func (v *elabVerifier) checkImplBlockArgs(ib *ast.ImplBlock) {
-	if ib.Interface == nil || headerWritesTypeArgs(ib.Interface) {
+	if ib.Interface == nil || v.blockDebug[ib] {
+		return
+	}
+	rec := ImplBlockTypeArgs(v.fa, ib)
+	if rec == nil || rec.Interface == "" {
+		v.report(ib, "implicit", ElabImplIfaceUnrecorded, "impl "+ib.Interface.TypeString())
+		return
+	}
+	if headerWritesTypeArgs(ib.Interface) {
 		return
 	}
 	iface := lookupInterfaceType(v.fa, nil, TypeExprBaseName(ib.Interface))
-	if iface == nil || len(iface.TypeParamDefs) == 0 || ImplBlockTypeArgs(v.fa, ib) != nil {
+	if iface == nil || len(iface.TypeParamDefs) == 0 || len(rec.Args) == len(iface.TypeParamDefs) {
 		return
 	}
 	v.report(ib, "implicit", ElabImplArgsUnrecorded, "impl "+ib.Interface.TypeString())
 }
 
-// ElabImplArgsUnrecorded is the category of an impl block of a generic
-// interface, its header writing no type arguments, with no record of the
-// ones it implements (FileAnalysis.ImplTypeArgSets).
-const ElabImplArgsUnrecorded = "implicit: impl block's interface type arguments not recorded"
+// ElabImplIfaceUnrecorded is the category of an interface impl block with
+// no record of the interface it implements (FileAnalysis.ImplBlocks), and
+// ElabImplArgsUnrecorded of one of a generic interface, its header writing
+// no type arguments, with no record of the ones it implements.
+const (
+	ElabImplIfaceUnrecorded = "implicit: impl block's interface not recorded"
+	ElabImplArgsUnrecorded  = "implicit: impl block's interface type arguments not recorded"
+)
 
 type elabVerifier struct {
 	fa *FileAnalysis
+	// blockDebug holds the universal Debug of each type declared in a body
+	// (FileBodies.BlockDebug).
+	blockDebug map[*ast.ImplBlock]bool
 	// otherwise holds the `_` arm of each `case` with no subject, which
 	// matches no value (checkPattern).
 	otherwise map[*ast.WildcardPattern]bool

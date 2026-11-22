@@ -62,15 +62,11 @@ func (fa *FileAnalysis) implBlockInterface(b *ast.ImplBlock, decl ast.Node) StdT
 		}
 	}
 	find := func(byIface map[string][]*ImplTypeArgs) (StdType, bool) {
-		for name, blocks := range byIface {
+		for _, blocks := range byIface {
 			for _, info := range blocks {
-				if info.Block != b {
-					continue
+				if info.Block == b {
+					return info.Std(), true
 				}
-				if !IsStdlibKey(info.Origin) {
-					return StdType{}, true
-				}
-				return StdType{Module: info.Origin, Name: name}, true
 			}
 		}
 		return StdType{}, false
