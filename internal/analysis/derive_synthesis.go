@@ -2133,31 +2133,45 @@ func untypedFieldDerive(fa *FileAnalysis, f ast.StructField, typeName, ifaceName
 }
 
 // structuralDeriveParts answers the parts of te when te is a tuple or
-// anonymous struct type that implements ifaceName when each part does: a
-// tuple for Equatable, Hashable, Comparable and Display, an anonymous
-// struct for all of them but Comparable, which it cannot implement, and for
-// ToJson and FromJson.
+// anonymous struct type that implements std's interface ifaceName when
+// each part implements it, as structuralNeeds decides for the type's
+// checked form (spec §12 *Tuples, anonymous structs and functions*).
 func structuralDeriveParts(te ast.TypeExpr, ifaceName string) ([]ast.TypeExpr, bool) {
+	var parts []ast.TypeExpr
+	anon := false
 	switch t := te.(type) {
 	case *ast.FuncType:
 		if t.Return != nil {
 			return nil, false
 		}
-		switch ifaceName {
-		case "Equatable", "Hashable", "Comparable", "Display":
-			return t.Params, true
-		}
+		parts = t.Params
 	case *ast.AnonStructType:
-		switch ifaceName {
-		case "Equatable", "Hashable", "Display", "ToJson", "FromJson":
-			parts := make([]ast.TypeExpr, len(t.Fields))
-			for i, f := range t.Fields {
-				parts[i] = f.TypeAnnotation
-			}
-			return parts, true
+		anon = true
+		parts = make([]ast.TypeExpr, len(t.Fields))
+		for i, f := range t.Fields {
+			parts[i] = f.TypeAnnotation
 		}
+	default:
+		return nil, false
 	}
-	return nil, false
+	iface := stdDerivedIface(ifaceName)
+	needs, meets, decided := structuralNeeds(iface, anon)
+	if !meets || !decided || len(needs) != 1 || needs[0] != iface {
+		return nil, false
+	}
+	return parts, true
+}
+
+// stdDerivedIface is std's interface a `derive` of ifaceName names, as
+// isStdInterfaceNamed and isStdJsonIface identify it.
+func stdDerivedIface(ifaceName string) *InterfaceType {
+	switch ifaceName {
+	case stdToJsonType.Name:
+		return &InterfaceType{Name: ifaceName, Origin: stdToJsonType.Module}
+	case stdFromJsonType.Name:
+		return &InterfaceType{Name: ifaceName, Origin: stdFromJsonType.Module}
+	}
+	return &InterfaceType{Name: ifaceName, Origin: "std/" + strings.ToLower(ifaceName)}
 }
 
 // jsonFieldGap answers the part of te, a field type under a derived ToJson
