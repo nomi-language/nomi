@@ -31,7 +31,6 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -174,21 +173,13 @@ func generateStdlibTestIR(std *stdlibIndex, v *stdModuleView, nodes, cases []ast
 	if g.irMod != nil {
 		irMods = append(irMods, g.irMod)
 	}
-	pkgs := make([]string, 0, len(libMods))
-	for pkg := range libMods {
-		pkgs = append(pkgs, pkg)
-	}
-	sort.Strings(pkgs)
-	libs := make([]*ir.Module, 0, len(pkgs)+len(extra))
-	for _, pkg := range pkgs {
-		libs = append(libs, libMods[pkg])
-	}
-	libs = append(libs, extra...)
 	instMods := insts.modules()
 	for _, m := range instMods {
 		irLintFinished(m)
 	}
-	libs = append(libs, instMods...)
+	// The cached modules of the cases' closure (linkedShared), then the
+	// edited module's own lowering and the cases' instances.
+	libs := append(append(std.linkedShared(libMods, append([]string{module}, importedStdModules(nodes, true)...), irMods, extra, instMods), extra...), instMods...)
 	irWithdrawUnforceableReads(dc, irMods, libs)
 	for _, m := range irMods {
 		irLintFinished(m)

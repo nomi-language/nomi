@@ -511,17 +511,11 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	if p.stdCases != nil {
 		cases = p.stdCases(&programBuild{reg: reg, files: files, impls: impls, insts: insts, units: len(gens)})
 	}
-	// The VM links by IR symbol, so it links every cached stdlib module, in
-	// package order.
-	stdPkgs := make([]string, 0, len(std.irModules))
-	for pkg := range std.irModules {
-		stdPkgs = append(stdPkgs, pkg)
-	}
-	sort.Strings(stdPkgs)
-	irLibraries := make([]*ir.Module, 0, len(stdPkgs))
-	for _, pkg := range stdPkgs {
-		irLibraries = append(irLibraries, std.irModules[pkg])
-	}
+	// The libraries the program's withdrawn reads are checked against: every
+	// cached stdlib module, in package order, only consulted. What the
+	// program links is its closure of them, chosen once its own modules are
+	// done (linkedShared).
+	irLibraries := std.sortedModules()
 	if linked != nil {
 		irLibraries = append(irLibraries, linked.mods...)
 	}
@@ -608,9 +602,18 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	if reg.linked != nil {
 		dropLinkedDuplicates(append(append([]*ir.Module(nil), irMods...), instMods...), reg.linked)
 	}
+	// The VM links by IR symbol: the program links the cached stdlib
+	// modules of its closure, in package order, then the listed modules and
+	// its instances.
+	var linkedMods []*ir.Module
+	if linked != nil {
+		linkedMods = linked.mods
+	}
+	shared := std.linkedShared(std.irModules, programStdImports(p), irMods, linkedMods, instMods)
+	irLibraries = append(append(slices.Clip(shared), linkedMods...), instMods...)
 
 	res = &Result{HasMain: hasMain,
-		IR: irMods, irLibraries: irLibraries, sharedStd: len(stdPkgs), irHostKeys: hostKeys, Literals: literals, Refinements: refinements, RefinementRules: refinementRules,
+		IR: irMods, irLibraries: irLibraries, sharedStd: len(shared), irHostKeys: hostKeys, Literals: literals, Refinements: refinements, RefinementRules: refinementRules,
 		Exports: exports, HostFns: hostFns, instMods: instMods}
 	if linked != nil {
 		res.linkedMods = linked.units

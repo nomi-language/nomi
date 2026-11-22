@@ -1282,11 +1282,20 @@
 // unchanged. Filing part of the stdlib marks no declaration the whole
 // would not. An index holds the IR of every module decoded when it was
 // made, restored or not, and `stdlibLowering` replaces one made before a
-// later decode, so a program links every module whose IR a module it links
-// names (Result.IRModules). A program that boxes a std value into an
-// interface reaches, through the walk that prunes an image, the impls of
-// every linked module, so a process that has decoded more modules builds
-// such a program's image with more of them.
+// later decode.
+//
+// A program links the shared modules of its own closure, never everything
+// the process has decoded (`linkedShared`, Result.IRModules): the base
+// modules, the std modules its files import, and each module whose object
+// defines a name the program's modules (its own, the listed modules it
+// links, its instances) write, closed under import and bundle dependency.
+// A value of a type declared outside the closure cannot exist in the
+// program, since the code that makes a value is in a module that declares
+// its type or imports the module that does, so a call through an
+// interface selects no impl outside it. The walk that prunes an image
+// follows impls only in the linked modules, so a program's image is the
+// same bytes in every process, whatever it decoded before
+// (TestStdObjects_AProgramBuildsTheSameImageInEveryProcess).
 //
 // The listed section is decoded when a program first reaches a listed
 // module, with a linker over the shared one ([ir.NewLinkerOver]), so a

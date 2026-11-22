@@ -24,8 +24,8 @@ package irbuild
 // (restoreStdModule), in the same order, so the index it files is the one a
 // lowering would file. An index holds the IR of every module decoded when
 // it was made, and one made before a later decode is replaced
-// (stdlibIndex.staleObjects), so a program links every module whose IR a
-// module it links names.
+// (stdlibIndex.staleObjects); a program links the modules of its own
+// closure among them (stdlibIndex.linkedShared).
 //
 // The listed section is one lowering of every listed module
 // (stdbundlelisted.go), its modules objects too, decoded only when a
@@ -135,6 +135,8 @@ type stdObjects struct {
 	// linkage name: what a record's outcomes name.
 	linkedFuncs map[string]*ir.Func
 	linkedCells map[string]*ir.Symbol
+	// definedIn is the record whose object defines each of them.
+	definedIn map[string]*stdModuleRecord
 	// rename names a decoded position's file as this process's SourcePath,
 	// and badFile is a name it found that is no std file.
 	rename  ir.DecodeOption
@@ -281,6 +283,102 @@ func (o *stdObjects) decodedModules(mods map[string]*ir.Module, pkgOf map[string
 		}
 	}
 	return out, o.gen.Load()
+}
+
+// linkedShared is the shared std modules a program links, by namespace
+// key, in key order, taken from have (an index's irModules): the program's
+// closure, which depends on the program alone, never on what else the
+// process decoded. from is the program's modules (its own, the listed
+// modules it links, its std instances).
+//
+// The closure starts from the base modules every stdlib is built with, the
+// std modules the program's files import (imports, importedStdModules of
+// each), and each shared module whose object defines a linkage name from's
+// modules write, and adds, until nothing is added, every module each one
+// imports at any depth (std.StdLib.ModuleImports) and each one's
+// dependencies in the bundle (stdModuleRecord.deps). A module the closure
+// leaves out declares no type a value of the program can have: a value is
+// made by code the program runs, which is in from or in a module of the
+// closure, and that code's module declares its type or imports the module
+// that does; a host function's or an exported function's values have the
+// types its declaration names, which its module imports. So a call
+// through an interface selects no impl of a module outside it, and the
+// walk that prunes an image (vm.PruneImage) follows impls only in the
+// modules a program can reach, the same in every process. An index lowered
+// without a bundle has no table of contents, and its program links have
+// whole.
+func (x *stdlibIndex) linkedShared(have map[string]*ir.Module, imports []string, from ...[]*ir.Module) []*ir.Module {
+	pkgs := make([]string, 0, len(have))
+	if o := x.objects; o != nil && x.lib != nil {
+		in := map[string]bool{}
+		queue := append(std.BaseModules(), imports...)
+		queue = append(queue, o.definers(from)...)
+		for len(queue) > 0 {
+			name := queue[0]
+			queue = queue[1:]
+			if in[name] {
+				continue
+			}
+			in[name] = true
+			queue = append(queue, x.lib.ModuleImports(name)...)
+			if rec := o.byName[name]; rec != nil {
+				for _, d := range rec.deps {
+					queue = append(queue, o.recs[d].name)
+				}
+			}
+		}
+		for name := range in {
+			if pkg, ok := x.modulePkg[name]; ok && have[pkg] != nil {
+				pkgs = append(pkgs, pkg)
+			}
+		}
+	} else {
+		for pkg := range have {
+			pkgs = append(pkgs, pkg)
+		}
+	}
+	sort.Strings(pkgs)
+	out := make([]*ir.Module, len(pkgs))
+	for i, pkg := range pkgs {
+		out[i] = have[pkg]
+	}
+	return out
+}
+
+// programStdImports is the std modules p's files import, the listed std
+// modules declared with it among them (importedStdModules).
+func programStdImports(p *Program) []string {
+	var out []string
+	for _, m := range p.Modules {
+		out = append(out, importedStdModules(m.Nodes, strings.HasPrefix(m.Name, "std/"))...)
+	}
+	return out
+}
+
+// definers is the name of each shared module whose object defines a
+// linkage name one of mods' modules writes.
+func (o *stdObjects) definers(mods [][]*ir.Module) []string {
+	var links []string
+	for _, ms := range mods {
+		for _, m := range ms {
+			for _, s := range ir.ModuleSymbols(m) {
+				if s.Link() != "" {
+					links = append(links, s.Link())
+				}
+			}
+		}
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	seen := map[*stdModuleRecord]bool{}
+	var out []string
+	for _, link := range links {
+		if rec := o.definedIn[link]; rec != nil && !seen[rec] {
+			seen[rec] = true
+			out = append(out, rec.name)
+		}
+	}
+	return out
 }
 
 // generation is how many decodes have decoded a module (gen), 0 for none.
@@ -1225,6 +1323,7 @@ func readSharedSection(data []byte) (*stdObjects, error) {
 		mods:        map[*ir.Module]bool{},
 		linkedFuncs: map[string]*ir.Func{},
 		linkedCells: map[string]*ir.Symbol{},
+		definedIn:   map[string]*stdModuleRecord{},
 	}
 	objects.rename = ir.WithDecodedFileNames(stdSourceName(&objects.badFile))
 	n := r.count()
@@ -1303,11 +1402,13 @@ func (o *stdObjects) readBody(rec *stdModuleRecord) (resolve []func() error, err
 		for _, f := range m.Funcs() {
 			if s := f.Sym(); s != nil && s.Link() != "" {
 				o.linkedFuncs[s.Link()] = f
+				o.definedIn[s.Link()] = rec
 			}
 		}
 		for _, c := range m.Cells() {
 			if s := c.Sym(); s.Link() != "" {
 				o.linkedCells[s.Link()] = s
+				o.definedIn[s.Link()] = rec
 			}
 		}
 	}
