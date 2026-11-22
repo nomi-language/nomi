@@ -3144,14 +3144,6 @@ T dbg line 24: port(Some("3000")) = Ok(3000)
 T dbg line 25: port(Some("eighty")) = Err("bad port: eighty")
 T dbg line 26: port(None) = Ok(8080)
 T
-C pattern-matching.md:L667
-E 0
-N 0
-H e3596a59b53f5fb18454d031e21258aae34c324a6f493a27d3c55ca5488d3e90
-T dbg line 13: average(17, 4) = Some(4)
-T dbg line 14: average(17, 0) = None
-T dbg line 15: divisors(12) = [1, 2, 3, 4, 6, 12]
-T
 C pattern-matching.md:L69
 E 0
 N 0
@@ -3244,6 +3236,14 @@ T   [1, 2, 3, 4, 5]
 T   |> Iter.filter(&(&1 > 2))
 T   |> Iter.count()
 T   = 3
+T
+C runtime-failures.md:L135
+E 0
+N 0
+H e3596a59b53f5fb18454d031e21258aae34c324a6f493a27d3c55ca5488d3e90
+T dbg line 13: average(17, 4) = Some(4)
+T dbg line 14: average(17, 0) = None
+T dbg line 15: divisors(12) = [1, 2, 3, 4, 6, 12]
 T
 C scalars-and-strings.md:L114
 E 0

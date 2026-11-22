@@ -46,6 +46,10 @@ A stop is never caught inside the program. It ends the task it happens in.
 In `main` it ends the program with status 1, and in a spawned task it is
 the task's `Failed` outcome, which a supervisor may restart.
 
+Write `!` where you know a fact the types cannot see, such as a key that came
+from the map itself. Each place a program can stop is then written in its
+source.
+
 ## Limits
 
 Beyond those, a run stops when it:
@@ -124,19 +128,52 @@ These fail to compile, or answer with a value instead of stopping:
 - Nothing mutates. Bindings, structs and collections never change, so tasks
   share no mutable state.
 
-```nomi-run error
-fn per_seat(total: Int, seats: Int) -> Int
-    total / seats
+A check narrows a binding. After `if d == 0 then return ...`, `d` is a
+`NonZeroInt`. The compiler also follows ranges, so each `d` in `1..=n` is one
+too, and `Int.modulo(n, 26)` and `Int.clamp(n, 0..=9)` are `NonNegativeInt`s.
+
+```nomi-run
+fn average(total: Int, count: Int) -> Option<Int>
+    if count == 0 then return None
+    Some(total / count)
+end
+
+fn divisors(n: Int) -> List<Int>
+    1..=n
+    |> Iter.filter(fn d -> n % d == 0)
+    |> Iter.to_list()
 end
 
 fn main()
-    dbg per_seat(120, 4)
+    dbg average(17, 4)
+    dbg average(17, 0)
+    dbg divisors(12)
 end
 ```
 <!-- expect
-main.nomi:2:13: `/` divides by a NonZeroInt; `seats` is an Int
-main.nomi:2:13: help: check it first (`if seats == 0 then ...`) or take a NonZeroInt
+dbg line 13: average(17, 4) = Some(4)
+dbg line 14: average(17, 0) = None
+dbg line 15: divisors(12) = [1, 2, 3, 4, 6, 12]
 -->
+
+Without the check, `average` does not compile:
+
+```nomi-run error
+fn average(total: Int, count: Int) -> Int
+    total / count
+end
+
+fn main()
+    dbg average(17, 4)
+end
+```
+<!-- expect
+main.nomi:2:13: `/` divides by a NonZeroInt; `count` is an Int
+main.nomi:2:13: help: check it first (`if count == 0 then ...`) or take a NonZeroInt
+-->
+
+The compiler proves a divisor is not zero from the checks and ranges already
+in the code, with no solver and nothing to annotate.
 
 ## How that compares
 
