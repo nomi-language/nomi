@@ -57,13 +57,20 @@
 //
 // # The main module
 //
-// As Go reads a replace only in the main module, a `dir` applies only in
-// the module being built. There a dir entry is the module's directory, and
-// one with a module path also stands for that path wherever another module
-// requires it. In a dependency's nomi.toml, dir entries are not read: an
-// entry with `module` and `version` is taken from the proxy, and one with
-// only a dir is skipped, since it names a directory of the dependency's own
-// checkout (sqlkit's `../migrate`) that its module cache copy lacks.
+// A dir entry is read in the module being built and in each module loaded
+// from a directory (localModules), relative to the directory of the
+// nomi.toml that writes it: a module on disk has its siblings on disk, so
+// a project that names sqlkit by its directory takes sqlkit's `../migrate`
+// too. The module path a directory holds stands for that path wherever
+// another module requires it, as a replace does in Go. The main module's
+// entry for a path wins over a dependency's dir for it, and otherwise the
+// first directory the walk reaches for a path does; a directory reached
+// again is the module read before, so a cycle ends. In a downloaded
+// module's nomi.toml, dir entries are not read: an entry with `module` and
+// `version` is taken from the proxy, and one with only a dir is skipped,
+// since it names a directory of its author's checkout that the module
+// cache copy lacks. A module loaded from a directory has no nomi.lock
+// line (Dep.Local).
 //
 // A dependency's tool (`nomi tool sqlkit generate`) is a program rooted in
 // the dependency's directory, so `nomi tool` sets NOMI_MAIN_MODULE

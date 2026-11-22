@@ -1178,15 +1178,21 @@ kit = { module = "example.com/kit", version = "v1.2.0", dir = "../kit" }
   dependency's own `[module].name` is only the name `nomi add` gives it by
   default, so two dependencies with the same own name are both usable
   under different keys.
-- **`dir` is the main module's.** A `dir` applies only in the module being
-  built, the main module: the project of `nomi run`, `test`, `check` or
-  `build`. There the directory holds the module, and an entry with a
-  `module` path also stands for that module path wherever another module
-  needs it, as Go's `replace` does. When the module is someone else's
-  dependency, its `dir` entries are not read: an entry with `module` and
-  `version` is taken from the proxy, and an entry with only a `dir` is
-  skipped. A `dir` entry needs no `module`; one without it takes the
-  module path from the directory's `[module].path`, if any.
+- **`dir` is read where the directory is.** A `dir` applies in the module
+  being built, the main module (the project of `nomi run`, `test`,
+  `check` or `build`), and in every module loaded from a directory. There
+  the directory, relative to that module's own `nomi.toml`, holds the
+  module, and the module path it holds stands for that path wherever
+  another module needs it, as Go's `replace` does. So a project with only
+  `sqlkit = { dir = "../nomi/lib/sql/sqlkit" }` also takes `migrate`,
+  `postgres` and `sqlite` from the directories sqlkit's own `nomi.toml`
+  names. The main module's own entry for a module path wins over a
+  dependency's `dir` for it, whether that entry is a `dir` or a version.
+  A module downloaded from the proxy is in the module cache, away from
+  its author's disk, so its `dir` entries are not read: an entry with
+  `module` and `version` is taken from the proxy, and an entry with only
+  a `dir` is skipped. A `dir` entry needs no `module`; one without it
+  takes the module path from the directory's `[module].path`, if any.
 - **Which versions.** For each module path the build reaches, the version
   is the highest any reached module's `[dependencies]` asks for, and in a
   plain `run`, `test`, `check` or `build` at least the version `nomi.lock`
