@@ -35,8 +35,10 @@ var knownTypeOpGaps = []typeOpGap{
 	{
 		name: "a refinement read by its parent's Parse",
 		kind: "wrong output",
-		fix: "a refinement has its parent's impls, so a field of one is read by the parent's `parse` and its predicate is never " +
-			"checked: `Port` (`p >= 1`) reads \"0\"; read_fields checks the predicate, or the checker refuses the field (a decision for the owner)",
+		fix: "a refinement has its parent's impls, so every function of one that returns `self` (Parse.parse, FromJson.from_json, " +
+			"FromSql.from_sql, Summable.empty_sum, Discrete.next, a generic function's T.parse) makes a value of the parent that the checker " +
+			"types at the refinement, and its rule is never checked: `Port` (`p >= 1`) reads \"0\"; either the rule applies where such a value " +
+			"is made, or such a function answers the parent's type (a language decision for the owner; docs/feature-status.md)",
 		cells:  regexp.MustCompile(`^(refinement|refinement of two parents|intersection of subtypes|string refinement|string refinement walked) × parse fields$`),
 		detail: regexp.MustCompile(`assert`),
 		src: "import\n    std::assertions.AssertionFailure\n    std::parse\nend\n\nsubtype Port Int when fn p -> p >= 1\n\n" +
