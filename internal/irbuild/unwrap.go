@@ -6,7 +6,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// A postfix `!`, `expr!`: the expression, whose value is a Result or a
+// A postfix `!`, `expr!`: the expression, whose value is a Result or an
 // Option, then a test of its tag. The success edge projects the Ok's or the
 // Some's payload, which is the `!`'s value; the success path costs the test
 // and nothing more. The failure edge traps (rt's unwrap.go has the texts),

@@ -10,7 +10,7 @@ import (
 // an interface that makes a value of its type, at a refinement, is one of its
 // own, with a linkage name of its own: `Json.decode_as<NonNegativeInt>` is
 // not `Json.decode_as<Int>`, though the two have one kind. An instance
-// whose parameter has no such bound is its base's: `Option.is_some` over a
+// whose parameter has no such bound is its base's: `Option.is_some` over an
 // `Option<NonNegativeInt>` is the one over `Option<Int>`.
 func TestRefinementInstance_AReadOfARefinementIsAnInstanceOfItsOwn(t *testing.T) {
 	if testing.Short() {

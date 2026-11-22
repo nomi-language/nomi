@@ -204,7 +204,7 @@ func (bl *irScalarBuilder) seqView(at ast.Node, src ir.Temp, sk, elem kind) (ir.
 // concrete value. A source whose element is not elem but becomes it (`it:
 // Iter<Shape> = [circle]` for `enum Shape { embeds Circle }`) is viewed at
 // its own element, and each element converted as it is read
-// (rebuildAdapter: an embedded value widened, an Option<Circle> rebuilt as a
+// (rebuildAdapter: an embedded value widened, an Option<Circle> rebuilt as an
 // Option<Shape>, a List<Int> viewed as an Iter<Int>, a value that enters an
 // interface boxed boxed). A domain's own part is only the view over it
 // (viewOwn), so no domain decides what enters an interface.

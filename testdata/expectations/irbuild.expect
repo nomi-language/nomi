@@ -3247,7 +3247,7 @@ T       find(2)
 T     actual: None
 T test result: FAILED. 3 passed, 5 failed
 T
-C internal/irbuild/testdata/assertable_subject.nomi@c45ec9e35e0f3199
+C internal/irbuild/testdata/assertable_subject.nomi@496f32e7a17fa905
 E 1
 N 0
 H a16c28275f375a445e3d88dcc068dc75eb60c3f5e2f85b9dd94f95dc06f65551
@@ -6264,7 +6264,7 @@ T     assert [a, b] = ["one"]
 T     actual: ["one"]
 T test result: FAILED. 3 passed, 4 failed
 T
-C internal/irbuild/testdata/pattern_if.nomi@b590ebbe01451037
+C internal/irbuild/testdata/pattern_if.nomi@dfd4239b9f6a1fe2
 E 0
 N 0
 H c4e679b2f7ee5dc769032e6f42dc46513eb0fefa736e6067def11388ad996b5a
@@ -6888,7 +6888,7 @@ H f3c035e5741076909849deee3825ecc55e569d7408785094872ff64d4c2cf7a1
 T A12
 T written<5>
 T
-C internal/irbuild/testdata/sibimpl/main.nomi@cd3debfce6bdb435
+C internal/irbuild/testdata/sibimpl/main.nomi@5a723e6d14c85d5e
 E 0
 N 0
 H 25903ab3ef35f25a8d4c9fcc93106fce5d0455cbd3e22ce2a90606e9d2c1ed15

@@ -556,7 +556,7 @@ take a [`Matcher`](/reference/matcher/) for the text to look for: a plain
 `String` or a `Regex`. `String.find` returns the first match and
 `String.find_all` every one. `String.captures` returns the text each group in
 parentheses matched, shaped by the literal's type: `date` below is a
-`Regex<(String, String, String)>`, a group a match can skip is a
+`Regex<(String, String, String)>`, a group a match can skip is an
 `Option<String>`, and named groups (`(?P<year>\d{4})`) make a struct. With a
 `Regex`, `String.replace` reads `$1`, `$2` in the replacement as the groups'
 text (`$$` is a literal `$`):

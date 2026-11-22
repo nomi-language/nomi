@@ -199,7 +199,7 @@ func assertExit(fr *frame, f *rt.AssertionFailure) error {
 
 // judge decides one assertion over its subject: nil means it held.
 //
-// WHICH JUDGEMENT IS READ OFF THE VALUE: a
+// WHICH JUDGEMENT IS READ OFF THE VALUE: an
 // `Option`/`Result` record is a shape subject, a subject carrying an answer is
 // an `Assertable`, and a Bool is a Bool. The rules and the words are
 // `rt.AssertionSite`'s (`JudgeBool`, `ShapeFailure`, `JudgeAssertable`), and

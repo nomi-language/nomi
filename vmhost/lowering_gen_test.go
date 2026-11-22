@@ -1952,7 +1952,7 @@ func (g *gen) leaveBlock() string {
 }
 
 // holdBlock writes a block over values a container or a variant holds:
-// a variant whose payload has one value (Unit, a marker), a Range in a
+// a variant whose payload has one value (Unit, a marker), a Range in an
 // Option, a map of Iters, ChannelClosed inspected, a record hashed,
 // `Equatable.equal` over tuples through a bound, and a partial that leaves
 // a defaulted slot open, passed through a generic call.

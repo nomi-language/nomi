@@ -500,7 +500,7 @@ exponent and the counts of `String.repeat` and `Iter.take` are
 compile.
 
 A refinement can take type parameters. The prelude's `NonEmptyList<T>` is a
-List with at least one element, so its first element is a `T`, not a
+List with at least one element, so its first element is a `T`, not an
 `Option<T>`:
 
 ```nomi-run

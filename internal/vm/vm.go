@@ -199,7 +199,7 @@ type hostFn func(m *Machine, pos ir.Pos, args []any) (any, error)
 // that declares it, as an import names it after `std::` (`tasks` for
 // `Task.spawn`), since its key does not always start with it.
 //
-// defaults marks one that answers the payload of its first operand, a
+// defaults marks one that answers the payload of its first operand, an
 // Option's Some or a Result's Ok, and otherwise its second operand: an Option
 // or a Result fused in registers (optionfuse.go) takes it as one of the
 // uses that take it apart, and the call compiles to opDefaultM.

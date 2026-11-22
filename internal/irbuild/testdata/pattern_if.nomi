@@ -23,7 +23,7 @@ end
 /// NO else arm. The then-arm runs on a hit and NOT on a miss, and control
 /// continues past the `if` either way — the "after" line is what says so. The
 /// value is Unit either way, which the `== Unit` is for: an `if` with no
-/// else whose then-arm is Unit is Unit (one whose then-arm has a value is a
+/// else whose then-arm is Unit is Unit (one whose then-arm has a value is an
 /// Option, elseless_if.nomi), so the assertion is that the MISS produces Unit
 /// too.
 fn side_effect(m: Option<Int>) -> Bool

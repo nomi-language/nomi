@@ -212,7 +212,7 @@ func irSeqPayload(d *typeDef, k kind, outer []*typeDef) bool {
 	return !declared(e) && irRetainedValueKind(e)
 }
 
-// irPreludeVariantField is a user enum's struct-shaped variant field that is a
+// irPreludeVariantField is a user enum's struct-shaped variant field that is an
 // Option or Result (`List {filter: Option<Status>}`) over scalar leaves, lists,
 // Unit and user enums without embedded variants: the field a struct admits
 // (irUserStructFieldKind). A user enum payload is decided co-inductively with

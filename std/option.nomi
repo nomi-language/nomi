@@ -25,10 +25,10 @@ end
 //# end
 //# ```
 //#
-//# The functions here cover the common cases without a `case`. Test a
+//# The functions here cover the common cases without a `case`. Test an
 //# `Option` with `is_some` and `is_none`. Change the value with `map`,
 //# `flat_map` and `filter`. Take the value out with `with_default`. Fall
-//# back to another `Option` with `otherwise` and `or_else`. Unnest a
+//# back to another `Option` with `otherwise` and `or_else`. Unnest an
 //# `Option<Option<T>>` with `flatten`. Turn it into a `Result` with
 //# `to_result`. `collect` and `values` work over many options at once.
 //#

@@ -3,7 +3,7 @@ package analysis
 import "github.com/nomi-language/nomi/internal/ast"
 
 // Conversion is a value whose type converts to the expected one below its
-// top (FileAnalysis.Conversions): an `Option<List<Int>>` where a
+// top (FileAnalysis.Conversions): an `Option<List<Int>>` where an
 // `Option<Display>` is expected, a `Box<Circle>` where a `Box<Shape>` is,
 // a `() -> Int` where a `() -> Display` is (spec §5 *Covariant
 // conversion*). The IR builder relabels the value where Cost says it
@@ -46,7 +46,7 @@ const (
 	ConversionRebuilds
 	// ConversionPerInstance is a value whose cost its generic body's
 	// instances decide: a part of a type parameter's type enters an
-	// interface, free for an instance at Int and a rebuild for one at a
+	// interface, free for an instance at Int and a rebuild for one at an
 	// Option. The IR builder decides each instance from its kinds.
 	ConversionPerInstance
 )

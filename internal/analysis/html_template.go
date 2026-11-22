@@ -340,9 +340,9 @@ func (c *checker) checkHtmlLiteral(n *ast.TaggedString, expansion ast.Node) Type
 // itself (`ToHtml`), else `slot_text_display`, which escapes any `Display`
 // value as text; a value that is neither keeps `slot_text`, whose argument
 // check reports it. In a context that writes a `Display` value's text (a
-// quoted attribute value, `<title>`'s text, a URL after its start), a
+// quoted attribute value, `<title>`'s text, a URL after its start), an
 // `Option` moves to the context's `_option` function, which writes its value
-// or nothing, so an `Option`'s `Some(...)` is never written; an `Option` of a
+// or nothing, so an `Option`'s `Some(...)` is never written; an `Option` of an
 // `Option` is an error there. The value's type is kept for the slot's call,
 // which does not check it again.
 func (c *checker) chooseHtmlTextSlots(expansion ast.Node) {

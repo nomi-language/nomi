@@ -65,7 +65,7 @@
 //#
 //# There is no first-element fallback, so a reduction never fails at run time
 //# for an empty source. For the least or greatest element, which an empty
-//# source does not have, use `Iter.min` and `Iter.max`: each returns a
+//# source does not have, use `Iter.min` and `Iter.max`: each returns an
 //# `Option`, `None` when the source is empty.
 //#
 //# `Iter.scan`, `Iter.map_reduce` and `Iter.try_reduce` take their starting

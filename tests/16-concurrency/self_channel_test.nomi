@@ -1,5 +1,5 @@
 // A type may carry a channel of itself: a message that brings its own reply
-// channel, at the top of a payload or a field, inside a tuple, or in a
+// channel, at the top of a payload or a field, inside a tuple, or in an
 // Option.
 import
     std::channels.{Channel, Receiver, Sender}

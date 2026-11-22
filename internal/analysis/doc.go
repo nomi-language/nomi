@@ -705,7 +705,7 @@
 // of type `Iter<T>` is a sequence already and has none. The IR builder
 // builds each view from its record (internal/irbuild, iterview.go).
 //
-// An expression whose type converts to the expected one below its top (a
+// An expression whose type converts to the expected one below its top (an
 // `Option<List<Int>>` where an `Option<Display>` is expected, a `Box<Circle>`
 // where a `Box<Shape>` is; spec §5 *Covariant conversion*) has a record
 // of the conversion (conversions.go, Conversions), made in the same pass:
@@ -826,7 +826,7 @@
 // whose branches do not join. The error names the type and carries a
 // parser.Fix, the language server's quick fix: where a statement drops the
 // value (checker.statementIf, or a Unit position) it writes `_ = ` before
-// the value, in block form when the `if` is one line; otherwise, for a
+// the value, in block form when the `if` is one line; otherwise, for an
 // Option branch, it adds `else None`, after the last branch of a one-line
 // `if` and as an `else` branch before a block's `end`. Any other branch
 // gets help to add an `else` and no fix.

@@ -334,7 +334,7 @@ type releaseBody struct {
 	// and the branches of an `if`, `case` or block that ends one.
 	tails map[*ast.Block]bool
 	// propagates says a `?` can leave the body, so a commit is written
-	// `Writer.close(w)?`; in a body whose result is neither a Result nor a
+	// `Writer.close(w)?`; in a body whose result is neither a Result nor an
 	// Option it is written with `!`.
 	propagates bool
 	// dropped holds the blocks whose value nothing takes: a statement's,

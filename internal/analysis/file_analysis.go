@@ -453,7 +453,7 @@ type FileBodies struct {
 	// view from this record. Nil until the first record.
 	IterViews map[ast.Node]*IterView
 	// Conversions maps each expression checked against a type that is no
-	// interface, whose own type converts to it below the top (a
+	// interface, whose own type converts to it below the top (an
 	// `Option<List<Int>>` where an `Option<Display>` is expected), to the
 	// conversion: the two types and each part that enters an interface,
 	// with its impl (conversions.go). The IR builder boxes each such part

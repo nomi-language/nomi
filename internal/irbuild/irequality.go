@@ -358,7 +358,7 @@ func irGenUnit(g, og *gen) int {
 // bareVariantOwnKind is the kind of a payload-free prelude variant written
 // with no expected type, `None == None` or `Option.equal(None, None)`: the
 // type the checker records for it (valueKind), whose type arguments
-// inference solved (`if c { None } else { Some(2.5) }` makes this None a
+// inference solved (`if c { None } else { Some(2.5) }` makes this None an
 // Option<Float>) or closed (analysis's closed_vars.go). ok is false where n
 // is no such variant; one whose record names no kind answers kindInvalid,
 // which its caller declines.

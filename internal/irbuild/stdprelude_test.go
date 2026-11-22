@@ -12,7 +12,7 @@ import (
 //
 // The hazard is a plain map assignment on a key that does not distinguish its
 // members, the same shape TestStdlibIndexKeysCarryTheirReceiver guards in the
-// stdlib index. Here the consequence would be worse than lost coverage: a
+// stdlib index. Here the consequence would be worse than lost coverage: an
 // `Option<String>` def answering for `Option<Int>` is a wrong PAYLOAD TYPE.
 //
 // Three instantiations, one per neutral shape, asserted DISTINCT by pointer and

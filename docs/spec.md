@@ -1539,7 +1539,7 @@ argument (`Some({.., ...})` included) or in a patch passed to another
 function, it is `` a bare `..` has no value to update here ``.
 
 A `..` must stand for a value of its literal's kind: `{.., f: v}` at a list
-field is `` struct spread `..` requires a struct, got List<Int> ``. A
+field is `` struct spread `..` requires a struct, got List<Int> ``. An
 `Option` field has no `..` form, since it may hold no value; it takes a whole
 value: `{..p, a: {.., city: "x"}}` with `a: Option<A>` is
 `` struct spread `..` requires a struct, got Option<A> ``. A field of interface type takes values only:
@@ -3457,7 +3457,7 @@ checked: a name whose type is wholly unresolved is an error. With
 ``binding 'box' type is not locally determined: it has unsolved type parameter(s) — give the call a type argument (`f<T>(…)`) or annotate the matched value (`v: T = …`)``;
 `(box, _) = read<Visit>()` is determined. `(a, b) = (None, 1)` is the same
 error unless a later use of `a` fixes its type. In a `case` arm or an
-`if Pattern = value`, a name whose type only contains an unknown part, as a
+`if Pattern = value`, a name whose type only contains an unknown part, as an
 `Option` that can only be `None`, is accepted.
 
 #### Type arguments from the arguments
@@ -3654,7 +3654,7 @@ No value converts to another type implicitly. `Int`, `Float` and `Decimal`
 are three types, and arithmetic needs one: `x + y` with an `Int` and a
 `Float` is the error `` `+` needs two values of one type, and these are Int
 and Float ``. Conversions are
-functions: `Int.to_float(x)` is total, and `Float.to_int(y)` is a
+functions: `Int.to_float(x)` is total, and `Float.to_int(y)` is an
 `Option<Int>` that truncates toward zero and is `None` for NaN and the
 infinities ([std::int](/reference/int/), [std::float](/reference/float/)).
 
@@ -6920,7 +6920,7 @@ component by component:
 
 - `_` and a name match everything.
 - An enum is covered when every variant is, and a variant when the arms naming
-  it cover its payload. `Some(Ok(_))`, `Some(Err(_))` and `None` cover a
+  it cover its payload. `Some(Ok(_))`, `Some(Err(_))` and `None` cover an
   `Option<Result<T, E>>`.
 - A tuple, struct or distinct value is covered when its components are, taken
   together. A struct pattern that only binds fields covers the struct.
@@ -7157,7 +7157,7 @@ each checked at the `?`:
    and has the same error.
 2. **The kinds agree.** A `?` on a `Result` needs a `Result` boundary, and one
    on an `Option` an `Option` boundary: `` `?` on an Option cannot propagate out of a
-   function returning Result<Int, String>: the enclosing function must return a
+   function returning Result<Int, String>: the enclosing function must return an
    Option ``. In a lambda this is the lambda's result.
 3. **The error type fits the boundary's, or converts to it.** For a `?` on a
    `Result<T, E>` in a function declared `Result<_, F>`, in this order:
@@ -7254,7 +7254,7 @@ outcome =
 ```
 
 - `?` sites with different error types in one boundary are the error ``
-  inconsistent error types in `?` expressions: String vs Int ``. A `?` on a
+  inconsistent error types in `?` expressions: String vs Int ``. A `?` on an
   `Option` contributes no error type.
 - When no `?` fixes the error type, it stays open, as `Ok(1)`'s does (§5).
 - Rules 1 and 2 apply to the result the body produces: `` `?` cannot
@@ -7321,7 +7321,7 @@ end
 ### Traps, `Option` and `Result`
 
 An operation that cannot always give the result asked for returns an `Option`
-or `Result`, or takes a type that rules the failure out. std returns a
+or `Result`, or takes a type that rules the failure out. std returns an
 `Option` or `Result` when the outcome depends on data the caller does not
 control (`Map.get`, `String.to_int`, I/O). Where the caller can check an
 operand first, the parameter's type requires the check: `/` and `%` take a
@@ -9084,7 +9084,7 @@ A fold or loop takes its starting value before the callback:
   `add_until_zero` uses `break`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.reduce(xs, <start>, add_until_zero)`
   ```
 
-  Inside a callback the help is ``to decide in this callback instead, return a
+  Inside a callback the help is ``to decide in this callback instead, return an
   `Option` or an enum from `keep` and write `continue` here``.
 - A `break` or `continue` in a lambda or capture that is not itself an
   iteration callback, in a nested `fn`, or directly in a `concurrent` block is

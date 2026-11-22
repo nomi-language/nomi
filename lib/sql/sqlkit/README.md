@@ -253,7 +253,7 @@ A view's column is the column it reads: a `NOT NULL` column a view reads
 through inner joins is not an `Option`, and one an outer join in the view may
 leave out is. SQLite's plan names the tables inside a view, a subquery or a
 CTE by the aliases written there, not by the query's own, so on SQLite an
-outer join inside one, or of one, makes every column of the query a
+outer join inside one, or of one, makes every column of the query an
 `Option`; `AS "n!"` says otherwise.
 
 ### What is checked

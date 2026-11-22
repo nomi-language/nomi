@@ -38,7 +38,7 @@ func TestJudgeAssertableIsPinned(t *testing.T) {
 		answer *AssertableDetails
 		want   *AssertionFailure
 	}{{
-		// `assert` holds on no answer. The polarity is the opposite of a
+		// `assert` holds on no answer. The polarity is the opposite of an
 		// `Option` subject's, where `assert` needs `Some` — inverting it is
 		// invisible to any comparison of passing runs, which is every
 		// comparison this repository's corpus can make.

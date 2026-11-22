@@ -7,7 +7,7 @@ import (
 	"github.com/nomi-language/nomi/internal/format"
 )
 
-// A postfix `!`, `expr!`: expr's type must be a `Result<T, E>` or a
+// A postfix `!`, `expr!`: expr's type must be a `Result<T, E>` or an
 // `Option<T>`, and the `!`'s type is T. An Err or a None traps at run time
 // (internal/irbuild's unwrap.go).
 //

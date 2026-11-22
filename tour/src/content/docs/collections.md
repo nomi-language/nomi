@@ -125,7 +125,7 @@ this.
 
 A function that needs at least one element takes a
 [`NonEmptyList`](/structs-enums-distinct/#refinements), whose
-`NonEmptyList.first` and `NonEmptyList.max` return the element rather than a
+`NonEmptyList.first` and `NonEmptyList.max` return the element rather than an
 `Option`; `NonEmptyVector`, `NonEmptyMap` and `NonEmptySet` do the same for
 the other collections. `List.first` on a NonEmptyList is still an `Option`,
 and the editor hints `NonEmptyList.first` there.
@@ -165,7 +165,7 @@ items up by index or add them at the end. Use a list when you add items at the
 front.
 
 Indexes start at 0.
-[`Vector.get`](/reference/vectors/#vectorget) returns a
+[`Vector.get`](/reference/vectors/#vectorget) returns an
 [`Option`](/reference/option/): `Some(item)` when the index is inside the
 vector, `None` when it is not. Use it when the index comes from data.
 `Vector.get(names, 1)!`, with a

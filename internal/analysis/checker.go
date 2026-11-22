@@ -3501,7 +3501,7 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 // boundary whose result type is not written down anywhere.
 //
 // Flavour is the operand's prelude enum name — a member of
-// TryOperandTypeNames — and Err is the `Result`'s error type, nil for a
+// TryOperandTypeNames — and Err is the `Result`'s error type, nil for an
 // `Option`. Line/Col locate the site so a diagnostic lands on it rather than on
 // the block.
 //
@@ -16302,7 +16302,7 @@ func (c *checker) checkSpreadLitExpecting(n *ast.ListLit, shape spreadShape, ele
 
 // spreadElemType is the element type of a spread of type ty in a list,
 // vector or set literal: T when ty is a `List<T>`, a `Vector<T>`, a
-// `Set<T>`, std's `Iter<T>` or any other type that is an Iter of T (a
+// `Set<T>`, std's `Iter<T>` or any other type that is an Iter of T (an
 // Option, a Range, a Map's pairs, a String's graphemes, a type with an `impl
 // Iter`). It is false for a type that is no Iter and for an open type
 // variable.

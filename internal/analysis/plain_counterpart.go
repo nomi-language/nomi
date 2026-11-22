@@ -8,7 +8,7 @@ import (
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
-// PlainCounterpart is a call `Owner.name(value, ...)` whose result is a
+// PlainCounterpart is a call `Owner.name(value, ...)` whose result is an
 // Option while value's type is a refinement whose own function of that name
 // and arity answers the payload itself: `List.first(names)` with `names` a
 // NonEmptyList, whose `NonEmptyList.first(names)` is the element. The

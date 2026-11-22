@@ -3,7 +3,7 @@
 // rows when it does not.
 //
 // The rule is the runtime's assertSubject and not a generalisation of it. `failure`
-// answers `Option<AssertionDetails>`, and the polarity is the OPPOSITE of a
+// answers `Option<AssertionDetails>`, and the polarity is the OPPOSITE of an
 // `Option` SUBJECT's: `assert` holds on `None` and fails on `Some`, `refute` is
 // the mirror, and either way the assertion's VALUE is the original subject.
 // That inversion is the whole reason the discrimination is

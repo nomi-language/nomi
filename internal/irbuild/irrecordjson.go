@@ -180,7 +180,7 @@ func (bl *irScalarBuilder) recordToJsonOf(t *ast.Call, subj ir.Temp, sk kind, st
 
 	pos := bl.g.irNodePos(t)
 	// Each field's JSON in the record's order: a Json, or for an optional
-	// field (one whose key may be left out) its `to_json_field`, a
+	// field (one whose key may be left out) its `to_json_field`, an
 	// Option<Json> of kind mk.
 	type entry struct {
 		name     string

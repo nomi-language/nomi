@@ -155,7 +155,7 @@ func (bl *irScalarBuilder) lowerComparisonOperand(n ast.Node) (ir.Temp, kind, bo
 
 // embedsWidenedOperand says which operand of an equality is lowered at the
 // other's type, when the checker typed the two apart only by an embedded
-// value inside a generic type: `Some(circle) == Some(Shape.Dot)` compares a
+// value inside a generic type: `Some(circle) == Some(Shape.Dot)` compares an
 // Option<Circle> with an Option<Shape>. The operand whose type is assignable to
 // the other's (TypeAssignable) is the narrower, and it is lowered at the
 // wider type, so its embedded values widen where they sit, as they do where

@@ -198,7 +198,7 @@ binds the text it carries, and `when` adds a condition to an arm.
 It also has to cover every possibility. This one forgets `Cash`, so Nomi
 won't run the program and says what is missing. Add the arm and it runs.
 
-There is no null. A lookup that can miss gives back a
+There is no null. A lookup that can miss gives back an
 [`Option`](/pattern-matching/#optiont-and-resultt-e), and a call that can
 fail gives back a [`Result`](/pattern-matching/#optiont-and-resultt-e),
 so both outcomes are cases you have to cover.
