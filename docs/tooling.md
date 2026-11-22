@@ -791,30 +791,62 @@ A std name is a std module as an import writes it (`std::fs`, `std::net`), or `s
 
 The lists name a program's effects. An effect acts on, or reads from, something outside the program: files, the network, processes, output and input, the clock, entropy, the environment and the arguments, tasks, a nested program, and a function a Go program that embeds Nomi supplies. An effect also makes state that later calls act through: a channel, a Reader or Writer over memory, a sandbox or a fake, a cookie jar, a supervisor, a WebAssembly instance. A signature or a seal draws a nonce and is one. Two kinds of call are not named. A pure function computes its answer from its operands alone: formatting a time, a seeded generator, parsing. A call that acts only through a value it is given is named where that value was made: getting a handle is the call (opening a file, dialing, listening, making an HTTP client, starting a process, the standard streams, making a channel), and using it is not, so a function handed an open file and writing to it, handed a channel and sending on it, or handed a `Client` and fetching through it, has no effect a list names. `Client.new` and `http.default_client` are `std::http`, and so is every module function that sends with the default client (`http.get`, `http.fetch`), since it gets that client itself. A call through an interface value is a use too when it reaches a std implementation of a type only std code makes: what any std implementation of the type does is named at the call into std that makes the value, such as `storage.local` or `mail.smtp`, so a function handed a `Store` and putting through it has no effect a list names, and a program that makes no `std::storage::testing` store is not charged for one. A call that reaches an implementation outside std is named in that implementation's file, as any call there is. Reading the program's own embedded files (`Files.read`) acts through the tree an `embed` declaration holds, and a declaration is no call, so no list names it. What a call costs is not an effect, and neither is an exit status, a trap or a failed assertion. `dbg` prints, and is an effect: the editor and `nomi effects --tree` show it as `dbg`. No list needs an entry for it, since `nomi build` refuses a program that holds one, so a module whose entry is `[]` may hold a `dbg` while you work on it. A boot that takes a `Startup` reads the environment and the arguments, and is `std::startup`, reported at the boot.
 
-These std functions cross into Go and have effects a list names, by the module that declares them:
+A call to one of these public std functions has the effect its row names, the name a list must hold for it: the function obtains access to something outside the program, or makes state that later calls act through. A function that acts only through a handle it is passed, such as `Dir.write_text` or `Writer.print`, is not in the table, though the editor draws a call to it bold, since bold marks a call that is not provably pure ([The language server](#the-language-server)). The standard library reference marks the same functions "Has effects": the table and the marks come from one analysis of std.
 
 | Module | Functions with effects |
 |---|---|
-| `std::calendar` | `local_zone_raw` |
-| `std::channels` | `after`, `buffered`, `receive_within`, `unbuffered` |
-| `std::compiler` | `check`, `check_project`, `hover`, `run`, `run_file` |
-| `std::context` | `deadline_remaining`, `with_timeout` |
-| `std::fs` | `here`, `new_sandbox` |
-| `std::http` | `answer_content`, `certificate_load`, `default_client`, `dial_with`, `listen`, `listen_tls`, `lookup`, `net_listen_with`, `new_client`, `new_jar`, `new_tracer`, `pipe`, `seal`, `test_certificate`, `tls_config`, `tls_dial`, `tls_listen`, `ws_connect`, `ws_pipe` |
-| `std::instant` | `now` |
-| `std::io` | `eprint`, `ewrite`, `from_bytes`, `from_chunks`, `from_fn`, `from_text`, `from_text_chunks`, `inspect`, `memory_writer`, `print`, `read_line`, `standard_error`, `standard_input`, `standard_output`, `write`, `writer_from_fn` |
-| `std::locale` | `locale_load_raw`, `locale_loaded_raw` |
-| `std::passwords` | `bcrypt_hash` |
-| `std::phrase::format` | `load_raw`, `noun_raw` |
-| `std::process` | `new_fake`, `start` |
-| `std::random` | `os_state`, `secure_bytes` |
-| `std::signatures` | `generate_ed25519`, `generate_p256`, `generate_rsa`, `sign` |
-| `std::supervisors` | `flush_bounded`, `new_exact`, `spawn`, `spawn_all` |
-| `std::tasks` | `spawn`, `spawn_all` |
-| `std::timer` | `sleep` |
-| `std::wasm` | `instantiate` |
+| `std::calendar` | `DateTime.local_zone`, `DateTime.now_in`, `DateTime.now_local`, `NaiveDateTime.utc_now` |
+| `std::channels` | `Arm.after`, `Channel.buffered`, `Channel.unbuffered`, `Receiver.receive_within` |
+| `std::compiler` | `compiler.check`, `compiler.check_project`, `compiler.hover`, `compiler.run`, `compiler.run_file` |
+| `std::context` | `Context.deadline_remaining`, `Context.with_timeout` |
+| `std::fs` | `fs.chunks`, `fs.copy`, `fs.create`, `fs.create_dir`, `fs.create_symlink`, `fs.current_dir`, `fs.exists`, `fs.glob`, `fs.lines`, `fs.link_metadata`, `fs.list`, `fs.make_temp_dir`, `fs.metadata`, `fs.open`, `fs.open_dir`, `fs.open_file`, `fs.read`, `fs.read_link`, `fs.read_text`, `fs.remove`, `fs.remove_all`, `fs.remove_all_quietly`, `fs.rename`, `fs.set_mode`, `fs.sync_dir`, `fs.temp_dir`, `fs.walk`, `fs.within`, `fs.write`, `fs.write_text` |
+| `std::fs::testing` | `testing.conformance`, `testing.dir`, `testing.run` |
+| `std::http` | `Body.reader`, `Client.new`, `Client.stream`, `Client.with_tls`, `CookieJar.new`, `FormFile.open`, `Request.dump`, `Request.dump_outgoing`, `Request.limit_body`, `Request.parts`, `Response.content`, `Response.dump`, `ReverseProxy.to`, `Tracer.new`, `http.default_client`, `http.fetch`, `http.file_server`, `http.file_server_embedded`, `http.get`, `http.head`, `http.limit_body`, `http.listen`, `http.log_requests`, `http.post`, `http.post_form`, `http.request_id`, `http.reverse_proxy`, `http.serve`, `http.serve_embedded`, `http.serve_file`, `http.serve_here`, `http.stream`, `http.timeout` |
+| `std::http::testing` | `testing.chunks`, `testing.decompressed`, `testing.open_websocket`, `testing.with_server` |
+| `std::instant` | `Instant.now` |
+| `std::io` | `Reader.from_bytes`, `Reader.from_chunks`, `Reader.from_fn`, `Reader.from_text`, `Reader.from_text_chunks`, `Writer.collect`, `Writer.from_fn`, `io.eprint`, `io.ewrite`, `io.inspect`, `io.lines`, `io.print`, `io.read_line`, `io.write` |
+| `std::jobs` | `Worker.new`, `Worker.start`, `jobs.enqueue`, `jobs.run_one`, `jobs.wake` |
+| `std::jobs::testing` | `Inline.claim`, `Inline.insert`, `Inline.new`, `Inline.prune`, `Inline.record_tick`, `Inline.release`, `Inline.renew`, `Inline.rescue`, `Inline.settle`, `testing.conformance`, `testing.rules`, `testing.run_queued` |
+| `std::jwt` | `jwt.sign`, `jwt.sign_as`, `jwt.verify`, `jwt.verify_as` |
+| `std::locale` | `Locale.load`, `Locale.loaded` |
+| `std::log` | `Logger.json`, `Logger.text`, `log.debug`, `log.error`, `log.info`, `log.log`, `log.warn` |
+| `std::log::testing` | `testing.run` |
+| `std::mail` | `Smtp.send`, `mail.deliver`, `mail.render`, `mail.smtp` |
+| `std::mail::testing` | `Memory.new`, `Memory.send`, `testing.with_smtp_server` |
+| `std::net` | `net.dial`, `net.listen`, `net.lookup_address`, `net.lookup_cname`, `net.lookup_host`, `net.lookup_ip`, `net.lookup_mx`, `net.lookup_ns`, `net.lookup_port`, `net.lookup_srv`, `net.lookup_txt`, `net.pipe`, `net.serve` |
+| `std::passwords` | `Argon2id.hash`, `Bcrypt.hash`, `Pbkdf2.hash`, `Scrypt.hash`, `passwords.hash`, `passwords.needs_rehash`, `passwords.verify` |
+| `std::phrase` | `Catalog.load`, `Noun.localize` |
+| `std::process` | `process.output`, `process.run`, `process.spawn` |
+| `std::process::testing` | `testing.run` |
+| `std::random` | `Seed.from_os`, `random.secure_bytes` |
+| `std::sessions` | `Session.new`, `Session.set`, `sessions.with_session`, `sessions.write` |
+| `std::signatures` | `PrivateKey.generate_ecdsa_p256`, `PrivateKey.generate_ed25519`, `PrivateKey.generate_rsa`, `signatures.sign`, `signatures.sign_with` |
+| `std::sql::testing` | `Fake.new`, `testing.conformance`, `testing.conformance_answer`, `testing.rules` |
+| `std::storage` | `storage.handler`, `storage.local`, `storage.local_dir` |
+| `std::storage::testing` | `Memory.new`, `Memory.put` |
+| `std::supervisors` | `Supervisor.flush`, `Supervisor.new`, `Supervisor.spawn`, `Supervisor.spawn_all` |
+| `std::tasks` | `Task.spawn`, `Task.spawn_all` |
+| `std::timer` | `timer.sleep` |
+| `std::tls` | `Certificate.load`, `ClientConfig.host`, `ServerConfig.host`, `tls.client`, `tls.dial`, `tls.listen`, `tls.server`, `tls.wrap_listener` |
+| `std::uuid` | `Uuid.v4`, `Uuid.v7` |
+| `std::wasm` | `wasm.instantiate` |
+| `std::websocket` | `websocket.connect` |
 
+That analysis has no answer for the functions below, so the reference gives them no "Has effects" line and the table above leaves them out, whether or not a call to one has an effect. The check of a program that calls one still counts the effects the call reaches.
 
+| Module | Not determined |
+|---|---|
+| `std::actors` | `Actor.call`, `Actor.cast`, `Actor.inspect`, `Actor.start`, `Actor.stop`, `Reply.inspect`, `Reply.send` |
+| `std::iter` | `Iter.chunk_by`, `Iter.chunks`, `Iter.cycle`, `Iter.drop`, `Iter.drop_while`, `Iter.filter`, `Iter.flat_map`, `Iter.from`, `Iter.map`, `Iter.take`, `Iter.take_while`, `Iter.with_index`, `Iter.zip` |
+| `std::json` | `FromJson.Options.equal`, `FromJson.Options.inspect`, `Json.Case.equal`, `Json.Case.inspect`, `Json.Case.to_string`, `ToJson.Options.equal`, `ToJson.Options.inspect`, `json.decode_defaulted_field`, `json.decode_field` |
+| `std::lists` | `List.equal` |
+| `std::maps` | `Map.equal`, `Map.keys`, `Map.values` |
+| `std::ranges` | `Range.each_while` |
+| `std::sessions` | `Session.add_flash`, `Session.renew` |
+| `std::sets` | `Set.contains`, `Set.each_while`, `Set.equal`, `Set.insert`, `Set.remove`, `Set.size`, `Set.union` |
+| `std::sql` | `Conn.release` |
+| `std::testing` | `Clock.inspect` |
+| `std::vectors` | `Vector.equal` |
 
 #### How a call is named
 

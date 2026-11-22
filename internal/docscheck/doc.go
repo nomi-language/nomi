@@ -20,10 +20,6 @@
 // in the spec's precedence table, and the spec's notes on which operators
 // do not chain, are those of internal/token's precedence table.
 //
-// effect_table_test.go: docs/tooling.md's table of the std functions that
-// have effects is the one the binding rows, the VM's intrinsics and
-// std/compiler's hosts give (vm.EffectCrossings).
-//
 // fence_languages_test.go: every fenced block in an authored Markdown file
 // and in a std doc comment has a language, one the site's block renderer
 // (tour/src/lib/rehype-shiki.mjs) gives a form, read from the renderer

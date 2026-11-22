@@ -86,16 +86,13 @@ func TestReferenceMarksFunctionsWithEffects(t *testing.T) {
 	}
 }
 
-// Every function the tooling reference's table of effects lists is
-// marked on its module's page when the page documents it (a module's
-// private host functions, such as random's `os_state`, are not on it), and
-// the page's overview says its functions have effects. The table is
-// written from the crossings the VM's intrinsics, the std binding rows and
-// std/compiler's hosts mark as effects (internal/docscheck
-// TestEffectTableMatchesTheBindings), with a crossing a `host` module
-// declares listed under its parent module. This reads those, which name
-// each function's owner type that the table leaves out (`Task.spawn`).
-func TestReferenceMarksEveryFunctionOfTheToolingEffectTable(t *testing.T) {
+// Every effect crossing the VM's intrinsics, the std binding rows and
+// std/compiler's hosts mark as an effect (vm.EffectCrossings) is marked
+// on its module's page when the page documents it (a module's private
+// host functions, such as random's `os_state`, are not on it), and the
+// page's overview says its functions have effects. A crossing a `host`
+// module declares is its parent module's.
+func TestReferenceMarksEveryEffectCrossing(t *testing.T) {
 	keys := vm.EffectCrossings()
 	for _, key := range compilerhosts.Names() {
 		if effect, _ := compilerhosts.Effect(key); effect {
@@ -133,7 +130,7 @@ func TestReferenceMarksEveryFunctionOfTheToolingEffectTable(t *testing.T) {
 		}
 	}
 	if marked == 0 {
-		t.Fatal("no function the table lists is on a page")
+		t.Fatal("no effect crossing is on a page")
 	}
-	t.Logf("%d modules, %d of the table's %d functions marked on their pages", len(pages), marked, len(keys))
+	t.Logf("%d modules, %d of the %d effect crossings marked on their pages", len(pages), marked, len(keys))
 }
