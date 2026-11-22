@@ -292,3 +292,62 @@ func TestRender_DeclaredTypesRenderAsTheirLiterals(t *testing.T) {
 		}
 	}
 }
+
+// Every rendering of a declared type writes a payload or an inner value
+// declared as a tuple of its parts as those parts, as the literal that
+// builds it does, and one of a tuple type with its parentheses: the
+// assertion row (with and without a hook), the structural Display, the
+// structural Debug and a debugger's one-line text, at the top and nested
+// in a List.
+func TestRender_EveryRendererWritesAPayloadOfPartsAsWritten(t *testing.T) {
+	pair := TupleDesc(SlotInt, SlotString).Make(int64(1), "x")
+	shape := NewEnumDesc("shapes.Shape", []VariantSpec{
+		{Name: "Duo", Shape: VariantPositional, Fields: []FieldSpec{{Type: SlotRef}}, Spread: true},
+		{Name: "Held", Shape: VariantPositional, Fields: []FieldSpec{{Type: SlotRef}}},
+	})
+	coord := NewDistinctDesc("shapes.Coord", ptr(SlotRef))
+	coord.Spread = true
+	wrapped := NewDistinctDesc("shapes.Wrapped", ptr(SlotRef))
+	noHook := func(any) (string, bool, error) { return "", false, nil }
+	renderers := []struct {
+		name   string
+		render func(any) (string, error)
+	}{
+		{"RowText", func(v any) (string, error) { return RowText(v), nil }},
+		{"RowTextWith", func(v any) (string, error) { return RowTextWith(v, noHook) }},
+		{"DisplayText", func(v any) (string, error) { return DisplayText(v), nil }},
+		{"DisplayTextWith", func(v any) (string, error) { return DisplayTextWith(v, RowText), nil }},
+		{"DebugText", func(v any) (string, error) { return DebugText(v, nil) }},
+		{"DebugText with a hook", func(v any) (string, error) { return DebugText(v, noHook) }},
+		{"Inspect", func(v any) (string, error) { return Inspect(v).Text(), nil }},
+	}
+	cases := []struct {
+		name string
+		v    any
+		want string
+	}{
+		{"variant of parts", shape.MakeVariant(0, pair), `Duo(1, "x")`},
+		{"variant of a tuple", shape.MakeVariant(1, pair), `Held((1, "x"))`},
+		{"distinct of parts", coord.Make(pair), `Coord(1, "x")`},
+		{"distinct of a tuple", wrapped.Make(pair), `Wrapped((1, "x"))`},
+	}
+	n := 0
+	for _, r := range renderers {
+		for _, c := range cases {
+			for _, nested := range []bool{false, true} {
+				v, want := c.v, c.want
+				if nested {
+					v, want = Cons[any](c.v, nil), "["+c.want+"]"
+				}
+				got, err := r.render(v)
+				if err != nil || got != want {
+					t.Errorf("%s of a %s (nested %v): %q, %v; want %q", r.name, c.name, nested, got, err, want)
+				}
+				n++
+			}
+		}
+	}
+	if n != len(renderers)*len(cases)*2 {
+		t.Fatalf("checked %d renderings, want %d", n, len(renderers)*len(cases)*2)
+	}
+}
