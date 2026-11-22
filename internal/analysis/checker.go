@@ -1835,9 +1835,9 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 				continue
 			}
 			for _, p := range n.Params {
-				c.checkPublicParam(p, "extern function parameter")
+				c.checkPublicParam(p, "host function parameter")
 			}
-			c.checkPublicTypeExpr(n.ReturnTypeExpr, "extern function return")
+			c.checkPublicTypeExpr(n.ReturnTypeExpr, "host function return")
 		case *ast.StructDef:
 			if !n.Public {
 				continue
@@ -2077,7 +2077,7 @@ func (c *checker) checkNamingConventions(nodes []ast.Node) {
 			// A function's own type parameters are checked with its
 			// signature, wherever it is declared (functionTypeParamErrors).
 		case *ast.ExternFunc:
-			c.requireSnakeCase(n.Name, n.Line, n.Col, "extern function name")
+			c.requireSnakeCase(n.Name, n.Line, n.Col, "host function name")
 			for _, p := range n.Params {
 				c.requireSnakeCase(p.Name, p.Line, p.Col, "parameter name")
 			}
