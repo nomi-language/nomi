@@ -10,7 +10,6 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/nomi-language/nomi/internal/gotoolchain"
 	"github.com/nomi-language/nomi/internal/stdlibbindings/families"
 )
 
@@ -177,7 +176,7 @@ func Runner(target Target, v Variant, progress io.Writer) (string, error) {
 	case versioned:
 		// Asked first so a missing toolchain is reported in `nomi build`'s
 		// voice rather than the download's.
-		if _, err := gotoolchain.FindForBuild(); err != nil {
+		if _, err := findGo(); err != nil {
 			return "", err
 		}
 		src, err := ResolveCompilerSource()
@@ -220,11 +219,11 @@ func sourceRunner(nomiRoot string, target Target, v Variant) (string, error) {
 		args = append(args, "-buildmode=c-shared")
 	}
 	env := append(os.Environ(), "GOOS="+target.GOOS, "GOARCH="+target.GOARCH, "CGO_ENABLED=0", "GOWORK=off")
-	if err := GoBuildInto(gotoolchain.FindForBuild, dir, bin, nomiRoot, env, append(args, "-o"), v.pkg(), nil); err != nil {
+	if err := GoBuildInto(dir, bin, nomiRoot, env, append(args, "-o"), v.pkg(), nil); err != nil {
 		return "", err
 	}
 	if target.NeedsWasmExec() {
-		if err := CopyGorootWasmExec(gotoolchain.FindForBuild, dir, nomiRoot, env); err != nil {
+		if err := CopyGorootWasmExec(dir, nomiRoot, env); err != nil {
 			return "", err
 		}
 	}
@@ -261,7 +260,7 @@ func fileExists(path string) bool {
 // CopyGorootWasmExec copies wasm_exec.js into dir out of the GOROOT of the
 // toolchain `go` resolves to in workDir under env, which is the one that
 // just built the runner (a go.mod toolchain line selects it there too).
-func CopyGorootWasmExec(findGo func() (string, error), dir, workDir string, env []string) error {
+func CopyGorootWasmExec(dir, workDir string, env []string) error {
 	goBin, err := findGo()
 	if err != nil {
 		return err
@@ -361,7 +360,7 @@ func (e *GoBuildFailure) Unwrap() error { return e.Err }
 // where a warm lookup would take it. A failure is a *GoBuildFailure whose
 // error is failed's wording of the command's error and output, or, with
 // failed nil, the runner build's own.
-func GoBuildInto(findGo func() (string, error), dir, bin, workDir string, env, args []string, pkg string,
+func GoBuildInto(dir, bin, workDir string, env, args []string, pkg string,
 	failed func(err error, out []byte) error) error {
 	goBin, err := findGo()
 	if err != nil {

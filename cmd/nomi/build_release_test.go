@@ -152,7 +152,7 @@ func releaseEnv(t *testing.T, cacheRoot string, extra ...string) []string {
 	env := append([]string{"HOME=" + t.TempDir(), "PATH=" + noGoPath(t), "TERM=dumb",
 		"NOMI_RUNNER_CACHE_ROOT=" + cacheRoot, "NOMI_COLOR=never", "GOFLAGS=-modcacherw",
 		"NOMI_RELEASE_BASE_URL=" + unreachableRelease},
-		append(noManagedGoEnv(t.TempDir()), extra...)...)
+		append(artifactCacheEnv(t.TempDir()), extra...)...)
 	env = withUserDirs(env)
 	probe := exec.Command("/usr/bin/env", "go", "version")
 	probe.Env = env

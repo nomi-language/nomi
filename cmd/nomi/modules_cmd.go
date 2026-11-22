@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/gotoolchain"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/modfetch"
@@ -19,8 +18,8 @@ import (
 )
 
 // offlineFlag is `--offline`, which `run`, `test`, `check`, `build`,
-// `fetch`, `add`, `types` and `effects` take: nothing is downloaded,
-// and a module or toolchain the caches lack is an error that names it.
+// `fetch`, `add`, `types` and `effects` take: no module is downloaded,
+// and a module the cache lacks is an error that names it.
 const offlineFlag = "--offline"
 
 // allCallsFlag is `--all-calls`, which `run`, `test`, `check` and `build`
@@ -48,14 +47,12 @@ func takeFlag(cmd, flag string, args []string) ([]string, bool) {
 	return out, found
 }
 
-// enableDownloads lets this command download what a project needs: the Nomi
-// modules its nomi.toml names and theirs (internal/modfetch, run before the
-// front end reads the module cache), and the managed Go toolchain a runner
-// build may need. Offline, both refuse and name what is missing, and the go
-// command a runner build runs is held to its cache with GOPROXY=off.
+// enableDownloads lets this command download the Nomi modules a project's
+// nomi.toml names and theirs (internal/modfetch, run before the front end
+// reads the module cache). Offline, it refuses and names what is missing,
+// and the go command a `nomi` built from source runs to build a runner is
+// held to its module cache with GOPROXY=off.
 func enableDownloads(offline bool, log io.Writer) {
-	gotoolchain.AllowDownload(log)
-	gotoolchain.SetOffline(offline)
 	if offline {
 		_ = os.Setenv("GOPROXY", "off")
 	}

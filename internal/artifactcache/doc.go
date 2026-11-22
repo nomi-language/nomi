@@ -41,8 +41,5 @@
 // A test process runs the same code over os.TempDir()/nomi-test-cache, and
 // internal/parser's tree-sitter tests keep a compiled grammar per checkout
 // under os.TempDir()/nomi-tree-sitter-lib by the same rule.
-// The managed Go toolchain (internal/gotoolchain, NOMI_TOOLCHAIN_ROOT) and
-// Go's module cache are not pruned by age: NOMI_TOOLCHAIN_ROOT may name a
-// directory of Go releases another tool keeps, and the module cache is
-// Go's.
+// Go's module cache is not pruned by age: it is Go's.
 package artifactcache

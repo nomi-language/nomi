@@ -124,15 +124,6 @@ sha256() {
 	fi
 }
 
-# With no `go` on PATH, `nomi` builds a nomi-vm with the Go release it was
-# built with, downloaded from go.dev and checked against a checksum compiled
-# into it (internal/gotoolchain/pinned_gen.go). A release built with a Go
-# that file does not pin could not verify its own toolchain.
-if ! go -C "$module_dir" run ./internal/gotoolchain/pingen -check; then
-	echo "release.sh: the Go building this release has no pinned archive checksums" >&2
-	exit 1
-fi
-
 rm -rf "$dist_dir"
 mkdir -p "$dist_dir"
 

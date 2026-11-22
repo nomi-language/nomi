@@ -84,11 +84,9 @@ func runTests(m *testing.M) int {
 		return 1
 	}
 	nomiBin = binPath
-	// A test that takes Go off PATH must not have `nomi` download the
-	// managed toolchain from go.dev, or keep one in the real cache: every
-	// child process inherits these (noManagedGo for one that inherits
-	// nothing).
-	for _, kv := range noManagedGoEnv(tmp) {
+	// No child keeps its artifacts in the real cache: every child process
+	// inherits these (artifactCacheEnv for one that inherits nothing).
+	for _, kv := range artifactCacheEnv(tmp) {
 		k, v, _ := strings.Cut(kv, "=")
 		_ = os.Setenv(k, v)
 	}
@@ -105,18 +103,12 @@ func exe(path string) string {
 	return path
 }
 
-// noManagedGoEnv is the environment that leaves `nomi` no managed Go
-// toolchain: an empty toolchain cache under dir, and a download URL nothing
-// answers, so a missing `go` stays missing. It also puts the artifact cache
-// under dir, so a child never writes the user's.
-func noManagedGoEnv(dir string) []string {
-	return []string{
-		"NOMI_TOOLCHAIN_ROOT=" + filepath.Join(dir, "no-toolchains"),
-		"NOMI_GO_DOWNLOAD_URL=http://127.0.0.1:1/no-go-download-in-tests",
-		// The std bundle the built nomi caches (internal/artifactcache):
-		// the first child lowers std and writes it, the rest decode it.
-		"NOMI_ARTIFACT_CACHE=" + filepath.Join(dir, "artifacts"),
-	}
+// artifactCacheEnv puts the artifact cache under dir, so a child never
+// writes the user's. It holds the std bundle the built nomi caches
+// (internal/artifactcache): the first child lowers std and writes it, the
+// rest decode it.
+func artifactCacheEnv(dir string) []string {
+	return []string{"NOMI_ARTIFACT_CACHE=" + filepath.Join(dir, "artifacts")}
 }
 
 // withPlantedDecline makes nomiBin this test binary run as `nomi` with a
