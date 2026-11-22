@@ -218,6 +218,24 @@ func (idx *ProjectImplIndex) implIfaceOrigins(recv, iface string) []string {
 	return []string{OriginUnresolved}
 }
 
+// fileOfOrigin is the analysis of the file whose build key is origin: a
+// program's file, the entry's (which the program holds under ""), a std
+// module's, or fa itself. Nil when the program holds no such file.
+func (fa *FileAnalysis) fileOfOrigin(origin string) *FileAnalysis {
+	p := fa.Program()
+	if p == nil {
+		return nil
+	}
+	home := p.File(origin)
+	if home == nil && origin == p.entryOrigin() {
+		home = p.File("")
+	}
+	if home == nil && fa.Origin == origin {
+		home = fa
+	}
+	return home
+}
+
 // interfaceDeclaredAt is the declaration of the interface named name that
 // the file of origin declares, and that file: a program's file, the
 // entry's, or a std module's. Nil where no file of origin declares an
@@ -226,16 +244,9 @@ func (fa *FileAnalysis) interfaceDeclaredAt(origin, name string) (*InterfaceType
 	if fa == nil || origin == OriginUnresolved || IsBodyOrigin(origin) {
 		return nil, nil
 	}
-	p := fa.Program()
-	if p == nil {
+	home := fa.fileOfOrigin(origin)
+	if home == nil {
 		return nil, nil
-	}
-	home := p.File(origin)
-	if home == nil && origin == p.entryOrigin() {
-		home = p.File("")
-	}
-	if home == nil && fa.Origin == origin {
-		home = fa
 	}
 	if it := lookupInterfaceType(home, nil, name); it != nil && it.Origin == origin {
 		return it, home

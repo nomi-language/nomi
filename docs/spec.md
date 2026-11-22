@@ -2267,14 +2267,38 @@ checked. So `Parse.parse<Port>(text)` is the error
 ``Port has no impl of Parse (required by `Parse.parse`): Port is a subtype of Int, and Int's `Parse.parse` makes an Int that Port's rule has not checked``
 with the help
 ``make an Int and check it with `Port.try_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not``,
-and so are `Summable.empty_sum<Port>()`, `Json.decode_as<Port>(text)`
-and a type that holds a Port where one is read, `Json.decode_as<List<Port>>(text)`.
-A record with a field of a subtype is no `FromJson` and no
-`ParseFields` either: `Json.decode_as<{port: Port}>`, `derive FromJson`
-for a struct with a `Port` field, `parse.read_fields<{v: Port}>` and a
-route's `{id: Port}` parameters are errors. A generic call whose
-arguments solve a type parameter to a subtype, under a bound of such an
-interface, is called at the base instead: with `ports` a `List<Port>`,
+and so is `Summable.empty_sum<Port>()`.
+
+A reader is the exception: an interface function that makes a value from
+outside data and reports a failure the compiler can build reads a
+subtype at its base and checks the subtype's rules, a value that breaks
+one being the read's failure. `FromJson` is the one: `from_json` at a
+`Port` is Int's `from_json` and then `Port.try_from` of the Int, and a
+breach is the `Json.ShapeError` that expects the subtype and got the
+value, `port: expected Port, got 0`. So `Json.decode_as<Port>(text)`,
+`Json.decode_as<List<Port>>(text)`, `Json.decode_as<{port: Port}>(text)`
+and a `derive FromJson` for a struct with a `Map<String, Port>` field
+each read Ints and check them, an intersection against each member's
+rules and a subtype of a subtype against every rule its `try_from`
+checks. A record read from texts, std::parse's `ParseFields`, reads a
+field of a subtype with its base's `Parse` and checks it the same way, a
+breach the record's `None`: `parse.read_fields<{v: Port}>({"v" => "0"})`
+is `None`, and a route's `{id: Port}` parameter that breaks the rule
+answers no route (404). `Parse.parse<Port>(text)` stays the error above,
+since a breach would need an error of Parse's `E`, which each impl
+chooses. Inside a generic type, std::json's own impls read a subtype
+(`List`, `Vector`, `Set`, `Maybe`, `Result` and `Map<String, V>`). Any
+other generic type, the program's or another std module's, has one impl
+for every instance of one kind, so its `where T: FromJson` reads no
+subtype: with `struct Box<T>` deriving FromJson,
+`Json.decode_as<Box<Port>>(text)` is
+``Box<Port> does not implement FromJson (required by `where T: FromJson`)``
+with the help
+``Box<Port> is read through an impl of FromJson that one generic type's instances share, which would read Port as its base; read Box<Int> and check the value with `Port.try_from(...)` ``.
+
+A generic call whose arguments solve a type parameter to a subtype,
+under a bound of an interface that makes a value, is called at the base
+instead: with `ports` a `List<Port>`,
 `Iter.sum(ports)` is an `Int` and `Discrete.next(p)` a `Maybe<Int>`, so
 `total: Port = Iter.sum(ports)` is ``type mismatch: expected Port, got Int``,
 checked with `Port.try_from` as any Int is. A range iterates through
@@ -2305,6 +2329,25 @@ fn main()
     dbg Iter.max(ports)   // Some(443), a Maybe<Port>
     dbg read_port("0")    // None
     dbg read_port("8080") // Some(8080)
+end
+```
+
+```nomi
+import std::json.{FromJson, Json}
+
+subtype Port Int when fn port -> port >= 1 and port <= 65535
+
+struct Server
+    host:  String
+    ports: List<Port>
+end
+
+derive FromJson for Server
+
+fn main()
+    dbg Json.decode_as<Server>(`{"host": "a", "ports": [80]}`) |> Result.is_ok() // True
+    bad = Json.decode_as<Server>(`{"host": "a", "ports": [80, 0]}`)
+    dbg bad |> Result.map_err(&Display.to_string(&1)) // Err("ports.[1]: expected Port, got 0")
 end
 ```
 
@@ -7989,7 +8032,8 @@ an interface the program declares. What each implements of std's:
 - An anonymous struct implements `Struct` and `Debug`, and `Equatable`,
   `Hashable` and `Display` when every field does. It implements std::parse's
   `ParseFields`, which reads named texts into its fields and writes them
-  back, when every field implements `Parse` and `Display`. It implements
+  back, when every field implements `Parse` and `Display`, a field of a
+  subtype read with its base's `Parse` and checked (§4 *Subtypes*). It implements
   std::json's `ToJson` and `FromJson` when every field does, as a struct
   that derives them with no options: an object keyed by its field names as
   written, keys it has no field for ignored, and a missing key read as the
@@ -8677,7 +8721,9 @@ Variants ``.
   (`User.from_json(value)`), an explicit type argument
   (`FromJson.from_json<User>(value)`) or an expected type. `Json.encode_as` and
   `Json.decode_as` convert and encode or decode in one call
-  ([std::json](/reference/json/)).
+  ([std::json](/reference/json/)). A field of a subtype is read at its
+  base and checked against the subtype's rules, a value that breaks one
+  the shape error `port: expected Port, got 0` (§4 *Subtypes*).
 - std implements `ToJson` and `FromJson` for `Map<String, V>` alone, since a
   JSON object's keys are strings, and a tuple implements neither (*Tuples,
   anonymous structs and functions*). A derive over a field that holds either,

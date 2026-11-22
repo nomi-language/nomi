@@ -477,8 +477,7 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 	if !ok || gk != kindString {
 		return no("no ShapeError.got")
 	}
-	notObj, ok := bl.shapeErrorAt(t, shapeK, nil, bl.stringConst(pos, k.nomi()), gotKind)
-	if !ok || !failWith(notObj) {
+	if !failWith(bl.shapeErrorAt(t, shapeK, nil, bl.stringConst(pos, k.nomi()), gotKind)) {
 		return no("Err does not build")
 	}
 	bl.b = obj
@@ -518,8 +517,7 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 		// else the error naming it.
 		bl.b = missing
 		missingErr := func() bool {
-			e, ok := bl.shapeErrorAt(t, shapeK, []ir.Temp{bl.stringConst(pos, name)}, bl.stringConst(pos, part.nomi()), bl.stringConst(pos, "missing"))
-			return ok && failWith(e)
+			return failWith(bl.shapeErrorAt(t, shapeK, []ir.Temp{bl.stringConst(pos, name)}, bl.stringConst(pos, part.nomi()), bl.stringConst(pos, "missing")))
 		}
 		switch {
 		case irRetainedRecordKind(part):
@@ -625,6 +623,21 @@ func (bl *irScalarBuilder) fromJsonAt(t *ast.Call, json ir.Temp, jk kind, part k
 		owner = part.def.nomi
 	}
 	call := bl.g.synthIfaceCall(line, owner, "from_json", bl.g.madeRead(name, key, line, 0), bl.g.stdIfaceCallRecord(stdFromJson, "from_json", 1, pt))
+	// A field of a subtype reads its base and checks the subtype's rules
+	// (subtyperead.go).
+	read := bl.subtypeReadOf(call)
+	v, rk, ok := bl.fromJsonCallAt(call, part, pt)
+	if read == nil || !ok {
+		return v, rk, ok
+	}
+	v, rk, _, ok = bl.readNarrowed(call, read, v, rk)
+	return v, rk, ok
+}
+
+// fromJsonCallAt lowers call, `F.from_json(json)` the builder wrote for the
+// field kind part, of checker type pt or nil, as the call a derive writes
+// reaches it.
+func (bl *irScalarBuilder) fromJsonCallAt(call *ast.Call, part kind, pt analysis.Type) (ir.Temp, kind, bool) {
 	if irKindDeclared(part) {
 		v, rk, _, ok := bl.kindImplCall(call, part, pt, "from_json", false)
 		return v, rk, ok
@@ -730,11 +743,12 @@ func (bl *irScalarBuilder) mapPutAt(t *ast.Call, m ir.Temp, mk kind, key, value 
 }
 
 // shapeErrorAt builds `Json.ShapeError{path:, expected:, got:}`, path the
-// List<String> of the segments.
-func (bl *irScalarBuilder) shapeErrorAt(t *ast.Call, shapeK kind, path []ir.Temp, expected, got ir.Temp) (ir.Temp, bool) {
+// List<String> of the segments. shapeK is the kind of a FromJson read's
+// error, std/json's ShapeError.
+func (bl *irScalarBuilder) shapeErrorAt(t *ast.Call, shapeK kind, path []ir.Temp, expected, got ir.Temp) ir.Temp {
 	d := shapeK.def
 	if shapeK.tag != tagNamed || d == nil || len(d.fields) != 3 {
-		return ir.NoTemp, false
+		panic("irbuild: a FromJson read whose error is no Json.ShapeError: " + shapeK.nomi())
 	}
 	pos := bl.g.irNodePos(t)
 	lk := bl.g.listKind(kindString)
@@ -744,20 +758,21 @@ func (bl *irScalarBuilder) shapeErrorAt(t *ast.Call, shapeK kind, path []ir.Temp
 	return bl.shapeErrorOf(t, d, map[string]ir.Temp{"path": list.Dst(), "expected": expected, "got": got})
 }
 
-// shapeErrorOf is the ShapeError struct d with the field values vals.
-func (bl *irScalarBuilder) shapeErrorOf(t *ast.Call, d *typeDef, vals map[string]ir.Temp) (ir.Temp, bool) {
+// shapeErrorOf is the ShapeError struct d with the field values vals, one
+// for each of its fields: path, expected and got.
+func (bl *irScalarBuilder) shapeErrorOf(t *ast.Call, d *typeDef, vals map[string]ir.Temp) ir.Temp {
 	ops := make([]ir.Temp, len(d.fields))
 	for i, f := range d.fields {
 		v, found := vals[f.nomi]
 		if !found {
-			return ir.NoTemp, false
+			panic("irbuild: Json.ShapeError has a field no read writes: " + f.nomi)
 		}
 		ops[i] = v
 	}
 	m := ir.NewMakeStruct(bl.g.irNodePos(t), bl.f.NewTemp(), bl.g.irTypeSym(d), irStructFieldNames(d), ops)
 	bl.b.Append(m)
 	bl.side(m.Dst(), irScalarSide{k: named(d)})
-	return m.Dst(), true
+	return m.Dst()
 }
 
 // shapeErrorPrepend is std/json's `shape_error_prepend(e, segment)`: e
@@ -790,5 +805,5 @@ func (bl *irScalarBuilder) shapeErrorPrepend(t *ast.Call, shapeK kind, e ir.Temp
 		return ir.NoTemp, false
 	}
 	vals["path"] = joined
-	return bl.shapeErrorOf(t, d, vals)
+	return bl.shapeErrorOf(t, d, vals), true
 }

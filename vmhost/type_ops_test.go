@@ -110,6 +110,13 @@ type toType struct {
 	// subtype marks a subtype, which has its base's impls save those of an
 	// interface that makes a value of its type (spec §4 *Subtypes*).
 	subtype bool
+	// json marks a type that implements ToJson and FromJson, a subtype's
+	// read at its base and checked.
+	json bool
+	// badJSON and badText are, for a subtype, a value of its base that
+	// breaks its rule: as JSON, and as the text Parse reads. Empty for a
+	// type with no rule to break.
+	badJSON, badText string
 	// generic runs the cell's body in `fn run<T>(seed: T)` at T = Int.
 	generic bool
 	// core puts every cell of the type in the default sample.
@@ -122,6 +129,12 @@ const (
 	needEq toNeeds = 1 << iota
 	needDisplay
 	needParse
+	// needJSON is an operation that writes and reads the value as JSON,
+	// and needBreach one that reads a value that breaks a subtype's rule
+	// (toType.badJSON, toType.badText). A type without either is no cell
+	// of the operation (toCells).
+	needJSON
+	needBreach
 )
 
 // toOp is one operation over a value.
@@ -256,28 +269,28 @@ var toTypes = []toType{
 	{name: "string distinct", decls: "type Name String", typ: "Name", expr: `Name("a")`, want: `Name("a")`},
 	{name: "validated type", decls: "type Tag String when fn s -> String.length(s) > 0", typ: "Tag", expr: `Tag("a")`, want: `Tag("a")`},
 	{name: "type over a subtype", decls: "type UserId PositiveInt", typ: "UserId", expr: "UserId(3)", want: "UserId(3)"},
-	{name: "intersection of subtypes", subtype: true, typ: "NonNegativeInt and NonZeroInt", expr: "3", want: "3", shown: "3", parses: true},
-	{name: "refinement", subtype: true, decls: "subtype Port Int when fn p -> p >= 1", typ: "Port", expr: "Port(3)", want: "3", shown: "3", parses: true, core: true},
-	{name: "refinement chain", subtype: true, decls: "subtype NonNeg Float when fn x -> x >= 0.0\n\nsubtype Pos NonNeg when fn x -> x > 0.0", typ: "Pos", expr: "Pos(2.5)", want: "2.5", shown: "2.5"},
-	{name: "refinement of two parents", subtype: true, decls: "subtype NonNeg Int when fn n -> n >= 0\n\nsubtype NonZ Int when fn n -> n != 0\n\nsubtype Pos NonNeg and NonZ when fn n -> n > 0", typ: "Pos", expr: "Pos(3)", want: "3", shown: "3", parses: true},
+	{name: "intersection of subtypes", subtype: true, typ: "NonNegativeInt and NonZeroInt", expr: "3", want: "3", shown: "3", parses: true, json: true, badJSON: "0", badText: "0"},
+	{name: "refinement", subtype: true, decls: "subtype Port Int when fn p -> p >= 1", typ: "Port", expr: "Port(3)", want: "3", shown: "3", parses: true, core: true, json: true, badJSON: "0", badText: "0"},
+	{name: "refinement chain", subtype: true, decls: "subtype NonNeg Float when fn x -> x >= 0.0\n\nsubtype Pos NonNeg when fn x -> x > 0.0", typ: "Pos", expr: "Pos(2.5)", want: "2.5", shown: "2.5", json: true, badJSON: "-1.5"},
+	{name: "refinement of two parents", subtype: true, decls: "subtype NonNeg Int when fn n -> n >= 0\n\nsubtype NonZ Int when fn n -> n != 0\n\nsubtype Pos NonNeg and NonZ when fn n -> n > 0", typ: "Pos", expr: "Pos(3)", want: "3", shown: "3", parses: true, json: true, badJSON: "0", badText: "0"},
 	{name: "decimal refinement", subtype: true, typ: "PositiveDecimal", expr: "PositiveDecimal(2.25d)", want: "2.25d", shown: "2.25"},
 	{name: "duration refinement", subtype: true, imports: []string{"std::duration.Duration", "std::duration.PositiveDuration"}, typ: "PositiveDuration", expr: `PositiveDuration(Duration"2s")`, want: "2s", shown: "2s"},
-	{name: "string refinement", subtype: true, decls: "subtype Tag String when fn s -> String.length(s) > 0", typ: "Tag", expr: `Tag("a")`, want: `"a"`, shown: "a", parses: true},
+	{name: "string refinement", subtype: true, decls: "subtype Tag String when fn s -> String.length(s) > 0", typ: "Tag", expr: `Tag("a")`, want: `"a"`, shown: "a", parses: true, json: true, badJSON: `""`, badText: ""},
 	{name: "struct refinement", decls: "struct Span\n    low: Int\n    high: Int\n    when fn s -> s.low <= s.high\nend", typ: "Span", expr: "Span{low: 1, high: 2}", want: "Span{low: 1, high: 2}"},
 	// A refinement of a collection is its base at run time: the value
 	// is walked as its base, a List's view for a List refinement.
 	{name: "list refinement", subtype: true, inspect: "[3, 4]", decls: "subtype Two List<Int> when fn xs -> List.length(xs) == 2", typ: "Two", expr: "Two([3, 4])",
-		obs: "Debug.inspect(Iter.map($v, &(&1 * 10)) |> Iter.to_list())", want: "[30, 40]", shown: "[3, 4]", core: true},
+		obs: "Debug.inspect(Iter.map($v, &(&1 * 10)) |> Iter.to_list())", want: "[30, 40]", shown: "[3, 4]", core: true, json: true, badJSON: "[1]"},
 	{name: "map refinement", subtype: true, inspect: `{"a" => 1}`, decls: "subtype Some1 Map<String, Int> when fn m -> Map.size(m) > 0", typ: "Some1", expr: `Some1({"a" => 1})`,
-		obs: "Debug.inspect(Iter.map($v, .second) |> Iter.to_list())", want: "[1]", shown: "{a => 1}"},
+		obs: "Debug.inspect(Iter.map($v, .second) |> Iter.to_list())", want: "[1]", shown: "{a => 1}", json: true, badJSON: "{}"},
 	{name: "vector refinement", subtype: true, inspect: "Vector[1, 2]", decls: "subtype Row Vector<Int> when fn v -> Vector.length(v) > 0", typ: "Row", expr: "Row([1, 2])",
-		obs: "Debug.inspect(Iter.sum($v))", want: "3", shown: "Vector[1, 2]"},
+		obs: "Debug.inspect(Iter.sum($v))", want: "3", shown: "Vector[1, 2]", json: true, badJSON: "[]"},
 	{name: "set refinement", subtype: true, inspect: "Set[1, 2]", decls: "subtype Few Set<Int> when fn s -> Set.size(s) > 0", typ: "Few", expr: "Few([1, 2])",
-		obs: "Debug.inspect(Iter.sort(Iter.to_list($v)))", want: "[1, 2]", shown: "Set[1, 2]"},
+		obs: "Debug.inspect(Iter.sort(Iter.to_list($v)))", want: "[1, 2]", shown: "Set[1, 2]", json: true, badJSON: "[]"},
 	{name: "generic refinement", subtype: true, inspect: "[3, 4]", decls: "subtype Many<A> List<A> when fn xs -> not Iter.is_empty(xs)", typ: "Many<Int>", expr: "Many.try_from([3, 4])!",
-		obs: "Debug.inspect(Iter.map($v, &(&1 * 10)) |> Iter.to_list())", want: "[30, 40]", shown: "[3, 4]"},
+		obs: "Debug.inspect(Iter.map($v, &(&1 * 10)) |> Iter.to_list())", want: "[30, 40]", shown: "[3, 4]", json: true, badJSON: "[]"},
 	{name: "std NonEmptyList", subtype: true, inspect: "[3, 4]", typ: "NonEmptyList<Int>", expr: "NonEmptyList.of(3, [4])",
-		obs: "Debug.inspect(Iter.max($v))", want: "Some(4)", shown: "[3, 4]"},
+		obs: "Debug.inspect(Iter.max($v))", want: "Some(4)", shown: "[3, 4]", json: true, badJSON: "[]"},
 	{name: "string refinement walked", subtype: true, inspect: `"ab"`, decls: "subtype Tag String when fn s -> String.length(s) > 0", typ: "Tag", expr: `Tag("ab")`,
 		obs: `String.join($v, "-")`, want: "a-b", shown: "ab", parses: true},
 	{name: "list distinct", decls: "type Ids List<Int>", typ: "Ids", expr: "Ids[1]", want: "Ids([1])"},
@@ -314,6 +327,9 @@ const (
 	toHeld   = "enum Held<A>\n    One A\n    No\nend"
 	toRec    = "enum Rec$P\n    Has {f: $T, n: Int}\n    Empty\nend"
 	toDuo    = "enum Duo$P\n    Both ($T, Int)\n    Neither\nend"
+	// toJsonField is a struct of one field of $T, read and written as JSON
+	// by its derived impls.
+	toJsonField = "struct Jf\n    v: $T\nend\n\nderive FromJson for Jf\n\nderive ToJson for Jf"
 )
 
 var toOps = []toOp{
@@ -352,6 +368,25 @@ var toOps = []toOp{
 		body: "texts = parse.write_fields({v: $E})\nassert texts == [(\"v\", \"$S\")]\nout = parse.read_fields<{v: $T}>(Iter.to_map(texts))!.v", needs: needParse},
 	// A value of the type made by its Parse impl: a subtype has none.
 	{name: "parse at the type", imports: []string{"std::parse.Parse"}, body: "out = Parse.parse<$T>(\"$S\")!", needs: needParse},
+	// A record whose field's text breaks a subtype's rule reads as None.
+	{name: "parse fields breach", imports: []string{"std::parse"},
+		body: "assert parse.read_fields<{v: $T}>({\"v\" => \"$X\"}) == None\nout = $E", needs: needParse | needBreach},
+	// The value written as JSON and read back, in a record's field, in a
+	// derived struct's field and at the top; a subtype is read at its base
+	// and checked (spec §4 *Subtypes*), and JSON that breaks its rule is
+	// the read's error.
+	{name: "json record field", imports: []string{"std::json.Json"},
+		body: "out = Json.decode_as<{v: $T}>(Json.encode_as({v: $E}))!.v", needs: needJSON},
+	{name: "json record field breach", imports: []string{"std::json.Json"},
+		body: "assert Err(_) = Json.decode_as<{v: $T}>(`{\"v\": $J}`)\nout = $E", needs: needJSON | needBreach},
+	{name: "json derived field", imports: []string{"std::json.FromJson", "std::json.Json", "std::json.ToJson"}, decls: toJsonField,
+		body: "out = Json.decode_as<Jf>(Json.encode_as(Jf{v: $E}))!.v", needs: needJSON},
+	{name: "json derived field breach", imports: []string{"std::json.FromJson", "std::json.Json", "std::json.ToJson"}, decls: toJsonField,
+		body: "assert Err(_) = Json.decode_as<Jf>(`{\"v\": $J}`)\nout = $E", needs: needJSON | needBreach},
+	{name: "json at the type", imports: []string{"std::json.Json"},
+		body: "out = Json.decode_as<$T>(Json.encode_as($E))!", needs: needJSON},
+	{name: "json in a list breach", imports: []string{"std::json.Json"},
+		body: "assert Err(_) = Json.decode_as<List<$T>>(`[$J]`)\nout = $E", needs: needJSON | needBreach},
 	{name: "generic identity", decls: "fn ident<A>(x: A) -> A\n    x\nend", body: "out = ident($E)", core: true},
 	{name: "generic list", decls: "fn first_of<A>(xs: List<A>) -> A\n    List.first(xs)!\nend", body: "out = first_of([$E])"},
 	{name: "generic equatable", decls: "fn same<A>(a: A, b: A) -> Bool where A: Equatable\n    a == b\nend", body: "assert same($E, $E)\nout = $E", needs: needEq},
@@ -496,7 +531,7 @@ func toFill(s string, t *toType) string {
 	}
 	// $I is the inspect text as the body of a String literal.
 	lit := strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(inspect)
-	return strings.NewReplacer("$E", t.expr, "$T", t.typ, "$P", p, "$S", t.shown, "$I", lit).Replace(s)
+	return strings.NewReplacer("$E", t.expr, "$T", t.typ, "$P", p, "$S", t.shown, "$I", lit, "$J", t.badJSON, "$X", t.badText).Replace(s)
 }
 
 func toIndent(s, by string) string {
@@ -661,6 +696,19 @@ const (
 	toNoParse    = "does not implement Parse|require (Parse|Display) of|no impl of `Parse`"
 )
 
+// takes reports whether t is a cell of op: a type with no JSON is no cell
+// of an operation that needs JSON, and one with no rule to break no cell
+// of one that reads a breach of it.
+func (t *toType) takes(op *toOp) bool {
+	if op.needs&needJSON != 0 && !t.json {
+		return false
+	}
+	if op.needs&needBreach != 0 && (op.needs&needJSON != 0 && t.badJSON == "" || op.needs&needParse != 0 && !t.subtype) {
+		return false
+	}
+	return true
+}
+
 // The default run checks every cell of a core type under a core operation,
 // and one in toSample of the rest.
 const toSample = 3
@@ -671,6 +719,9 @@ func toCells(full bool) []toCell {
 	for i := range toTypes {
 		for j := range toOps {
 			c := toCell{&toTypes[i], &toOps[j]}
+			if !c.t.takes(c.op) {
+				continue
+			}
 			if full || (c.t.core && c.op.core) || n%toSample == 0 {
 				cells = append(cells, c)
 			}

@@ -249,3 +249,24 @@ func InterfaceMakesSelfForTest(fa *FileAnalysis, name, origin string) (makes, fo
 	iface := fa.interfaceNamed(name, origin)
 	return interfaceMakesSelf(iface), iface != nil
 }
+
+// SubtypeReaderBreachesForTest is, for each interface that reads a subtype
+// at its base (subtypeReaders), each of its functions whose result names
+// its type, with the breach a read of a subtype answers there (zero for
+// none).
+func SubtypeReaderBreachesForTest(fa *FileAnalysis) map[string]SubtypeBreach {
+	out := map[string]SubtypeBreach{}
+	for _, s := range subtypeReaders {
+		iface := fa.stdInterface(s)
+		if iface == nil {
+			out[s.Name] = 0
+			continue
+		}
+		for _, m := range iface.Methods {
+			if m.Return != nil && typeMentionsParam(m.Return, iface.SelfParam) {
+				out[s.Name+"."+m.Name] = subtypeBreachOf(m.Return, iface.SelfParam)
+			}
+		}
+	}
+	return out
+}

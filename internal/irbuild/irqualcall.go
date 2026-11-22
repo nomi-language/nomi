@@ -487,7 +487,19 @@ func (bl *irScalarBuilder) markSignalCallback(cb ast.Node) (func(), bool) {
 	panic(fmt.Sprintf("irbuild: markSignalCallback: reached with %T, where callbackCarriesSignal answers only for a lambda or a capture", cb))
 }
 
-// typeQualCall lowers `Owner.method(args)`, a call of a function of the
+// typeQualCall lowers a call qualified with a type, an interface or a type
+// parameter (typeQualRoutes), and checks the value a reader's function
+// makes at a subtype (readNarrowed).
+func (bl *irScalarBuilder) typeQualCall(t *ast.Call, method string) (ir.Temp, kind, bool, bool) {
+	read := bl.subtypeReadOf(t)
+	v, k, mobile, ok := bl.typeQualRoutes(t, method)
+	if read == nil || !ok {
+		return v, k, mobile, ok
+	}
+	return bl.readNarrowed(t, read, v, k)
+}
+
+// typeQualRoutes lowers `Owner.method(args)`, a call of a function of the
 // type, interface or type parameter its record says it is qualified with
 // (analysis.Callee.RouteOwner): a qualified call however it spells its
 // owner (qualCallLowered), and a bare call of a function declared under a
@@ -495,7 +507,7 @@ func (bl *irScalarBuilder) markSignalCallback(cb ast.Node) (func(), bool) {
 // bareStdMethodCall). Every fact it reads about the call is keyed on t,
 // the call as written, and nothing about it is read from the owner's
 // spelling.
-func (bl *irScalarBuilder) typeQualCall(t *ast.Call, method string) (ir.Temp, kind, bool, bool) {
+func (bl *irScalarBuilder) typeQualRoutes(t *ast.Call, method string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	route, routeKey := bl.g.recordedQualRoute(t, method)
 	signalOwner := len(t.Args) == 2 && irSignallingCallback(routeKey)

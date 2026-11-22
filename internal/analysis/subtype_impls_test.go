@@ -11,7 +11,8 @@ import (
 // A subtype has its base's impls, save those of an interface that makes a
 // value of its type (subtype_impls.go): an explicit subtype there is an
 // error, an inferred one is the base, and the interfaces whose functions
-// only take a self still serve a subtype.
+// only take a self still serve a subtype. FromJson reads a subtype at its
+// base and checks it (subtype_reads.go).
 
 const subtypeImplsSource = `import
     std::json.Json
@@ -50,12 +51,6 @@ func TestSubtypeImpls_AnInterfaceThatMakesAValueIsNotInherited(t *testing.T) {
 			"Port has no impl of Parse (required by `Parse.parse`): Port is a subtype of Int, and Int's `Parse.parse` makes an Int that Port's rule has not checked"},
 		{"generic parse", `dbg read<Port>("0")`,
 			"Port has no impl of Parse<String> (required by `where T: Parse<String>`)"},
-		{"decode", `dbg Json.decode_as<Port>("0")`,
-			"Port has no impl of FromJson (required by `where T: FromJson`): Port is a subtype of Int, and Int's `FromJson.from_json` makes an Int"},
-		{"decode a list", `dbg Json.decode_as<List<Port>>("[0]")`,
-			"Port has no impl of FromJson (required by `where T: FromJson` at List<Port>)"},
-		{"decode a record", `dbg Json.decode_as<{port: Port}>("{}")`,
-			"Port has no impl of FromJson (required by `where T: FromJson` at {port: Port})"},
 		{"empty sum", `dbg Summable.empty_sum<Port>()`,
 			"Port has no impl of Summable (required by `Summable.empty_sum`)"},
 		{"empty sum by its result", "z: Port = Summable.empty_sum()\n    dbg z",
@@ -64,8 +59,6 @@ func TestSubtypeImpls_AnInterfaceThatMakesAValueIsNotInherited(t *testing.T) {
 			"Port has no impl of Productable (required by `Productable.empty_product`)"},
 		{"a range of a subtype", `dbg Iter.to_list(sizes)`,
 			"NonNegativeInt has no impl of Discrete: NonNegativeInt is a subtype of Int, and Int's `Discrete.next` makes an Int"},
-		{"a non-empty list", `dbg Json.decode_as<NonEmptyList<Int>>("[]")`,
-			"NonEmptyList<Int> has no impl of FromJson (required by `where T: FromJson`): NonEmptyList<Int> is a subtype of List<Int>"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			errs := subtypeImplsCheck(tc.body)
@@ -85,6 +78,82 @@ func TestSubtypeImpls_AnInterfaceThatMakesAValueIsNotInherited(t *testing.T) {
 				t.Fatalf("%s: the help does not name try_from: %q", tc.body, hint)
 			}
 		})
+	}
+}
+
+// FromJson reads a subtype at its base and checks the subtype's rules, at
+// the top, inside a std container and in a record's field, and a record
+// read from texts reads a subtype field with its base's Parse.
+func TestSubtypeImpls_FromJsonReadsASubtype(t *testing.T) {
+	for _, body := range []string{
+		`dbg Json.decode_as<Port>("0")`,
+		`dbg Json.decode_as<List<Port>>("[0]")`,
+		`dbg Json.decode_as<{port: Port}>("{}")`,
+		`dbg Json.decode_as<Map<String, Maybe<Port>>>("{}")`,
+		`dbg Json.decode_as<NonEmptyList<Int>>("[]")`,
+		`dbg Json.decode_as<{n: NonNegativeInt and NonZeroInt}>("{}")`,
+		`dbg parse.read_fields<{v: Port}>({"v" => "0"})`,
+		`dbg parse.write_fields({v: p})`,
+	} {
+		if errs := subtypeImplsCheck(body); len(errs) > 0 {
+			t.Errorf("%s: the front end refuses it: %v", body, errs)
+		}
+	}
+}
+
+// A generic type's impl is one for every instance of one kind, so a `where`
+// of the program's own impl reads no subtype: `Box<Port>` is no FromJson,
+// with the help that names reading `Box<Int>` and checking.
+func TestSubtypeImpls_AProgramsGenericImplReadsNoSubtype(t *testing.T) {
+	src := `import std::json.{FromJson, Json}
+
+subtype Port Int when fn p -> p >= 1
+
+struct Box<T>
+    v: T
+end
+
+derive FromJson for Box
+
+fn main()
+    dbg Json.decode_as<Box<Port>>("{}")
+end
+`
+	_, errs := checkSourceWithStdlib(src)
+	errs = withoutUnusedBindingErrors(errs)
+	if len(errs) != 1 {
+		t.Fatalf("want the one error for Box<Port>, got %v", errs)
+	}
+	if want := "Box<Port> does not implement FromJson (required by `where T: FromJson`)"; !strings.Contains(errs[0].Message, want) {
+		t.Fatalf("got %q, want %q", errs[0].Message, want)
+	}
+	if hint := strings.Join(errs[0].Hints, "\n"); !strings.Contains(hint, "read Box<Int> and check the value with `Port.try_from(...)`") {
+		t.Fatalf("the help does not name the read at the base: %q", hint)
+	}
+	if _, errs := checkSourceWithStdlib(strings.Replace(src, "decode_as<Box<Port>>", "decode_as<Box<Int>>", 1)); len(withoutUnusedBindingErrors(errs)) > 0 {
+		t.Fatalf("Box<Int> is refused too, so the refusal is not Port's: %v", errs)
+	}
+}
+
+// Every function of an interface that reads a subtype whose result names
+// its type has a breach a read at a subtype answers: the set of readers is
+// held to what the IR builder lowers (internal/irbuild's subtyperead.go).
+func TestSubtypeImpls_EveryReaderFunctionHasABreach(t *testing.T) {
+	fa, errs := checkSourceWithStdlib("fn main()\n    dbg 1\nend\n")
+	if len(errs) > 0 {
+		t.Fatalf("errors: %v", errs)
+	}
+	got := analysis.SubtypeReaderBreachesForTest(fa)
+	if len(got) == 0 {
+		t.Fatal("no interface reads a subtype, so nothing below is tested")
+	}
+	for fn, breach := range got {
+		if breach == 0 {
+			t.Errorf("%s reads a subtype and answers no failure a breach of its rules can be", fn)
+		}
+	}
+	if got["FromJson.from_json"] != analysis.BreachShapeError || got["FromJson.from_missing"] != analysis.BreachNone {
+		t.Errorf("FromJson's breaches: %v", got)
 	}
 }
 

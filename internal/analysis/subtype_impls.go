@@ -19,9 +19,10 @@ import (
 // `where self` requires, whose functions may make one. The base's impl of
 // such an interface makes a value of the base, which no rule of the subtype
 // has checked, so a subtype does not have that impl (interfaceMakesSelf):
-// `Parse.parse<Port>(text)`, `Json.decode_as<List<Port>>(text)` and a
-// record of a Port field read as FromJson or ParseFields are errors
-// (InheritedImplMakesBaseCode), and a generic call whose type parameter
+// `Parse.parse<Port>(text)` and `Summable.empty_sum<Port>()` are errors
+// (InheritedImplMakesBaseCode), save where the interface reads a subtype
+// at its base and checks it (FromJson, and a record's field read as
+// ParseFields; subtype_reads.go), and a generic call whose type parameter
 // the arguments solve to a subtype and whose bounds include such an
 // interface is called at the base instead (widenPastMadeSelf), so
 // `Iter.sum(ports)` is an Int and `Discrete.next(p)` a `Maybe<Int>`.
@@ -95,10 +96,11 @@ func selfMaker(iface *InterfaceType) string {
 }
 
 // subtypeLacksImpl reports whether t is a subtype, at the top, that has no
-// impl of iface because iface makes a value of its implementing type.
+// impl of iface because iface makes a value of its implementing type and
+// does not read a subtype at its base (interfaceReadsSubtype).
 func subtypeLacksImpl(t Type, iface *InterfaceType) bool {
 	dt := refinementOf(t)
-	return dt != nil && dt.Inner != nil && interfaceMakesSelf(iface)
+	return dt != nil && dt.Inner != nil && interfaceMakesSelf(iface) && !interfaceReadsSubtype(iface)
 }
 
 // subtypeLacksImplNamed is subtypeLacksImpl for an interface named by name
@@ -127,7 +129,7 @@ func (fa *FileAnalysis) interfaceNamed(name, origin string) *InterfaceType {
 // of bound, when concrete has none and the type with its subtypes erased
 // has one: `Port` for `Port` or `List<Port>` and FromJson. Nil otherwise.
 func (c *checker) subtypeMissing(concrete Type, bound *InterfaceType) Type {
-	if bound == nil || !interfaceMakesSelf(bound) || !refinementInType(concrete) {
+	if bound == nil || !interfaceMakesSelf(bound) || interfaceReadsSubtype(bound) || !refinementInType(concrete) {
 		return nil
 	}
 	if !typeSatisfiesInterfaceForImplMatch(eraseRefinements(concrete, 0), bound, c.implsContext(), c.implTypeArgsContext(), nil) {

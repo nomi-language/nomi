@@ -2144,6 +2144,22 @@
 // construction is checked. Its `unchecked` builds it from the record of its
 // fields, as the call form `Span({...})` does.
 //
+// A read of a subtype (subtyperead.go) is a call of FromJson's function at
+// a subtype, which reaches its base's impl: the checker's record of the
+// call at the instance's types (analysis.FileAnalysis.SubtypeReadAt)
+// names each `try_from` that decides the value, and the builder calls
+// them on what the base's impl answered (typeQualCall's readNarrowed, and
+// the field reads irrecordjson.go writes), answering the record's breach,
+// a ShapeError or None, when one is None. A record read from texts checks
+// each field of a subtype after its base's Parse (irparsefields.go), a
+// breach the record's None. A container needs nothing more: its impl
+// reads each element through the element's own call, in an instance that
+// reads the subtype and so is its own (subtypeinst.go). A `try_from` is
+// called by the record the checker made of it, its reference carried at
+// the callee (carryCall, calleeRef) for a generic subtype's type
+// arguments, and reached from another module, a private subtype's
+// included (fileOwnFunc).
+//
 // Each literal the checker typed as a subtype
 // (analysis.FileAnalysis.RefinedLiterals) becomes a RefinementSite: the
 // literal, and the `try_from` of each subtype whose rule it must

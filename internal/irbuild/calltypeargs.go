@@ -34,8 +34,7 @@ func (g *gen) calleeTypeArgs(ref ast.Node, names []string) ([]kind, []analysis.T
 	if g.fa == nil || ref == nil {
 		panic("irbuild: calleeTypeArgs: the builder lowers only checked programs, and every caller passes a callee node")
 	}
-	line, col := calleeRefPos(ref)
-	sym := g.srcFA().References[analysis.Pos{Line: line, Col: col}]
+	sym := g.calleeRef(ref)
 	if sym == nil {
 		// The checker records a reference for every callee and every name
 		// used as a value (analysis package doc, "Elaboration").

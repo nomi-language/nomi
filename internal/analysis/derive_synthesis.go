@@ -1978,12 +1978,13 @@ func checkDeriveComponentTypes(fa, into *FileAnalysis, impls *ProjectImplIndex, 
 			// requirement to the call site.
 			return
 		}
-		if base, baseFA, ok := deriveSubtypeBase(fa, fileOf, baseName); ok && ifaceName != "FromJson" {
+		if base, baseFA, ok := deriveSubtypeBase(fa, fileOf, baseName); ok {
 			// A subtype's value is its base's and has the base's impls
 			// (spec §4 *Subtypes*), so the derived body's demand is the
-			// base's: `year: Int64` is Int's Comparable. FromJson is not:
-			// the base's would build a value the subtype's rule never
-			// checked.
+			// base's: `year: Int64` is Int's Comparable. The one derivable
+			// interface that makes a value, FromJson, reads a subtype at
+			// its base and checks its rules (subtype_reads.go), so its
+			// demand is the base's too.
 			report(baseFA, componentDesc, fieldName, fieldPos, base)
 			return
 		}
@@ -2341,6 +2342,11 @@ func recordDeriveTypeArg(fa, into *FileAnalysis, impls *ProjectImplIndex, fileOf
 		// Existential at the inner position — runtime resolves.
 		return nil
 	}
+	if base, baseFA, ok := deriveSubtypeBase(fa, fileOf, baseName); ok {
+		// A subtype at the inner position demands its base's impl, as one
+		// of the field itself does (checkDeriveComponentTypes).
+		return recordDeriveTypeArg(baseFA, into, impls, fileOf, ifaceName, base, ctx, typeParamSet)
+	}
 	if deriveComponentHasEquality(fa, impls, fileOf, baseName, ifaceName) {
 		var errs []TypeError
 		for _, ta := range typeArgs(te) {
@@ -2523,7 +2529,10 @@ func deriveDeclEquality(fa *FileAnalysis, impls *ProjectImplIndex, fileOf declFi
 // baseName is no such subtype. A subtype's values are its base's, so any
 // parent stands for it (spec §4 *Subtypes*). Types may not be resolved when
 // derives are checked, so it reads the declaration when the file that
-// declares it is in reach, and otherwise the resolved type.
+// declares it is in reach, and otherwise the resolved type. A generic
+// subtype (`NonEmptyList<String>`) is one too, with no parent written: its
+// parent is at the field's type arguments, which the derived body's call
+// of the interface at the field's type reaches and checks.
 func deriveSubtypeBase(fa *FileAnalysis, fileOf declFiles, baseName string) (ast.TypeExpr, *FileAnalysis, bool) {
 	if fa == nil || fa.ModuleScope == nil {
 		return nil, nil, false
@@ -2535,17 +2544,23 @@ func deriveSubtypeBase(fa *FileAnalysis, fileOf declFiles, baseName string) (ast
 	if sym.Resolved != nil {
 		sym = sym.Resolved
 	}
+	if dt, ok := sym.Type.(*DistinctType); ok && dt.Subtype && dt.Inner != nil && len(dt.TypeParams) != 0 {
+		return nil, nil, true
+	}
 	td, ok := sym.Node.(*ast.TypeDef)
 	if !ok {
 		// A symbol read from a module's interface carries its type and no
 		// declaration.
 		return subtypeBaseFromType(fa, sym)
 	}
-	if !td.Subtype || td.InnerTypeExpr == nil || len(td.TypeParams) != 0 {
+	if !td.Subtype || td.InnerTypeExpr == nil {
 		return nil, nil, false
 	}
+	if len(td.TypeParams) != 0 {
+		return nil, nil, true
+	}
 	declFA, known := declaringFile(fa, fileOf, sym)
-	if known && typeExprSymbol(declFA, td.InnerTypeExpr) != nil {
+	if known && (typeExprSymbol(declFA, td.InnerTypeExpr) != nil || isGenericTypeIn(declFA, td.InnerTypeExpr)) {
 		return td.InnerTypeExpr, declFA, true
 	}
 	if sym.Type != nil || known {
@@ -2564,6 +2579,13 @@ func deriveSubtypeBase(fa *FileAnalysis, fileOf declFiles, baseName string) (ast
 		return &ast.SimpleType{Name: st.Name}, fa, true
 	}
 	return nil, nil, false
+}
+
+// isGenericTypeIn reports whether te is a generic type fa's scope names
+// (`List<Int>`, the parent of `subtype Two List<Int> when ...`).
+func isGenericTypeIn(fa *FileAnalysis, te ast.TypeExpr) bool {
+	gt, ok := te.(*ast.GenericType)
+	return ok && fa != nil && fa.ModuleScope != nil && fa.ModuleScope.Lookup(gt.Name) != nil
 }
 
 // subtypeBaseFromType is deriveSubtypeBase from sym's resolved type: the
