@@ -535,22 +535,7 @@ func (g *gen) respelledCallOf(t *ast.Call, q analysis.Qualifier) *analysis.Resol
 	}
 	out := *rec
 	out.Callee.Qualifier = q
-	if g.respelledRecords == nil {
-		g.respelledRecords = map[*analysis.ResolvedCall]bool{}
-	}
-	g.respelledRecords[&out] = true
 	return &out
-}
-
-// isRespelled reports whether t is a copy the builder respelled with a
-// concrete owner and carries the record respelledCallOf wrote for it. Its
-// owner is the name the builder wrote, which the builder chose as one
-// its own tables bind (a scalar's name, a container's base, a bound
-// interface, a type argument): a std module that imports no Float still
-// reaches `Float.empty_sum` by that name.
-func (g *gen) isRespelled(t *ast.Call) bool {
-	rec := g.carriedCalls[t]
-	return rec != nil && g.respelledRecords[rec]
 }
 
 // routeCallee is the callee of t as the checker classified it, for the
@@ -593,16 +578,4 @@ func (g *gen) markUnchecked(n ast.Node) {
 		}
 		return true
 	})
-}
-
-// isUnchecked reports whether the call t, or the field it names, is part
-// of code markUnchecked marked: a copy of such a call keeps its field.
-func (g *gen) isUnchecked(t *ast.Call) bool {
-	if g.unchecked[t] {
-		return true
-	}
-	if fa, ok := t.Func.(*ast.FieldAccess); ok && fa.Field != nil {
-		return g.unchecked[fa.Field]
-	}
-	return false
 }

@@ -59,8 +59,7 @@ import (
 // The resolution is part of the answer rather than left to the caller, and that
 // is the arm's identity check: `random.Seed` flattens to the same shape and is
 // NOT a type this program declares, so it must fall through to the std
-// module's route (qualDottedOwner) rather than be lowered on the strength of
-// looking dotted.
+// module's route rather than be lowered on the strength of looking dotted.
 //
 // # The Ident root is a module qualifier
 //

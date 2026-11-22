@@ -59,8 +59,7 @@ import (
 // must: a dispatch names the owner's method symbol, and an interface default
 // body is not lowered here.
 //
-// Every refusal below is the exact analogue of foreignType's, and for the same
-// reason in each case — a refused mirror rather than a miss, so the report says
+// Every refusal below is a refused mirror rather than a miss, so the report says
 // "this interface exists and closes a type cycle" instead of "no such interface
 // here".
 func (g *gen) foreignIface(name string) (*ifaceDef, bool) {

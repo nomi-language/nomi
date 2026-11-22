@@ -469,11 +469,8 @@ type gen struct {
 	bangRenders map[kind]*ir.Symbol
 	// types is, by the name it was reached by, each struct, enum and
 	// distinct type the module declares (or the process-wide def of a std
-	// declaration it adopts), and each mirror of another program file's
-	// declaration this file has reached by a name (foreignType). A
-	// module std lists in programStdModules is one of the program's files,
-	// so a user file's mirrors include its types. The *typeDef IS the type's
-	// identity everywhere downstream (see types.go).
+	// declaration it adopts). The *typeDef IS the type's identity
+	// everywhere downstream (see types.go).
 	types map[string]*typeDef
 	// defsByDecl is, by its declaration node, the def of each type this
 	// module declares: every def `types` holds under the declaration's own
@@ -490,8 +487,7 @@ type gen struct {
 	//
 	// Kept OUT of `types` above, which is keyed on the bare name and therefore
 	// cannot hold two bodies' `Point`. typeScopes is the active overlay stack,
-	// pushed and popped with the block being lowered; blockLocalNamed
-	// consults it ahead of `types`. See blocklocaltype.go.
+	// pushed and popped with the block being lowered. See blocklocaltype.go.
 	blockTypes      map[*ast.Block]*blockTypeDecls
 	blockTypeOrder  []*ast.Block
 	blockLocalOrder []*typeDef
@@ -593,9 +589,6 @@ type gen struct {
 	// carriedTypes is the checker's type of the source node each node the
 	// builder made stands for (carryType), which recordedType reads.
 	carriedTypes map[ast.Node]analysis.Type
-	// respelledRecords are the records respelledCallOf wrote, each the
-	// record of a copy the builder respelled with a concrete owner.
-	respelledRecords map[*analysis.ResolvedCall]bool
 	// synthDefaults is the record each call callFuncValueOf is lowering
 	// fills from: the default-filled function value's, or the copied
 	// function's.

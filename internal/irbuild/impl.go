@@ -262,9 +262,8 @@ type implDef struct {
 	// lowerable function for, and why.
 	//
 	// A SECOND MAP RATHER THAN A FALSE `implItem.lowerable`. Most readers of
-	// `d.items[name]` — among them `bindImpl`, `qualImplPlan`,
-	// `foreignIfacePlan` and `operimpl.go`
-	// — test only `!= nil` and would take a refused item, naming a
+	// `d.items[name]` — among them `bindImpl`, `qualImplPlan` and
+	// `operimpl.go` — test only `!= nil` and would take a refused item, naming a
 	// body nobody built. An ABSENT item is the state every reader already
 	// handles: it is what a block that simply does not supply the method looks
 	// like.

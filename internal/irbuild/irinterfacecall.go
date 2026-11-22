@@ -430,53 +430,6 @@ func mirroredImpl(gens []*gen, key string, mirror *typeDef) (*gen, *implDef) {
 	return nil, nil
 }
 
-// foreignIfacePlan selects this module's impl of an interface declared
-// elsewhere, the one whose key is key (ifaceKey): `ToJson.to_json(user)`
-// for a derived `impl ToJson for User`. Only a single exact fit is planned.
-//
-// A call with no arguments has no operand to select an impl by:
-// `FromJson.from_missing<Uuid>()`, as a derived FromJson decodes a missing
-// field, names its type only as a type argument. Any one impl whose method
-// fits would be a guess at a type the call does not name, so none is planned
-// and the caller selects by the type argument (kindImplCall).
-func (bl *irScalarBuilder) foreignIfacePlan(t *ast.Call, args irQualArgs, key, method string) *irQualPlan {
-	byRecv, known := bl.g.implsByIface[key]
-	if !known || key == "" || !args.ok || len(args.kinds) == 0 || (key == stdIfaceImplKey(stdIter) && bl.g.iterOwns(stdIter.Name)) {
-		return nil
-	}
-	for _, k := range args.kinds {
-		if k.tag == tagIface {
-			return nil
-		}
-	}
-	var chosen *implItem
-	name := ""
-	impls := bl.g.implOrder
-	if r := args.kinds[0]; r.tag == tagNamed && r.def != nil && r.def.genericOf != nil {
-		// `Display.to_string(b)` over a `Box<Int>`: an impl on a generic
-		// receiver is registered per instance (registerInstanceImpls) and
-		// implOrder does not hold it.
-		impls = append(bl.g.implsOf(r), impls...)
-	}
-	for _, d := range impls {
-		if d.ifaceKey != key || !d.lowerable || byRecv[d.recv] != d {
-			continue
-		}
-		it := d.items[method]
-		if it == nil || !bl.qualSignature(t, args, it.params, it.result) {
-			continue
-		}
-		if chosen != nil {
-			return nil
-		}
-		chosen, name = it, d.ifaceName+"."+method
-	}
-	if chosen == nil || !chosen.lowerable || irImplSource(chosen) == nil {
-		return nil
-	}
-	return &irQualPlan{token: chosen, name: name, result: chosen.result}
-}
-
 // stdIfacePlan selects a stdlib interface method by its first argument's kind
 // and plans the call to its retained body or approved runtime host. A call
 // whose record names no interface's function (a std function an

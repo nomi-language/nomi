@@ -14,9 +14,8 @@ import (
 // A type named through a qualifier needs nothing here: an annotation that
 // spells `lib.Plain` has the type the checker recorded for it, which typeOf
 // projects to the def the bare imported `Plain` reaches. An interface is not
-// a type mirror: `foreignOwner`'s rule is that a type lookup never comes back
-// holding an interface, since a type mirror's layout and tags mean nothing
-// for one. It resolves instead, by the interface the checker recorded, to the
+// a type mirror, since a type mirror's layout and tags mean nothing for one.
+// It resolves instead, by the interface the checker recorded, to the
 // interface mirror the bare imported name reaches (foreignIface), so
 // `db: sql.Conn` and `db: Conn` are one existential.
 
@@ -159,31 +158,6 @@ func (g *gen) headerIface(te ast.TypeExpr) *analysis.InterfaceType {
 	}
 	it, _ := sym.Type.(*analysis.InterfaceType)
 	return it
-}
-
-// moduleQualifiedIfaceNamed is this gen's def of the interface a program
-// module (or a std module lowered with the program) exports as
-// `<qualifier>.<Name>`, reached from the two segments of a call's owner
-// (`storage.Store`, of `storage.Store.exists(s, "x")`). The def is registered in g.ifaces under the dotted spelling, so the
-// type-qualified route (ifaceNamed) reaches the one mirror the bare imported
-// name reaches, defaults and all.
-func (g *gen) moduleQualifiedIfaceNamed(qualifier, name string) (*ifaceDef, bool) {
-	if g.reg == nil || g.fa == nil || g.fileUnit < 0 {
-		return nil, false
-	}
-	scope := g.moduleScope(qualifier)
-	if scope == nil {
-		return nil, false
-	}
-	o := g.ownerOfSymbol(resolvedScopeSymbol(scope, name))
-	if o == nil || !o.isIface {
-		return nil, false
-	}
-	d := g.mirrorIface(o)
-	if _, taken := g.ifaces[qualifier+"."+name]; !taken && g.visibleBlockModule(qualifier) == nil {
-		g.ifaces[qualifier+"."+name] = d
-	}
-	return d, true
 }
 
 // qualifiedTypeParts splits an *ast.QualifiedType into a qualifier and a plain

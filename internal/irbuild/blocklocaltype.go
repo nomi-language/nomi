@@ -28,25 +28,12 @@ import (
 // the def by that type and not by name (blockLocalOfType,
 // blockLocalTemplateOf).
 //
-// **Identity is the declaration node, and the name-keyed table cannot express
-// it.** `gen.types` is a `map[string]*typeDef`, "the only place a type NAME
-// is looked up". Two bodies may each declare `Point` with a different field
-// set, and one map keyed on `"Point"` can hold one of them.
-//
-// So a block-local declaration goes into a scoped overlay, pushed and popped
-// with the block it was written in, and blockLocalNamed consults the innermost
-// overlay first. Scoping comes out right because it is the analyzer's own
-// scoping, replayed and not reimplemented.
-//
-// # A block-local type does not shadow a module-level one
-//
-// With `struct Point { label: String }` at file scope, a block-local
-// `struct Point { x: Int, y: Int }` and then `Point{x: 3, y: 4}` reports
-// "struct 'Point' has no field 'x'" — the literal resolved against the module
-// declaration. So the overlay can never SHADOW `gen.types`; it can only add a
-// name the module scope does not have. It is still consulted first, because that
-// is the order the analyzer resolves in and coding the weaker rule would make
-// the builder's answer depend on a front-end limitation rather than on scope.
+// **Identity is the declaration node.** Two bodies may each declare `Point`
+// with a different field set, so a block-local def is found by its
+// declaration (gen.defsByDecl) or by the checker's type for it
+// (blockLocalOfType), never by its name, and `gen.types` holds none. A
+// block's overlay (gen.typeScopes), pushed and popped with the block it was
+// written in, holds what the block's imports bind (bindBlockImports).
 //
 // # A type ALIAS is transparent and gets no def
 //
@@ -528,19 +515,13 @@ func (g *gen) enterTypeScope(scope *blockTypeDecls) func() {
 	}
 }
 
-// pushTypeScope makes one block's declarations visible to blockLocalNamed.
+// pushTypeScope makes one block's declarations visible.
 func (g *gen) pushTypeScope(scope *blockTypeDecls) {
 	g.typeScopes = append(g.typeScopes, scope)
 }
 
 func (g *gen) popTypeScope() { g.typeScopes = g.typeScopes[:len(g.typeScopes)-1] }
 
-// blockLocalNamed answers a type name from the innermost enclosing block that
-// declares it.
-//
-// Innermost first, which is the analyzer's own resolution order. See the file
-// comment for why the overlay can never actually shadow gen.types today, and
-// why it is still consulted first.
 // blockLocalOfType answers the block-local def whose declaration the
 // checker typed as t, or nil: the identity of a block-local type outside
 // the block that declares it, where its name resolves to nothing. A generic
@@ -601,24 +582,4 @@ func (g *gen) indexBlockLocals() {
 		}
 	}
 	g.blockLocalIndexed = len(g.blockTypeOrder)
-}
-
-func (g *gen) blockLocalNamed(name string) (*typeDef, bool) {
-	for i := len(g.typeScopes) - 1; i >= 0; i-- {
-		if d, found := g.typeScopes[i].defs[name]; found {
-			return d, true
-		}
-	}
-	return nil, false
-}
-
-// blockImportedNamed answers a type name from the innermost enclosing block
-// whose imports bind it, as the def of the declaration the import names.
-func (g *gen) blockImportedNamed(name string) (*typeDef, bool) {
-	for i := len(g.typeScopes) - 1; i >= 0; i-- {
-		if d, found := g.typeScopes[i].imported[name]; found {
-			return d, true
-		}
-	}
-	return nil, false
 }
