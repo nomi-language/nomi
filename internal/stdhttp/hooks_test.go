@@ -115,8 +115,7 @@ end
 // a client's verify, a tracer's events, an upgraded connection, and a
 // wrapped TLS listener, end to end on 127.0.0.1.
 func TestHooks_RunOnTheWaitingTask(t *testing.T) {
-	certPath, keyPath := selfSigned(t, t.TempDir())
-	src := strings.ReplaceAll(strings.ReplaceAll(hooksProgram, `"CERT"`, `"`+certPath+`"`), `"KEY"`, `"`+keyPath+`"`)
+	src := withCertificate(t, hooksProgram)
 	got := run(t, src)
 	for _, w := range []string{
 		"served localhost True True True",

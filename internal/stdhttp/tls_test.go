@@ -14,6 +14,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/nomi-language/nomi/internal/strlit"
 )
 
 // selfSigned writes a certificate for 127.0.0.1 and localhost, made now
@@ -52,6 +54,18 @@ func selfSigned(t *testing.T, dir string) (certPath, keyPath string) {
 		t.Fatal(err)
 	}
 	return certPath, keyPath
+}
+
+// withCertificate is program with a certificate selfSigned made for the
+// test in place of its "CERT" and "KEY" literals, each path written as a
+// Nomi string's body: a Windows path's `\` is an escape there.
+func withCertificate(t *testing.T, program string) string {
+	t.Helper()
+	certPath, keyPath := selfSigned(t, t.TempDir())
+	return strings.NewReplacer(
+		`"CERT"`, `"`+strlit.EncodeStringBody(certPath)+`"`,
+		`"KEY"`, `"`+strlit.EncodeStringBody(keyPath)+`"`,
+	).Replace(program)
 }
 
 const tlsProgram = `import std::http
@@ -152,8 +166,7 @@ end
 // not, a TCP echo through net.serve, and a TLS echo through tls.listen and
 // tls.dial with ALPN, its connection state and hostname checks.
 func TestTLS_HTTPSAndTCPEndToEnd(t *testing.T) {
-	certPath, keyPath := selfSigned(t, t.TempDir())
-	src := strings.ReplaceAll(strings.ReplaceAll(tlsProgram, `"CERT"`, `"`+certPath+`"`), `"KEY"`, `"`+keyPath+`"`)
+	src := withCertificate(t, tlsProgram)
 	got := run(t, src)
 	for _, w := range []string{
 		"subject CN=nomi test [localhost]",
