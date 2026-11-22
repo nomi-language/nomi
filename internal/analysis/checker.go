@@ -1675,6 +1675,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	// The application-field roots and the file's boot errors are reported
 	// by CheckAppRoots, once the program's files are checked.
 
+	c.repointSynthDiagnostics(bodies)
 	return slices.DeleteFunc(c.errors, c.atPathError)
 }
 
@@ -5973,16 +5974,22 @@ func (c *checker) checkImplInterfaceArgsResolve(n *ast.ImplBlock) {
 }
 
 func (c *checker) checkImplBlock(n *ast.ImplBlock) {
-	// Every diagnostic this function and its callees produce is re-pointed
-	// off the synth band on the way out. See repointSynthDiagnostics.
-	defer c.repointSynthDiagnostics(n, len(c.errors))
+	// Every diagnostic this function and its callees produce at a
+	// synthesized position is re-pointed off the synth band once the file
+	// is checked. See repointSynthDiagnostics.
 	c.registerImplBlockHover(n)
 	c.checkRefinementImpl(n)
-	if n.Interface == nil && IsSynthesizedLine(n.Line) && n.SynthOriginLine > 0 && n.Receiver != nil {
-		// The `try_from` and `unchecked` of a type whose inner type did
-		// not resolve: the declaration's error says why, and the functions
-		// have nothing to check against.
-		if dt, ok := c.reg.Lookup(TypeExprBaseName(n.Receiver)).(*DistinctType); ok && dt.Inner == nil && dt.unbuilt == nil {
+	if IsSynthesizedLine(n.Line) && n.SynthOriginLine > 0 && n.Receiver != nil {
+		// An impl the compiler wrote for a declaration a part of which has
+		// a type that names nothing (a derive, the universal Debug, a
+		// refinement's `try_from`), or the `try_from` and `unchecked` of a
+		// type whose inner type was left unset by a cycle: the
+		// declaration's error says why, and the functions have nothing to
+		// check against.
+		if c.synthesizedForPartOfNoType(n) {
+			return
+		}
+		if dt, ok := c.reg.Lookup(TypeExprBaseName(n.Receiver)).(*DistinctType); ok && n.Interface == nil && dt.Inner == nil && dt.unbuilt == nil {
 			return
 		}
 	}
@@ -6093,6 +6100,16 @@ func interfaceReqSubsWithSelf(iface *InterfaceType, recvTy Type) map[*TypeParam_
 	return subs
 }
 
+// synthesizedForPartOfNoType reports whether n, an impl the compiler
+// synthesized, was written for a declaration of this file that has a part
+// whose type names nothing (declHasPartOfNoType). Its body reads that part
+// at a type it does not have, so each error the check would find there
+// follows from the one at the part.
+func (c *checker) synthesizedForPartOfNoType(n *ast.ImplBlock) bool {
+	sym := c.fa.Definitions[Pos{Line: n.SynthOriginLine, Col: n.SynthOriginCol}]
+	return sym != nil && sym.Name == TypeExprBaseName(n.Receiver) && declHasPartOfNoType(c.fa, sym.Node)
+}
+
 // implDiagPos answers where a diagnostic about `n`'s contents should point.
 //
 // A block SYNTHESIZED for a declaration (`@derive`, or the universal-default
@@ -6111,15 +6128,18 @@ func implDiagPos(n *ast.ImplBlock, fallback Pos) Pos {
 	return fallback
 }
 
-// repointSynthDiagnostics moves every diagnostic recorded from `from` onward
-// off the synthesized-position band and onto the declaration `n` was
-// synthesized for.
+// repointSynthDiagnostics moves every diagnostic of the file's check whose
+// position is in the synthesized band onto the declaration the impl holding
+// that position was synthesized for (repointSynthBandErrors). bodies are
+// the file's nodes with the universal Debug of each type its bodies declare.
 //
 // implDiagPos above covers the diagnostics checkImplBlock raises ITSELF, one
 // call site at a time. It does not cover the ones its callees raise while
-// checking a synthesized BODY, and those reach users too. Two examples,
-// both from `derive FromJson for P` / `derive ToJson for P` in a
-// file that does not also name `Json`:
+// checking a synthesized BODY, nor the ones the passes after the walk raise
+// at a synthesized node (checkUndeterminedPatternBindings, which reports a
+// name a pattern bound once every body is checked), and those reach users
+// too. Two examples, both from `derive FromJson for P` / `derive ToJson for
+// P` in a file that does not also name `Json`:
 //
 //	line 1431977984, col 84: unknown type "Json.ShapeError"
 //	line 1431994368, col 7:  undefined type Json.Obj
@@ -6127,7 +6147,8 @@ func implDiagPos(n *ast.ImplBlock, fallback Pos) Pos {
 // 1431977984 decodes as synthSlot(synthOriginConformance, 2, synthKindFromJson)
 // — a legitimate slot, not an uninitialized field. What is wrong is that it
 // escaped into a message, so the fix is a position rewrite rather than a
-// position repair.
+// position repair. The slot a position is in names the impl, so the rewrite
+// runs once, over every error the check found.
 //
 // THE DIAGNOSTIC IS KEPT, NOT DROPPED. synthSupportNames' rule is that an
 // unresolved name in a synthesized body "still errors loudly, keeping the
@@ -6139,11 +6160,10 @@ func implDiagPos(n *ast.ImplBlock, fallback Pos) Pos {
 // of the error would make that lookup miss and silently delete every signature
 // mismatch on every synthesized impl. This function has no access to either
 // map, which is the point.
-func (c *checker) repointSynthDiagnostics(n *ast.ImplBlock, from int) {
-	if from < 0 || from > len(c.errors) {
-		return
-	}
-	repointSynthErrors(n, c.errors[from:])
+func (c *checker) repointSynthDiagnostics(bodies []ast.Node) {
+	c.errors = repointSynthBandErrors(c.errors, func(each func(path string, nodes []ast.Node)) {
+		each("", bodies)
+	})
 }
 
 // repointSynthErrors moves each error in errs whose position lies in the
@@ -10728,6 +10748,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	}
 
 	subs := map[*TypeParam_]Type{}
+	typeArgOfNoType := false
 
 	// Turbofish: bind the callee's type params from explicit type args before
 	// solving from arguments. Params are taken in first-appearance order across
@@ -10749,13 +10770,16 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		}
 		// A type argument that names no type is the error an annotation
 		// naming it gives (`unknown type "Nope"`); ignoring it let
-		// `ident<Nope>(1)` run as `ident(1)`.
+		// `ident<Nope>(1)` run as `ident(1)`. The call then has no type,
+		// as a binding annotated with that name has none, so nothing that
+		// reads its result reports again.
 		for i, ta := range n.TypeArgs {
 			resolved, err := ResolveTypeExpr(ta, c.reg, c.fnTypeParams, c.fa)
 			if err != nil {
 				if te, ok := err.(TypeError); ok {
 					c.report(te)
 				}
+				typeArgOfNoType = true
 				continue
 			}
 			if resolved != nil && len(n.TypeArgs) == len(tps) {
@@ -11341,6 +11365,9 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		return &FuncType{Params: params, Return: whole.Return, DefaultCount: defaults}
 	}
 
+	if typeArgOfNoType {
+		return nil
+	}
 	c.noteUndeterminedCall(n.Func, n, ft, subs, slotArgs, errMark)
 	return retTy
 }
@@ -12468,14 +12495,14 @@ func (c *checker) checkAnonStructTypeAgainstStruct(at ast.Node, anon *AnonStruct
 
 	provided := make(map[string]bool, len(anon.Fields))
 	for _, f := range anon.Fields {
-		declared := findFieldType(st.Fields, f.Name)
-		if declared == nil {
+		declared, found := findFieldType(st.Fields, f.Name)
+		if !found {
 			c.addError(line, col, fmt.Sprintf(
 				"%s has no field '%s'", st.Name, f.Name))
 			continue
 		}
 		provided[f.Name] = true
-		if f.Type == nil {
+		if f.Type == nil || declared == nil {
 			continue
 		}
 		if canInferArgs {
@@ -12566,10 +12593,15 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 
 	provided := make(map[string]bool, len(lit.Fields))
 	for _, f := range lit.Fields {
-		declared := findFieldType(st.Fields, f.Name)
+		declared, found := findFieldType(st.Fields, f.Name)
 		if declared == nil {
-			// Still check the value to surface nested errors, but flag the unknown field.
+			// Still check the value to surface nested errors, but flag the
+			// unknown field. A field of no type is reported at its type.
 			c.checkNode(f.Value)
+			provided[f.Name] = found
+			if found {
+				continue
+			}
 			line, col := f.Line, f.Col
 			if line == 0 {
 				line, col = lit.Line, lit.Col
@@ -19361,14 +19393,16 @@ func nonStructLiteralError(t Type, line, col int) TypeError {
 		Message: fmt.Sprintf("`%s` is %s, not a struct, so a struct literal cannot build it", t, what)}.WithHint(hint)
 }
 
-// findFieldType returns the declared type of the named field, or nil if absent.
-func findFieldType(fields []FieldDef, name string) Type {
+// findFieldType returns the declared type of the named field and whether
+// there is one. A field whose written type names nothing is a field of no
+// type: found, with a nil type.
+func findFieldType(fields []FieldDef, name string) (Type, bool) {
 	for i := range fields {
 		if fields[i].Name == name {
-			return fields[i].Type
+			return fields[i].Type, true
 		}
 	}
-	return nil
+	return nil, false
 }
 
 // variantStructFields returns the field list a struct-variant literal is
@@ -19461,9 +19495,13 @@ func (c *checker) checkStructVariantLit(n *ast.StructLit, et *EnumType, variantN
 
 	provided := make(map[string]bool, len(n.Fields))
 	for _, f := range n.Fields {
-		declared := findFieldType(fields, f.Name)
+		declared, found := findFieldType(fields, f.Name)
 		if declared == nil {
 			c.checkNode(f.Value)
+			provided[f.Name] = found
+			if found {
+				continue
+			}
 			c.addError(f.Line, f.Col, fmt.Sprintf(
 				"no field '%s' on variant %s of enum %s", f.Name, variantName, et.Name))
 			continue
@@ -19767,7 +19805,7 @@ func (c *checker) recordLitFieldLabelTypes(n *ast.StructLit, fields []FieldDef, 
 		if f.Line == 0 {
 			continue
 		}
-		declared := findFieldType(fields, f.Name)
+		declared, _ := findFieldType(fields, f.Name)
 		if declared == nil {
 			continue
 		}

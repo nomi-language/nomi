@@ -320,7 +320,10 @@
 // language server never shows a band record: a request's position is
 // never in the band, and each reader that walks a whole map (references,
 // rename, highlights, the completion index, a served file's stored
-// references) skips the band.
+// references) skips the band. Nor does a diagnostic carry a band position:
+// once a file is checked, each error in the band moves to the declaration
+// its impl was synthesized for, the impl named by the slot the position is
+// in (repointSynthDiagnostics, synthSlotBase).
 //
 // Every type implements Debug. A struct, enum or distinct type with no
 // written or derived Debug, declared at module level or in a body, has no
@@ -1146,6 +1149,15 @@
 // a type. The IR builder reads a generic instance's type arguments here
 // where an annotation spells the instance (internal/irbuild package doc,
 // "Instantiation and dispatch").
+//
+// A name that names no type is reported once, where it is written, and
+// what it types has no type, which nothing reports again: a field keeps
+// its place in its struct or record variant with a nil type, as a
+// parameter keeps its slot; a call whose type argument names nothing has
+// no type. The compiler's impls for a declaration a part of which records
+// no type here (declHasPartOfNoType: a field, a payload, an inner type)
+// are not checked (synthesizedForPartOfNoType), since each error in them
+// would follow from the one at the part.
 //
 // The table is part of FileBodies and is written only while the file is
 // checked, as ExprTypes is. Type expressions in declarations are resolved
