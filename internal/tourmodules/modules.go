@@ -1,4 +1,4 @@
-package tourgo
+package tourmodules
 
 //go:generate go run ./gen
 
@@ -177,7 +177,7 @@ func moduleNamed(name string) Module {
 			return m
 		}
 	}
-	panic("tourgo: no tour module " + name)
+	panic("tourmodules: no tour module " + name)
 }
 
 // moduleFiles is the paths of m's files, in order.

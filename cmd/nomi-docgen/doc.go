@@ -65,10 +65,16 @@
 // something other than its body, as `Set.insert` and `Iter.map`), and one
 // of a module lowered with each program that its tests never instantiate
 // (`Actor.start`, which no example can call, since a supervisor is made
-// only in a boot). TestReferenceEffectsAnswerEveryFunction names the
-// public functions the walk has no answer for, and the lists only shrink,
-// so a new one fails there rather than reading as pure. No list in docgen
-// names a function with effects.
+// only in a boot). No list in docgen names a function with effects.
+//
+// The tooling reference's "Effects lists" holds two tables from the same
+// walk (effect_table_test.go): the public functions with effects, by the
+// name a list holds, and the public functions the walk has no answer for.
+// TestEffectTableMatchesTheReference and
+// TestReferenceEffectsAnswerEveryFunction fail while either differs from
+// the walk and print the table to paste; the second names each function
+// that is newly unanswered, so a new one fails there rather than reading
+// as pure, with what would let the walk answer it.
 //
 // # Stdlib reference examples
 //

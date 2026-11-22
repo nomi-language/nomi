@@ -60,10 +60,8 @@ func hostDecls(module, receiver, iface string, nodes []ast.Node) []hostDecl {
 // checkout's std tree.
 //
 // nomi/std exports ReadFile, MakeLoader and Load, and no lister for the whole
-// stdlib; std.Load would analyze all of it to get one. It used to export
-// FirstPartyModulePaths, which read the four adapter DIRECTORIES — those are
-// gone (std/ is flat now) and so is that function, along with ffirun's
-// firstPartyModulePaths fallback. Walking the source tree is what is left.
+// stdlib; std.Load would analyze all of it to get one, so the test walks the
+// source tree.
 func stdModulePaths(t *testing.T) []string {
 	t.Helper()
 	stdRoot := filepath.Join(moduleRoot(t), "std")

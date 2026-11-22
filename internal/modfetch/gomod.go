@@ -3,8 +3,10 @@ package modfetch
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"golang.org/x/mod/modfile"
 
@@ -28,10 +30,14 @@ func GoModText(path string) []byte {
 
 // goModPlan is what nomi keeps as the go.mod beside root's nomi.toml: its
 // file, the text it writes there and the text there now (nil when there is
-// none), or keep false when nomi keeps none there, since the nomi.toml gives
-// no [module].path. A module holds no Go code, so every go.mod beside a
-// nomi.toml with a path is nomi's, and one that says more than its module
-// line is rewritten.
+// none), or keep false when nomi keeps none there.
+//
+// nomi keeps the go.mod of a nomi.toml with a [module].path whose directory
+// holds no Go code, and rewrites one there that says more than its module
+// line. A directory that holds Go code (holdsGo) is a Go module's, such as
+// an embedding program's or this repository's root, so its go.mod is kept as
+// written, or left missing, and nomi says nothing about it. A nomi.toml with
+// no path gets no go.mod.
 func goModPlan(root string) (file string, want, have []byte, keep bool, err error) {
 	mf, err := modcache.ReadModuleFile(root)
 	if err != nil || mf == nil || mf.Path == "" {
@@ -45,7 +51,50 @@ func goModPlan(root string) (file string, want, have []byte, keep bool, err erro
 	case err != nil:
 		return "", nil, nil, false, err
 	}
-	return file, GoModText(mf.Path), have, true, nil
+	want = GoModText(mf.Path)
+	if string(have) != string(want) {
+		// Only a go.mod nomi would write decides anything, so the tree is
+		// walked only when the file there is not that text.
+		goCode, err := holdsGo(root)
+		if err != nil || goCode {
+			return "", nil, nil, false, err
+		}
+	}
+	return file, want, have, true, nil
+}
+
+// holdsGo reports whether the Go module rooted at root would hold a .go
+// file: one in root or in a directory under it, leaving out what Go leaves
+// out of a module (a testdata directory, one whose name starts with `.` or
+// `_`, and one with a go.mod of its own, which is a module of its own).
+func holdsGo(root string) (bool, error) {
+	found := errors.New("found")
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if path == root {
+				return nil
+			}
+			name := d.Name()
+			if name == "testdata" || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
+				return filepath.SkipDir
+			}
+			if _, err := os.Stat(filepath.Join(path, GoModName)); err == nil {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if strings.HasSuffix(d.Name(), ".go") && d.Type().IsRegular() {
+			return found
+		}
+		return nil
+	})
+	if errors.Is(err, found) {
+		return true, nil
+	}
+	return false, err
 }
 
 // WriteGoMod writes the go.mod nomi keeps beside root's nomi.toml when the

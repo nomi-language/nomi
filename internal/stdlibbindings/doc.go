@@ -236,7 +236,7 @@
 // # Why this is hand-written, and what stops it drifting
 //
 // Every std declaration is a `host fn` or a `host type`, so no Nomi source
-// names a Go symbol (package std's doc, "Why std uses host rather than go").
+// names a Go symbol (package std's doc, "What host means").
 // The other candidate sources for the symbol half do not work;
 // internal/hostpair's symbolsource_test.go checks each:
 //

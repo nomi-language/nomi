@@ -155,7 +155,7 @@ func releaseBuild(t *testing.T) fakeReleaseBuild {
 func releaseEnv(t *testing.T, cacheRoot string, extra ...string) []string {
 	t.Helper()
 	env := append([]string{"HOME=" + t.TempDir(), "PATH=" + noGoPath(t), "TERM=dumb",
-		"NOMI_FFIRUN_CACHE_ROOT=" + cacheRoot, "NOMI_COLOR=never", "GOFLAGS=-modcacherw"},
+		"NOMI_RUNNER_CACHE_ROOT=" + cacheRoot, "NOMI_COLOR=never", "GOFLAGS=-modcacherw"},
 		append(noManagedGoEnv(t.TempDir()), extra...)...)
 	env = withUserDirs(env)
 	probe := exec.Command("/usr/bin/env", "go", "version")

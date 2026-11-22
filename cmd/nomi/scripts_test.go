@@ -204,7 +204,7 @@ func TestScriptsAreExecutable(t *testing.T) {
 }
 
 // scripts/release.sh builds each -nonet runner, the lean one, with every
-// optional family's tag, as ffirun builds one and as its identity check
+// optional family's tag, as internal/runners builds one and as its identity check
 // expects (families.LeanTags). A family added without its tag there
 // would ship a lean runner that links it.
 func TestReleaseScriptBuildsTheLeanRunnerWithEveryFamilyTag(t *testing.T) {

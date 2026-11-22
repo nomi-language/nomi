@@ -11,7 +11,7 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// A plain user `host type` (no `go` binding) is an opaque handle an
+// A user `host type` is an opaque handle an
 // embedder's host table creates and reads, as a plain `host fn` is a
 // crossing it answers: the program holds values of it, passes them back,
 // and never looks inside.

@@ -132,20 +132,16 @@ var currentPlan = sync.OnceValue(func() compilerPlan {
 	return planCompilerSource(info, os.Getenv(compilerSourceEnv))
 })
 
-// CompilerSource is the compiler module as a wrapper build sees it: a
-// directory holding its files, which the generator reads (std/, go.mod,
-// go.sum), and how the wrapper's go.mod names it. A versioned source's Dir is
-// the module cache's copy of that version, and Sum and GoModSum are its
-// go.sum hashes.
+// CompilerSource is the compiler module a runner is built from: the
+// directory holding its files, and its version when it is a published one.
+// A versioned source's Dir is the module cache's copy of that version.
 type CompilerSource struct {
-	Dir      string
-	Version  string
-	Sum      string
-	GoModSum string
+	Dir     string
+	Version string
 }
 
 // Versioned reports whether the source is a published version of the
-// module, which a go.mod requires rather than replaces.
+// module.
 func (s CompilerSource) Versioned() bool { return s.Version != "" }
 
 var (
@@ -155,7 +151,7 @@ var (
 
 // ResolveCompilerSource answers the compiler source for this process's plan.
 // A versioned plan downloads the module with `go mod download` (a no-op once
-// it is in the module cache), so it needs a Go toolchain, which a wrapper
+// it is in the module cache), so it needs a Go toolchain, which a runner
 // build needs anyway. Only a success is remembered: `nomi-lsp` lives for a
 // whole editing session, and a failed download should be retried.
 func ResolveCompilerSource() (CompilerSource, error) {
@@ -227,7 +223,7 @@ func downloadCompilerModule(version string) (CompilerSource, error) {
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	runErr := cmd.Run()
 	var got struct {
-		Dir, Sum, GoModSum, Error string
+		Dir, Error string
 	}
 	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil && runErr == nil {
 		return CompilerSource{}, fmt.Errorf("reading `go mod download -json %s`: %w", ref, err)
@@ -243,7 +239,7 @@ func downloadCompilerModule(version string) (CompilerSource, error) {
 		return CompilerSource{}, fmt.Errorf("a nomi-vm is built from the compiler module %s, "+
 			"and the Go toolchain could not download it: %s", ref, detail)
 	}
-	return CompilerSource{Dir: got.Dir, Version: version, Sum: got.Sum, GoModSum: got.GoModSum}, nil
+	return CompilerSource{Dir: got.Dir, Version: version}, nil
 }
 
 // LocalCompilerRoot is the compiler's directory when this process links a

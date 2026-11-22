@@ -131,7 +131,7 @@ func runStdLazy(t *testing.T, seed, cache, dir string, whole bool, args ...strin
 	}
 	cmd := exec.Command(nomiBin, args...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "NOMI_ARTIFACT_CACHE="+cache, "NOMI_FFIRUN_CACHE_ROOT="+t.TempDir(), "NOMI_COLOR=never")
+	cmd.Env = append(os.Environ(), "NOMI_ARTIFACT_CACHE="+cache, "NOMI_RUNNER_CACHE_ROOT="+t.TempDir(), "NOMI_COLOR=never")
 	if whole {
 		cmd.Env = append(cmd.Env, "NOMI_STD_WHOLE=1")
 	}

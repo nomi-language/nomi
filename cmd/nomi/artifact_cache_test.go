@@ -90,7 +90,7 @@ func (p cacheProject) nomiFiles() []string {
 
 // cacheProjects are the projects the harness edits, in a fixed order: a
 // generated project of about 600 lines, then every multi-file corpus
-// directory with no Go bindings and an entry (main.nomi, else its first
+// directory with an entry (main.nomi, else its first
 // test file), as the incremental fuzzer picks them.
 var cacheProjects = sync.OnceValues(func() ([]cacheProject, error) {
 	gen := projectgen.Generate(projectgen.Config{Seed: 7, Lines: 600})
@@ -105,9 +105,6 @@ var cacheProjects = sync.OnceValues(func() ([]cacheProject, error) {
 	}
 	for _, dir := range dirs {
 		if info, err := os.Stat(dir); err != nil || !info.IsDir() {
-			continue
-		}
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
 			continue
 		}
 		c := cacheProject{name: filepath.ToSlash(dir), files: map[string]string{}}

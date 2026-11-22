@@ -416,9 +416,8 @@ func firstBodyLine(text string) string {
 	return ""
 }
 
-// corpusProjects are the corpus directories with more than one .nomi file
-// and no Go bindings, each with its entry: main.nomi, or else its first
-// test file.
+// corpusProjects are the corpus directories with more than one .nomi file,
+// each with its entry: main.nomi, or else its first test file.
 var corpusProjects = sync.OnceValues(func() ([]incrementalProject, error) {
 	var out []incrementalProject
 	dirs, err := filepath.Glob(filepath.Join("..", "..", "tests", "*", "*"))
@@ -427,9 +426,6 @@ var corpusProjects = sync.OnceValues(func() ([]incrementalProject, error) {
 	}
 	for _, dir := range dirs {
 		if info, err := os.Stat(dir); err != nil || !info.IsDir() {
-			continue
-		}
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
 			continue
 		}
 		p, err := readProject(dir, strings.TrimPrefix(filepath.ToSlash(dir), "../../tests/"))

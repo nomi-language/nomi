@@ -55,9 +55,12 @@
 // it. WriteGoMod writes it when the file there is missing or differs; a
 // fetch that writes nomi.lock calls it, and so do `nomi new` and `nomi
 // init` (cmd/nomi). GoModProblem says what is wrong with the file, which
-// `nomi check` fails with, naming `nomi fetch`. A module holds no Go code,
-// so a go.mod there that says more than its module line is nomi's too, and
-// is rewritten; a module with no path gets none.
+// `nomi check` fails with, naming `nomi fetch`. A Nomi module holds no Go
+// code, so a go.mod there that says more than its module line is nomi's
+// too, and is rewritten. A directory that holds Go code is a Go module's
+// (an embedding program's, or this repository's root), so its go.mod is
+// kept as written and nothing is said about it (goModPlan, holdsGo); a
+// module with no path gets none.
 //
 // # Editing [dependencies]
 //

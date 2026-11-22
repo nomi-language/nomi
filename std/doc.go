@@ -4,9 +4,8 @@
 // release embeds ([StdArtifact]). How the stdlib is built from its modules'
 // interfaces and a module at a time is in shared.go's file comment.
 //
-// This comment says what std holds and what lib/ holds, why std binds Go
-// with `host` rather than `go`, and how the std modules written only in
-// Nomi are built. The steps for a new host function are in
+// This comment says what std holds and what lib/ holds, what `host` means,
+// and how the std modules written only in Nomi are built. The steps for a new host function are in
 // internal/stdlibbindings' package doc.
 //
 // # Std and lib
@@ -24,14 +23,14 @@
 // lib/sql/sqlkit, lib/jobs/postgres and lib/storage/s3, which are Nomi
 // alone over std and the drivers. No lib module binds Go.
 //
-// Each lib module is its own module with its own go.mod and nomi.toml,
-// nested in this repository, so the compiler's module excludes it and its
-// requirements never enter the compiler's go.mod. It is versioned with
-// nomi's commits, with no tags. A module that requires a sibling `replace`s
-// it with the sibling's directory, and requires a published commit only as
-// a floor. `nomi add` and `nomi update` keep every
-// github.com/nomi-language/nomi/lib/... module a project requires on one
-// commit, the one added or the newest, so a sibling require never needs
+// Each lib module is its own module with its own nomi.toml and the go.mod
+// nomi writes for its path, nested in this repository, so the compiler's
+// module excludes it. It is versioned with nomi's commits, with no tags. A
+// module that depends on a sibling names it in [dependencies] by its path,
+// a published commit as a floor, and the sibling's directory (`dir`).
+// `nomi add` and `nomi update` keep every
+// github.com/nomi-language/nomi/lib/... module a project depends on at one
+// commit, the one added or the newest, so a sibling's version never needs
 // moving when a batch is pushed. `scripts/pin-lib.sh <commit>` moves the
 // floors when a module comes to need a newer sibling, and
 // `scripts/pin-lib.sh --verify <commit>` adds sqlkit at a pushed commit
@@ -40,10 +39,10 @@
 // TestLibModules in cmd/nomi runs their Nomi tests, the shop example's
 // generated-code check and `nomi effects --check` on each. Its postgres
 // runs skip without `initdb` and `postgres` on PATH and on
-// Windows. The tour links a lib module's browser build through a
-// workspace (internal/tourgo package doc).
+// Windows. The tour attaches the Nomi sources of each lib module a block
+// imports (internal/tourmodules package doc).
 //
-// # Why std uses host rather than go
+// # What host means
 //
 // `host` means the implementation is outside Nomi and the standard library
 // owns it. Where the Go code sits is a layout question the binding table
@@ -107,8 +106,8 @@
 // `run_one` runs the handler in a task plus a second task that waits on
 // `Task.outcome` and sends it on a channel, so the worker's `select` over
 // that channel and `Arm.after(timeout)` sees a trap at once and a timeout
-// before the handler ends; a timeout calls `Task.cancel`, which reaches a Go
-// call through the FFI context rule. A library cannot set `App.context`, so
+// before the handler ends; a timeout calls `Task.cancel`, which reaches a
+// host call in progress through the frame it runs on. A library cannot set `App.context`, so
 // the timeout is the worker's.
 //
 // `Worker.new` creates two supervisors, so it can run while boot builds the
