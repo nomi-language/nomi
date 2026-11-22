@@ -140,6 +140,12 @@ func (g *gen) irErases(want, have kind, haveType analysis.Type) (erases bool) {
 		// enters boxed, naming a thunk that calls its Display (irStdBoxPlan).
 		return false
 	}
+	if irExistentialKind(want) && isStdDebug(want.iface) && (irRetainedTupleKind(have) || irRetainedRecordKind(have)) {
+		// Every type implements Debug: a tuple or an anonymous record held
+		// as std's Debug renders by its shape, its parts through the bodies
+		// their types name (existentialDebugImpls).
+		return true
+	}
 	if irStdStructExistential(want) {
 		// std's universal Struct: every declared struct and anonymous
 		// record implements it structurally, and the VM holds the value.

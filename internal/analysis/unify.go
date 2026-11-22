@@ -645,6 +645,12 @@ func unifyInterfaceAgainstConcrete(m unifyMode, iface *InterfaceType, concrete T
 		}
 		return fmt.Errorf("%s does not implement %s", concrete, iface)
 	}
+	// Every type implements Debug (spec §12 *Display and Debug*), with a
+	// block of it or by its shape, so a value of any type enters a `Debug`
+	// position, as it meets a `where T: Debug` bound (typeImplementsInterface).
+	if isStdType(iface, stdDebugType) {
+		return nil
+	}
 	// A type parameter conforms through its bounds: inside `fn f<T>(v: T)
 	// where T: Display`, `v` enters a `Display` position, and every type
 	// argument a caller passes implements it (spec §12 *Bounds and dispatch

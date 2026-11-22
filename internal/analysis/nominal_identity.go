@@ -154,6 +154,7 @@ var (
 	stdFromJsonType = StdType{Module: "std/json", Name: "FromJson"}
 	stdLocalizeType = StdType{Module: "std/localize", Name: "Localize"}
 	stdFragmentType = StdType{Module: "std/literals", Name: "Fragment"}
+	stdDebugType    = StdType{Module: "std/debug", Name: "Debug"}
 )
 
 // StdRuleTypes is every std type a checker rule or hint reads a checked
@@ -164,7 +165,7 @@ func StdRuleTypes() []StdType {
 	out := []StdType{
 		stdResultType, stdMaybeType, stdBoolType, stdRangeType, stdVectorType,
 		stdIterType, stdDistinctType, stdStructType, stdToJsonType, stdFromJsonType,
-		stdLocalizeType, stdFragmentType, stdRouteType, stdSetType,
+		stdLocalizeType, stdFragmentType, stdDebugType, stdRouteType, stdSetType,
 	}
 	for t := range rangeOwners {
 		out = append(out, t)
