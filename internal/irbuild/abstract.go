@@ -109,6 +109,9 @@ type AbstractDecline struct {
 
 // abstractLowering is the lowering's abstract bodies, made once.
 type abstractLowering struct {
+	// own reports that a gen of the program's own files, not a std
+	// module's, queued a declaration (AbstractOwn).
+	own      bool
 	once     sync.Once
 	build    func() ([]*ir.Module, []AbstractDecline)
 	mods     []*ir.Module
@@ -132,14 +135,27 @@ func (r *Result) Abstract() ([]*ir.Module, []AbstractDecline) {
 // newAbstractLowering is the abstract lowering of gens' queued
 // declarations, or nil when no gen queued one.
 func newAbstractLowering(gens []*gen, dc *declineCensus, insts *stdInstances) *abstractLowering {
+	var a *abstractLowering
 	for _, g := range gens {
-		if len(g.abstractQueue) > 0 {
-			return &abstractLowering{build: func() ([]*ir.Module, []AbstractDecline) {
+		if len(g.abstractQueue) == 0 {
+			continue
+		}
+		if a == nil {
+			a = &abstractLowering{build: func() ([]*ir.Module, []AbstractDecline) {
 				return lowerAbstractBodies(gens, dc, insts)
 			}}
 		}
+		a.own = a.own || g.stdModule == "" && !g.programStd
 	}
-	return nil
+	return a
+}
+
+// AbstractOwn reports whether the program's own files declare a
+// declaration whose effects for every type only its abstract body answers
+// (Abstract), which a lowering builds only whole: a relinked program
+// (vmhost's filerecord.go) builds none.
+func (r *Result) AbstractOwn() bool {
+	return r != nil && r.abstract != nil && r.abstract.own
 }
 
 // queueAbstract queues fd, declared with sig, for lowerAbstractBodies.

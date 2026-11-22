@@ -200,7 +200,8 @@ end
 // A public generic function nothing instantiates is marked and has its
 // hover lines from its abstract body, as a public function of an interface
 // value has: its name, its own call to io.print, and its call through its
-// bound, one implementation of which acts.
+// bound, which may act, since one implementation of it does and one does
+// not, whichever walk reaches the implementations first.
 func TestEffectMarks_AnUninstantiatedGenericFunction(t *testing.T) {
 	marksCase{
 		src: marksStores(true) + `
@@ -212,6 +213,7 @@ end
 `,
 		marked: []string{"17:lookup", "18:UserStore.find", "21:main", "22:lookup", "23:lookup", "31:find", "32:io.print",
 			"37:shout", "39:io.print", "40:UserStore.find"},
-		hovers: map[string]string{"UserStore.find(x": ioLine, "shout<T>": ioLine},
+		hovers: map[string]string{"UserStore.find(x": "May have effects: `UserStore.find` is not pure in every implementation.", "shout<T>": ioLine},
 	}.run(t)
 }
+

@@ -375,7 +375,9 @@ func (p *Program) reachedFuncs(walks []Walk, standings [][]standing, acting map[
 	// function's or the `once` it initializes, and each of sites; nil for
 	// a function with no declaration in source. marks says which of them
 	// are drawn bold: the name of a function that acts, never a once's,
-	// and each site that is a call in acting.
+	// and each site that is a call in acting. A site that is a call only
+	// some of whose implementations can act is not f's: the line that it
+	// may stands for it, whichever walk reached f first.
 	spansOf := func(f *ir.Func, sites []ir.Pos, acts bool) (spans []span, marks []bool) {
 		path := f.Pos().File()
 		line, col, name, once := p.declAt(path, f.Pos().Line(), f.Pos().Col())
@@ -386,6 +388,9 @@ func (p *Program) reachedFuncs(walks []Walk, standings [][]standing, acting map[
 		marks = []bool{acts && !once}
 		for _, site := range sites {
 			s := p.spanOf(site)
+			if a := acting[s]; a != nil && a.some != "" {
+				continue
+			}
 			spans = append(spans, s)
 			marks = append(marks, acting[s] != nil)
 		}

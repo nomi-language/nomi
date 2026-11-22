@@ -172,8 +172,9 @@
 // effects-not-determined error under [effects.self] at its name
 // (undeterminedDiagnostics), which `nomi effects` prints too
 // (Reach.Undetermined). A relinked program (filerecord.go) and a lowering
-// of one file build no abstract bodies, so only a whole load answers a
-// generic function nothing instantiates. Run holds main,
+// of one file build no abstract bodies, so a program whose [effects.self]
+// holds generic code of its own is never relinked: a whole load answers
+// it after every edit. Run holds main,
 // the boot and the exports, and a build's pruning, a test's reach and
 // the target check keep their own roots (reachRoots).
 //

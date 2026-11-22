@@ -63,7 +63,10 @@ package vmhost
 // checks that it reaches nothing a machine cannot run. Both records are
 // then written again for the new texts. Anything relink cannot do is a
 // miss, and the command checks and lowers the whole program as it does
-// with no cache. A file that declares keyword declarations (`phrase`,
+// with no cache. So is any edit of a program whose [effects.self] holds its
+// own generic code (fileRecord.Abstract), which only a whole lowering's
+// abstract bodies answer for every type, and what one reaches may be in
+// any file. A file that declares keyword declarations (`phrase`,
 // `noun`, `embed`) is never relowered alone, since what they expand to
 // reads more than the file.
 
@@ -104,6 +107,11 @@ type fileRecord struct {
 	Kept []byte
 	// Supply is the supply side of the program's missing-impl check.
 	Supply *analysis.ProgramSupply
+	// Abstract reports that [effects.self] holds the program's public
+	// functions and its own files declare generic code that only abstract
+	// bodies answer for every type (irbuild.Result.AbstractOwn), which a
+	// relink does not build: an edit anywhere may change what one reaches.
+	Abstract bool
 }
 
 // keptFile is one project file of a file record.
@@ -121,7 +129,7 @@ type keptFile struct {
 	Advice Diagnostics
 }
 
-const fileRecordMagic = "NOMIFILES7"
+const fileRecordMagic = "NOMIFILES8"
 
 func (r *fileRecord) encode() []byte {
 	var b bytes.Buffer
@@ -173,7 +181,8 @@ func (p *Program) keepFiles(files *progcache.Entry) {
 		return
 	}
 	rec := &fileRecord{Entry: p.prog.Entry().Path, Root: p.prog.Root, HasTests: p.prog.HasTests,
-		Files: map[string]keptFile{}, Kept: kept.Encode()}
+		Files: map[string]keptFile{}, Kept: kept.Encode(),
+		Abstract: p.res.AbstractOwn() && p.effects != nil && p.effects.Self != nil}
 	if fa := p.prog.Entry().FA; fa != nil {
 		for _, st := range fa.Program().AppTypes {
 			rec.AppTypes = append(rec.AppTypes, analysis.AppTypeName{Origin: st.Origin, Name: st.Name})
@@ -282,6 +291,13 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 	rec, err := decodeFileRecord(prev)
 	if err != nil || rec.Entry != c.path {
 		why = "the record does not read"
+		return nil, false
+	}
+	if rec.Abstract {
+		// [effects.self] holds the public generic functions through their
+		// abstract bodies, which only a whole load builds, and what one
+		// reaches may be in any file.
+		why = "[effects.self] holds generic code only a whole load reads for every type"
 		return nil, false
 	}
 	changed, added, removed, same := c.files.ChangedSources()
