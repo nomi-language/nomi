@@ -1261,6 +1261,11 @@ func buildStructType(fa *FileAnalysis, reg *TypeRegistry, n *ast.StructDef) []Ty
 			if te, ok := err.(TypeError); ok {
 				errs = append(errs, te)
 			}
+			// A field whose type names nothing is still a field, of no
+			// type, as a parameter is (buildFuncTypeWithBase): a literal that
+			// sets it and a read of it are quiet, and the error at its type
+			// is the one error.
+			fields = append(fields, FieldDef{Name: f.Name, HasDefault: f.Default != nil})
 			continue
 		}
 		fields = append(fields, FieldDef{Name: f.Name, Type: resolved, HasDefault: f.Default != nil})
@@ -1334,6 +1339,8 @@ func buildEnumType(fa *FileAnalysis, reg *TypeRegistry, n *ast.EnumDef) []TypeEr
 					if te, ok := err.(TypeError); ok {
 						errs = append(errs, te)
 					}
+					// Still a field, of no type, as a struct's is.
+					fields = append(fields, FieldDef{Name: f.Name, HasDefault: f.Default != nil})
 					continue
 				}
 				// HasDefault, which this loop omitted while the struct loop
