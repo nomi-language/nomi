@@ -78,13 +78,15 @@ script can be run by hand too:
 ./scripts/release.sh v0.1.0
 ```
 
-It writes `dist/nomi_<version>_<os>_<arch>.{tar.gz,zip}` and
+It writes `dist/nomi_<version>_<os>_<arch>.{tar.gz,zip}`, beside each a
+`_compiler` archive of std::compiler's runners, and
 `dist/nomi_<version>_checksums.txt` (`NOMI_RELEASE_DIST=<dir>` writes them
 elsewhere, for a dry run). The version must be the release's tag: it is
 stamped into `nomi` (`-X github.com/nomi-language/nomi/internal/runners.ReleaseVersion=<version>`), and
-`nomi build --target` downloads other platforms' nomi-vm from that tag. The
-script reads each binary's platform and commit back with `go version -m` and
-fails if they disagree with the target or with each other.
+`nomi build` downloads a runner it does not have from that tag. The script
+reads each binary's platform, build tags and commit back from its build
+information and fails if they disagree with what it built or with each
+other.
 
 ## License
 

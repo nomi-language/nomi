@@ -1857,13 +1857,13 @@ nomi build: 1 todo and 2 dbgs remain:
 `--target`, or `GOOS`/`GOARCH` in the environment, picks the platform. `nomi-vm` comes from, in order:
 
 1. `nomi-vm` beside `nomi` (or beside the file a symlinked `nomi` resolves to), built for the target. Every release archive ships one.
-2. A source checkout of the compiler: `nomi-vm` is built with `go build` and cached. This is how `go install` and a development tree work, with no release involved.
+2. Not for a release `nomi`: a source checkout of the compiler. `nomi-vm` is built with `go build` and cached. This is how `go install` and a development tree work.
 3. A `nomi-vm` downloaded earlier for this release and target.
-4. Download: the target's archive from the release this `nomi` was cut as, verified against the release's checksum file, with only `nomi-vm` extracted and cached. `nomi build` prints the URL it downloads, and with no network the error names it.
+4. Download: the archive that holds it, from the release this `nomi` was cut as, verified against the release's checksum file, with only that `nomi-vm` extracted and cached. `nomi build` prints the URL it downloads, and with no network the error names it.
 
-A prebuilt `nomi-vm` must come from the same commit as `nomi`. Both carry it in their build information, and `nomi build` refuses a `nomi-vm` from another commit. So a release builds executables for every platform with no Go toolchain, and a built binary needs nothing at all.
+A program importing `std::compiler` is appended to `nomi-vm-compiler`, which links the front end. A release ships it in a second archive per target, `nomi_<version>_<os>_<arch>_compiler.tar.gz`, so the main archives stay small. Unpack it beside `nomi`, or let `nomi build` download it.
 
-A program importing `std::compiler` still needs Go, which builds its own `nomi-vm` from the compiler module at the release's version: that `nomi-vm` links the front end and is not shipped. That Go is the `go` on `PATH`, or, with none, the Go release `nomi` was built with, which `nomi` downloads ([The Go toolchain](#the-go-toolchain)), so it needs no Go installed.
+A prebuilt `nomi-vm` must come from the same commit as `nomi` and be the kind asked for. Both are in its build information, and `nomi build` refuses a `nomi-vm` from another commit, or a plain one where a program needs `nomi-vm-compiler`. So a release builds executables for every platform and every program with no Go toolchain, and a built binary needs nothing at all.
 
 A WebAssembly target, `js/wasm` or `wasip1/wasm`, writes `<name>.wasm` by default. Nothing may follow a module's last section, so the program goes inside the module:
 
@@ -2333,13 +2333,13 @@ once.
 
 ## The Go toolchain
 
-Running, checking and testing a program need no Go toolchain, and neither
-does building one from a release, which ships its `nomi-vm`. A `nomi-vm`
-built from the compiler's source needs one ([Executables](#executables)):
-the `go` on `PATH`; or, with none, the Go release `nomi` was built with,
-which `nomi` downloads once from go.dev, checks against a SHA-256 compiled
-into `nomi`, and keeps in its cache (`<user cache>/nomi/go/`). `NOMI_GO`
-names a `go` (or a Go root) to use instead of both.
+A release `nomi` never runs Go and never downloads it. Running, checking
+and testing a program need no Go toolchain, and building one takes the
+`nomi-vm` the release ships ([Executables](#executables)).
+
+A `nomi` built from source, in a clone or with `go install`, builds each
+`nomi-vm` from the compiler's source with Go: the `go` that `NOMI_GO`
+names (a `go` command or a Go root), else the `go` on `PATH`.
 
 ## When code cannot run yet
 
@@ -2368,10 +2368,8 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 | `NOMI_DIAGNOSTICS` | `short` prints each diagnostic as one `path:line:col: message` line, for every command. |
 | `NOMI_ALL_CALLS` | Any value prints every call `[effects]` lists refuse, not the first of each name, as `--all-calls` does ([Effects lists](#effects-lists)). |
 | `NOMI_DEBUG_LOWERING` | For work on the compiler. Any value but `0` adds the compiler's own reason to each "not supported yet" error ([When code cannot run yet](#when-code-cannot-run-yet)). |
-| `NOMI_GO` | The `go` command, or a Go root, that builds a `nomi-vm` from source, ahead of the `go` on `PATH` and the downloaded toolchain ([The Go toolchain](#the-go-toolchain)). |
-| `NOMI_GO_DOWNLOAD_URL` | Where the managed Go toolchain is downloaded from, in place of `https://go.dev/dl/`. |
-| `NOMI_TOOLCHAIN_ROOT` | The directory that holds downloaded Go toolchains, in place of `<user cache>/nomi/go`. |
-| `NOMI_COMPILER_SOURCE` | For work on the compiler. A checkout of the compiler that a `nomi-vm` is built from, in place of the compiler version `nomi` was built from. |
+| `NOMI_GO` | The `go` command, or a Go root, that a `nomi` built from source builds a `nomi-vm` with, ahead of the `go` on `PATH` ([The Go toolchain](#the-go-toolchain)). A release `nomi` runs no Go. |
+| `NOMI_COMPILER_SOURCE` | For work on the compiler. A checkout of the compiler that a `nomi` built from source builds a `nomi-vm` from, in place of the compiler version it was built from. |
 | `NOMI_RUNNER_CACHE_ROOT` | The directory that holds the `nomi-vm` runners `nomi build` builds or downloads, in place of `<user cache>/nomi/builds`. The cache is safe to delete. |
 | `NOMI_RUNNER_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps before it removes the oldest (256 unless set); zero or less keeps every one. |
 | `NOMI_STD_CACHE_ROOT` | The directory, in place of `<user cache>/nomi`, under which the language server writes the standard library's source for go-to-definition into std. |
