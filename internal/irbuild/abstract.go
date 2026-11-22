@@ -2,6 +2,7 @@ package irbuild
 
 import (
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -29,7 +30,9 @@ import (
 // (openParam): every other frame binds a concrete type, so in an abstract
 // lowering the type parameters left open are exactly the abstract bodies'.
 // A per-instance record over an open type parameter reads as the checker
-// answers it at the type parameter's bounds (abstractRecordType), so a call
+// answers it at the type parameter's bounds, or at Debug for one with no
+// bound (abstractRecordType), so `a == b` over `List<T>` is List's own
+// impl at `List<Debug>`, and a call
 // with one receiver is a dispatch on it and a rendering the erased one, and
 // a call the checker answers nothing for there is a call through the bound
 // (boundcall.go). An instance an abstract body asks for keeps the open type
@@ -619,16 +622,39 @@ func (g *gen) typeExprParams(te ast.TypeExpr) map[string]*analysis.TypeParam_ {
 }
 
 // abstractBoundType is the checker's type of the interface an open type
-// parameter p is held as: its one bound, or the conjunction of its bounds.
-// False for a type parameter with no bound.
+// parameter p is held as: its one bound, the conjunction of its bounds, or
+// for one with no bound std's Debug, which every type implements. False
+// only when the stdlib's analysis is not loaded.
 func abstractBoundType(p *analysis.TypeParam_) (analysis.Type, bool) {
 	switch len(p.Bounds) {
 	case 0:
-		return nil, false
+		return stdDebugType()
 	case 1:
 		return p.Bounds[0], true
 	}
 	return analysis.NewConjunction(p.Bounds), true
+}
+
+// stdDebugType is the checker's type of std's Debug interface, as std's
+// module scope binds it.
+func stdDebugType() (analysis.Type, bool) {
+	lib := stdAnchorLib()
+	if lib == nil {
+		return nil, false
+	}
+	for i := range stdIfaceSpecs {
+		if stdIfaceSpecs[i].nomi != "Debug" {
+			continue
+		}
+		owner := lib.Files[strings.TrimPrefix(stdIfaceSpecs[i].module, "std/")]
+		if owner == nil {
+			return nil, false
+		}
+		if sym := resolvedScopeSymbol(owner.ModuleScope, "Debug"); sym != nil && sym.Type != nil {
+			return sym.Type, true
+		}
+	}
+	return nil, false
 }
 
 // abstractHeldKind is the kind values of p, an abstract body's type
