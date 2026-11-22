@@ -502,6 +502,7 @@ func (g *gen) importMirrorKinds(d, src *typeDef, o *typeOwner) bool {
 			return fail(g.importWhy, o.fileKey+"."+src.nomi+" wraps "+src.inner.nomi())
 		}
 		d.inner = k
+		d.spread = src.spread
 	}
 	for _, f := range src.fields {
 		k, ok := g.importKind(f.k)
@@ -512,7 +513,7 @@ func (g *gen) importMirrorKinds(d, src *typeDef, o *typeOwner) bool {
 		d.note(k)
 	}
 	for _, v := range src.variants {
-		vd := variantDef{nomi: v.nomi, tag: v.tag, kind: v.kind}
+		vd := variantDef{nomi: v.nomi, tag: v.tag, kind: v.kind, spread: v.spread}
 		for _, p := range v.payloads {
 			k, ok := g.importKind(p.k)
 			if !ok {

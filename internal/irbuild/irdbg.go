@@ -111,7 +111,7 @@ func irDebugValueKind(k kind) bool {
 	if irConcHandleKind(k) {
 		// A channel half or a task renders as its placeholder (`<channel>`,
 		// `<task>`), rt.DebugText's Opaque arm, and a `Channel<T>` as the
-		// struct std declares around its two halves (rt's debugChannel).
+		// struct std declares around its two halves (rt.DebugText).
 		return true
 	}
 	if irStdMarkerKind(k) {
