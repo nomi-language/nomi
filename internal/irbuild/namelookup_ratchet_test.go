@@ -13,30 +13,36 @@ import (
 // not by a name it spells again: a name looked up in this file's tables
 // finds whatever this file binds it to, which is not always what the
 // checker bound at the use (package doc, "Calls"). What still goes by name
-// is counted here, and the counts only go down.
+// is counted here, and the counts only go down. A site that resolves no
+// name is listed in notResolutions instead, with its reason.
 const (
 	// maxNamedLookups is how many functions of this package find a
 	// declaration from a name: those named `...Named` that take a string.
-	maxNamedLookups = 5
+	maxNamedLookups = 0
 	// maxNameTableReads is how many places read a name-keyed declaration
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
-	// `onces[name]`.
-	maxNameTableReads = 21
+	// `onces[name]`. The one left is projectPreludeEnum's check that this
+	// file declares no type of a prelude enum's name, for a type the checker
+	// produced by instantiating it, which carries no Origin.
+	maxNameTableReads = 1
 	// maxLookupTableReads is how many places read one of lookupTables by a
 	// name: the generic templates, owner blocks, prelude anchors and block
-	// imports, and the maps of a body's type scope.
-	maxLookupTableReads = 9
+	// imports. Those left are projectPreludeEnum's prelude anchor by the
+	// instantiated type's name (above), and moduleScope's names only blocks
+	// bind (blockImports), which typeRefOwner reads for a dotted type name
+	// with no reference at it.
+	maxLookupTableReads = 4
 	// maxUncheckedSynthesizedBodies is how many sites lower code the
 	// checker never checked (calls of markUnchecked): madeIdent, which
 	// every identifier the builder writes goes through.
 	maxUncheckedSynthesizedBodies = 1
 	// maxAnchorTableReads is how many places read one of anchorTables by a
 	// name: a std declaration's representation found by its spelling.
-	maxAnchorTableReads = 2
+	maxAnchorTableReads = 0
 	// maxStdIndexReads is how many places read the std index by a spelling
 	// (stdIndexTables) rather than by the identity a record carries
 	// (`byID`, `byIface`).
-	maxStdIndexReads = 12
+	maxStdIndexReads = 0
 	// maxIfaceNameLookupCalls is how many calls find an interface's def
 	// from a name (ifaceNameLookups) rather than from the checker's record
 	// of an impl block's interface (implBlockRecord) or of a type
@@ -81,6 +87,57 @@ var ifaceNameLookups = map[string]bool{
 	"dictBoundIface":    true,
 }
 
+// notResolution is a function whose counted sites (of every class below)
+// resolve no name: how many it holds, and why none is a resolution.
+type notResolution struct {
+	sites int
+	why   string
+}
+
+// notResolutions are the counted sites that resolve no name, by file and
+// enclosing function. TestNameLookupsOnlyGoDown counts them apart and fails
+// when a function holds more or fewer sites than its entry says, so a new
+// spelled lookup in one of them is seen.
+var notResolutions = map[string]notResolution{
+	// Indexes built from declarations, each under its own name in its own
+	// unit, which the lookups below the line read by a declaration.
+	"types.go declareTypeShells":             {4, "builds the module's index of its own type declarations"},
+	"impl.go declareIfaces":                  {4, "builds the module's index of its own interface declarations"},
+	"once.go declareOnce":                    {2, "builds the module's index of its own `once` bindings"},
+	"native.go declareFunc":                  {1, "builds the module's index of its own function signatures"},
+	"generictype.go collectGenericTemplates": {2, "builds the module's index of its own generic templates"},
+	"ownerimpl.go registerOwnerImpl":         {2, "files the module's owner blocks under their receiver's own name, which resolveOwnerMembers reads back by its own keys"},
+	"siblingimpl.go resolveOwnerMembers":     {1, "reads registerOwnerImpl's index back by its own keys, in sorted order, keyed by each receiver's declaration"},
+	"hostpkg.go collectHostTypes":            {1, "builds the file's index of its own `host type`s"},
+	"stdlib.go stdlibHostFunc":               {2, "builds the host registry under each binding row's own name"},
+	"stdlib.go add":                          {2, "builds the std index"},
+	"stdlib.go underlay":                     {2, "lays an earlier module's index under a std module's own"},
+	"stdonce.go addOnce":                     {2, "builds the std index of `once`s"},
+	"stdonce.go bindStdOnces":                {1, "builds a std gen's index of its own `once`s"},
+	"stdedited.go filtered":                  {2, "copies the std index, filtered"},
+	// A declaration's own entry, read under its own name in its own unit and
+	// kept only when it is that declaration's.
+	"native.go funcDecl":           {1, "the declaration's own signature, kept only when its declaration is this one"},
+	"hostpkg.go hostFnDecl":        {1, "the `host fn`'s own signature, kept only when its declaration is this one"},
+	"stdhost.go projectOriginHost": {1, "a declaring gen's own `host type` under its own name, kept only when that gen's scope binds the checker's type"},
+	"stdonce.go stdFileOnceValue":  {1, "a std module's own file-level `once` by its own name, for a copy of the module checked from edited text, whose declarations are other nodes than the shared copy's"},
+	// Names the builder makes.
+	"session.go Func":                       {1, "a session's functions by linkage name"},
+	"session.go Commit":                     {1, "a session's functions by linkage name"},
+	"perfileharness.go irModuleNamed":       {1, "an IR module by its path, in the per-file lowering harness"},
+	"preludefn.go preludeSpecNamed":         {1, "the builder's own prelude spec table, by a spec name the builder writes"},
+	"stdinst.go listedModulesNamed":         {1, "which listed std modules a linkage path the builder made names"},
+	"stdinst.go stdGenericTemplate":         {1, "a generic std template by a container kind's base name the builder holds (irContainerBaseName), a route chosen by the operand's kind that the call-route and impl-form ratchets count"},
+	"structupdate.go stdStructUpdateIsStds": {1, "the builder's own `Struct.update` spelling; a std state read back from the artifact cache gives std/structs' `host fn` no identity, so the index's byID lacks it"},
+	// Not a name.
+	"composite.go internNamed":      {1, "interns an anonymous struct's kind by its field names, which are the type"},
+	"sharedcomp.go internCompNamed": {1, "interns an anonymous struct's kind by its field names, which are the type"},
+	"stdbundle.go restoreStdModule": {1, "an index into a slice"},
+	// Checks that two indexes agree.
+	"declindex.go defOf":      {1, "a check under NOMI_SUBST_VERIFY that the declaring gen's index by name holds the def its index by declaration does"},
+	"declindex.go ifaceDefOf": {1, "a check under NOMI_SUBST_VERIFY that the declaring gen's index by name holds the def its index by declaration does"},
+}
+
 // kindImports are the functions that translate a kind from the gen that
 // declares it into a mirror in the asking gen.
 var kindImports = map[string]bool{
@@ -100,9 +157,8 @@ var mirrorCaches = map[string]bool{
 }
 
 // lookupTables are the name-keyed tables beside the four declaration
-// tables: generic templates, inherent blocks by owner, prelude anchors,
-// block imports, and a body's type scope (the `defs`, `imported`,
-// `importedIfaces`, `templates` and `aliases` of a blockTypeDecls).
+// tables: generic templates, inherent blocks by owner, prelude anchors and
+// block imports, and the names a body's type scope once kept tables of.
 var lookupTables = map[string]bool{
 	"genericTemplates": true,
 	"ownerImpls":       true,
@@ -126,6 +182,7 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 	fset := token.NewFileSet()
 	var named, reads, lookupReads, unchecked []string
 	var anchorReads, stdIndexReads, imports, mirrorWrites, ifaceLookups []string
+	exempt := map[string]int{}
 	tables := map[string]bool{"funcs": true, "types": true, "ifaces": true, "onces": true}
 	for _, e := range entries {
 		name := e.Name()
@@ -136,11 +193,22 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		fn := ""
+		// counted appends a resolution site, or counts it apart when its
+		// function is one notResolutions lists.
+		counted := func(list *[]string, site string) {
+			if _, listed := notResolutions[name+" "+fn]; listed {
+				exempt[name+" "+fn]++
+				return
+			}
+			*list = append(*list, site)
+		}
 		ast.Inspect(file, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.FuncDecl:
+				fn = n.Name.Name
 				if strings.HasSuffix(n.Name.Name, "Named") && takesString(n.Type) {
-					named = append(named, name+": "+n.Name.Name)
+					counted(&named, name+": "+n.Name.Name)
 				}
 			case *ast.CallExpr:
 				if sel, ok := n.Fun.(*ast.SelectorExpr); ok {
@@ -150,7 +218,7 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 					case kindImports[sel.Sel.Name]:
 						imports = append(imports, fset.Position(n.Pos()).String()+" "+sel.Sel.Name)
 					case ifaceNameLookups[sel.Sel.Name]:
-						ifaceLookups = append(ifaceLookups, fset.Position(n.Pos()).String()+" "+sel.Sel.Name)
+						counted(&ifaceLookups, fset.Position(n.Pos()).String()+" "+sel.Sel.Name)
 					}
 				}
 			case *ast.AssignStmt:
@@ -166,13 +234,13 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 					at := fset.Position(n.Pos()).String() + " " + sel.Sel.Name
 					switch {
 					case tables[sel.Sel.Name]:
-						reads = append(reads, fset.Position(n.Pos()).String())
+						counted(&reads, fset.Position(n.Pos()).String())
 					case lookupTables[sel.Sel.Name]:
-						lookupReads = append(lookupReads, at)
+						counted(&lookupReads, at)
 					case anchorTables[sel.Sel.Name]:
-						anchorReads = append(anchorReads, at)
+						counted(&anchorReads, at)
 					case stdIndexTables[sel.Sel.Name]:
-						stdIndexReads = append(stdIndexReads, at)
+						counted(&stdIndexReads, at)
 					}
 				}
 			}
@@ -186,6 +254,12 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 				len(got), what, max, strings.Join(got, "\n  "))
 		case len(got) < max:
 			t.Errorf("%d %s: lower %s to %d", len(got), what, constant, len(got))
+		}
+	}
+	for key, nr := range notResolutions {
+		if exempt[key] != nr.sites {
+			t.Errorf("%s holds %d counted sites and notResolutions lists %d (%s): a site it gains resolves a name, and is counted, unless it is not one either",
+				key, exempt[key], nr.sites, nr.why)
 		}
 	}
 	check("functions find a declaration from a name", named, maxNamedLookups, "maxNamedLookups")

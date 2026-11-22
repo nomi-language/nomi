@@ -96,8 +96,9 @@
 // through `stdIfaceImpls`): the std function of an interface's function
 // for a receiver, which a use that names the interface by its record or
 // by std's own identity (`stdDebug`) asks. The index also files functions
-// by spelling, for the routes that have no record: under `Owner.name`
-// (`byType`) and under `module.name` (`byFile`). A std module's own gen
+// under `Owner.name` (`byType`), for the routes that choose a container's
+// generic template by its kind (`stdGenericTemplate`) and for the builder's
+// own `Struct.update`. A std module's own gen
 // reads an index of its own functions laid over the earlier modules'
 // (`bindStdSiblings`, `underlay`). Under one spelling its own entries hide
 // an earlier module's (std/calendar's `Error.inspect` hides std/locale's);
@@ -203,9 +204,33 @@
 // for it. One that reads a local the builder declares carries that
 // local's key (`madeRead`); any other names no local, and only a qualifier
 // among them is resolved by its spelling, in the module scope
-// (`moduleScopeOf`). TestSpellingResolutionsOnlyGoDown counts the places
-// that resolve a name by its spelling, that one and the qualifiers of
-// types written as strings (`moduleScope`).
+// (`scopeOfRef`).
+//
+// A declaration is found by the one the checker recorded: a call's or a
+// reference's callee (analysis.Callee, `stdFuncAtRef`), a type's identity
+// (`solvedIface`, `ifaceOfType`, `stdSharedIface`), an impl block's
+// interface (`implBlockRecord`), a bound's type (`boundIfaces`). The
+// builder still resolves a name the program wrote where no record names
+// the declaration: a type the checker produced by instantiating a prelude
+// enum (`Some(1)`'s) carries no Origin, so projectPreludeEnum finds its
+// anchor by the type's name and checks that this file declares no type of
+// it; a type name in a declaration read from std's stored interfaces (a
+// std module lowered with the program) has no reference at it, so the
+// type-cycle walk resolves it in the module scope (`typeRefOwner`); and an
+// inherent block's receiver is a refinement by its name in the module scope
+// (`refinementDecl`). It compares two files' bindings of every name a
+// sibling's generic interface signature or interface default mentions
+// before it lowers that code in this file (`portableSignatures`,
+// `defaultNamesAgree`), since the code means what it means only where the
+// names bind alike. Beside those it looks up names it makes itself: a container's generic std template by the base
+// name of the kind it holds (`stdGenericTemplate`), and `Struct.update` by
+// its own spelling, since a std state read back from the artifact cache
+// gives that `host fn` no identity. TestSpellingResolutionsOnlyGoDown and
+// TestNameLookupsOnlyGoDown count the places that read a name, and list
+// apart (`builderSpellings`, `notResolutions`) the ones that resolve none:
+// an index built from declarations under their own names, a declaration's
+// own entry read back and checked against it, and a name the builder
+// makes.
 //
 // Each body holds its locals by key, and a read finds its value by its
 // key (`readKey`, `identRead`). A written read's key is the position of
