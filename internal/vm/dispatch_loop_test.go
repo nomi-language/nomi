@@ -157,3 +157,50 @@ left 2
 		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
 	}
 }
+
+const literalArms = `import std::io
+
+fn complement(base: String) -> String
+    case base
+        "A" or "a" -> "T"
+        "C" or "c" -> "G"
+        "G" or "g" -> "C"
+        "T" or "t" -> "A"
+        _ -> "N"
+    end
+end
+
+fn main()
+    io.print("${complement("A")}${complement("x")}")
+end
+`
+
+// A function with no tail call to itself loads each constant where its arm
+// reads it: hoisting them to the entry (consthoist.go) would load the
+// literals of every arm at each call, for a subject the first arm matches.
+// So complement's first instruction is not a run of loads of all thirteen
+// literals; it loads at most the two its first comparison reads.
+func TestDispatch_AFunctionWithNoLoopLoadsItsConstantsWhereTheyAreRead(t *testing.T) {
+	p, err := vmhost.LoadSource("main", literalArms)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listing, err := p.Disassemble("complement")
+	if err != nil {
+		t.Fatal(err)
+	}
+	loads := 0
+	for _, line := range strings.Split(listing, "\n")[1:] {
+		f := strings.Fields(line)
+		if len(f) < 2 {
+			continue
+		}
+		if !strings.HasPrefix(f[1], "load") {
+			break
+		}
+		loads++
+	}
+	if loads > 2 {
+		t.Fatalf("complement loads %d constants before its first comparison, want at most 2:\n%s", loads, listing)
+	}
+}
