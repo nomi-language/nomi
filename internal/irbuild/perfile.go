@@ -5,7 +5,8 @@ package irbuild
 // A lowering of the whole program can be kept (Result.Keep): each of its
 // files' modules as an object (ir.EncodeObject), its std instances, and
 // what the lowering of a single file needs to know of the program it does
-// not read: which listed std modules it links, the instances some file
+// not read: which listed std modules it links, the std modules each file
+// imports, the instances some file
 // holds erased and the enums some file boxes (typeRegistry.erasedInsts and
 // boxedEnums, by spelling), the synthesized impls its speculation refused,
 // whether the entry starts an app, the linkage names some body names and
@@ -370,6 +371,13 @@ type KeptUnit struct {
 	Decls map[string][32]byte
 	// Files are the files the object's positions are in.
 	Files []string
+	// Imports are the std modules the unit's file imports
+	// (moduleStdImports). With the relowered file's own they seed the
+	// shared modules a program lowered one file at a time links, which are
+	// its whole lowering's (linkedShared): a file's imports are part of the
+	// program's closure whether or not the file's lowering names anything
+	// of them.
+	Imports []string
 	// Refinements are the refinement literals the file checks, each with
 	// no Build, and Builds the object of a module whose functions are the
 	// Build of each that has one (KeptRefinement.Built), in order; Rules
@@ -467,6 +475,7 @@ type keptState struct {
 type keptUnitState struct {
 	key, path string
 	nodes     []ast.Node
+	imports   []string
 	mod       *ir.Module
 	project   bool
 	// refinements and rules are the unit's file's (gen.refinements).
@@ -499,7 +508,7 @@ func keptStateOf(p *Program, own int, gens []*gen, reg *typeRegistry, linked *li
 			k.why = "listed std modules lowered with the program"
 		}
 		project := i < own && !strings.HasPrefix(m.Name, "std/")
-		k.units = append(k.units, keptUnitState{key: m.Name, path: m.Path, nodes: m.Nodes, mod: gens[i].irMod, project: project,
+		k.units = append(k.units, keptUnitState{key: m.Name, path: m.Path, nodes: m.Nodes, imports: moduleStdImports(m), mod: gens[i].irMod, project: project,
 			refinements: gens[i].refinements, rules: gens[i].refinementRuleSites})
 		if !project {
 			continue
@@ -547,7 +556,7 @@ func (r *Result) Keep() (*KeptLowering, error) {
 	}
 	out.Literals = lits
 	for _, u := range k.units {
-		ku := KeptUnit{Key: u.key, Path: u.path}
+		ku := KeptUnit{Key: u.key, Path: u.path, Imports: u.imports}
 		if u.mod != nil {
 			data, files, err := encodeWithFiles(u.mod)
 			if err != nil {
@@ -1014,8 +1023,16 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering, aske
 	}
 	insts := append(instances, whole.instMods...)
 	// The shared modules of the program's closure, as its whole lowering
-	// links them (GenerateIR).
-	shared := std.linkedShared(std.irModules, programStdImports(p), units, listed, insts)
+	// links them (GenerateIR): seeded by the imports of every file of the
+	// program, the file's as it is now and each other unit's as kept, not
+	// only of the files the file's check read.
+	imports := moduleStdImports(f)
+	for i, u := range kept.Units {
+		if i != old {
+			imports = append(imports, u.Imports...)
+		}
+	}
+	shared := std.linkedShared(std.irModules, imports, units, listed, insts)
 	libs := append(append(slices.Clip(shared), listed...), insts...)
 	refinements, rules, err := relinkedRefinements(kept, old, l, st.refinements, st.refinementRules)
 	if err != nil {
@@ -1026,7 +1043,7 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering, aske
 	if ls != nil {
 		res.linkedMods = ls.units
 	}
-	res.file = &relowered{unit: old, mod: mod, instMods: whole.instMods, decls: DeclFingerprints(f.Nodes), literals: keptLits,
+	res.file = &relowered{unit: old, mod: mod, instMods: whole.instMods, decls: DeclFingerprints(f.Nodes), imports: moduleStdImports(f), literals: keptLits,
 		debugRendered: st.debugRendered, debugImplemented: st.debugImplemented,
 		refinements: st.refinements, rules: st.refinementRules}
 	for _, m := range p.Modules[1:] {
@@ -1044,6 +1061,8 @@ type relowered struct {
 	mod      *ir.Module
 	instMods []*ir.Module
 	decls    map[string][32]byte
+	// imports are the std modules the file imports (KeptUnit.Imports).
+	imports []string
 	// linked are the modules of the files read with their bodies, which
 	// hold the instances the file asked them for.
 	linked []*ir.Module
@@ -1233,7 +1252,7 @@ func (r *Result) Rekeep(kept *KeptLowering) (*KeptLowering, error) {
 	out := *kept
 	out.Units = append([]KeptUnit(nil), kept.Units...)
 	u := out.Units[f.unit]
-	u.Object, u.Decls, u.Files = nil, f.decls, nil
+	u.Object, u.Decls, u.Files, u.Imports = nil, f.decls, nil, f.imports
 	if f.mod != nil {
 		data, files, err := encodeWithFiles(f.mod)
 		if err != nil {
@@ -1605,7 +1624,7 @@ func decodeObject(l *ir.Linker, data []byte, opts ...ir.DecodeOption) (*ir.Modul
 // The kept lowering's encoding.
 const (
 	keptMagic   = "NOMIKEPT"
-	keptVersion = 8
+	keptVersion = 9
 )
 
 // Encode writes k as bytes, with a CRC over them.
@@ -1621,6 +1640,7 @@ func (k *KeptLowering) Encode() []byte {
 		w.str(u.Path)
 		w.bytes(u.Object)
 		w.strs(u.Files)
+		w.strs(u.Imports)
 		names := make([]string, 0, len(u.Decls))
 		for n := range u.Decls {
 			names = append(names, n)
@@ -1717,6 +1737,7 @@ func DecodeKeptLowering(data []byte) (k *KeptLowering, err error) {
 	for i := 0; i < n && r.err == nil; i++ {
 		u := KeptUnit{Key: r.str(), Path: r.str(), Object: r.bytes()}
 		u.Files = r.strs()
+		u.Imports = r.strs()
 		d := r.count()
 		if d > 0 {
 			u.Decls = map[string][32]byte{}
