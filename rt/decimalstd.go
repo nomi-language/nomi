@@ -85,8 +85,10 @@ func FloatToDecimal(f float64, scale Int, mode RoundingMode) Option[Decimal] {
 	return Some(rounded)
 }
 
-// DecimalDivide is `Decimal.divide`: the explicit-rounding division. Traps on
-// a zero divisor.
+// DecimalDivide is `Decimal.divide`: the explicit-rounding division. It traps
+// on a scale past a Decimal's, given or needed for the quotient, as
+// Decimal.round does. b is a NonZeroDecimal in Nomi; a zero one, which only
+// rt's own callers could pass, traps too.
 func DecimalDivide(a, b Decimal, scale Int, mode RoundingMode) Decimal {
 	res, err := a.DivRound(b, decimalScaleArg("Decimal.divide", scale), mode)
 	if err != nil {

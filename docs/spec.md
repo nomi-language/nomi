@@ -5292,7 +5292,8 @@ end
   Int`), held to it as a divisor is to `NonZeroInt` (§8 *Integer division
   and remainder*): with `n` an `Int`, `1 <<< n` is ``` `<<<` shifts by a NonNegativeInt; `n` is an Int ``` with the help
   ``check it first (`if n < 0 then ...`) or take a NonNegativeInt``. A left
-  shift whose result would not fit in memory traps.
+  shift by a count past 2^34 traps, since its result would not fit in
+  memory: `shift count 17179869185 is too large: the result would have more than 17179869184 bits`.
 - `Byte` has `&&&`, `|||`, `^^^` and `~~~`, whose results stay within 8 bits
   (`~~~b` is `255 - b`). It has no shift, since a left shift could carry bits
   past 8: shift the `Int` (`Byte.to_int(b) <<< 1`). `b <<< 1` is ``no impl of
@@ -7351,14 +7352,23 @@ Beyond those, a run stops when it:
 
 - runs out of memory, or makes more than 100,000 nested calls (`stack
   overflow: more than 100000 nested calls`);
-- asks std for a value too large to build: a `Decimal` whose scale is
-  outside -2147483648 to 2147483647 or that has more digits than a `Decimal`
-  holds (`Decimal.sqrt(2d, 4294967298, .HalfEven)`; `Decimal.round`,
-  `Decimal.pow` and `Float.to_decimal` too), or a `String.repeat` of more
-  copies than memory holds;
+- asks for an `Int` of more than 2^34 bits, from `Int.pow` or from a `<<<`
+  count past 2^34 (`Int.pow: exponent 17179869185 is too large: the power would have more than 17179869184 bits`);
+- asks for a `Decimal` whose scale is outside -2147483648 to 2147483647, or
+  with more digits than a `Decimal` holds: a `*` whose operands' scales add
+  past that range, a `/` whose quotient has too many digits, and a
+  `Decimal.divide`, `Decimal.round`, `Decimal.round_exact`, `Decimal.sqrt`,
+  `Decimal.sqrt_exact`, `Decimal.pow` or `Float.to_decimal` whose scale is
+  past it or whose answer needs one (`Decimal.sqrt(2d, 4294967298, .HalfEven)`);
+- asks for a `String.repeat` of more copies than memory holds;
 - consumes the whole of an iterator that never ends (§13 *Infinite
   iterators*);
-- closes a `once` cycle through a function value (§6 *`once` Bindings*).
+- closes a `once` cycle through a function value (§6 *`once` Bindings*);
+- passes the deadline of the context in force while `main` waits on its
+  tasks (§16 *Errors and cancellation*);
+- reads, under `nomi run`, `nomi test` or the REPL, an embedded file whose
+  contents changed on disk after the program was compiled (§18 *Embedded
+  files*).
 
 Any other program that never finishes runs until something outside stops it.
 
