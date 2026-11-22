@@ -7,13 +7,18 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
+
+	"golang.org/x/mod/module"
+	"golang.org/x/mod/semver"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/modfetch"
 	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/runners"
 	"github.com/nomi-language/nomi/vmhost"
 )
 
@@ -51,8 +56,9 @@ func takeFlag(c command, flag string, args []string) ([]string, bool) {
 // nomi.toml names and theirs (internal/modfetch, run before the front end
 // reads the module cache). Offline, it refuses and names what is missing,
 // and the go command a `nomi` built from source runs to build a runner is
-// held to its module cache with GOPROXY=off.
-func enableDownloads(offline bool, log io.Writer) {
+// held to its module cache with GOPROXY=off. With libNote, each project's
+// fetch first notes the lib/ modules off this release (noteLibRelease).
+func enableDownloads(offline, libNote bool, log io.Writer) {
 	if offline {
 		_ = os.Setenv("GOPROXY", "off")
 	}
@@ -64,9 +70,53 @@ func enableDownloads(offline bool, log io.Writer) {
 		moduleLog = log
 	}
 	modcache.SetFetcher(func(root string) error {
+		if libNote {
+			noteLibRelease(log, root)
+		}
 		_, err := modfetch.Fetch(root, modfetch.Options{Offline: offline, Log: moduleLog})
 		return err
 	})
+}
+
+// libRelease is the version a release `nomi` takes the first-party lib/
+// modules at: the release it was cut as (runners.ReleaseVersion) when that
+// is a release's semantic version, else "". A `nomi` built from source has
+// none, and neither does one stamped with a pseudo-version or with `git
+// describe`'s name for a commit past a tag (v0.5.0-3-gabc1234, -dirty);
+// those take the lib/ modules at their latest commit.
+func libRelease() string {
+	v := runners.ReleaseVersion
+	if !semver.IsValid(v) || semver.Canonical(v) != v || module.IsPseudoVersion(v) || describedCommit.MatchString(v) {
+		return ""
+	}
+	return v
+}
+
+// describedCommit matches the suffix `git describe --tags --dirty` gives a
+// commit that is not a tag, or a tree with changes.
+var describedCommit = regexp.MustCompile(`-[0-9]+-g[0-9a-f]+(-dirty)?$|-dirty$`)
+
+// noteLibRelease writes one line to w naming the lib/ modules nomi.lock in
+// the project at root locks at another version than this release takes
+// them at (modfetch.LibOffRelease), and the command that moves them, or
+// nothing for a `nomi` built from source or a project with none. `run`,
+// `test`, `check` and `build` call it before the project's first fetch,
+// so it comes before any diagnostic.
+func noteLibRelease(w io.Writer, root string) {
+	release := libRelease()
+	if release == "" {
+		return
+	}
+	off, err := modfetch.LibOffRelease(root, release)
+	if err != nil || len(off) == 0 {
+		return
+	}
+	mods := make([]string, len(off))
+	for i, m := range off {
+		mods[i] = m.Path + " " + m.Version
+	}
+	fmt.Fprintf(w, "note: nomi.lock takes %s, and this nomi is release %s, which takes the first-party libraries at %s; run `nomi update` to move them to it\n",
+		joinAnd(mods), release, release)
 }
 
 func isTerminal(f *os.File) bool {
@@ -148,7 +198,7 @@ func runAdd(args []string, offline bool) error {
 	if n, rest, ok := strings.Cut(arg, "="); ok && !strings.ContainsAny(n, `/\.@`) {
 		name, arg = n, rest
 	}
-	opts := modfetch.Options{Offline: offline, Log: os.Stderr}
+	opts := modfetch.Options{Offline: offline, Log: os.Stderr, Release: libRelease()}
 	var added modfetch.Added
 	if isLocalPath(arg) {
 		added, err = modfetch.AddLocal(root, name, arg, opts)
@@ -327,7 +377,7 @@ func runUpdate(args []string) error {
 	// whether or not the project checks.
 	d := &dependencyReach{root: root}
 	d.before, _ = reachOf(root, nil)
-	changes, err := modfetch.Update(root, only, modfetch.Options{Log: os.Stderr})
+	changes, err := modfetch.Update(root, only, modfetch.Options{Log: os.Stderr, Release: libRelease()})
 	if err != nil {
 		return fmt.Errorf("nomi update: %w", err)
 	}
