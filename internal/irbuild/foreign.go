@@ -298,17 +298,7 @@ func resolvedScopeSymbol(scope *analysis.Scope, name string) *analysis.Symbol {
 	return nil
 }
 
-// foreignDecl resolves a name to the sibling-file declaration it names, type or
-// interface alike.
-func (g *gen) foreignDecl(name string) *typeOwner {
-	if g.reg == nil || g.fa == nil || g.fileUnit < 0 {
-		return nil
-	}
-	return g.ownerOfSymbol(resolvedTypeSymbol(g.fa, name))
-}
-
-// ownerOfSymbol is foreignDecl's second half: the registry entry a resolved
-// symbol names, or nil when it names nothing this program declares or names
+// ownerOfSymbol is the registry entry a resolved symbol names, or nil when it names nothing this program declares or names
 // something in THIS file.
 //
 // Split out because a module-qualified reference reaches the same registry
@@ -502,6 +492,7 @@ func (g *gen) importMirrorKinds(d, src *typeDef, o *typeOwner) bool {
 			return fail(g.importWhy, o.fileKey+"."+src.nomi+" wraps "+src.inner.nomi())
 		}
 		d.inner = k
+		d.spread = src.spread
 	}
 	for _, f := range src.fields {
 		k, ok := g.importKind(f.k)
@@ -512,7 +503,7 @@ func (g *gen) importMirrorKinds(d, src *typeDef, o *typeOwner) bool {
 		d.note(k)
 	}
 	for _, v := range src.variants {
-		vd := variantDef{nomi: v.nomi, tag: v.tag, kind: v.kind}
+		vd := variantDef{nomi: v.nomi, tag: v.tag, kind: v.kind, spread: v.spread}
 		for _, p := range v.payloads {
 			k, ok := g.importKind(p.k)
 			if !ok {

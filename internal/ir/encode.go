@@ -46,7 +46,7 @@ import (
 
 // FormatVersion is the version the encoder writes and the only one the
 // decoder reads. Bump it with any change to what is written.
-const FormatVersion = 53
+const FormatVersion = 54
 
 // formatMagic opens every encoded image.
 const formatMagic = "NOMIIR\x00"
@@ -764,6 +764,7 @@ func (e *encoder) valTypeRec(w *wbuf, t *ValType) {
 	}
 	e.strList(w, t.names)
 	w.uv(e.vt(t.result))
+	w.bool1(t.spread)
 	switch {
 	case t.layout == nil:
 		w.byte1(0)
@@ -775,6 +776,7 @@ func (e *encoder) valTypeRec(w *wbuf, t *ValType) {
 			w.uv(e.str(v.Name))
 			w.byte1(byte(v.Form))
 			e.fields(w, v.Fields)
+			w.bool1(v.Spread)
 		}
 	}
 }

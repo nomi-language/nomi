@@ -836,6 +836,9 @@ func (m *Machine) exec(fr *frame) error {
 		}
 		return m.execProfiled(fr)
 	}
+	if debugProbeOn {
+		return m.execProbed(fr)
+	}
 	err := m.runBody(fr)
 	fr.stk.pop(fr)
 	return err

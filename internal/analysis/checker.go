@@ -4007,7 +4007,15 @@ func (c *checker) resultType(okTy, errTy Type) Type {
 			}
 		}
 	}
-	return &EnumType{Name: "Result", TypeArgs: []Type{okTy, errTy}}
+	return stdResultShape(okTy, errTy)
+}
+
+// stdResultShape is std's `Result` at okTy and errTy, named by its
+// identity (stdResultType) with no declaration loaded: the type a `?`
+// operand is expected to have, and a Result the checker makes where
+// std/results is not in the build.
+func stdResultShape(okTy, errTy Type) *EnumType {
+	return &EnumType{Origin: stdResultType.Module, Name: stdResultType.Name, TypeArgs: []Type{okTy, errTy}}
 }
 
 // assertionFailureType is the ERROR side of an assertion's Result: what
@@ -15187,10 +15195,7 @@ func (c *checker) checkTryOpExpecting(n *ast.TryOp, expected Type) Type {
 	if n.Expr == nil || expected == nil {
 		return c.checkTryOp(n)
 	}
-	inputTy := c.checkNodeExpecting(n.Expr, &EnumType{
-		Name:     "Result",
-		TypeArgs: []Type{expected, c.freshTypeVar()},
-	})
+	inputTy := c.checkNodeExpecting(n.Expr, stdResultShape(expected, c.freshTypeVar()))
 	c.registerTryOpHover(n, inputTy)
 	return c.unwrapTryResult(inputTy, n, n.Expr)
 }

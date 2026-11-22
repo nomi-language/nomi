@@ -2025,6 +2025,7 @@ func (e *Encoder) structAnonStructType(x *ast.AnonStructType) {
 	e.len(x.Fields == nil, len(x.Fields))
 	if len(x.Fields) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Fields)), len(x.Fields), "[]ast.StructField") {
 		for i1 := range x.Fields {
+			e.elem(&x.Fields[i1])
 			e.structStructField(&x.Fields[i1])
 		}
 	}
@@ -2051,6 +2052,7 @@ func (d *Decoder) structAnonStructType(x *ast.AnonStructType) {
 			x6 := make([]ast.StructField, n2)
 			d.refs = append(d.refs, x6)
 			for i3 := range x6 {
+				d.refs = append(d.refs, &x6[i3])
 				d.structStructField(&x6[i3])
 			}
 			x.Fields = x6
@@ -2306,6 +2308,7 @@ func (e *Encoder) structBindingElse(x *ast.BindingElse) {
 	e.len(x.Arms == nil, len(x.Arms))
 	if len(x.Arms) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Arms)), len(x.Arms), "[]ast.CaseBranch") {
 		for i4 := range x.Arms {
+			e.elem(&x.Arms[i4])
 			e.structCaseBranch(&x.Arms[i4])
 		}
 	}
@@ -2336,6 +2339,7 @@ func (d *Decoder) structBindingElse(x *ast.BindingElse) {
 			x9 := make([]ast.CaseBranch, n5)
 			d.refs = append(d.refs, x9)
 			for i6 := range x9 {
+				d.refs = append(d.refs, &x9[i6])
 				d.structCaseBranch(&x9[i6])
 			}
 			x.Arms = x9
@@ -2550,6 +2554,7 @@ func (e *Encoder) structCase(x *ast.Case) {
 	e.len(x.Branches == nil, len(x.Branches))
 	if len(x.Branches) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Branches)), len(x.Branches), "[]ast.CaseBranch") {
 		for i2 := range x.Branches {
+			e.elem(&x.Branches[i2])
 			e.structCaseBranch(&x.Branches[i2])
 		}
 	}
@@ -2574,6 +2579,7 @@ func (d *Decoder) structCase(x *ast.Case) {
 			x7 := make([]ast.CaseBranch, n3)
 			d.refs = append(d.refs, x7)
 			for i4 := range x7 {
+				d.refs = append(d.refs, &x7[i4])
 				d.structCaseBranch(&x7[i4])
 			}
 			x.Branches = x7
@@ -3056,12 +3062,14 @@ func (e *Encoder) structEnumDef(x *ast.EnumDef) {
 	e.len(x.AttachedTests == nil, len(x.AttachedTests))
 	if len(x.AttachedTests) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.AttachedTests)), len(x.AttachedTests), "[]ast.AttachedTest") {
 		for i1 := range x.AttachedTests {
+			e.elem(&x.AttachedTests[i1])
 			e.structAttachedTest(&x.AttachedTests[i1])
 		}
 	}
 	e.len(x.Decorators == nil, len(x.Decorators))
 	if len(x.Decorators) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Decorators)), len(x.Decorators), "[]ast.Decorator") {
 		for i7 := range x.Decorators {
+			e.elem(&x.Decorators[i7])
 			e.structDecorator(&x.Decorators[i7])
 		}
 	}
@@ -3083,6 +3091,7 @@ func (e *Encoder) structEnumDef(x *ast.EnumDef) {
 	e.len(x.Variants == nil, len(x.Variants))
 	if len(x.Variants) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Variants)), len(x.Variants), "[]ast.EnumVariant") {
 		for i25 := range x.Variants {
+			e.elem(&x.Variants[i25])
 			e.structEnumVariant(&x.Variants[i25])
 		}
 	}
@@ -3110,6 +3119,7 @@ func (d *Decoder) structEnumDef(x *ast.EnumDef) {
 			x6 := make([]ast.AttachedTest, n2)
 			d.refs = append(d.refs, x6)
 			for i3 := range x6 {
+				d.refs = append(d.refs, &x6[i3])
 				d.structAttachedTest(&x6[i3])
 			}
 			x.AttachedTests = x6
@@ -3125,6 +3135,7 @@ func (d *Decoder) structEnumDef(x *ast.EnumDef) {
 			x12 := make([]ast.Decorator, n8)
 			d.refs = append(d.refs, x12)
 			for i9 := range x12 {
+				d.refs = append(d.refs, &x12[i9])
 				d.structDecorator(&x12[i9])
 			}
 			x.Decorators = x12
@@ -3173,6 +3184,7 @@ func (d *Decoder) structEnumDef(x *ast.EnumDef) {
 			x30 := make([]ast.EnumVariant, n26)
 			d.refs = append(d.refs, x30)
 			for i27 := range x30 {
+				d.refs = append(d.refs, &x30[i27])
 				d.structEnumVariant(&x30[i27])
 			}
 			x.Variants = x30
@@ -3244,6 +3256,7 @@ func (e *Encoder) structEnumVariant(x *ast.EnumVariant) {
 	e.len(x.Fields == nil, len(x.Fields))
 	if len(x.Fields) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Fields)), len(x.Fields), "[]ast.StructField") {
 		for i2 := range x.Fields {
+			e.elem(&x.Fields[i2])
 			e.structStructField(&x.Fields[i2])
 		}
 	}
@@ -3288,6 +3301,7 @@ func (d *Decoder) structEnumVariant(x *ast.EnumVariant) {
 			x7 := make([]ast.StructField, n3)
 			d.refs = append(d.refs, x7)
 			for i4 := range x7 {
+				d.refs = append(d.refs, &x7[i4])
 				d.structStructField(&x7[i4])
 			}
 			x.Fields = x7
@@ -3410,6 +3424,7 @@ func (e *Encoder) structExternFunc(x *ast.ExternFunc) {
 	e.len(x.AttachedTests == nil, len(x.AttachedTests))
 	if len(x.AttachedTests) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.AttachedTests)), len(x.AttachedTests), "[]ast.AttachedTest") {
 		for i1 := range x.AttachedTests {
+			e.elem(&x.AttachedTests[i1])
 			e.structAttachedTest(&x.AttachedTests[i1])
 		}
 	}
@@ -3463,6 +3478,7 @@ func (d *Decoder) structExternFunc(x *ast.ExternFunc) {
 			x6 := make([]ast.AttachedTest, n2)
 			d.refs = append(d.refs, x6)
 			for i3 := range x6 {
+				d.refs = append(d.refs, &x6[i3])
 				d.structAttachedTest(&x6[i3])
 			}
 			x.AttachedTests = x6
@@ -3569,12 +3585,14 @@ func (e *Encoder) structExternType(x *ast.ExternType) {
 	e.len(x.AttachedTests == nil, len(x.AttachedTests))
 	if len(x.AttachedTests) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.AttachedTests)), len(x.AttachedTests), "[]ast.AttachedTest") {
 		for i13 := range x.AttachedTests {
+			e.elem(&x.AttachedTests[i13])
 			e.structAttachedTest(&x.AttachedTests[i13])
 		}
 	}
 	e.len(x.Decorators == nil, len(x.Decorators))
 	if len(x.Decorators) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Decorators)), len(x.Decorators), "[]ast.Decorator") {
 		for i19 := range x.Decorators {
+			e.elem(&x.Decorators[i19])
 			e.structDecorator(&x.Decorators[i19])
 		}
 	}
@@ -3632,6 +3650,7 @@ func (d *Decoder) structExternType(x *ast.ExternType) {
 			x18 := make([]ast.AttachedTest, n14)
 			d.refs = append(d.refs, x18)
 			for i15 := range x18 {
+				d.refs = append(d.refs, &x18[i15])
 				d.structAttachedTest(&x18[i15])
 			}
 			x.AttachedTests = x18
@@ -3647,6 +3666,7 @@ func (d *Decoder) structExternType(x *ast.ExternType) {
 			x24 := make([]ast.Decorator, n20)
 			d.refs = append(d.refs, x24)
 			for i21 := range x24 {
+				d.refs = append(d.refs, &x24[i21])
 				d.structDecorator(&x24[i21])
 			}
 			x.Decorators = x24
@@ -3827,12 +3847,14 @@ func (e *Encoder) structFuncDef(x *ast.FuncDef) {
 	e.len(x.AttachedTests == nil, len(x.AttachedTests))
 	if len(x.AttachedTests) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.AttachedTests)), len(x.AttachedTests), "[]ast.AttachedTest") {
 		for i1 := range x.AttachedTests {
+			e.elem(&x.AttachedTests[i1])
 			e.structAttachedTest(&x.AttachedTests[i1])
 		}
 	}
 	e.len(x.Decorators == nil, len(x.Decorators))
 	if len(x.Decorators) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Decorators)), len(x.Decorators), "[]ast.Decorator") {
 		for i7 := range x.Decorators {
+			e.elem(&x.Decorators[i7])
 			e.structDecorator(&x.Decorators[i7])
 		}
 	}
@@ -3893,6 +3915,7 @@ func (d *Decoder) structFuncDef(x *ast.FuncDef) {
 			x6 := make([]ast.AttachedTest, n2)
 			d.refs = append(d.refs, x6)
 			for i3 := range x6 {
+				d.refs = append(d.refs, &x6[i3])
 				d.structAttachedTest(&x6[i3])
 			}
 			x.AttachedTests = x6
@@ -3908,6 +3931,7 @@ func (d *Decoder) structFuncDef(x *ast.FuncDef) {
 			x12 := make([]ast.Decorator, n8)
 			d.refs = append(d.refs, x12)
 			for i9 := range x12 {
+				d.refs = append(d.refs, &x12[i9])
 				d.structDecorator(&x12[i9])
 			}
 			x.Decorators = x12
@@ -4299,6 +4323,7 @@ func (e *Encoder) structImplBlock(x *ast.ImplBlock) {
 	e.len(x.AttachedTests == nil, len(x.AttachedTests))
 	if len(x.AttachedTests) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.AttachedTests)), len(x.AttachedTests), "[]ast.AttachedTest") {
 		for i1 := range x.AttachedTests {
+			e.elem(&x.AttachedTests[i1])
 			e.structAttachedTest(&x.AttachedTests[i1])
 		}
 	}
@@ -4351,6 +4376,7 @@ func (d *Decoder) structImplBlock(x *ast.ImplBlock) {
 			x6 := make([]ast.AttachedTest, n2)
 			d.refs = append(d.refs, x6)
 			for i3 := range x6 {
+				d.refs = append(d.refs, &x6[i3])
 				d.structAttachedTest(&x6[i3])
 			}
 			x.AttachedTests = x6
@@ -4446,6 +4472,7 @@ func (e *Encoder) structImplConformance(x *ast.ImplConformance) {
 	e.len(x.AttachedTests == nil, len(x.AttachedTests))
 	if len(x.AttachedTests) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.AttachedTests)), len(x.AttachedTests), "[]ast.AttachedTest") {
 		for i1 := range x.AttachedTests {
+			e.elem(&x.AttachedTests[i1])
 			e.structAttachedTest(&x.AttachedTests[i1])
 		}
 	}
@@ -4489,6 +4516,7 @@ func (d *Decoder) structImplConformance(x *ast.ImplConformance) {
 			x6 := make([]ast.AttachedTest, n2)
 			d.refs = append(d.refs, x6)
 			for i3 := range x6 {
+				d.refs = append(d.refs, &x6[i3])
 				d.structAttachedTest(&x6[i3])
 			}
 			x.AttachedTests = x6
@@ -4795,6 +4823,7 @@ func (e *Encoder) structInterfaceDef(x *ast.InterfaceDef) {
 	e.len(x.AttachedTests == nil, len(x.AttachedTests))
 	if len(x.AttachedTests) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.AttachedTests)), len(x.AttachedTests), "[]ast.AttachedTest") {
 		for i1 := range x.AttachedTests {
+			e.elem(&x.AttachedTests[i1])
 			e.structAttachedTest(&x.AttachedTests[i1])
 		}
 	}
@@ -4815,6 +4844,7 @@ func (e *Encoder) structInterfaceDef(x *ast.InterfaceDef) {
 	e.len(x.Methods == nil, len(x.Methods))
 	if len(x.Methods) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Methods)), len(x.Methods), "[]ast.InterfaceMethod") {
 		for i19 := range x.Methods {
+			e.elem(&x.Methods[i19])
 			e.structInterfaceMethod(&x.Methods[i19])
 		}
 	}
@@ -4844,6 +4874,7 @@ func (d *Decoder) structInterfaceDef(x *ast.InterfaceDef) {
 			x6 := make([]ast.AttachedTest, n2)
 			d.refs = append(d.refs, x6)
 			for i3 := range x6 {
+				d.refs = append(d.refs, &x6[i3])
 				d.structAttachedTest(&x6[i3])
 			}
 			x.AttachedTests = x6
@@ -4891,6 +4922,7 @@ func (d *Decoder) structInterfaceDef(x *ast.InterfaceDef) {
 			x24 := make([]ast.InterfaceMethod, n20)
 			d.refs = append(d.refs, x24)
 			for i21 := range x24 {
+				d.refs = append(d.refs, &x24[i21])
 				d.structInterfaceMethod(&x24[i21])
 			}
 			x.Methods = x24
@@ -5616,6 +5648,7 @@ func (e *Encoder) structOnceBinding(x *ast.OnceBinding) {
 	e.len(x.AttachedTests == nil, len(x.AttachedTests))
 	if len(x.AttachedTests) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.AttachedTests)), len(x.AttachedTests), "[]ast.AttachedTest") {
 		for i1 := range x.AttachedTests {
+			e.elem(&x.AttachedTests[i1])
 			e.structAttachedTest(&x.AttachedTests[i1])
 		}
 	}
@@ -5642,6 +5675,7 @@ func (d *Decoder) structOnceBinding(x *ast.OnceBinding) {
 			x6 := make([]ast.AttachedTest, n2)
 			d.refs = append(d.refs, x6)
 			for i3 := range x6 {
+				d.refs = append(d.refs, &x6[i3])
 				d.structAttachedTest(&x6[i3])
 			}
 			x.AttachedTests = x6
@@ -6274,12 +6308,14 @@ func (e *Encoder) structStructDef(x *ast.StructDef) {
 	e.len(x.AttachedTests == nil, len(x.AttachedTests))
 	if len(x.AttachedTests) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.AttachedTests)), len(x.AttachedTests), "[]ast.AttachedTest") {
 		for i1 := range x.AttachedTests {
+			e.elem(&x.AttachedTests[i1])
 			e.structAttachedTest(&x.AttachedTests[i1])
 		}
 	}
 	e.len(x.Decorators == nil, len(x.Decorators))
 	if len(x.Decorators) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Decorators)), len(x.Decorators), "[]ast.Decorator") {
 		for i7 := range x.Decorators {
+			e.elem(&x.Decorators[i7])
 			e.structDecorator(&x.Decorators[i7])
 		}
 	}
@@ -6301,6 +6337,7 @@ func (e *Encoder) structStructDef(x *ast.StructDef) {
 	e.len(x.Fields == nil, len(x.Fields))
 	if len(x.Fields) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Fields)), len(x.Fields), "[]ast.StructField") {
 		for i25 := range x.Fields {
+			e.elem(&x.Fields[i25])
 			e.structStructField(&x.Fields[i25])
 		}
 	}
@@ -6343,6 +6380,7 @@ func (d *Decoder) structStructDef(x *ast.StructDef) {
 			x6 := make([]ast.AttachedTest, n2)
 			d.refs = append(d.refs, x6)
 			for i3 := range x6 {
+				d.refs = append(d.refs, &x6[i3])
 				d.structAttachedTest(&x6[i3])
 			}
 			x.AttachedTests = x6
@@ -6358,6 +6396,7 @@ func (d *Decoder) structStructDef(x *ast.StructDef) {
 			x12 := make([]ast.Decorator, n8)
 			d.refs = append(d.refs, x12)
 			for i9 := range x12 {
+				d.refs = append(d.refs, &x12[i9])
 				d.structDecorator(&x12[i9])
 			}
 			x.Decorators = x12
@@ -6406,6 +6445,7 @@ func (d *Decoder) structStructDef(x *ast.StructDef) {
 			x30 := make([]ast.StructField, n26)
 			d.refs = append(d.refs, x30)
 			for i27 := range x30 {
+				d.refs = append(d.refs, &x30[i27])
 				d.structStructField(&x30[i27])
 			}
 			x.Fields = x30
@@ -7285,6 +7325,7 @@ func (e *Encoder) structTypeAlias(x *ast.TypeAlias) {
 	e.len(x.AttachedTests == nil, len(x.AttachedTests))
 	if len(x.AttachedTests) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.AttachedTests)), len(x.AttachedTests), "[]ast.AttachedTest") {
 		for i1 := range x.AttachedTests {
+			e.elem(&x.AttachedTests[i1])
 			e.structAttachedTest(&x.AttachedTests[i1])
 		}
 	}
@@ -7327,6 +7368,7 @@ func (d *Decoder) structTypeAlias(x *ast.TypeAlias) {
 			x6 := make([]ast.AttachedTest, n2)
 			d.refs = append(d.refs, x6)
 			for i3 := range x6 {
+				d.refs = append(d.refs, &x6[i3])
 				d.structAttachedTest(&x6[i3])
 			}
 			x.AttachedTests = x6
@@ -7401,12 +7443,14 @@ func (e *Encoder) structTypeDef(x *ast.TypeDef) {
 	e.len(x.AttachedTests == nil, len(x.AttachedTests))
 	if len(x.AttachedTests) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.AttachedTests)), len(x.AttachedTests), "[]ast.AttachedTest") {
 		for i1 := range x.AttachedTests {
+			e.elem(&x.AttachedTests[i1])
 			e.structAttachedTest(&x.AttachedTests[i1])
 		}
 	}
 	e.len(x.Decorators == nil, len(x.Decorators))
 	if len(x.Decorators) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Decorators)), len(x.Decorators), "[]ast.Decorator") {
 		for i7 := range x.Decorators {
+			e.elem(&x.Decorators[i7])
 			e.structDecorator(&x.Decorators[i7])
 		}
 	}
@@ -7454,6 +7498,7 @@ func (d *Decoder) structTypeDef(x *ast.TypeDef) {
 			x6 := make([]ast.AttachedTest, n2)
 			d.refs = append(d.refs, x6)
 			for i3 := range x6 {
+				d.refs = append(d.refs, &x6[i3])
 				d.structAttachedTest(&x6[i3])
 			}
 			x.AttachedTests = x6
@@ -7469,6 +7514,7 @@ func (d *Decoder) structTypeDef(x *ast.TypeDef) {
 			x12 := make([]ast.Decorator, n8)
 			d.refs = append(d.refs, x12)
 			for i9 := range x12 {
+				d.refs = append(d.refs, &x12[i9])
 				d.structDecorator(&x12[i9])
 			}
 			x.Decorators = x12
@@ -8546,4 +8592,4 @@ var forms = []any{
 
 // CodecDigest is a digest of the code above it: a reader keys bytes this
 // codec wrote by it when the writer may be another binary.
-const CodecDigest = "0cfc8a324140d8e6"
+const CodecDigest = "8678e33a92eb370d"

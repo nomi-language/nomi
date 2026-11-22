@@ -1334,8 +1334,6 @@ func stdEnumDef(d *typeDef) (int, bool) {
 // that imports only `Date`, and an anchor keyed on this file's scope refused
 // the parameter there while lowering it once the file imported `Error`. The
 // Origin keeps a user's own `Error` out, since its origin is the user's file.
-// Unlike projectPreludeEnum there is no empty-Origin case to accommodate: an
-// Ordering is never produced by instantiating anything.
 func (g *gen) projectStdEnum(ty *analysis.EnumType) (kind, bool) {
 	if len(ty.TypeArgs) > 0 || ty.Origin == "" {
 		return kindInvalid, false

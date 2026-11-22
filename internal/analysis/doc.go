@@ -296,7 +296,12 @@
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
-// declaration's own. Derive-synthesized bodies and the functions a
+// declaration's own. A type the checker instantiates from a declaration
+// keeps the declaration's Origin, and a type it makes for std's `Result`
+// with no declaration in hand (a `?` operand's expected type) names
+// std/results, so no struct, enum, distinct type or interface an
+// expression's type or expected type holds is OriginUnresolved, and the
+// builder finds every declaration by identity. Derive-synthesized bodies and the functions a
 // `phrase` or `noun` expands into are reported apart, by the declaration
 // around them.
 //
@@ -317,9 +322,12 @@
 // rename, highlights, the completion index, a served file's stored
 // references) skips the band.
 //
-// A struct, enum or distinct type declared in a body gets the universal
-// Debug a module-level one gets, though no impl can name it. The builder
-// writes it (synthesizeBlockDebug) as it walks the declaring block, in the
+// A struct, enum or distinct type declared in a body has no impl, and no
+// impl can name it: `Debug.inspect` of it is answered by its shape
+// (noImplUse), which rt renders as the literal that builds it. An opaque
+// one gets the name-only universal Debug a module-level opaque type gets.
+// The builder writes it (synthesizeBlockDebug) as it walks the declaring
+// block, in the
 // band's leftover slot (synthOriginBlock), keeps it by the declaration
 // (FileBodies.BlockDebug) and resolves it in the block's scope, where a
 // variant the block declares does not take a name the synthesized body
@@ -329,9 +337,10 @@
 // block (enterBlock, checkBlockDebug). So its body carries the records a
 // module-level type's synthesized Debug carries, and the passes over a
 // file's calls and VerifyElaboration cover it (blockDebugImpls). A use of
-// a block-local type's Debug names that body, as a module-level type's
-// names its block: it is no block of the impl index, and implBlockFor
-// reads it from the declaring file's BlockDebug (blockImplOf).
+// an opaque block-local type's Debug names that body, as a module-level
+// type's names its block: it is no block of the impl index, and
+// implBlockFor reads it from the declaring file's BlockDebug
+// (blockImplOf).
 //
 // An impl block whose header writes no type arguments for a generic
 // interface (`impl Gets for Box`) has a record of the ones it implements
@@ -1202,10 +1211,15 @@
 // ([EncodeStdState], [DecodeStdState], state_codec.go) instead of running
 // the sweeps and forming the [StdBase] again.
 //
-// What is written is stdState: each module's [FileAnalysis], the nodes its
-// build checked and the interface nodes it was given, the base, the
-// errors, stdBootWhys' entries for the modules' functions (installing the
-// facts stores them) and bodyGenerations. Everything they reach is written,
+// What is written is stdState: the nodes each module's build checked and
+// the interface nodes it was given, then each module's [FileAnalysis], the
+// base, the errors, stdBootWhys' entries for the modules' functions (installing the
+// facts stores them) and bodyGenerations. The trees come first because a
+// symbol's node may be an element a tree holds in place (an interface's
+// function, its parameters' symbols), which the node codec reads back as
+// the element's address only after the tree (internal/ast/astcodec
+// package doc); TestStdState_ReadsBackAsTheBuild holds every function a
+// tree declares to the identity the build gives it. Everything they reach is written,
 // every field of every type, exported or not: the builders a file keeps for
 // rebuilding its bodies, the program, the scopes, symbols and types, the
 // type registries and the node-keyed maps. The encoder and decoder of each

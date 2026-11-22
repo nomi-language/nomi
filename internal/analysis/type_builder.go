@@ -2290,7 +2290,7 @@ func compilerKnownSynthTypeOf(te ast.TypeExpr, reg *TypeRegistry, tp map[string]
 			}
 			args[i] = resolved
 		}
-		return &EnumType{Name: "Result", TypeArgs: args}
+		return &EnumType{Origin: stdResultType.Module, Name: stdResultType.Name, TypeArgs: args}
 	}
 	return nil
 }

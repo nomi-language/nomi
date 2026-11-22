@@ -48,23 +48,17 @@ import (
 // would lower while `c: Outcome<Unit> = .Cancelled` would not, though the two
 // are one value.
 //
-// So `preludeBareValue` asks by NAME before the rewrite. variantalias.go's
-// header says a positional resolver "inherits fa.References' coverage exactly" and
-// that "a caller needing an answer for a synthesized position needs a
-// non-positional route; this is the wrong door and must not be widened into
-// one" — this is that route, and `preludeByName` is the same oracle
-// iter.go, lists.go and maps.go already use for exactly the
-// no-position case. It is shadow-safe by construction: preludeAnchorsOf takes
-// the declaration `ModuleScope` resolves the name to and compares it against
-// the spec, so a module declaring its own `Outcome` gets no anchor.
+// So `preludeBareValue` reads the shorthand's checked type before the
+// rewrite: the enum instance the checker typed the dot at, by its
+// declaration's identity, whose spec names the variant. A module declaring
+// its own `Outcome` types the dot at its own enum, which is no prelude
+// instance. The same holds for every prelude spec, not only Outcome:
+// `m: Maybe<Int> = .None` takes this route too.
 //
-// The same holds for every prelude spec, not only Outcome: `m: Maybe<Int> =
-// .None` takes this route too.
-//
-// WHAT THE NAME ROUTE CANNOT DO, and it is UNREACHABLE rather than a hole:
+// WHAT THIS ROUTE CANNOT DO, and it is UNREACHABLE rather than a hole:
 // canonicalize an ALIAS. `t.Name` is the LOCAL spelling and the
-// declaration-name mapping lives only in the reference map this route exists to
-// avoid, so `import std::maybe.Maybe.{None as Nothing}` followed by `.Nothing`
+// declaration-name mapping lives only in the reference map, so
+// `import std::maybe.Maybe.{None as Nothing}` followed by `.Nothing`
 // would find no variant on the spec and decline. The analyzer refuses that
 // program first — "no variant 'Nothing' on enum Maybe" — because the dot
 // shorthand resolves against the DECLARATION's variant names and an import

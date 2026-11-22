@@ -220,8 +220,9 @@ func (c *checker) wholeValueHint(lit *ast.StructLit, ty Type) string {
 	return fmt.Sprintf("a brace without `..` is a whole new %s; to change only the fields written, write `%s`", formatTypeForError(ty), suggestion)
 }
 
-// stdStructUpdate is std's `Struct.update`, which takes a patch.
-var stdStructUpdate = StdFunc{Module: "std/structs", Owner: "Struct", Name: "update"}
+// StdStructUpdate is std/structs' `Struct.update`, a `host fn` declared
+// inside `interface Struct`, which takes a patch.
+var StdStructUpdate = StdFunc{Module: "std/structs", Owner: "Struct", Name: "update"}
 
 // markStructUpdatePatch records the literal patch of a `Struct.update` call,
 // whose fields are update positions (holesAllowed). The callee is std's
@@ -229,7 +230,7 @@ var stdStructUpdate = StdFunc{Module: "std/structs", Owner: "Struct", Name: "upd
 // under `import std::structs.{Struct as Rec}` is one, and a program's own
 // type imported as `Struct` is not.
 func (c *checker) markStructUpdatePatch(call *ast.Call) {
-	if c.fa.stdFuncNamed(call.Func) != stdStructUpdate {
+	if c.fa.stdFuncNamed(call.Func) != StdStructUpdate {
 		return
 	}
 	var patch *ast.StructLit

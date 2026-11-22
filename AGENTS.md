@@ -373,6 +373,11 @@ corpus by default and every input under the variable
   derived bodies without one; `TestElaborationCensus`,
   `NOMI_ELAB_CENSUS=1`, `NOMI_ELAB_DIR` count the rest (derived bodies,
   implicit operations) (`vmhost/elaboration_census_test.go`).
+- A Debug body the front end synthesizes prints what rt's structural
+  rendering prints for the same value: the Debug probe, a build with
+  `-tags nomi_debugprobe`, which with `NOMI_DEBUG_PROBE=<file>` and
+  `NOMI_NO_INLINE=1` writes both renderings of every call of such a body
+  (`internal/vm/debugprobe_on.go`).
 - `nomi fmt` keeps meaning: `FuzzFormatKeepsMeaning`, `knownFormatGaps`
   (`vmhost/format_meaning_test.go`).
 - An incremental check matches a full one: `FuzzIncrementalMatchesFull`

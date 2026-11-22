@@ -435,7 +435,7 @@ b	-	irScalarBuilder.recordRead | false | !found#1	irrecord.go:114	-	checker reje
 a	-	irScalarBuilder.structSpread | false | !ok ¦¦ !irRetainedUpdateKind(k)#1	irrecord.go:132	irbuild	
 b	-	irScalarBuilder.structMergeVals | false | !found#1	irrecord.go:197	-	checker rejects an unknown field in a spread or a Struct.update patch
 b	-	irScalarBuilder.updateBaseField | false | f == nil#1	irrecord.go:245	-	checker rejects a nested `..` update on an unknown field
-a	-	irScalarBuilder.structUpdateCall | false | len(t.Args) != 2 ¦¦ !bl.g.stdStructUpdateIsStds()#1	irrecord.go:264	irbuild	
+a	-	irScalarBuilder.structUpdateCall | false | len(t.Args) != 2 ¦¦ !bl.g.stdStructUpdateCalled(t)#1	irrecord.go:264	irbuild	
 b	-	irScalarBuilder.structUpdateCall | false | !ok#1	irrecord.go:268	-	checker rejects a Struct.update call whose two arguments cannot be placed
 d	domain	irScalarBuilder.structUpdateValue | note | "a Struct.update patch value that is not an anonymous struct: " + rk.nomi()#1	irrecord.go:363	-	the checker types the patch as an anonymous struct of the base's fields; the remaining case is a base kind outside irRetainedUpdateKind (domain guard)
 b	-	irScalarBuilder.recordMerge | false | !found ¦¦ !inRecord#1	irrecord.go:425	-	checker rejects a patch field the target lacks

@@ -54,13 +54,10 @@ end
 
 // maxSpellingResolutions is how many places of this package resolve a name
 // by its spelling: calls of moduleScopeOf (the file a name binds in a
-// file's module scope) and of moduleScope (the same, a block's imports
-// first). What a written name names is the checker's reference at it
-// (identRef), and a local is read by its key (readKey). The two left
-// resolve a dotted type name in a type declaration that has no reference
-// at it (typeRefOwner, through moduleScope): a std module lowered with the
-// program, read from std's stored interfaces. The count only goes down.
-const maxSpellingResolutions = 2
+// file's module scope) outside builderSpellings. What a written name names
+// is the checker's reference at it (identRef), and a local is read by its
+// key (readKey): none.
+const maxSpellingResolutions = 0
 
 // builderSpellings are the functions whose spelling resolution resolves a
 // name the builder writes, never one the program does, with why.
@@ -76,7 +73,7 @@ func TestSpellingResolutionsOnlyGoDown(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	resolvers := map[string]bool{"moduleScopeOf": true, "moduleScope": true}
+	resolvers := map[string]bool{"moduleScopeOf": true}
 	fset := token.NewFileSet()
 	var sites []string
 	builderSites := map[string]int{}

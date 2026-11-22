@@ -13,8 +13,9 @@ import (
 // body is lowered.** collectBlockTypeDecls walks every block under the
 // module's nodes and builds a shell for each declaration, and the layout
 // passes treat those shells as they treat module-level ones
-// (gen.declaredTypes). A block-local type gets the universal `impl Debug` a
-// module-level one gets (registerBlockLocalDebug), and it may be generic.
+// (gen.declaredTypes). A block-local type renders by its shape, and an
+// opaque one gets the name-only `impl Debug` a module-level opaque type gets
+// (registerBlockLocalDebug). It may be generic.
 //
 // That is sound because the front end has already restricted what may be
 // asked. A use of a block-local name from outside its block is an analyzer
@@ -29,8 +30,8 @@ import (
 // with a different field set, so a block-local def is found by its
 // declaration (gen.defsByDecl) or by the checker's type for it
 // (blockLocalOfType), never by its name, and `gen.types` holds none. A
-// block's overlay (gen.typeScopes), pushed and popped with the block it was
-// written in, holds the block's imports (visibleBlockModule).
+// block's overlay (gen.typeScopes) is pushed and popped with the block it
+// was written in.
 //
 // # A type ALIAS is transparent and gets no def
 //
@@ -53,8 +54,6 @@ type blockTypeDecls struct {
 	// generic has one in gen.types, so a bare mention reports `generic
 	// type`.
 	templateByDecl map[ast.Node]*genericTemplate
-	// imports are the `import` statements at the top of the block.
-	imports []*ast.ImportStmt
 	// outer is the nearest enclosing block's declarations, or nil. A
 	// declaration here may name one there (`struct Inner { p: P<Int> }`
 	// under the block declaring `P`), so wherever this scope is made
@@ -124,12 +123,6 @@ func (g *gen) declareBlockTypes(b *ast.Block, order *[]*typeDef) {
 			name, isEnum = t.Name, true
 		case *ast.TypeDef:
 			name, isDistinct = t.Name, true
-		case *ast.ImportStmt:
-			if scope == nil {
-				scope = newBlockTypeDecls()
-			}
-			scope.imports = append(scope.imports, t)
-			continue
 		default:
 			continue
 		}
@@ -202,8 +195,9 @@ func (g *gen) declareCaseBlockTypes(bodies []*ast.Block) {
 	g.emitSynthImpls(g.registerBlockLocalDebug(added))
 }
 
-// registerBlockLocalDebug gives every block-local struct, enum and distinct
-// the universal Debug a module-level one gets.
+// registerBlockLocalDebug gives every opaque block-local struct, enum and
+// distinct the name-only universal Debug a module-level one gets; any other
+// block-local type renders by its shape (nestedDebugImpls' byShape).
 //
 // An `impl` is a module-level declaration that cannot name a block-local
 // type, so no module-level impl reaches this builder for one. The checker
@@ -240,8 +234,8 @@ func (g *gen) registerBlockLocalDebug(blocks []*ast.Block) []*implDef {
 	return out
 }
 
-// blockLocalDebug is the universal Debug the front end writes for decl, a
-// block-local declaration, as it writes one for a module-level declaration:
+// blockLocalDebug is the universal Debug the front end writes for decl, an
+// opaque block-local declaration, as it writes one for a module-level one:
 // the impl the checker checked in decl's block
 // (analysis.FileBodies.BlockDebug), or none.
 func (g *gen) blockLocalDebug(decl ast.Node) []ast.Node {
@@ -420,4 +414,31 @@ func (g *gen) indexBlockLocals() {
 		}
 	}
 	g.blockLocalIndexed = len(g.blockTypeOrder)
+}
+
+// declaredInABody reports whether d is a type a body declares, in any unit
+// of the program this gen lowers with (blockTypes), which the Debug
+// renderer asks of a part with no checker type: such a type that is not
+// opaque has no Debug body (nestedDebugImpls' byShape).
+func (g *gen) declaredInABody(d *typeDef) bool {
+	gens := []*gen{g}
+	if g.reg != nil {
+		gens = append(gens, g.reg.gens...)
+	}
+	if s := g.stdInsts; s != nil {
+		gens = append(gens, s.program...)
+	}
+	for _, og := range gens {
+		if og == nil {
+			continue
+		}
+		for _, b := range og.blockTypes {
+			for _, bd := range b.defOrder {
+				if bd.decl == d.decl {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }

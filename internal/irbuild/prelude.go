@@ -261,19 +261,17 @@ func (g *gen) loadPreludes() {
 		return
 	}
 	g.preludesLoaded = true
-	g.preludeByDecl, g.preludeByName = preludeAnchorsOf(g.fa)
+	g.preludeByDecl = preludeAnchorsOf(g.fa)
 }
 
 // preludeAnchorsOf resolves the prelude specs against one module's analysis:
-// the declaration NODE each spec was reached through, and the anchor under the
-// Nomi name.
+// the anchor of each spec by the declaration NODE it was reached through.
 //
-// Never returns nil maps: every caller indexes them.
-func preludeAnchorsOf(fa *analysis.FileAnalysis) (map[*ast.EnumDef]*preludeAnchor, map[string]*preludeAnchor) {
+// Never returns a nil map: every caller indexes it.
+func preludeAnchorsOf(fa *analysis.FileAnalysis) map[*ast.EnumDef]*preludeAnchor {
 	byDecl := map[*ast.EnumDef]*preludeAnchor{}
-	byName := map[string]*preludeAnchor{}
 	if fa == nil || fa.ModuleScope == nil {
-		return byDecl, byName
+		return byDecl
 	}
 	for i := range preludeSpecs {
 		spec := &preludeSpecs[i]
@@ -307,7 +305,6 @@ func preludeAnchorsOf(fa *analysis.FileAnalysis) (map[*ast.EnumDef]*preludeAncho
 			// rather than overriding an answer it gave.
 			if a := preludeDeclaringAnchor(spec); a != nil {
 				byDecl[a.decl] = a
-				byName[spec.nomi] = a
 			}
 			continue
 		}
@@ -317,9 +314,9 @@ func preludeAnchorsOf(fa *analysis.FileAnalysis) (map[*ast.EnumDef]*preludeAncho
 		et, isEnum := sym.Type.(*analysis.EnumType)
 		if !isEnum || et.Origin != spec.origin || et.Name != spec.nomi {
 			// Not the prelude type: either the name resolves to something
-			// else here, or a file declares its own. Either way there is no
-			// anchor by NAME, and every use of the name refuses. The
-			// declaration is still std's: a mention that resolves to it by
+			// else here, or a file declares its own. Either way the module's
+			// binding of the name is no anchor. The declaration is still
+			// std's: a mention that resolves to it by
 			// position (`literals.Fragment<String>` in a file with its own
 			// `Fragment`, or a std interface's signature read against std's
 			// file) reaches it through byDecl.
@@ -334,9 +331,8 @@ func preludeAnchorsOf(fa *analysis.FileAnalysis) (map[*ast.EnumDef]*preludeAncho
 		}
 		a := &preludeAnchor{spec: spec, decl: decl}
 		byDecl[decl] = a
-		byName[spec.nomi] = a
 	}
-	return byDecl, byName
+	return byDecl
 }
 
 // preludeDeclaringAnchor is the anchor for a spec resolved against STD'S OWN
@@ -660,38 +656,15 @@ func (s *preludeSpec) variant(name string) (preludeVariantSpec, bool) {
 }
 
 // projectPreludeEnum is inferred.go's projection for an instantiated prelude
-// enum: the type the checker solved for an unannotated position.
-//
-// It accepts two spellings of one fact, and the second needs its justification
-// stated. `Origin` is the analyzer's identity key, so `Origin == spec.origin`
-// is the strong form and is what a type reached through a declared annotation
-// carries. A type the analyzer produced by INSTANTIATING the generic
-// declaration — `Some(1)`'s solved return, and every nested argument inside one
-// — carries an EMPTY Origin. Refusing those would lose the whole constructor
-// path, so an empty Origin is accepted against an anchor that was itself
-// established by (Origin, Name), and only when the module declares no type of
-// that name — which is what keeps a user's own `Maybe` out.
+// enum: the type the checker solved for an unannotated position, by the
+// type's own (Origin, Name). Every type the checker instantiates from a
+// declaration carries the declaration's Origin (`Some(1)`'s solved
+// return and every nested argument in one), so a user's own `Maybe`,
+// whose Origin is the user's file, is never the prelude's.
 func (g *gen) projectPreludeEnum(ty *analysis.EnumType) (kind, bool) {
-	var a *preludeAnchor
-	isPrelude := false
-	if g != nil {
-		// With no gen (projectShared) only the prelude's own origin names it.
-		g.loadPreludes()
-		a, isPrelude = g.preludeByName[ty.Name]
-	}
+	a, isPrelude := preludeOriginAnchor(ty.Origin, ty.Name)
 	if !isPrelude {
-		a, isPrelude = preludeOriginAnchor(ty.Origin, ty.Name)
-		if !isPrelude {
-			return kindInvalid, false
-		}
-	} else if ty.Origin != a.spec.origin {
-		if ty.Origin != "" {
-			return kindInvalid, false
-		}
-		// The declaring module's own name is the prelude type, not a shadow.
-		if _, shadowed := g.types[ty.Name]; shadowed && (g.fa == nil || g.fa.Origin != a.spec.origin) {
-			return kindInvalid, false
-		}
+		return kindInvalid, false
 	}
 	if len(ty.TypeArgs) != len(a.spec.params) {
 		return kindInvalid, true
