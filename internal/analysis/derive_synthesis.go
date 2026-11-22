@@ -3977,11 +3977,12 @@ func fromJsonBody(typeNode ast.Node, opts deriveOptions, line, col int) []ast.No
 
 // fromJsonEnumExpr decodes the shape derived ToJson writes for an enum: a
 // bare variant as the JSON string of its name, and a payload variant as an
-// object whose key is its name, holding the payload (an array for a tuple
-// payload, an object of its fields for a struct variant).
+// object whose one key is its name, holding the payload (an array for a
+// tuple payload, an object of its fields for a struct variant). std/json's
+// tagged_entry reads that object, as Result's FromJson does, and refuses
+// one with no key, several keys or a key no payload variant has.
 func fromJsonEnumExpr(e *ast.EnumDef, opts deriveOptions, line, col int) ast.Node {
 	json := func() ast.Node { return identExpr("json", line, col) }
-	var branches []ast.CaseBranch
 	var tagged []ast.EnumVariant
 	var bare []ast.CaseBranch
 	for _, v := range e.Variants {
@@ -3996,42 +3997,13 @@ func fromJsonEnumExpr(e *ast.EnumDef, opts deriveOptions, line, col int) ast.Nod
 		}
 		tagged = append(tagged, v)
 	}
-	hasBare := len(bare) > 0
-	if hasBare {
-		// An unknown name is reported with its text: `got "Purple"`.
-		unknown := errCall(&ast.StructLit{
-			TypeName: jsonVariant("ShapeError", line, col),
-			Fields: []ast.StructFieldVal{
-				{Name: "path", Value: &ast.ListLit{Line: line, Col: col}, Line: line, Col: col},
-				{Name: "expected", Value: staticString(e.Name, line, col), Line: line, Col: col},
-				{Name: "got", Value: &ast.StringInterp{Parts: []ast.StringPart{
-					ast.StringText{Value: `"`},
-					ast.StringExpr{Expr: identExpr("__tag", line, col)},
-					ast.StringText{Value: `"`},
-				}, Line: line, Col: col}, Line: line, Col: col},
-			},
-			Line: line,
-			Col:  col,
-		}, line, col)
-		bare = append(bare, ast.CaseBranch{Pattern: &ast.WildcardPattern{Line: line, Col: col}, Body: unknown, Line: line, Col: col})
-		branches = append(branches, ast.CaseBranch{
-			Pattern: &ast.EnumPattern{
-				Variant: jsonVariant("String", line, col),
-				Payload: &ast.IdentPattern{Name: "__tag", Line: line, Col: col},
-				Line:    line,
-				Col:     col,
-			},
-			Body: &ast.Case{Value: identExpr("__tag", line, col), Branches: bare, Line: line, Col: col},
-			Line: line,
-			Col:  col,
-		})
-	}
+	// rest decodes json when it is not a bare variant's string.
+	var rest ast.Node = jsonShapeErr(e.Name, json(), line, col)
 	if len(tagged) > 0 {
-		// Each payload variant's key is looked up in declaration order; an
-		// object holding none of them is the shape error.
-		var chain ast.Node = jsonShapeErr(e.Name, json(), line, col)
-		for i := len(tagged) - 1; i >= 0; i-- {
-			v := tagged[i]
+		tags := make([]ast.Node, len(tagged))
+		var arms []ast.CaseBranch
+		for i, v := range tagged {
+			tags[i] = staticString(v.Name, line, col)
 			var decoded ast.Node
 			if tupleVariant(v) {
 				// Its errors carry the variant's name already.
@@ -4047,35 +4019,79 @@ func fromJsonEnumExpr(e *ast.EnumDef, opts deriveOptions, line, col int) ast.Nod
 					Col:  col,
 				}
 			}
-			chain = &ast.Case{
-				Value: mapGetCall(identExpr("__tagged", line, col), staticString(v.Name, line, col), line, col),
-				Branches: []ast.CaseBranch{
-					{Pattern: enumBindPattern("Some", "__payload", line, col), Body: decoded, Line: line, Col: col},
-					{Pattern: &ast.EnumPattern{Variant: &ast.SimpleType{Name: "None", Line: line, Col: col}, Line: line, Col: col}, Body: chain, Line: line, Col: col},
+			// The last variant's arm takes any key: tagged_entry answers
+			// only the keys in tags, and the arms before it took the others.
+			var key ast.Node = staticString(v.Name, line, col)
+			if i == len(tagged)-1 {
+				key = &ast.WildcardPattern{Line: line, Col: col}
+			}
+			arms = append(arms, ast.CaseBranch{
+				Pattern: &ast.EnumPattern{
+					Variant: &ast.SimpleType{Name: "Ok", Line: line, Col: col},
+					Payload: &ast.TuplePattern{Patterns: []ast.Node{key, &ast.IdentPattern{Name: "__payload", Line: line, Col: col}}, Line: line, Col: col},
+					Line:    line,
+					Col:     col,
 				},
+				Body: decoded,
 				Line: line,
 				Col:  col,
-			}
+			})
 		}
-		branches = append(branches, ast.CaseBranch{
-			Pattern: &ast.EnumPattern{
-				Variant: jsonVariant("Obj", line, col),
-				Payload: &ast.IdentPattern{Name: "__tagged", Line: line, Col: col},
-				Line:    line,
-				Col:     col,
-			},
-			Body: chain,
-			Line: line,
-			Col:  col,
+		arms = append(arms, ast.CaseBranch{
+			Pattern: enumBindPattern("Err", "__err", line, col),
+			Body:    errCall(identExpr("__err", line, col), line, col),
+			Line:    line,
+			Col:     col,
 		})
+		rest = &ast.Case{
+			Value: jsonCall("tagged_entry", []ast.Node{
+				json(),
+				staticString(e.Name, line, col),
+				&ast.ListLit{Items: tags, Line: line, Col: col},
+			}, line, col),
+			Branches: arms,
+			Line:     line,
+			Col:      col,
+		}
 	}
-	branches = append(branches, ast.CaseBranch{
-		Pattern: &ast.WildcardPattern{Line: line, Col: col},
-		Body:    jsonShapeErr(e.Name, json(), line, col),
-		Line:    line,
-		Col:     col,
-	})
-	return &ast.Case{Value: json(), Branches: branches, Line: line, Col: col}
+	if len(bare) == 0 {
+		return rest
+	}
+	// An unknown name is reported with its text: `got "Purple"`.
+	unknown := errCall(&ast.StructLit{
+		TypeName: jsonVariant("ShapeError", line, col),
+		Fields: []ast.StructFieldVal{
+			{Name: "path", Value: &ast.ListLit{Line: line, Col: col}, Line: line, Col: col},
+			{Name: "expected", Value: staticString(e.Name, line, col), Line: line, Col: col},
+			{Name: "got", Value: &ast.StringInterp{Parts: []ast.StringPart{
+				ast.StringText{Value: `"`},
+				ast.StringExpr{Expr: identExpr("__tag", line, col)},
+				ast.StringText{Value: `"`},
+			}, Line: line, Col: col}, Line: line, Col: col},
+		},
+		Line: line,
+		Col:  col,
+	}, line, col)
+	bare = append(bare, ast.CaseBranch{Pattern: &ast.WildcardPattern{Line: line, Col: col}, Body: unknown, Line: line, Col: col})
+	return &ast.Case{
+		Value: json(),
+		Branches: []ast.CaseBranch{
+			{
+				Pattern: &ast.EnumPattern{
+					Variant: jsonVariant("String", line, col),
+					Payload: &ast.IdentPattern{Name: "__tag", Line: line, Col: col},
+					Line:    line,
+					Col:     col,
+				},
+				Body: &ast.Case{Value: identExpr("__tag", line, col), Branches: bare, Line: line, Col: col},
+				Line: line,
+				Col:  col,
+			},
+			{Pattern: &ast.WildcardPattern{Line: line, Col: col}, Body: rest, Line: line, Col: col},
+		},
+		Line: line,
+		Col:  col,
+	}
 }
 
 // tupleVariant reports a variant whose payload is a tuple, `V (A, B)`.
@@ -4507,10 +4523,6 @@ func jsonCall(method string, args []ast.Node, line, col int) ast.Node {
 		Line: line,
 		Col:  col,
 	}
-}
-
-func mapGetCall(m, key ast.Node, line, col int) ast.Node {
-	return qualifiedCall("Map", "get", []ast.Node{m, key}, line, col)
 }
 
 func jsonShapePrepend(err ast.Node, segment string, line, col int) ast.Node {
