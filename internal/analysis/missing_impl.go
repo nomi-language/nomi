@@ -706,8 +706,13 @@ func (c *checker) dropDemandsAt(concrete Type, ifaceName string, pos Pos) {
 // boundError is a call's unmet interface bound: at the call, naming the
 // bound it violates, with the missing-impl help. It reports whether it
 // reported an error; a bound an impl's own bounds leave unmet is recorded
-// as their demand instead.
+// as their demand instead. A type with a part of no type draws none
+// (hasPartOfNoType): the part's error is the one error, as it is for a
+// demand of the type (demandOfNoType).
 func (c *checker) boundError(line, col int, concrete Type, bound *InterfaceType, param string, over ...ast.Node) bool {
+	if hasPartOfNoType(concrete) {
+		return false
+	}
 	if sub := c.refinementMissing(concrete, bound); sub != nil {
 		required := fmt.Sprintf("`where %s: %s`", param, c.shownInterfaceFor(concrete, bound, true))
 		if !TypesIdentical(sub, concrete) {

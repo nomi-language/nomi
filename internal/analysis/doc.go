@@ -1159,9 +1159,12 @@
 // call whose type argument names nothing has no type. A declared type with
 // a part of no type, or a part whose type holds such a type, is poison
 // where it is used (hasPartOfNoType, part_of_no_type.go): the compiler's
-// impls for it are not checked, and a derive demands no impl of such a
-// part, in the check and in the reduction over stored facts alike
-// (demandOfNoType, DemandFact.NoType).
+// impls for it are not checked; a demand of it, or a derive's demand of
+// such a part, draws no missing impl, in the check and in the reduction
+// over stored facts alike (demandOfNoType, DemandFact.NoType), the type
+// the demand is of found by the recording's TypeOrigin and the bucket's
+// type name; a call's interface bound on it draws no error; and a
+// position whose type is an interface admits it.
 //
 // The table is part of FileBodies and is written only while the file is
 // checked, as ExprTypes is. Type expressions in declarations are resolved

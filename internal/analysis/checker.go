@@ -10234,7 +10234,9 @@ func (c *checker) ifaceParamAdmits(argTy Type, iface *InterfaceType, recPos Pos,
 		return c.distinctSatisfies(argTy, iface)
 	}
 	if c.unify(iface, argTy, nil) != nil {
-		return false
+		// A type with a part of no type is admitted, as a type of no type
+		// is: the part's error is the one error (hasPartOfNoType).
+		return hasPartOfNoType(argTy)
 	}
 	// Record (concrete, iface) when a concrete arg flows into an
 	// interface param. Existential args (interface, type param, type
