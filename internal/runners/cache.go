@@ -12,7 +12,7 @@ import (
 // CacheRootEnv lets tests override the cache root so we don't write
 // into the user's ~/.cache/nomi during `go test`. Empty string means
 // "use the user-cache default".
-const CacheRootEnv = "NOMI_FFIRUN_CACHE_ROOT"
+const CacheRootEnv = "NOMI_RUNNER_CACHE_ROOT"
 
 // CacheDirForKey is the single funnel every runner cache directory is
 // created through. It hashes
@@ -54,7 +54,7 @@ func cacheKeyHash(key string) string {
 }
 
 // cacheRoot returns the absolute path of the builds-cache root,
-// honoring the NOMI_FFIRUN_CACHE_ROOT override.
+// honoring the NOMI_RUNNER_CACHE_ROOT override.
 //
 // An in-process test that has NOT set the override is refused rather
 // than served the user's real cache. Two tests

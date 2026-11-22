@@ -104,7 +104,7 @@ func copyProject(tb testing.TB, src, name string) storedProject {
 }
 
 // storedCorpusProjects are the corpus directories with more than one .nomi
-// file and no Go bindings.
+// file.
 func storedCorpusProjects(tb testing.TB) []storedProject {
 	tb.Helper()
 	dirs, err := filepath.Glob(filepath.Join("..", "..", "tests", "*", "*"))
@@ -114,9 +114,6 @@ func storedCorpusProjects(tb testing.TB) []storedProject {
 	var out []storedProject
 	for _, dir := range dirs {
 		if info, err := os.Stat(dir); err != nil || !info.IsDir() {
-			continue
-		}
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
 			continue
 		}
 		nomi, _ := filepath.Glob(filepath.Join(dir, "*.nomi"))

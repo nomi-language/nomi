@@ -1,4 +1,4 @@
-// Package tourgo is the modules the tour's examples import beside std,
+// Package tourmodules is the modules the tour's examples import beside std,
 // linked into the tour's wasm (cmd/nomi-wasm) and into every test that
 // runs the tour's blocks.
 //
@@ -26,8 +26,8 @@
 // (ModuleEmbedded finds them as the front end resolves the patterns), and
 // Source writes each as a `// FILE: <path> (base64)` section, so a binary
 // file reaches the block's project byte for byte. `go generate
-// ./internal/tourgo` writes the file from the tree, and
-// TestGeneratedFileIsCurrent (internal/tourgo/tourgogen) fails while it is
+// ./internal/tourmodules` writes the file from the tree, and
+// TestGeneratedFileIsCurrent (internal/tourmodules/tourmodulesgen) fails while it is
 // stale. The postgres driver runs over std::net, which has no sockets in
 // the browser, so there every call answers that Postgres cannot be
 // reached.
@@ -48,4 +48,4 @@
 // on the staged wasm under Node, held to its expect block;
 // TestTourWasmRunsTheSqliteDriversTests runs the driver's own
 // sqlite_test.nomi there, and cmd/nomi's TestLibModules runs it natively.
-package tourgo
+package tourmodules

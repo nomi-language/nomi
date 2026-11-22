@@ -613,7 +613,8 @@ name of every file under the directory with a top-level `fn main` (tools,
 test files, hidden directories and directories with their own `nomi.toml`
 are skipped), or `["main"]` when there is none and there are no tools.
 It also writes the `go.mod` `nomi` keeps ([`go.mod`](#gomod)), in place
-of one already there that says more than its module line. It writes no
+of one already there that says more than its module line, unless the
+directory holds Go code. It writes no
 source file, refuses a directory that is a project already, and prints what
 it wrote.
 
@@ -1303,10 +1304,16 @@ command that writes `nomi.lock`. `nomi check` fails while it is missing
 or out of date ([Checking](#checking-nomi-check)). The project commits it.
 A module with no `[module].path` gets none.
 
-A module holds no Go code, so a `go.mod` beside a `nomi.toml` with a
-`[module].path` is always the one `nomi` keeps: one that says more than its
+A Nomi module holds no Go code, so a `go.mod` beside a `nomi.toml` with a
+`[module].path` is the one `nomi` keeps: one that says more than its
 module line (a `go` line, a `require`, a `replace`) is out of date, and the
-commands above write it again.
+commands above write it again. A directory that holds `.go` files, in it or
+in a directory under it, is a Go module's instead, such as a Go program
+that embeds Nomi beside its own `nomi.toml`. `nomi` keeps its `go.mod` as
+written, or writes none when there is none, and `nomi check` says nothing
+about it. Go files that Go leaves out of the module do not count: those
+under a `testdata` directory, a directory whose name starts with `.` or
+`_`, or a directory with a `go.mod` of its own.
 
 ## Running tests
 
@@ -2007,9 +2014,6 @@ const { exitCode, fatal } = await run("./app.wasm", {
   locales: "./locales/",
   // the program's files, string or Uint8Array; default none
   files: { "data/prices.csv": csvText },
-  // a module whose default export runs, awaited, before the program;
-  // default none
-  setup: "./setup.mjs",
 });
 // files: every file in the program's file system when it ended, by
 // path, as Uint8Array
@@ -2020,8 +2024,6 @@ const { exitCode, fatal } = await run("./app.wasm", {
 - Output reaches the callbacks as written, so a prompt written with `io.write` and no newline appears before the program waits for input.
 - Standard input is a string, served and then ended; an async function, asked for one line at a time, with `null` ending the input; or absent, so `io.read_line` returns `Ok(None)` at once.
 - The environment holds what `env` gives plus `NOMI_COLOR=never`, unless `env` sets it, so diagnostics carry no colour codes. Nothing comes from the page's URL or cookies. Arguments and environment together must fit in the 8 KB Go's loader reserves for them.
-
-`setup` (of `run` and `load`) is a module URL, resolved as `url` is, for JavaScript to run before the program starts. The module is imported where the program runs, in its worker or on the page for `worker: false`, and its default export is called and awaited before the program's first instruction. A setup that throws or rejects ends the run with exit code 2 and a `fatal` naming the module.
 
 The exit code is `nomi run`'s: 0, an `Exit`'s code (spec §15 *Entry callbacks*), or 1 for a `main` returning any other `Err`, a trap or a failed assertion. When the Go runtime stops (an allocation past the 1 GiB cap, a deadlock), the run resolves with exit code 2 and Go's own line, such as `fatal error: out of memory`, as `fatal`.
 
@@ -2278,9 +2280,7 @@ is synchronous, so a sleeping task blocks the calling thread for its duration
 
 The reactor's exports are the same for every program: a program's own
 function names travel as data, in `nomi_call`'s name, rather than as
-per-function exports such as `guess(i32, i32) -> i32`. A project with Go
-bindings and an `export fn` gets a reactor of its own, with the bound Go
-packages linked in, which exports the same functions.
+per-function exports such as `guess(i32, i32) -> i32`.
 
 ### A program's locale data
 
@@ -2372,8 +2372,8 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 | `NOMI_GO_DOWNLOAD_URL` | Where the managed Go toolchain is downloaded from, in place of `https://go.dev/dl/`. |
 | `NOMI_TOOLCHAIN_ROOT` | The directory that holds downloaded Go toolchains, in place of `<user cache>/nomi/go`. |
 | `NOMI_COMPILER_SOURCE` | For work on the compiler. A checkout of the compiler that a `nomi-vm` is built from, in place of the compiler version `nomi` was built from. |
-| `NOMI_FFIRUN_CACHE_ROOT` | The directory that holds the `nomi-vm` runners `nomi build` builds or downloads, in place of `<user cache>/nomi/builds`. The cache is safe to delete. |
-| `NOMI_FFIRUN_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps before it removes the oldest (256 unless set); zero or less keeps every one. |
+| `NOMI_RUNNER_CACHE_ROOT` | The directory that holds the `nomi-vm` runners `nomi build` builds or downloads, in place of `<user cache>/nomi/builds`. The cache is safe to delete. |
+| `NOMI_RUNNER_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps before it removes the oldest (256 unless set); zero or less keeps every one. |
 | `NOMI_STD_CACHE_ROOT` | The directory, in place of `<user cache>/nomi`, under which the language server writes the standard library's source for go-to-definition into std. |
 | `NOMI_ARTIFACT_CACHE` | The directory, in place of `<user cache>/nomi/artifacts`, where `nomi` keeps what it compiles once and reads back in later runs: each program `nomi run`, `check`, `test` and `build` compiled ([The artifact cache](#the-artifact-cache)), the machine code of each WebAssembly module a program compiled, which a built program reads and writes too, and for a `nomi` built from source the standard library's interfaces and its lowering, which a release embeds instead. `off` keeps nothing. The cache is safe to delete. |
 | `NOMI_DEBUG_ARTIFACT_CACHE` | `1` reports on stderr whether each command read a kept program, and why not, and whether it kept one. |

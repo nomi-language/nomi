@@ -826,12 +826,12 @@ modules; with no root `nomi.toml` and a `nomi.toml` in two or more
 top-level directories, it is a block of sibling projects. A block's entry is its first
 file with a `fn main`, else its first Nomi file that declares tests, else
 its first Nomi file. After editing a `lib/` module the tour links
-(`tourgo.Modules`), run `go generate ./internal/tourgo`;
-`TestGeneratedFileIsCurrent` (`internal/tourgo/tourgogen`) fails until you
+(`tourmodules.Modules`), run `go generate ./internal/tourmodules`;
+`TestGeneratedFileIsCurrent` (`internal/tourmodules/tourmodulesgen`) fails until you
 do. A block that imports a linked module runs with the module's files
 attached, in `TestTourDoctests` as on the page. How blocks of modules,
 sibling projects and the linked modules run is in the
-[`internal/tourgo` package doc](internal/tourgo/doc.go); the live editor's
+[`internal/tourmodules` package doc](internal/tourmodules/doc.go); the live editor's
 layout is in [`tour/README.md`](tour/README.md).
 
 The stdlib reference (`src/content/docs/reference/`, gitignored) is generated
@@ -972,7 +972,7 @@ Rules enforced by something in the repository:
   command read or kept nothing.
 - The build cache of runners (`internal/runners`) refuses the real user
   cache under `go test`; set
-  `NOMI_FFIRUN_CACHE_ROOT`. The managed toolchain's cache refuses it too
+  `NOMI_RUNNER_CACHE_ROOT`. The managed toolchain's cache refuses it too
   (`NOMI_TOOLCHAIN_ROOT`), and a module download refuses a `GOMODCACHE`
   the test did not set.
 - The tree-sitter CLI reads a global parser-directories config that may point

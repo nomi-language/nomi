@@ -23,8 +23,7 @@ import (
 // 12 seconds); NOMI_DEBUG_IDENTICAL=full runs all of them (about 31). The
 // red fixtures always run in full: they are the population that reaches the
 // fault hook. vmhost's TestSpecProgramsOnADebugMachine is the same check
-// over the spec's programs. A program run through a generated FFI wrapper
-// runs in its own process and is not on a debug machine.
+// over the spec's programs.
 //
 //	go test ./internal/expectation -run 'TestExpectation_ADebugMachineRunsEveryProgramAsAPlainOneDoes$' -count=1
 //	go test ./vmhost -run 'TestSpecProgramsOnADebugMachine$' -count=1

@@ -390,7 +390,7 @@ func expandEmbed(d *ast.EmbedDecl, site *ExpansionSite, slot int) *ast.OnceBindi
 // EmbeddedPaths is the paths, from the module root root on disk, of the
 // files d's patterns embed, in path order, as the front end resolves
 // them, or the first error it reports there. The tour's generator carries
-// these files with a module it links (internal/tourgo/tourgogen).
+// these files with a module it links (internal/tourmodules/tourmodulesgen).
 func EmbeddedPaths(root string, d *ast.EmbedDecl) ([]string, error) {
 	r := embedResolver{decl: d, site: &ExpansionSite{Root: root, Embed: DiskEmbedFS{Root: root}, SkipEmbedContents: true}}
 	files := r.resolve()

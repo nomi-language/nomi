@@ -171,7 +171,11 @@ func TestCheck_FailsOnAGoModNomiWouldWriteOtherwise(t *testing.T) {
 	}
 	fails("with no go.mod", "missing")
 
-	// A go.mod of Go code is not nomi's: check leaves it alone.
+	// A go.mod that says more than its module line is nomi's while the
+	// directory holds no Go code, and a Go module's once it does: check
+	// leaves that one alone.
 	mustWrite(t, goMod, "module example.com/checked/v2\n\ngo 1.27.0\n")
+	fails("with a go line and no Go code", "not the file nomi writes for [module].path example.com/checked/v2")
+	mustWrite(t, filepath.Join(dir, "cmd", "host", "main.go"), "package main\n\nfunc main() {}\n")
 	passes("with a go.mod of Go code")
 }

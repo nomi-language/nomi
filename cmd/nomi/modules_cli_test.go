@@ -44,7 +44,7 @@ func TestModules_APureNomiDependencyNeedsNoGo(t *testing.T) {
 		"HOME=" + filepath.Join(tmp, "home"),
 		"PATH=" + emptyPath,
 		"NOMI_COLOR=never",
-		"NOMI_FFIRUN_CACHE_ROOT=" + filepath.Join(tmp, "nomi-cache"),
+		"NOMI_RUNNER_CACHE_ROOT=" + filepath.Join(tmp, "nomi-cache"),
 		"NOMI_TOOLCHAIN_ROOT=" + filepath.Join(tmp, "toolchains"),
 		"GOPROXY=" + fileuri.FromPath(proxy),
 		"GOSUMDB=off",

@@ -36,7 +36,7 @@ import (
 //
 // Inputs: a sample of the corpus's projects (each directory under tests/,
 // each exercise under tests/exercism, and each project with a nomi.toml
-// below them, those with Go bindings left out; every one under
+// below them; every one under
 // NOMI_CORPUS_WALKS=full), a generated project (internal/projectgen) and a
 // project of two test files and a dependency (fileLevelSkipProject). Each
 // is copied to a directory of its own and tested with `nomi test --format
@@ -133,8 +133,8 @@ type skipProject struct {
 
 // fileLevelSkipProject is a project for the edits that change what a file's
 // kept program is read from beside its own files: an app of two test files,
-// one that calls a dependency (a module of its own, required in go.mod and
-// replaced by a directory) and one that loads a file of the app, with
+// one that calls a dependency (a module of its own, which nomi.toml names
+// by its directory) and one that loads a file of the app, with
 // locales in nomi.toml. Each test asserts a value its edit changes, so a
 // file wrongly answered from its passes record fails.
 func fileLevelSkipProject() skipProject {
@@ -189,7 +189,6 @@ func skipCorpusProjects(t *testing.T) []skipProject {
 	for _, dir := range dirs {
 		p := skipProject{name: strings.TrimPrefix(filepath.ToSlash(dir), filepath.ToSlash(tests)+"/"), files: map[string]string{}}
 		nested := dir != filepath.Join(tests, "exercism") && filepath.Dir(dir) == tests
-		hasGo := false
 		_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
@@ -202,9 +201,6 @@ func skipCorpusProjects(t *testing.T) []skipProject {
 				}
 				return nil
 			}
-			if strings.HasSuffix(path, ".go") || d.Name() == "go.mod" {
-				hasGo = true
-			}
 			data, err := os.ReadFile(path)
 			if err == nil {
 				rel, _ := filepath.Rel(dir, path)
@@ -212,7 +208,7 @@ func skipCorpusProjects(t *testing.T) []skipProject {
 			}
 			return nil
 		})
-		if dir == filepath.Join(tests, "exercism") || hasGo || !holdsTests(p.files) {
+		if dir == filepath.Join(tests, "exercism") || !holdsTests(p.files) {
 			continue
 		}
 		out = append(out, p)
