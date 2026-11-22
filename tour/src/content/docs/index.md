@@ -448,7 +448,7 @@ money.
 </a>
 </div>
 
-<p class="nomi-home-aside"><a href="/tooling/install/">Install Nomi</a> to run it on your own machine. The source is on <a href="https://github.com/nomi-language/nomi">GitHub</a>. Working with an AI agent? Give it the <a href="/cheat-sheet/">cheat sheet</a> or <a href="/llms-full.txt">llms-full.txt</a>.</p>
+<p class="nomi-home-aside"><a href="/tooling/install/">Install Nomi</a> to run it on your own machine. The source is on <a href="https://github.com/nomi-language/nomi">GitHub</a>. Working with an AI agent? Give it the <a href="/cheat-sheet/">cheat sheet</a> or <a href="https://nomi-lang.org/llms-full.txt">llms-full.txt</a>.</p>
 
 </div>
 
