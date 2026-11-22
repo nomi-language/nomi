@@ -1,8 +1,6 @@
 package irbuild
 
 import (
-	"strings"
-
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 )
@@ -354,47 +352,6 @@ func (g *gen) importIfaceMethods(d, src *ifaceDef) {
 		d.methods[m.name] = m
 		d.order = append(d.order, m)
 	}
-}
-
-// --- the names a default mentions -------------------------------------------
-
-// pickAnyName contributes every name a node mentions that a MODULE SCOPE could
-// resolve — an identifier, a type, a file qualifier.
-//
-// A MEMBER name is deliberately excluded. `Logger.log(value, "INFO", message)`
-// mentions `Logger` at module scope and `log` only relative to it, and a
-// member is resolved against its object rather than against the file. Reading
-// it as a module-level name is wrong: in `15-app-and-defer/effects` the
-// implementing file is `log.nomi`, whose own file API object is bound under
-// the spelling `log`, so the member `log` would make the two files disagree
-// and refuse a default that is portable. Over-collection here would refuse
-// a correct program.
-func pickAnyName(n ast.Node, out map[string]bool) bool {
-	switch t := n.(type) {
-	case *ast.FieldAccess:
-		// The object only. Returning true stops the generic descent, which
-		// would otherwise reach Field.
-		walkNames(t.Object, out, pickAnyName)
-		return true
-	case *ast.Ident:
-		out[t.Name] = true
-	case *ast.SimpleType:
-		out[t.Name] = true
-	case *ast.GenericType:
-		out[t.Name] = true
-	case *ast.QualifiedType:
-		out[t.Module] = true
-	case *ast.TypeIdent:
-		out[t.Name] = true
-	case *ast.TaggedString:
-		// A typed literal's tag names its type, or the file that declares
-		// it (`url.Url`): the literal's handler is found through it.
-		if t.Tag != "" {
-			name, _, _ := strings.Cut(t.Tag, ".")
-			out[name] = true
-		}
-	}
-	return false
 }
 
 // --- whether an impl exists, program-wide ------------------------------------

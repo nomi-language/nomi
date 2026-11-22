@@ -68,39 +68,6 @@ type ifaceInstKey struct {
 	args string
 }
 
-// portableSignatures reports whether a sibling file's generic interface can
-// be instantiated here: its functions' signatures are resolved in this file,
-// so every name they mention must resolve to the same declaration in both
-// files, the rule a default lowered at its call is held to
-// (defaultNamesAgree).
-func (g *gen) portableSignatures(d *ifaceDef) bool {
-	if g.reg == nil || d.unit < 0 || d.unit >= len(g.reg.gens) {
-		return false
-	}
-	owner := g.reg.gens[d.unit]
-	if owner == nil || owner.fa == nil || g.fa == nil {
-		return false
-	}
-	names := map[string]bool{}
-	for i := range d.decl.Methods {
-		im := &d.decl.Methods[i]
-		for j := range im.Params {
-			walkNames(im.Params[j].TypeAnnotation, names, pickAnyName)
-		}
-		walkNames(im.ReturnTypeExpr, names, pickAnyName)
-	}
-	for name := range names {
-		there, here := resolvedTypeSymbol(owner.fa, name), resolvedTypeSymbol(g.fa, name)
-		switch {
-		case there == nil && here == nil:
-			// A type parameter, `self`, or a name neither file binds.
-		case there == nil || here == nil || there.Node != here.Node:
-			return false
-		}
-	}
-	return true
-}
-
 // ifaceInstanceFor is the instance an impl block of a generic interface binds
 // into, or a refusal naming what stayed open.
 //

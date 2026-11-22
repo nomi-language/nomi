@@ -91,11 +91,9 @@ type fileFunc struct {
 	// (siblingdefault.go), and a function value of it declines.
 	defaults bool
 	// params0 is the callee's parameter AST, carried so a SHORT call can read
-	// the default EXPRESSIONS rather than only know they exist. Needed because
-	// filling a cross-file default is admissible exactly when every name the
-	// expression mentions resolves to the same declaration from both files —
-	// defaultNamesAgree's question, asked here over a file function's
-	// parameters.
+	// the default EXPRESSIONS rather than only know they exist: a call whose
+	// callee's file builds no accessor lowers them at the call, from the
+	// declaring file's records (lowerNamesFrom).
 	params0 []ast.Param
 	// generic marks a generic declaration. Its `why` stays set, because no
 	// monomorphic signature exists to call; a call site builds an instance
@@ -521,81 +519,6 @@ func moduleScopeOf(fa *analysis.FileAnalysis, name string) *analysis.Scope {
 		return nil
 	}
 	return symbolModuleScope(fa.ModuleScope.Lookup(name))
-}
-
-// moduleScope is the file a qualifier names where this gen is lowering: the
-// innermost visible block's `import` of it first (the blocks being lowered,
-// visibleBlockModule), which shadows the file's binding for the rest of its
-// block as it does for the checker (`import std::xml as fmt` over the
-// file's `import std::csv as fmt`), then the module scope's (moduleScopeOf).
-// A type named through it (`json.Json.Null`, `json.Json` in an annotation)
-// reaches that file's scope by name. Outside the blocks being lowered, a
-// name only blocks bind, and two of them to different files, resolves to
-// nothing, so its uses decline rather than pick one.
-func (g *gen) moduleScope(name string) *analysis.Scope {
-	if g.fa == nil || g.fa.ModuleScope == nil {
-		return nil
-	}
-	if scope := g.visibleBlockModule(name); scope != nil {
-		return scope
-	}
-	if scope := moduleScopeOf(g.fa, name); scope != nil {
-		return scope
-	}
-	if g.blockImports == nil {
-		g.blockImports = map[string]*analysis.Scope{}
-		for _, sym := range g.fa.Definitions {
-			if sym == nil {
-				continue
-			}
-			if _, isImport := sym.Node.(*ast.ImportStmt); !isImport || g.fa.ModuleScope.Lookup(sym.Name) != nil {
-				continue
-			}
-			scope := symbolModuleScope(sym)
-			if prev, seen := g.blockImports[sym.Name]; seen && prev != scope {
-				scope = nil
-			}
-			g.blockImports[sym.Name] = scope
-		}
-	}
-	return g.blockImports[name]
-}
-
-// visibleBlockModule is the file the innermost visible block's `import`
-// binds name to (enterTypeScope makes a block visible while it is
-// lowered), or nil.
-func (g *gen) visibleBlockModule(name string) *analysis.Scope {
-	for i := len(g.typeScopes) - 1; i >= 0; i-- {
-		for _, imp := range g.typeScopes[i].imports {
-			if scope := g.importBindings(imp)[name]; scope != nil {
-				return scope
-			}
-		}
-	}
-	return nil
-}
-
-// importBindings is the files an `import` statement of this gen's file
-// binds, by the name each is bound under, as the checker defined them.
-func (g *gen) importBindings(imp *ast.ImportStmt) map[string]*analysis.Scope {
-	if g.importScopes == nil {
-		g.importScopes = map[*ast.ImportStmt]map[string]*analysis.Scope{}
-		for _, sym := range g.fa.Definitions {
-			if sym == nil {
-				continue
-			}
-			n, isImport := sym.Node.(*ast.ImportStmt)
-			scope := symbolModuleScope(sym)
-			if !isImport || scope == nil {
-				continue
-			}
-			if g.importScopes[n] == nil {
-				g.importScopes[n] = map[string]*analysis.Scope{}
-			}
-			g.importScopes[n][sym.Name] = scope
-		}
-	}
-	return g.importScopes[imp]
 }
 
 func symbolModuleScope(sym *analysis.Symbol) *analysis.Scope {

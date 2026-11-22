@@ -167,21 +167,18 @@ func (bl *irScalarBuilder) defaultInFrame(p ast.Param, frame map[string]kind, ty
 	return src, k, ok
 }
 
-// ifaceSlotDefault fills slot i of a call from the parameter default o
-// declares, with args holding the slots before it at the kinds params give
-// and frame binding the type parameters (ifaceDefaultFrameAt): lowered here
-// when its names mean here what they mean there, else a call of the
-// declaring gen's accessor, built for the implementor of checker type self
-// (fnSig.defaultSelfType), or nil.
+// ifaceSlotDefault fills slot i of a call from the parameter default o, an
+// interface function's in another file, with args holding the slots before
+// it at the kinds params give and frame binding the type parameters
+// (ifaceDefaultFrameAt): a call of the declaring gen's accessor, built for
+// the implementor of checker type self (fnSig.defaultSelfType), or nil. The
+// declaring file lowers its own default, so it names what that file names,
+// a private function of it included.
 func (bl *irScalarBuilder) ifaceSlotDefault(o ifaceParamDefault, p ast.Param, params []kind, frame map[string]kind, types map[string]analysis.Type, self analysis.Type, args []ir.Temp, i int) (ir.Temp, kind, bool) {
 	g := bl.g
 	owner := g.unitGen(o.unit)
 	if owner == nil {
 		return ir.NoTemp, kindInvalid, false
-	}
-	if defaultNamesAgree(p.Default, owner, g) {
-		defer g.lowerNamesFrom(o.unit)()
-		return bl.defaultInFrame(p, frame, types, params[i])
 	}
 	if !irCallOperandKind(params[i]) {
 		return ir.NoTemp, kindInvalid, false
@@ -225,21 +222,6 @@ func (bl *irScalarBuilder) ifaceSlotDefault(o ifaceParamDefault, p ast.Param, pa
 	bl.b.Append(cp)
 	bl.side(cp.Dst(), irScalarSide{k: params[i], copy: irCopyForce})
 	return cp.Dst(), params[i], true
-}
-
-// defaultNamesAgree reports whether every name default d mentions resolves
-// to the same declaration in owning's file and in g's, so lowering it in g
-// means what it means where it was written.
-func defaultNamesAgree(d ast.Node, owning, g *gen) bool {
-	names := map[string]bool{}
-	walkNames(d, names, pickAnyName)
-	for name := range names {
-		there, here := resolvedTypeSymbol(owning.fa, name), resolvedTypeSymbol(g.fa, name)
-		if (there == nil) != (here == nil) || (there != nil && there.Node != here.Node) {
-			return false
-		}
-	}
-	return true
 }
 
 // irIfaceSlotSym is the accessor symbol for slot o of an interface function
