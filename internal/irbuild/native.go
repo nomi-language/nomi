@@ -1156,9 +1156,10 @@ func (g *gen) emitModule(m *Module) ([]Unsupported, []Suppression) {
 		// interleave for one node.
 		g.attachedTestDecls(byOwner[n])
 		if ib, isImpl := n.(*ast.ImplBlock); isImpl {
-			// Includes the universal-default `impl Debug for T` the front end
-			// appends for every declared type; implDecl drops a synthesized
-			// block rather than blaming a fabricated position for it.
+			// Includes the name-only `impl Debug for T` the front end
+			// appends for every opaque and host type; implDecl drops a
+			// synthesized block rather than blaming a fabricated position
+			// for it.
 			g.implDecl(ib)
 			// Owner-level `once` bindings lower on their own, whatever
 			// happened to the block's functions: a `once` takes no receiver

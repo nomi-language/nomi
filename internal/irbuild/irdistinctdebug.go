@@ -2,91 +2,66 @@ package irbuild
 
 import "github.com/nomi-language/nomi/internal/ast"
 
-// distinctDebugPlan resolves a distinct's actual Debug impl.
-// Synthesized non-opaque defaults use structural rendering. A custom impl
-// uses its declaration identity, with the native frame captured by its Go wrapper.
-func (bl *irScalarBuilder) distinctDebugPlan(k kind) (*irQualPlan, bool) {
+// distinctDebugPlan is the Debug impl of a distinct or a marker: a written
+// or derived one, or an opaque type's name-only one, called by its
+// declaration identity, with the native frame captured by its Go wrapper.
+// Nil for one with no Debug block, whose Debug is its shape
+// (debugByShape), and for one the builder cannot call.
+func (bl *irScalarBuilder) distinctDebugPlan(k kind) *irQualPlan {
 	if p := bl.stdDebugPlan(k); p != nil {
-		return p, true
+		return p
 	}
 	if k.tag == tagNamed && (irRetainedStructKind(k.def) || irRetainedEnumKind(k.def) || irCompositeDistinct(k.def)) {
-		// A distinct over a tuple renders through its (derived or universal)
-		// impl, `Coord(3, 4)`, which rt's structural Debug would spell
-		// `Coord((3, 4))`.
+		// A distinct over a tuple renders through its derived or written
+		// impl, `Coord(3, 4)`.
 		return bl.structDebugPlan(k)
 	}
 	if !irWrappingDistinct(k.def) && !irRetainedMarker(k.def) {
-		return nil, false
+		return nil
 	}
 	d := bl.g.implsByIface[stdIfaceImplKey(stdDebug)][k]
 	if d == nil && k.def.instOrigin == nil {
 		// Another unit's type (a program file's, or a std module lowered
 		// with the program, `Status`, `Toml`): the Debug impl its declaring
-		// unit holds, written or synthesized, as debugImplSym finds it.
+		// unit holds, as debugImplSym finds it.
 		site, params, result, owning := bl.g.siblingImplMember(k.def, "inspect", stdIfaceImplKey(stdDebug))
 		if site == nil || len(params) != 1 || params[0] != k || result != kindString {
-			return nil, false
-		}
-		if site.synth && distinctDebugStructural(k) {
-			return nil, true
+			return nil
 		}
 		sym := owning.irImplSym(site.item)
-		return &irQualPlan{token: site.item, name: sym.Name(), result: kindString, sym: sym}, true
+		return &irQualPlan{token: site.item, name: sym.Name(), result: kindString, sym: sym}
 	}
 	if d == nil || !d.lowerable {
-		return nil, false
+		return nil
 	}
 	it := d.items["inspect"]
 	if it == nil || !it.lowerable || len(it.params) != 1 || it.params[0] != k || it.result != kindString {
-		return nil, false
+		return nil
 	}
-	if d.synth {
-		if _, ok := k.def.decl.(*ast.TypeDef); !ok {
-			return nil, false
-		}
-		if distinctDebugStructural(k) {
-			return nil, true
-		}
-		// Opaque auto-Debug is name-only (`<opaque Meters>`): its
-		// synthesized body is called, as a written impl's is, rather than
-		// rendering the payload structurally.
+	if _, ok := k.def.decl.(*ast.TypeDef); d.synth && !ok {
+		return nil
 	}
-	ok := bl.g.debugNamedInspects(k)
-	if !ok {
-		return nil, false
+	if !bl.g.debugNamedInspects(k) {
+		return nil
 	}
-	return &irQualPlan{token: it, name: k.nomi() + ".inspect", result: kindString}, true
-}
-
-// distinctDebugStructural reports whether a synthesized Debug of k, a
-// distinct wrapping one value or a marker, renders as rt's structural
-// `Meters(1)` does, so the renderer names no body for it: k is declared by
-// a `type` that is not opaque. A struct, an enum and a distinct over a
-// tuple render through their impl (structDebugPlan).
-func distinctDebugStructural(k kind) bool {
-	if irRetainedStructKind(k.def) || irRetainedEnumKind(k.def) || irCompositeDistinct(k.def) {
-		return false
-	}
-	decl, ok := k.def.decl.(*ast.TypeDef)
-	return ok && !decl.Opaque
+	return &irQualPlan{token: it, name: k.nomi() + ".inspect", result: kindString}
 }
 
 // structDebugPlan calls a retained struct's or enum's Debug impl, derived or written,
 // through the native named inspector.
-func (bl *irScalarBuilder) structDebugPlan(k kind) (*irQualPlan, bool) {
+func (bl *irScalarBuilder) structDebugPlan(k kind) *irQualPlan {
 	d := bl.g.implsByIface[stdIfaceImplKey(stdDebug)][k]
 	if d == nil || !d.lowerable {
-		return nil, false
+		return nil
 	}
 	it := d.items["inspect"]
 	if it == nil || !it.lowerable || irImplSource(it) == nil {
-		return nil, false
+		return nil
 	}
-	ok := bl.g.debugNamedInspects(k)
-	if !ok {
-		return nil, false
+	if !bl.g.debugNamedInspects(k) {
+		return nil
 	}
-	return &irQualPlan{token: it, name: k.nomi() + ".inspect", result: kindString}, true
+	return &irQualPlan{token: it, name: k.nomi() + ".inspect", result: kindString}
 }
 
 // stdDebugPlan calls std's own retained `Debug.inspect` for a std named type

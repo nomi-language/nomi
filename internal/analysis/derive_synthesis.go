@@ -301,8 +301,8 @@ const (
 	// with some file's own synthesized impl.
 	synthOriginPrelude
 	synthOriginEnd
-	// synthOriginBlock is the universal Debug of a type declared in a body
-	// (synthesizeBlockDebug), indexed by the declaration's place among the
+	// synthOriginBlock is the name-only Debug of an opaque type declared in
+	// a body (synthesizeBlockDebug), indexed by the declaration's place among the
 	// file's block-local types in the order its bodies are walked. It has
 	// the one slot the three regions leave over (synthSlotCount is not a
 	// multiple of synthOriginEnd), synthBlockLines lines per declaration.
@@ -574,18 +574,20 @@ func synthImplReceiver(fn *ast.FuncDef, ifaceName string) ast.TypeExpr {
 // Universal default Debug (auto-synthesis)
 // ---------------------------------------------------------------------------
 
-// SynthesizeUniversalDebug is the eager universal-Debug pass. After
-// LowerDerives has run (so any `derive Debug` impls are already in
-// `nodes`), this walks every top-level type declaration and
-// appends an auto-synthesized `impl Debug` block for each type that lacks ANY
-// explicit Debug — neither a hand-written `impl Debug for T` block nor an explicit
-// `@derive Debug`. The result is that every declared nominal type is
-// Debug-inspectable with no `@derive`/`impl` required (spec: universal
-// default Debug).
+// SynthesizeUniversalDebug is the universal-Debug pass. Every type
+// implements Debug (spec §12 *Display and Debug*). A struct, enum or
+// distinct type with no written or derived Debug has no block of it: a use
+// of Debug's function at it is answered by its shape (noImplUse), and the
+// machine renders it as the literal that builds it (rt.DebugText). Two
+// kinds of type render other than by their shape, and this pass appends
+// the `impl Debug` block that says how for each that lacks an explicit
+// Debug (a hand-written `impl Debug for T` or a `derive Debug`), after
+// LowerDerives has run: an opaque type, which shows its name only
+// (`<opaque T>`), and a `host type`, which shows its bare name.
 //
 // Precedence is enforced by the "skip if any explicit Debug exists" guard:
-// explicit `impl Debug` block > explicit `@derive Debug` > auto-synth. That guard
-// is also what keeps the coherence checks happy — the pass never adds a
+// explicit `impl Debug` block > explicit `@derive Debug` > this pass's. That
+// guard is also what keeps the coherence checks happy — the pass never adds a
 // second impl for an existing (Debug, T) pair, so detectImplCollisions
 // stays quiet.
 //
@@ -600,7 +602,6 @@ func synthImplReceiver(fn *ast.FuncDef, ifaceName string) ast.TypeExpr {
 // sees it via the same explicit-Debug scan and skips re-emission.
 func SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
 	explicit := typesWithExplicitDebug(nodes)
-	wrapping := wrappingDistincts(typeDeclsInNodeList(nodes))
 	var synthesized []ast.Node
 	index := sourceIndices(nodes)
 	for i, n := range nodes {
@@ -608,14 +609,14 @@ func SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
 		// declared host types are nominal types too — values of them
 		// reach Debug dispatch (e.g. a zero-sized extern singleton bound
 		// from an `embeds` variant pattern), so they get the name-only
-		// auto default like every other declared type, and so do the Go
-		// handles the VM holds as rt.HostHandle.
+		// default, and so do the Go handles the VM holds as rt.HostHandle.
 		typeName, ok := typeDeclName(n)
 		if !ok {
-			// Not a type decl (FuncDef, import, etc.) — universal Debug only
-			// synthesizes for declared nominal types. Non-nominal structural
-			// kinds (tuples, anon structs) and built-in value kinds are
-			// rendered structurally by rt.DebugText, not here.
+			// Not a type decl (FuncDef, import, etc.).
+			continue
+		}
+		if _, host := n.(*ast.ExternType); !host && !typeDeclIsOpaque(n) {
+			// Its Debug is its shape.
 			continue
 		}
 		if explicit[typeName] || isDistinctRefinementDecl(n) {
@@ -628,9 +629,7 @@ func SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
 		// synthesized impl would add a duplicate-impl error at a
 		// synthesized line that says nothing about the real cause.
 		explicit[typeName] = true
-		site := synthSiteOf(index[i], n)
-		site.wrapping = wrapping
-		synthesized = append(synthesized, synthesizeAutoDebug(n, site)...)
+		synthesized = append(synthesized, synthesizeAutoDebug(n, synthSiteOf(index[i], n))...)
 	}
 	// Each refinement's `try_from` and `unchecked` (refinement_synthesis.go),
 	// in this pass because it runs wherever a file's declarations are
@@ -660,7 +659,6 @@ func synthesizeBlockDebug(decl ast.Node, index int) *ast.ImplBlock {
 	}
 	site := synthSite{origin: synthOriginBlock, index: index}
 	site.line, site.col = declPos(decl)
-	site.wrapping = wrappingDistincts(typeDeclsInNodeList([]ast.Node{decl}))
 	for _, n := range synthesizeAutoDebug(decl, site) {
 		if ib, ok := n.(*ast.ImplBlock); ok {
 			return ib
@@ -754,13 +752,13 @@ func typesWithExplicitDebug(nodes []ast.Node) map[string]bool {
 	return out
 }
 
-// synthesizeAutoDebug produces the auto/universal-default Debug `impl` block for a
-// single type declaration. It owns two degenerate-body rules:
+// synthesizeAutoDebug produces the universal Debug `impl` block of a type
+// whose Debug is not its shape, one of two name-only bodies:
 //
-//   - OPAQUE: for an opaque struct/enum/distinct type the auto-default is a
-//     name-only body `"<opaque TypeName>"` — a global structural impl would
-//     leak exactly the internals `opaque` exists to hide (spec §4, *Opaque distinct types*).
-//   - EXTERN: for a declared `host type` the auto-default is the bare type
+//   - OPAQUE: for an opaque struct/enum/distinct type the body is
+//     `"<opaque TypeName>"`, since its shape would show exactly the
+//     internals `opaque` exists to hide (spec §4, *Opaque distinct types*).
+//   - EXTERN: for a declared `host type` the body is the bare type
 //     name `"TypeName"` — the declaration carries no payload shape the
 //     synthesizer can see (internals are host-side), which is the same shape
 //     as a zero-sized distinct, and those render as their bare name. The bare
@@ -769,23 +767,15 @@ func typesWithExplicitDebug(nodes []ast.Node) map[string]bool {
 //     (`embeds True`) renders the variant as `True`, exactly like a
 //     zero-sized distinct embed.
 //
-// For every other (non-opaque, non-extern) type it delegates to the existing
-// STRUCTURAL synthesizer (synthesizeDeriveDebug), producing output
-// byte-identical to an explicit `@derive Debug`.
-//
-// The opaque branch lives here, not inside synthesizeDeriveStringify, on
-// purpose: an explicit `@derive Debug` on an opaque type is a deliberate
-// structural OVERRIDE (`NonZeroInt(5)`), so the structural synthesizer must
-// stay opacity-blind. Only this auto path goes name-only for opaque types.
+// An explicit `derive Debug` on an opaque type is a deliberate structural
+// override (`NonZeroInt(5)`), which synthesizeDeriveDebug writes.
 func synthesizeAutoDebug(typeNode ast.Node, site synthSite) []ast.Node {
 	typeNode = withoutRepeatedNames(typeNode)
 	var out []ast.Node
 	if et, ok := typeNode.(*ast.ExternType); ok {
 		out = synthesizeExternNameOnlyDebug(et, site)
-	} else if typeDeclIsOpaque(typeNode) {
-		out = synthesizeOpaqueNameOnlyDebug(typeNode, site)
 	} else {
-		out = synthesizeDeriveDebug(typeNode, site, synthKindAutoDebug)
+		out = synthesizeOpaqueNameOnlyDebug(typeNode, site)
 	}
 	// Tag every emitted impl as auto-synthesized so the coherence check can
 	// let an explicit (hand-written / @derive) Debug impl

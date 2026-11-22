@@ -137,9 +137,9 @@ func (g *gen) declareBlockTypes(b *ast.Block, order *[]*typeDef) {
 		scope.defOrder = append(scope.defOrder, d)
 		*order = append(*order, d)
 		if tps := typeDeclTypeParams(stmt); len(tps) > 0 {
-			// Its impls are the universal Debug the front end gives a
-			// module-level generic: an impl or a derive cannot name a
-			// block-local type.
+			// Its impls are the name-only Debug the front end gives an
+			// opaque one, if it is opaque: an impl or a derive cannot name
+			// a block-local type.
 			tpl := g.newGenericTemplate(stmt, name, tps, g.blockLocalDebug(stmt))
 			tpl.scope = scope
 			scope.templateByDecl[stmt] = tpl

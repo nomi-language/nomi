@@ -322,10 +322,19 @@
 // rename, highlights, the completion index, a served file's stored
 // references) skips the band.
 //
-// A struct, enum or distinct type declared in a body has no impl, and no
-// impl can name it: `Debug.inspect` of it is answered by its shape
-// (noImplUse), which rt renders as the literal that builds it. An opaque
-// one gets the name-only universal Debug a module-level opaque type gets.
+// Every type implements Debug. A struct, enum or distinct type with no
+// written or derived Debug, declared at module level or in a body, has no
+// block of it: a use of Debug's function at it, `Debug.inspect(x)` or
+// `T.inspect(x)`, is answered by its shape (noImplUse), which rt renders as
+// the literal that builds it. `T.inspect` names Debug's own function there,
+// since Debug is among the interfaces that give every declared type a
+// member of the name (universalDebugFor), and a value of any type enters a
+// `Debug` interface value (unifyInterfaceAgainstConcrete), as it meets a
+// `where T: Debug` bound. An opaque type and a host type render other
+// than by their shape, by the name-only block the front end writes for
+// each with no explicit Debug (SynthesizeUniversalDebug): `<opaque T>` and
+// `T`. A type declared in a body can have no impl, and an opaque one gets
+// the name-only Debug a module-level opaque type gets.
 // The builder writes it (synthesizeBlockDebug) as it walks the declaring
 // block, in the
 // band's leftover slot (synthOriginBlock), keeps it by the declaration
@@ -446,7 +455,7 @@
 // interface it implements by identity, its resolved receiver and its
 // interface type arguments, ImplBlockTypeArgs, so a program's `Error` and
 // std/json's, or a file's `DateParts` and std/calendar's, are told apart;
-// the universal or derived Debug block of a std file that does not import
+// the name-only or derived Debug block of a std file that does not import
 // Debug is registered under std's own, compilerKnownSynthTypeOf),
 // chosen among several by the receiver's type arguments, or the one the
 // checker selected (impl_selection.go). Every call of an interface's
@@ -467,17 +476,19 @@
 // checker selected at the use or the one block of the interface for the
 // receiver's type, narrowed by the interface's type arguments at the
 // use (implBlockFor) and by rank among the blocks found (ImplPrecedence:
-// written over derived over the universal Debug, so a REPL input's
-// derive for an earlier input's type is the block a call at the type
-// reaches, written there or at an instance), whatever the receiver's
+// written over derived over the name-only Debug of an opaque or host
+// type, so a REPL input's derive for an earlier input's opaque type is the
+// block a call at the type reaches, written there or at an instance),
+// whatever the receiver's
 // shape: an Int, a String, a List and a Map have std's blocks, a derived
 // type its derived one;
 // else OperatorStructural where the receiver's shape answers it (a
 // tuple, an anonymous struct, a collection with no block, a function
 // value: shapeUse) or the receiver is a declared type with no block of
 // the interface that meets it all the same (the Equatable and Hashable
-// of a type with no impl of its own, a block-local type's Debug, a
-// struct's Struct: noImplUse); OperatorDispatched on an interface value;
+// of a type with no impl of its own, the Debug of a type with no written
+// or derived one, a struct's Struct: noImplUse); OperatorDispatched on an
+// interface value;
 // and OperatorPerInstance through a type parameter or the `self` of an
 // interface default, which is the implementor and no interface value
 // (defaultSelfParam). A block is a type's when

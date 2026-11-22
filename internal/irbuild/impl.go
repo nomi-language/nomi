@@ -50,10 +50,9 @@ import (
 // It lowers through exactly the path a hand-written impl takes, so a derive
 // has no separate implementation that could disagree with its Nomi body.
 //
-// SynthesizeUniversalDebug appends an `impl Debug for T` for every declared
-// type, at a fabricated position in the synth line band. Refusing one by name
-// would blame a programmer for a construct nobody wrote and would make every
-// struct declaration in the corpus unlowerable. So a synthesized block is
+// SynthesizeUniversalDebug appends an `impl Debug for T` for every opaque and
+// host type, at a fabricated position in the synth line band. Refusing one by
+// name would blame a programmer for a construct nobody wrote. So a synthesized block is
 // lowered speculatively: if its body does not lower cleanly, its refusals are
 // discarded and the impl is marked unlowerable, which makes every site that
 // would dispatch to it refuse at its own position, which is a position
@@ -222,7 +221,8 @@ type implDef struct {
 	recv     kind
 	decl     *ast.ImplBlock
 	// synth marks a block the front end produced from a `derive`, or the
-	// universal Debug. Its refusals are never reported at its own position.
+	// name-only Debug of an opaque or a host type. Its refusals are never
+	// reported at its own position.
 	synth bool
 	// ifaceSubst is the generic interface instantiation this block implements,
 	// or nil. Non-nil exactly when `iface.instOf != nil`.
@@ -879,11 +879,11 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 			}
 		}
 		if d.iface == nil && rec == nil && (d.typeScope != nil || (name == "Debug" && d.synth && g.programStd)) {
-			// The universal Debug the front end writes for a type declared
-			// in a body (FileBodies.BlockDebug, registered with its block's
-			// scope), or synthesizes for every type a std module lowered
-			// with the program declares (programStdModules,
-			// analysis.SynthesizeUniversalDebug). Neither has a record of
+			// The universal Debug the front end writes for an opaque type
+			// declared in a body (FileBodies.BlockDebug, registered with its
+			// block's scope), or synthesizes for every opaque and host type a
+			// std module lowered with the program declares
+			// (programStdModules, analysis.SynthesizeUniversalDebug). Neither has a record of
 			// its interface: the first is std's Debug by construction, and
 			// a std module has no prelude, so one that never names Debug
 			// (std/url, std/money) resolves the second's header to nothing.

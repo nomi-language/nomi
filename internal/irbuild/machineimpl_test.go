@@ -290,13 +290,6 @@ var machineCases = []machineCase{
 			"Json.to_dynamic(Json.Null)", `Json.to_dynamic(Json.Arr([Json.Bool(True), Json.Obj({"k" => Json.Int(1)})]))`}},
 	{debugRow("std/context", "Context"), "Context", "Context.inspect",
 		[]string{"Context.root()", "Context.with_value(Context.root(), 1)"}},
-	{debugRow("std/maybe", "Maybe"), "Maybe<Int>", "Maybe.inspect", []string{"None", "Some(1)", "Some(-92233720368547758070)"}},
-	{debugRow("std/maybe", "Maybe"), "Maybe<String>", "Maybe.inspect", []string{`Some("x\"y")`}},
-	{debugRow("std/maybe", "Maybe"), "Maybe<List<Int>>", "Maybe.inspect", []string{"Some([1, 2])"}},
-	{debugRow("std/maybe", "Maybe"), "Maybe<(Int, String)>", "Maybe.inspect", []string{`Some((1, "a"))`}},
-	{debugRow("std/maybe", "Maybe"), "Maybe<Maybe<Int>>", "Maybe.inspect", []string{"Some(None)", "Some(Some(2))"}},
-	{debugRow("std/results", "Result"), "Result<Int, String>", "Result.inspect", []string{"Ok(1)", `Err("bad")`}},
-	{debugRow("std/results", "Result"), "Result<Maybe<Int>, List<String>>", "Result.inspect", []string{"Ok(Some(1))", `Err(["e"])`}},
 	{debugRow("std/unit", "Unit"), "Unit", "Unit.inspect", []string{"Unit"}},
 	{machineImpl{derived: derivedImpl{"Debug", derivedMarker}}, "Done", "Done.inspect", []string{"Done"}},
 	{machineImpl{derived: derivedImpl{"Debug", derivedWrapping}}, "Meters", "Meters.inspect", []string{"Meters(0)", "Meters(-92233720368547758070)"}},
@@ -304,19 +297,12 @@ var machineCases = []machineCase{
 	{machineImpl{derived: derivedImpl{"Debug", derivedWrapping}}, "Ratio", "Ratio.inspect", []string{"Ratio(0.1)", "Ratio(-0.0)", "Ratio(Float.nan())", "Ratio(1.0e21)"}},
 	{machineImpl{derived: derivedImpl{"Debug", derivedWrapping}}, "Flag", "Flag.inspect", []string{"Flag(True)", "Flag(False)"}},
 	{machineImpl{derived: derivedImpl{"Debug", derivedWrapping}}, "Shown", "Shown.inspect", []string{"Shown(3)"}},
-	{debugRow("std/channels", "Channel"), "Channel<Int>", "Channel.inspect", []string{"Channel.buffered<Int>(1)", "Channel.unbuffered<Int>()"}},
 	{debugRow("std/channels", "Sender"), "Sender<Int>", "Sender.inspect", []string{"Channel.buffered<Int>(1).sender"}},
 	{debugRow("std/channels", "Receiver"), "Receiver<String>", "Receiver.inspect", []string{"Channel.buffered<String>(1).receiver"}},
 	{debugRow("std/channels", "Arm"), "Arm<Int>", "Arm.inspect", []string{"Arm.after(Duration.seconds(0), fn -> 1)"}},
 	{debugRow("std/tasks", "Task"), "Task<Int>", "Task.inspect", []string{"Task.spawn(fn -> 1)"}},
 	{debugRow("std/type", "Type"), "Type<Done>", "Type.inspect", []string{"Done"}},
 	{debugRow("std/type", "Type"), "Type<Name>", "Type.inspect", []string{"Name"}},
-	{debugRow("std/tasks", "Outcome"), "Outcome<Int>", "Outcome.inspect",
-		[]string{"Outcome.Completed(1)", "Outcome.Cancelled", `Outcome.Failed(Failure.Errored("e\"f"))`, `Outcome.Failed(Failure.Panicked(""))`}},
-	{debugRow("std/tasks", "Outcome"), "Outcome<List<String>>", "Outcome.inspect", []string{`Outcome.Completed(["a"])`}},
-	{debugRow("std/tasks", "Failure"), "Failure", "Failure.inspect", []string{`Failure.Panicked("p")`, `Failure.Errored("\u{0}")`}},
-	{debugRow("std/literals", "Fragment"), "Fragment<Int>", "Fragment.inspect", []string{`Fragment.Static("s\"t")`, "Fragment.Dynamic(-3)"}},
-	{debugRow("std/literals", "Fragment"), "Fragment<Maybe<String>>", "Fragment.inspect", []string{`Fragment.Dynamic(Some("x"))`}},
 	{displayRow("std/int", "Int"), "Int", "Int.to_string", []string{"0", "-7", "92233720368547758070"}},
 	{displayRow("std/float", "Float"), "Float", "Float.to_string",
 		[]string{"0.0", "-0.0", "0.1", "1.0e21", "Float.nan()", "Float.positive_infinity()"}},
@@ -339,18 +325,15 @@ func debugRow(module, owner string) machineImpl {
 // machineCaseTypes are the program's types the cases compare: a struct
 // whose hand-written Equatable ignores case, an enum, a distinct, a
 // struct and a generic struct that derive theirs over it (the struct over
-// a Float and a Decimal too), a distinct over an Int, and a marker, whose
-// Debug is the universal one; distincts over a String, a Float and a
-// Bool, whose Debug is universal too, and one over an Int that derives
-// its Debug.
+// a Float and a Decimal too), and distincts over an Int, a String, a
+// Float and a Bool and a marker, each of which derives its Debug.
 const machineCaseTypes = `import
     std::channels.{Arm, Channel, Receiver, Sender}
     std::duration.Duration
     std::dynamic.Dynamic
     std::io
     std::json.Json
-    std::literals.Fragment
-    std::tasks.{Failure, Outcome, Task}
+    std::tasks.Task
 end
 
 struct Name
@@ -395,15 +378,25 @@ type Meters Int
 
 derive Equatable for Meters
 
+derive Debug for Meters
+
 type Done
 
 derive Equatable for Done
 
+derive Debug for Done
+
 type Label String
+
+derive Debug for Label
 
 type Ratio Float
 
+derive Debug for Ratio
+
 type Flag Bool
+
+derive Debug for Flag
 
 type Shown Int
 
@@ -518,8 +511,7 @@ func machineCaseRows(t *testing.T) []machineImpl {
 // call of the impl's inspect answers. Every row whose impl has a body of
 // its own (Int's compare, Unit's equal, List's `+`, Bool's and a derived
 // struct's, enum's, distinct's and marker's impls, std's Debug of Int,
-// String, List and the others, the universal Debug of Maybe, Result and
-// Unit) or is a bound `host fn` (Decimal's equal, over values equal at
+// String, List and the others, and Unit's name-only Debug) or is a bound `host fn` (Decimal's equal, over values equal at
 // different scales) is in the sample, which holds the values the stage-1
 // probe of item 14 compared at every Debug site: big Ints, Float edge
 // values, String

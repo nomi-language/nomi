@@ -327,7 +327,7 @@ func (g *gen) ifaceMethodTypeParamIsOpen(im *ast.InterfaceMethod) bool {
 // (analysis.ImplBlockTypeArgs): the interface it implements by identity,
 // its receiver and its interface type arguments, read in the file whose
 // check wrote the block (srcFA), else in this gen's. nil for the
-// universal Debug of a type declared in a body, which has none.
+// name-only Debug of an opaque type declared in a body, which has none.
 func (g *gen) implBlockRecord(ib *ast.ImplBlock) *analysis.ImplTypeArgs {
 	rec := analysis.ImplBlockTypeArgs(g.srcFA(), ib)
 	if rec == nil && g.fa != g.srcFA() {

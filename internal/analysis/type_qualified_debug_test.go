@@ -9,13 +9,18 @@ import (
 )
 
 // Every type implements Debug, so `T.inspect(x)` names Debug's function for
-// a type with no Debug block, declared in a body or not, as `Debug.inspect(x)`
-// does: the record is Debug's own function, answered by the type's shape.
+// a type with no Debug block, at module level or declared in a body, as
+// `Debug.inspect(x)` does: the record is Debug's own function, answered by
+// the type's shape.
 // A type with a written Debug names its block's function, and a type
 // declared in a body that is opaque names the name-only body its block
 // holds.
 func TestTypeMethod_DebugOfATypeWithNoBlockIsItsShape(t *testing.T) {
-	fa, errs := checkEntry(t, `struct Shown
+	fa, errs := checkEntry(t, `struct Point
+    x: Int
+end
+
+struct Shown
     n: Int
 end
 
@@ -39,6 +44,7 @@ fn shown() -> List<String>
     end
 
     [
+        Point.inspect(Point{x: 0}),
         Local.inspect(Local{a: 1}),
         Pair.inspect(Pair{a: "x"}),
         Shown.inspect(Shown{n: 2}),
@@ -60,7 +66,7 @@ end
 			}
 		}
 	}
-	for _, name := range []string{"Local", "Pair"} {
+	for _, name := range []string{"Point", "Local", "Pair"} {
 		c := got[name]
 		if c.Kind != analysis.CalleeInterface || c.Form != analysis.OperatorStructural || c.Owner.Std != debug || c.For == nil {
 			t.Errorf("%s.inspect, a type with no Debug block: Kind %d Form %d Owner %v For %v, want Debug's own inspect answered by shape", name, c.Kind, c.Form, c.Owner.Std, c.For)

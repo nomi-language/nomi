@@ -1397,13 +1397,10 @@ func (b *builder) buildModule(nodes []ast.Node, scope *Scope) {
 	// Errors are internal parser-regression guards only.
 	nodes, lowerErrs := LowerDerives(nodes)
 	b.file.TypeErrors = append(b.file.TypeErrors, lowerErrs...)
-	// Universal default Debug: after derive lowering, eagerly synthesize an
-	// `impl Debug` block for every declared type that lacks ANY explicit Debug
-	// (impl or derive). Opaque types get a name-only `<opaque T>` body;
-	// every other type gets the structural derive body. This makes Debug a
-	// universal interface — `io.inspect(x)` works for any value with no
-	// `@derive`/explicit-impl required — and is what lets `where T: Debug` bounds drop.
-	// Runs per-file so the orphan rule
+	// Universal Debug: after derive lowering, synthesize the name-only
+	// `impl Debug` block of every opaque type (`<opaque T>`) and host type
+	// (`T`) that lacks an explicit Debug (impl or derive). Every other type
+	// with none renders by its shape (noImplUse). Runs per-file so the orphan rule
 	// attributes each auto-impl to its receiver type's home module. The
 	// "skip if explicit" guard inside the pass enforces precedence and keeps
 	// detectImplCollisions quiet.
@@ -5188,7 +5185,7 @@ func (b *builder) walkBlockWithEnd(block *ast.Block, scope *Scope, endLine, endC
 	return scope
 }
 
-// walkBlockDebug writes the universal Debug of each struct, enum and
+// walkBlockDebug writes the name-only Debug of each opaque struct, enum and
 // distinct type block declares (synthesizeBlockDebug, FileBodies.BlockDebug)
 // and resolves it in the block's scope, where the type's name and its
 // siblings' resolve, after the statements, so a declaration later in the

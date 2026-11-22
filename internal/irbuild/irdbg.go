@@ -654,24 +654,18 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 		}
 		if !machine && k.tag == tagNamed && (irWrappingDistinct(k.def) || irCompositeDistinct(k.def) || irRetainedMarker(k.def)) {
 			// A distinct or a marker in a container is a boxed value that
-			// carries its type: its synthesized non-opaque Debug is rt's
-			// structural `Meters(1)`, and any other Debug is its impl,
-			// named for the renderer.
+			// carries its type: its Debug is its impl, named for the
+			// renderer, or its shape, rt's structural `Meters(1)`.
 			b := body(k, kt, func() debugBody {
-				plan, structural := bl.distinctDebugPlan(k)
+				plan := bl.distinctDebugPlan(k)
 				if plan == nil {
-					// Structural only where the impl is synthesized
-					// (distinctDebugStructural).
-					return debugBody{synth: structural}
+					return debugBody{}
 				}
 				if plan.sym != nil {
 					return debugBody{sym: plan.sym}
 				}
 				return debugBody{sym: bl.g.irCalleeSym(plan.token, plan.name)}
 			})
-			if b.synth && distinctDebugStructural(k) {
-				return true
-			}
 			if b.sym == nil {
 				// std's own markers (`ChannelClosed`) have no impl here and
 				// render as their name, structurally.

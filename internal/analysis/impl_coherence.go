@@ -1720,7 +1720,9 @@ func detectInherentImplCollisions(inherents []InherentMethodRecord, pathOf func(
 // `impl Multiply<Int, Box> for Box` reached the impl's `multiply` and failed
 // "argument 2: expected Int, got Float"). The error is at the
 // inherent function's name whichever is declared first, once per inherent
-// function, naming the first clashing impl function by interface name.
+// function, naming the first clashing impl function by interface name. Every
+// type implements Debug, so a function named as one of Debug's clashes
+// with it for a type with no Debug block too.
 //
 // A type is its nominal identity, `(declaring file, name)`: an inherent
 // record's ReceiverOrigin against the origin of the impl's receiver as its
@@ -1740,7 +1742,7 @@ func detectInherentImplNameClashes(
 	primitives map[string]string,
 	pathOf func(key string) string,
 ) []TypeError {
-	if len(inherents) == 0 || len(ifaceImpls) == 0 {
+	if len(inherents) == 0 {
 		return nil
 	}
 	ifaces := make([]string, 0, len(ifaceImpls))
@@ -1793,7 +1795,12 @@ func detectInherentImplNameClashes(
 				break
 			}
 		}
-		if clash == nil {
+		if clash == nil && stdDebugDecl != nil && interfaceMethodFuncType(stdDebugDecl, rec.Method) != nil {
+			// Every type implements Debug, with a block of it or by its
+			// shape (universalDebugFor).
+			clashIface = stdDebugDecl.Name
+		}
+		if clashIface == "" {
 			continue
 		}
 		errs = append(errs, TypeError{
