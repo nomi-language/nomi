@@ -209,9 +209,11 @@ type Roots struct {
 	// [effects.self] holds a library to, whatever its own roots reach.
 	Public bool
 	// Besides, when set, starts instead from each function of the
-	// program's own lowering, outside std, a `once`'s initializer among
+	// program's own lowering and of its abstract bodies
+	// (irbuild.Result.Abstract), outside std, a `once`'s initializer among
 	// them, that none of these walks reached, with no boot: what an
-	// editor's hover and marks add to what the program runs (editorWalks).
+	// editor's hover and marks add to what the program runs (editorWalks),
+	// a generic function nothing instantiates among it.
 	Besides []Walk
 }
 
@@ -228,7 +230,10 @@ func (p *Program) reachRoots(r Roots) ([]*ir.Func, []*ir.Symbol, vm.EdgeKind) {
 				}
 			}
 		}
-		for _, m := range p.res.IR {
+		// The abstract bodies of the generic code nothing instantiates are
+		// the program's own lowering too, for what a hover says of them.
+		abstract, _ := p.res.Abstract()
+		for _, m := range append(slices.Clip(p.res.IR), abstract...) {
 			funcs := m.Funcs()
 			for _, c := range m.Cells() {
 				if f := c.Initializer(); f != nil {
@@ -615,8 +620,10 @@ func (p *Program) walk(r Roots) Walk {
 	roots, boots, kind := p.reachRoots(r)
 	var late []*ir.Func
 	var abstract []*ir.Module
-	if r.Public && r.Tests == nil {
+	if r.Public && r.Tests == nil || r.Besides != nil {
 		abstract, _ = p.res.Abstract()
+	}
+	if r.Public && r.Tests == nil {
 		late = p.publicFuncs(abstract)
 	}
 	if len(roots) == 0 && len(boots) == 0 && len(late) == 0 {

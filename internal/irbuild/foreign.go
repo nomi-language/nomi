@@ -674,15 +674,32 @@ func (g *gen) importKind(k kind) (kind, bool) {
 		}
 		return rk, true
 	case tagIface:
-		if _, isStd := stdIfaceOf(k.iface); isStd {
-			// A stdlib interface's *ifaceDef is process-wide, so the
-			// existential over it is the same kind in every gen: there is
-			// nothing to re-derive and no second def to intern. The refusal
-			// below is about a def interned in the owner's gen, which this
-			// is not. See stdiface.go.
+		// An interface's kind, or a conjunction's, which is its members'
+		// (conjunction.go), each imported.
+		members := conjMembers(k)
+		for i, m := range members {
+			if _, isStd := stdIfaceOf(m.iface); isStd {
+				// A stdlib interface's *ifaceDef is process-wide, so the
+				// existential over it is the same kind in every gen: there
+				// is nothing to re-derive and no second def to intern. The
+				// refusal below is about a def interned in the owner's gen,
+				// which this is not. See stdiface.go.
+				continue
+			}
+			im, ok := g.importIfaceKind(m.iface)
+			if !ok {
+				return kindInvalid, false
+			}
+			if !irConjKind(k) {
+				return im, true
+			}
+			members = append([]kind(nil), members...)
+			members[i] = im
+		}
+		if !irConjKind(k) {
 			return k, true
 		}
-		return g.importIfaceKind(k.iface)
+		return g.conjKind(members), true
 	case tagNamed:
 		return g.importNamed(k.def)
 	case tagFunc:

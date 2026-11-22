@@ -105,14 +105,14 @@
 // hides.
 //
 // A generic std function is lowered only as the instances programs ask
-// for (stdinst.go). `StdTemplateInstances` asks for one more of each
-// generic function a shared module declares, with every type parameter at
-// Infallible, through the same instance table a program's calls use, from
-// the module's own gen. Its instances are linked into no program: the
-// effects walk reads them for what a body does whatever its type
-// arguments are (vmhost.Program.StdEffects), since a call through a type
-// parameter's interface reaches Infallible's impl, which does nothing. One
-// whose closure declines is left out, its declines noted nowhere.
+// for (stdinst.go). `StdAbstractBodies` asks for one more of each generic
+// function a shared module declares, its abstract body (abstract.go): the
+// instance at its own type parameters, left open and held as their
+// bounds, through the same instance table a program's calls use, from the
+// module's own gen. Its instances are linked into no program: the effects
+// walk reads them for what a body does whatever its type arguments are
+// (vmhost.Program.StdEffects). One whose closure declines is left out, its
+// declines noted nowhere.
 //
 // A std module in `programStdModules` is the exception. It is not lowered
 // with the shared stdlib: it is declared with each program that imports
@@ -1419,15 +1419,21 @@
 // and `T.format(x)` calls that type's implementation directly. A bounded
 // generic function's declaration lowers no body a program runs
 // (`funcDecl`): every call, function value and other file's call names an
-// instance. Its abstract body, the declaration's body under the seam's
-// signature with the type parameter an existential over its bound, is
+// instance. What a generic function does for every type is its abstract
+// body's: one more instance, at its own type parameters, each held as its
+// bounds' interface (an existential over Debug for one with no bound),
 // lowered only for the effect walk, on first use and into modules no
 // program links (abstract.go, Result.Abstract). There a per-instance
-// record is read as the checker answers it at the bound's interface, so a
-// call with one receiver is a dispatch on it and a rendering the erased
-// one, and a call of a function no one value of the type parameter selects
-// an implementation of (`T.from_sql(v)`) is a call through the bound,
-// ir.NewBoundCall (boundcall.go).
+// record over a type parameter left open is read as the checker answers
+// it at that interface, so a call with one receiver is a dispatch on it
+// and a rendering the erased one, and a call of a function no one value of
+// the type parameter selects an implementation of (`T.from_sql(v)`) is a
+// call through the bound, ir.NewBoundCall (boundcall.go). An instance an
+// abstract body asks for at its type parameters keeps them open, so
+// another generic function it calls, and an impl its record resolves at
+// `Maybe<T>`, is read the same way. The impl blocks over a generic type
+// are built at its instance at its own type parameters, and a generic
+// function of a block at its own.
 //
 // An instance is built at the type arguments the checker instantiated the
 // call at, and nothing here solves them. `calleeTypeArgs` reads them off

@@ -1417,6 +1417,13 @@ func (g *gen) implDecl(ib *ast.ImplBlock) {
 		g.rejectWithheldItems(d, ib)
 		return
 	}
+	if g.isGenericImplTemplate(ib) {
+		// What its functions do for every type is the abstract body of the
+		// template's instance at its own type parameters (abstract.go).
+		if tpl, _, ok := g.receiverTemplate(ib); ok {
+			g.queueAbstractBody(abstractBody{tpl: tpl})
+		}
+	}
 	if g.isGenericImplTemplate(ib) || d.siblingTemplate != nil || d.stdRecvTemplate != nil {
 		// A TEMPLATE, not an impl. Lowers nothing and REFUSES nothing, which is
 		// funcDecl's rule for a monomorphized generic `fn` verbatim: a template
@@ -1434,6 +1441,15 @@ func (g *gen) implDecl(ib *ast.ImplBlock) {
 	}
 	g.emitImpl(d)
 	g.rejectWithheldItems(d, ib)
+	for _, fd := range implFuncDecls(ib) {
+		if _, withheld := d.withheldMember(fd.Name); withheld {
+			// A generic function of its own, which each call instantiates:
+			// what it does for every type is its abstract body's
+			// (abstract.go).
+			g.queueAbstractBody(abstractBody{impl: d})
+			break
+		}
+	}
 }
 
 // rejectWithheldItems names each function this block WROTE and could not

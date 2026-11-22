@@ -94,7 +94,7 @@ var formArms = map[operatorFamily]map[analysis.OperatorForm]formArm{
 	familyOrdering: {
 		analysis.OperatorByImpl:      {arm: "an Int's, a Float's or a Bool's compare natively; any other, a call of the compare and a test of its rank (rankedCompare)"},
 		analysis.OperatorStructural:  {arm: "a tuple's lexicographic chain (tupleRankedCompare)"},
-		analysis.OperatorDispatched:  {none: "an ordering over interface values is a checker error, written or at a bound; only a generic refinement's rule check, which is never run, instantiates one"},
+		analysis.OperatorDispatched:  {arm: "values of a type parameter an abstract body leaves open, held as its Comparable bound: a call through the bound of compare and a test of its rank (boundComparePlan); over interface values anywhere else it is a checker error"},
 		analysis.OperatorPerInstance: {none: perInstanceNone},
 	},
 	familyArithmetic: {
@@ -112,7 +112,7 @@ var formArms = map[operatorFamily]map[analysis.OperatorForm]formArm{
 	familyInterfaceCall: {
 		analysis.OperatorByImpl:      {arm: "an impl the machine computes, as its operator (asOperator); any other, the recorded call"},
 		analysis.OperatorStructural:  {arm: "Equatable's as `==` by shape, Hashable's as a mix or the Map key hash, Comparable's as a tuple's compare"},
-		analysis.OperatorDispatched:  {arm: "Equatable's as `==` over interface values, Hashable's as the Map key hash or the dispatched call"},
+		analysis.OperatorDispatched:  {arm: "Equatable's as `==` over interface values, Hashable's as the Map key hash or the dispatched call, Comparable's in an abstract body as a call through the bound (boundComparePlan)"},
 		analysis.OperatorPerInstance: {none: perInstanceNone},
 	},
 }

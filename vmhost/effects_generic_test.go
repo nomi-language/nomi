@@ -50,60 +50,22 @@ func TestEffectRoots_AGenericFunctionIsWalkedThroughItsAbstractBody(t *testing.T
 }
 
 // A public generic function whose effects at every type no body says is an
-// error under [effects.self], at its name, whatever the list allows: one the
-// compiler builds only at the types a call gives it, which nothing here
-// calls; a bounded one the seam does not claim, which has no abstract body;
-// and one whose abstract body does not lower: one that calls another
-// generic function at its type parameter, which builds an instance at the
-// bound's interface, where `T.from_sql` has no instance's type to call, and
-// one that orders values of its type parameter, since each file names
-// Comparable's `compare` by a symbol of its own (internal/irbuild's
-// boundcall.go).
+// error under [effects.self], at its name, whatever the list allows: one
+// whose abstract body does not lower, here at a planted decline.
 func TestEffectRoots_AGenericWithNoBodyForEveryTypeIsNotDetermined(t *testing.T) {
+	plantDecline(t)
 	cases := []struct {
 		name, src, fn, want string
 	}{
-		{"built only at a call's types", `import
-    std::fs
-    std::io
+		{"a body that declines", `pub fn tally<T>(x: T) -> (T, Int)
+    (x, planted_decline())
 end
 
-pub fn read_tagged<T>(tag: T, path: String) -> Result<(T, String), io.Error>
-    text = fs.read_text(path)?
-    Ok((tag, text))
+fn planted_decline() -> Int
+    1
 end
-`, "read_tagged", "genlib.nomi:6:8: the effects of `read_tagged` for every type it may be called at are not known, so [effects.self] cannot hold it\n" +
-			"genlib.nomi:6:8: help: the compiler builds it only at the types a call gives it, and nothing here calls it\n" +
-			"genlib.nomi:6:8: help: a call that gives it types is checked at those types"},
-		{"one the seam does not claim", `import std::json.{FromJson, Json}
-
-pub fn decode_as<T>(j: Json) -> Result<T, Json.ShapeError>
-where T: FromJson
-    T.from_json(j)
-end
-`, "decode_as", "genlib.nomi:3:8: the effects of `decode_as` for every type it may be called at are not known, so [effects.self] cannot hold it\n" +
-			"genlib.nomi:3:8: help: the compiler builds it only at the types a call gives it\n" +
-			"genlib.nomi:3:8: help: a call that gives it types is checked at those types"},
-		{"an abstract body that does not lower", `import std::sql.{FromSql, Value}
-
-pub fn read_value<T>(v: Value) -> Result<T, String>
-where T: FromSql
-    decode(v)
-end
-
-fn decode<T>(v: Value) -> Result<T, String>
-where T: FromSql
-    T.from_sql(v)
-end
-`, "read_value", "genlib.nomi:3:8: the effects of `read_value` for every type it may be called at are not known, so [effects.self] cannot hold it\n" +
-			"genlib.nomi:3:8: help: its body, with `T` held as its bound's interface, does not lower: qualified call, Type.method: FromSql.from_sql\n" +
-			"genlib.nomi:3:8: help: a call that gives it types is checked at those types"},
-		{"an ordering", `pub fn less<T>(a: T, b: T) -> Bool
-where T: Comparable
-    a < b
-end
-`, "less", "genlib.nomi:1:8: the effects of `less` for every type it may be called at are not known, so [effects.self] cannot hold it\n" +
-			"genlib.nomi:1:8: help: its body, with `T` held as its bound's interface, does not lower: the comparison operator `<`\n" +
+`, "tally", "genlib.nomi:1:8: the effects of `tally` for every type it may be called at are not known, so [effects.self] cannot hold it\n" +
+			"genlib.nomi:1:8: help: its body, with its type parameters held as their bounds, does not lower: " + plantedReason + "\n" +
 			"genlib.nomi:1:8: help: a call that gives it types is checked at those types"},
 	}
 	for _, c := range cases {
@@ -238,7 +200,8 @@ end
 // A public generic function nothing instantiates is marked and has its
 // hover lines from its abstract body, as a public function of an interface
 // value has: its name, its own call to io.print, and its call through its
-// bound, one implementation of which acts.
+// bound, which may act, since one implementation of it does and one does
+// not, whichever walk reaches the implementations first.
 func TestEffectMarks_AnUninstantiatedGenericFunction(t *testing.T) {
 	marksCase{
 		src: marksStores(true) + `
@@ -250,6 +213,38 @@ end
 `,
 		marked: []string{"17:lookup", "18:UserStore.find", "21:main", "22:lookup", "23:lookup", "31:find", "32:io.print",
 			"37:shout", "39:io.print", "40:UserStore.find"},
-		hovers: map[string]string{"UserStore.find(x": ioLine, "shout<T>": ioLine},
+		hovers: map[string]string{"UserStore.find(x": "May have effects: `UserStore.find` is not pure in every implementation.", "shout<T>": ioLine},
+	}.run(t)
+}
+
+// Generic code nothing instantiates is marked and has its hover lines from
+// its abstract bodies, private or not: a private generic function, and a
+// function of an impl block over a generic type.
+func TestEffectMarks_GenericCodeNothingInstantiates(t *testing.T) {
+	marksCase{
+		src: `import std::io
+
+struct Box<T>
+    value: T
+end
+
+impl Box<T>
+    fn shout(b: Box<T>) -> T
+        io.print("box")
+        b.value
+    end
+end
+
+fn echo<T>(x: T) -> T
+    io.print("echo")
+    x
+end
+
+fn main()
+    io.print("main")
+end
+`,
+		marked: []string{"8:shout", "9:io.print", "14:echo", "15:io.print", "19:main", "20:io.print"},
+		hovers: map[string]string{"echo<T>": ioLine, "shout(b": ioLine},
 	}.run(t)
 }

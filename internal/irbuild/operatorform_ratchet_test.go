@@ -15,7 +15,6 @@ var maxOperatorFormSites = map[string]int{
 	"ordering, no record (written by the builder)":       0,
 	"ordering, no record (unanswered)":                   0,
 	"ordering, per instance, unresolved":                 0,
-	"ordering, dispatched":                               0,
 	"arithmetic, no record (written by the builder)":     0,
 	"arithmetic, no record (unanswered)":                 0,
 	"arithmetic, per instance, unresolved":               0,

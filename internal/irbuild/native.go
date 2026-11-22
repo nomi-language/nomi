@@ -665,8 +665,7 @@ type gen struct {
 	monoSig   *fnSig
 	monoDepth int
 	// abstractQueue is each generic function the lowering answers for
-	// every type on first use: its abstract body, or why it has none
-	// (abstract.go).
+	// every type on first use, through its abstract body (abstract.go).
 	abstractQueue []abstractBody
 	// stdInstName overrides the function name emitStdFunc uses, for the
 	// length of one instance's lowering.
@@ -1479,10 +1478,10 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 	// known. That is cascade.go's discipline — refuse where the answer is —
 	// and it is why the declaration itself is not refused. A template nobody
 	// calls builds nothing. Ahead of the generic clause because `genericWhy` is
-	// still recorded on it. Its effects for every type are known only
-	// from an abstract body, which it has none of (abstract.go).
+	// still recorded on it. Its effects for every type are its abstract
+	// body's (abstract.go).
 	case sig.mono != nil:
-		g.queueAbstract(fd, nil, "the compiler builds it only at the types a call gives it")
+		g.queueAbstract(fd, sig)
 		return
 	// The generic clause is `sig.dict == nil && sig.genericWhy != ""`: two
 	// arms of one decision, both settled in the SIGNATURE and reported here
@@ -1564,10 +1563,9 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 		// A bounded generic's own body runs nowhere: a call and a function
 		// value each lower an instance of the template irMonoTemplate
 		// derives, and another file's call instantiates it in its own file
-		// (siblinggeneric.go). Under the seam's signature it is the abstract
-		// body the effect walk reads, lowered once the program is
-		// (abstract.go).
-		g.queueAbstract(fd, sig, "")
+		// (siblinggeneric.go). Its effects for every type are its abstract
+		// body's, lowered once the program is (abstract.go).
+		g.queueAbstract(fd, sig)
 		return
 	}
 
@@ -1583,8 +1581,9 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 	if !retained {
 		if sig.tps != nil {
 			// A bound-free generic's erased body, which reads a value of a
-			// type parameter: no body answers for every type (abstract.go).
-			g.queueAbstract(fd, nil, "its body, with its type parameters left open, does not lower: "+g.dc.why)
+			// type parameter: its abstract body answers for every type
+			// (abstract.go).
+			g.queueAbstract(fd, sig)
 		}
 		g.unloweredBody(irDeclined{})
 		produced = sig.result
