@@ -156,7 +156,6 @@ func (fa *FileAnalysis) typeDeclaredAt(origin, name string) Type {
 	return nil
 }
 
-
 // partType answers the type of the part of the declared type t that name
 // names, as eachDeclPart names a part (`email`, `Email`, `Email.address`,
 // `Email[0]`, `inner`, `inner[1]`), and whether t has the part. A part of

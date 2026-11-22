@@ -61,6 +61,7 @@ func stateGlobalValues() []any {
 		floatFamily,
 		foldCallbackArg,
 		fromJSONIface,
+		generatedName,
 		hiddenQualifier,
 		htmlDisplaySlots,
 		htmlSlotHelps,
@@ -9947,4 +9948,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "b095dc1e28977592"
+const stateCodecDigest = "396a96b8cfde2ce5"
