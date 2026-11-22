@@ -207,10 +207,14 @@ type ForeignImplFact[K comparable] struct {
 	HasInterface bool
 }
 
-// DemandFact is one recording of a file's ImplManifest.
+// DemandFact is one recording of a file's ImplManifest. NoType marks a
+// derive's demand of a part of no type (FileAnalysis.demandOfNoType),
+// which the file's analysis answers when the facts are written and the
+// reduction drops, as the check does.
 type DemandFact struct {
 	Iface, Type string
 	Rec         Recording
+	NoType      bool
 }
 
 // ProgramSupply is the supply side of a program's missing-impl check: the
@@ -460,13 +464,14 @@ func FileFactsOf(key string, fa *FileAnalysis, nodes []ast.Node, namer *FactsNam
 	for _, iface := range sortedKeys(fa.ImplManifest) {
 		for _, t := range sortedKeys(fa.ImplManifest[iface]) {
 			for _, rec := range fa.ImplManifest[iface][t] {
+				noType := fa.demandOfNoType(rec)
 				rec.Pos = f.shortPos(rec.Pos)
 				if d := rec.Derive; d != nil {
 					short := *d
 					short.DerivePos, short.FieldPos = f.shortPos(d.DerivePos), f.shortPos(d.FieldPos)
 					rec.Derive = &short
 				}
-				f.Demands = append(f.Demands, DemandFact{Iface: iface, Type: t, Rec: rec})
+				f.Demands = append(f.Demands, DemandFact{Iface: iface, Type: t, Rec: rec, NoType: noType})
 			}
 		}
 	}
@@ -822,6 +827,9 @@ func reduceCoherence(files map[string]*FileFacts, keys []string, supply *Program
 		f := files[key]
 		for i := range f.Demands {
 			d := &f.Demands[i]
+			if d.NoType {
+				continue
+			}
 			rec := f.recording(d)
 			b := get(implPair{typeName: d.Type, iface: d.Iface})
 			b.recs = append(b.recs, rec)
@@ -861,7 +869,7 @@ func reduceCoherence(files map[string]*FileFacts, keys []string, supply *Program
 	return missingInOrder(missing)
 }
 
-const factsMagic = "NOMIFACTS5"
+const factsMagic = "NOMIFACTS6"
 
 // Encode writes f.
 func (f *FileFacts) Encode() []byte {

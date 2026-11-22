@@ -3143,6 +3143,13 @@ func (c *checker) checkOnce(n *ast.OnceBinding) {
 	if n.TypeAnnotation != nil && sym != nil {
 		declared = sym.Type
 	}
+	if typeExprHasNoType(c.fa, n.TypeAnnotation) {
+		// The annotation names nothing, which is the error at it: the
+		// `once` has no type, as a binding so annotated has none, and its
+		// value is checked for its own errors.
+		c.checkExitless(onceExitless(n.Name), func() Type { return c.checkNode(n.Value) })
+		return
+	}
 	check := func() Type {
 		return c.checkExitless(onceExitless(n.Name), func() Type {
 			if declared != nil {
@@ -5980,16 +5987,12 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 	c.registerImplBlockHover(n)
 	c.checkRefinementImpl(n)
 	if IsSynthesizedLine(n.Line) && n.SynthOriginLine > 0 && n.Receiver != nil {
-		// An impl the compiler wrote for a declaration a part of which has
-		// a type that names nothing (a derive, the universal Debug, a
-		// refinement's `try_from`), or the `try_from` and `unchecked` of a
-		// type whose inner type was left unset by a cycle: the
-		// declaration's error says why, and the functions have nothing to
-		// check against.
-		if c.synthesizedForPartOfNoType(n) {
-			return
-		}
-		if dt, ok := c.reg.Lookup(TypeExprBaseName(n.Receiver)).(*DistinctType); ok && n.Interface == nil && dt.Inner == nil && dt.unbuilt == nil {
+		// An impl the compiler wrote (a derive, the universal Debug, a
+		// refinement's `try_from` and `unchecked`) for a type with a part
+		// of no type, or with a part whose type holds one
+		// (hasPartOfNoType): the declaration's error says why, and the
+		// functions read the part at a type it does not have.
+		if hasPartOfNoType(c.reg.Lookup(TypeExprBaseName(n.Receiver))) {
 			return
 		}
 	}
@@ -6098,16 +6101,6 @@ func interfaceReqSubsWithSelf(iface *InterfaceType, recvTy Type) map[*TypeParam_
 		subs[iface.SelfParam] = recvTy
 	}
 	return subs
-}
-
-// synthesizedForPartOfNoType reports whether n, an impl the compiler
-// synthesized, was written for a declaration of this file that has a part
-// whose type names nothing (declHasPartOfNoType). Its body reads that part
-// at a type it does not have, so each error the check would find there
-// follows from the one at the part.
-func (c *checker) synthesizedForPartOfNoType(n *ast.ImplBlock) bool {
-	sym := c.fa.Definitions[Pos{Line: n.SynthOriginLine, Col: n.SynthOriginCol}]
-	return sym != nil && sym.Name == TypeExprBaseName(n.Receiver) && declHasPartOfNoType(c.fa, sym.Node)
 }
 
 // implDiagPos answers where a diagnostic about `n`'s contents should point.
@@ -13438,9 +13431,14 @@ func (c *checker) checkBinding(n *ast.Binding) Type {
 			} else {
 				c.addError(n.Line, n.Col, err.Error())
 			}
-		} else {
-			declared = resolved
+			// The binding has the type its annotation names, which is
+			// none: its symbol keeps no type, so every read is quiet, as a
+			// parameter's is. The value is still checked for its own
+			// errors.
+			c.checkNode(n.Value)
+			return TypeUnit
 		}
+		declared = resolved
 	}
 
 	// A lambda bound to a local name with no annotation has no function type

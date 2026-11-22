@@ -1153,11 +1153,15 @@
 // A name that names no type is reported once, where it is written, and
 // what it types has no type, which nothing reports again: a field keeps
 // its place in its struct or record variant with a nil type, as a
-// parameter keeps its slot; a call whose type argument names nothing has
-// no type. The compiler's impls for a declaration a part of which records
-// no type here (declHasPartOfNoType: a field, a payload, an inner type)
-// are not checked (synthesizedForPartOfNoType), since each error in them
-// would follow from the one at the part.
+// parameter keeps its slot, and a distinct type keeps its inner type's
+// place (DistinctType.InnerOfNoType); a binding, a `once` or an `as`
+// whose annotation names nothing has no type, rather than its value's; a
+// call whose type argument names nothing has no type. A declared type with
+// a part of no type, or a part whose type holds such a type, is poison
+// where it is used (hasPartOfNoType, part_of_no_type.go): the compiler's
+// impls for it are not checked, and a derive demands no impl of such a
+// part, in the check and in the reduction over stored facts alike
+// (demandOfNoType, DemandFact.NoType).
 //
 // The table is part of FileBodies and is written only while the file is
 // checked, as ExprTypes is. Type expressions in declarations are resolved

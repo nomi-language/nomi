@@ -18,7 +18,8 @@ var generatedName = regexp.MustCompile(`\b__[A-Za-z0-9_]+`)
 // TestUnknownType_IsTheOneError holds that a type name that names nothing
 // is reported once, where it is written, and that nothing reached from it
 // reports again: a field of that type, a derive over the field, a payload,
-// a distinct type's inner type, a refinement's base, a type argument.
+// a distinct type's inner type, a refinement's base, a type argument, an
+// annotation, and a declaration that holds a type with such a part.
 //
 // Each row was a cascade. `email: Maybe<String>` under `derive FromJson`
 // printed the unknown type a second time at the struct (the derived body's
@@ -26,20 +27,12 @@ var generatedName = regexp.MustCompile(`\b__[A-Za-z0-9_]+`)
 // (the field was dropped from the struct), `the type of '__value_email' is
 // not determined` at line 1432043520 (the derived body's binding, reported
 // after the walk that moves a synthesized position to its declaration),
-// and a missing impl for `Maybe`.
-//
-// missingImpl names the one cascade left: CheckDeriveBounds records what a
-// derive demands of each part before the parts' types are resolved, so the
-// missing-impl check still asks for an impl of the name the part writes.
-// A fix removes the field from the rows it fixes.
+// and a missing impl for `Maybe` (the derive's demand of the part).
 func TestUnknownType_IsTheOneError(t *testing.T) {
 	cases := []struct {
 		name      string
 		src       string
 		line, col int
-		// missingImpl is the interface the program's coherence check still
-		// demands of the unknown name, or "" when it demands none.
-		missingImpl string
 	}{
 		{
 			name: "a field of a misspelled generic type under derive FromJson",
@@ -54,15 +47,15 @@ derive FromJson for Changes
 fn main()
 end
 `,
-			line: 4, col: 12, missingImpl: "FromJson",
+			line: 4, col: 12,
 		},
-		{name: "a field under derive Equatable", src: fieldUnder("Equatable"), line: 2, col: 12, missingImpl: "Equatable"},
-		{name: "a field under derive Hashable", src: fieldUnder("Hashable"), line: 2, col: 12, missingImpl: "Hashable"},
-		{name: "a field under derive Comparable", src: fieldUnder("Comparable"), line: 2, col: 12, missingImpl: "Comparable"},
+		{name: "a field under derive Equatable", src: fieldUnder("Equatable"), line: 2, col: 12},
+		{name: "a field under derive Hashable", src: fieldUnder("Hashable"), line: 2, col: 12},
+		{name: "a field under derive Comparable", src: fieldUnder("Comparable"), line: 2, col: 12},
 		{name: "a field under derive Debug", src: fieldUnder("Debug"), line: 2, col: 12},
-		{name: "a field under derive Display", src: fieldUnder("Display"), line: 2, col: 12, missingImpl: "Display"},
-		{name: "a field under derive ToJson", src: "import std::json.ToJson\n\n" + fieldUnder("ToJson"), line: 4, col: 12, missingImpl: "ToJson"},
-		{name: "a field under derive FromJson", src: "import std::json.FromJson\n\n" + fieldUnder("FromJson"), line: 4, col: 12, missingImpl: "FromJson"},
+		{name: "a field under derive Display", src: fieldUnder("Display"), line: 2, col: 12},
+		{name: "a field under derive ToJson", src: "import std::json.ToJson\n\n" + fieldUnder("ToJson"), line: 4, col: 12},
+		{name: "a field under derive FromJson", src: "import std::json.FromJson\n\n" + fieldUnder("FromJson"), line: 4, col: 12},
 		{
 			name: "a List of an unknown type under derive FromJson",
 			src: `import std::json.FromJson
@@ -76,7 +69,7 @@ derive FromJson for Changes
 fn main()
 end
 `,
-			line: 4, col: 18, missingImpl: "FromJson",
+			line: 4, col: 18,
 		},
 		{
 			name: "an Option of an unknown type under derive FromJson",
@@ -91,7 +84,7 @@ derive FromJson for Changes
 fn main()
 end
 `,
-			line: 4, col: 19, missingImpl: "FromJson",
+			line: 4, col: 19,
 		},
 		{
 			name: "a payload under derive FromJson",
@@ -107,7 +100,7 @@ derive FromJson for Change
 fn main()
 end
 `,
-			line: 4, col: 11, missingImpl: "FromJson",
+			line: 4, col: 11,
 		},
 		{
 			name: "a record variant's field under derive Equatable",
@@ -121,7 +114,7 @@ derive Equatable for Change
 fn main()
 end
 `,
-			line: 2, col: 20, missingImpl: "Equatable",
+			line: 2, col: 20,
 		},
 		{
 			name: "a distinct type's inner type under derive FromJson",
@@ -134,7 +127,7 @@ derive FromJson for Id
 fn main()
 end
 `,
-			line: 3, col: 9, missingImpl: "FromJson",
+			line: 3, col: 9,
 		},
 		{
 			name: "a refinement's base",
@@ -183,6 +176,138 @@ end
 `,
 			line: 6, col: 20,
 		},
+		{
+			name: "a distinct type of an unknown inner type, built and taken apart",
+			src: `type Id Nope
+
+fn f(i: Id) -> Id
+    Id(n) = i
+    _ = n.bar
+    i
+end
+
+fn main()
+    x = Id(5)
+    _ = f(x)
+    _ = 5 |> Id()
+end
+`,
+			line: 1, col: 9,
+		},
+		{
+			name: "a refinement of an unknown base as a field under derive FromJson",
+			src: `import std::json.FromJson
+
+struct S
+    port: Port
+end
+
+refine Port Nope when fn p -> p > 0
+
+derive FromJson for S
+
+fn main()
+    s = S{port: 5}
+    _ = s.port
+end
+`,
+			line: 7, col: 13,
+		},
+		{
+			name: "a struct with a field of an unknown type held by a derived struct",
+			src: `struct Inner
+    v: Nope
+end
+
+struct Outer
+    inner: List<Inner>
+end
+
+derive Equatable for Outer
+
+fn main()
+    o = Outer{inner: [Inner{v: 1}]}
+    _ = o == o
+end
+`,
+			line: 2, col: 8,
+		},
+		{
+			name: "a binding's annotation",
+			src: `fn main()
+    z: Nope = 3
+    _ = z.bar
+end
+`,
+			line: 2, col: 8,
+		},
+		{
+			name: "a once's annotation",
+			src: `once limit: Nope = 3
+
+fn main()
+    _ = limit.bar
+end
+`,
+			line: 1, col: 13,
+		},
+		{
+			name: "a parameter's annotation",
+			src: `fn f(x: Nope) -> Int
+    _ = x.bar
+    1
+end
+
+fn main()
+    _ = f(3)
+end
+`,
+			line: 1, col: 9,
+		},
+		{
+			name: "a lambda parameter's annotation",
+			src: `fn main()
+    g = fn x: Nope -> x.bar
+    _ = g
+end
+`,
+			line: 2, col: 15,
+		},
+		{
+			name: "a field with a default",
+			src: `struct Cfg
+    port: Nope = 80
+end
+
+fn main()
+    c = Cfg{}
+    _ = c.port.bar
+end
+`,
+			line: 2, col: 11,
+		},
+		{
+			name: "an ascription",
+			src: `fn main()
+    z = 3 as Nope
+    _ = z.bar
+end
+`,
+			line: 2, col: 14,
+		},
+		{
+			name: "a destructured parameter's annotation",
+			src: `fn f((a, b): (Int, Nope)) -> Int
+    _ = b.bar
+    a
+end
+
+fn main()
+    _ = f((1, 2))
+end
+`,
+			line: 1, col: 20,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -193,7 +318,7 @@ end
 			errs = append(errs, analysis.FinalizeCoherence(fa)...)
 			lines := strings.Count(tc.src, "\n")
 			var rest []analysis.TypeError
-			found, missing := 0, 0
+			found := 0
 			for _, e := range errs {
 				if e.Line < 1 || e.Line > lines {
 					t.Errorf("a diagnostic reports line %d, outside the source's 1..%d: %v", e.Line, lines, e)
@@ -201,20 +326,14 @@ end
 				if name := generatedName.FindString(e.Message); name != "" {
 					t.Errorf("a diagnostic names %s, which the compiler wrote: %v", name, e)
 				}
-				switch {
-				case e.Code == analysis.UnknownTypeCode && e.Line == tc.line && e.Col == tc.col:
+				if e.Code == analysis.UnknownTypeCode && e.Line == tc.line && e.Col == tc.col {
 					found++
-				case tc.missingImpl != "" && strings.HasPrefix(e.Message, "no impl of `"+tc.missingImpl+"` for `"):
-					missing++
-				default:
-					rest = append(rest, e)
+					continue
 				}
+				rest = append(rest, e)
 			}
 			if found != 1 {
 				t.Errorf("want the unknown type reported once at %d:%d, got it %d times: %v", tc.line, tc.col, found, errs)
-			}
-			if tc.missingImpl != "" && missing != 1 {
-				t.Errorf("want the pinned missing impl of %s once, got it %d times; a fix removes the row's missingImpl: %v", tc.missingImpl, missing, errs)
 			}
 			for _, e := range rest {
 				t.Errorf("a diagnostic beside the unknown type: %v", e)

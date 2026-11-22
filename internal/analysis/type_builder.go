@@ -1536,10 +1536,14 @@ func buildTypeDef(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeDef) []TypeErr
 	dt.TypeParams = typeParamNames(n.TypeParams)
 	dt.TypeParamDefs = typeParamDefsFromMap(n.TypeParams, tp)
 	dt.WrittenAsParts = writtenParts(n.InnerTypeExpr) != nil
+	dt.InnerOfNoType = false
 
 	if n.InnerTypeExpr != nil {
 		resolved, err := ResolveDeclaredType(n.InnerTypeExpr, reg, tp, fa)
 		if err != nil {
+			// An inner type that names nothing is a part of no type: the
+			// type is not zero-sized, and its uses are quiet.
+			dt.InnerOfNoType = true
 			if te, ok := err.(TypeError); ok {
 				return append(errs, te)
 			}
@@ -1549,6 +1553,7 @@ func buildTypeDef(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeDef) []TypeErr
 			// The inner type is left unset, so the type stays a finite
 			// graph for everything that walks it after this error.
 			dt.Inner = nil
+			dt.InnerOfNoType = true
 			errs = append(errs, distinctCycleError(n, path))
 		} else {
 			dt.Inner = resolved
