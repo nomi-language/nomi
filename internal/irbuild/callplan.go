@@ -436,17 +436,17 @@ func (g *gen) operatorUseAt(t ast.Node) (use *analysis.OperatorUse, resolved boo
 
 // recordTypes is the checker's type each type parameter a per-instance
 // record names stands for in the body being built (calleeAt,
-// operatorUseAt): an instance's type argument (genericSubstType_), or in
-// an abstract body, the bound's interface its type parameter is held as
-// (abstractParamType). False outside both.
+// operatorUseAt): an instance's type argument (genericSubstType_), and in
+// an abstract lowering, for a type parameter left open, the interface it
+// is held as (abstractRecordType). False outside an instance.
 func (g *gen) recordTypes() (func(*analysis.TypeParam_) (analysis.Type, bool), bool) {
 	switch {
-	case g.inInstance():
-		return g.genericSubstType_, true
-	case g.dc != nil && g.dc.abstract && g.dict != nil:
-		return g.abstractParamType, true
+	case !g.inInstance():
+		return nil, false
+	case g.dc != nil && g.dc.abstract:
+		return g.abstractRecordType, true
 	}
-	return nil, false
+	return g.genericSubstType_, true
 }
 
 // verifyCalleeAt fails, under substVerify, when a route lowers t, a call

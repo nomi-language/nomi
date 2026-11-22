@@ -20,9 +20,10 @@ import (
 // `impl FromJson for List<T>`. The impl follows from the concrete type
 // argument: a call or a function value lowers an instance of the function at
 // that argument (irMonoTemplate, irfuncbody.go). The body under the seam's
-// own signature runs nowhere: it is the abstract body only the effect walk
-// reads (abstract.go), where such a call has no receiver to dispatch on and
-// is a call through the bound (boundcall.go).
+// own signature is lowered nowhere. What it does for every type is its
+// abstract body's, an instance at its own type parameter (abstract.go),
+// where such a call has no receiver to dispatch on and is a call through
+// the bound (boundcall.go).
 //
 // # A bounded type parameter is an existential over its bound
 //

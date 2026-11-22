@@ -1416,15 +1416,19 @@
 // and `T.format(x)` calls that type's implementation directly. A bounded
 // generic function's declaration lowers no body a program runs
 // (`funcDecl`): every call, function value and other file's call names an
-// instance. Its abstract body, the declaration's body under the seam's
-// signature with the type parameter an existential over its bound, is
+// instance. What a generic function does for every type is its abstract
+// body's: one more instance, at its own type parameters, each held as its
+// bounds' interface (an existential over Debug for one with no bound),
 // lowered only for the effect walk, on first use and into modules no
 // program links (abstract.go, Result.Abstract). There a per-instance
-// record is read as the checker answers it at the bound's interface, so a
-// call with one receiver is a dispatch on it and a rendering the erased
-// one, and a call of a function no one value of the type parameter selects
-// an implementation of (`T.from_sql(v)`) is a call through the bound,
-// ir.NewBoundCall (boundcall.go).
+// record over a type parameter left open is read as the checker answers
+// it at that interface, so a call with one receiver is a dispatch on it
+// and a rendering the erased one, and a call of a function no one value of
+// the type parameter selects an implementation of (`T.from_sql(v)`) is a
+// call through the bound, ir.NewBoundCall (boundcall.go). An instance an
+// abstract body asks for at its type parameters keeps them open, so
+// another generic function it calls, and an impl its record resolves at
+// `Maybe<T>`, is read the same way.
 //
 // An instance is built at the type arguments the checker instantiated the
 // call at, and nothing here solves them. `calleeTypeArgs` reads them off

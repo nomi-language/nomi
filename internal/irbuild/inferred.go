@@ -179,6 +179,12 @@ func (g *gen) project(t analysis.Type) kind {
 		if g == nil {
 			return kindInvalid
 		}
+		// A type parameter an abstract body leaves open is held as its
+		// bounds (abstract.go), told by its identity, which no frame's
+		// name can shadow.
+		if open, isOpen := g.dc.openType(ty); isOpen {
+			return g.abstractHeldKind(open)
+		}
 		if k, bound := g.genericSubstKind(ty.Name_); bound {
 			return k
 		}

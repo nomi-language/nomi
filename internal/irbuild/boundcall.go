@@ -7,14 +7,15 @@ import (
 
 // Calls through a type parameter's bound, in an abstract body.
 //
-// An abstract body (abstract.go) holds its type parameter as an existential
-// over its bound, so a value of the type parameter is lowered as a value of
-// the bound's interface is. What the checker records about a use of the
-// type parameter's operations is per instance (analysis.OperatorPerInstance,
-// a CalleeInterface record for `T`): each instance resolves it at its own
-// types (calleeAt, operatorUseAt). An abstract body resolves it at the type
-// its type parameter is held as, the bound's interface (abstractParamType,
-// recordTypes), so one rule answers:
+// An abstract body (abstract.go) holds each type parameter it leaves open
+// as its bounds' interface, so a value of the type parameter is lowered as
+// a value of that interface is. What the checker records about a use of
+// the type parameter's operations is per instance
+// (analysis.OperatorPerInstance, a CalleeInterface record for `T`): each
+// instance resolves it at its own types (calleeAt, operatorUseAt). An
+// abstract body, and an instance it asks for at its type parameters,
+// resolves it at the type an open type parameter is held as
+// (abstractRecordType, recordTypes), so one rule answers:
 //
 //   - where the checker answers the use at an interface value of the bound,
 //     the use takes that answer's form, as it would over an interface value:
@@ -41,37 +42,9 @@ import (
 // only Comparable's `compare`, and so `<`, has no form here, and an
 // abstract body that orders values of its type parameter declines.
 
-// boundParam reports whether ty, the type a per-instance record is for, is
-// a type parameter of the abstract body being lowered: one the seam
-// installed (g.dict) and no instance's frame binds, while the lowering
-// builds abstract bodies.
-func (g *gen) boundParam(ty analysis.Type) bool {
-	p, ok := analysis.ResolveTypeVar(ty).(*analysis.TypeParam_)
-	if !ok || g.dc == nil || !g.dc.abstract || g.dict.at(p.Name_) == nil {
-		return false
-	}
-	_, bound := g.genericSubstKind(p.Name_)
-	return !bound
-}
-
-// abstractParamType is the checker's type of the interface p, a type
-// parameter of the abstract body being lowered (boundParam), is held as:
-// its one bound, or the conjunction of its bounds. A per-instance record
-// over p reads as the checker answers it at that type (recordTypes), as an
-// instance's reads at its type argument.
-func (g *gen) abstractParamType(p *analysis.TypeParam_) (analysis.Type, bool) {
-	if !g.boundParam(p) || len(p.Bounds) == 0 {
-		return nil, false
-	}
-	if len(p.Bounds) == 1 {
-		return p.Bounds[0], true
-	}
-	return analysis.NewConjunction(p.Bounds), true
-}
-
 // boundCallPlan plans t, a call the checker records as an interface's
-// function through a type parameter of the abstract body being lowered
-// (boundParam), as a call through the bound: the function the record names,
+// function through a type parameter of an abstract body left open
+// (openParam), as a call through the bound: the function the record names,
 // for some type, with t's operands as written. Nil for any other call, for
 // one whose function takes one receiver, which is dispatched on it
 // (dispatchedCallPlan, whose route this is), for one that leaves a
@@ -81,7 +54,10 @@ func (g *gen) abstractParamType(p *analysis.TypeParam_) (analysis.Type, bool) {
 // names the type parameter, and not the record at the bound (calleeAt).
 func (bl *irScalarBuilder) boundCallPlan(t *ast.Call, args irQualArgs) *irQualPlan {
 	c := bl.g.calleeOf(t)
-	if c.Kind != analysis.CalleeInterface || !args.ok || !bl.g.boundParam(c.For) {
+	if c.Kind != analysis.CalleeInterface || !args.ok {
+		return nil
+	}
+	if _, open := bl.g.openParam(c.For); !open {
 		return nil
 	}
 	d := bl.g.ifaceOfQualifier(c.Owner)
@@ -94,6 +70,14 @@ func (bl *irScalarBuilder) boundCallPlan(t *ast.Call, args irQualArgs) *irQualPl
 	}
 	sym := bl.g.irIfaceMethodSym(d, m)
 	result, recorded := bl.g.recordedKind(t)
+	if !recorded {
+		// A call the builder made for one the source writes (a pipe's
+		// stage, a lambda's body copied for a capture) has the checker's
+		// instantiated signature of its callee, at the callee's name.
+		result = bl.g.checkedKind(t)
+		// kindInvalid: sentinel — checkedKind's nothing-recorded answer.
+		recorded = result != kindInvalid
+	}
 	if sym == nil || !recorded || !irCallableValueKind(result) && result != kindUnit {
 		return nil
 	}

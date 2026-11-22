@@ -115,8 +115,11 @@ type declineCensus struct {
 	lastDeclined string
 	// abstract is set while the lowering builds its abstract bodies
 	// (abstract.go): each module a gen opens meanwhile is a module of
-	// abstract bodies (ir.Module.SetAbstract), which no program links.
+	// abstract bodies (ir.Module.SetAbstract), which no program links. open
+	// is the type parameters those bodies leave open, which project answers
+	// by their identity (openType).
 	abstract bool
+	open     map[*analysis.TypeParam_]bool
 }
 
 // newDeclineCensus is a lowering's census, observed by hooks.
