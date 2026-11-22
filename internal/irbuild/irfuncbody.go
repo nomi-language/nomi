@@ -587,7 +587,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 			// function as a value (ownerfuncref.go).
 			return bl.ownerFuncRef(t)
 		}
-		if _, dotted := bl.dottedTypeQualifier(t.Object); dotted {
+		if bl.dottedTypeName(t.Object) {
 			// `Probe.Reading.Steady`: a variant of a namespaced enum, or of
 			// one named through a whole-file import.
 			if dst, k, mobile, ok := bl.variantBare(t); ok {
@@ -599,7 +599,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		}
 		if bl.moduleQualifiedIfaceOwner(t.Object) {
 			// `other.Shape.area`: another file's interface function as a
-			// value. dottedTypeQualifier answers for types only; the body
+			// value. dottedTypeName answers for types only; the body
 			// is the qualified call, which resolves as the written one does.
 			return bl.ownerFuncRef(t)
 		}
@@ -622,8 +622,8 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		if owner, isIdent := ast.QualifierIdent(t.Object); isIdent {
 			// `fakes.Quiet`: a marker named through its file's qualifier.
 			// A locally bound name is a value, never a qualifier
-			// (dottedTypeQualifier declines it).
-			if _, dotted := bl.dottedTypeQualifier(t); dotted {
+			// (dottedTypeName declines it).
+			if bl.dottedTypeName(t) {
 				if dst, k, mobile, ok := bl.markerValue(t); ok {
 					return dst, k, mobile, true
 				}
@@ -1245,7 +1245,6 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			}
 		}
 		if id := target.Std; !id.IsZero() && id.Owner == "" && !isProgramStd(stdShortModule(id.Module)) {
-			module, name := stdShortModule(id.Module), id.Name
 			// `import std::io.read_line` then `read_line()`: the call
 			// `io.read_line()` plans, under any alias the import gave it.
 			lower := func() (ir.Temp, kind, bool, bool) {
@@ -1253,7 +1252,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 					bl.qualBare = bl.checkedBareOperands(t)
 				}
 				args := bl.irQualLowerArgs(t)
-				if p := bl.stdFilePlan(t, args, module, name); p != nil {
+				if p := bl.stdFilePlan(t, args); p != nil {
 					return bl.qualEmit(t, args, p)
 				}
 				return no()

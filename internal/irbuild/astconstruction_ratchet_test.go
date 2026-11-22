@@ -35,7 +35,7 @@ var (
 		"ExprStmt":           3,
 		"FieldAccess":        18,
 		"FuncDef":            9,
-		"Ident":              26,
+		"Ident":              25,
 		"If":                 2,
 		"IntLit":             1,
 		"Lambda":             5,

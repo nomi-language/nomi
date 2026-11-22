@@ -81,10 +81,9 @@ type typeOwner struct {
 	nomi    string
 	decl    ast.Node
 	// isIface marks an `interface` declaration and not a type. Both live in
-	// one registry because both are found by the node that declares them. The
-	// two are handed out through separate accessors (foreignOwner,
-	// foreignIfaceOwner) so a type lookup can never come back holding an
-	// interface.
+	// one registry because both are found by the node that declares them.
+	// Each lookup checks it (siblingOwner, siblingIfaceOwner), so a type
+	// lookup never comes back holding an interface.
 	isIface bool
 	// instSrc is the OWNER's monomorphized instance def when this record
 	// stands for `Holder<Int>` rather than for the declaration `Holder`. It
@@ -299,32 +298,6 @@ func resolvedScopeSymbol(scope *analysis.Scope, name string) *analysis.Symbol {
 	return nil
 }
 
-// foreignOwner resolves a TYPE name this file does not declare to the user file
-// that does, or nil when nothing in the program declares it (a stdlib type, an
-// interface, or no type at all).
-func (g *gen) foreignOwner(name string) *typeOwner {
-	o := g.foreignDecl(name)
-	if o == nil || o.isIface {
-		return nil
-	}
-	return o
-}
-
-// foreignIfaceOwner is foreignOwner for an `interface` declaration.
-//
-// A separate accessor and not one that answers for both, because every
-// caller of foreignOwner goes on to build a type mirror (a layout, variant
-// tags) and an interface has none of those. A single accessor would make
-// `foreignType("Logger")` answer with an owner and report the interface as
-// `unlowered type`, which is a mis-named refusal.
-func (g *gen) foreignIfaceOwner(name string) *typeOwner {
-	o := g.foreignDecl(name)
-	if o == nil || !o.isIface {
-		return nil
-	}
-	return o
-}
-
 // foreignDecl resolves a name to the sibling-file declaration it names, type or
 // interface alike.
 func (g *gen) foreignDecl(name string) *typeOwner {
@@ -351,37 +324,14 @@ func (g *gen) ownerOfSymbol(sym *analysis.Symbol) *typeOwner {
 	return o
 }
 
-// foreignType resolves a type name to a MIRROR of another file's declaration,
-// reporting whether the name named one at all.
-//
-// The mirror is registered in g.types under the name it was reached by, so
-// typeOf, the IR builder's construction and variant resolution and the `case`
-// machinery all reach it through the one map a type name is ever looked up in
-// (gen.types' comment). Nothing downstream distinguishes a mirror from a local
-// declaration except the two places that must: a field default is not lowered
-// here (foreignfielddefault.go), and a mirror gets no runtime identity of its
-// own (hasTID answers from the owner's table).
-func (g *gen) foreignType(name string) (*typeDef, bool) {
-	o := g.foreignOwner(name)
-	if o == nil {
-		return nil, false
-	}
-	d := g.mirrorOf(o)
-	g.types[name] = d
-	return d, true
-}
-
 // mirrorOf is this gen's mirror of one owner's declaration, built once per
 // declaration node and cached on it.
 //
-// Split out of foreignType because a mirror is reachable by two different
-// questions and only one of them has a name to ask with. foreignType asks
-// what this file's imports bind `Widget` to. project() asks what the analyzer
-// solved, at origin O, for positions where the program never writes the name
-// at all, so there is no import to resolve through. Both must reach the same
-// *typeDef, because that pointer is the type's identity here and two mirrors
-// of one declaration would be two unequal kinds for one type. See
-// siblingOwner.
+// Every question that reaches a declaration of another file (what the
+// analyzer solved at origin O, the declaration a reference resolved to)
+// reaches the same *typeDef here, because that pointer is the type's
+// identity and two mirrors of one declaration would be two unequal kinds
+// for one type. See siblingOwner.
 //
 // # A mirror does not ask whether the declaration is `pub`
 //
@@ -444,36 +394,10 @@ func (g *gen) siblingOwner(origin, name string) *typeOwner {
 	o := g.siblingDecl(origin, name)
 	if o == nil || o.isIface {
 		// isIface: a type lookup must never come back holding an
-		// interface, which is the invariant foreignOwner keeps for the
-		// by-name path.
+		// interface.
 		return nil
 	}
 	return o
-}
-
-// userTypeNamed reports that a type NAME, in a user unit, resolves to a type a
-// user file declares: this file's own declaration, one in an enclosing block,
-// or another file's reached through an import. Nominal identity is (declaring
-// file, name), so a user `Task` is not std/tasks' `Task`, and an arm that
-// recognises a stdlib type by its spelling (`Task.spawn`, `Sender.send`) must
-// not claim a call on it. A stdlib module's own unit declares no user type.
-func (g *gen) userTypeNamed(name string) bool {
-	if g.stdModule != "" {
-		return false
-	}
-	if _, isBlockLocal := g.blockLocalNamed(name); isBlockLocal {
-		return true
-	}
-	if d, isImported := g.blockImportedNamed(name); isImported {
-		// A block import of a std type names no user type, though this
-		// file may declare one of the same name.
-		return d.foreign != ""
-	}
-	if _, local := g.types[name]; local {
-		return true
-	}
-	_, isForeign := g.foreignType(name)
-	return isForeign
 }
 
 // blockedMirror is a mirror that names the other file's type and refuses every
@@ -760,17 +684,13 @@ func (g *gen) importKind(k kind) (kind, bool) {
 // preludeInstance every other site goes through. See prelude.go.
 func (g *gen) importNamed(src *typeDef) (kind, bool) {
 	if src.preludeOf != nil {
-		g.loadPreludes()
-		a := g.preludeByName[src.preludeOf.spec.nomi]
-		if a == nil {
-			// The OWNER established the identity — this def carries the spec
-			// it was built from — so what is missing is only the shape
-			// validation an anchor also carries, and std's own declaration
-			// supplies that without a scope. See preludeorigin.go.
-			var anchored bool
-			if a, anchored = preludeSpecAnchor(src.preludeOf.spec); !anchored {
-				panic("irbuild: importNamed: std's own declaration does not anchor the prelude enum " + src.nomi)
-			}
+		// The OWNER established the identity — this def carries the spec it
+		// was built from — so what is left is the shape validation an anchor
+		// carries, which std's own declaration supplies without a scope. See
+		// preludeorigin.go.
+		a, anchored := preludeSpecAnchor(src.preludeOf.spec)
+		if !anchored {
+			panic("irbuild: importNamed: std's own declaration does not anchor the prelude enum " + src.nomi)
 		}
 		args := make([]kind, 0, len(src.preludeArgs))
 		for _, arg := range src.preludeArgs {

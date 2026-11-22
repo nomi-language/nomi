@@ -75,7 +75,6 @@ func (x *stdlibIndex) filtered(keep func(module string) bool) *stdlibIndex {
 	out := &stdlibIndex{
 		byID:        map[analysis.StdFunc]*stdFunc{},
 		byType:      map[string][]*stdFunc{},
-		byFile:      map[string]*stdFunc{},
 		byIface:     map[analysis.StdFunc]map[kind][]*stdFunc{},
 		unlowered:   map[string]map[string]string{},
 		irModules:   map[string]*ir.Module{},
@@ -102,11 +101,6 @@ func (x *stdlibIndex) filtered(keep func(module string) bool) *stdlibIndex {
 	for key, fs := range x.byType {
 		if kept := keepFuncs(fs); len(kept) > 0 {
 			out.byType[key] = kept
-		}
-	}
-	for key, f := range x.byFile {
-		if keep(f.module) {
-			out.byFile[key] = f
 		}
 	}
 	for key, byRecv := range x.byIface {

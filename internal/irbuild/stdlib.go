@@ -732,11 +732,6 @@ type stdlibIndex struct {
 	// parameter-kind signature, which is exactly the information a call site
 	// supplies. See addOverload and stdPick.
 	byType map[string][]*stdFunc
-	// byFile keys "timer.sleep" — a `pub` TOP-LEVEL function under
-	// "<module>.<name>", which is how a file-qualified call through a stdlib
-	// file's API object spells it. Free functions only: that is all a file API
-	// object reaches in Nomi.
-	byFile map[string]*stdFunc
 	// byIface keys an interface's function by its identity (the interface
 	// as Owner, analysis.StdType.Func: `std/debug`'s `Debug.inspect`) and
 	// then the RECEIVER kind, from the checker's record of the interface
@@ -937,7 +932,6 @@ func newStdlibIndex(names []string) *stdlibIndex {
 	idx := &stdlibIndex{
 		byID:        map[analysis.StdFunc]*stdFunc{},
 		byType:      map[string][]*stdFunc{},
-		byFile:      map[string]*stdFunc{},
 		byIface:     map[analysis.StdFunc]map[kind][]*stdFunc{},
 		irModules:   map[string]*ir.Module{},
 		unlowered:   map[string]map[string]string{},
@@ -1526,27 +1520,6 @@ func (x *stdlibIndex) add(f *stdFunc) {
 		// and an index files each declaration once.
 		x.byID[f.id] = f
 	}
-	if f.recv == "" && x.byFile != nil {
-		// A top-level function, `pub` or not. No ambiguity is possible: two
-		// declarations of one name in one file is a front-end error, and the
-		// key carries the module.
-		//
-		// There is no `pub` gate here, because it would be a visibility check
-		// in the wrong layer. `byFile` is the IMPLICIT FILE ALIAS — how a stdlib module
-		// names its OWN free functions — and a module names its private ones
-		// that way most of all. Whether a caller outside the module may spell
-		// `calendar.date_parse_raw` is the front end's decision and it has
-		// already been made before any of this runs; the key carries the
-		// module, so a private entry is unreachable from anywhere the checker
-		// would not have rejected first.
-		//
-		// A gate would make every module-private extern unreachable however
-		// carefully it was bound: std/random's `between_state`, `unit_float_state`
-		// and `os_state`, and std/calendar's boundary, where the public API is
-		// Nomi bodies over private externs because a generated adapter
-		// cannot cross a `Result<_, Error>` or a `Duration`.
-		x.byFile[f.key] = f
-	}
 	if f.recv != "" {
 		key := f.recv + "." + f.name
 		x.byType[key] = addOverload(x.byType[key], f, "ambiguous stdlib method")
@@ -1726,15 +1699,6 @@ func stdPick(fs []*stdFunc, args []kind) *stdFunc {
 	return match
 }
 
-// stdSole is the declaration a spelling names when it names exactly one, for the
-// two callers that have no argument kinds to select with.
-func stdSole(fs []*stdFunc) *stdFunc {
-	if len(fs) == 1 {
-		return fs[0]
-	}
-	return nil
-}
-
 // underlay adds every entry `earlier` holds that this index, a std
 // module's own (bindStdSiblings), does not, leaving this index's own
 // entries untouched.
@@ -1746,8 +1710,7 @@ func stdSole(fs []*stdFunc) *stdFunc {
 // `Error`'s, never std/locale's, and a cross-module spelling that collided
 // with a local one loses silently rather than poison the local entry's
 // refusal reason. A call whose record names the other module's function
-// finds it in byID, whose keys carry the module, so nothing hides there,
-// and byFile's keys carry the module too.
+// finds it in byID, whose keys carry the module, so nothing hides there.
 func (x *stdlibIndex) underlay(earlier *stdlibIndex) {
 	if earlier == nil {
 		return
@@ -1788,16 +1751,6 @@ func (x *stdlibIndex) underlay(earlier *stdlibIndex) {
 		for recv, fs := range byRecv {
 			if len(mine[recv]) == 0 {
 				mine[recv] = fs
-			}
-		}
-	}
-	// An earlier module's top-level functions, so a later module's body may
-	// call `hex.encode(digest)`. Keys carry the module, so none collides
-	// with this module's own.
-	if x.byFile != nil {
-		for key, f := range earlier.byFile {
-			if _, mine := x.byFile[key]; !mine {
-				x.byFile[key] = f
 			}
 		}
 	}
@@ -2593,16 +2546,8 @@ func (g *gen) bindStdSiblingViews(module, pkg string, cands []*stdCandidate, set
 	prevDecls, prevStd := g.stdSiblingDecls, g.std
 	views := make(map[*stdCandidate]*stdFunc, len(cands))
 	local := &stdlibIndex{
-		byID:   map[analysis.StdFunc]*stdFunc{},
-		byType: map[string][]*stdFunc{},
-		// THE FILE-QUALIFIED ROUTE. `stdlibIndex.add` files a `pub` free
-		// function under "<module>.<name>" only when `byFile != nil`; without
-		// the map a module's own `pub host fn`s would not be filed and a
-		// file-qualified call to one could only decline.
-		// `compiler.check(...)` inside std/compiler and
-		// `timer.sleep(...)` inside std/timer need it: the implicit file alias
-		// is how a stdlib module names its own free functions.
-		byFile:    map[string]*stdFunc{},
+		byID:      map[analysis.StdFunc]*stdFunc{},
+		byType:    map[string][]*stdFunc{},
 		byIface:   map[analysis.StdFunc]map[kind][]*stdFunc{},
 		modulePkg: map[string]string{module: pkg},
 	}

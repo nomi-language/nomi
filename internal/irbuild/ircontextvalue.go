@@ -136,7 +136,7 @@ func (bl *irScalarBuilder) witnessTypeKind(at ast.Node) (kind, bool) {
 		if id, isIdent := root.(*ast.Ident); !isIdent || bl.namesLocal(id) {
 			return kindInvalid, false
 		}
-		if _, ok := bl.dottedTypeQualifier(t); !ok {
+		if !bl.dottedTypeName(t) {
 			return kindInvalid, false
 		}
 	default:

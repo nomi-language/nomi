@@ -692,7 +692,7 @@ func (bl *irScalarBuilder) typeQualRoutes(t *ast.Call, method string) (ir.Temp, 
 		}
 		prevCall, prevArgs := bl.stdInstPreCall, bl.stdInstPreArgs
 		bl.stdInstPreCall, bl.stdInstPreArgs = t, args
-		v, rk, mobile, ok, handled := bl.stdInstCallAt(t, bl.g.stdGenericTemplate(routeKey.Owner.Name, method), self, selfType)
+		v, rk, mobile, ok, handled := bl.stdInstCallAt(t, bl.g.stdInsts.stdTemplateOf(bl.g.calleeAt(t).Std), self, selfType)
 		bl.stdInstPreCall, bl.stdInstPreArgs = prevCall, prevArgs
 		if handled {
 			return v, rk, mobile, ok
@@ -923,22 +923,13 @@ func (bl *irScalarBuilder) siblingSitePlan(t *ast.Call, args irQualArgs, site *i
 	return p
 }
 
-// siblingImplSite is the one indexed impl function another file declares for
-// its type d under `method`, narrowed to the impls of the interface whose
-// key is iface (ifaceKey) when iface is not empty, or nil when there is
-// none or more than one.
-func (g *gen) siblingImplSite(d *typeDef, method, iface string) *implMemberSite {
-	if d == nil {
-		return nil
-	}
-	return g.siblingImplSiteBy(d.decl, method, iface, nil)
-}
-
-// siblingImplSiteBy is siblingImplSite for the receiver declared by recv,
-// where several sites of one interface are its impls at several type
-// arguments, and pick, when not nil, chooses the call's (instimpl.go). The
-// sites are keyed by the receiver's declaration, so every spelling of the
-// receiver (`Box`, `lib.Box`) finds the same ones.
+// siblingImplSiteBy is the impl site of method, of the interface whose key
+// is iface (any interface when iface is empty), that another file writes
+// for the receiver declared by recv. Several sites of one interface are
+// its impls at several type arguments, and pick, when not nil, chooses the
+// call's (instimpl.go); several sites otherwise decline rather than let
+// ordering decide. The sites are keyed by the receiver's declaration, so
+// every spelling of the receiver (`Box`, `lib.Box`) finds the same ones.
 func (g *gen) siblingImplSiteBy(recv ast.Node, method, iface string, pick func([]implMemberSite) *implMemberSite) *implMemberSite {
 	if g.files == nil || g.fileUnit < 0 || g.reg == nil || recv == nil {
 		return nil
@@ -1068,27 +1059,25 @@ func (bl *irScalarBuilder) qualFilePlan(t *ast.Call, args irQualArgs, ownerID *a
 	// Stdlib file APIs have separate generic, testing and host-call routes.
 	// They are outside the concrete type-qualified method path, except the
 	// hosts with VM adapters (RtFuncs rows, with or without the frame).
-	std, isStd := bl.g.stdFileQualifier(ownerID)
+	_, isStd := bl.g.stdFileQualifier(ownerID)
 	if !isStd {
-		std, isStd = bl.stdOwnFileQualifier(ownerID)
+		_, isStd = bl.stdOwnFileQualifier(ownerID)
 	}
 	if !isStd {
 		return bl.ownSiblingPlan(t, args, ownerID)
 	}
-	return bl.stdFilePlan(t, args, std, method)
+	return bl.stdFilePlan(t, args)
 }
 
-// stdFilePlan plans a call to std file std's top-level function method,
-// written `io.read_line()` or bare after `import std::io.read_line`.
-func (bl *irScalarBuilder) stdFilePlan(t *ast.Call, args irQualArgs, std, method string) *irQualPlan {
-	if bl.g.std == nil {
-		return nil
-	}
+// stdFilePlan plans a call to a std file's top-level function, written
+// `io.read_line()` or bare after `import std::io.read_line`: the function
+// the call's record names.
+func (bl *irScalarBuilder) stdFilePlan(t *ast.Call, args irQualArgs) *irQualPlan {
 	// A host function by whichever row answers it (an rt function, with or
 	// without the frame, a Go-backed adapter, a std/compiler crossing), or a
 	// Nomi body (`json.shape_error_root`): the std module's cached function,
 	// as derive synthesis calls it.
-	return bl.stdFuncPlan(t, args, bl.g.std.byFile[std+"."+method])
+	return bl.stdFuncPlan(t, args, bl.g.stdFuncByID(bl.g.calleeAt(t).Std))
 }
 
 // irFrameHost admits an RtFuncs row that takes the caller's frame: the VM's
@@ -1517,40 +1506,6 @@ func (bl *irScalarBuilder) qualCalleeIsValue(t *ast.Call, fa *ast.FieldAccess) b
 		return false
 	}
 	return true
-}
-
-// qualDottedOwner resolves a 3-segment qualifier's owner. A namespaced type
-// name (`Json.DecodeError`, `shapes.Colour`) answers its whole spelling, which
-// the type-qualified route resolves like any other owner, and so does an
-// interface a program module or a std module lowered with the program
-// declares (`shapes.Shape`, `storage.Store`). A stdlib file
-// qualifier followed by a type (`random.Seed`) answers the bare type name and
-// the module, because stdlib types are indexed by bare name and a local type
-// of the same name must not capture the call.
-func (bl *irScalarBuilder) qualDottedOwner(n ast.Node) (owner, stdModule string, ok bool) {
-	inner, isFA := n.(*ast.FieldAccess)
-	if !isFA || inner.Field == nil {
-		return "", "", false
-	}
-	if name, dotted := bl.dottedTypeQualifier(n); dotted {
-		return name, "", true
-	}
-	mod, isIdent := ast.QualifierIdent(inner.Object)
-	if !isIdent || bl.namesLocal(mod) {
-		return "", "", false
-	}
-	if _, isIface := bl.g.moduleQualifiedIfaceNamed(mod.Name, inner.Field.Name); isIface {
-		// `shapes.Shape.area(s)`, `storage.Store.exists(s, "x")`: an
-		// interface a program module or a std module lowered with the
-		// program declares, which the type-qualified route dispatches as
-		// it does the bare imported name.
-		return mod.Name + "." + inner.Field.Name, "", true
-	}
-	std, isStd := bl.g.stdFileQualifier(mod)
-	if !isStd {
-		return "", "", false
-	}
-	return inner.Field.Name, std, true
 }
 
 // stdOwnerFuncRef reports whether t, a dotted name used as a value

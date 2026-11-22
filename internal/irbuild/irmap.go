@@ -395,7 +395,7 @@ func (bl *irScalarBuilder) mapCallPlan(t *ast.Call, args irQualArgs, method stri
 		args.temps[2], args.kinds[2] = v, got
 	}
 	if method == "get" {
-		if _, anchored := bl.g.preludeNamed("Maybe"); !anchored {
+		if _, anchored := preludeSpecAnchor(preludeSpecNamed("Maybe")); !anchored {
 			return nil
 		}
 	}

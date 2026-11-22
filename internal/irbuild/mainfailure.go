@@ -52,7 +52,7 @@ func (g *gen) irBuildMainFailure() {
 		return
 	}
 	result := g.typeOf(main.ReturnTypeExpr)
-	anchor, _ := g.preludeNamed("Result")
+	anchor, _ := preludeSpecAnchor(preludeSpecNamed("Result"))
 	if anchor == nil || result.tag != tagNamed || result.def == nil || result.def.preludeOf == nil ||
 		result.def.preludeOf.spec != anchor.spec || len(result.def.preludeArgs) != 2 {
 		return

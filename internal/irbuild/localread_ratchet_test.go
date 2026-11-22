@@ -56,12 +56,17 @@ end
 // by its spelling: calls of moduleScopeOf (the file a name binds in a
 // file's module scope) and of moduleScope (the same, a block's imports
 // first). What a written name names is the checker's reference at it
-// (identRef), and a local is read by its key (readKey); the value-name
-// site left is the fallback for a qualifier the builder writes
-// (scopeOfRef), and the rest resolve a type's qualifier written as a
-// string (`json.Json` in a type, a dotted name). The count only goes
-// down.
-const maxSpellingResolutions = 8
+// (identRef), and a local is read by its key (readKey). The two left
+// resolve a dotted type name in a type declaration that has no reference
+// at it (typeRefOwner, through moduleScope): a std module lowered with the
+// program, read from std's stored interfaces. The count only goes down.
+const maxSpellingResolutions = 2
+
+// builderSpellings are the functions whose spelling resolution resolves a
+// name the builder writes, never one the program does, with why.
+var builderSpellings = map[string]string{
+	"scopeOfRef": "a qualifier with no reference, which only an identifier the builder writes is (madeIdent)",
+}
 
 // TestSpellingResolutionsOnlyGoDown counts the places that resolve a name
 // by its spelling and fails when the count rises, or falls without its
@@ -74,6 +79,7 @@ func TestSpellingResolutionsOnlyGoDown(t *testing.T) {
 	resolvers := map[string]bool{"moduleScopeOf": true, "moduleScope": true}
 	fset := token.NewFileSet()
 	var sites []string
+	builderSites := map[string]int{}
 	for _, e := range entries {
 		name := e.Name()
 		if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
@@ -83,7 +89,11 @@ func TestSpellingResolutionsOnlyGoDown(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		fn := ""
 		ast.Inspect(file, func(n ast.Node) bool {
+			if fd, isFunc := n.(*ast.FuncDecl); isFunc {
+				fn = fd.Name.Name
+			}
 			call, isCall := n.(*ast.CallExpr)
 			if !isCall {
 				return true
@@ -95,11 +105,18 @@ func TestSpellingResolutionsOnlyGoDown(t *testing.T) {
 			case *ast.SelectorExpr:
 				callee = f.Sel.Name
 			}
-			if resolvers[callee] {
+			if _, builder := builderSpellings[fn]; resolvers[callee] && builder {
+				builderSites[fn]++
+			} else if resolvers[callee] {
 				sites = append(sites, fmt.Sprintf("%s: %s", fset.Position(call.Pos()), callee))
 			}
 			return true
 		})
+	}
+	for fn, why := range builderSpellings {
+		if builderSites[fn] != 1 {
+			t.Errorf("%s resolves %d names by their spelling and builderSpellings lists one (%s)", fn, builderSites[fn], why)
+		}
 	}
 	switch {
 	case len(sites) > maxSpellingResolutions:

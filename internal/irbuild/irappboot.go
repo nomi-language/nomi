@@ -349,7 +349,7 @@ func (g *gen) irBootRetain(fd *ast.FuncDef) {
 // irBootResultParts splits a boot's declared result, `Result<App, E>`, into
 // the application kind and the error kind. ok is false for any other kind.
 func (g *gen) irBootResultParts(result kind) (app, errK kind, ok bool) {
-	anchor, _ := g.preludeNamed("Result")
+	anchor, _ := preludeSpecAnchor(preludeSpecNamed("Result"))
 	if anchor == nil || result.tag != tagNamed || result.def == nil || result.def.preludeOf == nil ||
 		result.def.preludeOf.spec != anchor.spec || len(result.def.preludeArgs) != 2 {
 		return kindInvalid, kindInvalid, false

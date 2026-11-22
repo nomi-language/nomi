@@ -245,20 +245,24 @@ func (g *gen) emitStdOnce(o *stdOnce) {
 	}
 }
 
-// stdOnceValue reads a stdlib `once` whose initializer the declaring module
-// retained as an IR lazy cell.
+// stdOnceValue reads a stdlib `once` an owner declares (`Locale.root`),
+// whose initializer the declaring module retained as an IR lazy cell: the
+// one the checker resolved the name to (stdOnceOf).
 func (bl *irScalarBuilder) stdOnceValue(t *ast.FieldAccess) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	g := bl.g
-	owner, ok := t.Object.(*ast.TypeIdent)
-	if !ok || t.Field == nil {
+	if _, ok := t.Object.(*ast.TypeIdent); !ok || t.Field == nil {
 		return no()
 	}
-	key := owner.Name + "." + t.Field.Name
-	o := g.stdOnces[key]
-	if o == nil && g.std != nil {
-		o = g.std.byOnce[key]
+	sym := g.checkedRef(t.Field.Line, t.Field.Col)
+	if sym == nil || sym.Kind != analysis.SymbolOnce {
+		return no()
 	}
+	ob, isOnce := sym.Node.(*ast.OnceBinding)
+	if !isOnce {
+		return no()
+	}
+	o := g.stdOnceOf(ob)
 	if o == nil || !o.settled || o.irCell == nil || !irOnceKind(o.k) {
 		return no()
 	}
@@ -266,6 +270,24 @@ func (bl *irScalarBuilder) stdOnceValue(t *ast.FieldAccess) (ir.Temp, kind, bool
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: o.k})
 	return n.Dst(), o.k, false, true
+}
+
+// stdOnceOf is the std `once` ob declares: this std gen's own, or one the
+// std index holds; nil for none.
+func (g *gen) stdOnceOf(ob *ast.OnceBinding) *stdOnce {
+	for _, c := range g.stdOnces {
+		if c.decl == ob {
+			return c
+		}
+	}
+	if g.std != nil {
+		for _, c := range g.std.byOnce {
+			if c.decl == ob {
+				return c
+			}
+		}
+	}
+	return nil
 }
 
 // stdFileOnceValue reads a file-level stdlib `once` (`io.stdout`, or bare
@@ -290,19 +312,7 @@ func (bl *irScalarBuilder) stdFileOnceValue(at ast.Node, line, col int) (ir.Temp
 	if !isOnce {
 		return no()
 	}
-	var o *stdOnce
-	for _, c := range g.stdOnces {
-		if c.decl == ob {
-			o = c
-		}
-	}
-	if o == nil && g.std != nil {
-		for _, c := range g.std.byOnce {
-			if c.decl == ob {
-				o = c
-			}
-		}
-	}
+	o := g.stdOnceOf(ob)
 	if o == nil && fa.Definitions[analysis.Pos{Line: ob.Line, Col: ob.Col}] == sym {
 		// The module's own binding read bare in its source checked anew
 		// (a reference editor's `stdout` in std/io, vmhost.StdlibReference):

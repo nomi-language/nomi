@@ -323,9 +323,9 @@ func (bl *irScalarBuilder) stdTestOwnType() bool {
 //     whose alias the builder resolves as that module's own file alias.
 //   - a monomorphic std struct, enum or distinct type, whatever the module
 //     scope binds the name to (`import std::duration.Duration` beside a local
-//     `struct Duration`). The block's overlay answers the name in a type
-//     position (bindBlockImports), and a call qualified with it is the
-//     function its record names (typeQualCall).
+//     `struct Duration`). A type position is the type the checker recorded
+//     there, and a call qualified with it is the function its record names
+//     (typeQualCall).
 //   - a function, whatever the module scope binds the name to (`import
 //     std::io.print` beside a local `fn print` or `once print`). A call or value
 //     of the name resolves by the checker's reference at it (blockImported),
@@ -334,7 +334,7 @@ func (bl *irScalarBuilder) stdTestOwnType() bool {
 //     std::hex as codec` beside the file's `import std::base64 as codec`). A
 //     call or value through the qualifier resolves by the checker's
 //     reference at it (qualifierScope), and a type named through it by the
-//     visible block's import (moduleScope, blockModuleSymbol).
+//     visible block's import (moduleScope).
 //
 // Any other import that rebinds a name the module scope binds to something
 // else is declined: a name-keyed lookup would answer the module scope's

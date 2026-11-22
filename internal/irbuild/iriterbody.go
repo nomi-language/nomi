@@ -981,11 +981,11 @@ func (bl *irScalarBuilder) markCtlRef(ref ast.Node) func() {
 }
 
 // iterMaybeKind is the positional terminals' `Maybe<elem>`, answered when the
-// prelude anchors Maybe: the process-wide instance for a package-neutral
-// element, and this gen's own instance for a declared type's.
+// std declares Maybe in the spec's shape: the process-wide instance for a
+// package-neutral element, and this gen's own instance for a declared
+// type's.
 func (bl *irScalarBuilder) iterMaybeKind(elem kind) (kind, bool) {
-	bl.g.loadPreludes()
-	if _, anchored := bl.g.preludeNamed("Maybe"); !anchored {
+	if _, anchored := preludeSpecAnchor(preludeSpecNamed("Maybe")); !anchored {
 		return kindInvalid, false
 	}
 	mk, shared := bl.g.sharedMaybe(elem)
@@ -995,7 +995,7 @@ func (bl *irScalarBuilder) iterMaybeKind(elem kind) (kind, bool) {
 		// callable domain, not only the retained one: an interface element
 		// (`List<Named>`) is held as the concrete value, and `maybeOf`, which
 		// `Map.get` and `List.first` ask, already instantiates Maybe at it.
-		mk = bl.g.preludeInstance(bl.g.preludeByName["Maybe"], []kind{elem})
+		mk = bl.g.preludeInstanceOf(preludeSpecNamed("Maybe"), []kind{elem})
 		// kindInvalid: propagates — preludeInstance answers kindInvalid for an element Maybe cannot be instantiated at, and the terminal declines.
 		shared = mk != kindInvalid
 	}

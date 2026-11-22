@@ -490,10 +490,9 @@ func mirrorWhy(d *typeDef) string {
 
 // ifaceReason is unloweredReason for an interface existential.
 //
-// A separate key from `unlowered type` for the reason foreignIfaceOwner is a
-// separate accessor from foreignOwner: an interface has no layout, no variant
-// tags and no mirror, so it is a different amount of work and must not be
-// counted with the types.
+// A separate key from `unlowered type`: an interface has no layout, no
+// variant tags and no type mirror, so it is a different amount of work and
+// must not be counted with the types.
 //
 // The DETAIL is made total here, which is the same argument mirrorWhy makes for
 // the construct half one function down: a channel that can carry an empty
@@ -635,15 +634,4 @@ func qualifyOrigin(origin, name string) string {
 		return name
 	}
 	return origin + "." + name
-}
-
-// --- the inferred channel ---------------------------------------------------
-
-// preludeNamed is the prelude anchor for a name, after the table is loaded.
-// Every builder arm reads the table through it, so a gen built without
-// newGen or newStdGen (a unit test's) cannot read it unloaded either.
-func (g *gen) preludeNamed(name string) (*preludeAnchor, bool) {
-	g.loadPreludes()
-	a, ok := g.preludeByName[name]
-	return a, ok
 }

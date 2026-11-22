@@ -392,14 +392,14 @@ func (g *gen) typeDeclEdges() []int {
 			case *ast.TypeIdent:
 				add(g.typeRefOwnerAt(t.Name, t.Line, t.Col))
 			case *ast.QualifiedType:
-				var member string
+				// The declaration the checker resolved the member to,
+				// through whatever the qualifier binds.
 				switch mt := t.Member.(type) {
 				case *ast.SimpleType:
-					member = mt.Name
+					add(g.typeRefAt(mt.Line, mt.Col))
 				case *ast.GenericType:
-					member = mt.Name
+					add(g.typeRefAt(mt.Line, mt.Col))
 				}
-				add(g.ownerOfSymbol(resolvedScopeSymbol(g.moduleScope(t.Module), member)))
 			}
 			return true
 		})
@@ -425,9 +425,9 @@ func (g *gen) typeDeclEdges() []int {
 
 // blockImportOwners calls add with the owner of each monomorphic struct, enum
 // or distinct type imp, an import at the top of a block, binds: the types
-// bindBlockImports mirrors while this file's types are built, whether or not
-// the block declares a type (`//! import std::sql::testing.Fake` in a prompt of
-// std/sql, whose Fake names sql's Dialect).
+// a body's type positions may name, whether or not the block declares a
+// type (`//! import std::sql::testing.Fake` in a prompt of std/sql, whose
+// Fake names sql's Dialect).
 func (g *gen) blockImportOwners(imp *ast.ImportStmt, add func(*typeOwner)) {
 	if g.fa == nil {
 		return
@@ -454,16 +454,23 @@ func (g *gen) blockImportOwners(imp *ast.ImportStmt, add func(*typeOwner)) {
 }
 
 // typeRefOwnerAt is typeRefOwner for the type name written at line:col,
-// resolved first through the checker's reference there, which also sees a name
-// an import at the top of an enclosing block binds (`import b.B`, then a
-// block-local `struct Local { x: B }`).
+// resolved first through the checker's reference there (typeRefAt), which
+// also sees a name an import at the top of an enclosing block binds
+// (`import b.B`, then a block-local `struct Local { x: B }`).
 func (g *gen) typeRefOwnerAt(name string, line, col int) *typeOwner {
-	if g.fa != nil {
-		if o := g.ownerOfSymbol(resolveSymbol(g.fa.References[analysis.Pos{Line: line, Col: col}])); o != nil {
-			return o
-		}
+	if o := g.typeRefAt(line, col); o != nil {
+		return o
 	}
 	return g.typeRefOwner(name)
+}
+
+// typeRefAt is the other file's declaration the checker resolved the type
+// name written at line:col to, or nil.
+func (g *gen) typeRefAt(line, col int) *typeOwner {
+	if g.fa == nil {
+		return nil
+	}
+	return g.ownerOfSymbol(resolveSymbol(g.fa.References[analysis.Pos{Line: line, Col: col}]))
 }
 
 // typeRefOwner is the other file's declaration a type name in this file

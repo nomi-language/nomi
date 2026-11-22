@@ -131,14 +131,15 @@ func (bl *irScalarBuilder) stdFileFuncRef(ref ast.Node, module, name string) (ir
 	if g.stdInsts != nil {
 		generic = stdModuleGenericTemplate(g.stdInsts.std.views[module], "", name)
 	}
-	if generic == nil && (g.std == nil || g.std.byFile[module+"."+name] == nil) {
+	f := g.stdFuncByID(g.stdFuncAtRef(ref))
+	if generic == nil && f == nil {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
 	params, result, ok := g.checkedRefValueKinds(ref)
 	if !ok {
 		return no()
 	}
-	if f := g.std.byFile[module+"."+name]; generic == nil && f != nil && f.decl != nil {
+	if generic == nil && f.decl != nil {
 		if g.namedCtlForm(f.decl) != irCtlNone {
 			// An iter-sensitive helper (a std module's own, named in its
 			// tests) is its body itself, which signals in the adapter's
@@ -158,7 +159,7 @@ func (bl *irScalarBuilder) stdFileFuncRef(ref ast.Node, module, name string) (ir
 	}
 	v, k, mobile, ok := bl.wrapperRef(ref, module+"."+name, params, result, func(child *irScalarBuilder, call *ast.Call) (ir.Temp, kind, bool) {
 		args := child.irQualLowerArgs(call)
-		plan := child.stdFilePlan(call, args, module, name)
+		plan := child.stdFilePlan(call, args)
 		if plan == nil {
 			return ir.NoTemp, kindInvalid, false
 		}

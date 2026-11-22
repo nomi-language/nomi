@@ -650,25 +650,6 @@ func (g *gen) genStructInstance(spec *stdGenStructSpec, args ...kind) (kind, boo
 	return named(d), true
 }
 
-// stdGenStructDeclaringModule reports whether this gen is lowering the very
-// module the anchor's declaration lives in.
-//
-// The analyzer's (Origin, Name) identity, which is what stdGenStructAnchorsOf
-// built the anchor from — so this asks the same question one step further rather
-// than introducing a second notion of "same type": gen origin `std/random`
-// against spec origin `std/random`, and likewise for `std/sets` and
-// `std/ranges`.
-//
-// Two callers apply the one rule. A generic std struct has to be the same def
-// in the declaring module's signatures (typeOf) and in its struct
-// literals (irstruct.go). Otherwise the signature path would hide the anchor
-// behind a shadowing check the declaring module trips by definition, and the
-// literal path would build its own instance: one Nomi type with two defs, and
-// a function refused for disagreeing with itself.
-func (g *gen) stdGenStructDeclaringModule(a *stdGenStructAnchor) bool {
-	return a != nil && g.fa != nil && g.fa.Origin != "" && g.fa.Origin == a.spec.origin
-}
-
 // --- reading a type annotation and reading a kind back ----------------------
 
 // genStructOf reads a kind back to the spec it instantiates and its type

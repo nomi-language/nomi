@@ -119,7 +119,7 @@ func (g *gen) registerOwnerImpl(d *implDef, ib *ast.ImplBlock) bool {
 		return false
 	}
 	d.owner = implReceiverBaseName(ib.Receiver)
-	_, isIface := g.ifaces[d.owner]
+	_, isIface := g.receiverOwnerDecl(ib).(*ast.InterfaceDef)
 	for _, item := range ib.Items {
 		fd, isFn := item.(*ast.FuncDef)
 		if !isFn {

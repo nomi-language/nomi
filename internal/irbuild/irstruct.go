@@ -768,7 +768,7 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 		// `Exponential{}`), which the checker types as the variant.
 		return bl.variantStructLitOf(t, d, v)
 	}
-	if a := bl.stdGenStructLitAnchor(tn); a != nil {
+	if a := bl.stdGenStructLitAnchor(t); a != nil {
 		if a.decl.Name == "Range" && bl.g.stdModule == "ranges" {
 			return bl.rangeStructLit(t)
 		}
@@ -962,19 +962,22 @@ func (bl *irScalarBuilder) declDefault(deflt ast.Node, want kind) (ir.Temp, bool
 	return v, true
 }
 
-// stdGenStructLitAnchor is the anchored generic std struct a literal names
-// (`Generator{run: ...}` inside std/random), or nil.
-func (bl *irScalarBuilder) stdGenStructLitAnchor(tn *ast.SimpleType) *stdGenStructAnchor {
+// stdGenStructLitAnchor is the anchored generic std struct literal t
+// builds (`Generator{run: ...}` inside std/random), the struct the checker
+// typed it as, or nil.
+func (bl *irScalarBuilder) stdGenStructLitAnchor(t *ast.StructLit) *stdGenStructAnchor {
 	g := bl.g
+	st, isStruct := analysis.ResolveClosed(g.checkedExprType(t)).(*analysis.StructType)
+	if !isStruct {
+		return nil
+	}
 	g.loadStdGenStructs()
-	a := g.genStructs[tn.Name]
-	if a == nil || a.decl == nil {
-		return nil
+	for _, a := range g.genStructs {
+		if a.spec.origin == st.Origin && a.spec.nomi == st.Name && a.decl != nil {
+			return a
+		}
 	}
-	if _, local := g.types[tn.Name]; local && !g.stdGenStructDeclaringModule(a) {
-		return nil
-	}
-	return a
+	return nil
 }
 
 // stdGenStructMake builds a literal of a generic std struct at the

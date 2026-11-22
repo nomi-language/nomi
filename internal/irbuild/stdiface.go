@@ -30,8 +30,8 @@ import (
 // adds exactly one arm to the qualified call, for the ERASED receiver, and leaves every
 // other route untouched.
 //
-// `foreignIfaceOwner` looks a name up in `typeRegistry`, which
-// `buildTypeRegistry` fills from the USER's modules. A stdlib
+// `typeRegistry`, which the cross-file mirrors read, is filled by
+// `buildTypeRegistry` from the USER's modules. A stdlib
 // `*ast.InterfaceDef` is not a key there, so the cross-file mechanism (mirrors,
 // private and cycle refusals, one table named from wherever) does not reach a
 // stdlib owner; this file does.
@@ -173,8 +173,8 @@ type stdIfaceParamSpec struct {
 // arm that names a function statically has declined, so a CONCRETE receiver takes the
 // direct call and the table is consulted only at positions that would
 // otherwise refuse: `fn f(v: Named) { Debug.inspect(v) }` over an erased
-// value, and `fn f<T>(v: T) where T: Debug` at the dictionary seam in
-// `dictBoundIface`.
+// value, and `fn f<T>(v: T) where T: Debug` at the dictionary seam
+// (`boundIfaces`).
 //
 // If an arm ABOVE the erased one in that chain ever routes a
 // statically-known receiver through the erased arm's table, this row stops being
@@ -328,8 +328,7 @@ func (g *gen) stdIfaceType(d *ifaceDef) analysis.StdType {
 // --- anchoring -------------------------------------------------------------
 
 // stdIfaceAnchors resolves the specs against one module's analysis: the
-// declaration NODE each spec was reached through, and the spec index under the
-// Nomi name.
+// declaration NODE each spec was reached through, with its spec index.
 //
 // A free function rather than a gen method, on opaqueAnchors' and
 // stdEnumAnchors' footing: one implementation of "is this the std interface",
@@ -341,11 +340,10 @@ func (g *gen) stdIfaceType(d *ifaceDef) analysis.StdType {
 // The shape check reads std's declaration, which is the same node whichever
 // module reached it, and compares its written types by spelling, so an
 // anchor does not depend on which other names the anchoring module imports.
-func stdIfaceAnchors(fa *analysis.FileAnalysis) (map[*ast.InterfaceDef]int, map[string]int) {
+func stdIfaceAnchors(fa *analysis.FileAnalysis) map[*ast.InterfaceDef]int {
 	byDecl := map[*ast.InterfaceDef]int{}
-	byName := map[string]int{}
 	if fa == nil || fa.ModuleScope == nil {
-		return byDecl, byName
+		return byDecl
 	}
 	for i := range stdIfaceSpecs {
 		s := &stdIfaceSpecs[i]
@@ -369,15 +367,13 @@ func stdIfaceAnchors(fa *analysis.FileAnalysis) (map[*ast.InterfaceDef]int, map[
 			continue
 		}
 		byDecl[decl] = i
-		byName[s.nomi] = i
 	}
-	return byDecl, byName
+	return byDecl
 }
 
 // stdIfaceOfDecl is the shared def of the std interface decl, which std
-// module origin declares, when a spec describes it, or nil. It is
-// stdIfaceAnchors' identity check for a declaration reached through a
-// block's import (importedIfaceDef) rather than through the module scope.
+// module origin declares, when a spec describes it, or nil: stdIfaceAnchors'
+// identity check for a declaration, whatever scope reached it.
 func (g *gen) stdIfaceOfDecl(origin string, decl *ast.InterfaceDef) *ifaceDef {
 	for i := range stdIfaceSpecs {
 		s := &stdIfaceSpecs[i]
@@ -583,106 +579,22 @@ func (ms *stdIfaceMethodSpec) matches(im *ast.InterfaceMethod) bool {
 // reader it could serve.
 //
 // WHAT THAT LEAVES UNGUARDED: `std/display`, `std/debug` and `std/comparable`
-// each DECLARE
-// the interface a spec row describes, `declareIfaces` mints an ordinary
-// per-gen `*ifaceDef` for it with `stdShared` unset, and `stdIfaceNamed`
-// prefers that local def by design (a user declaration must win). None of
+// each DECLARE the interface a spec row describes, and `declareIfaces` mints
+// an ordinary per-gen `*ifaceDef` for it with `stdShared` unset, which an
+// impl block of the module resolves to (solvedIface), while a type the
+// checker solved as it projects to the shared def (stdSharedIface). None of
 // the three names its own interface in a lowered signature, so nothing
-// reaches it. Closing it would need an anchor that does NOT require an
-// import, which is a different resolution rule from this one.
+// reaches the difference.
 func (g *gen) loadStdIfaces() {
 	if g.stdIfacesLoaded {
 		return
 	}
 	g.stdIfacesLoaded = true
-	var byDecl map[*ast.InterfaceDef]int
-	byDecl, g.stdIfaceByName = stdIfaceAnchors(g.fa)
+	byDecl := stdIfaceAnchors(g.fa)
 	g.stdIfaceDecls = make(map[int]*ast.InterfaceDef, len(byDecl))
 	for decl, i := range byDecl {
 		g.stdIfaceDecls[i] = decl
 	}
-	g.structIfaceOK = structIfaceAnchored(g.fa)
-}
-
-// stdIfaceNamed resolves a type NAME to the shared def, for a module that
-// MENTIONS a stdlib interface.
-//
-// A USER declaration of the same name always wins, and the check is HERE
-// rather than in the anchor because the analyzer's module scope is not a
-// shadow oracle for interfaces: a file declaring its own
-// `pub interface Display` still resolves `Display` in `fa.ModuleScope` to
-// STD's declaration through the prelude auto-prepend — the local declaration
-// is simply not there under that name, because `defineInterface` does not
-// register it the way `defineStruct` does. So the anchor alone says "std
-// declares a Display this module can see", which is true and is not the
-// question.
-//
-// `ifaceNamed` is this package's own answer to WHICH Display, and it is the
-// one every other resolution path reads: this module's declaration first, then
-// a sibling file's mirror. Asking it here is what makes the preference
-// uniform, and it is what keeps `projectStdIface` — whose input is a solved
-// type carrying only a NAME — from adopting rt's table for a user's interface,
-// which would be a wrong answer rather than a refusal.
-// qualifiedStdIface reports whether a module-qualified name such as
-// `calendar.DateParts` names a std interface, read through the qualifier's
-// scope, so a file's own interface of the same name does not shadow it as
-// it shadows the bare name in stdIfaceNamed. def is the interface's
-// dispatch table, nil for one with none.
-func (g *gen) qualifiedStdIface(te ast.TypeExpr) (def *ifaceDef, ok bool) {
-	qt, isQualified := te.(*ast.QualifiedType)
-	if !isQualified {
-		return nil, false
-	}
-	qualifier, name, named := qualifiedTypeParts(qt)
-	if !named {
-		return nil, false
-	}
-	sym := resolvedScopeSymbol(g.moduleScope(qualifier), name)
-	if sym == nil {
-		return nil, false
-	}
-	it, isIface := sym.Type.(*analysis.InterfaceType)
-	if !isIface || !strings.HasPrefix(it.Origin, "std/") {
-		return nil, false
-	}
-	g.loadStdIfaces()
-	if i, anchored := g.stdIfaceByName[name]; anchored {
-		def = stdIfaceDefs()[i]
-	}
-	return def, true
-}
-
-func (g *gen) stdIfaceNamed(name string) (*ifaceDef, bool) {
-	if d, imported := g.blockImportedIface(name); imported {
-		// A block's import binds the name (bindBlockImports), which the
-		// module scope's anchors may not hold at all.
-		if _, shared := stdIfaceOf(d); shared {
-			return d, true
-		}
-		return nil, false
-	}
-	if _, user := g.ifaceNamed(name); user {
-		return nil, false
-	}
-	g.loadStdIfaces()
-	if name == structIfaceName {
-		// The universal structural marker, whose def is NOT a row in this
-		// file's table because it is not a dispatch table. Asked here rather
-		// than beside the table so every consumer of `stdIfaceNamed` —
-		// `typeOf`, `projectStdIface`, `resolveImplDef`, `dictBoundIface`,
-		// `sigreason` — reaches it through the one function, which is what
-		// keeps the user-declaration-wins check above from having a second
-		// copy. See structiface.go.
-		if !g.structIfaceOK {
-			return nil, false
-		}
-		return structIfaceDef(), true
-	}
-	i, anchored := g.stdIfaceByName[name]
-	if !anchored {
-		return nil, false
-	}
-	return stdIfaceDefs()[i], true
 }
 
 // projectStdIface is inferred.go's projection for a stdlib interface: the
@@ -704,8 +616,8 @@ func (g *gen) projectStdIface(ty *analysis.InterfaceType) (kind, bool) {
 	if len(ty.TypeArgs) > 0 || len(ty.TypeParams) > 0 {
 		return kindInvalid, false
 	}
-	d, anchored := g.stdIfaceNamed(ty.Name)
-	if !anchored {
+	d := g.stdSharedIface(analysis.StdType{Module: ty.Origin, Name: ty.Name})
+	if d == nil {
 		return kindInvalid, false
 	}
 	return existential(d), true
@@ -720,13 +632,39 @@ func projectSharedStdIface(ty *analysis.InterfaceType) kind {
 	if len(ty.TypeArgs) > 0 || len(ty.TypeParams) > 0 {
 		return kindInvalid
 	}
-	declared := stdIfaceDeclaredInStd()
-	for i := range stdIfaceSpecs {
-		if stdIfaceSpecs[i].module == ty.Origin && stdIfaceSpecs[i].nomi == ty.Name && declared[i] {
-			return stdIfaceKind(i)
-		}
+	if d := stdSpecIface(analysis.StdType{Module: ty.Origin, Name: ty.Name}); d != nil {
+		return existential(d)
 	}
 	return kindInvalid
+}
+
+// stdSpecIface is the shared def of the stdIfaceSpecs row whose (module,
+// name) is id, when std declares it in the row's shape, or nil.
+func stdSpecIface(id analysis.StdType) *ifaceDef {
+	declared := stdIfaceDeclaredInStd()
+	for i := range stdIfaceSpecs {
+		if stdIfaceSpecs[i].module == id.Module && stdIfaceSpecs[i].nomi == id.Name && declared[i] {
+			return stdIfaceDefs()[i]
+		}
+	}
+	return nil
+}
+
+// stdSharedIface is the process-wide def of std interface id, found by its
+// identity: a stdIfaceSpecs row's (stdSpecIface), or the universal
+// structural marker's when std declares `Struct` in its shape
+// (structIfaceMatches). nil for any other interface, and for the zero id.
+func (g *gen) stdSharedIface(id analysis.StdType) *ifaceDef {
+	if id.IsZero() {
+		return nil
+	}
+	if id.Module == structIfaceModule && id.Name == structIfaceName {
+		if decl := stdInterfaceDecl(g.fa, id); decl != nil && structIfaceMatches(decl) {
+			return structIfaceDef()
+		}
+		return nil
+	}
+	return stdSpecIface(id)
 }
 
 // stdIfaceDeclaredInStd is, per spec, whether the spec's declaring std module

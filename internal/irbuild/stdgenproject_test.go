@@ -97,10 +97,9 @@ func TestStdRangeConstructorsLower(t *testing.T) {
 		}
 		if !f.lowerable() {
 			t.Errorf("%s is refused as %q. The likely cause is the "+
-				"anchored-literal path: either stdGenStructLit stopped claiming the "+
-				"`Range{...}` literal, or stdGenStructDeclaringModule stopped exempting "+
-				"std/ranges from the shadowing carve-out, in which case `Range<Int>` has "+
-				"two representations. See stdgenstructlit.go.", c.key, f.why)
+				"anchored-literal path: stdGenStructLitAnchor stopped claiming the "+
+				"`Range{...}` literal the checker typed as std/ranges' Range, in which "+
+				"case `Range<Int>` has two representations. See irstruct.go.", c.key, f.why)
 			continue
 		}
 	}

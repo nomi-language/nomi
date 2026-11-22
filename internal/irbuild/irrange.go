@@ -82,7 +82,7 @@ func (bl *irScalarBuilder) rangeCall(t *ast.Call, args irQualArgs, method string
 			// stepperSignature types a program's step_by.
 			maybeElem, shared := bl.g.sharedMaybe(elem)
 			if !shared {
-				a, anchored := bl.g.preludeNamed("Maybe")
+				a, anchored := preludeSpecAnchor(preludeSpecNamed("Maybe"))
 				if !anchored {
 					return no()
 				}
@@ -282,7 +282,7 @@ func (g *gen) stepperSignature(params []kind, result, elem, by kind) bool {
 	if len(params) != 2 || params[0] != elem || params[1] != by {
 		return false
 	}
-	a, anchored := g.preludeNamed("Maybe")
+	a, anchored := preludeSpecAnchor(preludeSpecNamed("Maybe"))
 	return anchored && result == g.preludeInstance(a, []kind{elem})
 }
 

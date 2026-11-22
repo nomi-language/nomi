@@ -688,15 +688,6 @@ func (g *gen) checkerTypeArgs(typeArgs []analysis.Type) []analysis.Type {
 // with types the checker's types for them or nil (genericTemplateOf).
 type typeInstantiator func(args []kind, types []analysis.Type) (kind, bool)
 
-// isBoundTypeParam reports whether name is a type parameter of the instance
-// being built (`Struct` in `fn bump<Struct>(p: Struct)`), which a qualified
-// call spells as that instance's argument, never as the std name it
-// shadows (`Struct.update`).
-func (g *gen) isBoundTypeParam(name string) bool {
-	_, bound := g.genericSubstKind(name)
-	return bound
-}
-
 // --- reading an annotation, an inferred type and a literal -------------------
 
 // kindParts is a composite kind's component kinds, positionally, or nil.

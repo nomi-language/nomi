@@ -428,7 +428,7 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 	shapeK := fErr.payloads[0].k
 	// kindInvalid: sentinel — the caller passed no result kind, so it is built from k and the shape error.
 	if resultK == kindInvalid {
-		anchor, _ := bl.g.preludeNamed("Result")
+		anchor, _ := preludeSpecAnchor(preludeSpecNamed("Result"))
 		if anchor == nil {
 			return no("no prelude Result")
 		}
