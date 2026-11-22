@@ -205,7 +205,10 @@
 // `effect` modifier (modEffect), which each editor draws bold, to the
 // token at each place the lowering marked (analyzedlowering.Reached's
 // Marked): the last token of the callee of a call the compiler cannot show
-// is pure, and the name of a function whose body holds one. A read of a
+// is pure, and the name of a function whose body holds one. The `dbg` of a
+// `dbg` is the callee of the call that prints, and a keyword has no token
+// of its own, so MarkReaching gives it a keyword token, marked; a hover on
+// it ends with its line after the keyword's text. A read of a
 // once, a once's name and a function named as a value keep their hover
 // line and no mark. The tour's highlighter marks its tokens the same way. Hover and the tokens do not wait for a run, as the published
 // diagnostics do not: before the run of the text shown has finished a

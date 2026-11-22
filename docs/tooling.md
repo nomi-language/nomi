@@ -2652,7 +2652,13 @@ of three it is: "Has effects: `std::fs`." for an effect a list names,
 "Has effects on what it is passed." for a call that acts only through a
 handle or a function it is given, and "May have effects: `UserStore.find`
 is not pure in every implementation." for a call through an interface
-some of whose implementations are pure. A read is not marked, since it
+some of whose implementations are pure. A `dbg` is the call that prints:
+its keyword is drawn bold, and its hover, after the keyword's text, says
+"Has effects: `dbg`.", with nothing about the lists, which need no entry
+for it. An `assert`, a `refute`, a `todo`, an `unreachable` and a `?`
+stop the run or leave the function and act on nothing, so they are not
+marked. In `defer io.print("bye")` the mark is on `print`, as on any
+call. A read is not marked, since it
 gets a value rather than acting: a read of a `once` (`io.stdout`, whose
 hover still names its effect), an app field, a parameter, and a function
 named as a value. Neither is a `once`'s name; the call in its
