@@ -54,7 +54,7 @@ import (
 //
 // `Add`/`Subtract`/`Multiply`/`Divide` are excluded from `stdIfaceSpecs`
 // because `stdIfaceSpec.matches` returns false on `len(decl.TypeParams) > 0`, so
-// `stdIfaceNamed` answers nothing for them and there is no declaration to
+// std's shared defs hold none of them and there is no declaration to
 // instantiate. An operator impl therefore carries `iface == nil`, and that is
 // sufficient rather than a compromise: dispatch is from a STATICALLY KNOWN left
 // operand at every one of the three call shapes below, `bindImpl` returns

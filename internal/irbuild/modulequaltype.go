@@ -16,7 +16,7 @@ import (
 // projects to the def the bare imported `Plain` reaches. An interface is not
 // a type mirror, since a type mirror's layout and tags mean nothing for one.
 // It resolves instead, by the interface the checker recorded, to the
-// interface mirror the bare imported name reaches (foreignIface), so
+// interface mirror the bare imported name reaches (solvedIface), so
 // `db: sql.Conn` and `db: Conn` are one existential.
 
 // moduleQualifiedIfaceOwner reports whether n, the owner of a reference

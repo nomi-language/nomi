@@ -82,7 +82,7 @@ type typeOwner struct {
 	decl    ast.Node
 	// isIface marks an `interface` declaration and not a type. Both live in
 	// one registry because both are found by the node that declares them.
-	// Each lookup checks it (siblingOwner, foreignIfaceOwner), so a type
+	// Each lookup checks it (siblingOwner, siblingIfaceOwner), so a type
 	// lookup never comes back holding an interface.
 	isIface bool
 	// instSrc is the OWNER's monomorphized instance def when this record
@@ -296,18 +296,6 @@ func resolvedScopeSymbol(scope *analysis.Scope, name string) *analysis.Symbol {
 		sym = sym.Resolved
 	}
 	return nil
-}
-
-// foreignIfaceOwner is the sibling file's `interface` declaration name
-// names in this file's module scope, or nil. A type's owner is never
-// answered: its caller builds an interface mirror, which a type has none
-// of.
-func (g *gen) foreignIfaceOwner(name string) *typeOwner {
-	o := g.foreignDecl(name)
-	if o == nil || !o.isIface {
-		return nil
-	}
-	return o
 }
 
 // foreignDecl resolves a name to the sibling-file declaration it names, type or

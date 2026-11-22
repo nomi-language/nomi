@@ -48,40 +48,13 @@ import (
 
 // --- cross-file interfaces ---------------------------------------------------
 
-// foreignIface resolves an interface name this file does not declare to a
-// MIRROR of the sibling file's declaration, reporting whether the name named
-// one at all.
-//
-// The mirror is registered in g.ifaces under the name it was reached by, so
-// typeOf, registerImpl and the dispatch plans all reach it through the one
-// map an interface name is ever looked up in. Nothing downstream
-// distinguishes a mirror from a local declaration except the two places that
-// must: a dispatch names the owner's method symbol, and an interface default
-// body is not lowered here.
-//
-// Every refusal below is a refused mirror rather than a miss, so the report says
-// "this interface exists and closes a type cycle" instead of "no such interface
-// here".
-func (g *gen) foreignIface(name string) (*ifaceDef, bool) {
-	o := g.foreignIfaceOwner(name)
-	if o == nil {
-		return nil, false
-	}
-	d := g.mirrorIface(o)
-	g.ifaces[name] = d
-	return d, true
-}
-
 // mirrorIface is this gen's def for another file's interface declaration,
 // built once per declaration node.
 //
-// Split out of foreignIface so the by-name and by-origin questions reach one
-// def per declaration. Those are two different questions (a name is what the
-// program wrote and an origin is what the checker solved) and they must not
-// build two mirrors of one declaration, because `existential(d)` takes its
-// identity from this pointer: two defs for one interface would be two unequal
-// existential kinds in one gen. Registration in g.ifaces stays in the by-name
-// caller, because only a name has a name to be registered under.
+// Every route to another file's interface (the origin the checker solved,
+// the declaration a record names) reaches one def per declaration, because
+// `existential(d)` takes its identity from this pointer: two defs for one
+// interface would be two unequal existential kinds in one gen.
 func (g *gen) mirrorIface(o *typeOwner) *ifaceDef {
 	if d, ok := g.foreignIfaces[o.decl]; ok {
 		return d
@@ -121,16 +94,12 @@ func (g *gen) mirrorIface(o *typeOwner) *ifaceDef {
 // solvedIface resolves an interface the analyzer solved, a type the program
 // never spelled, to this gen's def for it, by `(Origin, Name)`.
 //
-// # The tables typeOf asks
+// # What it answers
 //
-// `typeOf` asks three tables for an interface name: this file's own `g.ifaces`,
-// a sibling file's declaration through `foreignIface`, and an anchored stdlib
-// interface through `stdIfaceNamed`. `project` asks the same question about a
-// type the checker solved and not one the programmer wrote, and this answers
-// the first two for it. Otherwise a user interface would be reachable by
-// annotation and unreachable by inference, for an interface `typeOf`
-// resolves in the same gen. The cross-check in projectreason_test.go holds
-// the two in agreement.
+// This file's own declaration and a sibling file's mirror; a std
+// interface is stdSharedIface's or stdProgSolved's. An annotation and an
+// inferred position reach one def, since both are the checker's types. The
+// cross-check in projectreason_test.go holds the two in agreement.
 //
 // # Identity is (Origin, Name), not the name
 //
@@ -190,10 +159,10 @@ func (g *gen) siblingIfaceOwner(origin, name string) *typeOwner {
 //
 // What this needs is the interface's own def: `k.iface` is interned in the
 // owner's gen, so the kind over it equals no existential this gen builds.
-// `mirrorIface` is what `foreignIface` builds for the same declaration reached
-// by name, so this is the third route onto one def and not a new mechanism,
-// which keeps `existential(d)` a single identity, since a kind's iface
-// identity is the pointer.
+// `mirrorIface` is what every other route builds for the same declaration,
+// so this is one more route onto one def and not a new mechanism, which
+// keeps `existential(d)` a single identity, since a kind's iface identity is
+// the pointer.
 //
 // # The composition hazard
 //
@@ -266,8 +235,7 @@ func (g *gen) importIfaceKind(src *ifaceDef) (kind, bool) {
 	if !d.lowerable {
 		// A mirror the declaring file or the import graph refuses. It records
 		// its OWN reason, so the report names that refusal rather than a
-		// representation gap that is not there — the contract foreignIface's
-		// own header states.
+		// representation gap that is not there.
 		g.importWhy = d.why
 		return kindInvalid, false
 	}
@@ -386,37 +354,6 @@ func (g *gen) importIfaceMethods(d, src *ifaceDef) {
 		d.methods[m.name] = m
 		d.order = append(d.order, m)
 	}
-}
-
-// ifaceNamed resolves an interface name to this gen's def for it: its own
-// declaration, or a mirror of a sibling file's.
-//
-// The one place an interface name is looked up, since g.ifaces is not the
-// whole answer. Local wins: a file that declares an interface and imports
-// another of the name is a front-end error, and if it ever stops being one the
-// local declaration is the one the checker resolves.
-func (g *gen) ifaceNamed(name string) (*ifaceDef, bool) {
-	if d, imported := g.blockImportedIface(name); imported {
-		// A sibling file's interface a block's import binds
-		// (bindBlockImports). A std interface the import binds is
-		// stdIfaceNamed's to answer.
-		if d.stdOrigin == "" && !d.stdShared {
-			return d, true
-		}
-		return nil, false
-	}
-	if sym, inBlock := g.blockModuleSymbol(name); inBlock {
-		// `store.Store` through a qualifier a visible block's import binds:
-		// that file's interface, as blockImportedIface's bare name is.
-		if d := g.importedIfaceDef(sym); d != nil && d.stdOrigin == "" && !d.stdShared {
-			return d, true
-		}
-		return nil, false
-	}
-	if d, local := g.ifaces[name]; local {
-		return d, true
-	}
-	return g.foreignIface(name)
 }
 
 // --- the names a default mentions -------------------------------------------

@@ -43,13 +43,11 @@ import (
 //     whatever that call reaches: a container family's operation, an
 //     instance of std's generic body, a retained body or a host function.
 //
-// Identity is the declaration node, reached the way a program reaches it:
-// the name resolves in this file's scope to an `*ast.InterfaceDef` whose
-// solved type's origin is a std module, after this file's own and its
-// siblings' interfaces have had their say (ifaceNamed first, as
-// stdIfaceNamed asks). `std` is unforgeable as a module name
-// (analysis/manifest.go), and a std module lowered with the program
-// (programStdModules) is excluded: its interfaces are the program's own.
+// Identity is the declaration node of the interface the checker recorded,
+// whose origin is a std module (stdProgIfaceAt). `std` is unforgeable as a
+// module name (analysis/manifest.go), and a std module lowered with the
+// program (programStdModules) is excluded: its interfaces are the
+// program's own.
 //
 // Only a program's gens build these defs: its files, the std modules
 // lowered with it, and a shared std module's own cases (stdCases). The

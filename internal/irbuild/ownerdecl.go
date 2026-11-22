@@ -165,7 +165,8 @@ func (bl *irScalarBuilder) bareStdMethodCall(t *ast.Call) (ir.Temp, kind, bool, 
 // stdTypeRebind reports whether a block import that binds sym may rebind a
 // name the module scope binds to something else: sym is a monomorphic std
 // struct, enum or distinct type, which every route the builder takes for the
-// name reaches by its declaration (bindBlockImports, typeQualCall).
+// name reaches by its declaration (the type the checker recorded,
+// typeQualCall).
 func (g *gen) stdTypeRebind(sym *analysis.Symbol) bool {
 	if _, isStd := stdTypeModule(sym); !isStd {
 		return false

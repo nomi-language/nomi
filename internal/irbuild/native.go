@@ -747,23 +747,12 @@ type gen struct {
 	// inner type at all rather than a scalar one. See stdgenhost.go.
 	stdMarkersLoaded bool
 	stdMarkerByDecl  map[*ast.TypeDef]int
-	// The stdlib INTERFACE anchors, by name, and deliberately: this family's
-	// anchor is gated on an IMPORT of
-	// the declaring std module, so a declaration-keyed index could only ever hold
-	// a node some OTHER module carries. The declaration-node question its four
-	// siblings answer ("is the declaration in front of buildTypes one of these")
-	// is therefore unanswerable from it. See stdiface.go.
+	// stdIfaceDecls is the declaration each spec this module anchors (an
+	// import of the declaring std module reaches it) was reached through,
+	// by spec index, for the defaults it declares beside its table
+	// (stdIfaceOverride). See stdiface.go.
 	stdIfacesLoaded bool
-	stdIfaceByName  map[string]int
-	// stdIfaceDecls is the declaration each anchored spec was reached
-	// through, by spec index, for the defaults it declares beside its
-	// table (stdIfaceOverride).
-	stdIfaceDecls map[int]*ast.InterfaceDef
-	// structIfaceOK is whether this module reaches std's `Struct` — the
-	// universal structural marker, which has no spec row because it is no
-	// dispatch table. Loaded beside the anchors above so one `loadStdIfaces`
-	// answers for the whole family. See structiface.go.
-	structIfaceOK bool
+	stdIfaceDecls   map[int]*ast.InterfaceDef
 	// ifaces is the module's interface declarations, by Nomi name. The
 	// *ifaceDef a name resolves to IS the interface's identity, which is what
 	// keeps `Greeter.greet` and `Farewell.greet` two different tables on a

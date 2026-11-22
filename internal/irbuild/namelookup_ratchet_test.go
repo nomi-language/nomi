@@ -17,33 +17,31 @@ import (
 const (
 	// maxNamedLookups is how many functions of this package find a
 	// declaration from a name: those named `...Named` that take a string.
-	maxNamedLookups = 8
+	maxNamedLookups = 6
 	// maxNameTableReads is how many places read a name-keyed declaration
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
 	// `onces[name]`.
-	maxNameTableReads = 23
+	maxNameTableReads = 21
 	// maxLookupTableReads is how many places read one of lookupTables by a
 	// name: the generic templates, owner blocks, prelude anchors and block
 	// imports, and the maps of a body's type scope.
-	maxLookupTableReads = 18
+	maxLookupTableReads = 16
 	// maxUncheckedSynthesizedBodies is how many sites lower code the
 	// checker never checked (calls of markUnchecked): madeIdent, which
 	// every identifier the builder writes goes through.
 	maxUncheckedSynthesizedBodies = 1
 	// maxAnchorTableReads is how many places read one of anchorTables by a
 	// name: a std declaration's representation found by its spelling.
-	maxAnchorTableReads = 3
+	maxAnchorTableReads = 2
 	// maxStdIndexReads is how many places read the std index by a spelling
 	// (stdIndexTables) rather than by the identity a record carries
 	// (`byID`, `byIface`).
 	maxStdIndexReads = 16
 	// maxIfaceNameLookupCalls is how many calls find an interface's def
 	// from a name (ifaceNameLookups) rather than from the checker's record
-	// of an impl block's interface (implBlockRecord) or of a type. The
-	// class left is a bound's interface by its spelling: dictBoundIface's
-	// two callers, its two lookups and stdIfaceNamed's own of ifaceNamed
-	// (5).
-	maxIfaceNameLookupCalls = 5
+	// of an impl block's interface (implBlockRecord) or of a type
+	// (ifaceOfType): none.
+	maxIfaceNameLookupCalls = 0
 	// maxKindImports is how many calls translate a kind of another file's
 	// gen into this gen's mirrors (kindImports).
 	maxKindImports = 74

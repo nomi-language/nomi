@@ -1,9 +1,6 @@
 package irbuild
 
 import (
-	"slices"
-	"strings"
-
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 )
@@ -33,7 +30,7 @@ import (
 // declaration (gen.defsByDecl) or by the checker's type for it
 // (blockLocalOfType), never by its name, and `gen.types` holds none. A
 // block's overlay (gen.typeScopes), pushed and popped with the block it was
-// written in, holds what the block's imports bind (bindBlockImports).
+// written in, holds the block's imports (visibleBlockModule).
 //
 // # A type ALIAS is transparent and gets no def
 //
@@ -58,12 +55,6 @@ type blockTypeDecls struct {
 	templates map[ast.Node]*genericTemplate
 	// imports are the `import` statements at the top of the block.
 	imports []*ast.ImportStmt
-	// importedIfaces is the def of each monomorphic interface the imports
-	// bind, by the name it is bound under (bindBlockImports): a sibling
-	// file's mirror, a std interface's shared def, or a std interface's
-	// program def. The module scope need not bind the name at all, as in a
-	// std module's `//!` prompt that opens with `import std::display.Display`.
-	importedIfaces map[string]*ifaceDef
 	// outer is the nearest enclosing block's declarations, or nil. A
 	// declaration here may name one there (`struct Inner { p: P<Int> }`
 	// under the block declaring `P`), so wherever this scope is made
@@ -169,10 +160,7 @@ func (g *gen) declareBlockTypes(b *ast.Block, order *[]*typeDef) {
 }
 
 func newBlockTypeDecls() *blockTypeDecls {
-	return &blockTypeDecls{
-		importedIfaces: map[string]*ifaceDef{},
-		templates:      map[ast.Node]*genericTemplate{},
-	}
+	return &blockTypeDecls{templates: map[ast.Node]*genericTemplate{}}
 }
 
 // declareCaseBlockTypes declares and resolves the types written inside test
@@ -289,7 +277,6 @@ func (g *gen) resolveBlockTypeDecls() {
 // resolveBlockScope resolves one block's declarations with its overlay active.
 func (g *gen) resolveBlockScope(scope *blockTypeDecls) {
 	defer g.enterTypeScope(scope)()
-	g.bindBlockImports(scope)
 	for _, d := range scope.orderedDefs() {
 		switch t := d.decl.(type) {
 		case *ast.StructDef:
@@ -298,38 +285,6 @@ func (g *gen) resolveBlockScope(scope *blockTypeDecls) {
 			g.resolveEnum(d, t)
 		case *ast.TypeDef:
 			g.resolveDistinct(d, t)
-		}
-	}
-}
-
-// bindBlockImports puts each monomorphic interface the block's imports bind
-// into the block's overlay under the name the import binds, as the def of
-// the declaration the checker resolved it to: another file's interface by
-// its mirror, a std interface by its shared def or program def
-// (importedIfaceDef). A generic interface is left to the name-keyed
-// lookups, and testImport declines an import that rebinds one.
-func (g *gen) bindBlockImports(scope *blockTypeDecls) {
-	if len(scope.imports) == 0 || g.fa == nil {
-		return
-	}
-	fa := g.srcFA()
-	for _, imp := range scope.imports {
-		bound := fa.BlockImportScopes[imp]
-		if bound == nil {
-			continue
-		}
-		// Sorted, so the mirrors are made in the same order on every run.
-		names := make([]string, 0, len(bound.Symbols))
-		for name, sym := range bound.Symbols {
-			if sym != nil && sym.Node == ast.Node(imp) {
-				names = append(names, name)
-			}
-		}
-		slices.Sort(names)
-		for _, name := range names {
-			if d := g.importedIfaceDef(resolveSymbol(bound.Symbols[name])); d != nil {
-				scope.importedIfaces[name] = d
-			}
 		}
 	}
 }
@@ -358,66 +313,6 @@ func (g *gen) importedTypeDef(sym *analysis.Symbol) *typeDef {
 		return k.def
 	}
 	return nil
-}
-
-// importedIfaceDef is the def of the monomorphic interface sym declares,
-// found by its declaration rather than by its name, or nil. The name-keyed
-// lookups (ifaceNamed, stdIfaceNamed) read the module scope, which a
-// block's import does not reach.
-func (g *gen) importedIfaceDef(sym *analysis.Symbol) *ifaceDef {
-	if sym == nil || sym.Kind != analysis.SymbolInterface {
-		return nil
-	}
-	decl, isDecl := sym.Node.(*ast.InterfaceDef)
-	if !isDecl || len(decl.TypeParams) > 0 {
-		return nil
-	}
-	if o := g.ownerOfSymbol(sym); o != nil {
-		if !o.isIface {
-			return nil
-		}
-		return g.mirrorIface(o)
-	}
-	it, isIface := sym.Type.(*analysis.InterfaceType)
-	if !isIface || !strings.HasPrefix(it.Origin, "std/") {
-		return nil
-	}
-	if d := g.stdIfaceOfDecl(it.Origin, decl); d != nil {
-		return d
-	}
-	if !g.stdProgBuilds() {
-		return nil
-	}
-	return g.stdProgIfaceOf(sym)
-}
-
-// blockModuleSymbol is the symbol a dotted name (`fmt.WriteOptions`) names
-// when a visible block's `import` binds its qualifier to another file than
-// the module scope does (visibleBlockModule over moduleScopeOf), reporting
-// whether one does. That binding shadows the file's for the rest of the
-// block, as the checker resolves it, so a name it reports is never answered
-// from the file's binding.
-func (g *gen) blockModuleSymbol(name string) (*analysis.Symbol, bool) {
-	dot := strings.IndexByte(name, '.')
-	if dot <= 0 || len(g.typeScopes) == 0 {
-		return nil, false
-	}
-	scope := g.visibleBlockModule(name[:dot])
-	if file := moduleScopeOf(g.fa, name[:dot]); scope == nil || file == nil || file == scope {
-		return nil, false
-	}
-	return resolvedScopeSymbol(scope, name[dot+1:]), true
-}
-
-// blockImportedIface answers an interface name from the innermost enclosing
-// block whose imports bind it (bindBlockImports).
-func (g *gen) blockImportedIface(name string) (*ifaceDef, bool) {
-	for i := len(g.typeScopes) - 1; i >= 0; i-- {
-		if d, found := g.typeScopes[i].importedIfaces[name]; found {
-			return d, true
-		}
-	}
-	return nil, false
 }
 
 // typeScopeActive reports whether scope's declarations are visible now.
