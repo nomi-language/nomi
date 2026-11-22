@@ -43,6 +43,13 @@ const EffectNotAllowedCode = "effect-not-allowed"
 // entry holds.
 const EffectNotDeclaredCode = "effect-not-declared"
 
+// EffectsNotDeterminedCode is the Code of the diagnostic for a public
+// generic function of the project's own files whose effects the compiler
+// cannot tell for every type it may be called at (irbuild's abstract.go:
+// its abstract body did not lower), while [effects.self] holds the
+// project's code to a list. Its Args are the function's name and `self`.
+const EffectsNotDeterminedCode = "effects-not-determined"
+
 // effectProblems is the program held to its nomi.toml effect
 // tables, and to the host's list when the host gave one
 // (WithEffects), from the roots in rs: a diagnostic for each list
@@ -92,6 +99,7 @@ func (p *Program) walkedProblems(walks []Walk) (Diagnostics, []NotAllowed) {
 		d.Related = p.leadsTo(n, w, own)
 		ds = append(ds, d)
 	}
+	public := false
 	for _, w := range walks {
 		var declared map[string]*analysis.SelfEffects
 		if p.effects != nil {
@@ -104,8 +112,43 @@ func (p *Program) walkedProblems(walks []Walk) (Diagnostics, []NotAllowed) {
 			n.Host = true
 			add(n, w)
 		}
+		public = public || w.public
+	}
+	if public && p.effects != nil && p.effects.Self != nil {
+		ds = append(ds, p.undeterminedDiagnostics()...)
 	}
 	return ds, calls
+}
+
+// undeterminedDiagnostics is an error at each public function of the
+// project's own files (publicFuncs) whose abstract body did not lower, so
+// the walk from it cannot say which effects it has for every type it may
+// be called at, and [effects.self] cannot hold it.
+func (p *Program) undeterminedDiagnostics() Diagnostics {
+	_, declines := p.res.Abstract()
+	if len(declines) == 0 {
+		return nil
+	}
+	files := make([]string, len(declines))
+	for i, d := range declines {
+		files[i] = d.At.File()
+	}
+	public := p.publicAt(files)
+	var ds Diagnostics
+	for _, d := range declines {
+		path, line, col := d.At.File(), d.At.Line(), d.At.Col()
+		if !public(path, line, col) {
+			continue
+		}
+		diag := frontend.NewDiagnostic(path, p.sources[path], line, col,
+			fmt.Sprintf("the effects of `%s` for every type it may be called at are not known, so [effects.self] cannot hold it", d.Fn))
+		diag.Code = EffectsNotDeterminedCode
+		diag.Args = []string{d.Fn, string(OverSelf)}
+		diag.Hints = append(diag.Hints, d.Reason,
+			"a call that gives it types is checked at those types")
+		ds = append(ds, diag)
+	}
+	return ds
 }
 
 // editorWalks is checked, the walks `nomi check` holds to the lists

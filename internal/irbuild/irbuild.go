@@ -270,6 +270,9 @@ type Result struct {
 	// `gen.irModule` makes the container on first use.
 	// Use IRModules for execution with the compilation's stdlib dependencies.
 	IR []*ir.Module
+	// abstract is the lowering's abstract bodies, made on first use
+	// (Abstract, abstract.go).
+	abstract *abstractLowering
 	// irLibraries shares immutable graphs with the process-cached stdlib index.
 	irLibraries []*ir.Module
 	// irHostKeys are the extern keys the program's `host fn` bodies
@@ -628,6 +631,13 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 				res.perFileTables.synthRefused = append(res.perFileTables.synthRefused, name.String())
 			}
 		}
+	}
+	// Each generic function's abstract body is lowered on first use, once
+	// the lowering is done, into modules no program links (abstract.go). A
+	// lowering of one file, and one relinked through objects below, name
+	// other files' symbols as decoded objects, and build none.
+	if p.perFile == nil && !perFileHarness() && !(linksThroughObjects() && !p.noLinkStd) {
+		res.abstract = newAbstractLowering(gens, declines, insts)
 	}
 	if perFileHarness() {
 		if err := res.relowerEachFile(p); err != nil {

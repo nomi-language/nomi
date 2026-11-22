@@ -306,44 +306,65 @@ func (p *Program) reachRoots(r Roots) ([]*ir.Func, []*ir.Symbol, vm.EdgeKind) {
 // `opaque`. None in a test file, whose test cases
 // reach its code, and only impls in an `internal/` directory, whose
 // functions and types no other module names. Each instance of a generic
-// function is among them; a generic function no call instantiates has no
-// lowered body, and is not. The walk from them also starts from the
-// bodies a value of each type their code makes may run
-// (vm.ReachedEffects).
-func (p *Program) publicFuncs() []*ir.Func {
+// function is among them, and so is its abstract body (irbuild's
+// abstract.go), one of abstract, which stands for every instance any
+// caller makes. The walk from them also starts from the bodies a value of
+// each type their code makes may run (vm.ReachedEffects).
+func (p *Program) publicFuncs(abstract []*ir.Module) []*ir.Func {
+	mods := append(slices.Clip(p.res.IR), abstract...)
+	var files []string
+	for _, m := range mods {
+		for _, f := range m.Funcs() {
+			if !f.Pos().Stdlib() {
+				files = append(files, f.Pos().File())
+			}
+		}
+	}
+	public := p.publicAt(files)
+	var out []*ir.Func
+	for _, m := range mods {
+		for _, f := range m.Funcs() {
+			if public(f.Pos().File(), f.Pos().Line(), f.Pos().Col()) {
+				out = append(out, f)
+			}
+		}
+	}
+	return out
+}
+
+// publicAt answers, for a function declared at a line and column of one of
+// files, whether another module can call it (publicFuncs' rule).
+func (p *Program) publicAt(files []string) func(file string, line, col int) bool {
 	type own struct {
 		nodes []ast.Node
 		// published is false for a file in an internal/ directory, and own
 		// is nil for a test file.
 		published bool
 	}
-	files := map[string]*own{}
+	held := map[string]*own{}
 	var order []string
-	for _, m := range p.res.IR {
-		for _, f := range m.Funcs() {
-			file := f.Pos().File()
-			if _, seen := files[file]; seen || f.Pos().Stdlib() || file == "" || p.moduleOf(file) != "" {
-				continue
-			}
-			if _, isStd := std.ImageName(file); isStd {
-				continue
-			}
-			parts := strings.Split(p.importOf(file), "::")
-			if strings.HasSuffix(parts[len(parts)-1], "_test") {
-				files[file] = nil
-				continue
-			}
-			files[file] = &own{nodes: p.syntaxOf(file), published: !slices.Contains(parts[:len(parts)-1], "internal")}
-			order = append(order, file)
+	for _, file := range files {
+		if _, seen := held[file]; seen || file == "" || p.moduleOf(file) != "" {
+			continue
 		}
+		if _, isStd := std.ImageName(file); isStd {
+			continue
+		}
+		parts := strings.Split(p.importOf(file), "::")
+		if strings.HasSuffix(parts[len(parts)-1], "_test") {
+			held[file] = nil
+			continue
+		}
+		held[file] = &own{nodes: p.syntaxOf(file), published: !slices.Contains(parts[:len(parts)-1], "internal")}
+		order = append(order, file)
 	}
 	// built is the types another module can build a value of.
 	built := map[string]bool{}
 	for _, file := range order {
-		if !files[file].published {
+		if !held[file].published {
 			continue
 		}
-		for _, n := range files[file].nodes {
+		for _, n := range held[file].nodes {
 			switch d := n.(type) {
 			case *ast.StructDef:
 				built[d.Name] = built[d.Name] || d.Public && !d.Opaque
@@ -356,7 +377,7 @@ func (p *Program) publicFuncs() []*ir.Func {
 	}
 	public := map[*ast.FuncDef]bool{}
 	for _, file := range order {
-		o := files[file]
+		o := held[file]
 		for _, n := range o.nodes {
 			switch d := n.(type) {
 			case *ast.FuncDef:
@@ -371,15 +392,9 @@ func (p *Program) publicFuncs() []*ir.Func {
 			}
 		}
 	}
-	var out []*ir.Func
-	for _, m := range p.res.IR {
-		for _, f := range m.Funcs() {
-			if o := files[f.Pos().File()]; o != nil && public[p.funcDefAt(f.Pos().File(), f.Pos().Line(), f.Pos().Col())] {
-				out = append(out, f)
-			}
-		}
+	return func(file string, line, col int) bool {
+		return held[file] != nil && public[p.funcDefAt(file, line, col)]
 	}
-	return out
 }
 
 // classUsesFrom is the classed calls reached from roots and boots.
@@ -596,16 +611,24 @@ func (p *Program) EffectCalls(r Roots) []EffectCall {
 // walk is the walk EffectCalls answers the calls of, with what each
 // function outside std can reach (Walk.reach).
 func (p *Program) walk(r Roots) Walk {
-	w := Walk{Tests: r.Tests != nil, fills: r.Besides != nil, p: p}
+	w := Walk{Tests: r.Tests != nil, fills: r.Besides != nil, public: r.Public && r.Tests == nil, p: p}
 	roots, boots, kind := p.reachRoots(r)
 	var late []*ir.Func
+	var abstract []*ir.Module
 	if r.Public && r.Tests == nil {
-		late = p.publicFuncs()
+		abstract, _ = p.res.Abstract()
+		late = p.publicFuncs(abstract)
 	}
 	if len(roots) == 0 && len(boots) == 0 && len(late) == 0 {
 		return w
 	}
-	w.reach = vm.ReachedEffects(p.entry, p.res.IRModules(), roots, late, kind, boots, compilerCrossing)
+	entry := p.entry
+	if entry == nil {
+		// A library whose own files retain no function, all of them
+		// generic, has their abstract bodies.
+		entry = ir.NewModule(p.prog.Entry().Path)
+	}
+	w.reach = vm.ReachedEffects(entry, append(p.res.IRModules(), abstract...), roots, late, kind, boots, compilerCrossing)
 	calls := w.reach.Calls
 	out := make([]EffectCall, len(calls))
 	// modules is each file's module and import path.
@@ -854,6 +877,9 @@ type Walk struct {
 	// (Roots.Besides): the hover lines it finds go only where theirs leave
 	// none (reachedCalls), so a function they reach reads as they say.
 	fills bool
+	// public reports a walk from the project's public functions
+	// (Roots.Public), their abstract bodies among them.
+	public bool
 	// reach is the walk Calls come from, in the same order, which answers
 	// what each function outside std can reach (reachedFuncs); nil when the
 	// walk had no roots.

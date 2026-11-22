@@ -159,8 +159,18 @@
 // public function. So a library with no main is held to its own
 // [effects.self] by everything it publishes, and std_in_tests holds what
 // only its tests reach. A dependency's public functions are not roots:
-// its calls count where the program reaches them. A generic function no
-// call instantiates has no lowered body and is not walked. Run holds main,
+// its calls count where the program reaches them. A public generic
+// function is a root through its abstract body as well as its instances
+// (irbuild.Result.Abstract): the body with its type parameter held as its
+// bound's interface, lowered only for this walk into modules nothing runs,
+// so a call through the bound reaches every implementation the program
+// retains and the answer holds for every type a caller gives it. One with
+// no such body, which only a bound-free function's instance answers for,
+// is an effects-not-determined error under [effects.self] at its name
+// (undeterminedDiagnostics), which `nomi effects` prints too
+// (Reach.Undetermined). A relinked program (filerecord.go) and a lowering
+// of one file build no abstract bodies, so only a whole load answers a
+// generic function nothing instantiates. Run holds main,
 // the boot and the exports, and a build's pruning, a test's reach and
 // the target check keep their own roots (reachRoots).
 //
