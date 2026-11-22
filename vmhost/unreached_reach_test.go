@@ -52,9 +52,9 @@ end
 // says it of one main reaches: the walk an editor reads starts from every
 // function the program's lowering holds that the checked walks do not
 // reach (editorWalks). A function reached through such a function is
-// marked too. A generic function no call instantiates has no instance to
-// walk and no line, and a body the builder declines has no line and no
-// diagnostic. A function main reaches reads as it did.
+// marked too. A generic function no call instantiates is read from its
+// abstract body, so it has its line as well; a body the builder declines
+// has no line and no diagnostic. A function main reaches reads as it did.
 func TestFunctionReach_FunctionsNothingReaches(t *testing.T) {
 	plantDecline(t)
 	dir := writeProject(t, map[string]string{
@@ -86,8 +86,8 @@ func TestFunctionReach_FunctionsNothingReaches(t *testing.T) {
 		{"the declaration of a function nothing reaches", "read_notes(path: String)", []string{fs}},
 		{"a call of it in another function nothing reaches", "read_notes(path)\n", []string{fs}},
 		{"the declaration of that function", "summary", []string{"Has effects: `std::fs` through `read_notes`."}},
-		{"a generic function no call instantiates", "echo<T>", nil},
-		{"its effect call", "print(\"echo", nil},
+		{"a generic function no call instantiates", "echo<T>", []string{io}},
+		{"its effect call", "print(\"echo", []string{io}},
 		{"a body the builder declines", "blocked", nil},
 		{"an effect call in that body", "print(path", nil},
 		{"a function main reaches", "greet()\n    io", []string{io}},
