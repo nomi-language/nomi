@@ -331,7 +331,7 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, types []anal
 	view.irBody = nil
 	view.irSlot = nil
 	view.why = ""
-	if len(tps) == 0 && f.why != stdProgSigWhy {
+	if !stdSigPerInstance(f, tps) {
 		// A monomorphic body keeps the signature the index resolved for it,
 		// destructuring parameters included.
 		view.params = append([]kind(nil), f.params...)
@@ -353,7 +353,7 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, types []anal
 		}
 	}
 	view.result = f.result
-	if len(tps) != 0 || f.why == stdProgSigWhy {
+	if stdSigPerInstance(f, tps) {
 		view.result = kindUnit
 		if inst.fd.ReturnTypeExpr != nil {
 			view.result = g.typeOf(inst.fd.ReturnTypeExpr)
@@ -491,7 +491,10 @@ func (s *stdInstances) stdUnretainedMonoBody(f *stdFunc) bool {
 // unretainedMono is stdUnretainedMonoBody with the functions whose answer is
 // being worked out, which answer false so a recursive pair terminates.
 func (s *stdInstances) unretainedMono(f *stdFunc, visiting map[*stdFunc]bool) bool {
-	if f == nil || (f.why != "" && f.why != stdProgSigWhy) || f.rtCall != "" || f.decl == nil || f.decl.Body == nil ||
+	// An abstract lowering also builds a body whose signature no gen
+	// shares (stdUnsharedMonoBody), which nothing runs.
+	unshared := f != nil && f.why == stdOutsideSubsetWhy && s.dc != nil && s.dc.abstract
+	if f == nil || (f.why != "" && f.why != stdProgSigWhy && !unshared) || f.rtCall != "" || f.decl == nil || f.decl.Body == nil ||
 		len(f.decl.Decorators) > 0 || len(f.decl.TypeParams) > 0 {
 		return false
 	}
@@ -502,7 +505,7 @@ func (s *stdInstances) unretainedMono(f *stdFunc, visiting map[*stdFunc]bool) bo
 	if c.irBody != nil || visiting[f] {
 		return false
 	}
-	if f.why == stdProgSigWhy {
+	if f.why == stdProgSigWhy || unshared {
 		return true
 	}
 	visiting[f] = true
@@ -519,6 +522,22 @@ func (s *stdInstances) unretainedMono(f *stdFunc, visiting map[*stdFunc]bool) bo
 // arguments (stdUnretainedMonoBody), where the Iter is the builder's own
 // sequence and the interface is the program's def of it.
 const stdProgSigWhy = "stdlib function whose signature has a kind only in a program"
+
+// stdOutsideSubsetWhy is the why of a monomorphic std function a parameter
+// or the result of which has no kind the gens share (`ToJson.Options`, a
+// namespaced type): the shared lowering builds none, and only an abstract
+// lowering (StdAbstractBodies) builds one, as an instance with no
+// arguments, in a gen of its module.
+const stdOutsideSubsetWhy = "stdlib function outside the scalar subset"
+
+// stdSigPerInstance reports whether an instance of f at the type
+// parameters tps reads its signature in the instance's own gen, rather
+// than keeping the one the index resolved: a generic function's, and a
+// monomorphic one's the index resolved no kind for (stdProgSigWhy,
+// stdOutsideSubsetWhy).
+func stdSigPerInstance(f *stdFunc, tps []string) bool {
+	return len(tps) != 0 || f.why == stdProgSigWhy || f.why == stdOutsideSubsetWhy
+}
 
 // stdProgSigType reports a parameter or result type of a Nomi-bodied std
 // function that has a kind only inside a program (stdProgSigWhy), from the

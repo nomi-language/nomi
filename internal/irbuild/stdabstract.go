@@ -12,7 +12,11 @@ import (
 // function the shared std module `module` declares (`iter`, `fs/host`):
 // the instance a program's call would build (stdInstances), at the
 // function's own type parameters and its impl block's, each left open and
-// held as its bounds. Each is in a module of its own, marked abstract, as
+// held as its bounds. A monomorphic function with a body the shared
+// lowering builds none of (stdUnsharedMonoBody: a derived `equal` of a
+// namespaced type nothing compares) has one too, its instance with no
+// arguments, so every function of the module with a body is answered
+// whether or not its tests reach it. Each is in a module of its own, marked abstract, as
 // a program's abstract bodies are, and so are the instances they reach.
 // Nothing runs one, and no program links them, so the gen that asks for
 // them builds a def of each std interface a type parameter is held as, as a
@@ -45,7 +49,7 @@ func StdAbstractBodies(module string) []*ir.Module {
 	}
 	var templates []*stdFunc
 	for _, f := range lib.byID {
-		if f.module == module && stdGenericTemplateUsable(f) {
+		if f.module == module && (stdGenericTemplateUsable(f) || stdUnsharedMonoBody(f)) {
 			templates = append(templates, f)
 		}
 	}
@@ -98,4 +102,15 @@ func StdAbstractBodies(module string) []*ir.Module {
 		}
 	}
 	return insts.modules()
+}
+
+// stdUnsharedMonoBody reports a monomorphic std function with a body the
+// shared lowering builds none of, since its signature has no kind the gens
+// share (stdOutsideSubsetWhy: a derived `equal` of `ToJson.Options`, a
+// namespaced type) or has one only in a program (stdProgSigWhy:
+// `Iter.from`). Its abstract body is its instance with no arguments: what
+// it does, whether or not any program calls it.
+func stdUnsharedMonoBody(f *stdFunc) bool {
+	return f != nil && (f.why == stdOutsideSubsetWhy || f.why == stdProgSigWhy) && f.decl != nil &&
+		f.decl.Body != nil && len(f.decl.TypeParams) == 0 && len(f.decl.Decorators) == 0 && f.irBody == nil
 }
