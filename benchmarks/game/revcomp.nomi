@@ -9,22 +9,22 @@ import std::io
 
 fn complement(base: String) -> String
     case base
-        "A" or "a" -> "T"
-        "C" or "c" -> "G"
-        "G" or "g" -> "C"
+        "A" or "a"               -> "T"
+        "C" or "c"               -> "G"
+        "G" or "g"               -> "C"
         "T" or "t" or "U" or "u" -> "A"
-        "M" or "m" -> "K"
-        "R" or "r" -> "Y"
-        "W" or "w" -> "W"
-        "S" or "s" -> "S"
-        "Y" or "y" -> "R"
-        "K" or "k" -> "M"
-        "V" or "v" -> "B"
-        "H" or "h" -> "D"
-        "D" or "d" -> "H"
-        "B" or "b" -> "V"
-        "N" or "n" -> "N"
-        other -> other
+        "M" or "m"               -> "K"
+        "R" or "r"               -> "Y"
+        "W" or "w"               -> "W"
+        "S" or "s"               -> "S"
+        "Y" or "y"               -> "R"
+        "K" or "k"               -> "M"
+        "V" or "v"               -> "B"
+        "H" or "h"               -> "D"
+        "D" or "d"               -> "H"
+        "B" or "b"               -> "V"
+        "N" or "n"               -> "N"
+        other                    -> other
     end
 end
 

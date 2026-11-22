@@ -28,7 +28,7 @@ struct Spigot
     acc: Int
     den: PositiveInt
     num: PositiveInt
-    k: NonNegativeInt
+    k:   NonNegativeInt
 end
 
 fn next_term(s: Spigot) -> Spigot

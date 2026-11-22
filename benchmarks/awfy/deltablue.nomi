@@ -60,13 +60,13 @@ derive Hashable for Sym
 
 once strength_table: Map<Sym, Int> = {
     Sym.AbsoluteStrongest => -10000,
-    Sym.Required => -800,
-    Sym.StrongPreferred => -600,
-    Sym.Preferred => -400,
-    Sym.StrongDefault => -200,
-    Sym.Default => 0,
-    Sym.WeakDefault => 500,
-    Sym.AbsoluteWeakest => 10000,
+    Sym.Required          => -800,
+    Sym.StrongPreferred   => -600,
+    Sym.Preferred         => -400,
+    Sym.StrongDefault     => -200,
+    Sym.Default           => 0,
+    Sym.WeakDefault       => 500,
+    Sym.AbsoluteWeakest   => 10000,
 }
 
 struct Strength
@@ -107,15 +107,15 @@ end
 derive Equatable for Direction
 
 struct UnaryConstraint
-    strength: Strength
-    output: Int
+    strength:  Strength
+    output:    Int
     satisfied: Bool = False
 end
 
 struct BinaryConstraint
-    strength: Strength
-    v1: Int
-    v2: Int
+    strength:  Strength
+    v1:        Int
+    v2:        Int
     direction: Maybe<Direction> = None
 end
 
@@ -132,7 +132,7 @@ end
 
 struct ScaleConstraint
     binary: BinaryConstraint
-    scale: Int
+    scale:  Int
     offset: Int
 end
 
@@ -148,10 +148,10 @@ end
 impl Constraint
     fn strength(c: Constraint) -> Strength
         case c
-            .Edit(u) -> u.strength
-            .Stay(u) -> u.strength
+            .Edit(u)     -> u.strength
+            .Stay(u)     -> u.strength
             .Equality(b) -> b.strength
-            .Scale(s) -> s.binary.strength
+            .Scale(s)    -> s.binary.strength
         end
     end
 
@@ -161,19 +161,19 @@ impl Constraint
 
     fn is_satisfied(c: Constraint) -> Bool
         case c
-            .Edit(u) -> u.satisfied
-            .Stay(u) -> u.satisfied
+            .Edit(u)     -> u.satisfied
+            .Stay(u)     -> u.satisfied
             .Equality(b) -> b.direction != None
-            .Scale(s) -> s.binary.direction != None
+            .Scale(s)    -> s.binary.direction != None
         end
     end
 
     fn get_output(c: Constraint) -> Int
         case c
-            .Edit(u) -> u.output
-            .Stay(u) -> u.output
+            .Edit(u)     -> u.output
+            .Stay(u)     -> u.output
             .Equality(b) -> BinaryConstraint.output(b)
-            .Scale(s) -> BinaryConstraint.output(s.binary)
+            .Scale(s)    -> BinaryConstraint.output(s.binary)
         end
     end
 
@@ -181,20 +181,20 @@ impl Constraint
     /// attaches them.
     fn variables(c: Constraint) -> List<Int>
         case c
-            .Edit(u) -> [u.output]
-            .Stay(u) -> [u.output]
+            .Edit(u)     -> [u.output]
+            .Stay(u)     -> [u.output]
             .Equality(b) -> [b.v1, b.v2]
-            .Scale(s) -> [s.binary.v1, s.binary.v2, s.scale, s.offset]
+            .Scale(s)    -> [s.binary.v1, s.binary.v2, s.scale, s.offset]
         end
     end
 
     /// Folds `f` over the constraint's input variables.
     fn inputs_do<S>(c: Constraint, from: S, f: (S, Int) -> S) -> S
         case c
-            .Edit(_) -> from
-            .Stay(_) -> from
+            .Edit(_)     -> from
+            .Stay(_)     -> from
             .Equality(b) -> f(from, BinaryConstraint.input(b))
-            .Scale(s) -> f(f(f(from, BinaryConstraint.input(s.binary)), s.scale), s.offset)
+            .Scale(s)    -> f(f(f(from, BinaryConstraint.input(s.binary)), s.scale), s.offset)
         end
     end
 
@@ -203,19 +203,19 @@ impl Constraint
     /// `inputsHasOne` for it.
     fn inputs_has_one(c: Constraint, f: (Int) -> Bool) -> Bool
         case c
-            .Edit(_) -> False
-            .Stay(_) -> False
+            .Edit(_)     -> False
+            .Stay(_)     -> False
             .Equality(b) -> f(BinaryConstraint.input(b))
-            .Scale(s) -> f(BinaryConstraint.input(s.binary))
+            .Scale(s)    -> f(BinaryConstraint.input(s.binary))
         end
     end
 
     fn with_direction(c: Constraint, direction: Maybe<Direction>) -> Constraint
         case c
-            .Edit(u) -> .Edit(u)
-            .Stay(u) -> .Stay(u)
+            .Edit(u)     -> .Edit(u)
+            .Stay(u)     -> .Stay(u)
             .Equality(b) -> .Equality({..b, direction:})
-            .Scale(s) -> .Scale({..s, binary: {.., direction:}})
+            .Scale(s)    -> .Scale({..s, binary: {.., direction:}})
         end
     end
 
@@ -223,25 +223,25 @@ impl Constraint
         case c
             .Edit(u) -> .Edit({..u, satisfied:})
             .Stay(u) -> .Stay({..u, satisfied:})
-            other -> other
+            other    -> other
         end
     end
 
     fn mark_unsatisfied(c: Constraint) -> Constraint
         case c
-            .Edit(_) or .Stay(_) -> with_satisfied(c, False)
+            .Edit(_) or .Stay(_)      -> with_satisfied(c, False)
             .Equality(_) or .Scale(_) -> with_direction(c, None)
         end
     end
 end
 
 struct Variable
-    value: Int
-    constraints: Vector<Int> = []
+    value:         Int
+    constraints:   Vector<Int> = []
     determined_by: Maybe<Int> = None
     walk_strength: Strength
-    stay: Bool = True
-    mark: Int = 0
+    stay:          Bool = True
+    mark:          Int = 0
 end
 
 impl Variable
@@ -252,7 +252,7 @@ impl Variable
     fn remove_constraint(v: Variable, c: Int) -> Variable
         {
             ..v,
-            constraints: v.constraints |> Iter.reject(&(&1 == c)) |> Iter.to_vector(),
+            constraints:   v.constraints |> Iter.reject(&(&1 == c)) |> Iter.to_vector(),
             determined_by: if v.determined_by == Some(c) then None else v.determined_by,
         }
     end
@@ -276,8 +276,8 @@ end
 /// The planner and the whole constraint graph it plans over.
 struct Planner
     current_mark: Int = 1
-    variables: Map<Int, Variable> = {}
-    constraints: Map<Int, Constraint> = {}
+    variables:    Map<Int, Variable> = {}
+    constraints:  Map<Int, Constraint> = {}
 end
 
 impl Planner
@@ -347,10 +347,11 @@ impl Planner
             out = Constraint.get_output(con)
             overridden = variable(p, out).determined_by
 
-            p = case overridden
-                Some(o) -> update_constraint(p, o, Constraint.mark_unsatisfied)
-                None -> p
-            end
+            p =
+                case overridden
+                    Some(o) -> update_constraint(p, o, Constraint.mark_unsatisfied)
+                    None    -> p
+                end
 
             p = update_variable(p, out, fn v -> {..v, determined_by: Some(c)})
             (p, propagated) = add_propagate(p, c, mark)
@@ -438,32 +439,33 @@ impl Planner
     fn recalculate(p: Planner, c: Int) -> Planner
         con = constraint(p, c)
 
-        (out, walk_strength, stay) = case con
-            .Edit(u) ->
-                (u.output, u.strength, False)
+        (out, walk_strength, stay) =
+            case con
+                .Edit(u) ->
+                    (u.output, u.strength, False)
 
-            .Stay(u) ->
-                (u.output, u.strength, True)
+                .Stay(u) ->
+                    (u.output, u.strength, True)
 
-            .Equality(b) ->
-                ihn = variable(p, BinaryConstraint.input(b))
+                .Equality(b) ->
+                    ihn = variable(p, BinaryConstraint.input(b))
 
-                (
-                    BinaryConstraint.output(b),
-                    Strength.weakest(b.strength, ihn.walk_strength),
-                    ihn.stay,
-                )
+                    (
+                        BinaryConstraint.output(b),
+                        Strength.weakest(b.strength, ihn.walk_strength),
+                        ihn.stay,
+                    )
 
-            .Scale(s) ->
-                ihn = variable(p, BinaryConstraint.input(s.binary))
-                stay = ihn.stay and variable(p, s.scale).stay and variable(p, s.offset).stay
+                .Scale(s) ->
+                    ihn = variable(p, BinaryConstraint.input(s.binary))
+                    stay = ihn.stay and variable(p, s.scale).stay and variable(p, s.offset).stay
 
-                (
-                    BinaryConstraint.output(s.binary),
-                    Strength.weakest(s.binary.strength, ihn.walk_strength),
-                    stay,
-                )
-        end
+                    (
+                        BinaryConstraint.output(s.binary),
+                        Strength.weakest(s.binary.strength, ihn.walk_strength),
+                        stay,
+                    )
+            end
 
         p = update_variable(p, out, fn v -> {..v, walk_strength:, stay:})
         if stay then execute(p, c) else p
@@ -543,7 +545,7 @@ impl Planner
 
     /// Works through `todo` from its element at `next`.
     fn make_plan_from(
-        p: Planner,
+        p:    Planner,
         mark: Int,
         plan: Plan,
         todo: Vector<Int>,
@@ -583,8 +585,8 @@ impl Planner
     end
 
     fn add_propagate_from(
-        p: Planner,
-        c: Int,
+        p:    Planner,
+        c:    Int,
         mark: Int,
         todo: Vector<Int>,
         next: Int,
@@ -622,8 +624,8 @@ impl Planner
     /// and the work queue threaded through.
     fn constraints_consuming(
         state: (Planner, Vector<Int>),
-        v: Int,
-        f: ((Planner, Vector<Int>), Int) -> (Planner, Vector<Int>),
+        v:     Int,
+        f:     ((Planner, Vector<Int>), Int) -> (Planner, Vector<Int>),
     ) -> (Planner, Vector<Int>)
         var = variable(state.first, v)
 
@@ -651,9 +653,9 @@ impl Planner
     end
 
     fn remove_propagate_through(
-        p: Planner,
-        todo: Vector<Int>,
-        next: Int,
+        p:           Planner,
+        todo:        Vector<Int>,
+        next:        Int,
         unsatisfied: Vector<Int>,
     ) -> (Planner, Vector<Int>)
         case Vector.get(todo, next)
@@ -763,10 +765,11 @@ fn projection_test(n: Int) -> Result<Unit, String>
 end
 
 fn inner_benchmark_loop(inner: Int) -> Bool
-    tests = case chain_test(inner)
-        Ok(Unit) -> projection_test(inner)
-        Err(e) -> Err(e)
-    end
+    tests =
+        case chain_test(inner)
+            Ok(Unit) -> projection_test(inner)
+            Err(e)   -> Err(e)
+        end
 
     case tests
         Ok(Unit) ->

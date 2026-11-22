@@ -13,8 +13,8 @@
 
 import harness
 
-once pi = 3.141592653589793
-once solar_mass = 4.0 * pi * pi
+once pi            = 3.141592653589793
+once solar_mass    = 4.0 * pi * pi
 once days_per_year = 365.24
 
 struct App
@@ -26,12 +26,12 @@ fn boot(startup: Startup) -> Result<App, String>
 end
 
 struct Body
-    x: Float
-    y: Float
-    z: Float
-    vx: Float
-    vy: Float
-    vz: Float
+    x:    Float
+    y:    Float
+    z:    Float
+    vx:   Float
+    vy:   Float
+    vz:   Float
     mass: Float
 end
 
@@ -41,9 +41,9 @@ impl Body
             x:,
             y:,
             z:,
-            vx: vx * days_per_year,
-            vy: vy * days_per_year,
-            vz: vz * days_per_year,
+            vx:   vx * days_per_year,
+            vy:   vy * days_per_year,
+            vz:   vz * days_per_year,
             mass: mass * solar_mass,
         }
     end
@@ -114,7 +114,7 @@ fn create_bodies() -> List<Body>
 
     case bodies
         [sun, ..planets] -> [Body.offset_momentum(sun, px, py, pz), ..planets]
-        [] -> []
+        []               -> []
     end
 end
 
@@ -191,8 +191,8 @@ end
 fn verify(result: Float, inner: Int) -> Bool
     case inner
         250000 -> result == -0.1690859889909308
-        1 -> result == -0.16907495402506745
-        _ -> False
+        1      -> result == -0.16907495402506745
+        _      -> False
     end
 end
 

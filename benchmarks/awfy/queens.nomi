@@ -19,9 +19,9 @@ fn boot(startup: Startup) -> Result<App, String>
 end
 
 struct Board
-    free_rows: Vector<Bool>
-    free_maxs: Vector<Bool>
-    free_mins: Vector<Bool>
+    free_rows:  Vector<Bool>
+    free_maxs:  Vector<Bool>
+    free_mins:  Vector<Bool>
     queen_rows: Vector<Int>
 end
 
@@ -31,9 +31,9 @@ end
 
 fn queens() -> Bool
     board = Board{
-        free_rows: filled(8, True),
-        free_maxs: filled(16, True),
-        free_mins: filled(16, True),
+        free_rows:  filled(8, True),
+        free_maxs:  filled(16, True),
+        free_mins:  filled(16, True),
         queen_rows: filled(8, -1),
     }
 

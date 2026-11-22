@@ -7,17 +7,17 @@
 
 import std::io
 
-once pi = 3.141592653589793
-once solar_mass = 4.0 * pi * pi
+once pi            = 3.141592653589793
+once solar_mass    = 4.0 * pi * pi
 once days_per_year = 365.24
 
 struct Body
-    x: Float
-    y: Float
-    z: Float
-    vx: Float
-    vy: Float
-    vz: Float
+    x:    Float
+    y:    Float
+    z:    Float
+    vx:   Float
+    vy:   Float
+    vz:   Float
     mass: Float
 end
 
@@ -42,9 +42,9 @@ fn planet(x: Float, y: Float, z: Float, vx: Float, vy: Float, vz: Float, mass: F
         x:,
         y:,
         z:,
-        vx: vx * days_per_year,
-        vy: vy * days_per_year,
-        vz: vz * days_per_year,
+        vx:   vx * days_per_year,
+        vy:   vy * days_per_year,
+        vz:   vz * days_per_year,
         mass: mass * solar_mass,
     }
 end

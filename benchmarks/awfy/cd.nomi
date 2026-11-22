@@ -26,16 +26,16 @@
 
 import harness
 
-once min_x = 0.0
-once min_y = 0.0
-once max_x = 1000.0
-once max_y = 1000.0
-once min_z = 0.0
-once max_z = 10.0
+once min_x            = 0.0
+once min_y            = 0.0
+once max_x            = 1000.0
+once max_y            = 1000.0
+once min_z            = 0.0
+once max_z            = 10.0
 once proximity_radius = 1.0
-once good_voxel_size = proximity_radius * 2.0
-once horizontal = Vector2D{x: good_voxel_size, y: 0.0}
-once vertical = Vector2D{x: 0.0, y: good_voxel_size}
+once good_voxel_size  = proximity_radius * 2.0
+once horizontal       = Vector2D{x: good_voxel_size, y: 0.0}
+once vertical         = Vector2D{x: 0.0, y: good_voxel_size}
 
 struct App
     config: harness.Config
@@ -138,17 +138,17 @@ impl RedBlackTree<K, V>
 
             .Node(_, left, k, v, right) ->
                 case Comparable.compare(key, k)
-                    .Less -> get(left, key)
+                    .Less    -> get(left, key)
                     .Greater -> get(right, key)
-                    .Equal -> Some(v)
+                    .Equal   -> Some(v)
                 end
         end
     end
 
     /// The value `key` held before, and the tree with `key` holding `value`.
     fn put<K, V>(
-        tree: RedBlackTree<K, V>,
-        key: K,
+        tree:  RedBlackTree<K, V>,
+        key:   K,
         value: V,
     ) -> (Maybe<V>, RedBlackTree<K, V>) where K: Comparable
         (get(tree, key), blacken(insert(tree, key, value)))
@@ -176,13 +176,13 @@ end
 fn blacken<K, V>(tree: RedBlackTree<K, V>) -> RedBlackTree<K, V>
     case tree
         .Node(_, left, key, value, right) -> .Node(.Black, left, key, value, right)
-        .Leaf -> .Leaf
+        .Leaf                             -> .Leaf
     end
 end
 
 fn insert<K, V>(
-    tree: RedBlackTree<K, V>,
-    key: K,
+    tree:  RedBlackTree<K, V>,
+    key:   K,
     value: V,
 ) -> RedBlackTree<K, V> where K: Comparable
     case tree
@@ -214,8 +214,8 @@ end
 /// A black node over `left` and `right`, rotated so no red node has a red
 /// child.
 fn balance<K, V>(
-    left: RedBlackTree<K, V>,
-    key: K,
+    left:  RedBlackTree<K, V>,
+    key:   K,
     value: V,
     right: RedBlackTree<K, V>,
 ) -> RedBlackTree<K, V>
@@ -272,8 +272,8 @@ fn delete<K, V>(tree: RedBlackTree<K, V>, key: K) -> RedBlackTree<K, V> where K:
 end
 
 fn balance_left<K, V>(
-    left: RedBlackTree<K, V>,
-    key: K,
+    left:  RedBlackTree<K, V>,
+    key:   K,
     value: V,
     right: RedBlackTree<K, V>,
 ) -> RedBlackTree<K, V>
@@ -293,8 +293,8 @@ fn balance_left<K, V>(
 end
 
 fn balance_right<K, V>(
-    left: RedBlackTree<K, V>,
-    key: K,
+    left:  RedBlackTree<K, V>,
+    key:   K,
     value: V,
     right: RedBlackTree<K, V>,
 ) -> RedBlackTree<K, V>
@@ -316,7 +316,7 @@ end
 fn redden<K, V>(tree: RedBlackTree<K, V>) -> RedBlackTree<K, V>
     case tree
         .Node(_, left, key, value, right) -> .Node(.Red, left, key, value, right)
-        .Leaf -> .Leaf
+        .Leaf                             -> .Leaf
     end
 end
 
@@ -367,13 +367,13 @@ end
 struct Collision
     aircraft_a: CallSign
     aircraft_b: CallSign
-    position: Vector3D
+    position:   Vector3D
 end
 
 struct Motion
     callsign: CallSign
-    pos_one: Vector3D
-    pos_two: Vector3D
+    pos_one:  Vector3D
+    pos_two:  Vector3D
 end
 
 impl Motion
@@ -450,20 +450,22 @@ fn is_in_voxel(voxel: Vector2D, motion: Motion) -> Bool
         low_x = (v_x - r - x0) / xv
         high_x = (v_x + v_s + r - x0) / xv
 
-        (low_x, high_x) = if xv < 0.0 then
-            (high_x, low_x)
-        else
-            (low_x, high_x)
-        end
+        (low_x, high_x) =
+            if xv < 0.0 then
+                (high_x, low_x)
+            else
+                (low_x, high_x)
+            end
 
         low_y = (v_y - r - y0) / yv
         high_y = (v_y + v_s + r - y0) / yv
 
-        (low_y, high_y) = if yv < 0.0 then
-            (high_y, low_y)
-        else
-            (low_y, high_y)
-        end
+        (low_y, high_y) =
+            if yv < 0.0 then
+                (high_y, low_y)
+            else
+                (low_y, high_y)
+            end
 
         in_x = xv == 0.0 and v_x <= x0 + r and x0 - r <= v_x + v_s
             or low_x <= 1.0 and 1.0 <= high_x
@@ -494,10 +496,10 @@ fn put_into_map(voxel_map: VoxelMap, voxel: Vector2D, motion: Motion) -> VoxelMa
 end
 
 fn recurse(
-    voxel_map: VoxelMap,
-    seen: RedBlackTree<Vector2D, Bool>,
+    voxel_map:  VoxelMap,
+    seen:       RedBlackTree<Vector2D, Bool>,
     next_voxel: Vector2D,
-    motion: Motion,
+    motion:     Motion,
 ) -> (VoxelMap, RedBlackTree<Vector2D, Bool>)
     if not is_in_voxel(next_voxel, motion) then
         (voxel_map, seen)
@@ -562,7 +564,7 @@ impl CollisionDetector
     /// position in it.
     fn handle_new_frame(
         detector: CollisionDetector,
-        frame: Vector<Aircraft>,
+        frame:    Vector<Aircraft>,
     ) -> (Vector<Collision>, CollisionDetector)
         (state, motions, seen) = Iter.reduce(frame, (
             detector.state,
@@ -578,8 +580,8 @@ impl CollisionDetector
 
             motion = Motion{
                 callsign: aircraft.callsign,
-                pos_one: old_position,
-                pos_two: new_position,
+                pos_one:  old_position,
+                pos_two:  new_position,
             }
 
             (state, Vector.push(motions, motion), seen)
@@ -685,13 +687,13 @@ end
 fn verify_result(actual_collisions: Int, num_aircrafts: Int) -> Bool
     case num_aircrafts
         1000 -> actual_collisions == 14484
-        500 -> actual_collisions == 14484
-        250 -> actual_collisions == 10830
-        200 -> actual_collisions == 8655
-        100 -> actual_collisions == 4305
-        10 -> actual_collisions == 390
-        2 -> actual_collisions == 42
-        _ -> False
+        500  -> actual_collisions == 14484
+        250  -> actual_collisions == 10830
+        200  -> actual_collisions == 8655
+        100  -> actual_collisions == 4305
+        10   -> actual_collisions == 390
+        2    -> actual_collisions == 42
+        _    -> False
     end
 end
 

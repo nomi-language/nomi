@@ -52,6 +52,13 @@ fn main()
     percentages(sequence, 1)
     percentages(sequence, 2)
 
-    fragments: List<NonEmptyString> = ["GGT", "GGTA", "GGTATT", "GGTATTTTAATT", "GGTATTTTAATTTATAGT"]
+    fragments: List<NonEmptyString> = [
+        "GGT",
+        "GGTA",
+        "GGTATT",
+        "GGTATTTTAATT",
+        "GGTATTTTAATTTATAGT",
+    ]
+
     fragments |> Iter.each(&occurrences(sequence, &1))
 end
