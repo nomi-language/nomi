@@ -346,7 +346,7 @@ func Address(l rt.HTTPListener) string { return listenerOf(l).ln.Addr().String()
 
 // Next is `std::http::host.next`: the next request, or None once the server has
 // shut down or the calling task is stopped.
-func Next(fr *rt.Frame, l rt.HTTPListener) rt.Maybe[rt.HTTPIncoming] {
+func Next(fr *rt.Frame, l rt.HTTPListener) rt.Option[rt.HTTPIncoming] {
 	ln := listenerOf(l)
 	ctx := context.Background()
 	if fr != nil && fr.Context() != nil {
@@ -810,7 +810,7 @@ func LimitBody(fr *rt.Frame, r rt.Reader, maxArg rt.Int) rt.Reader {
 // until its end or until max are read, at most 64 KiB a read, and the
 // error a read failed with before either, beside the bytes read until
 // then. The bytes are a value, so reading a body whole makes no Writer.
-func ReadAtMost(fr *rt.Frame, r rt.Reader, maxArg rt.Int) (rt.Bytes, rt.Maybe[rt.IOError]) {
+func ReadAtMost(fr *rt.Frame, r rt.Reader, maxArg rt.Int) (rt.Bytes, rt.Option[rt.IOError]) {
 	left := maxArg.Saturated()
 	var data []byte
 	for left > 0 {
@@ -858,7 +858,7 @@ func InLocal(in rt.HTTPIncoming) string {
 
 // InTLS is `std::http::host.in_tls`: the TLS state of the connection the request
 // came in on, as stateParts lists it; None over plain HTTP.
-func InTLS(in rt.HTTPIncoming) rt.Maybe[*rt.List[*rt.List[string]]] {
+func InTLS(in rt.HTTPIncoming) rt.Option[*rt.List[*rt.List[string]]] {
 	if s := incomingOf(in).r.TLS; s != nil {
 		return rt.Some(stateParts(*s))
 	}

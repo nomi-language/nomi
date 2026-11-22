@@ -1981,7 +1981,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 			}
 		}
 		// A postfix `!`, `Map.get(m, k)!`, unwraps the expression's Result
-		// or Maybe. It is written against the expression, on its line; a
+		// or Option. It is written against the expression, on its line; a
 		// `!` that starts the next line is the prefix `!` parsePrefix
 		// rejects.
 		if bang := p.peek(); bang.Type == token.BANG && p.pos > 0 && p.tokens[p.pos-1].Line == bang.Line && postfixBangAllowed(p.tokens[p.pos-1]) {
@@ -6178,7 +6178,7 @@ func destructuringParam(pat ast.Node) ast.Param {
 }
 
 // paramAnnotationBaseName returns the base type name of a param annotation when
-// it's a plain or generic named type (`Direction`, `Maybe<T>`), the forms a
+// it's a plain or generic named type (`Direction`, `Option<T>`), the forms a
 // dot-shorthand default can resolve against. Returns "" for other type shapes
 // (function, tuple, anon-struct, module-qualified), where a dot-variant default
 // has no single in-scope enum name to stamp.
@@ -6895,7 +6895,7 @@ func (p *Parser) parseAnonStructType() (ast.TypeExpr, error) {
 //
 // Variant payload syntax mirrors distinct-type declarations: after the
 // variant name, an optional type expression provides the payload type
-// (`Foo Int`, `Foo (Int, Int)`, `Foo Maybe<Int>`, `Foo (Int) -> Int`).
+// (`Foo Int`, `Foo (Int, Int)`, `Foo Option<Int>`, `Foo (Int) -> Int`).
 // Struct-shaped payloads use `{...}` (with a leading space). The
 // paren-wrapped form `Foo(Int)` also parses because its tokens are
 // indistinguishable from the parenthesized type expression `(Int)` —

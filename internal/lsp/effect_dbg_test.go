@@ -20,7 +20,7 @@ fn draft(n: Int) -> Int
     dbg n
 end
 
-fn first<T>(xs: List<T>) -> Maybe<T>
+fn first<T>(xs: List<T>) -> Option<T>
     xs |> dbg |> List.first()
 end
 

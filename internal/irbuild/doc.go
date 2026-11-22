@@ -399,7 +399,7 @@
 // names its owner; only `stdIfacePlan` still picks among
 // std's overloads by the operands' kinds (`stdPick`). A std function a program
 // instantiates for itself (a generic one, or one whose body std does not
-// retain: `Generator.bool()`, `Maybe.hash(x)`) is instantiated from the
+// retain: `Generator.bool()`, `Option.hash(x)`) is instantiated from the
 // function the record names (`stdGenericQualCall` over
 // `recordedStdTemplate`), as a module's function is (`stdGenericFileCall`);
 // a call its record qualifies with an interface that reaches an impl's
@@ -411,7 +411,7 @@
 // for another gen's generic instance, `siblingSitePlan` and
 // `siblingOwnerPlanFor` for another file's, `callerItemPlan` for a
 // program's item called from a std instance built for the program (a
-// derived `Maybe<Written>.hash` calling `Written`'s), `siblingMethodPlan` for another
+// derived `Option<Written>.hash` calling `Written`'s), `siblingMethodPlan` for another
 // gen's withheld function, `stdRecvItemPlan` for another file's impl on a
 // receiver no file declares (`impl Multiply<Shares, Decimal> for
 // Decimal`), `stdFuncPlan` and `stdSiblingShortPlan` for std's.
@@ -622,7 +622,7 @@
 // own impl is compared by its shape, as rt.Equal compares a part inside a
 // container, through the written bodies the key table names
 // (`irRecordKeyImpls`, vm/keys.go). An `==` the builder writes
-// for a call (`Maybe.equal(a, b)`, `Equatable.equal(a, b)`) carries the
+// for a call (`Option.equal(a, b)`, `Equatable.equal(a, b)`) carries the
 // call's record (`carryUse`).
 //
 // `<`, `<=`, `>` and `>=` are one switch on the record too (`ordering`,
@@ -659,7 +659,7 @@
 // carried onto the operator (`operatorUseOfCall`, `carryUse`), so `a == b`
 // and `Equatable.equal(a, b)` end in one arm of `equality` (the call is
 // lowered as the written `==` is, operands and all, by `compare`, so
-// `Maybe.equal(Some(circle), Some(shape))` widens its Circle into Shape
+// `Option.equal(Some(circle), Some(shape))` widens its Circle into Shape
 // as `==` does), and `Int.add(a, b)` in `arithmetic`'s; by any other
 // impl, the call of it the record names, which the routes after the
 // switch plan (`recordedCallPlan`); by shape, Equatable's as `==` by
@@ -840,7 +840,7 @@
 //
 // The std calls `typeQualCall` lowers by a route of its own (a seeded
 // `Iter.reduce`, `ToJson.to_json` over a record, `Display.to_string` over a
-// scalar, `Maybe.is_some`) are a second table in stdroutes.go,
+// scalar, `Option.is_some`) are a second table in stdroutes.go,
 // `stdQualRoutes`, keyed by what the call is qualified with: the record's
 // std type or interface (RouteOwner().Std) and the method, which
 // `recordedQualRoute` reads once per call. An exact key names one function; a key
@@ -1189,7 +1189,7 @@
 // irLoweredRecordRetained and irHeldUpdateBase on a tuple, record or update
 // base the callable domain holds that is not retained (none is), and a
 // construct's own panic on a kind built from held parts that its predicate
-// refuses (a Set or Maybe over a held element, a List of a spread's held
+// refuses (a Set or Option over a held element, a List of a spread's held
 // elements, a map update's entries). Held are a lowered value's kind; a
 // lowered body's result, the kind the checker's records give it (a
 // lambda, a `concurrent` body, an `if` or `case` used for its value); a
@@ -1216,7 +1216,7 @@
 //
 // The domain guards that remain ask what the entry did not hold: a kind
 // joined from operands that differ (a map literal's entries), an instance
-// that may fail to form (genStructInstance, a List function's Maybe), a probe that
+// that may fail to form (genStructInstance, a List function's Option), a probe that
 // takes another route. A
 // marker, std's own (`ChannelClosed`) among them, is a retained leaf
 // (irRetainedMarker), so it passes each narrower predicate as any leaf
@@ -1224,7 +1224,7 @@
 // its elements holds any value of the domain, Unit included: a List or
 // Vector element (irRetainedValueKind), a Map value (irMapValueKind), an
 // `Iter<Unit>` (irSeqKindOf), a channel or a task's payload
-// (irConcHandleKind), a Maybe's or Result's payload
+// (irConcHandleKind), an Option's or Result's payload
 // (irRetainedPreludePayload), a list pattern's subject (irCaseListKind) and
 // a Vector literal's items. What reads an element (equality, hashing,
 // Debug) keeps its own check. A stage that builds a List from the elements
@@ -1549,7 +1549,7 @@
 // call through the bound, ir.NewBoundCall (boundcall.go). An instance an
 // abstract body asks for at its type parameters keeps them open, so
 // another generic function it calls, and an impl its record resolves at
-// `Maybe<T>`, is read the same way. The impl blocks over a generic type
+// `Option<T>`, is read the same way. The impl blocks over a generic type
 // are built at its instance at its own type parameters, and a generic
 // function of a block at its own.
 //
@@ -1755,7 +1755,7 @@
 // declaration, and a generic one is instantiated per type arguments as a
 // program template is. The signatures are std's source: while they
 // resolve, `srcFA` returns std's file, so a position-keyed lookup
-// (`Maybe<String>` in `Matcher.find_in`) reads what the checker recorded
+// (`Option<String>` in `Matcher.find_in`) reads what the checker recorded
 // there, and a type expression's kind is the projection of the type std's
 // checker recorded for it (`typeOf`), so `ToJson`'s `Json` needs no import
 // and stays std's in a file that declares its own `Json`. A file that binds a prelude enum's name to its own type (`struct
@@ -2058,7 +2058,7 @@
 // rather than its own record: an equality's bare prelude variant beside a
 // typed operand takes that operand's (`x == None`, `None == x`,
 // `bareEqualityOperands`), and so does a prelude constructor call there
-// (`x == Maybe.Some(v)`, `preludeCallWant`).
+// (`x == Option.Some(v)`, `preludeCallWant`).
 //
 // `convertTo` converts a value of one kind to the representation a
 // position of another kind holds: a value of Infallible retyped
@@ -2106,7 +2106,7 @@
 //     a dispatch reads the value's own type name (`erasesUnboxed`).
 //   - a function into one whose parameters and result convert as above: no
 //     work. A call passes and returns the same values.
-//   - a std container, a `Maybe` or `Result`, a std leaf (`Decimal`,
+//   - a std container, an `Option` or `Result`, a std leaf (`Decimal`,
 //     `Bytes`), an `embeds` enum, or a tuple into a std interface, into an
 //     interface: a box per element (`irBoxPlan`), by the impl the checker's
 //     record of the conversion names (analysis.FileAnalysis.Conversions,
@@ -2128,7 +2128,7 @@
 // (internal/hoverdoc/conversions.go), so it says what the builder does; a
 // record that says free where the kinds cannot relabel is a decline, never
 // a silent rebuild. [ir.ValType.Accepts] accepts the copy: two
-// instances of Maybe or of Result (`sameCovariantEnum`), and a function
+// instances of Option or of Result (`sameCovariantEnum`), and a function
 // parameter either way round. A relabelled record may hold an `Int` in a
 // word slot where its new type says a reference, so the VM reads a field
 // through the record's own descriptor (`frame.writeField`, `opProjF`,
@@ -2141,7 +2141,7 @@
 //
 // A std operation the builder lowers itself or crosses to the host
 // (`List.concat`, `Vector.push`, `Set.union`, `Map.put`,
-// `Maybe.with_default`, `Iter.concat`) types its operands at the checker's
+// `Option.with_default`, `Iter.concat`) types its operands at the checker's
 // instantiation of the call (`recordedTypeArg`, `solvedParamKind`), not at
 // its first operand's kind, and a std body instantiated at its receiver
 // (`Map.merge_with`) takes the receiver at that instantiation. So an
@@ -2155,7 +2155,7 @@
 // keys are hashed again (a box hashes and compares by its static type and
 // then that type's equality, so the rebuilt collection has the size it
 // had); a tuple, record or struct made again from its converted fields; a
-// generic enum (Maybe, Result, a user enum) through an adapter that
+// generic enum (Option, Result, a user enum) through an adapter that
 // matches each variant. A declared generic type is never relabelled, even
 // where each element would be: its instance's descriptor names its type
 // arguments ([rt.TypeDesc].Inst, `main.Box<Int>`), and a dispatch on an

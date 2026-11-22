@@ -10,14 +10,14 @@ import (
 
 // A Nomi function that answers a Some or an Ok of a tuple returns the
 // tuple's components and the variant in parts (wrappedReturns), and a
-// caller that only takes the Maybe or Result apart keeps it fused with its
+// caller that only takes the Option or Result apart keeps it fused with its
 // payload in parts: matching one allocates neither the tuple nor the Some.
 // Each callee form is here: an early `return None` and a last `Some`, an
 // `if` whose branches are a None and a Some, and a `case` whose arms are an
 // Err and an Ok; and each caller form: `!` into a destructuring bind,
 // `case`, an `if` binding pattern and `?`. The count is per activation over
 // a loop doing one call each (allocsPerActivation).
-func TestMaybeTuple_AMatchedMaybeOfATupleAllocatesNothing(t *testing.T) {
+func TestOptionTuple_AMatchedOptionOfATupleAllocatesNothing(t *testing.T) {
 	for _, tc := range []struct{ name, step string }{
 		{"!, early return", "begin\n            (v, next) = early(n)!\n            v + next\n        end"},
 		{"case, early return", "case early(n)\n            Some((v, next)) -> v - next\n            None -> 0\n        end"},
@@ -29,13 +29,13 @@ func TestMaybeTuple_AMatchedMaybeOfATupleAllocatesNothing(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			src := `import std::io
 
-fn early(n: Int) -> Maybe<(Int, Int)>
+fn early(n: Int) -> Option<(Int, Int)>
     if n < 0 then return None
 
     Some((n * 1000, n + 1000))
 end
 
-fn branches(n: Int) -> Maybe<(Int, Int)>
+fn branches(n: Int) -> Option<(Int, Int)>
     if n %% 2 == 0 then Some((n * 1000, n + 1000)) else None
 end
 
@@ -47,7 +47,7 @@ fn result(n: Int) -> Result<(Int, String), String>
     end
 end
 
-fn sum(n: Int) -> Maybe<Int>
+fn sum(n: Int) -> Option<Int>
     (v, next) = early(n)?
     Some(v - next)
 end
@@ -73,26 +73,26 @@ end
 			if per := allocsPerActivation(t, src); per > want+0.1 {
 				t.Errorf("one matched call allocates %.2f times, want %.0f. The likely causes: the "+
 					"callee building its Some (a return wrappedReturns does not accept, or its "+
-					"tuple not split), or the caller not fusing the Maybe (a use fuseMaybes "+
+					"tuple not split), or the caller not fusing the Option (a use fuseOptions "+
 					"does not accept), so the payload's tuple is built", per, want)
 			}
 		})
 	}
 }
 
-// A Maybe or Result of a tuple returned in parts answers what the record
+// An Option or Result of a tuple returned in parts answers what the record
 // did, read whole, matched, compared and shown, from each callee form and
 // with Ints past int64 in its parts.
-func TestMaybeTuple_AMaybeReturnedInPartsAnswersAsTheRecordDid(t *testing.T) {
+func TestOptionTuple_AOptionReturnedInPartsAnswersAsTheRecordDid(t *testing.T) {
 	const src = `import std::io
 
-fn early(n: Int) -> Maybe<(Int, String)>
+fn early(n: Int) -> Option<(Int, String)>
     if n < 0 then return None
 
     Some((n * 1180591620717411303424, "s${n}"))
 end
 
-fn branches(n: Int) -> Maybe<(Int, Int)>
+fn branches(n: Int) -> Option<(Int, Int)>
     if n == 0 then None else Some((n, -n))
 end
 
@@ -103,7 +103,7 @@ fn result(n: Int) -> Result<(Int, Bool), String>
     end
 end
 
-fn kept(n: Int) -> Maybe<(Int, Int)>
+fn kept(n: Int) -> Option<(Int, Int)>
     branches(n)
 end
 
@@ -143,16 +143,16 @@ end
 
 // The callees return in parts and the callers take the parts: no `make`
 // builds the Some or the tuple in either, and no `matchv` tests a record.
-func TestMaybeTuple_ReturnsAndMatchesCompileToParts(t *testing.T) {
+func TestOptionTuple_ReturnsAndMatchesCompileToParts(t *testing.T) {
 	const src = `import std::io
 
-fn early(n: Int) -> Maybe<(Int, Int)>
+fn early(n: Int) -> Option<(Int, Int)>
     if n < 0 then return None
 
     Some((n, n + 1))
 end
 
-fn branches(n: Int) -> Maybe<(Int, Int)>
+fn branches(n: Int) -> Option<(Int, Int)>
     if n == 0 then None else Some((n, -n))
 end
 
@@ -179,7 +179,7 @@ end
 		}
 		ops := opcodesOf(listing)
 		if !ops[want] || ops["make"] || ops["matchv"] || ops["projp"] {
-			t.Errorf("%s does not compile its Maybe of a tuple to parts (%s):\n%s", name, want, listing)
+			t.Errorf("%s does not compile its Option of a tuple to parts (%s):\n%s", name, want, listing)
 		}
 	}
 }

@@ -8,7 +8,7 @@ import
     int.Int
     iter.Iter
     lists.List
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     steppable.Steppable
     strings.String
 end
@@ -42,7 +42,7 @@ end
 //
 pub opaque struct Range<T> where T: Comparable
     start:     T
-    stop:      Maybe<T>
+    stop:      Option<T>
     inclusive: Bool
 end
 
@@ -169,7 +169,7 @@ impl Range<T>
     //! assert Range.stop(2..=5) == Some(5)
     //! assert Range.stop(Range.from(7)) == None
     //
-    pub fn stop<T>(r: Range<T>) -> Maybe<T>
+    pub fn stop<T>(r: Range<T>) -> Option<T>
         r.stop
     end
 
@@ -315,7 +315,7 @@ end
 // unbounded Range is endless, a rule over Int that a body generic in `T`
 // cannot state.
 impl Iter for Range<T> where T: Discrete
-    fn known_count(r: Range<T>) -> Maybe<Int>
+    fn known_count(r: Range<T>) -> Option<Int>
         case r.stop
             Some(e) ->
                 if r.start > e then

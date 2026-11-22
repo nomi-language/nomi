@@ -60,7 +60,7 @@ fn main()
     n: NonNegativeInt = 3
     z: NonZeroInt = -4
     p: PositiveInt = 5
-    count: Maybe<NonNegativeInt> = Some(n)
+    count: Option<NonNegativeInt> = Some(n)
     f: NonNegativeFloat = 1.5
     pf: PositiveFloat = 2.5
     zf: NonZeroFloat = -2.5
@@ -93,8 +93,8 @@ func TestNumericSubtypes_KeptWhereTheyProvablyHold(t *testing.T) {
 		{"decimal product", "    v = d * d + d\n    _ = pos_decimal(v)"},
 		{"negated non-zero decimal", "    v = -zd\n    _ = nz_decimal(v)"},
 		{"duration sum and scale", "    v = du + du * 3\n    _ = pos_duration(v)"},
-		{"a default literal", "    v = Maybe.with_default(count, 1)\n    _ = nn(v)"},
-		{"a piped default literal", "    v = count |> Maybe.with_default(0)\n    _ = nn(v)"},
+		{"a default literal", "    v = Option.with_default(count, 1)\n    _ = nn(v)"},
+		{"a piped default literal", "    v = count |> Option.with_default(0)\n    _ = nn(v)"},
 		{"a literal argument first", "    v = pick(c, 0, n)\n    _ = nn(v)"},
 		{"a literal argument last", "    v = pick(c, n, 0)\n    _ = nn(v)"},
 		{"an if", "    v = if c then n else 0\n    _ = nn(v)"},
@@ -130,7 +130,7 @@ func TestNumericSubtypes_TheBaseWhereNothingHolds(t *testing.T) {
 		{"negated non-negative", "    v = -n\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
 		{"literals alone that are negative", "    v = 1 - 2\n    _ = pos(v)", "argument 1: expected PositiveInt, got Int", "v"},
 		{"a float product", "    v = pf * pf\n    _ = pos_float(v)", "argument 1: expected PositiveFloat, got Float", "v"},
-		{"a negative default", "    v = Maybe.with_default(count, -1)\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
+		{"a negative default", "    v = Option.with_default(count, -1)\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
 		{"a negative branch", "    v = if c then n else -1\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
 		{"a negative element", "    v = [n, -1]\n    _ = nns(v)", "argument 1: expected List<NonNegativeInt>, got List<Int>", "v"},
 		{"a later collection literal", "    v = List.concat([n], [-1])\n    _ = nns(v)", "argument 1: expected List<NonNegativeInt>, got List<Int>", "v"},

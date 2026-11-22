@@ -35,7 +35,7 @@ fn choose(b: Bool) -> String
       "no"
   end |> String.lowercase()
 end
-fn describe(m: Maybe<Int>) -> Int
+fn describe(m: Option<Int>) -> Int
   m |> case
       Some(n) -> n + 1
       None -> 0

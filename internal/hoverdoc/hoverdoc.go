@@ -171,7 +171,7 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 				resolved = sym.Resolved
 			}
 			// A variant constructor renders as the variant with its enum
-			// (`Maybe.Some(Int) -> Maybe<Int>`): there is no `fn Some`
+			// (`Option.Some(Int) -> Option<Int>`): there is no `fn Some`
 			// declaration to navigate to.
 			if resolved.Kind == analysis.SymbolEnumVariant || sym.Kind == analysis.SymbolEnumVariant {
 				return renderVariant(sym, false)
@@ -1875,7 +1875,7 @@ func assertionBranchPhrases(info *analysis.AssertionInfo) (success, failure stri
 				}
 				return "Requires `Ok(_)`", "Err: " + displayValueType(et.TypeArgs[1])
 			}
-		case "Maybe":
+		case "Option":
 			if len(et.TypeArgs) >= 1 {
 				if info.Keyword == "refute" {
 					return "Requires `None`", "Some: " + displayValueType(et.TypeArgs[0])
@@ -2097,7 +2097,7 @@ func renderTryOpHover(sym *analysis.Symbol) string {
 		case et.Name == "Result" && len(et.TypeArgs) == 2:
 			successStr = displayValueType(et.TypeArgs[0])
 			branch = "Err: " + displayValueType(et.TypeArgs[1])
-		case et.Name == "Maybe" && len(et.TypeArgs) == 1:
+		case et.Name == "Option" && len(et.TypeArgs) == 1:
 			successStr = displayValueType(et.TypeArgs[0])
 			branch = "None"
 		}

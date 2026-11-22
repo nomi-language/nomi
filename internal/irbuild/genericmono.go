@@ -20,7 +20,7 @@ import (
 // monoTemplateFor derives the template. It is asked from two places.
 // declaredSignature (native.go) asks it when genericSignature (generic.go)
 // declined the declaration, a type parameter mentioned inside `List<T>`,
-// `Maybe<T>`, `Half<T>`, `(T, Int)` or `(A) -> B` among the reasons, and
+// `Option<T>`, `Half<T>`, `(T, Int)` or `(A) -> B` among the reasons, and
 // records the answer as `sig.mono`. irMonoTemplate (irfuncbody.go) asks it for
 // a declaration dictSignature or genericSignature claimed, so a call to one of
 // those lowers an instance too.
@@ -371,7 +371,7 @@ func monoInstKey(tpl *monoTemplate, args []kind) string {
 //
 // The SAME stack generictype.go pushes a struct template's frame onto, and that
 // sharing is the point rather than a convenience: `g.genericSubst` is consulted
-// from typeOf's `*ast.SimpleType` arm, so `Half<T>`, `List<Maybe<T>>` and
+// from typeOf's `*ast.SimpleType` arm, so `Half<T>`, `List<Option<T>>` and
 // `(T) -> Bool` are all covered at every depth by one insertion point that
 // already exists. A separate stack for functions would be a second answer to
 // "what does this name mean here", reachable from the same typeOf.

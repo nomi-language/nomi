@@ -133,18 +133,18 @@ func (bl *irScalarBuilder) parseFieldsOf(t *ast.Call, k kind, kt analysis.Type) 
 	if !ok || tk.tag != tagList || tk.comp == nil || tk.comp.parts[0] != kindString {
 		return no("texts that are not a List<String>")
 	}
-	mk, ok := bl.g.maybeOf(k, t)
+	mk, ok := bl.g.optionOf(k, t)
 	if !ok {
-		return no("no Maybe of the record")
+		return no("no Option of the record")
 	}
 	md := mk.def
 	someV, noneV := md.variant("Some"), md.variant("None")
 	if someV == nil || noneV == nil {
-		return no("a Maybe without Some and None")
+		return no("an Option without Some and None")
 	}
 	ty := bl.g.irTypeOf(mk)
 	if ty == nil {
-		return no("a Maybe with no IR type")
+		return no("an Option with no IR type")
 	}
 	pos := bl.g.irNodePos(t)
 	slot := bl.f.NewTemp()
@@ -252,13 +252,13 @@ func (bl *irScalarBuilder) unitParseFields(t *ast.Call) (ir.Temp, kind, bool) {
 	if _, _, _, ok := bl.lower(t.Args[0]); !ok {
 		return ir.NoTemp, kindInvalid, false
 	}
-	mk, ok := bl.g.maybeOf(kindUnit, t)
+	mk, ok := bl.g.optionOf(kindUnit, t)
 	if !ok {
 		return ir.NoTemp, kindInvalid, false
 	}
 	someV := mk.def.variant("Some")
 	if someV == nil {
-		panic("irbuild: unitParseFields: the prelude Maybe has Some")
+		panic("irbuild: unitParseFields: the prelude Option has Some")
 	}
 	u := ir.NewUnit(bl.g.irNodePos(t), bl.f.NewTemp())
 	bl.b.Append(u)

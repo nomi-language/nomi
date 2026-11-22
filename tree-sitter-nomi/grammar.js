@@ -2325,7 +2325,7 @@ module.exports = grammar({
     ))),
 
     // A postfix `!`, `Map.get(m, k)!`, `user.nickname!`: unwraps the
-    // Result or Maybe of the expression it is written against. It binds as
+    // Result or Option of the expression it is written against. It binds as
     // tightly as a call or a field access, so `a.b!.c` reads `(a.b)!.c`.
     unwrap_expression: $ => prec(12, seq(field('value', $._expression), $.bang)),
     lambda_body_unwrap_expression: $ => prec(12, seq(field('value', $._lambda_body_expression), $.bang)),

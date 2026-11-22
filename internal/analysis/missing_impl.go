@@ -632,7 +632,7 @@ func (c *checker) requiredSignatures(bound *InterfaceType, concrete Type) []stri
 }
 
 // callCol is where a diagnostic about call n points: the callee as written
-// (`Maybe.hash` in `Maybe.hash(x)`), or the call when it names none.
+// (`Option.hash` in `Option.hash(x)`), or the call when it names none.
 func callCol(n *ast.Call) int {
 	switch f := n.Func.(type) {
 	case *ast.FieldAccess:

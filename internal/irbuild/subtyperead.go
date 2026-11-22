@@ -38,7 +38,7 @@ func (bl *irScalarBuilder) readNarrowed(t *ast.Call, read *analysis.SubtypeRead,
 	return nv, rk, false, true
 }
 
-// narrowRead is v, a read's answer of kind rk, a `Maybe` or a `Result` of
+// narrowRead is v, a read's answer of kind rk, an `Option` or a `Result` of
 // the subtype's base, checked as read says. The checker names the breach
 // by the shape of the function's result, so rk has the breach's variants.
 func (bl *irScalarBuilder) narrowRead(t *ast.Call, v ir.Temp, rk kind, read *analysis.SubtypeRead) (ir.Temp, bool) {
@@ -55,7 +55,7 @@ func (bl *irScalarBuilder) narrowRead(t *ast.Call, v ir.Temp, rk kind, read *ana
 	ty := bl.g.irTypeOf(rk)
 	if rk.tag != tagNamed || okV == nil || breachV == nil || len(okV.payloads) != 1 || ty == nil ||
 		read.Breach == analysis.BreachShapeError && len(breachV.payloads) != 1 {
-		panic("irbuild: a read of a subtype whose result is no Maybe or Result of its base: " + rk.nomi())
+		panic("irbuild: a read of a subtype whose result is no Option or Result of its base: " + rk.nomi())
 	}
 	base := okV.payloads[0].k
 	pos := bl.g.irNodePos(t)
@@ -128,7 +128,7 @@ func (bl *irScalarBuilder) subtypeHolds(t *ast.Call, i int, value ir.Temp, k kin
 		some = mk.def.variant("Some")
 	}
 	if mk.tag != tagNamed || some == nil {
-		panic("irbuild: a subtype's try_from that answers no Maybe: " + mk.nomi())
+		panic("irbuild: a subtype's try_from that answers no Option: " + mk.nomi())
 	}
 	test := bl.variantTest(t, m, mk.def, some)
 	bl.b.Append(test)

@@ -8,8 +8,8 @@ import (
 	"github.com/nomi-language/nomi/internal/vm"
 )
 
-// `Maybe.with_default` and `Result.with_default` of a fused Maybe or Result
-// (maybefuse.go): each test runs a program with the default taken from the
+// `Option.with_default` and `Result.with_default` of a fused Option or Result
+// (optionfuse.go): each test runs a program with the default taken from the
 // registers and with the intrinsic called on the record, and requires the
 // same transcript.
 
@@ -45,15 +45,15 @@ func defaultBothWays(t *testing.T, src string, fused []string) string {
 // default: a loop reading a vector and a byte with defaults allocates
 // nothing per iteration, where the intrinsic allocates the Some and the
 // boxed default.
-func TestMaybeFuse_ADefaultBuildsNothing(t *testing.T) {
+func TestOptionFuse_ADefaultBuildsNothing(t *testing.T) {
 	const src = `import std::io
 
 fn down(n: Int, v: Vector<Int>, data: Bytes) -> Int
     if n < 1 then
         0
     else
-        x = Vector.get(v, n %% 4) |> Maybe.with_default(-1)
-        y = Bytes.uint8_at(data, n %% 4) |> Maybe.with_default(-1)
+        x = Vector.get(v, n %% 4) |> Option.with_default(-1)
+        y = Bytes.uint8_at(data, n %% 4) |> Option.with_default(-1)
         down(n - 1, v, data) + x + y
     end
 end
@@ -78,7 +78,7 @@ end
 // A default answers what the intrinsic answers for every payload bank (an
 // Int, a big Int beside its shadow, a Float, a String, a List), for a Some
 // and a None, an Ok and an Err, and for a Result a Nomi function returns.
-func TestMaybeFuse_ADefaultAnswersAsTheIntrinsic(t *testing.T) {
+func TestOptionFuse_ADefaultAnswersAsTheIntrinsic(t *testing.T) {
 	got := defaultBothWays(t, `import std::io
 
 fn half(n: Int) -> Result<Int, String>
@@ -92,12 +92,12 @@ fn show(i: Int) -> String
     words = {"a" => "apple"}
     lists = Vector[[1, 2]]
     keys = Vector["a", "b"]
-    key = Vector.get(keys, i) |> Maybe.with_default("z")
-    a = Vector.get(ints, i) |> Maybe.with_default(-1)
-    b = Vector.get(bigs, i) |> Maybe.with_default(300000000000000000000)
-    c = Vector.get(floats, i) |> Maybe.with_default(0.25)
-    d = Map.get(words, key) |> Maybe.with_default("none")
-    e = Vector.get(lists, i) |> Maybe.with_default([9])
+    key = Vector.get(keys, i) |> Option.with_default("z")
+    a = Vector.get(ints, i) |> Option.with_default(-1)
+    b = Vector.get(bigs, i) |> Option.with_default(300000000000000000000)
+    c = Vector.get(floats, i) |> Option.with_default(0.25)
+    d = Map.get(words, key) |> Option.with_default("none")
+    e = Vector.get(lists, i) |> Option.with_default([9])
     f = half(i) |> Result.with_default(-2)
     "${a} ${b} ${c} ${d} ${e} ${f}"
 end

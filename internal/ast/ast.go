@@ -1046,7 +1046,7 @@ type TestDecl struct {
 func (*TestDecl) NodeType() string { return "TestDecl" }
 func (n *TestDecl) LineNum() int   { return n.Line }
 
-// Assertion is `assert expr` or `refute expr`. Result and Maybe subjects
+// Assertion is `assert expr` or `refute expr`. Result and Option subjects
 // validate their shape and return the original value on success. Custom
 // Assertable subjects also return the original value. `assert` and `refute`
 // propagate an assertion failure otherwise. The Check flag is used internally
@@ -1145,7 +1145,7 @@ func (*Dbg) NodeType() string { return "Dbg" }
 func (n *Dbg) LineNum() int   { return n.Line }
 
 // Unwrap is `expr!`, a postfix `!` written against an expression whose type
-// is a Result or a Maybe: `Map.get(m, k)!`, `user.nickname!`. Its value is
+// is a Result or an Option: `Map.get(m, k)!`, `user.nickname!`. Its value is
 // the payload of Ok or Some; an Err or a None traps at the `!`'s line. Line
 // and Col are the `!`'s position.
 //
@@ -1884,7 +1884,7 @@ func (n *RefinementRule) LineNum() int   { return n.Line }
 // not be a refinement itself; the checker checks the one that applies and
 // records which (analysis.FileAnalysis.RefinementParents). Refined is
 // `Parent.try_from(value)`, for a parent that is a refinement; Plain is
-// `Some(value)`, for a parent that is the base. Both are Maybe<Parent>.
+// `Some(value)`, for a parent that is the base. Both are Option<Parent>.
 type RefinementParentCheck struct {
 	TriviaCarrier
 	SpanCarrier
@@ -2034,7 +2034,7 @@ func (n *InterfaceDef) LineNum() int   { return n.Line }
 //     form:
 //
 //     impl Display for Money { fn to_string(m: Money) -> String { ... } }
-//     impl<T> Iter for Box<T> { fn next(b: Box<T>) -> Maybe<(T, Box<T>)> { ... } }
+//     impl<T> Iter for Box<T> { fn next(b: Box<T>) -> Option<(T, Box<T>)> { ... } }
 //
 //     The interface is named once before `for`; methods inside are plain
 //     `fn` / `host fn` because the header names the single interface.
@@ -2348,8 +2348,8 @@ type ImportStmt struct {
 	Braced bool
 	// IncludeParent is set when the selective brace list carries the
 	// `self` marker — `std/foo.{self, X, Y}` lifts X and Y AND binds
-	// the LHS (`foo` as module owner, or `Maybe` as enum for the drill-through
-	// form `std/maybe.Maybe.{self, Some, None}`). `{self}` alone is allowed
+	// the LHS (`foo` as module owner, or `Option` as enum for the drill-through
+	// form `std/option.Option.{self, Some, None}`). `{self}` alone is allowed
 	// and imports only that parent binding.
 	IncludeParent bool
 	// SelfLine / SelfCol record the source position of the `self` token

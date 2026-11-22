@@ -80,12 +80,12 @@ T
 C assert_shape.nomi
 E 1
 N 8
-H 0ed52d252c0c03b2d9543c7ca650f86a4905fc619c8f26c79dce04f5e92e9f13
-T FAIL <root>/internal/irbuild/testdata/assert_shape.nomi :: a Maybe subject that is None fails
+H 71a36b4130672eaae8bd5ae74e7cba18437fe4b1aa33e21572de709db239d2e9
+T FAIL <root>/internal/irbuild/testdata/assert_shape.nomi :: an Option subject that is None fails
 T   line 37: assertion failed
 T     assert find(2)
 T     actual: None
-T ok <root>/internal/irbuild/testdata/assert_shape.nomi :: a Maybe subject that is Some passes and carries the variant through
+T ok <root>/internal/irbuild/testdata/assert_shape.nomi :: an Option subject that is Some passes and carries the variant through
 T FAIL <root>/internal/irbuild/testdata/assert_shape.nomi :: refuting a Some fails in its own words
 T   line 47: refute failed
 T     refute find(1)
@@ -1377,7 +1377,7 @@ T
 C tests_operands.nomi
 E 1
 N 21
-H c78652923dd87851ba8949f6a5a54fba64297ed887a2ace69a0d79d6e91d44e7
+H 25c57920ffabf5509ab3637515cdc59fa115452ca8ed3909aab3a6d9b6d2bd8f
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: a list of Int
 T   line 103: assertion failed
 T     assert no_list(xs)
@@ -1476,13 +1476,13 @@ T       s
 T         = Expired
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: Some
 T   line 193: assertion failed
-T     assert no_maybe(m)
+T     assert no_option(m)
 T     values:
 T       m
 T         = Some(5)
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: None
 T   line 198: assertion failed
-T     assert no_maybe(m)
+T     assert no_option(m)
 T     values:
 T       m
 T         = None
@@ -1500,7 +1500,7 @@ T       r
 T         = Err("bad")
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: a prelude enum over a struct
 T   line 213: assertion failed
-T     assert no_maybe_point(m)
+T     assert no_option_point(m)
 T     values:
 T       m
 T         = Some(Point{x: 1, y: "two"})

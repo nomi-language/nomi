@@ -258,7 +258,7 @@ type EnumType struct {
 	Variants      []VariantDef
 	TypeParams    []string
 	TypeParamDefs []*TypeParam_ // the actual TypeParam_ pointers referenced by Variants
-	TypeArgs      []Type        // concrete type arguments, e.g. [Int] for Maybe<Int>
+	TypeArgs      []Type        // concrete type arguments, e.g. [Int] for Option<Int>
 	// Opaque is true when the type's defining module exported it as
 	// `opaque <name>`. Construction and pattern destructuring are
 	// private to the defining module.
@@ -703,7 +703,7 @@ func TypesEqual(a, b Type) bool {
 }
 
 // TypesIdentical reports whether a and b are one type with no `embeds`
-// coercion anywhere in them: a Maybe<Circle> is not a Maybe<Shape>.
+// coercion anywhere in them: an Option<Circle> is not an Option<Shape>.
 func TypesIdentical(a, b Type) bool {
 	return typesEqualIn(a, b, eqStrict)
 }

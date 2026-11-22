@@ -99,7 +99,7 @@ type Celsius Float when fn c -> c >= -273.15
 type Kelvin Float when fn k -> k >= 0.0
 
 impl TryFrom<Celsius> for Kelvin
-    fn try_from(Celsius(c)) -> Maybe<Kelvin>
+    fn try_from(Celsius(c)) -> Option<Kelvin>
         Kelvin.try_from(c + 273.15)
     end
 end
@@ -110,7 +110,7 @@ enum Weekday
 end
 
 impl TryFrom<Int> for Weekday
-    fn try_from(value: Int) -> Maybe<Weekday>
+    fn try_from(value: Int) -> Option<Weekday>
         case value
             1 -> Some(Weekday.Monday)
             2 -> Some(Weekday.Tuesday)
@@ -119,18 +119,18 @@ impl TryFrom<Int> for Weekday
     end
 end
 
-fn load<T>(n: Int) -> Maybe<T> where T: TryFrom<Int>
+fn load<T>(n: Int) -> Option<T> where T: TryFrom<Int>
     T.try_from(n)
 end
 
 fn main()
-    p: Maybe<Percent> = load(7)
+    p: Option<Percent> = load(7)
     io.inspect(p)
-    q: Maybe<Percent> = load(107)
+    q: Option<Percent> = load(107)
     io.inspect(q)
-    u: Maybe<UserId> = load(0)
+    u: Option<UserId> = load(0)
     io.inspect(u)
-    w: Maybe<Weekday> = load(2)
+    w: Option<Weekday> = load(2)
     io.inspect(w)
     io.inspect(Kelvin.try_from(Celsius(20.0)))
     io.inspect(Kelvin.try_from(-1.0))
@@ -162,7 +162,7 @@ fn swap(p: Pair<Int>) -> Pair<Int>
     (b, a)
 end
 
-fn smallest(xs: Sortable<Int>) -> Maybe<Int>
+fn smallest(xs: Sortable<Int>) -> Option<Int>
     Iter.min(xs)
 end
 

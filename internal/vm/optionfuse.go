@@ -10,7 +10,7 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// A fused Maybe: a call that answers a Maybe or a Result whose every use
+// A fused Option: a call that answers an Option or a Result whose every use
 // takes it apart at once, `case Map.get(m, k)` with `Some(v)` and `None`
 // arms, `Vector.get(v, i)?`, `case String.to_int(s)` or `(v, next) =
 // parse(data, i)!`. The compiler keeps the value as registers instead of a
@@ -28,7 +28,7 @@ import (
 //
 // A crossing fuses when it can answer in parts: Map.get, Vector.get and
 // Vector.set by their fast paths below, and every adapter whose register
-// form carries a Maybe or a Result (hostadapt.Regs.Carries, which
+// form carries an Option or a Result (hostadapt.Regs.Carries, which
 // internal/hostgen writes for every such binding): its operands are read
 // from their registers and its payload's parts written to the payload's
 // registers (hostslots.go), so `Bytes.uvarint_at(data, i)` in a loop boxes
@@ -47,10 +47,10 @@ import (
 // tuple so (wrappedReturns), and otherwise out of the record it returns
 // (takeApart), a scalar payload read from its field unboxed.
 //
-// `Maybe.with_default(m, d)` and `Result.with_default(r, d)` take the value
+// `Option.with_default(m, d)` and `Result.with_default(r, d)` take the value
 // apart too (intrinsic.defaults): the call is opDefaultM, the payload read
 // with the default in place of the None's handler, so `Bytes.uint8_at(data,
-// i) |> Maybe.with_default(-1)` builds no Some and boxes no default.
+// i) |> Option.with_default(-1)` builds no Some and boxes no default.
 //
 // A use the fused form cannot answer (a return of the value, a call that
 // takes it, a copy, a test of another enum) keeps the record: the compiler
@@ -59,19 +59,19 @@ import (
 // an Err and `?` run their handlers over it and report what they reported.
 //
 // Anything that reads the temporary boxed (a stopped frame's variables, an
-// assertion's trace, a handler) gets the Maybe rebuilt (frame.readPacked).
+// assertion's trace, a handler) gets the Option rebuilt (frame.readPacked).
 // A debug machine fuses as a plain one does, so its bytecode is the plain
 // one plus its hooks. A debug or profiling machine's crossing goes through
 // hookedCallHost instead of the fast path, as opHost's does, so the debugger
 // records it and the profiler samples at its return.
 
-// fastMaybe is a fused crossing's fast path: the lookup or read, done over
+// fastOption is a fused crossing's fast path: the lookup or read, done over
 // the operands' registers, the adapter's register form, or none, for a
 // crossing that runs what it lands on and takes the record it answers apart.
-type fastMaybe uint8
+type fastOption uint8
 
 const (
-	fastNone fastMaybe = iota
+	fastNone fastOption = iota
 	fastMapGet
 	fastVectorGet
 	fastVectorSet
@@ -84,12 +84,12 @@ const (
 // fastPath is a crossing's fast path, and a fastBytesAt read's width, byte
 // order and signedness.
 type fastPath struct {
-	kind        fastMaybe
+	kind        fastOption
 	width       uint8
 	big, signed bool
 }
 
-// fastPaths are the crossings that answer a Maybe in registers by a fast
+// fastPaths are the crossings that answer an Option in registers by a fast
 // path of their own: three intrinsics, and the std adapters of the Bytes
 // reads, which fall back on their register forms. Any other adapter
 // answers in parts by its register form.
@@ -116,7 +116,7 @@ var fastPaths = map[string]fastPath{
 
 // NoFastReadsEnv names the environment variable that runs every read
 // fastPaths lists as its crossing (Vector.get through the intrinsic's fast
-// path in hostMaybe, a Bytes read through its adapter's register form), for
+// path in hostOption, a Bytes read through its adapter's register form), for
 // every machine the process opens.
 const NoFastReadsEnv = "NOMI_NO_FAST_READS"
 
@@ -138,17 +138,17 @@ func (m *Machine) fastPathOf(name string) fastPath {
 	return fastPath{kind: fastRegs}
 }
 
-// carriesParts reports whether ty is the prelude's Maybe or Result, the two
+// carriesParts reports whether ty is the prelude's Option or Result, the two
 // enums a fused temporary holds.
 func carriesParts(ty *ir.ValType) bool {
 	if ty == nil || ty.Kind() != ir.KindEnum || ty.Sym() == nil {
 		return false
 	}
 	name := ty.Sym().Name()
-	return name == maybeDesc.Name || name == resultDesc.Name
+	return name == optionDesc.Name || name == resultDesc.Name
 }
 
-// fuseMaybes picks the calls whose Maybe the function keeps in registers
+// fuseOptions picks the calls whose Option the function keeps in registers
 // (valueGroups, whose uses are the variant tests, the payload reads and `?`)
 // and gives each a word register for its tag. It runs after
 // assignRegisters, so the tags take the registers after every temporary's.
@@ -161,7 +161,7 @@ func carriesParts(ty *ir.ValType) bool {
 // parameter its callee only takes apart (takenApart): the operand fuses as
 // it would if the callee's tests and reads were the caller's, and the view
 // holds the parameter in the caller's registers (inheritFused).
-func (cp *compiler) fuseMaybes() {
+func (cp *compiler) fuseOptions() {
 	cp.inheritFused()
 	root, groups := cp.valueGroups(func(in ir.Instr) bool {
 		call, isCall := in.(*ir.Call)
@@ -220,7 +220,7 @@ func (cp *compiler) fuseMaybes() {
 	packs := map[ir.Temp]packedTemp{}
 	for _, g := range groups {
 		ty := cp.typeOf(g)
-		p := packedTemp{kind: packMaybe, tag: uint32(cp.c.nW), result: ty.Sym().Name() == resultDesc.Name, payload: cp.c.locs[g]}
+		p := packedTemp{kind: packOption, tag: uint32(cp.c.nW), result: ty.Sym().Name() == resultDesc.Name, payload: cp.c.locs[g]}
 		cp.c.nW++
 		if pt := ptypes[g]; pt != nil && !plain[g] {
 			switch classOf(pt) {
@@ -249,8 +249,8 @@ func (cp *compiler) fuseMaybes() {
 	}
 }
 
-// fuseTake is the fused Maybe in takes apart: a variant test's subject, a
-// payload read's, the operand of a `?`, the Maybe or Result a default is
+// fuseTake is the fused Option in takes apart: a variant test's subject, a
+// payload read's, the operand of a `?`, the Option or Result a default is
 // taken from (defaultTake), or the operand of a call compiled into this
 // code whose parameter its callee only takes apart (takenApart), when the
 // call passes it once.
@@ -285,14 +285,14 @@ func (cp *compiler) fuseTake(in ir.Instr) ir.Temp {
 }
 
 // NoFusedDefaultEnv names the environment variable that makes every
-// `Maybe.with_default` and `Result.with_default` call its intrinsic over
+// `Option.with_default` and `Result.with_default` call its intrinsic over
 // the record, for every machine the process opens.
 const NoFusedDefaultEnv = "NOMI_NO_FUSED_DEFAULT"
 
-// defaultTake is the Maybe or Result crossing n takes its answer from when
+// defaultTake is the Option or Result crossing n takes its answer from when
 // n lands on an intrinsic that defaults (intrinsic.defaults), or NoTemp. Its
 // answer must sit in registers of one bank with the default and be no
-// value kept in registers of its own (a tuple, a Maybe, a Result), so
+// value kept in registers of its own (a tuple, an Option, a Result), so
 // opDefaultM moves either into the destination as it is.
 func (cp *compiler) defaultTake(n *ir.Call) ir.Temp {
 	if !n.Crosses() || n.Form() != ir.CalleeDirect || n.NumArgs() != 2 || !cp.m.hosts[n.Callee().Name()].defaults ||
@@ -323,12 +323,12 @@ func argIndex(n *ir.Call, t ir.Temp) int {
 	return at
 }
 
-// takeApart writes the Maybe or Result record v into fused temporary t: a
+// takeApart writes the Option or Result record v into fused temporary t: a
 // Some's or an Ok's payload into its payload's registers, else the record
 // itself.
 func (fr *frame) takeApart(t ir.Temp, tag int, v any) {
 	r, ok := enumRecord(v)
-	if !ok || (!isEnum(r, maybeDesc.Name) && !isEnum(r, resultDesc.Name)) || (variantName(r) != "Some" && variantName(r) != "Ok") {
+	if !ok || (!isEnum(r, optionDesc.Name) && !isEnum(r, resultDesc.Name)) || (variantName(r) != "Some" && variantName(r) != "Ok") {
 		fr.setNone(t, tag, v)
 		return
 	}
@@ -394,13 +394,13 @@ func (fr *frame) setPayload(t ir.Temp, tag int, v any) {
 // temporary t's own reference register, and its tag 0. The adapter's None,
 // under its own descriptor, is the shared one.
 func (fr *frame) setNone(t ir.Temp, tag int, v any) {
-	if _, _, isMaybe := maybeParts(v); isMaybe {
+	if _, _, isOption := optionParts(v); isOption {
 		v = noneValue
 	}
 	fr.stk.r[fr.rb+fr.c.locs[t].reg()], fr.stk.w[fr.wb+tag] = v, 0
 }
 
-// carriedType is the payload type of the Some or the Ok of Maybe or Result
+// carriedType is the payload type of the Some or the Ok of Option or Result
 // type ty, or nil when its layout does not say.
 func carriedType(ty *ir.ValType) *ir.ValType {
 	if ty == nil || ty.Layout() == nil {
@@ -414,14 +414,14 @@ func carriedType(ty *ir.ValType) *ir.ValType {
 	return nil
 }
 
-// fusedMatch reports whether n is a variant test a fused Maybe or Result
+// fusedMatch reports whether n is a variant test a fused Option or Result
 // answers.
 func fusedMatch(n *ir.Match) bool {
 	if n.Kind() != ir.MatchVariant || !n.Answers() || n.Embeds() != nil || n.Sym() == nil {
 		return false
 	}
 	switch n.Sym().Name() {
-	case maybeDesc.Name:
+	case optionDesc.Name:
 		return n.Variant() == "Some" || n.Variant() == "None"
 	case resultDesc.Name:
 		return n.Variant() == "Ok" || n.Variant() == "Err"
@@ -429,12 +429,12 @@ func fusedMatch(n *ir.Match) bool {
 	return false
 }
 
-// fusedProj reports whether n is the payload read a fused Maybe answers.
+// fusedProj reports whether n is the payload read a fused Option answers.
 func fusedProj(n *ir.Proj) bool {
 	return n.Kind() == ir.ProjPayload && n.PayloadEmbeds() == nil && n.PayloadField() == "" && n.Index() == 0
 }
 
-// fusedUse compiles a use of a fused Maybe and reports whether in was one.
+// fusedUse compiles a use of a fused Option and reports whether in was one.
 func (cp *compiler) fusedUse(in ir.Instr) bool {
 	if cp.fused == nil {
 		return false
@@ -492,10 +492,10 @@ func (cp *compiler) fusedUse(in ir.Instr) bool {
 	return false
 }
 
-// hostMaybe runs a fused crossing, leaving its payload in the payload's
+// hostOption runs a fused crossing, leaving its payload in the payload's
 // register, or the None or Err record in its destination's reference
 // register, and its tag in word register tag of fr's window.
-func (m *Machine) hostMaybe(fr *frame, h *hostCall, tag int) error {
+func (m *Machine) hostOption(fr *frame, h *hostCall, tag int) error {
 	stk := fr.stk
 	fast := h.fast.kind
 	if m.hooked {
@@ -643,7 +643,7 @@ func (fr *frame) readFused(h *hostCall, tag int) bool {
 			return false
 		case p.payload.bank() == bankR:
 			// A payload nothing reads in a register of its bank (`Some(_)`),
-			// kept boxed for a stopped frame's view of the Maybe.
+			// kept boxed for a stopped frame's view of the Option.
 			ty := carriedType(c.types[h.dst])
 			if ty == nil {
 				return false
@@ -711,7 +711,7 @@ func (m *Machine) vectorSetM(fr *frame, h *hostCall, tag int) (done bool, err er
 // value: a None or an Err, which a fused temporary holds as the record.
 func carriedPayload(v any) (any, bool) {
 	r, ok := enumRecord(v)
-	if !ok || (!isEnum(r, maybeDesc.Name) && !isEnum(r, resultDesc.Name)) {
+	if !ok || (!isEnum(r, optionDesc.Name) && !isEnum(r, resultDesc.Name)) {
 		return nil, false
 	}
 	if name := variantName(r); name != "Some" && name != "Ok" {

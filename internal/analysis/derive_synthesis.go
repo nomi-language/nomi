@@ -2195,7 +2195,7 @@ func jsonFieldGap(fa *FileAnalysis, fileOf declFiles, te ast.TypeExpr, seen map[
 				}
 				return jsonFieldGap(fa, fileOf, t.Params[1], seen)
 			}
-		case "List", "Vector", "Set", "Maybe":
+		case "List", "Vector", "Set", "Option":
 			for _, p := range t.Params {
 				if bad, help := jsonFieldGap(fa, fileOf, p, seen); bad != nil {
 					return bad, help

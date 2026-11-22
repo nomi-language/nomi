@@ -91,8 +91,8 @@ literal stands in the head of an `if` or `case` as anywhere else:
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A field that may be absent has type `Maybe<T>`. A default only spares
-  the caller from writing a value: `nickname: Maybe<String> = None` is both.
+- A field that may be absent has type `Option<T>`. A default only spares
+  the caller from writing a value: `nickname: Option<String> = None` is both.
 - A default runs once for each construction that leaves its field out.
 - Each field is named once: `User{name: "Al", name: "Bo"}` is an error.
 - A struct also has a call form taking an anonymous struct:
@@ -400,7 +400,7 @@ exists.
 There are two ways to make one. A literal, as in `Email("ada@example.com")`,
 is checked when the program compiles, so a bad one never runs. A value known
 only when the program runs goes through `Email.try_from`, which runs the rule
-and returns a `Maybe<Email>`: `Some` when the value passes, `None` when it
+and returns an `Option<Email>`: `Some` when the value passes, `None` when it
 doesn't.
 
 ```nomi-run
@@ -485,7 +485,7 @@ end
 ```
 <!-- expect
 main.nomi:8:15: 0 is not a Port: `fn p -> p >= 1 and p <= 65535` is false
-main.nomi:8:15: help: a literal is checked when the program is compiled; a value known only when it runs goes through `Port.try_from(...)`, a `Maybe<Port>`
+main.nomi:8:15: help: a literal is checked when the program is compiled; a value known only when it runs goes through `Port.try_from(...)`, an `Option<Port>`
 -->
 
 Any other `Int` becomes a `Port` through `Port.try_from`, as a validated
@@ -500,7 +500,7 @@ compile.
 
 A subtype can take type parameters. The prelude's `NonEmptyList<T>` is a
 List with at least one element, so its first element is a `T`, not a
-`Maybe<T>`:
+`Option<T>`:
 
 ```nomi-run
 fn greet(names: NonEmptyList<String>) -> String
@@ -511,7 +511,7 @@ fn main()
     dbg greet(["Ada", "Bo"])
 
     typed = String.split("Cy,Di", ",")
-    dbg NonEmptyList.try_from(typed) |> Maybe.map(greet)
+    dbg NonEmptyList.try_from(typed) |> Option.map(greet)
 
     // Below this check, typed is a NonEmptyList.
     if typed == [] then return
@@ -520,7 +520,7 @@ end
 ```
 <!-- expect
 dbg line 6: greet(["Ada", "Bo"]) = "Hello, Ada"
-dbg line 9: NonEmptyList.try_from(typed) |> Maybe.map(greet) = Some("Hello, Cy")
+dbg line 9: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, Cy")
 dbg line 13: greet(typed) = "Hello, Cy"
 -->
 
@@ -798,7 +798,7 @@ passes `e` to a function that takes a `Click`.
 <p class="tour-details-label">Fine print</p>
 
 - The widening reaches inside other types: a `List<Click>` goes where a
-  `List<Event>` is expected, and a `Maybe<Click>` where a `Maybe<Event>` is.
+  `List<Event>` is expected, and an `Option<Click>` where an `Option<Event>` is.
 - Where the two meet with no direction, such as the branches of an `if`,
   the result is the enum.
 - Narrowing needs a plain name: `case e` narrows `e`, `case load()` and
@@ -818,20 +818,20 @@ this one, with one `embeds` per kind of event.
 ## Type aliases
 
 ```nomi-run
-typealias Rule (String) -> Maybe<String>
+typealias Rule (String) -> Option<String>
 
 fn problems(name: String, rules: List<Rule>) -> List<String>
     rules
     |> Iter.map(fn rule -> rule(name))
-    |> Maybe.values()
+    |> Option.values()
     |> Iter.to_list()
 end
 
-fn too_short(name: String) -> Maybe<String>
+fn too_short(name: String) -> Option<String>
     if String.length(name) < 3 then Some("too short") else None
 end
 
-fn has_space(name: String) -> Maybe<String>
+fn has_space(name: String) -> Option<String>
     if " " in name then Some("has a space") else None
 end
 
@@ -850,13 +850,13 @@ dbg line 23: problems("ada", rules) = []
 -->
 
 A `typealias` is another name for an existing type. `Rule` and
-`(String) -> Maybe<String>` are the same type, and you can use either one
+`(String) -> Option<String>` are the same type, and you can use either one
 anywhere. There is no wrapping and no conversion: `too_short` is an ordinary
-function, and the list holds it as a `Rule`. `Maybe.values` keeps the `Some`
+function, and the list holds it as a `Rule`. `Option.values` keeps the `Some`
 returns and drops the `None`s.
 
 An alias shortens signatures: `problems` takes a `List<Rule>` instead of a
-`List<(String) -> Maybe<String>>`. Reach for an alias to shorten a long
+`List<(String) -> Option<String>>`. Reach for an alias to shorten a long
 anonymous shape like this one: a function type, an anonymous struct or a long
 tuple.
 
@@ -881,5 +881,5 @@ a `type` rather than an alias.
 
 <a class="tour-examples-all" href="/examples/?chapter=structs-enums-distinct">Every example that uses Structs, Enums, Distinct Types</a>
 
-Next: [Pattern Matching, Maybe & Result](/pattern-matching/), which shows how
+Next: [Pattern Matching, Option & Result](/pattern-matching/), which shows how
 `case` takes apart every value you can now build.

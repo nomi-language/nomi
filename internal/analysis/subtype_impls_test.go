@@ -23,16 +23,16 @@ end
 
 subtype Port Int when fn p -> p >= 1 and p <= 65535
 
-fn read<T>(s: String) -> Maybe<T> where T: Parse<String>
+fn read<T>(s: String) -> Option<T> where T: Parse<String>
     case T.parse(s)
         Ok(v)  -> Some(v)
         Err(_) -> None
     end
 end
 
-fn uses(x: Int) -> Maybe<Json>
+fn uses(x: Int) -> Option<Json>
     fields = parse.read_fields<{v: Int}>({"v" => "1"})
-    Maybe.map(fields, fn r -> ToJson.to_json(r.v + x))
+    Option.map(fields, fn r -> ToJson.to_json(r.v + x))
 end
 
 fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
@@ -89,7 +89,7 @@ func TestSubtypeImpls_FromJsonReadsASubtype(t *testing.T) {
 		`dbg Json.decode_as<Port>("0")`,
 		`dbg Json.decode_as<List<Port>>("[0]")`,
 		`dbg Json.decode_as<{port: Port}>("{}")`,
-		`dbg Json.decode_as<Map<String, Maybe<Port>>>("{}")`,
+		`dbg Json.decode_as<Map<String, Option<Port>>>("{}")`,
 		`dbg Json.decode_as<NonEmptyList<Int>>("[]")`,
 		`dbg Json.decode_as<{n: NonNegativeInt and NonZeroInt}>("{}")`,
 		`dbg parse.read_fields<{v: Port}>({"v" => "0"})`,
@@ -162,11 +162,11 @@ func TestSubtypeImpls_AnInferredSubtypeIsTheBase(t *testing.T) {
 		"total: Int = Iter.sum(ports)\n    dbg total",
 		"total: Int = ports |> Iter.sum()\n    dbg total",
 		"product: Int = Iter.product(ports)\n    dbg product",
-		"next: Maybe<Int> = Discrete.next(p)\n    dbg next",
-		"stepped: Maybe<Int> = Steppable.step_by(p, 2)\n    dbg stepped",
+		"next: Option<Int> = Discrete.next(p)\n    dbg next",
+		"stepped: Option<Int> = Steppable.step_by(p, 2)\n    dbg stepped",
 		// Comparable makes no value: its min, max and clamp are defaults
 		// that answer a value they were given.
-		"best: Maybe<Port> = Iter.max(ports)\n    dbg best",
+		"best: Option<Port> = Iter.max(ports)\n    dbg best",
 		"sorted: List<Port> = Iter.sort(ports)\n    dbg sorted",
 		"higher: Port = Comparable.max(p, q)\n    dbg higher",
 		"dbg Display.to_string(p)",
@@ -184,7 +184,7 @@ func TestSubtypeImpls_AnInferredSubtypeIsTheBase(t *testing.T) {
 func TestSubtypeImpls_AValueMadeAtTheBaseIsNoSubtype(t *testing.T) {
 	for _, tc := range []struct{ body, want string }{
 		{"total: Port = Iter.sum(ports)\n    dbg total", "type mismatch: expected Port, got Int"},
-		{"next: Maybe<Port> = Discrete.next(p)\n    dbg next", "expected Maybe<Port>, got Maybe<Int>"},
+		{"next: Option<Port> = Discrete.next(p)\n    dbg next", "expected Option<Port>, got Option<Int>"},
 	} {
 		errs := subtypeImplsCheck(tc.body)
 		found := false

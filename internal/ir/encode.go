@@ -46,7 +46,7 @@ import (
 
 // FormatVersion is the version the encoder writes and the only one the
 // decoder reads. Bump it with any change to what is written.
-const FormatVersion = 54
+const FormatVersion = 55
 
 // formatMagic opens every encoded image.
 const formatMagic = "NOMIIR\x00"

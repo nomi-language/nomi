@@ -541,7 +541,7 @@ func checkedNeedsCheck(line, col int, dt *DistinctType, got Type, label string, 
 			label, ArticleFor(inner), inner, dt.Name, inner, ArticleFor(formatTypeForError(got)), formatTypeForError(got))
 	}
 	return TypeError{Line: line, Col: col, Message: msg}.WithHint(fmt.Sprintf(
-		"check the value with `%s.try_from(%s)`, a `Maybe<%s>`", dt.Name, argText, formatTypeForError(dt)))
+		"check the value with `%s.try_from(%s)`, an `Option<%s>`", dt.Name, argText, formatTypeForError(dt)))
 }
 
 // refinementNeedsCheck is the error for a value of a refinement's base, or
@@ -952,7 +952,7 @@ func (c *checker) checkRefinementImpl(n *ast.ImplBlock) {
 
 // refinementLiteralsTakeExpected reports whether a call's arguments hold a
 // literal that the expected type, which has a refinement in it, would check
-// as that refinement: `Some(22)` expected to be a `Maybe<Port>`. The call
+// as that refinement: `Some(22)` expected to be an `Option<Port>`. The call
 // seeds its type parameters from the expected type, as it does for a Byte
 // literal (byteLiteralsTakeExpected).
 func refinementLiteralsTakeExpected(args []ast.Node, expected Type) bool {
@@ -1046,7 +1046,7 @@ func (c *checker) checkCollectionRefinementLit(n ast.Node, ty Type) Type {
 			c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 				"`%s` may be empty, and a %s holds something: none of its spreads holds something, and it writes no element",
 				RenderLiteral(n), dt.Name)}.WithHint(fmt.Sprintf(
-				"write an element beside the spread, spread a %s, or check the value with `%s.try_from(...)`, a `Maybe<%s>`",
+				"write an element beside the spread, spread a %s, or check the value with `%s.try_from(...)`, an `Option<%s>`",
 				dt.Name, dt.Name, formatTypeForError(dt))))
 			return ty
 		}
@@ -1058,7 +1058,7 @@ func (c *checker) checkCollectionRefinementLit(n ast.Node, ty Type) Type {
 		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 			"%s is a subtype: a literal of it is checked when the program is compiled, so each of its %s is a literal, and `%s` is not",
 			dt.Name, parts, RenderLiteral(bad))}.WithHint(fmt.Sprintf(
-			"build a %s from values known only when the program runs with `%s.try_from(...)`, a `Maybe<%s>`, which checks `%s`",
+			"build a %s from values known only when the program runs with `%s.try_from(...)`, an `Option<%s>`, which checks `%s`",
 			dt.Name, dt.Name, formatTypeForError(dt), dt.Rule)))
 		return ty
 	}
@@ -1252,7 +1252,7 @@ func (c *checker) checkStructRefinementLit(lit *ast.StructLit, st *StructType, p
 	if IsSynthesizedLine(lit.Line) {
 		return
 	}
-	hint := fmt.Sprintf("build a %s from values known only when the program runs with `%s.try_from({...})`, a `Maybe<%s>`, which checks `%s`",
+	hint := fmt.Sprintf("build a %s from values known only when the program runs with `%s.try_from({...})`, an `Option<%s>`, which checks `%s`",
 		st.Name, st.Name, st.Name, st.Rule)
 	if patch {
 		c.report(TypeError{Line: lit.Line, Col: lit.Col, Message: fmt.Sprintf(

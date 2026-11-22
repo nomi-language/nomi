@@ -114,7 +114,7 @@ type stdInstances struct {
 	program []*gen
 	// caller is the gen whose call asks for an instance. An instance gen
 	// interns its structural kinds, prelude, std generic struct and std
-	// generic host instances in the caller's tables, so `Maybe<Point>` or
+	// generic host instances in the caller's tables, so `Option<Point>` or
 	// `Vector<Point>` over the caller's Point is one kind on both sides of the
 	// call.
 	caller *gen
@@ -1231,7 +1231,7 @@ func stdModuleInherentHost(v *stdModuleView, recv, name string) bool {
 // stdKindQualCall lowers `method` on the concrete kind a type parameter or a
 // turbofish names: a declared type's impl as the function the call's record
 // names at the instance (kindImplCall), and a generic std container's impl
-// (`List<Int>`, `Maybe<String>`, `Map<String, Int>`) as an instance
+// (`List<Int>`, `Option<String>`, `Map<String, Int>`) as an instance
 // selected by the receiver. kt is the checker's type k was read from, nil
 // when the caller has none. handled is false when k names none of these,
 // and at a scalar, whose call the caller lowers as written.
@@ -1317,7 +1317,7 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, kt analysis.Type
 		return no()
 	}
 	if v, rk, mobile, ok, handled := bl.stdRecvKindCall(t, k, kt, method); handled {
-		// `T.zero(n)` at a `List<Int>`, `Zero.zero<Maybe<Int>>(1)`: the
+		// `T.zero(n)` at a `List<Int>`, `Zero.zero<Option<Int>>(1)`: the
 		// program's impl over the container. See stdrecvimpl.go.
 		return v, rk, mobile, ok, true
 	}
@@ -1603,7 +1603,7 @@ func irOwnOperationFamily(owner analysis.StdType, method string) bool {
 		return true
 	case stdResultType:
 		return method == "map_err" || method == "with_default"
-	case stdMaybeType:
+	case stdOptionType:
 		return method == "to_result" || method == "with_default"
 	}
 	return false

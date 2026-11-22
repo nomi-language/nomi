@@ -50,7 +50,7 @@ func interfaceReadsSubtype(iface *InterfaceType) bool {
 
 // blockReadsSubtype reports whether the impl block info, at a type argument
 // that reads a subtype under bound (ReadsSubtype), reads it: a block of
-// bound's own std module (std/json's FromJson for List<T>, Maybe<T>,
+// bound's own std module (std/json's FromJson for List<T>, Option<T>,
 // Map<String, V> and the rest), whose functions std instantiates for each
 // instance's types. Any other block is lowered once for its receiver's
 // kind, which would read the subtype as its base.
@@ -97,7 +97,7 @@ func tryFromText(t Type) string {
 type SubtypeBreach uint8
 
 const (
-	// BreachNone is a `Maybe<self>`'s None.
+	// BreachNone is an `Option<self>`'s None.
 	BreachNone SubtypeBreach = iota + 1
 	// BreachShapeError is a `Result<self, Json.ShapeError>`'s Err of the
 	// ShapeError expecting the subtype (SubtypeRead.Expected), got the
@@ -150,7 +150,7 @@ func (fa *FileAnalysis) SubtypeReadAt(c Callee) *SubtypeRead {
 }
 
 // subtypeBreachOf is the breach of a function whose result is ret, self
-// the interface's implementing type: BreachNone for `Maybe<self>`,
+// the interface's implementing type: BreachNone for `Option<self>`,
 // BreachShapeError for `Result<self, Json.ShapeError>`, and zero for a
 // result that makes no value of self or has no failure to report a breach
 // in.
@@ -160,7 +160,7 @@ func subtypeBreachOf(ret Type, self *TypeParam_) SubtypeBreach {
 		return 0
 	}
 	switch {
-	case isStdType(e, stdMaybeType):
+	case isStdType(e, stdOptionType):
 		return BreachNone
 	case isStdType(e, stdResultType) && len(e.TypeArgs) == 2 && isStdType(resolveTypeVar(e.TypeArgs[1]), stdJsonShapeErrorType):
 		return BreachShapeError

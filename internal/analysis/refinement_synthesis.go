@@ -13,7 +13,7 @@ import (
 // they check, lower, link and show in an editor as functions written there:
 //
 //	impl Port
-//	    pub fn try_from(value: Int) -> Maybe<Port>
+//	    pub fn try_from(value: Int) -> Option<Port>
 //	        rule: (Int) -> Bool = <the declared rule>
 //	        case <Int's check of value>
 //	            Some(parent) -> if <rule(parent), False when it traps> then Some(<Port from parent>) else None
@@ -126,7 +126,7 @@ func synthesizeRefinements(nodes []ast.Node, index []int) []ast.Node {
 var builtinTypeNames = map[string]bool{
 	"Int": true, "Float": true, "Decimal": true, "String": true, "Bool": true,
 	"Byte": true, "Bytes": true, "Unit": true, "Codepoint": true, "Duration": true,
-	"List": true, "Map": true, "Set": true, "Vector": true, "Maybe": true,
+	"List": true, "Map": true, "Set": true, "Vector": true, "Option": true,
 	"Result": true, "Range": true, "Iter": true,
 }
 
@@ -225,7 +225,7 @@ func providedConversion(fn ast.Node) *ast.FuncDef {
 // this file may not build (refuseOpaqueConstruction). recv is the type the
 // checker called the function for, nil where it records none; then the
 // built type is read from fnType, the function's type, whose result is the
-// type for `unchecked` and a `Maybe` of it for `try_from`.
+// type for `unchecked` and an `Option` of it for `try_from`.
 func (c *checker) refuseProvidedConversion(pos Pos, fn ast.Node, recv, fnType Type) {
 	fd := providedConversion(fn)
 	if fd == nil {
@@ -238,7 +238,7 @@ func (c *checker) refuseProvidedConversion(pos Pos, fn ast.Node, recv, fnType Ty
 			return
 		}
 		built = resolveTypeVar(ft.Return)
-		if m, isMaybe := built.(*EnumType); isMaybe && fd.Name == "try_from" && len(m.TypeArgs) == 1 {
+		if m, isOption := built.(*EnumType); isOption && fd.Name == "try_from" && len(m.TypeArgs) == 1 {
 			built = m.TypeArgs[0]
 		}
 	}
@@ -250,7 +250,7 @@ func (c *checker) refuseProvidedConversion(pos Pos, fn ast.Node, recv, fnType Ty
 // impl is chosen (settleCallees): `Kelvin.try_from(1.0)` reaches the
 // provided `TryFrom<Float>` impl where Kelvin's file writes `impl
 // TryFrom<Celsius>` too. A call through the interface,
-// `TryFrom.try_from(7)` where a `Maybe<Pct>` is expected, demands Pct's
+// `TryFrom.try_from(7)` where an `Option<Pct>` is expected, demands Pct's
 // impl, which outside Pct's file it does not have (opaque_bounds.go).
 func (c *checker) refuseProvidedConversionCalls() {
 	for _, n := range c.recordedCalls {
@@ -422,7 +422,7 @@ func freshRefinementNames(rule ast.Node) refinementNames {
 func refinementTryFrom(head refinementHead, public, hasRule bool, parents []ast.TypeExpr, names refinementNames, line, col int) *ast.FuncDef {
 	name := head.name
 	self := func() ast.TypeExpr { return head.self(line, col) }
-	maybeSelf := &ast.GenericType{Name: "Maybe", Params: []ast.TypeExpr{self()}, Line: line, Col: col}
+	optionSelf := &ast.GenericType{Name: "Option", Params: []ast.TypeExpr{self()}, Line: line, Col: col}
 	ruleParam := self()
 	if len(parents) > 0 {
 		cloned, ok := cloneRefinementParent(parents[0], line, col)
@@ -524,7 +524,7 @@ func refinementTryFrom(head refinementHead, public, hasRule bool, parents []ast.
 		Doc:            fmt.Sprintf("`Some` of the value when it satisfies %s's rules, `None` when it does not.", name),
 		Public:         public,
 		Params:         []ast.Param{{Name: names.value, TypeAnnotation: head.base(line, col), Line: line, Col: col}},
-		ReturnTypeExpr: maybeSelf,
+		ReturnTypeExpr: optionSelf,
 		Body:           &ast.Block{Stmts: stmts, Line: line, Col: col},
 		Line:           line,
 		Col:            col,

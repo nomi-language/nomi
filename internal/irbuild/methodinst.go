@@ -27,8 +27,8 @@ import (
 // The block's frame is its instance's. A type-qualified call names the
 // instance the checker instantiated the block's own parameters at
 // (templateCallInstance), not the receiver operand's: `Box.flat(b)` with
-// `fn flat(b: Box<Maybe<T>>) -> Maybe<T>` in `impl Box<T>` over a
-// `Box<Maybe<Int>>` is `Box<Int>`'s.
+// `fn flat(b: Box<Option<T>>) -> Option<T>` in `impl Box<T>` over a
+// `Box<Option<Int>>` is `Box<Int>`'s.
 //
 // The body is built after the caller's, by flushMethodInsts, for
 // flushMonoInstances' reason: the call names the item's symbol, and building

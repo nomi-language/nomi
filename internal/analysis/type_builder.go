@@ -257,7 +257,7 @@ func startFileTyping(fa *FileAnalysis, nodes []ast.Node, aliases *projectAliases
 	reg.suggest = fa.scopeNames(true)
 
 	// Pre-populate registry with types from parent scopes (e.g. primitives types
-	// like Result, Maybe) so that modules can reference them. The
+	// like Result, Option) so that modules can reference them. The
 	// parent scope is the prelude's ModuleScope when this is a user file —
 	// most type symbols there are import aliases (Resolved → real type), so
 	// follow the Resolved chain when checking for a type.
@@ -544,7 +544,7 @@ func buildBodyTypes(fa *FileAnalysis, reg *TypeRegistry, nodes []ast.Node) []Typ
 	// and its Type left nil, so checkNestedFunc's `sym.Type.(*FuncType)` missed
 	// and the body went unchecked — which meant no generic call inside it ever
 	// recorded an instantiated CallType, and the IR builder refused `Some(1)`
-	// inside `test "…" { fn f() -> Maybe<Int> { Some(1) } }` under `generic enum
+	// inside `test "…" { fn f() -> Option<Int> { Some(1) } }` under `generic enum
 	// over a type parameter` while the identical declaration inside `fn main`
 	// lowered.
 	//
@@ -697,7 +697,7 @@ func recordImplTypeArgsFromBlock(fa *FileAnalysis, reg *TypeRegistry, n *ast.Imp
 		// A non-generic interface on a receiver with no type arguments: the
 		// receiver's name is the whole match, so it is no template.
 		// One with type arguments (`impl OptionalAttribute for
-		// Maybe<String>`) records its receiver, so a Maybe<Int> is refused
+		// Option<String>`) records its receiver, so an Option<Int> is refused
 		// and a bare `None` is solved to the one instance that implements it
 		// (unifyInterfaceAgainstConcrete).
 		return

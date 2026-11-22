@@ -13,7 +13,7 @@ import (
 //
 // A function of an interface makes a value of its type when its result
 // names `self` (`Parse.parse(text) -> Result<self, E>`, `Discrete.next(value:
-// self) -> Maybe<self>`, `Summable.empty_sum() -> self`) and an impl writes
+// self) -> Option<self>`, `Summable.empty_sum() -> self`) and an impl writes
 // its body: it has no default, or its default is a host function
 // (`Struct.update`), builds `self(x)` (distinct_self.go) or names what its
 // `where self` requires, whose functions may make one. The base's impl of
@@ -25,7 +25,7 @@ import (
 // ParseFields; subtype_reads.go), and a generic call whose type parameter
 // the arguments solve to a subtype and whose bounds include such an
 // interface is called at the base instead (widenPastMadeSelf), so
-// `Iter.sum(ports)` is an Int and `Discrete.next(p)` a `Maybe<Int>`.
+// `Iter.sum(ports)` is an Int and `Discrete.next(p)` an `Option<Int>`.
 //
 // Every site that answers whether a type has an impl asks subtypeLacksImpl
 // where it would read a subtype as its base: the checker's two

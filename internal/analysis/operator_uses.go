@@ -218,7 +218,7 @@ func operatorUseOf(fa *FileAnalysis, n ast.Node) *OperatorUse {
 // Nil where none answers: a type with several blocks none of which is
 // selected, an unsolved variable, a primitive with no block.
 func (fa *FileAnalysis) interfaceUse(iface, method, origin string, recv Type, args []Type, chosen *ast.ImplBlock) (*OperatorUse, *ast.ImplBlock) {
-	// A variable the checker closed (`Maybe<?1>` of `Debug.inspect(None)`)
+	// A variable the checker closed (`Option<?1>` of `Debug.inspect(None)`)
 	// is its closed type, at any depth.
 	recv = Elaborate(recv)
 	t := resolveTypeVar(ResolveClosed(recv))

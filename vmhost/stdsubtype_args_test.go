@@ -82,7 +82,7 @@ fn main()
     io.inspect(x)
     io.inspect((Delimiter.try_from('"'), csv.decode("a|b", csv.Options{delimiter: Delimiter.try_from('|')!})))
     io.inspect((FieldBits.try_from(Bits"10xx"), Bits.field(FieldBits.try_from(Bits.parse("1a")!)!, 3)))
-    io.inspect((JsonObject.try_from(Json.Int(1)), JsonObject.try_from(ToJson.to_json({id: 7})) |> Maybe.map(JsonObject.fields)))
+    io.inspect((JsonObject.try_from(Json.Int(1)), JsonObject.try_from(ToJson.to_json({id: 7})) |> Option.map(JsonObject.fields)))
     digits: Range<NonNegativeInt> = 1..=Int.abs(zero - 1)
     io.inspect(Float.format(1.25, Locale"en", ClosedRange.try_from(digits)!))
 end

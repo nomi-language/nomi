@@ -25,12 +25,12 @@ fn whole(p: Port) -> Int
     end
 end
 
-fn nested(m: Maybe<Port>) -> Int
+fn nested(m: Option<Port>) -> Int
     Some(Port(n)) = m else return 0
     n
 end
 
-fn pattern_if(m: Maybe<Port>) -> Int
+fn pattern_if(m: Option<Port>) -> Int
     if Some(Port(n)) = m then
         n
     else
@@ -38,7 +38,7 @@ fn pattern_if(m: Maybe<Port>) -> Int
     end
 end
 
-fn nested_arm(m: Maybe<Port>) -> String
+fn nested_arm(m: Option<Port>) -> String
     case m
         Some(Port(443)) -> "https"
         Some(Port(n)) -> "port ${n}"
@@ -46,11 +46,11 @@ fn nested_arm(m: Maybe<Port>) -> String
     end
 end
 
-fn is_port(m: Maybe<Port>) -> Bool
+fn is_port(m: Option<Port>) -> Bool
     m is Some(Port(_))
 end
 
-fn is_http(m: Maybe<Port>) -> Bool
+fn is_http(m: Option<Port>) -> Bool
     m is Some(Port(80))
 end
 

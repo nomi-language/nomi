@@ -71,13 +71,13 @@ func TestPipeHints_NarrowedHead(t *testing.T) {
     if n <= 0 then return 0
 
     k = Some(n)
-    |> Maybe.map(fn v -> v)
-    |> Maybe.with_default(1)
+    |> Option.map(fn v -> v)
+    |> Option.with_default(1)
     k
 end
 `
 	wantPipeHints(t, src,
-		"4:16 Maybe<PositiveInt>",
-		"6:29 PositiveInt",
+		"4:16 Option<PositiveInt>",
+		"6:30 PositiveInt",
 	)
 }

@@ -458,10 +458,10 @@ func variantTypeHint(et *EnumType, variant string) string {
 			return fmt.Sprintf("write `%s`, the embedded variant's own type", v.Embedded)
 		}
 		if strings.HasPrefix(et.Origin, "std/") {
-			return fmt.Sprintf("`%s` is a variant of `%s`, not a type: take a `%s`", variant, et.Name, et.Name)
+			return fmt.Sprintf("`%s` is a variant of `%s`, not a type: take %s `%s`", variant, et.Name, ArticleFor(et.Name), et.Name)
 		}
-		return fmt.Sprintf("`%s` is a variant of `%s`, not a type: take a `%s`, or declare `%s` on its own and write `embeds %s` in `%s`",
-			variant, et.Name, et.Name, variant, variant, et.Name)
+		return fmt.Sprintf("`%s` is a variant of `%s`, not a type: take %s `%s`, or declare `%s` on its own and write `embeds %s` in `%s`",
+			variant, et.Name, ArticleFor(et.Name), et.Name, variant, variant, et.Name)
 	}
 	return ""
 }

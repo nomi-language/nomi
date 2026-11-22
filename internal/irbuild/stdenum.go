@@ -16,7 +16,7 @@ import (
 //
 // # Not the same population as prelude.go, and not the same as opaque.go
 //
-// prelude.go's subjects are generic (`Maybe<T>`, `Result<T, E>`): a mention
+// prelude.go's subjects are generic (`Option<T>`, `Result<T, E>`): a mention
 // carries type arguments, so its *typeDef is interned per gen unless its
 // arguments are package-neutral (stdprelude.go). opaque.go's subjects are
 // distinct types over a scalar.
@@ -617,7 +617,7 @@ var stdEnumSpecs = []stdEnumSpec{{
 	// POSITIONALLY through the index constants below.
 	//
 	// `Result<String, Error>`, `Result<Unit, Error>` and
-	// `Result<Maybe<String>, Error>` are the result types of `io.read_line`,
+	// `Result<Option<String>, Error>` are the result types of `io.read_line`,
 	// the stream functions and std/fs's crossings, so without it
 	// none of those signatures projects.
 	//

@@ -57,19 +57,19 @@ type Bit Tiny
 type Wrapper Plain
 
 impl TryFrom<Plain> for Wrapper
-    fn try_from(value: Plain) -> Maybe<Wrapper>
+    fn try_from(value: Plain) -> Option<Wrapper>
         Some(Wrapper(value))
     end
 end
 
-fn load<T>(n: Int) -> Maybe<T> where T: TryFrom<Int>
+fn load<T>(n: Int) -> Option<T> where T: TryFrom<Int>
     T.try_from(n)
 end
 
 fn main()
-    c: Maybe<Code> = load(4)
+    c: Option<Code> = load(4)
     io.inspect(c)
-    b: Maybe<Bit> = load(40)
+    b: Option<Bit> = load(40)
     io.inspect(b)
     io.inspect(Bit.try_from(3))
     io.inspect(Wrapper.try_from(Plain(1)))
@@ -115,14 +115,14 @@ type Short<T> List<T> when fn xs -> List.length(xs) < 3
 
 type Some2<T> NonEmptyList<T>
 
-fn load<T>(xs: List<Int>) -> Maybe<T> where T: TryFrom<List<Int>>
+fn load<T>(xs: List<Int>) -> Option<T> where T: TryFrom<List<Int>>
     T.try_from(xs)
 end
 
 fn main()
     io.inspect(Short.try_from([1, 2]))
     io.inspect(Short.try_from([1, 2, 3]))
-    s: Maybe<Short<Int>> = load([4])
+    s: Option<Short<Int>> = load([4])
     io.inspect(s)
     io.inspect(Some2.try_from([1]))
     io.inspect(Some2.try_from([]))

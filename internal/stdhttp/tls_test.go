@@ -77,7 +77,7 @@ fn hello(request: Request) -> Response
 end
 
 fn echo(conn: Connection) -> Unit
-    line = Reader.read_line(Connection.reader(conn))! |> Maybe.with_default("")
+    line = Reader.read_line(Connection.reader(conn))! |> Option.with_default("")
     _ = Writer.write_text(Connection.writer(conn), "echo ${line}\n")
 end
 
@@ -102,7 +102,7 @@ fn main()
     _ = Writer.write_text(Connection.writer(conn), "ping\n")
     Connection.close_write(conn)
     Connection.set_deadline(conn, None)
-    io.print("tcp ${Reader.read_line(Connection.reader(conn))! |> Maybe.with_default("-")}")
+    io.print("tcp ${Reader.read_line(Connection.reader(conn))! |> Option.with_default("-")}")
     io.print("addresses ${Connection.local_address(conn) != ""} ${Connection.remote_address(conn) == net.Listener.address(plain)}")
     Connection.close(conn)
     net.Listener.close(plain)
@@ -111,7 +111,7 @@ fn main()
     _ = Supervisor.spawn(App.web, fn -> net.serve(starttls, fn c -> echo(tls.server(c, ServerConfig{certificates: [certificate]})!), App.web))
     upgraded = tls.client(net.dial(net.Listener.address(starttls))!, {..trusted, server_name: Some("localhost")})!
     _ = Writer.write_text(Connection.writer(upgraded), "starttls\n")
-    io.print("upgraded ${Reader.read_line(Connection.reader(upgraded))! |> Maybe.with_default("-")} ${Iter.count(tls.state(upgraded)!.verified_chains)}")
+    io.print("upgraded ${Reader.read_line(Connection.reader(upgraded))! |> Option.with_default("-")} ${Iter.count(tls.state(upgraded)!.verified_chains)}")
     Connection.close(upgraded)
     net.Listener.close(starttls)
     io.print("bad pem ${Certificate.from_pem("x", "y") |> Result.is_err()}")
@@ -135,7 +135,7 @@ fn main()
     _ = Supervisor.spawn(App.web, fn -> net.serve(secure, echo, App.web))
     sconn = tls.dial(net.Listener.address(secure), {..trusted, next_protocols: ["echo/1"]})!
     _ = Writer.write_text(Connection.writer(sconn), "pong\n")
-    io.print("tls ${Reader.read_line(Connection.reader(sconn))! |> Maybe.with_default("-")}")
+    io.print("tls ${Reader.read_line(Connection.reader(sconn))! |> Option.with_default("-")}")
     state = tls.state(sconn)!
     io.print("state ${state.version} ${state.protocol} ${state.handshake_complete} ${Iter.count(state.peer_certificates)}")
     io.print("hostname ${tls.verify_hostname(sconn, "localhost") |> Result.is_ok()} ${tls.verify_hostname(sconn, "example.com") |> Result.is_ok()}")
@@ -143,7 +143,7 @@ fn main()
     refused = tls.dial(net.Listener.address(secure))
     io.print("refused ${refused |> Result.is_err()}")
     net.Listener.close(secure)
-    io.print("plain state ${tls.state(conn) |> Maybe.is_some()} ${Version.Tls12}")
+    io.print("plain state ${tls.state(conn) |> Option.is_some()} ${Version.Tls12}")
 end
 `
 

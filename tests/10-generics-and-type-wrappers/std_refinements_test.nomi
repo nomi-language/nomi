@@ -108,7 +108,7 @@ test "arithmetic keeps the std numeric subtypes where they hold"
     assert exponent(if count > 5 then count else 0) == 1
 
     found = Iter.find_index([1, 2], &(&1 > 5))
-    assert String.repeat("ab", Maybe.with_default(found, 1)) == "ab"
+    assert String.repeat("ab", Option.with_default(found, 1)) == "ab"
 
     every: PositiveDuration = Duration"1m"
     assert paced(every + Duration.abs(Duration.seconds(-30))) == Duration.seconds(90)

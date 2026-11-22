@@ -18,7 +18,7 @@ import (
 //     type must already hold before it can be built. A struct's value holds
 //     each field without a default, an enum's holds one of its variants,
 //     and a distinct type's holds its inner type. `struct S` with `s: S` is
-//     a cycle here, and `struct S` with `next: Maybe<S>` is not.
+//     a cycle here, and `struct S` with `next: Option<S>` is not.
 //
 // Each check runs where its declaration is built, after the declaration's
 // own parts are set. A cycle runs through some declarations; the last of
@@ -298,7 +298,7 @@ func valueCycleError(kind, name string, line, col int, path []string) TypeError 
 	if own, ok := strings.CutPrefix(path[0], name+"."); ok && kind != "enum" {
 		field = fmt.Sprintf("field '%s'", own)
 	}
-	hint := fmt.Sprintf("no value of '%s' can be built without one already; wrap %s in `Maybe`, or hold it in a `List` or in an enum with a variant that does not need one", name, field)
+	hint := fmt.Sprintf("no value of '%s' can be built without one already; wrap %s in `Option`, or hold it in a `List` or in an enum with a variant that does not need one", name, field)
 	if kind == "enum" {
 		hint = fmt.Sprintf("no value of '%s' can be built without one already, since every variant needs one; add a variant that does not, such as one with no payload", name)
 	}

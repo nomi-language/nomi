@@ -14,7 +14,7 @@ import "sync"
 // type's):
 //
 //   - at the top of a field, inside a List, Vector, Set, Map (key or
-//     value), Maybe or Result, a tuple or a record, or as an Iter's element:
+//     value), Option or Result, a tuple or a record, or as an Iter's element:
 //     the polarity it stands at;
 //   - in a function type's parameter: the opposite polarity; in its result,
 //     the same;
@@ -81,7 +81,7 @@ var varianceCache sync.Map // *TypeParam_ -> []Variance
 
 // TypeParamVariances is the variance of each of t's type parameters, where
 // t is a user-declared generic struct, enum or distinct type, or std's
-// Maybe or Result. It
+// Option or Result. It
 // is nil for any other type, and for a declaration whose body is not built
 // yet, whose arguments then compare exactly.
 func TypeParamVariances(t Type) []Variance {

@@ -52,7 +52,7 @@ typealias Both NonNegativeInt and NonZeroInt
 func TestGenericAlias_Accepted(t *testing.T) {
 	for _, tc := range []struct{ name, src string }{
 		{"a use is its target", "fn f(p: Pair<Int>) -> (Int, Int)\n    p\nend\n\nfn g(p: (Int, Int)) -> Pair<Int>\n    p\nend\n"},
-		{"a bounded use", "fn f(xs: Sortable<Int>) -> Maybe<Int>\n    Iter.min(xs)\nend\n"},
+		{"a bounded use", "fn f(xs: Sortable<Int>) -> Option<Int>\n    Iter.min(xs)\nend\n"},
 		{"an alias of an interface intersection as a parameter", "fn f(i: Item) -> Int\n    Priced.price(i) - Costed.cost(i)\nend\n\nfn g() -> Int\n    f(Coffee{beans: 2})\nend\n"},
 		{"a generic alias whose target holds `and`", "fn f(t: Tagged<String>) -> Int\n    (_, item) = t\n    Priced.price(item)\nend\n\nfn g() -> Int\n    f((\"a\", Coffee{beans: 1}))\nend\n"},
 		{"an alias of a subtype intersection", "fn f(n: Both) -> NonZeroInt\n    n\nend\n\nfn g() -> Int\n    f(3)\nend\n"},

@@ -6,7 +6,7 @@ import
     bool.Bool
     bytes.Bytes
     int.Int
-    maybe.Maybe
+    option.Option
     results.Result
     strings.String
 end
@@ -67,4 +67,4 @@ pub host fn bcrypt_hash(password: Bytes, cost: Cost) -> Result<String, String>
 pub host fn bcrypt_verify(password: Bytes, stored: String) -> Result<Bool, String>
 
 /// The cost `stored` was made at, or `None` when it is not a bcrypt hash.
-pub host fn bcrypt_cost(stored: String) -> Maybe<Int>
+pub host fn bcrypt_cost(stored: String) -> Option<Int>

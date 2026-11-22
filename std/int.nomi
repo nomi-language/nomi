@@ -17,8 +17,8 @@ import
     lists.List
     locale.Locale
     localize.NumberParseError
-    maybe.Maybe.{self, None, Some}
     multiply.Multiply
+    option.Option.{self, None, Some}
     productable.Productable
     remainder.Remainder
     results.Result.{self, Err, Ok}
@@ -155,22 +155,22 @@ impl Int
     //! assert Int.to_byte(256) == None
     //! assert Int.to_byte(Int.pow(2, 70)) == None
     //
-    pub host fn to_byte(n: Int) -> Maybe<Byte>
+    pub host fn to_byte(n: Int) -> Option<Byte>
 
     /// The Codepoint numbered `n`, or `None` when `n` is not a Unicode
     /// scalar value: one from `0` through `0x10FFFF` that is not in the
     /// UTF-16 surrogate block, `0xD800` through `0xDFFF`.
     //! assert Int.to_codepoint(65) == Some('A')
-    //! assert Maybe.map(Int.to_codepoint(0), Codepoint.to_int) == Some(0)
-    //! assert Maybe.map(Int.to_codepoint(0xD7FF), Codepoint.to_int) == Some(0xD7FF)
-    //! assert Maybe.map(Int.to_codepoint(0xE000), Codepoint.to_int) == Some(0xE000)
-    //! assert Maybe.map(Int.to_codepoint(0x10FFFF), Codepoint.to_int) == Some(0x10FFFF)
+    //! assert Option.map(Int.to_codepoint(0), Codepoint.to_int) == Some(0)
+    //! assert Option.map(Int.to_codepoint(0xD7FF), Codepoint.to_int) == Some(0xD7FF)
+    //! assert Option.map(Int.to_codepoint(0xE000), Codepoint.to_int) == Some(0xE000)
+    //! assert Option.map(Int.to_codepoint(0x10FFFF), Codepoint.to_int) == Some(0x10FFFF)
     //! assert Int.to_codepoint(-1) == None
     //! assert Int.to_codepoint(0xD800) == None
     //! assert Int.to_codepoint(0xDFFF) == None
     //! assert Int.to_codepoint(0x110000) == None
     //
-    pub host fn to_codepoint(n: Int) -> Maybe<Codepoint>
+    pub host fn to_codepoint(n: Int) -> Option<Codepoint>
 
     /// 64-bit modular addition: the low 64 bits of `a + b`, read as a signed
     /// 64-bit integer (two's complement), so the result is between
@@ -472,7 +472,7 @@ impl Int
     //! assert Int.from_digits([9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9])
     //!     == Some(99_999_999_999_999_999_999)
     //
-    pub fn from_digits(digits: List<Int>, base: Radix = 10) -> Maybe<NonNegativeInt>
+    pub fn from_digits(digits: List<Int>, base: Radix = 10) -> Option<NonNegativeInt>
         int_from_digits(digits, base)
     end
 
@@ -532,7 +532,7 @@ end
 
 host fn int_to_digits(n: Int, base: Int) -> List<NonNegativeInt>
 
-host fn int_from_digits(digits: List<Int>, base: Int) -> Maybe<NonNegativeInt>
+host fn int_from_digits(digits: List<Int>, base: Int) -> Option<NonNegativeInt>
 
 host fn int_format(locale: Locale, n: Int, grouping: Bool, min_digits: Int) -> String
 
@@ -735,11 +735,11 @@ impl Comparable for Int
 end
 
 impl Discrete for Int
-    fn next(n: Int) -> Maybe<Int>
+    fn next(n: Int) -> Option<Int>
         Some(n + 1)
     end
 
-    fn steps_between(start: Int, stop: Int) -> Maybe<Int>
+    fn steps_between(start: Int, stop: Int) -> Option<Int>
         if start > stop then
             Some(0)
         else
@@ -749,7 +749,7 @@ impl Discrete for Int
 end
 
 impl Steppable for Int
-    fn step_by(n: Int, by: Int) -> Maybe<Int>
+    fn step_by(n: Int, by: Int) -> Option<Int>
         Some(n + by)
     end
 end

@@ -20,7 +20,7 @@ const (
 	SBytes
 	SUnit
 	SList     // Elems[0]
-	SMaybe    // Elems[0]
+	SOption   // Elems[0]
 	SResult   // Elems[0] ok, Elems[1] err
 	STuple    // Elems
 	SStruct   // Name, Fields
@@ -62,7 +62,7 @@ type ShapeField struct {
 // The runtime identities of the prelude types a boundary names: the
 // module-qualified names the VM's records carry.
 const (
-	maybeName    = "maybe.Maybe"
+	optionName   = "option.Option"
 	resultName   = "results.Result"
 	durationName = "duration.Duration"
 	instantName  = "instant.Instant"
@@ -88,8 +88,8 @@ func (s *Shape) String() string {
 		return "Unit"
 	case SList:
 		return "List<" + s.Elems[0].String() + ">"
-	case SMaybe:
-		return "Maybe<" + s.Elems[0].String() + ">"
+	case SOption:
+		return "Option<" + s.Elems[0].String() + ">"
 	case SMap:
 		return "Map<" + s.Elems[0].String() + ", " + s.Elems[1].String() + ">"
 	case SResult:
@@ -240,8 +240,8 @@ func (r *Resolver) named(mod *Module, name string, params []ast.TypeExpr) (*Shap
 		return &Shape{Kind: k}, arity(0)
 	}
 	switch name {
-	case "List", "Maybe", "Result", "Map":
-		kinds := map[string]ShapeKind{"List": SList, "Maybe": SMaybe, "Result": SResult, "Map": SMap}
+	case "List", "Option", "Result", "Map":
+		kinds := map[string]ShapeKind{"List": SList, "Option": SOption, "Result": SResult, "Map": SMap}
 		n := 1
 		if name == "Result" || name == "Map" {
 			n = 2
@@ -333,7 +333,7 @@ func (r *Resolver) named(mod *Module, name string, params []ast.TypeExpr) (*Shap
 		return s, nil
 	case *ast.EnumDef:
 		// An enum resolves; whether it crosses is decided by the Go side. The
-		// marshaller projects only Bool, Maybe and Result as variants, so an
+		// marshaller projects only Bool, Option and Result as variants, so an
 		// enum crosses only where the Go type is rt's tagged-struct encoding
 		// of it (rt.Json, rt.Ordering, rt.Restart, ...); emit.go refuses the
 		// rest.

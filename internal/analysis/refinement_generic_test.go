@@ -55,9 +55,9 @@ end
 func TestGenericRefinement_Accepted(t *testing.T) {
 	for _, tc := range []struct{ name, body string }{
 		{"a literal at its type arguments", "fn main()\n    xs: Many<Int> = [1, 2]\n    _ = xs\nend\n"},
-		{"try_from solves its type argument", "fn f(xs: List<String>) -> Maybe<Many<String>>\n    Many.try_from(xs)\nend\n"},
+		{"try_from solves its type argument", "fn f(xs: List<String>) -> Option<Many<String>>\n    Many.try_from(xs)\nend\n"},
 		{"unchecked in the declaring file", "fn f(xs: List<Int>) -> Many<Int>\n    Many.unchecked(xs)\nend\n"},
-		{"a bounded rule's try_from", "fn f(xs: List<Int>) -> Maybe<Ascending<Int>>\n    Ascending.try_from(xs)\nend\n"},
+		{"a bounded rule's try_from", "fn f(xs: List<Int>) -> Option<Ascending<Int>>\n    Ascending.try_from(xs)\nend\n"},
 		{"up to its base", "fn f(xs: Many<Int>) -> List<Int>\n    xs\nend\n"},
 		{"up to its base, converting the elements", "fn f(xs: Many<Circle>) -> Int\n    plain(xs)\nend\n"},
 		{"to itself at a wider argument", "fn f(xs: Many<Circle>) -> Int\n    shapes(xs)\nend\n"},
@@ -84,8 +84,8 @@ func TestGenericRefinement_Accepted(t *testing.T) {
 		{"a std non-empty literal spreading a non-empty list", "fn f(xs: NonEmptyList<Int>, ys: List<Int>) -> NonEmptyList<Int>\n    [..ys, ..xs]\nend\n"},
 		{"a std non-empty literal spreading a subtype of one", "subtype Short<T> NonEmptyList<T> when fn xs -> List.length(xs) < 3\n\nfn f(xs: Short<Int>, ys: List<Int>) -> NonEmptyList<Int>\n    [..xs, ..ys]\nend\n"},
 		{"a std non-empty literal checks its elements", "fn f(n: PositiveInt) -> NonEmptyList<NonNegativeInt>\n    [n, 0]\nend\n"},
-		{"a function over one as a value", "fn greet(names: NonEmptyList<String>) -> String\n    NonEmptyList.first(names)\nend\n\nfn f(m: Maybe<NonEmptyList<String>>) -> Maybe<String>\n    Maybe.map(m, greet)\nend\n"},
-		{"a function over a generic distinct as a value", "type Ids<T> List<T>\n\nfn count(Ids(xs): Ids<Int>) -> Int\n    List.length(xs)\nend\n\nfn f(m: Maybe<Ids<Int>>) -> Maybe<Int>\n    Maybe.map(m, count)\nend\n"},
+		{"a function over one as a value", "fn greet(names: NonEmptyList<String>) -> String\n    NonEmptyList.first(names)\nend\n\nfn f(m: Option<NonEmptyList<String>>) -> Option<String>\n    Option.map(m, greet)\nend\n"},
+		{"a function over a generic distinct as a value", "type Ids<T> List<T>\n\nfn count(Ids(xs): Ids<Int>) -> Int\n    List.length(xs)\nend\n\nfn f(m: Option<Ids<Int>>) -> Option<Int>\n    Option.map(m, count)\nend\n"},
 		{"a map refinement", "subtype Filled<K, V> Map<K, V> when fn m -> Map.size(m) > 0\n\nfn main()\n    m: Filled<String, Int> = {\"a\" => 1}\n    _ = m\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -110,10 +110,10 @@ func TestGenericRefinement_Rejected(t *testing.T) {
 			"return type mismatch: expected Ascending<Int>, got Many<Int>"},
 		{"a narrower covariant argument", "fn f(xs: Many<Int>) -> Many<PositiveInt>\n    xs\nend\n",
 			"return type mismatch: expected Many<PositiveInt>, got Many<Int>"},
-		{"try_from of a type its bound rules out", "fn f(xs: List<Circle>) -> Maybe<Ascending<Circle>>\n    Ascending.try_from(xs)\nend\n",
+		{"try_from of a type its bound rules out", "fn f(xs: List<Circle>) -> Option<Ascending<Circle>>\n    Ascending.try_from(xs)\nend\n",
 			"Circle does not implement Comparable"},
 		{"a literal with a computed element", "fn f(n: Int) -> Many<Int>\n    [n]\nend\n",
-			"Many is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not\nhelp: build a Many from values known only when the program runs with `Many.try_from(...)`, a `Maybe<Many<Int>>`"},
+			"Many is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not\nhelp: build a Many from values known only when the program runs with `Many.try_from(...)`, an `Option<Many<Int>>`"},
 		{"a std non-empty literal of spreads that may be empty", "fn f(xs: List<Int>) -> NonEmptyList<Int>\n    [..xs]\nend\n",
 			"`[..xs]` may be empty, and a NonEmptyList holds something: none of its spreads holds something, and it writes no element\nhelp: write an element beside the spread, spread a NonEmptyList, or check the value with `NonEmptyList.try_from(...)`"},
 		{"a std non-empty literal's element of another type", "fn f(n: Int) -> NonEmptyList<PositiveInt>\n    [n]\nend\n",

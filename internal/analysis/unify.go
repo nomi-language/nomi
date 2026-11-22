@@ -12,7 +12,7 @@ func Unify(a, b Type) error {
 
 // UnifyWith is like Unify but also resolves TypeParam_ pointers into the subs
 // map. Subs is keyed by *TypeParam_ pointer identity rather than name so that
-// distinct scopes carrying same-named type parameters (e.g. Maybe<T> and
+// distinct scopes carrying same-named type parameters (e.g. Option<T> and
 // Result<T, E>) don't collide.
 func UnifyWith(a, b Type, subs map[*TypeParam_]Type) error {
 	return unifyFull(a, b, subs, nil, nil)
@@ -127,7 +127,7 @@ func (m unifyMode) widensRefinement() bool {
 }
 
 // nested is the mode for a covariant type argument: a List's, Vector's,
-// Set's, Maybe's or Result's, a Map's key and value, and a declared
+// Set's, Option's or Result's, a Map's key and value, and a declared
 // generic type's covariant parameter (unifyArg).
 func (m unifyMode) nested() unifyMode {
 	switch m {
@@ -615,7 +615,7 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 // This binds *any* generic interface's type parameters from a concrete
 // receiver — `Iter<T>` against `List<Int>` binds `T → Int` exactly like
 // before (its template's single arg `T` solves from `next`'s declared
-// `Maybe<(T, self)>` shape), and so does a user `Chooser<T>` whose default
+// `Option<(T, self)>` shape), and so does a user `Chooser<T>` whose default
 // returns bare `T`. Non-generic interfaces (no type args) and pairs with no
 // recorded template fall through to accepting the conformance without binding
 // — the same permissive fallback as the prior "unknown element" path.
@@ -686,7 +686,7 @@ func unifyInterfaceAgainstConcrete(m unifyMode, iface *InterfaceType, concrete T
 		}
 		recorded = true
 		// A trial: matching a receiver solves the inference variables
-		// concrete holds (`None`'s `Maybe<?>` against `Maybe<String>`), and
+		// concrete holds (`None`'s `Option<?>` against `Option<String>`), and
 		// only the one impl that fits may keep that solution.
 		saved := saveTypeVars(concrete)
 		matches := implReceiverMatches(info, concrete, impls, implTypeArgs)
@@ -701,7 +701,7 @@ func unifyInterfaceAgainstConcrete(m unifyMode, iface *InterfaceType, concrete T
 	if len(infos) == 1 && containsTypeVar(concrete) {
 		// One impl fits a value whose type is not yet solved: the value is
 		// of that impl's receiver, as `show(None)` against `impl Opt for
-		// Maybe<String>` is a Maybe<String>.
+		// Option<String>` is an Option<String>.
 		implReceiverMatches(infos[0], concrete, impls, implTypeArgs)
 	}
 	if len(iface.TypeArgs) == 0 {
@@ -1101,7 +1101,7 @@ func typeVarOccursIn(tv *TypeVar, t Type) bool {
 
 // Substitute replaces TypeParam_ nodes in a type with their bindings from subs.
 // Subs is keyed by *TypeParam_ pointer identity — not by name — because two
-// distinct generic scopes (e.g. Maybe<T> and Result<T, E>) can each have a
+// distinct generic scopes (e.g. Option<T> and Result<T, E>) can each have a
 // type parameter named "T" without meaning the same thing. Keying by pointer
 // keeps each scope's substitution self-contained so nested instantiations
 // don't wrongly replace an inner scope's T with the outer scope's binding.

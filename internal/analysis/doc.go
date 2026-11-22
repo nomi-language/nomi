@@ -440,7 +440,7 @@
 // `Route.to` and `Set.add`. A rule about a checked type asks whether it is
 // std's by its nominal identity (isStdType: origin and name, or a type the
 // checker builds for it with no declaration at hand), never by its name
-// alone: a `?` over a Result, a Maybe's payload, a Bool, a Vector, Iter,
+// alone: a `?` over a Result, an Option's payload, a Bool, a Vector, Iter,
 // Set, Range, `Localize` or `Fragment`. A prelude type's name is reserved
 // in a program's files, but `Localize` is not: a program's own interface
 // of that name is no phrase placeholder's. StdRuleTypes lists the types
@@ -467,7 +467,7 @@
 // (interfaceImplAt, through reachedImpl, CalleeAt and InterfaceCallee)
 // all ask interfaceUse, so `a == b` and `Equatable.equal(a, b)` agree.
 // A receiver variable the checker closed is its closed type there, at any
-// depth (`Maybe<?1>` of `Debug.inspect(None)` is Maybe's block). In
+// depth (`Option<?1>` of `Debug.inspect(None)` is Option's block). In
 // order: OperatorPerInstance where the receiver is a declared type or a
 // collection whose type arguments hold a type parameter (`List<T>`,
 // `Box<T>` in a generic body), whose impl each instance answers at its
@@ -697,7 +697,7 @@
 // A source at an `Iter<T>` position has a record of the view instead
 // (iter_views.go, IterViews), made in the same pass: the source's type,
 // the element it pushes, and which walk the view is: std's List, String,
-// Bytes, Range, Vector, Set, Map or Maybe, the type's own `impl Iter`,
+// Bytes, Range, Vector, Set, Map or Option, the type's own `impl Iter`,
 // whose block the record names (implCandidates, or the type's one impl
 // of Iter where a where clause bounds it inside a generic body), or a
 // type parameter bounded by Iter, which each instance resolves. A
@@ -706,7 +706,7 @@
 // builds each view from its record (internal/irbuild, iterview.go).
 //
 // An expression whose type converts to the expected one below its top (a
-// `Maybe<List<Int>>` where a `Maybe<Display>` is expected, a `Box<Circle>`
+// `Option<List<Int>>` where an `Option<Display>` is expected, a `Box<Circle>`
 // where a `Box<Shape>` is; spec §5 *Covariant conversion*) has a record
 // of the conversion (conversions.go, Conversions), made in the same pass:
 // its type, the expected type, and each part that enters an interface
@@ -820,14 +820,14 @@
 // statement whose value a block drops (an `assert`, `refute` or `dbg`,
 // which a link answers as Unit). The checker (elseless_if.go) checks the
 // branches as an `if` with an `else` does, each link returning its
-// branches' own type, against the expected type when it is a Maybe and
+// branches' own type, against the expected type when it is an Option and
 // against Unit otherwise, as statements are. Any other joined type is an
 // error at the first branch whose value is not Unit, and so is a chain
 // whose branches do not join. The error names the type and carries a
 // parser.Fix, the language server's quick fix: where a statement drops the
 // value (checker.statementIf, or a Unit position) it writes `_ = ` before
 // the value, in block form when the `if` is one line; otherwise, for a
-// Maybe branch, it adds `else None`, after the last branch of a one-line
+// Option branch, it adds `else None`, after the last branch of a one-line
 // `if` and as an `else` branch before a block's `end`. Any other branch
 // gets help to add an `else` and no fix.
 //
@@ -946,7 +946,7 @@
 //     after the binding; with one after the exit the message says to move
 //     it up.
 //   - `defer-on-error-cannot-fail` (checkDefer): a `defer on error` in a
-//     named function whose result is neither a Result nor a Maybe.
+//     named function whose result is neither a Result nor an Option.
 //   - `uncommitted-resource`: a Commit type's deferred usual release starts
 //     a pathFlow at the statement after the `defer`. It follows
 //     statements in order, branching at `if` and `case` and joining the
@@ -1038,14 +1038,14 @@
 // either way, so it is never an error and the checker does not report it.
 // A redundant `value as Type` (FileAnalysis.RedundantAscriptions), an
 // operand that restates the current value of the field it writes
-// (FileAnalysis.RestatedPaths), and a call whose Maybe the value's
+// (FileAnalysis.RestatedPaths), and a call whose Option the value's
 // refinement answers plainly, `List.first(names)` for a NonEmptyList
 // `names` (FileAnalysis.PlainCounterparts, plain_counterpart.go), are
 // recorded during the check, and FileHints reads them as hints, for the
 // language server and `nomi check --hints` alike. The last carries a fix
 // when a `!` unwraps the call: it names the refinement's function and
 // drops the `!`. The counterpart is the refinement's function of the same
-// name and arity whose result is no Maybe, so `Iter.reduce`, which takes
+// name and arity whose result is no Option, so `Iter.reduce`, which takes
 // a seed `NonEmptyList.reduce` does not, has none.
 //
 // A type parameter that style rule 52 writes as an interface value is
@@ -1551,7 +1551,7 @@
 //     (recordRefinementRuleCheck, FileAnalysis.RefinementRuleChecks), so
 //     vmhost refuses a rule with effects whether or not a literal of it
 //     is checked;
-//   - `T.try_from(x)`, a `Maybe<T>`, generated for every subtype and checked
+//   - `T.try_from(x)`, an `Option<T>`, generated for every subtype and checked
 //     `type` (synthesizeRefinements; a checked `type`'s is its TryFrom
 //     impl's, whose parameter keeps the interface's name `value` and binds
 //     the argument under a fresh one when the rule reads a `value`), which checks each parent's `try_from` in

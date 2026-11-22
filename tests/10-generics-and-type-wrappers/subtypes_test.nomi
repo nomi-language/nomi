@@ -23,11 +23,11 @@ fn swap(p: Pair<Int>) -> Pair<Int>
     (b, a)
 end
 
-fn smallest(xs: Sortable<Int>) -> Maybe<Int>
+fn smallest(xs: Sortable<Int>) -> Option<Int>
     Iter.min(xs)
 end
 
-fn load<T>(n: Int) -> Maybe<T> where T: TryFrom<Int>
+fn load<T>(n: Int) -> Option<T> where T: TryFrom<Int>
     T.try_from(n)
 end
 
@@ -53,9 +53,9 @@ test "a type over a subtype checks the subtype's rules"
 end
 
 test "a rule's type implements TryFrom of its base"
-    e: Maybe<UserId> = load(3)
+    e: Option<UserId> = load(3)
     assert e == Some(UserId(3))
-    z: Maybe<UserId> = load(0)
+    z: Option<UserId> = load(0)
     assert z == None
 end
 

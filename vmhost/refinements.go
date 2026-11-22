@@ -314,7 +314,7 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 					site.Type, strings.Join(calls, " and ")))
 			}
 			owner, _, _ := strings.Cut(site.Type, "<")
-			return fail(msg, fmt.Sprintf("a literal is checked when the program is compiled; a value known only when it runs goes through `%s.try_from(...)`, a `Maybe<%s>`",
+			return fail(msg, fmt.Sprintf("a literal is checked when the program is compiled; a value known only when it runs goes through `%s.try_from(...)`, an `Option<%s>`",
 				owner, site.Type))
 		}
 	}

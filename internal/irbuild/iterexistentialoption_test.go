@@ -2,14 +2,14 @@ package irbuild
 
 import "testing"
 
-// The Iter terminals that answer `Maybe<T>` (`find`, `first`, `last`, `get`)
-// over a list whose element is an interface value: the Maybe is instantiated
-// at the existential element, as `Map.get` and a hand-written `Maybe<Named>`
+// The Iter terminals that answer `Option<T>` (`find`, `first`, `last`, `get`)
+// over a list whose element is an interface value: the Option is instantiated
+// at the existential element, as `Map.get` and a hand-written `Option<Named>`
 // already were, and the found value dispatches to its own impl. The stages
 // beside them (`filter`, `any_match`, `all_match`, `count`, `map` with a capturing
 // closure) are here so a change to the element's kind cannot break them
 // unnoticed.
-func TestIterMaybeTerminalsOverInterfaceElements(t *testing.T) {
+func TestIterOptionTerminalsOverInterfaceElements(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
@@ -39,8 +39,8 @@ impl Named for B
     end
 end
 
-fn shown(m: Maybe<Named>) -> String
-    m |> Maybe.map(&Named.name(&1)) |> Maybe.with_default("none")
+fn shown(m: Option<Named>) -> String
+    m |> Option.map(&Named.name(&1)) |> Option.with_default("none")
 end
 
 fn main()
@@ -65,7 +65,7 @@ end
 
 // The same terminals over a list of functions that name a struct: the
 // element is in the callable domain but not the retained one.
-func TestIterMaybeTerminalsOverFunctionElements(t *testing.T) {
+func TestIterOptionTerminalsOverFunctionElements(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
@@ -75,8 +75,8 @@ struct Foo
     n: Int
 end
 
-fn at(m: Maybe<(Foo) -> Foo>) -> Int
-    m |> Maybe.map(fn h -> h(Foo{n: 4}).n) |> Maybe.with_default(-1)
+fn at(m: Option<(Foo) -> Foo>) -> Int
+    m |> Option.map(fn h -> h(Foo{n: 4}).n) |> Option.with_default(-1)
 end
 
 fn main()

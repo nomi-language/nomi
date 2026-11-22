@@ -23,8 +23,8 @@ fn cents(Balance(n)) -> Int
     n
 end
 
-fn first(maybe: Maybe<Balance>) -> Int
-    Some(Balance(n)) = maybe else
+fn first(option: Option<Balance>) -> Int
+    Some(Balance(n)) = option else
         return -1
     end
     n

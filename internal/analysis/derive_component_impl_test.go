@@ -119,7 +119,7 @@ end
 
 derive %s for E
 
-fn shape() -> Maybe<Json>
+fn shape() -> Option<Json>
   None
 end
 `, iface)

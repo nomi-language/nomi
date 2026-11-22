@@ -112,7 +112,7 @@ func TestRefinement_LiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 			"this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false"},
 		{"    ps: List<Pair> = [[1, 2], [3]]\n    io.inspect(ps)\n",
 			"this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false"},
-		{"    w: Maybe<Weights> = Some({})\n    io.inspect(w)\n",
+		{"    w: Option<Weights> = Some({})\n    io.inspect(w)\n",
 			"this Weights literal breaks its rule: `fn m -> Map.size(m) > 0` is false"},
 		{"    m: Many<String> = []\n    io.inspect(m)\n",
 			"this Many<String> literal breaks its rule: `fn xs -> not Iter.is_empty(xs)` is false"},
@@ -249,7 +249,7 @@ func TestRefinement_AGenericSubtypesLiteralNeedsNoNameInScope(t *testing.T) {
 	const lib = "pub subtype Many<T> List<T> when fn xs -> List.length(xs) > 1\n\n" +
 		"pub subtype Asc<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)\n\n" +
 		"pub fn first(xs: Many<Int>) -> Int\n    Iter.first(xs)!\nend\n\n" +
-		"pub fn top<T>(xs: Asc<T>) -> Maybe<T> where T: Comparable\n    Iter.last(xs)\nend\n"
+		"pub fn top<T>(xs: Asc<T>) -> Option<T> where T: Comparable\n    Iter.last(xs)\nend\n"
 	got := runProject(t, map[string]string{"lib.nomi": lib, "main.nomi": "import\n    std::io\n    lib.{first, top}\nend\n\n" +
 		"fn main()\n    io.inspect(first([1, 2]))\n    io.inspect(top([1, 3]))\nend\n"})
 	if want := "1\nSome(3)\n"; got != want {
@@ -497,8 +497,8 @@ func TestRefinement_AGenericRuleOverPureImplsIsAccepted(t *testing.T) {
 		"subtype Shown<T> List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x -> Display.to_string(x) != \"\")\n\n"+
 		"subtype Sorted<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)\n\n"+
 		"fn main()\n"+
-		"    io.inspect(Shown.try_from([Quiet{n: 1}]) |> Maybe.is_some())\n"+
-		"    io.inspect(Sorted.try_from([Quiet{n: 2}, Quiet{n: 1}]) |> Maybe.is_some())\n"+
+		"    io.inspect(Shown.try_from([Quiet{n: 1}]) |> Option.is_some())\n"+
+		"    io.inspect(Sorted.try_from([Quiet{n: 2}, Quiet{n: 1}]) |> Option.is_some())\n"+
 		"    s: Sorted<Int> = [1, 2]\n"+
 		"    io.inspect(s)\n"+
 		"end\n")

@@ -1,28 +1,28 @@
-// `Maybe<T>` end to end: declaration (in std), all of its construction
+// `Option<T>` end to end: declaration (in std), all of its construction
 // spellings, `case` matching, and use as a parameter, a return and a field
 // type.
 //
 // Every line here is written to be observable. The transcript this pins is in
 // prelude_test.go, spelled out rather than compared, because the
-// representation `Maybe` lowers to lives in rt and is implemented once.
+// representation `Option` lowers to lives in rt and is implemented once.
 import std::io
 
 struct Box
-    slot: Maybe<Int>
+    slot: Option<Int>
 end
 
-fn pick(flag: Bool) -> Maybe<Int>
+fn pick(flag: Bool) -> Option<Int>
     if flag then Some(7) else None
 end
 
 // The qualified spelling of both constructors, which is a different AST shape
-// from the bare one: `Maybe.Some(x)` is a call through a field access.
-fn pick_qualified(flag: Bool) -> Maybe<String>
-    if flag then Maybe.Some("yes") else Maybe.None
+// from the bare one: `Option.Some(x)` is a call through a field access.
+fn pick_qualified(flag: Bool) -> Option<String>
+    if flag then Option.Some("yes") else Option.None
 end
 
-// A Maybe as a PARAMETER type, matched with the bare pattern head.
-fn or_zero(m: Maybe<Int>) -> Int
+// An Option as a PARAMETER type, matched with the bare pattern head.
+fn or_zero(m: Option<Int>) -> Int
     case m
         Some(v) -> v
         None    -> 0
@@ -30,17 +30,17 @@ fn or_zero(m: Maybe<Int>) -> Int
 end
 
 // The qualified pattern head, and the dotted one, against the same type.
-fn describe(m: Maybe<String>) -> String
+fn describe(m: Option<String>) -> String
     case m
-        Maybe.Some(s) -> "some ${s}"
-        .None         -> "none"
+        Option.Some(s) -> "some ${s}"
+        .None          -> "none"
     end
 end
 
-// Nesting: `Maybe<Maybe<Int>>` is two instantiations, and the inner one is a
+// Nesting: `Option<Option<Int>>` is two instantiations, and the inner one is a
 // payload of the outer. A representation that flattened them would answer the
 // same for `Some(None)` and `None`.
-fn depth(m: Maybe<Maybe<Int>>) -> String
+fn depth(m: Option<Option<Int>>) -> String
     case m
         Some(inner) ->
             case inner
@@ -55,7 +55,7 @@ end
 
 // A literal INSIDE the payload pattern, so the arm can fail on the payload
 // after the tag matched and fall through to a later arm.
-fn is_one(m: Maybe<Int>) -> String
+fn is_one(m: Option<Int>) -> String
     case m
         Some(1)     -> "one"
         Some(other) -> "other ${other}"
@@ -69,7 +69,7 @@ fn main() -> Unit
     io.print(describe(pick_qualified(True)))
     io.print(describe(pick_qualified(False)))
 
-    // A Maybe in a struct field, built both ways.
+    // An Option in a struct field, built both ways.
     full = Box{slot: Some(41)}
     empty = Box{slot: None}
     io.print("${or_zero(full.slot)}")
@@ -85,35 +85,35 @@ fn main() -> Unit
 
     // An annotated binding is the third position a bare `None` is discharged at,
     // after an argument and a return.
-    held: Maybe<String> = None
+    held: Option<String> = None
     io.print(describe(held))
 
-    // A Maybe of a Float, so the payload is a kind whose equality is not IEEE's.
-    // Nothing here compares two Maybes — that is refused — but the payload has
+    // An Option of a Float, so the payload is a kind whose equality is not IEEE's.
+    // Nothing here compares two Options — that is refused — but the payload has
     // to survive being carried and read back.
-    f: Maybe<Float> = Some(0.5)
+    f: Option<Float> = Some(0.5)
 
     case f
         Some(x) -> io.print("${x}")
         None    -> io.print("no float")
     end
 
-    // A NaN payload, carried and read back. `==` on a Maybe is REFUSED
+    // A NaN payload, carried and read back. `==` on an Option is REFUSED
     // (`equality on a named type`) because it dispatches
-    // to `impl Equatable for Maybe<T>`, which recurses into T's own
+    // to `impl Equatable for Option<T>`, which recurses into T's own
     // Equatable, so no bare structural `==` on the record is lowered, and a NaN
     // inside one cannot be compared by IEEE rules where Nomi's are reflexive.
     // What this pins is the other half: the payload survives the round trip
     // through the tagged struct unchanged.
-    n: Maybe<Float> = Some(0.0 / 0.0)
+    n: Option<Float> = Some(0.0 / 0.0)
 
     case n
         Some(x) -> io.print("${x}")
         None    -> io.print("no nan")
     end
 
-    // A Maybe of a List, the other kind a bare `==` gets wrong. Same reason.
-    xs: Maybe<List<Int>> = Some([1, 2, 3])
+    // An Option of a List, the other kind a bare `==` gets wrong. Same reason.
+    xs: Option<List<Int>> = Some([1, 2, 3])
 
     case xs
         Some(l) -> io.print("${l}")

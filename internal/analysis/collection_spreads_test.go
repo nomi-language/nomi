@@ -16,7 +16,7 @@ func TestCheck_CollectionSpreads_Accepts(t *testing.T) {
 		"vector, two spreads":          "  v = Vector[1]\n  _a: Vector<Int> = Vector[..v, 2, ..v]\n",
 		"set, spread last":             "  s = Set[1]\n  _a: Set<Int> = Set[0, ..s]\n",
 		"set, two spreads":             "  s = Set[1]\n  _a: Set<Int> = Set[..s, ..Set[2]]\n",
-		"list, spread of a Maybe":      "  m = Some(1)\n  _a: List<Int> = [0, ..m, ..None]\n",
+		"list, spread of an Option":    "  m = Some(1)\n  _a: List<Int> = [0, ..m, ..None]\n",
 		"list, spread of an Iter":      "  _a: List<Int> = [0, ..[1, 2] |> Iter.map(fn x -> x * 2)]\n",
 		"list, spread of a set":        "  _a = [0, ..Set[1]]\n",
 		"vector, spread of a list":     "  _a: Vector<Int> = Vector[1, ..[2], 3]\n",

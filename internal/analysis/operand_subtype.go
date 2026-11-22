@@ -155,7 +155,7 @@ func (c *checker) operandSubtypeError(operand ast.Node, op string, have, want Ty
 	if check != "" {
 		return e.WithHint(fmt.Sprintf("bind it and check it first (`d = ...`, then `if %s then ...`), or check it with `%s.try_from(...)`", fmt.Sprintf(check, "d"), wantName))
 	}
-	return e.WithHint(fmt.Sprintf("check it with `%s.try_from(...)`, a `Maybe<%s>`", wantName, wantName))
+	return e.WithHint(fmt.Sprintf("check it with `%s.try_from(...)`, an `Option<%s>`", wantName, wantName))
 }
 
 // checkFirstCondition is the condition, with %s for the binding, whose

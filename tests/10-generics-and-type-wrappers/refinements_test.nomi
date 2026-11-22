@@ -85,7 +85,7 @@ test "a container of a refinement passes as a container of its base"
     assert Set.size(ports) == 2
     named: Map<String, Port> = {"http" => 80}
     assert Map.get(named, "http") == Some(80)
-    assert Maybe.with_default(Port.try_from(22), 1) == 22
+    assert Option.with_default(Port.try_from(22), 1) == 22
 end
 
 test "a refinement's impl keeps its rule with unchecked"

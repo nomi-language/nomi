@@ -390,10 +390,10 @@ T
 C concurrency.md:L176
 E 0
 N 0
-H ca99f3b0bdfcb57b398df95ab75750981837ddd3e80b1cefde3d79975a27df4c
-T dbg line 23: answer = "failed: 503"
+H f606de83b4aab4f769c0742ea8f51d551726a677e08eddf129765ae46747c4af
+T dbg line 25: answer = "failed: 503"
 T
-C concurrency.md:L237
+C concurrency.md:L239
 E 0
 N 0
 H 7fd6c4fb050ee2790305f72ed0b528e428fe4d9729d6badecb51205a9a5b76dd
@@ -405,19 +405,19 @@ N 0
 H 95f626521c3d16ba7a1fe1ea09710784778085fdedb2f2e995d05f0a5a9f5a3c
 T dbg line 16: total = 120
 T
-C concurrency.md:L335
+C concurrency.md:L337
 E 0
 N 0
 H 53695832f6a7b7ce793d40403f20e3f08d7db0027aa34f34a49ff9afeffefde2
 T dbg line 24: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
 T
-C concurrency.md:L435
+C concurrency.md:L437
 E 0
 N 0
 H 400fbb45b606708f4c377d90b8fe23d6df0656c0d476838432651063459a77ba
 T dbg line 23: outcome = Cancelled
 T
-C concurrency.md:L551
+C concurrency.md:L553
 E 0
 N 0
 H ec2d49035faba55900e7d32b6e5cae62d08cec9aee89e7498a11e58c50178c76
@@ -2513,28 +2513,6 @@ T dbg line 4: Iter.count(scores) = 3
 T dbg line 5: Iter.sum(scores) = 20
 T dbg line 6: 9 in scores = True
 T
-C learn/maybe.md:L44
-E 1
-N 1
-H ee3839fcb478075ac5ecc089198e19d72162ed44133cedda628571b3e87c9ce3
-T ok Ada likes green
-T FAIL Bo likes blue
-T   line 11: assertion failed
-T     assert favorite_color("Bo") == "blue"
-T     values:
-T       favorite_color("Bo")
-T         = "unknown"
-T ok someone not in the map
-T test result: FAILED. 2 passed, 1 failed
-T
-C learn/maybe.md:L9
-E 0
-N 0
-H 49ba5712bcc59a092fe2b8ce8def1014e34353c3e0c262e818df00585a786b62
-T dbg line 3: Map.get(ages, "Ada") = Some(36)
-T dbg line 4: Map.get(ages, "Cy") = None
-T dbg line 5: ages |> Map.get("Cy") |> Maybe.with_default(0) = 0
-T
 C learn/names.md:L17
 E 0
 N 0
@@ -2558,6 +2536,28 @@ T     values:
 T       rectangle_area(10, 2)
 T         = 12
 T test result: FAILED. 0 passed, 2 failed
+T
+C learn/option.md:L44
+E 1
+N 1
+H ee3839fcb478075ac5ecc089198e19d72162ed44133cedda628571b3e87c9ce3
+T ok Ada likes green
+T FAIL Bo likes blue
+T   line 11: assertion failed
+T     assert favorite_color("Bo") == "blue"
+T     values:
+T       favorite_color("Bo")
+T         = "unknown"
+T ok someone not in the map
+T test result: FAILED. 2 passed, 1 failed
+T
+C learn/option.md:L9
+E 0
+N 0
+H 653da967a84c9e5b423329ff82db99f5a0ffd4db3deda3406e54df8324bb914f
+T dbg line 3: Map.get(ages, "Ada") = Some(36)
+T dbg line 4: Map.get(ages, "Cy") = None
+T dbg line 5: ages |> Map.get("Cy") |> Option.with_default(0) = 0
 T
 C learn/pipes.md:L14
 E 0
@@ -3310,7 +3310,7 @@ T
 C scalars-and-strings.md:L318
 E 0
 N 0
-H 44da9d4bebf6cf768c0c507a7cc4c6b6aeceeda26aa98d75c1ca848c57b39e18
+H 27d5ecd10a65e4452cd5f2e0198c17221105d5bf76f3c7e134fad3752a92a6ae
 T dbg line 9:
 T   text
 T   |> String.to_codepoints()
@@ -3322,7 +3322,7 @@ T dbg line 16:
 T   text
 T   |> String.to_codepoints()
 T   |> Iter.map(Codepoint.to_digit)
-T   |> Maybe.values()
+T   |> Option.values()
 T   |> Iter.to_list()
 T   = [5, 5, 5, 0, 1]
 T
@@ -3469,9 +3469,9 @@ T
 C structs-enums-distinct.md:L505
 E 0
 N 0
-H 87304f0738654c5f17f64c903146862442c465c6a7ec03e361843fc3bf7a4b5a
+H df853620de43107ca1ea8188a67c18cde47419585ef52b565876ccdb64aebcaa
 T dbg line 6: greet(["Ada", "Bo"]) = "Hello, Ada"
-T dbg line 9: NonEmptyList.try_from(typed) |> Maybe.map(greet) = Some("Hello, Cy")
+T dbg line 9: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, Cy")
 T dbg line 13: greet(typed) = "Hello, Cy"
 T
 C structs-enums-distinct.md:L576

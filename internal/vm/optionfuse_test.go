@@ -10,10 +10,10 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// A Map.get or Vector.get whose Maybe is only taken apart (`case` arms,
+// A Map.get or Vector.get whose Option is only taken apart (`case` arms,
 // `?`) keeps it as a payload and a tag in registers: a Some allocates
 // nothing. The count is per activation over a loop doing one lookup each.
-func TestMaybeFuse_AMatchedLookupAllocatesNothing(t *testing.T) {
+func TestOptionFuse_AMatchedLookupAllocatesNothing(t *testing.T) {
 	for _, tc := range []struct{ name, src string }{
 		{"Vector.get", `import std::io
 
@@ -109,7 +109,7 @@ end
 `},
 		{"?", `import std::io
 
-fn get(v: Vector<Int>, i: Int) -> Maybe<Int>
+fn get(v: Vector<Int>, i: Int) -> Option<Int>
     x = Vector.get(v, i)?
     y = Vector.get(v, i + 1)?
     Some(x + y)
@@ -140,7 +140,7 @@ end
 			}
 			if per := allocsPerActivation(t, tc.src); per > want+0.1 {
 				t.Errorf("one matched lookup allocates %.2f times, want %.1f. The likely causes: "+
-					"the crossing compiling to opHost rather than opHostM (a use fuseMaybes does "+
+					"the crossing compiling to opHost rather than opHostM (a use fuseOptions does "+
 					"not accept), or its fast path falling back to the intrinsic", per, want)
 			}
 		})
@@ -149,7 +149,7 @@ end
 
 // The lookups compile to the fused opcodes, and none of their uses runs a
 // handler.
-func TestMaybeFuse_AMatchedLookupCompilesToRegisters(t *testing.T) {
+func TestOptionFuse_AMatchedLookupCompilesToRegisters(t *testing.T) {
 	p, err := vmhost.LoadSource("main", fusedProgram)
 	if err != nil {
 		t.Fatal(err)
@@ -164,13 +164,13 @@ func TestMaybeFuse_AMatchedLookupCompilesToRegisters(t *testing.T) {
 			t.Errorf("%s's lookup does not compile to the fused opcodes:\n%s", name, listing)
 		}
 	}
-	// A Maybe that leaves the function keeps its record.
+	// An Option that leaves the function keeps its record.
 	listing, err := p.Disassemble("kept")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if ops := opcodesOf(listing); ops["hostm"] || !ops["host"] {
-		t.Errorf("kept returns its Maybe and still fuses it:\n%s", listing)
+		t.Errorf("kept returns its Option and still fuses it:\n%s", listing)
 	}
 }
 
@@ -187,8 +187,8 @@ func opcodesOf(listing string) map[string]bool {
 
 // Fused lookups answer what the record did: hits, misses, a negative and a
 // big index, a big key, a key compared through its kernels, `?` on both
-// variants, and a Maybe matched twice.
-func TestMaybeFuse_AFusedLookupAnswersAsTheRecordDid(t *testing.T) {
+// variants, and an Option matched twice.
+func TestOptionFuse_AFusedLookupAnswersAsTheRecordDid(t *testing.T) {
 	p, err := vmhost.LoadSource("main", fusedProgram)
 	if err != nil {
 		t.Fatal(err)
@@ -231,15 +231,15 @@ fn main()
 end
 `
 
-// A stopped frame shows a fused Maybe as the Maybe it is, rebuilt from its
+// A stopped frame shows a fused Option as the Option it is, rebuilt from its
 // payload and tag registers.
-func TestMaybeFuse_AStoppedFrameShowsAFusedMaybe(t *testing.T) {
+func TestOptionFuse_AStoppedFrameShowsAFusedOption(t *testing.T) {
 	s := debugProgram(t, fusedLocalSrc)
 	s.breakAt(7)
 	s.run()
 	st := s.stop()
 	s.at(st, vm.StopBreakpoint, "main:7",
-		`m: Map<Int, String> = {1 => "one"}, got: Maybe<String> = Some("one"), miss: Maybe<String> = None`)
+		`m: Map<Int, String> = {1 => "one"}, got: Option<String> = Some("one"), miss: Option<String> = None`)
 	s.d.Continue()
 	if err := s.finish(); err != nil {
 		t.Fatal(err)
@@ -279,7 +279,7 @@ fn pairs(m: Map<(Int, Int), Int>, a: Int, b: Int) -> Int
     end
 end
 
-fn plus(v: Vector<Int>, i: Int) -> Maybe<Int>
+fn plus(v: Vector<Int>, i: Int) -> Option<Int>
     x = Vector.get(v, i)?
     y = Vector.get(v, i + 1)?
     Some(x + y)
@@ -301,7 +301,7 @@ fn scalars(ints: Map<Int, String>, floats: Map<Float, String>, words: Map<String
     "${i} ${x} ${n}"
 end
 
-fn kept(v: Vector<Int>, i: Int) -> Maybe<Int>
+fn kept(v: Vector<Int>, i: Int) -> Option<Int>
     Vector.get(v, i)
 end
 
@@ -327,7 +327,7 @@ fn main()
     pm: Map<(Int, Int), Int> = [((1, 2), 3)] |> Iter.to_map()
     io.print("${pairs(pm, 1, 2)} ${pairs(pm, 2, 1)}")
     io.print("${plus(v, 0)} ${plus(v, 1)} ${plus(v, 2)} ${plus(v, 5)}")
-    io.print("${kept(v, 1)} ${kept(v, 9)} ${Maybe.with_default(Vector.get(v, 9), 7)}")
+    io.print("${kept(v, 1)} ${kept(v, 9)} ${Option.with_default(Vector.get(v, 9), 7)}")
     io.print("${twice(m, 1)} ${twice(m, 5)}")
     ints: Map<Int, String> = [(big, "big"), (-9223372036854775808, "min"), (70000, "70k")] |> Iter.to_map()
     floats: Map<Float, String> = [(0.0, "zero"), (2.5, "two and a half")] |> Iter.to_map()

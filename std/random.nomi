@@ -33,7 +33,7 @@ import
     int.{Int, NonNegativeInt}
     iter.Iter
     lists.{List, NonEmptyList}
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     ranges.{BoundedRange, Range}
     results.Result.{self, Err, Ok}
     strings.String
@@ -58,7 +58,7 @@ end
 //
 pub subtype FiniteRange BoundedRange<Float> when fn r ->
     Float.is_finite(Range.start(r))
-        and Float.is_finite(Maybe.with_default(Range.stop(r), Float.nan()))
+        and Float.is_finite(Option.with_default(Range.stop(r), Float.nan()))
 end
 
 /// Errors returned when weights cannot make a generator, or when OS entropy is

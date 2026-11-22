@@ -8,12 +8,12 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// A crossing into a generated adapter whose binding answers a Maybe or a
+// A crossing into a generated adapter whose binding answers an Option or a
 // Result fuses as Map.get does when its value is only taken apart: the
 // adapter's register form (hostadapt.Regs) hands over the payload, so a
 // Some or an Ok allocates nothing. The count is per activation over a loop
 // doing one crossing each, every answer a Some or an Ok.
-func TestMaybeParts_AMatchedAdapterAnswerAllocatesNothing(t *testing.T) {
+func TestOptionParts_AMatchedAdapterAnswerAllocatesNothing(t *testing.T) {
 	for _, tc := range []struct{ name, src string }{
 		{"Int.to_byte", `import std::io
 
@@ -35,7 +35,7 @@ end
 `},
 		{"Int.to_byte, ?", `import std::io
 
-fn sum(a: Int, b: Int) -> Maybe<Int>
+fn sum(a: Int, b: Int) -> Option<Int>
     x = Int.to_byte(a)?
     y = Int.to_byte(b)?
     Some(Byte.to_int(x) + Byte.to_int(y))
@@ -67,7 +67,7 @@ end
 			}
 			if per := allocsPerActivation(t, tc.src); per > want+0.1 {
 				t.Errorf("one matched crossing allocates %.2f times, want %.1f. The likely causes: "+
-					"the binding has no register form, or fuseMaybes does not fuse its crossing", per, want)
+					"the binding has no register form, or fuseOptions does not fuse its crossing", per, want)
 			}
 		})
 	}
@@ -76,7 +76,7 @@ end
 // Fused adapter answers answer as their records did: a Some and a None, an
 // Ok and an Err, `?` on both, the Err's payload read, and the fused value
 // read boxed by an interpolation of the whole value elsewhere.
-func TestMaybeParts_AFusedAdapterAnswersAsTheRecordDid(t *testing.T) {
+func TestOptionParts_AFusedAdapterAnswersAsTheRecordDid(t *testing.T) {
 	p, err := vmhost.LoadSource("main", partsProgram)
 	if err != nil {
 		t.Fatal(err)
@@ -122,7 +122,7 @@ fn decoded(s: String) -> String
     end
 end
 
-fn byte_sum(data: Bytes, i: Int) -> Maybe<Int>
+fn byte_sum(data: Bytes, i: Int) -> Option<Int>
     a = Bytes.get(data, i)?
     b = Bytes.get(data, i + 1)?
     Some(Byte.to_int(a) - Byte.to_int(b))

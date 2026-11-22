@@ -735,7 +735,7 @@ func (bl *irScalarBuilder) qualPreResolve(t *ast.Call, obj *ast.Ident, isType bo
 }
 
 // checkedBareOperands types each payload-free prelude variant operand of a
-// qualified call (`Maybe.with_default(Maybe.None, 0)`) by the parameter type
+// qualified call (`Option.with_default(Option.None, 0)`) by the parameter type
 // the checker solved for the call, which the variant's own reference does not
 // carry. An operand the solved signature does not type as an instance of the
 // same prelude enum is left to ordinary lowering (kindInvalid), and nil means
