@@ -7352,8 +7352,8 @@ Beyond those, a run stops when it:
 
 - runs out of memory, or makes more than 100,000 nested calls (`stack
   overflow: more than 100000 nested calls`);
-- asks for an `Int` of more than 2^34 bits, from `Int.pow` or from a `<<<`
-  count past 2^34 (`Int.pow: exponent 17179869185 is too large: the power would have more than 17179869184 bits`);
+- asks `Int.pow` or `<<<` for one number too big for memory. An `Int` has no
+  fixed size; the stop is at 2^34 bits, which is 2 GiB for a single number (`Int.pow: exponent 17179869185 is too large: the power would have more than 17179869184 bits`);
 - asks for a `Decimal` whose scale is outside -2147483648 to 2147483647, or
   with more digits than a `Decimal` holds: a `*` whose operands' scales add
   past that range, a `/` whose quotient has too many digits, and a

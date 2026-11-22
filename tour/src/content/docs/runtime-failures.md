@@ -53,8 +53,8 @@ Beyond those, a run stops when it:
 - makes more than 100,000 nested calls. A tail call keeps no frame and does
   not count ([Recursion and tail calls](/iteration-and-loops/#recursion-and-tail-calls));
 - runs out of memory;
-- asks for an `Int` of more than 2^34 bits, from
-  [`Int.pow`](/reference/int/#intpow) or from a `<<<` count past 2^34;
+- asks [`Int.pow`](/reference/int/#intpow) or `<<<` for one number too big for memory. An `Int`
+  has no fixed size; the stop is at 2^34 bits, which is 2 GiB for a single number;
 - asks for a `Decimal` whose scale is outside -2147483648 to 2147483647, or
   with more digits than a `Decimal` holds: a `*` whose operands' scales add
   past that range, a `/` whose quotient has too many digits, or a
