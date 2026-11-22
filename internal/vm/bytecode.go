@@ -1189,6 +1189,11 @@ func (cp *compiler) call(n *ir.Call) bool {
 	switch n.Form() {
 	case ir.CalleeIndirect, ir.CalleeDispatched:
 		return cp.valueCall(n)
+	case ir.CalleeBound:
+		// Only an abstract body holds one, which the effect walk reads and
+		// no machine runs (ir.Module.SetAbstract).
+		cp.fail(n.Pos(), errBoundCall(cp.c.fn, n))
+		return true
 	case ir.CalleeDirect:
 	default:
 		return false

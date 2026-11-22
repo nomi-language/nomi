@@ -21,6 +21,9 @@ import (
 // implementor, a value written `as` an interface, which stays the value it
 // is).
 func (bl *irScalarBuilder) dispatchedCallPlan(t *ast.Call, args irQualArgs) *irQualPlan {
+	if p := bl.boundCallPlan(t, args); p != nil {
+		return p
+	}
 	d, m, at := bl.dispatchedMethod(t, args)
 	if m == nil {
 		return nil

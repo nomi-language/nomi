@@ -22,7 +22,7 @@ import (
 // that argument (irMonoTemplate, irfuncbody.go). The body under the seam's
 // own signature runs nowhere: it is the abstract body only the effect walk
 // reads (abstract.go), where such a call has no receiver to dispatch on and
-// declines.
+// is a call through the bound (boundcall.go).
 //
 // # A bounded type parameter is an existential over its bound
 //

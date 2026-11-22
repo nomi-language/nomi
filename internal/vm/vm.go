@@ -1054,6 +1054,13 @@ func callOperands(fr *frame, n *ir.Call) ([]any, any, error) {
 	return args, fn, nil
 }
 
+// errBoundCall is the failure a call through a type parameter's bound
+// compiles to: only an abstract body holds one (ir.NewBoundCall), which the
+// effect walk reads and which reaches a machine only by a producer's bug.
+func errBoundCall(f *ir.Func, n *ir.Call) error {
+	return fmt.Errorf("vm: %s: a call through a bound, %s, is in an abstract body, which no machine runs", f.Name(), n.Callee().Name())
+}
+
 // invoke calls n's callee over operands already read. A deferred call reads
 // them at registration and invokes later.
 func (m *Machine) invoke(fr *frame, n *ir.Call, args []any, fn any) (any, error) {
@@ -1082,6 +1089,9 @@ func (m *Machine) invoke(fr *frame, n *ir.Call, args []any, fn any) (any, error)
 			return nil, err
 		}
 		return m.callFrom(fr, callee, args)
+	}
+	if n.Form() == ir.CalleeBound {
+		return nil, errBoundCall(fr.fn, n)
 	}
 	if n.Form() != ir.CalleeDirect {
 		return nil, fmt.Errorf("vm: %s: this machine runs no %s call", fr.fn.Name(), n.Form())

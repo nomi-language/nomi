@@ -698,9 +698,18 @@ func (d *decoder) term(r *rbuf) Term {
 }
 
 func (d *decoder) call(r *rbuf) *Call {
-	return &Call{pos: d.pos(r), dst: r.temp(), form: CalleeForm(r.byte1()),
+	c := &Call{pos: d.pos(r), dst: r.temp(), form: CalleeForm(r.byte1()),
 		callee: d.sym(r.uv()), fn: r.temp(), keyAt: int(r.sv()), args: d.temps(r),
 		tail: r.bool1(), crosses: r.bool1()}
+	switch c.form {
+	case CalleeDirect, CalleeDispatched, CalleeIndirect:
+	default:
+		// A bound call is never written (encoder.call), and no other form
+		// exists.
+		d.fail("call form %d", c.form)
+		r.fail("call")
+	}
+	return c
 }
 
 // instr reads one instruction. Go evaluates a composite literal's elements

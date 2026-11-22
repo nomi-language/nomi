@@ -113,6 +113,10 @@ type declineCensus struct {
 	// its closure built (abstract.go).
 	declined     int
 	lastDeclined string
+	// abstract is set while the lowering builds its abstract bodies
+	// (abstract.go): each module a gen opens meanwhile is a module of
+	// abstract bodies (ir.Module.SetAbstract), which no program links.
+	abstract bool
 }
 
 // newDeclineCensus is a lowering's census, observed by hooks.

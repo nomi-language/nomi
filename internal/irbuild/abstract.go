@@ -16,9 +16,10 @@ import (
 // seam) has a signature that holds the type parameter as an existential over
 // its bound, the kind an interface-typed parameter has, so the declaration's
 // own body lowers as a function of interface values: a call through the
-// bound (`Describe.describe(x)`, `T.describe(x)`) is a dispatch on the
-// bound's interface, and a rendering of a `T` value is the erased one. That
-// is its abstract body. The effect walk reads a dispatch as the union of the
+// bound with one receiver (`Describe.describe(x)`, `T.describe(x)`) is a
+// dispatch on the bound's interface, one with none (`T.from_sql(v)`) a call
+// through the bound (ir.NewBoundCall, boundcall.go), and a rendering of a
+// `T` value is the erased one. That is its abstract body. The effect walk reads a dispatch as the union of the
 // implementations the program retains (vm.EffectWalk.ActCalls,
 // ActCall.Some), so the abstract body's answer is an upper bound of every
 // instance's, whatever types its callers give it.
@@ -27,10 +28,12 @@ import (
 // Result.Abstract lowers the queue on first use, after the lowering is
 // otherwise done, with every gen's module set aside: what an abstract body
 // builds, the body itself, the instances and std instances it asks for and
-// the helpers they make, goes into modules of its own, which Result.Abstract
-// answers and which neither Result.IR nor Result.IRModules holds. So no
-// image, object, std bundle or machine that runs a program holds one, and a
-// program that loads and runs never lowers one. A body that declines there
+// the helpers they make, goes into modules of its own, marked abstract
+// (ir.Module.SetAbstract: each module a gen opens while the census's
+// abstract is set), which Result.Abstract answers and which neither
+// Result.IR nor Result.IRModules holds. So no image, object, std bundle or
+// machine that runs a program holds one, the encoder and the linker refuse
+// one, and a program that loads and runs never lowers one. A body that declines there
 // records no decline a program's census, hooks or refusals see.
 //
 // Result.Abstract also answers each generic function whose effects for every
@@ -149,7 +152,9 @@ func lowerAbstractBodies(gens []*gen, dc *declineCensus, insts *stdInstances) ([
 	}
 	resume := dc.suspend()
 	unmute := irMuteObservers()
+	dc.abstract = true
 	defer func() {
+		dc.abstract = false
 		unmute()
 		resume()
 		for i, g := range gens {
