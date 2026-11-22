@@ -285,8 +285,9 @@ func (g *gen) stdProgIfaceForImpl(ib *ast.ImplBlock) *ifaceDef {
 			d = g.stdProgQualifiedIface(te.Module, gt.Name)
 		}
 	default:
-		if name, named := ifaceHeaderName(te); named {
-			d = g.stdProgIfaceNamed(name)
+		if rec := g.implBlockRecord(ib); rec != nil {
+			// The std interface the checker recorded for the block.
+			d = g.stdProgIfaceAt(rec.Origin, rec.Interface)
 		}
 	}
 	if d == nil {
