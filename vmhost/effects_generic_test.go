@@ -53,8 +53,12 @@ func TestEffectRoots_AGenericFunctionIsWalkedThroughItsAbstractBody(t *testing.T
 // error under [effects.self], at its name, whatever the list allows: one the
 // compiler builds only at the types a call gives it, which nothing here
 // calls; a bounded one the seam does not claim, which has no abstract body;
-// and one whose abstract body does not lower, since `T.from_sql` takes no
-// value of T to dispatch on.
+// and one whose abstract body does not lower: one that calls another
+// generic function at its type parameter, which builds an instance at the
+// bound's interface, where `T.from_sql` has no instance's type to call, and
+// one that orders values of its type parameter, since each file names
+// Comparable's `compare` by a symbol of its own (internal/irbuild's
+// boundcall.go).
 func TestEffectRoots_AGenericWithNoBodyForEveryTypeIsNotDetermined(t *testing.T) {
 	cases := []struct {
 		name, src, fn, want string
@@ -84,11 +88,23 @@ end
 
 pub fn read_value<T>(v: Value) -> Result<T, String>
 where T: FromSql
+    decode(v)
+end
+
+fn decode<T>(v: Value) -> Result<T, String>
+where T: FromSql
     T.from_sql(v)
 end
 `, "read_value", "genlib.nomi:3:8: the effects of `read_value` for every type it may be called at are not known, so [effects.self] cannot hold it\n" +
-			"genlib.nomi:3:8: help: its body, with `T` held as its bound's interface, does not lower: qualified call, Type.method: T.from_sql\n" +
+			"genlib.nomi:3:8: help: its body, with `T` held as its bound's interface, does not lower: qualified call, Type.method: FromSql.from_sql\n" +
 			"genlib.nomi:3:8: help: a call that gives it types is checked at those types"},
+		{"an ordering", `pub fn less<T>(a: T, b: T) -> Bool
+where T: Comparable
+    a < b
+end
+`, "less", "genlib.nomi:1:8: the effects of `less` for every type it may be called at are not known, so [effects.self] cannot hold it\n" +
+			"genlib.nomi:1:8: help: its body, with `T` held as its bound's interface, does not lower: the comparison operator `<`\n" +
+			"genlib.nomi:1:8: help: a call that gives it types is checked at those types"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

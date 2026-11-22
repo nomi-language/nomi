@@ -9,7 +9,7 @@ import (
 	"github.com/nomi-language/nomi/internal/modcache"
 )
 
-// WriteDependencies is data, the nomi.toml in dir, with its [dependencies]
+// WriteDependencies is data, a nomi.toml's text, with its [dependencies]
 // table written as deps (`nomi add`, `remove` and `update`). Every line
 // outside the table is kept byte for byte, and inside it an entry deps
 // holds unchanged keeps its lines, an entry that changes keeps its
@@ -21,8 +21,14 @@ import (
 // endings gets them on each line written. An entry written as its own
 // table or with dotted keys can be kept, not changed. The edited text must
 // parse back to deps, or nothing is written.
-func WriteDependencies(dir string, data []byte, deps []modcache.Requirement) ([]byte, error) {
-	was, err := ParseManifestIn(dir, data)
+//
+// Only the [dependencies] table is checked, before and after
+// (modcache.ParseModuleFile). The rest of the file is analysis's to check
+// when a command reads the project (LoadManifest), so an error there, or
+// one the edit itself resolves, such as a tool's table for a dependency
+// the edit adds, never blocks an edit.
+func WriteDependencies(data []byte, deps []modcache.Requirement) ([]byte, error) {
+	was, err := modcache.ParseModuleFile(data)
 	if err != nil {
 		return nil, fmt.Errorf("the file does not parse (%v); edit its [dependencies] table by hand", err)
 	}
@@ -37,7 +43,7 @@ func WriteDependencies(dir string, data []byte, deps []modcache.Requirement) ([]
 		want[d.Name] = d
 	}
 	old := map[string]modcache.Requirement{}
-	for _, d := range was.Dependencies {
+	for _, d := range was.Requires {
 		old[d.Name] = d
 	}
 	at := ManifestTableLayout(data, "dependencies")
@@ -127,11 +133,11 @@ func WriteDependencies(dir string, data []byte, deps []modcache.Requirement) ([]
 		lines = slices.Concat(lines[:mod.Last], insert, lines[mod.Last:])
 	}
 	edited := []byte(strings.Join(lines, "\n"))
-	m, err := ParseManifestIn(dir, edited)
+	m, err := modcache.ParseModuleFile(edited)
 	if err != nil {
 		return nil, fmt.Errorf("the edited file does not parse (%v); edit its [dependencies] table by hand", err)
 	}
-	if !slices.Equal(m.Dependencies, sortedRequirements(deps)) {
+	if !slices.Equal(m.Requires, sortedRequirements(deps)) {
 		return nil, errors.New("the edited file does not hold the dependencies written; edit its [dependencies] table by hand")
 	}
 	return edited, nil

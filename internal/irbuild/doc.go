@@ -1422,7 +1422,12 @@
 // instance. Its abstract body, the declaration's body under the seam's
 // signature with the type parameter an existential over its bound, is
 // lowered only for the effect walk, on first use and into modules no
-// program links (abstract.go, Result.Abstract).
+// program links (abstract.go, Result.Abstract). There a per-instance
+// record is read as the checker answers it at the bound's interface, so a
+// call with one receiver is a dispatch on it and a rendering the erased
+// one, and a call of a function no one value of the type parameter selects
+// an implementation of (`T.from_sql(v)`) is a call through the bound,
+// ir.NewBoundCall (boundcall.go).
 //
 // An instance is built at the type arguments the checker instantiated the
 // call at, and nothing here solves them. `calleeTypeArgs` reads them off

@@ -15,8 +15,10 @@ import (
 // types and this test fails until encode.go and decode.go carry it, and
 // FormatVersion moves.
 //
-// Module.lint is the one field deliberately not encoded: it is
-// LintModuleAdded's progress, and a decoded module starts it over.
+// Two fields are deliberately not encoded. Module.lint is LintModuleAdded's
+// progress, and a decoded module starts it over. Module.abstract marks a
+// module of abstract bodies, which the encoder refuses to write
+// (Module.SetAbstract), so every module it writes is a plain one.
 var encodedFields = map[reflect.Type]string{
 	reflect.TypeFor[ir.Image]():         "Modules Entry HostKeys HasMain Root Exports HostFns Locales Files",
 	reflect.TypeFor[ir.Export]():        "Name Func Params Result Encode",
@@ -32,7 +34,7 @@ var encodedFields = map[reflect.Type]string{
 	reflect.TypeFor[ir.Param]():         "Sym Temp Shape",
 	reflect.TypeFor[ir.Var]():           "Name Temp Type Scope Decl",
 	reflect.TypeFor[ir.StmtMark]():      "Index Pos Kind",
-	reflect.TypeFor[ir.Module]():        "name funcs cells tests boot mainFailure mainExit bootFailure testBoots impls unretainedImpls displays rowDebugs equates hashes lint",
+	reflect.TypeFor[ir.Module]():        "name funcs cells tests boot mainFailure mainExit bootFailure testBoots impls unretainedImpls displays rowDebugs equates hashes abstract lint",
 	reflect.TypeFor[ir.Cell]():          "owner sym ty initializer",
 	reflect.TypeFor[ir.TestCase]():      "name fn group",
 	reflect.TypeFor[ir.TestGroup]():     "Boot Startup VirtualClock BootLine BootText",

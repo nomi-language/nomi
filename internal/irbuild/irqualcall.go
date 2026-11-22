@@ -67,6 +67,9 @@ type irQualPlan struct {
 	// implementation is selected by that operand's type at run time.
 	dispatchAt int
 	dispatch   bool
+	// bound marks a call through a type parameter's bound in an abstract
+	// body (boundCallPlan), which no operand selects an implementation of.
+	bound bool
 	// target is the declaration the plan lowers against when its token
 	// does not name it (a std `host fn` bound by name, irExternBinding);
 	// irQualPlanTarget answers it.
@@ -768,7 +771,9 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 	}
 	if p := bl.dispatchedCallPlan(t, args); p != nil {
 		// A receiver held as an interface value: dispatched on its
-		// run-time type through the function the record names.
+		// run-time type through the function the record names; in an
+		// abstract body, a function no one receiver selects through the
+		// bound (boundcall.go).
 		return bl.planned(t, viaByDispatch, p)
 	}
 	if d := bl.g.recordedIface(t); d != nil {
@@ -1277,7 +1282,8 @@ func (bl *irScalarBuilder) qualEmit(t *ast.Call, args irQualArgs, p *irQualPlan)
 	if callee == nil {
 		callee = bl.g.irCalleeSym(p.token, p.name)
 	}
-	if p.dispatch {
+	if p.dispatch || p.bound {
+		// Neither names an implementation, so the record must name none.
 		bl.g.verifyDispatched(t)
 	} else if target, block := irQualPlanTarget(p); target != nil {
 		bl.g.verifyCalleeIn(t, target, block)
@@ -1309,6 +1315,9 @@ func (bl *irScalarBuilder) qualEmit(t *ast.Call, args irQualArgs, p *irQualPlan)
 		constructor = func(pos ir.Pos, dst ir.Temp, site ir.CallSite, callee *ir.Symbol, args ...ir.Temp) *ir.Call {
 			return ir.NewDispatchCall(pos, dst, site, callee, p.dispatchAt, args...)
 		}
+	}
+	if p.bound {
+		constructor = ir.NewBoundCall
 	}
 	if p.args != nil {
 		args = *p.args
@@ -1560,7 +1569,13 @@ func (g *gen) recordedStdIface(t *ast.Call) (analysis.StdType, bool) {
 // this gen does not declare, whose impls the routes after find by its key
 // (recordedStdIface).
 func (g *gen) recordedIface(t *ast.Call) *ifaceDef {
-	q := g.routeCallee(t).RouteOwner()
+	return g.ifaceOfQualifier(g.routeCallee(t).RouteOwner())
+}
+
+// ifaceOfQualifier is this gen's def of the interface q names, found by its
+// declaration as recordedIface finds one; nil when q names no interface or
+// one this gen has no def of.
+func (g *gen) ifaceOfQualifier(q analysis.Qualifier) *ifaceDef {
 	if q.Kind != analysis.QualInterface {
 		return nil
 	}

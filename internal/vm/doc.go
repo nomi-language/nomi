@@ -451,7 +451,9 @@
 //
 // One walk (reach.go) answers what a program can run from its roots: main,
 // test cases or exports, with their boots. It follows calls, every
-// retained impl of a dispatched method, function values, once
+// retained impl of a dispatched method and of a bound call's (an abstract
+// body's call through a type parameter's bound, which the compiler compiles
+// to a failure, since no machine runs one), function values, once
 // initializers and the bodies the machine's tables run. An effects walk
 // may also take late roots (ReachedEffects' late, vmhost's public
 // functions of a project): each one nothing reached, once the others are

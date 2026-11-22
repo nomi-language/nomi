@@ -601,7 +601,10 @@ func (w *reachWalk) call(n *ir.Call, from string) {
 			return
 		}
 		w.symbol(n.Callee(), from, NotRetained, EdgeCall)
-	case ir.CalleeDispatched:
+	case ir.CalleeDispatched, ir.CalleeBound:
+		// A bound call, in an abstract body, is the interface's function for
+		// some type, as a dispatch is for the operand's: either reaches every
+		// implementation the program retains.
 		impls := w.m.dispatch[n.Callee()]
 		if len(impls) == 0 {
 			// A method no module implements at all never runs: no value

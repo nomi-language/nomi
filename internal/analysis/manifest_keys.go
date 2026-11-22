@@ -10,7 +10,6 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/suggest"
 )
 
@@ -163,42 +162,31 @@ func keyList(keys []string) string {
 	return strings.Join(quoted, ", ")
 }
 
-// toolTables is the names of the tables in the manifest at dir that belong
-// to a module's tools: the module's own `[module].name` and each key of
-// its [dependencies] (modcache's Graph.Names), the name the project gives
-// a module, which `nomi tool` runs its tools under and they read their
-// table by.
-func toolTables(dir string) []string {
-	var names []string
-	if name := manifestName(dir); name != "" {
-		names = append(names, name)
-	}
-	g, err := modcache.Load(dir)
-	if err != nil || g == nil {
-		return names
-	}
-	for name := range g.Names {
-		names = append(names, name)
-	}
-	return names
-}
-
-// manifestName is `[module].name` of the manifest at dir, read without
-// checking the rest, or "".
-func manifestName(dir string) string {
-	data, err := ReadManifest(dir)
-	if err != nil {
-		return ""
-	}
+// toolTables is the names of the tables in data, a manifest's text, that
+// belong to a module's tools: the module's own `[module].name` and each key
+// of its [dependencies], the name the project gives a module, which `nomi
+// tool` runs its tools under and they read their table by. They are read
+// from the text itself, so a table is a tool's in the text that names its
+// dependency, whatever the file on disk holds, and reading them needs no
+// module graph.
+func toolTables(data []byte) []string {
 	var raw struct {
 		Module struct {
 			Name string `toml:"name"`
 		} `toml:"module"`
+		Dependencies map[string]toml.Primitive `toml:"dependencies"`
 	}
 	if _, err := toml.Decode(string(data), &raw); err != nil {
-		return ""
+		return nil
 	}
-	return raw.Module.Name
+	var names []string
+	if raw.Module.Name != "" {
+		names = append(names, raw.Module.Name)
+	}
+	for name := range raw.Dependencies {
+		names = append(names, name)
+	}
+	return names
 }
 
 // ManifestKeyLine is the line (1-based) of nomi.toml's text data that
