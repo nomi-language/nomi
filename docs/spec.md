@@ -4799,7 +4799,7 @@ Values cross as `ToJson` writes them and `FromJson` reads them:
 | `List<T>`, `Vector<T>`, `Set<T>` | array | array |
 | `Map<String, V>` | object | object |
 | struct | object, as `derive ToJson` writes it | object |
-| enum | a bare variant's name as a string; `{"Variant": payload}` for one with a payload | string or object |
+| enum | a bare variant's name as a string; `{"Variant": payload}`, an object with that one key, for one with a payload | string or object |
 | `Maybe<T>` | the value, or `null` for `None` | the value or `null` |
 | `Result<T, E>` | `{"Ok": value}` or `{"Err": error}`, as an enum's variant with a payload | object |
 | `Unit` (a result only) | nothing | `undefined` |
@@ -8508,7 +8508,7 @@ end
   `std::json` ``. Names in `with` options are uses too, spelled as the
   interface is (`json.ToJson.Options{...}`). `Debug` needs no import. Names
   only the synthesized code uses (`Ordering`, `True`, the recursive calls,
-  `Map.get` in `derive FromJson`) need none, and mean std's whatever the
+  `Ok` in `derive FromJson`) need none, and mean std's whatever the
   file binds.
 - **Identity.** A derive names its interface by identity: the name must
   resolve to the std interface of that name in the table below. A file
@@ -8594,7 +8594,7 @@ Variants ``.
 | `Debug` | `std::debug` | The literal shape: `Point{x: 3, y: 4}`, `Circle(5.0)` (the variant, with no enum prefix). |
 | `Display` | `std::display` | `Debug`'s shape with nested strings unquoted: `C{name: bob}` where `Debug` gives `C{name: "bob"}`. |
 | `ToJson` | `std::json` | Fields as object keys, each written as its type's `ToJson.to_json_field` answers: `Some(json)` writes the key, `None` leaves it out. The default is `Some(to_json(v))`, so a `None` field is `null`; `Presence<T>`'s leaves an `Absent` field out. A distinct type through its inner value; a bare variant as its name, a payload variant as an object keyed by its name. `ToJson.Options{rename_all: ...}` sets the key case. |
-| `FromJson` | `std::json` | The inverse of derived `ToJson`. A missing key reads as its field type's `FromJson.from_missing()`: `Some(v)` is the field's value, as `Maybe<T>`'s `None` and `Presence<T>`'s `Absent` are. The default answers `None`, and then a defaulted field takes its default and any other is the error `title: expected String, got missing`. A mismatch names the variant and field. Every shape error names the Nomi type it expected and the JSON kind it got (`Json.kind`): `title: expected String, got null`, `expected Todo, got array`. `FromJson.Options{rename_all: ...}` sets the key case. |
+| `FromJson` | `std::json` | The inverse of derived `ToJson`. A missing key reads as its field type's `FromJson.from_missing()`: `Some(v)` is the field's value, as `Maybe<T>`'s `None` and `Presence<T>`'s `Absent` are. The default answers `None`, and then a defaulted field takes its default and any other is the error `title: expected String, got missing`. A bare variant reads only its name as a string. A payload variant reads only an object with exactly one key, its name, as `Result`'s `{"Ok": value}`: an object with no key, several keys or a key no payload variant has is an error naming its keys, `expected Shape, got object with keys "Circle", "Rect"`. A mismatch names the variant and field. Every shape error names the Nomi type it expected and the JSON kind it got (`Json.kind`): `title: expected String, got null`, `expected Todo, got array`. `FromJson.Options{rename_all: ...}` sets the key case. |
 | `Variants` | `std::variants` | Only for an enum without type parameters whose variants carry no data. `variants()` lists every variant in declaration order: `Coin.variants() == [Coin.Penny, Coin.Nickel]`. |
 
 - The `Hashable` mix collides easily: `Hashable.hash(Point{x: 0, y: 31}) ==

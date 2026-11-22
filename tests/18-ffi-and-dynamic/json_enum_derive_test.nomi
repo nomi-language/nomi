@@ -56,7 +56,7 @@ test "a derived enum's FromJson names what it could not read"
     assert decoded("{\"Pair\":[1]}") == Err("Pair: expected (Int, String), got array")
     assert decoded("{\"Pair\":[1,2]}") == Err("Pair.[1]: expected String, got int")
     assert decoded("{\"Rect\":{\"widthPx\":3}}") == Err("Rect.heightPx: expected Int, got missing")
-    assert decoded("{\"Hexagon\":1}") == Err("expected Shape, got object")
+    assert decoded("{\"Hexagon\":1}") == Err("expected Shape, got object with keys \"Hexagon\"")
     assert decoded("{\"Rect\":1}") == Err("Rect: expected Shape.Rect, got int")
     assert decoded("{\"Circle\":[]}") == Err("Circle: expected Circle, got array")
     assert decoded("7") == Err("expected Shape, got int")

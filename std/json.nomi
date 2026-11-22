@@ -373,6 +373,44 @@ pub fn decode_defaulted_field<T>(
     end
 end
 
+// An enum's variant with a payload is an object with one key, the variant's
+// name, holding the payload: a derived FromJson reads an enum this way, and
+// Result's FromJson reads `{"Ok": value}` and `{"Err": error}`. tagged_entry
+// answers the key and its value when json is an object whose one key is in
+// tags. Any other JSON is the error expecting `expected`: an object's names
+// its keys (`got object with keys "Bad", "Good"`), and anything else's its
+// kind.
+pub fn tagged_entry(
+    json:     Json,
+    expected: String,
+    tags:     List<String>,
+) -> Result<(String, Json), Json.ShapeError>
+    case json
+        Json.Obj(fields) ->
+            case Iter.to_list(fields)
+                [(key, value)] when Iter.contains(tags, key) ->
+                    Ok((key, value))
+
+                [] ->
+                    Err(Json.ShapeError{path: [], expected:, got: "object with no keys"})
+
+                _ ->
+                    keys = Map.keys(fields) |> Iter.map(&Debug.inspect(&1)) |> Iter.to_list()
+
+                    Err(
+                        Json.ShapeError{
+                            path: [],
+                            expected:,
+                            got: "object with keys ${String.join(keys, ", ")}",
+                        }
+                    )
+            end
+
+        _ ->
+            Err(shape_error_root(expected, json))
+    end
+end
+
 impl Display for Json.ShapeError
     fn to_string(e: Json.ShapeError) -> String
         message = "expected ${e.expected}, got ${e.got}"
@@ -414,7 +452,10 @@ end
 /// ignored. A missing key reads as its field's type's `from_missing`: `None`
 /// for a `Maybe` field, `Absent` for a `Presence` field (`std::presence`).
 /// When `from_missing` answers `None`, as it does for most types, the
-/// missing key is the error `<key>: expected <type>, got missing`.
+/// missing key is the error `<key>: expected <type>, got missing`. A derived
+/// impl reads an enum's bare variant from its name as a string, and a
+/// variant with a payload from an object with exactly one key, its name, as
+/// `Result`'s impl reads `{"Ok": value}`.
 //! todo = Json.decode_as<{title: String, order: Maybe<Int>}>(`{"title": "milk", "id": 3}`)
 //! assert todo == Ok({title: "milk", order: None})
 //!
@@ -661,40 +702,22 @@ impl FromJson for Result<T, E> where T: FromJson, E: FromJson
     //! assert wrong |> Result.map_err(&Display.to_string(&1)) == Err("Ok: expected Int, got string")
     //
     fn from_json(json: Json) -> Result<Result<T, E>, Json.ShapeError>
-        expected = `Result as {"Ok": value} or {"Err": error}`
-
-        case json
-            Json.Obj(fields) ->
-                case Iter.to_list(fields)
-                    [("Ok", value)] ->
-                        case T.from_json(value)
-                            Ok(inner) -> Ok(Ok(inner))
-                            Err(e)    -> Err(shape_error_prepend(e, "Ok"))
-                        end
-
-                    [("Err", value)] ->
-                        case E.from_json(value)
-                            Ok(inner) -> Ok(Err(inner))
-                            Err(e)    -> Err(shape_error_prepend(e, "Err"))
-                        end
-
-                    [] ->
-                        Err(Json.ShapeError{path: [], expected:, got: "object with no keys"})
-
-                    _ ->
-                        keys = Map.keys(fields) |> Iter.map(&Debug.inspect(&1)) |> Iter.to_list()
-
-                        Err(
-                            Json.ShapeError{
-                                path: [],
-                                expected:,
-                                got: "object with keys ${String.join(keys, ", ")}",
-                            }
-                        )
+        case tagged_entry(json, `Result as {"Ok": value} or {"Err": error}`, ["Ok", "Err"])
+            Ok(("Ok", value)) ->
+                case T.from_json(value)
+                    Ok(inner) -> Ok(Ok(inner))
+                    Err(e)    -> Err(shape_error_prepend(e, "Ok"))
                 end
 
-            _ ->
-                Err(shape_error_root(expected, json))
+            // The key is "Err", the one other tag.
+            Ok((_, value)) ->
+                case E.from_json(value)
+                    Ok(inner) -> Ok(Err(inner))
+                    Err(e)    -> Err(shape_error_prepend(e, "Err"))
+                end
+
+            Err(e) ->
+                Err(e)
         end
     end
 end
