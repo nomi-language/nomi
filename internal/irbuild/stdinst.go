@@ -388,7 +388,7 @@ func (g *gen) stdInstImplFunc(inst *stdInst) *ir.ImplFunc {
 		if len(inst.args) != 1 {
 			return nil
 		}
-		return &ir.ImplFunc{Type: kindSpelling(inst.args[0]), Interface: f.iface, Func: f.name}
+		return &ir.ImplFunc{Type: kindSpelling(inst.args[0]), Interface: f.iface.Name, Func: f.name}
 	}
 	d, ok := g.declNameOf(inst.fd)
 	if !ok || d.impl == nil {
@@ -1213,7 +1213,7 @@ func stdModuleInherentHost(v *stdModuleView, recv, name string) bool {
 	}
 	n := 0
 	for _, c := range v.cands {
-		if c.f != nil && c.fd == nil && c.f.recv == recv && c.f.iface == "" && c.f.name == name {
+		if c.f != nil && c.fd == nil && c.f.recv == recv && c.f.iface.IsZero() && c.f.name == name {
 			n++
 		}
 	}
@@ -1379,14 +1379,17 @@ func (bl *irScalarBuilder) stdBoundIfaceAt(tp string, k kind, method string) str
 		if b.name != tp {
 			continue
 		}
-		for _, iface := range b.bounds {
-			if len(bl.g.std.byIface[iface+"."+method][k]) == 0 {
+		for i, te := range b.exprs {
+			// The bound's interface by the checker's record of the type
+			// expression, not by what its name spells.
+			it, _ := stdTypeExprType(bl.g.srcFA(), te).(*analysis.InterfaceType)
+			if it == nil || len(bl.g.std.stdIfaceImpls(analysis.StdType{Module: it.Origin, Name: it.Name}.Func(method), k)) == 0 {
 				continue
 			}
 			if found != "" {
 				return ""
 			}
-			found = iface
+			found = b.bounds[i]
 		}
 	}
 	return found

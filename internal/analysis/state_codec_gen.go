@@ -699,6 +699,7 @@ func (e *stateEncoder) stImplTypeArgs(x *ImplTypeArgs) {
 	e.stPast_ImplBlock(x.Block)
 	e.w.Bool(x.Written)
 	e.stSbool(x.Open)
+	e.str(string(x.Interface))
 	e.str(string(x.Origin))
 	e.str(string(x.File))
 }
@@ -710,6 +711,7 @@ func (d *stateDecoder) stImplTypeArgs(x *ImplTypeArgs) {
 	x.Block = d.stPast_ImplBlock()
 	x.Written = bool(d.w.Bool())
 	x.Open = d.stSbool()
+	x.Interface = string(d.str())
 	x.Origin = string(d.str())
 	x.File = string(d.str())
 }
@@ -9937,4 +9939,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "fad0ccea276fdc77"
+const stateCodecDigest = "9e2c60950294a416"

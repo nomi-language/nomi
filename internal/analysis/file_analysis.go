@@ -111,12 +111,14 @@ type FileDecls struct {
 	// interface's type params from a concrete receiver.
 	ImplTypeArgs    map[string]map[string]*ImplTypeArgs
 	ImplTypeArgSets map[string]map[string][]*ImplTypeArgs
-	// ImplBlocks is every interface impl block the file writes, a derive's
-	// synthesized ones included, by its receiver's base name and then its
-	// interface's, each with its resolved receiver and its interface's
-	// origin (Args and TypeParamDefs unset): the blocks a call of an
-	// interface function at a receiver of that name may reach
-	// (Callee.Impl, reachedImpl).
+	// ImplBlocks is the record (ImplTypeArgs) of every interface impl block
+	// the file writes, a derive's and the universal Debug's included, by
+	// its receiver's base name and then its interface's: the interface's
+	// identity, the resolved receiver and, for a generic interface, the
+	// type arguments, which ImplTypeArgs and ImplTypeArgSets share. They are
+	// the blocks a call of an interface function at a receiver of that name
+	// may reach (Callee.Impl, reachedImpl), and what ImplBlockTypeArgs
+	// answers.
 	ImplBlocks map[string]map[string][]*ImplTypeArgs
 	// resourceCalls holds, for each function of the file's `impl Release`
 	// and `impl Commit` blocks, the declaration of the function its one

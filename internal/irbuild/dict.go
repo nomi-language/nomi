@@ -81,6 +81,8 @@ func (s *dictSeam) at(name string) *dictTypeParam {
 type typeParamBound struct {
 	name   string
 	bounds []string
+	// exprs is each bound as written, in the order of bounds.
+	exprs []ast.TypeExpr
 }
 
 // typeParamBoundsOf merges a function's `<T>` header with its `where` clauses
@@ -104,8 +106,9 @@ func typeParamBoundsOf(tps []ast.TypeParam, where []ast.WhereConstraint) []typeP
 		index[tp.Name] = len(out)
 		out = append(out, typeParamBound{name: tp.Name})
 	}
-	add := func(name, bound string) {
+	add := func(name string, te ast.TypeExpr) {
 		i, ok := index[name]
+		bound := analysis.TypeExprBaseName(te)
 		if !ok || bound == "" {
 			return
 		}
@@ -115,15 +118,16 @@ func typeParamBoundsOf(tps []ast.TypeParam, where []ast.WhereConstraint) []typeP
 			}
 		}
 		out[i].bounds = append(out[i].bounds, bound)
+		out[i].exprs = append(out[i].exprs, te)
 	}
 	for _, tp := range tps {
 		for _, b := range tp.Bounds {
-			add(tp.Name, analysis.TypeExprBaseName(b))
+			add(tp.Name, b)
 		}
 	}
 	for _, wc := range where {
 		for _, b := range wc.Bounds {
-			add(wc.Name, analysis.TypeExprBaseName(b))
+			add(wc.Name, b)
 		}
 	}
 	return out

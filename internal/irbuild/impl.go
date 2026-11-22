@@ -875,10 +875,14 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 			}
 		}
 		if d.iface == nil && !qualified {
-			// A sibling file's interface resolves to a mirror, so an impl
-			// written here is recorded under the owner's method symbol and
-			// not under a second one. See existential.go.
-			d.iface, _ = g.ifaceNamed(name)
+			// The program's interface the checker recorded for the block
+			// (implBlockRecord). A sibling file's interface resolves to a
+			// mirror, so an impl written here is recorded under the
+			// owner's method symbol and not under a second one. See
+			// existential.go.
+			if rec := g.implBlockRecord(ib); rec != nil {
+				d.iface, _ = g.solvedIface(rec.Origin, rec.Interface)
+			}
 		}
 		if d.iface == nil {
 			// A stdlib interface. Asked last, so a local declaration and a
