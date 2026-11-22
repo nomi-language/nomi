@@ -170,7 +170,7 @@ func lowerAbstractBodies(gens []*gen, dc *declineCensus, insts *stdInstances) ([
 	}
 	resume := dc.suspend()
 	unmute := irMuteObservers()
-	dc.abstract, dc.open = true, map[*analysis.TypeParam_]bool{}
+	dc.abstract, dc.open = true, map[*analysis.TypeParam_]kind{}
 	defer func() {
 		dc.abstract, dc.open, dc.declinedFns = false, nil, nil
 		unmute()
@@ -371,7 +371,7 @@ func (g *gen) abstractTypeInstanceAt(tpl *genericTemplate, params []*analysis.Ty
 			return "`" + p.Name_ + "` has no kind held as its bounds", false
 		}
 		types[i] = &open
-		g.dc.open[&open] = true
+		g.dc.open[&open] = args[i]
 	}
 	k, ok := g.genericInstance(tpl, args, types)
 	if !ok || k.def == nil {
@@ -436,7 +436,7 @@ func (g *gen) abstractMethods(d *implDef) (string, bool) {
 				return "`" + tp.Name + "` has no kind held as its bounds", false
 			}
 			types[i] = p
-			g.dc.open[p] = true
+			g.dc.open[p] = own[i]
 		}
 		if g.methodInstance(d, fd.Name, w, own, types) == nil {
 			return "`" + fd.Name + "` has no instance at its type parameters", false
@@ -491,7 +491,7 @@ func (g *gen) abstractInstance(fd *ast.FuncDef, sig *fnSig) (string, bool) {
 			return "`" + name + "` has no kind held as its bounds", false
 		}
 		types[i] = p
-		g.dc.open[p] = true
+		g.dc.open[p] = args[i]
 	}
 	if _, why, detail := g.resolveMonoInstance(tpl, args, types, fd.Name); why != "" {
 		return why + ": " + detail, false
@@ -511,23 +511,51 @@ func (g *gen) abstractInstance(fd *ast.FuncDef, sig *fnSig) (string, bool) {
 // one is told by its identity (declineCensus.open) and never by a name
 // another frame binds.
 func (g *gen) declTypeParams(fd *ast.FuncDef) map[string]*analysis.TypeParam_ {
+	names := make([]string, len(fd.TypeParams))
+	for i, tp := range fd.TypeParams {
+		names[i] = tp.Name
+	}
+	return g.declTypeParamsNamed(fd, names)
+}
+
+// declTypeParamsNamed is declTypeParams for the type parameters names fd's
+// type names, its own or its impl block's.
+func (g *gen) declTypeParamsNamed(fd *ast.FuncDef, names []string) map[string]*analysis.TypeParam_ {
 	fa := g.srcFA()
 	if fa == nil {
 		return nil
 	}
+	own := make(map[string]bool, len(names))
+	for _, name := range names {
+		own[name] = true
+	}
+	out := map[string]*analysis.TypeParam_{}
+	defer func() {
+		// One the function's type does not name, or a function whose
+		// definition holds none (an impl's): as the checker typed its
+		// parameters' and result's annotations, with the bounds its `where`
+		// clauses give it.
+		var written []ast.TypeExpr
+		for _, p := range fd.Params {
+			written = append(written, p.TypeAnnotation)
+		}
+		for _, te := range append(written, fd.ReturnTypeExpr) {
+			for name, p := range g.typeExprParams(te) {
+				if own[name] && out[name] == nil {
+					p.Bounds = append(slices.Clip(p.Bounds), g.whereBounds(fd.WhereClauses, name)...)
+					out[name] = p
+				}
+			}
+		}
+	}()
 	sym := fa.Definitions[analysis.Pos{Line: fd.Line, Col: fd.Col}]
 	if sym == nil || sym.Node != fd {
-		return nil
+		return out
 	}
 	ft, _ := sym.Type.(*analysis.FuncType)
 	if ft == nil {
-		return nil
+		return out
 	}
-	own := make(map[string]bool, len(fd.TypeParams))
-	for _, tp := range fd.TypeParams {
-		own[tp.Name] = true
-	}
-	out := map[string]*analysis.TypeParam_{}
 	for _, t := range append(slices.Clip(ft.Params), ft.Return) {
 		analysis.ReplaceTypeParams(t, func(p *analysis.TypeParam_) (analysis.Type, bool) {
 			if own[p.Name_] && out[p.Name_] == nil {
@@ -545,6 +573,35 @@ func (g *gen) declTypeParams(fd *ast.FuncDef) map[string]*analysis.TypeParam_ {
 	return out
 }
 
+// typeExprParams is each type parameter te, a written type, names, by
+// name, as the checker's types for te and the types inside it name it, a
+// copy of each to leave open (declTypeParams).
+func (g *gen) typeExprParams(te ast.TypeExpr) map[string]*analysis.TypeParam_ {
+	out := map[string]*analysis.TypeParam_{}
+	var read func(ast.TypeExpr)
+	read = func(te ast.TypeExpr) {
+		if te == nil {
+			return
+		}
+		if t, ok := g.recordedTypeExpr(te); ok {
+			analysis.ReplaceTypeParams(t, func(p *analysis.TypeParam_) (analysis.Type, bool) {
+				if out[p.Name_] == nil {
+					open := *p
+					out[p.Name_] = &open
+				}
+				return nil, false
+			})
+		}
+		if gt, ok := te.(*ast.GenericType); ok {
+			for _, a := range gt.Params {
+				read(a)
+			}
+		}
+	}
+	read(te)
+	return out
+}
+
 // abstractBoundType is the checker's type of the interface an open type
 // parameter p is held as: its one bound, or the conjunction of its bounds.
 // False for a type parameter with no bound.
@@ -559,12 +616,29 @@ func abstractBoundType(p *analysis.TypeParam_) (analysis.Type, bool) {
 }
 
 // abstractHeldKind is the kind values of p, an abstract body's type
-// parameter, are lowered at: its bounds' interface (abstractBoundType), or
-// with no bound, an existential over Debug, the one interface every type
-// implements.
+// parameter, are lowered at: its bounds' interface (abstractBoundType), the
+// conjunction of those of its bounds this gen has a kind of where another
+// has none (an interface over the type parameter itself, `Add<T, T>`, or
+// one a std module's view does not name), or with none, an existential over
+// Debug, the one interface every type implements. A use of a bound with no
+// kind here reads its record and declines where it needs the kind.
 func (g *gen) abstractHeldKind(p *analysis.TypeParam_) kind {
 	if t, ok := abstractBoundType(p); ok {
-		return g.project(t)
+		// kindInvalid: sentinel — a bound with no kind here falls to those that have one.
+		if k := g.project(t); k != kindInvalid {
+			return k
+		}
+		var held []kind
+		for _, b := range p.Bounds {
+			// kindInvalid: sentinel — as above.
+			if k := g.project(b); k != kindInvalid {
+				held = append(held, k)
+			}
+		}
+		// kindInvalid: sentinel — conjKind's answer for no member is none.
+		if k := g.conjKind(held); len(held) > 0 && k != kindInvalid {
+			return k
+		}
 	}
 	for i := range stdIfaceSpecs {
 		if stdIfaceSpecs[i].nomi == "Debug" {
@@ -578,7 +652,10 @@ func (g *gen) abstractHeldKind(p *analysis.TypeParam_) kind {
 // open (abstractInstance).
 func (dc *declineCensus) openType(t analysis.Type) (*analysis.TypeParam_, bool) {
 	p, ok := analysis.ResolveTypeVar(t).(*analysis.TypeParam_)
-	if !ok || dc == nil || !dc.open[p] {
+	if !ok || dc == nil {
+		return nil, false
+	}
+	if _, open := dc.open[p]; !open {
 		return nil, false
 	}
 	return p, true
@@ -629,7 +706,8 @@ func openInstKey(dc *declineCensus, key string, types []analysis.Type) string {
 		}
 		open := false
 		analysis.ReplaceTypeParams(t, func(p *analysis.TypeParam_) (analysis.Type, bool) {
-			open = open || dc.open[p]
+			_, isOpen := dc.open[p]
+			open = open || isOpen
 			return nil, false
 		})
 		if open {

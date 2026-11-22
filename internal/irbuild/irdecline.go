@@ -117,12 +117,13 @@ type declineCensus struct {
 	// (abstract.go): each module a gen opens meanwhile is a module of
 	// abstract bodies (ir.Module.SetAbstract), which no program links. open
 	// is the type parameters those bodies leave open, which project answers
-	// by their identity (openType).
+	// by their identity (openType), each with the kind it is held at where
+	// it was opened.
 	// declinedFns is, while abstract is set, each declaration whose body
 	// declined (irScalarLower), in order: what an abstract body's answer
 	// is short of.
 	abstract    bool
-	open        map[*analysis.TypeParam_]bool
+	open        map[*analysis.TypeParam_]kind
 	declinedFns []*ast.FuncDef
 }
 

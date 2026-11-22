@@ -837,16 +837,18 @@ That analysis has no answer for the functions below, so the reference gives them
 | Module | Not determined |
 |---|---|
 | `std::actors` | `Actor.call`, `Actor.cast`, `Actor.inspect`, `Actor.start`, `Actor.stop`, `Reply.inspect`, `Reply.send` |
-| `std::iter` | `Iter.chunk_by`, `Iter.chunks`, `Iter.cycle`, `Iter.drop`, `Iter.drop_while`, `Iter.filter`, `Iter.flat_map`, `Iter.from`, `Iter.map`, `Iter.take`, `Iter.take_while`, `Iter.with_index`, `Iter.zip` |
-| `std::json` | `FromJson.Options.equal`, `FromJson.Options.inspect`, `Json.Case.equal`, `Json.Case.inspect`, `Json.Case.to_string`, `ToJson.Options.equal`, `ToJson.Options.inspect`, `json.decode_defaulted_field`, `json.decode_field` |
-| `std::lists` | `List.equal` |
-| `std::maps` | `Map.equal`, `Map.keys`, `Map.values` |
-| `std::ranges` | `Range.each_while` |
+| `std::iter` | `Iter.chunk_by`, `Iter.chunks`, `Iter.concat`, `Iter.cycle`, `Iter.drop`, `Iter.drop_while`, `Iter.filter`, `Iter.flat_map`, `Iter.from`, `Iter.iterate`, `Iter.map`, `Iter.repeat`, `Iter.take`, `Iter.take_while`, `Iter.with_index`, `Iter.zip` |
+| `std::json` | `FromJson.Options.equal`, `FromJson.Options.inspect`, `Json.Case.equal`, `Json.Case.inspect`, `Json.Case.to_string`, `ToJson.Options.equal`, `ToJson.Options.inspect` |
+| `std::lists` | `List.equal`, `List.hash` |
+| `std::maps` | `Map.equal`, `Map.hash` |
+| `std::maybe` | `Maybe.hash` |
+| `std::ranges` | `Range.contains`, `Range.each_while`, `Range.known_count`, `Range.start`, `Range.step_by` |
+| `std::results` | `Result.hash` |
 | `std::sessions` | `Session.add_flash`, `Session.renew` |
-| `std::sets` | `Set.contains`, `Set.each_while`, `Set.equal`, `Set.insert`, `Set.remove`, `Set.size`, `Set.union` |
+| `std::sets` | `Set.contains`, `Set.each_while`, `Set.equal`, `Set.hash`, `Set.insert`, `Set.remove`, `Set.size`, `Set.union` |
 | `std::sql` | `Conn.release` |
 | `std::testing` | `Clock.inspect` |
-| `std::vectors` | `Vector.equal` |
+| `std::vectors` | `Vector.equal`, `Vector.hash` |
 
 #### How a call is named
 

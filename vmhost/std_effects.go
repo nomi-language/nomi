@@ -34,15 +34,14 @@ type DeclAt struct{ Line, Col int }
 // value is read (`io.stdout` is `std::io`).
 // A generic function is walked from each instance the module's lowering
 // holds, which are those its own tests and examples use, and from its
-// instance at Infallible (irbuild.StdTemplateInstances), which reaches
-// what its body does whatever its type arguments are: an effect reached
-// only through a type parameter's interface function, or through a
-// function the call passes, is the caller's, as a higher-order function's
-// is. A generic function with neither is not answered: one whose instance
-// at Infallible declines (its body needs an impl Infallible has none of,
-// or the builder lowers its calls to something other than its body, as
-// Set.insert and Iter.map), and one of a module lowered with each program
-// (programStdModules) that its tests do not instantiate.
+// abstract body, which reaches what its body does whatever its type
+// arguments are: for a shared module irbuild.StdAbstractBodies, and for
+// one lowered with each program (programStdModules) the program's own
+// (irbuild.Result.Abstract). An effect reached only through a function
+// the call passes is the caller's, as a higher-order function's is. A
+// generic function with neither is not answered: one whose abstract body
+// declines, as one whose calls the builder lowers to something other than
+// its body (Set.insert, Iter.map).
 func (p *Program) StdEffects() (names map[DeclAt]string, answered map[DeclAt]bool) {
 	out := map[DeclAt]string{}
 	answered = map[DeclAt]bool{}
@@ -51,7 +50,8 @@ func (p *Program) StdEffects() (names map[DeclAt]string, answered map[DeclAt]boo
 	// are the shared lowering's module of its file.
 	entry := p.entry
 	var roots []*ir.Func
-	mods := append(slices.Clip(p.res.IRModules()), irbuild.StdTemplateInstances(p.stdModule)...)
+	abstract, _ := p.res.Abstract()
+	mods := append(append(slices.Clip(p.res.IRModules()), irbuild.StdAbstractBodies(p.stdModule)...), abstract...)
 	for _, m := range mods {
 		if entry == nil && m.Name() == file {
 			entry = m
