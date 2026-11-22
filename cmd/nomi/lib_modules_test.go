@@ -29,7 +29,7 @@ func TestLibModules(t *testing.T) {
 		t.Skip("integration; runs every lib/ module's tests; -short")
 	}
 	root := repoRoot(t)
-	// One wrapper cache for every run.
+	// One runner cache for every run.
 	cache := t.TempDir()
 	env := append(buildEnv(cache), artifactCacheEnv(t.TempDir())...)
 	// nomiWith runs nomi with extra variables after env's.

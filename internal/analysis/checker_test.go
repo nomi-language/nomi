@@ -3390,7 +3390,7 @@ func TestCheckRejectsNestedExternFn(t *testing.T) {
   host_thing()
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "extern declaration must be at the top level")
+	expectError(t, errs, "a `host` declaration must be at the top level")
 }
 
 // `host fn` accepts an explicit type-param list plus a `where` clause just
@@ -3473,7 +3473,7 @@ func TestCheckRejectsNestedExternType(t *testing.T) {
   0
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "extern declaration must be at the top level")
+	expectError(t, errs, "a `host` declaration must be at the top level")
 }
 
 func TestCheckBindingTypeFromNestedStructLit(t *testing.T) {

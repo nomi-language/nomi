@@ -17,28 +17,24 @@ import (
 
 // Eviction for the build cache.
 //
-// WHY A MARKER FILE AND NOT hash.json. The directory name is
-// SHA256(absolute project root)[:16] and nothing else, so "is this
-// entry stale?" is a question about a path the name cannot be
-// inverted to. hash.json is the obvious home for that path and it is
-// the wrong one: on this machine 512 of 2656 cache directories were
-// scratch directories with no hash.json at all. A carrier that 19% of
-// entries never get is not a carrier. origin.json is written by the
-// one function every path funnels through (CacheDirForKey), so every
+// WHY A MARKER FILE. The directory name is the first 16 hex digits of
+// the SHA-256 of its key (the compiler root, the variant and the
+// target), so "is this entry stale?" is a question about a path the
+// name cannot be inverted to. origin.json is written by the one
+// function every path funnels through (CacheDirForKey), so every
 // directory the cache creates has one.
 //
 // The marker does two jobs, and they are the same job: it says WHICH
-// project root this directory belongs to (in its contents) and WHEN
+// compiler root this directory belongs to (in its contents) and WHEN
 // that root last used it (in its mtime). The mtime half matters
 // because a warm cache hit writes nothing (Cached short-circuits), so
-// before this file existed a project built daily
-// for a fortnight looked exactly as cold as one abandoned on day one.
-// CacheDirForKey rewrites the marker on every call, warm or cold, so
+// without it a runner used daily for a fortnight would look as cold as
+// one abandoned on day one. CacheDirForKey rewrites the marker on every call, warm or cold, so
 // last-use is a real reading rather than last-REGENERATION.
 //
 // THREE RULES, SEPARABLE:
 //
-//  1. Provably dead. The recorded project root no longer exists.
+//  1. Provably dead. The recorded compiler root no longer exists.
 //     The key is the absolute root path, so a directory whose root is
 //     gone can never be hit again by anything. Unbounded: there is no
 //     working set to protect.
@@ -48,7 +44,7 @@ import (
 //     package doc, "Pruning"). This is what empties a cache under its
 //     bound of the runners of a compiler build nobody runs any more.
 //
-//  3. Bounded LRU. Everything else, including the legacy entries that
+//  3. Bounded LRU. Everything else, including the unmarked entries that
 //     carry no marker, ranked by last use and cut at maxCacheEntries.
 //     This is the rule that gives the cache a ceiling; rules 1 and 2
 //     are what make satisfying the ceiling cheap, by spending the
@@ -56,7 +52,7 @@ import (
 //
 // See planEviction for the concurrency argument.
 const (
-	// originFile records the project root a cache directory belongs
+	// originFile records the compiler root a cache directory belongs
 	// to, and stamps last use in its mtime.
 	originFile = "origin.json"
 
@@ -67,33 +63,18 @@ const (
 
 	// maxCacheEntries is the ceiling on cache directories.
 	//
-	// THE NUMBER. One reading of an unbounded
-	// ~/Library/Caches/nomi/builds found 2656 directories, 19 GB, of
-	// which 50 had been written in the previous seven days. So 256 is five times the
-	// measured week-long working set. It is also about twice the
-	// ~120 project roots simultaneously reachable from this
-	// workflow's ~20 live git worktrees (about six FFI-using roots
-	// per worktree).
+	// THE NUMBER. An entry is one compiler root's runner for one
+	// variant and target, so a checkout that builds for its own
+	// platform holds a few (the plain and lean runners, with and
+	// without std/compiler's hosts, and the reactors), and 256 covers
+	// tens of checkouts and their cross-target builds.
 	//
-	// THE CEILING IT BUYS IS 4.6 GB, and a reader who sees "bounded"
-	// will assume less, so: the bound is on COUNT, not bytes. 256
-	// entries of the kind that SURVIVES a sweep — live-rooted, and so
-	// holding a linked runner binary — is 256 x 18.1 MB = 4.6 GB,
-	// measured across the 1119 binary-holding directories of the
-	// 2656.
-	//
-	// The 7.6 MB average across ALL 2656 is the wrong denominator and
-	// would read 1.9 GB. It is dragged down by 1242 t.TempDir()-rooted
-	// entries averaging 3.3 MB, which are the population cacheRoot()'s
-	// refusal under `go test` prevents. And rule 1 pushes the
-	// average UP rather than down: it removes the small dead entries
-	// and leaves the large live ones.
+	// THE BOUND IS ON COUNT, NOT BYTES. A runner binary is about 18 MB,
+	// so 256 live entries hold about 4.6 GB.
 	//
 	// The cost of being wrong on the low side is one relink, measured
 	// at 2.1 s (Go's own build cache absorbs compilation, so only the
-	// link is paid). Halving 256 would cost a handful of
-	// 2.1 s rebuilds; leaving the cache unbounded costs 19 GB, so the
-	// bound is deliberately generous rather than tight.
+	// link is paid), so the bound is generous rather than tight.
 	maxCacheEntries = 256
 
 	// evictGraceWindow protects any entry used within it, under every
@@ -124,11 +105,12 @@ const (
 
 // originRecord is <cacheDir>/origin.json.
 //
-// ProjectRoot is the absolute path CacheDirForKey hashed (without any
-// key discriminator — staleness is a question about the root's
-// existence, not about which of the root's two keys this is).
+// CompilerRoot is the compiler source root the entry was built from,
+// without the variant and target its key adds: staleness is a question
+// about the root's existence, not about which of the root's keys this
+// is.
 type originRecord struct {
-	ProjectRoot string `json:"project_root"`
+	CompilerRoot string `json:"compiler_root"`
 	Kind        string `json:"kind"`
 }
 
@@ -142,8 +124,8 @@ type originRecord struct {
 // failure mode of this write is a safe one, so it does not need to be
 // atomic and pays one open instead of three syscalls plus a rename on
 // every build.
-func recordOrigin(cacheDir, projectRoot, kind string) error {
-	data, err := json.Marshal(originRecord{ProjectRoot: projectRoot, Kind: kind})
+func recordOrigin(cacheDir, compilerRoot, kind string) error {
+	data, err := json.Marshal(originRecord{CompilerRoot: compilerRoot, Kind: kind})
 	if err != nil {
 		return err
 	}
@@ -160,7 +142,7 @@ func readOrigin(cacheDir string) (originRecord, bool) {
 		return originRecord{}, false
 	}
 	var r originRecord
-	if err := json.Unmarshal(data, &r); err != nil || r.ProjectRoot == "" {
+	if err := json.Unmarshal(data, &r); err != nil || r.CompilerRoot == "" {
 		return originRecord{}, false
 	}
 	return r, true
@@ -222,8 +204,8 @@ type victim struct {
 type cacheEntry struct {
 	name    string
 	lastUse time.Time
-	// root is the recorded project root; hasRoot is false for a
-	// legacy entry that predates origin.json.
+	// root is the recorded compiler root; hasRoot is false for an
+	// unmarked entry, whose origin.json is missing or unreadable.
 	root    string
 	hasRoot bool
 }
@@ -233,11 +215,11 @@ type cacheEntry struct {
 //
 // Last use is the marker's mtime when there is a marker, and the
 // DIRECTORY's own mtime otherwise. The fallback is the best available
-// reading for a legacy entry: a directory's mtime moves when a file
+// reading for an unmarked entry: a directory's mtime moves when a file
 // is created or removed in it, which covers every write the cache
-// makes (the runner binary and its vm.json). It does NOT move on a warm hit, so a legacy entry can
+// makes (the runner binary and its vm.json). It does NOT move on a warm hit, so an unmarked entry can
 // read older than it truly is — which is exactly why the marker
-// exists, and why legacy entries are reachable only by the bound and
+// exists, and why unmarked entries are reachable only by the bound and
 // never by the dead-root rule.
 func scanCacheEntries(root string) ([]cacheEntry, error) {
 	dirents, err := os.ReadDir(root)
@@ -254,7 +236,7 @@ func scanCacheEntries(root string) ([]cacheEntry, error) {
 		if st, err := os.Stat(filepath.Join(dir, originFile)); err == nil {
 			e.lastUse = st.ModTime()
 			if rec, ok := readOrigin(dir); ok {
-				e.root = rec.ProjectRoot
+				e.root = rec.CompilerRoot
 				e.hasRoot = true
 			}
 		} else if info, err := de.Info(); err == nil {
@@ -268,7 +250,7 @@ func scanCacheEntries(root string) ([]cacheEntry, error) {
 // rootIsGone reports whether path is provably absent.
 //
 // Only fs.ErrNotExist counts. A permission error, an I/O error or an
-// unmounted volume is NOT evidence that a project is gone, and
+// unmounted volume is NOT evidence that a root is gone, and
 // treating it as such would delete a live working set the first time
 // a disk hiccuped.
 func rootIsGone(path string) bool {
@@ -408,7 +390,7 @@ func collectTrash(root string, dirents []os.DirEntry) {
 // (sweepEvery, artifactcache.Due), which is what finds dead and
 // unused entries under the bound. Because the sweep leaves the count
 // AT the bound, the next build sees count == max and does no
-// per-entry work, so a full sweep runs once per new project root and
+// per-entry work, so a full sweep runs once per new compiler root and
 // once a day rather than once per build. Measured on this machine at
 // 2656 entries: see the eviction overhead figure in
 // TestEvict_SweepCostOnALargeRoot.

@@ -252,8 +252,8 @@ type (
 // value and is never read, which the Nomi facade enforces by branching on Kind
 // before touching it.
 //
-// Kind is int64 rather than uint8 because the Nomi field is `Int`: the FFI
-// projects uint8 onto `Byte`, and a Byte-typed tag would make the facade's
+// Kind is int64 rather than uint8 because the Nomi field is `Int`: the host
+// projection maps uint8 to `Byte`, and a Byte-typed tag would make the facade's
 // comparison against a literal a different type than it reads.
 
 // CalendarDateResult carries `Result<Date, Error>`.

@@ -54,7 +54,7 @@ func (c *Checker) ValidateHosts(modules map[string][]ast.Node) error {
 	if len(unmet) == 1 {
 		plural = ""
 	}
-	fmt.Fprintf(&sb, "nomi: %d extern%s declared but not registered:\n", len(unmet), plural)
+	fmt.Fprintf(&sb, "nomi: no host table answers %d `host` declaration%s:\n", len(unmet), plural)
 	for _, u := range unmet {
 		sb.WriteString(u)
 	}

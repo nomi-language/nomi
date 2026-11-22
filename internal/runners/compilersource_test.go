@@ -90,7 +90,7 @@ func TestVersionedCompilerIdentity(t *testing.T) {
 func TestCheckoutSource(t *testing.T) {
 	dir := fakeCompilerDir(t)
 	src, err := checkoutSource(dir)
-	if err != nil || src.Dir != dir || src.Versioned() {
+	if err != nil || src.Dir != dir || src.Version != "" {
 		t.Fatalf("checkoutSource(%s) = %+v, %v", dir, src, err)
 	}
 	other := t.TempDir()

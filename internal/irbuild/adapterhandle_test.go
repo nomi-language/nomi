@@ -99,7 +99,7 @@ func TestAdapterWall_HandleRowsRequireAGoBindingBothWays(t *testing.T) {
 		{"Regex", "17-typed-literals/typed_literals/typed_literals_test.nomi", true},
 		// A NON-handle row in the same table, anchored through a file that
 		// reaches it, so the loop is not passing because only one row exists.
-		{"Dynamic", "18-ffi-and-dynamic/json_test.nomi", true},
+		{"Dynamic", "18-json-and-dynamic/json_test.nomi", true},
 	} {
 		root, err := filepath.Abs(filepath.Join("..", "..", "tests"))
 		if err != nil {

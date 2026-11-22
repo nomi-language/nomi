@@ -9,7 +9,7 @@
 # `worktree.which("nomi-lsp")` — so shipping only `nomi` would leave every
 # editor on the from-source path. `nomi build` looks for `nomi-vm` beside
 # `nomi` (internal/runners/prebuilt.go). A release `nomi` never builds a
-# runner and never runs Go, so the release ships every runner `nomi build` can
+# runner, so the release ships every runner `nomi build` can
 # ask for. nomi-vm must come from the same commit as `nomi`, which `nomi build`
 # checks against the VCS stamp both carry; this script checks it too, and that
 # each runner records the build tags that name its variant.

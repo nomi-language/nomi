@@ -483,11 +483,9 @@ func tourFileSystem(t *testing.T, b doctest.Block) (*vmhost.MemoryFiles, []strin
 }
 
 // tourDataFile reports whether a block's file named name is data the run
-// may read: not a Nomi source, a catalog, or a manifest (nomi.toml, and the
-// go.mod and go.sum nomi add manages, which a page shows read-only).
+// may read: not a Nomi source, a catalog, or a manifest (nomi.toml).
 func tourDataFile(name string) bool {
-	return !strings.HasSuffix(name, ".nomi") && !strings.HasSuffix(name, ".toml") &&
-		path.Base(name) != "go.mod" && path.Base(name) != "go.sum"
+	return !strings.HasSuffix(name, ".nomi") && !strings.HasSuffix(name, ".toml")
 }
 
 // checkTourReads holds a block's run to the tour's rule for its data

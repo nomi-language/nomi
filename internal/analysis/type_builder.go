@@ -837,12 +837,12 @@ func validateNoIllegalNestedDecls(node ast.Node) []TypeError {
 	case *ast.ExternFunc:
 		errs = append(errs, TypeError{
 			Line: n.Line, Col: n.Col,
-			Message: "extern declaration must be at the top level",
+			Message: "a `host` declaration must be at the top level",
 		})
 	case *ast.ExternType:
 		errs = append(errs, TypeError{
 			Line: n.Line, Col: n.Col,
-			Message: "extern declaration must be at the top level",
+			Message: "a `host` declaration must be at the top level",
 		})
 	default:
 		ast.Children(node, func(child ast.Node) {
@@ -2473,7 +2473,7 @@ func buildImplBlockTypes(fa *FileAnalysis, reg *TypeRegistry, n *ast.ImplBlock) 
 				errs = append(errs, terr)
 			}
 		}
-		whereBounds, whereErrs := resolveWhereBounds(fa, reg, tp, ef.WhereClauses, fmt.Sprintf("extern function '%s'", ef.Name))
+		whereBounds, whereErrs := resolveWhereBounds(fa, reg, tp, ef.WhereClauses, fmt.Sprintf("host function '%s'", ef.Name))
 		errs = append(errs, whereErrs...)
 		errs = append(errs, functionTypeParamErrors(ef.Name, ef.TypeParams, efExplicit, params, retType, whereBounds)...)
 		// Defaults count here as they do for a module-level extern (see
@@ -2580,7 +2580,7 @@ func buildExternFuncTypeWithBase(fa *FileAnalysis, reg *TypeRegistry, n *ast.Ext
 		}
 	}
 
-	whereBounds, whereErrs := resolveWhereBounds(fa, reg, tp, n.WhereClauses, fmt.Sprintf("extern function '%s'", n.Name))
+	whereBounds, whereErrs := resolveWhereBounds(fa, reg, tp, n.WhereClauses, fmt.Sprintf("host function '%s'", n.Name))
 	errs = append(errs, whereErrs...)
 	errs = append(errs, functionTypeParamErrors(n.Name, n.TypeParams, explicit, params, retType, whereBounds)...)
 
