@@ -472,8 +472,11 @@ func (g *gen) boxedEnumDecl(d *typeDef) bool {
 // expression n becomes (analysis.FileAnalysis.Coercions), nil when it
 // becomes none. A copy of a written expression the builder lowers (a pipe
 // stage with its subject spliced in) keeps the written one's position and
-// node type, and finds the record by them.
-func (g *gen) coercionAt(n ast.Node) *analysis.Coercion {
+// node type, and finds the record by them; a stand-in for an operand a
+// named-argument call evaluated finds it at the operand (recordNode).
+func (bl *irScalarBuilder) coercionAt(n ast.Node) *analysis.Coercion {
+	g := bl.g
+	n = bl.recordNode(n)
 	fa := g.srcFA()
 	if fa == nil || n == nil || len(fa.Coercions) == 0 {
 		return nil
@@ -491,6 +494,16 @@ func (g *gen) coercionAt(n ast.Node) *analysis.Coercion {
 	}
 	line, col := nodePos(n)
 	return g.coercionsAt[irCoercionPos{line, col, n.NodeType()}]
+}
+
+// recordNode is the node the checker's records of n's value are keyed by:
+// the operand as written, for a stand-in a named-argument call placed
+// (irPlacedArg.written), else n.
+func (bl *irScalarBuilder) recordNode(n ast.Node) ast.Node {
+	if p, placed := bl.placed[n]; placed && p.written != nil {
+		return p.written
+	}
+	return n
 }
 
 // irCoercionPos finds a coercion record by its expression's position and
@@ -524,7 +537,7 @@ const (
 // The answer is irNotCoerced, with v and have, when the checker recorded
 // none, or have is already the interface's kind.
 func (bl *irScalarBuilder) coerceRecorded(at ast.Node, v ir.Temp, have, want kind) (ir.Temp, kind, irCoercion) {
-	rec := bl.g.coercionAt(at)
+	rec := bl.coercionAt(at)
 	if rec == nil {
 		return v, have, irNotCoerced
 	}
@@ -587,12 +600,12 @@ func (bl *irScalarBuilder) intoExistential(at ast.Node, v ir.Temp, want, have ki
 // holds its caller's.
 func (bl *irScalarBuilder) recordedCoercion(at ast.Node, want, have kind) *analysis.Coercion {
 	g := bl.g
-	if rec := g.coercionAt(at); rec != nil && g.substKindsAgree(g.project(rec.Into()), want) {
+	if rec := bl.coercionAt(at); rec != nil && g.substKindsAgree(g.project(rec.Into()), want) {
 		return rec
 	}
-	conv := g.conversionAt(at)
+	conv := bl.conversionAt(at)
 	if p := bl.payloadOf; conv == nil && p != nil && len(p.Args) == 1 && p.Args[0] == at {
-		conv = g.conversionAt(p)
+		conv = bl.conversionAt(p)
 	}
 	if conv != nil {
 		for _, b := range conv.Boxes {
@@ -606,9 +619,11 @@ func (bl *irScalarBuilder) recordedCoercion(at ast.Node, want, have kind) *analy
 
 // conversionAt is the checker's record of the conversion of the expression
 // n below its top (analysis.FileAnalysis.Conversions), nil when it has
-// none, found by position for a copy of a written expression as
-// coercionAt finds one.
-func (g *gen) conversionAt(n ast.Node) *analysis.Conversion {
+// none, found by position for a copy of a written expression, and at the
+// operand for a stand-in, as coercionAt finds one.
+func (bl *irScalarBuilder) conversionAt(n ast.Node) *analysis.Conversion {
+	g := bl.g
+	n = bl.recordNode(n)
 	fa := g.srcFA()
 	if fa == nil || n == nil || len(fa.Conversions) == 0 {
 		return nil

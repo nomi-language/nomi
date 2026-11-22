@@ -672,6 +672,13 @@ var mxWraps = append([]*mxContext{
 		b.decls = append(b.decls, fmt.Sprintf("fn named%d(k: Int, a: %s) -> %s\n    _ = k\n    a\nend", n, b.typ, b.typ))
 		b.expr = fmt.Sprintf("named%d(a: %s, k: 0)", n, b.expr)
 	}),
+	// A qualified call's named arguments are evaluated first and passed by
+	// stand-ins, which read the checker's records of each written operand
+	// (an interface value it becomes, a conversion).
+	wrapCtx("qualified named argument", false, mxGives, func(b *mxBuild, n int) {
+		b.decls = append(b.decls, fmt.Sprintf("struct Qual%d\n    k: Int\nend\n\nimpl Qual%d\n    fn named(k: Int, a: %s) -> %s\n        _ = k\n        a\n    end\nend", n, n, b.typ, b.typ))
+		b.expr = fmt.Sprintf("Qual%d.named(a: %s, k: 0)", n, b.expr)
+	}),
 	wrapCtx("function result", false, mxGives, func(b *mxBuild, n int) {
 		b.decls = append(b.decls, fmt.Sprintf("fn make%d() -> %s\n%s\nend", n, b.typ, mxIndent(b.expr)))
 		b.expr = fmt.Sprintf("make%d()", n)
