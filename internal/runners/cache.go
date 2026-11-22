@@ -16,7 +16,7 @@ const CacheRootEnv = "NOMI_RUNNER_CACHE_ROOT"
 
 // CacheDirForKey is the single funnel every runner cache directory is
 // created through. It hashes
-// key for the directory name, records projectRoot and kind inside the
+// key for the directory name, records compilerRoot and kind inside the
 // directory, and sweeps the root.
 //
 // The order is load-bearing. The marker is written BEFORE the sweep,
@@ -29,8 +29,8 @@ const CacheRootEnv = "NOMI_RUNNER_CACHE_ROOT"
 // A sweep failure is discarded deliberately: cache hygiene must
 // never fail a build. The same goes for the marker — an entry
 // without one is judged by the bound instead of by its root, which
-// is exactly how the pre-existing directories are handled.
-func CacheDirForKey(key, projectRoot, kind string) (string, error) {
+// is how scanCacheEntries reads any unmarked entry.
+func CacheDirForKey(key, compilerRoot, kind string) (string, error) {
 	root, err := cacheRoot()
 	if err != nil {
 		return "", err
@@ -40,7 +40,7 @@ func CacheDirForKey(key, projectRoot, kind string) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", fmt.Errorf("creating cache dir %s: %w", dir, err)
 	}
-	_ = recordOrigin(dir, projectRoot, kind)
+	_ = recordOrigin(dir, compilerRoot, kind)
 	_, _ = evictCache(root, hash)
 	return dir, nil
 }
@@ -57,11 +57,9 @@ func cacheKeyHash(key string) string {
 // honoring the NOMI_RUNNER_CACHE_ROOT override.
 //
 // An in-process test that has NOT set the override is refused rather
-// than served the user's real cache. Two tests
-// used to reach Prepare without it, and every directory they created was
-// keyed on a t.TempDir() that `go test` deleted on the way out —
-// permanent orphans, and the only source of new ones in the week
-// before eviction existed. Now that a cache directory can be
+// than served the user's real cache. A test that
+// reached a build without it would key directories on a t.TempDir()
+// the test deletes on the way out, and since a cache directory can be
 // DELETED, the same omission would evict a developer's working set
 // mid-test, so the class is closed here instead of being fixed one
 // test at a time. `testing.Testing()` is false in a subprocess, so

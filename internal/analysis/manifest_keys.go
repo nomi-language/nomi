@@ -509,17 +509,6 @@ func ManifestEntryLine(data []byte, value string, path ...string) int {
 	return start
 }
 
-// ManifestListHolds reports whether the list at path in nomi.toml's text
-// data quotes value: whether the line ManifestEntryLine answers does.
-func ManifestListHolds(data []byte, value string, path ...string) bool {
-	line := ManifestEntryLine(data, value, path...)
-	if line == 0 {
-		return false
-	}
-	text := stripTomlComment(strings.Split(string(data), "\n")[line-1])
-	return strings.Contains(text, `"`+value+`"`) || strings.Contains(text, `'`+value+`'`)
-}
-
 // ManifestError is a problem in the nomi.toml at Path that the parser
 // places at a line: Line is 1-based, 0 when no line writes what it is
 // about.
