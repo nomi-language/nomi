@@ -1896,8 +1896,9 @@
 // function's is or the accessor did not lower. The call dispatches to the
 // slot's symbol over the slots before it, so the receiver precedes the slot.
 // A call from another file whose receiver's type is known calls the same
-// accessor of the impl function it reaches directly (`implSlotHome`,
-// through `implMemberSite.defaultHome` and `reachedImplHome`), and so does
+// accessor of the impl function it reaches directly, whichever of the two
+// files is lowered first (`implSlotHome`, through
+// `implMemberSite.defaultHome` and `reachedImplHome`), and so does
 // the supplier of a partial's open slot (`partialIfaceDefaults`), which
 // dispatches on an interface value instead. A partial over an interface
 // function carries none of the interface's literal defaults as its own
