@@ -4,7 +4,7 @@ package stdlibadapters
 // internal/stdlibbindings.RtFuncs row against the outcomes the VM's
 // hand-written hosts recorded before they were deleted
 // (testdata/rtfuncs.golden, 966 argument sets). The marshaller cannot be the
-// reference for these rows: it carries neither rt.Maybe[int64], rt.Json nor
+// reference for these rows: it carries neither rt.Option[int64], rt.Json nor
 // rt.Decimal.
 //
 // Each argument set runs twice, once over records laid out in name order by

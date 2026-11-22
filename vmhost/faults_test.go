@@ -99,7 +99,7 @@ end
 func TestRun_ElselessPatternIfRuns(t *testing.T) {
 	out, err := runVM(t, `import std::io
 
-fn side_effect(m: Maybe<Int>) -> Bool
+fn side_effect(m: Option<Int>) -> Bool
   result = if Some(n) = m then
     io.print("hit ${n}")
   end

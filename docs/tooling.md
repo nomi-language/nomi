@@ -206,7 +206,7 @@ gives one error. Type errors are reported once the file parses.
 `--hints` also reports the hints the editor shows: a `value as Type` whose
 value has the type without it (code `redundant-ascription`), and an operand
 in a field's new value that reads the field's current value by its path,
-which `..` writes (code `restated-current-value`), and a call whose Maybe
+which `..` writes (code `restated-current-value`), and a call whose Option
 the value's refinement answers plainly, `List.first(names)` for a
 NonEmptyList `names`, whose `NonEmptyList.first(names)` is the element
 (code `plain-counterpart`). Each prints as `hint:`
@@ -526,7 +526,7 @@ A type maps to the JSON its `ToJson` writes:
 | `Date`, `Time`, `NaiveDateTime` | `string` (`YYYY-MM-DD`, `HH:MM:SS[.fff]`, `YYYY-MM-DDTHH:MM:SS[.fff]`) |
 | `List<T>`, `Vector<T>`, `Set<T>` | `T[]` |
 | `Map<String, V>` | `Record<string, V>` |
-| `Maybe<T>` | `T \| null`; the field is always present |
+| `Option<T>` | `T \| null`; the field is always present |
 | a struct | an `interface` of its fields under their JSON keys, `rename_all` applied |
 | an enum | a union: a bare variant's name as a string, `{ Variant: payload }` for the others, a tuple payload as `[A, B]` |
 | a distinct type | a `type` of its inner type |
@@ -536,7 +536,7 @@ A type maps to the JSON its `ToJson` writes:
 
 An `Int` is a `number` because `JSON.parse` reads every JSON number as one,
 so an Int past 2^53 loses precision in JavaScript. An app that sends such
-Ints, such as 64-bit IDs, should send them as `String`s. A `Maybe` field
+Ints, such as 64-bit IDs, should send them as `String`s. An `Option` field
 that `ToJson` writes as `null` may be missing in what `FromJson` reads, and
 so may a field with a default; the declarations describe what `ToJson`
 writes.
@@ -864,7 +864,7 @@ In `reports`, `write_daily(dir: Dir)` writes with `Dir.write_text(dir, "daily.cs
 
 #### When it is checked
 
-`nomi check` holds `main`, the boot, the exported functions and the project's public functions to each table's `std`, and the test cases to it with `std_in_tests`. A public function is one another module can call: a `pub fn` at the top of a file or in an inherent `impl`, outside an `internal/` directory and a test file, and each function of an interface's `impl` for a `pub` type that is not `opaque`, since another module can build a value of it. The check also counts the `impl` bodies of each type a value of which a public function's code makes, since the value can leave through the function. So a library with no `main` is held to its `[effects.self]` by everything it publishes, and `std_in_tests` holds what only its tests reach. A public function `main` reaches is reported reached from `main`. A public generic function runs at whatever types its callers give it, so it is read with each type parameter held as its bounds, whether or not anything instantiates the function: a call through a bound counts every implementation the program has, as a call through an interface value does, and that holds for a function of the bound that takes no value of the type (`T.from_sql(v)`) too. A type parameter with no bound is held as any value. A generic function it calls at its type parameters, or at a type made of them (`Maybe<T>`), is read the same way, and so is each function of an `impl` block over a generic type and each generic function of any `impl` block. A use of `Comparable`, `Debug` or `Display` through a bound counts every implementation in the program, whatever file declares it; a derived or built-in one acts on nothing. Under `[effects.self]`, a public generic function whose body the compiler cannot yet read that way is an error at its name (`effects-not-determined`), with the reason as its help: the list cannot hold what it does at types no call gives it. A dependency's public functions are not roots: `[effects.deps]` holds a dependency's code where the program reaches it, so a library function the program never calls never refuses it. `nomi effects`, the editor and `nomi mcp` read the same roots. `nomi run` holds `main`, the boot and the exported functions, `nomi test` the cases it runs, and `nomi build` what the build keeps. Each refuses before the program does anything, prints the diagnostics and exits 1. They print one diagnostic per name and list: the first call in source order, with its chain and fix, and a help line `and 14 more calls have the effect std::io; --all-calls lists them` for the rest. `--all-calls` on those four commands prints every call, and `--format json` and the editor always give every call. The artifact cache keeps no program its lists refuse, and an edit to `nomi.toml` is a change like any other. The editor shows each diagnostic at its call and rechecks when `nomi.toml` changes, as you type in it or when it is saved.
+`nomi check` holds `main`, the boot, the exported functions and the project's public functions to each table's `std`, and the test cases to it with `std_in_tests`. A public function is one another module can call: a `pub fn` at the top of a file or in an inherent `impl`, outside an `internal/` directory and a test file, and each function of an interface's `impl` for a `pub` type that is not `opaque`, since another module can build a value of it. The check also counts the `impl` bodies of each type a value of which a public function's code makes, since the value can leave through the function. So a library with no `main` is held to its `[effects.self]` by everything it publishes, and `std_in_tests` holds what only its tests reach. A public function `main` reaches is reported reached from `main`. A public generic function runs at whatever types its callers give it, so it is read with each type parameter held as its bounds, whether or not anything instantiates the function: a call through a bound counts every implementation the program has, as a call through an interface value does, and that holds for a function of the bound that takes no value of the type (`T.from_sql(v)`) too. A type parameter with no bound is held as any value. A generic function it calls at its type parameters, or at a type made of them (`Option<T>`), is read the same way, and so is each function of an `impl` block over a generic type and each generic function of any `impl` block. A use of `Comparable`, `Debug` or `Display` through a bound counts every implementation in the program, whatever file declares it; a derived or built-in one acts on nothing. Under `[effects.self]`, a public generic function whose body the compiler cannot yet read that way is an error at its name (`effects-not-determined`), with the reason as its help: the list cannot hold what it does at types no call gives it. A dependency's public functions are not roots: `[effects.deps]` holds a dependency's code where the program reaches it, so a library function the program never calls never refuses it. `nomi effects`, the editor and `nomi mcp` read the same roots. `nomi run` holds `main`, the boot and the exported functions, `nomi test` the cases it runs, and `nomi build` what the build keeps. Each refuses before the program does anything, prints the diagnostics and exits 1. They print one diagnostic per name and list: the first call in source order, with its chain and fix, and a help line `and 14 more calls have the effect std::io; --all-calls lists them` for the rest. `--all-calls` on those four commands prints every call, and `--format json` and the editor always give every call. The artifact cache keeps no program its lists refuse, and an edit to `nomi.toml` is a change like any other. The editor shows each diagnostic at its call and rechecks when `nomi.toml` changes, as you type in it or when it is saved.
 
 #### Why a call counts though it may never run
 
@@ -1639,7 +1639,7 @@ or a declaration's header) puts them one level in, the way a broken
 pipeline continues after `=`:
 
 ```nomi
-fn page(name: String, avatar: Maybe<String>) -> Html
+fn page(name: String, avatar: Option<String>) -> Html
     title = Html"""
         <h1>${name}</h1>
         """
@@ -2489,7 +2489,7 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 | `NOMI_NO_INPLACE` | For work on the VM. Any value makes every update copy its value rather than change it in place. |
 | `NOMI_NO_LOOP_JUMP` | For work on the VM. Any value compiles each self tail call as a call rather than a jump. |
 | `NOMI_NO_FAST_READS` | For work on the VM. Any value sends each read the VM answers on a fast path, such as `Vector.get`, through its plain crossing. |
-| `NOMI_NO_FUSED_DEFAULT` | For work on the VM. Any value makes each `Maybe.with_default` and `Result.with_default` call its intrinsic rather than the fused form. |
+| `NOMI_NO_FUSED_DEFAULT` | For work on the VM. Any value makes each `Option.with_default` and `Result.with_default` call its intrinsic rather than the fused form. |
 | `NOMI_PROFILE` | `1` profiles a run as `nomi run --profile` does and prints the table on standard error when it ends; a file name also writes the profile there in pprof's format, as `--profile=<file>` does ([`--profile`](#where-the-time-goes---profile)). It works for `nomi run` and for an executable `nomi build` wrote. |
 | `NOMI_CPUPROFILE` | For work on the VM. A file that `nomi run`, and a `nomi build` executable, write a Go CPU profile of the run to, for `go tool pprof <nomi or the executable> <file>`. The frames are the VM's Go functions, not the program's Nomi functions. |
 
@@ -2579,9 +2579,9 @@ implicit:
   and what expected it;
 - a punned `name:` shows both the field or parameter it labels and the
   binding it reads, and go to definition on it offers both targets;
-- a value that converts to a wider type (a `List<Maybe<Int>>` where a
+- a value that converts to a wider type (a `List<Option<Int>>` where a
   `List<Display>` is expected) ends with what the conversion does at run
-  time: one pass over a collection's elements, one match of a Maybe,
+  time: one pass over a collection's elements, one match of an Option,
   Result or enum, a rebuild field by field, or a wrapper around a
   function. A conversion that leaves the value as it is says nothing;
 - a typed literal (`Html"<p>${name}</p>"`) says what type it is, that it
@@ -2689,7 +2689,7 @@ bold.
 - put `|> Iter.take(todo)` before a terminal stage over an infinite iterator;
 - write a tuple read by number by its ordinal, `t.0` as `t.first`;
 - name a struct literal's values written without field names, in declaration order;
-- add `else None` to an `if` without `else` whose branch is a `Maybe`, or write `_ = ` before a branch's value where a statement drops it;
+- add `else None` to an `if` without `else` whose branch is an `Option`, or write `_ = ` before a branch's value where a statement drops it;
 - write missing functions, fields and `case` arms, each filled with `todo`, so the result checks;
 - write a type parameter used once as a parameter's type, under one bound, as an interface value (`fn label<T>(value: T) where T: Named` becomes `fn label(value: Named)`), which the server reports as a hint.
 
@@ -2733,8 +2733,8 @@ fails returns its error as text with `isError` set, for the agent to read.
 A `search_std` query with `->` is a signature, such as `String, String ->
 List<String>`. Its parameters match in any order, a parameter with a
 default may be left out, and a single capital letter stands for any type:
-`List<T> -> Maybe<T>` finds `List.first`, and so does `List<Int> ->
-Maybe<Int>`. A query type also matches an interface it implements, so
+`List<T> -> Option<T>` finds `List.first`, and so does `List<Int> ->
+Option<Int>`. A query type also matches an interface it implements, so
 `List<T> -> Int` finds `Iter.count`, whose parameter is an `Iter<T>`, and
 `List<String> -> String` finds `String.join`; a result matches the
 interface a query asks for. A refinement matches where its base is asked

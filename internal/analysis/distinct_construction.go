@@ -59,7 +59,7 @@ func (c *checker) checkDistinctCtorCall(n *ast.Call, dt *DistinctType) Type {
 			ArticleFor(formatTypeForError(dt.Inner)), formatTypeForError(dt.Inner), len(n.Args)))
 		return dt
 	}
-	if dt.Subtype {
+	if dt.Refinement {
 		c.refinementCtorArg(n.Args[0], dt, label)
 		return dt
 	}
@@ -92,7 +92,7 @@ func (c *checker) freshDistinct(dt *DistinctType) *DistinctType {
 		WrittenAsParts:   dt.WrittenAsParts,
 		Rule:             dt.Rule,
 		MoreParents:      dt.MoreParents,
-		Subtype:          dt.Subtype,
+		Refinement:       dt.Refinement,
 		Opaque:           dt.Opaque,
 		OwningSourceFile: dt.OwningSourceFile,
 		TypeParams:       dt.TypeParams,
@@ -125,7 +125,7 @@ func (c *checker) checkPipedDistinctCtor(call *ast.Call, piped ast.Node, pipedTy
 			"%s takes the piped value as its only argument, got %d more", label, len(call.Args)))
 		return dt
 	}
-	if dt.Subtype || checkedDistinctOf(dt) != nil {
+	if dt.Refinement || checkedDistinctOf(dt) != nil {
 		c.refinementPipedArg(piped, pipedTy, dt, label)
 		return dt
 	}

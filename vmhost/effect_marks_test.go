@@ -131,7 +131,7 @@ end
 
 impl UserStore for Memory
     fn find(store: Memory, id: Int) -> String
-        Map.get(store.rows, id) |> Maybe.with_default("")
+        Map.get(store.rows, id) |> Option.with_default("")
     end
 end
 
@@ -295,7 +295,7 @@ fn draft(n: Int) -> Int
     dbg n
 end
 
-fn first<T>(xs: List<T>) -> Maybe<T>
+fn first<T>(xs: List<T>) -> Option<T>
     dbg xs
     List.first(xs)
 end

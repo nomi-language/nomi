@@ -199,8 +199,8 @@ It also has to cover every possibility. This one forgets `Cash`, so Nomi
 won't run the program and says what is missing. Add the arm and it runs.
 
 There is no null. A lookup that can miss gives back a
-[`Maybe`](/pattern-matching/#maybet-and-resultt-e), and a call that can
-fail gives back a [`Result`](/pattern-matching/#maybet-and-resultt-e),
+[`Option`](/pattern-matching/#optiont-and-resultt-e), and a call that can
+fail gives back a [`Result`](/pattern-matching/#optiont-and-resultt-e),
 so both outcomes are cases you have to cover.
 [What can still stop a program](/pattern-matching/#what-can-fail-at-run-time).
 
@@ -241,11 +241,11 @@ main.nomi:8:5: help: add an arm for each missing variant, or a `_` arm
 
 ## A type can carry its rule
 
-A [`subtype`](/structs-enums-distinct/#subtypes) is the values of another
+A [refinement](/structs-enums-distinct/#refinements) is the values of another
 type that a rule allows. A literal is checked when the program compiles:
 change `8080` to `0` and it won't run. A value known only when the program
 runs, such as text a user typed, goes through `try_from`, which gives back
-a `Maybe`.
+an `Option`.
 
 Nomi comes with `PositiveInt`, `NonZeroInt`, `NonEmptyString`,
 `NonEmptyList` and more, and the library uses them. `/` takes a divisor
@@ -254,14 +254,14 @@ that cannot be zero, so `share` needs no check of its own.
 </div>
 
 ```nomi-run
-subtype Port Int when fn p -> p >= 1 and p <= 65535
+refine Port Int when fn p -> p >= 1 and p <= 65535
 
 fn serve(port: Port) -> String
     "listening on ${port}"
 end
 
-fn port_from(text: String) -> Maybe<Port>
-    text |> String.to_int() |> Maybe.flat_map(Port.try_from)
+fn port_from(text: String) -> Option<Port>
+    text |> String.to_int() |> Option.flat_map(Port.try_from)
 end
 
 fn share(total: Int, people: PositiveInt) -> Int
@@ -434,7 +434,7 @@ money.
 <a class="nomi-home-path is-primary" href="/learn/values/">
 <span class="nomi-home-path-for">New to programming, or to types</span>
 <span class="nomi-home-path-name">First Steps</span>
-<span class="nomi-home-path-what">Seventeen short lessons from the very start, each with a task you check in the page. Good too if types, values that never change or <code>Maybe</code> are new to you.</span>
+<span class="nomi-home-path-what">Seventeen short lessons from the very start, each with a task you check in the page. Good too if types, values that never change or <code>Option</code> are new to you.</span>
 </a>
 <a class="nomi-home-path" href="/introduction/">
 <span class="nomi-home-path-for">You program already</span>

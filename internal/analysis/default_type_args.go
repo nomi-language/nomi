@@ -390,7 +390,7 @@ func instantiateNominal(t Type, args []Type) Type {
 			WrittenAsParts:   bt.WrittenAsParts,
 			Rule:             bt.Rule,
 			MoreParents:      bt.MoreParents,
-			Subtype:          bt.Subtype,
+			Refinement:       bt.Refinement,
 			Opaque:           bt.Opaque,
 			OwningSourceFile: bt.OwningSourceFile,
 			TypeParams:       bt.TypeParams,

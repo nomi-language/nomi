@@ -35,7 +35,7 @@ fn pick(m: Map<Int, String>) -> String
   one
 end
 
-fn nested(x: Maybe<Map<Int, String>>) -> String
+fn nested(x: Option<Map<Int, String>>) -> String
   case x
     Some({-2 => v}) -> v
     _ -> "no match"

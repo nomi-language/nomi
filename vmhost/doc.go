@@ -343,9 +343,9 @@
 // The language server also evaluates double-quoted typed literals with no
 // `${...}` this way, for hovers and diagnostics.
 //
-// A literal the checker typed as a subtype (spec §4 *Subtypes*)
+// A literal the checker typed as a refinement (spec §4 *Refinements*)
 // is checked here too (refinements.go): irbuild lists each one as a
-// RefinementSite with the `try_from` of every subtype on its chain, and
+// RefinementSite with the `try_from` of every refinement on its chain, and
 // checkRefinements calls each on the literal, a validated struct's on the
 // record its literal fields build. A `None` is the error `-1.0 is not a
 // NonNegativeFloat: <rule> is false` at the literal, and a trap in a rule
@@ -356,7 +356,7 @@
 // machine cannot run is an error there that names it. Each declared rule
 // (irbuild.Result.RefinementRules) is refused when it can reach an effect,
 // whether or not a literal is checked against it, and a literal of a
-// subtype so refused is not reported again. A generic subtype's rule
+// refinement so refused is not reported again. A generic refinement's rule
 // is walked through its `try_from` at its bounds' interfaces, whose calls
 // dispatch to every implementation the program retains, at a witness
 // type, at every instance the linked program has, and with every function

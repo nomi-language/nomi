@@ -91,7 +91,7 @@
 // expected type is typed from its wildcards
 // (internal/analysis/checked_literal_args.go), and `P`'s fields are held to
 // `Parse` and `Display` there. `Route.to` and `to_with` make an `Entry` (a
-// pattern and `(Request) -> Maybe<Response>`, `None` a 404); `to_with`
+// pattern and `(Request) -> Option<Response>`, `None` a 404); `to_with`
 // reads path values through `parse.read_fields`. `ParseFields` at an
 // anonymous struct has no impl: the checker admits it when each field
 // implements `Parse` and `Display`

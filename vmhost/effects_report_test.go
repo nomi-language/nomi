@@ -157,7 +157,7 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{name: List.first(startup.args) |> Maybe.with_default("app")})
+    Ok(App{name: List.first(startup.args) |> Option.with_default("app")})
 end
 
 fn main()

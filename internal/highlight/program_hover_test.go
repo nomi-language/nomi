@@ -39,7 +39,7 @@ func TestProgramOfModulesAnswersEachTab(t *testing.T) {
 	prog := highlight.AnalyzeProgram(src, t.TempDir(), std.Shared())
 
 	got := prog.HoverIn("main.nomi", 7, colOf(t, prog, "main.nomi", 7, "rates"), nil)
-	if !strings.Contains(got, "fn rates(code: String) -> Maybe<Int>") {
+	if !strings.Contains(got, "fn rates(code: String) -> Option<Int>") {
 		t.Errorf("hover on tables.rates in main.nomi = %q; want the function the generator wrote", got)
 	}
 	for _, name := range []string{"main.nomi", "tables.nomi", "csvdata/csvdata.nomi"} {
@@ -423,7 +423,7 @@ fn draft(n: Int) -> Int
     dbg n
 end
 
-fn first<T>(xs: List<T>) -> Maybe<T>
+fn first<T>(xs: List<T>) -> Option<T>
     xs |> dbg |> List.first()
 end
 

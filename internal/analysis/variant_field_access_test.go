@@ -20,11 +20,11 @@ func TestFieldAccessOnBareVariant_Rejected(t *testing.T) {
 		{"nullary prelude variant", `fn f()
   x = None.foo
   x
-end`, "enum 'Maybe' has no field 'foo' (match on its variants instead)"},
+end`, "enum 'Option' has no field 'foo' (match on its variants instead)"},
 		{"dot at a line end continues onto the next line", `fn f()
   None.
     Task
-end`, "enum 'Maybe' has no field 'Task' (match on its variants instead)"},
+end`, "enum 'Option' has no field 'Task' (match on its variants instead)"},
 		{"variant constructor", `fn f()
   x = Some.foo
   x

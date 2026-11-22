@@ -6,7 +6,7 @@ import "testing"
 // spelling of its Debug: `Debug.inspect`, `Context.inspect`, which names
 // std's `impl Debug for Context` by its type, `io.inspect`, `dbg`, a
 // generic function's `Debug.inspect`, and as a part of a struct, a list, a
-// Maybe, a Map, a tuple and a record.
+// Option, a Map, a tuple and a record.
 func TestContextInspect_EverySpellingPrintsTheSpecsText(t *testing.T) {
 	irRunSource(t, `import std::io
 

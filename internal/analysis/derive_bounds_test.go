@@ -144,7 +144,7 @@ struct Box<T>
 end
 `
 	for _, iface := range []string{"Equatable", "Hashable"} {
-		for _, field := range []string{"User", "Kind", "Id", "List<User>", "Box<User>", "Maybe<Kind>", "(Int, User)"} {
+		for _, field := range []string{"User", "Kind", "Id", "List<User>", "Box<User>", "Option<Kind>", "(Int, User)"} {
 			src := decls + "\nstruct W\n  f: " + field + "\nend\nderive " + iface + " for W\n"
 			fa := buildWithStdlibForDerive(src)
 			if len(fa.TypeErrors) != 0 {
