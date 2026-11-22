@@ -1383,6 +1383,7 @@ func substituteWithNominals(t Type, subs map[*TypeParam_]Type, visiting map[*Typ
 			Origin:           t.Origin,
 			Name:             t.Name,
 			Inner:            t.Inner,
+			InnerOfNoType:    t.InnerOfNoType,
 			WrittenAsParts:   t.WrittenAsParts,
 			Rule:             t.Rule,
 			MoreParents:      t.MoreParents,

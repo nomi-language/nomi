@@ -47,8 +47,12 @@ func (c *checker) checkDistinctCtorCall(n *ast.Call, dt *DistinctType) Type {
 		line, col = n.Line, 1
 	}
 	if dt.Inner == nil {
+		// A type whose inner type has none takes what it is given: the
+		// error at its declaration is the one error.
 		c.checkArgs(n.Args)
-		c.addError(line, col, zeroSizedTypeCallMessage(label))
+		if !dt.InnerOfNoType {
+			c.addError(line, col, zeroSizedTypeCallMessage(label))
+		}
 		return dt
 	}
 	if len(n.Args) != 1 || isNamedArg(n.Args[0]) {
@@ -89,6 +93,7 @@ func (c *checker) freshDistinct(dt *DistinctType) *DistinctType {
 		Origin:           dt.Origin,
 		Name:             dt.Name,
 		Inner:            dt.Inner,
+		InnerOfNoType:    dt.InnerOfNoType,
 		WrittenAsParts:   dt.WrittenAsParts,
 		Rule:             dt.Rule,
 		MoreParents:      dt.MoreParents,
@@ -113,7 +118,9 @@ func (c *checker) checkPipedDistinctCtor(call *ast.Call, piped ast.Node, pipedTy
 	}
 	if dt.Inner == nil {
 		c.checkArgs(call.Args)
-		c.addError(line, col, zeroSizedTypeCallMessage(label))
+		if !dt.InnerOfNoType {
+			c.addError(line, col, zeroSizedTypeCallMessage(label))
+		}
 		return dt
 	}
 	c.checkOpaqueConstructor(call.Func, dt)

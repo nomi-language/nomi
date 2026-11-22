@@ -285,7 +285,12 @@ type DistinctType struct {
 	// Origin is the declaring file's build key; see StructType.Origin.
 	Origin string
 	Name   string
-	Inner  Type // nil for zero-sized
+	Inner  Type // nil for zero-sized, and for an inner type of no type
+	// InnerOfNoType says the declaration writes an inner type that has no
+	// type: it names nothing, or holds the type itself. Inner is nil, and
+	// the type is not zero-sized: its inner type is a part of no type, as
+	// a field's is when its FieldDef.Type is nil (hasPartOfNoType).
+	InnerOfNoType bool
 	// WrittenAsParts says the inner type is declared as a tuple of its
 	// parts, `type Coord (Int, Int)`, which the type's literal writes as
 	// its arguments: `Coord(3, 4)`. An inner type declared as one type is

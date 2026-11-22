@@ -2117,27 +2117,6 @@ func eachDeclPart(n ast.Node, each func(declPart)) {
 	}
 }
 
-// typeExprHasNoType reports whether te is a type expression of fa whose
-// resolution failed and was reported where te is written
-// (FileAnalysis.TypeExprTypes records it with no type).
-func typeExprHasNoType(fa *FileAnalysis, te ast.TypeExpr) bool {
-	if fa == nil || te == nil {
-		return false
-	}
-	t, recorded := fa.TypeExprTypes[te]
-	return recorded && t == nil
-}
-
-// declHasPartOfNoType reports whether a part of the type declaration n,
-// in fa, is written with a type that names nothing.
-func declHasPartOfNoType(fa *FileAnalysis, n ast.Node) bool {
-	found := false
-	eachDeclPart(n, func(p declPart) {
-		found = found || typeExprHasNoType(fa, p.te)
-	})
-	return found
-}
-
 // untypedFieldDerive is the error at a field whose type comes from its
 // default (`misses = 0`) under a derive that names each field's type: a
 // derived from_json decodes a field by calling its type's from_json, which
