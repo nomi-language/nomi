@@ -306,7 +306,7 @@ func run(image *Image, stdout, stderr io.Writer, stdin io.Reader, args []string,
 		boots = append(boots, boot)
 	}
 	// `nomi build` refused a program the VM would block, so this is a
-	// runner that does not match its image (an FFI binding it lacks).
+	// runner that does not match its image (a host table it lacks).
 	if found := m.Unretained(vm.MainRoots(entry, mainFn), boots); len(found) > 0 {
 		reasons := make([]string, len(found))
 		for i, u := range found {

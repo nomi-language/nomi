@@ -2358,7 +2358,7 @@ bounds the Nomi code around it, not the host function. A key the program
 declares no `host fn` for is not an error, so one runner can list every
 function it has for every script it loads. `nomi build --no-vm` and `nomi
 build --target wasip1/wasm` of a program with an `export fn` build a
-program whose `host fn`s no Go binding answers, for its runner to answer;
+program whose `host fn`s no host table answers, for its runner to answer;
 `nomi check`, `nomi run` and `nomi test` refuse such a program, since they
 have no host to answer them.
 

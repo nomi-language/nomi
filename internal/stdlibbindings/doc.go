@@ -250,7 +250,7 @@
 //     `_state` row drops its suffix.
 //
 // It holds function values rather than names, for this reason. A pair of
-// strings ("this Nomi name" -> "call go_regex.Compile") is a lookup decided
+// strings ("this Nomi name" -> "call stdregex.Compile") is a lookup decided
 // by a name: a rename on the Go side gives a name that resolves to nothing,
 // silently. Holding the function value removes the failure mode: a renamed
 // or deleted symbol is a Go compile error in this package, and the

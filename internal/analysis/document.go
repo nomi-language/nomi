@@ -119,7 +119,7 @@ type EntryProgramFile struct {
 //
 // Locking discipline:
 //   - dm.mu (RWMutex) protects the maps (docs, index, imports, reverseDeps,
-//     modules, primitives, workspaceRoot, ffiExternsByRoot), the closed-file
+//     modules, primitives, workspaceRoot), the closed-file
 //     cache, and every field of every *Document. It is held only for short
 //     critical sections: a map access, a content change, or installing a
 //     finished analysis.
