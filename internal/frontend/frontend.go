@@ -63,6 +63,12 @@ type Config struct {
 	// entry_points placement check skips the entry; the project files it
 	// imports are still held to it.
 	StandaloneEntry bool
+	// ErrorDecls asks for Project.ErrorDecls: on a program whose check
+	// reports errors, the declarations that hold them. An editor that
+	// lowers the declarations that checked, to show their effects, is the
+	// one user (vmhost's CheckLowering and ReachedMarked). irbuild answers
+	// a Program beside the error only to a caller that sets it.
+	ErrorDecls bool
 }
 
 // allowed reports whether the configuration drops e.
@@ -116,7 +122,7 @@ type Checker struct {
 	last *analyzedProgram
 	// errorDecls is the declarations whose check reported an error, of the
 	// program Analyze last refused (errorDeclarations), for the
-	// Project answered beside the error.
+	// Project answered beside the error when Config.ErrorDecls asks.
 	errorDecls map[ast.Node]bool
 }
 
@@ -570,7 +576,9 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 	if len(errs) == 0 && len(sibDiags) == 0 {
 		return fa, modules, nil
 	}
-	c.errorDecls = errorDeclarations(nodes, errs, siblingNodes, sibOwn)
+	if c.cfg.ErrorDecls {
+		c.errorDecls = errorDeclarations(nodes, errs, siblingNodes, sibOwn)
+	}
 	return fa, modules, append(c.entryDiagnostics(fa, errs), sibDiags...)
 }
 
@@ -778,7 +786,8 @@ type Project struct {
 	// function, an impl function, a test or a group
 	// (analysis.ErrorDeclarations). Nil when an error is outside every
 	// such declaration, or the program's `host` declarations are not all
-	// answered, and on a Project that checked.
+	// answered, on a Project that checked, and unless Config.ErrorDecls
+	// asks for it.
 	ErrorDecls map[ast.Node]bool
 }
 
