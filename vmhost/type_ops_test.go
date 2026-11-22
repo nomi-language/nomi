@@ -27,7 +27,7 @@ import (
 //   - A type (toTypes) is the declarations it needs, any statements that
 //     must run before its value can be written (a captured binding, a
 //     channel), an expression of the type, the type written out, which
-//     interfaces it has (equality, Display), and an observation that turns
+//     interfaces it has (equality, Display, Parse), and an observation that turns
 //     a value of it into text with the text it must print. The type of a
 //     type parameter is one entry: its cell's body runs inside a generic
 //     function, at T = Int.
@@ -37,7 +37,7 @@ import (
 //     and take it back out as `out`. $E is the type's expression, $T the
 //     type, $P the type parameters a declaration over $T needs ("<T>" for
 //     the type parameter's cell, else nothing). An operation that needs
-//     equality or Display says so.
+//     equality, Display or Parse says so.
 //
 // A cell is a type and an operation: one small program whose `main` builds
 // the value, runs the operation, and prints the observation of `out`. A
@@ -76,7 +76,7 @@ import (
 // reported in order.
 //
 // To extend it, add a toType or a toOp. An operation a type cannot take
-// for a reason other than equality or Display gets a toRule.
+// for a reason other than equality, Display or Parse gets a toRule.
 
 // toType is one value type.
 type toType struct {
@@ -103,6 +103,10 @@ type toType struct {
 	// inspect is the type's Debug.inspect text; empty means want, which
 	// is Debug.inspect's when obs is empty.
 	inspect string
+	// parses marks a type that implements Parse and Display, so an
+	// anonymous struct with a field of it is ParseFields, as a route's
+	// parameters are.
+	parses bool
 	// generic runs the cell's body in `fn run<T>(seed: T)` at T = Int.
 	generic bool
 	// core puts every cell of the type in the default sample.
@@ -114,6 +118,7 @@ type toNeeds int
 const (
 	needEq toNeeds = 1 << iota
 	needDisplay
+	needParse
 )
 
 // toOp is one operation over a value.
@@ -139,13 +144,22 @@ const (
 	toNamed       = "interface Named\n    fn name(value: self) -> String\nend\n\nstruct Pt\n    x: Int\nend\n\nimpl Named for Pt\n    fn name(p: Pt) -> String\n        \"pt${p.x}\"\n    end\nend"
 	toNamedTagged = toNamed + "\n\ninterface Tagged\n    fn tag(value: self) -> String\nend\n\nimpl Tagged for Pt\n    fn tag(p: Pt) -> String\n        \"t${p.x}\"\n    end\nend"
 	toChans       = "std::channels.Channel std::channels.Sender std::channels.Receiver"
+	// A program's distinct type read from text and written as text, as a
+	// route parameter's type is.
+	toCode = "type Code Int\n\n" +
+		"impl Parse<String> for Code\n    fn parse(text: String) -> Result<Code, String>\n        Int.parse(text) |> Result.map(Code)\n    end\nend\n\n" +
+		"impl Display for Code\n    fn to_string(code: Code) -> String\n        Code(n) = code\n        \"${n}\"\n    end\nend"
 )
 
 var toTypes = []toType{
-	{name: "int", typ: "Int", expr: "42", want: "42", shown: "42", core: true},
+	{name: "int", typ: "Int", expr: "42", want: "42", shown: "42", parses: true, core: true},
 	{name: "float", typ: "Float", expr: "1.5", want: "1.5", shown: "1.5"},
 	{name: "decimal", typ: "Decimal", expr: "2.25d", want: "2.25d", shown: "2.25"},
-	{name: "string", typ: "String", expr: `"hi"`, want: `"hi"`, shown: "hi", core: true},
+	{name: "string", typ: "String", expr: `"hi"`, want: `"hi"`, shown: "hi", parses: true, core: true},
+	{name: "uuid", imports: []string{"std::uuid.Uuid"}, typ: "Uuid", expr: "Uuid.nil()",
+		want: `Uuid"00000000-0000-0000-0000-000000000000"`, shown: "00000000-0000-0000-0000-000000000000", parses: true},
+	{name: "parsed distinct", decls: toCode, imports: []string{"std::parse.Parse"}, typ: "Code", expr: "Code(3)",
+		want: "Code(3)", shown: "3", parses: true},
 	{name: "bool", typ: "Bool", expr: "True", want: "True", shown: "True"},
 	{name: "unit", typ: "Unit", expr: "Unit", want: "Unit", core: true},
 	{name: "bytes", typ: "Bytes", expr: `String.to_bytes("ab")`, want: "<<97, 98>>", shown: "Bytes(2)"},
@@ -203,6 +217,11 @@ var toTypes = []toType{
 	{name: "regex", imports: []string{"std::regex.Regex"}, typ: "Regex<Unit>", expr: "Regex\"a+b\"", want: "Regex\"a+b\"", shown: "a+b"},
 	{name: "generic struct", decls: "struct Bx<A>\n    v: A\nend", typ: "Bx<Int>", expr: "Bx{v: 1}", want: "Bx{v: 1}"},
 	{name: "nested anonymous struct", typ: "{p: {q: Int}}", expr: "{p: {q: 1}}", want: "{p: {q: 1}}", shown: "{p: {q: 1}}"},
+	// Fields written out of the order of their names, one of them rendered
+	// through std's impl: the record's parts are its fields by name.
+	{name: "anonymous struct out of name order", typ: "{tags: Set<String>, inner: {v: Vector<Int>}, errors: Map<String, List<String>>}",
+		expr: `{tags: Set["t"], inner: {v: Vector[1]}, errors: {"a" => ["x"]}}`, want: `{errors: {"a" => ["x"]}, inner: {v: Vector[1]}, tags: Set["t"]}`,
+		shown: "{errors: {a => [x]}, inner: {v: Vector[1]}, tags: Set[t]}", core: true},
 	{name: "maybe maybe", typ: "Maybe<Maybe<Int>>", expr: "Some(Some(1))", want: "Some(Some(1))", shown: "Some(Some(1))"},
 	{name: "list unit", typ: "List<Unit>", expr: "[Unit, Unit]", want: "[Unit, Unit]"},
 	{name: "tuple with fn", inspect: "(1, <function>)", decls: toInc, typ: "(Int, (Int) -> Int)", expr: "(1, inc)", obs: "Debug.inspect($v.second(1))", want: "2", noEq: true},
@@ -234,13 +253,13 @@ var toTypes = []toType{
 	{name: "string distinct", decls: "type Name String", typ: "Name", expr: `Name("a")`, want: `Name("a")`},
 	{name: "validated type", decls: "type Tag String when fn s -> String.length(s) > 0", typ: "Tag", expr: `Tag("a")`, want: `Tag("a")`},
 	{name: "type over a subtype", decls: "type UserId PositiveInt", typ: "UserId", expr: "UserId(3)", want: "UserId(3)"},
-	{name: "intersection of subtypes", typ: "NonNegativeInt and NonZeroInt", expr: "3", want: "3", shown: "3"},
-	{name: "refinement", decls: "subtype Port Int when fn p -> p >= 1", typ: "Port", expr: "Port(3)", want: "3", shown: "3", core: true},
+	{name: "intersection of subtypes", typ: "NonNegativeInt and NonZeroInt", expr: "3", want: "3", shown: "3", parses: true},
+	{name: "refinement", decls: "subtype Port Int when fn p -> p >= 1", typ: "Port", expr: "Port(3)", want: "3", shown: "3", parses: true, core: true},
 	{name: "refinement chain", decls: "subtype NonNeg Float when fn x -> x >= 0.0\n\nsubtype Pos NonNeg when fn x -> x > 0.0", typ: "Pos", expr: "Pos(2.5)", want: "2.5", shown: "2.5"},
-	{name: "refinement of two parents", decls: "subtype NonNeg Int when fn n -> n >= 0\n\nsubtype NonZ Int when fn n -> n != 0\n\nsubtype Pos NonNeg and NonZ when fn n -> n > 0", typ: "Pos", expr: "Pos(3)", want: "3", shown: "3"},
+	{name: "refinement of two parents", decls: "subtype NonNeg Int when fn n -> n >= 0\n\nsubtype NonZ Int when fn n -> n != 0\n\nsubtype Pos NonNeg and NonZ when fn n -> n > 0", typ: "Pos", expr: "Pos(3)", want: "3", shown: "3", parses: true},
 	{name: "decimal refinement", typ: "PositiveDecimal", expr: "PositiveDecimal(2.25d)", want: "2.25d", shown: "2.25"},
 	{name: "duration refinement", imports: []string{"std::duration.Duration", "std::duration.PositiveDuration"}, typ: "PositiveDuration", expr: `PositiveDuration(Duration"2s")`, want: "2s", shown: "2s"},
-	{name: "string refinement", decls: "subtype Tag String when fn s -> String.length(s) > 0", typ: "Tag", expr: `Tag("a")`, want: `"a"`, shown: "a"},
+	{name: "string refinement", decls: "subtype Tag String when fn s -> String.length(s) > 0", typ: "Tag", expr: `Tag("a")`, want: `"a"`, shown: "a", parses: true},
 	{name: "struct refinement", decls: "struct Span\n    low: Int\n    high: Int\n    when fn s -> s.low <= s.high\nend", typ: "Span", expr: "Span{low: 1, high: 2}", want: "Span{low: 1, high: 2}"},
 	// A refinement of a collection is its base at run time: the value
 	// is walked as its base, a List's view for a List refinement.
@@ -257,7 +276,7 @@ var toTypes = []toType{
 	{name: "std NonEmptyList", inspect: "[3, 4]", typ: "NonEmptyList<Int>", expr: "NonEmptyList.of(3, [4])",
 		obs: "Debug.inspect(Iter.max($v))", want: "Some(4)", shown: "[3, 4]"},
 	{name: "string refinement walked", inspect: `"ab"`, decls: "subtype Tag String when fn s -> String.length(s) > 0", typ: "Tag", expr: `Tag("ab")`,
-		obs: `String.join($v, "-")`, want: "a-b", shown: "ab"},
+		obs: `String.join($v, "-")`, want: "a-b", shown: "ab", parses: true},
 	{name: "list distinct", decls: "type Ids List<Int>", typ: "Ids", expr: "Ids[1]", want: "Ids([1])"},
 	{name: "tuple distinct", decls: "type Pair (Int, String)", typ: "Pair", expr: "Pair(1, \"a\")", want: "Pair(1, \"a\")"},
 	{name: "map distinct", decls: "type Kvs Map<String, Int>", typ: "Kvs", expr: "Kvs{\"a\" => 1}", want: "Kvs({\"a\" => 1})"},
@@ -324,6 +343,10 @@ var toOps = []toOp{
 	{name: "interpolation", body: "s = \"<${$E}>\"\nassert s == \"<$S>\"\nout = $E", needs: needDisplay, core: true},
 	{name: "inspect", body: "assert Debug.inspect($E) == \"$I\"\nassert Debug.inspect([$E]) == \"[$I]\"\nout = $E", core: true},
 	{name: "display to_string", body: "assert Display.to_string($E) == \"$S\"\nout = $E", needs: needDisplay},
+	// A record of the value written as named texts and read back, as a
+	// route writes its parameters into a link and reads them from a path.
+	{name: "parse fields", imports: []string{"std::parse"},
+		body: "texts = parse.write_fields({v: $E})\nassert texts == [(\"v\", \"$S\")]\nout = parse.read_fields<{v: $T}>(Iter.to_map(texts))!.v", needs: needParse},
 	{name: "generic identity", decls: "fn ident<A>(x: A) -> A\n    x\nend", body: "out = ident($E)", core: true},
 	{name: "generic list", decls: "fn first_of<A>(xs: List<A>) -> A\n    List.first(xs)!\nend", body: "out = first_of([$E])"},
 	{name: "generic equatable", decls: "fn same<A>(a: A, b: A) -> Bool where A: Equatable\n    a == b\nend", body: "assert same($E, $E)\nout = $E", needs: needEq},
@@ -511,15 +534,20 @@ func (c toCell) source() (src, transcript string) {
 }
 
 // toImports is the import block for items, each "std::mod" or
-// "std::mod.Name", keeping only the names main uses.
+// "std::mod.Name", keeping only the names main uses. A module listed
+// alone (std::io, std::parse) is imported itself.
 func toImports(main string, items []string) string {
 	byMod := map[string][]string{}
+	whole := map[string]bool{}
 	var mods []string
 	for _, it := range items {
 		mod, name, _ := strings.Cut(it, ".")
 		if _, ok := byMod[mod]; !ok {
 			mods = append(mods, mod)
 			byMod[mod] = nil
+		}
+		if name == "" {
+			whole[mod] = true
 		}
 		if name != "" && regexp.MustCompile(`\b`+name+`\b`).MatchString(main) && !toContains(byMod[mod], name) {
 			byMod[mod] = append(byMod[mod], name)
@@ -529,7 +557,7 @@ func toImports(main string, items []string) string {
 	for _, mod := range mods {
 		names := byMod[mod]
 		switch {
-		case mod == "std::io":
+		case whole[mod]:
 			// The module itself (io.print), and any type it declares.
 			lines = append(lines, mod)
 			for _, n := range names {
@@ -605,15 +633,22 @@ func toRejection(c toCell) (want, why string) {
 	if c.op.needs&needDisplay != 0 && c.t.shown == "" {
 		return toNoDisplay, "the operation needs Display, which " + c.t.typ + " lacks"
 	}
+	if c.op.needs&needParse != 0 && !c.t.parses {
+		return toNoParse, "the operation needs Parse and Display, which " + c.t.typ + " lacks"
+	}
 	return "", ""
 }
 
 // The checker's texts for a value with no equality (`==` cannot compare
 // it, a Set element or Map key cannot be one, an Equatable or Hashable
-// bound or impl it does not meet) and for one with no Display.
+// bound or impl it does not meet), for one with no Display, and for a
+// record whose field does not implement Parse and Display: the bound's
+// error, or the demand of a field that is an interface value or a type
+// parameter.
 const (
 	toNoEquality = "cannot compare|cannot be a (Set element|Map key)|(implement|impl of|require) `?(Equatable|Hashable)"
 	toNoDisplay  = "(implement|impl of|require) `?Display"
+	toNoParse    = "does not implement ParseFields|require (Parse|Display) of"
 )
 
 // The default run checks every cell of a core type under a core operation,

@@ -62,7 +62,7 @@ func (bl *irScalarBuilder) parseFieldsCall(t *ast.Call, k kind, kt analysis.Type
 		v, rk, ok := bl.parseFieldNames(t, k)
 		return v, rk, false, ok, true
 	case "field_texts":
-		v, rk, ok := bl.parseFieldTexts(t, k)
+		v, rk, ok := bl.parseFieldTexts(t, k, kt)
 		return v, rk, false, ok, true
 	case "parse_fields":
 		v, rk, ok := bl.parseFieldsOf(t, k, kt)
@@ -91,7 +91,11 @@ func (bl *irScalarBuilder) parseFieldNames(t *ast.Call, k kind) (ir.Temp, kind, 
 	return bl.stringList(t, items)
 }
 
-func (bl *irScalarBuilder) parseFieldTexts(t *ast.Call, k kind) (ir.Temp, kind, bool) {
+// parseFieldTexts is `P.field_texts(p)` at the record kind k, of checker
+// type kt (nil when the instance has none): each field rendered as an
+// interpolation of it renders, by the checker's rendering of the field's
+// type (displayValue), which names a declared type's own Display impl.
+func (bl *irScalarBuilder) parseFieldTexts(t *ast.Call, k kind, kt analysis.Type) (ir.Temp, kind, bool) {
 	if len(t.Args) != 1 {
 		return ir.NoTemp, kindInvalid, false
 	}
@@ -105,7 +109,7 @@ func (bl *irScalarBuilder) parseFieldTexts(t *ast.Call, k kind) (ir.Temp, kind, 
 		p := ir.NewProjRecordField(pos, bl.f.NewTemp(), subj, k.comp.names[i], irParamShape(part))
 		bl.b.Append(p)
 		bl.side(p.Dst(), irScalarSide{k: part})
-		text, ok := bl.displayValue(t, p.Dst(), part, nil)
+		text, ok := bl.displayValue(t, p.Dst(), part, partCheckerType(kt, k, i))
 		if !ok {
 			return ir.NoTemp, kindInvalid, false
 		}

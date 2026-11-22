@@ -79,7 +79,10 @@ func (c *checker) checkExistentialDemand(it Type, ifaceName string, rec Recordin
 	if universal {
 		return
 	}
-	if _, isIface := c.reg.Lookup(ifaceName).(*InterfaceType); !isIface {
+	// The demand is of an interface: one this file names, or one the demand
+	// names by its declaration, as a part's demand of an anonymous struct
+	// read from text names std/parse's Parse (structuralDemands).
+	if _, isIface := c.reg.Lookup(ifaceName).(*InterfaceType); !isIface && rec.IfaceOrigin == OriginUnresolved {
 		return
 	}
 	matches := func(t Type) bool {

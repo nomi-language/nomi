@@ -11796,7 +11796,7 @@ func (c *checker) interfaceSelfUnmet(concrete Type, iface *InterfaceType) bool {
 			return true
 		}
 	}
-	if implements, decided := structuralConformance(concrete, iface, func(Type) bool { return true }); decided {
+	if implements, decided := structuralConformance(concrete, iface, func(Type, *InterfaceType) bool { return true }); decided {
 		return !implements
 	}
 	name := interfaceImplName(concrete)
@@ -12005,11 +12005,6 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 	if iface.Name == "Struct" {
 		return isStructShaped(concrete)
 	}
-	// std/parse's ParseFields at an anonymous struct, which no impl can
-	// say (structural_parse_fields.go).
-	if implements, decided := c.structuralParseFields(concrete, iface, recPos, recKind); decided {
-		return implements
-	}
 	// Universal distinct interface: `Distinct<T>` is satisfied by every
 	// distinct type wrapping exactly T, decided the same way (distinct_self.go).
 	// Inside a default bounded by `where self: Distinct<T>`, `self` has it.
@@ -12046,8 +12041,8 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 	}
 	// A tuple, an anonymous struct or a function has no impls of its own
 	// (structural_bounds.go).
-	if implements, decided := structuralConformance(concrete, iface, func(p Type) bool {
-		return typeImplementsInterface(c, p, iface, recPos, recKind)
+	if implements, decided := structuralConformance(concrete, iface, func(p Type, need *InterfaceType) bool {
+		return typeImplementsInterface(c, p, need, recPos, recKind)
 	}); decided {
 		return implements
 	}
@@ -19981,8 +19976,8 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName, ifaceOrigin str
 	}
 	// A tuple, an anonymous struct or a function has no impls of its own
 	// (structural_bounds.go).
-	if implements, decided := structuralConformance(valTy, &InterfaceType{Name: ifaceName}, func(p Type) bool {
-		return c.typeImplementsInterface(p, ifaceName, ifaceOrigin, recPos, recKind)
+	if implements, decided := structuralConformance(valTy, &InterfaceType{Name: ifaceName, Origin: ifaceOrigin}, func(p Type, need *InterfaceType) bool {
+		return c.typeImplementsInterface(p, need.Name, need.Origin, recPos, recKind)
 	}); decided {
 		return implements
 	}
@@ -20058,42 +20053,27 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 	case *TypeVar:
 		return
 	}
-	if ifaceName == "Display" {
-		// A tuple or anonymous struct is Display when every part is, so the
-		// demand is each part's; a function value has none (display_structural.go).
-		if parts, ok := displayParts(resolved); ok {
-			for _, p := range parts {
-				c.recordConformanceRecording(p, ifaceName, rec)
-			}
-			return
+	// A tuple or anonymous struct implements std's interfaces through its
+	// parts, so the demand is the parts' (structural_bounds.go).
+	if demands, meets, decided := structuralDemands(resolved, &InterfaceType{Name: ifaceName, Origin: rec.IfaceOrigin}); decided && meets {
+		for _, d := range demands {
+			part := rec
+			part.IfaceOrigin = d.iface.Origin
+			c.recordConformanceRecording(d.t, d.iface.Name, part)
 		}
-		if _, fn := resolved.(*FuncType); fn {
-			c.reportOnce(rec.Pos.Line, rec.Pos.Col, functionNotDisplay(resolved), "")
-			return
-		}
+		return
+	}
+	if _, fn := resolved.(*FuncType); fn && ifaceName == "Display" {
+		// A function value has no Display (display_structural.go).
+		c.reportOnce(rec.Pos.Line, rec.Pos.Col, functionNotDisplay(resolved), "")
+		return
 	}
 	if ifaceName == "Equatable" || ifaceName == "Hashable" {
-		// A tuple or anonymous struct is Equatable and Hashable when every
-		// part is, so the demand is each part's (structural_bounds.go).
-		if parts, ok := displayParts(resolved); ok {
-			for _, p := range parts {
-				c.recordConformanceRecording(p, ifaceName, rec)
-			}
-			return
-		}
 		// A declared type with equality and no impl of its own meets the
 		// interface structurally: there is no impl to demand.
 		if implements, decided := structuralEqualityConformance(resolved, &InterfaceType{Name: ifaceName}, c.hasOwnEqualityImpl, func(Type) bool { return true }); decided && implements {
 			return
 		}
-	}
-	if tup, ok := resolved.(*TupleType); ok && ifaceName == "Comparable" {
-		// A tuple is Comparable when every element is, so the demand is
-		// each element's (comparable_structural.go).
-		for _, p := range tup.Elems {
-			c.recordConformanceRecording(p, ifaceName, rec)
-		}
-		return
 	}
 	if kind, unorderable := orderingUnsupportedKind(resolved); unorderable && ifaceName == "Comparable" {
 		// A tuple or anonymous struct has no declaration to hang an `impl

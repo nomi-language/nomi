@@ -278,7 +278,10 @@
 // (analysis.PositionalCall); a named call rewritten over stand-ins in
 // slot order; and a partial's body call, whose arguments the builder wrote
 // at their slots. A call with no record, or with other arguments than its
-// record's, is the builder's own error and panics.
+// record's, is the builder's own error and panics. A named call's
+// stand-in holds its written operand already evaluated, and the records
+// the checker keyed by that operand, the interface value it becomes and
+// its conversion, are read at the operand (`recordNode`).
 //
 // The record also classifies the callee (analysis.Callee): the
 // declaration the call reaches, by the checker's symbol and node, and
