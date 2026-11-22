@@ -100,28 +100,31 @@ func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLo
 	// Caller-supplied manifest wins (in-memory virtual mode). Otherwise
 	// load nomi.toml once per build from disk. Missing manifest is fine —
 	// single-file `nomi run` and many test fixtures have no manifest, and
-	// downstream consumers skip when Manifest is nil. Malformed manifest
-	// surfaces as an error to the caller (BuildProjectWithCache turns it
-	// into a TypeError on the entry FA).
+	// downstream consumers skip when Manifest is nil. A malformed manifest
+	// is returned to the caller beside the project, which BuildProjectWithCache
+	// reports once as a TypeError on the entry FA; the walk still runs, as
+	// for a project with no manifest, so the program's imports, std's
+	// among them, resolve as they always do and report nothing of their own.
+	var manifestErr error
 	if mfst != nil {
 		p.Manifest = mfst
 	} else if projectRoot != "" {
 		if m, err := LoadManifest(projectRoot); err == nil {
 			p.Manifest = m
 		} else if !errors.Is(err, ErrManifestMissing) {
-			return p, err
+			manifestErr = err
 		}
 	}
 	// The module index comes from the module graph (BuildModuleIndex).
-	// No nomi.toml is an empty index, which single-file mode keeps. A
-	// manifest the graph cannot read surfaces to the caller, as a
-	// malformed manifest does.
+	// No nomi.toml is an empty index, which single-file mode keeps, and so
+	// is a manifest the graph cannot read, whose error is returned as a
+	// malformed manifest's is, unless that manifest's own error came first.
 	if projectRoot != "" {
-		idx, err := BuildModuleIndex(projectRoot)
-		if err != nil {
-			return p, err
+		if idx, err := BuildModuleIndex(projectRoot); err == nil {
+			p.ModuleIndex = idx
+		} else if manifestErr == nil {
+			manifestErr = err
 		}
-		p.ModuleIndex = idx
 	}
 	// The standard library is a module of every program under the key
 	// name "std", which no nomi.toml lists: `import std::strings`
@@ -133,7 +136,7 @@ func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLo
 		p.ModuleIndex.Roots["std"] = stdPath
 	}
 	if loader == nil && stdBlock == nil {
-		return p, nil
+		return p, manifestErr
 	}
 
 	currentModuleName := ""
@@ -207,7 +210,7 @@ func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLo
 				analyzed(wi.key)
 			}
 		}
-		return p, nil
+		return p, manifestErr
 	}
 	for len(queue) > 0 {
 		wi := queue[0]
@@ -254,7 +257,7 @@ func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLo
 			queue = append(queue, child)
 		}
 	}
-	return p, nil
+	return p, manifestErr
 }
 
 // importsOf returns the module path of every import in the given nodes: at
