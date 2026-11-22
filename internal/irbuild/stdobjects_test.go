@@ -34,8 +34,9 @@ import (
 //
 // The shared std modules a program links are objects linked by name before
 // the program lowers: the std bundle holds each as an object, and a process
-// decodes them with one ir.Linker (stdbundle.go), which
-// TestStdBundle_DecodesToTheLowering holds to the lowering byte for byte.
+// decodes each with one ir.Linker when it first needs the module
+// (stdbundle.go), which TestStdBundle_DecodesToTheLowering holds to the
+// lowering byte for byte.
 func TestStdObjects_ProgramsLinkAsTheirWholeLowering(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers every irbuild.expect program; -short")
@@ -203,7 +204,8 @@ var sharedModuleHolds = map[string]string{
 //
 // Linking is not what holds a module. Every shared module is already an
 // object linked by name: the std bundle holds each one encoded with
-// ir.EncodeObject, a process decodes them all with one ir.Linker, and
+// ir.EncodeObject, a process decodes each with one ir.Linker when the
+// stdlib builds the module, and
 // TestStdBundle_DecodesToTheLowering holds that to the lowering byte for
 // byte; TestStdObjects_ProgramsLinkAsTheirWholeLowering and
 // internal/expectation's TestObjectsLinkToTheSameProgram link a program

@@ -195,8 +195,9 @@
 // two objects define once when the bodies encode identically, and hands
 // the VM ordinary modules. A linker over another ([NewLinkerOver]) links
 // against what that one linked and writes nothing into it: internal/irbuild
-// decodes the stdlib's objects once per process and the std modules
-// declared with each program over them. [CheckLinkage] reports a symbol
+// decodes each of the stdlib's objects at most once per process, when it
+// first needs the module, and the std modules declared with each program
+// over them. [CheckLinkage] reports a symbol
 // two modules name with no linkage name, and two symbols sharing one with
 // different code.
 // [Parts] encodes each function and cell of a module on its own, so two

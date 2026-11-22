@@ -271,7 +271,7 @@ func generateStdlibTestIRWithProgramStd(v *stdModuleView, nodes, cases []ast.Nod
 	}
 	// An edited module's own lowering links after the cached modules, as
 	// generateStdlibTestIR links it, and before the program's instances.
-	cached := len(stdlibLowering().irModules)
+	cached := res.sharedStd
 	res.irLibraries = append(append(slices.Clip(res.irLibraries[:cached]), extra...), res.irLibraries[cached:]...)
 	prog := &Program{
 		Modules:  []Module{{Path: v.path, Name: v.module, Nodes: nodes, FA: fa, DeclaresTests: true}},

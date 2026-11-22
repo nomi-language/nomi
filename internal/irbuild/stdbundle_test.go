@@ -140,11 +140,13 @@ func TestStdBundle_ListedDecodesToTheLowering(t *testing.T) {
 func relinkListedByName(t *testing.T, k *listedStd) {
 	t.Helper()
 	shared := stdlibLowering().sortedModules()
-	l, err := stdBundleState.objects.linkerOver(shared)
-	if err != nil {
-		t.Fatal(err)
-	}
-	mods, funcs, cells, err := relinkObjects(l, k.all.mods)
+	var mods []*ir.Module
+	var funcs map[*ir.Func]*ir.Func
+	var cells map[*ir.Cell]*ir.Cell
+	err := stdBundleState.objects.linkOver(shared, func(l *ir.Linker) (err error) {
+		mods, funcs, cells, err = relinkObjects(l, k.all.mods)
+		return err
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,11 +222,14 @@ func TestStdBundle_RejectsAStaleOrCorruptBundle(t *testing.T) {
 	}
 	// Each case reads its records again, since a case may change them.
 	fresh := func() []*stdModuleRecord {
-		recs, _, err := readSharedSection(shared)
+		objects, err := readSharedSection(shared)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return recs
+		if err := objects.decodeAll(); err != nil {
+			t.Fatal(err)
+		}
+		return objects.recs
 	}
 	flipped := append([]byte(nil), good...)
 	flipped[len(flipped)-10] ^= 0x40
@@ -421,6 +426,9 @@ func stdIndexDump(idx *stdlibIndex) string {
 		}
 	}
 	val := reflectDump(names)
+	// What the index was decoded from is not what it holds.
+	held := *idx
+	held.objects, held.objectsGen = nil, 0
 	var b strings.Builder
 	for _, module := range modules {
 		v := idx.views[module]
@@ -433,7 +441,7 @@ func stdIndexDump(idx *stdlibIndex) string {
 			fmt.Fprintf(&b, "once %s#%d %s\n", module, i, val(reflect.ValueOf(o).Elem()))
 		}
 	}
-	fmt.Fprintf(&b, "index %s\n", val(reflect.ValueOf(idx).Elem()))
+	fmt.Fprintf(&b, "index %s\n", val(reflect.ValueOf(held)))
 	return strings.ReplaceAll(b.String(), "; ", ";\n  ")
 }
 

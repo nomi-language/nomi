@@ -802,6 +802,13 @@ type stdlibIndex struct {
 	// restored yet, which the stdlib has not built: a process restores a
 	// module once a program reaches it (stdlibIndex.withModules).
 	pending map[string]*stdModuleRecord
+	// objects is the std bundle's shared modules the records decode from
+	// (nil for an index lowered without one), and objectsGen the decodes
+	// irModules holds (stdObjects.gen): irModules holds every module
+	// decoded when the index was made, restored or not, since a decoded
+	// module's IR names what its dependencies define.
+	objects    *stdObjects
+	objectsGen int64
 	// lib is the stdlib whose modules the index holds.
 	lib *std.StdLib
 	// unitSyms is set on the scope lowerStdUnit lowers a member of an
@@ -872,12 +879,13 @@ var (
 )
 
 // stdlibLowering is the process's stdlib lowering, holding every module the
-// shared stdlib has built: decoded from the std bundle a module at a time as
-// programs reach modules (withModules), or lowered whole.
+// shared stdlib has built and every module whose object the process has
+// decoded: decoded from the std bundle a module at a time as programs reach
+// modules (withModules), or lowered whole.
 func stdlibLowering() *stdlibIndex {
 	first := stdlibFirstLowering()
 	lib := std.Shared()
-	if cur := stdlibCurrent.Load(); cur != nil && cur.lib == lib {
+	if cur := stdlibCurrent.Load(); cur != nil && cur.lib == lib && !cur.staleObjects() {
 		return cur
 	}
 	stdlibCurrentMu.Lock()
@@ -887,7 +895,7 @@ func stdlibLowering() *stdlibIndex {
 		cur = first
 	}
 	lib = std.Shared()
-	if cur.lib != lib {
+	if cur.lib != lib || cur.staleObjects() {
 		cur = cur.withModules(lib)
 	}
 	stdlibCurrent.Store(cur)
@@ -1303,7 +1311,15 @@ func (x *stdlibIndex) withModules(lib *std.StdLib) *stdlibIndex {
 	return y
 }
 
-// restoring is withModules. A module the bundle does not restore is an
+// staleObjects reports that a module's object was decoded after x was
+// made, so x's irModules lacks it.
+func (x *stdlibIndex) staleObjects() bool {
+	return x.objects.generation() != x.objectsGen
+}
+
+// restoring is withModules. It decodes each module it restores from the
+// bundle's objects first, with the modules whose objects define what its
+// own names (stdObjects.decode). A module the bundle does not restore is an
 // error when lower is false; otherwise it is lowered, as a process without
 // the bundle lowers it, and in a test it panics: the bundle was made from
 // this stdlib (its digest), so a module it does not match is a defect.
@@ -1314,17 +1330,28 @@ func (x *stdlibIndex) restoring(lib *std.StdLib, lower bool) (*stdlibIndex, erro
 			restore = append(restore, name)
 		}
 	}
+	if len(restore) > 0 && x.objects != nil {
+		if err := x.objects.decode(restore...); err != nil {
+			if !lower {
+				return nil, err
+			}
+			if testing.Testing() {
+				panic("irbuild: " + err.Error())
+			}
+			stdBundleDebug("%v", err)
+		}
+	}
+	irModules, objectsGen := x.objects.decodedModules(x.irModules, x.modulePkg)
 	if len(restore) == 0 {
 		y := *x
 		y.lib = lib
+		y.irModules, y.objectsGen = irModules, objectsGen
 		return &y, nil
 	}
 	y := newStdlibIndex(nil)
 	y.modulePkg, y.earlierMods, y.order = x.modulePkg, x.earlierMods, x.order
 	y.lib = lib
-	for pkg, m := range x.irModules {
-		y.irModules[pkg] = m
-	}
+	y.objects, y.irModules, y.objectsGen = x.objects, irModules, objectsGen
 	for pkg, u := range x.unlowered {
 		y.unlowered[pkg] = u
 	}

@@ -767,13 +767,14 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering, aske
 			return nil, miss("%s's declarations moved, and a std instance holds positions in it", f.Name)
 		}
 	}
-	std := stdlibLowering()
 	var ls *linkedStd
 	if len(kept.Listed) > 0 {
 		if ls = linkedStdFor(kept.Listed); ls == nil || ls.err != nil {
 			return nil, miss("the listed std modules are not linked")
 		}
 	}
+	// After the listed lowering, which decodes the shared modules it names.
+	std := stdlibLowering()
 	l := ir.NewLinker()
 	l.Know(std.sortedModules()...)
 	if ls != nil {
