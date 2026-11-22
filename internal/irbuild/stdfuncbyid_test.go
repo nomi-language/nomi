@@ -9,9 +9,9 @@ import (
 )
 
 // In std/calendar's gen, its own `Error`'s functions hide std/locale's under
-// the spelling `Error.inspect` (stdlibIndex.underlay). A record that names
-// locale's (a failed `Locale"..."` literal's error, rendered in calendar's
-// cases) finds it by its identity all the same, and so does every function
+// the spelling `Error.to_string` (stdlibIndex.underlay): both modules
+// declare an `Error` that implements Display. A record that names locale's
+// finds it by its identity all the same, and so does every function
 // of every module calendar's lowering resolves against, a module-level one
 // included.
 func TestStdFuncByID_AnotherModulesFunctionIsNotHidden(t *testing.T) {
@@ -27,14 +27,14 @@ func TestStdFuncByID_AnotherModulesFunctionIsNotHidden(t *testing.T) {
 	v := stdModuleContext(module, fileuri.ToPath(lib.FileURI(module)), full.modulePkg[module], lib.Nodes[module], lib.Files[module], earlier)
 	g := v.gen(earlier)
 
-	locale := analysis.StdFunc{Module: "std/locale", Owner: "Error", Impl: "Debug", Name: "inspect"}
-	for _, f := range g.std.byType["Error.inspect"] {
+	locale := analysis.StdFunc{Module: "std/locale", Owner: "Error", Impl: "Display", Name: "to_string"}
+	for _, f := range g.std.byType["Error.to_string"] {
 		if f.module != module {
-			t.Fatalf("calendar's gen files %s's Error.inspect under its spelling, so nothing hides it and this test checks nothing", f.module)
+			t.Fatalf("calendar's gen files %s's Error.to_string under its spelling, so nothing hides it and this test checks nothing", f.module)
 		}
 	}
-	if len(g.std.byType["Error.inspect"]) == 0 {
-		t.Fatal("calendar's gen files no Error.inspect of its own, so nothing hides std/locale's and this test checks nothing")
+	if len(g.std.byType["Error.to_string"]) == 0 {
+		t.Fatal("calendar's gen files no Error.to_string of its own, so nothing hides std/locale's and this test checks nothing")
 	}
 	if f := g.stdFuncByID(locale); f == nil || f.module != "locale" || f.id != locale {
 		t.Fatalf("stdFuncByID(%+v) in calendar's gen = %v, want std/locale's function", locale, f)

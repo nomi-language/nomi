@@ -256,18 +256,22 @@ func TestTemplateDeclNamesTheDeclarationAnInstanceIsMadeFrom(t *testing.T) {
 }
 
 // TestLowerFileMissesARenderingOfAnotherFilesImplementers lowers on its
-// own each file of a program whose named.nomi renders a struct holding
-// Display values through Debug, which main.nomi implements and boxes
-// into. The Render named.nomi's Debug body builds names main.nomi's impl,
+// own each file of a program whose named.nomi derives Debug for a struct
+// holding Display values, which main.nomi implements and boxes into. The
+// Render named.nomi's derived Debug body builds names main.nomi's impl,
 // which named.nomi's check never reads, and main.nomi's implementers are
 // what named.nomi's kept object names: each file must miss (debugMiss),
-// rather than lower a Render that names none or link a stale one.
+// rather than lower a Render that names none or link a stale one. Without
+// the derive, Holder renders by its shape at main.nomi's call, and that
+// Render names only main.nomi's own implementers, so no file misses.
 func TestLowerFileMissesARenderingOfAnotherFilesImplementers(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
 		"named.nomi": `pub struct Holder
     held: List<Display>
 end
+
+derive Debug for Holder
 `,
 		"main.nomi": `import
     std::io
