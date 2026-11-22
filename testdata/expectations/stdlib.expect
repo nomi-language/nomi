@@ -1159,8 +1159,8 @@ T
 C log/testing
 E 0
 N 1
-H 8fc3d510cb2baf218e66b332efeb7b065c14bfd9734ffca4bfe89e6da4be798f
-T ok <root>/std/log/testing.nomi :: run //! test lines 41-49
+H 861878bdab7127d58cf8eb4021bc90747c0d198cf5d2ac03f05be6da441a48a3
+T ok <root>/std/log/testing.nomi :: run //! test lines 40-48
 T test result: ok. 1 passed, 0 failed
 T
 C mail
