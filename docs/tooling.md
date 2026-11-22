@@ -2322,10 +2322,15 @@ and then loads the program with `{"host_calls": ["greet"]}` as
 - for a listed one whose signature has no JSON form: a parameter whose
   type has no `ToJson`, such as a function value (a host here cannot call
   back into Nomi), an opaque `host type` or a stream, or a result whose type
-  has no `FromJson`, such as a `Result`: `` nomi_load_with's "host_calls"
-  lists "apply", and parameter `f` of host function `apply` cannot cross as
-  JSON: `(Int) -> Int` does not implement `ToJson` ``. Such a function is
-  answered only by a Go program that embeds Nomi.
+  has no `FromJson`: `` nomi_load_with's "host_calls" lists "apply", and
+  parameter `f` of host function `apply` cannot cross as JSON: `(Int) ->
+  Int` does not implement `ToJson` ``. Such a function is answered only by
+  a Go program that embeds Nomi.
+
+A `host fn` that returns a `Result` takes it inside the envelope, as
+`ToJson` writes one: `{"ok": {"Ok": value}}` or `{"ok": {"Err": error}}`.
+The program handles that `Err` as a value, and `{"error": "message"}` still
+traps.
 
 The reactor has one thread, so the runner's function runs synchronously
 inside the Nomi call, and nothing can stop it partway: a `"timeout_ms"`

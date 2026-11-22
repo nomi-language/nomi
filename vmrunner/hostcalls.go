@@ -32,9 +32,9 @@ type HostCaller func(key string, args []byte) (answer []byte, err error)
 // no table answers (via names where the host lists its keys), and one
 // whose listed `host fn` cannot cross as JSON: a parameter or a result
 // with no ToJson or FromJson (a function value, an opaque host type, a
-// stream, a Result). An answer `{"error": ...}` fails the call that
-// crossed, as a trap with the host's message. Each crossing is
-// `host:<key>` in a host's lists (WithEffectsFrom), as a Go table's is.
+// stream). An answer `{"error": ...}` fails the call that crossed, as a
+// trap with the host's message. Each crossing is `host:<key>` in a host's
+// lists (WithEffectsFrom), as a Go table's is.
 func WithHostCalls(via string, keys []string, call HostCaller) Option {
 	return func(c *config) {
 		c.hostCalls = &hostCalls{via: via, keys: append([]string{}, keys...), call: call}

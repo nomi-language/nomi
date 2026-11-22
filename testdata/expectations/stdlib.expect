@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 90
-declared-cases 1318
+declared-cases 1320
 failing 0
 C actors
 E 0
@@ -1022,8 +1022,8 @@ T test result: ok. 5 passed, 0 failed
 T
 C json
 E 0
-N 20
-H 07b607e4730b65ac5e4b48c655830a88a3019bd319b692c510c3dcbb8610ce9b
+N 22
+H b8207c440e992f4890b593445bef4351fc26817e54d42728beb740ff2c51077a
 T ok <root>/std/json.nomi :: Json //! test lines 39-51
 T ok <root>/std/json.nomi :: JsonObject //! test lines 67-71
 T ok <root>/std/json.nomi :: impl / decode //! test lines 99-105
@@ -1034,17 +1034,19 @@ T ok <root>/std/json.nomi :: impl / encode_as //! test lines 161-167
 T ok <root>/std/json.nomi :: ToJson //! test lines 396-397
 T ok <root>/std/json.nomi :: FromJson //! test lines 418-425
 T ok <root>/std/json.nomi :: impl / from_json //! test lines 491-492
-T ok <root>/std/json.nomi :: impl / to_json //! test lines 675-678
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 688-695
-T ok <root>/std/json.nomi :: impl / to_json //! test line 714
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 723-728
-T ok <root>/std/json.nomi :: impl / to_json //! test lines 746-747
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 756-761
-T ok <root>/std/json.nomi :: impl / to_json //! test line 779
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 788-793
-T ok <root>/std/json.nomi :: impl / to_json //! test line 811
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 822-834
-T test result: ok. 20 passed, 0 failed
+T ok <root>/std/json.nomi :: impl / to_json //! test lines 633-637
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 651-661
+T ok <root>/std/json.nomi :: impl / to_json //! test lines 747-750
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 760-767
+T ok <root>/std/json.nomi :: impl / to_json //! test line 786
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 795-800
+T ok <root>/std/json.nomi :: impl / to_json //! test lines 818-819
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 828-833
+T ok <root>/std/json.nomi :: impl / to_json //! test line 851
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 860-865
+T ok <root>/std/json.nomi :: impl / to_json //! test line 883
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 894-906
+T test result: ok. 22 passed, 0 failed
 T
 C jwt
 E 0
