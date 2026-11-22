@@ -80,7 +80,7 @@ end
 	// the on-disk stdlib whose absence is the subject.
 	run := exec.Command(bin, "run", filepath.Join(proj, "main.nomi"))
 	run.Dir = dir
-	run.Env = withUserDirs(append([]string{"HOME=" + dir, "PATH=" + noGoPath(t), "TERM=dumb"}, noManagedGoEnv(dir)...))
+	run.Env = withUserDirs(append([]string{"HOME=" + dir, "PATH=" + noGoPath(t), "TERM=dumb"}, artifactCacheEnv(dir)...))
 	out, err := run.CombinedOutput()
 	if err != nil {
 		t.Fatalf("nomi run failed with no stdlib source tree and no go on PATH: %v\n%s", err, out)
@@ -117,7 +117,7 @@ end
 	}
 	run = exec.Command(bin, "run", filepath.Join(bootDir, "main.nomi"))
 	run.Dir = dir
-	run.Env = withUserDirs(append([]string{"HOME=" + dir, "PATH=" + noGoPath(t), "TERM=dumb"}, noManagedGoEnv(dir)...))
+	run.Env = withUserDirs(append([]string{"HOME=" + dir, "PATH=" + noGoPath(t), "TERM=dumb"}, artifactCacheEnv(dir)...))
 	out, err = run.CombinedOutput()
 	if err != nil || strings.TrimSpace(string(out)) != "listening on :8080" {
 		t.Fatalf("nomi run of a boot program with no stdlib source tree: %v\n%s", err, out)

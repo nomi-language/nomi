@@ -183,10 +183,13 @@
 //
 // # Runners from a release
 //
-// Release archives ship nomi-vm, and `nomi build` uses the one beside
-// `nomi` only after checking it comes from the same commit. `--target`
-// downloads, checksum-verifies and caches another platform's runner from
-// the same release (internal/runners/prebuilt.go). A wasm runner's commit is
-// read from its data section (internal/gobuildinfo), since debug/buildinfo
-// cannot read a WebAssembly module.
+// Release archives ship nomi-vm, and a second archive per target ships
+// std/compiler's runners. `nomi build` uses a runner beside `nomi` only
+// after checking it comes from the same commit and is the variant asked
+// for, by its build tags. A runner not installed, another platform's or
+// std/compiler's, is downloaded, checksum-verified and cached from the same
+// release (internal/runners/prebuilt.go), so a release `nomi` never builds
+// one. A wasm runner's commit is read from its data section
+// (internal/gobuildinfo), since debug/buildinfo cannot read a WebAssembly
+// module.
 package vmrunner

@@ -29,10 +29,9 @@ func TestLibModules(t *testing.T) {
 		t.Skip("integration; runs every lib/ module's tests; -short")
 	}
 	root := repoRoot(t)
-	// One wrapper cache for every run; the managed toolchain is never
-	// downloaded.
+	// One wrapper cache for every run.
 	cache := t.TempDir()
-	env := append(buildEnv(cache), noManagedGoEnv(t.TempDir())...)
+	env := append(buildEnv(cache), artifactCacheEnv(t.TempDir())...)
 	// nomiWith runs nomi with extra variables after env's.
 	nomiWith := func(t *testing.T, extra []string, dir string, args ...string) string {
 		t.Helper()

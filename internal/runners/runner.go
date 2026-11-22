@@ -10,7 +10,6 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/nomi-language/nomi/internal/gotoolchain"
 	"github.com/nomi-language/nomi/internal/stdlibbindings/families"
 )
 
@@ -55,33 +54,41 @@ func (v Variant) Name() string {
 	return n
 }
 
-// BinaryName is the runner's file name before any executable suffix.
+// BinaryName is the runner's file name before any executable suffix, in a
+// cache directory, beside `nomi` and in a release archive: nomi-vm,
+// nomi-vm-reactor, then -compiler for std/compiler's variant, then -nonet
+// for the lean one (nomi-vm-compiler-nonet).
 func (v Variant) BinaryName() string {
 	name := runnerBinaryBaseName
 	if v.Reactor {
 		name = reactorBinaryBaseName
 	}
+	if v.Compiler {
+		name += "-compiler"
+	}
 	if v.NoNetwork {
-		name += noNetworkSuffix
+		name += "-nonet"
 	}
 	return name
 }
 
-// noNetworkSuffix ends a NoNetwork runner's file name, in a cache directory
-// and in a release archive: nomi-vm-nonet, nomi-vm-reactor-nonet.
-const noNetworkSuffix = "-nonet"
-
-// buildTags is the -tags value the variant is built with, or "".
+// buildTags is the -tags value the variant is built with, or "". A
+// prebuilt runner's build info records it, and checkRunner tells the
+// variants apart by it.
 func (v Variant) buildTags() string {
 	var tags []string
 	if v.Compiler {
-		tags = append(tags, "nomi_compiler")
+		tags = append(tags, compilerTag)
 	}
 	if v.NoNetwork {
 		tags = append(tags, families.LeanTags()...)
 	}
 	return strings.Join(tags, ",")
 }
+
+// compilerTag links std/compiler's hosts, and with them the front end, into
+// a runner.
+const compilerTag = "nomi_compiler"
 
 // FamiliesOnTarget refuses a program that reaches an optional family
 // (vmhost.Program.UsesFamilies) that no runner for target has.
@@ -133,15 +140,6 @@ func ResolveTarget(goos, goarch string) Target {
 
 func (t Target) String() string { return t.GOOS + "/" + t.GOARCH }
 
-// errNoSourceForCompilerRunner is a program importing std/compiler built by a
-// `nomi` with no compiler source: its runner links the front end, and
-// releases ship only the plain runner (see prebuilt.go for the sizes).
-var errNoSourceForCompilerRunner = fmt.Errorf("this program imports std/compiler, whose hosts " +
-	"link the whole front end into its nomi-vm. Releases ship only the plain nomi-vm, so this one is " +
-	"built with `go build` from the compiler's own Go module, and this `nomi` is a development build " +
-	"whose source tree is gone. A release `nomi` builds it with Go installed; a development build needs " +
-	"its checkout, or " + compilerSourceEnv + " set to a checkout of the compiler")
-
 // Record is what a runner directory's vm.json records. A runner is reused
 // only when every field matches.
 type Record struct {
@@ -150,36 +148,35 @@ type Record struct {
 	Variant  string `json:"variant"`
 }
 
-// Runner answers the path of a pure-Nomi runner of variant v for target: a
-// prebuilt runner installed
+// Runner answers the path of a runner of variant v for target: one installed
 // beside this `nomi`, one built from the compiler's source and cached, or one
-// downloaded from this `nomi`'s release, in that order (prebuilt.go). A
-// download is announced on progress.
+// from the release this `nomi` was cut as, cached or downloaded, in that
+// order (prebuilt.go). A download is announced on progress.
 //
-// A versioned `nomi` that is not a release archive (`go install ...@version`)
-// has no release to download a runner from, so it builds one from the module
-// version it fetches through Go, as it does for std/compiler's variant, which
-// no release ships.
+// A release `nomi` (ReleaseVersion set) builds no runner and never runs
+// `go`: its release ships every variant prebuilt. Any other `nomi` builds one
+// from the compiler's source: its checkout, or for a versioned build (`go
+// install ...@version`) that version of the module, which Go fetches.
 func Runner(target Target, v Variant, progress io.Writer) (string, error) {
 	if v.Reactor && (target.GOOS != "wasip1" || target.GOARCH != "wasm") {
 		return "", fmt.Errorf("only wasip1/wasm has a reactor nomi-vm, not %s", target)
 	}
-	compiler := v.Compiler
-	nomiRoot := LocalCompilerRoot()
-	versionedBuild := currentPlan().versioned() && (compiler || ReleaseVersion == "")
-	if !compiler {
-		bin, err := siblingRunner(target, v, nomiRoot != "" || versionedBuild)
-		if err != nil || bin != "" {
-			return bin, err
-		}
+	nomiRoot, versioned := "", false
+	if ReleaseVersion == "" {
+		nomiRoot = LocalCompilerRoot()
+		versioned = currentPlan().versioned()
 	}
-	if nomiRoot != "" {
+	bin, err := siblingRunner(target, v, nomiRoot != "" || versioned)
+	if err != nil || bin != "" {
+		return bin, err
+	}
+	switch {
+	case nomiRoot != "":
 		return sourceRunner(nomiRoot, target, v)
-	}
-	if versionedBuild {
+	case versioned:
 		// Asked first so a missing toolchain is reported in `nomi build`'s
 		// voice rather than the download's.
-		if _, err := gotoolchain.FindForBuild(); err != nil {
+		if _, err := findGo(); err != nil {
 			return "", err
 		}
 		src, err := ResolveCompilerSource()
@@ -187,9 +184,6 @@ func Runner(target Target, v Variant, progress io.Writer) (string, error) {
 			return "", err
 		}
 		return sourceRunner(src.Dir, target, v)
-	}
-	if compiler {
-		return "", errNoSourceForCompilerRunner
 	}
 	return releaseRunner(target, v, progress)
 }
@@ -225,11 +219,11 @@ func sourceRunner(nomiRoot string, target Target, v Variant) (string, error) {
 		args = append(args, "-buildmode=c-shared")
 	}
 	env := append(os.Environ(), "GOOS="+target.GOOS, "GOARCH="+target.GOARCH, "CGO_ENABLED=0", "GOWORK=off")
-	if err := GoBuildInto(gotoolchain.FindForBuild, dir, bin, nomiRoot, env, append(args, "-o"), v.pkg(), nil); err != nil {
+	if err := GoBuildInto(dir, bin, nomiRoot, env, append(args, "-o"), v.pkg(), nil); err != nil {
 		return "", err
 	}
 	if target.NeedsWasmExec() {
-		if err := CopyGorootWasmExec(gotoolchain.FindForBuild, dir, nomiRoot, env); err != nil {
+		if err := CopyGorootWasmExec(dir, nomiRoot, env); err != nil {
 			return "", err
 		}
 	}
@@ -266,7 +260,7 @@ func fileExists(path string) bool {
 // CopyGorootWasmExec copies wasm_exec.js into dir out of the GOROOT of the
 // toolchain `go` resolves to in workDir under env, which is the one that
 // just built the runner (a go.mod toolchain line selects it there too).
-func CopyGorootWasmExec(findGo func() (string, error), dir, workDir string, env []string) error {
+func CopyGorootWasmExec(dir, workDir string, env []string) error {
 	goBin, err := findGo()
 	if err != nil {
 		return err
@@ -366,7 +360,7 @@ func (e *GoBuildFailure) Unwrap() error { return e.Err }
 // where a warm lookup would take it. A failure is a *GoBuildFailure whose
 // error is failed's wording of the command's error and output, or, with
 // failed nil, the runner build's own.
-func GoBuildInto(findGo func() (string, error), dir, bin, workDir string, env, args []string, pkg string,
+func GoBuildInto(dir, bin, workDir string, env, args []string, pkg string,
 	failed func(err error, out []byte) error) error {
 	goBin, err := findGo()
 	if err != nil {
