@@ -1023,7 +1023,7 @@ T
 C json
 E 0
 N 22
-H b8207c440e992f4890b593445bef4351fc26817e54d42728beb740ff2c51077a
+H 36b8c8289cf3164610fda0f21e4f2e0f76af77793a1665a75b7ad375fceeacaf
 T ok <root>/std/json.nomi :: Json //! test lines 39-51
 T ok <root>/std/json.nomi :: JsonObject //! test lines 67-71
 T ok <root>/std/json.nomi :: impl / decode //! test lines 99-105
@@ -1031,21 +1031,21 @@ T ok <root>/std/json.nomi :: impl / encode //! test lines 114-117
 T ok <root>/std/json.nomi :: impl / to_dynamic //! test lines 123-124
 T ok <root>/std/json.nomi :: impl / decode_as //! test lines 132-143
 T ok <root>/std/json.nomi :: impl / encode_as //! test lines 161-167
-T ok <root>/std/json.nomi :: ToJson //! test lines 396-397
-T ok <root>/std/json.nomi :: FromJson //! test lines 418-425
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 491-492
-T ok <root>/std/json.nomi :: impl / to_json //! test lines 633-637
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 651-661
-T ok <root>/std/json.nomi :: impl / to_json //! test lines 747-750
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 760-767
-T ok <root>/std/json.nomi :: impl / to_json //! test line 786
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 795-800
-T ok <root>/std/json.nomi :: impl / to_json //! test lines 818-819
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 828-833
-T ok <root>/std/json.nomi :: impl / to_json //! test line 851
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 860-865
-T ok <root>/std/json.nomi :: impl / to_json //! test line 883
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 894-906
+T ok <root>/std/json.nomi :: ToJson //! test lines 434-435
+T ok <root>/std/json.nomi :: FromJson //! test lines 459-466
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 532-533
+T ok <root>/std/json.nomi :: impl / to_json //! test lines 674-678
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 692-702
+T ok <root>/std/json.nomi :: impl / to_json //! test lines 770-773
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 783-790
+T ok <root>/std/json.nomi :: impl / to_json //! test line 809
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 818-823
+T ok <root>/std/json.nomi :: impl / to_json //! test lines 841-842
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 851-856
+T ok <root>/std/json.nomi :: impl / to_json //! test line 874
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 883-888
+T ok <root>/std/json.nomi :: impl / to_json //! test line 906
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 917-929
 T test result: ok. 22 passed, 0 failed
 T
 C jwt
