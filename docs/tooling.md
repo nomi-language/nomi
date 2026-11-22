@@ -1271,7 +1271,10 @@ There is no Nomi-specific registry, and none is planned.
 the proxy that the project needs, with its path, its selected version,
 the `h1:` hash of its zip (the hash the checksum database serves), and
 `direct` when the project's `nomi.toml` names it. Lines are sorted by
-path. A `dir` module has no line. The project commits it.
+path. A module loaded from a directory, by the project's `dir` entry or
+by one of a module so loaded, has no line, so a project whose
+dependencies are all directories gets no `nomi.lock`, and one already
+there is written with no lines. The project commits it.
 
 ```text
 # nomi.lock locks the version of each module this project needs and the
