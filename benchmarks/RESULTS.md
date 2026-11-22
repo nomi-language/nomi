@@ -92,3 +92,40 @@ loop's own cost now 47 ns where it was 106 ns): `Map.get` on 100 entries
 (105 ns), a tuple returned and taken apart 45 ns (118 ns), a struct
 update 74 ns (171 ns), a tuple `case` 85 ns against nested `case`s 58 ns,
 and `Iter.map([i, i], f) |> Iter.to_list` 523 ns (932 ns).
+
+### The string_case residual (bisected 2026-11-22)
+
+The reverse-complement slowdown above was constant hoisting at every
+function entry (dcbb34d77, merged in 48d37cd41). 6cc821ef7 limits hoisting
+to functions with a self tail call, and reverse-complement is back to
+2.79 s. A residual stayed on `benchmarks/probes/string_case.nomi`
+(`A 10000000`): 94.8 ns a character on 6561310c1 against 108.6 ns on
+6cc821ef7, with the same bytecode for the callback (block order aside),
+the same 2 allocations and 33 B a character, and no `NOMI_NO_*` switch
+closing it.
+
+A time bisect of next's first-parent line from 6561310c1 to c28c8e4c7
+measured each build against the 6561310c1 binary, alternating, at the
+minimum of 7 runs, with 6cc821ef7's VM diff applied to each build that had
+the hoisting and not the fix. The reference held at 89 to 93 ns.
+
+| build | ratio to 6561310c1 |
+|---|---|
+| a575fc6f1 (before the hoisting merge) | 1.003 |
+| 48d37cd41 with the fix applied | 1.063 |
+| 6cc821ef7 | 1.054 |
+| dad3d1e9e with the fix applied | 1.096 |
+| 7136827ff | 1.091 |
+| 14f9b35d9 | 1.098 |
+| 06e6cf3e9 | 1.205 |
+| c28c8e4c7 (next) | 1.121 |
+
+About 5% arrived with the hoisting merge's other VM changes. The rest
+is within build-to-build noise of about ±5%, most likely code layout
+(unverified): dad3d1e9e is an ancestor of 6cc821ef7 and measures 4 points
+slower, and single builds between them range from 1.05 to 1.20. The
+1.08 threshold the bisect used sits inside that noise, so the commit it
+named (7136827ff, an irbuild-only change) is not a cause. A ratio of 1.05
+to 1.15 on this probe is not a regression signal; a step needs to clear
+about 1.15 against the same reference, or to be measured by instruction
+counts rather than wall time.
