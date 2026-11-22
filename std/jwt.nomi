@@ -298,6 +298,10 @@ pub fn sign(claims: Map<String, Json>, key: SigningKey) -> String
                 hash.hmac_sha256(secret, String.to_bytes(input))
 
             .Key(private) ->
+                // sign_with fails only for a scheme of another kind than the
+                // key's. A key signer is made only by `keyed`, whose
+                // kind_check holds the key's kind to `kind(algorithm)`, and
+                // `scheme(algorithm)` is a scheme of that kind.
                 signatures.sign_with(private, scheme(key.algorithm), String.to_bytes(input))!
         end
 
