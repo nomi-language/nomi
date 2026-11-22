@@ -419,7 +419,9 @@ func (bl *irScalarBuilder) boxedEnumDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 // A value widened into an `embeds` variant keeps the embedded value's runtime
 // type, so an enum whose derived Debug delegates to its embedded values names
 // their impls too; a written enum Debug has no such delegation and declines.
-// It answers false for any leaf outside that domain or with no nominal leaf.
+// A declared type whose Debug is its shape names no body, and its fields'
+// and payloads' bodies are named (byShape). It answers false for any leaf
+// outside that domain or with no nominal leaf.
 // at is the `dbg`, `Debug.inspect` or `io.debug` the renderer serves, nil
 // for an interface's implementor (noteDebugImpl).
 func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Type) ([]ir.DebugImpl, bool) {
@@ -487,6 +489,63 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 	// is known (partCheckerType), which a std instance it names is
 	// entered with.
 	var walk func(k kind, kt analysis.Type) bool
+	// byShape says k, a declared type that is not opaque and for which
+	// neither the record nor its kind names a Debug body, has a Debug that
+	// is its shape: the checker's record of `Debug.inspect` at it answers
+	// structurally (a type declared in a body, analysis's noImplUse). rt
+	// renders it as the literal that builds it (rt.DebugText), so only its
+	// parts are walked (parts). shaped holds the types walked so, which a
+	// recursive type reaches again.
+	byShape := func(k kind, kt analysis.Type) bool {
+		if k.tag != tagNamed || k.def == nil || k.def.preludeOf != nil || k.def.decl == nil || opaqueType(kt) || declOpaque(k.def.decl) {
+			return false
+		}
+		// With no checker type there is no record to ask, and only a type
+		// declared in a body has no body.
+		return kt != nil && bl.recordedDebugBody(k, kt).structural || kt == nil && bl.g.declaredInABody(k.def)
+	}
+	shaped := map[kind]bool{}
+	parts := func(k kind, kt analysis.Type) bool {
+		if shaped[k] {
+			return true
+		}
+		shaped[k] = true
+		d := k.def
+		if d.isDistinct {
+			// kindInvalid: marker — a zero-sized marker renders as its name.
+			if d.inner == kindInvalid {
+				return true
+			}
+			var inner analysis.Type
+			if dt, ok := analysis.ResolveTypeVar(kt).(*analysis.DistinctType); ok {
+				inner = analysis.DistinctInner(dt)
+			}
+			return walk(d.inner, inner)
+		}
+		for _, f := range d.fields {
+			if !walk(f.k, declaredPartType(kt, "", f.nomi)) {
+				return false
+			}
+		}
+		for _, v := range d.variants {
+			if v.embeds != nil {
+				if !walk(named(v.embeds), embeddedVariantType(kt, v.nomi)) {
+					return false
+				}
+				continue
+			}
+			for _, p := range v.payloads {
+				pt := variantPayloadType(kt, v.nomi)
+				if p.nomi != "" {
+					pt = declaredPartType(kt, v.nomi, p.nomi)
+				}
+				if !walk(p.k, pt) {
+					return false
+				}
+			}
+		}
+		return true
+	}
 	// attempt walks k and keeps what it registered only if the walk
 	// succeeds, for a source an Iter position may or may not hold.
 	attempt := func(k kind) {
@@ -626,7 +685,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 			if b.sym == nil {
 				// std's own markers (`ChannelClosed`) have no impl here and
 				// render as their name, structurally.
-				return irStdMarkerKind(k)
+				return irStdMarkerKind(k) || byShape(k, kt) && parts(k, kt)
 			}
 			pick(k, kt, b)
 			return true
@@ -634,7 +693,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 		if !machine && irNominalElemKind(k) {
 			synth, ok := register(k, kt)
 			if !ok {
-				return false
+				return byShape(k, kt) && parts(k, kt)
 			}
 			for _, v := range k.def.variants {
 				if v.kind != "embedded" {

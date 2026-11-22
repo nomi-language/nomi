@@ -287,9 +287,11 @@ func shapeUse(iface string, t Type) (use *OperatorUse, decided bool) {
 // Hashable, which it meets by its structural equality (spec §5 *Equality
 // bounds*, *Hashing and keys*), for Debug, and for Struct, the marker
 // every struct meets. Nil for any other interface: nothing answers. Every
-// declared type has a Debug block, a type declared inside a body the one
-// its block holds (implBlockFor, blockImplOf), so Debug is answered here
-// only for a type whose declaring file the program does not hold.
+// module-level type and every opaque type declared in a body has a Debug
+// block (the one its block holds: implBlockFor, blockImplOf), so Debug is
+// answered here for any other type declared in a body, which renders by
+// its shape, and for a type whose declaring file the program does not
+// hold.
 func noImplUse(iface string, t Type) *OperatorUse {
 	switch iface {
 	case "Equatable", "Hashable", "Debug":

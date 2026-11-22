@@ -11,8 +11,8 @@ import (
 // of impl functions to the checker's ranking of impl blocks
 // (analysis.BestImplPrecedence), over blocks the front end wrote: a
 // written `impl Debug`, a `derive Debug`, the universal Debug of a
-// module-level type, and the universal Debug of a type declared in a body
-// (FileAnalysis.BlockDebug), which registerBlockLocalDebug registers. The
+// module-level type, and the universal Debug of an opaque type declared in a
+// body (FileAnalysis.BlockDebug), which registerBlockLocalDebug registers. The
 // block-local one ranks as a module-level universal Debug does, below a
 // written and a derived block.
 func TestWrittenImplMembers_RanksBlocksAsTheChecker(t *testing.T) {
@@ -39,7 +39,7 @@ struct Universal
 end
 
 fn main()
-    struct Local
+    opaque struct Local
         n: Int
     end
 
