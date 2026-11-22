@@ -147,7 +147,7 @@ func (bl *irScalarBuilder) genericNestedFunc(fd *ast.FuncDef) bool {
 		// The instance's name, which no program can spell, so it shadows
 		// nothing. Numbered, because two instances of a generic struct
 		// render alike (`Box`).
-		gn.names[kindsKey(inst.args)] = madeName{fmt.Sprintf("%s<%s>#%d", fd.Name, kindsNomi(inst.args), i), bl.g.madeLocal()}
+		gn.names[bl.g.nestedInstKey(fd, inst)] = madeName{fmt.Sprintf("%s<%s>#%d", fd.Name, kindsNomi(inst.args), i), bl.g.madeLocal()}
 	}
 	// Registered before the instances are built, so a body's call to
 	// itself resolves to the instance being built.
@@ -157,7 +157,7 @@ func (bl *irScalarBuilder) genericNestedFunc(fd *ast.FuncDef) bool {
 	bl.genericNested[fd] = gn
 	for _, inst := range insts {
 		bl.g.pushNestedFrame(fd, inst)
-		ok := bl.nestedInstance(fd, gn.names[kindsKey(inst.args)])
+		ok := bl.nestedInstance(fd, gn.names[bl.g.nestedInstKey(fd, inst)])
 		bl.g.popSubst()
 		if !ok {
 			return false
@@ -167,7 +167,7 @@ func (bl *irScalarBuilder) genericNestedFunc(fd *ast.FuncDef) bool {
 }
 
 // irGenericNested is a generic nested fn and the local name each of its
-// instances is bound under, by kindsKey of its type arguments.
+// instances is bound under, by nestedInstKey.
 type irGenericNested struct {
 	fd    *ast.FuncDef
 	names map[string]madeName
@@ -181,6 +181,20 @@ func kindsKey(args []kind) string {
 		b.WriteByte(0)
 	}
 	return b.String()
+}
+
+// nestedInstKey is the identity of fd's instance inst: its arguments'
+// kinds (kindsKey), and where they hold the subtypes the instance reads
+// (subtypeinst.go).
+func (g *gen) nestedInstKey(fd *ast.FuncDef, inst nestedInst) string {
+	names := make([]string, len(fd.TypeParams))
+	for i, tp := range fd.TypeParams {
+		names[i] = tp.Name
+	}
+	reads := subtypeReads(names, inst.checked, func() map[string][]*analysis.InterfaceType {
+		return analysis.DeclTypeParamBounds(g.srcFA(), fd, nil)
+	})
+	return kindsKey(inst.args) + subtypeReadsKey(reads)
 }
 
 // nestedInst is one tuple of type arguments a generic nested fn is called
@@ -215,7 +229,7 @@ func (g *gen) nestedInstanceSet(fd *ast.FuncDef, visiting map[*ast.FuncDef]bool)
 	seen := map[string]bool{}
 	add := func(sym *analysis.Symbol) {
 		inst, ok := g.nestedInstanceArgs(fd, analysis.CallTypeArgs(sym))
-		if key := kindsKey(inst.args); ok && !seen[key] {
+		if key := g.nestedInstKey(fd, inst); ok && !seen[key] {
 			seen[key] = true
 			out = append(out, inst)
 		}
@@ -386,20 +400,18 @@ func (bl *irScalarBuilder) genericNestedRef(id *ast.Ident) (inst *ast.Ident, ok,
 		return nil, false, false
 	}
 	fd := gn.fd
-	var args []kind
+	var at nestedInst
 	solved := false
 	if bl.g.fa != nil {
 		pos := analysis.Pos{Line: id.Line, Col: id.Col}
 		if sym := bl.g.srcFA().References[pos]; sym != nil {
 			if sym.CallType != nil {
-				var inst nestedInst
-				inst, solved = bl.g.nestedInstanceArgs(fd, analysis.CallTypeArgs(sym))
-				args = inst.args
+				at, solved = bl.g.nestedInstanceArgs(fd, analysis.CallTypeArgs(sym))
 			} else if bl.g.nestedGenericCalls(fd) != nil && bl.g.nestedWithin[pos] == fd {
 				// A call in fd's own body, which the checker does not
 				// instantiate: at fd's own parameters, the instance being
 				// built, whose frame is the innermost.
-				args, solved = bl.g.nestedOwnArgs(fd)
+				at, solved = bl.g.nestedOwnArgs(fd)
 			}
 		}
 	}
@@ -407,9 +419,9 @@ func (bl *irScalarBuilder) genericNestedRef(id *ast.Ident) (inst *ast.Ident, ok,
 		bl.g.dc.note("a generic nested fn whose type arguments are unsolved here: " + id.Name)
 		return nil, false, true
 	}
-	local, built := gn.names[kindsKey(args)]
+	local, built := gn.names[bl.g.nestedInstKey(fd, at)]
 	if !built || !bl.reaches(local.key) {
-		bl.g.dc.note("a generic nested fn at a type its declaration did not build: " + fd.Name + "<" + kindsNomi(args) + ">")
+		bl.g.dc.note("a generic nested fn at a type its declaration did not build: " + fd.Name + "<" + kindsNomi(at.args) + ">")
 		return nil, false, true
 	}
 	return bl.g.madeRead(local.name, local.key, id.Line, id.Col), true, true
@@ -417,16 +429,17 @@ func (bl *irScalarBuilder) genericNestedRef(id *ast.Ident) (inst *ast.Ident, ok,
 
 // nestedOwnArgs is fd's own type parameters in the frame of the instance of
 // fd being built.
-func (g *gen) nestedOwnArgs(fd *ast.FuncDef) ([]kind, bool) {
-	args := make([]kind, len(fd.TypeParams))
+func (g *gen) nestedOwnArgs(fd *ast.FuncDef) (nestedInst, bool) {
+	inst := nestedInst{args: make([]kind, len(fd.TypeParams)), checked: make([]analysis.Type, len(fd.TypeParams))}
 	for i, tp := range fd.TypeParams {
 		k, bound := g.genericSubstKind(tp.Name)
 		if !bound {
-			return nil, false
+			return nestedInst{}, false
 		}
-		args[i] = k
+		inst.args[i] = k
+		inst.checked[i], _ = g.genericSubstType(tp.Name)
 	}
-	return args, true
+	return inst, true
 }
 
 // reaches reports whether name is bound in this builder or one enclosing it.

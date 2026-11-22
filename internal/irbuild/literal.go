@@ -542,7 +542,14 @@ func (g *gen) genericLiteralImpl(t *ast.TaggedString, fd *ast.FuncDef, label str
 	if !ok {
 		return literalTarget{}, false
 	}
-	inst, why := g.stdInsts.instantiate(f, tps, args, g)
+	var types []analysis.Type
+	if byName := g.stdInsts.stdRecvTypes(f, ib, ty); byName != nil {
+		types = make([]analysis.Type, len(tps))
+		for i, n := range tps {
+			types[i] = byName[n]
+		}
+	}
+	inst, why := g.stdInsts.instantiateTyped(f, tps, args, types, g)
 	if inst == nil {
 		if why != "" {
 			g.dc.note("a generic typed literal's handler: " + why)

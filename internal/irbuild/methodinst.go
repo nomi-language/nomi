@@ -185,7 +185,11 @@ func (g *gen) methodInstance(d *implDef, method string, w withheldMember, own []
 		}
 		args = append(args, own[i].key())
 	}
-	key := fmt.Sprintf("%p\x00%s\x00%s", d, method, strings.Join(args, "\x00"))
+	names := w.typeParamNames()
+	reads := subtypeReads(names, ownTypes, func() map[string][]*analysis.InterfaceType {
+		return analysis.DeclTypeParamBounds(g.srcFA(), w.decl, d.decl)
+	})
+	key := fmt.Sprintf("%p\x00%s\x00%s", d, method, strings.Join(args, "\x00")) + subtypeReadsKey(reads)
 	if mi := g.methodInsts[key]; mi != nil {
 		return mi.it
 	}
@@ -243,6 +247,11 @@ func (g *gen) methodInstance(d *implDef, method string, w withheldMember, own []
 		if it.result != kindUnit && !irCallableValueKind(it.result) {
 			return nil
 		}
+	}
+	if reads != nil {
+		// An instance that reads a subtype is named apart from the one at
+		// its base (subtypeinst.go).
+		it.instKey += "!" + strings.Join(reads, ",")
 	}
 	if g.methodInsts == nil {
 		g.methodInsts = map[string]*methodInst{}

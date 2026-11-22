@@ -74,6 +74,9 @@ type stdInst struct {
 	args []kind
 	// types is the checker's type of each of args, or nil (substFrame).
 	types []analysis.Type
+	// reads is where each of args holds the subtypes the instance reads,
+	// or nil when it reads none (subtypeinst.go).
+	reads []string
 	// gen builds this instance's body; the signature below was resolved
 	// through it, so the two cannot disagree about an annotation.
 	gen  *gen
@@ -222,7 +225,8 @@ func (s *stdInstances) defaultAccessor(f *stdFunc, tps []string, args []kind, ty
 // instantiateAt is instantiate for f's body (slot -1) or defaultAccessor
 // for its parameter slot's default.
 func (s *stdInstances) instantiateAt(f *stdFunc, tps []string, args []kind, types []analysis.Type, slot int, caller *gen) (*stdInst, string) {
-	key := openInstKey(s.dc, stdInstKey(f.decl, args), types)
+	reads := subtypeReads(tps, types, func() map[string][]*analysis.InterfaceType { return s.stdParamBounds(f) })
+	key := openInstKey(s.dc, stdInstKey(f.decl, args), types) + subtypeReadsKey(reads)
 	if slot >= 0 {
 		key += "\x00default " + strconv.Itoa(slot)
 	}
@@ -239,12 +243,35 @@ func (s *stdInstances) instantiateAt(f *stdFunc, tps []string, args []kind, type
 		return nil, why
 	}
 	if s.attempting {
-		return s.queue(f, tps, args, types, slot, key)
+		return s.queue(f, tps, args, types, reads, slot, key)
 	}
-	return s.attemptClosure(f, tps, args, types, slot, key)
+	return s.attemptClosure(f, tps, args, types, reads, slot, key)
 }
 
-func (s *stdInstances) attemptClosure(f *stdFunc, tps []string, args []kind, types []analysis.Type, slot int, key string) (*stdInst, string) {
+// stdParamBounds is the bounds of f's type parameters, by name: an
+// interface default's `self` is bounded by its interface, and any other
+// function's are as the checker typed it in its module
+// (analysis.DeclTypeParamBounds).
+func (s *stdInstances) stdParamBounds(f *stdFunc) map[string][]*analysis.InterfaceType {
+	v := s.std.views[f.module]
+	if v == nil || v.fa == nil {
+		return nil
+	}
+	if f.ifaceDefault != nil {
+		sym := v.fa.ModuleScope.LookupLocal(f.iface.Name)
+		if sym == nil {
+			return nil
+		}
+		it, ok := sym.Type.(*analysis.InterfaceType)
+		if !ok {
+			return nil
+		}
+		return map[string][]*analysis.InterfaceType{stdIfaceDefaultSelfParam: {it}}
+	}
+	return analysis.DeclTypeParamBounds(v.fa, f.decl, stdImplBlockOf(v.nodes, f.decl))
+}
+
+func (s *stdInstances) attemptClosure(f *stdFunc, tps []string, args []kind, types []analysis.Type, reads []string, slot int, key string) (*stdInst, string) {
 	s.attempting = true
 	// The closure is built in the middle of the caller's own attempt, whose
 	// decline record is set aside and restored, and neither the decline
@@ -259,7 +286,7 @@ func (s *stdInstances) attemptClosure(f *stdFunc, tps []string, args []kind, typ
 		s.pendingOrder = nil
 		s.building = nil
 	}()
-	top, why := s.queue(f, tps, args, types, slot, key)
+	top, why := s.queue(f, tps, args, types, reads, slot, key)
 	if top == nil {
 		s.failed[key] = why
 		return nil, why
@@ -282,7 +309,7 @@ func (s *stdInstances) attemptClosure(f *stdFunc, tps []string, args []kind, typ
 // queue resolves one instance's signature and adds it to the closure. The
 // signature is resolved here rather than when the body is built, because a
 // recursive caller of a pending instance needs its parameter kinds first.
-func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, types []analysis.Type, slot int, key string) (*stdInst, string) {
+func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, types []analysis.Type, reads []string, slot int, key string) (*stdInst, string) {
 	depth := 1
 	if s.building != nil {
 		depth = s.building.depth + 1
@@ -324,7 +351,7 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, types []anal
 		// A default's every `self` is the receiver it is instantiated at.
 		return nil, "a stdlib interface default whose interface its module does not declare: " + f.key
 	}
-	inst := &stdInst{f: f, fd: f.decl, tps: tps, args: args, types: types, gen: g, depth: depth, slot: slot}
+	inst := &stdInst{f: f, fd: f.decl, tps: tps, args: args, types: types, reads: reads, gen: g, depth: depth, slot: slot}
 	g.stdInstCur = inst
 	view := *f
 	view.canon = nil
@@ -364,7 +391,7 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, types []anal
 	}
 	view.body = true
 	view.pkg = v.pkg
-	g.stdInstName = f.key + "<" + kindsNomi(args) + ">"
+	g.stdInstName = f.key + "<" + instArgsNomi(args, types, reads) + ">"
 	inst.view = &view
 	inst.impl = g.stdInstImplFunc(inst)
 	if slot >= 0 {
@@ -439,7 +466,7 @@ func (s *stdInstances) build(inst *stdInst) string {
 	if why == "" {
 		why = "no reason recorded"
 	}
-	return "stdlib instance " + inst.f.key + "<" + kindsNomi(inst.args) + ">: " + why
+	return "stdlib instance " + g.stdInstName + ": " + why
 }
 
 // --- templates ---------------------------------------------------------------

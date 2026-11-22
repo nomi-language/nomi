@@ -1275,7 +1275,13 @@
 // names its lowering holds while it runs, `holdDeclKeys`) and a
 // process-wide std interface (`stdIfaceDefs`) by its spec's module and
 // name, so a bundle's reader and writer name `impl CheckedLiteral<Display,
-// Url> for Url`'s functions alike. An impl function adds its block's
+// Url> for Url`'s functions alike. An instance that reads a subtype, one
+// whose type parameter is bounded by an interface that makes a value of its
+// type and stands for a type that holds a subtype, is an instance of its own,
+// and after each such argument its name adds `!` and where the argument
+// holds its subtypes, each by its declaring file and name
+// (`std/json.Json.decode_as<2!std/int.NonNegativeInt>`; subtypeinst.go); every other
+// instance at a subtype is its base's. An impl function adds its block's
 // receiver and substitution, a default accessor its slot (after the type
 // arguments, for a generic std function's); an interface method a program
 // interns for a std interface (`stdIfaceMethodToken`) is the program's.
