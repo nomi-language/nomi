@@ -9,10 +9,11 @@ import (
 
 // A `dbg` renders its operand as `Debug.inspect` does, and the checker
 // records it as that use (FileAnalysis.Operators), by the rule a written
-// `Debug.inspect(e)` is answered by: an impl at a scalar's and a struct's
-// type, by shape at a tuple's, by dispatch at an interface value's, per
-// instance at a type parameter's, and for a pipe stage's bare `dbg` at
-// the type of the value piped in. A `dbg` had no record of its own.
+// `Debug.inspect(e)` is answered by: an impl at a scalar's type and at a
+// struct's with a derived Debug, by shape at a tuple's and at a struct's
+// with no Debug block, by dispatch at an interface value's, per instance
+// at a type parameter's, and for a pipe stage's bare `dbg` at the type of
+// the value piped in.
 func TestOperatorUses_ADbgIsTheDebugUseAtItsOperand(t *testing.T) {
 	fa, errs := checkEntry(t, `struct P
     x: Int
@@ -41,6 +42,16 @@ fn main()
     _ = show(3)
     _ = P{x: 3} |> dbg
 end
+
+derive Debug for P
+
+struct Q
+    y: Int
+end
+
+fn bare()
+    dbg Q{y: 1}
+end
 `)
 	if len(errs) > 0 {
 		t.Fatalf("the checker rejects this source: %v", errs)
@@ -52,6 +63,7 @@ end
 		23: analysis.OperatorStructural,
 		24: analysis.OperatorDispatched,
 		26: analysis.OperatorByImpl,
+		36: analysis.OperatorStructural,
 	}
 	got := map[int]*analysis.OperatorUse{}
 	for n, use := range fa.Operators {

@@ -645,7 +645,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 		if k.tag == tagNamed && k.def != nil && k.def.preludeOf != nil && irRetainedEnumKind(k.def) {
 			for _, v := range k.def.variants {
 				for _, pl := range v.payloads {
-					if !walk(pl.k, preludePayloadType(kt, k, pl.k)) {
+					if !walk(pl.k, variantPayloadType(kt, v.nomi)) {
 						return false
 					}
 				}

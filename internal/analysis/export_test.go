@@ -270,3 +270,19 @@ func SubtypeReaderBreachesForTest(fa *FileAnalysis) map[string]SubtypeBreach {
 	}
 	return out
 }
+
+// PatternSiteForTest is a name a pattern binds and where (patternSite).
+type PatternSiteForTest struct {
+	Name string
+	Pos  Pos
+}
+
+// PatternSitesForTest is every name pattern binds, in source order
+// (patternSites).
+func PatternSitesForTest(pattern ast.Node) []PatternSiteForTest {
+	var out []PatternSiteForTest
+	for _, s := range patternSites(pattern) {
+		out = append(out, PatternSiteForTest{Name: s.name, Pos: s.pos})
+	}
+	return out
+}

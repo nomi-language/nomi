@@ -472,6 +472,10 @@
 // rendered). A rendering's Debug bodies are the list the builder attached
 // to it, and an assertion's row reaches the hand-written Debug bodies of
 // the declared types its values are or hold, as a Display rendering does.
+// On a machine Extend extended (the REPL's) a rendering also reaches the
+// hand-written Debug body the machine holds for a type its list names no
+// body for, which a later input wrote (debugImplHook); the walk does not
+// list it.
 // It queues a table's bodies, a method's impls included, in
 // the order of their type names, so the chain it reports for a function
 // is the same on every walk (TestReach_TheWalkIsTheSameEveryTime). A

@@ -54,8 +54,12 @@ type Machine struct {
 	// name a value carries, which an erased Display rendering selects by.
 	displays map[string]*ir.Symbol
 	// rowDebugs is every module's hand-written `impl Debug` bodies by the
-	// declared type name, which assertion rows render through (rowText).
+	// declared type name, which assertion rows render through (rowText),
+	// and on an extended machine a Debug rendering too (debugImplHook).
 	rowDebugs map[string]*ir.Symbol
+	// extended says Extend linked a later lowering into this machine, as
+	// the REPL does for each input.
+	extended bool
 	// equates and hashes are every module's hand-written `impl Equatable`
 	// and `impl Hashable` bodies by declared type name, which the key
 	// kernels answer through (keys.go).

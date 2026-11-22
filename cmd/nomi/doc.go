@@ -104,14 +104,20 @@
 // import, or the PositiveDuration a range gives `Duration.seconds(2)`),
 // each std type is spelled through its module instead, which the files that
 // keep and read the value import under an alias (replStdSpelling).
-// The front end synthesizes a Debug impl for every type in its file, so a
-// later input's Debug impl, written or derived, is a second one in the
-// program; the checker's records rank them as the coherence check does: a
-// synthesized universal Debug (ast.FuncDef.AutoSynth) yields to a derived
-// or written one (analysis.ImplPrecedence), so a call at the type, in an
-// earlier input's generic body or std's, reaches the later impl, and once
-// the input ran its functions are redirected as a redefined impl's are. An impl in a third
-// file (neither the type's nor the caller's) is found for a std generic
+// A type with no Debug block renders by its shape, so code an earlier
+// input compiled for it calls no Debug body. A later input's written
+// `impl Debug` for the type still reaches that code: the live machine,
+// which Extend has extended, renders a value no body of a rendering owns
+// through the hand-written Debug impl it holds for the value's type
+// (vm.Machine's debugImplHook, over the table an assertion's rows read),
+// and a later derive or impl that replaces the written one is reached
+// through the redirect. A derived Debug renders as the shape does. A
+// machine no later lowering extended, as every machine outside a session
+// is, renders as the builder said. The front end synthesizes a name-only
+// Debug only for an opaque or host type, which a later input's written or
+// derived one outranks (analysis.ImplPrecedence), and once the input ran
+// its functions are redirected as a redefined impl's are. An impl in a
+// third file (neither the type's nor the caller's) is found for a std generic
 // instance by the type's declaration (irbuild's implForDecl), as
 // `Json.encode_as(r)` needs for a later input's `derive ToJson for R`.
 //

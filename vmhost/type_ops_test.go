@@ -204,6 +204,11 @@ var toTypes = []toType{
 	{name: "result err enum", decls: toPoint + "\n\n" + toColor, typ: "Result<Point, Color>", expr: "Err(Color.Red)", want: "Err(Red)"},
 	{name: "result unit marker", typ: "Result<Unit, ChannelClosed>", expr: "Err(ChannelClosed)", want: "Err(ChannelClosed)",
 		imports: []string{"std::channels.ChannelClosed"}},
+	// A prelude enum with a payload that is no type argument (`Failed
+	// Failure`), whose type has no Debug block, beside one that renders
+	// through a declared type's Debug.
+	{name: "outcome struct", decls: toPoint, imports: []string{"std::tasks.Outcome"}, typ: "Outcome<Point>",
+		expr: "Outcome.Completed(Point{x: 1, y: 2})", want: "Completed(Point{x: 1, y: 2})"},
 	{name: "list int", typ: "List<Int>", expr: "[1, 2]", want: "[1, 2]", shown: "[1, 2]", core: true},
 	{name: "list maybe", typ: "List<Maybe<Int>>", expr: "[Some(1), None]", want: "[Some(1), None]", shown: "[Some(1), None]"},
 	{name: "list fn", inspect: "[<function>, <function>]", decls: toInc, typ: "List<(Int) -> Int>", expr: "[inc, inc]", obs: "Debug.inspect(Iter.map($v, fn f -> f(1)) |> Iter.to_list())", want: "[2, 2]", noEq: true},
