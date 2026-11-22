@@ -38,9 +38,9 @@ type Requirement struct {
 	// with only a dir.
 	Module, Version string
 	// Dir is the dependency's directory as the entry writes it, or "". It
-	// stands for the dependency when this module is the one being built,
-	// and is not read when this module is a dependency, as Go reads a
-	// replace only in the main module.
+	// stands for the dependency when this module is the one being built or
+	// is itself loaded from a directory, and is not read when this module
+	// was downloaded, since it names its author's disk.
 	Dir string
 }
 

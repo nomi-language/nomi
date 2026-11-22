@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -30,7 +31,9 @@ type Dep struct {
 	// Dir is the module's root directory: the local directory, or the
 	// extracted copy in the module cache. Empty when the module is Missing.
 	Dir string
-	// Local is set for a module the project's nomi.toml names with a dir.
+	// Local is set for a module loaded from a directory: one a dir entry
+	// of the project names, or a dir entry of another module loaded from a
+	// directory (localModules).
 	Local bool
 	// Nomi is set when Dir holds a nomi.toml.
 	Nomi bool
@@ -99,9 +102,9 @@ func (g *Graph) At(dir string) (Dep, bool) {
 type Materialize func(m module.Version) (string, error)
 
 // MainModuleEnv names the environment variable `nomi tool` sets to the
-// project's directory, the main module a tool runs in. A module's dir
-// entries apply only when it is the main module, and a dependency's tool
-// runs in the project's build, so the nomi.toml at the tool's own root,
+// project's directory, the main module a tool runs in. A downloaded
+// module's dir entries are not read, and a dependency's tool runs in the
+// project's build, so the nomi.toml at the tool's own root,
 // whose dir entries name sibling directories of its checkout that a
 // module cache copy does not hold, is not read as the main module's: the
 // tool's graph is the project's (MainModule). It is an environment
@@ -181,11 +184,116 @@ func walk(root string, materialize Materialize, locked bool) (*Graph, error) {
 	}
 }
 
-// local is a module the project's nomi.toml names with a dir.
+// local is a module loaded from a directory: one a dir entry of the main
+// module names, or a dir entry of another module loaded from a directory.
 type local struct {
 	dir  string
 	file *ModuleFile
 	req  Requirement
+	// requires is file's [dependencies] as the walk reads them, and dirs
+	// the module each of its dir entries is, by the entry's name. An entry
+	// dirs lacks is read by its module path and version.
+	requires []Requirement
+	dirs     map[string]*local
+}
+
+// localModules reads the modules loaded from directories: those the main
+// module's dir entries name, then those the dir entries of each module so
+// loaded name, each relative to the directory of the nomi.toml that writes
+// it, since that directory is on disk. It answers the main module's, by
+// entry name, and the module each module path stands for.
+//
+// The main module's entry for a module path wins: a dependency's dir entry
+// for a path the main module names, by a dir or a version, is read by its
+// path. Otherwise the first directory reached for a path stands for it. A
+// directory reached again is the module read before, so a cycle of
+// directories ends, and a dir entry for the main module's own directory is
+// not read. A downloaded module's dir entries are never read: its
+// directory is a module cache copy, and they name its author's disk.
+func localModules(root string, mf *ModuleFile) (top, byPath map[string]*local, err error) {
+	named := map[string]bool{}
+	for _, r := range mf.Requires {
+		if r.Module != "" {
+			named[r.Module] = true
+		}
+	}
+	byDir := map[string]*local{}
+	byPath = map[string]*local{}
+	var queue []*local
+	read := func(owner string, r Requirement) (*local, string, error) {
+		dir := r.LocalDir(owner)
+		key := dir
+		if real, err := filepath.EvalSymlinks(dir); err == nil {
+			key = real
+		}
+		l, ok := byDir[key]
+		if !ok {
+			info, err := os.Stat(dir)
+			switch {
+			case err != nil:
+				return nil, "", fmt.Errorf("%s: [dependencies] %s: directory %s does not exist", filepath.Join(owner, ManifestName), r.Name, r.Dir)
+			case !info.IsDir():
+				return nil, "", fmt.Errorf("%s: [dependencies] %s: %s is not a directory", filepath.Join(owner, ManifestName), r.Name, r.Dir)
+			}
+			file, err := ReadModuleFile(dir)
+			if err != nil {
+				return nil, "", err
+			}
+			l = &local{dir: dir, file: file, req: r, dirs: map[string]*local{}}
+			if file != nil {
+				l.requires = file.Requires
+			}
+			byDir[key] = l
+			queue = append(queue, l)
+		}
+		path := r.Module
+		if path == "" && l.file != nil {
+			path = l.file.Path
+		}
+		return l, path, nil
+	}
+	top = map[string]*local{}
+	for _, r := range mf.Requires {
+		if r.Dir == "" {
+			continue
+		}
+		l, path, err := read(root, r)
+		if err != nil {
+			return nil, nil, err
+		}
+		if path != "" {
+			byPath[path] = l
+		}
+		top[r.Name] = l
+	}
+	for len(queue) > 0 {
+		owner := queue[0]
+		queue = queue[1:]
+		requires := slices.Clone(owner.requires)
+		for i, r := range requires {
+			if r.Dir == "" || named[r.Module] || sameDir(r.LocalDir(owner.dir), root) {
+				continue
+			}
+			l, path, err := read(owner.dir, r)
+			if err != nil {
+				return nil, nil, err
+			}
+			switch bound, ok := byPath[path]; {
+			case named[path]:
+				// An entry with only a dir, whose directory holds a module
+				// path the main module names: it is read by that path.
+				requires[i].Module, requires[i].Dir = path, ""
+				continue
+			case ok:
+				l = bound
+			case path != "":
+				byPath[path] = l
+			}
+			owner.dirs[r.Name] = l
+		}
+		owner.requires = requires
+	}
+	return top, byPath, nil
 }
 
 // explore is one pass of walk: the modules reached from root's
@@ -195,33 +303,9 @@ type local struct {
 func explore(root string, mf *ModuleFile, selected map[string]string, materialize Materialize) (*Graph, map[string]string, error) {
 	g := &Graph{Root: root, Module: mf, Names: map[string]string{}}
 	want := map[string]string{}
-	locals := map[string]*local{}
-	localOf := map[string]*local{}
-	for _, r := range mf.Requires {
-		if r.Dir == "" {
-			continue
-		}
-		dir := r.LocalDir(root)
-		info, err := os.Stat(dir)
-		switch {
-		case err != nil:
-			return nil, nil, fmt.Errorf("%s: [dependencies] %s: directory %s does not exist", filepath.Join(root, ManifestName), r.Name, r.Dir)
-		case !info.IsDir():
-			return nil, nil, fmt.Errorf("%s: [dependencies] %s: %s is not a directory", filepath.Join(root, ManifestName), r.Name, r.Dir)
-		}
-		file, err := ReadModuleFile(dir)
-		if err != nil {
-			return nil, nil, err
-		}
-		l := &local{dir: dir, file: file, req: r}
-		path := r.Module
-		if path == "" && file != nil {
-			path = file.Path
-		}
-		if path != "" {
-			locals[path] = l
-		}
-		localOf[r.Name] = l
+	localOf, locals, err := localModules(root, mf)
+	if err != nil {
+		return nil, nil, err
 	}
 	taken := rootNames(root, mf)
 	unique := func(name string) string {
@@ -253,11 +337,20 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 		l := it.l
 		version := ""
 		if l == nil {
-			if r.Module == "" || r.Version == "" {
-				// A dependency's dir entry is its checkout's, not read.
+			if r.Module == "" {
+				// A downloaded module's entry with only a dir names its
+				// author's disk, and is not read.
 				continue
 			}
 			l = locals[r.Module]
+			if l == nil && r.Version == "" {
+				// An entry with no version, for a path the main module
+				// names, is the main module's: its queue items come first.
+				if i, seen := byID[r.Module]; seen {
+					it.owner[r.Name] = g.Deps[i].Name
+				}
+				continue
+			}
 		}
 		id := ""
 		if l != nil {
@@ -311,8 +404,12 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 			if file.Name != "" {
 				dep.Names[file.Name] = name
 			}
-			for _, sub := range file.Requires {
-				queue = append(queue, item{owner: dep.Names, req: sub})
+			requires, dirs := file.Requires, map[string]*local(nil)
+			if l != nil {
+				requires, dirs = l.requires, l.dirs
+			}
+			for _, sub := range requires {
+				queue = append(queue, item{owner: dep.Names, req: sub, l: dirs[sub.Name]})
 			}
 		}
 		g.Deps = append(g.Deps, dep)

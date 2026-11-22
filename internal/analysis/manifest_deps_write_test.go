@@ -39,7 +39,7 @@ func TestWriteDependencies_KeepsTheLayout(t *testing.T) {
 			"[module]\r\nname = \"shop\"\r\n\r\n[dependencies]\r\nsqlite = { module = \"example.com/sqlite\", version = \"v0.4.0\" }\r\nlocal = { dir = \"../local\" }\r\n",
 			[]modcache.Requirement{sqlite, local}},
 	} {
-		got, err := WriteDependencies(t.TempDir(), []byte(tc.text), tc.deps)
+		got, err := WriteDependencies([]byte(tc.text), tc.deps)
 		if err != nil {
 			t.Errorf("%s: %v", tc.name, err)
 			continue
@@ -55,14 +55,14 @@ func TestWriteDependencies_KeepsTheLayout(t *testing.T) {
 func TestWriteDependencies_AnEntryOfItsOwnTable(t *testing.T) {
 	text := "[module]\nname = \"shop\"\n\n[dependencies.sqlite]\nmodule = \"example.com/sqlite\"\nversion = \"v0.3.0\"\n"
 	keep := []modcache.Requirement{{Name: "sqlite", Module: "example.com/sqlite", Version: "v0.3.0"}, {Name: "local", Dir: "../local"}}
-	got, err := WriteDependencies(t.TempDir(), []byte(text), keep)
+	got, err := WriteDependencies([]byte(text), keep)
 	if err != nil {
 		t.Fatalf("adding beside a dependency of its own table: %v", err)
 	}
 	if !strings.Contains(string(got), "[dependencies.sqlite]\nmodule = \"example.com/sqlite\"\nversion = \"v0.3.0\"\n") || !strings.Contains(string(got), "local = { dir = \"../local\" }") {
 		t.Errorf("wrote\n%s", got)
 	}
-	_, err = WriteDependencies(t.TempDir(), []byte(text), []modcache.Requirement{{Name: "sqlite", Module: "example.com/sqlite", Version: "v0.4.0"}})
+	_, err = WriteDependencies([]byte(text), []modcache.Requirement{{Name: "sqlite", Module: "example.com/sqlite", Version: "v0.4.0"}})
 	if err == nil {
 		t.Fatal("WriteDependencies changed a dependency written as a table of its own")
 	}

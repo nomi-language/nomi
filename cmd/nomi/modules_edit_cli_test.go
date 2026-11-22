@@ -165,6 +165,114 @@ func TestModules_AddALocalModule(t *testing.T) {
 	}
 }
 
+// A module added by its directory brings the modules its own dir entries
+// name, from their directories: the project runs with one entry, nothing
+// is downloaded at the entry's placeholder version, and nomi.lock, which
+// holds only downloaded modules, is not written. A downloaded module's
+// dir entries are not read, and the module it names comes from the proxy.
+func TestModules_ADirectoryModuleBringsItsDirectoryDependencies(t *testing.T) {
+	c := newModuleCLI(t)
+	work := t.TempDir()
+	mustWrite(t, filepath.Join(work, "lib", "kit", "nomi.toml"), "[module]\nname = \"kit\"\npath = \"example.com/lib/kit\"\n\n[dependencies]\n"+
+		"util = { module = \"example.com/lib/util\", version = \"v0.0.0-20261102000000-000000000000\", dir = \"../util\" }\n")
+	mustWrite(t, filepath.Join(work, "lib", "kit", "kit.nomi"), "import util\n\npub fn twice(n: Int) -> Int\n    util.add(n, n)\nend\n")
+	mustWrite(t, filepath.Join(work, "lib", "util", "nomi.toml"), "[module]\nname = \"util\"\npath = \"example.com/lib/util\"\n")
+	mustWrite(t, filepath.Join(work, "lib", "util", "util.nomi"), "pub fn add(a: Int, b: Int) -> Int\n    a + b\nend\n")
+	app := filepath.Join(work, "app")
+	mustWrite(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n")
+	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::io\n    kit\nend\n\nfn main()\n    io.print(kit.twice(21))\nend\n")
+
+	if out := c.must(app, "add", "../lib/kit"); !strings.HasPrefix(out, "added kit from ../lib/kit (import kit)") {
+		t.Fatalf("nomi add ../lib/kit printed %q", out)
+	}
+	if out := c.must(app, "run", "main.nomi"); out != "42" {
+		t.Fatalf("the program printed %q, want 42", out)
+	}
+	if out := c.must(app, "fetch"); out != "0 modules in the module cache for ." {
+		t.Errorf("nomi fetch printed %q", out)
+	}
+	if _, err := os.Stat(filepath.Join(app, "nomi.lock")); err == nil {
+		t.Errorf("nomi.lock was written for dependencies that are all directories:\n%s", mustRead(t, filepath.Join(app, "nomi.lock")))
+	}
+
+	publishFiles(t, c.proxy, "example.com/strutil", "v1.0.0", map[string]string{
+		"nomi.toml":    "[module]\nname = \"strutil\"\npath = \"example.com/strutil\"\n",
+		"strutil.nomi": "pub fn twice(s: String) -> String\n    s + s\nend\n",
+	})
+	publishFiles(t, c.proxy, "example.com/greet", "v0.1.0", map[string]string{
+		"nomi.toml":  "[module]\nname = \"greet\"\npath = \"example.com/greet\"\n\n[dependencies]\nstrutil = { module = \"example.com/strutil\", version = \"v1.0.0\", dir = \"../strutil\" }\n",
+		"greet.nomi": "import strutil\n\npub fn hello() -> String\n    strutil.twice(\"hi\")\nend\n",
+	})
+	c.must(app, "add", "example.com/greet")
+	lock := mustRead(t, filepath.Join(app, "nomi.lock"))
+	for _, want := range []string{"example.com/greet v0.1.0 ", "example.com/strutil v1.0.0 "} {
+		if !strings.Contains(lock, want) {
+			t.Errorf("nomi.lock has no line %q:\n%s", want, lock)
+		}
+	}
+	if strings.Contains(lock, "lib/") {
+		t.Errorf("nomi.lock holds a module from a directory:\n%s", lock)
+	}
+	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::io\n    greet\n    kit\nend\n\nfn main()\n    io.print(\"${greet.hello()} ${kit.twice(1)}\")\nend\n")
+	if out := c.must(app, "run", "main.nomi"); out != "hihi 2" {
+		t.Errorf("the program printed %q, want hihi 2", out)
+	}
+}
+
+// A [sqlkit] table is the sqlkit tools' only once [dependencies] names
+// sqlkit, and `nomi add sqlkit=<dir>` is what names it: the edit is not
+// blocked by the error it resolves, nor by one elsewhere in nomi.toml, and
+// `nomi remove` is not blocked by the error it leaves. `nomi check`
+// reports the table while no dependency names it.
+func TestModules_AddTheDependencyAToolTableNames(t *testing.T) {
+	c := newModuleCLI(t)
+	work := t.TempDir()
+	app := filepath.Join(work, "app")
+	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[sqlkit.database.main]\ndialect = \"sqlite\"\n"
+	mustWrite(t, filepath.Join(app, "nomi.toml"), manifest)
+	mustWrite(t, filepath.Join(app, "main.nomi"), "import std::io\n\nfn main()\n    io.print(\"hi\")\nend\n")
+	kit := filepath.Join(work, "kit")
+	mustWrite(t, filepath.Join(kit, "nomi.toml"), "[module]\nname = \"sqlkit\"\n")
+	mustWrite(t, filepath.Join(kit, "gen.nomi"), "pub fn rows() -> Int\n    3\nend\n")
+
+	noTable := "nomi.toml has no [sqlkit] table"
+	checkFails := func(why string) {
+		t.Helper()
+		out, stderr, err := c.run(app, "check", ".")
+		if err == nil || !strings.Contains(out+stderr, noTable) {
+			t.Fatalf("nomi check %s: %v, want an error saying %q:\n%s\n%s", why, err, noTable, out, stderr)
+		}
+	}
+	checkFails("before the dependency is added")
+
+	if out := c.must(app, "add", "sqlkit=../kit"); !strings.HasPrefix(out, "added sqlkit from ../kit (import sqlkit)") {
+		t.Fatalf("nomi add sqlkit=<dir> printed %q", out)
+	}
+	if got, want := mustRead(t, filepath.Join(app, "nomi.toml")), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\nsqlkit = { dir = \"../kit\" }\n\n[sqlkit.database.main]\ndialect = \"sqlite\"\n"; got != want {
+		t.Fatalf("nomi.toml after nomi add:\n%s\nwant\n%s", got, want)
+	}
+	if out, stderr, err := c.run(app, "check", "."); err != nil {
+		t.Fatalf("nomi check with the dependency named: %v\n%s\n%s", err, out, stderr)
+	}
+
+	if out := c.must(app, "remove", "sqlkit"); out != "removed sqlkit (from ../kit)" {
+		t.Fatalf("nomi remove sqlkit printed %q", out)
+	}
+	if got := mustRead(t, filepath.Join(app, "nomi.toml")); got != manifest {
+		t.Fatalf("nomi.toml after nomi remove:\n%s\nwant\n%s", got, manifest)
+	}
+	checkFails("after the dependency is removed")
+
+	// An error outside [dependencies] is nomi check's, not the edit's.
+	mustWrite(t, filepath.Join(app, "nomi.toml"), manifest+"\n[i18n]\nlocales = [\"pt_BR\"]\n")
+	if out := c.must(app, "add", "sqlkit=../kit"); !strings.HasPrefix(out, "added sqlkit from ../kit (import sqlkit)") {
+		t.Fatalf("nomi add beside an [i18n] error printed %q", out)
+	}
+	if out, stderr, err := c.run(app, "check", "."); err == nil || !strings.Contains(out+stderr, "pt_BR") {
+		t.Fatalf("nomi check with a bad locale: %v, want the [i18n] error:\n%s\n%s", err, out, stderr)
+	}
+}
+
 // `nomi remove` refuses a dependency a file imports, naming the file, and
 // removes one nothing imports, with what only it needed.
 func TestModules_RemoveADependency(t *testing.T) {

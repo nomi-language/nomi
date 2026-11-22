@@ -109,6 +109,37 @@ func WriteGoMod(root string) (bool, error) {
 	return true, writeFileAtomic(file, want, 0o644)
 }
 
+// GoSumName is the go command's file of module hashes. nomi reads none:
+// nomi.lock holds the hashes of a Nomi module's dependencies.
+const GoSumName = "go.sum"
+
+// UnreadGoFiles names the files beside root's nomi.toml that nothing reads:
+// a go.sum, and a go.mod when nomi.toml has no [module].path, so nomi keeps
+// no go.mod there. It names none when the directory holds Go code
+// (holdsGo), whose go.mod and go.sum are the go command's. `nomi check`,
+// `new`, `init`, `fetch`, `add`, `remove` and `update` say they can be
+// deleted; nomi deletes neither.
+func UnreadGoFiles(root string) ([]string, error) {
+	mf, err := modcache.ReadModuleFile(root)
+	if err != nil || mf == nil {
+		return nil, err
+	}
+	var names []string
+	if _, err := os.Stat(filepath.Join(root, GoModName)); err == nil && mf.Path == "" {
+		names = append(names, GoModName)
+	}
+	if _, err := os.Stat(filepath.Join(root, GoSumName)); err == nil {
+		names = append(names, GoSumName)
+	}
+	if len(names) == 0 {
+		return nil, nil
+	}
+	if goCode, err := holdsGo(root); err != nil || goCode {
+		return nil, err
+	}
+	return names, nil
+}
+
 // GoModProblem says what is wrong with the go.mod beside root's nomi.toml
 // and the command that writes it, or "" when it is the one nomi keeps or
 // nomi keeps none there. `nomi check` fails with it.

@@ -121,7 +121,12 @@
 // an error that says what the table's keys hold (unknownManifestKey).
 // WriteDependencies (manifest_deps_write.go) writes the [dependencies]
 // table for `nomi add`, `remove` and `update` by the same layout rules,
-// over ManifestTableLayout, keeping every line outside it.
+// over ManifestTableLayout, keeping every line outside it, and checks only
+// that table, so an error elsewhere in the file never blocks the edit. A
+// top-level table named by the text's own [module].name or a key of its
+// own [dependencies] is a tool's (toolTables), read from the text and not
+// from a module graph, so the edit that adds a dependency is the one that
+// makes its tool's table valid.
 //
 // # Opening from a record
 //
