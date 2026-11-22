@@ -66,8 +66,8 @@ import (
 //     Its Go signature is projected onto kinds here (hostFnFor) and must equal
 //     the declaration's (stdSignatureMatches), and the call is a crossing by
 //     that key (irScalarHost, irFrameHost).
-//   - a Funcs row: a first-party adapter package's FFI-shaped function, which
-//     the VM reaches through a generated adapter. The crossing is named by the binding (irExternHost).
+//   - a Funcs row: a first-party adapter package's function in Go's own
+//     types, which the VM reaches through a generated adapter. The crossing is named by the binding (irExternHost).
 //     Its signature is not projected: internal/hostgen checked it against the
 //     declaration when it generated the adapter, and refuses to generate one
 //     that disagrees.
@@ -326,8 +326,8 @@ const localeHostPath = "github.com/nomi-language/nomi/internal/stdlocale"
 // calendarHostPath is std/calendar's implementation, and it is the FIRST row
 // that is the co-located adapter ITSELF rather than a shim beside one.
 //
-// std/regex is written in the FFI's shapes, so `nomi/stdregex` exists to
-// project it onto rt's. Calendar's boundary is
+// std/regex's adapter is written in Go's own types, so `nomi/stdregex`
+// exists to project it onto rt's. Calendar's boundary is
 // spelled in `Int`, `String` and the structs rt declares — the same Go types
 // under both projections — so there is nothing to project and the rows in
 // internal/stdlibbindings name `nomi/std/calendar` directly.
@@ -383,7 +383,7 @@ const stringsHostPath = "github.com/nomi-language/nomi/internal/stdstrings"
 // The SIXTH host package, and its reason is a FOURTH one. The first five are
 // each about where an implementation the TOOLCHAIN owns may live — it is the
 // compiler, it is filesystem effect, it is a dependency. std/regex's
-// implementation is an adapter with FFI-shaped signatures — `(*T, error)`,
+// implementation is an adapter with Go-typed signatures — `(*T, error)`,
 // `*string`, `[]string` — which have to be projected onto rt's somewhere, and
 // this package is that somewhere.
 //
@@ -1543,8 +1543,8 @@ func (x *stdlibIndex) add(f *stdFunc) {
 		// A gate would make every module-private extern unreachable however
 		// carefully it was bound: std/random's `between_state`, `unit_float_state`
 		// and `os_state`, and std/calendar's boundary, where the public API is
-		// Nomi bodies over private externs because the FFI cannot cross a
-		// `Result<_, Error>` or a `Duration`.
+		// Nomi bodies over private externs because a generated adapter
+		// cannot cross a `Result<_, Error>` or a `Duration`.
 		x.byFile[f.key] = f
 	}
 	if f.recv != "" {

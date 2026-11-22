@@ -694,8 +694,9 @@ var stdStructSpecs = []stdStructSpec{{
 	// std/calendar's five FALLIBLE-CONSTRUCTOR CARRIERS, and they are one
 	// decision rather than five rows.
 	//
-	// WHY THEY EXIST AT ALL. A co-located adapter's FFI-shaped signature
-	// projects a `Result<_, E>` only for `E` = `String`, so std/calendar's
+	// WHY THEY EXIST AT ALL. A generated adapter projects a Go function's
+	// error result as a `Result<_, E>` only for `E` = `String`
+	// (internal/hostgen, "Projection rows"), so std/calendar's
 	// eleven fallible constructors cannot return `Result<T, CalendarError>`
 	// across the boundary: the classification a caller matches on
 	// (`Nonexistent` is a DST gap, `InvalidFormat` is a bad string) would
@@ -1092,8 +1093,8 @@ func stdStructAnchors(fa *analysis.FileAnalysis) map[*ast.StructDef]int {
 // every other module's scope, so no importer can resolve one; the only gen that
 // can is the declaring module's own, which is the one that needs it.
 //
-// std/calendar's boundary carriers need this. The FFI cannot carry
-// `Result<_, Error>` for a five-variant `Error`, so each fallible constructor
+// std/calendar's boundary carriers need this. A generated adapter cannot
+// carry `Result<_, Error>` for a five-variant `Error`, so each fallible constructor
 // crosses through a module-private `DateAttempt`-shaped struct and the public
 // API is a Nomi body over it. Without an anchor those signatures would have no
 // representation, and `Date.parse`, `Date.from_fragments` and the `Date"…"`

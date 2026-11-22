@@ -212,8 +212,9 @@ func NewCall(pos Pos, dst Temp, site CallSite, callee *Symbol, args ...Temp) *Ca
 	return newCall(pos, dst, site, CalleeDirect, callee, NoTemp, -1, args)
 }
 
-// NewHostCall is a direct call whose callee's body is Go: a `host fn`, a
-// stdlib primitive, an FFI extern.
+// NewHostCall is a direct call whose callee's body is Go: a std `host fn`
+// or primitive, or a project's `host fn`, which a host table an embedding
+// Go program supplies answers.
 //
 // THE MARKER IS ONE FIELD RATHER THAN A MECHANISM. The VM reads it when it
 // compiles the calling function: a marked call becomes a host call bound to
