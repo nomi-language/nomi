@@ -83,6 +83,50 @@ func TestCheckRunner_TheReactorNamesItsOwnPackage(t *testing.T) {
 	}
 }
 
+// TestCheckRunner_TheTagsNameTheVariant: a runner's build tags are what
+// tell std/compiler's variant and the lean one from the plain runner, so
+// none is taken for another, and the order the tags were written in does
+// not matter.
+func TestCheckRunner_TheTagsNameTheVariant(t *testing.T) {
+	const rev = "0cf65c8a453eb7b52dc6e743ed90d1a6aa5f33c5"
+	self := buildIdentity{Path: "github.com/nomi-language/nomi/cmd/nomi", Revision: rev}
+	target := Target{GOOS: "linux", GOARCH: "amd64"}
+	built := func(tags string) buildIdentity {
+		return buildIdentity{Path: runnerMainPath, Revision: rev, GOOS: "linux", GOARCH: "amd64", Tags: sortedTags(tags)}
+	}
+	compiler := Variant{Compiler: true}
+	lean := Variant{Compiler: true, NoNetwork: true}
+	if err := checkRunner(self, built(compiler.buildTags()), "/r/nomi-vm-compiler", target, compiler); err != nil {
+		t.Fatalf("the compiler runner was refused: %v", err)
+	}
+	if err := checkRunner(self, built("nomi_nowasm,nomi_nonet,nomi_compiler"), "/r/nomi-vm-compiler-nonet", target, lean); err != nil {
+		t.Fatalf("the lean compiler runner, its tags in another order, was refused: %v", err)
+	}
+	cases := []struct {
+		name   string
+		runner buildIdentity
+		v      Variant
+		want   string
+	}{
+		{"a plain runner for std/compiler", built(""), compiler,
+			"/r/bin is not a nomi-vm-compiler (it was built with no build tags, and a nomi-vm-compiler with the tags nomi_compiler)"},
+		{"the compiler runner for a plain program", built(compiler.buildTags()), Variant{},
+			"/r/bin is not a nomi-vm (it was built with the tags nomi_compiler, and a nomi-vm with no build tags)"},
+		{"the lean runner for std/compiler", built(Variant{NoNetwork: true}.buildTags()), lean,
+			"is not a nomi-vm-compiler-nonet (it was built with the tags nomi_nonet,nomi_nowasm"},
+		{"the lean compiler runner for the full one", built(lean.buildTags()), compiler,
+			"is not a nomi-vm-compiler (it was built with the tags nomi_compiler,nomi_nonet,nomi_nowasm"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			err := checkRunner(self, c.runner, "/r/bin", target, c.v)
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Fatalf("got %v, want an error containing %q", err, c.want)
+			}
+		})
+	}
+}
+
 func TestChecksumFor(t *testing.T) {
 	sum := strings.Repeat("ab", 32)
 	manifest := sum + "  ./nomi_v1_linux_amd64.tar.gz\n" + strings.Repeat("cd", 32) + " *nomi_v1_windows_amd64.zip\n"
@@ -369,5 +413,219 @@ func TestReleaseRunner_NotARelease(t *testing.T) {
 	_, err := releaseRunner(Target{"linux", "amd64"}, Variant{}, nil)
 	if err == nil || !strings.Contains(err.Error(), "it is not a release build") {
 		t.Fatalf("got %v", err)
+	}
+}
+
+// prebuiltRelease stands in a release `nomi` cut as v9.9.9 for linux/amd64,
+// installed in its own directory, with runners told apart by their contents
+// instead of being built: a file reading "compiler runner" has the build info
+// of std/compiler's runner from nomi's commit, and one reading "plain runner"
+// that of the plain runner. A `go` on PATH and in NOMI_GO records any run in
+// the file ranGo names.
+type prebuiltRelease struct {
+	dir, cache, ranGo string
+	target            Target
+}
+
+func standInRelease(t *testing.T) prebuiltRelease {
+	t.Helper()
+	const rev = "0cf65c8a453eb7b52dc6e743ed90d1a6aa5f33c5"
+	r := prebuiltRelease{dir: t.TempDir(), cache: t.TempDir(), target: Target{"linux", "amd64"}}
+	r.ranGo = filepath.Join(t.TempDir(), "ran-go")
+	oldVersion, oldExe, oldSelf, oldRead := ReleaseVersion, executablePath, selfIdentity, readIdentity
+	t.Cleanup(func() {
+		ReleaseVersion, executablePath, selfIdentity, readIdentity = oldVersion, oldExe, oldSelf, oldRead
+	})
+	ReleaseVersion = "v9.9.9"
+	executablePath = func() (string, error) { return filepath.Join(r.dir, "nomi"), nil }
+	selfIdentity = func() buildIdentity {
+		return buildIdentity{Path: "github.com/nomi-language/nomi/cmd/nomi", Revision: rev}
+	}
+	readIdentity = func(bin string) (buildIdentity, error) {
+		data, err := os.ReadFile(bin)
+		if err != nil {
+			return buildIdentity{}, err
+		}
+		id := buildIdentity{Path: runnerMainPath, Revision: rev, GOOS: "linux", GOARCH: "amd64"}
+		switch string(data) {
+		case "compiler runner":
+			id.Tags = compilerTag
+		case "plain runner":
+		default:
+			return buildIdentity{}, fmt.Errorf("%s is not a Go binary", bin)
+		}
+		return id, nil
+	}
+	t.Setenv(CacheRootEnv, r.cache)
+	goDir := t.TempDir()
+	fakeGo := filepath.Join(goDir, "go")
+	if err := os.WriteFile(fakeGo, []byte("#!/bin/sh\ntouch '"+r.ranGo+"'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", goDir)
+	t.Setenv("NOMI_GO", fakeGo)
+	return r
+}
+
+// noGoRan fails the test if the stand-in release ran `go`.
+func (r prebuiltRelease) noGoRan(t *testing.T) {
+	t.Helper()
+	if _, err := os.Stat(r.ranGo); err == nil {
+		t.Fatal("a release nomi ran go")
+	}
+}
+
+// compilerArchive serves the v9.9.9 release's linux/amd64 compiler archive,
+// holding runner as nomi-vm-compiler, and its checksum file, which lists sum
+// for it (the archive's own when sum is "").
+func compilerArchive(t *testing.T, runner, sum string) (*httptest.Server, *fakeRelease) {
+	t.Helper()
+	data := tarGz(t, map[string][]byte{
+		"./nomi-vm-compiler":       []byte(runner),
+		"./nomi-vm-compiler-nonet": []byte("lean compiler runner"),
+	})
+	if sum == "" {
+		sum = sha(data)
+	}
+	rel := &fakeRelease{files: map[string][]byte{
+		"/v9.9.9/nomi_v9.9.9_linux_amd64_compiler.tar.gz": data,
+		"/v9.9.9/nomi_v9.9.9_checksums.txt":               []byte(sum + "  ./nomi_v9.9.9_linux_amd64_compiler.tar.gz\n"),
+	}}
+	srv := httptest.NewServer(rel)
+	t.Cleanup(srv.Close)
+	t.Setenv(releaseBaseURLEnv, srv.URL)
+	return srv, rel
+}
+
+// TestPrebuilt_TheCompilerRunnerBesideNomi: a release nomi takes
+// std/compiler's runner installed beside it, and refuses a file of that
+// name that is the plain runner.
+func TestPrebuilt_TheCompilerRunnerBesideNomi(t *testing.T) {
+	r := standInRelease(t)
+	bin := filepath.Join(r.dir, "nomi-vm-compiler")
+	if err := os.WriteFile(bin, []byte("compiler runner"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Runner(r.target, Variant{Compiler: true}, nil)
+	if err != nil || got != bin {
+		t.Fatalf("got %q, %v, want the runner beside nomi, %s", got, err, bin)
+	}
+	if err := os.WriteFile(bin, []byte("plain runner"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	_, err = Runner(r.target, Variant{Compiler: true}, nil)
+	if want := bin + " is not a nomi-vm-compiler (it was built with no build tags"; err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("got %v, want the refusal %q", err, want)
+	}
+	r.noGoRan(t)
+}
+
+// TestPrebuilt_TheCompilerRunnerIsDownloaded: with none beside it, a release
+// nomi downloads std/compiler's runner from its target's compiler archive,
+// verifies the archive against the checksum file and the runner's build info
+// against nomi, caches it, and reuses the cache without asking again. A bad
+// checksum or a plain runner in the archive installs nothing.
+func TestPrebuilt_TheCompilerRunnerIsDownloaded(t *testing.T) {
+	t.Run("download, then cache", func(t *testing.T) {
+		r := standInRelease(t)
+		srv, rel := compilerArchive(t, "compiler runner", "")
+		var progress bytes.Buffer
+		got, err := Runner(r.target, Variant{Compiler: true}, &progress)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := filepath.Join(r.cache, "nomi-vm", "v9.9.9", "linux_amd64", "nomi-vm-compiler")
+		if data, _ := os.ReadFile(got); got != want || string(data) != "compiler runner" {
+			t.Fatalf("got %s holding %q, want the downloaded runner at %s", got, data, want)
+		}
+		if url := srv.URL + "/v9.9.9/nomi_v9.9.9_linux_amd64_compiler.tar.gz"; !strings.Contains(progress.String(),
+			"nomi: downloading nomi-vm-compiler for linux/amd64 from "+url) {
+			t.Fatalf("progress %q does not name %s", progress.String(), url)
+		}
+		first := rel.requests.Load()
+		if again, err := Runner(r.target, Variant{Compiler: true}, nil); err != nil || again != want || rel.requests.Load() != first {
+			t.Fatalf("a second lookup got %q, %v after %d requests, then %d", again, err, first, rel.requests.Load())
+		}
+		r.noGoRan(t)
+	})
+	t.Run("bad checksum", func(t *testing.T) {
+		r := standInRelease(t)
+		compilerArchive(t, "compiler runner", strings.Repeat("0", 64))
+		_, err := Runner(r.target, Variant{Compiler: true}, nil)
+		if err == nil || !strings.Contains(err.Error(), "nomi_v9.9.9_linux_amd64_compiler.tar.gz does not match the release's checksum file") {
+			t.Fatalf("got %v", err)
+		}
+		if _, err := os.Stat(filepath.Join(r.cache, "nomi-vm", "v9.9.9", "linux_amd64", "nomi-vm-compiler")); !os.IsNotExist(err) {
+			t.Fatalf("a bad checksum cached a runner (%v)", err)
+		}
+		r.noGoRan(t)
+	})
+	t.Run("a plain runner in the archive", func(t *testing.T) {
+		r := standInRelease(t)
+		compilerArchive(t, "plain runner", "")
+		_, err := Runner(r.target, Variant{Compiler: true}, nil)
+		if err == nil || !strings.Contains(err.Error(), "the downloaded nomi-vm-compiler: ") ||
+			!strings.Contains(err.Error(), "is not a nomi-vm-compiler (it was built with no build tags") {
+			t.Fatalf("got %v", err)
+		}
+		if _, err := os.Stat(filepath.Join(r.cache, "nomi-vm", "v9.9.9", "linux_amd64", "nomi-vm-compiler")); !os.IsNotExist(err) {
+			t.Fatalf("a plain runner was cached as the compiler one (%v)", err)
+		}
+		r.noGoRan(t)
+	})
+}
+
+// TestPrebuilt_AReleaseWithNoRunnerNeverRunsGo: a release nomi that can
+// neither find nor download std/compiler's runner says which archive it
+// wanted and why it could not get it, with a `go` on PATH and in NOMI_GO
+// that it never runs or suggests. The plain runner beside it is not taken
+// instead.
+func TestPrebuilt_AReleaseWithNoRunnerNeverRunsGo(t *testing.T) {
+	r := standInRelease(t)
+	if err := os.WriteFile(filepath.Join(r.dir, "nomi-vm"), []byte("plain runner"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	closed := httptest.NewServer(http.NotFoundHandler())
+	base := closed.URL
+	closed.Close()
+	cases := []struct {
+		name, base string
+		want       []string
+	}{
+		{"no network", base, []string{
+			"no nomi-vm-compiler for linux/amd64 is installed, and downloading it from the v9.9.9 release failed: " + base + "/v9.9.9/nomi_v9.9.9_checksums.txt",
+			"A release nomi builds no runner: it fetches one that is not installed beside it from the release it was cut as",
+			"Connect to the network and re-run, or unpack nomi-vm-compiler from " + base + "/v9.9.9/nomi_v9.9.9_linux_amd64_compiler.tar.gz yourself",
+		}},
+		{"a release without the archive", "", []string{
+			"the v9.9.9 release's checksum file ", "lists no nomi_v9.9.9_linux_amd64_compiler.tar.gz",
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if c.base == "" {
+				srv := httptest.NewServer(&fakeRelease{files: map[string][]byte{
+					"/v9.9.9/nomi_v9.9.9_checksums.txt": []byte(strings.Repeat("ab", 32) + "  ./nomi_v9.9.9_linux_amd64.tar.gz\n"),
+				}})
+				t.Cleanup(srv.Close)
+				c.base = srv.URL
+			}
+			t.Setenv(releaseBaseURLEnv, c.base)
+			_, err := Runner(r.target, Variant{Compiler: true}, nil)
+			if err == nil {
+				t.Fatal("found a runner")
+			}
+			for _, want := range c.want {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("the error does not say %q:\n%v", want, err)
+				}
+			}
+			for _, never := range []string{"Go installed", "Install Go", "Go toolchain", "go.dev", "NOMI_GO", "`go`"} {
+				if strings.Contains(err.Error(), never) {
+					t.Errorf("the error mentions %q:\n%v", never, err)
+				}
+			}
+			r.noGoRan(t)
+		})
 	}
 }

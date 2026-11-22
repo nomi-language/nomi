@@ -2,7 +2,7 @@ package main
 
 // `nomi build` from a release: a `nomi` with no compiler source and no Go
 // toolchain, beside the prebuilt `nomi-vm` its archive ships, and
-// downloading another platform's runner from a release served locally. See
+// downloading a runner it does not have from a release served locally. See
 // internal/runners/prebuilt.go.
 
 import (
@@ -26,7 +26,6 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/runners"
 	"github.com/nomi-language/nomi/internal/stdlibbindings/families"
 	"github.com/nomi-language/nomi/vmrunner"
 )
@@ -53,11 +52,9 @@ type fakeReleaseBuild struct {
 	// wasiReactor is the wasip1 reactor the wasip1 archive ships beside
 	// its runner.
 	wasiReactor string
-	// versioned is set when nomi carries a version it would fetch the
-	// compiler module at: this checkout is clean at a tag, as a release
-	// build is. Its Go-side refusals are then the missing Go toolchain
-	// rather than the missing source tree.
-	versioned bool
+	// compiler holds the same nomi and std/compiler's lean runner, as the
+	// compiler archive unpacked beside the main one.
+	compiler string
 }
 
 var (
@@ -90,6 +87,7 @@ func releaseBuild(t *testing.T) fakeReleaseBuild {
 			install:  filepath.Join(base, "install"),
 			bare:     filepath.Join(base, "bare"),
 			mismatch: filepath.Join(base, "mismatch"),
+			compiler: filepath.Join(base, "compiler"),
 		}
 		goos, goarch := crossTarget()
 		b.cross = goos + "/" + goarch
@@ -112,6 +110,8 @@ func releaseBuild(t *testing.T) fakeReleaseBuild {
 			{exe(filepath.Join(b.install, "nomi-vm")), "./cmd/nomi-vm", nil, []string{"-ldflags", "-s -w"}},
 			{exe(filepath.Join(b.install, "nomi-vm-nonet")), "./cmd/nomi-vm", nil, []string{"-tags", leanTags, "-ldflags", "-s -w"}},
 			{exe(filepath.Join(b.bare, "nomi")), "./cmd/nomi", nil, []string{"-ldflags", ldflags}},
+			{exe(filepath.Join(b.compiler, "nomi")), "./cmd/nomi", nil, []string{"-ldflags", ldflags}},
+			{exe(filepath.Join(b.compiler, "nomi-vm-compiler-nonet")), "./cmd/nomi-vm", nil, []string{"-tags", "nomi_compiler," + leanTags, "-ldflags", "-s -w"}},
 			{exe(filepath.Join(b.mismatch, "nomi")), "./cmd/nomi", nil, []string{"-ldflags", ldflags}},
 			{exe(filepath.Join(b.mismatch, "nomi-vm")), "./cmd/nomi-vm", nil, []string{"-buildvcs=false", "-ldflags", "-s -w"}},
 			{exe(filepath.Join(b.mismatch, "nomi-vm-nonet")), "./cmd/nomi-vm", nil, []string{"-buildvcs=false", "-tags", leanTags, "-ldflags", "-s -w"}},
@@ -134,12 +134,6 @@ func releaseBuild(t *testing.T) fakeReleaseBuild {
 				return
 			}
 		}
-		info, err := buildinfo.ReadFile(exe(filepath.Join(b.install, "nomi")))
-		if err != nil {
-			releaseErr = err
-			return
-		}
-		b.versioned = runners.CompilerModuleVersion(info) != ""
 		releaseBuilt = b
 	})
 	if releaseErr != nil {
@@ -149,13 +143,15 @@ func releaseBuild(t *testing.T) fakeReleaseBuild {
 }
 
 // releaseEnv is an installed machine's environment: no Go on PATH, nothing
-// inherited, an isolated cache. A module fetched into the module cache
+// inherited, an isolated cache, and a release nothing answers unless extra
+// names one in NOMI_RELEASE_BASE_URL. A module fetched into the module cache
 // under HOME stays writable (-modcacherw), so the test's temporary
 // directory can be removed.
 func releaseEnv(t *testing.T, cacheRoot string, extra ...string) []string {
 	t.Helper()
 	env := append([]string{"HOME=" + t.TempDir(), "PATH=" + noGoPath(t), "TERM=dumb",
-		"NOMI_RUNNER_CACHE_ROOT=" + cacheRoot, "NOMI_COLOR=never", "GOFLAGS=-modcacherw"},
+		"NOMI_RUNNER_CACHE_ROOT=" + cacheRoot, "NOMI_COLOR=never", "GOFLAGS=-modcacherw",
+		"NOMI_RELEASE_BASE_URL=" + unreachableRelease},
 		append(noManagedGoEnv(t.TempDir()), extra...)...)
 	env = withUserDirs(env)
 	probe := exec.Command("/usr/bin/env", "go", "version")
@@ -168,21 +164,22 @@ func releaseEnv(t *testing.T, cacheRoot string, extra ...string) []string {
 
 const releaseHello = "import std::io\n\nfn main()\n  io.print(\"hi\")\nend\n"
 
+// unreachableRelease is a release URL nothing answers.
+const unreachableRelease = "http://127.0.0.1:1/no-release-in-tests"
+
 // TestBuildFromRelease_TheInstalledRunnerBuildsEveryProgram: a release-shaped
 // `nomi` with its archive's nomi-vm beside it, no compiler source and no
 // Go, builds every whole-program corpus program, and each binary
-// matches its golden record. A program importing std/compiler is refused
-// with the reason, and nothing is built from source or downloaded.
+// matches its golden record. A program importing std/compiler, whose
+// runner is in the compiler archive, is refused when that cannot be
+// downloaded, and nothing is built from source.
 func TestBuildFromRelease_TheInstalledRunnerBuildsEveryProgram(t *testing.T) {
 	t.Parallel()
 	b := releaseBuild(t)
 	cache := t.TempDir()
 	env := releaseEnv(t, cache)
 	compiler := 0
-	compilerRefusal := "this program imports std/compiler, whose hosts link the whole front end"
-	if b.versioned {
-		compilerRefusal = "no Go toolchain: `nomi build` builds nomi-vm"
-	}
+	compilerRefusal := "_compiler.tar.gz yourself into"
 	built := buildMatchesRecords(t, exe(filepath.Join(b.install, "nomi")), env,
 		[]recordPopulation{{"corpus", "tests"}},
 		func(stderr string) bool {
@@ -195,14 +192,16 @@ func TestBuildFromRelease_TheInstalledRunnerBuildsEveryProgram(t *testing.T) {
 	if built == 0 {
 		t.Fatal("no program was built, so this test compared nothing")
 	}
-	entries, err := os.ReadDir(cache)
+	// The download directory a refused std/compiler program made stays
+	// empty.
+	err := filepath.WalkDir(cache, func(path string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && strings.HasPrefix(d.Name(), "nomi-vm") {
+			t.Errorf("the cache holds %s: a runner was built or downloaded instead of the installed one", path)
+		}
+		return err
+	})
 	if err != nil {
 		t.Fatal(err)
-	}
-	for _, e := range entries {
-		if _, err := os.Stat(filepath.Join(cache, e.Name(), "nomi-vm")); err == nil || e.Name() == "nomi-vm" {
-			t.Fatalf("the cache holds %s: a runner was built or downloaded instead of the installed one", e.Name())
-		}
 	}
 	t.Logf("%d programs built from the installed runner; refused: %d importing std/compiler",
 		built, compiler)
@@ -265,11 +264,12 @@ func TestBuildFromRelease_AMismatchedRunnerIsRefused(t *testing.T) {
 	}
 }
 
-// TestBuildFromRelease_StdCompilerNeedsGoToBuildItsRunner: releases ship only
-// the plain runner, so with no Go a program importing std/compiler is refused
-// with why: a release build needs Go to build that runner from the compiler
-// module, and a development build without its tree cannot build it at all.
-func TestBuildFromRelease_StdCompilerNeedsGoToBuildItsRunner(t *testing.T) {
+// TestBuildFromRelease_StdCompilerUsesTheCompilerRunner: with the compiler
+// archive's runner beside it, a release `nomi` with no Go builds a program
+// importing std/compiler, and the executable runs. Without that runner, and
+// with no release to download it from, the build names the archive it
+// wanted, suggests no Go, and writes nothing.
+func TestBuildFromRelease_StdCompilerUsesTheCompilerRunner(t *testing.T) {
 	b := releaseBuild(t)
 	dir := t.TempDir()
 	entry := filepath.Join(dir, "nested.nomi")
@@ -282,18 +282,30 @@ fn main()
   io.print(Debug.inspect(compiler.check("fn main()\n  missing\nend\n")))
 end
 `)
-	out := exe(filepath.Join(t.TempDir(), "nested"))
-	got := runProcess(t, releaseEnv(t, t.TempDir()), dir, "", exe(filepath.Join(b.install, "nomi")), "build", entry, "-o", out)
-	want := []string{"this program imports std/compiler", "Releases ship only the plain nomi-vm"}
-	if b.versioned {
-		want = []string{"no Go toolchain: `nomi build` builds nomi-vm", "Install Go"}
-	}
-	if got.exit == 0 || !strings.Contains(got.stderr, want[0]) || !strings.Contains(got.stderr, want[1]) {
-		t.Fatalf("exit %d:\n%s", got.exit, got.transcript())
-	}
-	if _, err := os.Stat(out); !os.IsNotExist(err) {
-		t.Fatalf("a refused build left something at -o (%v)", err)
-	}
+	t.Run("beside nomi", func(t *testing.T) {
+		env := releaseEnv(t, t.TempDir())
+		out := exe(filepath.Join(t.TempDir(), "nested"))
+		got := runProcess(t, env, dir, "", exe(filepath.Join(b.compiler, "nomi")), "build", entry, "-o", out)
+		if got.exit != 0 || got.stderr != "" {
+			t.Fatalf("exit %d:\n%s", got.exit, got.transcript())
+		}
+		ran := runProcess(t, env, dir, "", out)
+		if want := "[Diagnostic{line: 2, col: 3, message: \"undefined variable 'missing'\"}]\n"; ran.exit != 0 || ran.stdout != want {
+			t.Fatalf("exit %d, want %q printed:\n%s", ran.exit, want, ran.transcript())
+		}
+	})
+	t.Run("not installed and no release", func(t *testing.T) {
+		out := exe(filepath.Join(t.TempDir(), "nested"))
+		got := runProcess(t, releaseEnv(t, t.TempDir()), dir, "", exe(filepath.Join(b.install, "nomi")), "build", entry, "-o", out)
+		archive := fmt.Sprintf("%s/%s/nomi_%s_%s_%s_compiler", unreachableRelease, releaseTestVersion, releaseTestVersion, runtime.GOOS, runtime.GOARCH)
+		if got.exit == 0 || !strings.Contains(got.stderr, "no nomi-vm-compiler-nonet for "+runtime.GOOS+"/"+runtime.GOARCH+" is installed") ||
+			!strings.Contains(got.stderr, archive) || strings.Contains(got.stderr, "Install Go") || strings.Contains(got.stderr, "Go toolchain") {
+			t.Fatalf("exit %d, want the refusal to name %s and suggest no Go:\n%s", got.exit, archive, got.transcript())
+		}
+		if _, err := os.Stat(out); !os.IsNotExist(err) {
+			t.Fatalf("a refused build left something at -o (%v)", err)
+		}
+	})
 }
 
 func tarGzFiles(t *testing.T, files map[string][]byte) []byte {
