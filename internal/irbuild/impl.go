@@ -1544,6 +1544,9 @@ func (g *gen) implFunc(d *implDef, it *implItem) {
 		g.at(d.recv.def.line)
 	}
 	g.at(it.line)
+	if g.errorDeclBody(it.decl) {
+		return
+	}
 	prevImpl := g.implEmitting
 	g.implEmitting = d
 	defer func() { g.implEmitting = prevImpl }()

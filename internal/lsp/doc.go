@@ -221,6 +221,22 @@
 // lowering (DocumentManager.StoredLoweredClean), keeps no calls of its
 // own, and its calls have the lines and marks of the entry's run.
 //
+// A program with a compile error keeps the lines and marks of what checks.
+// Its document's analysis offers no program to lower from, so its run
+// lowers the text (vmhost.CheckLowering), and when every error is in a
+// function, an impl function, a test or a group, the front end names those
+// declarations (frontend.Project.ErrorDecls), the builder leaves them
+// unlowered and lowers the rest (irbuild.Program.ErrorDecls), and the same
+// walks find the calls in what was lowered, beside the front end's error,
+// which the run reports nothing of. A body that checked reads as it would
+// in a program with no error. A declaration that did not check has no line
+// and no mark, and a call of it says nothing of what it may do, since
+// nothing of its body was lowered; a function that calls it says what the
+// rest of its body can do. An error anywhere else (a type, an import, a
+// `once`) leaves the document with no lines and no marks, as a syntax error
+// does. A function that stops compiling loses its marks with the run of
+// that text; none are kept from an earlier one.
+//
 // # Annotations a default decides
 //
 // The "Remove type annotation" and "Add type annotation" actions
