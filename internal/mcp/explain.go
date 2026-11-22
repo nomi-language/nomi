@@ -66,8 +66,8 @@ var explanations = map[string]string{
 		"its public functions among it, to the effects it lists. A public generic function runs at whatever types its callers " +
 		"give it, so `nomi check` reads its body with each type parameter held as its bounds: a call through a " +
 		"bound counts every implementation the program has, and a generic function it calls at its type parameters is " +
-		"read the same way. This function's body does not lower that way: the help names the reason (an ordering of " +
-		"values of a type parameter, `<` or `Comparable.compare`). A call that gives the function types is still checked " +
+		"read the same way. This function's body does not lower that way, and the help names the reason. A call that " +
+		"gives the function types is still checked " +
 		"at those types; what it does at other types is not known, so the list cannot hold it. Fix it by giving the " +
 		"function a parameter of interface type in place of the type parameter, or by making it private when no other " +
 		"module needs it. " +

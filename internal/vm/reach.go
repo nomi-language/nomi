@@ -604,8 +604,12 @@ func (w *reachWalk) call(n *ir.Call, from string) {
 	case ir.CalleeDispatched, ir.CalleeBound:
 		// A bound call, in an abstract body, is the interface's function for
 		// some type, as a dispatch is for the operand's: either reaches every
-		// implementation the program retains.
-		impls := w.m.dispatch[n.Callee()]
+		// implementation the program retains, and a bound call those every
+		// file records (boundImpls).
+		impls := byTypeName(w.m.dispatch[n.Callee()], nil)
+		if n.Form() == ir.CalleeBound {
+			impls = w.m.boundImpls(n.Callee())
+		}
 		if len(impls) == 0 {
 			// A method no module implements at all never runs: no value
 			// of an implementing type exists, so the call is only ever
@@ -616,8 +620,47 @@ func (w *reachWalk) call(n *ir.Call, from string) {
 			}
 			return
 		}
-		for _, impl := range byTypeName(impls, nil) {
+		for _, impl := range impls {
 			w.symbol(impl, from, NotRetained, EdgeDispatch)
 		}
 	}
+}
+
+// boundImpls is every implementation of the interface function method
+// names that the program's modules record, under method and under every
+// other symbol of that name, each once, by type name and then name: a std
+// interface of a fixed table (Display, Debug, Comparable) has a symbol per
+// file, each recording that file's implementations, and a call through a
+// type parameter's bound may run any of them. Two interfaces of one name,
+// which only a program's own shadowing makes, answer each other's too,
+// which over-approximates.
+func (m *Machine) boundImpls(method *ir.Symbol) []*ir.Symbol {
+	type entry struct {
+		typ  string
+		impl *ir.Symbol
+	}
+	var all []entry
+	seen := map[*ir.Symbol]bool{}
+	for sym, table := range m.dispatch {
+		if sym != method && sym.Name() != method.Name() {
+			continue
+		}
+		for typ, impl := range table {
+			if !seen[impl] {
+				seen[impl] = true
+				all = append(all, entry{typ, impl})
+			}
+		}
+	}
+	sort.Slice(all, func(i, j int) bool {
+		if all[i].typ != all[j].typ {
+			return all[i].typ < all[j].typ
+		}
+		return all[i].impl.Name() < all[j].impl.Name()
+	})
+	out := make([]*ir.Symbol, len(all))
+	for i, e := range all {
+		out[i] = e.impl
+	}
+	return out
 }

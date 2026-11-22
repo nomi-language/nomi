@@ -51,19 +51,21 @@ func TestEffectRoots_AGenericFunctionIsWalkedThroughItsAbstractBody(t *testing.T
 
 // A public generic function whose effects at every type no body says is an
 // error under [effects.self], at its name, whatever the list allows: one
-// whose abstract body does not lower, as one that orders values of its type
-// parameter, since each file names Comparable's `compare` by a symbol of
-// its own (internal/irbuild's boundcall.go).
+// whose abstract body does not lower, here at a planted decline.
 func TestEffectRoots_AGenericWithNoBodyForEveryTypeIsNotDetermined(t *testing.T) {
+	plantDecline(t)
 	cases := []struct {
 		name, src, fn, want string
 	}{
-		{"an ordering", `pub fn less<T>(a: T, b: T) -> Bool
-where T: Comparable
-    a < b
+		{"a body that declines", `pub fn tally<T>(x: T) -> (T, Int)
+    (x, planted_decline())
 end
-`, "less", "genlib.nomi:1:8: the effects of `less` for every type it may be called at are not known, so [effects.self] cannot hold it\n" +
-			"genlib.nomi:1:8: help: its body, with its type parameters held as their bounds, does not lower: the comparison operator `<`\n" +
+
+fn planted_decline() -> Int
+    1
+end
+`, "tally", "genlib.nomi:1:8: the effects of `tally` for every type it may be called at are not known, so [effects.self] cannot hold it\n" +
+			"genlib.nomi:1:8: help: its body, with its type parameters held as their bounds, does not lower: " + plantedReason + "\n" +
 			"genlib.nomi:1:8: help: a call that gives it types is checked at those types"},
 	}
 	for _, c := range cases {
