@@ -68,7 +68,7 @@ browser.
 fn age_of(name: String) -> String
     ages = {"Ada" => 36, "Bo" => 7}
 
-    case ages |> Map.get(name)
+    case Map.get(ages, name)
         Some(age) -> "${name} is ${age}"
         None      -> "no age for ${name}"
     end
@@ -119,8 +119,8 @@ and runs on its own virtual machine.
 <p>An <a href="/http/">HTTP server</a> with typed routes and checked HTML templates, <a href="/databases/">SQL checked against your schema</a>, <a href="/background-work/">background jobs</a>, and <a href="/reference/">the rest of the library</a>.</p>
 </div>
 <div class="nomi-home-feature">
-<h3>In your editor</h3>
-<p>A language server and formatter for Zed, VS Code, Neovim and Helix, and a <a href="/tooling/editors-and-debugger/">debugger</a> for the first three.</p>
+<h3>Tools that come with it</h3>
+<p><a href="/tooling/formatting/"><code>nomi fmt</code></a> lays every file out one way, with no settings to argue over. A language server, a <a href="/tooling/editors-and-debugger/#debugging">debugger</a>, a REPL and an <a href="/tooling/editors-and-debugger/#coding-agents-nomi-mcp">MCP server for coding agents</a> are built in.</p>
 </div>
 </div>
 
