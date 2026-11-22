@@ -149,20 +149,31 @@ func (g *gen) registerOwnerImpl(d *implDef, ib *ast.ImplBlock) bool {
 	return true
 }
 
-// ownerDecl is the declaration of owner, a generic type or an interface this
-// file declares, which keys its owner functions program-wide
-// (fileIndex.ownerMembers), or nil.
-func (g *gen) ownerDecl(owner string) ast.Node {
-	if tpl := g.genericTemplates[owner]; tpl != nil && tpl.decl != nil {
-		return tpl.decl
+// receiverOwnerDecl is the declaration the type the checker recorded for
+// ib's receiver names (declNode): the generic type, interface or
+// refinement whose owner functions ib holds, which keys them program-wide
+// (fileIndex.ownerMembers), or nil for a receiver that names none.
+func (g *gen) receiverOwnerDecl(ib *ast.ImplBlock) ast.Node {
+	rec, _ := g.recordedTypeExpr(ib.Receiver)
+	t := analysis.ResolveClosed(rec)
+	var name string
+	switch ty := t.(type) {
+	case *analysis.StructType:
+		name = ty.Name
+	case *analysis.EnumType:
+		name = ty.Name
+	case *analysis.DistinctType:
+		name = ty.Name
+	case *analysis.InterfaceType:
+		name = ty.Name
+	default:
+		return nil
 	}
-	if d, isIface := g.ifaces[owner]; isIface && d != nil && d.decl != nil {
-		return d.decl
+	n := g.declNode(originOfType(t), name)
+	if isNilNode(n) {
+		return nil
 	}
-	if sym, isRefinement := g.refinementDecl(owner); isRefinement && sym.Node != nil {
-		return sym.Node
-	}
-	return nil
+	return n
 }
 
 // siblingOwnerSites is the owner functions other files declare under method

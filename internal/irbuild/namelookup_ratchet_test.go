@@ -21,15 +21,11 @@ const (
 	// maxNameTableReads is how many places read a name-keyed declaration
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
 	// `onces[name]`.
-	maxNameTableReads = 33
-	// maxNameLookupCalls is how many calls reach a function in
-	// nameLookups, which find a declaration from a name though their own
-	// names do not say so.
-	maxNameLookupCalls = 1
+	maxNameTableReads = 32
 	// maxLookupTableReads is how many places read one of lookupTables by a
 	// name: the generic templates, owner blocks, prelude anchors and block
 	// imports, and the maps of a body's type scope.
-	maxLookupTableReads = 27
+	maxLookupTableReads = 26
 	// maxUncheckedSynthesizedBodies is how many sites lower code the
 	// checker never checked (calls of markUnchecked): madeIdent, which
 	// every identifier the builder writes goes through.
@@ -40,7 +36,7 @@ const (
 	// maxStdIndexReads is how many places read the std index by a spelling
 	// (stdIndexTables) rather than by the identity a record carries
 	// (`byID`, `byIface`).
-	maxStdIndexReads = 34
+	maxStdIndexReads = 33
 	// maxIfaceNameLookupCalls is how many calls find an interface's def
 	// from a name (ifaceNameLookups) rather than from the checker's record
 	// of an impl block's interface (implBlockRecord) or of a type. The
@@ -116,13 +112,6 @@ var mirrorCaches = map[string]bool{
 	"foreignInstDefs": true,
 }
 
-// nameLookups are the functions that take a spelled name and answer the
-// declaration it names in the builder's own tables, whose names the
-// `...Named` rule misses.
-var nameLookups = map[string]bool{
-	"ownerDecl": true,
-}
-
 // lookupTables are the name-keyed tables beside the four declaration
 // tables: generic templates, inherent blocks by owner, prelude anchors,
 // block imports, and a body's type scope (the `defs`, `imported`,
@@ -148,7 +137,7 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 		t.Fatal(err)
 	}
 	fset := token.NewFileSet()
-	var named, reads, calls, lookupReads, unchecked []string
+	var named, reads, lookupReads, unchecked []string
 	var anchorReads, stdIndexReads, imports, mirrorWrites, ifaceLookups []string
 	tables := map[string]bool{"funcs": true, "types": true, "ifaces": true, "onces": true}
 	for _, e := range entries {
@@ -171,8 +160,6 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 					switch {
 					case sel.Sel.Name == "markUnchecked":
 						unchecked = append(unchecked, fset.Position(n.Pos()).String())
-					case nameLookups[sel.Sel.Name]:
-						calls = append(calls, fset.Position(n.Pos()).String()+" "+sel.Sel.Name)
 					case kindImports[sel.Sel.Name]:
 						imports = append(imports, fset.Position(n.Pos()).String()+" "+sel.Sel.Name)
 					case ifaceNameLookups[sel.Sel.Name]:
@@ -216,7 +203,6 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 	}
 	check("functions find a declaration from a name", named, maxNamedLookups, "maxNamedLookups")
 	check("reads of a name-keyed declaration table", reads, maxNameTableReads, "maxNameTableReads")
-	check("calls of a lookup by name (nameLookups)", calls, maxNameLookupCalls, "maxNameLookupCalls")
 	check("reads of a name-keyed lookup table (lookupTables)", lookupReads, maxLookupTableReads, "maxLookupTableReads")
 	check("sites lower code the checker never checked (markUnchecked)", unchecked, maxUncheckedSynthesizedBodies, "maxUncheckedSynthesizedBodies")
 	check("reads of a std or host anchor by name (anchorTables)", anchorReads, maxAnchorTableReads, "maxAnchorTableReads")

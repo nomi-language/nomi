@@ -1535,6 +1535,21 @@ func (bl *irScalarBuilder) qualDottedOwner(n ast.Node) (owner, stdModule string,
 	return inner.Field.Name, std, true
 }
 
+// stdOwnerFuncRef reports whether t, a dotted name used as a value
+// (`lists.List.first`), names a function of a std type: the checker's
+// reference at its last name is a std function with an owner.
+func (g *gen) stdOwnerFuncRef(t *ast.FieldAccess) bool {
+	if t.Field == nil || g.fa == nil {
+		return false
+	}
+	s := resolveSymbol(g.identRef(t.Field))
+	if s == nil {
+		return false
+	}
+	id := g.fa.StdFuncOf(s.Node)
+	return !id.IsZero() && id.Owner != ""
+}
+
 // stdInterfaceDecl is the declaration of std interface iface, or nil when
 // its module declares no interface of that name.
 func stdInterfaceDecl(fa *analysis.FileAnalysis, iface analysis.StdType) *ast.InterfaceDef {
