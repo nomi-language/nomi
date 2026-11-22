@@ -9,7 +9,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"sync"
+	"weak"
 
 	"github.com/nomi-language/nomi/internal/ast"
 )
@@ -522,18 +522,20 @@ func stdFnsOf(p *Program) func(*ast.FuncDef) *FileAnalysis {
 // isStdFile indexed, that declares a function with a body, or nil.
 func stdFnsIn(files map[*FileAnalysis]bool) func(*ast.FuncDef) *FileAnalysis {
 	return func(fd *ast.FuncDef) *FileAnalysis {
-		if f, ok := stdFnFile.Load(fd); ok && files[f.(*FileAnalysis)] {
-			return f.(*FileAnalysis)
+		if w, ok := stdFnFile.load(fd); ok {
+			if f := w.Value(); files[f] {
+				return f
+			}
 		}
 		return nil
 	}
 }
 
 // isStdFile reports whether f is a std file, and indexes its functions
-// with bodies when it is (stdFnsIn). Each std analysis is indexed once per
-// process: std's analyses are shared and never change.
+// with bodies when it is (stdFnsIn). Each std analysis is indexed once, for
+// as long as it lives: a std analysis never changes once built.
 func isStdFile(f *FileAnalysis) bool {
-	if _, ok := stdIndexed.Load(f); ok {
+	if _, ok := stdIndexed.load(f); ok {
 		return true
 	}
 	if _, isStd := stdlibModuleForPath(f.FilePath); !isStd {
@@ -541,16 +543,20 @@ func isStdFile(f *FileAnalysis) bool {
 	}
 	for _, sym := range f.Definitions {
 		if fd, ok := sym.Node.(*ast.FuncDef); ok && sym.Kind == SymbolFunction && fd.Body != nil {
-			stdFnFile.Store(fd, f)
+			stdFnFile.set(fd, weak.Make(f))
 		}
 	}
-	stdIndexed.Store(f, true)
+	stdIndexed.store(f, true)
 	return true
 }
 
 // stdFnFile holds each indexed std function's analysis, and stdIndexed the
-// std analyses indexed.
-var stdFnFile, stdIndexed sync.Map
+// std analyses indexed. The analysis is held weakly, since it reaches the
+// function that keys it.
+var (
+	stdFnFile  ownedCache[ast.FuncDef, weak.Pointer[FileAnalysis]]
+	stdIndexed ownedCache[FileAnalysis, bool]
+)
 
 // SupplyOf answers the supply side of the missing-impl check of fa's
 // program, a program checked from source, or nil when it has no impl index.

@@ -795,6 +795,17 @@
 // The entry imports every unit no other unit imports, so its check reads
 // every other file's interface; opening a leaf reads its own closure.
 //
+// A process-wide cache of an answer computed from one analysis object (a
+// std file's declarations, a std function's file or boot depth, a
+// declaration's variances) is an ownedCache (owned_cache.go): it holds its
+// key weakly and drops the entry once the key is collected, and a value
+// that would reach its key holds it weakly too. So a process that checks
+// many programs, or builds the stdlib more than once, keeps no analysis
+// alive through a cache: a language server's closed files each build the
+// stdlib from source. TestOwnedCache_AnEntryGoesWithItsKey,
+// TestDocumentManager_AFinishedManagerIsCollected and std's
+// TestLoad_AFinishedLoadIsCollected hold it.
+//
 // # A bare todo
 //
 // `todo` is a contextual keyword (spec §2 *Keywords*). The parser reads
