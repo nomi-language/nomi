@@ -613,7 +613,8 @@ name of every file under the directory with a top-level `fn main` (tools,
 test files, hidden directories and directories with their own `nomi.toml`
 are skipped), or `["main"]` when there is none and there are no tools.
 It also writes the `go.mod` `nomi` keeps ([`go.mod`](#gomod)), in place
-of one already there that says more than its module line. It writes no
+of one already there that says more than its module line, unless the
+directory holds Go code. It writes no
 source file, refuses a directory that is a project already, and prints what
 it wrote.
 
@@ -1271,10 +1272,16 @@ command that writes `nomi.lock`. `nomi check` fails while it is missing
 or out of date ([Checking](#checking-nomi-check)). The project commits it.
 A module with no `[module].path` gets none.
 
-A module holds no Go code, so a `go.mod` beside a `nomi.toml` with a
-`[module].path` is always the one `nomi` keeps: one that says more than its
+A Nomi module holds no Go code, so a `go.mod` beside a `nomi.toml` with a
+`[module].path` is the one `nomi` keeps: one that says more than its
 module line (a `go` line, a `require`, a `replace`) is out of date, and the
-commands above write it again.
+commands above write it again. A directory that holds `.go` files, in it or
+in a directory under it, is a Go module's instead, such as a Go program
+that embeds Nomi beside its own `nomi.toml`. `nomi` keeps its `go.mod` as
+written, or writes none when there is none, and `nomi check` says nothing
+about it. Go files that Go leaves out of the module do not count: those
+under a `testdata` directory, a directory whose name starts with `.` or
+`_`, or a directory with a `go.mod` of its own.
 
 ## Running tests
 
