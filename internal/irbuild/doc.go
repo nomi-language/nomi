@@ -1414,8 +1414,12 @@
 // A generic function, type or impl is specialized to each set of concrete
 // type arguments a program uses it at. Inside a body, `T` is a known type,
 // and `T.format(x)` calls that type's implementation directly. A bounded
-// generic function's declaration lowers no body of its own (`funcDecl`):
-// every call, function value and other file's call names an instance.
+// generic function's declaration lowers no body a program runs
+// (`funcDecl`): every call, function value and other file's call names an
+// instance. Its abstract body, the declaration's body under the seam's
+// signature with the type parameter an existential over its bound, is
+// lowered only for the effect walk, on first use and into modules no
+// program links (abstract.go, Result.Abstract).
 //
 // An instance is built at the type arguments the checker instantiated the
 // call at, and nothing here solves them. `calleeTypeArgs` reads them off

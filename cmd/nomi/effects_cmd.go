@@ -167,7 +167,7 @@ func runEffects(w io.Writer, args []string) error {
 	default:
 		report.writeText(w)
 	}
-	if err == nil && parsed.check && r.Lists != nil && (len(report.changes) > 0 || len(r.ListProblems) > 0) {
+	if err == nil && parsed.check && r.Lists != nil && (len(report.changes) > 0 || len(r.ListProblems)+len(r.Undetermined) > 0) {
 		// --check holds the table to the tightest one, in both directions,
 		// and fails where nomi check would on the lists themselves.
 		return errCheckFailed
@@ -276,7 +276,7 @@ func (rep effectsReport) writeTable(w io.Writer, check bool) {
 			written = "the tightest tables"
 		}
 		switch refused := len(rep.r.NotAllowed(rep.r.Lists)); {
-		case len(rep.r.ListProblems) > 0:
+		case len(rep.r.ListProblems)+len(rep.r.Undetermined) > 0:
 		case refused > 0:
 			fmt.Fprintf(w, "nomi check refuses %s; nomi effects --write writes %s\n", calls(refused), written)
 		default:
@@ -288,10 +288,11 @@ func (rep effectsReport) writeTable(w io.Writer, check bool) {
 }
 
 // writeListProblems prints each problem nomi check finds in the lists
-// themselves (Reach.ListProblems) as nomi check prints it, and that the
-// check fails on them; nothing when there are none.
+// themselves (Reach.ListProblems), and each public function whose effects
+// they cannot hold (Reach.Undetermined), as nomi check prints it, and that
+// the check fails on them; nothing when there are none.
 func (rep effectsReport) writeListProblems(w io.Writer) {
-	ps := rep.r.ListProblems
+	ps := append(slices.Clip(rep.r.ListProblems), rep.r.Undetermined...)
 	if len(ps) == 0 {
 		return
 	}

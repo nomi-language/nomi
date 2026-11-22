@@ -45,6 +45,11 @@ type Reach struct {
 	// that is no std module, a name that is no dependency, a
 	// dependency entries_required finds with no entry. Each is given once.
 	ListProblems Diagnostics
+	// Undetermined is, when [effects.self] holds the project's own files, an
+	// error for each public generic function of them whose effects for
+	// every type it may be called at are not known (undeterminedDiagnostics),
+	// which `nomi check` reports too. Each is given once.
+	Undetermined Diagnostics
 	// declared is each dependency's own [effects.self]
 	// (declaredLists).
 	declared map[string]*analysis.SelfEffects
@@ -93,6 +98,9 @@ func (p *Program) Reach() *Reach {
 	slices.Sort(r.Modules)
 	r.OwnModules = p.ownModules()
 	r.Walks = p.walks(p.checkedRoots())
+	if p.effects != nil && p.effects.Self != nil {
+		r.Undetermined = p.undeterminedDiagnostics()
+	}
 	for _, w := range r.Walks {
 		maps.Copy(r.declared, p.declaredLists(w.Calls))
 		for _, c := range w.Calls {
@@ -109,9 +117,14 @@ func (p *Program) Reach() *Reach {
 // Add adds o, the Reach of another program of the same project, to r.
 func (r *Reach) Add(o *Reach) {
 	r.Walks = append(r.Walks, o.Walks...)
-	for _, d := range o.ListProblems {
-		if !slices.ContainsFunc(r.ListProblems, func(e Diagnostic) bool { return e.String() == d.String() }) {
-			r.ListProblems = append(r.ListProblems, d)
+	for _, into := range []struct {
+		list *Diagnostics
+		from Diagnostics
+	}{{&r.ListProblems, o.ListProblems}, {&r.Undetermined, o.Undetermined}} {
+		for _, d := range into.from {
+			if !slices.ContainsFunc(*into.list, func(e Diagnostic) bool { return e.String() == d.String() }) {
+				*into.list = append(*into.list, d)
+			}
 		}
 	}
 	for _, into := range []struct {

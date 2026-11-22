@@ -108,6 +108,11 @@ type declineCensus struct {
 	// second route to the expression would build on it.
 	failures int
 	frames   []int
+	// declined counts the attempts that declined (close), and lastDeclined
+	// is the last one's reason: an abstract body reads them for the bodies
+	// its closure built (abstract.go).
+	declined     int
+	lastDeclined string
 }
 
 // newDeclineCensus is a lowering's census, observed by hooks.
@@ -279,6 +284,8 @@ var irDeclineUnnamed func(fn string)
 // reason recorded", so it is recorded here with a reason that says the
 // builder is at fault, and the test hook is told.
 func (dc *declineCensus) close() {
+	dc.declined++
+	defer func() { dc.lastDeclined = dc.why }()
 	if dc.why != "" {
 		return
 	}

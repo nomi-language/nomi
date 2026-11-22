@@ -62,6 +62,18 @@ var explanations = map[string]string{
 		"entries are read; its `std_in_tests`, `entries_required` and `[effects.deps]` are for its own " +
 		"builds. The call counts by the same rules as `effect-not-allowed`: anything that can reach it, even if it never runs. " +
 		"Args are the name, `self` (or `self.modules` over its entry), the module, and the names that list holds.",
+	"effects-not-determined": "The project's nomi.toml has an `[effects.self]` table, which holds the project's own code, " +
+		"its public functions among it, to the effects it lists. A public generic function runs at whatever types its callers " +
+		"give it, so `nomi check` reads its body with each type parameter held as its bound's interface: a call through the " +
+		"bound counts every implementation the program has. This function has no such body the compiler can read: the " +
+		"compiler builds it only at the types a call gives it (a function of two or more type parameters, or whose bound " +
+		"declares no function, or whose type parameter is inside a parameter's type), or its body does not lower that way " +
+		"(`T.from_json` takes no value of `T` to choose an implementation by). A bound-free function is answered by any call " +
+		"that instantiates it, since nothing it does depends on its type. The help names the reason. A call that gives the " +
+		"function types is still checked at those types; what it does at other types is not known, so the list cannot hold " +
+		"it. Fix it by giving the function a parameter of interface type in place of the type parameter, by a call in the " +
+		"project's tests for a bound-free one, or by making it private when no other module needs it. " +
+		"Args are the function's name and `self`.",
 	"unused-import": "An import names a module or item nothing in the file uses. " +
 		"Unused imports are errors in Nomi. Remove the import, or the unused names from its `{...}` list.",
 	"path-at-use": "A use names a file by its path (`db::posts.find(1)`) after the file was imported " +

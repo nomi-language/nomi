@@ -19,8 +19,10 @@ import (
 // the return, so the first argument's runtime type is `Json` and selects no
 // `impl FromJson for List<T>`. The impl follows from the concrete type
 // argument: a call or a function value lowers an instance of the function at
-// that argument (irMonoTemplate, irfuncbody.go), and the body under the
-// seam's own signature has no IR (funcDecl, native.go).
+// that argument (irMonoTemplate, irfuncbody.go). The body under the seam's
+// own signature runs nowhere: it is the abstract body only the effect walk
+// reads (abstract.go), where such a call has no receiver to dispatch on and
+// declines.
 //
 // # A bounded type parameter is an existential over its bound
 //
