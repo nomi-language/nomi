@@ -1881,12 +1881,18 @@ impls hand an embedded variant to the embedded type's impl.
   (`Identifier.UserId(name)` binds the `String`);
 - for an embedded zero-sized type, nothing.
 
-**A field read off the enum.** `s.radius` on a value typed as the enum reads
-the field from whichever struct-shaped or embedded struct variant the value
-is. A value of a variant without the field traps:
-`line 8: variant 'Circle' has no field 'w'`. Every variant that has the
-field must give it one type, or the read is
-`field 'w' is Int in Shape.Rect and Float in Shape.Circle, so reading it off a Shape has no one type`.
+**A field read off the enum.** `s.w` on a value typed as the enum reads the
+field from whichever variant the value is. Every variant must have the
+field: a struct-shaped variant's own, an embedded struct's, or that of a
+variant whose one payload is a struct. A variant without it is an error at
+the field,
+`field 'w' is not in every variant of Shape: Circle has none`, with the help
+``match the value with `case` to read a field only some variants have``.
+Past three such variants the message names three and counts the rest. The
+variants must also give the field one type, or the read is
+`field 'w' is Int in Shape.Rect and Float in Shape.Circle, so reading it off a Shape has no one type`,
+which is reported first when both hold. The accessor `.w` follows the same
+rule (§7 *Field Accessors*).
 
 #### Variants as Parameter Types
 
@@ -4654,9 +4660,10 @@ end
 An accessor stands only where a function type `(S) -> R` of one parameter is
 expected, and `S` must be known at its position: an annotation, a declared
 parameter type, or a generic parameter an earlier argument or the piped value
-has pinned. `S` must be a struct, an anonymous struct or a tuple. The
-accessor is `(S) -> F`, `F` the last field's type, and `R` unifies with `F`.
-A generic struct is read at its instance, and a field holding a function is
+has pinned. `S` must be a struct, an anonymous struct, an enum or a tuple.
+An enum's field is read as `s.w` reads it, so every variant must have it
+(§4 *Enums (Algebraic Data Types)*). The accessor is `(S) -> F`, `F` the
+last field's type, and `R` unifies with `F`. A generic struct is read at its instance, and a field holding a function is
 returned, not called. As an argument, an accessor routes like a trailing
 lambda.
 
@@ -4670,9 +4677,10 @@ The errors, each at the accessor:
   later argument would give it:
   `` `.name` needs the record type it reads from; annotate the binding, e.g. `f: (User) -> String = .name` ``.
 - No such field: `struct 'User' has no field 'nmae'`, with the help
-  `did you mean 'name'?`.
+  `did you mean 'name'?`. A field only some of an enum's variants have is
+  the error a field read gives.
 - Not a record:
-  `` `.name` reads a field of a struct, a record or a tuple, and Int is none of those ``.
+  `` `.name` reads a field of a struct, an enum, a record or a tuple, and Int is none of those ``.
 
 ### Returning
 
