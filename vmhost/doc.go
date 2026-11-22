@@ -250,8 +250,11 @@
 // abstract body (irbuild.StdAbstractBodies, or for a module lowered with
 // each program the program's own, Result.Abstract), and each `host fn`'s
 // crossing, and which functions the walk answers for at all: the stdlib
-// reference marks them. A generic function whose abstract body declines is
-// answered only when the module's tests instantiate it.
+// reference marks them. A function every call of which the builder lowers
+// to an operation of the machine (irbuild.StdLowersToMachine: `Iter.map`,
+// `Set.insert`) is answered by the operation, with no effect of its own. A
+// generic function whose abstract body declines is answered only when the
+// module's tests instantiate it.
 //
 // What the list does not confine is in WithEffects' doc: the files
 // WithFileSystem hands the program, the host's own functions, what a Go

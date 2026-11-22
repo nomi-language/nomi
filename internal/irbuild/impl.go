@@ -1415,6 +1415,7 @@ func (g *gen) implDecl(ib *ast.ImplBlock) {
 		g.at(ib.Line)
 		g.emitImpl(d)
 		g.rejectWithheldItems(d, ib)
+		g.queueWithheldAbstract(d, ib)
 		return
 	}
 	if g.isGenericImplTemplate(ib) {
@@ -1436,18 +1437,30 @@ func (g *gen) implDecl(ib *ast.ImplBlock) {
 	}
 	g.at(ib.Line)
 	if !d.lowerable {
+		if g.typeOf(ib.Receiver).tag == tagIface {
+			// `impl Release for Conn`: an impl for an interface type, whose
+			// functions no program's dispatch reaches. What they do is
+			// their abstract bodies' (abstract.go).
+			g.queueAbstractBody(abstractBody{impl: d})
+		}
 		g.rejectWhole(d.why, d.whyDetail, ib)
 		return
 	}
 	g.emitImpl(d)
 	g.rejectWithheldItems(d, ib)
+	g.queueWithheldAbstract(d, ib)
+}
+
+// queueWithheldAbstract queues d, the block ib, for its abstract bodies when
+// it withholds a generic function of its own, which each call instantiates
+// (withheldMember): what the function does for every type is its abstract
+// body's (abstract.go). A block of owner functions (`impl Session<T>`'s
+// `Session.new<T>`) withholds them as any block does.
+func (g *gen) queueWithheldAbstract(d *implDef, ib *ast.ImplBlock) {
 	for _, fd := range implFuncDecls(ib) {
 		if _, withheld := d.withheldMember(fd.Name); withheld {
-			// A generic function of its own, which each call instantiates:
-			// what it does for every type is its abstract body's
-			// (abstract.go).
 			g.queueAbstractBody(abstractBody{impl: d})
-			break
+			return
 		}
 	}
 }

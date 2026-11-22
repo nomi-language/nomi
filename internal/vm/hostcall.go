@@ -9,8 +9,9 @@ package vm
 //     has one, generated from internal/stdlibbindings into
 //     internal/stdlibadapters, and a machine binds that table by itself. A
 //     host adds its own tables with WithHosts: vmhost adds std/compiler's
-//     five hosts, whose answers depend on the program being run, and an FFI
-//     wrapper adds the adapters it generated for the project's bindings.
+//     five hosts, whose answers depend on the program being run, and a Go
+//     program that embeds Nomi adds the functions that answer its
+//     project's `host fn` declarations (vmhost.WithHosts).
 //   - An INTRINSIC (`hostFn`, the `hosts` map in vm.go): an operation over
 //     this machine's own state rather than a Go function — spawning a task
 //     runs a VM closure on a goroutine, `io.print` writes to the machine's

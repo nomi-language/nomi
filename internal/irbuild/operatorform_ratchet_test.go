@@ -15,6 +15,7 @@ var maxOperatorFormSites = map[string]int{
 	"ordering, no record (written by the builder)":       0,
 	"ordering, no record (unanswered)":                   0,
 	"ordering, per instance, unresolved":                 0,
+	"ordering, dispatched, outside an abstract body":     0,
 	"arithmetic, no record (written by the builder)":     0,
 	"arithmetic, no record (unanswered)":                 0,
 	"arithmetic, per instance, unresolved":               0,
@@ -31,12 +32,18 @@ var maxOperatorFormSites = map[string]int{
 }
 
 // heldOperatorClasses are the classes maxOperatorFormSites holds: every
-// class of an operator a switch has no arm for.
+// class of an operator a switch has no arm for, and of one whose arm
+// lowers it only in an abstract body, outside one.
 func heldOperatorClasses() map[string]bool {
 	held := map[string]bool{}
 	for f, answers := range unreadAnswers {
 		for _, a := range answers {
 			held[unreadClass(f, a)] = true
+		}
+	}
+	for f, answers := range abstractOnlyAnswers {
+		for _, a := range answers {
+			held[abstractOnlyClass(f, a)] = true
 		}
 	}
 	return held

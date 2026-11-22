@@ -478,11 +478,12 @@ func (bl *irScalarBuilder) foreignIfacePlan(t *ast.Call, args irQualArgs, key, m
 }
 
 // stdIfacePlan selects a stdlib interface method by its first argument's kind
-// and plans the call to its retained body or approved runtime host.
+// and plans the call to its retained body or approved runtime host. A call
+// whose record names no interface's function (a std function an
+// interface's own block declares, `Iter.map`) is planned elsewhere.
 func (bl *irScalarBuilder) stdIfacePlan(t *ast.Call, args irQualArgs, iface, method string) *irQualPlan {
 	g := bl.g
-	spelling := iface + "." + method
-	if g.std == nil || !args.ok || len(args.kinds) == 0 || len(g.std.byType[spelling]) != 0 {
+	if g.std == nil || !args.ok || len(args.kinds) == 0 {
 		return nil
 	}
 	fn := g.calleeInterfaceFunc(g.calleeAt(t))

@@ -177,6 +177,34 @@ end
 	}
 }
 
+// An impl for a `pub` interface type runs for every value of the
+// interface another module makes, so its functions are roots, built with
+// the receiver held as the interface (irbuild's abstract.go): one that
+// reads a file is refused under an [effects.self] that allows nothing.
+func TestEffectRoots_AnImplForAPublicInterfaceType(t *testing.T) {
+	impls := map[string]string{
+		"libroots.nomi": `import std::fs
+
+pub interface Store
+    fn path(store: self) -> String
+end
+
+impl Display for Store
+    fn to_string(store: Store) -> String
+        fs.read_text(Store.path(store)) |> Result.with_default("")
+    end
+end
+`,
+	}
+	got, _ := effectDiagnostics(t, "libroots.nomi", libraryFiles("[]", impls))
+	want := "libroots.nomi:9:9: this module's own code has the effect std::fs, and [effects.self] allows it no effects\n" +
+		"libroots.nomi:9:9: help: reached from `Display.to_string for Store`\n" +
+		"libroots.nomi:9:9: help: add \"std::fs\" to std under [effects.self] in nomi.toml, or remove the call"
+	if got != want {
+		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 // An app's public function nothing calls is a root too: one whose effect
 // the app's own [effects.self] lists passes, and one whose effect it does
 // not list is refused at the call, reached from the function.

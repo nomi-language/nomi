@@ -39,9 +39,12 @@ type DeclAt struct{ Line, Col int }
 // one lowered with each program (programStdModules) the program's own
 // (irbuild.Result.Abstract). An effect reached only through a function
 // the call passes is the caller's, as a higher-order function's is. A
-// generic function with neither is not answered: one whose abstract body
-// declines, as one whose calls the builder lowers to something other than
-// its body (Set.insert, Iter.map).
+// function every call of which the builder lowers to an operation of the
+// machine (irbuild.StdLowersToMachine: Iter.map, Set.insert,
+// Range.step_by) is answered by the operation, with no effect: its body,
+// which reads a representation the machine does not have, never runs, and
+// the operation computes and calls only the functions it is passed. A
+// generic function with none of these is not answered.
 func (p *Program) StdEffects() (names map[DeclAt]string, answered map[DeclAt]bool) {
 	out := map[DeclAt]string{}
 	answered = map[DeclAt]bool{}
@@ -74,6 +77,16 @@ func (p *Program) StdEffects() (names map[DeclAt]string, answered map[DeclAt]boo
 	}
 	std := strings.ReplaceAll(p.stdModule, "/", "::")
 	fa := p.prog.Entry().FA
+	for decl, id := range fa.StdFuncs() {
+		// A function every call of which the builder lowers to an operation
+		// of the machine is answered by the operation, which runs where its
+		// body never does: it computes and calls what it is passed.
+		if fd, ok := decl.(*ast.FuncDef); ok && irbuild.StdLowersToMachine(id) {
+			at := DeclAt{fd.Line, fd.Col}
+			answered[at] = true
+			delete(out, at)
+		}
+	}
 	for _, node := range p.prog.Entry().Nodes {
 		ast.Inspect(node, func(n ast.Node) bool {
 			ef, ok := n.(*ast.ExternFunc)

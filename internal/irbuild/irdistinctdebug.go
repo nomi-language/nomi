@@ -107,7 +107,9 @@ func (bl *irScalarBuilder) stdDebugAt(k kind) *stdFunc {
 // stdDebugPlanOf calls f, std's own `Debug.inspect` at k, or nil when f
 // is nil or has no body the builder can call.
 func (bl *irScalarBuilder) stdDebugPlanOf(f *stdFunc, k kind) *irQualPlan {
-	if f == nil || f.why != "" {
+	// A body whose signature no gen shares (stdOutsideSubsetWhy) only an
+	// abstract lowering builds (stdUnretainedMonoBody).
+	if f == nil || (f.why != "" && f.why != stdOutsideSubsetWhy) {
 		return nil
 	}
 	if s := bl.g.stdInsts; f.irBody == nil && s != nil && s.stdUnretainedMonoBody(f) {
@@ -116,8 +118,7 @@ func (bl *irScalarBuilder) stdDebugPlanOf(f *stdFunc, k kind) *irQualPlan {
 		// program like an instance with no arguments, as a call to it is
 		// (stdInstCallAt).
 		inst, _ := s.instantiate(f, nil, nil, bl.g)
-		if inst == nil || len(inst.view.params) != 1 || inst.view.params[0] != k || inst.view.result != kindString ||
-			!bl.g.debugScalarInspects(k) {
+		if inst == nil || len(inst.view.params) != 1 || !bl.g.debugParamHolds(inst.view.params[0], k) || inst.view.result != kindString {
 			return nil
 		}
 		return &irQualPlan{token: f, name: f.key, result: kindString, sym: inst.sym}
@@ -133,4 +134,17 @@ func (bl *irScalarBuilder) stdDebugPlanOf(f *stdFunc, k kind) *irQualPlan {
 		return nil
 	}
 	return &irQualPlan{token: f, name: f.key, result: kindString, sym: f.irBody.Sym()}
+}
+
+// debugParamHolds reports whether a std Debug body whose parameter has
+// kind param renders a value of kind k: the one kind, or in an abstract
+// lowering, which nothing runs, a def of the one declaration. A type no
+// gen shares (`Json.Case`) is a def of each gen's own, so the instance
+// of its Debug body another instance's body names holds its own def.
+func (g *gen) debugParamHolds(param, k kind) bool {
+	if param == k {
+		return true
+	}
+	return g.dc != nil && g.dc.abstract && param.tag == tagNamed && k.tag == tagNamed &&
+		param.def != nil && k.def != nil && param.def.decl != nil && param.def.decl == k.def.decl
 }

@@ -972,34 +972,6 @@ func (g *gen) intrinsicArm(t *ast.Call) (intrinsicArm, analysis.StdFunc) {
 	return armNone, analysis.StdFunc{}
 }
 
-// stdShortOwner is the owner a defaulted std call may name: a bare type name
-// (module ""), or a type named through a std module's qualifier
-// (`supervisors.Supervisor`), which names that module's declaration whatever
-// this file declares.
-func (bl *irScalarBuilder) stdShortOwner(fa *ast.FieldAccess) (owner, module string, ok bool) {
-	if fa.Field == nil {
-		return "", "", false
-	}
-	switch q := fa.Object.(type) {
-	case *ast.TypeIdent:
-		return q.Name, "", true
-	case *ast.FieldAccess:
-		owner, module, ok := bl.qualDottedOwner(q)
-		return owner, module, ok && module != ""
-	case *ast.Ident:
-		// `base64.encode(data)`: a std file's top-level function, which has
-		// no owner type (stdShortCandidates), named from a program or from
-		// one of the module's own test bodies (qualFilePlan's two routes).
-		if std, isStd := bl.g.stdFileQualifier(q); isStd {
-			return "", std, true
-		}
-		if std, isStd := bl.stdOwnFileQualifier(q); isStd {
-			return "", std, true
-		}
-	}
-	return "", "", false
-}
-
 // stdDeclaringSymbol is the symbol a std module declares under name, read from
 // that module's own scope as fa's analysis holds it (the analyzer's
 // concurrent-scope rule reads `std/tasks` the same way), or nil.
@@ -1128,17 +1100,16 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			}
 			return bl.readerFromChunks(t, id.Name)
 		}
-		if owner, module, isStdOwner := bl.stdShortOwner(fa); isStdOwner {
-			if bl.recording > 0 && namedArgNode(t.Args) == nil && bl.stdShortCallShape(t, owner, fa.Field.Name, module) {
+		if bl.stdShortCallee(t) != nil {
+			if bl.recording > 0 && namedArgNode(t.Args) == nil && bl.stdShortCallShape(t) {
 				// Inside an assertion subject, its rows recorded after
 				// the call as any other qualified call's are.
 				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-					v, k, mobile, ok, _ := bl.stdShortCall(t, owner, fa.Field.Name, module)
+					v, k, mobile, ok, _ := bl.stdShortCall(t)
 					return v, k, mobile, ok
 				})
 			}
-			if bl.recording > 0 && namedArgNode(t.Args) != nil && bl.stdShortCallShape(t, owner, fa.Field.Name, module) &&
-				bl.stdShortCallLeavesAHole(t, owner, fa.Field.Name, module) {
+			if bl.recording > 0 && namedArgNode(t.Args) != nil && bl.stdShortCallShape(t) && bl.stdShortCallLeavesAHole(t) {
 				// Inside an assertion subject a named call that leaves out
 				// a default before a written slot
 				// (`String.join_list(xs, l, width: .Short)`) lowers as it
@@ -1146,13 +1117,13 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 				// hole's default sits between them.
 				recording := bl.recording
 				bl.recording = 0
-				v, k, mobile, ok, handled := bl.stdShortCall(t, owner, fa.Field.Name, module)
+				v, k, mobile, ok, handled := bl.stdShortCall(t)
 				bl.recording = recording
 				if handled {
 					return v, k, mobile, ok
 				}
 			}
-			if v, k, mobile, ok, handled := bl.stdShortCall(t, owner, fa.Field.Name, module); handled {
+			if v, k, mobile, ok, handled := bl.stdShortCall(t); handled {
 				return v, k, mobile, ok
 			}
 		}

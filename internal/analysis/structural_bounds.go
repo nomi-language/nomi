@@ -65,17 +65,9 @@ func structuralDemands(t Type, iface *InterfaceType) (demands []partDemand, meet
 		return nil, false, false
 	}
 	_, anon := resolved.(*AnonStructType)
-	needs := []*InterfaceType{iface}
-	switch {
-	case isStdInterfaceNamed(iface, "Equatable"), isStdInterfaceNamed(iface, "Hashable"), isStdInterfaceNamed(iface, "Display"):
-	case isStdInterfaceNamed(iface, "Comparable") && !anon:
-	case isStdInterfaceNamed(iface, "Comparable"):
-		return nil, false, false
-	case anon && isStdJsonIface(iface):
-	case anon && isParseFields(iface):
-		needs = parseFieldNeeds
-	default:
-		return nil, false, true
+	needs, meets, decided := structuralNeeds(iface, anon)
+	if !meets {
+		return nil, false, decided
 	}
 	for _, p := range parts {
 		for _, need := range needs {
@@ -83,6 +75,26 @@ func structuralDemands(t Type, iface *InterfaceType) (demands []partDemand, meet
 		}
 	}
 	return demands, true, true
+}
+
+// structuralNeeds is what a tuple, or an anonymous struct when anon is
+// set, asks each of its parts to implement for it to implement iface
+// (structuralDemands): iface itself, or for an anonymous struct's
+// ParseFields, parseFieldNeeds. meets is false for an interface it cannot
+// implement, and decided false for an anonymous struct's Comparable.
+func structuralNeeds(iface *InterfaceType, anon bool) (needs []*InterfaceType, meets, decided bool) {
+	switch {
+	case isStdInterfaceNamed(iface, "Equatable"), isStdInterfaceNamed(iface, "Hashable"), isStdInterfaceNamed(iface, "Display"):
+	case isStdInterfaceNamed(iface, "Comparable") && !anon:
+	case isStdInterfaceNamed(iface, "Comparable"):
+		return nil, false, false
+	case anon && isStdJsonIface(iface):
+	case anon && isParseFields(iface):
+		return parseFieldNeeds, true, true
+	default:
+		return nil, false, true
+	}
+	return []*InterfaceType{iface}, true, true
 }
 
 // structuralConformance answers whether t meets iface when t is a tuple, an

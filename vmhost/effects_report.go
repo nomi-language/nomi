@@ -523,8 +523,8 @@ type EffectError struct {
 // AllCallsEnv names the environment variable that makes a
 // *EffectError's text give every call; `--all-calls` on `nomi check`,
 // `run`, `test` and `build` sets it. An environment variable rather than a
-// flag alone, as frontend.DiagnosticsFormatEnv is, so an FFI program's
-// wrapper process, which prints its own errors, prints them the same way.
+// flag alone, as frontend.DiagnosticsFormatEnv is: the error renders its
+// own text (Error), wherever it is printed, and reads no flag.
 const AllCallsEnv = "NOMI_ALL_CALLS"
 
 func (e *EffectError) Error() string { return e.Shown().Error() }
