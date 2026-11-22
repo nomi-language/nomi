@@ -208,9 +208,9 @@ type ForeignImplFact[K comparable] struct {
 }
 
 // DemandFact is one recording of a file's ImplManifest. NoType marks a
-// derive's demand of a part of no type (FileAnalysis.demandOfNoType),
-// which the file's analysis answers when the facts are written and the
-// reduction drops, as the check does.
+// demand of a type with a part of no type, or a derive's demand of such a
+// part (FileAnalysis.demandOfNoType), which the file's analysis answers
+// when the facts are written and the reduction drops, as the check does.
 type DemandFact struct {
 	Iface, Type string
 	Rec         Recording
@@ -464,7 +464,7 @@ func FileFactsOf(key string, fa *FileAnalysis, nodes []ast.Node, namer *FactsNam
 	for _, iface := range sortedKeys(fa.ImplManifest) {
 		for _, t := range sortedKeys(fa.ImplManifest[iface]) {
 			for _, rec := range fa.ImplManifest[iface][t] {
-				noType := fa.demandOfNoType(rec)
+				noType := fa.demandOfNoType(t, rec)
 				rec.Pos = f.shortPos(rec.Pos)
 				if d := rec.Derive; d != nil {
 					short := *d
@@ -869,7 +869,7 @@ func reduceCoherence(files map[string]*FileFacts, keys []string, supply *Program
 	return missingInOrder(missing)
 }
 
-const factsMagic = "NOMIFACTS6"
+const factsMagic = "NOMIFACTS7"
 
 // Encode writes f.
 func (f *FileFacts) Encode() []byte {

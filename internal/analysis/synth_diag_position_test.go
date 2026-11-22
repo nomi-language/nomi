@@ -61,7 +61,9 @@ func buildAndCheckProject(t *testing.T, src string) (*analysis.FileAnalysis, []a
 	// diagnostics for every row below. Mirrors internal/frontend's
 	// Checker.Analyze.
 	errs := append([]analysis.TypeError(nil), fa.TypeErrors...)
-	return fa, append(errs, analysis.CheckTypes(fa, entryNodes)...)
+	errs = append(errs, analysis.CheckTypes(fa, entryNodes)...)
+	checkNoGeneratedName(t, errs)
+	return fa, errs
 }
 
 // TestSynthDiagnostics_NeverCarryASynthBandPosition pins the rule that a

@@ -6162,8 +6162,10 @@ func (c *checker) repointSynthDiagnostics(bodies []ast.Node) {
 // repointSynthErrors moves each error in errs whose position lies in the
 // synthesized band onto the declaration the block n was synthesized for.
 // Every pass that reports on an impl block (the builder, the type builder,
-// the checker) runs its new errors through it. A hand-written block records
-// no origin and its errors keep their own position.
+// the checker) runs its new errors through it, so it is the one place an
+// error a synthesized body raised is put in the programmer's terms
+// (inUserTerms). A hand-written block records no origin and its errors keep
+// their own position.
 func repointSynthErrors(n *ast.ImplBlock, errs []TypeError) {
 	if n == nil || n.SynthOriginLine <= 0 {
 		return
@@ -6175,7 +6177,14 @@ func repointSynthErrors(n *ast.ImplBlock, errs []TypeError) {
 		errs[i].Line = n.SynthOriginLine
 		errs[i].Col = n.SynthOriginCol
 		errs[i].EndLine, errs[i].EndCol = 0, 0
-		errs[i].Message = withoutHiddenQualifiers(errs[i].Message)
+		errs[i].Message = inUserTerms(n, errs[i].Message)
+		if len(errs[i].Hints) > 0 {
+			hints := make([]string, len(errs[i].Hints))
+			for j, h := range errs[i].Hints {
+				hints[j] = inUserTerms(n, h)
+			}
+			errs[i].Hints = hints
+		}
 	}
 }
 
@@ -6183,15 +6192,28 @@ func repointSynthErrors(n *ast.ImplBlock, errs []TypeError) {
 // holds a `$` no source can write (`json$.`, `partner$1.`).
 var hiddenQualifier = regexp.MustCompile(`\b[a-z_][a-z0-9_]*\$[0-9]*\.`)
 
-// withoutHiddenQualifiers is msg, an error a synthesized body raised, with
-// the qualifiers through hidden imports taken out: they name nothing the
-// programmer wrote, and the name after one is the type as its file writes
-// it.
-func withoutHiddenQualifiers(msg string) string {
-	if !strings.Contains(msg, "$") {
+// generatedName is a name a synthesized body binds (`__value_email`,
+// `__err`, `__a0`, derive_synthesis.go), quoted or not, which the
+// programmer never wrote.
+var generatedName = regexp.MustCompile("['`]?\\b__[a-z][A-Za-z0-9_]*['`]?")
+
+// inUserTerms is msg, an error or a hint the synthesized block n's body
+// raised, in the terms of the declaration n was written for: the
+// qualifiers through hidden imports are taken out, since they name nothing
+// the programmer wrote and the name after one is the type as its file
+// writes it, and each name the body binds is said as a value of the impl.
+func inUserTerms(n *ast.ImplBlock, msg string) string {
+	if strings.Contains(msg, "$") {
+		msg = hiddenQualifier.ReplaceAllString(msg, "")
+	}
+	if !strings.Contains(msg, "__") {
 		return msg
 	}
-	return hiddenQualifier.ReplaceAllString(msg, "")
+	impl := fmt.Sprintf("the functions the compiler writes for `%s`", TypeExprBaseName(n.Receiver))
+	if n.Interface != nil {
+		impl = fmt.Sprintf("the `%s` impl the compiler writes for `%s`", TypeExprBaseName(n.Interface), TypeExprBaseName(n.Receiver))
+	}
+	return generatedName.ReplaceAllString(msg, "a value "+impl+" binds")
 }
 
 // validateImplBlockMethodSignatures checks each item of an interface-impl
@@ -10234,7 +10256,9 @@ func (c *checker) ifaceParamAdmits(argTy Type, iface *InterfaceType, recPos Pos,
 		return c.distinctSatisfies(argTy, iface)
 	}
 	if c.unify(iface, argTy, nil) != nil {
-		return false
+		// A type with a part of no type is admitted, as a type of no type
+		// is: the part's error is the one error (hasPartOfNoType).
+		return hasPartOfNoType(argTy)
 	}
 	// Record (concrete, iface) when a concrete arg flows into an
 	// interface param. Existential args (interface, type param, type

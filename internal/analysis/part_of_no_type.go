@@ -15,8 +15,11 @@ import (
 // is the one error, so the type is poison where it is used: nothing that
 // reads the part at the type it does not have reports again, here or in a
 // declaration that holds the type. The compiler's impls for it are not
-// checked (checkImplBlock), and a derive demands no impl of such a part
-// (demandOfNoType).
+// checked (checkImplBlock). A demand of it, or a derive's demand of such a
+// part, draws no missing impl (demandOfNoType); a call's interface bound
+// on it draws no error (boundError); and a position whose type is an
+// interface admits it, as it admits a value of no type
+// (ifaceParamAdmits).
 
 // typeExprHasNoType reports whether te is a type expression of fa whose
 // resolution failed and was reported where te is written
@@ -111,27 +114,48 @@ func firstAsked(seen map[string]bool, origin, name string) bool {
 	return true
 }
 
-// demandOfNoType reports whether rec, a demand fa's analysis recorded, is
-// a derive's demand of a part (DeriveCtx.FieldName, as eachDeclPart names
-// it) of the type it derives for that has no type, or whose type holds a
-// type with a part of no type. The part's error is the one error, so the
-// demand draws no missing impl. The live coherence check and the stored
-// facts' reduction both drop such a demand (programDemands.settle,
-// DemandFact.NoType).
-func (fa *FileAnalysis) demandOfNoType(rec Recording) bool {
-	if fa == nil || fa.ModuleScope == nil || rec.Derive == nil || rec.Derive.FieldName == "" {
+// demandOfNoType reports whether rec, a demand fa's analysis recorded of
+// the type named typeName, demands it of a type of no type or of a type
+// with a part of no type: the demanded type, which rec.TypeOrigin
+// declares, has such a part (hasPartOfNoType), or rec is a derive's demand
+// of a part (DeriveCtx.FieldName, as eachDeclPart names it) of the type it
+// derives for that has no type, or whose type holds a type with a part of
+// no type. The part's error is the one error, so the demand draws no
+// missing impl. The live coherence check and the stored facts' reduction
+// both drop such a demand (programDemands.settle, DemandFact.NoType).
+func (fa *FileAnalysis) demandOfNoType(typeName string, rec Recording) bool {
+	if fa == nil || fa.ModuleScope == nil {
 		return false
 	}
-	sym := fa.ModuleScope.Lookup(rec.Derive.TypeName)
-	if sym != nil && sym.Resolved != nil {
-		sym = sym.Resolved
+	if rec.Derive != nil && rec.Derive.FieldName != "" {
+		if sym := fa.ModuleScope.Lookup(rec.Derive.TypeName); sym != nil {
+			part, ok := partType(resolveRef(sym).Type, rec.Derive.FieldName)
+			if ok && (part == nil || typeHoldsPartOfNoType(part, map[string]bool{})) {
+				return true
+			}
+		}
 	}
-	if sym == nil {
-		return false
-	}
-	part, ok := partType(sym.Type, rec.Derive.FieldName)
-	return ok && (part == nil || typeHoldsPartOfNoType(part, map[string]bool{}))
+	return hasPartOfNoType(fa.typeDeclaredAt(rec.TypeOrigin, typeName))
 }
+
+// typeDeclaredAt is the type named name that the file of origin declares
+// at its top level (fileOfOrigin), or nil where no file of origin the
+// program holds declares one. A std module declares no type with a part
+// of no type, so origin a std module's answers nil without a lookup.
+func (fa *FileAnalysis) typeDeclaredAt(origin, name string) Type {
+	if origin == OriginUnresolved || IsBodyOrigin(origin) || IsStdlibKey(origin) {
+		return nil
+	}
+	home := fa.fileOfOrigin(origin)
+	if home == nil || home.ModuleScope == nil {
+		return nil
+	}
+	if sym := home.ModuleScope.Lookup(name); sym != nil {
+		return resolveRef(sym).Type
+	}
+	return nil
+}
+
 
 // partType answers the type of the part of the declared type t that name
 // names, as eachDeclPart names a part (`email`, `Email`, `Email.address`,

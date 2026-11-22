@@ -1,7 +1,7 @@
 package analysis_test
 
 import (
-	"regexp"
+	"sort"
 	"strings"
 	"testing"
 
@@ -9,11 +9,6 @@ import (
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
-
-// generatedName is a name the compiler writes into a synthesized body
-// (`__value_email`, `__a0`), which no source writes and no diagnostic
-// should show.
-var generatedName = regexp.MustCompile(`\b__[A-Za-z0-9_]+`)
 
 // TestUnknownType_IsTheOneError holds that a type name that names nothing
 // is reported once, where it is written, and that nothing reached from it
@@ -295,6 +290,18 @@ end
 `,
 			line: 2, col: 14,
 		},
+		{name: "Equatable.equal of a struct with a field of no type", src: useOf("_ = Equatable.equal(c, c)"), line: 2, col: 12},
+		{name: "== of a struct with a field of no type", src: useOf("_ = c == c"), line: 2, col: 12},
+		{name: "< of a struct with a field of no type", src: useOf("_ = c < c"), line: 2, col: 12},
+		{name: "Comparable.compare of a struct with a field of no type", src: useOf("_ = Comparable.compare(c, c)"), line: 2, col: 12},
+		{name: "Hashable.hash of a struct with a field of no type", src: useOf("_ = Hashable.hash(c)"), line: 2, col: 12},
+		{name: "Debug.inspect through a bound", src: useOf("_ = inspect_it(c)"), line: 2, col: 12},
+		{name: "a Comparable bound", src: useOf("_ = larger(c, c)"), line: 2, col: 12},
+		{name: "a Display bound", src: useOf("_ = shown(c)"), line: 2, col: 12},
+		{name: "where an interface is expected", src: useOf("_ = label(c)"), line: 2, col: 12},
+		{name: "a set of a struct with a field of no type", src: useOf("_ = Set[c]"), line: 2, col: 12},
+		{name: "a sort of a struct with a field of no type", src: useOf("_ = Iter.sort([c])"), line: 2, col: 12},
+		{name: "an interpolation of a struct with a field of no type", src: useOf(`_ = "${c}"`), line: 2, col: 12},
 		{
 			name: "a destructured parameter's annotation",
 			src: `fn f((a, b): (Int, Nope)) -> Int
@@ -316,15 +323,13 @@ end
 			}
 			fa, errs := buildAndCheckProject(t, tc.src)
 			errs = append(errs, analysis.FinalizeCoherence(fa)...)
+			checkNoGeneratedName(t, errs)
 			lines := strings.Count(tc.src, "\n")
 			var rest []analysis.TypeError
 			found := 0
 			for _, e := range errs {
 				if e.Line < 1 || e.Line > lines {
 					t.Errorf("a diagnostic reports line %d, outside the source's 1..%d: %v", e.Line, lines, e)
-				}
-				if name := generatedName.FindString(e.Message); name != "" {
-					t.Errorf("a diagnostic names %s, which the compiler wrote: %v", name, e)
 				}
 				if e.Code == analysis.UnknownTypeCode && e.Line == tc.line && e.Col == tc.col {
 					found++
@@ -342,6 +347,42 @@ end
 	}
 }
 
+// TestUnknownType_AHealthyTypeBesideItStillReports holds that a type with a
+// part of no type silences only what follows from its own part: the same
+// demands, bounds and interface positions of a healthy type in the program
+// still report, each once.
+func TestUnknownType_AHealthyTypeBesideItStillReports(t *testing.T) {
+	src := strings.Replace(useOf(`_ = c < c
+    p = Point{x: 1}
+    _ = p < p
+    _ = Comparable.compare(p, p)
+    _ = larger(p, p)
+    _ = shown(p)
+    _ = label(p)
+    _ = "${p}"`), "fn main()", "struct Point\n    x: Int\nend\n\nfn main()", 1)
+	fa, errs := buildAndCheckProject(t, src)
+	errs = append(errs, analysis.FinalizeCoherence(fa)...)
+	want := []string{
+		`line 2, col 12: unknown type "Nope"`,
+		// One missing impl of Comparable for the `<` and the call of
+		// Comparable.compare: a bucket reports at its first demand.
+		"line 29, col 11: no impl of `Comparable` for `Point` (required via ordering operator `<`)",
+		"line 31, col 9: Point does not implement Comparable (required by `where T: Comparable`)",
+		"line 32, col 9: Point does not implement Display (required by `where T: Display`)",
+		"line 33, col 15: argument 1: expected Display, got Point",
+		"line 34, col 12: no impl of `Display` for `Point` (required via call site)",
+	}
+	var got []string
+	for _, e := range errs {
+		got = append(got, e.Error())
+	}
+	sort.Strings(got)
+	sort.Strings(want)
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("the program reports:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
 // fieldUnder is a struct with a field of a type that names nothing, and a
 // derive of iface for it.
 func fieldUnder(iface string) string {
@@ -352,6 +393,38 @@ end
 derive ` + iface + ` for Changes
 
 fn main()
+end
+`
+}
+
+// useOf is a struct with a field of a type that names nothing, functions
+// that demand an interface of their argument, and a main that builds a
+// value of the struct and runs use on it. Each demand of the struct would
+// draw a missing impl, and the field's error is the one error.
+func useOf(use string) string {
+	return `struct Changes
+    email: Nope
+end
+
+fn inspect_it<T>(x: T) -> String where T: Debug
+    Debug.inspect(x)
+end
+
+fn larger<T>(a: T, b: T) -> T where T: Comparable
+    if a > b then a else b
+end
+
+fn shown<T>(x: T) -> String where T: Display
+    "${x}"
+end
+
+fn label(x: Display) -> String
+    "${x}"
+end
+
+fn main()
+    c = Changes{email: 1}
+    ` + use + `
 end
 `
 }
