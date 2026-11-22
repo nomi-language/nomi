@@ -386,7 +386,7 @@ func (g *gen) declaredCallSignature(t *ast.Call) *analysis.FuncType {
 // than the argument — `ir.Render` sits between the two — and no signature in
 // any index says so.
 func (bl *irScalarBuilder) qualCall(t *ast.Call, fa *ast.FieldAccess) (ir.Temp, kind, bool, bool) {
-	if bl.qualCalleeIsValue(fa) {
+	if bl.qualCalleeIsValue(t, fa) {
 		// `p.t.first(8)`, `gen.run(seed)`: a function read by a field chain,
 		// called through the value it holds. An indirect call records its
 		// own rows in an assertion subject.
@@ -1457,12 +1457,15 @@ func (bl *irScalarBuilder) inspectCall(t *ast.Call, args irQualArgs, method stri
 	return v, kindString, false, by
 }
 
-// qualCalleeIsValue reports whether a qualified callee is a value read by a
-// field chain rather than an owner qualifier: a bound local's field
-// (`gen.run(seed)`), or a chain of fields and tuple indices, of any length,
-// that names no namespaced type (`p.t.first(8)`, `make().q.f(1)`). Such a call
-// goes through the function value the chain reads.
-func (bl *irScalarBuilder) qualCalleeIsValue(fa *ast.FieldAccess) bool {
+// qualCalleeIsValue reports whether fa, the qualified callee of the call
+// t, is a value read by a field chain rather than an owner qualifier: a
+// bound local's field (`gen.run(seed)`), or a chain of fields and tuple
+// indices, of any length, that the call's record says qualifies no type,
+// interface or type parameter (`p.t.first(8)`, `make().q.f(1)`), where a
+// chain that does (`json.Json.parse(s)`, `boxes.Shape.twice(3)`) is the
+// owner (qualCallLowered). Such a call goes through the function value the
+// chain reads.
+func (bl *irScalarBuilder) qualCalleeIsValue(t *ast.Call, fa *ast.FieldAccess) bool {
 	if fa.Field == nil {
 		return false
 	}
@@ -1482,11 +1485,11 @@ func (bl *irScalarBuilder) qualCalleeIsValue(fa *ast.FieldAccess) bool {
 	case *ast.TypeIdent:
 		return false
 	}
-	if _, sibling := bl.siblingOwnerSpelling(fa.Object, fa.Field.Name); sibling {
+	switch bl.g.routeCallee(t).RouteOwner().Kind {
+	case analysis.QualType, analysis.QualInterface, analysis.QualTypeParam:
 		return false
 	}
-	_, _, owner := bl.qualDottedOwner(fa.Object)
-	return !owner
+	return true
 }
 
 // qualDottedOwner resolves a 3-segment qualifier's owner. A namespaced type

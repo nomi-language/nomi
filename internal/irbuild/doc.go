@@ -314,7 +314,9 @@
 // a type or an interface (`bareImplCall`, `bareStdMethodCall`). What the
 // call is qualified with is its record's (analysis.Callee.RouteOwner):
 // `qualCallLowered` sends a call there by the record's kind and reads
-// nothing of the qualifier, so a name this file binds to another
+// nothing of the qualifier, and a chain of fields is an owner rather than
+// a value read by the chain where the record says so
+// (`qualCalleeIsValue`), so a name this file binds to another
 // declaration of the same spelling (a local `struct Duration` beside a
 // block's `import std::duration.Duration`) never captures the call. The
 // owner's name is only the plan's label (`qualOwnerName`): every plan

@@ -243,30 +243,3 @@ func (bl *irScalarBuilder) siblingOwnerPlanFor(t *ast.Call, args irQualArgs, dec
 	p.sym = owning.irImplSym(site.item)
 	return p
 }
-
-// siblingOwnerSpelling answers `mod.Owner` when qual spells it, mod qualifies
-// another user file, and Owner is an interface or generic type for which
-// another file declares an owner function named method: `boxes.Shape.twice(3)`.
-// The three-segment route finds a type owner by the dotted name of its mirror
-// and an interface by its interface mirror (qualDottedOwner); a generic type
-// has neither, so without this the call would be read as a call through a
-// value. The call's record names the owner function (recordedCallPlan).
-func (bl *irScalarBuilder) siblingOwnerSpelling(qual ast.Node, method string) (string, bool) {
-	inner, isFA := qual.(*ast.FieldAccess)
-	if !isFA || inner.Field == nil {
-		return "", false
-	}
-	mod, isIdent := ast.QualifierIdent(inner.Object)
-	if !isIdent || bl.namesLocal(mod) {
-		return "", false
-	}
-	scope := bl.g.qualifierScope(mod)
-	if scope == nil {
-		panic("irbuild: siblingOwnerSpelling: a module the program imports has a scope")
-	}
-	sym := resolvedScopeSymbol(scope, inner.Field.Name)
-	if sym == nil || sym.Node == nil || len(bl.g.siblingOwnerSites(sym.Node, method)) == 0 {
-		return "", false
-	}
-	return mod.Name + "." + inner.Field.Name, true
-}

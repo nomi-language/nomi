@@ -520,7 +520,7 @@ func (bl *irScalarBuilder) declineCallReason(t *ast.Call) string {
 		if fa.Field == nil {
 			return "a qualified callee with no field"
 		}
-		if bl.qualCalleeIsValue(fa) {
+		if bl.qualCalleeIsValue(t, fa) {
 			return "a call through a value read by a field chain: ." + fa.Field.Name
 		}
 		switch obj := fa.Object.(type) {
