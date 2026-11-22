@@ -12,10 +12,12 @@ import (
 	"github.com/nomi-language/nomi/internal/modfetch"
 )
 
-// moduleCLI runs nomiBin in a directory with a file:// module proxy, no
-// checksum database, a private module cache and no `go` on PATH.
+// moduleCLI runs bin, nomiBin unless a test sets it, in a directory with a
+// file:// module proxy, no checksum database, a private module cache and no
+// `go` on PATH.
 type moduleCLI struct {
 	t     *testing.T
+	bin   string
 	proxy string
 	env   []string
 }
@@ -42,12 +44,12 @@ func newModuleCLI(t *testing.T) *moduleCLI {
 	if p := os.Getenv("NOMI_STD_PATH"); p != "" {
 		env = append(env, "NOMI_STD_PATH="+p)
 	}
-	return &moduleCLI{t: t, proxy: proxy, env: env}
+	return &moduleCLI{t: t, bin: nomiBin, proxy: proxy, env: env}
 }
 
 func (c *moduleCLI) run(dir string, args ...string) (stdout, stderr string, err error) {
 	c.t.Helper()
-	cmd := exec.Command(nomiBin, args...)
+	cmd := exec.Command(c.bin, args...)
 	cmd.Dir = dir
 	cmd.Env = c.env
 	var out, errOut bytes.Buffer

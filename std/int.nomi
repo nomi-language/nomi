@@ -406,8 +406,8 @@ impl Int
     /// for every `n`, `0` included. `exp` is a `NonNegativeInt`, since a
     /// negative exponent's result is a fraction, which is `Float.pow`'s; an
     /// exponent computed at run time goes through `NonNegativeInt.try_from`.
-    /// A power of more than 2^34 bits does not fit in memory, so asking for
-    /// one traps, as a `<<<` count past 2^34 does: `Int.pow(2, 17179869185)`.
+    /// An `Int` has no fixed size, but one number of more than 2^34 bits is 2 GiB,
+    /// so asking for one traps, as a `<<<` count past 2^34 does: `Int.pow(2, 17179869185)`.
     //! assert Int.pow(2, 10) == 1024
     //! assert Int.pow(-3, 3) == -27
     //! assert Int.pow(0, 0) == 1
