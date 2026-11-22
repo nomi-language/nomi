@@ -217,3 +217,34 @@ end
 	}.run(t)
 }
 
+// Generic code nothing instantiates is marked and has its hover lines from
+// its abstract bodies, private or not: a private generic function, and a
+// function of an impl block over a generic type.
+func TestEffectMarks_GenericCodeNothingInstantiates(t *testing.T) {
+	marksCase{
+		src: `import std::io
+
+struct Box<T>
+    value: T
+end
+
+impl Box<T>
+    fn shout(b: Box<T>) -> T
+        io.print("box")
+        b.value
+    end
+end
+
+fn echo<T>(x: T) -> T
+    io.print("echo")
+    x
+end
+
+fn main()
+    io.print("main")
+end
+`,
+		marked: []string{"8:shout", "9:io.print", "14:echo", "15:io.print", "19:main", "20:io.print"},
+		hovers: map[string]string{"echo<T>": ioLine, "shout(b": ioLine},
+	}.run(t)
+}
