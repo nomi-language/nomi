@@ -1573,45 +1573,6 @@ func (g *gen) recordedIface(t *ast.Call) *ifaceDef {
 	return nil
 }
 
-// stdModuleOwnerCall lowers `mod.Owner.method(args)`, the method std module
-// mod's type Owner declares, from that module's declarations only, so a
-// declaration of the same name elsewhere cannot capture it. handled is false
-// only for an operation of a family the VM owns when bareReaches says the
-// bare owner names the same std type at the call, which the caller lowers as
-// the two-segment `Owner.method(args)`.
-func (bl *irScalarBuilder) stdModuleOwnerCall(t *ast.Call, mod, owner, method string, bareReaches bool) (ir.Temp, kind, bool, bool, bool) {
-	if !irOwnOperationFamily(analysis.StdType{Module: "std/" + mod, Name: owner}, method) {
-		// `random.Generator.bool()`: a generic std member, or a
-		// monomorphic one whose body calls a generic sibling, is
-		// instantiated per program as the two-segment
-		// `Generator.bool()` is (stdGenericQualCall), from the
-		// named module's declaration only.
-		if v, rk, mobile, ok, handled := bl.stdInstCallAt(t, bl.g.stdModuleTypeTemplate(mod, owner, method), kindInvalid, nil); handled {
-			return v, rk, mobile, ok, true
-		}
-	} else if bareReaches {
-		return ir.NoTemp, kindInvalid, false, false, false
-	}
-	args := bl.irQualLowerArgs(t)
-	plan := bl.stdModuleTypePlan(t, args)
-	if plan == nil {
-		return ir.NoTemp, kindInvalid, false, false, true
-	}
-	v, rk, mobile, ok := bl.qualEmit(t, args, plan)
-	return v, rk, mobile, ok, true
-}
-
-// stdModuleTypePlan resolves `mod.Type.method(args)` for a stdlib module
-// `mod`: the function of that module's the call's record names
-// (recordedStdFunc), so a declaration of the same spelling elsewhere
-// cannot capture it.
-func (bl *irScalarBuilder) stdModuleTypePlan(t *ast.Call, args irQualArgs) *irQualPlan {
-	if bl.g.std == nil || !args.ok {
-		return nil
-	}
-	return bl.stdFuncPlan(t, args, bl.recordedStdFunc(t))
-}
-
 // qualWidenEmbeds widens each operand of an embedded type whose parameter is
 // the enum that embeds it into its `embeds` variant, and views each source
 // whose parameter is an `Iter<T>` as that sequence (`Statement.join(parts,

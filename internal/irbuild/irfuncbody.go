@@ -1257,7 +1257,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	// spelling reaches.
 	sig := bl.g.sigByDecl[target.Decl]
 	if sig == nil && !hasNamed {
-		if v, k, mobile, ok, handled := bl.bareStdMethodCall(t, callee, sym); handled {
+		if v, k, mobile, ok, handled := bl.bareStdMethodCall(t, sym); handled {
 			return v, k, mobile, ok
 		}
 	}

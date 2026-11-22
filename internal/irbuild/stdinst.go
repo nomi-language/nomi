@@ -704,29 +704,6 @@ func (g *gen) stdGenericTemplate(owner, method string) *stdFunc {
 	return fs[0]
 }
 
-// stdModuleTypeTemplate is stdGenericTemplate for a call that names the
-// stdlib module (`random.Generator.bool()`): the one `owner.method` that
-// module declares, when its body is instantiated per program.
-func (g *gen) stdModuleTypeTemplate(module, owner, method string) *stdFunc {
-	if g.stdInsts == nil || g.std == nil {
-		return nil
-	}
-	var found *stdFunc
-	for _, f := range g.std.byType[owner+"."+method] {
-		if f.module != module {
-			continue
-		}
-		if found != nil {
-			return nil
-		}
-		found = f
-	}
-	if found == nil || !(stdGenericTemplateUsable(found) || g.stdInsts.stdUnretainedMonoBody(found)) {
-		return nil
-	}
-	return found
-}
-
 // stdImplBlockOf is the impl block one stdlib declaration is a member of.
 func stdImplBlockOf(nodes []ast.Node, fd *ast.FuncDef) *ast.ImplBlock {
 	for _, n := range nodes {

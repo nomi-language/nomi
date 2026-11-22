@@ -1574,9 +1574,7 @@
 // where `Hours` is a function of `Day` beside a namespaced `Day.Hours`, is
 // the function's call.
 //
-// What still resolves a written name: whether this file's tables bind the
-// name of the std type a bare call of its method is declared under
-// (`stdNameTaken`, bareStdMethodCall), and the owner a respelled copy of a
+// What still resolves a written name: the owner a respelled copy of a
 // call is written with, which is a container's base or an interface's name,
 // never a declared type's or a scalar's. Why a written type has
 // no kind is named from the type the checker recorded for it, the record

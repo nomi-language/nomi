@@ -418,7 +418,6 @@ a	-	irScalarBuilder.typeQualCall | false | plan == nil#1	irqualcall.go:681	expec
 b	-	irScalarBuilder.siblingCall | false | f == nil ¦¦ f.decl == nil ¦¦ bl.g.siblingPrivate(site.unit, f)#1	irqualcall.go:1149	-	defensive fence: lookupBare/siblingQualSite only answer sites with a fn and decl; and the checker refuses another file's private declaration except in its partner test ("'area' is private and cannot be imported", "file 'shapes' has no member 'area'"), so no other caller reaches it
 d	unlowerable	irScalarBuilder.siblingCall | false | !ok ¦¦ len(params) != len(f.decl.Params)#1	irqualcall.go:1161	-	a sibling function whose signature does not import (importKind) or whose instance does not resolve; its result is held. No program found that reaches this one
 b	-	irScalarBuilder.qualEmit | note | "a host or dispatched call to a function that uses break or continue: " + p.name#1	irqualcall.go:1295	-	defensive fence: an iter-sensitive function is a user `fn` with a body, which no plan calls as a host or dispatched call
-a	-	irScalarBuilder.stdModuleOwnerCall | false | plan == nil#1	irqualcall.go:1598	irbuild	
 a	-	irScalarBuilder.rangeMake | false | !ok ¦¦ ek != elem#1	irrange.go:35	irbuild	
 a	-	irScalarBuilder.rangeCall | false | !args.ok ¦¦ len(args.kinds) == 0 ¦¦ !irRetainedRangeKind(args.kinds[0])#1	irrange.go:60	irbuild	
 b	-	irScalarBuilder.rangeCall | false | len(args.kinds) != 1#1	irrange.go:66	-	checker types Range.bounded?(r) with one argument
@@ -577,8 +576,6 @@ d	route	gen.stdLiteralImpl | false | f == nil ¦¦ !f.lowerable() ¦¦ (!anchore
 d	instantiation	gen.genericLiteralImpl | note | "a generic typed literal's handler: " + why#1	literal.go:548	-	why names a std handler instance that did not lower; its own declines are the sites
 b	-	gen.irErrorRenderFunc | false | sh == nil#1	mainfailure.go:166	-	irFuncShellAt returns nil only for a result with no IR type, and the result is String
 b	-	irScalarBuilder.not | false | k != kindBool#1	not.go:11	-	checker requires a Bool operand for `not` ("`not` takes a Bool")
-d	invariant	irScalarBuilder.bareStdMethodCall/lower | false | !found#1	ownerdecl.go:173	-	the checker resolved the bare call to a std method whose module stdMethodModule finds by its declaration; not found otherwise
-d	route	irScalarBuilder.bareStdMethodCall/lower | false | g.stdNameTaken(sym.OwningType)#1	ownerdecl.go:178	-	stdModuleOwnerCall did not handle the bare call; its own probes decide
 b	-	irScalarBuilder.ownerFuncRef | false | !ok ¦¦ t.Field == nil#1	ownerfuncref.go:33	-	parser always sets FieldAccess.Field
 b	-	irScalarBuilder.callFuncValue | false | g.funcValueRefs[ref]#1	ownerfuncref.go:76	-	recursion guard: reached only after the call route already failed for the same reference
 b	-	irScalarBuilder.selfCtorFuncRef | false | g.funcValueRefs[t]#1	ownerfuncref.go:133	-	recursion guard, as ownerfuncref.go:76
@@ -598,15 +595,15 @@ b	-	irScalarBuilder.stdIfaceDefaultCall | note | "a stdlib interface default wit
 d	invariant	irScalarBuilder.stdIfaceDefaultCall | note | "a stdlib interface default on an erased receiver: " + f.key#1	stdifacedefault.go:208	-	the checker refuses a default whose result or second operand is `self` on an interface value; `ToJson.to_json_field(x)` over a ToJson value and `Iter.is_infinite(xs)` over an Iter lower by other routes
 b	-	irScalarBuilder.stdIfaceDefaultCall | note | "a stdlib interface default whose self operands differ: " + f.key#1	stdifacedefault.go:212	-	the checker requires a default's `self` operands to be one type ("its 2 `self` arguments must be one implementing type")
 d	instantiation	irScalarBuilder.stdIfaceDefaultCall | note | why#1	stdifacedefault.go:226	-	why names the default's instance that did not lower; its own declines are the sites
-a	-	irScalarBuilder.stdInstCallAt | false | f == nil ¦¦ bl.g.stdInsts == nil#1	stdinst.go:868	expect,irbuild,projectgen,vmhost,grid	
-a	-	irScalarBuilder.stdInstCallAt/no | false | unguarded#1	stdinst.go:874	vmhost	
-d	invariant	irScalarBuilder.stdInstCallAt | note | "a generic stdlib call whose type arguments are unrecorded or outside the domain: " + f.ke…#1	stdinst.go:887	-	stdInstTypeArgs failing: a receiver's type argument outside the domain (stdRecvTypeArgs, a dispatch probe) or call type arguments the checker did not record (calleeTypeArgs). No program found that reaches this one
-a	-	irScalarBuilder.stdInstCallAt | note | why#1	stdinst.go:897	vmhost	
-b	-	irScalarBuilder.stdInstCall | false | len(args)+len(accessors) != len(params)#1	stdinst.go:1035	-	an omitted default is filled by its accessor at the instance (stdDefaultAccessors) when the written arguments are a prefix, which they are here, since namedQualCall places named arguments first; the checker rejects arity mismatches
-d	invariant	irScalarBuilder.stdInstCall | false | !pre.ok ¦¦ len(pre.temps) != len(params)#1	stdinst.go:1042	-	pre-lowered operands always match the instance arity; not found
-d	invariant	irScalarBuilder.stdInstCall | false | named#1	stdinst.go:1058	-	named args to std generics (Maybe.map(f: ...), Generator.uniform(options: ...)) lower, so they are reordered before here; not found
-d	instantiation	irScalarBuilder.stdReceiverlessImplCall | false | plan == nil#1	stdinst.go:1363	-	every std receiverless impl function (Summable.empty_sum) plans; not found
-d	invariant	irScalarBuilder.kindImplCall | false | plan == nil#1	stdinst.go:1434	-	gapGenericBoundImplOtherFile's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
+a	-	irScalarBuilder.stdInstCallAt | false | f == nil ¦¦ bl.g.stdInsts == nil#1	stdinst.go:845	expect,irbuild,projectgen,vmhost,grid	
+a	-	irScalarBuilder.stdInstCallAt/no | false | unguarded#1	stdinst.go:851	vmhost	
+d	invariant	irScalarBuilder.stdInstCallAt | note | "a generic stdlib call whose type arguments are unrecorded or outside the domain: " + f.ke…#1	stdinst.go:864	-	stdInstTypeArgs failing: a receiver's type argument outside the domain (stdRecvTypeArgs, a dispatch probe) or call type arguments the checker did not record (calleeTypeArgs). No program found that reaches this one
+a	-	irScalarBuilder.stdInstCallAt | note | why#1	stdinst.go:874	vmhost	
+b	-	irScalarBuilder.stdInstCall | false | len(args)+len(accessors) != len(params)#1	stdinst.go:1012	-	an omitted default is filled by its accessor at the instance (stdDefaultAccessors) when the written arguments are a prefix, which they are here, since namedQualCall places named arguments first; the checker rejects arity mismatches
+d	invariant	irScalarBuilder.stdInstCall | false | !pre.ok ¦¦ len(pre.temps) != len(params)#1	stdinst.go:1019	-	pre-lowered operands always match the instance arity; not found
+d	invariant	irScalarBuilder.stdInstCall | false | named#1	stdinst.go:1035	-	named args to std generics (Maybe.map(f: ...), Generator.uniform(options: ...)) lower, so they are reordered before here; not found
+d	instantiation	irScalarBuilder.stdReceiverlessImplCall | false | plan == nil#1	stdinst.go:1340	-	every std receiverless impl function (Summable.empty_sum) plans; not found
+d	invariant	irScalarBuilder.kindImplCall | false | plan == nil#1	stdinst.go:1411	-	gapGenericBoundImplOtherFile's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
 d	unlowerable	irScalarBuilder.stdRecvKindCall | false | plan == nil#1	stdrecvimpl.go:505	-	stdRecvCallPlan finds the std impl the checker's DispatchImpl names; a miss is an unlowerable impl (domain guard)
 b	-	gen.stdDefaultAccessors | note | why#1	stdslotfill.go:226	-	std-only fence: why names a default accessor that did not build. Its signature is the function's at type arguments calleeTypeArgs held to the value domain, and its body is std's own default lowered in its module (`Direction.Ascending`)
 d	scope	irScalarBuilder.testImport/no | note | "an `import` in a block that rebinds a name the module scope binds differently"#1	stdtests.go:345	-	gapBlockImportRebindsModuleAlias's reproducer lowers now without reaching it (vmhost's declineReproducers); a block import of a function, a std type or a file over the module scope's binding lowers (tests/14-modules-and-packaging/block_imports_test.nomi, block_import_alias_test.nomi); no other program reaching it found

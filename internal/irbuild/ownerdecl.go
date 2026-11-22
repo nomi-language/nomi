@@ -128,37 +128,17 @@ func stdTypeModule(sym *analysis.Symbol) (string, bool) {
 	return mod, isStd && mod != "" && !isProgramStd(mod)
 }
 
-// stdNameTaken reports whether this file's name-keyed tables bind name to a
-// declaration of their own here: a type or interface this file declares or
-// mirrors, a generic template, or a type an enclosing block declares. A std
-// type's name taken here does not reach that std type by name.
-func (g *gen) stdNameTaken(name string) bool {
-	if _, isBlockLocal := g.blockLocalNamed(name); isBlockLocal {
-		return true
-	}
-	if g.blockLocalTemplate(name) != nil {
-		return true
-	}
-	if _, local := g.types[name]; local {
-		return true
-	}
-	if _, iface := g.ifaces[name]; iface {
-		return true
-	}
-	return g.genericTemplates[name] != nil
-}
-
 // bareStdMethodCall lowers a bare call whose callee the checker resolved to a
 // std type's method, brought into scope by a selective import
 // (`import std::maybe.Maybe.{with_default}`, then `with_default(m, 0)`). The
 // owner is the method's declared owning type, and the call takes the route
 // its qualified spelling takes over the call as written, so the checker's
 // facts about this call node (its solved signature, the types of its bare
-// operands) are the ones every arm reads. Where this file's tables bind the
-// owner's name to another declaration (a local `struct Date`), the route is
-// the module-qualified one (`calendar.Date.parse`). handled is false when the
-// callee is not such a method.
-func (bl *irScalarBuilder) bareStdMethodCall(t *ast.Call, callee *ast.Ident, sym *analysis.Symbol) (ir.Temp, kind, bool, bool, bool) {
+// operands) are the ones every arm reads. The owner is the record's
+// (typeQualCall), so a declaration this file has of the owner's name (a
+// local `struct Date`) is not the call's. handled is false when the callee
+// is not such a method.
+func (bl *irScalarBuilder) bareStdMethodCall(t *ast.Call, sym *analysis.Symbol) (ir.Temp, kind, bool, bool, bool) {
 	g := bl.g
 	if g.std == nil {
 		return ir.NoTemp, kindInvalid, false, false, false
@@ -166,19 +146,7 @@ func (bl *irScalarBuilder) bareStdMethodCall(t *ast.Call, callee *ast.Ident, sym
 	if sym == nil || sym.OwningType == "" || sym.Name == "" || len(g.std.byType[sym.OwningType+"."+sym.Name]) == 0 {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	lower := func() (ir.Temp, kind, bool, bool) {
-		if g.stdNameTaken(sym.OwningType) {
-			mod, found := g.stdMethodModule(sym)
-			if !found {
-				return ir.NoTemp, kindInvalid, false, false
-			}
-			if v, k, mobile, ok, handled := bl.stdModuleOwnerCall(t, mod, sym.OwningType, sym.Name, false); handled {
-				return v, k, mobile, ok
-			}
-			return ir.NoTemp, kindInvalid, false, false
-		}
-		return bl.typeQualCall(t, sym.Name)
-	}
+	lower := func() (ir.Temp, kind, bool, bool) { return bl.typeQualCall(t, sym.Name) }
 	var v ir.Temp
 	var k kind
 	var mobile, ok bool
@@ -190,32 +158,6 @@ func (bl *irScalarBuilder) bareStdMethodCall(t *ast.Call, callee *ast.Ident, sym
 		v, k, mobile, ok = lower()
 	}
 	return v, k, mobile, ok, true
-}
-
-// stdMethodModule is the std module that declares the method sym, an impl
-// member of a std type (`Date.parse`): the module of the index entry whose
-// declaration sym is, or for a `host fn`, whose index entry keeps no
-// declaration, the one module that declares a member of that spelling.
-func (g *gen) stdMethodModule(sym *analysis.Symbol) (string, bool) {
-	if g.std == nil || sym == nil {
-		return "", false
-	}
-	fs := g.std.byType[sym.OwningType+"."+sym.Name]
-	for _, f := range fs {
-		if f.decl != nil && ast.Node(f.decl) == sym.Node {
-			return f.module, true
-		}
-	}
-	if _, isFunc := sym.Node.(*ast.FuncDef); isFunc || len(fs) == 0 {
-		return "", false
-	}
-	mod := fs[0].module
-	for _, f := range fs[1:] {
-		if f.module != mod {
-			return "", false
-		}
-	}
-	return mod, true
 }
 
 // stdTypeRebind reports whether a block import that binds sym may rebind a
