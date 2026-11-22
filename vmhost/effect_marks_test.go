@@ -275,3 +275,74 @@ end
 		},
 	}.run(t)
 }
+
+// A `dbg` is the call that prints: its keyword is marked and its hover
+// says so, in a function main reaches, in its pipe form, in a function
+// nothing calls, in a generic function nothing instantiates and in a
+// test, and the function that holds it is marked as a call's holder is.
+// An `assert`, a `refute`, a `todo` and an `unreachable` stop the program
+// and act on nothing, so they stay plain, and a `defer` is not the call it
+// defers: the deferred call's callee is marked, as any call's is.
+func TestEffectMarks_ADbg(t *testing.T) {
+	marksCase{
+		src: `import std::io
+
+fn double(n: Int) -> Int
+    n * 2 |> dbg
+end
+
+fn draft(n: Int) -> Int
+    dbg n
+end
+
+fn first<T>(xs: List<T>) -> Maybe<T>
+    dbg xs
+    List.first(xs)
+end
+
+fn later(n: Int) -> Int
+    if n > 0 then
+        n
+    else
+        todo
+    end
+end
+
+fn main()
+    x = dbg double(2)
+    _ = later(x)
+end
+
+fn sign(n: Int) -> Int
+    if n >= 0 then
+        1
+    else
+        unreachable "a count is never below zero"
+    end
+end
+
+fn noisy()
+    defer io.print("bye")
+    io.print("hi")
+end
+
+test "double doubles"
+    assert dbg double(2) == 4
+    refute sign(1) == 0
+end
+`,
+		marked: []string{"3:double", "4:dbg", "7:draft", "8:dbg", "11:first", "12:dbg", "24:main", "25:dbg", "25:double",
+			"37:noisy", "38:io.print", "39:io.print", "43:dbg", "43:double"},
+		hovers: map[string]string{
+			"dbg\n":         "Has effects: `dbg`.",
+			"dbg n":         "Has effects: `dbg`.",
+			"dbg xs":        "Has effects: `dbg`.",
+			"dbg double(2)": "Has effects: `dbg`.",
+			"todo":          "",
+			"unreachable":   "",
+			"assert":        "",
+			"refute":        "",
+			"defer":         "",
+		},
+	}.run(t)
+}
