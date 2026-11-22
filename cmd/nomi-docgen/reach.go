@@ -58,20 +58,28 @@ func (p *stdProgram) program() *vmhost.Program {
 	return p.prog
 }
 
-// effectName is the name of the effect a call to the function s, which
-// the module declares, has, as an effects list holds it (`std::fs`), or
-// "" when a call to it has none (Program.StdEffects): the one decision
-// a page's line under the signature and the module's overview read.
+// effectDecl is whether the walk Program.StdEffects runs answers for a
+// declaration of kind k: a function, by its body or its crossing, and a
+// `once`, by its initializer.
+func effectDecl(k analysis.SymbolKind) bool {
+	return k == analysis.SymbolFunction || k == analysis.SymbolOnce
+}
+
+// effectName is the name of the effect a call to the function s, or a read
+// of the `once` s, which the module declares, has, as an effects list holds
+// it (`std::fs`), or "" when it has none (Program.StdEffects): the one
+// decision a page's line under the signature and the module's overview
+// read.
 func (p *stdProgram) effectName(s *analysis.Symbol) string {
-	if s == nil || s.Kind != analysis.SymbolFunction {
+	if s == nil || !effectDecl(s.Kind) {
 		return ""
 	}
 	p.load()
 	return p.effects[vmhost.DeclAt{Line: s.Pos.Line, Col: s.Pos.Col}]
 }
 
-// effectNames is the names of the effects calls to the module's entries
-// have, in order of first appearance.
+// effectNames is the names of the effects the module's entries have, in
+// order of first appearance.
 func (p *stdProgram) effectNames(entries []apiEntry) []string {
 	var names []string
 	for _, e := range entries {
@@ -87,20 +95,21 @@ func (p *stdProgram) effectNames(entries []apiEntry) []string {
 const effectListsLink = "/tooling/projects/#effects-lists"
 
 // effectText is the line under the signature of a function a call to
-// which has the effect name, as Markdown.
+// which, or a `once` a read of which, has the effect name, as Markdown.
 func effectText(name string) string {
 	return fmt.Sprintf("Has effects: `%s`.", name)
 }
 
-// effectOverview is the sentence a module's overview carries when calls
-// to some of its functions have the effects names, as Markdown.
+// effectOverview is the sentence a module's overview carries when some of
+// its entries, functions or `once` values, have the effects names, as
+// Markdown.
 func effectOverview(names []string) string {
 	quoted := make([]string, len(names))
 	for i, n := range names {
 		quoted[i] = "`" + n + "`"
 	}
 	return fmt.Sprintf(
-		"Functions marked \"Has effects\" have effects, and a project with [effects lists](%s) must allow %s to call one.",
+		"Entries marked \"Has effects\" have effects, and a project with [effects lists](%s) must allow %s to use one.",
 		effectListsLink, strings.Join(quoted, " and "),
 	)
 }

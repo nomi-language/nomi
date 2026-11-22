@@ -184,7 +184,8 @@ Not yet implemented:
 - [ ] Runtime-typed dispatch (`import_impls`) for values whose impls the analyzer cannot record.
 - [ ] `host type` field access and Nomi-side construction.
 - [ ] Opaque handles for Go channels, functions and non-empty interfaces.
-- [ ] A host that embeds Nomi through the wasip1 reactor cannot supply host functions: a `host fn` is answered only by a Go table linked into the runner.
+- [ ] A host that answers a program's `host fn`s through the wasip1 reactor's `nomi.host_call` receives JSON values only: it cannot call back a Nomi function value, hold an opaque `host type` or a stream, or answer a `Result`, which std/json gives no `FromJson`. Such a `host fn` is answered only by a Go table.
+- [ ] `nomi check`, `nomi run` and `nomi test` refuse a program's `host fn` that no Go binding answers, though a reactor's host may answer it; only `nomi build --no-vm` and a reactor build admit one.
 - [ ] The reactor loads compiled programs (`.nomic`) only; it cannot compile source text.
 
 ## Platforms

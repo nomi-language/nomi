@@ -128,13 +128,15 @@ func TestElaborationGate(t *testing.T) {
 // is the operand's own type's, a value entering an interface (Coercions), a source
 // entering an `Iter<T>` (IterViews), a value converting below its top
 // (Conversions), the type every call of an interface's function is for
-// and how it is answered (Callee.For, Callee.Form, Callee.Impl), an impl block of a generic
-// interface whose header writes no type arguments (ImplTypeArgSets), a
+// and how it is answered (Callee.For, Callee.Form, Callee.Impl), the interface
+// every impl block implements and, for a generic interface, its type
+// arguments (FileAnalysis.ImplBlocks, analysis.ImplBlockTypeArgs), a
 // call of an interface function dispatched where it runs
 // (Symbol.CallInterface), a type expression's type (TypeExprTypes), a
 // pattern's type, variant and whether it always matches (PatternTypes,
-// PatternVariants, IrrefutablePatterns) and what a binding's `else` may
-// fall back to (BindingFallbacks).
+// PatternVariants, IrrefutablePatterns), what a binding's `else` may
+// fall back to (BindingFallbacks) and whether a project's `host fn` crosses
+// as JSON (HostJSONForms).
 var gatedImplicit = map[string]bool{
 	analysis.ElabPlacementUnrecorded:          true,
 	analysis.ElabCalleeUnclassified:           true,
@@ -150,6 +152,7 @@ var gatedImplicit = map[string]bool{
 	analysis.ElabBoxingUnrecorded:             true,
 	analysis.ElabIterViewUnrecorded:           true,
 	analysis.ElabConversionUnrecorded:         true,
+	analysis.ElabImplIfaceUnrecorded:          true,
 	analysis.ElabImplArgsUnrecorded:           true,
 	analysis.ElabCallInterfaceUnrecorded:      true,
 	analysis.ElabTypeExprUnrecorded:           true,
@@ -157,6 +160,7 @@ var gatedImplicit = map[string]bool{
 	analysis.ElabPatternVariantUnrecorded:     true,
 	analysis.ElabPatternIrrefutableUnrecorded: true,
 	analysis.ElabBindingFallbackUnrecorded:    true,
+	analysis.ElabHostJSONFormUnrecorded:       true,
 }
 
 // elabRepositoryGroups is every group of programs this repository holds,

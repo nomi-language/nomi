@@ -103,7 +103,7 @@ type forcing struct {
 // value the RHS makes keeps no fields (KeptFields), for the same reason.
 func (fr *Frame) forcingOnce(cell *onceID) *Frame {
 	return &Frame{ctx: fr.ctx, forcing: &forcing{cell: cell, next: fr.forcing},
-		app: fr.booted, booted: fr.booted, inTask: fr.inTask, underDeadline: fr.underDeadline, stop: fr.stop, park: fr.park, capture: fr.capture,
+		app: fr.booted, booted: fr.booted, inTask: fr.inTask, underDeadline: fr.underDeadline, host: fr.host, stop: fr.stop, park: fr.park, capture: fr.capture,
 		files: fr.files, processes: fr.processes, network: fr.network, debug: fr.debug}
 }
 

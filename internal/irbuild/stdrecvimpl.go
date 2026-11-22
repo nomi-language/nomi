@@ -1,6 +1,8 @@
 package irbuild
 
 import (
+	"strings"
+
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
@@ -115,22 +117,17 @@ func (g *gen) stdRecvTemplateOf(ib *ast.ImplBlock) (*stdRecvTemplate, bool) {
 }
 
 // programIface reports whether ib implements an interface a file of the
-// program declares. Only such an impl may name a std container as its
-// receiver: the orphan rule refuses a std interface's (§12), and the
-// builder's std dispatch never reads one.
+// program declares, by the checker's record of the block
+// (implBlockRecord): one no std module declares, or one of a std module
+// declared with each program (programStdModules). Only such an impl may
+// name a std container as its receiver: the orphan rule refuses a std
+// interface's (§12), and the builder's std dispatch never reads one.
 func (g *gen) programIface(ib *ast.ImplBlock) bool {
-	if ib.Interface == nil {
+	rec := g.implBlockRecord(ib)
+	if rec == nil {
 		return false
 	}
-	name, named := ifaceHeaderName(ib.Interface)
-	if !named {
-		return false
-	}
-	if g.ifaceTemplate(name) != nil {
-		return true
-	}
-	_, found := g.ifaceNamed(name)
-	return found
+	return !analysis.IsStdlibKey(rec.Origin) || isProgramStd(strings.TrimPrefix(rec.Origin, "std/"))
 }
 
 // registerStdRecvTemplate records ib as one of this gen's blocks over a std

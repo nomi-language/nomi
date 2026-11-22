@@ -379,11 +379,70 @@ func TestHosts_ACancelledTaskEndsTheHostsWait(t *testing.T) {
 		<-c.waiting
 		cancel()
 	}()
-	if got, err = p.Call(ctx, "stopped", 60000); err == nil {
-		t.Errorf("stopped(60000) under a cancelled Call answered %s: the cancellation did not stop it", rt.DisplayText(got))
+	if got, err = p.Call(ctx, "stopped", 60000); !errors.Is(err, context.Canceled) {
+		t.Errorf("stopped(60000) under a cancelled Call = %s, %v; want context.Canceled", rt.DisplayText(got), err)
 	}
 	if e := <-c.ended; !errors.Is(e, context.Canceled) {
 		t.Errorf("the wait under a cancelled Call ended with %v, want cancellation", e)
+	}
+	ctx, cancel = context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	if got, err = p.Call(ctx, "stopped", 60000); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("stopped(60000) under a Call's deadline = %s, %v; want context.DeadlineExceeded", rt.DisplayText(got), err)
+	}
+	<-c.waiting
+	if e := <-c.ended; !errors.Is(e, context.DeadlineExceeded) {
+		t.Errorf("the wait under a Call's deadline ended with %v, want the deadline", e)
+	}
+}
+
+// A Call whose context ends while the program waits in std's timer.sleep
+// answers the context's error, cancelled or past its deadline, even under
+// a deadline of the program's own that has not run out.
+func TestHosts_ACancelledCallEndsATimersWait(t *testing.T) {
+	const src = `import
+    std::duration.Duration
+    std::timer
+end
+
+pub struct App
+    context: Context
+end
+
+pub fn boot() -> Result<App, String>
+    Ok(App{context: Context.root()})
+end
+
+fn main() end
+
+pub fn sleeps(limit_ms: Int) -> Unit
+    timer.sleep(Duration.milliseconds(limit_ms))
+end
+
+pub fn sleeps_bounded(limit_ms: Int) -> Unit
+    with App.context = Context.with_timeout(App.context, Duration.seconds(60))
+    timer.sleep(Duration.milliseconds(limit_ms))
+end
+`
+	p, err := vmhost.LoadSource("main", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"sleeps", "sleeps_bounded"} {
+		ctx, cancel := context.WithCancel(context.Background())
+		time.AfterFunc(20*time.Millisecond, cancel)
+		if got, err := p.Call(ctx, name, 60000); !errors.Is(err, context.Canceled) {
+			t.Errorf("%s(60000) under a cancelled Call = %v, %v; want context.Canceled", name, got, err)
+		}
+		cancel()
+		ctx, cancel = context.WithTimeout(context.Background(), 20*time.Millisecond)
+		if got, err := p.Call(ctx, name, 60000); !errors.Is(err, context.DeadlineExceeded) {
+			t.Errorf("%s(60000) under a Call's deadline = %v, %v; want context.DeadlineExceeded", name, got, err)
+		}
+		cancel()
+	}
+	if got, err := p.Call(context.Background(), "sleeps", 1); err != nil {
+		t.Errorf("sleeps(1) after the stopped calls = %v, %v; want it to run", got, err)
 	}
 }
 

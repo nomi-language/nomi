@@ -111,12 +111,14 @@ type FileDecls struct {
 	// interface's type params from a concrete receiver.
 	ImplTypeArgs    map[string]map[string]*ImplTypeArgs
 	ImplTypeArgSets map[string]map[string][]*ImplTypeArgs
-	// ImplBlocks is every interface impl block the file writes, a derive's
-	// synthesized ones included, by its receiver's base name and then its
-	// interface's, each with its resolved receiver and its interface's
-	// origin (Args and TypeParamDefs unset): the blocks a call of an
-	// interface function at a receiver of that name may reach
-	// (Callee.Impl, reachedImpl).
+	// ImplBlocks is the record (ImplTypeArgs) of every interface impl block
+	// the file writes, a derive's and the universal Debug's included, by
+	// its receiver's base name and then its interface's: the interface's
+	// identity, the resolved receiver and, for a generic interface, the
+	// type arguments, which ImplTypeArgs and ImplTypeArgSets share. They are
+	// the blocks a call of an interface function at a receiver of that name
+	// may reach (Callee.Impl, reachedImpl), and what ImplBlockTypeArgs
+	// answers.
 	ImplBlocks map[string]map[string][]*ImplTypeArgs
 	// resourceCalls holds, for each function of the file's `impl Release`
 	// and `impl Commit` blocks, the declaration of the function its one
@@ -358,6 +360,13 @@ type FileBodies struct {
 	// to (bindingFallbackPayload), or to nil when every path must leave.
 	// Nil until the first record.
 	BindingFallbacks map[*ast.PatternBinding]Type
+	// HostJSONForms maps each `host fn` at the top of a project's file to
+	// why its signature cannot cross as JSON, or to "" when it can: each
+	// parameter's type implements ToJson and the result's FromJson
+	// (recordHostJSONForm). A host that answers host functions in JSON, a
+	// WASI reactor's, can answer only one that crosses. Nil until the first
+	// record.
+	HostJSONForms map[*ast.ExternFunc]string
 	// OperatorImpls maps each binary operator the checker resolved to an
 	// impl (`+ - * /` through `Add` and the others, `== !=` through
 	// `Equatable`, `< <= > >=` through `Comparable`) to that impl

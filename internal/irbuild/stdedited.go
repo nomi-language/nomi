@@ -76,7 +76,7 @@ func (x *stdlibIndex) filtered(keep func(module string) bool) *stdlibIndex {
 		byID:        map[analysis.StdFunc]*stdFunc{},
 		byType:      map[string][]*stdFunc{},
 		byFile:      map[string]*stdFunc{},
-		byIface:     map[string]map[kind][]*stdFunc{},
+		byIface:     map[analysis.StdFunc]map[kind][]*stdFunc{},
 		unlowered:   map[string]map[string]string{},
 		irModules:   map[string]*ir.Module{},
 		modulePkg:   map[string]string{},
