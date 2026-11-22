@@ -59,6 +59,19 @@
 // call unwinds and answers that context's error, context.Canceled or
 // context.DeadlineExceeded. hosttable_test.go holds each of these.
 //
+// A host that is not Go answers a program's `host fn`s in JSON instead,
+// through the WASI reactor's one import, nomi.host_call (vmrunner's
+// WithHostCalls; the tooling reference's "Calling exported functions"):
+// each argument is encoded by its type's ToJson and the answer decoded by
+// the result's FromJson, std/json's conversions an `export fn`'s arguments
+// and result cross by. The checker records which `host fn`s have that form
+// (analysis.FileBodies.HostJSONForms), irbuild instantiates their
+// conversions (irbuild.HostFn), and BuildExportsImage carries them
+// (ir.HostFn). A function value, an opaque `host type` or a stream has no
+// JSON form, so such a function is answered only from Go. A build for such a
+// host loads with WithLoaderHosts, which admits a `host fn` no table
+// answers.
+//
 // A program's files are a [FileSystem] (WithFileSystem), adapted to
 // internal/stdio's Backend. [DiskFiles] and [NewMemoryFiles] are the two
 // Nomi builds in.

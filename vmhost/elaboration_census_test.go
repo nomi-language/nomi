@@ -133,8 +133,9 @@ func TestElaborationGate(t *testing.T) {
 // call of an interface function dispatched where it runs
 // (Symbol.CallInterface), a type expression's type (TypeExprTypes), a
 // pattern's type, variant and whether it always matches (PatternTypes,
-// PatternVariants, IrrefutablePatterns) and what a binding's `else` may
-// fall back to (BindingFallbacks).
+// PatternVariants, IrrefutablePatterns), what a binding's `else` may
+// fall back to (BindingFallbacks) and whether a project's `host fn` crosses
+// as JSON (HostJSONForms).
 var gatedImplicit = map[string]bool{
 	analysis.ElabPlacementUnrecorded:          true,
 	analysis.ElabCalleeUnclassified:           true,
@@ -157,6 +158,7 @@ var gatedImplicit = map[string]bool{
 	analysis.ElabPatternVariantUnrecorded:     true,
 	analysis.ElabPatternIrrefutableUnrecorded: true,
 	analysis.ElabBindingFallbackUnrecorded:    true,
+	analysis.ElabHostJSONFormUnrecorded:       true,
 }
 
 // elabRepositoryGroups is every group of programs this repository holds,

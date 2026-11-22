@@ -491,6 +491,7 @@ func (e *stateEncoder) stFileBodies(x *FileBodies) {
 	e.stMAast_TypeExpr_string(x.PatternVariants)
 	e.stMAast_Node_bool(x.IrrefutablePatterns)
 	e.stMAPast_PatternBinding_Type(x.BindingFallbacks)
+	e.stMAPast_ExternFunc_string(x.HostJSONForms)
 	e.stMAPast_Binary_POperatorImpl(x.OperatorImpls)
 	e.stMAast_Node_PRefinedLiteral(x.RefinedLiterals)
 	e.stMAPast_TypeDef_PRefinementRuleCheck(x.RefinementRuleChecks)
@@ -547,6 +548,7 @@ func (d *stateDecoder) stFileBodies(x *FileBodies) {
 	x.PatternVariants = d.stMAast_TypeExpr_string()
 	x.IrrefutablePatterns = d.stMAast_Node_bool()
 	x.BindingFallbacks = d.stMAPast_PatternBinding_Type()
+	x.HostJSONForms = d.stMAPast_ExternFunc_string()
 	x.OperatorImpls = d.stMAPast_Binary_POperatorImpl()
 	x.RefinedLiterals = d.stMAast_Node_PRefinedLiteral()
 	x.RefinementRuleChecks = d.stMAPast_TypeDef_PRefinementRuleCheck()
@@ -9937,4 +9939,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "fad0ccea276fdc77"
+const stateCodecDigest = "8dee36596d66bcc0"

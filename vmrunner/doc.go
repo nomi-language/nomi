@@ -116,6 +116,12 @@
 // instantiated at its parameters' and result's types, so a call crosses as
 // JSON text. A runner boots an image once, runs its `main`, then runs one
 // exported function at a time on that booted program (Instance, exports.go).
+// The same image records each of the program's own `host fn`s with the same
+// converters the other way (ir.HostFn), so a host that is not Go answers it
+// in JSON: WithHostCalls binds a host table whose functions encode the
+// operands on the calling frame, hand them to a HostCaller (the reactor's
+// nomi.host_call import), and decode its `{"ok": ...}` or fail the call
+// with its `{"error": ...}` (hostcalls.go).
 //
 // `nomi build-vm --reactor` copies out nomi-vm-reactor with nothing embedded
 // (image area length zero), so a host compiles it once, instantiates it per
@@ -145,7 +151,7 @@
 // its own kind of call (WithEffectsFrom, the reactor's options). The
 // load runs the VM's reach walk (vm.ReachedEffects) over the decoded
 // image from everything a host can run (hostRoots: main, the boot, each
-// exported function with its converters) and refuses, before the boot, any
+// exported function and `host fn` with its converters) and refuses, before the boot, any
 // effect a list that holds it does not allow. The rule that names an
 // effect and the check against the list are internal/effects's, which vmhost calls for
 // nomi.toml's lists and its own host list, and the refusal reads in

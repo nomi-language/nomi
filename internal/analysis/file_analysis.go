@@ -358,6 +358,13 @@ type FileBodies struct {
 	// to (bindingFallbackPayload), or to nil when every path must leave.
 	// Nil until the first record.
 	BindingFallbacks map[*ast.PatternBinding]Type
+	// HostJSONForms maps each `host fn` at the top of a project's file to
+	// why its signature cannot cross as JSON, or to "" when it can: each
+	// parameter's type implements ToJson and the result's FromJson
+	// (recordHostJSONForm). A host that answers host functions in JSON, a
+	// WASI reactor's, can answer only one that crosses. Nil until the first
+	// record.
+	HostJSONForms map[*ast.ExternFunc]string
 	// OperatorImpls maps each binary operator the checker resolved to an
 	// impl (`+ - * /` through `Add` and the others, `== !=` through
 	// `Equatable`, `< <= > >=` through `Comparable`) to that impl

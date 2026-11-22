@@ -130,6 +130,8 @@ type config struct {
 	lists []heldList
 	// stop is WithStop's context, or nil.
 	stop context.Context
+	// hostCalls is WithHostCalls' host, or nil.
+	hostCalls *hostCalls
 }
 
 // WithStop bounds what a load or a run runs by ctx: the boot (Start, Boot,
@@ -403,7 +405,8 @@ func projectHosts(hosts []HostTable, withCompiler bool) []HostTable {
 }
 
 // bind is the tables a machine for im binds, as projectHosts puts them:
-// std/compiler's (WithCompiler) and the host's (WithHosts). It refuses an
+// std/compiler's (WithCompiler) and the host's (WithHosts, and the one
+// WithHostCalls answers through). It refuses an
 // image whose host keys no table answers, and holds the program to the host's list
 // (WithEffects) from everything a host can run (hostRoots).
 func (cfg *config) bind(im ir.Image, entry *ir.Module) ([]HostTable, error) {
@@ -414,8 +417,17 @@ func (cfg *config) bind(im ir.Image, entry *ir.Module) ([]HostTable, error) {
 		hosts = append(hosts, compiler)
 	}
 	own := append([]HostTable{}, cfg.hosts...)
+	supply := "pass one that does (vmrunner.WithHosts)"
+	if cfg.hostCalls != nil {
+		table, err := cfg.hostCalls.table(im, own)
+		if err != nil {
+			return nil, err
+		}
+		own = append(own, table)
+		supply = "list its key in " + cfg.hostCalls.via
+	}
 	hosts = append(hosts, own...)
-	if err := checkHostKeys(im.HostKeys, hosts); err != nil {
+	if err := checkHostKeys(im.HostKeys, hosts, supply); err != nil {
 		return nil, err
 	}
 	roots, boots := hostRoots(im, entry)
@@ -427,7 +439,8 @@ func (cfg *config) bind(im ir.Image, entry *ir.Module) ([]HostTable, error) {
 
 // hostRoots is everything a host can run in im: main and its failure
 // renderer, each exported function with its argument decoders and result
-// encoder, and the entry's boot.
+// encoder, the conversions a JSON host's call of a `host fn` runs
+// (WithHostCalls), and the entry's boot.
 func hostRoots(im ir.Image, entry *ir.Module) ([]*ir.Func, []*ir.Symbol) {
 	if entry == nil {
 		return nil, nil
@@ -442,6 +455,12 @@ func hostRoots(im ir.Image, entry *ir.Module) ([]*ir.Func, []*ir.Symbol) {
 			roots = append(roots, p.Decode)
 		}
 	}
+	for _, h := range im.HostFns {
+		roots = append(roots, h.Decode)
+		for _, p := range h.Params {
+			roots = append(roots, p.Encode)
+		}
+	}
 	var boots []*ir.Symbol
 	if boot := entry.Boot(); boot != nil {
 		boots = append(boots, boot)
@@ -451,8 +470,9 @@ func hostRoots(im ir.Image, entry *ir.Module) ([]*ir.Func, []*ir.Symbol) {
 
 // checkHostKeys requires every host key the image names (a user file's
 // `host fn`) to be answered by one of the runner's tables, so a runner
-// without the function says so before the program runs.
-func checkHostKeys(keys []string, tables []HostTable) error {
+// without the function says so before the program runs; supply says how
+// its host supplies one.
+func checkHostKeys(keys []string, tables []HostTable, supply string) error {
 	if len(keys) == 0 {
 		return nil
 	}
@@ -462,8 +482,7 @@ func checkHostKeys(keys []string, tables []HostTable) error {
 	}
 	for _, k := range keys {
 		if !have[k] {
-			return fmt.Errorf("no host table of this runner answers %s, a `host fn` the program declares; "+
-				"pass one that does (vmrunner.WithHosts)", k)
+			return fmt.Errorf("no host table of this runner answers %s, a `host fn` the program declares; %s", k, supply)
 		}
 	}
 	return nil
