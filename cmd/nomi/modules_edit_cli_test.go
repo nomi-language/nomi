@@ -33,7 +33,6 @@ func newModuleCLI(t *testing.T) *moduleCLI {
 		"PATH=" + bin,
 		"NOMI_COLOR=never",
 		"NOMI_RUNNER_CACHE_ROOT=" + filepath.Join(tmp, "nomi-cache"),
-		"NOMI_TOOLCHAIN_ROOT=" + filepath.Join(tmp, "toolchains"),
 		"GOPROXY=" + fileuri.FromPath(proxy),
 		"GOSUMDB=off",
 		"GOMODCACHE=" + filepath.Join(tmp, "modcache"),

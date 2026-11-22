@@ -3,27 +3,32 @@ package runners
 // Prebuilt runners: how `nomi build` finds a runner without building one, the
 // way `deno compile` copies the `denort` that ships with Deno.
 //
-// A release archive carries `nomi-vm` beside `nomi` and `nomi-lsp`, built
-// from the same commit (scripts/release.sh). For a pure-Nomi program the
-// runner is looked up in this order (Runner):
+// A release archive carries `nomi-vm` and `nomi-vm-nonet` beside `nomi` and
+// `nomi-lsp`, built from the same commit (scripts/release.sh). A runner of
+// any variant is looked up in this order (Runner):
 //
-//  1. `nomi-vm` beside this `nomi`, and beside the file it resolves to
-//     when it is a symlink, when that runner is built for the target.
-//  2. A source checkout of the compiler: build the runner with `go build`
-//     and cache it, as a development tree always has. A versioned `nomi`
-//     that is not a release archive (`go install ...@version`) builds it the
-//     same way from that version in the module cache, which Go fetches.
+//  1. The variant's runner beside this `nomi`, and beside the file it
+//     resolves to when it is a symlink, when that runner is built for the
+//     target.
+//  2. Not in a release `nomi`: a source checkout of the compiler. Build the
+//     runner with `go build` and cache it, as a development tree always has.
+//     A versioned `nomi` that is not a release archive (`go install
+//     ...@version`) builds it the same way from that version in the module
+//     cache, which Go fetches.
 //  3. A runner downloaded earlier for this release and target, under the
 //     cache root's `nomi-vm/<version>/<goos>_<goarch>/`.
-//  4. Download: the target's archive from the release this `nomi` was cut
-//     as, verified against the release's checksum file, with only
-//     `nomi-vm` extracted into (3).
+//  4. Download: the archive that holds the variant, from the release this
+//     `nomi` was cut as, verified against the release's checksum file, with
+//     only that runner extracted into (3).
 //
 // Every prebuilt runner (1, 3 and 4) must come from the same commit as this
-// `nomi`: both carry Go's VCS stamp in their build info, which
-// internal/gobuildinfo reads from a binary of any platform, a WebAssembly
-// module included, without running it. A mismatch is refused. In a source checkout a mismatched or dirty sibling is
-// passed over instead, because step 2 can build the right one.
+// `nomi` and be the variant asked for: each carries Go's VCS stamp and its
+// build tags in its build info, which internal/gobuildinfo reads from a
+// binary of any platform, a WebAssembly module included, without running it.
+// The tags tell the variants apart (Variant.buildTags), so a plain runner is
+// never taken for std/compiler's. A mismatch is refused. In a source checkout
+// a mismatched or dirty sibling is passed over instead, because step 2 can
+// build the right one.
 //
 // A release also ships a runner-only archive for js/wasm and wasip1/wasm. The
 // js/wasm one carries wasm_exec.js beside the runner, from the Go that built
@@ -32,11 +37,13 @@ package runners
 // to (Variant); each runner is looked up, cached and checked under its own
 // name, and its build info must name its own main package.
 //
-// std/compiler's runner variant links the whole front end: 16.7 MB stripped
-// against the plain runner's 9.5 MB and `nomi`'s 21.3 MB (6.5, 3.7 and 8.3 MB
-// gzipped) on darwin/arm64. Releases ship only the plain runner, so a program
-// importing std/compiler builds its runner with Go: from the checkout, or from
-// the compiler module at a versioned `nomi`'s version.
+// std/compiler's variants link the whole front end: 16.7 MB stripped against
+// the plain runner's 9.5 MB and `nomi`'s 21.3 MB (6.5, 3.7 and 8.3 MB gzipped)
+// on darwin/arm64. They ship in an archive of their own per target,
+// `nomi_<version>_<goos>_<goarch>_compiler.tar.gz` (releaseArchiveName), so
+// the main archives stay their size: `nomi-vm-compiler` and its lean
+// variant, and for wasip1 the reactor's two, with wasm_exec.js in the js/wasm
+// one.
 
 import (
 	"archive/tar"
@@ -59,7 +66,6 @@ import (
 	"time"
 
 	"github.com/nomi-language/nomi/internal/gobuildinfo"
-	"github.com/nomi-language/nomi/internal/stdlibbindings/families"
 )
 
 // ReleaseVersion is the release tag this `nomi` was cut as. scripts/release.sh
@@ -94,9 +100,9 @@ type buildIdentity struct {
 	Modified bool
 	// GOOS and GOARCH are the platform it was built for.
 	GOOS, GOARCH string
-	// NoNetwork is set when it is the lean runner: built with every
-	// optional family's tag (families.LeanTags).
-	NoNetwork bool
+	// Tags is the -tags it was built with, sorted, which name its variant
+	// (Variant.buildTags).
+	Tags string
 }
 
 func identityOf(info *debug.BuildInfo) buildIdentity {
@@ -116,11 +122,29 @@ func identityOf(info *debug.BuildInfo) buildIdentity {
 		case "GOARCH":
 			id.GOARCH = s.Value
 		case "-tags":
-			tags := strings.Split(s.Value, ",")
-			id.NoNetwork = !slices.ContainsFunc(families.LeanTags(), func(tag string) bool { return !slices.Contains(tags, tag) })
+			id.Tags = sortedTags(s.Value)
 		}
 	}
 	return id
+}
+
+// sortedTags is a -tags value with its tags in order, so two spellings of one
+// set compare equal.
+func sortedTags(tags string) string {
+	if tags == "" {
+		return ""
+	}
+	list := strings.Split(tags, ",")
+	slices.Sort(list)
+	return strings.Join(list, ",")
+}
+
+// describeTags names a -tags value in a refusal.
+func describeTags(tags string) string {
+	if tags == "" {
+		return "no build tags"
+	}
+	return "the tags " + tags
 }
 
 // commit is the identity's commit as `nomi --version` spells it.
@@ -149,8 +173,9 @@ var selfIdentity = func() buildIdentity {
 var executablePath = os.Executable
 
 // readIdentity reads a binary's build info without running it, so it works on
-// a runner for another platform.
-func readIdentity(bin string) (buildIdentity, error) {
+// a runner for another platform. A variable so a test can stand in runners
+// without building them.
+var readIdentity = func(bin string) (buildIdentity, error) {
 	info, err := gobuildinfo.ReadFile(bin)
 	if err != nil {
 		return buildIdentity{}, err
@@ -172,9 +197,9 @@ func checkRunner(self, runner buildIdentity, bin string, target Target, v Varian
 		return &errRunnerMismatch{fmt.Sprintf("%s is not a %s (its main package is %q, want %q)",
 			bin, name, runner.Path, mainPath)}
 	}
-	if runner.NoNetwork != v.NoNetwork {
-		return &errRunnerMismatch{fmt.Sprintf("%s is not a %s (it was built %s the tags %s)",
-			bin, name, map[bool]string{true: "with", false: "without"}[runner.NoNetwork], strings.Join(families.LeanTags(), ","))}
+	if want := sortedTags(v.buildTags()); runner.Tags != want {
+		return &errRunnerMismatch{fmt.Sprintf("%s is not a %s (it was built with %s, and a %s with %s)",
+			bin, name, describeTags(runner.Tags), name, describeTags(want))}
 	}
 	if runner.GOOS != target.GOOS || runner.GOARCH != target.GOARCH {
 		return &errRunnerMismatch{fmt.Sprintf("%s is built for %s/%s, not %s",
@@ -261,11 +286,10 @@ func siblingRunner(target Target, v Variant, haveSource bool) (string, error) {
 func releaseRunner(target Target, v Variant, progress io.Writer) (string, error) {
 	version := ReleaseVersion
 	if version == "" {
-		return "", fmt.Errorf("`nomi build` needs a nomi-vm for %s. None is installed beside this nomi, "+
+		return "", fmt.Errorf("`nomi build` needs a %s for %s. None is installed beside this nomi, "+
 			"it is a development build whose source tree is gone, so it has nothing to build one from, and it "+
 			"is not a release build, so there is no release to download one from. Install nomi from a release "+
-			"archive, which ships nomi-vm beside it, or with Go installed set "+compilerSourceEnv+
-			" to a checkout of the compiler", target)
+			"archive, or set "+compilerSourceEnv+" to a checkout of the compiler", v.BinaryName(), target)
 	}
 	if strings.ContainsAny(version, `/\`) || strings.Contains(version, "..") {
 		return "", fmt.Errorf("release version %q cannot name a cache directory", version)
@@ -309,13 +333,19 @@ func releaseBaseURL() string {
 	return defaultReleaseBaseURL
 }
 
-// releaseArchiveName is the archive scripts/release.sh writes for target.
-func releaseArchiveName(version string, target Target) string {
+// releaseArchiveName is the archive scripts/release.sh writes for target that
+// holds the runner of variant v: std/compiler's variants are in an archive
+// of their own.
+func releaseArchiveName(version string, target Target, v Variant) string {
 	ext := ".tar.gz"
 	if target.GOOS == "windows" {
 		ext = ".zip"
 	}
-	return fmt.Sprintf("nomi_%s_%s_%s%s", version, target.GOOS, target.GOARCH, ext)
+	suffix := ""
+	if v.Compiler {
+		suffix = "_compiler"
+	}
+	return fmt.Sprintf("nomi_%s_%s_%s%s%s", version, target.GOOS, target.GOARCH, suffix, ext)
 }
 
 // releaseChecksumsName is the release's checksum manifest.
@@ -323,22 +353,24 @@ func releaseChecksumsName(version string) string {
 	return fmt.Sprintf("nomi_%s_checksums.txt", version)
 }
 
-// maxArchiveBytes bounds a download. A release archive is about 20 MB.
+// maxArchiveBytes bounds a download. A release archive is about 20 MB, and
+// a WebAssembly target's compiler archive about 30 MB.
 const maxArchiveBytes = 512 << 20
 
 var httpClient = &http.Client{Timeout: 10 * time.Minute}
 
-// downloadRunner fetches target's archive for version from base, checks its
+// downloadRunner fetches the archive holding variant v for target and version
+// from base (releaseArchiveName), checks its
 // SHA-256 against the release's checksum manifest, and writes the archive's
 // runner of variant v (nomi-vm, or nomi-vm-reactor) to dest, and for js/wasm
 // its wasm_exec.js beside dest first. Nothing is written to dest unless
 // every check passes.
 func downloadRunner(base, version string, target Target, v Variant, dest string, progress io.Writer) error {
-	archive := releaseArchiveName(version, target)
+	archive := releaseArchiveName(version, target, v)
 	name := exeName(v.BinaryName(), target.GOOS)
 	archiveURL := base + "/" + version + "/" + archive
 	sumsURL := base + "/" + version + "/" + releaseChecksumsName(version)
-	why := "`nomi build` fetches nomi-vm for a platform other than the installed one from the release this nomi was cut as"
+	why := "A release nomi builds no runner: it fetches one that is not installed beside it from the release it was cut as"
 	offline := func(url string, err error) error {
 		advice := "Connect to the network and re-run"
 		var status *httpStatusError

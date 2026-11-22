@@ -26,7 +26,7 @@ var libTestModules = []string{
 }
 
 // TestLibRelease_AProjectOfLibModulesNeedsNoGo: a release `nomi`, with no Go
-// on PATH and an empty toolchain cache, takes sqlite, sqlkit, migrate,
+// on PATH, takes sqlite, sqlkit, migrate,
 // markdown and image from a module proxy into the module cache, runs
 // sqlkit's tool from there, and runs, tests, checks and builds the project.
 // The lib/ modules are Nomi alone, so nothing is generated or built with Go.

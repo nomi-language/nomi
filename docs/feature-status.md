@@ -88,7 +88,7 @@ Parts of a shipped feature that are not built. Each line is open work.
 - **Migrations (`lib/sql/migrate`).** On SQLite a second process that migrates at the same time waits only the driver's 5-second busy timeout for the first. No down migrations, by design.
 - **HTML templates.** A slot cannot stand for a whole attribute list (`<input ${attributes}>`), and `<script type="application/json">` takes no slot; pass data to a script in a `data-` attribute. Attribute names are not checked. `Html` is written by that name: a type alias of it is an ordinary prefix. Markdown is in `lib/markdown`; std renders none. The language server does not complete element or attribute names inside a literal.
 - **Generated code.** `nomi check` and the language server do not check a generated file's header digest; only the generated test catches a stale file.
-- **Modules.** An `exclude` rule, the proxy's `/sumdb/` endpoint, and `GOINSECURE`. `nomi update` moves only the dependencies a project names; a module reached only through them moves as they ask. Old managed Go toolchains are never evicted.
+- **Modules.** An `exclude` rule, the proxy's `/sumdb/` endpoint, and `GOINSECURE`. `nomi update` moves only the dependencies a project names; a module reached only through them moves as they ask.
 
 ## Type checker
 
@@ -193,7 +193,7 @@ Not yet implemented:
 - [x] macOS and Linux: built, tested in CI on Linux (`.github/workflows/test.yml`) and day to day on macOS.
 - [ ] Windows (amd64): `scripts/release.sh` builds a windows/amd64 archive, and nothing has run on Windows yet. Every package and its tests cross-compile (`GOOS=windows go vet ./...`), and CI has `windows` and `windows-irbuild` jobs, which have not run yet. What is written for Windows and unverified there:
   - Paths: std::fs takes `/` or `\` and returns `/`, with a drive as `C:/Users`; the compiler names files by OS path and modules by `/`.
-  - Executables: `nomi build` writes `<entry>.exe` with no `-o`, the managed Go toolchain and release archives are `.zip`, and `go` and `nomi-vm` are found by their `.exe` names.
+  - Executables: `nomi build` writes `<entry>.exe` with no `-o`, release archives are `.zip`, and `go` and `nomi-vm` are found by their `.exe` names.
   - The language server: document URIs are `file:///C:/...`, and each URI a client sends is made canonical (drive upper-cased, `%3A` unescaped) before a handler reads it.
   - The debugger: breakpoints match a client's path whatever the drive letter's case, and the integrated terminal connects over a Unix socket, which needs Windows 10 1803 or later.
   - Signals: `nomi run --watch` and `nomi run --web` stop on Ctrl-C through `os.Interrupt`; the tests that send a child Ctrl-C skip on Windows, since Go cannot.

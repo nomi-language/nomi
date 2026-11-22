@@ -5,17 +5,18 @@
 // function its binding names (internal/hostgen). It reads its operands as
 // rt.Value, converts each to the Go parameter type the declaration projects
 // to, calls the Go function directly, and converts the Go results back. The
-// projection rules are these: a Go
-// multiple return is a tuple, a trailing `error` wraps the rest in
-// `Result<_, String>`, `*T` is `Maybe<T>`, a Go struct is the Nomi struct the
-// declaration names, and a registered host type is an opaque handle. A std
-// row's Go function, linked into the generator, may also answer a tuple as
-// an anonymous struct of fields F0, F1, ..., as an rt.Maybe's payload
-// (`rt.Maybe[struct{ F0 rt.Int; F1 int64 }]` is `Maybe<(Int, Int)>`), which
-// is how internal/irbuild reads an rt signature's tuple.
+// projection rules are these (internal/hostgen package doc, "Projection
+// rows"): a Go multiple return is a tuple, a trailing `error` wraps the rest
+// in `Result<_, String>`, a `*T` result is `Maybe<T>`, a Go struct is the
+// Nomi struct the declaration names, and a registered host type is an opaque
+// handle. A std row's Go function, linked into the generator, may also
+// answer a tuple as an anonymous struct of fields F0, F1, ..., as an
+// rt.Maybe's payload (`rt.Maybe[struct{ F0 rt.Int; F1 int64 }]` is
+// `Maybe<(Int, Int)>`), which is how internal/irbuild reads an rt
+// signature's tuple.
 //
-// Every binding of at most MaxSlots operands, whose answer has at most
-// MaxSlots parts, is generated as its register form (RegFunc) instead: the
+// Every binding of at most MaxSlots operands is generated as its register
+// form (RegFunc) instead: the
 // same call over operands and an answer kept unboxed in Slots, as an
 // engine's registers hold them. An Int that fits int64, a Float, a Bool, a
 // Byte, a String and a Bytes cross it without a box, a tuple answers its
