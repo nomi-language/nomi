@@ -2653,9 +2653,10 @@ of three it is: "Has effects: `std::fs`." for an effect a list names,
 handle or a function it is given, and "May have effects: `UserStore.find`
 is not pure in every implementation." for a call through an interface
 some of whose implementations are pure. A `dbg` is the call that prints:
-its keyword is drawn bold, and its hover, after the keyword's text, says
-"Has effects: `dbg`.", with nothing about the lists, which need no entry
-for it. An `assert`, a `refute`, a `todo`, an `unreachable` and a `?`
+its hover, after the keyword's text, says "Has effects: `dbg`.", with
+nothing about the lists, which need no entry for it. Its keyword is not
+drawn bold, since it already shows the effect on its line; a call of a
+function that holds a `dbg` is, as is that function's name. An `assert`, a `refute`, a `todo`, an `unreachable` and a `?`
 stop the run or leave the function and act on nothing, so they are not
 marked. In `defer io.print("bye")` the mark is on `print`, as on any
 call. A read is not marked, since it

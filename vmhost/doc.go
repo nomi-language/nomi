@@ -235,12 +235,12 @@
 // on what it is passed (effects.HeldLine), and a call through an interface
 // only some of whose implementations can act the line that it may
 // (effects.MayLine), which stands alone at that call. A line is Marked,
-// and an editor draws its token bold, at each call that can act (a
-// `dbg` among them, at its keyword, shownSpan) and at
+// and an editor draws its token bold, at each call that can act and at
 // the name of each function, not a once, that can: a read of a once, a
 // function named as a value and a once's name keep their lines unmarked,
-// and so does a call the builder made where the source names a function as
-// a value, which has no call syntax (actingCalls). ReachedMarked is
+// and so do a call the builder made where the source names a function as
+// a value, which has no call syntax, and a `dbg`, whose keyword is its
+// callee (shownSpan) and shows the effect on its line (actingCalls). ReachedMarked is
 // reachedCalls for a tour block, whose hover in the browser ends with the
 // same lines as the editor's.
 // Program.StdEffects answers, for a std module LoadEmbeddedStdlib
