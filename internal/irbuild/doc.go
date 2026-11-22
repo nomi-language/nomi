@@ -209,20 +209,27 @@
 // A declaration is found by the one the checker recorded: a call's or a
 // reference's callee (analysis.Callee, `stdFuncAtRef`), a type's identity
 // (`solvedIface`, `ifaceOfType`, `stdSharedIface`), an impl block's
-// interface (`implBlockRecord`), a bound's type (`boundIfaces`). The
-// builder still resolves a name the program wrote where no record names
-// the declaration: an inherent block's receiver is a refinement by its name in the module scope
-// (`refinementDecl`). It compares two files' bindings of every name a
-// sibling's generic interface signature or interface default mentions
-// before it lowers that code in this file (`portableSignatures`,
-// `defaultNamesAgree`), since the code means what it means only where the
-// names bind alike. Beside those it looks up names it makes itself: a container's generic std template by the base
-// name of the kind it holds (`stdGenericTemplate`). TestSpellingResolutionsOnlyGoDown and
+// interface (`implBlockRecord`) and receiver type (`recordedTypeExpr`), a
+// bound's type (`boundIfaces`), and a type name in a declaration by the
+// reference at it (`typeRefAt`, the type-cycle walk). The builder resolves
+// no name the program wrote by its spelling. A type identity (module,
+// name) names its declaration in the declaring module's own scope
+// (`declNode`, `qualifierDecl`, `stdProgIfaceAt`), which is what the
+// identity means. Code of another file the builder lowers here (a
+// sibling's generic interface signature, a parameter default) is read
+// from that file's records (`lowerNamesFrom`, `srcFA`), so it means what it
+// means there whatever this file binds its names to; a sibling interface
+// function's parameter default is lowered by the declaring file, through
+// its accessor, since it may name what only that file can. The builder
+// also looks up names it makes itself: a qualifier it writes (`scopeOfRef`)
+// and a container's generic std template by the base name of the kind it
+// holds (`stdGenericTemplate`), since a container kind names no
+// declaration. TestSpellingResolutionsOnlyGoDown and
 // TestNameLookupsOnlyGoDown count the places that read a name, and list
 // apart (`builderSpellings`, `notResolutions`) the ones that resolve none:
 // an index built from declarations under their own names, a declaration's
-// own entry read back and checked against it, and a name the builder
-// makes.
+// own entry read back and checked against it, a type identity's
+// declaration, and a name the builder makes.
 //
 // Each body holds its locals by key, and a read finds its value by its
 // key (`readKey`, `identRead`). A written read's key is the position of
@@ -516,7 +523,7 @@
 // spells it: a program's interface, a sibling's through its mirror and a
 // std module's lowered with the program by their declaration
 // (`solvedIface`), a generic one's template instantiated at the block's
-// type arguments (`instantiableTemplate`), an operator interface by its
+// type arguments (`genericTemplateDecl`), an operator interface by its
 // spec (`operIfaceOf`), and std's own by its identity (`stdSharedIface`,
 // `stdProgIfaceForImpl`). The universal Debug the front end writes for a
 // type declared in a body (FileBodies.BlockDebug) has no record and is
@@ -926,8 +933,8 @@
 // A call into another file that omits a defaulted parameter calls an
 // accessor the declaring file builds, one per defaulted parameter, taking
 // the parameters before it (siblingdefault.go). A callee whose file builds
-// none has its defaults lowered at the call when every name they mention
-// means the same there (`defaultNamesAgree`). A file
+// none has its defaults lowered at the call from the declaring file's
+// records (`lowerNamesFrom`), whatever this file binds their names to. A file
 // builds them for each `pub fn`, and for a private `fn` when its partner
 // test is in the program. A monomorphic impl's `pub` members get theirs as
 // the impl is emitted, a generic member with its own type parameters per
@@ -1827,11 +1834,9 @@
 //
 // A call in another file that leaves out a parameter default of an
 // interface function (reaching a block's function or a named-argument call)
-// fills it as a sibling file's `fn`
-// default is (ifaceslotdefault.go): at the call under the declaring file's
-// names (`lowerNamesFrom`) when every name it mentions resolves to the same
-// declaration in both files (`defaultNamesAgree`), and otherwise through an
-// accessor the declaring file builds on request, keyed by the interface
+// fills it through an accessor the declaring file builds on request
+// (ifaceslotdefault.go), since the default may name what only that file
+// can (a private function), keyed by the interface
 // function, the slot, the parameter kinds up to it and the type arguments,
 // and linked by the function's linkage name with them and the slot. A
 // generic interface's parameter default may name its type parameters (`x:

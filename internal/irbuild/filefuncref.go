@@ -127,11 +127,9 @@ func (bl *irScalarBuilder) stdFileFuncRef(ref ast.Node, module, name string) (ir
 		})
 		return v, k, mobile, ok, true
 	}
-	var generic *stdFunc
-	if g.stdInsts != nil {
-		generic = stdModuleGenericTemplate(g.stdInsts.std.views[module], "", name)
-	}
-	f := g.stdFuncByID(g.stdFuncAtRef(ref))
+	id := g.stdFuncAtRef(ref)
+	generic := g.stdInsts.stdTemplateOf(id)
+	f := g.stdFuncByID(id)
 	if generic == nil && f == nil {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}

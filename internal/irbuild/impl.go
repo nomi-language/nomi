@@ -818,7 +818,7 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 		// very block this instantiation serves. The instance is the template
 		// at the block's type arguments, solved under the frame a generic
 		// receiver's instance was registered at. See ifaceinst.go.
-		if tpl := g.instantiableTemplate(def); tpl != nil {
+		if tpl := g.genericTemplateDecl(def); tpl != nil {
 			inst, why, detail := g.ifaceInstanceFor(tpl, ib)
 			if why != "" {
 				d.lowerable, d.why, d.whyDetail = false, why, detail

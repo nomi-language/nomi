@@ -48,7 +48,18 @@ const (
 	// maxMirrorCacheWrites is how many places intern a mirror of another
 	// file's declaration in this gen (mirrorCaches).
 	maxMirrorCacheWrites = 5
+	// maxScopeSymbolLookups is how many calls look a name up in a scope
+	// (scopeSymbolLookups) outside notResolutions: none. Those left find
+	// the declaration a type identity (module, name) names in its
+	// declaring module's own scope, which is what the identity means.
+	maxScopeSymbolLookups = 0
 )
+
+// scopeSymbolLookups are the functions that resolve a name in a scope.
+var scopeSymbolLookups = map[string]bool{
+	"resolvedTypeSymbol":  true,
+	"resolvedScopeSymbol": true,
+}
 
 // anchorTables are the name-keyed tables that bind a std or host
 // declaration to its representation: a gen's std interface, generic struct
@@ -129,6 +140,13 @@ var notResolutions = map[string]notResolution{
 	// Checks that two indexes agree.
 	"declindex.go defOf":      {1, "a check under NOMI_SUBST_VERIFY that the declaring gen's index by name holds the def its index by declaration does"},
 	"declindex.go ifaceDefOf": {1, "a check under NOMI_SUBST_VERIFY that the declaring gen's index by name holds the def its index by declaration does"},
+	// A type identity's declaration: the name in the declaring module's
+	// own scope, which a (module, name) identity names.
+	"declindex.go declNode":          {1, "the declaration a type's (Origin, Name) names, in the declaring file's module scope"},
+	"ownerdecl.go qualifierDecl":     {1, "the declaration a std qualifier's identity (Qualifier.Std) names, in that module's scope"},
+	"stdprogiface.go stdProgIfaceAt": {2, "the interface a std (origin, name) identity names, in that module's scope"},
+	"abstract.go stdDebugType":       {1, "std's Debug by its spec row's module and name"},
+	"foreign.go resolvedTypeSymbol":  {1, "resolvedScopeSymbol over a file's module scope, counted at its callers"},
 }
 
 // kindImports are the functions that translate a kind from the gen that
@@ -174,7 +192,7 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 	}
 	fset := token.NewFileSet()
 	var named, reads, lookupReads, unchecked []string
-	var anchorReads, stdIndexReads, imports, mirrorWrites, ifaceLookups []string
+	var anchorReads, stdIndexReads, imports, mirrorWrites, ifaceLookups, scopeLookups []string
 	exempt := map[string]int{}
 	tables := map[string]bool{"funcs": true, "types": true, "ifaces": true, "onces": true}
 	for _, e := range entries {
@@ -213,6 +231,9 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 					case ifaceNameLookups[sel.Sel.Name]:
 						counted(&ifaceLookups, fset.Position(n.Pos()).String()+" "+sel.Sel.Name)
 					}
+				}
+				if id, ok := n.Fun.(*ast.Ident); ok && scopeSymbolLookups[id.Name] {
+					counted(&scopeLookups, fset.Position(n.Pos()).String()+" "+id.Name)
 				}
 			case *ast.AssignStmt:
 				for _, lhs := range n.Lhs {
@@ -264,6 +285,7 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 	check("calls that import another gen's kind (kindImports)", imports, maxKindImports, "maxKindImports")
 	check("calls that find an interface by name (ifaceNameLookups)", ifaceLookups, maxIfaceNameLookupCalls, "maxIfaceNameLookupCalls")
 	check("writes of a mirror cache (mirrorCaches)", mirrorWrites, maxMirrorCacheWrites, "maxMirrorCacheWrites")
+	check("calls that resolve a name in a scope (scopeSymbolLookups)", scopeLookups, maxScopeSymbolLookups, "maxScopeSymbolLookups")
 }
 
 func takesString(ft *ast.FuncType) bool {

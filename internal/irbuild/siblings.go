@@ -91,11 +91,9 @@ type fileFunc struct {
 	// (siblingdefault.go), and a function value of it declines.
 	defaults bool
 	// params0 is the callee's parameter AST, carried so a SHORT call can read
-	// the default EXPRESSIONS rather than only know they exist. Needed because
-	// filling a cross-file default is admissible exactly when every name the
-	// expression mentions resolves to the same declaration from both files —
-	// defaultNamesAgree's question, asked here over a file function's
-	// parameters.
+	// the default EXPRESSIONS rather than only know they exist: a call whose
+	// callee's file builds no accessor lowers them at the call, from the
+	// declaring file's records (lowerNamesFrom).
 	params0 []ast.Param
 	// generic marks a generic declaration. Its `why` stays set, because no
 	// monomorphic signature exists to call; a call site builds an instance
