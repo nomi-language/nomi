@@ -447,6 +447,11 @@ func (g *gen) bindsImpl(d *ifaceDef, k kind, kt analysis.Type) bool {
 	if g.bindsStdSharedImpl(d, k) {
 		return true
 	}
+	if isStdDebug(d) && g.debugByShape(k, kt) {
+		// Every type implements Debug, and one with no block of it renders
+		// by its shape, which the value's runtime type gives.
+		return true
+	}
 	if d.stdOrigin != "" {
 		// A std interface built from std's declaration (stdprogiface.go).
 		return g.stdProgBinds(d, k, kt)

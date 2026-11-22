@@ -7,21 +7,23 @@ package irbuild
 // # Debug is satisfied by everything
 //
 // `Display.to_string(v)` on a `v: Tagged` is a program the checker rejects
-// unless `Tagged` extends `Display`. `Debug` is different by construction. The
-// front end synthesizes an `impl Debug for T` for every declared type
-// (`analysis.SynthesizeUniversalDebug`), and the checker answers true for
-// `Debug` at every concrete type and every bare type variable. So a value
-// erased under any interface has a type with a Debug impl, and which interface
-// erased it carries no information the lookup uses: the VM picks the impl by
-// the value's run-time type name.
+// unless `Tagged` extends `Display`. `Debug` is different by construction:
+// every type implements it, and the checker answers true for `Debug` at
+// every concrete type and every bare type variable. A type with a written or
+// derived Debug, an opaque type and a host type have a block of it (the last
+// two a name-only one, `analysis.SynthesizeUniversalDebug`); any other
+// renders by its shape (debugByShape). So a value erased under any interface
+// renders, and which interface erased it carries no information the
+// rendering uses: the VM picks a body by the value's run-time type name, or
+// renders the value by its shape where none is named.
 
 // debugDeferred reports whether bindImpl leaves this method out of its check
 // that the impl's receiver has a runtime identity.
 //
 // True for exactly `Debug.inspect` through the shared std def. `Debug` is
-// universal: every declared type has a synthesized impl of it, and bindImpl
-// does not hold those impls to the check. Every other interface, including a
-// user interface a program happens to name `Debug`, is checked.
+// universal, and bindImpl does not hold its impls to the check. Every other
+// interface, including a user interface a program happens to name `Debug`,
+// is checked.
 func (g *gen) debugDeferred(d *ifaceDef, m *ifaceMethod) bool {
 	if d == nil || m == nil || m.name != "inspect" {
 		return false

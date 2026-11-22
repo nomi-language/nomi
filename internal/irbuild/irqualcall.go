@@ -1444,14 +1444,16 @@ func (bl *irScalarBuilder) displayCall(t *ast.Call, args irQualArgs) (v ir.Temp,
 // declines, and the call is planned from the function the record names,
 // as any recorded call is (qualImplPlan's recordedCallPlan). What the call
 // is qualified with is the record's (Callee.RouteOwner), whatever it is
-// spelled.
+// spelled, and so is the function it names (Callee.Owner): `Point.inspect(p)`
+// for a type with no Debug block names Debug's own.
 func (bl *irScalarBuilder) inspectCall(t *ast.Call, args irQualArgs, method string) (ir.Temp, kind, bool, callRoute) {
 	no := func() (ir.Temp, kind, bool, callRoute) { return ir.NoTemp, kindInvalid, false, "" }
 	if method != "inspect" || !args.ok || len(args.kinds) != 1 {
 		return no()
 	}
 	k := args.kinds[0]
-	if owner := bl.g.routeCallee(t).RouteOwner().Std; owner != stdDebug {
+	rc := bl.g.routeCallee(t)
+	if owner := rc.RouteOwner().Std; owner != stdDebug && rc.Owner.Std != stdDebug {
 		// `Vector.inspect(v)`: the container's own Debug impl named by its
 		// type is `Debug.inspect(v)`, whose nominal elements render through
 		// their own impls; std has one body for both.

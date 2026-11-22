@@ -137,9 +137,9 @@ func (g *gen) declareBlockTypes(b *ast.Block, order *[]*typeDef) {
 		scope.defOrder = append(scope.defOrder, d)
 		*order = append(*order, d)
 		if tps := typeDeclTypeParams(stmt); len(tps) > 0 {
-			// Its impls are the universal Debug the front end gives a
-			// module-level generic: an impl or a derive cannot name a
-			// block-local type.
+			// Its impls are the name-only Debug the front end gives an
+			// opaque one, if it is opaque: an impl or a derive cannot name
+			// a block-local type.
 			tpl := g.newGenericTemplate(stmt, name, tps, g.blockLocalDebug(stmt))
 			tpl.scope = scope
 			scope.templateByDecl[stmt] = tpl
@@ -414,31 +414,4 @@ func (g *gen) indexBlockLocals() {
 		}
 	}
 	g.blockLocalIndexed = len(g.blockTypeOrder)
-}
-
-// declaredInABody reports whether d is a type a body declares, in any unit
-// of the program this gen lowers with (blockTypes), which the Debug
-// renderer asks of a part with no checker type: such a type that is not
-// opaque has no Debug body (nestedDebugImpls' byShape).
-func (g *gen) declaredInABody(d *typeDef) bool {
-	gens := []*gen{g}
-	if g.reg != nil {
-		gens = append(gens, g.reg.gens...)
-	}
-	if s := g.stdInsts; s != nil {
-		gens = append(gens, s.program...)
-	}
-	for _, og := range gens {
-		if og == nil {
-			continue
-		}
-		for _, b := range og.blockTypes {
-			for _, bd := range b.defOrder {
-				if bd.decl == d.decl {
-					return true
-				}
-			}
-		}
-	}
-	return false
 }

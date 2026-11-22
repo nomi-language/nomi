@@ -44,12 +44,13 @@ import (
 // operand is; `Span.new(1, 5)`, whose operands name no instance, selects the
 // one the checker's solved signature names (templateCallInstance).
 //
-// # The universal Debug
+// # Debug
 //
-// The front end's synthesized `impl Debug for Box<T>` is registered per
-// instance like any other block. `Debug.inspect(b)`, `io.inspect(b)` and
-// `dbg b` over a `Box<Int>` read `implsByIface[stdIfaceImplKey(stdDebug)]` and call its body,
-// as they do for a non-generic struct's.
+// A generic type's derived or written `impl Debug for Box<T>`, and an opaque
+// one's name-only block, is registered per instance like any other block.
+// `Debug.inspect(b)`, `io.inspect(b)` and `dbg b` over a `Box<Int>` read
+// `implsByIface[stdIfaceImplKey(stdDebug)]` and call its body, as they do for
+// a non-generic struct's. A `Box` with no Debug block renders by its shape.
 //
 // # Type-parameter dispatch falls out
 //

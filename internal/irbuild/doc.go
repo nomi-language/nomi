@@ -460,8 +460,8 @@
 // although the checker records the interface (the impl index in
 // `concreteInterfacePlan`). A REPL input's derive for a type an earlier
 // input declared is the type's one impl in the record, written at the type
-// or at an instance (analysis.ImplPrecedence ranks it above the universal
-// Debug the type's file holds), so the first route plans its calls. An
+// or at an instance (analysis.ImplPrecedence ranks it above the name-only
+// Debug an opaque type's file holds), so the first route plans its calls. An
 // interface's default lowered for one implementor, and each of its
 // parameter defaults, is lowered with the implementor's checker type
 // bound to `self` (`implDef.recvType`; at a call, the type the call's
@@ -525,7 +525,7 @@
 // (`solvedIface`), a generic one's template instantiated at the block's
 // type arguments (`genericTemplateDecl`), an operator interface by its
 // spec (`operIfaceOf`), and std's own by its identity (`stdSharedIface`,
-// `stdProgIfaceForImpl`). The universal Debug the front end writes for an
+// `stdProgIfaceForImpl`). The name-only Debug the front end writes for an
 // opaque type declared in a body (FileBodies.BlockDebug) has no record and
 // is std's Debug by construction.
 //
@@ -563,9 +563,8 @@
 // Float's, Decimal's and String's operators, Decimal's `==` among them,
 // Bool's derived impls) or by shape (the Equatable of Unit, Byte, Bytes,
 // Dynamic and the collections, and std's Debug of the scalars, the
-// collections, Dynamic,
-// Context, Maybe, Result, Outcome, Failure, Fragment, Unit, a Channel,
-// its halves, an Arm and a Task, which the machine renders, and std's
+// collections, Dynamic, Context, Unit, a channel's halves, an Arm and a
+// Task, which the machine renders, and std's
 // Display of Int, Float, Bool, True, False, String and Decimal, which
 // `Display.to_string` renders as an interpolation hole does:
 // `displayCall`), and a
@@ -716,14 +715,12 @@
 // `Debug.inspect` at that type names (`recordedDebugBody`, through
 // `recordedIfaceFnAt`, the resolution the comparator reads too). The
 // part's kind decides only how it renders: a container, a tuple and a
-// prelude enum through their parts, and a distinct whose Debug is
-// synthesized and not opaque as rt's structural `Meters(1)`
-// (`distinctDebugStructural`). A part whose record names an impl the
-// machine renders (`machineImpls`: a scalar's, a collection's, Maybe's,
-// Result's, Outcome's, Failure's, Fragment's, Unit's, a marker's, a
-// distinct's over one scalar, Dynamic's, Context's, a channel's, an arm's
-// and a task's) names no body
-// of its own, and only its parts are walked (`debugByMachine`).
+// prelude enum through their parts. A part whose record names an impl the
+// machine renders (`machineImpls`: a scalar's, a collection's, Unit's, a
+// derived marker's, a derived distinct's over one scalar, Dynamic's,
+// Context's, a channel half's, an arm's and a task's) names no body of its
+// own, and only its parts are walked (`debugByMachine`); so does a part
+// whose Debug is its shape (`debugByShape`, below).
 // A top-level rendering has one rule, `debugRender`, whatever its
 // spelling: a `dbg` reads the record the checker made of it, the Debug use
 // at its operand's type (analysis.FileAnalysis.Operators), and
@@ -738,17 +735,27 @@
 // shape. Only a use in an instance whose frame has no checker type for
 // the operand, whose record stays per instance, renders by the operand's
 // kind (`viaDebugNoRecord`). A body named for rt's renderer is only ever a
-// nested part's, which has no call site of its own. A type declared in a
-// body has no Debug body unless it is opaque: the record of
-// `Debug.inspect` at it answers structurally, rt renders it as the
-// literal that builds it, and only the bodies its fields' and payloads'
-// records name are named (`byShape`, `parts`). An opaque one's name-only
-// Debug is written and checked in its block
-// (analysis.FileBodies.BlockDebug), and its record names that body as a
-// module-level type's names its block; where the record cannot read the
-// block (a file lowered from its interface) it answers structurally and
-// the body is found by the type's kind, as the body of a part with no
-// checker type is. Two arms name a set of bodies no
+// nested part's, which has no call site of its own. `T.inspect(x)` for a
+// type with no Debug block is a call of Debug's own function, which the
+// record says by its owner (analysis.Callee.Owner), and renders as
+// `Debug.inspect(x)` does (`inspectCall`).
+//
+// A struct, enum or distinct type with no written or derived Debug has no
+// Debug body, declared at module level or in a body: the record of
+// `Debug.inspect` at it answers structurally, rt renders it as the literal
+// that builds it, and only the bodies its fields' and payloads' records
+// name are named (`debugByShape`, `parts`). A part with no checker type has
+// no record to ask, and its Debug is its shape when no unit of the program
+// has a Debug block for its declaration (`debugBlockless`). Such a value
+// held as std's Debug enters it as itself, as a tuple and an anonymous
+// record do (`bindsImpl`, `irErases`), and renders through the bodies its
+// parts name. An opaque type's and a host type's Debug is the name-only
+// body the front end writes; an opaque one declared in a body has it
+// written and checked in its block (analysis.FileBodies.BlockDebug), and
+// its record names that body as a module-level type's names its block;
+// where the record cannot read the block (a file lowered from its
+// interface) it answers structurally and the body is found by the type's
+// kind, as the body of a part with no checker type is. Two arms name a set of bodies no
 // single record answers: a part held as an interface value, which renders
 // through every implementor's body (`existentialDebugImpls`, an index
 // query over the program's impls and boxes), and an `Iter<T>` part, which
@@ -889,7 +896,7 @@
 // chooses from the field's kind because the checker checks
 // `P.parse_fields` once, generically. A call in marked code has no record
 // and is reached by its spelled owner. Removing it needs records the
-// checker makes per instance. The universal Debug of an opaque type
+// checker makes per instance. The name-only Debug of an opaque type
 // declared inside a body is written and checked by the front end, as a
 // module-level type's is: the checker checks it in the declaring block
 // (analysis.FileBodies.BlockDebug), and blocklocaltype.go registers it.

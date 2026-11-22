@@ -15,7 +15,7 @@ import (
 // unit registered (sym, planned as a call of it is: recordedItemPlan), a
 // std generic container's template (template), or std's own function by
 // its identity (std). synth says the program's impl function is one the
-// front end synthesized (a derive or the universal Debug). The zero value
+// front end synthesized (a derive or a name-only Debug). The zero value
 // when the record names none of these.
 type recordedIfaceFn struct {
 	structural bool

@@ -6034,9 +6034,9 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 	// A bare interface name that is neither a block type parameter nor a
 	// registered type ends the check here, as the failed ResolveTypeExpr
 	// below would, but without building that error's did-you-mean hint over
-	// every registered name, which nothing reads. The universal Debug impl
-	// synthesized for a type in a file that does not import Debug is this
-	// shape: 44 of them per stdlib load. The header is recorded as naming
+	// every registered name, which nothing reads. The name-only Debug impl
+	// synthesized for an opaque or host type in a file that does not import
+	// Debug is this shape. The header is recorded as naming
 	// no type (TypeExprTypes), as the failed resolution would record it.
 	if st, ok := n.Interface.(*ast.SimpleType); ok {
 		if _, isParam := blockTP[st.Name]; !isParam && c.reg.Lookup(st.Name) == nil {
@@ -11950,8 +11950,8 @@ func containsTypeParamExcept(t Type, own map[string]*TypeParam_) bool {
 //
 // Inferring a bound nobody wrote is sound exactly when it can reject nothing
 // that would otherwise be accepted. `Debug` has that property and no other
-// interface here does: `SynthesizeUniversalDebug` writes an `impl Debug for T`
-// for every declared type, and `typeImplementsInterface` above answers TRUE for
+// interface here does: every type implements it, with a block or by its
+// shape, and `typeImplementsInterface` above answers TRUE for
 // `Debug` at every concrete type and every bare type variable, so a `Debug`
 // bound constrains nothing. Inferring `Display` from `Display.to_string(x)`
 // would be the opposite: it would turn `fn f<T>(x: T)` called at a type with no
@@ -11998,11 +11998,8 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 	if iface == nil {
 		return true
 	}
-	// Universal default Debug: every type is Debug-inspectable. The eager
-	// auto-synthesis pass (SynthesizeUniversalDebug) materializes a
-	// structural (or name-only, for opaque) Debug impl for every declared
-	// type that lacks an explicit one, so any concrete type genuinely has a
-	// Debug impl at runtime. Treat the interface-bound / conformance check as
+	// Universal Debug: every type implements it, with a block of it or by
+	// its shape (noImplUse). Treat the interface-bound / conformance check as
 	// always satisfied — for concrete types AND bare type variables —
 	// without recording a manifest demand (the eager registration covers
 	// Debug independent of the demanded set; see RegisterImplsFromManifest).
@@ -14457,6 +14454,8 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		// The interface need not be in this file's scope: the default is
 		// the type's member as a function the impl writes is, so it is read
 		// from the interface's own declaration when this file names none.
+		// Debug's functions are every type's so, with a block of Debug or
+		// none (universalDebugFor).
 		if len(providers) == 1 {
 			if it := c.implementedInterface(tqBaseName, providers[0]); it != nil {
 				if ft := interfaceMethodFuncType(it, n.Field.Name); ft != nil {
@@ -14464,6 +14463,15 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 						if msym := c.fa.interfaceMemberAt(it, n.Field.Name); msym != nil {
 							c.fa.References[fieldPos] = msym
 						}
+					}
+					if self := c.fa.qualifierType(n); self != nil && !genericWithoutArgs(self) && it.SelfParam != nil && c.calleeNode != ast.Node(n) {
+						// `f = Square.describe`: a function value, for the
+						// type that qualifies it, where a call's arguments
+						// would say which. A generic type's arguments are
+						// the expected function type's to say.
+						vt := typeParamQualifiedMethodFuncType(it, n.Field.Name, self)
+						c.attachCallTypeArgs(n, vt, map[*TypeParam_]Type{it.SelfParam: self})
+						return vt
 					}
 					return ft
 				}
@@ -20339,10 +20347,22 @@ func (c *checker) visibleInterface(id ifaceIdentity) *InterfaceType {
 // inherited default reachable through the type exactly as a function the
 // impl writes is, with no import of the interface (`Square.describe(sq)`
 // beside `Square.area(sq)`).
+//
+// Every type implements Debug (spec §12 *Display and Debug*), so Debug
+// counts for every declared type whether a block of it exists or not:
+// `Point.inspect(p)` names Debug's function for a type with no impl, and
+// the call is answered by the type's shape (noImplUse), as
+// `Debug.inspect(p)` is (universalDebugFor).
 func (c *checker) interfacesWritingMethod(typeName, origin, method string) []ifaceIdentity {
 	out := c.interfacesDeclaringMethod(typeName, origin, method)
+	if id, ok := c.universalDebugFor(typeName, method); ok && !slices.ContainsFunc(out, func(o ifaceIdentity) bool {
+		return o.Name == id.Name && (o.Origin == id.Origin || o.Origin == OriginUnresolved)
+	}) {
+		out = append(out, id)
+	}
 	idx := c.fa.Program().ImplIndex
 	if idx == nil {
+		sortIfaceIdentities(out)
 		return out
 	}
 	seen := map[ifaceIdentity]bool{}
@@ -20377,6 +20397,21 @@ func (c *checker) interfacesWritingMethod(typeName, origin, method string) []ifa
 	}
 	sortIfaceIdentities(out)
 	return out
+}
+
+// universalDebugFor is std's Debug, by its identity, when typeName names
+// a declared type in this file's registry (no interface, which qualifies
+// its own functions) and Debug declares method: every type implements
+// Debug, with a block of it or by its shape.
+func (c *checker) universalDebugFor(typeName, method string) (ifaceIdentity, bool) {
+	if stdDebugDecl == nil || interfaceMethodFuncType(stdDebugDecl, method) == nil {
+		return ifaceIdentity{}, false
+	}
+	switch c.reg.Lookup(typeName).(type) {
+	case nil, *InterfaceType, *ConjunctionType:
+		return ifaceIdentity{}, false
+	}
+	return ifaceIdentity{Origin: stdDebugDecl.Origin, Name: stdDebugDecl.Name}, true
 }
 
 // implementedInterface is the declaration of id, an interface typeName

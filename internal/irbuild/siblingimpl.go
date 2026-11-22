@@ -70,11 +70,10 @@ type implMemberKey struct {
 // call in another file may do with it, and whether anybody WROTE it.
 //
 // `synth` is load-bearing rather than informational. The front end injects a
-// universal `impl Debug for T` for every declared type, so a type declared in
-// one file and given an explicit `impl Debug` in another has TWO providers of
-// `T.inspect` and they are not rivals — the written one is what callers
-// observe, which is what `12-derives-and-standard-interfaces/cross_file_debug`
-// pins and what the rival check below must not break.
+// name-only `impl Debug for T` for every opaque type, so an opaque type
+// declared in one file and given an explicit `impl Debug` in another has TWO
+// providers of `T.inspect` and they are not rivals — the written one is what
+// callers observe, and what the rival check below must not break.
 //
 // `iface` is the interface spelling the block implements, empty for an inherent
 // `impl Type { … }`. Recorded because a call may name EITHER, and the two
@@ -233,14 +232,14 @@ func (x *fileIndex) resolveOwnerMembers(gens []*gen) {
 
 // writtenImplMembers is the sites whose block has the best precedence the
 // checker ranks impl blocks by (analysis.BestImplPrecedence): a written
-// block over a derived one over the universal Debug the front end writes
-// for every type, so a synthesized impl is a fallback, not a candidate
-// beside a written one. A REPL input may derive Debug for a type an
-// earlier input declared, whose file holds the universal one, and the
-// checker's record of a call at the type names the derived block by the
-// same ranking. The universal Debug of a type declared in a body is ranked
-// by its block, which the front end writes in the synthesized band as it
-// writes a module-level one.
+// block over a derived one over the name-only Debug the front end writes
+// for an opaque or a host type, so a synthesized impl is a fallback, not a
+// candidate beside a written one. A REPL input may derive Debug for an
+// opaque type an earlier input declared, whose file holds the name-only
+// one, and the checker's record of a call at the type names the derived
+// block by the same ranking. The name-only Debug of an opaque type
+// declared in a body is ranked by its block, which the front end writes in
+// the synthesized band as it writes a module-level one.
 func writtenImplMembers(sites []implMemberSite) []implMemberSite {
 	return analysis.BestImplPrecedence(sites, func(s implMemberSite) *ast.ImplBlock { return s.block })
 }

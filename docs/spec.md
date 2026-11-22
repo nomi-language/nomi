@@ -7528,7 +7528,9 @@ end
   interface, as `Square.area(sq)` needs none, wherever the interface and the
   impl are declared. An import of the interface that only such a call would
   use is unused, and so an error. The interface-qualified call
-  `Shape.describe(sq)` names the interface and needs it in scope.
+  `Shape.describe(sq)` names the interface and needs it in scope. Named as a
+  value through the type, `f = Square.describe`, it is a function of the
+  type's values, `(Square) -> String`.
 - A default's body calls the interface's other functions bare.
 - A Nomi-bodied default may give its trailing parameters default values
   (`fn announce(value: self, loud: Bool = False) -> String`). A required
@@ -7908,7 +7910,10 @@ end
   Multiply<Int, Box> for Box`, an inherent `fn multiply` is the error ``
   `Box.multiply` is already `Multiply<Int, Box>`'s `multiply` for `Box`, and
   Nomi does not overload, so a call `Box.multiply(...)` would name both; give
-  this function another name `` at the inherent function's name.
+  this function another name `` at the inherent function's name. Every type
+  implements `Debug`, so an inherent `fn inspect` is this error for every
+  type, with an `impl Debug` or none: `` `Point.inspect` is already
+  `Debug`'s `inspect` for `Point` ``.
 - The same holds for a default the type gets from an interface whose impl
   does not write it. Beside `impl Ord2 for Odd`, where `Ord2` declares `open fn
   least`, an inherent `fn least` is the error `` `Odd.least` shadows the
@@ -8501,8 +8506,13 @@ or anonymous struct has `Display` when each part has it.
 
 **`Debug` is universal.** Every type implements it, with no derive and no
 impl, so there is no `where T: Debug` bound to write, and type variables and
-interface values inspect. Precedence, highest first: a hand-written `impl
-Debug`, then `derive Debug`, then the synthesized impl.
+interface values inspect. A value of any type is a `Debug` value: `xs:
+List<Debug> = [Point{x: 1}, (2, "a")]`. `Debug.inspect(x)` and `T.inspect(x)`
+render `x` alike for every type `T`, a type declared inside a function body
+included, and `T.inspect` named as a value is a function of `T`'s values
+(`Iter.map(points, Point.inspect)`). Precedence, highest first: a hand-written
+`impl Debug`, then `derive Debug`, then the rendering the table below gives a
+type with neither.
 
 | Construct | `Display` | `Debug` without an impl |
 |---|---|---|

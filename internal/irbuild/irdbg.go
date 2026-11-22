@@ -420,7 +420,7 @@ func (bl *irScalarBuilder) boxedEnumDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 // type, so an enum whose derived Debug delegates to its embedded values names
 // their impls too; a written enum Debug has no such delegation and declines.
 // A declared type whose Debug is its shape names no body, and its fields'
-// and payloads' bodies are named (byShape). It answers false for any leaf
+// and payloads' bodies are named (debugByShape). It answers false for any leaf
 // outside that domain or with no nominal leaf.
 // at is the `dbg`, `Debug.inspect` or `io.debug` the renderer serves, nil
 // for an interface's implementor (noteDebugImpl).
@@ -489,21 +489,11 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 	// is known (partCheckerType), which a std instance it names is
 	// entered with.
 	var walk func(k kind, kt analysis.Type) bool
-	// byShape says k, a declared type that is not opaque and for which
-	// neither the record nor its kind names a Debug body, has a Debug that
-	// is its shape: the checker's record of `Debug.inspect` at it answers
-	// structurally (a type declared in a body, analysis's noImplUse). rt
-	// renders it as the literal that builds it (rt.DebugText), so only its
-	// parts are walked (parts). shaped holds the types walked so, which a
-	// recursive type reaches again.
-	byShape := func(k kind, kt analysis.Type) bool {
-		if k.tag != tagNamed || k.def == nil || k.def.preludeOf != nil || k.def.decl == nil || opaqueType(kt) || declOpaque(k.def.decl) {
-			return false
-		}
-		// With no checker type there is no record to ask, and only a type
-		// declared in a body has no body.
-		return kt != nil && bl.recordedDebugBody(k, kt).structural || kt == nil && bl.g.declaredInABody(k.def)
-	}
+	// A declared type for which neither the record nor its kind names a
+	// Debug body and whose Debug is its shape (debugByShape) renders as
+	// the literal that builds it (rt.DebugText), so only its parts are
+	// walked (parts). shaped holds the types walked so, which a recursive
+	// type reaches again.
 	shaped := map[kind]bool{}
 	parts := func(k kind, kt analysis.Type) bool {
 		if shaped[k] {
@@ -664,28 +654,22 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 		}
 		if !machine && k.tag == tagNamed && (irWrappingDistinct(k.def) || irCompositeDistinct(k.def) || irRetainedMarker(k.def)) {
 			// A distinct or a marker in a container is a boxed value that
-			// carries its type: its synthesized non-opaque Debug is rt's
-			// structural `Meters(1)`, and any other Debug is its impl,
-			// named for the renderer.
+			// carries its type: its Debug is its impl, named for the
+			// renderer, or its shape, rt's structural `Meters(1)`.
 			b := body(k, kt, func() debugBody {
-				plan, structural := bl.distinctDebugPlan(k)
+				plan := bl.distinctDebugPlan(k)
 				if plan == nil {
-					// Structural only where the impl is synthesized
-					// (distinctDebugStructural).
-					return debugBody{synth: structural}
+					return debugBody{}
 				}
 				if plan.sym != nil {
 					return debugBody{sym: plan.sym}
 				}
 				return debugBody{sym: bl.g.irCalleeSym(plan.token, plan.name)}
 			})
-			if b.synth && distinctDebugStructural(k) {
-				return true
-			}
 			if b.sym == nil {
 				// std's own markers (`ChannelClosed`) have no impl here and
 				// render as their name, structurally.
-				return irStdMarkerKind(k) || byShape(k, kt) && parts(k, kt)
+				return irStdMarkerKind(k) || bl.g.debugByShape(k, kt) && parts(k, kt)
 			}
 			pick(k, kt, b)
 			return true
@@ -693,7 +677,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 		if !machine && irNominalElemKind(k) {
 			synth, ok := register(k, kt)
 			if !ok {
-				return byShape(k, kt) && parts(k, kt)
+				return bl.g.debugByShape(k, kt) && parts(k, kt)
 			}
 			for _, v := range k.def.variants {
 				if v.kind != "embedded" {
@@ -734,6 +718,48 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 	// Every part renders: through the impls named, or structurally (a
 	// function, a marker, a leaf), with none to name.
 	return impls, true
+}
+
+// debugByShape reports whether k, a declared type, has a Debug that is its
+// shape: it is not opaque and has no written or derived Debug, and the
+// machine renders it as the literal that builds it (rt.DebugText). kt is
+// its checker type, whose record of `Debug.inspect` answers so
+// structurally (analysis's noImplUse). With no checker type there is no
+// record to ask, and the declaration says (debugBlockless). The Debug
+// renderer asks it of a part none of whose bodies it can name
+// (nestedDebugImpls), and a box asks it of a value entering std's Debug
+// (bindsImpl).
+func (g *gen) debugByShape(k kind, kt analysis.Type) bool {
+	if k.tag != tagNamed || k.def == nil || k.def.preludeOf != nil || opaqueType(kt) {
+		return false
+	}
+	if kt != nil {
+		return g.stdIfaceCallRecord(stdDebug, "inspect", 1, kt).Callee.Form == analysis.OperatorStructural
+	}
+	return k.def.decl != nil && !declOpaque(k.def.decl) && g.debugBlockless(k.def)
+}
+
+// debugBlockless reports whether d, a declared type, has no Debug block in
+// any unit of the program this gen lowers with, its instances' among them.
+func (g *gen) debugBlockless(d *typeDef) bool {
+	gens := []*gen{g}
+	if g.reg != nil {
+		gens = append(gens, g.reg.gens...)
+	}
+	if s := g.stdInsts; s != nil {
+		gens = append(gens, s.program...)
+	}
+	for _, og := range gens {
+		if og == nil {
+			continue
+		}
+		for k := range og.implsByIface[stdIfaceImplKey(stdDebug)] {
+			if k.def != nil && (k.def.decl == d.decl || k.def.instOrigin != nil && k.def.instOrigin.decl == d.decl) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // stdInstDebugSym is the instance of std's generic `impl Debug` for the

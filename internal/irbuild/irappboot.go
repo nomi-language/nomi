@@ -140,6 +140,12 @@ func (g *gen) irErases(want, have kind, haveType analysis.Type) (erases bool) {
 		// enters boxed, naming a thunk that calls its Display (irStdBoxPlan).
 		return false
 	}
+	if irExistentialKind(want) && isStdDebug(want.iface) && (irRetainedTupleKind(have) || irRetainedRecordKind(have)) {
+		// Every type implements Debug: a tuple or an anonymous record held
+		// as std's Debug renders by its shape, its parts through the bodies
+		// their types name (existentialDebugImpls).
+		return true
+	}
 	if irStdStructExistential(want) {
 		// std's universal Struct: every declared struct and anonymous
 		// record implements it structurally, and the VM holds the value.
@@ -601,7 +607,7 @@ func (g *gen) irRecordDisplayImpls() {
 // irRecordRowDebugImpls records every retained HAND-WRITTEN `impl Debug` body
 // of a user's declared, non-generic type (ir.Module.ImplementRowDebug), which
 // an assertion's `values:` rows render such a value through. A derived or
-// universal Debug is synthesized and not recorded, and neither is a std
+// name-only Debug is synthesized and not recorded, and neither is a std
 // type's: those values keep their structural row (a Decimal reads `1.50`, not
 // Debug's `1.50d`).
 func (g *gen) irRecordRowDebugImpls() {

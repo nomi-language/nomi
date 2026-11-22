@@ -10,11 +10,11 @@ import (
 // TestWrittenImplMembers_RanksBlocksAsTheChecker holds the builder's index
 // of impl functions to the checker's ranking of impl blocks
 // (analysis.BestImplPrecedence), over blocks the front end wrote: a
-// written `impl Debug`, a `derive Debug`, the universal Debug of a
-// module-level type, and the universal Debug of an opaque type declared in a
-// body (FileAnalysis.BlockDebug), which registerBlockLocalDebug registers. The
-// block-local one ranks as a module-level universal Debug does, below a
-// written and a derived block.
+// written `impl Debug`, a `derive Debug`, the name-only Debug of a
+// module-level opaque type, and that of an opaque type declared in a body
+// (FileAnalysis.BlockDebug), which registerBlockLocalDebug registers. The
+// block-local one ranks as a module-level one does, below a written and a
+// derived block.
 func TestWrittenImplMembers_RanksBlocksAsTheChecker(t *testing.T) {
 	const src = `import std::io
 
@@ -34,7 +34,7 @@ end
 
 derive Debug for Derived
 
-struct Universal
+opaque struct Universal
     n: Int
 end
 

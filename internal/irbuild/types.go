@@ -1200,9 +1200,10 @@ func embedsVariant(want, from kind) (*typeDef, *variantDef, bool) {
 // than written by a programmer.
 //
 // It matters here because SynthesizeUniversalDebug appends an `impl Debug for
-// T` block for EVERY declared type, so refusing "impl block" would make every
-// struct and enum declaration unlowerable — and would blame a fabricated
-// position (the synth band is around 2^30) for a construct nobody wrote.
+// T` block for every opaque and host type, and derives write blocks too, so
+// refusing "impl block" would make those declarations unlowerable — and would
+// blame a fabricated position (the synth band is around 2^30) for a construct
+// nobody wrote.
 // Dropping them is safe only because every site that could DISPATCH to one is
 // itself refused: rendering a named value needs `impl Display`, `==` on a named
 // type needs `impl Equatable`, and a type-qualified call is refused by name. If
