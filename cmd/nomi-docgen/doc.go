@@ -37,18 +37,19 @@
 //
 // # Effects
 //
-// A function a call to which has an effect (vmhost.EffectCalls) has a line
-// under its signature naming what an effects list must allow for it,
-// `Has effects: std::fs`, and a module with any such
-// function says so in its overview, linking the tooling reference's
-// effects lists; llms-full.txt carries both. The name is the one a
-// refusal gives a program's call: the module that declares the
+// A function a call to which has an effect (vmhost.EffectCalls), and a
+// `once` a read of which has one, has a line under its signature naming
+// what an effects list must allow for it, `Has effects: std::fs`, and a
+// module with any such entry says so in its overview, linking the tooling
+// reference's effects lists; llms-full.txt carries both. The name is the
+// one a refusal gives a program's call: the module that declares the
 // function, since a call is named by the std module the program called
 // (`net.dial` is `std::net` though it crosses through std::http's host
 // functions). The decision is
 // vmhost.Program.StdEffects over the module's lowered tests, which
 // docgen loads once per module for its prompts too (stdProgram, reach.go):
-// a `host fn` that is an effect crossing, and a function written in Nomi
+// a `host fn` that is an effect crossing, and a function written in Nomi,
+// or a `once` by its initializer (`io.stdout`, which obtains the stream),
 // whose reach walk, started from it, reaches one without leaving std. The
 // walk over-approximates as the effect check does: a function value a
 // function makes counts though nothing calls it (`std::storage::testing.rules`
@@ -68,8 +69,9 @@
 // only in a boot). No list in docgen names a function with effects.
 //
 // The tooling reference's "Effects lists" holds two tables from the same
-// walk (effect_table_test.go): the public functions with effects, by the
-// name a list holds, and the public functions the walk has no answer for.
+// walk (effect_table_test.go): the public functions and `once` values
+// with effects, by the name a list holds, and the public ones the walk has
+// no answer for.
 // TestEffectTableMatchesTheReference and
 // TestReferenceEffectsAnswerEveryFunction fail while either differs from
 // the walk and print the table to paste; the second names each function

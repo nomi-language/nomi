@@ -14,9 +14,9 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// referenceFunction is one public function a std module's reference page
-// documents, with what the effects walk its "Has effects" line reads
-// (Program.StdEffects) answers for it.
+// referenceFunction is one public function or `once` a std module's
+// reference page documents, with what the effects walk its "Has effects"
+// line reads (Program.StdEffects) answers for it.
 type referenceFunction struct {
 	// module is the std module, as a list names it (`std::fs`).
 	module string
@@ -30,8 +30,8 @@ type referenceFunction struct {
 	effect   string
 }
 
-// referenceFunctions is every public function the stdlib reference
-// documents, module by module, each with the walk's answer.
+// referenceFunctions is every public function and `once` the stdlib
+// reference documents, module by module, each with the walk's answer.
 func referenceFunctions(lib *std.StdLib) []referenceFunction {
 	var out []referenceFunction
 	for _, name := range referenceCandidates(lib) {
@@ -42,7 +42,7 @@ func referenceFunctions(lib *std.StdLib) []referenceFunction {
 		program := stdProgramOf(name)
 		program.load()
 		for _, e := range entries {
-			if e.Sym.Kind != analysis.SymbolFunction {
+			if !effectDecl(e.Sym.Kind) {
 				continue
 			}
 			at := vmhost.DeclAt{Line: e.Sym.Pos.Line, Col: e.Sym.Pos.Col}
