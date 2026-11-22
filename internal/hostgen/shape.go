@@ -6,11 +6,9 @@
 //
 //   - the Nomi `host fn` declaration, which says what the operands and the
 //     result are (a Shape per position, with the declared struct identities);
-//   - the Go function the binding table names, whose Type says what the Go
-//     side takes and returns: read by reflection off a linked function value
-//     for the stdlib tables (internal/hostgen/stdtable), and off go/ast for a
-//     project's FFI bindings, which internal/ffirun generates into its wrapper
-//     before the project's Go is compiled (see gotype.go).
+//   - the Go function the binding table names, whose reflect.Type says what
+//     the Go side takes and returns: the stdlib's tables
+//     (internal/hostgen/stdtable) link each function into the generator.
 //
 // The generator pairs the two position by position under the runtime
 // marshaller's projection rules and refuses, by binding name, any pair it
@@ -22,9 +20,9 @@
 // A Nomi-to-Go Int position takes a fixed-width Go integer only when that
 // range fits it (fits): std's `Instant.as_nanos` is an `Int64` and fills
 // an int64; a plain `Int` does not, and its Go function takes rt.Int or
-// *big.Int. Generation refuses a row that breaks the rule with an
-// IntRangeError. The adapter still narrows with a checked conversion, which a value the declared range
-// admits always passes.
+// *big.Int. Generation refuses a row that breaks the rule and names the type
+// to declare. The adapter still narrows with a checked conversion, which a
+// value the declared range admits always passes.
 //
 // Each binding of at most hostadapt.MaxSlots operands, whose answer has at
 // most as many parts, is generated as its register form alone (regAdapter):
@@ -44,7 +42,6 @@ package hostgen
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -157,59 +154,6 @@ func (s *Shape) String() string {
 	return rt.ShortTypeName(s.Name)
 }
 
-// Structure renders the whole shape: every struct field, enum variant and
-// distinct's inner type, recursively, where String names a declared type
-// only. Two shapes with one Structure get the same adapter code. A recursive
-// type is written out at its first occurrence and named after it.
-func (s *Shape) Structure() string {
-	var b strings.Builder
-	s.structure(&b, map[*Shape]bool{})
-	return b.String()
-}
-
-func (s *Shape) structure(b *strings.Builder, seen map[*Shape]bool) {
-	b.WriteString(strconv.Itoa(int(s.Kind)))
-	if s.Name != "" {
-		b.WriteString(strconv.Quote(s.Name))
-		if seen[s] {
-			return
-		}
-		seen[s] = true
-	}
-	if len(s.Elems) > 0 {
-		b.WriteByte('<')
-		for _, e := range s.Elems {
-			e.structure(b, seen)
-			b.WriteByte(',')
-		}
-		b.WriteByte('>')
-	}
-	if s.Ret != nil {
-		b.WriteString("->")
-		s.Ret.structure(b, seen)
-	}
-	fields := func(fs []ShapeField) {
-		b.WriteByte('{')
-		for _, f := range fs {
-			b.WriteString(strconv.Quote(f.Name))
-			b.WriteByte(':')
-			f.Shape.structure(b, seen)
-			b.WriteByte(';')
-		}
-		b.WriteByte('}')
-	}
-	if s.Kind == SStruct {
-		fields(s.Fields)
-	}
-	for _, v := range s.Variants {
-		b.WriteString("|" + strconv.Quote(v.Name) + "/" + strconv.Itoa(int(v.Shape)))
-		fields(v.Fields)
-		if v.Err != nil {
-			b.WriteString("!" + strconv.Quote(v.Err.Error()))
-		}
-	}
-}
-
 // Slot is the record bank a value of this shape takes as a field.
 func (s *Shape) Slot() rt.SlotType {
 	switch s.Kind {
@@ -242,13 +186,7 @@ type Module struct {
 type Resolver struct {
 	// Modules is every module a name may resolve in, by module name.
 	Modules map[string]*Module
-	// Unloaded, when set, resolves a type name that no loaded module declares
-	// to a leaf named as it was written, instead of failing. A caller that
-	// loads only some modules sets it when the rest are keyed another way:
-	// internal/ffirun hashes the shapes a project's own files declare and
-	// leaves std's to the compiler's identity.
-	Unloaded bool
-	cache    map[string]*Shape
+	cache   map[string]*Shape
 }
 
 // NewResolver indexes modules.
@@ -279,9 +217,6 @@ func (r *Resolver) Shape(mod *Module, t ast.TypeExpr) (*Shape, error) {
 				if home, _ := r.lookup(mod, dotted); home != nil {
 					return r.named(mod, dotted, nil)
 				}
-			}
-			if r.Unloaded {
-				return &Shape{Kind: SHost, Name: "?" + x.TypeString()}, nil
 			}
 			return nil, fmt.Errorf("type %s: module %q is not loaded", x.TypeString(), x.Module)
 		}
@@ -379,9 +314,6 @@ func (r *Resolver) named(mod *Module, name string, params []ast.TypeExpr) (*Shap
 		return nil, fmt.Errorf("type %s: a generic user type does not cross the host boundary", name)
 	}
 	if decl == nil {
-		if r.Unloaded {
-			return &Shape{Kind: SHost, Name: "?" + mod.Name + ":" + name}, nil
-		}
 		return nil, fmt.Errorf("type %s: no declaration in module %s or its imports", name, mod.Name)
 	}
 	qualified := home.Name + "." + name
