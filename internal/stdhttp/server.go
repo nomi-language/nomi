@@ -40,6 +40,10 @@ type listener struct {
 	// open is each connection the server holds, for CloseConnections.
 	mu   sync.Mutex
 	open map[net.Conn]struct{}
+	// serving is each request the program took (Next) and has not
+	// finished, for shutdown to wait for: Go's Shutdown waits for none
+	// whose connection is hijacked, as a WebSocket's is. Under mu.
+	serving map[*incoming]struct{}
 	// unhook removes the drain hook Listen registered.
 	unhook func()
 }
@@ -91,6 +95,9 @@ func (l *listener) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		// Shutdown's budget ran out with this request unanswered: return,
 		// and refuse the program's later writes.
 	}
+	l.mu.Lock()
+	delete(l.serving, in)
+	l.mu.Unlock()
 	in.mu.Lock()
 	in.gone = true
 	in.mu.Unlock()
@@ -308,6 +315,7 @@ func listen(address string, durations, limits *rt.List[int64], flags *rt.List[bo
 	}
 	l.srv.SetKeepAlivesEnabled(at(fs, 0))
 	l.open = map[net.Conn]struct{}{}
+	l.serving = map[*incoming]struct{}{}
 	l.srv.ConnState = func(c net.Conn, s http.ConnState) {
 		l.mu.Lock()
 		switch s {
@@ -355,6 +363,11 @@ func Next(fr *rt.Frame, l rt.HTTPListener) rt.Option[rt.HTTPIncoming] {
 	for {
 		select {
 		case in := <-ln.incoming:
+			// Held before the program can touch it, so a shutdown that
+			// begins once the program has it waits for its answer.
+			ln.mu.Lock()
+			ln.serving[in] = struct{}{}
+			ln.mu.Unlock()
 			return rt.Some(rt.NewHTTPIncoming(in, in.r.Context()))
 		case <-ln.b.ready:
 			ln.b.run(fr)
@@ -371,8 +384,9 @@ func Next(fr *rt.Frame, l rt.HTTPListener) rt.Option[rt.HTTPIncoming] {
 
 // Shutdown is `std::http::host.shutdown`: Go's Server.Shutdown. The server stops
 // accepting and waits up to timeout (nanoseconds) for the requests it is
-// answering; then it closes every connection, and requests still
-// unanswered are abandoned. A second call does nothing.
+// answering, a hijacked one's included (awaitServing); then it closes every
+// connection, and requests still unanswered are abandoned. A second call
+// does nothing.
 func Shutdown(l rt.HTTPListener, timeoutArg rt.Int) rt.Unit {
 	timeout := timeoutArg.Saturated()
 	listenerOf(l).shutdown(timeout)
@@ -391,9 +405,30 @@ func (ln *listener) shutdown(timeout int64) {
 		defer cancel()
 		if err := ln.srv.Shutdown(ctx); err != nil {
 			_ = ln.srv.Close()
+		} else {
+			ln.awaitServing(ctx)
 		}
 		close(ln.closed)
 	})
+}
+
+// awaitServing waits, until ctx ends, for each request the program took
+// and has not finished. Go's Shutdown has waited for the rest; these are
+// the hijacked ones, a WebSocket finishing after its client closed.
+func (ln *listener) awaitServing(ctx context.Context) {
+	ln.mu.Lock()
+	waits := make([]chan struct{}, 0, len(ln.serving))
+	for in := range ln.serving {
+		waits = append(waits, in.done)
+	}
+	ln.mu.Unlock()
+	for _, done := range waits {
+		select {
+		case <-done:
+		case <-ctx.Done():
+			return
+		}
+	}
 }
 
 // The parts of a received request.

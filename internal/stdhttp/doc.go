@@ -71,7 +71,11 @@
 // `std::http::host.listen` carries the `listen` class (not on js/wasm or
 // wasip1). A listener registers a drain hook (rt.OnDrain), so draining runs
 // `Server.Shutdown` before any grace period: accepting stops, taken requests
-// finish, `serve` returns and the drain ends. `http.serve_here` serves
+// finish, `serve` returns and the drain ends. Go's Shutdown waits for no
+// request whose connection is hijacked, so the listener holds each request
+// the program took until its `finish` and waits for those too, within the
+// same budget: a WebSocket whose handler is still returning after its
+// client closed is not cancelled by the shutdown. `http.serve_here` serves
 // requests as tasks of the enclosing `concurrent` block;
 // `std::http::testing.with_server` uses it with a certificate from
 // `std::http::host.test_certificate`.
