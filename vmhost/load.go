@@ -44,7 +44,9 @@ type config struct {
 	// declarations that checked, when the front end refuses a program whose
 	// errors are all in functions, impl functions and tests
 	// (irbuild.Program.ErrorDecls): what an editor's marks read
-	// (editorReached). The load still fails with the front end's error.
+	// (editorReached). It asks the front end for those declarations
+	// (frontend.Config.ErrorDecls), which no other load does. The load
+	// still fails with the front end's error.
 	errored **Program
 	// allowUnusedBindings drops unused-binding errors. See
 	// WithUnusedBindingsAllowed.
@@ -264,6 +266,7 @@ func (c *config) frontendConfig() (frontend.Config, error) {
 		AllowUnusedImports:  c.session != nil,
 		AllowUnusedBindings: c.allowUnusedBindings,
 		StandaloneEntry:     c.standalone,
+		ErrorDecls:          c.errored != nil,
 	}, nil
 }
 

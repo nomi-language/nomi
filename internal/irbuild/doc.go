@@ -1143,9 +1143,11 @@
 // analysis recorded, so a case fails with the error rather than blocking.
 //
 // A program the front end refuses is lowered only for an editor's marks,
-// when every error is in a function, an impl function, a test or a group
-// (frontend.Project.ErrorDecls, answered beside the error by AnalyzeFile,
-// AnalyzeFileSource and AnalyzeVirtual). Program.ErrorDecls names those
+// when every error is in a function, an impl function, a test or a group.
+// AnalyzeFile, AnalyzeFileSource and AnalyzeVirtual answer such a program
+// beside the error only to a caller that sets frontend.Config.ErrorDecls
+// (frontend.Project.ErrorDecls); every other caller gets a nil Program and
+// the error. Program.ErrorDecls names those
 // declarations, and the builder leaves each unlowered before attempting
 // anything in it (errorDeclBody, in funcDecl, implFunc and testCase): no
 // decline is noted, since the front end has refused the program already,

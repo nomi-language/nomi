@@ -164,11 +164,12 @@ func Analyze(entryPath string) (*Program, error) {
 // AnalyzeFile is Analyze with the host's front-end configuration: cfg.Provided
 // names the `host fn` keys the host's tables answer.
 //
-// When the front end refuses the program and every error is in a function,
-// an impl function, a test or a group (frontend.Project.ErrorDecls), the
-// Program is answered beside the error, with ErrorDecls set: the program an
-// editor lowers to show the effects of the declarations that checked. A
-// caller that reads the error first refuses it as before.
+// A program the front end refuses is answered as a nil Program and the
+// error, except to a caller that sets cfg.ErrorDecls: when every error is
+// in a function, an impl function, a test or a group
+// (frontend.Project.ErrorDecls), that caller gets the Program beside the
+// error, with ErrorDecls set, the program an editor lowers to show the
+// effects of the declarations that checked (refusedProgram).
 func AnalyzeFile(entryPath string, cfg frontend.Config) (*Program, error) {
 	abs, err := filepath.Abs(entryPath)
 	if err != nil {
@@ -203,13 +204,21 @@ func AnalyzeFileSource(entryPath, src string, cfg frontend.Config) (*Program, er
 func analyzeFileSource(abs, src string, hasTests bool, cfg frontend.Config) (*Program, error) {
 	fe := frontend.New(cfg)
 	proj, err := fe.AnalyzeFileSource(abs, src, frontend.Mode{Tests: hasTests})
-	if err != nil && (proj == nil || proj.ErrorDecls == nil) {
+	if refusedProgram(proj, err) {
 		return nil, err
 	}
 	p := fileProgram(abs, proj, hasTests)
 	p.interfaces = fe.Interfaces
 	p.ErrorDecls = proj.ErrorDecls
 	return p, err
+}
+
+// refusedProgram reports whether the front end's answer, proj beside err,
+// is a refusal that answers no Program: an error, unless the caller asked
+// for the declarations that hold it (frontend.Config.ErrorDecls) and every
+// error is in one (frontend.Project.ErrorDecls).
+func refusedProgram(proj *frontend.Project, err error) bool {
+	return err != nil && (proj == nil || proj.ErrorDecls == nil)
 }
 
 // fileProgram is the Program of a checked file entry at abs.
@@ -250,13 +259,14 @@ func AnalyzeSource(name, src string) (*Program, error) {
 // are virtual (cfg.VirtualFiles, cfg.VirtualManifest). It is the front end the
 // tour playground and the REPL run, neither of which has a filesystem to read
 // a sibling from. Every sibling becomes a Module, as Analyze makes one per
-// file. A program whose errors leave declarations that checked is answered
-// beside the error, as AnalyzeFile answers it.
+// file. A program the front end refuses is answered as AnalyzeFile answers
+// it: a nil Program, or for a caller that sets cfg.ErrorDecls, the Program
+// beside the error when every error is in a declaration.
 func AnalyzeVirtual(name, src string, cfg frontend.Config) (*Program, error) {
 	hasTests, _ := frontend.SourceDeclaresTests(src)
 	fe := frontend.New(cfg)
 	proj, err := fe.AnalyzeSource(name, src, frontend.Mode{Tests: hasTests})
-	if err != nil && (proj == nil || proj.ErrorDecls == nil) {
+	if refusedProgram(proj, err) {
 		return nil, err
 	}
 	entry := name + ".nomi"
