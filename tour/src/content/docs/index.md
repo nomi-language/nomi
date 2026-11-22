@@ -5,6 +5,11 @@ description: A friendly, statically typed language that catches mistakes before 
 # table of contents. Every other page keeps both, with Home first in the
 # sidebar.
 template: splash
+# The tab would read "Nomi Lang | Nomi Lang": the page's title and the site's
+# are the same words.
+head:
+  - tag: title
+    content: Nomi Lang
 next: false
 prev: false
 # The wordmark carries the NAME, so the <h1> carries the PITCH rather than
@@ -19,19 +24,12 @@ hero:
     alt: Nomi Lang
     light: ../../assets/nomi-wordmark.svg
     dark: ../../assets/nomi-wordmark-dark.svg
-  # The three ways in, one per reader: new to programming, new to Nomi,
-  # and coming from a language they know. Install is for a reader already
-  # convinced.
+  # One way in here; "Pick your way in" below holds all three, one per
+  # reader. Install is for a reader already convinced.
   actions:
     - text: First Steps
       link: /learn/values/
       variant: primary
-    - text: Language Tour
-      link: /introduction/
-      variant: secondary
-    - text: Coming from…
-      link: /coming-from/
-      variant: secondary
     - text: Install
       link: /tooling/install/
       variant: minimal
@@ -47,13 +45,15 @@ Markdown inside it render, the live example included. -->
 
 <p class="nomi-home-kicker">Try it</p>
 
-## Mistakes caught before it runs
+## A missing case is an error
 
 `Map.get` can't promise an age, since the name might not be in the map, so
 it gives back a `Maybe`: `Some(age)` or `None`.
 
-Delete the `None` line. Nomi won't run the program, and says the `case` is
-missing `None`. Every program gets that check, before any of it runs.
+Delete the `None` line, and Nomi won't run the program. It says:
+
+> non-exhaustive case on Maybe: missing None. Add an arm for each missing
+> variant, or a `_` arm.
 
 You can edit most examples on this site. Change one and it runs in your
 browser.
@@ -64,7 +64,7 @@ browser.
 fn age_of(name: String) -> String
     ages = {"Ada" => 36, "Bo" => 7}
 
-    case Map.get(ages, name)
+    case ages |> Map.get(name)
         Some(age) -> "${name} is ${age}"
         None      -> "no age for ${name}"
     end
@@ -88,30 +88,33 @@ dbg line 12: age_of("Cy") = "no age for Cy"
 
 ## At a glance
 
+Nomi is for web services and command-line tools. It is garbage collected
+and runs on its own virtual machine.
+
 <div class="nomi-home-features">
+<div class="nomi-home-feature">
+<h3>It knows what is pure</h3>
+<p>The compiler knows which functions only compute and which can touch files, the network or the clock. <code>nomi test</code> <a href="/tooling/running-tests/#unchanged-tests">skips pure tests whose code did not change</a>, and <code>nomi.toml</code> can <a href="/modules-and-imports/#the-effects-a-project-may-have">hold a dependency to no effects</a>.</p>
+</div>
 <div class="nomi-home-feature">
 <h3>No surprises at run time</h3>
 <p>No null. A lookup that can miss gives back a <code>Maybe</code>, a <code>case</code> has to cover every possibility, and <code>/</code> won't divide by an Int that might be zero. <a href="/pattern-matching/#what-can-fail-at-run-time">What can still stop a program</a>.</p>
-</div>
-<div class="nomi-home-feature">
-<h3>Values never change</h3>
-<p>A value you hold can't change behind your back. To “change” one, you make a new one.</p>
-</div>
-<div class="nomi-home-feature">
-<h3>Pipes</h3>
-<p><code>prices |> Iter.filter(on_sale) |> Iter.sum()</code> reads in the order the steps happen.</p>
-</div>
-<div class="nomi-home-feature">
-<h3>Tests beside the code</h3>
-<p><code>test</code> blocks are ordinary Nomi, next to what they test, and <code>nomi test</code> runs them.</p>
 </div>
 <div class="nomi-home-feature">
 <h3>One file to ship</h3>
 <p><code>nomi build</code> writes one executable that needs nothing installed, for your platform or another.</p>
 </div>
 <div class="nomi-home-feature">
-<h3>It knows what is pure</h3>
-<p>The compiler knows which functions only compute and which can touch files, the network or the clock. The editor marks the difference, <code>nomi test</code> <a href="/tooling/running-tests/#unchanged-tests">skips pure tests whose code did not change</a>, and <code>nomi.toml</code> can <a href="/modules-and-imports/#the-effects-a-project-may-have">hold a dependency to no effects</a>.</p>
+<h3>Tests beside the code</h3>
+<p><code>test</code> blocks are ordinary Nomi, next to what they test, and <code>nomi test</code> runs them.</p>
+</div>
+<div class="nomi-home-feature">
+<h3>A web service out of the box</h3>
+<p>An <a href="/http/">HTTP server</a> with typed routes and checked HTML templates, <a href="/databases/">SQL checked against your schema</a>, <a href="/background-work/">background jobs</a>, and <a href="/reference/">the rest of the library</a>.</p>
+</div>
+<div class="nomi-home-feature">
+<h3>In your editor</h3>
+<p>A language server and formatter for Zed, VS Code, Neovim and Helix, and a <a href="/tooling/editors-and-debugger/">debugger</a> for the first three.</p>
 </div>
 </div>
 
@@ -141,7 +144,7 @@ dbg line 12: age_of("Cy") = "no age for Cy"
 </a>
 </div>
 
-<p class="nomi-home-aside"><a href="/tooling/install/">Install Nomi</a> to run it on your own machine. The source is on <a href="https://github.com/nomi-language/nomi">GitHub</a>.</p>
+<p class="nomi-home-aside"><a href="/tooling/install/">Install Nomi</a> to run it on your own machine. The source is on <a href="https://github.com/nomi-language/nomi">GitHub</a>. Working with an AI agent? Give it the <a href="/cheat-sheet/">cheat sheet</a> or <a href="/llms-full.txt">llms-full.txt</a>.</p>
 
 </div>
 

@@ -330,7 +330,11 @@ corpus by default and every input under the variable
   `NOMI_LINK_OBJECTS` (`internal/expectation/objects_test.go`).
 - Every program irbuild.expect records links through objects to its whole
   lowering's functions: `TestStdObjects_ProgramsLinkAsTheirWholeLowering`
-  (`internal/irbuild/stdobjects_test.go`).
+  (`internal/irbuild/stdobjects_test.go`). What keeps each std module
+  lowered once for the process instead of with each program (a host
+  function, a host type, a process-wide type, an import by such a module) is
+  pinned per module: `TestStdObjects_WhatHoldsEachModuleShared`,
+  `sharedModuleHolds` (same file).
 - A debug machine runs every program as a plain one does:
   `TestExpectation_ADebugMachineRunsEveryProgramAsAPlainOneDoes`,
   `NOMI_DEBUG_IDENTICAL=full` (`internal/expectation/debugmachine_test.go`).
