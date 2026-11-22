@@ -652,7 +652,8 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		bl.g.verifyCallForm(t, args.recvKind(), "ifaceContainerCall", analysis.OperatorByImpl)
 		return v, k, mobile, ok
 	}
-	if p := bl.stdRecvOwnerPlan(t, args, ti.Name, method); p != nil {
+	owner := bl.g.qualOwnerName(t, ti)
+	if p := bl.stdRecvOwnerPlan(t, args, owner, method); p != nil {
 		// `List.show(xs)`: the program's impl over a std container.
 		plan = p
 	} else if route == routeMapErr {
@@ -681,7 +682,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	} else if route == routeSet {
 		plan = bl.setCallPlan(t, args, method)
 	} else {
-		plan = bl.qualImplPlan(t, args, ti.Name, method)
+		plan = bl.qualImplPlan(t, args, owner, method)
 	}
 	if plan == nil {
 		// `Int.min(3, 4)`, `Comparable.min(v, w)`: a std interface's

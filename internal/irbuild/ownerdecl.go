@@ -74,6 +74,32 @@ func (g *gen) qualifierDecl(q analysis.Qualifier) ast.Node {
 	return sym.Node
 }
 
+// qualOwnerName is the name of what the call t, written `ti.m(...)`, is
+// qualified with, as the declaration the checker resolved it to names
+// itself (analysis.Callee.RouteOwner): `Error` for `net.Error.of_tls(e)`,
+// `Post` for `db::schema.Post.blank()`, `Gadget` for `Doodad.make(3)`
+// where `Doodad` is an import alias of `Gadget`. A call the checker never
+// checked (markUnchecked) has no record, and its owner is the one the
+// builder wrote.
+func (g *gen) qualOwnerName(t *ast.Call, ti *ast.TypeIdent) string {
+	if g.isUnchecked(t) {
+		return ti.Name
+	}
+	q := g.routeCallee(t).RouteOwner()
+	switch {
+	case !q.Std.IsZero():
+		return q.Std.Name
+	case q.Decl != nil:
+		if et, host := q.Decl.(*ast.ExternType); host {
+			return et.Name
+		}
+		return typeDeclName(q.Decl)
+	case q.Kind == analysis.QualTypeParam && q.Param != nil:
+		return q.Param.Name
+	}
+	return ti.Name
+}
+
 // funcDeclAt is the declaration of the module function (a `fn` or a `host
 // fn`) the checker resolved the name written at line:col to, or nil when
 // the name is anything else: a local, a parameter, a `once`, a type.
