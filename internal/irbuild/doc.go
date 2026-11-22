@@ -112,7 +112,10 @@
 // module's own gen. Its instances are linked into no program: the effects
 // walk reads them for what a body does whatever its type arguments are
 // (vmhost.Program.StdEffects). One whose closure declines is left out, its
-// declines noted nowhere.
+// declines noted nowhere. A function every call of which a family arm
+// lowers to an operation of the machine (an Iter stage, a Range or Set
+// function; `StdLowersToMachine`, machineop.go) has a body no program runs,
+// and the effects walk answers it by the operation instead.
 //
 // A std module in `programStdModules` is the exception. It is not lowered
 // with the shared stdlib: it is declared with each program that imports

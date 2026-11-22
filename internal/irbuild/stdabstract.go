@@ -31,9 +31,10 @@ import (
 // function no lowering of its module's tests instantiates from it
 // (vmhost.Program.StdEffects).
 //
-// A function whose abstract body declines is left out: one whose calls
-// the builder lowers to something other than its body, and one the
-// builder declines for any other reason. A module in programStdModules is
+// A function whose abstract body declines is left out. One whose calls the
+// builder lowers to an operation of the machine declines here, as its body
+// reads a representation the machine does not have; it is answered by the
+// operation instead (StdLowersToMachine). A module in programStdModules is
 // lowered with each program rather than shared, so its generic functions'
 // abstract bodies are the program's (Result.Abstract), and this answers
 // none.

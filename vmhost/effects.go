@@ -308,7 +308,7 @@ func (p *Program) reachRoots(r Roots) ([]*ir.Func, []*ir.Symbol, vm.EdgeKind) {
 // *Visibility*), as an unknown caller of the project would: a `pub fn`,
 // at the top of a file or in an inherent impl, and each function of an
 // interface's impl for a type they can build, a `pub` type that is not
-// `opaque`. None in a test file, whose test cases
+// `opaque` or a `pub` interface, which they implement. None in a test file, whose test cases
 // reach its code, and only impls in an `internal/` directory, whose
 // functions and types no other module names. Each instance of a generic
 // function is among them, and so is its abstract body (irbuild's
@@ -377,6 +377,10 @@ func (p *Program) publicAt(files []string) func(file string, line, col int) bool
 				built[d.Name] = built[d.Name] || d.Public && !d.Opaque
 			case *ast.TypeDef:
 				built[d.Name] = built[d.Name] || d.Public && !d.Opaque
+			case *ast.InterfaceDef:
+				// Another module implements a `pub` interface and holds its
+				// values, so an impl for the interface type runs for them.
+				built[d.Name] = built[d.Name] || d.Public
 			}
 		}
 	}

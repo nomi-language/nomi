@@ -385,9 +385,9 @@ func stdHostKind(i int) kind { return named(stdHostDefs()[i]) }
 // the program never spells, which is where a lambda parameter arrives.
 //
 // Origin-identified rows are answered by projectOriginHost, on the solved
-// type's (Origin, Name). Matching on the name alone here would let a user's own
-// FFI `pub host type Context` adopt rt's representation at an inferred
-// position: a wrong ANSWER, not a coverage gap.
+// type's (Origin, Name). Matching on the name alone here would let a
+// program's own type named `Context` adopt rt's representation at an
+// inferred position: a wrong ANSWER, not a coverage gap.
 func stdHostKindOfPrimitive(t analysis.Type) kind {
 	p, isPrim := t.(*analysis.PrimitiveType)
 	if !isPrim {
@@ -618,9 +618,8 @@ func irStdHandleKind(k kind) bool {
 }
 
 // irHostHandleKind is a std `host type` carried as an opaque Go handle, such
-// as Regex, or a project's `opaque type RawBox go ffi.Box`. Retained code
-// only passes it between host calls: the VM holds it as the rt.HostHandle a
-// generated adapter answers.
+// as Regex. Retained code only passes it between host calls: the VM holds it
+// as the rt.HostHandle a generated adapter answers.
 func irHostHandleKind(k kind) bool {
 	if k.tag != tagNamed || k.def == nil || !k.def.rtOpaque {
 		return false

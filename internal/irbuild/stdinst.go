@@ -1611,9 +1611,8 @@ func irContainerBaseName(k kind) string {
 func irOwnOperationFamily(owner analysis.StdType, method string) bool {
 	switch owner {
 	case stdIterType:
-		// The constructors, `loop` and the operations iterCall lowers.
-		_, own := irIterOwnArity(method)
-		return own || method == "from" || method == "iterate" || method == "repeat" || method == "loop"
+		// The operations and constructors iterCall lowers, and `loop`.
+		return irIterMachineOp(method) || method == "loop"
 	case stdRangeType, stdMapType, stdListType, stdVectorType, stdSetType, stdStructType,
 		analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}:
 		return true

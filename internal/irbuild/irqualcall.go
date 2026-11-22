@@ -612,6 +612,12 @@ func (bl *irScalarBuilder) typeQualRoutes(t *ast.Call, method string) (ir.Temp, 
 	if route == routeRange && !bl.callsProgramFunc(t) {
 		return bl.rangeCall(t, args, method)
 	}
+	if route == routeSet && stdIterMember(bl.g.routeCallee(t).Std) {
+		// `impl Iter for Set<T>`'s members, named by the type: the Iter
+		// protocol over the Set's view, as a Range's are (rangeCall). Its
+		// body reads the `items` map the machine's Set does not have.
+		return bl.iterCall(t, args, method, nil)
+	}
 	if v, k, mobile, by := bl.inspectCall(t, args, method); by != "" {
 		bl.g.noteCallRoute(t, by)
 		return v, k, mobile, true

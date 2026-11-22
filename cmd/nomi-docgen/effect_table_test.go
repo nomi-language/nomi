@@ -58,25 +58,17 @@ func referenceFunctions(lib *std.StdLib) []referenceFunction {
 	return out
 }
 
-// The tables in docs/tooling.md's "Effects lists" that name the functions
-// with effects and the functions the walk does not determine.
-const (
-	effectTableHeader       = "| Module | Functions with effects |"
-	undeterminedTableHeader = "| Module | Not determined |"
-)
+// effectTableHeader opens the table in docs/tooling.md's "Effects lists"
+// that names the functions with effects.
+const effectTableHeader = "| Module | Functions with effects |"
 
-// effectTables is the two tables as docs/tooling.md holds them: for each
-// name a list holds, the public functions a call to which has that effect,
-// as the reference marks them; and for each module, the public functions
-// the walk has no answer for, which the reference does not mark.
-func effectTables(fns []referenceFunction) (effects, undetermined string) {
+// effectTable is the table as docs/tooling.md holds it: for each name a
+// list holds, the public functions a call to which has that effect, as the
+// reference marks them.
+func effectTable(fns []referenceFunction) string {
 	withEffect := map[string][]string{}
-	unanswered := map[string][]string{}
 	for _, f := range fns {
-		switch {
-		case !f.answered:
-			unanswered[f.module] = append(unanswered[f.module], f.label)
-		case f.effect != "":
+		if f.answered && f.effect != "" {
 			label := f.label
 			if f.effect != f.module {
 				label = f.module + " " + label
@@ -84,7 +76,7 @@ func effectTables(fns []referenceFunction) (effects, undetermined string) {
 			withEffect[f.effect] = append(withEffect[f.effect], label)
 		}
 	}
-	return renderFunctionTable(effectTableHeader, withEffect), renderFunctionTable(undeterminedTableHeader, unanswered)
+	return renderFunctionTable(effectTableHeader, withEffect)
 }
 
 // renderFunctionTable is rows, each a std name and its functions, as a
@@ -175,44 +167,27 @@ func toolingText(t *testing.T) string {
 // reference cannot disagree, and a function that starts or stops having
 // an effect shows in both.
 func TestEffectTableMatchesTheReference(t *testing.T) {
-	effects, _ := effectTables(referenceFunctions(std.Load()))
+	effects := effectTable(referenceFunctions(std.Load()))
 	checkTable(t, toolingText(t), effects)
 	t.Logf("%d modules, %d functions with effects", strings.Count(effects, "\n")-2, len(tableFunctions(effects)))
 }
 
 // Every public std function the reference documents is answered by the
-// walk the reference's "Has effects" lines come from, but for the ones the
-// tooling reference's table of functions not determined names, so a new
-// function the walk cannot see, a generic one whose instance at
-// Infallible declines above all, fails here rather than reading as pure,
-// and a listed one the walk comes to answer fails until it leaves the
-// table.
+// walk the reference's "Has effects" lines come from, so a new function
+// the walk cannot see, a generic one whose abstract body declines above
+// all, fails here rather than reading as pure.
 func TestReferenceEffectsAnswerEveryFunction(t *testing.T) {
 	fns := referenceFunctions(std.Load())
-	_, undetermined := effectTables(fns)
-	text := toolingText(t)
-	listed := tableFunctions(tableAt(text, undeterminedTableHeader))
-	var found []string
 	for _, f := range fns {
 		if f.answered {
 			continue
 		}
 		key := f.module + " " + f.label
-		found = append(found, key)
-		if slices.Contains(listed, key) {
-			continue
-		}
 		if analysis.IsSynthesizedLine(f.sym.Pos.Line) {
-			t.Errorf("%s, a derived body, has no effects answer and is not in the table of functions not determined; a test of the module that uses the derived body at some type lowers it", key)
+			t.Errorf("%s, a derived body, has no effects answer: a test of the module that uses the derived body at some type lowers it, or its abstract body does once the builder lowers what it declines at", key)
 		} else {
-			t.Errorf("%s at line %d has no effects answer and is not in the table of functions not determined; give the function a `//!` example that calls it, so its module's tests lower the body the walk reads", key, f.sym.Pos.Line)
+			t.Errorf("%s at line %d has no effects answer: let its abstract body lower (irbuild.StdAbstractBodies, or the program's own for a module lowered with each program), or give the function a `//!` example that calls it, so its module's tests lower the body the walk reads", key, f.sym.Pos.Line)
 		}
 	}
-	for _, l := range listed {
-		if !slices.Contains(found, l) {
-			t.Errorf("%s is in the table of functions not determined, but the walk answers it now: take it out of the table", l)
-		}
-	}
-	checkTable(t, text, undetermined)
-	t.Logf("%d public std functions the walk has no answer for", len(found))
+	t.Logf("%d public std functions, each answered", len(fns))
 }

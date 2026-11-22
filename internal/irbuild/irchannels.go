@@ -69,7 +69,7 @@ func irHandleFieldKind(k kind) bool {
 // nests, the walk ends: each named declaration it enters joins the path,
 // and one already on it ends the walk there.
 func irHandleElemEnds(elem kind, path typePath) bool {
-	if elem == kindUnit || irRetainedLeafKind(elem) {
+	if elem == kindUnit || irRetainedLeafKind(elem) || irHeldKind(elem) {
 		return true
 	}
 	if elem.tag == tagNamed && elem.def != nil {

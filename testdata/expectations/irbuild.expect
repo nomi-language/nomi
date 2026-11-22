@@ -7099,7 +7099,7 @@ T lt True
 T ge False
 T compare Less
 T
-C internal/irbuild/testdata/std_dynamic_boundary.nomi@bcd18cf90012c249
+C internal/irbuild/testdata/std_dynamic_boundary.nomi@2e41ceabc05c3f3c
 E 0
 N 0
 H 4813c1807a70c2370ad71783d7e067d770d51acd02509830bf1d349bb15f2799
@@ -7488,7 +7488,7 @@ T sum = 1000
 T swap even = -5
 T swap odd = 5
 T
-C internal/irbuild/testdata/tail_impl_boundary.nomi@56b5c105b8fbaab5
+C internal/irbuild/testdata/tail_impl_boundary.nomi@a29f1a9ad363308a
 E 0
 N 0
 H 1307c80650376a374990f73ae2a54a711323491e6e4169e4920b6e232465e98d

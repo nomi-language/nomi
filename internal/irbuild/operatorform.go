@@ -61,8 +61,14 @@ var operatorAnswerNames = [...]string{
 // arm that lowers the use (arm), or why the switch has none (none), in
 // which case a use with that record declines and is counted
 // (unreadAnswers).
+//
+// An arm that is abstractOnly lowers the use only in an abstract body
+// (abstract.go): anywhere else the switch has none, and a use with that
+// record declines and is counted under its form's class outside an
+// abstract body (abstractOnlyClass).
 type formArm struct {
-	arm, none string
+	arm, none    string
+	abstractOnly bool
 }
 
 // familySwitches is the function whose switch over the record's form
@@ -94,7 +100,7 @@ var formArms = map[operatorFamily]map[analysis.OperatorForm]formArm{
 	familyOrdering: {
 		analysis.OperatorByImpl:      {arm: "an Int's, a Float's or a Bool's compare natively; any other, a call of the compare and a test of its rank (rankedCompare)"},
 		analysis.OperatorStructural:  {arm: "a tuple's lexicographic chain (tupleRankedCompare)"},
-		analysis.OperatorDispatched:  {arm: "values of a type parameter an abstract body leaves open, held as its Comparable bound: a call through the bound of compare and a test of its rank (boundComparePlan); over interface values anywhere else it is a checker error"},
+		analysis.OperatorDispatched:  {arm: "values of a type parameter an abstract body leaves open, held as its Comparable bound: a call through the bound of compare and a test of its rank (boundComparePlan)", abstractOnly: true},
 		analysis.OperatorPerInstance: {none: perInstanceNone},
 	},
 	familyArithmetic: {
@@ -143,6 +149,27 @@ func unreadClass(f operatorFamily, a operatorAnswer) string {
 	return string(f) + ", " + operatorAnswerNames[a]
 }
 
+// abstractOnlyClass is the operator census's class of an operator of the
+// family f whose record has the answer a, outside an abstract body, where
+// the arm f's switch has for a lowers nothing (formArm.abstractOnly).
+func abstractOnlyClass(f operatorFamily, a operatorAnswer) string {
+	return unreadClass(f, a) + ", outside an abstract body"
+}
+
+// abstractOnlyAnswers are, for each family, the answers whose arm lowers a
+// use only in an abstract body (formArm.abstractOnly).
+var abstractOnlyAnswers = func() map[operatorFamily][]operatorAnswer {
+	out := map[operatorFamily][]operatorAnswer{}
+	for f, arms := range formArms {
+		for _, form := range analysis.OperatorForms() {
+			if arms[form].abstractOnly {
+				out[f] = append(out[f], formAnswer(form))
+			}
+		}
+	}
+	return out
+}()
+
 // noteUnreadOperator counts, under substVerify, the declined operator t
 // of the family f in the operator census when its record is one f's
 // switch has no arm for (unreadAnswers), under that answer's class
@@ -170,11 +197,15 @@ func (g *gen) noteUnreadCall(t *ast.Call, c analysis.Callee) {
 }
 
 // noteUnread counts t, of the family f, under the class of its answer a
-// when f's switch has no arm for a.
+// when f's switch has no arm for a, or has one only in an abstract body
+// and t is outside one.
 func (g *gen) noteUnread(t ast.Node, f operatorFamily, a operatorAnswer) {
-	if slices.Contains(unreadAnswers[f], a) {
-		line, col := nodePos(t)
+	line, col := nodePos(t)
+	switch {
+	case slices.Contains(unreadAnswers[f], a):
 		operatorCensus.note(g, unreadClass(f, a), line, col)
+	case slices.Contains(abstractOnlyAnswers[f], a) && (g.dc == nil || !g.dc.abstract):
+		operatorCensus.note(g, abstractOnlyClass(f, a), line, col)
 	}
 }
 
