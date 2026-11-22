@@ -1324,6 +1324,12 @@ about it. Go files that Go leaves out of the module do not count: those
 under a `testdata` directory, a directory whose name starts with `.` or
 `_`, or a directory with a `go.mod` of its own.
 
+In a directory with no Go code, nothing reads a `go.sum`, or a `go.mod`
+beside a `nomi.toml` with no `[module].path`. `nomi check`, `new`, `init`,
+`fetch`, `add`, `remove` and `update` then print one line, `note: go.mod
+and go.sum are not read: ...`, that says they can be deleted. `nomi`
+deletes neither.
+
 ## Running tests
 
 What a test is, and what a test may write, is in the specification's Tests

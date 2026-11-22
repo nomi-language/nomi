@@ -60,7 +60,10 @@
 // too, and is rewritten. A directory that holds Go code is a Go module's
 // (an embedding program's, or this repository's root), so its go.mod is
 // kept as written and nothing is said about it (goModPlan, holdsGo); a
-// module with no path gets none.
+// module with no path gets none. In a directory with no Go code, a go.sum,
+// and a go.mod beside a nomi.toml with no path, are read by nothing
+// (UnreadGoFiles): cmd/nomi's check and module commands say so in a note,
+// and nomi deletes neither.
 //
 // # Editing [dependencies]
 //
