@@ -2,11 +2,12 @@
 
 package analysis
 
-// UniversalDebugClass names the universal Debug a synthesized line belongs
-// to: "decl" for a module-level type's (SynthesizeUniversalDebug), "block"
-// for a type declared in a body (synthesizeBlockDebug), "" for any other
-// line. Only the Debug probe reads it (vmhost's debugprobe.go).
-func UniversalDebugClass(line int) string {
+// DebugProbeClass names the synthesized Debug a line belongs to: "decl"
+// for a module-level type's name-only Debug (SynthesizeUniversalDebug),
+// "block" for a type declared in a body (synthesizeBlockDebug), "derived"
+// for a `derive Debug`'s body, "" for any other line. Only the Debug probe
+// reads it (vmhost's debugprobe.go).
+func DebugProbeClass(line int) string {
 	if line < synthLineBase {
 		return ""
 	}
@@ -15,11 +16,12 @@ func UniversalDebugClass(line int) string {
 		return "block"
 	}
 	slot := (line - synthLineBase) / synthLineStride
-	if slot/synthRegionSize != int(synthOriginDecl) {
-		return ""
+	origin := synthOrigin(slot / synthRegionSize)
+	switch kind := synthKind((slot - int(origin)*synthRegionSize) % synthKindCount); {
+	case kind == synthKindAutoDebug && origin == synthOriginDecl:
+		return "decl"
+	case kind == synthKindDebug && (origin == synthOriginDecl || origin == synthOriginConformance):
+		return "derived"
 	}
-	if slot%synthKindCount != int(synthKindAutoDebug) {
-		return ""
-	}
-	return "decl"
+	return ""
 }

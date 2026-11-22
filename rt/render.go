@@ -421,13 +421,9 @@ func debugRecord(r *Record, hook DebugHook) (string, error) {
 			}
 			return StructOpen(ShortTypeName(v.Name)) + strings.Join(parts, ", ") + "}", nil
 		}
-		p := r.Field(0)
-		if pr, ok := p.(*Record); ok && pr != nil && pr.Desc.Kind == KindStruct && pr.Desc.Short == ShortTypeName(v.Name) {
-			// A struct-shaped variant held as its record reads as the
-			// variant held as its fields does.
-			return DebugText(pr, hook)
-		}
-		return debugCall(v.Name, p, v.Spread, hook)
+		// A positional variant is the call that builds it, a payload of a
+		// struct named as the variant among them: `Click(Click{x: 1})`.
+		return debugCall(v.Name, r.Field(0), v.Spread, hook)
 	case KindDistinct:
 		if r.NumFields() == 0 {
 			return r.Desc.Short, nil
