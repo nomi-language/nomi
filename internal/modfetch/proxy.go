@@ -240,9 +240,8 @@ func (f *fetcher) goLatest(path string, d *directError) (string, error) {
 // goJSON runs the go command on PATH with args, for module path, which
 // GOPROXY sent `direct` (d), and answers its JSON. With no `go` on PATH it
 // is d's error, which says what to set instead (directError.noGo). Only the
-// go command on PATH reads version control: never the toolchain nomi
-// downloads, and nomi has no version control reader of its
-// own.
+// go command on PATH reads version control; nomi has no version control
+// reader of its own.
 func (f *fetcher) goJSON(path string, d *directError, args ...string) ([]byte, error) {
 	goBin, err := exec.LookPath("go")
 	if err != nil {

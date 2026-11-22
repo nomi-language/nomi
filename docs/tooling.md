@@ -2446,9 +2446,12 @@ once.
 
 ## The Go toolchain
 
-A release `nomi` never runs Go and never downloads it. Running, checking
-and testing a program need no Go toolchain, and building one takes the
-`nomi-vm` the release ships ([Executables](#executables)).
+A release `nomi` never downloads Go, and builds nothing with it. Running,
+checking and testing a program need no Go toolchain, and building one
+takes the `nomi-vm` the release ships ([Executables](#executables)). The
+one command any `nomi` runs Go for is a download of a module `GOPROXY`
+sends `direct`, which the `go` on `PATH` makes when there is one
+([Private modules](#private-modules)).
 
 A `nomi` built from source, in a clone or with `go install`, builds each
 `nomi-vm` from the compiler's source with Go: the `go` that `NOMI_GO`
@@ -2477,12 +2480,14 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 |---|---|
 | `NOMI_ENV` | `nomi test` sets it to `test` unless it is set ([The test environment](#the-test-environment)). Programs read it from `startup.env`. |
 | `NOMI_TOOL_MODULE` | `nomi tool <module> <name>` sets it to `<module>`, the name the project gives the tool's module, which the tool reads its table in `nomi.toml` by and imports the module by in code it generates ([Tools](#tools-nomi-tool)). |
+| `NOMI_MAIN_MODULE` | `nomi tool` sets it to the project's directory, so the tool, and any process it starts, builds with the project's dependencies rather than the ones its own module's `nomi.toml` names. |
 | `NOMI_COLOR` | `always` (or `1`, `true`, `yes`, `force`) colours diagnostics and test reports even into a pipe; `never` (or `0`, `false`, `no`) never colours them. Otherwise `NO_COLOR` or `TERM=dumb` turns colour off, `CLICOLOR_FORCE` turns it on, and colour goes only to a terminal. |
 | `NOMI_DIAGNOSTICS` | `short` prints each diagnostic as one `path:line:col: message` line, for every command. |
 | `NOMI_ALL_CALLS` | Any value prints every call `[effects]` lists refuse, not the first of each name, as `--all-calls` does ([Effects lists](#effects-lists)). |
 | `NOMI_DEBUG_LOWERING` | For work on the compiler. Any value but `0` adds the compiler's own reason to each "not supported yet" error ([When code cannot run yet](#when-code-cannot-run-yet)). |
-| `NOMI_GO` | The `go` command, or a Go root, that a `nomi` built from source builds a `nomi-vm` with, ahead of the `go` on `PATH` ([The Go toolchain](#the-go-toolchain)). A release `nomi` runs no Go. |
+| `NOMI_GO` | The `go` command, or a Go root, that a `nomi` built from source builds a `nomi-vm` with, ahead of the `go` on `PATH` ([The Go toolchain](#the-go-toolchain)). A release `nomi` builds nothing with Go. |
 | `NOMI_COMPILER_SOURCE` | For work on the compiler. A checkout of the compiler that a `nomi` built from source builds a `nomi-vm` from, in place of the compiler version it was built from. |
+| `NOMI_RELEASE_BASE_URL` | For tests of the compiler. Where a release `nomi build` downloads the runners it lacks from, in place of the project's GitHub releases. |
 | `NOMI_RUNNER_CACHE_ROOT` | The directory that holds the `nomi-vm` runners `nomi build` builds or downloads, in place of `<user cache>/nomi/builds`. The cache is safe to delete. |
 | `NOMI_RUNNER_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps before it removes the oldest (256 unless set); zero or less keeps every one. |
 | `NOMI_STD_CACHE_ROOT` | The directory, in place of `<user cache>/nomi`, under which the language server writes the standard library's source for go-to-definition into std. |
@@ -2490,6 +2495,18 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 | `NOMI_DEBUG_ARTIFACT_CACHE` | `1` reports on stderr whether each command read a kept program, and why not, and whether it kept one. |
 | `NOMI_DEBUG_STD_BUNDLE` | For work on the compiler. `1` reports on stderr why a cached standard library lowering or its cached interfaces were not used. |
 | `NOMI_STD_WHOLE` | For work on the compiler. `1` builds every standard library module when a command starts, as the language server does, rather than only the modules the program imports. |
+| `NOMI_STD_STATE` | For work on the compiler. `off` builds the standard library's base modules instead of reading them back from the state a previous run kept, and keeps none. |
+| `NOMI_STD_PATH` | For work on the compiler. The directory of standard library sources `nomi` reads, in place of the one it finds beside itself or in the checkout it was built from. |
+| `NOMI_CHECK_FROM_INTERFACES` | For work on the compiler. `1` checks every project file again against the interfaces of the files it imports, and fails the program where the two checks differ. |
+| `NOMI_SUBST_VERIFY` | For work on the compiler. Any value holds each type a generic instance's frame carries to the kind the compiler lowers it at, as every test binary does. |
+| `NOMI_CALLEE_LOG` | For work on the compiler. A file that each difference between the function a call lowers to and the one the checker recorded is written to. |
+| `NOMI_LINK_OBJECTS` | For work on the compiler. `1` links every program through objects encoded a module at a time; `perfile` lowers each file on its own and compares it with the whole lowering. |
+| `NOMI_PERFILE_REPORT` | For work on the compiler. With `NOMI_LINK_OBJECTS=perfile`, `1` reports each file's comparison on standard error. |
+| `NOMI_NO_INLINE` | For work on the VM. Any value stops the VM compiling a small function's code into its callers. |
+| `NOMI_NO_INPLACE` | For work on the VM. Any value makes every update copy its value rather than change it in place. |
+| `NOMI_NO_LOOP_JUMP` | For work on the VM. Any value compiles each self tail call as a call rather than a jump. |
+| `NOMI_NO_FAST_READS` | For work on the VM. Any value sends each read the VM answers on a fast path, such as `Vector.get`, through its plain crossing. |
+| `NOMI_NO_FUSED_DEFAULT` | For work on the VM. Any value makes each `Maybe.with_default` and `Result.with_default` call its intrinsic rather than the fused form. |
 | `NOMI_PROFILE` | `1` profiles a run as `nomi run --profile` does and prints the table on standard error when it ends; a file name also writes the profile there in pprof's format, as `--profile=<file>` does ([`--profile`](#where-the-time-goes---profile)). It works for `nomi run` and for an executable `nomi build` wrote. |
 | `NOMI_CPUPROFILE` | For work on the VM. A file that `nomi run`, and a `nomi build` executable, write a Go CPU profile of the run to, for `go tool pprof <nomi or the executable> <file>`. The frames are the VM's Go functions, not the program's Nomi functions. |
 
