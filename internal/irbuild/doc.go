@@ -1142,6 +1142,17 @@
 // built, [frontend.StdlibErrors] reports every check error the shared
 // analysis recorded, so a case fails with the error rather than blocking.
 //
+// A program the front end refuses is lowered only for an editor's marks,
+// when every error is in a function, an impl function, a test or a group
+// (frontend.Project.ErrorDecls, answered beside the error by AnalyzeFile,
+// AnalyzeFileSource and AnalyzeVirtual). Program.ErrorDecls names those
+// declarations, and the builder leaves each unlowered before attempting
+// anything in it (errorDeclBody, in funcDecl, implFunc and testCase): no
+// decline is noted, since the front end has refused the program already,
+// and a call of one reaches an unretained function, as a call of a
+// declined body does. The rest lowers as in a program that checks, which
+// every type and signature is, since no error is in one.
+//
 // A decline is for a program the builder does not lower yet. A state no
 // checked program reaches panics instead, naming what was missing, and the
 // host reports it as an internal error (vmhost.InternalError, "internal
