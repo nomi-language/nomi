@@ -674,9 +674,11 @@ var mxWraps = append([]*mxContext{
 	}),
 	// A qualified call's named arguments are evaluated first and passed by
 	// stand-ins, which read the checker's records of each written operand
-	// (an interface value it becomes, a conversion).
+	// (an interface value it becomes, a conversion). The function is
+	// `pub`, as an inherent function another file calls must be: a
+	// placement may move the call to lib.nomi.
 	wrapCtx("qualified named argument", false, mxGives, func(b *mxBuild, n int) {
-		b.decls = append(b.decls, fmt.Sprintf("struct Qual%d\n    k: Int\nend\n\nimpl Qual%d\n    fn named(k: Int, a: %s) -> %s\n        _ = k\n        a\n    end\nend", n, n, b.typ, b.typ))
+		b.decls = append(b.decls, fmt.Sprintf("struct Qual%d\n    k: Int\nend\n\nimpl Qual%d\n    pub fn named(k: Int, a: %s) -> %s\n        _ = k\n        a\n    end\nend", n, n, b.typ, b.typ))
 		b.expr = fmt.Sprintf("Qual%d.named(a: %s, k: 0)", n, b.expr)
 	}),
 	wrapCtx("function result", false, mxGives, func(b *mxBuild, n int) {
