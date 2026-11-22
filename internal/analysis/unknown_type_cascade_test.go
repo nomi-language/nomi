@@ -1,7 +1,6 @@
 package analysis_test
 
 import (
-	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -10,11 +9,6 @@ import (
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
-
-// generatedName is a name the compiler writes into a synthesized body
-// (`__value_email`, `__a0`), which no source writes and no diagnostic
-// should show.
-var generatedName = regexp.MustCompile(`\b__[A-Za-z0-9_]+`)
 
 // TestUnknownType_IsTheOneError holds that a type name that names nothing
 // is reported once, where it is written, and that nothing reached from it
@@ -329,15 +323,13 @@ end
 			}
 			fa, errs := buildAndCheckProject(t, tc.src)
 			errs = append(errs, analysis.FinalizeCoherence(fa)...)
+			checkNoGeneratedName(t, errs)
 			lines := strings.Count(tc.src, "\n")
 			var rest []analysis.TypeError
 			found := 0
 			for _, e := range errs {
 				if e.Line < 1 || e.Line > lines {
 					t.Errorf("a diagnostic reports line %d, outside the source's 1..%d: %v", e.Line, lines, e)
-				}
-				if name := generatedName.FindString(e.Message); name != "" {
-					t.Errorf("a diagnostic names %s, which the compiler wrote: %v", name, e)
 				}
 				if e.Code == analysis.UnknownTypeCode && e.Line == tc.line && e.Col == tc.col {
 					found++
