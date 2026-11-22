@@ -838,7 +838,11 @@ func typeSatisfiesInterfaceForImplMatch(concrete Type, iface *InterfaceType, imp
 		return true
 	}
 	if dt := refinementOf(concrete); dt != nil && dt.Inner != nil {
-		// A refinement has its parent's impls (refinement.go).
+		// A refinement has its parent's impls, save one that makes a
+		// value of its type (subtype_impls.go).
+		if subtypeLacksImpl(dt, iface) {
+			return false
+		}
 		return typeSatisfiesInterfaceForImplMatch(DistinctInner(dt), iface, impls, implTypeArgs, seen)
 	}
 	if tp, ok := concrete.(*TypeParam_); ok {

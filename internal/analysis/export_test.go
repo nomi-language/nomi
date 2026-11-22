@@ -240,3 +240,12 @@ func ReduceSourceFactsForTest(full *CheckedProgram, over *FileAnalysis) (red *Re
 	red, ok = ReduceFacts(facts, supply, over)
 	return red, ok, reduceCoherence(facts, sortedKeys(facts), supply, stdContext{})
 }
+
+// InterfaceMakesSelfForTest reports whether the interface named name that
+// origin declares, as fa reaches it, makes a value of its implementing
+// type (subtype_impls.go). found is false when fa reaches no such
+// interface.
+func InterfaceMakesSelfForTest(fa *FileAnalysis, name, origin string) (makes, found bool) {
+	iface := fa.interfaceNamed(name, origin)
+	return interfaceMakesSelf(iface), iface != nil
+}
