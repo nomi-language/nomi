@@ -372,13 +372,15 @@ func (o *EffectWalk) Reaches(key func(call int) string) []FuncReach {
 }
 
 // sites is, for each function outside std the walk reached, where code
-// outside std calls it, a dispatched call among them, uses it as a value
-// or, for a `once`'s initializer, reads the once, in the walk's order.
+// outside std calls it, a dispatched call and a rendering that names it
+// among them, uses it as a value or, for a `once`'s initializer, reads the
+// once, in the walk's order.
 func (o *EffectWalk) sites() map[*ir.Func][]ir.Pos {
 	sites := map[*ir.Func][]ir.Pos{}
 	for _, f := range o.order {
 		for _, e := range o.edges[f] {
-			if (e.kind == EdgeCall || e.kind == EdgeDispatch || e.kind == EdgeValue || e.kind == EdgeOnce) && e.at != nil && !f.Pos().Stdlib() && !e.to.Pos().Stdlib() {
+			_, render := e.at.(*ir.Render)
+			if (e.kind == EdgeCall || e.kind == EdgeDispatch || e.kind == EdgeValue || e.kind == EdgeOnce || e.kind == EdgeDebug && render) && e.at != nil && !f.Pos().Stdlib() && !e.to.Pos().Stdlib() {
 				sites[e.to] = append(sites[e.to], e.at.Pos())
 			}
 		}
@@ -509,12 +511,14 @@ type ActCall struct {
 // ActCalls is each call in code outside std the walk reached that can act,
 // in position order: a crossing whose declaration does not mark it pure, a
 // direct call of a function that can act (Acts), a dispatched call one of
-// whose implementations can, and a call or an iteration (an ir.Iter) one
-// of whose operands holds a function value whose body can act
-// (`Iter.each(xs, io.print)`), which it may run. A value holds a function
-// value when it is one, or a copy, a record, a closure or an iteration
-// made over one. A function value named and not called, a read of a
-// `once`, and a rendering are no call.
+// whose implementations can, a rendering one of whose named Debug bodies
+// can (ir.Render's DebugImpls, which it calls for the parts its value
+// holds, as a dispatch calls its implementations), and a call or an
+// iteration (an ir.Iter) one of whose operands holds a function value
+// whose body can act (`Iter.each(xs, io.print)`), which it may run. A
+// value holds a function value when it is one, or a copy, a record, a
+// closure or an iteration made over one. A function value named and not
+// called and a read of a `once` are no call.
 func (o *EffectWalk) ActCalls() []ActCall {
 	acts := o.acting()
 	var out []ActCall
@@ -539,7 +543,7 @@ func (o *EffectWalk) ActCalls() []ActCall {
 				direct[e.at] = direct[e.at] || acts[e.to]
 			case EdgeValue:
 				value[e.at] = value[e.at] || acts[e.to]
-			case EdgeDispatch:
+			case EdgeDispatch, EdgeDebug:
 				t := dispatch[e.at]
 				if t == nil {
 					t = &tally{}
@@ -593,6 +597,21 @@ func (o *EffectWalk) ActCalls() []ActCall {
 				case *ir.Iter:
 					if holds(in) {
 						out = append(out, ActCall{At: in.Pos(), In: f})
+					}
+					continue
+				case *ir.Render:
+					// A rendering calls the Debug body it names for each
+					// part its value holds of that body's type, as a
+					// dispatch does.
+					switch t := dispatch[in]; {
+					case t != nil && t.acting == t.all:
+						out = append(out, ActCall{At: in.Pos(), In: f})
+					case t != nil && t.acting > 0:
+						some := ""
+						if impl, ok := n.DebugImpls()[0].Fn.Impl(); ok {
+							some = impl.Interface + "." + impl.Func
+						}
+						out = append(out, ActCall{At: in.Pos(), In: f, Some: some})
 					}
 					continue
 				}
