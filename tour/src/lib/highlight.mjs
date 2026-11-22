@@ -66,8 +66,11 @@ function renderChar(ch, isTrailingWhitespace) {
   return '<span class="nomi-trailing-space">·</span>';
 }
 
-// semClass maps an analyzer semantic-token type to a token CSS class.
+// semClass maps an analyzer semantic-token type to a token CSS class. A
+// keyword's token is the `dbg` of a `dbg`, the call that prints, which
+// hoverdoc.MarkReaching gives a token so it can be marked.
 const SEM_CLASS = {
+  keyword: "tok-kw",
   function: "tok-fn",
   struct: "tok-type",
   enum: "tok-type",

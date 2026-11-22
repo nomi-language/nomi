@@ -17,3 +17,12 @@ test("a token that has effects keeps its class and is drawn bold", () => {
   ], code);
   assert.equal(html, '<span class="tok-ns">fs</span>.<span class="tok-fn tok-effect">read_text</span>(<span class="tok-param">path</span>)');
 });
+
+test("the keyword of a dbg keeps the keyword class and is drawn bold", () => {
+  const code = "dbg n";
+  const html = render([], [
+    { line: 1, col: 1, len: 3, type: "keyword", effect: true },
+    { line: 1, col: 5, len: 1, type: "parameter" },
+  ], code);
+  assert.equal(html, '<span class="tok-kw tok-effect">dbg</span> <span class="tok-param">n</span>');
+});

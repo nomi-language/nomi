@@ -63,8 +63,7 @@ const (
 // the semtokens package; the MF2 in phrase and noun bodies is this server's
 // own (phraseBodyTokens).
 func encodeSemanticTokens(fa *analysis.FileAnalysis, nodes []ast.Node, content string, reached []analyzedlowering.Reached, inFile func(path string) bool) []protocol.UInteger {
-	toks := semtokens.Collect(fa)
-	hoverdoc.MarkReaching(toks, reached, inFile)
+	toks := hoverdoc.MarkReaching(semtokens.Collect(fa), reached, inFile, content)
 	toks = append(toks, phraseBodyTokens(nodes)...)
 	return encodeTokens(content, toks, semtokens.AttachedTestLines(nodes))
 }

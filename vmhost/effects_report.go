@@ -861,8 +861,9 @@ func (p *Program) shownAt(c EffectCall) (path string, line, col int) {
 // end of the call's callee, one past its last byte. A read of a qualified
 // name (`io.stdout`, a `once` whose initializer has effects, or a std
 // function used as a value) is at its dot and ends with the name, so the
-// name is what a hover and a mark find. The end is the start when there is
-// no syntax for a call or a qualified read there (syntaxOf).
+// name is what a hover and a mark find. A `dbg` is the call that prints,
+// and its keyword is its callee. The end is the start when there is no
+// syntax for a call, a qualified read or a `dbg` there (syntaxOf).
 func (p *Program) shownSpan(at ir.Pos) (path string, line, col, endLine, endCol int) {
 	path, line, col = at.File(), at.Line(), at.Col()
 	endLine, endCol = line, col
@@ -879,6 +880,8 @@ func (p *Program) shownSpan(at ir.Pos) (path string, line, col, endLine, endCol 
 		if s := n.GetSpan(); !s.IsZero() {
 			endLine, endCol = s.EndLine, s.EndCol
 		}
+	case *ast.Dbg:
+		endCol = col + len("dbg")
 	}
 	return path, line, col, endLine, endCol
 }
