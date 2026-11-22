@@ -1082,7 +1082,10 @@ the current directory. With none, they say `` nomi add: no nomi.toml in
 which the project commits. An edit keeps the file's comments, blank lines
 and other tables: an entry that changes keeps its comment, a new entry goes
 at the end of `[dependencies]`, and a file with no such table gets one
-after `[module]`.
+after `[module]`. They check only `[dependencies]`: an error elsewhere in
+`nomi.toml` is `nomi check`'s to report, so `nomi add sqlkit=<dir>` works
+in a project whose `[sqlkit]` table is an error until `sqlkit` is a
+dependency.
 
 - `nomi add [<name>=]<module>[@version]`: name a published module in
   `[dependencies]`, at its latest release when no version is given, else
