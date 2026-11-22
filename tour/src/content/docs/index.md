@@ -19,7 +19,7 @@ prev: false
 # the mark cannot be seen.
 hero:
   title: "A friendly language that catches mistakes before your program runs."
-  tagline: "Statically typed, with values that never change. No null, no exceptions, no forgotten case."
+  tagline: '<a href="/runtime-failures/">No runtime errors</a>, and effects you can check.'
   image:
     alt: Nomi Lang
     light: ../../assets/nomi-wordmark.svg
@@ -47,6 +47,7 @@ Markdown inside it render, the live example included. -->
 
 ## Data flows down the page
 
+Nomi is written to be read: by you, by a reviewer, by a coding agent.
 A pipe passes a value to the next step, so the code reads in the order it
 runs, and `.paid` is short for a function that reads that field. The
 steps are lazy: nothing is computed until `Iter.sum` asks for it, and no
@@ -418,7 +419,7 @@ money.
 </div>
 <div class="nomi-home-feature">
 <h3>Tools that come with it</h3>
-<p><a href="/tooling/formatting/"><code>nomi fmt</code></a> lays every file out one way, with no settings to argue over. A language server, a <a href="/tooling/editors-and-debugger/#debugging">debugger</a>, a REPL and an <a href="/tooling/editors-and-debugger/#coding-agents-nomi-mcp">MCP server for coding agents</a> are built in.</p>
+<p><a href="/tooling/formatting/"><code>nomi fmt</code></a> lays every file out one way, with no settings to argue over. A language server, a <a href="/tooling/editors-and-debugger/#debugging">debugger</a>, a REPL and <a href="/tooling/editors-and-debugger/#coding-agents-nomi-mcp"><code>nomi mcp</code></a>, the compiler as tools for a coding agent, are built in.</p>
 </div>
 </div>
 

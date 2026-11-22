@@ -641,20 +641,10 @@ stage (`"8" |> String.to_int()!`), a field (`user.nickname!`) or a name.
 
 ## What can fail at run time
 
-A Nomi program stops while it runs in two ways: it asks to, or it hits a
-limit.
-
-It asks with a `!`, an
-[`unreachable`](/functions-and-lambdas/#code-that-cannot-be-reached) or a
-[`todo`](/functions-and-lambdas/#unwritten-code), or by awaiting a task that
-[failed](/concurrency/#when-a-task-fails).
-
-The limits are few. A program can run out of memory, make more than 100,000
-nested calls, ask for a `Decimal` with more than about two billion digits
-after the point, or ask `String.repeat` for more than 2 GiB of text. A
-pipeline that consumes the whole of an endless iterator stops with a message
-instead of hanging ([Iter](/collections/#iter)). A program can also never
-finish.
+A Nomi program stops while it runs in two ways. It asks to, with a `!`, an
+`unreachable`, a `todo` or an awaited task that failed, or it hits a limit
+such as 100,000 nested calls.
+[What Can Fail at Run Time](/runtime-failures/) lists every way.
 
 The checks happen where values enter, so the operations after them cannot
 fail:
@@ -716,34 +706,6 @@ main.nomi:2:13: help: check it first (`if count == 0 then ...`) or take a NonZer
 
 The compiler proves a divisor is not zero from the checks and ranges already
 in the code, with no solver and nothing to annotate.
-
-Other languages draw these lines in other places:
-
-| | Nomi | Elm | Gleam | Rust | Go |
-| --- | --- | --- | --- | --- | --- |
-| Integer division by zero | Compile error | Returns `0` | Returns `0` | Panic | Panic |
-| Index past the end | `Option` | `Option` | No indexing | Panic | Panic |
-| Integer overflow | None | Target decides | None on Erlang | Debug panic, release wraps | Wraps |
-| A failed task | Trap when awaited | Typed error | Linked processes crash | `Err` from `join` | Panic ends the program |
-
-- **Nomi** has no `xs[i]`: `Vector.get` and `Iter.get` return an `Option`,
-  and an `Int` has no size limit. A task that returns an `Err` has not failed; that is its
-  result. A task fails when its body traps. Every task is waited on, and
-  how you wait decides: `Task.await` traps with the same fault, and
-  `Task.outcome` returns the failure as a value.
-- **Elm**'s `//` returns `0`, but `modBy 0 n` crashes. Its integers are
-  exact within 32 bits; past that the compilation target decides.
-- **Gleam**'s `/` returns `0`, and the separate function `int.divide`
-  returns an `Error` instead. On JavaScript its `Int` is a
-  64-bit float. A process affects no other unless they are linked:
-  `process.spawn` links the new process to its parent, and
-  `process.spawn_unlinked` does not.
-- **Rust**'s `v[i]` panics and `get` returns an `Option`.
-- **Go** refuses a constant zero divisor when compiling.
-- **Calling the host language:** a Nomi program reaches code outside it only
-  through the standard library, WebAssembly that std::wasm runs, and the
-  host functions of a program that embeds it. Elm has no direct calls, only flags and ports. A Gleam external's type is trusted, and a wrong one
-  can crash at run time.
 
 Write `!` where you know a fact the types cannot see, such as a key that came
 from the map itself. Each place a program can stop is then written in its
