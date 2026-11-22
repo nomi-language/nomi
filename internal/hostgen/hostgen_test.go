@@ -11,6 +11,7 @@ type drifted struct {
 }
 
 func withMap(map[string]float64) int64 { return 0 }
+func withSlice([]float64) int64        { return 0 }
 func drift(drifted) int64              { return 0 }
 func intToInt(int64) int64             { return 0 }
 func withError(int64) (int64, error)   { return 0, nil }
@@ -46,7 +47,8 @@ pub host fn user_enum(x: Int64) -> Maybe<Maybe<Int>>
 		fn   any
 		want string
 	}{
-		{"t.with_map", withMap, "a Map crosses as rt.Map[K, V]"},
+		{"t.with_map", withMap, "Go map[string]float64 has no spelling the generator writes"},
+		{"t.with_map", withSlice, "a Map crosses as rt.Map[K, V]"},
 		{"t.drift", drift, "declares field z and the Go struct has no field"},
 		{"t.wrong_scalar", intToInt, "Go int64 does not project to Float"},
 		{"t.hidden_error", withError, "must return Result<_, String>, not Int"},

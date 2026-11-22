@@ -116,7 +116,7 @@ func goIntRange(t reflect.Type) (min, max *big.Int, subtype string) {
 // fits refuses an Int position whose declared type admits a value the
 // fixed-width Go integer t cannot hold, so no adapter meets such a value
 // as the program runs. A Go function that takes an Int of any size takes
-// *big.Int or rt.Int and defines what a large one means.
+// rt.Int and defines what a large one means.
 func (g *Generator) fits(s *Shape, t reflect.Type) error {
 	min, max, want := goIntRange(t)
 	if min == nil || s.Range.within(min, max) {
@@ -138,5 +138,5 @@ func (g *Generator) fits(s *Shape, t reflect.Type) error {
 	if want != "" {
 		fit = fmt.Sprintf("`%s` (std::int), or a subtype whose `when` bounds it within that range", want)
 	}
-	return fmt.Errorf("Go %s holds an Int in %s..%s, and %s admits Ints past that: declare it %s; a Go function that takes an Int of any size takes *big.Int", t, min, max, declared, fit)
+	return fmt.Errorf("Go %s holds an Int in %s..%s, and %s admits Ints past that: declare it %s; a Go function that takes an Int of any size takes rt.Int", t, min, max, declared, fit)
 }
