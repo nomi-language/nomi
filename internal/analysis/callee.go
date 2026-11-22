@@ -1,8 +1,6 @@
 package analysis
 
 import (
-	"sync"
-
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
@@ -189,14 +187,14 @@ func (fa *FileAnalysis) StdFuncs() map[ast.Node]StdFunc {
 
 // stdDecls caches, per std file analysis, the functions it declares
 // (stdDeclsOf). A std file's declarations do not change once built.
-var stdDecls sync.Map // *FileAnalysis -> map[ast.Node]StdFunc
+var stdDecls ownedCache[FileAnalysis, map[ast.Node]StdFunc]
 
 // stdDeclsOf is every function the std file f declares, with its
 // identity (StdFunc): its `fn`s and `host fn`s, at module level or in an
 // impl block, and its interfaces' functions.
 func stdDeclsOf(f *FileAnalysis) map[ast.Node]StdFunc {
-	if m, ok := stdDecls.Load(f); ok {
-		return m.(map[ast.Node]StdFunc)
+	if m, ok := stdDecls.load(f); ok {
+		return m
 	}
 	m := map[ast.Node]StdFunc{}
 	for _, sym := range f.Definitions {
@@ -219,7 +217,7 @@ func stdDeclsOf(f *FileAnalysis) map[ast.Node]StdFunc {
 		}
 	}
 	if len(f.Definitions) > 0 {
-		stdDecls.Store(f, m)
+		m = stdDecls.store(f, m)
 	}
 	return m
 }
@@ -902,11 +900,11 @@ func (fa *FileAnalysis) stdTypeModuleOf(node ast.Node) (string, bool) {
 
 // stdTypeDecls caches, per std file analysis, the type and interface
 // declarations it makes (stdTypeDeclsOf).
-var stdTypeDecls sync.Map // *FileAnalysis -> map[ast.Node]bool
+var stdTypeDecls ownedCache[FileAnalysis, map[ast.Node]bool]
 
 func stdTypeDeclsOf(f *FileAnalysis) map[ast.Node]bool {
-	if m, ok := stdTypeDecls.Load(f); ok {
-		return m.(map[ast.Node]bool)
+	if m, ok := stdTypeDecls.load(f); ok {
+		return m
 	}
 	m := map[ast.Node]bool{}
 	for _, sym := range f.Definitions {
@@ -919,7 +917,7 @@ func stdTypeDeclsOf(f *FileAnalysis) map[ast.Node]bool {
 		}
 	}
 	if len(f.Definitions) > 0 {
-		stdTypeDecls.Store(f, m)
+		m = stdTypeDecls.store(f, m)
 	}
 	return m
 }
