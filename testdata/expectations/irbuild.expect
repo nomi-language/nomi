@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 380
+records 379
 declared-cases 0
-failing 85
+failing 84
 C assert_subject_test.nomi@cbda3e84c0be00e0
 E 1
 N 0
@@ -4566,33 +4566,18 @@ T differ = False
 T bare same = True
 T cross = False
 T
-C internal/irbuild/testdata/enum_field_read.nomi@7376e20790358f26
+C internal/irbuild/testdata/enum_field_read.nomi@6d827d3c4ce577a9
 E 0
 N 0
-H 67026faf6b7d05d3432b884b301d9d8fadbca41e43211c1199a324f584406d83
+H a17eb5f4cbe9e455815dd28269f63dcce06ef0a7e73ecfc60fbabc8f48e6e867
 T ok <dir>/enum_field_read.nomi :: a struct-shaped variant's field reads through the tag
 T ok <dir>/enum_field_read.nomi :: an embeds variant's field reads through the embedded struct
 T ok <dir>/enum_field_read.nomi :: a positional struct payload's field reads through the tag
 T ok <dir>/enum_field_read.nomi :: the tag decides which provider answers, not the declaration order
+T ok <dir>/enum_field_read.nomi :: an accessor reads the field as a field read does
 T ok <dir>/enum_field_read.nomi :: the subject is evaluated once, however impure it is
 T   picked
-T test result: ok. 5 passed, 0 failed
-T
-C internal/irbuild/testdata/enum_field_read_trap.nomi@14e07ee1f4b31190
-E 1
-N 0
-H 1578430b45216a19f0b072f65403fc6c0756d4cd1d6fb787a4108be12cf190fe
-T FAIL <dir>/enum_field_read_trap.nomi :: struct-shaped payload without the name
-T   line 42: variant 'Rect' has no field 'radius'
-T FAIL <dir>/enum_field_read_trap.nomi :: positional struct payload without the name
-T   line 48: variant 'Wrap' has no field 'height'
-T FAIL <dir>/enum_field_read_trap.nomi :: a scalar payload has no fields at all
-T   line 54: cannot access field 'height' on variant 'Num'
-T FAIL <dir>/enum_field_read_trap.nomi :: an embeds of a distinct carries no struct
-T   line 60: cannot access field 'height' on variant 'Marker'
-T FAIL <dir>/enum_field_read_trap.nomi :: a bare variant carries nothing
-T   line 66: cannot access field 'height' on variant 'Point'
-T test result: FAILED. 0 passed, 5 failed
+T test result: ok. 6 passed, 0 failed
 T
 C internal/irbuild/testdata/enum_tuple.nomi@fdb62ae20969553c
 E 0
@@ -8261,7 +8246,7 @@ T str:deep
 T lt
 T eq
 T
-C internal/irbuild/testdata/variant_name_collision.nomi@285c63ce0f343c75
+C internal/irbuild/testdata/variant_name_collision.nomi@29f731dfee0023c6
 E 0
 N 0
 H bb85b5c29ddf10a17d2a45616c66540cbb53b012862b310bcba117405a2f18ca

@@ -21981,14 +21981,25 @@ func typeStringOrUnknown(t Type) string {
 }
 
 // enumFieldAgreed is t, the type of field name in et's variant first, when
-// every later variant that has the field gives it the same type. A read of
-// the field off an enum value takes whichever variant the value is, so
-// variants that disagree (`w: Int` in one and `w: Float` in another) leave
-// the read no one type: it is an error at the field, and the answer is nil.
+// every other variant has the field too and gives it the same type. A read of
+// the field off an enum value takes whichever variant the value is, so every
+// variant must supply it at one type. Variants that disagree (`w: Int` in one
+// and `w: Float` in another) leave the read no one type, and a variant
+// without the field leaves it nothing to read. Either is an error at the
+// field, and the answer is nil. The disagreement is the one reported when
+// both hold, since adding the field to the lacking variants leaves it.
 func (c *checker) enumFieldAgreed(et *EnumType, first int, t Type, name string, at Pos) Type {
-	for _, v := range et.Variants[first+1:] {
+	var lacking []string
+	for i, v := range et.Variants {
+		if i == first {
+			continue
+		}
 		other, has := variantFieldType(v, name)
-		if !has || TypesEqual(t, other) {
+		if !has {
+			lacking = append(lacking, v.Name)
+			continue
+		}
+		if TypesEqual(t, other) {
 			continue
 		}
 		c.report(TypeError{Line: at.Line, Col: at.Col, Message: c.typef(
@@ -21997,7 +22008,32 @@ func (c *checker) enumFieldAgreed(et *EnumType, first int, t Type, name string, 
 			"match the variant in a `case` and read the field there"))
 		return nil
 	}
+	if len(lacking) > 0 {
+		c.report(TypeError{Line: at.Line, Col: at.Col, Message: fmt.Sprintf(
+			"field '%s' is not in every variant of %s: %s none",
+			name, et.Name, lackingVariants(lacking))}.coded(EnumFieldNotEverywhereCode, append([]string{name}, lacking...)...).WithHint(
+			"match the value with `case` to read a field only some variants have"))
+		return nil
+	}
 	return t
+}
+
+// EnumFieldNotEverywhereCode tags the error for a field read off an enum
+// value, `s.w`, where some variant of the enum has no field of that name.
+// Its arguments are the field's name, then each variant that lacks it.
+const EnumFieldNotEverywhereCode = "enum-field-not-in-every-variant"
+
+// lackingVariants names the variants of an EnumFieldNotEverywhereCode error
+// with their verb: "Circle has", "Circle and Point have", and past three,
+// "Circle, Point, Line and 2 more have".
+func lackingVariants(names []string) string {
+	if len(names) == 1 {
+		return names[0] + " has"
+	}
+	if len(names) > 3 {
+		names = append(append([]string(nil), names[:3]...), fmt.Sprintf("%d more", len(names)-3))
+	}
+	return joinAnd(names) + " have"
 }
 
 // variantFieldType is the type of field name in variant v's payload: an
