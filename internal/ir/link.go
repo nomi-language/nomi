@@ -105,7 +105,14 @@ func (l *Linker) Decode(data []byte, opts ...DecodeOption) (Image, error) {
 // or cell another module already defines (the link-once rule above). Decode
 // calls it; a caller that decodes an object itself, with
 // WithLinkedSymbols(l.Symbol), calls it once it has read the module.
+//
+// A module of abstract bodies (Module.SetAbstract) links into no program,
+// and Define panics on one: only the effect walk reads it, from the lowering
+// that built it.
 func (l *Linker) Define(m *Module) {
+	if m.abstract {
+		panic("ir: Linker.Define: " + m.name + " is a module of abstract bodies, which links into no program")
+	}
 	kept := m.funcs[:0]
 	for _, f := range m.funcs {
 		if s := f.sym; s != nil && s.link != "" {

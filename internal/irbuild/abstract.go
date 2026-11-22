@@ -27,10 +27,12 @@ import (
 // Result.Abstract lowers the queue on first use, after the lowering is
 // otherwise done, with every gen's module set aside: what an abstract body
 // builds, the body itself, the instances and std instances it asks for and
-// the helpers they make, goes into modules of its own, which Result.Abstract
-// answers and which neither Result.IR nor Result.IRModules holds. So no
-// image, object, std bundle or machine that runs a program holds one, and a
-// program that loads and runs never lowers one. A body that declines there
+// the helpers they make, goes into modules of its own, marked abstract
+// (ir.Module.SetAbstract: each module a gen opens while the census's
+// abstract is set), which Result.Abstract answers and which neither
+// Result.IR nor Result.IRModules holds. So no image, object, std bundle or
+// machine that runs a program holds one, the encoder and the linker refuse
+// one, and a program that loads and runs never lowers one. A body that declines there
 // records no decline a program's census, hooks or refusals see.
 //
 // Result.Abstract also answers each generic function whose effects for every
@@ -149,7 +151,9 @@ func lowerAbstractBodies(gens []*gen, dc *declineCensus, insts *stdInstances) ([
 	}
 	resume := dc.suspend()
 	unmute := irMuteObservers()
+	dc.abstract = true
 	defer func() {
+		dc.abstract = false
 		unmute()
 		resume()
 		for i, g := range gens {

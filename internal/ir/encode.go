@@ -700,6 +700,9 @@ func (e *encoder) symList(w *wbuf, ss []*Symbol) {
 }
 
 func (e *encoder) module(w *wbuf, m *Module) {
+	if m.abstract {
+		e.fail("%s is a module of abstract bodies, which only the effect walk reads", m.name)
+	}
 	w.uv(e.str(e.file(m.name)))
 	w.slen(len(m.funcs), m.funcs == nil)
 	for _, f := range m.funcs {
@@ -958,6 +961,11 @@ func (e *encoder) term(w *wbuf, t Term) {
 }
 
 func (e *encoder) call(w *wbuf, n *Call) {
+	if n.form == CalleeBound {
+		// Only an abstract module holds one, and no machine runs it
+		// (Module.SetAbstract).
+		e.fail("a call through a bound, %s, runs on no machine and is never written", n.callee.Name())
+	}
 	e.pos(w, n.pos)
 	w.temp(n.dst)
 	w.byte1(byte(n.form))
