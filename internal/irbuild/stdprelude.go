@@ -191,6 +191,11 @@ func (k kind) packageNeutral() bool {
 			// rt and its def is already process-wide. See opaque.go.
 			return true
 		}
+		if k.def.stdOrigin != "" {
+			// A type std declares in Nomi, whose one def stdtypes.go admits
+			// only when everything it holds is neutral.
+			return true
+		}
 		if k.def.preludeOf == nil {
 			return false
 		}

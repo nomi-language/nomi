@@ -499,10 +499,12 @@ func (g *gen) project(t analysis.Type) kind {
 
 // localNamed is the kind of a nominal type the analyzer solved that a
 // program file declares: a block of this file, this file, or a sibling FILE,
-// whose def is a mirror (programTypeDef). kindInvalid for any other, and
-// for a def the builder refuses: a refused mirror records its OWN reason,
-// which declRefusal reports, and answering kindInvalid is what routes it
-// there.
+// whose def is a mirror (programTypeDef); or, for one no program file
+// declares, the process's def of a type a shared std module declares in
+// Nomi (stdDeclaredDef), the only answer with no gen. kindInvalid for any
+// other, and for a def the builder refuses: a refused mirror records its OWN
+// reason, which declRefusal reports, and answering kindInvalid is what
+// routes it there.
 //
 // The sibling's def keeps its type reachable by INFERENCE as it is by
 // ANNOTATION. Without it project would answer kindInvalid, and the
@@ -515,11 +517,12 @@ func (g *gen) project(t analysis.Type) kind {
 // upstream, and a refusal is the only answer that does not lower against a
 // layout the analyzer disagrees with.
 func (g *gen) localNamed(t analysis.Type, shape func(*typeDef) bool) kind {
-	if g == nil {
-		// No gen (projectShared): no module's declarations to find it in.
-		return kindInvalid
+	d, program := g.programTypeDef(t)
+	if !program {
+		// A type a shared std module declares, whose def is the process's
+		// (stdtypes.go); with no gen (projectShared) the only one.
+		d = g.stdDeclaredDef(t)
 	}
-	d, _ := g.programTypeDef(t)
 	if d == nil || !d.lowerable || !shape(d) {
 		return kindInvalid
 	}
@@ -569,11 +572,12 @@ func (g *gen) fieldTypeText(f ast.StructField) string {
 // (collectStdCandidates, collectStdOnces), which runs
 // before any gen exists and keeps only kinds every gen shares. It answers a
 // scalar, a type std declares with a process-wide def (a std host, opaque,
-// enum, struct, marker or generic struct or host instance), and a prelude
-// or structural type over those, a std interface with an rt table
-// (`Display`), and `Infallible`. A type parameter, any other interface, a
-// conjunction, and a type a program or a generic template declares, have a
-// kind only in a gen, and answer kindInvalid.
+// enum, struct, marker or generic struct or host instance, or a type std
+// declares in Nomi, stdtypes.go), and a prelude or structural type over
+// those, a std interface with an rt table (`Display`), and `Infallible`. A
+// type parameter, any other interface, a conjunction, and a type a program
+// or a generic template declares, have a kind only in a gen, and answer
+// kindInvalid.
 func projectShared(t analysis.Type) kind {
 	var g *gen
 	k := g.project(t)

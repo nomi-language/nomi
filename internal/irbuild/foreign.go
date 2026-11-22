@@ -759,7 +759,7 @@ func (g *gen) importNamed(src *typeDef) (kind, bool) {
 		// the family refusal and not under anything true of the instance.
 		return g.importGenericInstance(src)
 	}
-	if src.rtDeclared {
+	if src.rtDeclared || src.stdOrigin != "" {
 		// An anchored stdlib type rt declares: `Duration`, `Instant`,
 		// `Ordering`, `DateTime`, `Diagnostic`. Its *typeDef is process-wide,
 		// so it is the same kind here as in the owner: there is nothing to

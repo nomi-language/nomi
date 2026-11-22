@@ -20,17 +20,13 @@ var maxSigPositionRefusals = map[string]int{
 	// (programStdModules). Its types are the program's, and a program's gen
 	// lowers the function with its own kinds, so the shared row is never
 	// lowered.
-	"program-std module": 2363,
+	"program-std module": 2187,
 	// `Iter<T>`: a sequence has a kind only inside a program (stdProgSigWhy).
 	"iter": 12,
 	// A std interface held as a value that has no rt table (`ToJson`,
 	// `PluralOperand`), which a program holds through its own def
 	// (stdProgSigWhy).
 	"interface value": 2,
-	// A std struct or enum with no spec row, so no process-wide def:
-	// `Json.Case`, `ToJson.Options`, `FromJson.Options`, `testing.Clock`, in
-	// their derived impls.
-	"std type with no shared def": 11,
 }
 
 // TestStdSignaturePositionsProject holds every parameter and written result
@@ -124,20 +120,69 @@ func sigRefusalClass(module string, rec analysis.Type) string {
 	if isProgramStd(module) {
 		return "program-std module"
 	}
-	switch ty := rec.(type) {
+	return sharedRefusalCause(rec)
+}
+
+// sharedRefusalCause names why rec, a type with no shared kind that names
+// no type parameter, has none: the first part of it with none. A type a
+// std module declares that the registry built and did not admit names its
+// reason (stdTypeWhy).
+func sharedRefusalCause(rec analysis.Type) string {
+	parts := func(ts ...analysis.Type) string {
+		for _, p := range ts {
+			if p != nil && projectShared(p) == kindInvalid && !analysis.ContainsTypeParam(p) {
+				return sharedRefusalCause(p)
+			}
+		}
+		return ""
+	}
+	nominal := func(origin, name string, args []analysis.Type) string {
+		if cause := parts(args...); cause != "" {
+			return cause
+		}
+		if !strings.HasPrefix(origin, "std/") {
+			return ""
+		}
+		if len(args) > 0 {
+			return "generic std type instance"
+		}
+		if why := stdTypeWhy(stdTypeKey{origin: origin, name: name}); why != "" {
+			return "std type with no shared def: " + why
+		}
+		return "std type with no shared def"
+	}
+	cause := ""
+	switch ty := analysis.ResolveClosed(rec).(type) {
 	case *analysis.InterfaceType:
 		if ty.Name == "Iter" && ty.Origin == "std/iter" {
 			return "iter"
 		}
 		return "interface value"
+	case *analysis.ConjunctionType:
+		return "interface value"
 	case *analysis.StructType:
-		if strings.HasPrefix(ty.Origin, "std/") {
-			return "std type with no shared def"
-		}
+		cause = nominal(ty.Origin, ty.Name, ty.TypeArgs)
 	case *analysis.EnumType:
-		if strings.HasPrefix(ty.Origin, "std/") {
-			return "std type with no shared def"
+		cause = nominal(ty.Origin, ty.Name, ty.TypeArgs)
+	case *analysis.DistinctType:
+		cause = nominal(ty.Origin, ty.Name, ty.TypeArgs)
+	case *analysis.ListType:
+		cause = parts(ty.Elem)
+	case *analysis.MapType:
+		cause = parts(ty.Key, ty.Val)
+	case *analysis.TupleType:
+		cause = parts(ty.Elems...)
+	case *analysis.FuncType:
+		cause = parts(append(append([]analysis.Type(nil), ty.Params...), ty.Return)...)
+	case *analysis.AnonStructType:
+		for _, f := range ty.Fields {
+			if cause = parts(f.Type); cause != "" {
+				break
+			}
 		}
+	}
+	if cause != "" {
+		return cause
 	}
 	return fmt.Sprintf("unlisted: %T %s", rec, rec)
 }
