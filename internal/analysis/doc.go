@@ -1207,10 +1207,15 @@
 // ([EncodeStdState], [DecodeStdState], state_codec.go) instead of running
 // the sweeps and forming the [StdBase] again.
 //
-// What is written is stdState: each module's [FileAnalysis], the nodes its
-// build checked and the interface nodes it was given, the base, the
-// errors, stdBootWhys' entries for the modules' functions (installing the
-// facts stores them) and bodyGenerations. Everything they reach is written,
+// What is written is stdState: the nodes each module's build checked and
+// the interface nodes it was given, then each module's [FileAnalysis], the
+// base, the errors, stdBootWhys' entries for the modules' functions (installing the
+// facts stores them) and bodyGenerations. The trees come first because a
+// symbol's node may be an element a tree holds in place (an interface's
+// function, its parameters' symbols), which the node codec reads back as
+// the element's address only after the tree (internal/ast/astcodec
+// package doc); TestStdState_ReadsBackAsTheBuild holds every function a
+// tree declares to the identity the build gives it. Everything they reach is written,
 // every field of every type, exported or not: the builders a file keeps for
 // rebuilding its bodies, the program, the scopes, symbols and types, the
 // type registries and the node-keyed maps. The encoder and decoder of each

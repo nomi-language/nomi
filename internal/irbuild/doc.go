@@ -220,9 +220,7 @@
 // before it lowers that code in this file (`portableSignatures`,
 // `defaultNamesAgree`), since the code means what it means only where the
 // names bind alike. Beside those it looks up names it makes itself: a container's generic std template by the base
-// name of the kind it holds (`stdGenericTemplate`), and `Struct.update` by
-// its own spelling, since a std state read back from the artifact cache
-// gives that `host fn` no identity. TestSpellingResolutionsOnlyGoDown and
+// name of the kind it holds (`stdGenericTemplate`). TestSpellingResolutionsOnlyGoDown and
 // TestNameLookupsOnlyGoDown count the places that read a name, and list
 // apart (`builderSpellings`, `notResolutions`) the ones that resolve none:
 // an index built from declarations under their own names, a declaration's

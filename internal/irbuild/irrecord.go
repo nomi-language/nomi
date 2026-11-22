@@ -260,7 +260,7 @@ func (bl *irScalarBuilder) updateBaseField(at ast.Node, k kind, base ir.Temp, na
 // evaluated in Nomi's order, as written.
 func (bl *irScalarBuilder) structUpdateCall(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	if len(t.Args) != 2 || !bl.g.stdStructUpdateIsStds() {
+	if len(t.Args) != 2 || !bl.g.stdStructUpdateCalled(t) {
 		return no()
 	}
 	ops, ok := bl.g.structUpdateOperands(t)

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 )
 
 // inFreshProcess runs the test named in a child process whose stdlib is
@@ -59,7 +60,10 @@ func TestStdState_AProcessReadsIt(t *testing.T) {
 // TestStdState_ReadsBackAsTheBuild holds the stdlib's state, written and
 // read back under another directory, to the base modules' build it was
 // written from: every field of every object reachable from it
-// (analysis.CheckStdStateRoundTrip).
+// (analysis.CheckStdStateRoundTrip), and every function a module's tree
+// declares has the identity it has in the build (stdTreeFuncs), so a
+// declaration the builder reads from the tree is the one the analysis
+// names.
 func TestStdState_ReadsBackAsTheBuild(t *testing.T) {
 	if !inFreshProcess(t, "TestStdState_ReadsBackAsTheBuild", "NOMI_STD_STATE=off") {
 		return
@@ -76,10 +80,20 @@ func TestStdState_ReadsBackAsTheBuild(t *testing.T) {
 	}
 	t.Logf("%d modules, %d bytes, encoded in %v", len(st.Files), len(data), time.Since(start))
 	start = time.Now()
-	if _, err := analysis.DecodeStdState(data, dir, nil); err != nil {
+	got, err := analysis.DecodeStdState(data, dir, nil)
+	if err != nil {
 		t.Fatal(err)
 	}
 	t.Logf("decoded in %v", time.Since(start))
+	built, read := stdTreeFuncs(st), stdTreeFuncs(got)
+	for id, n := range built {
+		if read[id] != n {
+			t.Errorf("%v: the build's trees declare it %d times, the state's %d", id, n, read[id])
+		}
+	}
+	if len(read) != len(built) {
+		t.Errorf("the state's trees declare %d std functions, the build's %d", len(read), len(built))
+	}
 	// Each encoding walks the maps in another order, so what is written
 	// first, and where a slice written before is named, differs: a shared
 	// slice named near the end once failed a length check that assumed
@@ -243,4 +257,23 @@ func TestStdState_TheEmbeddedStateIsRead(t *testing.T) {
 	if err != nil || !strings.Contains(string(out), "--- PASS: "+name) {
 		t.Fatalf("the step with no stdlib directory failed: %v\n%s", err, out)
 	}
+}
+
+// stdTreeFuncs counts, by identity, the functions the modules' trees
+// declare: each node of a module's tree its analysis files a std function
+// under (analysis.FileAnalysis.StdFuncs).
+func stdTreeFuncs(s analysis.StdState) map[analysis.StdFunc]int {
+	out := map[analysis.StdFunc]int{}
+	for module, fa := range s.Files {
+		ids := fa.StdFuncs()
+		for _, n := range s.Nodes[module] {
+			ast.Inspect(n, func(m ast.Node) bool {
+				if id, ok := ids[m]; ok {
+					out[id]++
+				}
+				return true
+			})
+		}
+	}
+	return out
 }
