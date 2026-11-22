@@ -35,7 +35,7 @@ func TestDefaultedHostFnArmStillEvaluates(t *testing.T) {
 	}
 	// fd == nil is what makes it a `host fn`: there is no Nomi body to hang a
 	// default on.
-	c := stdCandidateFor("probe", "Thing", "", "", "make", params, intType(),
+	c := stdCandidateFor("probe", "Thing", analysis.StdType{}, "", "make", params, intType(),
 		false, false, nil, fa)
 	const want = "stdlib host function with a defaulted parameter"
 	if c.f.why != want {
@@ -48,7 +48,7 @@ func TestDefaultedHostFnArmStillEvaluates(t *testing.T) {
 	// declaration with a body must NOT hit the arm. Otherwise the arm could be
 	// refusing on `defaulted > 0` alone and every Nomi-bodied default in std
 	// would be refused with it, including `NaiveDateTime.new`.
-	withBody := stdCandidateFor("probe", "Thing", "", "", "make", params, intType(),
+	withBody := stdCandidateFor("probe", "Thing", analysis.StdType{}, "", "make", params, intType(),
 		false, false, &ast.FuncDef{Name: "make", Params: params,
 			Body: &ast.Block{}}, fa)
 	if withBody.f.why == want {

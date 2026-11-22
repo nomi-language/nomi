@@ -1,4 +1,4 @@
-package tourgo_test
+package tourmodules_test
 
 import (
 	"path/filepath"
@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/modcache"
-	"github.com/nomi-language/nomi/internal/tourgo"
+	"github.com/nomi-language/nomi/internal/tourmodules"
 )
 
 const root = "../.."
@@ -40,43 +40,43 @@ end
 // with nothing in the block that names where they come from, and a block
 // that imports none is left as it is.
 func TestSourceAttachesTheModulesABlockImports(t *testing.T) {
-	src := tourgo.Source(firstQuery)
-	if !strings.Contains(src, "// FILE: main.nomi\n") || !strings.Contains(src, "// FILE: "+tourgo.ModulesDir+"/sqlite/sqlite.nomi\n") ||
-		!strings.Contains(src, "sqlite = { module = \"github.com/nomi-language/nomi/lib/sql/sqlite\", version = \"v0.0.0\", dir = \"./"+tourgo.ModulesDir+"/sqlite\" }\n") ||
+	src := tourmodules.Source(firstQuery)
+	if !strings.Contains(src, "// FILE: main.nomi\n") || !strings.Contains(src, "// FILE: "+tourmodules.ModulesDir+"/sqlite/sqlite.nomi\n") ||
+		!strings.Contains(src, "sqlite = { module = \"github.com/nomi-language/nomi/lib/sql/sqlite\", version = \"v0.0.0\", dir = \"./"+tourmodules.ModulesDir+"/sqlite\" }\n") ||
 		strings.Contains(src, "sqlite_test.nomi") {
 		t.Fatalf("the source with its modules:\n%s", src)
 	}
-	if got := tourgo.Imported(firstQuery); strings.Join(got, ",") != "sqlite" {
+	if got := tourmodules.Imported(firstQuery); strings.Join(got, ",") != "sqlite" {
 		t.Fatalf("Imported: %q", got)
 	}
 	plain := "import std::io\n\nfn main()\n    io.print(\"sqlite\")\nend\n"
-	if got := tourgo.Source(plain); got != plain {
+	if got := tourmodules.Source(plain); got != plain {
 		t.Fatalf("a block that imports no tour module changed:\n%s", got)
 	}
 }
 
-// TestModulesAreTheirManifests holds each of tourgo.Modules to the
+// TestModulesAreTheirManifests holds each of tourmodules.Modules to the
 // nomi.toml in its directory: its path, and the tour modules that file
 // names, which Source attaches with it.
 func TestModulesAreTheirManifests(t *testing.T) {
-	for _, m := range tourgo.Modules {
+	for _, m := range tourmodules.Modules {
 		mf, err := modcache.ReadModuleFile(filepath.Join(root, m.Dir))
 		if err != nil || mf == nil {
 			t.Fatalf("%s/nomi.toml: %v", m.Dir, err)
 		}
 		if mf.Path != m.Path {
-			t.Errorf("%s/nomi.toml is module %s; tourgo.Modules says %s", m.Dir, mf.Path, m.Path)
+			t.Errorf("%s/nomi.toml is module %s; tourmodules.Modules says %s", m.Dir, mf.Path, m.Path)
 		}
 		var requires []string
 		for _, r := range mf.Requires {
-			for _, other := range tourgo.Modules {
+			for _, other := range tourmodules.Modules {
 				if r.Module == other.Path {
 					requires = append(requires, other.Name)
 				}
 			}
 		}
 		if strings.Join(requires, " ") != strings.Join(m.Requires, " ") {
-			t.Errorf("%s/nomi.toml names the tour modules %q; tourgo.Modules says %q", m.Dir, requires, m.Requires)
+			t.Errorf("%s/nomi.toml names the tour modules %q; tourmodules.Modules says %q", m.Dir, requires, m.Requires)
 		}
 	}
 }

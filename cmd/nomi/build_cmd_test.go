@@ -33,7 +33,7 @@ func (o observedRun) transcript() string { return expectation.Transcript(o.stdou
 // isolated FFI cache, no colour, and no NOMI_ENV, as the golden recorder pins.
 func buildEnv(cacheRoot string) []string {
 	return append(withoutEnv(withoutEnv(os.Environ(), "NOMI_ENV"), "NOMI_COLOR"),
-		"NOMI_FFIRUN_CACHE_ROOT="+cacheRoot, "NOMI_COLOR=never")
+		"NOMI_RUNNER_CACHE_ROOT="+cacheRoot, "NOMI_COLOR=never")
 }
 
 // runNode runs node as runProcess does, with only the part of env Node and

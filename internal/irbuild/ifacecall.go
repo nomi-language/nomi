@@ -53,21 +53,18 @@ type operatorIface struct {
 // function of one of these interfaces (Comparable's min, a default) is
 // no operator's.
 var operatorIfaces = func() map[analysis.StdFunc]operatorIface {
-	fn := func(iface analysis.StdType, name string) analysis.StdFunc {
-		return analysis.StdFunc{Module: iface.Module, Owner: iface.Name, Name: name}
-	}
 	out := map[analysis.StdFunc]operatorIface{
-		fn(stdEquatable, "equal"):    {iface: stdEquatable, family: familyEquality, op: "=="},
-		fn(stdHashable, "hash"):      {iface: stdHashable},
-		fn(stdComparable, "compare"): {iface: stdComparable},
+		stdEquatable.Func("equal"):    {iface: stdEquatable, family: familyEquality, op: "=="},
+		stdHashable.Func("hash"):      {iface: stdHashable},
+		stdComparable.Func("compare"): {iface: stdComparable},
 	}
 	for _, s := range operIfaceSpecs {
 		id := analysis.StdType{Module: s.module, Name: s.nomi}
 		switch {
 		case s.unary:
-			out[fn(id, s.method)] = operatorIface{iface: id, family: familyBitwiseNot, op: "~~~"}
+			out[id.Func(s.method)] = operatorIface{iface: id, family: familyBitwiseNot, op: "~~~"}
 		case s.op != "":
-			out[fn(id, s.method)] = operatorIface{iface: id, family: familyArithmetic, op: s.op}
+			out[id.Func(s.method)] = operatorIface{iface: id, family: familyArithmetic, op: s.op}
 		}
 	}
 	return out

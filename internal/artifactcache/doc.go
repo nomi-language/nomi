@@ -32,7 +32,7 @@
 //     std bundle, when a build writes its own entry.
 //   - artifacts/programs: internal/progcache, at most once an hour, when
 //     it writes a record.
-//   - builds/ (os.UserCacheDir()/nomi/builds, or NOMI_FFIRUN_CACHE_ROOT):
+//   - builds/ (os.UserCacheDir()/nomi/builds, or NOMI_RUNNER_CACHE_ROOT):
 //     internal/runners' runner builds, whose eviction (internal/runners) adds this rule to its own,
 //     once a day or when the count is over its bound.
 //   - ~/.cache/nomi/std (or NOMI_STD_CACHE_ROOT/std): internal/stdcache's

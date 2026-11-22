@@ -79,7 +79,7 @@ func stageIdentityTree(t *testing.T) string {
 }
 
 // TestIdentity_HashTracksLinkInputsOnly exercises the DERIVED function, not the
-// seam: the hash must move for every input a wrapper links and stay put for
+// seam: the hash must move for every input a runner links and stay put for
 // everything else. The "stays put" rows are the ones that keep the cache useful;
 // the "moves" rows are the ones that keep it honest.
 func TestIdentity_HashTracksLinkInputsOnly(t *testing.T) {
@@ -128,21 +128,21 @@ func TestIdentity_HashTracksLinkInputsOnly(t *testing.T) {
 			rel:    "compiler/analysis/check.go",
 			body:   "package analysis\n\nfunc Check() int { return 2 }\n",
 			moves:  true,
-			reason: "the wrapper links this package's source through a local replace",
+			reason: "a runner links this package's source",
 		},
 		{
 			name:   "module graph",
 			rel:    "compiler/go.mod",
 			body:   "module nomi\n\ngo 1.27.0\n\n// edited\n",
 			moves:  true,
-			reason: "the staged wrapper go.mod inherits the compiler's go directive",
+			reason: "a runner is built under the compiler's go directive",
 		},
 		{
 			name:   "embedded asset",
 			rel:    "compiler/std/io.nomi",
 			body:   "pub fn print(s: String)\npub fn eprint(s: String)\n",
 			moves:  true,
-			reason: "the stdlib reaches the wrapper as //go:embed bytes, not as Go source",
+			reason: "the stdlib reaches a runner as //go:embed bytes, not as Go source",
 		},
 		{
 			name:   "embedded asset in a new subdirectory",
@@ -156,7 +156,7 @@ func TestIdentity_HashTracksLinkInputsOnly(t *testing.T) {
 			rel:    "compiler/rt/prelude.go",
 			body:   "package rt\n\ntype Maybe[T any] struct{ Tag int }\n",
 			moves:  true,
-			reason: "rt is a package of the compiler module, which the wrapper links",
+			reason: "rt is a package of the compiler module, which a runner links",
 		},
 		{
 			name:   "Go test file",
@@ -214,9 +214,9 @@ func TestIdentity_DefaultRootsSelectRealInputs(t *testing.T) {
 	// Named witnesses, one per selection rule, all in the real tree.
 	for _, want := range []string{
 		"go.mod",                       // module graph
-		"internal/analysis/checker.go", // the analyzer, statically linked by the wrapper
+		"internal/analysis/checker.go", // the analyzer, statically linked by a runner
 		"internal/vm/vm.go",            // the VM, ditto
-		"vmhost/vmhost.go",             // the embedding API the wrapper calls
+		"vmhost/vmhost.go",             // the embedding API a runner calls
 		"internal/runners/identity.go", // this file's own package
 		"std/std.go",                   // the embedding package
 		"std/io.nomi",                  // an embedded asset, reachable no other way
@@ -229,7 +229,7 @@ func TestIdentity_DefaultRootsSelectRealInputs(t *testing.T) {
 	}
 
 	// A _test.go file outside an embedding package must NOT be selected. There
-	// are 585 of them in this tree and none can reach a wrapper binary, so
+	// are 585 of them in this tree and none can reach a runner binary, so
 	// selecting them would relink 18 MB on every test edit. The exception is a
 	// _test.go inside an embedding package's subtree — `std/std_test.go` really
 	// is embedded content, because `//go:embed all:*` matches it.
@@ -243,7 +243,7 @@ func TestIdentity_DefaultRootsSelectRealInputs(t *testing.T) {
 			t.Fatalf("scanning %s: %v", dir, err)
 		}
 		if !embeds {
-			t.Errorf("compiler identity selected the test file %s, which no wrapper "+
+			t.Errorf("compiler identity selected the test file %s, which no runner "+
 				"can link and whose package embeds nothing", rel)
 			break
 		}
@@ -251,7 +251,7 @@ func TestIdentity_DefaultRootsSelectRealInputs(t *testing.T) {
 }
 
 // TestIdentity_EveryEmbedDirectiveIsCovered is the self-maintaining half of the
-// selector. `std/**` reaches a wrapper as embedded bytes and is
+// selector. `std/**` reaches a runner as embedded bytes and is
 // invisible to a `*.go` rule, so the selector detects embedding packages instead
 // of naming them. This test asserts the detection actually holds across the
 // whole tree: add a `//go:embed` anywhere in either module and its assets are
@@ -316,7 +316,7 @@ func TestIdentity_EveryEmbedDirectiveIsCovered(t *testing.T) {
 				}
 				if !index[filepath.ToSlash(rel)] {
 					t.Errorf("%s carries a //go:embed directive but %s is not in the "+
-						"compiler identity — an edit to it would serve a stale wrapper",
+						"compiler identity — an edit to it would serve a stale runner",
 						dir, rel)
 				}
 				return nil

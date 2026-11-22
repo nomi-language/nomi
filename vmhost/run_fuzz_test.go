@@ -136,7 +136,7 @@ func (o runOutcome) describe(src string) string {
 // `io.read_line` reads the empty input). One in nondeterministicCrossings
 // stays inside the machine but may answer differently each run: the clock,
 // randomness, tasks, channels, supervisors, a Context's deadlines. Any other
-// callee (files, `std/compiler`, a Go binding, a callee added later that
+// callee (files, `std/compiler`, an embedder's host function, a callee added later that
 // nobody has sorted) reaches outside the machine, and the program is not
 // run.
 var deterministicCrossings = map[string]bool{

@@ -107,10 +107,7 @@
 // exporting `_initialize` and the generic call ABI of vmrunner/reactor. A
 // program without one stays a command module. The ABI is generic because Go
 // fixes export names when the runner is compiled and one runner serves
-// every program, so function names travel as data. A Go-binding project
-// with an `export fn` gets the reactor variant of its own runner, whose
-// generated main imports the //go:wasmexport functions from
-// vmrunner/reactor and passes its host table to them from init.
+// every program, so function names travel as data.
 //
 // Each `export fn` is recorded in the image with std/json's converters
 // instantiated at its parameters' and result's types, so a call crosses as

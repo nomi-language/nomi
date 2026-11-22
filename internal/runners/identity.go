@@ -17,9 +17,9 @@ import (
 // SCHEME below (what is selected, in what order) is itself a change of
 // identity. Without it, a bug fix to the selector would leave every cache dir
 // on disk claiming an identity computed by the old selector.
-const identityVersion = "ffirun-compiler-identity/1"
+const identityVersion = "runner-compiler-identity/1"
 
-// identitySkipDirs are directories that hold no input to a wrapper build. They
+// identitySkipDirs are directories that hold no input to a runner build. They
 // are named rather than pattern-matched because each is a specific thing: the
 // two git directories this repository uses.
 var identitySkipDirs = map[string]bool{
@@ -62,9 +62,9 @@ var compilerIdentity = sync.OnceValues(func() (string, error) {
 	return hashCompilerTrees(roots)
 })
 
-// compilerIdentityRoots is the module root a wrapper links under a local
-// `replace`. It fails exactly when the wrapper path was going to fail anyway:
-// a staged go.mod naming a tree that is not there cannot be built.
+// compilerIdentityRoots is the module root a runner is built from. It fails
+// exactly when the build was going to fail anyway: a source that is not
+// there cannot be built.
 func compilerIdentityRoots() ([]string, error) {
 	src, err := ResolveCompilerSource()
 	if err != nil {
@@ -73,7 +73,7 @@ func compilerIdentityRoots() ([]string, error) {
 	return []string{src.Dir}, nil
 }
 
-// versionedCompilerIdentity is the identity of a wrapper that requires the
+// versionedCompilerIdentity is the identity of a runner built from the
 // compiler module at version. A published version's content is fixed (the
 // checksum database holds every proxy to it), so the version stands for the
 // tree. Leaving the module's hash out keeps a warm run from invoking `go` at
@@ -96,27 +96,25 @@ func versionedCompilerIdentity(version string) string {
 //   - every file under the directory of any Go file that carries a
 //     `//go:embed` directive. `//go:embed` patterns cannot escape their own
 //     directory, so the directory subtree is a sound superset. This is what
-//     covers `std/**`, which reaches a wrapper as embedded bytes and
+//     covers `std/**`, which reaches a runner as embedded bytes and
 //     not as Go source at all.
 //
-// The roots are included because a staged go.mod names them literally: two
-// worktrees with byte-identical compiler content still produce wrappers whose
-// `replace` lines point at different trees, and reusing one for the other would
-// leave a cache dir depending on a directory that may be deleted.
+// The roots are included because each runner's cache directory is keyed by
+// and records the tree it was built from: two worktrees with byte-identical
+// compiler content keep a runner each, and a sweep removes one whose tree is
+// gone (evict.go).
 //
 // WHAT THIS DOES NOT PROTECT AGAINST — read this before trusting it:
 //
 //   - The Go BUILD CACHE and the module cache. A dependency resolved from
 //     `GOMODCACHE` or a `replace` pointing outside this root is not
-//     hashed; only the project's own go.sum speaks for it.
+//     hashed; only the compiler's go.sum speaks for it.
 //   - Editing the compiler tree WHILE a run is in flight. The identity is
 //     computed once per process, so a mid-run edit is not observed. That is a
 //     torn build in any case, and it is the same guarantee irbuild's constant
 //     `generatorTag` gives.
-//   - Anything the wrapper reads at RUN time rather than link time. The
-//     project's `.nomi` sources are deliberately excluded from the whole key
-//     because the wrapper calls `rt.LoadFile(entry)`; that exclusion is
-//     unchanged and still correct.
+//   - Anything the runner reads at RUN time rather than link time: the
+//     program's image, which `nomi build` appends to it.
 //   - Build INPUTS that are not files: `GOFLAGS`, `GOEXPERIMENT`, `CGO_ENABLED`,
 //     `-tags`. `runtime.Version()` names the toolchain and nothing more.
 //   - A change that produces byte-identical source in the root. By

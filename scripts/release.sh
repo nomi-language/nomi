@@ -18,8 +18,8 @@
 # toolchain (internal/gotoolchain).
 #
 # Built at its tag, every binary carries the tag as its main module's version,
-# and `nomi` builds Go bindings against the compiler module at that version,
-# which the Go module proxy serves once the tag is pushed to GitHub. This
+# and `nomi` builds a nomi-vm from source from the compiler module at that
+# version, which the Go module proxy serves once the tag is pushed to GitHub. This
 # script checks the stamp when HEAD carries the tag being released.
 #
 # `nomi` is stamped with the release tag
@@ -119,7 +119,7 @@ sha256() {
 	fi
 }
 
-# With no `go` on PATH, `nomi` builds Go bindings with the Go release it was
+# With no `go` on PATH, `nomi` builds a nomi-vm with the Go release it was
 # built with, downloaded from go.dev and checked against a checksum compiled
 # into it (internal/gotoolchain/pinned_gen.go). A release built with a Go
 # that file does not pin could not verify its own toolchain.
@@ -198,10 +198,10 @@ build_one() {
 	revisions="$stamp"
 
 	# At its tag, Go stamps the tag as the main module's version (a clean
-	# tree and VCS stamping are both required), and `nomi` builds a
-	# project's Go bindings against the compiler module at that version,
-	# fetched through the Go toolchain. A release without it would treat
-	# itself as a development build and refuse Go bindings.
+	# tree and VCS stamping are both required), and `nomi` builds a nomi-vm
+	# from source from the compiler module at that version, fetched through
+	# the Go toolchain. A release without it would treat itself as a
+	# development build, which builds a runner only from its own checkout.
 	if [ "$at_tag" = "true" ]; then
 		mod_version="$(buildinfo "$out" | awk '$1 == "mod" { print $3; exit }')"
 		if [ "$mod_version" != "$version" ]; then

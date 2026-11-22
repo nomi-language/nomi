@@ -37,9 +37,10 @@ var operatorLoweringFiles = []string{
 // nameKeyedTables are the builder's tables keyed by a name: a field or
 // variable of this name indexed by anything is a lookup by name. The impl
 // tables (implsByIface, instImpls) are keyed by an interface's identity
-// (ifaceKey) and are not among them.
+// (ifaceKey), and std's byIface by its interface function's
+// (analysis.StdFunc), and are not among them.
 var nameKeyedTables = map[string]bool{
-	"ownerImpls": true, "byIface": true, "byType": true, "ifaces": true, "types": true,
+	"ownerImpls": true, "byType": true, "ifaces": true, "types": true,
 	"genericTemplates": true, "items": true,
 	"operIfaceByOp": true, "operIfaceByName": true,
 }

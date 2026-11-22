@@ -345,13 +345,12 @@ func implBlockKey(b *ast.ImplBlock) string {
 	return fmt.Sprintf("%d:%d:%s:%s", b.Line, b.Col, b.Interface.TypeString(), b.Receiver.TypeString())
 }
 
-// recordImplBlock notes info, an interface impl block of the file with its
-// resolved receiver, under its receiver's and its interface's base names
-// (FileAnalysis.ImplBlocks).
-func (fa *FileAnalysis) recordImplBlock(info *ImplTypeArgs, recv, iface string) {
-	if recv == "" || iface == "" || info.Block == nil {
-		return
-	}
+// recordImplBlock notes info, the record of an interface impl block of the
+// file, under its receiver's base name recv and its interface's name
+// (FileAnalysis.ImplBlocks), and is the record the file keeps for the
+// block: info, or the one noted before.
+func (fa *FileAnalysis) recordImplBlock(info *ImplTypeArgs, recv string) *ImplTypeArgs {
+	iface := info.Interface
 	if fa.ImplBlocks == nil {
 		fa.ImplBlocks = map[string]map[string][]*ImplTypeArgs{}
 	}
@@ -360,10 +359,11 @@ func (fa *FileAnalysis) recordImplBlock(info *ImplTypeArgs, recv, iface string) 
 	}
 	for _, b := range fa.ImplBlocks[recv][iface] {
 		if b.Block == info.Block {
-			return
+			return b
 		}
 	}
 	fa.ImplBlocks[recv][iface] = append(fa.ImplBlocks[recv][iface], info)
+	return info
 }
 
 // addImplBlocks adds fa's impl blocks to idx.

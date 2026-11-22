@@ -329,7 +329,7 @@ func TestEvict_LegacyEntryWithNoOriginIsReachableByTheBound(t *testing.T) {
 
 // TestEvict_OnlyTouchesCacheKeyNames is the blast-radius guard. A
 // cache root that is also holding something else — a mis-set
-// NOMI_FFIRUN_CACHE_ROOT, or a human's notes — must not be swept. The
+// NOMI_RUNNER_CACHE_ROOT, or a human's notes — must not be swept. The
 // dead entry's removal proves the sweep ran over the same directory.
 func TestEvict_OnlyTouchesCacheKeyNames(t *testing.T) {
 	cacheRoot := t.TempDir()
@@ -437,9 +437,8 @@ func TestCacheDir_RecordsProjectRoot(t *testing.T) {
 }
 
 // TestCacheDir_StampAdvancesOnAWarmHit is the reason the marker
-// carries last use rather than last regeneration. A warm hit (Cached,
-// or the Go FFI wrapper's ensureWrapper) short-circuits and writes
-// nothing, so without this the LRU would rank a project built every day
+// carries last use rather than last regeneration. A warm hit (Cached)
+// short-circuits and writes nothing, so without this the LRU would rank a project built every day
 // beside one abandoned
 // on day one.
 func TestCacheDir_StampAdvancesOnAWarmHit(t *testing.T) {
