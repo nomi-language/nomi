@@ -7946,6 +7946,12 @@ an interface the program declares. What each implements of std's:
   `Response.json({error: "no todo 99"})` sends `{"error":"no todo 99"}`
   and `Json.decode_as<{title: String, order: Maybe<Int>}>(text)` reads a
   request body. A tuple implements neither.
+- A part implements an interface as any value of its type does. A part of
+  an interface type, an `Iter` among them, has only what that interface
+  guarantees (*Interface values*), and a part of a type parameter only what
+  the parameter's bounds say. So `{v: x}`, with `x: T` and `where T:
+  Display`, is not `ParseFields`, and `{v: Iter.from(1)}` is neither
+  `ParseFields` nor `ToJson`.
 - A function implements only `Debug`.
 
 The same rule decides a bound and an interface-typed position (*Interface

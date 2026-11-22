@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -434,6 +435,16 @@ func (t *AnonStructType) String() string {
 }
 
 func (t *AnonStructType) typeTag() {}
+
+// FieldsByName is t's fields in the order of their names. Two anonymous
+// struct types whose fields differ only in order are one type (spec §4
+// *Anonymous Structs*), so a record of the type made field by field lists
+// its fields in this order, whichever order the type was written in.
+func (t *AnonStructType) FieldsByName() []FieldDef {
+	fields := slices.Clone(t.Fields)
+	slices.SortStableFunc(fields, func(a, b FieldDef) int { return strings.Compare(a.Name, b.Name) })
+	return fields
+}
 
 // ---------------------------------------------------------------------------
 // Generic / inference support

@@ -105,7 +105,11 @@
 //
 // ParseManifestIn answers a problem it can place as a *ManifestError, with
 // its line; ManifestErrorAt places any of its errors, the TOML decoder's
-// among them, as the language server shows them in the file.
+// among them, as the language server shows them in the file. A build
+// whose nomi.toml has a problem reports it once, on the entry, and checks
+// the program as one with no manifest: the walk of its imports still
+// runs (discoverProjectStd), so std's modules come from the shared
+// stdlib and report nothing.
 //
 // One writer edits the [effects.self], [effects.self.modules],
 // [effects.deps] and [effects.deps.modules] tables of a

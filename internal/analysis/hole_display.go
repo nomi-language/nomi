@@ -50,8 +50,9 @@ type DisplayRender struct {
 	Method ast.ImplMethodDecl
 	// File is the home module key of Method's file (Program.ImplMethodFile).
 	File string
-	// Parts is, for DisplayParts, each item's or field's record, in the
-	// type's order.
+	// Parts is, for DisplayParts, each item's record in the tuple's order,
+	// or each field's in the order of the fields' names
+	// (AnonStructType.FieldsByName).
 	Parts []*DisplayRender
 }
 
@@ -226,7 +227,7 @@ func (fa *FileAnalysis) displayRenderOf(t Type, depth int) *DisplayRender {
 			return r
 		}
 		r.Form = DisplayParts
-		for _, f := range tt.Fields {
+		for _, f := range tt.FieldsByName() {
 			r.Parts = append(r.Parts, fa.displayRenderOf(f.Type, depth+1))
 		}
 		return r
