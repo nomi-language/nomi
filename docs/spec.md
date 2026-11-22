@@ -2257,6 +2257,57 @@ the one exception: an operation on them is the subtype its value's range proves 
 subtype. A validated struct is a struct: it converts to nothing, and
 its rule only constrains how values are built.
 
+A subtype does not have its base's impl of an interface that makes a
+value of its type: one with a function whose result names `self` and
+whose body each impl writes. In std these are `Parse`, `ParseFields`,
+`FromJson`, `FromSql`, `Summable`, `Productable`, `Discrete`,
+`Steppable`, `From`, `TryFrom`, `Variants` and `Struct`. The base's
+impl makes a value of the base, which no rule of the subtype has
+checked. So `Parse.parse<Port>(text)` is the error
+``Port has no impl of Parse (required by `Parse.parse`): Port is a subtype of Int, and Int's `Parse.parse` makes an Int that Port's rule has not checked``
+with the help
+``make an Int and check it with `Port.try_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not``,
+and so are `Summable.empty_sum<Port>()`, `Json.decode_as<Port>(text)`
+and a type that holds a Port where one is read, `Json.decode_as<List<Port>>(text)`.
+A record with a field of a subtype is no `FromJson` and no
+`ParseFields` either: `Json.decode_as<{port: Port}>`, `derive FromJson`
+for a struct with a `Port` field, `parse.read_fields<{v: Port}>` and a
+route's `{id: Port}` parameters are errors. A generic call whose
+arguments solve a type parameter to a subtype, under a bound of such an
+interface, is called at the base instead: with `ports` a `List<Port>`,
+`Iter.sum(ports)` is an `Int` and `Discrete.next(p)` a `Maybe<Int>`, so
+`total: Port = Iter.sum(ports)` is ``type mismatch: expected Port, got Int``,
+checked with `Port.try_from` as any Int is. A range iterates through
+`Discrete`, so a `Range<NonNegativeInt>` is no `Iter`; `0..n` ranges
+over Ints, and its elements keep their range. An interface whose
+functions that name `self` in their result are all defaults it writes
+still serves a subtype, since such a default answers a value it was
+given: `Comparable`'s `min`, `max` and `clamp`, so `Iter.max(ports)` is
+a `Maybe<Port>` and `Iter.sort(ports)` a `List<Port>`. `Display`,
+`Debug`, `ToJson`, `Equatable` and `Hashable` take a value and make
+none.
+
+```nomi
+import std::parse.Parse
+
+subtype Port Int when fn port -> port >= 1 and port <= 65535
+
+fn read_port(text: String) -> Maybe<Port>
+    case Parse.parse<Int>(text)
+        Ok(n)  -> Port.try_from(n)
+        Err(_) -> None
+    end
+end
+
+fn main()
+    ports: List<Port> = [80, 443]
+    dbg Iter.sum(ports)   // 523, an Int
+    dbg Iter.max(ports)   // Some(443), a Maybe<Port>
+    dbg read_port("0")    // None
+    dbg read_port("8080") // Some(8080)
+end
+```
+
 #### Intersections of subtypes
 
 `A and B` of subtypes of one base is a type wherever a type is written:

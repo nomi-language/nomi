@@ -23,6 +23,12 @@ var explanations = map[string]string{
 		"Or take the subtype as the parameter's type (`fn per(total: Int, d: NonZeroInt)`), or check a computed value with " +
 		"`NonZeroInt.try_from(...)`, which answers a `Maybe`. A non-zero literal, and a value whose range rules zero out " +
 		"(`n + 1` with `n` a `NonNegativeInt`), pass as they are.",
+	"inherited-impl-makes-base": "A subtype has its base's impls, except those of an interface with a function that makes a value " +
+		"of its type: `Parse`, `FromJson`, `FromSql`, `Summable`, `Productable`, `Discrete`, `Steppable`, `From`, `TryFrom`. The " +
+		"base's impl makes a value of the base, which no rule of the subtype has checked, so `Parse.parse<Port>(text)`, " +
+		"`Json.decode_as<Port>(text)`, `Json.decode_as<List<Port>>(text)` and `Summable.empty_sum<Port>()` are refused. Make a value " +
+		"of the base and check it: `Port.try_from(n)` answers a `Maybe<Port>`. A call whose type argument nothing pins to the " +
+		"subtype is made at the base instead, so with `ports` a `List<Port>`, `Iter.sum(ports)` is an `Int`.",
 	"effect-not-allowed": "The project's nomi.toml lists the effects its program may have (files, the network, " +
 		"processes, output and input, the clock, randomness, the environment, tasks, channels and other state it makes) in two tables. " +
 		"A function is pure, or it has effects; each effect is named by the std module the code called. " +

@@ -1,0 +1,230 @@
+package analysis
+
+import "fmt"
+
+// A subtype has its base's impls (spec §4 *Subtypes*), save those of an
+// interface that makes a value of its implementing type.
+//
+// A function of an interface makes a value of its type when its result
+// names `self` (`Parse.parse(text) -> Result<self, E>`, `Discrete.next(value:
+// self) -> Maybe<self>`, `Summable.empty_sum() -> self`) and an impl writes
+// its body: it has no default, or its default is a host function
+// (`Struct.update`), builds `self(x)` (distinct_self.go) or names what its
+// `where self` requires, whose functions may make one. The base's impl of
+// such an interface makes a value of the base, which no rule of the subtype
+// has checked, so a subtype does not have that impl (interfaceMakesSelf):
+// `Parse.parse<Port>(text)`, `Json.decode_as<List<Port>>(text)` and a
+// record of a Port field read as FromJson or ParseFields are errors
+// (InheritedImplMakesBaseCode), and a generic call whose type parameter
+// the arguments solve to a subtype and whose bounds include such an
+// interface is called at the base instead (widenPastMadeSelf), so
+// `Iter.sum(ports)` is an Int and `Discrete.next(p)` a `Maybe<Int>`.
+//
+// Every site that answers whether a type has an impl asks subtypeLacksImpl
+// where it would read a subtype as its base: the checker's two
+// typeImplementsInterface, typeSatisfiesInterfaceForImplMatch for an impl's
+// own bounds, implCandidates, and recordConformanceRecording for a demand.
+//
+// A default written in the interface is generic in `self`: it can answer
+// only a `self` it was given (`Comparable.max`) or one a function that
+// makes one answered, so an interface whose every function naming `self`
+// in its result is such a default (`Comparable`, with `min`, `max` and
+// `clamp`) still serves a subtype. A base's impl that writes its own body
+// for such a default (Float's `max`) is held to the default's contract.
+
+// InheritedImplMakesBaseCode tags the error for a subtype where an impl of an
+// interface that makes a value of its type is needed: the subtype has no
+// such impl, and its base's makes a value of the base.
+const InheritedImplMakesBaseCode = "inherited-impl-makes-base"
+
+// interfaceMakesSelf reports whether a function of iface makes a value of
+// its implementing type that an impl's own body builds.
+func interfaceMakesSelf(iface *InterfaceType) bool {
+	return interfaceMakesSelfSeen(iface, map[string]bool{})
+}
+
+func interfaceMakesSelfSeen(iface *InterfaceType, seen map[string]bool) bool {
+	if iface == nil || iface.SelfParam == nil {
+		return false
+	}
+	key := iface.Origin + "\x00" + iface.Name
+	if seen[key] {
+		return false
+	}
+	seen[key] = true
+	for _, m := range iface.Methods {
+		if _, ok := methodMakesSelf(iface, m, seen); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// methodMakesSelf reports whether m, a function of iface, makes a value of
+// iface's implementing type, and its name.
+func methodMakesSelf(iface *InterfaceType, m MethodSig, seen map[string]bool) (string, bool) {
+	if m.Return == nil || !typeMentionsParam(m.Return, iface.SelfParam) {
+		return "", false
+	}
+	if !m.HasDefault || m.Extern || m.BuildsSelf {
+		return m.Name, true
+	}
+	for _, b := range m.SelfBounds {
+		if interfaceMakesSelfSeen(b, seen) {
+			return m.Name, true
+		}
+	}
+	return "", false
+}
+
+// selfMaker is the name of the first function of iface that makes a value of
+// its implementing type, for the error that names it.
+func selfMaker(iface *InterfaceType) string {
+	for _, m := range iface.Methods {
+		if name, ok := methodMakesSelf(iface, m, map[string]bool{}); ok {
+			return name
+		}
+	}
+	return ""
+}
+
+// subtypeLacksImpl reports whether t is a subtype, at the top, that has no
+// impl of iface because iface makes a value of its implementing type.
+func subtypeLacksImpl(t Type, iface *InterfaceType) bool {
+	dt := refinementOf(t)
+	return dt != nil && dt.Inner != nil && interfaceMakesSelf(iface)
+}
+
+// subtypeLacksImplNamed is subtypeLacksImpl for an interface named by name
+// and origin, as the conformance sites that carry no *InterfaceType name it:
+// the declaration origin's file holds (interfaceDeclaredAt), or with no
+// recorded origin the one name reaches in fa's scope.
+func (fa *FileAnalysis) subtypeLacksImplNamed(t Type, name, origin string) bool {
+	if refinementOf(t) == nil {
+		return false
+	}
+	return subtypeLacksImpl(t, fa.interfaceNamed(name, origin))
+}
+
+// interfaceNamed is the interface named name that origin declares, or with
+// no recorded origin the one name reaches in fa's scope. Nil when neither
+// names one.
+func (fa *FileAnalysis) interfaceNamed(name, origin string) *InterfaceType {
+	iface, _ := fa.interfaceDeclaredAt(origin, name)
+	if iface == nil && origin == OriginUnresolved {
+		iface = lookupInterfaceType(fa, nil, name)
+	}
+	return iface
+}
+
+// subtypeMissing is the subtype in concrete that leaves it without an impl
+// of bound, when concrete has none and the type with its subtypes erased
+// has one: `Port` for `Port` or `List<Port>` and FromJson. Nil otherwise.
+func (c *checker) subtypeMissing(concrete Type, bound *InterfaceType) Type {
+	if bound == nil || !interfaceMakesSelf(bound) || !refinementInType(concrete) {
+		return nil
+	}
+	if !typeSatisfiesInterfaceForImplMatch(eraseRefinements(concrete, 0), bound, c.implsContext(), c.implTypeArgsContext(), nil) {
+		return nil
+	}
+	var sub Type
+	walkType(concrete, func(p Type) bool {
+		if sub == nil && refinementOf(p) != nil {
+			sub = resolveTypeVar(p)
+		}
+		return sub == nil
+	})
+	return sub
+}
+
+// widenPastMadeSelf is subs with each type parameter that an argument solved
+// to a subtype, and that a bound of an interface that makes a value of its
+// type constrains, solved to the subtype's base instead, when every
+// argument converts to the parameter's type at the base: `Iter.sum(ports)`
+// sums Ints, and `Discrete.next(p)` is Int's. bounds are the call's own
+// where-bounds; iface is the interface a qualified call names, whose `self`
+// it bounds. A parameter a type argument names (written) keeps its subtype,
+// and its bound's error names it. values pairs each parameter's declared
+// type with its argument's. It is subs unchanged when nothing widens.
+func (c *checker) widenPastMadeSelf(ft *FuncType, subs map[*TypeParam_]Type, written map[*TypeParam_]bool, iface *InterfaceType, values [][2]Type) map[*TypeParam_]Type {
+	var trial map[*TypeParam_]Type
+	for tp, t := range subs {
+		if written[tp] || refinementOf(t) == nil || !paramMakesSelf(tp, ft, iface) {
+			continue
+		}
+		if trial == nil {
+			trial = make(map[*TypeParam_]Type, len(subs))
+			for k, v := range subs {
+				trial[k] = v
+			}
+		}
+		trial[tp] = RefinementBase(t)
+	}
+	if trial == nil {
+		return subs
+	}
+	for _, pa := range values {
+		if want := Substitute(pa[0], trial); !ContainsTypeParam(want) && c.unifyInto(want, pa[1], map[*TypeParam_]Type{}) != nil {
+			return subs
+		}
+	}
+	return trial
+}
+
+// paramMakesSelf reports whether a bound of tp, its own, a where-bound of
+// ft's or, for iface's `self`, iface itself, makes a value of its type.
+func paramMakesSelf(tp *TypeParam_, ft *FuncType, iface *InterfaceType) bool {
+	if iface != nil && iface.SelfParam == tp && interfaceMakesSelf(iface) {
+		return true
+	}
+	for _, b := range tp.Bounds {
+		if interfaceMakesSelf(b) {
+			return true
+		}
+	}
+	for _, wb := range ft.WhereBounds {
+		if wb.Param != tp {
+			continue
+		}
+		for _, b := range wb.Bounds {
+			if interfaceMakesSelf(b) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// subtypeMakesBaseError is the error for subtype t where an impl of iface is
+// needed and iface makes a value of its implementing type. required says
+// what needs it, as the neighbouring bound errors say it (`where T: Parse`,
+// `Parse.parse`), and may be empty.
+func subtypeMakesBaseError(line, col int, t Type, iface *InterfaceType, required string) TypeError {
+	base := formatTypeForError(RefinementBase(t))
+	sub := formatTypeForError(t)
+	need := ""
+	if required != "" {
+		need = " (required by " + required + ")"
+	}
+	maker := iface.Name
+	if fn := selfMaker(iface); fn != "" {
+		maker = "`" + iface.Name + "." + fn + "`"
+	}
+	return TypeError{Line: line, Col: col, Code: InheritedImplMakesBaseCode, Message: fmt.Sprintf(
+		"%s has no impl of %s%s: %s is a subtype of %s, and %s's %s makes %s %s that %s's rule has not checked",
+		sub, iface, need, sub, base, base, maker, ArticleFor(base), base, sub)}.WithHint(subtypeMakesBaseHelp(t))
+}
+
+// subtypeMakesBaseHelp is the fix for a subtype with no impl of an interface
+// that makes a value: make the base's value and check it with try_from.
+func subtypeMakesBaseHelp(t Type) string {
+	base := formatTypeForError(RefinementBase(t))
+	dt := refinementOf(t)
+	if dt.Intersection {
+		// An intersection has no try_from of its own: its members do.
+		return fmt.Sprintf("make %s %s and check it with the `try_from` of each of %s",
+			ArticleFor(base), base, refinementParentsText(dt))
+	}
+	return fmt.Sprintf("make %s %s and check it with `%s.try_from(...)`, which is `Some` %s",
+		ArticleFor(base), base, dt.Name, tryFromSomeWhen(dt))
+}

@@ -42,7 +42,11 @@ func (c *checker) implCandidates(concrete Type, iface, origin string) []implCand
 
 func (fa *FileAnalysis) implCandidates(concrete Type, iface, origin string) []implCandidate {
 	if dt := refinementOf(concrete); dt != nil && dt.Inner != nil {
-		// A refinement has its parent's impls (refinement.go).
+		// A refinement has its parent's impls, save one that makes a
+		// value of its type (subtype_impls.go).
+		if fa.subtypeLacksImplNamed(dt, iface, origin) {
+			return nil
+		}
 		return fa.implCandidates(DistinctInner(dt), iface, origin)
 	}
 	name := concreteTypeName(concrete)
