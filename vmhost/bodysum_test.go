@@ -102,9 +102,6 @@ func TestBodySum_CodeThatOnlyMovedSumsAsItDid(t *testing.T) {
 	walk := rotation.CorpusWalk(t, 12)
 	var files []string
 	_ = filepath.WalkDir("../tests", func(path string, d fs.DirEntry, err error) error {
-		if err == nil && d.IsDir() && d.Name() == "18-ffi-and-dynamic" {
-			return filepath.SkipDir
-		}
 		if err == nil && !d.IsDir() && strings.HasSuffix(path, ".nomi") {
 			files = append(files, path)
 		}

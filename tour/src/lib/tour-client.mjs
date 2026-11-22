@@ -299,7 +299,7 @@ function tabLabel(btn, name) {
 
 // A setup file says how the project builds rather than what it does; a
 // file tree lists it muted and the block never opens on it.
-const SETUP_FILES = new Set(["go.mod", "go.sum", "nomi.toml"]);
+const SETUP_FILES = new Set(["nomi.toml"]);
 function isSetupFile(name) {
   return SETUP_FILES.has(name.slice(name.lastIndexOf("/") + 1));
 }
@@ -327,8 +327,8 @@ function usesTree(files) {
 
 // A file in a live example is editable only when an edit can change what
 // the example prints. readOnlyReason answers why a file is not, the
-// tooltip its lock carries, or "" for an editable file: go.mod and go.sum,
-// a nomi.toml whose only table is [module], and a data file the block's
+// tooltip its lock carries, or "" for an editable file: a nomi.toml whose
+// only table is [module], and a data file the block's
 // fence marks with a `read-only:<glob>` word (globs, from
 // data-nomi-read-only), whose contents the program never reads. vmhost's TestTourDoctests holds a
 // marked file to that: a run that reads one fails, and so does a run that
@@ -336,7 +336,6 @@ function usesTree(files) {
 function readOnlyReason(file, lang, globs) {
   const base = file.name.slice(file.name.lastIndexOf("/") + 1);
   if (file.base64) return "A binary file; its tab shows only its size";
-  if (base === "go.mod" || base === "go.sum") return "Managed by nomi add and nomi remove";
   if (base === "nomi.toml" && onlyModuleTable(file.body)) {
     return "Only names the module; an edit can't change the output";
   }

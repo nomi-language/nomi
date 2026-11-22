@@ -169,7 +169,7 @@ func skipCorpusProjects(t *testing.T) []skipProject {
 		t.Fatal(err)
 	}
 	for _, e := range entries {
-		if !e.IsDir() || e.Name() == "18-ffi-and-dynamic" {
+		if !e.IsDir() {
 			continue
 		}
 		dirs = append(dirs, filepath.Join(tests, e.Name()))

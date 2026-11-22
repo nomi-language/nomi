@@ -10,7 +10,7 @@
 # S <source line>, only for a record that carries its own program
 # T <transcript line>, verbatim
 population corpus
-what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
+what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 739
 declared-cases 4205
 failing 0
@@ -4347,93 +4347,93 @@ T ok <root>/tests/17-typed-literals/without_slots_test.nomi :: text known only a
 T ok <root>/tests/17-typed-literals/without_slots_test.nomi :: an infallible handler's literal keeps its type
 T test result: ok. 6 passed, 0 failed
 T
-C 18-ffi-and-dynamic/dynamic_decoder_test.nomi
+C 18-json-and-dynamic/dynamic_decoder_test.nomi
 E 0
 N 1
-H 178e3b2a5eeae3725d85ee030cbf0365c69349f8b9b87951434827fb6cb88b7b
-T ok <root>/tests/18-ffi-and-dynamic/dynamic_decoder_test.nomi :: dynamic.Error display renders root field and index paths
+H f9a6747cc7ce0c6e0ee4f1c7cd8add542f263f9ca7c56fff1b04717137850aea
+T ok <root>/tests/18-json-and-dynamic/dynamic_decoder_test.nomi :: dynamic.Error display renders root field and index paths
 T test result: ok. 1 passed, 0 failed
 T
-C 18-ffi-and-dynamic/json_anon_struct_test.nomi
+C 18-json-and-dynamic/json_anon_struct_test.nomi
 E 0
 N 6
-H ae3fca67ee4bff842c70eca5d1278c8e67d65436a2917edd1d273eff1b05d256
-T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: an anonymous struct encodes as an object of its fields
-T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: a None field encodes as null
-T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: an anonymous struct decodes from an object, a missing Maybe field as None
-T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: a decode error names the field that does not read
-T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: anonymous structs nest in each other, in containers and in a named struct
-T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: an anonymous struct reads back what it writes
+H 46905d85244344699c622a864ed44c55aea7b8e681ccd03ba29919be518aa379
+T ok <root>/tests/18-json-and-dynamic/json_anon_struct_test.nomi :: an anonymous struct encodes as an object of its fields
+T ok <root>/tests/18-json-and-dynamic/json_anon_struct_test.nomi :: a None field encodes as null
+T ok <root>/tests/18-json-and-dynamic/json_anon_struct_test.nomi :: an anonymous struct decodes from an object, a missing Maybe field as None
+T ok <root>/tests/18-json-and-dynamic/json_anon_struct_test.nomi :: a decode error names the field that does not read
+T ok <root>/tests/18-json-and-dynamic/json_anon_struct_test.nomi :: anonymous structs nest in each other, in containers and in a named struct
+T ok <root>/tests/18-json-and-dynamic/json_anon_struct_test.nomi :: an anonymous struct reads back what it writes
 T test result: ok. 6 passed, 0 failed
 T
-C 18-ffi-and-dynamic/json_container_decode_test.nomi
+C 18-json-and-dynamic/json_container_decode_test.nomi
 E 0
 N 7
-H 9a0ac6a2f79ce663bd3f920559783977bb1f930db2243f9b297b675325c98654
-T ok <root>/tests/18-ffi-and-dynamic/json_container_decode_test.nomi :: scalar decode still resolves through the call-site type argument
-T ok <root>/tests/18-ffi-and-dynamic/json_container_decode_test.nomi :: List decode binds the element type from the type argument
-T ok <root>/tests/18-ffi-and-dynamic/json_container_decode_test.nomi :: Maybe decode binds the payload type and maps null to None
-T ok <root>/tests/18-ffi-and-dynamic/json_container_decode_test.nomi :: Map decode binds the value type
-T ok <root>/tests/18-ffi-and-dynamic/json_container_decode_test.nomi :: nested containers bind an inner type parameter at each level
-T ok <root>/tests/18-ffi-and-dynamic/json_container_decode_test.nomi :: container decode failures report the offending path
-T ok <root>/tests/18-ffi-and-dynamic/json_container_decode_test.nomi :: a bound type parameter carries its concrete argument into the callee
+H bcfc6808f2d6c1eba2da28d3b556ceef5d17c7aeed791aa7d1cb5316eae8646c
+T ok <root>/tests/18-json-and-dynamic/json_container_decode_test.nomi :: scalar decode still resolves through the call-site type argument
+T ok <root>/tests/18-json-and-dynamic/json_container_decode_test.nomi :: List decode binds the element type from the type argument
+T ok <root>/tests/18-json-and-dynamic/json_container_decode_test.nomi :: Maybe decode binds the payload type and maps null to None
+T ok <root>/tests/18-json-and-dynamic/json_container_decode_test.nomi :: Map decode binds the value type
+T ok <root>/tests/18-json-and-dynamic/json_container_decode_test.nomi :: nested containers bind an inner type parameter at each level
+T ok <root>/tests/18-json-and-dynamic/json_container_decode_test.nomi :: container decode failures report the offending path
+T ok <root>/tests/18-json-and-dynamic/json_container_decode_test.nomi :: a bound type parameter carries its concrete argument into the callee
 T test result: ok. 7 passed, 0 failed
 T
-C 18-ffi-and-dynamic/json_decode_error_text_test.nomi
+C 18-json-and-dynamic/json_decode_error_text_test.nomi
 E 0
 N 11
-H a5607a3de28f07bbb76a3fb9b51c1db72ccd9b13817f4e945a2ab624a00919c1
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / an unexpected character is named, and located at itself
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a bad string escape reports the escaped character
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / the position tracks lines, not just columns
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a truncated object reports where the input ran out
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a truncated array reports where the input ran out
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / an unterminated string reports where the input ran out
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / empty input is distinguished from a truncated value
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / blank input is empty input
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / trailing content is reported with its column
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a leading zero is rejected as trailing content
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a well-formed but unrepresentable number reports its lexeme
+H 2921cdcc8b0d065940de07352b55dd5a4d4f0f4c443d64816c05cda045082f8e
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / an unexpected character is named, and located at itself
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a bad string escape reports the escaped character
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / the position tracks lines, not just columns
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a truncated object reports where the input ran out
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a truncated array reports where the input ran out
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / an unterminated string reports where the input ran out
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / empty input is distinguished from a truncated value
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / blank input is empty input
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / trailing content is reported with its column
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a leading zero is rejected as trailing content
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a well-formed but unrepresentable number reports its lexeme
 T test result: ok. 11 passed, 0 failed
 T
-C 18-ffi-and-dynamic/json_derive_defaults_test.nomi
+C 18-json-and-dynamic/json_derive_defaults_test.nomi
 E 0
 N 4
-H c8537c4151c83aebbae38eb2caac3be3bc8cc58abbe14783ceb178b9c263ab30
-T ok <root>/tests/18-ffi-and-dynamic/json_derive_defaults_test.nomi :: a derived FromJson fills a missing field from its default
-T ok <root>/tests/18-ffi-and-dynamic/json_derive_defaults_test.nomi :: a derived FromJson decodes a present field over its default
-T ok <root>/tests/18-ffi-and-dynamic/json_derive_defaults_test.nomi :: a struct with defaulted fields round-trips through ToJson and FromJson
-T ok <root>/tests/18-ffi-and-dynamic/json_derive_defaults_test.nomi :: a derived FromJson fills a record variant's missing field from its default
+H 8140bdae630a9c640de7e0d4093d143447e1f483a1c8c4af0bbdceae205f27e7
+T ok <root>/tests/18-json-and-dynamic/json_derive_defaults_test.nomi :: a derived FromJson fills a missing field from its default
+T ok <root>/tests/18-json-and-dynamic/json_derive_defaults_test.nomi :: a derived FromJson decodes a present field over its default
+T ok <root>/tests/18-json-and-dynamic/json_derive_defaults_test.nomi :: a struct with defaulted fields round-trips through ToJson and FromJson
+T ok <root>/tests/18-json-and-dynamic/json_derive_defaults_test.nomi :: a derived FromJson fills a record variant's missing field from its default
 T test result: ok. 4 passed, 0 failed
 T
-C 18-ffi-and-dynamic/json_derive_test.nomi
+C 18-json-and-dynamic/json_derive_test.nomi
 E 0
 N 4
-H 528155bd3a3a1e6e448dbca0a460248fbc4aef93fa00ed96c6711fd644373850
-T ok <root>/tests/18-ffi-and-dynamic/json_derive_test.nomi :: JSON interface decodes primitive values through explicit targets
-T ok <root>/tests/18-ffi-and-dynamic/json_derive_test.nomi :: JSON derives encode and decode structs with options
-T ok <root>/tests/18-ffi-and-dynamic/json_derive_test.nomi :: JSON derive reports missing required fields
-T ok <root>/tests/18-ffi-and-dynamic/json_derive_test.nomi :: JSON derives round-trip nested structs through interface functions
+H c4ce535fd116a77a409703e961b7c688080dc8f60d02c3663690ed4972c175d2
+T ok <root>/tests/18-json-and-dynamic/json_derive_test.nomi :: JSON interface decodes primitive values through explicit targets
+T ok <root>/tests/18-json-and-dynamic/json_derive_test.nomi :: JSON derives encode and decode structs with options
+T ok <root>/tests/18-json-and-dynamic/json_derive_test.nomi :: JSON derive reports missing required fields
+T ok <root>/tests/18-json-and-dynamic/json_derive_test.nomi :: JSON derives round-trip nested structs through interface functions
 T test result: ok. 4 passed, 0 failed
 T
-C 18-ffi-and-dynamic/json_enum_derive_test.nomi
+C 18-json-and-dynamic/json_enum_derive_test.nomi
 E 0
 N 4
-H 920509157017968def9074f44d397511f5f5264cd6751e5e02dfbefad67625e6
-T ok <root>/tests/18-ffi-and-dynamic/json_enum_derive_test.nomi :: a derived enum's FromJson reads what its ToJson writes
-T ok <root>/tests/18-ffi-and-dynamic/json_enum_derive_test.nomi :: a derived enum's FromJson names what it could not read
-T ok <root>/tests/18-ffi-and-dynamic/json_enum_derive_test.nomi :: vectors and sets cross as JSON arrays
-T ok <root>/tests/18-ffi-and-dynamic/json_enum_derive_test.nomi :: a whole JSON number reads as a Float
+H 9e0cb879d89bc0c9826bb3f90c09f51d7395a9321802cbc90a50a8a80175f412
+T ok <root>/tests/18-json-and-dynamic/json_enum_derive_test.nomi :: a derived enum's FromJson reads what its ToJson writes
+T ok <root>/tests/18-json-and-dynamic/json_enum_derive_test.nomi :: a derived enum's FromJson names what it could not read
+T ok <root>/tests/18-json-and-dynamic/json_enum_derive_test.nomi :: vectors and sets cross as JSON arrays
+T ok <root>/tests/18-json-and-dynamic/json_enum_derive_test.nomi :: a whole JSON number reads as a Float
 T test result: ok. 4 passed, 0 failed
 T
-C 18-ffi-and-dynamic/json_test.nomi
+C 18-json-and-dynamic/json_test.nomi
 E 0
 N 4
-H 1fa66aa7540a9390f3e88137e701341729fb101764d697d832b0907e9f51a65e
-T ok <root>/tests/18-ffi-and-dynamic/json_test.nomi :: Json decode supports nested pattern matching and encode round trip
-T ok <root>/tests/18-ffi-and-dynamic/json_test.nomi :: Json values can be constructed and encoded by hand
-T ok <root>/tests/18-ffi-and-dynamic/json_test.nomi :: Json to_dynamic interops with Dynamic extractors
-T ok <root>/tests/18-ffi-and-dynamic/json_test.nomi :: Dynamic values compare and hash by their contents
+H 605d574c117f3b74135f4ef236a89cc3cc8a1bda6d3cc9cd300603cce2df686e
+T ok <root>/tests/18-json-and-dynamic/json_test.nomi :: Json decode supports nested pattern matching and encode round trip
+T ok <root>/tests/18-json-and-dynamic/json_test.nomi :: Json values can be constructed and encoded by hand
+T ok <root>/tests/18-json-and-dynamic/json_test.nomi :: Json to_dynamic interops with Dynamic extractors
+T ok <root>/tests/18-json-and-dynamic/json_test.nomi :: Dynamic values compare and hash by their contents
 T test result: ok. 4 passed, 0 failed
 T
 C 19-locales/app_locale/app_locale_test.nomi
