@@ -26,12 +26,10 @@ package vm
 //
 // # THE DEBUG RENDERING IS rt's
 //
-// `rt.DebugText` renders scalars, collections, tuples, anonymous records,
-// distincts, Bool and the prelude's carrying enums structurally, and refuses
-// by name what only a dispatched impl can render (a named struct, a user
-// enum). Before it does either, it asks this machine's hook, which calls the
-// Debug impl the `ir.Render` names for a nominal value's type
-// (`debugImplHook`). A String is rt.StringLiteral, the literal
+// `rt.DebugText` renders a value as the literal that builds it: scalars,
+// collections, tuples, records, structs, enums and distincts. Before it
+// does, it asks this machine's hook, which calls the Debug impl the
+// `ir.Render` names for a nominal value's type (`debugImplHook`). A String is rt.StringLiteral, the literal
 // `String.to_literal` writes, which the Row discipline (`rt.RowText`) writes
 // too; internal/ir/render.go records where Row and Debug disagree, and
 // rt/render_test.go pins each.
