@@ -7,6 +7,7 @@ import (
 
 	"github.com/nomi-language/nomi/rt"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/std"
 )
@@ -282,22 +283,21 @@ func TestOpaqueStdlibIndexResolvesTheOpaqueSurface(t *testing.T) {
 			t.Errorf("%s: refused as %q", name, f.why)
 		}
 	}
-	// The file-qualified half.
-	if f := idx.byFile["timer.sleep"]; f == nil || !f.lowerable() {
+	// The file-qualified half: a call's record names it by its identity.
+	if f := idx.byID[analysis.StdFunc{Module: "std/timer", Name: "sleep"}]; f == nil || !f.lowerable() {
 		t.Errorf("timer.sleep is not resolvable as a file-qualified call: %v", f)
 	}
-	// A module-private helper IS reachable through the file API object, and that
-	// is the point rather than a leak. `byFile` keys carry the module, so
-	// `strings.string_compare` is a spelling only std/strings itself can write —
-	// the front end rejects it everywhere else before this index is consulted —
-	// and a module naming its own private free functions is exactly what the
-	// implicit file alias is for.
+	// A module-private helper IS reachable by its identity, and that is the
+	// point rather than a leak: the front end rejects a call of it from
+	// anywhere but its own module before this index is consulted, and a module
+	// naming its own private free functions is exactly what the implicit file
+	// alias is for.
 	//
-	// A `pub` gate here would make every module-private `go`-bound extern
-	// unreachable however carefully it is bound: std/random's `between_state`,
+	// A `pub` gate here would make every module-private extern unreachable
+	// however carefully it is bound: std/random's `between_state`,
 	// `unit_float_state` and `os_state` and most of std/calendar's boundary are
 	// of that shape.
-	if f := idx.byFile["strings.string_compare"]; f == nil {
+	if f := idx.byID[analysis.StdFunc{Module: "std/strings", Name: "string_compare"}]; f == nil {
 		t.Errorf("the private `fn string_compare` is not reachable as " +
 			"strings.string_compare, so a std module cannot call its own private " +
 			"free functions through the implicit file alias")

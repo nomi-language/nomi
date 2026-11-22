@@ -17,7 +17,7 @@ import (
 const (
 	// maxNamedLookups is how many functions of this package find a
 	// declaration from a name: those named `...Named` that take a string.
-	maxNamedLookups = 6
+	maxNamedLookups = 5
 	// maxNameTableReads is how many places read a name-keyed declaration
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
 	// `onces[name]`.
@@ -25,7 +25,7 @@ const (
 	// maxLookupTableReads is how many places read one of lookupTables by a
 	// name: the generic templates, owner blocks, prelude anchors and block
 	// imports, and the maps of a body's type scope.
-	maxLookupTableReads = 16
+	maxLookupTableReads = 9
 	// maxUncheckedSynthesizedBodies is how many sites lower code the
 	// checker never checked (calls of markUnchecked): madeIdent, which
 	// every identifier the builder writes goes through.
@@ -36,7 +36,7 @@ const (
 	// maxStdIndexReads is how many places read the std index by a spelling
 	// (stdIndexTables) rather than by the identity a record carries
 	// (`byID`, `byIface`).
-	maxStdIndexReads = 16
+	maxStdIndexReads = 12
 	// maxIfaceNameLookupCalls is how many calls find an interface's def
 	// from a name (ifaceNameLookups) rather than from the checker's record
 	// of an impl block's interface (implBlockRecord) or of a type

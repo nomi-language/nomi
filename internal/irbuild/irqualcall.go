@@ -692,7 +692,7 @@ func (bl *irScalarBuilder) typeQualRoutes(t *ast.Call, method string) (ir.Temp, 
 		}
 		prevCall, prevArgs := bl.stdInstPreCall, bl.stdInstPreArgs
 		bl.stdInstPreCall, bl.stdInstPreArgs = t, args
-		v, rk, mobile, ok, handled := bl.stdInstCallAt(t, bl.g.stdGenericTemplate(routeKey.Owner.Name, method), self, selfType)
+		v, rk, mobile, ok, handled := bl.stdInstCallAt(t, bl.g.stdInsts.stdTemplateOf(bl.g.calleeAt(t).Std), self, selfType)
 		bl.stdInstPreCall, bl.stdInstPreArgs = prevCall, prevArgs
 		if handled {
 			return v, rk, mobile, ok

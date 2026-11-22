@@ -335,7 +335,7 @@ func (g *gen) operShapeRefusal(d *implDef) (string, string) {
 	label := d.oper.nomi + " for " + d.recv.nomi()
 	if d.oper.maybeSelf {
 		// `Maybe<self>`: the receiver resolved after admitOperImpl ran.
-		a, anchored := g.preludeNamed("Maybe")
+		a, anchored := preludeSpecAnchor(preludeSpecNamed("Maybe"))
 		if !anchored {
 			return "operator impl shape", label + " needs the prelude Maybe"
 		}

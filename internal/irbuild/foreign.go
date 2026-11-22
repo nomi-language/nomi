@@ -684,17 +684,13 @@ func (g *gen) importKind(k kind) (kind, bool) {
 // preludeInstance every other site goes through. See prelude.go.
 func (g *gen) importNamed(src *typeDef) (kind, bool) {
 	if src.preludeOf != nil {
-		g.loadPreludes()
-		a := g.preludeByName[src.preludeOf.spec.nomi]
-		if a == nil {
-			// The OWNER established the identity — this def carries the spec
-			// it was built from — so what is missing is only the shape
-			// validation an anchor also carries, and std's own declaration
-			// supplies that without a scope. See preludeorigin.go.
-			var anchored bool
-			if a, anchored = preludeSpecAnchor(src.preludeOf.spec); !anchored {
-				panic("irbuild: importNamed: std's own declaration does not anchor the prelude enum " + src.nomi)
-			}
+		// The OWNER established the identity — this def carries the spec it
+		// was built from — so what is left is the shape validation an anchor
+		// carries, which std's own declaration supplies without a scope. See
+		// preludeorigin.go.
+		a, anchored := preludeSpecAnchor(src.preludeOf.spec)
+		if !anchored {
+			panic("irbuild: importNamed: std's own declaration does not anchor the prelude enum " + src.nomi)
 		}
 		args := make([]kind, 0, len(src.preludeArgs))
 		for _, arg := range src.preludeArgs {

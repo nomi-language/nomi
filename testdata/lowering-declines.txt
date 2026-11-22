@@ -401,7 +401,6 @@ a	-	irScalarBuilder.preludePredicateCall | false | !args.ok ¦¦ len(args.kinds)
 b	-	irScalarBuilder.preludePredicateCall | false | k.tag != tagNamed ¦¦ k.def == nil ¦¦ k.def.preludeOf == nil ¦¦ k.def.preludeOf.spec != spe…#1	irpreludepred.go:32	-	the checker types the operand as std Maybe/Result
 b	-	irScalarBuilder.preludePredicateCall | false | v == nil#1	irpreludepred.go:36	-	Some/None/Ok/Err always exist
 a	-	irScalarBuilder.preludeBareValue | false | want.tag != tagNamed ¦¦ !irRetainedEnumKind(want.def) ¦¦ want.def.preludeOf == nil#1	irpreludevalues.go:117	expect,irbuild,projectgen,vmhost,grid	
-b	-	irScalarBuilder.preludeBareValue | false | !anchored ¦¦ a.spec != want.def.preludeOf.spec#1	irpreludevalues.go:125	-	probe: most callers fall back (irfuncbody.go:334, irlist.go:569, irqualcall.go:113/117); `.None` in annotation, ==, list, tuple and lambda positions all lower
 b	-	irScalarBuilder.preludeBareValue | false | !found ¦¦ vs.carries()#1	irpreludevalues.go:129	-	same as :123; None carries nothing
 a	-	irScalarBuilder.preludeBareValue | false | !ok#1	irpreludevalues.go:134	expect,irbuild,projectgen,vmhost,grid	
 b	-	irScalarBuilder.preludeBareValue | false | !ok ¦¦ resolved.carries() ¦¦ a.spec != want.def.preludeOf.spec#1	irpreludevalues.go:138	-	same as :123

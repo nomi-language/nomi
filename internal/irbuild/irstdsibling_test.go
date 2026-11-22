@@ -48,7 +48,7 @@ func lowerStdSource(t *testing.T, src string) *ir.Module {
 	}
 	nodes, fa := proj.Nodes, proj.FA
 	empty := &stdlibIndex{
-		byType: map[string][]*stdFunc{}, byFile: map[string]*stdFunc{},
+		byType:    map[string][]*stdFunc{},
 		byIface:   map[analysis.StdFunc]map[kind][]*stdFunc{},
 		modulePkg: map[string]string{},
 		byKey:     map[string]*stdFunc{},

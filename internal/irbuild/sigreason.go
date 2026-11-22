@@ -635,14 +635,3 @@ func qualifyOrigin(origin, name string) string {
 	}
 	return origin + "." + name
 }
-
-// --- the inferred channel ---------------------------------------------------
-
-// preludeNamed is the prelude anchor for a name, after the table is loaded.
-// Every builder arm reads the table through it, so a gen built without
-// newGen or newStdGen (a unit test's) cannot read it unloaded either.
-func (g *gen) preludeNamed(name string) (*preludeAnchor, bool) {
-	g.loadPreludes()
-	a, ok := g.preludeByName[name]
-	return a, ok
-}

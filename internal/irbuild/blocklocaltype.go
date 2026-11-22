@@ -48,11 +48,11 @@ type blockTypeDecls struct {
 	// and an order that came from a map would make the output a function of
 	// the hash seed.
 	defOrder []*typeDef
-	// templates are the generic struct and enum declarations' templates, by
-	// declaration. Each also has a def in defOrder, as a module-level
+	// templateByDecl is the generic struct and enum declarations' templates,
+	// by declaration. Each also has a def in defOrder, as a module-level
 	// generic has one in gen.types, so a bare mention reports `generic
 	// type`.
-	templates map[ast.Node]*genericTemplate
+	templateByDecl map[ast.Node]*genericTemplate
 	// imports are the `import` statements at the top of the block.
 	imports []*ast.ImportStmt
 	// outer is the nearest enclosing block's declarations, or nil. A
@@ -149,7 +149,7 @@ func (g *gen) declareBlockTypes(b *ast.Block, order *[]*typeDef) {
 			// block-local type.
 			tpl := g.newGenericTemplate(stmt, name, tps, g.blockLocalDebug(stmt))
 			tpl.scope = scope
-			scope.templates[stmt] = tpl
+			scope.templateByDecl[stmt] = tpl
 		}
 	}
 	if scope == nil {
@@ -160,7 +160,7 @@ func (g *gen) declareBlockTypes(b *ast.Block, order *[]*typeDef) {
 }
 
 func newBlockTypeDecls() *blockTypeDecls {
-	return &blockTypeDecls{templates: map[ast.Node]*genericTemplate{}}
+	return &blockTypeDecls{templateByDecl: map[ast.Node]*genericTemplate{}}
 }
 
 // declareCaseBlockTypes declares and resolves the types written inside test
@@ -414,7 +414,7 @@ func (g *gen) indexBlockLocals() {
 			case *analysis.EnumType:
 				params = t.TypeParamDefs
 			}
-			if tpl := scope.templates[d.decl]; tpl != nil && len(params) != 0 {
+			if tpl := scope.templateByDecl[d.decl]; tpl != nil && len(params) != 0 {
 				g.blockLocalTemplates[params[0]] = tpl
 			}
 		}

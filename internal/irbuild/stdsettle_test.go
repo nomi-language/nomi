@@ -98,7 +98,6 @@ func stdSettleLowerUnlowered(t *testing.T, src string, unmark bool) (map[string]
 	}
 	empty := &stdlibIndex{
 		byType:    map[string][]*stdFunc{},
-		byFile:    map[string]*stdFunc{},
 		byIface:   map[analysis.StdFunc]map[kind][]*stdFunc{},
 		modulePkg: map[string]string{},
 		byKey:     map[string]*stdFunc{},
