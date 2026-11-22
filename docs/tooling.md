@@ -935,7 +935,7 @@ rate, err := p.Call(ctx, "discount", vmhost.Fields{"items": 12, "loyal": true})
 
 The load refuses a program that has more effects from anything the Go program can run: `main`, the boot, every function the entry file declares (`Call` may call any of them) and the test cases. The error is a `*vmhost.EffectError`, whose text is the diagnostics above, in the words `the host allows no effects`, and whose `Calls` hold each call's name, site and chain. `Run`, `Test` and `Call` hold the program again, and the project's own `nomi.toml` tables apply too. The list does not confine what it cannot see: the files `vmhost.WithFileSystem` gives the program, the Go program's own host functions once allowed, a nested program `std::compiler` runs once that is allowed, and time and memory, which `vmhost.WithStop` and the contexts passed to `Run` and `Call` bound.
 
-A Go program that runs `.nomic` files with the `vmrunner` package, which links no compiler, holds each to a list with `vmrunner.WithEffects`, and a JavaScript or other WASI host passes the lists to the reactor in `nomi_load_with`'s `"std"` and `"host"` ([Calling exported functions](#calling-exported-functions)). Both hold the program from `main`, the boot and every exported function, with the names and the walk above, and refuse it at the load in the same words, at the file and line the program was built from. A std name that is no std module is an error that names the nearest, as in `nomi.toml`. `vmrunner.WithStop` and the context passed to `Instance.Call` and `Instance.Main` bound the time a load and a call run, and the reactor's `"timeout_ms"` does the same.
+A Go program that runs `.nomic` files with the `vmrunner` package, which links no compiler, holds each to a list with `vmrunner.WithEffects`, and a JavaScript or other WASI host passes the lists to the reactor in `nomi_load_with`'s `"std"` and `"host"` ([Calling exported functions](#calling-exported-functions)), where a `host fn` the host answers through `nomi.host_call` is `host:<key>` too. Both hold the program from `main`, the boot and every exported function, with the names and the walk above, and refuse it at the load in the same words, at the file and line the program was built from. A std name that is no std module is an error that names the nearest, as in `nomi.toml`. `vmrunner.WithStop` and the context passed to `Instance.Call` and `Instance.Main` bound the time a load and a call run, and the reactor's `"timeout_ms"` does the same.
 
 ### Project mode
 
@@ -2112,6 +2112,12 @@ system, or any runner that only calls its exports, runs it.
   | `nomi_load` | `(ptr, len: i32) -> i64` | boots the compiled program (`.nomic`) at `ptr` in a reactor that has none, or with `len` 0 the program built into the module; returns its result as `nomi_call` does |
   | `nomi_load_with` | `(ptr, len, opts_ptr, opts_len: i32) -> i64` | `nomi_load` with options, a JSON object ([below](#calling-exported-functions)) |
 
+  Besides WASI's, it imports one function, which the runner must supply
+  whatever the program declares: `nomi.host_call(key_ptr, key_len, args_ptr,
+  args_len: i32) -> i64`, through which it answers the program's `host fn`s
+  ([below](#calling-exported-functions)). A runner with none to answer
+  passes `{ nomi: { host_call: () => 0n } }` beside the WASI imports.
+
 The result is UTF-8 JSON: `{"ok": value}` on success, with `null` for a
 `Unit` result, and `{"error": "diagnostic"}` on a trap, a `FromJson` failure
 or an argument list that is not a JSON array of the right length. The module
@@ -2120,7 +2126,8 @@ result naming the exported functions. `nomi_call` copies the name and the
 arguments before it runs anything, so the runner may free them as soon as it
 returns; a result stays where it is until `nomi_free` releases it.
 
-A runner in JavaScript, after instantiating the module with its WASI imports:
+A runner in JavaScript, after instantiating the module with its WASI
+imports and `nomi.host_call`:
 
 ```js
 wasi.initialize(instance);
@@ -2207,7 +2214,7 @@ that loads scripts it did not write passes options to `nomi_load_with` and
 `{"std": ["std::io"], "timeout_ms": 500}`. An empty buffer, or `{}`, is no
 options, so `nomi_load_with` with none is `nomi_load`. A key the export does
 not take is an error result naming it: `` nomi_load_with has no option
-"allow"; its options are "std", "host" and "timeout_ms" ``.
+"allow"; its options are "std", "host", "host_calls" and "timeout_ms" ``.
 
 - `"std"` (`nomi_load_with`): the effects the program may have, named
   as an [effects list](#effects-lists)'s `std` names them (`std::io`, `std::fs`, `std::startup`). An empty array allows
@@ -2233,7 +2240,12 @@ not take is an error result naming it: `` nomi_load_with has no option
   without `host:` (`["lookup"]`). A refusal names such a call
   `host:lookup`. With `"std"` given and `"host"`
   not, no host function is allowed; `"host"` alone holds only host
-  functions. A key no linked table answers is an error.
+  functions. A key that neither a linked table nor `"host_calls"` answers is
+  an error.
+- `"host_calls"` (`nomi_load_with`): the keys of the program's own `host
+  fn`s the runner answers through `nomi.host_call` ([below](#calling-exported-functions)).
+  Listing a key does not allow it: with `"std"` or `"host"` given, `"host"`
+  must name it too.
 - `"timeout_ms"` (both): a whole number of milliseconds above 0. On
   `nomi_load_with` it bounds the boot, and it is the bound of every later
   `nomi_call`, `nomi_call_with` and `nomi_main`. On `nomi_call_with` it
@@ -2255,13 +2267,84 @@ though the module has one thread. Options for a program built into the
 module apply only when the call that boots it is an empty `nomi_load_with`;
 after an earlier call has booted it, they are an error result.
 
+**Host functions: a program that calls its runner.** A program's own `host
+fn`s are answered by the runner that loads the reactor, through the
+reactor's import `nomi.host_call(key_ptr, key_len, args_ptr, args_len: i32)
+-> i64`, for the keys `nomi_load_with`'s `"host_calls"` lists. A key is the
+one a Go host table registers (spec §19 *`host` declarations and
+embedders*): `greet` in the entry file, `helpers/util.greet` for
+`helpers/util.nomi`, a dependency's file under the dependency's name. The
+reactor passes the UTF-8 key and the arguments as a JSON array, each
+encoded by its type's `ToJson`, as an exported function's result is. The
+runner writes its answer into a buffer it reserves with `nomi_alloc` from
+inside the import, and returns where it is as `nomi_call` does; the
+reactor reads the answer and releases the buffer. The answer is `{"ok":
+value}`, decoded by the result type's `FromJson` (`null` for a `Unit`
+result), or `{"error": "message"}`, which fails the Nomi call as a trap
+with that message, at the call's line (`line 36: the host refused boom`).
+That call returns its error result, and the program takes more calls. An
+answer that is neither, or a value the result type does not accept, fails
+the call the same way, saying so. Each crossing is the effect
+`host:<key>`, held by `"host"` as a linked table's function is.
+
+A runner in JavaScript answers them from a table of functions:
+
+```js
+const hosts = { greet: (name) => `hello, ${name}` };
+let x; // the instance's exports, once it is instantiated
+const read = (ptr, len) => new TextDecoder().decode(new Uint8Array(x.memory.buffer, ptr >>> 0, len));
+const nomi = {
+  host_call(keyPtr, keyLen, argsPtr, argsLen) {
+    let answer;
+    try {
+      const args = JSON.parse(read(argsPtr, argsLen));
+      answer = { ok: hosts[read(keyPtr, keyLen)](...args) ?? null };
+    } catch (e) {
+      answer = { error: e.message };
+    }
+    const bytes = new TextEncoder().encode(JSON.stringify(answer));
+    const ptr = x.nomi_alloc(bytes.length) >>> 0;
+    new Uint8Array(x.memory.buffer, ptr, bytes.length).set(bytes);
+    return BigInt(ptr) << 32n | BigInt(bytes.length);
+  },
+};
+const instance = await WebAssembly.instantiate(module, { ...wasi.getImportObject(), nomi });
+x = instance.exports;
+```
+
+and then loads the program with `{"host_calls": ["greet"]}` as
+`nomi_load_with`'s options. The load fails, before anything runs:
+
+- for a `host fn` that no linked table answers and `"host_calls"` does not
+  list, naming its key: `` no host table of this runner answers greet, a
+  `host fn` the program declares; list its key in nomi_load_with's
+  "host_calls" ``;
+- for a listed one whose signature has no JSON form: a parameter whose
+  type has no `ToJson`, such as a function value (a host here cannot call
+  back into Nomi), an opaque `host type` or a stream, or a result whose type
+  has no `FromJson`, such as a `Result`: `` nomi_load_with's "host_calls"
+  lists "apply", and parameter `f` of host function `apply` cannot cross as
+  JSON: `(Int) -> Int` does not implement `ToJson` ``. Such a function is
+  answered only by a Go program that embeds Nomi.
+
+The reactor has one thread, so the runner's function runs synchronously
+inside the Nomi call, and nothing can stop it partway: a `"timeout_ms"`
+bounds the Nomi code around it, not the host function. A key the program
+declares no `host fn` for is not an error, so one runner can list every
+function it has for every script it loads. `nomi build --no-vm` and `nomi
+build --target wasip1/wasm` of a program with an `export fn` build a
+program whose `host fn`s no Go binding answers, for its runner to answer;
+`nomi check`, `nomi run` and `nomi test` refuse such a program, since they
+have no host to answer them.
+
 `nomi build-vm --reactor` also writes `nomi-wasi.js` beside the reactor,
 with its TypeScript declarations in `nomi-wasi.d.ts`, and `nomi build
 --target wasip1/wasm` writes both beside a reactor it embeds a program in: the toolchain's
 JavaScript host for this ABI, an ES module that runs in browsers and in Node
 with no WASI library, as Go's `wasm_exec.js` is the host for `js/wasm`. It
 implements the WASI preview1 imports the reactor needs (no preopened
-directories; an import it does not know returns `ENOSYS`), and over the ABI
+directories; an import it does not know returns `ENOSYS`) and
+`nomi.host_call`, and over the ABI
 above it offers `loadRuntime(reactor)`, which compiles the module once;
 `runtime.load(nomic)`, which instantiates it, calls `nomi_load`, and resolves
 to a program whose `exports` are the load's signatures and whose
@@ -2270,7 +2353,12 @@ resolves with `ok` or rejects with an `Error` carrying `error`; and
 `runtime.run(nomic, {stdin:, args:, env:})`, which loads into a fresh instance,
 calls `nomi_main`, and resolves with its exit status and output. Both take
 `std`, `host` and `timeoutMs`, which they pass to `nomi_load_with` as
-`"std"`, `"host"` and `"timeout_ms"`: `runtime.load(nomic, {std: [], timeoutMs: 500})`. Without
+`"std"`, `"host"` and `"timeout_ms"`: `runtime.load(nomic, {std: [], timeoutMs: 500})`.
+They also take `hosts`, an object from each `host fn`'s key to a function
+that takes its arguments and returns its result as JSON values, whose keys
+they pass as `"host_calls"` and which their `nomi.host_call` calls, a
+thrown Error failing the Nomi call with its message:
+`runtime.load(nomic, {hosts: {greet: (name) => "hi, " + name}})`. Without
 `nomic`, `load()` and `run()` call `nomi_load` with length 0, so they use
 the program built into the module, and reject with that error result on a
 reactor that has none; a `.nomic` handed to a reactor with a program built

@@ -18635,7 +18635,8 @@ func (c *checker) checkLambda(n *ast.Lambda, undeterminedErr bool) Type {
 // the body as a value of a type its parameter does not have.
 // checkExternFunc checks a `host fn`, which has no body:
 // each parameter's default is checked against the parameter's type, as a
-// `fn`'s is.
+// `fn`'s is, and a project's records whether its signature crosses as JSON
+// (recordHostJSONForm).
 func (c *checker) checkExternFunc(n *ast.ExternFunc) {
 	sym := c.fa.Definitions[Pos{Line: n.Line, Col: n.Col}]
 	if sym == nil {
@@ -18657,6 +18658,7 @@ func (c *checker) checkExternFunc(n *ast.ExternFunc) {
 			attachParamType(c.fa, p.Name, p.Line, p.Col, t)
 		})
 	}
+	c.recordHostJSONForm(n, ft)
 }
 
 // checkParamDefaults checks the defaults of a function's parameters, whose

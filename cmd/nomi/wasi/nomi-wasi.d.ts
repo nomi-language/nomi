@@ -30,6 +30,14 @@ export interface Options {
    */
   host?: string[];
   /**
+   * The program's own `host fn`s this host answers, by key (`greet`, or
+   * `helpers/util.greet` for one in another file): each function takes the
+   * arguments and returns the result as JSON values, and a thrown Error
+   * fails the call with its message. A `host fn` this does not answer fails
+   * the load. `host` still holds the keys.
+   */
+  hosts?: Record<string, (...args: any[]) => unknown>;
+  /**
    * Milliseconds the boot, and each later call and run of main, may run
    * before it is stopped. A stopped call rejects, and the program stays
    * loaded.

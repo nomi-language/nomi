@@ -62,6 +62,21 @@ type config struct {
 	// held says the host holds the program to allowed (WithEffects).
 	held    bool
 	allowed []string
+	// loaderHosts admits the program's own `host fn`s no table answers
+	// (WithLoaderHosts).
+	loaderHosts bool
+}
+
+// WithLoaderHosts admits a program whose own `host fn`s no table passed
+// with WithHosts answers, for a build whose image the host that loads it
+// answers them for in JSON (a WASI reactor's nomi.host_call;
+// vmrunner.WithHostCalls): `nomi build --no-vm`, and `nomi build --target
+// wasip1/wasm` of a program with an `export fn`. The image records each
+// one's key and conversions (BuildExportsImage), and the runner that
+// loads it refuses it then when its host does not answer one. Running or
+// calling such a function here fails as a missing binding does.
+func WithLoaderHosts() Option {
+	return func(c *config) { c.loaderHosts = true }
 }
 
 func newConfig(opts []Option) config {
@@ -236,7 +251,7 @@ func (c *config) frontendConfig() (frontend.Config, error) {
 		VirtualManifest: c.manifest,
 		ProjectRoot:     c.projectRoot,
 		Provided: func(key string) bool {
-			return keys[key] || (c.session != nil && sessionKey(key))
+			return keys[key] || (c.session != nil && sessionKey(key)) || c.loaderHosts
 		},
 		HostTypesAreHandles: true,
 		UnmetHint:           "answer them from a host table passed with vmhost.WithHosts.",

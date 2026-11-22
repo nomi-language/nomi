@@ -169,7 +169,7 @@ func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLo
 	if stdBlock != nil {
 		stdBlocks = new([][]string)
 	}
-	walk := func(nodes []ast.Node) [][]string {
+	walk := func(nodes []ast.Node, std bool) [][]string {
 		if stdBlocks == nil {
 			return importsOf(nodes)
 		}
@@ -180,17 +180,21 @@ func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLo
 		}
 		*stdBlocks = (*stdBlocks)[:0]
 		for _, n := range nodes {
-			if fd, ok := n.(*ast.FuncDef); ok && fd.Export {
+			fd, exported := n.(*ast.FuncDef)
+			_, hostFn := n.(*ast.ExternFunc)
+			if exported && fd.Export || hostFn && !std {
 				// An exported function's arguments and result cross as
 				// JSON, through std/json's FromJson and ToJson, which the
-				// file need not import.
+				// file need not import, and so may a program's own `host
+				// fn`'s, to a host that answers it in JSON (a WASI
+				// reactor's), which the checker records (HostJSONForms).
 				stdBlock(stdJSONKey)
 				break
 			}
 		}
 		return paths
 	}
-	for _, mp := range walk(entryNodes) {
+	for _, mp := range walk(entryNodes, false) {
 		if wi, ok := classify("", mp); ok {
 			queue = append(queue, wi)
 		}
@@ -232,7 +236,7 @@ func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLo
 			}
 			p.Files[wi.key] = nodes
 			p.FilePaths[wi.key] = importDest{module: wi.module, root: wi.root, rest: wi.modPath}.file()
-			imports = walk(nodes)
+			imports = walk(nodes, IsStdlibKey(wi.key))
 			if p.imports == nil {
 				p.imports = map[string][][]string{}
 			}
