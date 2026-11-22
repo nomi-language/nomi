@@ -852,23 +852,14 @@ func (bl *irScalarBuilder) partialCalleeRecorded(t *ast.Call, kinds []kind) ([]a
 // ascending order, so each default runs once. ok is false when the callee
 // is no std function with such accessors.
 func (bl *irScalarBuilder) partialStdDefault(t *ast.Call, kinds []kind, slot int, filled []bool, openName []string, openKey []analysis.Pos) (func(*irScalarBuilder) (ir.Temp, bool), bool) {
-	fa, qualified := t.Func.(*ast.FieldAccess)
+	_, qualified := t.Func.(*ast.FieldAccess)
 	if !qualified || bl.g.std == nil {
 		return nil, false
 	}
-	owner, module, ok := bl.stdShortOwner(fa)
-	if !ok {
+	f := bl.stdShortCallee(t)
+	if f == nil || !f.lowerable() {
 		return nil, false
 	}
-	if module == "" && bl.g.ownOwner(t) {
-		// A bare owner the program declares itself names the program's type.
-		return nil, false
-	}
-	fs := bl.g.stdShortCandidates(owner, fa.Field.Name, module)
-	if len(fs) != 1 || !fs[0].lowerable() {
-		return nil, false
-	}
-	f := fs[0]
 	canon := f
 	if f.canon != nil {
 		canon = f.canon
