@@ -1386,8 +1386,14 @@
 // (`std/json.Json.decode_as<2!std/int.NonNegativeInt>`; subtypeinst.go); every other
 // instance at a subtype is its base's. An impl function adds its block's
 // receiver and substitution, a default accessor its slot (after the type
-// arguments, for a generic std function's); an interface method a program
-// interns for a std interface (`stdIfaceMethodToken`) is the program's.
+// arguments, for a generic std function's); a std interface's dispatch
+// symbol (`stdIfaceMethodToken`) is named by the interface alone
+// (`std/hashable.Hashable.hash`), the same in every program and object. It
+// has no body, and the linker makes every object's one symbol. The dispatch
+// table is not in the symbol: each module records its entries
+// ([ir.Module.Implement]) and each machine indexes the entries of the
+// modules it links, so two programs in one process with different impls of
+// one std interface dispatch apart.
 //
 // The name depends on the declaration, not the lowering, so two lowerings
 // of one module name its declarations alike, which lets a program import

@@ -29,11 +29,15 @@ import (
 //     `Json` stays std's in a file that declares its own. A generic
 //     interface's def is its template, instantiated per type arguments by
 //     ifaceInstAt.
-//   - THE METHOD SYMBOLS ARE THE PROGRAM'S, not the gen's: no unit declares
-//     the interface, so every unit interns them in the first unit's table
+//   - THE METHOD SYMBOLS ARE STD'S, not the gen's: no unit declares the
+//     interface, so every unit interns them in the first unit's table
 //     (programSymbol), keyed by the declaration and, for an instance, its
 //     portable arguments. A value boxed in one file then dispatches to an
-//     impl recorded in another.
+//     impl recorded in another. A non-generic interface's symbol is named by
+//     the interface alone (`std/hashable.Hashable.hash`, link.go), so every
+//     program and object that names it links to one symbol; the entries a
+//     dispatch selects among are each module's (ir.Module.Implement), and
+//     each machine indexes its own.
 //   - A STD TYPE'S IMPL is no impl block of the program. A value of a std
 //     type enters as a program interface's would: a builtin scalar or a std
 //     struct or enum unboxed (stdProgHeld), a container or leaf boxed under
@@ -66,8 +70,8 @@ import (
 // by the caller (stdProgBinds), so the parameter, the body's dispatch and
 // the dispatch entries name one def and the program's symbols.
 
-// stdIfaceMethodToken is a std interface method's dispatch symbol in the
-// program table: the declaration and the method's name.
+// stdIfaceMethodToken is a std interface method's dispatch symbol: the
+// declaration and the method's name, linked by both (link.go).
 type stdIfaceMethodToken struct {
 	decl   *ast.InterfaceDef
 	method string

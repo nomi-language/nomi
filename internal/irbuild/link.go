@@ -165,9 +165,9 @@ func (g *gen) linkName(token any, name string) string {
 	case instMethodToken:
 		return within(g.declLink(t.tpl), "<"+t.args+">."+t.method)
 	case stdIfaceMethodToken:
-		// Interned in the program's first file for the whole program
-		// (programSymbol), so the name is the program's, not a module's.
-		return within(g.declLink(t.decl), "."+t.method+" in program")
+		// Named by the interface alone, as std declares it: one name in
+		// every program and every object, which the linker makes one symbol.
+		return within(g.declLink(t.decl), "."+t.method)
 	case irFieldDefaultFill:
 		if t.def == nil {
 			return ""
