@@ -68,7 +68,7 @@ var explanations = map[string]string{
 		"bound counts every implementation the program has. This function has no such body the compiler can read: the " +
 		"compiler builds it only at the types a call gives it (a function of two or more type parameters, or whose bound " +
 		"declares no function, or whose type parameter is inside a parameter's type), or its body does not lower that way " +
-		"(`T.from_json` takes no value of `T` to choose an implementation by). A bound-free function is answered by any call " +
+		"(a call of another generic function at the type parameter). A bound-free function is answered by any call " +
 		"that instantiates it, since nothing it does depends on its type. The help names the reason. A call that gives the " +
 		"function types is still checked at those types; what it does at other types is not known, so the list cannot hold " +
 		"it. Fix it by giving the function a parameter of interface type in place of the type parameter, by a call in the " +

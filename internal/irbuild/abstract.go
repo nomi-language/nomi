@@ -16,9 +16,10 @@ import (
 // seam) has a signature that holds the type parameter as an existential over
 // its bound, the kind an interface-typed parameter has, so the declaration's
 // own body lowers as a function of interface values: a call through the
-// bound (`Describe.describe(x)`, `T.describe(x)`) is a dispatch on the
-// bound's interface, and a rendering of a `T` value is the erased one. That
-// is its abstract body. The effect walk reads a dispatch as the union of the
+// bound with one receiver (`Describe.describe(x)`, `T.describe(x)`) is a
+// dispatch on the bound's interface, one with none (`T.from_sql(v)`) a call
+// through the bound (ir.NewBoundCall, boundcall.go), and a rendering of a
+// `T` value is the erased one. That is its abstract body. The effect walk reads a dispatch as the union of the
 // implementations the program retains (vm.EffectWalk.ActCalls,
 // ActCall.Some), so the abstract body's answer is an upper bound of every
 // instance's, whatever types its callers give it.

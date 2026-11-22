@@ -365,16 +365,20 @@ func (g *gen) calleeOf(t *ast.Call) analysis.Callee {
 // the generic body (analysis.CalleeInterface, For naming the parameter),
 // the record at the instance's type arguments, as the checker answers it
 // (analysis.FileAnalysis.CalleeAt) from the checker's types the frames
-// carry (genericSubstType). A parameter with no checker type, and a call
-// outside an instance, keeps its record. A std instance asks through the
+// carry (genericSubstType), and in an abstract body the record at its type
+// parameter's bound (recordTypes). A parameter with no checker type, and a
+// call outside both, keeps its record. A std instance asks through the
 // program file whose call made it (stdProgCaller), whose impls are the
 // ones its type arguments have.
 func (g *gen) calleeAt(t *ast.Call) analysis.Callee {
 	c := g.calleeOf(t)
-	if c.Kind != analysis.CalleeInterface || c.For == nil || !g.inInstance() {
+	if c.Kind != analysis.CalleeInterface || c.For == nil {
 		return c
 	}
-	return g.instanceFA().CalleeAt(c, g.genericSubstType_)
+	if by, at := g.recordTypes(); at {
+		return g.instanceFA().CalleeAt(c, by)
+	}
+	return c
 }
 
 // instanceFA is the file whose program's impls an instance's type
@@ -415,14 +419,34 @@ func (g *gen) genericSubstType_(p *analysis.TypeParam_) (analysis.Type, bool) {
 // instance being built: for an operator over a type parameter
 // (OperatorPerInstance), the record at the instance's type arguments as
 // the checker answers it (analysis.FileAnalysis.OperatorUseAt), the
-// record an operator written at those types has. resolved is false, and the record
-// t's own, outside an instance and where a parameter has no checker type.
+// record an operator written at those types has, and in an abstract body
+// the record at its type parameter's bound (recordTypes). resolved is
+// false, and the record t's own, outside both and where a parameter has
+// no checker type.
 func (g *gen) operatorUseAt(t ast.Node) (use *analysis.OperatorUse, resolved bool) {
 	use = g.operatorRecord(t)
-	if use == nil || use.Form != analysis.OperatorPerInstance || !g.inInstance() {
+	if use == nil || use.Form != analysis.OperatorPerInstance {
 		return use, false
 	}
-	return g.instanceFA().OperatorUseAt(g.srcFA(), t, g.genericSubstType_)
+	if by, at := g.recordTypes(); at {
+		return g.instanceFA().OperatorUseAt(g.srcFA(), t, by)
+	}
+	return use, false
+}
+
+// recordTypes is the checker's type each type parameter a per-instance
+// record names stands for in the body being built (calleeAt,
+// operatorUseAt): an instance's type argument (genericSubstType_), or in
+// an abstract body, the bound's interface its type parameter is held as
+// (abstractParamType). False outside both.
+func (g *gen) recordTypes() (func(*analysis.TypeParam_) (analysis.Type, bool), bool) {
+	switch {
+	case g.inInstance():
+		return g.genericSubstType_, true
+	case g.dc != nil && g.dc.abstract && g.dict != nil:
+		return g.abstractParamType, true
+	}
+	return nil, false
 }
 
 // verifyCalleeAt fails, under substVerify, when a route lowers t, a call
