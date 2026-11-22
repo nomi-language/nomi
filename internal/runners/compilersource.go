@@ -16,8 +16,6 @@ import (
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/module"
 	"golang.org/x/mod/semver"
-
-	"github.com/nomi-language/nomi/internal/gotoolchain"
 )
 
 // CompilerModulePath is the compiler's own module, which a runner is built
@@ -209,7 +207,7 @@ func checkoutSource(dir string) (CompilerSource, error) {
 // cache through the user's own GOPROXY, GOFLAGS and checksum database, and
 // answers where it landed with its hashes.
 func downloadCompilerModule(version string) (CompilerSource, error) {
-	goBin, err := gotoolchain.FindForBuild()
+	goBin, err := findGo()
 	if err != nil {
 		return CompilerSource{}, fmt.Errorf("%w", err)
 	}
@@ -276,8 +274,8 @@ func (e *noCompilerSourceError) Is(target error) bool { return target == ErrNoCo
 
 // CompilerSourceAdvice is the part of every "no compiler source" refusal that
 // says what to do.
-const CompilerSourceAdvice = "A release `nomi`, or one installed with " +
-	"`go install github.com/nomi-language/nomi/cmd/nomi@<version>`, fetches the compiler module " +
-	"through the Go toolchain and needs only Go installed. A development build links the checkout " +
-	"it was built from: keep that checkout in place, or set " + compilerSourceEnv + " to a checkout " +
-	"of the compiler. `nomi run`, `test` and `check` need neither."
+const CompilerSourceAdvice = "A release `nomi` needs no compiler module, since its release ships every " +
+	"nomi-vm. One installed with `go install github.com/nomi-language/nomi/cmd/nomi@<version>` fetches " +
+	"the compiler module through Go. A development build links the checkout it was built from: keep " +
+	"that checkout in place, or set " + compilerSourceEnv + " to a checkout of the compiler. " +
+	"`nomi run`, `test` and `check` need neither."

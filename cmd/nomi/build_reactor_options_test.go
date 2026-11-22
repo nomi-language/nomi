@@ -105,8 +105,8 @@ func TestBuildCommand_ReactorLoadsAndCallsWithOptions(t *testing.T) {
 			"greeter.nomi:4: help: add \"std::io\" to the names the host passes to nomi_load_with's \"std\", or remove the call",
 		`refused, then allowed: {"ok":["hello(name: String) -> String"]}`,
 		`host alone: {"ok":["hello(name: String) -> String"]}`,
-		`allow: error:nomi_load_with has no option "allow"; its options are "std", "host" and "timeout_ms"`,
-		`not an object: error:nomi_load_with: the options must be one JSON object, such as {"std": ["std::io"], "host": ["lookup"], "timeout_ms": 500}`,
+		`allow: error:nomi_load_with has no option "allow"; its options are "std", "host", "host_calls" and "timeout_ms"`,
+		`not an object: error:nomi_load_with: the options must be one JSON object, such as {"std": ["std::io"], "host": ["lookup"], "host_calls": ["lookup"], "timeout_ms": 500}`,
 		`std not an array: error:nomi_load_with: "std" must be an array of std names, such as ["std::io"]; [] allows nothing`,
 		`a go name: error:nomi_load_with's "std": "go:example.com/pkg" is not a std module`,
 		`a misformed name: error:nomi_load_with's "std": "files" is not a std module`,
@@ -175,7 +175,7 @@ const reactor = await WebAssembly.compile(await readFile(reactorPath));
 
 async function start() {
   const wasi = new WASI({ version: "preview1", args: [], env: {}, stdout: 2, returnOnExit: true });
-  const instance = await WebAssembly.instantiate(reactor, wasi.getImportObject());
+  const instance = await WebAssembly.instantiate(reactor, { ...wasi.getImportObject(), nomi: { host_call: () => 0n } });
   wasi.initialize(instance);
   return instance.exports;
 }

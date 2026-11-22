@@ -17,17 +17,21 @@
 // Runner answers a runner for a target and variant without building one
 // when it can: beside `nomi`, then built from a source checkout, then in the
 // download cache, then from the release this `nomi` was cut as, which
-// ReleaseVersion names (scripts/release.sh stamps it). prebuilt.go's
-// opening comment gives the order and the check that a prebuilt runner comes
-// from the same commit as `nomi`.
+// ReleaseVersion names (scripts/release.sh stamps it). A release `nomi`
+// skips the source checkout: its release ships every variant, std/compiler's
+// in an archive of its own per target, so it never builds a runner or runs
+// Go. prebuilt.go's opening comment gives the order and the check that a
+// prebuilt runner comes from the same commit as `nomi` and is the variant
+// asked for, by the build tags it records.
 //
 // # The compiler's source
 //
 // A runner built from source needs the compiler module
 // (ResolveCompilerSource, compilersource.go): the checkout this `nomi` was
-// built from; for a versioned `nomi` (main module version a tag, or a
-// pseudo-version from `go install ...@version`, no +dirty) that version,
-// which Go fetches; or the checkout NOMI_COMPILER_SOURCE names.
+// built from; for a versioned `nomi` that is not a release (main module
+// version a tag, or a pseudo-version from `go install ...@version`, no
+// +dirty) that version, which Go fetches; or the checkout
+// NOMI_COMPILER_SOURCE names.
 //
 // # The cache
 //
@@ -39,6 +43,6 @@
 // for artifactcache.Unused, is removed, and the count is bounded by
 // NOMI_RUNNER_CACHE_MAX_ENTRIES (evict.go).
 //
-// The `go` every build runs is internal/gotoolchain's: NOMI_GO, else the one
-// on PATH, else the managed toolchain.
+// The `go` every build runs is findGo's: the one NOMI_GO names, else the one
+// on PATH. With neither, the error names the PATH entries it searched.
 package runners

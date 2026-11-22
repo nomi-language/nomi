@@ -230,7 +230,7 @@ const reactor = await WebAssembly.compile(await readFile(reactorPath));
 
 async function start(module) {
   const wasi = new WASI({ version: "preview1", args: [], env: {}, stdout: 2, returnOnExit: true });
-  const instance = await WebAssembly.instantiate(module, wasi.getImportObject());
+  const instance = await WebAssembly.instantiate(module, { ...wasi.getImportObject(), nomi: { host_call: () => 0n } });
   wasi.initialize(instance);
   return instance.exports;
 }

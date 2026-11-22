@@ -42,6 +42,7 @@ import (
 	"sync"
 
 	"github.com/nomi-language/nomi/hostadapt"
+	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/stdlibadapters"
 	"github.com/nomi-language/nomi/rt"
 )
@@ -153,6 +154,14 @@ func (h *hostTables) bind() {
 			h.funcs[name] = fn
 		}
 	}
+}
+
+// FunctionOf is f, a top-level function of the program, as the function
+// value a host table calls back through hostadapt.Env.Call on a machine
+// whose modules hold f: how vmrunner's JSON host table (WithHostCalls) runs
+// the conversions an image records for a `host fn` (ir.HostFn).
+func FunctionOf(f *ir.Func) rt.Value {
+	return &functionValue{body: f, arity: len(f.Params())}
 }
 
 // invoke calls a VM function value for a Go host function, on the frame of

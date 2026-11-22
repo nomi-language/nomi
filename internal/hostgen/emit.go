@@ -212,23 +212,18 @@ func (g *Generator) decls() []byte {
 		}
 		out.WriteString("}\n\n")
 	}
-	methods := g.methods.String()
-	if bound != "bound" {
-		methods = strings.ReplaceAll(methods, "(b *bound)", "(b *"+bound+")")
-	}
-	out.WriteString(methods)
+	out.Write(g.methods.Bytes())
 	return out.Bytes()
 }
 
 // --- the adapter -------------------------------------------------------------
 
 // adapter writes the binding's register form and answers its row, or for
-// a binding with more operands or answer parts than hostadapt.MaxSlots,
-// writes its boxed adapter and answers the method's name. The boxed
-// adapter is built first either way, so a binding is refused for what
-// either form's conversions refuse; a binding with a register form then
-// keeps that form alone, and its adapter is the form over boxed values
-// (hostadapt.Regs.Func).
+// a binding with more operands than hostadapt.MaxSlots, writes its boxed
+// adapter and answers the method's name. The boxed adapter is built first
+// either way, so a binding is refused for what either form's conversions
+// refuse; a binding with a register form then keeps that form alone, and
+// its adapter is the form over boxed values (hostadapt.Regs.Func).
 func (g *Generator) adapter(b Binding) (string, *regRow, error) {
 	name := g.fresh("fn")
 	restore := g.snapshot()
@@ -236,24 +231,18 @@ func (g *Generator) adapter(b Binding) (string, *regRow, error) {
 	if err != nil {
 		return "", nil, err
 	}
-	if len(c.params) <= hostadapt.MaxSlots {
-		restore()
-		// The call names the Go function's package by an alias, which the
-		// form imports again.
-		if _, _, err := g.callee(b); err != nil {
-			return "", nil, err
-		}
-		row, err := g.regAdapter(c)
-		if err != nil || row != nil {
-			return "", row, err
-		}
-		restore()
-		if c, boxed, err = g.boxed(b, name); err != nil {
-			return "", nil, err
-		}
+	if len(c.params) > hostadapt.MaxSlots {
+		g.methods.Write(boxed)
+		return name, nil, nil
 	}
-	g.methods.Write(boxed)
-	return name, nil, nil
+	restore()
+	// The call names the Go function's package by an alias, which the
+	// form imports again.
+	if _, _, err := g.callee(b); err != nil {
+		return "", nil, err
+	}
+	row, err := g.regAdapter(c)
+	return "", row, err
 }
 
 // boxed builds binding b's adapter over boxed values as method name, and
@@ -418,8 +407,8 @@ type regRow struct {
 }
 
 // regAdapter writes a binding's register form (hostadapt.RegFunc) and
-// answers its row, or nil for a binding with more operands or answer parts
-// than hostadapt.MaxSlots.
+// answers its row. An answer of more parts than hostadapt.MaxSlots is
+// refused.
 //
 // Each operand is read from its slot: a scalar unboxed, converted to its Go
 // type as the adapter's conversion would, and any other value through the
@@ -429,9 +418,6 @@ type regRow struct {
 // its None or Err record in R[0] and false, so a form fails and answers as
 // the adapter does.
 func (g *Generator) regAdapter(c regCall) (*regRow, error) {
-	if len(c.params) > hostadapt.MaxSlots {
-		return nil, nil
-	}
 	in := make([]rt.SlotType, len(c.params))
 	for i, p := range c.params {
 		in[i] = p.shape.Slot()
@@ -497,7 +483,6 @@ func (g *Generator) regAdapter(c regCall) (*regRow, error) {
 	// parts are the payload's shapes, one per Go result that makes it.
 	var parts []*Shape
 	switch {
-	case len(vals) == 0:
 	case len(vals) == 1:
 		parts = []*Shape{payload}
 	case payload.Kind == STuple && len(payload.Elems) == len(vals):
@@ -506,7 +491,7 @@ func (g *Generator) regAdapter(c regCall) (*regRow, error) {
 		return nil, fmt.Errorf("the Go function returns %d values and the declaration answers %s", len(vals), payload)
 	}
 	if len(parts) > hostadapt.MaxSlots {
-		return nil, nil
+		return nil, fmt.Errorf("the answer has %d parts, and a register form holds at most %d", len(parts), hostadapt.MaxSlots)
 	}
 	out := make([]rt.SlotType, len(parts))
 	for j, s := range parts {
@@ -546,14 +531,10 @@ func (g *Generator) slotRead(p regParam, i int) (string, bool, error) {
 		if err != nil {
 			return "", false, err
 		}
-		switch {
-		case isRtInt(p.goT):
+		if isRtInt(p.goT) {
 			return fmt.Sprintf("s.Int(%d)", i), false, nil
-		case isBigInt(p.goT):
-			return fmt.Sprintf("rt.IntBig(s.IntValue(%d))", i), false, nil
 		}
-		switch p.goT.Kind() {
-		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		if isSigned(p.goT) {
 			return fmt.Sprintf("hostadapt.SlotSigned[%s](s, %d, %q)", goT, i, p.goT.String()), true, nil
 		}
 		return fmt.Sprintf("hostadapt.SlotUnsigned[%s](s, %d, %q)", goT, i, p.goT.String()), true, nil
@@ -592,20 +573,14 @@ func (g *Generator) slotWrite(w *bytes.Buffer, j int, s *Shape, t reflect.Type, 
 		switch {
 		case isRtInt(t):
 			fmt.Fprintf(w, "\ts.SetInt(%d, %s)\n", j, expr)
-		case isBigInt(t):
-			v := g.fresh("w")
-			fmt.Fprintf(w, "\t%s, err := hostadapt.FromBig(%s)\n\tif err != nil {\n\t\treturn false, %s\n\t}\n\ts.SetIntValue(%d, %s)\n", v, expr, wrap, j, v)
+		case isSigned(t):
+			fmt.Fprintf(w, "\ts.SetInt64(%d, int64(%s))\n", j, expr)
 		default:
-			switch t.Kind() {
-			case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-				fmt.Fprintf(w, "\ts.SetInt64(%d, int64(%s))\n", j, expr)
-			default:
-				fmt.Fprintf(w, "\ts.SetUint64(%d, uint64(%s))\n", j, expr)
-			}
+			fmt.Fprintf(w, "\ts.SetUint64(%d, uint64(%s))\n", j, expr)
 		}
 		return nil
 	}
-	x, _, err := g.widen(s, t, expr)
+	x, err := g.widen(s, t, expr)
 	if err != nil {
 		return err
 	}
@@ -638,16 +613,14 @@ func slotList(slots []rt.SlotType) string {
 }
 
 // results converts the value-carrying Go results r0..rN-1 into one rt.Value
-// of shape want, and answers the expression holding it: Unit for none, the
-// value for one, a tuple for more. A result Nomi cannot hold traps naming
+// of shape want, and answers the expression holding it: the value for one,
+// a tuple for more. A Go function answers at least one value; one that
+// answers Unit returns rt.Unit. A result Nomi cannot hold traps naming
 // shown, the function.
 func (g *Generator) results(w *bytes.Buffer, key, shown string, want *Shape, vals []reflect.Type) (string, error) {
 	switch len(vals) {
 	case 0:
-		if want.Kind != SUnit {
-			return "", fmt.Errorf("the Go function returns no value and the declaration returns %s", want)
-		}
-		return "rt.Unit{}", nil
+		return "", fmt.Errorf("the Go function returns no value; one that answers %s returns a Go value for it", want)
 	case 1:
 		conv, err := g.out(want, vals[0])
 		if err != nil {
@@ -703,14 +676,9 @@ func (g *Generator) store(w *bytes.Buffer, rec string, off int, s *Shape, t refl
 		return nil
 	}
 	if isScalar(s) {
-		x, fallible, err := g.widen(s, t, expr)
+		x, err := g.widen(s, t, expr)
 		if err != nil {
 			return err
-		}
-		if fallible {
-			v := g.fresh("w")
-			fmt.Fprintf(w, "\t%s, err := %s\n\tif err != nil {\n\t\treturn nil, %s\n\t}\n", v, x, wrap)
-			x = v
 		}
 		switch s.Kind {
 		case SInt:
@@ -806,23 +774,11 @@ func (g *Generator) in(s *Shape, t reflect.Type) (string, error) {
 		if err := g.inEnum(&w, s, t); err != nil {
 			return "", err
 		}
-	case s.Kind == SHost && s.Name == dynamicName && isEmptyInterface(t) && g.handles[typeIdentity(t)] == "":
-		// A Dynamic is an rt.Dynamic; a Go empty-interface slot takes the
-		// value it wraps.
-		fmt.Fprintf(&w, "\td, ok := v.(rt.Dynamic)\n\tif !ok {\n\t\treturn out, hostadapt.Want(%q, v)\n\t}\n\treturn d.Inner, nil\n", s.String())
 	case s.Kind == SHost && g.handles[typeIdentity(t)] == "" && rtHeld[s.Name] != "":
 		if rtHeld[s.Name] != typeIdentity(t) {
 			return "", rtHeldRefusal(s, t)
 		}
 		fmt.Fprintf(&w, "\tx, ok := v.(%s)\n\tif !ok {\n\t\treturn out, hostadapt.Want(%q, v)\n\t}\n\treturn x, nil\n", goT, s.String())
-	case s.Kind == SMaybe && t.Kind() == reflect.Pointer && g.handles[typeIdentity(t)] == "":
-		elem, err := g.in(s.Elems[0], t.Elem())
-		if err != nil {
-			return "", fmt.Errorf("Maybe payload: %w", err)
-		}
-		fmt.Fprintf(&w, "\tr, tag, err := hostadapt.Variant(v, %q)\n\tif err != nil {\n%s\t}\n", maybeName, fail)
-		fmt.Fprintf(&w, "\tswitch tag {\n\tcase \"None\":\n\t\treturn nil, nil\n\tcase \"Some\":\n\t\tx, err := b.%s(fr, hostadapt.Payload(r))\n\t\tif err != nil {\n\t\t\treturn nil, fmt.Errorf(\"Some: %%w\", err)\n\t\t}\n\t\treturn &x, nil\n\t}\n", elem)
-		fmt.Fprintf(&w, "\treturn nil, fmt.Errorf(\"unmarshal Maybe: unknown variant %%q\", tag)\n")
 	case s.Kind == SStruct && t.Kind() == reflect.Struct && g.handles[typeIdentity(t)] == "":
 		fields, err := goFields(t)
 		if err != nil {
@@ -846,23 +802,12 @@ func (g *Generator) in(s *Shape, t reflect.Type) (string, error) {
 		d := g.distinctDesc(s)
 		fmt.Fprintf(&w, "\tr, err := hostadapt.Record(v, %q)\n\tif err != nil {\n%s\t}\n", s.Name, fail)
 		switch {
-		case isTimeDuration(t) || (isRtDuration(t) && s.Name == durationName):
+		case isRtDuration(t) && s.Name == durationName:
 			// A Duration is an Int count of nanoseconds of any size, and
-			// Go's a signed 64-bit one: a length past about 292 years
-			// crosses saturated, which every Go wait takes as never
+			// rt.Duration a signed 64-bit one: a length past about 292
+			// years crosses saturated, which every Go wait takes as never
 			// (hostadapt.DurationNanos).
-			if s.Name != durationName {
-				return "", fmt.Errorf("Go time.Duration projects to Duration, not %s", s)
-			}
 			fmt.Fprintf(&w, "\tx, err := hostadapt.IntValueField(r, b.%s, 0, 0, \"\")\n\tif err != nil {\n%s\t}\n\treturn %s(hostadapt.DurationNanos(x)), nil\n", d, fail, goT)
-		case isTimeTime(t):
-			// An Instant is an Int count of nanoseconds of any size, and
-			// a time.Time holds far more than int64 nanoseconds: the moment
-			// crosses exactly (hostadapt.InstantTime).
-			if s.Name != instantName {
-				return "", fmt.Errorf("Go time.Time projects to Instant, not %s", s)
-			}
-			fmt.Fprintf(&w, "\tx, err := hostadapt.IntValueField(r, b.%s, 0, 0, \"\")\n\tif err != nil {\n%s\t}\n\treturn hostadapt.InstantTime(x), nil\n", d, fail)
 		case isRtInstant(t) && s.Name == instantName:
 			// rt.Instant is 64 bits of nanoseconds, a deadline a Go call
 			// waits for: an Instant past 2262 crosses clamped, a deadline
@@ -883,17 +828,6 @@ func (g *Generator) in(s *Shape, t reflect.Type) (string, error) {
 				fmt.Fprintf(&w, "\treturn %s, nil\n", x)
 			}
 		}
-	case s.Kind == SDistinct && len(s.Elems) == 1:
-		// A distinct over a type that is no scalar (a struct, a List,
-		// another distinct) holds its inner value in its one ref slot, and
-		// crosses as whatever that value crosses as.
-		inner, err := g.in(s.Elems[0], t)
-		if err != nil {
-			return "", fmt.Errorf("%s over %s: %w", s, s.Elems[0], err)
-		}
-		d := g.distinctDesc(s)
-		fmt.Fprintf(&w, "\tr, err := hostadapt.Record(v, %q)\n\tif err != nil {\n%s\t}\n", s.Name, fail)
-		fmt.Fprintf(&w, "\tx, err := hostadapt.RefField(r, b.%s, 0, 0, \"\")\n\tif err != nil {\n%s\t}\n\treturn b.%s(fr, x)\n", d, fail, inner)
 	case s.Kind == SHost:
 		if got := g.handles[typeIdentity(t)]; got != s.Name {
 			return "", fmt.Errorf("Go %s is not registered as host type %s (registered: %q)", t, s.Name, got)
@@ -901,7 +835,7 @@ func (g *Generator) in(s *Shape, t reflect.Type) (string, error) {
 		fmt.Fprintf(&w, "\th, err := hostadapt.Handle(v, %q)\n\tif err != nil {\n%s\t}\n", s.Name, fail)
 		fmt.Fprintf(&w, "\tp, ok := h.(%s)\n\tif !ok {\n\t\treturn out, fmt.Errorf(\"%s handle holds %%T, not %s\", h)\n\t}\n\treturn p, nil\n", goT, s.Name, goT)
 	case s.Kind == SFunc && t.Kind() == reflect.Func:
-		if err := g.callback(&w, s, t, goT); err != nil {
+		if err := g.callback(&w, s, t); err != nil {
 			return "", fmt.Errorf("callback: %w", err)
 		}
 	default:
@@ -940,128 +874,64 @@ func (g *Generator) readField(w *bytes.Buffer, d string, i, off int, f ShapeFiel
 }
 
 // callback writes the body of an `in` method that turns a Nomi function value
-// into a Go func calling back through the Env, with the marshaller's rules for
-// what a Go callback does with the result and with a failure.
-func (g *Generator) callback(w *bytes.Buffer, s *Shape, t reflect.Type, goT string) error {
+// into a Go func calling back through the Env. The Go func takes *rt.Frame
+// first and answers one value that is not an error. It calls back on the
+// frame its caller hands it, not on the frame of the host call that made it:
+// a callback a handle keeps (Reader.from_fn's) runs later, on whichever task
+// reads the handle. It is the runtime's own (rt's), called inside a host
+// call the engine made, so a Nomi failure unwinds to that call
+// (hostadapt.Unwind) and is its failure.
+func (g *Generator) callback(w *bytes.Buffer, s *Shape, t reflect.Type) error {
 	if t.IsVariadic() {
 		return fmt.Errorf("a variadic Go callback has no Nomi projection")
 	}
-	// A Go callback whose first parameter is *rt.Frame calls back on the
-	// frame its caller hands it, not on the frame of the host call that made
-	// it: a callback a handle keeps (Reader.from_fn's) runs later, on
-	// whichever task reads the handle.
-	first := 0
-	if t.NumIn() > 0 && isFrame(t.In(0)) {
-		first = 1
+	if t.NumIn() == 0 || !isFrame(t.In(0)) {
+		return fmt.Errorf("a Go callback takes *rt.Frame first; %s does not", t)
 	}
-	if t.NumIn()-first != len(s.Elems) {
-		return fmt.Errorf("the Nomi function takes %d argument(s) and Go %s takes %d", len(s.Elems), t, t.NumIn()-first)
+	if t.NumIn()-1 != len(s.Elems) {
+		return fmt.Errorf("the Nomi function takes %d argument(s) and Go %s takes %d", len(s.Elems), t, t.NumIn()-1)
 	}
-	numOut := t.NumOut()
-	lastErr := numOut > 0 && isErrorType(t.Out(numOut-1))
-	if numOut > 2 || (numOut == 2 && !lastErr) {
-		return fmt.Errorf("a Go callback returns nothing, one value, or a value and an error; %s does not", t)
+	if t.NumOut() != 1 || isErrorType(t.Out(0)) {
+		return fmt.Errorf("a Go callback returns one value that is not an error; %s does not", t)
 	}
-	params := make([]string, 0, t.NumIn())
-	if first == 1 {
-		params = append(params, "fr *rt.Frame")
-	}
+	params := []string{"fr *rt.Frame"}
 	operands := make([]string, len(s.Elems))
 	var pre bytes.Buffer
 	for i := range len(s.Elems) {
-		pt, err := g.typ(t.In(first + i))
+		pt, err := g.typ(t.In(1 + i))
 		if err != nil {
 			return err
 		}
 		params = append(params, fmt.Sprintf("p%d %s", i, pt))
 		if isScalar(s.Elems[i]) {
-			x, fallible, err := g.widen(s.Elems[i], t.In(first+i), fmt.Sprintf("p%d", i))
+			x, err := g.widen(s.Elems[i], t.In(1+i), fmt.Sprintf("p%d", i))
 			if err != nil {
 				return fmt.Errorf("argument %d: %w", i, err)
 			}
-			if fallible {
-				fmt.Fprintf(&pre, "\t\tx%d, err := %s\n\t\tif err != nil {\n\t\t\tpanic(fmt.Sprintf(\"Nomi callback arg %d: %%v\", err))\n\t\t}\n", i, x, i)
-				operands[i] = fmt.Sprintf("x%d", i)
-			} else {
-				operands[i] = x
-			}
+			operands[i] = x
 			continue
 		}
-		conv, err := g.out(s.Elems[i], t.In(first+i))
+		conv, err := g.out(s.Elems[i], t.In(1+i))
 		if err != nil {
 			return fmt.Errorf("argument %d: %w", i, err)
 		}
 		fmt.Fprintf(&pre, "\t\tx%d, err := b.%s(p%d)\n\t\tif err != nil {\n\t\t\tpanic(fmt.Sprintf(\"Nomi callback arg %d: %%v\", err))\n\t\t}\n", i, conv, i, i)
 		operands[i] = fmt.Sprintf("x%d", i)
 	}
-	outs := make([]string, numOut)
-	zeros := make([]string, numOut)
-	for i := range numOut {
-		ot, err := g.typ(t.Out(i))
-		if err != nil {
-			return err
-		}
-		outs[i] = ot
-		zeros[i] = fmt.Sprintf("z%d", i)
+	sig, err := g.typ(t.Out(0))
+	if err != nil {
+		return err
 	}
-	sig := strings.Join(outs, ", ")
-	if numOut > 1 {
-		sig = "(" + sig + ")"
+	conv, err := g.in(s.Ret, t.Out(0))
+	if err != nil {
+		return fmt.Errorf("result: %w", err)
 	}
-	// failWith is the callbackErrorReturns rule for an error held in errExpr.
-	failWith := func(errExpr string) string {
-		if !lastErr && first == 1 {
-			// A frame-taking callback is the runtime's own (rt's), called
-			// inside a host call the engine made, so the Nomi failure
-			// unwinds to that call and is its failure.
-			return fmt.Sprintf("\t\t\tpanic(hostadapt.Unwind{Err: %s})\n", errExpr)
-		}
-		if !lastErr {
-			return fmt.Sprintf("\t\t\tpanic(hostadapt.CallbackFailure(%s, %q))\n", errExpr, t.String())
-		}
-		var b strings.Builder
-		for i := range numOut - 1 {
-			fmt.Fprintf(&b, "\t\t\tvar z%d %s\n", i, outs[i])
-		}
-		ret := append(append([]string{}, zeros[:numOut-1]...), errExpr)
-		fmt.Fprintf(&b, "\t\t\treturn %s\n", strings.Join(ret, ", "))
-		return b.String()
-	}
-
+	const unwind = "\t\t\tpanic(hostadapt.Unwind{Err: err})\n"
 	fmt.Fprintf(w, "\tif v == nil {\n\t\treturn out, fmt.Errorf(\"expected a function, got nil\")\n\t}\n")
 	fmt.Fprintf(w, "\treturn func(%s) %s {\n", strings.Join(params, ", "), sig)
 	w.Write(pre.Bytes())
-	fmt.Fprintf(w, "\t\tres, err := b.env.Call(fr, v, []rt.Value{%s})\n\t\tif err != nil {\n%s\t\t}\n", strings.Join(operands, ", "), failWith("err"))
-	switch {
-	case numOut == 0:
-		w.WriteString("\t\t_ = res\n")
-	case numOut == 1 && !lastErr:
-		conv, err := g.in(s.Ret, t.Out(0))
-		if err != nil {
-			return fmt.Errorf("result: %w", err)
-		}
-		fmt.Fprintf(w, "\t\ty, err := b.%s(fr, res)\n\t\tif err != nil {\n%s\t\t}\n\t\treturn y\n", conv, failWith("err"))
-	default:
-		// The last Go result is an error, so the Nomi function returns a
-		// Result whose Err carries a String.
-		if s.Ret.Kind != SResult || s.Ret.Elems[1].Kind != SString {
-			return fmt.Errorf("Go %s returns an error, so the Nomi function must return Result<_, String>, not %s", t, s.Ret)
-		}
-		fmt.Fprintf(w, "\t\tr, tag, err := hostadapt.Variant(res, %q)\n\t\tif err != nil {\n%s\t\t}\n", resultName, failWith("err"))
-		fmt.Fprintf(w, "\t\tif tag == \"Err\" {\n\t\t\tmsg, ok := hostadapt.Payload(r).(string)\n\t\t\tif !ok {\n%s\t\t\t}\n%s\t\t}\n",
-			indent(failWith("fmt.Errorf(\"unmarshal Result::Err: expected String payload, got %T\", hostadapt.Payload(r))")),
-			indent(failWith("errors.New(msg)")))
-		fmt.Fprintf(w, "\t\tif tag != \"Ok\" {\n%s\t\t}\n", indent(failWith("fmt.Errorf(\"unknown Result variant %q\", tag)")))
-		if numOut == 1 {
-			w.WriteString("\t\treturn nil\n")
-		} else {
-			conv, err := g.in(s.Ret.Elems[0], t.Out(0))
-			if err != nil {
-				return fmt.Errorf("result: %w", err)
-			}
-			fmt.Fprintf(w, "\t\ty, err := b.%s(fr, hostadapt.Payload(r))\n\t\tif err != nil {\n%s\t\t}\n\t\treturn y, nil\n", conv, failWith("err"))
-		}
-	}
+	fmt.Fprintf(w, "\t\tres, err := b.env.Call(fr, v, []rt.Value{%s})\n\t\tif err != nil {\n%s\t\t}\n", strings.Join(operands, ", "), unwind)
+	fmt.Fprintf(w, "\t\ty, err := b.%s(fr, res)\n\t\tif err != nil {\n%s\t\t}\n\t\treturn y\n", conv, unwind)
 	w.WriteString("\t}, nil\n")
 	return nil
 }
@@ -1094,15 +964,11 @@ func (g *Generator) out(s *Shape, t reflect.Type) (string, error) {
 	fmt.Fprintf(&w, "// %s builds a %s from Go %s.\nfunc (b *bound) %s(v %s) (rt.Value, error) {\n", name, s, goT, name, goT)
 	switch {
 	case isScalar(s):
-		x, fallible, err := g.widen(s, t, "v")
+		x, err := g.widen(s, t, "v")
 		if err != nil {
 			return "", err
 		}
-		if fallible {
-			fmt.Fprintf(&w, "\tx, err := %s\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\treturn x, nil\n", x)
-		} else {
-			fmt.Fprintf(&w, "\treturn %s, nil\n", x)
-		}
+		fmt.Fprintf(&w, "\treturn %s, nil\n", x)
 	case s.Kind == SUnit:
 		w.WriteString("\treturn rt.Unit{}, nil\n")
 	case g.tupleStruct(s, t):
@@ -1128,10 +994,6 @@ func (g *Generator) out(s *Shape, t reflect.Type) (string, error) {
 		if err := g.outEnum(&w, s, t); err != nil {
 			return "", err
 		}
-	case s.Kind == SHost && s.Name == dynamicName && isEmptyInterface(t) && g.handles[typeIdentity(t)] == "":
-		// A Go empty-interface value becomes the Dynamic that wraps it; one
-		// that already holds an rt.Dynamic is that Dynamic.
-		w.WriteString("\tif d, ok := v.(rt.Dynamic); ok {\n\t\treturn d, nil\n\t}\n\treturn rt.Dynamic{Inner: v}, nil\n")
 	case s.Kind == SHost && g.handles[typeIdentity(t)] == "" && rtHeld[s.Name] != "":
 		if rtHeld[s.Name] != typeIdentity(t) {
 			return "", rtHeldRefusal(s, t)
@@ -1170,30 +1032,8 @@ func (g *Generator) out(s *Shape, t reflect.Type) (string, error) {
 	case s.Kind == SDistinct && len(s.Elems) == 1 && isScalar(s.Elems[0]):
 		d := g.distinctDesc(s)
 		fmt.Fprintf(&w, "\tr := b.%s.New()\n", d)
-		switch {
-		case isTimeDuration(t):
-			if s.Name != durationName {
-				return "", fmt.Errorf("Go time.Duration projects to Duration, not %s", s)
-			}
-			w.WriteString("\tr.W[0] = rt.IntWord(int64(v))\n")
-		case isTimeTime(t):
-			if s.Name != instantName {
-				return "", fmt.Errorf("Go time.Time projects to Instant, not %s", s)
-			}
-			w.WriteString("\tr.SetIntSlot(0, hostadapt.InstantNanos(v).Value())\n")
-		default:
-			if err := g.store(&w, "r", 0, s.Elems[0], t, "v", false, ""); err != nil {
-				return "", err
-			}
-		}
-		w.WriteString("\treturn r, nil\n")
-	case s.Kind == SDistinct && len(s.Elems) == 1:
-		// A distinct over a type that is no scalar holds the value Go's
-		// converts to in its one ref slot.
-		d := g.distinctDesc(s)
-		fmt.Fprintf(&w, "\tr := b.%s.New()\n", d)
 		if err := g.store(&w, "r", 0, s.Elems[0], t, "v", false, ""); err != nil {
-			return "", fmt.Errorf("%s over %s: %w", s, s.Elems[0], err)
+			return "", err
 		}
 		w.WriteString("\treturn r, nil\n")
 	case s.Kind == SHost:
@@ -1214,9 +1054,6 @@ func (g *Generator) out(s *Shape, t reflect.Type) (string, error) {
 // rtHeldRefusal refuses an rt-held host type against Go t, which is not the
 // Go type its value is.
 func rtHeldRefusal(s *Shape, t reflect.Type) error {
-	if s.Name == dynamicName {
-		return fmt.Errorf("Dynamic crosses as a Go empty interface (any) or %s, not %s", rtHeld[s.Name], t)
-	}
 	return fmt.Errorf("%s crosses as Go %s, not %s", s.Name, rtHeld[s.Name], t)
 }
 
@@ -1252,19 +1089,26 @@ func isRtDuration(t reflect.Type) bool { return isNamed(t, rtPkg, "Duration") }
 // crosses as.
 func isRtInstant(t reflect.Type) bool { return isNamed(t, rtPkg, "Instant") }
 
-// isBigInt reports whether t is *big.Int, which an Int of any size projects
-// to.
-func isBigInt(t reflect.Type) bool {
-	return t != nil && t.Kind() == reflect.Pointer && isNamed(t.Elem(), "math/big", "Int")
-}
-
 func isByteKind(t reflect.Type) bool { return t.Kind() == reflect.Uint8 }
 
-// compatible is the marshaller's projection table for scalars.
-func compatible(s *Shape, t reflect.Type) error {
-	if isTimeDuration(t) || isTimeTime(t) {
-		return fmt.Errorf("Go %s projects to %s, not %s", t, map[bool]string{true: "Duration", false: "Instant"}[isTimeDuration(t)], s)
+// isByteSlice reports whether t is a Go slice of the predeclared byte.
+func isByteSlice(t reflect.Type) bool {
+	return t.Kind() == reflect.Slice && t.Elem() == reflect.TypeFor[byte]()
+}
+
+// isSigned reports whether t is a Go signed integer.
+func isSigned(t reflect.Type) bool {
+	switch t.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return true
 	}
+	return false
+}
+
+// compatible is the projection table for scalars: an Int is rt.Int or a Go
+// integer of a fixed width (fits), a Float a float64, a Bool a bool, a
+// String a string, a Byte a uint8, and Bytes rt.Bytes or a byte slice.
+func compatible(s *Shape, t reflect.Type) error {
 	ok := false
 	switch s.Kind {
 	case SInt:
@@ -1273,9 +1117,9 @@ func compatible(s *Shape, t reflect.Type) error {
 			reflect.Uint, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
 			ok = true
 		}
-		ok = ok || isRtInt(t) || isBigInt(t)
+		ok = ok || isRtInt(t)
 	case SFloat:
-		ok = t.Kind() == reflect.Float32 || t.Kind() == reflect.Float64
+		ok = t.Kind() == reflect.Float64
 	case SBool:
 		ok = t.Kind() == reflect.Bool
 	case SString:
@@ -1283,7 +1127,7 @@ func compatible(s *Shape, t reflect.Type) error {
 	case SByte:
 		ok = t.Kind() == reflect.Uint8
 	case SBytes:
-		ok = isRtBytes(t) || (t.Kind() == reflect.Slice && isByteKind(t.Elem()))
+		ok = isRtBytes(t) || isByteSlice(t)
 	}
 	if !ok {
 		return fmt.Errorf("Go %s does not project to %s", t, s)
@@ -1301,75 +1145,49 @@ func (g *Generator) narrow(s *Shape, t reflect.Type, x string) (string, bool, er
 	switch s.Kind {
 	case SInt:
 		// x is an Int value: an int64, or a *rt.BigInt past its range.
-		switch {
-		case isRtInt(t):
+		if isRtInt(t) {
 			return fmt.Sprintf("rt.IntOf(%s)", x), false, nil
-		case isBigInt(t):
-			return fmt.Sprintf("rt.IntBig(%s)", x), false, nil
 		}
 		if err := g.fits(s, t); err != nil {
 			return "", false, err
 		}
-		switch t.Kind() {
-		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		if isSigned(t) {
 			return fmt.Sprintf("hostadapt.ToSigned[%s](%s, %q)", goT, x, t.String()), true, nil
-		default:
-			return fmt.Sprintf("hostadapt.ToUnsigned[%s](%s, %q)", goT, x, t.String()), true, nil
 		}
-	case SFloat:
-		if t.Kind() == reflect.Float32 {
-			return fmt.Sprintf("hostadapt.ToFloat32[%s](%s, %q)", goT, x, t.String()), true, nil
-		}
+		return fmt.Sprintf("hostadapt.ToUnsigned[%s](%s, %q)", goT, x, t.String()), true, nil
+	case SFloat, SBool, SString, SByte, SBytes:
 		return fmt.Sprintf("%s(%s)", goT, x), false, nil
-	case SBool, SString, SByte:
-		return fmt.Sprintf("%s(%s)", goT, x), false, nil
-	case SBytes:
-		if isRtBytes(t) || isPredeclared(t.Elem(), "byte") {
-			return fmt.Sprintf("%s(%s)", goT, x), false, nil
-		}
-		elemT, err := g.typ(t.Elem())
-		if err != nil {
-			return "", false, err
-		}
-		return fmt.Sprintf("func() %s { out := make(%s, len(%s)); for i := range len(%s) { out[i] = %s(%s[i]) }; return out }()", goT, goT, x, x, elemT, x), false, nil
 	}
 	return "", false, fmt.Errorf("%s is not a scalar", s)
 }
 
 // widen converts x, a Go value of type t, to the Go value an rt.Value of
 // scalar shape s holds.
-func (g *Generator) widen(s *Shape, t reflect.Type, x string) (string, bool, error) {
+func (g *Generator) widen(s *Shape, t reflect.Type, x string) (string, error) {
 	if err := compatible(s, t); err != nil {
-		return "", false, err
+		return "", err
 	}
 	switch s.Kind {
 	case SInt:
 		switch {
 		case isRtInt(t):
-			return fmt.Sprintf("%s.Value()", x), false, nil
-		case isBigInt(t):
-			return fmt.Sprintf("hostadapt.FromBig(%s)", x), true, nil
+			return fmt.Sprintf("%s.Value()", x), nil
+		case isSigned(t):
+			return fmt.Sprintf("rt.Value(int64(%s))", x), nil
 		}
-		switch t.Kind() {
-		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-			return fmt.Sprintf("rt.Value(int64(%s))", x), false, nil
-		}
-		return fmt.Sprintf("rt.IntFromUint64(uint64(%s))", x), false, nil
+		return fmt.Sprintf("rt.IntFromUint64(uint64(%s))", x), nil
 	case SFloat:
-		return fmt.Sprintf("float64(%s)", x), false, nil
+		return fmt.Sprintf("float64(%s)", x), nil
 	case SBool:
-		return fmt.Sprintf("bool(%s)", x), false, nil
+		return fmt.Sprintf("bool(%s)", x), nil
 	case SString:
-		return fmt.Sprintf("string(%s)", x), false, nil
+		return fmt.Sprintf("string(%s)", x), nil
 	case SByte:
-		return fmt.Sprintf("rt.Byte(%s)", x), false, nil
+		return fmt.Sprintf("rt.Byte(%s)", x), nil
 	case SBytes:
-		if isRtBytes(t) || isPredeclared(t.Elem(), "byte") {
-			return fmt.Sprintf("rt.Bytes(%s)", x), false, nil
-		}
-		return fmt.Sprintf("func() rt.Bytes { out := make([]byte, len(%s)); for i := range len(%s) { out[i] = byte(%s[i]) }; return rt.Bytes(out) }()", x, x, x), false, nil
+		return fmt.Sprintf("rt.Bytes(%s)", x), nil
 	}
-	return "", false, fmt.Errorf("%s is not a scalar", s)
+	return "", fmt.Errorf("%s is not a scalar", s)
 }
 
 // --- descriptors -------------------------------------------------------------
@@ -1397,12 +1215,9 @@ func (g *Generator) structDesc(s *Shape) string {
 	return g.addDesc("struct|"+b.String(), b.String(), "")
 }
 
+// distinctDesc is the descriptor of a distinct type over a scalar.
 func (g *Generator) distinctDesc(s *Shape) string {
-	inner := "nil"
-	if len(s.Elems) == 1 {
-		inner = fmt.Sprintf("hostadapt.Slot(%s)", slotExpr(s.Elems[0].Slot()))
-	}
-	spec := fmt.Sprintf("&hostadapt.DescSpec{Name: %q, Kind: rt.KindDistinct, Inner: %s}", s.Name, inner)
+	spec := fmt.Sprintf("&hostadapt.DescSpec{Name: %q, Kind: rt.KindDistinct, Inner: hostadapt.Slot(%s)}", s.Name, slotExpr(s.Elems[0].Slot()))
 	return g.addDesc("distinct|"+spec, spec, "")
 }
 
@@ -1427,10 +1242,6 @@ func (g *Generator) enumDesc(s *Shape) string {
 			switch {
 			case v.Shape == rt.VariantBare:
 				fmt.Fprintf(&b, "{Name: %q, Shape: rt.VariantBare}, ", v.Name)
-			case v.Err != nil:
-				// An unresolvable positional payload is still one payload,
-				// held by reference.
-				fmt.Fprintf(&b, "{Name: %q, Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}}, ", v.Name)
 			default:
 				shape := "rt.VariantPositional"
 				if v.Shape == rt.VariantFields {
@@ -1529,43 +1340,27 @@ func shapeKeyOf(s *Shape, ranges bool) string {
 // --- Go types ----------------------------------------------------------------
 
 type goField struct {
-	path string // selector path from the struct value, `A.B`
+	path string // the Go field's name, the selector from the struct value
 	typ  reflect.Type
 }
 
-// goFields is the marshaller's field walk: exported fields, embedded structs
-// flattened, `nomi:"name"` and `nomi:"-"` tags, snake_case otherwise.
+// goFields is a Go struct's fields by the Nomi field name each projects to,
+// its Go name in snake_case. Every field is exported, since a generated
+// adapter in another package reads and writes them all.
 func goFields(t reflect.Type) (map[string]goField, error) {
 	out := map[string]goField{}
-	var walk func(t reflect.Type, prefix string) error
-	walk = func(t reflect.Type, prefix string) error {
-		for i := range t.NumField() {
-			f := t.Field(i)
-			if !f.IsExported() {
-				continue
-			}
-			if f.Anonymous && f.Type.Kind() == reflect.Struct {
-				if err := walk(f.Type, prefix+f.Name+"."); err != nil {
-					return err
-				}
-				continue
-			}
-			tag := f.Tag.Get("nomi")
-			if tag == "-" {
-				continue
-			}
-			name := tag
-			if name == "" {
-				name = strcase.ToSnake(f.Name)
-			}
-			if _, dup := out[name]; dup {
-				return fmt.Errorf("embedded struct field %q collides with outer field", name)
-			}
-			out[name] = goField{path: prefix + f.Name, typ: f.Type}
+	for i := range t.NumField() {
+		f := t.Field(i)
+		if !f.IsExported() {
+			return nil, fmt.Errorf("Go %s has unexported field %s, which an adapter cannot reach", t, f.Name)
 		}
-		return nil
+		name := strcase.ToSnake(f.Name)
+		if _, dup := out[name]; dup {
+			return nil, fmt.Errorf("Go %s has two fields named %s in snake_case", t, name)
+		}
+		out[name] = goField{path: f.Name, typ: f.Type}
 	}
-	return out, walk(t, "")
+	return out, nil
 }
 
 // sameFields requires the Go struct to carry exactly the declared fields. The
@@ -1634,14 +1429,11 @@ func (g *Generator) typ(t reflect.Type) (string, error) {
 	case reflect.Slice:
 		e, err := g.typ(t.Elem())
 		return "[]" + e, err
-	case reflect.Map:
-		k, err := g.typ(t.Key())
-		if err != nil {
-			return "", err
-		}
-		v, err := g.typ(t.Elem())
-		return "map[" + k + "]" + v, err
 	case reflect.Func:
+		// A callback, which answers one value (callback).
+		if t.NumOut() != 1 {
+			break
+		}
 		in := make([]string, t.NumIn())
 		for i := range t.NumIn() {
 			s, err := g.typ(t.In(i))
@@ -1650,23 +1442,11 @@ func (g *Generator) typ(t reflect.Type) (string, error) {
 			}
 			in[i] = s
 		}
-		out := make([]string, t.NumOut())
-		for i := range t.NumOut() {
-			s, err := g.typ(t.Out(i))
-			if err != nil {
-				return "", err
-			}
-			out[i] = s
+		out, err := g.typ(t.Out(0))
+		if err != nil {
+			return "", err
 		}
-		sig := "func(" + strings.Join(in, ", ") + ")"
-		switch len(out) {
-		case 0:
-		case 1:
-			sig += " " + out[0]
-		default:
-			sig += " (" + strings.Join(out, ", ") + ")"
-		}
-		return sig, nil
+		return "func(" + strings.Join(in, ", ") + ") " + out, nil
 	case reflect.Struct:
 		// An anonymous struct: a binding's tuple (tupleStruct).
 		fields := make([]string, t.NumField())
@@ -1679,10 +1459,6 @@ func (g *Generator) typ(t reflect.Type) (string, error) {
 			fields[i] = f.Name + " " + s
 		}
 		return "struct{ " + strings.Join(fields, "; ") + " }", nil
-	case reflect.Interface:
-		if t.NumMethod() == 0 {
-			return "any", nil
-		}
 	}
 	return "", fmt.Errorf("Go %s has no spelling the generator writes", t)
 }

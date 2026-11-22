@@ -166,9 +166,20 @@ func VerifyElaborationCounting(fa *FileAnalysis, nodes []ast.Node) ([]ElabViolat
 	}
 	for _, top := range nodes {
 		v.checkTypeRecords(top)
+		if ef, ok := top.(*ast.ExternFunc); ok && !IsStdlibKey(fa.Origin) {
+			if _, recorded := fa.HostJSONForms[ef]; !recorded {
+				v.report(ef, "implicit", ElabHostJSONFormUnrecorded, ef.Name)
+			}
+		}
 	}
 	return v.out, v.counts
 }
+
+// ElabHostJSONFormUnrecorded is the category of a project's top-level
+// `host fn` with no record of whether its signature crosses as JSON
+// (FileAnalysis.HostJSONForms), which the IR builder reads to give a host
+// that answers in JSON the conversions of its arguments and result.
+const ElabHostJSONFormUnrecorded = "implicit: host function's JSON form not recorded"
 
 // checkTypeRecords reports each type expression at or below n with no
 // recorded type (TypeExprTypes), and each pattern with no record of the

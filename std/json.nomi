@@ -22,8 +22,8 @@ end
 
 //# JSON text to and from Nomi values. `Json.decode_as<T>` reads text as a
 //# typed value and `Json.encode_as` writes one. A struct takes part with
-//# `derive ToJson` and `derive FromJson`, and the built-in types and
-//# collections already do. `Json.decode` and `Json.encode` work with the
+//# `derive ToJson` and `derive FromJson`, and the built-in types, the
+//# collections, `Maybe` and `Result` already do. `Json.decode` and `Json.encode` work with the
 //# `Json` tree itself, for JSON whose shape is not known in advance.
 
 /// A parsed JSON value. Each variant is named after the Nomi type it
@@ -624,6 +624,78 @@ impl FromJson for Maybe<T> where T: FromJson
     // A missing key of a Maybe field reads as None.
     fn from_missing() -> Maybe<Maybe<T>>
         Some(None)
+    end
+end
+
+impl ToJson for Result<T, E> where T: ToJson, E: ToJson
+    /// Writes an object with one key, `{"Ok": value}` or `{"Err": error}`,
+    /// as `derive ToJson` writes an enum's variant with a payload.
+    //! found: Result<Int, String> = Ok(3)
+    //! assert Json.encode_as(found) == `{"Ok":3}`
+    //!
+    //! missing: Result<Int, String> = Err("no user 7")
+    //! assert ToJson.to_json(missing) == Json.Obj{"Err" => Json.String("no user 7")}
+    //
+    fn to_json(value: Result<T, E>) -> Json
+        case value
+            Ok(inner) -> Json.Obj{"Ok" => ToJson.to_json(inner)}
+            Err(e)    -> Json.Obj{"Err" => ToJson.to_json(e)}
+        end
+    end
+end
+
+impl FromJson for Result<T, E> where T: FromJson, E: FromJson
+    /// Reads an object with exactly one key, `"Ok"` or `"Err"`, as `to_json`
+    /// writes it, and its value as `T` or `E`. Any other JSON is an error,
+    /// which names the keys of an object.
+    //! assert Json.decode_as<Result<Int, String>>(`{"Ok": 3}`) == Ok(Ok(3))
+    //! assert Json.decode_as<Result<Int, String>>(`{"Err": "no user 7"}`) == Ok(Err("no user 7"))
+    //!
+    //! both = Json.decode_as<Result<Int, String>>(`{"Ok": 3, "Err": "x"}`)
+    //!
+    //! assert both |> Result.map_err(&Display.to_string(&1)) == Err(
+    //!     "expected Result as {\"Ok\": value} or {\"Err\": error}, got object with keys \"Err\", \"Ok\""
+    //! )
+    //!
+    //! wrong = Json.decode_as<Result<Int, String>>(`{"Ok": "3"}`)
+    //! assert wrong |> Result.map_err(&Display.to_string(&1)) == Err("Ok: expected Int, got string")
+    //
+    fn from_json(json: Json) -> Result<Result<T, E>, Json.ShapeError>
+        expected = `Result as {"Ok": value} or {"Err": error}`
+
+        case json
+            Json.Obj(fields) ->
+                case Iter.to_list(fields)
+                    [("Ok", value)] ->
+                        case T.from_json(value)
+                            Ok(inner) -> Ok(Ok(inner))
+                            Err(e)    -> Err(shape_error_prepend(e, "Ok"))
+                        end
+
+                    [("Err", value)] ->
+                        case E.from_json(value)
+                            Ok(inner) -> Ok(Err(inner))
+                            Err(e)    -> Err(shape_error_prepend(e, "Err"))
+                        end
+
+                    [] ->
+                        Err(Json.ShapeError{path: [], expected:, got: "object with no keys"})
+
+                    _ ->
+                        keys = Map.keys(fields) |> Iter.map(&Debug.inspect(&1)) |> Iter.to_list()
+
+                        Err(
+                            Json.ShapeError{
+                                path: [],
+                                expected:,
+                                got: "object with keys ${String.join(keys, ", ")}",
+                            }
+                        )
+                end
+
+            _ ->
+                Err(shape_error_root(expected, json))
+        end
     end
 end
 

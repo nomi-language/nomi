@@ -27,13 +27,6 @@ func typeIdentity(t reflect.Type) string {
 		return "*" + typeIdentity(t.Elem())
 	case reflect.Slice:
 		return "[]" + typeIdentity(t.Elem())
-	case reflect.Array:
-		length, _, _ := strings.Cut(strings.TrimPrefix(t.String(), "["), "]")
-		return "[" + length + "]" + typeIdentity(t.Elem())
-	case reflect.Map:
-		return "map[" + typeIdentity(t.Key()) + "]" + typeIdentity(t.Elem())
-	case reflect.Chan:
-		return "chan " + typeIdentity(t.Elem())
 	case reflect.Func:
 		var b strings.Builder
 		b.WriteString("func(")
@@ -44,9 +37,6 @@ func typeIdentity(t reflect.Type) string {
 			b.WriteString(typeIdentity(t.In(i)))
 		}
 		b.WriteString(")")
-		if t.IsVariadic() {
-			b.WriteString("...")
-		}
 		for i := range t.NumOut() {
 			b.WriteString(" " + typeIdentity(t.Out(i)))
 		}
@@ -61,6 +51,8 @@ func typeIdentity(t reflect.Type) string {
 		b.WriteString("}")
 		return b.String()
 	}
+	// A type no conversion takes (a map, an array, a channel): its spelling
+	// keys nothing a generated file holds.
 	return t.String()
 }
 
@@ -69,31 +61,9 @@ func isNamed(t reflect.Type, pkg, name string) bool {
 	return t != nil && t.PkgPath() == pkg && t.Name() == name
 }
 
-// isPredeclared reports whether t is the predeclared type name (`byte` is
-// `uint8`).
-func isPredeclared(t reflect.Type, name string) bool {
-	if t == nil || t.PkgPath() != "" {
-		return false
-	}
-	if name == "byte" {
-		name = "uint8"
-	}
-	got := t.Name()
-	if got == "byte" {
-		got = "uint8"
-	}
-	return got == name
-}
-
 // isErrorType reports whether t is the predeclared `error`.
 func isErrorType(t reflect.Type) bool {
 	return t != nil && t.Kind() == reflect.Interface && t.PkgPath() == "" && t.Name() == "error"
-}
-
-// isEmptyInterface reports whether t is an interface with no methods: `any`,
-// `interface{}`, or a named type over one.
-func isEmptyInterface(t reflect.Type) bool {
-	return t != nil && t.Kind() == reflect.Interface && t.NumMethod() == 0 && !isErrorType(t)
 }
 
 // isFrame reports whether t is *rt.Frame.
@@ -103,8 +73,3 @@ func isFrame(t reflect.Type) bool {
 
 // isRtBytes reports whether t is rt.Bytes.
 func isRtBytes(t reflect.Type) bool { return isNamed(t, rtPkg, "Bytes") }
-
-// isTimeDuration and isTimeTime are the two named types from another package
-// the marshaller projects.
-func isTimeDuration(t reflect.Type) bool { return isNamed(t, "time", "Duration") }
-func isTimeTime(t reflect.Type) bool     { return isNamed(t, "time", "Time") }

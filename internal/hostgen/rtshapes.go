@@ -118,17 +118,14 @@ func rtGenericArgs(t reflect.Type) (string, []reflect.Type, bool) {
 	return "", nil, false
 }
 
-// rtKeyOps is the hash and equality a Go map key type's rt.Map is built
+// rtKeyOps is the hash and equality an rt.Map of Go key type k is built
 // with: the ones rt's own producers use (rt.JsonDecode builds its objects
-// with rt.HashString and rt.Eq[string]).
+// with rt.HashString and rt.Eq[string]). Only a string key converts.
 func rtKeyOps(k reflect.Type) (string, string, error) {
-	switch {
-	case isPredeclared(k, "string"):
-		return "rt.HashString", "rt.Eq[string]", nil
-	case isPredeclared(k, "int64"):
-		return "rt.HashInt", "rt.Eq[int64]", nil
+	if k != reflect.TypeFor[string]() {
+		return "", "", fmt.Errorf("Go map key %s: only a string key converts", k)
 	}
-	return "", "", fmt.Errorf("Go map key %s: only string and int64 keys convert", k)
+	return "rt.HashString", "rt.Eq[string]", nil
 }
 
 // inRtGeneric writes the body of an `in` method reading a Nomi value into an
@@ -278,9 +275,6 @@ type taggedVariant struct {
 	ShapeVariant
 	tag    int       // the Go Tag value, 1-based
 	fields []goField // parallel to Fields
-	// unrepresented is set when the Go struct has no room for the variant's
-	// payload because the payload is not data (a function, say).
-	unrepresented bool
 }
 
 // taggedLayout reads rt's tagged-struct encoding of enum s off Go type t and
@@ -302,11 +296,6 @@ func taggedLayout(s *Shape, t reflect.Type) ([]taggedVariant, error) {
 		tv := taggedVariant{ShapeVariant: v, tag: i + 1}
 		switch {
 		case v.Shape == rt.VariantBare:
-		case v.Err != nil || (v.Shape == rt.VariantPositional && v.Fields[0].Shape.Kind == SFunc):
-			if f, ok := fields[strcase.ToSnake(v.Name)]; ok {
-				return nil, fmt.Errorf("Go %s has field %s for %s.%s, whose payload has no boundary form", t, f.path, s.Name, v.Name)
-			}
-			tv.unrepresented = true
 		case v.Shape == rt.VariantPositional:
 			key := strcase.ToSnake(v.Name)
 			f, ok := fields[key]
@@ -342,17 +331,9 @@ func (g *Generator) inEnum(w *bytes.Buffer, s *Shape, t reflect.Type) error {
 	if err != nil {
 		return err
 	}
-	goT, err := g.typ(t)
-	if err != nil {
-		return err
-	}
 	fmt.Fprintf(w, "\tr, tag, err := hostadapt.Variant(v, %q)\n\tif err != nil {\n\t\treturn out, err\n\t}\n\t_ = r\n\tswitch tag {\n", s.Name)
 	for _, tv := range tvs {
 		fmt.Fprintf(w, "\tcase %q:\n", tv.Name)
-		if tv.unrepresented {
-			fmt.Fprintf(w, "\t\treturn out, errors.New(%q)\n", fmt.Sprintf("%s.%s has no representation in Go %s", s.Name, tv.Name, goT))
-			continue
-		}
 		for j, f := range tv.Fields {
 			conv, err := g.in(f.Shape, tv.fields[j].typ)
 			if err != nil {
@@ -389,11 +370,7 @@ func (g *Generator) outEnum(w *bytes.Buffer, s *Shape, t reflect.Type) error {
 	w.WriteString("\tswitch v.Tag {\n")
 	for i, tv := range tvs {
 		fmt.Fprintf(w, "\tcase %d:\n", tv.tag)
-		switch {
-		case tv.unrepresented:
-			fmt.Fprintf(w, "\t\treturn nil, errors.New(%q)\n", fmt.Sprintf("%s.%s has no representation in Go %s", s.Name, tv.Name, goT))
-			continue
-		case tv.Shape == rt.VariantBare:
+		if tv.Shape == rt.VariantBare {
 			fmt.Fprintf(w, "\t\treturn b.%s.NewVariant(%d), nil\n", d, i)
 			continue
 		}

@@ -70,7 +70,13 @@ func buildInProcess(b buildArgs, absPath string, stderr io.Writer, cache *vmhost
 	p, relinked := load.Relinked()
 	var err error
 	if !relinked {
-		if p, err = vmhost.Load(absPath, vmhost.WithCache(load)); err != nil {
+		opts := []vmhost.Option{vmhost.WithCache(load)}
+		if b.noVM || b.target == wasip1 && !b.web {
+			// A reactor's host answers the program's own `host fn`s, in
+			// JSON, when it loads the program.
+			opts = append(opts, vmhost.WithLoaderHosts())
+		}
+		if p, err = vmhost.Load(absPath, opts...); err != nil {
 			vmhost.WriteFailure(stderr, err)
 			return k, errBuildRefused
 		}

@@ -321,6 +321,16 @@ func (d *decoder) image(r *rbuf) Image {
 		}
 		im.Exports = append(im.Exports, x)
 	}
+	for k := modSec.count(); k > 0 && modSec.err == nil; k-- {
+		h := HostFn{Key: d.str(modSec.uv()), Name: d.str(modSec.uv())}
+		for n := modSec.count(); n > 0 && modSec.err == nil; n-- {
+			h.Params = append(h.Params, HostFnParam{Name: d.str(modSec.uv()), Type: d.str(modSec.uv()), Encode: d.fn(modSec.uv())})
+		}
+		h.Result = d.str(modSec.uv())
+		h.Decode = d.fn(modSec.uv())
+		h.NoJSON = d.str(modSec.uv())
+		im.HostFns = append(im.HostFns, h)
+	}
 	if locales := d.str(modSec.uv()); locales != "" {
 		im.Locales = []byte(locales)
 	}

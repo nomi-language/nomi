@@ -43,7 +43,7 @@ dbg line 16: user = User{first_name: "Ada", age: 36}
 `Json.encode_as` turns a value into JSON text, and `Json.decode_as` reads it
 back. The annotation `user: User` tells `decode_as` which type to read, since
 no argument says so. [`std::json`](/reference/json/) has the other options,
-and how enums and `Maybe` fields map to JSON.
+and how enums, `Maybe` fields and `Result` values map to JSON.
 
 A shape used in one place needs no struct. An anonymous struct is JSON when
 each field is, as a struct deriving both with no options: its field names

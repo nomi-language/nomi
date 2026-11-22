@@ -408,7 +408,7 @@ func runNomiIn(t *testing.T, dir, cache string, args ...string) cacheRun {
 }
 
 // sharedStd is the directory of std's artifacts every child of this test
-// binary reads (noManagedGoEnv's cache), made by a first command if no
+// binary reads (artifactCacheEnv's cache), made by a first command if no
 // child made it yet.
 var sharedStd = sync.OnceValues(func() (string, error) {
 	root := os.Getenv("NOMI_ARTIFACT_CACHE")
