@@ -1108,7 +1108,10 @@ dependency.
   the longest prefix of the path the proxy has. A module with no
   `nomi.toml` is refused: `example.com/gokit v1.0.0 has no nomi.toml, so
   it is not a Nomi module`. It prints `added greet, example.com/greet
-  v0.2.0 (import greet)`.
+  v0.2.0 (import greet)`. A first-party library
+  ([Distribution](#distribution)) with no version given is taken at the
+  version of the release `nomi` was installed from, and at its latest
+  commit by a `nomi` built from source.
 - `nomi add [<name>=]<directory>`, for an argument that starts with `./`,
   `../` or `/`: name the Nomi module in that directory with a `dir` entry,
   relative to the project root (`csvdata = { dir = "../csvdata" }`). An
@@ -1131,8 +1134,10 @@ dependency.
   that changed: `example.com/greet v0.1.0 -> v0.2.0`,
   `example.com/strutil v1.1.0 (added: an updated module requires it)` or
   `example.com/strutil v1.0.0 (removed: nothing needs it any more)`, or
-  `every dependency is at its latest release` when nothing moved. A `lib/` module
-  has no releases: its latest is the latest commit.
+  `every dependency is at its latest release` when nothing moved. A
+  first-party library moves to the version of the release `nomi` was
+  installed from, down from a later commit too, and from a `nomi` built
+  from source to its latest commit.
 - `nomi fetch [dir]`: download the modules the project needs and write
   `nomi.lock`. A later command with `--offline` then needs no network.
 - `--offline` on `run`, `test`, `check`, `build`, `fetch` and `add`:
@@ -1211,6 +1216,18 @@ kit = { module = "example.com/kit", version = "v1.2.0", dir = "../kit" }
   locks. Only the selected versions' own `[dependencies]` are read, and
   the selection repeats until no module asks for a higher version. With
   `nomi.lock` current, that is the lock's list.
+- **First-party libraries.** The modules under
+  `github.com/nomi-language/nomi/lib/` (the SQLite driver, sqlkit,
+  Markdown, ...) are tested with the compiler of the same commit, so
+  `nomi add` and `nomi update` keep every one a project names on one
+  version. A release `nomi` takes them at its own version. While
+  `nomi.lock` takes one at another version, `run`, `test`, `check` and
+  `build` print one line before anything else, and then go on:
+  `` note: nomi.lock takes github.com/nomi-language/nomi/lib/markdown
+  v0.4.0, and this nomi is release v0.5.0, which takes the first-party
+  libraries at v0.5.0; run `nomi update` to move them to it ``. A library
+  loaded from a `dir` entry is never noted, and a `nomi` built from source
+  notes nothing.
 - **Names in the program.** A module the project's `[dependencies]` names
   has that name in the program. A module the project does not name, which
   only another dependency needs, has the name the first module that
@@ -1274,6 +1291,15 @@ subdirectory, or at a `/vN` path, only with a `go.mod` there that names
 it, and that `go.mod` also keeps the subdirectory's files out of the zip
 of the module around it, so each such module commits the `go.mod` `nomi`
 writes ([`go.mod`](#gomod)).
+
+The first-party libraries are published this way from the compiler's
+repository. A release of `nomi` tags the compiler (`v0.5.0`) and each
+library at the same version (`lib/markdown/v0.5.0`,
+`lib/sql/sqlite/v0.5.0`), and a release `nomi` adds and updates them at
+that version. If the module proxy lacks a library at its version, `nomi
+add` and `nomi update` stop and say which tag the release was published
+without, and take no other version unless one is named:
+`nomi add github.com/nomi-language/nomi/lib/markdown@v0.4.0`.
 
 There is no Nomi-specific registry, and none is planned.
 
