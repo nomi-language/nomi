@@ -767,13 +767,14 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering, aske
 			return nil, miss("%s's declarations moved, and a std instance holds positions in it", f.Name)
 		}
 	}
-	std := stdlibLowering()
 	var ls *linkedStd
 	if len(kept.Listed) > 0 {
 		if ls = linkedStdFor(kept.Listed); ls == nil || ls.err != nil {
 			return nil, miss("the listed std modules are not linked")
 		}
 	}
+	// After the listed lowering, which decodes the shared modules it names.
+	std := stdlibLowering()
 	l := ir.NewLinker()
 	l.Know(std.sortedModules()...)
 	if ls != nil {
@@ -1007,12 +1008,15 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering, aske
 	if err != nil {
 		return nil, err
 	}
-	libs := append([]*ir.Module(nil), std.sortedModules()...)
+	var listed []*ir.Module
 	if ls != nil {
-		libs = append(libs, ls.mods...)
+		listed = ls.mods
 	}
 	insts := append(instances, whole.instMods...)
-	libs = append(libs, insts...)
+	// The shared modules of the program's closure, as its whole lowering
+	// links them (GenerateIR).
+	shared := std.linkedShared(std.irModules, programStdImports(p), units, listed, insts)
+	libs := append(append(slices.Clip(shared), listed...), insts...)
 	refinements, rules, err := relinkedRefinements(kept, old, l, st.refinements, st.refinementRules)
 	if err != nil {
 		return nil, err

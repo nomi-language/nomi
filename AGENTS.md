@@ -352,6 +352,14 @@ corpus by default and every input under the variable
   `TestBodySum_*` (`vmhost/bodysum_test.go`).
 - The std bundle decodes to this process's lowering:
   `TestStdBundle_DecodesToTheLowering` (`internal/irbuild/stdbundle_test.go`).
+  A shared module decoded when the process needs it decodes what it names,
+  and every recorded program lowers over modules decoded that way as over
+  every module decoded, and a program links its own closure of shared
+  modules, so its image is the same bytes whatever the process decoded
+  before: `TestStdObjects_AModuleDecodesWithWhatItNames`,
+  `TestStdObjects_DecodedWhenNeededLowersAsAllDecoded`,
+  `TestStdObjects_AProgramBuildsTheSameImageInEveryProcess`
+  (`internal/irbuild/stdobjects_decode_test.go`).
 - The stdlib from its interfaces, and built a module at a time, is the
   whole one: `TestShared_ModulesAreLoadsModules`,
   `TestShared_LazyModulesAreEagerModules` (`std/shared_test.go`),

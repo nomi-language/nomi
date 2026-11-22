@@ -83,6 +83,9 @@ func (x *stdlibIndex) filtered(keep func(module string) bool) *stdlibIndex {
 		byOnce:      map[string]*stdOnce{},
 		views:       map[string]*stdModuleView{},
 		earlierMods: x.earlierMods,
+		// What chooses the modules a program of the copy links
+		// (linkedShared).
+		lib: x.lib, objects: x.objects, objectsGen: x.objectsGen,
 	}
 	keepFuncs := func(fs []*stdFunc) []*stdFunc {
 		var kept []*stdFunc

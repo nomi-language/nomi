@@ -31,7 +31,6 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -174,21 +173,13 @@ func generateStdlibTestIR(std *stdlibIndex, v *stdModuleView, nodes, cases []ast
 	if g.irMod != nil {
 		irMods = append(irMods, g.irMod)
 	}
-	pkgs := make([]string, 0, len(libMods))
-	for pkg := range libMods {
-		pkgs = append(pkgs, pkg)
-	}
-	sort.Strings(pkgs)
-	libs := make([]*ir.Module, 0, len(pkgs)+len(extra))
-	for _, pkg := range pkgs {
-		libs = append(libs, libMods[pkg])
-	}
-	libs = append(libs, extra...)
 	instMods := insts.modules()
 	for _, m := range instMods {
 		irLintFinished(m)
 	}
-	libs = append(libs, instMods...)
+	// The cached modules of the cases' closure (linkedShared), then the
+	// edited module's own lowering and the cases' instances.
+	libs := append(append(std.linkedShared(libMods, append([]string{module}, importedStdModules(nodes, true)...), irMods, extra, instMods), extra...), instMods...)
 	irWithdrawUnforceableReads(dc, irMods, libs)
 	for _, m := range irMods {
 		irLintFinished(m)
@@ -271,7 +262,7 @@ func generateStdlibTestIRWithProgramStd(v *stdModuleView, nodes, cases []ast.Nod
 	}
 	// An edited module's own lowering links after the cached modules, as
 	// generateStdlibTestIR links it, and before the program's instances.
-	cached := len(stdlibLowering().irModules)
+	cached := res.sharedStd
 	res.irLibraries = append(append(slices.Clip(res.irLibraries[:cached]), extra...), res.irLibraries[cached:]...)
 	prog := &Program{
 		Modules:  []Module{{Path: v.path, Name: v.module, Nodes: nodes, FA: fa, DeclaresTests: true}},
