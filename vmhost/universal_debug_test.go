@@ -135,3 +135,42 @@ S9
 		t.Fatalf("output:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+// A positional variant whose payload is a struct of the variant's name
+// renders as the call that builds it, with no Debug impl and with a derived
+// one, at the top level, in a list and held as a `Debug` value.
+func TestUniversalDebug_AVariantOfASameNamedStructIsItsCall(t *testing.T) {
+	got := runSourceOutput(t, `import std::io
+
+struct Click
+    x: Int
+end
+
+enum Event
+    Click Click
+    Key String
+end
+
+enum Logged
+    Click Click
+end
+
+derive Debug for Logged
+
+fn main()
+    io.inspect(Event.Click(Click{x: 1}))
+    io.inspect([Event.Click(Click{x: 2}), Event.Key("k")])
+    io.inspect(Logged.Click(Click{x: 3}))
+    xs: List<Debug> = [Event.Click(Click{x: 4}), Logged.Click(Click{x: 5})]
+    io.inspect(xs)
+end
+`)
+	want := `Click(Click{x: 1})
+[Click(Click{x: 2}), Key("k")]
+Click(Click{x: 3})
+[Click(Click{x: 4}), Click(Click{x: 5})]
+`
+	if got != want {
+		t.Fatalf("output:\n%s\nwant:\n%s", got, want)
+	}
+}
