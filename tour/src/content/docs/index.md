@@ -55,6 +55,9 @@ Delete the `None` line, and Nomi won't run the program. It says:
 > non-exhaustive case on Maybe: missing None. Add an arm for each missing
 > variant, or a `_` arm.
 
+The `//!` line above `age_of` is a test attached to it, and the last lines
+of the output are its report.
+
 You can edit most examples on this site. Change one and it runs in your
 browser.
 
@@ -109,7 +112,7 @@ and runs on its own virtual machine.
 </div>
 <div class="nomi-home-feature">
 <h3>Tests beside the code</h3>
-<p>A <code>//!</code> line above a function is a test of it, as in the example above, and <code>test</code> blocks hold longer ones. <code>nomi test</code> runs both.</p>
+<p>An <a href="/testing/#attached-tests">attached test</a> is a <code>//!</code> line above the function it checks, like the one in the example above. Longer tests go in <code>test</code> blocks in the same file, and <code>nomi test</code> runs both.</p>
 </div>
 <div class="nomi-home-feature">
 <h3>A web service out of the box</h3>
