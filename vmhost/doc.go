@@ -229,9 +229,10 @@
 // reachedCalls for a tour block, whose hover in the browser ends with the
 // same lines as the editor's.
 // Program.StdEffects answers, for a std module LoadEmbeddedStdlib
-// loaded, which of its functions a call to has an effect and by what
-// name, by the same walk started from each function the module's
-// lowering holds (vm.StdEffectCrossings), each generic function's
+// loaded, which of its functions a call to has an effect, and which of
+// its `once` values a read of, and by what name, by the same walk started
+// from each function and `once` initializer the module's lowering holds
+// (vm.StdEffectCrossings), each generic function's
 // instance at Infallible (irbuild.StdTemplateInstances), and each `host
 // fn`'s crossing, and which functions the walk answers for at all: the
 // stdlib reference marks them. A generic function whose instance at
