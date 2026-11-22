@@ -21,8 +21,9 @@ import (
 // # Resolution is the analyzer's, and the identity is the declaration NODE
 //
 // The qualifier names a TYPE, so the sibling is found through the type rather
-// than through a file API object: foreignDecl asks the analyzer what `Status`
-// resolves to and the registry which unit declares that node. So an alias, a
+// than through a file API object: the checker's reference says what `Status`
+// resolves to and the registry which unit declares that node
+// (ownerOfSymbol). So an alias, a
 // re-export facade and a selective import all resolve through the front end
 // that already decided them — siblings.go's rule, applied one level in.
 //

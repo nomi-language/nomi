@@ -360,13 +360,6 @@ type gen struct {
 	// or an interface signature read here. A bare name that file binds to
 	// a `once` reads that file's cell (onceValue). See lowerNamesFrom.
 	namesFrom int
-	// blockImports is the module scope each qualifier an `import` at the top
-	// of a block binds, built on first use by moduleScope; a name two blocks
-	// bind to different files maps to nil.
-	blockImports map[string]*analysis.Scope
-	// importScopes is the files each `import` statement binds, by name,
-	// built on first use by importBindings.
-	importScopes map[*ast.ImportStmt]map[string]*analysis.Scope
 
 	// nomiLine is the Nomi line the next lowered statement is attributed to.
 	nomiLine int
@@ -683,13 +676,10 @@ type gen struct {
 	comps map[string][]*compKind
 	// The prelude enums, resolved against this module's analysis. See
 	// prelude.go: preludeByDecl is keyed by the *ast.EnumDef the analyzer
-	// resolved to, which IS the identity; preludeByName is the same anchors
-	// under their Nomi spelling, for a pattern head's qualifier. preludeInsts
-	// interns one *typeDef per instantiation and preludeOrder keeps them in
+	// resolved to, which IS the identity. preludeInsts interns one *typeDef per instantiation and preludeOrder keeps them in
 	// creation order so unlowerability propagates deterministically.
 	preludesLoaded bool
 	preludeByDecl  map[*ast.EnumDef]*preludeAnchor
-	preludeByName  map[string]*preludeAnchor
 	preludeInsts   map[string][]*typeDef
 	preludeOrder   []*typeDef
 	// The generic std types' per-gen instances: `Channel<Request>`,

@@ -177,8 +177,8 @@ func StdRuleTypes() []StdType {
 
 // isStdType reports whether t is s, a type or interface std declares, by
 // its nominal identity (sameNominalIdentity): a type of the declaration's
-// origin and name, or one the checker builds for it with no declaration
-// at hand (OriginUnresolved, as `?` builds the Result it expects). A
+// origin and name, or a placeholder of the name the checker fabricates in
+// a build without the declaration (OriginUnresolved). A
 // program's type of the same name is not, and neither is a type variable:
 // the caller resolves t. It is the one question "is this std's X" a rule
 // asks of a checked type; StdRuleTypes lists every s a rule asks it with.

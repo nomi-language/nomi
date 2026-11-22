@@ -56,7 +56,10 @@ func (v ElabViolation) String() string {
 //   - Every value expression (the positions UnresolvedExprs counts) has a
 //     recorded type, and the type is closed. A call's named callee is not
 //     held to this: its type is its declaration's, and the call's record
-//     is its instance.
+//     is its instance. Every struct, enum, distinct type and interface in
+//     that type and in the type the position expects names its
+//     declaration (an Origin other than OriginUnresolved), so the builder
+//     finds the declaration by identity, never by the type's name.
 //   - The implicit operations the builder performs on the checker's
 //     decision are recorded: an operator over a value that is not a
 //     primitive has the record of what it means (Operators: an impl, a
@@ -625,6 +628,11 @@ func (v *elabVerifier) checkExpr(n ast.Node) {
 	if cat, why := v.openness(n, t); cat != "" {
 		v.report(n, "expr", "expr: "+cat, exprLabel(n)+": "+why)
 	}
+	for _, rec := range []Type{t, v.fa.ExpectedTypes[n]} {
+		if p := unresolvedNominal(rec); p != nil {
+			v.report(n, "expr", ElabNominalUnresolved, exprLabel(n)+": "+p.String()+" in "+resolveTypeVar(rec).String())
+		}
+	}
 	if exp, ok := v.fa.ExpectedTypes[n]; ok && exp != nil && !v.receivers[n] {
 		if conj, isConj := resolveTypeVar(exp).(*ConjunctionType); isConj {
 			if concreteType(t) && v.fa.Coercions[n] == nil {
@@ -657,6 +665,29 @@ func (v *elabVerifier) checkExpr(n ast.Node) {
 			}
 		}
 	}
+}
+
+// ElabNominalUnresolved is the category of an expression whose type or
+// expected type holds a struct, enum, distinct type or interface with no
+// declaration's identity (OriginUnresolved), which the builder could only
+// match to a declaration by its name.
+const ElabNominalUnresolved = "expr: nominal type with no declaration (OriginUnresolved)"
+
+// unresolvedNominal is the first nominal type in t, at any depth, whose
+// Origin names no declaration, or nil.
+func unresolvedNominal(t Type) Type {
+	var found Type
+	walkType(t, func(p Type) bool {
+		if found != nil {
+			return false
+		}
+		if origin, nominal := nominalOrigin(p); nominal && origin == OriginUnresolved {
+			found = p
+			return false
+		}
+		return true
+	})
+	return found
 }
 
 // ElabConversionUnrecorded is the category of an expression whose type

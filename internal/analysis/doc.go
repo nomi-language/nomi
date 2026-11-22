@@ -296,7 +296,12 @@
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
-// declaration's own. Derive-synthesized bodies and the functions a
+// declaration's own. A type the checker instantiates from a declaration
+// keeps the declaration's Origin, and a type it makes for std's `Result`
+// with no declaration in hand (a `?` operand's expected type) names
+// std/results, so no struct, enum, distinct type or interface an
+// expression's type or expected type holds is OriginUnresolved, and the
+// builder finds every declaration by identity. Derive-synthesized bodies and the functions a
 // `phrase` or `noun` expands into are reported apart, by the declaration
 // around them.
 //
@@ -1206,10 +1211,15 @@
 // ([EncodeStdState], [DecodeStdState], state_codec.go) instead of running
 // the sweeps and forming the [StdBase] again.
 //
-// What is written is stdState: each module's [FileAnalysis], the nodes its
-// build checked and the interface nodes it was given, the base, the
-// errors, stdBootWhys' entries for the modules' functions (installing the
-// facts stores them) and bodyGenerations. Everything they reach is written,
+// What is written is stdState: the nodes each module's build checked and
+// the interface nodes it was given, then each module's [FileAnalysis], the
+// base, the errors, stdBootWhys' entries for the modules' functions (installing the
+// facts stores them) and bodyGenerations. The trees come first because a
+// symbol's node may be an element a tree holds in place (an interface's
+// function, its parameters' symbols), which the node codec reads back as
+// the element's address only after the tree (internal/ast/astcodec
+// package doc); TestStdState_ReadsBackAsTheBuild holds every function a
+// tree declares to the identity the build gives it. Everything they reach is written,
 // every field of every type, exported or not: the builders a file keeps for
 // rebuilding its bodies, the program, the scopes, symbols and types, the
 // type registries and the node-keyed maps. The encoder and decoder of each

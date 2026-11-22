@@ -21,17 +21,11 @@ const (
 	maxNamedLookups = 0
 	// maxNameTableReads is how many places read a name-keyed declaration
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
-	// `onces[name]`. The one left is projectPreludeEnum's check that this
-	// file declares no type of a prelude enum's name, for a type the checker
-	// produced by instantiating it, which carries no Origin.
-	maxNameTableReads = 1
+	// `onces[name]`: none.
+	maxNameTableReads = 0
 	// maxLookupTableReads is how many places read one of lookupTables by a
-	// name: the generic templates, owner blocks, prelude anchors and block
-	// imports. Those left are projectPreludeEnum's prelude anchor by the
-	// instantiated type's name (above), and moduleScope's names only blocks
-	// bind (blockImports), which typeRefOwner reads for a dotted type name
-	// with no reference at it.
-	maxLookupTableReads = 4
+	// name: the generic templates and owner blocks: none.
+	maxLookupTableReads = 0
 	// maxUncheckedSynthesizedBodies is how many sites lower code the
 	// checker never checked (calls of markUnchecked): madeIdent, which
 	// every identifier the builder writes goes through.
@@ -54,7 +48,18 @@ const (
 	// maxMirrorCacheWrites is how many places intern a mirror of another
 	// file's declaration in this gen (mirrorCaches).
 	maxMirrorCacheWrites = 5
+	// maxScopeSymbolLookups is how many calls look a name up in a scope
+	// (scopeSymbolLookups) outside notResolutions: none. Those left find
+	// the declaration a type identity (module, name) names in its
+	// declaring module's own scope, which is what the identity means.
+	maxScopeSymbolLookups = 0
 )
+
+// scopeSymbolLookups are the functions that resolve a name in a scope.
+var scopeSymbolLookups = map[string]bool{
+	"resolvedTypeSymbol":  true,
+	"resolvedScopeSymbol": true,
+}
 
 // anchorTables are the name-keyed tables that bind a std or host
 // declaration to its representation: a gen's std interface, generic struct
@@ -122,13 +127,12 @@ var notResolutions = map[string]notResolution{
 	"stdhost.go projectOriginHost": {1, "a declaring gen's own `host type` under its own name, kept only when that gen's scope binds the checker's type"},
 	"stdonce.go stdFileOnceValue":  {1, "a std module's own file-level `once` by its own name, for a copy of the module checked from edited text, whose declarations are other nodes than the shared copy's"},
 	// Names the builder makes.
-	"session.go Func":                       {1, "a session's functions by linkage name"},
-	"session.go Commit":                     {1, "a session's functions by linkage name"},
-	"perfileharness.go irModuleNamed":       {1, "an IR module by its path, in the per-file lowering harness"},
-	"preludefn.go preludeSpecNamed":         {1, "the builder's own prelude spec table, by a spec name the builder writes"},
-	"stdinst.go listedModulesNamed":         {1, "which listed std modules a linkage path the builder made names"},
-	"stdinst.go stdGenericTemplate":         {1, "a generic std template by a container kind's base name the builder holds (irContainerBaseName), a route chosen by the operand's kind that the call-route and impl-form ratchets count"},
-	"structupdate.go stdStructUpdateIsStds": {1, "the builder's own `Struct.update` spelling; a std state read back from the artifact cache gives std/structs' `host fn` no identity, so the index's byID lacks it"},
+	"session.go Func":                 {1, "a session's functions by linkage name"},
+	"session.go Commit":               {1, "a session's functions by linkage name"},
+	"perfileharness.go irModuleNamed": {1, "an IR module by its path, in the per-file lowering harness"},
+	"preludefn.go preludeSpecNamed":   {1, "the builder's own prelude spec table, by a spec name the builder writes"},
+	"stdinst.go listedModulesNamed":   {1, "which listed std modules a linkage path the builder made names"},
+	"stdinst.go stdGenericTemplate":   {1, "a generic std template by a container kind's base name the builder holds (irContainerBaseName), a route chosen by the operand's kind that the call-route and impl-form ratchets count"},
 	// Not a name.
 	"composite.go internNamed":      {1, "interns an anonymous struct's kind by its field names, which are the type"},
 	"sharedcomp.go internCompNamed": {1, "interns an anonymous struct's kind by its field names, which are the type"},
@@ -136,6 +140,13 @@ var notResolutions = map[string]notResolution{
 	// Checks that two indexes agree.
 	"declindex.go defOf":      {1, "a check under NOMI_SUBST_VERIFY that the declaring gen's index by name holds the def its index by declaration does"},
 	"declindex.go ifaceDefOf": {1, "a check under NOMI_SUBST_VERIFY that the declaring gen's index by name holds the def its index by declaration does"},
+	// A type identity's declaration: the name in the declaring module's
+	// own scope, which a (module, name) identity names.
+	"declindex.go declNode":          {1, "the declaration a type's (Origin, Name) names, in the declaring file's module scope"},
+	"ownerdecl.go qualifierDecl":     {1, "the declaration a std qualifier's identity (Qualifier.Std) names, in that module's scope"},
+	"stdprogiface.go stdProgIfaceAt": {2, "the interface a std (origin, name) identity names, in that module's scope"},
+	"abstract.go stdDebugType":       {1, "std's Debug by its spec row's module and name"},
+	"foreign.go resolvedTypeSymbol":  {1, "resolvedScopeSymbol over a file's module scope, counted at its callers"},
 }
 
 // kindImports are the functions that translate a kind from the gen that
@@ -157,12 +168,12 @@ var mirrorCaches = map[string]bool{
 }
 
 // lookupTables are the name-keyed tables beside the four declaration
-// tables: generic templates, inherent blocks by owner, prelude anchors and
-// block imports, and the names a body's type scope once kept tables of.
+// tables: generic templates and inherent blocks by owner, and the names of
+// the tables a builder may not keep by a name it reads (block imports, a
+// body's type scope).
 var lookupTables = map[string]bool{
 	"genericTemplates": true,
 	"ownerImpls":       true,
-	"preludeByName":    true,
 	"blockImports":     true,
 	"defs":             true,
 	"imported":         true,
@@ -181,7 +192,7 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 	}
 	fset := token.NewFileSet()
 	var named, reads, lookupReads, unchecked []string
-	var anchorReads, stdIndexReads, imports, mirrorWrites, ifaceLookups []string
+	var anchorReads, stdIndexReads, imports, mirrorWrites, ifaceLookups, scopeLookups []string
 	exempt := map[string]int{}
 	tables := map[string]bool{"funcs": true, "types": true, "ifaces": true, "onces": true}
 	for _, e := range entries {
@@ -220,6 +231,9 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 					case ifaceNameLookups[sel.Sel.Name]:
 						counted(&ifaceLookups, fset.Position(n.Pos()).String()+" "+sel.Sel.Name)
 					}
+				}
+				if id, ok := n.Fun.(*ast.Ident); ok && scopeSymbolLookups[id.Name] {
+					counted(&scopeLookups, fset.Position(n.Pos()).String()+" "+id.Name)
 				}
 			case *ast.AssignStmt:
 				for _, lhs := range n.Lhs {
@@ -271,6 +285,7 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 	check("calls that import another gen's kind (kindImports)", imports, maxKindImports, "maxKindImports")
 	check("calls that find an interface by name (ifaceNameLookups)", ifaceLookups, maxIfaceNameLookupCalls, "maxIfaceNameLookupCalls")
 	check("writes of a mirror cache (mirrorCaches)", mirrorWrites, maxMirrorCacheWrites, "maxMirrorCacheWrites")
+	check("calls that resolve a name in a scope (scopeSymbolLookups)", scopeLookups, maxScopeSymbolLookups, "maxScopeSymbolLookups")
 }
 
 func takesString(ft *ast.FuncType) bool {

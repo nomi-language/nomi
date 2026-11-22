@@ -61,6 +61,7 @@ browser.
 </div>
 
 ```nomi-run
+//! assert age_of("Bo") == "Bo is 7"
 fn age_of(name: String) -> String
     ages = {"Ada" => 36, "Bo" => 7}
 
@@ -76,8 +77,10 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 11: age_of("Ada") = "Ada is 36"
-dbg line 12: age_of("Cy") = "no age for Cy"
+dbg line 12: age_of("Ada") = "Ada is 36"
+dbg line 13: age_of("Cy") = "no age for Cy"
+ok age_of //! test line 1
+test result: ok. 1 passed, 0 failed
 -->
 
 </div>
@@ -106,7 +109,7 @@ and runs on its own virtual machine.
 </div>
 <div class="nomi-home-feature">
 <h3>Tests beside the code</h3>
-<p><code>test</code> blocks are ordinary Nomi, next to what they test, and <code>nomi test</code> runs them.</p>
+<p>A <code>//!</code> line above a function is a test of it, as in the example above, and <code>test</code> blocks hold longer ones. <code>nomi test</code> runs both.</p>
 </div>
 <div class="nomi-home-feature">
 <h3>A web service out of the box</h3>

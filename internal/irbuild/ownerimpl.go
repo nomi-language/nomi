@@ -67,8 +67,8 @@ func (g *gen) ownerBlockParams(ib *ast.ImplBlock) (map[string]bool, bool) {
 	if ib.Interface != nil {
 		return nil, false
 	}
-	base := implReceiverBaseName(ib.Receiver)
-	if _, isRefinement := g.refinementDecl(base); isRefinement {
+	rec, _ := g.recordedTypeExpr(ib.Receiver)
+	if dt, isDistinct := analysis.ResolveClosed(rec).(*analysis.DistinctType); isDistinct && dt.Subtype {
 		// A distinct refinement has no receiver kind of its own, so its
 		// functions, the generated ones included, are its owner's
 		// (refinement.go).
@@ -80,7 +80,6 @@ func (g *gen) ownerBlockParams(ib *ast.ImplBlock) (map[string]bool, bool) {
 	// The owner is the type the checker recorded for the receiver: this
 	// file's generic template (receiverTemplate), or an interface.
 	_, foreign, isTemplate := g.receiverTemplate(ib)
-	rec, _ := g.recordedTypeExpr(ib.Receiver)
 	_, isIface := analysis.ResolveClosed(rec).(*analysis.InterfaceType)
 	if (!isTemplate || foreign) && !isIface {
 		return nil, false

@@ -206,7 +206,7 @@ func (g *gen) refinementRules() []RefinementRuleSite {
 		}
 		site := RefinementRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), TryFrom: tryFrom(recv)}
 		if site.TryFrom == "" || plantedMissingCheck(name) {
-			site.TryFrom, site.Unchecked = "", fmt.Sprintf("could not be found (%s)", g.declaredTryFromName(fa, name))
+			site.TryFrom, site.Unchecked = "", fmt.Sprintf("could not be found (%s)", declaredTryFromName(fa, n, name))
 		}
 		out = append(out, site)
 	}
@@ -354,10 +354,11 @@ func (g *gen) refinementSites() []RefinementSite {
 	return out
 }
 
-// declaredTryFromName is tryFromName for the refinement fa declares as
-// name.
-func (g *gen) declaredTryFromName(fa *analysis.FileAnalysis, name string) string {
-	if sym := resolvedTypeSymbol(fa, name); sym != nil && sym.Type != nil {
+// declaredTryFromName is tryFromName for the refinement decl, which fa
+// declares as name: the checker's type of the declaration.
+func declaredTryFromName(fa *analysis.FileAnalysis, decl ast.Node, name string) string {
+	line, col := nodePos(decl)
+	if sym := fa.Definitions[analysis.Pos{Line: line, Col: col}]; sym != nil && sym.Type != nil {
 		return tryFromName(sym.Type)
 	}
 	return name + ".try_from"
@@ -705,19 +706,6 @@ func (g *gen) refinementAt(line, col int) bool {
 	}
 	dt, isDistinct := sym.Type.(*analysis.DistinctType)
 	return isDistinct && dt.Subtype
-}
-
-// refinementDecl answers the TypeDef that declares the distinct refinement
-// name resolves to in this file's scope, when it does.
-func (g *gen) refinementDecl(name string) (*analysis.Symbol, bool) {
-	sym := resolvedTypeSymbol(g.fa, name)
-	if sym == nil {
-		return nil, false
-	}
-	if dt, ok := sym.Type.(*analysis.DistinctType); ok && dt.Subtype {
-		return sym, true
-	}
-	return nil, false
 }
 
 // isDistinctRefinementDecl reports whether n declares a distinct

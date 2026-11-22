@@ -30,8 +30,8 @@ import (
 // with a different field set, so a block-local def is found by its
 // declaration (gen.defsByDecl) or by the checker's type for it
 // (blockLocalOfType), never by its name, and `gen.types` holds none. A
-// block's overlay (gen.typeScopes), pushed and popped with the block it was
-// written in, holds the block's imports (visibleBlockModule).
+// block's overlay (gen.typeScopes) is pushed and popped with the block it
+// was written in.
 //
 // # A type ALIAS is transparent and gets no def
 //
@@ -54,8 +54,6 @@ type blockTypeDecls struct {
 	// generic has one in gen.types, so a bare mention reports `generic
 	// type`.
 	templateByDecl map[ast.Node]*genericTemplate
-	// imports are the `import` statements at the top of the block.
-	imports []*ast.ImportStmt
 	// outer is the nearest enclosing block's declarations, or nil. A
 	// declaration here may name one there (`struct Inner { p: P<Int> }`
 	// under the block declaring `P`), so wherever this scope is made
@@ -125,12 +123,6 @@ func (g *gen) declareBlockTypes(b *ast.Block, order *[]*typeDef) {
 			name, isEnum = t.Name, true
 		case *ast.TypeDef:
 			name, isDistinct = t.Name, true
-		case *ast.ImportStmt:
-			if scope == nil {
-				scope = newBlockTypeDecls()
-			}
-			scope.imports = append(scope.imports, t)
-			continue
 		default:
 			continue
 		}
