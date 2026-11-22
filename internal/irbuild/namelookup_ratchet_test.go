@@ -39,8 +39,8 @@ const (
 	maxAnchorTableReads = 8
 	// maxStdIndexReads is how many places read the std index by a spelling
 	// (stdIndexTables) rather than by the identity a record carries
-	// (`byID`).
-	maxStdIndexReads = 54
+	// (`byID`, `byIface`).
+	maxStdIndexReads = 36
 	// maxKindImports is how many calls translate a kind of another file's
 	// gen into this gen's mirrors (kindImports).
 	maxKindImports = 74
@@ -62,11 +62,9 @@ var anchorTables = map[string]bool{
 }
 
 // stdIndexTables are the std index's tables by spelling (`Owner.name`,
-// `Iface.name`, `module.name`, `Type.name`) and a std gen's own `once`s by
-// `Owner.name`.
+// `module.name`, `Type.name`) and a std gen's own `once`s by `Owner.name`.
 var stdIndexTables = map[string]bool{
 	"byType":   true,
-	"byIface":  true,
 	"byFile":   true,
 	"byOnce":   true,
 	"stdOnces": true,

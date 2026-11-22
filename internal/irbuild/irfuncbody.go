@@ -1487,7 +1487,7 @@ func (bl *irScalarBuilder) structFromRecord(at, arg ast.Node, of func(rec kind) 
 
 // stdIterLoop is std's Iter.loop, which a bare call names when a selective
 // import brings it into scope (`import std::iter.Iter.{loop}`).
-var stdIterLoop = analysis.StdFunc{Module: stdIterType.Module, Owner: stdIterType.Name, Name: "loop"}
+var stdIterLoop = stdIterType.Func("loop")
 
 // hostOutput keeps rendering in the IR and passes its String to the host.
 // Print and write use Display; inspect uses Debug and holds effectful operands once.

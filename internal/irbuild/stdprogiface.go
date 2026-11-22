@@ -616,9 +616,9 @@ func (g *gen) buildStdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, haveType
 }
 
 // stdProgImplOf is std's function for interface d's method m at the
-// operand kinds: an impl whose header names d's declaration in the scope of
-// the std module that writes it, which is where the header was resolved.
-// nil when std has none.
+// operand kinds: an impl of a block the checker recorded as implementing
+// d's declaration (stdIfaceImpls), in a module this lowering holds. nil
+// when std has none.
 func (g *gen) stdProgImplOf(d *ifaceDef, m *ifaceMethod, kinds []kind) *stdFunc {
 	if g.std == nil || len(kinds) == 0 {
 		return nil
@@ -634,12 +634,9 @@ func (g *gen) stdProgImplOf(d *ifaceDef, m *ifaceMethod, kinds []kind) *stdFunc 
 		views = g.stdInsts.std.views
 	}
 	var fs []*stdFunc
-	for _, f := range g.std.byIface[decl.Name+"."+m.name][kinds[m.shape.recvAt()]] {
-		v := views[f.module]
-		if v == nil {
-			continue
-		}
-		if sym := resolvedTypeSymbol(v.fa, f.iface); sym != nil && sym.Node == decl {
+	id := analysis.StdType{Module: d.stdOrigin, Name: decl.Name}
+	for _, f := range g.std.stdIfaceImpls(id.Func(m.name), kinds[m.shape.recvAt()]) {
+		if views[f.module] != nil {
 			fs = append(fs, f)
 		}
 	}

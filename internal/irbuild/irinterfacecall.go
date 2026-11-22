@@ -482,11 +482,12 @@ func (bl *irScalarBuilder) stdIfacePlan(t *ast.Call, args irQualArgs, iface, met
 	if g.std == nil || !args.ok || len(args.kinds) == 0 || len(g.std.byType[spelling]) != 0 {
 		return nil
 	}
-	byRecv, isIface := g.std.byIface[spelling]
-	if !isIface {
+	fn := g.calleeInterfaceFunc(g.calleeAt(t))
+	if fn.IsZero() {
 		return nil
 	}
-	f := bl.pickedByKinds(t, viaPickStdIface, byRecv[args.kinds[0]], args.kinds)
+	fs := g.std.stdIfaceImpls(fn, args.kinds[0])
+	f := bl.pickedByKinds(t, viaPickStdIface, fs, args.kinds)
 	p := bl.stdFuncPlan(t, args, f)
 	if p == nil {
 		p = bl.shadowedIfacePlan(t, args, f)
@@ -500,7 +501,7 @@ func (bl *irScalarBuilder) stdIfacePlan(t *ast.Call, args irQualArgs, iface, met
 // `Bytes.to_string` names, and an interface qualifier names the impl
 // unambiguously; its retained body has its own declaration symbol.
 func (bl *irScalarBuilder) shadowedIfacePlan(t *ast.Call, args irQualArgs, f *stdFunc) *irQualPlan {
-	if f == nil || f.why != shadowedByInherent || f.iface == "" {
+	if f == nil || f.why != shadowedByInherent || f.iface.IsZero() {
 		return nil
 	}
 	if f.canon != nil {
@@ -512,5 +513,5 @@ func (bl *irScalarBuilder) shadowedIfacePlan(t *ast.Call, args irQualArgs, f *st
 	if !bl.qualSignature(t, args, f.params, f.result) {
 		return nil
 	}
-	return &irQualPlan{token: f, name: f.iface + "." + f.name, result: f.result, sym: f.irBody.Sym()}
+	return &irQualPlan{token: f, name: f.iface.Name + "." + f.name, result: f.result, sym: f.irBody.Sym()}
 }

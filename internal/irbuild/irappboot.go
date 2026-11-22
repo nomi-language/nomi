@@ -288,7 +288,7 @@ func (g *gen) irDisplayErasedNamed(want, have kind) bool {
 	if g.std == nil {
 		return false
 	}
-	f := stdPick(g.std.byIface["Display.to_string"][have], []kind{have})
+	f := stdPick(g.std.stdIfaceImpls(stdDisplay.Func("to_string"), have), []kind{have})
 	if f != nil && f.canon != nil {
 		f = f.canon
 	}

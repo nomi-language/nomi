@@ -89,14 +89,20 @@
 // The std index (`stdlibIndex`) files each std function under its
 // identity, the analysis.StdFunc a call's record carries (`byID`): a
 // module-level function and an impl's, of every module. A record reaches
-// std's function there and nowhere else (`stdFuncByID`). The index also
-// files functions by spelling, for the routes that have no record: under
-// `Owner.name` (`byType`), under `Iface.name` and the receiver's kind
-// (`byIface`) and under `module.name` (`byFile`). A std module's own gen
+// std's function there and nowhere else (`stdFuncByID`). An impl's
+// function is also filed under the interface function it implements, by
+// the identity of the interface the checker recorded for its block
+// (analysis.ImplBlockTypeArgs), and the receiver's kind (`byIface`, read
+// through `stdIfaceImpls`): the std function of an interface's function
+// for a receiver, which a use that names the interface by its record or
+// by std's own identity (`stdDebug`) asks. The index also files functions
+// by spelling, for the routes that have no record: under `Owner.name`
+// (`byType`) and under `module.name` (`byFile`). A std module's own gen
 // reads an index of its own functions laid over the earlier modules'
 // (`bindStdSiblings`, `underlay`). Under one spelling its own entries hide
 // an earlier module's (std/calendar's `Error.inspect` hides std/locale's);
-// an identity carries its module, so in `byID` nothing hides.
+// an identity carries its module, so in `byID` and `byIface` nothing
+// hides.
 //
 // A generic std function is lowered only as the instances programs ask
 // for (stdinst.go). `StdTemplateInstances` asks for one more of each

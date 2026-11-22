@@ -1,6 +1,7 @@
 package irbuild
 
 import (
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
@@ -166,8 +167,8 @@ func (g *gen) rangeDiscrete(elem kind, at ast.Node) bool {
 	maybeElem, shared := g.sharedMaybe(elem)
 	maybeInt, sharedInt := g.sharedMaybe(kindInt)
 	if !shared || !sharedInt ||
-		g.stdIfaceFnAt("Discrete.next", elem, []kind{elem}, maybeElem) == nil ||
-		g.stdIfaceFnAt("Discrete.steps_between", elem, []kind{elem, elem}, maybeInt) == nil {
+		g.stdIfaceFnAt(stdDiscrete.Func("next"), elem, []kind{elem}, maybeElem) == nil ||
+		g.stdIfaceFnAt(stdDiscrete.Func("steps_between"), elem, []kind{elem, elem}, maybeInt) == nil {
 		g.reject("range over an element without a successor", elem.nomi(), at)
 		return false
 	}
@@ -196,11 +197,11 @@ func (g *gen) sharedMaybe(of kind) (kind, bool) {
 // choice for the identical reason and this is its generalisation; the two could
 // be one function and are not only because stdCompareAt's caller already holds
 // the Ordering def it wants to compare against.
-func (g *gen) stdIfaceFnAt(key string, recv kind, params []kind, result kind) *stdFunc {
+func (g *gen) stdIfaceFnAt(fn analysis.StdFunc, recv kind, params []kind, result kind) *stdFunc {
 	if g.std == nil {
 		return nil
 	}
-	f := stdPick(g.std.byIface[key][recv], params)
+	f := stdPick(g.std.stdIfaceImpls(fn, recv), params)
 	if f == nil || f.why != "" || len(f.params) != len(params) {
 		return nil
 	}

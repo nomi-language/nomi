@@ -38,7 +38,7 @@ func (fa *FileAnalysis) CalleeInterfaceFunc(c Callee) StdFunc {
 	if name == "" {
 		return StdFunc{}
 	}
-	return StdFunc{Module: iface.Module, Owner: iface.Name, Name: name}
+	return iface.Func(name)
 }
 
 // implBlockInterface is the std interface the impl block b implements, by

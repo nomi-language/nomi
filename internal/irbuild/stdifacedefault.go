@@ -126,7 +126,7 @@ func newStdIfaceDefault(module string, decl *ast.InterfaceDef, im *ast.Interface
 		ifaceDefault: im,
 		key:          decl.Name + "." + im.Name,
 		module:       module,
-		iface:        decl.Name,
+		iface:        analysis.StdType{Module: module, Name: decl.Name},
 		name:         im.Name,
 		selfIdx:      -1,
 		why:          stdIfaceDefaultWhy,
@@ -146,7 +146,7 @@ func newStdIfaceDefault(module string, decl *ast.InterfaceDef, im *ast.Interface
 // to recv: the interface is g's own declaration of it, which the body's
 // bare calls name. It reports false when g declares no such interface.
 func (g *gen) bindStdIfaceDefaultSelf(f *stdFunc, recv kind) bool {
-	d := g.ifaces[f.iface]
+	d := g.ifaces[f.iface.Name]
 	if d == nil {
 		return false
 	}

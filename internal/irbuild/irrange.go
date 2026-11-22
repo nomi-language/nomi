@@ -269,7 +269,7 @@ func (bl *irScalarBuilder) elemStepper(elem, by kind) (*ir.Symbol, []kind, kind,
 	if !shared {
 		return nil, nil, kindInvalid, false
 	}
-	step := g.stdIfaceFnAt("Steppable.step_by", elem, []kind{elem, by}, maybeElem)
+	step := g.stdIfaceFnAt(stdSteppable.Func("step_by"), elem, []kind{elem, by}, maybeElem)
 	if step == nil || step.irBody == nil {
 		return nil, nil, kindInvalid, false
 	}
@@ -307,7 +307,7 @@ func (bl *irScalarBuilder) discreteRef(at ast.Node, elem kind, name string, para
 			return ref(sym, result)
 		}
 	}
-	f := bl.g.stdIfaceFnAt("Discrete."+name, elem, params, stdResult)
+	f := bl.g.stdIfaceFnAt(stdDiscrete.Func(name), elem, params, stdResult)
 	if f == nil || f.irBody == nil {
 		return ir.NoTemp, false
 	}

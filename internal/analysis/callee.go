@@ -686,6 +686,13 @@ type StdType struct {
 // IsZero reports whether s names nothing std declares.
 func (s StdType) IsZero() bool { return s.Module == "" }
 
+// Func is the function name of s, an interface std declares, as StdFunc
+// names an interface's own function: the interface's module, the
+// interface as Owner.
+func (s StdType) Func(name string) StdFunc {
+	return StdFunc{Module: s.Module, Owner: s.Name, Name: name}
+}
+
 // Qualifier is what the qualifier of a call written `Q.m(...)` resolves
 // to (Callee.Qualifier), by the declaration the checker bound Q to: an
 // import alias, a re-export, a generated owner and a subtype's refinement

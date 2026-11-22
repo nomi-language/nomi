@@ -86,7 +86,7 @@ func (g *gen) erasedImplResolves(d *ifaceDef, m *ifaceMethod, recv kind) bool {
 		}
 		params[i] = m.params[i]
 	}
-	f := stdPick(g.std.byIface[d.nomi+"."+m.name][recv], params)
+	f := stdPick(g.std.stdIfaceImpls(g.stdIfaceType(d).Func(m.name), recv), params)
 	if f == nil || f.why != "" || len(f.params) != len(params) || f.result != m.result {
 		return false
 	}
@@ -123,7 +123,7 @@ func (g *gen) bindsStdSharedImpl(d *ifaceDef, k kind) bool {
 			return false
 		}
 		if !m.dispatchable() {
-			if len(g.std.byIface[d.nomi+"."+m.name][k]) == 0 {
+			if len(g.std.stdIfaceImpls(g.stdIfaceType(d).Func(m.name), k)) == 0 {
 				return false
 			}
 			continue
