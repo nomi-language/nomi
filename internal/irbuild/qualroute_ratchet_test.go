@@ -14,7 +14,7 @@ import (
 // this file's tables to see that a program's type does not shadow std's
 // (`g.types[...]`). A std route is keyed by what the
 // call's record says it is qualified with instead (stdQualRoutes,
-// qualRoute), and the count only goes down.
+// recordedQualRoute), and the count only goes down.
 const maxTypeQualCallNameTests = 0
 
 // TestTypeQualCallNameTestsOnlyGoDown counts typeQualCall's tests of a

@@ -82,8 +82,8 @@ end`, "3\nP4\nP5\n6\n1,2\n")
 
 // A std interface named through its module, beside the file's own
 // interface of its name, over a std receiver whose impl that module
-// declares: the call is the impl its record names (stdModuleIfacePlan),
-// not the file's interface.
+// declares: the call is the impl its record names (recordedCallPlan), not
+// the file's interface.
 func TestStdModuleQualified_AStdImplBesideALocalInterfaceOfItsName(t *testing.T) {
 	verifyLambdaProgram(t, `import
   std::io

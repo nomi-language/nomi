@@ -622,18 +622,3 @@ func (g *gen) blockImportedNamed(name string) (*typeDef, bool) {
 	}
 	return nil, false
 }
-
-// blockLocalTemplate answers the generic template the innermost enclosing
-// block that declares name declares under it, unless the module declares
-// the name too, or nil.
-func (g *gen) blockLocalTemplate(name string) *genericTemplate {
-	if _, module := g.types[name]; module {
-		return nil
-	}
-	for i := len(g.typeScopes) - 1; i >= 0; i-- {
-		if tpl := g.typeScopes[i].templates[name]; tpl != nil {
-			return tpl
-		}
-	}
-	return nil
-}

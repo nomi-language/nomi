@@ -488,20 +488,13 @@ func (g *gen) templateCallInstance(og *gen, t *ast.Call, tpl *genericTemplate, m
 	return k, true
 }
 
-// implRecvTypeArgs is the type arguments of impl block ib's receiver at the
-// call whose callee is ref, n of them, as og, the gen that declares ib,
-// names them: a position the receiver writes as one of the block's type
+// implRecvTypedArgs is the type arguments of impl block ib's receiver at
+// the call whose callee is ref, n of them, as og, the gen that declares ib,
+// names them, with each argument the call instantiated as the checker's
+// type too: a position the receiver writes as one of the block's type
 // parameters (`T` of `impl Box<T>`) is the argument the checker
 // instantiated the call at (calleeTypeArgs, imported into og), and a
-// concrete one (`impl Box<Int>`) is itself.
-func (g *gen) implRecvTypeArgs(og *gen, ref ast.Node, ib *ast.ImplBlock, n int) ([]kind, bool) {
-	ks, _, ok := g.implRecvTypedArgs(og, ref, ib, n)
-	return ks, ok
-}
-
-// implRecvTypedArgs is implRecvTypeArgs with each argument the call
-// instantiated as the checker's type too (calleeTypeArgs); a concrete
-// one the receiver writes has none.
+// concrete one (`impl Box<Int>`) is itself, with no checker type.
 func (g *gen) implRecvTypedArgs(og *gen, ref ast.Node, ib *ast.ImplBlock, n int) ([]kind, []analysis.Type, bool) {
 	gt, ok := ib.Receiver.(*ast.GenericType)
 	if !ok || len(gt.Params) != n {

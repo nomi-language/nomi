@@ -533,8 +533,8 @@ func (g *gen) routeCallee(t *ast.Call) analysis.Callee {
 }
 
 // markUnchecked marks every node of n, code the builder writes and lowers
-// without the checker having checked it: its calls have no record, and
-// qualOwner reaches their owners by the names the builder wrote. Each caller is one such site, and
+// without the checker having checked it: its calls have no record. Each
+// caller is one such site, and
 // TestUncheckedSynthesizedBodiesOnlyGoDown counts them (irbuild package
 // doc, "Calls").
 func (g *gen) markUnchecked(n ast.Node) {

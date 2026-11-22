@@ -33,8 +33,8 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 	if sym == nil {
 		return no()
 	}
-	if ti, isType := fa.Object.(*ast.TypeIdent); isType {
-		if route, _ := bl.qualRoute(t, ti, fa.Field.Name); route == routeStructUpdate {
+	if _, isType := fa.Object.(*ast.TypeIdent); isType {
+		if route, _ := bl.g.recordedQualRoute(t, fa.Field.Name); route == routeStructUpdate {
 			// `Struct.update(updates: {x: 1}, original: p)`, by the route its
 			// record names: the patch must stay a literal the merge reads,
 			// which a stand-in for an evaluated temporary is not, so the
@@ -99,10 +99,10 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 	// An iteration operation's callback given by name (`Iter.find(xs, f:
 	// is_big)`) is widened to its signalling form as typeQualCall widens a
 	// positional one, before it is lowered here.
-	ti, typeOwner := fa.Object.(*ast.TypeIdent)
+	_, typeOwner := fa.Object.(*ast.TypeIdent)
 	signalOwner := false
 	if typeOwner && len(names) == 2 {
-		_, key := bl.qualRoute(t, ti, fa.Field.Name)
+		_, key := bl.g.recordedQualRoute(t, fa.Field.Name)
 		signalOwner = irSignallingCallback(key) && !irSeededIterMethod(key.Method)
 	}
 	for _, i := range plan.order {

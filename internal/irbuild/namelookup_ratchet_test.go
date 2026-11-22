@@ -21,15 +21,15 @@ const (
 	// maxNameTableReads is how many places read a name-keyed declaration
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
 	// `onces[name]`.
-	maxNameTableReads = 36
+	maxNameTableReads = 33
 	// maxNameLookupCalls is how many calls reach a function in
 	// nameLookups, which find a declaration from a name though their own
 	// names do not say so.
-	maxNameLookupCalls = 7
+	maxNameLookupCalls = 1
 	// maxLookupTableReads is how many places read one of lookupTables by a
 	// name: the generic templates, owner blocks, prelude anchors and block
 	// imports, and the maps of a body's type scope.
-	maxLookupTableReads = 29
+	maxLookupTableReads = 27
 	// maxUncheckedSynthesizedBodies is how many sites lower code the
 	// checker never checked (calls of markUnchecked): madeIdent, which
 	// every identifier the builder writes goes through.
@@ -40,7 +40,7 @@ const (
 	// maxStdIndexReads is how many places read the std index by a spelling
 	// (stdIndexTables) rather than by the identity a record carries
 	// (`byID`, `byIface`).
-	maxStdIndexReads = 36
+	maxStdIndexReads = 34
 	// maxIfaceNameLookupCalls is how many calls find an interface's def
 	// from a name (ifaceNameLookups) rather than from the checker's record
 	// of an impl block's interface (implBlockRecord) or of a type. The
@@ -120,9 +120,7 @@ var mirrorCaches = map[string]bool{
 // declaration it names in the builder's own tables, whose names the
 // `...Named` rule misses.
 var nameLookups = map[string]bool{
-	"ownerDecl":          true,
-	"stdNameTaken":       true,
-	"blockLocalTemplate": true,
+	"ownerDecl": true,
 }
 
 // lookupTables are the name-keyed tables beside the four declaration

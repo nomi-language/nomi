@@ -98,7 +98,7 @@ func (g *gen) callbackCarriesSignal(arg ast.Node) bool {
 }
 
 // irSignallingCallback reports whether the std function key names, by what
-// the call's record says it is qualified with (qualRoute), is an operation
+// the call's record says it is qualified with (recordedQualRoute), is an operation
 // whose second operand the VM drives as a signalling callback: every
 // two-operand callback slot analysis/iter_sensitive.go's iterCallbackSlots
 // admits. `Iter.loop` takes its callback first and is inlined (iterLoop).

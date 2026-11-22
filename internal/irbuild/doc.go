@@ -306,6 +306,25 @@
 //
 // # Qualified calls from their records
 //
+// A call qualified with a type, an interface or a type parameter is one
+// route, `typeQualCall`, whatever the qualifier's spelling: `Duration.x`,
+// an alias (`Doodad.make` for `Gadget`), a type through its module
+// (`net.Error.of_tls`, `json.Json.parse`) or a directory path
+// (`db::schema.Post.blank`), and a bare call of a function declared under
+// a type or an interface (`bareImplCall`, `bareStdMethodCall`). What the
+// call is qualified with is its record's (analysis.Callee.RouteOwner):
+// `qualCallLowered` sends a call there by the record's kind and reads
+// nothing of the qualifier, and a chain of fields is an owner rather than
+// a value read by the chain where the record says so
+// (`qualCalleeIsValue`), so a name this file binds to another
+// declaration of the same spelling (a local `struct Duration` beside a
+// block's `import std::duration.Duration`) never captures the call. The
+// owner's name is only the plan's label (`qualOwnerName`): every plan
+// interns its callee by the declaration it calls, so one function has one
+// symbol however its calls spell it. A qualified call with no record of
+// its qualifier declines, which no checked program reaches
+// (TestElaborationGate).
+//
 // A qualified call `Owner.method(args)` whose record names the function it
 // reaches (analysis.Callee.Decl: a `fn`, a `host fn`, or the
 // interface's function the record's block, `Callee.Impl`, inherits) is
@@ -332,10 +351,8 @@
 // one called with no operand of the container (`List.from_sql(value)`) at
 // the instance the record is for (`Callee.For`); `stdRecvOwnerPlan`, which
 // `typeQualCall` tries before the container routes, is that plan. A std
-// function is the one of its identity (`stdFuncByID`), and so is the one
-// a call qualified through a std module reaches (`mod.Type.method`,
-// `mod.Iface.method`: `stdModuleTypePlan`, `stdModuleIfacePlan`), each
-// read through `recordedStdFunc`; only `stdIfacePlan` still picks among
+// function is the one of its identity (`stdFuncByID`), however the call
+// names its owner; only `stdIfacePlan` still picks among
 // std's overloads by the operands' kinds (`stdPick`). A std function a program
 // instantiates for itself (a generic one, or one whose body std does not
 // retain: `Generator.bool()`, `Maybe.hash(x)`) is instantiated from the
@@ -380,7 +397,7 @@
 // when no operand is of it (`instCall`); at a scalar it is the call as
 // written, which the routes after plan from the same record at the
 // instance (the template, the default, the function it names) and route
-// as a call qualified with the scalar (`qualRoute`), where a machine
+// as a call qualified with the scalar (`recordedQualRoute`), where a machine
 // route renders the scalar itself (`displayCall`). A turbofish's or a
 // solved result's scalar type argument (`FromJson.from_json<A>(j)` at an
 // Int) is the same: the call as written, planned from its record. Under
@@ -403,8 +420,7 @@
 // builds the call, an `ir.NewDispatchCall` on the receiver's run-time
 // type, placing the operands through the record and dispatching an
 // omitted default through the receiver. It is the only route that plans a
-// dispatch, and `stdModuleIfaceCall` (a std interface named through its
-// module where this file declares the name) takes it too.
+// dispatch.
 // `verifyDispatched` holds a dispatch plan to a record with no Impl.
 //
 // The routes after it choose by the receiver's kind or a name-keyed table,
@@ -744,23 +760,19 @@
 // builder writes over a written one carries its record (an instance's
 // `Int.from_json` for `T.from_json`), and one it writes of a std
 // interface's function names that interface (`stdIfaceCallRecord`). The
-// head of `qualCallLowered` reaches a type qualifier by the record
-// (`qualOwner`): by the declaration's own name where this file's scope
-// and tables bind that name to it (an alias names the declaration), else
-// through its std module (`stdModuleOwnerCall`) or, for a program's type,
-// the function of its block the checker resolved the call to, an owner
-// function or an impl's, at the instance the call is about
-// (`resolvedOwnerPlan`). A name this file binds to another declaration
-// of the same spelling never reaches it: a literal's check of another
-// file's `Many` in a file that declares its own `Many` calls the other
-// file's `try_from`.
+// head of `qualCallLowered` sends a call qualified with a type, an
+// interface or a type parameter to `typeQualCall` by the record alone
+// ("Qualified calls from their records"), so a name this file binds to
+// another declaration of the same spelling never reaches it: a literal's
+// check of another file's `Many` in a file that declares its own `Many`
+// calls the other file's `try_from`.
 //
 // The std calls `typeQualCall` lowers by a route of its own (a seeded
 // `Iter.reduce`, `ToJson.to_json` over a record, `Display.to_string` over a
 // scalar, `Maybe.is_some`) are a second table in stdroutes.go,
 // `stdQualRoutes`, keyed by what the call is qualified with: the record's
 // std type or interface (RouteOwner().Std) and the method, which
-// `qualRoute` reads once per call. An exact key names one function; a key
+// `recordedQualRoute` reads once per call. An exact key names one function; a key
 // with no method is owner-wide and routes every other function of a std
 // type to one lowering (Iter's to `iterCall`, Range's to `rangeCall`), so
 // `Iter.loop` and a seeded `Iter.reduce` keep their exact routes ahead of
@@ -1564,10 +1576,8 @@
 // where `Hours` is a function of `Day` beside a namespaced `Day.Hours`, is
 // the function's call.
 //
-// What still resolves a written name: whether this file's tables reach
-// the declaration a type-qualified call's owner names by its spelling
-// (`qualOwner`, `stdNameTaken`), and the owner a respelled copy of a call
-// is written with, which is a container's base or an interface's name,
+// What still resolves a written name: the owner a respelled copy of a
+// call is written with, which is a container's base or an interface's name,
 // never a declared type's or a scalar's. Why a written type has
 // no kind is named from the type the checker recorded for it, the record
 // typeOf reads (sigreason.go's refusal walk). An impl block's receiver is
@@ -2095,9 +2105,9 @@
 // which answers False when the rule traps, so a value whose rule traps is
 // None; under vm.Machine.Evaluate the trap goes through, and vmhost reports
 // it at the literal. A parent named through a typealias is called by the
-// target's name where the file sees it and otherwise by the declaration
-// the checker resolved the call to (qualOwner, resolvedOwnerPlan). A validated type, or a `type` over a subtype, has a
-// def, and its `try_from` is its TryFrom impl's; a generic one takes the
+// declaration the checker resolved the call to (typeQualCall), whether or
+// not the file has a name for it. A validated type, or a `type` over a
+// subtype, has a def, and its `try_from` is its TryFrom impl's; a generic one takes the
 // base at its impl's parameters and is built at the
 // type arguments the checker solved for the generated `unchecked` node.
 //
@@ -2140,9 +2150,9 @@
 // is checked by a function of no arguments that builds the literal and
 // calls the subtype's `try_from` instance at the literal's type
 // arguments, the call the checker typed (RefinementSiteStep.Check,
-// refinementCheckBuild), its owner the declaration the checker recorded
-// where the file binds the subtype's name to nothing or to another type
-// (qualOwner: resolvedOwnerPlan, or its std module); the sites are built before the late instances
+// refinementCheckBuild), its owner the declaration the checker recorded,
+// whatever the file binds the subtype's name to (typeQualCall); the sites
+// are built before the late instances
 // other files asked for are flushed, so an instance such a call asks
 // another file for is built. Its declaration's RefinementRuleSite has a
 // function of the base's value calling its `try_from` at each set of type
