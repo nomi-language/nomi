@@ -2857,10 +2857,10 @@ end
 // ============================================================================
 //
 // Every declaration below is module-private and takes or returns only `Int`,
-// `String` and the calendar structs themselves — the types the FFI
+// `String` and the calendar structs themselves — the types the host
 // projection carries directly, so each Go function is one adapter row.
-// `stdcalendar/boundary.go`'s header names the three types it does not
-// carry directly and states what each costs here.
+// `stdcalendar/boundary.go`'s header names the three shapes it passes
+// another way and states what each costs here.
 //
 // The twenty-one declarations bound INLINE above rather than through this
 // section are the ones whose public signature was already agreeable:

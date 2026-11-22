@@ -1484,7 +1484,7 @@ func (g *Generator) funcName(fv reflect.Value) (string, error) {
 	if f == nil {
 		return "", fmt.Errorf("the function value has no symbol")
 	}
-	full := f.Name() // nomi/stdregex.FFICompile
+	full := f.Name() // nomi/stdregex.HostCompile
 	slash := strings.LastIndex(full, "/")
 	dot := strings.Index(full[slash+1:], ".")
 	if dot < 0 {

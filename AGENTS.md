@@ -54,7 +54,7 @@ The repository root is the compiler's Go module,
 | `editors/nvim/` | Neovim 0.11+ plugin: filetype, LSP config, generated queries, test runner, neotest adapter, nvim-dap adapter. |
 | `editors/vscode/` | VS Code extension (TypeScript): language configuration, a TextMate grammar derived from the bat syntax, the `nomi-lsp` client, run and test commands, the `nomi` debugger. |
 | `editors/bat/` | `bat`/syntect syntax definition. |
-| `scripts/` | Tour wasm build, release, grammar publish, full check, publish to `main`, and editor sync scripts. |
+| `scripts/` | Tour wasm build, release, grammar publish, full check, publish to `main`, the js/wasm test runner, the tree-sitter wrapper, git hooks, and editor sync scripts. |
 
 ## Architecture in brief
 
@@ -139,7 +139,7 @@ the same in the background. Details:
   `nomi-vm` or the wasip1 reactor, or writes a browser folder or a `.nomic`.
   `internal/runners` finds the runner beside `nomi` or in a release, or
   builds it from the compiler's source, and caches it. A release `nomi`
-  never builds one or runs Go: its release ships every runner, std/compiler's
+  never builds one: its release ships every runner, std/compiler's
   in an archive of its own per target.
   Each runner has a lean variant (`nomi-vm-nonet`), built with every
   optional family's tag (`nomi_nonet`, `nomi_nowasm`), with no net/http,
@@ -964,7 +964,9 @@ Rules enforced by something in the repository:
   for anything else that is not code. A file only GitHub renders uses
   `sh` for commands to copy.
 - `TestScriptsNameGoPackagesThatExist` and `TestScriptsAreExecutable` hold
-  `scripts/` to the tree.
+  `scripts/` to the tree, and `TestAgentsNamesWhatExists`
+  (`internal/docscheck`) holds this file to it: every test, repository
+  path and `NOMI_` variable it names must exist.
 - `nomi run`, `check`, `test` and `build` keep each program in the artifact
   cache, with a record of its files from which an edit that changes only
   bodies relinks it ([kept programs](vmhost/doc.go)). Under

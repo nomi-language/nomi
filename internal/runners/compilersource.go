@@ -107,13 +107,6 @@ func planCompilerSource(info *debug.BuildInfo, override string) compilerPlan {
 	return compilerPlan{Version: v}
 }
 
-// CompilerModuleVersion is the version of the compiler module that a `nomi`
-// with build info info builds a runner from, fetched through the Go
-// toolchain, or "" when it links a local source tree instead.
-func CompilerModuleVersion(info *debug.BuildInfo) string {
-	return planCompilerSource(info, "").Version
-}
-
 func buildSetting(info *debug.BuildInfo, key string) string {
 	for _, s := range info.Settings {
 		if s.Key == key {
@@ -137,10 +130,6 @@ type CompilerSource struct {
 	Dir     string
 	Version string
 }
-
-// Versioned reports whether the source is a published version of the
-// module.
-func (s CompilerSource) Versioned() bool { return s.Version != "" }
 
 var (
 	sourceMu     sync.Mutex

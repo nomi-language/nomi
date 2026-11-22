@@ -44,4 +44,10 @@
 // repository's guides (AGENTS.md, docs/, the editor, tour and grammar
 // READMEs) names a file that exists. The implementation's design notes live
 // in package docs, so these hold the pointers to them.
+//
+// agents_names_test.go: every test or fuzz target AGENTS.md names is
+// declared, or begins a declared one's name; every repository path it
+// names exists, is ignored by git (a generated page, a build's output) or
+// lies under a package; and every NOMI_ variable it names is read or set
+// by tracked code.
 package docscheck

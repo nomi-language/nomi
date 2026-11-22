@@ -21,7 +21,7 @@ import (
 //   - The Go symbol is not a mangle of its Nomi key:
 //     TestTheBoundGoSymbolIsNotAMangleOfItsNomiKey.
 //   - Pairing by SIGNATURE against the adapter package is not a function:
-//     34 of 66 FFI-shaped exports share a signature with another, worst group
+//     34 of 66 host-shaped exports share a signature with another, worst group
 //     9 members (every `func(d DateTime, n int64) DateTime` adder). See
 //     TestSignaturePairingCannotDetermineTheGoSymbol.
 //
@@ -226,7 +226,7 @@ func TestEveryHostDeclarationInAGoBackedModuleIsRegistered(t *testing.T) {
 // three ways: a few by Funcs rows, the rest by RtFuncs rows and by VM
 // intrinsics, which this check does not see. std/strings is one:
 // `String.captures` and `String.captures_all` take a `Regex` handle, which
-// only an FFI-shaped Funcs row can carry, while `String.trim` is an rt row and
+// only an host-shaped Funcs row can carry, while `String.trim` is an rt row and
 // `String.join` an intrinsic. std/int, std/float and std/decimal are the
 // others: their locale-aware formatting and parsing helpers
 // (`int.int_format`, ...) are Funcs rows into internal/stdformat, and their

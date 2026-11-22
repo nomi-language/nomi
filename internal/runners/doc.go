@@ -19,8 +19,8 @@
 // download cache, then from the release this `nomi` was cut as, which
 // ReleaseVersion names (scripts/release.sh stamps it). A release `nomi`
 // skips the source checkout: its release ships every variant, std/compiler's
-// in an archive of its own per target, so it never builds a runner or runs
-// Go. prebuilt.go's opening comment gives the order and the check that a
+// in an archive of its own per target, so it never builds a runner.
+// prebuilt.go's opening comment gives the order and the check that a
 // prebuilt runner comes from the same commit as `nomi` and is the variant
 // asked for, by the build tags it records.
 //

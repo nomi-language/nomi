@@ -146,8 +146,8 @@ const (
 // std are errors at the entry's line. Any other key is an error that says
 // what each key holds, rather than the nearest in spelling, which for
 // allow_in_tests is std_in_tests; the keys [effects] held directly are
-// among them, and so are `go` and `go_in_tests`, which name nothing: no
-// Nomi code binds Go.
+// among them, and so are `go` and `go_in_tests`, keys no effects table
+// has, and a `go:` entry, which names no std module.
 func TestManifest_EffectEntryForms(t *testing.T) {
 	cases := []struct{ name, table, want string }{
 		{"no prefix", "[effects.self]\nstd = [\n    \"std::io\",\n    \"fs\",\n]\n",

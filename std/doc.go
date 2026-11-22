@@ -31,10 +31,9 @@
 // `nomi add` and `nomi update` keep every
 // github.com/nomi-language/nomi/lib/... module a project depends on at one
 // commit, the one added or the newest, so a sibling's version never needs
-// moving when a batch is pushed. `scripts/pin-lib.sh <commit>` moves the
-// floors when a module comes to need a newer sibling, and
-// `scripts/pin-lib.sh --verify <commit>` adds sqlkit at a pushed commit
-// from the proxy into a fresh project and runs sqlite.
+// moving when a batch is pushed. When a module comes to need a newer
+// sibling, `nomi add github.com/nomi-language/nomi/lib/<sibling>@<commit>`
+// in the module moves its floor to a pushed commit.
 //
 // TestLibModules in cmd/nomi runs their Nomi tests, the shop example's
 // generated-code check and `nomi effects --check` on each. Its postgres

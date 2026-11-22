@@ -28,9 +28,10 @@ in your browser.
 
 Nomi compiles programs to bytecode and runs them on its own virtual machine.
 The same VM runs `nomi run`, `nomi test`, the REPL, executables written by
-`nomi build`, the examples in the browser tour, and Go applications that embed
-Nomi. Nomi is implemented in Go, and a Go program can host Nomi and supply
-functions it declares.
+`nomi build`, the examples in the browser tour, and applications that embed
+Nomi. Nomi is implemented in Go. A Go program, or a program in any language
+with a WebAssembly runtime, can host Nomi and supply the `host fn`s it
+declares; Nomi source itself calls no Go.
 
 ## Status
 

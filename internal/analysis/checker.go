@@ -1835,9 +1835,9 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 				continue
 			}
 			for _, p := range n.Params {
-				c.checkPublicParam(p, "extern function parameter")
+				c.checkPublicParam(p, "host function parameter")
 			}
-			c.checkPublicTypeExpr(n.ReturnTypeExpr, "extern function return")
+			c.checkPublicTypeExpr(n.ReturnTypeExpr, "host function return")
 		case *ast.StructDef:
 			if !n.Public {
 				continue
@@ -2077,7 +2077,7 @@ func (c *checker) checkNamingConventions(nodes []ast.Node) {
 			// A function's own type parameters are checked with its
 			// signature, wherever it is declared (functionTypeParamErrors).
 		case *ast.ExternFunc:
-			c.requireSnakeCase(n.Name, n.Line, n.Col, "extern function name")
+			c.requireSnakeCase(n.Name, n.Line, n.Col, "host function name")
 			for _, p := range n.Params {
 				c.requireSnakeCase(p.Name, p.Line, p.Col, "parameter name")
 			}
@@ -8234,6 +8234,14 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 			}
 		}
 
+		// A parameter solved to a subtype under a bound whose impl would
+		// make a value of it is the base's, as checkGenericCall widens it.
+		pipeValues := make([][2]Type, 0, len(slotTypes))
+		for slot, t := range slotTypes {
+			pipeValues = append(pipeValues, [2]Type{ft.Params[slot], t})
+		}
+		subs = c.widenPastMadeSelf(ft, subs, nil, solving.iface, pipeValues)
+
 		// Interface-qualified dispatch via pipe (`s |> Display.to_string()`):
 		// record the (receiver, iface) conformance and the dispatch target for
 		// the interface method's self-parameter binding, mirroring
@@ -10977,6 +10985,11 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		c.recordInterfaceConformanceFromParam(argTy, ft.Params[slot], c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam)
 	}
 
+	// A parameter the arguments solved to a subtype, under a bound whose
+	// impl would make a value of it, is called at the subtype's base
+	// (subtype_impls.go): `Iter.sum(ports)` is an Int.
+	subs = c.widenPastMadeSelf(ft, subs, argSolved, solving.iface, instArgs)
+
 	// Interface-method dispatch (`Iface.method(arg, ...)`): record
 	// (concrete, iface) only for the interface's `self` TypeParam_ — the
 	// receiver-position binding is the actual conformance fact A2's other
@@ -11745,6 +11758,11 @@ func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *I
 		}
 		line, col := nodeLineCol(n.Args[0])
 		rec = Recording{Pos: c.recPos(line, col), Kind: RecordingKindOperator, Op: "in", IfaceOrigin: iface.Origin}
+	} else if sub := c.subtypeMissing(concrete, iface); sub != nil && !IsSynthesizedLine(n.Line) {
+		// `Parse.parse<Port>(text)`: Port has no impl of Parse
+		// (subtype_impls.go).
+		c.report(subtypeMakesBaseError(n.Line, n.Col, sub, iface, fmt.Sprintf("`%s.%s`", iface.Name, fa.Field.Name)))
+		return true
 	} else if !IsSynthesizedLine(n.Line) && c.interfaceSelfUnmet(concrete, iface) {
 		// A derived body's calls are the derive's: CheckDeriveBounds
 		// reports such a component at its field (jsonFieldGap).
@@ -11985,7 +12003,11 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 		return true
 	}
 	if dt := refinementOf(concrete); dt != nil && dt.Inner != nil {
-		// A refinement has its parent's impls (refinement.go).
+		// A refinement has its parent's impls, save one that makes a
+		// value of its type (subtype_impls.go).
+		if subtypeLacksImpl(dt, iface) {
+			return false
+		}
 		return typeImplementsInterface(c, DistinctInner(dt), iface, recPos, recKind)
 	}
 	if c != nil && !c.closing && containsTypeVar(concrete) {
@@ -19935,7 +19957,11 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName, ifaceOrigin str
 		return true
 	}
 	if dt := refinementOf(valTy); dt != nil && dt.Inner != nil {
-		// A refinement has its parent's impls (refinement.go).
+		// A refinement has its parent's impls, save one that makes a
+		// value of its type (subtype_impls.go).
+		if c.fa.subtypeLacksImplNamed(dt, ifaceName, ifaceOrigin) {
+			return false
+		}
 		return c.typeImplementsInterface(DistinctInner(dt), ifaceName, ifaceOrigin, recPos, recKind)
 	}
 	// Universal default Debug — satisfied by every type (see the free
@@ -20031,7 +20057,16 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 	}
 	resolved := resolveTypeVar(t)
 	if dt := refinementOf(resolved); dt != nil && dt.Inner != nil {
-		// A refinement's demand is its base's (refinement.go).
+		// A refinement's demand is its base's (refinement.go), save one
+		// of an interface whose impl makes a value of its type, which the
+		// subtype has none of (subtype_impls.go).
+		if iface := c.fa.interfaceNamed(ifaceName, rec.IfaceOrigin); subtypeLacksImpl(dt, iface) {
+			if c.subtypeMissing(dt, iface) != nil {
+				c.report(subtypeMakesBaseError(rec.Pos.Line, rec.Pos.Col, dt, iface, ""))
+				return
+			}
+			// The base has no impl either: its demand names the base.
+		}
 		c.recordConformanceRecording(DistinctInner(dt), ifaceName, rec)
 		return
 	}

@@ -9,7 +9,7 @@ import (
 	"github.com/BurntSushi/toml"
 )
 
-// The kinds FFIDecode lists, one per `Toml.Value` variant. std/toml's
+// The kinds HostDecode lists, one per `Toml.Value` variant. std/toml's
 // `read_value` reads the same words.
 const (
 	kindString        = "string"
@@ -28,19 +28,19 @@ const (
 // holds, ±18 hours. RFC 3339, and so TOML, allows up to ±23:59.
 const maxOffsetSeconds = 18 * 60 * 60
 
-// FFIDecode is std/toml's `decode`: text read as a TOML document, by the
+// HostDecode is std/toml's `decode`: text read as a TOML document, by the
 // reader a `Toml"..."` literal's text is checked by. offset is -1 when the
 // text is TOML, and nodes lists the document's values in document order:
 // each value is two entries, its kind and then its text, or for an array or
 // a table the count of its items or entries. An array's items follow it,
 // and a table's entries follow it, each a key and then its value. A date or
 // time is its ISO 8601 text, which std/calendar's parse functions read, and
-// a float is FFIFloat's text.
+// a float is HostFloat's text.
 //
 // When the text is not TOML, nodes is empty and offset, line, col and
 // message say where reading stopped and why: offset counts code points from
 // 0, and line and col count from 1, col in code points.
-func FFIDecode(text string) (nodes []string, offset, line, col int64, message string) {
+func HostDecode(text string) (nodes []string, offset, line, col int64, message string) {
 	doc, md, f := read(text)
 	if f == nil {
 		l := lister{rank: map[string]int{}}
@@ -78,7 +78,7 @@ func lineCol(text string, offset int) (int, int) {
 	return line, col
 }
 
-// lister writes a document's values as FFIDecode lists them.
+// lister writes a document's values as HostDecode lists them.
 type lister struct {
 	// rank is each key path's first place in the document, so a table's
 	// entries are listed in the order the text gives them.
@@ -135,7 +135,7 @@ func (l *lister) value(path []string, v any) {
 	case int64:
 		l.add(kindInt, strconv.FormatInt(v, 10))
 	case float64:
-		l.add(kindFloat, FFIFloat(v))
+		l.add(kindFloat, HostFloat(v))
 	case bool:
 		l.add(kindBool, strconv.FormatBool(v))
 	case time.Time:

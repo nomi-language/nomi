@@ -5858,8 +5858,9 @@ func (p *Parser) parseFuncDef(public bool) (ast.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Nothing stands after a header on its line, so a `go` there is where a
-	// Go binding named its symbol. One on the lines below is a statement.
+	// Nothing stands after a header on its line, so a `go` there is a Go
+	// binding's symbol, which goBindingError refuses. One on the lines
+	// below is a statement.
 	if p.peekIsContextual("go") {
 		return nil, goBindingError(p.peek())
 	}

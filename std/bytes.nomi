@@ -21,8 +21,8 @@ import
     summable.Summable
 end
 
-//# Immutable byte buffers and their `Byte` element type. `Bytes` is the FFI
-//# boundary for Go `[]byte`; convert to `List<Byte>` only when Nomi code needs
+//# Immutable byte buffers and their `Byte` element type. `Bytes` carries binary
+//# data to and from host functions; convert to `List<Byte>` only when Nomi code needs
 //# to inspect or transform individual bytes.
 //#
 //# Binary formats and wire protocols are written over three pieces:

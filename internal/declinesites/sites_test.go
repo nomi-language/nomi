@@ -47,7 +47,7 @@ const listHeader = `# Every place internal/irbuild can decline a body, with whet
 #   conversion     a kind does not convert to, join with or view as another
 #   shape          a statement or body outside the shapes a construct lowers
 #   instantiation  a std template or generic instance that did not form
-#   ffi            a Go-bound function that takes or returns a function
+#   host           a host function that takes or returns a function
 #   scope          a binding that shadows a module-level name, found by name
 #   route          a call or literal no route took, where no program was found
 #   unlowerable    a def, impl or std body refused elsewhere, passed on here
@@ -72,7 +72,7 @@ type entry struct {
 
 // causes are the causes a class d site may carry (the list's header says
 // what each is), in the order the test prints their counts.
-var causes = []string{"conversion", "shape", "instantiation", "ffi", "scope", "route",
+var causes = []string{"conversion", "shape", "instantiation", "host", "scope", "route",
 	"unlowerable", "plan", "invariant", "domain", "registry"}
 
 func readList(path string) (map[string]entry, error) {

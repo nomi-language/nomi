@@ -21,7 +21,7 @@ import (
 
 // plantEntry creates a cache directory named by hashing key, with an
 // origin.json naming root, stamped age ago. Returns the 16-hex name.
-func plantEntry(t *testing.T, cacheRoot, key, projectRoot string, age time.Duration) string {
+func plantEntry(t *testing.T, cacheRoot, key, compilerRoot string, age time.Duration) string {
 	t.Helper()
 	name := cacheKeyHash(key)
 	dir := filepath.Join(cacheRoot, name)
@@ -33,17 +33,17 @@ func plantEntry(t *testing.T, cacheRoot, key, projectRoot string, age time.Durat
 	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte("package main\n"), 0o644); err != nil {
 		t.Fatalf("planting payload in %s: %v", name, err)
 	}
-	if err := recordOrigin(dir, projectRoot, CacheKindRunner); err != nil {
+	if err := recordOrigin(dir, compilerRoot, CacheKindRunner); err != nil {
 		t.Fatalf("recording origin in %s: %v", name, err)
 	}
 	backdate(t, filepath.Join(dir, originFile), age)
 	return name
 }
 
-// plantLegacyEntry creates a directory in the shape the 2656
-// pre-existing entries have: contents, no origin.json. Last use is
+// plantUnmarkedEntry creates a directory with contents and no
+// origin.json, as a torn or failed marker write leaves one. Last use is
 // only readable from the directory's own mtime.
-func plantLegacyEntry(t *testing.T, cacheRoot, key string, age time.Duration) string {
+func plantUnmarkedEntry(t *testing.T, cacheRoot, key string, age time.Duration) string {
 	t.Helper()
 	name := cacheKeyHash(key)
 	dir := filepath.Join(cacheRoot, name)
@@ -122,10 +122,10 @@ func TestEvict_DeadRootIsEvictedAndLiveRootIsNot(t *testing.T) {
 		t.Fatalf("applyEviction removed %d, want 1", got)
 	}
 	if present(t, cacheRoot, dead) {
-		t.Fatal("the entry whose project root was deleted is still there")
+		t.Fatal("the entry whose compiler root was deleted is still there")
 	}
 	if !present(t, cacheRoot, live) {
-		t.Fatal("the entry whose project root still exists was evicted")
+		t.Fatal("the entry whose compiler root still exists was evicted")
 	}
 }
 
@@ -138,12 +138,12 @@ func TestEvict_BoundKeepsNewestDropsOldest(t *testing.T) {
 	t.Setenv(CacheRootEnv, cacheRoot)
 	t.Setenv(maxEntriesEnv, "3")
 
-	projectRoot := t.TempDir()
+	compilerRoot := t.TempDir()
 	// ages in days, oldest last
 	ages := []int{1, 2, 4, 6, 9, 12}
 	names := make([]string, len(ages))
 	for i, d := range ages {
-		names[i] = plantEntry(t, cacheRoot, projectRoot+"/p"+strconv.Itoa(i), projectRoot,
+		names[i] = plantEntry(t, cacheRoot, compilerRoot+"/p"+strconv.Itoa(i), compilerRoot,
 			time.Duration(d)*24*time.Hour)
 	}
 
@@ -182,10 +182,10 @@ func TestEvict_RecentEntryIsNotEvicted(t *testing.T) {
 	t.Setenv(CacheRootEnv, cacheRoot)
 	t.Setenv(maxEntriesEnv, "1")
 
-	projectRoot := t.TempDir()
-	building := plantEntry(t, cacheRoot, projectRoot+"/a", projectRoot, 3*time.Second)
-	alsoRecent := plantEntry(t, cacheRoot, projectRoot+"/b", projectRoot, 5*time.Minute)
-	stale := plantEntry(t, cacheRoot, projectRoot+"/c", projectRoot, 40*24*time.Hour)
+	compilerRoot := t.TempDir()
+	building := plantEntry(t, cacheRoot, compilerRoot+"/a", compilerRoot, 3*time.Second)
+	alsoRecent := plantEntry(t, cacheRoot, compilerRoot+"/b", compilerRoot, 5*time.Minute)
+	stale := plantEntry(t, cacheRoot, compilerRoot+"/c", compilerRoot, 40*24*time.Hour)
 
 	if _, err := evictCache(cacheRoot, ""); err != nil {
 		t.Fatalf("evictCache: %v", err)
@@ -211,10 +211,10 @@ func TestEvict_CurrentEntryIsNotEvicted(t *testing.T) {
 	t.Setenv(CacheRootEnv, cacheRoot)
 	t.Setenv(maxEntriesEnv, "1")
 
-	projectRoot := t.TempDir()
-	newest := plantEntry(t, cacheRoot, projectRoot+"/newest", projectRoot, 10*24*time.Hour)
-	mine := plantEntry(t, cacheRoot, projectRoot+"/mine", projectRoot, 40*24*time.Hour)
-	other := plantEntry(t, cacheRoot, projectRoot+"/other", projectRoot, 41*24*time.Hour)
+	compilerRoot := t.TempDir()
+	newest := plantEntry(t, cacheRoot, compilerRoot+"/newest", compilerRoot, 10*24*time.Hour)
+	mine := plantEntry(t, cacheRoot, compilerRoot+"/mine", compilerRoot, 40*24*time.Hour)
+	other := plantEntry(t, cacheRoot, compilerRoot+"/other", compilerRoot, 41*24*time.Hour)
 
 	if _, err := evictCache(cacheRoot, mine); err != nil {
 		t.Fatalf("evictCache: %v", err)
@@ -284,19 +284,19 @@ func TestEvict_StampMovedAfterThePlanSparesTheEntry(t *testing.T) {
 	}
 }
 
-// TestEvict_LegacyEntryWithNoOriginIsReachableByTheBound covers the
-// 2656 pre-existing directories: no marker, so no recorded root, so
+// TestEvict_UnmarkedEntryWithNoOriginIsReachableByTheBound covers a
+// directory with no marker: so no recorded root, so
 // rule 1 can never touch them. They have to be reachable by rule 3,
 // ranked on the directory's own mtime.
-func TestEvict_LegacyEntryWithNoOriginIsReachableByTheBound(t *testing.T) {
+func TestEvict_UnmarkedEntryWithNoOriginIsReachableByTheBound(t *testing.T) {
 	cacheRoot := t.TempDir()
 	t.Setenv(CacheRootEnv, cacheRoot)
 	t.Setenv(maxEntriesEnv, "2")
 
-	newer := plantLegacyEntry(t, cacheRoot, "legacy-a", 3*24*time.Hour)
-	middle := plantLegacyEntry(t, cacheRoot, "legacy-b", 6*24*time.Hour)
-	older := plantLegacyEntry(t, cacheRoot, "legacy-c", 9*24*time.Hour)
-	oldest := plantLegacyEntry(t, cacheRoot, "legacy-d", 12*24*time.Hour)
+	newer := plantUnmarkedEntry(t, cacheRoot, "unmarked-a", 3*24*time.Hour)
+	middle := plantUnmarkedEntry(t, cacheRoot, "unmarked-b", 6*24*time.Hour)
+	older := plantUnmarkedEntry(t, cacheRoot, "unmarked-c", 9*24*time.Hour)
+	oldest := plantUnmarkedEntry(t, cacheRoot, "unmarked-d", 12*24*time.Hour)
 
 	entries, err := scanCacheEntries(cacheRoot)
 	if err != nil {
@@ -304,26 +304,26 @@ func TestEvict_LegacyEntryWithNoOriginIsReachableByTheBound(t *testing.T) {
 	}
 	for _, e := range entries {
 		if e.hasRoot {
-			t.Fatalf("legacy entry %s reported a recorded root", e.name)
+			t.Fatalf("unmarked entry %s reported a recorded root", e.name)
 		}
 	}
 	victims := planEviction(entries, "", 2, time.Now())
 	if len(victims) != 2 {
-		t.Fatalf("want 2 victims from 4 legacy entries at a bound of 2, got %d", len(victims))
+		t.Fatalf("want 2 victims from 4 unmarked entries at a bound of 2, got %d", len(victims))
 	}
 	for _, v := range victims {
 		if v.reason != evictOverBound {
-			t.Fatalf("a legacy entry was selected by the dead-root rule: %+v", v)
+			t.Fatalf("a unmarked entry was selected by the dead-root rule: %+v", v)
 		}
 	}
 	if got := applyEviction(cacheRoot, victims); got != 2 {
 		t.Fatalf("applyEviction removed %d, want 2", got)
 	}
 	if !present(t, cacheRoot, newer) || !present(t, cacheRoot, middle) {
-		t.Fatalf("the two most recent legacy entries were evicted: %v", namesIn(t, cacheRoot))
+		t.Fatalf("the two most recent unmarked entries were evicted: %v", namesIn(t, cacheRoot))
 	}
 	if present(t, cacheRoot, older) || present(t, cacheRoot, oldest) {
-		t.Fatalf("the two oldest legacy entries survived the bound: %v", namesIn(t, cacheRoot))
+		t.Fatalf("the two oldest unmarked entries survived the bound: %v", namesIn(t, cacheRoot))
 	}
 }
 
@@ -398,11 +398,11 @@ func TestEvict_TrashFromACrashedSweepIsCollected(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(orphan, "nomi_src"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	projectRoot := t.TempDir()
+	compilerRoot := t.TempDir()
 	// Two entries over a bound of 1 so the sweep gets past its
 	// early return and reaches collectTrash's caller.
-	plantEntry(t, cacheRoot, projectRoot+"/a", projectRoot, 40*24*time.Hour)
-	plantEntry(t, cacheRoot, projectRoot+"/b", projectRoot, 41*24*time.Hour)
+	plantEntry(t, cacheRoot, compilerRoot+"/a", compilerRoot, 40*24*time.Hour)
+	plantEntry(t, cacheRoot, compilerRoot+"/b", compilerRoot, 41*24*time.Hour)
 
 	if _, err := evictCache(cacheRoot, ""); err != nil {
 		t.Fatalf("evictCache: %v", err)
@@ -412,15 +412,15 @@ func TestEvict_TrashFromACrashedSweepIsCollected(t *testing.T) {
 	}
 }
 
-// TestCacheDir_RecordsProjectRoot is the staleness-decidability
-// contract: every directory the cache creates records the project root
+// TestCacheDir_RecordsCompilerRoot is the staleness-decidability
+// contract: every directory the cache creates records the compiler root
 // it belongs to.
-func TestCacheDir_RecordsProjectRoot(t *testing.T) {
+func TestCacheDir_RecordsCompilerRoot(t *testing.T) {
 	t.Setenv(CacheRootEnv, t.TempDir())
 	t.Setenv(maxEntriesEnv, "1000")
-	projectRoot := t.TempDir()
+	compilerRoot := t.TempDir()
 
-	runDir, err := CacheDirForKey(projectRoot, projectRoot, CacheKindRunner)
+	runDir, err := CacheDirForKey(compilerRoot, compilerRoot, CacheKindRunner)
 	if err != nil {
 		t.Fatalf("CacheDirForKey: %v", err)
 	}
@@ -428,8 +428,8 @@ func TestCacheDir_RecordsProjectRoot(t *testing.T) {
 	if !ok {
 		t.Fatalf("%s: no origin record", runDir)
 	}
-	if rec.ProjectRoot != projectRoot {
-		t.Fatalf("%s: recorded root %q, want %q", runDir, rec.ProjectRoot, projectRoot)
+	if rec.CompilerRoot != compilerRoot {
+		t.Fatalf("%s: recorded root %q, want %q", runDir, rec.CompilerRoot, compilerRoot)
 	}
 	if rec.Kind != CacheKindRunner {
 		t.Fatalf("%s: recorded kind %q, want %q", runDir, rec.Kind, CacheKindRunner)
@@ -444,9 +444,9 @@ func TestCacheDir_RecordsProjectRoot(t *testing.T) {
 func TestCacheDir_StampAdvancesOnAWarmHit(t *testing.T) {
 	t.Setenv(CacheRootEnv, t.TempDir())
 	t.Setenv(maxEntriesEnv, "1000")
-	projectRoot := t.TempDir()
+	compilerRoot := t.TempDir()
 
-	dir, err := CacheDirForKey(projectRoot, projectRoot, CacheKindRunner)
+	dir, err := CacheDirForKey(compilerRoot, compilerRoot, CacheKindRunner)
 	if err != nil {
 		t.Fatalf("CacheDirForKey: %v", err)
 	}
@@ -457,7 +457,7 @@ func TestCacheDir_StampAdvancesOnAWarmHit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := CacheDirForKey(projectRoot, projectRoot, CacheKindRunner); err != nil {
+	if _, err := CacheDirForKey(compilerRoot, compilerRoot, CacheKindRunner); err != nil {
 		t.Fatalf("second CacheDirForKey: %v", err)
 	}
 	after, err := os.Stat(marker)
@@ -480,14 +480,14 @@ func TestEvict_MalformedOriginFallsBackToTheBound(t *testing.T) {
 	cacheRoot := t.TempDir()
 	t.Setenv(CacheRootEnv, cacheRoot)
 
-	projectRoot := t.TempDir()
-	torn := plantEntry(t, cacheRoot, projectRoot+"/torn", projectRoot, 10*24*time.Hour)
+	compilerRoot := t.TempDir()
+	torn := plantEntry(t, cacheRoot, compilerRoot+"/torn", compilerRoot, 10*24*time.Hour)
 	if err := os.WriteFile(filepath.Join(cacheRoot, torn, originFile),
-		[]byte(`{"project_root":"/gone`), 0o644); err != nil {
+		[]byte(`{"compiler_root":"/gone`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	backdate(t, filepath.Join(cacheRoot, torn, originFile), 10*24*time.Hour)
-	fine := plantEntry(t, cacheRoot, projectRoot+"/fine", projectRoot, 1*time.Second)
+	fine := plantEntry(t, cacheRoot, compilerRoot+"/fine", compilerRoot, 1*time.Second)
 
 	entries, err := scanCacheEntries(cacheRoot)
 	if err != nil {
@@ -623,13 +623,13 @@ func TestEvict_SweepCostOnALargeRoot(t *testing.T) {
 	t.Setenv(CacheRootEnv, cacheRoot)
 
 	const n = 2656
-	projectRoot := t.TempDir()
-	rec, err := json.Marshal(originRecord{ProjectRoot: projectRoot, Kind: CacheKindRunner})
+	compilerRoot := t.TempDir()
+	rec, err := json.Marshal(originRecord{CompilerRoot: compilerRoot, Kind: CacheKindRunner})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for i := range n {
-		dir := filepath.Join(cacheRoot, cacheKeyHash(projectRoot+"/p"+strconv.Itoa(i)))
+		dir := filepath.Join(cacheRoot, cacheKeyHash(compilerRoot+"/p"+strconv.Itoa(i)))
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -678,10 +678,10 @@ func TestEvict_UnusedEntryIsEvictedUnderTheBound(t *testing.T) {
 	t.Setenv(CacheRootEnv, cacheRoot)
 	t.Setenv(maxEntriesEnv, "1000")
 
-	projectRoot := t.TempDir()
-	unused := plantEntry(t, cacheRoot, projectRoot+"/unused", projectRoot, artifactcache.Unused+time.Hour)
-	recent := plantEntry(t, cacheRoot, projectRoot+"/recent", projectRoot, artifactcache.Unused-time.Hour)
-	mine := plantEntry(t, cacheRoot, projectRoot+"/mine", projectRoot, 2*artifactcache.Unused)
+	compilerRoot := t.TempDir()
+	unused := plantEntry(t, cacheRoot, compilerRoot+"/unused", compilerRoot, artifactcache.Unused+time.Hour)
+	recent := plantEntry(t, cacheRoot, compilerRoot+"/recent", compilerRoot, artifactcache.Unused-time.Hour)
+	mine := plantEntry(t, cacheRoot, compilerRoot+"/mine", compilerRoot, 2*artifactcache.Unused)
 
 	if n, err := evictCache(cacheRoot, mine); err != nil || n != 1 {
 		t.Fatalf("the day's first sweep: removed %d, err %v; want the unused entry", n, err)
@@ -696,7 +696,7 @@ func TestEvict_UnusedEntryIsEvictedUnderTheBound(t *testing.T) {
 		t.Fatal("the caller's own entry was evicted")
 	}
 
-	later := plantEntry(t, cacheRoot, projectRoot+"/later", projectRoot, artifactcache.Unused+time.Hour)
+	later := plantEntry(t, cacheRoot, compilerRoot+"/later", compilerRoot, artifactcache.Unused+time.Hour)
 	if n, err := evictCache(cacheRoot, mine); err != nil || n != 0 {
 		t.Fatalf("a second sweep the same day: removed %d, err %v; want no scan", n, err)
 	}

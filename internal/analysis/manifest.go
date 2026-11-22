@@ -451,7 +451,7 @@ func i18nLocales(raw *[]string, sourceLabel string) ([]string, error) {
 	seen := map[string]string{}
 	out := make([]string, 0, len(*raw))
 	for _, tag := range *raw {
-		a := stdlocale.FFIParse(tag)
+		a := stdlocale.HostParse(tag)
 		if a.Kind != stdlocale.KindOK {
 			return nil, fmt.Errorf("%s: [i18n] locales: %q is not a locale tag%s", sourceLabel, tag, localeHint(a))
 		}

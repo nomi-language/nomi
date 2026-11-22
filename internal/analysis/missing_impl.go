@@ -472,6 +472,9 @@ func bodyTypeHelp(iface, typeName string) string {
 // A bound declared inside a body has no impl at all (bodyInterfaceHelp).
 // An operator interface keeps missingImplHelp's block shape.
 func (c *checker) boundHelp(concrete Type, bound *InterfaceType) string {
+	if sub := c.subtypeMissing(concrete, bound); sub != nil {
+		return subtypeMakesBaseHelp(sub)
+	}
 	name := fmt.Sprint(concrete)
 	if bound.Name == "Display" {
 		if _, fn := resolveTypeVar(concrete).(*FuncType); fn {
@@ -702,6 +705,14 @@ func (c *checker) dropDemandsAt(concrete Type, ifaceName string, pos Pos) {
 // reported an error; a bound an impl's own bounds leave unmet is recorded
 // as their demand instead.
 func (c *checker) boundError(line, col int, concrete Type, bound *InterfaceType, param string, over ...ast.Node) bool {
+	if sub := c.subtypeMissing(concrete, bound); sub != nil {
+		required := fmt.Sprintf("`where %s: %s`", param, c.shownInterfaceFor(concrete, bound, true))
+		if !TypesIdentical(sub, concrete) {
+			required += fmt.Sprintf(" at %s", concrete)
+		}
+		c.report(subtypeMakesBaseError(line, col, sub, bound, required))
+		return true
+	}
 	if c.implBoundsUnmetByNamedTypes(concrete, bound) {
 		// `List<Foo>` has Display only where Foo does: the demand is Foo's,
 		// and the missing-impl report names Foo with its own help.

@@ -30,7 +30,7 @@
 #   conversion     a kind does not convert to, join with or view as another
 #   shape          a statement or body outside the shapes a construct lowers
 #   instantiation  a std template or generic instance that did not form
-#   ffi            a Go-bound function that takes or returns a function
+#   host           a host function that takes or returns a function
 #   scope          a binding that shadows a module-level name, found by name
 #   route          a call or literal no route took, where no program was found
 #   unlowerable    a def, impl or std body refused elsewhere, passed on here
@@ -105,7 +105,7 @@ a	-	gen.templateAt | false | len(params) == 0#1	generictype.go:784	irbuild,expec
 a	-	gen.templateAt | false | tpl == nil#1	generictype.go:798	expect	
 b	-	gen.literalTypeArgs | false | n == 0 ¦¦ len(typeArgs) != n#1	generictype.go:917	-	the checker types a generic typed literal at its declaration's type arguments, so the counts agree; n == 0 is a non-generic literal, which its caller does not send here
 a	-	gen.literalTypeArgs | false | k != kindUnit && !irRetainedLeafKind(k) && !irCallableValueKind(k)#1	generictype.go:926	irbuild	
-d	ffi	gen.hostFnReject | note | reason#1	hostpkg.go:210	-	gapGoFnDefaultedParam's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
+d	host	gen.hostFnReject | note | reason#1	hostpkg.go:210	-	gapGoFnDefaultedParam's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
 d	invariant	irScalarBuilder.interfaceCall | false | unguarded#1	ifacecall.go:125	-	a qualified call of an operator interface's function whose record answers no form the switch reads (noteUnreadCall, held at 0 sites over the golden programs), or a form its interface has no arm for (an arithmetic function by shape, which the checker never records); no program in the corpus or std reaches it
 d	domain	gen.irImplForwardDefault | note | why#1	ifacedefault.go:90	-	why names a forwarding default whose parameter or result has no IR type: a domain guard over the impl's signature
 b	-	irScalarBuilder.membership | note | "an `in` test the checker did not check"#1	in.go:25	-	the checker records the call of every `in` test it checks (FileAnalysis.Memberships); the one it does not, with no `Contains` in scope in a std file, is its error

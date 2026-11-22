@@ -25,12 +25,12 @@ import (
 //     cannot have the bug.
 //   - A slice is one word larger and carries a capacity nothing here may use.
 //
-// The cost is the conversion at the FFI edge. Inside the VM a value holds
+// The cost is the conversion at the host edge. Inside the VM a value holds
 // `rt.Bytes` end to end, and only `StringToBytes` / `BytesToString` cross,
 // which are the conversions the operation is anyway.
 //
 // The VM stores this immutable Bytes value in its string register bank and in
-// its boxed values. Mutable Go byte slices are copied at the FFI boundary;
+// its boxed values. Mutable Go byte slices are copied where a host function takes or answers one;
 // slicing, concatenation, iteration, decoding, equality and hashing operate on
 // this shared storage within the language runtime.
 

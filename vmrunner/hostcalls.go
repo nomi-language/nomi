@@ -69,7 +69,7 @@ func (h *hostCalls) table(im ir.Image, linked []HostTable) (HostTable, error) {
 		fn := byKey[key]
 		switch {
 		case goKeys[key]:
-			return nil, fmt.Errorf("%s lists %q, which this runner's linked Go bindings answer", h.via, key)
+			return nil, fmt.Errorf("%s lists %q, which this runner's linked host tables answer", h.via, key)
 		case fn == nil:
 			return nil, fmt.Errorf("%s lists %q, and the program's `host fn` of that key is declared where no host answers it in JSON", h.via, key)
 		case fn.NoJSON != "":

@@ -2331,19 +2331,6 @@ func runBinary(path string, args ...string) (string, error) {
 	return buf.String(), err
 }
 
-// runBinaryInDir is runBinary with a working directory, for a binary whose
-// output depends on files it reads or writes beside itself — the same reason
-// runNomiInDir exists next to runNomi.
-func runBinaryInDir(dir, path string, args ...string) (string, error) {
-	cmd := exec.Command(path, args...)
-	cmd.Dir = dir
-	var buf bytes.Buffer
-	cmd.Stdout = &buf
-	cmd.Stderr = &buf
-	err := cmd.Run()
-	return buf.String(), err
-}
-
 func withoutEnv(env []string, name string) []string {
 	prefix := name + "="
 	filtered := make([]string, 0, len(env))

@@ -10,7 +10,7 @@
 // resolved; `PlusMonthsClamped` is the one place a shorter target month clamps;
 // `ParseDate` / `ParseTime` / `ParseNaiveDateTime` / `ParseOffsetDateTime` /
 // `ParseZonedDateTime` are the one place each spelling is accepted. The VM
-// reaches them through the FFI projection: std/calendar.nomi declares bare
+// reaches them through the host projection: std/calendar.nomi declares bare
 // `host fn`s, internal/stdlibbindings pairs each with a function here or in
 // boundary.go over rt's calendar structs, and internal/stdlibadapters generates
 // the VM's adapter for each.
@@ -20,7 +20,7 @@
 // Everything about these functions is pinned by absolute assertions in the
 // tests beside this file (the two-zones-one-instant equality, the
 // civil-versus-physical DST divergence, end-of-month clamping, and each
-// `Disambiguation` mode), and the corpus's own 02-scalars-and-time/dst_*.nomi
+// `Disambiguation` mode), and the corpus's own 05-calendar-and-time/dst_*.nomi
 // programs exercise them through the VM.
 //
 // # Why the time-zone database is linked here and not in rt
@@ -64,10 +64,9 @@
 //
 // This file and years.go are the semantics, typed in rt's shapes:
 // `rt.Result[T, rt.CalendarError]`, `rt.Duration`, `rt.Int`.
-// boundary.go is the FFI-shaped surface, and every function there is a
-// projection onto one of these. The split exists because the FFI projection
-// does not carry three of rt's types; see boundary.go's header for which three
-// and why.
+// boundary.go is the surface the host projection reaches where a
+// declaration passes another shape, and every function there is a
+// projection onto one of these; see boundary.go's header for which shapes.
 package stdcalendar
 
 import (

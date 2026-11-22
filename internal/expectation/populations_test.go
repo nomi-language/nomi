@@ -12,8 +12,7 @@ package expectation_test
 //
 // The runs go through internal/vmcmd, which is what `nomi run` and `nomi test`
 // call, so a record is the command's output by construction: a file that
-// declares tests is run as `nomi test` runs it, anything else as `nomi run`,
-// and an FFI project through its generated wrapper in both cases.
+// declares tests is run as `nomi test` runs it, anything else as `nomi run`.
 //
 // IT CANNOT SAY THE VM IS CORRECT. It says the observable output is what the
 // repo recorded. If a record was wrong when it was written, this defends it.
@@ -221,9 +220,8 @@ func TestExpectation_Corpus(t *testing.T) {
 	set := &expectation.Set{
 		Population: "corpus",
 		What: "one record per .nomi file under tests/, run as the command that owns it " +
-			"would: `nomi test` when the file declares tests, `nomi run` otherwise, through the " +
-			"generated FFI wrapper when the project needs one. N is the case count " +
-			"vmcmd.Tester.File answers, each `subtests` row a case.",
+			"would: `nomi test` when the file declares tests, `nomi run` otherwise. N is the case " +
+			"count vmcmd.Tester.File answers, each `subtests` row a case.",
 	}
 	for _, rel := range nomiFilesUnder(t, root) {
 		o, cases := runCommand(t, filepath.Join(root, rel))
