@@ -1715,7 +1715,12 @@ func repointSynthBandErrors(errs []TypeError, files func(each func(path string, 
 	return out
 }
 
-// synthSlotBase is the first line of the slot holding synthesized line.
+// synthSlotBase is the first line of the slot holding synthesized line:
+// one synthLineStride wide, or synthBlockLines in the slot the Debug of
+// the types declared in bodies shares (synthOriginBlock).
 func synthSlotBase(line int) int {
+	if block := synthSlot(synthOriginBlock, 0, 0); line >= block {
+		return block + (line-block)/synthBlockLines*synthBlockLines
+	}
 	return synthLineBase + (line-synthLineBase)/synthLineStride*synthLineStride
 }

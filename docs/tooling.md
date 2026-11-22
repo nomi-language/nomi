@@ -2653,9 +2653,10 @@ of three it is: "Has effects: `std::fs`." for an effect a list names,
 handle or a function it is given, and "May have effects: `UserStore.find`
 is not pure in every implementation." for a call through an interface
 some of whose implementations are pure. A `dbg` is the call that prints:
-its keyword is drawn bold, and its hover, after the keyword's text, says
-"Has effects: `dbg`.", with nothing about the lists, which need no entry
-for it. An `assert`, a `refute`, a `todo`, an `unreachable` and a `?`
+its hover, after the keyword's text, says "Has effects: `dbg`.", with
+nothing about the lists, which need no entry for it. Its keyword is not
+drawn bold, since it already shows the effect on its line; a call of a
+function that holds a `dbg` is, as is that function's name. An `assert`, a `refute`, a `todo`, an `unreachable` and a `?`
 stop the run or leave the function and act on nothing, so they are not
 marked. In `defer io.print("bye")` the mark is on `print`, as on any
 call. A read is not marked, since it
@@ -2667,7 +2668,11 @@ answer a different question: where a module may obtain access. A module
 whose entry is empty can still act through the handles it is passed, and
 its calls are marked. The marks arrive with the hover lines, when the
 background lowering finishes, and the server then asks the editor for the
-tokens again. Each editor extension draws them bold: Neovim with no
+tokens again. A program with a compile error in a function or a test keeps
+the marks and lines of every function and test that checks. The one with
+the error has none, and a call of it says nothing of its effects, since
+they are not known until it compiles. An error outside every function and
+test, such as in a type or an import, leaves no marks until it is fixed. Each editor extension draws them bold: Neovim with no
 setting, VS Code in any theme that makes `markup.bold` bold, as the
 default themes do, and Zed once semantic tokens are on, as for phrase
 bodies below. Helix does not read semantic tokens. A theme that already

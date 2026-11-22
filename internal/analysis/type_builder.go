@@ -1261,6 +1261,11 @@ func buildStructType(fa *FileAnalysis, reg *TypeRegistry, n *ast.StructDef) []Ty
 			if te, ok := err.(TypeError); ok {
 				errs = append(errs, te)
 			}
+			// A field whose type names nothing is still a field, of no
+			// type, as a parameter is (buildFuncTypeWithBase): a literal that
+			// sets it and a read of it are quiet, and the error at its type
+			// is the one error.
+			fields = append(fields, FieldDef{Name: f.Name, HasDefault: f.Default != nil})
 			continue
 		}
 		fields = append(fields, FieldDef{Name: f.Name, Type: resolved, HasDefault: f.Default != nil})
@@ -1334,6 +1339,8 @@ func buildEnumType(fa *FileAnalysis, reg *TypeRegistry, n *ast.EnumDef) []TypeEr
 					if te, ok := err.(TypeError); ok {
 						errs = append(errs, te)
 					}
+					// Still a field, of no type, as a struct's is.
+					fields = append(fields, FieldDef{Name: f.Name, HasDefault: f.Default != nil})
 					continue
 				}
 				// HasDefault, which this loop omitted while the struct loop
@@ -1529,10 +1536,14 @@ func buildTypeDef(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeDef) []TypeErr
 	dt.TypeParams = typeParamNames(n.TypeParams)
 	dt.TypeParamDefs = typeParamDefsFromMap(n.TypeParams, tp)
 	dt.WrittenAsParts = writtenParts(n.InnerTypeExpr) != nil
+	dt.InnerOfNoType = false
 
 	if n.InnerTypeExpr != nil {
 		resolved, err := ResolveDeclaredType(n.InnerTypeExpr, reg, tp, fa)
 		if err != nil {
+			// An inner type that names nothing is a part of no type: the
+			// type is not zero-sized, and its uses are quiet.
+			dt.InnerOfNoType = true
 			if te, ok := err.(TypeError); ok {
 				return append(errs, te)
 			}
@@ -1542,6 +1553,7 @@ func buildTypeDef(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeDef) []TypeErr
 			// The inner type is left unset, so the type stays a finite
 			// graph for everything that walks it after this error.
 			dt.Inner = nil
+			dt.InnerOfNoType = true
 			errs = append(errs, distinctCycleError(n, path))
 		} else {
 			dt.Inner = resolved
