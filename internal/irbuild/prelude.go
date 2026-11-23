@@ -7,43 +7,39 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// The two prelude enums, `Maybe<T>` and `Result<T, E>`, as generic Go data.
+// The prelude enums, `Option<T>` and `Result<T, E>`, and the other generic std
+// enums rt declares.
 //
 // # The representation needs no new mechanism
 //
-// A prelude enum is represented like any other enum: a tagged struct with tag
-// 0 reserved invalid, one payload field per variant.
-// `Maybe<T>` is `rt.Maybe[T]`. Nothing here is a type-parameter DICTIONARY —
-// that open question is about DISPATCH (calling an interface method on a type
-// parameter) and this file never reaches it. What it does reach, and refuses
-// by name, is a prelude enum whose type ARGUMENT is a type parameter of the
-// enclosing function: `Some(x)` inside `fn f<T>(x: T)` has no Go type to
-// instantiate `rt.Maybe` at without monomorphizing the function, which is the
-// rejected design. See preludeArgs.
+// A prelude enum is represented like any other enum: a typeDef with tags (tag
+// 0 reserved invalid), variants, payload kinds and one slot per carrying
+// variant. rt declares a Go type for each (rt/prelude.go, `rt.Option[T]`),
+// which a host function's Go signature names; a spec's rtType, tagField and
+// field pair the two (stdprelude.go).
 //
-// The Go-spelled `kind` text names the types in rt (rt/prelude.go) rather than
-// a per-gen declaration, because a named type's identity here is the *typeDef
-// its declaration produced and two gens have no shared type table. A per-gen
-// `NomiT_Maybe[T]` would turn one Nomi type into N mutually unequal kinds.
-// `rt.List[T]` is the same answer one file over.
+// An instance is a *typeDef built from the spec and its type arguments
+// (preludeInstance). It is interned process-wide when every argument is
+// package-neutral, so every gen holds one pointer for `Option<Int>`, and per
+// gen otherwise.
 //
 // # Identity is a declaration POINTER, anchored by (Origin, Name)
 //
-// A prelude table keyed on the bare name `Maybe` would be a type identity
+// A prelude table keyed on the bare name `Option` would be a type identity
 // spelled as a string and matched by name: a user file may declare its own
-// `Maybe`, and lowering that to `rt.Maybe` would mix two Nomi types that the
+// `Option`, and lowering that to `rt.Option` would mix two Nomi types that the
 // checker keeps apart.
 //
 // So identity is established once per module, in two steps, and neither step
 // is a name match at a use site:
 //
-//  1. ANCHOR. `fa.ModuleScope.Lookup("Maybe")` is resolved and its
-//     `analysis.EnumType` must carry `Origin == "std/maybe"` — the analyzer's
+//  1. ANCHOR. `fa.ModuleScope.Lookup("Option")` is resolved and its
+//     `analysis.EnumType` must carry `Origin == "std/option"` — the analyzer's
 //     own nominal-identity rule, the same rule inferred.go's localNamed uses.
 //     The symbol's
 //     `Node` is then the `*ast.EnumDef` the analyzer itself resolved against,
 //     valid for THIS compilation.
-//  2. USE. Every `Some`, `None`, `Ok`, `Err` and `Maybe<…>` mention resolves
+//  2. USE. Every `Some`, `None`, `Ok`, `Err` and `Option<…>` mention resolves
 //     through `fa.References` to a symbol whose `Resolved.Node` is compared to
 //     the anchor by POINTER. The prelude variant symbols and the enum symbol
 //     share one `*ast.EnumDef` pointer, and `std.Load()` hands out
@@ -54,7 +50,7 @@ import (
 // # The declaration's SHAPE is validated, not assumed
 //
 // The tags this file assigns (Some=1, None=2, Ok=1, Err=2) and the rt field
-// names it writes (`Some`, `Ok`, `Err`) are a belief about what std/maybe.nomi
+// names it lists (`Some`, `Ok`, `Err`) are a belief about what std/option.nomi
 // and std/results.nomi declare. So the anchor is only built when the
 // `*ast.EnumDef` actually has that shape — same type parameters in the same
 // order, same variants in the same order, each payload naming the type
@@ -143,8 +139,8 @@ type preludeVariantSpec struct {
 	// A fourth shape rather than a wider `fixed`, because `fixed` is a kind
 	// and a named type's kind is a `*typeDef` pointer that cannot exist at
 	// package-variable initialization time. It also keeps `matches`'
-	// discharge honest: a scalar payload is checked with `scalarKind` and a
-	// named one against the payload enum's own declaration, and those are
+	// discharge honest: a scalar payload is checked by its spelling and a
+	// named one is also held to the payload enum's own declaration; those are
 	// different questions. See taskoutcome.go, which owns the shape and the
 	// argument for why a NAME check is an identity check for this one case.
 	namedPayload *namedPayloadSpec
@@ -198,10 +194,10 @@ func (v preludeVariantSpec) carries() bool {
 // against a validated declaration shape, instantiated into an rt generic type
 // — and the only observable difference is the one the anchor rule already
 // gives: a module without `Fragment` in scope gets no anchor and refuses every
-// mention, exactly as a module declaring its own `Maybe` does.
+// mention, exactly as a module declaring its own `Option` does.
 var preludeSpecs = []preludeSpec{
 	{
-		origin: "std/maybe", nomi: "Maybe", rtType: "rt.Maybe", tagField: "Tag",
+		origin: "std/option", nomi: "Option", rtType: "rt.Option", tagField: "Tag",
 		params:           []string{"T"},
 		tryOperand:       true,
 		assertionSubject: true,
@@ -237,9 +233,8 @@ var preludeSpecs = []preludeSpec{
 		// payload shapes at once: parametric, absent, and CONCRETE-but-named.
 		//
 		// `Cancelled` is also the first payload-less variant any spec declares
-		// besides `Maybe.None`, which is what generalized the bare-variant
-		// sentinel — see taskoutcome.go for the wrong answer that would
-		// otherwise have been emitted, and for the guard that predicted it.
+		// besides `Option.None`, which is what generalized the bare-variant
+		// sentinel. See taskoutcome.go.
 		origin: "std/tasks", nomi: "Outcome", rtType: "rt.Outcome", tagField: "Tag",
 		params: []string{"T"},
 		variants: []preludeVariantSpec{
@@ -260,33 +255,23 @@ type preludeAnchor struct {
 // loadPreludes resolves the prelude enums against this module's analysis, once.
 //
 // A module analyzed without an analysis library gets no anchors and refuses
-// every prelude construct, which is exactly what it did before this file
-// existed.
+// every prelude construct.
 func (g *gen) loadPreludes() {
 	if g.preludesLoaded {
 		return
 	}
 	g.preludesLoaded = true
-	g.preludeByDecl, g.preludeByName = preludeAnchorsOf(g.fa)
+	g.preludeByDecl = preludeAnchorsOf(g.fa)
 }
 
 // preludeAnchorsOf resolves the prelude specs against one module's analysis:
-// the declaration NODE each spec was reached through, and the anchor under the
-// Nomi name.
+// the anchor of each spec by the declaration NODE it was reached through.
 //
-// A free function rather than only a gen method for the reason opaqueAnchors is
-// one: the STDLIB SIGNATURE pass (collectStdCandidates) runs before any gen
-// exists and has to know whether `Maybe<Int>` in `Float.to_int(x: Float):
-// Maybe<Int>` is a representable type. Two implementations of "is this the
-// prelude type" is exactly the drift this file's identity rules exist to
-// prevent, so there is one.
-//
-// Never returns nil maps: every caller indexes them.
-func preludeAnchorsOf(fa *analysis.FileAnalysis) (map[*ast.EnumDef]*preludeAnchor, map[string]*preludeAnchor) {
+// Never returns a nil map: every caller indexes it.
+func preludeAnchorsOf(fa *analysis.FileAnalysis) map[*ast.EnumDef]*preludeAnchor {
 	byDecl := map[*ast.EnumDef]*preludeAnchor{}
-	byName := map[string]*preludeAnchor{}
 	if fa == nil || fa.ModuleScope == nil {
-		return byDecl, byName
+		return byDecl
 	}
 	for i := range preludeSpecs {
 		spec := &preludeSpecs[i]
@@ -294,16 +279,16 @@ func preludeAnchorsOf(fa *analysis.FileAnalysis) (map[*ast.EnumDef]*preludeAncho
 		if sym == nil {
 			// NOT IN SCOPE AT ALL, which for a STDLIB module is the ordinary
 			// case rather than an error: std files get no prelude, so a module
-			// sees `Maybe` only if it imports it — and a module that merely
+			// sees `Option` only if it imports it — and a module that merely
 			// pattern-matches one with the `.Some(x)` shorthand never writes the
 			// name, so importing it would be an unused-import error.
 			//
 			// A std module may do `case Iter.get(all, i) { .Some(x) -> … }` with
-			// no `Maybe` anywhere in the file. `Iter.get`'s own declaration in
-			// std/iter says the result IS std/maybe's `Maybe`, so the identity
+			// no `Option` anywhere in the file. `Iter.get`'s own declaration in
+			// std/iter says the result IS std/option's `Option`, so the identity
 			// is not in doubt — it simply is not written down in THIS module —
-			// and without an anchor `iterMaybe` would refuse
-			// `Iter terminal without the prelude Maybe | Iter.get`.
+			// and without an anchor an `Iter` terminal that answers an
+			// `Option` has no instance to build.
 			//
 			// The fallback is SHAPE-VALIDATED, which is what makes it safe to
 			// authorize a layout. preludeSpecFor exists for the same
@@ -313,14 +298,13 @@ func preludeAnchorsOf(fa *analysis.FileAnalysis) (map[*ast.EnumDef]*preludeAncho
 			// stdGenStructValidated's discipline and gives a real *ast.EnumDef
 			// to run `spec.matches` against.
 			//
-			// Only when the name is ABSENT. A module that binds `Maybe` to
+			// Only when the name is ABSENT. A module that binds `Option` to
 			// something else keeps refusing through the arm below, so the
 			// shadowing rule this function enforces is untouched — the fallback
 			// answers a question the module's scope declines to answer at all,
 			// rather than overriding an answer it gave.
 			if a := preludeDeclaringAnchor(spec); a != nil {
 				byDecl[a.decl] = a
-				byName[spec.nomi] = a
 			}
 			continue
 		}
@@ -330,9 +314,9 @@ func preludeAnchorsOf(fa *analysis.FileAnalysis) (map[*ast.EnumDef]*preludeAncho
 		et, isEnum := sym.Type.(*analysis.EnumType)
 		if !isEnum || et.Origin != spec.origin || et.Name != spec.nomi {
 			// Not the prelude type: either the name resolves to something
-			// else here, or a file declares its own. Either way there is no
-			// anchor by NAME, and every use of the name refuses. The
-			// declaration is still std's: a mention that resolves to it by
+			// else here, or a file declares its own. Either way the module's
+			// binding of the name is no anchor. The declaration is still
+			// std's: a mention that resolves to it by
 			// position (`literals.Fragment<String>` in a file with its own
 			// `Fragment`, or a std interface's signature read against std's
 			// file) reaches it through byDecl.
@@ -347,9 +331,8 @@ func preludeAnchorsOf(fa *analysis.FileAnalysis) (map[*ast.EnumDef]*preludeAncho
 		}
 		a := &preludeAnchor{spec: spec, decl: decl}
 		byDecl[decl] = a
-		byName[spec.nomi] = a
 	}
-	return byDecl, byName
+	return byDecl
 }
 
 // preludeDeclaringAnchor is the anchor for a spec resolved against STD'S OWN
@@ -412,7 +395,7 @@ var preludeDeclaringAnchors = perStd(func() []*preludeAnchor {
 // to NAME, while a kind decides a LAYOUT, and only a shape-validated anchor may
 // authorize one.
 //
-// The scope-independence is the point. `Maybe` and `Result` are in every
+// The scope-independence is the point. `Option` and `Result` are in every
 // module's scope, so for them the two identities coincide. `Fragment` is an
 // ordinary import, and the mentions that matter most are the ones no module
 // imports: a typed literal's `<Type>"…"` desugars to a call whose parameter is
@@ -428,21 +411,21 @@ func preludeSpecFor(origin, name string) *preludeSpec {
 
 // matches reports whether decl is the declaration this spec describes.
 //
-// Everything checked here decides LAYOUT: the type parameter order fixes which
-// Go type argument each payload gets, and the variant order fixes the tags. A
-// declaration that disagrees is not lowered at all.
+// Everything checked here decides layout: the type parameter order fixes
+// which type argument each payload gets, and the variant order fixes the tags.
+// A declaration that disagrees is not lowered at all.
 //
-// # Why the payload check reads the DECLARATION and not the rendered field
+// # Why the payload check reads the declaration and not the payload's kind
 //
-// A spec's payload is one of three things — absent, the type parameter at
-// index `param`, or the concrete kind `fixed` — and this is the only place all
+// A spec's payload is one of three things (absent, the type parameter at
+// index `param`, or the concrete kind `fixed`) and this is the only place all
 // three are distinguishable. `Fragment.Static String` and `Fragment.Dynamic T`
-// both render to a `string` field at `T = String`, which is the only
-// instantiation the corpus contains, so a check on the field's kind would
-// accept a spec with the two SWAPPED and every `Fragment<String>` program would
-// keep working. `Fragment<Int>` would then put a `string` where an `int64`
-// belongs. Here the two are different tokens in the source — `String` versus
-// `T` — so the swap cannot pass, whatever the instantiation.
+// both carry a String at `T = String`, which is the only instantiation the
+// corpus contains, so a check on the payload's kind would accept a spec with
+// the two swapped and every `Fragment<String>` program would keep working.
+// `Fragment<Int>` would then give `Static` an Int payload where a String
+// belongs. Here the two are different tokens in the source, `String` versus
+// `T`, so the swap cannot pass, whatever the instantiation.
 func (s *preludeSpec) matches(decl *ast.EnumDef) bool {
 	if decl.Name != s.nomi || decl.Opaque || len(decl.TypeParams) != len(s.params) {
 		return false
@@ -469,19 +452,7 @@ func (s *preludeSpec) matches(decl *ast.EnumDef) bool {
 		if got.Kind != "positional" {
 			return false
 		}
-		st, isSimple := got.DataTypeExpr.(*ast.SimpleType)
-		if !isSimple {
-			return false
-		}
-		if want.param >= 0 {
-			// Parametric: the payload must NAME the type parameter this spec
-			// assigned it, so a reordered `<T, E>` produces no anchor.
-			if st.Name != s.params[want.param] {
-				return false
-			}
-			continue
-		}
-		if want.namedPayload != nil {
+		if want.namedPayload != nil && want.namedPayload.origin != s.origin {
 			// Concrete but NOT a scalar: the payload names a monomorphic std
 			// enum CO-DECLARED with this spec's own type. The name check is an
 			// identity check only because of that co-declaration, and the
@@ -489,32 +460,38 @@ func (s *preludeSpec) matches(decl *ast.EnumDef) bool {
 			// point it is used rather than trusted from the table.
 			//
 			// The payload enum's own SHAPE is validated separately, against
-			// std's source, by TestOutcomeShapeMatchesStdSource — `decl` is
-			// this spec's declaration and does not carry the payload enum's.
-			// See taskoutcome.go.
-			if want.namedPayload.origin != s.origin || st.Name != want.namedPayload.nomi {
-				return false
-			}
-			continue
+			// std's source: `decl` is this spec's declaration and does not
+			// carry the payload enum's. See taskoutcome.go.
+			return false
 		}
-		// Concrete: the payload must be the scalar the spec fixed it to.
-		// scalarKind is the builder's own closed answer for "what type does
-		// this annotation name", so a `fixed` a future row spells wrong — or
-		// spells with a type this builder has no scalar for — answers
-		// kindInvalid and produces no anchor rather than a guessed layout.
-		if scalarKind(got.DataTypeExpr) != want.fixed {
+		if typeText(got.DataTypeExpr) != s.payloadDecl(want) {
 			return false
 		}
 	}
 	return true
 }
 
+// payloadDecl is a carrying variant's payload type as std's declaration must
+// write it (typeText). A parametric payload names the type parameter this
+// spec assigned it, so a reordered `<T, E>` produces no anchor; a named one
+// names the co-declared enum; a fixed one is a scalar, written as its own
+// name, which is the kind's (kind.nomi).
+func (s *preludeSpec) payloadDecl(v preludeVariantSpec) string {
+	switch {
+	case v.param >= 0:
+		return s.params[v.param]
+	case v.namedPayload != nil:
+		return v.namedPayload.nomi
+	}
+	return v.fixed.nomi()
+}
+
 // preludeAt resolves a source position to the prelude enum the name there
 // belongs to, plus the resolved symbol.
 //
 // The position is the one the analyzer recorded the REFERENCE at: a
-// `*ast.TypeIdent`'s own line and column for `Some(3)` and for the `Maybe` in
-// `Maybe<Int>`, and the FIELD's for the qualified `Maybe.Some(3)`.
+// `*ast.TypeIdent`'s own line and column for `Some(3)` and for the `Option` in
+// `Option<Int>`, and the FIELD's for the qualified `Option.Some(3)`.
 func (g *gen) preludeAt(line, col int) (*preludeAnchor, *analysis.Symbol, bool) {
 	g.loadPreludes()
 	if g.fa == nil || len(g.preludeByDecl) == 0 {
@@ -545,34 +522,28 @@ func (g *gen) preludeAt(line, col int) (*preludeAnchor, *analysis.Symbol, bool) 
 // --- instantiation ----------------------------------------------------------
 
 // preludeInstance is the *typeDef for one instantiation, interned so that two
-// mentions of `Maybe<Int>` are one pointer and therefore one kind.
+// mentions of `Option<Int>` are one pointer and therefore one kind.
 //
 // Interning follows composite.go's rule applied to a named type: grouped by
 // Nomi spelling and separated by the argument kinds, so one entry cannot be
 // reached by two Nomi types.
 //
-// The instantiated def is a perfectly ordinary enum typeDef — tags, variants,
-// payload kinds and slots — so `case`, coercion, payload reads and boxing all
-// work through the machinery types.go and case.go already have. Two things
-// differ, and both are consequences of the Go type being declared in rt rather
-// than emitted here:
+// The instantiated def is an ordinary enum typeDef (tags, variants, payload
+// kinds and slots), so `case`, coercion and payload reads all work through the
+// machinery types.go and case.go already have. One thing differs:
 //
-//   - Slots are NOT deduped by identical Go type. `Result<Int, Int>` carries
-//     two int64 fields where a monomorphic enum of the same shape would carry
-//     one, because a Go generic struct cannot know whether T and E coincide.
-//     Dedup is a storage optimization and never a semantic rule, so this is
-//     sound; it is spelled out because assignSlots' comment says the opposite
-//     for every other enum.
-//   - Nothing emits a declaration for it. typeDecl walks the module's own
-//     declarations and these are not among them.
+//   - Slots are not deduped. `Result<Int, Int>` has one slot per carrying
+//     variant where a monomorphic enum of the same shape would share one
+//     (buildPreludeDef). It is spelled out because assignSlots' comment says
+//     the opposite for every other enum.
 //
-// # Where the def LIVES depends on the type arguments, and only on those
+// # Where the def lives depends on the type arguments, and only on those
 //
-// An instance every gen renders identically — `rt.Maybe[int64]`
-// — is interned PROCESS-WIDE, so every gen holds one pointer for it. An
-// instance whose rendering is package-relative — `rt.Maybe[NomiT_Point]` — is
-// interned per gen. See sharedPreludeDef for
-// why the split exists and what makes the shared half safe.
+// An instance over package-neutral arguments, `Option<Int>`, is interned
+// process-wide, so every gen holds one pointer for it. An instance over a
+// type one module declares, `Option<Point>`, is interned per gen. See
+// sharedPreludeInstance for why the split exists and what makes the shared
+// half safe.
 func (g *gen) preludeInstance(a *preludeAnchor, args []kind) kind {
 	return g.preludeInstanceOf(a.spec, args)
 }
@@ -582,9 +553,9 @@ func (g *gen) preludeInstance(a *preludeAnchor, args []kind) kind {
 //
 // The anchor exists to establish, for one module, that a name really is the
 // prelude type; once that is settled the instantiation depends on nothing but
-// the spec and the arguments. Split out because the stdlib signature pass and
-// the extern registry both reach an instantiation with a spec in hand and no
-// anchor to offer — see stdprelude.go.
+// the spec and the arguments. Split out because the projection of a solved
+// prelude type and the extern registry both reach an instantiation with a
+// spec in hand and no anchor to offer — see stdprelude.go.
 func (g *gen) preludeInstanceOf(spec *preludeSpec, args []kind) kind {
 	for _, arg := range args {
 		// kindInvalid: propagates — a kind CONSTRUCTOR; preludeArgs rejected the type argument.
@@ -595,16 +566,20 @@ func (g *gen) preludeInstanceOf(spec *preludeSpec, args []kind) kind {
 	if k, shared := sharedPreludeInstance(spec, args); shared {
 		return k
 	}
+	if g == nil {
+		// No gen to intern a per-gen instance in (projectShared), as
+		// genStructInstance refuses.
+		return kindInvalid
+	}
 	nomi := preludeNomi(spec, args)
 	if g.preludeInsts == nil {
 		g.preludeInsts = map[string][]*typeDef{}
 	}
-	// Grouped by Nomi spelling and separated by the type ARGUMENTS, for
+	// Grouped by Nomi spelling and separated by the type arguments, for
 	// composite.go's reason: two same-named argument types from two files
-	// are spelled alike. Keying on the text alone would give `Maybe<Alpha>` and
-	// `Maybe<Beta>` one def, and the second one's payload would then refuse with
-	// a false reason on a correct program. Quieter than composite.go's panic on
-	// the same mistake and therefore worse.
+	// are spelled alike. Keying on the text alone would give `Option<Alpha>` and
+	// `Option<Beta>` one def, and the second one's payload would then refuse with
+	// a false reason on a correct program.
 	for _, d := range g.preludeInsts[nomi] {
 		if samePartsSlice(d.preludeArgs, args) {
 			return named(d)
@@ -614,31 +589,6 @@ func (g *gen) preludeInstanceOf(spec *preludeSpec, args []kind) kind {
 	g.preludeInsts[nomi] = append(g.preludeInsts[nomi], d)
 	g.preludeOrder = append(g.preludeOrder, d)
 	return named(d)
-}
-
-// preludeTypeOf reads the annotation `Maybe<Int>` / `Result<Int, String>`.
-//
-// Reports whether the generic type named a prelude enum at all, so an ordinary
-// unrepresentable `Foo<Bar>` keeps falling through to its own refusal.
-func (g *gen) preludeTypeOf(t *ast.GenericType) (kind, bool) {
-	a, _, isPrelude := g.preludeAt(t.Line, t.Col)
-	if !isPrelude {
-		return kindInvalid, false
-	}
-	if len(t.Params) != len(a.spec.params) {
-		// The checker would have rejected this; answering kindInvalid rather
-		// than indexing past the spec keeps a malformed tree from panicking.
-		return kindInvalid, true
-	}
-	args := make([]kind, len(t.Params))
-	for i, p := range t.Params {
-		args[i] = g.typeOf(p)
-		// kindInvalid: propagates — type resolution; typeOf`s caller rejects `non-scalar` by position.
-		if args[i] == kindInvalid {
-			return kindInvalid, true
-		}
-	}
-	return g.preludeInstance(a, args), true
 }
 
 // preludeReturn is the enum type a constructor signature returns, or nil.
@@ -660,9 +610,9 @@ func preludeReturn(ty analysis.Type) *analysis.EnumType {
 // constructor aliases for every caller.
 //
 // line and col are where the analyzer recorded the VARIANT's reference: the
-// TypeIdent's own position for `Some(3)`, the field's for `Maybe.Some(3)`.
+// TypeIdent's own position for `Some(3)`, the field's for `Option.Some(3)`.
 //
-// `variant` is the LOCAL spelling. `import std::maybe.Maybe.{Some as Just}`
+// `variant` is the LOCAL spelling. `import std::option.Option.{Some as Just}`
 // makes that `Just`, and the spec's variant list holds the declaration's own
 // `Some`, so the lookup below takes the canonical name from variantRefAt and
 // the position match keeps using the local one. See variantalias.go.
@@ -696,17 +646,6 @@ func (g *gen) checkedPreludeArgs(a *preludeAnchor, sym *analysis.Symbol) ([]kind
 	return args, true
 }
 
-// bareNoneCode is what an undischarged `None` would render as, and it exists
-// to be UNREACHABLE in emitted output rather than to be correct.
-//
-// `rt.Maybe[rt.Unit]` is assignable to no other `rt.Maybe[T]`, so a leak past
-// coerce is a Go COMPILE error rather than a value that type-checks and
-// answers wrongly, which is the failure mode a second encoding of one concept
-// invites. The two positions that consume an
-// expression without a coercion target refuse it explicitly instead; see
-// gen.requireDischarged.
-const bareNoneCode = "rt.None[rt.Unit]()"
-
 func (s *preludeSpec) variant(name string) (preludeVariantSpec, bool) {
 	for _, v := range s.variants {
 		if v.nomi == name {
@@ -716,52 +655,16 @@ func (s *preludeSpec) variant(name string) (preludeVariantSpec, bool) {
 	return preludeVariantSpec{}, false
 }
 
-// preludeOwns reports whether `owner` is the enum-name spelling of d, for a
-// pattern head written `Maybe.Some(v)`.
-//
-// d is already fixed by the SCRUTINEE's kind, whose identity was established at
-// the annotation or construction site that produced it. This only asks whether
-// the qualifier the programmer wrote agrees with the type being matched, which
-// is what case.go's `g.types[owner] != d` asks for a module-declared enum.
-//
-// It compares the SPEC pointer, which the def already carries. Probing
-// `g.preludeInsts` would miss a neutral instance, which lives in the
-// process-wide table (stdprelude.go), and matching `d.nomi`'s prefix is a
-// name match.
-func (g *gen) preludeOwns(owner string, d *typeDef) bool {
-	g.loadPreludes()
-	a, isPrelude := g.preludeByName[owner]
-	return isPrelude && d != nil && d.preludeOf != nil && d.preludeOf.spec == a.spec
-}
-
 // projectPreludeEnum is inferred.go's projection for an instantiated prelude
-// enum: the type the checker solved for an unannotated position.
-//
-// It accepts two spellings of one fact, and the second needs its justification
-// stated. `Origin` is the analyzer's identity key, so `Origin == spec.origin`
-// is the strong form and is what a type reached through a declared annotation
-// carries. A type the analyzer produced by INSTANTIATING the generic
-// declaration — `Some(1)`'s solved return, and every nested argument inside one
-// — carries an EMPTY Origin. Refusing those would lose the whole constructor
-// path, so an empty Origin is accepted against an anchor that was itself
-// established by (Origin, Name), and only when the module declares no type of
-// that name — which is what keeps a user's own `Maybe` out.
+// enum: the type the checker solved for an unannotated position, by the
+// type's own (Origin, Name). Every type the checker instantiates from a
+// declaration carries the declaration's Origin (`Some(1)`'s solved
+// return and every nested argument in one), so a user's own `Option`,
+// whose Origin is the user's file, is never the prelude's.
 func (g *gen) projectPreludeEnum(ty *analysis.EnumType) (kind, bool) {
-	g.loadPreludes()
-	a, isPrelude := g.preludeByName[ty.Name]
+	a, isPrelude := preludeOriginAnchor(ty.Origin, ty.Name)
 	if !isPrelude {
-		a, isPrelude = preludeOriginAnchor(ty.Origin, ty.Name)
-		if !isPrelude {
-			return kindInvalid, false
-		}
-	} else if ty.Origin != a.spec.origin {
-		if ty.Origin != "" {
-			return kindInvalid, false
-		}
-		// The declaring module's own name is the prelude type, not a shadow.
-		if _, shadowed := g.types[ty.Name]; shadowed && (g.fa == nil || g.fa.Origin != a.spec.origin) {
-			return kindInvalid, false
-		}
+		return kindInvalid, false
 	}
 	if len(ty.TypeArgs) != len(a.spec.params) {
 		return kindInvalid, true
@@ -769,7 +672,7 @@ func (g *gen) projectPreludeEnum(ty *analysis.EnumType) (kind, bool) {
 	args := make([]kind, len(ty.TypeArgs))
 	for i, arg := range ty.TypeArgs {
 		// A nested instantiation's open argument (`Some(Ok(42))` is
-		// `Maybe<Result<Int, ?9>>`) is the type the checker closed it as.
+		// `Option<Result<Int, ?9>>`) is the type the checker closed it as.
 		args[i] = g.project(arg)
 		// kindInvalid: propagates — type projection; the caller rejects `non-scalar` by position.
 		if args[i] == kindInvalid {

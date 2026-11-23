@@ -3,7 +3,7 @@ package irbuild
 // `Context.with_value(c, v)`, `Context.value(c, T)` and the `Type<T>` witness.
 //
 // std declares `with_value<T>(c: Context, value: T): Context` and
-// `value<T>(c: Context, value_type: Type<T>): Maybe<T>`. The store is keyed by
+// `value<T>(c: Context, value_type: Type<T>): Option<T>`. The store is keyed by
 // a type's IDENTITY, and rt.ContextWithValue says whose that is: the static
 // type of the argument, which only the call site knows. So both calls cross
 // to VM intrinsics (`Context.with_value`, `Context.value`) with a
@@ -20,7 +20,7 @@ package irbuild
 //
 // The witnessed types are the ones whose identity is a single name: a
 // scalar, or a non-generic struct, enum or distinct. A generic instance
-// (`Maybe<Int>`) declines, because its runtime name drops the arguments.
+// (`Option<Int>`) declines, because its runtime name drops the arguments.
 
 import (
 	"github.com/nomi-language/nomi/internal/ast"
@@ -116,58 +116,35 @@ func (bl *irScalarBuilder) namesType(at ast.Node, x kind) bool {
 	return ok && k == x
 }
 
-// witnessTypeKind is the kind the type name at spells in value position,
-// bare (`Token`) or through a whole-file import's qualifier
-// (`domain.Token`). ok is false when at is not a type name: a binding, or
-// a field chain over one. A type name this builder cannot resolve answers
-// kindInvalid.
+// witnessTypeKind is the X of the `Type<X>` the checker records for at, a
+// type name in value position, bare (`Token`) or through a whole-file
+// import's qualifier (`domain.Token`). ok is false when at is not a type
+// name: a binding, or a field chain over one. A type name whose record is
+// no witness the builder represents answers kindInvalid.
 func (bl *irScalarBuilder) witnessTypeKind(at ast.Node) (kind, bool) {
 	switch t := at.(type) {
 	case *ast.TypeIdent:
-		return bl.g.namedWitnessKind(t, t.Name), true
 	case *ast.Ident:
-		if bl.isBoundName(t.Name) {
+		if bl.namesLocal(t) {
 			return kindInvalid, false
 		}
-		return bl.g.namedWitnessKind(t, t.Name), true
 	case *ast.FieldAccess:
 		root := t.Object
 		for fa, chained := root.(*ast.FieldAccess); chained; fa, chained = root.(*ast.FieldAccess) {
 			root = fa.Object
 		}
-		if id, isIdent := root.(*ast.Ident); !isIdent || bl.isBoundName(id.Name) {
+		if id, isIdent := root.(*ast.Ident); !isIdent || bl.namesLocal(id) {
 			return kindInvalid, false
 		}
-		name, ok := bl.g.dottedTypeQualifier(t)
-		if !ok {
+		if !bl.dottedTypeName(t) {
 			return kindInvalid, false
 		}
-		if d, found := bl.g.namedType(name); found && d.lowerable {
-			return named(d), true
-		}
-		return kindInvalid, true
+	default:
+		return kindInvalid, false
 	}
-	return kindInvalid, false
-}
-
-// namedWitnessKind is the kind the bare type name at spells: one this file
-// declares or a primitive (qualifierKind), else the X of the `Type<X>` the
-// checker typed at as, which names an imported std type (`Duration` after
-// `import std::duration.Duration`) that this file's type table does not
-// hold.
-func (g *gen) namedWitnessKind(at ast.Node, name string) kind {
-	// kindInvalid: lookup — a name this file's table does not hold tries the checker's type.
-	if k := g.qualifierKind(name); k != kindInvalid {
-		return k
-	}
-	t := g.checkedExprType(at)
-	if t == nil {
-		return kindInvalid
-	}
-	if x, ok := typeWitnessArg(g.project(t)); ok {
-		return x
-	}
-	return kindInvalid
+	k, _ := bl.g.recordedKind(at)
+	x, _ := typeWitnessArg(k)
+	return x, true
 }
 
 // contextValueCall lowers `Context.with_value(c, v)` and
@@ -214,7 +191,7 @@ func (bl *irScalarBuilder) contextValueCall(t *ast.Call, method string) (ir.Temp
 		var w ir.Temp
 		var wk, x kind
 		typeName := false
-		if id, isIdent := arg.(*ast.Ident); !isIdent || !bl.isBoundName(id.Name) {
+		if id, isIdent := arg.(*ast.Ident); !isIdent || !bl.namesLocal(id) {
 			x, typeName = bl.witnessTypeKind(arg)
 		}
 		if !typeName {
@@ -235,18 +212,18 @@ func (bl *irScalarBuilder) contextValueCall(t *ast.Call, method string) (ir.Temp
 			if wk, ok = bl.g.genHostOfType("std/type", "Type", []kind{x}); !ok {
 				return no()
 			}
-			// witnessTypeKind named arg a type name spelling x.
+			// witnessTypeKind named arg a type name the checker typed Type<x>.
 			w = bl.witnessRef(arg, x, wk)
 		}
 		a.temps[1], a.kinds[1], a.mobile[1] = w, wk, true
 		operands = append(operands, w)
-		result = bl.g.preludeInstanceOf(preludeSpecFor("std/maybe", "Maybe"), []kind{x})
+		result = bl.g.preludeInstanceOf(preludeSpecFor("std/option", "Option"), []kind{x})
 		// kindInvalid: propagates — preludeInstanceOf answers it for an argument it rejected.
 		if result == kindInvalid || !irRetainedValueKind(result) {
 			return no()
 		}
 	default:
-		return no()
+		panic("irbuild: contextValueCall: reached for Context." + method + ", which is neither with_value nor value")
 	}
 	if bl.qualRecord == t {
 		bl.qualRecordArgs, bl.qualRecordSeen = a, true
@@ -257,14 +234,4 @@ func (bl *irScalarBuilder) contextValueCall(t *ast.Call, method string) (ir.Temp
 	bl.b.Append(call)
 	bl.side(call.Dst(), irScalarSide{k: result, deferrable: true})
 	return call.Dst(), result, false, true
-}
-
-// isBoundName reports whether name is a binding this body or its module can
-// read, as opposed to a type name.
-func (bl *irScalarBuilder) isBoundName(name string) bool {
-	if _, local := bl.bound[name]; local {
-		return true
-	}
-	_, bound := bl.g.lookup(name)
-	return bound
 }

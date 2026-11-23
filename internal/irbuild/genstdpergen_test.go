@@ -16,7 +16,7 @@ import (
 // An instance is the same `*typeDef` shape as a shared one (`genStructOf` +
 // `genStructArgs`, `rtDeclared` because rt declares `rt.Channel[T]`); the only
 // thing that differs is which table it is interned in. The prelude family has
-// the same split: `rt.Maybe[int64]` is process-wide and `rt.Maybe[NomiT_Point]`
+// the same split: `rt.Option[int64]` is process-wide and `rt.Option[NomiT_Point]`
 // is per gen (prelude.go's preludeInstanceOf). `project()` stays subtractive:
 // an argument it cannot represent comes back kindInvalid and the
 // instantiation refuses by name.
@@ -195,7 +195,7 @@ func TestGenHostPerGenInstanceKeepsTheOpaqueLeafShape(t *testing.T) {
 //
 //	Set.items       Map<T, Bool>   mapKindIn interns for any T
 //	Range.start     T              the argument itself
-//	Range.end       Maybe<T>       preludeInstanceOf is shared-then-per-gen
+//	Range.end       Option<T>       preludeInstanceOf is shared-then-per-gen
 //	Range.inclusive Bool           a scalar
 //	Channel.sender  Sender<T>      genHostInstance is shared-then-per-gen
 //	Channel.receiver Receiver<T>   likewise
@@ -211,7 +211,7 @@ func TestGenHostPerGenInstanceKeepsTheOpaqueLeafShape(t *testing.T) {
 func TestGenStructFieldGuardDeclinesAKindlessField(t *testing.T) {
 	// The FIRING, on a spec whose field has no kind by construction.
 	kindless := &stdGenStructSpec{
-		origin: "test/probe", nomi: "Kindless", rtType: "rt.Kindless",
+		origin: "test/probe", nomi: "Kindless",
 		params: []string{"T"},
 		fields: []stdGenStructField{{
 			nomi: "absent", decl: "T",
@@ -270,7 +270,7 @@ func TestGenStructSpecFieldsBuildForEveryAdmittedArgument(t *testing.T) {
 // A stdFunc's kinds are built once and compared BY POINTER against a call site's
 // argument kinds in a different gen (stdprelude.go's header). A per-gen instance
 // in a std SIGNATURE would be a kind no call site in any gen could match, so
-// `genStructSigKind` calls sharedGenStructInstance directly and a std signature
+// the projection with no gen asks sharedGenStructInstance and a std signature
 // mentioning `Channel<Request>` stays outside the subset.
 //
 // Asserted through the nil-gen path, which is the same statement made where a

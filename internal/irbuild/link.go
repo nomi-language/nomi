@@ -24,6 +24,9 @@ type declName struct {
 	// file is the declaring module's source file, whose base name
 	// qualifies the declaration's types at run time (irTypeSymName).
 	file string
+	// impl is the file-level impl block a function is declared in, nil for
+	// any other declaration (implFuncOf).
+	impl *ast.ImplBlock
 }
 
 func (d declName) String() string { return d.module + "." + d.path }
@@ -39,10 +42,26 @@ var stdLinkNames = perStd(func() map[ast.Node]declName {
 	return out
 })
 
-// addLinkNames files every declaration of one module's nodes under module.
+// addLinkNames files every declaration of one module's nodes under module,
+// a function of a file-level impl block with its block.
 func addLinkNames(into map[ast.Node]declName, module, file string, nodes []ast.Node) {
 	for n, path := range analysis.DeclarationNames(nodes) {
-		into[n] = declName{module, path, file}
+		into[n] = declName{module: module, path: path, file: file}
+	}
+	for _, n := range nodes {
+		if ib, isBlock := n.(*ast.ImplBlock); isBlock {
+			for _, item := range ib.Items {
+				switch item.(type) {
+				case *ast.FuncDef, *ast.ExternFunc:
+				default:
+					continue
+				}
+				if d, named := into[item]; named {
+					d.impl = ib
+					into[item] = d
+				}
+			}
+		}
 	}
 }
 
@@ -82,7 +101,7 @@ func (g *gen) declNameOf(n ast.Node) (declName, bool) {
 		return declName{}, false
 	}
 	if fd, ok := n.(*ast.FuncDef); ok {
-		// A Go-bound `host fn` is lowered through a shell (hostShellOf).
+		// A user file's `host fn` is lowered through a shell (hostShellOf).
 		if ef, shell := hostExtOf(fd); shell {
 			n = ef
 		}
@@ -107,7 +126,7 @@ func (g *gen) programLinks() map[ast.Node]declName {
 
 // linkName is the linkage name of the symbol a table interns for token, or
 // "" for one only its own module names (ir.Table.SetLinkage).
-func (g *gen) linkName(token any, _ string) string {
+func (g *gen) linkName(token any, name string) string {
 	switch t := token.(type) {
 	case *ast.FuncDef:
 		if inst := g.stdInstCur; inst != nil && inst.fd == t {
@@ -136,7 +155,9 @@ func (g *gen) linkName(token any, _ string) string {
 		if t.tpl == nil {
 			return ""
 		}
-		return within(g.declLink(t.tpl.decl), "<"+portableArgsKey(t.args)+">")
+		var b strings.Builder
+		writeInstArgs(&b, t.args, t.reads)
+		return within(g.declLink(t.tpl.decl), "<"+b.String()+">")
 	case *onceDef:
 		return g.declLink(t.decl)
 	case *stdOnce:
@@ -144,37 +165,65 @@ func (g *gen) linkName(token any, _ string) string {
 	case instMethodToken:
 		return within(g.declLink(t.tpl), "<"+t.args+">."+t.method)
 	case stdIfaceMethodToken:
-		// Interned in the program's first file for the whole program
-		// (programSymbol), so the name is the program's, not a module's.
-		return within(g.declLink(t.decl), "."+t.method+" in program")
+		// Named by the interface alone, as std declares it: one name in
+		// every program and every object, which the linker makes one symbol.
+		return within(g.declLink(t.decl), "."+t.method)
 	case irFieldDefaultFill:
 		if t.def == nil {
 			return ""
 		}
 		return within(g.typeLink(t.def), "."+t.variant+"."+t.field+" default")
+	case irSlotDispatchToken:
+		return within(g.linkName(t.method, name), " default "+strconv.Itoa(t.slot+1))
 	case irIfaceSlotDefault:
-		return within(g.declLink(t.im), "<"+t.kinds+"> default "+strconv.Itoa(t.slot+1))
+		link := within(g.declLink(t.im), "<"+t.kinds+"> default "+strconv.Itoa(t.slot+1))
+		if t.recv >= 0 {
+			return within(link, " by "+strconv.Itoa(t.recv+1))
+		}
+		return link
+	case irKeyedSlotDefault:
+		return within(t.callee.Link(), " default "+strconv.Itoa(t.slot+1)+" by "+strconv.Itoa(t.key+1))
 	case irFileSlotDefault:
 		return within(t.callee.Link(), " default "+strconv.Itoa(t.slot+1))
 	case irSlotDefault:
+		if inst := g.stdInstCur; inst != nil && inst.slot >= 0 && inst.view == t.f {
+			// A generic std function's default at an instance's type
+			// arguments, in its own gen (stdInstances.defaultAccessor).
+			return within(g.declLink(inst.fd), "<"+stdInstLinkArgs(inst)+"> default "+strconv.Itoa(t.slot+1))
+		}
 		return within(stdFuncLink(g, t.f), " default "+strconv.Itoa(t.slot+1))
 	case irBootDefaultToken:
 		return within(g.declLink(t.boot), " startup default")
-	case irStdArity:
-		return within(stdFuncLink(g, t.f), " arity "+strconv.Itoa(t.arity))
+	case literalCellKey:
+		// A program file's typed literal cell, which a refinement
+		// literal's build reads from outside the file's module
+		// (relinkRefinementFuncs): named by the file's module and the
+		// cell's own name, which holds the literal's text and position.
+		// A std module's cells stay unnamed, since a generic std body is
+		// lowered once shared and again per program instance.
+		if g.stdModule != "" || g.stdInstCur != nil {
+			return ""
+		}
+		return within(g.unitLinkModule(), "."+name)
 	}
 	return ""
 }
 
-// stdInstLinkArgs spells a std instance's type arguments.
+// unitLinkModule is the module part of the linkage names of this unit's
+// file's declarations, or "" when it declares none.
+func (g *gen) unitLinkModule() string {
+	for _, n := range g.nodes {
+		if d, ok := g.declNameOf(n); ok {
+			return d.module
+		}
+	}
+	return ""
+}
+
+// stdInstLinkArgs spells a std instance's type arguments (writeInstArgs).
 func stdInstLinkArgs(inst *stdInst) string {
 	var b strings.Builder
-	for i, a := range inst.args {
-		if i > 0 {
-			b.WriteByte(',')
-		}
-		writePortableKind(&b, a)
-	}
+	writeInstArgs(&b, inst.args, inst.reads)
 	return b.String()
 }
 
@@ -184,7 +233,8 @@ func stdInstLinkArgs(inst *stdInst) string {
 // declaration. "" outside any.
 func (g *gen) substLinkKey() string {
 	var b strings.Builder
-	for _, frame := range g.genericSubst {
+	for _, f := range g.genericSubst {
+		frame := f.kinds
 		names := make([]string, 0, len(frame))
 		for n := range frame {
 			names = append(names, n)
@@ -274,10 +324,23 @@ func (g *gen) implItemLink(it *implItem) string {
 
 // linkImport is the symbol a declaration lowered once for the process
 // already has under link, or nil: what makes a call into a linked module
-// name the linked module's function (programstdlink.go).
+// name the linked module's function (programstdlink.go), or a std module
+// lowered again inside its import cycle keep its symbols (stdUnitSyms), or
+// a std interface's dispatch symbol name the one the shared stdlib's
+// objects dispatch on (stdObjects.undefined).
 func (g *gen) linkImport(link string) *ir.Symbol {
-	if g.reg == nil || g.reg.imports == nil {
-		return nil
+	if g.stdUnitSyms != nil {
+		return g.stdUnitSyms[link]
 	}
-	return g.reg.imports[link]
+	if g.reg != nil {
+		if s := g.reg.imports[link]; s != nil {
+			return s
+		}
+	}
+	if g.stdProgBuilds() {
+		// A gen that records dispatch entries for a program records them
+		// on the symbol the process's shared objects dispatch on.
+		return stdBundleState.objects.undefined(link)
+	}
+	return nil
 }

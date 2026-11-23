@@ -23,9 +23,9 @@ import "strconv"
 // It does not, because the storage is a function of the KIND and the kind is a
 // function of WHAT IS BEING READ rather than of how the consumer stores it.
 //
-// Element access at a computed position is not in this class. `Vector.get(v, i)` and
-// `Map.get(m, k)` are CALLS — `vectorCall` and `mapCall`, in the `call` class
-// — and they are calls in the consumer too. What is here is exactly the set of
+// Element access at a computed position is not in this class.
+// `Vector.get(v, i)` and `Map.get(m, k)` are CALLS, in the `call` class. What
+// is here is exactly the set of
 // reads whose location is fixed by the subject's STATIC TYPE plus a
 // COMPILE-TIME CONSTANT, so every one of them has a selector or a constant
 // index and none has an index OPERAND.
@@ -48,8 +48,8 @@ import "strconv"
 // constantly true, and a consumer gets the answer by asking the SUBJECT rather
 // than by asking this node. `internal/irbuild` does exactly that.
 //
-// The one predicate that is not constant is Faults, and it is about delivery
-// rather than mobility: see ProjEnumField.
+// No projection faults. Each reads a component its subject's static type
+// guarantees, and ProjEnumField's field is one every variant has.
 //
 // Two kinds are valid only after a test, and they are not a new case.
 // `ProjElem` and `ProjSuffix` read past the front of a list, which is in
@@ -63,19 +63,20 @@ const (
 	// ProjField reads a declared field of a struct. `Sym` is the FIELD's
 	// declaration identity, not the struct's: two same-named fields of two
 	// structs are two declarations, and this class exists to read one of them.
-	// Owners: fieldAccess, providerRead.
+	// Owners: nominalCaseTest, fieldProject.
 	ProjField = ProjKind(iota + 1)
 	// ProjRecordField reads a field of an anonymous struct BY NAME. A record
 	// has no declaration to carry an identity, so the name is the identity —
 	// which is the same fact MakeRecord records from the construction side.
-	// Owner: anonFieldAccess.
+	// Owners: nominalCaseTest, recordRead.
 	ProjRecordField
-	// ProjSlot reads one component of a tuple by INDEX. Owner: tupleIndex.
+	// ProjSlot reads one component of a tuple by INDEX. Owner:
+	// tupleProjection.
 	ProjSlot
 	// ProjPayload reads one payload of a known enum variant by index. `Sym` is
 	// the enum and `Text` the variant: the subject's tag is already known,
 	// because a pattern match or a `?` has established it. Owner:
-	// payloadValue.
+	// variantPayload.
 	ProjPayload
 	// ProjEnumField reads a field NAME off an enum value WITHOUT knowing the
 	// tag. `Sym` is the enum and `Text` the field name.
@@ -84,10 +85,8 @@ const (
 	// illustration in this class of where the line falls. Nomi says "read
 	// field f"; a consumer reads it off whatever the variant's payload is, or
 	// expands a switch over the tag with one arm per variant. Same operation,
-	// and the expansion is entirely the consumer's.
-	//
-	// It is also the only projection that can FAULT, which is what Faults
-	// reports. Owner: enumFieldRead.
+	// and the expansion is entirely the consumer's. Every variant has the
+	// field, which the checker requires of the read. Owner: enumFieldRead.
 	ProjEnumField
 	// ProjInner reads the value a distinct type wraps — `n` in `M(n) = m`
 	// for a `type M Int`. `Sym` is the distinct's declaration.
@@ -101,7 +100,7 @@ const (
 	// The position is a constant because the only thing in Nomi that reads a
 	// list element at a fixed position is a LIST PATTERN, whose heads are
 	// counted by the pattern itself. An element read at a computed position is
-	// `List.at`, a call. Owner: listArm.
+	// `List.at`, a call. Owner: listCaseTest.
 	ProjElem
 	// ProjSuffix reads the List of everything from a CONSTANT position on —
 	// the `..rest` of `[a, b, ..rest]`, with `Index` the number of heads
@@ -114,7 +113,7 @@ const (
 	// list, so `[h, ..t]` allocates nothing. That is a property of the
 	// operation rather than of one representation, and it is why this is a
 	// projection and not `MakeList` over a drop.
-	// Owner: listArm.
+	// Owner: listCaseTest.
 	ProjSuffix
 	// ProjStrSuffix reads the String of a String's bytes from a CONSTANT byte
 	// offset on: the `rest` of a string prefix pattern `"/users/" + rest`,
@@ -181,15 +180,14 @@ func (k ProjKind) String() string {
 
 // Proj reads one component out of a composite value.
 type Proj struct {
-	pos    Pos
-	dst    Temp
-	subj   Temp
-	kind   ProjKind
-	sym    *Symbol
-	text   string
-	idx    int
-	faults bool
-	shape  ValShape
+	pos   Pos
+	dst   Temp
+	subj  Temp
+	kind  ProjKind
+	sym   *Symbol
+	text  string
+	idx   int
+	shape ValShape
 	// field names a struct-shaped variant's payload; empty for a positional
 	// payload.
 	field string
@@ -270,16 +268,14 @@ func (p *Proj) PayloadEmbeds() *Symbol { return p.embeds }
 func (p *Proj) PayloadField() string { return p.field }
 
 // NewProjEnumField reads a field name off an enum value whose tag is not
-// known. faults says whether some variant of this enum does NOT supply the
-// name, which is a fact about the enum's declaration and not about this read.
-func NewProjEnumField(pos Pos, dst, subj Temp, enum *Symbol, field string, faults bool, shape ValShape) *Proj {
+// known. Every variant of the enum supplies the field.
+func NewProjEnumField(pos Pos, dst, subj Temp, enum *Symbol, field string, shape ValShape) *Proj {
 	if field == "" {
 		panic("ir.NewProjEnumField: a field read with no name reads nothing")
 	}
 	p := newProj(pos, dst, subj, ProjEnumField, shape, "NewProjEnumField")
 	p.sym = requireProjSym(enum, "NewProjEnumField")
 	p.text = field
-	p.faults = faults
 	return p
 }
 
@@ -444,19 +440,6 @@ func (p *Proj) Index() int { return p.idx }
 // `shapeOfTemp`, so the two either agree or contradict.
 func (p *Proj) Shape() ValShape { return p.shape }
 
-// Faults reports whether this read can fail at run time.
-//
-// TRUE ONLY FOR ProjEnumField, and only when some variant of the enum does not
-// supply the name — which is a property of the DECLARATION, so a producer
-// states it and this node does not derive it. Every other projection's
-// location is fixed by the subject's static type and is therefore total.
-//
-// It is not a mobility predicate and does not pair with `ir.Ref.Forces`. A
-// forcing read RUNS an initializer whose effect a consumer must order; a
-// faulting read runs nothing and either answers or aborts. What a consumer
-// does with it is deliver the fault in the arms that cannot answer.
-func (p *Proj) Faults() bool { return p.faults }
-
 func (p *Proj) Pos() Pos  { return p.pos }
 func (p *Proj) Dst() Temp { return p.dst }
 
@@ -481,9 +464,6 @@ func (p *Proj) String() string {
 		s += " " + p.sym.Name()
 	default:
 		s += "." + p.text
-	}
-	if p.faults {
-		s += " faults"
 	}
 	return s
 }

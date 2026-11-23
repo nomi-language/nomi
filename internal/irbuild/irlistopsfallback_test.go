@@ -10,8 +10,8 @@ func TestIRListOps_NominalElementsRetain(t *testing.T) {
 	p, err := AnalyzeSource("main.nomi", `struct Box
     value: Int
 end
-fn choose(xs: List<Box>) -> Maybe<Box>
-    List.head(xs)
+fn choose(xs: List<Box>) -> Option<Box>
+    List.first(xs)
 end
 fn main()
     _ = choose([Box{value: 7}])
@@ -31,5 +31,5 @@ end
 			}
 		}
 	}
-	t.Fatal("choose, List.head over a List<Box>, was not retained")
+	t.Fatal("choose, List.first over a List<Box>, was not retained")
 }

@@ -34,7 +34,9 @@ end
 
 fn occurrences(sequence: List<String>, fragment: NonEmptyString)
     count =
-        frequencies(sequence, String.length(fragment)) |> Map.get(fragment) |> Maybe.with_default(0)
+        frequencies(sequence, PositiveInt.try_from(String.length(fragment))!)
+        |> Map.get(fragment)
+        |> Option.with_default(0)
 
     io.print("${count}\t${fragment}")
 end

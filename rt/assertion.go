@@ -201,8 +201,9 @@ func (e *AssertionFailure) Error() string {
 //
 // Expr is the ending expression as the formatter renders it and Value is the
 // value it produced, already rendered: for a `?` that is the row rendering
-// (RowText) of the whole `Err(e)`/`None`, which is the structural rendering (sorted struct
-// fields, strings quoted) and not Display and not Debug.
+// of the whole `Err(e)`/`None`, as an assertion's `values:` row renders a
+// value (RowTextWith, with the engine's hook for a written `impl Debug`):
+// structural (sorted struct fields, strings quoted), not Display.
 type EarlyReturnFailure struct {
 	Line  int
 	Expr  string
@@ -333,7 +334,7 @@ func (s AssertionSite) JudgeBool(subject bool, binding *AssertionBindingContext,
 	return s.Failure(s.FailedReason(), "", binding, values)
 }
 
-// ShapeFailure is the failure for a `Result` or `Maybe` subject that did not
+// ShapeFailure is the failure for a `Result` or `Option` subject that did not
 // hold: `assert` needs the carrying variant (Ok/Some) and `refute` needs the
 // other one.
 //
@@ -413,9 +414,11 @@ func RecordOperand(trace *[]AssertionValueContext, expr, value string, suppressR
 func InspectUnit(Unit) string { return "Unit" }
 
 // ChannelInspectText is how a `Sender<T>` or a `Receiver<T>` reads in a
-// `values:` row, and it is the only spelling of it. The VM's channel halves
+// `values:` row and wherever the machine renders one. The VM's channel halves
 // answer it as their OpaqueText, and so do the two typed wrappers below, so no
-// report can drift from another.
+// report can drift from another. std's `impl Debug` of each half writes the
+// same text, which irbuild's TestMachineImplsComputeTheirBodies holds the
+// machine to.
 //
 // A constant, not derived from the type's name. The failing assertion
 //
@@ -423,9 +426,8 @@ func InspectUnit(Unit) string { return "Unit" }
 //	h = Holder{s: ch.sender}
 //	assert tag(h) == 2
 //
-// reports `h = Holder{s: <channel>}`. It is not the host-type bare name: `Sender` and
-// `Receiver` are `pub host type` declarations and the auto-Debug for those is
-// a bare name, which would give `Sender`. And it does not
+// reports `h = Holder{s: <channel>}`. It is not the host-type bare name,
+// which would give `Sender`. And it does not
 // distinguish the two halves — a `Receiver<T>` reads `<channel>` as well —
 // because both are one channel at runtime and the direction is purely static.
 //

@@ -23,7 +23,8 @@ pub fn transmit(message: List<Int>) -> List<Int>
     |> Iter.flat_map(bits)
     |> Iter.chunks(7)
     |> Iter.map(fn chunk ->
-        data = from_bits(chunk) <<< (7 - Iter.count(chunk))
+        // The last chunk may be short: zeros pad it to seven bits.
+        data = Iter.concat(chunk, Iter.repeat(0)) |> Iter.take(7) |> Iter.to_list() |> from_bits()
         data <<< 1 + Iter.sum(chunk) % 2
     end)
     |> Iter.to_list()
@@ -76,7 +77,7 @@ import intergalactic_transmission.{receive, transmit}
 
 test "calculate transmit sequences"
     [
-        ("empty message", [], []),
+        ("empty message",                 [],     []),
         ("0x00 is transmitted as 0x0000", [0x00], [0x00, 0x00]),
         ("0x02 is transmitted as 0x0300", [0x02], [0x03, 0x00]),
         ("0x06 is transmitted as 0x0600", [0x06], [0x06, 0x00]),
@@ -121,14 +122,14 @@ end
 
 test "decode received messages"
     [
-        ("empty message", [], Ok([])),
-        ("zero message", [0x00, 0x00], Ok([0x00])),
-        ("0x0300 is decoded to 0x02", [0x03, 0x00], Ok([0x02])),
-        ("0x0581 is decoded to 0x05", [0x05, 0x81], Ok([0x05])),
-        ("0x2881 is decoded to 0x29", [0x28, 0x81], Ok([0x29])),
-        ("first byte has wrong parity", [0x07, 0x00], Err("wrong parity")),
-        ("second byte has wrong parity", [0x03, 0x68], Err("wrong parity")),
-        ("0xcf4b00 is decoded to 0xce94", [0xCF, 0x4B, 0x00], Ok([0xCE, 0x94])),
+        ("empty message",                     [],                       Ok([])),
+        ("zero message",                      [0x00, 0x00],             Ok([0x00])),
+        ("0x0300 is decoded to 0x02",         [0x03, 0x00],             Ok([0x02])),
+        ("0x0581 is decoded to 0x05",         [0x05, 0x81],             Ok([0x05])),
+        ("0x2881 is decoded to 0x29",         [0x28, 0x81],             Ok([0x29])),
+        ("first byte has wrong parity",       [0x07, 0x00],             Err("wrong parity")),
+        ("second byte has wrong parity",      [0x03, 0x68],             Err("wrong parity")),
+        ("0xcf4b00 is decoded to 0xce94",     [0xCF, 0x4B, 0x00],       Ok([0xCE, 0x94])),
         ("0xe2566500 is decoded to 0xe2ad90", [0xE2, 0x56, 0x65, 0x00], Ok([0xE2, 0xAD, 0x90])),
         (
             "six byte message",
@@ -184,8 +185,8 @@ test result: ok. 26 passed, 0 failed
 ## How it's written
 
 - Both directions work on a stream of bits rather than shifting a carry between bytes: `bits` answers a byte's eight bits most significant first, and `from_bits` reads a list of bits back as a number, `Int.from_digits(bits, 2)!`, whose `None` would mean a digit other than 0 or 1. `transmit` is `Iter.flat_map(bits)`, `Iter.chunks(7)` and one byte per chunk; `receive` checks and strips each byte, `Iter.flatten`s the data bits and reads them back eight at a time.
-- Bit `i` of a byte is `byte >>> (7 - i) &&& 1`, and a byte with room for its parity bit is `data <<< 1 + parity`: the shifts and `&&&` bind like `*`, as in Go, so only the shift count needs parentheses.
-- The last chunk of a message may be short. `transmit` shifts it left by what it lacks, which pads it with zeros, and its parity is the sum of its bits modulo 2, so padding needs no special case. `receive` drops a short last chunk, the padding the sender added.
+- Bit `i` of a byte is `byte >>> (7 - i) &&& 1` over `0..8`. Each `i` is 0 to 7, so `7 - i` is 0 to 7, which `>>>` takes as a `NonNegativeInt` count. A byte with room for its parity bit is `data <<< 1 + parity`: the shifts and `&&&` bind like `*`, as in Go, so only the shift count needs parentheses.
+- The last chunk of a message may be short. `transmit` pads it to seven bits with zeros from `Iter.repeat(0)`, and its parity is the sum of its bits modulo 2, so padding needs no special case. `receive` drops a short last chunk, the padding the sender added.
 - A byte with odd parity is `Err("wrong parity")`, the canonical message, as grains and variable-length-quantity do with their one error. `Result.collect` stops at the first bad byte.
 - Bytes are `List<Int>` written in hex, as in variable-length-quantity, for the reason its Friction gives.
 - The transmit and decode groups are one `subtests` table each, named by the description column.

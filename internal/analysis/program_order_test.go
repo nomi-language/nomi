@@ -141,7 +141,6 @@ func checkProgramDump(t *testing.T, root, entry string, order []string) map[stri
 		t.Fatalf("parse %s: %v", entry, perrs)
 	}
 	nodes, _ = analysis.LowerDerives(nodes)
-	nodes, _ = analysis.SynthesizeDerives(nodes)
 	nodes = analysis.SynthesizeUniversalDebug(nodes)
 	entryFA, siblings, siblingNodes := analysis.BuildProjectFromEntryWithManifest(
 		entryPath, nodes, lib.Primitives, lib.Modules, lib.Files, root, std.MakeLoader(), nil, entry, true)
@@ -200,7 +199,7 @@ func TestProgram_AnalysisDoesNotDependOnCheckOrderOrEntry(t *testing.T) {
 	for key, fragment := range map[string]string{
 		"":       "duplicate impl",
 		"report": "this test has no boot",
-		"shapes": "def 20:10 unit 11 = Int in /shapes.nomi",
+		"shapes": "def 20:10 unit 11 = NonNegativeInt in /shapes.nomi",
 	} {
 		if !strings.Contains(want[key], fragment) {
 			t.Fatalf("%q's dump has no %q:\n%s", key, fragment, want[key])

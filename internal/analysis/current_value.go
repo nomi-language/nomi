@@ -220,14 +220,17 @@ func (c *checker) wholeValueHint(lit *ast.StructLit, ty Type) string {
 	return fmt.Sprintf("a brace without `..` is a whole new %s; to change only the fields written, write `%s`", formatTypeForError(ty), suggestion)
 }
 
+// StdStructUpdate is std/structs' `Struct.update`, a `host fn` declared
+// inside `interface Struct`, which takes a patch.
+var StdStructUpdate = StdFunc{Module: "std/structs", Owner: "Struct", Name: "update"}
+
 // markStructUpdatePatch records the literal patch of a `Struct.update` call,
-// whose fields are update positions (holesAllowed).
+// whose fields are update positions (holesAllowed). The callee is std's
+// `Struct.update` by the declaration it names (stdFuncNamed): `Rec.update`
+// under `import std::structs.{Struct as Rec}` is one, and a program's own
+// type imported as `Struct` is not.
 func (c *checker) markStructUpdatePatch(call *ast.Call) {
-	fa, ok := call.Func.(*ast.FieldAccess)
-	if !ok || fa.Field == nil || fa.Field.Name != "update" {
-		return
-	}
-	if ti, ok := fa.Object.(*ast.TypeIdent); !ok || ti.Name != "Struct" {
+	if c.fa.stdFuncNamed(call.Func) != StdStructUpdate {
 		return
 	}
 	var patch *ast.StructLit
@@ -269,6 +272,10 @@ func (c *checker) checkPatchLit(lit *ast.StructLit, target Type) (Type, bool) {
 	if st == nil || len(lit.Fields) == 0 {
 		return nil, false
 	}
+	if rt, ok := resolveTypeVar(target).(*StructType); ok && rt.Rule != "" {
+		c.checkStructRefinementLit(lit, rt, true)
+		return nil, true
+	}
 	errs := len(c.errors)
 	c.checkStructLitAgainstStruct(lit, st, true)
 	if len(c.errors) > errs {
@@ -283,67 +290,6 @@ func (c *checker) checkPatchLit(lit *ast.StructLit, target Type) (Type, bool) {
 		fields[i] = FieldDef{Name: f.Name, Type: ty}
 	}
 	return &AnonStructType{Fields: fields}, true
-}
-
-// checkSetUpdateLit checks a set literal with spreads, `[..base, x]` or
-// `[x, ..s, ..t]`: the union of the spreads and the elements. Each spread
-// is a `Set<T>` or another Iter of T, and each element a T; the result has
-// the first set spread's type (checkSpreadHeads). A lone spread that is a
-// set is its base value; a lone other Iter (`[..maybe]`) makes a set of
-// it.
-func (c *checker) checkSetUpdateLit(n *ast.ListLit, expected Type) Type {
-	head, allSets, ok := c.checkSpreadHeads(n.Spreads, expected, setSpreads)
-	if !ok {
-		for _, item := range n.Items {
-			c.checkNode(item)
-		}
-		return nil
-	}
-	elemTy, _ := setElemType(head)
-	if len(n.Items) == 0 && len(n.Spreads) == 1 && allSets {
-		c.reportEmptySpread(n.Spreads[0], "a set spread with no elements")
-		return head
-	}
-	for _, item := range n.Items {
-		ty := c.checkNodeExpecting(item, elemTy)
-		if ty != nil && !c.litOpenElemFits(elemTy, ty) && !(containsTypeVar(elemTy) && c.unify(elemTy, ty, nil) == nil) {
-			c.report(errAt(item, c.typef("set spread element type mismatch: expected %s, got %s", resolveTypeVar(elemTy), ty)))
-		}
-	}
-	return head
-}
-
-// checkVectorUpdateLit checks a vector literal with spreads: `[..v, x]`,
-// `[x, ..v]`, `[..v, x, ..w]`, the spread vectors and the elements joined
-// in the order written; a bare `..` (`[.., x]`, `[x, ..]`) stands for the
-// vector at a field or key of an update. Each spread is a `Vector<T>` or
-// another Iter of T, and each element a T; the result has the first vector
-// spread's type (checkSpreadHeads). elemTy, when not nil, is the element type
-// the context expects, which an open spread (`[..[], x]`) takes.
-func (c *checker) checkVectorUpdateLit(n *ast.ListLit, elemTy Type) Type {
-	var expected Type
-	if elemTy != nil && !ContainsTypeParam(elemTy) && !containsTypeVar(elemTy) {
-		expected = makeVectorType(elemTy, c.reg)
-	}
-	head, allVectors, ok := c.checkSpreadHeads(n.Spreads, expected, vectorSpreads)
-	if !ok {
-		for _, item := range n.Items {
-			c.checkNode(item)
-		}
-		return nil
-	}
-	elemTy, _ = vectorElemType(head)
-	if len(n.Items) == 0 && len(n.Spreads) == 1 && allVectors {
-		c.reportEmptySpread(n.Spreads[0], "a vector spread with no elements")
-		return head
-	}
-	for _, item := range n.Items {
-		ty := c.checkNodeExpecting(item, elemTy)
-		if ty != nil && !c.litElemFits(elemTy, ty, item) && !(containsTypeVar(elemTy) && c.unify(elemTy, ty, nil) == nil) {
-			c.report(errAt(item, c.typef("vector element type mismatch: expected %s, got %s", resolveTypeVar(elemTy), ty)).WithHint(c.mismatchHint(elemTy, ty)))
-		}
-	}
-	return head
 }
 
 // argCheckOrder is the order a generic call's arguments are checked in: as

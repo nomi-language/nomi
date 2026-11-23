@@ -85,7 +85,7 @@ func planMake(n *ir.Make, dst *ir.ValType, typeOf func(ir.Temp) *ir.ValType) (ma
 		if d := descOfType(dst); d != nil && d.Kind == rt.KindDistinct && d.Name == name && len(d.Fields) == 1 {
 			return makePlan{desc: d, fields: []int{0}}, true
 		}
-		return makePlan{desc: distinctDesc(name, slotPtr(operandSlot(0))), fields: []int{0}}, true
+		return makePlan{desc: instDistinctDesc(name, instOf(dst, name), slotPtr(operandSlot(0)), false), fields: []int{0}}, true
 	case ir.MakeExistential:
 		// A boxed existential: the value, under the descriptor whose name
 		// selects its impls (rt.Box).
@@ -234,7 +234,13 @@ func (cp *compiler) update(n *ir.Make) bool {
 	if d := descOfType(cp.typeOf(n.Operand(0))); d != nil && (d.Kind == rt.KindStruct || d.Kind == rt.KindAnon) {
 		cache.Store(resolveUpdate(d, ops, cp.c.ks))
 	}
-	cp.emit(cp.op(opUpdate, uint32(cp.loc(n.Dst()).reg())), uint32(cp.loc(n.Operand(0)).reg()),
+	o := opUpdate
+	need, inPlace := cp.inPlace[n]
+	if inPlace {
+		o = opUpdateIn
+	}
+	cp.c.uneed = append(cp.c.uneed, need)
+	cp.emit(cp.op(o, uint32(cp.loc(n.Dst()).reg())), uint32(cp.loc(n.Operand(0)).reg()),
 		cp.handlerIndex(n), uint32(len(cp.c.ucache)-1), uint32(len(names)))
 	cp.emit(ops...)
 	return true
@@ -612,11 +618,12 @@ func projValue(fr *frame, n *ir.Proj, subj any) (any, error) {
 		return s[n.Index():], nil
 
 	case ir.ProjEnumField:
-		v, err := enumFieldValue(n, subj)
-		if err != nil {
-			// Every error enumFieldValue answers is rt's text for a variant
-			// the read cannot answer, which the program caused.
-			return nil, &Fault{err: err}
+		v, found := enumFieldValue(n, subj)
+		if !found {
+			// The checker admits the read only when every variant has the
+			// field, so a value without it is the machine's error.
+			return nil, fmt.Errorf("vm: %s: %s reads %s off a value with no such field",
+				fr.fn.Name(), n, n.Name())
 		}
 		return v, nil
 
@@ -687,39 +694,28 @@ func projValue(fr *frame, n *ir.Proj, subj any) (any, error) {
 }
 
 // enumFieldValue reads a field name off an enum value whose variant is not
-// known: a struct-shaped variant's own
-// field, or a field of a struct payload. A value widened into an `embeds`
-// variant is the embedded value itself here, so its variant is its type. The
-// faults are rt's texts, keyed on the variant.
-func enumFieldValue(n *ir.Proj, subj any) (any, error) {
-	line, field := n.Pos().Line(), n.Name()
-	variant := ""
+// known: a struct-shaped variant's own field, or a field of a struct
+// payload. A value widened into an `embeds` variant is the embedded value
+// itself here, so its variant is its type. found is false for a value that
+// has no such field, which no checked program holds.
+func enumFieldValue(n *ir.Proj, subj any) (v any, found bool) {
+	field := n.Name()
 	payload := subj
 	if rec, ok := enumRecord(subj); ok {
-		vd := &rec.Desc.Variants[rec.Tag]
-		variant = vd.Name
-		switch vd.Shape {
+		switch rec.Desc.Variants[rec.Tag].Shape {
 		case rt.VariantFields:
-			if v, found := rec.FieldNamed(field); found {
-				return v, nil
-			}
-			return nil, rt.EnumFieldMissingError(line, variant, field)
+			return rec.FieldNamed(field)
 		case rt.VariantBare:
-			return nil, rt.EnumFieldAccessError(line, variant, field)
+			return nil, false
 		}
 		p, populated := payloadOf(rec)
 		if !populated {
-			return nil, rt.EnumFieldAccessError(line, variant, field)
+			return nil, false
 		}
 		payload = p
-	} else {
-		variant = rt.ShortTypeName(runtimeTypeName(subj))
 	}
 	if rec, ok := payload.(*rt.Record); ok && rec != nil && rec.Desc.Kind == rt.KindStruct {
-		if v, found := rec.FieldNamed(field); found {
-			return v, nil
-		}
-		return nil, rt.EnumFieldMissingError(line, variant, field)
+		return rec.FieldNamed(field)
 	}
-	return nil, rt.EnumFieldAccessError(line, variant, field)
+	return nil, false
 }

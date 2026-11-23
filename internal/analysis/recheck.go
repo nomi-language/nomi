@@ -13,14 +13,14 @@ import (
 )
 
 // An edit that leaves a file's interface alone (interfaceFingerprint) changes
-// only what its bodies say. Recheck then keeps the file's declarations, their
+// only what its bodies say. A recheck then keeps the file's declarations, their
 // nodes, symbols and scopes, gives the kept declaration nodes the new bodies
 // and the new text's positions (graftEdit), moves every position the kept
 // declarations hold to where the new text puts it (textShift), and rebuilds
 // the file's bodies alone (rebuildBodies). The program's other files keep
 // everything; the program's reductions over every file's bodies run again.
 
-// RecheckPath names the way Recheck answered.
+// RecheckPath names the way a recheck answered.
 type RecheckPath int
 
 const (
@@ -49,7 +49,7 @@ func (p RecheckPath) String() string {
 	return "full"
 }
 
-// RecheckOutcome is how one Recheck answered, and why it checked the whole
+// RecheckOutcome is how one recheck answered, and why it checked the whole
 // program when it did.
 type RecheckOutcome struct {
 	Path RecheckPath
@@ -134,7 +134,10 @@ func fingerprintValue(b *strings.Builder, v reflect.Value) {
 		body := bodyFields[t]
 		for i := range t.NumField() {
 			f := t.Field(i)
-			if body[f.Name] || isPositionField(f) || triviaTypes[f.Type] || f.Type == reflect.TypeFor[ast.SpanCarrier]() {
+			// An unexported field is no syntax (ImplBlock's set-aside
+			// parts); what of it matters is rendered through its accessor
+			// below.
+			if !f.IsExported() || body[f.Name] || isPositionField(f) || triviaTypes[f.Type] || f.Type == reflect.TypeFor[ast.SpanCarrier]() {
 				continue
 			}
 			b.WriteString(f.Name)
@@ -149,6 +152,17 @@ func fingerprintValue(b *strings.Builder, v reflect.Value) {
 			// the files that import it, as a signature edit does.
 			sig := FuncIterSignals(v.Addr().Interface().(*ast.FuncDef))
 			fmt.Fprintf(b, "iter:%t,%t ", sig.Break, sig.Continue)
+		}
+		if t == reflect.TypeFor[ast.ImplBlock]() && v.CanAddr() {
+			// A withheld block (ImplBlock.Withhold) holds the interface and
+			// items a later build may release into it, so they are part of
+			// what the block can bring whatever this build decided.
+			if iface, items, ok := v.Addr().Interface().(*ast.ImplBlock).WithheldParts(); ok {
+				b.WriteString("withheld:")
+				fingerprintValue(b, reflect.ValueOf(&iface).Elem())
+				fingerprintValue(b, reflect.ValueOf(items))
+				b.WriteByte(' ')
+			}
 		}
 		b.WriteByte('}')
 	case reflect.Slice, reflect.Array:
@@ -333,6 +347,12 @@ func (g *grafter) fields(o, n reflect.Value) {
 		f := t.Field(i)
 		fo, fn := o.Field(i), n.Field(i)
 		switch {
+		case !f.IsExported():
+			// What a pass sets aside on a node (ast.ImplBlock's withheld
+			// items): a released block holds the same items in an exported
+			// field, which is walked, and a dropped one holds them only in
+			// the synthesized band, where no text edit moves them.
+			continue
 		case f.Type == reflect.TypeFor[*ast.Expansion]():
 			// What an expansion keeps is made of its body and its inputs,
 			// as a body is: the new one replaces it.
@@ -459,7 +479,7 @@ func preparedNodes(nodes []ast.Node, entry bool, kept []ast.Node, site *Expansio
 		nodes, lowerErrs := LowerDerives(nodes)
 		lowerErrs = append(partnerErrs, lowerErrs...)
 		testNameErrs := CheckDuplicateTestNames(nodes)
-		prog, _ := SynthesizeDerives(nodes)
+		prog := nodes
 		return SynthesizeUniversalDebug(prog), append(lowerErrs, testNameErrs...)
 	}
 	var prelude []ast.Node
@@ -471,7 +491,7 @@ func preparedNodes(nodes []ast.Node, entry bool, kept []ast.Node, site *Expansio
 	}
 	expanded, _ := LowerPartnerDerives(ExpandDeclarations(append(prelude, nodes...), site), key, fileNodes)
 	lowered, _ := LowerDerives(expanded)
-	extended, _ := SynthesizeDerives(lowered)
+	extended := lowered
 	return SynthesizeUniversalDebug(extended), nil
 }
 
@@ -490,7 +510,7 @@ type bodyEdit struct {
 	importsInOrder bool
 }
 
-// rebuildEditedBodies is Recheck's fast path: it answers the program after
+// rebuildEditedBodies is a recheck's fast path: it answers the program after
 // edits, each of which leaves its file's interface as it was, by rebuilding
 // only those files' bodies, and false with the reason when the edits need
 // more. parsed holds each edited text parsed; it deletes the entry of a file
@@ -507,8 +527,6 @@ func (dm *DocumentManager) rebuildEditedBodies(prev *CheckedProgram, edits []Pro
 	switch {
 	case c == nil:
 		return nil, "the program was not checked"
-	case prev.externs:
-		return nil, "the project declares Go bindings"
 	}
 	var plan []bodyEdit
 	moves := false
@@ -617,7 +635,7 @@ func (dm *DocumentManager) rebuildEditedBodies(prev *CheckedProgram, edits []Pro
 		edited[e.fa] = true
 	}
 	if prog.Onces.reinfer(edited) {
-		return nil, "an unannotated once's type may have changed"
+		return nil, "an unannotated once's type or a resource's usual release may have changed"
 	}
 
 	next := &CheckedProgram{
@@ -628,7 +646,6 @@ func (dm *DocumentManager) rebuildEditedBodies(prev *CheckedProgram, edits []Pro
 		Syntax:           prev.Syntax,
 		fingerprints:     prev.fingerprints,
 		implFingerprints: prev.implFingerprints,
-		externs:          prev.externs,
 		damaged:          prev.damaged,
 		Inputs:           prev.Inputs,
 		reachesEntry:     prev.reachesEntry,
@@ -810,13 +827,7 @@ func shiftDeclarations(p *CheckedProgram, fa *FileAnalysis, shift positionMap, n
 	for i := range k.typed {
 		k.typed[i].pos = at(k.typed[i].pos)
 	}
-	for _, byType := range k.manifest {
-		for _, recs := range byType {
-			for i := range recs {
-				shiftRecording(&recs[i], path, at)
-			}
-		}
-	}
+	shiftManifest(k.manifest, path, at, true)
 	shiftErrors(k.errors, path, shift, true)
 	shiftErrors(k.typeErrors, path, shift, true)
 	shiftErrors(fa.BootErrors, path, shift, true)
@@ -860,7 +871,10 @@ func shiftDeclarations(p *CheckedProgram, fa *FileAnalysis, shift positionMap, n
 	}
 
 	// The other files' copies: a checker's per-site copy of one of this
-	// file's symbols, and a diagnostic that points here.
+	// file's symbols, a diagnostic that points here, and a demand recorded
+	// at a place here (a partner test file's derive for a type declared
+	// here records one at each field). Demands and diagnostics are moved in
+	// the file's kept declarations too, which its next rebuild starts from.
 	c := p.checks
 	others = true
 	for key, other := range p.Files {
@@ -871,6 +885,12 @@ func shiftDeclarations(p *CheckedProgram, fa *FileAnalysis, shift positionMap, n
 			for _, sym := range m {
 				symbol(sym, false)
 			}
+		}
+		shiftManifest(other.ImplManifest, path, at, false)
+		if kept := other.keptDecls(); kept != nil {
+			shiftManifest(kept.manifest, path, at, false)
+			shiftErrors(kept.errors, path, shift, false)
+			shiftErrors(kept.typeErrors, path, shift, false)
 		}
 		for _, errs := range [][]TypeError{c.build[key], c.check[key], c.appRoots[key], c.implImports[key]} {
 			shiftErrors(errs, path, shift, false)
@@ -939,20 +959,30 @@ func moveAnonFields(t Type, seen map[Type]bool, move func(*FieldDef)) {
 	}
 }
 
-// shiftRecording moves a demand recorded in the file at path.
-func shiftRecording(r *Recording, path string, at func(Pos) Pos) {
-	if r.Pos.File == path {
-		r.Pos = at(r.Pos)
-	}
-	if d := r.Derive; d != nil {
-		moved := *d
-		if moved.DerivePos.File == path || moved.DerivePos.File == "" {
-			moved.DerivePos = at(moved.DerivePos)
+// shiftManifest moves the positions in the file at path that a manifest's
+// demands hold: a position naming no file is the recording file's own, so
+// it moves only when own (the manifest is that file's).
+func shiftManifest(m map[string]map[string][]Recording, path string, at func(Pos) Pos, own bool) {
+	here := func(p Pos) bool { return p.File == path && path != "" || p.File == "" && own }
+	for _, byType := range m {
+		for _, recs := range byType {
+			for i := range recs {
+				r := &recs[i]
+				if here(r.Pos) {
+					r.Pos = at(r.Pos)
+				}
+				if d := r.Derive; d != nil && (here(d.DerivePos) || here(d.FieldPos)) {
+					moved := *d
+					if here(moved.DerivePos) {
+						moved.DerivePos = at(moved.DerivePos)
+					}
+					if here(moved.FieldPos) {
+						moved.FieldPos = at(moved.FieldPos)
+					}
+					r.Derive = &moved
+				}
+			}
 		}
-		if moved.FieldPos.File == path || moved.FieldPos.File == "" {
-			moved.FieldPos = at(moved.FieldPos)
-		}
-		r.Derive = &moved
 	}
 }
 

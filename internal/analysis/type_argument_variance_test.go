@@ -73,7 +73,7 @@ end
 
 // A type argument converts by its parameter's variance (spec §5 *Covariant
 // conversion*): a std collection's (List, Vector, Set, Map keys and values,
-// Maybe, Result), nested, through a tuple's elements and a record's fields,
+// Option, Result), nested, through a tuple's elements and a record's fields,
 // a user struct's or enum's covariant parameter, a function's result and,
 // the other way, its parameter, at an argument, an annotation, a result and
 // a field. An element that enters its interface boxed, a function that
@@ -86,7 +86,7 @@ func TestTypeArgumentVariance_CovariantConverts(t *testing.T) {
 		"Map values":                   `m = {"a" => Pt{x: 1}}; n: Map<String, Named> = m; dbg Map.size(n)`,
 		"Map keys":                     `m = {1 => "a"}; n: Map<Hashable, String> = m; dbg Map.size(n)`,
 		"boxed Map keys":               `m = {Some(1) => "a"}; n: Map<Hashable, String> = m; dbg Map.size(n)`,
-		"Maybe":                        `x: Maybe<Int> = Some(1); y: Maybe<Display> = x; dbg Maybe.is_some(y)`,
+		"Option":                       `x: Option<Int> = Some(1); y: Option<Display> = x; dbg Option.is_some(y)`,
 		"Result":                       `x: Result<Int, String> = Ok(1); y: Result<Display, String> = x; dbg Result.is_ok(y)`,
 		"Result error":                 `x: Result<Int, Pt> = Err(Pt{x: 1}); y: Result<Int, Named> = x; dbg Result.is_ok(y)`,
 		"nested":                       `xs = [[1]]; ys: List<List<Display>> = xs; dbg Iter.count(ys)`,
@@ -95,8 +95,8 @@ func TestTypeArgumentVariance_CovariantConverts(t *testing.T) {
 		"function result":              `fs = [number]; gs: List<(Int) -> Display> = fs; dbg Iter.count(gs)`,
 		"function argument":            `fs = [shown]; gs: List<(Int) -> String> = fs; dbg Iter.count(gs)`,
 		"boxed element":                `xs = [Some(1)]; ys: List<Display> = xs; dbg Iter.count(ys)`,
-		"boxed Maybe payload":          `x = Some([1]); y: Maybe<Display> = x; dbg Maybe.is_some(y)`,
-		"wrapped function":             `fs = [shown]; gs: List<(Maybe<Int>) -> String> = fs; dbg Iter.count(gs)`,
+		"boxed Option payload":         `x = Some([1]); y: Option<Display> = x; dbg Option.is_some(y)`,
+		"wrapped function":             `fs = [shown]; gs: List<(Option<Int>) -> String> = fs; dbg Iter.count(gs)`,
 		"nested function":              `f = fn -> [1]; g: () -> List<Display> = f; dbg Iter.count(g())`,
 		"user struct":                  `b = Box{v: [1]}; c: Box<Display> = b; dbg Display.to_string(c.v)`,
 		"user enum":                    `o = Opt.Has(Some(1)); p: Opt<Display> = o; dbg Iter.count([p])`,
@@ -181,6 +181,77 @@ func TestTypeArgumentVariance_UnsoundConversionsAreRefused(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			src := varianceDecls + "\nfn main()\n  " + tc.body + "\nend\n"
 			expectErrorContaining(t, checkWithStdlib(src), tc.want)
+		})
+	}
+}
+
+// An argument converts by each type parameter's variance as a binding
+// does: a refinement or an embedded type at a contravariant position of a
+// struct or a generic distinct type is refused at the argument (a function
+// that takes only non-negative Ints would be handed -1), and so is one at an
+// invariant position. The same conversions the sound way pass.
+func TestTypeArgumentVariance_ArgumentsConvertByVariance(t *testing.T) {
+	const decls = varianceDecls + `
+type Takers<T> List<(T) -> Int>
+
+type Handlers<T> List<(T) -> String>
+
+fn takers(_ts: Takers<Int>) end
+
+fn natural_takers(_ts: Takers<NonNegativeInt>) end
+
+fn handlers(_hs: Handlers<Shape>) end
+
+fn circle_handlers(_hs: Handlers<Circle>) end
+
+fn sink(_s: Sink<Shape>) end
+
+fn circle_sink(_s: Sink<Circle>) end
+
+fn cell(_c: Cell<Int>) end
+
+fn ids(_xs: Ids<Shape>) end
+
+fn shapes(_xs: NonEmptyList<Shape>) end
+
+fn natural(n: NonNegativeInt) -> Int
+  n
+end
+`
+	refused := map[string]struct{ body, want string }{
+		"a refinement, contravariant distinct": {`ts: Takers<NonNegativeInt> = Takers([natural]); takers(ts)`,
+			"argument 1: expected Takers<Int>, got Takers<NonNegativeInt>\nhelp: Takers<NonNegativeInt> does not convert to Takers<Int>: Takers's type parameter T is contravariant, since Takers's inner type only takes a T, so it converts only where Int converts to NonNegativeInt"},
+		"an embedded type, contravariant distinct": {`hs: Handlers<Circle> = Handlers([fn c: Circle -> Int.to_string(c.r)]); handlers(hs)`,
+			"argument 1: expected Handlers<Shape>, got Handlers<Circle>\nhelp: Handlers<Circle> does not convert to Handlers<Shape>: Handlers's type parameter T is contravariant"},
+		"an embedded type, contravariant struct": {`s = Sink{take: fn c: Circle -> Int.to_string(c.r)}; sink(s)`,
+			"argument 1: expected Sink<Shape>, got Sink<Circle>\nhelp: Sink<Circle> does not convert to Sink<Shape>: Sink's type parameter T is contravariant"},
+		"a refinement, invariant struct": {`c: Cell<NonNegativeInt> = Cell{get: fn -> 1, put: fn _ -> Unit}; cell(c)`,
+			"argument 1: expected Cell<Int>, got Cell<NonNegativeInt>\nhelp: Cell<NonNegativeInt> does not convert to Cell<Int>: Cell's type parameter T is invariant"},
+		"a refinement, contravariant, named argument": {`ts: Takers<NonNegativeInt> = Takers([natural]); takers(_ts: ts)`,
+			"argument '_ts': expected Takers<Int>, got Takers<NonNegativeInt>"},
+	}
+	for name, tc := range refused {
+		t.Run(name, func(t *testing.T) {
+			src := decls + "\nfn main()\n  " + tc.body + "\nend\n"
+			expectErrorContaining(t, checkWithStdlib(src), tc.want)
+		})
+	}
+	for name, body := range map[string]string{
+		"a refinement, contravariant distinct, narrowing":     `ts: Takers<Int> = Takers([fn n: Int -> n]); natural_takers(ts)`,
+		"an embedded type, contravariant distinct, narrowing": `hs: Handlers<Shape> = Handlers([radius]); circle_handlers(hs)`,
+		"an embedded type, contravariant struct, narrowing":   `s = Sink{take: radius}; circle_sink(s)`,
+		"an embedded type, covariant distinct":                `xs: Ids<Circle> = Ids([Circle{r: 1}]); ids(xs)`,
+		"a refinement of a covariant argument":                `xs = NonEmptyList.try_from([Circle{r: 1}])!; shapes(xs)`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			src := decls + "\nfn main()\n  " + body + "\nend\n"
+			if errs := checkWithStdlib(src); len(errs) != 0 {
+				msgs := make([]string, len(errs))
+				for i, e := range errs {
+					msgs[i] = diagText(e)
+				}
+				t.Fatalf("the checker rejects this: %q", msgs)
+			}
 		})
 	}
 }
@@ -270,14 +341,14 @@ func TestTypeArgumentVariance_LiteralBuiltAsTheOtherOperand(t *testing.T) {
 func TestTypeArgumentVariance_LiteralOperandMismatchIsRefused(t *testing.T) {
 	for name, tc := range map[string]struct{ body, want string }{
 		"a narrowing parameter": {`r = [("b", other)] + routes()`,
-			"binary + type mismatch: List<(String, (String) -> Page)> vs List<(String, (Int) -> Reply)>"},
-		"an element of another type": {`r = [1] + ["a"]`, "binary + type mismatch: List<Int> vs List<String>"},
+			"`+` needs two values of one type, and these are List<(String, (String) -> Page)> and List<(String, (Int) -> Reply)>"},
+		"an element of another type": {`r = [1] + ["a"]`, "`+` needs two values of one type, and these are List<Int> and List<String>"},
 		"two typed operands": {`mine = [("b", page)]; r = mine + routes()`,
-			"binary + type mismatch: List<(String, (Int) -> Page)> vs List<(String, (Int) -> Reply)>"},
-		"a spread beside a narrowing element": {`r = [("b", other), ..routes()]`,
-			"list spread element type mismatch: (String, (String) -> Page) vs (String, (Int) -> Reply)"},
+			"`+` needs two values of one type, and these are List<(String, (Int) -> Page)> and List<(String, (Int) -> Reply)>"},
+		"a narrowing element beside a spread": {`r = [("b", other), ..routes()]`,
+			"list element type mismatch: expected (String, (Int) -> Reply), got (String, (String) -> Page)"},
 		"two typed spreads": {`mine = [("b", page)]; r = [..mine, ..routes()]`,
-			"list spread element type mismatch: (String, (Int) -> Page) vs (String, (Int) -> Reply)"},
+			"list spread element type mismatch: expected (String, (Int) -> Page), got (String, (Int) -> Reply)"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			src := literalOperandDecls + "\nfn main()\n  " + tc.body + "\n  dbg r\nend\n"

@@ -18,8 +18,8 @@ import std::json.{FromJson, Json, ToJson}
 /// A roommate: who they owe and how much, who owes them, and the
 /// difference, what they are owed less what they owe.
 pub struct User
-    name: String
-    owes: Map<String, Float> = {}
+    name:    String
+    owes:    Map<String, Float> = {}
     owed_by: Map<String, Float> = {}
     balance: Float = 0.0
 end
@@ -51,9 +51,9 @@ derive FromJson for NewUser
 
 /// The payload of `POST /iou`: `borrower` owes `lender` `amount` more.
 struct Iou
-    lender: String
+    lender:   String
     borrower: String
-    amount: Float
+    amount:   Float
 end
 
 derive FromJson for Iou
@@ -85,17 +85,18 @@ impl RestApi
 
     /// Returns a `GET` of `url`: `/users` lists every user, or the users
     /// `payload` names, by name.
-    pub fn get(api: RestApi, url: String, payload: Maybe<String> = None) -> Result<String, Error>
+    pub fn get(api: RestApi, url: String, payload: Option<String> = None) -> Result<String, Error>
         if url != "/users" then return Err(.NotFound(url))
 
-        names = case payload
-            Some(text) ->
-                query: UserNames = Json.decode_as(text) |> Result.map_err(Error.InvalidJson)?
-                query.users
+        names =
+            case payload
+                Some(text) ->
+                    query: UserNames = Json.decode_as(text) |> Result.map_err(Error.InvalidJson)?
+                    query.users
 
-            None ->
-                Map.keys(api.users)
-        end
+                None ->
+                    Map.keys(api.users)
+            end
 
         users = names |> Iter.map(&find(api, &1)) |> Result.collect()?
         Ok(Json.encode_as(Users{users: Iter.sort_by(users, .name)}))
@@ -135,13 +136,13 @@ impl RestApi
 end
 
 fn find(api: RestApi, name: String) -> Result<User, Error>
-    Map.get(api.users, name) |> Maybe.to_result(.UnknownUser(name))
+    Map.get(api.users, name) |> Option.to_result(.UnknownUser(name))
 end
 
 /// What `other` owes `user`, less what `user` owes `other`.
 fn net_owed(user: User, other: String) -> Float
-    owed = Map.get(user.owed_by, other) |> Maybe.with_default(0.0)
-    owing = Map.get(user.owes, other) |> Maybe.with_default(0.0)
+    owed = Map.get(user.owed_by, other) |> Option.with_default(0.0)
+    owing = Map.get(user.owes, other) |> Option.with_default(0.0)
     owed - owing
 end
 

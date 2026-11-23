@@ -26,7 +26,7 @@ fn main()
     dbg True and not False
     dbg Int.pow(2, 100)
     dbg 0b1011 >>> 1 &&& 1 // the second-lowest bit
-    dbg 0b0011 ||| 0b0100 // set a bit
+    dbg 0b0011 ||| 0b0100  // set a bit
 end
 ```
 <!-- expect
@@ -47,9 +47,12 @@ Arithmetic and comparisons work as in most languages. The logical operators
 are `and`, `or` and `not`. `not` binds looser than a comparison, so
 `not a == b` is `not (a == b)`. An [`Int`](/reference/int/) is a whole number
 of any size, so arithmetic never overflows. `/` on `Int` drops the remainder,
-rounding toward zero, and `%` gives the remainder. Dividing by zero stops the
-program. The bitwise operators are `&&&`, `|||`, `^^^`, prefix `~~~`, `<<<`
-and `>>>`; `&&&` and the shifts bind like `*`, and `|||` and `^^^` like `+`.
+rounding toward zero, and `%` gives the remainder. Their divisor is a
+[`NonZeroInt`](/structs-enums-distinct/#refinements), so a division by zero
+does not compile.
+
+The bitwise operators are `&&&`, `|||`, `^^^`, prefix `~~~`, `<<<` and
+`>>>`. `&&&` and the shifts bind like `*`, and `|||` and `^^^` like `+`.
 
 Each arithmetic operator comes from an interface: `+` from
 [`Add`](/reference/add/), `-` from [`Subtract`](/reference/subtract/), `*`
@@ -64,11 +67,17 @@ the operation.
 - `%` takes the sign of the dividend: `-7 / 3` is `-2` and `-7 % 3` is
   `-1`. [`Int.modulo`](/reference/int/#intmodulo) is the floored form:
   `Int.modulo(-7, 3)` is `2`.
-- `Int` division by zero traps with `division by zero`. `Float` division
-  by zero gives an infinity or NaN instead (see
+- `n / d` with `d` an `Int`
+  is ``` `/` divides by a NonZeroInt; `d` is an Int ```: check it first
+  (`if d == 0 then ...`) or take a `NonZeroInt`. A non-zero literal
+  (`n / 2`) passes, and so does a value whose range rules zero out, such
+  as each `d` in `1..=n |> Iter.filter(fn d -> n % d == 0)`. The
+  shift count of `<<<` and `>>>` is a `NonNegativeInt` the same way.
+  `Float` division by zero gives an infinity or NaN instead (see
   [Exact arithmetic with `Decimal`](#exact-arithmetic-with-decimal)).
-- The number types never mix. `1 + 2.0` is
-  `binary + type mismatch: Int vs Float`; convert with `Int.to_float` or
+- The number types never mix. `1 + 2.0` is the error
+  `` `+` needs two values of one type, and these are Int and Float ``, whose
+  help says to write `1.0`; convert a value with `Int.to_float` or
   `Float.to_int`, which is `None` for NaN and the infinities.
 - `%` works on `Float` and `Decimal` too, with the dividend's sign:
   `-7.5 % 2.0` is `-1.5`, and `1.0 % 0.0` is NaN.
@@ -123,9 +132,23 @@ dbg line 9: 19.99d + 5.00d + 2.50d + 0.99d = 28.48d
 [`Float`](/reference/float/) is fast but not exact. It stores numbers in
 binary, so `0.1 + 0.2` is not quite `0.3`. To compare a computed Float, give
 the difference you accept: `Float.equal_within(0.1 + 0.2, 0.3, 1e-9)` is
-`True`. A `Float` follows IEEE 754, so dividing by zero doesn't stop the
-program: `1.0 / 0.0` is `+Inf`, and `0.0 / 0.0` is NaN, which
+`True`. The tolerance is a
+[`NonNegativeFloat`](/structs-enums-distinct/#refinements), so a negative
+literal there fails to compile.
+
+A `Float` follows IEEE 754, so dividing by zero doesn't stop the program:
+`1.0 / 0.0` is `+Inf`, and `0.0 / 0.0` is NaN, which
 [`Float.is_nan`](/reference/float/#floatis_nan) detects.
+
+[`Decimal`](/reference/decimal/) stores numbers in base 10 and adds them
+exactly. Use it when a rounding error would be a bug, as with money. A
+decimal literal ends in `d`.
+
+`Decimal`'s `+`, `-` and `*` are exact. `/` keeps 34 significant digits,
+rounded half-even, so `10d / 3d` is `3.333333333333333333333333333333333d`,
+and a quotient that ends is exact with no trailing zeros: `10.00d / 4d` is
+`2.5d`. To round to a number of places, name them and the rounding:
+`Decimal.divide(10d, 3d, 2, .HalfEven)` is `3.33d`.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -138,24 +161,14 @@ NaN compares three ways, chosen so maps, sorting and patterns behave:
   deterministic: `Float.compare(nan, nan)` is `Equal`.
 - `<`, `<=`, `>` and `>=` follow IEEE 754: `nan <= nan` is `False`.
 
-`Decimal` has no NaN or infinity, and its division by zero traps. Its scale
-shows in display but not in equality: `1.50d == 1.5d`.
+`Decimal` has no NaN or infinity, and its divisor is a `NonZeroDecimal`. Its
+scale shows in display but not in equality: `1.50d == 1.5d`.
 
 Spec: [Float Special Values](/spec/types/#float-special-values),
 [NaN and the three comparison behaviours](/spec/type-relations/#nan-and-the-three-comparison-behaviours),
 [Decimal arithmetic](/spec/expressions/#decimal-arithmetic).
 
 </div>
-
-[`Decimal`](/reference/decimal/) stores numbers in base 10 and adds them
-exactly. Use it when a rounding error would be a bug, as with money. A
-decimal literal ends in `d`.
-
-`Decimal`'s `+`, `-` and `*` are exact. `/` keeps 34 significant digits,
-rounded half-even, so `10d / 3d` is `3.333333333333333333333333333333333d`,
-and a quotient that ends is exact with no trailing zeros: `10.00d / 4d` is
-`2.5d`. To round to a number of places, name them and the rounding:
-`Decimal.divide(10d, 3d, 2, .HalfEven)` is `3.33d`.
 
 ## String interpolation and concatenation
 
@@ -176,7 +189,7 @@ Hello, Nomi
 -->
 
 `${expr}` inside a string inserts the value of `expr`. `+` joins two
-strings, because `String` implements `Add`, the interface behind `+`.
+strings, because `String` implements `Add`.
 
 Interpolation turns each value into text with
 [`Display.to_string`](/reference/display/#displayto_string).
@@ -184,7 +197,8 @@ Interpolation turns each value into text with
 `Display`. So you rarely convert a value to a string yourself before
 printing it.
 
-`${` is the only special sequence in a string. To write a literal `${`,
+A backslash starts an escape: `\n`, `\r`, `\t`, `\\`, `\"` and
+`\u{1F600}`, a character by its Unicode number. To write a literal `${`,
 write `\${`. A `$` on its own is ordinary text:
 
 ```nomi-run
@@ -223,7 +237,7 @@ Nomi looks at text at four levels:
   that make up text.
 - [`Bytes`](/reference/bytes/#type-bytes) is immutable binary data, and a
   [`Byte`](/reference/bytes/#type-byte) is one byte of it. Use it for UTF-8
-  encoding, file and network data, and Go's `[]byte` when calling Go.
+  encoding, and for file and network data.
 
 Most string functions count graphemes. [`String.length`](/reference/strings/#stringlength),
 [`String.slice`](/reference/strings/#stringslice) and
@@ -271,7 +285,7 @@ fn kind(cp: Codepoint) -> String
     case cp
         ',' -> "comma"
         ' ' -> "space"
-        _ -> Codepoint.to_string(cp)
+        _   -> Codepoint.to_string(cp)
     end
 end
 
@@ -294,10 +308,10 @@ dbg line 14:
 
 To classify a codepoint, ask `Codepoint`:
 [`is_letter`](/reference/code_points/#codepointis_letter),
-[`is_whitespace`](/reference/code_points/#codepointis_whitespace),
-[`is_upper`](/reference/code_points/#codepointis_upper) and
-[`is_lower`](/reference/code_points/#codepointis_lower) follow Unicode, so `é`
-and `ж` are letters. [`is_digit`](/reference/code_points/#codepointis_digit)
+[`is_punctuation`](/reference/code_points/#codepointis_punctuation),
+[`is_whitespace`](/reference/code_points/#codepointis_whitespace) and the
+other categories beside them follow Unicode, so `é` and `ж` are letters and
+`«` is punctuation. [`is_digit`](/reference/code_points/#codepointis_digit)
 and [`to_digit`](/reference/code_points/#codepointto_digit) accept only ASCII
 `0` to `9`, which is what a phone number or a checksum means.
 
@@ -315,7 +329,8 @@ fn main()
     text
     |> String.to_codepoints()
     |> Iter.map(Codepoint.to_digit)
-    |> Maybe.values()
+    |> Option.values()
+    |> Iter.to_list()
     |> dbg
 end
 ```
@@ -327,11 +342,12 @@ dbg line 9:
   |> Iter.map(Codepoint.to_string)
   |> String.join()
   = "Tél"
-dbg line 15:
+dbg line 16:
   text
   |> String.to_codepoints()
   |> Iter.map(Codepoint.to_digit)
-  |> Maybe.values()
+  |> Option.values()
+  |> Iter.to_list()
   = [5, 5, 5, 0, 1]
 -->
 
@@ -369,7 +385,7 @@ fn main()
     prefix = Bytes.from_list([0x67, 0x6F, 0x3A])
 
     case Bytes.to_string(prefix + raw)
-        Ok(text) -> io.print(text)
+        Ok(text)    -> io.print(text)
         Err(reason) -> io.print(reason)
     end
 end
@@ -408,6 +424,48 @@ to 255 there is a compile error.
 Spec: [Byte literals](/spec/literals/#byte-literals).
 
 </div>
+
+A binary format is written with a
+[`Builder`](/reference/bytes/#type-builder) and read with a
+[`Cursor`](/reference/bytes/cursor/). Both are values: each push answers a
+new `Builder`, and each read answers what it read and the `Cursor` after it,
+or `None` when the bytes run out.
+
+```nomi-run
+import
+    std::bytes.Builder
+    std::bytes::cursor.Cursor
+    std::io
+end
+
+fn main()
+    frame =
+        Builder.new()
+        |> Builder.push_int16_be(7)
+        |> Builder.push_string("hi")
+        |> Builder.to_bytes()
+
+    dbg frame |> Iter.map(Byte.to_int) |> Iter.to_list()
+
+    case Cursor.read_uint16_be(Cursor.new(frame))
+        Some((kind, rest)) -> io.print("kind ${kind}, ${Cursor.remaining(rest)} bytes left")
+        None               -> io.print("too short")
+    end
+end
+```
+<!-- expect
+dbg line 14: frame |> Iter.map(Byte.to_int) |> Iter.to_list() = [0, 7, 104, 105]
+kind 7, 2 bytes left
+-->
+
+- Appending to a `Builder` costs the same per byte however long it grows,
+  so building a buffer a byte at a time takes time linear in its length.
+  `Bytes.concat` copies both sides each time.
+- `push_int16_be` writes 16 bits, most significant byte first. There are
+  writes and reads for 8, 16, 32 and 64 bits in either byte order, for
+  floats and for varints.
+- `Bytes.uint16_be_at(frame, 0)` reads the same integer at an index, for
+  code that keeps its own position.
 
 ## Triple-quoted strings
 
@@ -498,8 +556,8 @@ take a [`Matcher`](/reference/matcher/) for the text to look for: a plain
 `String` or a `Regex`. `String.find` returns the first match and
 `String.find_all` every one. `String.captures` returns the text each group in
 parentheses matched, shaped by the literal's type: `date` below is a
-`Regex<(String, String, String)>`, a group a match can skip is a
-`Maybe<String>`, and named groups (`(?P<year>\d{4})`) make a struct. With a
+`Regex<(String, String, String)>`, a group a match can skip is an
+`Option<String>`, and named groups (`(?P<year>\d{4})`) make a struct. With a
 `Regex`, `String.replace` reads `$1`, `$2` in the replacement as the groups'
 text (`$$` is a literal `$`):
 

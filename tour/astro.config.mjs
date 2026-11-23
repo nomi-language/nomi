@@ -29,11 +29,13 @@ const referenceItems = [
 		'actors',
 		'add',
 		'assertions',
+		'averageable',
 		'base64',
 		'bits',
 		'bitwise',
 		'bool',
 		'bytes',
+		'bytes/cursor',
 		'calendar',
 		'channels',
 		'code_points',
@@ -82,10 +84,10 @@ const referenceItems = [
 		'mail/testing',
 		'maps',
 		'matcher',
-		'maybe',
 		'money',
 		'multiply',
 		'net',
+		'option',
 		'parse',
 		'passwords',
 		'path',
@@ -102,6 +104,7 @@ const referenceItems = [
 		'resources',
 		'results',
 		'reverse',
+		'secret',
 		'sessions',
 		'sets',
 		'signatures',
@@ -127,6 +130,7 @@ const referenceItems = [
 		'uuid',
 		'variants',
 		'vectors',
+		'wasm',
 		'websocket',
 		'xml',
 	].map((name) => ({ label: `std::${name.replaceAll('/', '::')}`, link: `/reference/${name}/` })),
@@ -190,18 +194,43 @@ export default defineConfig({
 				replacesTitle: true,
 			},
 			description: 'A guided, runnable introduction to the Nomi language.',
+			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/nomi-language/nomi' }],
 			expressiveCode: false, // our client enhancer owns Nomi code blocks
 			customCss: ['./src/styles/tour.css'],
 			head: [
 				{ tag: 'script', attrs: { type: 'module', src: '/nomi/tour-client.mjs' } },
 			],
 			sidebar: [
+				// For someone who has never programmed: one idea per lesson,
+				// each ending in a task checked in the page (```nomi-run lesson).
+				{
+					label: 'First Steps',
+					collapsed: true,
+					items: [
+						{ label: '1. Values and dbg', link: '/learn/values/' },
+						{ label: '2. Arithmetic and names', link: '/learn/names/' },
+						{ label: '3. Types', link: '/learn/types/' },
+						{ label: '4. Functions', link: '/learn/functions/' },
+						{ label: '5. Text', link: '/learn/text/' },
+						{ label: '6. Decisions', link: '/learn/decisions/' },
+						{ label: '7. True and false', link: '/learn/booleans/' },
+						{ label: '8. Lists', link: '/learn/lists/' },
+						{ label: '9. Pipes and map', link: '/learn/pipes/' },
+						{ label: '10. Picking values with filter', link: '/learn/filter/' },
+						{ label: '11. Structs', link: '/learn/structs/' },
+						{ label: '12. When something might be missing', link: '/learn/option/' },
+						{ label: '13. Choosing by kind', link: '/learn/case/' },
+						{ label: '14. Testing your own code', link: '/learn/testing/' },
+						{ label: '15. Programs that print', link: '/learn/programs/' },
+						{ label: '16. Repeating until done', link: '/learn/repeating/' },
+						{ label: '17. A small program', link: '/learn/project/' },
+					],
+				},
 				{
 					label: 'Language Tour',
-					collapsed: false,
+					collapsed: true,
 					items: [
-						{ label: 'Introduction', link: '/' },
-						{ label: 'Cheat Sheet', link: '/cheat-sheet/' },
+						{ label: 'Introduction', link: '/introduction/' },
 						{ label: 'Bindings & Expressions', link: '/bindings-and-expressions/' },
 						{ label: 'Functions & Lambdas', link: '/functions-and-lambdas/' },
 						{ label: 'Pipes', link: '/pipes/' },
@@ -209,7 +238,8 @@ export default defineConfig({
 						{ label: 'Collections', link: '/collections/' },
 						{ label: 'Iteration & Loops', link: '/iteration-and-loops/' },
 						{ label: 'Structs, Enums, Distinct Types', link: '/structs-enums-distinct/' },
-						{ label: 'Pattern Matching, Maybe & Result', link: '/pattern-matching/' },
+						{ label: 'Pattern Matching, Option & Result', link: '/pattern-matching/' },
+						{ label: 'What Can Fail at Run Time', link: '/runtime-failures/' },
 						{ label: 'Testing', link: '/testing/' },
 						{ label: 'Generics', link: '/generics/' },
 						{ label: 'Interfaces & Dispatch', link: '/interfaces-and-dispatch/' },
@@ -218,34 +248,8 @@ export default defineConfig({
 						{ label: 'App Fields, Defer & Context', link: '/app-fields/' },
 						{ label: 'Input & Output', link: '/input-and-output/' },
 						{ label: 'Concurrency', link: '/concurrency/' },
-						{ label: 'Calling Go', link: '/calling-go/' },
 						{ label: 'Generating Code', link: '/generating-code/' },
 						{ label: 'Building & Shipping', link: '/building-and-shipping/' },
-					],
-				},
-				// Short pages for someone who already writes another language.
-				// Each item is the language alone, since the group says
-				// "Coming from…"; the page titles keep the whole phrase.
-				{
-					label: 'Coming from…',
-					collapsed: false,
-					items: [
-						{ label: 'Rust', link: '/from-rust/' },
-						{ label: 'Go', link: '/from-go/' },
-						{ label: 'Elixir', link: '/from-elixir/' },
-						{ label: 'TypeScript', link: '/from-typescript/' },
-						{ label: 'Python', link: '/from-python/' },
-						{ label: 'Kotlin', link: '/from-kotlin/' },
-						{ label: 'Swift', link: '/from-swift/' },
-						{ label: 'Ruby', link: '/from-ruby/' },
-					],
-				},
-				// Programs a reader writes with a library: each chapter shows a
-				// task and links the reference for the rest.
-				{
-					label: 'Libraries',
-					collapsed: false,
-					items: [
 						{ label: 'Dates & Times', link: '/dates-and-times/' },
 						{ label: 'Money', link: '/money/' },
 						{ label: 'Locales & Formatting', link: '/locales-and-formatting/' },
@@ -258,6 +262,27 @@ export default defineConfig({
 						{ label: 'Databases', link: '/databases/' },
 					],
 				},
+				// Short pages for someone who already writes another language.
+				// Each item is the language alone, since the group says
+				// "Coming from…"; the page titles keep the whole phrase.
+				{
+					label: 'Coming from…',
+					collapsed: true,
+					items: [
+						{ label: 'Overview', link: '/coming-from/' },
+						{ label: 'Rust', link: '/from-rust/' },
+						{ label: 'Go', link: '/from-go/' },
+						{ label: 'Elixir', link: '/from-elixir/' },
+						{ label: 'TypeScript', link: '/from-typescript/' },
+						{ label: 'Python', link: '/from-python/' },
+						{ label: 'Kotlin', link: '/from-kotlin/' },
+						{ label: 'Swift', link: '/from-swift/' },
+						{ label: 'Ruby', link: '/from-ruby/' },
+					],
+				},
+				// The rules most often written wrong, on one page: for any reader,
+				// so it stands on its own rather than inside a group.
+				{ label: 'Cheat Sheet', link: '/cheat-sheet/' },
 				// Generated by `nomi-docgen -examples` from tests/exercism, and
 				// committed: the intro, then a group per subject.
 				{

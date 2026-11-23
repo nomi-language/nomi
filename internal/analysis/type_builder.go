@@ -120,6 +120,7 @@ func buildTypeShellInScope(fa *FileAnalysis, scope *Scope, node ast.Node) {
 				Name:             n.Name,
 				Opaque:           sym.Opaque,
 				OwningSourceFile: sym.SourceFile,
+				Rule:             RuleText(n.Rule),
 				unbuilt:          newUnbuilt(n.TypeParams),
 			}
 		}
@@ -140,6 +141,8 @@ func buildTypeShellInScope(fa *FileAnalysis, scope *Scope, node ast.Node) {
 				Name:             n.Name,
 				Opaque:           sym.Opaque,
 				OwningSourceFile: sym.SourceFile,
+				Rule:             RuleText(n.Rule),
+				Refinement:       n.Refinement,
 				unbuilt:          newUnbuilt(n.TypeParams),
 			}
 		}
@@ -254,7 +257,7 @@ func startFileTyping(fa *FileAnalysis, nodes []ast.Node, aliases *projectAliases
 	reg.suggest = fa.scopeNames(true)
 
 	// Pre-populate registry with types from parent scopes (e.g. primitives types
-	// like Result, Maybe) so that modules can reference them. The
+	// like Result, Option) so that modules can reference them. The
 	// parent scope is the prelude's ModuleScope when this is a user file —
 	// most type symbols there are import aliases (Resolved → real type), so
 	// follow the Resolved chain when checking for a type.
@@ -300,7 +303,7 @@ func startFileTyping(fa *FileAnalysis, nodes []ast.Node, aliases *projectAliases
 		case *ast.StructDef:
 			name, line, col = n.Name, n.Line, n.Col
 			shell = func(sym *Symbol) Type {
-				st := &StructType{Origin: declaredOrigin(fa), Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
+				st := &StructType{Origin: declaredOrigin(fa), Name: n.Name, Rule: RuleText(n.Rule), unbuilt: newUnbuilt(n.TypeParams)}
 				if sym != nil {
 					st.Opaque, st.OwningSourceFile = sym.Opaque, sym.SourceFile
 				}
@@ -318,7 +321,7 @@ func startFileTyping(fa *FileAnalysis, nodes []ast.Node, aliases *projectAliases
 		case *ast.TypeDef:
 			name, line, col = n.Name, n.Line, n.Col
 			shell = func(sym *Symbol) Type {
-				dt := &DistinctType{Origin: declaredOrigin(fa), Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
+				dt := &DistinctType{Origin: declaredOrigin(fa), Name: n.Name, Rule: RuleText(n.Rule), Refinement: n.Refinement, unbuilt: newUnbuilt(n.TypeParams)}
 				if sym != nil {
 					dt.Opaque, dt.OwningSourceFile = sym.Opaque, sym.SourceFile
 				}
@@ -541,7 +544,7 @@ func buildBodyTypes(fa *FileAnalysis, reg *TypeRegistry, nodes []ast.Node) []Typ
 	// and its Type left nil, so checkNestedFunc's `sym.Type.(*FuncType)` missed
 	// and the body went unchecked — which meant no generic call inside it ever
 	// recorded an instantiated CallType, and the IR builder refused `Some(1)`
-	// inside `test "…" { fn f() -> Maybe<Int> { Some(1) } }` under `generic enum
+	// inside `test "…" { fn f() -> Option<Int> { Some(1) } }` under `generic enum
 	// over a type parameter` while the identical declaration inside `fn main`
 	// lowered.
 	//
@@ -654,10 +657,27 @@ func recordImplTypeArgsFromBlock(fa *FileAnalysis, reg *TypeRegistry, n *ast.Imp
 	if implTypeName == "" {
 		return
 	}
-	iface := lookupInterfaceType(fa, reg, ifaceName)
+	// The interface the header names, through the module a qualified
+	// header (`impl a.Show for User`, `impl calendar.DateParts for Q`)
+	// names it with, beside any interface of the name this file binds.
+	var iface *InterfaceType
+	if module := implBlockInterfaceQualifier(n.Interface); module != "" {
+		iface = interfaceThrough(fa, module, ifaceName)
+	} else {
+		iface = lookupInterfaceType(fa, reg, ifaceName)
+	}
+	if iface == nil && IsSynthesizedLine(n.Line) {
+		// A universal or derived Debug block in a file whose scope does
+		// not bind Debug names std's own (compilerKnownSynthTypeOf).
+		iface, _ = compilerKnownSynthTypeOf(n.Interface, reg, nil, fa).(*InterfaceType)
+	}
 	if iface == nil {
 		return
 	}
+	// The block is the impl of the declaration its header names, under
+	// that declaration's name (implInterfaceName): `impl Freeable for
+	// Lock` is Lock's Release.
+	ifaceName = iface.Name
 
 	blockTP, _ := buildImplBlockTypeParams(fa, reg, n)
 	var receiver Type
@@ -670,20 +690,14 @@ func recordImplTypeArgsFromBlock(fa *FileAnalysis, reg *TypeRegistry, n *ast.Imp
 			headerArgs = instantiated.TypeArgs
 		}
 	}
-	if len(headerArgs) > 0 && len(headerArgs) != len(iface.TypeParamDefs) {
-		fa.TypeErrors = append(fa.TypeErrors, TypeError{
-			Line: n.Line,
-			Col:  n.Col,
-			Message: fmt.Sprintf("%s expects %d type argument(s), got %d",
-				ifaceName, len(iface.TypeParamDefs), len(headerArgs)),
-		})
-		return
-	}
+	// The block's one record (FileAnalysis.ImplBlocks), which the
+	// templates below share.
+	info := fa.recordImplBlock(&ImplTypeArgs{Receiver: receiver, Block: n, Interface: ifaceName, Origin: iface.Origin, File: declaredOrigin(fa)}, implTypeName)
 	if len(iface.TypeParamDefs) == 0 && !ContainsTypeParam(receiver) && len(concreteTypeArgs(receiver)) == 0 {
 		// A non-generic interface on a receiver with no type arguments: the
-		// receiver's name is the whole match, so there is nothing to record.
+		// receiver's name is the whole match, so it is no template.
 		// One with type arguments (`impl OptionalAttribute for
-		// Maybe<String>`) records its receiver, so a Maybe<Int> is refused
+		// Option<String>`) records its receiver, so an Option<Int> is refused
 		// and a bare `None` is solved to the one instance that implements it
 		// (unifyInterfaceAgainstConcrete).
 		return
@@ -764,16 +778,8 @@ func recordImplTypeArgsFromBlock(fa *FileAnalysis, reg *TypeRegistry, n *ast.Imp
 	if fa.ImplTypeArgSets[implTypeName] == nil {
 		fa.ImplTypeArgSets[implTypeName] = make(map[string][]*ImplTypeArgs)
 	}
-	info := &ImplTypeArgs{
-		TypeParamDefs: typeParamDefs,
-		Args:          args,
-		Receiver:      receiver,
-		Block:         n,
-		Written:       len(headerArgs) > 0 || headerWritesTypeArgs(n.Interface),
-		Open:          open,
-		Origin:        iface.Origin,
-		File:          declaredOrigin(fa),
-	}
+	info.TypeParamDefs, info.Args, info.Open = typeParamDefs, args, open
+	info.Written = len(headerArgs) > 0 || headerWritesTypeArgs(n.Interface)
 	if fa.ImplTypeArgs[implTypeName][ifaceName] == nil {
 		fa.ImplTypeArgs[implTypeName][ifaceName] = info
 	}
@@ -831,12 +837,12 @@ func validateNoIllegalNestedDecls(node ast.Node) []TypeError {
 	case *ast.ExternFunc:
 		errs = append(errs, TypeError{
 			Line: n.Line, Col: n.Col,
-			Message: "extern declaration must be at the top level",
+			Message: "a `host` declaration must be at the top level",
 		})
 	case *ast.ExternType:
 		errs = append(errs, TypeError{
 			Line: n.Line, Col: n.Col,
-			Message: "extern declaration must be at the top level",
+			Message: "a `host` declaration must be at the top level",
 		})
 	default:
 		ast.Children(node, func(child ast.Node) {
@@ -945,17 +951,19 @@ func blockTypeDeclsBinding(block *ast.Block) map[ast.Node]bool {
 }
 
 // blockTypeShell answers the unbuilt type a block's type declaration n
-// fills in, or nil for an alias, which registers its target when built.
+// fills in, or nil for an alias, which registers its target when built. A
+// struct, enum, distinct type or interface has the origin of its
+// declaration (BodyOrigin), not the file's.
 func blockTypeShell(fa *FileAnalysis, n ast.Node) Type {
 	switch n := n.(type) {
 	case *ast.StructDef:
-		return &StructType{Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
+		return &StructType{Origin: BodyOrigin(declaredOrigin(fa), n.Line, n.Col), Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
 	case *ast.EnumDef:
-		return &EnumType{Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
+		return &EnumType{Origin: BodyOrigin(declaredOrigin(fa), n.Line, n.Col), Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
 	case *ast.TypeDef:
-		return &DistinctType{Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
+		return &DistinctType{Origin: BodyOrigin(declaredOrigin(fa), n.Line, n.Col), Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
 	case *ast.InterfaceDef:
-		return &InterfaceType{Origin: declaredOrigin(fa), Name: n.Name, TypeParams: typeParamNames(n.TypeParams), unbuilt: newUnbuilt(n.TypeParams)}
+		return &InterfaceType{Origin: BodyOrigin(declaredOrigin(fa), n.Line, n.Col), Name: n.Name, TypeParams: typeParamNames(n.TypeParams), unbuilt: newUnbuilt(n.TypeParams)}
 	}
 	return nil
 }
@@ -989,7 +997,7 @@ func buildNestedFuncTypes(fa *FileAnalysis, reg *TypeRegistry, node ast.Node) []
 		// Build a child registry containing this block's nested type defs,
 		// then process the block's statements with that registry visible.
 		// Both see the types the block's own imports bind, as the checker's
-		// walk of the block does (enterBlockImports).
+		// walk of the block does (enterBlock).
 		if imported := blockImportTypes(fa, reg, n); imported != nil {
 			reg = imported
 		}
@@ -997,6 +1005,13 @@ func buildNestedFuncTypes(fa *FileAnalysis, reg *TypeRegistry, node ast.Node) []
 		errs = append(errs, typeErrs...)
 		for _, stmt := range n.Stmts {
 			errs = append(errs, buildNestedFuncTypes(fa, childReg, stmt)...)
+		}
+		// The universal Debug of each type the block declares, which the
+		// builder wrote and resolved in the block (FileBodies.BlockDebug).
+		for _, stmt := range n.Stmts {
+			if impl := fa.BlockDebug[stmt]; impl != nil {
+				errs = append(errs, buildImplBlockTypes(fa, childReg, impl)...)
+			}
 		}
 	default:
 		ast.Children(n, func(child ast.Node) {
@@ -1062,14 +1077,6 @@ func buildAttachedTestTypes(fa *FileAnalysis, reg *TypeRegistry, node ast.Node) 
 	var items []ast.Node
 	switch n := node.(type) {
 	case *ast.ImplBlock:
-		items = n.Items
-	case *ast.StructDef:
-		items = n.Items
-	case *ast.EnumDef:
-		items = n.Items
-	case *ast.TypeDef:
-		items = n.Items
-	case *ast.ExternType:
 		items = n.Items
 	}
 	for _, item := range items {
@@ -1165,13 +1172,11 @@ func buildTypeParamsWithFA(tps []ast.TypeParam, reg *TypeRegistry, fa *FileAnaly
 				// expands to multiple interfaces in `Bounds`.
 				entry.AsWritten = append(entry.AsWritten, b.TypeString())
 
-				// Bounds are interface references — no anon struct types
-				// expected here, so pass nil refs. The parser does not
-				// populate ast.TypeParam.Bounds today (there is no
-				// `<T: Iface>` surface form; bounds are `where` clauses, and
-				// resolveWhereBounds is the live path), so this loop is
-				// reached only by a constructed AST.
-				resolved, err := ResolveDeclaredType(b, reg, m, nil)
+				// The parser does not populate ast.TypeParam.Bounds today
+				// (there is no `<T: Iface>` surface form; bounds are `where`
+				// clauses, and resolveWhereBounds is the live path), so this
+				// loop is reached only by a constructed AST: a derive's.
+				resolved, err := ResolveDeclaredType(b, reg, m, fa)
 				if err != nil {
 					continue
 				}
@@ -1256,6 +1261,11 @@ func buildStructType(fa *FileAnalysis, reg *TypeRegistry, n *ast.StructDef) []Ty
 			if te, ok := err.(TypeError); ok {
 				errs = append(errs, te)
 			}
+			// A field whose type names nothing is still a field, of no
+			// type, as a parameter is (buildFuncTypeWithBase): a literal that
+			// sets it and a read of it are quiet, and the error at its type
+			// is the one error.
+			fields = append(fields, FieldDef{Name: f.Name, HasDefault: f.Default != nil})
 			continue
 		}
 		fields = append(fields, FieldDef{Name: f.Name, Type: resolved, HasDefault: f.Default != nil})
@@ -1268,6 +1278,9 @@ func buildStructType(fa *FileAnalysis, reg *TypeRegistry, n *ast.StructDef) []Ty
 	st.TypeParams = typeParamNames(n.TypeParams)
 	st.TypeParamDefs = typeParamDefsFromMap(n.TypeParams, tp)
 	structBuilt(st)
+	if path := valueCycle(st); path != nil {
+		errs = append(errs, valueCycleError("struct", n.Name, n.Line, n.Col, path))
+	}
 	sym.Type = st
 	return errs
 }
@@ -1297,6 +1310,7 @@ func buildEnumType(fa *FileAnalysis, reg *TypeRegistry, n *ast.EnumDef) []TypeEr
 			vd.Kind = VariantBare
 		case "positional":
 			vd.Kind = VariantPositional
+			vd.WrittenAsParts = writtenParts(v.DataTypeExpr) != nil
 			if v.DataTypeExpr != nil {
 				resolved, err := ResolveDeclaredType(v.DataTypeExpr, reg, tp, fa)
 				if err != nil {
@@ -1325,6 +1339,8 @@ func buildEnumType(fa *FileAnalysis, reg *TypeRegistry, n *ast.EnumDef) []TypeEr
 					if te, ok := err.(TypeError); ok {
 						errs = append(errs, te)
 					}
+					// Still a field, of no type, as a struct's is.
+					fields = append(fields, FieldDef{Name: f.Name, HasDefault: f.Default != nil})
 					continue
 				}
 				// HasDefault, which this loop omitted while the struct loop
@@ -1392,6 +1408,9 @@ func buildEnumType(fa *FileAnalysis, reg *TypeRegistry, n *ast.EnumDef) []TypeEr
 	et.TypeParams = typeParamNames(n.TypeParams)
 	et.TypeParamDefs = typeParamDefsFromMap(n.TypeParams, tp)
 	enumBuilt(et)
+	if path := valueCycle(et); path != nil {
+		errs = append(errs, valueCycleError("enum", n.Name, n.Line, n.Col, path))
+	}
 	sym.Type = et
 
 	// Build the enum's own type expression for variant return types.
@@ -1500,7 +1519,7 @@ func findVariant(et *EnumType, name string) *VariantDef {
 }
 
 func buildTypeDef(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeDef) []TypeError {
-	tp, errs := buildSemanticTypeParamsWithWhere(fa, reg, n.Name, n.TypeParams, nil, fmt.Sprintf("type '%s'", n.Name))
+	tp, errs := buildSemanticTypeParamsWithWhere(fa, reg, n.Name, n.TypeParams, n.WhereClauses, fmt.Sprintf("type '%s'", n.Name))
 	// Position-based lookup handles nested decls (not in module scope).
 	sym := fa.Definitions[Pos{Line: n.Line, Col: n.Col}]
 	if sym == nil {
@@ -1516,10 +1535,15 @@ func buildTypeDef(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeDef) []TypeErr
 	defer distinctBuilt(dt)
 	dt.TypeParams = typeParamNames(n.TypeParams)
 	dt.TypeParamDefs = typeParamDefsFromMap(n.TypeParams, tp)
+	dt.WrittenAsParts = writtenParts(n.InnerTypeExpr) != nil
+	dt.InnerOfNoType = false
 
 	if n.InnerTypeExpr != nil {
 		resolved, err := ResolveDeclaredType(n.InnerTypeExpr, reg, tp, fa)
 		if err != nil {
+			// An inner type that names nothing is a part of no type: the
+			// type is not zero-sized, and its uses are quiet.
+			dt.InnerOfNoType = true
 			if te, ok := err.(TypeError); ok {
 				return append(errs, te)
 			}
@@ -1529,10 +1553,32 @@ func buildTypeDef(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeDef) []TypeErr
 			// The inner type is left unset, so the type stays a finite
 			// graph for everything that walks it after this error.
 			dt.Inner = nil
+			dt.InnerOfNoType = true
 			errs = append(errs, distinctCycleError(n, path))
 		} else {
 			dt.Inner = resolved
+			if path := valueCycle(dt); path != nil {
+				errs = append(errs, valueCycleError("type", n.Name, n.Line, n.Col, path))
+			}
 		}
+	}
+	// A refinement's parents after the first. One that names a type, or
+	// reaches dt through the parents of others, is left out, so the graph
+	// of parents stays finite and acyclic.
+	dt.MoreParents = nil
+	for _, te := range n.MoreParents {
+		resolved, err := ResolveDeclaredType(te, reg, tp, fa)
+		if err != nil {
+			if terr, ok := err.(TypeError); ok {
+				errs = append(errs, terr)
+			}
+			continue
+		}
+		if path := distinctCycle(dt, resolved); path != nil {
+			errs = append(errs, distinctCycleError(n, path))
+			continue
+		}
+		dt.MoreParents = append(dt.MoreParents, resolved)
 	}
 	sym.Type = dt
 	return errs
@@ -1784,15 +1830,51 @@ func buildTypeAlias(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeAlias) []Typ
 		sym = fa.ModuleScope.Lookup(n.Name)
 	}
 
+	// A generic alias, `typealias Pair<T> (T, T)`: its target over its
+	// own parameters, which a use instantiates (AliasTemplate).
+	var typeParams map[string]*TypeParam_
+	var params []*TypeParam_
+	if len(n.TypeParams) > 0 {
+		typeParams = buildTypeParamsWithFA(n.TypeParams, reg, fa)
+		for _, tp := range n.TypeParams {
+			params = append(params, typeParams[tp.Name])
+		}
+	}
+	register := func(t Type) {
+		if len(params) > 0 {
+			t = &AliasTemplate{Name: n.Name, Params: params, Target: t}
+		}
+		if sym != nil {
+			sym.Type = t
+		}
+		reg.Register(n.Name, t)
+	}
+	var errs []TypeError
+	if len(n.WhereClauses) > 0 {
+		errs = append(errs, applyWhereBoundsToTypeParams(fa, reg, typeParams, n.WhereClauses, "typealias "+n.Name)...)
+	}
+
+	// `typealias Name A and B`: an intersection of refinements, or of
+	// interfaces, which in a `where` bound is a list of bounds.
+	if len(n.Bounds) > 0 && (len(params) > 0 || boundsNameRefinement(n.Bounds, reg)) {
+		conj := &ast.ConjunctionType{Members: n.Bounds, Line: n.Line, Col: n.Col}
+		resolved, err := ResolveDeclaredType(conj, reg, typeParams, fa)
+		if err != nil {
+			if te, ok := err.(TypeError); ok {
+				errs = append(errs, te)
+			}
+			return errs
+		}
+		register(resolved)
+		return errs
+	}
+
 	// Bound-alias form: `typealias Name A and B` — RHS is a conjunction
 	// of interfaces. It names their ConjunctionType, a value type and a bound.
 	if len(n.Bounds) > 0 {
-		var errs []TypeError
 		ifaces := make([]*InterfaceType, 0, len(n.Bounds))
 		for _, b := range n.Bounds {
-			// Interface-bound alias entries are interfaces — no anon struct
-			// types expected, so pass nil refs.
-			resolved, err := ResolveDeclaredType(b, reg, nil, nil)
+			resolved, err := ResolveDeclaredType(b, reg, nil, fa)
 			if err != nil {
 				if te, ok := err.(TypeError); ok {
 					errs = append(errs, te)
@@ -1817,21 +1899,29 @@ func buildTypeAlias(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeAlias) []Typ
 	}
 
 	if n.TargetTypeExpr == nil {
-		return nil
+		return errs
 	}
-	resolved, err := ResolveDeclaredType(n.TargetTypeExpr, reg, nil, fa)
+	resolved, err := ResolveDeclaredType(n.TargetTypeExpr, reg, typeParams, fa)
 	if err != nil {
 		if te, ok := err.(TypeError); ok {
-			return []TypeError{te}
+			return append(errs, te)
 		}
-		return nil
+		return errs
 	}
 	// Transparent alias: sym.Type points directly to the target type.
-	if sym != nil {
-		sym.Type = resolved
+	register(resolved)
+	return errs
+}
+
+// boundsNameRefinement reports whether a member of a typealias's `A and B`
+// names a refinement, which makes the alias an intersection of refinements.
+func boundsNameRefinement(bounds []ast.TypeExpr, reg *TypeRegistry) bool {
+	for _, b := range bounds {
+		if t, err := ResolveTypeExpr(b, reg, nil, nil); err == nil && refinementOf(t) != nil {
+			return true
+		}
 	}
-	reg.Register(n.Name, resolved)
-	return nil
+	return false
 }
 
 func buildFuncType(fa *FileAnalysis, reg *TypeRegistry, n *ast.FuncDef) []TypeError {
@@ -1965,8 +2055,31 @@ func buildImplBlockTypeParams(fa *FileAnalysis, reg *TypeRegistry, n *ast.ImplBl
 		blockTP = map[string]*TypeParam_{}
 	}
 	mergeReceiverTypeParams(reg, n.Receiver, blockTP)
+	attachReceiverTypeParams(fa, n.Receiver, blockTP)
 	errs := applyWhereBoundsToTypeParams(fa, reg, blockTP, n.WhereClauses, "impl block")
 	return blockTP, errs
+}
+
+// attachReceiverTypeParams gives each type parameter a generic receiver
+// names without a `<T>` clause (`impl FromJson for List<T>`), whose symbol
+// the receiver's argument declares (inferReceiverTypeParams), its type: the
+// block's parameter, as buildTypeParamsWithFA gives a written one's. A name
+// that qualifies a call (`T.from_json(j)`) then resolves to the type
+// parameter (QualifierOfSymbol), as a function's own does.
+func attachReceiverTypeParams(fa *FileAnalysis, receiver ast.TypeExpr, blockTP map[string]*TypeParam_) {
+	if fa == nil {
+		return
+	}
+	for _, arg := range receiverGenericArgs(receiver) {
+		st, ok := arg.(*ast.SimpleType)
+		if !ok || blockTP[st.Name] == nil {
+			continue
+		}
+		pos := Pos{Line: st.Line, Col: st.Col}
+		if sym := fa.Definitions[pos]; sym != nil && sym.Kind == SymbolType && sym.Node == nil && sym.Name == st.Name {
+			fa.attachDeclType(pos, sym, blockTP[st.Name])
+		}
+	}
 }
 
 func mergeReceiverTypeParams(reg *TypeRegistry, receiver ast.TypeExpr, out map[string]*TypeParam_) {
@@ -2133,7 +2246,10 @@ func appendUniqueInterface(items *[]*InterfaceType, value *InterfaceType) {
 
 // compilerKnownSynthType resolves a type name that derive SYNTHESIZED code
 // may write in an item signature without the deriving file having it in
-// scope. Only `Ordering` needs an entry: the other signature types
+// scope, and the `Debug` a synthesized block's header names in a std file,
+// which has no prelude and need not import it
+// (recordImplTypeArgsFromBlock). `Ordering` is the one signature type
+// that needs an entry: the other signature types
 // synthesis emits (String, Int, Bool, the receiver itself) are registry
 // builtins or declared in the deriving file, and `Json` and
 // `Json.ShapeError` are named through the hidden `json$` import
@@ -2141,18 +2257,38 @@ func appendUniqueInterface(items *[]*InterfaceType, value *InterfaceType) {
 // else — the caller then reports the ordinary resolution error, so a
 // synthesizer emitting an unexpected name still fails loudly.
 func compilerKnownSynthType(te ast.TypeExpr, reg *TypeRegistry, tp map[string]*TypeParam_, fa *FileAnalysis) Type {
-	switch t := te.(type) {
-	case *ast.SimpleType:
-		switch t.Name {
-		case "Ordering":
-			return TypeOrdering
-		case "Result":
-			if reg != nil {
-				if ty := reg.Lookup("Result"); ty != nil {
-					return ty
-				}
+	t := compilerKnownSynthTypeOf(te, reg, tp, fa)
+	if t != nil {
+		fa.recordTypeExprType(te, t)
+	}
+	return t
+}
+
+// compilerKnownSynthNamed is compilerKnownSynthTypeOf for a name written
+// bare, or nil.
+func compilerKnownSynthNamed(name string, reg *TypeRegistry) Type {
+	switch name {
+	case "Ordering":
+		return TypeOrdering
+	case "Debug":
+		if stdDebugDecl != nil {
+			return stdDebugDecl
+		}
+	case "Result":
+		if reg != nil {
+			if ty := reg.Lookup("Result"); ty != nil {
+				return ty
 			}
 		}
+	}
+	return nil
+}
+
+// compilerKnownSynthTypeOf is compilerKnownSynthType before it records.
+func compilerKnownSynthTypeOf(te ast.TypeExpr, reg *TypeRegistry, tp map[string]*TypeParam_, fa *FileAnalysis) Type {
+	switch t := te.(type) {
+	case *ast.SimpleType:
+		return compilerKnownSynthNamed(t.Name, reg)
 	case *ast.GenericType:
 		if t.Name != "Result" {
 			return nil
@@ -2168,7 +2304,7 @@ func compilerKnownSynthType(te ast.TypeExpr, reg *TypeRegistry, tp map[string]*T
 			}
 			args[i] = resolved
 		}
-		return &EnumType{Name: "Result", TypeArgs: args}
+		return &EnumType{Origin: stdResultType.Module, Name: stdResultType.Name, TypeArgs: args}
 	}
 	return nil
 }
@@ -2194,6 +2330,14 @@ func buildImplBlockTypes(fa *FileAnalysis, reg *TypeRegistry, n *ast.ImplBlock) 
 	// inline on the impl header.
 	blockTP, blockErrs := buildImplBlockTypeParams(fa, reg, n)
 	errs = append(errs, blockErrs...)
+
+	// The receiver's type, recorded with the declarations
+	// (TypeExprTypes), so a file built from its interface and never
+	// checked holds it as a checked one does. Its error is the checker's
+	// to report (checkImplReceiverDeclared).
+	if n.Receiver != nil {
+		_, _ = ResolveTypeExpr(n.Receiver, reg, blockTP, fa)
+	}
 
 	for _, item := range n.Items {
 		if once, ok := item.(*ast.OnceBinding); ok {
@@ -2343,7 +2487,7 @@ func buildImplBlockTypes(fa *FileAnalysis, reg *TypeRegistry, n *ast.ImplBlock) 
 				errs = append(errs, terr)
 			}
 		}
-		whereBounds, whereErrs := resolveWhereBounds(fa, reg, tp, ef.WhereClauses, fmt.Sprintf("extern function '%s'", ef.Name))
+		whereBounds, whereErrs := resolveWhereBounds(fa, reg, tp, ef.WhereClauses, fmt.Sprintf("host function '%s'", ef.Name))
 		errs = append(errs, whereErrs...)
 		errs = append(errs, functionTypeParamErrors(ef.Name, ef.TypeParams, efExplicit, params, retType, whereBounds)...)
 		// Defaults count here as they do for a module-level extern (see
@@ -2372,15 +2516,6 @@ func attachParamType(fa *FileAnalysis, name string, line, col int, typ Type) {
 	if sym, ok := fa.Definitions[pos]; ok && sym.Kind == SymbolParam && sym.Name == name {
 		fa.attachDeclType(pos, sym, typ)
 	}
-}
-
-// recordLambdaPatternType records the type a lambda's destructuring parameter
-// was checked against, keyed by its pattern node.
-func recordLambdaPatternType(fa *FileAnalysis, pat ast.Node, typ Type) {
-	if fa.LambdaPatternTypes == nil {
-		fa.LambdaPatternTypes = map[ast.Node]Type{}
-	}
-	fa.LambdaPatternTypes[pat] = typ
 }
 
 // attachFieldType finds field symbols in Definitions matching the given name
@@ -2459,7 +2594,7 @@ func buildExternFuncTypeWithBase(fa *FileAnalysis, reg *TypeRegistry, n *ast.Ext
 		}
 	}
 
-	whereBounds, whereErrs := resolveWhereBounds(fa, reg, tp, n.WhereClauses, fmt.Sprintf("extern function '%s'", n.Name))
+	whereBounds, whereErrs := resolveWhereBounds(fa, reg, tp, n.WhereClauses, fmt.Sprintf("host function '%s'", n.Name))
 	errs = append(errs, whereErrs...)
 	errs = append(errs, functionTypeParamErrors(n.Name, n.TypeParams, explicit, params, retType, whereBounds)...)
 

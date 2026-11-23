@@ -1,7 +1,6 @@
 package irbuild
 
 import (
-	"slices"
 	"strings"
 	"sync"
 
@@ -11,40 +10,11 @@ import (
 	"github.com/nomi-language/nomi/internal/stdlibbindings"
 )
 
-func (bl *irScalarBuilder) stdMethodCallPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
-	if _, local := bl.g.types[owner]; local && bl.g.stdModule != "" {
-		// Inside a stdlib module its own types are local, which the method
-		// reference resolver reads as a user shadow. Native stdlibCall picks
-		// from this module's sibling index by operand kinds, so this does too.
-		if !args.ok {
-			return nil
-		}
-		f := stdPick(bl.g.std.byType[owner+"."+method], args.kinds)
-		if f != nil && len(args.temps) < len(f.params) {
-			return bl.stdSiblingShortPlan(t, args, f)
-		}
-		return bl.stdFuncPlan(t, args, f)
-	}
-	f, why, _, handled := bl.g.stdMethodRefTarget(owner, method)
-	if handled && why == "function reference with a defaulted parameter" {
-		// A call that supplies every argument needs no default, which is the
-		// only thing a function reference cannot carry.
-		f, why = bl.g.stdFullArityTarget(owner, method, len(t.Args)), ""
-	}
-	if !handled || why != "" || f == nil {
-		// An overloaded spelling (`NaiveDateTime.add` over eleven operand
-		// types) names no single function to reference, and a call selects
-		// the one its operand kinds fit, as the operator route does.
-		// A gen built without the stdlib's index (std nil) has no
-		// overloads to pick from.
-		if _, local := bl.g.types[owner]; !local && args.ok && bl.g.std != nil && len(bl.g.std.byType[owner+"."+method]) > 1 {
-			if pick := stdPick(bl.g.std.byType[owner+"."+method], args.kinds); pick != nil {
-				return bl.stdFuncPlan(t, args, pick)
-			}
-		}
-		return nil
-	}
-	return bl.stdFuncPlan(t, args, f)
+// recordedStdFunc is the std function the call t's record names
+// (analysis.Callee.Std), read at the instance being built (calleeAt), or
+// nil when it names none the std index holds (stdFuncByID).
+func (bl *irScalarBuilder) recordedStdFunc(t *ast.Call) *stdFunc {
+	return bl.g.stdFuncByID(bl.g.calleeAt(t).Std)
 }
 
 // stdSiblingShortPlan plans `Type.method(args)` written inside the std
@@ -53,8 +23,8 @@ func (bl *irScalarBuilder) stdMethodCallPlan(t *ast.Call, args irQualArgs, owner
 // declaring module's, so each omitted default is lowered at the call as a
 // module `fn` call's is (callDefaults): the written operands first, then
 // the defaults, in the scope the default was written in. A caller in
-// another module goes through the arity wrapper instead (stdShortCall),
-// which this module builds from the same defaults.
+// another module goes through the module's default accessors instead
+// (stdShortCall), which this module builds from the same defaults.
 func (bl *irScalarBuilder) stdSiblingShortPlan(t *ast.Call, args irQualArgs, f *stdFunc) *irQualPlan {
 	if f.why != "" || f.decl == nil || len(f.decl.Params) != len(f.params) || namedArgNode(t.Args) != nil {
 		return nil
@@ -63,11 +33,18 @@ func (bl *irScalarBuilder) stdSiblingShortPlan(t *ast.Call, args irQualArgs, f *
 	if !ok {
 		return nil
 	}
-	// The plan checks a call as wide as the declaration: the written
-	// operands, then the omitted parameters' default expressions.
-	wide := &ast.Call{Func: t.Func, Args: slices.Clone(t.Args), Line: t.Line, Col: t.Col}
-	for _, p := range f.decl.Params[len(t.Args):] {
-		wide.Args = append(wide.Args, p.Default)
+	// The plan checks a call as wide as the declaration: each written
+	// operand at its slot, and each defaulted slot's default expression.
+	plan, planned := bl.g.callPlan(t, len(f.params))
+	if !planned {
+		return nil
+	}
+	wide := &ast.Call{Func: t.Func, Args: make([]ast.Node, len(f.params)), Line: t.Line, Col: t.Col}
+	for i, slot := range plan.slots {
+		wide.Args[slot] = t.Args[i]
+	}
+	for _, slot := range plan.defaulted {
+		wide.Args[slot] = f.decl.Params[slot].Default
 	}
 	p := bl.stdFuncPlan(wide, full, f)
 	if p == nil {
@@ -86,7 +63,16 @@ func (bl *irScalarBuilder) stdFuncPlan(t *ast.Call, args irQualArgs, f *stdFunc)
 	if f.canon != nil {
 		f = f.canon
 	}
-	bl.coerceEmptyListArgs(t, args, f.params)
+	// An operand the checker converts to its parameter's type (a List an
+	// `Iter` parameter views, a value a std interface parameter holds) is
+	// converted as an instance's call converts it (stdInstCall).
+	for i, k := range args.kinds {
+		if args.ok && i < len(f.params) && k != f.params[i] && i < len(t.Args) {
+			if v, converted, ok := bl.convertTo(t.Args[i], args.temps[i], k, f.params[i]); ok {
+				args.temps[i], args.kinds[i], args.mobile[i] = v, converted, false
+			}
+		}
+	}
 	if !bl.qualSignature(t, args, f.params, f.result) {
 		return nil
 	}
@@ -98,17 +84,17 @@ func (bl *irScalarBuilder) stdFuncPlan(t *ast.Call, args irQualArgs, f *stdFunc)
 			return &irQualPlan{token: f, name: f.key, result: f.result, host: true}
 		}
 		if name, ok := irExternHost(f); ok {
-			return &irQualPlan{token: irExternBinding(name), name: name, result: f.result, host: true}
+			return &irQualPlan{token: irExternBinding(name), name: name, result: f.result, host: true, target: view.node}
 		}
 		if name, ok := irCompilerHost(f); ok {
-			return &irQualPlan{token: irExternBinding(name), name: name, result: f.result, host: true}
+			return &irQualPlan{token: irExternBinding(name), name: name, result: f.result, host: true, target: view.node}
 		}
 		return nil
 	}
 	if f.irBody == nil {
 		// The callee's module is still being lowered, so only this module's
-		// own table can name it. The view carries the Go name and package the
-		// call spells.
+		// own table can name it. The view carries the module's namespace key,
+		// which irStdSiblingSym compares with this gen's.
 		sym := bl.g.irStdSiblingSym(view)
 		if sym == nil {
 			p := bl.stdUnretainedPlan(view)
@@ -156,17 +142,13 @@ func (bl *irScalarBuilder) stdUnretainedPlan(f *stdFunc) *irQualPlan {
 	if len(inst.view.params) != len(f.params) {
 		return nil
 	}
-	if f.why != stdProgSigWhy {
-		// An Iter or a std interface value has no kind in the index
-		// (stdProgSigWhy); every other
-		// signature is the one the index resolved.
-		if inst.view.result != f.result {
+	// The signature is the one the index resolved.
+	if inst.view.result != f.result {
+		return nil
+	}
+	for i, k := range f.params {
+		if inst.view.params[i] != k {
 			return nil
-		}
-		for i, k := range f.params {
-			if inst.view.params[i] != k {
-				return nil
-			}
 		}
 	}
 	return &irQualPlan{token: f, name: f.key, result: inst.view.result, sym: inst.sym}
@@ -250,7 +232,7 @@ var compilerHostNames = sync.OnceValue(func() map[string]bool {
 
 // irExternBinding is the symbol token of an extern crossing, which is the
 // binding and not the std declaration. A token keyed on the *stdFunc would
-// take whichever name the declaration was first interned under, and its Go
+// take whichever name the declaration was first interned under, and its
 // host key (`calendar.Date.to_string`) is a name no extern table holds.
 type irExternBinding string
 
@@ -262,55 +244,3 @@ var stdlibExternRows = sync.OnceValue(func() map[string]stdlibbindings.Binding {
 	}
 	return rows
 })
-
-// stdFullArityTarget is the one lowerable stdlib function spelled
-// owner.member whose declared arity is n, for a call that writes every
-// argument.
-func (g *gen) stdFullArityTarget(owner, member string, n int) *stdFunc {
-	var only *stdFunc
-	for _, f := range g.std.byType[owner+"."+member] {
-		if f.lowerable() {
-			if only != nil {
-				return nil
-			}
-			only = f
-		}
-	}
-	if only == nil || len(only.params) != n {
-		return nil
-	}
-	return only
-}
-
-// coerceEmptyListArgs types each empty list operand (`String.join([], ", ")`)
-// as the list parameter it is passed to, when every other operand already has
-// its parameter's kind. The operands share args' slices, so the plan and any
-// recorded row read the coerced temporaries.
-func (bl *irScalarBuilder) coerceEmptyListArgs(t *ast.Call, args irQualArgs, params []kind) {
-	if !args.ok || len(args.kinds) != len(params) || len(t.Args) != len(params) {
-		return
-	}
-	empty := false
-	for i, k := range args.kinds {
-		switch {
-		case k == params[i]:
-		case k == kindEmptyList && params[i].tag == tagList:
-			empty = true
-		default:
-			return
-		}
-	}
-	if !empty {
-		return
-	}
-	for i, k := range args.kinds {
-		if k != kindEmptyList {
-			continue
-		}
-		v, got, ok := bl.coerceEmpty(t.Args[i], args.temps[i], k, params[i])
-		if !ok {
-			return
-		}
-		args.temps[i], args.kinds[i] = v, got
-	}
-}

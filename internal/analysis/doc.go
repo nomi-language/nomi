@@ -24,29 +24,39 @@
 //
 // # Rechecks
 //
-// [DocumentManager.Recheck] takes a checked program and an edit and returns
-// what a full check builds from the edited texts.
+// [DocumentManager.RecheckEdits] takes a checked program and edits to its
+// files and returns what a full check builds from the edited texts.
 //
 // An edit that leaves each edited file's interface fingerprint unchanged
 // rebuilds only those files' bodies, in place. A `once`'s value counts as a
 // body; an unannotated one is inferred again and must keep its type (early
-// cutoff). Any other edit checks the edited files and their transitive
-// importers afresh and keeps every other file's analysis.
+// cutoff). Any other edit checks afresh the edited files and the files
+// whose checks read one of them, and keeps every other file's analysis. A
+// file's check reads its transitive imports, and, for each impl it sees
+// that another file declares, the files the impl's header names (its
+// interface, which the file need not import), each with its transitive
+// imports ([ProgramReads]). So a default added to an interface reaches a
+// file that sees an impl of it through a third file. One rule
+// ([ProgramReads.Readers]) answers which files an edit reaches, for a
+// recheck, an edit of a program opened from its record, a check from an
+// installed check, and vmhost's lowerings per file and relinks.
 //
 // An edit that changes a file's impls is checked the same way when only
 // those files can see each impl it added, removed or changed. A file sees
-// an impl when every project file its header names is the file or one it
-// imports transitively (the relevant impl set, as a check against
-// interfaces reads it), so an impl of a leaf's own type is seen only by its
-// importers. The whole program is checked afresh when another file can see
-// a changed impl, when a kept file holds something of a rechecked one, or
-// when the rechecked files are every file.
+// an impl when its receiver is declared outside the project, in the file or
+// in one it imports transitively (the relevant impl set, as a check against
+// interfaces reads it, [ImplHeader.RelevantTo]), whatever file declares its
+// interface, so an impl of a leaf's own type is seen only by its importers,
+// and one for `List<Int>` by every file. The whole program is checked
+// afresh when another file can see a changed impl, when a kept file holds
+// something of a rechecked one, or when the rechecked files are every file.
 //
 // The program-wide reductions over bodies (coherence, whole-file imports,
-// a rootless file's application-field roots, the boot-only check's
-// summaries) keep each file's part with its analysis, so a body edit reads
-// only the edited files again. The boot-only check rebuilds its program
-// graph once from the kept summaries.
+// a rootless file's application-field roots, the boot-only check's and the
+// once-cycle check's summaries) keep each file's part with its analysis, so
+// a body edit reads only the edited files again. The boot-only and
+// once-cycle checks each rebuild their program graph once from the kept
+// summaries.
 //
 // # Anonymous struct fields
 //
@@ -92,6 +102,45 @@
 // program. What a derive synthesizes is left out of a served file, since a
 // build alone checks less of it and no request reads it.
 //
+// # nomi.toml
+//
+// The language server tells this package the text of each nomi.toml an
+// editor has open (SetEditedManifest), and every reader of a module's
+// nomi.toml reads it through ReadManifest: LoadManifest, so the front end
+// and the document manager, and vmhost's checks of the [effects]
+// lists. A program the editor shows is checked and lowered as `nomi check`
+// checks it once the file is saved. Nothing else sets one, so the command
+// line reads the disk.
+//
+// ParseManifestIn answers a problem it can place as a *ManifestError, with
+// its line; ManifestErrorAt places any of its errors, the TOML decoder's
+// among them, as the language server shows them in the file. A build
+// whose nomi.toml has a problem reports it once, on the entry, and checks
+// the program as one with no manifest: the walk of its imports still
+// runs (discoverProjectStd), so std's modules come from the shared
+// stdlib and report nothing.
+//
+// One writer edits the [effects.self], [effects.self.modules],
+// [effects.deps] and [effects.deps.modules] tables of a
+// nomi.toml's text (WriteEffectTables, over ManifestTableLayout):
+// `nomi effects --write`, which writes the tightest tables, and the
+// fix of an effect-not-allowed error (AllowEffects), which adds
+// one name. The two tables of entries (EntryLists) are
+// read, compared and written by the same code, given which table
+// (Effects.Entries, SetEntry). Both keep every line outside the four
+// tables, and the
+// comments and layout inside them, by the same rules. Which keys a table
+// holds is manifestFile's, nested tables included, and an unknown key is
+// an error that says what the table's keys hold (unknownManifestKey).
+// WriteDependencies (manifest_deps_write.go) writes the [dependencies]
+// table for `nomi add`, `remove` and `update` by the same layout rules,
+// over ManifestTableLayout, keeping every line outside it, and checks only
+// that table, so an error elsewhere in the file never blocks the edit. A
+// top-level table named by the text's own [module].name or a key of its
+// own [dependencies] is a tool's (toolTables), read from the text and not
+// from a module graph, so the edit that adds a dependency is the one that
+// makes its tool's table valid.
+//
 // # Opening from a record
 //
 // Opening a document checks its program whole. When this server or an
@@ -118,8 +167,7 @@
 // checked in its program whole.
 //
 //   - A record is written only for a program that reads no file of another
-//     module and has no Go bindings. Go-binding projects keep no program;
-//     each document is built alone (buildOpen).
+//     module.
 //   - A program that reports what only the whole check words (its impls'
 //     errors, a missing impl, a noun's or phrase's disagreement, a catalog
 //     nothing reads, any diagnostic beside an application type, a
@@ -187,9 +235,9 @@
 // program (storedDocumentErrors): its build's and check's errors, its
 // concurrency, task-lifetime and duplicate test name checks (the entry's
 // own checks and front-end errors for the entry), and the reductions'
-// reports in it (Reductions.of: boot-only calls, application-field roots,
-// unused whole-file imports, as CheckImplImports settles them), dropped
-// inside a declaration the parse repaired. The state keeps them
+// reports in it (Reductions.of: boot-only calls, cyclic `once` bindings,
+// application-field roots, unused whole-file imports, as CheckImplImports
+// settles them), dropped inside a declaration the parse repaired. The state keeps them
 // (storedProgram.reports). Left to the whole check: the program's impl
 // errors (collisions, the orphan rule), missing impls, and a reduction's
 // diagnostic in a file the edit does not check. A program with an
@@ -204,11 +252,14 @@
 //
 // A document opened from a record offers no EntryProgram, and lowering the
 // entry's text lowers the whole program (stored_lowering.go, and vmhost's
-// checklowering_stored.go). So it takes its result from the record when the
-// record lists the document ([DocumentManager.StoredLoweredClean]), and
-// otherwise lowers from a kept lowering: the one this process made last for
-// the state, else the record's (the server's whole lowering when it wrote
-// the record, analyzedlowering.Kept).
+// checklowering_stored.go). So the entry lowers from a kept lowering: the
+// one this process made last for the state, else the record's (the
+// server's whole lowering when it wrote the record,
+// analyzedlowering.Kept). It does so with the record's texts too, lowering
+// the entry alone, since the program that links is what the walk for the
+// effect calls an editor's hover names reads. Another document takes its
+// result from the record when the record lists it
+// ([DocumentManager.StoredLoweredClean]).
 //
 // Each changed file is lowered alone from its check (irbuild.LowerFileAmong
 // through vmhost's relowerOne, shared with the relink from file records),
@@ -226,8 +277,8 @@
 // # Generic calls and the expected type
 //
 // A generic call's type arguments come from its arguments first (spec §5
-// *Type arguments from the arguments*). checkGenericCall and checkPipe
-// still solve what the call's expected type would give, but hold that
+// *Type arguments from the arguments*). checkGenericCall still solves what
+// the call's expected type would give, but holds that
 // seed back and hand each argument, before checking it, only the seed's
 // solutions for the type parameters its slot names that it cannot type
 // itself (a dot-leading variant, an empty literal, an unannotated lambda's
@@ -240,20 +291,64 @@
 // Coercion record at the call where it enters an interface, an IterViews
 // record where an Iter is relabelled, a Conversions record where it
 // converts below its top. The rules and their reasons are in
-// expected_seed.go.
+// expected_seed.go. An interface's function called through the interface
+// is a generic call in `self` even where its signature names no `self`
+// (unnamedSelfOf, callIsGeneric), so `Unit.symbol<Meters>()` solves `self`
+// from its type argument and records the impl it reaches, as a call whose
+// argument is a `self` does.
+//
+// A pipe stage is the call it means: `x |> f(a)` is `f(x, a)`. checkPipe
+// does what is about the pipe alone (the callee's form, the arity that
+// counts the piped value, the placement after it) and then hands the stage
+// to the direct call's code (checkCallOf, checkGenericCall,
+// checkPlainCall) with the piped value as a checked first argument
+// (pipedHead), which differs from a written one only in where its errors
+// and demands point (callSite) and in that a pipe stage's `&1` is no
+// partial application.
+//
+// Explicit type arguments are bound by one function, bindTypeArgs, for
+// every form of call: checkGenericCall, the non-generic path
+// (checkCallOf), the operator-interface routes
+// (operatorImplementor, whose implementor the left operand must be), and
+// every construction (constructorInstance). The type parameters they bind
+// are callTypeParams': for a construction its type's own, a variant's
+// being its enum's, in declared order, with those that declare a default
+// allowed to be left out; through an interface the implementor first,
+// then the function's own, with the implementor alone allowed; for any
+// other declared function its own; for a function value none, since a
+// value is never generic. A wrong count or a name that is no type is
+// reported there once, and the call then has no type. A construction's
+// argument is checked against the instance its type arguments name.
+//
+// A function of an interface impl block may name every type parameter of
+// the block in its body, whatever its signature names, since a call
+// through the interface names the implementor; a function of an inherent
+// block names only those its signature does (ownerTypeParams,
+// owner_type_params.go). A call through the implementor's name
+// (`Wrap.symbol()`) writes no instance, so when the signature names
+// neither `self` nor the implementor and the impl is for a generic
+// instance, nothing determines that instance, and the call is an error
+// whose help writes the call through the interface
+// (unnamedImplementorInstance).
 //
 // # Elaboration
 //
 // The IR builder lowers what the checker decided: each expression's type,
-// each call's callee and, for a generic callee, the type arguments it is
+// each call's callee, where its arguments go and, for a generic callee,
+// the type arguments it is
 // instantiated at. [VerifyElaboration] checks a checked file against that
-// invariant, reading only the checker's records (ExprTypes, ExpectedTypes,
-// References with each reference's CallType and DispatchImpl,
-// Operators, CallDefaults, HoleDisplays, Coercions, IterViews, Conversions, ImplTypeArgSets, each reference's CallInterface, the `?` markers), and returns each place a record is
+// invariant, reading only the checker's records (ExprTypes, TypeExprTypes,
+// ExpectedTypes, References with each reference's CallType and DispatchImpl,
+// Calls, Memberships, Operators, CallDefaults, HoleDisplays, UnwrapFailures, each TypedLiteral's Failure and Tag, Coercions, IterViews, Conversions, ImplTypeArgSets, each reference's CallInterface, the `?` markers, the type each enum and distinct type declaration builds), and returns each place a record is
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
-// declaration's own. Derive-synthesized bodies and the functions a
+// declaration's own. A type the checker instantiates from a declaration
+// keeps the declaration's Origin, and a type it makes for std's `Result`
+// with no declaration in hand (a `?` operand's expected type) names
+// std/results, so no struct, enum, distinct type or interface an
+// expression's type or expected type holds is OriginUnresolved, and the
+// builder finds every declaration by identity. Derive-synthesized bodies and the functions a
 // `phrase` or `noun` expands into are reported apart, by the declaration
 // around them.
 //
@@ -261,14 +356,148 @@
 // [IsSynthesizedLine]) so that no position of theirs aliases source, and
 // the checker records them in the same maps as written code: ExprTypes,
 // ExpectedTypes, PatternTypes, References and CallType. Their synthesized
-// code names the protocol interfaces, `Ordering` and the prelude variants
-// whatever the file binds; where the file binds none of them (a std
-// module), the checker records the std declaration as the file's own
-// reference would be (synthSupportType, synthPreludeVariant). The
+// code names the protocol interfaces, `Ordering` and the prelude variants,
+// which a file cannot redeclare, and std/json's names through a hidden
+// import of the module (jsonModuleAlias), so a file's own `ToJson` does
+// not capture them; where the file binds none of them (a std module), the
+// checker records the std declaration as the file's own reference would be
+// (synthSupportType, synthPreludeVariant). A derive's impl block names its
+// interface as the derive writes it, and the checker holds it to the std
+// interface of its name (derive_identity.go). The
 // language server never shows a band record: a request's position is
 // never in the band, and each reader that walks a whole map (references,
 // rename, highlights, the completion index, a served file's stored
-// references) skips the band.
+// references) skips the band. Nor does a diagnostic carry a band position:
+// once a file is checked, each error in the band moves to the declaration
+// its impl was synthesized for, the impl named by the slot the position is
+// in (repointSynthDiagnostics, synthSlotBase). Nor does it show a name
+// the programmer did not write: where the error moves, each qualifier
+// through the hidden import is taken out and each name the body binds
+// (`__value_email`, `__err`) is said as a value of the impl
+// (repointSynthErrors, inUserTerms), which every pass that reports on a
+// synthesized block runs its errors through. A destructured parameter's
+// slot (`__destr_<line>_<col>`) is at the parameter, outside the band, and
+// a message names such a parameter by its position or as it is written
+// (paramNamed, paramLabel).
+//
+// Every type implements Debug. A struct, enum or distinct type with no
+// written or derived Debug, declared at module level or in a body, has no
+// block of it: a use of Debug's function at it, `Debug.inspect(x)` or
+// `T.inspect(x)`, is answered by its shape (noImplUse), which rt renders as
+// the literal that builds it. A derived Equatable, Hashable, Debug or
+// Display is a block that writes no function (derivedShapeBlock), answered
+// structurally (derivesByShape): a derived Equatable, its parameters
+// bounded by Equatable, compares as `==` compares a type with no impl, a
+// derived Hashable, its parameters bounded by Hashable, hashes as the
+// machine hashes a Map key of the type. With no function there, no bound
+// of one checks a type-qualified call (`Option.hash(x)`), and std's
+// `impl Equatable for List<T>` names no bound on T, so every
+// type-qualified call of an interface's function is checked as its
+// interface-qualified spelling is (reportSelfUnmet). A derived Debug
+// renders by its shape, an opaque type's included: the block is there for coherence, so a
+// written `impl Debug` beside it conflicts, for the derive's identity
+// check, and to rank over an opaque type's name-only Debug. A derived
+// Display is the same block of Display, its parameters bounded by
+// Display as a derive implies: it is what gives the type Display and
+// meets a `T: Display` bound, and a use of Display's function at the type
+// is answered structurally and a hole of it renders by its shape, as rt
+// renders a derived Debug with Display's leaves. `T.to_string` names
+// Display's own function there, as `Display.to_string(x)` does. `T.inspect`
+// names Debug's own function there, since Debug is among the interfaces
+// that give every declared type a member of the name (universalDebugFor),
+// and a value of any type enters a
+// `Debug` interface value (unifyInterfaceAgainstConcrete), as it meets a
+// `where T: Debug` bound. An opaque type and a host type render other
+// than by their shape, by the name-only block the front end writes for
+// each with no explicit Debug (SynthesizeUniversalDebug): `<opaque T>` and
+// `T`. A type declared in a body can have no impl, and an opaque one gets
+// the name-only Debug a module-level opaque type gets.
+// The builder writes it (synthesizeBlockDebug) as it walks the declaring
+// block, in the
+// band's leftover slot (synthOriginBlock), keeps it by the declaration
+// (FileBodies.BlockDebug) and resolves it in the block's scope, where a
+// variant the block declares does not take a name the synthesized body
+// calls through (blockDebugScope); the type
+// builder types its function under the block's registry
+// (buildNestedFuncTypes) and the checker checks it there as it leaves the
+// block (enterBlock, checkBlockDebug). So its body carries the records a
+// module-level type's synthesized Debug carries, and the passes over a
+// file's calls and VerifyElaboration cover it (blockDebugImpls). A use of
+// an opaque block-local type's Debug names that body, as a module-level
+// type's names its block: it is no block of the impl index, and
+// implBlockFor reads it from the declaring file's BlockDebug
+// (blockImplOf).
+//
+// Whether a use of a type's impl of Debug, Display, Equatable, Hashable or
+// Comparable asks that interface of the type's parts has one answer,
+// ImplAsksParts over the impl block. It does for a type with no block, a
+// derive's block that writes no function, and a block whose functions are
+// all `host fn`s, which the machine answers by the type's shape: std's
+// Equatable and Hashable of List, Map, Set and Vector are written so.
+// It does not for a block that writes a function with a body: that body
+// was checked under the block's where bounds alone, so they are all a use
+// asks of the type arguments.
+//
+// A type has Equatable and Hashable only where it has equality: a type
+// that is or holds a function, an Iter or a handle meets neither, whatever
+// impl its name has (structuralEqualityConformance, over
+// noEqualityPartWith, the one definition of what `==` accepts). A declared
+// type's own Equatable answers for what it holds (ownEquality): one with a
+// body for its type arguments and fields alike, so `impl Equatable for
+// Measure<P> where P: Unit2` compares a Measure<Op> whose Op holds a
+// function, and one that answers by shape for its fields, its type
+// arguments still searched. A bound decided at an impl's receiver
+// (typeSatisfiesInterfaceForImplMatch) and one decided at a call
+// (typeImplementsInterface) both ask it, so `[inc] in [[inc]]` meets
+// List's `T: Equatable` at no List<(Int) -> Int>. A demand of Equatable
+// or Hashable that such a type cannot meet is reported where it is
+// recorded (demandWithoutEquality), since the manifest judges a demand by
+// the type's name; a declared type with no impl that holds one is left to
+// the manifest, which names it. A value held as an interface or as a
+// conjunction of interfaces meets either bound by the value it holds
+// (existentialMeets).
+//
+// Every site that demands an interface of a type records it through one
+// function, recordConformanceRecording: `==` and `!=`, an ordering, `in`,
+// a Set element or Map key, an interpolation, `dbg`, a qualified call, a
+// generic call's bound, an argument for an interface-typed parameter, and
+// a derive's demand of its interface at each part of the type it is for.
+// It records the demand at the type itself, a tuple's and an anonymous
+// struct's at its parts, with the where bounds of the impl the type
+// reaches at the arguments they bind (recordImplReceiverBoundConformances).
+// A demand of Debug, Display, Equatable, Hashable or Comparable is then
+// recorded at the type's arguments where its impl asks it of its parts
+// (ImplAsksParts, recordPartDemands). So `impl Display for Measure<P>
+// where P: Unit2` renders a Measure<Feet> with no Display of Feet, and
+// `[m] == [m]`, `{m => 1}` and `dbg [m]` over a Measure<Bare> each report
+// Bare's missing Unit2. std's containers state what their bodies ask of
+// their elements, as `impl Debug for List<T> where T: Debug` does.
+//
+// A derive's parts are demanded when the checker meets the derive's impl
+// block (checkDerivedParts), after types and impl templates are built: at
+// each part's type (eachDeclPart, partType) over the block's own type
+// parameters, which carry the bound the derive implies and its where
+// clause. Each demand names the derive and the part (DeriveCtx), and the
+// shared route's diagnostics say so where they are made at the demand, so
+// `derive Equatable for Holder` over `m: Measure<Bare>` is `no impl of
+// `Unit2` for `Bare` (required via `derive Equatable for Holder`, field
+// `m`)`, and a generic derive whose part asks its parameter a bound the
+// derive does not state is the error at the part that says to write it on
+// the derive. A body a derive writes (Comparable's, ToJson's, FromJson's)
+// calls the interface at the same parts, and those calls record no demand
+// of their own (derivedBodyCall), so each cause is one error. In a std
+// file, whose demands DetectMissingImpls leaves out, the checker reports a
+// part's missing impl itself (reportStdDeriveGaps). CheckDeriveBounds keeps
+// only the JSON gates the recorder does not ask: a tuple and a Map not
+// keyed by String, which std's JSON impls do not cover though the impls'
+// names match, and FromJson's field typed only by its default.
+//
+// `==` asks no impl of the type it compares, and neither does a key, which
+// the machine finds by `==` and its hash (RecordingKindEqualityOperator): a
+// type with no impl compares by its shape. A by-shape impl's bound of the
+// interface itself, the bound a derive implies, is asked so too. The where
+// bounds of an impl with a body that either reaches, and a derive's own
+// where clause, are an ordinary demand all the same.
 //
 // An impl block whose header writes no type arguments for a generic
 // interface (`impl Gets for Box`) has a record of the ones it implements
@@ -279,8 +508,7 @@
 //
 // A call of an interface function the checker selected no impl for (no
 // DispatchImpl: a receiver of a type parameter or an interface value, or
-// an inherited default reached through a type) is dispatched where it
-// runs, and its reference records the interface instance it goes through
+// an inherited default reached through a type) records, on its reference, the interface instance it goes through
 // (call_interfaces.go, Symbol.CallInterface): the bound for `C.holds(c,
 // x)` under `C: Holds<T>`, recorded as the call is typed, and otherwise
 // the interface at the type arguments its signature is instantiated at,
@@ -302,45 +530,304 @@
 // and through its own projection of a variable; it fills no hole itself.
 // The verifier counts a closed variable as closed.
 //
+// Each call has a record of where its arguments go (resolved_call.go,
+// Calls, a [ResolvedCall]): for each of the callee's parameters, the
+// written argument, the piped value, the default or the partial's `&N`
+// that fills it, and the written arguments in the order they are
+// evaluated, which is the order they are written (spec §8 *Evaluation
+// order*). One function routes arguments to parameters (placeArgs), for a
+// direct call, a pipe stage, which is a call with the piped value placed
+// first, and a partial application, which is a call with holes; the
+// direct, generic and pipe checks record what it answered
+// (recordPlacement). A form that takes its arguments in order (a
+// constructor, an operator function, `testing.check`) is recorded so,
+// through the same function, where the form is checked
+// (recordPositional). A `then` or `tap` stage's call of its function has
+// its record under the stage. The record classifies the callee too
+// (callee.go, [Callee]): a declared `fn`, a `host fn`, an impl's
+// function, an interface function dispatched where it runs, a function
+// value (naming the declared
+// function it copies, if it copies one), a variant, a type's constructor
+// or a keyword form, each by the checker's symbol and declaration node.
+// A std function's record also carries its identity (StdFunc): its
+// module, the type or interface it is declared under, the interface of
+// the impl block that declares it with that interface's type arguments,
+// and its name. It names one declaration of its module, so two parses of
+// the module (the shared analysis's and one checked from its text) agree
+// on each function, and two impls of one interface at different type
+// arguments do not share one. A module checked from its text reaches the
+// shared parse of itself too (an attached test's `import std::hex` in
+// std/hex), which its program keeps beside the edited one for this
+// (Program.reachedFiles). A check that treats a std function specially
+// reads this identity, never the name a call is written with, so an
+// alias of the owner (`import std::iter.{Iter as Seq}`) reaches the rule
+// and another type imported under the owner's name (`import
+// std::random.{Generator as Iter}`) does not: which callbacks may `break`
+// and `continue` (iterCallbackSlots, read from the record), and, while the
+// call is still being checked, a stateless `Iter.loop`, an `Iter.loop` that
+// never returns, `Iter.is_empty`'s narrowing and the element ranges a
+// callback takes (stdFuncNamed, the declaration behind the reference at the
+// callee's name, which needs the program's std files:
+// Program.reachedFiles). A loop that never returns is recorded on the
+// call's record (ResolvedCall.NeverReturns), which a block's type, the
+// unreachable-code rule and the IR builder read; so the unreachable-code
+// rule runs in the check, once the file's bodies are checked, and not as
+// the file is built. The checks that recognize a std function by the
+// symbol a later pass resolved read StdFuncOf of its declaration too:
+// `Task.spawn` and `Task.spawn_all` (structured concurrency),
+// `Supervisor.new` (boot scope) and the std functions an endless
+// iterator reaches (infinite_iter.go). stdFuncNamed answers for an
+// interface's function as for a `fn`: a `Struct.update` patch's update
+// positions are `Struct.update`'s by its declaration, and the release
+// rules' `Release.release` and `Commit.commit` are theirs. StdRuleFuncs
+// lists the functions those rules name, and TestStdRuleFuncsAreDeclared
+// holds each to one std declares. A rule keyed on the std type a call is
+// qualified with reads the declaration the qualifier names (qualifierOf),
+// not its spelling: the value ranges of Int's, Decimal's and Duration's
+// functions and of the collections' counts (callRange), and the hints for
+// `Route.to` and `Set.add`. A rule about a checked type asks whether it is
+// std's by its nominal identity (isStdType: origin and name, or a type the
+// checker builds for it with no declaration at hand), never by its name
+// alone: a `?` over a Result, an Option's payload, a Bool, a Vector, Iter,
+// Set, Range, `Localize` or `Fragment`. A prelude type's name is reserved
+// in a program's files, but `Localize` is not: a program's own interface
+// of that name is no phrase placeholder's. StdRuleTypes lists the types
+// both kinds of rule name, and TestStdRuleTypesAreDeclared holds each to
+// one std declares.
+// A call of an interface's function whose receiver's type is known where
+// it is checked names the impl block it reaches (Callee.Impl,
+// impl_reached.go) and the function that runs there: the block's `fn`, a
+// derive's synthesized one, its `host fn`, or the interface's default the
+// block inherits. The block is the one of the receiver's type and the
+// interface (FileAnalysis.ImplBlocks, each block's one record of the
+// interface it implements by identity, its resolved receiver and its
+// interface type arguments, ImplBlockTypeArgs, so a program's `Error` and
+// std/json's, or a file's `DateParts` and std/calendar's, are told apart;
+// the name-only or derived Debug block of a std file that does not import
+// Debug is registered under std's own, compilerKnownSynthTypeOf),
+// chosen among several by the receiver's type arguments, or the one the
+// checker selected (impl_selection.go). Every call of an interface's
+// function also records how it is answered (Callee.Form), in the terms
+// an operator through the interface records it (OperatorUse.Form). One
+// rule answers both, wherever it is asked: an operator where it is
+// written (operatorUseOf), an operator at an instance (OperatorUseAt),
+// and a call at the types it is checked with or at an instance's
+// (interfaceImplAt, through reachedImpl, CalleeAt and InterfaceCallee)
+// all ask interfaceUse, so `a == b` and `Equatable.equal(a, b)` agree.
+// A receiver variable the checker closed is its closed type there, at any
+// depth (`Option<?1>` of `Debug.inspect(None)` is Option's block). In
+// order: OperatorPerInstance where the receiver is a declared type or a
+// collection whose type arguments hold a type parameter (`List<T>`,
+// `Box<T>` in a generic body), whose impl each instance answers at its
+// types as it answers a type parameter's; OperatorByImpl where the use
+// reaches a block, the one the
+// checker selected at the use or the one block of the interface for the
+// receiver's type, narrowed by the interface's type arguments at the
+// use (implBlockFor) and by rank among the blocks found (ImplPrecedence:
+// written over derived over the name-only Debug of an opaque or host
+// type, so a REPL input's derive for an earlier input's opaque type is the
+// block a call at the type reaches, written there or at an instance),
+// whatever the receiver's
+// shape: an Int, a String, a List and a Map have std's blocks, a derived
+// type its derived one;
+// else OperatorStructural where the receiver's shape answers it (a
+// tuple, an anonymous struct, a collection with no block, a function
+// value: shapeUse) or the receiver is a declared type with no block of
+// the interface that meets it all the same (the Equatable and Hashable
+// of a type with no impl of its own, the Debug of a type with no written
+// or derived one, a struct's Struct: noImplUse); OperatorDispatched on an
+// interface value;
+// and OperatorPerInstance through a type parameter or the `self` of an
+// interface default, which is the implementor and no interface value
+// (defaultSelfParam). A block is a type's when
+// its receiver is the type's declaration (implBlocksOf). Whether a type
+// supplies an interface is the impl identity index's answer
+// (missing_impl_identity.go), which keys every impl by its receiver's
+// declaring origin and name and by its interface's declaring origin and
+// bare name, an impl of a generic interface (`impl Add<Days, Date> for
+// Date`) as any other. A demand carries both halves (Recording.TypeOrigin,
+// Recording.IfaceOrigin): a call `I.f(x)`, bare or through its module
+// (`b.Show.show(u)`), a bound and a value each ask for an impl of the
+// interface declaration they name, so `impl a.Show for User` supplies no
+// `b.Show`. An impl header names its interface through its qualifier
+// (`impl a.Show`, `impl scale_a.Scale<Int>`) in the module it qualifies
+// it with, else through its file's scope, and the block is recorded under
+// that declaration (recordImplTypeArgsFromBlock, interfaceThrough). Every
+// table that keys an impl by its interface keys it by the declaration's
+// name (implInterfaceName), never the header's spelling: after `import
+// std::resources.{Release as Freeable}`, `impl Freeable for Lock` is
+// Lock's Release, a duplicate of an `impl Release for Lock`, and its
+// identity's origin is read through the header (ImplIface). The passes
+// that run before a file has a scope (the universal Debug, a partner's
+// impls, a file's interface) read a header through the file's import
+// aliases (importedAs). One rule names an
+// interface in a diagnostic about whether a type implements it
+// (ProjectImplIndex.shownInterface): through its file (throughFile,
+// `b.Show`) where the type implements another interface of the name, else
+// by its name. The missing-impl, bound and conversion messages and the
+// checker's typef all use it, and a derive is offered only for the std
+// interface derive writes (derivableInterface). Every help that offers an
+// impl block writes it through implBlockHelp: a bound's with the bound's
+// arguments (`impl Scale<Int> for Other`), and a missing-impl report's
+// with the type parameters the interface's declaration lists, which the
+// demand carries (Recording.IfaceTypeParams, filled by RecordManifest),
+// so the report over stored facts says `impl Scale<N> for Other` with no
+// declaration at hand. The call's dispatch record
+// (attachDispatchImpl) takes only an impl of that declaration. A demand
+// that knows the interface only by a name the prelude reserves (an
+// operator's, an interpolation's Display) asks for any interface of the
+// name. The bare-name tables answer alone only where the receiver's
+// origin is unknown (a built-in primitive, a type parameter, a file the
+// index did not fold) or an impl's interface did not resolve. So a type
+// takes no operator, conversion, bound, `Type.f`
+// (interfacesImplementedBy) or typed-literal handler (literalTagType) from
+// another file's or std's type of its name, and no call of an interface
+// from an impl of another interface of its name. interfacesImplementedBy
+// answers each interface a type implements by its identity (ifaceIdentity),
+// read in its declaring file (interfaceDeclaredAt), so impls of `a.Show`
+// and `b.Show` are two interfaces and `User.show(u)` is ambiguous (spec
+// §12 *Function Name Collisions*), each named through its file
+// (shownInterfaces). A struct, enum,
+// distinct type or interface declared inside a body has its
+// declaration's origin (BodyOrigin, file and position), which no impl can
+// name, so it has no block, and the index supplies nothing under it
+// (missing_impl_identity.go): `<`, `+`, a
+// Comparable bound, an interpolation or an interface's function on such a
+// type, and any call, bound or value of such an interface, is the
+// missing-impl error, whatever a std or module-level declaration of its
+// name implements, and its help says to declare the type or the
+// interface at module level (bodyTypeHelp, bodyInterfaceHelp), since a
+// body holds no impl or derive. Such a declaration may not take a name
+// the prelude binds, as a module-level one may not
+// (checkReservedTypeName). Every call of an interface's function, one an
+// interface declares or an impl's that a block of it declares, records the
+// type it is for (Callee.For): its solved `self`; for an operator
+// interface's function called by name (`Add.add(a, b)`, which its
+// operands type, finishOperatorInterfaceCall) its left operand's type,
+// recorded as its `self` (recordCallSelf); for an impl's function named
+// by its type (`Int.to_string(n)`, `List.equal(xs, ys)`) or a block the
+// checker selected, the block's receiver at the call's type arguments
+// (implReceiverAt); for a call no argument is the receiver of
+// (`Int.from_missing()`) the type that qualifies it (qualifierType). An
+// impl the checker chose at a receiver that holds the body's type
+// parameters (DispatchImpl at `List<T>`) is left to each instance, as an
+// operator over it is. TestElaborationGate holds every such call to a For
+// and a Form (ElabImplUnrecorded), every operator that goes through an
+// interface, a primitive's included, to a record (the ElabOperator
+// categories), and an operator's recorded impl to one of its operand's
+// type's blocks (ElabOperatorForeignImpl).
+// A generic body is checked once, so a call in it through a type
+// parameter (`T.area(x)`, `Shape.area(x)` with `x: T`, `T.from_json(j)`)
+// records the interface's function, For the type parameter, and no
+// block. `T.f` records its bound's function, read in the bound's own file
+// (interfaceMemberAt), so under `where T: b.Show` the callee's Owner is
+// b's Show however this file binds the name; TestElaborationGate fails a
+// call qualified by a type parameter whose callee is not an interface's
+// function. FileAnalysis.CalleeAt answers that record at an instance's type
+// arguments: For substituted, a variable the checker closed in them read
+// as its closed type (Elaborate), and, where it is a known type, the block
+// and function a call written at that type records. It asks the resolver
+// reachedImpl asks (interfaceImplAt), with the receiver's type as an
+// argument. An operator over a type parameter (OperatorPerInstance) is
+// answered at an instance the same way (OperatorUseAt, through
+// interfaceUse), at the interface's type arguments its operands and
+// result have there (operatorTypeArgs): `a + b` over `L: Add<R, O>` at
+// Day, Days and Day reaches Day's `impl Add<Days, Day>` among its Add
+// blocks. For is the type
+// parameter of a function, of an impl block (written `impl<B>`, or named
+// by its receiver alone, `A` in `impl Make for Box<A>`, whose symbol the
+// type builder gives the block's parameter: attachReceiverTypeParams) or of
+// a generic type in its own block. An interface's function, a generic
+// interface's as any other, is generic in its `self` (interfaceMethodFuncType):
+// a call solves `self` from its arguments, or from where its result goes,
+// to the type the call is for (`List<T>` in `Contains.contains(xs, x)`),
+// which every `self` in the signature then is, and solves a generic
+// interface's own parameters from that type's impl, bound or interface
+// value, as a bound projects them, as soon as `self` is solved
+// (solveInterfaceArgs, from argSolving, the expected result and a function
+// value's expected type). A bare call of an interface's own function in
+// one of its defaults (`compare(b, a)` in Comparable's `min`) is for the
+// default's `self`, which an instance of the default binds, recorded as
+// the reference's `self` type argument (recordCallSelf). A membership test
+// `x in c` is the call `Contains.contains(c, x)` (in.go,
+// FileAnalysis.Memberships), recorded as that written call is, except
+// that the test checks its collection as an operand: one with no impl of
+// Contains is the test's error at the collection, and the demand of one
+// with an impl names the `in` there (recordInterfaceSelf).
+// A check classifies the calls it recorded (settleCallees), so a test
+// checked against a file afterwards (CheckAddedTest), whose copy shares
+// the file's records, leaves them as the file's check made them: a `fn`
+// declared inside one of the file's bodies stays a function value.
+// One function follows a callee back to the function behind it
+// (calleeOf); the names a call may write, the defaults it may leave out
+// and the classification all read its answer. The record says what the call means and
+// nothing of how a machine holds a value, and the IR builder places a
+// call's arguments from it alone (internal/irbuild package doc, "Calls").
+//
 // A call that leaves defaulted parameters out has a record of what fills
 // them (call_defaults.go, CallDefaults): the declaration whose defaults
-// they are, its file and the slots, made where the checker routes the
-// call's arguments to their slots, so a pipe's subject and a trailing
+// they are, its file and the slots, made from the call's placement, so a
+// pipe's subject and a trailing
 // callback count as it counts them. A call through a local copy of a
 // declared function names the function the copy was made from, and a call
-// of an interface function the checker resolved to an impl takes the impl
-// function's defaults (settleCallDefaults). A declared function named as
+// of an interface function the checker resolved to an impl takes, per
+// slot, the impl function's default where it declares one and the
+// interface's where it does not: the record names each slot's declaration
+// (DefaultedCall.From, settleCallDefaults). A declared function named as
 // a value where fewer parameters are expected records the slots its
 // call fills (DefaultedRefs). The IR builder fills omitted parameters
 // from these records alone.
 //
 // Each interpolation hole has a record of how its value renders by
 // Display (hole_display.go, HoleDisplays), made once the file's variables
-// are closed: a String is its own text; an Int, Float, Bool or Decimal and
-// a value with no part that has an impl (a tuple, anonymous struct, List,
-// Map or Vector of those scalars and Strings, or an empty collection) are
-// the machine's rendering; a tuple or anonymous struct with another part
-// renders each part by its own record; a declared type or a std container
-// renders through its `impl Display`, which the record names with its
-// file; an interface value renders through the impl of the value it
-// holds. A hole of a type parameter, or of the `self` of an interface
+// are closed: a String is its own text; an Int, Float, Bool or Decimal is
+// the machine's rendering; a value with no part that has an impl (a tuple,
+// anonymous struct, List, Map or Vector of those scalars and Strings, or
+// an empty collection) and a declared type whose Display is derived
+// (derivesByShape) render by their shape, each part of a declared type by
+// the record a hole of the part's type has (DisplayOf); a tuple or
+// anonymous struct with another part renders each part by its own record;
+// any other declared type or a std container renders through its `impl
+// Display`, which the record names with its file; an interface value
+// renders through the impl of the value it holds. A hole of a type parameter, or of the `self` of an interface
 // default (an InterfaceType marked DefaultSelf, which is the implementor
-// and not an interface value), records only that: the IR builder renders
-// it at each instance by the same rule over the instance's kind.
+// and not an interface value), records only that: at an instance whose
+// types are known, DisplayAt answers the record a value of the
+// substituted type has, and the IR builder renders the `self` of a
+// default by the same rule over the instance's kind. ImplCallee is
+// what a call of a record's impl function reaches, which the builder
+// calls it by, a rendering's and an operator's alike. The error a typed literal is refused with, E of a fixed
+// literal's handler's `Result<T, E>` or a checked literal's check's
+// LiteralError (TypedLiteral.Failure), and the error a `!` over a Result
+// shows when it traps (UnwrapFailures) have the record a hole of that
+// type has, made with the holes' (recordDisplays). DisplayOf answers that
+// record for any type, which the builder asks for a value it renders by
+// Display where nothing written records one (`io.print(x)`, the error
+// `main` returns), as it asks InterfaceCallee for a call it writes.
 //
-// Each binary operator over a value that is not a primitive has a record
-// of what it means (operator_uses.go, Operators), made once the file's
-// variables are closed: the impl it calls (its OperatorImpls record, or for
-// a derive-synthesized body the same record made for it there), a
-// comparison by shape (a tuple, anonymous struct or collection, or a
-// declared type no file writes or derives an Equatable for), a comparison
-// of two interface values by their run-time types, or, over a type
-// parameter, the interface of its bound, which the IR builder resolves at
-// each instance. A declared type whose impls the index cannot narrow to
-// one is left unrecorded, and the verifier reports it.
+// Each binary operator that goes through an interface, each prefix
+// `~~~`, and each `dbg`, which renders its operand as `Debug.inspect`
+// does, has a record of what it means (operator_uses.go, Operators),
+// made once the file's variables are closed, by interfaceUse with the
+// impl the checker selected where it is written (a binary operator's
+// OperatorImpls record, else implMethodFor's block) as the block: the
+// impl it calls (std's for a primitive, whose operation the machine may
+// compute itself), a comparison by shape (a tuple or anonymous struct,
+// or a declared type no file writes or derives an Equatable for), a
+// comparison of two interface values by their run-time types, or, over
+// a type parameter, the interface of its bound, which the IR builder
+// resolves at each instance. A comparison is answered at the type of its
+// compared operand (comparedOperand): the left one, or the right one
+// where it is the wider, an interface value beside a concrete value or an
+// enum beside a value it embeds. So `(1, "a") == t` with `t: Equatable`
+// is dispatched as `t == (1, "a")` is, `1 < t` meets the interface
+// value's missing order as `t < 1` does, and `circle == shape` goes
+// through Shape's Equatable as `shape == circle` does. A declared type whose impls the index
+// cannot narrow to one is left unrecorded, and the verifier reports it.
 //
-// An expression of a concrete type checked against an interface type
-// becomes an interface value, and has a record of it (coercions.go,
+// An expression of a concrete type checked against an interface type (an
+// argument, a binding, a typed literal's slot against its `Fragment<I>`'s
+// I) becomes an interface value, and has a record of it (coercions.go,
 // Coercions): the interface with its type arguments, the value's type and
 // the impl block the checker selects for the pair (implCandidates). A value
 // entering an interface conjunction (`Priced and Costed`, a
@@ -360,7 +847,7 @@
 // A source at an `Iter<T>` position has a record of the view instead
 // (iter_views.go, IterViews), made in the same pass: the source's type,
 // the element it pushes, and which walk the view is: std's List, String,
-// Bytes, Range, Vector, Set, Map or Maybe, the type's own `impl Iter`,
+// Bytes, Range, Vector, Set, Map or Option, the type's own `impl Iter`,
 // whose block the record names (implCandidates, or the type's one impl
 // of Iter where a where clause bounds it inside a generic body), or a
 // type parameter bounded by Iter, which each instance resolves. A
@@ -368,8 +855,8 @@
 // of type `Iter<T>` is a sequence already and has none. The IR builder
 // builds each view from its record (internal/irbuild, iterview.go).
 //
-// An expression whose type converts to the expected one below its top (a
-// `Maybe<List<Int>>` where a `Maybe<Display>` is expected, a `Box<Circle>`
+// An expression whose type converts to the expected one below its top (an
+// `Option<List<Int>>` where an `Option<Display>` is expected, a `Box<Circle>`
 // where a `Box<Shape>` is; spec §5 *Covariant conversion*) has a record
 // of the conversion (conversions.go, Conversions), made in the same pass:
 // its type, the expected type, and each part that enters an interface
@@ -387,6 +874,7 @@
 // stdlib, the tour, the spec and internal/irbuild's fixtures and fails on
 // any call or expression without a closed record, derived bodies included,
 // and on each implicit operation the checker records (gatedImplicit: a
+// call's argument placement, a
 // call leaving defaulted parameters out, an interpolation hole, an
 // operator, a value entering an interface, a source entering an `Iter<T>`,
 // a value converting below its top,
@@ -394,13 +882,35 @@
 // arguments, a call of an interface function dispatched where it runs).
 // TestElaborationCensus runs it over the same programs, or over one project
 // directory read in place, and prints counts by category and construct
-// with examples, the implicit operations included, which nothing gates
-// yet:
+// with examples, the implicit operations included:
 //
 //	NOMI_ELAB_CENSUS=1 go test ./vmhost -run TestElaborationCensus -count=1 -v
 //	NOMI_ELAB_DIR=<project> go test ./vmhost -run TestElaborationCensus -count=1 -v
 //
 // NOMI_ELAB_OUT=<file> writes every violation, one per line.
+//
+// # Impl coherence
+//
+// A type implements an interface once at each set of type arguments
+// (spec §12 *Implementations*), counted in impl blocks, whatever functions
+// each writes: written, derived, or the universal Debug the front end
+// writes for an opaque or host type. detectImplCollisions groups every
+// block of the program (programImplBlocks, each file's ImplBlocks) by its
+// record: the interface's identity and the receiver's declaration
+// (implBlockGroupKey), then by the interface's type arguments compared as
+// types (instantiationsOf), never by their names. So two empty `impl
+// Marked for P` blocks are a duplicate. `impl From<A> for T` and `impl
+// From<B> for T` are not, `impl From<a.Error> for T` and `impl
+// From<b.Error> for T` for two files' `Error` are not, and impls of two
+// interfaces of one name are not. The error names a type argument by its
+// module (`From<a.Error>`) where another instantiation prints the same.
+// The universal Debug yields to an explicit one in its group
+// (ImplPrecedence). A derive beside a hand-written impl in one module is
+// the derive conflict. A build over the stdlib's base groups its own
+// blocks with the base's blocks of the same keys
+// (StdBase.implBlockGroups), since the stdlib's blocks alone collide
+// nowhere (StdBase.fits). A function written twice in one block is no
+// second impl but a name declared twice (CheckRepeatedFields).
 //
 // # References from a record
 //
@@ -447,6 +957,17 @@
 // The entry imports every unit no other unit imports, so its check reads
 // every other file's interface; opening a leaf reads its own closure.
 //
+// A process-wide cache of an answer computed from one analysis object (a
+// std file's declarations, a std function's file or boot depth, a
+// declaration's variances) is an ownedCache (owned_cache.go): it holds its
+// key weakly and drops the entry once the key is collected, and a value
+// that would reach its key holds it weakly too. So a process that checks
+// many programs, or builds the stdlib more than once, keeps no analysis
+// alive through a cache: a language server's closed files each build the
+// stdlib from source. TestOwnedCache_AnEntryGoesWithItsKey,
+// TestDocumentManager_AFinishedManagerIsCollected and std's
+// TestLoad_AFinishedLoadIsCollected hold it.
+//
 // # A bare todo
 //
 // `todo` is a contextual keyword (spec §2 *Keywords*). The parser reads
@@ -483,14 +1004,14 @@
 // statement whose value a block drops (an `assert`, `refute` or `dbg`,
 // which a link answers as Unit). The checker (elseless_if.go) checks the
 // branches as an `if` with an `else` does, each link returning its
-// branches' own type, against the expected type when it is a Maybe and
+// branches' own type, against the expected type when it is an Option and
 // against Unit otherwise, as statements are. Any other joined type is an
 // error at the first branch whose value is not Unit, and so is a chain
 // whose branches do not join. The error names the type and carries a
 // parser.Fix, the language server's quick fix: where a statement drops the
 // value (checker.statementIf, or a Unit position) it writes `_ = ` before
-// the value, in block form when the `if` is one line; otherwise, for a
-// Maybe branch, it adds `else None`, after the last branch of a one-line
+// the value, in block form when the `if` is one line; otherwise, for an
+// Option branch, it adds `else None`, after the last branch of a one-line
 // `if` and as an `else` branch before a block's `end`. Any other branch
 // gets help to add an `else` and no fix.
 //
@@ -503,6 +1024,37 @@
 // `nomi fmt` strips a tail `return value` only where the value is the
 // body's: a branch of an `if` with no final `else` keeps its value returns,
 // since that `if` has no value.
+//
+// # Cyclic once bindings
+//
+// A `once` whose initializer reaches the `once` itself is an error at its
+// declaration (spec §6 *`once` Bindings*; once_cycle.go,
+// CheckOnceCycles). The check runs beside the boot-only check, after every
+// file is checked, and is built the same way: each file's bodies are read
+// once per body part into a summary of what each `once` initializer and
+// each function body reads and calls, the program's graph is built from
+// the summaries of its own files (std's are left out: std imports no module
+// of the program, so no cycle through a program's `once` passes through
+// it), and each file reports the `once` bindings it declares that lie on a
+// cycle, with the shortest chain back. A summary is read as OnceFacts, keyed
+// by declaration node in a check and by DeclRef in a file's stored facts,
+// and one piece of code builds the graph from them and reports it, so a
+// program opened from its record or relinked reduces the same graph.
+//
+// The graph is precise where the checker resolved the target and silent
+// elsewhere, so the check has no false positives from dispatch: an arc is a
+// read of a `once` (a call of a function-valued one included), a call the
+// checker resolved to one function (by name, `Type.f`, an interface
+// function on a concrete receiver through DispatchImpl, a pipe stage or
+// `tap` naming a function), or the body of a lambda a `then` or `tap`
+// stage, or `(fn -> ...)()`, applies where it is written. A lambda,
+// capture or nested `fn` anywhere else adds nothing, since it runs only
+// when called; so do a call through a function value, an interface value
+// or a type parameter, an operator's implementation and a default
+// argument. Every branch counts, as in Go's initialization-cycle rule. The
+// run-time check (rt.OnceCell) still traps a cycle the graph does not see.
+// An unannotated `once` whose value reads its own type is left to type
+// inference's error (OnceTable.cycles).
 //
 // # Releasing resources
 //
@@ -522,7 +1074,23 @@
 // it. So that another file can read those bodies, a file's interface keeps
 // the bodies of its `impl Release` and `impl Commit` blocks (stripBodies in
 // interface.go), as it keeps interface defaults; every other body is
-// stripped.
+// stripped. What each body's call names is part of the file's interface
+// too: the inference phase that types unannotated `once` bindings
+// (OnceTable) checks the call's callee with a checker for the declaring
+// file and records the declaration it names (resourceSite,
+// FileDecls.resourceCalls), in a build from source and one from
+// interfaces alike, and the stdlib's state keeps the record. A call is the
+// type's usual release or commit when its callee names that declaration
+// (resourceKind.releases, commits), so a program's own `close` or
+// `discard` is neither. A body edit that changes what the call names
+// checks the program again (OnceTable.reinfer). A call of the protocol's
+// own function is recognized by the declaration the callee names:
+// `Release.release` and `Commit.commit` by their identity (StdFuncOf), and
+// `Writer.commit` as the impl's function, so a program's own `commit` or
+// `release` is neither. A return leaves by
+// failing when its value is std's `Err(...)` or `None` by the variant the
+// checker resolved (isFailureValue, variantAt), so `Fail(e)` under an
+// import of `Err as Fail` fails and a program enum's `Err` does not.
 //
 // collectAcquisitions walks the body for bindings whose name has a Release
 // type and whose value, without its `?`, `!` and parentheses, is an
@@ -562,7 +1130,7 @@
 //     after the binding; with one after the exit the message says to move
 //     it up.
 //   - `defer-on-error-cannot-fail` (checkDefer): a `defer on error` in a
-//     named function whose result is neither a Result nor a Maybe.
+//     named function whose result is neither a Result nor an Option.
 //   - `uncommitted-resource`: a Commit type's deferred usual release starts
 //     a pathFlow at the statement after the `defer`. It follows
 //     statements in order, branching at `if` and `case` and joining the
@@ -571,7 +1139,7 @@
 //     tail value that is not `Err` or `None`, `break`, `continue`, and the
 //     end of the binding's block. A call of the commit or the release with
 //     the name settles the path, including one inside a lambda. The flow is
-//     the unreachable-code rule's shape (alwaysExits) carried with a state,
+//     the unreachable-code rule's shape (leavingRegion) carried with a state,
 //     since the analyzer has no control-flow graph; `leaks-on-return` runs
 //     the same flow.
 //   - `released-value-escapes` (defer_escape.go, checkDeferredEscapes):
@@ -617,17 +1185,56 @@
 // elsewhere, since they change the meaning: `&(f(&1))` is no partial and
 // `&f(&1)` is one.
 //
+// # Diagnostic codes
+//
+// A diagnostic is a TypeError: a position, a Message, help lines (Hints),
+// related locations, and three fields for whatever acts on it rather than
+// shows it. Code names its kind ("missing-field"). Args are the values the
+// message names that a reader of the code needs, in the order the code's
+// constant documents (the field's name). Fix is the edit that repairs it
+// (parser.Fix), built where the error is built, by the code that knows
+// what the source should say.
+//
+// Nothing recognizes a diagnostic by its message. The language server's
+// quick fixes read Code and Args, or offer the Fix as it is; a later pass
+// of the checker that revises an error it reported (an unknown type that
+// is an inherent block's type parameter, an argument mismatch that is an
+// HTML slot's) finds it by Code; and where one function needs to know
+// what another just reported, the other returns it
+// (reportGenericArgMismatch's result) or is told what to write
+// (implCalleeLabel names a membership test's callee `in` in the message
+// itself). So a message, a help line and a fix's title may be reworded
+// freely. The one comparison of messages left is of an error with itself:
+// alreadyReported drops a second report of the error a site already made.
+//
+// A code is an exported constant, `<Kind>Code`, in the file that builds
+// its error; an error no consumer acts on has none. A new code needs an
+// explanation in internal/mcp's explanations
+// (TestEveryDiagnosticCodeIsExplained). The codecs carry Args with Code:
+// the generated state codec and the std facts (std_facts.go).
+// internal/docscheck's TestNoCodeRecognizesADiagnosticByItsMessage fails
+// when non-test Go code tests message text, with the few exceptions
+// listed there by reason.
+//
 // # Advice
 //
 // Advice is a diagnostic about a program that checks and means the same
 // either way, so it is never an error and the checker does not report it.
-// A redundant `value as Type` (FileAnalysis.RedundantAscriptions) and an
+// A redundant `value as Type` (FileAnalysis.RedundantAscriptions), an
 // operand that restates the current value of the field it writes
-// (FileAnalysis.RestatedPaths) are recorded during the check, and
-// FileHints reads them as hints, for the language server and `nomi check
-// --hints` alike. A type parameter that style rule 52
-// writes as an interface value is found after it by InterfaceValueHints
-// (interface_value_hint.go), from the file's nodes and analysis: a
+// (FileAnalysis.RestatedPaths), and a call whose Option the value's
+// refinement answers plainly, `List.first(names)` for a NonEmptyList
+// `names` (FileAnalysis.PlainCounterparts, plain_counterpart.go), are
+// recorded during the check, and FileHints reads them as hints, for the
+// language server and `nomi check --hints` alike. The last carries a fix
+// when a `!` unwraps the call: it names the refinement's function and
+// drops the `!`. The counterpart is the refinement's function of the same
+// name and arity whose result is no Option, so `Iter.reduce`, which takes
+// a seed `NonEmptyList.reduce` does not, has none.
+//
+// A type parameter that style rule 52 writes as an interface value is
+// found after the check by InterfaceValueHints (interface_value_hint.go),
+// from the file's nodes and analysis: a
 // function's (or an inherent impl function's) type parameter that its
 // signature names once, as one parameter's whole type, under one interface
 // bound whose functions the body calls only as an interface value can
@@ -647,6 +1254,165 @@
 // reads it reports what a fresh one does. Neither reports advice about a
 // std file.
 //
+// # Warnings
+//
+// A warning is a diagnostic about a program that checks and runs and
+// likely does not do what its writer meant, so, unlike advice, every way
+// of running it reports it. There are two. An `embed` pattern whose base
+// does not exist is one (EmbedWarnings, embed.go). A quoted or
+// triple-quoted string that writes `$name` where a value named `name` is
+// in scope is the other (DollarWarnings, dollar_interpolation.go): the
+// lexer records each `$name` as it reads a string's text
+// (token.DollarRef), the parser keeps them on the literal (ast.DollarRef),
+// the builder, which holds the scope at each literal, records the ones
+// that name a value in FileAnalysis.DollarRefs, and DollarWarnings reports
+// each such literal, with the Fix that writes `${name}`. A binding or parameter whose only use is such a `$name` is
+// the unused-binding error, which then says the string is text. vmhost
+// writes a program's warnings where WithWarnings says
+// (vmhost.Program.Warnings), for `nomi run`, `check`, `test` and the REPL,
+// and the language server publishes them as warnings.
+//
+// # Walks over a type
+//
+// What a [Type] is built from is read in one place (type_walk.go).
+// typeChildren answers the types one level inside a type: an element, a
+// key and value, a tuple's elements, an anonymous struct's fields, a
+// function type's parameters and result, type arguments, a conjunction's
+// members, a Partial's target, a solved inference variable's solution.
+// withTypeChildren builds the same type from other parts. walkType visits
+// every type inside a type, typeHolds asks whether one of them answers a
+// question, and mapType rebuilds a type with a function applied to its
+// parts. A function that looks for something inside a type or replaces
+// part of one is a visit or a mapping over these, and names only the kinds
+// it treats specially: a kind it must stay out of is a visit that answers
+// false for it, with the reason beside it. A new kind of Type gets a case
+// in typeChildrenIn and withTypeChildren, which
+// TestTypeChildrenNamesEveryKind requires, and every walk covers it.
+//
+// A declared type's own structure is not among the parts: a struct's
+// fields, an enum's variants, an interface's functions, a distinct type's
+// Inner and MoreParents. A recursive declaration reaches itself through
+// them, so a walk that needs one reads it by name (containsTypeVar, and
+// the two cycle checks, distinctCycle over a distinct type's Inner and
+// valueCycle over what a value must hold, which run the one walk
+// typeCycle).
+//
+// Two types are walked in step through pairedTypeChildren, which answers
+// the parts of each, position by position, when the two have the same
+// shape (sameTypeShape: the same kind, the same declaration, as many
+// parts, an anonymous struct's fields by name) and nothing when they do
+// not. A function that pairs two types structurally is a recursion over
+// those pairs and names only the kinds it treats specially, a function
+// type's parameters above all, which a value enters the other way:
+// matchTypeParams, embedsDowncastIn, refinementJoinShape, differsByEmbeds,
+// typesMayOverlap. sameTypeShape has a case for every kind
+// (TestTypeChildrenNamesEveryKind).
+//
+// Unification, equality and conversion (unifyIn, typesEqualIn,
+// conversionCost, convParts) are written out per kind and do not go
+// through these: what they do at a position depends on the kind around it
+// and on the mode they run in. So are variance and exactParams,
+// substitution, which rebuilds a declared type's fields, and the functions
+// that spell a type.
+//
+// # Type expressions' types
+//
+// Every type a program writes (an `ast.TypeExpr`: a parameter's or a
+// binding's annotation, a field's type, a type argument at a call, an impl
+// header, a `where` bound, an alias's target, a refinement's parent, the
+// type of an `as`) is resolved through resolveTypeExpr, which records the
+// type for the node, and for each node nested in it, in
+// FileAnalysis.TypeExprTypes: one map write per node resolved. The type
+// is the one the position gives it, so inside a generic declaration it
+// names the declaration's own parameters (`List<T>`), and an alias's use
+// records its target. A resolution that fails records the node with no
+// type; one that succeeds later replaces it, and a failure never replaces
+// a type. The IR builder reads a generic instance's type arguments here
+// where an annotation spells the instance (internal/irbuild package doc,
+// "Instantiation and dispatch").
+//
+// A name that names no type is reported once, where it is written, and
+// what it types has no type, which nothing reports again: a field keeps
+// its place in its struct or record variant with a nil type, as a
+// parameter keeps its slot, and a distinct type keeps its inner type's
+// place (DistinctType.InnerOfNoType); a binding, a `once` or an `as`
+// whose annotation names nothing has no type, rather than its value's; a
+// call whose type argument names nothing has no type. A declared type with
+// a part of no type, or a part whose type holds such a type, is poison
+// where it is used (hasPartOfNoType, part_of_no_type.go): the compiler's
+// impls for it are not checked; a demand of it, or a derive's demand of
+// such a part, draws no missing impl, in the check and in the reduction
+// over stored facts alike (demandOfNoType, DemandFact.NoType), the type
+// the demand is of found by the recording's TypeOrigin and the bucket's
+// type name; a call's interface bound on it draws no error; and a
+// position whose type is an interface admits it.
+//
+// The table is part of FileBodies and is written only while the file is
+// checked, as ExprTypes is. Type expressions in declarations are resolved
+// before the bodies are walked or while BuildTypes types the declarations
+// (typingDecls); that share is kept (keptDecls.typeExprs) and starts the
+// table again whenever the bodies are rebuilt, since a recheck grafts the
+// new bodies into the old declaration nodes. A body's are recorded again
+// when the body is checked again. A file built from its interface and never
+// checked (another file of a check against interfaces, which irbuild
+// declares to lower one file alone or a REPL input) holds that share
+// alone, so every type expression the lowering of a declaration reads is
+// resolved there, an impl block's receiver included (buildImplBlockTypes).
+// The stdlib's state writes the table with
+// the rest of each file's analysis. [VerifyElaboration] holds every type
+// expression of a checked file to a record, apart from the heads of
+// literals and patterns, which name a variant or the type the literal's
+// ExprTypes records, a decorator's arguments, which a derive lowers to the
+// impl block it writes, and an impl item's ImplIface, which is its block's
+// Interface node.
+//
+// # Patterns' types
+//
+// checkPattern, which every pattern goes through in every position (a
+// `case` arm, a binding, a parameter, a lambda parameter, `if P = e`, `is`,
+// a subtests row, and each pattern nested in one), records in
+// FileAnalysis.PatternTypes the type of the value the pattern matches. A
+// destructuring statement (`(a, _) = v`, `{x:, y: b} = v`, `JobId(n) =
+// job`) is a PatternBinding of that pattern, held to the same rules and
+// given the same messages as `case v { (a, _) -> ... }`. A
+// pattern whose head names a type (`Point{x, y}`, `JobId(n)`, `self(n)`)
+// needs no record of the declaration beside it: the checker
+// requires the head to name the value's own type, so the type is the
+// declaration. A head that names a variant (`Some`, `Shape.Circle`,
+// `.Rect`, an aliased `I[x, ..]`) records the variant's declared name in
+// FileAnalysis.PatternVariants, keyed by the head, the type expression
+// TypeExprTypes leaves out; keyed so, a copy of the pattern that keeps
+// its head keeps the record. A parameter's pattern is typed with the
+// declarations (paramPatternType), so that share is kept
+// (keptDecls.patternTypes) and survives a rebuild of the bodies, as
+// type expressions' records do.
+//
+// Whether a pattern can fail is decided once. patternAlwaysMatches asks
+// the coverage matrix a `case` is checked with (uncoveredValue, Maranget's
+// usefulness check) about the one pattern, and checkPattern records the
+// answer for every pattern it checks against a known type in
+// FileAnalysis.IrrefutablePatterns: `(a, _)`, `Point{x:, y:}`, `Unit`, a
+// marker's name, `Port(n)` over a Port and `.L(n) or .R(n)` over a
+// two-variant enum always match; `80` over a Port does not, since a
+// literal over a refinement is the test it is over the base. The rules read
+// that record: a binding with no `else` must always match, and a binding
+// with one, an `if` pattern and an `is` pattern must be able to fail. A
+// parameter's pattern is held to checkParamPatternRefutable, the
+// parameter rule, which is stricter: a list pattern is refused there
+// whatever it matches. What a binding's `else` may fall back to, the
+// payload of the one variant its pattern names when the payload's own
+// pattern always matches (bindingFallbackPayload), is recorded in
+// FileAnalysis.BindingFallbacks for every binding with an `else`, nil
+// when every path must leave.
+//
+// [VerifyElaboration] holds every pattern node to a PatternTypes record
+// and an IrrefutablePatterns record, every variant-naming head to a
+// PatternVariants record, and every binding with an `else` to a
+// BindingFallbacks record, apart from the `_` arm of a `case` with no
+// subject, which matches no value; a literal pattern is a value of its own
+// type and is not held. Nothing is recorded about how a pattern is
+// lowered.
+//
 // # The stdlib's state
 //
 // Building the stdlib's base modules from their interfaces (std/shared.go)
@@ -656,10 +1422,15 @@
 // ([EncodeStdState], [DecodeStdState], state_codec.go) instead of running
 // the sweeps and forming the [StdBase] again.
 //
-// What is written is stdState: each module's [FileAnalysis], the nodes its
-// build checked and the interface nodes it was given, the base, the
-// errors, stdBootWhys' entries for the modules' functions (installing the
-// facts stores them) and bodyGenerations. Everything they reach is written,
+// What is written is stdState: the nodes each module's build checked and
+// the interface nodes it was given, then each module's [FileAnalysis], the
+// base, the errors, stdBootWhys' entries for the modules' functions (installing the
+// facts stores them) and bodyGenerations. The trees come first because a
+// symbol's node may be an element a tree holds in place (an interface's
+// function, its parameters' symbols), which the node codec reads back as
+// the element's address only after the tree (internal/ast/astcodec
+// package doc); TestStdState_ReadsBackAsTheBuild holds every function a
+// tree declares to the identity the build gives it. Everything they reach is written,
 // every field of every type, exported or not: the builders a file keeps for
 // rebuilding its bodies, the program, the scopes, symbols and types, the
 // type registries and the node-keyed maps. The encoder and decoder of each
@@ -691,8 +1462,9 @@
 // internal/ast/astcodec in the same stream, sharing its pointer table, so a
 // map keyed by a FuncDef keys the decoded node the decoded nodes hold.
 // Strings are written once each, in a table, and a path under the
-// directory the stdlib was found in is written relative to it, so a state
-// reads back wherever a process finds the stdlib.
+// directory the stdlib's files are named under is written relative to it,
+// so a state reads back wherever a process names them ([StdFilesDir]: the
+// directory it finds the stdlib in, else the relative `std`).
 //
 // A build installs the canonical std types for the process
 // (installCanonicalStdTypes), and the state points at whichever Bool the
@@ -716,4 +1488,293 @@
 // field by field and pointer by pointer ([CheckStdStateRoundTrip],
 // TestStdState_ReadsBackAsTheBuild), and a process's stdlib read from a
 // state to the one analyzed from source (TestShared_ModulesAreLoadsModules).
+//
+// # Refinements and validated types
+//
+// A refinement (spec §4 *Refinements*; refinement.go) is a `refine`
+// declaration, `refine Port Int when fn p -> p >= 1 and p <= 65535`, a
+// DistinctType with Refinement set (refinementOf answers it). Its rule, when it writes one, is DistinctType.Rule,
+// as written. A struct with a `when` rule is a validated struct
+// (StructType.Rule). A `type` with a rule is a validated type, and a
+// `type` whose inner type is a refinement is built the same checked way;
+// checkedDistinctOf answers both. Neither converts to anything; each
+// enters only through a literal, `try_from` or `unchecked`
+// (checkedCtorArg), and its literal's checks are its inner type's then
+// its own rule (RefinementChecks). A refinement needs a rule anywhere in its
+// chain, and one of a single parent needs its own
+// (checkRefinementHasARule): otherwise it is its parent under another name,
+// which is a typealias.
+//
+// `A and B` of refinements is an intersection (NewRefinementIntersection): a
+// DistinctType with Refinement and Intersection set, whose parents are its
+// members, held sorted in TypeArgs so substitution and identity treat
+// them as type arguments. A refinement with no rule of its own, an
+// intersection among them, has exactly its parents' values, so a value
+// converts into it when it converts to every parent (intoRulelessRefinement,
+// beside the widening up in unify.go and refinesInto); this is the one
+// conversion down. checkIntersections reports an interface beside
+// refinements that their base does not implement.
+//
+// A generic typealias is an AliasTemplate in the registry: a use
+// instantiates its target (instantiateAlias), and checkAliasBounds
+// reports a use whose argument breaks the alias's `where`.
+//
+// A validated type, and a `type` over a refinement, implements std's
+// `TryFrom` of its base, a generic one at its parameters: the front end
+// writes its `try_from` as that impl's (tryFromImpl in
+// refinement_synthesis.go), and a hand-written impl of that one source
+// type is an error (reportSuppliedTryFrom). A literal of such a type is
+// checked through a `T.try_from(v)` call typed in the literal's file
+// (refinementCheckCall), which reaches the impl.
+//
+// Whether a `type` with no rule of its own is over a refinement is a fact
+// about names, which the front end writes its functions before any
+// resolve: it writes the impl and the block with `unchecked` for every
+// `type` whose inner type is written as a name that could be one
+// (couldNameRefinement), and withholds both (ast.ImplBlock.Withhold), so
+// until they are released they are empty inherent blocks no pass sees
+// anything in. The annotation pass releases them (releaseWithheldRefinement)
+// when the inner type resolves, through the file's own references and an
+// alias's in its declaring file, to a refinement or an intersection with one;
+// it stubs them then, so a dropped block never had a symbol, a completion
+// or a TryFrom impl. Each build decides again, and a block a build of the
+// same nodes kept loses its symbols when a later one drops it. A parent a
+// declaration names through a typealias is checked through the target's
+// `try_from`: the checker resolves the generated call's owner through the
+// alias, and the IR builder calls the function by the declaration the
+// checker resolved it to, which this file may have no name for
+// (typeQualCall).
+//
+// A refinement's value is a value of the types it refines, its
+// parents: DistinctType.Inner, the first, and MoreParents, the rest of
+// `refine PositiveInt NonNegativeInt and NonZeroInt when ...`. It converts up
+// to each parent, each of their ancestors and the base every parent
+// reaches, implicitly and inside containers, by the unifier's assign modes
+// (unify.go), which try each parent in turn. Two refinements of one parent
+// never convert to each other, and nothing converts down.
+//
+// Where values meet with no type written (an `if`'s or `case`'s branches,
+// a collection literal's elements, a lambda's results, a range's
+// endpoints), a refinement beside an ancestor of it, or beside another
+// refinement they share an ancestor with, joins as the nearest shared
+// ancestor, at the top and at each position a value converts at
+// (refinementJoin, nearestSharedAncestor; branchesJoin tries it first when
+// no type is expected), and a range with no type written ranges over the
+// base (checkRangeLit). A later arm or element is checked against the
+// earlier ones' type with its refinements erased (earlierArmsExpected,
+// checkLitElem), so a literal there is its base's, until the values have
+// joined: then the literals among them, in any position, are the nearest
+// std numeric refinement at or above what the other values join to whose
+// rules each literal satisfies, decided in the checker, since those rules
+// are known (narrowLiteralJoin, numeric_refinements.go). A numeric value has
+// a range (spec §4 *Value ranges*; ranges.go): an interval with a bit for
+// "off zero", from literals, its type's std refinements and literal-bound Int
+// rules, comparisons with constants, exact arithmetic (+, -, * and unary -
+// on Int, Decimal and Duration nanoseconds; `+` of non-negative Floats)
+// and a few std results (callRange), and the elements of a range
+// literal, `Iter.from`, a collection literal or an adapter chain over
+// them for the parameter of a callback a std Iter function passes them
+// to (element_ranges.go: noted with its source as the call is checked,
+// seeded when the callback is; a callback whose parameter is a refinement
+// that range proves takes the type the position passes, by one judgement
+// for a lambda's annotated parameter, a partial capture's slot and a
+// function passed by name, elemProves). As each expression is checked,
+// rangeTyped records its range and types it as the narrowest std numeric
+// refinement the range proves when the range rests on something other than
+// literals (typeForRange), so `1 + 2` stays an Int; checkNodeExpecting
+// converts any value whose range proves the refinement expected
+// (provenRefinement), a literal-bound Int refinement over Int such as Int64
+// included. Bindings are immutable, so a binding's range (bindRange)
+// holds wherever it is read, with no fixed point for loops or recursion;
+// nothing relates two bindings. An unannotated `once` takes the refinement
+// its value's range proves as its type (onceRangeType). The same three
+// carry a List's, Vector's, Set's, Map's or String's holding something,
+// which one function answers of an expression (holdsSomething: a
+// non-empty type, a literal that holds something, a string literal with
+// any text among them, a read of a binding that does, and a block's tail
+// or every finishing branch of an `if` or `case`, through valueBranches
+// and finishingBranches, which exprRange shares, and callRange asks of a
+// length's or size's argument): bindRange
+// keeps it for a binding with no type written as a nonEmpty fact in
+// checker.symRanges, provenRefinement converts a value that holds
+// something where its std non-empty refinement is expected (provenNonEmpty),
+// recording the read as that refinement in ExprTypes, which is all the IR
+// builder reads, and onceRangeType gives such a `once` the refinement, so
+// it crosses to other files, interfaces and the stdlib's state as the
+// once's type. Every other
+// operation on a refinement is its base's. A type parameter bound
+// to a refinement widens the same way when a later argument is an
+// ancestor (widenToRefinementAncestor). A generic call, direct or piped,
+// solves its arguments through argSolving, which checks a literal
+// argument against what earlier arguments solved with refinements
+// erased, or against the std numeric refinement they solved when the literal
+// satisfies it (a numeric literal argument is checked after the arguments
+// that solve its parameter on their own, deferredNumericLiteral, so the
+// order is irrelevant), undoes a widening an earlier argument no longer fits as a
+// mismatch at the later one (widenedPast: a function taking the
+// refinement, or taking an embedded type a later value of its enum
+// widened the parameter to, as widenToEnum does; the function would be
+// called with values it was not written for), checks a collection
+// literal whose elements are an ancestor or the enum of what earlier
+// arguments solved against the widened type, under the same rule
+// (widenedForLiteral: it checks the literal once with those parameters
+// open to learn its type, dropping what that check reports), and
+// solves a parameter a lambda argument's result names (Iter.reduce's
+// accumulator) to its base, since the lambda computes its next value.
+// Std's lengths, counts, sizes and indices are NonNegativeInts this way
+// without a `try_from` where they meet a literal. Inside a function type
+// the widening reaches the expected side too, where a function argument's
+// result meets a parameter an earlier value solved: `Iter.iterate(p,
+// next)` with p a PositiveInt and next an `(Int) -> Int` solves T to Int.
+//
+// A condition narrows a parameter or local binding in the code it guards
+// (spec §4 *Narrowing*; refinement_narrowing.go): condFacts reads
+// comparisons with a constant (an expression whose range is one value),
+// `Iter.is_empty` and comparisons with an empty literal, through `not`,
+// `and` and `or`, into a range or non-emptiness per binding, and
+// narrowRefinements meets the binding's range with it in checker.symRanges
+// and records the refinement the range proves in checker.narrowed, which
+// every read of the binding takes (checkIdent), so ExprTypes, hover and
+// the IR builder see it. The regions are the branches of an `if`, the
+// right operand of `and` and `or`, a `case` arm's body after its guard or,
+// in a case with no subject, after its condition and the earlier ones,
+// and the rest of a block after an `if` that leaves or an assertion
+// (factsAfter). The same map holds a case arm's `embeds` narrowing
+// (narrowing.go), which the IR builder lowers as a projection; a refinement
+// narrowing is a static fact, since the value is its base at run time. A
+// binding of a user's refinement keeps its type, though its range narrows.
+//
+// Every parent
+// reaches one base (checkRefinementParents), so RefinementBase follows
+// Inner; a parent that reaches the refinement itself is a declaration
+// cycle the type builder leaves out (distinctCycle). RefinementChecks
+// orders the rules a value satisfies, each once, a parent's ancestors
+// before it, the parents as written, the refinement last: the order a
+// literal's compile-time check reports the first that fails in, with the
+// path to it (RefinementStep.Via).
+//
+// A generic refinement, `refine NonEmptyList<T> List<T> when ...`, holds
+// its parents in terms of its own type parameters, and an instance's
+// parents and base are those at its type arguments (RefinementParents,
+// RefinementBase, both through DistinctInner), so a NonEmptyList<Int>
+// converts up to List<Int>. Its arguments convert as its parents hold them
+// (variance.go reads a refinement's every parent, std's among them), and a
+// conversion of one converts its base (conversions.go, refinementRunTime).
+// A collection literal where one is expected at open type arguments solves
+// them from its elements (distinctLiteralType). A `where` on the
+// declaration bounds the parameters as a struct's does. A struct
+// refinement takes no type parameters.
+//
+// The right operand of `/`, `%`, `<<<` and `>>>` may be a refinement in an
+// impl (operandRefinementInterfaces): std's `impl Divide<NonZeroInt, Int> for
+// Int` and `impl ShiftLeft<NonNegativeInt, Int> for Int`. The impl is
+// selected by the operand's base (refinementOperandFits), and the operand is
+// then held to the refinement by its type or its range (checkRefinementOperand,
+// operand_refinement.go), so a checked program never divides by zero or
+// shifts by a negative count; the VM's checks are a backstop.
+//
+// A refinement implements no interface of its own: it has its base's impls,
+// save those of an interface that makes a value of its type, whose
+// function names `self` in its result and has no default the interface
+// writes (interfaceMakesSelf; refinement_impls.go): `Parse`, `Summable`,
+// `Discrete` and the rest. The base's impl of one makes a value of the
+// base that no rule of the refinement checked, so every conformance site
+// asks refinementLacksImpl before it reads the base's impls
+// (typeImplementsInterface, typeSatisfiesInterfaceForImplMatch,
+// implCandidates, recordConformanceRecording), and the error is
+// RefinementImplMakesBaseCode's (refinementMakesBaseError). A reader,
+// FromJson, is the exception (refinementReaders; refinement_reads.go): it reads
+// a refinement at its base, and the IR builder checks the value against the
+// refinement's rules by the record RefinementReadAt answers for the call at the
+// instance's types, which names each `try_from` to call (RefinementCheckCalls)
+// and what a breach answers. A record read from texts asks Parse of a
+// refinement field's base (fieldDemand) and checks the field the same way.
+// An instance whose type parameter reads a refinement (ReadsRefinement) is one
+// of its own in the builder, so the check is never shared with the
+// instance at the base; a generic type's impl is one per kind, so the
+// `where` of any impl but std::json's own reads no refinement
+// (blockReadsRefinement, implReceiverMatches). A generic call
+// whose arguments solve a type parameter to a refinement under a bound of
+// such an interface is called at the base (widenPastMadeSelf), so
+// `Iter.sum(ports)` is an Int. At run time a refinement is its base's
+// value (irbuild erases it). So every
+// record the checker makes of a value's run-time shape reads a distinct
+// refinement as its base: the Iter view a source becomes (iterViewOf), a
+// spread's head (checkSpreadHeads), and whether a value enters an
+// interface as itself (carriesOwnType, entersAsItself). The impls a call
+// solves a bound's open type arguments from are the base's too
+// (solveFromWhereImpls), so `Iter.mean` over NonNegativeInts solves its result
+// from Int's `Averageable<Float>`.
+//
+// A validated struct is a struct whose values satisfy the rule. It
+// converts to nothing; its rule only constrains construction.
+//
+// A value enters a refinement, a validated type or a validated struct in
+// four ways:
+//
+//   - a literal of the base where the refinement is expected (a typed
+//     literal with no `${...}` among them, `Duration"15m"`), or as the
+//     argument of its call form (`Port(8080)`), a struct literal whose
+//     fields are literals, or a collection literal whose elements are,
+//     through nested collection and tuple literals, where a refinement of
+//     a collection, or of a refinement of one, is expected or as the
+//     argument of the call form, or a range literal whose endpoints are
+//     literals where a refinement of Range is expected (checkRangeLit)
+//     (checkCollectionRefinementLit, literalInnerOf, refinementCtorArg).
+//     A literal headed by a collection's name (`Vector[x]`, `Set[x]`)
+//     builds a refinement of that collection as the unnamed one does
+//     (shapeHeadRefinement). A literal of NonEmptyList, NonEmptyVector,
+//     NonEmptySet or NonEmptyMap themselves needs no literal parts when
+//     it writes an element or spreads a value that holds something
+//     (literalHoldsSomething): its shape proves the rule, so it is not
+//     recorded and no rule runs on it. Otherwise the rule is
+//     evaluated when the program is compiled (vmhost's checkRefinements
+//     over irbuild's RefinementSites). A chain that reaches no base, its
+//     parent naming no type or a declaration cycle, is reported where it
+//     is declared, and a literal of it is checked as itself, since the
+//     chain's end is the refinement again (checkRefinementLiteral);
+//     A literal of a generic refinement is checked through its
+//     `try_from` at the literal's type arguments: the checker types the
+//     call `Name.try_from(v)` in the literal's file
+//     (refinementCheckCall, RefinementStep.Check), its nodes at the
+//     literal's line and below-zero columns no token has, and v,
+//     RefinementLiteralName, the literal's value. Its owner is recorded as
+//     the refinement's declaration (refinementDeclSymbol), and
+//     receiverOriginForReceiver takes that owner's origin from the record,
+//     so the file need bind no name to the refinement, and a type of its own
+//     by that name changes nothing; an error the call reports, a type
+//     argument that breaks a bound, is reported at the literal. Its declaration types
+//     the same call with each parameter a value of its bounds' interface,
+//     which meets them whatever implements them, and again at the first
+//     witness type its bounds admit (Int, String, Float, Bool, Unit)
+//     (recordRefinementRuleCheck, FileAnalysis.RefinementRuleChecks), so
+//     vmhost refuses a rule with effects whether or not a literal of it
+//     is checked;
+//   - `T.try_from(x)`, an `Option<T>`, generated for every refinement and checked
+//     `type` (synthesizeRefinements; a checked `type`'s is its TryFrom
+//     impl's, whose parameter keeps the interface's name `value` and binds
+//     the argument under a fresh one when the rule reads a `value`), which checks each parent's `try_from` in
+//     the order written and then its own rule on the first parent's value, each
+//     call of a rule an ast.RefinementRule, a Bool that is False when the
+//     rule traps. A generic refinement's `try_from` and `unchecked` declare
+//     its type parameters and bounds as their own (refinementHead), so a
+//     call instantiates them as std's functions on a generic type are;
+//   - `T.unchecked(x)`, which checks nothing, allowed only in the file
+//     that declares T;
+//   - an impl or function that returns T, whose body built it one of the
+//     ways above.
+//
+// For an opaque T the generated `try_from` and `unchecked` are
+// construction, refused outside T's file and its partner test as T's call
+// form is: one rule, refuseOpaqueConstruction, answers every construction
+// form of an opaque type. A function value of either is refused where the
+// checker resolves `T.try_from`, and a call once its impl is chosen
+// (refuseProvidedConversionCalls), so a `T.try_from` chosen among T's
+// `TryFrom` impls is refused too. The provided `TryFrom` impl counts toward
+// no bound outside T's file either (opaque_bounds.go): the checker asks
+// implementsOnlyByConstruction wherever it decides that T implements an
+// interface at a site, so a generic call bounded by `TryFrom`, an impl's
+// `where`, a conversion to a `TryFrom` value and `TryFrom.try_from(v)`
+// are each the missing impl, coded as opaque construction. A `try_from`
+// T's file writes in an impl of its own is its public function.
 package analysis

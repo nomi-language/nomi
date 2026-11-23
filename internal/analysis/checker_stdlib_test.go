@@ -309,12 +309,17 @@ func checkSourceWithStdlib(src string) (*analysis.FileAnalysis, []analysis.TypeE
 // checkSourceNodesWithStdlib is checkSourceWithStdlib, with the nodes it
 // checked.
 func checkSourceNodesWithStdlib(src string) (*analysis.FileAnalysis, []ast.Node, []analysis.TypeError) {
-	src = withStdlibTestImports(src)
+	return checkSourceAsWrittenWithStdlib(withStdlibTestImports(src))
+}
+
+// checkSourceAsWrittenWithStdlib is checkSourceNodesWithStdlib with no
+// imports added, so each line is where the source writes it.
+func checkSourceAsWrittenWithStdlib(src string) (*analysis.FileAnalysis, []ast.Node, []analysis.TypeError) {
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	// Lower type-body items and `for` blocks into
-	// top-level impl blocks so the BuildTypes / CheckTypes / CheckDeriveBounds
-	// passes below see the impls. BuildFileWithStdlib lowers on its own internal
+	// top-level impl blocks so the BuildTypes and CheckTypes passes below
+	// see the impls. BuildFileWithStdlib lowers on its own internal
 	// copy; the passes receive this same slice, so it must be lowered too.
 	nodes, _ = analysis.LowerDerives(nodes)
 	lib := loadStd()
@@ -327,12 +332,6 @@ func checkSourceNodesWithStdlib(src string) (*analysis.FileAnalysis, []ast.Node,
 	// would miss "Int impl Display" etc. and surface spurious
 	// interface-bound errors on routine io.inspect calls.
 	analysis.AttachStdlibProjectImpls(fa, lib.Files)
-	// Run CheckDeriveBounds now that the index is attached; the single-
-	// file build does not run it. It lands the @derive
-	// payload conformance recordings (e.g. (Float, Comparable) from
-	// `@derive Comparable enum Shape { Circle Float }`) on
-	// fa.ImplManifest so downstream consumers see them.
-	_ = analysis.CheckDeriveBounds(fa, nodes, fa.Program().ImplIndex, nil)
 	// Collect builder-phase errors first, then the per-pass returns.
 	// Omitting fa.TypeErrors here previously made this helper blind to
 	// redeclaration and other builder-phase diagnostics.
@@ -355,7 +354,7 @@ func withStdlibTestImports(src string) string {
 	addModule("int")
 	addModule("iter")
 	addModule("maps")
-	addModule("maybe")
+	addModule("option")
 	addModule("ranges")
 	addModule("results")
 	addModule("sets")
@@ -431,16 +430,7 @@ func withoutUnusedBindingErrors(errs []analysis.TypeError) []analysis.TypeError 
 
 func expectStdlibError(t *testing.T, errs []analysis.TypeError, substr string) {
 	t.Helper()
-	for _, e := range errs {
-		if strings.Contains(diagText(e), substr) {
-			return
-		}
-	}
-	msgs := make([]string, len(errs))
-	for i, e := range errs {
-		msgs[i] = e.Error()
-	}
-	t.Fatalf("expected error containing %q, got %d errors:\n  %s", substr, len(errs), strings.Join(msgs, "\n  "))
+	expectErrorContaining(t, errs, substr)
 }
 
 func TestCheckIterLoopInference(t *testing.T) {
@@ -569,10 +559,10 @@ end
 }
 
 // Nested enum patterns with tuple destructure should type-check cleanly:
-// `Some((n, s))` must bind `n: Int` and `s: String` against `Maybe<(Int, String)>`.
+// `Some((n, s))` must bind `n: Int` and `s: String` against `Option<(Int, String)>`.
 func TestCheckerAcceptsNestedEnumPatternTupleDestructure(t *testing.T) {
 	_, errs := checkSourceWithStdlib(`
-fn f(x: Maybe<(Int, String)>) -> String
+fn f(x: Option<(Int, String)>) -> String
     case x
         Some((n, s)) -> s
         None -> ""
@@ -582,10 +572,10 @@ end
 	expectNoStdlibErrors(t, errs)
 }
 
-// Variant-inside-variant patterns: `Some(Ok(n))` against `Maybe<Result<Int, String>>`.
+// Variant-inside-variant patterns: `Some(Ok(n))` against `Option<Result<Int, String>>`.
 func TestCheckerAcceptsNestedEnumPatternVariantInsideVariant(t *testing.T) {
 	_, errs := checkSourceWithStdlib(`
-fn f(x: Maybe<Result<Int, String>>) -> Int
+fn f(x: Option<Result<Int, String>>) -> Int
     case x
         Some(Ok(n)) -> n
         Some(Err(_)) -> -1
@@ -600,7 +590,7 @@ end
 // inner Int payload — must type-check without error.
 func TestCheckerAcceptsNestedEnumPatternLiteral(t *testing.T) {
 	_, errs := checkSourceWithStdlib(`
-fn f(x: Maybe<Int>) -> String
+fn f(x: Option<Int>) -> String
     case x
         Some(42) -> "match"
         Some(_) -> "other"
@@ -835,8 +825,8 @@ end
 
 func TestCheckerResolvesSelectiveImportAlias(t *testing.T) {
 	_, errs := checkSourceWithStdlib(`
-import std::maybe.{Maybe as Opt}
-import std::maybe.Maybe.{Some as Just, None as Nothing}
+import std::option.{Option as Opt}
+import std::option.Option.{Some as Just, None as Nothing}
 
 fn f() -> Opt<Int>
     Just(42)
@@ -854,9 +844,9 @@ func TestCheckerMixedPartialAliases(t *testing.T) {
 	// Aliased variant imports stay reachable at construction sites and
 	// pattern sites (`Just(1)` constructs Some; `Just(n)` matches Some).
 	_, errs := checkSourceWithStdlib(`
-import std::maybe.Maybe.{Some as Just}
+import std::option.Option.{Some as Just}
 
-fn f() -> Maybe<Int>
+fn f() -> Option<Int>
     case Just(1)
         Just(n) -> Some(n)
         None -> None
@@ -909,7 +899,7 @@ end
 // squiggles in the editor.
 func TestStdlibFilesTypeCheck(t *testing.T) {
 	lib := loadStd()
-	modules := []string{"maybe", "result", "iterator", "iter", "list", "vector", "string", "map", "range", "io", "struct"}
+	modules := []string{"option", "result", "iterator", "iter", "list", "vector", "string", "map", "range", "io", "struct"}
 	for _, name := range modules {
 		content, ok := std.ReadFile(name)
 		if !ok {
@@ -1044,8 +1034,8 @@ end
 
 // TestListGroupByTypeInfers — lists.group_by previously failed to type-check
 // because the `None -> []` branch in a case expression had an unbound element
-// type. Rewriting with `Maybe.with_default(..., [])` gives the checker the
-// expected type context (T from Maybe<T>) to resolve the empty literal.
+// type. Rewriting with `Option.with_default(..., [])` gives the checker the
+// expected type context (T from Option<T>) to resolve the empty literal.
 func TestListGroupByTypeInfers(t *testing.T) {
 	_, errs := checkSourceWithStdlib(`
 fn f() -> Map<Int, List<Int>>
@@ -1235,13 +1225,13 @@ end
 }
 
 func TestCheckerNestedEnumDistinctTypeParams(t *testing.T) {
-	// Maybe<T> and Result<T, E> both name their first type param "T".
+	// Option<T> and Result<T, E> both name their first type param "T".
 	// Nesting one in the other must not conflate them.
 	_, errs := checkSourceWithStdlib(`
 
 
 
-fn f() -> Maybe<Result<Int, String>>
+fn f() -> Option<Result<Int, String>>
     Some(Err("boom"))
 end
 `)

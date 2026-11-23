@@ -4,7 +4,7 @@ description: "Declare an interface, implement it for your types, and call its fu
 ---
 
 Nomi has no `value.method()` calls. A function about a type is called through
-the type's name, as in `User.rename(user)` or
+the type's name, as in `User.full_name(user)` or
 [`List.concat(xs, ys)`](/reference/lists/#listconcat). A function that
 belongs to no type is called through its file's name, as in
 [`io.print(value)`](/reference/io/#ioprint).
@@ -13,10 +13,6 @@ The [Structs, Enums, Distinct Types](/structs-enums-distinct/#type-owned-functio
 chapter showed `impl Type` blocks, which add functions to a type. This
 chapter covers interfaces. An `interface` lists functions that a type must
 provide. A type provides them in an `impl Interface for Type` block.
-
-You call these functions through the type's name, as in `User.to_json(user)`,
-or through the interface's name, as in
-[`Display.to_string(value)`](/reference/display/#displayto_string).
 
 ## Defining and implementing an interface
 
@@ -171,11 +167,11 @@ then `Speech.speak(pet)`. Without the `: Speech`, the branches must have one
 type.
 
 Collections convert the same way: a `List<Dog>` passes where a
-`List<Speech>` is expected, and a `Maybe<Dog>` where a `Maybe<Speech>` is,
+`List<Speech>` is expected, and an `Option<Dog>` where an `Option<Speech>` is,
 with nothing copied, since each `Dog` already is a `Speech`. So does a
 `Result`, a `Map`, a function's result and a struct or enum of your own
 whose fields only hold the type. A value whose elements must be wrapped
-first, such as a `List<Maybe<Dog>>` as a `List<Display>`, is built again
+first, such as a `List<Option<Dog>>` as a `List<Display>`, is built again
 with each one wrapped. A function's parameter converts the other way: a
 function that takes any `Speech` passes where one that takes a `Dog` is
 expected, since every `Dog` it is given is a `Speech`
@@ -376,6 +372,12 @@ That's why `dbg` has worked on everything in the tour so far.
 To show a type differently, write `impl Debug for Type`. Your impl is
 used in place of the automatic one.
 
+A password, an API key or a token belongs in a
+[`Secret`](/reference/secret/), not a `String`. Its `Debug` prints
+`Secret(<hidden>)`, so `dbg`, a log line and a failed test's report never
+show the text, and it has no `Display`. `Secret.expose` returns the text
+for the one call that needs it.
+
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
@@ -405,7 +407,7 @@ import std::io
 
 struct User
     name: String
-    age: Int
+    age:  Int
 end
 
 impl Display for User
@@ -471,14 +473,14 @@ A function in an interface can have its own `where` clause, written before
 its body if it has one. If it needs its own type parameter, declare it in
 `<...>` after the function's name:
 
-```nomi ignore
+```nomi
 interface Ranked<T>
     fn item(value: self) -> T
 
     fn prefer<K>(_value: self, lhs: K, rhs: K) -> Bool where K: Comparable
         case Comparable.compare(lhs, rhs)
             .Less -> False
-            _ -> True
+            _     -> True
         end
     end
 end
@@ -503,35 +505,22 @@ scores, and adding a number of days to a day:
 
 ```nomi-run
 type Score Int
-
-fn score_number(score: Score) -> Int
-    Score(n) = score
-    n
-end
-
 type Day Int
-
-fn day_number(day: Day) -> Int
-    Day(n) = day
-    n
-end
-
 type Days Int
-
-fn days_number(days: Days) -> Int
-    Days(n) = days
-    n
-end
 
 impl Add<Score, Score> for Score
     fn add(lhs: Score, rhs: Score) -> Score
-        Score(score_number(lhs) + score_number(rhs))
+        Score(a) = lhs
+        Score(b) = rhs
+        Score(a + b)
     end
 end
 
 impl Add<Days, Day> for Day
     fn add(lhs: Day, rhs: Days) -> Day
-        Day(day_number(lhs) + days_number(rhs))
+        Day(day) = lhs
+        Days(count) = rhs
+        Day(day + count)
     end
 end
 
@@ -540,18 +529,15 @@ fn plus<L, R, Out>(lhs: L, rhs: R) -> Out where L: Add<R, Out>
 end
 
 fn main()
-    score = Score(2) + Score(3)
-    day = Day(10) + Days(4)
-
-    dbg score_number(score)
-    dbg day_number(day)
+    dbg Score(2) + Score(3)
+    dbg Day(10) + Days(4)
     dbg plus(Day(10), Days(4))
 end
 ```
 <!-- expect
-dbg line 42: score_number(score) = 5
-dbg line 43: day_number(day) = 14
-dbg line 44: plus(Day(10), Days(4)) = Day(14)
+dbg line 26: Score(2) + Score(3) = Score(5)
+dbg line 27: Day(10) + Days(4) = Day(14)
+dbg line 28: plus(Day(10), Days(4)) = Day(14)
 -->
 
 A generic function can use an operator through its interface, as `plus` does.
@@ -584,7 +570,9 @@ writes works field by field, or variant by variant. You can derive:
 
 - `Display` and `Debug`, to turn values into text.
 - `Equatable` and `Hashable`, for `==` and for use as `Map` keys and `Set`
-  elements.
+  elements. Your types already have both
+  ([Structural equality](#structural-equality)), so these derives are rarely
+  needed.
 - `Comparable`, for `<`, `>` and `Iter.sort`.
 - `ToJson` and `FromJson`, to convert to and from JSON.
 - `Variants`, to list every variant of an enum whose variants carry no data.
@@ -656,7 +644,8 @@ dbg line 11: Version.max(Version{major: 1, minor: 9}, Version{major: 1, minor: 1
 -->
 
 Every `Comparable` type also has `min`, `max` and `clamp`, as `Version.max`
-shows. `Int.clamp(n, 0, 100)` holds a number to a range, both ends included.
+shows. `Int.clamp(n, 0..=100)` holds a number to a range that holds its end;
+a backwards range such as `100..=0` is an error when the program is compiled.
 
 On an enum, `derive Comparable` ranks the variants in the order they are
 declared, and compares payloads only between two values of the same variant.
@@ -670,7 +659,7 @@ with [`Iter.sort_by`](/reference/iter/#itersort_by) and the field to sort on:
 ```nomi-run
 struct User
     name: String
-    age: Int
+    age:  Int
 end
 
 fn main()
@@ -685,7 +674,8 @@ dbg line 10: sorted = [User{name: "Ann", age: 41}, User{name: "Cara", age: 35}]
 -->
 
 A tuple key sorts by several fields, and
-[`Reverse.of`](/reference/reverse/) around a key puts the largest first:
+[`Reverse.of`](/reference/reverse/), from `std::reverse`, around a key puts
+the largest first:
 `Iter.sort_by(users, fn u -> (Reverse.of(u.age), u.name))`.
 [`Iter.sort_with`](/reference/iter/#itersort_with) takes a function that
 compares two values. So when the compiler says a type has no `Comparable`
@@ -726,8 +716,8 @@ dbg line 11: Coin.variants() = [Penny, Nickel, Dime, Quarter]
   too.
 - On a generic type, `derive Equatable for Box<T>` implies `T: Equatable`,
   checked where `Box` is used.
-- A distinct type's derive goes through the value it wraps:
-  `Hashable.hash(Id(5)) == Hashable.hash(5)`.
+- A distinct type's derive goes through the value it wraps: with `derive
+  Equatable for Id`, `Id(5) == Id(5)` compares the two 5s.
 - A derive beside a hand-written impl of the same interface is an error.
   Drop one.
 - `with` options are per declaration. There is no per-field rename or
@@ -744,7 +734,7 @@ Spec: [Derive](/spec/interfaces-implementations-and-derive/#derive),
 
 A type can implement an interface only once in a whole program. Two
 `impl Display for User` blocks anywhere in the program are a compile
-error, reported before anything runs.
+error, even empty ones, reported before anything runs.
 
 A generic interface is the one exception: a type may implement it once at
 each set of type arguments. `String` implements `Contains<String>`,

@@ -51,8 +51,8 @@ import
     int.Int
     iter.Iter
     lists.List
-    maybe.Maybe.{self, None, Some}
     net.{self, Connection, DialOptions}
+    option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
     tls.{self, ClientConfig}
@@ -104,12 +104,12 @@ impl Display for Error
     fn to_string(error: Error) -> String
         case error
             .Handshake{status:, reason:} -> "websocket handshake refused (${status}): ${reason}"
-            .Protocol{code:, reason:} -> "websocket closed with ${code}: ${reason}"
-            .Closed{code:, reason:} -> "websocket closed with ${code}: ${reason}"
-            .Timeout -> "websocket idle timeout"
-            .Invalid{reason:} -> "websocket: ${reason}"
-            .Network{error:} -> "websocket: ${error}"
-            .InvalidUrl{url:, reason:} -> "websocket url ${url}: ${reason}"
+            .Protocol{code:, reason:}    -> "websocket closed with ${code}: ${reason}"
+            .Closed{code:, reason:}      -> "websocket closed with ${code}: ${reason}"
+            .Timeout                     -> "websocket idle timeout"
+            .Invalid{reason:}            -> "websocket: ${reason}"
+            .Network{error:}             -> "websocket: ${error}"
+            .InvalidUrl{url:, reason:}   -> "websocket url ${url}: ${reason}"
         end
     end
 end
@@ -126,9 +126,9 @@ pub struct AcceptOptions
     /// The largest message, in bytes, once its fragments are joined.
     max_message_size: Int = 1_048_576
     /// Sends a ping this often, so a peer that has gone is noticed.
-    ping_interval: Maybe<Duration> = None
+    ping_interval: Option<Duration> = None
     /// Ends a receive that sees no frame, a pong included, for this long.
-    idle_timeout: Maybe<Duration> = None
+    idle_timeout: Option<Duration> = None
 end
 
 /// How `connect` opens a connection.
@@ -136,26 +136,26 @@ pub struct ConnectOptions
     /// Headers sent with the handshake, such as `Authorization`.
     headers: Headers = Headers[]
     /// The subprotocols offered, most preferred first.
-    protocols: List<String> = []
+    protocols:        List<String> = []
     max_message_size: Int = 1_048_576
-    ping_interval: Maybe<Duration> = None
-    idle_timeout: Maybe<Duration> = None
+    ping_interval:    Option<Duration> = None
+    idle_timeout:     Option<Duration> = None
     /// TLS for `wss://`; its server name is the URL's host unless set.
-    tls: ClientConfig = ClientConfig{}
+    tls:  ClientConfig = ClientConfig{}
     dial: DialOptions = DialOptions{}
 end
 
 /// An open WebSocket connection, either end.
 pub opaque struct WebSocket
-    handle: http_host.Handle
-    protocol: Maybe<String>
+    handle:   http_host.Handle
+    protocol: Option<String>
 end
 
 impl WebSocket
     /// The next message, or `Ok(None)` once the peer has closed with 1000
     /// or 1001 or no code, and on every call after that. It waits until
     /// a message comes, and stops when the task is cancelled.
-    pub fn receive(ws: WebSocket) -> Result<Maybe<Message>, Error>
+    pub fn receive(ws: WebSocket) -> Result<Option<Message>, Error>
         got = http_host.ws_receive(ws.handle) |> Result.map_err(error_of)?
 
         case got
@@ -165,7 +165,7 @@ impl WebSocket
             Some(data) ->
                 payload = Bytes.slice(data, 1, Bytes.length(data))
 
-                if Bytes.get(data, 0) |> Maybe.map(Byte.to_int) == Some(1) then
+                if Bytes.get(data, 0) |> Option.map(Byte.to_int) == Some(1) then
                     text =
                         Bytes.to_string(payload)
                         |> Result.map_err(fn reason -> Error.Invalid{reason:})?
@@ -183,13 +183,14 @@ impl WebSocket
     //! import std::http::testing
     //! import std::websocket.{self, Message, WebSocket}
     //!
-    //! echo = fn request: Request ->
-    //!     websocket.accept(request, fn ws ->
-    //!         _ = WebSocket.each(ws, fn message ->
-    //!             _ = WebSocket.send(ws, message)
+    //! echo =
+    //!     fn request: Request ->
+    //!         websocket.accept(request, fn ws ->
+    //!             _ = WebSocket.each(ws, fn message ->
+    //!                 _ = WebSocket.send(ws, message)
+    //!             end)
     //!         end)
-    //!     end)
-    //! end
+    //!     end
     //!
     //! got = testing.open_websocket(echo, "/echo", fn ws ->
     //!     _ = WebSocket.send_text(ws, "hello")
@@ -218,10 +219,11 @@ impl WebSocket
     /// Sends `message` as one frame. Sends from several tasks go one at a
     /// time.
     pub fn send(ws: WebSocket, message: Message) -> Result<Unit, Error>
-        sent = case message
-            .Text(text) -> http_host.ws_send(ws.handle, True, String.to_bytes(text))
-            .Binary(data) -> http_host.ws_send(ws.handle, False, data)
-        end
+        sent =
+            case message
+                .Text(text)   -> http_host.ws_send(ws.handle, True, String.to_bytes(text))
+                .Binary(data) -> http_host.ws_send(ws.handle, False, data)
+            end
 
         sent |> Result.map_err(error_of)
     end
@@ -244,11 +246,12 @@ impl WebSocket
     //! import std::http::testing
     //! import std::websocket.{self, Error, WebSocket}
     //!
-    //! leave = fn request: Request ->
-    //!     websocket.accept(request, fn ws ->
-    //!         _ = WebSocket.close(ws, 4000, "done here")
-    //!     end)
-    //! end
+    //! leave =
+    //!     fn request: Request ->
+    //!         websocket.accept(request, fn ws ->
+    //!             _ = WebSocket.close(ws, 4000, "done here")
+    //!         end)
+    //!     end
     //!
     //! got = testing.open_websocket(leave, "/", fn ws -> WebSocket.receive(ws))
     //! assert Ok(received) = got
@@ -259,7 +262,7 @@ impl WebSocket
     end
 
     /// The subprotocol the two ends agreed on, if any.
-    pub fn protocol(ws: WebSocket) -> Maybe<String>
+    pub fn protocol(ws: WebSocket) -> Option<String>
         ws.protocol
     end
 
@@ -272,9 +275,9 @@ impl WebSocket
     /// A WebSocket over `conn`, whose handshake was done some other way;
     /// `client` says which end this is, since a client masks its frames.
     pub fn over(
-        conn: Connection,
-        client: Bool,
-        protocol: Maybe<String> = None,
+        conn:             Connection,
+        client:           Bool,
+        protocol:         Option<String> = None,
         max_message_size: Int = 1_048_576,
     ) -> WebSocket
         handle = http_host.ws_open(Connection.handle_of(conn), client, max_message_size, 0, 0)
@@ -291,11 +294,12 @@ end
 //! import std::http::testing
 //! import std::websocket.{self, AcceptOptions, WebSocket}
 //!
-//! chat = fn request: Request ->
-//!     websocket.accept(request, AcceptOptions{protocols: ["chat.v2", "chat.v1"]}, fn ws ->
-//!         _ = WebSocket.send_text(ws, "welcome")
-//!     end)
-//! end
+//! chat =
+//!     fn request: Request ->
+//!         websocket.accept(request, AcceptOptions{protocols: ["chat.v2", "chat.v1"]}, fn ws ->
+//!             _ = WebSocket.send_text(ws, "welcome")
+//!         end)
+//!     end
 //!
 //! offered = Headers[("Sec-WebSocket-Protocol", "chat.v1, chat.v2")]
 //!
@@ -326,16 +330,17 @@ pub fn accept(
             refused
 
         Ok((key, protocol)) ->
-            chosen = case protocol
-                Some(p) -> [("Sec-WebSocket-Protocol", p)]
-                None -> []
-            end
+            chosen =
+                case protocol
+                    Some(p) -> [("Sec-WebSocket-Protocol", p)]
+                    None    -> []
+                end
 
             Headers(extra) = options.headers
 
             required = [
-                ("Upgrade", "websocket"),
-                ("Connection", "Upgrade"),
+                ("Upgrade",              "websocket"),
+                ("Connection",           "Upgrade"),
                 ("Sec-WebSocket-Accept", http_host.ws_accept_key(key)),
             ]
 
@@ -378,13 +383,14 @@ end
 //! import std::url.Url
 //! import std::websocket.{self, Error, Message, WebSocket}
 //!
-//! echo = fn request: Request ->
-//!     websocket.accept(request, fn ws ->
-//!         _ = WebSocket.each(ws, fn message ->
-//!             _ = WebSocket.send(ws, message)
+//! echo =
+//!     fn request: Request ->
+//!         websocket.accept(request, fn ws ->
+//!             _ = WebSocket.each(ws, fn message ->
+//!                 _ = WebSocket.send(ws, message)
+//!             end)
 //!         end)
-//!     end)
-//! end
+//!     end
 //!
 //! said = testing.with_server(echo, fn server ->
 //!     ws = websocket.connect(Url.parse("ws://${server.url.host}/echo")!)!
@@ -415,20 +421,22 @@ pub fn connect(url: Url, options: ConnectOptions = ConnectOptions{}) -> Result<W
 
     port =
         Url.port(url)
-        |> Maybe.with_default(if secure then "443" else "80")
+        |> Option.with_default(if secure then "443" else "80")
 
     address = net.join_host_port(host, port)
 
-    conn = if secure then
-        named = {
-            ..options.tls,
-            server_name: Some(Maybe.with_default(.., host)),
-        }
+    conn =
+        if secure then
+            named = {
+                ..options.tls,
+                server_name: Some(Option.with_default(.., host)),
+            }
 
-        tls.dial(address, named, options.dial) |> Result.map_err(fn error -> Error.Network{error:})?
-    else
-        net.dial(address, options.dial) |> Result.map_err(fn error -> Error.Network{error:})?
-    end
+            tls.dial(address, named, options.dial)
+            |> Result.map_err(fn error -> Error.Network{error:})?
+        else
+            net.dial(address, options.dial) |> Result.map_err(fn error -> Error.Network{error:})?
+        end
 
     Headers(pairs) = options.headers
     flat = Iter.reduce(pairs, [], fn acc: List<String>, (k, v) -> acc + [k, v])
@@ -446,17 +454,18 @@ pub fn connect(url: Url, options: ConnectOptions = ConnectOptions{}) -> Result<W
         )
         |> Result.map_err(error_of)?
 
-    protocol = case http_host.ws_protocol(handle)
-        "" -> None
-        chosen -> Some(chosen)
-    end
+    protocol =
+        case http_host.ws_protocol(handle)
+            ""     -> None
+            chosen -> Some(chosen)
+        end
 
     Ok(WebSocket{handle:, protocol:})
 end
 
 /// The key and chosen subprotocol of a handshake `accept` takes, or the
 /// response that refuses it.
-fn handshake(request: Request, options: AcceptOptions) -> Result<(String, Maybe<String>), Response>
+fn handshake(request: Request, options: AcceptOptions) -> Result<(String, Option<String>), Response>
     if request.method != Method.Get then
         refused =
             Response.error(Status.method_not_allowed, "a WebSocket handshake is a GET")
@@ -485,7 +494,7 @@ fn handshake(request: Request, options: AcceptOptions) -> Result<(String, Maybe<
         return Err(refused)
     end
 
-    key = Headers.get(request.headers, "Sec-WebSocket-Key") |> Maybe.with_default("")
+    key = Headers.get(request.headers, "Sec-WebSocket-Key") |> Option.with_default("")
 
     if not http_host.ws_valid_key(key) then
         return Err(Response.error(Status.bad_request, "a bad Sec-WebSocket-Key"))
@@ -513,16 +522,16 @@ fn origin_allowed(request: Request, allowed: List<Origin>) -> Bool
         Some(text) ->
             case Origin.parse(text)
                 Ok(origin) -> List.contains(allowed, origin) or same_host(origin, request)
-                Err(_) -> False
+                Err(_)     -> False
             end
     end
 end
 
 fn same_host(origin: Origin, request: Request) -> Bool
-    host = request.host |> Maybe.with_default("") |> String.lowercase()
+    host = request.host |> Option.with_default("") |> String.lowercase()
 
     case Url.parse("${origin}")
-        Ok(u) -> host != "" and u.host == host
+        Ok(u)  -> host != "" and u.host == host
         Err(_) -> False
     end
 end
@@ -539,15 +548,15 @@ end
 fn error_of(parts: List<String>) -> Error
     case parts
         ["Handshake", status, reason] -> Error.Handshake{status: Status(number(status)), reason:}
-        ["Protocol", code, reason] -> Error.Protocol{code: number(code), reason:}
-        ["Closed", code, reason] -> Error.Closed{code: number(code), reason:}
-        ["Timeout"] -> Error.Timeout
-        ["Network", ..rest] -> Error.Network{error: net.Error.from_parts(rest)}
-        ["Invalid", reason] -> Error.Invalid{reason:}
-        _ -> Error.Invalid{reason: String.join(parts, " ")}
+        ["Protocol", code, reason]    -> Error.Protocol{code: number(code), reason:}
+        ["Closed", code, reason]      -> Error.Closed{code: number(code), reason:}
+        ["Timeout"]                   -> Error.Timeout
+        ["Network", ..rest]           -> Error.Network{error: net.Error.from_parts(rest)}
+        ["Invalid", reason]           -> Error.Invalid{reason:}
+        _                             -> Error.Invalid{reason: String.join(parts, " ")}
     end
 end
 
 fn number(text: String) -> Int
-    String.to_int(text) |> Maybe.with_default(0)
+    String.to_int(text) |> Option.with_default(0)
 end

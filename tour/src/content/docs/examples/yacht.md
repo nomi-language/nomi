@@ -32,18 +32,18 @@ end
 /// The score of five `dice` in `category`: 0 when they do not make it.
 pub fn score(dice: List<Int>, category: Category) -> Int
     case category
-        .Ones -> face_total(dice, 1)
-        .Twos -> face_total(dice, 2)
-        .Threes -> face_total(dice, 3)
-        .Fours -> face_total(dice, 4)
-        .Fives -> face_total(dice, 5)
-        .Sixes -> face_total(dice, 6)
-        .FullHouse -> full_house(dice)
-        .FourOfAKind -> four_of_a_kind(dice)
+        .Ones           -> face_total(dice, 1)
+        .Twos           -> face_total(dice, 2)
+        .Threes         -> face_total(dice, 3)
+        .Fours          -> face_total(dice, 4)
+        .Fives          -> face_total(dice, 5)
+        .Sixes          -> face_total(dice, 6)
+        .FullHouse      -> full_house(dice)
+        .FourOfAKind    -> four_of_a_kind(dice)
         .LittleStraight -> straight(dice, from: 1)
-        .BigStraight -> straight(dice, from: 2)
-        .Choice -> Iter.sum(dice)
-        .Yacht -> yacht(dice)
+        .BigStraight    -> straight(dice, from: 2)
+        .Choice         -> Iter.sum(dice)
+        .Yacht          -> yacht(dice)
     end
 end
 
@@ -63,8 +63,8 @@ fn four_of_a_kind(dice: List<Int>) -> Int
     dice
     |> Iter.frequencies()
     |> Iter.find(fn (_face, count) -> count >= 4)
-    |> Maybe.map(fn (face, _count) -> 4 * face)
-    |> Maybe.with_default(0)
+    |> Option.map(fn (face, _count) -> 4 * face)
+    |> Option.with_default(0)
 end
 
 /// 30 when the dice are the five faces counting up `from`, or 0.
@@ -91,40 +91,40 @@ import yacht.{self, Category}
 
 test "yacht"
     [
-        ("Yacht", [5, 5, 5, 5, 5], Category.Yacht, 50),
-        ("Not Yacht", [1, 3, 3, 2, 5], .Yacht, 0),
-        ("Ones", [1, 1, 1, 3, 5], .Ones, 3),
-        ("Ones, out of order", [3, 1, 1, 5, 1], .Ones, 3),
-        ("No ones", [4, 3, 6, 5, 5], .Ones, 0),
-        ("Twos", [2, 3, 4, 5, 6], .Twos, 2),
-        ("Fours", [1, 4, 1, 4, 1], .Fours, 8),
-        ("Yacht counted as threes", [3, 3, 3, 3, 3], .Threes, 15),
-        ("Yacht of 3s counted as fives", [3, 3, 3, 3, 3], .Fives, 0),
-        ("Fives", [1, 5, 3, 5, 3], .Fives, 10),
-        ("Sixes", [2, 3, 4, 5, 6], .Sixes, 6),
-        ("Full house two small, three big", [2, 2, 4, 4, 4], .FullHouse, 16),
-        ("Full house three small, two big", [5, 3, 3, 5, 3], .FullHouse, 19),
-        ("Two pair is not a full house", [2, 2, 4, 4, 5], .FullHouse, 0),
-        ("Four of a kind is not a full house", [1, 4, 4, 4, 4], .FullHouse, 0),
-        ("Yacht is not a full house", [2, 2, 2, 2, 2], .FullHouse, 0),
-        ("Four of a Kind", [6, 6, 4, 6, 6], .FourOfAKind, 24),
-        ("Yacht can be scored as Four of a Kind", [3, 3, 3, 3, 3], .FourOfAKind, 12),
-        ("Full house is not Four of a Kind", [3, 3, 3, 5, 5], .FourOfAKind, 0),
-        ("Little Straight", [3, 5, 4, 1, 2], .LittleStraight, 30),
-        ("Little Straight as Big Straight", [1, 2, 3, 4, 5], .BigStraight, 0),
+        ("Yacht",                                   [5, 5, 5, 5, 5], Category.Yacht,  50),
+        ("Not Yacht",                               [1, 3, 3, 2, 5], .Yacht,          0),
+        ("Ones",                                    [1, 1, 1, 3, 5], .Ones,           3),
+        ("Ones, out of order",                      [3, 1, 1, 5, 1], .Ones,           3),
+        ("No ones",                                 [4, 3, 6, 5, 5], .Ones,           0),
+        ("Twos",                                    [2, 3, 4, 5, 6], .Twos,           2),
+        ("Fours",                                   [1, 4, 1, 4, 1], .Fours,          8),
+        ("Yacht counted as threes",                 [3, 3, 3, 3, 3], .Threes,         15),
+        ("Yacht of 3s counted as fives",            [3, 3, 3, 3, 3], .Fives,          0),
+        ("Fives",                                   [1, 5, 3, 5, 3], .Fives,          10),
+        ("Sixes",                                   [2, 3, 4, 5, 6], .Sixes,          6),
+        ("Full house two small, three big",         [2, 2, 4, 4, 4], .FullHouse,      16),
+        ("Full house three small, two big",         [5, 3, 3, 5, 3], .FullHouse,      19),
+        ("Two pair is not a full house",            [2, 2, 4, 4, 5], .FullHouse,      0),
+        ("Four of a kind is not a full house",      [1, 4, 4, 4, 4], .FullHouse,      0),
+        ("Yacht is not a full house",               [2, 2, 2, 2, 2], .FullHouse,      0),
+        ("Four of a Kind",                          [6, 6, 4, 6, 6], .FourOfAKind,    24),
+        ("Yacht can be scored as Four of a Kind",   [3, 3, 3, 3, 3], .FourOfAKind,    12),
+        ("Full house is not Four of a Kind",        [3, 3, 3, 5, 5], .FourOfAKind,    0),
+        ("Little Straight",                         [3, 5, 4, 1, 2], .LittleStraight, 30),
+        ("Little Straight as Big Straight",         [1, 2, 3, 4, 5], .BigStraight,    0),
         ("Four in order but not a little straight", [1, 1, 2, 3, 4], .LittleStraight, 0),
-        ("No pairs but not a little straight", [1, 2, 3, 4, 6], .LittleStraight, 0),
+        ("No pairs but not a little straight",      [1, 2, 3, 4, 6], .LittleStraight, 0),
         (
             "Minimum is 1, maximum is 5, but not a little straight",
             [1, 1, 3, 4, 5],
             .LittleStraight,
             0,
         ),
-        ("Big Straight", [4, 6, 2, 5, 3], .BigStraight, 30),
+        ("Big Straight",                    [4, 6, 2, 5, 3], .BigStraight,    30),
         ("Big Straight as little straight", [6, 5, 4, 3, 2], .LittleStraight, 0),
-        ("No pairs but not a big straight", [6, 5, 4, 3, 1], .BigStraight, 0),
-        ("Choice", [3, 3, 5, 6, 6], .Choice, 23),
-        ("Yacht as choice", [2, 2, 2, 2, 2], .Choice, 10),
+        ("No pairs but not a big straight", [6, 5, 4, 3, 1], .BigStraight,    0),
+        ("Choice",                          [3, 3, 5, 6, 6], .Choice,         23),
+        ("Yacht as choice",                 [2, 2, 2, 2, 2], .Choice,         10),
     ]
     |> subtests (description, dice, category, expected), description
         assert yacht.score(dice, category) == expected
@@ -142,6 +142,6 @@ test result: ok. 29 passed, 0 failed
 - The dice are a `List<Int>`, as the canonical data gives them.
 - Several categories ask for a shape, not particular faces. `group_sizes` answers how many dice show each face that comes up, sorted: `Iter.frequencies`, then the map's values, then `Iter.sort`. A full house is `[2, 3]` and a yacht `[5]`, whatever the faces are.
 - The straights compare the sorted dice with the five faces counting up from 1 or from 2, built as a range, `Iter.to_list(from..from + 5)`; `from` is a named argument at the call, `straight(dice, from: 1)`.
-- Four of a kind finds the face that four or more dice show with `Iter.find` over the frequencies, so a yacht scores as four of a kind too. No such face is a real answer, scored 0, so `Maybe.with_default(0)` is the rule, not a guess.
+- Four of a kind finds the face that four or more dice show with `Iter.find` over the frequencies, so a yacht scores as four of a kind too. No such face is a real answer, scored 0, so `Option.with_default(0)` is the rule, not a guess.
 - Each category that is made or not is its own function, so every arm of `score` is one call and stays on one line; an `if` in an arm breaks past the formatter's one-line width and takes every arm with it.
 - The 29 canonical cases are one `subtests` table named by the description column.

@@ -390,6 +390,12 @@ const (
 	TypoLeaf EditKind = "typo, leaf"
 	// TypoEntry does the same in main's body.
 	TypoEntry EditKind = "typo, entry"
+	// SecondImplBlockLeaf adds two type-owned impl blocks of Leaf()'s enum,
+	// each with a function of its own, or takes them away. Each block
+	// checks on its own, but a file holds one such block per type, so the
+	// program then reports the pair: an error about the program's impls,
+	// not about any one body. EditKinds leaves it out.
+	SecondImplBlockLeaf EditKind = "second impl block, leaf"
 )
 
 // EditKinds lists every kind Edit makes, in the order reports list them.
@@ -401,7 +407,7 @@ var EditKinds = []EditKind{BodyLeaf, BodyHub, BodyCallLeaf, InstanceLeaf, Signat
 // the one before left, changes the file every time.
 func (p *Project) Edit(kind EditKind, n int) (key, text string) {
 	switch kind {
-	case BodyLeaf, BodyCallLeaf, InstanceLeaf, SignatureLeaf, ImplLeaf, TypoLeaf:
+	case BodyLeaf, BodyCallLeaf, InstanceLeaf, SignatureLeaf, ImplLeaf, TypoLeaf, SecondImplBlockLeaf:
 		key = p.Leaf()
 	case BodyHub, SignatureHub:
 		key = p.Hub()
@@ -432,6 +438,12 @@ func (p *Project) Edit(kind EditKind, n int) (key, text string) {
 		}
 		u := p.units[key]
 		return key, orig + fmt.Sprintf("\nimpl Display for Kind%d\n    fn to_string(kind: Kind%d) -> String\n        case kind\n            .Plain -> \"plain\"\n            .Sized(n) -> \"sized ${n}\"\n            .Tagged(t) -> t\n        end\n    end\nend\n", u.i, u.i)
+	case SecondImplBlockLeaf:
+		if n%2 == 1 {
+			return key, orig
+		}
+		u := p.units[key]
+		return key, orig + fmt.Sprintf("\nimpl Kind%[1]d\n    pub fn first(kind: Kind%[1]d) -> Bool\n        kind == .Plain\n    end\nend\n\nimpl Kind%[1]d\n    pub fn second(kind: Kind%[1]d) -> Bool\n        kind != .Plain\n    end\nend\n", u.i)
 	case BodyEntry:
 		return key, strings.Replace(orig, "total = 0\n", fmt.Sprintf("total = %d\n", 1+n%2), 1)
 	case TypoLeaf:
@@ -554,7 +566,7 @@ end
 
 /// The first item, or fallback when there is none.
 pub fn first_or<T>(items: List<T>, fallback: T) -> T
-    case List.head(items)
+    case List.first(items)
         Some(x) -> x
         None -> fallback
     end
@@ -767,10 +779,8 @@ pub fn swap%[1]d<A, B>(pair: Pair%[1]d<A, B>) -> Pair%[1]d<B, A>
 end
 
 /// The item at k, if there is one.
-pub fn pick%[1]d<T>(items: List<T>, k: Int) -> Maybe<T>
-    items
-    |> Iter.drop(k)
-    |> Iter.first()
+pub fn pick%[1]d<T>(items: List<T>, k: Int) -> Option<T>
+    Iter.get(items, k)
 end
 
 `, i)
@@ -861,7 +871,7 @@ derive Equatable for Link%[1]d
 		w(`/// A node of unit %[1]d, whose parent unit %[2]d declares.
 pub struct Node%[1]d
     rec: Rec%[1]d
-    parent: Maybe<%[3]s.Link%[2]d>
+    parent: Option<%[3]s.Link%[2]d>
 end
 
 derive Equatable for Node%[1]d
@@ -933,7 +943,7 @@ func renderFn(u *unit, k int, r *rand.Rand) string {
         s + Describe.weight(r) + Rank%[4]d.rank(r) + %[3]s
     end`, i, c, prev, u.headIndex)
 	case 3:
-		fallback := "(items |> Iter.first() |> Maybe.with_default(0))"
+		fallback := "(items |> Iter.first() |> Option.with_default(0))"
 		if u.usesUtil {
 			fallback = "util.first_or(items, 0)"
 		}
@@ -950,7 +960,7 @@ func renderFn(u *unit, k int, r *rand.Rand) string {
 	case 5:
 		body = fmt.Sprintf(`    table = {"a" => n, "b" => n + %[2]d, "c" => %[3]s}
     Map.get(table, "b")
-    |> Maybe.with_default(0)`, i, c, prev)
+    |> Option.with_default(0)`, i, c, prev)
 	case 6:
 		if u.usesText {
 			body = fmt.Sprintf(`    words = ["unit", "%[1]d", "${n}", " x "]

@@ -18,6 +18,8 @@
 //   const app = await loadRuntime("./game.wasm");   // nomi build --target wasip1/wasm
 //   const own = await app.load();                   // the program built into it
 //
+//   const rule = await vm.load("./rule.nomic", { std: [], timeoutMs: 500 });
+//
 // loadRuntime compiles the reactor once. Each load and run instantiates it
 // afresh, since a reactor holds one program for its life, and hands it the
 // .nomic through nomi_load. With no .nomic, nomi_load is handed nothing,
@@ -26,6 +28,26 @@
 // JSON-encoded, its `{"ok": value}` result is decoded, and its
 // `{"error": "..."}` result rejects with an Error carrying the Nomi
 // diagnostic. The program stays usable after a failed call.
+//
+// The `std`, `host` and `timeoutMs` options reach the reactor through
+// nomi_load_with. `std` holds the program to a list of the effects it may
+// have, by std name, such as ["std::io"], and an empty list allows no
+// effects: a program that has more is refused at the load, before it runs.
+// `host` lists the keys of the host functions linked into the reactor
+// that the program may call; with `std` and no `host`, it may call none,
+// and `host` alone holds only host functions. With
+// `timeoutMs`, the boot and each later call and run of main stop once they
+// have run that long, and answer an error saying so; the program stays
+// loaded and takes more calls.
+//
+// The `hosts` option answers the program's own `host fn`s: an object from
+// each one's key (`greet`, or `helpers/util.greet` in another file) to a
+// function that takes its arguments and returns its result as JSON values,
+// called synchronously from the reactor's nomi.host_call import. A thrown
+// Error fails the Nomi call with its message. Its keys reach the reactor as
+// nomi_load_with's "host_calls"; `host` still holds them.
+//
+//   const app = await vm.load("./app.nomic", { hosts: { greet: (name) => `hi ${name}` } });
 //
 // A source is a URL string, URL, Response, ArrayBuffer or typed array (and
 // for loadRuntime, a WebAssembly.Module). Where there is no fetch for it
@@ -55,6 +77,8 @@ const encoder = new TextEncoder();
  *   args?: string[], env?: Record<string, string>,
  *   stdin?: string | Uint8Array,
  *   onStdout?: (text: string) => void, onStderr?: (text: string) => void,
+ *   std?: string[], host?: string[], timeoutMs?: number,
+ *   hosts?: Record<string, (...args: any[]) => unknown>,
  * }} Options
  */
 
@@ -143,7 +167,7 @@ export class Runtime {
     const out = lineSink(console.log), err = lineSink(console.error);
     const host = await Host.start(this.module, options, options.onStdout ?? out.write, options.onStderr ?? err.write);
     try {
-      const exports = host.load(bytes);
+      const exports = host.load(bytes, options);
       return new Program(host, exports, () => { out.flush(); err.flush(); });
     } catch (e) {
       out.flush(); err.flush();
@@ -165,7 +189,7 @@ export class Runtime {
     const host = await Host.start(this.module, options,
       options.onStdout ?? ((text) => { output += text; stdout += text; }),
       options.onStderr ?? ((text) => { output += text; stderr += text; }));
-    host.load(bytes);
+    host.load(bytes, options);
     const status = host.main();
     return { status, output, stdout, stderr };
   }
@@ -263,10 +287,12 @@ class Host {
     // imports one more still instantiates: ENOSYS for any not here.
     /** @type {Record<string, Record<string, Function>>} */
     const imports = {};
+    const own = { host_call: hostCall(host, options.hosts ?? {}) };
     for (const { module: from, name, kind } of WebAssembly.Module.imports(module)) {
       if (kind !== "function") continue;
       imports[from] ??= {};
-      imports[from][name] = (from === "wasi_snapshot_preview1" && wasi[name]) || (() => ENOSYS);
+      imports[from][name] = (from === "wasi_snapshot_preview1" && wasi[name]) ||
+        (from === "nomi" && own[name]) || (() => ENOSYS);
     }
     host.x = /** @type {any} */ (await WebAssembly.instantiate(module, imports)).exports;
     host.enter("starting", () => host.x._initialize());
@@ -319,16 +345,29 @@ class Host {
 
   /**
    * Boots the program, or with null the one built into the module, and
-   * answers its exports' signatures.
+   * answers its exports' signatures. The options' std, host and timeoutMs go
+   * to nomi_load_with.
    * @param {Uint8Array | null} bytes
+   * @param {Options} options
    * @returns {string[]}
    */
-  load(bytes) {
+  load(bytes, options) {
     const answer = this.enter("loading", () => {
-      if (bytes === null) return this.answer(this.x.nomi_load(0, 0));
-      const [ptr, len] = this.put(bytes);
-      const answer = this.answer(this.x.nomi_load(ptr, len));
-      this.x.nomi_free(ptr, len);
+      const [ptr, len] = bytes === null ? [0, 0] : this.put(bytes);
+      const opts = loadOptions(options);
+      let answer;
+      if (opts === null) {
+        answer = this.answer(this.x.nomi_load(ptr, len));
+      } else {
+        if (typeof this.x.nomi_load_with !== "function") {
+          throw new Error("nomi-wasi: this reactor has no nomi_load_with, so it takes no std, host or timeoutMs; " +
+            "use the reactor `nomi build-vm --reactor` writes beside this file");
+        }
+        const [optsPtr, optsLen] = this.put(encoder.encode(opts));
+        answer = this.answer(this.x.nomi_load_with(ptr, len, optsPtr, optsLen));
+        this.x.nomi_free(optsPtr, optsLen);
+      }
+      if (bytes !== null) this.x.nomi_free(ptr, len);
       return answer;
     });
     if (answer.error !== undefined) {
@@ -368,6 +407,46 @@ class Host {
     this.closed = true;
     this.x = /** @type {any} */ (null);
   }
+}
+
+/**
+ * The reactor's nomi.host_call import over hosts: it calls the function
+ * hosts names by the key with the decoded arguments, and answers
+ * `{"ok": result}`, or `{"error": message}` when the function throws, in
+ * a buffer from nomi_alloc. The reactor calls it only for a key
+ * loadOptions listed in "host_calls".
+ * @param {Host} host
+ * @param {Record<string, (...args: any[]) => unknown>} hosts
+ */
+function hostCall(host, hosts) {
+  return (/** @type {number} */ keyPtr, /** @type {number} */ keyLen, /** @type {number} */ argsPtr, /** @type {number} */ argsLen) => {
+    const text = (/** @type {number} */ ptr, /** @type {number} */ len) =>
+      new TextDecoder().decode(new Uint8Array(host.x.memory.buffer, ptr >>> 0, len));
+    const key = text(keyPtr, keyLen);
+    let answer;
+    try {
+      const result = hosts[key](...decodeValue(text(argsPtr, argsLen)));
+      answer = encodeValues({ ok: result === undefined ? null : result });
+    } catch (e) {
+      answer = JSON.stringify({ error: e instanceof Error ? e.message : String(e) });
+    }
+    const [ptr, len] = host.put(encoder.encode(answer));
+    return BigInt(ptr) << 32n | BigInt(len);
+  };
+}
+
+/**
+ * The JSON options nomi_load_with takes from options, or null for none.
+ * @param {Options} options
+ */
+function loadOptions(options) {
+  /** @type {Record<string, unknown>} */
+  const opts = {};
+  if (options.std !== undefined) opts.std = options.std;
+  if (options.host !== undefined) opts.host = options.host;
+  if (options.hosts !== undefined) opts.host_calls = Object.keys(options.hosts);
+  if (options.timeoutMs !== undefined) opts.timeout_ms = options.timeoutMs;
+  return Object.keys(opts).length === 0 ? null : JSON.stringify(opts);
 }
 
 /** Hands text to write as UTF-8 arrives, across writes that split a character. @param {(text: string) => void} write */

@@ -1,16 +1,18 @@
 // Package compilerhosts is std/compiler's host functions for the VM.
 //
 // internal/irbuild retains a call to `compiler.check`, `check_project`,
-// `hover`, `run` or `run_file` as a crossing named by its stdlib key
+// `format`, `hover`, `run` or `run_file` as a crossing named by its stdlib key
 // (irCompilerHost). nomi/vmhost adds this package's table to every machine it
 // opens (vm.Machine.WithHosts). They are not internal/stdlibbindings rows
 // because their answer depends on the program being run: the project root and
 // the virtual sibling files a checked or run source resolves imports against.
 // So they are hand-written adapters over rt values, closed over those two,
-// rather than generated ones.
+// rather than generated ones. `compiler.format` depends on neither, but it
+// links the parser, which internal/stdlibbindings' rows would put into every
+// nomi-vm; here it is linked only by a runner that crosses into std/compiler.
 //
-// The analysis is nomi/stdcompiler's and the run is nomi/stdcompilerrun's,
-// whose engine nomi/vmhost installs. What is here is the conversion between
+// The analysis is nomi/stdcompiler's, the layout is nomi/format's, and the
+// run is nomi/stdcompilerrun's, whose engine nomi/vmhost installs. What is here is the conversion between
 // those and the VM's rt values. A separate package from vmhost so that a test
 // of internal/irbuild, which vmhost imports, can bind them too.
 package compilerhosts
@@ -21,6 +23,7 @@ import (
 	"github.com/nomi-language/nomi/rt"
 
 	"github.com/nomi-language/nomi/hostadapt"
+	"github.com/nomi-language/nomi/internal/format"
 	"github.com/nomi-language/nomi/internal/stdcompiler"
 	"github.com/nomi-language/nomi/internal/stdcompilerrun"
 )
@@ -35,10 +38,43 @@ var (
 		{Name: "Err", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}}}}
 )
 
+// hosts are the keys Table answers, each with whether a call to it is an
+// effect, one an effects list names (internal/vm's "EFFECTS"). `check`,
+// `check_project` and `hover` read the imported files of the project under
+// the root from disk, `run` and `run_file` run a nested program, whose own
+// effects are not the caller's walk's to see, and `format` lays out only
+// the text it is given, so it is pure and no list names it.
+var hosts = []struct {
+	name   string
+	effect bool
+}{
+	{"compiler.check", true},
+	{"compiler.check_project", true},
+	{"compiler.format", false},
+	{"compiler.hover", true},
+	{"compiler.run", true},
+	{"compiler.run_file", true},
+}
+
 // Names are the keys Table answers, which internal/irbuild's IR builder admits
 // as std/compiler crossings.
 func Names() []string {
-	return []string{"compiler.check", "compiler.check_project", "compiler.hover", "compiler.run", "compiler.run_file"}
+	out := make([]string, len(hosts))
+	for i, h := range hosts {
+		out[i] = h.name
+	}
+	return out
+}
+
+// Effect reports whether name is a key Table answers, and whether a call to
+// it is an effect an effects list names. All of them are std/compiler's.
+func Effect(name string) (effect, known bool) {
+	for _, h := range hosts {
+		if h.name == name {
+			return h.effect, true
+		}
+	}
+	return false, false
 }
 
 // descs are the descriptors one binding builds with.
@@ -46,7 +82,7 @@ type descs struct {
 	diagnostic, hover, result *rt.TypeDesc
 }
 
-// Table binds the five std/compiler hosts for a program whose imports resolve
+// Table binds the six std/compiler hosts for a program whose imports resolve
 // against root and virtualFiles. Its type is vm.HostTable's.
 func Table(root string, virtualFiles map[string]string) func(*hostadapt.Env) (map[string]hostadapt.Func, error) {
 	return func(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
@@ -77,13 +113,18 @@ func Table(root string, virtualFiles map[string]string) func(*hostadapt.Env) (ma
 				if err != nil {
 					return nil, err
 				}
-				diags, err := stdcompiler.ProjectSpecDiagnostics(spec, root)
+				return d.diagnostics(stdcompiler.ProjectSpecDiagnostics(spec, root)), nil
+			},
+			"compiler.format": func(_ *rt.Frame, args []rt.Value) (rt.Value, error) {
+				source, err := stringArg("compiler.format", args)
 				if err != nil {
-					// A host-argument fault, reported as the text alone, with
-					// no position.
-					rt.Trap(err.Error())
+					return nil, err
 				}
-				return d.diagnostics(diags), nil
+				out, err := format.Format(source)
+				if err != nil {
+					return d.result.MakeVariant(1, err.Error()), nil
+				}
+				return d.result.MakeVariant(0, out), nil
 			},
 			"compiler.hover": func(_ *rt.Frame, args []rt.Value) (rt.Value, error) {
 				source, err := stringArg("compiler.hover", args)
@@ -186,14 +227,14 @@ func projectSpec(v rt.Value) (stdcompiler.ProjectSpec, error) {
 	}
 	spec := stdcompiler.ProjectSpec{EntryPoint: entry, Files: files}
 	if m, err := field(v, "Project", "manifest"); err == nil && m != nil {
-		maybe, ok := m.(*rt.Record)
-		if !ok || maybe.Desc.Kind != rt.KindEnum || rt.ShortTypeName(maybe.Desc.Name) != "Maybe" {
-			return stdcompiler.ProjectSpec{}, fmt.Errorf("compiler.Project.manifest must be Maybe<String>")
+		option, ok := m.(*rt.Record)
+		if !ok || option.Desc.Kind != rt.KindEnum || rt.ShortTypeName(option.Desc.Name) != "Option" {
+			return stdcompiler.ProjectSpec{}, fmt.Errorf("compiler.Project.manifest must be Option<String>")
 		}
-		if maybe.Variant().Name == "Some" {
-			text, ok := maybe.Field(0).(string)
+		if option.Variant().Name == "Some" {
+			text, ok := option.Field(0).(string)
 			if !ok {
-				return stdcompiler.ProjectSpec{}, fmt.Errorf("compiler.Project.manifest must be Maybe<String>, got Some(%s)", describe(maybe.Field(0)))
+				return stdcompiler.ProjectSpec{}, fmt.Errorf("compiler.Project.manifest must be Option<String>, got Some(%s)", describe(option.Field(0)))
 			}
 			spec.Manifest = &text
 		}

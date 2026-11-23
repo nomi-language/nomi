@@ -66,7 +66,6 @@ test "adapters that can stop it make it finite or unknown"
 
     refute nat |> Iter.take(3) |> Iter.is_infinite()
     refute nat |> Iter.take_while(&(&1 < 3)) |> Iter.is_infinite()
-    refute nat |> Iter.chunks(0) |> Iter.is_infinite()
 
     refute nat
         |> Iter.map(fn x ->
@@ -103,7 +102,7 @@ end
 test "take counts what it keeps"
     assert Iter.repeat(1) |> Iter.take(3) |> Iter.known_count() == Some(3)
     assert [1, 2] |> Iter.take(5) |> Iter.known_count() == Some(2)
-    assert Iter.from(0) |> Iter.take(-1) |> Iter.known_count() == Some(0)
+    assert Iter.from(0) |> Iter.take(0) |> Iter.known_count() == Some(0)
     assert Iter.from(0) |> Iter.filter(&(&1 > 2)) |> Iter.take(2) |> Iter.count() == 2
     assert Iter.known_count(Iter.repeat(1)) == None
 end
@@ -141,11 +140,11 @@ test "terminals that can stop early finish on an infinite source"
     |> Iter.to_list() == [0, 1, 2, 3]
 end
 
-test "Maybe.collect stops an infinite source at the first miss"
+test "Option.collect stops an infinite source at the first miss"
     stopped =
         Range.naturals()
-        |> Iter.map(fn n -> if n < 3 then Maybe.Some(n) else Maybe.None)
-        |> Maybe.collect()
+        |> Iter.map(fn n -> if n < 3 then Option.Some(n) else Option.None)
+        |> Option.collect()
 
     assert stopped == None
 end

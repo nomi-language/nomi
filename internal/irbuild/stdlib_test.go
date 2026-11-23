@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/std"
 )
 
@@ -103,51 +104,45 @@ func TestEveryScalarHostFnIsBoundOrDeclared(t *testing.T) {
 		// call site has no operator line to name.
 		//
 		// The keys carry the instantiation because every one of these is an impl
-		// of a GENERIC interface; see stdKey. `int.Int.divide` has two
-		// declarations, `impl Divide<Int, Int>` (this `host fn`) and
-		// `impl Divide<NonZeroInt, Int>` (a Nomi body), and the instantiated key
-		// separates them.
-		"int.Int.Add<Int, Int>.add":                   "operator impl; `+` is lowered natively and the trap text carries the operator's line",
-		"int.Int.Subtract<Int, Int>.subtract":         "operator impl; see int.Int.Add<Int, Int>.add",
-		"int.Int.Multiply<Int, Int>.multiply":         "operator impl; see int.Int.Add<Int, Int>.add",
-		"float.Float.Add<Float, Float>.add":           "operator impl; `+` on Float is Go's own `+`",
-		"float.Float.Subtract<Float, Float>.subtract": "operator impl; see float.Float.Add<Float, Float>.add",
-		"float.Float.Multiply<Float, Float>.multiply": "operator impl; see float.Float.Add<Float, Float>.add",
-		"float.Float.Divide<Float, Float>.divide":     "operator impl; `/` on Float lowers to rt.DivFloat",
-		"strings.String.Add<String, String>.add":      "operator impl; String `+` is lowered natively as concatenation",
-		"int.Int.Divide<Int, Int>.divide":             "operator impl; `/` on Int is lowered natively and the divide-by-zero trap carries the operator's line",
-		"int.Int.BitwiseAnd<Int, Int>.bitwise_and":    "operator impl; `&&&` on Int is lowered natively",
-		"int.Int.BitwiseOr<Int, Int>.bitwise_or":      "operator impl; `|||` on Int is lowered natively",
-		"int.Int.BitwiseXor<Int, Int>.bitwise_xor":    "operator impl; `^^^` on Int is lowered natively",
-		"int.Int.BitwiseNot<Int>.bitwise_not":         "operator impl; `~~~` on Int is lowered natively",
-		"int.Int.ShiftLeft<Int, Int>.shift_left":      "operator impl; `<<<` on Int is lowered natively and the shift-count trap carries the operator's line",
-		"int.Int.ShiftRight<Int, Int>.shift_right":    "operator impl; see int.Int.ShiftLeft<Int, Int>.shift_left",
+		// of a GENERIC interface; see stdKey.
+		"int.Int.Add<Int, Int>.add":                           "operator impl; `+` is lowered natively and the trap text carries the operator's line",
+		"int.Int.Subtract<Int, Int>.subtract":                 "operator impl; see int.Int.Add<Int, Int>.add",
+		"int.Int.Multiply<Int, Int>.multiply":                 "operator impl; see int.Int.Add<Int, Int>.add",
+		"float.Float.Add<Float, Float>.add":                   "operator impl; `+` on Float is Go's own `+`",
+		"float.Float.Subtract<Float, Float>.subtract":         "operator impl; see float.Float.Add<Float, Float>.add",
+		"float.Float.Multiply<Float, Float>.multiply":         "operator impl; see float.Float.Add<Float, Float>.add",
+		"float.Float.Divide<Float, Float>.divide":             "operator impl; `/` on Float lowers to rt.DivFloat",
+		"strings.String.Add<String, String>.add":              "operator impl; String `+` is lowered natively as concatenation",
+		"int.Int.Divide<NonZeroInt, Int>.divide":              "operator impl; `/` on Int is lowered natively and the divide-by-zero trap carries the operator's line",
+		"int.Int.BitwiseAnd<Int, Int>.bitwise_and":            "operator impl; `&&&` on Int is lowered natively",
+		"int.Int.BitwiseOr<Int, Int>.bitwise_or":              "operator impl; `|||` on Int is lowered natively",
+		"int.Int.BitwiseXor<Int, Int>.bitwise_xor":            "operator impl; `^^^` on Int is lowered natively",
+		"int.Int.BitwiseNot<Int>.bitwise_not":                 "operator impl; `~~~` on Int is lowered natively",
+		"int.Int.ShiftLeft<NonNegativeInt, Int>.shift_left":   "operator impl; `<<<` on Int is lowered natively and the shift-count trap carries the operator's line",
+		"int.Int.ShiftRight<NonNegativeInt, Int>.shift_right": "operator impl; see int.Int.ShiftLeft<NonNegativeInt, Int>.shift_left",
 
 		// A VM intrinsic the builder lowers by name (irsupervisor.go's
-		// supervisorSpawn). Its signature counts as scalar since shared std
-		// signatures admit a generic std host type at a concrete argument
-		// (its result, `Task<Unit>`; see stdgensig.go's genHostSigKind).
+		// supervisorSpawn). Its signature counts as scalar since a generic
+		// std host type at a concrete argument (its result, `Task<Unit>`)
+		// projects to a shared instance.
 		"supervisors.Supervisor.spawn": "a VM intrinsic lowered by name; the crossing needs the machine's supervisor, not an rt function",
 
 		// The Decimal operator impls, unbound for the reason the Int ones
 		// are: they lower through scalararith.go's arm, the same operation as
 		// the operator spelling, so a row would be a second path to it.
 		//
-		// The nine Int/Float/String siblings are unbound for the same reason
-		// and are exempted in TestStdlibRefusesUnmappedHostFnsByName. These three
-		// are here because they have scalar signatures and that test does not
-		// see them.
+		// The Int, Float and String siblings are unbound for the same reason.
 		//
-		// EXPIRY: a stdlibBinding shape that can carry a call-site position.
+		// EXPIRY: a registry row shape that can carry a call-site position.
 		// TestScalarArith_TheOperatorKeysStayUnbound is the other half of this
 		// and fires on the same event.
-		"decimal.Decimal.Add<Decimal, Decimal>.add":             "the row cannot carry the call's line; scalararith.go lowers it",
-		"decimal.Decimal.Subtract<Decimal, Decimal>.subtract":   "the row cannot carry the call's line; scalararith.go lowers it",
-		"decimal.Decimal.Multiply<Decimal, Decimal>.multiply":   "the row cannot carry the call's line; scalararith.go lowers it",
-		"decimal.Decimal.Divide<Decimal, Decimal>.divide":       "the row cannot carry the call's line; scalararith.go lowers it",
-		"decimal.Decimal.Remainder<Decimal, Decimal>.remainder": "the row cannot carry the call's line; scalararith.go lowers it",
-		"int.Int.Remainder<Int, Int>.remainder":                 "operator impl; `%` on Int is lowered natively and the divide-by-zero trap carries the operator's line",
-		"float.Float.Remainder<Float, Float>.remainder":         "operator impl; `%` on Float lowers to rt.ModFloat",
+		"decimal.Decimal.Add<Decimal, Decimal>.add":                    "the row cannot carry the call's line; scalararith.go lowers it",
+		"decimal.Decimal.Subtract<Decimal, Decimal>.subtract":          "the row cannot carry the call's line; scalararith.go lowers it",
+		"decimal.Decimal.Multiply<Decimal, Decimal>.multiply":          "the row cannot carry the call's line; scalararith.go lowers it",
+		"decimal.Decimal.Divide<NonZeroDecimal, Decimal>.divide":       "the row cannot carry the call's line; scalararith.go lowers it",
+		"decimal.Decimal.Remainder<NonZeroDecimal, Decimal>.remainder": "the row cannot carry the call's line; scalararith.go lowers it",
+		"int.Int.Remainder<NonZeroInt, Int>.remainder":                 "operator impl; `%` on Int is lowered natively and the divide-by-zero trap carries the operator's line",
+		"float.Float.Remainder<Float, Float>.remainder":                "operator impl; `%` on Float lowers to rt.ModFloat",
 
 		// Three iteration protocol hosts, which count here because a std
 		// signature's function type projects. None is a crossing a program
@@ -158,6 +153,14 @@ func TestEveryScalarHostFnIsBoundOrDeclared(t *testing.T) {
 			"as `Iter.each_while` over it (irqualcall.go); TestRunCommand_EachWhileRunsDirectly",
 		"iter.from_each": "file-private to std/iter, and its one caller `Iter.from` lowers to the VM's " +
 			"ir.IterFrom driver (iriterbody.go), so no program reaches the crossing",
+
+		// Hosts over an `Iter`, which count here because a sequence over a
+		// shared kind projects with no gen. Each call is lowered by a route of
+		// its own, never through a registry row.
+		"io.Reader.from_chunks": "lowered by call's Reader arm (irreader.go, readerFromChunks), which drives " +
+			"the Iter into the reader",
+		"io.Reader.from_text_chunks": "lowered by call's Reader arm (irreader.go, readerFromChunks); see io.Reader.from_chunks",
+		"strings.String.join":        "lowered as `Iter.join` over its source (stdroutes.go's routeStringJoin, iriterbody.go)",
 	}
 
 	idx := stdlibLowering()
@@ -231,8 +234,7 @@ func stdKeyClaimants(lib *std.StdLib) map[string]int {
 	sort.Strings(modules)
 	out := map[string]int{}
 	for _, module := range modules {
-		anchors := stdAnchorsOf(lib.Files[module])
-		for _, c := range collectStdCandidates(module, lib.Nodes[module], anchors) {
+		for _, c := range collectStdCandidates(module, lib.Nodes[module], lib.Files[module]) {
 			out[c.f.key]++
 		}
 	}
@@ -296,8 +298,7 @@ func stdKeyClaimantList(lib *std.StdLib) map[string][]*stdFunc {
 	sort.Strings(modules)
 	out := map[string][]*stdFunc{}
 	for _, module := range modules {
-		anchors := stdAnchorsOf(lib.Files[module])
-		for _, c := range collectStdCandidates(module, lib.Nodes[module], anchors) {
+		for _, c := range collectStdCandidates(module, lib.Nodes[module], lib.Files[module]) {
 			out[c.f.key] = append(out[c.f.key], c.f)
 		}
 	}
@@ -347,7 +348,7 @@ func TestStdlibHostFuncsAreReachable(t *testing.T) {
 		}
 		if f.recv == "" {
 			// A top-level `host fn` in std is module-private by construction
-			// (`strings.string_compare`, `float.float_bits`); it is reachable
+			// (`strings.string_compare`, `bytes.bytes_compare`); it is reachable
 			// only from inside its own module, through the sibling table.
 			continue
 		}
@@ -372,7 +373,7 @@ func TestStdlibHostFuncsAreReachable(t *testing.T) {
 //
 // Worse, `add` files every declaration under `byKey[f.key]` with a plain
 // assignment, so a receiverless key would SILENTLY ABSORB every declaration
-// that mapped onto it: `json.to_json` would hold `List`, `Map` and `Maybe`'s
+// that mapped onto it: `json.to_json` would hold `List`, `Map` and `Option`'s
 // three separate impls, `channels.inspect` `Channel`, `Receiver` and
 // `Sender`'s, and so on. TestEveryScalarHostFnIsBoundOrDeclared iterates
 // `byKey`, and a map overwrite leaves no trace, so that guard would report
@@ -394,25 +395,26 @@ func TestStdlibIndexKeysCarryTheirReceiver(t *testing.T) {
 	witnesses := map[string]string{
 		// Generic receivers. A SimpleType-only receiver read would file these
 		// as `lists.head` / `maps.keys` / `sets.size`.
-		"lists.List.head":       "List",
+		"lists.List.first":      "List",
 		"lists.List.equal":      "List",
 		"iter.Iter.map":         "Iter",
 		"maps.Map.keys":         "Map",
 		"sets.Set.size":         "Set",
 		"vectors.Vector.length": "Vector",
 		"ranges.Range.from":     "Range",
-		"maybe.Maybe.is_some":   "Maybe",
+		"option.Option.is_some": "Option",
 		"results.Result.is_ok":  "Result",
 		"channels.Sender.send":  "Sender",
 		"tasks.Task.spawn":      "Task",
 		"random.Generator.int":  "Generator",
-		// A QUALIFIED receiver.
-		"json.Json.Case.to_string": "Json.Case",
+		// A QUALIFIED receiver, of a written impl: a derived one writes
+		// no function to file.
+		"json.Json.ShapeError.to_string": "Json.ShapeError",
 		// Three impls of one interface method, which a receiverless key would
 		// merge into one `json.to_json` entry.
-		"json.List.to_json":  "List",
-		"json.Map.to_json":   "Map",
-		"json.Maybe.to_json": "Maybe",
+		"json.List.to_json":   "List",
+		"json.Map.to_json":    "Map",
+		"json.Option.to_json": "Option",
 		// A `host fn` DEFAULT declared inside an interface, which the walk
 		// reaches through its InterfaceDef arm. The interface name is the
 		// receiver, which is what makes this the declaration's host key.
@@ -451,8 +453,7 @@ func TestStdlibIndexKeysCarryTheirReceiver(t *testing.T) {
 			// of it (programstd.go).
 			continue
 		}
-		anchors := stdAnchorsOf(lib.Files[module])
-		for _, c := range collectStdCandidates(module, lib.Nodes[module], anchors) {
+		for _, c := range collectStdCandidates(module, lib.Nodes[module], lib.Files[module]) {
 			f := c.f
 			// One: the entry this declaration's key resolves to must BE a
 			// declaration on this receiver. That is the overwrite check, and it
@@ -616,8 +617,8 @@ func TestCollapsedStdlibKeysCostOnlyCoverage(t *testing.T) {
 		bySig := map[string][]*stdFunc{}
 		order := make([]string, 0, len(fs))
 		for _, f := range fs {
-			// GROUPED BY IDENTITY, not by Nomi spelling. `nomiKinds` renders a
-			// kind's SHORT name, so `calendar.Error` and `random.Error` both
+			// GROUPED BY IDENTITY, not by Nomi spelling. A kind's spelling is
+			// its SHORT name, so `calendar.Error` and `random.Error` both
 			// print `(Error)`. The two kinds are DISTINCT (different `*typeDef`)
 			// and `stdPick`, which compares actual kinds through
 			// `sameParamKinds`, routes each to itself, so grouping by spelling
@@ -675,7 +676,7 @@ func TestCollapsedStdlibKeysCostOnlyCoverage(t *testing.T) {
 						t.Errorf("%s: %q lost the inherent/interface-impl contest and carries NO "+
 							"reason; a declaration the source ruled against must say so, or it is "+
 							"invisible to every guard that asks what refused",
-							where, f.key+" ("+f.iface+")")
+							where, f.key+" ("+f.iface.Name+")")
 					}
 					if f.lowerable() {
 						t.Errorf("%s: %q lost the contest and LOWERS anyway (rtCall=%q body=%v); "+
@@ -702,13 +703,17 @@ func TestCollapsedStdlibKeysCostOnlyCoverage(t *testing.T) {
 	for _, spelling := range spellings {
 		check("byType["+spelling+"]", idx.byType[spelling])
 	}
-	ifaceKeys := make([]string, 0, len(idx.byIface))
+	ifaceKeys := make([]analysis.StdFunc, 0, len(idx.byIface))
 	for key := range idx.byIface {
 		ifaceKeys = append(ifaceKeys, key)
 	}
-	sort.Strings(ifaceKeys)
-	for _, key := range ifaceKeys {
-		byRecv := idx.byIface[key]
+	sort.Slice(ifaceKeys, func(i, j int) bool {
+		a, b := ifaceKeys[i], ifaceKeys[j]
+		return a.Module+"."+a.Owner+"."+a.Name < b.Module+"."+b.Owner+"."+b.Name
+	})
+	for _, fn := range ifaceKeys {
+		byRecv := idx.byIface[fn]
+		key := fn.Module + "." + fn.Owner + "." + fn.Name
 		recvs := make([]string, 0, len(byRecv))
 		index := map[string]kind{}
 		for recv := range byRecv {
@@ -769,11 +774,6 @@ func TestStdlibRefusalNamesAreDistinct(t *testing.T) {
 		"stdlib function without a body",
 		"stdlib function reaching the front end",
 		"stdlib generic function",
-		// A monomorphic function whose signature has a kind only inside a
-		// program: an Iter (`Reader.lines`) or a std interface held as a
-		// value (`String.split(s, separator: Matcher)`). A program builds it
-		// for itself, as it builds a generic one.
-		"stdlib function whose signature has a kind only in a program",
 		// A `host fn` carrying a declared parameter default. Kept apart from
 		// `stdlib host function` because the two are not the same amount of
 		// work in the same direction: that one is waiting on an rt symbol, and
@@ -789,7 +789,6 @@ func TestStdlibRefusalNamesAreDistinct(t *testing.T) {
 		// produces none TODAY and the shape is not hypothetical: `random.draw_list`,
 		// `random.pick_weighted`, `random.total_weight` and both `each_while` in
 		// std/ranges are tail self-calls masked behind `stdlib generic function`.
-		// See stdRecursiveClosure.
 		"stdlib tail-recursive function",
 		"unlowered stdlib function",
 	}

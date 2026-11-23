@@ -35,7 +35,7 @@ end
 
 fn main() -> Result<Unit, String>
     text = fs.read_text("count.txt") |> Result.map_err(fn e -> "${e}")
-    n = String.to_int(String.trim(text?)) |> Maybe.with_default(0)
+    n = String.to_int(String.trim(text?)) |> Option.with_default(0)
     _ = fs.write_text("count.txt", "${n + 1}\n") |> Result.map_err(fn e -> "${e}")
     io.print("bumped to ${n + 1}")
     Ok(Unit)
@@ -77,6 +77,37 @@ module demo
 	}
 	if _, err := vmhost.ToolMarked(src, t.TempDir(), "other", "bump", &out); err == nil {
 		t.Error("a tool of a module the project does not require ran")
+	}
+}
+
+// A tool's Startup holds ToolModuleEnv, the module name it was run under,
+// as `nomi tool` sets it.
+func TestToolMarked_TellsTheToolItsModulesName(t *testing.T) {
+	src := `// FILE: tools/name.nomi
+import std::io
+
+struct App
+    env: Map<String, String>
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{env: startup.env})
+end
+
+fn main()
+    io.print(Map.get(App.env, "` + vmhost.ToolModuleEnv + `") |> Option.with_default("unset"))
+end
+
+// FILE: nomi.toml
+[module]
+name = "demo"
+`
+	var out bytes.Buffer
+	if _, err := vmhost.ToolMarked(src, t.TempDir(), "demo", "name", &out); err != nil {
+		t.Fatalf("the tool failed: %v\n%s", err, out.String())
+	}
+	if out.String() != "demo\n" {
+		t.Errorf("the tool found %q in %s, want demo", out.String(), vmhost.ToolModuleEnv)
 	}
 }
 

@@ -162,8 +162,20 @@ type StringPart interface {
 }
 
 // StringText is a literal text segment inside an interpolated string.
+// Dollars are the `$name`s it writes (DollarRef).
 type StringText struct {
-	Value string
+	Value   string
+	Dollars []DollarRef
+}
+
+// DollarRef is a `$name` written in the text of a quoted or triple-quoted
+// string without a tag, as the lexer recorded it (token.DollarRef): the
+// name and the position of its `$`. The name is text; the checker warns
+// when it names a value in scope.
+type DollarRef struct {
+	Name string
+	Line int
+	Col  int
 }
 
 func (StringText) stringPart() {}
@@ -253,8 +265,12 @@ type FuncType struct {
 	SpanCarrier
 	Params []TypeExpr
 	Return TypeExpr // nil for tuple types like (Int, String)
-	Line   int
-	Col    int
+	// EndTrivia holds the comments in a parameter list with no parameter,
+	// `( // why` then `) -> R`. A parameter's own comments are its
+	// ItemComments.
+	EndTrivia []Trivia
+	Line      int
+	Col       int
 }
 
 func (*FuncType) NodeType() string { return "FuncType" }
@@ -313,6 +329,30 @@ func (*SelfType) NodeType() string     { return "SelfType" }
 func (n *SelfType) LineNum() int       { return n.Line }
 func (*SelfType) typeExpr()            {}
 func (n *SelfType) TypeString() string { return "self" }
+
+// RefinementBaseType is the type a refinement's values are built from, in
+// the `try_from` and `unchecked` the front end generates for it (spec §4
+// *Refinements*): the base at the end of a distinct refinement's chain
+// of parents (`Float` for `PositiveFloat`), or the record of a struct
+// refinement's fields. No source writes one: the declaring file may not
+// import the base's name.
+type RefinementBaseType struct {
+	TriviaCarrier
+	SpanCarrier
+	// Refinement is the refinement's name in its declaring file.
+	Refinement string
+	// Params are a generic refinement's type arguments, the generated
+	// function's own type parameters: the base of `NonEmptyList<T>`.
+	// Empty for a refinement that is not generic.
+	Params []TypeExpr
+	Line   int
+	Col    int
+}
+
+func (*RefinementBaseType) NodeType() string     { return "RefinementBaseType" }
+func (n *RefinementBaseType) LineNum() int       { return n.Line }
+func (*RefinementBaseType) typeExpr()            {}
+func (n *RefinementBaseType) TypeString() string { return "base(" + n.Refinement + ")" }
 
 // AnonStructType is an anonymous struct type expression like
 // `{name: String, age: Int}`. It can appear in any type-expression slot
@@ -524,6 +564,11 @@ type StringLit struct {
 	// last line is the source line above EndLine.
 	EndLine int
 	EndCol  int
+	// Dollars are the `$name`s the text writes (DollarRef), and Source the
+	// literal as written, quotes included, when it is a one-line literal
+	// with one: what a warning about them shows rewritten.
+	Dollars []DollarRef
+	Source  string
 }
 
 func (*StringLit) NodeType() string { return "StringLit" }
@@ -542,6 +587,9 @@ type StringInterp struct {
 	// triple-quoted literal, and zero otherwise.
 	EndLine int
 	EndCol  int
+	// Source is StringLit's: a one-line literal as written, when one of
+	// its text parts holds a DollarRef.
+	Source string
 }
 
 func (*StringInterp) NodeType() string { return "StringInterp" }
@@ -702,15 +750,6 @@ func Operands(items []Node, spreads []Spread) []Node {
 	return append(out, items[next:]...)
 }
 
-// SpreadHeads is each spread's head, in the order written.
-func SpreadHeads(spreads []Spread) []Node {
-	out := make([]Node, len(spreads))
-	for i, s := range spreads {
-		out[i] = s.Head
-	}
-	return out
-}
-
 // IsSpreadHead reports whether n is the head of one of spreads.
 func IsSpreadHead(n Node, spreads []Spread) bool {
 	for _, s := range spreads {
@@ -747,7 +786,8 @@ type MapLit struct {
 	// Map's `+` does. Only ever set on the anonymous form.
 	Spreads []Spread
 	// ShapeHead is analyzer-filled: TypeName names std's `Map` itself
-	// (`Map{"a" => 1}`), so the literal is the unnamed one.
+	// (`Map{"a" => 1}`), which the checker reports and then checks as the
+	// unnamed literal.
 	ShapeHead bool
 	// EndTrivia holds trailing comments / blank lines between the last
 	// entry and the closing `}`. Mirrors StructLit.EndTrivia — captured
@@ -1006,7 +1046,7 @@ type TestDecl struct {
 func (*TestDecl) NodeType() string { return "TestDecl" }
 func (n *TestDecl) LineNum() int   { return n.Line }
 
-// Assertion is `assert expr` or `refute expr`. Result and Maybe subjects
+// Assertion is `assert expr` or `refute expr`. Result and Option subjects
 // validate their shape and return the original value on success. Custom
 // Assertable subjects also return the original value. `assert` and `refute`
 // propagate an assertion failure otherwise. The Check flag is used internally
@@ -1105,7 +1145,7 @@ func (*Dbg) NodeType() string { return "Dbg" }
 func (n *Dbg) LineNum() int   { return n.Line }
 
 // Unwrap is `expr!`, a postfix `!` written against an expression whose type
-// is a Result or a Maybe: `Map.get(m, k)!`, `user.nickname!`. Its value is
+// is a Result or an Option: `Map.get(m, k)!`, `user.nickname!`. Its value is
 // the payload of Ok or Some; an Err or a None traps at the `!`'s line. Line
 // and Col are the `!`'s position.
 //
@@ -1429,19 +1469,27 @@ type StructDef struct {
 	// `struct Range<T> where T: Comparable { ... }`.
 	WhereClauses []WhereConstraint
 	Fields       []StructField
-	// Items holds the non-field body items of the type-body item syntax:
-	// once bindings and named tests, in source order relative to each other.
-	// Fields land in Fields, not here.
-	Items []Node
 	// EndTrivia holds trailing comments / blank lines that sit between the
 	// last field and the closing `}`. The formatter renders these inside
 	// the braces so `nomi fmt -w` doesn't drop or refuse them. Kept distinct
 	// from TriviaCarrier.Trailing (which is for same-line trailing comments
 	// on the StructDef as a whole).
 	EndTrivia []Trivia
-	Doc       string
-	Line      int
-	Col       int
+	// Rule is the refinement rule, the body's last item after every
+	// field (`when fn s -> ...`): a function from the struct to Bool that
+	// every value of it satisfies (spec §4 *Refinements*), a lambda
+	// or a function's name. Nil for a struct with no rule.
+	// RuleLine/RuleCol are the `when` keyword's position. RuleLeading
+	// holds the comments and blank lines above the `when` line, and
+	// RuleTrailing a comment on the line the rule ends on.
+	Rule         Node
+	RuleLine     int
+	RuleCol      int
+	RuleLeading  []Trivia
+	RuleTrailing []Trivia
+	Doc          string
+	Line         int
+	Col          int
 }
 
 func (*StructDef) NodeType() string { return "StructDef" }
@@ -1566,10 +1614,6 @@ type EnumDef struct {
 	// `enum Box<T> where T: Display { ... }`.
 	WhereClauses []WhereConstraint
 	Variants     []EnumVariant
-	// Items holds the non-variant body items of the type-body item syntax:
-	// once bindings and named tests, in source order relative to each other.
-	// Variants land in Variants, not here.
-	Items []Node
 	// EndTrivia holds trailing comments / blank lines between the last
 	// variant and the closing `}`. Mirrors StructDef.EndTrivia.
 	EndTrivia []Trivia
@@ -1585,10 +1629,13 @@ func (n *EnumDef) LineNum() int   { return n.Line }
 // Distinct types
 // ---------------------------------------------------------------------------
 
-// TypeDef defines a distinct-type wrapper or a zero-sized marker:
+// TypeDef defines a distinct-type wrapper, a zero-sized marker or a
+// refinement:
 //
-//	type Name InnerType   → distinct over InnerType (primitive/tuple/generic)
-//	type Name             → zero-sized marker
+//	type Name InnerType            → distinct over InnerType (primitive/tuple/generic)
+//	type Name                      → zero-sized marker
+//	type Name InnerType when rule  → validated distinct type
+//	refine Name Parent when rule  → refinement of Parent
 //
 // Struct (`struct Name {...}`) and enum (`enum Name { A | B }`) shapes
 // have their own AST nodes (StructDef, EnumDef) and are not produced by
@@ -1607,20 +1654,29 @@ type TypeDef struct {
 	// which the inner type may name; empty for a non-generic distinct.
 	TypeParams    []TypeParam
 	InnerTypeExpr TypeExpr // structured inner type, nil for zero-sized
-	// HasBody/Items are retained for compiler-synthesized or legacy internal
-	// nodes. Source `type` declarations do not carry bodies; type-qualified
-	// functions and once bindings live in sibling `impl Type { ... }` blocks.
-	HasBody bool
-	Items   []Node
-	// EndTrivia holds trailing comments / blank lines between the last
-	// body item and the closing `}`. Mirrors StructDef.EndTrivia. Empty
-	// when HasBody is false.
-	EndTrivia []Trivia
-	Doc       string
-	Line      int
-	Col       int
-	EndLine   int // closing `}` when HasBody; zero otherwise
-	EndCol    int
+	// Refinement is set for a `refine` declaration: its values are values of
+	// its parents, InnerTypeExpr and MoreParents (spec §4 *Refinements*).
+	Refinement bool
+	// MoreParents are a refinement's parents after the first, which is
+	// InnerTypeExpr: `refine PositiveInt NonNegativeInt and NonZeroInt
+	// when ...` holds NonZeroInt here. Empty for a refinement of one parent
+	// and for every `type`, whose `A and B` is its InnerTypeExpr.
+	MoreParents []TypeExpr
+	// WhereClauses bounds the type parameters, written after the inner
+	// type and its parents: `type Sorted<T> List<T> where T: Comparable
+	// when ...`. Empty when the declaration writes none.
+	WhereClauses []WhereConstraint
+	// Rule is the rule after `when`: a function from the inner type to
+	// Bool that every value of the type satisfies, a lambda or a
+	// function's name (spec §4 *Refinements*, *Validated types*). Optional on
+	// both keywords. Nil when the declaration writes none.
+	// RuleLine/RuleCol are the `when` keyword's position.
+	Rule     Node
+	RuleLine int
+	RuleCol  int
+	Doc      string
+	Line     int
+	Col      int
 }
 
 func (*TypeDef) NodeType() string { return "TypeDef" }
@@ -1667,9 +1723,15 @@ type TypeAlias struct {
 	Public         bool
 	TargetTypeExpr TypeExpr   // structured target type (single-type alias)
 	Bounds         []TypeExpr // bound list when RHS is `A and B` (bound alias)
-	Doc            string
-	Line           int
-	Col            int
+	// TypeParams holds `<T, ...>` after the name (`typealias Pair<T> (T,
+	// T)`), which the target names; WhereClauses bounds them, after the
+	// target (`typealias Sortable<T> List<T> where T: Comparable`). A use
+	// of the alias is its target at the use's type arguments.
+	TypeParams   []TypeParam
+	WhereClauses []WhereConstraint
+	Doc          string
+	Line         int
+	Col          int
 }
 
 func (*TypeAlias) NodeType() string { return "TypeAlias" }
@@ -1692,34 +1754,6 @@ type Binding struct {
 func (*Binding) NodeType() string { return "Binding" }
 func (n *Binding) LineNum() int   { return n.Line }
 
-// TupleDestructure binds tuple elements to names: (x, y) = expr
-type TupleDestructure struct {
-	TriviaCarrier
-	SpanCarrier
-	Bindings []*Ident // binding identifiers, nil for wildcard "_"
-	// Discards holds the `_` of each nil entry of Bindings, in order.
-	Discards []*WildcardPattern
-	Value    Node
-	Line     int
-	Col      int
-}
-
-func (*TupleDestructure) NodeType() string { return "TupleDestructure" }
-func (n *TupleDestructure) LineNum() int   { return n.Line }
-
-// StructDestructure binds struct fields to names: .{x, y} = expr or .{x: a, y: b} = expr
-type StructDestructure struct {
-	TriviaCarrier
-	SpanCarrier
-	Fields []StructPatternField // reuse existing type: Name, Binding, Pattern
-	Value  Node
-	Line   int
-	Col    int
-}
-
-func (*StructDestructure) NodeType() string { return "StructDestructure" }
-func (n *StructDestructure) LineNum() int   { return n.Line }
-
 // PatternDestructure binds a general pattern using assertion semantics:
 //
 //	assert pattern = expr
@@ -1741,18 +1775,19 @@ type PatternDestructure struct {
 func (*PatternDestructure) NodeType() string { return "PatternDestructure" }
 func (n *PatternDestructure) LineNum() int   { return n.Line }
 
-// PatternBinding binds a pattern none of the destructure shapes above
-// spells, optionally followed by an `else` branch that runs when the value
-// does not match:
+// PatternBinding binds a pattern, optionally followed by an `else` branch
+// that runs when the value does not match:
 //
+//	(a, _) = pair
+//	{x:, y: b} = point
+//	Meters(n) = distance
 //	Some(email) = user.email else { return Err("no email") }
 //	Ok(user) = load(id) else {
 //	    Err(e) -> return Err("loading: ${e}")
 //	}
 //
 // The names the pattern binds are in scope for the rest of the enclosing
-// block. A destructure shape followed by `else` (`Some(x) = v else { ... }`,
-// which without `else` is a DistinctDestructure) is a PatternBinding too.
+// block.
 type PatternBinding struct {
 	TriviaCarrier
 	SpanCarrier
@@ -1810,20 +1845,60 @@ type BindingElse struct {
 func (*BindingElse) NodeType() string { return "BindingElse" }
 func (n *BindingElse) LineNum() int   { return n.Line }
 
-// DistinctDestructure unwraps a distinct type: Id(x) = expr
-type DistinctDestructure struct {
+// UncheckedRefinement builds a value of a refinement from Value, a value of
+// its base, without evaluating its rule: the body of the `unchecked` the
+// front end generates for a refinement, and the last step of its
+// `try_from` (spec §4 *Refinements*). No source writes one.
+type UncheckedRefinement struct {
 	TriviaCarrier
 	SpanCarrier
-	TypeName     string   // "Id" or "Civil.Days"
-	TypeNameExpr TypeExpr // structured type name when source used a qualified prefix
-	Binding      *Ident   // bound variable, or nil for "_"
-	Value        Node     // RHS expression
-	Line         int
-	Col          int
+	// Refinement is the refinement's name in its declaring file.
+	Refinement string
+	Value      Node
+	Line       int
+	Col        int
 }
 
-func (*DistinctDestructure) NodeType() string { return "DistinctDestructure" }
-func (n *DistinctDestructure) LineNum() int   { return n.Line }
+func (*UncheckedRefinement) NodeType() string { return "UncheckedRefinement" }
+func (n *UncheckedRefinement) LineNum() int   { return n.Line }
+
+// RefinementRule is the call of a refinement's rule, Rule, on Value that a
+// generated `try_from` makes (spec §4 *Refinements*): a Bool, and
+// False when the rule traps, so `try_from` answers None for a value whose
+// rule traps. No source writes one.
+type RefinementRule struct {
+	TriviaCarrier
+	SpanCarrier
+	Rule  Node
+	Value Node
+	Line  int
+	Col   int
+}
+
+func (*RefinementRule) NodeType() string { return "RefinementRule" }
+func (n *RefinementRule) LineNum() int   { return n.Line }
+
+// RefinementParentCheck is the test a generated `try_from` makes of its
+// argument against the refinement's parent, the type it refines. The front
+// end writes both forms, since a parent declared in another file may or may
+// not be a refinement itself; the checker checks the one that applies and
+// records which (analysis.FileAnalysis.RefinementParents). Refined is
+// `Parent.try_from(value)`, for a parent that is a refinement; Plain is
+// `Some(value)`, for a parent that is the base. Both are Option<Parent>.
+type RefinementParentCheck struct {
+	TriviaCarrier
+	SpanCarrier
+	// Parent is the type the refinement refines, as its declaration
+	// writes it.
+	Parent  TypeExpr
+	Refined Node
+	Plain   Node
+	Line    int
+	Col     int
+}
+
+func (*RefinementParentCheck) NodeType() string { return "RefinementParentCheck" }
+func (n *RefinementParentCheck) LineNum() int   { return n.Line }
 
 type ExprStmt struct {
 	TriviaCarrier
@@ -1959,7 +2034,7 @@ func (n *InterfaceDef) LineNum() int   { return n.Line }
 //     form:
 //
 //     impl Display for Money { fn to_string(m: Money) -> String { ... } }
-//     impl<T> Iter for Box<T> { fn next(b: Box<T>) -> Maybe<(T, Box<T>)> { ... } }
+//     impl<T> Iter for Box<T> { fn next(b: Box<T>) -> Option<(T, Box<T>)> { ... } }
 //
 //     The interface is named once before `for`; methods inside are plain
 //     `fn` / `host fn` because the header names the single interface.
@@ -1990,11 +2065,6 @@ type ImplBlock struct {
 	Generics      []TypeParam
 	WhereClauses  []WhereConstraint
 	Items         []Node // each is a *FuncDef or *ExternFunc
-	// InferInterfaceMethods marks legacy/synthesized blocks whose items are
-	// candidates for the interface instead of direct members of the block.
-	// Source `impl Iface for Type { ... }` blocks leave this false because the
-	// header already names the one interface for every item.
-	InferInterfaceMethods bool
 	// EndTrivia holds trailing comments / blank lines between the last
 	// item and the closing `}`. Mirrors StructDef.EndTrivia / InterfaceDef.EndTrivia.
 	EndTrivia []Trivia
@@ -2014,10 +2084,73 @@ type ImplBlock struct {
 	// the position, because the position is deliberately not invertible.
 	SynthOriginLine int
 	SynthOriginCol  int
+	// pending is what a front-end pass wrote for the block when whether
+	// the block exists waits on names resolving (Withhold). Unexported,
+	// so no walk or copy sees it: until Release keeps it, the block is an
+	// empty inherent block. internal/ast/astcodec writes it by hand
+	// (WithheldParts, SetWithheldParts), since the stdlib's state holds
+	// analyzed trees.
+	pending implPending
+}
+
+// implPending is a withheld block's header interface and items.
+type implPending struct {
+	withheld bool
+	iface    TypeExpr
+	items    []Node
 }
 
 func (*ImplBlock) NodeType() string { return "ImplBlock" }
 func (n *ImplBlock) LineNum() int   { return n.Line }
+
+// Withhold sets the block's interface and items aside, leaving it an
+// empty inherent block, until Release decides whether it exists. A pass
+// that writes a block for a declaration before the names the
+// declaration's meaning depends on resolve withholds it, and the
+// analyzer releases it once they have.
+func (n *ImplBlock) Withhold() {
+	n.pending = implPending{withheld: true, iface: n.Interface, items: n.Items}
+	n.Interface, n.Items = nil, nil
+}
+
+// Withheld reports whether the block was withheld, whatever Release
+// decided since.
+func (n *ImplBlock) Withheld() bool { return n.pending.withheld }
+
+// WithheldParts answers the interface and items a withheld block set
+// aside, whatever Release decided since; ok is false for a block never
+// withheld.
+func (n *ImplBlock) WithheldParts() (iface TypeExpr, items []Node, ok bool) {
+	if !n.pending.withheld {
+		return nil, nil, false
+	}
+	return n.pending.iface, n.pending.items, true
+}
+
+// SetWithheldParts makes the block one withheld with iface and items set
+// aside, leaving what it holds now as it is: a codec reads back with it a
+// block it wrote through WithheldParts.
+func (n *ImplBlock) SetWithheldParts(iface TypeExpr, items []Node) {
+	n.pending = implPending{withheld: true, iface: iface, items: items}
+}
+
+// Released reports whether a withheld block holds what was set aside.
+func (n *ImplBlock) Released() bool { return n.pending.withheld && n.Items != nil }
+
+// Release gives a withheld block what was set aside when keep is true and
+// empties it when keep is false. Each build decides again, so a block a
+// later build reads is as that build's names say. It writes only when the
+// answer changes.
+func (n *ImplBlock) Release(keep bool) {
+	if !n.pending.withheld || n.Released() == keep {
+		return
+	}
+	if keep {
+		n.Interface, n.Items = n.pending.iface, n.pending.items
+		return
+	}
+	n.Interface, n.Items = nil, nil
+}
 
 // ImplConformance is one derive declaration:
 //
@@ -2215,8 +2348,8 @@ type ImportStmt struct {
 	Braced bool
 	// IncludeParent is set when the selective brace list carries the
 	// `self` marker — `std/foo.{self, X, Y}` lifts X and Y AND binds
-	// the LHS (`foo` as module owner, or `Maybe` as enum for the drill-through
-	// form `std/maybe.Maybe.{self, Some, None}`). `{self}` alone is allowed
+	// the LHS (`foo` as module owner, or `Option` as enum for the drill-through
+	// form `std/option.Option.{self, Some, None}`). `{self}` alone is allowed
 	// and imports only that parent binding.
 	IncludeParent bool
 	// SelfLine / SelfCol record the source position of the `self` token
@@ -2265,29 +2398,6 @@ type ImportBlock struct {
 
 func (*ImportBlock) NodeType() string { return "ImportBlock" }
 func (n *ImportBlock) LineNum() int   { return n.Line }
-
-// ExternPackage declares a compile-time Go package handle for source-level
-// FFI bindings:
-//
-//	gopkg "example.com/app/ffi" as ffi
-//
-// The alias is compile-time-only; it may be referenced by Go binding
-// selectors, but it is not a runtime Nomi value.
-type ExternPackage struct {
-	TriviaCarrier
-	SpanCarrier
-	ImportPath     string
-	ImportPathLine int
-	ImportPathCol  int
-	Alias          string
-	Line           int
-	Col            int
-	AliasLine      int
-	AliasCol       int
-}
-
-func (*ExternPackage) NodeType() string { return "ExternPackage" }
-func (n *ExternPackage) LineNum() int   { return n.Line }
 
 // ImportNodeName extracts the string name from an import node (*Ident or *TypeIdent).
 func ImportNodeName(n Node) string {
@@ -2568,15 +2678,6 @@ type FuncDef struct {
 	// impl lives in a different file than its declaration doesn't collide with
 	// the auto impl the per-file synthesis pass would otherwise emit.
 	AutoSynth bool
-	// ImplFunction is retained for legacy/synthesized ASTs. Source
-	// implementation functions now live as plain `fn` items inside
-	// `impl Iface for Type { ... }` blocks.
-	ImplFunction bool
-	// ImplLine / ImplCol record the `impl` keyword for ImplFunction nodes.
-	// Line / Col still point at the function name, so editor hover needs this
-	// separate source position to attach to the marker keyword itself.
-	ImplLine int
-	ImplCol  int
 	// Expansion is set on a function a keyword declaration expanded into
 	// (KeywordDecl): its name and parameters are the declaration's, and its
 	// return type and body are positioned in the synthesized band. Nil for
@@ -2585,12 +2686,6 @@ type FuncDef struct {
 	// ImplIface records the interface this function implements, filled by
 	// analysis for items inside `impl Iface for Type { ... }` blocks.
 	ImplIface TypeExpr
-	// ImplIfaceInferred is true when analysis filled ImplIface from a
-	// synthesized/legacy inferred block.
-	ImplIfaceInferred bool
-	// ImplIfaceSourceQualified is retained for legacy ASTs. Source no longer
-	// accepts qualified implementation function headers.
-	ImplIfaceSourceQualified bool
 	// Line is the line of the `fn` keyword and Col the column of the name;
 	// FnCol is the keyword's column, which the editor's hover answers on.
 	Line  int
@@ -2618,30 +2713,15 @@ type ExternFunc struct {
 	ReturnTypeExpr  TypeExpr // structured return type annotation, nil if absent
 	WhereClauses    []WhereConstraint
 	Doc             string
-	// ImplFunction mirrors FuncDef.ImplFunction for legacy/synthesized ASTs.
-	ImplFunction bool
-	// ImplLine / ImplCol mirror FuncDef.ImplLine / ImplCol.
-	ImplLine int
-	ImplCol  int
 	// ImplIface records the interface this extern function implements. Mirrors
 	// FuncDef.ImplIface.
-	ImplIface TypeExpr
-	// ImplIfaceInferred mirrors FuncDef.ImplIfaceInferred.
-	ImplIfaceInferred bool
-	// ImplIfaceSourceQualified mirrors FuncDef.ImplIfaceSourceQualified.
-	ImplIfaceSourceQualified bool
-	Line                     int
-	Col                      int
-	DefinitionFile           string
-	DefinitionLine           int
-	DefinitionCol            int
-	DefinitionSpan           int
-	ForeignAlias             string
-	ForeignName              string
-	ForeignAliasLine         int
-	ForeignAliasCol          int
-	ForeignNameLine          int
-	ForeignNameCol           int
+	ImplIface      TypeExpr
+	Line           int
+	Col            int
+	DefinitionFile string
+	DefinitionLine int
+	DefinitionCol  int
+	DefinitionSpan int
 }
 
 func (*ExternFunc) NodeType() string { return "ExternFunc" }
@@ -2661,52 +2741,24 @@ type ImplMethodDecl interface {
 func (*FuncDef) isImplMethodDecl()    {}
 func (*ExternFunc) isImplMethodDecl() {}
 
-// ExternType declares a primitive type provided by the runtime. It may
-// carry an optional `{ ... }` item body (type-body item syntax):
-//
-//	pub host type List<T> {
-//	  fn map(list: List<T>, f: (T) -> U) -> List<U> { ... }
-//	}
-//
-//	impl Iter for List<T> {
-//	  host fn next(s: List<T>) -> Maybe<(T, List<T>)>
-//	}
-//
-// A bodiless declaration (`pub host type Unit`) is unchanged.
+// ExternType declares a type provided by the runtime: `pub host type
+// List<T>`. It has no body; its functions are in `impl` blocks or beside it.
 type ExternType struct {
 	TriviaCarrier
 	SpanCarrier
-	Name          string
-	Public        bool
-	Opaque        bool
-	TypeParams    []TypeParam
-	WhereClauses  []WhereConstraint
-	AttachedTests []AttachedTest // prompt tests attached to this declaration
-	Decorators    []Decorator    // `derive` decorators the derive lowering adds; nil when none
-	// HasBody/Items are retained for compiler-synthesized or legacy internal
-	// nodes. Source `host type` declarations do not carry bodies;
-	// type-qualified functions and once bindings live in sibling
-	// `impl Type { ... }` blocks.
-	HasBody bool
-	Items   []Node
-	// EndTrivia holds trailing comments / blank lines between the last
-	// body item and the closing `}`. Empty when HasBody is false.
-	EndTrivia        []Trivia
-	Doc              string
-	Line             int
-	Col              int
-	EndLine          int // closing `}` when HasBody; zero otherwise
-	EndCol           int
-	DefinitionFile   string
-	DefinitionLine   int
-	DefinitionCol    int
-	DefinitionSpan   int
-	ForeignAlias     string
-	ForeignName      string
-	ForeignAliasLine int
-	ForeignAliasCol  int
-	ForeignNameLine  int
-	ForeignNameCol   int
+	Name           string
+	Public         bool
+	TypeParams     []TypeParam
+	WhereClauses   []WhereConstraint
+	AttachedTests  []AttachedTest // prompt tests attached to this declaration
+	Decorators     []Decorator    // `derive` decorators the derive lowering adds; nil when none
+	Doc            string
+	Line           int
+	Col            int
+	DefinitionFile string
+	DefinitionLine int
+	DefinitionCol  int
+	DefinitionSpan int
 }
 
 func (*ExternType) NodeType() string { return "ExternType" }

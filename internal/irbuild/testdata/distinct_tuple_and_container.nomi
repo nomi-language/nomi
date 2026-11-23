@@ -58,9 +58,10 @@ fn main()
     io.print("kvs=${Debug.inspect(kvs)}")
 
     // The `case` unwrap route.
-    n = case items
-        Items(xs) -> Iter.count(xs)
-    end
+    n =
+        case items
+            Items(xs) -> Iter.count(xs)
+        end
 
     io.print("case-unwrap=${n}")
 
@@ -68,24 +69,26 @@ fn main()
     Items(bound) = items
     io.print("bind-unwrap=${Iter.count(bound)}")
 
-    parts = case flat
-        Coord(cx, cy) -> "${cx},${cy}"
-    end
+    parts =
+        case flat
+            Coord(cx, cy) -> "${cx},${cy}"
+        end
 
     io.print("coord-parts=${parts}")
 
-    nested = case flat
-        Coord((cx, cy)) -> "${cx}/${cy}"
-    end
+    nested =
+        case flat
+            Coord((cx, cy)) -> "${cx}/${cy}"
+        end
 
     io.print("coord-nested=${nested}")
 
     // A distinct over a container used as a MAP KEY, which reaches the hash and
     // the equality unwrap — two more sites that spelled the conversion bare.
     keyed = {Items([1, 2]) => "one-two"}
-    hit = Map.get(keyed, Items([1, 2])) |> Maybe.with_default("?")
+    hit = Map.get(keyed, Items([1, 2])) |> Option.with_default("?")
 
-    miss = Map.get(keyed, Items([9])) |> Maybe.with_default("?")
+    miss = Map.get(keyed, Items([9])) |> Option.with_default("?")
 
     io.print("keyed=${hit}")
     io.print("keyed-miss=${miss}")

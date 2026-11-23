@@ -13,7 +13,7 @@ pub fn answer(question: String) -> Result<Int, Error>
     Some(problem) =
         question
         |> String.strip_prefix("What is")
-        |> Maybe.flat_map(&String.strip_suffix(&1, "?"))
+        |> Option.flat_map(&String.strip_suffix(&1, "?"))
     else
         return Err(.UnknownOperation)
     end
@@ -33,11 +33,11 @@ end
 /// Applies each operation in `words` to the running total in turn.
 fn evaluate(total: Int, words: List<String>) -> Result<Int, Error>
     case words
-        [] -> Ok(total)
-        ["plus", ..rest] -> operand(total, .Plus, rest)
-        ["minus", ..rest] -> operand(total, .Minus, rest)
+        []                           -> Ok(total)
+        ["plus", ..rest]             -> operand(total, .Plus, rest)
+        ["minus", ..rest]            -> operand(total, .Minus, rest)
         ["multiplied", "by", ..rest] -> operand(total, .Times, rest)
-        ["divided", "by", ..rest] -> operand(total, .DividedBy, rest)
+        ["divided", "by", ..rest]    -> operand(total, .DividedBy, rest)
         [word, ..] when String.to_int(word) is Some(_) -> Err(.SyntaxError)
         _ -> Err(.UnknownOperation)
     end
@@ -53,14 +53,14 @@ end
 
 fn apply(operation: Operation, a: Int, b: Int) -> Result<Int, Error>
     case operation
-        .Plus -> Ok(a + b)
-        .Minus -> Ok(a - b)
-        .Times -> Ok(a * b)
+        .Plus      -> Ok(a + b)
+        .Minus     -> Ok(a - b)
+        .Times     -> Ok(a * b)
         .DividedBy -> divide(a, b)
     end
 end
 
 fn divide(a: Int, b: Int) -> Result<Int, Error>
-    Some(divisor) = Int.to_non_zero(b) else return Err(.DivisionByZero)
-    Ok(Int.divide(a, divisor))
+    if b == 0 then return Err(.DivisionByZero)
+    Ok(Int.divide(a, b))
 end

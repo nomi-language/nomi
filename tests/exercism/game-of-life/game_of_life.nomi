@@ -25,7 +25,7 @@ fn live_neighbours(board: Vector<Vector<Int>>, row: Int, column: Int) -> Int
 end
 
 /// The cell at `row` and `column`, or None off the board.
-fn cell_at(board: Vector<Vector<Int>>, row: Int, column: Int) -> Maybe<Int>
+fn cell_at(board: Vector<Vector<Int>>, row: Int, column: Int) -> Option<Int>
     cells = Vector.get(board, row)?
     Vector.get(cells, column)
 end
@@ -33,6 +33,6 @@ end
 fn next_state(cell: Int, live_neighbours: Int) -> Int
     case (cell, live_neighbours)
         (1, 2) or (_, 3) -> 1
-        _ -> 0
+        _                -> 0
     end
 end

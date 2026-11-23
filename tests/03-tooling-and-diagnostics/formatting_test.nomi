@@ -8,7 +8,7 @@
 // Once bindings (file-level)
 // ---------------------------------------------------------------------------
 once max_retries: Int = 3
-once default_host = "localhost"
+once default_host     = "localhost"
 
 // ---------------------------------------------------------------------------
 // Struct declarations — always multi-line, trailing commas
@@ -27,8 +27,8 @@ impl Drawable2 for Point
 end
 
 pub struct User
-    name: String
-    age: Int = 0
+    name:  String
+    age:   Int = 0
     email: String = ""
 end
 
@@ -37,7 +37,7 @@ pub opaque struct UserId
 end
 
 pub struct Pair<A, B>
-    first: A
+    first:  A
     second: B
 end
 
@@ -53,7 +53,7 @@ enum Color
     Blue
 end
 
-pub enum Maybe2<T>
+pub enum Option2<T>
     None
     Some T
 end
@@ -100,7 +100,7 @@ pub type Handler (String, String) -> Result<String, String>
 pub type Expired
 pub opaque type Counter Int
 
-pub typealias Rule (String) -> Maybe<String>
+pub typealias Rule (String) -> Option<String>
 pub typealias Span {start: Int, stop: Int, line: Int}
 
 // ---------------------------------------------------------------------------
@@ -152,9 +152,9 @@ end
 
 // Long signature — params break one per line; body always breaks.
 pub fn process_all_the_users(
-    users: List<User>,
-    _config: Pair<String, Int>,
-    _retry_count: Int,
+    users:         List<User>,
+    _config:       Pair<String, Int>,
+    _retry_count:  Int,
     _more_options: List<String>,
 ) -> Result<List<User>, String>
     Ok(users)
@@ -189,8 +189,8 @@ fn binding_forms()
 
     // Named struct literal — user-written multi-line preserved
     _long_lit = User{
-        name: "Bob",
-        age: 42,
+        name:  "Bob",
+        age:   42,
         email: "b@x.com",
     }
 end
@@ -206,20 +206,22 @@ fn control_flow(n: Int) -> String
     _abs_or_zero = if n < 0 then 0 - n else n
 
     // Long if-else — branches break.
-    _classification = if n > 100 then
-        "big"
-    else if n > 0 then
-        "small"
-    else
-        "non-positive"
-    end
+    _classification =
+        if n > 100 then
+            "big"
+        else if n > 0 then
+            "small"
+        else
+            "non-positive"
+        end
 
     // Case expression — always multi-line, one arm per line.
-    shape_label = case n
-        0 -> "zero"
-        1 -> "one"
-        _ -> "many"
-    end
+    shape_label =
+        case n
+            0 -> "zero"
+            1 -> "one"
+            _ -> "many"
+        end
 
     shape_label
 end
@@ -286,7 +288,7 @@ pub typealias Endpoint ({
 // to let a comment spill past 100 cols rather than uglify the code.
 fn trivia_examples() -> Int
     config = {"host" => "localhost", "port" => "8080", "mode" => "debug"} // explanatory
-    short_struct = Point{x: 1, y: 2} // a 2D point
+    short_struct = Point{x: 1, y: 2}                                      // a 2D point
     Map.size(config) + short_struct.x
 end
 

@@ -13,19 +13,12 @@ A collection never changes. An operation that adds, removes or replaces
 something gives you a new collection, and the original stays as it was.
 Collections that work this way are called persistent.
 
-Brackets hold a list, a vector or a set: `[1, 2]` is the one the place it
-stands in expects, as `{x: 1}` builds the struct its place expects
-([Structs, Enums and Distinct Types](/structs-enums-distinct/)). Where
-nothing expects a collection it is a list, the commonest one. To make a
-vector or a set where nothing says which, name it: `Vector[1, 2]`,
-`Set[1, 2]`. Braces hold a map, `{"a" => 1}`, and a tuple is its parentheses
-with a comma inside, `(1, "a")`.
-
-A type you build on a collection writes its name before the brackets or
-braces: `Ids[1, 2]` for `type Ids List<Int>`, `Path[1, 2]` for
-`type Path Vector<Int>`, `Tags["a"]` for `type Tags Set<String>` and
-`Scores{"ada" => 3}` for `type Scores Map<String, Int>`.
-[Distinct types](/structs-enums-distinct/) covers these.
+Brackets hold a list, a vector or a set. `[1, 2]` is a vector where a vector
+is expected and a set where a set is expected. Where nothing expects a
+collection, it is a list. To make a vector or a set there, name it:
+`Vector[1, 2]`, `Set[1, 2]`. Braces hold a map, `{"a" => 1}`. Parentheses
+with a comma inside hold a tuple, `(1, "a")`, a fixed group of values that
+[Tuples](/structs-enums-distinct/#tuples) covers.
 
 A function that works on a collection takes it as its first argument. That is
 what lets you chain calls with pipes.
@@ -38,8 +31,10 @@ codepoints, and so is a `String`, which gives one character at a time.
 
 The general operations live on `Iter` and work on all of them: `Iter.map`,
 `Iter.filter`, `Iter.take`, `Iter.reduce`, `Iter.sum`, `Iter.count`,
-`Iter.count_by`, `Iter.chunk_equal`, `Iter.min`, `Iter.max` and more. Each collection type keeps only the operations specific to
-it, such as `Map.get` or `List.head`.
+`Iter.min`, `Iter.max`, `Iter.mean` and more. Each collection type keeps
+only the operations specific to it, such as `Map.get` or `List.first`.
+`Iter.min`, `Iter.max` and `Iter.mean` return `None` for an empty source,
+and the mean of Ints is a Float: `Iter.mean([1, 2])` is `Some(1.5)`.
 
 ```nomi-run
 import std::io
@@ -120,13 +115,20 @@ dbg line 8:
 -->
 
 You write a list as `[a, b, c]`. The [`List`](/reference/lists/#type-list) type
-has the functions specific to lists, such as `concat`, `head` and `tail`.
+has the functions specific to lists, such as `concat`, `first` and `tail`.
 
 To transform a list, use the `Iter` functions, as above. When you want a list
 back at the end, finish with [`Iter.to_list()`](/reference/iter/#iterto_list).
 
 `[x, ..xs]` is a new list with `x` in front of `xs`. [Spreads](#spreads) covers
 this.
+
+A function that needs at least one element takes a
+[`NonEmptyList`](/structs-enums-distinct/#refinements), whose
+`NonEmptyList.first` and `NonEmptyList.max` return the element rather than an
+`Option`; `NonEmptyVector`, `NonEmptyMap` and `NonEmptySet` do the same for
+the other collections. `List.first` on a NonEmptyList is still an `Option`,
+and the editor hints `NonEmptyList.first` there.
 
 ## Vectors
 
@@ -163,22 +165,23 @@ items up by index or add them at the end. Use a list when you add items at the
 front.
 
 Indexes start at 0.
-[`Vector.get`](/reference/vectors/#vectorget) returns a
-[`Maybe`](/reference/maybe/): `Some(item)` when the index is inside the
+[`Vector.get`](/reference/vectors/#vectorget) returns an
+[`Option`](/reference/option/): `Some(item)` when the index is inside the
 vector, `None` when it is not. Use it when the index comes from data.
 `Vector.get(names, 1)!`, with a
 [postfix `!`](/pattern-matching/#calls-that-cannot-fail), returns the item
 itself and stops the program when the index is outside, so use it when your
 code guarantees the index.
 [`Vector.set`](/reference/vectors/#vectorset) replaces the item at an index and
-stops the program the same way.
+returns an `Option` the same way, so `Vector.set(names, 1, "Bo")!` is the new
+vector when your code guarantees the index.
 
-`xs + ys` joins two lists, or two vectors.
+`xs + ys` joins two lists, or two vectors, as do
 [`List.concat`](/reference/lists/#listconcat) and
-[`Vector.concat`](/reference/vectors/#vectorconcat) do the same thing by name.
-
-A `case` can take a vector apart from either end, as
-[Pattern Matching](/pattern-matching/#lists-vectors-and-sets) shows.
+[`Vector.concat`](/reference/vectors/#vectorconcat).
+[`Vector.slice`](/reference/vectors/#vectorslice) takes a run of items and
+[`Vector.pop`](/reference/vectors/#vectorpop) the last one, without copying.
+A `case` can take a vector apart from either end, as [Pattern Matching](/pattern-matching/#lists-vectors-and-sets) shows.
 
 ## Maps
 
@@ -199,7 +202,7 @@ dbg line 6: Map.get(config, "user") = None
 
 You write a map as `{"key" => value, ...}`, and the empty map as `{}`.
 
-[`Map.get`](/reference/maps/#mapget) also returns a `Maybe`: `Some(value)`
+[`Map.get`](/reference/maps/#mapget) also returns an `Option`: `Some(value)`
 when the key is there and `None` when it is not.
 [Pattern Matching](/pattern-matching/) shows how to get the value out.
 
@@ -264,6 +267,15 @@ literal.
 An empty set takes its element type from where it is used. On a binding with no
 other use to go by, write the type: `empty: Set<Int> = []`.
 
+`a + b` is every value in either set, and `a - b` is the values of `a` that are
+not in `b`. [`Set.union`](/reference/sets/#setunion) and
+[`Set.difference`](/reference/sets/#setdifference) do the same by name. To add
+or remove one value, use [`Set.insert`](/reference/sets/#setinsert) and
+[`Set.remove`](/reference/sets/#setremove).
+
+A `case` can ask whether a set holds certain values, as
+[Pattern Matching](/pattern-matching/#lists-vectors-and-sets) shows.
+
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
@@ -274,21 +286,13 @@ other use to go by, write the type: `empty: Set<Int> = []`.
   keeps the earlier position: with `x = 1` and `y = 1`,
   `{x => "a", 2 => "c", y => "b"}` is `{1 => "b", 2 => "c"}`.
 - `[1, 2]` is a list wherever nothing expects a vector or a set.
-  `List[1, 2]` and `Map{"a" => 1}` are allowed too, and never needed.
+  A list literal and a map literal have no name in front, so `List[1, 2]`
+  and `Map{"a" => 1}` are errors.
 
 Spec: [Repeated keys](/spec/literals/#repeated-keys),
 [Literal forms](/spec/literals/#literal-forms).
 
 </div>
-
-`a + b` is every value in either set, and `a - b` is the values of `a` that are
-not in `b`. [`Set.union`](/reference/sets/#setunion) and
-[`Set.difference`](/reference/sets/#setdifference) do the same by name. To add
-or remove one value, use [`Set.insert`](/reference/sets/#setinsert) and
-[`Set.remove`](/reference/sets/#setremove).
-
-A `case` can ask whether a set holds certain values, as
-[Pattern Matching](/pattern-matching/#lists-vectors-and-sets) shows.
 
 ## Spreads
 
@@ -345,15 +349,17 @@ the same way ([Updating a struct](/structs-enums-distinct/#updating-a-struct)).
 <p class="tour-details-label">Fine print</p>
 
 - A list, vector or set spread can be any `Iter` of the elements, including
-  a `Maybe`, which adds zero or one: `[1, ..Some(2), ..None]` is `[1, 2]`.
+  an `Option`, which adds zero or one: `[1, ..Some(2), ..None]` is `[1, 2]`.
 - A map spread must be a map of the literal's type. A later key replaces an
   earlier one's value and keeps its position.
 - A literal holding one spread of its own type and nothing else is an
   error: `[..s]` asks you to write `s`.
 - A struct literal takes one spread, and it comes first. That is a struct
   update.
-- A spread has no named form: `Kvs{..base, "a" => 1}` is an error, since
-  the base already carries the type.
+- A [distinct type](/structs-enums-distinct/#distinct-types) over a
+  collection writes its name before its literal, and that form takes no
+  spread: with `type Kvs Map<String, Int>`, `Kvs{..base, "a" => 1}` is an
+  error, since the base already carries the type.
 
 Spec: [Spreads](/spec/literals/#spreads).
 
@@ -417,8 +423,8 @@ dbg line 3: Range.contains(0.0..=1.0, 1.0) = True
 
 [`Range.step_by`](/reference/ranges/#rangestep_by) walks through a range in
 steps of the size you give. It works on a range of any
-[`Steppable`](/reference/steppable/) type. Below, that type is `Decimal`,
-written with a `d` suffix. Like `Iter.map`, `Range.step_by` is lazy:
+[`Steppable`](/reference/steppable/) type. Below, that type is `Decimal`.
+Like `Iter.map`, `Range.step_by` is lazy:
 
 ```nomi-run
 fn main()
@@ -439,6 +445,12 @@ dbg line 5:
 A range whose end is below its start, such as `5..=1`, is empty. To count
 down, step by a negative amount: `Range.step_by(5..=1, -1)` gives 5, 4, 3,
 2 and 1.
+
+A function that needs a range with something in it takes a refinement of
+`Range`: `Int.clamp(n, 0..=10)` takes a `ClosedRange` and
+`Generator.int(1..=6)` a `BoundedRange`, so `Int.clamp(n, 10..=0)` is an
+error when the program is compiled. A range computed when it runs goes
+through `ClosedRange.try_from` or `BoundedRange.try_from`.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>

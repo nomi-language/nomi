@@ -6,7 +6,6 @@
 
 import
     bytes.Bytes
-    debug.Debug
     equatable.Equatable
     instant.Instant
     int.Int
@@ -15,24 +14,24 @@ import
     json.Json
     lists.List
     log.{Field, Level, Logger, Value}
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     results.Result.{self, Ok}
     strings.String
 end
 
 /// One record a logger wrote.
 pub struct Record
-    at: Instant
-    level: Level
+    at:      Instant
+    level:   Level
     message: String
-    fields: List<Field>
+    fields:  List<Field>
 end
 
 derive Equatable for Record
 
 /// What `run` returns: the body's value and the records it logged.
 pub struct Logged<T>
-    value: T
+    value:   T
     records: List<Record>
 end
 
@@ -43,7 +42,7 @@ end
 //! got = run(fn logger -> log.warn(logger, "slow", [log.int("ms", 900)]))
 //!
 //! assert Iter.count(got.records) == 1
-//! only = List.head(got.records)!
+//! only = List.first(got.records)!
 //! assert only.level == log.Level.Warn
 //! assert only.message == "slow"
 //! assert only.fields == [log.int("ms", 900)]
@@ -66,11 +65,11 @@ pub fn messages(records: List<Record>) -> List<String>
     records |> Iter.map(.message) |> Iter.to_list()
 end
 
-fn record(line: String) -> Maybe<Record>
+fn record(line: String) -> Option<Record>
     case Json.decode(line)
         Ok(.Arr([.Int(nanos), .String(level), .String(message), .Arr(fields)])) ->
             Some(Record{
-                at: Instant.from_nanos(nanos),
+                at:    Instant.from_nanos(nanos),
                 level: level_named(level),
                 message:,
                 fields: fields |> Iter.flat_map(fn f -> field(f)) |> Iter.to_list(),
@@ -84,13 +83,13 @@ end
 fn level_named(name: String) -> Level
     case name
         "DEBUG" -> Level.Debug
-        "WARN" -> Level.Warn
+        "WARN"  -> Level.Warn
         "ERROR" -> Level.Error
-        _ -> Level.Info
+        _       -> Level.Info
     end
 end
 
-fn field(encoded: Json) -> Maybe<Field>
+fn field(encoded: Json) -> Option<Field>
     case encoded
         .Arr([.String(key), .String("int"), .Int(n)]) ->
             Some(Field{key:, value: Value.Int(n)})

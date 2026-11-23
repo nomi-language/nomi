@@ -9,39 +9,45 @@ import (
 	"github.com/nomi-language/nomi/internal/format"
 )
 
-// deriveSupportedList lists the interfaces `derive` can synthesize, in the
-// order of spec §12's *Derivable interfaces* table.
-//
-// Use a map for O(1) membership but keep the canonical list as a slice so the
-// "unknown protocol" error message can name the supported set in deterministic
-// order.
-var deriveSupportedList = []string{"Equatable", "Hashable", "Comparable", "Debug", "Display", "ToJson", "FromJson", "Variants"}
+// derivableInterfaces is the set of interfaces `derive` writes, each by its
+// identity: the std module that declares it and its name, in the order of
+// spec §12's *Derivable interfaces* table. A derive names one of them by any
+// spelling that resolves to it (`ToJson`, `json.ToJson`); an interface of
+// the same name that another file declares is not one of them
+// (checkDerivedInterface). deriveSupported and deriveProtocolHomeModule are
+// read from it.
+var derivableInterfaces = []struct{ Name, Module string }{
+	{"Equatable", "std/equatable"},
+	{"Hashable", "std/hashable"},
+	{"Comparable", "std/comparable"},
+	{"Debug", "std/debug"},
+	{"Display", "std/display"},
+	{"ToJson", "std/json"},
+	{"FromJson", "std/json"},
+	{"Variants", "std/variants"},
+}
 
+// deriveSupported holds the names of derivableInterfaces. Lowering reads it
+// to decide what it can synthesize, before names resolve.
 var deriveSupported = func() map[string]bool {
-	m := make(map[string]bool, len(deriveSupportedList))
-	for _, name := range deriveSupportedList {
-		m[name] = true
+	m := make(map[string]bool, len(derivableInterfaces))
+	for _, d := range derivableInterfaces {
+		m[d.Name] = true
 	}
 	return m
 }()
 
-// deriveProtocolHomeModule maps each derivable protocol to its stdlib home
-// module. Used by the derive-arg scope check (walkTypeDeclDecoratorArgs) to
-// suggest the exact import in its diagnostic: a `@derive Comparable` arg
-// names `Comparable` in visible source text, so the file must have it in
-// scope — "`Comparable` is not in scope — import `std::comparable.Comparable`".
-// Debug is exempt (compiler-known universally: every type is Debug-conformant,
-// synthesis is automatic, and the impl headers resolve without the name).
-var deriveProtocolHomeModule = map[string]string{
-	"Equatable":  "std/equatable",
-	"Hashable":   "std/hashable",
-	"Comparable": "std/comparable",
-	"Display":    "std/display",
-	"Debug":      "std/debug",
-	"ToJson":     "std/json",
-	"FromJson":   "std/json",
-	"Variants":   "std/variants",
-}
+// deriveProtocolHomeModule maps each name of derivableInterfaces to the std
+// module that declares it: the identity a derive's interface must resolve
+// to, and the import the scope check's message suggests ("`Comparable` is
+// not in scope — import `std::comparable.Comparable`").
+var deriveProtocolHomeModule = func() map[string]string {
+	m := make(map[string]string, len(derivableInterfaces))
+	for _, d := range derivableInterfaces {
+		m[d.Name] = d.Module
+	}
+	return m
+}()
 
 // synthSupportNames is the closed set of names synthesized derive /
 // universal-Debug code may reference beyond the receiver type's own
@@ -97,22 +103,34 @@ func defaultDeriveOptions() deriveOptions {
 	return deriveOptions{RenameAll: "Snake"}
 }
 
-func validateDeriveOptions(ifaceName string, options ast.Node, line, col int) (deriveOptions, []TypeError) {
+// validateDeriveOptions checks a derive's `with` options against iface, the
+// interface as the derive writes it: the options are `<iface>.Options{...}`,
+// spelled as the interface is (`json.ToJson.Options{...}` for `derive
+// json.ToJson`).
+func validateDeriveOptions(iface ast.TypeExpr, options ast.Node, line, col int) (deriveOptions, []TypeError) {
 	opts := defaultDeriveOptions()
 	if options == nil {
 		return opts, nil
 	}
+	ifaceName, written := TypeExprBaseName(iface), iface.TypeString()
 	if ifaceName != "ToJson" && ifaceName != "FromJson" {
-		return opts, []TypeError{{Line: line, Col: col, Message: fmt.Sprintf("`derive %s` does not accept options", ifaceName)}}
+		return opts, []TypeError{{Line: line, Col: col, Message: fmt.Sprintf("`derive %s` does not accept options", written)}}
 	}
 	lit, ok := options.(*ast.StructLit)
 	if !ok || lit.TypeName == nil {
-		return opts, []TypeError{{Line: line, Col: col, Message: fmt.Sprintf("`derive %s` options must be `%s.Options{...}`", ifaceName, ifaceName)}}
+		return opts, []TypeError{{Line: line, Col: col, Message: fmt.Sprintf("`derive %s` options must be `%s.Options{...}`", written, written)}}
 	}
-	want := ifaceName + ".Options"
+	want := written + ".Options"
 	if lit.TypeName.TypeString() != want {
-		return opts, []TypeError{{Line: line, Col: col, Message: fmt.Sprintf("`derive %s` options must use `%s`, got `%s`", ifaceName, want, lit.TypeName.TypeString())}}
+		return opts, []TypeError{{Line: line, Col: col, Message: fmt.Sprintf("`derive %s` options must use `%s`, got `%s`", written, want, lit.TypeName.TypeString())}}
 	}
+	return deriveOptionFields(lit, want)
+}
+
+// deriveOptionFields reads the fields of lit, a JSON derive's options
+// literal of the type spelled want.
+func deriveOptionFields(lit *ast.StructLit, want string) (deriveOptions, []TypeError) {
+	opts := defaultDeriveOptions()
 	seen := map[string]bool{}
 	var errs []TypeError
 	for _, field := range lit.Fields {
@@ -136,8 +154,15 @@ func validateDeriveOptions(ifaceName string, options ast.Node, line, col int) (d
 	return opts, errs
 }
 
+// parseDeriveOptionsForSynthesis is the options a derive of the interface
+// named ifaceName synthesizes with, read from options, which lowering has
+// validated (validateDeriveOptions).
 func parseDeriveOptionsForSynthesis(ifaceName string, options ast.Node) deriveOptions {
-	opts, _ := validateDeriveOptions(ifaceName, options, 0, 0)
+	lit, ok := options.(*ast.StructLit)
+	if !ok || (ifaceName != "ToJson" && ifaceName != "FromJson") {
+		return defaultDeriveOptions()
+	}
+	opts, _ := deriveOptionFields(lit, "")
 	return opts
 }
 
@@ -146,9 +171,10 @@ func jsonCaseOptionName(n ast.Node) (string, bool) {
 	switch len(parts) {
 	case 1:
 		return jsonCaseVariantName(parts[0])
-	case 3:
-		if parts[0] == "Json" && parts[1] == "Case" {
-			return jsonCaseVariantName(parts[2])
+	case 3, 4:
+		// `Json.Case.Camel`, or `json.Json.Case.Camel` through the module.
+		if k := len(parts); parts[k-3] == "Json" && parts[k-2] == "Case" {
+			return jsonCaseVariantName(parts[k-1])
 		}
 	}
 	return "", false
@@ -275,7 +301,19 @@ const (
 	// with some file's own synthesized impl.
 	synthOriginPrelude
 	synthOriginEnd
+	// synthOriginBlock is the name-only Debug of an opaque type declared in
+	// a body (synthesizeBlockDebug), indexed by the declaration's place among the
+	// file's block-local types in the order its bodies are walked. It has
+	// the one slot the three regions leave over (synthSlotCount is not a
+	// multiple of synthOriginEnd), synthBlockLines lines per declaration.
+	synthOriginBlock = synthOriginEnd
 )
+
+// synthBlockLines is how many lines of the leftover slot one block-local
+// type's Debug takes: one line holds 16383 nodes. synthLineStride /
+// synthBlockLines declarations fit, and the modulo in synthSlot keeps a
+// file with more inside the band.
+const synthBlockLines = 16
 
 // synthKind names which impl is being synthesized for one site. One slot per
 // kind, so a type that derives four protocols gets four disjoint ranges and no
@@ -305,6 +343,10 @@ const synthKindCount = int(synthKindEnd)
 // synthSlot is the whole scheme: a base line that is a pure function of what
 // is being synthesized and nothing else.
 func synthSlot(origin synthOrigin, index int, k synthKind) int {
+	if origin == synthOriginBlock {
+		last := synthLineBase + (synthSlotCount-1)*synthLineStride
+		return last + (index%(synthLineStride/synthBlockLines))*synthBlockLines
+	}
 	slot := int(origin)*synthRegionSize + (index%synthIndexCap)*synthKindCount + int(k)
 	return synthLineBase + slot*synthLineStride
 }
@@ -322,23 +364,6 @@ type synthSite struct {
 	// its own. See ast.ImplBlock.SynthOriginLine.
 	line int
 	col  int
-	// wrapping names the file's wrapping distinct types (`type Id Int`). A
-	// synthesized Display/Debug arm for `embeds Id` rebuilds the `Id` from the
-	// inner value the variant pattern binds, so the enum renders the embedded
-	// value as the embedded type renders itself (`Id(5)`, not `5`).
-	wrapping map[string]bool
-}
-
-// wrappingDistincts is the set of wrapping distinct types among a file's
-// declarations. See synthSite.wrapping.
-func wrappingDistincts(decls map[string]ast.Node) map[string]bool {
-	out := map[string]bool{}
-	for name, n := range decls {
-		if td, ok := n.(*ast.TypeDef); ok && td.InnerTypeExpr != nil {
-			out[name] = true
-		}
-	}
-	return out
 }
 
 // base is the first line of this site's slot for kind k.
@@ -371,54 +396,6 @@ func IsPreludeImport(s *ast.ImportStmt) bool {
 // in a synth Debug body) don't surface as user-visible defs.
 func IsSynthesizedLine(line int) bool {
 	return line >= synthLineBase
-}
-
-// SynthesizeDerives walks the file's top-level nodes, processes each type
-// decl's `@derive` decorators, and returns a node list with synthesized
-// `impl` blocks appended. The original input slice is not mutated.
-//
-// Validation errors (unknown interface, duplicate interface on one decl,
-// non-derive decorator that slipped past the parser gate) are returned in
-// the second slice; callers attach them to the appropriate FileAnalysis's
-// TypeErrors slice. Each supported interface dispatches to a per-protocol
-// synthesizer (Equatable / Hashable / Comparable / Debug), each of which
-// emits a full structural body.
-//
-// Idempotent: calling SynthesizeDerives twice on the same slice produces
-// the same extended slice the second time around. The front end
-// (internal/frontend's Checker.Prepare) calls SynthesizeDerives once before
-// analysis; BuildProject also runs it on each discovered file's nodes
-// (because the analyzer's LSP callers reach BuildProject directly without
-// going through the front end).
-// The idempotency comes from existingDerivedImpls below, which records
-// (typeName, ifaceName) pairs already synthesized in the input. That
-// scan also distinguishes user-written collisions (manual `impl Iface
-// for T` block alongside `derive Iface`) and surfaces them as compile errors per
-// spec §12 *Derive*.
-func SynthesizeDerives(nodes []ast.Node) ([]ast.Node, []TypeError) {
-	prior := existingDerivedImpls(nodes)
-	wrapping := wrappingDistincts(typeDeclsInNodeList(nodes))
-	var synthesized []ast.Node
-	var errs []TypeError
-	index := sourceIndices(nodes)
-	for i, n := range nodes {
-		site := synthSiteOf(index[i], n)
-		site.wrapping = wrapping
-		decls, decErrs := processTypeDeclDeriveDecorators(n, site, prior)
-		synthesized = append(synthesized, decls...)
-		errs = append(errs, decErrs...)
-	}
-	if len(synthesized) == 0 {
-		return nodes, errs
-	}
-	// APPEND only. SynthesizeUniversalDebug runs on this slice next and
-	// derives its own slots from the same top-level indices, so prepending
-	// here would shift every declaration into a different slot between the
-	// two passes.
-	out := make([]ast.Node, 0, len(nodes)+len(synthesized))
-	out = append(out, nodes...)
-	out = append(out, synthesized...)
-	return out, errs
 }
 
 // sourceIndices answers each node's index among the nodes the file's source
@@ -462,298 +439,20 @@ func declPos(n ast.Node) (int, int) {
 	return 0, 0
 }
 
-// priorDeriveImpls partitions in-slice `impl Iface for T` blocks that target
-// `@derive`d types into two buckets: those previously synthesized by this
-// pass (`synth` — distinguished by the disjoint synthLineBase position
-// band stamped by uniquifyPositions) and those the user wrote by hand
-// (`manual`). Idempotency consults `synth`; collision diagnostics consult
-// `manual`. Keying by (typeName, ifaceName) lets the per-decl walker look
-// each pair up in O(1).
-type priorDeriveImpls struct {
-	synth  map[string]map[string]bool         // (typeName, ifaceName) already covered by a synthesized FuncDef
-	manual map[string]map[string]*ast.FuncDef // (typeName, ifaceName) → user-written colliding impl
-}
-
-// existingDerivedImpls scans `nodes` for `impl Iface for T` blocks
-// targeting a `@derive`d type — i.e. name an interface <Iface> that
-// is one of the supported derivable protocols, and whose receiver type
-// names a struct/enum/typedef in the same file that
-// ALSO carries `@derive <Iface>`. Returns a priorDeriveImpls that
-// separates synthesized matches (used for idempotency) from user-written
-// matches (used for spec §12 *Derive* collision errors).
-//
-// Synth-band detection: every synthesized FuncDef's Line lands at
-// `synthLineBase + k*16384` (see nextSynthBase / uniquifyPositions).
-// Real source positions are 1-based and far below 2^30. So `fn.Line >=
-// synthLineBase` is a reliable origin marker; user-written impls land in
-// the `synth` bucket only by collision with that band, which a real
-// source file cannot reach (32k cols × 1<<30/16384 lines worth of
-// header).
-//
-// This shape handles the front-end-then-analyzer call sequence:
-// SynthesizeDerives runs once in internal/frontend's Checker.Prepare,
-// extending the slice; BuildProject's own call then sees the same slice and detects
-// "already done" via `synth`. A user-written `impl Iface for T { fn ... }` for a
-// `@derive`d type — which must collide because both register the same
-// dispatch tuple — lands in `manual` and produces a targeted compile
-// error rather than slipping past the synthesizer's skip and emerging
-// later as "no impl found" or as silent override.
-func existingDerivedImpls(nodes []ast.Node) priorDeriveImpls {
-	// Index type-decl names that carry `@derive <Iface>` so we can match
-	// them against subsequent `impl <Iface> for T` blocks.
-	derived := map[string]map[string]bool{} // typeName → ifaceName → seen
-	for _, n := range nodes {
-		var name string
-		var decs []ast.Decorator
-		switch d := n.(type) {
-		case *ast.StructDef:
-			name, decs = d.Name, d.Decorators
-		case *ast.EnumDef:
-			name, decs = d.Name, d.Decorators
-		case *ast.TypeDef:
-			name, decs = d.Name, d.Decorators
-		case *ast.ExternType:
-			name, decs = d.Name, d.Decorators
-		default:
-			continue
-		}
-		if name == "" {
-			continue
-		}
-		for i := range decs {
-			d := &decs[i]
-			if d.Name != "derive" {
-				continue
-			}
-			for _, arg := range d.Args {
-				if t, ok := arg.(*ast.SimpleType); ok && deriveSupported[t.Name] {
-					if derived[name] == nil {
-						derived[name] = map[string]bool{}
-					}
-					// Marker only — the second pass below decides whether
-					// to skip based on a matching `impl Iface for T` block already
-					// being present.
-					derived[name][t.Name] = true
-				}
-			}
-		}
-	}
-	// Now scan impls that name a derivable protocol and whose receiver matches
-	// one of those `@derive`d type-decl names. Bucket each match by origin
-	// (synth band vs source position). Impls take the block form
-	// `impl Iface for T { fn }` (what synthesis now emits AND what
-	// hand-written stdlib + user code use).
-	out := priorDeriveImpls{
-		synth:  map[string]map[string]bool{},
-		manual: map[string]map[string]*ast.FuncDef{},
-	}
-	// record buckets one (typeName, ifaceName) pair, gated by the derive
-	// index; `line` decides synth vs manual, `manualFn` is the FuncDef the
-	// collision diagnostic points at (the impl block's method item).
-	record := func(typeName, ifaceName string, line int, manualFn *ast.FuncDef) {
-		if !deriveSupported[ifaceName] || !derived[typeName][ifaceName] {
-			return
-		}
-		if line >= synthLineBase {
-			if out.synth[typeName] == nil {
-				out.synth[typeName] = map[string]bool{}
-			}
-			out.synth[typeName][ifaceName] = true
-			return
-		}
-		if out.manual[typeName] == nil {
-			out.manual[typeName] = map[string]*ast.FuncDef{}
-		}
-		// First-wins: if a file lists multiple manual impls for the same
-		// (T, Iface), the duplicate-method check elsewhere catches the
-		// second; we just need one to attach the collision diagnostic to.
-		if _, dupe := out.manual[typeName][ifaceName]; !dupe {
-			out.manual[typeName][ifaceName] = manualFn
-		}
-	}
-	for _, n := range nodes {
-		block, ok := n.(*ast.ImplBlock)
-		if !ok || block.Interface == nil {
-			continue
-		}
-		recvName := TypeExprBaseName(block.Receiver)
-		ifaceName := TypeExprBaseName(block.Interface)
-		if recvName == "" || ifaceName == "" {
-			continue
-		}
-		if _, isDerivedType := derived[recvName]; !isDerivedType {
-			continue
-		}
-		record(recvName, ifaceName, block.Line, firstFuncDefItem(block))
-	}
-	return out
-}
-
-// firstFuncDefItem returns the first `fn` item in an impl block, or nil for an
-// bodyless impl. Used to point a collision diagnostic at a manual
-// impl method when one exists.
-func firstFuncDefItem(ib *ast.ImplBlock) *ast.FuncDef {
-	if ib == nil {
-		return nil
-	}
-	for _, item := range ib.Items {
-		if fn, ok := item.(*ast.FuncDef); ok {
-			return fn
-		}
-	}
-	return nil
-}
-
-// builderSynthesizeDerives is the per-builder shim retained for the
-// BuildFileWithStdlib → buildModule path. The free function above is the
-// canonical entrypoint everywhere else.
-func (b *builder) SynthesizeDerives(nodes []ast.Node) []ast.Node {
-	out, errs := SynthesizeDerives(nodes)
-	b.file.TypeErrors = append(b.file.TypeErrors, errs...)
-	return out
-}
-
-// processTypeDeclDeriveDecorators returns synthesized FuncDef nodes for any
-// `@derive` decorators on the given type-decl, plus any validation errors
-// hit (unknown interface, duplicates, malformed args, manual-impl
-// collisions per spec §12 *Derive*). Returns (nil, nil) for non-type nodes or
-// nodes without decorators. The `prior` info — produced by
-// existingDerivedImpls — short-circuits emission for (typeName,
-// ifaceName) pairs already covered by a previously-synthesized impl, and
-// surfaces collisions where the user wrote a manual `impl Iface for T` block
-// alongside `@derive Iface`. Validation still runs for skipped pairs so
-// duplicate-arg errors fire even on the second call.
-func processTypeDeclDeriveDecorators(n ast.Node, site synthSite, prior priorDeriveImpls) ([]ast.Node, []TypeError) {
-	var typeName string
-	var decorators []ast.Decorator
-
-	switch d := n.(type) {
-	case *ast.StructDef:
-		typeName, decorators = d.Name, d.Decorators
-	case *ast.EnumDef:
-		typeName, decorators = d.Name, d.Decorators
-	case *ast.TypeDef:
-		typeName, decorators = d.Name, d.Decorators
-	case *ast.ExternType:
-		typeName, decorators = d.Name, d.Decorators
-	default:
-		return nil, nil
-	}
-	if len(decorators) == 0 {
-		return nil, nil
-	}
-
-	var out []ast.Node
-	var errs []TypeError
-	// Track interfaces seen across all `@derive` decorators on this decl —
-	// `@derive Eq @derive Eq` (stacked form) and `@derive Eq, Eq` (comma form)
-	// must both surface as duplicates.
-	seenIfaces := map[string]bool{}
-
-	for i := range decorators {
-		dec := &decorators[i]
-		if dec.Name != "derive" {
-			// The parser gates type-decl decorators to `@derive`. Anything else
-			// reaching here would mean the parser gate broke; record an
-			// analyzer-side error rather than silently ignoring so the
-			// regression is visible.
-			errs = append(errs, TypeError{
-				Line:    dec.Line,
-				Col:     dec.Col,
-				Message: fmt.Sprintf("decorator '@%s' on type '%s': only @derive is supported on type declarations", dec.Name, typeName),
-			})
-			continue
-		}
-		if len(dec.Args) == 0 {
-			errs = append(errs, TypeError{
-				Line:    dec.Line,
-				Col:     dec.Col,
-				Message: fmt.Sprintf("@derive on type '%s' requires at least one interface argument", typeName),
-			})
-			continue
-		}
-		for _, arg := range dec.Args {
-			ifaceName, argLine, argCol := deriveArgName(arg, dec)
-			if ifaceName == "" {
-				errs = append(errs, TypeError{
-					Line:    argLine,
-					Col:     argCol,
-					Message: fmt.Sprintf("@derive arg on type '%s' must be an interface name (PascalCase)", typeName),
-				})
-				continue
-			}
-			if !deriveSupported[ifaceName] {
-				errs = append(errs, TypeError{
-					Line:    argLine,
-					Col:     argCol,
-					Message: fmt.Sprintf("@derive %s on type '%s': unknown derivable protocol (v1 supports %s)", ifaceName, typeName, deriveSupportedDescription()),
-				})
-				continue
-			}
-			if seenIfaces[ifaceName] {
-				errs = append(errs, TypeError{
-					Line:    argLine,
-					Col:     argCol,
-					Message: fmt.Sprintf("duplicate @derive %s on type '%s'", ifaceName, typeName),
-				})
-				continue
-			}
-			seenIfaces[ifaceName] = true
-			if _, optErrs := validateDeriveOptions(ifaceName, dec.Options, argLine, argCol); len(optErrs) > 0 {
-				errs = append(errs, optErrs...)
-				continue
-			}
-
-			// Spec §12 *Derive*: a manual `impl Iface for T { fn ... }` alongside
-			// `@derive Iface` on the same type is a compile error.
-			// Surface it here and skip emission so the analyzer's
-			// duplicate-method validation doesn't pile a misleading
-			// "duplicate equals fn" diagnostic on top.
-			if prior.manual != nil {
-				if manualFn, hit := prior.manual[typeName][ifaceName]; hit && manualFn != nil {
-					errs = append(errs, TypeError{
-						Line: argLine,
-						Col:  argCol,
-						Message: fmt.Sprintf(
-							"@derive %s on type '%s' collides with manual impl %s for %s (fn %s at %d:%d) — remove one of the two",
-							ifaceName, typeName, ifaceName, typeName, manualFn.Name, manualFn.Line, manualFn.Col,
-						),
-					})
-					continue
-				}
-			}
-
-			// Skip emission if a previous SynthesizeDerives call already
-			// added the impl block for this (type, iface) pair. The
-			// validation above (duplicates, unknowns) still ran, so users
-			// continue to see those errors on every pass.
-			if prior.synth != nil && prior.synth[typeName][ifaceName] {
-				continue
-			}
-			out = append(out, synthesizeDeriveFor(ifaceName, n, dec.Options, site)...)
-		}
-	}
-	return out, errs
-}
-
 // synthesizeDeriveFor dispatches to the per-protocol synthesizer for a
 // validated (supported) interface name. Each synthesizer emits a full
-// structural body (Equatable / Hashable / Comparable / Debug).
+// structural body, but those of deriveByShape, whose blocks write no
+// function (derivedShapeBlock).
 func synthesizeDeriveFor(ifaceName string, typeNode ast.Node, options ast.Node, site synthSite) []ast.Node {
 	typeNode = withoutRepeatedNames(typeNode)
+	if s, byShape := deriveByShape[ifaceName]; byShape {
+		return derivedShapeBlock(ifaceName, s.kind, s.bounded, typeNode, site)
+	}
 	var fns []ast.Node
 	opts := parseDeriveOptionsForSynthesis(ifaceName, options)
 	switch ifaceName {
-	case "Equatable":
-		fns = synthesizeDeriveEquatable(typeNode, site)
-	case "Hashable":
-		fns = synthesizeDeriveHashable(typeNode, site)
 	case "Comparable":
 		fns = synthesizeDeriveComparable(typeNode, site)
-	case "Debug":
-		fns = synthesizeDeriveDebug(typeNode, site, synthKindDebug)
-	case "Display":
-		fns = synthesizeDeriveDisplay(typeNode, site)
 	case "ToJson":
 		fns = synthesizeDeriveToJson(typeNode, opts, site)
 	case "FromJson":
@@ -768,6 +467,22 @@ func synthesizeDeriveFor(ifaceName string, typeNode ast.Node, options ast.Node, 
 		return nil
 	}
 	return wrapSynthAsImplBlocks(fns, ifaceName, site)
+}
+
+// deriveByShape are the derivable interfaces whose derive writes an impl
+// block with no function (derivedShapeBlock), answered by the type's shape:
+// Equatable compares it, Hashable hashes it, Debug and Display render it.
+// bounded says the derive implies the interface as a bound on the type's
+// parameters (spec §12 *Generic types*), which Debug, always met, does
+// not.
+var deriveByShape = map[string]struct {
+	kind    synthKind
+	bounded bool
+}{
+	"Equatable": {synthKindEquatable, true},
+	"Hashable":  {synthKindHashable, true},
+	"Debug":     {synthKindDebug, false},
+	"Display":   {synthKindDisplay, true},
 }
 
 // wrapSynthAsImplBlocks wraps each synthesized method FuncDef into
@@ -854,22 +569,24 @@ func synthImplReceiver(fn *ast.FuncDef, ifaceName string) ast.TypeExpr {
 // Universal default Debug (auto-synthesis)
 // ---------------------------------------------------------------------------
 
-// SynthesizeUniversalDebug is the eager universal-Debug pass. After
-// SynthesizeDerives has run (so any explicit `@derive Debug` impls are
-// already in `nodes`), this walks every top-level type declaration and
-// appends an auto-synthesized `impl Debug` block for each type that lacks ANY
-// explicit Debug — neither a hand-written `impl Debug for T` block nor an explicit
-// `@derive Debug`. The result is that every declared nominal type is
-// Debug-inspectable with no `@derive`/`impl` required (spec: universal
-// default Debug).
+// SynthesizeUniversalDebug is the universal-Debug pass. Every type
+// implements Debug (spec §12 *Display and Debug*). A struct, enum or
+// distinct type with no written or derived Debug has no block of it: a use
+// of Debug's function at it is answered by its shape (noImplUse), and the
+// machine renders it as the literal that builds it (rt.DebugText). Two
+// kinds of type render other than by their shape, and this pass appends
+// the `impl Debug` block that says how for each that lacks an explicit
+// Debug (a hand-written `impl Debug for T` or a `derive Debug`), after
+// LowerDerives has run: an opaque type, which shows its name only
+// (`<opaque T>`), and a `host type`, which shows its bare name.
 //
 // Precedence is enforced by the "skip if any explicit Debug exists" guard:
-// explicit `impl Debug` block > explicit `@derive Debug` > auto-synth. That guard
-// is also what keeps the coherence checks happy — the pass never adds a
+// explicit `impl Debug` block > explicit `@derive Debug` > this pass's. That
+// guard is also what keeps the coherence checks happy — the pass never adds a
 // second impl for an existing (Debug, T) pair, so detectImplCollisions
 // stays quiet.
 //
-// Run per-file (mirroring SynthesizeDerives' call shape in BuildProject):
+// Run per-file, after LowerDerives in BuildProject:
 // each auto-impl lands in the declaring file's node slice, which gives the
 // orphan rule correct home-module attribution automatically (T is always
 // local to the file that declares it). The original input slice is not
@@ -880,7 +597,6 @@ func synthImplReceiver(fn *ast.FuncDef, ifaceName string) ast.TypeExpr {
 // sees it via the same explicit-Debug scan and skips re-emission.
 func SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
 	explicit := typesWithExplicitDebug(nodes)
-	wrapping := wrappingDistincts(typeDeclsInNodeList(nodes))
 	var synthesized []ast.Node
 	index := sourceIndices(nodes)
 	for i, n := range nodes {
@@ -888,17 +604,19 @@ func SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
 		// declared host types are nominal types too — values of them
 		// reach Debug dispatch (e.g. a zero-sized extern singleton bound
 		// from an `embeds` variant pattern), so they get the name-only
-		// auto default like every other declared type, and so do the Go
-		// handles the VM holds as rt.HostHandle.
+		// default, and so do the Go handles the VM holds as rt.HostHandle.
 		typeName, ok := typeDeclName(n)
 		if !ok {
-			// Not a type decl (FuncDef, import, etc.) — universal Debug only
-			// synthesizes for declared nominal types. Non-nominal structural
-			// kinds (tuples, anon structs) and built-in value kinds are
-			// rendered structurally by rt.DebugText, not here.
+			// Not a type decl (FuncDef, import, etc.).
 			continue
 		}
-		if explicit[typeName] {
+		if _, host := n.(*ast.ExternType); !host && !typeDeclIsOpaque(n) {
+			// Its Debug is its shape.
+			continue
+		}
+		if explicit[typeName] || isDistinctRefinementDecl(n) {
+			// A distinct refinement has its base's Debug: its value is
+			// the base's at run time (refinement.go).
 			continue
 		}
 		// One impl per name. A second declaration of the same name is a
@@ -906,10 +624,12 @@ func SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
 		// synthesized impl would add a duplicate-impl error at a
 		// synthesized line that says nothing about the real cause.
 		explicit[typeName] = true
-		site := synthSiteOf(index[i], n)
-		site.wrapping = wrapping
-		synthesized = append(synthesized, synthesizeAutoDebug(n, site)...)
+		synthesized = append(synthesized, synthesizeAutoDebug(n, synthSiteOf(index[i], n))...)
 	}
+	// Each refinement's `try_from` and `unchecked` (refinement_synthesis.go),
+	// in this pass because it runs wherever a file's declarations are
+	// completed with what the front end writes for them.
+	synthesized = append(synthesized, synthesizeRefinements(nodes, index)...)
 	if len(synthesized) == 0 {
 		return nodes
 	}
@@ -919,9 +639,51 @@ func SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
 	return out
 }
 
-// builderSynthesizeUniversalDebug is the per-builder shim mirroring
-// builderSynthesizeDerives — kept so the BuildProject call site reads
-// uniformly (`nodes = b.SynthesizeUniversalDebug(nodes)`). The pass itself
+// synthesizeBlockDebug is the universal Debug of decl, an opaque struct,
+// enum or distinct type declared in a body, which no impl can name: the
+// name-only body SynthesizeUniversalDebug writes for a module-level opaque
+// type. index is decl's place among the block-local types of its file,
+// which gives its positions (synthOriginBlock). The builder resolves it in
+// decl's block and the checker checks it there (FileBodies.BlockDebug).
+// It answers nil for every other type declared in a body, whose Debug is
+// its shape (noImplUse), which rt renders as the literal that builds it,
+// and for a distinct refinement, whose Debug is its base's.
+func synthesizeBlockDebug(decl ast.Node, index int) *ast.ImplBlock {
+	if _, ok := typeDeclName(decl); !ok || !typeDeclIsOpaque(decl) || isDistinctRefinementDecl(decl) {
+		return nil
+	}
+	site := synthSite{origin: synthOriginBlock, index: index}
+	site.line, site.col = declPos(decl)
+	for _, n := range synthesizeAutoDebug(decl, site) {
+		if ib, ok := n.(*ast.ImplBlock); ok {
+			return ib
+		}
+	}
+	return nil
+}
+
+// blockDebugImpls is the universal Debug of each type a body among nodes
+// declares (FileBodies.BlockDebug), in source order: derived bodies that
+// the checker's passes over a file's calls and VerifyElaboration cover as
+// they cover a module-level type's.
+func blockDebugImpls(fa *FileAnalysis, nodes []ast.Node) []ast.Node {
+	var out []ast.Node
+	if len(fa.BlockDebug) == 0 {
+		return nil
+	}
+	for _, top := range nodes {
+		ast.Inspect(top, func(n ast.Node) bool {
+			if impl := fa.BlockDebug[n]; impl != nil {
+				out = append(out, impl)
+			}
+			return true
+		})
+	}
+	return out
+}
+
+// builderSynthesizeUniversalDebug is the per-builder shim for the
+// buildModule call site (`nodes = b.SynthesizeUniversalDebug(nodes)`). The pass itself
 // produces no errors (it only emits well-formed structural / name-only
 // impls), so there is nothing to fold into b.file.TypeErrors.
 func (b *builder) SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
@@ -930,22 +692,25 @@ func (b *builder) SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
 
 // typesWithExplicitDebug returns the set of type names that already carry an
 // explicit Debug — either a hand-written `impl Debug for T { fn inspect(value: T) }`
-// block, or an explicit `@derive Debug` decorator on the type decl
-// (whose synthesized impl block SynthesizeDerives produced, also captured here via
-// the impl-block scan). Both forms suppress auto-synthesis for that type.
-//
-// The `@derive Debug` decorator is scanned directly (not only via the
-// produced FuncDef) so the guard is robust even if SynthesizeUniversalDebug
-// is somehow run before SynthesizeDerives — the auto path still defers to
-// the explicit derive.
+// block, or the `@derive Debug` decorator derive lowering stamps on the
+// type decl beside the impl block it writes (also captured here via the
+// impl-block scan). Both forms suppress auto-synthesis for that type. The
+// pass runs before the file has a scope, so a header names Debug through
+// the file's import aliases (importedAs): `impl Dbg for T` after `import
+// std::debug.{Debug as Dbg}` is an explicit Debug.
 func typesWithExplicitDebug(nodes []ast.Node) map[string]bool {
 	out := map[string]bool{}
+	aliases := importedAs(nodes)
 	for _, n := range nodes {
 		// Explicit block-form `impl Debug for T { ... }` (hand-written OR
 		// derive-/auto-synthesized — all synthesis emits blocks). A Debug block
 		// suppresses auto-synthesis for its receiver type.
 		if blk, ok := n.(*ast.ImplBlock); ok {
-			if blk.Interface != nil && TypeExprBaseName(blk.Interface) == "Debug" {
+			iface := TypeExprBaseName(blk.Interface)
+			if imported, ok := aliases[iface]; ok {
+				iface = imported
+			}
+			if blk.Interface != nil && iface == "Debug" {
 				if recv := TypeExprBaseName(blk.Receiver); recv != "" {
 					out[recv] = true
 				}
@@ -973,7 +738,7 @@ func typesWithExplicitDebug(nodes []ast.Node) map[string]bool {
 				continue
 			}
 			for _, arg := range d.Args {
-				if st, ok := arg.(*ast.SimpleType); ok && st.Name == "Debug" {
+				if deriveArgName(arg) == "Debug" {
 					out[typeName] = true
 				}
 			}
@@ -982,13 +747,13 @@ func typesWithExplicitDebug(nodes []ast.Node) map[string]bool {
 	return out
 }
 
-// synthesizeAutoDebug produces the auto/universal-default Debug `impl` block for a
-// single type declaration. It owns two degenerate-body rules:
+// synthesizeAutoDebug produces the universal Debug `impl` block of a type
+// whose Debug is not its shape, one of two name-only bodies:
 //
-//   - OPAQUE: for an opaque struct/enum/distinct type the auto-default is a
-//     name-only body `"<opaque TypeName>"` — a global structural impl would
-//     leak exactly the internals `opaque` exists to hide (spec §4, *Opaque distinct types*).
-//   - EXTERN: for a declared `host type` the auto-default is the bare type
+//   - OPAQUE: for an opaque struct/enum/distinct type the body is
+//     `"<opaque TypeName>"`, since its shape would show exactly the
+//     internals `opaque` exists to hide (spec §4, *Opaque distinct types*).
+//   - EXTERN: for a declared `host type` the body is the bare type
 //     name `"TypeName"` — the declaration carries no payload shape the
 //     synthesizer can see (internals are host-side), which is the same shape
 //     as a zero-sized distinct, and those render as their bare name. The bare
@@ -997,23 +762,16 @@ func typesWithExplicitDebug(nodes []ast.Node) map[string]bool {
 //     (`embeds True`) renders the variant as `True`, exactly like a
 //     zero-sized distinct embed.
 //
-// For every other (non-opaque, non-extern) type it delegates to the existing
-// STRUCTURAL synthesizer (synthesizeDeriveDebug), producing output
-// byte-identical to an explicit `@derive Debug`.
-//
-// The opaque branch lives here, not inside synthesizeDeriveStringify, on
-// purpose: an explicit `@derive Debug` on an opaque type is a deliberate
-// structural OVERRIDE (`NonZeroInt(5)`), so the structural synthesizer must
-// stay opacity-blind. Only this auto path goes name-only for opaque types.
+// An explicit `derive Debug` on an opaque type is a deliberate structural
+// override (`NonZeroInt(5)`): its block writes no function, and Debug
+// renders the type by its shape (derivedShapeBlock).
 func synthesizeAutoDebug(typeNode ast.Node, site synthSite) []ast.Node {
 	typeNode = withoutRepeatedNames(typeNode)
 	var out []ast.Node
 	if et, ok := typeNode.(*ast.ExternType); ok {
 		out = synthesizeExternNameOnlyDebug(et, site)
-	} else if typeDeclIsOpaque(typeNode) {
-		out = synthesizeOpaqueNameOnlyDebug(typeNode, site)
 	} else {
-		out = synthesizeDeriveDebug(typeNode, site, synthKindAutoDebug)
+		out = synthesizeOpaqueNameOnlyDebug(typeNode, site)
 	}
 	// Tag every emitted impl as auto-synthesized so the coherence check can
 	// let an explicit (hand-written / @derive) Debug impl
@@ -1108,137 +866,6 @@ func synthesizeExternNameOnlyDebug(et *ast.ExternType, site synthSite) []ast.Nod
 	return []ast.Node{fn}
 }
 
-// ---------------------------------------------------------------------------
-// Equatable synthesizer
-// ---------------------------------------------------------------------------
-
-// synthesizeDeriveEquatable emits a single `impl Equatable for T { fn equal(a: T, b:
-// T) -> Bool { ... } }` block whose body is structurally appropriate for the
-// type's shape:
-//
-//   - Struct: AND-chain of pairwise `Equatable.equal(a.f, b.f)` calls; for a
-//     0-field struct the body is bare `True`.
-//   - Enum: outer `case a` with one branch per variant; each branch is a
-//     nested `case b` that matches the same variant (returning the structural
-//     comparison of payload components) or `_ -> False`. Nested case is used
-//     uniformly because Nomi's tuple patterns don't accept struct-shaped
-//     variant payloads inside `case (a, b) { ... }`, and the nested form
-//     handles every variant kind without special-casing.
-//   - Distinct type: zero-sized → `True`; tuple inner → AND-chain of
-//     pairwise `Equatable.equal(a_unwrapped.<i>, b_unwrapped.<i>)`; primitive
-//     or generic inner → single `Equatable.equal` on the unwrapped values.
-//
-// Position info on every synthesized node points at the type decl's own
-// line/col so diagnostics that follow back to the synthesized fn land on the
-// `@derive` site rather than off-by-N somewhere in space.
-func synthesizeDeriveEquatable(typeNode ast.Node, site synthSite) []ast.Node {
-	typeName, ok := typeDeclName(typeNode)
-	if !ok {
-		// Defensive: only struct/enum/typedef should reach here, but if a
-		// future caller widens the dispatch we want a clear "no-op" rather
-		// than a panic.
-		return nil
-	}
-	// Take this site's Equatable slot. We build the AST with this single
-	// (line, col) on every node, then walk the resulting tree once and
-	// assign a unique (line, col) per node so the analyzer's References /
-	// Definitions maps don't suffer from position aliasing. Real source
-	// positions are 1-based < 2^30, so the slot band is disjoint from real
-	// input.
-	line := site.base(synthKindEquatable)
-	col := 1
-
-	body := equatableBody(typeNode, line, col)
-	if body == nil {
-		return nil
-	}
-
-	srcParams := typeDeclTypeParams(typeNode)
-	fn := &ast.FuncDef{
-		Name:       "equal",
-		TypeParams: boundedTypeParams(srcParams, "Equatable", line, col),
-		Params: []ast.Param{
-			{Name: "a", TypeAnnotation: receiverTypeExpr(typeName, srcParams, line, col), Line: line, Col: col},
-			{Name: "b", TypeAnnotation: receiverTypeExpr(typeName, srcParams, line, col), Line: line, Col: col},
-		},
-		ReturnTypeExpr: &ast.SimpleType{Name: "Bool", Line: line, Col: col},
-		Body:           &ast.Block{Stmts: body, Line: line, Col: col},
-		Line:           line,
-		Col:            col,
-	}
-	uniquifyPositions(fn, line)
-	return []ast.Node{fn}
-}
-
-// equatableBody returns the statement list for the synthesized fn body,
-// dispatched on the type decl's shape. Each value-position expression is
-// wrapped in *ast.ExprStmt to match what the parser produces for top-level
-// block statements — without the wrapper the analyzer's body walker
-// silently skips nodes that aren't recognised statements.
-func equatableBody(typeNode ast.Node, line, col int) []ast.Node {
-	switch t := typeNode.(type) {
-	case *ast.StructDef:
-		return []ast.Node{exprStmt(equatableStructExpr(t.Fields, "a", "b", line, col), line, col)}
-	case *ast.EnumDef:
-		return []ast.Node{exprStmt(equatableEnumExpr(t, line, col), line, col)}
-	case *ast.TypeDef:
-		return equatableDistinctStmts(t, line, col)
-	case *ast.ExternType:
-		// Derive-as-assertion: `@derive` on an host type asserts trivial
-		// structure (a zero-sized singleton — one inhabitant), so any two
-		// values are equal. Same constant body as a zero-sized distinct.
-		return []ast.Node{exprStmt(trueLit(line, col), line, col)}
-	}
-	return nil
-}
-
-// equatableStructExpr builds the AND-chain of `Equatable.equal(<obj1>.f, <obj2>.f)`
-// for each of the named struct's fields. obj1 and obj2 name the two
-// receivers (e.g. "a", "b" for direct field access, or "av", "bv" inside a
-// destructured nested case body — currently only the top-level "a"/"b"
-// shape is used by the synthesizer). For 0-field structs the body is the
-// bare True variant ident (matches the spec's "two empty records are
-// equal" rule).
-func equatableStructExpr(fields []ast.StructField, obj1, obj2 string, line, col int) ast.Node {
-	if len(fields) == 0 {
-		return trueLit(line, col)
-	}
-	parts := make([]ast.Node, len(fields))
-	for i, f := range fields {
-		parts[i] = equatableEqualsCall(
-			fieldAccess(identExpr(obj1, line, col), f.Name, line, col),
-			fieldAccess(identExpr(obj2, line, col), f.Name, line, col),
-			line, col,
-		)
-	}
-	return andChain(parts, line, col)
-}
-
-// equatableEnumExpr builds the outer `case a { ... }` expression. Each
-// variant in the enum gets one branch whose body is a nested
-// `case b { Variant(...) -> <equality> | _ -> False }`. This nested-case
-// shape is uniform across bare / positional / struct / embedded variants —
-// the alternative tuple-pattern form `case (a, b) { (V(x), V(y)) -> ... }`
-// can't carry struct-shaped variant patterns inside the tuple, so we always
-// nest.
-func equatableEnumExpr(e *ast.EnumDef, line, col int) ast.Node {
-	branches := make([]ast.CaseBranch, 0, len(e.Variants))
-	for _, v := range e.Variants {
-		branches = append(branches, ast.CaseBranch{
-			Pattern: enumVariantPatternForA(e.Name, v, line, col),
-			Body:    equatableNestedCaseOnB(e.Name, v, line, col),
-			Line:    line,
-			Col:     col,
-		})
-	}
-	return &ast.Case{
-		Value:    identExpr("a", line, col),
-		Branches: branches,
-		Line:     line,
-		Col:      col,
-	}
-}
-
 // enumVariantPatternForA builds the outer-case pattern that matches the
 // variant in `a` and binds its payload components to a-side names
 // (`a0`, `a1`, ...) for positional / embedded variants, or `a_<field>` for
@@ -1271,12 +898,12 @@ func enumVariantPattern(enumName string, v ast.EnumVariant, suffix string, line,
 	case "bare":
 		return &ast.EnumPattern{Variant: variantTypeExpr, Line: line, Col: col}
 	case "positional":
-		// DataTypeExpr is either a single type or a FuncType (tuple) for
-		// arity ≥ 2. Single → one ident binding. Tuple → nested tuple
-		// pattern with one ident per arg: `Variant((a0, a1, ...))`.
-		if ft, isTuple := v.DataTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
-			patterns := make([]ast.Node, len(ft.Params))
-			for i := range ft.Params {
+		// A payload written as one type binds one ident; one written as
+		// parts (writtenParts) a tuple pattern with one ident per part:
+		// `Variant((a0, a1, ...))`.
+		if ws := writtenParts(v.DataTypeExpr); ws != nil {
+			patterns := make([]ast.Node, len(ws))
+			for i := range ws {
 				name := positionalBindName(i, suffix)
 				patterns[i] = &ast.IdentPattern{Name: name, Line: line, Col: col}
 			}
@@ -1340,136 +967,6 @@ func fieldBindName(field, suffix string) string {
 	return suffix[1:] + "_" + field
 }
 
-// equatableNestedCaseOnB builds the inner `case b { Variant(...) -> <eq> | _ -> False }`
-// for one outer-variant branch. The variant-match body is the structural
-// equality between the matched-on-a payload and the matched-on-b payload;
-// the wildcard branch returns False.
-func equatableNestedCaseOnB(enumName string, v ast.EnumVariant, line, col int) ast.Node {
-	branches := []ast.CaseBranch{
-		{
-			Pattern: enumVariantPatternForB(enumName, v, line, col),
-			Body:    equatableVariantPayloadEq(v, line, col),
-			Line:    line,
-			Col:     col,
-		},
-		{
-			Pattern: &ast.WildcardPattern{Line: line, Col: col},
-			Body:    falseLit(line, col),
-			Line:    line,
-			Col:     col,
-		},
-	}
-	return &ast.Case{
-		Value:    identExpr("b", line, col),
-		Branches: branches,
-		Line:     line,
-		Col:      col,
-	}
-}
-
-// equatableVariantPayloadEq builds the equality body for one variant arm:
-//
-//   - bare:       True (no payload to compare)
-//   - positional arity 1: Equatable.equal(a0, b0)
-//   - positional arity N: AND-chain of Equatable.equal(aI, bI)
-//   - struct:     AND-chain of Equatable.equal(a_<field>, b_<field>)
-//   - embedded:   Equatable.equal(a0, b0) on the bound embedded value
-func equatableVariantPayloadEq(v ast.EnumVariant, line, col int) ast.Node {
-	switch v.Kind {
-	case "bare":
-		return trueLit(line, col)
-	case "positional":
-		arity := 1
-		if ft, isTuple := v.DataTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
-			arity = len(ft.Params)
-		}
-		parts := make([]ast.Node, arity)
-		for i := 0; i < arity; i++ {
-			parts[i] = equatableEqualsCall(
-				identExpr(positionalBindName(i, "_a"), line, col),
-				identExpr(positionalBindName(i, "_b"), line, col),
-				line, col,
-			)
-		}
-		return andChain(parts, line, col)
-	case "struct":
-		if len(v.Fields) == 0 {
-			return trueLit(line, col)
-		}
-		parts := make([]ast.Node, len(v.Fields))
-		for i, f := range v.Fields {
-			parts[i] = equatableEqualsCall(
-				identExpr(fieldBindName(f.Name, "_a"), line, col),
-				identExpr(fieldBindName(f.Name, "_b"), line, col),
-				line, col,
-			)
-		}
-		return andChain(parts, line, col)
-	case "embedded":
-		return equatableEqualsCall(
-			identExpr(positionalBindName(0, "_a"), line, col),
-			identExpr(positionalBindName(0, "_b"), line, col),
-			line, col,
-		)
-	}
-	return trueLit(line, col)
-}
-
-// equatableDistinctStmts handles `type Name InnerType` and the zero-sized
-// `type Name`. For zero-sized: body is True. For tuple inner: unwrap into
-// `Name(av) = a; Name(bv) = b;` and AND-chain
-// `Equatable.equal(av.<i>, bv.<i>)` over all tuple positions. For
-// non-tuple inner (primitive / generic / qualified): unwrap and compare
-// the single inner values via Equatable.equal.
-func equatableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
-	if t.InnerTypeExpr == nil {
-		return []ast.Node{exprStmt(trueLit(line, col), line, col)}
-	}
-	// Unwrap both sides into `av` / `bv`. DistinctDestructure is a
-	// statement node, not an expression — no ExprStmt wrap.
-	stmts := []ast.Node{
-		&ast.DistinctDestructure{
-			TypeName: t.Name,
-			Binding:  &ast.Ident{Name: "av", Line: line, Col: col},
-			Value:    identExpr("a", line, col),
-			Line:     line,
-			Col:      col,
-		},
-		&ast.DistinctDestructure{
-			TypeName: t.Name,
-			Binding:  &ast.Ident{Name: "bv", Line: line, Col: col},
-			Value:    identExpr("b", line, col),
-			Line:     line,
-			Col:      col,
-		},
-	}
-	// Tuple inner type → element-wise equality on `.first`, `.second`, ...
-	if ft, isTuple := t.InnerTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 1 {
-		// Note: a 1-arity FuncType with Return == nil shouldn't occur from
-		// the parser (`type Name (Int)` is grouped, not a tuple), but if
-		// it ever does this still produces a single-component AND-chain
-		// which is just one Equatable.equal call — semantically correct.
-		parts := make([]ast.Node, len(ft.Params))
-		for i := range ft.Params {
-			parts[i] = equatableEqualsCall(
-				fieldAccess(identExpr("av", line, col), tupleItemName(i), line, col),
-				fieldAccess(identExpr("bv", line, col), tupleItemName(i), line, col),
-				line, col,
-			)
-		}
-		stmts = append(stmts, exprStmt(andChain(parts, line, col), line, col))
-		return stmts
-	}
-	// Single inner value → recurse via Equatable.equal on the unwrapped
-	// values.
-	stmts = append(stmts, exprStmt(equatableEqualsCall(
-		identExpr("av", line, col),
-		identExpr("bv", line, col),
-		line, col,
-	), line, col))
-	return stmts
-}
-
 // ---------------------------------------------------------------------------
 // AST construction helpers
 // ---------------------------------------------------------------------------
@@ -1486,13 +983,13 @@ func equatableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 //
 // The reserved band starts at `baseLine`; we walk by column within that
 // line and roll to baseLine+1 once a line would exceed 16383 columns.
-// Callers (synthesizeDeriveEquatable) call nextSynthBase() to claim a
+// Callers (synthesizeDeriveComparable) call nextSynthBase() to claim a
 // disjoint band per FuncDef.
 //
-// Contract for new synthesizers (Tasks 10-12 — Hashable, Comparable,
-// Debug — and any future @derive emitters): every synthesizer must
+// Contract for synthesizers (Comparable, the JSON derives, Variants,
+// the name-only Debug, and any future one): every synthesizer must
 // extend the uniquifyState.node walker when it introduces a new
-// ast.Node kind into synthesized output (Block, IntLit, StringLit,
+// ast.Node kind into synthesized output (Block, StringLit,
 // Lambda, If, StructLit, etc.). The walker's default case panics so
 // unhandled types fail loudly during development rather than silently
 // retaining the FuncDef's (line, col) and triggering position-aliasing
@@ -1578,6 +1075,11 @@ func (s *uniquifyState) typeExpr(te ast.TypeExpr) {
 	switch t := te.(type) {
 	case *ast.SimpleType:
 		t.Line, t.Col = s.bump()
+	case *ast.RefinementBaseType:
+		t.Line, t.Col = s.bump()
+		for _, p := range t.Params {
+			s.typeExpr(p)
+		}
 	case *ast.QualifiedType:
 		t.ModuleLine, t.ModuleCol = s.bump()
 		s.typeExpr(t.Member)
@@ -1766,16 +1268,17 @@ func (s *uniquifyState) node(n ast.Node) {
 			s.node(entry.Key)
 			s.node(entry.Pattern)
 		}
-	case *ast.DistinctDestructure:
-		e.Line, e.Col = s.bump()
-		if e.Binding != nil {
-			e.Binding.Line, e.Binding.Col = s.bump()
+	case *ast.PatternBinding:
+		// The statement starts where its pattern does, as a parsed one
+		// does: the builder declares a pattern's names at the pattern, and
+		// the checker's symbol for one names the statement.
+		ep, ok := e.Pattern.(*ast.EnumPattern)
+		if !ok {
+			panic(fmt.Sprintf("uniquifyPositions: a synthesized binding of a %T; derive synthesis binds only `T(x) = v` (distinctUnwrap)", e.Pattern))
 		}
+		s.node(ep)
+		e.Line, e.Col = ep.Line, ep.Col
 		s.node(e.Value)
-	case *ast.IntLit:
-		// Leaf node — Hashable synthesizer emits these for the mix
-		// multiplier (31) and per-variant tag indices.
-		e.Line, e.Col = s.bump()
 	case *ast.StringLit:
 		// Leaf node — Debug synthesizer emits these for static-string
 		// bodies (empty struct, bare enum variant, zero-sized distinct).
@@ -1792,6 +1295,40 @@ func (s *uniquifyState) node(n ast.Node) {
 				s.node(se.Expr)
 			}
 		}
+	case *ast.Binding:
+		e.Line, e.Col = s.bump()
+		if e.TypeAnnotation != nil {
+			s.typeExpr(e.TypeAnnotation)
+		}
+		s.node(e.Value)
+	case *ast.If:
+		e.Line, e.Col = s.bump()
+		s.node(e.Cond)
+		s.node(e.Then)
+		if e.Else != nil {
+			s.node(e.Else)
+		}
+	case *ast.Block:
+		e.Line, e.Col = s.bump()
+		for _, stmt := range e.Stmts {
+			s.node(stmt)
+		}
+	case *ast.UncheckedRefinement:
+		e.Line, e.Col = s.bump()
+		s.node(e.Value)
+	case *ast.RefinementRule:
+		e.Line, e.Col = s.bump()
+		s.node(e.Rule)
+		s.node(e.Value)
+	case *ast.RefinementParentCheck:
+		e.Line, e.Col = s.bump()
+		if e.Parent != nil {
+			s.typeExpr(e.Parent)
+		}
+		if e.Refined != nil {
+			s.node(e.Refined)
+		}
+		s.node(e.Plain)
 	default:
 		// Synthesizer-bug guard: any new ast.Node kind emitted by a
 		// derive synthesizer must add a case here. Falling through
@@ -1807,6 +1344,20 @@ func (s *uniquifyState) node(n ast.Node) {
 // helper needs to emit a value-position name reference.
 func identExpr(name string, line, col int) *ast.Ident {
 	return &ast.Ident{Name: name, Line: line, Col: col}
+}
+
+// distinctUnwrap is `typeName(binding) = value`, the statement that binds
+// the value a distinct type wraps: the PatternBinding the parser builds for
+// it.
+func distinctUnwrap(typeName, binding string, value ast.Node, line, col int) *ast.PatternBinding {
+	pattern := &ast.EnumPattern{
+		Variant:    &ast.SimpleType{Name: typeName, Line: line, Col: col},
+		Binding:    binding,
+		BindingCol: col,
+		Line:       line,
+		Col:        col,
+	}
+	return &ast.PatternBinding{Pattern: pattern, Value: value, Line: line, Col: col}
 }
 
 // exprStmt wraps an expression in *ast.ExprStmt — the parser does this for
@@ -1838,52 +1389,6 @@ func fieldAccess(obj ast.Node, fieldName string, line, col int) *ast.FieldAccess
 		Line:   line,
 		Col:    col,
 	}
-}
-
-// equatableEqualsCall wraps two argument expressions in
-// `Equatable.equal(<a>, <b>)`. The callee is a FieldAccess on the
-// `Equatable` type-ident — same shape the parser produces for any
-// interface-qualified call.
-func equatableEqualsCall(a, b ast.Node, line, col int) ast.Node {
-	callee := &ast.FieldAccess{
-		Object: &ast.TypeIdent{Name: "Equatable", Line: line, Col: col},
-		Field:  &ast.Ident{Name: "equal", Line: line, Col: col},
-		Line:   line,
-		Col:    col,
-	}
-	return &ast.Call{
-		Func: callee,
-		Args: []ast.Node{a, b},
-		Line: line,
-		Col:  col,
-	}
-}
-
-// andChain folds a list of bool expressions into a left-associative AND
-// chain: `[p, q, r]` → `(p and q) and r`. Empty list returns True; single
-// element returns itself unchanged.
-func andChain(parts []ast.Node, line, col int) ast.Node {
-	if len(parts) == 0 {
-		return trueLit(line, col)
-	}
-	out := parts[0]
-	for _, p := range parts[1:] {
-		out = &ast.Binary{Left: out, Op: "and", Right: p, Line: line, Col: col}
-	}
-	return out
-}
-
-// trueLit returns the source-form `True` — Nomi has no dedicated bool
-// literal node; True/False are bare enum-variant idents in expression
-// position. *ast.TypeIdent matches what the parser produces for a
-// PascalCase token used as a value.
-func trueLit(line, col int) ast.Node {
-	return &ast.TypeIdent{Name: "True", Line: line, Col: col}
-}
-
-// falseLit returns the source-form `False` (see trueLit).
-func falseLit(line, col int) ast.Node {
-	return &ast.TypeIdent{Name: "False", Line: line, Col: col}
 }
 
 // qualifiedTypeExpr returns `*ast.QualifiedType{Module: mod, Member:
@@ -1950,116 +1455,41 @@ func receiverTypeExpr(typeName string, typeParams []ast.TypeParam, line, col int
 	return &ast.GenericType{Name: typeName, Params: params, Line: line, Col: col}
 }
 
-// CheckDeriveBounds walks the file's top-level type decls and, for every
-// `@derive Iface` decorator, verifies that each component type the derived
-// impl will recurse into (struct field, enum variant payload, distinct
-// inner type) has an `Iface` impl visible from this file. Without this
-// check the structural-eq / hash / compare / debug body emitted by the
-// synthesizer compiles fine but blows up at runtime with `Iface.method:
-// no implementation for type 'X'` pointing at a synth-band position —
-// useless for diagnosing the user's actual mistake.
-//
-// The check is run AFTER `defineTopLevel` completes so b.file.Impls is
-// fully populated. By that point, the (T, Iface) entries for the
-// @derive'd types themselves are in b.file.Impls (registered by
-// recordInterfaceImpl via the synthesizer's emitted impl block),
-// which means recursive types
-// (`struct List { head: Int, tail: List }`) and mutually-recursive types
-// (`struct A { b: B }` / `struct B { a: A }` both `@derive Iface`) just
-// look themselves up in the impl table and pass.
-//
-// Type-parameter references (`T` in `struct Box<T> { value: T }`) are
-// recognized by name match against the source decl's TypeParams and
-// skipped — the synthesized fn carries an implicit
-// `T: Iface` bound that the call-site's interface-bound enforcement
-// catches.
-//
-// When impls is nil (typical for `buildTypesFromSource` /
-// BuildFileWithStdlib unit tests that skip the project pipeline), the
-// check is a no-op: we can't tell whether Int / String / Bool genuinely
-// lack impls or are simply missing because no project-level index was
-// built. Returning no errors in that case lets stdlib-less tests
-// continue to exercise the @derive validation pass without false
-// positives.
-//
-// BuildProjectWithCache passes the impl index it is assembling, which is
-// complete for impls by Sweep B-bounds, so the project path gets full
-// project-wide impl knowledge here.
-//
-// Errors are appended to fa.TypeErrors at the @derive arg's position so
-// the squiggle lands on the offending interface name rather than on the
-// type decl. The message names the field/variant/payload so the user
-// knows exactly which component type lacks the impl.
-func CheckDeriveBounds(fa *FileAnalysis, nodes []ast.Node, impls *ProjectImplIndex, fileOf func(path string) *FileAnalysis) []TypeError {
-	if fa == nil || impls == nil {
-		// Single-file path (BuildFileWithStdlib / buildTypesFromSource):
-		// no project-level impl index was built. The check would flag
-		// every primitive-typed field as missing; skip rather than
-		// surface false positives. See doc comment above.
+// CheckDeriveBounds reports, for each `derive ToJson` or `derive FromJson`
+// of a type nodes declare, the parts whose shape std's impls of either do
+// not cover (jsonFieldGap) and a field whose type comes from its default
+// under FromJson (untypedFieldDerive), each at the part. That each part has
+// the derived interface is the checker's demand (checkDerivedParts), which
+// these do not ask: std's `impl ToJson for Map<String, V>` meets a demand of
+// ToJson at a `Map<Int, Int>` by the type's name, and a tuple has no name to
+// demand an impl of. fileOf finds the file that declares an alias a part
+// names.
+func CheckDeriveBounds(fa *FileAnalysis, nodes []ast.Node, fileOf declFiles) []TypeError {
+	if fa == nil {
 		return nil
 	}
 	var errs []TypeError
 	for _, n := range nodes {
-		var typeName string
+		typeName, ok := typeDeclName(n)
+		if !ok {
+			continue
+		}
 		var decorators []ast.Decorator
-		var typeParams []ast.TypeParam
 		switch d := n.(type) {
 		case *ast.StructDef:
-			typeName, decorators, typeParams = d.Name, d.Decorators, d.TypeParams
+			decorators = d.Decorators
 		case *ast.EnumDef:
-			typeName, decorators, typeParams = d.Name, d.Decorators, d.TypeParams
+			decorators = d.Decorators
 		case *ast.TypeDef:
-			typeName, decorators, typeParams = d.Name, d.Decorators, d.TypeParams
-		case *ast.ExternType:
-			// `@derive` on an host type is vacuously satisfied: the
-			// declaration has no components (fields / variant payloads /
-			// inner type) for the synthesized body to recurse into — the
-			// trivial constant bodies dispatch on nothing — so there are
-			// no component-impl requirements to check and no payload
-			// manifest demands to record.
-			continue
-		default:
-			continue
+			decorators = d.Decorators
 		}
-		if len(decorators) == 0 {
-			continue
-		}
-		typeParamSet := make(map[string]bool, len(typeParams))
-		for _, tp := range typeParams {
-			typeParamSet[tp.Name] = true
-		}
-		for i := range decorators {
-			dec := &decorators[i]
+		for _, dec := range decorators {
 			if dec.Name != "derive" {
 				continue
 			}
 			for _, arg := range dec.Args {
-				st, ok := arg.(*ast.SimpleType)
-				if !ok || !deriveSupported[st.Name] {
-					continue
-				}
-				ifaceName := st.Name
-				ifaceLine, ifaceCol := st.Line, st.Col
-				derivePos := Pos{File: fa.FilePath, Line: ifaceLine, Col: ifaceCol}
-				errs = append(errs, checkDeriveComponentTypes(fa, fa, impls, fileOf, n, typeName, ifaceName, derivePos, typeParamSet)...)
-				// Synth bodies for Display/Debug emit StringInterp literals like
-				// "Some(${Iface.to_string(_v0)})". At runtime, evalStringInterp
-				// re-dispatches Display.to_string on the inner String parts
-				// (the to_string return values), so (String, Display) must be
-				// in the manifest regardless of which payload types the
-				// @derive covers. Equatable/Hashable/Comparable synth bodies
-				// don't emit StringInterp, so this only fires for Display and
-				// Debug.
-				if ifaceName == "Display" || ifaceName == "Debug" {
-					fa.RecordManifest("String", "Display", Recording{
-						Pos:  derivePos,
-						Kind: RecordingKindDerivePayload,
-						Derive: &DeriveCtx{
-							Iface:     ifaceName,
-							TypeName:  typeName,
-							DerivePos: derivePos,
-						},
-					})
+				if te, ok := arg.(ast.TypeExpr); ok && derivesStdInterface(fa, te) {
+					errs = append(errs, checkJsonDeriveParts(fa, fileOf, n, typeName, TypeExprBaseName(te))...)
 				}
 			}
 		}
@@ -2067,226 +1497,86 @@ func CheckDeriveBounds(fa *FileAnalysis, nodes []ast.Node, impls *ProjectImplInd
 	return errs
 }
 
-// checkDeriveComponentTypes walks one (typeNode, ifaceName) pair and
-// reports each component type that lacks an Iface impl. Component types
-// are: struct fields (StructDef.Fields), enum variant payloads
-// (EnumDef.Variants — DataTypeExpr for positional, Fields for struct
-// variants, EmbeddedTypeExpr for embedded), or the distinct inner
-// (TypeDef.InnerTypeExpr).
-//
-// Each component report names the field/variant/payload so the diagnostic
-// is actionable. Position of the *error* is the @derive arg's site
-// (`derivePos`), not the field's, because that's where the user adds or
-// removes the derive. Recordings, however, carry richer context via
-// DeriveCtx: the @derive position, the offending field's name, and the
-// field's source position. The component's own position drives the
-// Recording.Pos so the missing-impl diagnostic can render "Holder.w on
-// foo.nomi:7" instead of pointing at the bare `@derive` line.
-//
-// Generic-instantiation recursion: when a component's base type itself
-// has an Iface impl AND carries type arguments (e.g. `w: Wrapper<C>`
-// where Wrapper @derives Display), the synthesized Display body on
-// Wrapper will recursively dispatch Display.to_string on its inner
-// C-typed field at runtime. To pre-register that dispatch entry, each
-// TypeArg gets its own Recording attributed to the *current* field
-// (Holder.w), not Wrapper's synth body. Without this, a (Display, C)
-// demand from Holder's perspective is unrecorded and the runtime
-// fails with "Display.to_string: no implementation for type 'C'" at
-// a synth-band position. The recursion uses the same DeriveCtx as the
-// outer field — the user's actionable fix is on Holder's `w` field,
-// not Wrapper's synthesizer.
-//
-// fa is the analysis of the file that declares typeNode, which names the
-// component types; into is that of the file the derived impl belongs to,
-// whose manifest the demands go in. They differ for a derive written for
-// another file's type (CheckForeignDeriveBounds): the impl, and so what its
-// body demands, is the deriving file's, and a check that rebuilds one file
-// and keeps the other must find each demand once, in the file it rebuilt.
-func checkDeriveComponentTypes(fa, into *FileAnalysis, impls *ProjectImplIndex, fileOf func(path string) *FileAnalysis, typeNode ast.Node, typeName, ifaceName string, derivePos Pos, typeParamSet map[string]bool) []TypeError {
+// checkJsonDeriveParts is CheckDeriveBounds for one derive of ifaceName for
+// typeNode, named typeName, which fa declares.
+func checkJsonDeriveParts(fa *FileAnalysis, fileOf declFiles, typeNode ast.Node, typeName, ifaceName string) []TypeError {
+	if ifaceName != "ToJson" && ifaceName != "FromJson" {
+		return nil
+	}
 	var errs []TypeError
-	declFA := fa
-	var report func(fa *FileAnalysis, componentDesc, fieldName string, fieldPos Pos, te ast.TypeExpr)
-	report = func(fa *FileAnalysis, componentDesc, fieldName string, fieldPos Pos, te ast.TypeExpr) {
-		if te == nil {
+	eachDeclPart(typeNode, func(p declPart) {
+		if p.te == nil {
+			errs = append(errs, untypedFieldDerive(fa, *p.field, typeName, ifaceName)...)
 			return
 		}
-		if target, targetFA := deriveAliasTarget(fa, fileOf, te, map[*Symbol]bool{}); target != te {
-			// `m: Map<Key, Int>` under `typealias Key String`, or
-			// `m: counts.Counts` under another file's alias: the field's
-			// type is the alias's target, read in the file that declares
-			// it, whose impls the body reaches.
-			report(targetFA, componentDesc, fieldName, fieldPos, target)
-			return
-		}
-		if fn := functionTypeIn(te); fn != nil && noEqualityIface[ifaceName] {
-			// A function value has no equality, so no hash or order: a
-			// derived body would compare it.
+		if bad, help := jsonFieldGap(fa, fileOf, p.te, map[*Symbol]bool{}); bad != nil {
 			errs = append(errs, TypeError{
-				Line: fieldPos.Line, Col: fieldPos.Col, File: fieldPos.File,
+				Line: p.line, Col: p.col, File: fa.FilePath,
 				Message: fmt.Sprintf("no impl of `%s` for `%s` (required via `derive %s for %s`, field `%s`)",
-					ifaceName, fn.TypeString(), ifaceName, typeName, fieldName),
-			}.WithHint(fmt.Sprintf("a function value has no equality; write an `impl %s for %s` that leaves the field out", ifaceName, typeName)))
-			return
+					ifaceName, bad.TypeString(), ifaceName, typeName, p.name),
+			}.WithHint(help))
 		}
-		if ifaceName == "ToJson" || ifaceName == "FromJson" {
-			if bad, help := jsonFieldGap(fa, fileOf, te, map[*Symbol]bool{}); bad != nil {
-				errs = append(errs, TypeError{
-					Line: fieldPos.Line, Col: fieldPos.Col, File: fieldPos.File,
-					Message: fmt.Sprintf("no impl of `%s` for `%s` (required via `derive %s for %s`, field `%s`)",
-						ifaceName, bad.TypeString(), ifaceName, typeName, fieldName),
-				}.WithHint(help))
-				return
+	})
+	return errs
+}
+
+// declPart is one part of a type declaration whose type a derived body
+// reads: a struct's or a record variant's field, a payload or one of its
+// written parts, an embedded type, a distinct type's inner type or one of its
+// written parts.
+type declPart struct {
+	// name names the part as a derive's error does: `email`,
+	// `Email.address`, `Email[0]`, `inner`.
+	name string
+	// line and col are where the part is written.
+	line, col int
+	// te is the part's written type, nil for a field whose type comes from
+	// its default, which field names.
+	te    ast.TypeExpr
+	field *ast.StructField
+}
+
+// eachDeclPart calls each with every part of the type declaration n, in the
+// order the declaration writes them. A zero-sized type and a bare variant
+// have none.
+func eachDeclPart(n ast.Node, each func(declPart)) {
+	field := func(name string, f *ast.StructField) {
+		each(declPart{name: name, line: f.Line, col: f.Col, te: f.TypeAnnotation, field: f})
+	}
+	// A payload or an inner type written as a tuple of its parts
+	// (writtenParts) is a part per element, named by its index.
+	written := func(name string, line, col int, te ast.TypeExpr) {
+		if ws := writtenParts(te); ws != nil {
+			for i, p := range ws {
+				each(declPart{name: fmt.Sprintf("%s[%d]", name, i), line: line, col: col, te: p})
 			}
-		}
-		if parts, ok := structuralDeriveParts(te, ifaceName); ok {
-			// A tuple or anonymous struct implements the interface when
-			// each part does (spec §12 *Tuples, anonymous structs and
-			// functions*), so the derived body's demand is each part's.
-			for _, p := range parts {
-				report(fa, componentDesc, fieldName, fieldPos, p)
-			}
-			return
-		}
-		baseName := TypeExprBaseName(te)
-		if baseName == "" {
-			// Function/anonymous types — synthesizer doesn't recurse into
-			// these as `Iface.method` callees today; skipping matches what
-			// the runtime would do and avoids a confusing "function type
-			// has no impl" error.
-			return
-		}
-		if typeParamSet[baseName] {
-			// Type-param reference — the implicit `T: Iface` bound carries the
-			// requirement to the call site.
-			return
-		}
-		if isInterfaceTypeName(fa, baseName) {
-			// Interface-typed field/payload (existential): the runtime
-			// value at this slot is of some concrete type that implements
-			// `baseName`, but we don't know which at the @derive site.
-			// Iface dispatch on the value happens at runtime against the
-			// stored type's impl — if that impl isn't there, the runtime
-			// surfaces the failure with the actual type name. The static
-			// check can't verify this case, so skip rather than emit a
-			// blanket "interface 'X' does not implement Y" error that
-			// the user can't act on without writing a manual impl.
-			return
-		}
-		// Build the DeriveCtx once; both the outer-component recording and
-		// any inner type-arg recursions share the same provenance shape:
-		// the user's fix point is the field, not the synthesizer.
-		ctx := &DeriveCtx{
-			Iface:     ifaceName,
-			TypeName:  typeName,
-			DerivePos: derivePos,
-			FieldName: fieldName,
-			FieldPos:  fieldPos,
-		}
-		// Record (component, iface) unconditionally. When the impl
-		// exists, this gives the manifest an entry for the impl that
-		// the synthesized derive body will dispatch through. When the impl is MISSING, DetectMissingImpls
-		// (run later by FinalizeCoherence) consumes the same manifest
-		// entry to surface a "no impl of `Iface` for T" diagnostic with
-		// the field's DeriveCtx provenance. Both consumers want the
-		// recording; the legacy gate that skipped recording for the
-		// missing case forced CheckDeriveBounds to emit its own terser
-		// error and left FinalizeCoherence with nothing to diagnose.
-		//
-		// CheckDeriveBounds no longer emits its own field-impl error
-		// for the missing case. The FinalizeCoherence path
-		// (DetectMissingImpls) renders the richer "no impl of `Iface`
-		// for T" diagnostic with full DeriveCtx provenance. Emitting
-		// both produced two reports for one fix. CheckDeriveBounds's
-		// outer Program().ImplIndex-nil guard already short-circuits the
-		// whole pass for raw-test callers (BuildFile without an
-		// AttachStdlibProjectImpls), so no graceful-degradation branch
-		// is needed here — if we got past that guard, FinalizeCoherence
-		// is the diagnostic owner.
-		if deriveComponentHasEquality(fa, impls, fileOf, baseName, ifaceName) {
-			// A declared type with equality and no impl of its own meets
-			// Equatable and Hashable by it, as a bound does
-			// (structural_bounds.go); its type arguments still must.
-			for _, ta := range typeArgs(te) {
-				errs = append(errs, recordDeriveTypeArg(fa, into, impls, fileOf, ifaceName, ta, ctx, typeParamSet)...)
-			}
-			return
-		}
-		rec := Recording{
-			Pos:        fieldPos,
-			Kind:       RecordingKindDeriveSynth,
-			Derive:     ctx,
-			TypeOrigin: deriveComponentOrigin(fa, baseName),
-		}
-		into.RecordManifest(baseName, ifaceName, rec)
-		errs = append(errs, stdDeriveGap(fa, impls, baseName, ifaceName, rec)...)
-		if hasInterfaceImpl(fa, impls, baseName, ifaceName) && !phantomTypeArgs(baseName) {
-			// Generic-instantiation recursion: when the base type itself
-			// implements `ifaceName` and is being instantiated with type
-			// arguments, the base type's @derive'd body will dispatch
-			// Iface.method on each TypeArg slot. Attribute those nested
-			// recordings to the *current* field so the diagnostic points
-			// at the user's `w: Wrapper<C>` site, not Wrapper's synth.
-			for _, ta := range typeArgs(te) {
-				errs = append(errs, recordDeriveTypeArg(fa, into, impls, fileOf, ifaceName, ta, ctx, typeParamSet)...)
-			}
+		} else if te != nil {
+			each(declPart{name: name, line: line, col: col, te: te})
 		}
 	}
-	switch t := typeNode.(type) {
+	switch t := n.(type) {
 	case *ast.StructDef:
-		for _, f := range t.Fields {
-			if f.TypeAnnotation == nil {
-				errs = append(errs, untypedFieldDerive(fa, f, typeName, ifaceName)...)
-				continue
-			}
-			report(declFA, fmt.Sprintf("field '%s'", f.Name), f.Name, Pos{File: fa.FilePath, Line: f.Line, Col: f.Col}, f.TypeAnnotation)
+		for i := range t.Fields {
+			field(t.Fields[i].Name, &t.Fields[i])
 		}
 	case *ast.EnumDef:
 		for _, v := range t.Variants {
-			variantPos := Pos{File: fa.FilePath, Line: v.Line, Col: v.Col}
 			switch v.Kind {
-			case "bare":
-				// No payload to verify.
 			case "positional":
-				// DataTypeExpr is either a single type or a FuncType (tuple)
-				// for arity ≥ 2. Walk each arity slot independently so the
-				// error message names the slot index.
-				if ft, isTuple := v.DataTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
-					for i, p := range ft.Params {
-						report(declFA, fmt.Sprintf("variant '%s' payload[%d]", v.Name, i), fmt.Sprintf("%s[%d]", v.Name, i), variantPos, p)
-					}
-				} else if v.DataTypeExpr != nil {
-					report(declFA, fmt.Sprintf("variant '%s' payload", v.Name), v.Name, variantPos, v.DataTypeExpr)
-				}
+				written(v.Name, v.Line, v.Col, v.DataTypeExpr)
 			case "struct":
-				for _, f := range v.Fields {
-					if f.TypeAnnotation == nil {
-						errs = append(errs, untypedFieldDerive(fa, f, typeName, ifaceName)...)
-						continue
-					}
-					report(declFA, fmt.Sprintf("variant '%s' field '%s'", v.Name, f.Name), v.Name+"."+f.Name, Pos{File: fa.FilePath, Line: f.Line, Col: f.Col}, f.TypeAnnotation)
+				for i := range v.Fields {
+					field(v.Name+"."+v.Fields[i].Name, &v.Fields[i])
 				}
 			case "embedded":
-				report(declFA, fmt.Sprintf("variant '%s' embedded type", v.Name), v.Name, variantPos, v.EmbeddedTypeExpr)
+				if v.EmbeddedTypeExpr != nil {
+					each(declPart{name: v.Name, line: v.Line, col: v.Col, te: v.EmbeddedTypeExpr})
+				}
 			}
 		}
 	case *ast.TypeDef:
-		if t.InnerTypeExpr == nil {
-			// Zero-sized — body is the static-true / index-0 / "TypeName"
-			// shape, no nested call to verify.
-			return errs
-		}
-		innerPos := Pos{File: fa.FilePath, Line: t.Line, Col: t.Col}
-		// Tuple inner: verify each element. Non-tuple inner: verify the
-		// single inner type.
-		if ft, isTuple := t.InnerTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 1 {
-			for i, p := range ft.Params {
-				report(declFA, fmt.Sprintf("inner tuple component[%d]", i), fmt.Sprintf("inner[%d]", i), innerPos, p)
-			}
-		} else {
-			report(declFA, "inner type", "inner", innerPos, t.InnerTypeExpr)
-		}
+		written("inner", t.Line, t.Col, t.InnerTypeExpr)
 	}
-	return errs
 }
 
 // untypedFieldDerive is the error at a field whose type comes from its
@@ -2304,34 +1594,6 @@ func untypedFieldDerive(fa *FileAnalysis, f ast.StructField, typeName, ifaceName
 	}.WithHint(fmt.Sprintf("write its type: `%s: T = %s`", f.Name, format.RenderNode(f.Default)))}
 }
 
-// structuralDeriveParts answers the parts of te when te is a tuple or
-// anonymous struct type that implements ifaceName when each part does: a
-// tuple for Equatable, Hashable, Comparable and Display, an anonymous
-// struct for all of them but Comparable, which it cannot implement, and for
-// ToJson and FromJson.
-func structuralDeriveParts(te ast.TypeExpr, ifaceName string) ([]ast.TypeExpr, bool) {
-	switch t := te.(type) {
-	case *ast.FuncType:
-		if t.Return != nil {
-			return nil, false
-		}
-		switch ifaceName {
-		case "Equatable", "Hashable", "Comparable", "Display":
-			return t.Params, true
-		}
-	case *ast.AnonStructType:
-		switch ifaceName {
-		case "Equatable", "Hashable", "Display", "ToJson", "FromJson":
-			parts := make([]ast.TypeExpr, len(t.Fields))
-			for i, f := range t.Fields {
-				parts[i] = f.TypeAnnotation
-			}
-			return parts, true
-		}
-	}
-	return nil, false
-}
-
 // jsonFieldGap answers the part of te, a field type under a derived ToJson
 // or FromJson, that no impl of either covers, with the help for it, or nil:
 // a tuple, which implements neither (spec §12 *Tuples, anonymous structs
@@ -2340,7 +1602,7 @@ func structuralDeriveParts(te ast.TypeExpr, ifaceName string) ([]ast.TypeExpr, b
 // looks through aliases, anonymous struct fields and std's containers,
 // whose impls need their elements to implement the interface. A function
 // is left to the other checks.
-func jsonFieldGap(fa *FileAnalysis, fileOf func(path string) *FileAnalysis, te ast.TypeExpr, seen map[*Symbol]bool) (ast.TypeExpr, string) {
+func jsonFieldGap(fa *FileAnalysis, fileOf declFiles, te ast.TypeExpr, seen map[*Symbol]bool) (ast.TypeExpr, string) {
 	switch t := te.(type) {
 	case nil:
 		return nil, ""
@@ -2365,7 +1627,7 @@ func jsonFieldGap(fa *FileAnalysis, fileOf func(path string) *FileAnalysis, te a
 				}
 				return jsonFieldGap(fa, fileOf, t.Params[1], seen)
 			}
-		case "List", "Vector", "Set", "Maybe":
+		case "List", "Vector", "Set", "Option":
 			for _, p := range t.Params {
 				if bad, help := jsonFieldGap(fa, fileOf, p, seen); bad != nil {
 					return bad, help
@@ -2388,7 +1650,7 @@ func jsonFieldGap(fa *FileAnalysis, fileOf func(path string) *FileAnalysis, te a
 // alias is the symbol the file resolved te's name to, written bare or
 // imported (`Counts`) or through its file (`counts.Counts`), and its target
 // names types in its own file's scope.
-func deriveAliasTarget(fa *FileAnalysis, fileOf func(path string) *FileAnalysis, te ast.TypeExpr, seen map[*Symbol]bool) (ast.TypeExpr, *FileAnalysis) {
+func deriveAliasTarget(fa *FileAnalysis, fileOf declFiles, te ast.TypeExpr, seen map[*Symbol]bool) (ast.TypeExpr, *FileAnalysis) {
 	for {
 		alias := resolvedTypeAlias(typeExprSymbol(fa, te))
 		if alias == nil || seen[alias] {
@@ -2400,7 +1662,7 @@ func deriveAliasTarget(fa *FileAnalysis, fileOf func(path string) *FileAnalysis,
 		}
 		seen[alias] = true
 		if alias.SourceFile != "" && fileOf != nil {
-			if decl := fileOf(alias.SourceFile); decl != nil {
+			if decl := fileOf(alias.SourceFile, alias); decl != nil {
 				fa = decl
 			}
 		}
@@ -2436,248 +1698,64 @@ func isStringTypeExpr(te ast.TypeExpr) bool {
 	return ok && st.Name == "String"
 }
 
-// noEqualityIface is the derivable interfaces whose derived body compares
-// each component, so a component with no equality cannot have one.
-var noEqualityIface = map[string]bool{"Equatable": true, "Hashable": true, "Comparable": true}
+// declFiles finds the analysis of a file of the build that declares sym:
+// by path, the SourceFile of a symbol of the program's own files, or for a
+// symbol with none, a std module's, the build's file whose definitions
+// hold it. Nil when the build has no such file, and a nil declFiles finds
+// none.
+type declFiles func(path string, sym *Symbol) *FileAnalysis
 
-// functionTypeIn answers the first function type te is or holds, through
-// tuples, type arguments and a module qualifier, or nil.
-func functionTypeIn(te ast.TypeExpr) *ast.FuncType {
-	switch t := te.(type) {
-	case *ast.FuncType:
-		if t.Return != nil {
-			return t
+// buildDeclFiles is the declFiles over a build's files, which remembers
+// the file it found for each symbol with no path.
+func buildDeclFiles(files map[string]*FileAnalysis) declFiles {
+	byPath := make(map[string]*FileAnalysis, len(files))
+	for _, fa := range files {
+		if fa != nil && fa.FilePath != "" {
+			byPath[fa.FilePath] = fa
 		}
-		for _, p := range t.Params {
-			if fn := functionTypeIn(p); fn != nil {
-				return fn
+	}
+	found := map[*Symbol]*FileAnalysis{}
+	return func(path string, sym *Symbol) *FileAnalysis {
+		if path != "" {
+			return byPath[path]
+		}
+		if sym == nil {
+			return nil
+		}
+		if fa, ok := found[sym]; ok {
+			return fa
+		}
+		var decl *FileAnalysis
+		for _, fa := range files {
+			if fa != nil && fa.Definitions[sym.Pos] == sym {
+				decl = fa
+				break
 			}
 		}
-	case *ast.GenericType:
-		for _, p := range t.Params {
-			if fn := functionTypeIn(p); fn != nil {
-				return fn
-			}
-		}
-	case *ast.QualifiedType:
-		return functionTypeIn(t.Member)
-	}
-	return nil
-}
-
-// typeArgs returns the type-argument list of a TypeExpr — non-empty for
-// GenericType, empty otherwise. Used by checkDeriveComponentTypes to
-// recurse into nested generic instantiations the parent type's @derive
-// will dispatch through.
-func typeArgs(te ast.TypeExpr) []ast.TypeExpr {
-	switch t := te.(type) {
-	case *ast.GenericType:
-		return t.Params
-	case *ast.QualifiedType:
-		return typeArgs(t.Member)
-	}
-	return nil
-}
-
-// phantomTypeArgs reports whether a type's arguments are phantom, so no
-// derived body dispatches on them: std/regex's `Regex<C>`, whose C only
-// types what `String.captures` answers (regex_literal.go). The walk here
-// keys types by bare name, as the impl manifest does.
-func phantomTypeArgs(baseName string) bool {
-	return baseName == regexName
-}
-
-// recordDeriveTypeArg records (typeArg's base name, ifaceName) in into's
-// manifest, attributed to the same DeriveCtx as the parent field, with te
-// resolved in fa (checkDeriveComponentTypes). Recurses into the type-arg's
-// own TypeArgs when the base type itself has an impl — same rationale as
-// the outer report closure's generic-instantiation recursion: the impl's
-// synth body will dispatch through each TypeArg slot too.
-func recordDeriveTypeArg(fa, into *FileAnalysis, impls *ProjectImplIndex, fileOf func(path string) *FileAnalysis, ifaceName string, te ast.TypeExpr, ctx *DeriveCtx, typeParamSet map[string]bool) []TypeError {
-	if te == nil {
-		return nil
-	}
-	// A type argument naming an alias (`Map<Key, V>` under `typealias Key
-	// String`) is the alias's target, read in the file that declares it.
-	te, fa = deriveAliasTarget(fa, fileOf, te, map[*Symbol]bool{})
-	baseName := TypeExprBaseName(te)
-	if baseName == "" {
-		return nil
-	}
-	if typeParamSet[baseName] {
-		// Type-param at the inner position — the outer @derive's
-		// implicit bound carries the requirement.
-		return nil
-	}
-	if isInterfaceTypeName(fa, baseName) {
-		// Existential at the inner position — runtime resolves.
-		return nil
-	}
-	if deriveComponentHasEquality(fa, impls, fileOf, baseName, ifaceName) {
-		var errs []TypeError
-		for _, ta := range typeArgs(te) {
-			errs = append(errs, recordDeriveTypeArg(fa, into, impls, fileOf, ifaceName, ta, ctx, typeParamSet)...)
-		}
-		return errs
-	}
-	rec := Recording{
-		Pos:        ctx.FieldPos,
-		Kind:       RecordingKindDeriveSynth,
-		Derive:     ctx,
-		TypeOrigin: deriveComponentOrigin(fa, baseName),
-	}
-	into.RecordManifest(baseName, ifaceName, rec)
-	errs := stdDeriveGap(fa, impls, baseName, ifaceName, rec)
-	// Recurse further: an impl on a generic type will dispatch through
-	// each layer of its TypeArgs in turn.
-	if hasInterfaceImpl(fa, impls, baseName, ifaceName) && !phantomTypeArgs(baseName) {
-		for _, inner := range typeArgs(te) {
-			errs = append(errs, recordDeriveTypeArg(fa, into, impls, fileOf, ifaceName, inner, ctx, typeParamSet)...)
-		}
-	}
-	return errs
-}
-
-// deriveComponentHasEquality reports whether baseName, a derive's component
-// type, meets ifaceName (Equatable or Hashable) by its equality, as a bound
-// does (structuralEqualityConformance): a struct, enum or distinct type the
-// file can name, with no impl of the interface, whose components all have
-// equality. Types are not resolved when derives are checked, so this reads
-// the declarations: a component has equality when it is no function type,
-// no Iter and no host type without an `impl Equatable`, at any depth.
-func deriveComponentHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, fileOf func(path string) *FileAnalysis, baseName, ifaceName string) bool {
-	if ifaceName != "Equatable" && ifaceName != "Hashable" || hasInterfaceImpl(fa, impls, baseName, ifaceName) {
-		return false
-	}
-	return deriveDeclHasEquality(fa, impls, fileOf, baseName, map[string]bool{})
-}
-
-// deriveDeclHasEquality reports whether the declaration baseName names has
-// equality: its own `impl Equatable`, or components that all have it.
-func deriveDeclHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, fileOf func(path string) *FileAnalysis, baseName string, seen map[string]bool) bool {
-	if hasInterfaceImpl(fa, impls, baseName, "Equatable") || seen[baseName] {
-		return true
-	}
-	seen[baseName] = true
-	if fa == nil || fa.ModuleScope == nil {
-		return false
-	}
-	sym := fa.ModuleScope.Lookup(baseName)
-	if sym == nil {
-		return false
-	}
-	if sym.Resolved != nil {
-		sym = sym.Resolved
-	}
-	// The declaration's parts name types in the file that declares it,
-	// which the deriving file may not import: an `embeds Spot` of another
-	// file's enum is that file's Spot.
-	fa = declaringFile(fa, fileOf, sym)
-	params := map[string]bool{}
-	var parts []ast.TypeExpr
-	switch d := sym.Node.(type) {
-	case *ast.StructDef:
-		for _, tp := range d.TypeParams {
-			params[tp.Name] = true
-		}
-		for _, f := range d.Fields {
-			parts = append(parts, f.TypeAnnotation)
-		}
-	case *ast.EnumDef:
-		for _, tp := range d.TypeParams {
-			params[tp.Name] = true
-		}
-		for _, v := range d.Variants {
-			parts = append(parts, v.DataTypeExpr, v.EmbeddedTypeExpr)
-			for _, f := range v.Fields {
-				parts = append(parts, f.TypeAnnotation)
-			}
-		}
-	case *ast.TypeDef:
-		for _, tp := range d.TypeParams {
-			params[tp.Name] = true
-		}
-		parts = append(parts, d.InnerTypeExpr)
-	default:
-		// A host type, whose equality only its own impl gives, or a name
-		// that is no declared type.
-		return false
-	}
-	for _, te := range parts {
-		if !deriveTypeHasEquality(fa, impls, fileOf, te, params, seen) {
-			return false
-		}
-	}
-	return true
-}
-
-// declaringFile answers the analysis of the file that declares sym, a
-// type of the program's own files, which fileOf finds by path, or fa.
-func declaringFile(fa *FileAnalysis, fileOf func(path string) *FileAnalysis, sym *Symbol) *FileAnalysis {
-	if fileOf == nil || sym == nil || sym.SourceFile == "" || sym.SourceFile == fa.FilePath {
-		return fa
-	}
-	if decl := fileOf(sym.SourceFile); decl != nil && decl.ModuleScope != nil {
+		found[sym] = decl
 		return decl
 	}
-	return fa
 }
 
-// deriveTypeHasEquality reports whether te, a component type written in a
-// declaration whose type parameters are params, has equality.
-func deriveTypeHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, fileOf func(path string) *FileAnalysis, te ast.TypeExpr, params map[string]bool, seen map[string]bool) bool {
-	if te == nil {
-		return true
+// declaringFile answers the analysis of the file that declares sym, and
+// true: fa when fa declares it, or a file of the build that fileOf finds.
+// Otherwise it answers fa and false: sym is declared in a file out of reach
+// (a std module's, seen from a file checked against std's interfaces),
+// whose positions mean nothing in fa, though its names may still be looked
+// up there.
+func declaringFile(fa *FileAnalysis, fileOf declFiles, sym *Symbol) (*FileAnalysis, bool) {
+	if fa == nil || sym == nil {
+		return fa, false
 	}
-	if functionTypeIn(te) != nil {
-		return false
+	if (sym.SourceFile != "" && sym.SourceFile == fa.FilePath) || fa.Definitions[sym.Pos] == sym {
+		return fa, true
 	}
-	if parts, ok := structuralDeriveParts(te, "Equatable"); ok {
-		for _, p := range parts {
-			if !deriveTypeHasEquality(fa, impls, fileOf, p, params, seen) {
-				return false
-			}
-		}
-		return true
-	}
-	baseName := TypeExprBaseName(te)
-	if baseName == "" || params[baseName] {
-		return true
-	}
-	for _, ta := range typeArgs(te) {
-		if !deriveTypeHasEquality(fa, impls, fileOf, ta, params, seen) {
-			return false
+	if fileOf != nil {
+		if decl := fileOf(sym.SourceFile, sym); decl != nil && decl.ModuleScope != nil {
+			return decl, true
 		}
 	}
-	if isInterfaceTypeName(fa, baseName) {
-		return baseName != "Iter"
-	}
-	return deriveDeclHasEquality(fa, impls, fileOf, baseName, seen)
-}
-
-// deriveComponentOrigin is the build key of the file that declares the
-// component type named baseName as fa sees it (`std/json` for
-// `Json.ShapeError`), or "" when the name resolves to no nominal type. A
-// derive demand carries it so the missing-impl diagnostic can tell a std
-// type, which the program cannot derive or implement, from its own.
-func deriveComponentOrigin(fa *FileAnalysis, baseName string) string {
-	if fa == nil || fa.ModuleScope == nil {
-		return ""
-	}
-	sym := fa.ModuleScope.Lookup(baseName)
-	if sym == nil {
-		return ""
-	}
-	if sym.Resolved != nil {
-		sym = sym.Resolved
-	}
-	if sym.Type == nil {
-		return ""
-	}
-	if origin, ok := nominalOrigin(sym.Type); ok {
-		return origin
-	}
-	return ""
+	return fa, false
 }
 
 // stdDeriveGap is the error for a derive in a std file whose component
@@ -2693,23 +1771,13 @@ func stdDeriveGap(fa *FileAnalysis, impls *ProjectImplIndex, baseName, iface str
 	return []TypeError{TypeError{
 		File: rec.Pos.File, Line: rec.Pos.Line, Col: rec.Pos.Col,
 		Message: fmt.Sprintf("no impl of `%s` for `%s` (required via %s)", iface, baseName, formatRecordingVia(rec)),
-	}.WithHint(missingImplHelp(iface, baseName))}
+	}.WithHint(missingImplHelp(iface, rec.IfaceTypeParams, rec.IfaceOrigin, baseName, rec.TypeOrigin, []Recording{rec}))}
 }
 
 // hasInterfaceImpl reports whether the named type has an Iface impl
-// visible from this file's analysis. Consults two sources in order:
-//
-//   - fa.Impls — the file's own impl table, which carries the @derive
-//     synthesizer's own emitted entries from the earlier build pass.
-//   - impls.Impls — the project-level impl index built by
-//     buildProjectImplIndex (covers stdlib + sibling impls). In
-//     BuildProjectWithCache it is built BEFORE CheckDeriveBounds
-//     runs, so this branch is the load-bearing
-//     source for cross-file / stdlib impl knowledge here.
-//
-// Caller treats `false` as "no impl found, error" — boolean is sufficient
-// because the per-component report names both the type and the missing
-// interface.
+// visible from this file's analysis, by name: in fa.Impls, the file's own
+// impl table, which holds its derives' blocks, or in impls.Impls, the
+// project's impl index (std's and every file's impls).
 func hasInterfaceImpl(fa *FileAnalysis, impls *ProjectImplIndex, typeName, ifaceName string) bool {
 	if fa != nil && fa.Impls != nil {
 		if ifaces, ok := fa.Impls[typeName]; ok && ifaces[ifaceName] {
@@ -2722,28 +1790,6 @@ func hasInterfaceImpl(fa *FileAnalysis, impls *ProjectImplIndex, typeName, iface
 		}
 	}
 	return false
-}
-
-// isInterfaceTypeName reports whether the named symbol resolves to an
-// interface in the file's scope chain. Used by checkDeriveComponentTypes
-// to skip interface-typed field slots — those are existentials whose
-// runtime value carries a concrete impl that the static check can't
-// verify (and shouldn't try to). Unrecognised names also return false,
-// landing the caller in the "concrete type without impl" error path,
-// which is correct: a name that resolves to nothing in scope already
-// surfaces as an undefined-type error elsewhere.
-func isInterfaceTypeName(fa *FileAnalysis, name string) bool {
-	if fa == nil || fa.ModuleScope == nil {
-		return false
-	}
-	sym := fa.ModuleScope.Lookup(name)
-	if sym == nil {
-		return false
-	}
-	if sym.Resolved != nil {
-		sym = sym.Resolved
-	}
-	return sym.Kind == SymbolInterface
 }
 
 // boundedTypeParams mirrors the source type's TypeParams onto a synthesized
@@ -2763,286 +1809,20 @@ func boundedTypeParams(typeParams []ast.TypeParam, ifaceName string, line, col i
 	}
 	out := make([]ast.TypeParam, len(typeParams))
 	for i, tp := range typeParams {
+		var bound ast.TypeExpr = &ast.SimpleType{Name: ifaceName, Line: line, Col: col}
+		if ifaceName == "ToJson" || ifaceName == "FromJson" {
+			// std's, through jsonModuleAlias, whatever the file binds
+			// the name to.
+			bound = jsonType(ifaceName, line, col)
+		}
 		out[i] = ast.TypeParam{
 			Name:   tp.Name,
-			Bounds: []ast.TypeExpr{&ast.SimpleType{Name: ifaceName, Line: line, Col: col}},
+			Bounds: []ast.TypeExpr{bound},
 			Line:   line,
 			Col:    col,
 		}
 	}
 	return out
-}
-
-// ---------------------------------------------------------------------------
-// Hashable synthesizer
-// ---------------------------------------------------------------------------
-
-// synthesizeDeriveHashable emits a single `impl Hashable for T { fn hash(value: T) -> Int }`
-// block whose body is structurally appropriate for the type's shape:
-//
-//   - Struct: left-fold mix `Hashable.hash(value.f0) * 31 + Hashable.hash(value.f1) * 31 + ...`.
-//     0-field struct: body is `0`. 1-field: bare `Hashable.hash(value.f)` (no mix).
-//   - Enum: outer `case value` with one branch per variant; branch body mixes
-//     the variant's declaration index (as IntLit) with the structural hash of
-//     its payload. Bare variant: just the index. Variant index is per
-//     spec §12 *Derive* — declaration order determines hash buckets.
-//   - Distinct type: zero-sized → 0; tuple inner → unwrap then mix component
-//     hashes; primitive / generic / qualified → unwrap then delegate to
-//     `Hashable.hash` on the inner value.
-//
-// Position info on every synthesized node points at the type decl's line/col
-// during construction; uniquifyPositions then walks the result and stamps
-// unique (line, col) per node so the analyzer's References / Definitions maps
-// don't suffer from position aliasing. Mirrors the Equatable synthesizer's
-// shape — see synthesizeDeriveEquatable.
-func synthesizeDeriveHashable(typeNode ast.Node, site synthSite) []ast.Node {
-	typeName, ok := typeDeclName(typeNode)
-	if !ok {
-		return nil
-	}
-	line := site.base(synthKindHashable)
-	col := 1
-
-	body := hashableBody(typeNode, line, col)
-	if body == nil {
-		return nil
-	}
-
-	srcParams := typeDeclTypeParams(typeNode)
-	fn := &ast.FuncDef{
-		Name:       "hash",
-		TypeParams: boundedTypeParams(srcParams, "Hashable", line, col),
-		Params: []ast.Param{
-			{Name: "value", TypeAnnotation: receiverTypeExpr(typeName, srcParams, line, col), Line: line, Col: col},
-		},
-		ReturnTypeExpr: &ast.SimpleType{Name: "Int", Line: line, Col: col},
-		Body:           &ast.Block{Stmts: body, Line: line, Col: col},
-		Line:           line,
-		Col:            col,
-	}
-	uniquifyPositions(fn, line)
-	return []ast.Node{fn}
-}
-
-// hashableBody returns the statement list for the synthesized hash fn body,
-// dispatched on the type decl's shape. Each value-position expression is
-// wrapped in *ast.ExprStmt to match what the parser produces for top-level
-// block statements.
-func hashableBody(typeNode ast.Node, line, col int) []ast.Node {
-	switch t := typeNode.(type) {
-	case *ast.StructDef:
-		return []ast.Node{exprStmt(hashableStructExpr(t.Fields, "value", line, col), line, col)}
-	case *ast.EnumDef:
-		return []ast.Node{exprStmt(hashableEnumExpr(t, line, col), line, col)}
-	case *ast.TypeDef:
-		return hashableDistinctStmts(t, line, col)
-	case *ast.ExternType:
-		// Derive-as-assertion (see equatableBody): all values of a
-		// trivial-structure host type are equal, so they share one hash
-		// bucket — the equals/hash agreement law holds by construction.
-		return []ast.Node{exprStmt(intLit(0, line, col), line, col)}
-	}
-	return nil
-}
-
-// hashableStructExpr builds the left-fold mix of `Hashable.hash(<obj>.f)`
-// for each field. obj names the receiver ("value" at top level, or a binding
-// like a struct-pattern field name from an enum-variant case body). For
-// 0-field structs the result is the bare `0` int literal; for 1-field, the
-// bare `Hashable.hash(obj.f)` call (no mix).
-func hashableStructExpr(fields []ast.StructField, obj string, line, col int) ast.Node {
-	if len(fields) == 0 {
-		return intLit(0, line, col)
-	}
-	parts := make([]ast.Node, len(fields))
-	for i, f := range fields {
-		parts[i] = hashableHashCall(
-			fieldAccess(identExpr(obj, line, col), f.Name, line, col),
-			line, col,
-		)
-	}
-	return mixHashChain(parts, line, col)
-}
-
-// hashableEnumExpr builds the outer `case value { ... }` expression. Each
-// variant's branch body is `<index> * 31 + <payload hash>`, or just `<index>`
-// for bare variants. Variant declaration order determines the index — same
-// as the spec §12 *Derive* description for `@derive Hashable` on enums.
-func hashableEnumExpr(e *ast.EnumDef, line, col int) ast.Node {
-	branches := make([]ast.CaseBranch, 0, len(e.Variants))
-	for i, v := range e.Variants {
-		branches = append(branches, ast.CaseBranch{
-			Pattern: enumVariantPattern(e.Name, v, "_v", line, col),
-			Body:    hashableVariantBody(v, i, line, col),
-			Line:    line,
-			Col:     col,
-		})
-	}
-	return &ast.Case{
-		Value:    identExpr("value", line, col),
-		Branches: branches,
-		Line:     line,
-		Col:      col,
-	}
-}
-
-// hashableVariantBody builds the per-variant branch body:
-//
-//   - bare:                 IntLit(index)
-//   - positional arity 1:   index * 31 + Hashable.hash(v0)
-//   - positional arity N:   index * 31 + (Hashable.hash(v0) * 31 + Hashable.hash(v1) ...)
-//   - struct, 0 fields:     IntLit(index)
-//   - struct, N fields:     index * 31 + (Hashable.hash(v_<f>) ... mix)
-//   - embedded:             index * 31 + Hashable.hash(v0)
-//
-// The variant pattern's binding suffix is "_v" (see enumVariantPattern call
-// in hashableEnumExpr); `positionalBindName(i, "_v")` yields `v0`, `v1`, ...
-// and struct patterns bind each field as `v_<field>` (fieldBindName).
-func hashableVariantBody(v ast.EnumVariant, index int, line, col int) ast.Node {
-	idx := intLit(int64(index), line, col)
-	switch v.Kind {
-	case "bare":
-		return idx
-	case "positional":
-		arity := 1
-		if ft, isTuple := v.DataTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
-			arity = len(ft.Params)
-		}
-		parts := make([]ast.Node, arity)
-		for i := 0; i < arity; i++ {
-			parts[i] = hashableHashCall(identExpr(positionalBindName(i, "_v"), line, col), line, col)
-		}
-		return mixHash(idx, mixHashChain(parts, line, col), line, col)
-	case "struct":
-		if len(v.Fields) == 0 {
-			return idx
-		}
-		parts := make([]ast.Node, len(v.Fields))
-		for i, f := range v.Fields {
-			parts[i] = hashableHashCall(identExpr(fieldBindName(f.Name, "_v"), line, col), line, col)
-		}
-		return mixHash(idx, mixHashChain(parts, line, col), line, col)
-	case "embedded":
-		return mixHash(
-			idx,
-			hashableHashCall(identExpr(positionalBindName(0, "_v"), line, col), line, col),
-			line, col,
-		)
-	}
-	return idx
-}
-
-// hashableDistinctStmts handles `type Name InnerType` and zero-sized
-// `type Name`. Zero-sized → body is the IntLit `0`. For tuple inner: unwrap
-// then mix the component hashes via tuple-element field access on the
-// unwrapped binding (`inner.first`, `inner.second`, ...). For non-tuple inner:
-// unwrap then delegate to `Hashable.hash(inner)` on the unwrapped value.
-func hashableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
-	if t.InnerTypeExpr == nil {
-		return []ast.Node{exprStmt(intLit(0, line, col), line, col)}
-	}
-	stmts := []ast.Node{
-		&ast.DistinctDestructure{
-			TypeName: t.Name,
-			Binding:  &ast.Ident{Name: "inner", Line: line, Col: col},
-			Value:    identExpr("value", line, col),
-			Line:     line,
-			Col:      col,
-		},
-	}
-	if ft, isTuple := t.InnerTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 1 {
-		parts := make([]ast.Node, len(ft.Params))
-		for i := range ft.Params {
-			parts[i] = hashableHashCall(
-				fieldAccess(identExpr("inner", line, col), tupleItemName(i), line, col),
-				line, col,
-			)
-		}
-		stmts = append(stmts, exprStmt(mixHashChain(parts, line, col), line, col))
-		return stmts
-	}
-	stmts = append(stmts, exprStmt(
-		hashableHashCall(identExpr("inner", line, col), line, col),
-		line, col,
-	))
-	return stmts
-}
-
-// hashableHashCall wraps an argument expression in `Hashable.hash(<arg>)`.
-// Mirrors equatableEqualsCall; the callee is FieldAccess on the `Hashable`
-// type-ident so the call routes through the same interface-qualified
-// dispatch path as user-written `Hashable.hash(x)`.
-func hashableHashCall(arg ast.Node, line, col int) ast.Node {
-	callee := &ast.FieldAccess{
-		Object: &ast.TypeIdent{Name: "Hashable", Line: line, Col: col},
-		Field:  &ast.Ident{Name: "hash", Line: line, Col: col},
-		Line:   line,
-		Col:    col,
-	}
-	return &ast.Call{
-		Func: callee,
-		Args: []ast.Node{arg},
-		Line: line,
-		Col:  col,
-	}
-}
-
-// mixHashChain folds a list of int-typed expressions into the canonical
-// left-fold mix: `[h0, h1, h2]` → `h0 * 31 + h1 * 31 + h2` (parsed as
-// `((h0 * 31) + h1) * 31 + h2` under standard precedence). Empty list
-// returns `0`; single element returns itself unchanged.
-//
-// Note: this matches the FNV-style multiply-then-add convention used by
-// Java's String#hashCode and most language-level structural hashes — same
-// behaviour the spec §12 *Derive* example assumes for `@derive Hashable`.
-func mixHashChain(parts []ast.Node, line, col int) ast.Node {
-	if len(parts) == 0 {
-		return intLit(0, line, col)
-	}
-	out := parts[0]
-	for _, p := range parts[1:] {
-		out = mixHash(out, p, line, col)
-	}
-	return out
-}
-
-// mixHash returns `<left> * 31 + <right>` as a Binary expression tree.
-// `*` has higher precedence than `+` in Nomi, so the AST shape is
-// `Binary(Op: "+", Left: Binary(Op: "*", Left: <left>, Right: 31),
-// Right: <right>)`. 31 is the conventional small prime multiplier.
-//
-// Collision note: the `*31 + h` mix is fragile for small-int patterns
-// the way Java's String#hashCode is — e.g. for primitive Int hashes
-// (`Hashable.hash(Int)` returns the value itself), `Hashable.hash(
-// Point{x: 0, y: 31}) == Hashable.hash(Point{x: 1, y: 0}) == 31`.
-// Acceptable for v1's structural-hash contract (collisions reduce hash
-// quality but don't violate the equals/hash agreement); upgrade to a
-// proper FNV-1a / SipHash mix if a real workload demands it.
-func mixHash(left, right ast.Node, line, col int) ast.Node {
-	mul := &ast.Binary{
-		Left:     left,
-		Op:       "*",
-		Right:    intLit(31, line, col),
-		Wrapping: true, // hash mixing relies on modular arithmetic, not trapping
-		Line:     line,
-		Col:      col,
-	}
-	return &ast.Binary{
-		Left:     mul,
-		Op:       "+",
-		Right:    right,
-		Wrapping: true,
-		Line:     line,
-		Col:      col,
-	}
-}
-
-// intLit returns `*ast.IntLit{Value: n, ...}` — Lexeme is empty since the
-// node has no source representation. The formatter (which round-trips via
-// Lexeme when set) would never see this — synthesized nodes don't reach
-// the formatter — but uniquifyPositions and the analyzer do.
-func intLit(n int64, line, col int) *ast.IntLit {
-	return &ast.IntLit{Value: n, Line: line, Col: col}
 }
 
 // ---------------------------------------------------------------------------
@@ -3061,7 +1841,7 @@ func intLit(n int64, line, col int) *ast.IntLit {
 //     nested `case b` whose branches yield `Greater` for variants j < i,
 //     compare payloads when j == i, and a wildcard `_ -> Less` arm catches
 //     all variants j > i. Variant declaration order determines the total
-//     order — same convention as Hashable's variant index.
+//     order.
 //   - Distinct type: zero-sized → `Equal`; tuple inner → unwrap into `av` /
 //     `bv` and lexicographic-compare on `.first`, `.second`, ...; primitive / generic
 //     / qualified inner → unwrap and delegate to `Comparable.compare`.
@@ -3069,8 +1849,7 @@ func intLit(n int64, line, col int) *ast.IntLit {
 // Position info on every synthesized node points at the type decl's line/col
 // during construction; uniquifyPositions then walks the result and stamps
 // unique (line, col) per node so the analyzer's References / Definitions maps
-// don't suffer from position aliasing. Mirrors the Equatable + Hashable
-// synthesizers' shape — see synthesizeDeriveEquatable.
+// don't suffer from position aliasing.
 func synthesizeDeriveComparable(typeNode ast.Node, site synthSite) []ast.Node {
 	typeName, ok := typeDeclName(typeNode)
 	if !ok {
@@ -3114,7 +1893,7 @@ func comparableBody(typeNode ast.Node, line, col int) []ast.Node {
 	case *ast.TypeDef:
 		return comparableDistinctStmts(t, line, col)
 	case *ast.ExternType:
-		// Derive-as-assertion (see equatableBody): with one inhabitant,
+		// Derive-as-assertion (spec §12 *Host types*): with one inhabitant,
 		// every comparison is a self-comparison. Same constant body as a
 		// zero-sized distinct.
 		return []ast.Node{exprStmt(orderingIdent("Equal", line, col), line, col)}
@@ -3295,8 +2074,8 @@ func comparableVariantPayload(v ast.EnumVariant, line, col int) ast.Node {
 		return orderingIdent("Equal", line, col)
 	case "positional":
 		arity := 1
-		if ft, isTuple := v.DataTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
-			arity = len(ft.Params)
+		if ws := writtenParts(v.DataTypeExpr); ws != nil {
+			arity = len(ws)
 		}
 		pairs := make([]exprPair, arity)
 		for i := 0; i < arity; i++ {
@@ -3337,24 +2116,12 @@ func comparableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 		return []ast.Node{exprStmt(orderingIdent("Equal", line, col), line, col)}
 	}
 	stmts := []ast.Node{
-		&ast.DistinctDestructure{
-			TypeName: t.Name,
-			Binding:  &ast.Ident{Name: "av", Line: line, Col: col},
-			Value:    identExpr("a", line, col),
-			Line:     line,
-			Col:      col,
-		},
-		&ast.DistinctDestructure{
-			TypeName: t.Name,
-			Binding:  &ast.Ident{Name: "bv", Line: line, Col: col},
-			Value:    identExpr("b", line, col),
-			Line:     line,
-			Col:      col,
-		},
+		distinctUnwrap(t.Name, "av", identExpr("a", line, col), line, col),
+		distinctUnwrap(t.Name, "bv", identExpr("b", line, col), line, col),
 	}
-	if ft, isTuple := t.InnerTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 1 {
-		pairs := make([]exprPair, len(ft.Params))
-		for i := range ft.Params {
+	if ws := writtenParts(t.InnerTypeExpr); ws != nil {
+		pairs := make([]exprPair, len(ws))
+		for i := range ws {
 			pairs[i] = exprPair{
 				left:  fieldAccess(identExpr("av", line, col), tupleItemName(i), line, col),
 				right: fieldAccess(identExpr("bv", line, col), tupleItemName(i), line, col),
@@ -3372,7 +2139,7 @@ func comparableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 }
 
 // comparableCompareCall wraps two argument expressions in
-// `Comparable.compare(<a>, <b>)`. Mirrors equatableEqualsCall; the callee
+// `Comparable.compare(<a>, <b>)`. The callee
 // is FieldAccess on the `Comparable` type-ident so the call routes through
 // the same interface-qualified dispatch path as user-written calls.
 func comparableCompareCall(a, b ast.Node, line, col int) ast.Node {
@@ -3423,315 +2190,51 @@ func orderingPattern(name string, line, col int) ast.Node {
 }
 
 // ---------------------------------------------------------------------------
-// Debug / Display synthesizers (Display follows Debug's shape)
+// Derives that write no function: Equatable, Hashable, Debug and Display
 // ---------------------------------------------------------------------------
 
-// synthesizeDeriveDebug emits a single `impl Debug for T { fn to_string(value: T):
-// String { ... } }` block whose body produces a structural-shape stringify of
-// the value, recursively delegating to `Debug.inspect` on every nested
-// payload. See synthesizeDeriveStringify for output formats; Debug recurses
-// through `Debug.inspect` on each nested value (strings render quoted).
-func synthesizeDeriveDebug(typeNode ast.Node, site synthSite, kind synthKind) []ast.Node {
-	return synthesizeDeriveStringify("Debug", typeNode, site, kind)
-}
-
-// synthesizeDeriveDisplay emits a single `impl Display for T { fn to_string(value: T):
-// String { ... } }` block whose body produces a structural-shape stringify of
-// the value, recursively delegating to `Display.to_string` on every nested
-// payload. Same output shape as the Debug synthesizer; only the recursive
-// dispatch changes (Display vs Debug — strings render unquoted under Display).
-func synthesizeDeriveDisplay(typeNode ast.Node, site synthSite) []ast.Node {
-	return synthesizeDeriveStringify("Display", typeNode, site, synthKindDisplay)
-}
-
-// synthesizeDeriveStringify is the shared body for both Display and Debug
-// synthesizers. Output formats by shape (Display and Debug are byte-identical
-// except for what the recursive `<iface>.to_string(...)` slot renders for
-// each nested value):
-//
-//   - Struct: `TypeName{f1: <iface(value.f1)>, f2: ...}`. Empty struct →
-//     bare static `"TypeName{}"`.
-//   - Enum: `case value { ... }` with one branch per variant. Variant names
-//     are emitted bare (not `EnumName.Variant`), matching how stringification
-//     works in most languages (Java enum.toString, Rust Debug for enums).
-//   - bare:                `"VariantName"`
-//   - positional arity 1:  `"VariantName(<iface(payload)>)"`
-//   - positional arity ≥2: `"VariantName(<iface(p0)>, <iface(p1)>, ...)"`
-//     (no extra parens around the tuple — the runtime represents the
-//     payload as a tuple, but the output mirrors the construction form).
-//   - struct payload:      `"VariantName{f: <iface>, ...}"`
-//   - embedded:            `"<iface(inner)>"` — bare delegation; an
-//     embedded variant transparently behaves as the embedded type at
-//     the value level, so its output is the embedded value's output
-//     unwrapped.
-//   - Distinct primitive:  `"TypeName(<iface(inner)>)"`
-//   - Distinct tuple:      `"TypeName(<iface(inner.first)>, <iface(inner.second)>, ...)"`
-//   - Distinct zero-sized: bare static `"TypeName"`
-//
-// The body uses string-interpolation AST (`*ast.StringInterp` /
-// `*ast.StringLit`) so the produced text appears verbatim except for the
-// `${<iface>.to_string(...)}` slots, which the runtime evaluates by calling
-// the appropriate interface method on each nested value.
-//
-// Position info follows the same disjoint-band scheme as the other
-// synthesizers — see synthesizeDeriveEquatable for the rationale.
-func synthesizeDeriveStringify(iface string, typeNode ast.Node, site synthSite, kind synthKind) []ast.Node {
+// derivedShapeBlock is the impl block `derive Equatable for T`, `derive
+// Hashable for T`, `derive Debug for T` and `derive Display for T` write:
+// one that writes no function. A use of the interface at T is answered by
+// its shape (derivesByShape): Equatable compares two values as the
+// machine's one structural equality does, each part through its own impl
+// (spec §5 *Equality*), Hashable hashes a value as the machine hashes a
+// Map key of T (spec §5 *Hashing and keys*), and Debug and Display render
+// the literal that builds the value, the output spec §12 *Derive* gives
+// them, an opaque type's included. The block is the derive's impl all the
+// same: a hand-written impl of the interface for T beside it is the
+// derive conflict (detectImplCollisions), its header is held to std's
+// interface (checkDerivedInterface), it is what meets a `T: Equatable`,
+// `T: Hashable` or `T: Display` bound, and a Debug block ranks over the
+// name-only Debug of an opaque type (ImplPrecedence), which
+// SynthesizeUniversalDebug then does not write. A generic T's block names
+// its parameters, so its receiver `Box<T>` resolves; bounded, each
+// parameter carries the interface as its bound, the bound a derive
+// implies (spec §12 *Generic types*), which Equatable's, Hashable's and
+// Display's are and Debug's, always met, is not.
+func derivedShapeBlock(iface string, kind synthKind, bounded bool, typeNode ast.Node, site synthSite) []ast.Node {
 	typeName, ok := typeDeclName(typeNode)
 	if !ok {
 		return nil
 	}
 	line := site.base(kind)
-	col := 1
-
-	body := stringifyBody(iface, typeNode, site.wrapping, line, col)
-	if body == nil {
-		return nil
-	}
-
-	srcParams := typeDeclTypeParams(typeNode)
-	fn := &ast.FuncDef{
-		Name:       stringifyMethod(iface),
-		TypeParams: boundedTypeParams(srcParams, iface, line, col),
-		Params: []ast.Param{
-			{Name: "value", TypeAnnotation: receiverTypeExpr(typeName, srcParams, line, col), Line: line, Col: col},
-		},
-		ReturnTypeExpr: &ast.SimpleType{Name: "String", Line: line, Col: col},
-		Body:           &ast.Block{Stmts: body, Line: line, Col: col},
-		Line:           line,
-		Col:            col,
-	}
-	uniquifyPositions(fn, line)
-	return []ast.Node{fn}
-}
-
-// stringifyBody returns the body statements for the synthesized to_string fn,
-// dispatched on the type-decl shape. Like the other synthesizers, every
-// value-position expression at block-statement scope is wrapped in
-// *ast.ExprStmt so the analyzer's body walker descends into it.
-func stringifyBody(iface string, typeNode ast.Node, wrapping map[string]bool, line, col int) []ast.Node {
-	switch t := typeNode.(type) {
-	case *ast.StructDef:
-		return []ast.Node{exprStmt(stringifyStructExpr(iface, t.Name, t.Fields, line, col), line, col)}
-	case *ast.EnumDef:
-		return []ast.Node{exprStmt(stringifyEnumExpr(iface, t, wrapping, line, col), line, col)}
-	case *ast.TypeDef:
-		return stringifyDistinctStmts(iface, t, line, col)
-	case *ast.ExternType:
-		// Derive-as-assertion (see equatableBody): the declaration carries
-		// no payload shape, so the rendering is the bare type name — the
-		// same shape a zero-sized distinct stringifies to, and the same
-		// body the universal-Debug extern default emits
-		// (synthesizeExternNameOnlyDebug).
-		return []ast.Node{exprStmt(staticString(t.Name, line, col), line, col)}
-	}
-	return nil
-}
-
-// stringifyStructExpr builds the struct body's interpolation expression. Each
-// field renders as `<name>: ${<iface>.to_string(value.<name>)}`. Empty struct
-// → static `"TypeName{}"` literal.
-func stringifyStructExpr(iface, typeName string, fields []ast.StructField, line, col int) ast.Node {
-	if len(fields) == 0 {
-		return staticString(typeName+"{}", line, col)
-	}
-	exprs := make([]fieldDbg, len(fields))
-	for i, f := range fields {
-		exprs[i] = fieldDbg{
-			name: f.Name,
-			expr: fieldAccess(identExpr("value", line, col), f.Name, line, col),
+	params := typeDeclTypeParams(typeNode)
+	generics := make([]ast.TypeParam, len(params))
+	for i, tp := range params {
+		generics[i] = ast.TypeParam{Name: tp.Name, Line: line, Col: i + 2}
+		if bounded {
+			generics[i].Bounds = []ast.TypeExpr{&ast.SimpleType{Name: iface, Line: line, Col: i + 2}}
 		}
 	}
-	return stringifyStructLikeBody(iface, typeName, exprs, line, col)
-}
-
-// stringifyEnumExpr builds the outer `case value { ... }` for an enum. Each
-// variant produces one branch whose pattern matches the variant (binding
-// payload components) and whose body is the variant's interpolation.
-func stringifyEnumExpr(iface string, e *ast.EnumDef, wrapping map[string]bool, line, col int) ast.Node {
-	branches := make([]ast.CaseBranch, 0, len(e.Variants))
-	for _, v := range e.Variants {
-		branches = append(branches, ast.CaseBranch{
-			Pattern: enumVariantPattern(e.Name, v, "_v", line, col),
-			Body:    stringifyVariantBody(iface, v, wrapping, line, col),
-			Line:    line,
-			Col:     col,
-		})
-	}
-	return &ast.Case{
-		Value:    identExpr("value", line, col),
-		Branches: branches,
-		Line:     line,
-		Col:      col,
-	}
-}
-
-// stringifyVariantBody builds the per-variant body using the bound payload
-// names that enumVariantPattern (with suffix "_v") produced:
-//
-//   - positional bindings: v0, v1, ... (via positionalBindName)
-//   - struct bindings:     v_<field>
-//
-// Variant name in the rendered string is BARE (not enum-qualified) — that
-// matches what Debug-style stringification looks like in most languages
-// and isn't intended to be re-parseable.
-func stringifyVariantBody(iface string, v ast.EnumVariant, wrapping map[string]bool, line, col int) ast.Node {
-	switch v.Kind {
-	case "bare":
-		return staticString(v.Name, line, col)
-	case "positional":
-		arity := 1
-		if ft, isTuple := v.DataTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
-			arity = len(ft.Params)
-		}
-		exprs := make([]ast.Node, arity)
-		for i := 0; i < arity; i++ {
-			exprs[i] = identExpr(positionalBindName(i, "_v"), line, col)
-		}
-		return stringifyTupleLikeBody(iface, v.Name, exprs, line, col)
-	case "struct":
-		exprs := make([]fieldDbg, len(v.Fields))
-		for i, f := range v.Fields {
-			exprs[i] = fieldDbg{
-				name: f.Name,
-				expr: identExpr(fieldBindName(f.Name, "_v"), line, col),
-			}
-		}
-		return stringifyStructLikeBody(iface, v.Name, exprs, line, col)
-	case "embedded":
-		// Embedded variants behave as the embedded type at the value
-		// level — output is the embedded value's output unwrapped, no
-		// `VariantName(...)` wrapping. The pattern binds a wrapping
-		// distinct's INNER value (spec §4, *Embedded Types*), so that value is rebuilt into
-		// the distinct first: `Shape.Id(5)` renders `Id(5)`, as the `Id`
-		// does on its own. Only a same-file distinct is known to wrap here.
-		bound := ast.Node(identExpr(positionalBindName(0, "_v"), line, col))
-		if st, ok := v.EmbeddedTypeExpr.(*ast.SimpleType); ok && wrapping[st.Name] {
-			bound = &ast.Call{
-				Func: &ast.TypeIdent{Name: st.Name, Line: line, Col: col},
-				Args: []ast.Node{bound},
-				Line: line,
-				Col:  col,
-			}
-		}
-		return stringifyToStringCall(iface, bound, line, col)
-	}
-	return staticString(v.Name, line, col)
-}
-
-// stringifyDistinctStmts handles `type Name InnerType` and the zero-sized
-// `type Name`. Zero-sized → static `"TypeName"`. For tuple inner: unwrap
-// into `inner` then render `TypeName(<iface inner.first>, <iface inner.second>, ...)`.
-// For non-tuple inner: unwrap then render `TypeName(<iface inner>)`.
-func stringifyDistinctStmts(iface string, t *ast.TypeDef, line, col int) []ast.Node {
-	if t.InnerTypeExpr == nil {
-		return []ast.Node{exprStmt(staticString(t.Name, line, col), line, col)}
-	}
-	stmts := []ast.Node{
-		&ast.DistinctDestructure{
-			TypeName: t.Name,
-			Binding:  &ast.Ident{Name: "inner", Line: line, Col: col},
-			Value:    identExpr("value", line, col),
-			Line:     line,
-			Col:      col,
-		},
-	}
-	if ft, isTuple := t.InnerTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 1 {
-		exprs := make([]ast.Node, len(ft.Params))
-		for i := range ft.Params {
-			exprs[i] = fieldAccess(identExpr("inner", line, col), tupleItemName(i), line, col)
-		}
-		// `Pair(1, "x")`: the call that builds it.
-		stmts = append(stmts, exprStmt(stringifyTupleLikeBody(iface, t.Name, exprs, line, col), line, col))
-		return stmts
-	}
-	// Single inner value → `TypeName(<iface inner>)`.
-	stmts = append(stmts, exprStmt(stringifyTupleLikeBody(iface, t.Name, []ast.Node{identExpr("inner", line, col)}, line, col), line, col))
-	return stmts
-}
-
-// fieldDbg pairs a rendered field name with the expression that produces
-// its value. Used for both struct decls (expr is `value.<name>`) and
-// struct-payload variants (expr is `<name>_v`, the bound pattern name).
-type fieldDbg struct {
-	name string
-	expr ast.Node
-}
-
-// stringifyStructLikeBody emits the interpolation for a record-shaped value:
-//
-//	"TypeName{f1: ${<iface>.to_string(<expr1>)}, f2: ${<iface>.to_string(<expr2>)}, ...}"
-//
-// 0 fields collapses to the static `"TypeName{}"` (no interpolation slots).
-// Reused for top-level structs and enum struct-payload variants.
-func stringifyStructLikeBody(iface, typeName string, fields []fieldDbg, line, col int) ast.Node {
-	if len(fields) == 0 {
-		return staticString(typeName+"{}", line, col)
-	}
-	parts := make([]ast.StringPart, 0, 2*len(fields)+2)
-	// Leading "TypeName{f1: "
-	parts = append(parts, ast.StringText{Value: typeName + "{" + fields[0].name + ": "})
-	parts = append(parts, ast.StringExpr{Expr: stringifyToStringCall(iface, fields[0].expr, line, col)})
-	for i := 1; i < len(fields); i++ {
-		parts = append(parts, ast.StringText{Value: ", " + fields[i].name + ": "})
-		parts = append(parts, ast.StringExpr{Expr: stringifyToStringCall(iface, fields[i].expr, line, col)})
-	}
-	parts = append(parts, ast.StringText{Value: "}"})
-	return &ast.StringInterp{Parts: parts, Line: line, Col: col}
-}
-
-// stringifyTupleLikeBody emits the interpolation for a positional-shaped value:
-//
-//	"TypeName(${<iface>.to_string(<e0>)}, ${<iface>.to_string(<e1>)}, ...)"
-//
-// 0 exprs collapses to the static `"TypeName"` (used by zero-sized distinct
-// and bare variants — the latter takes the staticString path directly, but
-// keeping the empty case here means callers don't need to special-case).
-// Reused for distinct primitive (1 expr), distinct tuple (N exprs), and
-// multi-positional enum variants (N exprs).
-func stringifyTupleLikeBody(iface, typeName string, exprs []ast.Node, line, col int) ast.Node {
-	if len(exprs) == 0 {
-		return staticString(typeName, line, col)
-	}
-	parts := make([]ast.StringPart, 0, 2*len(exprs)+2)
-	parts = append(parts, ast.StringText{Value: typeName + "("})
-	parts = append(parts, ast.StringExpr{Expr: stringifyToStringCall(iface, exprs[0], line, col)})
-	for i := 1; i < len(exprs); i++ {
-		parts = append(parts, ast.StringText{Value: ", "})
-		parts = append(parts, ast.StringExpr{Expr: stringifyToStringCall(iface, exprs[i], line, col)})
-	}
-	parts = append(parts, ast.StringText{Value: ")"})
-	return &ast.StringInterp{Parts: parts, Line: line, Col: col}
-}
-
-// stringifyToStringCall wraps an argument expression in
-// `<iface>.to_string(<arg>)` — the recursive delegation that drives the
-// format's "render every nested value with the chosen interface" rule.
-// Mirrors equatableEqualsCall / hashableHashCall / comparableCompareCall.
-// stringifyMethod returns the interface's stringify method name: Display →
-// "to_string", Debug → "inspect". They deliberately differ so the two most
-// prolific interfaces don't collide on one method name (see std/debug.nomi);
-// the synthesizer therefore emits the right name per interface for both the
-// FuncDef and the recursive `${<iface>.<method>(...)}` delegation slot.
-func stringifyMethod(iface string) string {
-	if iface == "Debug" {
-		return "inspect"
-	}
-	return "to_string"
-}
-
-func stringifyToStringCall(iface string, arg ast.Node, line, col int) ast.Node {
-	callee := &ast.FieldAccess{
-		Object: &ast.TypeIdent{Name: iface, Line: line, Col: col},
-		Field:  &ast.Ident{Name: stringifyMethod(iface), Line: line, Col: col},
-		Line:   line,
-		Col:    col,
-	}
-	return &ast.Call{
-		Func: callee,
-		Args: []ast.Node{arg},
-		Line: line,
-		Col:  col,
-	}
+	return []ast.Node{&ast.ImplBlock{
+		Interface:       &ast.SimpleType{Name: iface, Line: line, Col: 1},
+		Receiver:        receiverTypeExpr(typeName, params, line, 1),
+		Generics:        generics,
+		Line:            line,
+		Col:             1,
+		SynthOriginLine: site.line,
+		SynthOriginCol:  site.col,
+	}}
 }
 
 // staticString returns a `*ast.StringLit{Value: s}` — the parser's shape
@@ -3824,8 +2327,8 @@ func toJsonVariantExpr(v ast.EnumVariant, opts deriveOptions, line, col int) ast
 		return jsonString(v.Name, line, col)
 	case "positional":
 		arity := 1
-		if ft, isTuple := v.DataTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
-			arity = len(ft.Params)
+		if ws := writtenParts(v.DataTypeExpr); ws != nil {
+			arity = len(ws)
 		}
 		var payload ast.Node
 		if arity == 1 {
@@ -3861,17 +2364,11 @@ func toJsonDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 		return []ast.Node{exprStmt(jsonString(t.Name, line, col), line, col)}
 	}
 	stmts := []ast.Node{
-		&ast.DistinctDestructure{
-			TypeName: t.Name,
-			Binding:  &ast.Ident{Name: "inner", Line: line, Col: col},
-			Value:    identExpr("value", line, col),
-			Line:     line,
-			Col:      col,
-		},
+		distinctUnwrap(t.Name, "inner", identExpr("value", line, col), line, col),
 	}
-	if ft, isTuple := t.InnerTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
-		items := make([]ast.Node, len(ft.Params))
-		for i := range ft.Params {
+	if ws := writtenParts(t.InnerTypeExpr); ws != nil {
+		items := make([]ast.Node, len(ws))
+		for i := range ws {
 			items[i] = toJsonCall(fieldAccess(identExpr("inner", line, col), tupleItemName(i), line, col), line, col)
 		}
 		stmts = append(stmts, exprStmt(jsonArr(items, line, col), line, col))
@@ -3932,11 +2429,12 @@ func fromJsonBody(typeNode ast.Node, opts deriveOptions, line, col int) []ast.No
 
 // fromJsonEnumExpr decodes the shape derived ToJson writes for an enum: a
 // bare variant as the JSON string of its name, and a payload variant as an
-// object whose key is its name, holding the payload (an array for a tuple
-// payload, an object of its fields for a struct variant).
+// object whose one key is its name, holding the payload (an array for a
+// tuple payload, an object of its fields for a struct variant). std/json's
+// tagged_entry reads that object, as Result's FromJson does, and refuses
+// one with no key, several keys or a key no payload variant has.
 func fromJsonEnumExpr(e *ast.EnumDef, opts deriveOptions, line, col int) ast.Node {
 	json := func() ast.Node { return identExpr("json", line, col) }
-	var branches []ast.CaseBranch
 	var tagged []ast.EnumVariant
 	var bare []ast.CaseBranch
 	for _, v := range e.Variants {
@@ -3951,42 +2449,13 @@ func fromJsonEnumExpr(e *ast.EnumDef, opts deriveOptions, line, col int) ast.Nod
 		}
 		tagged = append(tagged, v)
 	}
-	hasBare := len(bare) > 0
-	if hasBare {
-		// An unknown name is reported with its text: `got "Purple"`.
-		unknown := errCall(&ast.StructLit{
-			TypeName: jsonVariant("ShapeError", line, col),
-			Fields: []ast.StructFieldVal{
-				{Name: "path", Value: &ast.ListLit{Line: line, Col: col}, Line: line, Col: col},
-				{Name: "expected", Value: staticString(e.Name, line, col), Line: line, Col: col},
-				{Name: "got", Value: &ast.StringInterp{Parts: []ast.StringPart{
-					ast.StringText{Value: `"`},
-					ast.StringExpr{Expr: identExpr("__tag", line, col)},
-					ast.StringText{Value: `"`},
-				}, Line: line, Col: col}, Line: line, Col: col},
-			},
-			Line: line,
-			Col:  col,
-		}, line, col)
-		bare = append(bare, ast.CaseBranch{Pattern: &ast.WildcardPattern{Line: line, Col: col}, Body: unknown, Line: line, Col: col})
-		branches = append(branches, ast.CaseBranch{
-			Pattern: &ast.EnumPattern{
-				Variant: jsonVariant("String", line, col),
-				Payload: &ast.IdentPattern{Name: "__tag", Line: line, Col: col},
-				Line:    line,
-				Col:     col,
-			},
-			Body: &ast.Case{Value: identExpr("__tag", line, col), Branches: bare, Line: line, Col: col},
-			Line: line,
-			Col:  col,
-		})
-	}
+	// rest decodes json when it is not a bare variant's string.
+	var rest ast.Node = jsonShapeErr(e.Name, json(), line, col)
 	if len(tagged) > 0 {
-		// Each payload variant's key is looked up in declaration order; an
-		// object holding none of them is the shape error.
-		var chain ast.Node = jsonShapeErr(e.Name, json(), line, col)
-		for i := len(tagged) - 1; i >= 0; i-- {
-			v := tagged[i]
+		tags := make([]ast.Node, len(tagged))
+		var arms []ast.CaseBranch
+		for i, v := range tagged {
+			tags[i] = staticString(v.Name, line, col)
 			var decoded ast.Node
 			if tupleVariant(v) {
 				// Its errors carry the variant's name already.
@@ -4002,41 +2471,84 @@ func fromJsonEnumExpr(e *ast.EnumDef, opts deriveOptions, line, col int) ast.Nod
 					Col:  col,
 				}
 			}
-			chain = &ast.Case{
-				Value: mapGetCall(identExpr("__tagged", line, col), staticString(v.Name, line, col), line, col),
-				Branches: []ast.CaseBranch{
-					{Pattern: enumBindPattern("Some", "__payload", line, col), Body: decoded, Line: line, Col: col},
-					{Pattern: &ast.EnumPattern{Variant: &ast.SimpleType{Name: "None", Line: line, Col: col}, Line: line, Col: col}, Body: chain, Line: line, Col: col},
+			// The last variant's arm takes any key: tagged_entry answers
+			// only the keys in tags, and the arms before it took the others.
+			var key ast.Node = staticString(v.Name, line, col)
+			if i == len(tagged)-1 {
+				key = &ast.WildcardPattern{Line: line, Col: col}
+			}
+			arms = append(arms, ast.CaseBranch{
+				Pattern: &ast.EnumPattern{
+					Variant: &ast.SimpleType{Name: "Ok", Line: line, Col: col},
+					Payload: &ast.TuplePattern{Patterns: []ast.Node{key, &ast.IdentPattern{Name: "__payload", Line: line, Col: col}}, Line: line, Col: col},
+					Line:    line,
+					Col:     col,
 				},
+				Body: decoded,
 				Line: line,
 				Col:  col,
-			}
+			})
 		}
-		branches = append(branches, ast.CaseBranch{
-			Pattern: &ast.EnumPattern{
-				Variant: jsonVariant("Obj", line, col),
-				Payload: &ast.IdentPattern{Name: "__tagged", Line: line, Col: col},
-				Line:    line,
-				Col:     col,
-			},
-			Body: chain,
-			Line: line,
-			Col:  col,
+		arms = append(arms, ast.CaseBranch{
+			Pattern: enumBindPattern("Err", "__err", line, col),
+			Body:    errCall(identExpr("__err", line, col), line, col),
+			Line:    line,
+			Col:     col,
 		})
+		rest = &ast.Case{
+			Value: jsonCall("tagged_entry", []ast.Node{
+				json(),
+				staticString(e.Name, line, col),
+				&ast.ListLit{Items: tags, Line: line, Col: col},
+			}, line, col),
+			Branches: arms,
+			Line:     line,
+			Col:      col,
+		}
 	}
-	branches = append(branches, ast.CaseBranch{
-		Pattern: &ast.WildcardPattern{Line: line, Col: col},
-		Body:    jsonShapeErr(e.Name, json(), line, col),
-		Line:    line,
-		Col:     col,
-	})
-	return &ast.Case{Value: json(), Branches: branches, Line: line, Col: col}
+	if len(bare) == 0 {
+		return rest
+	}
+	// An unknown name is reported with its text: `got "Purple"`.
+	unknown := errCall(&ast.StructLit{
+		TypeName: jsonVariant("ShapeError", line, col),
+		Fields: []ast.StructFieldVal{
+			{Name: "path", Value: &ast.ListLit{Line: line, Col: col}, Line: line, Col: col},
+			{Name: "expected", Value: staticString(e.Name, line, col), Line: line, Col: col},
+			{Name: "got", Value: &ast.StringInterp{Parts: []ast.StringPart{
+				ast.StringText{Value: `"`},
+				ast.StringExpr{Expr: identExpr("__tag", line, col)},
+				ast.StringText{Value: `"`},
+			}, Line: line, Col: col}, Line: line, Col: col},
+		},
+		Line: line,
+		Col:  col,
+	}, line, col)
+	bare = append(bare, ast.CaseBranch{Pattern: &ast.WildcardPattern{Line: line, Col: col}, Body: unknown, Line: line, Col: col})
+	return &ast.Case{
+		Value: json(),
+		Branches: []ast.CaseBranch{
+			{
+				Pattern: &ast.EnumPattern{
+					Variant: jsonVariant("String", line, col),
+					Payload: &ast.IdentPattern{Name: "__tag", Line: line, Col: col},
+					Line:    line,
+					Col:     col,
+				},
+				Body: &ast.Case{Value: identExpr("__tag", line, col), Branches: bare, Line: line, Col: col},
+				Line: line,
+				Col:  col,
+			},
+			{Pattern: &ast.WildcardPattern{Line: line, Col: col}, Body: rest, Line: line, Col: col},
+		},
+		Line: line,
+		Col:  col,
+	}
 }
 
 // tupleVariant reports a variant whose payload is a tuple, `V (A, B)`.
 func tupleVariant(v ast.EnumVariant) bool {
-	ft, isTuple := v.DataTypeExpr.(*ast.FuncType)
-	return v.Kind == "positional" && isTuple && ft.Return == nil && len(ft.Params) >= 2
+	return v.Kind == "positional" && writtenParts(v.DataTypeExpr) != nil
 }
 
 // fromJsonVariantPayloadExpr decodes `__payload`, the value under a payload
@@ -4074,19 +2586,19 @@ func fromJsonVariantPayloadExpr(e *ast.EnumDef, v ast.EnumVariant, opts deriveOp
 	}
 	switch v.Kind {
 	case "positional":
-		ft, isTuple := v.DataTypeExpr.(*ast.FuncType)
-		if !isTuple || ft.Return != nil || len(ft.Params) < 2 {
+		ws := writtenParts(v.DataTypeExpr)
+		if ws == nil {
 			return decodeThen(v.DataTypeExpr, payload(), "__a0", "", okCall(ctor(identExpr("__a0", line, col)), line, col))
 		}
-		items := make([]ast.Node, len(ft.Params))
-		heads := make([]ast.Node, len(ft.Params))
-		for i := range ft.Params {
+		items := make([]ast.Node, len(ws))
+		heads := make([]ast.Node, len(ws))
+		for i := range ws {
 			items[i] = identExpr(fmt.Sprintf("__a%d", i), line, col)
 			heads[i] = &ast.IdentPattern{Name: fmt.Sprintf("__j%d", i), Line: line, Col: col}
 		}
 		var body ast.Node = okCall(ctor(&ast.TupleLit{Items: items, Line: line, Col: col}), line, col)
-		for i := len(ft.Params) - 1; i >= 0; i-- {
-			body = decodeThen(ft.Params[i], identExpr(fmt.Sprintf("__j%d", i), line, col), fmt.Sprintf("__a%d", i), fmt.Sprintf("[%d]", i), body)
+		for i := len(ws) - 1; i >= 0; i-- {
+			body = decodeThen(ws[i], identExpr(fmt.Sprintf("__j%d", i), line, col), fmt.Sprintf("__a%d", i), fmt.Sprintf("[%d]", i), body)
 		}
 		return &ast.Case{
 			Value: payload(),
@@ -4105,7 +2617,7 @@ func fromJsonVariantPayloadExpr(e *ast.EnumDef, v ast.EnumVariant, opts deriveOp
 				{
 					Pattern: &ast.WildcardPattern{Line: line, Col: col},
 					Body: errCall(jsonShapePrepend(
-						jsonCall("shape_error_root", []ast.Node{staticString(ft.TypeString(), line, col), payload()}, line, col),
+						jsonCall("shape_error_root", []ast.Node{staticString(v.DataTypeExpr.TypeString(), line, col), payload()}, line, col),
 						v.Name, line, col), line, col),
 					Line: line,
 					Col:  col,
@@ -4362,35 +2874,43 @@ func lowerFirst(s string) string {
 }
 
 func toJsonCall(arg ast.Node, line, col int) ast.Node {
-	return qualifiedCall("ToJson", "to_json", []ast.Node{arg}, line, col)
+	return jsonIfaceCall("ToJson", "to_json", []ast.Node{arg}, line, col)
 }
 
 func toJsonFieldCall(arg ast.Node, line, col int) ast.Node {
-	return qualifiedCall("ToJson", "to_json_field", []ast.Node{arg}, line, col)
+	return jsonIfaceCall("ToJson", "to_json_field", []ast.Node{arg}, line, col)
+}
+
+// jsonIfaceCall is `json$.<iface>.<method>(args)`, a call of a function of
+// std/json's interface iface (`ToJson`, `FromJson`) through
+// jsonModuleAlias: std's interface, whatever the file binds the name to.
+func jsonIfaceCall(iface, method string, args []ast.Node, line, col int) *ast.Call {
+	return &ast.Call{
+		Func: fieldAccess(fieldAccess(identExpr(jsonModuleAlias, line, col), iface, line, col), method, line, col),
+		Args: args,
+		Line: line,
+		Col:  col,
+	}
 }
 
 func fromJsonCallForType(target ast.TypeExpr, arg ast.Node, line, col int) ast.Node {
 	return fromJsonHookForType(target, "from_json", []ast.Node{arg}, line, col)
 }
 
-// fromJsonHookForType is `FromJson.method<Target>(args)`, a call of
-// FromJson's method at the type target, as source writes it. The type
-// argument resolves wherever target is declared: a typealias another file
-// declares (`counts.Counts`), like a type with arguments or an anonymous
-// struct, is no call's owner (`Counts.from_json`), and the checker records
-// this call as it records any other.
+// fromJsonHookForType is `json$.FromJson.method<Target>(args)`, a call of
+// std's FromJson's method at the type target, as source writes it. The
+// type argument resolves wherever target is declared: a typealias another
+// file declares (`counts.Counts`), like a type with arguments or an
+// anonymous struct, is no call's owner (`Counts.from_json`), and the
+// checker records this call as it records any other.
 func fromJsonHookForType(target ast.TypeExpr, method string, args []ast.Node, line, col int) ast.Node {
 	ta, ok := cloneTypeExpr(target, line, col)
 	if !ok {
 		ta = &ast.SimpleType{Name: target.TypeString(), Line: line, Col: col}
 	}
-	return &ast.Call{
-		Func:     fieldAccess(&ast.TypeIdent{Name: "FromJson", Line: line, Col: col}, method, line, col),
-		TypeArgs: []ast.TypeExpr{ta},
-		Args:     args,
-		Line:     line,
-		Col:      col,
-	}
+	call := jsonIfaceCall("FromJson", method, args, line, col)
+	call.TypeArgs = []ast.TypeExpr{ta}
+	return call
 }
 
 // jsonModuleAlias is the name derived ToJson and FromJson code reaches
@@ -4454,10 +2974,6 @@ func jsonCall(method string, args []ast.Node, line, col int) ast.Node {
 		Line: line,
 		Col:  col,
 	}
-}
-
-func mapGetCall(m, key ast.Node, line, col int) ast.Node {
-	return qualifiedCall("Map", "get", []ast.Node{m, key}, line, col)
 }
 
 func jsonShapePrepend(err ast.Node, segment string, line, col int) ast.Node {
@@ -4563,42 +3079,35 @@ func cloneTypeExpr(te ast.TypeExpr, line, col int) (ast.TypeExpr, bool) {
 			ret = cloned
 		}
 		return &ast.FuncType{Params: params, Return: ret, Line: line, Col: col}, true
+	case *ast.ConjunctionType:
+		members := make([]ast.TypeExpr, len(t.Members))
+		for i, m := range t.Members {
+			cloned, ok := cloneTypeExpr(m, line, col)
+			if !ok {
+				return nil, false
+			}
+			members[i] = cloned
+		}
+		return &ast.ConjunctionType{Members: members, Line: line, Col: col}, true
 	}
 	return nil, false
 }
 
-// deriveArgName extracts the PascalCase interface name from a decorator arg.
-// The derive lowering produces *ast.SimpleType args, the only shape valid for
-// a `derive` decorator. Returns ("", line, col) when the arg shape is wrong
-// (caller records the error). Falls back to the decorator's own line/col when the
-// arg has no positional info.
-func deriveArgName(arg ast.Node, dec *ast.Decorator) (string, int, int) {
-	switch a := arg.(type) {
-	case *ast.SimpleType:
-		return a.Name, a.Line, a.Col
-	case *ast.Ident:
-		// snake_case arg — wrong shape for @derive, but report at its own
-		// position so the squiggle lands on the offending token.
-		return "", a.Line, a.Col
+// deriveArgName is the base name of the interface a `@derive` decorator's
+// argument names: the interface as the derive writes it (`ToJson`,
+// `json.ToJson`), which the derive lowering puts there. "" for anything
+// else.
+func deriveArgName(arg ast.Node) string {
+	if te, ok := arg.(ast.TypeExpr); ok {
+		return TypeExprBaseName(te)
 	}
-	return "", dec.Line, dec.Col
+	return ""
 }
 
-// deriveSupportedDescription joins the canonical supported-protocol names
-// with commas for use in error messages. Computed once per call (cheap) so
-// the canonical list stays the single source of truth.
+// deriveSupportedDescription is the names of derivableInterfaces joined
+// with commas, for a message that lists them.
 func deriveSupportedDescription() string {
-	switch len(deriveSupportedList) {
-	case 0:
-		return ""
-	case 1:
-		return deriveSupportedList[0]
-	}
-	out := deriveSupportedList[0]
-	for _, name := range deriveSupportedList[1:] {
-		out += ", " + name
-	}
-	return out
+	return strings.Join(DerivableInterfaces(), ", ")
 }
 
 // withoutRepeatedNames answers a struct or enum declaration as synthesis

@@ -501,7 +501,7 @@ func (p *Parser) synchronize() {
 		}
 		switch p.peek().Type {
 		case token.FN, token.TYPE, token.STRUCT, token.ENUM,
-			token.TYPEALIAS, token.INTERFACE,
+			token.TYPEALIAS, token.REFINE, token.INTERFACE,
 			token.IMPORT, token.PUB, token.EXTERN,
 			token.EXPORT, token.ONCE, token.TEST:
 			return
@@ -615,7 +615,7 @@ skip:
 				break skip
 			}
 		case token.FN, token.TYPE, token.STRUCT, token.ENUM,
-			token.TYPEALIAS, token.INTERFACE,
+			token.TYPEALIAS, token.REFINE, token.INTERFACE,
 			token.IMPORT, token.PUB, token.EXTERN,
 			token.EXPORT, token.ONCE, token.TEST:
 			if len(open) == 0 {
@@ -740,7 +740,7 @@ func (p *Parser) blockClosedByColumnOneDecl() bool {
 	}
 	switch tok.Type {
 	case token.FN, token.TYPE, token.STRUCT, token.ENUM,
-		token.TYPEALIAS, token.INTERFACE,
+		token.TYPEALIAS, token.REFINE, token.INTERFACE,
 		token.IMPORT, token.PUB, token.EXTERN,
 		token.EXPORT, token.ONCE, token.TEST:
 		return true
@@ -950,6 +950,7 @@ func isAttachedTestPostludeStart(tt token.TokenType) bool {
 		token.STRUCT,
 		token.ENUM,
 		token.TYPEALIAS,
+		token.REFINE,
 		token.INTERFACE,
 		token.IMPL,
 		token.OPAQUE,
@@ -1138,12 +1139,6 @@ func firstNestedAssertion(n ast.Node) (line, col int, ok bool) {
 		return v.Line, v.Col, true
 	case *ast.Defer:
 		return firstNestedAssertion(v.Call)
-	case *ast.TupleDestructure:
-		return firstNestedAssertion(v.Value)
-	case *ast.StructDestructure:
-		return firstNestedAssertion(v.Value)
-	case *ast.DistinctDestructure:
-		return firstNestedAssertion(v.Value)
 	case *ast.PatternBinding:
 		if line, col, ok := firstNestedAssertion(v.Value); ok {
 			return line, col, true
@@ -1402,13 +1397,15 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		}
 		switch p.peek().Type {
 		case token.FN:
-			return p.parseFuncDef(true, false)
+			return p.parseFuncDef(true)
 		case token.STRUCT:
 			return p.parseStructDef(true, false)
 		case token.ENUM:
 			return p.parseEnumDef(true, false)
 		case token.TYPE:
-			return p.parseTypeDefOrForeignBinding(true, false)
+			return p.parseTypeDefOrGoBinding(true, false)
+		case token.REFINE:
+			return p.parseTypeDef(true, false)
 		case token.OPAQUE:
 			p.advance() // consume OPAQUE
 			if p.atEnd() {
@@ -1420,7 +1417,9 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 			case token.ENUM:
 				return p.parseEnumDef(true, true)
 			case token.TYPE:
-				return p.parseTypeDefOrForeignBinding(true, true)
+				return p.parseTypeDefOrGoBinding(true, true)
+			case token.REFINE:
+				return p.parseTypeDef(true, true)
 			default:
 				return nil, errorAt(pubTok.Line, pubTok.Col, "'pub opaque' must be followed by 'struct', 'enum', or 'type'")
 			}
@@ -1445,7 +1444,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 				}
 				return nil, errorAt(pubTok.Line, pubTok.Col, "'pub' is not valid before %s", tokenShown(p.peek()))
 			}
-			return p.parseHost(true, false)
+			return p.parseHost(true)
 		case token.EXTERN:
 			return nil, errorAt(pubTok.Line, pubTok.Col, "runtime-provided declarations use `host`, not `extern`")
 		default:
@@ -1453,26 +1452,18 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		}
 	}
 
-	if p.peek().Type == token.IDENT && p.peek().Lexeme == "gopkg" {
-		return p.parseGoPackageDecl()
+	if p.atGoBinding() {
+		return nil, goBindingError(p.peek())
 	}
 
-	if p.peek().Type == token.IDENT && p.peek().Lexeme == "go" {
-		if p.peekAt(1).Type == token.LBRACE {
-			return nil, errorAt(p.peek().Line, p.peek().Col, "Nomi has no `go { ... }` blocks; declare a Go package with `gopkg \"import/path\" as alias` and bind its functions and types with `go alias.Symbol`")
-		}
-		return nil, errorAt(p.peek().Line, p.peek().Col, "Go package handles use `gopkg \"import/path\"`")
-	}
-
-	// `extern` is reserved for the FFI surface, but runtime-provided
-	// declarations use the clearer `host` spelling.
+	// `extern` is reserved; runtime-provided declarations use `host`.
 	if p.peek().Type == token.EXTERN {
-		return p.parseExtern(false, false)
+		return p.parseExtern()
 	}
 
 	// Host declarations: host fn ... or host type ...
 	if p.startsHostDecl() {
-		return p.parseHost(false, false)
+		return p.parseHost(false)
 	}
 
 	// Function definition: fn name(...) { ... }. A `fn` also starts a
@@ -1481,7 +1472,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 	// `fn` whose next tokens can begin nothing but a lambda's parameters is
 	// one, so a declaration missing its `(` keeps the declaration's error.
 	if p.peek().Type == token.FN && (p.blockDepth > 0 && p.startsFuncDecl() || p.blockDepth == 0 && !p.startsLambda()) {
-		return p.parseFuncDef(false, false)
+		return p.parseFuncDef(false)
 	}
 
 	// Interface definition: Interface Name { ... }
@@ -1535,7 +1526,12 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 	// Type definition or external type binding: type Name [InnerType] /
 	// [opaque] type RawConn go ffi.Conn
 	if p.peek().Type == token.TYPE {
-		return p.parseTypeDefOrForeignBinding(false, false)
+		return p.parseTypeDefOrGoBinding(false, false)
+	}
+
+	// Refinement: refinement Name Parent [and Parent...] [where ...] [when rule]
+	if p.peek().Type == token.REFINE {
+		return p.parseTypeDef(false, false)
 	}
 
 	// Opaque distinct-type / struct / enum (private): opaque (struct|enum|type) Name ...
@@ -1551,7 +1547,9 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		case token.ENUM:
 			return p.parseEnumDef(false, true)
 		case token.TYPE:
-			return p.parseTypeDefOrForeignBinding(false, true)
+			return p.parseTypeDefOrGoBinding(false, true)
+		case token.REFINE:
+			return p.parseTypeDef(false, true)
 		default:
 			return nil, errorAt(opaqueTok.Line, opaqueTok.Col, "'opaque' must be followed by 'struct', 'enum', or 'type'")
 		}
@@ -1619,7 +1617,8 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		return node, err
 	}
 
-	// Struct destructuring: .{ident, ident} = expr  or  .{ident: ident, ...} = expr
+	// Struct destructuring: {ident:, ident: ident} = expr, the PatternBinding
+	// of an anonymous struct pattern of names.
 	if p.braceOpensStruct(0) {
 		savedPos := p.pos
 		line := p.peek().Line
@@ -1701,7 +1700,8 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 				if err != nil {
 					return nil, err
 				}
-				return p.withBindingElse(savedPos, &ast.StructDestructure{Fields: fields, Value: val, Line: line, Col: col}, val, line, col, false)
+				pattern := &ast.StructPattern{Fields: fields, Line: line, Col: col}
+				return p.withBindingElse(savedPos, &ast.PatternBinding{Pattern: pattern, Value: val, Line: line, Col: col}, val, line, col, false)
 			}
 		}
 
@@ -1709,15 +1709,15 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		p.pos = savedPos
 	}
 
-	// Tuple destructuring: (ident, ident, ...) = expr
+	// Tuple destructuring: (ident, ident, ...) = expr, the PatternBinding of
+	// a tuple pattern of names and `_`.
 	if p.peek().Type == token.LPAREN {
 		savedPos := p.pos
 		line := p.peek().Line
 		col := p.peek().Col
 		p.advance() // consume LPAREN
 
-		var bindings []*ast.Ident
-		var discards []*ast.WildcardPattern
+		var parts []ast.Node
 		var lc listComments
 		lc.open(p)
 		valid := true
@@ -1732,18 +1732,17 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 				break
 			}
 			if t.Type == token.IDENT {
-				id := &ast.Ident{Name: t.Lexeme, Line: t.Line, Col: t.Col}
+				id := &ast.IdentPattern{Name: t.Lexeme, Line: t.Line, Col: t.Col}
 				if len(inner) > 0 {
 					nodeComments(id)().Before = inner
 				}
 				lc.item(nodeComments(id))
-				bindings = append(bindings, id)
+				parts = append(parts, id)
 			} else {
-				// A wildcard has no node to keep comments (listComments.item).
+				// A `_` keeps no comments of its own (listComments.item).
 				lc.pending = append(lc.pending, inner...)
 				lc.item(nil)
-				bindings = append(bindings, nil) // nil = wildcard
-				discards = append(discards, &ast.WildcardPattern{Line: t.Line, Col: t.Col})
+				parts = append(parts, &ast.WildcardPattern{Line: t.Line, Col: t.Col})
 			}
 			p.listAfter(&lc)
 
@@ -1764,61 +1763,18 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 			p.listAfter(&lc)
 		}
 
-		if valid && len(bindings) >= 2 && !p.atEnd() && p.peek().Type == token.EQ {
+		if valid && len(parts) >= 2 && !p.atEnd() && p.peek().Type == token.EQ {
 			p.advance() // consume EQ
 			val, err := p.parseExpr(1)
 			if err != nil {
 				return nil, err
 			}
-			return p.withBindingElse(savedPos, &ast.TupleDestructure{Bindings: bindings, Discards: discards, Value: val, Line: line, Col: col}, val, line, col, false)
+			pattern := &ast.TuplePattern{Patterns: parts, Line: line, Col: col}
+			return p.withBindingElse(savedPos, &ast.PatternBinding{Pattern: pattern, Value: val, Line: line, Col: col}, val, line, col, false)
 		}
 
 		// Not a tuple destructure — restore position
 		p.pos = savedPos
-	}
-
-	// Distinct type destructure: TypeName(binding) = expr or
-	// module.TypeName(binding) = expr.
-	if p.peek().Type == token.TYPE_IDENT || (p.peek().Type == token.IDENT && p.peekAt(1).Type == token.DOT) {
-		savedPos := p.pos
-		typeExpr, typeName, typeLine, typeCol, ok := p.parseDistinctDestructureTypePrefix()
-		if !ok || p.atEnd() || p.peek().Type != token.LPAREN {
-			p.pos = savedPos
-		} else {
-			p.advance() // consume LPAREN
-
-			// A comment around the binding has no slot here; it stays
-			// unclaimed, and attachDangling places it, as the variant
-			// pattern this statement would otherwise be read as does.
-			p.listBoundaryComments()
-			var binding *ast.Ident
-			// A comment in the binding's parentheses stays unclaimed, and
-			// attachDangling places it.
-			bt, _, valid := p.parseDestructureName()
-			if valid && bt.Type == token.IDENT {
-				binding = &ast.Ident{Name: bt.Lexeme, Line: bt.Line, Col: bt.Col}
-			}
-			p.listBoundaryComments()
-			if valid && !p.atEnd() && p.peek().Type == token.RPAREN {
-				p.advance() // consume RPAREN
-				if !p.atEnd() && p.peek().Type == token.EQ {
-					p.advance() // consume EQ
-					value, err := p.parseExpr(1)
-					if err != nil {
-						return nil, err
-					}
-					return p.withBindingElse(savedPos, &ast.DistinctDestructure{
-						TypeName:     typeName,
-						TypeNameExpr: typeExpr,
-						Binding:      binding,
-						Value:        value,
-						Line:         typeLine,
-						Col:          typeCol,
-					}, value, typeLine, typeCol, true)
-				}
-			}
-			p.pos = savedPos
-		}
 	}
 
 	// Binding: IDENT EQ expr / _ EQ expr / IDENT COLON TypeExpr EQ expr /
@@ -1859,7 +1815,8 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		}, value, tok.Line, tok.Col, false)
 	}
 
-	// Any other pattern followed by `=`: `Ok((w, h)) = parse(text) else { ... }`.
+	// Any other pattern followed by `=`: `Meters(n) = d`, `Shape.Circle(r) = c`,
+	// `Ok((w, h)) = parse(text) else { ... }`.
 	if p.canStartPattern() {
 		if node, ok, err := p.tryParsePatternBinding(); ok || err != nil {
 			return node, err
@@ -1923,8 +1880,8 @@ func (p *Parser) startsLambda() bool {
 
 // parseDestructureName consumes the name a destructuring binds in one of its
 // slots, `n` or `_`, and returns its token. Parentheses around it change
-// nothing: `{"k" => (n)} = m`, `Meters((n)) = d` and `((a), b) = t` are the
-// destructures without them, as `Some((n))` is the pattern `Some(n)`. On
+// nothing: `{x: (n)} = p` and `((a), b) = t` are the destructures without
+// them, as `Some((n))` is the pattern `Some(n)`. On
 // failure the position is left wherever it stopped; the caller restores it.
 func (p *Parser) parseDestructureName() (token.Token, []ast.Trivia, bool) {
 	// The comments inside the parentheses are returned for the caller to
@@ -1969,7 +1926,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 	start := p.pos
 	var left ast.Node
 	var err error
-	if !p.atEnd() && p.peek().Type == token.NOT && minPrec <= notOperandPrecedence {
+	if !p.atEnd() && p.peek().Type == token.NOT && minPrec <= token.NotOperandPrecedence {
 		left, err = p.parseNot(stopAtPipe)
 	} else {
 		left, err = p.parsePrefixWithPipeStop(stopAtPipe)
@@ -2024,7 +1981,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 			}
 		}
 		// A postfix `!`, `Map.get(m, k)!`, unwraps the expression's Result
-		// or Maybe. It is written against the expression, on its line; a
+		// or Option. It is written against the expression, on its line; a
 		// `!` that starts the next line is the prefix `!` parsePrefix
 		// rejects.
 		if bang := p.peek(); bang.Type == token.BANG && p.pos > 0 && p.tokens[p.pos-1].Line == bang.Line && postfixBangAllowed(p.tokens[p.pos-1]) {
@@ -2045,6 +2002,9 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 				left = &ast.TryOp{Expr: left, Line: q.Line, Col: q.Col}
 			}
 			continue
+		}
+		if err := p.subscriptAt(start); err != nil {
+			return nil, err
 		}
 		// Turbofish: `f<T>(...)` — explicit type args on a call. Speculatively
 		// parse a `<Type, ...>` list immediately followed by `(`; otherwise `<`
@@ -2077,6 +2037,13 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 		}
 		if p.atOrOperatorSpelledBars(tok) {
 			return nil, errorAt(tok.Line, tok.Col, "Nomi spells logical or `or`: write `a or b`, not `a || b`")
+		}
+		if p.atConcatSpelledPluses(tok) {
+			// `[n] ++ rest`: Haskell's and Elixir's concatenation. The
+			// plain error at the second `+` would say it needs an operand.
+			return nil, ParseError{Line: tok.Line, Col: tok.Col,
+				Message: "Nomi joins two lists, or two strings, with `+`: write `a + b`, not `a ++ b`",
+				Fix:     Replace("Write `+`", tok.Line, tok.Col, tok.Line, tok.Col+2, "+")}
 		}
 		shr := p.shiftRightAt(p.pos)
 		if !shr && tok.Type == token.GT && p.adjacentGTs(p.pos) && p.prevLine() == tok.Line {
@@ -2148,7 +2115,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 					"open-ended ranges have been removed — "+
 					"use `Range.from(N)` for unbounded ascending from N")
 			}
-			end, err := p.parseExprWithPipeStop(prec+1, stopAtPipe)
+			end, err := p.parseExprWithPipeStop(token.OperandPrecedence(tok.Lexeme, token.RightOperand), stopAtPipe)
 			if err != nil {
 				return nil, err
 			}
@@ -2214,7 +2181,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 			// The collection holds what binds more tightly than the ordering
 			// operators, so `x in a < b` is inEnds' error at `<`, not
 			// `x in (a < b)`.
-			right, err := p.parseExprWithPipeStop(infixPrecedence(token.LT)+1, stopAtPipe)
+			right, err := p.parseExprWithPipeStop(token.OperandPrecedence("in", token.RightOperand), stopAtPipe)
 			if err != nil {
 				return nil, err
 			}
@@ -2241,8 +2208,8 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 				p.advance()
 				op = ">>>"
 			}
-			// Left-associative: use prec+1 for the right operand.
-			right, err := p.parseExprWithPipeStop(prec+1, stopAtPipe)
+			// Left-associative: the right operand holds the next level.
+			right, err := p.parseExprWithPipeStop(token.OperandPrecedence(op, token.RightOperand), stopAtPipe)
 			if err != nil {
 				return nil, err
 			}
@@ -2290,13 +2257,6 @@ func chainedWithIs(left ast.Node, isTok token.Token) error {
 	return ParseError{Line: isTok.Line, Col: isTok.Col,
 		Message: "`is` does not chain with a comparison",
 		Hints:   []string{"put one side in parentheses: `(a == b) is True`, or `a == (b is P)`"}}
-}
-
-// isMembership reports whether n is an `in` test written without
-// parentheses: `x in xs`.
-func isMembership(n ast.Node) bool {
-	b, ok := n.(*ast.Binary)
-	return ok && b.Op == "in"
 }
 
 // chainedWithIn is the error for an `in` whose left operand is a comparison
@@ -2396,7 +2356,7 @@ func (p *Parser) isPatternEnds() error {
 			Message: fmt.Sprintf("`is` does not chain with `%s`", tok.Lexeme),
 			Hints:   []string{"put the test in parentheses: `(x is P) == b`"}}
 	}
-	if p.infixPrecedenceAt(p.pos) > infixPrecedence(token.IS) {
+	if p.infixPrecedenceAt(p.pos) > token.InfixPrecedence(token.IS) {
 		op := tok.Lexeme
 		if p.shiftRightAt(p.pos) {
 			op = ">>>"
@@ -2460,6 +2420,19 @@ func (p *Parser) atOrOperatorSpelledBars(tok token.Token) bool {
 	return next.Type == token.BAR && next.Line == tok.Line && next.Col == tok.Col+1
 }
 
+// atConcatSpelledPluses reports whether tok, just after an operand, starts
+// `++` written as an infix operator: two adjacent pluses on the operand's
+// line with an operand after them on that line. A `++` that ends its line is
+// `x++`, which the statement's own error names (confusion.go).
+func (p *Parser) atConcatSpelledPluses(tok token.Token) bool {
+	if tok.Type != token.PLUS || p.pos == 0 || p.prevLine() != tok.Line {
+		return false
+	}
+	next, after := p.peekAt(1), p.peekAt(2)
+	return next.Type == token.PLUS && next.Line == tok.Line && next.Col == tok.Col+1 &&
+		after.Line == tok.Line && after.Type != token.EOF && after.Type != token.NEWLINE
+}
+
 func (p *Parser) parsePipeRight(left ast.Node, pipeTok token.Token, leadingForRight []ast.Trivia) (ast.Node, error) {
 	switch {
 	case p.atPipeValueKeyword():
@@ -2473,7 +2446,7 @@ func (p *Parser) parsePipeRight(left ast.Node, pipeTok token.Token, leadingForRi
 	case !p.atEnd() && p.peek().Type == token.NOT:
 		return p.parsePipeNotStage(left, pipeTok, leadingForRight)
 	default:
-		right, err := p.parseExpr(infixPrecedence(token.PIPE) + 1)
+		right, err := p.parseExpr(token.OperandPrecedence("|>", token.RightOperand))
 		if err != nil {
 			return nil, err
 		}
@@ -2503,7 +2476,7 @@ func (p *Parser) parsePipeNotStage(left ast.Node, pipeTok token.Token, leadingFo
 		}
 		stage = inner.(*ast.Binary).Right
 	} else {
-		right, err := p.parseExpr(infixPrecedence(token.PIPE) + 1)
+		right, err := p.parseExpr(token.OperandPrecedence("|>", token.RightOperand))
 		if err != nil {
 			return nil, err
 		}
@@ -2578,7 +2551,7 @@ func (p *Parser) parsePipeLambdaStage(left ast.Node, pipeTok token.Token, leadin
 		// `then &divide(100, &1)`: a capture ends with its body, so the
 		// stages after it stay in the pipeline.
 		capStart := p.pos
-		fn, err := p.parseExpr(tryOperandPrecedence)
+		fn, err := p.parseExpr(token.TryOperandPrecedence)
 		if err != nil {
 			return nil, err
 		}
@@ -2598,7 +2571,7 @@ func (p *Parser) parsePipeLambdaStage(left ast.Node, pipeTok token.Token, leadin
 		// `nomi fmt` writes for a name that ending its line would make a
 		// keyword; the stage holds the name inside them.
 		nameStart := p.pos
-		fn, err := p.parseExpr(tryOperandPrecedence)
+		fn, err := p.parseExpr(token.TryOperandPrecedence)
 		if err != nil {
 			return nil, err
 		}
@@ -2707,7 +2680,7 @@ func (p *Parser) parsePipeValueKeywordStage(left ast.Node, pipeTok token.Token, 
 		}
 	}
 
-	stage, err := p.parseExpr(infixPrecedence(token.PIPE) + 1)
+	stage, err := p.parseExpr(token.OperandPrecedence("|>", token.RightOperand))
 	if err != nil {
 		return nil, err
 	}
@@ -2985,7 +2958,7 @@ func (p *Parser) consumeStandaloneInfixComment(minPrec int) ([]ast.Trivia, bool)
 		}
 		k++
 	}
-	if k >= len(p.tokens) || p.tokens[k].Type != token.PIPE || infixPrecedence(p.tokens[k].Type) < minPrec {
+	if k >= len(p.tokens) || p.tokens[k].Type != token.PIPE || token.InfixPrecedence(p.tokens[k].Type) < minPrec {
 		return nil, false
 	}
 	tk := p.tokens[j]
@@ -3142,11 +3115,11 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 
 	case token.STRING_LITERAL:
 		p.advance()
-		return &ast.StringLit{Value: tok.Lexeme, Line: tok.Line, Col: tok.Col}, nil
+		return &ast.StringLit{Value: tok.Lexeme, Line: tok.Line, Col: tok.Col, Dollars: dollarRefs(tok), Source: tok.Source}, nil
 
 	case token.TRIPLE_STRING_LITERAL:
 		p.advance()
-		return &ast.StringLit{Value: tok.Lexeme, Triple: true, Line: tok.Line, Col: tok.Col, EndLine: tok.EndLine, EndCol: tok.EndCol}, nil
+		return &ast.StringLit{Value: tok.Lexeme, Triple: true, Line: tok.Line, Col: tok.Col, EndLine: tok.EndLine, EndCol: tok.EndCol, Dollars: dollarRefs(tok)}, nil
 
 	case token.RAW_STRING_LITERAL:
 		p.advance()
@@ -3247,7 +3220,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 
 	case token.MINUS:
 		p.advance()
-		right, err := p.parseExpr(prefixPrecedence)
+		right, err := p.parseExpr(token.PrecPrefix)
 		if err != nil {
 			return nil, err
 		}
@@ -3255,7 +3228,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 
 	case token.BIT_NOT:
 		p.advance()
-		right, err := p.parseExpr(prefixPrecedence)
+		right, err := p.parseExpr(token.PrecPrefix)
 		if err != nil {
 			return nil, err
 		}
@@ -3330,8 +3303,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		// A MODULE-QUALIFIED LIST-ATTACH HEAD. `shapes.Bag.Items[1, 2]`
 		// names a list-payload variant or a list-distinct type through the
 		// module that exports it, and the bracket body belongs to that name.
-		// Every other shape's literal starts with its symbol (`shapes.Circle{r: 1}`),
-		// which parseLiteralHead reads.
+		// Every other shape's literal starts with its symbol (`shapes.Circle{r: 1}`).
 		//
 		// `shapes.Shape.Square(4)` works at every depth because a call is a
 		// POSTFIX form and the postfix parser already walks a FieldAccess
@@ -3647,40 +3619,6 @@ func (p *Parser) percentOpensLiteral(offset int) bool {
 	return false
 }
 
-// parseLiteralHead reads the type or variant name a literal or pattern
-// writes right after its shape's symbol, which the caller has consumed
-// (sigil): `Point`, `geo.Point`, `Shape.Circle`, `geo.Shape.Circle`, or
-// `.Circle`, a variant of the enum the position expects. ok is false, with
-// nothing consumed, when no name follows the symbol directly.
-//
-// Every segment but the last names the owner, as a dotted type name is one
-// name: `Probe.Reading.Steady` is the variant `Steady` of `Probe.Reading`.
-func (p *Parser) parseLiteralHead(sigil token.Token) (ast.TypeExpr, bool) {
-	first := p.peek()
-	if p.atEnd() || !adjacent(sigil, first) {
-		return nil, false
-	}
-	switch first.Type {
-	case token.DOT:
-		if p.peekAt(1).Type != token.TYPE_IDENT {
-			return nil, false
-		}
-		p.advance() // consume DOT
-		name := p.peek()
-		p.advance() // consume TYPE_IDENT
-		return &ast.DotVariantType{Name: name.Lexeme, Line: first.Line, Col: first.Col}, true
-	case token.IDENT, token.PATH:
-		// A module-qualified name needs at least one type segment.
-		if p.peekAt(1).Type != token.DOT || p.peekAt(2).Type != token.TYPE_IDENT {
-			return nil, false
-		}
-	case token.TYPE_IDENT:
-	default:
-		return nil, false
-	}
-	return p.literalNameSegments(first), true
-}
-
 // literalNameSegments reads a dotted literal name from its first segment,
 // the cursor on it: `Point`, `geo.Point`, `Shape.Circle`.
 func (p *Parser) literalNameSegments(first token.Token) ast.TypeExpr {
@@ -3819,40 +3757,22 @@ func (p *Parser) skipSeparatorsOnly() {
 	}
 }
 
-// Precedence table:
-//
-//	or                    = 2
-//	and                   = 3
-//	== !=                 = 4
-//	< > <= >=             = 5
-//	|>                    = 6
-//	.. ..=                = 7
-//	+ - ||| ^^^           = 8
-//	* / % &&& <<< >>>     = 9
-//	unary - ~~~           = 10
+// The precedence table is internal/token's (token.InfixPrecedence,
+// token.OperandPrecedence).
 //
 // Prefix `not` sits between `and` and `==`, as in Python: its operand is
-// everything that binds at least as tightly as `==` (notOperandPrecedence),
-// so `not a == b` is `not (a == b)`, `not x |> f()` is `not (x |> f())`, and
-// `not a and b` is `(not a) and b`. It stands only where such an operand
-// could: alone, or as an operand of `and`, `or` or another `not`. As an
-// operand of a tighter operator (`a == not b`, `-not x`) it is an error that
-// asks for parentheses.
-//
-// The bitwise operators sit where Go puts them: `&&&` and the shifts with
-// `*`, `|||` and `^^^` with `+`, so `x &&& mask == 0` is `(x &&& mask) == 0`
-// and `hi <<< 8 ||| lo` is `(hi <<< 8) ||| lo`.
-const prefixPrecedence = 10
-
-// notOperandPrecedence is the minimum infix precedence `not`'s operand
-// consumes: `==`'s.
-const notOperandPrecedence = 4
+// everything that binds at least as tightly as `==`
+// (token.NotOperandPrecedence), so `not a == b` is `not (a == b)`, `not x
+// |> f()` is `not (x |> f())`, and `not a and b` is `(not a) and b`. It
+// stands only where such an operand could: alone, or as an operand of
+// `and`, `or` or another `not`. As an operand of a tighter operator
+// (`a == not b`, `-not x`) it is an error that asks for parentheses.
 
 // parseNot parses `not operand`.
 func (p *Parser) parseNot(stopAtPipe bool) (ast.Node, error) {
 	tok := p.peek()
 	p.advance() // consume NOT
-	right, err := p.parseExprWithPipeStop(notOperandPrecedence, stopAtPipe)
+	right, err := p.parseExprWithPipeStop(token.NotOperandPrecedence, stopAtPipe)
 	if err != nil {
 		return nil, err
 	}
@@ -3887,19 +3807,10 @@ func (p *Parser) adjacentGTs(i int) bool {
 // token i, `>>>` included.
 func (p *Parser) infixPrecedenceAt(i int) int {
 	if p.shiftRightAt(i) {
-		return infixPrecedence(token.STAR)
+		return token.Precedence(">>>")
 	}
-	return infixPrecedence(p.tokens[i].Type)
+	return token.InfixPrecedence(p.tokens[i].Type)
 }
-
-// tryOperandPrecedence is the minimum infix precedence consumed by the
-// operand of a prefix `?`. It sits just above `*`/`/`/`%` (STAR, 9) and
-// at-or-below calls/field access, so `?` grabs exactly one postfix-level
-// operand: field access (DOT, 12) and calls (LPAREN, 11) attach to the
-// operand, while `*`/`/`/`%` (9) and every lower-precedence binary operator
-// (`+`, `|>`, …) stay outside it. Thus `a()? |> b()` is `(a()?) |> b()`
-// and `a.b.c?` is `(a.b.c)?`.
-const tryOperandPrecedence = 10
 
 // canStartRangeOperand reports whether the given token type can begin
 // an expression in range-operand position. Used to distinguish forms
@@ -3943,40 +3854,7 @@ func (p *Parser) currentValueOperandStartsItem() bool {
 	if next == token.MINUS || next == token.DOTDOT || next == token.DOTDOTEQ || !p.currentValueOperandAhead() {
 		return false
 	}
-	return infixPrecedence(next) > 0 || next == token.IS || next == token.IN
-}
-
-func infixPrecedence(tt token.TokenType) int {
-	switch tt {
-	// `as` shares `|>`'s level and its left-to-right reading, so
-	// `xs |> Iter.to_list() as List<Int>` ascribes the whole pipeline, and
-	// a comparison's operand holds it: `a == b as T` is `a == (b as T)`.
-	case token.PIPE, token.AS:
-		return 6
-	case token.OR:
-		return 2
-	case token.AND:
-		return 3
-	case token.EQEQ, token.BANGEQ, token.IS, token.IN:
-		return 4
-	case token.LT, token.GT, token.LTEQ, token.GTEQ:
-		return 5
-	// Range operators sit between comparison and arithmetic so
-	// `1+2..5+6` parses as `(1+2)..(5+6)` and `1..5 == 1..5` as
-	// `(1..5) == (1..5)`.
-	case token.DOTDOT, token.DOTDOTEQ:
-		return 7
-	case token.PLUS, token.MINUS, token.BIT_OR, token.BIT_XOR:
-		return 8
-	case token.STAR, token.SLASH, token.PERCENT, token.BIT_AND, token.SHL:
-		return 9
-	case token.LPAREN:
-		return 11
-	case token.DOT:
-		return 12
-	default:
-		return 0
-	}
+	return token.InfixPrecedence(next) > 0 || next == token.IS || next == token.IN
 }
 
 // parseStringInterp parses an interpolated string. The opening token is
@@ -3998,7 +3876,7 @@ func (p *Parser) parseStringInterp() (ast.Node, error) {
 
 	var parts []ast.StringPart
 	if tok.Lexeme != "" {
-		parts = append(parts, ast.StringText{Value: tok.Lexeme})
+		parts = append(parts, ast.StringText{Value: tok.Lexeme, Dollars: dollarRefs(tok)})
 	}
 
 	// Parse the first interpolated expression
@@ -4017,14 +3895,14 @@ func (p *Parser) parseStringInterp() (ast.Node, error) {
 		if cur.Type == endKind {
 			p.advance()
 			if cur.Lexeme != "" {
-				parts = append(parts, ast.StringText{Value: cur.Lexeme})
+				parts = append(parts, ast.StringText{Value: cur.Lexeme, Dollars: dollarRefs(cur)})
 			}
 			break
 		}
 		if cur.Type == partKind {
 			p.advance()
 			if cur.Lexeme != "" {
-				parts = append(parts, ast.StringText{Value: cur.Lexeme})
+				parts = append(parts, ast.StringText{Value: cur.Lexeme, Dollars: dollarRefs(cur)})
 			}
 			expr, err := p.parseExpr(1)
 			if err != nil {
@@ -4039,11 +3917,24 @@ func (p *Parser) parseStringInterp() (ast.Node, error) {
 		return nil, errorAt(cur.Line, cur.Col, "unexpected %s in interpolated string", tokenShown(cur))
 	}
 
-	interp := &ast.StringInterp{Parts: parts, Triple: triple, Line: tok.Line, Col: tok.Col}
+	interp := &ast.StringInterp{Parts: parts, Triple: triple, Line: tok.Line, Col: tok.Col, Source: tok.Source}
 	if triple {
 		interp.EndLine, interp.EndCol = tok.EndLine, tok.EndCol
 	}
 	return interp, nil
+}
+
+// dollarRefs are the `$name`s the lexer recorded in a string token's text,
+// as the AST holds them.
+func dollarRefs(tok token.Token) []ast.DollarRef {
+	if len(tok.Dollars) == 0 {
+		return nil
+	}
+	out := make([]ast.DollarRef, len(tok.Dollars))
+	for i, d := range tok.Dollars {
+		out[i] = ast.DollarRef{Name: d.Name, Line: d.Line, Col: d.Col}
+	}
+	return out
 }
 
 // parseTaggedStringInterp parses an interpolated tagged-string literal.
@@ -5276,9 +5167,9 @@ func (p *Parser) withBindingElse(start int, node, value ast.Node, line, col int,
 }
 
 // tryParsePatternBinding parses `Pattern = value [else { ... }]` for a
-// pattern none of the destructure statements spells (`Ok((w, h)) = ...`,
-// `[first, ..rest] = ...`). It commits only when a pattern is followed by
-// `=`, and otherwise rewinds.
+// pattern that is neither a name nor a flat tuple or struct of names
+// (`Meters(n) = d`, `Ok((w, h)) = ...`, `[first, ..rest] = ...`). It
+// commits only when a pattern is followed by `=`, and otherwise rewinds.
 func (p *Parser) tryParsePatternBinding() (ast.Node, bool, error) {
 	start := p.peek()
 	savedPos, savedRecoveries := p.pos, p.recoveries
@@ -5918,11 +5809,11 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 
 // parseFuncDef parses a function definition: fn name(params) [-> ReturnType],
 // its body on the lines below and `end`.
-func (p *Parser) parseFuncDef(public bool, allowImplQualifier bool) (ast.Node, error) {
+func (p *Parser) parseFuncDef(public bool) (ast.Node, error) {
 	tok := p.peek()
 	p.advance() // consume FN
 
-	name, nameTok, implIface, sourceQualified, err := p.parseFunctionHeaderName(tok, "fn", allowImplQualifier)
+	name, nameTok, err := p.parseFunctionHeaderName(tok, "fn")
 	if err != nil {
 		return nil, err
 	}
@@ -5967,41 +5858,11 @@ func (p *Parser) parseFuncDef(public bool, allowImplQualifier bool) (ast.Node, e
 	if err != nil {
 		return nil, err
 	}
-	afterHeader := p.pos
-	p.skipSignatureSeparators()
-	if !p.atEnd() && p.peekIsContextual("go") {
-		if next := p.peekAt(1); next.Type != token.IDENT || next.Line != p.peek().Line {
-			return nil, errorAt(p.peek().Line, p.peek().Col, "a function has no `go { ... }` body; bind a Go function with `go alias.Symbol`, where a `gopkg` declaration introduces `alias`")
-		}
-		{
-			foreignAlias, foreignName, aliasTok, goNameTok, err := p.parseGoSelectorBinding()
-			if err != nil {
-				return nil, err
-			}
-			return &ast.ExternFunc{
-				Name:                     name,
-				Public:                   public,
-				TypeParams:               typeParams,
-				Params:                   params,
-				ParamsEndTrivia:          paramsEnd,
-				ReturnTypeExpr:           returnTypeExpr,
-				WhereClauses:             whereClauses,
-				ImplIface:                implIface,
-				ImplIfaceSourceQualified: sourceQualified,
-				Line:                     nameTok.Line,
-				Col:                      nameTok.Col,
-				ForeignAlias:             foreignAlias,
-				ForeignName:              foreignName,
-				ForeignAliasLine:         aliasTok.Line,
-				ForeignAliasCol:          aliasTok.Col,
-				ForeignNameLine:          goNameTok.Line,
-				ForeignNameCol:           goNameTok.Col,
-			}, nil
-		}
-	}
-	p.pos = afterHeader
-	if !p.atLineEnd() && p.peekIsContextual("from") {
-		return nil, errorAt(p.peek().Line, p.peek().Col, "Go-backed functions use `go package.Symbol` bindings")
+	// Nothing stands after a header on its line, so a `go` there is a Go
+	// binding's symbol, which goBindingError refuses. One on the lines
+	// below is a statement.
+	if p.peekIsContextual("go") {
+		return nil, goBindingError(p.peek())
 	}
 
 	body, err := p.parseEndBody(tok, "a function's body")
@@ -6010,147 +5871,47 @@ func (p *Parser) parseFuncDef(public bool, allowImplQualifier bool) (ast.Node, e
 	}
 
 	return &ast.FuncDef{
-		Name:                     name,
-		Public:                   public,
-		TypeParams:               typeParams,
-		Params:                   params,
-		ParamsEndTrivia:          paramsEnd,
-		ReturnTypeExpr:           returnTypeExpr,
-		WhereClauses:             whereClauses,
-		Body:                     body,
-		ImplIface:                implIface,
-		ImplIfaceSourceQualified: sourceQualified,
-		Line:                     tok.Line,
-		Col:                      nameTok.Col,
-		FnCol:                    tok.Col,
+		Name:            name,
+		Public:          public,
+		TypeParams:      typeParams,
+		Params:          params,
+		ParamsEndTrivia: paramsEnd,
+		ReturnTypeExpr:  returnTypeExpr,
+		WhereClauses:    whereClauses,
+		Body:            body,
+		Line:            tok.Line,
+		Col:             nameTok.Col,
+		FnCol:           tok.Col,
 	}, nil
 }
 
-func (p *Parser) parseGoPackageDecl() (ast.Node, error) {
-	goPkgTok := p.peek()
-	p.advance() // consume contextual `gopkg`
-
-	if p.atEnd() || p.peek().Type != token.STRING_LITERAL {
-		return nil, errorAt(goPkgTok.Line, goPkgTok.Col, "expected Go import path string after `gopkg`")
-	}
-	if p.blockDepth > 0 {
-		// The `go` bindings that use a handle are top-level, so a handle
-		// declared in a body could serve none of them.
-		p.softError(ParseError{Line: goPkgTok.Line, Col: goPkgTok.Col, Message: "a `gopkg` declaration belongs at the top level of a file, beside the `go` bindings that use it; it cannot appear inside a body"})
-	}
-	pathTok := p.peek()
-	importPath := pathTok.Lexeme
-	p.advance()
-
-	alias := ""
-	aliasLine, aliasCol := 0, 0
-	if !p.atEnd() && p.peek().Type == token.AS {
-		p.advance() // consume AS
-		if p.atEnd() || (p.peek().Type != token.IDENT && p.peek().Type != token.UNDERSCORE) {
-			return nil, errorAt(goPkgTok.Line, goPkgTok.Col, "expected Go package alias after `as`")
-		}
-		aliasTok := p.peek()
-		alias = aliasTok.Lexeme
-		aliasLine = aliasTok.Line
-		aliasCol = aliasTok.Col
-		p.advance()
-	}
-
-	pathCol := pathTok.Col + 1
-	if alias == "" {
-		alias = inferredGoImportAlias(importPath)
-		aliasLine = pathTok.Line
-		aliasCol = pathCol
-	}
-
-	return &ast.ExternPackage{
-		ImportPath:     importPath,
-		ImportPathLine: pathTok.Line,
-		ImportPathCol:  pathCol,
-		Alias:          alias,
-		Line:           goPkgTok.Line,
-		Col:            goPkgTok.Col,
-		AliasLine:      aliasLine,
-		AliasCol:       aliasCol,
-	}, nil
-}
-
-func (p *Parser) parseGoSelectorBinding() (string, string, token.Token, token.Token, error) {
-	goTok := p.peek()
-	p.advance() // consume contextual `go`
-
-	if p.atEnd() || (p.peek().Type != token.IDENT && p.peek().Type != token.UNDERSCORE) {
-		return "", "", token.Token{}, token.Token{}, errorAt(goTok.Line, goTok.Col, "expected Go package alias after `go`")
-	}
-	aliasTok := p.peek()
-	p.advance()
-	if p.atEnd() || p.peek().Type != token.DOT {
-		return "", "", token.Token{}, token.Token{}, errorAt(aliasTok.Line, aliasTok.Col, "expected '.' after Go package alias")
-	}
-	p.advance()
-	if p.atEnd() || (p.peek().Type != token.IDENT && p.peek().Type != token.TYPE_IDENT) {
-		return "", "", token.Token{}, token.Token{}, errorAt(aliasTok.Line, aliasTok.Col, "expected Go symbol name after '.'")
-	}
-	nameTok := p.peek()
-	p.advance()
-	return aliasTok.Lexeme, nameTok.Lexeme, aliasTok, nameTok, nil
-}
-
-func (p *Parser) parseFunctionHeaderName(tok token.Token, keyword string, allowImplQualifier bool) (string, token.Token, ast.TypeExpr, bool, error) {
+// parseFunctionHeaderName parses a function's name after `fn` or `host fn`.
+// A dotted name is an error: a function in an `impl ... for` block is
+// written plain, since the block's header names the interface.
+func (p *Parser) parseFunctionHeaderName(tok token.Token, keyword string) (string, token.Token, error) {
 	if p.atEnd() || (p.peek().Type != token.IDENT && p.peek().Type != token.TYPE_IDENT) {
 		if !p.atEnd() && p.peekAt(1).Type == token.LPAREN {
 			if err := keywordAsName(p.peek(), "a function"); err != nil {
-				return "", token.Token{}, nil, false, err
+				return "", token.Token{}, err
 			}
 		}
-		return "", token.Token{}, nil, false, errorAt(tok.Line, tok.Col, "expected function name after '%s'", keyword)
+		return "", token.Token{}, errorAt(tok.Line, tok.Col, "expected function name after '%s'", keyword)
 	}
-	segments := []token.Token{p.peek()}
+	nameTok := p.peek()
 	p.advance()
+	qualified := false
 	for p.peek().Type == token.DOT {
 		p.advance() // consume `.`
 		if p.atEnd() || (p.peek().Type != token.IDENT && p.peek().Type != token.TYPE_IDENT) {
-			return "", token.Token{}, nil, false, errorAt(tok.Line, tok.Col, "expected name after '.' in %s header", keyword)
+			return "", token.Token{}, errorAt(tok.Line, tok.Col, "expected name after '.' in %s header", keyword)
 		}
-		segments = append(segments, p.peek())
+		nameTok, qualified = p.peek(), true
 		p.advance()
 	}
-	if len(segments) == 1 {
-		return segments[0].Lexeme, segments[0], nil, false, nil
+	if qualified {
+		return "", token.Token{}, errorAt(nameTok.Line, nameTok.Col, "qualified implementation function names are not used in source; inside an `impl ... for` block, write plain `%s %s` because the block header already names the interface", keyword, nameTok.Lexeme)
 	}
-	methodTok := segments[len(segments)-1]
-	if !allowImplQualifier {
-		return "", token.Token{}, nil, false, errorAt(methodTok.Line, methodTok.Col, "qualified implementation function names are not used in source; inside an `impl ... for` block, write plain `%s %s` because the block header already names the interface", keyword, methodTok.Lexeme)
-	}
-	if len(segments) > 3 {
-		return "", token.Token{}, nil, false, errorAt(segments[0].Line, segments[0].Col, "implementation method qualifier must be an interface type name")
-	}
-	iface, err := functionImplQualifierType(segments[:len(segments)-1])
-	if err != nil {
-		return "", token.Token{}, nil, false, err
-	}
-	return methodTok.Lexeme, methodTok, iface, true, nil
-}
-
-func functionImplQualifierType(parts []token.Token) (ast.TypeExpr, error) {
-	if len(parts) == 0 {
-		return nil, fmt.Errorf("internal: empty implementation method qualifier")
-	}
-	last := parts[len(parts)-1]
-	if last.Type != token.TYPE_IDENT {
-		return nil, errorAt(last.Line, last.Col, "implementation method qualifier must end in an interface type name")
-	}
-	member := &ast.SimpleType{Name: last.Lexeme, Line: last.Line, Col: last.Col}
-	if len(parts) == 1 {
-		return member, nil
-	}
-	module := parts[0]
-	return &ast.QualifiedType{
-		Module:     module.Lexeme,
-		ModuleLine: module.Line,
-		ModuleCol:  module.Col,
-		Member:     member,
-	}, nil
+	return nameTok.Lexeme, nameTok, nil
 }
 
 // parseFuncParamList parses a function's parameter list (between LPAREN and
@@ -6417,7 +6178,7 @@ func destructuringParam(pat ast.Node) ast.Param {
 }
 
 // paramAnnotationBaseName returns the base type name of a param annotation when
-// it's a plain or generic named type (`Direction`, `Maybe<T>`), the forms a
+// it's a plain or generic named type (`Direction`, `Option<T>`), the forms a
 // dot-shorthand default can resolve against. Returns "" for other type shapes
 // (function, tuple, anon-struct, module-qualified), where a dot-variant default
 // has no single in-scope enum name to stamp.
@@ -6713,44 +6474,6 @@ func (p *Parser) parseQualifiedTypeDeclName(keyword string) (string, token.Token
 	return strings.Join(parts, "."), nameTok, nil
 }
 
-func (p *Parser) parseDistinctDestructureTypePrefix() (ast.TypeExpr, string, int, int, bool) {
-	if p.atEnd() || (p.peek().Type != token.TYPE_IDENT && !isQualifierHead(p.peek())) {
-		return nil, "", 0, 0, false
-	}
-	if isQualifierHead(p.peek()) && p.peekAt(1).Type != token.DOT {
-		return nil, "", 0, 0, false
-	}
-	first := p.peek()
-	p.advance()
-	parts := []string{first.Lexeme}
-	memberLine := 0
-	memberCol := 0
-	for !p.atEnd() && p.peek().Type == token.DOT {
-		p.advance()
-		if p.atEnd() || (p.peek().Type != token.TYPE_IDENT && p.peek().Type != token.IDENT) {
-			return nil, "", 0, 0, false
-		}
-		if len(parts) == 1 {
-			memberLine = p.peek().Line
-			memberCol = p.peek().Col
-		}
-		parts = append(parts, p.peek().Lexeme)
-		p.advance()
-	}
-	name := strings.Join(parts, ".")
-	if len(parts) == 1 {
-		return &ast.SimpleType{Name: name, Line: first.Line, Col: first.Col}, name, first.Line, first.Col, true
-	}
-	member := &ast.SimpleType{Name: strings.Join(parts[1:], "."), Line: memberLine, Col: memberCol}
-	return &ast.QualifiedType{
-		Module:     parts[0],
-		ModuleLine: first.Line,
-		ModuleCol:  first.Col,
-		Path:       pathSegments(first),
-		Member:     member,
-	}, name, first.Line, first.Col, true
-}
-
 // parseTypeAnnotation consumes a type like "Int", "Mod.Type", "Map<String, List<Int>>",
 // or function types like "(T) -> U", "(T, T) -> T", "() -> Unit".
 func canStartTypeAnnotation(t token.TokenType) bool {
@@ -6991,7 +6714,14 @@ func (p *Parser) parseFuncTypeAnnotation() (_ ast.TypeExpr, grouped bool, _ erro
 		p.listAfter(&lc)
 		first = false
 	}
-	lc.close()
+	// With no parameter, the comments are the list's own: `( // why` then
+	// `) -> R`.
+	var end []ast.Trivia
+	if len(params) == 0 {
+		end = lc.end()
+	} else {
+		lc.close()
+	}
 
 	if p.atEnd() || p.peek().Type != token.RPAREN {
 		return nil, false, errorAt(p.peek().Line, p.peek().Col, "expected ')' in type")
@@ -7022,7 +6752,7 @@ func (p *Parser) parseFuncTypeAnnotation() (_ ast.TypeExpr, grouped bool, _ erro
 		}
 		return &ast.FuncType{Params: params, Line: tok.Line, Col: tok.Col}, false, nil
 	}
-	return &ast.FuncType{Params: params, Return: retType, Line: tok.Line, Col: tok.Col}, false, nil
+	return &ast.FuncType{Params: params, Return: retType, EndTrivia: end, Line: tok.Line, Col: tok.Col}, false, nil
 }
 
 // parseAnonStructType parses an anonymous struct type expression like
@@ -7165,7 +6895,7 @@ func (p *Parser) parseAnonStructType() (ast.TypeExpr, error) {
 //
 // Variant payload syntax mirrors distinct-type declarations: after the
 // variant name, an optional type expression provides the payload type
-// (`Foo Int`, `Foo (Int, Int)`, `Foo Maybe<Int>`, `Foo (Int) -> Int`).
+// (`Foo Int`, `Foo (Int, Int)`, `Foo Option<Int>`, `Foo (Int) -> Int`).
 // Struct-shaped payloads use `{...}` (with a leading space). The
 // paren-wrapped form `Foo(Int)` also parses because its tokens are
 // indistinguishable from the parenthesized type expression `(Int)` —
@@ -7183,7 +6913,6 @@ func (p *Parser) parseEnumBody(public bool, opaque bool, name string, typeParams
 	// the EnumDef captures them as EndTrivia).
 	p.skipSeparatorsOnly()
 	var variants []ast.EnumVariant
-	var items []ast.Node
 	var endTrivia []ast.Trivia
 
 	for !p.atEnd() && p.peek().Type != token.END {
@@ -7212,10 +6941,7 @@ func (p *Parser) parseEnumBody(public bool, opaque bool, name string, typeParams
 		tk := p.peek()
 		switch {
 		case tk.Type == token.FN || tk.Type == token.PUB || p.startsHostDecl() || tk.Type == token.ONCE:
-			if _, err := p.parseTypeBodyItem(); err != nil {
-				return nil, err
-			}
-			return nil, errorAt(tk.Line, tk.Col, "enum bodies hold only variants")
+			return nil, p.typeBodyItemError()
 		case tk.Type == token.IDENT && tk.Lexeme == "embeds" || tk.Type == token.TYPE_IDENT:
 			if err := rejectAttachedTestsOnNonDeclaration(attachedTests, "an enum variant"); err != nil {
 				return nil, err
@@ -7240,10 +6966,7 @@ func (p *Parser) parseEnumBody(public bool, opaque bool, name string, typeParams
 		case tk.Type == token.IDENT && p.peekAt(1).Type == token.COLON:
 			return nil, errorAt(tk.Line, tk.Col, "fields are not allowed in an enum body — fields belong in a struct body")
 		case tk.Type == token.TEST || p.atGroupStart() || p.startsConformanceLine():
-			if _, err := p.parseTypeBodyItem(); err != nil {
-				return nil, err
-			}
-			return nil, errorAt(tk.Line, tk.Col, "enum bodies hold only variants")
+			return nil, p.typeBodyItemError()
 		default:
 			return nil, errorAt(tk.Line, tk.Col, "expected variant name or 'embeds' in enum `%s` body, got %s", name, tokenShown(tk))
 		}
@@ -7259,7 +6982,7 @@ func (p *Parser) parseEnumBody(public bool, opaque bool, name string, typeParams
 		return nil, p.errorOnLine(line, "enum `%s` must have at least one variant", name)
 	}
 
-	return &ast.EnumDef{Name: name, Public: public, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Variants: variants, Items: items, EndTrivia: endTrivia, Line: line, Col: col}, nil
+	return &ast.EnumDef{Name: name, Public: public, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Variants: variants, EndTrivia: endTrivia, Line: line, Col: col}, nil
 }
 
 // parseEnumVariant parses a single enum variant. enumName is the parent
@@ -7505,12 +7228,8 @@ func (p *Parser) parseImportEntry(tok token.Token) (ast.Node, error) {
 	if p.peek().Type == token.EXTERN {
 		return nil, errorAt(p.peek().Line, p.peek().Col, "runtime-provided declarations use `host`, not `extern`")
 	}
-	if p.peek().Type == token.IDENT && p.peek().Lexeme == "go" &&
-		(p.peekAt(1).Type == token.STRING_LITERAL ||
-			p.peekAt(1).Type == token.IDENT ||
-			p.peekAt(1).Type == token.UNDERSCORE ||
-			p.peekAt(1).Type == token.LBRACE) {
-		return nil, errorAt(p.peek().Line, p.peek().Col, "Go package handles use `gopkg \"import/path\"`")
+	if p.atGoBinding() {
+		return nil, goBindingError(p.peek())
 	}
 
 	// Expect at least one import path segment. Keywords are allowed here:
@@ -7862,17 +7581,6 @@ func fileReExportError(entry *ast.ImportStmt, at token.Token) error {
 	}
 }
 
-func inferredGoImportAlias(importPath string) string {
-	importPath = strings.TrimSuffix(importPath, "/")
-	if importPath == "" {
-		return ""
-	}
-	if idx := strings.LastIndex(importPath, "/"); idx >= 0 {
-		return importPath[idx+1:]
-	}
-	return importPath
-}
-
 // makeImportNode creates an *Ident or *TypeIdent from a token, preserving position.
 func (p *Parser) makeImportNode(t token.Token) ast.Node {
 	if t.Type == token.DOTDOT {
@@ -7990,9 +7698,14 @@ func (p *Parser) parseImportBlock(importTok token.Token) (ast.Node, error) {
 // the analyzer rejects opaque-on-zero-sized at the declaration site.
 func (p *Parser) parseTypeDef(public bool, opaque bool) (ast.Node, error) {
 	tok := p.peek()
-	p.advance() // consume TYPE
+	refinement := tok.Type == token.REFINE
+	keyword := "type"
+	if refinement {
+		keyword = "refine"
+	}
+	p.advance() // consume TYPE or REFINE
 
-	name, nameTok, err := p.parseQualifiedTypeDeclName("type")
+	name, nameTok, err := p.parseQualifiedTypeDeclName(keyword)
 	if err != nil {
 		return nil, err
 	}
@@ -8027,67 +7740,72 @@ func (p *Parser) parseTypeDef(public bool, opaque bool) (ast.Node, error) {
 		innerTypeExpr = typeExpr
 	}
 
-	var items []ast.Node
-	var endTrivia []ast.Trivia
-	var closeTok token.Token
-	hasBody := false
 	if !p.atEnd() && p.peek().Type == token.LBRACE && p.pos > 0 && p.peek().Line == p.tokens[p.pos-1].Line {
 		return nil, errorAt(p.peek().Line, p.peek().Col, "distinct `type` declarations do not take bodies; put constructors and helpers beside the type")
 	}
 
+	if refinement && innerTypeExpr == nil {
+		return nil, errorAt(nameTok.Line, nameTok.Col, "`refine %s` names the type it narrows: `refine %s Int when fn n -> n > 0`", name, name)
+	}
 	if innerTypeExpr == nil && len(typeParams) > 0 {
 		return nil, errorAt(typeParams[0].Line, typeParams[0].Col, "zero-sized `type %s` takes no type parameters: it has no value for them to describe", name)
 	}
 
+	// `refine Sorted<T> List<T> where T: Comparable when ...`: bounds on the
+	// type parameters, on the line the inner type ends on, before a rule.
+	var whereClauses []ast.WhereConstraint
+	if !p.atEnd() && p.peek().Type == token.WHERE && innerTypeExpr != nil && p.peek().Line == p.tokens[p.pos-1].Line {
+		if len(typeParams) == 0 {
+			return nil, errorAt(p.peek().Line, p.peek().Col, "`where` bounds a type parameter, and `%s %s` declares none", keyword, name)
+		}
+		whereClauses, err = p.parseWhereClause()
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	rule, ruleTok, err := p.parseRefinementRule()
+	if err != nil {
+		return nil, err
+	}
+	if rule != nil && innerTypeExpr == nil {
+		return nil, errorAt(ruleTok.Line, ruleTok.Col, "zero-sized `type %s` has no value for a `when` rule to check: a validated type names the type it wraps, `type %s String when ...`", name, name)
+	}
+	// `refine PositiveInt NonNegativeInt and NonZeroInt when ...`: a
+	// refinement's parents, the first its inner type. A `type` over `A and B`
+	// wraps the intersection, which is its inner type.
+	var moreParents []ast.TypeExpr
+	if conj, isConj := innerTypeExpr.(*ast.ConjunctionType); isConj && refinement {
+		innerTypeExpr, moreParents = conj.Members[0], conj.Members[1:]
+	}
+
 	return &ast.TypeDef{
+		Refinement:    refinement,
+		Rule:          rule,
+		RuleLine:      ruleTok.Line,
+		RuleCol:       ruleTok.Col,
 		Name:          name,
 		Public:        public,
 		Opaque:        opaque,
 		TypeParams:    typeParams,
 		InnerTypeExpr: innerTypeExpr,
-		HasBody:       hasBody,
-		Items:         items,
-		EndTrivia:     endTrivia,
+		MoreParents:   moreParents,
+		WhereClauses:  whereClauses,
 		Line:          tok.Line,
 		Col:           nameTok.Col,
-		EndLine:       closeTok.Line,
-		EndCol:        closeTok.Col,
 	}, nil
 }
 
-func (p *Parser) parseTypeDefOrForeignBinding(public bool, opaque bool) (ast.Node, error) {
+// parseTypeDefOrGoBinding parses a `type` declaration, and refuses one
+// that names a Go type after its name (goBindingError).
+func (p *Parser) parseTypeDefOrGoBinding(public bool, opaque bool) (ast.Node, error) {
 	save := p.pos
-	typeTok := p.peek()
 	p.advance() // consume TYPE
-	name, localTok, err := p.parseQualifiedTypeDeclName("type")
-	if err != nil {
+	if _, _, err := p.parseQualifiedTypeDeclName("type"); err != nil {
 		return nil, err
 	}
-	p.skipSignatureSeparators()
-	if p.peekIsContextual("go") {
-		if p.peekAt(1).Type != token.LBRACE {
-			foreignAlias, foreignName, aliasTok, goNameTok, err := p.parseGoSelectorBinding()
-			if err != nil {
-				return nil, err
-			}
-			return &ast.ExternType{
-				Name:             name,
-				Public:           public,
-				Opaque:           opaque,
-				Line:             typeTok.Line,
-				Col:              localTok.Col,
-				ForeignAlias:     foreignAlias,
-				ForeignName:      foreignName,
-				ForeignAliasLine: aliasTok.Line,
-				ForeignAliasCol:  aliasTok.Col,
-				ForeignNameLine:  goNameTok.Line,
-				ForeignNameCol:   goNameTok.Col,
-			}, nil
-		}
-		return nil, errorAt(p.peek().Line, p.peek().Col, "a type has no `go { ... }` body; bind a Go type with `opaque type Name go alias.Symbol`, where a `gopkg` declaration introduces `alias`")
-	}
-	if p.peekIsContextual("from") {
-		return nil, errorAt(p.peek().Line, p.peek().Col, "Go-backed types use `go package.Type` bindings")
+	if p.atGoBinding() {
+		return nil, goBindingError(p.peek())
 	}
 	p.pos = save
 	return p.parseTypeDef(public, opaque)
@@ -8155,6 +7873,7 @@ func (p *Parser) parseEnumDef(public bool, opaque bool) (ast.Node, error) {
 // newline-separated items:
 //
 //   - field: name: Type [= default]
+//   - after every field, at most one refinement rule: when <rule>
 //
 // The keyword and name (and any type params) have already been consumed;
 // the LBRACE is the next token. Returns *ast.StructDef. `opaque`
@@ -8165,6 +7884,9 @@ func (p *Parser) parseStructBody(public bool, opaque bool, name string, typePara
 	open := token.Token{Line: line, Col: col}
 	if p.atEmptyBody() {
 		p.advance() // consume END
+		if err := p.rejectRuleAfterStructEnd(); err != nil {
+			return nil, err
+		}
 		return &ast.StructDef{Name: name, Public: public, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Line: line, Col: col}, nil
 	}
 	if err := p.headerEnds("a struct's fields"); err != nil {
@@ -8176,8 +7898,10 @@ func (p *Parser) parseStructBody(public bool, opaque bool, name string, typePara
 	p.skipSeparatorsOnly()
 
 	var fields []ast.StructField
-	var items []ast.Node
 	var endTrivia []ast.Trivia
+	var rule ast.Node
+	var ruleTok token.Token
+	var ruleLeading, ruleTrailing []ast.Trivia
 	for !p.atEnd() && p.peek().Type != token.END {
 		// Collect any COMMENT / BLANK_LINE trivia sitting before the
 		// next member. If `end` follows, the trivia belongs to
@@ -8206,17 +7930,42 @@ func (p *Parser) parseStructBody(public bool, opaque bool, name string, typePara
 		leading = append(leading, attachedLeading...)
 
 		tk := p.peek()
+		if rule != nil {
+			// The rule is the body's last item: a field or a second rule
+			// below it is out of place.
+			if tk.Type == token.WHEN {
+				return nil, errorAt(tk.Line, tk.Col, "a struct has one `when` rule")
+			}
+			return nil, errorAt(ruleTok.Line, ruleTok.Col, "a struct's `when` rule comes after every field")
+		}
+		if tk.Type == token.WHEN && p.peekAt(1).Type == token.COLON {
+			// `when:` is a field named by the keyword, not the rule.
+			return nil, keywordAsName(tk, "a field")
+		}
+		if tk.Type == token.WHEN {
+			if doc != "" {
+				return nil, errorAt(tk.Line, tk.Col, "a struct's `when` rule takes no doc comment: document the struct")
+			}
+			if err := rejectAttachedTestsOnNonDeclaration(attachedTests, "a struct's `when` rule"); err != nil {
+				return nil, err
+			}
+			rule, ruleTok, err = p.parseWhenRule()
+			if err != nil {
+				return nil, err
+			}
+			ruleLeading = leading
+			ruleTrailing = p.collectCommentOnLine(p.prevLine())
+			if next := p.peek(); !p.atEnd() && next.Line == p.prevLine() && next.Type != token.END && next.Type != token.NEWLINE && next.Type != token.SEMICOLON {
+				return nil, errorAt(next.Line, next.Col, "a struct's `when` rule ends its line")
+			}
+			p.skipEnumVariantTrailingSeparators()
+			continue
+		}
 		switch {
 		case tk.Type == token.FN || tk.Type == token.PUB || p.startsHostDecl() || tk.Type == token.ONCE:
-			if _, err := p.parseTypeBodyItem(); err != nil {
-				return nil, err
-			}
-			return nil, errorAt(tk.Line, tk.Col, "struct bodies hold only fields")
+			return nil, p.typeBodyItemError()
 		case tk.Type == token.TEST || p.atGroupStart() || p.startsConformanceLine():
-			if _, err := p.parseTypeBodyItem(); err != nil {
-				return nil, err
-			}
-			return nil, errorAt(tk.Line, tk.Col, "struct bodies hold only fields")
+			return nil, p.typeBodyItemError()
 		case tk.Type == token.TYPE_IDENT:
 			return nil, errorAt(tk.Line, tk.Col, "variants are not allowed in a struct body — variants belong in an enum body")
 		case tk.Type == token.IDENT:
@@ -8290,8 +8039,48 @@ func (p *Parser) parseStructBody(public bool, opaque bool, name string, typePara
 	if _, err := p.expectEnd(open, "the struct"); err != nil {
 		return nil, err
 	}
+	if err := p.rejectRuleAfterStructEnd(); err != nil {
+		return nil, err
+	}
 
-	return &ast.StructDef{Name: name, Public: public, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Fields: fields, Items: items, EndTrivia: endTrivia, Line: line, Col: col}, nil
+	return &ast.StructDef{Name: name, Public: public, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Fields: fields, EndTrivia: endTrivia, Rule: rule, RuleLine: ruleTok.Line, RuleCol: ruleTok.Col, RuleLeading: ruleLeading, RuleTrailing: ruleTrailing, Line: line, Col: col}, nil
+}
+
+// rejectRuleAfterStructEnd refuses a `when` on the line a struct's `end`
+// ends on: a struct's rule is its body's last item (spec §4 *Refinements*).
+func (p *Parser) rejectRuleAfterStructEnd() error {
+	if p.atEnd() || p.peek().Type != token.WHEN || p.pos == 0 || p.peek().Line != p.tokens[p.pos-1].Line {
+		return nil
+	}
+	when := p.peek()
+	return errorAt(when.Line, when.Col, "a struct's `when` rule goes inside its body, after its fields")
+}
+
+// parseRefinementRule parses a `type`'s refinement rule, on the line its
+// header ends on (parseWhenRule). It answers nil and a zero token when no
+// `when` follows on that line.
+func (p *Parser) parseRefinementRule() (ast.Node, token.Token, error) {
+	if p.atEnd() || p.peek().Type != token.WHEN || p.pos == 0 || p.peek().Line != p.tokens[p.pos-1].Line {
+		return nil, token.Token{}, nil
+	}
+	return p.parseWhenRule()
+}
+
+// parseWhenRule parses a refinement's rule at its `when`: the keyword and
+// the function the rule is, a lambda or a function's name (spec §4
+// *Refinements*). A `type` writes it after its header, a struct as
+// its body's last item.
+func (p *Parser) parseWhenRule() (ast.Node, token.Token, error) {
+	when := p.peek()
+	p.advance() // consume WHEN
+	if p.atEnd() || p.peek().Line != when.Line || p.peek().Type == token.NEWLINE || p.peek().Type == token.SEMICOLON || p.peek().Type == token.EOF {
+		return nil, token.Token{}, errorAt(when.Line, when.Col, "`when` on a type declaration takes the rule its values satisfy, a function to Bool: `when fn x -> x > 0` or `when is_valid`")
+	}
+	rule, err := p.parseExpr(1)
+	if err != nil {
+		return nil, token.Token{}, err
+	}
+	return rule, when, nil
 }
 
 // parseTypeAlias parses a type alias: typealias Name Target
@@ -8304,11 +8093,10 @@ func (p *Parser) parseTypeAlias(public bool) (ast.Node, error) {
 		return nil, err
 	}
 
-	// An alias takes no type parameters: it shortens a long anonymous
-	// shape, and a shape worth parameterizing is worth a name of its own.
-	if !p.atEnd() && p.peek().Type == token.LT {
-		lt := p.peek()
-		return nil, errorAt(lt.Line, lt.Col, "a typealias takes no type parameters; declare a struct or a `type` when the shape deserves a name of its own")
+	// `typealias Pair<T> (T, T)`: the target may name the parameters.
+	typeParams, err := p.parseTypeParams()
+	if err != nil {
+		return nil, err
 	}
 	// `typealias X = T`, as other languages write it: say so at the `=`
 	// rather than report it as a missing type name.
@@ -8338,22 +8126,59 @@ func (p *Parser) parseTypeAlias(public bool) (ast.Node, error) {
 			}
 			bounds = append(bounds, next)
 		}
+		var targetText []string
+		for _, b := range bounds {
+			targetText = append(targetText, b.TypeString())
+		}
+		where, err := p.parseAliasTail(name, typeParams, strings.Join(targetText, " and "))
+		if err != nil {
+			return nil, err
+		}
 		return &ast.TypeAlias{
-			Name:   name,
-			Public: public,
-			Bounds: bounds,
-			Line:   tok.Line,
-			Col:    nameTok.Col,
+			Name:         name,
+			Public:       public,
+			Bounds:       bounds,
+			TypeParams:   typeParams,
+			WhereClauses: where,
+			Line:         tok.Line,
+			Col:          nameTok.Col,
 		}, nil
 	}
 
+	where, err := p.parseAliasTail(name, typeParams, first.TypeString())
+	if err != nil {
+		return nil, err
+	}
 	return &ast.TypeAlias{
 		Name:           name,
 		Public:         public,
 		TargetTypeExpr: first,
+		TypeParams:     typeParams,
+		WhereClauses:   where,
 		Line:           tok.Line,
 		Col:            nameTok.Col,
 	}, nil
+}
+
+// parseAliasTail parses what may follow a typealias's target on its line:
+// a `where` clause over its type parameters. A `when` there is an error:
+// an alias is its target, and a rule makes a refinement.
+func (p *Parser) parseAliasTail(name string, typeParams []ast.TypeParam, target string) ([]ast.WhereConstraint, error) {
+	var where []ast.WhereConstraint
+	if !p.atEnd() && p.peek().Type == token.WHERE && p.peek().Line == p.tokens[p.pos-1].Line {
+		if len(typeParams) == 0 {
+			return nil, errorAt(p.peek().Line, p.peek().Col, "`where` bounds a type parameter, and `typealias %s` declares none", name)
+		}
+		var err error
+		if where, err = p.parseWhereClause(); err != nil {
+			return nil, err
+		}
+	}
+	if !p.atEnd() && p.peek().Type == token.WHEN && p.peek().Line == p.tokens[p.pos-1].Line {
+		when := p.peek()
+		return nil, errorAt(when.Line, when.Col, "a typealias has no rule, since it is its target under another name: for the values of %s that satisfy a rule, declare `refine %s %s when ...`", target, name, target)
+	}
+	return where, nil
 }
 
 // parseStructLit parses a struct literal that names its type or variant,
@@ -9137,24 +8962,6 @@ func (p *Parser) discardedRest(what string) error {
 	return nil
 }
 
-// parseSpreadRest parses what follows a vector or set pattern's `..`
-// (consumed): a name, or nothing before a comma or close. what names the
-// pattern for the error.
-func (p *Parser) parseSpreadRest(spreadTok token.Token, close token.TokenType, what string) (ast.Node, error) {
-	if p.bareSpreadEnds(close) {
-		return nil, nil
-	}
-	p.skipNewlines()
-	if err := p.discardedRest(what); err != nil {
-		return nil, err
-	}
-	if t := p.peek(); t.Type == token.IDENT {
-		p.advance()
-		return &ast.IdentPattern{Name: t.Lexeme, Line: t.Line, Col: t.Col}, nil
-	}
-	return nil, errorAt(spreadTok.Line, spreadTok.Col, vectorRestMessage, what)
-}
-
 // parseMapPattern parses a map pattern's braces, `{key => pat, ...}`, after
 // `%` (typeName nil) or `%Kvs` (typeName Kvs). The cursor is on the `{`;
 // line and col are the pattern's start, the `%`. The key is an arbitrary expression,
@@ -9352,7 +9159,8 @@ func (p *Parser) parseListPatternBody(typeName ast.TypeExpr, line, col int) (ast
 			bare := !p.atEnd() && (p.peek().Type == token.RBRACKET || p.peek().Type == token.COMMA)
 			if bare {
 				// `[first, ..]` or `[first, .., last]`: the rest is
-				// ignored.
+				// ignored. The wildcard at the `..` is the list's item
+				// there, which takes the comments written at the `..`.
 				rest = &ast.WildcardPattern{Line: spreadTok.Line, Col: spreadTok.Col}
 			} else {
 				if err := p.discardedRest("list"); err != nil {
@@ -9362,9 +9170,9 @@ func (p *Parser) parseListPatternBody(typeName ast.TypeExpr, line, col int) (ast
 				if err != nil {
 					return nil, err
 				}
-				lc.item(nodeComments(tail))
 				rest = tail
 			}
+			lc.item(nodeComments(rest))
 			p.listAfter(&lc)
 			p.skipListBreaks()
 			if !p.atEnd() && p.peek().Type == token.RBRACKET {
@@ -9832,7 +9640,7 @@ func (p *Parser) parseImplBlockBody(blockNoun string, allowPub bool) ([]ast.Node
 		case tk.Type == token.EXPORT:
 			return nil, nil, closeTok, errorAt(tk.Line, tk.Col, "a function in an %s cannot be exported: `export fn` declares a top-level function", blockNoun)
 		case tk.Type == token.FN || tk.Type == token.PUB || p.startsHostFuncDecl():
-			item, err := p.parseImplBlockItem(allowPub, false, blockNoun)
+			item, err := p.parseImplBlockItem(allowPub, blockNoun)
 			if err != nil {
 				return nil, nil, closeTok, err
 			}
@@ -9861,11 +9669,9 @@ func (p *Parser) parseImplBlockBody(blockNoun string, allowPub bool) ([]ast.Node
 	return items, endTrivia, closeTok, nil
 }
 
-// startsConformanceLine reports whether the cursor is at the head of removed
-// body-level conformance syntax or a current `derive` entry. Removed old
-// spellings are still *recognized* here — not to parse them, but so
-// parseTypeBodyItem can route them to a targeted error pointing at the current
-// syntax (rather than the generic body-loop default).
+// startsConformanceLine reports whether the cursor is at a conformance
+// spelling (`impl`, `implements`, `derive`, `derives`) inside a type body,
+// which typeBodyItemError answers with where that declaration is written.
 func (p *Parser) startsConformanceLine() bool {
 	tk := p.peek()
 	switch {
@@ -9881,39 +9687,40 @@ func (p *Parser) startsConformanceLine() bool {
 	return false
 }
 
-// parseTypeBodyItem rejects declaration forms that used to be admitted inside
-// type bodies, with targeted current-syntax diagnostics.
-func (p *Parser) parseTypeBodyItem() ([]ast.Node, error) {
+// typeBodyItemError is the error for a declaration written inside a type
+// body, which holds only the type's shape: it says where that declaration is
+// written.
+func (p *Parser) typeBodyItemError() error {
 	tk := p.peek()
 	// `derives Iface` is a plain IDENT sequence. Give it a targeted error.
 	if tk.Type == token.IDENT && tk.Lexeme == "derives" {
-		return nil, errorAt(tk.Line, tk.Col, "a derived interface conformance is `derive Iface for Type`; `derives` is not a conformance keyword")
+		return errorAt(tk.Line, tk.Col, "a derived interface conformance is `derive Iface for Type`; `derives` is not a conformance keyword")
 	}
 	if tk.Type == token.IDENT && tk.Lexeme == "implements" {
-		return nil, errorAt(tk.Line, tk.Col, "interface conformance uses `impl`, not `implements`")
+		return errorAt(tk.Line, tk.Col, "interface conformance uses `impl`, not `implements`")
 	}
 	if tk.Type == token.IMPL {
-		return nil, errorAt(tk.Line, tk.Col, "interface implementations are written as `impl Iface for Type` blocks outside the type body")
+		return errorAt(tk.Line, tk.Col, "interface implementations are written as `impl Iface for Type` blocks outside the type body")
 	}
 	if tk.Type == token.IDENT && tk.Lexeme == "derive" {
 		if p.peekAt(1).Type == token.IMPL {
-			return nil, errorAt(tk.Line, tk.Col, "a derived interface conformance is `derive Iface for Type`; `derive impl` is not a conformance keyword")
+			return errorAt(tk.Line, tk.Col, "a derived interface conformance is `derive Iface for Type`; `derive impl` is not a conformance keyword")
 		}
-		return nil, errorAt(tk.Line, tk.Col, "derive declarations are written outside the type body as `derive Iface for Type`")
+		return errorAt(tk.Line, tk.Col, "derive declarations are written outside the type body as `derive Iface for Type`")
 	}
 	if tk.Type == token.PUB && p.peekAt(1).Type == token.IMPL {
-		return nil, errorAt(tk.Line, tk.Col, "implementation functions do not take `pub` — visibility comes from the implemented interface")
+		return errorAt(tk.Line, tk.Col, "implementation functions do not take `pub` — visibility comes from the implemented interface")
 	}
 	if tk.Type == token.TEST || p.atGroupStart() {
-		return nil, errorAt(tk.Line, tk.Col, "tests are declarations outside type bodies")
+		return errorAt(tk.Line, tk.Col, "tests are declarations outside type bodies")
 	}
 	if tk.Type == token.ONCE || (tk.Type == token.PUB && p.peekAt(1).Type == token.ONCE) {
-		return nil, errorAt(tk.Line, tk.Col, "once bindings are declarations outside type bodies")
+		return errorAt(tk.Line, tk.Col, "once bindings are declarations outside type bodies")
 	}
 	if tk.Type == token.FN || p.startsHostDecl() || tk.Type == token.PUB {
-		return nil, errorAt(tk.Line, tk.Col, "functions are declarations outside type bodies")
+		return errorAt(tk.Line, tk.Col, "functions are declarations outside type bodies")
 	}
-	return nil, errorAt(tk.Line, tk.Col, "type bodies hold only shape items")
+	return errorAt(tk.Line, tk.Col, "type bodies hold only shape items")
 }
 
 func (p *Parser) parseDeriveDecl() (ast.Node, error) {
@@ -10047,7 +9854,7 @@ func attachTypeBodyItemMeta(item ast.Node, doc string, attachedTests []ast.Attac
 // Type-body inherent functions allow ordinary `pub fn` / `pub host fn` items;
 // `impl Iface for Type { ... }` bodies do not, because their functions inherit
 // visibility from the interface named by the block header.
-func (p *Parser) parseImplBlockItem(allowPub bool, allowImplQualifier bool, blockNoun string) (node ast.Node, err error) {
+func (p *Parser) parseImplBlockItem(allowPub bool, blockNoun string) (node ast.Node, err error) {
 	start := p.pos
 	defer func() {
 		if err == nil {
@@ -10067,7 +9874,7 @@ func (p *Parser) parseImplBlockItem(allowPub bool, allowImplQualifier bool, bloc
 	}
 	switch p.peek().Type {
 	case token.FN:
-		return p.parseFuncDef(public, allowImplQualifier)
+		return p.parseFuncDef(public)
 	case token.IDENT:
 		if p.peek().Lexeme != "host" {
 			if allowPub {
@@ -10080,7 +9887,7 @@ func (p *Parser) parseImplBlockItem(allowPub bool, allowImplQualifier bool, bloc
 		if p.peekAt(1).Type != token.FN {
 			return nil, errorAt(p.peek().Line, p.peek().Col, "impl block body admits only 'host fn' (not 'host type')")
 		}
-		return p.parseHost(public, allowImplQualifier)
+		return p.parseHost(public)
 	case token.EXTERN:
 		return nil, errorAt(p.peek().Line, p.peek().Col, "runtime-provided declarations use `host fn`, not `extern fn`")
 	default:
@@ -10441,6 +10248,7 @@ func isDocBoundaryStart(tok, next token.Token) bool {
 		token.STRUCT,
 		token.ENUM,
 		token.TYPEALIAS,
+		token.REFINE,
 		token.INTERFACE,
 		token.IMPL,
 		token.OPAQUE,
@@ -10679,27 +10487,65 @@ func (p *Parser) parseKeywordDecl(public bool) (ast.Node, error) {
 // Host and external declarations
 // ---------------------------------------------------------------------------
 
-func (p *Parser) parseExtern(public bool, allowImplQualifier bool) (ast.Node, error) {
+func (p *Parser) parseExtern() (ast.Node, error) {
 	externTok := p.peek()
 	p.advance() // consume "extern"
 
 	switch p.peek().Type {
 	case token.FN, token.TYPE:
 		return nil, errorAt(externTok.Line, externTok.Col, "runtime-provided declarations use `host %s`, not `extern %s`", p.peek().Lexeme, p.peek().Lexeme)
-	case token.STRING_LITERAL:
-		return nil, errorAt(externTok.Line, externTok.Col, "Go package handles use `gopkg %q`, not `extern`", p.peek().Lexeme)
 	default:
-		return nil, errorAt(externTok.Line, externTok.Col, "unexpected 'extern'; runtime-provided declarations use `host`, and Go package handles use `gopkg`")
+		return nil, errorAt(externTok.Line, externTok.Col, "unexpected 'extern'; runtime-provided declarations use `host`")
 	}
 }
 
-func (p *Parser) parseHost(public bool, allowImplQualifier bool) (ast.Node, error) {
+// atGoBinding reports whether the parser stands at what a Go binding
+// wrote: `gopkg` before a string on its line (a handle), or `go` before a
+// name, `_`, a string or `{` on its line (a symbol after a type's name, an
+// import, a block). Neither word is followed so in Nomi, which leaves `go`
+// and `gopkg` names everywhere else.
+func (p *Parser) atGoBinding() bool {
+	if p.atEnd() || p.peek().Type != token.IDENT {
+		return false
+	}
+	next := p.peekAt(1).Type
+	if p.peek().Lexeme == "gopkg" {
+		return next == token.STRING_LITERAL
+	}
+	if p.peek().Lexeme == "go" {
+		return next == token.IDENT || next == token.UNDERSCORE || next == token.STRING_LITERAL || next == token.LBRACE
+	}
+	return false
+}
+
+// goBindingError is the one error for source that binds Go code: a
+// `gopkg` handle, a `go alias.Symbol` after a function's or a type's
+// header, a `go { ... }` block or a `go "path"` import (atGoBinding, and
+// a `go` on a function's header line). Nomi source declares no Go code.
+// The hint names what reaches code outside Nomi: std, a WebAssembly
+// module run through std::wasm, and a Go host's table for a plain
+// `host fn`.
+func goBindingError(at token.Token) error {
+	return ParseError{
+		Line:    at.Line,
+		Col:     at.Col,
+		Message: GoBindingMessage,
+		Hints:   []string{goBindingHint},
+	}
+}
+
+// GoBindingMessage is goBindingError's message.
+const GoBindingMessage = "Nomi source does not bind Go code: there is no `gopkg` handle and no `go` binding"
+
+const goBindingHint = "use the standard library, run a WebAssembly build of the code through std::wasm, or run the program from a Go host (vmhost) that supplies a plain `host fn` from a host table"
+
+func (p *Parser) parseHost(public bool) (ast.Node, error) {
 	hostTok := p.peek()
 	p.advance() // consume "host"
 
 	switch p.peek().Type {
 	case token.FN:
-		return p.parseExternFunc(hostTok, public, allowImplQualifier)
+		return p.parseExternFunc(hostTok, public)
 	case token.TYPE:
 		return p.parseExternType(hostTok, public)
 	default:
@@ -10723,10 +10569,10 @@ func (p *Parser) startsHostFuncDecl() bool {
 	return isHostToken(p.peek()) && p.peekAt(1).Type == token.FN
 }
 
-func (p *Parser) parseExternFunc(externTok token.Token, public bool, allowImplQualifier bool) (ast.Node, error) {
+func (p *Parser) parseExternFunc(externTok token.Token, public bool) (ast.Node, error) {
 	p.advance() // consume "fn"
 
-	name, nameTok, implIface, sourceQualified, err := p.parseFunctionHeaderName(externTok, "host fn", allowImplQualifier)
+	name, nameTok, err := p.parseFunctionHeaderName(externTok, "host fn")
 	if err != nil {
 		return nil, err
 	}
@@ -10833,17 +10679,15 @@ func (p *Parser) parseExternFunc(externTok token.Token, public bool, allowImplQu
 	}
 
 	return &ast.ExternFunc{
-		Name:                     name,
-		Public:                   public,
-		TypeParams:               typeParams,
-		Params:                   params,
-		ParamsEndTrivia:          paramsEnd,
-		ReturnTypeExpr:           returnTypeExpr,
-		WhereClauses:             whereClauses,
-		ImplIface:                implIface,
-		ImplIfaceSourceQualified: sourceQualified,
-		Line:                     nameTok.Line,
-		Col:                      nameTok.Col,
+		Name:            name,
+		Public:          public,
+		TypeParams:      typeParams,
+		Params:          params,
+		ParamsEndTrivia: paramsEnd,
+		ReturnTypeExpr:  returnTypeExpr,
+		WhereClauses:    whereClauses,
+		Line:            nameTok.Line,
+		Col:             nameTok.Col,
 	}, nil
 }
 
@@ -10865,10 +10709,6 @@ func (p *Parser) parseExternType(externTok token.Token, public bool) (ast.Node, 
 		return nil, err
 	}
 
-	var items []ast.Node
-	var endTrivia []ast.Trivia
-	var closeTok token.Token
-	hasBody := false
 	if !p.atEnd() && p.peek().Type == token.LBRACE && p.pos > 0 && p.peek().Line == p.tokens[p.pos-1].Line {
 		return nil, errorAt(p.peek().Line, p.peek().Col, "host type declarations do not take bodies; put host functions in impl blocks or beside the type")
 	}
@@ -10878,13 +10718,8 @@ func (p *Parser) parseExternType(externTok token.Token, public bool) (ast.Node, 
 		Public:       public,
 		TypeParams:   typeParams,
 		WhereClauses: whereClauses,
-		HasBody:      hasBody,
-		Items:        items,
-		EndTrivia:    endTrivia,
 		Line:         nameTok.Line,
 		Col:          nameTok.Col,
-		EndLine:      closeTok.Line,
-		EndCol:       closeTok.Col,
 	}, nil
 }
 
@@ -10921,14 +10756,11 @@ func (p *Parser) parseExportFunc() (ast.Node, error) {
 	if p.atEnd() || p.peek().Type != token.FN {
 		return nil, errorAt(exportTok.Line, exportTok.Col, "`export` marks a function: `export fn name(...)`")
 	}
-	node, err := p.parseFuncDef(false, false)
+	node, err := p.parseFuncDef(false)
 	if err != nil {
 		return nil, err
 	}
-	fd, ok := node.(*ast.FuncDef)
-	if !ok {
-		return nil, errorAt(exportTok.Line, exportTok.Col, "a Go binding cannot be exported; an `export fn` has a body")
-	}
+	fd := node.(*ast.FuncDef)
 	fd.Export = true
 	fd.ExportLine, fd.ExportCol = exportTok.Line, exportTok.Col
 	return fd, nil

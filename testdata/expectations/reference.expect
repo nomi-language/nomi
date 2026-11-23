@@ -10,9 +10,9 @@
 # S <source line>, only for a record that carries its own program
 # T <transcript line>, verbatim
 population reference
-what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
-records 83
-declared-cases 972
+what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
+records 89
+declared-cases 1297
 failing 0
 C actors
 E 0
@@ -24,6 +24,11 @@ E 0
 N 1
 H 121e0600dcb9ee476b886cbace4c2f30df52d35352abdfc4def760477e2b27e8
 T ok AssertionFailure.format
+C averageable
+E 0
+N 1
+H cfa5368eb0bd9ab3c4ab1fd3a7dcbb8f9c859baf107c74a5335c1c4058d45b5b
+T ok interface Averageable
 C base64
 E 0
 N 4
@@ -34,8 +39,8 @@ T ok base64.encode_url
 T ok base64.decode_url
 C bits
 E 0
-N 7
-H 31c047a31046b683d07255b36bd37b29c19823aae8d442804b15227884bdcd4b
+N 8
+H 9c9624255f10c13eef4e1a207904ecff49f13640f7480e124aed6586b474ce48
 T ok struct Bits
 T ok Bits.parse
 T ok Bits.matches
@@ -43,6 +48,7 @@ T ok Bits.field
 T ok Bits.width
 T ok Bits.mask
 T ok Bits.value
+T ok type FieldBits
 C bool
 E 0
 N 2
@@ -51,9 +57,11 @@ T ok enum Bool
 T ok Bool.inspect (impl Debug for Bool)
 C bytes
 E 0
-N 20
-H de2b6a00aafa1c7f8fdf36d8e9695f10e814eef73a45e1484f96f7110cfce717
+N 76
+H 5e6502d9139dc49a96e1d315d65421a67a38d266d6b772d2e458fd47e1076aa7
 T ok Byte.to_int
+T ok Byte.to_string (impl Display for Byte)
+T ok Byte.inspect (impl Debug for Byte)
 T ok Byte.bitwise_and (impl BitwiseAnd<Byte, Byte> for Byte)
 T ok Byte.bitwise_or (impl BitwiseOr<Byte, Byte> for Byte)
 T ok Byte.bitwise_xor (impl BitwiseXor<Byte, Byte> for Byte)
@@ -65,6 +73,40 @@ T ok Bytes.concat
 T ok Bytes.to_list
 T ok Bytes.from_list
 T ok Bytes.to_string
+T ok Bytes.to_string_lossy
+T ok Bytes.valid_utf8_length
+T ok Bytes.concat_all
+T ok Bytes.index_of
+T ok Bytes.index_of_byte
+T ok Bytes.index_of_any
+T ok Bytes.last_index_of
+T ok Bytes.last_index_of_byte
+T ok Bytes.last_index_of_any
+T ok Bytes.contains_bytes
+T ok Bytes.starts_with
+T ok Bytes.ends_with
+T ok Bytes.split
+T ok Bytes.count
+T ok Bytes.uint8_at
+T ok Bytes.int8_at
+T ok Bytes.uint16_be_at
+T ok Bytes.uint16_le_at
+T ok Bytes.int16_be_at
+T ok Bytes.int16_le_at
+T ok Bytes.uint32_be_at
+T ok Bytes.uint32_le_at
+T ok Bytes.int32_be_at
+T ok Bytes.int32_le_at
+T ok Bytes.uint64_be_at
+T ok Bytes.uint64_le_at
+T ok Bytes.int64_be_at
+T ok Bytes.int64_le_at
+T ok Bytes.float32_be_at
+T ok Bytes.float32_le_at
+T ok Bytes.float64_be_at
+T ok Bytes.float64_le_at
+T ok Bytes.uvarint_at
+T ok Bytes.varint_at
 T ok Bytes.each_while (impl Iter for Bytes)
 T ok Bytes.contains (impl Contains for Bytes)
 T ok Bytes.add (impl Add<Bytes, Bytes> for Bytes)
@@ -73,11 +115,71 @@ T ok Bytes.to_string Display (impl Display for Bytes)
 T ok Bytes.inspect (impl Debug for Bytes)
 T ok Bytes.compare (impl Comparable for Bytes)
 T ok Bytes.hash (impl Hashable for Bytes)
+T ok type Builder
+T ok Builder.new
+T ok Builder.length
+T ok Builder.to_bytes
+T ok Builder.push
+T ok Builder.push_bytes
+T ok Builder.push_string
+T ok Builder.push_int8
+T ok Builder.push_int16_be
+T ok Builder.push_int16_le
+T ok Builder.push_int32_be
+T ok Builder.push_int32_le
+T ok Builder.push_int64_be
+T ok Builder.push_int64_le
+T ok Builder.push_float32_be
+T ok Builder.push_float32_le
+T ok Builder.push_float64_be
+T ok Builder.push_float64_le
+T ok Builder.push_uvarint
+T ok Builder.push_varint
+C bytes/cursor
+E 0
+N 32
+H 5b73059e12190ad0ff132224c2b2b7febfec47fc7a0b81df7d5c7f91d79bcb32
+T ok struct Cursor
+T ok Cursor.new
+T ok Cursor.position
+T ok Cursor.remaining
+T ok Cursor.is_at_end
+T ok Cursor.rest
+T ok Cursor.peek
+T ok Cursor.skip
+T ok Cursor.read_byte
+T ok Cursor.read_bytes
+T ok Cursor.read_until
+T ok Cursor.read_until_byte
+T ok Cursor.read_uint8
+T ok Cursor.read_int8
+T ok Cursor.read_uint16_be
+T ok Cursor.read_uint16_le
+T ok Cursor.read_int16_be
+T ok Cursor.read_int16_le
+T ok Cursor.read_uint32_be
+T ok Cursor.read_uint32_le
+T ok Cursor.read_int32_be
+T ok Cursor.read_int32_le
+T ok Cursor.read_uint64_be
+T ok Cursor.read_uint64_le
+T ok Cursor.read_int64_be
+T ok Cursor.read_int64_le
+T ok Cursor.read_float32_be
+T ok Cursor.read_float32_le
+T ok Cursor.read_float64_be
+T ok Cursor.read_float64_le
+T ok Cursor.read_uvarint
+T ok Cursor.read_varint
 C calendar
 E 0
-N 65
-H c15fa0de9ea52cbfb31ea9ef4447e2a388cde11d2ee5cd35a92008d300462779
+N 81
+H 0eb687e2c78079f67a609496338b9626cddddb6987ac73183b2bcd7a7df79d3b
+T ok enum Error
+T ok type Years
 T ok type Months
+T ok type Weeks
+T ok type Days
 T ok type Hours
 T ok struct Date
 T ok Date.new
@@ -92,6 +194,8 @@ T ok Date.parse_in
 T ok Date.to_string_with
 T ok Date.parse_with
 T ok Date.add Add<Months, Date> (impl Add<Months, Date> for Date)
+T ok Date.localize (impl Localize for Date)
+T ok struct Time
 T ok Time.new
 T ok Time.parse
 T ok Time.between
@@ -102,6 +206,8 @@ T ok Time.to_string_with
 T ok Time.parse_with
 T ok Time.add (impl Add<Duration, Time> for Time)
 T ok Time.subtract (impl Subtract<Duration, Time> for Time)
+T ok Time.localize (impl Localize for Time)
+T ok struct NaiveDateTime
 T ok NaiveDateTime.format
 T ok NaiveDateTime.format_fields
 T ok NaiveDateTime.to_string_with
@@ -116,11 +222,14 @@ T ok NaiveDateTime.between
 T ok NaiveDateTime.from_instant
 T ok NaiveDateTime.utc_now
 T ok NaiveDateTime.to_instant
+T ok struct OffsetDateTime
 T ok OffsetDateTime.with_offset
 T ok OffsetDateTime.from_instant
 T ok OffsetDateTime.parse
 T ok OffsetDateTime.between
 T ok OffsetDateTime.to_naive
+T ok OffsetDateTime.to_instant (impl Anchored for OffsetDateTime)
+T ok OffsetDateTime.offset (impl Anchored for OffsetDateTime)
 T ok enum Disambiguation
 T ok struct DateTime
 T ok DateTime.format
@@ -129,11 +238,16 @@ T ok DateTime.to_string_with
 T ok DateTime.in_zone
 T ok DateTime.from_instant_in
 T ok DateTime.now_in
+T ok DateTime.local_zone
+T ok DateTime.now_local
 T ok DateTime.to_offset
 T ok DateTime.to_naive
 T ok DateTime.with_zone
+T ok DateTime.zone
 T ok DateTime.parse
 T ok DateTime.between
+T ok DateTime.to_instant (impl Anchored for DateTime)
+T ok DateTime.offset (impl Anchored for DateTime)
 T ok enum Weekday
 T ok TimeUnit.format_relative
 T ok type DateFields
@@ -144,23 +258,26 @@ T ok type TimePattern
 T ok type DateTimePattern
 C channels
 E 0
-N 11
-H feac8cd1a47cf8a00eae3338e6021565c4faac1a0b4a49872cc3ef2656b734cf
+N 14
+H a926e6d5688ae47385eff24860d39718802d0f4937ad3612f338331be18e08cb
 T ok Channel.buffered
 T ok Channel.unbuffered
 T ok Channel.select
 T ok Sender.send
 T ok Sender.close
 T ok Sender.close_on_drain
+T ok Sender.inspect (impl Debug for Sender<T>)
 T ok Receiver.receive
 T ok Receiver.receive_within
+T ok Receiver.inspect (impl Debug for Receiver<T>)
 T ok Arm.receive
 T ok Arm.send
 T ok Arm.after
+T ok Arm.inspect (impl Debug for Arm<R>)
 C code_points
 E 0
-N 12
-H b1001ec497b52362cca6c060d1180e4bdb2aaed8c38450155696243913754a21
+N 19
+H 97a9b12fbfa006ae9b0ba2b6d9963ede656abf34251f27876c0386fd08e23530
 T ok Codepoint.to_int
 T ok Codepoint.is_letter
 T ok Codepoint.is_digit
@@ -168,6 +285,13 @@ T ok Codepoint.to_digit
 T ok Codepoint.is_whitespace
 T ok Codepoint.is_upper
 T ok Codepoint.is_lower
+T ok Codepoint.is_title
+T ok Codepoint.is_mark
+T ok Codepoint.is_number
+T ok Codepoint.is_punctuation
+T ok Codepoint.is_symbol
+T ok Codepoint.is_separator
+T ok Codepoint.is_control
 T ok Codepoint.to_string (impl Display for Codepoint)
 T ok Codepoint.inspect (impl Debug for Codepoint)
 T ok Codepoint.next (impl Discrete for Codepoint)
@@ -190,9 +314,10 @@ T ok Ordering.chain
 T ok interface Comparable
 C compiler
 E 0
-N 4
-H 5347b7f1b96bcfa9aaa471b4be6da30c41cd608633f2f604b1640836af774f5a
+N 5
+H d0ff2862f508940772026901f4c19a38fd404be26967139d4460215c9504ed49
 T ok compiler.check
+T ok compiler.format
 T ok compiler.run
 T ok compiler.hover
 T ok compiler.check_project
@@ -214,8 +339,9 @@ T ok Context.with_value
 T ok Context.value
 C csv
 E 0
-N 13
-H 88ce9dcca19863525bca8fd1952fd47ce33f678dd0103aafc2bfc65c010c2336
+N 14
+H bd71572fe956fb1619b88a68b109bb815743f140690c3f21c4a8ffa7851c58a5
+T ok type Delimiter
 T ok struct Options
 T ok enum Error
 T ok struct Row
@@ -242,15 +368,17 @@ T ok Currency.is_iso
 T ok Error.to_string (impl Display for Error)
 C decimal
 E 0
-N 25
-H 252a81d7badc2da7cc3f5ef0836368e0013aad82564645db12acc7b1d392124d
+N 31
+H df2fc1e90e966e25cad540f9b627646e9a2426961f13e412fcf07e41311a38bb
 T ok Decimal.to_int
 T ok Decimal.to_float
 T ok Decimal.divide
 T ok Decimal.divide_exact
 T ok Decimal.round
+T ok Decimal.round_exact
 T ok Decimal.pow
 T ok Decimal.sqrt
+T ok Decimal.sqrt_exact
 T ok Decimal.normalize
 T ok Decimal.scale
 T ok Decimal.abs
@@ -265,20 +393,26 @@ T ok Decimal.parse_in
 T ok Decimal.parse_percent_in
 T ok Decimal.to_string (impl Display for Decimal)
 T ok Decimal.empty_sum (impl Summable for Decimal)
-T ok Decimal.divide Divide<Decimal, Decimal> (impl Divide<Decimal, Decimal> for Decimal)
-T ok Decimal.remainder (impl Remainder<Decimal, Decimal> for Decimal)
+T ok Decimal.divide Divide<NonZeroDecimal, Decimal> (impl Divide<NonZeroDecimal, Decimal> for Decimal)
+T ok Decimal.remainder (impl Remainder<NonZeroDecimal, Decimal> for Decimal)
 T ok Decimal.empty_product (impl Productable for Decimal)
 T ok Decimal.step_by (impl Steppable for Decimal)
+T ok type NonZeroDecimal
+T ok type NonNegativeDecimal
+T ok type PositiveDecimal
+T ok type Ratios
 C duration
 E 0
-N 25
-H 65a8c3ba58676dee066933e14df276630e13e38c83d5a4e814ecfc6ad7f2ed80
+N 31
+H 0880ce884ae937ff6692c3778945bfa43182bb95d87bed7821359080c9836402
+T ok type Duration
 T ok Duration.nanoseconds
 T ok Duration.microseconds
 T ok Duration.milliseconds
 T ok Duration.seconds
 T ok Duration.minutes
 T ok Duration.hours
+T ok Duration.abs
 T ok Duration.as_nanos
 T ok Duration.as_micros
 T ok Duration.as_millis
@@ -294,10 +428,26 @@ T ok Duration.add (impl Add<Duration, Duration> for Duration)
 T ok Duration.empty_sum (impl Summable for Duration)
 T ok Duration.subtract (impl Subtract<Duration, Duration> for Duration)
 T ok Duration.multiply (impl Multiply<Int, Duration> for Duration)
-T ok Duration.divide (impl Divide<Int, Duration> for Duration)
-T ok Duration.remainder (impl Remainder<Duration, Duration> for Duration)
+T ok Duration.divide (impl Divide<NonZeroInt, Duration> for Duration)
+T ok Duration.remainder (impl Remainder<NonZeroDuration, Duration> for Duration)
 T ok Duration.to_string (impl Display for Duration)
+T ok Duration.localize (impl Localize for Duration)
 T ok Duration.inspect (impl Debug for Duration)
+T ok type NonZeroDuration
+T ok type NonNegativeDuration
+T ok type PositiveDuration
+C dynamic
+E 0
+N 8
+H 71bc2d16e9200f484f720a2abaf8b51b23eaa1e194b00cd5c57f212c11727774
+T ok type Dynamic
+T ok Dynamic.field
+T ok Dynamic.index
+T ok Dynamic.path
+T ok Dynamic.as_int
+T ok Dynamic.as_float
+T ok Dynamic.as_option
+T ok Dynamic.at_field
 C embed
 E 0
 N 10
@@ -314,8 +464,8 @@ T ok Files.paths
 T ok Files.sub
 C float
 E 0
-N 39
-H 0ffc70623efce9f14a6c2277e6d4e1add7c10b2944d55bb2da107c724244c507
+N 47
+H 5b3ce3bd132c40d4f2e1fa94380ae4d46f8c38525c5bf9f5fed1f9ed38510e32
 T ok Float.nan
 T ok Float.positive_infinity
 T ok Float.negative_infinity
@@ -347,18 +497,26 @@ T ok Float.format
 T ok Float.format_percent
 T ok Float.parse_in
 T ok Float.parse_percent_in
+T ok Float.to_bits
+T ok Float.from_bits
+T ok Float.to_bits_32
+T ok Float.from_bits_32
 T ok Float.to_string (impl Display for Float)
 T ok Float.empty_sum (impl Summable for Float)
 T ok Float.empty_product (impl Productable for Float)
+T ok Float.divide (impl Divide<Float, Float> for Float)
 T ok Float.remainder (impl Remainder<Float, Float> for Float)
 T ok Float.inspect (impl Debug for Float)
 T ok Float.min (impl Comparable for Float)
 T ok Float.max (impl Comparable for Float)
 T ok Float.clamp (impl Comparable for Float)
+T ok type NonZeroFloat
+T ok type NonNegativeFloat
+T ok type PositiveFloat
 C fs
 E 0
-N 29
-H 250fb432cb8927f8c8c70576c7c018603ccb9c44d712872df14bef9941d79ce4
+N 64
+H 02a8f8892b45dd19056d30f62520e71937e5e789c981c7eafa2970883fb89f06
 T ok enum WriteMode
 T ok fs.read
 T ok fs.read_text
@@ -369,6 +527,9 @@ T ok fs.chunks
 T ok fs.open
 T ok fs.create
 T ok fs.open_file
+T ok fs.lock
+T ok fs.try_lock
+T ok fs.unlock
 T ok fs.within
 T ok fs.list
 T ok fs.walk
@@ -378,6 +539,7 @@ T ok fs.remove
 T ok fs.remove_all
 T ok fs.remove_all_quietly
 T ok fs.rename
+T ok fs.sync_dir
 T ok fs.copy
 T ok fs.metadata
 T ok fs.link_metadata
@@ -388,12 +550,44 @@ T ok fs.exists
 T ok fs.temp_dir
 T ok fs.make_temp_dir
 T ok fs.current_dir
+T ok fs.open_dir
+T ok struct Dir
+T ok Dir.read
+T ok Dir.read_text
+T ok Dir.write
+T ok Dir.write_text
+T ok Dir.lines
+T ok Dir.chunks
+T ok Dir.open
+T ok Dir.create
+T ok Dir.open_file
+T ok Dir.list
+T ok Dir.walk
+T ok Dir.glob
+T ok Dir.create_dir
+T ok Dir.remove
+T ok Dir.remove_all
+T ok Dir.remove_all_quietly
+T ok Dir.rename
+T ok Dir.sync_dir
+T ok Dir.copy
+T ok Dir.metadata
+T ok Dir.link_metadata
+T ok Dir.create_symlink
+T ok Dir.read_link
+T ok Dir.set_mode
+T ok Dir.exists
+T ok Dir.make_temp_dir
+T ok Dir.make_temp_file
+T ok Dir.subdir
+T ok Dir.close
 C fs/testing
 E 0
-N 4
-H cb61ebd3703fa2147e16c4a5ecb0295c1ece9c0cb513a7db862ffec55004196b
+N 5
+H bd74c17e94ebe3a410508fb22e30982a98807d51b70d4440e3dfab559831e7f6
 T ok struct Failure
 T ok testing.run
+T ok testing.dir
 T ok testing.text
 T ok testing.conformance
 C hash
@@ -423,8 +617,8 @@ T ok hex.encode
 T ok hex.decode
 C html
 E 0
-N 7
-H 7c3bbed324a8fd0a6311fcd06af69195e587d37f00b9011a3a0ab07f94baacfb
+N 16
+H 88df610d88408dbeca5c654d52bbd92b197c48e6d701c0edd708b7db13ab19ac
 T ok struct Html
 T ok Html.inspect (impl Debug for Html)
 T ok Html.trusted
@@ -432,10 +626,19 @@ T ok Html.text
 T ok Html.empty
 T ok Html.concat
 T ok Html.each
+T ok Html.to_string
+T ok Html.write_to
+T ok html.unescape
+T ok html.entity
+T ok interface ToHtml
+T ok interface UrlValue
+T ok type SafeUrl
+T ok type Css
+T ok interface OptionalAttribute
 C http
 E 0
-N 75
-H 0877702dff421e0990f981bce5b78e7ac88fba7609666b34bcbc20595f5c25c1
+N 76
+H 13d4430e5f3e1c9d718a6faa77e440785550b5dcc18bd7f9dae7b1b69c716313
 T ok Method.text
 T ok Method.parse
 T ok Status.from_code
@@ -473,6 +676,7 @@ T ok Response.with_default_headers
 T ok Response.json_as
 T ok interface ToResponse
 T ok Protocols.to_string (impl Display for Protocols)
+T ok Client.with_tls
 T ok http.stream
 T ok type Route
 T ok Route.parse
@@ -524,8 +728,9 @@ T ok testing.with_server [not run in the browser: listen]
 T ok testing.open_websocket
 C instant
 E 0
-N 9
-H b30e07c1f9e120a29deb75bfd7e54fcd958a1f0bf206758bb746fe78e757bc78
+N 10
+H 47c53b5dcd1e7e41502b88b8bb77fa88b5f4671e72e0d956288398cf1f4d45ed
+T ok type Instant
 T ok Instant.from_seconds
 T ok Instant.to_seconds
 T ok Instant.from_nanos
@@ -537,11 +742,9 @@ T ok Instant.subtract Subtract<Duration, Instant> (impl Subtract<Duration, Insta
 T ok Instant.subtract Subtract<Instant, Duration> (impl Subtract<Instant, Duration> for Instant)
 C int
 E 0
-N 38
-H d337659529738c64a6b918a4d55020536a2b238cb2c717be91934a2eb761f75c
+N 58
+H adb012ecc4bf88b3c88883d35dff0acb49a09aee7b29fb3d08a4c89b68ee3443
 T ok type Int
-T ok Int.to_non_zero
-T ok Int.to_positive
 T ok Int.to_float
 T ok Int.to_decimal
 T ok Int.to_byte
@@ -549,6 +752,21 @@ T ok Int.to_codepoint
 T ok Int.wrapping_add
 T ok Int.wrapping_sub
 T ok Int.wrapping_mul
+T ok Int.wrapping_add_32
+T ok Int.wrapping_sub_32
+T ok Int.wrapping_mul_32
+T ok Int.rotate_left_32
+T ok Int.rotate_right_32
+T ok Int.rotate_left_64
+T ok Int.rotate_right_64
+T ok Int.leading_zeros_32
+T ok Int.leading_zeros_64
+T ok Int.trailing_zeros_32
+T ok Int.trailing_zeros_64
+T ok Int.swap_bytes_16
+T ok Int.swap_bytes_32
+T ok Int.swap_bytes_64
+T ok Int.wrap_signed
 T ok Int.bit_count
 T ok Int.bit_length
 T ok Int.modulo
@@ -564,24 +782,34 @@ T ok Int.from_digits
 T ok Int.format
 T ok Int.parse_in
 T ok Int.to_string (impl Display for Int)
+T ok Int.add (impl Add<Int, Int> for Int)
 T ok Int.empty_sum (impl Summable for Int)
+T ok Int.subtract (impl Subtract<Int, Int> for Int)
+T ok Int.multiply (impl Multiply<Int, Int> for Int)
 T ok Int.empty_product (impl Productable for Int)
-T ok Int.divide Divide<NonZeroInt, Int> (impl Divide<NonZeroInt, Int> for Int)
-T ok Int.remainder Remainder<Int, Int> (impl Remainder<Int, Int> for Int)
-T ok Int.remainder Remainder<NonZeroInt, Int> (impl Remainder<NonZeroInt, Int> for Int)
+T ok Int.divide (impl Divide<NonZeroInt, Int> for Int)
+T ok Int.remainder (impl Remainder<NonZeroInt, Int> for Int)
 T ok Int.bitwise_and (impl BitwiseAnd<Int, Int> for Int)
 T ok Int.bitwise_or (impl BitwiseOr<Int, Int> for Int)
 T ok Int.bitwise_xor (impl BitwiseXor<Int, Int> for Int)
 T ok Int.bitwise_not (impl BitwiseNot<Int> for Int)
-T ok Int.shift_left (impl ShiftLeft<Int, Int> for Int)
-T ok Int.shift_right (impl ShiftRight<Int, Int> for Int)
+T ok Int.shift_left (impl ShiftLeft<NonNegativeInt, Int> for Int)
+T ok Int.shift_right (impl ShiftRight<NonNegativeInt, Int> for Int)
 T ok Int.inspect (impl Debug for Int)
-T ok PositiveInt.to_non_zero
+T ok Int.compare (impl Comparable for Int)
+T ok type NonZeroInt
+T ok type NonNegativeInt
+T ok type PositiveInt
+T ok type Radix
+T ok type Int64
 C io
 E 0
-N 33
-H 188b11157f30009659a536dd3ad16fc176935f37f0ca40a5ff35c08780fc75be
+N 36
+H ae8aa59b511d76617b68e792d70cef90aa08e691a7ea530ffdc0454dc654f4a5
 T ok enum Error
+T ok io.print
+T ok io.write
+T ok io.inspect
 T ok io.eprint
 T ok io.ewrite
 T ok io.read_line
@@ -616,8 +844,8 @@ T ok io.capture
 T ok io.replay
 C iter
 E 0
-N 61
-H 88124ebf8feffadfb45f7b0aa6b3982579698736af92b93d3aea036d59f3f39e
+N 63
+H 73ce91f8a59a481414d7d94ec3da5a7aa1a37ac80cebdd536482477a8c676fce
 T ok Iter.loop
 T ok Iter.reduce
 T ok Iter.scan
@@ -677,6 +905,8 @@ T ok Iter.min_by
 T ok Iter.max_by
 T ok Iter.sum
 T ok Iter.sum_by
+T ok Iter.mean
+T ok Iter.mean_by
 T ok Iter.product
 T ok Iter.product_by
 C jobs
@@ -709,41 +939,65 @@ T ok testing.conformance
 T ok testing.rules
 C json
 E 0
-N 7
-H 8db274a16debc2fd840d31f6907c5b1898bd2b0158b155f38dbf5e14c3420d7f
+N 9
+H 133ffffe32b9e8525d9eeea860aca8ed76125870d57599ce244ad4e3d28806b5
+T ok enum Json
 T ok Json.decode
 T ok Json.encode
 T ok Json.to_dynamic
 T ok Json.decode_as
 T ok Json.encode_as
+T ok type JsonObject
 T ok interface ToJson
 T ok interface FromJson
 C jwt
 E 0
-N 5
-H 55f3408ad1a605935a5442a36bdc64939dbfb11b041f40a6abb1d1b5e4c06f6d
+N 6
+H 7d2b88112dd2c2c86e0ae96833a42e95b99db67fc570f953f7b1de84d82dccc7
 T ok SigningKey.hs256
 T ok SigningKey.eddsa
 T ok jwt.sign
+T ok jwt.sign_as
 T ok jwt.verify
 T ok jwt.verify_as
 C lists
 E 0
-N 13
-H ec24a2acfa158e3ae3cff246fadcf4ff5de804eefa6487db034761797a94c8fe
+N 34
+H 7f043b7d9f9031b52b300e9bae8126bd79a652022dad76fe92894155024bb109
 T ok type List
 T ok List.next_item
 T ok List.length
 T ok List.concat
-T ok List.head
+T ok List.first
 T ok List.tail
 T ok List.remove_at
+T ok List.insert
+T ok List.slice
 T ok List.remove
 T ok List.starts_with
 T ok List.ends_with
 T ok List.split_while
 T ok List.contains (impl Contains for List<T>)
 T ok List.empty_sum (impl Summable for List<T>)
+T ok type NonEmptyList
+T ok NonEmptyList.of
+T ok NonEmptyList.first
+T ok NonEmptyList.last
+T ok NonEmptyList.tail
+T ok NonEmptyList.length
+T ok NonEmptyList.max
+T ok NonEmptyList.min
+T ok NonEmptyList.max_by
+T ok NonEmptyList.min_by
+T ok NonEmptyList.mean
+T ok NonEmptyList.reduce
+T ok NonEmptyList.map
+T ok NonEmptyList.with_index
+T ok NonEmptyList.reverse
+T ok NonEmptyList.sort
+T ok NonEmptyList.prepend
+T ok NonEmptyList.push
+T ok NonEmptyList.concat
 C literals
 E 0
 N 1
@@ -797,13 +1051,14 @@ H c008be3c7de9225e7a0bceab63db906bfaa863b4f47dbef9aaa91d1a4ff1a9da
 T ok testing.run
 C mail
 E 0
-N 10
-H 94359a37cffee0f223ae406711ae9a21bf9bf648a33679a1fa1c7e78826c17fd
+N 11
+H 5898992d50f93febd4c8968755e68fa8479f9812bf74c4f58cd479f620f2db31
 T ok struct Address
 T ok Address.new
 T ok Address.parse
 T ok Error.is_temporary
 T ok Error.to_string (impl Display for Error)
+T ok struct Credentials
 T ok mail.smtp [not run in the browser: connect listen]
 T ok mail.render
 T ok mail.quoted_printable
@@ -820,8 +1075,8 @@ T ok testing.conformance [not run in the browser: connect listen]
 T ok testing.rules
 C maps
 E 0
-N 16
-H 993ac2105af2efee84e9a9665cf98a9e6f16da76041e61d42351b17c45e68b65
+N 28
+H 8a8ca68a450cdd142f17bdf7f80259b666a6cd26cc8f562fe55dd32196def235
 T ok type Map
 T ok Map.get
 T ok Map.put
@@ -838,33 +1093,27 @@ T ok Map.map_keys
 T ok Map.contains (impl Contains for Map<K, V>)
 T ok Map.add (impl Add<Map<K, V>, Map<K, V>> for Map<K, V>)
 T ok Map.empty_sum (impl Summable for Map<K, V>)
+T ok type NonEmptyMap
+T ok NonEmptyMap.of
+T ok NonEmptyMap.size
+T ok NonEmptyMap.first_entry
+T ok NonEmptyMap.last_entry
+T ok NonEmptyMap.max_by
+T ok NonEmptyMap.min_by
+T ok NonEmptyMap.keys
+T ok NonEmptyMap.values
+T ok NonEmptyMap.map_values
+T ok NonEmptyMap.put
+T ok NonEmptyMap.merge
 C matcher
 E 0
 N 1
 H 90184696d8d380b04e0ccff629ad1df93c1ddaca7d61ee18d9d2f1d7931c48aa
 T ok interface Matcher
-C maybe
-E 0
-N 14
-H 536b16c7bb816ab6b3cc4952825b71fea0420d5715b29f55e807bf831d83709d
-T ok enum Maybe
-T ok Maybe.is_some
-T ok Maybe.is_none
-T ok Maybe.map
-T ok Maybe.with_default
-T ok Maybe.otherwise
-T ok Maybe.or_else
-T ok Maybe.to_result
-T ok Maybe.flat_map
-T ok Maybe.filter
-T ok Maybe.flatten
-T ok Maybe.collect
-T ok Maybe.values
-T ok Maybe.each_while (impl Iter for Maybe<T>)
 C money
 E 0
-N 21
-H 0e740a04ddde50c3e0073fb091b8229f6f379b41caa37eada7ef57930479c256
+N 22
+H c5c2c2d6014b3788316498682d7741aad9d11dfeaa87e0f1d8f8ebcf49a59ba0
 T ok struct Money
 T ok Money.format
 T ok Money.round
@@ -875,17 +1124,18 @@ T ok Money.sign
 T ok Money.is_zero
 T ok Money.min
 T ok Money.max
+T ok Money.add
+T ok Money.subtract
+T ok Money.sum
 T ok Money.parse
 T ok Money.parse_in
 T ok Money.split
 T ok Money.allocate
-T ok Money.add (impl Add<Money, Money> for Money)
-T ok Money.subtract (impl Subtract<Money, Money> for Money)
 T ok Money.multiply (impl Multiply<Int, Money> for Money)
-T ok Money.empty_sum (impl Summable for Money)
 T ok Money.from_fragments (impl Literal for Money)
 T ok Money.to_string (impl Display for Money)
 T ok Error.to_string (impl Display for Error)
+T ok CurrencyMismatch.to_string (impl Display for CurrencyMismatch)
 C net
 E 0
 N 6
@@ -896,6 +1146,24 @@ T ok net.split_host_port
 T ok net.join_host_port
 T ok net.lookup_host [not run in the browser: connect]
 T ok net.lookup_port [not run in the browser: connect]
+C option
+E 0
+N 14
+H d73e5b8d2d6e9aa64b26c0c1cbffbb3cedfc48ec8489966dae6178deeea33fc3
+T ok enum Option
+T ok Option.is_some
+T ok Option.is_none
+T ok Option.map
+T ok Option.with_default
+T ok Option.otherwise
+T ok Option.or_else
+T ok Option.to_result
+T ok Option.flat_map
+T ok Option.filter
+T ok Option.flatten
+T ok Option.collect
+T ok Option.values
+T ok Option.each_while (impl Iter for Option<T>)
 C parse
 E 0
 N 3
@@ -905,8 +1173,11 @@ T ok parse.read_fields
 T ok parse.write_fields
 C passwords
 E 0
-N 6
-H dbe0c13db42109d95f6c8998e3a90a8afb6f3f9f65a331585f0f7476e2d7f622
+N 9
+H 667e14520cdd41c6016426955bc1b911b004a5662b95753ae9ead0f4d1c87d15
+T ok struct Argon2id
+T ok struct Scrypt
+T ok struct Bcrypt
 T ok passwords.hash
 T ok passwords.verify
 T ok passwords.needs_rehash
@@ -939,22 +1210,23 @@ T ok PluralCategory.ordinals
 C presence
 E 0
 N 10
-H e718b8f7b8adfb21cbb5f7dcb1285212c2489441294ae489b1b9f7eb289e4d8e
+H bc07150722243a97045a3fe12627f09175b706a7bc1d43959da03115a33f5662
 T ok enum Presence
 T ok Presence.is_present
 T ok Presence.is_absent
 T ok Presence.map
 T ok Presence.with_default
 T ok Presence.otherwise
-T ok Presence.to_maybe
+T ok Presence.to_option
 T ok Presence.flatten
 T ok Presence.to_json (impl ToJson for Presence<T>)
 T ok Presence.from_json (impl FromJson for Presence<T>)
 C process
 E 0
-N 8
-H a41908e48a5e6da07ea2206a89d75e071f2a665dba2f48d6a01dc23ab915262a
+N 9
+H e6d69d80921668b9f69be1739db26eb45e469331db6f07048319470b173bdf53
 T ok struct Exit
+T ok type ExitCode
 T ok struct Command
 T ok Status.is_success
 T ok Status.code
@@ -975,8 +1247,9 @@ H 160ca3a8a6588c1e688c9dfee1c5e35f497aa4ac7e136b369308cf3c6b427846
 T ok interface Productable
 C random
 E 0
-N 12
-H f5cd607ec906af53f51cb8d28240018c77db5e4025e55471b535737428f1c8e8
+N 13
+H 3cfb6e6bf1b93ffae98ad821e904243b29f94f6b889d076be430b220efe3ecc8
+T ok type FiniteRange
 T ok Seed.from_int
 T ok random.secure_bytes
 T ok Generator.step
@@ -991,14 +1264,21 @@ T ok Generator.flat_map
 T ok Generator.list
 C ranges
 E 0
-N 6
-H d9a0d675c8bc90282c1ced311c9c778cedfad73f6ec4477a01ea657d7cb819a9
+N 13
+H 51e3cd2202dbd5e68f98f9ec93a27229255139e12d88a253dc2e48e688bc953a
+T ok struct Range
 T ok Range.from
 T ok Range.naturals
 T ok Range.step_by
 T ok Range.is_bounded
+T ok Range.start
+T ok Range.stop
+T ok Range.is_inclusive
 T ok Range.contains (impl Contains for Range<T>)
 T ok Range.to_string (impl Display for Range<T>)
+T ok type NonEmptyRange
+T ok type ClosedRange
+T ok type BoundedRange
 C regex
 E 0
 N 4
@@ -1010,7 +1290,7 @@ T ok Regex.inspect (impl Debug for Regex<C>)
 C results
 E 0
 N 10
-H 8313988f80a4dd4c580ab83814fa4cfefd7714fd8bb55fdb836cfba38c547e84
+H 45e0e119befcaad51f20a41919f3e992bf2af2a91930f35c572980d0de38aedf
 T ok enum Result
 T ok Result.is_ok
 T ok Result.is_err
@@ -1018,7 +1298,7 @@ T ok Result.map
 T ok Result.with_default
 T ok Result.flat_map
 T ok Result.map_err
-T ok Result.to_maybe
+T ok Result.to_option
 T ok Result.collect
 T ok Result.partition
 C reverse
@@ -1026,18 +1306,29 @@ E 0
 N 1
 H 1f8a2911d85fc0c2cc46801fd1c76e17bfc099aade578f10dd10c6fab6ee2113
 T ok struct Reverse
+C secret
+E 0
+N 5
+H 3c35d860027e60a29c246bafcc13f252225390cf6797d5b7dd9290ba01b15778
+T ok Secret.new
+T ok Secret.expose
+T ok Secret.inspect (impl Debug for Secret)
+T ok Secret.equal (impl Equatable for Secret)
+T ok Secret.from_json (impl FromJson for Secret)
 C sessions
 E 0
-N 4
-H bd129b65ee74c521448f73c243ab33d6c285c13261d7c5c83eadedb4876d5608
+N 5
+H b9b3cc9baf096349d0dd3bc78a102f315bc7f0af1455446689ae485d0a4a2ddf
 T ok SessionKey.derive
+T ok SessionKey.inspect (impl Debug for SessionKey)
 T ok Session.new
 T ok sessions.with_session
 T ok sessions.write
 C sets
 E 0
-N 11
-H eedf290efadd845b056854c2ea6a2c33d0dee97f4866d124712980fcb04eb1ec
+N 21
+H 925729c7302a1a2908b91d842a44e5ff7708f629fb9c7bb4ee0982a13ddf3028
+T ok struct Set
 T ok Set.insert
 T ok Set.remove
 T ok Set.size
@@ -1049,6 +1340,15 @@ T ok Set.contains (impl Contains for Set<T>)
 T ok Set.add (impl Add<Set<T>, Set<T>> for Set<T>)
 T ok Set.empty_sum (impl Summable for Set<T>)
 T ok Set.subtract (impl Subtract<Set<T>, Set<T>> for Set<T>)
+T ok type NonEmptySet
+T ok NonEmptySet.of
+T ok NonEmptySet.size
+T ok NonEmptySet.max
+T ok NonEmptySet.min
+T ok NonEmptySet.map
+T ok NonEmptySet.to_list
+T ok NonEmptySet.insert
+T ok NonEmptySet.union
 C signatures
 E 0
 N 11
@@ -1101,8 +1401,8 @@ T ok testing.conformance
 T ok testing.rules
 C storage
 E 0
-N 10
-H ae5dfb9bdc9f8978bd949d562906e4a1795c5fa29667744e765e00b14bad2e38
+N 11
+H 62481df3d58feec2f6e2f94420a6951054de20b0aebcf7fb0991c4245869aa04
 T ok enum Error
 T ok interface Store
 T ok storage.check_key
@@ -1112,6 +1412,7 @@ T ok storage.list_all
 T ok storage.join_key
 T ok storage.check_content_type
 T ok storage.local
+T ok storage.local_dir
 T ok storage.handler
 C storage/testing
 E 0
@@ -1126,8 +1427,8 @@ T ok testing.invalid_keys
 T ok testing.odd_keys
 C strings
 E 0
-N 51
-H 17bcfd2916600ae4d13326defb8ed993da71187e79ec8a923a33a8f5e16df1a5
+N 52
+H c2de30045d6fd132d4681b3885568620afcb14fc9d478f6dc4e31b574b6945a8
 T ok String.contains Contains<String> (impl Contains<String> for String)
 T ok String.contains Contains<Regex<C>> (impl Contains<Regex<C>> for String)
 T ok String.contains Contains<Codepoint> (impl Contains<Codepoint> for String)
@@ -1179,6 +1480,7 @@ T ok String.length
 T ok String.to_string (impl Display for String)
 T ok String.empty_sum (impl Summable for String)
 T ok String.inspect (impl Debug for String)
+T ok type NonEmptyString
 C summable
 E 0
 N 1
@@ -1186,13 +1488,14 @@ H 57e0560ff1b64382f11ec0b75f1ffccd8a59ff54c9c93390556f7c5a784c51ac
 T ok interface Summable
 C tasks
 E 0
-N 5
-H 644fe9df8e08335ac944575d177e06af716575064f101c9d0f534cfcfa840eda
+N 6
+H 5fd7adebcbc1c09350ba28519c065411142f3c308843ffbf5f755f527c801be5
 T ok Task.spawn
 T ok Task.await
 T ok Task.spawn_all
 T ok Task.await_all
 T ok Task.outcome
+T ok Task.inspect (impl Debug for Task<T>)
 C testing
 E 0
 N 1
@@ -1214,13 +1517,23 @@ T ok CipherSuite.name_of
 T ok Error.to_string (impl Display for Error)
 C toml
 E 0
-N 5
-H 66b804a71cf64f3a190e259915a545cac6e47641e6e428581ef8282227643b0b
+N 10
+H ac19697b4a51e73205925cf5dddd5ac1aa5d996e2c64f299fad9e17aa7d3da86
+T ok Toml.decode
+T ok Toml.decode_as
+T ok Toml.encode
 T ok Toml.parse
 T ok Toml.text
 T ok Toml.check (impl CheckedLiteral<ToToml, Toml> for Toml)
+T ok struct Toml.DecodeError
 T ok enum Toml.Value
+T ok Toml.Value.to_json (impl ToJson for Toml.Value)
 T ok interface ToToml
+C type
+E 0
+N 1
+H 4abe712169587202f6b743ac40ad1fc9f6bef8490a568f2879d57aa6bf84d3eb
+T ok Type.inspect (impl Debug for Type<T>)
 C unit
 E 0
 N 1
@@ -1276,17 +1589,53 @@ H f01ff405457379af3a290ce9aab350978e30af5a10358920b9a8ea7d31e0eafb
 T ok interface Variants
 C vectors
 E 0
-N 9
-H 8e4970d72db73c14fb46503d5eecf4224cd5ff57ef061717a8b6b4899626cb85
+N 26
+H d1bc395fa77801b5b921ab74df4f0c2bff6e6adb39a610553d62911746d7e462
 T ok Vector.length
 T ok Vector.get
 T ok Vector.push
 T ok Vector.set
 T ok Vector.concat
 T ok Vector.next_item
+T ok Vector.slice
+T ok Vector.pop
+T ok Vector.insert
+T ok Vector.remove_at
 T ok Vector.contains (impl Contains for Vector<T>)
 T ok Vector.add (impl Add<Vector<T>, Vector<T>> for Vector<T>)
 T ok Vector.empty_sum (impl Summable for Vector<T>)
+T ok type NonEmptyVector
+T ok NonEmptyVector.of
+T ok NonEmptyVector.first
+T ok NonEmptyVector.last
+T ok NonEmptyVector.length
+T ok NonEmptyVector.max
+T ok NonEmptyVector.min
+T ok NonEmptyVector.mean
+T ok NonEmptyVector.reduce
+T ok NonEmptyVector.map
+T ok NonEmptyVector.with_index
+T ok NonEmptyVector.push
+T ok NonEmptyVector.concat
+C wasm
+E 0
+N 15
+H b4e7be7fbc659de3711eafc3185e9a1f958001f9266b6b1eff6e7a95238f20d6
+T ok struct CompileError
+T ok enum Value
+T ok enum Trap
+T ok Instance.call
+T ok Instance.run
+T ok Instance.read
+T ok Instance.write
+T ok Instance.size
+T ok Instance.drop
+T ok Memory.read
+T ok Memory.write
+T ok Memory.size
+T ok wasm.compile
+T ok wasm.instantiate
+T ok wasm.run
 C websocket
 E 0
 N 6

@@ -3,6 +3,7 @@ package irbuild
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -44,6 +45,15 @@ import (
 // symbol that no linked module defines. A member reached while it is still
 // pending answers its own symbol, which is what makes recursion terminate.
 //
+// # A default's accessor
+//
+// A call from outside the module that leaves out a generic function's
+// parameter, past a default that is no literal, needs the default as the
+// module means it. The table builds it the same way, as an instance whose
+// one function is the accessor of that parameter's default in place of the
+// function's body (defaultAccessor, stdslotfill.go), keyed by the
+// declaration, the arguments and the slot.
+//
 // # What declines
 //
 // The declaration refuses nothing; a call at an instantiation this builder
@@ -62,14 +72,27 @@ type stdInst struct {
 	fd   *ast.FuncDef
 	tps  []string
 	args []kind
+	// types is the checker's type of each of args, or nil (substFrame).
+	types []analysis.Type
+	// reads is where each of args holds the refinements the instance reads,
+	// or nil when it reads none (refinementinst.go).
+	reads []string
 	// gen builds this instance's body; the signature below was resolved
 	// through it, so the two cannot disagree about an annotation.
 	gen  *gen
 	view *stdFunc
 	sym  *ir.Symbol
+	// impl is the impl block the function is declared in, its receiver at
+	// this instance's type arguments, or nil for a function of no impl
+	// block (implFuncOf).
+	impl *ir.ImplFunc
 	// depth is the length of the instantiation chain that reached this
 	// instance, for stdInstCap.
 	depth int
+	// slot is the parameter whose default this instance builds an accessor
+	// for in place of the function's body (defaultAccessor), -1 for the
+	// body.
+	slot int
 }
 
 // stdInstances is the per-program table of stdlib instances, shared by every
@@ -91,12 +114,16 @@ type stdInstances struct {
 	program []*gen
 	// caller is the gen whose call asks for an instance. An instance gen
 	// interns its structural kinds, prelude, std generic struct and std
-	// generic host instances in the caller's tables, so `Maybe<Point>` or
+	// generic host instances in the caller's tables, so `Option<Point>` or
 	// `Vector<Point>` over the caller's Point is one kind on both sides of the
 	// call.
 	caller *gen
 	// dc is the census of the lowering the table belongs to.
 	dc *declineCensus
+	// stdOwn is set on the table of std's own lowering of the listed
+	// modules (Program.noLinkStd), which a process makes or reads back
+	// from its std bundle.
+	stdOwn bool
 }
 
 // newStdInstances is a lowering's instance table, whose instance gens note
@@ -172,7 +199,37 @@ func stdInstKey(fd *ast.FuncDef, args []kind) string {
 // instantiate answers the instance of f at args, building its closure on a
 // cold table. A nested call reached while a closure is attempted joins it.
 func (s *stdInstances) instantiate(f *stdFunc, tps []string, args []kind, caller *gen) (*stdInst, string) {
-	key := stdInstKey(f.decl, args)
+	return s.instantiateAt(f, tps, args, nil, -1, caller)
+}
+
+// instantiateTyped is instantiate with types, the checker's types for args
+// or nil, which an instance it builds carries (substFrame).
+func (s *stdInstances) instantiateTyped(f *stdFunc, tps []string, args []kind, types []analysis.Type, caller *gen) (*stdInst, string) {
+	return s.instantiateAt(f, tps, args, types, -1, caller)
+}
+
+// defaultAccessor answers the accessor of the default of f's parameter
+// slot at args: a function of the parameters before slot, built by a gen
+// of f's module as an instance's body is (irSlotAccessor), so the default
+// means what that module wrote and may read an earlier parameter.
+// It is how a call from outside the module fills a generic function's
+// omitted parameter whose default is no literal (`direction: Direction =
+// Direction.Ascending` of `Iter.sort_by`): the shared lowering builds no
+// accessor for a generic function, and the default may name what the
+// caller's file does not import. A caller passes it the operands before
+// slot, written or already filled (fillStdTemplateDefaults).
+func (s *stdInstances) defaultAccessor(f *stdFunc, tps []string, args []kind, types []analysis.Type, slot int, caller *gen) (*stdInst, string) {
+	return s.instantiateAt(f, tps, args, types, slot, caller)
+}
+
+// instantiateAt is instantiate for f's body (slot -1) or defaultAccessor
+// for its parameter slot's default.
+func (s *stdInstances) instantiateAt(f *stdFunc, tps []string, args []kind, types []analysis.Type, slot int, caller *gen) (*stdInst, string) {
+	reads := refinementReads(tps, types, func() map[string][]*analysis.InterfaceType { return s.stdParamBounds(f) })
+	key := openInstKey(s.dc, stdInstKey(f.decl, args), types) + refinementReadsKey(reads)
+	if slot >= 0 {
+		key += "\x00default " + strconv.Itoa(slot)
+	}
 	prevCaller := s.caller
 	s.caller = caller
 	defer func() { s.caller = prevCaller }()
@@ -186,12 +243,35 @@ func (s *stdInstances) instantiate(f *stdFunc, tps []string, args []kind, caller
 		return nil, why
 	}
 	if s.attempting {
-		return s.queue(f, tps, args, key)
+		return s.queue(f, tps, args, types, reads, slot, key)
 	}
-	return s.attemptClosure(f, tps, args, key)
+	return s.attemptClosure(f, tps, args, types, reads, slot, key)
 }
 
-func (s *stdInstances) attemptClosure(f *stdFunc, tps []string, args []kind, key string) (*stdInst, string) {
+// stdParamBounds is the bounds of f's type parameters, by name: an
+// interface default's `self` is bounded by its interface, and any other
+// function's are as the checker typed it in its module
+// (analysis.DeclTypeParamBounds).
+func (s *stdInstances) stdParamBounds(f *stdFunc) map[string][]*analysis.InterfaceType {
+	v := s.std.views[f.module]
+	if v == nil || v.fa == nil {
+		return nil
+	}
+	if f.ifaceDefault != nil {
+		sym := v.fa.ModuleScope.LookupLocal(f.iface.Name)
+		if sym == nil {
+			return nil
+		}
+		it, ok := sym.Type.(*analysis.InterfaceType)
+		if !ok {
+			return nil
+		}
+		return map[string][]*analysis.InterfaceType{stdIfaceDefaultSelfParam: {it}}
+	}
+	return analysis.DeclTypeParamBounds(v.fa, f.decl, stdImplBlockOf(v.nodes, f.decl))
+}
+
+func (s *stdInstances) attemptClosure(f *stdFunc, tps []string, args []kind, types []analysis.Type, reads []string, slot int, key string) (*stdInst, string) {
 	s.attempting = true
 	// The closure is built in the middle of the caller's own attempt, whose
 	// decline record is set aside and restored, and neither the decline
@@ -206,7 +286,7 @@ func (s *stdInstances) attemptClosure(f *stdFunc, tps []string, args []kind, key
 		s.pendingOrder = nil
 		s.building = nil
 	}()
-	top, why := s.queue(f, tps, args, key)
+	top, why := s.queue(f, tps, args, types, reads, slot, key)
 	if top == nil {
 		s.failed[key] = why
 		return nil, why
@@ -229,7 +309,7 @@ func (s *stdInstances) attemptClosure(f *stdFunc, tps []string, args []kind, key
 // queue resolves one instance's signature and adds it to the closure. The
 // signature is resolved here rather than when the body is built, because a
 // recursive caller of a pending instance needs its parameter kinds first.
-func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, key string) (*stdInst, string) {
+func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, types []analysis.Type, reads []string, slot int, key string) (*stdInst, string) {
 	depth := 1
 	if s.building != nil {
 		depth = s.building.depth + 1
@@ -242,14 +322,7 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, key string) 
 		return nil, "a generic stdlib function with no retained module view: " + f.key
 	}
 	stdBodies(f.module)
-	offer := make(map[*stdCandidate]bool, len(v.settled)+len(v.withCycles))
-	for c := range v.settled {
-		offer[c] = true
-	}
-	for c := range v.withCycles {
-		offer[c] = true
-	}
-	g := newStdGen(v.module, v.path, v.pkg, v.nodes, v.fa, v.cands, offer, v.onces, s.std)
+	g := newStdGen(v.module, v.path, v.pkg, v.nodes, v.fa, v.cands, v.settled, v.onces, s.std)
 	g.stdInsts, g.dc = s, s.dc
 	if c := s.caller; c != nil {
 		g.progLinks = c.programLinks()
@@ -273,31 +346,26 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, key string) 
 			g.stdProgCaller = c
 		}
 	}
-	frame := make(map[string]kind, len(tps))
-	for i, tp := range tps {
-		frame[tp] = args[i]
-	}
-	g.genericSubst = append(g.genericSubst, frame)
+	g.pushSubst(substStd, f, newSubstFrame(tps, args, types))
 	if f.why == stdIfaceDefaultWhy && (len(args) != 1 || !g.bindStdIfaceDefaultSelf(f, args[0])) {
 		// A default's every `self` is the receiver it is instantiated at.
 		return nil, "a stdlib interface default whose interface its module does not declare: " + f.key
 	}
-	inst := &stdInst{f: f, fd: f.decl, tps: tps, args: args, gen: g, depth: depth}
+	inst := &stdInst{f: f, fd: f.decl, tps: tps, args: args, types: types, reads: reads, gen: g, depth: depth, slot: slot}
 	g.stdInstCur = inst
 	view := *f
 	view.canon = nil
 	view.irBody = nil
-	view.irArity = nil
 	view.irSlot = nil
 	view.why = ""
-	if len(tps) == 0 && f.why != stdProgSigWhy {
+	if !stdSigPerInstance(f, tps) {
 		// A monomorphic body keeps the signature the index resolved for it,
 		// destructuring parameters included.
 		view.params = append([]kind(nil), f.params...)
 	} else {
-		// A generic signature names the instance's arguments, and an Iter
-		// or a std interface held as a value has no kind outside a program
-		// (stdProgSigWhy).
+		// A generic signature names the instance's arguments, and one the
+		// index resolved no kind for is read in the instance's gen
+		// (stdOutsideSubsetWhy).
 		view.params = make([]kind, len(inst.fd.Params))
 		for i, p := range inst.fd.Params {
 			if p.TypeAnnotation == nil {
@@ -312,7 +380,7 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, key string) 
 		}
 	}
 	view.result = f.result
-	if len(tps) != 0 || f.why == stdProgSigWhy {
+	if stdSigPerInstance(f, tps) {
 		view.result = kindUnit
 		if inst.fd.ReturnTypeExpr != nil {
 			view.result = g.typeOf(inst.fd.ReturnTypeExpr)
@@ -321,15 +389,44 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, key string) 
 	if view.result != kindUnit && !irCallableValueKind(view.result) {
 		return nil, "a generic stdlib instance's result outside the domain: " + f.key + " at " + kindsNomi(args)
 	}
-	view.arityMin = len(view.params)
 	view.body = true
 	view.pkg = v.pkg
-	g.stdInstName = f.key + "<" + kindsNomi(args) + ">"
+	g.stdInstName = f.key + "<" + instArgsNomi(args, types, reads) + ">"
 	inst.view = &view
-	inst.sym = g.irCalleeSym(inst.fd, f.key+"<"+kindsNomi(args)+">")
+	inst.impl = g.stdInstImplFunc(inst)
+	if slot >= 0 {
+		inst.sym = g.irCalleeSym(irSlotDefault{inst.view, slot}, fmt.Sprintf("%s default %d", g.stdInstName, slot+1))
+	} else {
+		inst.sym = g.irCalleeSym(inst.fd, g.stdInstName)
+	}
 	s.pending[key] = inst
 	s.pendingOrder = append(s.pendingOrder, key)
 	return inst, ""
+}
+
+// stdInstImplFunc is the impl block inst's function is declared in, with
+// the receiver at the instance's type arguments: a std interface default's
+// is the receiver it is instantiated at, and an impl block's function's is
+// the block's receiver read under the instance's frame, which g has pushed.
+// Nil for a function of no impl block.
+func (g *gen) stdInstImplFunc(inst *stdInst) *ir.ImplFunc {
+	f := inst.f
+	if f.ifaceDefault != nil {
+		if len(inst.args) != 1 {
+			return nil
+		}
+		return &ir.ImplFunc{Type: kindSpelling(inst.args[0]), Interface: f.iface.Name, Func: f.name}
+	}
+	d, ok := g.declNameOf(inst.fd)
+	if !ok || d.impl == nil {
+		return nil
+	}
+	impl := headerImplFunc(d.impl, inst.fd.Name)
+	// kindInvalid: lookup — a receiver this gen cannot name keeps the header's spelling.
+	if recv := g.typeOf(d.impl.Receiver); recv != kindInvalid {
+		impl.Type = kindSpelling(recv)
+	}
+	return &impl
 }
 
 // build lowers one instance's body through its own gen, answering why it
@@ -339,15 +436,22 @@ func (s *stdInstances) build(inst *stdInst) string {
 	prev := s.building
 	s.building = inst
 	defer func() { s.building = prev }()
+	if inst.slot >= 0 {
+		g.irModule()
+		g.irStdSlotRetain(inst.view, inst.fd, inst.slot)
+		if inst.view.irSlot[inst.slot] == nil {
+			return "stdlib default " + g.stdInstName + " of parameter " + inst.fd.Params[inst.slot].Name + ": it does not lower"
+		}
+		return ""
+	}
 	g.emitStdFunc(inst.view, inst.fd)
 	if g.irMod != nil && g.irMod.FuncFor(inst.sym) != nil {
-		if len(inst.tps) == 0 && inst.f.ifaceDefault == nil && irDefaultsNotAllLiteral(inst.fd) {
-			// A monomorphic body built per program whose defaults are not
-			// all literals: its arity wrappers and default accessors, built
-			// here in its own module's scope, where those defaults resolve
-			// (stdUnretainedDefaultedCall).
+		if len(inst.tps) == 0 && inst.f.ifaceDefault == nil && irDefaulted(inst.fd) {
+			// A monomorphic body built per program with a defaulted
+			// parameter: its default accessors, built here in its own
+			// module's scope, where those defaults resolve
+			// (stdUnretainedShortCall).
 			inst.view.irBody = g.irMod.FuncFor(inst.sym)
-			g.emitStdDefaultWrappers(inst.view, inst.fd)
 			g.emitStdSlotDefaults(inst.view, inst.fd)
 		}
 		return ""
@@ -362,7 +466,7 @@ func (s *stdInstances) build(inst *stdInst) string {
 	if why == "" {
 		why = "no reason recorded"
 	}
-	return "stdlib instance " + inst.f.key + "<" + kindsNomi(inst.args) + ">: " + why
+	return "stdlib instance " + g.stdInstName + ": " + why
 }
 
 // --- templates ---------------------------------------------------------------
@@ -404,9 +508,9 @@ func stdModuleGenericTemplate(v *stdModuleView, recv, name string) *stdFunc {
 // program builds for itself, or calls a monomorphic std function that is
 // not retained for that reason (io's `Replayed` failure reaches
 // `guttered?`, which calls `String.starts_with`), or calls a function of a
-// std module lowered after its own (otherModuleCallee: Regex's Debug calls
-// `String.to_typed_literal`). A body the cache declined for any other
-// reason keeps that reason.
+// std module lowered after its own that it does not import
+// (otherModuleCallee). A body the cache declined for any other reason
+// keeps that reason.
 func (s *stdInstances) stdUnretainedMonoBody(f *stdFunc) bool {
 	return s.unretainedMono(f, map[*stdFunc]bool{})
 }
@@ -414,7 +518,10 @@ func (s *stdInstances) stdUnretainedMonoBody(f *stdFunc) bool {
 // unretainedMono is stdUnretainedMonoBody with the functions whose answer is
 // being worked out, which answer false so a recursive pair terminates.
 func (s *stdInstances) unretainedMono(f *stdFunc, visiting map[*stdFunc]bool) bool {
-	if f == nil || (f.why != "" && f.why != stdProgSigWhy) || f.rtCall != "" || f.decl == nil || f.decl.Body == nil ||
+	// An abstract lowering (StdAbstractBodies) also builds a body whose
+	// signature no gen shares (stdOutsideSubsetWhy), which nothing runs.
+	unshared := f != nil && f.why == stdOutsideSubsetWhy && s.dc != nil && s.dc.abstract
+	if f == nil || (f.why != "" && !unshared) || f.rtCall != "" || f.decl == nil || f.decl.Body == nil ||
 		len(f.decl.Decorators) > 0 || len(f.decl.TypeParams) > 0 {
 		return false
 	}
@@ -425,7 +532,7 @@ func (s *stdInstances) unretainedMono(f *stdFunc, visiting map[*stdFunc]bool) bo
 	if c.irBody != nil || visiting[f] {
 		return false
 	}
-	if f.why == stdProgSigWhy {
+	if unshared {
 		return true
 	}
 	visiting[f] = true
@@ -433,56 +540,20 @@ func (s *stdInstances) unretainedMono(f *stdFunc, visiting map[*stdFunc]bool) bo
 	return s.callsGenericSibling(f, visiting)
 }
 
-// stdProgSigWhy is the why of a monomorphic std function a parameter or
-// the result of which has a kind only inside a program (stdProgSigType):
-// an `Iter<T>` (`Reader.lines`, `Writer.write_all`), or a std interface
-// held as a value with no rt table (`String.split(s, separator:
-// Matcher)`, stdprogiface.go). Neither has a shared lowering, so the cache
-// retains no such body and a program builds it as an instance with no
-// arguments (stdUnretainedMonoBody), where the Iter is the builder's own
-// sequence and the interface is the program's def of it.
-const stdProgSigWhy = "stdlib function whose signature has a kind only in a program"
+// stdOutsideSubsetWhy is the why of a monomorphic std function a parameter
+// or the result of which has no kind the gens share (`ToJson.Options`, a
+// namespaced type): the shared lowering builds none, and only an abstract
+// lowering (StdAbstractBodies) builds one, as an instance with no
+// arguments, in a gen of its module.
+const stdOutsideSubsetWhy = "stdlib function outside the scalar subset"
 
-// stdProgSigType reports a parameter or result type of a Nomi-bodied std
-// function that has a kind only inside a program (stdProgSigWhy).
-func stdProgSigType(t ast.TypeExpr, anchors stdAnchors) bool {
-	return isIterType(t) || stdIfaceValueType(t, anchors)
-}
-
-// isIterType reports a type written `Iter<T>`.
-func isIterType(t ast.TypeExpr) bool {
-	g, ok := t.(*ast.GenericType)
-	return ok && g.Name == "Iter"
-}
-
-// stdIfaceValueType reports a type written as the bare name of a std
-// interface a program holds as a value through its own def
-// (stdProgIfaceOf): not generic, not one with an rt table, std's `Struct`
-// or `Iter`, nor one of a std module lowered with the program, whose
-// interfaces are the program's own.
-func stdIfaceValueType(t ast.TypeExpr, anchors stdAnchors) bool {
-	st, ok := t.(*ast.SimpleType)
-	if !ok || anchors.fa == nil {
-		return false
-	}
-	sym := resolvedTypeSymbol(anchors.fa, st.Name)
-	if sym == nil {
-		return false
-	}
-	decl, isDecl := sym.Node.(*ast.InterfaceDef)
-	it, isIface := sym.Type.(*analysis.InterfaceType)
-	if !isDecl || !isIface || !strings.HasPrefix(it.Origin, "std/") || isProgramStd(strings.TrimPrefix(it.Origin, "std/")) {
-		return false
-	}
-	if decl.Name == structIfaceName || decl.Name == "Iter" || len(decl.TypeParams) > 0 || len(decl.WhereClauses) > 0 {
-		return false
-	}
-	for _, s := range stdIfaceSpecs {
-		if s.nomi == decl.Name && s.module == it.Origin {
-			return false
-		}
-	}
-	return true
+// stdSigPerInstance reports whether an instance of f at the type
+// parameters tps reads its signature in the instance's own gen, rather
+// than keeping the one the index resolved: a generic function's, and a
+// monomorphic one's the index resolved no kind for
+// (stdOutsideSubsetWhy).
+func stdSigPerInstance(f *stdFunc, tps []string) bool {
+	return len(tps) != 0 || f.why == stdOutsideSubsetWhy
 }
 
 // callsGenericSibling reports whether f's body names, as a bare or
@@ -502,36 +573,46 @@ func (s *stdInstances) callsGenericSibling(f *stdFunc, visiting map[*stdFunc]boo
 			return
 		}
 		if c, isCall := n.(*ast.Call); isCall {
-			switch callee := c.Func.(type) {
+			// The function the checker resolved the call to.
+			var id analysis.StdFunc
+			if rc := v.fa.Calls[c]; rc != nil {
+				id = rc.Callee.Std
+			}
+			callee := s.std.byID[id]
+			switch fn := c.Func.(type) {
 			case *ast.Ident:
-				if stdModuleGenericTemplate(v, f.recv, callee.Name) != nil ||
-					stdModuleGenericTemplate(v, "", callee.Name) != nil ||
-					s.unretainedMono(stdModuleMonoFunc(v, f.recv, callee.Name), visiting) ||
-					s.unretainedMono(stdModuleMonoFunc(v, "", callee.Name), visiting) {
-					found = true
-					return
-				}
-				if module, name, isStd := stdBareFileFunc(v.fa, callee); isStd &&
-					s.otherModuleCallee(f.module, s.std.byFile[module+"."+name], visiting) {
+				switch {
+				case id.IsZero():
+				case stdShortModule(id.Module) == f.module:
+					if s.stdTemplateOf(id) != nil || s.unretainedMono(stdModuleMonoFunc(v, id.Owner, id.Name), visiting) {
+						found = true
+						return
+					}
+				case id.Owner == "" && s.otherModuleCallee(f.module, callee, visiting):
 					found = true
 					return
 				}
 			case *ast.FieldAccess:
-				if ti, isType := callee.Object.(*ast.TypeIdent); isType && callee.Field != nil &&
-					(stdModuleGenericTemplate(v, ti.Name, callee.Field.Name) != nil ||
-						s.unretainedMono(stdModuleMonoFunc(v, ti.Name, callee.Field.Name), visiting) ||
-						s.otherModuleTemplate(f.module, ti.Name, callee.Field.Name, visiting) ||
-						s.otherModuleOverload(f.module, s.std.byType[ti.Name+"."+callee.Field.Name], visiting) ||
-						s.namesStdIfaceDefault(v.fa, callee)) {
-					found = true
-					return
-				}
-				if id, isIdent := callee.Object.(*ast.Ident); isIdent && callee.Field != nil {
-					if module, isStd := stdFileQualifier(v.fa, id); isStd &&
-						s.otherModuleCallee(f.module, s.std.byFile[module+"."+callee.Field.Name], visiting) {
+				if _, isType := fn.Object.(*ast.TypeIdent); isType && fn.Field != nil {
+					switch {
+					case s.namesStdIfaceDefault(v.fa, fn):
+						found = true
+						return
+					case id.IsZero():
+					case stdShortModule(id.Module) == f.module:
+						if s.stdTemplateOf(id) != nil || s.unretainedMono(stdModuleMonoFunc(v, id.Owner, id.Name), visiting) {
+							found = true
+							return
+						}
+					case s.otherModuleCallee(f.module, callee, visiting) ||
+						(callee != nil && (stdGenericTemplateUsable(callee) || s.unretainedMono(callee, visiting))):
 						found = true
 						return
 					}
+				}
+				if _, isIdent := fn.Object.(*ast.Ident); isIdent && fn.Field != nil && s.otherModuleCallee(f.module, callee, visiting) {
+					found = true
+					return
 				}
 			}
 		}
@@ -547,12 +628,12 @@ func (s *stdInstances) callsGenericSibling(f *stdFunc, visiting map[*stdFunc]boo
 // module module calls, is declared in another std module and is one a
 // program builds the body for: a monomorphic function a program builds for
 // itself (unretainedMono), or any function a program can call that is
-// declared in a module lowered after module. The shared lowering lowers
-// modules in dependency order, and a module's bodies resolve only against
-// the modules before it (buildStdlibIndexBy), so a body that calls into a
-// later module of its import cycle (std/regex's Debug calling
-// `String.to_typed_literal`, where std/strings imports std/regex) is not
-// retained there. A program builds it, against every module.
+// declared in a module outside module's scope (earlierMods). The shared
+// lowering lowers modules in dependency order, an import cycle as one
+// unit, and a module's bodies resolve only against its scope
+// (buildStdlibIndexBy), so a body that calls into a later module it does
+// not import, such as a prelude type's, is not retained there. A program
+// builds it, against every module.
 func (s *stdInstances) otherModuleCallee(module string, callee *stdFunc, visiting map[*stdFunc]bool) bool {
 	if callee == nil || callee.module == module {
 		return false
@@ -568,17 +649,6 @@ func (s *stdInstances) otherModuleCallee(module string, callee *stdFunc, visitin
 		c = callee.canon
 	}
 	return callee.rtCall != "" || c.irBody != nil
-}
-
-// otherModuleOverload is otherModuleCallee for a type-qualified spelling,
-// which may name an overload set: whether any member is such a callee.
-func (s *stdInstances) otherModuleOverload(module string, fs []*stdFunc, visiting map[*stdFunc]bool) bool {
-	for _, f := range fs {
-		if s.otherModuleCallee(module, f, visiting) {
-			return true
-		}
-	}
-	return false
 }
 
 // stdModuleMonoFunc is the one monomorphic Nomi-bodied function the module
@@ -603,16 +673,6 @@ func stdModuleMonoFunc(v *stdModuleView, recv, name string) *stdFunc {
 	return found
 }
 
-// otherModuleTemplate reports whether `owner.method` names one generic
-// template another std module declares (`String.contains` named in
-// std/regex), or one monomorphic function of it that a program builds for
-// itself (unretainedMono), as a program builds a sibling's.
-func (s *stdInstances) otherModuleTemplate(module, owner, method string, visiting map[*stdFunc]bool) bool {
-	fs := s.std.byType[owner+"."+method]
-	return len(fs) == 1 && fs[0].module != module &&
-		(stdGenericTemplateUsable(fs[0]) || s.unretainedMono(fs[0], visiting))
-}
-
 // stdGenericTemplate is the generic stdlib declaration `owner.method` names,
 // or nil. A user unit reads the whole index; a std unit reads its own
 // module's candidates, since a generic declaration never settles into its
@@ -634,29 +694,6 @@ func (g *gen) stdGenericTemplate(owner, method string) *stdFunc {
 		return nil
 	}
 	return fs[0]
-}
-
-// stdModuleTypeTemplate is stdGenericTemplate for a call that names the
-// stdlib module (`random.Generator.bool()`): the one `owner.method` that
-// module declares, when its body is instantiated per program.
-func (g *gen) stdModuleTypeTemplate(module, owner, method string) *stdFunc {
-	if g.stdInsts == nil || g.std == nil {
-		return nil
-	}
-	var found *stdFunc
-	for _, f := range g.std.byType[owner+"."+method] {
-		if f.module != module {
-			continue
-		}
-		if found != nil {
-			return nil
-		}
-		found = f
-	}
-	if found == nil || !(stdGenericTemplateUsable(found) || g.stdInsts.stdUnretainedMonoBody(found)) {
-		return nil
-	}
-	return found
 }
 
 // stdImplBlockOf is the impl block one stdlib declaration is a member of.
@@ -698,7 +735,7 @@ func (s *stdInstances) stdTemplateParams(f *stdFunc) ([]string, *ast.ImplBlock) 
 	if ib == nil {
 		return names, nil
 	}
-	declared := stdAnchorsOf(v.fa).declared
+	declared := stdDeclared(v.fa)
 	for _, n := range analysis.ReceiverTypeParamNames(ib.Receiver, declared) {
 		add(n)
 	}
@@ -736,12 +773,66 @@ func (g *gen) stdRecvTypeArgs(tps []string, ib *ast.ImplBlock, self kind, unitOK
 	return out, true
 }
 
+// stdRecvInstance is the instance of f, a function of a std generic impl
+// block of the interface iface ("" for any block), at the receiver kind k,
+// for a function the builder names by its receiver rather than at a call
+// (a box's Display, a renderer's nested Debug, a sort's comparator): the
+// block's parameters read off k (stdRecvTypeArgs, Unit admitted when
+// unitOK) and their checker types off kt, the checker's type k was read
+// from (stdRecvTypes), none where kt is nil. Nil when f is no such
+// function or does not instantiate at k.
+func (g *gen) stdRecvInstance(f *stdFunc, iface string, k kind, kt analysis.Type, unitOK bool) *stdInst {
+	s := g.stdInsts
+	if s == nil || f == nil {
+		return nil
+	}
+	tps, ib := s.stdTemplateParams(f)
+	if len(tps) == 0 || ib == nil || iface != "" && (ib.Interface == nil || typeText(ib.Interface) != iface) {
+		return nil
+	}
+	args, ok := g.stdRecvTypeArgs(tps, ib, k, unitOK)
+	if !ok {
+		return nil
+	}
+	var types []analysis.Type
+	if byName := s.stdRecvTypes(f, ib, kt); byName != nil {
+		types = make([]analysis.Type, len(tps))
+		for i, n := range tps {
+			types[i] = byName[n]
+		}
+	}
+	inst, _ := s.instantiateTyped(f, tps, args, types, g)
+	return inst
+}
+
+// stdRecvTypes is the checker's type each type parameter of f's impl block
+// ib stands for where recv, the receiver's checker type, selects ib: ib's
+// receiver as the checker resolved it matched against recv
+// (analysis.ImplBlockArgsAt), by name. nil when recv is nil or does not
+// match.
+func (s *stdInstances) stdRecvTypes(f *stdFunc, ib *ast.ImplBlock, recv analysis.Type) map[string]analysis.Type {
+	if recv == nil || ib == nil {
+		return nil
+	}
+	v := s.std.views[f.module]
+	if v == nil {
+		return nil
+	}
+	out, ok := analysis.ImplBlockArgsAt(v.fa, ib, recv)
+	if !ok {
+		return nil
+	}
+	return out
+}
+
 // --- call sites --------------------------------------------------------------
 
 // stdInstCallAt instantiates template f for the call t at the type
 // arguments the checker instantiated t at (stdInstTypeArgs), and lowers the
-// call. handled is false when f is nil.
-func (bl *irScalarBuilder) stdInstCallAt(t *ast.Call, f *stdFunc, self kind) (ir.Temp, kind, bool, bool, bool) {
+// call. self is the receiver kind that selects an impl block's member, and
+// selfType the checker's type it was read from, nil when the caller has
+// none. handled is false when f is nil.
+func (bl *irScalarBuilder) stdInstCallAt(t *ast.Call, f *stdFunc, self kind, selfType analysis.Type) (ir.Temp, kind, bool, bool, bool) {
 	if f == nil || bl.g.stdInsts == nil {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
@@ -754,12 +845,13 @@ func (bl *irScalarBuilder) stdInstCallAt(t *ast.Call, f *stdFunc, self kind) (ir
 	s := bl.g.stdInsts
 	tps, ib := s.stdTemplateParams(f)
 	var args []kind
+	var types []analysis.Type
 	if stdGenericTemplateUsable(f) {
 		if len(tps) == 0 {
-			return no("a generic stdlib call with no type parameters to solve: " + f.key)
+			panic("irbuild: stdInstCallAt: every usable std generic template declares type parameters")
 		}
 		var ok bool
-		args, ok = bl.stdInstTypeArgs(t, f, tps, ib, self)
+		args, types, ok = bl.stdInstTypeArgs(t, f, tps, ib, self, selfType)
 		if !ok {
 			return no("a generic stdlib call whose type arguments are unrecorded or outside the domain: " + f.key)
 		}
@@ -769,10 +861,11 @@ func (bl *irScalarBuilder) stdInstCallAt(t *ast.Call, f *stdFunc, self kind) (ir
 		// like an instance with no arguments.
 		tps = nil
 	}
-	inst, why := s.instantiate(f, tps, args, bl.g)
+	inst, why := s.instantiateTyped(f, tps, args, types, bl.g)
 	if inst == nil {
 		return no(why)
 	}
+	bl.g.verifyCallee(t, f.node)
 	v, k, mobile, ok := bl.stdInstCall(t, inst)
 	return v, k, mobile, ok, true
 }
@@ -781,12 +874,15 @@ func (bl *irScalarBuilder) stdInstCallAt(t *ast.Call, f *stdFunc, self kind) (ir
 // the call t: the checker's (calleeTypeArgs). For a member of an impl
 // block the receiver kind self selected, the call's record is the interface
 // method's, so the block's receiver parameters are read off self
-// (stdRecvTypeArgs). A type argument inference left open is the type the
-// checker closed it as, which may be Unit (`Result.map(Result.Ok(3), f)`'s
-// E).
-func (bl *irScalarBuilder) stdInstTypeArgs(t *ast.Call, f *stdFunc, tps []string, ib *ast.ImplBlock, self kind) ([]kind, bool) {
+// (stdRecvTypeArgs), and their checker types off selfType, the receiver's
+// checker type (stdRecvTypes). A type argument inference left open is the
+// type the checker closed it as, which may be Unit
+// (`Result.map(Result.Ok(3), f)`'s E). Each argument the call's record
+// gives is the checker's type too (calleeTypeArgs).
+func (bl *irScalarBuilder) stdInstTypeArgs(t *ast.Call, f *stdFunc, tps []string, ib *ast.ImplBlock, self kind, selfType analysis.Type) ([]kind, []analysis.Type, bool) {
 	g := bl.g
 	recv := map[string]kind{}
+	var recvTypes map[string]analysis.Type
 	// kindInvalid: sentinel — no receiver kind selects this member.
 	if self != kindInvalid && ib != nil {
 		// The parameters the block's receiver names, which a derived
@@ -805,10 +901,25 @@ func (bl *irScalarBuilder) stdInstTypeArgs(t *ast.Call, f *stdFunc, tps []string
 		}
 		ks, ok := g.stdRecvTypeArgs(named, ib, self, true)
 		if !ok {
-			return nil, false
+			return nil, nil, false
 		}
 		for i, n := range named {
 			recv[n] = ks[i]
+		}
+		recvTypes = g.stdInsts.stdRecvTypes(f, ib, selfType)
+		if recvTypes == nil && ib.Interface == nil {
+			// An inherent block's member (`List.length(xs)`): the checker
+			// solved the block's parameters as the call's own.
+			if _, called, ok := g.calleeTypeArgs(t.Func, named); ok {
+				for i, n := range named {
+					if called[i] != nil {
+						if recvTypes == nil {
+							recvTypes = map[string]analysis.Type{}
+						}
+						recvTypes[n] = called[i]
+					}
+				}
+			}
 		}
 	}
 	var rest []string
@@ -817,72 +928,74 @@ func (bl *irScalarBuilder) stdInstTypeArgs(t *ast.Call, f *stdFunc, tps []string
 			rest = append(rest, n)
 		}
 	}
-	called, ok := g.calleeTypeArgs(t.Func, rest)
+	called, calledTypes, ok := g.calleeTypeArgs(t.Func, rest)
 	if !ok {
-		return nil, false
+		return nil, nil, false
 	}
 	out := make([]kind, len(tps))
+	var types []analysis.Type
 	for i, n := range tps {
 		if k, ok := recv[n]; ok {
 			out[i] = k
+			if rt := recvTypes[n]; rt != nil {
+				if types == nil {
+					types = make([]analysis.Type, len(tps))
+				}
+				types[i] = rt
+			}
 			continue
 		}
 		out[i], called = called[0], called[1:]
+		if calledTypes[0] != nil {
+			if types == nil {
+				types = make([]analysis.Type, len(tps))
+			}
+			types[i] = calledTypes[0]
+		}
+		calledTypes = calledTypes[1:]
 	}
-	return out, true
+	return out, types, true
 }
 
-// irClosedDefaults is args, the positional operands of a call to fd, with
-// each omitted trailing parameter's default after them, or args unchanged
-// when an omitted one has no default that is a literal.
-func irClosedDefaults(fd *ast.FuncDef, args []ast.Node) []ast.Node {
-	if fd == nil || len(args) >= len(fd.Params) {
-		return args
-	}
-	for _, a := range args {
-		if _, named := a.(*ast.NamedArg); named {
-			return args
-		}
-	}
-	out := append([]ast.Node(nil), args...)
-	for _, p := range fd.Params[len(args):] {
-		if p.Default == nil || !irClosedLiteral(p.Default) {
-			return args
-		}
-		out = append(out, p.Default)
-	}
-	return out
-}
-
-// irDefaultsNotAllLiteral reports a parameter of fd whose default is not a
-// literal (irClosedLiteral), which a call that leaves it out cannot fill in
-// the caller's file.
-func irDefaultsNotAllLiteral(fd *ast.FuncDef) bool {
+// irDefaulted reports whether a parameter of fd has a default.
+func irDefaulted(fd *ast.FuncDef) bool {
 	for _, p := range fd.Params {
-		if p.Default != nil && !irClosedLiteral(p.Default) {
+		if p.Default != nil {
 			return true
 		}
 	}
 	return false
 }
 
+// writesAPrefix reports whether call t, placed by plan, writes its callee's
+// leading parameters positionally and in order.
+func writesAPrefix(t *ast.Call, plan argPlan) bool {
+	for i, a := range t.Args {
+		if _, named := a.(*ast.NamedArg); named || plan.slots[i] != i {
+			return false
+		}
+	}
+	return true
+}
+
 // stdInstCall lowers the call t to a committed or pending instance, with its
 // arguments typed by the instance's parameters as a direct call's are.
 func (bl *irScalarBuilder) stdInstCall(t *ast.Call, inst *stdInst) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	params := make([]kind, len(inst.view.params))
-	for i, p := range inst.view.params {
-		// One instance serves the program, built at the first caller's
-		// defs; this file passes a std interface value at its own.
-		params[i] = bl.g.stdProgHere(p)
-	}
+	params := append([]kind(nil), inst.view.params...)
 	args := t.Args
-	if len(args) < len(params) && bl.stdInstPreCall != t {
-		// `Reader.chunks(r)`: each omitted trailing default a literal
-		// (irClosedLiteral), which lowers the same in any file.
-		args = irClosedDefaults(inst.fd, args)
+	var accessors []*stdInst
+	if bl.stdInstPreCall != t && bl.g.leavesDefaults(t, len(params)) {
+		// `Reader.chunks(r)`: each omitted trailing parameter is filled by
+		// the accessor of its default at this instance (fillStdInstDefaults).
+		if plan, _ := bl.g.callPlan(t, len(params)); writesAPrefix(t, plan) {
+			var ok bool
+			if accessors, ok = bl.g.stdDefaultAccessors(inst.f, inst.tps, inst.args, inst.types, plan.defaulted); !ok {
+				return no()
+			}
+		}
 	}
-	if len(args) != len(params) {
+	if len(args)+len(accessors) != len(params) {
 		return no()
 	}
 	temps := make([]ir.Temp, len(params))
@@ -893,7 +1006,7 @@ func (bl *irScalarBuilder) stdInstCall(t *ast.Call, inst *stdInst) (ir.Temp, kin
 			return no()
 		}
 		for i, a := range t.Args {
-			src, _, ok := bl.coerceEmpty(a, pre.temps[i], pre.kinds[i], params[i])
+			src, _, ok := bl.convertTo(a, pre.temps[i], pre.kinds[i], params[i])
 			if !ok {
 				return no()
 			}
@@ -912,7 +1025,7 @@ func (bl *irScalarBuilder) stdInstCall(t *ast.Call, inst *stdInst) (ir.Temp, kin
 		if !ok {
 			return no()
 		}
-		src, k, ok = bl.coerceEmpty(a, src, k, params[i])
+		src, k, ok = bl.convertTo(a, src, k, params[i])
 		if !ok {
 			return no()
 		}
@@ -934,103 +1047,73 @@ func (bl *irScalarBuilder) stdInstCall(t *ast.Call, inst *stdInst) (ir.Temp, kin
 		mobile := make([]bool, n)
 		bl.qualRecordArgs, bl.qualRecordSeen = irQualArgs{temps: temps[:n], kinds: kinds, mobile: mobile, ok: true}, true
 	}
+	if len(accessors) > 0 {
+		bl.fillStdInstDefaults(t, params, temps, accessors)
+	}
 	c := ir.NewCall(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), irCallSite(t), inst.sym, temps...)
 	bl.b.Append(c)
 	bl.side(c.Dst(), irScalarSide{k: inst.view.result, deferrable: true})
 	return c.Dst(), inst.view.result, false, true
 }
 
-// stdGenericQualCall lowers `Owner.method(args)` where Owner.method is a
-// generic stdlib declaration.
-func (bl *irScalarBuilder) stdGenericQualCall(t *ast.Call, owner, method string) (ir.Temp, kind, bool, bool, bool) {
-	if _, local := bl.g.types[owner]; local && bl.g.stdModule == "" {
+// stdGenericQualCall lowers `Owner.method(args)` whose record names a
+// stdlib function a program instantiates for itself (recordedStdTemplate),
+// instantiated at the call's types.
+func (bl *irScalarBuilder) stdGenericQualCall(t *ast.Call, method string) (ir.Temp, kind, bool, bool, bool) {
+	if bl.g.stdModule == "" && bl.g.ownOwner(t) {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	if irOwnOperationFamily(owner, method) {
+	if irOwnOperationFamily(bl.g.routeCallee(t).RouteOwner().Std, method) {
 		// The builder lowers these families' operations itself.
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	return bl.stdInstCallAt(t, bl.g.stdGenericTemplate(owner, method), kindInvalid)
+	return bl.stdInstCallAt(t, bl.recordedStdTemplate(t), kindInvalid, nil)
 }
 
-// stdGenericFileCall lowers `module.fn(args)` where fn is a generic top-level
-// function of a stdlib file (`io.capture(input, run)`), instantiated at the
-// call's types like a generic std member. handled is false when the
-// qualifier is not a stdlib file or the file declares no such template.
-func (bl *irScalarBuilder) stdGenericFileCall(t *ast.Call, ownerID *ast.Ident, method string) (ir.Temp, kind, bool, bool, bool) {
-	no := func() (ir.Temp, kind, bool, bool, bool) { return ir.NoTemp, kindInvalid, false, false, false }
-	if bl.g.stdInsts == nil {
-		return no()
-	}
-	if bl.g.files != nil {
-		if _, isSibling := bl.g.files.lookupQualifier(bl.g.fa, ownerID); isSibling {
-			return no()
-		}
-	}
-	module, isStd := stdFileQualifier(bl.g.fa, ownerID)
-	if !isStd {
-		module, isStd = bl.stdOwnFileQualifier(ownerID.Name)
-	}
-	if !isStd {
-		return no()
-	}
-	f := stdModuleInstFunc(bl.g.stdInsts.std.views[module], "", method)
-	if f == nil {
-		return no()
-	}
-	return bl.stdInstCallAt(t, f, kindInvalid)
-}
-
-// stdBareGenericFileFunc is the generic top-level stdlib function a bare name
-// was selectively imported as (`import std::io.capture`), or nil.
-func (bl *irScalarBuilder) stdBareGenericFileFunc(id *ast.Ident) *stdFunc {
-	g := bl.g
-	if g.stdInsts == nil {
+// recordedStdTemplate is the std function the call t's record names (at
+// the instance being built, calleeAt) when a program instantiates it for
+// itself (stdInstCallAt): a generic template (stdTemplateOf), or a
+// monomorphic function whose body the std lowering does not retain
+// (stdUnretainedMonoBody). Nil for any other record, and for a call the
+// record says is qualified with an interface that reaches an impl's
+// function (`Debug.inspect(xs)` over a List), which the routes after it
+// render or call through the container's impl (inspectCall,
+// ifaceContainerCall, displayCall). A call qualified with a type, or with
+// a type parameter the instance binds (`T.mean(xs)` at a Decimal), is the
+// impl's function the record names there.
+func (bl *irScalarBuilder) recordedStdTemplate(t *ast.Call) *stdFunc {
+	c := bl.g.calleeAt(t)
+	switch c.Kind {
+	case analysis.CalleeFunction, analysis.CalleeHost, analysis.CalleeImpl:
+	default:
 		return nil
 	}
-	module, name, ok := stdBareFileFunc(g.srcFA(), id)
-	if !ok {
+	if c.Std.Impl != "" && c.RouteOwner().Kind == analysis.QualInterface {
 		return nil
 	}
-	return stdModuleInstFunc(g.stdInsts.std.views[module], "", name)
-}
-
-// stdModuleInstFunc is the function `recv.name` of a std module that a
-// program instantiates for itself: a generic template, or a monomorphic
-// function whose signature names an Iter (`io.lines()`) or a std interface
-// held as a value (`String.split`), stdProgSigWhy.
-func stdModuleInstFunc(v *stdModuleView, recv, name string) *stdFunc {
-	if f := stdModuleGenericTemplate(v, recv, name); f != nil {
+	if f := bl.g.stdInsts.stdTemplateOf(c.Std); f != nil {
 		return f
 	}
-	if f := stdModuleMonoFunc(v, recv, name); f != nil && f.why == stdProgSigWhy {
+	if f := bl.g.stdFuncByID(c.Std); f != nil && bl.g.stdInsts != nil && bl.g.stdInsts.stdUnretainedMonoBody(f) {
 		return f
 	}
 	return nil
 }
 
-// stdBareFileFunc names the std file and the declared name of the top-level
-// stdlib function a bare name was selectively imported as, aliased or not:
-// `read_line` after `import std::io.read_line` is ("io", "read_line"), and
-// `next_line` after `import std::io.{read_line as next_line}` is too. A member
-// of a type (`import std::calendar.Date.parse`) is not a file's function.
-func stdBareFileFunc(fa *analysis.FileAnalysis, id *ast.Ident) (string, string, bool) {
-	if fa == nil {
-		return "", "", false
+// stdGenericFileCall lowers `module.fn(args)` where fn is a generic top-level
+// function of a stdlib file (`io.capture(input, run)`), instantiated at the
+// call's types like a generic std member: the function the call's record
+// names (analysis.Callee.Std). handled is false for any other callee.
+func (bl *irScalarBuilder) stdGenericFileCall(t *ast.Call) (ir.Temp, kind, bool, bool, bool) {
+	id := bl.g.calleeOf(t).Std
+	if id.Owner != "" {
+		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	sym := resolvedBareSymbolAt(fa, id)
-	if sym == nil || sym.OwningType != "" || sym.Name == "" {
-		return "", "", false
+	f := bl.g.stdInsts.stdTemplateOf(id)
+	if f == nil {
+		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	for module, scope := range fa.Program().StdlibModuleScopes {
-		if isProgramStd(module) {
-			continue
-		}
-		if scope != nil && resolveSymbol(scope.Lookup(sym.Name)) == sym {
-			return module, sym.Name, true
-		}
-	}
-	return "", "", false
+	return bl.stdInstCallAt(t, f, kindInvalid, nil)
 }
 
 // stdGenericSiblingCall lowers a bare call inside a stdlib body to a generic
@@ -1042,59 +1125,25 @@ func stdBareFileFunc(fa *analysis.FileAnalysis, id *ast.Ident) (string, string, 
 // itself (irIterOwnArity): `chunk_by(...)` is `Iter.chunk_by(...)`. Its std
 // body (`chunk_by_each`, `flat_map_each`) reaches a module host fn that only
 // iterCall lowers, so instantiating the body would decline.
-func (bl *irScalarBuilder) stdGenericSiblingCall(t *ast.Call, name string) (ir.Temp, kind, bool, bool, bool) {
+func (bl *irScalarBuilder) stdGenericSiblingCall(t *ast.Call, id analysis.StdFunc) (ir.Temp, kind, bool, bool, bool) {
 	g := bl.g
-	if g.stdModule == "" || g.stdInsts == nil {
+	if g.stdModule == "" || g.stdInsts == nil || id.IsZero() {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	if g.stdModule == "io" && name == "run_captured" {
-		v, k, mobile, ok := bl.runCaptured(t, "io.run_captured", kindString, kindString, kindString)
+	if v, k, mobile, ok, handled := bl.stdRouteCall(t, id); handled {
 		return v, k, mobile, ok, true
 	}
-	if g.stdModule == "fs/host" && name == "run_on" {
-		v, k, mobile, ok := bl.runOnFiles(t, "fs/host.run_on")
-		return v, k, mobile, ok, true
-	}
-	if g.stdModule == "process/host" && name == "run_on" {
-		v, k, mobile, ok := bl.runOnFiles(t, "process/host.run_on")
-		return v, k, mobile, ok, true
-	}
-	if g.stdModule == "http/host" && name == "run_on" {
-		v, k, mobile, ok := bl.runOnFiles(t, "http/host.run_on")
-		return v, k, mobile, ok, true
-	}
-	if g.stdModule == "http/host" && name == "request_on" {
-		v, k, mobile, ok := bl.requestOn(t, "http/host.request_on")
-		return v, k, mobile, ok, true
-	}
-	if g.stdModule == "http/host" && name == "answer_on" {
-		v, k, mobile, ok := bl.answerOn(t, "http/host.answer_on")
-		return v, k, mobile, ok, true
-	}
-	if g.stdModule == "http/host" && name == "recorded_on" {
-		v, k, mobile, ok := bl.recordedOn(t, "http/host.recorded_on")
-		return v, k, mobile, ok, true
-	}
-	if g.stdModule == "io" && name == "run_replayed" {
-		v, k, mobile, ok := bl.runCaptured(t, "io.run_replayed", kindString, kindString, kindString, kindInt)
-		return v, k, mobile, ok, true
-	}
-	v := g.stdInsts.std.views[g.stdModule]
-	var f *stdFunc
-	if g.implSelf != "" {
-		f = stdModuleInstFunc(v, g.implSelf, name)
-	}
-	if f == nil {
-		f = stdModuleInstFunc(v, "", name)
-	}
+	v := g.stdInsts.std.views[stdShortModule(id.Module)]
+	f := g.stdInsts.stdTemplateOf(id)
+	name := id.Name
 	_, iterOwn := irIterOwnArity(name)
-	iterOwn = iterOwn && g.implSelf == "Iter" && f != nil && f.recv == "Iter"
-	if callee, bare := t.Func.(*ast.Ident); bare && g.implSelf != "" && (iterOwn || f == nil && stdModuleInherentHost(v, g.implSelf, name)) {
+	iterOwn = iterOwn && id.Owner == "Iter" && f != nil
+	if callee, bare := t.Func.(*ast.Ident); bare && id.Owner != "" && (iterOwn || f == nil && stdModuleInherentHost(v, id.Owner, name)) {
 		// The field keeps the bare name's position, where the checker
 		// recorded the call's signature.
 		call := *t
 		call.Func = &ast.FieldAccess{
-			Object: &ast.TypeIdent{Name: g.implSelf, Line: callee.Line, Col: callee.Col},
+			Object: &ast.TypeIdent{Name: id.Owner, Line: callee.Line, Col: callee.Col},
 			Field:  &ast.Ident{Name: name, Line: callee.Line, Col: callee.Col},
 			Line:   callee.Line,
 			Col:    callee.Col,
@@ -1102,7 +1151,7 @@ func (bl *irScalarBuilder) stdGenericSiblingCall(t *ast.Call, name string) (ir.T
 		v, k, mobile, ok := bl.lower(&call)
 		return v, k, mobile, ok, true
 	}
-	return bl.stdInstCallAt(t, f, kindInvalid)
+	return bl.stdInstCallAt(t, f, kindInvalid, nil)
 }
 
 // stdModuleInherentHost reports whether the module declares exactly one
@@ -1114,7 +1163,7 @@ func stdModuleInherentHost(v *stdModuleView, recv, name string) bool {
 	}
 	n := 0
 	for _, c := range v.cands {
-		if c.f != nil && c.fd == nil && c.f.recv == recv && c.f.iface == "" && c.f.name == name {
+		if c.f != nil && c.fd == nil && c.f.recv == recv && c.f.iface.IsZero() && c.f.name == name {
 			n++
 		}
 	}
@@ -1122,21 +1171,23 @@ func stdModuleInherentHost(v *stdModuleView, recv, name string) bool {
 }
 
 // stdKindQualCall lowers `method` on the concrete kind a type parameter or a
-// turbofish names: a scalar or local declared type's impl as the
-// type-qualified call it spells, and a generic std container's impl
-// (`List<Int>`, `Maybe<String>`, `Map<String, Int>`) as an instance selected
-// by the receiver. handled is false when k names neither.
-func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, method string) (ir.Temp, kind, bool, bool, bool) {
+// turbofish names: a declared type's impl as the function the call's record
+// names at the instance (kindImplCall), and a generic std container's impl
+// (`List<Int>`, `Option<String>`, `Map<String, Int>`) as an instance
+// selected by the receiver. kt is the checker's type k was read from, nil
+// when the caller has none. handled is false when k names none of these,
+// and at a scalar, whose call the caller lowers as written.
+func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, kt analysis.Type, method string) (ir.Temp, kind, bool, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool, bool) { return ir.NoTemp, kindInvalid, false, false, false }
 	fa, qualified := t.Func.(*ast.FieldAccess)
 	if !qualified || fa.Field == nil {
 		return no()
 	}
-	if v, rk, mobile, ok, handled := bl.parseFieldsCall(t, k, method); handled {
+	if v, rk, mobile, ok, handled := bl.parseFieldsCall(t, k, kt, method); handled {
 		// `P.parse_fields(texts)` at an anonymous struct (irparsefields.go).
 		return v, rk, mobile, ok, true
 	}
-	if v, rk, mobile, ok, handled := bl.recordJsonKindCall(t, k, method); handled {
+	if v, rk, mobile, ok, handled := bl.recordJsonKindCall(t, k, kt, method); handled {
 		// `T.from_json(json)` at an anonymous struct (irrecordjson.go).
 		return v, rk, mobile, ok, true
 	}
@@ -1144,40 +1195,45 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, method string) (
 		// `T.from_sql(v)` at a `Date`: a program's impl for a std type,
 		// which no operand may name. A call std's own impl answers has
 		// no candidate here and is spelled by the owner below.
-		if v, rk, mobile, ok, handled := bl.stdRecvKindCall(t, k, method); handled {
+		if v, rk, mobile, ok, handled := bl.stdRecvKindCall(t, k, kt, method); handled {
 			return v, rk, mobile, ok, true
 		}
 	}
-	if owner := irKindOwnerName(bl.g, k); owner != "" {
-		call := *t
-		call.TypeArgs = nil
-		call.Func = &ast.FieldAccess{Object: &ast.TypeIdent{Name: owner, Line: fa.Line, Col: fa.Col},
-			Field: fa.Field, Line: fa.Line, Col: fa.Col}
-		if k.def != nil && k.def.genericOf != nil {
-			// The template's name does not say which instance an owner
-			// function's call is (`Field.from_json(json)` has no Field
-			// operand), so the instance travels beside the call.
-			prevCall, prevKind := bl.instCall, bl.instKind
-			bl.instCall, bl.instKind = &call, k
-			defer func() { bl.instCall, bl.instKind = prevCall, prevKind }()
-		}
-		v, rk, mobile, ok := bl.lower(&call)
-		return v, rk, mobile, ok, true
+	if irScalarLeafKind(k) {
+		// A scalar has no route of its own here: its call is the call as
+		// written, which the caller's routes plan from the record at the
+		// instance's types (calleeAt), as a call written at the scalar is
+		// planned (typeQualCall, recordedQualRoute).
+		return no()
 	}
 	if irKindDeclared(k) {
-		v, rk, mobile, ok := bl.kindImplCall(t, k, method)
+		if k.def.genericOf != nil {
+			// No operand need be of the instance (`Field.from_json(json)`
+			// has no Field operand), so the instance travels beside the
+			// call.
+			prevCall, prevKind, prevType := bl.instCall, bl.instKind, bl.instType
+			bl.instCall, bl.instKind, bl.instType = t, k, kt
+			defer func() { bl.instCall, bl.instKind, bl.instType = prevCall, prevKind, prevType }()
+		}
+		lower := func() (ir.Temp, kind, bool, bool) { return bl.kindImplCall(t, k, kt, method, true) }
+		if bl.recording > 0 {
+			v, rk, mobile, ok := bl.recordedQualCall(t, lower)
+			return v, rk, mobile, ok, true
+		}
+		v, rk, mobile, ok := lower()
 		return v, rk, mobile, ok, true
 	}
 	base := irContainerBaseName(k)
 	if base == "" {
-		if len(t.Args) == 0 {
-			if iface := bl.boundCallIface(fa); iface != "" {
-				// `T.empty_sum()` in `Iter.sum<Decimal>`: an interface
-				// function with no receiver, at a std type no std module's
-				// scope names. No operand selects the impl, so the
-				// interface-qualified spelling below has nothing to
-				// dispatch on; T is k, and k's owner selects it.
-				if v, rk, mobile, ok, handled := bl.stdReceiverlessImplCall(t, iface, method, k); handled {
+		if len(t.Args) == 0 || !bl.boundCallTakesSelf(fa) {
+			if bl.boundCallIface(fa) != "" {
+				// `T.empty_sum()` in `Iter.sum<Decimal>`, `T.mean(source)`
+				// in `Iter.mean<Decimal, Decimal>`: an interface function
+				// with no parameter of type self, at a std type no std
+				// module's scope names. No operand selects the impl, so
+				// the interface-qualified spelling below has nothing to
+				// dispatch on; the record at the instance names k's impl.
+				if v, rk, mobile, ok, handled := bl.stdReceiverlessImplCall(t, k); handled {
 					return v, rk, mobile, ok, true
 				}
 			}
@@ -1188,7 +1244,7 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, method string) (
 				// type no std module's scope names, so the call is the
 				// bound interface's at that receiver, which stdIfacePlan
 				// selects by the receiver's kind.
-				v, rk, mobile, ok := bl.lower(ifaceQualified(t, fa, iface))
+				v, rk, mobile, ok := bl.ifaceQualifiedCall(t, fa, iface)
 				return v, rk, mobile, ok, true
 			}
 		}
@@ -1197,13 +1253,13 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, method string) (
 			// to spell the call by, so it is the bound interface's
 			// (`Display.to_string(x)`), which renders or dispatches by the
 			// argument's kind.
-			v, rk, mobile, ok := bl.lower(ifaceQualified(t, fa, iface))
+			v, rk, mobile, ok := bl.ifaceQualifiedCall(t, fa, iface)
 			return v, rk, mobile, ok, true
 		}
 		return no()
 	}
-	if v, rk, mobile, ok, handled := bl.stdRecvKindCall(t, k, method); handled {
-		// `T.zero(n)` at a `List<Int>`, `Zero.zero<Maybe<Int>>(1)`: the
+	if v, rk, mobile, ok, handled := bl.stdRecvKindCall(t, k, kt, method); handled {
+		// `T.zero(n)` at a `List<Int>`, `Zero.zero<Option<Int>>(1)`: the
 		// program's impl over the container. See stdrecvimpl.go.
 		return v, rk, mobile, ok, true
 	}
@@ -1215,6 +1271,8 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, method string) (
 		call.TypeArgs = nil
 		call.Func = &ast.FieldAccess{Object: &ast.TypeIdent{Name: base, Line: fa.Line, Col: fa.Col},
 			Field: fa.Field, Line: fa.Line, Col: fa.Col}
+		// The copy is the same call, qualified with the container.
+		defer bl.g.carryCall(&call, bl.g.respelledCallOf(t, bl.g.kindQualifier(k)))()
 		v, rk, mobile, ok := bl.lower(&call)
 		return v, rk, mobile, ok, true
 	}
@@ -1222,32 +1280,24 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, method string) (
 	if f == nil {
 		// No impl of the container writes method: a std interface's
 		// default (`T.from_missing()` at a `List<Int>`).
-		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultAtKind(t, bl.irQualLowerArgs(t), k, method); handled {
+		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultCall(t, bl.irQualLowerArgs(t)); handled {
 			return v, rk, mobile, ok, true
 		}
 		return no()
 	}
-	return bl.stdInstCallAt(t, f, k)
+	return bl.stdInstCallAt(t, f, k, kt)
 }
 
-// stdReceiverlessImplCall lowers `T.method()`, an interface function of iface
-// that takes no value of T, at the std kind k the instance binds T to: the one
-// function std's `impl iface for <k's owner>` declares under method. handled
-// is false when std declares no such function for k.
-func (bl *irScalarBuilder) stdReceiverlessImplCall(t *ast.Call, iface, method string, k kind) (ir.Temp, kind, bool, bool, bool) {
-	if bl.g.std == nil || k.tag != tagNamed || k.def == nil {
+// stdReceiverlessImplCall lowers `T.method(...)`, an interface function
+// with no parameter of type self, at the std kind k the instance binds T
+// to: the function of std's impl for k the call's record names at the
+// instance (calleeAt). handled is false when the record names no std
+// function.
+func (bl *irScalarBuilder) stdReceiverlessImplCall(t *ast.Call, k kind) (ir.Temp, kind, bool, bool, bool) {
+	if k.tag != tagNamed || k.def == nil {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	var f *stdFunc
-	for _, c := range bl.g.std.byType[k.def.nomi+"."+method] {
-		if c.iface != iface {
-			continue
-		}
-		if f != nil {
-			return ir.NoTemp, kindInvalid, false, false, false
-		}
-		f = c
-	}
+	f := bl.recordedStdFunc(t)
 	if f == nil {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
@@ -1273,43 +1323,20 @@ func (bl *irScalarBuilder) stdBoundIfaceAt(tp string, k kind, method string) str
 		if b.name != tp {
 			continue
 		}
-		for _, iface := range b.bounds {
-			if len(bl.g.std.byIface[iface+"."+method][k]) == 0 {
+		for i, te := range b.exprs {
+			// The bound's interface by the checker's record of the type
+			// expression, not by what its name spells.
+			it, _ := stdTypeExprType(bl.g.srcFA(), te).(*analysis.InterfaceType)
+			if it == nil || len(bl.g.std.stdIfaceImpls(analysis.StdType{Module: it.Origin, Name: it.Name}.Func(method), k)) == 0 {
 				continue
 			}
 			if found != "" {
 				return ""
 			}
-			found = iface
+			found = b.bounds[i]
 		}
 	}
 	return found
-}
-
-// irKindOwnerName is the owner a type-qualified call spells for k in this
-// unit: a scalar's name, or a declared type this unit names by the same
-// declaration. Anything else answers "".
-func irKindOwnerName(g *gen, k kind) string {
-	switch k {
-	case kindInt, kindFloat, kindString, kindBool:
-		return k.nomi()
-	}
-	if k.tag == tagNamed && k.def != nil && k.def.genericOf != nil {
-		// An instance of this unit's own generic template is spelled by the
-		// template's name; qualImplPlan selects the instance by its receiver.
-		if g.genericTemplates[k.def.nomi] == k.def.genericOf {
-			return k.def.nomi
-		}
-		return ""
-	}
-	if k.tag != tagNamed || k.def == nil || k.def.preludeOf != nil || k.def.genStructOf != nil ||
-		k.def.genHostOf != nil {
-		return ""
-	}
-	if d, found := g.namedType(k.def.nomi); found && d == k.def {
-		return k.def.nomi
-	}
-	return ""
 }
 
 // irKindDeclared reports a kind a program file declares: a struct, enum or
@@ -1320,44 +1347,66 @@ func irKindDeclared(k kind) bool {
 		k.def.genStructOf == nil && k.def.genHostOf == nil
 }
 
-// kindImplCall lowers `T.method(args)` where T is bound to a declared type
-// whose name this unit does not bind: a std instance's body calling back into
-// the program (`T.from_json(item)` in `List.from_json<Note>`), or a user
-// generic instantiated at another file's type. The impl is found by the
-// kind's declaration, as a receiver operand would find it, so no operand
-// need be of the type.
-func (bl *irScalarBuilder) kindImplCall(t *ast.Call, k kind, method string) (ir.Temp, kind, bool, bool) {
+// kindImplCall lowers `T.method(args)` where T is bound to k, a declared
+// type: the function the call's record names at the instance (calleeAt,
+// read by recordedCallPlan) when byRecord is set, else the impl found by
+// k's declaration, as a receiver operand would find it, so no operand need
+// be of the type: in a std instance's body calling back into the program
+// (`T.from_json(item)` in `List.from_json<Note>`) the calling program's
+// impl, and in a program the impl beside k's declaration or the bound
+// interface's. A call the builder makes with an interface's record alone
+// (a record field's `F.from_json`) passes byRecord false. kt is the
+// checker's type k was read from, or nil.
+func (bl *irScalarBuilder) kindImplCall(t *ast.Call, k kind, kt analysis.Type, method string, byRecord bool) (ir.Temp, kind, bool, bool) {
 	if bl.qualBare == nil {
 		bl.qualBare = bl.checkedBareOperands(t)
 	}
 	args := bl.irQualLowerArgs(t)
 	var plan *irQualPlan
-	if s := bl.g.stdInsts; bl.g.stdModule != "" && s != nil && s.caller != nil {
-		if iface, ok := callerKindIface(s.caller, k, method); ok {
-			plan = bl.callerImplPlan(t, args, iface, method, k)
-		}
-	} else {
-		plan = bl.qualSiblingImplPlanFor(t, args, k.def, method)
-		if plan == nil {
-			// The impl is not beside the type: `impl Display for
-			// lib.Dog` in the file that calls `T.to_string`. The bound
-			// interface's call finds it, as `Display.to_string(d)` does.
-			if fa, qualified := t.Func.(*ast.FieldAccess); qualified {
-				if iface := bl.boundCallIface(fa); iface != "" {
-					plan = bl.qualImplPlan(t, args, iface, method)
-				}
-			}
-		}
+	if byRecord {
+		plan = bl.recordedCallPlan(t, args, k.def.nomi+"."+method)
+	}
+	if plan == nil {
+		plan = bl.kindImplPlan(t, args, k, method)
 	}
 	if plan == nil {
 		// No impl of k writes method: a std interface's default
 		// (`T.from_missing()` at a derived struct).
-		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultAtKind(t, args, k, method); handled {
+		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultCall(t, args); handled {
 			return v, rk, mobile, ok
 		}
 		return ir.NoTemp, kindInvalid, false, false
 	}
 	return bl.qualEmit(t, args, plan)
+}
+
+// kindImplPlan is the plan of kindImplCall's call t found by k's
+// declaration, or nil.
+func (bl *irScalarBuilder) kindImplPlan(t *ast.Call, args irQualArgs, k kind, method string) *irQualPlan {
+	if s := bl.g.stdInsts; bl.g.stdModule != "" && s != nil && s.caller != nil {
+		if std, named := bl.g.recordedStdIface(t); named {
+			// A call the builder wrote of a std interface's function at
+			// k (a record field's `F.from_json`): that interface's impl,
+			// whatever else of k declares the method.
+			return bl.callerImplPlan(t, args, stdIfaceImplKey(std), method, k)
+		}
+		if iface, ok := callerKindIface(s.caller, k, method); ok {
+			return bl.callerImplPlan(t, args, iface, method, k)
+		}
+		return nil
+	}
+	if plan := bl.qualSiblingImplPlanFor(t, args, k.def, method); plan != nil {
+		return plan
+	}
+	// The impl is not beside the type: `impl Display for lib.Dog` in the
+	// file that calls `T.to_string`. The bound interface's call finds it,
+	// as `Display.to_string(d)` does.
+	if fa, qualified := t.Func.(*ast.FieldAccess); qualified {
+		if iface := bl.boundCallIface(fa); iface != "" {
+			return bl.qualImplPlan(t, args, iface, method)
+		}
+	}
+	return nil
 }
 
 // boundCallIface is the interface the checker resolved a bounded
@@ -1377,14 +1426,44 @@ func (bl *irScalarBuilder) boundCallIface(fa *ast.FieldAccess) string {
 	return sym.OwningInterface
 }
 
-// ifaceQualified is the call t spelled through iface: `Display.to_string(x)`
-// for `T.to_string(x)`.
-func ifaceQualified(t *ast.Call, fa *ast.FieldAccess, iface string) *ast.Call {
+// boundCallTakesSelf reports whether the interface function fa names
+// declares a parameter of type self, one an operand could select the impl
+// by. `fn mean(values: Iter<self>)` declares none: self is inside another
+// type there. It answers true when fa names no interface function.
+func (bl *irScalarBuilder) boundCallTakesSelf(fa *ast.FieldAccess) bool {
+	if bl.g.fa == nil || fa.Field == nil {
+		return true
+	}
+	sym := bl.g.srcFA().References[analysis.Pos{Line: fa.Field.Line, Col: fa.Field.Col}]
+	for sym != nil && sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	if sym == nil || sym.Kind != analysis.SymbolInterfaceMethod {
+		return true
+	}
+	m, ok := sym.Node.(*ast.InterfaceMethod)
+	if !ok {
+		return true
+	}
+	for _, p := range m.Params {
+		if isSelfTypeExpr(p.TypeAnnotation) {
+			return true
+		}
+	}
+	return false
+}
+
+// ifaceQualifiedCall lowers the call t spelled through iface, the
+// interface whose function it names: `Display.to_string(x)` for
+// `T.to_string(x)`. The copy is qualified with that interface, the
+// function's owner in t's record.
+func (bl *irScalarBuilder) ifaceQualifiedCall(t *ast.Call, fa *ast.FieldAccess, iface string) (ir.Temp, kind, bool, bool) {
 	call := *t
 	call.TypeArgs = nil
 	call.Func = &ast.FieldAccess{Object: &ast.TypeIdent{Name: iface, Line: fa.Line, Col: fa.Col},
 		Field: fa.Field, Line: fa.Line, Col: fa.Col}
-	return &call
+	defer bl.g.carryCall(&call, bl.g.respelledCallOf(t, bl.g.calleeOf(t).Owner))()
+	return bl.lower(&call)
 }
 
 // callerKindIface is the one interface whose impl for k, among the program's
@@ -1442,22 +1521,25 @@ func irContainerBaseName(k kind) string {
 	return ""
 }
 
-// irOwnOperationFamily reports an owner whose qualified calls the builder
-// routes through a family arm of its own (iterCall, rangeCall, the container
-// plans, the prelude special cases), which a generic instance must not
-// preempt.
-func irOwnOperationFamily(owner, method string) bool {
+// irOwnOperationFamily reports a std owner whose qualified calls the
+// builder routes through a family arm of its own (iterCall, rangeCall, the
+// container plans, the prelude special cases), which a generic instance
+// must not preempt. The channel and task owners are not among them: `call`
+// sends their functions to their arms by the record's identity before any
+// qualified-call route (stdIntrinsicOwners, intrinsicArm), and an impl's
+// function of theirs (`Sender.inspect`, std's Debug of a Sender) is no
+// arm's and is instantiated as any generic std member is.
+func irOwnOperationFamily(owner analysis.StdType, method string) bool {
 	switch owner {
-	case "Iter":
-		// The constructors, `loop` and the operations iterCall lowers.
-		_, own := irIterOwnArity(method)
-		return own || method == "from" || method == "iterate" || method == "repeat" || method == "loop"
-	case "Range", "Map", "List", "Vector", "Set", "Channel", "Sender", "Receiver",
-		"Task", "Supervisor", "Struct":
+	case stdIterType:
+		// The operations and constructors iterCall lowers, and `loop`.
+		return irIterMachineOp(method) || method == "loop"
+	case stdRangeType, stdMapType, stdListType, stdVectorType, stdSetType, stdStructType,
+		analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}:
 		return true
-	case "Result":
+	case stdResultType:
 		return method == "map_err" || method == "with_default"
-	case "Maybe":
+	case stdOptionType:
 		return method == "to_result" || method == "with_default"
 	}
 	return false

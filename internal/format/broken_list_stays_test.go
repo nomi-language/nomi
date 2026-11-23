@@ -19,7 +19,7 @@ func TestFormat_WidthBrokenListStaysBroken(t *testing.T) {
 			"fn main()\n" +
 				"    m = same(\n" +
 				"        Point{\n" +
-				"            zed_long_long_long_long_long_long_long_long: 0,\n" +
+				"            zed_long_long_long_long_long_long_long_long:        0,\n" +
 				"            alpha_long_long_long_long_long_long_long_long_long: 3,\n" +
 				"        },\n" +
 				"        Point{zed: 0, alpha: 4},\n" +
@@ -64,7 +64,7 @@ func TestFormat_WidthBrokenListStaysBroken(t *testing.T) {
 				"        Err(_) ->\n" +
 				"            Err(\n" +
 				"                Shape{\n" +
-				"                    path: [],\n" +
+				"                    path:     [],\n" +
 				"                    expected: \"json\",\n" +
 				"                    got_rather_long_rather_long_rather_long_rather_long: \"invalid\",\n" +
 				"                }\n" +
@@ -83,7 +83,7 @@ func TestFormat_WidthBrokenListStaysBroken(t *testing.T) {
 				"end\n",
 			"fn main()\n" +
 				"    m = same(Point{\n" +
-				"        zed: 0,\n" +
+				"        zed:   0,\n" +
 				"        alpha: 3,\n" +
 				"    }, Point{zed: 0, alpha: 4})\n" +
 				"end\n",
@@ -127,7 +127,7 @@ func TestFormat_WidthBrokenLayoutsStayBroken(t *testing.T) {
 		"    if n > 0 then\n" +
 		"        Check.Valid{\n" +
 		"            addr_rather_long_rather_long_rather_long_rather_long: \"a\",\n" +
-		"            score_rather_long_rather_long_rather_long: 1,\n" +
+		"            score_rather_long_rather_long_rather_long:            1,\n" +
 		"        }\n" +
 		"    else\n" +
 		"        Check.Invalid(\"x\")\n" +
@@ -139,7 +139,7 @@ func TestFormat_WidthBrokenLayoutsStayBroken(t *testing.T) {
 		"        .Invalid(_) ->\n" +
 		"            {\n" +
 		"                addr_rather_long_rather_long_rather_long_rather_long: \"unknown\",\n" +
-		"                score_rather_long_rather_long_rather_long: 0,\n" +
+		"                score_rather_long_rather_long_rather_long:            0,\n" +
 		"            }\n" +
 		"    end\n" +
 		"\n" +
@@ -150,7 +150,7 @@ func TestFormat_WidthBrokenLayoutsStayBroken(t *testing.T) {
 		"    p = {\n" +
 		"        address_rather_long: Address{\n" +
 		"            street_rather_long_rather_long_rather_long: \"1 Main\",\n" +
-		"            city_rather_long: \"Springfield\",\n" +
+		"            city_rather_long:                           \"Springfield\",\n" +
 		"        },\n" +
 		"    }\n" +
 		"end\n"
@@ -167,7 +167,7 @@ func TestFormat_WidthBrokenElseBlockStaysBroken(t *testing.T) {
 		"    .Valid(r_rather_long) = c else\n" +
 		"        {\n" +
 		"            addr_rather_long_rather_long_rather_long_rather_long: \"none\",\n" +
-		"            score_rather_long_rather_long: -1,\n" +
+		"            score_rather_long_rather_long:                        -1,\n" +
 		"        }\n" +
 		"    end\n" +
 		"    r_rather_long.score\n" +
@@ -184,18 +184,19 @@ func TestFormat_WidthBrokenMapPatternStaysBroken(t *testing.T) {
 		"    end\n" +
 		"end\n"
 	want := "fn main()\n" +
-		"    by_struct = case struct_keyed\n" +
-		"        {\n" +
-		"            Point{\n" +
-		"                x_rather_long_rather_long_rather_long_rather_long_rather_long: 1,\n" +
-		"                y_rather_long_rather_long_rather_long: 2,\n" +
-		"            } => v,\n" +
-		"        } ->\n" +
-		"            v\n" +
+		"    by_struct =\n" +
+		"        case struct_keyed\n" +
+		"            {\n" +
+		"                Point{\n" +
+		"                    x_rather_long_rather_long_rather_long_rather_long_rather_long: 1,\n" +
+		"                    y_rather_long_rather_long_rather_long:                         2,\n" +
+		"                } => v,\n" +
+		"            } ->\n" +
+		"                v\n" +
 		"\n" +
-		"        _ ->\n" +
-		"            \"?\"\n" +
-		"    end\n" +
+		"            _ ->\n" +
+		"                \"?\"\n" +
+		"        end\n" +
 		"end\n"
 	formatsKeepingMeaning(t, src, want)
 }

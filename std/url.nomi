@@ -52,7 +52,7 @@ import
     iter.Iter
     lists.List
     literals.{CheckedLiteral, Fragment, LiteralError}
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
     unit.Unit
@@ -114,23 +114,23 @@ pub struct Url
     /// `https`, lowercase, or empty for a relative URL.
     scheme: String = ""
     /// The `user:password@` part.
-    user: Maybe<Userinfo> = None
+    user: Option<Userinfo> = None
     /// The host and its port, as `example.com:8080` or `[::1]:80`.
     host: String = ""
     /// The decoded path.
     path: String = ""
     /// The escaped path, set only when it is not the default encoding of
     /// `path` (`/a%2Fb` for the path `/a/b`).
-    raw_path: Maybe<String> = None
+    raw_path: Option<String> = None
     /// The encoded query, without the `?`. `Some("")` keeps a lone `?`.
-    query: Maybe<String> = None
+    query: Option<String> = None
     /// The decoded fragment, without the `#`.
-    fragment: Maybe<String> = None
+    fragment: Option<String> = None
     /// The escaped fragment, set as `raw_path` is.
-    raw_fragment: Maybe<String> = None
+    raw_fragment: Option<String> = None
     /// A URL with no `//` after the scheme: `ann@example.com` in
     /// `mailto:ann@example.com`.
-    opaque_part: Maybe<String> = None
+    opaque_part: Option<String> = None
     /// `True` for `file:///etc` read with an empty host that is not
     /// written back as `//`.
     omit_host: Bool = False
@@ -141,8 +141,8 @@ derive Hashable for Url
 
 /// A URL's user name and optional password.
 pub struct Userinfo
-    name: String
-    password: Maybe<String> = None
+    name:     String
+    password: Option<String> = None
 end
 
 derive Equatable for Userinfo
@@ -150,7 +150,7 @@ derive Hashable for Userinfo
 
 /// Why a URL or query could not be read: the text and the reason.
 pub struct UrlError
-    url: String
+    url:    String
     reason: String
 end
 
@@ -173,7 +173,7 @@ impl Url
     //! assert u.path == "/a b"
     //! assert u.query == Some("q=1")
     //! assert u.fragment == Some("top")
-    //! assert Maybe.map(u.user, fn user -> user.name) == Some("ann")
+    //! assert Option.map(u.user, fn user -> user.name) == Some("ann")
     //! assert Url.parse("http://[::1]:namedport") |> Result.is_err()
     //
     pub fn parse(text: String) -> Result<Url, UrlError>
@@ -221,9 +221,9 @@ impl Url
     //! assert Url.port(Url"http://example.com:8080") == Some("8080")
     //! assert Url.port(Url"http://example.com") == None
     //
-    pub fn port(url: Url) -> Maybe<String>
+    pub fn port(url: Url) -> Option<String>
         case host.port_parts(to_parts(url))
-            "" -> None
+            ""   -> None
             port -> Some(port)
         end
     end
@@ -277,7 +277,7 @@ impl Url
     //! ]
     //
     pub fn query_values(url: Url) -> Query
-        url.query |> Maybe.with_default("") |> query_from_text()
+        url.query |> Option.with_default("") |> query_from_text()
     end
 
     /// The URL with its query replaced by `query`, encoded as
@@ -341,8 +341,8 @@ impl Display for Userinfo
     /// `name` or `name:password`, escaped as in a URL.
     fn to_string(user: Userinfo) -> String
         u = Url{scheme: "x", user: Some(user), host: "h"}
-        written = "${u}" |> String.drop(4)
-        String.take(written, String.length(written) - 2)
+        written = "${u}"
+        String.slice(written, 4, String.length(written) - 2)
     end
 end
 
@@ -363,7 +363,7 @@ impl Query
     //
     pub fn parse(text: String) -> Result<Query, UrlError>
         case host.query_error(text)
-            "" -> Ok(query_from_text(text))
+            ""     -> Ok(query_from_text(text))
             reason -> Err(UrlError{url: text, reason:})
         end
     end
@@ -374,8 +374,8 @@ impl Query
     //! assert Query.get(Query[("a", "1"), ("a", "2")], "a") == Some("1")
     //! assert Query.get(Query[], "a") == None
     //
-    pub fn get(query: Query, key: String) -> Maybe<String>
-        Query.values(query, key) |> List.head()
+    pub fn get(query: Query, key: String) -> Option<String>
+        Query.values(query, key) |> List.first()
     end
 
     /// Every value of `key`, in order.
@@ -530,23 +530,24 @@ impl CheckedLiteral<Display, Url> for Url
             (place, refused) = acc
             after = place_after(place, s)
 
-            refused = case refused
-                Some(_) ->
-                    refused
+            refused =
+                case refused
+                    Some(_) ->
+                        refused
 
-                None ->
-                    if i < last and not escapable(after) then
-                        Some(
-                            LiteralError{
-                                fragment: i,
-                                offset: Iter.count(String.to_codepoints(s)),
-                                message: "a slot in the scheme, user or host cannot be escaped",
-                            }
-                        )
-                    else
-                        None
-                    end
-            end
+                    None ->
+                        if i < last and not escapable(after) then
+                            Some(
+                                LiteralError{
+                                    fragment: i,
+                                    offset: Iter.count(String.to_codepoints(s)),
+                                    message: "a slot in the scheme, user or host cannot be escaped",
+                                }
+                            )
+                        else
+                            None
+                        end
+                end
 
             (after, refused)
         end)
@@ -559,7 +560,7 @@ impl CheckedLiteral<Display, Url> for Url
 
             None ->
                 case Url.parse(String.join(statics, "x"))
-                    Ok(_) -> Ok(Unit)
+                    Ok(_)  -> Ok(Unit)
                     Err(e) -> Err(LiteralError{fragment: 0, offset: 0, message: e.reason})
                 end
         end
@@ -570,7 +571,7 @@ impl CheckedLiteral<Display, Url> for Url
             (place, text) = acc
 
             case frag
-                .Static(s) -> (place_after(place, s), text + s)
+                .Static(s)  -> (place_after(place, s), text + s)
                 .Dynamic(v) -> (place, text + slot_text(place, Display.to_string(v)))
             end
         end)
@@ -586,7 +587,7 @@ end
 fn escapable(place: Place) -> Bool
     case place
         .InPath or .InQuery or .InFragment -> True
-        _ -> False
+        _                                  -> False
     end
 end
 
@@ -594,10 +595,10 @@ end
 // else, so the last arm is never reached.
 fn slot_text(place: Place, value: String) -> String
     case place
-        .InPath -> path_slot(value)
-        .InQuery -> host.escape_query(value)
+        .InPath     -> path_slot(value)
+        .InQuery    -> host.escape_query(value)
         .InFragment -> host.escape_fragment(value)
-        _ -> ""
+        _           -> ""
     end
 end
 
@@ -620,10 +621,11 @@ end
 // (`Url"/${x}/b"` with `x = ""`). WHATWG's URL serializer keeps such a path
 // a path by writing `/.` before it, and so does this.
 fn keep_path(fragments: List<Fragment<Display>>, text: String) -> String
-    first = case fragments
-        [.Static(s), ..] -> s
-        _ -> ""
-    end
+    first =
+        case fragments
+            [.Static(s), ..] -> s
+            _                -> ""
+        end
 
     if String.starts_with(text, "//") and not String.starts_with(first, "//") then
         "/." + text
@@ -649,48 +651,49 @@ fn place_after(place: Place, text: String) -> Place
             seen = seen + Codepoint.to_string(cp)
             c = Codepoint.to_string(cp)
 
-            next = case p
-                .InScheme ->
-                    if String.ends_with(seen, "://") then
-                        Place.InAuthority
-                    else if String.ends_with(seen, ":/") then
-                        p
-                    else if c == "/" then
-                        Place.InPath
-                    else if c == "?" then
-                        Place.InQuery
-                    else if c == "#" then
-                        Place.InFragment
-                    else
-                        p
-                    end
+            next =
+                case p
+                    .InScheme ->
+                        if String.ends_with(seen, "://") then
+                            Place.InAuthority
+                        else if String.ends_with(seen, ":/") then
+                            p
+                        else if c == "/" then
+                            Place.InPath
+                        else if c == "?" then
+                            Place.InQuery
+                        else if c == "#" then
+                            Place.InFragment
+                        else
+                            p
+                        end
 
-                .InAuthority ->
-                    if c == "/" then
-                        Place.InPath
-                    else if c == "?" then
-                        Place.InQuery
-                    else if c == "#" then
-                        Place.InFragment
-                    else
+                    .InAuthority ->
+                        if c == "/" then
+                            Place.InPath
+                        else if c == "?" then
+                            Place.InQuery
+                        else if c == "#" then
+                            Place.InFragment
+                        else
+                            p
+                        end
+
+                    .InPath ->
+                        if c == "?" then
+                            Place.InQuery
+                        else if c == "#" then
+                            Place.InFragment
+                        else
+                            p
+                        end
+
+                    .InQuery ->
+                        if c == "#" then Place.InFragment else p
+
+                    .InFragment ->
                         p
-                    end
-
-                .InPath ->
-                    if c == "?" then
-                        Place.InQuery
-                    else if c == "#" then
-                        Place.InFragment
-                    else
-                        p
-                    end
-
-                .InQuery ->
-                    if c == "#" then Place.InFragment else p
-
-                .InFragment ->
-                    p
-            end
+                end
 
             (next, seen)
         end)
@@ -705,11 +708,11 @@ end
 fn pairs_of(flat: List<String>) -> List<(String, String)>
     case flat
         [k, v, ..rest] -> [(k, v), ..pairs_of(rest)]
-        _ -> []
+        _              -> []
     end
 end
 
-fn maybe_text(text: String) -> Maybe<String>
+fn option_text(text: String) -> Option<String>
     if text == "" then None else Some(text)
 end
 
@@ -719,28 +722,29 @@ end
 
 // A Url's parts, as rt/url.go reads them.
 fn to_parts(url: Url) -> List<String>
-    (has_user, user, has_password, password) = case url.user
-        Some(u) ->
-            ("1", u.name, flag(Maybe.is_some(u.password)), Maybe.with_default(u.password, ""))
+    (has_user, user, has_password, password) =
+        case url.user
+            Some(u) ->
+                ("1", u.name, flag(Option.is_some(u.password)), Option.with_default(u.password, ""))
 
-        None ->
-            ("", "", "", "")
-    end
+            None ->
+                ("", "", "", "")
+        end
 
     [
         url.scheme,
-        Maybe.with_default(url.opaque_part, ""),
+        Option.with_default(url.opaque_part, ""),
         has_user,
         user,
         has_password,
         password,
         url.host,
         url.path,
-        Maybe.with_default(url.raw_path, ""),
+        Option.with_default(url.raw_path, ""),
         flag(url.query == Some("")),
-        Maybe.with_default(url.query, ""),
-        Maybe.with_default(url.fragment, ""),
-        Maybe.with_default(url.raw_fragment, ""),
+        Option.with_default(url.query, ""),
+        Option.with_default(url.fragment, ""),
+        Option.with_default(url.raw_fragment, ""),
         flag(url.omit_host),
     ]
 end
@@ -765,31 +769,33 @@ fn from_parts(parts: List<String>) -> Url
         ] ->
             Url{
                 scheme:,
-                opaque_part: maybe_text(opaque_text),
-                user: if has_user == "" then
-                    None
-                else
-                    Some(
-                        Userinfo{
-                            name: user,
-                            password: if has_password == "" then
-                                None
-                            else
-                                Some(password)
-                            end,
-                        }
-                    )
-                end,
+                opaque_part: option_text(opaque_text),
+                user:
+                    if has_user == "" then
+                        None
+                    else
+                        Some(
+                            Userinfo{
+                                name: user,
+                                password:
+                                    if has_password == "" then
+                                        None
+                                    else
+                                        Some(password)
+                                    end,
+                            }
+                        )
+                    end,
                 host:,
                 path:,
-                raw_path: maybe_text(raw_path),
+                raw_path: option_text(raw_path),
                 query: if force_query != "" or raw_query != "" then Some(raw_query) else None,
-                fragment: maybe_text(fragment),
-                raw_fragment: maybe_text(raw_fragment),
+                fragment: option_text(fragment),
+                raw_fragment: option_text(raw_fragment),
                 omit_host: omit_host != "",
             }
 
         _ ->
-            todo
+            unreachable "a Url crosses as rt.partsOf's 14 parts"
     end
 end

@@ -57,20 +57,21 @@ test "an enqueue notifies the table's channel at commit, not before"
     defer close_quietly(listener)
     heard: Channel<Result<Notification, sql.Error>> = Channel.buffered(4)
 
-    outcome = concurrent
-        forwarding = Task.spawn(fn -> Listener.forward(listener, heard.sender))
+    outcome =
+        concurrent
+            forwarding = Task.spawn(fn -> Listener.forward(listener, heard.sender))
 
-        result = sql.transaction(db, fn tx ->
-            _ = jobs.enqueue(queue, tx, noop, 1)?
-            before = Receiver.receive_within(heard.receiver, Duration.milliseconds(200))
-            Ok(before)
-        end)
+            result = sql.transaction(db, fn tx ->
+                _ = jobs.enqueue(queue, tx, noop, 1)?
+                before = Receiver.receive_within(heard.receiver, Duration.milliseconds(200))
+                Ok(before)
+            end)
 
-        after = Receiver.receive_within(heard.receiver, Duration.seconds(5))
-        _ = Listener.close(listener)
-        _ = Task.outcome(forwarding)
-        (result, after)
-    end
+            after = Receiver.receive_within(heard.receiver, Duration.seconds(5))
+            _ = Listener.close(listener)
+            _ = Task.outcome(forwarding)
+            (result, after)
+        end
 
     (during, after) = outcome
     assert during == Ok(Err(TimedOut))
@@ -163,7 +164,7 @@ end
 
 fn queue_error(result: Result<Queue, sql.Error>) -> String
     case result
-        Ok(_) -> "no error"
+        Ok(_)  -> "no error"
         Err(e) -> "${e}"
     end
 end
@@ -257,7 +258,7 @@ test "a table made from schema.sql under another name makes a queue of that name
 end
 
 fn hourly() -> Schedule
-    Schedule.every("hourly", Duration.hours(1), noop, 0)
+    Schedule.every("hourly", Duration"1h", noop, 0)
 end
 
 fn nine() -> Instant
@@ -268,11 +269,12 @@ test "two schedulers on their own connections enqueue each tick once"
     (db, queue, _) = fresh()?
     _ = jobs.enqueue_due(queue, hourly(), nine())?
 
-    answers = concurrent
-        first = Task.spawn(fn -> step_hours(queue, 5))
-        second = Task.spawn(fn -> step_hours(queue, 5))
-        Task.await(first) + Task.await(second)
-    end
+    answers =
+        concurrent
+            first = Task.spawn(fn -> step_hours(queue, 5))
+            second = Task.spawn(fn -> step_hours(queue, 5))
+            Task.await(first) + Task.await(second)
+        end
 
     assert Iter.all_match(answers, &Result.is_ok(&1))
     assert count(db, Sql"SELECT count(*) AS n FROM nomi_jobs") == Ok(5)
@@ -281,7 +283,7 @@ end
 
 // Step the hourly schedule through `hours` ticks after nine, as one
 // scheduler would.
-fn step_hours(queue: Queue, hours: Int) -> List<Result<Maybe<jobs.Enqueued>, sql.Error>>
+fn step_hours(queue: Queue, hours: Int) -> List<Result<Option<jobs.Enqueued>, sql.Error>>
     1..=hours
     |> Iter.map(fn hour -> jobs.enqueue_due(queue, hourly(), nine() + Duration.hours(hour)))
     |> Iter.to_list()
@@ -303,7 +305,7 @@ end
 
 test "a repeated 01:30 in New York is enqueued once across the fall change"
     (db, queue, _) = fresh()?
-    nightly = Schedule.cron("nightly", Cron"30 1 * * *", noop, 0, zone: "America/New_York")
+    nightly = Schedule.cron("nightly", Cron"30 1 * * *", noop, 0, zone: "America/New_York")!
     from = Anchored.to_instant(DateTime"2026-11-01T00:00:00-04:00[America/New_York]")
 
     Iter.each(0..=30, fn step ->

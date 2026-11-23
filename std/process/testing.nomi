@@ -30,12 +30,12 @@
 import
     bytes.Bytes
     equatable.Equatable
-    int.Int
+    int.Int64
     io.Error
     iter.Iter
     lists.List
     maps.Map
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     process::host
     results.Result.{self, Err, Ok}
     strings.String
@@ -68,23 +68,23 @@ pub struct Answer
     /// The program it matches, as the command names it.
     program: String
     /// The arguments it matches; `None` matches any.
-    args: Maybe<List<String>> = None
+    args: Option<List<String>> = None
     /// The exit code.
-    code: Int = 0
+    code: Int64 = 0
     /// What the program writes to its standard output.
     stdout: String = ""
     /// What it writes to its standard error.
     stderr: String = ""
     /// The error starting it fails with, in place of running.
-    error: Maybe<Error> = None
+    error: Option<Error> = None
 end
 
 /// One start the fake responded to, or refused.
 pub struct Call
     program: String
-    args: List<String> = []
+    args:    List<String> = []
     /// The directory the command asked for.
-    dir: Maybe<String> = None
+    dir: Option<String> = None
     /// The variables the command added to the environment.
     env: Map<String, String> = {}
     /// Everything the program was given on its standard input.
@@ -122,7 +122,7 @@ pub fn run<T>(answers: List<Answer>, body: () -> T) -> Ran<T>
     fake = host.new_fake()
 
     Iter.each(answers, fn a ->
-        args = Maybe.with_default(a.args, [])
+        args = Option.with_default(a.args, [])
         any_args = a.args == None
 
         case a.error
@@ -147,18 +147,19 @@ pub fn run<T>(answers: List<Answer>, body: () -> T) -> Ran<T>
     calls =
         0..host.fake_calls(fake)
         |> Iter.map(fn i ->
-            (program, args) = case host.fake_command(fake, i)
-                [first, ..rest] -> (first, rest)
-                [] -> ("", [])
-            end
+            (program, args) =
+                case host.fake_command(fake, i)
+                    [first, ..rest] -> (first, rest)
+                    []              -> ("", [])
+                end
 
             dir = host.fake_dir(fake, i)
 
             Call{
                 program:,
                 args:,
-                dir: if dir == "" then None else Some(dir),
-                env: host.fake_env(fake, i),
+                dir:   if dir == "" then None else Some(dir),
+                env:   host.fake_env(fake, i),
                 input: host.fake_input(fake, i),
             }
         end)

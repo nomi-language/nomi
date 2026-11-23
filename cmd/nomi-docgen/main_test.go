@@ -262,7 +262,7 @@ func TestRenderModuleIncludesPublicNamespaceAndTypeBodyAPIs(t *testing.T) {
 		`## <span class="nomi-ref-detail">type </span><span class="nomi-ref-name">Int</span>`,
 		`### <span class="nomi-ref-owner">Int.</span><span class="nomi-ref-name">to_string</span>`,
 		"*impl* [`Display.to_string`](/reference/display/#displayto_string)",
-		`### <span class="nomi-ref-owner">Int.</span><span class="nomi-ref-name">to_non_zero</span>`,
+		`### <span class="nomi-ref-owner">Int.</span><span class="nomi-ref-name">to_float</span>`,
 		`### <span class="nomi-ref-owner">Int.</span><span class="nomi-ref-name">divide</span>`,
 	} {
 		if !strings.Contains(intPage, want) {
@@ -321,7 +321,7 @@ type referenceTest struct {
 	Label   string
 	Body    string
 	Context string
-	// BrowserLacks is the capability classes the prompt reaches that the
+	// BrowserLacks is the effect classes the prompt reaches that the
 	// browser lacks, space-separated, when the page shows it as code it
 	// does not run; "" for a live editor.
 	BrowserLacks string
@@ -435,8 +435,8 @@ func referenceAttr(attrs, name string) string {
 // tests of the public API entries it documents, so a prompt on a private
 // function or on an `impl` block itself runs under `nomi test std` and has no
 // editor, and an editor runs re-hosted with its page's context rather than in
-// place. A prompt the page shows but does not run, since it reaches a
-// capability the browser lacks (promptClassifier), runs here too, natively,
+// place. A prompt the page shows but does not run, since it reaches an
+// effect the browser lacks (promptClassifier), runs here too, natively,
 // and its `T` line ends `[not run in the browser: <classes>]`. So a
 // dropped, added, renamed, newly failing or newly browser-less editor is a
 // diff here, and adding a `//!` example needs only
@@ -455,7 +455,7 @@ func TestReferenceInteractiveTestsOnTheVM(t *testing.T) {
 			"run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an " +
 			"editor's outcome and its label: the entry heading, its impl context, and #n " +
 			"for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt " +
-			"the page shows as code since it reaches a capability the browser lacks; it runs here " +
+			"the page shows as code since it reaches an effect the browser lacks; it runs here " +
 			"natively. N is the page's editor count.",
 	}
 	bad := 0
@@ -633,23 +633,23 @@ func TestEveryImplOfOneMethodReachesItsPage(t *testing.T) {
 
 // A `//!` test's own leading imports stay in its editor, spelled as a user
 // program spells them, so the example can be copied out as it stands.
-// Maybe.collect's case imports std/ranges.Range, which std/maybe does not.
+// Option.collect's case imports std/ranges.Range, which std/option does not.
 func TestReferenceEditorShowsTheTestsOwnImports(t *testing.T) {
 	lib := std.Load()
-	page := renderModuleWithLinks(lib, "maybe", nil)
+	page := renderModuleWithLinks(lib, "option", nil)
 	var collect *referenceTest
-	tests := referenceTestBodies(page, "maybe")
+	tests := referenceTestBodies(page, "option")
 	for i := range tests {
-		if strings.Contains(tests[i].Body, "Maybe.collect(") {
+		if strings.Contains(tests[i].Body, "Option.collect(") {
 			collect = &tests[i]
 			break
 		}
 	}
 	if collect == nil {
-		t.Fatalf("std/maybe reference has no Maybe.collect editor\n%s", page)
+		t.Fatalf("std/option reference has no Option.collect editor\n%s", page)
 	}
 	if !strings.HasPrefix(collect.Body, "import std::ranges.Range\n") {
-		t.Errorf("Maybe.collect editor does not open with `import std::ranges.Range`:\n%s", collect.Body)
+		t.Errorf("Option.collect editor does not open with `import std::ranges.Range`:\n%s", collect.Body)
 	}
 	if strings.Contains(collect.Context, "ranges.Range") {
 		t.Errorf("the editor's hidden context repeats the import it shows: %q", collect.Context)

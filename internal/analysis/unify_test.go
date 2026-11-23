@@ -19,7 +19,7 @@ func TestUnifyTypeVarToConcrete(t *testing.T) {
 	if err := Unify(tv, TypeInt); err != nil {
 		t.Fatalf("expected nil, got %v", err)
 	}
-	resolved := resolveTV(tv)
+	resolved := resolveTypeVar(tv)
 	if resolved != TypeInt {
 		t.Fatalf("expected TypeInt, got %s", resolved)
 	}
@@ -35,7 +35,7 @@ func TestUnifyTwoTypeVarsChained(t *testing.T) {
 	if err := Unify(tv2, tv1); err != nil {
 		t.Fatalf("expected nil, got %v", err)
 	}
-	resolved := resolveTV(tv2)
+	resolved := resolveTypeVar(tv2)
 	if resolved != TypeInt {
 		t.Fatalf("expected TypeInt, got %s", resolved)
 	}
@@ -49,7 +49,7 @@ func TestUnifyListType(t *testing.T) {
 	if err := Unify(a, b); err != nil {
 		t.Fatalf("expected nil, got %v", err)
 	}
-	resolved := resolveTV(tv)
+	resolved := resolveTypeVar(tv)
 	if resolved != TypeInt {
 		t.Fatalf("expected TypeInt, got %s", resolved)
 	}
@@ -65,11 +65,11 @@ func TestUnifyFuncType(t *testing.T) {
 	if err := Unify(a, b); err != nil {
 		t.Fatalf("expected nil, got %v", err)
 	}
-	if resolveTV(tvParam) != TypeString {
-		t.Fatalf("expected TypeString for param, got %s", resolveTV(tvParam))
+	if resolveTypeVar(tvParam) != TypeString {
+		t.Fatalf("expected TypeString for param, got %s", resolveTypeVar(tvParam))
 	}
-	if resolveTV(tvRet) != TypeBool {
-		t.Fatalf("expected TypeBool for return, got %s", resolveTV(tvRet))
+	if resolveTypeVar(tvRet) != TypeBool {
+		t.Fatalf("expected TypeBool for return, got %s", resolveTypeVar(tvRet))
 	}
 }
 
@@ -100,11 +100,11 @@ func TestUnifyMapType(t *testing.T) {
 	if err := Unify(a, b); err != nil {
 		t.Fatalf("expected nil, got %v", err)
 	}
-	if resolveTV(tvKey) != TypeString {
-		t.Fatalf("expected TypeString for key, got %s", resolveTV(tvKey))
+	if resolveTypeVar(tvKey) != TypeString {
+		t.Fatalf("expected TypeString for key, got %s", resolveTypeVar(tvKey))
 	}
-	if resolveTV(tvVal) != TypeInt {
-		t.Fatalf("expected TypeInt for val, got %s", resolveTV(tvVal))
+	if resolveTypeVar(tvVal) != TypeInt {
+		t.Fatalf("expected TypeInt for val, got %s", resolveTypeVar(tvVal))
 	}
 }
 
@@ -116,8 +116,8 @@ func TestUnifyTupleType(t *testing.T) {
 	if err := Unify(a, b); err != nil {
 		t.Fatalf("expected nil, got %v", err)
 	}
-	if resolveTV(tv) != TypeFloat {
-		t.Fatalf("expected TypeFloat, got %s", resolveTV(tv))
+	if resolveTypeVar(tv) != TypeFloat {
+		t.Fatalf("expected TypeFloat, got %s", resolveTypeVar(tv))
 	}
 }
 
@@ -314,7 +314,7 @@ func TestSubstituteEnumTypeArgs(t *testing.T) {
 	tpV := &TypeParam_{Name_: "V"}
 	subs := map[*TypeParam_]Type{tpV: TypeInt}
 	input := &EnumType{
-		Name:     "Maybe",
+		Name:     "Option",
 		TypeArgs: []Type{tpV},
 		Variants: []VariantDef{
 			{Name: "Some", DataType: tpV},
@@ -326,8 +326,8 @@ func TestSubstituteEnumTypeArgs(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected EnumType, got %T", result)
 	}
-	if et.String() != "Maybe<Int>" {
-		t.Fatalf("expected Maybe<Int>, got %s", et.String())
+	if et.String() != "Option<Int>" {
+		t.Fatalf("expected Option<Int>, got %s", et.String())
 	}
 	if et.Variants[0].DataType != TypeInt {
 		t.Fatalf("expected Some(Int), got Some(%s)", et.Variants[0].DataType)
@@ -392,7 +392,7 @@ func TestSubstitute_RecursiveEnumTerminates(t *testing.T) {
 }
 
 func TestSubstituteMapGetScenario(t *testing.T) {
-	// Simulates: host fn Get(m: Map<K, V>, key: K): Maybe<V>
+	// Simulates: host fn Get(m: Map<K, V>, key: K): Option<V>
 	// Called as: map.Get(ages, "alice") where ages: Map<String, Int>
 	subs := map[*TypeParam_]Type{}
 
@@ -406,7 +406,7 @@ func TestSubstituteMapGetScenario(t *testing.T) {
 	}
 
 	returnType := &EnumType{
-		Name:     "Maybe",
+		Name:     "Option",
 		TypeArgs: []Type{tpV},
 		Variants: []VariantDef{
 			{Name: "Some", DataType: tpV},
@@ -415,8 +415,8 @@ func TestSubstituteMapGetScenario(t *testing.T) {
 	}
 
 	result := Substitute(returnType, subs)
-	if result.String() != "Maybe<Int>" {
-		t.Fatalf("expected Maybe<Int>, got %s", result.String())
+	if result.String() != "Option<Int>" {
+		t.Fatalf("expected Option<Int>, got %s", result.String())
 	}
 
 	et := result.(*EnumType)
@@ -453,11 +453,11 @@ func TestUnifyEnumTypeArgs(t *testing.T) {
 	subs := map[*TypeParam_]Type{}
 	tpV := &TypeParam_{Name_: "V"}
 	a := &EnumType{
-		Name:     "Maybe",
+		Name:     "Option",
 		TypeArgs: []Type{tpV},
 	}
 	b := &EnumType{
-		Name:     "Maybe",
+		Name:     "Option",
 		TypeArgs: []Type{TypeInt},
 	}
 	if err := UnifyWith(a, b, subs); err != nil {
@@ -469,10 +469,10 @@ func TestUnifyEnumTypeArgs(t *testing.T) {
 }
 
 func TestUnifyEnumTypeMismatch(t *testing.T) {
-	a := &EnumType{Name: "Maybe", TypeArgs: []Type{TypeInt}}
+	a := &EnumType{Name: "Option", TypeArgs: []Type{TypeInt}}
 	b := &EnumType{Name: "Result", TypeArgs: []Type{TypeInt}}
 	if err := Unify(a, b); err == nil {
-		t.Fatal("expected error for Maybe vs Result")
+		t.Fatal("expected error for Option vs Result")
 	}
 }
 

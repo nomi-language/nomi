@@ -38,7 +38,7 @@ func (u UnresolvedExpr) String() string {
 //   - a pattern (a case arm's, a destructuring binding's, `if P = e`'s, a
 //     parameter's): its literals are compared and its names bound, and the
 //     bindings' types live on their symbols (FileAnalysis.Definitions,
-//     LambdaPatternTypes). An ad-hoc conditional's arm (`case { x > 1 ->
+//     PatternTypes). An ad-hoc conditional's arm (`case { x > 1 ->
 //     ... }`) is a condition, so it does count.
 //   - a name: the field of `x.f`, the type or file qualifier of `T.f` and
 //     `io.print`, a field accessor's path, the target of `with App.f = v`,
@@ -97,6 +97,14 @@ func (w *unresolvedWalk) visit(n ast.Node) bool {
 			w.where[c] = "in " + exprLabel(n)
 		}
 	})
+	if pc, ok := n.(*ast.RefinementParentCheck); ok {
+		// Only the form the checker chose is checked (refinement_check.go).
+		for _, form := range []ast.Node{pc.Refined, pc.Plain} {
+			if form != nil && form != RefinementParentChoice(w.fa, pc) {
+				w.skip[form] = true
+			}
+		}
+	}
 	switch n := w.fa.AsTodo(n).(type) {
 	case ast.TypeExpr, *ast.ImportStmt, *ast.ImportBlock, *ast.Decorator, *ast.FieldAccessor,
 		*ast.Todo, *ast.Unreachable:
@@ -179,18 +187,6 @@ func (w *unresolvedWalk) visit(n ast.Node) bool {
 		w.skip[n.Pattern] = true
 	case *ast.PatternBinding:
 		w.skip[n.Pattern] = true
-	case *ast.TupleDestructure:
-		for _, b := range n.Bindings {
-			if b != nil {
-				w.skip[b] = true
-			}
-		}
-	case *ast.DistinctDestructure:
-		if n.Binding != nil {
-			w.skip[n.Binding] = true
-		}
-	case *ast.StructDestructure:
-		w.skipPatternFields(n)
 	case *ast.With:
 		w.skip[n.Target] = true
 	case *ast.Lambda:
@@ -235,21 +231,6 @@ func (w *unresolvedWalk) skipParamPatterns(params []ast.Param) {
 			w.skip[p.Destructure] = true
 		}
 	}
-}
-
-// skipPatternFields marks the patterns of a struct destructuring,
-// leaving its value.
-func (w *unresolvedWalk) skipPatternFields(n ast.Node) {
-	var value ast.Node
-	switch d := n.(type) {
-	case *ast.StructDestructure:
-		value = d.Value
-	}
-	ast.Children(n, func(c ast.Node) {
-		if c != value {
-			w.skip[c] = true
-		}
-	})
 }
 
 // isFileQualifier reports whether id names an imported file (`io` in

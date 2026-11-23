@@ -14,7 +14,7 @@
 //              (cmd/nomi-docgen's promptClassifier).
 // Served statically from /nomi/ (no bundling); web-tree-sitter + the wasm load
 // lazily when the first example scrolls into view.
-import { render, renderJson, renderToml } from "./highlight.mjs";
+import { fileLanguage, render, renderData, splitFiles } from "./highlight.mjs";
 
 const ASSET = (f) => new URL(f, import.meta.url).href;
 const DEBOUNCE_MS = 300;
@@ -145,7 +145,7 @@ function ensureWorker() {
       clearTimeout(p.loadTimer);
       clearTimeout(p.runTimer);
       pending.delete(m.id);
-      p.cbs.onRun?.(m.output, m.error, m.written);
+      p.cbs.onRun?.(m.output, m.error, m.written, m.stage || "");
     }
   };
   // A worker-level script error (a missing or broken `/nomi/` asset, so
@@ -215,7 +215,7 @@ function fail(id) {
   if (!p) return;
   pending.delete(id);
   restartWorker(); // hard-kill the runaway; the replacement reloads the wasm
-  p.cbs.onFail?.("execution timed out");
+  p.cbs.onFail?.("execution timed out", "run");
 }
 
 function post(msg, cbs, budget = RUN_BUDGET_MS) {
@@ -282,43 +282,6 @@ function requestHover(source, line, col, cb, file) {
   worker.postMessage(msg);
 }
 
-// Mirrors the Go-side SplitMultiFile regex: a `// FILE: <name>.<ext>`
-// directive on its own line. Returns the parsed [{ name, body }] when the
-// source has any markers, else null (single-file path).
-const FILE_MARKER = /^\s*\/\/\s*FILE:\s*([A-Za-z0-9_.\-/]+\.[A-Za-z0-9]+)\s*$/;
-function splitFiles(source) {
-  const lines = source.split("\n");
-  let hasMarker = false;
-  const files = [];
-  let current = null;
-  const push = (f) => files.push({ name: f.name, body: f.body.replace(/\n+$/, "") });
-  for (const line of lines) {
-    const m = FILE_MARKER.exec(line);
-    if (m) {
-      if (current) push(current);
-      current = { name: m[1], body: "" };
-      hasMarker = true;
-    } else if (current) {
-      current.body += (current.body ? "\n" : "") + line;
-    }
-  }
-  if (current) push(current);
-  return hasMarker ? files : null;
-}
-
-// fileLanguage names the language a multi-file example's tab holds, by its
-// file name: "nomi" for a Nomi source, "toml" for a manifest or phrase
-// catalog, and "text" for a data file the program reads (`notes.txt`),
-// which the run puts in the program's in-memory file system. "go" is a Go
-// file the example binds, which the tour links ahead of time, so its tab is
-// read-only (rehype-shiki.mjs highlights it at build time).
-function fileLanguage(name) {
-  if (name.endsWith(".nomi")) return "nomi";
-  if (name.endsWith(".go")) return "go";
-  if (name.endsWith(".json")) return "json";
-  return name.endsWith(".toml") ? "toml" : "text";
-}
-
 // tabLabel writes a tab's file name into btn, a file under a directory
 // (`csvdata/csvdata.nomi`, a module of its own in the block) with
 // the directory muted, so the file's own name reads first.
@@ -336,20 +299,20 @@ function tabLabel(btn, name) {
 
 // A setup file says how the project builds rather than what it does; a
 // file tree lists it muted and the block never opens on it.
-const SETUP_FILES = new Set(["go.mod", "go.sum", "nomi.toml"]);
+const SETUP_FILES = new Set(["nomi.toml"]);
 function isSetupFile(name) {
   return SETUP_FILES.has(name.slice(name.lastIndexOf("/") + 1));
 }
 
 // projectDir is the directory a block runs in, from the block's root, as
 // vmhost.LoadMarked picks it: "" for a block whose root is its project,
-// else, for a block of sibling projects (no go.mod at its root, and one in
-// two or more top-level directories), the top-level directory of its first
-// file, with a trailing slash ("rates/").
+// else, for a block of sibling projects (no nomi.toml at its root, and one
+// in two or more top-level directories), the top-level directory of its
+// first file, with a trailing slash ("rates/").
 function projectDir(files) {
-  if (files.some((f) => f.name === "go.mod")) return "";
+  if (files.some((f) => f.name === "nomi.toml")) return "";
   const modules = new Set(
-    files.filter((f) => /^[^/]+\/go\.mod$/.test(f.name)).map((f) => f.name.split("/")[0]),
+    files.filter((f) => /^[^/]+\/nomi\.toml$/.test(f.name)).map((f) => f.name.split("/")[0]),
   );
   if (modules.size < 2 || !files[0].name.includes("/")) return "";
   return files[0].name.split("/")[0] + "/";
@@ -364,22 +327,28 @@ function usesTree(files) {
 
 // A file in a live example is editable only when an edit can change what
 // the example prints. readOnlyReason answers why a file is not, the
-// tooltip its lock carries, or "" for an editable file: a Go file (the
-// tour compiles it ahead of time), go.mod and go.sum, a nomi.toml whose
-// only table is [module], and a data file the block's fence marks with a
-// `read-only:<glob>` word (globs, from data-nomi-read-only), whose
-// contents the program never reads. vmhost's TestTourDoctests holds a
+// tooltip its lock carries, or "" for an editable file: a nomi.toml whose
+// only table is [module], and a data file the block's
+// fence marks with a `read-only:<glob>` word (globs, from
+// data-nomi-read-only), whose contents the program never reads. vmhost's TestTourDoctests holds a
 // marked file to that: a run that reads one fails, and so does a run that
 // never reads a data file left editable.
 function readOnlyReason(file, lang, globs) {
   const base = file.name.slice(file.name.lastIndexOf("/") + 1);
-  if (lang === "go") return "The tour compiles this Go ahead of time";
-  if (base === "go.mod" || base === "go.sum") return "Managed by nomi add and nomi remove";
+  if (file.base64) return "A binary file; its tab shows only its size";
   if (base === "nomi.toml" && onlyModuleTable(file.body)) {
     return "Only names the module; an edit can't change the output";
   }
   if (globs.some((glob) => globMatch(glob, file.name))) return "Only its name matters to this example";
   return "";
+}
+
+// base64Placeholder is the one line a base64 file's tab shows: the size of
+// the bytes its section holds.
+function base64Placeholder(text) {
+  const digits = text.replace(/[^A-Za-z0-9+/]/g, "").length;
+  const bytes = Math.floor((digits * 3) / 4);
+  return `(a binary file of ${bytes.toLocaleString("en-US")} bytes)`;
 }
 
 // onlyModuleTable reports whether a nomi.toml's only table header is
@@ -1254,9 +1223,10 @@ function splitPanes(widget, main, bar, editors, panes, first) {
 }
 
 // Stitch a per-tab file list back into the source string the wasm
-// runtime expects — same FILE-marker convention SplitMultiFile parses.
+// runtime expects, with the FILE markers virtualproject reads: a base64
+// file's marker says so.
 function stitchFiles(files) {
-  return files.map((f) => `// FILE: ${f.name}\n${f.body}`).join("\n\n");
+  return files.map((f) => `// FILE: ${f.name}${f.base64 ? " (base64)" : ""}\n${f.body}`).join("\n\n");
 }
 
 // Help tooltip for the live-indicator dot — same look as the LSP hover
@@ -1383,11 +1353,13 @@ function outputPanel(label) {
         },
       };
     },
-    // setHeading names what the output shows: a ```nomi-run error block's
-    // intended failure gets the "on purpose" heading in place of the label.
-    setHeading(onPurpose) {
-      title.textContent = onPurpose ? EXPECTED_ERROR_HEADING : label;
-      title.classList.toggle("is-expected", onPurpose);
+    // setHeading names what the panel shows: "Didn't compile" over a
+    // program's diagnostics (stage "compile"), the label over anything a
+    // run printed, a run that stopped included.
+    setHeading(stage) {
+      const compile = stage === "compile";
+      title.textContent = compile ? COMPILE_HEADING : label;
+      title.classList.toggle("is-compile-error", compile);
     },
     setNote(text) {
       note.textContent = text || "";
@@ -1400,42 +1372,49 @@ function outputPanel(label) {
 const RECORDED_NOTE = "Recorded output. Press Run to run it.";
 const UNRECORDED_NOTE = "Press Run to run it.";
 
+// The output panel's heading over a program that did not compile.
+const COMPILE_HEADING = "Didn't compile";
+
 // A compile error's first line: the file, line and column it is at.
 const COMPILE_ERROR = /^[^\s:]+\.nomi:\d+:\d+: /;
 // The last line of a process exit's failure, after its message.
-const EXIT_STATUS = /^exit status \d+$/;
+const EXIT_STATUS = /^exit status (\d+)$/;
 
 // showRecorded fills a block's output panel before its first run with the
 // output its expect block records, which the build carries in a hidden span
 // (rehype-shiki.mjs), as showOutput shows a run of the block as written.
-// A ```nomi-run error block's record is the run's output and then its
-// failure (internal/doctest's Shown): the whole record when it is a compile
-// error, else its last line, or its last two when the last is `exit status
-// N`. TestTourDoctests holds every error block to that split (its
+// A ```nomi-run error block's record is a compile error, or the run's
+// output and then its failure (internal/doctest's Shown), told apart by
+// shape: a compile error's first line names a file, line and column, and
+// a run's failure is its last line, or its last two when the last is `exit
+// status N`. TestTourDoctests holds every error block to that split (its
 // recordedFailure keeps the same rule). A manual block's panel says the
 // output is recorded, and one with no record (null) shows only the note.
 function showRecorded(panel, recorded, expectError, manual, parser, query) {
   if (recorded === null) {
     panel.out.textContent = "";
-    panel.setHeading(expectError);
+    panel.setHeading("");
     panel.setNote(UNRECORDED_NOTE);
     return;
   }
   let output = recorded;
   let error = "";
+  let stage = "";
   if (expectError) {
     const lines = recorded.split("\n");
     if (COMPILE_ERROR.test(lines[0])) {
       output = "";
       error = recorded;
+      stage = "compile";
     } else {
       const n = lines.length >= 2 && EXIT_STATUS.test(lines[lines.length - 1]) ? 2 : 1;
       output = lines.slice(0, -n).join("\n");
       error = lines.slice(-n).join("\n");
+      stage = "run";
     }
   }
   if (output) output += "\n";
-  showOutput(panel, output, error, parser, query, expectError);
+  showOutput(panel, output, error, stage, parser, query);
   panel.setNote(manual ? RECORDED_NOTE : "");
 }
 
@@ -1526,8 +1505,9 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
     setRunning(active) {
       if (!onRun) return;
       dot.classList.toggle("is-running", active);
-      dot.textContent = active ? "Running" : "Run";
-      dot.setAttribute("aria-label", active ? "Running" : RUN_LABEL);
+      // A lesson's button reads Check when idle (dataset.idleLabel).
+      dot.textContent = active ? "Running" : dot.dataset.idleLabel || "Run";
+      dot.setAttribute("aria-label", active ? "Running" : dot.dataset.idleAria || RUN_LABEL);
       if (active) dot.setAttribute("aria-disabled", "true");
       else dot.removeAttribute("aria-disabled");
     },
@@ -1552,10 +1532,8 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 }
 
 // expectedErrorTracker follows a ```nomi-run error block as the reader edits
-// it, and answers, for each run, whether its output opens with the "on
-// purpose" heading. The heading describes the example as written, so it
-// shows only while the code is the original and fails. The badge stays until
-// an edit compiles, and comes back with the original code.
+// it, and shows its "Expected error" badge after each run: the badge stays
+// until an edit compiles, and comes back with the original code.
 function expectedErrorTracker(original, live) {
   let compiled = false;
   return (code, error) => {
@@ -1563,12 +1541,8 @@ function expectedErrorTracker(original, live) {
     if (asWritten) compiled = false;
     else if (!error) compiled = true;
     live.setExpectedError(Boolean(error) && (asWritten || !compiled));
-    return Boolean(error) && asWritten;
   };
 }
-
-// A ```nomi-run error block fails on purpose, to compile or while it runs.
-const EXPECTED_ERROR_HEADING = "This example fails on purpose:";
 
 function mapOffsetThroughFormat(before, after, offset) {
   let prefix = 0;
@@ -1686,13 +1660,35 @@ function leaveEditor(ta) {
 
 function tabHint(main) {
   // A span: the page's rule that spaces apart adjacent blocks in the
-  // content leaves spans alone.
+  // content leaves spans alone. It sits in the editor's header before the
+  // controls, and shows its sentence where the header has room for it and
+  // a "?" that shows the sentence in the page's tooltip where it has not
+  // (tour.css).
   const hint = document.createElement("span");
   hint.className = "nomi-tab-hint";
   hint.id = `nomi-tab-hint-${++tabHintCount}`;
   hint.setAttribute("aria-live", "polite");
-  hint.textContent = TAB_HINT;
-  main.append(hint);
+  const text = document.createElement("span");
+  text.className = "nomi-tab-hint-text";
+  text.textContent = TAB_HINT;
+  const mark = document.createElement("span");
+  mark.className = "nomi-tab-hint-mark";
+  mark.setAttribute("aria-hidden", "true");
+  mark.textContent = "?";
+  // The page's own tooltip, at once: a title attribute waits a second or
+  // more before the browser shows it.
+  mark.addEventListener("mouseenter", () => {
+    const r = mark.getBoundingClientRect();
+    const p = document.createElement("p");
+    p.textContent = TAB_HINT;
+    showTooltip(p.outerHTML, r.left, r.bottom - 8);
+  });
+  mark.addEventListener("mouseleave", scheduleHideTooltip);
+  hint.append(text, mark);
+  const bar = main.querySelector(".nomi-bar");
+  const controls = bar && bar.querySelector(":scope > .nomi-live-controls");
+  if (controls) controls.before(hint);
+  else (bar || main).append(hint);
   return hint;
 }
 
@@ -1723,9 +1719,211 @@ function tabKeys(ta, hint) {
 }
 
 // --- per-block wiring ---
+// --- First Steps lessons (a ```nomi-run lesson block) ---
+// A lesson block is a manual block whose Run button reads Check. A run's
+// test report decides the result: every test passed, or some failed. The
+// ```nomi-hint and ```nomi-solution fences that follow the block arrive as
+// hidden siblings (rehype-shiki.mjs), and the bar under the widget reveals
+// them: the hint first, then the solution. Nothing is kept between visits:
+// a lesson starts from its starter each time.
+const LESSON_PASSED = /test result: ok\./;
+const LESSON_FAILED = /test result: FAILED|^FAIL /m;
+
+// lessonTests is the part of a lesson's file from its first `test` line
+// on: the reader's tests, in a lesson where they write them.
+function lessonTests(code) {
+  const lines = code.split("\n");
+  const i = lines.findIndex((l) => l.startsWith("test "));
+  return i < 0 ? "" : lines.slice(i).join("\n");
+}
+
+// A compile error after Check gets a plain note under the status, from
+// the table in /lesson-notes.json: the first note whose match finds the
+// run's first error, its first line and the help and note lines under it.
+// vmhost/tour_lesson_notes_test.go holds each note to the message it
+// answers. The table is fetched once, on the first error; without it the
+// status shows alone.
+let lessonNotes = null;
+function loadLessonNotes() {
+  lessonNotes ??= fetch("/lesson-notes.json")
+    .then((r) => (r.ok ? r.json() : { notes: [] }))
+    .then((t) => t.notes.map((n) => ({ ...n, re: new RegExp(n.match) })))
+    .catch(() => []);
+  return lessonNotes;
+}
+
+const LESSON_ERROR_DETAIL = /^\S+:\d+:\d+: (help|note): /;
+
+function firstLessonError(text) {
+  const lines = text.split("\n");
+  let n = 1;
+  while (n < lines.length && LESSON_ERROR_DETAIL.test(lines[n])) n++;
+  return lines.slice(0, n).join("\n");
+}
+
+// lessonNoteElement renders a note: `code` spans as code, $1 and $2 as the
+// match's groups, and the note's link after it, unless it links the lesson
+// the reader is on.
+function lessonNoteElement(note, groups) {
+  const p = document.createElement("p");
+  p.className = "nomi-lesson-note";
+  const text = note.note.replace(/\$(\d)/g, (_, i) => groups[Number(i)] ?? "");
+  text.split(/(`[^`]*`)/).forEach((part) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 1) {
+      const code = document.createElement("code");
+      code.textContent = part.slice(1, -1);
+      p.append(code);
+    } else if (part) {
+      p.append(part);
+    }
+  });
+  if (note.link && note.link.href !== location.pathname) {
+    p.append(" ");
+    const a = document.createElement("a");
+    a.href = note.link.href;
+    a.textContent = note.link.label + ".";
+    p.append(a);
+  }
+  return p;
+}
+
+// lessonOf collects the lesson's hint and solution before the block is
+// replaced by its widget, and answers what attaches the lesson's bar.
+function lessonOf(pre) {
+  let hint = null;
+  let solution = null;
+  let bug = null;
+  for (let el = pre.nextElementSibling; el; el = el.nextElementSibling) {
+    if (el.matches("[data-nomi-hint]")) hint = el;
+    else if (el.matches("[data-nomi-solution]")) solution = el;
+    else if (el.matches("[data-nomi-bug]")) bug = el.textContent;
+    else if (el.querySelector?.("[data-nomi-lesson]") || el.matches("pre")) break;
+  }
+  let status;
+  let note = null;
+  let runs = 0;
+  return {
+    attach(widget, out) {
+      const button = widget.querySelector(".nomi-run-button");
+      if (button) {
+        button.dataset.idleLabel = "Check";
+        button.dataset.idleAria = "Check your code: run the tests below it.";
+        button.textContent = button.dataset.idleLabel;
+        button.setAttribute("aria-label", button.dataset.idleAria);
+      }
+      out.setNote("Press Check to test your code.");
+      const bar = document.createElement("div");
+      bar.className = "nomi-lesson-bar";
+      status = document.createElement("p");
+      status.className = "nomi-lesson-status";
+      status.setAttribute("role", "status");
+      bar.append(status);
+      note = document.createElement("div");
+      bar.append(note);
+      const buttons = document.createElement("div");
+      buttons.className = "nomi-lesson-buttons";
+      if (hint) {
+        const showHint = document.createElement("button");
+        showHint.type = "button";
+        showHint.className = "nomi-lesson-button";
+        showHint.textContent = "Show a hint";
+        showHint.addEventListener("click", () => {
+          hint.hidden = false;
+          showHint.hidden = true;
+          if (showSolution) showSolution.hidden = false;
+        });
+        buttons.append(showHint);
+      }
+      let showSolution = null;
+      if (solution) {
+        showSolution = document.createElement("button");
+        showSolution.type = "button";
+        showSolution.className = "nomi-lesson-button";
+        showSolution.textContent = "Show the solution";
+        showSolution.hidden = !!hint;
+        showSolution.addEventListener("click", () => {
+          solution.hidden = false;
+          showSolution.hidden = true;
+        });
+        buttons.append(showSolution);
+      }
+      bar.append(buttons);
+      widget.after(bar);
+    },
+    done(said = "All the checks pass. ") {
+      status.className = "nomi-lesson-status is-passed";
+      const next = document.querySelector('.pagination-links a[rel="next"]');
+      status.textContent = said;
+      if (next) {
+        const link = document.createElement("a");
+        link.href = next.href;
+        link.textContent = "Next lesson →";
+        status.append(link);
+      }
+    },
+    // result judges a Check's run of the reader's file, code. In a lesson
+    // with a planted bug (```nomi-bug) the reader writes the tests: they
+    // pass on the lesson's function, and then they run once more on the
+    // bug in its place, where at least one must fail.
+    result(output, error, code) {
+      if (!status) return;
+      const run = ++runs;
+      note.replaceChildren();
+      // A failing test ends the run with an error too, so the report
+      // decides first; an error with no report is code that doesn't run.
+      // A failing test's report arrives as the run's error.
+      const shown = output + "\n" + (error || "");
+      if (!error && LESSON_PASSED.test(output)) {
+        if (bug == null) {
+          this.done();
+          return;
+        }
+        status.className = "nomi-lesson-status";
+        status.textContent = "Your tests pass. Now running them on the function with the mistake…";
+        const settle = (out, err) => {
+          if (run !== runs) return;
+          if (LESSON_FAILED.test(out + "\n" + (err || ""))) {
+            this.done("Your tests pass on the right function and catch the mistake. ");
+          } else if (!err && LESSON_PASSED.test(out)) {
+            status.className = "nomi-lesson-status is-failed";
+            status.textContent = "Not yet: your tests pass on the function with the mistake too, so they wouldn't catch it. Add an assert whose answer the mistake gets wrong.";
+          } else {
+            status.className = "nomi-lesson-status is-failed";
+            status.textContent = "Your tests didn't run on the function with the mistake: " + (err || "no report") + ".";
+          }
+        };
+        dispatch(++reqSeq, bug + "\n\n" + lessonTests(code), { onRun: settle, onFail: (reason) => settle("", reason) }, undefined, [], true);
+      } else if (!error && !LESSON_FAILED.test(shown) && bug != null) {
+        status.className = "nomi-lesson-status is-failed";
+        status.textContent = "Write at least one test below the function, then press Check.";
+      } else if (LESSON_FAILED.test(shown)) {
+        status.className = "nomi-lesson-status is-failed";
+        status.textContent = "Not yet: a check failed. The output shows which one, and the value your code made.";
+      } else if (error) {
+        status.className = "nomi-lesson-status is-failed";
+        status.textContent = /^execution timed out/.test(error)
+          ? "Your code ran too long, so the page stopped it."
+          : "Your code doesn't run yet. Read the message in the output, fix it, and press Check again.";
+        const first = firstLessonError(error);
+        loadLessonNotes().then((notes) => {
+          if (run !== runs) return;
+          for (const n of notes) {
+            const m = n.re.exec(first);
+            if (m) {
+              note.replaceChildren(lessonNoteElement(n, m));
+              return;
+            }
+          }
+        });
+      }
+    },
+  };
+}
+
 async function enhance(pre) {
   if (pre.dataset.enhanced) return;
   pre.dataset.enhanced = "1";
+  const lesson = pre.dataset.nomiLesson === "1" ? lessonOf(pre) : null;
 
   const { parser, query, marked, DOMPurify } = await syntax();
   const codeEl = pre.querySelector("code");
@@ -1776,7 +1974,7 @@ async function enhance(pre) {
       edited = true;
       formatNow(ta.value);
     });
-  const headingFor = expectError ? expectedErrorTracker(source, live) : () => false;
+  const trackExpected = expectError ? expectedErrorTracker(source, live) : () => {};
 
   const hl = widget.querySelector(".nomi-hl");
   const ta = widget.querySelector(".nomi-src");
@@ -1829,20 +2027,23 @@ async function enhance(pre) {
       onSem: (sem) => {
         if (block.req === id) hl.innerHTML = render(captures, sem, code, EDITOR_RENDER);
       },
-      onRun: (output, error) => {
+      onRun: (output, error, _written, stage) => {
         if (block.req !== id) return;
         live.setRunning(false);
         status.end();
-        showOutput(out, output, error, parser, query, headingFor(code, error));
+        trackExpected(code, error);
+        showOutput(out, output, error, stage, parser, query);
+        lesson?.result(output, error, code);
         cleanFormatSource = error ? null : code;
         if (error) live.setFormatting(false);
         else formatIfLeft();
       },
-      onFail: (reason) => {
+      onFail: (reason, stage) => {
         if (block.req !== id) return;
         live.setRunning(false);
         status.end();
-        showError(out, reason);
+        showOutput(out, "", reason, stage || "", parser, query);
+        lesson?.result("", reason, code);
         cleanFormatSource = null;
         live.setFormatting(false);
       },
@@ -1893,6 +2094,7 @@ async function enhance(pre) {
   // The block shows its recorded output and asks only for the analyzer's
   // tokens, which a run would bring; the reader's first edit runs it.
   showRecorded(out, recorded, expectError, manual, parser, query);
+  lesson?.attach(widget, out);
   const id = ++reqSeq;
   block.req = id;
   const { code, captures } = block;
@@ -1979,13 +2181,6 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const out = outputPanel("Output");
   widget.append(main, out.panel);
 
-  // The Go files' highlighting, which the build put in the block (one hidden
-  // span per file, rehype-shiki.mjs).
-  const goHighlight = {};
-  for (const span of pre.querySelectorAll("span[data-nomi-file]")) {
-    goHighlight[span.dataset.nomiFile] = span.innerHTML;
-  }
-
   // The block opens on its first file, the one the prose is about, unless
   // that is a setup file (go.mod, nomi.toml), which is never opened first.
   // A block of sibling projects opens on its project's first such file.
@@ -2005,7 +2200,9 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 
     const hl = pane.querySelector(".nomi-hl");
     const ta = pane.querySelector(".nomi-src");
-    ta.value = file.body;
+    // A base64 file's tab is one line saying what it holds; the run reads
+    // the section as the block wrote it (stitchSource).
+    ta.value = file.base64 ? base64Placeholder(file.body) : file.body;
     // Setting the value leaves the caret at the end, and focusing the pane
     // later would scroll the textarea and the page to it.
     ta.setSelectionRange(0, 0);
@@ -2016,7 +2213,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       pane.classList.add("is-readonly");
     }
 
-    return { file, lang, readOnly, pane, hl, ta, captures: null, code: file.body };
+    return { file, lang, readOnly, pane, hl, ta, captures: null, code: ta.value };
   });
 
   const split = splitPanes(widget, main, bar, editors, panes, first);
@@ -2032,7 +2229,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     edited = true;
     formatNow(nomiPanes.map((q) => ({ p: q, body: q.ta.value })));
   });
-  const headingFor = expectError ? expectedErrorTracker(stitchFiles(files), live) : () => false;
+  const trackExpected = expectError ? expectedErrorTracker(stitchFiles(files), live) : () => {};
   // Only the Nomi files go through the formatter: `nomi fmt` would read a
   // nomi.toml or a data file as Nomi statements and space them apart.
   const nomiPanes = panes.filter((p) => p.lang === "nomi");
@@ -2046,20 +2243,8 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 
   const paint = (p) => {
     p.code = p.ta.value;
-    if (p.lang === "toml") {
-      p.hl.innerHTML = renderToml(p.code, EDITOR_RENDER);
-      return;
-    }
-    if (p.lang === "json") {
-      p.hl.innerHTML = renderJson(p.code, EDITOR_RENDER);
-      return;
-    }
-    if (p.lang === "text") {
-      p.hl.innerHTML = render([], [], p.code, EDITOR_RENDER);
-      return;
-    }
-    if (p.lang === "go") {
-      p.hl.innerHTML = goHighlight[p.file.name] ?? render([], [], p.code, EDITOR_RENDER);
+    if (p.lang !== "nomi") {
+      p.hl.innerHTML = renderData(p.lang, p.code, EDITOR_RENDER);
       return;
     }
     p.captures = query.captures(parser.parse(p.code).rootNode);
@@ -2098,7 +2283,8 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   };
   // The tabs as the run reads them; hover sends the same text, so a hover
   // after a run reuses the worker's analysis of it.
-  const stitchSource = () => stitchFiles(panes.map((p) => ({ name: p.file.name, body: p.ta.value })));
+  const stitchSource = () =>
+    stitchFiles(panes.map((p) => ({ name: p.file.name, base64: p.file.base64, body: p.file.base64 ? p.file.body : p.ta.value })));
 
   const run = () => {
     const id = ++reqSeq;
@@ -2119,7 +2305,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
           if (p.code === code) p.hl.innerHTML = render(captures, sem?.[p.file.name] || [], code, EDITOR_RENDER);
         }
       },
-      onRun: (output, error, written) => {
+      onRun: (output, error, written, stage) => {
         if (block.req !== id) return;
         live.setRunning(false);
         status.end();
@@ -2133,16 +2319,17 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
             paint(p);
           }
         }
-        showOutput(out, output, error, parser, query, headingFor(stitched, error));
+        trackExpected(stitched, error);
+        showOutput(out, output, error, stage, parser, query);
         cleanFormatSnapshots = error ? null : snapshots;
         if (error) live.setFormatting(false);
         else formatIfLeft();
       },
-      onFail: (reason) => {
+      onFail: (reason, stage) => {
         if (block.req !== id) return;
         live.setRunning(false);
         status.end();
-        showError(out, reason);
+        showOutput(out, "", reason, stage || "", parser, query);
         cleanFormatSnapshots = null;
         live.setFormatting(false);
       },
@@ -2215,21 +2402,84 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 }
 
 // showOutput writes a run's output and error into the output panel, and its
-// heading: with heading, the error is a ```nomi-run error block's intended
-// one, and the panel's header says so. The error starts on the line after the
-// output, with no blank line between, as a terminal shows a failure after
-// what the program printed; internal/doctest's Shown is this text, and a
-// block that stops on purpose holds it in its expect block.
-function showOutput(panel, output, error, parser, query, heading = false) {
+// heading, by the stage the run failed at (cmd/nomi-wasm's stages):
+//
+//   - "compile": the heading says the program did not compile, and the
+//     panel holds the diagnostics with their help, and no output.
+//   - "run": the program stopped (a trap, a failed `?` in main, an exit
+//     with a status). The panel holds what it printed, then the failure
+//     as a closing line of its own (showStop).
+//   - "tests", or "" (a failure outside the program, such as the wasm not
+//     loading): the error follows the output, on the line after it.
+//
+// internal/doctest's Shown is the output and then the error, which a
+// block that fails on purpose holds in its expect block (showRecorded).
+function showOutput(panel, output, error, stage, parser, query) {
   const out = panel.out;
-  panel.setHeading(heading);
+  panel.setHeading(error ? stage : "");
   out.textContent = "";
+  if (error && stage === "compile") {
+    appendDiagnostics(out, error);
+    return;
+  }
   if (output) appendRunText(out, output, "", parser, query);
+  if (error && stage === "run") {
+    showStop(out, error, parser, query);
+    return;
+  }
   if (error) {
     if (output && !output.endsWith("\n")) out.appendChild(document.createTextNode("\n"));
     appendRunText(out, error, "nomi-err", parser, query);
   }
   if (!output && !error) out.textContent = "(no output)";
+}
+
+// A diagnostic's help or note line, after its file, line and column.
+const DIAGNOSTIC_ASIDE = /^[^\s:]+\.nomi:\d+:\d+: (help|note): /;
+
+// appendDiagnostics writes a compile error's lines: each error in the
+// error colour, and each help or note that follows one in the text's.
+function appendDiagnostics(out, text) {
+  for (const line of text.replace(/\n+$/, "").split("\n")) {
+    if (out.childNodes.length) out.appendChild(document.createTextNode("\n"));
+    const s = document.createElement("span");
+    s.className = DIAGNOSTIC_ASIDE.test(line) ? "nomi-diag-aside" : "nomi-err";
+    s.textContent = line;
+    out.appendChild(s);
+  }
+}
+
+// showStop closes a run's output with the failure that stopped it, as a
+// line of its own, styled apart from what the program printed: "Stopped at
+// line 9: division by zero" for a failure at a line (`line 9: ...`),
+// "Exited with status 2: <message>" for a process exit, and "Stopped:
+// <failure>" for any other (`error: ` dropped, which the label says).
+function showStop(out, failure, parser, query) {
+  const lines = failure.replace(/\n+$/, "").split("\n");
+  let label = "Stopped";
+  let message = lines.join("\n");
+  const exit = EXIT_STATUS.exec(lines[lines.length - 1]);
+  const at = /^line (\d+): ([^]*)$/.exec(message);
+  if (exit) {
+    label = "Exited with status " + exit[1];
+    message = lines.slice(0, -1).join("\n");
+  } else if (at) {
+    label = "Stopped at line " + at[1];
+    message = at[2];
+  } else if (message.startsWith("error: ")) {
+    message = message.slice("error: ".length);
+  }
+  const stop = document.createElement("span");
+  stop.className = "nomi-stop";
+  const head = document.createElement("span");
+  head.className = "nomi-stop-label";
+  head.textContent = label;
+  stop.append(head);
+  if (message) {
+    stop.append(document.createTextNode(": "));
+    appendRunText(stop, message, "", parser, query);
+  }
+  out.append(stop);
 }
 
 function appendRunText(out, text, fallbackClass, parser, query) {
@@ -2353,15 +2603,6 @@ function classForRunLine(line, fallbackClass) {
   return fallbackClass;
 }
 
-function showError(panel, msg) {
-  const out = panel.out;
-  panel.setHeading(false);
-  out.textContent = "";
-  const s = document.createElement("span");
-  s.className = "nomi-err";
-  s.textContent = msg;
-  out.appendChild(s);
-}
 
 // --- hover tooltip ---
 function measureCharWidth(cs) {

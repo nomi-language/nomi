@@ -3,7 +3,7 @@ package irbuild
 // A wrapping distinct is a value the retained grammar admits, in both
 // directions: built with `ir.Make` and read with `ir.Proj`'s `ProjInner`.
 //
-// No new instruction class is needed. `irProjExpr`'s `ProjInner` arm is how a
+// No new instruction class is needed. `ProjInner` is how a
 // destructuring parameter's names are read, and `internal/vm`'s `projValue`
 // answers `ProjInner` off a distinct's record; `ir.Make` builds one.
 //
@@ -13,15 +13,15 @@ package irbuild
 // binds an `A` and not an Int.
 //
 // A MARKER IS NOT A CONSTRUCTION. `type Expired` has no inner at all —
-// `d.inner` is `kindInvalid`, which `zeroSizedOn` reads as "no storage" — so it
-// is an `ir.Const` (`irMarkerValue`, `ir.NewMarker`).
+// `d.inner` is `kindInvalid`, which `irRetainedMarker` reads as "no storage", so it
+// is an `ir.Const` (`markerValue`, `ir.NewMarker`).
 //
 // # What the node carries, and the name it carries it under
 //
 // `ir.Make.Typ()` is a `*ir.Symbol` interned on the `*typeDef` POINTER, which
 // is this package's identity for one declared type and is module-distinct by
 // construction. The NAME on that symbol is display-only by `ir.Type`'s and
-// `ir.Decl`'s own rule — but a VM that builds a distinct has to put SOMETHING
+// `ir.Symbol`'s own rule — but a VM that builds a distinct has to put SOMETHING
 // in its type name, and impl dispatch keys on it. A bare name is a silent
 // wrong answer rather than a cosmetic one: every impl lookup misses. See
 // irdistinct_identity_test.go.
@@ -51,7 +51,7 @@ func irWrappingDistinct(d *typeDef) bool {
 // irCompositeDistinct reports whether d is a distinct over a tuple, a list
 // or map of retained values, a function, or a declared type the VM carries:
 // `type Coord (Int, Int)`, `type Headers Map<String, String>`, `type
-// Callback (String) -> String`, `type Wrapped Maybe<Int>`. The VM holds one
+// Callback (String) -> String`, `type Wrapped Option<Int>`. The VM holds one
 // as a distinct record over its inner value, which `ir.Make`'s MakeDistinct
 // builds and `ProjInner` reads, as for a scalar inner in a boxed position.
 func irCompositeDistinct(d *typeDef) bool {
@@ -74,14 +74,14 @@ func irCompositeDistinctIn(d *typeDef, outer []*typeDef) bool {
 		return false
 	}
 	if deciding := append(outer[:len(outer):len(outer)], d); irKindReaches(in, deciding) {
-		// `type Link Node` where Node holds a `Maybe<Link>`: the inner is
+		// `type Link Node` where Node holds an `Option<Link>`: the inner is
 		// decided with the walk's stack, co-inductively, as a struct field
 		// that reaches its struct back is (irRecursiveFieldKind). The
 		// stack-less predicates below would re-enter this one without end.
 		return irRecursiveFieldKind(in, deciding)
 	}
-	return irRetainedTupleKind(in) || (in.tag == tagMap && in != kindEmptyMap && irRetainedMapKind(in)) ||
-		(in.tag == tagList && in != kindEmptyList && irRetainedValueKind(in)) ||
+	return irRetainedTupleKind(in) || (in.tag == tagMap && irRetainedMapKind(in)) ||
+		(in.tag == tagList && irRetainedValueKind(in)) ||
 		(in.tag == tagFunc && irCallableValueKind(in)) || irNominalInner(in)
 }
 
@@ -113,7 +113,7 @@ func irEmbedsValueDistinct(v *variantDef) bool {
 }
 
 // irNominalInner reports whether a distinct's inner is itself a declared
-// type the VM carries: a struct, an enum (`type Wrapped Maybe<Int>`), or
+// type the VM carries: a struct, an enum (`type Wrapped Option<Int>`), or
 // another distinct (`type Twice Meters`), a std Set or Vector (`type Ids
 // Set<Int>`), an rt leaf (`Decimal`, `Byte`, `Bytes`, a host handle such
 // as `Regex`), or a task or channel handle (`type Inbox Sender<Request>`).
@@ -133,10 +133,10 @@ func irNominalInner(in kind) bool {
 		return irConcHandleKind(in)
 	}
 	if _, isSet := setElem(in); isSet {
-		return in != kindEmptySet && irRetainedSetKind(in)
+		return irRetainedSetKind(in)
 	}
 	if _, isVector := vectorElem(in); isVector {
-		return in != kindEmptyVector && irRetainedValueKind(in)
+		return irRetainedValueKind(in)
 	}
 	n := in.def
 	return irRetainedStructKind(n) || irRetainedEnumKind(n) || irWrappingDistinct(n) || irCompositeDistinct(n)
@@ -166,11 +166,10 @@ func irDistinctOverKind(k kind, inner tag) bool {
 // markers.
 //
 // SEPARATE FROM `irScalarLeafKind` RATHER THAN A WIDENING OF IT, because the
-// two answer different questions and three callers want the narrow one.
+// two answer different questions and some callers want the narrow one.
 // `irArithKind` is defined over the arithmetic DOMAINS and `rt` has a shape
 // per operator per domain, so `binary` and `unary` still ask the scalar
-// predicate; an interpolation hole asks it because `displayRendering` has a
-// refusing arm for every other kind; and `bl.call`'s result asks it.
+// predicate, and `bl.call`'s result asks it.
 func irRetainedLeafKind(k kind) bool {
 	if irScalarLeafKind(k) || k == kindNever {
 		return true
@@ -181,38 +180,40 @@ func irRetainedLeafKind(k kind) bool {
 // distinctMake lowers `Meters(5)` — a wrapping distinct's one constructor —
 // as an `ir.Make`.
 //
-// IT RESOLVES THE NAME AND NOT THE NODE'S REFUSAL PATH. `distinctCallNamed`
-// is the lowering's owner for this call and it REPORTS — `marker
-// construction`, `call arity`, `argument type mismatch`, an unlowerable
-// declaration — which this must not do a second time: the builder declines,
-// the caller falls back to `blockInto`, and `gen.call` reaches the same owner
-// and reports there. So every check here is a decline and none is a reject.
+// IT RESOLVES THE NAME AND REPORTS NOTHING. The front end checks the call's
+// arity and its argument's type, so every check here is a decline and none is
+// a reject.
 //
 // THE TUPLE-FLAT ARM IS NOT REPRODUCED. `Coord(3, 4)` writes a tuple inner
 // flat, which is the other legal arity; a tuple inner is not a scalar so
 // `irWrappingDistinct` has already declined the declaration.
 func (bl *irScalarBuilder) distinctMake(t *ast.Call, ti *ast.TypeIdent) (ir.Temp, kind, bool, bool) {
-	d, found := bl.g.namedType(ti.Name)
-	if !found {
+	d := bl.g.typeDeclDef(bl.g.checkedRef(ti.Line, ti.Col))
+	if d == nil {
 		return ir.NoTemp, kindInvalid, false, false
 	}
+	return bl.distinctMakeAt(t, d)
+}
+
+// distinctMakeAt is distinctMake for d, the declaration the callee names.
+func (bl *irScalarBuilder) distinctMakeAt(t *ast.Call, d *typeDef) (ir.Temp, kind, bool, bool) {
 	var at ast.Node = t
 	if bl.pipedFrom != nil && bl.g.checkedExprType(t) == nil {
 		// `5 |> Wrap()`: the call is pipe.go's splice, which the checker
 		// never saw; the pipe's own type is the construction's.
 		at = bl.pipedFrom
 	}
-	if d = bl.g.distinctInstanceAt(d, ti.Name, at); d == nil {
+	if d = bl.g.distinctInstanceAt(d, at); d == nil {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	return bl.distinctMakeOf(t, d)
+	return bl.distinctMakeOf(t, t.Args, d)
 }
 
 // distinctInstanceAt is the distinct a construction at n builds: d itself,
 // or for the declaration of a generic distinct (`Tagged`, this file's or a
 // mirror of another's), the instance the checker solved for n
 // (`Tagged<Int>`, generictype.go and foreigngeneric.go).
-func (g *gen) distinctInstanceAt(d *typeDef, name string, n ast.Node) *typeDef {
+func (g *gen) distinctInstanceAt(d *typeDef, n ast.Node) *typeDef {
 	if d.genericOf != nil {
 		return d
 	}
@@ -237,37 +238,26 @@ func (g *gen) selfDistinct() *typeDef {
 	return ds.recv.def
 }
 
-// selfHeadDef is the distinct type a `self` pattern head names in a default
-// being lowered (selfDistinct), or nil for any other head. Read before a
-// head's name is looked up: a default lowered in its declaring file for
-// another file's type may have no name for the type, or one that names a
-// type of its own.
-func (g *gen) selfHeadDef(head ast.TypeExpr) *typeDef {
-	if _, isSelf := head.(*ast.SelfType); isSelf {
-		return g.selfDistinct()
-	}
-	return nil
-}
-
-// distinctMakeOf is distinctMake for the declaration d: `self(x)` in a
-// default names it through the implementor rather than a type name.
-func (bl *irScalarBuilder) distinctMakeOf(t *ast.Call, d *typeDef) (ir.Temp, kind, bool, bool) {
+// distinctMakeOf is distinctMake at `at` over args for the declaration d:
+// `self(x)` in a default names it through the implementor rather than a
+// type name, and a refinement's `unchecked` by the type the checker gave
+// its body (uncheckedRefinement).
+func (bl *irScalarBuilder) distinctMakeOf(at ast.Node, args []ast.Node, d *typeDef) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	found := d != nil
-	if found && irCompositeDistinct(d) && namedArgNode(t.Args) == nil {
-		return bl.compositeDistinctMake(t, d)
+	if found && irCompositeDistinct(d) && namedArgNode(args) == nil {
+		return bl.compositeDistinctMake(at, args, d)
 	}
-	if !found || !irWrappingDistinct(d) || len(t.Args) != 1 {
+	if !found || !irWrappingDistinct(d) || len(args) != 1 {
 		return no()
 	}
-	src, k, pure, ok := bl.lower(t.Args[0])
+	src, k, pure, ok := bl.lower(args[0])
 	if !ok || k != d.inner {
-		// The declared inner is what the constructor takes. A mismatch is
-		// `distinctCallNamed`'s `argument type mismatch` and is reported
-		// there.
+		// The declared inner is what the constructor takes. A mismatch
+		// declines.
 		return no()
 	}
-	m := ir.NewMakeDistinct(bl.g.irNodePos(t), bl.f.NewTemp(), bl.g.irTypeSym(d), src)
+	m := ir.NewMakeDistinct(bl.g.irNodePos(at), bl.f.NewTemp(), bl.g.irTypeSym(d), src)
 	bl.b.Append(m)
 	out := named(d)
 	bl.side(m.Dst(), irScalarSide{k: out, pureMake: pure})
@@ -279,15 +269,16 @@ func (bl *irScalarBuilder) distinctMakeOf(t *ast.Call, d *typeDef) (ir.Temp, kin
 // built at the declared inner type, wrapped by MakeDistinct. The named
 // literals `Headers{...}` and `Path[...]` reach it through attachedVariant
 // as the call of the constructor on the anonymous literal.
-func (bl *irScalarBuilder) compositeDistinctMake(t *ast.Call, d *typeDef) (ir.Temp, kind, bool, bool) {
+func (bl *irScalarBuilder) compositeDistinctMake(at ast.Node, args []ast.Node, d *typeDef) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	var inner ast.Node
 	switch {
-	case len(t.Args) == 1:
-		inner = t.Args[0]
-	case len(t.Args) >= 2 && d.inner.tag == tagTuple:
+	case len(args) == 1:
+		inner = args[0]
+	case len(args) >= 2 && d.inner.tag == tagTuple:
 		// `Pair(1, "x")`: the elements of the tuple the distinct wraps.
-		inner = &ast.TupleLit{Items: t.Args, Line: t.Line, Col: t.Col}
+		line, col := nodePos(at)
+		inner = &ast.TupleLit{Items: args, Line: line, Col: col}
 	default:
 		return no()
 	}
@@ -295,7 +286,7 @@ func (bl *irScalarBuilder) compositeDistinctMake(t *ast.Call, d *typeDef) (ir.Te
 	if !ok {
 		return no()
 	}
-	m := ir.NewMakeDistinct(bl.g.irNodePos(t), bl.f.NewTemp(), bl.g.irTypeSym(d), src)
+	m := ir.NewMakeDistinct(bl.g.irNodePos(at), bl.f.NewTemp(), bl.g.irTypeSym(d), src)
 	bl.b.Append(m)
 	out := named(d)
 	bl.side(m.Dst(), irScalarSide{k: out})
@@ -325,7 +316,7 @@ func (bl *irScalarBuilder) distinctProjection(at ast.Node, src ir.Temp, k kind, 
 // so the FIRST call for a declaration decides the name every later caller
 // sees: two sites passing two spellings would make the name depend on which
 // node the lowering built first (for `duration.Duration.as_hours`,
-// `irProjInner`'s prologue interns before the body does).
+// a distinct's pattern interns before its literal does).
 //
 // CALLED FROM THE BUILDER TOO, which is the one thing `irScalarBuilder` does
 // to the gen that is not read-only. Interning is idempotent, so a DISCARDED
@@ -343,14 +334,13 @@ func (g *gen) irTypeSym(d *typeDef) *ir.Symbol {
 // MODULE-QUALIFIED Nomi spelling, which is the one runtime values key on.
 //
 // A SYMBOL'S IDENTITY IS ITS TOKEN AND ITS NAME IS FOR READING — `ir.Type`
-// and `ir.Decl` both say so — and that stays true. But the VM has to WRITE
+// and `ir.Symbol` both say so — and that stays true. But the VM has to WRITE
 // that name into a value: a record carries its type name, impl dispatch,
 // `Hash` and `Equal` key on it, and a std distinct is stamped
 // `duration.Duration` rather than `Duration`. So the name is also the
 // identity as far as runtime values are concerned, and a bare one is a silent
 // wrong answer: a value without it misses every impl and `==` falls back to
-// structural comparison, with no error. Nothing else would catch a bare name:
-// no emitted text reads a symbol's name. irdistinct_identity_test.go holds
+// structural comparison, with no error. irdistinct_identity_test.go holds
 // every identity qualified.
 //
 // THE QUALIFIER IS THE DECLARING MODULE'S AND NOT THIS GEN'S. A MIRROR — a
@@ -387,32 +377,48 @@ func (g *gen) irTypeSymName(d *typeDef) string {
 }
 
 // stdSpecTypeName is the module-qualified spelling of a std type with one
+// process-wide def and no declaration a gen owns (stdSpecOf), and false
+// for any other def.
+func stdSpecTypeName(d *typeDef) (string, bool) {
+	origin, nomi, ok := stdSpecOf(d)
+	if !ok {
+		return "", false
+	}
+	return irModuleQualifier(origin) + "." + nomi, true
+}
+
+// stdSpecOf is the declaring module and name of a std type with one
 // process-wide def and no declaration a gen owns (a row of stdEnumSpecs,
 // stdStructSpecs, opaqueSpecs or stdHostSpecs, a prelude anchor, a std
 // generic struct instance), and false for any other def.
-func stdSpecTypeName(d *typeDef) (string, bool) {
+func stdSpecOf(d *typeDef) (origin, nomi string, ok bool) {
+	if d.stdOrigin != "" {
+		// A type std declares in Nomi with no spec row, whose one def
+		// stdtypes.go built: named by its declaration's identity.
+		return d.stdOrigin, d.nomi, true
+	}
 	if i, ok := stdEnumDef(d); ok {
 		spec := stdEnumSpecs[i]
-		return irModuleQualifier(spec.origin) + "." + spec.nomi, true
+		return spec.origin, spec.nomi, true
 	}
 	if i, ok := stdStructIndex(d); ok {
 		spec := stdStructSpecs[i]
-		return irModuleQualifier(spec.origin) + "." + spec.nomi, true
+		return spec.origin, spec.nomi, true
 	}
 	if d.preludeOf != nil {
 		spec := d.preludeOf.spec
-		return irModuleQualifier(spec.origin) + "." + spec.nomi, true
+		return spec.origin, spec.nomi, true
 	}
 	if spec, ok := namedPayloadSpecOf(d); ok {
 		// `std/tasks.Failure`: one process-wide typeDef, as a stdEnumSpecs
 		// row is, named by its declaring module.
-		return irModuleQualifier(spec.origin) + "." + spec.nomi, true
+		return spec.origin, spec.nomi, true
 	}
 	if spec := d.genStructOf; spec != nil {
 		// A std generic struct instance (`Generator<Int>`) is its
 		// declaration: it renders as `Generator{...}`, and d.nomi
 		// spells the arguments only to key the instance.
-		return irModuleQualifier(spec.origin) + "." + spec.nomi, true
+		return spec.origin, spec.nomi, true
 	}
 	// A std opaque or distinct with an rt Go type (`Codepoint`, `Duration`)
 	// is one process-wide typeDef that every gen shares and none declares,
@@ -421,7 +427,7 @@ func stdSpecTypeName(d *typeDef) (string, bool) {
 	for i, od := range opaqueDefs() {
 		if od == d {
 			spec := opaqueSpecs[i]
-			return irModuleQualifier(spec.origin) + "." + spec.nomi, true
+			return spec.origin, spec.nomi, true
 		}
 	}
 	// An origin-identified std `host type` (`Regex`, `Context`) is likewise
@@ -430,10 +436,10 @@ func stdSpecTypeName(d *typeDef) (string, bool) {
 	for i, hd := range stdHostDefs() {
 		if hd == d && stdHostSpecs[i].origin != "" {
 			spec := stdHostSpecs[i]
-			return irModuleQualifier(spec.origin) + "." + spec.nomi, true
+			return spec.origin, spec.nomi, true
 		}
 	}
-	return "", false
+	return "", "", false
 }
 
 // irModuleQualifier is the module name a Nomi file key qualifies with.

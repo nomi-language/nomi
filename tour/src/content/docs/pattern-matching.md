@@ -1,12 +1,12 @@
 ---
-title: "Pattern Matching, Maybe & Result"
-description: "`case` takes values apart by shape. Maybe and Result hold a result or its absence, and `?` passes a failure up."
+title: "Pattern Matching, Option & Result"
+description: "`case` takes values apart by shape. Option and Result hold a result or its absence, and `?` passes a failure up."
 ---
 
 A `case` expression takes a value and runs the first arm whose pattern matches
 it. You saw simple `case` expressions in
 [Bindings & Expressions](/bindings-and-expressions/). This chapter covers more
-kinds of pattern, then [`Maybe<T>`](/reference/maybe/),
+kinds of pattern, then [`Option<T>`](/reference/option/),
 [`Result<T, E>`](/reference/results/), and the `?` that passes a failure up.
 
 A `case` must cover every possible value. If you leave out a variant of an
@@ -18,9 +18,9 @@ program runs.
 ```nomi-run
 fn label(text: String) -> String
     case String.length(text)
-        0 -> "empty"
+        0             -> "empty"
         n when n > 10 -> "long, ${n} characters"
-        n -> "${n} characters"
+        n             -> "${n} characters"
     end
 end
 
@@ -50,9 +50,9 @@ the condition is true. `_` matches anything and names nothing.
   condition may be false.
 - Literal patterns never cover their type: no list of numbers or strings
   covers `Int` or `String`, so `label` needs its last arm.
-- Coverage works part by part. For a pair of `Maybe<Int>` values, arms for
+- Coverage works part by part. For a pair of `Option<Int>` values, arms for
   `(Some(x), _)` and `(_, Some(y))` miss
-  `non-exhaustive case on (Maybe<Int>, Maybe<Int>): missing (None, None)`.
+  `non-exhaustive case on (Option<Int>, Option<Int>): missing (None, None)`.
 - A literal never converts: `3` doesn't match a `Float`. Write `3.0`.
 
 Spec: [Exhaustiveness checking](/spec/patterns/#exhaustiveness-checking),
@@ -74,7 +74,7 @@ end
 
 fn area(s: Shape) -> Float
     case s
-        .Circle(r) -> r * r * 3.14159
+        .Circle(r)                  -> r * r * 3.14159
         .Rectangle{width:, height:} -> width * height
     end
 end
@@ -105,24 +105,24 @@ values the set holds:
 ```nomi-run
 fn first_two(words: List<String>) -> String
     case words
-        [] -> "no words"
-        [only] -> only
+        []         -> "no words"
+        [only]     -> only
         [a, b, ..] -> "${a} ${b}"
     end
 end
 
-fn last(v: Vector<Int>) -> Maybe<Int>
+fn last(v: Vector<Int>) -> Option<Int>
     case v
-        [] -> None
+        []      -> None
         [.., z] -> Some(z)
     end
 end
 
 fn access(roles: Set<String>) -> String
     case roles
-        ["admin", ..] -> "everything"
+        ["admin", ..]            -> "everything"
         ["editor", "viewer", ..] -> "write and read"
-        _ -> "read only"
+        _                        -> "read only"
     end
 end
 
@@ -175,8 +175,8 @@ a string that starts with `/users/` and names the rest `id`.
 fn route(path: String) -> String
     case path
         "/users/" + id -> "user ${id}"
-        "/health" -> "ok"
-        _ -> "not found"
+        "/health"      -> "ok"
+        _              -> "not found"
     end
 end
 ```
@@ -201,7 +201,7 @@ end
 
 fn area(s: Shape) -> Float
     case s
-        .Circle(r) -> r * r * 3.0
+        .Circle(r)                  -> r * r * 3.0
         .Rectangle{width:, height:} -> width * height
     end
 end
@@ -266,8 +266,8 @@ end
 fn size(s: Shape) -> String
     case s
         .Circle(r) or .Square(r) when r > 10.0 -> "big, ${r} across"
-        .Circle(r) or .Square(r) -> "${r} across"
-        .Rectangle{width:, height:} -> "${width} by ${height}"
+        .Circle(r) or .Square(r)               -> "${r} across"
+        .Rectangle{width:, height:}            -> "${width} by ${height}"
     end
 end
 
@@ -287,10 +287,9 @@ The `when` guard applies to the whole arm: if it is false, matching goes on to
 the next arm.
 
 `or` works inside other patterns too, as in `Some(.Circle(_) or .Square(_))`.
-A trailing `as` names the whole value
-whichever alternative matched. Together, the alternatives count toward
-covering every value, so `.Red or .Green` and `.Blue` cover a three-color enum
-without `_`.
+A trailing `as` names the whole value whichever alternative matched. Together,
+the alternatives count toward covering every value, so `.Red or .Green` and
+`.Blue` cover a three-color enum without `_`.
 
 ### Testing a match with `is`
 
@@ -324,13 +323,13 @@ dbg line 14: not Some(3) is None = True
 An `or` pattern after `is` goes in parentheses, since a bare `or` there joins
 two `Bool`s. A name in the pattern is an error: to use the payload, bind it
 with a `case` or with `if Some(n) = x`, as
-[`Maybe<T>` and `Result<T, E>`](#maybet-and-resultt-e) shows.
+[`Option<T>` and `Result<T, E>`](#optiont-and-resultt-e) shows.
 
-## `Maybe<T>` and `Result<T, E>`
+## `Option<T>` and `Result<T, E>`
 
 Nomi uses two enums for operations that might not have a result:
 
-- [`Maybe<T>`](/reference/maybe/) is either `Some(value)` or `None`. Use it
+- [`Option<T>`](/reference/option/) is either `Some(value)` or `None`. Use it
   when there may be no result and there is nothing more to say about why.
 - [`Result<T, E>`](/reference/results/) is either `Ok(value)` or `Err(error)`.
   Use it when a failure comes with an error that explains it.
@@ -338,7 +337,7 @@ Nomi uses two enums for operations that might not have a result:
 Both types and their variants are always available. You do not import them.
 
 ```nomi-run
-fn lookup(id: Int) -> Maybe<String>
+fn lookup(id: Int) -> Option<String>
     case id
         1 -> Some("Alice")
         2 -> Some("Bob")
@@ -349,7 +348,7 @@ end
 fn name_for(id: Int) -> String
     case lookup(id)
         Some(name) -> name
-        None -> "unknown"
+        None       -> "unknown"
     end
 end
 
@@ -367,7 +366,7 @@ For a quick check of a single pattern, `if` can match it directly. The names
 the pattern binds exist only in the first branch:
 
 ```nomi-run
-fn lookup(id: Int) -> Maybe<String>
+fn lookup(id: Int) -> Option<String>
     case id
         1 -> Some("Alice")
         _ -> None
@@ -415,10 +414,10 @@ dbg line 12: calculate(100, 5) = Ok(11)
 dbg line 13: calculate(100, 0) = Err("div by zero")
 -->
 
-A `?` after a `Maybe` or `Result` value gives you the value inside, or returns
+A `?` after an `Option` or `Result` value gives you the value inside, or returns
 the `None` or `Err` from the whole function at once. The function must return
-the same kind: a `Maybe`'s `?` needs a function that returns a `Maybe`. To turn
-one into the other, use `Maybe.to_result`, as below. When the `Err`'s type is
+the same kind: an `Option`'s `?` needs a function that returns an `Option`. To turn
+one into the other, use `Option.to_result`, as below. When the `Err`'s type is
 not the function's error type, `?` applies that type's `From` impl
 ([spec](/spec/failure/#propagating-with-)).
 
@@ -469,7 +468,7 @@ To parse a list of inputs, map each one to a `Result` and end the pipe with
 
 ```nomi-run
 fn parse(text: String) -> Result<Int, String>
-    Maybe.to_result(String.to_int(text), "not a number: ${text}")
+    Option.to_result(String.to_int(text), "not a number: ${text}")
 end
 
 fn total(inputs: List<String>) -> Result<Int, String>
@@ -502,20 +501,20 @@ dbg line 21: errors = ["not a number: x", "not a number: y"]
 gives the first `Err`, and stops reading at that input.
 
 When you want every error, not just the first, `Result.partition` splits the
-results into two lists: the values and the errors. For `Maybe`,
-`Maybe.collect` gives `Some` of every value or `None`, and `Maybe.values` keeps
+results into two lists: the values and the errors. For `Option`,
+`Option.collect` gives `Some` of every value or `None`, and `Option.values` keeps
 the `Some` values and drops the rest.
 
-A `Maybe` is also an `Iter` of zero or one elements, so it goes where an
+An `Option` is also an `Iter` of zero or one elements, so it goes where an
 `Iter` does: `Iter.to_list(Some(3))` is `[3]`, `Iter.to_list(None)` is `[]`,
-and `Iter.flat_map` with a function that returns a `Maybe` keeps only the
+and `Iter.flat_map` with a function that returns an `Option` keeps only the
 `Some` values.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- `?` never converts an error. The error types must be the same type, or
-  the `?` is an error that suggests converting first:
+- `?` converts an error only through a `From` impl. With none, an `Err` of
+  another type is an error that suggests converting first:
   `status(text) |> Result.map_err(fn code -> "error ${code}")?`.
 - `?` binds as tightly as a call: `load()?.name` reads `name` from the
   loaded value.
@@ -527,9 +526,81 @@ Spec: [Propagating with `?`](/spec/failure/#propagating-with-).
 
 </div>
 
+## Binding with `else`
+
+`?` passes a failure up. Sometimes you want to handle it right where it
+happens instead. Write the pattern you expect, then `else` and
+what to do when the value does not match:
+
+```nomi-run
+enum PortError
+    Missing
+    Invalid String
+end
+
+fn parse_port(text: Option<String>) -> Result<Int, PortError>
+    Some(raw) = text else return Err(.Missing)
+
+    Some(n) = String.to_int(raw) else return Err(.Invalid(raw))
+
+    Ok(n)
+end
+
+fn port(text: Option<String>) -> Result<Int, String>
+    Ok(n) = parse_port(text) else
+        Err(.Missing)      -> 8080
+        Err(.Invalid(raw)) -> return Err("bad port: ${raw}")
+    end
+
+    Ok(n)
+end
+
+fn main()
+    dbg port(Some("3000"))
+    dbg port(Some("eighty"))
+    dbg port(None)
+end
+```
+<!-- expect
+dbg line 24: port(Some("3000")) = Ok(3000)
+dbg line 25: port(Some("eighty")) = Err("bad port: eighty")
+dbg line 26: port(None) = Ok(8080)
+-->
+
+When the value matches, the names in the pattern can be used for the rest of
+the block. When it does not, the `else` part runs. On the `else`'s own line it
+is a value or a jump. On the lines below, closed by `end`, it is statements,
+or `case` arms over the value that did not match.
+
+`parse_port` writes it on the `else`'s line. Each one returns an error.
+
+`port` uses `case` arms over the error that came back. A missing port gives
+`8080`, which takes the place of the `Ok` value, so `n` is `8080`. An invalid
+port returns an error naming the bad text.
+
+Each path through the `else` must do one of two things. It can leave, with
+`return` (or `break` or `continue` inside a loop callback). Or it can give a
+value to use in place of the matched one, as `8080` does for `n`. That works
+only when the pattern binds a single value. `[first, ..rest] = xs else ...`
+binds two, so its `else` must leave.
+
+<div class="tour-details">
+<p class="tour-details-label">Fine print</p>
+
+- The pattern's names are not in scope inside the `else`.
+- A path that traps, with `unreachable "..."` or `todo`, counts as leaving.
+- A fallback stands in for one variant's payload. A nested pattern such as
+  `Ok(Some(x))` has no single payload, so its `else` must leave.
+- A pattern that always matches takes no `else`:
+  `(x, y) = pair else return` is `this pattern always matches; remove the else`.
+
+Spec: [Bindings with `else`](/spec/patterns/#bindings-with-else).
+
+</div>
+
 ## Calls that cannot fail
 
-A `!` written right after an expression unwraps its `Maybe` or `Result`:
+A `!` written right after an expression unwraps its `Option` or `Result`:
 
 ```nomi-run error
 fn half(n: Int) -> Result<Int, String>
@@ -563,81 +634,10 @@ stops with ``line 12: `half(3)` failed: 3 is odd``.
 Use `!` when a failure would be a bug in your own code: the arguments are
 constants, the key came from the map itself, or the input was checked
 already. When the failure can really happen, pass it up with `?` or handle it
-with `case` or `else`. `!` works on any expression that is a `Maybe` or a `Result`: a call,
-a pipe stage (`"8" |> String.to_int()!`), a field (`user.nickname!`) or a
-name.
+with `case` or `else`.
 
-## Binding with `else`
-
-`?` passes an error up unchanged. Sometimes you want to handle a failure
-right where it happens instead. Write the pattern you expect, then `else` and
-what to do when the value does not match:
-
-```nomi-run
-enum PortError
-    Missing
-    Invalid String
-end
-
-fn parse_port(text: Maybe<String>) -> Result<Int, PortError>
-    Some(raw) = text else return Err(.Missing)
-
-    Some(n) = String.to_int(raw) else return Err(.Invalid(raw))
-
-    Ok(n)
-end
-
-fn port(text: Maybe<String>) -> Result<Int, String>
-    Ok(n) = parse_port(text) else
-        Err(.Missing) -> 8080
-        Err(.Invalid(raw)) -> return Err("bad port: ${raw}")
-    end
-
-    Ok(n)
-end
-
-fn main()
-    dbg port(Some("3000"))
-    dbg port(Some("eighty"))
-    dbg port(None)
-end
-```
-<!-- expect
-dbg line 24: port(Some("3000")) = Ok(3000)
-dbg line 25: port(Some("eighty")) = Err("bad port: eighty")
-dbg line 26: port(None) = Ok(8080)
--->
-
-When the value matches, the names in the pattern can be used for the rest of
-the block. When it does not, the `else` part runs. It is a value or a jump on
-the `else`'s line, or on the lines below, closed by `end`, statements or a set
-of `case` arms over the value that did not match.
-
-`parse_port` writes it on the `else`'s line. Each one returns an error.
-
-`port` uses `case` arms over the error that came back. A missing port gives
-`8080`, which takes the place of the `Ok` value, so `n` is `8080`. An invalid
-port returns an error naming the bad text.
-
-Each path through the `else` must do one of two things. It can leave, with
-`return` (or `break` or `continue` inside a loop callback). Or it can give a
-value to use in place of the matched one, as `8080` does for `n`. That works
-only when the pattern binds a single value. `[first, ..rest] = xs else ...`
-binds two, so its `else` must leave.
-
-<div class="tour-details">
-<p class="tour-details-label">Fine print</p>
-
-- The pattern's names are not in scope inside the `else`.
-- A path that traps, with `unreachable "..."` or `todo`, counts as leaving.
-- A fallback stands in for one variant's payload. A nested pattern such as
-  `Ok(Some(x))` has no single payload, so its `else` must leave.
-- A pattern that always matches takes no `else`:
-  `(x, y) = pair else return` is `this pattern always matches; remove the else`.
-
-Spec: [Bindings with `else`](/spec/patterns/#bindings-with-else).
-
-</div>
+`!` works on any expression that is an `Option` or a `Result`: a call, a pipe
+stage (`"8" |> String.to_int()!`), a field (`user.nickname!`) or a name.
 
 ## See it in action
 
@@ -647,7 +647,7 @@ Spec: [Bindings with `else`](/spec/patterns/#bindings-with-else).
 <a href="/examples/queen-attack/"><span class="tour-example-name">Queen Attack</span><span class="tour-example-what">Can two queens on a board attack?</span></a>
 </div>
 
-<a class="tour-examples-all" href="/examples/?chapter=pattern-matching">Every example that uses Pattern Matching, Maybe &amp; Result</a>
+<a class="tour-examples-all" href="/examples/?chapter=pattern-matching">Every example that uses Pattern Matching, Option &amp; Result</a>
 
 The next chapter, [Testing](/testing/), shows how to write and run tests.
 [Interfaces & Dispatch](/interfaces-and-dispatch/) later covers how types

@@ -69,14 +69,14 @@ func TestPartialGeneric_RejectsAMismatchedPartial(t *testing.T) {
 
 // A partial capture whose position expects a function of known parameter
 // types takes them, as the lambda it stands for would: `Iter.flatten`'s slot
-// is an `Iter<Iter<U>>`, and a `List<List<String>>` enters it as it enters
+// is an `Iter<Iter<T>>`, and a `List<List<String>>` enters it as it enters
 // a direct call. `Iter.count` over a list of lists too.
 func TestPartialGeneric_TakesTheExpectedParameterTypes(t *testing.T) {
 	_, errs := checkSourceWithStdlib(`
 fn main()
   found: Result<List<List<String>>, String> = Ok([["a"], ["b"]])
   _ = Result.map(found, &Iter.flatten(&1))
-  f: (List<List<Int>>) -> List<Int> = &Iter.flatten(&1)
+  f: (List<List<Int>>) -> Iter<Int> = &Iter.flatten(&1)
   g: (List<List<Int>>) -> Int = &Iter.count(&1)
   _ = (f([[1]]), g([[1]]))
 end
@@ -86,8 +86,8 @@ end
 
 // The mirror: a result the callee does not give is still the mismatch.
 func TestPartialGeneric_TakesTheExpectedParameterTypesButNotAnyResult(t *testing.T) {
-	_, errs := checkSourceWithStdlib("\nfn main()\n  f: (List<List<Int>>) -> List<String> = &Iter.flatten(&1)\n  _ = f\nend\n")
-	expectStdlibError(t, errs, "expected (List<List<Int>>) -> List<String>, got (List<List<Int>>) -> List<Int>")
+	_, errs := checkSourceWithStdlib("\nfn main()\n  f: (List<List<Int>>) -> Iter<String> = &Iter.flatten(&1)\n  _ = f\nend\n")
+	expectStdlibError(t, errs, "expected (List<List<Int>>) -> Iter<String>, got (List<List<Int>>) -> Iter<Int>")
 }
 
 // A generic function named as a value whose parameter takes the expected
@@ -98,7 +98,7 @@ func TestPartialGeneric_TakesTheExpectedParameterTypesButNotAnyResult(t *testing
 func TestPartialGeneric_AFunctionValueConvertsInsideAContainer(t *testing.T) {
 	const total = "fn total<T>(rows: List<Iter<T>>) -> Int\n  rows |> Iter.map(Iter.count) |> Iter.sum()\nend\n\n"
 	for _, body := range []string{
-		"  _ = Maybe.map(Some([[1], [2]]), total)",
+		"  _ = Option.map(Some([[1], [2]]), total)",
 		"  f: (List<List<Int>>) -> Int = total\n  _ = f",
 	} {
 		_, errs := checkSourceWithStdlib(total + "fn main()\n" + body + "\nend\n")
@@ -107,17 +107,33 @@ func TestPartialGeneric_AFunctionValueConvertsInsideAContainer(t *testing.T) {
 }
 
 // An Iter's element takes a List as the top does: `Iter.flatten` is an
-// `(Iter<Iter<U>>) -> List<U>`, which stands where a function of a List of
+// `(Iter<Iter<T>>) -> Iter<T>`, which stands where a function of a List of
 // Lists is expected, as `Iter.flatten(lists)` takes the lists.
 func TestPartialGeneric_AnIterElementTakesAList(t *testing.T) {
 	_, errs := checkSourceWithStdlib(`
 fn main()
   found: Result<List<List<String>>, String> = Ok([["a"], ["b"]])
   _ = Result.map(found, Iter.flatten)
-  f: (List<List<Int>>) -> List<Int> = Iter.flatten
-  g: (List<Vector<Int>>) -> List<Int> = Iter.flatten
+  f: (List<List<Int>>) -> Iter<Int> = Iter.flatten
+  g: (List<Vector<Int>>) -> Iter<Int> = Iter.flatten
   _ = (f([[1]]), g([Vector[1]]))
 end
 `)
 	expectNoStdlibErrors(t, errs)
+}
+
+// A partial capture's open slot met exactly by the parameter its position
+// passes is solved by it, as the lambda's parameter is: `&Int.max(&1,
+// Int.abs(-3))` where Iter.map passes an Int takes that Int, and the
+// NonNegativeInt beside it widens to it (spec §4 *Chains and conversion*),
+// so the capture is an `(Int) -> Int`, with the refinement argument written
+// second or first.
+func TestPartialGeneric_AnExactSlotTakesThePositionsParameter(t *testing.T) {
+	for _, call := range []string{
+		"&Int.max(&1, Int.abs(-3))",
+		"&Int.max(Int.abs(-3), &1)",
+	} {
+		_, errs := checkSourceWithStdlib("\nfn main()\n  xs = Iter.map([1], " + call + ") |> Iter.to_list()\n  _ = xs\nend\n")
+		expectNoStdlibErrors(t, errs)
+	}
 }

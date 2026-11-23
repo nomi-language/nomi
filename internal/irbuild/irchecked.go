@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -88,11 +89,8 @@ func (g *gen) declareCheckSite(t *ast.TaggedString) bool {
 		g.dc.note("a checked literal whose check does not resolve")
 		return false
 	}
-	callee, why := g.literalCallee(h, fd)
-	if callee == nil {
-		if why != "" {
-			g.dc.note("a checked literal's check: " + why)
-		}
+	callee, ok := g.literalCallee(h, fd, "a checked literal's check: ")
+	if !ok {
 		return false
 	}
 	k := h.result
@@ -107,11 +105,9 @@ func (g *gen) declareCheckSite(t *ast.TaggedString) bool {
 	if !irCheckedLiteralKind(k) || len(h.params) != arity || !irRetainedListKind(h.params[0]) || typed && !irRetainedListKind(h.params[1]) {
 		panic("irbuild: a CheckedLiteral check whose signature is not the interface's: " + k.nomi())
 	}
+	// The check's Result has an IR type: irTypeOf answers nil only for
+	// kindInvalid, which irCheckedLiteralKind refuses above.
 	ty := g.irTypeOf(k)
-	if ty == nil {
-		g.dc.note("a checked literal's check Result with no IR type: " + k.nomi())
-		return false
-	}
 	var statics []string
 	var slots []SlotPos
 	for _, part := range fragmentParts(t.Parts) {
@@ -129,15 +125,12 @@ func (g *gen) declareCheckSite(t *ast.TaggedString) bool {
 	name := fmt.Sprintf("check %s literal at %d:%d", t.Tag, t.Line, tagCol)
 	at := g.irNodePos(t)
 	f := ir.NewFunc(at, name)
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
-	sh.frame = newIRFuncFrame(f)
+	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
 	sh.result = f.NewTemp()
 	sh.slot = ir.NewSlot(at, sh.result, ty)
 	sh.entry.Append(sh.slot)
-	sh.prologue = 1
-	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry, returnKind: k,
-		bound: map[string]ir.Temp{}, boundK: map[string]kind{}, literalCell: t}
+	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry, returnKind: k, literalCell: t}
 	cb.openWithScope(true)
 	items := make([]ir.Temp, len(statics))
 	for i, s := range statics {
@@ -227,7 +220,7 @@ func (g *gen) checkedLiteralArgs(t *ast.TaggedString) []string {
 }
 
 // kindSpelling is k as Nomi writes the type: a named type with its
-// arguments, `Maybe<Int>`, and a structural one as it is spelled.
+// arguments, `Option<Int>`, and a structural one as it is spelled.
 func kindSpelling(k kind) string {
 	if k.tag != tagNamed || k.def == nil {
 		return k.nomi()
@@ -254,6 +247,14 @@ func kindSpelling(k kind) string {
 	parts := make([]string, len(args))
 	for i, a := range args {
 		parts[i] = kindSpelling(a)
+		if len(d.genericArgs) > 0 && i < len(d.genericTypes) {
+			// An abstract body's instance at a type parameter it leaves
+			// open, the one checker type an instance's argument is a type
+			// parameter at (abstract.go), is spelled as it.
+			if p, open := d.genericTypes[i].(*analysis.TypeParam_); open {
+				parts[i] = p.Name_
+			}
+		}
 	}
 	return name + "<" + strings.Join(parts, ", ") + ">"
 }

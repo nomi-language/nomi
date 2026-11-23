@@ -75,9 +75,9 @@ func TestCodepoint_PinnedText(t *testing.T) {
 // row's justification is evaluated rather than left in prose.
 //
 // The bar asserted is the table's own, and it is deliberately not
-// stdEnumSpecs' "some corpus program mentions it": `NonZeroInt` is mentioned by
-// ZERO corpus programs and its row is still load-bearing, because
-// `Int.divide(lhs: Int, rhs: NonZeroInt)` cannot be admitted without it. What a row
+// stdEnumSpecs' "some corpus program mentions it": `Seed` is mentioned by
+// few corpus programs and its row is still load-bearing, because
+// `Seed.from_int(n: Int) -> Seed` cannot be admitted without it. What a row
 // is for is letting a SIGNATURE name the type — so that is what is measured:
 // per spec, at least one std declaration whose parameter or result kind IS this
 // spec's kind, and which therefore could not have been admitted without the row.
@@ -119,9 +119,9 @@ func TestOpaqueSpecsAreLoadBearing(t *testing.T) {
 // TestOpaqueGoWidthMatchesTheDeclaredInner checks the Go side of every
 // opaqueSpec row.
 //
-// `opaqueSpec.inner` is a claim about two things. matches() asserts the Nomi
-// side, `scalarKind(decl.InnerTypeExpr) == s.inner`, so a std edit to
-// `opaque type Duration Float` produces no anchor. This test asserts the Go
+// `opaqueSpec.inner` is a claim about two things. The row's written inner
+// type (`decl`), which matches() holds to std's declaration, is the Nomi
+// side, so a std edit to `opaque type Duration Float` produces no anchor. This test asserts the Go
 // side, so `type Codepoint int32` in rt fails here.
 //
 // It is not caught by output, which is why it needs a guard rather than a

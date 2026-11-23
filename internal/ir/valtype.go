@@ -49,11 +49,12 @@ const (
 	// KindStruct is a declared struct. Sym is its identity; Elems are the
 	// type arguments of a generic instance.
 	KindStruct
-	// KindEnum is a declared enum, including the prelude's Maybe, Result and
+	// KindEnum is a declared enum, including the prelude's Option, Result and
 	// Fragment. Sym is its identity; Elems are the type arguments.
 	KindEnum
-	// KindDistinct is `type Name Inner` (Elems[0] is Inner) or a zero-sized
-	// marker `type Name` (no Elems).
+	// KindDistinct is `type Name Inner` (Elems[0] is Inner, and Elems[1:]
+	// are the type arguments of a generic instance) or a zero-sized marker
+	// `type Name` (no Elems).
 	KindDistinct
 	// KindTuple is `(A, B, ...)`; Elems are the components in order.
 	KindTuple
@@ -140,6 +141,10 @@ type ValType struct {
 	elems  []*ValType
 	names  []string
 	result *ValType
+	// spread says a distinct's inner type is written as a tuple of its
+	// parts, `type Coord (Int, Int)`, and reads as those parts:
+	// `Coord(3, 4)`. See SetSpread.
+	spread bool
 	// layout is a declared struct's fields or a declared enum's variants,
 	// stated by the producer after construction so that a type can reach
 	// itself through a field. nil until stated. See SetFields.
@@ -187,6 +192,11 @@ type Variant struct {
 	Name   string
 	Form   VariantForm
 	Fields []Field
+	// Spread says a positional variant's payload is written as a tuple of
+	// its parts, `Node(Tree, Tree)`, and reads as those parts:
+	// `Node(Leaf, Leaf)`. A payload of one tuple type reads as the tuple,
+	// `Some((1, 2))`.
+	Spread bool
 }
 
 // Layout is what a descriptor builder needs to know about a declared type
@@ -238,13 +248,18 @@ func NewEnumType(sym *Symbol, args ...*ValType) *ValType {
 	return &ValType{kind: KindEnum, sym: sym, elems: requireElems(args, "NewEnumType")}
 }
 
-// NewDistinctType is a distinct type over inner, or a marker when inner is nil.
-func NewDistinctType(sym *Symbol, inner *ValType) *ValType {
+// NewDistinctType is a distinct type over inner, with a generic instance's
+// arguments, or a marker when inner is nil. A marker takes no arguments.
+func NewDistinctType(sym *Symbol, inner *ValType, args ...*ValType) *ValType {
 	requireTypeSym(sym, "NewDistinctType")
 	t := &ValType{kind: KindDistinct, sym: sym}
-	if inner != nil {
-		t.elems = []*ValType{inner}
+	if inner == nil {
+		if len(args) > 0 {
+			panic("ir: NewDistinctType: a marker with type arguments")
+		}
+		return t
 	}
+	t.elems = requireElems(append([]*ValType{inner}, args...), "NewDistinctType")
 	return t
 }
 
@@ -371,10 +386,27 @@ func (t *ValType) SetVariants(variants []Variant) {
 			panic("ir: ValType.SetVariants: " + v.Name + " is " + v.Form.String() +
 				" and carries " + strconv.Itoa(n) + " payloads")
 		}
-		vs[i] = Variant{Name: v.Name, Form: v.Form, Fields: requireFields(v.Fields, "SetVariants")}
+		if v.Spread && v.Form != VariantPositional {
+			panic("ir: ValType.SetVariants: " + v.Name + " is " + v.Form.String() + " and spreads its payload")
+		}
+		vs[i] = Variant{Name: v.Name, Form: v.Form, Fields: requireFields(v.Fields, "SetVariants"), Spread: v.Spread}
 	}
 	t.setLayout(&Layout{Variants: vs})
 }
+
+// SetSpread states that a distinct's inner type is written as a tuple of
+// its parts (`type Coord (Int, Int)`), which a rendering spreads:
+// `Coord(3, 4)`.
+func (t *ValType) SetSpread() {
+	if t.kind != KindDistinct || len(t.elems) == 0 || t.elems[0].kind != KindTuple {
+		panic("ir: ValType.SetSpread: " + t.String() + " is not a distinct over a tuple")
+	}
+	t.spread = true
+}
+
+// Spread reports whether t is a distinct whose inner type is written as a
+// tuple of its parts (SetSpread).
+func (t *ValType) Spread() bool { return t.spread }
 
 func (t *ValType) setLayout(l *Layout) {
 	if t.layout != nil {
@@ -406,7 +438,8 @@ func (t *ValType) Sym() *Symbol { return t.sym }
 func (t *ValType) NumElems() int { return len(t.elems) }
 
 // Elem is component i: a type argument, a tuple or record part, an element,
-// a map's key (0) or value (1), a function parameter, a distinct's inner type.
+// a map's key (0) or value (1), a function parameter, a distinct's inner type
+// (0) and then its type arguments.
 func (t *ValType) Elem(i int) *ValType { return t.elems[i] }
 
 // Names are a record's field names, parallel to its Elems.
@@ -561,7 +594,7 @@ func (want *ValType) Accepts(have *ValType) bool {
 }
 
 // sameCovariantEnum reports whether want and have are instances of the
-// prelude's Maybe or Result, the generic enums whose values the builder
+// prelude's Option or Result, the generic enums whose values the builder
 // relabels to wider type arguments: each instance has a symbol of its own,
 // and the values are records whose fields the VM reads through their own
 // descriptor.
@@ -570,20 +603,58 @@ func sameCovariantEnum(want, have *ValType) bool {
 		return false
 	}
 	n := want.sym.Name()
-	return n == "maybe.Maybe" || n == "results.Result"
+	return n == "option.Option" || n == "results.Result"
 }
 
-// InstanceKey tells apart the instances of one generic struct or enum: t's
-// spelling (`main.Box<Bool>`) when t is a struct or enum with type
-// arguments, and empty for every other type. Two instances share a runtime
-// type name, so a consumer that selects a body by a value's runtime type
-// keys on this too; a value's descriptor carries the key of the type its
-// construction built it at.
+// InstanceKey tells apart the instances of one generic struct, enum or
+// distinct type: its name and type arguments (`main.Box<Bool>`,
+// `main.Tagged<Meters>`) when t has type arguments, and empty for every
+// other type. The key is the arguments, not the representation: a phantom
+// `Tagged<A>` and `Tagged<B>` over one inner type are two instances. Two
+// instances share a runtime type name, so a consumer that selects a body
+// by a value's runtime type keys on this too; a value's descriptor carries
+// the key of the type its construction built it at.
 func (t *ValType) InstanceKey() string {
-	if t == nil || (t.kind != KindStruct && t.kind != KindEnum) || len(t.elems) == 0 {
+	args := t.typeArgs()
+	if len(args) == 0 {
 		return ""
 	}
-	return t.String()
+	var b strings.Builder
+	writeInstance(&b, t.sym, args)
+	return b.String()
+}
+
+// typeArgs is a declared struct's, enum's or distinct type's type
+// arguments, or nil for every other type.
+func (t *ValType) typeArgs() []*ValType {
+	if t == nil {
+		return nil
+	}
+	switch t.kind {
+	case KindStruct, KindEnum:
+		return t.elems
+	case KindDistinct:
+		if len(t.elems) > 1 {
+			return t.elems[1:]
+		}
+	}
+	return nil
+}
+
+// writeInstance spells a nominal type with its arguments: `main.Box<Int>`.
+func writeInstance(b *strings.Builder, sym *Symbol, args []*ValType) {
+	b.WriteString(sym.Name())
+	if len(args) == 0 {
+		return
+	}
+	b.WriteString("<")
+	for i, a := range args {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		a.write(b)
+	}
+	b.WriteString(">")
 }
 
 // String is t's Nomi-like spelling, for diagnostics and dumps.
@@ -609,14 +680,13 @@ func (t *ValType) write(b *strings.Builder) {
 	}
 	switch t.kind {
 	case KindStruct, KindEnum, KindHandle:
-		b.WriteString(t.sym.Name())
-		if len(t.elems) > 0 {
-			args("<", ">")
-		}
+		writeInstance(b, t.sym, t.elems)
 	case KindDistinct:
-		b.WriteString(t.sym.Name())
+		writeInstance(b, t.sym, t.typeArgs())
 		if len(t.elems) > 0 {
-			args("(", ")")
+			b.WriteString("(")
+			t.elems[0].write(b)
+			b.WriteString(")")
 		}
 	case KindIface:
 		b.WriteString("dyn ")

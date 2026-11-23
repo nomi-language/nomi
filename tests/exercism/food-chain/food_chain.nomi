@@ -3,9 +3,9 @@
 /// An animal the old lady swallows: its name, the line sung about it when
 /// she swallows it, and what follows its name when it is the one caught.
 struct Animal
-    name: String
-    reaction: Maybe<String> = None
-    detail: String = ""
+    name:     String
+    reaction: Option<String> = None
+    detail:   String = ""
 end
 
 /// The animals in the order she swallows them. Nothing is said about the fly:
@@ -13,9 +13,9 @@ end
 once animals = [
     Animal{name: "fly"},
     {
-        name: "spider",
+        name:     "spider",
         reaction: Some("It wriggled and jiggled and tickled inside her."),
-        detail: " that wriggled and jiggled and tickled inside her",
+        detail:   " that wriggled and jiggled and tickled inside her",
     },
     {name: "bird", reaction: Some("How absurd to swallow a bird!")},
     {name: "cat", reaction: Some("Imagine that, to swallow a cat!")},
@@ -32,16 +32,17 @@ once closing = "I don't know why she swallowed the fly. Perhaps she'll die."
 
 /// The lines of verses `start` to `end`, both included, counting from 1, with
 /// an empty line between two verses.
-pub fn recite(start: Int, stop: Int) -> List<String>
+pub fn recite(start: PositiveInt, stop: Int) -> List<String>
     start..=stop
-    |> Iter.map(verse)
+    |> Iter.map(&verse(&1))
     |> Iter.intersperse([""])
     |> Iter.flatten()
+    |> Iter.to_list()
 end
 
 /// Verse `number`: the new animal, what she said about it, and every animal
 /// caught back down to the fly.
-fn verse(number: Int) -> List<String>
+fn verse(number: PositiveInt) -> List<String>
     if number > Iter.count(animals) then return horse_verse
 
     swallowed = animals |> Iter.take(number) |> Iter.reverse()

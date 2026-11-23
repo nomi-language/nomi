@@ -1,9 +1,9 @@
 package irbuild
 
 import (
+	"fmt"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
-	"maps"
 )
 
 // guardReturn retains a function's conditional exit. The false edge
@@ -13,11 +13,11 @@ import (
 // `continue`). It emits nothing, so a leading `if` of another shape can be
 // lowered as a statement region instead.
 func (bl *irScalarBuilder) guardShape(t *ast.If) bool {
-	// kindInvalid: sentinel — only ordinary lambdas may infer an unset result.
-	if bl.inTest || (bl.returnKind == kindInvalid && bl.inferReturn == nil) || t.Else != nil || t.CondPattern != nil || isNilNode(t.Cond) {
+	// kindInvalid: sentinel — an activation with no result has no `return`.
+	if bl.inTest || bl.returnKind == kindInvalid || t.Else != nil || t.CondPattern != nil || isNilNode(t.Cond) {
 		return false
 	}
-	_, tail := bl.g.irScalarBlock(t.Then, "")
+	_, tail := bl.g.irScalarBlock(t.Then)
 	_, isReturn := tail.(*ast.Return)
 	_, isBreak := tail.(*ast.Break)
 	_, isContinue := tail.(*ast.Continue)
@@ -29,7 +29,7 @@ func (bl *irScalarBuilder) guardReturn(t *ast.If) bool {
 		return false
 	}
 	defer bl.g.enterBlockTypes(t.Then)()
-	lead, tail := bl.g.irScalarBlock(t.Then, "")
+	lead, tail := bl.g.irScalarBlock(t.Then)
 	ret, isReturn := tail.(*ast.Return)
 	cond, ck, _, ok := bl.lower(t.Cond)
 	if !ok || ck != kindBool {
@@ -39,9 +39,6 @@ func (bl *irScalarBuilder) guardReturn(t *ast.If) bool {
 	next := bl.f.NewBlock(bl.g.irNodePos(t), "next")
 	br := ir.NewBranch(bl.g.irNodePos(t.Cond), cond, arm.ID(), next.ID())
 	bl.b.SetTerm(br)
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 	bl.b = arm
 	// Every path through the arm leaves the activation, which restores
 	// what a `with` in it replaced.
@@ -72,13 +69,7 @@ func (bl *irScalarBuilder) explicitReturn(ret *ast.Return) (kind, bool) {
 	val, k := ir.NoTemp, kindUnit
 	if !isNilNode(ret.Value) {
 		var ok bool
-		// kindInvalid: sentinel — the first lambda return establishes its result.
-		if bl.returnKind == kindInvalid {
-			val, k, _, ok = bl.lower(ret.Value)
-		} else {
-			val, k, _, ok = bl.lowerWant(ret.Value, bl.returnKind)
-		}
-		if !ok {
+		if val, k, _, ok = bl.lowerWant(ret.Value, bl.returnKind); !ok {
 			return kindInvalid, false
 		}
 		if k == kindNever {
@@ -98,30 +89,25 @@ func (bl *irScalarBuilder) explicitReturn(ret *ast.Return) (kind, bool) {
 	return k, true
 }
 
-// settleReturn settles an exit's kind k against the activation's result.
+// settleReturn checks an exit's kind k against the activation's result.
 // It always agrees, so a disagreement panics:
 //
-//   - bl.returnKind and the inference's settled kind are the same once
-//     either is set: the builder sets returnKind only where it is built
-//     (a declared result, a fold callback's accumulator, a lambda's
-//     expected result) and here, from settle.
-//   - A value is lowered at returnKind when that is set (lowerWant, whose
-//     kind is then returnKind), and otherwise settles the unset result. An
-//     Infallible value (`return todo`) settles nothing: its trap ends the
-//     path before it returns, so its callers end the block there instead.
-//   - A bare `return` is Unit. Where the result is set and not Unit, the
-//     checker rejects it ("return type mismatch: boundary returns Int, got
-//     Unit"): the kinds the builder settled are projections of the
-//     checker's boundary type, so a Unit boundary settles only Unit.
-//   - A builder with neither a result nor an inference never reaches an
-//     exit: guardShape and tailArm refuse that combination, a lambda's
-//     supplier (the only lambda with neither) lowers a parameter default,
-//     where the checker rejects `return` and `break`, and every other
-//     builder is built with its result kind.
+//   - The builder sets returnKind where it is built: a declared result, a
+//     fold callback's accumulator, a lambda's or a `concurrent` body's
+//     result as the checker's records give it.
+//   - A value is lowered at returnKind (lowerWant, whose kind is then
+//     returnKind). An Infallible value (`return todo`) answers nothing: its
+//     trap ends the path before it returns, so its callers end the block
+//     there instead.
+//   - A bare `return` is Unit. Where the result is not Unit, the checker
+//     rejects it ("return type mismatch: boundary returns Int, got Unit"):
+//     returnKind is a projection of the checker's boundary type, so a Unit
+//     boundary is Unit here.
+//   - A builder with no result never reaches an exit: guardShape refuses
+//     it, a lambda's supplier (the only lambda with none) lowers a
+//     parameter default, where the checker rejects `return` and `break`,
+//     and every other builder is built with its result kind.
 func (bl *irScalarBuilder) settleReturn(k kind, exit string) {
-	if bl.inferReturn != nil {
-		bl.returnKind, _ = bl.inferReturn.settle(k)
-	}
 	if k != bl.returnKind {
 		panic("irbuild: a `" + exit + "` of kind " + k.nomi() + " in an activation whose result is " + bl.returnKind.nomi())
 	}
@@ -139,7 +125,7 @@ const (
 )
 
 // ctlReturn lowers a `break` or `continue` that ends a guard arm of a
-// signalling callback, as breakStmt and continueStmt do: in a reduce, a bare
+// signalling callback: in a reduce, a bare
 // `break` stops with the unchanged accumulator and `continue` keeps going
 // with it; in an adapter, `continue` skips and a bare `break` stops. `break v`
 // answers v and stops in both.
@@ -163,13 +149,7 @@ func (bl *irScalarBuilder) ctlReturn(n ast.Node) bool {
 		var val ir.Temp
 		var k kind
 		var ok bool
-		// kindInvalid: sentinel — the first answer establishes an inferred result.
-		if bl.returnKind == kindInvalid {
-			val, k, _, ok = bl.lower(t.Value)
-		} else {
-			val, k, _, ok = bl.lowerWant(t.Value, bl.returnKind)
-		}
-		if !ok {
+		if val, k, _, ok = bl.lowerWant(t.Value, bl.returnKind); !ok {
 			return false
 		}
 		if k == kindNever {
@@ -181,7 +161,7 @@ func (bl *irScalarBuilder) ctlReturn(n ast.Node) bool {
 		bl.settleReturn(k, "break")
 		r = ir.NewReturnCtl(pos, val, ir.CtlEmitStop)
 	default:
-		return false
+		panic(fmt.Sprintf("irbuild: ctlReturn: reached with %T, which is no break or continue", n))
 	}
 	bl.b.SetTerm(r)
 	return true
@@ -221,16 +201,13 @@ func (g *gen) irCtlTailGuard(lead []ast.Node, tail ast.Node) ([]ast.Node, ast.No
 		// An else block that declares types keeps its own scope.
 		return lead, tail
 	}
-	_, thenTail := g.irScalarBlock(t.Then, "")
+	_, thenTail := g.irScalarBlock(t.Then)
 	switch thenTail.(type) {
 	case *ast.Break, *ast.Continue:
 	default:
 		return lead, tail
 	}
-	elseLead, elseTail := g.irScalarBlock(els, "")
-	if elseTail == nil {
-		return lead, tail
-	}
+	elseLead, elseTail := g.irScalarBlock(els)
 	guard := *t
 	guard.Else = nil
 	out := make([]ast.Node, 0, len(lead)+1+len(elseLead))

@@ -65,9 +65,10 @@ func DecodeImage(data []byte, opts ...DecodeOption) (im Image, err error) {
 type DecodeOption func(*decoder)
 
 // WithLinkedSymbols makes each symbol the image writes with a linkage name
-// the one resolve answers for it, instead of a fresh symbol: what links an
-// object into the program its other objects make (Linker).
-func WithLinkedSymbols(resolve func(name, link string) *Symbol) DecodeOption {
+// the one resolve answers for the symbol as written, instead of that fresh
+// symbol: what links an object into the program its other objects make
+// (Linker).
+func WithLinkedSymbols(resolve func(written *Symbol) *Symbol) DecodeOption {
 	return func(d *decoder) { d.resolve = resolve }
 }
 
@@ -223,7 +224,7 @@ func (r *rbuf) count() int {
 
 type decoder struct {
 	// resolve answers the symbol of a linkage name (WithLinkedSymbols).
-	resolve func(name, link string) *Symbol
+	resolve func(written *Symbol) *Symbol
 	// files renames each file a module name or a position names
 	// (WithDecodedFileNames), memoized in named; nil keeps every name.
 	files func(string) string
@@ -250,12 +251,14 @@ func (d *decoder) image(r *rbuf) Image {
 	}
 	d.syms = make([]*Symbol, r.count())
 	for i := range d.syms {
-		name, link := d.str(r.uv()), d.str(r.uv())
-		if link != "" && d.resolve != nil {
-			d.syms[i] = d.resolve(name, link)
-			continue
+		s := &Symbol{name: d.str(r.uv()), link: d.str(r.uv())}
+		if r.bool1() {
+			s.impl = &ImplFunc{Type: d.str(r.uv()), Interface: d.str(r.uv()), Func: d.str(r.uv())}
 		}
-		d.syms[i] = &Symbol{name: name, link: link}
+		if s.link != "" && d.resolve != nil {
+			s = d.resolve(s)
+		}
+		d.syms[i] = s
 	}
 	d.tabs = make([]*Table, r.count())
 	for i := range d.tabs {
@@ -317,6 +320,16 @@ func (d *decoder) image(r *rbuf) Image {
 			d.fail("exported function %s has no body", x.Name)
 		}
 		im.Exports = append(im.Exports, x)
+	}
+	for k := modSec.count(); k > 0 && modSec.err == nil; k-- {
+		h := HostFn{Key: d.str(modSec.uv()), Name: d.str(modSec.uv())}
+		for n := modSec.count(); n > 0 && modSec.err == nil; n-- {
+			h.Params = append(h.Params, HostFnParam{Name: d.str(modSec.uv()), Type: d.str(modSec.uv()), Encode: d.fn(modSec.uv())})
+		}
+		h.Result = d.str(modSec.uv())
+		h.Decode = d.fn(modSec.uv())
+		h.NoJSON = d.str(modSec.uv())
+		im.HostFns = append(im.HostFns, h)
 	}
 	if locales := d.str(modSec.uv()); locales != "" {
 		im.Locales = []byte(locales)
@@ -528,6 +541,7 @@ func (d *decoder) valTypeRec(r *rbuf, t *ValType) {
 	}
 	t.names = d.strList(r)
 	t.result = d.vt(r.uv())
+	t.spread = r.bool1()
 	if r.byte1() != 0 {
 		l := &Layout{Fields: d.fields(r)}
 		if n, isNil := r.slen(); !isNil {
@@ -537,6 +551,7 @@ func (d *decoder) valTypeRec(r *rbuf, t *ValType) {
 				v.Name = d.str(r.uv())
 				v.Form = VariantForm(r.byte1())
 				v.Fields = d.fields(r)
+				v.Spread = r.bool1()
 			}
 		}
 		t.layout = l
@@ -685,9 +700,18 @@ func (d *decoder) term(r *rbuf) Term {
 }
 
 func (d *decoder) call(r *rbuf) *Call {
-	return &Call{pos: d.pos(r), dst: r.temp(), form: CalleeForm(r.byte1()),
+	c := &Call{pos: d.pos(r), dst: r.temp(), form: CalleeForm(r.byte1()),
 		callee: d.sym(r.uv()), fn: r.temp(), keyAt: int(r.sv()), args: d.temps(r),
 		tail: r.bool1(), crosses: r.bool1()}
+	switch c.form {
+	case CalleeDirect, CalleeDispatched, CalleeIndirect:
+	default:
+		// A bound call is never written (encoder.call), and no other form
+		// exists.
+		d.fail("call form %d", c.form)
+		r.fail("call")
+	}
+	return c
 }
 
 // instr reads one instruction. Go evaluates a composite literal's elements
@@ -713,7 +737,7 @@ func (d *decoder) instr(r *rbuf) Instr {
 		return &RunDefer{pos: d.pos(r), id: int(r.sv())}
 	case tagFuncValue:
 		return &FuncValue{pos: d.pos(r), dst: r.temp(), body: d.fn(r.uv()), self: r.bool1(),
-			captures: d.temps(r)}
+			keeps: r.bool1(), captures: d.temps(r)}
 	case tagAssert:
 		n := &Assert{pos: d.pos(r), dst: r.temp(), subj: r.temp(), kw: AssertKeyword(r.byte1()),
 			text: d.str(r.uv()), mismatch: r.bool1(), answer: r.temp()}
@@ -771,7 +795,7 @@ func (d *decoder) instr(r *rbuf) Instr {
 		return &Not{pos: d.pos(r), dst: r.temp(), val: r.temp()}
 	case tagProj:
 		return &Proj{pos: d.pos(r), dst: r.temp(), subj: r.temp(), kind: ProjKind(r.byte1()),
-			sym: d.sym(r.uv()), text: d.str(r.uv()), idx: int(r.sv()), faults: r.bool1(),
+			sym: d.sym(r.uv()), text: d.str(r.uv()), idx: int(r.sv()),
 			shape: ValShape(r.byte1()), field: d.str(r.uv()), embeds: d.sym(r.uv()), drop: int(r.sv())}
 	case tagMake:
 		return &Make{pos: d.pos(r), dst: r.temp(), kind: MakeKind(r.byte1()),
@@ -782,16 +806,16 @@ func (d *decoder) instr(r *rbuf) Instr {
 	case tagStore:
 		return &Store{pos: d.pos(r), kind: StoreKind(r.byte1()), sym: d.sym(r.uv()), src: r.temp()}
 	case tagRef:
-		return &Ref{pos: d.pos(r), dst: r.temp(), kind: RefKind(r.byte1()), sym: d.sym(r.uv())}
+		return &Ref{pos: d.pos(r), dst: r.temp(), kind: RefKind(r.byte1()), sym: d.sym(r.uv()), keeps: r.bool1()}
 	case tagCopy:
 		return &Copy{pos: d.pos(r), dst: r.temp(), src: r.temp()}
 	case tagRender:
 		n := &Render{pos: d.pos(r), dst: r.temp(), src: r.temp(), kind: RenderKind(r.byte1()),
 			erased: r.bool1()}
 		if k, isNil := r.slen(); !isNil {
-			n.impls = make([]DebugImpl, k)
+			n.impls = make([]PartImpl, k)
 			for i := range n.impls {
-				n.impls[i] = DebugImpl{Type: d.str(r.uv()), Inst: d.str(r.uv()), Fn: d.sym(r.uv())}
+				n.impls[i] = PartImpl{Type: d.str(r.uv()), Inst: d.str(r.uv()), Fn: d.sym(r.uv())}
 			}
 		}
 		return n

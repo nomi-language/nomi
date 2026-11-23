@@ -43,7 +43,7 @@ end
 fn boot() -> Result<App, String>
     Ok(App{
         context: Context.root(),
-        audit: supervisors.Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 2),
+        audit:   supervisors.Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 2),
     })
 end
 
@@ -53,9 +53,9 @@ end
 
 fn describe(e: random.Error) -> String
     case e
-        random.Error.OsEntropy{reason:} -> "entropy: ${reason}"
+        random.Error.OsEntropy{reason:}       -> "entropy: ${reason}"
         random.Error.InvalidWeight{weight: w} -> "weight: ${w}"
-        _ -> "other"
+        _                                     -> "other"
     end
 end
 
@@ -71,10 +71,11 @@ fn main()
     io.print(Supervisor{name: "local"}.name)
     io.print(mine(Error.Mine))
 
-    n = concurrent
-        t = tasks.Task.spawn(fn -> 20 + 1)
-        twice(t)
-    end
+    n =
+        concurrent
+            t = tasks.Task.spawn(fn -> 20 + 1)
+            twice(t)
+        end
 
     io.print(n)
     ch: channels.Channel<String> = channels.Channel.buffered<String>(1)

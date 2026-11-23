@@ -59,7 +59,7 @@ func (c *checker) checkedLiteralTypeArgs(n *ast.TaggedString, ret Type) Type {
 		// links, field by field: the bound Route.to_with and
 		// Route.path_with hold them to, checked at the literal that names
 		// them.
-		if p := resolveTV(dt.TypeArgs[0]); !containsTypeVar(p) && !ContainsTypeParam(p) {
+		if p := resolveTypeVar(dt.TypeArgs[0]); !containsTypeVar(p) && !ContainsTypeParam(p) {
 			if help, bad := c.parseFieldsHelp(p); bad {
 				c.addError(n.Line, max(n.Col-len(n.Tag), 1), "a route's parameters are read from its path and written into links as text: "+help)
 			}
@@ -117,37 +117,41 @@ func RouteWildcards(pattern string) []string {
 	return names
 }
 
+// stdRouteType is std/http's Route.
+var stdRouteType = StdType{Module: "std/http", Name: "Route"}
+
 // isRouteType reports whether t is std/http's Route, and its parameters
 // type.
 func isRouteType(t Type) (Type, bool) {
-	dt, ok := resolveTV(t).(*DistinctType)
-	if !ok || dt.Origin != "std/http" || dt.Name != "Route" || len(dt.TypeArgs) != 1 {
+	dt, ok := resolveTypeVar(t).(*DistinctType)
+	if !ok || dt.Origin != stdRouteType.Module || dt.Name != stdRouteType.Name || len(dt.TypeArgs) != 1 {
 		return nil, false
 	}
-	return resolveTV(dt.TypeArgs[0]), true
+	return resolveTypeVar(dt.TypeArgs[0]), true
 }
 
 // routeCallHint is the help for a route with parameters passed where a
 // `Route<Unit>` is expected, to `Route.path` or `Route.to`: the function
 // that takes the parameters. "" for any other mismatch.
-func routeCallHint(call *ast.Call, want, have Type) string {
-	return routeCalleeHint(call.Func, want, have)
+func (c *checker) routeCallHint(call *ast.Call, want, have Type) string {
+	return c.routeCalleeHint(call.Func, want, have)
 }
 
 // routeCalleeHint is routeCallHint for the callee callee, and the reverse
 // pick too: a handler of one parameter given to `Route.to_with` with a
-// route that has none, which `Route.to` takes.
-func routeCalleeHint(callee ast.Node, want, have Type) string {
+// route that has none, which `Route.to` takes. A qualified callee is
+// std's Route by the type its qualifier names (qualifierOf).
+func (c *checker) routeCalleeHint(callee ast.Node, want, have Type) string {
 	fn := ""
 	if fa, ok := callee.(*ast.FieldAccess); ok && fa.Field != nil {
 		fn = fa.Field.Name
-		if ti, ok := fa.Object.(*ast.TypeIdent); !ok || ti.Name != "Route" {
+		if c.fa.qualifierOf(fa.Object).Std != stdRouteType {
 			return ""
 		}
 	}
-	if wf, ok := resolveTV(want).(*FuncType); ok && fn == "to_with" {
-		hf, ok := resolveTV(have).(*FuncType)
-		if ok && len(wf.Params) == 2 && len(hf.Params) == 1 && resolveTV(wf.Params[1]) == TypeUnit {
+	if wf, ok := resolveTypeVar(want).(*FuncType); ok && fn == "to_with" {
+		hf, ok := resolveTypeVar(have).(*FuncType)
+		if ok && len(wf.Params) == 2 && len(hf.Params) == 1 && resolveTypeVar(wf.Params[1]) == TypeUnit {
 			return "this route has no parameters; use `Route.to(route, fn request -> ...)`, whose handler takes only the request"
 		}
 		return ""
@@ -196,11 +200,14 @@ func (c *checker) deferCheckedLiterals(order []int, args []ast.Node, posSlots []
 	var deferred []int
 	for _, i := range order {
 		slot := slotOf(i)
-		if slot < 0 || slot >= len(params) || !c.isCheckedLiteralArg(args[i], params[slot]) {
+		if slot < 0 || slot >= len(params) {
 			continue
 		}
 		mentioned := map[*TypeParam_]bool{}
 		collectTypeParamPtrs(params[slot], mentioned)
+		if !c.isCheckedLiteralArg(args[i], params[slot]) && !c.deferredNumericLiteral(args, i, slotOf, params, mentioned) {
+			continue
+		}
 		for _, j := range order {
 			other := slotOf(j)
 			if j == i || other < 0 || other >= len(params) || !c.typedOnItsOwn(args[j]) {
@@ -224,6 +231,42 @@ func (c *checker) deferCheckedLiterals(order []int, args []ast.Node, posSlots []
 		}
 	}
 	return append(out, deferred...)
+}
+
+// deferredNumericLiteral reports whether args[i] is a numeric literal
+// (numericLiteral) whose parameter names a type parameter of the call
+// (mentioned) that no lambda argument takes a parameter of: deferred, it
+// meets what the other arguments solve, so a literal that satisfies a std
+// numeric refinement they solved is that refinement whichever argument comes
+// first (`Comparable.max(0, count)` is a NonNegativeInt, as
+// `Comparable.max(count, 0)` is). A lambda that leaves its parameter's
+// type to the call would take it from the literal, so the literal keeps
+// its place there.
+func (c *checker) deferredNumericLiteral(args []ast.Node, i int, slotOf func(int) int, params []Type, mentioned map[*TypeParam_]bool) bool {
+	if len(mentioned) == 0 || !numericLiteral(valueOfArg(args[i])) {
+		return false
+	}
+	for j, arg := range args {
+		if j == i || !isLambdaArg(valueOfArg(arg)) {
+			continue
+		}
+		slot := slotOf(j)
+		if slot < 0 || slot >= len(params) {
+			return false
+		}
+		fn, ok := resolveTypeVar(params[slot]).(*FuncType)
+		if !ok {
+			return false
+		}
+		for _, p := range fn.Params {
+			takes := map[*TypeParam_]bool{}
+			collectTypeParamPtrs(p, takes)
+			if anyShared(mentioned, takes) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func anyShared(a, b map[*TypeParam_]bool) bool {
@@ -327,7 +370,7 @@ func (c *checker) solvableCallee(call *ast.Call) *FuncType {
 	if sym.Type == nil {
 		return nil
 	}
-	ft, ok := resolveTV(sym.Type).(*FuncType)
+	ft, ok := resolveTypeVar(sym.Type).(*FuncType)
 	if !ok || containsTypeVar(ft) || len(call.Args) != len(ft.Params) {
 		return nil
 	}

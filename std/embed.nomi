@@ -51,7 +51,7 @@ import
     iter.Iter
     lists.List
     maps.Map
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     path
     results.Result.{self, Err, Ok}
     strings.String
@@ -78,7 +78,7 @@ end
 /// The bytes `c` holds or names, of the file at `p`.
 fn contents(c: Contents, p: String) -> Bytes
     case c
-        Contents.Held(data) -> data
+        Contents.Held(data)      -> data
         Contents.Stored{handle:} -> host.read(handle, p)
     end
 end
@@ -86,7 +86,7 @@ end
 /// The size of the file whose contents are `c`, read from neither.
 fn size(c: Contents) -> Int
     case c
-        Contents.Held(data) -> Bytes.length(data)
+        Contents.Held(data)    -> Bytes.length(data)
         Contents.Stored{size:} -> size
     end
 end
@@ -123,9 +123,9 @@ end
 /// The tree of `entries`, each a file's path and contents, held in the
 /// value: the trees the examples here read.
 //! files = from_held([
-//!     ("static/b.css", String.to_bytes("b")),
+//!     ("static/b.css",     String.to_bytes("b")),
 //!     ("static/img/a.png", String.to_bytes("a")),
-//!     ("index.html", String.to_bytes("i")),
+//!     ("index.html",       String.to_bytes("i")),
 //! ])
 //!
 //! assert Files.paths(files) == ["index.html", "static/b.css", "static/img/a.png"]
@@ -153,7 +153,7 @@ fn tree(files: Map<String, Contents>, empty: List<String>) -> Files
                 add_parents(acc, d, True),
                 d,
                 Map.get(acc, d)
-                |> Maybe.with_default({}),
+                |> Option.with_default({}),
             )
         end)
         |> Map.map_values(fn names ->
@@ -161,7 +161,7 @@ fn tree(files: Map<String, Contents>, empty: List<String>) -> Files
             |> Map.keys()
             |> Iter.sort()
             |> Iter.map(fn name ->
-                (name, Map.get(names, name) |> Maybe.with_default(False))
+                (name, Map.get(names, name) |> Option.with_default(False))
             end)
             |> Iter.to_list()
         end)
@@ -172,7 +172,7 @@ fn tree(files: Map<String, Contents>, empty: List<String>) -> Files
             dirs,
             ".",
             Map.get(dirs, ".")
-            |> Maybe.with_default([]),
+            |> Option.with_default([]),
         ),
     }
 end
@@ -180,13 +180,13 @@ end
 /// dirs with `p`, a directory when `is_dir`, recorded in its parent, and
 /// its parent in the parent above it, up to the root.
 fn add_parents(
-    dirs: Map<String, Map<String, Bool>>,
-    p: String,
+    dirs:   Map<String, Map<String, Bool>>,
+    p:      String,
     is_dir: Bool,
 ) -> Map<String, Map<String, Bool>>
-    parent = path.parent(p) |> Maybe.with_default(".")
-    names = Map.get(dirs, parent) |> Maybe.with_default({})
-    known = Map.get(names, path.base(p)) |> Maybe.is_some()
+    parent = path.parent(p) |> Option.with_default(".")
+    names = Map.get(dirs, parent) |> Option.with_default({})
+    known = Map.get(names, path.base(p)) |> Option.is_some()
     added = Map.put(dirs, parent, Map.put(names, path.base(p), is_dir))
 
     if known or parent == "." then
@@ -204,7 +204,7 @@ fn key(p: String) -> Result<String, Error>
     if String.starts_with(cleaned, "/") then
         Err(
             Error.InvalidPath{
-                path: p,
+                path:   p,
                 reason: "an embedded path is relative to the root of the embedded tree",
             }
         )
@@ -216,7 +216,8 @@ fn key(p: String) -> Result<String, Error>
 end
 
 impl Files
-    /// The contents of the file at `p`.
+    /// The contents of the file at `p`. A directory is `IsADirectory`, and
+    /// a path the tree does not hold is `NotFound`.
     ///
     /// ```nomi
     /// logo = Files.read(site, "static/logo.png")?
@@ -277,11 +278,12 @@ impl Files
                 Ok(
                     names
                     |> Iter.map(fn (name, is_dir) ->
-                        joined = if String.ends_with(dir, "/") then
-                            "${dir}${name}"
-                        else
-                            "${dir}/${name}"
-                        end
+                        joined =
+                            if String.ends_with(dir, "/") then
+                                "${dir}${name}"
+                            else
+                                "${dir}/${name}"
+                            end
 
                         kind = if is_dir then Kind.Directory else Kind.File
                         Entry{path: joined, name:, kind:}
@@ -327,10 +329,10 @@ impl Files
             Some(c) ->
                 Ok(
                     Metadata{
-                        kind: Kind.File,
-                        size: size(c),
+                        kind:     Kind.File,
+                        size:     size(c),
                         modified: zero_time,
-                        mode: 0o444,
+                        mode:     0o444,
                     }
                 )
 
@@ -357,8 +359,8 @@ impl Files
         k = key(p)?
 
         case Map.get(files.files, k)
-            Some(Contents.Held(data)) -> Ok(hash.sha256_hex(data))
-            Some(Contents.Stored{handle:}) -> Ok(host.sum(handle, p))
+            Some(Contents.Held(data))                   -> Ok(hash.sha256_hex(data))
+            Some(Contents.Stored{handle:})              -> Ok(host.sum(handle, p))
             None when Map.get(files.dirs, k) is Some(_) -> Err(Error.IsADirectory{path: p})
             None -> Err(Error.NotFound{path: p})
         end
@@ -379,17 +381,22 @@ impl Files
         |> from_held()
     end
 
-    /// Whether a file or directory is at `p`.
+    /// Whether a file or directory is at `p`. A path that starts with `/`
+    /// or leaves the tree is `False`.
     //! files = from_held([("a/b.txt", String.to_bytes("hi"))])
     //!
     //! assert Files.exists(files, "a/b.txt")
     //! assert Files.exists(files, "a")
     //! refute Files.exists(files, "b")
+    //! refute Files.exists(files, "/a")
     //
     pub fn exists(files: Files, p: String) -> Bool
         case key(p)
-            Ok(k) -> Maybe.is_some(Map.get(files.files, k)) or Maybe.is_some(Map.get(files.dirs, k))
-            Err(_) -> False
+            Ok(k) ->
+                Option.is_some(Map.get(files.files, k)) or Option.is_some(Map.get(files.dirs, k))
+
+            Err(_) ->
+                False
         end
     end
 
@@ -450,7 +457,7 @@ end
 /// A walk of an embedded tree from `root`.
 struct Walk
     files: Files
-    root: String
+    root:  String
 end
 
 impl Iter<Result<Entry, Error>> for Walk
@@ -462,7 +469,7 @@ end
 /// Hands each entry under dir to yield, in walk order, until it stops.
 fn walk_dir(files: Files, dir: String, yield: (Result<Entry, Error>) -> Bool) -> Bool
     case Files.list(files, dir)
-        Err(e) -> yield(Err(e))
+        Err(e)      -> yield(Err(e))
         Ok(entries) -> walk_entries(files, entries, yield)
     end
 end
@@ -493,17 +500,18 @@ fn invalid_at(data: Bytes, at: Int) -> Int
         Some(lead) ->
             b = Byte.to_int(lead)
 
-            width = if b < 0x80 then
-                1
-            else if b >= 0xc2 and b < 0xe0 then
-                2
-            else if b >= 0xe0 and b < 0xf0 then
-                3
-            else if b >= 0xf0 and b < 0xf5 then
-                4
-            else
-                0
-            end
+            width =
+                if b < 0x80 then
+                    1
+                else if b >= 0xc2 and b < 0xe0 then
+                    2
+                else if b >= 0xe0 and b < 0xf0 then
+                    3
+                else if b >= 0xf0 and b < 0xf5 then
+                    4
+                else
+                    0
+                end
 
             if width > 0
                 and at + width <= Bytes.length(data)

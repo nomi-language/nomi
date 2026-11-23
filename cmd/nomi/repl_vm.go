@@ -110,15 +110,18 @@ import (
 //     dispatches the type's interface calls to the newest impl, and each of
 //     the old impl's functions is redirected to the new one's
 //     (vmhost.Session.Supersede), so code an earlier input compiled calls
-//     it too. An impl is for the version of its type in force when it was
-//     written: it stays with that version, and replaces only an impl of
+//     it too; a function the new impl does not write (a derived Debug
+//     writes none) is answered by the value's shape. An impl is for the
+//     version of its type in force when it was written: it stays with that version, and replaces only an impl of
 //     the same version (replDecl.typeFile).
 //   - An input may extend an earlier input's type: an inherent impl or a
 //     `derive` for it is the input's (frontend.Checker.SessionSource). A
 //     derive and a written impl of one interface for one type share a key
-//     (replIfaceImplKey), so either replaces the other, and an impl for an
-//     earlier input's type replaces the Debug the front end synthesized in
-//     the type's file for code earlier inputs compiled too.
+//     (replIfaceImplKey), so either replaces the other. A written Debug
+//     impl for an earlier input's type reaches code earlier inputs
+//     compiled while the type rendered by its shape (cmd/nomi package doc,
+//     "REPL"), and one for an opaque type replaces the name-only
+//     Debug the front end synthesized in the type's file.
 //   - A "did you mean" hint offers every name in scope, not only the ones
 //     the input's file imports (vmhost.Session.SetScopeNames).
 //   - A function declared in the same input as a binding sees the binding's
@@ -304,8 +307,10 @@ type replOnce struct {
 	rhsLine, rhsCol int
 	refs            []*replEntity
 	ent             *replEntity
-	// typ is the once's type as source, empty when it cannot be spelled.
-	typ string
+	// typ is the once's type as source, empty when it cannot be spelled,
+	// and stdTyp it with every std type written through its module
+	// (replStore.stdTyp).
+	typ, stdTyp string
 }
 
 func newReplSession(out, errOut io.Writer) *replSession {
@@ -337,8 +342,11 @@ func replImportPath(key string) string { return key }
 // replSessionKey matches a session file's module key, and replQualified a
 // type spelled through one (`repl_in3.Point`).
 var (
-	replSessionKey = regexp.MustCompile(`^repl_in[0-9]+$`)
-	replQualified  = regexp.MustCompile(`\brepl_in([0-9]+)\.([A-Z][A-Za-z0-9_]*)`)
+	replSessionKey   = regexp.MustCompile(`^repl_in[0-9]+$`)
+	replQualified    = regexp.MustCompile(`\brepl_in([0-9]+)\.([A-Z][A-Za-z0-9_]*)`)
+	replStdOrigin    = regexp.MustCompile(`\bstd(/[a-z0-9_]+)+\.`)
+	replStdQualified = regexp.MustCompile(`\brepl_std__[a-z0-9_]+`)
+	replStdTyped     = regexp.MustCompile(`\brepl_std__[a-z0-9_]+\.[A-Z][A-Za-z0-9_]*`)
 )
 
 // replSessionModule reports whether module is a session file's: a value's
@@ -347,13 +355,44 @@ var (
 // its name.
 func replSessionModule(module string) bool { return replSessionKey.MatchString(module) }
 
+// replSessionOrStd is replSessionModule, and a std module too: a type the
+// input's names do not bring into scope, such as the PositiveDuration
+// `Duration.seconds(2)` is, is written through its module (replStdSpelling).
+func replSessionOrStd(module string) bool {
+	return replSessionModule(module) || strings.HasPrefix(module, "std/")
+}
+
+// replStdAlias is the name a file imports the std module at path under,
+// `std/fs/testing` as repl_std__fs__testing, and replStdPath the module
+// path an alias names.
+func replStdAlias(path string) string {
+	return "repl_std__" + strings.ReplaceAll(strings.TrimPrefix(path, "std/"), "/", "__")
+}
+
+func replStdPath(alias string) string {
+	return "std::" + strings.ReplaceAll(strings.TrimPrefix(alias, "repl_std__"), "__", "::")
+}
+
+// replStdSpelling is typ, a type text that qualifies std types by their
+// origin (`std/duration.PositiveDuration`), with each origin its alias.
+func replStdSpelling(typ string) string {
+	return replStdOrigin.ReplaceAllStringFunc(typ, func(m string) string {
+		return replStdAlias(strings.TrimSuffix(m, ".")) + "."
+	})
+}
+
+// replStdAliases are the std modules typ names a type through, as aliases.
+func replStdAliases(typ string) []string {
+	return replStdQualified.FindAllString(typ, -1)
+}
+
 // replTypeUses are the files a type spelling names a type through, and the
 // type names it writes bare.
 func replTypeUses(typ string) (files []string, bare map[string]bool) {
 	for _, m := range replQualified.FindAllStringSubmatch(typ, -1) {
 		files = append(files, "repl_in"+m[1])
 	}
-	return files, replTypeWords(replQualified.ReplaceAllString(typ, ""))
+	return files, replTypeWords(replQualified.ReplaceAllString(replStdTyped.ReplaceAllString(typ, ""), ""))
 }
 
 // replInput is one input, split for placing in a file.
@@ -523,7 +562,7 @@ func replDeclOf(n ast.Node, text string) (*replDecl, bool) {
 		d.key, d.recvType = replIfaceImplKey(t.Interface, t.Receiver)
 	case *ast.ImportStmt, *ast.ImportBlock:
 		d.key, d.isImport = "import "+flat, true
-	case *ast.ExternPackage, *ast.TestDecl, *ast.Decorator:
+	case *ast.TestDecl, *ast.Decorator:
 		d.key = "text " + flat
 	case *ast.EmbedDecl:
 		// The files it names are read from the working directory when its
@@ -641,20 +680,6 @@ func replBoundNames(n ast.Node) []string {
 	switch s := n.(type) {
 	case *ast.Binding:
 		names = append(names, s.Name)
-	case *ast.TupleDestructure:
-		for _, id := range s.Bindings {
-			if id != nil {
-				names = append(names, id.Name)
-			}
-		}
-	case *ast.StructDestructure:
-		for _, f := range s.Fields {
-			names = append(names, replStructFieldNames(f)...)
-		}
-	case *ast.DistinctDestructure:
-		if s.Binding != nil {
-			names = append(names, s.Binding.Name)
-		}
 	case *ast.PatternDestructure:
 		names = append(names, replPatternNames(s.Pattern)...)
 	case *ast.PatternBinding:
@@ -721,6 +746,10 @@ type replStore struct {
 	name string
 	id   int
 	typ  string
+	// stdTyp is typ with every std type written through its module,
+	// tried when typ does not check: a std type the input's names do not
+	// bring into scope.
+	stdTyp string
 }
 
 // replPlan is what one file for an input holds beyond the input itself.
@@ -926,6 +955,31 @@ func (s *replSession) file(in *replInput, plan *replPlan) *replSource {
 	}
 	for _, f := range whole {
 		src.gen(fmt.Sprintf("import %s", replImportPath(f)))
+	}
+	// The std modules a type the file spells is written through.
+	stdMods := map[string]bool{}
+	for _, st := range plan.stores {
+		for _, a := range replStdAliases(st.typ) {
+			stdMods[a] = true
+		}
+	}
+	for _, o := range in.onces {
+		for _, a := range replStdAliases(o.typ) {
+			stdMods[a] = true
+		}
+	}
+	for _, e := range values {
+		for _, a := range replStdAliases(e.typ) {
+			stdMods[a] = true
+		}
+	}
+	aliases := make([]string, 0, len(stdMods))
+	for a := range stdMods {
+		aliases = append(aliases, a)
+	}
+	sort.Strings(aliases)
+	for _, a := range aliases {
+		src.gen(fmt.Sprintf("import %s as %s", replStdPath(a), a))
 	}
 	plan.values = map[string]*replEntity{}
 	for _, e := range values {
@@ -1207,15 +1261,6 @@ func (s *replSession) prepare(in *replInput, key string) *replPlan {
 	return plan
 }
 
-func replContains(xs []string, x string) bool {
-	for _, y := range xs {
-		if y == x {
-			return true
-		}
-	}
-	return false
-}
-
 // resolve records for in's declarations and onces which entities each
 // refers to, from the checked probe file src.
 func (s *replSession) resolve(in *replInput, checked *vmhost.Checked, src *replSource, plan *replPlan) {
@@ -1362,11 +1407,14 @@ func (s *replSession) eval(input string, out, errOut io.Writer) {
 			notKept = append(notKept, [2]string{name, unwritable})
 			continue
 		}
-		plan.stores = append(plan.stores, replStore{name: name, id: s.vm.NewID(), typ: typ})
+		std, _ := checked.LocalType(fmt.Sprintf("%s%d", replProbePrefix, i), replSessionOrStd)
+		plan.stores = append(plan.stores, replStore{name: name, id: s.vm.NewID(), typ: typ, stdTyp: replStdSpelling(std)})
 	}
 	for i, o := range in.onces {
-		if typ, ok := checked.LocalType(fmt.Sprintf("%sonce_%d", replProbePrefix, i), replSessionModule); ok {
-			o.typ = typ
+		probe := fmt.Sprintf("%sonce_%d", replProbePrefix, i)
+		if typ, ok := checked.LocalType(probe, replSessionModule); ok {
+			std, _ := checked.LocalType(probe, replSessionOrStd)
+			o.typ, o.stdTyp = typ, replStdSpelling(std)
 			o.ent.vid = s.vm.NewID()
 		} else {
 			notKept = append(notKept, [2]string{o.name, unwritable})
@@ -1397,6 +1445,10 @@ func (s *replSession) eval(input string, out, errOut io.Writer) {
 		var kept []replStore
 		for _, st := range stores {
 			plan.stores = []replStore{st}
+			if st.stdTyp != "" && st.stdTyp != st.typ && check() != nil {
+				st.typ = st.stdTyp
+				plan.stores = []replStore{st}
+			}
 			if check() == nil {
 				kept = append(kept, st)
 			} else {
@@ -1409,6 +1461,9 @@ func (s *replSession) eval(input string, out, errOut io.Writer) {
 				continue
 			}
 			o.typ = onces[o]
+			if o.stdTyp != "" && o.stdTyp != o.typ && check() != nil {
+				o.typ = o.stdTyp
+			}
 			if check() != nil {
 				o.typ = ""
 				notKept = append(notKept, [2]string{o.name, unwritable})
@@ -1467,8 +1522,8 @@ func (s *replSession) eval(input string, out, errOut io.Writer) {
 	}
 	for _, d := range in.decls {
 		// An impl for an earlier input's type replaces the impl the front
-		// end synthesized in the type's file (the universal Debug) for code
-		// earlier inputs compiled too.
+		// end synthesized in the type's file (an opaque or host type's
+		// name-only Debug) for code earlier inputs compiled too.
 		if d.inherent == "" && d.typeFile != "" && d.typeFile != key {
 			s.vm.Supersede(p, key, d.typeFile, strings.TrimPrefix(d.key, "impl "))
 		}

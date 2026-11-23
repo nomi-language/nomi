@@ -19,7 +19,7 @@ end
 //   - discharge the bare `Cancelled` sentinel into the WRONG SPEC. That last one
 //     is the reason this file exists at all: before the sentinel became
 //     per-spec, `Outcome.Cancelled` would have been emitted as `rt.None`, which
-//     is a `Maybe` for a type that is not one.
+//     is an `Option` for a type that is not one.
 //
 // # EVERY SPELLING, and why each is a separate row
 //
@@ -47,8 +47,8 @@ end
 fn value_of(o: Outcome<Int>) -> Int
     case o
         Outcome.Completed(v) -> v
-        Outcome.Cancelled -> -1
-        Outcome.Failed(_) -> -2
+        Outcome.Cancelled    -> -1
+        Outcome.Failed(_)    -> -2
     end
 end
 
@@ -57,8 +57,8 @@ end
 fn tag_of(o: Outcome<Int>) -> String
     case o
         .Completed(_) -> "completed"
-        .Cancelled -> "cancelled"
-        .Failed(_) -> "failed"
+        .Cancelled    -> "cancelled"
+        .Failed(_)    -> "failed"
     end
 end
 
@@ -68,9 +68,9 @@ end
 fn why(o: Outcome<Int>) -> String
     case o
         Outcome.Failed(.Panicked(m)) -> "panicked:${m}"
-        Outcome.Failed(.Errored(m)) -> "errored:${m}"
-        Outcome.Completed(_) -> "none"
-        Outcome.Cancelled -> "none"
+        Outcome.Failed(.Errored(m))  -> "errored:${m}"
+        Outcome.Completed(_)         -> "none"
+        Outcome.Cancelled            -> "none"
     end
 end
 
@@ -80,20 +80,20 @@ end
 fn label(o: Outcome<String>) -> String
     case o
         Outcome.Completed(s) -> s
-        Outcome.Cancelled -> "(cancelled)"
-        Outcome.Failed(_) -> "(failed)"
+        Outcome.Cancelled    -> "(cancelled)"
+        Outcome.Failed(_)    -> "(failed)"
     end
 end
 
 // The bare variant NESTED inside a prelude variant, so the descent reaches it
-// rather than stopping at the `Maybe` — and so the two sentinels (`None` and
+// rather than stopping at the `Option` — and so the two sentinels (`None` and
 // `Outcome.Cancelled`) are both live in one expression.
-fn nested(m: Maybe<Outcome<Int>>) -> Int
+fn nested(m: Option<Outcome<Int>>) -> Int
     case m
         Some(Outcome.Completed(v)) -> v
-        Some(Outcome.Cancelled) -> -1
-        Some(Outcome.Failed(_)) -> -2
-        None -> -3
+        Some(Outcome.Cancelled)    -> -1
+        Some(Outcome.Failed(_))    -> -2
+        None                       -> -3
     end
 end
 

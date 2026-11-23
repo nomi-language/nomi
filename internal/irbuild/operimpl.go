@@ -5,7 +5,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/ir"
 )
 
 // Operator-interface impls: `impl Add<Days, Day> for Day`.
@@ -21,30 +20,21 @@ import (
 // permits them: `std/calendar` ships TWELVE `Add` impls for `NaiveDateTime`,
 // four for `Date` and four for `OffsetDateTime`.
 //
-// `g.implsByIface` is `map[iface]map[recvKind]*implDef`, keyed by RECEIVER
+// `g.implsByIface` is `map[string]map[kind]*implDef`, keyed by RECEIVER
 // KIND ALONE. There, `byRecv[d.recv] = d` would collapse three `Add` impls for
 // `Day` into one slot, and resolveImplDef's duplicate rule would refuse all
 // three.
 //
-// # A SECOND INDEX, NOT A WIDER KEY, because of one consultation site
+// # A SECOND INDEX, NOT A WIDER KEY
 //
 // Widening `implsByIface`'s key to carry the interface's type arguments changes
-// a map that `foreignIfaceCall`, `interfaceCall`, `bindsImpl`, `noEquatableImpl`,
-// `debugerased.go`, `debuginspect.go`, `assertable.go` and `genericimpl.go` all
-// read. Most of those would merely need a mechanical edit. `noEquatableImpl` is
-// the one that would not, and it decides the shape of this file:
-//
-//	if g.implsByIface["Equatable"][k] != nil { return false }
-//
-// It answers "this builder has ESTABLISHED that no impl Equatable exists", and a
-// TRUE answer sends `==` to the STRUCTURAL comparator. Under a widened key that
-// lookup becomes "no row for (Equatable, k, <which rhs?>)", and the honest
-// rewrite is an EXISTENTIAL over the rhs axis — "no row for any rhs". A
-// mechanical rewrite that kept the shape of a single lookup would answer TRUE
-// for a type that HAS an impl, and `==` would silently take the structural
-// fallback: a WRONG ANSWER, not a refusal, on a comparison that lowers.
-// Eight sites, and the failure at one of them is invisible to the corpus unless
-// a fixture happens to compare two values of a type whose Equatable impl exists.
+// a map that `bindsImpl`, `debugerased.go`, `debuginspect.go`,
+// `irinterfacecall.go`, `irqualcall.go` and `genericimpl.go` all read, each
+// asking for one receiver's impl of an interface. Under a widened key each
+// lookup becomes "a row for (iface, k, <which rhs?>)", and the honest rewrite
+// is an EXISTENTIAL over the rhs axis. A mechanical rewrite that kept the shape
+// of a single lookup would answer "no impl" for a type that HAS one, at a site
+// a fixture may never reach.
 //
 // A SECOND INDEX cannot produce that failure, and the reason is structural
 // rather than careful: no operator impl is registered in `implsByIface` at all,
@@ -56,16 +46,15 @@ import (
 // # ONE RULE, TWO INDICES
 //
 // `std/calendar`'s twelve `Add` impls never enter `implsByIface`. A stdlib impl
-// is resolved through the stdlib index, and `stdlibOperator` selects on
-// `stdlibImplOf(key, left.k, left.k, right.k)`, which carries the right-hand
-// type. This file is the user-side mirror of `g.std.byIface`, not a new
-// mechanism.
+// is resolved through the stdlib index, which carries the right-hand type.
+// This file is the user-side mirror of `g.std.byIface`, not a new mechanism.
+// An operator reaches the impl its record names (recordedOperatorImpl).
 //
 // # NO `*ifaceDef`, AND NO TABLE
 //
 // `Add`/`Subtract`/`Multiply`/`Divide` are excluded from `stdIfaceSpecs`
 // because `stdIfaceSpec.matches` returns false on `len(decl.TypeParams) > 0`, so
-// `stdIfaceNamed` answers nothing for them and there is no declaration to
+// std's shared defs hold none of them and there is no declaration to
 // instantiate. An operator impl therefore carries `iface == nil`, and that is
 // sufficient rather than a compromise: dispatch is from a STATICALLY KNOWN left
 // operand at every one of the three call shapes below, `bindImpl` returns
@@ -84,12 +73,10 @@ import (
 //
 // # IDENTITY
 //
-// The interface must be STD's. `operIfaceAnchors` mirrors `stdIfaceAnchors`
-// exactly: `fa.ModuleScope.Lookup(name)` must yield an IMPORT symbol whose
-// module path is the declaring std module (`stdImportModuleOf` reports the
-// ORIGIN module even through the prelude's re-export), and the resolved
-// declaration must have the shape `operIfaceSpec` records. A user's own
-// `interface Add<R, O>` is not an import, so it anchors nothing here and takes
+// The interface must be STD's: the one the checker recorded for the impl
+// block (implBlockRecord) is the spec's (module, name), and std declares it
+// in the shape `operIfaceSpec` records (`operIfaceOf`). A user's own
+// `interface Add<R, O>` is another interface, so it is no spec's and takes
 // `resolveImplDef`'s generic-interface-template route instead.
 
 // operIfaceSpec is one stdlib OPERATOR interface: `pub interface Add<Rhs, Out>`
@@ -111,11 +98,11 @@ type operIfaceSpec struct {
 	// op is the surface operator that dispatches to it, or "" for an
 	// interface no operator spells (Steppable).
 	op string
-	// maybeSelf marks an interface with ONE type parameter whose method
-	// returns `Maybe<self>`: `Steppable<S>`'s `step_by(value: self, by: S):
-	// Maybe<self>`. The arithmetic four have two, `Rhs` and `Out`, and return
+	// optionSelf marks an interface with ONE type parameter whose method
+	// returns `Option<self>`: `Steppable<S>`'s `step_by(value: self, by: S):
+	// Option<self>`. The arithmetic four have two, `Rhs` and `Out`, and return
 	// `Out`.
-	maybeSelf bool
+	optionSelf bool
 	// unary marks an interface with ONE type parameter, `Out`, whose method
 	// takes `self` alone and returns it: `BitwiseNot<Out>`'s
 	// `bitwise_not(value: self) -> Out`, the prefix `~~~`.
@@ -125,13 +112,9 @@ type operIfaceSpec struct {
 // operIfaceSpecs is the whole set: the four arithmetic operators std declares an
 // interface for.
 //
-// `%` is absent because std declares no Modulo interface, which is the same
-// reason `stdOperatorIfaces` omits it — `%` on a named type has nothing to
-// dispatch to and keeps refusing.
-//
-// APPEND-ONLY, on stdEnumSpecs' and opaqueSpecs' footing: `operIfaceIndex`
-// hands out indices into this slice and nothing else keys on position, but an
-// insertion would still renumber every cached index within one run.
+// APPEND-ONLY, on stdEnumSpecs' and opaqueSpecs' footing: `operIfaceByOp` and
+// `operIfaceByName` hold pointers into this slice and nothing keys on
+// position.
 //
 // `Steppable` is here for the same reasons as the four, though no operator
 // spells it: one method with no default, every call shape dispatches on a
@@ -144,7 +127,7 @@ var operIfaceSpecs = []operIfaceSpec{
 	{module: "std/multiply", nomi: "Multiply", method: "multiply", op: "*"},
 	{module: "std/divide", nomi: "Divide", method: "divide", op: "/"},
 	{module: "std/remainder", nomi: "Remainder", method: "remainder", op: "%"},
-	{module: "std/steppable", nomi: "Steppable", method: "step_by", maybeSelf: true},
+	{module: "std/steppable", nomi: "Steppable", method: "step_by", optionSelf: true},
 	{module: "std/bitwise", nomi: "BitwiseAnd", method: "bitwise_and", op: "&&&"},
 	{module: "std/bitwise", nomi: "BitwiseOr", method: "bitwise_or", op: "|||"},
 	{module: "std/bitwise", nomi: "BitwiseXor", method: "bitwise_xor", op: "^^^"},
@@ -177,8 +160,8 @@ var operIfaceByName = func() map[string]*operIfaceSpec {
 // and its two type arguments, the right-hand type (the axis `implsByIface`
 // drops) and the output. Two impls of `Add<Days, X>` for one receiver that
 // differ only in their output are two impls; the front end chooses between
-// them by the type the operator's result is expected to have, and the call
-// site reads that choice (operImplFor's want).
+// them by the type the operator's result is expected to have, and the
+// operator's record names the one it chose.
 type operKey struct {
 	iface string
 	recv  kind
@@ -186,34 +169,16 @@ type operKey struct {
 	out   kind
 }
 
-// operIfaceAnchoredIn reports whether `name` in this module is the stdlib
-// operator interface of that name, with the declared shape.
-//
-// A free function taking the analysis rather than a gen method, on
-// `stdIfaceAnchors`' and `structIfaceAnchored`' footing: one implementation of
-// "is this the std interface", so there is nothing for a second to drift from.
-func operIfaceAnchoredIn(fa *analysis.FileAnalysis, name string) (*operIfaceSpec, bool) {
-	s, known := operIfaceByName[name]
-	if !known || fa == nil || fa.ModuleScope == nil {
+// operIfaceOf is the operator interface spec of std interface id, when std
+// declares it in the spec's shape (matchesDecl). The zero id, a program's
+// interface, is none.
+func (g *gen) operIfaceOf(id analysis.StdType) (*operIfaceSpec, bool) {
+	s, known := operIfaceByName[id.Name]
+	if !known || s.module != id.Module {
 		return nil, false
 	}
-	sym := fa.ModuleScope.Lookup(name)
-	if sym == nil {
-		return nil, false
-	}
-	if mod, imported := stdImportModuleOf(sym, stdImporterOf(fa, sym)); !imported || mod != s.module {
-		// Not reached through an import of the DECLARING std module: a local
-		// declaration, a sibling's, or a dependency's. No anchor, and the
-		// ordinary paths report. This is the identity check and it is the whole
-		// of it — see stdiface.go's file comment.
-		return nil, false
-	}
-	res := sym
-	for res.Resolved != nil {
-		res = res.Resolved
-	}
-	decl, isDecl := res.Node.(*ast.InterfaceDef)
-	if !isDecl || !s.matchesDecl(decl) {
+	decl := stdInterfaceDecl(g.fa, id)
+	if decl == nil || !s.matchesDecl(decl) {
 		return nil, false
 	}
 	return s, true
@@ -235,7 +200,7 @@ func operIfaceAnchoredIn(fa *analysis.FileAnalysis, name string) (*operIfaceSpec
 // block's header instantiates. See operShapeRefusal.
 func (s *operIfaceSpec) matchesDecl(decl *ast.InterfaceDef) bool {
 	typeParams := 2
-	if s.maybeSelf || s.unary {
+	if s.optionSelf || s.unary {
 		typeParams = 1
 	}
 	switch {
@@ -244,7 +209,7 @@ func (s *operIfaceSpec) matchesDecl(decl *ast.InterfaceDef) bool {
 	case len(decl.TypeParams) != typeParams, len(decl.WhereClauses) > 0:
 		return false
 	// An attached `//!` test is deliberately NOT a disqualifier — see
-	// stdStructSpec.matches for why.
+	// stdStructSpec.mismatch for why.
 	case len(decl.Methods) != 1:
 		return false
 	}
@@ -265,18 +230,18 @@ func (s *operIfaceSpec) matchesDecl(decl *ast.InterfaceDef) bool {
 		return false
 	case !isNamedTypeExpr(m.Params[1].TypeAnnotation, decl.TypeParams[0].Name):
 		return false
-	case s.maybeSelf:
-		return isMaybeSelfTypeExpr(m.ReturnTypeExpr)
+	case s.optionSelf:
+		return isOptionSelfTypeExpr(m.ReturnTypeExpr)
 	case !isNamedTypeExpr(m.ReturnTypeExpr, decl.TypeParams[1].Name):
 		return false
 	}
 	return true
 }
 
-// isMaybeSelfTypeExpr reports whether te is the annotation `Maybe<self>`.
-func isMaybeSelfTypeExpr(te ast.TypeExpr) bool {
+// isOptionSelfTypeExpr reports whether te is the annotation `Option<self>`.
+func isOptionSelfTypeExpr(te ast.TypeExpr) bool {
 	gt, generic := te.(*ast.GenericType)
-	return generic && gt.Name == "Maybe" && len(gt.Params) == 1 && isSelfTypeExpr(gt.Params[0])
+	return generic && gt.Name == "Option" && len(gt.Params) == 1 && isSelfTypeExpr(gt.Params[0])
 }
 
 // isSelfTypeExpr reports whether te is the annotation `self`.
@@ -297,26 +262,6 @@ func isNamedTypeExpr(te ast.TypeExpr, name string) bool {
 	return simple && st.Name == name
 }
 
-// operIfaceAnchored is operIfaceAnchoredIn against this gen's module, memoized.
-//
-// Memoized because resolveImplDef asks once per impl block and the lookup walks
-// a resolution chain; the answer is a property of the module, so one answer per
-// gen is the whole of what is needed.
-func (g *gen) operIfaceAnchored(name string) (*operIfaceSpec, bool) {
-	if g.operAnchors == nil {
-		g.operAnchors = map[string]*operIfaceSpec{}
-	}
-	if s, cached := g.operAnchors[name]; cached {
-		return s, s != nil
-	}
-	s, ok := operIfaceAnchoredIn(g.fa, name)
-	if !ok {
-		s = nil
-	}
-	g.operAnchors[name] = s
-	return s, s != nil
-}
-
 // admitOperImpl claims `impl Add<Days, Day> for Day` for this file's parallel
 // index, reporting whether it did.
 //
@@ -327,17 +272,18 @@ func (g *gen) operIfaceAnchored(name string) (*operIfaceSpec, bool) {
 // operShapeRefusal, since it compares the block's own parameter kinds against
 // the header's type arguments.
 //
-// Declines, leaving `generic interface impl` to report, for
-// every header that is not one of the four anchored operator interfaces at
+// iface is the std interface the checker recorded for the block. Declines,
+// leaving `generic interface impl` to report, for every header that is not
+// one of the operator interfaces at
 // exactly two type arguments, both of which resolve to kinds this builder
 // represents.
-func (g *gen) admitOperImpl(d *implDef, ib *ast.ImplBlock, name string) bool {
-	s, anchored := g.operIfaceAnchored(name)
+func (g *gen) admitOperImpl(d *implDef, ib *ast.ImplBlock, name string, iface analysis.StdType) bool {
+	s, anchored := g.operIfaceOf(iface)
 	if !anchored {
 		return false
 	}
 	args, explicit := ifaceHeaderArgs(ib.Interface)
-	one := s.maybeSelf || s.unary
+	one := s.optionSelf || s.unary
 	if !explicit || (one && len(args) != 1) || (!one && len(args) != 2) {
 		return false
 	}
@@ -354,11 +300,11 @@ func (g *gen) admitOperImpl(d *implDef, ib *ast.ImplBlock, name string) bool {
 		return true
 	}
 	rhs := g.typeOf(args[0])
-	// The header's `Out`, or for a maybeSelf interface `Maybe<self>`, which
+	// The header's `Out`, or for an optionSelf interface `Option<self>`, which
 	// names the receiver and is completed once the receiver resolves
 	// (operShapeRefusal). kindUnit stands in until then.
 	out := kindUnit
-	if !s.maybeSelf {
+	if !s.optionSelf {
 		out = g.typeOf(args[1])
 	}
 	// An unrepresentable type argument is not an operator impl this builder can
@@ -378,8 +324,8 @@ func (g *gen) admitOperImpl(d *implDef, ib *ast.ImplBlock, name string) bool {
 //
 // It returns the refusal, or two empty strings. Every clause is what one of the
 // three call shapes below assumes, so a block that fails any of them must not be
-// selectable: `operImplFor` reads `it.params` to choose between rival impls and
-// `directImplCallAt` reads `it.result` as the operator's type.
+// called: `userOperatorCall` reads `it.params` as the operands' kinds and
+// `it.result` as the operator's type.
 //
 // Checked against the HEADER's type arguments rather than against a resolved
 // interface, which is the substitution the missing `*ifaceDef` would have
@@ -387,11 +333,11 @@ func (g *gen) admitOperImpl(d *implDef, ib *ast.ImplBlock, name string) bool {
 // is the second.
 func (g *gen) operShapeRefusal(d *implDef) (string, string) {
 	label := d.oper.nomi + " for " + d.recv.nomi()
-	if d.oper.maybeSelf {
-		// `Maybe<self>`: the receiver resolved after admitOperImpl ran.
-		a, anchored := g.preludeNamed("Maybe")
+	if d.oper.optionSelf {
+		// `Option<self>`: the receiver resolved after admitOperImpl ran.
+		a, anchored := preludeSpecAnchor(preludeSpecNamed("Option"))
 		if !anchored {
-			return "operator impl shape", label + " needs the prelude Maybe"
+			return "operator impl shape", label + " needs the prelude Option"
 		}
 		d.operOut = g.preludeInstance(a, []kind{d.recv})
 	}
@@ -448,7 +394,6 @@ func (g *gen) registerOperImpl(d *implDef) {
 		return
 	}
 	g.operImpls[key] = d
-	g.operOrder = append(g.operOrder, d)
 }
 
 // operLabel names an operator impl the way its source spells it, which is what
@@ -457,47 +402,9 @@ func (d *implDef) operLabel() string {
 	if d.oper.unary {
 		return fmt.Sprintf("%s<%s> for %s", d.ifaceName, d.operOut.nomi(), d.recv.nomi())
 	}
-	if d.oper.maybeSelf {
+	if d.oper.optionSelf {
 		return fmt.Sprintf("%s<%s> for %s", d.ifaceName, d.operRhs.nomi(), d.recv.nomi())
 	}
 	return fmt.Sprintf("%s<%s, %s> for %s",
 		d.ifaceName, d.operRhs.nomi(), d.operOut.nomi(), d.recv.nomi())
-}
-
-// operImplFor selects the operator impl of `iface` for a receiver whose
-// declared parameters fit `args`, reporting rivals separately from a miss, and
-// hands back the IR declaration the selection chose.
-//
-// The scoring is `internal/ir`'s: the loop is `ir.Table.SelectOverload` and
-// the acceptance relation is `ir.Table.Widens`. What stays here is the
-// candidate FILTER, which is this package's knowledge of which impl blocks are
-// operator impls at all. See irtable.go.
-//
-// The tiering is `foreignIfaceCall`'s: `argsFit` is a
-// boolean and `Duration + Int` versus `Duration + Duration` needs the DEGREE,
-// so an EXACT fit beats a WIDENED one and two fits at one tier are ambiguous.
-// It is expressed once, in `ir.Fit`, which is what stops the operator route and
-// the qualified-call route from coming to disagree about which impl `Day + Days`
-// selects.
-//
-// THE THIRD RESULT is the chosen declaration as the IR names it. Only
-// `userOperator` reads it, because only the operator SYNTAX is in the `arith`
-// class and therefore only it builds an `ir.Arith`; `operCall` and
-// `operTypeQualifiedCall` are the `call` class reached through a spelling and
-// discard it. Returned from here rather than re-derived there so one selection
-// produces one declaration identity.
-//
-// Every candidate scanned here is an operator impl, and `g.operImpls` holds
-// nothing else, so this route cannot change the answer of a call site that
-// resolves through `implsByIface`.
-//
-// want, when given and valid, is the result kind the front end chose the
-// impl by: among rivals that take the operands alike, the one returning it.
-func (g *gen) operImplFor(iface string, recv kind, method string, args []kind, want ...kind) (chosen *implItem, decl *ir.Decl, rival bool) {
-	chosen, decl, rival = g.irSelectOperImpl(iface, recv, method, args, nil)
-	// kindInvalid: lookup — no solved result keeps the rivals rivals.
-	if rival && len(want) == 1 && want[0] != kindInvalid {
-		return g.irSelectOperImpl(iface, recv, method, args, func(it *implItem) bool { return it.result == want[0] })
-	}
-	return chosen, decl, rival
 }

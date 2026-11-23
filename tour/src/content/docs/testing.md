@@ -7,14 +7,14 @@ A test is ordinary Nomi code. A `test` declaration gives a name and a block to
 run. You can put tests next to the code they check, or in a file whose name
 ends in `_test.nomi`. `shapes_test.nomi` beside `shapes.nomi` can use that
 file's private declarations, so nothing needs `pub` just to be tested.
-It can also `derive` an interface for that file's types, such as
-`derive Equatable for Shape`, which exists only while the tests run.
+It can also [`derive`](/interfaces-and-dispatch/#deriving-impls) an interface
+for that file's types, and the derive exists only while the tests run.
 
 `nomi test` runs them. Anything a test prints, `dbg` included, appears under
 its `ok` or `FAIL` line. `nomi test --watch` runs the tests again each time
 you save a `.nomi` file under the path, or a file the tests import.
 `nomi test --run 'parses'` runs only the tests whose names the regular
-expression matches, as the report prints them.
+expression matches, as the report prints them. A test with no effects whose code has not changed since it last passed is not run again: it is reported as `ok ... (unchanged)`, and `nomi test --all` runs every test ([Unchanged tests](/tooling/running-tests/#unchanged-tests)).
 
 ## Assertions
 
@@ -32,17 +32,14 @@ ok arithmetic has the expected shape
 test result: ok. 1 passed, 0 failed
 -->
 
-You can also assert a [`Maybe`](/reference/maybe/) or a
+You can also assert an [`Option`](/reference/option/) or a
 [`Result`](/reference/results/) directly. `assert` passes on `Some` or `Ok`.
 `refute` passes on `None` or `Err`. To get the value inside, match it with a
 pattern, as the second line of each test below does.
 
 ```nomi-run
 fn parse_id(text: String) -> Result<Int, String>
-    case String.to_int(text)
-        Some(id) -> Ok(id)
-        None -> Err("expected a numeric id")
-    end
+    String.to_int(text) |> Option.to_result("expected a numeric id")
 end
 
 test "assert checks successful results"
@@ -96,9 +93,23 @@ ok assert can match an error variant
 test result: ok. 1 passed, 0 failed
 -->
 
-When a `Result` or `Maybe` is only setup for the rest of the test, put `?`
+When a `Result` or `Option` is only setup for the rest of the test, put `?`
 after the call. If it is `Err` or `None`, the test fails there. Use a pattern
 assertion instead when the result is the thing you are testing.
+
+```nomi-run
+import std::calendar.Date
+
+test "formats parsed date"
+    d = Date.parse("2026-05-04")?
+
+    assert Date.to_string(d) == "2026-05-04"
+end
+```
+<!-- expect
+ok formats parsed date
+test result: ok. 1 passed, 0 failed
+-->
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -118,20 +129,6 @@ Spec: [Assertions](/spec/tests/#assertions),
 [Failure reports](/spec/tests/#failure-reports).
 
 </div>
-
-```nomi-run
-import std::calendar.Date
-
-test "formats parsed date"
-    d = Date.parse("2026-05-04")?
-
-    assert Date.to_string(d) == "2026-05-04"
-end
-```
-<!-- expect
-ok formats parsed date
-test result: ok. 1 passed, 0 failed
--->
 
 ## Attached tests
 
@@ -168,7 +165,7 @@ assertions:
 //! assert value == Some(42)
 //! assert parse_int("forty") == None
 //
-fn parse_int(text: String) -> Maybe<Int>
+fn parse_int(text: String) -> Option<Int>
     String.to_int(text)
 end
 ```
@@ -264,9 +261,9 @@ end
 
 test "leap years"
     [
-        ("year divisible by 400 is leap year", 2000, True),
+        ("year divisible by 400 is leap year",                         2000, True),
         ("year divisible by 100, not divisible by 400 in common year", 1900, False),
-        ("year divisible by 4, not divisible by 100 in leap year", 1996, True),
+        ("year divisible by 4, not divisible by 100 in leap year",     1996, True),
     ]
     |> subtests (description, year, expected), description
         assert is_leap_year(year) == expected
@@ -328,7 +325,7 @@ import std::io
 fn main()
     case io.read_line()
         Ok(Some(name)) -> io.print("hello, ${name}")
-        _ -> io.print("hello, stranger")
+        _              -> io.print("hello, stranger")
     end
 end
 
@@ -408,7 +405,7 @@ fn main()
 
             case io.read_line()
                 Ok(Some(age)) -> io.print("${name} is ${age}")
-                _ -> io.print("no age")
+                _             -> io.print("no age")
             end
 
         _ ->
@@ -522,7 +519,7 @@ struct Config
 end
 
 fn boot(startup: Startup) -> Result<Config, String>
-    Ok(Config{store: Map.get(startup.env, "STORE") |> Maybe.with_default("memory")})
+    Ok(Config{store: Map.get(startup.env, "STORE") |> Option.with_default("memory")})
 end
 
 fn main() end

@@ -4,7 +4,7 @@
 import std::channels.ChannelClosed
 
 struct Loose
-    id: Int
+    id:   Int
     note: String
 end
 
@@ -40,9 +40,9 @@ test "an interface value inside a tuple entering a Map or a default"
     t = ((1 as Display), 2)
     m: Map<String, (Display, Int)> = {}
     assert Display.to_string(Map.get(Map.put(m, "k", t), "k")!.first) == "1"
-    assert Display.to_string(Maybe.with_default(None, t).first) == "1"
+    assert Display.to_string(Option.with_default(None, t).first) == "1"
     seeds = Iter.iterate((7 as Display), fn x -> x) |> Iter.take(1) |> Iter.to_list()
-    assert Display.to_string(List.head(seeds)!) == "7"
+    assert Display.to_string(List.first(seeds)!) == "7"
 end
 
 struct Rev

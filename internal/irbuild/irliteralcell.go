@@ -62,7 +62,7 @@ type LiteralSite struct {
 	Locale bool
 	// Currency is whether the literal is std/currency's “Currency`…` “ or
 	// std/money's “Money`…` “, whose custom currency its module must
-	// list (vmhost's unlistedCurrency).
+	// list (vmhost's UnlistedCurrencyCode).
 	Currency bool
 	// Checked is set for a checked literal (irchecked.go): Cell's initializer
 	// answers its CheckedLiteral.check's Result over the literal's statics,
@@ -205,15 +205,12 @@ func (g *gen) literalCell(t *ast.TaggedString, k kind) (*ir.Symbol, bool) {
 	name := fmt.Sprintf("literal %s at %d:%d", shown, t.Line, tagCol)
 	at := g.irNodePos(t)
 	f := ir.NewFunc(at, name)
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
-	sh.frame = newIRFuncFrame(f)
+	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
 	sh.result = f.NewTemp()
 	sh.slot = ir.NewSlot(at, sh.result, ty)
 	sh.entry.Append(sh.slot)
-	sh.prologue = 1
-	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry, returnKind: k,
-		bound: map[string]ir.Temp{}, boundK: map[string]kind{}, literalCell: t}
+	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry, returnKind: k, literalCell: t}
 	cb.openWithScope(true)
 	val, got, _, ok := cb.taggedLiteral(t)
 	if !ok {
@@ -271,9 +268,17 @@ func (g *gen) literalRender(t *ast.TaggedString, name string, errK kind) *ir.Fun
 	g.dc.aside(func() {
 		rname := name + " failure"
 		sym := g.irCalleeSym(literalRenderKey{t}, rname)
-		f, ok := g.irErrorRenderFunc(t, rname, sym, errK, t, false)
+		rec := g.srcFA().TypedLiterals[t]
+		if rec == nil || rec.Failure == nil {
+			panic("irbuild: a fixed typed literal whose handler can fail with no record of how its error renders; the checker records one for each (analysis package doc, \"Elaboration\")")
+		}
+		shown := rec.Failure
+		// The error's checker type (shown.Type): a Debug rendering calls
+		// the body the record of `Debug.inspect` at it names, as
+		// `Debug.inspect(e)` written over the error would.
+		f, ok := g.irErrorRenderFunc(t, rname, sym, errK, shown.Type, shown, t, false)
 		if !ok {
-			f, ok = g.irErrorRenderFunc(t, rname, sym, errK, t, true)
+			f, ok = g.irErrorRenderFunc(t, rname, sym, errK, shown.Type, shown, t, true)
 		}
 		if !ok {
 			return

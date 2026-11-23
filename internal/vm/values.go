@@ -12,7 +12,7 @@ package vm
 //	List, Vector, Map          *rt.List[any], rt.Vector[any], rt.Map[any, any]
 //	struct, enum, tuple,       *rt.Record over an rt.TypeDesc
 //	record, distinct, Set,
-//	Range, Maybe, Result
+//	Range, Option, Result
 //	a lazy Iter                rt.Seq[any]
 //	a host type's value        rt.HostHandle
 //	function values, tasks,    this package's types, each an rt.Opaque
@@ -129,6 +129,9 @@ func instEnumDesc(name, inst string, variants []rt.VariantSpec) *rt.TypeDesc {
 		b.WriteString(v.Name)
 		b.WriteByte('/')
 		b.WriteString(strconv.Itoa(int(v.Shape)))
+		if v.Spread {
+			b.WriteByte('*')
+		}
 		b.WriteByte('/')
 		b.WriteString(fieldsKey(v.Fields))
 		b.WriteByte(';')
@@ -141,17 +144,32 @@ func instEnumDesc(name, inst string, variants []rt.VariantSpec) *rt.TypeDesc {
 }
 
 // distinctDesc is the descriptor of a distinct type over one value of slot
-// type inner, or of a zero-sized marker when inner is nil.
-func distinctDesc(name string, inner *rt.SlotType) *rt.TypeDesc {
-	key := "D|" + name + "|"
+// type inner, or of a zero-sized marker when inner is nil. spread says the
+// inner type is written as a tuple of its parts (rt.TypeDesc.Spread).
+func distinctDesc(name string, inner *rt.SlotType, spread bool) *rt.TypeDesc {
+	return instDistinctDesc(name, "", inner, spread)
+}
+
+// instDistinctDesc is distinctDesc for one instance of a generic distinct
+// type, as instStructDesc is for a struct.
+func instDistinctDesc(name, inst string, inner *rt.SlotType, spread bool) *rt.TypeDesc {
+	key := "D|" + name + "|" + inst + "|"
 	if inner != nil {
 		key += strconv.Itoa(int(*inner))
 	}
-	return internDesc(key, func() *rt.TypeDesc { return rt.NewDistinctDesc(name, inner) })
+	if spread {
+		key += "*"
+	}
+	return internDesc(key, func() *rt.TypeDesc {
+		d := rt.NewDistinctDesc(name, inner)
+		d.Inst = inst
+		d.Spread = spread
+		return d
+	})
 }
 
 // markerValue is the one value of the zero-sized distinct type name.
-func markerValue(name string) *rt.Record { return distinctDesc(name, nil).New() }
+func markerValue(name string) *rt.Record { return distinctDesc(name, nil, false).New() }
 
 // slotOf is the record slot a field of stored type t takes: a scalar in its
 // bank, everything else (a distinct included) a reference.
@@ -233,6 +251,7 @@ func buildDescOfType(t *ir.ValType) *rt.TypeDesc {
 			case ir.VariantPositional:
 				spec.Shape = rt.VariantPositional
 				spec.Fields = []rt.FieldSpec{{Type: slotOf(v.Fields[0].Type)}}
+				spec.Spread = v.Spread
 			case ir.VariantEmbedded:
 				spec.Shape = rt.VariantEmbedded
 				spec.Fields = []rt.FieldSpec{{Type: rt.SlotRef}}
@@ -253,9 +272,9 @@ func buildDescOfType(t *ir.ValType) *rt.TypeDesc {
 			return nil
 		}
 		if t.NumElems() == 0 {
-			return distinctDesc(t.Sym().Name(), nil)
+			return distinctDesc(t.Sym().Name(), nil, false)
 		}
-		return distinctDesc(t.Sym().Name(), slotPtr(slotOf(t.Elem(0))))
+		return instDistinctDesc(t.Sym().Name(), t.InstanceKey(), slotPtr(slotOf(t.Elem(0))), t.Spread())
 	case ir.KindTuple:
 		slots := make([]rt.SlotType, t.NumElems())
 		for i := range slots {
@@ -278,7 +297,7 @@ func buildDescOfType(t *ir.ValType) *rt.TypeDesc {
 // host answers. Every payload is a reference slot, because a host holds the
 // payload boxed.
 var (
-	maybeDesc = enumDesc("maybe.Maybe", []rt.VariantSpec{
+	optionDesc = enumDesc("option.Option", []rt.VariantSpec{
 		{Name: "Some", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}},
 		{Name: "None", Shape: rt.VariantBare},
 	})
@@ -310,14 +329,14 @@ var (
 )
 
 // The prelude's carrying enums, as values a host answers.
-var noneValue any = maybeDesc.NewVariant(1)
+var noneValue any = optionDesc.NewVariant(1)
 
-func some(v any) any     { return maybeDesc.MakeVariant(0, v) }
+func some(v any) any     { return optionDesc.MakeVariant(0, v) }
 func okValue(v any) any  { return resultDesc.MakeVariant(0, v) }
 func errValue(v any) any { return resultDesc.MakeVariant(1, v) }
 
-// maybeOf boxes an rt Maybe as the prelude's Maybe.
-func maybeOf[T any](m rt.Maybe[T]) any {
+// optionOf boxes an rt Option as the prelude's Option.
+func optionOf[T any](m rt.Option[T]) any {
 	if m.Tag == rt.TagSome {
 		return some(m.Some)
 	}
@@ -349,10 +368,10 @@ func payloadOf(r *rt.Record) (any, bool) {
 	return nil, false
 }
 
-// maybeParts reads a Maybe: its payload and whether it is Some.
-func maybeParts(v any) (payload any, isSome, ok bool) {
+// optionParts reads an Option: its payload and whether it is Some.
+func optionParts(v any) (payload any, isSome, ok bool) {
 	r, isEnumRec := enumRecord(v)
-	if !isEnumRec || !isEnum(r, "maybe.Maybe") {
+	if !isEnumRec || !isEnum(r, "option.Option") {
 		return nil, false, false
 	}
 	switch variantName(r) {

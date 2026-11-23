@@ -28,7 +28,7 @@ import
     iter.Iter
     lists.List
     maps.Map
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     storage.{self, Entry, Error, Info, ListOptions, Listing, Object, Store}
     strings.String
@@ -45,7 +45,7 @@ end
 //! assert "${Store.url(store, "a.txt")!}" == "https://storage.test/a.txt"
 //
 pub opaque struct Memory
-    state: Channel<State>
+    state:       Channel<State>
     public_base: Url
 end
 
@@ -84,15 +84,15 @@ impl Store for Memory
 
     fn get(memory: Memory, key: String) -> Result<Object, Error>
         storage.check_key(key)?
-        Map.get(peek(memory).objects, key) |> Maybe.to_result(Error.NotFound{key:})
+        Map.get(peek(memory).objects, key) |> Option.to_result(Error.NotFound{key:})
     end
 
-    fn info(memory: Memory, key: String) -> Result<Maybe<Info>, Error>
+    fn info(memory: Memory, key: String) -> Result<Option<Info>, Error>
         storage.check_key(key)?
 
         Ok(
             Map.get(peek(memory).objects, key)
-            |> Maybe.map(fn object -> object.info)
+            |> Option.map(fn object -> object.info)
         )
     end
 
@@ -115,7 +115,7 @@ impl Store for Memory
             peek(memory).objects
             |> Iter.map(fn (key, object) -> Entry{
                 key:,
-                size: object.info.size,
+                size:     object.info.size,
                 modified: object.info.modified,
             })
 
@@ -127,7 +127,7 @@ end
 fn take(memory: Memory) -> State
     case Receiver.receive(memory.state.receiver)
         Some(state) -> state
-        None -> State{objects: {}}
+        None        -> State{objects: {}}
     end
 end
 
@@ -164,7 +164,7 @@ impl Store for Failing
         Err(failing.error)
     end
 
-    fn info(failing: Failing, key: String) -> Result<Maybe<Info>, Error>
+    fn info(failing: Failing, key: String) -> Result<Option<Info>, Error>
         _ = key
         Err(failing.error)
     end
@@ -188,7 +188,7 @@ end
 /// A conformance rule a backend broke, and how. Its `Display` is `rule:
 /// message`.
 pub struct Broken
-    rule: String
+    rule:    String
     message: String
 end
 
@@ -220,13 +220,14 @@ end
 pub fn conformance(open: () -> Result<Store, Error>) -> List<Broken>
     checks()
     |> Iter.flat_map(fn (rule, check) ->
-        outcome = case open()
-            Ok(store) -> check(store)
-            Err(e) -> Err("cannot open a store: ${e}")
-        end
+        outcome =
+            case open()
+                Ok(store) -> check(store)
+                Err(e)    -> Err("cannot open a store: ${e}")
+            end
 
         case outcome
-            Ok(_) -> []
+            Ok(_)        -> []
             Err(message) -> [Broken{rule:, message:}]
         end
     end)
@@ -345,8 +346,8 @@ end
 fn refuses(key: String, function: String, answer: Result<Unit, Error>) -> Result<Unit, String>
     case answer
         Err(.InvalidKey{}) -> Ok(Unit)
-        Err(e) -> Err("${function} of the key \"${key}\" answered ${e}, not InvalidKey")
-        Ok(_) -> Err("${function} of the key \"${key}\" answered Ok, not InvalidKey")
+        Err(e)             -> Err("${function} of the key \"${key}\" answered ${e}, not InvalidKey")
+        Ok(_)              -> Err("${function} of the key \"${key}\" answered Ok, not InvalidKey")
     end
 end
 
@@ -499,9 +500,9 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
                 ["a", "a/b", "hidden"]
                 |> Iter.map(fn key ->
                     case Store.info(store, key)
-                        Ok(None) -> Ok(Unit)
+                        Ok(None)    -> Ok(Unit)
                         Ok(Some(_)) -> Err("a refused put of an invalid key stored ${key}")
-                        Err(e) -> Err("info ${key}: ${e}")
+                        Err(e)      -> Err("info ${key}: ${e}")
                     end
                 end)
                 |> Result.collect()
@@ -542,7 +543,8 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
         (
             "an object of 5 MiB round-trips",
             fn store ->
-                data = bytes(String.repeat("0123456789abcdef", 5 * 1024 * 64))
+                // 327,680 runs of 16 bytes: 5 MiB.
+                data = bytes(String.repeat("0123456789abcdef", 327_680))
                 round_trips(store, "conformance/large.bin", data, "application/octet-stream")
             end,
         ),

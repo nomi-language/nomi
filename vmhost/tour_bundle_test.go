@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"github.com/nomi-language/nomi/internal/doctest"
 	"github.com/nomi-language/nomi/internal/nodeenv"
-	"github.com/nomi-language/nomi/internal/tourgo"
+	"github.com/nomi-language/nomi/internal/tourmodules"
 	"github.com/nomi-language/nomi/internal/wasmmem"
 	"github.com/nomi-language/nomi/vmhost"
 	"io/fs"
@@ -155,9 +155,6 @@ directory missing one of them was assembled some other way. Fix: %s`,
 // version pinned in the script and fetched from the network, so reading it
 // here would make the test need npm. They also carry a different risk —
 // a pinned third-party file does not drift when Nomi's source changes.
-// SQLite's WebAssembly build (sqlite/sqlite3.js and sqlite3.wasm) is the
-// same: a release pinned in the script by version and checksum, fetched
-// from sqlite.org. TestTourWasmRunsTheSqliteDriversTests runs it.
 func TestTourWasmBundleIsTheCurrentSources(t *testing.T) {
 	if stagedFileMissing(t, "nomi.wasm.gz") {
 		return
@@ -303,14 +300,6 @@ func buildTourWasm(t *testing.T, out string, state []byte) {
 	if err != nil {
 		t.Fatalf("abs(%s): %v", out, err)
 	}
-	//
-	// GOWORK is the script's as well: the tour links the sqlite driver's
-	// browser build from lib/sql/sqlite through that workspace
-	// (tourgo.GoWork), since the compiler's go.mod does not require it.
-	work, err := filepath.Abs(filepath.Join("..", tourgo.GoWork))
-	if err != nil {
-		t.Fatal(err)
-	}
 	// The std bundle the script embeds, made the script's way
 	// (internal/irbuild/stdbundlegen), each build its own.
 	bundle := t.TempDir()
@@ -323,9 +312,9 @@ func buildTourWasm(t *testing.T, out string, state []byte) {
 	}
 	cmd := exec.Command("go", "build", "-C", "..", "-trimpath", "-buildvcs=false",
 		"-tags", "nomi_stdbundle", "-overlay", filepath.Join(bundle, "overlay.json"), "-o", abs, "./cmd/nomi-wasm")
-	cmd.Env = append(os.Environ(), "GOOS=js", "GOARCH=wasm", "GOWORK="+work)
+	cmd.Env = append(os.Environ(), "GOOS=js", "GOARCH=wasm")
 	if output, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("GOWORK=%s GOOS=js GOARCH=wasm go build -trimpath -buildvcs=false -tags nomi_stdbundle ./cmd/nomi-wasm: %v\n%s", tourgo.GoWork, err, output)
+		t.Fatalf("GOOS=js GOARCH=wasm go build -trimpath -buildvcs=false -tags nomi_stdbundle ./cmd/nomi-wasm: %v\n%s", err, output)
 	}
 	// The script caps the module's memory after building it (internal/wasmmem),
 	// so the rebuild must too or it can never equal the staged file.
@@ -553,7 +542,8 @@ func modTime(t *testing.T, path string) string {
 //
 // A block's expect block holds what its page shows before any run, its
 // tests' report after its output included, so the staged wasm's output is
-// compared with it whole, for a block with tests too.
+// compared with it whole, for a block with tests too. A First Steps lesson
+// has no expect block: the staged wasm must print its tests' report.
 func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; loads a 25MB wasm under node; -short")
@@ -628,6 +618,17 @@ can be a manual block (an example's NOTES.md says so with a "Run: manual"
 line under its subject).`,
 					b.name, got.Ms, limit, 2*limit)
 			}
+			if b.block.HasInfo(doctest.InfoLesson) {
+				// A First Steps lesson's starter fails a test on purpose,
+				// or passes on a lesson whose reader writes the tests;
+				// TestTourDoctests holds the starter and its solution to
+				// that. Here the staged wasm must compile it and report its
+				// tests, which is what the page's Check reads.
+				if shown := doctest.Shown(got.Output, got.Error); !strings.Contains(shown, "test result:") {
+					t.Errorf("lesson block %s: the staged wasm prints no test report, so Check would say the code doesn't run:\n%s\nFix: %s", b.name, shown, rebuildInstruction)
+				}
+				return
+			}
 			if b.block.HasInfo(doctest.InfoError) {
 				// An error block fails on purpose: its expect block holds
 				// what the page shows, the compile error or the run's output
@@ -637,7 +638,8 @@ line under its subject).`,
 					t.Errorf("block %s is an error block but the staged wasm runs it clean. Fix: %s", b.name, rebuildInstruction)
 					return
 				}
-				if err := doctest.CheckOutput(b.block.Expected, doctest.Shown(got.Output, got.Error)); err != nil {
+				shown := doctest.Shown(got.Output, got.Error)
+				if err := doctest.CheckOutput(b.block.Expected, shown); err != nil {
 					t.Errorf(`STAGED TOUR WASM SHOWS ANOTHER ERROR THAN THE DOCS.
 
   block %s
@@ -645,12 +647,18 @@ line under its subject).`,
 %s
 
 Fix: %s`, b.name, err, rebuildInstruction)
+					return
 				}
-				return
-			}
-			if got.Error != "" && onlyListedBlocked(got.Error) {
-				// The playground reports these cases BLOCKED on the VM, the
-				// set TestTourDoctests pins as tourBlockedOnVM.
+				// The page tells the two apart before any run by the
+				// record's shape (tour-client.mjs's showRecorded) and after
+				// one by the stage the wasm answers; they must agree.
+				want := "run"
+				if tourCompileErrorLine.MatchString(shown) {
+					want = "compile"
+				}
+				if got.Stage != want {
+					t.Errorf("block %s: the page shows its record as a %s failure, but the staged wasm answers stage %q. Fix: %s", b.name, want, got.Stage, rebuildInstruction)
+				}
 				return
 			}
 			if got.Error != "" && !b.hasTests && b.block.Expected != nil &&
@@ -690,6 +698,7 @@ TestTourDoctests holds the in-process VM to. Fix: %s`,
 			}
 		})
 		switch {
+		case b.block.HasInfo(doctest.InfoLesson):
 		case b.block.HasInfo(doctest.InfoError):
 			errors++
 		case b.hasTests:
@@ -738,9 +747,9 @@ func TestTourWasmReportsAFailedMain(t *testing.T) {
 	if len(answers) != 1 {
 		t.Fatalf("staged wasm answered %d of 1 blocks", len(answers))
 	}
-	if got := answers[0]; got.Output != "before\n" || got.Error != "error: boom" {
-		t.Errorf("staged wasm answered output %q, error %q; want output %q, error %q",
-			got.Output, got.Error, "before\n", "error: boom")
+	if got := answers[0]; got.Output != "before\n" || got.Error != "error: boom" || got.Stage != "run" {
+		t.Errorf("staged wasm answered output %q, error %q, stage %q; want output %q, error %q, stage %q",
+			got.Output, got.Error, got.Stage, "before\n", "error: boom", "run")
 	}
 }
 
@@ -841,18 +850,16 @@ func TestTourWasmHoversAcrossTabs(t *testing.T) {
 // TestTourWasmRunsTheSqliteDriversTests runs the sqlite driver module's own
 // test file (sqlite_test.nomi: std/sql/testing's conformance suite, every
 // value read back, the constraint names) through the staged wasm, as the
-// page runs a block that imports sqlite: on the browser build of the
-// driver, over the staged SQLite WebAssembly build. cmd/nomi's
-// TestLibModules runs the same file (lib/sql/sqlite/sqlite_test.nomi) on the
-// native driver, so the two builds answer it alike. Its last case opens a
-// path in a directory that does not exist, which is a Connection error in
-// both.
+// page runs a block that imports sqlite: the driver's SQLite engine, a
+// WebAssembly module, run on Node's own engine by the browser build's
+// std::wasm, over the page's in-memory files. cmd/nomi's TestLibModules
+// runs the same file (lib/sql/sqlite/sqlite_test.nomi) natively, so the two
+// builds answer it alike.
 func TestTourWasmRunsTheSqliteDriversTests(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; loads a 25MB wasm under node; -short")
 	}
-	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") ||
-		stagedFileMissing(t, "sqlite/sqlite3.js") || stagedFileMissing(t, "sqlite/sqlite3.wasm") {
+	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
 		return
 	}
 	node, err := exec.LookPath("node")
@@ -863,7 +870,7 @@ func TestTourWasmRunsTheSqliteDriversTests(t *testing.T) {
 		t.Skip("node is not on PATH")
 	}
 	dir := ""
-	for _, m := range tourgo.Modules {
+	for _, m := range tourmodules.Modules {
 		if m.Name == "sqlite" {
 			dir = m.Dir
 		}
@@ -889,34 +896,6 @@ func TestTourWasmRunsTheSqliteDriversTests(t *testing.T) {
 	if got.Error != "" || !strings.Contains(got.Output, want) {
 		t.Errorf("the sqlite driver's tests in the staged wasm: output\n%s\nerror\n%s\nwant %q. Fix: %s", got.Output, got.Error, want, rebuildInstruction)
 	}
-}
-
-// onlyListedBlocked reports whether a block's error text is a test report
-// whose only non-passing cases are BLOCKED cases tourBlockedOnVM lists.
-func onlyListedBlocked(errText string) bool {
-	blocked := false
-	for _, line := range strings.Split(strings.TrimSpace(errText), "\n") {
-		switch {
-		case strings.HasPrefix(line, "ok "):
-		case strings.HasPrefix(line, "test result: BLOCKED. "):
-		case blocked && strings.HasPrefix(line, "  "):
-			// A blocker's hint, under its BLOCKED line.
-		case strings.HasPrefix(line, "BLOCKED "):
-			listed := false
-			for name := range tourBlockedOnVM {
-				if strings.HasPrefix(line, "BLOCKED "+name+" ") {
-					listed = true
-				}
-			}
-			if !listed {
-				return false
-			}
-			blocked = true
-		default:
-			return false
-		}
-	}
-	return blocked
 }
 
 // tourRunLimits are the longest a tour block's run may take under node, for
@@ -1010,6 +989,9 @@ type nodeAnswer struct {
 	Name   string `json:"name"`
 	Output string `json:"output"`
 	Error  string `json:"error"`
+	// Stage is where the run failed, as cmd/nomi-wasm names it
+	// ("compile", "run", "tests"), or "".
+	Stage string `json:"stage"`
 	// Ms is how long the block's nomiRun took, in milliseconds: the
 	// faster of two runs when the first took longer than the probe's
 	// retryOverMs.
@@ -1067,10 +1049,9 @@ func runUnderNode(t *testing.T, node string, probes any) []nodeAnswer {
 
 // nodeDriver is the JS host. It is the same three steps run-worker.js performs
 // — load wasm_exec.js, decompress and instantiate nomi.wasm.gz, go.run() to
-// register the globals — and, as run-worker.js does before a run that
-// imports sqlite, loads the staged SQLite WebAssembly build as
-// globalThis.sqlite3; kept here rather than committed as a file so it cannot drift from the test
-// that uses it, and so the test needs nothing staged but the bundle itself.
+// register the globals; kept here rather than committed as a file so it
+// cannot drift from the test that uses it, and so the test needs nothing
+// staged but the bundle itself.
 const nodeDriver = `
 const fs = require("fs");
 const path = require("path");
@@ -1117,21 +1098,6 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
     return r;
   };
   for (const p of probes) {
-    if (!p.hover && !p.module && !globalThis.sqlite3 && JSON.parse(globalThis.nomiTourModules(p.source)).includes("sqlite")) {
-      globalThis.sqlite3ApiConfig = {
-        disable: { vfs: { opfs: true, "opfs-vfs": true, "opfs-wl": true, "opfs-sahpool": true } },
-      };
-      require(path.join(dir, "sqlite", "sqlite3.js")); // sets globalThis.sqlite3InitModule, as importScripts does
-      const bytes = fs.readFileSync(path.join(dir, "sqlite", "sqlite3.wasm"));
-      globalThis.sqlite3 = await globalThis.sqlite3InitModule({
-        print() {},
-        printErr() {},
-        instantiateWasm(imports, done) {
-          WebAssembly.instantiate(bytes, imports).then((r) => done(r.instance, r.module));
-          return {};
-        },
-      });
-    }
     answers.push(answer(p));
   }
   function answer(p) {
@@ -1144,7 +1110,7 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
       if (p.module) {
         // A stdlib reference editor, as run-worker.js runs one.
         const r = globalThis.nomiRunStdlibTest(p.module, p.source, p.context || "");
-        return { name: p.name, output: r.output, error: r.error };
+        return { name: p.name, output: r.output, error: r.error, stage: r.stage || "" };
       }
       // A block's tools run first, each on the source the one before
       // left, as run-worker.js runs them; what they print comes first.
@@ -1153,7 +1119,7 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
       for (const t of p.tools || []) {
         const r = globalThis.nomiTool(source, t.Module, t.Name);
         printed += r.output;
-        if (r.error) return { name: p.name, output: printed, error: r.error };
+        if (r.error) return { name: p.name, output: r.stage === "compile" ? "" : printed, error: r.error, stage: r.stage || "" };
         source = r.source;
       }
       // Only the run is timed: the page starts its run budget when the
@@ -1166,7 +1132,7 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
         globalThis.nomiRun(source);
         ms = Math.min(ms, lastRunMs);
       }
-      return { name: p.name, output: printed + r.output, error: r.error, ms };
+      return { name: p.name, output: r.stage === "compile" ? "" : printed + r.output, error: r.error, stage: r.stage || "", ms };
     } catch (err) {
       return { name: p.name, output: "", error: "host threw: " + String(err) };
     }

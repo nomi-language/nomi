@@ -25,13 +25,13 @@ end
 fn letter_value(letter: String) -> Int
     case letter
         "a" or "e" or "i" or "o" or "u" or "l" or "n" or "r" or "s" or "t" -> 1
-        "d" or "g" -> 2
-        "b" or "c" or "m" or "p" -> 3
+        "d" or "g"                      -> 2
+        "b" or "c" or "m" or "p"        -> 3
         "f" or "h" or "v" or "w" or "y" -> 4
-        "k" -> 5
-        "j" or "x" -> 8
-        "q" or "z" -> 10
-        _ -> 0
+        "k"                             -> 5
+        "j" or "x"                      -> 8
+        "q" or "z"                      -> 10
+        _                               -> 0
     end
 end
 
@@ -40,16 +40,16 @@ import scrabble_score
 
 test "score"
     [
-        ("lowercase letter", "a", 1),
-        ("uppercase letter", "A", 1),
-        ("valuable letter", "f", 4),
-        ("short word", "at", 2),
-        ("short, valuable word", "zoo", 12),
-        ("medium word", "street", 6),
-        ("medium, valuable word", "quirky", 22),
-        ("long, mixed-case word", "OxyphenButazone", 41),
-        ("english-like word", "pinata", 8),
-        ("empty input", "", 0),
+        ("lowercase letter",          "a",                          1),
+        ("uppercase letter",          "A",                          1),
+        ("valuable letter",           "f",                          4),
+        ("short word",                "at",                         2),
+        ("short, valuable word",      "zoo",                        12),
+        ("medium word",               "street",                     6),
+        ("medium, valuable word",     "quirky",                     22),
+        ("long, mixed-case word",     "OxyphenButazone",            41),
+        ("english-like word",         "pinata",                     8),
+        ("empty input",               "",                           0),
         ("entire alphabet available", "abcdefghijklmnopqrstuvwxyz", 87),
     ]
     |> subtests (description, word, expected), description

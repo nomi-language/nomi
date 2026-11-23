@@ -1,9 +1,27 @@
-// Command nomi is the Nomi CLI: run, check, test, build, fmt, the module
-// commands, `nomi tool`, `nomi types`, the debug adapter, the MCP server and,
-// with no arguments, the REPL. docs/tooling.md documents its commands and
-// flags for users. This comment says how `nomi build` and the REPL are put
-// together; build.go, build_web.go, run_web.go, build_vm.go and repl_vm.go
-// open with what each command does.
+// Command nomi is the Nomi CLI: run, check, test, build, fmt, effects,
+// the module commands, `nomi tool`, `nomi types`, `nomi editor`
+// (internal/editors), the language server, the debug adapter, the MCP
+// server and, with no arguments, the REPL.
+// docs/tooling.md documents its commands and flags for users. This comment
+// says how `nomi build` and the REPL are put together; build.go,
+// build_web.go, run_web.go, build_vm.go and repl_vm.go open with what each
+// command does, and effects_cmd.go with what `nomi effects` prints and
+// writes.
+//
+// # Commands
+//
+// main.go's commandTable lists every subcommand once: its name and
+// aliases, its usage, whether it takes --offline and --all-calls, whether
+// it may download modules, and what runs it. main finds the command there,
+// answers `--help` or `-h` among the command's own words with its usage on
+// stdout, takes the shared flags, and prints the error the command returns.
+// `nomi help <command>` prints the same usage. For `run` and `tool` only
+// the words before the program are the command's (command.programArgs).
+// TestHelp_EveryCommandAnswersHelp asks every row for its usage.
+//
+// A program `nomi run` or `nomi build` takes is a file, or a module's
+// directory whose nomi.toml lists one entry point (programEntry, over
+// frontend.EntryFile, which `nomi check` resolves entries with).
 //
 // # nomi build
 //
@@ -13,8 +31,6 @@
 // does with the image, the runner variants without the network, the image's
 // layout and embedded files, the WebAssembly forms, the wasip1 reactor,
 // .nomic files and runners from a release are in the vmrunner package doc.
-// A program with Go bindings gets its own runner and has its image lowered
-// in its FFI wrapper (internal/ffirun package doc).
 //
 // `--web` writes a browser folder (build_web.go): the js/wasm module
 // app.wasm, nomi.js (Go's wasm_exec.js wrapped in a function, then the
@@ -25,11 +41,7 @@
 // locale (fetched by Locale.load through nomi.js), and its image's phrase
 // tables omit those locales' texts. nomi.js's load starts the worker in
 // call mode, which runs one exported function at a time on the booted
-// program. A project with Go bindings gets its own runner for a
-// WebAssembly target too; `--web`'s image, nomi.d.ts and locale files come
-// from the wrapper. A bound package that does not build for the target is
-// reported at its `gopkg` with the import chain. A Go binding carries no
-// capability class: Go's build decides.
+// program.
 //
 // `nomi run --web` (run_web.go) serves the generated files from a
 // temporary directory and the static files in place, on localhost. It polls
@@ -101,16 +113,33 @@
 // no check sees two, and put back if the input fails. Once the input ran,
 // each old impl function is redirected to the new one (Session.Supersede,
 // vm.Machine.Redirect, matched by linkage name with the file key changed),
-// so code earlier inputs compiled calls the new impl. A value's or once's
-// type is kept as source with each REPL-declared type spelled through its
+// so code earlier inputs compiled calls the new impl. An old function the
+// new impl does not write, as a derived Equatable, Hashable, Debug or Display writes
+// none, is redirected to the machine's function that answers it by the
+// value's shape
+// (vm.Machine.ByShape), which drops the type's hand-written body from the
+// machine's per-type tables; a later impl that writes it takes it back.
+// A value's or once's type is kept as source with each REPL-declared type spelled through its
 // file (vmhost.Checked.LocalType's qualifier, analysis.TypeTextQualifying).
-// The front end synthesizes a Debug impl for every type in its file, so a
-// later input's Debug impl, written or derived, is a second one in the
-// program; the lowering ranks them as the coherence check does: a
-// synthesized universal Debug (ast.FuncDef.AutoSynth) yields to a derived
-// or written one (irbuild's writtenImplMembers), and once the input ran its
-// functions are redirected as a redefined impl's are. An impl in a third
-// file (neither the type's nor the caller's) is found for a std generic
+// When that spelling does not check, because a std type in it is one the
+// input's names do not bring into scope (`calendar.Date` through a whole
+// import, or the PositiveDuration a range gives `Duration.seconds(2)`),
+// each std type is spelled through its module instead, which the files that
+// keep and read the value import under an alias (replStdSpelling).
+// A type with no Debug block renders by its shape, so code an earlier
+// input compiled for it calls no Debug body. A later input's written
+// `impl Debug` for the type still reaches that code: the live machine,
+// which Extend has extended, renders a value no body of a rendering owns
+// through the hand-written Debug impl it holds for the value's type
+// (vm.Machine's debugImplHook, over the table an assertion's rows read),
+// and a later derive or impl that replaces the written one is reached
+// through the redirect. A derived Debug renders as the shape does. A
+// machine no later lowering extended, as every machine outside a session
+// is, renders as the builder said. The front end synthesizes a name-only
+// Debug only for an opaque or host type, which a later input's written or
+// derived one outranks (analysis.ImplPrecedence), and once the input ran
+// its functions are redirected as a redefined impl's are. An impl in a
+// third file (neither the type's nor the caller's) is found for a std generic
 // instance by the type's declaration (irbuild's implForDecl), as
 // `Json.encode_as(r)` needs for a later input's `derive ToJson for R`.
 //

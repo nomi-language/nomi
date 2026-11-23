@@ -18,7 +18,7 @@ import (
 //
 // A call through the value cannot do that entry itself: it holds only the
 // expected type. So the value is wrapped in an adapter closure of the
-// expected type that converts each argument (coerceEmpty, the conversion a
+// expected type that converts each argument (convertTo, the conversion a
 // direct call's argument goes through), calls the function, and converts its
 // result.
 
@@ -38,7 +38,7 @@ func (bl *irScalarBuilder) funcWiden(at ast.Node, fn ir.Temp, have, want kind) (
 	if int(fn) < len(bl.sides) && bl.sides[fn].ctl != irCtlNone {
 		return ir.NoTemp, false
 	}
-	if slices.Equal(hp, wp) && bl.erasesUnboxed(funcResult(want), funcResult(have)) {
+	if slices.Equal(hp, wp) && bl.erasesUnboxed(funcResult(want), funcResult(have), nil) {
 		// Only the result widens, into an existential that holds the
 		// value itself (`Response` where std::http's `ToResponse` is
 		// expected): every call through the function already answers
@@ -48,10 +48,9 @@ func (bl *irScalarBuilder) funcWiden(at ast.Node, fn ir.Temp, have, want kind) (
 	}
 	pos := bl.g.irNodePos(at)
 	f := ir.NewFunc(pos, "widen")
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
-	sh.frame = newIRFuncFrame(f)
+	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(pos, "entry")
-	child := &irScalarBuilder{g: bl.g, sh: sh, f: f, b: sh.entry, parent: bl, bound: map[string]ir.Temp{}, boundK: map[string]kind{}, unwritten: true}
+	child := &irScalarBuilder{g: bl.g, sh: sh, f: f, b: sh.entry, parent: bl, unwritten: true}
 	in := make([]ir.Temp, len(wp))
 	for i, k := range wp {
 		in[i] = bl.g.irAddParam(f, ir.NewSymbol("_"), k)
@@ -59,7 +58,7 @@ func (bl *irScalarBuilder) funcWiden(at ast.Node, fn ir.Temp, have, want kind) (
 	inner := bl.g.irAddParam(f, ir.NewSymbol("_"), have)
 	args := make([]ir.Temp, len(wp))
 	for i := range wp {
-		v, k, ok := child.coerceEmpty(at, in[i], wp[i], hp[i])
+		v, k, ok := child.convertTo(at, in[i], wp[i], hp[i])
 		if !ok || k != hp[i] {
 			return ir.NoTemp, false
 		}
@@ -68,7 +67,7 @@ func (bl *irScalarBuilder) funcWiden(at ast.Node, fn ir.Temp, have, want kind) (
 	call := ir.NewIndirectCall(pos, f.NewTemp(), ir.OrdinaryCall, inner, args...)
 	child.b.Append(call)
 	child.side(call.Dst(), irScalarSide{k: funcResult(have), deferrable: true})
-	result, rk, ok := child.coerceEmpty(at, call.Dst(), funcResult(have), funcResult(want))
+	result, rk, ok := child.convertTo(at, call.Dst(), funcResult(have), funcResult(want))
 	if !ok || rk != funcResult(want) {
 		return ir.NoTemp, false
 	}

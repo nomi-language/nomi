@@ -1,10 +1,9 @@
 import
-    bool.Bool.{self, True}
+    bool.Bool.{self, False, True}
     calendar.{Anchored, Date, NaiveDateTime, OffsetDateTime, Time}
     debug.Debug
     decimal.Decimal
     display.Display
-    duration.Duration
     dynamic.Dynamic
     equatable.Equatable
     float.Float
@@ -13,7 +12,7 @@ import
     iter.Iter
     lists.List
     maps.Map
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     results.Result
     results.Result.{Err, Ok}
     sets.Set
@@ -21,20 +20,36 @@ import
     vectors.Vector
 end
 
-/// Tagged enum representing a parsed JSON value.
+//# JSON text to and from Nomi values. `Json.decode_as<T>` reads text as a
+//# typed value and `Json.encode_as` writes one. A struct takes part with
+//# `derive ToJson` and `derive FromJson`, and the built-in types, the
+//# collections, `Option` and `Result` already do. `Json.decode` and `Json.encode` work with the
+//# `Json` tree itself, for JSON whose shape is not known in advance.
+
+/// A parsed JSON value. Each variant is named after the Nomi type it
+/// holds (`String`, `Int`, `Float`, `Bool`), so a pattern such as
+/// `Json.Int(n)` says what `n` is. `Arr` holds an array, `Obj` an object
+/// and `Null` is JSON's `null`.
 ///
-/// Variant names align with the Nomi-side type names rather than the
-/// JSON spec's vocabulary — `String String`, `Int Int`, `Float Float`,
-/// `Bool Bool` keep the payload type visible at the pattern site so
-/// `case jv { Int(n) -> ... }` reads as the obvious shape match.
-///
-/// **Number representation note:** JSON has a single number type. `Json`
-/// distinguishes `Int(Int)` from `Float(Float)` at parse time based on whether
-/// the source has a decimal point or an exponent. An integer of any length is
-/// an exact `Int`, as JSON text allows. This
-/// makes integer fields easy to pattern-match while still preserving fractional
-/// values. Text round-trips are not representation-preserving for this split:
-/// `encode(Json.Float(36.0))` emits `36`.
+/// JSON has one number type. `Json.decode` reads a number with no decimal
+/// point and no exponent as `Int`, exactly and at any length, and any other
+/// number as `Float`. The split does not survive a round trip through text:
+/// `Json.encode(Json.Float(36.0))` writes `36`, which decodes as
+/// `Json.Int(36)`.
+//! assert Json.decode("36") == Result.Ok(Json.Int(36))
+//! assert Json.decode("36.5") == Result.Ok(Json.Float(36.5))
+//! assert Json.decode("1e2") == Result.Ok(Json.Float(100.0))
+//! assert Json.encode(Json.Float(36.0)) == "36"
+//!
+//! label =
+//!     case Json.decode("[1, null]")
+//!         .Ok(Json.Arr(items)) -> "an array of ${Iter.count(items)}"
+//!         .Ok(_)               -> "something else"
+//!         .Err(_)              -> "not JSON"
+//!     end
+//!
+//! assert label == "an array of 2"
+//
 pub enum Json
     String String
     Int Int
@@ -45,14 +60,42 @@ pub enum Json
     Null
 end
 
+/// A `Json` value that is an object, `Json.Obj`: what a struct's derived
+/// `ToJson` writes, and what `jwt.sign_as` signs. `JsonObject.try_from(json)`
+/// checks a value, so `ToJson.to_json(x)` of any `ToJson` becomes one, and
+/// `JsonObject.fields` reads its keys and values back.
+//! import std::json.JsonObject
+//!
+//! object = JsonObject.try_from(ToJson.to_json({id: 7}))!
+//! assert JsonObject.fields(object) == {"id" => Json.Int(7)}
+//! assert JsonObject.try_from(Json.Int(7)) == None
+//
+pub refine JsonObject Json when fn json ->
+    case json
+        .Obj(_) -> True
+        _       -> False
+    end
+end
+
+impl JsonObject
+    /// The object's keys and values.
+    pub fn fields(object: JsonObject) -> Map<String, Json>
+        JsonObject(json) = object
+
+        case json
+            .Obj(fields) -> fields
+            _            -> unreachable "a JsonObject is a Json.Obj"
+        end
+    end
+end
+
 impl Json
-    /// Parse a JSON document into a `Json` tree. Returns `Err` with
-    /// a structured `Json.DecodeError` on syntax errors, type errors, or
-    /// trailing content past the first value.
+    /// Parses JSON text into a `Json` tree. Returns `Err` with a
+    /// `Json.DecodeError` when the text is not one JSON value: a syntax
+    /// error, or content after the first value.
     ///
-    /// Numbers are decoded as `Int`, exactly and at any size, when they
-    /// have no fractional part or exponent; otherwise as `Float`. See the
-    /// `Json` doc-comment for the rationale.
+    /// A number with no fractional part and no exponent is an `Int`,
+    /// exactly and at any size. Any other number is a `Float`.
     //! assert Json.decode("{\"ok\":true,\"n\":42}")
     //!     == Result.Ok(Json.Obj{"ok" => Json.Bool(True), "n" => Json.Int(42)})
     //!
@@ -63,12 +106,11 @@ impl Json
     //
     pub host fn decode(source: String) -> Result<Json, Json.DecodeError>
 
-    /// Serialize a `Json` tree as compact JSON text (no whitespace
-    /// between tokens).
+    /// Writes a `Json` tree as compact JSON text, with no whitespace between
+    /// tokens.
     ///
-    /// Number-rendering note: `Float(36.0)` renders as `"36"`, not `"36.0"`.
-    /// The `Int`/`Float` distinction captured by `decode` therefore does
-    /// not necessarily survive a text round-trip.
+    /// A whole `Float` is written without a fraction: `Float(36.0)` is `36`,
+    /// which `decode` reads back as an `Int`.
     //! assert Json.encode(Json.Int(Int.pow(2, 70))) == "1180591620717411303424"
     //!
     //! assert Json.encode(Json.Obj{"ok" => Json.Bool(True), "n" => Json.Int(42)})
@@ -76,8 +118,8 @@ impl Json
     //
     pub host fn encode(jv: Json) -> String
 
-    /// Converts a `Json` tree to `Dynamic`, preserving the same shape: strings,
-    /// numbers, booleans, arrays, objects, and null.
+    /// Converts a `Json` tree to a `Dynamic` of the same shape: strings,
+    /// numbers, booleans, arrays, objects and null.
     //! dyn = Json.to_dynamic(Json.String("hello"))
     //! assert Dynamic.as_string(dyn) == Result.Ok("hello")
     //
@@ -105,7 +147,7 @@ impl Json
             Ok(json) ->
                 case T.from_json(json)
                     Ok(value) -> Ok(value)
-                    Err(e) -> Err(Json.Error.Shape(e))
+                    Err(e)    -> Err(Json.Error.Shape(e))
                 end
 
             Err(e) ->
@@ -134,12 +176,12 @@ impl Json
     pub fn kind(jv: Json) -> String
         case jv
             Json.String(_) -> "string"
-            Json.Int(_) -> "int"
-            Json.Float(_) -> "float"
-            Json.Bool(_) -> "bool"
-            Json.Arr(_) -> "array"
-            Json.Obj(_) -> "object"
-            Json.Null -> "null"
+            Json.Int(_)    -> "int"
+            Json.Float(_)  -> "float"
+            Json.Bool(_)   -> "bool"
+            Json.Arr(_)    -> "array"
+            Json.Obj(_)    -> "object"
+            Json.Null      -> "null"
         end
     end
 end
@@ -149,9 +191,9 @@ end
 // that supplied the type argument, so a capture written in the impl body
 // sees it (`&T.from_json(&1)`) but a separate generic helper does not.
 fn decode_list<T>(
-    items: List<Json>,
-    index: Int,
-    acc: List<T>,
+    items:       List<Json>,
+    index:       Int,
+    acc:         List<T>,
     decode_item: (Json) -> Result<T, Json.ShapeError>,
 ) -> Result<List<T>, Json.ShapeError>
     case items
@@ -161,7 +203,7 @@ fn decode_list<T>(
         [head, ..tail] ->
             case decode_item(head)
                 Ok(value) -> decode_list(tail, index + 1, List.concat(acc, [value]), decode_item)
-                Err(e) -> Err(shape_error_prepend(e, "[${index}]"))
+                Err(e)    -> Err(shape_error_prepend(e, "[${index}]"))
             end
     end
 end
@@ -180,34 +222,31 @@ impl Debug for Json
     end
 end
 
-/// Structured decode failure from `decode`. `line` and `col` are 1-based
-/// source coordinates for human display; `offset` is the 0-based byte
-/// position of the same spot, for programmatic tooling, and it points AT
-/// the offending character rather than one past it.
+/// Why `Json.decode` failed, and where. `line` and `col` count from 1, for
+/// a reader. `offset` is the same place as a byte position counted from 0,
+/// and it is the position of the offending character, not the one after
+/// it.
 ///
-/// `message` is Nomi's own text, not the host JSON parser's. That is a
-/// designed contract, not an accident: the messages `decode` can produce
-/// are exactly
+/// `decode` produces these messages and no others, so code may match on
+/// them:
 ///
-/// - `unexpected character 'x'` — a locatable byte that cannot appear there
-/// - `unexpected byte 0xff` — that byte begins no valid UTF-8 rune
-/// - `unexpected end of input: incomplete JSON value` — input stopped mid-value
-/// - `unexpected end of input: expected a JSON value` — input was empty or blank
-/// - `trailing content after JSON value` — a second value follows the first
-/// - `number out of range: <lexeme>` — well-formed number, unrepresentable
-/// - `malformed JSON` — a failure shape with no position to report
+/// - `unexpected character 'x'`: a character that cannot appear there.
+/// - `unexpected byte 0xff`: a byte that begins no valid UTF-8 character.
+/// - `unexpected end of input: incomplete JSON value`: the input stopped
+///   inside a value.
+/// - `unexpected end of input: expected a JSON value`: the input was empty
+///   or blank.
+/// - `trailing content after JSON value`: a second value follows the first.
+/// - `number out of range: <lexeme>`: a well-formed number that cannot be
+///   held.
+/// - `malformed JSON`: a failure with no position to report.
 ///
-/// and they are stable across host-toolchain upgrades. Code may match on
-/// them; the host parser's own wording never appears here. A
-/// hand-constructed `Json.DecodeError` may of course carry any message.
-///
-/// Named with the `Json` prefix so it is distinct from decode errors returned
-/// by other modules.
+/// A `Json.DecodeError` a program builds itself may carry any message.
 pub struct Json.DecodeError
     message: String
-    line: Int
-    col: Int
-    offset: Int
+    line:    Int
+    col:     Int
+    offset:  Int
 end
 
 impl Display for Json.DecodeError
@@ -229,12 +268,12 @@ impl Display for Json.Error
     fn to_string(e: Json.Error) -> String
         case e
             Json.Error.Decode(d) -> Display.to_string(d)
-            Json.Error.Shape(s) -> Display.to_string(s)
+            Json.Error.Shape(s)  -> Display.to_string(s)
         end
     end
 end
 
-/// Field-name casing for derived JSON object keys.
+/// How a derived impl writes a struct's field names as JSON object keys.
 pub enum Json.Case
     Snake
     Camel
@@ -246,30 +285,30 @@ end
 derive Display for Json.Case
 derive Equatable for Json.Case
 
-/// Compile-time options accepted by `derive ToJson for T with ...`.
+/// The options `derive ToJson for T with ...` accepts.
 pub struct ToJson.Options
     rename_all: Json.Case = Json.Case.Snake
 end
 
 derive Equatable for ToJson.Options
 
-/// Compile-time options accepted by `derive FromJson for T with ...`.
+/// The options `derive FromJson for T with ...` accepts.
 pub struct FromJson.Options
     rename_all: Json.Case = Json.Case.Snake
 end
 
 derive Equatable for FromJson.Options
 
-/// Shape mismatch while converting an already-parsed `Json` tree into a typed
-/// Nomi value. Parse errors stay `Json.DecodeError`; shape errors describe the
-/// path inside the JSON tree where the typed conversion failed. `expected`
-/// names the Nomi type the value was read as (`String`, `List`, `Todo`),
-/// and `got` the JSON value's kind (`Json.kind`), or `missing` for an
-/// absent key: `title: expected String, got null`.
+/// Why a `Json` tree could not be read as a typed Nomi value. Text that is
+/// not JSON is a `Json.DecodeError` instead. `path` is where in the tree
+/// the mismatch is, `expected` names the Nomi type the value was read as
+/// (`String`, `List`, `Todo`), and `got` is the JSON value's kind
+/// (`Json.kind`), or `missing` for an absent key:
+/// `title: expected String, got null`.
 pub struct Json.ShapeError
-    path: List<String>
+    path:     List<String>
     expected: String
-    got: String
+    got:      String
 end
 
 pub fn shape_error_root(expected: String, got: Json) -> Json.ShapeError
@@ -282,9 +321,9 @@ end
 
 pub fn shape_error_prepend(e: Json.ShapeError, segment: String) -> Json.ShapeError
     Json.ShapeError{
-        path: [segment] + e.path,
+        path:     [segment] + e.path,
         expected: e.expected,
-        got: e.got,
+        got:      e.got,
     }
 end
 
@@ -296,21 +335,21 @@ end
 // T reads for a missing key (`from_missing`), else the error naming key.
 // expected is the field's type as its declaration writes it.
 pub fn decode_field<T>(
-    fields: Map<String, Json>,
-    key: String,
+    fields:   Map<String, Json>,
+    key:      String,
     expected: String,
 ) -> Result<T, Json.ShapeError> where T: FromJson
     case Map.get(fields, key)
         Some(json) ->
             case T.from_json(json)
                 Ok(value) -> Ok(value)
-                Err(e) -> Err(shape_error_prepend(e, key))
+                Err(e)    -> Err(shape_error_prepend(e, key))
             end
 
         None ->
             case T.from_missing()
                 Some(value) -> Ok(value)
-                None -> Err(Json.ShapeError{path: [key], expected:, got: "missing"})
+                None        -> Err(Json.ShapeError{path: [key], expected:, got: "missing"})
             end
     end
 end
@@ -320,17 +359,55 @@ end
 // default fills the field.
 pub fn decode_defaulted_field<T>(
     fields: Map<String, Json>,
-    key: String,
-) -> Result<Maybe<T>, Json.ShapeError> where T: FromJson
+    key:    String,
+) -> Result<Option<T>, Json.ShapeError> where T: FromJson
     case Map.get(fields, key)
         Some(json) ->
             case T.from_json(json)
                 Ok(value) -> Ok(Some(value))
-                Err(e) -> Err(shape_error_prepend(e, key))
+                Err(e)    -> Err(shape_error_prepend(e, key))
             end
 
         None ->
             Ok(T.from_missing())
+    end
+end
+
+// An enum's variant with a payload is an object with one key, the variant's
+// name, holding the payload: a derived FromJson reads an enum this way, and
+// Result's FromJson reads `{"Ok": value}` and `{"Err": error}`. tagged_entry
+// answers the key and its value when json is an object whose one key is in
+// tags. Any other JSON is the error expecting `expected`: an object's names
+// its keys (`got object with keys "Bad", "Good"`), and anything else's its
+// kind.
+pub fn tagged_entry(
+    json:     Json,
+    expected: String,
+    tags:     List<String>,
+) -> Result<(String, Json), Json.ShapeError>
+    case json
+        Json.Obj(fields) ->
+            case Iter.to_list(fields)
+                [(key, value)] when Iter.contains(tags, key) ->
+                    Ok((key, value))
+
+                [] ->
+                    Err(Json.ShapeError{path: [], expected:, got: "object with no keys"})
+
+                _ ->
+                    keys = Map.keys(fields) |> Iter.map(&Debug.inspect(&1)) |> Iter.to_list()
+
+                    Err(
+                        Json.ShapeError{
+                            path: [],
+                            expected:,
+                            got: "object with keys ${String.join(keys, ", ")}",
+                        }
+                    )
+            end
+
+        _ ->
+            Err(shape_error_root(expected, json))
     end
 end
 
@@ -363,7 +440,7 @@ pub interface ToJson
     /// The JSON a struct field holding `value` writes under its key, or
     /// `None` to leave the key out. It is `Some(to_json(value))` unless an
     /// impl writes its own, as `Presence<T>`'s does for `Absent`.
-    open fn to_json_field(value: self) -> Maybe<Json>
+    open fn to_json_field(value: self) -> Option<Json>
         Some(to_json(value))
     end
 end
@@ -373,26 +450,29 @@ end
 /// reads an object as `derive FromJson` reads a struct with the same fields:
 /// each field from the key of its name, and keys it has no field for
 /// ignored. A missing key reads as its field's type's `from_missing`: `None`
-/// for a `Maybe` field, `Absent` for a `Presence` field (`std::presence`).
+/// for an `Option` field, `Absent` for a `Presence` field (`std::presence`).
 /// When `from_missing` answers `None`, as it does for most types, the
-/// missing key is the error `<key>: expected <type>, got missing`.
-//! todo = Json.decode_as<{title: String, order: Maybe<Int>}>(`{"title": "milk", "id": 3}`)
+/// missing key is the error `<key>: expected <type>, got missing`. A derived
+/// impl reads an enum's bare variant from its name as a string, and a
+/// variant with a payload from an object with exactly one key, its name, as
+/// `Result`'s impl reads `{"Ok": value}`.
+//! todo = Json.decode_as<{title: String, order: Option<Int>}>(`{"title": "milk", "id": 3}`)
 //! assert todo == Ok({title: "milk", order: None})
 //!
 //! missing = Json.decode_as<{title: String}>("{}") |> Result.map_err(&Display.to_string(&1))
 //! assert missing == Err("title: expected String, got missing")
 //!
 //! assert Int.from_missing() == None
-//! assert FromJson.from_missing<Maybe<Int>>() == Some(None)
+//! assert FromJson.from_missing<Option<Int>>() == Some(None)
 //
 pub interface FromJson
     fn from_json(json: Json) -> Result<self, Json.ShapeError>
 
     /// What a struct field of this type reads when its key is missing:
     /// `Some(value)`, or `None` when a missing key is an error. It is `None`
-    /// unless an impl writes its own, as `Maybe<T>`'s (`Some(None)`) and
+    /// unless an impl writes its own, as `Option<T>`'s (`Some(None)`) and
     /// `Presence<T>`'s (`Some(Absent)`) do.
-    open fn from_missing() -> Maybe<self>
+    open fn from_missing() -> Option<self>
         None
     end
 end
@@ -400,12 +480,12 @@ end
 /// The object a struct's fields write: each key with its field's
 /// `ToJson.to_json_field`, and a key whose answer is `None` left out.
 /// `derive ToJson` writes a struct, and a struct variant's payload, with it.
-pub fn object_of_fields(fields: Map<String, Maybe<Json>>) -> Json
+pub fn object_of_fields(fields: Map<String, Option<Json>>) -> Json
     Json.Obj(
         Iter.reduce(fields, {}, fn acc, (key, field) ->
             case field
                 Some(json) -> Map.put(acc, key, json)
-                None -> acc
+                None       -> acc
             end
         end)
     )
@@ -435,7 +515,7 @@ impl FromJson for Int
     fn from_json(json: Json) -> Result<Int, Json.ShapeError>
         case json
             Json.Int(value) -> Ok(value)
-            _ -> Err(shape_error_root("Int", json))
+            _               -> Err(shape_error_root("Int", json))
         end
     end
 end
@@ -455,8 +535,8 @@ impl FromJson for Float
     fn from_json(json: Json) -> Result<Float, Json.ShapeError>
         case json
             Json.Float(value) -> Ok(value)
-            Json.Int(value) -> Ok(Int.to_float(value))
-            _ -> Err(shape_error_root("Float", json))
+            Json.Int(value)   -> Ok(Int.to_float(value))
+            _                 -> Err(shape_error_root("Float", json))
         end
     end
 end
@@ -471,7 +551,7 @@ impl FromJson for String
     fn from_json(json: Json) -> Result<String, Json.ShapeError>
         case json
             Json.String(value) -> Ok(value)
-            _ -> Err(shape_error_root("String", json))
+            _                  -> Err(shape_error_root("String", json))
         end
     end
 end
@@ -486,7 +566,7 @@ impl FromJson for Bool
     fn from_json(json: Json) -> Result<Bool, Json.ShapeError>
         case json
             Json.Bool(value) -> Ok(value)
-            _ -> Err(shape_error_root("Bool", json))
+            _                -> Err(shape_error_root("Bool", json))
         end
     end
 end
@@ -504,7 +584,7 @@ impl FromJson for List<T> where T: FromJson
     fn from_json(json: Json) -> Result<List<T>, Json.ShapeError>
         case json
             Json.Arr(items) -> decode_list(items, 0, [], &T.from_json(&1))
-            _ -> Err(shape_error_root("List", json))
+            _               -> Err(shape_error_root("List", json))
         end
     end
 end
@@ -525,7 +605,7 @@ impl FromJson for Vector<T> where T: FromJson
             Json.Arr(items) ->
                 case decode_list(items, 0, [], &T.from_json(&1))
                     Ok(list) -> Ok(Iter.to_vector(list))
-                    Err(e) -> Err(e)
+                    Err(e)   -> Err(e)
                 end
 
             _ ->
@@ -550,7 +630,7 @@ impl FromJson for Set<T> where T: FromJson
             Json.Arr(items) ->
                 case decode_list(items, 0, [], &T.from_json(&1))
                     Ok(list) -> Ok(Iter.to_set(list))
-                    Err(e) -> Err(e)
+                    Err(e)   -> Err(e)
                 end
 
             _ ->
@@ -559,17 +639,17 @@ impl FromJson for Set<T> where T: FromJson
     end
 end
 
-impl ToJson for Maybe<T> where T: ToJson
-    fn to_json(value: Maybe<T>) -> Json
+impl ToJson for Option<T> where T: ToJson
+    fn to_json(value: Option<T>) -> Json
         case value
             Some(inner) -> ToJson.to_json(inner)
-            None -> Json.Null
+            None        -> Json.Null
         end
     end
 end
 
-impl FromJson for Maybe<T> where T: FromJson
-    fn from_json(json: Json) -> Result<Maybe<T>, Json.ShapeError>
+impl FromJson for Option<T> where T: FromJson
+    fn from_json(json: Json) -> Result<Option<T>, Json.ShapeError>
         case json
             Json.Null ->
                 Ok(None)
@@ -577,14 +657,68 @@ impl FromJson for Maybe<T> where T: FromJson
             _ ->
                 case T.from_json(json)
                     Ok(value) -> Ok(Some(value))
-                    Err(e) -> Err(e)
+                    Err(e)    -> Err(e)
                 end
         end
     end
 
-    // A missing key of a Maybe field reads as None.
-    fn from_missing() -> Maybe<Maybe<T>>
+    // A missing key of an Option field reads as None.
+    fn from_missing() -> Option<Option<T>>
         Some(None)
+    end
+end
+
+impl ToJson for Result<T, E> where T: ToJson, E: ToJson
+    /// Writes an object with one key, `{"Ok": value}` or `{"Err": error}`,
+    /// as `derive ToJson` writes an enum's variant with a payload.
+    //! found: Result<Int, String> = Ok(3)
+    //! assert Json.encode_as(found) == `{"Ok":3}`
+    //!
+    //! missing: Result<Int, String> = Err("no user 7")
+    //! assert ToJson.to_json(missing) == Json.Obj{"Err" => Json.String("no user 7")}
+    //
+    fn to_json(value: Result<T, E>) -> Json
+        case value
+            Ok(inner) -> Json.Obj{"Ok" => ToJson.to_json(inner)}
+            Err(e)    -> Json.Obj{"Err" => ToJson.to_json(e)}
+        end
+    end
+end
+
+impl FromJson for Result<T, E> where T: FromJson, E: FromJson
+    /// Reads an object with exactly one key, `"Ok"` or `"Err"`, as `to_json`
+    /// writes it, and its value as `T` or `E`. Any other JSON is an error,
+    /// which names the keys of an object.
+    //! assert Json.decode_as<Result<Int, String>>(`{"Ok": 3}`) == Ok(Ok(3))
+    //! assert Json.decode_as<Result<Int, String>>(`{"Err": "no user 7"}`) == Ok(Err("no user 7"))
+    //!
+    //! both = Json.decode_as<Result<Int, String>>(`{"Ok": 3, "Err": "x"}`)
+    //!
+    //! assert both |> Result.map_err(&Display.to_string(&1)) == Err(
+    //!     "expected Result as {\"Ok\": value} or {\"Err\": error}, got object with keys \"Err\", \"Ok\""
+    //! )
+    //!
+    //! wrong = Json.decode_as<Result<Int, String>>(`{"Ok": "3"}`)
+    //! assert wrong |> Result.map_err(&Display.to_string(&1)) == Err("Ok: expected Int, got string")
+    //
+    fn from_json(json: Json) -> Result<Result<T, E>, Json.ShapeError>
+        case tagged_entry(json, `Result as {"Ok": value} or {"Err": error}`, ["Ok", "Err"])
+            Ok(("Ok", value)) ->
+                case T.from_json(value)
+                    Ok(inner) -> Ok(Ok(inner))
+                    Err(e)    -> Err(shape_error_prepend(e, "Ok"))
+                end
+
+            // The key is "Err", the one other tag.
+            Ok((_, value)) ->
+                case E.from_json(value)
+                    Ok(inner) -> Ok(Err(inner))
+                    Err(e)    -> Err(shape_error_prepend(e, "Err"))
+                end
+
+            Err(e) ->
+                Err(e)
+        end
     end
 end
 
@@ -606,7 +740,7 @@ impl FromJson for Map<String, V> where V: FromJson
                         Ok(acc) ->
                             case V.from_json(value)
                                 Ok(decoded) -> Ok(Map.put(acc, key, decoded))
-                                Err(e) -> break Err(shape_error_prepend(e, key))
+                                Err(e)      -> break Err(shape_error_prepend(e, key))
                             end
                     end
                 end)
@@ -639,14 +773,7 @@ impl ToJson for Instant
     //!     == Json.String("2023-11-14T22:13:20.25Z")
     //
     fn to_json(value: Instant) -> Json
-        text = Display.to_string(OffsetDateTime.from_instant(value, Duration.seconds(0)))
-
-        utc =
-            String.strip_suffix(text, "+00:00")
-            |> Maybe.map(&(&1 + "Z"))
-            |> Maybe.with_default(text)
-
-        Json.String(utc)
+        Json.String("${NaiveDateTime.from_instant(value)}Z")
     end
 end
 
@@ -804,16 +931,17 @@ impl FromJson for Decimal
     fn from_json(json: Json) -> Result<Decimal, Json.ShapeError>
         expected = "decimal as text or a number"
 
-        read = case json
-            Json.String(text) -> String.to_decimal(text)
-            Json.Int(n) -> String.to_decimal(Int.to_string(n))
-            Json.Float(f) -> String.to_decimal(Float.to_string(f))
-            _ -> None
-        end
+        read =
+            case json
+                Json.String(text) -> String.to_decimal(text)
+                Json.Int(n)       -> String.to_decimal(Int.to_string(n))
+                Json.Float(f)     -> String.to_decimal(Float.to_string(f))
+                _                 -> None
+            end
 
         case read
             Some(d) -> Ok(d)
-            None -> Err(shape_error_text(expected, json))
+            None    -> Err(shape_error_text(expected, json))
         end
     end
 end
@@ -832,7 +960,7 @@ end
 // What a missing key of an anonymous struct's field of type T reads as. The
 // IR builder instantiates it for each such field
 // (internal/irbuild/irrecordjson.go); no Nomi code calls it.
-fn missing_value<T>() -> Maybe<T> where T: FromJson
+fn missing_value<T>() -> Option<T> where T: FromJson
     T.from_missing()
 end
 

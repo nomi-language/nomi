@@ -51,7 +51,7 @@
 
 ; Type definitions
 (type_definition
-  "type" @context
+  ["type" "refine"] @context
   name: (qualified_type_identifier) @name) @item
 
 ; Type aliases

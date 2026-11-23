@@ -20,59 +20,59 @@ end
 
 struct Reading
     kind: Tri
-    n: Int
+    n:    Int
 end
 
 fn size(s: Shape) -> String
     case s
         .Circle{r:} or .Square{r:} when r > 10.0 -> "big"
-        .Circle{r:} or .Square{r:} -> "radius ${r}"
+        .Circle{r:} or .Square{r:}               -> "radius ${r}"
         .Rect{w: 0.0} or .Rect{h: 0.0} or .Point -> "flat"
-        .Rect{w:, h:} -> "${w} by ${h}"
+        .Rect{w:, h:}                            -> "${w} by ${h}"
     end
 end
 
 fn side(s: Side) -> String
     case s
         .L(n) or .R(n) when n > 0 -> "positive ${n}"
-        .L(n) -> "left ${n}"
-        .R(n) -> "right ${n}"
+        .L(n)                     -> "left ${n}"
+        .R(n)                     -> "right ${n}"
     end
 end
 
 fn is_small(n: Int) -> Bool
     case n
         1 or 2 or 3 -> True
-        _ -> False
+        _           -> False
     end
 end
 
-fn answer(s: String) -> Maybe<Bool>
+fn answer(s: String) -> Option<Bool>
     case s
         "yes" or "y" -> Some(True)
-        "no" or "n" -> Some(False)
-        _ -> None
+        "no" or "n"  -> Some(False)
+        _            -> None
     end
 end
 
 fn is_opener(c: Codepoint) -> Bool
     case c
         '(' or '[' or '{' -> True
-        _ -> False
+        _                 -> False
     end
 end
 
-fn has_two_equal(m: Maybe<Tri>) -> Bool
+fn has_two_equal(m: Option<Tri>) -> Bool
     case m
         Some(.Equilateral or .Isosceles) -> True
-        Some(.Scalene) or None -> False
+        Some(.Scalene) or None           -> False
     end
 end
 
 fn off_axis(p: (Int, Int)) -> Int
     case p
         (0, x) or (x, 0) -> x
-        (x, y) -> x * y
+        (x, y)           -> x * y
     end
 end
 
@@ -80,15 +80,15 @@ fn reading(r: Reading) -> String
     case r
         Reading{kind: .Equilateral or .Isosceles, n:} -> "equal sides ${n}"
         Reading{n: 1 or 2} -> "small"
-        _ -> "other"
+        _                  -> "other"
     end
 end
 
 fn closer(cs: List<Codepoint>) -> String
     case cs
         [')' or ']' or '}' as c, ..rest] -> "${c} then ${Iter.count(rest)}"
-        [] or [_] -> "short"
-        _ -> "other"
+        [] or [_]                        -> "short"
+        _                                -> "other"
     end
 end
 
@@ -116,7 +116,7 @@ test "literal alternatives"
     refute is_small(4)
     assert answer("y") == Some(True)
     assert answer("n") == Some(False)
-    assert answer("maybe") == None
+    assert answer("option") == None
     assert is_opener('[')
     refute is_opener(')')
 end

@@ -5,6 +5,7 @@
 // a comma and a value. With `--check` it writes nothing and fails when a
 // file is not what it would write.
 import
+    std::compiler
     std::fs
     std::io
     csvdata
@@ -19,11 +20,12 @@ fn boot(startup: Startup) -> Result<App, String>
 end
 
 fn main() -> Result<Unit, String>
-    check = case App.args
-        [] -> False
-        ["--check"] -> True
-        _ -> return Err("usage: nomi tool csvdata generate [--check]")
-    end
+    check =
+        case App.args
+            []          -> False
+            ["--check"] -> True
+            _           -> return Err("usage: nomi tool csvdata generate [--check]")
+        end
 
     paths = fs.glob("data/*.csv") |> Result.map_err(fn e -> "data: ${e}")?
     tables = paths |> Iter.sort() |> Iter.map(table) |> Result.collect()?
@@ -50,7 +52,12 @@ fn main() -> Result<Unit, String>
         end
         """
 
-    changed = stale([("tables.nomi", tables_file), ("tables_test.nomi", test_file)])
+    files =
+        [("tables.nomi", tables_file), ("tables_test.nomi", test_file)]
+        |> Iter.map(formatted)
+        |> Result.collect()?
+
+    changed = stale(files)
     names = changed |> Iter.map(fn (path, _) -> path) |> String.join(", ")
 
     if Iter.is_empty(changed) then
@@ -65,11 +72,16 @@ fn main() -> Result<Unit, String>
     Ok(Unit)
 end
 
-// The files whose text on disk differs, each with the final newline a
-// triple-quoted string leaves out.
+// A generated file as `nomi fmt` writes it.
+fn formatted(file: (String, String)) -> Result<(String, String), String>
+    (path, text) = file
+    text = compiler.format(text) |> Result.map_err(fn e -> "${path} does not parse: ${e}")?
+    Ok((path, text))
+end
+
+// The files whose text on disk differs.
 fn stale(files: List<(String, String)>) -> List<(String, String)>
     files
-    |> Iter.map(fn (path, text) -> (path, text + "\n"))
     |> Iter.filter(fn (path, text) -> fs.read_text(path) != Ok(text))
     |> Iter.to_list()
 end
@@ -88,16 +100,17 @@ fn table(path: String) -> Result<String, String>
     text = fs.read_text(path) |> Result.map_err(fn e -> "${path}: ${e}")?
     lines = String.lines(text) |> Iter.filter(fn l -> l != "") |> Iter.to_list()
 
-    (key, value, rows) = case lines
-        [first, ..rows] ->
-            case String.split(first, ",") |> Iter.map(field) |> Iter.to_list()
-                [Some(k), Some(v)] -> (k, v, rows)
-                _ -> return Err("${path}:1: the header is `key: Type,value: Type`")
-            end
+    (key, value, rows) =
+        case lines
+            [first, ..rows] ->
+                case String.split(first, ",") |> Iter.map(field) |> Iter.to_list()
+                    [Some(k), Some(v)] -> (k, v, rows)
+                    _ -> return Err("${path}:1: the header is `key: Type,value: Type`")
+                end
 
-        [] ->
-            return Err("${path}: the file is empty; its first line is `key: Type,value: Type`")
-    end
+            [] ->
+                return Err("${path}: the file is empty; its first line is `key: Type,value: Type`")
+        end
 
     (key_name, key_type) = key
     (value_name, value_type) = value
@@ -105,7 +118,7 @@ fn table(path: String) -> Result<String, String>
     name =
         String.split(path, "/")
         |> Iter.last()
-        |> Maybe.with_default(path)
+        |> Option.with_default(path)
         |> String.replace(".csv", "")
 
     arms =
@@ -114,7 +127,7 @@ fn table(path: String) -> Result<String, String>
         |> Iter.map(fn (i, row) ->
             case String.split(row, ",") |> Iter.to_list()
                 [k, v] -> Ok("        ${cell(k, key_type)} -> Some(${cell(v, value_type)})")
-                _ -> Err("${path}:${i + 2}: a row is a key, a comma and a value")
+                _      -> Err("${path}:${i + 2}: a row is a key, a comma and a value")
             end
         end)
         |> Result.collect()
@@ -124,7 +137,7 @@ fn table(path: String) -> Result<String, String>
     Ok(
         """
         /// The `${value_name}` of each `${key_name}` in ${path}.
-        pub fn ${name}(${key_name}: ${key_type}) -> Maybe<${value_type}>
+        pub fn ${name}(${key_name}: ${key_type}) -> Option<${value_type}>
             case ${key_name}
         ${cases}
                 _ -> None
@@ -135,7 +148,7 @@ fn table(path: String) -> Result<String, String>
 end
 
 // A header cell `name: Type`, as the name and the type.
-fn field(cell: String) -> Maybe<(String, String)>
+fn field(cell: String) -> Option<(String, String)>
     case String.split(cell, ":") |> Iter.map(String.trim) |> Iter.to_list()
         [name, type_name] when name != "" and type_name != "" -> Some((name, type_name))
         _ -> None

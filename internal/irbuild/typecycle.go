@@ -2,7 +2,6 @@ package irbuild
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
@@ -13,7 +12,7 @@ import (
 // One file's type table is built on demand (typeRegistry.ensureTypes): when
 // file a's `struct A { bs: List<B> }` resolves `B`, b's table is built first
 // and a takes a mirror of B with B's finished layout. That order cannot serve
-// `struct B { parent: Maybe<A> }` in b, because b's table would then need a's,
+// `struct B { parent: Option<A> }` in b, because b's table would then need a's,
 // which is half built.
 //
 // One file already handles the same shape: buildTypes registers every shell,
@@ -48,10 +47,10 @@ import (
 // name in a declaration, including one a type parameter shadows. A superset
 // only groups a file that did not need it, and the phases build such a file's
 // types as its own buildTypes would. A demand the edges miss would be refused
-// as `sibling file type cycle`, as every cycle was before groups existed. Names
-// are resolved through the checker's reference at each name, then through the
-// file's module scope, so a block-local type naming a type an import at the
-// top of its block binds is an edge too (typeRefOwnerAt).
+// as `sibling file type cycle`. Each name is the declaration the checker
+// resolved it to (typeRefAt), so a block-local type naming a type an import
+// at the top of its block binds is an edge too, and a name with no
+// reference at it makes none.
 
 // typeGroupState is how far a type group's build has gone.
 type typeGroupState int
@@ -166,7 +165,8 @@ func (r *typeRegistry) deferringGroup(from, to int) *typeGroup {
 	return nil
 }
 
-// defersIfaceMirror is defersMirror for an interface, whose signatures are
+// defersIfaceMirror reports whether the mirror unit `from` asks for of an
+// interface unit `to` declares is made pending. An interface's signatures are
 // resolved after every member's types are laid out.
 func (r *typeRegistry) defersIfaceMirror(from, to int) bool {
 	grp := r.groupFor(to)
@@ -206,7 +206,7 @@ func (r *typeRegistry) buildGroup(grp *typeGroup) {
 	}
 	grp.state = groupShells
 	for _, g := range gens {
-		g.collectHostPkgs()
+		g.collectHostTypes()
 		g.declareIfaces(g.nodes)
 		g.declareTypeShells(g.nodes)
 	}
@@ -249,7 +249,7 @@ func (grp *typeGroup) layOut(gens []*gen) {
 	for _, in := range grp.insts {
 		in.d.boxFields()
 	}
-	// A mirror's boxing before any slot is assigned: zero-sizedness reads it.
+	// A mirror's fields are boxed as its source's are.
 	for _, p := range grp.pending {
 		if p.imported {
 			for i := range p.d.fields {
@@ -385,20 +385,20 @@ func (g *gen) typeDeclEdges() []int {
 		ast.Inspect(n, func(m ast.Node) bool {
 			switch t := m.(type) {
 			case *ast.SimpleType:
-				add(g.typeRefOwnerAt(t.Name, t.Line, t.Col))
+				add(g.typeRefAt(t.Line, t.Col))
 			case *ast.GenericType:
-				add(g.typeRefOwnerAt(t.Name, t.Line, t.Col))
+				add(g.typeRefAt(t.Line, t.Col))
 			case *ast.TypeIdent:
-				add(g.typeRefOwnerAt(t.Name, t.Line, t.Col))
+				add(g.typeRefAt(t.Line, t.Col))
 			case *ast.QualifiedType:
-				var member string
+				// The declaration the checker resolved the member to,
+				// through whatever the qualifier binds.
 				switch mt := t.Member.(type) {
 				case *ast.SimpleType:
-					member = mt.Name
+					add(g.typeRefAt(mt.Line, mt.Col))
 				case *ast.GenericType:
-					member = mt.Name
+					add(g.typeRefAt(mt.Line, mt.Col))
 				}
-				add(g.ownerOfSymbol(resolvedScopeSymbol(g.moduleScope(t.Module), member)))
 			}
 			return true
 		})
@@ -424,9 +424,9 @@ func (g *gen) typeDeclEdges() []int {
 
 // blockImportOwners calls add with the owner of each monomorphic struct, enum
 // or distinct type imp, an import at the top of a block, binds: the types
-// bindBlockImports mirrors while this file's types are built, whether or not
-// the block declares a type (`//! import std::sql::testing.Fake` in a prompt of
-// std/sql, whose Fake names sql's Dialect).
+// a body's type positions may name, whether or not the block declares a
+// type (`//! import std::sql::testing.Fake` in a prompt of std/sql, whose
+// Fake names sql's Dialect).
 func (g *gen) blockImportOwners(imp *ast.ImportStmt, add func(*typeOwner)) {
 	if g.fa == nil {
 		return
@@ -452,29 +452,13 @@ func (g *gen) blockImportOwners(imp *ast.ImportStmt, add func(*typeOwner)) {
 	}
 }
 
-// typeRefOwnerAt is typeRefOwner for the type name written at line:col,
-// resolved first through the checker's reference there, which also sees a name
-// an import at the top of an enclosing block binds (`import b.B`, then a
-// block-local `struct Local { x: B }`).
-func (g *gen) typeRefOwnerAt(name string, line, col int) *typeOwner {
-	if g.fa != nil {
-		if o := g.ownerOfSymbol(resolveSymbol(g.fa.References[analysis.Pos{Line: line, Col: col}])); o != nil {
-			return o
-		}
+// typeRefAt is the other file's declaration the checker resolved the type
+// name written at line:col to, or nil.
+func (g *gen) typeRefAt(line, col int) *typeOwner {
+	if g.fa == nil {
+		return nil
 	}
-	return g.typeRefOwner(name)
-}
-
-// typeRefOwner is the other file's declaration a type name in this file
-// resolves to, bare (`B`) or module-qualified in one name (`b.B`).
-func (g *gen) typeRefOwner(name string) *typeOwner {
-	if o := g.foreignDecl(name); o != nil {
-		return o
-	}
-	if dot := strings.LastIndex(name, "."); dot > 0 && dot < len(name)-1 {
-		return g.ownerOfSymbol(resolvedScopeSymbol(g.moduleScope(name[:dot]), name[dot+1:]))
-	}
-	return nil
+	return g.ownerOfSymbol(resolveSymbol(g.fa.References[analysis.Pos{Line: line, Col: col}]))
 }
 
 // stronglyConnected is Tarjan's strongly connected components of a graph given

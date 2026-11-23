@@ -11,20 +11,26 @@ import
     display.Display
     equatable.Equatable
     hashable.Hashable
-    int.Int
+    int.{Int, Int64, NonNegativeInt}
     iter.Iter
     lists.List
     locale.Locale
     matcher.Matcher
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     regex.Regex
     summable.Summable
 end
 
-//# String operations including text-specific ops (`split`, `replace`, `join`,
-//# `reverse`, ...) and the grapheme-cluster iterator used to drive lazy `iter`
-//# pipelines over a `String`. Transform graphemes with `Iter.map(s, f) |>
-//# String.join()`; join any `Iter<String>` back into one string with `String.join`.
+//# Text. A `String` is immutable UTF-8 text, and this module holds the
+//# functions that work on one: `length`, `trim`, `uppercase`, `split`,
+//# `join`, `replace`, `contains` and the rest.
+//#
+//# A string's characters are grapheme clusters: what a reader sees as one
+//# character, however many code points or bytes encode it. `String.length`,
+//# `String.slice`, `String.take`, `String.reverse` and iteration all count
+//# that way, so `String.length("héllo")` is 5 and an emoji with a skin tone
+//# counts as 1.
+//#
 //# The search functions (`starts_with`, `ends_with`, `replace`, `split`,
 //# `find`, `find_all`) take any `Matcher`: a `String`, a `Regex` or a
 //# `Codepoint`. `contains` takes the same three as String's `Contains` impls.
@@ -66,9 +72,10 @@ end
 //# `Iter.filter(s, p) |> String.join()`. `String.join` takes any
 //# `Iter<String>` (a List, Set or Vector, graphemes, or a lazy chain) and a
 //# separator that defaults to `""`. `String.reverse` and `String.length`
-//# stay container-specific: native, by grapheme cluster.
+//# are String's own functions and work by grapheme cluster too.
 
-/// UTF-8 encoded string.
+/// Text, stored as UTF-8. A string is immutable: every function here
+/// returns a new string.
 pub host type String
 
 // String's membership test is `Contains` at three type arguments: a `String`
@@ -108,8 +115,8 @@ impl Contains<Codepoint> for String
 end
 
 impl String
-    /// True if `prefix` matches at the start of `s`. `prefix` is a `String` or
-    /// a `Regex`.
+    /// True if `prefix` matches at the start of `s`. `prefix` is a `String`, a
+    /// `Regex` or a `Codepoint`. Every string starts with `""`.
     //! import std::regex.Regex
     //!
     //! assert String.starts_with("hello", "he")
@@ -120,8 +127,8 @@ impl String
         M.is_prefix_of(prefix, s)
     end
 
-    /// True if `suffix` matches at the end of `s`. `suffix` is a `String` or a
-    /// `Regex`.
+    /// True if `suffix` matches at the end of `s`. `suffix` is a `String`, a
+    /// `Regex` or a `Codepoint`.
     //! import std::regex.Regex
     //!
     //! assert String.ends_with("hello.txt", ".txt")
@@ -131,12 +138,17 @@ impl String
         M.is_suffix_of(suffix, s)
     end
 
-    /// Upper-cases `s` (Unicode-aware, locale-independent).
+    /// `s` in upper case. It maps each letter by Unicode's rules, the same in
+    /// every language, and keeps the number of letters: `ß` stays `ß`.
+    /// `String.uppercase_in` applies a language's rules.
+    //! assert String.uppercase("hello") == "HELLO"
     //! assert String.uppercase("café") == "CAFÉ"
     //
     pub host fn uppercase(s: String) -> String
 
-    /// Lower-cases `s` (Unicode-aware, locale-independent).
+    /// `s` in lower case. It maps each letter by Unicode's rules, the same in
+    /// every language. `String.lowercase_in` applies a language's rules.
+    //! assert String.lowercase("Hello") == "hello"
     //! assert String.lowercase("CAFÉ") == "café"
     //
     pub host fn lowercase(s: String) -> String
@@ -288,61 +300,82 @@ impl String
         M.replace_in(old, s, new)
     end
 
-    /// Concatenates `count` copies of `s`. A negative `count` is a runtime error.
+    /// Concatenates `count` copies of `s`. The count is a `NonNegativeInt`:
+    /// a literal is checked when the program is compiled, and a computed
+    /// count goes through `NonNegativeInt.try_from`. A result of more than
+    /// 2 GiB stops the program with a message naming the count.
     //! assert String.repeat("ab", 3) == "ababab"
+    //! assert String.repeat("ab", 0) == ""
     //
-    pub host fn repeat(s: String, count: Int) -> String
+    pub host fn repeat(s: String, count: NonNegativeInt) -> String
 
-    /// Reverses `s` by grapheme cluster, so multi-code-point clusters (combining
-    /// marks, ZWJ emoji) stay intact.
+    /// `s` with its characters in the opposite order. It reverses by grapheme
+    /// cluster, so a letter keeps its combining marks and an emoji made of
+    /// several code points stays whole.
     //! assert String.reverse("abc") == "cba"
+    //! assert String.reverse("👋🏽!") == "!👋🏽"
     //
     pub host fn reverse(s: String) -> String
 
-    /// Returns `s` in the given Unicode normalization form.
-    //! assert String.normalize("é", NormalForm.NFC) == "é"
-    //! assert String.normalize("é", NormalForm.NFD) == "é"
+    /// Returns `s` in the given Unicode normalization form. Two strings that
+    /// look the same and differ in form are not `==` until both are
+    /// normalized to one form.
+    //! composed = "é"
+    //! decomposed = "é"
+    //! refute composed == decomposed
+    //! assert String.normalize(decomposed, NormalForm.NFC) == composed
+    //! assert String.normalize(composed, NormalForm.NFD) == decomposed
     //
     pub host fn normalize(s: String, form: NormalForm) -> String
 
-    /// Returns a substring from start index to end index (grapheme-based,
-    /// start inclusive, end exclusive).
+    /// The part of `s` from index `start` up to, and not including, index
+    /// `stop`. Indexes count grapheme clusters from 0, the units
+    /// `String.length` counts. A `start` below zero is 0, a `stop` past the
+    /// end is the end, and a `stop` at or before `start` gives "".
     //! assert String.slice("hello", 1, 4) == "ell"
+    //! assert String.slice("hello", 3, 99) == "lo"
+    //! assert String.slice("hello", -2, 3) == "hel"
+    //! assert String.slice("hello", 4, 2) == ""
     //
     pub host fn slice(s: String, start: Int, stop: Int) -> String
 
     /// The first `n` grapheme clusters of `s`, counted as `String.slice` and
     /// `String.length` count them. An `n` past the end gives the whole
-    /// string, and an `n` of zero or less gives "". `String.drop` gives the
-    /// rest, so `String.take(s, n) + String.drop(s, n) == s`.
+    /// string, and an `n` of zero gives "". `String.drop` gives the rest, so
+    /// `String.take(s, n) + String.drop(s, n) == s`. The count is a
+    /// `NonNegativeInt`: a literal is checked when the program is compiled,
+    /// and a computed count needs a check that narrows it or
+    /// `NonNegativeInt.try_from`.
     //! assert String.take("hello", 2) == "he"
     //! assert String.take("héllo", 2) == "hé"
     //! assert String.take("hi", 5) == "hi"
-    //! assert String.take("hi", -1) == ""
+    //! assert String.take("hi", 0) == ""
     //
-    pub fn take(s: String, n: Int) -> String
+    pub fn take(s: String, n: NonNegativeInt) -> String
         slice(s, 0, n)
     end
 
     /// `s` after its first `n` grapheme clusters, counted as `String.slice`
     /// and `String.length` count them. An `n` past the end gives "", and an
-    /// `n` of zero or less gives the whole string. `String.take` gives the
-    /// clusters this drops.
+    /// `n` of zero gives the whole string. `String.take` gives the clusters
+    /// this drops, and its count is a `NonNegativeInt` as that one's is.
     //! assert String.drop("hello", 2) == "llo"
     //! assert String.drop("héllo", 2) == "llo"
     //! assert String.drop("hi", 5) == ""
-    //! assert String.drop("hi", -1) == "hi"
+    //! assert String.drop("hi", 0) == "hi"
     //
-    pub fn drop(s: String, n: Int) -> String
-        if n <= 0 then s else slice(s, n, length(s))
+    pub fn drop(s: String, n: NonNegativeInt) -> String
+        slice(s, n, length(s))
     end
 
     /// Prepends copies of `fill` until `s` is `width` grapheme clusters long,
     /// the units `String.length` counts. A multi-character `fill` repeats and
     /// is cut to fit exactly. A string already `width` long or longer comes
     /// back unchanged, never truncated, and so does any `s` when `fill` is
-    /// empty or `width` is zero or negative. The "é" below is "e" followed by
-    /// U+0301 COMBINING ACUTE ACCENT: two code points, one grapheme cluster.
+    /// empty. The width is a `NonNegativeInt`, so a computed one needs a
+    /// check that narrows it or `NonNegativeInt.try_from`. The "é" below is
+    /// "e" followed by U+0301 COMBINING ACUTE ACCENT: two code points, one
+    /// grapheme cluster.
     //! assert String.pad_start("5", 3) == "  5"
     //! assert String.pad_start("5", 3, "0") == "005"
     //! assert String.pad_start("5", 4, "ab") == "aba5"
@@ -350,14 +383,13 @@ impl String
     //! assert String.pad_start("👋🏽", 2, "-") == "-👋🏽"
     //! assert String.pad_start("hello", 3) == "hello"
     //! assert String.pad_start("hi", 0) == "hi"
-    //! assert String.pad_start("hi", -4) == "hi"
     //! assert String.pad_start("hi", 5, "") == "hi"
     //!
     //! // Right-align a column of amounts.
     //! assert String.pad_start("9.50", 7) == "   9.50"
     //! assert String.pad_start("120.00", 7) == " 120.00"
     //
-    pub fn pad_start(s: String, width: Int, fill: String = " ") -> String
+    pub fn pad_start(s: String, width: NonNegativeInt, fill: String = " ") -> String
         padding(fill, width - length(s)) + s
     end
 
@@ -365,14 +397,15 @@ impl String
     /// the units `String.length` counts. A multi-character `fill` repeats and
     /// is cut to fit exactly. A string already `width` long or longer comes
     /// back unchanged, never truncated, and so does any `s` when `fill` is
-    /// empty or `width` is zero or negative. The "é" in "café" below is "e"
-    /// followed by U+0301 COMBINING ACUTE ACCENT, one grapheme cluster.
+    /// empty. The width is a `NonNegativeInt`, as `String.pad_start`'s is.
+    /// The "é" in "café" below is "e" followed by U+0301 COMBINING ACUTE
+    /// ACCENT, one grapheme cluster.
     //! assert String.pad_end("ab", 4) == "ab  "
     //! assert String.pad_end("5", 4, "ab") == "5aba"
     //! assert String.pad_end("café", 6, ".") == "café.."
     //! assert String.pad_end("👋🏽", 3, "*") == "👋🏽**"
     //! assert String.pad_end("hello", 2) == "hello"
-    //! assert String.pad_end("hi", -1, "*") == "hi"
+    //! assert String.pad_end("hi", 0, "*") == "hi"
     //! assert String.pad_end("hi", 5, "") == "hi"
     //!
     //! // A table row: the name left-aligned, the count right-aligned.
@@ -380,7 +413,7 @@ impl String
     //! assert row == "fig       12"
     //! assert String.length(row) == 12
     //
-    pub fn pad_end(s: String, width: Int, fill: String = " ") -> String
+    pub fn pad_end(s: String, width: NonNegativeInt, fill: String = " ") -> String
         s + padding(fill, width - length(s))
     end
 
@@ -428,36 +461,41 @@ impl String
     //! assert String.join_list(items, Locale"en") == ""
     //
     pub fn join_list(
-        items: List<String>,
+        items:  List<String>,
         locale: Locale,
-        style: ListStyle = ListStyle.And,
-        width: ListWidth = ListWidth.Wide,
+        style:  ListStyle = ListStyle.And,
+        width:  ListWidth = ListWidth.Wide,
     ) -> String
-        style_tag = case style
-            ListStyle.And -> 1
-            ListStyle.Or -> 2
-            ListStyle.Unit -> 3
-        end
+        style_tag: Int64 =
+            case style
+                ListStyle.And  -> 1
+                ListStyle.Or   -> 2
+                ListStyle.Unit -> 3
+            end
 
-        width_tag = case width
-            ListWidth.Wide -> 1
-            ListWidth.Short -> 2
-            ListWidth.Narrow -> 3
-        end
+        width_tag: Int64 =
+            case width
+                ListWidth.Wide   -> 1
+                ListWidth.Short  -> 2
+                ListWidth.Narrow -> 3
+            end
 
         join_list_raw(locale, items, style_tag, width_tag)
     end
 
-    /// Splits a string into a list of substrings on every non-overlapping
-    /// match of `separator`, a `String` or a `Regex`. The separator itself is
-    /// consumed and never appears in the output. Adjacent matches produce
-    /// empty-string entries. An empty string `separator` splits at every UTF-8
-    /// codepoint boundary (one entry per codepoint). Inverse of `String.join`.
+    /// Splits `s` into the list of pieces between the matches of
+    /// `separator`, a `String`, a `Regex` or a `Codepoint`. The separators
+    /// are not in the result. Two matches side by side, or one at either
+    /// end, leave an empty string between them, and a string with no match
+    /// comes back as the one piece, so `String.split("", ",")` is `[""]`.
+    /// An empty `separator` splits `s` into its code points.
+    /// `String.join` with the same separator puts the pieces back together.
     //! import std::regex.Regex
     //!
     //! assert String.split("a,b,c", ",") == ["a", "b", "c"]
     //! assert String.split("a, b, c", ", ") == ["a", "b", "c"]
     //! assert String.split(",a,", ",") == ["", "a", ""]
+    //! assert String.split("abc", "-") == ["abc"]
     //! assert String.split("hello", "") == ["h", "e", "l", "l", "o"]
     //! assert String.split("a, b,c", Regex`,\s*`) == ["a", "b", "c"]
     //! assert "one  two\tthree" |> String.split(Regex`\s+`) == ["one", "two", "three"]
@@ -494,7 +532,7 @@ impl String
     //! assert String.find("banana", "x") == None
     //! assert String.find("none", Regex`\d+`) == None
     //
-    pub fn find<M>(s: String, needle: M) -> Maybe<String> where M: Matcher
+    pub fn find<M>(s: String, needle: M) -> Option<String> where M: Matcher
         M.find_in(needle, s)
     end
 
@@ -503,11 +541,11 @@ impl String
     /// shapes them. The groups are the pattern's from group 1, in the order
     /// it opens them: the whole match is not one, and `String.find` gives
     /// it. A `Regex` literal's `C` has one part per group, `String` for a
-    /// group every match fills and `Maybe<String>` for one a match can leave
+    /// group every match fills and `Option<String>` for one a match can leave
     /// out, such as either side of `(a)|(b)`: a tuple of them, an anonymous
     /// struct when every group is named, the one part alone for a single
     /// unnamed group, and `Unit` when there is none. A regex compiled while
-    /// the program runs is a `Regex<List<Maybe<String>>>`, whose groups are
+    /// the program runs is a `Regex<List<Option<String>>>`, whose groups are
     /// a list.
     //! import std::regex.Regex
     //!
@@ -519,10 +557,10 @@ impl String
     //! assert String.captures("no address", Regex`(\w+)@(\w+)`) == None
     //! assert String.captures("a1", Regex.compile("(\\w)(\\d)")?) == Some([Some("a"), Some("1")])
     //
-    pub fn captures<C>(s: String, re: Regex<C>) -> Maybe<C>
+    pub fn captures<C>(s: String, re: Regex<C>) -> Option<C>
         case capture_groups(s, re)
             Some(groups) -> Some(capture_shape(re, groups))
-            None -> None
+            None         -> None
         end
     end
 
@@ -564,25 +602,28 @@ impl String
     //
     pub host fn lines(s: String) -> List<String>
 
-    /// Returns `s` with leading and trailing whitespace removed (spaces,
-    /// tabs, newlines, carriage returns — Go's `strings.TrimSpace` rules).
-    /// Inner whitespace is preserved.
+    /// `s` without the whitespace at its start and end. Whitespace is
+    /// Unicode's: spaces, tabs, newlines, carriage returns, and others such
+    /// as U+00A0 NO-BREAK SPACE. Whitespace inside the text stays.
     //! assert String.trim("  hello  ") == "hello"
     //! assert String.trim("\n\tworld\n") == "world"
     //! assert String.trim("a  b") == "a  b"
     //
     pub host fn trim(s: String) -> String
 
-    /// Parses `s` as a base-10 signed integer. Returns Some(n) on success,
-    /// None on any failure (non-digit characters, empty string, out-of-range
-    /// value). Leading/trailing whitespace is tolerated.
+    /// Parses `s` as a base-10 integer: digits with an optional `+` or `-`
+    /// in front, and whitespace allowed around them. Returns `Some(n)`, or
+    /// `None` for anything else: empty text, a letter, a `.`, a `_`
+    /// separator. An Int has no largest value, so no number of digits is too
+    /// many.
     //! assert String.to_int("42") == Some(42)
     //! assert String.to_int("-7") == Some(-7)
     //! assert String.to_int("  3  ") == Some(3)
     //! assert String.to_int("abc") == None
+    //! assert String.to_int("4.0") == None
     //! assert String.to_int("") == None
     //
-    pub host fn to_int(s: String) -> Maybe<Int>
+    pub host fn to_int(s: String) -> Option<Int>
 
     /// Parses `s` as a base-10 Float, the same in every locale: an optional
     /// sign, digits, an optional `.` with digits on both sides, and an
@@ -599,20 +640,22 @@ impl String
     //! assert String.to_float(".5") == None
     //! assert String.to_float("1e400") == None
     //
-    pub host fn to_float(s: String) -> Maybe<Float>
+    pub host fn to_float(s: String) -> Option<Float>
 
     /// Parses `s` as a plain base-10 Decimal. It accepts an optional sign,
     /// `_` digit separators and one fractional part, and the number of
     /// digits after the `.` becomes the scale (`"1.50"` is scale 2).
-    /// Exponent notation is not accepted. Returns None for empty or
+    /// Exponent notation is not accepted, and neither is whitespace around
+    /// the number; `String.trim` it first. Returns None for empty or
     /// malformed input.
     //! assert String.to_decimal("1.50") == Some(1.50d)
     //! assert String.to_decimal("1_000") == Some(1000d)
+    //! assert String.to_decimal(" 1.50") == None
     //! assert String.to_decimal("oops") == None
     //
-    pub host fn to_decimal(s: String) -> Maybe<Decimal>
+    pub host fn to_decimal(s: String) -> Option<Decimal>
 
-    /// Returns the raw bytes of the string (UTF-8 encoded).
+    /// The bytes of `s`'s UTF-8 encoding.
     //! assert String.to_bytes("ab")
     //! |> Bytes.to_list()
     //! |> Iter.map(Byte.to_int)
@@ -620,7 +663,8 @@ impl String
     //
     pub host fn to_bytes(s: String) -> Bytes
 
-    /// Returns the Unicode codepoints of the string as scalar values.
+    /// The Unicode code points of `s`, in order. A character a reader sees
+    /// as one can be several: "e" followed by U+0301 is two.
     //! assert "ab"
     //!     |> String.to_codepoints()
     //!     |> Iter.map(Codepoint.to_int)
@@ -640,7 +684,8 @@ impl String
     //!     "abc"
     //!     |> String.to_codepoints()
     //!     |> Iter.map(&Int.to_codepoint(Codepoint.to_int(&1) + 1))
-    //!     |> Maybe.values()
+    //!     |> Option.values()
+    //!     |> Iter.to_list()
     //!     |> String.from_codepoints()
     //!
     //! assert shifted == "bcd"
@@ -716,12 +761,12 @@ impl String
         end
     end
 
-    /// Strips a prefix from the string. Returns Some(rest) if the prefix matches,
-    /// or None otherwise.
+    /// `s` without `prefix` at its start: `Some(rest)` when `s` starts with
+    /// `prefix`, and `None` when it does not.
     //! assert String.strip_prefix("hello world", "hello ") == Some("world")
     //! assert String.strip_prefix("hello", "xyz") == None
     //
-    pub fn strip_prefix(s: String, prefix: String) -> Maybe<String>
+    pub fn strip_prefix(s: String, prefix: String) -> Option<String>
         if starts_with(s, prefix) then
             new_start = length(prefix)
 
@@ -731,12 +776,12 @@ impl String
         end
     end
 
-    /// Strips a suffix from the string. Returns Some(rest) if the suffix matches,
-    /// or None otherwise.
+    /// `s` without `suffix` at its end: `Some(rest)` when `s` ends with
+    /// `suffix`, and `None` when it does not.
     //! assert String.strip_suffix("hello.txt", ".txt") == Some("hello")
     //! assert String.strip_suffix("hello", "xyz") == None
     //
-    pub fn strip_suffix(s: String, suffix: String) -> Maybe<String>
+    pub fn strip_suffix(s: String, suffix: String) -> Option<String>
         if ends_with(s, suffix) then
             new_end = length(s) - length(suffix)
 
@@ -746,15 +791,34 @@ impl String
         end
     end
 
-    /// Number of grapheme clusters in the string. Scans the text without
-    /// materializing clusters. Grapheme-based, not byte-based:
-    /// `String.length("héllo")` is 5. (`String` keeps its own `length` because the
-    /// generic count, `Iter.count`, is the fold; this is the fast path.)
+    /// The number of characters in `s`, counted as grapheme clusters: what a
+    /// reader sees as one character. An accented letter is one, whether it
+    /// is stored as one code point or as a letter and a combining mark, and
+    /// so is an emoji built from several code points. It does not count
+    /// bytes or code points: `String.to_bytes` and `String.to_codepoints`
+    /// give those. `Iter.count(s)` gives the same number; this scans the text
+    /// without building each cluster.
+    //! assert String.length("hello") == 5
     //! assert String.length("héllo") == 5
+    //! assert String.length("é") == 1
+    //! assert String.length("👋🏽") == 1
+    //! assert List.length(String.to_codepoints("👋🏽")) == 2
     //! assert String.length("") == 0
     //
-    pub host fn length(s: String) -> Int
+    pub host fn length(s: String) -> NonNegativeInt
 end
+
+/// A String with at least one character: a name, a key, a label. A literal
+/// is checked when the program is compiled, so `""` where a NonEmptyString
+/// is expected is an error before the program runs;
+/// `NonEmptyString.try_from(s)` checks a String computed at run time. It is
+/// in the prelude.
+//! name: NonEmptyString = "Ada"
+//! assert String.length(name) == 3
+//! assert NonEmptyString.try_from(String.trim("  ")) == None
+//! assert NonEmptyString.try_from(String.trim(" x ")) == Some("x")
+//
+pub refine NonEmptyString String when fn s -> s != ""
 
 /// What a list `String.join_list` writes means: CLDR's list pattern types.
 pub enum ListStyle
@@ -782,21 +846,21 @@ derive Equatable for ListWidth
 /// Joins items with the list pattern of a style and width (1-based, in
 /// `ListStyle` and `ListWidth` order) for a locale tag. Private helper
 /// behind `String.join_list`.
-host fn join_list_raw(locale: Locale, items: List<String>, style: Int, width: Int) -> String
+host fn join_list_raw(locale: Locale, items: List<String>, style: Int64, width: Int64) -> String
 
 // The capture groups of re's leftmost match in s, group 1 onward, each
 // `Some` of its text or `None` when it took no part; `None` when nothing
 // matches. Behind `String.captures`, which shapes them.
-host fn capture_groups<C>(s: String, re: Regex<C>) -> Maybe<List<Maybe<String>>>
+host fn capture_groups<C>(s: String, re: Regex<C>) -> Option<List<Option<String>>>
 
 // capture_groups for every non-overlapping match, left to right.
-host fn capture_groups_all<C>(s: String, re: Regex<C>) -> List<List<Maybe<String>>>
+host fn capture_groups_all<C>(s: String, re: Regex<C>) -> List<List<Option<String>>>
 
 // The C value of a match whose groups are groups: the tuple, struct, text,
 // Unit or list the checker gave re's type (analysis/regex_literal.go). A VM
 // intrinsic built by C alone (irbuild's captureShapeCall), since C is
 // phantom in the handle.
-host fn capture_shape<C>(re: Regex<C>, groups: List<Maybe<String>>) -> C
+host fn capture_shape<C>(re: Regex<C>, groups: List<Option<String>>) -> C
 
 /// Byte-lexicographic comparison of UTF-8 bytes. Returns -1 if `a < b`,
 /// 1 if `a > b`, 0 if equal. Private helper backing the `Comparable` impl.
@@ -811,7 +875,9 @@ fn padding(fill: String, count: Int) -> String
     if count <= 0 or fill_length == 0 then
         ""
     else
-        String.repeat(fill, count / fill_length + 1) |> String.slice(0, count)
+        // `count` and `fill_length` are positive here, so the copies are too.
+        String.repeat(fill, count / fill_length + 1)
+        |> String.slice(0, count)
     end
 end
 
@@ -836,7 +902,7 @@ impl Matcher for String
     host fn find_all_in(needle: String, text: String) -> List<String>
 
     /// `needle` itself when it occurs in `text`.
-    fn find_in(needle: String, text: String) -> Maybe<String>
+    fn find_in(needle: String, text: String) -> Option<String>
         if String.is_contained_in(needle, text) then Some(needle) else None
     end
 end
@@ -879,7 +945,7 @@ impl Matcher for Codepoint
         String.find_all_in(Codepoint.to_string(cp), text)
     end
 
-    fn find_in(cp: Codepoint, text: String) -> Maybe<String>
+    fn find_in(cp: Codepoint, text: String) -> Option<String>
         String.find_in(Codepoint.to_string(cp), text)
     end
 end
@@ -938,8 +1004,10 @@ impl Equatable for String
 end
 
 impl Hashable for String
-    /// FNV-1a 64-bit hash of the UTF-8 bytes, reinterpreted as an Int. Stable
-    /// within one runtime process; not cryptographic, not stable across runs.
+    /// SipHash-1-3 of the UTF-8 bytes under a key each run draws at
+    /// random, as an Int. Equal Strings hash alike within a run, and a
+    /// String's hash differs between runs, so text from outside cannot be
+    /// chosen to collide.
     host fn hash(s: String) -> Int
 end
 
@@ -950,15 +1018,16 @@ impl Comparable for String
         case
             n < 0 -> Less
             n > 0 -> Greater
-            _ -> Equal
+            _     -> Equal
         end
     end
 end
 
-/// Unicode normalization forms (UAX #15). Equality and hashing are byte-based,
-/// so two visually identical strings in different forms — a precomposed "é"
-/// (U+00E9) vs a decomposed "e" + U+0301 — are *not* `==`. Normalize to a
-/// common form first when comparing text from mixed sources.
+/// Unicode normalization forms (UAX #15). Equality and hashing compare
+/// bytes, so two strings that look the same in different forms are not `==`:
+/// a precomposed "é" (U+00E9) differs from a decomposed "e" followed by
+/// U+0301. Normalize both to one form before comparing text from mixed
+/// sources.
 pub enum NormalForm
     NFC
     NFD

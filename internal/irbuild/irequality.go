@@ -1,28 +1,36 @@
 package irbuild
 
-// `==` and `!=` over nominal and structural values:
+// `==` and `!=` are lowered by the checker's record of the operator
+// (analysis.FileAnalysis.Operators, at an instance's types: operatorUse),
+// one arm for each form it answers (equality):
 //
-//   - a STRUCT runs its `impl Equatable`, derived or written, and compares
-//     structurally when the program declares none;
-//   - an ENUM or a DISTINCT runs a hand-written impl only; a derived impl or
-//     none compares structurally;
-//   - a record or a tuple compares structurally.
+//   - by dispatch: two interface values compare by their run-time types,
+//     through the impl of the value each holds (ir.ValIface);
+//   - by shape: a type with no block of Equatable or a derived one, which
+//     writes no function (Bool's among them), a tuple, a record, a
+//     declared type with no impl (spec §5 *Equality bounds*), and an impl
+//     the machine computes by shape (machineImpls: List's, Unit's),
+//     compared as shapeEquality says;
+//   - by an impl the machine computes natively (machineImpls: Int's,
+//     Float's, String's and Decimal's), one ir.Compare of the scalar or
+//     the Decimal;
+//   - by any other impl, a call of the one the record names: the
+//     program's (equatableImplCall), or std's own (recordedCallPlan).
 //
-// Structural comparison is the VM's `ir.Compare` over the shape, which runs
-// rt.Equal. A distinct is
-// compared through its inner value and a tuple slot by slot, because
-// `ir.Compare` admits neither shape and the VM's executor is not this
-// package's to widen: structural equality on two distincts of one static type is its
-// inner values' equality, and on two tuples it is every slot's.
+// An operator with no record the switch can read declines and is counted
+// (noteUnreadOperator): one the builder writes with none carried
+// onto it (carryOperatorUse), one nothing answers, and one over a type
+// parameter its instance does not resolve. `!=` is `ir.Not` over `==`'s
+// answer, or the comparison's own OpNe.
 //
-// Which of the two `==` means is the checker's: it records, for each
-// operator, the impl it calls or that it compares by shape
-// (analysis.FileAnalysis.Operators), and equalityVerdict reads that record.
-// Only an operator over a type parameter is resolved here, at its
-// instance's kind, where a structural answer is chosen once the impl's
-// absence is established, because a missed lookup that became a structural
-// comparison would be a wrong answer. An impl this builder cannot call
-// declines the comparison. `!=` is `ir.Not` over the same answer.
+// Structural comparison is the VM's `ir.Compare` over the shape, which
+// runs rt.Equal. A distinct is compared through its inner value and a
+// tuple slot by slot, because `ir.Compare` admits neither shape and the
+// VM's executor is not this package's to widen: structural equality on
+// two distincts of one static type is its inner values' equality, and on
+// two tuples it is every slot's. Each such part is compared as the
+// checker's record at its type says (partEqualBody): a written impl by a
+// call of it, any other by its shape.
 
 import (
 	"slices"
@@ -32,94 +40,107 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// enumEquality answers `==`/`!=` on an enum. handled is false for a kind
-// that is not a retained enum, and for one std's own Equatable compares:
-// the caller tries its next route.
-func (bl *irScalarBuilder) enumEquality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind) (v ir.Temp, ok, handled bool) {
-	if k.tag != tagNamed || k.def == nil || !k.def.isEnum || !irRetainedEnumKind(k.def) || irParamShape(k) != ir.ValVariant {
-		return ir.NoTemp, false, false
+// equality lowers `==` or `!=` over two lowered operands of kind k by the
+// form the checker recorded for the operator t, a by-impl record split by
+// the route machineImpls gives its impl. An arm that cannot lower its
+// operands, and an operator with no record to read, decline here.
+func (bl *irScalarBuilder) equality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind, rmobile bool) (ir.Temp, bool) {
+	use := bl.g.operatorUse(t)
+	var form analysis.OperatorForm
+	if use != nil {
+		form = use.Form
 	}
-	if og, d, hand, known := bl.handWrittenEquatable(t, k); !known {
-		return ir.NoTemp, false, true
-	} else if hand && d == nil {
-		// std's own impl: stdEquality's business.
-		return ir.NoTemp, false, false
-	} else if hand {
-		v, ok := bl.equatableImplCall(t, op, lhs, rhs, k, og, d)
-		return v, ok, true
+	machine := bl.g.machineRouteOf(use)
+	switch {
+	case form == analysis.OperatorDispatched && irHeldKind(k):
+		return bl.equalityCompare(t, op, ir.ValIface, lhs, rhs), true
+	case machine == routeNative && (irScalarLeafKind(k) || isDecimalKind(k)):
+		return bl.equalityCompare(t, op, irParamShape(k), lhs, rhs), true
+	case form == analysis.OperatorStructural || machine != routeUnset:
+		// By shape, and an impl the machine computes by shape (List's,
+		// Unit's).
+		if v, ok := bl.shapeEquality(t, op, lhs, rhs, k); ok {
+			return v, true
+		}
+	case form == analysis.OperatorByImpl && machine == routeUnset && use.Impl != nil:
+		if v, ok := bl.implEquality(t, op, use, lhs, rhs, k, rmobile); ok {
+			return v, true
+		}
 	}
-	// An `embeds` variant is an enum record whose one field is the payload;
-	// rt.Equal unwraps it, so the variant-shaped
-	// comparison answers for it too.
-	return bl.equalityCompare(t, op, ir.ValVariant, lhs, rhs), true, true
+	bl.g.noteUnreadOperator(t, familyEquality)
+	return ir.NoTemp, false
 }
 
-// valueEquality answers `==`/`!=` on a distinct, a struct, a record or a
-// tuple. handled is false for any other kind, and the caller tries its
-// next route.
-func (bl *irScalarBuilder) valueEquality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind) (v ir.Temp, ok, handled bool) {
-	switch {
-	case irRetainedRecordKind(k) || irRetainedTupleKind(k):
-		v, ok := bl.tupleRecordEquality(t, op, lhs, rhs, k)
-		return v, ok, true
-	case k.tag != tagNamed || k.def == nil || isDecimalKind(k):
-		return ir.NoTemp, false, false
-	}
+// shapeEquality compares two values of kind k by their shape: a Bool as
+// the scalar it is; Unit and a marker, which have one value, by a constant; an enum by its variant; a
+// record, a struct and a container (a List, a Map, a Set, a Vector, a
+// Byte or Bytes, a Regex's handle, a Dynamic, a `Type<T>` witness, a
+// Range over scalars) as one comparison rt.Equal answers; a tuple and a
+// distinct through their parts (structuralEqual). Any other kind
+// declines.
+func (bl *irScalarBuilder) shapeEquality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind) (ir.Temp, bool) {
 	d := k.def
-	if d.isDistinct && !d.rtOpaque && irRetainedMarker(d) {
-		// A zero-sized marker has one value, so two of them are equal,
-		// which is rt.Equal's answer; a written Equatable impl still
-		// decides for itself.
-		og, impl, hand, known := bl.handWrittenEquatable(t, k)
-		switch {
-		case !known:
-			return ir.NoTemp, false, true
-		case hand:
-			v, ok := bl.equatableImplCall(t, op, lhs, rhs, k, og, impl)
-			return v, ok, true
-		}
+	named := k.tag == tagNamed && d != nil
+	switch {
+	case irScalarLeafKind(k):
+		// A Bool, whose Equatable is derived: the scalar's own comparison.
+		return bl.equalityCompare(t, op, irParamShape(k), lhs, rhs), true
+	case k == kindUnit:
+		c := ir.NewBool(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op == ir.OpEq)
+		bl.b.Append(c)
+		bl.side(c.Dst(), irScalarSide{k: kindBool})
+		return c.Dst(), true
+	case named && d.isEnum && irRetainedEnumKind(d) && irParamShape(k) == ir.ValVariant:
+		// An `embeds` variant is an enum record whose one field is the
+		// payload; rt.Equal unwraps it, so the variant-shaped comparison
+		// answers for it too.
+		return bl.equalityCompare(t, op, ir.ValVariant, lhs, rhs), true
+	case irRetainedRecordKind(k) || irRetainedTupleKind(k):
+		return bl.tupleRecordEquality(t, op, lhs, rhs, k)
+	case named && !isDecimalKind(k) && d.isDistinct && !d.rtOpaque && irRetainedMarker(d):
 		c := ir.NewBool(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op != ir.OpNe)
 		bl.b.Append(c)
 		bl.side(c.Dst(), irScalarSide{k: kindBool, deferrable: true})
-		return c.Dst(), true, true
-	}
-	if d.isDistinct {
-		if d.rtOpaque || !irDistinctOverValue(d) {
-			return ir.NoTemp, false, false
-		}
-		og, impl, hand, known := bl.handWrittenEquatable(t, k)
-		switch {
-		case !known:
-			return ir.NoTemp, false, true
-		case hand:
-			v, ok := bl.equatableImplCall(t, op, lhs, rhs, k, og, impl)
-			return v, ok, true
-		}
-		eq, ok := bl.structuralEqual(t, lhs, rhs, k)
+		return c.Dst(), true
+	case named && !isDecimalKind(k) && d.isDistinct && !d.rtOpaque && irDistinctOverValue(d):
+		eq, ok := bl.structuralEqual(t, lhs, rhs, k, bl.g.operandCheckerType(t.Left))
 		if !ok {
-			return ir.NoTemp, false, true
+			return ir.NoTemp, false
 		}
-		return bl.equalityNegate(t, op, eq), true, true
+		return bl.equalityNegate(t, op, eq), true
+	case named && !isDecimalKind(k) && !d.isEnum && !d.isDistinct && irRetainedStructKind(d) && irParamShape(k) == ir.ValStruct:
+		return bl.equalityCompare(t, op, ir.ValStruct, lhs, rhs), true
+	case irEqualityContainerKind(k) || irByteValueKind(k) || irStdHandleKind(k) || irDynamicKind(k) ||
+		irTypeWitnessKind(k) || irScalarRangeKind(k):
+		// std's Byte and Bytes are rt leaves rt.Equal compares by
+		// content, a Regex by its pattern, which rt.Equal reads from the
+		// handle (rt.HostKeyed), a Dynamic by its contents
+		// (rt.DynamicEqual), a `Type<T>` witness by the type it names
+		// (rt.TypeWitnessEqual), and a Range over scalars by its fields,
+		// as Range's Equatable does; the VM holds each as a container.
+		return bl.equalityCompare(t, op, ir.ValContainer, lhs, rhs), true
 	}
-	if d.isEnum || !irRetainedStructKind(d) || irParamShape(k) != ir.ValStruct {
-		// A std struct the VM holds as another shape, such as a Range, is
-		// not compared here.
-		return ir.NoTemp, false, false
+	return ir.NoTemp, false
+}
+
+// implEquality calls the impl of Equatable the operator t's record, use,
+// names over two values of kind k: a program's, from the gen that
+// registered it (equatableImplCall), else std's own, planned
+// as a call of it (operatorCall, recordedCallPlan): its `equal` body or
+// host.
+func (bl *irScalarBuilder) implEquality(t *ast.Binary, op ir.CompareOp, use *analysis.OperatorUse, lhs, rhs ir.Temp, k kind, rmobile bool) (ir.Temp, bool) {
+	if og, it := bl.g.recordedImplItem(use.Impl.Method, nil, k); it != nil {
+		return bl.equatableImplCall(t, op, lhs, rhs, k, og, it.impl)
 	}
-	og, impl, has, known := bl.equatableVerdict(t, k)
-	if !known {
-		return ir.NoTemp, false, true
+	call, done := bl.operatorCall(t)
+	defer done()
+	args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{k, k}, mobile: []bool{true, rmobile}, ok: true}
+	if p := bl.recordedCallPlan(call, args, "Equatable.equal"); p != nil && p.result == kindBool {
+		if v, _, _, ok := bl.qualEmit(call, args, p); ok {
+			return bl.equalityNegate(t, op, v), true
+		}
 	}
-	if !has {
-		return bl.equalityCompare(t, op, ir.ValStruct, lhs, rhs), true, true
-	}
-	if impl == nil {
-		// A std impl, or one no table here holds: stdEquality's business,
-		// or a decline.
-		return ir.NoTemp, false, false
-	}
-	v, ok = bl.equatableImplCall(t, op, lhs, rhs, k, og, impl)
-	return v, ok, true
+	return ir.NoTemp, false
 }
 
 // tupleRecordEquality answers `==`/`!=` on a retained record or tuple, k:
@@ -128,7 +149,7 @@ func (bl *irScalarBuilder) tupleRecordEquality(t *ast.Binary, op ir.CompareOp, l
 	if irRetainedRecordKind(k) {
 		return bl.equalityCompare(t, op, ir.ValStruct, lhs, rhs), true
 	}
-	eq, ok := bl.structuralEqual(t, lhs, rhs, k)
+	eq, ok := bl.structuralEqual(t, lhs, rhs, k, bl.g.operandCheckerType(t.Left))
 	if !ok {
 		return ir.NoTemp, false
 	}
@@ -154,11 +175,23 @@ func (bl *irScalarBuilder) equalityNegate(t *ast.Binary, op ir.CompareOp, eq ir.
 	return n.Dst()
 }
 
-// structuralEqual is structural equality over two values of kind k, built from the
-// shapes `ir.Compare` admits: a distinct through its inner value and a tuple
-// slot by slot, joined by `and`. Every operand is already a value, so the
-// short circuit changes nothing observable.
-func (bl *irScalarBuilder) structuralEqual(t *ast.Binary, lhs, rhs ir.Temp, k kind) (ir.Temp, bool) {
+// structuralEqual is structural equality over two values of kind k and
+// checker type st, built from the shapes `ir.Compare` admits: a distinct
+// through its inner value and a tuple slot by slot, joined by `and`. Every
+// operand is already a value, so the short circuit changes nothing
+// observable. A part whose record names a written impl is compared by a
+// call of it (partEqualBody); the kind chooses only the shape every other
+// part is compared by.
+func (bl *irScalarBuilder) structuralEqual(t *ast.Binary, lhs, rhs ir.Temp, k kind, st analysis.Type) (ir.Temp, bool) {
+	if sym, written, ok := bl.partEqualBody(t, k, st); written {
+		if !ok {
+			return ir.NoTemp, false
+		}
+		call := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), sym, lhs, rhs)
+		bl.b.Append(call)
+		bl.side(call.Dst(), irScalarSide{k: kindBool})
+		return call.Dst(), true
+	}
 	switch {
 	case k == kindInt || k == kindFloat || k == kindString || k == kindBool:
 		return bl.equalityCompare(t, ir.OpEq, irParamShape(k), lhs, rhs), true
@@ -183,13 +216,7 @@ func (bl *irScalarBuilder) structuralEqual(t *ast.Binary, lhs, rhs ir.Temp, k ki
 		// routes say.
 		return bl.equalityCompare(t, ir.OpEq, ir.ValContainer, lhs, rhs), true
 	case k.tag == tagNamed && irRetainedMarker(k.def):
-		// A marker has one value, so a marker slot is equal unless a
-		// written Equatable impl says otherwise, as valueEquality decides.
-		// An impl not yet known (one another unit declares) has no block
-		// here, which equatableImplCall declines.
-		if og, impl, hand, known := bl.g.handWrittenEquatableImpl(k); hand || !known {
-			return bl.equatableImplCall(t, ir.OpEq, lhs, rhs, k, og, impl)
-		}
+		// A marker has one value, so a marker slot is equal.
 		c := ir.NewBool(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), true)
 		bl.b.Append(c)
 		bl.side(c.Dst(), irScalarSide{k: kindBool})
@@ -203,13 +230,17 @@ func (bl *irScalarBuilder) structuralEqual(t *ast.Binary, lhs, rhs ir.Temp, k ki
 	case k.tag == tagNamed && irDistinctOverValue(k.def) && !k.def.rtOpaque:
 		l := bl.distinctProjection(t, lhs, k, false, "irequality.go structuralEqual")
 		r := bl.distinctProjection(t, rhs, k, false, "irequality.go structuralEqual")
-		return bl.structuralEqual(t, l, r, k.def.inner)
+		var inner analysis.Type
+		if dt, ok := analysis.ResolveTypeVar(st).(*analysis.DistinctType); ok {
+			inner = analysis.DistinctInner(dt)
+		}
+		return bl.structuralEqual(t, l, r, k.def.inner, inner)
 	case irRetainedTupleKind(k):
 		var acc ir.Temp
 		for i, part := range k.comp.parts {
 			l := bl.tupleProjection(t, lhs, i, part)
 			r := bl.tupleProjection(t, rhs, i, part)
-			eq, ok := bl.structuralEqual(t, l, r, part)
+			eq, ok := bl.structuralEqual(t, l, r, part, partCheckerType(st, k, i))
 			if !ok {
 				return ir.NoTemp, false
 			}
@@ -222,6 +253,39 @@ func (bl *irScalarBuilder) structuralEqual(t *ast.Binary, lhs, rhs ir.Temp, k ki
 		return acc, true
 	}
 	return ir.NoTemp, false
+}
+
+// partEqualBody is the Equatable body a part of kind k and checker type
+// st, compared inside the comparison t, is compared by: the program's
+// impl the checker's record of `Equatable.equal` at st names
+// (recordedIfaceFnOf, the resolution a comparator and a nested Debug body
+// read), which the builder calls, as `==` on the part does. written is
+// false where the record answers by shape (a derived impl among them,
+// which writes no function) or by dispatch, by an impl machineImpls
+// computes, or by std's own impl, which rt reaches through the key table
+// (irRecordStdWritten): the part is then compared by its shape. ok is false
+// for an impl the builder cannot call. A part with no checker type, or
+// with a record its instance leaves unresolved, is compared by its shape
+// and counted (noteElemImpl).
+func (bl *irScalarBuilder) partEqualBody(t *ast.Binary, k kind, st analysis.Type) (sym *ir.Symbol, written, ok bool) {
+	var c analysis.Callee
+	if st != nil {
+		c = bl.g.stdIfaceCallRecord(stdEquatable, "equal", 2, st).Callee
+	}
+	bl.noteElemImpl(t, "a part's equality", st, c.Form)
+	if c.Form != analysis.OperatorByImpl || bl.g.machineRouteOf(operatorUseOfCall(stdEquatable, c, st)) != routeUnset {
+		return nil, false, true
+	}
+	r := bl.recordedIfaceFnOf(c, stdEquatable, "equal", k, st, []kind{k, k}, kindBool)
+	switch {
+	case r.structural || r.std != nil || r.template != nil:
+		return nil, false, true
+	case r.local != nil:
+		return bl.g.irImplSym(r.local), true, true
+	case r.sym != nil:
+		return r.sym, true, true
+	}
+	return nil, true, false
 }
 
 // equalityAnd joins two computed Bool answers with the shared short circuit.
@@ -256,8 +320,8 @@ func (bl *irScalarBuilder) equatableImplCall(t *ast.Binary, op ir.CompareOp, lhs
 	// Inside the impl's own `equal` this is a recursive call: on fields
 	// of the type (a tree's children) it ends with the data, and the
 	// checker rejects comparing the impl's own arguments
-	// (self_recursion.go, protocolErrors).
-	sym := og.irCalleeSym(it, d.recv.nomi()+"."+it.name)
+	// (internal/analysis/self_recursion.go, protocolErrors).
+	sym := og.irImplSym(it)
 	call := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), sym, lhs, rhs)
 	bl.b.Append(call)
 	bl.side(call.Dst(), irScalarSide{k: kindBool})
@@ -292,318 +356,23 @@ func irGenUnit(g, og *gen) int {
 	return -1
 }
 
-// equatableImplOf finds the `impl Equatable` for k's declaration in this gen
-// or, for a type the program declares elsewhere, in the gen that holds it.
-func (g *gen) equatableImplOf(k kind) (*gen, *implDef) {
-	if d := g.implsByIface["Equatable"][k]; d != nil {
-		return g, d
-	}
-	if k.def != nil && k.def.decl != nil && g.stdModule != "" && g.stdInsts != nil {
-		// A std instance at a program's type (`Iter.contains<Point>`): the
-		// impl is the program's, in one of its gens.
-		for _, og := range g.stdInsts.program {
-			if og == nil {
-				continue
-			}
-			if d := og.implsByIface["Equatable"][k]; d != nil {
-				return og, d
-			}
-			for _, d := range og.implOrder {
-				if d.ifaceName == "Equatable" && d.recv.tag == tagNamed && d.recv.def != nil && d.recv.def.decl == k.def.decl {
-					return og, d
-				}
-			}
-		}
-	}
-	if g.reg == nil || k.def == nil || k.def.decl == nil {
-		return nil, nil
-	}
-	if k.def.instOrigin != nil {
-		// A mirror of another file's generic instance: its impls are
-		// registered against the owner's instance, never in implOrder.
-		return g.instanceImpl(k.def, "Equatable", "equal")
-	}
-	for _, og := range g.reg.gens {
-		if og == nil || og == g {
-			continue
-		}
-		for _, d := range og.implOrder {
-			if d.ifaceName == "Equatable" && d.recv.tag == tagNamed && d.recv.def != nil && d.recv.def.decl == k.def.decl {
-				return og, d
-			}
-		}
-	}
-	return nil, nil
-}
-
-// equatableVerdict is how `==` at t compares two values of k, a declared
-// type: through an impl (has), d of og when this program's files declare
-// it and nil for std's own, or by shape. It reads the checker's record of
-// the operator (operatorUse); an operator over a type parameter, and one
-// the builder synthesized, has none, and is resolved at k
-// (instanceEquatable). known is false when the answer cannot be
-// established, or the impl the builder finds for k is not the one the
-// checker recorded.
-func (bl *irScalarBuilder) equatableVerdict(t *ast.Binary, k kind) (og *gen, d *implDef, has, known bool) {
-	use := bl.g.operatorUse(t)
-	if use == nil || use.Form == analysis.OperatorPerInstance || use.Form == analysis.OperatorDispatched {
-		return bl.g.instanceEquatable(k)
-	}
-	if use.Form != analysis.OperatorByImpl || use.Impl == nil {
-		return nil, nil, false, true
-	}
-	og, d = bl.g.equatableImplOf(k)
-	if d == nil {
-		return nil, nil, true, true
-	}
-	if it := d.items["equal"]; use.Impl.Derived() != d.synth || !d.synth && (it == nil || it.decl == nil || ast.ImplMethodDecl(it.decl) != use.Impl.Method) {
-		return nil, nil, false, false
-	}
-	return og, d, true, true
-}
-
-// handWrittenEquatable is equatableVerdict for an enum or a distinct, whose
-// derived impl compares by shape: hand is a hand-written impl, d nil for
-// std's own.
-func (bl *irScalarBuilder) handWrittenEquatable(t *ast.Binary, k kind) (og *gen, d *implDef, hand, known bool) {
-	og, d, has, known := bl.equatableVerdict(t, k)
-	if !has || !known {
-		return nil, nil, false, known
-	}
-	if d == nil {
-		use := bl.g.operatorUse(t)
-		return nil, nil, use != nil && use.Impl != nil && !use.Impl.Derived(), true
-	}
-	return og, d, !d.synth, true
-}
-
-// instanceEquatable is equatableVerdict at an instance's kind k, for an
-// operator the checker resolved over a type parameter: the impl the
-// program's tables hold for k, or its established absence.
-func (g *gen) instanceEquatable(k kind) (og *gen, d *implDef, has, known bool) {
-	if k.def != nil && !k.def.isEnum && !k.def.isDistinct {
-		if g.noEquatableImpl(k) {
-			return nil, nil, false, true
-		}
-		og, d = g.equatableImplOf(k)
-		return og, d, true, true
-	}
-	og, d, hand, known := g.handWrittenEquatableImpl(k)
-	if !hand {
-		// A derived impl of an enum or distinct compares by shape.
-		return nil, nil, false, known
-	}
-	return og, d, true, known
-}
-
-// handWrittenEquatableImpl reports the hand-written `impl Equatable` for an
-// enum or distinct, program-wide. known is false when the absence of one
-// cannot be established: a table still short of its declarations, or a std
-// declaration whose impls this builder does not classify.
-func (g *gen) handWrittenEquatableImpl(k kind) (og *gen, d *implDef, hand, known bool) {
-	og, d = g.equatableImplOf(k)
-	if d != nil {
-		return og, d, !d.synth, true
-	}
-	if k.def.decl != nil && g.reg != nil && g.reg.byDecl[k.def.decl] != nil {
-		// A user declaration: every unit's table is searched above, and
-		// declaresEquatable answers "declared" while any is incomplete.
-		return nil, nil, false, !g.reg.declaresEquatable(k.def.decl)
-	}
-	if k.def.foreign != "" {
-		return nil, nil, false, false
-	}
-	if g.std != nil && len(g.std.byIface["Equatable.equal"][k]) > 0 {
-		// std declares no hand-written Equatable on an enum or a distinct
-		// (see handWrittenNominalEquatable), so a std impl is derived.
-		return nil, nil, false, true
-	}
-	return nil, nil, false, true
-}
-
-// bareVariantOwnKind types a payload-free prelude variant written with no
-// expected type, `None == None` or `Maybe.equal(None, None)`: the checker's
-// solution for it when there is one, and otherwise the instance over Unit.
-// A payload-free variant's value is the same whatever the type arguments are,
-// so the choice decides the temporary's stated type and nothing the program
-// can observe.
+// bareVariantOwnKind is the kind of a payload-free prelude variant written
+// with no expected type, `None == None` or `Option.equal(None, None)`: the
+// type the checker records for it (valueKind), whose type arguments
+// inference solved (`if c { None } else { Some(2.5) }` makes this None an
+// Option<Float>) or closed (analysis's closed_vars.go). ok is false where n
+// is no such variant; one whose record names no kind answers kindInvalid,
+// which its caller declines.
 func (bl *irScalarBuilder) bareVariantOwnKind(n ast.Node) (kind, bool) {
 	name, line, col, ok := preludeValueName(n)
 	if !ok {
 		return kindInvalid, false
 	}
-	a, sym, vs, ok := bl.g.resolvedPreludeVariant(name, line, col)
-	if !ok || vs.carries() {
+	if _, _, vs, ok := bl.g.resolvedPreludeVariant(name, line, col); !ok || vs.carries() {
 		return kindInvalid, false
 	}
-	args, ok := bl.g.checkedPreludeArgs(a, sym)
-	if !ok {
-		// The type the checker gave this value, once inference solved it
-		// (`if c { None } else { Some(2.5) }` makes this None a
-		// Maybe<Float>).
-		if k, solved := bl.g.recordedPreludeKind(n, a); solved {
-			return k, true
-		}
-		args = make([]kind, len(a.spec.params))
-		for i := range args {
-			args[i] = kindUnit
-		}
-	}
-	k := bl.g.preludeInstance(a, args)
-	if k.tag != tagNamed || !irRetainedEnumKind(k.def) {
-		// args are checkedPreludeArgs', each a retained prelude payload
-		// (irRetainedPreludePayload), or Unit, and a prelude instance over
-		// such payloads is retained, as Task.outcome's is (taskCall).
-		panic("bareVariantOwnKind: " + name + " at " + k.nomi() + ", outside the retained domain")
-	}
+	k, _ := bl.valueKind("bare prelude variant", n)
 	return k, true
-}
-
-// equatableContainerOwner is the std container `Equatable.equal(a, b)`
-// compares, by the checker's instantiation of the call: "List", "Vector",
-// "Map", "Maybe" or "Result", or "" for anything else.
-func (bl *irScalarBuilder) equatableContainerOwner(t *ast.Call) string {
-	ft := bl.g.checkedCallSignature(t)
-	if ft == nil || len(ft.Params) != 2 {
-		return ""
-	}
-	k := bl.g.project(ft.Params[0])
-	if _, vector := vectorElem(k); vector {
-		return "Vector"
-	}
-	switch k.tag {
-	case tagList:
-		return "List"
-	case tagMap:
-		return "Map"
-	}
-	if k.tag != tagNamed || k.def == nil || k.def.preludeOf == nil {
-		return ""
-	}
-	switch k.def.preludeOf.spec {
-	case preludeSpecFor("std/maybe", "Maybe"):
-		return "Maybe"
-	case preludeSpecFor("std/results", "Result"):
-		return "Result"
-	}
-	return ""
-}
-
-// containerEqualCall lowers `List.equal(a, b)`, `Vector.equal`, `Map.equal` and
-// `Maybe.equal(a, b)` to
-// the comparison `a == b` is. The first is std's
-// `impl Equatable for List<T>`, whose body is `a == b` over two lists and so
-// structural; and the second is with Maybe's derived impl, which agrees with
-// structural comparison wherever the payload has no hand-written impl — the
-// set irPreludeEqualityKind admits.
-//
-// It owns the call once the owner and method match: the operands are lowered
-// here, with a bare `None` typed by bareVariantOwnKind, and cannot be lowered
-// a second time by a later arm.
-func (bl *irScalarBuilder) containerEqualCall(t *ast.Call, owner string) (ir.Temp, kind, bool, bool) {
-	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	if (owner == "Maybe" || owner == "Result") && bl.recording == 0 && !bl.preludeEqualStructural(t) {
-		// `Maybe.equal(a, b)` over payloads whose own impls decide (a
-		// struct with a derived Equatable) or of two instances an embedded
-		// value tells apart (`Some(circle)`, `Some(shape)`): the prelude
-		// wrapper's Equatable is derived, so the call is `a == b`, lowered
-		// as the operator is.
-		return bl.compare(&ast.Binary{Op: "==", Left: t.Args[0], Right: t.Args[1], Line: t.Line, Col: t.Col}, ir.OpEq)
-	}
-	// kindInvalid: sentinel — the operand at this position is not bare.
-	bare := []kind{kindInvalid, kindInvalid}
-	for i, arg := range t.Args {
-		if !bl.bareEqualityOperand(arg, ir.OpEq) {
-			continue
-		}
-		k, ok := bl.bareVariantOwnKind(arg)
-		if !ok {
-			return no()
-		}
-		bare[i] = k
-	}
-	saved := bl.qualBare
-	bl.qualBare = bare
-	args := bl.irQualLowerArgs(t)
-	bl.qualBare = saved
-	if !args.ok || len(args.kinds) != 2 {
-		return no()
-	}
-	lk, rk := args.kinds[0], args.kinds[1]
-	var shape ir.ValShape
-	switch owner {
-	case "List":
-		ok := bl.untypedListPair(t, args)
-		lk, rk = args.kinds[0], args.kinds[1]
-		if !ok || lk != rk || !irEqualityListKind(lk) {
-			return no()
-		}
-		shape = ir.ValContainer
-	case "Vector", "Map":
-		// std's `impl Equatable` for both is `a == b`, structural.
-		if lk != rk || !irEqualityContainerKind(lk) {
-			return no()
-		}
-		shape = ir.ValContainer
-	case "Maybe", "Result":
-		// Result's Equatable is derived, like Maybe's, so it agrees with
-		// structural comparison over the payloads irPreludeEqualityKind admits.
-		spec := preludeSpecFor("std/maybe", "Maybe")
-		if owner == "Result" {
-			spec = preludeSpecFor("std/results", "Result")
-		}
-		maybe := func(k kind) bool {
-			return k.tag == tagNamed && k.def != nil && k.def.preludeOf != nil && k.def.preludeOf.spec == spec
-		}
-		if !maybe(lk) || !maybe(rk) {
-			return no()
-		}
-		if rk != lk {
-			// A bare `None` typed over Unit beside a solved operand: the
-			// value is the same, so it is retyped to the other side's.
-			at, want := 1, lk
-			// kindInvalid: sentinel — the operand at this position is not bare.
-			if bare[0] != kindInvalid {
-				at, want = 0, rk
-			}
-			// kindInvalid: sentinel — neither operand is bare.
-			if at == 1 && bare[1] == kindInvalid {
-				return no()
-			}
-			v, k, _, ok := bl.preludeBareValue(t.Args[at], want)
-			if !ok {
-				return no()
-			}
-			args.temps[at], args.kinds[at] = v, k
-			lk, rk = args.kinds[0], args.kinds[1]
-		}
-		if !bl.g.irPreludeEqualityKind(rk) || lk != rk {
-			return no()
-		}
-		shape = ir.ValVariant
-	default:
-		return no()
-	}
-	c := ir.NewCompare(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), ir.OpEq, shape, args.temps[0], args.temps[1])
-	bl.b.Append(c)
-	bl.side(c.Dst(), irScalarSide{k: kindBool})
-	return c.Dst(), kindBool, false, true
-}
-
-// preludeEqualStructural reports whether the checker typed both operands of
-// a `Maybe.equal` or `Result.equal` call as one instance whose payloads
-// compare structurally (irPreludeEqualityKind), which containerEqualCall
-// compares directly.
-func (bl *irScalarBuilder) preludeEqualStructural(t *ast.Call) bool {
-	if len(t.Args) != 2 {
-		return true
-	}
-	tl, tr := bl.g.checkedExprType(t.Args[0]), bl.g.checkedExprType(t.Args[1])
-	if tl == nil || tr == nil {
-		return true
-	}
-	l, r := bl.g.project(tl), bl.g.project(tr)
-	return l == r && bl.g.irPreludeEqualityKind(l)
 }
 
 // irEqualityListKind is a list `==` compares with rt.Equal: equality never
@@ -621,16 +390,43 @@ func irEqualityListKind(k kind) bool {
 // `impl Equatable` for Vector and Map is `a == b` itself), and the VM's
 // `ir.Compare` over a container runs rt.Equal.
 func irEqualityContainerKind(k kind) bool {
-	if _, vector := vectorElem(k); vector && k != kindEmptyVector {
+	if _, vector := vectorElem(k); vector {
 		// Any element: std's `impl Equatable for Vector<T>` is `a == b`,
 		// and rt.Equal on a vector never dispatches.
 		return true
 	}
-	return irEqualityListKind(k) || (k != kindEmptyVector && irRetainedVectorKind(k)) ||
-		(k != kindEmptyMap && (irRetainedMapKind(k) || irMapTransportKind(k))) ||
+	return irEqualityListKind(k) || irRetainedVectorKind(k) ||
+		irRetainedMapKind(k) || irMapTransportKind(k) ||
 		// std's Set Equatable is `a.items == b.items`, the membership maps'
 		// structural equality, which rt.Equal over the Set record answers.
-		(k != kindEmptySet && irRetainedSetKind(k))
+		irRetainedSetKind(k)
+}
+
+// irScalarRangeKind reports a Range over an Int, a Float or a String, or a
+// tuple or List of them: its fields are such values and an Option of one, so
+// the VM compares and hashes it as a container by content
+// (compareOperands), which is what std's Range, declaring no Equatable or
+// Hashable impl, means by either.
+func irScalarRangeKind(k kind) bool {
+	elem, isRange := rangeElem(k)
+	return isRange && irRetainedRangeKind(k) && irScalarRangeElem(elem)
+}
+
+// irScalarRangeElem is an Int, a Float or a String, or a tuple or non-empty
+// List built of them.
+func irScalarRangeElem(elem kind) bool {
+	switch {
+	case elem == kindInt || elem == kindFloat || elem == kindString:
+		return true
+	case (elem.tag == tagTuple || elem.tag == tagList) && elem.comp != nil && len(elem.comp.parts) > 0:
+		for _, p := range elem.comp.parts {
+			if !irScalarRangeElem(p) {
+				return false
+			}
+		}
+		return true
+	}
+	return false
 }
 
 // existentialDebugImpls names the Debug body of every type implementing k's
@@ -642,12 +438,13 @@ func irEqualityContainerKind(k kind) bool {
 // (irErases), and renders as itself. A box whose value holds k itself (a
 // `List<Display>` boxed into Display) names k's implementers once: the
 // walk that reaches k again inside them adds nothing.
-func (bl *irScalarBuilder) existentialDebugImpls(k kind) ([]ir.DebugImpl, bool) {
+func (bl *irScalarBuilder) existentialDebugImpls(k kind) ([]ir.PartImpl, bool) {
 	if irConjKind(k) {
 		// A conjunction holds a value of a type implementing every member,
 		// so the implementers of one name its Debug.
 		return bl.existentialDebugImpls(k.comp.parts[0])
 	}
+	bl.g.noteDebugRendered(k)
 	if bl.g.debugImplsVisiting[k] {
 		return nil, true
 	}
@@ -660,8 +457,8 @@ func (bl *irScalarBuilder) existentialDebugImpls(k kind) ([]ir.DebugImpl, bool) 
 		// A std instance's body at a program's interface or at std's
 		// Display or Debug (`List.inspect<Show>`, `List.inspect<Debug>`):
 		// the implementers and boxes are the program's, in every unit.
-		var impls []ir.DebugImpl
-		seen := map[ir.DebugImpl]bool{}
+		var impls []ir.PartImpl
+		seen := map[ir.PartImpl]bool{}
 		held := false
 		for _, og := range s.program {
 			if og == nil {
@@ -689,7 +486,7 @@ func (bl *irScalarBuilder) existentialDebugImpls(k kind) ([]ir.DebugImpl, bool) 
 		// The program's other files implement and box into the interface
 		// too: `struct Pool { conn: Conn }` in the file that declares
 		// Conn, and `impl Conn for Memory` in the file that builds one.
-		seen := make(map[ir.DebugImpl]bool, len(impls))
+		seen := make(map[ir.PartImpl]bool, len(impls))
 		for _, im := range impls {
 			seen[im] = true
 		}
@@ -718,7 +515,7 @@ func (bl *irScalarBuilder) existentialDebugImpls(k kind) ([]ir.DebugImpl, bool) 
 // impl of the interface is one of its declaration at k's arguments. found
 // says the unit implements or boxes into the interface; ok is false when
 // some implementer's Debug cannot be named.
-func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls []ir.DebugImpl, found, ok bool) {
+func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls []ir.PartImpl, found, ok bool) {
 	of := func(d *ifaceDef) bool {
 		if same {
 			return d == k.iface
@@ -737,14 +534,10 @@ func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls [
 		if !of(implIface(d)) || d.recv.tag != tagNamed || d.recv.def == nil {
 			continue
 		}
-		nested, ok := bl.nestedDebugImpls(named(d.recv.def))
-		if !ok {
-			// An `embeds` enum enters the interface boxed under its name.
-			nested, ok = bl.boxedEnumDebugImpls(named(d.recv.def))
-		}
+		nested, ok := bl.heldDebugImpls(named(d.recv.def), d.recvType)
 		if !ok && !irDebugValueKind(d.recv) {
 			// A std container instance with no declared leaf (an impl for
-			// `Maybe<Int>` or `Vector<Int>`) renders structurally.
+			// `Option<Int>` or `Vector<Int>`) renders structurally.
 			return nil, false, false
 		}
 		impls = append(impls, nested...)
@@ -757,10 +550,7 @@ func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls [
 		if p := bl.g.boxes.plans[key]; p == nil || !of(key.iface) {
 			continue
 		}
-		nested, ok := bl.nestedDebugImpls(key.have)
-		if !ok {
-			nested, ok = bl.boxedEnumDebugImpls(key.have)
-		}
+		nested, ok := bl.heldDebugImpls(key.have, nil)
 		if !ok && !irDebugValueKind(key.have) {
 			return nil, false, false
 		}
@@ -777,17 +567,17 @@ func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls [
 	// Every value the checker typed entering the interface in this unit's
 	// source, whether or not the body that boxes it is lowered yet: a body
 	// lowered before the one that boxes a List into it (a derived Debug, a
-	// function declared first) names the same implementers.
+	// function declared first) names the same implementers. Each is named
+	// at the type the checker recorded entering, so its body is the one
+	// the record of `Debug.inspect` at that type names: a std type's
+	// written Debug (`SessionKey(<hidden>)`) as a program type's.
 	for _, e := range bl.g.checkedErasures() {
 		if !of(e.iface) {
 			continue
 		}
-		for _, have := range e.kinds {
-			nested, ok := bl.nestedDebugImpls(have)
-			if !ok {
-				nested, ok = bl.boxedEnumDebugImpls(have)
-			}
-			if !ok && !irDebugValueKind(have) {
+		for _, v := range e.values {
+			nested, ok := bl.heldDebugImpls(v.k, v.typ)
+			if !ok && !irDebugValueKind(v.k) {
 				return nil, false, false
 			}
 			impls = append(impls, nested...)
@@ -797,28 +587,37 @@ func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls [
 	return impls, len(impls) != 0 || boxed, true
 }
 
-// recordedPreludeKind is the instance of a's prelude enum the checker
-// recorded as n's type, or false.
-func (g *gen) recordedPreludeKind(n ast.Node, a *preludeAnchor) (kind, bool) {
-	if g.fa == nil {
-		return kindInvalid, false
+// heldDebugImpls is what a Debug rendering of an interface value names for
+// a held value of kind have, of checker type ht (nil where none is known),
+// whose position's static type the machine cannot know. A value that
+// renders by its shape and holds a position an `embeds` enum fills
+// (irHoldsBoxedEnum) renders through the thunk whose body is `Debug.inspect`
+// at have (stdRenderThunk), whose rendering knows each position's static
+// type: named under its box's name for a container, a tuple or a record,
+// which enter boxed (irShapeHoldsBoxedEnum), and under its own for a
+// declared type. Any other names its parts' bodies (nestedDebugImpls), and
+// an `embeds` enum its own body under its name (boxedEnumDebugImpls).
+func (bl *irScalarBuilder) heldDebugImpls(have kind, ht analysis.Type) ([]ir.PartImpl, bool) {
+	var key ir.PartImpl
+	switch {
+	case irShapeHoldsBoxedEnum(have):
+		if vt := bl.g.irValType(have); vt != nil && !vt.Erased() {
+			key = ir.PartImpl{Type: vt.String()}
+		}
+	case have.tag == tagNamed && have.def != nil && !irBoxedEnum(have) && irHoldsBoxedEnum(have) && bl.g.debugByShape(have, ht):
+		key = ir.PartImpl{Type: bl.g.irTypeSym(have.def).Name(), Inst: bl.g.irValType(have).InstanceKey()}
 	}
-	et, ok := resolvedEnumType(g.srcFA().ExprTypes[n])
-	if !ok || len(et.TypeArgs) != len(a.spec.params) {
-		return kindInvalid, false
-	}
-	args := make([]kind, len(et.TypeArgs))
-	for i, ty := range et.TypeArgs {
-		args[i] = g.project(ty)
-		if !irRetainedPreludePayload(args[i]) {
-			return kindInvalid, false
+	if key.Type != "" {
+		key.Fn = bl.g.stdRenderThunk(stdDebug, "inspect", have, ht)
+		if key.Fn != nil {
+			return []ir.PartImpl{key}, true
 		}
 	}
-	k := g.preludeInstance(a, args)
-	if k.tag != tagNamed || k.def == nil || k.def.preludeOf == nil || k.def.preludeOf.spec != a.spec || !irRetainedEnumKind(k.def) {
-		return kindInvalid, false
+	nested, ok := bl.nestedDebugImpls(nil, have, ht)
+	if !ok {
+		nested, ok = bl.boxedEnumDebugImpls(have)
 	}
-	return k, true
+	return nested, ok
 }
 
 // resolvedEnumType is ty, through solved inference variables, as an enum.
@@ -834,13 +633,65 @@ func resolvedEnumType(ty analysis.Type) (*analysis.EnumType, bool) {
 	return et, ok && et != nil
 }
 
-// operatorUse is the checker's record of what the operator t means
-// (analysis.FileAnalysis.Operators), nil for an operator over a primitive
-// and for one the builder synthesized.
-func (g *gen) operatorUse(t *ast.Binary) *analysis.OperatorUse {
+// operatorUse is the checker's record of what the operator t means, nil
+// for one the builder wrote with no record carried onto it and one
+// nothing answers:
+// inside an instance, the record at the instance's types where the
+// checker resolves it there (operatorUseAt), so an operator over a type
+// parameter reaches the impl a written one at that type does.
+func (g *gen) operatorUse(t ast.Node) *analysis.OperatorUse {
+	use, _ := g.operatorUseAt(t)
+	return use
+}
+
+// operatorRecord is the record the checker made for the operator t
+// (analysis.FileAnalysis.Operators), as the body was checked, or for an
+// operator the builder wrote, the record it carries (carryOperatorUse).
+func (g *gen) operatorRecord(t ast.Node) *analysis.OperatorUse {
 	fa := g.srcFA()
 	if fa == nil || t == nil {
 		return nil
 	}
+	if use := g.carriedOperators[t]; use != nil {
+		return use
+	}
 	return fa.Operators[t]
+}
+
+// carryOperatorUse makes c, the record of a call of iface's function for
+// a receiver of type recv, the record of at, an operator the builder
+// writes, until done is called (operatorUseOfCall). A record of another
+// form carries nothing, and at then has none (noteUnreadOperator).
+func (g *gen) carryOperatorUse(at ast.Node, iface analysis.StdType, c analysis.Callee, recv analysis.Type) (done func()) {
+	return g.carryUse(at, operatorUseOfCall(iface, c, recv))
+}
+
+// carryUse makes use the record of at, an operator the builder writes,
+// until done is called. A nil use carries nothing.
+func (g *gen) carryUse(at ast.Node, use *analysis.OperatorUse) (done func()) {
+	if use == nil {
+		return func() {}
+	}
+	if g.carriedOperators == nil {
+		g.carriedOperators = map[ast.Node]*analysis.OperatorUse{}
+	}
+	g.carriedOperators[at] = use
+	return func() { delete(g.carriedOperators, at) }
+}
+
+// operatorUseOfCall is c, the record of a call of iface's function for a
+// receiver of type recv, as the record of the operator the function is:
+// by the impl c reaches, or by shape or by dispatch as c is. Nil for a
+// record of another form.
+func operatorUseOfCall(iface analysis.StdType, c analysis.Callee, recv analysis.Type) *analysis.OperatorUse {
+	switch c.Form {
+	case analysis.OperatorStructural, analysis.OperatorDispatched:
+		return &analysis.OperatorUse{Form: c.Form}
+	case analysis.OperatorByImpl:
+		if m, ok := c.Decl.(ast.ImplMethodDecl); ok && !isNilNode(m) {
+			return &analysis.OperatorUse{Form: c.Form, Impl: &analysis.OperatorImpl{
+				Interface: iface.Name, Receiver: recv, Method: m}}
+		}
+	}
+	return nil
 }

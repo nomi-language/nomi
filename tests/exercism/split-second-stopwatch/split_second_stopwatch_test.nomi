@@ -43,28 +43,29 @@ end
 /// Runs the command `step` names, answering the step and the stopwatch
 /// after it, or the refusal and the stopwatch unchanged.
 fn command(watch: Stopwatch, step: Step) -> (Stopwatch, Step)
-    result = case step
-        .Start -> Stopwatch.start(watch)
-        .Stop -> Stopwatch.stop(watch)
-        .Lap -> Stopwatch.lap(watch)
-        .Reset -> Stopwatch.reset(watch)
-        _ -> unreachable "replay passes only the four commands"
-    end
+    result =
+        case step
+            .Start -> Stopwatch.start(watch)
+            .Stop  -> Stopwatch.stop(watch)
+            .Lap   -> Stopwatch.lap(watch)
+            .Reset -> Stopwatch.reset(watch)
+            _      -> unreachable "replay passes only the four commands"
+        end
 
     case result
-        Ok(next) -> (next, step)
+        Ok(next)   -> (next, step)
         Err(error) -> (watch, .Refused(step, "${error}"))
     end
 end
 
 test "split second stopwatch"
     [
-        ("new stopwatch starts in ready state", [Step.IsIn(.Ready)]),
+        ("new stopwatch starts in ready state",             [Step.IsIn(.Ready)]),
         ("new stopwatch's current lap has no elapsed time", [.CurrentLap(Duration"0s")]),
-        ("new stopwatch's total has no elapsed time", [.Total(Duration"0s")]),
-        ("new stopwatch does not have previous laps", [.PreviousLaps([])]),
+        ("new stopwatch's total has no elapsed time",       [.Total(Duration"0s")]),
+        ("new stopwatch does not have previous laps",       [.PreviousLaps([])]),
         ("start from ready state changes state to running", [.Start, .IsIn(.Running)]),
-        ("start does not change previous laps", [.Start, .PreviousLaps([])]),
+        ("start does not change previous laps",             [.Start, .PreviousLaps([])]),
         (
             "start initiates time tracking for current lap",
             [.Start, .Advance(Duration"5s"), .CurrentLap(Duration"5s")],

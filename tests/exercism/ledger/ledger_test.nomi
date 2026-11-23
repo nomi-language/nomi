@@ -77,9 +77,9 @@ test "ledger"
             .American,
             [
                 {
-                    date: Date"2015-01-01",
+                    date:        Date"2015-01-01",
                     description: "Freude schoner Gotterfunken",
-                    cents: -123456,
+                    cents:       -123456,
                 },
             ],
             [

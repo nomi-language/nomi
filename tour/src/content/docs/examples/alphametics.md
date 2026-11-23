@@ -18,8 +18,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 /// total of its place values, positive in the addends and negative in the
 /// result, so a solution makes the weighted digits add up to zero.
 struct Letter
-    name: String
-    weight: Int
+    name:    String
+    weight:  Int
     leading: Bool
 end
 
@@ -27,7 +27,7 @@ end
 /// `"SEND + MORE == MONEY"`, a true sum, with a different digit for each
 /// letter and no leading zero in a word of more than one letter; `None`
 /// when no digits do.
-pub fn solve(puzzle: String) -> Maybe<Map<String, Int>>
+pub fn solve(puzzle: String) -> Option<Map<String, Int>>
     [left, right] = String.split(puzzle, "==") else return None
 
     addends = left |> String.split("+") |> Iter.map(fn word -> (String.trim(word), 1))
@@ -50,14 +50,16 @@ fn places(word: String, sign: Int) -> List<(String, Int, Bool)>
     word
     |> Iter.reverse()
     |> Iter.with_index()
-    |> Iter.map(fn (place, name) -> (name, sign * Int.pow(10, place), place == last and last > 0))
+    |> Iter.map(fn (place, name) ->
+        (name, sign * Int.pow(10, place), place == last and last > 0)
+    end)
     |> Iter.to_list()
 end
 
 fn letter(name: String, uses: List<(String, Int, Bool)>) -> Letter
     {
         name:,
-        weight: uses |> Iter.map(fn (_name, value, _leading) -> value) |> Iter.sum(),
+        weight:  uses |> Iter.map(fn (_name, value, _leading) -> value) |> Iter.sum(),
         leading: Iter.any_match(uses, fn (_name, _value, leading) -> leading),
     }
 end
@@ -69,10 +71,10 @@ end
 /// and the bound cuts early.
 fn assign(
     letters: List<Letter>,
-    used: Set<Int>,
-    total: Int,
-    digits: Map<String, Int>,
-) -> Maybe<Map<String, Int>>
+    used:    Set<Int>,
+    total:   Int,
+    digits:  Map<String, Int>,
+) -> Option<Map<String, Int>>
     [letter, ..rest] = letters else
         return if total == 0 then Some(digits) else None
     end
@@ -180,7 +182,7 @@ test result: ok. 10 passed, 0 failed
 
 ## How it's written
 
-- `solve` returns `Maybe<Map<String, Int>>`, each letter's digit or `None`, as the canonical data maps letters to digits or gives `null`.
+- `solve` returns `Option<Map<String, Int>>`, each letter's digit or `None`, as the canonical data maps letters to digits or gives `null`.
 - The puzzle becomes one equation. Each letter's `weight` is the sum of its place values, positive in the addends and negative in the result (`S` in `SEND + MORE == MONEY` weighs 1000, `M` 1000 - 10000), so a solution is digits whose weighted sum is zero. The 199 addends of the largest case fold into ten weights before the search starts, and the search never reads the words again.
 - The search is a depth-first backtrack over the letters, heaviest first. After each digit, `is_reachable` checks that the letters left could still bring the total back to zero, at most nine times each positive weight up and nine times each negative weight down, and the search backs out when they cannot. Taking the heavy letters first makes that bound cut early: the 199-addend case visits about 2,800 assignments and runs in about 30 ms on the VM. An earlier version took the letters by their lowest column and checked the total modulo that column's place value, as a column-by-column solver does; in the 199-addend puzzle all ten letters end some word, so every letter sits in the units column, it could not prune until the last letter, and it took 4.7 seconds.
 - A letter that leads a word of more than one letter is marked `leading` and never gets 0.

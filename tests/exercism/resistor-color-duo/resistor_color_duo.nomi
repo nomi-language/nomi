@@ -16,24 +16,24 @@ end
 
 /// The value the first two bands read as digits give, ignoring any band
 /// after them, or `None` when there are fewer than two bands.
-pub fn value(bands: List<Color>) -> Maybe<Int>
+pub fn value(bands: List<Color>) -> Option<Int>
     case bands
         [first, second, ..] -> Some(digit(first) * 10 + digit(second))
-        _ -> None
+        _                   -> None
     end
 end
 
 fn digit(color: Color) -> Int
     case color
-        .Black -> 0
-        .Brown -> 1
-        .Red -> 2
+        .Black  -> 0
+        .Brown  -> 1
+        .Red    -> 2
         .Orange -> 3
         .Yellow -> 4
-        .Green -> 5
-        .Blue -> 6
+        .Green  -> 5
+        .Blue   -> 6
         .Violet -> 7
-        .Grey -> 8
-        .White -> 9
+        .Grey   -> 8
+        .White  -> 9
     end
 end

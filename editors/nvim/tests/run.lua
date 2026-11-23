@@ -815,7 +815,7 @@ test('a module with locales has its catalogs under the directory [i18n] names', 
   eq(catalogs.dir('[i18n]\ncatalogs = "locales"\n'), nil, 'no locales')
 end)
 
-test('nomi-lsp attaches to a module\'s catalogs and to no other TOML file', function()
+test('nomi lsp attaches to a module\'s nomi.toml and catalogs and to no other TOML file', function()
   local shop = dir .. '/shop'
   vim.fn.mkdir(shop .. '/locales/pl', 'p')
   vim.fn.mkdir(shop .. '/config', 'p')
@@ -825,6 +825,7 @@ test('nomi-lsp attaches to a module\'s catalogs and to no other TOML file', func
   vim.fn.writefile({ '[cart_items]' }, catalog)
   vim.fn.writefile({ 'a = 1' }, other)
   local config = dofile(plugin .. '/lsp/nomi.lua')
+  eq(config.cmd, { 'nomi', 'lsp' }, 'the server command')
   check(vim.tbl_contains(config.filetypes, 'toml'), 'the config does not name toml')
   local function root_of(path, filetype)
     vim.cmd('edit ' .. vim.fn.fnameescape(path))
@@ -838,8 +839,20 @@ test('nomi-lsp attaches to a module\'s catalogs and to no other TOML file', func
   end
   eq(root_of(catalog, 'toml'), shop, 'a catalog\'s root')
   eq(root_of(other, 'toml'), false, 'another TOML file attaches')
-  eq(root_of(shop .. '/nomi.toml', 'toml'), false, 'the manifest attaches')
+  eq(root_of(shop .. '/nomi.toml', 'toml'), shop, 'the manifest\'s root')
   eq(root_of(shop .. '/cart.nomi', 'nomi'), shop, 'a Nomi file\'s root')
+end)
+
+test('the effect modifier is bold, and a user\'s own style wins', function()
+  vim.g.nomi_lsp = false
+  vim.g.loaded_nomi = nil
+  dofile(plugin .. '/plugin/nomi.lua')
+  local group = '@lsp.mod.effect.nomi'
+  eq(vim.api.nvim_get_hl(0, { name = group }).bold, true, 'the plugin\'s ' .. group .. ' bold')
+  vim.api.nvim_set_hl(0, group, { underline = true })
+  vim.cmd('doautocmd ColorScheme')
+  local own = vim.api.nvim_get_hl(0, { name = group })
+  eq({ own.underline, own.bold }, { true, nil }, 'a user\'s ' .. group .. ' after a ColorScheme event')
 end)
 
 vim.fn.delete(dir, 'rf')

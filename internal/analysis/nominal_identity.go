@@ -1,5 +1,10 @@
 package analysis
 
+import (
+	"strconv"
+	"strings"
+)
+
 // Nominal type identity.
 //
 // A struct, enum, distinct type, interface, or non-generic host type is
@@ -12,7 +17,11 @@ package analysis
 //	"shapes"        a sibling file in the entry's module
 //	"stringkit/pad" a file in a cross-module dependency
 //
-// Keys are unique per build, so identity needs no disambiguation pass.
+// Keys are unique per build, so identity needs no disambiguation pass. A
+// struct, enum or distinct type declared inside a body has its
+// declaration's body origin (BodyOrigin), which names the file and the
+// position, so it is neither a module-level type of its name nor another
+// body's.
 //
 // Origin is a separate field rather than a prefix on Name. Prefixing
 // forces every comparison to strip the prefix back off. Keeping Name
@@ -28,6 +37,33 @@ package analysis
 // angle brackets cannot collide with a real key: import path segments
 // are restricted to [_A-Za-z][_A-Za-z0-9]* (parser.isImportPathSegment).
 const OriginEntry = "<entry>"
+
+// BodyOrigin is the Origin of a struct, enum or distinct type declared at
+// line:col inside a body of the file whose origin is file. No impl can
+// name such a type and no derive can be written for it, so the impl
+// identity index never supplies an interface under its origin: a demand
+// on it is met structurally or not at all, never by a module-level or std
+// type of its name (missing_impl_identity.go). The `#` keeps it apart
+// from every build key, whose segments are identifiers.
+func BodyOrigin(file string, line, col int) string {
+	return file + "#" + strconv.Itoa(line) + ":" + strconv.Itoa(col)
+}
+
+// bodyOriginFile is the origin of the file whose body declares the type
+// of origin, and whether origin is a body origin (BodyOrigin).
+func bodyOriginFile(origin string) (string, bool) {
+	i := strings.LastIndexByte(origin, '#')
+	if i < 0 {
+		return origin, false
+	}
+	return origin[:i], true
+}
+
+// IsBodyOrigin reports whether origin is a body origin (BodyOrigin).
+func IsBodyOrigin(origin string) bool {
+	_, body := bodyOriginFile(origin)
+	return body
+}
 
 // OriginUnresolved is the Origin of a type value that did not come from
 // a declaration — a shape placeholder the checker fabricates for a
@@ -101,4 +137,64 @@ func nominalOrigin(t Type) (string, bool) {
 		return v.Origin, true
 	}
 	return "", false
+}
+
+// The std types a checker rule recognizes a checked type as (isStdType),
+// with stdSetType.
+var (
+	stdResultType   = StdType{Module: "std/results", Name: "Result"}
+	stdOptionType   = StdType{Module: "std/option", Name: "Option"}
+	stdBoolType     = StdType{Module: "std/bool", Name: "Bool"}
+	stdRangeType    = StdType{Module: "std/ranges", Name: "Range"}
+	stdVectorType   = StdType{Module: "std/vectors", Name: "Vector"}
+	stdIterType     = StdType{Module: "std/iter", Name: "Iter"}
+	stdDistinctType = StdType{Module: "std/structs", Name: "Distinct"}
+	stdStructType   = StdType{Module: "std/structs", Name: "Struct"}
+	stdToJsonType   = StdType{Module: "std/json", Name: "ToJson"}
+	stdFromJsonType = StdType{Module: "std/json", Name: "FromJson"}
+	stdLocalizeType = StdType{Module: "std/localize", Name: "Localize"}
+	stdFragmentType = StdType{Module: "std/literals", Name: "Fragment"}
+	stdDebugType    = StdType{Module: "std/debug", Name: "Debug"}
+)
+
+// StdRuleTypes is every std type a checker rule or hint reads a checked
+// type or a call's qualifier as (isStdType's types, rangeOwners,
+// nonEmptyCounts, stdRouteType, stdSetType), for the test that holds each
+// to a type std declares.
+func StdRuleTypes() []StdType {
+	out := []StdType{
+		stdResultType, stdOptionType, stdBoolType, stdRangeType, stdVectorType,
+		stdIterType, stdDistinctType, stdStructType, stdToJsonType, stdFromJsonType,
+		stdLocalizeType, stdFragmentType, stdDebugType, stdRouteType, stdSetType,
+	}
+	for t := range rangeOwners {
+		out = append(out, t)
+	}
+	for t := range nonEmptyCounts {
+		out = append(out, t)
+	}
+	return out
+}
+
+// isStdType reports whether t is s, a type or interface std declares, by
+// its nominal identity (sameNominalIdentity): a type of the declaration's
+// origin and name, or a placeholder of the name the checker fabricates in
+// a build without the declaration (OriginUnresolved). A
+// program's type of the same name is not, and neither is a type variable:
+// the caller resolves t. It is the one question "is this std's X" a rule
+// asks of a checked type; StdRuleTypes lists every s a rule asks it with.
+func isStdType(t Type, s StdType) bool {
+	switch t := t.(type) {
+	case *EnumType:
+		return t != nil && sameNominalIdentity(t.Origin, t.Name, s.Module, s.Name)
+	case *StructType:
+		return t != nil && sameNominalIdentity(t.Origin, t.Name, s.Module, s.Name)
+	case *DistinctType:
+		return t != nil && sameNominalIdentity(t.Origin, t.Name, s.Module, s.Name)
+	case *InterfaceType:
+		return t != nil && sameNominalIdentity(t.Origin, t.Name, s.Module, s.Name)
+	case *PrimitiveType:
+		return t != nil && sameNominalIdentity(t.Origin, t.Name_, s.Module, s.Name)
+	}
+	return false
 }

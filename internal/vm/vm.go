@@ -54,8 +54,17 @@ type Machine struct {
 	// name a value carries, which an erased Display rendering selects by.
 	displays map[string]*ir.Symbol
 	// rowDebugs is every module's hand-written `impl Debug` bodies by the
-	// declared type name, which assertion rows render through (rowText).
+	// declared type name, which assertion rows render through (rowText),
+	// and on an extended machine a Debug rendering too (debugImplHook).
 	rowDebugs map[string]*ir.Symbol
+	// shapeFuncs holds the machine's own function for each interface
+	// function it answers by a value's shape (ByShape), by the interface
+	// function, and shapes the same functions as a set.
+	shapeFuncs map[string]*ir.Func
+	shapes     map[*ir.Func]bool
+	// extended says Extend linked a later lowering into this machine, as
+	// the REPL does for each input.
+	extended bool
 	// equates and hashes are every module's hand-written `impl Equatable`
 	// and `impl Hashable` bodies by declared type name, which the key
 	// kernels answer through (keys.go).
@@ -90,13 +99,13 @@ type Machine struct {
 	// where it reads their contents. See WithEmbeddedSource and
 	// embedded.go.
 	embedded *rt.EmbeddedFiles
-	// hosts is the Go function each marked crossing lands on, keyed on the
-	// callee's printed name.
+	// hosts is the intrinsic each marked crossing lands on, keyed on the
+	// callee's printed name, and whether it is pure.
 	//
 	// KEYED ON THE NAME, AND THAT IS THE CONSUMER'S BINDING RATHER THAN THE
 	// IR'S IDENTITY. `ir.Call.Crosses()` says THAT control leaves the
 	// machine; WHICH Go function it lands on is a fact about this machine.
-	hosts map[string]hostFn
+	hosts map[string]intrinsic
 	// adapters are the generated host adapters a crossing lands on when no
 	// intrinsic answers it, bound once for every view. See hostcall.go.
 	adapters *hostTables
@@ -143,6 +152,13 @@ type Machine struct {
 	// countEntries says each function this machine compiles counts its
 	// entries (entries.go).
 	countEntries bool
+	// copyUpdates says every struct update copies its base, as on a debug
+	// machine (inplace.go).
+	copyUpdates bool
+	// noInline says every direct call opens an activation (inline.go).
+	noInline bool
+	// noLoopJump says every self tail call runs as opTail (loop.go).
+	noLoopJump bool
 	// dvia names, on a debug machine's view, the Go-driven operation whose
 	// callbacks the view starts (`Iter.map`, a host call), which the logical
 	// call stack shows between the callback and its caller.
@@ -163,6 +179,56 @@ type Machine struct {
 // else, which is `ir.Symbol`'s own "a name plus an identity and NOTHING ELSE"
 // applied to a parameter list.
 type hostFn func(m *Machine, pos ir.Pos, args []any) (any, error)
+
+// intrinsic is one entry of the intrinsic table: the hostFn a crossing
+// lands on, and whether it is pure. A pure intrinsic computes its answer
+// from its operands alone and acts on nothing outside the machine, so a
+// refinement rule, a typed literal's handler, a `check` or a debugger's
+// evaluation may call it (Effects). Unset, a call to it is an effect.
+//
+// held marks one that acts only through a value its operand already holds
+// (a task, a channel end, a task scope, a fake run on the frame), whose
+// effect an effects list names where the value was made: a list names no
+// call to it (effects.go). It is still an effect.
+//
+// unlisted marks an effect the walk reports and no effects list names:
+// `dbg`, which prints, and which no built program holds, since `nomi
+// build` refuses one. It is still an effect, shown where a reader looks,
+// and it names no std module (effects.go).
+//
+// world says whether a call to it acts outside the machine, the build fact
+// a target is checked by (effects.go): a pure intrinsic is inside and
+// leaves it unset, and every other one sets it, a held one inside, which
+// TestEveryIntrinsicDecidesItsWorld holds. One a
+// list names (neither pure, held nor unlisted) names std, the std module
+// that declares it, as an import names it after `std::` (`tasks` for
+// `Task.spawn`), since its key does not always start with it.
+//
+// seeded marks a pure one whose answer is a hash keyed by the run's seed
+// (`vm.hash_value`), which a rule, a literal's handler and a `check` refuse
+// (Effects.Seeded).
+//
+// written is how a program writes a call that lands on it, where its key
+// is the machine's own name: `Hashable.hash` for `vm.hash_value`. A
+// refusal names a crossing by it (crossingName), and every intrinsic a
+// refusal can name has a key or a written name a program writes, which
+// TestCrossingName_NamesWhatTheProgramWrites holds.
+//
+// defaults marks one that answers the payload of its first operand, an
+// Option's Some or a Result's Ok, and otherwise its second operand: an Option
+// or a Result fused in registers (optionfuse.go) takes it as one of the
+// uses that take it apart, and the call compiles to opDefaultM.
+type intrinsic struct {
+	fn       hostFn
+	pure     bool
+	seeded   bool
+	written  string
+	held     bool
+	unlisted bool
+	defaults bool
+	world    world
+	std      string
+}
 
 // WithHostEnv sets environment entries that override the process
 // environment in the `Startup.env` a boot receives. `compiler.run_file` passes `RunFile.env` here.
@@ -348,8 +414,7 @@ func New(mod *ir.Module, out io.Writer) *Machine {
 // A SYMBOL TWO MODULES DECLARE IS RECORDED AS AMBIGUOUS RATHER THAN RESOLVED.
 // The producer cannot build one — a callee symbol is interned on a declaration
 // node and a node belongs to one unit — but a hand-built set can, and a silent
-// pick between two declarations is the failure `ir.Table.SelectOverload`
-// refuses one layer up.
+// pick between two declarations is a wrong answer nothing would report.
 func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 	m := &Machine{mod: entry, out: &syncWriter{w: out}, boot: entry.Boot(), tasks: &taskLimit{},
 		codes: &codeTable{}, embedded: rt.NewEmbeddedFiles(DiskEmbedded{})}
@@ -393,114 +458,119 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 			m.link[sym] = f
 		}
 	}
-	m.hosts = map[string]hostFn{
-		"Result.map_err":        resultMapErrHost,
-		"Maybe.to_result":       maybeToResultHost,
-		"concurrent":            concurrentHost,
-		"Task.spawn":            taskSpawnHost,
-		"Task.await":            taskHost("Task.await"),
-		"Task.cancel":           taskHost("Task.cancel"),
-		"Task.outcome":          taskHost("Task.outcome"),
-		"Task.spawn_all":        taskSpawnAllHost,
-		"Task.await_all":        taskAwaitAllHost,
-		"Supervisor.spawn":      supervisorSpawnHost,
-		"Supervisor.spawn_all":  supervisorSpawnAllHost,
-		"Maybe.with_default":    withDefaultHost("Some"),
-		"Result.with_default":   withDefaultHost("Ok"),
-		"Channel.buffered":      channelHost("Channel.buffered"),
-		"Channel.unbuffered":    channelHost("Channel.unbuffered"),
-		"Sender.send":           channelHost("Sender.send"),
-		"Sender.close":          channelHost("Sender.close"),
-		"Sender.close_on_drain": channelHost("Sender.close_on_drain"),
-		"Receiver.receive":      channelHost("Receiver.receive"),
-		"List.head":             listHost("List.head"),
-		"List.tail":             listHost("List.tail"),
-		"List.concat":           listHost("List.concat"),
-		"List.contains":         listContainsHost,
-		"List.remove_at":        listRemoveAtHost,
+	m.hosts = map[string]intrinsic{
+		"Result.map_err":        {fn: resultMapErrHost, pure: true},
+		"Option.to_result":      {fn: optionToResultHost, pure: true},
+		"concurrent":            {fn: concurrentHost, world: inside, held: true},
+		"Task.spawn":            {fn: taskSpawnHost, world: outside, std: "tasks"},
+		"Task.await":            {fn: taskHost("Task.await"), world: inside, held: true},
+		"Task.cancel":           {fn: taskHost("Task.cancel"), world: inside, held: true},
+		"Task.outcome":          {fn: taskHost("Task.outcome"), world: inside, held: true},
+		"Task.spawn_all":        {fn: taskSpawnAllHost, world: outside, std: "tasks"},
+		"Task.await_all":        {fn: taskAwaitAllHost, world: inside, held: true},
+		"Supervisor.spawn":      {fn: supervisorSpawnHost, world: outside, std: "supervisors"},
+		"Supervisor.spawn_all":  {fn: supervisorSpawnAllHost, world: outside, std: "supervisors"},
+		"Option.with_default":   {fn: withDefaultHost("Some"), pure: true, defaults: true},
+		"Result.with_default":   {fn: withDefaultHost("Ok"), pure: true, defaults: true},
+		"Channel.buffered":      {fn: channelHost("Channel.buffered"), world: inside, std: "channels"},
+		"Channel.unbuffered":    {fn: channelHost("Channel.unbuffered"), world: inside, std: "channels"},
+		"Sender.send":           {fn: channelHost("Sender.send"), world: inside, held: true},
+		"Sender.close":          {fn: channelHost("Sender.close"), world: inside, held: true},
+		"Sender.close_on_drain": {fn: channelHost("Sender.close_on_drain"), world: inside, held: true},
+		"Receiver.receive":      {fn: channelHost("Receiver.receive"), world: inside, held: true},
+		"List.first":            {fn: listHost("List.first"), pure: true},
+		"List.tail":             {fn: listHost("List.tail"), pure: true},
+		"List.concat":           {fn: listHost("List.concat"), pure: true},
+		"List.contains":         {fn: listContainsHost, pure: true},
+		"List.remove_at":        {fn: listRemoveAtHost, pure: true},
 
 		// Waiting on several channel operations at once (channelselect).
-		"Channel.select":          channelSelectHost,
-		"Arm.receive":             channelHost("Arm.receive"),
-		"Arm.send":                channelHost("Arm.send"),
-		"Arm.after":               channelHost("Arm.after"),
-		"Receiver.receive_within": channelHost("Receiver.receive_within"),
+		"Channel.select":          {fn: channelSelectHost, world: inside, held: true},
+		"Arm.receive":             {fn: channelHost("Arm.receive"), world: inside, held: true},
+		"Arm.send":                {fn: channelHost("Arm.send"), world: inside, held: true},
+		"Arm.after":               {fn: channelHost("Arm.after"), world: outside, std: "channels"},
+		"Receiver.receive_within": {fn: channelHost("Receiver.receive_within"), world: outside, std: "channels"},
 
 		// The two traps of a failed postfix `!` (unwrap.go).
-		"vm.bang_failed": bangFailedHost,
-		"vm.bang_none":   bangNoneHost,
+		"vm.bang_failed":     {fn: bangFailedHost, pure: true},
+		"vm.bang_none":       {fn: bangNoneHost, pure: true},
+		"vm.refinement_rule": {fn: refinementRuleHost, pure: true},
 		// `String.captures`' groups as the regex's capture type (captureshape.go).
-		captureShapeKey: captureShapeHost,
-		// `Hashable.hash` of an interface value (keys.go).
-		"vm.hash_value": hashValueHost,
+		captureShapeKey: {fn: captureShapeHost, pure: true},
+		// `Hashable.hash` of a value hashed by its shape (keys.go).
+		hashValueName: {fn: hashValueHost, pure: true, seeded: true, written: "Hashable.hash"},
 		// std/phrase/format's `variant_name`: an enum value's variant.
-		"phrase/format.variant_name": variantNameHost,
-		"List.compare":               containerCompareHost("List.compare"),
-		"Vector.compare":             containerCompareHost("Vector.compare"),
+		"phrase/format.variant_name": {fn: variantNameHost, pure: true},
+		"List.compare":               {fn: containerCompareHost("List.compare"), pure: true},
+		"Vector.compare":             {fn: containerCompareHost("Vector.compare"), pure: true},
 
-		"Range.contains":      rangeHost(true),
-		"Range.step_by":       rangeStepBy,
-		"Range.known_count":   rangeKnownCount,
-		"Range.is_bounded":    rangeHost(false),
-		"Range.containsFloat": floatRangeHost,
-		"Set.size":            setHost("Set.size"),
-		"Set.contains":        setHost("Set.contains"),
-		"Set.insert":          setHost("Set.insert"),
-		"Set.remove":          setHost("Set.remove"),
-		"Set.union":           setHost("Set.union"),
-		"Set.intersection":    setHost("Set.intersection"),
-		"Set.difference":      setHost("Set.difference"),
-		"Set.is_subset_of":    setHost("Set.is_subset_of"),
-		"Vector.length":       vectorHost("Vector.length"),
-		"Vector.get":          vectorHost("Vector.get"),
-		"Vector.push":         vectorHost("Vector.push"),
-		"Vector.concat":       vectorHost("Vector.concat"),
-		"Vector.set":          vectorHost("Vector.set"),
-		"Vector.next_item":    vectorHost("Vector.next_item"),
-		"Vector.contains":     vectorContainsHost,
-		"Map.get":             mapHost("Map.get"),
-		"Map.put":             mapHost("Map.put"),
-		"Map.size":            mapHost("Map.size"),
-		"Context.with_value":  contextWithValueHost,
-		"Context.value":       contextValueHost,
-		"Map.remove":          mapHost("Map.remove"),
-		"Map.contains":        mapHost("Map.contains"),
-		"Map.merge":           mapHost("Map.merge"),
-		"Map.keys":            mapHost("Map.keys"),
-		"Map.values":          mapHost("Map.values"),
-		"Map.map_values":      mapHost("Map.map_values"),
-		"Map.map_keys":        mapHost("Map.map_keys"),
-		"Map.map_next":        mapHost("Map.map_next"),
+		"Range.contains":      {fn: rangeHost(true), pure: true},
+		"Range.step_by":       {fn: rangeStepBy, pure: true},
+		"Range.known_count":   {fn: rangeKnownCount, pure: true},
+		"Range.is_bounded":    {fn: rangeHost(false), pure: true},
+		"Range.containsFloat": {fn: floatRangeHost, pure: true},
+		"Range.start":         {fn: rangePartHost("Range.start"), pure: true},
+		"Range.stop":          {fn: rangePartHost("Range.stop"), pure: true},
+		"Range.is_inclusive":  {fn: rangePartHost("Range.is_inclusive"), pure: true},
+		"Set.size":            {fn: setHost("Set.size"), pure: true},
+		"Set.contains":        {fn: setHost("Set.contains"), pure: true},
+		"Set.insert":          {fn: setHost("Set.insert"), pure: true},
+		"Set.remove":          {fn: setHost("Set.remove"), pure: true},
+		"Set.union":           {fn: setHost("Set.union"), pure: true},
+		"Set.intersection":    {fn: setHost("Set.intersection"), pure: true},
+		"Set.difference":      {fn: setHost("Set.difference"), pure: true},
+		"Set.is_subset_of":    {fn: setHost("Set.is_subset_of"), pure: true},
+		"Vector.length":       {fn: vectorHost("Vector.length"), pure: true},
+		"Vector.get":          {fn: vectorHost("Vector.get"), pure: true},
+		"Vector.push":         {fn: vectorHost("Vector.push"), pure: true},
+		"Vector.concat":       {fn: vectorHost("Vector.concat"), pure: true},
+		"Vector.set":          {fn: vectorHost("Vector.set"), pure: true},
+		"Vector.next_item":    {fn: vectorHost("Vector.next_item"), pure: true},
+		"Vector.slice":        {fn: vectorHost("Vector.slice"), pure: true},
+		"Vector.contains":     {fn: vectorContainsHost, pure: true},
+		"Map.get":             {fn: mapHost("Map.get"), pure: true},
+		"Map.put":             {fn: mapHost("Map.put"), pure: true},
+		"Map.size":            {fn: mapHost("Map.size"), pure: true},
+		"Context.with_value":  {fn: contextWithValueHost, pure: true},
+		"Context.value":       {fn: contextValueHost, pure: true},
+		"Map.remove":          {fn: mapHost("Map.remove"), pure: true},
+		"Map.contains":        {fn: mapHost("Map.contains"), pure: true},
+		"Map.merge":           {fn: mapHost("Map.merge"), pure: true},
+		"Map.keys":            {fn: mapHost("Map.keys"), pure: true},
+		"Map.values":          {fn: mapHost("Map.values"), pure: true},
+		"Map.map_values":      {fn: mapHost("Map.map_values"), pure: true},
+		"Map.map_keys":        {fn: mapHost("Map.map_keys"), pure: true},
+		"Map.map_next":        {fn: mapHost("Map.map_next"), pure: true},
 		// Each call receives rendered text; the IR chooses Display or Debug.
-		"io.print":   outputHost("io.print", "\n"),
-		"io.write":   outputHost("io.write", ""),
-		"io.inspect": outputHost("io.inspect", "\n"),
+		"io.print":   {fn: outputHost("io.print", "\n"), world: outside, std: "io"},
+		"io.write":   {fn: outputHost("io.write", ""), world: outside, std: "io"},
+		"io.inspect": {fn: outputHost("io.inspect", "\n"), world: outside, std: "io"},
 		// The stderr pair, `io.eprint` and `io.ewrite`.
-		"io.eprint": errorOutputHost("io.eprint", "\n"),
-		"io.ewrite": errorOutputHost("io.ewrite", ""),
+		"io.eprint": {fn: errorOutputHost("io.eprint", "\n"), world: outside, std: "io"},
+		"io.ewrite": {fn: errorOutputHost("io.ewrite", ""), world: outside, std: "io"},
 		// `io.capture` and `io.replay`: the five above and `io.read_line` go to the
 		// capture in force on the calling frame. See capture.go.
-		captureKey: captureHost,
-		replayKey:  replayHost,
+		captureKey: {fn: captureHost, world: inside, held: true},
+		replayKey:  {fn: replayHost, world: inside, held: true},
 		// `Reader.from_chunks`: a reader that pulls its chunks from an
 		// Iter. See readers.go.
-		readerFromChunksKey:     readerFromChunksHost(readerFromChunksKey),
-		readerFromTextChunksKey: readerFromChunksHost(readerFromTextChunksKey),
+		readerFromChunksKey:     {fn: readerFromChunksHost(readerFromChunksKey), world: inside, std: "io"},
+		readerFromTextChunksKey: {fn: readerFromChunksHost(readerFromTextChunksKey), world: inside, std: "io"},
 		// `std::fs::testing.run`: std/fs calls go to the sandbox on the calling
 		// frame. See sandbox.go.
-		sandboxKey: sandboxHost,
+		sandboxKey: {fn: sandboxHost, world: inside, held: true},
 		// `std::process::testing.run`: std/process calls go to the fake on the
 		// calling frame. See sandbox.go.
-		processFakeKey:     processFakeHost,
-		networkFakeKey:     networkFakeHost,
-		networkAnswerKey:   networkAnswerHost,
-		networkRecordedKey: networkRecordedHost,
-		networkRequestKey:  networkRequestHost,
+		processFakeKey:     {fn: processFakeHost, world: inside, held: true},
+		networkFakeKey:     {fn: networkFakeHost, world: inside, held: true},
+		networkAnswerKey:   {fn: networkAnswerHost, world: inside, held: true},
+		networkRecordedKey: {fn: networkRecordedHost, world: inside, held: true},
+		networkRequestKey:  {fn: networkRequestHost, world: inside, held: true},
 		// `dbg` is `rt.DbgText(w, line, expr, rendered)`: rt's layout and
 		// colour rule, called rather than transcribed. See dbg.go in this
 		// package for the two facts that are this consumer's own: which
 		// writer the colour decision is made about, and the Debug rendering.
-		dbgKey: dbgHost,
+		dbgKey: {fn: dbgHost, world: outside, unlisted: true},
 	}
 	if debugEveryMachine.Load() {
 		m.WithDebugger(NewDebugger())
@@ -668,14 +738,18 @@ func paramTemp(f *ir.Func, sym *ir.Symbol) (ir.Temp, bool) {
 func (m *Machine) irInstr(fr *frame, in ir.Instr) error {
 	switch n := in.(type) {
 	case *ir.FuncValue:
+		var kept *rt.AppFields
+		if n.KeepsFields() {
+			kept = rt.KeptFields(fr.runtime)
+		}
 		if n.NumCaptures() == 0 {
-			// A function value that captures nothing is the same value at
-			// every evaluation: the slot's own, built once.
-			fr.write(n.Dst(), m.slotFor(n.Body()).named())
+			// A function value that captures nothing is the same value
+			// wherever the same app fields are in force: the slot's own.
+			fr.write(n.Dst(), m.slotFor(n.Body()).keeping(kept))
 			return nil
 		}
 		captures := make([]any, n.NumCaptures())
-		fv := &functionValue{body: n.Body(), slot: m.slotFor(n.Body()), captures: captures, arity: n.Arity()}
+		fv := &functionValue{body: n.Body(), slot: m.slotFor(n.Body()), captures: captures, arity: n.Arity(), kept: kept}
 		for i := range captures {
 			if i == 0 && n.Self() {
 				// A recursive nested fn's self capture is this closure.
@@ -709,7 +783,13 @@ func (m *Machine) irInstr(fr *frame, in ir.Instr) error {
 			if err != nil {
 				return err
 			}
-			fr.write(n.Dst(), m.slotFor(callee).named())
+			// A named function the program makes a value keeps the
+			// fields in force here, as a lambda does (ir.Ref.KeepsFields).
+			var kept *rt.AppFields
+			if n.KeepsFields() {
+				kept = rt.KeptFields(fr.runtime)
+			}
+			fr.write(n.Dst(), m.slotFor(callee).keeping(kept))
 			return nil
 		}
 		if n.Kind() == ir.RefOnce {
@@ -816,7 +896,7 @@ func (m *Machine) irInstr(fr *frame, in ir.Instr) error {
 				fr.write(n.Dst(), s)
 				return nil
 			}
-			s, err := m.displayStructural(fr, v)
+			s, err := m.displayShape(fr, v, n.PartImpls(), fr.fn.TempType(n.Src()))
 			if err != nil {
 				return err
 			}
@@ -995,6 +1075,13 @@ func callOperands(fr *frame, n *ir.Call) ([]any, any, error) {
 	return args, fn, nil
 }
 
+// errBoundCall is the failure a call through a type parameter's bound
+// compiles to: only an abstract body holds one (ir.NewBoundCall), which the
+// effect walk reads and which reaches a machine only by a producer's bug.
+func errBoundCall(f *ir.Func, n *ir.Call) error {
+	return fmt.Errorf("vm: %s: a call through a bound, %s, is in an abstract body, which no machine runs", f.Name(), n.Callee().Name())
+}
+
 // invoke calls n's callee over operands already read. A deferred call reads
 // them at registration and invokes later.
 func (m *Machine) invoke(fr *frame, n *ir.Call, args []any, fn any) (any, error) {
@@ -1015,7 +1102,7 @@ func (m *Machine) invoke(fr *frame, n *ir.Call, args []any, fn any) (any, error)
 			}
 			return f.host(fr.runtime, args)
 		}
-		return m.activateSlot(f.fnSlot(m), args, f.captures, fr.runtime, false, fr.depth, fr.stk)
+		return m.callValue(f, args, fr.runtime, false, fr.depth, fr.stk, 0)
 	}
 	if n.Form() == ir.CalleeDispatched {
 		callee, err := m.dispatchTarget(fr, n, args)
@@ -1023,6 +1110,9 @@ func (m *Machine) invoke(fr *frame, n *ir.Call, args []any, fn any) (any, error)
 			return nil, err
 		}
 		return m.callFrom(fr, callee, args)
+	}
+	if n.Form() == ir.CalleeBound {
+		return nil, errBoundCall(fr.fn, n)
 	}
 	if n.Form() != ir.CalleeDirect {
 		return nil, fmt.Errorf("vm: %s: this machine runs no %s call", fr.fn.Name(), n.Form())
@@ -1037,7 +1127,7 @@ func (m *Machine) invoke(fr *frame, n *ir.Call, args []any, fn any) (any, error)
 		if m.dbg != nil {
 			// Recorded, or answered from the recording in a replay
 			// (debugtravel.go).
-			return m.dbg.cross(fr, name, args, func() (any, error) { return m.crossInto(fr, n, name, args) })
+			return m.dbg.cross(fr, name, m.pureCrossing(name), args, func() (any, error) { return m.crossInto(fr, n, name, args) })
 		}
 		return m.crossInto(fr, n, name, args)
 	}
@@ -1058,7 +1148,7 @@ func (m *Machine) crossInto(fr *frame, n *ir.Call, name string, args []any) (any
 
 // crossOver is crossInto's crossing itself.
 func (m *Machine) crossOver(fr *frame, n *ir.Call, name string, args []any) (any, error) {
-	if host := m.hosts[name]; host != nil {
+	if host := m.hosts[name].fn; host != nil {
 		return host(m.boundAt(fr, name), n.Pos(), args)
 	}
 	fn, err := m.adapter(name)
@@ -1075,24 +1165,40 @@ func (m *Machine) crossOver(fr *frame, n *ir.Call, name string, args []any) (any
 // boundAt is m as an intrinsic called from fr sees it: on fr's dynamic
 // context and at fr's depth. A host may keep the machine it is handed (a lazy
 // Iter stage calls back through it later), so the view is never changed
-// once made. fr keeps the view it made last and hands it to the next
-// crossing whose view would be the same, since a pooled activation record
-// serves one call after another at the same depth: without that, every
-// `Vector.get` or `Map.get` copied the whole machine onto the heap. A debug
-// machine names the crossing in its view, so it makes one per crossing.
+// once made. fr's stack keeps the view it made last at each depth and
+// hands it to the next crossing at that depth whose view would be the
+// same, since one activation after another runs at a depth, and a body
+// compiled into its caller (inline.go) runs at the depth its call would:
+// without that, every `Vector.get` or `Map.get` copied the whole machine
+// onto the heap. A debug machine names the crossing in its view, so it
+// makes one per crossing, and a frame of no stack (a boot's deferred call
+// run at cleanup) keeps none.
 func (m *Machine) boundAt(fr *frame, name string) *Machine {
-	if v := fr.hostView; v != nil && fr.hostViewOf == m && v.hostFrame == fr.runtime && v.depth == fr.depth {
-		return v
+	var kept *hostView
+	if s := fr.stk; s != nil && m.dbg == nil {
+		for len(s.hostViews) <= fr.depth {
+			s.hostViews = append(s.hostViews, hostView{})
+		}
+		kept = &s.hostViews[fr.depth]
+		if v := kept.view; v != nil && kept.of == m && v.hostFrame == fr.runtime {
+			return v
+		}
 	}
 	bound := *m
 	bound.hostFrame = fr.runtime
 	bound.depth = fr.depth
 	if m.dbg != nil {
 		bound.dvia = name
-		return &bound
 	}
-	fr.hostView, fr.hostViewOf = &bound, m
+	if kept != nil {
+		kept.view, kept.of = &bound, m
+	}
 	return &bound
+}
+
+// hostView is a machine boundAt made from of.
+type hostView struct {
+	view, of *Machine
 }
 
 // match answers one refutable question.
@@ -1357,6 +1463,10 @@ type functionValue struct {
 	slot     *fnSlot
 	captures []any
 	arity    int
+	// kept is the app fields in force where the value was made, which its
+	// body runs under wherever it is called (callValue), or nil where none
+	// were in force (rt.KeptFields).
+	kept *rt.AppFields
 	// host is a callable a runtime driver hands the program instead of an IR
 	// body: the `yield` rt.UserSeq passes to a user source's `each_while`.
 	host func(runtime *rt.Frame, args []any) (any, error)
@@ -1367,7 +1477,8 @@ type functionValue struct {
 //
 // Its Display and `values:` row name the function (rt.FunctionRowText for a
 // declared one): a declared function
-// is `<func: double>` whatever binding it was read through, a lambda is
+// is `<func: double>` whatever binding it was read through (an impl block's
+// function by its own name, ir.ImplFunc.Func), a lambda is
 // `<func: <lambda>>`, and a std host reached as a value is
 // `<builtin: strings.String.trim>`, the host key its forwarding body is
 // named after. `Debug.inspect` of a function is the name-free `<function>`,
@@ -1377,6 +1488,9 @@ func (f *functionValue) OpaqueText() string {
 	case f.body == nil:
 		return "<func: <lambda>>"
 	case f.body.Sym() != nil:
+		if impl, ok := f.body.Sym().Impl(); ok {
+			return rt.FunctionRowText(impl.Func)
+		}
 		name := f.body.Sym().Name()
 		if i := strings.LastIndexByte(name, '.'); i >= 0 {
 			name = name[i+1:]
@@ -1395,7 +1509,28 @@ func (m *Machine) apply(f *functionValue, args []any, runtime *rt.Frame) (any, e
 	if f.host != nil {
 		return f.host(runtime, args)
 	}
-	return m.activateSlot(f.fnSlot(m), args, f.captures, runtime, false, m.depth, nil)
+	return m.callValue(f, args, runtime, false, m.depth, nil, 0)
+}
+
+// callValue is every call of a function value with an IR body: one
+// activation of its body over args and its captures, on runtime with the
+// app fields the value kept in force (rt.EnterKeptFields). The caller's
+// frame is untouched, so its fields are back in force however the body
+// leaves: a return, a `?`, a failure or a cancellation's unwind. owned is
+// activateOwned's.
+func (m *Machine) callValue(f *functionValue, args []any, runtime *rt.Frame, testBody bool, caller int, stk *regStack, owned uint64) (any, error) {
+	runtime, release := rt.EnterKeptFields(runtime, f.kept)
+	if release != nil {
+		return m.callReleasing(release, f, args, runtime, testBody, caller, stk, owned)
+	}
+	return m.activateOwned(f.fnSlot(m), args, f.captures, runtime, testBody, caller, stk, owned)
+}
+
+// callReleasing is callValue's activation when entering the kept fields
+// started a deadline, which ends however the body leaves.
+func (m *Machine) callReleasing(release func(), f *functionValue, args []any, runtime *rt.Frame, testBody bool, caller int, stk *regStack, owned uint64) (any, error) {
+	defer release()
+	return m.activateOwned(f.fnSlot(m), args, f.captures, runtime, testBody, caller, stk, owned)
 }
 
 // fnSlot is the function table entry of f's body.

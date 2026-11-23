@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -26,8 +27,8 @@ import (
 // The block's frame is its instance's. A type-qualified call names the
 // instance the checker instantiated the block's own parameters at
 // (templateCallInstance), not the receiver operand's: `Box.flat(b)` with
-// `fn flat(b: Box<Maybe<T>>) -> Maybe<T>` in `impl Box<T>` over a
-// `Box<Maybe<Int>>` is `Box<Int>`'s.
+// `fn flat(b: Box<Option<T>>) -> Option<T>` in `impl Box<T>` over a
+// `Box<Option<Int>>` is `Box<Int>`'s.
 //
 // The body is built after the caller's, by flushMethodInsts, for
 // flushMonoInstances' reason: the call names the item's symbol, and building
@@ -38,12 +39,14 @@ type methodInst struct {
 	d     *implDef
 	it    *implItem
 	frame map[string]kind
+	// types is the frame's checker types (substFrame).
+	types map[string]analysis.Type
 	built bool
-	// accessorName is set when another file's call omits a defaulted
+	// accessorsAsked is set when another file's call omits a defaulted
 	// parameter of this instance whose default it cannot lower itself
 	// (methodInstAccessors): the instance's default accessors are then
-	// built under its frame, named as a call site names them.
-	accessorName   string
+	// built under its frame.
+	accessorsAsked bool
 	accessorsBuilt bool
 }
 
@@ -54,7 +57,6 @@ type methodInst struct {
 type withheldMember struct {
 	params []ast.Param
 	tps    []ast.TypeParam
-	where  []ast.WhereConstraint
 	ret    ast.TypeExpr
 	body   *ast.Block
 	decl   *ast.FuncDef
@@ -89,7 +91,6 @@ func (d *implDef) withheldMember(method string) (withheldMember, bool) {
 			return w, false
 		}
 		w.params, w.tps, w.ret, w.line, w.body = w.decl.Params, w.decl.TypeParams, w.decl.ReturnTypeExpr, w.decl.Line, w.decl.Body
-		w.where = w.decl.WhereClauses
 	case d.iface != nil && d.iface.methods[method] != nil:
 		m := d.iface.methods[method]
 		if m.decl == nil || m.decl.Body == nil || m.decl.Extern {
@@ -100,7 +101,6 @@ func (d *implDef) withheldMember(method string) (withheldMember, bool) {
 			return w, false
 		}
 		w.params, w.tps, w.ret, w.body, w.line = m.decl.Params, m.decl.TypeParams, m.decl.ReturnTypeExpr, b, m.decl.Line
-		w.where = m.decl.WhereClauses
 		w.shape = &m.shape
 	default:
 		return w, false
@@ -141,11 +141,11 @@ func (bl *irScalarBuilder) genericMethodItem(t *ast.Call, d *implDef, method str
 	if !ok {
 		return nil
 	}
-	args, ok := bl.g.calleeTypeArgs(t.Func, w.typeParamNames())
+	args, types, ok := bl.g.calleeTypeArgs(t.Func, w.typeParamNames())
 	if !ok {
 		return nil
 	}
-	return bl.g.methodInstance(d, method, w, args)
+	return bl.g.methodInstance(d, method, w, args, types)
 }
 
 // methodInstance is block d's withheld member w instantiated at args, its
@@ -155,29 +155,45 @@ func (bl *irScalarBuilder) genericMethodItem(t *ast.Call, d *implDef, method str
 //
 // A call in another file reaches this through the declaring gen
 // (siblingMethodInstance), which hands it kinds imported into its own tables.
-func (g *gen) methodInstance(d *implDef, method string, w withheldMember, own []kind) *implItem {
+func (g *gen) methodInstance(d *implDef, method string, w withheldMember, own []kind, ownTypes []analysis.Type) *implItem {
 	if len(own) != len(w.tps) {
 		return nil
 	}
 	frame := map[string]kind{}
+	types := map[string]analysis.Type{}
 	if def := d.recv.def; def != nil && def.genericOf != nil {
 		for i, p := range def.genericOf.params {
 			frame[p] = def.genericArgs[i]
+			if i < len(def.genericTypes) && def.genericTypes[i] != nil {
+				types[p] = def.genericTypes[i]
+			}
 		}
 	}
 	for n, k := range d.ifaceSubst {
 		frame[n] = k
+		delete(types, n)
+		if t, ok := d.ifaceSubstTypes[n]; ok {
+			types[n] = t
+		}
 	}
 	args := make([]string, 0, len(w.tps))
 	for i, tp := range w.tps {
 		frame[tp.Name] = own[i]
+		delete(types, tp.Name)
+		if i < len(ownTypes) && ownTypes[i] != nil {
+			types[tp.Name] = ownTypes[i]
+		}
 		args = append(args, own[i].key())
 	}
-	key := fmt.Sprintf("%p\x00%s\x00%s", d, method, strings.Join(args, "\x00"))
+	names := w.typeParamNames()
+	reads := refinementReads(names, ownTypes, func() map[string][]*analysis.InterfaceType {
+		return analysis.DeclTypeParamBounds(g.srcFA(), w.decl, d.decl)
+	})
+	key := fmt.Sprintf("%p\x00%s\x00%s", d, method, strings.Join(args, "\x00")) + refinementReadsKey(reads)
 	if mi := g.methodInsts[key]; mi != nil {
 		return mi.it
 	}
-	g.pushIfaceSubst(frame)
+	g.pushIfaceSubst(substMethod, d, frame, types)
 	defer g.popIfaceSubst()
 	var it *implItem
 	if w.decl != nil {
@@ -201,8 +217,13 @@ func (g *gen) methodInstance(d *implDef, method string, w withheldMember, own []
 		// A `self` inside a parameter or result type (`(self, U)`) is the
 		// implementor, as in inheritedDefaultSig.
 		prevSelf := g.defaultSelf
-		g.defaultSelf = &irDefaultSelf{iface: d.iface, recv: d.recv}
+		g.defaultSelf = &irDefaultSelf{iface: d.iface, recv: d.recv, typ: d.recvType}
 		defer func() { g.defaultSelf = prevSelf }()
+		if d.iface != nil && d.iface.foreign != "" && d.iface.unit >= 0 {
+			// The signature is written in the declaring file, as in
+			// inheritedDefaultSig.
+			defer g.lowerNamesFrom(d.iface.unit)()
+		}
 		for i, p := range w.params {
 			// kindInvalid: sentinel — no kind read yet for this parameter.
 			k := kindInvalid
@@ -227,10 +248,15 @@ func (g *gen) methodInstance(d *implDef, method string, w withheldMember, own []
 			return nil
 		}
 	}
+	if reads != nil {
+		// An instance that reads a refinement is named apart from the one at
+		// its base (refinementinst.go).
+		it.instKey += "!" + strings.Join(reads, ",")
+	}
 	if g.methodInsts == nil {
 		g.methodInsts = map[string]*methodInst{}
 	}
-	mi := &methodInst{d: d, it: it, frame: frame}
+	mi := &methodInst{d: d, it: it, frame: frame, types: types}
 	g.methodInsts[key] = mi
 	g.methodInstQueue = append(g.methodInstQueue, mi)
 	return it
@@ -243,13 +269,13 @@ func (g *gen) flushMethodInsts() {
 		mi := g.methodInstQueue[i]
 		if !mi.built {
 			mi.built = true
-			g.pushIfaceSubst(mi.frame)
+			g.pushIfaceSubst(substMethod, mi.d, mi.frame, mi.types)
 			g.implFunc(mi.d, mi.it)
 			g.popIfaceSubst()
 		}
-		if mi.accessorName != "" && !mi.accessorsBuilt {
+		if mi.accessorsAsked && !mi.accessorsBuilt {
 			mi.accessorsBuilt = true
-			g.pushIfaceSubst(mi.frame)
+			g.pushIfaceSubst(substMethod, mi.d, mi.frame, mi.types)
 			g.methodInstSlotDefaults(mi)
 			g.popIfaceSubst()
 		}
@@ -259,11 +285,11 @@ func (g *gen) flushMethodInsts() {
 // methodInstAccessors asks g, the gen that declares the instance it, for an
 // accessor per defaulted parameter of it (irFileSlotRetain), so a call in
 // another file can fill a default that names what only this file can lower
-// (fillFromAccessors). name is the callee name the call site gives the instance.
+// (fillFromAccessors).
 // It answers the instance's callee symbol, or nil when it is no instance of
 // a declared member. A request after the instance was built queues it again,
 // so the next flush builds the accessors.
-func (g *gen) methodInstAccessors(it *implItem, name string) *ir.Symbol {
+func (g *gen) methodInstAccessors(it *implItem) *ir.Symbol {
 	if it == nil || it.decl == nil || it.inherited {
 		return nil
 	}
@@ -271,13 +297,13 @@ func (g *gen) methodInstAccessors(it *implItem, name string) *ir.Symbol {
 		if mi.it != it {
 			continue
 		}
-		if mi.accessorName == "" {
-			mi.accessorName = name
+		if !mi.accessorsAsked {
+			mi.accessorsAsked = true
 			if mi.built {
 				g.methodInstQueue = append(g.methodInstQueue, mi)
 			}
 		}
-		return g.irCalleeSym(it, name)
+		return g.irImplSym(it)
 	}
 	return nil
 }
@@ -289,11 +315,11 @@ func (g *gen) methodInstSlotDefaults(mi *methodInst) {
 	if g.irMod == nil || fd == nil || len(it.params) != len(fd.Params) || !it.lowerable {
 		return
 	}
-	callee := g.irCalleeSym(it, mi.accessorName)
+	callee := g.irImplSym(it)
 	sig := &fnSig{params: it.params, result: it.result, decl: fd, lowerable: true}
 	for slot, p := range fd.Params {
 		if p.Default != nil {
-			g.irFileSlotRetain(fd, sig, callee, mi.accessorName, slot)
+			g.irFileSlotRetain(fd, sig, callee, slot)
 		}
 	}
 }
@@ -348,7 +374,8 @@ func (g *gen) expansiveImplItem(d *implDef, fd *ast.FuncDef) bool {
 	expansive = func(te ast.TypeExpr) bool {
 		switch t := te.(type) {
 		case *ast.GenericType:
-			if named, _, ok := g.genericTemplateNamed(t.Name); ok && named == tpl {
+			rec, _ := g.recordedTypeExpr(t)
+			if named, _, ok := g.genericTemplateOf(rec); ok && named == tpl {
 				for _, a := range t.Params {
 					if _, bare := a.(*ast.SimpleType); !bare && mentions(a) {
 						return true

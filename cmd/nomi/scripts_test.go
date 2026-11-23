@@ -1,12 +1,18 @@
 package main
 
 import (
+	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"sort"
 	"strings"
 	"testing"
+
+	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/stdlibbindings/families"
 )
 
 // goPackageRef matches a `./cmd/...`-style package argument in a `go run` /
@@ -95,7 +101,7 @@ func TestScriptsNameGoPackagesThatExist(t *testing.T) {
 }
 
 // releaseBinaryEntry matches one row of scripts/release.sh's `binaries=(...)`
-// list: `"nomi-lsp:./cmd/nomi-lsp"`, i.e. installed name then package.
+// list: `"nomi-vm:./cmd/nomi-vm"`, i.e. installed name then package.
 var releaseBinaryEntry = regexp.MustCompile(`^\s*"([A-Za-z0-9._-]+):(\.[A-Za-z0-9._/-]*)"\s*$`)
 
 // TestReleaseScriptNamesGoPackagesThatExist covers the packages the release
@@ -149,13 +155,14 @@ func TestReleaseScriptNamesGoPackagesThatExist(t *testing.T) {
 		}
 	}
 
-	// A release carries `nomi`, `nomi-lsp`, `nomi-vm` and `nomi-vm-nonet`,
-	// the runner without the network that `nomi build` picks for a program
-	// that never reaches it. Pinning the count, not just "more than zero", is
-	// what catches the list being emptied or a row being dropped — either
-	// would leave the loop above passing while shipping less than a release is.
-	if checked != 4 {
-		t.Fatalf("found %d binary row(s) in release.sh's binaries=(...), want 4 (nomi, nomi-lsp, nomi-vm, nomi-vm-nonet)", checked)
+	// A release builds `nomi-vm`, `nomi-vm-nonet` (the runner without the
+	// network that `nomi build` picks for a program that never reaches it)
+	// and `nomi`, which carries the other two. Pinning the count, not just
+	// "more than zero", is what catches the list being emptied or a row
+	// being dropped — either would leave the loop above passing while
+	// shipping less than a release is.
+	if checked != 3 {
+		t.Fatalf("found %d binary row(s) in release.sh's binaries=(...), want 3 (nomi-vm, nomi-vm-nonet, nomi)", checked)
 	}
 }
 
@@ -198,5 +205,82 @@ func TestScriptsAreExecutable(t *testing.T) {
 	}
 	if checked == 0 {
 		t.Fatal("no .sh files found under scripts/, so the assertion above is vacuous")
+	}
+}
+
+// TestReleaseTagsNameEveryLibModule: scripts/release-tags.sh prints the
+// root tag and one tag for each module under lib/ whose nomi.toml gives it
+// a path there, which the proxy serves a release of only from that tag, and
+// each such module has the go.mod the proxy reads its path from. A library
+// added without a go.mod, or one the script's search misses, fails here
+// rather than at a release `nomi`'s first `nomi add` of it.
+func TestReleaseTagsNameEveryLibModule(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("runs a bash script; the Unix jobs check it")
+	}
+	root, err := filepath.Abs(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const version = "v0.0.1"
+	want := []string{version}
+	err = filepath.WalkDir(filepath.Join(root, "lib"), func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() && (d.Name() == "testdata" || strings.HasPrefix(d.Name(), ".")) {
+			return filepath.SkipDir
+		}
+		if d.IsDir() || d.Name() != modcache.ManifestName {
+			return nil
+		}
+		dir := filepath.Dir(path)
+		mf, err := modcache.ReadModuleFile(dir)
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(root, dir)
+		rel = filepath.ToSlash(rel)
+		if mf == nil || mf.Path != "github.com/nomi-language/nomi/"+rel {
+			t.Errorf("%s/nomi.toml does not give the module the path github.com/nomi-language/nomi/%s, which the proxy serves it at", rel, rel)
+			return nil
+		}
+		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err != nil {
+			t.Errorf("%s has a nomi.toml and no go.mod, so the module proxy cannot serve it", rel)
+		}
+		want = append(want, rel+"/"+version)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sort.Strings(want[1:])
+	cmd := exec.Command("bash", filepath.Join(root, "scripts", "release-tags.sh"), version)
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	// Exit 1 says entries between the libraries do not name the version yet,
+	// which a release fixes before tagging; the tags are printed either way.
+	if exit := (*exec.ExitError)(nil); err != nil && !(errors.As(err, &exit) && exit.ExitCode() == 1) {
+		t.Fatalf("release-tags.sh %s: %v\n%s", version, err, stderr.String())
+	}
+	got := strings.Fields(string(out))
+	if len(want) < 2 || strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("release-tags.sh %s printed\n%s\nwant the root tag and one per lib/ module\n%s", version, strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// scripts/release.sh builds each -nonet runner, the lean one, with every
+// optional family's tag, as internal/runners builds one and as its identity check
+// expects (families.LeanTags). A family added without its tag there
+// would ship a lean runner that links it.
+func TestReleaseScriptBuildsTheLeanRunnerWithEveryFamilyTag(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("scripts", "release.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `*-nonet) tags="` + strings.Join(families.LeanTags(), ",") + `" ;;`
+	if !strings.Contains(string(data), want) {
+		t.Errorf("scripts/release.sh does not build the lean runner with every family's tag: want the line\n\t%s", want)
 	}
 }

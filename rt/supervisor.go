@@ -33,8 +33,9 @@ import (
 //     question: the limit protects a downstream — a connection pool, a rate
 //     limit — and a supervisor is reached from call sites all over the program,
 //     so an omitted bound would mean unbounded forever rather than unbounded
-//     for one call. Zero is rejected outright: a supervisor that accepts work
-//     and never runs it is a deadlock dressed as configuration.
+//     for one call. std declares it a PositiveInt, so zero does not compile: a
+//     supervisor that accepts work and never runs it is a deadlock dressed as
+//     configuration.
 //
 //  2. **The `shutdown_timeout:` budget is a grace period, not an unwind
 //     window.** In-flight work runs to completion; only at expiry is the
@@ -160,11 +161,16 @@ type supervisor struct {
 	// record the program-level failure it implies.
 	reg *supervisorRegistry
 
-	// wg counts enrolled tasks — incremented by the spawning goroutine before
-	// its worker starts, so a `Supervisor.flush` that begins after the spawn
-	// returned always sees the task. Adding inside the goroutine would leave a
-	// window where the supervisor looks idle and a flush silently misses work.
-	wg sync.WaitGroup
+	// enrolled counts enrolled tasks, under enrolMu: incremented by the
+	// spawning goroutine before its worker starts, so a `Supervisor.flush`
+	// that begins after the spawn returned always sees the task. Adding
+	// inside the goroutine would leave a window where the supervisor looks
+	// idle and a flush silently misses work. idleCh is closed while the
+	// count is 0, and a new one is made when it leaves 0, so whoever waits
+	// for the supervisor to go idle (idle) sees at once that it is.
+	enrolMu  sync.Mutex
+	enrolled int64
+	idleCh   chan struct{}
 
 	// sem is the `max_running` semaphore: a buffered channel with one slot per
 	// permitted concurrent task, held by a worker for the duration of its body.
@@ -278,17 +284,17 @@ func supervisors() *supervisorRegistry {
 // reach.
 func SupervisorNewExact(
 	fr *Frame,
-	maxRunning int64,
+	maxRunningArg Int,
 	shutdownTimeout Duration,
 	restart Restart,
 	backoff Backoff,
 	onGiveUp GiveUp,
 ) Supervisor {
-	if maxRunning < 1 {
-		Trap(fmt.Sprintf("Supervisor.new: max_running must be at least 1, got %d", maxRunning))
-	}
 	if shutdownTimeout < 0 {
-		Trap("Supervisor.new: shutdown_timeout must not be negative, got " + DurationToString(shutdownTimeout))
+		// A negative budget has already passed, as a negative duration has
+		// for Context.with_timeout, timer.sleep and Arm.after: no grace
+		// period.
+		shutdownTimeout = 0
 	}
 	if fr == nil || !fr.inBoot {
 		Trap("a supervisor here would be a new one every time this runs, and each " +
@@ -297,6 +303,11 @@ func SupervisorNewExact(
 			"Create it while `boot` builds the app value: in boot, or in " +
 			"something boot calls")
 	}
+
+	// max_running is a PositiveInt of any size; past int64 it saturates,
+	// which no program reaches either. The semaphore's slots hold nothing,
+	// so a channel of any capacity costs none.
+	maxRunning := maxRunningArg.Saturated()
 
 	reg := supervisors()
 	reg.mu.Lock()
@@ -315,7 +326,9 @@ func SupervisorNewExact(
 		giveUp:          onGiveUp,
 		park:            &parkTracker{},
 		diag:            diagnosticOutput(fr.ctx),
+		idleCh:          make(chan struct{}),
 	}
+	close(g.idleCh)
 	reg.groups = append(reg.groups, g)
 	return Supervisor{s: g}
 }
@@ -403,29 +416,34 @@ func supervisorEnrol(fr *Frame, sup Supervisor, body func(*Frame) Unit) Task[Uni
 	stopWithSupervisor := context.AfterFunc(g.ctx, taskCancel)
 	t := &task[Unit]{done: make(chan struct{}), cancel: taskCancel}
 
-	// Enrol before returning. See supervisor.wg.
-	g.wg.Add(1)
+	// Enrol before returning. See supervisor.enrolled.
+	g.enrol()
 
 	forcing := (*forcing)(nil)
-	var taskFields map[string]any
-	var booted *bootedApp
+	var app, booted *AppFields
 	var capture *Capture
 	var files any
 	var processes, network any
-	taskContext := ContextWithoutDeadline(ActiveContext(fr))
 	if fr != nil {
 		forcing = fr.forcing
-		taskFields = fr.scopedFields
+		app = fr.app
 		booted = fr.booted
 		capture = fr.capture
 		files = fr.files
 		processes = fr.processes
 		network = fr.network
-
+	}
+	// The task keeps the spawner's fields and its context's values, and not
+	// its deadline. With no deadline to drop the fields are the spawner's
+	// own value, so a function value made there runs in the task as made.
+	if active := app.activeContext(); active.node != nil {
+		if detached := ContextWithoutDeadline(active); detached.node != active.node {
+			app = app.withContext(&detached)
+		}
 	}
 
 	go func() {
-		defer g.wg.Done()
+		defer g.leave()
 		defer close(t.done)
 		defer stopWithSupervisor()
 		defer taskCancel()
@@ -445,7 +463,7 @@ func supervisorEnrol(fr *Frame, sup Supervisor, body func(*Frame) Unit) Task[Uni
 		g.park.live.Add(1)
 		defer g.park.live.Add(-1)
 
-		g.runWithRestarts(t, body, taskCtx, forcing, taskFields, taskContext, booted, capture, files, processes, network)
+		g.runWithRestarts(t, body, taskCtx, forcing, app, booted, capture, files, processes, network)
 	}()
 
 	return Task[Unit]{t: t}
@@ -465,7 +483,7 @@ func supervisorEnrol(fr *Frame, sup Supervisor, body func(*Frame) Unit) Task[Uni
 //
 // Every restart inherits the spawn site's fields and detached Context, so it
 // reads the same configuration as the first attempt.
-func (g *supervisor) runWithRestarts(t *task[Unit], body func(*Frame) Unit, taskCtx context.Context, forcing *forcing, fields map[string]any, scopedContext Context, booted *bootedApp, capture *Capture, files, processes, network any) {
+func (g *supervisor) runWithRestarts(t *task[Unit], body func(*Frame) Unit, taskCtx context.Context, forcing *forcing, app, booted *AppFields, capture *Capture, files, processes, network any) {
 	// attempt counts failures across the task's whole life and is what
 	// `max_restarts` refers to.
 	//
@@ -482,7 +500,7 @@ func (g *supervisor) runWithRestarts(t *task[Unit], body func(*Frame) Unit, task
 	stop := stopFlag(taskCtx)
 	for {
 		runStart := time.Now()
-		taskFrame := &Frame{ctx: taskCtx, forcing: forcing, scopedFields: fields, scopedContext: &scopedContext, booted: booted, inTask: true, stop: stop, park: g.park, capture: capture, files: files, processes: processes, network: network}
+		taskFrame := &Frame{ctx: taskCtx, forcing: forcing, app: app, booted: booted, inTask: true, stop: stop, park: g.park, capture: capture, files: files, processes: processes, network: network}
 		outcome, failure := runSupervisedBody(body, taskFrame)
 		ranFor := Duration(time.Since(runStart))
 
@@ -628,7 +646,7 @@ func (g *supervisor) decideRestart(attempt int64, backoffStep int, sinceFirstFai
 	// Either budget ending it is a give-up. Two stopping conditions rather than
 	// one because "how many times" and "for how long" are different questions,
 	// and which binds depends on how fast the failures come.
-	if attempt > g.backoff.MaxRestarts || Duration(sinceFirstFailure) >= g.backoff.MaxElapsed {
+	if attempt > g.backoff.MaxRestarts.Saturated() || Duration(sinceFirstFailure) >= g.backoff.MaxElapsed {
 		return 0, false
 	}
 	return backoffDelay(backoffStep), true
@@ -758,11 +776,7 @@ func SupervisorFlushBounded(fr *Frame, sup Supervisor, bound Wait) FlushOutcome 
 		Trap("Supervisor.flush: supervisor has no runtime state")
 	}
 
-	done := make(chan struct{})
-	go func() {
-		g.wg.Wait()
-		close(done)
-	}()
+	done := g.idle()
 
 	var expired <-chan time.Time
 	if bound.Tag == TagUpTo {
@@ -793,6 +807,14 @@ func SupervisorFlushBounded(fr *Frame, sup Supervisor, bound Wait) FlushOutcome 
 	park.enter()
 	defer park.exit()
 
+	// An idle supervisor is Flushed whatever the bound, a bound of 0 too:
+	// its channel is closed already, and a select would pick at random
+	// between it and a timer that has fired.
+	select {
+	case <-done:
+		return FlushOutcome{Tag: TagFlushed}
+	default:
+	}
 	select {
 	case <-done:
 		return FlushOutcome{Tag: TagFlushed}
@@ -899,12 +921,35 @@ func OnDrain(f func()) (unregister func()) {
 // it owns have stopped (§15 *Cleanup and boot failure*). The wait is bounded
 // for item 2's reason in the file header: a task that never reaches a safe
 // point is still abandoned.
+// enrol counts one more task under g, and leave one fewer.
+func (g *supervisor) enrol() {
+	g.enrolMu.Lock()
+	defer g.enrolMu.Unlock()
+	if g.enrolled == 0 {
+		g.idleCh = make(chan struct{})
+	}
+	g.enrolled++
+}
+
+func (g *supervisor) leave() {
+	g.enrolMu.Lock()
+	defer g.enrolMu.Unlock()
+	g.enrolled--
+	if g.enrolled == 0 {
+		close(g.idleCh)
+	}
+}
+
+// idle is a channel closed once nothing is enrolled under g: closed already
+// when nothing is now.
+func (g *supervisor) idle() <-chan struct{} {
+	g.enrolMu.Lock()
+	defer g.enrolMu.Unlock()
+	return g.idleCh
+}
+
 func (g *supervisor) drainOnce() {
-	done := make(chan struct{})
-	go func() {
-		g.wg.Wait()
-		close(done)
-	}()
+	done := g.idle()
 	g.grace(done)
 	// Cancel on every path out, including the one where it went idle on its
 	// own: the context is a child of the registry root and would otherwise stay

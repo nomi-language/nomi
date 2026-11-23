@@ -21,11 +21,13 @@ import (
 // (storedRecord.Kept, irbuild.KeptLowering encoded), which the server's
 // lowering of the entry made when it wrote the record (NoteLoweredClean's
 // KeptLoweringFunc, answered by vmhost through internal/analyzedlowering).
-// A lowering of the entry after an edit (StoredLowering) lowers the files
-// whose texts changed since a kept lowering, each from its check against
-// the others' interfaces, and links them with the kept objects of the
-// rest, as `nomi check` relinks a kept program (vmhost's
-// checklowering_stored.go). Another document's lowering lowers its text.
+// A lowering of the entry (StoredLowering) lowers the files whose texts
+// changed since a kept lowering, each from its check against the others'
+// interfaces, the entry alone when none did, and links them with the kept
+// objects of the rest, as `nomi check` relinks a kept program (vmhost's
+// checklowering_stored.go). The program it links is what the walk for the
+// effect calls an editor's hover names reads. Another document's
+// lowering lowers its text.
 
 // KeptLoweringFunc answers the kept lowering the server's last lowering of
 // the document at path made, encoded, whether it lowered the document's
@@ -129,7 +131,7 @@ func (dm *DocumentManager) StoredLowering(uri, content string) *StoredLowering {
 		defer sp.pi.SetBodies(nil)
 		dm.programCounts.built.Add(1)
 		c := sp.pi.Check(k)
-		if !c.clean() {
+		if !c.Clean() {
 			return nil
 		}
 		return c
@@ -158,15 +160,10 @@ func signatureOf(si StoredInterface) [32]byte {
 	return [32]byte(h.Sum(nil))
 }
 
-// implsOf fingerprints the files impl headers name, impl by impl, whatever
-// their ordinals (sameImplHeaderFiles).
+// implsOf fingerprints the receivers and files impl headers name, impl by
+// impl, whatever their ordinals (SameImplHeaders).
 func implsOf(headers []ImplHeader) [32]byte {
-	out := make([]string, len(headers))
-	for i, h := range headers {
-		out[i] = strings.Join(h.Files, "\x00")
-	}
-	sort.Strings(out)
-	return sha256.Sum256([]byte(strings.Join(out, "\x01")))
+	return sha256.Sum256([]byte(strings.Join(implHeaderKeys(headers), "\x02")))
 }
 
 // importOrderOf orders keys so that a file comes after the files among

@@ -41,7 +41,7 @@ fn first<T>(xs: List<T>) -> T
 end
 
 fn pick<T>(xs: List<T>, d: T) -> T
-    case List.head(xs)
+    case List.first(xs)
         Some(x) -> x
         None -> todo ` + "`raw reason`" + `
     end
@@ -126,7 +126,7 @@ func TestTodo_UnfinishedBodiesDoNotReportUnreadParameters(t *testing.T) {
 			t.Fatalf("parse: %v", perrs)
 		}
 		var out []string
-		for _, e := range analysis.CheckUnusedBindings(analysis.BuildFile(nodes)) {
+		for _, e := range analysis.CheckUnusedBindings(analysis.BuildFile(nodes), nodes) {
 			out = append(out, e.Message)
 		}
 		return out
@@ -183,7 +183,7 @@ func TestTodo_InABindingsScopeReadsTheBinding(t *testing.T) {
 	}
 }
 
-const todoBindingsSrc = "fn apply(todo: Int) -> Int\n    todo + 1\nend\n\nfn pick(m: Maybe<Int>) -> Int\n    case m\n        Some(todo) -> todo\n        None -> todo\n    end\nend\n\nfn later(todo: Int) -> Int\n    todo \"reasoned\"\nend\n"
+const todoBindingsSrc = "fn apply(todo: Int) -> Int\n    todo + 1\nend\n\nfn pick(m: Option<Int>) -> Int\n    case m\n        Some(todo) -> todo\n        None -> todo\n    end\nend\n\nfn later(todo: Int) -> Int\n    todo \"reasoned\"\nend\n"
 
 func parseTodoBindings(t *testing.T) []ast.Node {
 	t.Helper()

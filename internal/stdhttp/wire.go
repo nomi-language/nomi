@@ -127,8 +127,21 @@ func header(flat *rt.List[string]) http.Header {
 // written to w (op 0), as a proxy writes it (1), or dumped: as a server
 // received it with its body (2) or without (3), or as a client sends it
 // with its body (4) or without (5). A dump answers its text.
-func WireRequest(fr *rt.Frame, op int64, w rt.Writer, method, target string, headers *rt.List[string], host string,
-	contentLength int64, transferEncoding *rt.List[string], closes bool, trailers *rt.List[string], body rt.Bytes) rt.Result[string, string] {
+func WireRequest(
+	fr *rt.Frame,
+	opArg rt.Int,
+	w rt.Writer,
+	method, target string,
+	headers *rt.List[string],
+	host string,
+	contentLengthArg rt.Int,
+	transferEncoding *rt.List[string],
+	closes bool,
+	trailers *rt.List[string],
+	body rt.Bytes,
+) rt.Result[string, string] {
+	op := opArg.Saturated()
+	contentLength := contentLengthArg.Saturated()
 	u, err := url.Parse(target)
 	if err != nil {
 		return rt.Err[string](err.Error())
@@ -173,9 +186,24 @@ func WireRequest(fr *rt.Frame, op int64, w rt.Writer, method, target string, hea
 // WireResponse is `std::http::host.wire_response`: a response to a request of
 // method from its parts, written to w (op 0) or dumped with its body (1)
 // or without (2).
-func WireResponse(fr *rt.Frame, op int64, w rt.Writer, status, major, minor int64, headers *rt.List[string],
-	contentLength int64, transferEncoding *rt.List[string], closes bool, trailers *rt.List[string], body rt.Bytes,
-	method string) rt.Result[string, string] {
+func WireResponse(
+	fr *rt.Frame,
+	opArg rt.Int,
+	w rt.Writer,
+	statusArg, majorArg, minorArg rt.Int,
+	headers *rt.List[string],
+	contentLengthArg rt.Int,
+	transferEncoding *rt.List[string],
+	closes bool,
+	trailers *rt.List[string],
+	body rt.Bytes,
+	method string,
+) rt.Result[string, string] {
+	op := opArg.Saturated()
+	status := statusArg.Saturated()
+	major := majorArg.Saturated()
+	minor := minorArg.Saturated()
+	contentLength := contentLengthArg.Saturated()
 	resp := &http.Response{StatusCode: int(status), ProtoMajor: int(major), ProtoMinor: int(minor),
 		Proto:  "HTTP/" + strconv.FormatInt(major, 10) + "." + strconv.FormatInt(minor, 10),
 		Header: header(headers), ContentLength: contentLength, TransferEncoding: strsOf(transferEncoding),
@@ -228,7 +256,7 @@ func MultipartReader(fr *rt.Frame, r rt.Reader, boundary string, raw bool) rt.HT
 
 // NextPart is `std::http::host.next_part`: the next part as a Handle, None after
 // the last. Reading it closes the part before.
-func NextPart(h rt.HTTPHandle) rt.Result[rt.Maybe[rt.HTTPHandle], string] {
+func NextPart(h rt.HTTPHandle) rt.Result[rt.Option[rt.HTTPHandle], string] {
 	pr, ok := h.Value().(*partsReader)
 	if !ok {
 		rt.Trap("http: a Handle holds no multipart reader")
@@ -241,12 +269,12 @@ func NextPart(h rt.HTTPHandle) rt.Result[rt.Maybe[rt.HTTPHandle], string] {
 		p, err = pr.r.NextPart()
 	}
 	if errors.Is(err, io.EOF) {
-		return rt.Ok[rt.Maybe[rt.HTTPHandle], string](rt.None[rt.HTTPHandle]())
+		return rt.Ok[rt.Option[rt.HTTPHandle], string](rt.None[rt.HTTPHandle]())
 	}
 	if err != nil {
-		return rt.Err[rt.Maybe[rt.HTTPHandle]](err.Error())
+		return rt.Err[rt.Option[rt.HTTPHandle]](err.Error())
 	}
-	return rt.Ok[rt.Maybe[rt.HTTPHandle], string](rt.Some(rt.NewHTTPHandle(p)))
+	return rt.Ok[rt.Option[rt.HTTPHandle], string](rt.Some(rt.NewHTTPHandle(p)))
 }
 
 func partOf(h rt.HTTPHandle) *multipart.Part {

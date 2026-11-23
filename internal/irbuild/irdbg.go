@@ -16,9 +16,9 @@ package irbuild
 //
 // # The source text is an operand and the line is the position
 //
-//   - THE SOURCE TEXT is an `ir.Const` String operand. No consumer can
-//     re-derive `format.RenderNode(operand)` — the AST is gone by the time
-//     anything reads the graph — so it arrives from the producer.
+//   - The source text is an `ir.Const` String operand. The VM cannot
+//     re-derive `format.RenderNode(operand)`, since the AST is gone by the
+//     time it reads the graph, so the text arrives from the builder.
 //
 //   - THE LINE comes off `Pos()`. It is already there, mandatory, and checked:
 //     `ir.At` panics below line 1 and `ir.Lint`'s RulePositionValid re-asks. A
@@ -26,19 +26,15 @@ package irbuild
 //     `ir.NoMatch` does the same (`irnomatch.go`), and `internal/vm` reads the
 //     line from the position.
 //
-// # What is refused
+// # The rendering is the record's
 //
-// The operand admits Int, Float, Bool, String and lists of those scalars,
-// including nested lists, and tuples/records recursively composed from these
-// values. Nominal elements are outside this fence because `debugRendering`
-// can REFUSE, and `irScalarRender` PANICS on a refusal rather than routing one.
-//
-// A named operand outside irDebugValueKind renders through a Debug impl
-// instead: distinctDebugPlan names one for a distinct, struct or enum, and
-// nestedDebugImpls names each nested type's impl for a container, including
-// one another file declares for its own type. A value neither covers renders
-// as `Debug.inspect(operand)` renders it (debugOver), so `dbg` accepts every
-// value Debug.inspect does and declines only where Debug.inspect would.
+// `dbg e` renders e as `Debug.inspect(e)` does, and the checker records it
+// as that use (analysis.FileAnalysis.Operators, the Debug use at e's type).
+// dbgRender reads it: an impl machineImpls lists renders by the machine,
+// naming the body each nested part's own record names (nestedDebugImpls);
+// any other impl is called; an interface value renders through every
+// implementor's body; a function value is its name-free constant; a tuple
+// or a record renders by its shape.
 //
 // # The pipe form
 //
@@ -59,6 +55,7 @@ package irbuild
 // they are pinned against each other there rather than here.
 
 import (
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/rt"
@@ -76,7 +73,7 @@ const dbgKey = "dbg"
 // or declaration metadata. Tuples supply positional order; records sort names.
 // Anchored prelude enums use structural Debug with independently checked payloads.
 func irDebugValueKind(k kind) bool {
-	if k == kindUnit || k == kindNever || irByteValueKind(k) || isDecimalKind(k) || irScalarLeafKind(k) || irRetainedListKind(k) || irRetainedVectorKind(k) || k == kindEmptySet || k == kindEmptyMap {
+	if k == kindUnit || k == kindNever || irByteValueKind(k) || isDecimalKind(k) || irScalarLeafKind(k) || irRetainedListKind(k) || irRetainedVectorKind(k) {
 		return true
 	}
 	if k.tag == tagSeq {
@@ -99,7 +96,7 @@ func irDebugValueKind(k kind) bool {
 	}
 	if k.tag == tagNamed && irRetainedEnumKind(k.def) && k.def.preludeOf != nil {
 		spec := k.def.preludeOf.spec
-		if spec != preludeSpecFor("std/maybe", "Maybe") && spec != preludeSpecFor("std/results", "Result") && spec != preludeSpecFor("std/literals", "Fragment") && spec != preludeSpecFor("std/tasks", "Outcome") {
+		if spec != preludeSpecFor("std/option", "Option") && spec != preludeSpecFor("std/results", "Result") && spec != preludeSpecFor("std/literals", "Fragment") && spec != preludeSpecFor("std/tasks", "Outcome") {
 			return false
 		}
 		for _, v := range k.def.variants {
@@ -114,7 +111,7 @@ func irDebugValueKind(k kind) bool {
 	if irConcHandleKind(k) {
 		// A channel half or a task renders as its placeholder (`<channel>`,
 		// `<task>`), rt.DebugText's Opaque arm, and a `Channel<T>` as the
-		// struct std declares around its two halves (rt's debugChannel).
+		// struct std declares around its two halves (rt.DebugText).
 		return true
 	}
 	if irStdMarkerKind(k) {
@@ -145,7 +142,7 @@ func irStructuralDebugKind(k kind) bool {
 	if irDebugValueKind(k) {
 		return true
 	}
-	if elem, vector := vectorElem(k); vector && k != kindEmptyVector {
+	if elem, vector := vectorElem(k); vector {
 		return irStructuralDebugKind(elem)
 	}
 	switch k.tag {
@@ -175,7 +172,7 @@ func irStructuralDebugKind(k kind) bool {
 //
 // ONE TOKEN FOR EVERY `dbg` IN THE PROGRAM, which is correct for the same
 // reason `printKey` is one token for every `io.print`: the crossing names one
-// Go procedure, and a Symbol is "a name plus an identity and NOTHING ELSE".
+// host procedure, and a Symbol is "a name plus an identity and NOTHING ELSE".
 type irDbgCallee struct{}
 
 // dbg lowers `dbg E`: print the operand's source text beside its Debug
@@ -187,18 +184,20 @@ func (bl *irScalarBuilder) dbg(t *ast.Dbg) (ir.Temp, kind, bool, bool) {
 // dbgOf lowers `dbg E` over an EXPLICIT operand, which the pipe form passes
 // as `t.Left`.
 func (bl *irScalarBuilder) dbgOf(t *ast.Dbg, operand ast.Node) (ir.Temp, kind, bool, bool) {
-	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if isNilNode(operand) {
-		// A pipe stage with no operand: `bl.pipe` passes the left side, so
-		// only a stage reached some other way lands here, and it declines.
-		return no()
+		// The parser gives `dbg` its operand, and `bl.pipe` passes a pipe
+		// stage's left side.
+		panic("irbuild: dbgOf: a `dbg` with no operand")
 	}
 	// kindInvalid: sentinel — no position supplies a wanted type.
 	return bl.dbgWant(t, operand, kindInvalid)
 }
 
 // dbgWant is dbgOf with the type the position wants for the operand, or
-// kindInvalid for none.
+// kindInvalid for none. The operand renders as `Debug.inspect(operand)`
+// does, from the record the checker made of the `dbg` itself
+// (analysis.FileAnalysis.Operators: the Debug use at the operand's type,
+// which TestElaborationGate holds every `dbg` to; dbgRender).
 func (bl *irScalarBuilder) dbgWant(t *ast.Dbg, operand ast.Node, want kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	var src ir.Temp
@@ -209,50 +208,15 @@ func (bl *irScalarBuilder) dbgWant(t *ast.Dbg, operand ast.Node, want kind) (ir.
 		src, k, mobile, ok = bl.lowerTypedOperand(operand, want)
 	} else {
 		src, k, mobile, ok = bl.lower(operand)
-		if ok {
-			src, k, ok = bl.typeOpenEmpty(operand, src, k)
-		}
 	}
 	if !ok {
 		return no()
 	}
-	if k.tag == tagFunc && bl.g.implsByIface["Debug"][k] == nil {
-		// A function value's Debug is a name-free constant, as
-		// `Debug.inspect` of one is (synthDebugRender).
-		txt := ir.NewString(bl.g.irNodePos(t), bl.f.NewTemp(), renderNode(operand))
-		bl.b.Append(txt)
-		r := ir.NewString(bl.g.irNodePos(t), bl.f.NewTemp(), rt.FunctionInspectText())
-		bl.b.Append(r)
-		c := ir.NewHostCall(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), irCallSite(t),
-			bl.g.irCalleeSym(irDbgCallee{}, dbgKey), txt.Dst(), r.Dst())
-		bl.b.Append(c)
-		bl.side(c.Dst(), irScalarSide{k: kindUnit})
-		return src, k, mobile, true
-	}
-	plan, distinctDebug := bl.distinctDebugPlan(k)
-	if plan == nil && !irDebugValueKind(k) {
-		// A std type whose Debug impl is a `host fn` (`impl Debug for
-		// Dynamic`) renders through that host, as `Debug.inspect(x)` does.
-		if p := bl.stdHostDebugPlan(operand, src, k); p != nil {
-			plan, distinctDebug = p, true
-		}
-	}
-	var impls []ir.DebugImpl
-	// viaInspect: none of the shapes above names the rendering, so it is
-	// built as `Debug.inspect(operand)` builds it (debugOver). `dbg` renders
-	// every value Debug.inspect does, through the same impl.
-	viaInspect := false
-	if !irDebugValueKind(k) && !distinctDebug {
-		var ok bool
-		if impls, ok = bl.nestedDebugImpls(k); !ok {
-			viaInspect = true
-		}
-	}
-	// ONCE, and the two consumers need it for two different reasons. `dbg` is
-	// transparent, so the operand is read by the RENDERER and by whatever
-	// consumes the `dbg`. In the graph a temporary is already one evaluation,
-	// so a second consumer needs nothing here. The Copy forces an impure
-	// operand; its condition is `!mobile`.
+	// The operand is evaluated once. `dbg` is transparent, so the operand is
+	// read by the renderer and by whatever reads the `dbg`'s value. In the
+	// graph a temporary is already one evaluation, so the second read needs
+	// nothing here. The Copy forces an impure operand; its condition is
+	// `!mobile`.
 	if !mobile {
 		cp := ir.NewCopy(bl.g.irNodePos(operand), bl.f.NewTemp(), src)
 		bl.b.Append(cp)
@@ -261,37 +225,14 @@ func (bl *irScalarBuilder) dbgWant(t *ast.Dbg, operand ast.Node, want kind) (ir.
 	}
 	txt := ir.NewString(bl.g.irNodePos(t), bl.f.NewTemp(), renderNode(operand))
 	bl.b.Append(txt)
-	var rendered ir.Temp
-	if viaInspect {
-		r, ok := bl.debugOver(operand, src, k)
-		if !ok {
-			return no()
-		}
-		rendered = r
-	} else if plan != nil {
-		sym := plan.sym
-		if sym == nil {
-			sym = bl.g.irCalleeSym(plan.token, plan.name)
-		}
-		var r *ir.Call
-		if plan.host {
-			r = ir.NewHostCall(bl.g.irNodePos(t), bl.f.NewTemp(), ir.OrdinaryCall, sym, src)
-		} else {
-			r = ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), ir.OrdinaryCall, sym, src)
-		}
-		bl.b.Append(r)
-		bl.side(r.Dst(), irScalarSide{k: kindString, deferrable: true})
-		rendered = r.Dst()
-	} else if len(impls) > 0 {
-		r := ir.NewRenderDebugWith(bl.g.irNodePos(t), bl.f.NewTemp(), src, impls)
-		bl.b.Append(r)
-		bl.side(r.Dst(), irScalarSide{k: kindString})
-		rendered = r.Dst()
-	} else {
-		r := ir.NewRenderDebug(bl.g.irNodePos(t), bl.f.NewTemp(), src)
-		bl.b.Append(r)
-		bl.side(r.Dst(), irScalarSide{k: kindString})
-		rendered = r.Dst()
+	vt := bl.g.operandCheckerType(operand)
+	rendered, by := bl.debugRender(t, ir.OrdinaryCall, src, k, vt, bl.dbgRecord(t, vt).Callee)
+	ok = by != ""
+	if !ok {
+		rendered, ok = bl.debugOver(operand, src, k, vt)
+	}
+	if !ok {
+		return no()
 	}
 	c := ir.NewHostCall(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), irCallSite(t),
 		bl.g.irCalleeSym(irDbgCallee{}, dbgKey), txt.Dst(), rendered)
@@ -302,54 +243,146 @@ func (bl *irScalarBuilder) dbgWant(t *ast.Dbg, operand ast.Node, want kind) (ir.
 	return src, k, true, true
 }
 
+// debugRender renders src, a value of kind k and checker type kt, for the
+// Debug use at (a `dbg`, or a call of `Debug.inspect` or `io.inspect`),
+// as c, the record of the `Debug.inspect` it means, says, and answers the
+// route that decided it, "" where it declines. One rule serves every
+// spelling. Where c names an impl that machineImpls renders, the machine
+// renders the value, through the bodies the records of its parts name
+// (nestedDebugImpls). Where it names any other impl, that body is called,
+// at site (recordedRenderBodyOf). Where it leaves the call to dispatch, an
+// interface value renders through every implementor's body
+// (existentialDebugImpls), and an `Iter<T>` by its source. Where it
+// answers structurally, a function value is its name-free constant and
+// any other value renders by its shape. A record of no form here, one in
+// an instance whose frame carries no checker type for the operand
+// (OperatorPerInstance, unresolved), renders by the value's kind
+// (viaDebugNoRecord). A body named for the renderer is only ever a
+// nested part's, which has no call site of its own.
+func (bl *irScalarBuilder) debugRender(at ast.Node, site ir.CallSite, src ir.Temp, k kind, kt analysis.Type, c analysis.Callee) (ir.Temp, callRoute) {
+	pos := bl.g.irNodePos(at)
+	call, _ := at.(*ast.Call)
+	by := viaDebugRecord
+	if p := bl.g.boundStdPlan("Debug", "inspect"); p != nil && (irExistentialKind(k) || irConjKind(k)) &&
+		c.Form != analysis.OperatorByImpl && c.Form != analysis.OperatorStructural {
+		// In an abstract body, a value held as an interface, which a type
+		// parameter left open is, whose type may be any: a call through
+		// the bound of Debug's inspect, which the walk answers by every
+		// file's implementation (boundcall.go).
+		r := ir.NewBoundCall(pos, bl.f.NewTemp(), site, p.sym, src)
+		bl.b.Append(r)
+		bl.side(r.Dst(), irScalarSide{k: kindString})
+		return r.Dst(), by
+	}
+	switch c.Form {
+	case analysis.OperatorByImpl:
+		if bl.g.debugByMachine(c, kt) {
+			break
+		}
+		b := bl.recordedRenderBodyOf(c, stdDebug, "inspect", k, kt)
+		if b.sym == nil {
+			return ir.NoTemp, ""
+		}
+		r := ir.NewCall(pos, bl.f.NewTemp(), site, b.sym, src)
+		bl.b.Append(r)
+		bl.side(r.Dst(), irScalarSide{k: kindString, deferrable: true})
+		return r.Dst(), by
+	case analysis.OperatorDispatched:
+		if heldAs(k) != heldBoxed {
+			// An `Iter<T>`: the machine renders it, by its source.
+			break
+		}
+		impls, ok := bl.existentialDebugImpls(k)
+		if !ok {
+			return ir.NoTemp, ""
+		}
+		bl.g.verifyCallForm(call, k, "debugRender", analysis.OperatorDispatched)
+		return bl.emitDebugRender(pos, src, impls), by
+	case analysis.OperatorStructural:
+		if k.tag == tagFunc {
+			// Any function value: a name-free constant
+			// (rt.FunctionInspectText). The operand was evaluated.
+			bl.g.verifyCallForm(call, k, "debugRender", analysis.OperatorStructural)
+			r := ir.NewString(pos, bl.f.NewTemp(), rt.FunctionInspectText())
+			bl.b.Append(r)
+			return r.Dst(), by
+		}
+	default:
+		by = viaDebugNoRecord
+	}
+	var impls []ir.PartImpl
+	if !irStructuralDebugKind(k) {
+		var ok bool
+		if impls, ok = bl.nestedDebugImpls(at, k, kt); !ok {
+			return ir.NoTemp, ""
+		}
+	}
+	bl.g.verifyCallForm(call, k, "debugRender", analysis.OperatorByImpl, analysis.OperatorStructural)
+	return bl.emitDebugRender(pos, src, impls), by
+}
+
+// emitDebugRender appends the Debug rendering of src at pos, through
+// impls where there are any, and answers its String.
+func (bl *irScalarBuilder) emitDebugRender(pos ir.Pos, src ir.Temp, impls []ir.PartImpl) ir.Temp {
+	var r *ir.Render
+	if len(impls) > 0 {
+		r = ir.NewRenderDebugWith(pos, bl.f.NewTemp(), src, impls)
+	} else {
+		r = ir.NewRenderDebug(pos, bl.f.NewTemp(), src)
+	}
+	bl.b.Append(r)
+	bl.side(r.Dst(), irScalarSide{k: kindString})
+	return r.Dst()
+}
+
+// dbgRecord is the record of `Debug.inspect(operand)` the `dbg` t means,
+// for an operand of checker type vt: the call of Debug's inspect, answered
+// as the checker answered t (its OperatorUse, at an instance's types), and
+// where that names an impl, a call of it (analysis.FileAnalysis.ImplCallee).
+// A `dbg` the checker made no record of (code it never checked) is
+// answered at vt as the builder asks it (stdIfaceCallRecord).
+func (bl *irScalarBuilder) dbgRecord(t *ast.Dbg, vt analysis.Type) *analysis.ResolvedCall {
+	use := bl.g.operatorUse(t)
+	if use == nil {
+		return bl.g.stdIfaceCallRecord(stdDebug, "inspect", 1, vt)
+	}
+	rc := bl.g.stdIfaceCallRecord(stdDebug, "inspect", 1, nil)
+	c := rc.Callee
+	if use.Form == analysis.OperatorByImpl && use.Impl != nil && !isNilNode(use.Impl.Method) {
+		impl := bl.g.instanceFA().ImplCallee(use.Impl.Method)
+		impl.Ref, impl.Qualifier, impl.Owner, impl.Method = c.Ref, c.Qualifier, c.Owner, c.Method
+		c = impl
+	}
+	c.For, c.Form = vt, use.Form
+	rc.Callee = c
+	return rc
+}
+
 // A non-final `dbg`'s value is dropped by irdiscard.go's `irStatementDrop`,
 // which also serves an explicit `_ = expr`.
 
-// stdHostDebugPlan is the host crossing a std type's `impl Debug` declares as
-// a `host fn`, selected as `Debug.inspect(operand)` selects it, or nil.
-func (bl *irScalarBuilder) stdHostDebugPlan(operand ast.Node, src ir.Temp, k kind) *irQualPlan {
-	if k.tag != tagNamed || k.def == nil || bl.g.implsByIface["Debug"][k] != nil {
-		return nil
-	}
-	line, col := nodePos(operand)
-	call := &ast.Call{Args: []ast.Node{operand}, Line: line, Col: col}
-	args := irQualArgs{temps: []ir.Temp{src}, kinds: []kind{k}, mobile: []bool{true}, ok: true}
-	p := bl.stdIfacePlan(call, args, "Debug", "inspect")
-	if p == nil || !p.host || p.result != kindString {
-		return nil
-	}
-	return p
-}
-
-// nestedDebugImpls collects the Debug impls a container's nominal leaves call.
-// Native container Debug renders each struct or enum element through its own
-// impl, so the VM is told which retained body renders which runtime type.
-// A value widened into an `embeds` variant keeps the embedded value's runtime
-// type, so an enum whose derived Debug delegates to its embedded values names
-// their impls too; a written enum Debug has no such delegation and declines.
-// It answers false for any leaf outside that domain or with no nominal leaf.
 // debugImplSym is the Debug body of k, a named type: its impl in this file,
 // the impl another file's generic instance was built against, or another
 // file's type's impl, written or synthesized. synth says the impl is
 // synthesized; ok is false when no lowerable body renders k.
 func (bl *irScalarBuilder) debugImplSym(k kind) (sym *ir.Symbol, synth, ok bool) {
 	og, self := bl.g, k
-	d := bl.g.implsByIface["Debug"][k]
+	d := bl.g.implsByIface[stdIfaceImplKey(stdDebug)][k]
 	if d == nil && k.def != nil && k.def.instOrigin != nil {
 		// Another file's generic instance: the owner built its impl
 		// against its own instance def.
-		og, d = bl.g.instanceImpl(k.def, "Debug", "inspect")
+		og, d = bl.g.instanceImpl(k.def, stdIfaceImplKey(stdDebug), "inspect")
 		self = named(k.def.instOrigin)
 	}
 	if d == nil && k.tag == tagNamed && k.def != nil && k.def.instOrigin == nil {
 		// Another file's type: the Debug impl its declaring file holds,
 		// written or synthesized, which `Debug.inspect(x)` reaches the
 		// same way (qualSiblingIfaceImplPlan).
-		site, params, result, owning := bl.g.siblingImplMember(k.def, "inspect", "Debug")
+		site, params, result, owning := bl.g.siblingImplMember(k.def, "inspect", stdIfaceImplKey(stdDebug))
 		if site == nil || len(params) != 1 || params[0] != k || result != kindString {
 			return nil, false, false
 		}
-		return owning.irCalleeSym(site.item, site.symName), site.synth, true
+		return owning.irImplSym(site.item), site.synth, true
 	}
 	if d == nil || !d.lowerable {
 		return nil, false, false
@@ -358,7 +391,7 @@ func (bl *irScalarBuilder) debugImplSym(k kind) (sym *ir.Symbol, synth, ok bool)
 	if it == nil || !it.lowerable || irImplSource(it) == nil || len(it.params) != 1 || it.params[0] != self || it.result != kindString {
 		return nil, false, false
 	}
-	return og.irCalleeSym(it, self.nomi()+".inspect"), d.synth, true
+	return og.irImplSym(it), d.synth, true
 }
 
 // boxedEnumDebugImpls names the Debug body of k, an `embeds` enum with a
@@ -366,10 +399,10 @@ func (bl *irScalarBuilder) debugImplSym(k kind) (sym *ir.Symbol, synth, ok bool)
 // existential: the box names the enum (irBoxPlan), and the renderer offers
 // the box to the impl recorded under that name before it looks inside
 // (rt.DebugText), so a value widened into an `embeds` variant renders
-// through the enum's impl and not the embedded type's. A synthesized Debug
-// renders each embedded value through its own impl, which nestedDebugImpls
-// names.
-func (bl *irScalarBuilder) boxedEnumDebugImpls(k kind) ([]ir.DebugImpl, bool) {
+// through the enum's impl and not the embedded type's. An enum whose Debug
+// is its shape or synthesized renders each embedded value through its own
+// impl, which nestedDebugImpls names.
+func (bl *irScalarBuilder) boxedEnumDebugImpls(k kind) ([]ir.PartImpl, bool) {
 	if !irBoxedEnum(k) {
 		return nil, false
 	}
@@ -377,11 +410,25 @@ func (bl *irScalarBuilder) boxedEnumDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 	if !ok || synth {
 		return nil, false
 	}
-	return []ir.DebugImpl{{Type: bl.g.irImplTypeSym(k).Name(), Fn: sym}}, true
+	return []ir.PartImpl{{Type: bl.g.irImplTypeSym(k).Name(), Fn: sym}}, true
 }
 
-func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
-	var impls []ir.DebugImpl
+// nestedDebugImpls collects the Debug impls a container's nominal leaves call.
+// Native container Debug renders each struct or enum element through its own
+// impl, so the VM is told which retained body renders which type: the
+// static type of the part's position, else its run-time type (vm's
+// renderHook). A value widened into an `embeds` variant keeps the embedded
+// value's runtime type, and its position says it is the enum's: a written
+// enum Debug renders it there. An enum whose Debug is its shape names the
+// embedded types' impls among its parts, and so does one whose Debug the
+// front end synthesized (the name-only Debug of an opaque enum).
+// A declared type whose Debug is its shape names no body, and its fields'
+// and payloads' bodies are named (debugByShape). It answers false for any leaf
+// outside that domain or with no nominal leaf.
+// at is the `dbg`, `Debug.inspect` or `io.debug` the renderer serves, nil
+// for an interface's implementor (noteDebugImpl).
+func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Type) ([]ir.PartImpl, bool) {
+	var impls []ir.PartImpl
 	// seen is keyed by runtime type name and instance key: two instances of
 	// one generic type (`Box<Bool>`, `Box<String>`) share the name and each
 	// renders through its own body.
@@ -394,22 +441,109 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 			return
 		}
 		seen[implKey{name, inst}] = true
-		impls = append(impls, ir.DebugImpl{Type: name, Inst: inst, Fn: fn})
+		impls = append(impls, ir.PartImpl{Type: name, Inst: inst, Fn: fn})
 	}
-	register := func(k kind) (bool, bool) {
-		sym, synth, ok := bl.debugImplSym(k)
-		if !ok {
+	// within is the arm a part is reached through that names a set of
+	// bodies no single record answers (noteDebugImpl).
+	var within debugImplClass
+	// pick names b as the Debug body of the part k, of checker type kt.
+	pick := func(k kind, kt analysis.Type, b debugBody) {
+		class := within
+		if class == "" && b.structural {
+			class = debugImplBodyLocal
+		}
+		bl.noteDebugImpl(at, class, kt)
+		add(k, b.sym)
+	}
+	// body is the Debug body of the named part k: the one the checker's
+	// record of `Debug.inspect` at kt names (recordedDebugBody), and for a
+	// part with no checker type, byKind's. Where the record answers
+	// structurally, k is a type declared in a body whose file's bodies the
+	// record could not read (debugBody.structural), and its kind names
+	// the universal Debug its block holds.
+	body := func(k kind, kt analysis.Type, byKind func() debugBody) debugBody {
+		if kt == nil {
+			return byKind()
+		}
+		b := bl.recordedDebugBody(k, kt)
+		if b.structural {
+			b = byKind()
+			b.structural = true
+		}
+		return b
+	}
+	// register names the body of k, a declared type, and says whether the
+	// front end synthesized it.
+	register := func(k kind, kt analysis.Type) (synth, ok bool) {
+		b := body(k, kt, func() debugBody {
+			sym, synth, ok := bl.debugImplSym(k)
+			if !ok {
+				return debugBody{}
+			}
+			return debugBody{sym: sym, synth: synth}
+		})
+		if b.sym == nil {
 			return false, false
 		}
-		add(k, sym)
-		return synth, true
+		pick(k, kt, b)
+		return b.synth, true
 	}
-	var walk func(k kind) bool
+	// walk walks k, and kt, the checker's type k was read from where one
+	// is known (partCheckerType), which a std instance it names is
+	// entered with.
+	var walk func(k kind, kt analysis.Type) bool
+	// A declared type for which neither the record nor its kind names a
+	// Debug body and whose Debug is its shape (debugByShape) renders as
+	// the literal that builds it (rt.DebugText), so only its parts are
+	// walked (parts). shaped holds the types walked so, which a recursive
+	// type reaches again.
+	shaped := map[kind]bool{}
+	parts := func(k kind, kt analysis.Type) bool {
+		if shaped[k] {
+			return true
+		}
+		shaped[k] = true
+		d := k.def
+		if d.isDistinct {
+			// kindInvalid: marker — a zero-sized marker renders as its name.
+			if d.inner == kindInvalid {
+				return true
+			}
+			var inner analysis.Type
+			if dt, ok := analysis.ResolveTypeVar(kt).(*analysis.DistinctType); ok {
+				inner = analysis.DistinctInner(dt)
+			}
+			return walk(d.inner, inner)
+		}
+		for _, f := range d.fields {
+			if !walk(f.k, declaredPartType(kt, "", f.nomi)) {
+				return false
+			}
+		}
+		for _, v := range d.variants {
+			if v.embeds != nil {
+				if !walk(named(v.embeds), embeddedVariantType(kt, v.nomi)) {
+					return false
+				}
+				continue
+			}
+			for _, p := range v.payloads {
+				pt := variantPayloadType(kt, v.nomi)
+				if p.nomi != "" {
+					pt = declaredPartType(kt, v.nomi, p.nomi)
+				}
+				if !walk(p.k, pt) {
+					return false
+				}
+			}
+		}
+		return true
+	}
 	// attempt walks k and keeps what it registered only if the walk
 	// succeeds, for a source an Iter position may or may not hold.
 	attempt := func(k kind) {
 		n := len(impls)
-		if walk(k) {
+		if walk(k, nil) {
 			return
 		}
 		for _, im := range impls[n:] {
@@ -417,8 +551,8 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 		}
 		impls = impls[:n]
 	}
-	walk = func(k kind) bool {
-		if irExistentialKind(k) || irConjKind(k) {
+	walk = func(k kind, kt analysis.Type) bool {
+		if heldAs(k) == heldBoxed {
 			// An interface value inside a tuple, record or list renders as
 			// the value it holds, through every implementer's Debug, as a
 			// top-level one does (existentialDebugImpls).
@@ -426,6 +560,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 			if !ok {
 				return false
 			}
+			bl.noteDebugImpl(at, debugImplExistential, nil)
 			for _, im := range got {
 				key := implKey{im.Type, im.Inst}
 				if !seen[key] {
@@ -435,12 +570,18 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 			}
 			return true
 		}
-		if k.tag == tagFunc || irDynamicKind(k) || irTypeWitnessKind(k) {
+		// machine: the record of `Debug.inspect` at kt names an impl the
+		// machine renders (machineImpls), so k names no body of its own
+		// and only its parts are walked. A part with no record is chosen
+		// by its kind.
+		machine := kt != nil && bl.g.debugByMachine(bl.g.stdIfaceCallRecord(stdDebug, "inspect", 1, kt).Callee, kt)
+		if !machine && (k.tag == tagFunc || irDynamicKind(k) || irContextKind(k) || irTypeWitnessKind(k)) {
 			// A function renders as rt.FunctionInspectText wherever it
 			// sits: a tuple's part, a list's element, a map's value. A
-			// Dynamic renders through rt.DynamicInspect, the host function
-			// std's `impl Debug for Dynamic` declares, which rt.DebugText
-			// calls for one in any part, and a `Type<T>` witness through
+			// Dynamic renders through rt.DynamicInspect and a Context
+			// through rt.ContextInspect, the host functions std's `impl
+			// Debug` of each declares, which rt.DebugText calls for one in
+			// any part, and a `Type<T>` witness through
 			// rt.TypeWitnessInspect.
 			return true
 		}
@@ -452,18 +593,24 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 			// Debug can be named is named; one that cannot is left to the
 			// renderer's refusal, since the position may never hold it.
 			elem := seqElem(k)
+			outer := within
+			within = debugImplIterSources
+			defer func() { within = outer }()
+			bl.noteDebugImpl(at, within, nil)
 			attempt(elem)
 			// A Range renders through std's generic `impl Debug for
 			// Range<T>`, instantiated at this element. rangeKindOf's
 			// refusal is no Range, which irIterRangeElem declines.
 			rk := bl.g.rangeKindOf(elem)
 			if _, walks := irIterRangeElem(rk); walks {
-				if sym := bl.stdInstDebugSym(rk); sym != nil {
-					add(rk, sym)
+				// The Range is no value the checker typed: its element's
+				// source is.
+				if sym := bl.stdInstDebugSym(rk, nil); sym != nil {
+					pick(rk, nil, debugBody{sym: sym})
 				}
 			}
 			for _, d := range bl.g.implOrder {
-				if d.recv.tag != tagNamed || d.recv.def == nil || bl.g.implsByIface["Iter"][d.recv] != d {
+				if d.recv.tag != tagNamed || d.recv.def == nil || bl.g.implsByIface[stdIfaceImplKey(stdIter)][d.recv] != d {
 					continue
 				}
 				if it, userElem := bl.userSource(d.recv, userIterImpl{owner: bl.g, d: d}); it != nil && userElem == elem {
@@ -472,89 +619,100 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 			}
 			return true
 		}
-		if member, isSet := setElem(k); isSet && k != kindEmptySet {
+		if member, isSet := setElem(k); isSet {
 			// rt's structural Set Debug renders each member through the
 			// same hook.
-			return walk(member)
+			return walk(member, partCheckerType(kt, k, 0))
 		}
-		if p := bl.stdDebugPlan(k); p != nil {
+		if f := bl.stdDebugAt(k); !machine && f != nil {
 			// A std named type renders through std's own retained impl.
-			add(k, p.sym)
-			return true
+			b := body(k, kt, func() debugBody {
+				if p := bl.stdRenderPlanOf(f, stdDebug, "inspect", k); p != nil {
+					return debugBody{sym: p.sym}
+				}
+				return debugBody{}
+			})
+			if b.sym != nil {
+				pick(k, kt, b)
+				return true
+			}
 		}
-		if _, _, isGen := genStructOf(k); isGen {
+		if _, _, isGen := genStructOf(k); !machine && isGen {
 			// An instance of a generic std struct (`Captured<Int>`) renders
 			// through std's Debug template instantiated at it.
-			if sym := bl.stdInstDebugSym(k); sym != nil {
-				add(k, sym)
+			if b := body(k, kt, func() debugBody { return debugBody{sym: bl.stdInstDebugSym(k, nil)} }); b.sym != nil {
+				pick(k, kt, b)
 				return true
 			}
 		}
 		if k.tag == tagNamed && k.def != nil && k.def.preludeOf != nil && irRetainedEnumKind(k.def) {
 			for _, v := range k.def.variants {
 				for _, pl := range v.payloads {
-					if !walk(pl.k) {
+					if !walk(pl.k, variantPayloadType(kt, v.nomi)) {
 						return false
 					}
 				}
 			}
 			return true
 		}
-		if k.tag == tagNamed && (irWrappingDistinct(k.def) || irCompositeDistinct(k.def) || irRetainedMarker(k.def)) {
+		if !machine && k.tag == tagNamed && (irWrappingDistinct(k.def) || irCompositeDistinct(k.def) || irRetainedMarker(k.def)) {
 			// A distinct or a marker in a container is a boxed value that
-			// carries its type: its synthesized non-opaque Debug is rt's
-			// structural `Meters(1)`, and any other Debug is its impl,
-			// named for the renderer.
-			plan, structural := bl.distinctDebugPlan(k)
-			if plan == nil {
+			// carries its type: its Debug is its impl, named for the
+			// renderer, or its shape, rt's structural `Meters(1)`.
+			b := body(k, kt, func() debugBody {
+				plan := bl.distinctDebugPlan(k)
+				if plan == nil {
+					return debugBody{}
+				}
+				if plan.sym != nil {
+					return debugBody{sym: plan.sym}
+				}
+				return debugBody{sym: bl.g.irCalleeSym(plan.token, plan.name)}
+			})
+			if b.sym == nil {
 				// std's own markers (`ChannelClosed`) have no impl here and
 				// render as their name, structurally.
-				return structural || irStdMarkerKind(k)
+				return irStdMarkerKind(k) || bl.g.debugByShape(k, kt) && parts(k, kt)
 			}
-			sym := plan.sym
-			if sym == nil {
-				sym = bl.g.irCalleeSym(plan.token, plan.name)
-			}
-			add(k, sym)
+			pick(k, kt, b)
 			return true
 		}
-		if irNominalElemKind(k) {
-			synth, ok := register(k)
+		if !machine && irNominalElemKind(k) {
+			synth, ok := register(k, kt)
 			if !ok {
-				return false
+				return bl.g.debugByShape(k, kt) && parts(k, kt)
 			}
 			for _, v := range k.def.variants {
-				if v.kind != "embedded" {
+				if v.kind != "embedded" || !synth {
 					continue
 				}
-				if !synth {
-					return false
-				}
-				if _, ok := register(named(v.embeds)); !ok {
+				if _, ok := register(named(v.embeds), embeddedVariantType(kt, v.nomi)); !ok {
 					return false
 				}
 			}
 			return true
 		}
-		if elem, vector := vectorElem(k); vector && k != kindEmptyVector {
-			return walk(elem)
+		if elem, vector := vectorElem(k); vector {
+			return walk(elem, partCheckerType(kt, k, 0))
 		}
 		switch {
 		case k.tag == tagList && k.comp != nil && len(k.comp.parts) == 1:
-			return walk(k.comp.parts[0])
-		case irMapTransportKind(k), k.tag == tagMap && k != kindEmptyMap && irRetainedMapKind(k):
-			return walk(k.comp.parts[0]) && walk(k.comp.parts[1])
+			return walk(k.comp.parts[0], partCheckerType(kt, k, 0))
+		case irMapTransportKind(k), k.tag == tagMap && irRetainedMapKind(k):
+			return walk(k.comp.parts[0], partCheckerType(kt, k, 0)) && walk(k.comp.parts[1], partCheckerType(kt, k, 1))
 		case irRetainedTupleKind(k) || irRetainedRecordKind(k):
-			for _, part := range k.comp.parts {
-				if !walk(part) {
+			for i, part := range k.comp.parts {
+				if !walk(part, partCheckerType(kt, k, i)) {
 					return false
 				}
 			}
 			return true
 		}
-		return irDebugValueKind(k)
+		// A part the machine renders with no parts of its own (a scalar,
+		// a marker, a Dynamic, a Context) names nothing.
+		return irDebugValueKind(k) || machine && (k.comp == nil || len(k.comp.parts) == 0)
 	}
-	if !walk(k) {
+	if !walk(k, kt) {
 		return nil, false
 	}
 	// Every part renders: through the impls named, or structurally (a
@@ -562,36 +720,98 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 	return impls, true
 }
 
+// debugByShape reports whether k, a declared type, has a Debug that is its
+// shape: no Debug block of it writes `inspect`, and the machine renders it
+// as the literal that builds it (rt.DebugText). A written Debug writes
+// one, and so does the name-only Debug of an opaque or host type with no
+// derive; a derived Debug's block writes none (analysis's
+// derivesByShape), an opaque type's included. kt is its checker type,
+// whose record of `Debug.inspect` answers so structurally (analysis's
+// noImplUse); the blocks still decide where the record could not read the
+// name-only Debug of an opaque type declared in a body (a file lowered
+// from its interface). With no checker type there is no record to ask,
+// and the blocks alone decide. The Debug renderer asks it of a part none
+// of whose bodies it can name (nestedDebugImpls), and a box asks it of a
+// value entering std's Debug (bindsImpl).
+func (g *gen) debugByShape(k kind, kt analysis.Type) bool {
+	if k.tag != tagNamed || k.def == nil || k.def.preludeOf != nil {
+		return false
+	}
+	if kt != nil {
+		return g.stdIfaceCallRecord(stdDebug, "inspect", 1, kt).Callee.Form == analysis.OperatorStructural && !g.debugInspectWritten(k.def)
+	}
+	return k.def.decl != nil && !g.debugInspectWritten(k.def)
+}
+
+// debugInspectWritten reports whether a Debug block of d, a declared type,
+// writes `inspect`, in any unit of the program this gen lowers with, its
+// instances' among them.
+func (g *gen) debugInspectWritten(d *typeDef) bool {
+	decl := d.decl
+	if d.instOrigin != nil {
+		decl = d.instOrigin.decl
+	}
+	if decl == nil {
+		return false
+	}
+	gens := []*gen{g}
+	if g.reg != nil {
+		gens = append(gens, g.reg.gens...)
+	}
+	if s := g.stdInsts; s != nil {
+		gens = append(gens, s.program...)
+	}
+	for _, og := range gens {
+		if og == nil {
+			continue
+		}
+		for k, impl := range og.implsByIface[stdIfaceImplKey(stdDebug)] {
+			if k.def == nil || (k.def.decl != decl && (k.def.instOrigin == nil || k.def.instOrigin.decl != decl)) {
+				continue
+			}
+			for _, item := range impl.decl.Items {
+				switch fn := item.(type) {
+				case *ast.FuncDef:
+					if fn.Name == "inspect" {
+						return true
+					}
+				case *ast.ExternFunc:
+					if fn.Name == "inspect" {
+						return true
+					}
+				}
+			}
+		}
+	}
+	return false
+}
+
 // stdInstDebugSym is the instance of std's generic `impl Debug` for the
 // container kind k (`impl Debug for Range<T>` at `Range<Int>`) or the generic
 // std struct instance k (`Captured<Int>`), for a renderer that calls it by
 // runtime type rather than at a call site, or nil when std has no such
-// template or it does not instantiate at k.
-func (bl *irScalarBuilder) stdInstDebugSym(k kind) *ir.Symbol {
-	s := bl.g.stdInsts
+// template or it does not instantiate at k. kt is the checker's type k was
+// read from, or nil (stdRecvInstance).
+func (bl *irScalarBuilder) stdInstDebugSym(k kind, kt analysis.Type) *ir.Symbol {
 	base := irContainerBaseName(k)
 	if spec, _, isGen := genStructOf(k); isGen && base == "" {
 		base = spec.nomi
 	}
-	if s == nil || base == "" {
+	if base == "" {
 		return nil
 	}
-	f := bl.g.stdGenericTemplate(base, "inspect")
-	if !stdGenericTemplateUsable(f) {
+	return bl.stdInstSymOf(bl.g.stdGenericTemplate(base, "inspect"), "Debug", k, kt)
+}
+
+// stdInstSymOf is the instance at k of f, a std generic impl of iface's
+// rendering function (Debug's `inspect`, Display's `to_string`), or nil.
+func (bl *irScalarBuilder) stdInstSymOf(f *stdFunc, iface string, k kind, kt analysis.Type) *ir.Symbol {
+	if f == nil || !stdGenericTemplateUsable(f) {
 		return nil
 	}
-	tps, ib := s.stdTemplateParams(f)
-	if len(tps) == 0 || ib == nil || ib.Interface == nil || typeText(ib.Interface) != "Debug" {
-		return nil
-	}
-	// kindInvalid: sentinel — no call site supplies a result kind. A Unit
-	// argument is admitted: k is a built instance, so Unit is its argument
-	// (`Captured<Unit>`), not a hole.
-	args, ok := bl.g.stdRecvTypeArgs(tps, ib, k, true)
-	if !ok {
-		return nil
-	}
-	inst, _ := s.instantiate(f, tps, args, bl.g)
+	// A Unit argument is admitted: k is a built instance, so Unit is its
+	// argument (`Captured<Unit>`), not a hole.
+	inst := bl.g.stdRecvInstance(f, iface, k, kt, true)
 	if inst == nil || len(inst.view.params) != 1 || inst.view.params[0] != k || inst.view.result != kindString {
 		return nil
 	}

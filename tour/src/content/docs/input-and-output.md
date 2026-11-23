@@ -76,8 +76,8 @@ In a terminal both lines appear, but `nomi run report.nomi > /dev/null`
 shows only the second. This page shows both streams in one box.
 
 A test checks what such a function writes with `Writer.collect(fn w ->
-report(w, 3))`, which hands it a writer into memory and returns what it
-wrote.
+report(w, 3))`, which hands it a writer into memory and returns a pair: what
+the function returned, and the bytes it wrote.
 
 ## Reading input
 
@@ -92,8 +92,8 @@ import std::io
 fn count_lines(count: Int) -> Result<Int, io.Error>
     case io.read_line()?
         Some("") -> count_lines(count)
-        Some(_) -> count_lines(count + 1)
-        None -> Ok(count)
+        Some(_)  -> count_lines(count + 1)
+        None     -> Ok(count)
     end
 end
 
@@ -171,7 +171,9 @@ exit status 2
 
 In a terminal, this prints its two lines to standard error and exits with
 status 2. The page shows the status under them. `code` defaults to 1 and
-`message` to `""`, which prints nothing. A code outside 0 to 255 is a trap.
+`message` to `""`, which prints nothing. `code` is an `ExitCode`, 0 to 255,
+so `Exit{code: 300}` does not compile; check a computed code with
+`ExitCode.try_from`.
 A `boot` that returns an `Exit` ends the program the same way, before `main`
 runs.
 
@@ -201,7 +203,7 @@ end
 
 /// The current git branch, or `None` when git fails, as it does outside a
 /// repository.
-fn current_branch() -> Result<Maybe<String>, io.Error>
+fn current_branch() -> Result<Option<String>, io.Error>
     command = Command{program: "git", args: ["branch", "--show-current"]}
     out = process.output(command)?
 

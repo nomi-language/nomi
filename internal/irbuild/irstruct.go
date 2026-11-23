@@ -17,7 +17,7 @@ package irbuild
 //
 // # A struct may hold itself
 //
-// `struct Node { children: List<Node> }`, `next: Maybe<Link>`, `kids:
+// `struct Node { children: List<Node> }`, `next: Option<Link>`, `kids:
 // Map<String, Dir>`, `rest: Iter<Stream>`, and two structs that hold each
 // other through lists: the VM holds records, lists, maps and closures by
 // reference, so the recursion is in the values and not in the layout. A
@@ -120,7 +120,7 @@ func irRetainedStructKindIn(d *typeDef, outer []*typeDef) bool {
 			continue
 		}
 		if deciding := append(outer, d); irKindReaches(f.k, deciding) {
-			// `children: List<Node>`, `next: Maybe<Node>`, `kids: Map<String,
+			// `children: List<Node>`, `next: Option<Node>`, `kids: Map<String,
 			// Node>`: a field that reaches a type this walk is deciding. It is
 			// decided with the walk's stack, co-inductively, and never through
 			// the stack-less predicates below, which would restart the walk
@@ -138,7 +138,7 @@ func irRetainedStructKindIn(d *typeDef, outer []*typeDef) bool {
 		}
 		if f.k.tag == tagNamed && irCompositeDistinct(f.k.def) {
 			// `pair: Pair` for `type Pair (Int, Int)`, `w: Wrapped` for
-			// `type Wrapped Maybe<Int>`: the distinct's record, carried as
+			// `type Wrapped Option<Int>`: the distinct's record, carried as
 			// an enum payload carries it. One reaching this struct back
 			// was decided above.
 			continue
@@ -152,8 +152,7 @@ func irRetainedStructKindIn(d *typeDef, outer []*typeDef) bool {
 			continue
 		}
 		// A std struct's scalar list field, `Json.ShapeError.path`, is
-		// carried as the list itself. Its Debug is std's own impl, and
-		// irStructEqualityKind still requires scalar fields.
+		// carried as the list itself. Its Debug is std's own impl.
 		if _, std := stdStructIndex(d); std {
 			if !irStdStructFieldKind(d, f.k) {
 				return false
@@ -368,27 +367,27 @@ func irComposedFieldKind(k kind, outer []*typeDef) bool {
 		case p.tag == tagFunc:
 			return irFuncFieldKind(p, outer)
 		case irDeclaredDistinct(p) && irKindReaches(p, outer):
-			// `b: Maybe<B>` for `type B W` inside W: the distinct is decided
+			// `b: Option<B>` for `type B W` inside W: the distinct is decided
 			// with the walk's stack, as a struct part is.
 			return irDistinctCoinductive(p, outer)
 		case p.tag == tagSeq && p.comp != nil && len(p.comp.parts) == 1:
 			// `xs: Iter<Point>`: a lowered sequence, held as the closure.
 			return p.comp.parts[0] == kindUnit || part(p.comp.parts[0])
 		}
-		if elem, vector := vectorElem(p); vector && p != kindEmptyVector {
+		if elem, vector := vectorElem(p); vector {
 			return part(elem)
 		}
-		if elem, set := setElem(p); set && p != kindEmptySet && irKindReaches(p, outer) {
+		if elem, set := setElem(p); set && irKindReaches(p, outer) {
 			// `kids: Set<Tree>` inside Tree: the element is decided with the
 			// walk's stack; any other set keeps irRetainedSetKind's domain.
 			return part(elem)
 		}
-		if p.tag == tagMap && p != kindEmptyMap && p.comp != nil && len(p.comp.parts) == 2 && irKindReaches(p, outer) {
+		if p.tag == tagMap && p.comp != nil && len(p.comp.parts) == 2 && irKindReaches(p, outer) {
 			// `kids: Map<String, Tree>` inside Tree, as a set above.
 			return part(p.comp.parts[0]) && part(p.comp.parts[1])
 		}
 		if p.tag == tagNamed && p.def != nil && p.def.preludeOf != nil && p.def.isEnum && irKindReaches(p, outer) {
-			// `pair: (Int, Maybe<Tree>)` inside Tree: a prelude wrapper's
+			// `pair: (Int, Option<Tree>)` inside Tree: a prelude wrapper's
 			// payloads decided with the walk's stack, as the field-level
 			// wrapper below is. irRetainedValueKind would restart the walk.
 			if !irPreludeWrapperOver(p, outer) {
@@ -403,7 +402,11 @@ func irComposedFieldKind(k kind, outer []*typeDef) bool {
 			}
 			return true
 		}
-		if (p.tag == tagTuple || p.tag == tagList) && p.comp != nil && len(p.comp.parts) > 0 {
+		// `pair: (Int, Option<Tree>)`, and `wrap: {inner: Option<Tree>, depth:
+		// Int}` inside Tree: a tuple's, a list's or a record's parts decided
+		// with the walk's stack. A record that reaches no type the walk is
+		// deciding is held as irRetainedRecordKind holds it, below.
+		if (p.tag == tagTuple || p.tag == tagList || p.tag == tagAnonStruct && irKindReaches(p, outer)) && p.comp != nil && len(p.comp.parts) > 0 {
 			for _, c := range p.comp.parts {
 				if !part(c) {
 					return false
@@ -414,7 +417,7 @@ func irComposedFieldKind(k kind, outer []*typeDef) bool {
 		return irRetainedFieldKind(p) || irUserStructFieldKind(p) || irRetainedValueKind(p)
 	}
 	if k.tag == tagNamed && k.def != nil && k.def.preludeOf != nil && irPreludeWrapperOver(k, outer) {
-		// `fault: Maybe<Fault>`: a prelude wrapper over field kinds, a user
+		// `fault: Option<Fault>`: a prelude wrapper over field kinds, a user
 		// enum among them.
 		for _, v := range k.def.variants {
 			for _, p := range v.payloads {
@@ -437,7 +440,7 @@ func irComposedFieldKind(k kind, outer []*typeDef) bool {
 		// did when boot returned the struct bare.
 		return true
 	}
-	if k.tag != tagTuple && k.tag != tagList && k.tag != tagSeq && k.tag != tagMap {
+	if k.tag != tagTuple && k.tag != tagList && k.tag != tagSeq && k.tag != tagMap && k.tag != tagAnonStruct {
 		_, vector := vectorElem(k)
 		_, set := setElem(k)
 		if !vector && !set {
@@ -447,9 +450,9 @@ func irComposedFieldKind(k kind, outer []*typeDef) bool {
 	return part(k)
 }
 
-// irPreludeWrapperOver is a retained prelude enum instance (`Maybe<T>`,
+// irPreludeWrapperOver is a retained prelude enum instance (`Option<T>`,
 // `Result<T, E>`) as a struct field's wrapper. One whose payloads reach a
-// type the walk is deciding (`next: Maybe<Link>` inside Link) is checked only
+// type the walk is deciding (`next: Option<Link>` inside Link) is checked only
 // as a wrapper, since irRetainedEnumKind decides its payloads without the
 // walk's stack; irComposedFieldKind decides those payloads itself.
 func irPreludeWrapperOver(k kind, outer []*typeDef) bool {
@@ -559,7 +562,7 @@ func irUserStructFieldKind(k kind) bool {
 }
 
 // irPlainUserEnumKind is a retained user enum with no embedded variants, the
-// payload a prelude wrapper field may carry (`fault: Maybe<Fault>`). Its own
+// payload a prelude wrapper field may carry (`fault: Option<Fault>`). Its own
 // payloads are decided by irRetainedEnumKind, which never re-enters a struct
 // through an unboxed slot.
 func irPlainUserEnumKind(k kind) bool {
@@ -570,8 +573,7 @@ func irPlainUserEnumKind(k kind) bool {
 // irStdStructFieldKind widens a std struct's field domain past
 // irRetainedFieldKind: a retained scalar list, a list of leaf structs or
 // retained enums, a retained Map, and a retained enum or an anchored prelude
-// enum carried in an unboxed slot. The VM carries each as an rt value and Go
-// keeps the declared field layout for construction and field reads.
+// enum carried in an unboxed slot. The VM carries each as an rt value.
 func irStdStructFieldKind(d *typeDef, k kind) bool {
 	switch {
 	case k.tag == tagList:
@@ -693,8 +695,8 @@ func irRetainedValueKind(k kind) bool {
 //
 // THE FIELD VALUES ARE LOWERED IN SOURCE ORDER AND THE OPERANDS ARE IN
 // DECLARATION ORDER. Field values evaluate in the order the literal writes
-// them, so any Copy a field value needs is placed in source order, and the Go
-// composite literal reads in declaration order.
+// them, so any Copy a field value needs is placed in source order, and the
+// MakeStruct takes its operands in declaration order.
 //
 // A nil TypeName delegates to recordMake. A namespaced struct such as
 // `Json.ShapeError` shares the simple name's construction; struct-shaped
@@ -731,7 +733,7 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 		if _, isSimple := tn.Member.(*ast.SimpleType); isSimple {
 			// `span.Span{...}`: another file's generic struct, named through
 			// its module, or this file's dotted one (`Tree.Node{v: 1}`).
-			if tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(tn.Module + "." + tn.Member.TypeString()); isTemplate && tpl.structDecl() != nil {
+			if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(t)); isTemplate && tpl.structDecl() != nil {
 				return bl.genericStructMake(t, t, tpl, instantiate)
 			}
 		}
@@ -739,25 +741,26 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 			// `Json.ShapeError{...}` builds like a simple struct name.
 			return bl.structMakeOf(t, d)
 		}
-		if k, isStd := bl.g.qualifiedStdKind(tn); isStd && k.tag == tagNamed && k.def != nil && !k.def.isEnum {
+		if k := bl.g.project(bl.g.checkedExprType(t)); k.tag == tagNamed && k.def != nil && !k.def.isEnum {
 			// `dynamic.Error{...}`: a std struct named through its module's
-			// qualifier, which the program's registry does not hold.
+			// qualifier, which the program's registry does not hold: the
+			// struct the checker typed the literal as.
 			return bl.structMakeOf(t, k.def)
 		}
-		return bl.variantStructLit(t, tn.Module, tn.Member.TypeString())
+		return bl.variantStructLit(t, tn.Member.TypeString())
 	case *ast.DotVariantType:
 		if tn.ResolvedEnum == "" {
 			return no()
 		}
-		if d := bl.g.dotEnumDef(t, tn.ResolvedEnum, tn.Name); d != nil {
+		if d := bl.g.dotEnumDef(bl.g.dotEnumType(t), tn.Name); d != nil {
 			// The enum the checked type names, whatever this file imports.
 			return bl.variantStructLitOf(t, d, d.variant(tn.Name))
 		}
-		return bl.variantStructLit(t, bl.g.dotEnumName(tn.ResolvedEnum), tn.Name)
+		return bl.variantStructLit(t, tn.Name)
 	}
 	tn, isSimple := t.TypeName.(*ast.SimpleType)
 	if !isSimple {
-		return no()
+		panic("irbuild: structMake: parser builds a struct literal's type name only as a simple, qualified or dot-variant name; `Box<Int>{v: 1}` does not parse as one")
 	}
 	if d, v, isVariant := bl.g.importedVariantAt(t, tn.Name, tn.Line, tn.Col); isVariant {
 		// A std enum's struct-shaped variant imported by name
@@ -765,19 +768,19 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 		// `Exponential{}`), which the checker types as the variant.
 		return bl.variantStructLitOf(t, d, v)
 	}
-	if a := bl.stdGenStructLitAnchor(tn); a != nil {
+	if a := bl.stdGenStructLitAnchor(t); a != nil {
 		if a.decl.Name == "Range" && bl.g.stdModule == "ranges" {
 			return bl.rangeStructLit(t)
 		}
 		return bl.stdGenStructMake(t, a)
 	}
-	// A user generic struct, declared here or selectively imported from
-	// another file (`import span.Span`).
-	if tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(tn.Name); isTemplate {
+	// A user generic struct, declared here or in another file, as the
+	// checker typed the literal.
+	if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(t)); isTemplate && tpl.structDecl() != nil {
 		return bl.genericStructMake(t, t, tpl, instantiate)
 	}
-	d, found := bl.g.namedType(tn.Name)
-	if !found {
+	d := bl.g.nominalDef(bl.g.checkedExprType(t))
+	if d == nil {
 		// Another file's source lowered here under its names
 		// (namesFrom) names a struct this file does not: the type the
 		// checker gave the literal there is the struct.
@@ -802,14 +805,14 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 // genericStructMake builds a literal t of the user generic struct tpl at the
 // instance the checker typed typed as: the literal itself, or the struct
 // call form (`Box({v: 1})`, `{v: 2} |> Box()`) t is the record of.
-// instantiate is the one genericTemplateNamed handed back, so an instance of
+// instantiate is the one genericTemplateOf handed back, so an instance of
 // another file's template is built there and mirrored here.
-func (bl *irScalarBuilder) genericStructMake(t *ast.StructLit, typed ast.Node, tpl *genericTemplate, instantiate func([]kind) (kind, bool)) (ir.Temp, kind, bool, bool) {
-	args, ok := bl.g.literalTypeArgs(typed, len(tpl.params))
+func (bl *irScalarBuilder) genericStructMake(t *ast.StructLit, typed ast.Node, tpl *genericTemplate, instantiate typeInstantiator) (ir.Temp, kind, bool, bool) {
+	args, types, ok := bl.g.literalTypeArgs(typed, len(tpl.params))
 	if !ok {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	k, ok := instantiate(args)
+	k, ok := instantiate(args, types)
 	if !ok || k.tag != tagNamed {
 		return ir.NoTemp, kindInvalid, false, false
 	}
@@ -842,12 +845,12 @@ func (bl *irScalarBuilder) structMakeOf(t *ast.StructLit, d *typeDef) (ir.Temp, 
 				src, k = boxed, want
 			}
 		}
-		erased := bl.g.irErases(fd.k, k)
+		erased := bl.g.irErases(fd.k, k, nil)
 		if ok && k != fd.k && !erased && (mobile || irEmbeddedIn(fd.k, k)) {
 			// An empty literal takes the field's kind, and a value of an
 			// embedded type widens into its `embeds` variant (embedWiden
 			// forces an impure one into a temporary first).
-			src, k, ok = bl.coerceEmpty(f.Value, src, k, fd.k)
+			src, k, ok = bl.convertTo(f.Value, src, k, fd.k)
 			mobile = mobile || ok
 		}
 		if !ok || (k != fd.k && !erased) {
@@ -855,13 +858,12 @@ func (bl *irScalarBuilder) structMakeOf(t *ast.StructLit, d *typeDef) (ir.Temp, 
 		}
 		if !mobile {
 			// Every impure field value is forced, with no unforced-tail
-			// exception, into an `ir.Copy`, which `irScalarHoist` spells as
-			// `vN := <src>`.
+			// exception, into an `ir.Copy`.
 			//
-			// THE ORDER IS THE LITERAL'S, which is why the Copy is appended
-			// here and not gathered later: the `vN :=` lines come out in
-			// source order while the composite literal below reads in
-			// DECLARATION order.
+			// The order is the literal's, which is why the Copy is appended
+			// here and not gathered later: the Copies run in source order
+			// while the MakeStruct below takes its operands in declaration
+			// order.
 			cp := ir.NewCopy(bl.g.irNodePos(f.Value), bl.f.NewTemp(), src)
 			bl.b.Append(cp)
 			bl.side(cp.Dst(), irScalarSide{k: k, copy: irCopyForce})
@@ -891,10 +893,9 @@ func (bl *irScalarBuilder) structMakeOf(t *ast.StructLit, d *typeDef) (ir.Temp, 
 // structMakeEmit builds the struct d from every field's value, in
 // declaration order.
 func (bl *irScalarBuilder) structMakeEmit(t *ast.StructLit, d *typeDef, vals map[string]ir.Temp) (ir.Temp, kind, bool, bool) {
-	// THE NOMI NAMES COME FROM `irStructFieldNames`. Two sites each answering "what are this struct's field
-	// names" is the drift `irparam.go` refuses for a destructuring prologue;
-	// the Go names and the operand order are this function's own, because the
-	// operands are minted out of the retained function's namespace.
+	// The field names come from `irStructFieldNames`, so one site answers
+	// "what are this struct's field names". The operand order is this
+	// function's own: declaration order.
 	names := irStructFieldNames(d)
 	ops := make([]ir.Temp, len(d.fields))
 	for i := range d.fields {
@@ -905,16 +906,9 @@ func (bl *irScalarBuilder) structMakeEmit(t *ast.StructLit, d *typeDef, vals map
 	bl.b.Append(m)
 	out := named(d)
 	bl.side(m.Dst(), irScalarSide{k: out, pureMake: true})
-	// MOBILE UNCONDITIONALLY. Every operand is pure by now: an impure field
+	// Mobile unconditionally. Every operand is pure by now: an impure field
 	// value was forced into a Copy above, and coercion is the identity when
 	// the kinds agree.
-	//
-	// A Go composite literal of pure operands re-evaluates to a value that
-	// compares equal and allocates nothing that is not its operands, for a
-	// flat struct with no pointer in it. `irmake.go` records that two of
-	// the producer's own sites disagree with that rule for a tuple and a
-	// range; this is not one of them, because the boxing arm that clears it
-	// is refused at the DECLARATION by `irRetainedStructKind`.
 	return m.Dst(), out, true, true
 }
 
@@ -930,23 +924,28 @@ func (bl *irScalarBuilder) fieldDefault(at ast.Node, d *typeDef, f *fieldDef) (i
 	if f.deflt == nil || f.stdDeflt != nil {
 		return ir.NoTemp, false
 	}
-	if d.foreign != "" {
+	if bl.defaultElsewhere(d) {
 		return bl.foreignFieldDefault(at, d, "", f.nomi, f.k)
 	}
 	return bl.declDefault(f.deflt, f.k)
 }
 
+// defaultElsewhere reports whether d's field defaults are another file's
+// source, which only that file's gen lowers: a mirror's, or a std type's
+// process-wide def outside its own module (stdtypes.go), which has no
+// declaring gen in the program and so no accessor.
+func (bl *irScalarBuilder) defaultElsewhere(d *typeDef) bool {
+	return d.foreign != "" || (d.stdOrigin != "" && bl.g.srcFA().Origin != d.stdOrigin)
+}
+
 // declDefault lowers a declared default expression with the local scopes
 // hidden, forced when impure, and coerced to the field's kind.
 func (bl *irScalarBuilder) declDefault(deflt ast.Node, want kind) (ir.Temp, bool) {
-	bound, boundK, parent, syms := bl.bound, bl.boundK, bl.parent, bl.sh.syms
-	bl.bound, bl.boundK, bl.parent, bl.sh.syms = map[string]ir.Temp{}, map[string]kind{}, nil, map[string]*ir.Symbol{}
-	saved := bl.g.scopes
-	bl.g.scopes = []map[string]local{{}}
-	// Typed by the field, so `Maybe.None` or `None` is the field's Maybe.
+	parent, locals, declared := bl.parent, bl.locals, bl.sh.declared
+	bl.parent, bl.locals, bl.sh.declared = nil, nil, nil
+	// Typed by the field, so `Option.None` or `None` is the field's Option.
 	v, k, mobile, ok := bl.lowerTypedOperand(deflt, want)
-	bl.g.scopes = saved
-	bl.bound, bl.boundK, bl.parent, bl.sh.syms = bound, boundK, parent, syms
+	bl.parent, bl.locals, bl.sh.declared = parent, locals, declared
 	if !ok {
 		return ir.NoTemp, false
 	}
@@ -964,26 +963,29 @@ func (bl *irScalarBuilder) declDefault(deflt ast.Node, want kind) (ir.Temp, bool
 			return v, true
 		}
 	}
-	v, k, ok = bl.coerceEmpty(deflt, v, k, want)
+	v, k, ok = bl.convertTo(deflt, v, k, want)
 	if !ok {
 		return ir.NoTemp, false
 	}
 	return v, true
 }
 
-// stdGenStructLitAnchor is the anchored generic std struct a literal names
-// (`Generator{run: ...}` inside std/random), or nil.
-func (bl *irScalarBuilder) stdGenStructLitAnchor(tn *ast.SimpleType) *stdGenStructAnchor {
+// stdGenStructLitAnchor is the anchored generic std struct literal t
+// builds (`Generator{run: ...}` inside std/random), the struct the checker
+// typed it as, or nil.
+func (bl *irScalarBuilder) stdGenStructLitAnchor(t *ast.StructLit) *stdGenStructAnchor {
 	g := bl.g
+	st, isStruct := analysis.ResolveClosed(g.checkedExprType(t)).(*analysis.StructType)
+	if !isStruct {
+		return nil
+	}
 	g.loadStdGenStructs()
-	a := g.genStructs[tn.Name]
-	if a == nil || a.decl == nil {
-		return nil
+	for _, a := range g.genStructs {
+		if a.spec.origin == st.Origin && a.spec.nomi == st.Name && a.decl != nil {
+			return a
+		}
 	}
-	if _, local := g.types[tn.Name]; local && !g.stdGenStructDeclaringModule(a) {
-		return nil
-	}
-	return a
+	return nil
 }
 
 // stdGenStructMake builds a literal of a generic std struct at the
@@ -997,7 +999,7 @@ func (bl *irScalarBuilder) stdGenStructMake(t *ast.StructLit, a *stdGenStructAnc
 	if len(t.Fields) != len(a.decl.Fields) {
 		return no()
 	}
-	args, ok := bl.g.literalTypeArgs(t, len(a.decl.TypeParams))
+	args, _, ok := bl.g.literalTypeArgs(t, len(a.decl.TypeParams))
 	if !ok {
 		return no()
 	}
@@ -1012,15 +1014,12 @@ func (bl *irScalarBuilder) stdGenStructMake(t *ast.StructLit, a *stdGenStructAnc
 // type name because its position expected one (analysis.FileAnalysis
 // .TargetStructs), or nil for an anonymous struct literal.
 // emptyNamedMap builds `Name{}` where Name is a type over a map
-// (ast.StructLit.EmptyMap): std's empty `Map{}`, a distinct type over the
-// empty map, or a variant whose payload is the empty map.
+// (ast.StructLit.EmptyMap): a distinct type over the empty map, or a
+// variant whose payload is the empty map.
 func (bl *irScalarBuilder) emptyNamedMap(t *ast.StructLit) (ir.Temp, kind, bool, bool) {
 	empty := &ast.MapLit{Line: t.Line, Col: t.Col}
-	if st, ok := t.TypeName.(*ast.SimpleType); ok && st.Name == "Map" && bl.g.literalDistinct(t) == nil && bl.g.checkedKind(t).tag == tagMap {
-		return bl.emptyMapLit(t, nil)
-	}
 	if d := bl.g.literalDistinct(t); d != nil {
-		return bl.compositeDistinctMake(&ast.Call{Args: []ast.Node{empty}, Line: t.Line, Col: t.Col}, d)
+		return bl.compositeDistinctMake(t, []ast.Node{empty}, d)
 	}
 	return bl.attachedVariant(t, t.TypeName, empty)
 }

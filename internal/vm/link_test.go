@@ -3,10 +3,9 @@ package vm_test
 // THE LINK'S OWN UNITS: what `NewProgram` resolves, and what it refuses to
 // resolve.
 //
-// `expectation_test.go`'s `TestVMExpectation_TheLinkIsWhatAddedTheThreeRecords`
-// is the control over real programs. These two are the cases no lowering
-// produces, so no population can reach them: a symbol TWO modules declare, and
-// a machine opened by `New` behaving exactly as it did before linking existed.
+// A callee in a sibling module, and the cases no lowering produces, so no
+// population can reach them: a symbol TWO modules declare, and a machine
+// opened by `New` over one module.
 
 import (
 	"io"
@@ -112,8 +111,8 @@ func TestLink_ACalleeInASiblingModuleResolvesByIdentityAndNotByName(t *testing.T
 //
 // NO PRODUCER CAN BUILD THIS: a callee symbol is interned on a declaration
 // node and a node belongs to one unit. A hand-built set can, and picking one of
-// two declarations for one identity is the failure `ir.Table.SelectOverload`
-// refuses one layer up — so the machine reports instead.
+// two declarations for one identity is a silent wrong answer, so the machine
+// reports instead.
 func TestLink_ASymbolTwoModulesDeclareIsReportedRatherThanPicked(t *testing.T) {
 	shared := ir.NewSymbol("helper")
 

@@ -35,12 +35,12 @@ import
     debug.Debug
     display.Display
     equatable.Equatable
-    int.Int
+    int.{Int, NonNegativeInt}
     io.{self, Reader, Writer}
     iter.Iter
     lists.List
     maps.Map
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
     unit.Unit
@@ -62,8 +62,8 @@ end
 //!     == "xlink:href"
 //
 pub struct Name
-    local: String
-    space: String = ""
+    local:  String
+    space:  String = ""
     prefix: String = ""
 end
 
@@ -84,7 +84,7 @@ end
 /// An attribute: its name and its value, with entities and character
 /// references replaced.
 pub struct Attribute
-    name: Name
+    name:  Name
     value: String
 end
 
@@ -95,7 +95,7 @@ derive Debug for Attribute
 /// `xmlns="uri"` when `prefix` is `""`.
 pub struct Namespace
     prefix: String
-    uri: String
+    uri:    String
 end
 
 derive Equatable for Namespace
@@ -107,10 +107,10 @@ derive Debug for Namespace
 //! assert xml.encode(a) == Ok("<a>hi</a>")
 //
 pub struct Element
-    name: Name
+    name:       Name
     attributes: List<Attribute> = []
     namespaces: List<Namespace> = []
-    children: List<Node> = []
+    children:   List<Node> = []
 end
 
 derive Equatable for Element
@@ -131,7 +131,7 @@ derive Debug for Node
 impl Element
     /// An element named `local`, in no namespace, with `children`.
     //! assert Element.new("b", [Node.Text("x")]) == Element{
-    //!     name: Name{local: "b"},
+    //!     name:     Name{local: "b"},
     //!     children: [Node.Text("x")],
     //! }
     //
@@ -148,7 +148,7 @@ impl Element
         |> Iter.flat_map(fn node ->
             case node
                 .Element(e) -> [e]
-                _ -> []
+                _           -> []
             end
         end)
         |> Iter.to_list()
@@ -157,10 +157,10 @@ impl Element
     /// The first child element named `local`, in the namespace `space`, or
     /// in any namespace when `space` is `None`.
     //! doc = decode("<r xmlns='urn:x'><k>1</k><k>2</k></r>")!
-    //! assert Element.child(doc, "k") |> Maybe.map(&Element.text(&1)) == Some("1")
+    //! assert Element.child(doc, "k") |> Option.map(&Element.text(&1)) == Some("1")
     //! assert Element.child(doc, "k", space: Some("urn:y")) == None
     //
-    pub fn child(element: Element, local: String, space: Maybe<String> = None) -> Maybe<Element>
+    pub fn child(element: Element, local: String, space: Option<String> = None) -> Option<Element>
         Element.elements(element) |> Iter.find(fn e -> named(e.name, local, space))
     end
 
@@ -175,8 +175,8 @@ impl Element
     //
     pub fn children_named(
         element: Element,
-        local: String,
-        space: Maybe<String> = None,
+        local:   String,
+        space:   Option<String> = None,
     ) -> List<Element>
         Element.elements(element)
         |> Iter.filter(fn e -> named(e.name, local, space))
@@ -189,8 +189,12 @@ impl Element
     //! assert Element.child_text(doc, "Code") == Some("NoSuchKey")
     //! assert Element.child_text(doc, "Message") == None
     //
-    pub fn child_text(element: Element, local: String, space: Maybe<String> = None) -> Maybe<String>
-        Element.child(element, local, space:) |> Maybe.map(fn e -> Element.text(e))
+    pub fn child_text(
+        element: Element,
+        local:   String,
+        space:   Option<String> = None,
+    ) -> Option<String>
+        Element.child(element, local, space:) |> Option.map(fn e -> Element.text(e))
     end
 
     /// All the text in the element and the elements in it, in document
@@ -203,8 +207,8 @@ impl Element
         |> Iter.map(fn node ->
             case node
                 .Element(e) -> Element.text(e)
-                .Text(t) -> t
-                _ -> ""
+                .Text(t)    -> t
+                _           -> ""
             end
         end)
         |> String.join("")
@@ -217,18 +221,18 @@ impl Element
     //! assert Element.attribute(doc, "id", space: "urn:x") == Some("8")
     //! assert Element.attribute(doc, "name") == None
     //
-    pub fn attribute(element: Element, local: String, space: String = "") -> Maybe<String>
+    pub fn attribute(element: Element, local: String, space: String = "") -> Option<String>
         element.attributes
         |> Iter.find(fn a -> a.name.local == local and a.name.space == space)
-        |> Maybe.map(fn a -> a.value)
+        |> Option.map(fn a -> a.value)
     end
 end
 
-fn named(name: Name, local: String, space: Maybe<String>) -> Bool
+fn named(name: Name, local: String, space: Option<String>) -> Bool
     name.local == local
         and case space
             Some(s) -> name.space == s
-            None -> True
+            None    -> True
         end
 end
 
@@ -283,8 +287,8 @@ impl Display for Error
     fn to_string(error: Error) -> String
         case error
             .Syntax{message:, line:, column:} -> "line ${line}, column ${column}: ${message}"
-            .Io{error:} -> "${error}"
-            .Invalid{message:} -> message
+            .Io{error:}                       -> "${error}"
+            .Invalid{message:}                -> message
         end
     end
 end
@@ -303,35 +307,56 @@ end
 //!
 //! assert doc.name == Name{local: "ListBucketResult", space: "http://s3.amazonaws.com/doc/2006-03-01/"}
 //!
-//! assert Element.child(doc, "Contents") |> Maybe.flat_map(&Element.child_text(&1, "Key")) == Some(
+//! assert Element.child(doc, "Contents") |> Option.flat_map(&Element.child_text(&1, "Key")) == Some(
 //!     "a&b.jpg"
 //! )
 //!
 //! assert decode("<a>&ext;</a>") == Err(Error.Syntax{
 //!         message: "invalid character entity &ext;",
-//!         line: 1,
-//!         column: 9,
+//!         line:    1,
+//!         column:  9,
 //!     })
 //
 pub fn decode(text: String, allow_doctype = False) -> Result<Element, Error>
-    read(Reader.from_text(text), allow_doctype:)
+    decode_bytes(String.to_bytes(text), allow_doctype:)
 end
 
 /// The root element of the document `data`, which must be UTF-8.
 //! assert decode_bytes(String.to_bytes("<a/>")) == Ok(Element.new("a"))
 //
 pub fn decode_bytes(data: Bytes, allow_doctype = False) -> Result<Element, Error>
-    read(Reader.from_bytes(data), allow_doctype:)
+    (kinds, parts, stop, message) = host.decode(data, allow_doctype)
+
+    case failure(stop, message)
+        Some(e) -> Err(e)
+        None    -> root_of(tokens_of(kinds, parts, []))
+    end
+end
+
+// The tokens whose kinds and parts `host.decode` gives, in order.
+// `reversed` is those made so far, last first.
+fn tokens_of(
+    kinds:    List<Int>,
+    parts:    List<List<List<String>>>,
+    reversed: List<Token>,
+) -> List<Token>
+    case (kinds, parts)
+        ([kind, ..kinds], [p, ..parts]) ->
+            case token_of(kind, p)
+                Some(token) -> tokens_of(kinds, parts, [token, ..reversed])
+                None        -> tokens_of(kinds, parts, reversed)
+            end
+
+        _ ->
+            Iter.reverse(reversed)
+    end
 end
 
 /// The root element of the document `reader` holds, read to its end.
 //! assert read(Reader.from_text("<a>1</a>")) == Ok(Element.new("a", [Node.Text("1")]))
 //
 pub fn read(reader: Reader, allow_doctype = False) -> Result<Element, Error>
-    handle = host.open(reader, allow_doctype)
-    root = read_root(handle)?
-    rest(handle)?
-    Ok(root)
+    tokens(reader, allow_doctype:) |> Result.collect()? |> root_of()
 end
 
 /// Each token left in `reader`, read as the iterator runs, so a large
@@ -371,58 +396,76 @@ end
 fn each_token(tokens: host.Tokens, yield: (Result<Token, Error>) -> Bool) -> Bool
     case next_token(tokens)
         Ok(Some(token)) -> if yield(Ok(token)) then each_token(tokens, yield) else False
-        Ok(None) -> True
-        Err(e) -> yield(Err(e))
+        Ok(None)        -> True
+        Err(e)          -> yield(Err(e))
     end
 end
 
 // The next token, None at the end of the document.
-fn next_token(tokens: host.Tokens) -> Result<Maybe<Token>, Error>
+fn next_token(tokens: host.Tokens) -> Result<Option<Token>, Error>
     case host.next(tokens)
-        1 ->
-            Ok(
-                Some(
-                    Token.Start{
-                        name: name_of(host.name(tokens)),
-                        attributes: attributes_of(host.attributes(tokens)),
-                        namespaces: namespaces_of(host.namespaces(tokens)),
-                    }
-                )
-            )
-
-        2 ->
-            Ok(Some(Token.End{name: name_of(host.name(tokens))}))
-
-        3 ->
-            Ok(Some(Token.Text(host.text(tokens))))
-
-        4 ->
-            Ok(Some(Token.Comment(host.text(tokens))))
-
-        5 ->
-            Ok(Some(Token.Instruction{target: host.target(tokens), data: host.text(tokens)}))
-
-        6 ->
-            Ok(Some(Token.Doctype(host.text(tokens))))
-
-        _ ->
+        0 ->
             case host.stopped(tokens)
-                [1, line, column] ->
-                    Err(Error.Syntax{message: host.message(tokens), line:, column:})
-
                 [2, ..] ->
                     Err(Error.Io{error: host.failure(tokens)})
 
-                _ ->
-                    Ok(None)
+                stop ->
+                    case failure(stop, host.message(tokens))
+                        Some(e) -> Err(e)
+                        None    -> Ok(None)
+                    end
             end
+
+        kind ->
+            Ok(token_of(kind, host.current(tokens)))
+    end
+end
+
+// The failure a stop other than the Reader's (`host.stopped`) and its
+// message describe, or None at the end of the document.
+fn failure(stop: List<Int>, message: String) -> Option<Error>
+    case stop
+        [1, line, column] -> Some(Error.Syntax{message:, line:, column:})
+        _                 -> None
+    end
+end
+
+// The token of `kind` whose parts `host.current` and `host.decode` give.
+fn token_of(kind: Int, parts: List<List<String>>) -> Option<Token>
+    case (kind, parts)
+        (1, [name, attributes, namespaces]) ->
+            Some(
+                Token.Start{
+                    name:       name_of(name),
+                    attributes: attributes_of(attributes),
+                    namespaces: namespaces_of(namespaces),
+                }
+            )
+
+        (2, [name]) ->
+            Some(Token.End{name: name_of(name)})
+
+        (3, [[text]]) ->
+            Some(Token.Text(text))
+
+        (4, [[text]]) ->
+            Some(Token.Comment(text))
+
+        (5, [[target, data]]) ->
+            Some(Token.Instruction{target:, data:})
+
+        (6, [[text]]) ->
+            Some(Token.Doctype(text))
+
+        _ ->
+            None
     end
 end
 
 fn name_of(parts: List<String>) -> Name
     case parts
         [prefix, local, space] -> Name{local:, space:, prefix:}
-        _ -> Name{local: ""}
+        _                      -> Name{local: ""}
     end
 end
 
@@ -432,7 +475,7 @@ fn attributes_of(flat: List<String>) -> List<Attribute>
     |> Iter.map(fn chunk ->
         case chunk
             [prefix, local, space, value] -> Attribute{name: Name{local:, space:, prefix:}, value:}
-            _ -> Attribute{name: Name{local: ""}, value: ""}
+            _                             -> Attribute{name: Name{local: ""}, value: ""}
         end
     end)
     |> Iter.to_list()
@@ -444,71 +487,64 @@ fn namespaces_of(flat: List<String>) -> List<Namespace>
     |> Iter.map(fn chunk ->
         case chunk
             [prefix, uri] -> Namespace{prefix:, uri:}
-            _ -> Namespace{prefix: "", uri: ""}
+            _             -> Namespace{prefix: "", uri: ""}
         end
     end)
     |> Iter.to_list()
 end
 
-// The root element, after any comments, instructions and DOCTYPE before
-// it.
-fn read_root(tokens: host.Tokens) -> Result<Element, Error>
-    case next_token(tokens)?
-        Some(.Start{name:, attributes:, namespaces:}) ->
-            read_children(tokens, Element{name:, attributes:, namespaces:}, [])
+// The root element of a whole document's tokens, after any comments,
+// instructions and DOCTYPE before it. The reader has checked every token,
+// so what follows the root is well-formed and is left out.
+fn root_of(tokens: List<Token>) -> Result<Element, Error>
+    case tokens
+        [.Start{name:, attributes:, namespaces:}, ..rest] ->
+            Ok(children_of(rest, Element{name:, attributes:, namespaces:}, []).first)
 
-        Some(_) ->
-            read_root(tokens)
+        [_, ..rest] ->
+            root_of(rest)
 
-        None ->
+        [] ->
             Err(Error.Syntax{message: "the document has no root element", line: 1, column: 1})
     end
 end
 
-// The element whose start tag was read last, with its children read up to
-// its end tag. `reversed` is the children read so far, last first.
-fn read_children(
-    tokens: host.Tokens,
-    element: Element,
+// The element whose start tag came last, with its children up to its end
+// tag, and the tokens after that tag. `reversed` is the children so far,
+// last first.
+fn children_of(
+    tokens:   List<Token>,
+    element:  Element,
     reversed: List<Node>,
-) -> Result<Element, Error>
-    case next_token(tokens)?
-        Some(.Start{name:, attributes:, namespaces:}) ->
-            child = read_children(tokens, Element{name:, attributes:, namespaces:}, [])?
-            read_children(tokens, element, [Node.Element(child), ..reversed])
+) -> (Element, List<Token>)
+    case tokens
+        [.Start{name:, attributes:, namespaces:}, ..rest] ->
+            (child, after) = children_of(rest, Element{name:, attributes:, namespaces:}, [])
+            children_of(after, element, [Node.Element(child), ..reversed])
 
-        Some(.End{}) ->
-            Ok({..element, children: Iter.reverse(reversed)})
+        [.End{}, ..rest] ->
+            ({..element, children: Iter.reverse(reversed)}, rest)
 
-        Some(.Text(text)) ->
+        [.Text(text), ..rest] ->
             case reversed
                 [.Text(before), ..others] ->
-                    read_children(tokens, element, [Node.Text(before + text), ..others])
+                    children_of(rest, element, [Node.Text(before + text), ..others])
 
                 _ ->
-                    read_children(tokens, element, [Node.Text(text), ..reversed])
+                    children_of(rest, element, [Node.Text(text), ..reversed])
             end
 
-        Some(.Comment(text)) ->
-            read_children(tokens, element, [Node.Comment(text), ..reversed])
+        [.Comment(text), ..rest] ->
+            children_of(rest, element, [Node.Comment(text), ..reversed])
 
-        Some(.Instruction{target:, data:}) ->
-            read_children(tokens, element, [Node.Instruction{target:, data:}, ..reversed])
+        [.Instruction{target:, data:}, ..rest] ->
+            children_of(rest, element, [Node.Instruction{target:, data:}, ..reversed])
 
-        Some(.Doctype(_)) ->
-            read_children(tokens, element, reversed)
+        [.Doctype(_), ..rest] ->
+            children_of(rest, element, reversed)
 
-        None ->
-            Ok(element)
-    end
-end
-
-// Reads what follows the root, so a second root or stray text is an
-// error.
-fn rest(tokens: host.Tokens) -> Result<Unit, Error>
-    case next_token(tokens)?
-        Some(_) -> rest(tokens)
-        None -> Ok(Unit)
+        [] ->
+            (element, [])
     end
 end
 
@@ -576,8 +612,8 @@ end
 //! assert Bytes.to_string(data) == Ok("<a/>")
 //
 pub fn write(
-    w: Writer,
-    root: Element,
+    w:       Writer,
+    root:    Element,
     options: WriteOptions = WriteOptions{},
 ) -> Result<Unit, Error>
     text = encode(root, options)?
@@ -653,7 +689,7 @@ fn attribute_prefix(scope: Scope, name: Name) -> String
 
         case found
             Some(p) -> p
-            None -> fresh_prefix(scope, 1)
+            None    -> fresh_prefix(scope, 1)
         end
     end
 end
@@ -669,11 +705,11 @@ fn fresh_prefix(scope: Scope, n: Int) -> String
 end
 
 fn element_text(
-    element: Element,
+    element:  Element,
     bindings: Map<String, String>,
-    options: WriteOptions,
-    depth: Int,
-    inline: Bool,
+    options:  WriteOptions,
+    depth:    NonNegativeInt,
+    inline:   Bool,
 ) -> Result<String, Error>
     check_name(element.name)?
 
@@ -715,7 +751,7 @@ fn element_text(
             Ok((scope, written)) ->
                 case attribute_text(scope, a)
                     Ok((scope, text)) -> Ok((scope, written + [text]))
-                    Err(e) -> break Err(e)
+                    Err(e)            -> break Err(e)
                 end
         end
     end)?
@@ -730,11 +766,12 @@ fn element_text(
     declarations =
         scope.declared
         |> Iter.map(fn n ->
-            name = if n.prefix == "" then
-                "xmlns"
-            else
-                "xmlns:${n.prefix}"
-            end
+            name =
+                if n.prefix == "" then
+                    "xmlns"
+                else
+                    "xmlns:${n.prefix}"
+                end
 
             " ${name}=\"${host.escape_attribute(n.uri)}\""
         end)
@@ -747,18 +784,19 @@ fn element_text(
     mixed = Iter.any_match(element.children, fn node ->
         case node
             .Text(t) -> String.trim(t) != ""
-            _ -> False
+            _        -> False
         end
     end)
 
     indented = options.indent != "" and not inline and not mixed
 
-    children = if indented then
-        Iter.filter(element.children, fn node -> not (node is .Text(_)))
-        |> Iter.to_list()
-    else
-        element.children
-    end
+    children =
+        if indented then
+            Iter.filter(element.children, fn node -> not (node is .Text(_)))
+            |> Iter.to_list()
+        else
+            element.children
+        end
 
     texts = Iter.reduce(children, Ok([]), fn state, node ->
         case state
@@ -768,23 +806,28 @@ fn element_text(
             Ok(done) ->
                 case node_text(node, scope.bindings, options, depth + 1, inline or mixed)
                     Ok(text) -> Ok(done + [text])
-                    Err(e) -> break Err(e)
+                    Err(e)   -> break Err(e)
                 end
         end
     end)?
 
-    inner = if indented then
-        pad = String.repeat(options.indent, depth + 1)
+    inner =
+        if indented then
+            pad = indentation(options, depth + 1)
 
-        (texts |> Iter.map(fn text -> "\n${pad}${text}") |> String.join("")) + "\n" + String.repeat(
-            options.indent,
-            depth,
-        )
-    else
-        String.join(texts, "")
-    end
+            (texts
+            |> Iter.map(fn text -> "\n${pad}${text}")
+            |> String.join("")) + "\n" + indentation(options, depth)
+        else
+            String.join(texts, "")
+        end
 
     Ok("${open}>${inner}</${element.name}>")
+end
+
+// `depth` copies of the indent.
+fn indentation(options: WriteOptions, depth: NonNegativeInt) -> String
+    Iter.repeat(options.indent) |> Iter.take(depth) |> String.join("")
 end
 
 fn attribute_text(scope: Scope, attribute: Attribute) -> Result<(Scope, String), Error>
@@ -806,22 +849,23 @@ fn attribute_text(scope: Scope, attribute: Attribute) -> Result<(Scope, String),
         written = Name{local: name.local, space: name.space, prefix:}
         check_name(written)?
 
-        bound = if prefix == "xml" then
-            scope
-        else
-            bind(scope, prefix, name.space)?
-        end
+        bound =
+            if prefix == "xml" then
+                scope
+            else
+                bind(scope, prefix, name.space)?
+            end
 
         Ok((bound, " ${written}=\"${value}\""))
     end
 end
 
 fn node_text(
-    node: Node,
+    node:     Node,
     bindings: Map<String, String>,
-    options: WriteOptions,
-    depth: Int,
-    inline: Bool,
+    options:  WriteOptions,
+    depth:    NonNegativeInt,
+    inline:   Bool,
 ) -> Result<String, Error>
     case node
         .Element(e) ->

@@ -27,7 +27,7 @@ import (
 //   - A type (toTypes) is the declarations it needs, any statements that
 //     must run before its value can be written (a captured binding, a
 //     channel), an expression of the type, the type written out, which
-//     interfaces it has (equality, Display), and an observation that turns
+//     interfaces it has (equality, Display, Parse), and an observation that turns
 //     a value of it into text with the text it must print. The type of a
 //     type parameter is one entry: its cell's body runs inside a generic
 //     function, at T = Int.
@@ -37,7 +37,7 @@ import (
 //     and take it back out as `out`. $E is the type's expression, $T the
 //     type, $P the type parameters a declaration over $T needs ("<T>" for
 //     the type parameter's cell, else nothing). An operation that needs
-//     equality or Display says so.
+//     equality, Display or Parse says so.
 //
 // A cell is a type and an operation: one small program whose `main` builds
 // the value, runs the operation, and prints the observation of `out`. A
@@ -76,7 +76,7 @@ import (
 // reported in order.
 //
 // To extend it, add a toType or a toOp. An operation a type cannot take
-// for a reason other than equality or Display gets a toRule.
+// for a reason other than equality, Display or Parse gets a toRule.
 
 // toType is one value type.
 type toType struct {
@@ -103,9 +103,24 @@ type toType struct {
 	// inspect is the type's Debug.inspect text; empty means want, which
 	// is Debug.inspect's when obs is empty.
 	inspect string
+	// parses marks a type that implements Parse and Display, so an
+	// anonymous struct with a field of it is ParseFields, as a route's
+	// parameters are.
+	parses bool
+	// refinement marks a refinement, which has its base's impls save those of an
+	// interface that makes a value of its type (spec §4 *Refinements*).
+	refinement bool
+	// json marks a type that implements ToJson and FromJson, a refinement's
+	// read at its base and checked.
+	json bool
+	// badJSON and badText are, for a refinement, a value of its base that
+	// breaks its rule: as JSON, and as the text Parse reads. Empty for a
+	// type with no rule to break.
+	badJSON, badText string
 	// generic runs the cell's body in `fn run<T>(seed: T)` at T = Int.
 	generic bool
-	// core puts every cell of the type in the default sample.
+	// core puts the type's cell under each core operation (toOp.core) in
+	// the default sample.
 	core bool
 }
 
@@ -114,6 +129,13 @@ type toNeeds int
 const (
 	needEq toNeeds = 1 << iota
 	needDisplay
+	needParse
+	// needJSON is an operation that writes and reads the value as JSON,
+	// and needBreach one that reads a value that breaks a refinement's rule
+	// (toType.badJSON, toType.badText). A type without either is no cell
+	// of the operation (toCells).
+	needJSON
+	needBreach
 )
 
 // toOp is one operation over a value.
@@ -139,13 +161,28 @@ const (
 	toNamed       = "interface Named\n    fn name(value: self) -> String\nend\n\nstruct Pt\n    x: Int\nend\n\nimpl Named for Pt\n    fn name(p: Pt) -> String\n        \"pt${p.x}\"\n    end\nend"
 	toNamedTagged = toNamed + "\n\ninterface Tagged\n    fn tag(value: self) -> String\nend\n\nimpl Tagged for Pt\n    fn tag(p: Pt) -> String\n        \"t${p.x}\"\n    end\nend"
 	toChans       = "std::channels.Channel std::channels.Sender std::channels.Receiver"
+	// An `embeds` enum with a written Display: a Ring that holds a Circ is
+	// the Circ at run time, and renders through Ring's impl wherever it
+	// sits.
+	toRing = "struct Circ\n    r: Int\nend\n\nenum Ring\n    embeds Circ\n    Dot\nend\n\n" +
+		"impl Display for Ring\n    fn to_string(s: Ring) -> String\n        case s\n            .Circ{r:} -> \"ring ${r}\"\n            .Dot -> \"dot\"\n        end\n    end\nend\n\n" +
+		"fn ring(r: Int) -> Ring\n    Circ{r:}\nend"
+	// A program's distinct type read from text and written as text, as a
+	// route parameter's type is.
+	toCode = "type Code Int\n\n" +
+		"impl Parse<String> for Code\n    fn parse(text: String) -> Result<Code, String>\n        Int.parse(text) |> Result.map(Code)\n    end\nend\n\n" +
+		"impl Display for Code\n    fn to_string(code: Code) -> String\n        Code(n) = code\n        \"${n}\"\n    end\nend"
 )
 
 var toTypes = []toType{
-	{name: "int", typ: "Int", expr: "42", want: "42", shown: "42", core: true},
+	{name: "int", typ: "Int", expr: "42", want: "42", shown: "42", parses: true, core: true},
 	{name: "float", typ: "Float", expr: "1.5", want: "1.5", shown: "1.5"},
 	{name: "decimal", typ: "Decimal", expr: "2.25d", want: "2.25d", shown: "2.25"},
-	{name: "string", typ: "String", expr: `"hi"`, want: `"hi"`, shown: "hi", core: true},
+	{name: "string", typ: "String", expr: `"hi"`, want: `"hi"`, shown: "hi", parses: true, core: true},
+	{name: "uuid", imports: []string{"std::uuid.Uuid"}, typ: "Uuid", expr: "Uuid.nil()",
+		want: `Uuid"00000000-0000-0000-0000-000000000000"`, shown: "00000000-0000-0000-0000-000000000000", parses: true},
+	{name: "parsed distinct", decls: toCode, imports: []string{"std::parse.Parse"}, typ: "Code", expr: "Code(3)",
+		want: "Code(3)", shown: "3", parses: true},
 	{name: "bool", typ: "Bool", expr: "True", want: "True", shown: "True"},
 	{name: "unit", typ: "Unit", expr: "Unit", want: "Unit", core: true},
 	{name: "bytes", typ: "Bytes", expr: `String.to_bytes("ab")`, want: "<<97, 98>>", shown: "Bytes(2)"},
@@ -156,8 +193,10 @@ var toTypes = []toType{
 	{name: "user marker", decls: "type Done", typ: "Done", expr: "Done", want: "Done", core: true},
 	{name: "plain enum", decls: toColor, typ: "Color", expr: "Color.Green", want: "Green"},
 	{name: "payload enum", decls: toShape, typ: "Shape", expr: "Shape.Rect{w: 1, h: 2}", want: "Rect{w: 1, h: 2}", core: true},
+	{name: "embeds enum written display", decls: toRing, typ: "Ring", expr: "ring(1)", want: "Circ{r: 1}", shown: "ring 1"},
 	{name: "recursive enum", decls: toChain, typ: "Chain", expr: "Chain.Link(1, .Link(2, .End))", want: "Link(1, Link(2, End))"},
 	{name: "struct", decls: toPoint, typ: "Point", expr: "Point{x: 1, y: 2}", want: "Point{x: 1, y: 2}"},
+	{name: "fieldless struct", decls: "struct Feet end", typ: "Feet", expr: "Feet{}", want: "Feet{}"},
 	{name: "recursive struct", decls: toTree, typ: "Tree", expr: "Tree{v: 1, kids: [Tree{v: 2, kids: []}]}",
 		want: "Tree{v: 1, kids: [Tree{v: 2, kids: []}]}"},
 	{name: "anonymous struct", typ: "{a: Int, b: String}", expr: `{a: 1, b: "x"}`, want: `{a: 1, b: "x"}`, core: true, shown: "{a: 1, b: x}"},
@@ -167,17 +206,22 @@ var toTypes = []toType{
 	{name: "closure", inspect: "<function>", pre: "k = 10", typ: "(Int) -> Int", expr: "(fn n: Int -> n + k)", obs: "Debug.inspect($v(1))", want: "11", noEq: true, core: true},
 	{name: "iter", inspect: "<iter>", typ: "Iter<Int>", expr: "[1, 2] |> Iter.map(&(&1 * 10))", obs: "Debug.inspect(Iter.to_list($v))", want: "[10, 20]", noEq: true, core: true},
 	{name: "range", typ: "Range<Int>", expr: "1..4", want: "1..4", shown: "1..4"},
-	{name: "maybe int", typ: "Maybe<Int>", expr: "Some(3)", want: "Some(3)", shown: "Some(3)"},
-	{name: "maybe struct", decls: toPoint, typ: "Maybe<Point>", expr: "Some(Point{x: 1, y: 2})", want: "Some(Point{x: 1, y: 2})"},
-	{name: "maybe closure", inspect: "Some(<function>)", pre: "k = 10", typ: "Maybe<(Int) -> Int>", expr: "Some((fn n: Int -> n + k))", obs: "Debug.inspect(Maybe.map($v, fn f -> f(1)))", want: "Some(11)", noEq: true},
+	{name: "option int", typ: "Option<Int>", expr: "Some(3)", want: "Some(3)", shown: "Some(3)"},
+	{name: "option struct", decls: toPoint, typ: "Option<Point>", expr: "Some(Point{x: 1, y: 2})", want: "Some(Point{x: 1, y: 2})"},
+	{name: "option closure", inspect: "Some(<function>)", pre: "k = 10", typ: "Option<(Int) -> Int>", expr: "Some((fn n: Int -> n + k))", obs: "Debug.inspect(Option.map($v, fn f -> f(1)))", want: "Some(11)", noEq: true},
 	{name: "result int", typ: "Result<Int, String>", expr: "Ok(3)", want: "Ok(3)", core: true, shown: "Ok(3)"},
 	{name: "result err enum", decls: toPoint + "\n\n" + toColor, typ: "Result<Point, Color>", expr: "Err(Color.Red)", want: "Err(Red)"},
 	{name: "result unit marker", typ: "Result<Unit, ChannelClosed>", expr: "Err(ChannelClosed)", want: "Err(ChannelClosed)",
 		imports: []string{"std::channels.ChannelClosed"}},
+	// A prelude enum with a payload that is no type argument (`Failed
+	// Failure`), whose type has no Debug block, beside one that renders
+	// through a declared type's Debug.
+	{name: "outcome struct", decls: toPoint, imports: []string{"std::tasks.Outcome"}, typ: "Outcome<Point>",
+		expr: "Outcome.Completed(Point{x: 1, y: 2})", want: "Completed(Point{x: 1, y: 2})"},
 	{name: "list int", typ: "List<Int>", expr: "[1, 2]", want: "[1, 2]", shown: "[1, 2]", core: true},
-	{name: "list maybe", typ: "List<Maybe<Int>>", expr: "[Some(1), None]", want: "[Some(1), None]", shown: "[Some(1), None]"},
+	{name: "list option", typ: "List<Option<Int>>", expr: "[Some(1), None]", want: "[Some(1), None]", shown: "[Some(1), None]"},
 	{name: "list fn", inspect: "[<function>, <function>]", decls: toInc, typ: "List<(Int) -> Int>", expr: "[inc, inc]", obs: "Debug.inspect(Iter.map($v, fn f -> f(1)) |> Iter.to_list())", want: "[2, 2]", noEq: true},
-	{name: "list iter", inspect: "[<iter>]", typ: "List<Iter<Int>>", expr: "[[1, 2] |> Iter.map(&(&1 + 1))]", obs: "Debug.inspect(Iter.flatten($v))", want: "[2, 3]", noEq: true},
+	{name: "list iter", inspect: "[<iter>]", typ: "List<Iter<Int>>", expr: "[[1, 2] |> Iter.map(&(&1 + 1))]", obs: "Debug.inspect(Iter.flatten($v) |> Iter.to_list())", want: "[2, 3]", noEq: true},
 	{name: "vector string", typ: "Vector<String>", expr: `Vector["a", "b"]`, want: `Vector["a", "b"]`, shown: "Vector[a, b]"},
 	{name: "set int", inspect: "Set[1, 2]", typ: "Set<Int>", expr: "Set[1, 2]", obs: "Debug.inspect(Iter.sort(Iter.to_list($v)))", want: "[1, 2]", shown: "Set[1, 2]"},
 	{name: "map string int", typ: "Map<String, Int>", expr: `{"a" => 1}`, want: `{"a" => 1}`, core: true, shown: "{a => 1}"},
@@ -195,6 +239,8 @@ var toTypes = []toType{
 	{name: "date", imports: []string{"std::calendar.Date"}, typ: "Date", expr: "Date`2026-01-05`", want: "2026-01-05", shown: "2026-01-05"},
 	{name: "quoted date", imports: []string{"std::calendar.Date"}, typ: "Date", expr: "Date\"2026-01-05\"", want: "2026-01-05", shown: "2026-01-05"},
 	{name: "duration", imports: []string{"std::duration.Duration"}, typ: "Duration", expr: "Duration.seconds(2)", want: "2s", shown: "2s"},
+	{name: "session key", imports: []string{"std::sessions.SessionKey"}, typ: "SessionKey",
+		expr: `SessionKey.derive("a test secret of 32 bytes or more")!`, want: "SessionKey(<hidden>)"},
 	{name: "struct with fn", inspect: "Op{f: <function>}", decls: toInc + "\n\nstruct Op\n    f: (Int) -> Int\nend", typ: "Op", expr: "Op{f: inc}",
 		obs: "Debug.inspect($v.f(1))", want: "2", noEq: true},
 	{name: "byte", typ: "Byte", expr: "(7 as Byte)", want: "7", shown: "7"},
@@ -202,8 +248,14 @@ var toTypes = []toType{
 	{name: "json", imports: []string{"std::json.Json"}, typ: "Json", expr: "Json.decode(\"[1]\")!", want: "[1]", shown: "[1]"},
 	{name: "regex", imports: []string{"std::regex.Regex"}, typ: "Regex<Unit>", expr: "Regex\"a+b\"", want: "Regex\"a+b\"", shown: "a+b"},
 	{name: "generic struct", decls: "struct Bx<A>\n    v: A\nend", typ: "Bx<Int>", expr: "Bx{v: 1}", want: "Bx{v: 1}"},
+	{name: "generic distinct", decls: "type Wr<A> A", typ: "Wr<Int>", expr: "Wr(1)", want: "Wr(1)"},
 	{name: "nested anonymous struct", typ: "{p: {q: Int}}", expr: "{p: {q: 1}}", want: "{p: {q: 1}}", shown: "{p: {q: 1}}"},
-	{name: "maybe maybe", typ: "Maybe<Maybe<Int>>", expr: "Some(Some(1))", want: "Some(Some(1))", shown: "Some(Some(1))"},
+	// Fields written out of the order of their names, one of them rendered
+	// through std's impl: the record's parts are its fields by name.
+	{name: "anonymous struct out of name order", typ: "{tags: Set<String>, inner: {v: Vector<Int>}, errors: Map<String, List<String>>}",
+		expr: `{tags: Set["t"], inner: {v: Vector[1]}, errors: {"a" => ["x"]}}`, want: `{errors: {"a" => ["x"]}, inner: {v: Vector[1]}, tags: Set["t"]}`,
+		shown: "{errors: {a => [x]}, inner: {v: Vector[1]}, tags: Set[t]}", core: true},
+	{name: "option option", typ: "Option<Option<Int>>", expr: "Some(Some(1))", want: "Some(Some(1))", shown: "Some(Some(1))"},
 	{name: "list unit", typ: "List<Unit>", expr: "[Unit, Unit]", want: "[Unit, Unit]"},
 	{name: "tuple with fn", inspect: "(1, <function>)", decls: toInc, typ: "(Int, (Int) -> Int)", expr: "(1, inc)", obs: "Debug.inspect($v.second(1))", want: "2", noEq: true},
 	{name: "user interface value", inspect: "Pt{x: 1}", decls: toNamed, typ: "Named", expr: "(Pt{x: 1} as Named)", obs: "Named.name($v)", want: "pt1"},
@@ -217,21 +269,47 @@ var toTypes = []toType{
 	// containers.
 	{name: "iter unit", inspect: "<iter>", typ: "Iter<Unit>", expr: "Iter.repeat(Unit) |> Iter.take(2)", obs: "Debug.inspect(Iter.count($v))", want: "2", noEq: true, core: true},
 	{name: "vector unit", typ: "Vector<Unit>", expr: "Vector[Unit, Unit]", want: "Vector[Unit, Unit]"},
-	{name: "maybe unit", typ: "Maybe<Unit>", expr: "Some(Unit)", want: "Some(Unit)"},
+	{name: "option unit", typ: "Option<Unit>", expr: "Some(Unit)", want: "Some(Unit)"},
 	{name: "tuple with unit", typ: "(Unit, Int)", expr: "(Unit, 1)", want: "(Unit, 1)"},
-	{name: "maybe iter", inspect: "Some(<iter>)", typ: "Maybe<Iter<Int>>", expr: "Some(Iter.from(1))", obs: "Debug.inspect(Maybe.map($v, fn it -> it |> Iter.take(2) |> Iter.to_list()))", want: "Some([1, 2])", noEq: true},
+	{name: "option iter", inspect: "Some(<iter>)", typ: "Option<Iter<Int>>", expr: "Some(Iter.from(1))", obs: "Debug.inspect(Option.map($v, fn it -> it |> Iter.take(2) |> Iter.to_list()))", want: "Some([1, 2])", noEq: true},
 	{name: "tuple with iter", inspect: "(<iter>, 1)", typ: "(Iter<Int>, Int)", expr: "(Iter.from(1), 1)", obs: "Debug.inspect($v.first |> Iter.take(2) |> Iter.to_list())", want: "[1, 2]", noEq: true},
 	{name: "record with iter", inspect: "{a: <iter>}", typ: "{a: Iter<Int>}", expr: "{a: Iter.from(1)}", obs: "Debug.inspect($v.a |> Iter.take(2) |> Iter.to_list())", want: "[1, 2]", noEq: true},
-	{name: "map iter value", inspect: `{"a" => <iter>}`, typ: "Map<String, Iter<Int>>", expr: `{"a" => Iter.from(1)}`, obs: `Debug.inspect(Map.get($v, "a") |> Maybe.map(fn it -> it |> Iter.take(2) |> Iter.to_list()))`, want: "Some([1, 2])", noEq: true},
-	{name: "map fn value", inspect: "{1 => <function>}", decls: toInc, typ: "Map<Int, (Int) -> Int>", expr: "{1 => inc}", obs: "Debug.inspect(Map.get($v, 1) |> Maybe.map(fn f -> f(1)))", want: "Some(2)", noEq: true},
-	{name: "vector iter", inspect: "Vector[<iter>]", typ: "Vector<Iter<Int>>", expr: "Vector[[1] |> Iter.map(&(&1 + 1))]", obs: "Debug.inspect(Iter.flatten($v))", want: "[2]", noEq: true},
-	{name: "iter of iters", inspect: "<iter>", typ: "Iter<Iter<Int>>", expr: "[[1] |> Iter.map(&(&1 + 1))] |> Iter.map(fn it -> it)", obs: "Debug.inspect(Iter.flatten($v))", want: "[2]", noEq: true},
+	{name: "map iter value", inspect: `{"a" => <iter>}`, typ: "Map<String, Iter<Int>>", expr: `{"a" => Iter.from(1)}`, obs: `Debug.inspect(Map.get($v, "a") |> Option.map(fn it -> it |> Iter.take(2) |> Iter.to_list()))`, want: "Some([1, 2])", noEq: true},
+	{name: "map fn value", inspect: "{1 => <function>}", decls: toInc, typ: "Map<Int, (Int) -> Int>", expr: "{1 => inc}", obs: "Debug.inspect(Map.get($v, 1) |> Option.map(fn f -> f(1)))", want: "Some(2)", noEq: true},
+	{name: "vector iter", inspect: "Vector[<iter>]", typ: "Vector<Iter<Int>>", expr: "Vector[[1] |> Iter.map(&(&1 + 1))]", obs: "Debug.inspect(Iter.flatten($v) |> Iter.to_list())", want: "[2]", noEq: true},
+	{name: "iter of iters", inspect: "<iter>", typ: "Iter<Iter<Int>>", expr: "[[1] |> Iter.map(&(&1 + 1))] |> Iter.map(fn it -> it)", obs: "Debug.inspect(Iter.flatten($v) |> Iter.to_list())", want: "[2]", noEq: true},
 	{name: "set marker", decls: "type Done", typ: "Set<Done>", expr: "Set[Done]", want: "Set[Done]"},
 	{name: "set tuple", typ: "Set<(Int, String)>", expr: `Set[(1, "a")]`, want: `Set[(1, "a")]`, shown: "Set[(1, a)]"},
 	{name: "generic enum iter", inspect: "Has(<iter>)", decls: "enum Opt<A>\n    Has(A)\n    Nothing\nend", typ: "Opt<Iter<Int>>", expr: "Opt.Has(Iter.from(1))",
 		obs: "Debug.inspect(case $v\n        .Has(it) -> it |> Iter.take(1) |> Iter.to_list()\n        .Nothing -> []\n    end)", want: "[1]", noEq: true},
 	{name: "box of fn", inspect: "Bx{v: <function>}", decls: toInc + "\n\nstruct Bx<A>\n    v: A\nend", typ: "Bx<(Int) -> Int>", expr: "Bx{v: inc}", obs: "Debug.inspect($v.v(1))", want: "2", noEq: true},
 	{name: "string distinct", decls: "type Name String", typ: "Name", expr: `Name("a")`, want: `Name("a")`},
+	{name: "validated type", decls: "type Tag String when fn s -> String.length(s) > 0", typ: "Tag", expr: `Tag("a")`, want: `Tag("a")`},
+	{name: "type over a refinement", decls: "type UserId PositiveInt", typ: "UserId", expr: "UserId(3)", want: "UserId(3)"},
+	{name: "intersection of refinements", refinement: true, typ: "NonNegativeInt and NonZeroInt", expr: "3", want: "3", shown: "3", parses: true, json: true, badJSON: "0", badText: "0"},
+	{name: "refinement", refinement: true, decls: "refine Port Int when fn p -> p >= 1", typ: "Port", expr: "Port(3)", want: "3", shown: "3", parses: true, core: true, json: true, badJSON: "0", badText: "0"},
+	{name: "refinement chain", refinement: true, decls: "refine NonNeg Float when fn x -> x >= 0.0\n\nrefine Pos NonNeg when fn x -> x > 0.0", typ: "Pos", expr: "Pos(2.5)", want: "2.5", shown: "2.5", json: true, badJSON: "-1.5"},
+	{name: "refinement of two parents", refinement: true, decls: "refine NonNeg Int when fn n -> n >= 0\n\nrefine NonZ Int when fn n -> n != 0\n\nrefine Pos NonNeg and NonZ when fn n -> n > 0", typ: "Pos", expr: "Pos(3)", want: "3", shown: "3", parses: true, json: true, badJSON: "0", badText: "0"},
+	{name: "decimal refinement", refinement: true, typ: "PositiveDecimal", expr: "PositiveDecimal(2.25d)", want: "2.25d", shown: "2.25"},
+	{name: "duration refinement", refinement: true, imports: []string{"std::duration.Duration", "std::duration.PositiveDuration"}, typ: "PositiveDuration", expr: `PositiveDuration(Duration"2s")`, want: "2s", shown: "2s"},
+	{name: "string refinement", refinement: true, decls: "refine Tag String when fn s -> String.length(s) > 0", typ: "Tag", expr: `Tag("a")`, want: `"a"`, shown: "a", parses: true, json: true, badJSON: `""`, badText: ""},
+	{name: "struct refinement", decls: "struct Span\n    low: Int\n    high: Int\n    when fn s -> s.low <= s.high\nend", typ: "Span", expr: "Span{low: 1, high: 2}", want: "Span{low: 1, high: 2}"},
+	// A refinement of a collection is its base at run time: the value
+	// is walked as its base, a List's view for a List refinement.
+	{name: "list refinement", refinement: true, inspect: "[3, 4]", decls: "refine Two List<Int> when fn xs -> List.length(xs) == 2", typ: "Two", expr: "Two([3, 4])",
+		obs: "Debug.inspect(Iter.map($v, &(&1 * 10)) |> Iter.to_list())", want: "[30, 40]", shown: "[3, 4]", core: true, json: true, badJSON: "[1]"},
+	{name: "map refinement", refinement: true, inspect: `{"a" => 1}`, decls: "refine Some1 Map<String, Int> when fn m -> Map.size(m) > 0", typ: "Some1", expr: `Some1({"a" => 1})`,
+		obs: "Debug.inspect(Iter.map($v, .second) |> Iter.to_list())", want: "[1]", shown: "{a => 1}", json: true, badJSON: "{}"},
+	{name: "vector refinement", refinement: true, inspect: "Vector[1, 2]", decls: "refine Row Vector<Int> when fn v -> Vector.length(v) > 0", typ: "Row", expr: "Row([1, 2])",
+		obs: "Debug.inspect(Iter.sum($v))", want: "3", shown: "Vector[1, 2]", json: true, badJSON: "[]"},
+	{name: "set refinement", refinement: true, inspect: "Set[1, 2]", decls: "refine Few Set<Int> when fn s -> Set.size(s) > 0", typ: "Few", expr: "Few([1, 2])",
+		obs: "Debug.inspect(Iter.sort(Iter.to_list($v)))", want: "[1, 2]", shown: "Set[1, 2]", json: true, badJSON: "[]"},
+	{name: "generic refinement", refinement: true, inspect: "[3, 4]", decls: "refine Many<A> List<A> when fn xs -> not Iter.is_empty(xs)", typ: "Many<Int>", expr: "Many.try_from([3, 4])!",
+		obs: "Debug.inspect(Iter.map($v, &(&1 * 10)) |> Iter.to_list())", want: "[30, 40]", shown: "[3, 4]", json: true, badJSON: "[]"},
+	{name: "std NonEmptyList", refinement: true, inspect: "[3, 4]", typ: "NonEmptyList<Int>", expr: "NonEmptyList.of(3, [4])",
+		obs: "Debug.inspect(Iter.max($v))", want: "Some(4)", shown: "[3, 4]", json: true, badJSON: "[]"},
+	{name: "string refinement walked", refinement: true, inspect: `"ab"`, decls: "refine Tag String when fn s -> String.length(s) > 0", typ: "Tag", expr: `Tag("ab")`,
+		obs: `String.join($v, "-")`, want: "a-b", shown: "ab", parses: true},
 	{name: "list distinct", decls: "type Ids List<Int>", typ: "Ids", expr: "Ids[1]", want: "Ids([1])"},
 	{name: "tuple distinct", decls: "type Pair (Int, String)", typ: "Pair", expr: "Pair(1, \"a\")", want: "Pair(1, \"a\")"},
 	{name: "map distinct", decls: "type Kvs Map<String, Int>", typ: "Kvs", expr: "Kvs{\"a\" => 1}", want: "Kvs({\"a\" => 1})"},
@@ -256,6 +334,9 @@ var toTypes = []toType{
 	{name: "derived struct", decls: "struct Dp\n    x: Int\nend\n\nderive Equatable for Dp\n\nderive Hashable for Dp", typ: "Dp", expr: "Dp{x: 1}", want: "Dp{x: 1}"},
 	{name: "hand-written equality", decls: "struct Loose\n    id: Int\n    note: String\nend\n\nimpl Equatable for Loose\n    fn equal(a: Loose, b: Loose) -> Bool\n        a.id == b.id\n    end\nend",
 		typ: "Loose", expr: `Loose{id: 1, note: "a"}`, want: `Loose{id: 1, note: "a"}`},
+	{name: "written equality over a fn", inspect: "Ms{n: 1, u: Op{f: <function>}}",
+		decls: toInc + "\n\nstruct Op\n    f: (Int) -> Int\nend\n\nstruct Ms<P>\n    n: Int\n    u: P\nend\n\nimpl Equatable for Ms<P>\n    fn equal(a: Ms<P>, b: Ms<P>) -> Bool\n        a.n == b.n\n    end\nend\n\nimpl Hashable for Ms<P>\n    fn hash(m: Ms<P>) -> Int\n        m.n\n    end\nend",
+		typ:   "Ms<Op>", expr: "Ms{n: 1, u: Op{f: inc}}", obs: "Debug.inspect($v.u.f($v.n))", want: "2"},
 	{name: "result unit", typ: "Result<Unit, String>", expr: "Ok(Unit)", want: "Ok(Unit)"},
 	{name: "result marker pair", decls: "type Mk", typ: "Result<Mk, ChannelClosed>", expr: "Ok(Mk)", want: "Ok(Mk)", imports: []string{"std::channels.ChannelClosed"}},
 }
@@ -266,6 +347,9 @@ const (
 	toHeld   = "enum Held<A>\n    One A\n    No\nend"
 	toRec    = "enum Rec$P\n    Has {f: $T, n: Int}\n    Empty\nend"
 	toDuo    = "enum Duo$P\n    Both ($T, Int)\n    Neither\nend"
+	// toJsonField is a struct of one field of $T, read and written as JSON
+	// by its derived impls.
+	toJsonField = "struct Jf\n    v: $T\nend\n\nderive FromJson for Jf\n\nderive ToJson for Jf"
 )
 
 var toOps = []toOp{
@@ -279,27 +363,53 @@ var toOps = []toOp{
 	{name: "named struct pattern", decls: toHolder, body: "Holder{f:, n:} = Holder{f: $E, n: 1}\nassert n == 1\nout = f"},
 	{name: "struct update", decls: toHolder, body: "h = Holder{f: $E, n: 1}\nh2 = {..h, n: .. + 1}\nh3 = {..h2, f: $E}\nassert h3.n == 2\nout = h3.f", core: true},
 	{name: "generic struct", decls: "struct Box<A>\n    v: A\nend", body: "b = Box{v: $E}\nout = b.v"},
-	{name: "list", body: "xs = [$E, $E]\nassert Iter.count(xs) == 2\nout = List.head(xs)!", core: true},
+	{name: "list", body: "xs = [$E, $E]\nassert Iter.count(xs) == 2\nout = List.first(xs)!", core: true},
 	{name: "list pattern", body: "out = case [$E, $E]\n    [x, _] -> x\n    _ -> $E\nend"},
 	{name: "vector", body: "xs: Vector<$T> = [$E, $E]\nout = Vector.get(xs, 1)!", core: true},
-	{name: "set", body: "s: Set<$T> = [$E]\nassert Set.size(s) == 1\nout = List.head(Iter.to_list(s))!", needs: needEq, core: true},
-	{name: "named set", body: "s = Set[$E]\nout = List.head(Iter.to_list(s))!", needs: needEq},
-	{name: "map key", body: "m = {$E => 1}\nassert Map.get(m, $E) == Some(1)\nout = List.head(Map.keys(m))!", needs: needEq, core: true},
+	{name: "set", body: "s: Set<$T> = [$E]\nassert Set.size(s) == 1\nout = List.first(Iter.to_list(s))!", needs: needEq, core: true},
+	{name: "named set", body: "s = Set[$E]\nout = List.first(Iter.to_list(s))!", needs: needEq},
+	{name: "map key", body: "m = {$E => 1}\nassert Map.get(m, $E) == Some(1)\nout = List.first(Map.keys(m))!", needs: needEq, core: true},
 	{name: "map value", body: "m = {\"k\" => $E}\nout = Map.get(m, \"k\")!", core: true},
 	{name: "enum payload case", decls: toWrap, body: "w: Wrap$P = .Has($E)\nout = case w\n    .Has(x) -> x\n    .Empty -> $E\nend", core: true},
 	{name: "enum payload else", decls: toWrap, body: "w = Wrap.Has($E)\nWrap.Has(out) = w else return Ok(Unit)"},
-	{name: "maybe case", body: "m = Some($E)\nout = case m\n    Some(x) -> x\n    None -> $E\nend"},
-	{name: "maybe else", body: "Some(out) = Some($E) else return Ok(Unit)"},
+	{name: "option case", body: "m = Some($E)\nout = case m\n    Some(x) -> x\n    None -> $E\nend"},
+	{name: "option else", body: "Some(out) = Some($E) else return Ok(Unit)"},
 	{name: "equality", body: "a = $E\nb = $E\nassert a == b\nassert not (a != b)\nout = a", needs: needEq, core: true},
 	{name: "equality in tuple", body: "assert ($E, 1) == ($E, 1)\nout = $E", needs: needEq},
 	{name: "equality in list", body: "assert [$E] == [$E]\nout = $E", needs: needEq},
-	{name: "equality in maybe", body: "assert Some($E) == Some($E)\nout = $E", needs: needEq},
+	{name: "equality in option", body: "assert Some($E) == Some($E)\nout = $E", needs: needEq},
 	{name: "hash", body: "assert Hashable.hash($E) == Hashable.hash($E)\nout = $E", needs: needEq},
 	{name: "interpolation", body: "s = \"<${$E}>\"\nassert s == \"<$S>\"\nout = $E", needs: needDisplay, core: true},
+	{name: "interpolation in an option", body: "s = \"${Some($E)}\"\nassert s == \"Some($S)\"\nout = $E", needs: needDisplay},
 	{name: "inspect", body: "assert Debug.inspect($E) == \"$I\"\nassert Debug.inspect([$E]) == \"[$I]\"\nout = $E", core: true},
 	{name: "display to_string", body: "assert Display.to_string($E) == \"$S\"\nout = $E", needs: needDisplay},
+	// A record of the value written as named texts and read back, as a
+	// route writes its parameters into a link and reads them from a path.
+	{name: "parse fields", imports: []string{"std::parse"},
+		body: "texts = parse.write_fields({v: $E})\nassert texts == [(\"v\", \"$S\")]\nout = parse.read_fields<{v: $T}>(Iter.to_map(texts))!.v", needs: needParse},
+	// A value of the type made by its Parse impl: a refinement has none.
+	{name: "parse at the type", imports: []string{"std::parse.Parse"}, body: "out = Parse.parse<$T>(\"$S\")!", needs: needParse},
+	// A record whose field's text breaks a refinement's rule reads as None.
+	{name: "parse fields breach", imports: []string{"std::parse"},
+		body: "assert parse.read_fields<{v: $T}>({\"v\" => \"$X\"}) == None\nout = $E", needs: needParse | needBreach},
+	// The value written as JSON and read back, in a record's field, in a
+	// derived struct's field and at the top; a refinement is read at its base
+	// and checked (spec §4 *Refinements*), and JSON that breaks its rule is
+	// the read's error.
+	{name: "json record field", imports: []string{"std::json.Json"},
+		body: "out = Json.decode_as<{v: $T}>(Json.encode_as({v: $E}))!.v", needs: needJSON},
+	{name: "json record field breach", imports: []string{"std::json.Json"},
+		body: "assert Err(_) = Json.decode_as<{v: $T}>(`{\"v\": $J}`)\nout = $E", needs: needJSON | needBreach},
+	{name: "json derived field", imports: []string{"std::json.FromJson", "std::json.Json", "std::json.ToJson"}, decls: toJsonField,
+		body: "out = Json.decode_as<Jf>(Json.encode_as(Jf{v: $E}))!.v", needs: needJSON},
+	{name: "json derived field breach", imports: []string{"std::json.FromJson", "std::json.Json", "std::json.ToJson"}, decls: toJsonField,
+		body: "assert Err(_) = Json.decode_as<Jf>(`{\"v\": $J}`)\nout = $E", needs: needJSON | needBreach},
+	{name: "json at the type", imports: []string{"std::json.Json"},
+		body: "out = Json.decode_as<$T>(Json.encode_as($E))!", needs: needJSON},
+	{name: "json in a list breach", imports: []string{"std::json.Json"},
+		body: "assert Err(_) = Json.decode_as<List<$T>>(`[$J]`)\nout = $E", needs: needJSON | needBreach},
 	{name: "generic identity", decls: "fn ident<A>(x: A) -> A\n    x\nend", body: "out = ident($E)", core: true},
-	{name: "generic list", decls: "fn first_of<A>(xs: List<A>) -> A\n    List.head(xs)!\nend", body: "out = first_of([$E])"},
+	{name: "generic list", decls: "fn first_of<A>(xs: List<A>) -> A\n    List.first(xs)!\nend", body: "out = first_of([$E])"},
 	{name: "generic equatable", decls: "fn same<A>(a: A, b: A) -> Bool where A: Equatable\n    a == b\nend", body: "assert same($E, $E)\nout = $E", needs: needEq},
 	{name: "generic display", decls: "fn show<A>(a: A) -> String where A: Display\n    \"${a}\"\nend", body: "assert show($E) == \"$S\"\nout = $E", needs: needDisplay},
 	// A generic call expected to be an interface takes its type argument
@@ -308,15 +418,15 @@ var toOps = []toOp{
 	{name: "args-first loop into Display", body: "d: Display = Iter.loop($E, fn s -> if True then break s else s)\nassert \"${d}\" == \"$S\"\nout = $E", needs: needDisplay},
 	{name: "args-first filter into Iter<Display>", body: "ds: Iter<Display> = [$E] |> Iter.filter(fn x -> x == x)\nassert (Iter.map(ds, Display.to_string) |> Iter.to_list()) == [\"$S\"]\nout = $E", needs: needEq | needDisplay},
 	{name: "closure capture", body: "v = $E\ng = fn -> v\nout = g()", core: true},
-	{name: "lambda in map", body: "v = $E\nout = [1] |> Iter.map(fn _ -> v) |> Iter.to_list() |> List.head()!", core: true},
-	{name: "Iter.map", body: "out = [$E, $E] |> Iter.map(fn x -> x) |> Iter.to_list() |> List.head()!", core: true},
-	{name: "Iter.filter", body: "ys = [$E, $E] |> Iter.filter(fn _ -> True) |> Iter.to_list()\nassert Iter.count(ys) == 2\nout = List.head(ys)!"},
-	{name: "Iter.with_index", body: "ys = [$E, $E] |> Iter.with_index() |> Iter.to_list()\n(i, out) = List.head(ys)!\nassert i == 0", core: true},
-	{name: "Iter.zip", body: "ys = Iter.zip([$E], [1]) |> Iter.to_list()\n(out, n) = List.head(ys)!\nassert n == 1"},
-	{name: "Iter.chunks", body: "ys = [$E, $E, $E] |> Iter.chunks(2) |> Iter.to_list()\nassert Iter.count(ys) == 2\nout = List.head(List.head(ys)!)!"},
-	{name: "Iter.flatten", body: "ys = [[$E], [$E]] |> Iter.flatten()\nassert Iter.count(ys) == 2\nout = List.head(ys)!", core: true},
-	{name: "Iter.to_set", body: "s = [$E, $E] |> Iter.to_set()\nassert Set.size(s) == 1\nout = List.head(Iter.to_list(s))!", needs: needEq},
-	{name: "Iter.to_list of vector", body: "ys = Vector[$E] |> Iter.to_list()\nout = List.head(ys)!"},
+	{name: "lambda in map", body: "v = $E\nout = [1] |> Iter.map(fn _ -> v) |> Iter.to_list() |> List.first()!", core: true},
+	{name: "Iter.map", body: "out = [$E, $E] |> Iter.map(fn x -> x) |> Iter.to_list() |> List.first()!", core: true},
+	{name: "Iter.filter", body: "ys = [$E, $E] |> Iter.filter(fn _ -> True) |> Iter.to_list()\nassert Iter.count(ys) == 2\nout = List.first(ys)!"},
+	{name: "Iter.with_index", body: "ys = [$E, $E] |> Iter.with_index() |> Iter.to_list()\n(i, out) = List.first(ys)!\nassert i == 0", core: true},
+	{name: "Iter.zip", body: "ys = Iter.zip([$E], [1]) |> Iter.to_list()\n(out, n) = List.first(ys)!\nassert n == 1"},
+	{name: "Iter.chunks", body: "ys = [$E, $E, $E] |> Iter.chunks(2) |> Iter.to_list()\nassert Iter.count(ys) == 2\nout = List.first(List.first(ys)!)!"},
+	{name: "Iter.flatten", body: "ys = [[$E], [$E]] |> Iter.flatten() |> Iter.to_list()\nassert Iter.count(ys) == 2\nout = List.first(ys)!", core: true},
+	{name: "Iter.to_set", body: "s = [$E, $E] |> Iter.to_set()\nassert Set.size(s) == 1\nout = List.first(Iter.to_list(s))!", needs: needEq},
+	{name: "Iter.to_list of vector", body: "ys = Vector[$E] |> Iter.to_list()\nout = List.first(ys)!"},
 	{name: "Iter.reduce", body: "out = Iter.reduce([$E, $E], $E, fn _, x -> x)"},
 	{name: "channel", imports: strings.Fields(toChans), body: "ch = Channel.buffered<$T>(1)\nassert Ok(_) = Sender.send(ch.sender, $E)\nout = Receiver.receive(ch.receiver)!", core: true},
 	{name: "channel across tasks", imports: append(strings.Fields(toChans), "std::tasks.Task"),
@@ -326,7 +436,7 @@ var toOps = []toOp{
 	// Display is expected, through each covariant position, and a function
 	// taking Display where one taking $T is (spec §5 *Covariant
 	// conversion*).
-	{name: "into Maybe<Display>", body: "m = Some($E)\nd: Maybe<Display> = m\nassert Some(x) = d\nassert \"${x}\" == \"$S\"\nout = $E", needs: needDisplay},
+	{name: "into Option<Display>", body: "m = Some($E)\nd: Option<Display> = m\nassert Some(x) = d\nassert \"${x}\" == \"$S\"\nout = $E", needs: needDisplay},
 	{name: "into List<Display>", body: "xs = [$E, $E]\nds: List<Display> = xs\nassert (Iter.map(ds, Display.to_string) |> Iter.to_list()) == [\"$S\", \"$S\"]\nout = $E", needs: needDisplay},
 	{name: "into Result<Display, E>", body: "r: Result<$T, String> = Ok($E)\nd: Result<Display, String> = r\nassert Ok(x) = d\nassert \"${x}\" == \"$S\"\nout = $E", needs: needDisplay},
 	{name: "into a user enum of Display", decls: toHeld, body: "h = Held.One($E)\nd: Held<Display> = h\nassert Held.One(x) = d\nassert \"${x}\" == \"$S\"\nout = $E", needs: needDisplay},
@@ -342,18 +452,18 @@ var toOps = []toOp{
 	{name: "if branch", body: "out = if Iter.count([1]) == 1 then $E else $E"},
 	{name: "block", body: "out = begin\n    x = $E\n    x\nend"},
 	{name: "pipe", decls: "fn ident<A>(x: A) -> A\n    x\nend", body: "out = $E |> ident()"},
-	{name: "Iter.find", body: "out = [$E] |> Iter.find(fn _ -> True) |> Maybe.with_default($E)"},
-	{name: "Maybe.map", body: "out = Maybe.map(Some(1), fn _ -> $E)!"},
+	{name: "Iter.find", body: "out = [$E] |> Iter.find(fn _ -> True) |> Option.with_default($E)"},
+	{name: "Option.map", body: "out = Option.map(Some(1), fn _ -> $E)!"},
 	{name: "Map.put", body: "m: Map<String, $T> = {}\nm2 = Map.put(m, \"k\", $E)\nout = Map.get(m2, \"k\")!"},
-	{name: "list of tuples", body: "(out, n) = List.head([($E, 1)])!\nassert n == 1"},
-	{name: "Iter.map to tuple", body: "ys = [1] |> Iter.map(fn n -> ($E, n)) |> Iter.to_list()\n(out, _) = List.head(ys)!"},
+	{name: "list of tuples", body: "(out, n) = List.first([($E, 1)])!\nassert n == 1"},
+	{name: "Iter.map to tuple", body: "ys = [1] |> Iter.map(fn n -> ($E, n)) |> Iter.to_list()\n(out, _) = List.first(ys)!"},
 	// Patterns and branches over a value of any kind.
 	{name: "case name", body: "out = case $E\n    x -> x\nend", core: true},
 	{name: "case guard", body: "out = case $E\n    x when Iter.count([1]) == 1 -> x\n    _ -> $E\nend"},
 	{name: "list else", body: "[out, ..] = [$E] else return Ok(Unit)"},
 	{name: "if else None", body: "m = if Iter.count([1]) == 1 then Some($E) else None\nout = m!"},
 	{name: "vector pattern", body: "xs: Vector<$T> = [$E]\nout = case xs\n    [x] -> x\n    _ -> $E\nend"},
-	{name: "maybe of maybe", body: "assert Some(Some(out)) = Some(Some($E))"},
+	{name: "option of option", body: "assert Some(Some(out)) = Some(Some($E))"},
 	{name: "result of tuple", body: "r: Result<($T, Int), String> = Ok(($E, 1))\nassert Ok((out, 1)) = r"},
 	{name: "lambda tuple parameter", body: "f = fn (a, _): ($T, Int) -> a\nout = f(($E, 1))"},
 	{name: "destructuring parameter", decls: "fn first_of_pair<A>((a, _): (A, Int)) -> A\n    a\nend", body: "out = first_of_pair(($E, 1))"},
@@ -373,7 +483,7 @@ var toOps = []toOp{
 	{name: "map pattern", body: "out = case {\"k\" => $E}\n    {\"k\" => x} -> x\n    _ -> $E\nend"},
 	{name: "map tuple value pattern", body: "{\"k\" => (out, 1)} = {\"k\" => ($E, 1)} else return Ok(Unit)"},
 	{name: "list rest pattern", body: "out = case [$E, $E, $E]\n    [x, .._rest] -> x\n    [] -> $E\nend"},
-	{name: "list middle pattern", body: "out = case [$E, $E, $E]\n    [_, ..mid, _] -> List.head(mid)!\n    _ -> $E\nend"},
+	{name: "list middle pattern", body: "out = case [$E, $E, $E]\n    [_, ..mid, _] -> List.first(mid)!\n    _ -> $E\nend"},
 	{name: "list of tuples pattern", body: "out = case [($E, 1)]\n    [(x, 1)] -> x\n    _ -> $E\nend"},
 	{name: "vector rest pattern", body: "xs: Vector<$T> = [$E, $E]\nout = case xs\n    [x, ..] -> x\n    _ -> $E\nend"},
 	{name: "pattern if", body: "out = if Some(x) = Some($E) then x else $E"},
@@ -383,43 +493,46 @@ var toOps = []toOp{
 	{name: "destructuring parameter before default pattern", decls: "fn pick_first$P((a, _): ($T, Int), n: Int = 1) -> $T\n    if n > 0 then a else a\nend", body: "out = pick_first(($E, 1))"},
 	{name: "Iter.loop nested pattern", body: "((out, _), _) = Iter.loop((($E, 1), 0), fn ((w, k), i) -> if i > 2 then break ((w, k), i) else ((w, k), i + 1))"},
 	{name: "concurrent tail", imports: []string{"std::tasks.Task"}, body: "out = concurrent\n    t = Task.spawn(fn -> 1)\n    _ = Task.await(t)\n    $E\nend"},
-	{name: "nested list", body: "ll = [[$E], [$E, $E]]\nout = List.head(List.head(ll)!)!"},
-	{name: "list of maybe", body: "out = List.head([Some($E), None])!!"},
+	{name: "nested list", body: "ll = [[$E], [$E, $E]]\nout = List.first(List.first(ll)!)!"},
+	{name: "list of option", body: "out = List.first([Some($E), None])!!"},
 	{name: "capture", body: "f: ($T) -> ($T, Int) = &(&1, 1)\n(out, _) = f($E)"},
-	{name: "accessor", body: "out = [($E, 1)] |> Iter.map(.first) |> Iter.to_list() |> List.head()!"},
+	{name: "accessor", body: "out = [($E, 1)] |> Iter.map(.first) |> Iter.to_list() |> List.first()!"},
 	// Iter stages and terminals carrying the value.
-	{name: "Iter.concat", body: "ys = Iter.concat([$E], [$E]) |> Iter.to_list()\nassert Iter.count(ys) == 2\nout = List.head(ys)!", core: true},
-	{name: "Iter.reverse", body: "out = List.head(Iter.reverse([$E, $E]))!"},
-	{name: "Iter.windows", body: "ys = [$E, $E, $E] |> Iter.windows(2) |> Iter.to_list()\nout = List.head(List.head(ys)!)!"},
-	{name: "Iter.transpose", body: "ys = Iter.transpose([[$E], [$E]])\nout = List.head(List.head(ys)!)!"},
-	{name: "Iter.partition", body: "(yes, _) = Iter.partition([$E], fn _ -> True)\nout = List.head(yes)!"},
-	{name: "Iter.group_by value", body: "g = Iter.group_by([$E], fn _ -> 1)\nout = List.head(Map.get(g, 1)!)!"},
+	{name: "Iter.concat", body: "ys = Iter.concat([$E], [$E]) |> Iter.to_list()\nassert Iter.count(ys) == 2\nout = List.first(ys)!", core: true},
+	{name: "Iter.reverse", body: "out = List.first(Iter.reverse([$E, $E]))!"},
+	{name: "Iter.windows", body: "ys = [$E, $E, $E] |> Iter.windows(2) |> Iter.to_list()\nout = List.first(List.first(ys)!)!"},
+	{name: "Iter.transpose", body: "ys = Iter.transpose([[$E], [$E]])\nout = List.first(List.first(ys)!)!"},
+	{name: "Iter.partition", body: "(yes, _) = Iter.partition([$E], fn _ -> True)\nout = List.first(yes)!"},
+	{name: "Iter.group_by value", body: "g = Iter.group_by([$E], fn _ -> 1)\nout = List.first(Map.get(g, 1)!)!"},
 	{name: "Iter.to_map value", body: "m = [(1, $E)] |> Iter.to_map()\nout = Map.get(m, 1)!"},
-	{name: "Iter.scan", body: "out = Iter.scan([1], $E, fn acc, _ -> acc) |> Iter.to_list() |> List.head()!"},
+	{name: "Iter.scan", body: "out = Iter.scan([1], $E, fn acc, _ -> acc) |> Iter.to_list() |> List.first()!"},
 	{name: "Iter.loop", body: "(out, _) = Iter.loop(($E, 0), fn (w, i) -> if i > 2 then break (w, i) else (w, i + 1))"},
-	{name: "Iter.repeat", body: "out = Iter.repeat($E) |> Iter.take(1) |> Iter.to_list() |> List.head()!"},
-	{name: "Iter.iterate", body: "out = Iter.iterate($E, fn x -> x) |> Iter.take(2) |> Iter.to_list() |> List.head()!"},
-	{name: "Iter.intersperse", body: "out = Iter.intersperse([$E, $E], $E) |> Iter.to_list() |> List.head()!"},
-	{name: "Iter.cycle", body: "out = Iter.cycle([$E]) |> Iter.take(3) |> Iter.to_list() |> List.head()!"},
-	{name: "Iter.permutations", body: "out = Iter.permutations([$E]) |> Iter.to_list() |> List.head() |> Maybe.with_default([]) |> List.head()!"},
-	{name: "Iter.chunk_by", body: "ys = [$E, $E] |> Iter.chunk_by(fn _ -> 1) |> Iter.to_list()\nout = List.head(List.head(ys)!)!"},
-	{name: "Iter.flat_map", body: "out = [1] |> Iter.flat_map(fn _ -> [$E]) |> Iter.to_list() |> List.head()!"},
+	{name: "Iter.repeat", body: "out = Iter.repeat($E) |> Iter.take(1) |> Iter.to_list() |> List.first()!"},
+	{name: "Iter.iterate", body: "out = Iter.iterate($E, fn x -> x) |> Iter.take(2) |> Iter.to_list() |> List.first()!"},
+	{name: "Iter.intersperse", body: "out = Iter.intersperse([$E, $E], $E) |> Iter.to_list() |> List.first()!"},
+	{name: "Iter.cycle", body: "out = Iter.cycle([$E]) |> Iter.take(3) |> Iter.to_list() |> List.first()!"},
+	{name: "Iter.permutations", body: "out = Iter.permutations([$E]) |> Iter.to_list() |> List.first() |> Option.with_default([]) |> List.first()!"},
+	{name: "Iter.chunk_by", body: "ys = [$E, $E] |> Iter.chunk_by(fn _ -> 1) |> Iter.to_list()\nout = List.first(List.first(ys)!)!"},
+	{name: "Iter.flat_map", body: "out = [1] |> Iter.flat_map(fn _ -> [$E]) |> Iter.to_list() |> List.first()!"},
 	{name: "Iter.last", body: "out = Iter.last([$E, $E])!"},
 	{name: "Iter.get", body: "out = Iter.get([$E, $E], 1)!"},
-	{name: "Iter.sort_with", body: "out = List.head(Iter.sort_with([$E, $E], fn _, _ -> Ordering.Equal))!"},
+	{name: "Iter.sort_with", body: "out = List.first(Iter.sort_with([$E, $E], fn _, _ -> Ordering.Equal))!"},
 	{name: "Iter.min_by", body: "out = Iter.min_by([$E, $E], fn _ -> 1)!"},
-	{name: "Iter.map_reduce", body: "(_, ys) = Iter.map_reduce([1], 0, fn acc, _ -> (acc, $E))\nout = List.head(ys)!"},
+	{name: "Iter.map_reduce", body: "(_, ys) = Iter.map_reduce([1], 0, fn acc, _ -> (acc, $E))\nout = List.first(ys)!"},
 	{name: "Iter.each", body: "Iter.each([$E], fn _ -> Unit)\nout = $E"},
-	{name: "map value iterated", body: "out = {1 => $E} |> Iter.map(fn p -> p.second) |> Iter.to_list() |> List.head()!"},
-	{name: "map key iterated", body: "out = {$E => 1} |> Iter.map(fn p -> p.first) |> Iter.to_list() |> List.head()!", needs: needEq},
-	{name: "set iterated", body: "out = Set[$E] |> Iter.map(fn x -> x) |> Iter.to_list() |> List.head()!", needs: needEq},
-	{name: "Iter.zip with a map", body: "ys = Iter.zip([1], {$E => 1}) |> Iter.to_list()\n(_, (out, _)) = List.head(ys)!", needs: needEq},
+	{name: "map value iterated", body: "out = {1 => $E} |> Iter.map(fn p -> p.second) |> Iter.to_list() |> List.first()!"},
+	{name: "map key iterated", body: "out = {$E => 1} |> Iter.map(fn p -> p.first) |> Iter.to_list() |> List.first()!", needs: needEq},
+	{name: "set iterated", body: "out = Set[$E] |> Iter.map(fn x -> x) |> Iter.to_list() |> List.first()!", needs: needEq},
+	{name: "Iter.zip with a map", body: "ys = Iter.zip([1], {$E => 1}) |> Iter.to_list()\n(_, (out, _)) = List.first(ys)!", needs: needEq},
 	{name: "Iter.contains", body: "assert Iter.contains([$E], $E)\nout = $E", needs: needEq},
+	// The value names the collection literal's element type: `v in [Ok(3)]`
+	// with v a Result<Int, String> solves the literal's open error type.
+	{name: "in", body: "v: $T = $E\nassert v in [$E]\nassert v in Vector[$E]\nassert not v in []\nout = v", needs: needEq, core: true},
 	{name: "Iter.frequencies", body: "f = Iter.frequencies([$E, $E])\nassert Iter.count(f) == 1\nout = $E", needs: needEq},
 	{name: "inspect in tuple", body: "assert Debug.inspect(($E, 1)) == \"($I, 1)\"\nout = $E", core: true},
 	{name: "inspect bound in tuple", body: "v: $T = $E\nassert Debug.inspect((v, 1)) == \"($I, 1)\"\nout = v"},
 	{name: "inspect in record", body: "assert Debug.inspect({a: $E}) == \"{a: $I}\"\nout = $E"},
-	{name: "spawn_all", imports: []string{"std::tasks.Task"}, body: "out = concurrent\n    ts = Task.spawn_all([1], fn _ -> $E, 1)\n    List.head(Task.await_all(ts))!\nend"},
+	{name: "spawn_all", imports: []string{"std::tasks.Task"}, body: "out = concurrent\n    ts = Task.spawn_all([1], fn _ -> $E, 1)\n    List.first(Task.await_all(ts))!\nend"},
 }
 
 // toCell is one type under one operation.
@@ -442,7 +555,7 @@ func toFill(s string, t *toType) string {
 	}
 	// $I is the inspect text as the body of a String literal.
 	lit := strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(inspect)
-	return strings.NewReplacer("$E", t.expr, "$T", t.typ, "$P", p, "$S", t.shown, "$I", lit).Replace(s)
+	return strings.NewReplacer("$E", t.expr, "$T", t.typ, "$P", p, "$S", t.shown, "$I", lit, "$J", t.badJSON, "$X", t.badText).Replace(s)
 }
 
 func toIndent(s, by string) string {
@@ -485,15 +598,20 @@ func (c toCell) source() (src, transcript string) {
 }
 
 // toImports is the import block for items, each "std::mod" or
-// "std::mod.Name", keeping only the names main uses.
+// "std::mod.Name", keeping only the names main uses. A module listed
+// alone (std::io, std::parse) is imported itself.
 func toImports(main string, items []string) string {
 	byMod := map[string][]string{}
+	whole := map[string]bool{}
 	var mods []string
 	for _, it := range items {
 		mod, name, _ := strings.Cut(it, ".")
 		if _, ok := byMod[mod]; !ok {
 			mods = append(mods, mod)
 			byMod[mod] = nil
+		}
+		if name == "" {
+			whole[mod] = true
 		}
 		if name != "" && regexp.MustCompile(`\b`+name+`\b`).MatchString(main) && !toContains(byMod[mod], name) {
 			byMod[mod] = append(byMod[mod], name)
@@ -503,7 +621,7 @@ func toImports(main string, items []string) string {
 	for _, mod := range mods {
 		names := byMod[mod]
 		switch {
-		case mod == "std::io":
+		case whole[mod]:
 			// The module itself (io.print), and any type it declares.
 			lines = append(lines, mod)
 			for _, n := range names {
@@ -536,6 +654,11 @@ type toRule struct {
 
 var toRules = []toRule{
 	{
+		match:  func(c toCell) bool { return c.t.refinement && c.t.parses && c.op.name == "parse at the type" },
+		reject: "has no impl of Parse \\(required by `Parse.parse`\\)",
+		why:    "a refinement has no Parse of its base's, whose parse makes a value no rule of the refinement has checked (spec §4 *Refinements*)",
+	},
+	{
 		match: func(c toCell) bool {
 			partial := strings.HasPrefix(c.t.expr, "Ok(") || strings.HasPrefix(c.t.expr, "Err(")
 			return partial && (c.op.name == "generic equatable" || c.op.name == "generic display" || c.op.name == "Iter.contains")
@@ -553,7 +676,7 @@ var toRules = []toRule{
 			partial := strings.HasPrefix(c.t.expr, "Ok(") || strings.HasPrefix(c.t.expr, "Err(")
 			return strings.HasPrefix(c.op.name, "args-first") && (c.t.shown == "" || partial)
 		},
-		reject: "(type mismatch|argument [0-9]+|element type mismatch): expected (Iter<)?Display|cannot compare",
+		reject: "(type mismatch|argument [0-9]+|element type mismatch): expected (Iter<)?Display|cannot compare|no impl of `Display` for",
 		why:    "the call is typed by its arguments, and its result is no Display, or `Ok(3)` leaves its error type open (spec §5 *Type arguments from the arguments*)",
 	},
 	{
@@ -561,7 +684,7 @@ var toRules = []toRule{
 			partial := strings.HasPrefix(c.t.expr, "Ok(") || strings.HasPrefix(c.t.expr, "Err(")
 			return partial && strings.HasPrefix(c.op.name, "into ") && c.op.name != "into Result<Display, E>"
 		},
-		reject: "type mismatch: expected (Maybe|List|Held)<Display>|type mismatch: expected \\(\\) -> Display",
+		reject: "type mismatch: expected (Option|List|Held)<Display>|type mismatch: expected \\(\\) -> Display",
 		why:    "`Ok(3)` leaves its error type open, so whether the Result implements Display is not determined (spec §5 *Covariant conversion*)",
 	},
 }
@@ -579,16 +702,36 @@ func toRejection(c toCell) (want, why string) {
 	if c.op.needs&needDisplay != 0 && c.t.shown == "" {
 		return toNoDisplay, "the operation needs Display, which " + c.t.typ + " lacks"
 	}
+	if c.op.needs&needParse != 0 && !c.t.parses {
+		return toNoParse, "the operation needs Parse and Display, which " + c.t.typ + " lacks"
+	}
 	return "", ""
 }
 
 // The checker's texts for a value with no equality (`==` cannot compare
 // it, a Set element or Map key cannot be one, an Equatable or Hashable
-// bound or impl it does not meet) and for one with no Display.
+// bound or impl it does not meet), for one with no Display, and for a
+// record whose field does not implement Parse and Display: the bound's
+// error, or the demand of a field that is an interface value or a type
+// parameter.
 const (
 	toNoEquality = "cannot compare|cannot be a (Set element|Map key)|(implement|impl of|require) `?(Equatable|Hashable)"
 	toNoDisplay  = "(implement|impl of|require) `?Display"
+	toNoParse    = "does not implement Parse|require (Parse|Display) of|no impl of `Parse`"
 )
+
+// takes reports whether t is a cell of op: a type with no JSON is no cell
+// of an operation that needs JSON, and one with no rule to break no cell
+// of one that reads a breach of it.
+func (t *toType) takes(op *toOp) bool {
+	if op.needs&needJSON != 0 && !t.json {
+		return false
+	}
+	if op.needs&needBreach != 0 && (op.needs&needJSON != 0 && t.badJSON == "" || op.needs&needParse != 0 && !t.refinement) {
+		return false
+	}
+	return true
+}
 
 // The default run checks every cell of a core type under a core operation,
 // and one in toSample of the rest.
@@ -600,6 +743,9 @@ func toCells(full bool) []toCell {
 	for i := range toTypes {
 		for j := range toOps {
 			c := toCell{&toTypes[i], &toOps[j]}
+			if !c.t.takes(c.op) {
+				continue
+			}
 			if full || (c.t.core && c.op.core) || n%toSample == 0 {
 				cells = append(cells, c)
 			}

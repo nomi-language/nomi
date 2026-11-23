@@ -2,21 +2,25 @@ package irbuild
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// irRetainedEnumKind reports whether the VM carries values of enum d.
-// irSlotlessPayload is a payload of a type with one value, Unit or a
-// zero-sized marker (`Ping(Unit)`, `Marked(Mark)`, `Tagged{m: Mark}`): it
-// is stored nowhere (assignSlots) and read back from its type alone
-// (irSlotlessValue).
+// irSlotlessPayload is a payload of Unit or of a zero-sized marker
+// (`Ping(Unit)`, `Marked(Mark)`, `Tagged{m: Mark}`): it is stored nowhere
+// (assignSlots) and read back from its type alone (irSlotlessValue). It is
+// the one rule for which payloads have no slot, so the layout, the
+// retention walk below and every read agree. Any other payload has a slot,
+// a field-less struct or a tuple of Units included: the VM builds that value
+// as it builds any record.
 func irSlotlessPayload(k kind) bool {
 	return k == kindUnit || k.tag == tagNamed && irRetainedMarker(k.def)
 }
 
+// irRetainedEnumKind reports whether the VM carries values of enum d.
 func irRetainedEnumKind(d *typeDef) bool {
 	if d == nil {
 		return false
@@ -98,8 +102,9 @@ func irRetainedEnumKindIn(d *typeDef, outer []*typeDef) bool {
 			// a boxed slot. A user struct or enum there is decided
 			// co-inductively (irNominalCoinductive), and the other boxed
 			// payload admitted is a tuple naming the enum itself
-			// (irSelfTuplePayload), which compares kinds without re-entering;
-			// boxing is a Go spelling and the VM holds records by reference.
+			// (irSelfTuplePayload), which compares kinds without re-entering.
+			// The VM holds records by reference, so a boxed slot's value is
+			// built and read as any other's.
 			payload := v.payloads[0].k
 			if irSelfPayload(d, payload) || irSlotlessPayload(payload) {
 				continue
@@ -146,7 +151,7 @@ func irRetainedEnumKindIn(d *typeDef, outer []*typeDef) bool {
 				continue
 			}
 			if !userEnum && !irRetainedLeafKind(payload) && !isDecimalKind(payload) && !irHandleFieldKind(payload) &&
-				!(payload != kindEmptyVector && irRetainedVectorKind(payload)) && !(payload != kindEmptySet && irRetainedSetKind(payload)) &&
+				!irRetainedVectorKind(payload) && !irRetainedSetKind(payload) &&
 				!(d.preludeOf != nil && irRetainedPreludePayload(payload)) && !irSelfContainerPayload(d, payload) && !irSelfTuplePayload(d, payload) && !irEnumContainerPayload(d, payload) && !(d.preludeOf == nil && (irLeafTupleKind(payload) || irStructPayload(payload) || irFlatPayload(payload))) {
 				return false
 			}
@@ -158,7 +163,7 @@ func irRetainedEnumKindIn(d *typeDef, outer []*typeDef) bool {
 }
 
 // irReachingPayload decides a user enum's payload that reaches a type the
-// walk is deciding, d among them: `Node(Set<Tree>)`, `Node(Maybe<Tree<T>>)`,
+// walk is deciding, d among them: `Node(Set<Tree>)`, `Node(Option<Tree<T>>)`,
 // `Node {kids: List<Tree<T>>}`, `O(Even<T>)` inside Even's own payload. Such
 // a payload is decided with the walk's stack, co-inductively, as a struct
 // field that reaches its struct is (irRecursiveFieldKind), and never through
@@ -210,11 +215,11 @@ func irSeqPayload(d *typeDef, k kind, outer []*typeDef) bool {
 	return !declared(e) && irRetainedValueKind(e)
 }
 
-// irPreludeVariantField is a user enum's struct-shaped variant field that is a
-// Maybe or Result (`List {filter: Maybe<Status>}`) over scalar leaves, lists,
+// irPreludeVariantField is a user enum's struct-shaped variant field that is an
+// Option or Result (`List {filter: Option<Status>}`) over scalar leaves, lists,
 // Unit and user enums without embedded variants: the field a struct admits
 // (irUserStructFieldKind). A user enum payload is decided co-inductively with
-// d on the walk, so `Node {next: Maybe<Tree>}` inside Tree does not recurse.
+// d on the walk, so `Node {next: Option<Tree>}` inside Tree does not recurse.
 func irPreludeVariantField(d *typeDef, k kind, outer []*typeDef) bool {
 	if k.tag != tagNamed || k.def == nil || k.def.preludeOf == nil || !k.def.isEnum || !k.def.lowerable || len(k.def.variants) == 0 {
 		return false
@@ -331,7 +336,7 @@ func irSelfTuplePayload(d *typeDef, k kind) bool {
 // irFlatPayload admits a user enum's positional payload whose own shape
 // cannot reach the enum back: a distinct over a tuple, map or list of scalar
 // leaves (`Coord Pair`, `Counts Kvs`), a prelude instance over scalar leaves
-// (`Inner Maybe<Int>`), a function over scalar leaves (`Computation (Int) ->
+// (`Inner Option<Int>`), a function over scalar leaves (`Computation (Int) ->
 // Int`) and a local interface's existential (`Render Renderable`). Each is
 // held in the variant's reference slot.
 func irFlatPayload(k kind) bool {
@@ -358,8 +363,8 @@ func irFlatPayload(k kind) bool {
 }
 
 // irAcyclicValuePayload admits a user enum's payload of any value the VM
-// carries (`Has Maybe<Maybe<Int>>`, `Has (Shape, String)`, `Has
-// Maybe<Result<Int, String>>`) that reaches no type the walk is deciding.
+// carries (`Has Option<Option<Int>>`, `Has (Shape, String)`, `Has
+// Option<Result<Int, String>>`) that reaches no type the walk is deciding.
 // The VM holds the payload in the variant's slot as it holds any operand,
 // and a payload that reaches the enum back is left to the self and
 // co-inductive arms, so deciding this one cannot re-enter the walk.
@@ -458,7 +463,7 @@ func irEnumContainerPayload(d *typeDef, k kind) bool {
 // co-inductively with the walk, so an element that holds the enum back does
 // not recurse. The VM holds the list in the variant's slot.
 func irNominalListPayload(k kind, deciding []*typeDef) bool {
-	return k.tag == tagList && k != kindEmptyList && irComposedFieldKind(k, deciding)
+	return k.tag == tagList && irComposedFieldKind(k, deciding)
 }
 
 // irRetainedEmbed admits an `embeds` variant of a retained struct, or of a
@@ -470,7 +475,7 @@ func irRetainedEmbed(d *typeDef, v *variantDef) bool {
 
 // irRetainedEmbedIn is irRetainedEmbed inside a walk already deciding the
 // types on outer. The embedded type is decided with d on the walk, so a
-// struct whose fields reach d back (`struct Circle { inner: Maybe<Shape> }`,
+// struct whose fields reach d back (`struct Circle { inner: Option<Shape> }`,
 // `kids: List<Shape>`, or the same through `type Wrapped Circle`) is decided
 // once, each type assuming the other, as a positional payload's is
 // (irNominalCoinductive). The slot may be boxed: the layout boxes it to
@@ -496,10 +501,9 @@ func irRetainedEmbedIn(d *typeDef, v *variantDef, outer []*typeDef) bool {
 	return !v.embeds.isEnum && irNominalCoinductive(named(v.embeds), walk)
 }
 
-// embedWiden widens a value of an embedded type into its `embeds` variant, as
-// widenIntoVariant does: the tag and the value in its slot, or the tag alone
-// for a marker. The widened literal is mobile and a marker's source is not
-// spelled at all, so a source with effects (`Wrapped(load())`) is forced
+// embedWiden widens a value of an embedded type into its `embeds` variant:
+// the tag and the value in its slot, or the tag alone for a marker. The widened literal is mobile and a marker's source is not
+// an operand of it, so a source with effects (`Wrapped(load())`) is forced
 // into a temporary first.
 func (bl *irScalarBuilder) embedWiden(at ast.Node, src ir.Temp, d *typeDef, v *variantDef) (ir.Temp, kind, bool) {
 	if !bl.effectFree(src) {
@@ -564,7 +568,7 @@ func irRetainedPreludePayload(k kind) bool {
 	}
 	if k.tag == tagNamed && irCompositeDistinct(k.def) {
 		// A distinct over a tuple, a list, a map or a function
-		// (`Maybe<Pair>` for `type Pair (Int, String)`), held as its record.
+		// (`Option<Pair>` for `type Pair (Int, String)`), held as its record.
 		return true
 	}
 	if irRetainedSeqKind(k) {
@@ -572,25 +576,25 @@ func irRetainedPreludePayload(k kind) bool {
 		return true
 	}
 	if irListTransportKind(k) {
-		// A list of represented elements (`List<Maybe<Int>>`); Debug and
+		// A list of represented elements (`List<Option<Int>>`); Debug and
 		// equality over the payload keep their own checks.
 		return true
 	}
-	if elem, vector := vectorElem(k); vector && k != kindEmptyVector && irCallOperandKind(elem) ||
+	if elem, vector := vectorElem(k); vector && irCallOperandKind(elem) ||
 		k.tag == tagList && k.comp != nil && len(k.comp.parts) == 1 && irCallOperandKind(k.comp.parts[0]) {
 		// A List or Vector of any value the callable domain holds
-		// (`Maybe<Vector<Int>>`, what `Vector.get` answers over a
+		// (`Option<Vector<Int>>`, what `Vector.get` answers over a
 		// grid; `Ok([f, g])`), as irRetainedValueKind admits one: the VM's
 		// containers hold values of every kind.
 		return true
 	}
-	if k.tag == tagMap && k != kindEmptyMap && irRetainedMapKind(k) {
+	if k.tag == tagMap && irRetainedMapKind(k) {
 		// A map (`Result<Map<String, Int>, E>`), held as the map value.
 		return true
 	}
-	if (k != kindEmptySet && irRetainedSetKind(k)) || irRetainedRecordKind(k) {
-		// A set (`Maybe<Set<Int>>`) or an anonymous record
-		// (`Maybe<{x: Int}>`), held as its record.
+	if irRetainedSetKind(k) || irRetainedRecordKind(k) {
+		// A set (`Option<Set<Int>>`) or an anonymous record
+		// (`Option<{x: Int}>`), held as its record.
 		return true
 	}
 	if k.tag == tagNamed && k.def != nil && !k.def.isEnum && irRetainedStructKind(k.def) {
@@ -605,7 +609,7 @@ func irRetainedPreludePayload(k kind) bool {
 		return true
 	}
 	if k.tag == tagFunc && irCallableValueKind(k) {
-		// A function value (`List.head(fns)`'s `Maybe<(Int) -> Int>`), held
+		// A function value (`List.first(fns)`'s `Option<(Int) -> Int>`), held
 		// in the variant's reference slot.
 		return true
 	}
@@ -641,7 +645,7 @@ func (bl *irScalarBuilder) retainedVariant(field *ast.FieldAccess) (*typeDef, *v
 	if field.Field == nil {
 		return nil, nil, false
 	}
-	if d := bl.g.dotOwners[field]; d != nil {
+	if d := bl.g.dotEnumDef(bl.g.dotOwners[field], field.Field.Name); d != nil {
 		// A `.Variant` shorthand, whose enum the checked type names. See
 		// dotEnumDef.
 		if !irRetainedEnumKind(d) {
@@ -650,49 +654,49 @@ func (bl *irScalarBuilder) retainedVariant(field *ast.FieldAccess) (*typeDef, *v
 		v := d.variant(field.Field.Name)
 		return d, v, v != nil
 	}
-	var name string
-	if owner, ok := field.Object.(*ast.TypeIdent); ok {
-		name = owner.Name
-	} else if dotted, ok := bl.g.dottedTypeQualifier(field.Object); ok {
-		// A namespaced enum (`Probe.Reading.Spike`) or one named through a
-		// whole-file import (`shapes.Shape.Circle`).
-		name = dotted
-	} else if d := bl.stdQualifiedOwnerDef(field.Object); d != nil && irRetainedEnumKind(d) {
-		// A std enum named through its module's qualifier
-		// (`json.Json.Int(3)`).
-		v := d.variant(field.Field.Name)
-		return d, v, v != nil
-	} else {
+	nd := bl.g.variantOwnerDef(field.Object)
+	if nd == nil || !irRetainedEnumKind(nd) {
 		return nil, nil, false
 	}
-	d, found := bl.g.namedType(name)
-	if owner, ok := field.Object.(*ast.TypeIdent); ok && !found && name == "Ordering" {
-		// A derived `compare` names `Ordering.Less` in a file that binds
-		// no `Ordering` (std/bool's `derive Comparable for True`): the
-		// checker recorded std/comparable's declaration at the qualifier.
-		if mod, std := stdTypeModule(bl.g.checkedTypeRef(owner.Line, owner.Col)); std && mod == "comparable" {
-			d, found = stdEnumDefs()[stdEnumOrdering], true
+	v := nd.variant(field.Field.Name)
+	return nd, v, v != nil
+}
+
+// variantOwnerDef is this gen's def of the type the owner of a written
+// `Owner.Variant` names, by the declaration the checker resolved the
+// owner's last name to: `Shape` in `Shape.Circle`, `shapes.Shape.Circle`
+// and `json.Json.Int`, `Reading` in the namespaced `Probe.Reading.Spike`.
+// Nil when that name is no type's.
+func (g *gen) variantOwnerDef(owner ast.Node) *typeDef {
+	switch o := owner.(type) {
+	case *ast.TypeIdent:
+		return g.typeDeclDef(g.checkedRef(o.Line, o.Col))
+	case *ast.FieldAccess:
+		if o.Field != nil {
+			return g.typeDeclDef(g.checkedRef(o.Field.Line, o.Field.Col))
 		}
 	}
-	if !found || !irRetainedEnumKind(d) {
-		return nil, nil, false
-	}
-	v := d.variant(field.Field.Name)
-	return d, v, v != nil
+	return nil
 }
 
 // stdQualifiedOwnerDef is the std type a `mod.Type` qualifier names through a
-// whole-module import (qualifiedStdDef), or nil.
+// whole-module import (`random.Error`, the owner of
+// `random.Error.OsEntropy`), by the declaration the checker resolved `Type`
+// to (typeDeclDef), or nil.
 func (bl *irScalarBuilder) stdQualifiedOwnerDef(n ast.Node) *typeDef {
 	q, isFA := n.(*ast.FieldAccess)
 	if !isFA || q.Field == nil {
 		return nil
 	}
 	mod, isIdent := ast.QualifierIdent(q.Object)
-	if !isIdent || irQualIsLocal(bl, mod.Name) {
+	if !isIdent || bl.namesLocal(mod) {
 		return nil
 	}
-	return bl.g.qualifiedStdDef(mod.Name + "." + q.Field.Name)
+	sym := bl.g.checkedRef(q.Field.Line, q.Field.Col)
+	if sym == nil || !strings.HasPrefix(originOfType(sym.Type), "std/") {
+		return nil
+	}
+	return bl.g.typeDeclDef(sym)
 }
 
 func (bl *irScalarBuilder) variantValue(at ast.Node, d *typeDef, v *variantDef, args []ir.Temp, pure bool) (ir.Temp, kind, bool, bool) {
@@ -775,20 +779,13 @@ func (bl *irScalarBuilder) embedMarker(at ast.Node, d *typeDef, v *variantDef) (
 
 // genericVariant resolves `Wrapper.Wrapped` of a user generic enum to the
 // instance the checker solved at `at`: the result of the constructor call, or
-// the expected kind a payload-free variant is built at.
+// the expected kind a payload-free variant is built at. The template is the
+// one the enum of the variant names (variantEnumType, genericTemplateOf).
 func (bl *irScalarBuilder) genericVariant(field *ast.FieldAccess, call *ast.Call, want kind) (*typeDef, *variantDef, bool) {
 	if field.Field == nil {
-		return nil, nil, false
+		panic("irbuild: genericVariant: the parser always sets a FieldAccess's Field")
 	}
-	var name string
-	if owner, ok := field.Object.(*ast.TypeIdent); ok {
-		name = owner.Name
-	} else if dotted, ok := bl.g.dottedTypeQualifier(field.Object); ok {
-		name = dotted
-	} else {
-		return nil, nil, false
-	}
-	tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(name)
+	tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.variantEnumType(field))
 	if !isTemplate || tpl.enumDecl() == nil {
 		return nil, nil, false
 	}
@@ -811,7 +808,7 @@ func (bl *irScalarBuilder) genericVariant(field *ast.FieldAccess, call *ast.Call
 		// payload-free variant. A type argument nothing constrained
 		// (`(Box.Empty, 1)`) projects to no kind and declines.
 		if bl.g.fa == nil {
-			return nil, nil, false
+			panic("irbuild: genericVariant: fa is nil only outside a checked file")
 		}
 		sym := bl.g.srcFA().References[analysis.Pos{Line: field.Field.Line, Col: field.Field.Col}]
 		if sym == nil || sym.VariantType == nil {
@@ -824,6 +821,27 @@ func (bl *irScalarBuilder) genericVariant(field *ast.FieldAccess, call *ast.Call
 	}
 	v := k.def.variant(field.Field.Name)
 	return k.def, v, v != nil
+}
+
+// variantEnumType is the enum whose variant field names: for the
+// `Enum.Variant` the builder writes for a `.Variant` shorthand or a
+// literal-attach form, the one the checker typed the written node at
+// (dotOwners); for a written one, the enum of the variant the checker
+// resolved field's name to, whose type is the enum's own or, for a
+// variant with a payload, its constructor's. Nil when the name is no
+// variant's.
+func (bl *irScalarBuilder) variantEnumType(field *ast.FieldAccess) analysis.Type {
+	if et := bl.g.dotOwners[field]; et != nil {
+		return et
+	}
+	sym := bl.g.checkedRef(field.Field.Line, field.Field.Col)
+	if sym == nil || sym.Kind != analysis.SymbolEnumVariant {
+		return nil
+	}
+	if ft, isFunc := irResolvedType(sym.Type).(*analysis.FuncType); isFunc {
+		return ft.Return
+	}
+	return sym.Type
 }
 
 // checkedCallNode is the node the checker typed for call: the pipe a
@@ -885,12 +903,12 @@ func (bl *irScalarBuilder) genericLitWant(t *ast.StructLit, want kind) (ir.Temp,
 	}
 	switch tn := t.TypeName.(type) {
 	case *ast.SimpleType:
-		tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(tn.Name)
+		tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(t))
 		if !isTemplate || tpl.structDecl() == nil || want.def.genericOf != tpl {
 			return no()
 		}
-		if args, ok := bl.g.literalTypeArgs(t, len(tpl.params)); ok {
-			if k, ok := instantiate(args); ok && k == want {
+		if args, types, ok := bl.g.literalTypeArgs(t, len(tpl.params)); ok {
+			if k, ok := instantiate(args, types); ok && k == want {
 				return no()
 			}
 		}
@@ -899,13 +917,13 @@ func (bl *irScalarBuilder) genericLitWant(t *ast.StructLit, want kind) (ir.Temp,
 		if tn.Member == nil {
 			return no()
 		}
-		tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(tn.Module)
+		tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(t))
 		if !isTemplate || tpl.enumDecl() == nil || want.def.genericOf != tpl {
 			return no()
 		}
 		variant := tn.Member.TypeString()
-		if args, ok := bl.g.literalTypeArgs(t, len(tpl.params)); ok {
-			if k, ok := instantiate(args); ok && k == want {
+		if args, types, ok := bl.g.literalTypeArgs(t, len(tpl.params)); ok {
+			if k, ok := instantiate(args, types); ok && k == want {
 				return no()
 			}
 		}
@@ -950,7 +968,7 @@ func (bl *irScalarBuilder) variantCallOf(call *ast.Call, d *typeDef, v *variantD
 	if ok && k != v.payloads[0].k {
 		// An empty literal or a concrete implementer takes the payload's
 		// declared type (`Token.Render(Person{...})`).
-		arg, k, ok = bl.coerceEmpty(argNode, arg, k, v.payloads[0].k)
+		arg, k, ok = bl.convertTo(argNode, arg, k, v.payloads[0].k)
 	}
 	if !ok || k != v.payloads[0].k {
 		return ir.NoTemp, kindInvalid, false, false
@@ -993,32 +1011,30 @@ func (bl *irScalarBuilder) variantFromLit(at ast.Node, lit *ast.StructLit, d *ty
 	return bl.variantFields(at, lit, d, v)
 }
 
-// variantStructLit builds a struct-shaped variant from a brace literal, as
-// variantFieldValues does: written fields in source order, each forced when
-// impure, then omitted fields' declared defaults in declaration order.
-func (bl *irScalarBuilder) variantStructLit(t *ast.StructLit, enum, variant string) (ir.Temp, kind, bool, bool) {
+// variantStructLit builds a struct-shaped variant from a brace literal:
+// written fields in source order, each forced when impure, then omitted fields' declared defaults in declaration order.
+func (bl *irScalarBuilder) variantStructLit(t *ast.StructLit, variant string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	d, found := bl.g.namedType(enum)
-	if tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(enum); isTemplate {
+	var d *typeDef
+	if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(t)); isTemplate && tpl.enumDecl() != nil {
 		// A generic enum's struct variant: the instance its field values
 		// solve (`shapes.Holder.Of{value: 5}` is a `Holder<Int>`).
-		args, ok := bl.g.literalTypeArgs(t, len(tpl.params))
+		args, types, ok := bl.g.literalTypeArgs(t, len(tpl.params))
 		if !ok {
 			return no()
 		}
-		k, ok := instantiate(args)
+		k, ok := instantiate(args, types)
 		if !ok || k.tag != tagNamed || k.def == nil {
 			return no()
 		}
-		d, found = k.def, true
+		d = k.def
+	} else {
+		// The enum the checker typed the literal as, however it is
+		// spelled: `Shape.Ring{...}`, `shapes.Shape.Ring{...}`,
+		// `random.Error.OsEntropy{...}`, `.Ring{...}`.
+		d = bl.g.nominalDef(bl.g.checkedExprType(t))
 	}
-	if !found {
-		// `random.Error.OsEntropy{...}`: a std enum named through its
-		// module's qualifier.
-		d = bl.g.qualifiedStdDef(enum)
-		found = d != nil
-	}
-	if !found {
+	if d == nil {
 		return no()
 	}
 	return bl.variantStructLitOf(t, d, d.variant(variant))
@@ -1069,7 +1085,7 @@ func (bl *irScalarBuilder) variantFields(at ast.Node, t *ast.StructLit, d *typeD
 			bl.side(cp.Dst(), irScalarSide{k: k, copy: irCopyForce})
 			src = cp.Dst()
 		}
-		src, k, ok = bl.coerceEmpty(f.Value, src, k, target.k)
+		src, k, ok = bl.convertTo(f.Value, src, k, target.k)
 		if !ok {
 			return no()
 		}
@@ -1095,11 +1111,11 @@ func (bl *irScalarBuilder) variantFromRecord(call *ast.Call, d *typeDef, v *vari
 	}
 	line, col := nodePos(call.Args[0])
 	name := "%record" + strconv.Itoa(line) + "." + strconv.Itoa(col)
-	bl.patternBinding(call.Args[0], name, src, k)
+	key := bl.patternBinding(call.Args[0], name, src, k)
 	lit := &ast.StructLit{Line: call.Line, Col: call.Col}
 	for _, f := range k.comp.names {
 		lit.Fields = append(lit.Fields, ast.StructFieldVal{Name: f, Line: line, Col: col,
-			Value: &ast.FieldAccess{Object: &ast.Ident{Name: name, Line: line, Col: col},
+			Value: &ast.FieldAccess{Object: bl.g.madeRead(name, key, line, col),
 				Field: &ast.Ident{Name: f, Line: line, Col: col}, Line: line, Col: col}})
 	}
 	return bl.variantFromLit(call, lit, d, v)
@@ -1116,14 +1132,14 @@ func (bl *irScalarBuilder) variantFinish(at ast.Node, t *ast.StructLit, d *typeD
 			args[i] = val
 			continue
 		}
-		if n, stated := irGoDefaults[p.goDeflt]; stated {
-			args[i] = bl.goDefault(t, p.k, n)
+		if p.stdDeflt != nil {
+			args[i] = bl.stdDefault(t, p.k, *p.stdDeflt)
 			if args[i] == ir.NoTemp {
 				return no()
 			}
 			continue
 		}
-		if p.goDeflt == "" && p.deflt != nil && d.foreign != "" {
+		if p.deflt != nil && bl.defaultElsewhere(d) {
 			val, ok := bl.foreignFieldDefault(t, d, v.nomi, p.nomi, p.k)
 			if !ok {
 				return no()
@@ -1131,7 +1147,7 @@ func (bl *irScalarBuilder) variantFinish(at ast.Node, t *ast.StructLit, d *typeD
 			args[i] = val
 			continue
 		}
-		if p.goDeflt != "" || p.deflt == nil || d.foreign != "" {
+		if p.deflt == nil || d.foreign != "" {
 			return no()
 		}
 		val, ok := bl.declDefault(p.deflt, p.k)

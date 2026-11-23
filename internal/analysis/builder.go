@@ -11,16 +11,20 @@ import (
 	"unicode"
 )
 
-// ImplTypeArgs is the type-argument template for an `impl Iface for T<...>` or
-// `impl Iface<...> for T<...>`. `TypeParamDefs` are the impl'd type's formal
-// type-param pointers (e.g. List's `T`); `Args` are the interface's type
-// arguments expressed in terms of those pointers. Args may be written in the
-// impl header (`Add<Days, Day>`) or solved from method signatures (`Iter<T>`
-// from `next`). To get the concrete interface type args for a use site like
-// `List<Int>`, substitute TypeParamDefs[i] -> use-site TypeArgs[i] into each
-// Args entry by pointer identity. The unifier consults this (via
-// unifyInterfaceAgainstConcrete) to bind any generic interface's type
-// parameters from a concrete receiver.
+// ImplTypeArgs is the record of one interface impl block: the interface it
+// implements (Interface and Origin), its resolved receiver, and the
+// interface's type arguments, for `impl Iface for T<...>` and `impl
+// Iface<...> for T<...>` alike. Every impl block the file writes, derives
+// or has synthesized has one (FileAnalysis.ImplBlocks, ImplBlockTypeArgs).
+// `TypeParamDefs` are the impl'd type's formal type-param pointers (e.g.
+// List's `T`); `Args` are the interface's type arguments expressed in terms
+// of those pointers, nil for an interface with none. Args may be written in
+// the impl header (`Add<Days, Day>`) or solved from method signatures
+// (`Iter<T>` from `next`). To get the concrete interface type args for a
+// use site like `List<Int>`, substitute TypeParamDefs[i] -> use-site
+// TypeArgs[i] into each Args entry by pointer identity. The unifier
+// consults this (via unifyInterfaceAgainstConcrete) to bind any generic
+// interface's type parameters from a concrete receiver.
 type ImplTypeArgs struct {
 	TypeParamDefs []*TypeParam_
 	Args          []Type
@@ -35,9 +39,12 @@ type ImplTypeArgs struct {
 	// type arguments leaves unsolved: no item's signature names it, and
 	// its Args entry is the interface's own parameter. nil when none is.
 	Open []bool
-	// Origin is the interface declaration's build key, so impls of two
-	// same-named interfaces are never candidates for one call.
-	Origin string
+	// Interface is the name of the interface declaration the header
+	// resolved to (`Release` for `impl Freeable for Lock`), and Origin is
+	// that declaration's build key: together the interface's identity, so
+	// impls of two same-named interfaces are never candidates for one call.
+	Interface string
+	Origin    string
 	// File is the Origin of the file that writes the impl: "std/lists" for
 	// std's `impl Contains<T> for List<T>`.
 	File string
@@ -93,11 +100,14 @@ type InherentImplBlockRecord struct {
 //
 // `receivers` is also populated for inherent methods so a single receiver
 // lookup covers both. `modulePath` is the import-form key ("" for the entry).
-// fileDefs is the file's Definitions map, used to recover each item's Symbol.
+// fileDefs is the file's Definitions map, used to recover each item's
+// Symbol, and scope the file's scope, in which each header names its
+// interface (implInterfaceNameIn).
 func IndexImplBlockFuncDefs(
 	nodes []ast.Node,
 	modulePath string,
 	fileDefs map[Pos]*Symbol,
+	scope *Scope,
 	index map[string]map[string][]*ast.FuncDef,
 	files map[*ast.FuncDef]string,
 	receivers map[*ast.FuncDef]string,
@@ -117,12 +127,13 @@ func IndexImplBlockFuncDefs(
 			continue
 		}
 		if blk.Interface != nil {
-			ifaceName := TypeExprBaseName(blk.Interface)
+			ifaceName := implInterfaceNameIn(scope, blk.Interface)
 			if ifaceName == "" {
 				continue
 			}
+			ifaceKey := implInterfaceKey(scope, blk.Interface)
 			for _, fn := range implBlockFuncDefs(blk) {
-				if !implItemClaimsInterface(fn, ifaceName) {
+				if !implItemClaimsInterface(scope, fn, ifaceName) {
 					continue
 				}
 				if index[ifaceName] == nil {
@@ -132,14 +143,14 @@ func IndexImplBlockFuncDefs(
 				files[fn] = modulePath
 				receivers[fn] = recv
 				if interfaceKeys != nil {
-					interfaceKeys[fn] = blk.Interface.TypeString()
+					interfaceKeys[fn] = ifaceKey
 				}
 			}
 			// `host fn` interface impls feed the parallel extern index +
 			// files so go-to-def / hover can navigate to them; the receiver
 			// is recorded per-file in defineImplBlockAnnotations.
 			for _, ext := range implBlockExternFuncs(blk) {
-				if !implItemClaimsInterface(ext, ifaceName) {
+				if !implItemClaimsInterface(scope, ext, ifaceName) {
 					continue
 				}
 				if externIndex[ifaceName] == nil {
@@ -148,7 +159,7 @@ func IndexImplBlockFuncDefs(
 				externIndex[ifaceName][ext.Name] = append(externIndex[ifaceName][ext.Name], ext)
 				externFiles[ext] = modulePath
 				if externInterfaceKeys != nil {
-					externInterfaceKeys[ext] = blk.Interface.TypeString()
+					externInterfaceKeys[ext] = ifaceKey
 				}
 			}
 		} else {
@@ -204,6 +215,11 @@ func collectInherentImplBlocks(nodes []ast.Node, modulePath string, out *[]Inher
 	for _, n := range nodes {
 		blk, ok := n.(*ast.ImplBlock)
 		if !ok || blk.Interface != nil {
+			continue
+		}
+		if blk.SynthOriginLine != 0 && IsSynthesizedLine(blk.Line) {
+			// A refinement's generated `try_from` and `unchecked` sit beside
+			// the block its file writes (refinement_synthesis.go).
 			continue
 		}
 		recv := TypeExprBaseName(blk.Receiver)
@@ -290,12 +306,12 @@ func implBlockReceiverIsTypeVar(blk *ast.ImplBlock) bool {
 	return false
 }
 
-func implItemClaimsInterface(item ast.Node, ifaceName string) bool {
+func implItemClaimsInterface(scope *Scope, item ast.Node, ifaceName string) bool {
 	switch it := item.(type) {
 	case *ast.FuncDef:
-		return TypeExprBaseName(it.ImplIface) == ifaceName
+		return implInterfaceNameIn(scope, it.ImplIface) == ifaceName
 	case *ast.ExternFunc:
-		return TypeExprBaseName(it.ImplIface) == ifaceName
+		return implInterfaceNameIn(scope, it.ImplIface) == ifaceName
 	default:
 		return false
 	}
@@ -331,12 +347,12 @@ const (
 	// `Iter.to_list(xs)` where to_list takes `Iter<T>`). Pos is the
 	// argument or field-value expression.
 	RecordingKindInterfaceTypedParam
-	// RecordingKindDeriveSynth marks a recording produced by
-	// CheckDeriveBounds when it walks a `@derive Iface` type's component
-	// types (struct fields, enum variant payloads, distinct inner). The
-	// Recording's Derive carries the @derive decorator's position plus
-	// the offending component's name+position. Pos is the @derive arg's
-	// site (matches the existing diagnostic anchor for these checks).
+	// RecordingKindDeriveSynth marks a derive's demand of its interface at
+	// a part of the type it is for (checkDerivedParts): a struct's field,
+	// a variant's payload, a distinct type's inner type. The Recording's
+	// Derive carries the derive's position and the part's name and
+	// position. Pos is the part's, or the derive's for a type another file
+	// declares.
 	RecordingKindDeriveSynth
 	// RecordingKindDerivePayload marks the catch-all (String, Display)
 	// recording the Display/Debug @derive synthesizer emits because the
@@ -357,7 +373,10 @@ const (
 	// always what the user meant). `DetectMissingImpls` skips groups
 	// whose recordings are *all* of this kind so distinct types and
 	// enums without an `impl Equatable` block (e.g. `pub type Id Int`)
-	// keep working with `==`.
+	// keep working with `==`. A Set element and a Map key, which the
+	// machine finds by `==`, are demanded so too. The where bounds of a
+	// written impl the demand reaches are an ordinary demand
+	// (recordImplReceiverBoundConformances).
 	RecordingKindEqualityOperator
 	// RecordingKindOrderingOperator marks an *ordinary (strong)*
 	// demand recorded by an ordering operator (`<`, `>`, `<=`, `>=`)
@@ -389,6 +408,12 @@ type DeriveCtx struct {
 	DerivePos Pos
 	FieldName string
 	FieldPos  Pos
+	// NoEquality is what the part's type holds that has no equality
+	// (heldWithoutEquality: "`(Int) -> Int`, a function value"), or ""
+	// when it holds none or is itself the type with none. The missing-impl
+	// help of an Equatable or Hashable demand says what the type holds only
+	// when this names it.
+	NoEquality string
 }
 
 // Recording captures the provenance of one (Iface, Type) entry in
@@ -420,6 +445,22 @@ type Recording struct {
 	// deduplicates by full Recording equality, so two demands for two
 	// same-named types at one position must not collapse into one entry.
 	TypeOrigin string
+	// IfaceOrigin is the declaring origin of the interface the demand is
+	// OF, the other half of the pair's identity: `b.Show.show(u)` demands
+	// b's Show, which `impl a.Show for User` does not supply. It is
+	// OriginUnresolved where the site knows the interface only by a name
+	// the prelude reserves (`Display` for an interpolation, an operator's
+	// interface), which no program can declare again, and where the site
+	// knows nothing more than the name; such a demand keeps the bare-name
+	// answer for the interface (missing_impl_identity.go).
+	IfaceOrigin string
+	// IfaceTypeParams is the type parameters the demanded interface's
+	// declaration lists, joined as it writes them (`Rhs, Out` for `Add`),
+	// or "" for an interface with none or of no declaration the demanding
+	// file reaches. RecordManifest fills it, so the missing-impl help names
+	// the impl block to write (`impl Scale<N> for Other`) from the stored
+	// demand alone.
+	IfaceTypeParams string
 }
 
 // LookupTypeMethod returns the impl-block method symbol for (typeName,
@@ -514,13 +555,14 @@ func (fa *FileAnalysis) RecordManifest(typeName, ifaceName string, rec Recording
 	// (Line >= synthLineBase). Synth bodies are generated to make the
 	// type-checker happy; their internal call sites record (Iface, T) demands
 	// with bogus line numbers that would leak into user-facing diagnostics.
-	// The DeriveSynth/DerivePayload recording emitted at checkDeriveComponentTypes
-	// already carries the real @derive/field source position for the same
-	// (Iface, T) pair, so dropping the synth-body record loses no information
-	// the user can act on. See synthLineBase in derive_synthesis.go.
+	// A derive's demand at each part (checkDerivedParts) carries the real
+	// derive and field positions for the pairs its body demands, so
+	// dropping a synth-body record loses no information the user can act
+	// on. See synthLineBase in derive_synthesis.go.
 	if rec.Pos.Line >= synthLineBase {
 		return
 	}
+	rec.IfaceTypeParams = fa.interfaceTypeParams(rec.IfaceOrigin, ifaceName)
 	if fa.ImplManifest == nil {
 		fa.ImplManifest = make(map[string]map[string][]Recording)
 	}
@@ -590,17 +632,22 @@ func findContextType(modules map[string]*Scope) Type {
 }
 
 // checkReservedTypeName errors when `name` shadows a language-provided
-// type the program can see — i.e. a name already defined in a parent
-// (prelude) scope. `kind` is the user-facing description of what's
-// being declared ("struct", "enum", "typealias", "distinct type") —
-// surfaced in the error message. The caller should still register the
+// type the program can see — i.e. a name defined in the scope above the
+// file's module scope (the prelude). The rule is the same for a
+// declaration inside a body: the stub of a module-level declaration and
+// the define of a body's (defineStruct, defineEnum, defineTypeDef,
+// defineTypeAlias, defineInterface) both call it, and it looks above the
+// file scope, so a body type may still share a module-level type's name.
+// `kind` is the user-facing description of what's being declared
+// ("struct", "enum", "typealias", "distinct type") — surfaced in the
+// error message. The caller should still register the
 // symbol so downstream analysis produces fewer cascading errors.
 //
 // Pre-stdlib-as-package: this guarded against a curated `reservedTypeNames`
-// set (Int / Float / String / List / Maybe / Result / Display / …).
-// Post-cutover: the parent scope is the auto-prepended prelude, so the
+// set (Int / Float / String / List / Option / Result / Display / …).
+// Post-cutover: the file scope's parent is the auto-prepended prelude, so the
 // parent-scope check IS the prelude-shadowing check — no curated list
-// needed. Any name in scope.Parent is, by construction, a prelude
+// needed. Any name above the file scope is, by construction, a prelude
 // re-export. The reserved-name diagnostic is now self-derived from
 // whatever prelude.nomi actually re-exports rather than a hand-
 // maintained Go constant the spec had to track.
@@ -610,7 +657,7 @@ func findContextType(modules map[string]*Scope) Type {
 // now fire too: `True`, `False`, `Some`, `None`,
 // `Ok`, `Err`, `Equal`, `Greater`, `Less`,
 // `Fragment` — plus the formerly-curated type names like
-// `Int`, `Display`, `Maybe`, `Result`. A user file declaring
+// `Int`, `Display`, `Option`, `Result`. A user file declaring
 // `struct Some { ... }` errors where it didn't pre-
 // cutover. The broadening matches the spec's intent ("prelude names
 // are reserved") — the curated set was lossy by accident, not by
@@ -675,14 +722,14 @@ func findContextType(modules map[string]*Scope) Type {
 // prelude re-export occupies every user file's scope unasked and Nomi has
 // no syntax that disambiguates a local declaration from it, whereas a name
 // the user must import is a name the user chose and can stop choosing.
-func (b *builder) checkReservedTypeName(scope *Scope, name, kind string, line, col int) {
+func (b *builder) checkReservedTypeName(name, kind string, line, col int) {
 	if strings.Contains(name, ".") {
 		return
 	}
-	if scope == nil || scope.Parent == nil {
+	if b.fileScope == nil || b.fileScope.Parent == nil {
 		return
 	}
-	if existing := scope.Parent.Lookup(name); existing == nil {
+	if existing := b.fileScope.Parent.Lookup(name); existing == nil {
 		return
 	}
 	if b.file.reservedNames == nil {
@@ -906,11 +953,15 @@ type builder struct {
 	blockImports      map[*ast.ImportStmt]bool // imports at the top of a block, which bind only inside it
 	loader            FileLoader
 	projectRoot       string
-	currentModuleName string                   // [module].name from nomi.toml; "" when no manifest
-	moduleIndex       ModuleIndex              // cross-module short-name -> filesystem root; nil/empty when no deps
-	cache             map[string]*FileAnalysis // shared cache for resolved modules
-	loading           map[string]bool          // cycle detection: modules currently being loaded
-	moduleAlias       string                   // implicit file import alias (usually the file basename)
+	currentModuleName string      // the program's own [module].name from nomi.toml; "" when no manifest
+	moduleIndex       ModuleIndex // the modules the program's files import by name
+	// inModule is the key name of the module this file is in ("" for the
+	// program's own), whose names its imports resolve through
+	// (ModuleIndex.target).
+	inModule    string
+	cache       map[string]*FileAnalysis // shared cache for resolved modules
+	loading     map[string]bool          // cycle detection: modules currently being loaded
+	moduleAlias string                   // implicit file import alias (usually the file basename)
 	// stdlibFAs is the stdlib FA map handed in by the caller (typically
 	// std.Load()'s StdLib.Files, keyed by short name — "int", "list", ...).
 	// Threaded through BuildProject(WithCache) for the stdlib-globals
@@ -1041,42 +1092,33 @@ func (b *builder) validateInlineOpaqueDecls(nodes []ast.Node) {
 //   - any file whose FilePath doesn't sit under projectRoot (raw
 //     BuildFile callers / tests) yields "".
 func (b *builder) importerModRel() string {
-	if b.file == nil || b.file.FilePath == "" || b.projectRoot == "" {
+	if b.file == nil {
 		return ""
 	}
-	// filepath.Rel rather than a prefix: the root and the file may spell
-	// the separator differently (`/project` beside `\project\tools\seed.nomi`
-	// on Windows).
-	rel, err := filepath.Rel(b.projectRoot, b.file.FilePath)
-	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return ""
-	}
-	rel = strings.TrimSuffix(rel, ".nomi")
-	// importeeModRel is always "/"-joined (importsOf walks segments and
-	// joins with "/"). On Windows, b.file.FilePath uses backslashes — normalize
-	// here so the two sides compare correctly in checkInternalAccess.
-	return filepath.ToSlash(rel)
+	rel, _ := modRelUnder(b.projectRoot, b.file.FilePath)
+	return rel
 }
 
 // resolveImport attempts to resolve a user module import via the loader.
 // Returns the module's scope and the resolved file path, or nil if unresolved.
 //
-// Cross-module routing: when modulePath's head matches a sibling-module
-// short-name in b.moduleIndex, the load target is rerouted to that
-// module's filesystem root with the rest-of-path. A self-name head
-// (matches the current module's manifest name) is stripped and treated
-// as an intra-module import from the project root. A `std/...` path is
-// not resolved here; resolveStdlibImport owns it.
+// What the path names is ModuleIndex.target's answer for the module this
+// file is in: a first name that names a module (the program's own by its
+// name, or a dependency by a name this file's module gives it) leads into
+// that module's root; any other path is a file of this file's module. A
+// `std/...` path is not resolved here; resolveStdlibImport owns it.
 //
-// The cache key follows the user-facing import path (strings.Join of
-// modulePath as written) so two different sites importing the same
-// module via the same spelling share one cache entry. The
-// self-name-stripping case keys under the bare rest-of-path so a
-// self-named import and a bare-named one of the same module
-// deduplicate.
+// The cache key is the file's key (importDest.key), which every spelling
+// of an import of the file computes alike, so they share one cache entry.
 func (b *builder) resolveImport(modulePath []string) (*Scope, string) {
 	scope, path, _ := b.resolveImportOrMiss(modulePath)
 	return scope, path
+}
+
+// importDest is what path, an import path written in this file, names
+// (ModuleIndex.target).
+func (b *builder) importDest(path []string) importDest {
+	return b.moduleIndex.target(b.inModule, b.currentModuleName, b.projectRoot, path)
 }
 
 // resolveImportOrMiss is resolveImport that also says, when it finds no
@@ -1087,41 +1129,25 @@ func (b *builder) resolveImportOrMiss(modulePath []string) (*Scope, string, *imp
 	if b.loader == nil {
 		return nil, "", nil
 	}
-	modulePath = ShortNameImport(b.stdlibSiblingPath(modulePath), b.moduleIndex, b.currentModuleName)
-	loadRoot := b.projectRoot
-	loadPath := modulePath
-	cacheKey := strings.Join(modulePath, "/")
+	modulePath = b.stdlibSiblingPath(modulePath)
+	t := b.importDest(modulePath)
+	loadRoot, loadPath, cacheKey := t.root, t.rest, t.key
+	// dep is the module name the path starts with, for a path into
+	// another module, std, or a module's root directory.
 	dep := ""
-	if len(modulePath) > 0 {
-		head := modulePath[0]
-		if rest, self := SelfNameImport(modulePath, b.currentModuleName); self {
-			// Self-name reference. Strip the head and resolve against
-			// the current root; the cache key follows the stripped
-			// form so it dedups with bare-name imports of the same
-			// module.
-			loadPath = rest
-			cacheKey = strings.Join(loadPath, "/")
-		} else if otherRoot, ok := b.moduleIndex[head]; ok {
-			// Cross-module reference: route to the dep's root.
-			loadRoot = otherRoot
-			loadPath = modulePath[1:]
-			dep = head
-		}
-	}
-	if len(modulePath) == 1 && modulePath[0] == "std" {
-		dep = "std"
-		loadPath = nil
+	if t.named && (t.module != b.inModule || t.module == "std" || len(loadPath) == 0) {
+		dep = modulePath[0]
 	}
 	if len(loadPath) == 0 {
 		if dep != "" {
-			// The path is a module's short name and nothing below it:
-			// `import std`, or `import std.io`, which selects `io` from a
-			// file `std`. A module is a directory, so there is no file.
-			return nil, "", &importMiss{root: loadRoot, dep: dep, std: dep == "std"}
+			// The path is a module's name and nothing below it: `import
+			// std`, or `import std.io`, which selects `io` from a file
+			// `std`. A module is a directory, so there is no file.
+			return nil, "", &importMiss{root: loadRoot, dep: dep, std: t.module == "std"}
 		}
 		return nil, "", nil
 	}
-	filePath := ResolveModulePath(loadRoot, loadPath)
+	filePath := t.file()
 
 	// Check cache first
 	if cached, ok := b.cache[cacheKey]; ok {
@@ -1151,15 +1177,9 @@ func (b *builder) resolveImportOrMiss(modulePath []string) (*Scope, string, *imp
 		return nil, "", miss
 	}
 
-	// Create a sub-builder sharing cache and loading sets. The sub-
-	// builder inherits the entry's moduleIndex/currentModuleName: this
-	// matches the rule that the entry's go.mod is the
-	// single source of cross-module truth (siblings don't get their
-	// own per-file index). For files inside a sibling module, that
-	// means transitive intra-sibling imports work via the sibling's
-	// own root (loadRoot here) AND any short-name in the entry's
-	// index keeps resolving — the documented out-of-scope is a
-	// sibling reaching a dep that's only in the sibling's go.mod.
+	// Create a sub-builder sharing cache and loading sets. Its file is in
+	// the module the import leads into, so its own imports resolve
+	// through that module's names.
 	moduleScope := NewScope(nil)
 	sub := &builder{
 		file: &FileAnalysis{
@@ -1176,6 +1196,7 @@ func (b *builder) resolveImportOrMiss(modulePath []string) (*Scope, string, *imp
 		moduleAlias:       moduleAliasForFile(cacheKey, filePath),
 		currentModuleName: b.currentModuleName,
 		moduleIndex:       b.moduleIndex,
+		inModule:          t.module,
 		cache:             b.cache,
 		loading:           b.loading,
 	}
@@ -1369,28 +1390,20 @@ func (b *builder) buildModule(nodes []ast.Node, scope *Scope) {
 	// where to stop walking up the parent chain (prelude/builtins are
 	// above the file scope and may always be shadowed).
 	b.fileScope = scope
-	// Lowering desugars source derive declarations into top-level impl blocks.
-	// It must run BEFORE SynthesizeDerives / SynthesizeUniversalDebug (both
-	// scan top-level impl blocks).
+	// Lowering desugars source derive declarations into top-level impl
+	// blocks, before symbol registration, so defineSymbolStub and
+	// defineImplBlockStub see them like hand-written impls, and before
+	// SynthesizeUniversalDebug, which scans top-level impl blocks.
 	// Idempotent —
 	// BuildProjectWithCache lowers project files before this path sees
 	// them; lowering consumes the decls' Items, so a second pass no-ops.
 	// Errors are internal parser-regression guards only.
 	nodes, lowerErrs := LowerDerives(nodes)
 	b.file.TypeErrors = append(b.file.TypeErrors, lowerErrs...)
-	// `derive` synthesis runs before symbol registration so the synthesized
-	// impl-block nodes are visible to defineSymbolStub /
-	// defineImplBlockStub like hand-written impls. Validation errors
-	// (unknown protocol, duplicate derive Foo) surface here as TypeErrors;
-	// the per-protocol synthesizers emit the impl bodies.
-	nodes = b.SynthesizeDerives(nodes)
-	// Universal default Debug: after derive synthesis, eagerly synthesize an
-	// `impl Debug` block for every declared type that lacks ANY explicit Debug
-	// (impl or derive). Opaque types get a name-only `<opaque T>` body;
-	// every other type gets the structural derive body. This makes Debug a
-	// universal interface — `io.inspect(x)` works for any value with no
-	// `@derive`/explicit-impl required — and is what lets `where T: Debug` bounds drop.
-	// Runs per-file (same shape as SynthesizeDerives) so the orphan rule
+	// Universal Debug: after derive lowering, synthesize the name-only
+	// `impl Debug` block of every opaque type (`<opaque T>`) and host type
+	// (`T`) that lacks an explicit Debug (impl or derive). Every other type
+	// with none renders by its shape (noImplUse). Runs per-file so the orphan rule
 	// attributes each auto-impl to its receiver type's home module. The
 	// "skip if explicit" guard inside the pass enforces precedence and keeps
 	// detectImplCollisions quiet.
@@ -1440,16 +1453,15 @@ func (b *builder) buildModule(nodes []ast.Node, scope *Scope) {
 	// interface defaults are genuinely unmet across all impl blocks for a
 	// (type, iface).
 	b.registerImplDefaults(scope)
-	// The derive field/payload bound check (CheckDeriveBounds) does not run
-	// here: a file built on its own has no impl index, and without one the
-	// check would flag every primitive-typed field. A project build runs it
-	// over its own files with the index (Sweep B-bounds).
+	// A derive's parts are checked by the checker (checkDerivedParts), and
+	// its JSON gates by a project build (Sweep B-bounds).
 	// Validate inline `pub opaque type ...` / `opaque type ...`
 	// declarations — the parser preserves the keyword on whatever node it
 	// produced (TypeDef / StructDef / EnumDef); this is where the rule
 	// "opaque only applies to distinct types with a representation" gets
 	// enforced.
 	b.validateInlineOpaqueDecls(nodes)
+	b.validateRefinementDecls(nodes)
 	// Second pass: walk bodies for inner scopes and references.
 	b.buildModuleBodies(nodes, scope)
 	// Unused checks: every use kind is recorded in fa.References by the
@@ -1467,7 +1479,7 @@ func checkUnused(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	var errs []TypeError
 	errs = append(errs, CheckUnusedImports(fa, nodes)...)
 	errs = append(errs, CheckRedundantPreludeImports(fa, nodes)...)
-	errs = append(errs, CheckUnusedBindings(fa)...)
+	errs = append(errs, CheckUnusedBindings(fa, nodes)...)
 	errs = append(errs, CheckUselessReturns(nodes)...)
 	return append(errs, CheckRepeatedFields(nodes)...)
 }
@@ -1538,67 +1550,12 @@ func (b *builder) buildModuleBodies(nodes []ast.Node, scope *Scope) {
 			}
 			b.define(sym.Pos, sym)
 
-		case *ast.StructDestructure:
-			b.walkNode(s.Value, scope)
-			for _, f := range s.Fields {
-				if f.Binding != "" {
-					line := structPatternFieldBindingLine(f, s.Line)
-					sym := &Symbol{
-						Name: f.Binding,
-						Kind: SymbolBinding,
-						Pos:  Pos{Line: line, Col: f.BindingCol},
-						Node: s,
-					}
-					if !ast.IsDiscardName(f.Binding) {
-						scope.Define(sym)
-					}
-					b.define(sym.Pos, sym)
-				}
-			}
-
 		case *ast.PatternDestructure:
 			b.walkNode(s.Value, scope)
 			b.defineAssertedPattern(s, scope)
 
 		case *ast.PatternBinding:
 			b.walkPatternBinding(s, scope)
-
-		case *ast.TupleDestructure:
-			b.walkNode(s.Value, scope)
-			for _, binding := range s.Bindings {
-				if binding != nil {
-					sym := &Symbol{
-						Name: binding.Name,
-						Kind: SymbolBinding,
-						Pos:  Pos{Line: binding.Line, Col: binding.Col},
-						Node: s,
-					}
-					if !ast.IsDiscardName(binding.Name) {
-						scope.Define(sym)
-					}
-					b.define(sym.Pos, sym)
-				}
-			}
-
-		case *ast.DistinctDestructure:
-			// Register a Reference at the type-name position (`Id` in
-			// `Id(unwrapped) = id`) so hover shows the distinct type.
-			if sym := scope.Lookup(s.TypeName); sym != nil {
-				b.file.References[Pos{Line: s.Line, Col: s.Col}] = sym
-			}
-			b.walkNode(s.Value, scope)
-			if s.Binding != nil {
-				sym := &Symbol{
-					Name: s.Binding.Name,
-					Kind: SymbolBinding,
-					Pos:  Pos{Line: s.Binding.Line, Col: s.Binding.Col},
-					Node: s,
-				}
-				if !ast.IsDiscardName(s.Binding.Name) {
-					scope.Define(sym)
-				}
-				b.define(sym.Pos, sym)
-			}
 
 		case *ast.ImportStmt:
 			// Already fully handled by defineTopLevel in pass 1. Skip here so
@@ -1763,6 +1720,12 @@ func (b *builder) walkTypeExpr(te ast.TypeExpr, scope *Scope) {
 		for _, f := range t.Fields {
 			b.walkTypeExpr(f.TypeAnnotation, scope)
 		}
+	case *ast.ConjunctionType:
+		// `NonNegativeInt and Int64`, `Priced and Costed`: each member is
+		// a reference.
+		for _, m := range t.Members {
+			b.walkTypeExpr(m, scope)
+		}
 	}
 }
 
@@ -1832,6 +1795,11 @@ func (b *builder) recordImportedTypeRefs(te ast.TypeExpr, scope *Scope) {
 	case *ast.AnonStructType:
 		for _, f := range t.Fields {
 			b.recordImportedTypeRefs(f.TypeAnnotation, scope)
+		}
+	case *ast.ConjunctionType:
+		// `NonNegativeInt and Int64` uses each member.
+		for _, m := range t.Members {
+			b.recordImportedTypeRefs(m, scope)
 		}
 	case *ast.QualifiedType:
 		switch member := t.Member.(type) {
@@ -2150,6 +2118,7 @@ func (b *builder) defineInterfaceMethodSymbols(n *ast.InterfaceDef, iface *Symbo
 func (b *builder) defineInterface(n *ast.InterfaceDef, scope *Scope) *Scope {
 	pos := Pos{Line: n.Line, Col: n.Col}
 	if _, alreadyDefined := b.file.Definitions[pos]; !alreadyDefined {
+		b.checkReservedTypeName(n.Name, "interface", n.Line, n.Col)
 		sym := &Symbol{
 			Name:    n.Name,
 			Kind:    SymbolInterface,
@@ -2204,6 +2173,7 @@ func (b *builder) defineInterface(n *ast.InterfaceDef, scope *Scope) *Scope {
 func (b *builder) defineTypeDef(n *ast.TypeDef, scope *Scope) {
 	pos := Pos{Line: n.Line, Col: n.Col}
 	if _, alreadyDefined := b.file.Definitions[pos]; !alreadyDefined {
+		b.checkReservedTypeName(n.Name, "distinct type", n.Line, n.Col)
 		sym := &Symbol{
 			Name:   n.Name,
 			Kind:   SymbolType,
@@ -2218,7 +2188,9 @@ func (b *builder) defineTypeDef(n *ast.TypeDef, scope *Scope) {
 		b.define(pos, sym)
 	}
 	b.walkTypeExpr(n.InnerTypeExpr, scope)
-	b.walkNamespaceItems(n.Items, scope)
+	for _, parent := range n.MoreParents {
+		b.walkTypeExpr(parent, scope)
+	}
 }
 
 // defineTypeAlias registers a TypeAlias's symbol in the given scope and
@@ -2227,6 +2199,7 @@ func (b *builder) defineTypeDef(n *ast.TypeDef, scope *Scope) {
 func (b *builder) defineTypeAlias(n *ast.TypeAlias, scope *Scope) {
 	pos := Pos{Line: n.Line, Col: n.Col}
 	if _, alreadyDefined := b.file.Definitions[pos]; !alreadyDefined {
+		b.checkReservedTypeName(n.Name, "typealias", n.Line, n.Col)
 		sym := &Symbol{
 			Name:   n.Name,
 			Kind:   SymbolTypeAlias,
@@ -2262,6 +2235,7 @@ func (b *builder) defineEnum(n *ast.EnumDef, scope *Scope) {
 	pos := Pos{Line: n.Line, Col: n.Col}
 	enumSym := b.file.Definitions[pos]
 	if enumSym == nil {
+		b.checkReservedTypeName(n.Name, "enum", n.Line, n.Col)
 		enumSym = &Symbol{
 			Name:    n.Name,
 			Kind:    SymbolEnum,
@@ -2342,7 +2316,6 @@ func (b *builder) defineEnum(n *ast.EnumDef, scope *Scope) {
 			}
 		}
 	}
-	b.walkNamespaceItems(n.Items, inner)
 }
 
 // defineStruct registers a StructDef's symbol (with field member symbols)
@@ -2352,6 +2325,7 @@ func (b *builder) defineEnum(n *ast.EnumDef, scope *Scope) {
 func (b *builder) defineStruct(n *ast.StructDef, scope *Scope) {
 	pos := Pos{Line: n.Line, Col: n.Col}
 	if _, alreadyDefined := b.file.Definitions[pos]; !alreadyDefined {
+		b.checkReservedTypeName(n.Name, "struct", n.Line, n.Col)
 		sym := &Symbol{
 			Name:    n.Name,
 			Kind:    SymbolStruct,
@@ -2383,7 +2357,6 @@ func (b *builder) defineStruct(n *ast.StructDef, scope *Scope) {
 			b.walkNode(f.Default, inner)
 		}
 	}
-	b.walkNamespaceItems(n.Items, inner)
 }
 
 // defineOnce registers a OnceBinding's symbol and marks it public when
@@ -2499,20 +2472,14 @@ func (b *builder) defineSymbolStub(node ast.Node, scope *Scope) {
 		b.define(sym.Pos, sym)
 
 	case *ast.ExternType:
-		sourceFile := ""
-		if n.Opaque {
-			sourceFile = b.file.FilePath
-		}
 		sym := &Symbol{
-			Name:       n.Name,
-			Kind:       SymbolType,
-			Pos:        Pos{Line: n.Line, Col: n.Col},
-			Public:     n.Public,
-			Opaque:     n.Opaque,
-			Doc:        n.Doc,
-			Node:       n,
-			SourceFile: sourceFile,
-			Members:    make(map[string]*Symbol),
+			Name:    n.Name,
+			Kind:    SymbolType,
+			Pos:     Pos{Line: n.Line, Col: n.Col},
+			Public:  n.Public,
+			Doc:     n.Doc,
+			Node:    n,
+			Members: make(map[string]*Symbol),
 		}
 		applyNodeDefinitionOverride(sym, n)
 		if !b.checkRedeclareInScope(scope, n.Name, n.Line, n.Col) {
@@ -2536,19 +2503,6 @@ func (b *builder) defineSymbolStub(node ast.Node, scope *Scope) {
 
 	case *ast.ImportBlock:
 		// Same rationale as ImportStmt — handled in defineSymbolAnnotations.
-
-	case *ast.ExternPackage:
-		pos := Pos{Line: n.AliasLine, Col: n.AliasCol}
-		sym := &Symbol{
-			Name: n.Alias,
-			Kind: SymbolModule,
-			Pos:  pos,
-			Node: n,
-		}
-		if !b.checkRedeclareInScope(scope, n.Alias, n.AliasLine, n.AliasCol) {
-			scope.Define(sym)
-		}
-		b.define(pos, sym)
 
 	case *ast.Binding:
 		// Bindings are NOT defined in pass 1 — they need sequential visibility
@@ -2579,6 +2533,9 @@ func (b *builder) defineSymbolAnnotations(node ast.Node, scope *Scope) {
 
 	case *ast.TypeDef:
 		b.walkTypeExpr(n.InnerTypeExpr, scope)
+		for _, parent := range n.MoreParents {
+			b.walkTypeExpr(parent, scope)
+		}
 		b.walkTypeDeclDecoratorArgs(n.Decorators, scope)
 
 	case *ast.TypeAlias:
@@ -2596,7 +2553,6 @@ func (b *builder) defineSymbolAnnotations(node ast.Node, scope *Scope) {
 		b.defineInterfaceAnnotations(n, scope)
 
 	case *ast.ExternFunc:
-		b.defineForeignBindingRefs(n, scope)
 		inner := b.defineTypeParams(n.TypeParams, scope)
 		for _, p := range n.Params {
 			b.walkTypeExpr(p.TypeAnnotation, inner)
@@ -2605,7 +2561,6 @@ func (b *builder) defineSymbolAnnotations(node ast.Node, scope *Scope) {
 		b.walkWhereClauses(n.WhereClauses, inner)
 
 	case *ast.ExternType:
-		b.defineForeignBindingRefs(n, scope)
 		// Internal synthetic derive markers are the only annotations an extern
 		// type declaration carries.
 		inner := b.defineTypeParams(n.TypeParams, scope)
@@ -2617,6 +2572,7 @@ func (b *builder) defineSymbolAnnotations(node ast.Node, scope *Scope) {
 		b.walkTypeExpr(n.TypeAnnotation, scope)
 
 	case *ast.ImplBlock:
+		b.releaseWithheldRefinement(n, scope)
 		// A synthesized block's header errors name the declaration it
 		// was synthesized for, not its synth-band position.
 		from := len(b.file.TypeErrors)
@@ -2721,7 +2677,7 @@ func (b *builder) defineStructStub(n *ast.StructDef, scope *Scope) {
 	if _, alreadyDefined := b.file.Definitions[pos]; alreadyDefined {
 		return
 	}
-	b.checkReservedTypeName(scope, n.Name, "struct", n.Line, n.Col)
+	b.checkReservedTypeName(n.Name, "struct", n.Line, n.Col)
 	sourceFile := ""
 	if n.Opaque {
 		sourceFile = b.file.FilePath
@@ -2776,51 +2732,6 @@ func applyDefinitionOverride(sym *Symbol, file string, line, col, span int) {
 	sym.DefinitionSpan = span
 }
 
-func (b *builder) defineForeignBindingRefs(node ast.Node, scope *Scope) {
-	var alias string
-	var pos Pos
-	switch n := node.(type) {
-	case *ast.ExternFunc:
-		alias = n.ForeignAlias
-		pos = Pos{Line: n.ForeignAliasLine, Col: n.ForeignAliasCol}
-	case *ast.ExternType:
-		alias = n.ForeignAlias
-		pos = Pos{Line: n.ForeignAliasLine, Col: n.ForeignAliasCol}
-	default:
-		return
-	}
-	if alias == "" || pos.Line <= 0 || pos.Col <= 0 {
-		return
-	}
-	if sym := scope.Lookup(alias); sym != nil {
-		b.file.References[pos] = sym
-	}
-}
-
-func (b *builder) walkNamespaceItems(items []ast.Node, scope *Scope) {
-	for _, item := range items {
-		b.walkAttachedTests(item, scope)
-		switch n := item.(type) {
-		case *ast.FuncDef:
-			b.walkNode(n, scope)
-		case *ast.ExternFunc:
-			// Signature refs were handled in the annotations pass; externs
-			// have no body to walk.
-		case *ast.OnceBinding:
-			if n.Value != nil {
-				b.walkNode(n.Value, scope)
-			}
-		case *ast.ImportStmt, *ast.ImportBlock, *ast.ExternPackage:
-			// Imports are file setup for the module scope; annotations
-			// already resolved their bindings, and they have no body.
-		case *ast.StructDef, *ast.EnumDef, *ast.TypeDef, *ast.TypeAlias, *ast.InterfaceDef, *ast.ImplBlock:
-			b.walkNode(n, scope)
-		case *ast.TestDecl:
-			b.walkNode(n, scope)
-		}
-	}
-}
-
 // defineStructAnnotations walks field type annotations and field defaults
 // in a type-param-extended inner scope.
 func (b *builder) defineStructAnnotations(n *ast.StructDef, scope *Scope) {
@@ -2842,7 +2753,7 @@ func (b *builder) defineEnumStub(n *ast.EnumDef, scope *Scope) {
 	pos := Pos{Line: n.Line, Col: n.Col}
 	enumSym := b.file.Definitions[pos]
 	if enumSym == nil {
-		b.checkReservedTypeName(scope, n.Name, "enum", n.Line, n.Col)
+		b.checkReservedTypeName(n.Name, "enum", n.Line, n.Col)
 		// Opacity propagation: parallel to defineStructStub, mirror n.Opaque
 		// onto the enum symbol so EnumType.Opaque (set by type_builder from
 		// sym.Opaque) and the destructuring boundary check fire.
@@ -2962,7 +2873,7 @@ func (b *builder) defineTypeDefStub(n *ast.TypeDef, scope *Scope) {
 	if _, alreadyDefined := b.file.Definitions[pos]; alreadyDefined {
 		return
 	}
-	b.checkReservedTypeName(scope, n.Name, "distinct type", n.Line, n.Col)
+	b.checkReservedTypeName(n.Name, "distinct type", n.Line, n.Col)
 	sourceFile := ""
 	if n.Opaque {
 		sourceFile = b.file.FilePath
@@ -2993,7 +2904,7 @@ func (b *builder) defineTypeAliasStub(n *ast.TypeAlias, scope *Scope) {
 	if _, alreadyDefined := b.file.Definitions[pos]; alreadyDefined {
 		return
 	}
-	b.checkReservedTypeName(scope, n.Name, "typealias", n.Line, n.Col)
+	b.checkReservedTypeName(n.Name, "typealias", n.Line, n.Col)
 	sym := &Symbol{
 		Name:   n.Name,
 		Kind:   SymbolTypeAlias,
@@ -3027,7 +2938,7 @@ func (b *builder) defineInterfaceStub(n *ast.InterfaceDef, scope *Scope) {
 	if _, alreadyDefined := b.file.Definitions[pos]; alreadyDefined {
 		return
 	}
-	b.checkReservedTypeName(scope, n.Name, "interface", n.Line, n.Col)
+	b.checkReservedTypeName(n.Name, "interface", n.Line, n.Col)
 	sym := &Symbol{
 		Name:    n.Name,
 		Kind:    SymbolInterface,
@@ -3148,10 +3059,6 @@ func (b *builder) defineImplBlockStub(n *ast.ImplBlock, scope *Scope) {
 		return // unkeyable receiver; annotations pass reports the error
 	}
 	isInterface := n.Interface != nil
-	ifaceName := ""
-	if isInterface {
-		ifaceName = TypeExprBaseName(n.Interface)
-	}
 	if scope == nil {
 		scope = b.fileScope
 	}
@@ -3249,7 +3156,6 @@ func (b *builder) defineImplBlockStub(n *ast.ImplBlock, scope *Scope) {
 				ownerSym.Members[name] = sym
 			}
 		}
-		_ = ifaceName
 	}
 }
 
@@ -3286,11 +3192,10 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 	b.walkTypeExpr(n.Receiver, inner)
 	if n.Interface != nil {
 		b.walkTypeExpr(n.Interface, inner)
-		if iface := foreignDeriveInterface(n); iface != nil {
-			// A derive for another file's type: no declaration of this
-			// file carries it, so its interface name is held to scope
-			// here, as a derive in the declaring file is.
-			b.walkTypeDeclDecoratorArgs([]ast.Decorator{{Name: "derive", Args: []ast.Node{iface}}}, scope)
+		if iface := derivedInterface(n); iface != nil {
+			// The block a derive lowered to: its header is the
+			// interface as the derive writes it.
+			b.checkDeriveInScope(iface, scope)
 		}
 		// `Struct` is a compiler-managed structural marker: every struct (named
 		// or anonymous) satisfies it automatically by shape — conformance is a
@@ -3299,7 +3204,7 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 		// user-implementable: a hand-written `impl Struct for T` can't change
 		// what satisfies `Struct` (the structural check decides) and would be
 		// silently inert, so reject it explicitly.
-		if TypeExprBaseName(n.Interface) == "Struct" {
+		if implInterfaceNameIn(scope, n.Interface) == "Struct" {
 			b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
 				Line: n.Line, Col: n.Col,
 				Message: fmt.Sprintf(
@@ -3309,7 +3214,7 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 		}
 		// `Distinct<T>` is decided the same way: every distinct type
 		// satisfies it for the type it wraps.
-		if TypeExprBaseName(n.Interface) == "Distinct" {
+		if implInterfaceNameIn(scope, n.Interface) == "Distinct" {
 			b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
 				Line: n.Line, Col: n.Col,
 				Message: fmt.Sprintf(
@@ -3344,7 +3249,6 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 			b.walkTypeExpr(it.ReturnTypeExpr, itemInner)
 			b.walkWhereClauses(it.WhereClauses, itemInner)
 			b.walkTypeExpr(it.ImplIface, itemInner)
-			b.defineForeignBindingRefs(it, scope)
 		}
 	}
 
@@ -3356,7 +3260,7 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 	}
 	ifaceKey := ""
 	if n.Interface != nil {
-		ifaceKey = n.Interface.TypeString()
+		ifaceKey = implInterfaceKey(scope, n.Interface)
 	}
 	module := ""
 	if q, qualified := n.Receiver.(*ast.QualifiedType); qualified && !ast.IsPublic(q.Module) {
@@ -3408,8 +3312,9 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 	}
 
 	// Interface-impl block: resolve + validate the interface, then record the
-	// (recv, iface) dispatch into the shared dispatch structures.
-	ifaceName := TypeExprBaseName(n.Interface)
+	// (recv, iface) dispatch into the shared dispatch structures, under the
+	// name of the declaration the header names (implInterfaceNameIn).
+	ifaceName := implInterfaceNameIn(scope, n.Interface)
 	if ifaceName == "" {
 		b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
 			Line: n.Line, Col: n.Col,
@@ -3417,56 +3322,53 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 		})
 		return
 	}
-	ifaceLookupName := ifaceName
+	// A qualified header names its interface in the module it qualifies it
+	// with, and nowhere else: `impl a.Show` beside this file's own `Show`,
+	// where a declares none, is undefined, not this file's.
+	written := TypeExprBaseName(n.Interface)
+	ifaceLookupName := written
 	if n.Interface != nil {
 		if _, ok := n.Interface.(*ast.QualifiedType); ok {
 			ifaceLookupName = n.Interface.TypeString()
 		}
 	}
+	shownName := written
 	ifaceSym := scope.Lookup(ifaceLookupName)
-	if ifaceSym == nil {
-		if q, ok := n.Interface.(*ast.QualifiedType); ok {
-			if owner := scope.Lookup(q.Module); owner != nil {
-				realOwner := owner
-				if realOwner.Resolved != nil {
-					realOwner = realOwner.Resolved
-				}
-				if realOwner.ModuleScope != nil {
-					ifaceSym = realOwner.ModuleScope.Lookup(q.Member.TypeString())
-				}
+	if q, ok := n.Interface.(*ast.QualifiedType); ok && ifaceSym == nil {
+		shownName = q.Module + "." + written
+		if owner := scope.Lookup(q.Module); owner != nil {
+			realOwner := owner
+			if realOwner.Resolved != nil {
+				realOwner = realOwner.Resolved
+			}
+			if realOwner.ModuleScope != nil {
+				// The member's name: `scale_a.Scale<Int>` names Scale.
+				ifaceSym = realOwner.ModuleScope.Lookup(written)
 			}
 		}
 	}
-	if ifaceSym == nil && ifaceLookupName != ifaceName {
-		ifaceSym = scope.Lookup(ifaceName)
-	}
-	// Compiler-known header routes — an impl header resolves without the
-	// interface name being in file scope in exactly two cases:
-	//
-	//   - Debug, on ANY block: the checker treats every type as
-	//     Debug-conformant, DetectMissingImpls exempts it, and registration
-	//     is eager/universal. Universal auto-synthesis plants an `impl Debug`
-	//     block in EVERY file that declares a type, imports or no imports
-	//     (stdlib files get no prelude; bare single-file builds get no
-	//     stdlib at all), so the header must not depend on `std/debug`
-	//     being imported.
-	//   - Any derivable protocol, on a SYNTHESIZED block (position in the
-	//     synth band): derive synthesis is compiler machinery, so its output
-	//     resolves like compiler output. The `@derive` arg that produced the
-	//     block is the visible text — walkTypeDeclDecoratorArgs enforces
-	//     that IT is in scope — so a missing import surfaces once, at the
-	//     arg, not again here at a fabricated position. Hand-written blocks
-	//     (top-level or nested; both keep real source positions) still
-	//     require the interface in scope.
+	// Compiler-known header routes: a SYNTHESIZED block (position in the
+	// synth band) resolves without the interface name being in file scope
+	// when it is Debug's or a derivable protocol's. Universal
+	// auto-synthesis plants an `impl Debug` block in every file that
+	// declares a type, imports or no imports (stdlib files get no prelude;
+	// bare single-file builds get no stdlib at all), and a derive's block
+	// names the derive's interface as written, which checkDeriveInScope
+	// holds to scope above, so a missing import surfaces once, with the
+	// import to add. Both are compiler output and resolve like it
+	// (declaringOriginOfImplInterface). A hand-written block, top-level or
+	// nested, Debug's included, requires the interface in scope: a std
+	// module's `impl Debug for T` with no `debug.Debug` import would
+	// otherwise name no declaration, and its body would be no Debug impl.
 	//
 	// All five protocols are `pub interface`s; with no scope symbol to read
 	// visibility from, methods are stamped public directly.
 	ifacePublic := true
 	if ifaceSym == nil {
-		if ifaceName != "Debug" && !(IsSynthesizedLine(n.Line) && deriveSupported[ifaceName]) {
+		if !(IsSynthesizedLine(n.Line) && (ifaceName == "Debug" || deriveSupported[ifaceName])) {
 			b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
 				Line: n.Line, Col: n.Col,
-				Message: fmt.Sprintf("impl block: undefined interface '%s'", ifaceName),
+				Message: fmt.Sprintf("impl block: undefined interface '%s'", shownName),
 			})
 			return
 		}
@@ -3498,29 +3400,18 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 		var name string
 		var pos Pos
 		var explicitIface ast.TypeExpr
-		var inferred bool
 		var public bool
 		switch it := item.(type) {
 		case *ast.FuncDef:
-			name, pos, explicitIface, inferred, public = it.Name, Pos{Line: it.Line, Col: it.Col}, it.ImplIface, it.ImplIfaceInferred, it.Public
+			name, pos, explicitIface, public = it.Name, Pos{Line: it.Line, Col: it.Col}, it.ImplIface, it.Public
 		case *ast.ExternFunc:
-			name, pos, explicitIface, inferred, public = it.Name, Pos{Line: it.Line, Col: it.Col}, it.ImplIface, it.ImplIfaceInferred, it.Public
+			name, pos, explicitIface, public = it.Name, Pos{Line: it.Line, Col: it.Col}, it.ImplIface, it.Public
 		default:
 			continue
 		}
 		methodDeclared := ifaceSym == nil || interfaceSymbolHasMethod(ifaceSym, name)
 		if explicitIface != nil {
-			if TypeExprBaseName(explicitIface) != ifaceName {
-				if inferred && methodDeclared {
-					b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
-						Line: pos.Line, Col: pos.Col,
-						Message: fmt.Sprintf("function '%s' cannot be shared between `%s` and `%s` for '%s'; write one `impl ... for ...` block per interface", name, TypeExprBaseName(explicitIface), ifaceName, recv),
-					})
-					if sym := b.file.Definitions[pos]; sym != nil {
-						sym.IsImplMethod = false
-						sym.ImplInterface = ""
-					}
-				}
+			if implInterfaceNameIn(scope, explicitIface) != ifaceName {
 				continue
 			}
 			if !methodDeclared {
@@ -3530,9 +3421,7 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 			if !methodDeclared {
 				continue
 			}
-			setImplItemInterface(item, n.Interface, n.InferInterfaceMethods)
-			explicitIface = n.Interface
-			inferred = n.InferInterfaceMethods
+			setImplItemInterface(item, n.Interface)
 		}
 		// Record each method into the override map so registerImplDefaults
 		// knows which interface defaults are met.
@@ -3581,14 +3470,12 @@ func interfaceSymbolHasMethod(sym *Symbol, method string) bool {
 	return member != nil && member.Kind == SymbolInterfaceMethod
 }
 
-func setImplItemInterface(item ast.Node, iface ast.TypeExpr, inferred bool) {
+func setImplItemInterface(item ast.Node, iface ast.TypeExpr) {
 	switch it := item.(type) {
 	case *ast.FuncDef:
 		it.ImplIface = iface
-		it.ImplIfaceInferred = inferred
 	case *ast.ExternFunc:
 		it.ImplIface = iface
-		it.ImplIfaceInferred = inferred
 	}
 }
 
@@ -3647,23 +3534,13 @@ func (b *builder) walkImplBlockBodies(n *ast.ImplBlock, scope *Scope) {
 	}
 }
 
-// walkTypeDeclDecoratorArgs walks `@derive` decorators on a
-// type declaration (struct / enum / type), registers each interface-
-// name argument as a Reference (so editor go-to-def / find-references /
-// hover on the interface name jumps to the interface declaration), and
-// enforces the derive-arg scope rule: a `@derive` arg NAMES its protocol
-// in visible source text, so the protocol must be in scope — an arg
-// whose name isn't errors here, with the exact import to add. Debug is
-// exempt (compiler-known universally; `@derive Debug` works with no
-// import). User files get all five protocols from the prelude, so only
-// prelude-less (stdlib) files ever see this diagnostic.
-// `impl Iface for T` blocks record their own interface-name references
-// during the block walk; this helper covers the type-decl `@derive` side.
-//
-// Other validation (unknown protocol, struct doesn't satisfy the
-// contract, non-interface target) is owned by the synthesizer and
-// checker. Args that aren't TypeExprs are silently skipped — only
-// `@derive` carries interface-name args on a type declaration.
+// walkTypeDeclDecoratorArgs walks `@derive` decorators on a type
+// declaration (struct / enum / type): each interface-name argument, the
+// same node as the derived block's header, is registered as a Reference,
+// and each `with` options literal is walked, so the names in it count as
+// uses. The derive's scope rule is checked once, at the block's header
+// (checkDeriveInScope). Args that aren't TypeExprs are silently skipped:
+// only `@derive` carries interface-name args on a type declaration.
 func (b *builder) walkTypeDeclDecoratorArgs(decorators []ast.Decorator, scope *Scope) {
 	for i := range decorators {
 		d := &decorators[i]
@@ -3671,30 +3548,44 @@ func (b *builder) walkTypeDeclDecoratorArgs(decorators []ast.Decorator, scope *S
 			continue
 		}
 		for _, arg := range d.Args {
-			te, ok := arg.(ast.TypeExpr)
-			if !ok {
-				continue
-			}
-			b.walkTypeExpr(te, scope)
-			name := TypeExprBaseName(te)
-			if !deriveSupported[name] || name == "Debug" {
-				continue // unknown protocols error in the synthesizer; Debug needs no import
-			}
-			if scope.Lookup(name) == nil {
-				line, col := startOf(te)
-				if st, ok := te.(*ast.SimpleType); ok {
-					line, col = st.Line, st.Col
-				}
-				b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
-					Line: line, Col: col,
-					Message: fmt.Sprintf("`%s` is not in scope — import `%s.%s`",
-						name, strings.ReplaceAll(deriveProtocolHomeModule[name], "/", ast.PathSeparator), name),
-				})
+			if te, ok := arg.(ast.TypeExpr); ok {
+				b.walkTypeExpr(te, scope)
 			}
 		}
 		if d.Options != nil {
 			b.walkNode(d.Options, scope)
 		}
+	}
+}
+
+// checkDeriveInScope enforces the derive scope rule (spec §12 *Derive*) on
+// iface, the interface a derive writes as written: it names the interface
+// in visible source text, so the name must be in scope, and one that is not
+// is an error with the import to add. A bare `Debug` is exempt: every type
+// has Debug, and `derive Debug` works with no import. Whether the name means
+// the derivable interface is checkDerivedInterface's question, after types
+// resolve.
+func (b *builder) checkDeriveInScope(iface ast.TypeExpr, scope *Scope) {
+	name := TypeExprBaseName(iface)
+	if !deriveSupported[name] {
+		return // lowering refuses a derive of any other name
+	}
+	module := strings.ReplaceAll(deriveProtocolHomeModule[name], "/", ast.PathSeparator)
+	line, col := typeExprPos(iface, 0, 0)
+	if q, ok := iface.(*ast.QualifiedType); ok {
+		if lookupTypeName(scope, q.TypeString()) == nil {
+			b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
+				Line: line, Col: col,
+				Message: fmt.Sprintf("`%s` is not in scope — import `%s`", q.TypeString(), module),
+			})
+		}
+		return
+	}
+	if name != "Debug" && scope.Lookup(name) == nil {
+		b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
+			Line: line, Col: col,
+			Message: fmt.Sprintf("`%s` is not in scope — import `%s.%s`", name, module, name),
+		})
 	}
 }
 
@@ -3892,18 +3783,23 @@ func (b *builder) stampsSourceFile() bool {
 // path (not std's), from this file, when it is inside an `internal/`
 // directory this file is outside of; nil when it may.
 func (b *builder) internalAccessError(checkPath []string) error {
-	head := checkPath[0]
-	sameModule := true
-	importeeModRel := strings.Join(checkPath, "/")
-	if rest, self := SelfNameImport(checkPath, b.currentModuleName); self {
-		// Self-name spelling: strip the head for the check's
-		// importeeModRel so it compares like a bare intra-module
-		// import. sameModule stays true.
-		importeeModRel = strings.Join(rest, "/")
-	} else if _, ok := b.moduleIndex[head]; ok {
-		sameModule = false
+	t := b.importDest(checkPath)
+	return checkInternalAccess(b.importerModRel(), strings.Join(t.rest, "/"), t.module == b.inModule)
+}
+
+// modRelUnder is file's path under root, slash-separated and without its
+// extension, and whether file is inside root. It is filepath.Rel, not a
+// prefix test: the root and the file may spell the separator differently
+// on Windows, and an importee's path is always "/"-joined.
+func modRelUnder(root, file string) (string, bool) {
+	if root == "" || file == "" {
+		return "", false
 	}
-	return checkInternalAccess(b.importerModRel(), importeeModRel, sameModule)
+	rel, err := filepath.Rel(root, file)
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	return filepath.ToSlash(strings.TrimSuffix(rel, ".nomi")), true
 }
 
 func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
@@ -4309,8 +4205,8 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			//     position to report at. A local declaration of a prelude
 			//     name is diagnosed at its own site by checkReservedTypeName.
 			//   - An import colliding with another IMPORT is left to the check
-			//     above. `import std::maybe.{Maybe}` beside the prelude's own
-			//     injected `Maybe` is the explicit-is-better idiom, not an
+			//     above. `import std::option.{Option}` beside the prelude's own
+			//     injected `Option` is the explicit-is-better idiom, not an
 			//     error, and stdlib files must write it.
 			// Two user-written imports that bind one name to two different
 			// declarations are an error (spec §14 *Import forms*): the first keeps
@@ -4464,7 +4360,7 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 
 	switch n := node.(type) {
 	case *ast.ExternFunc:
-		// A `host fn` or `go` binding has no body, but its defaults are
+		// A `host fn` has no body, but its defaults are
 		// code: one may name the file's functions and an earlier
 		// parameter, as a `fn`'s default may.
 		inner := b.defineTypeParams(n.TypeParams, scope)
@@ -4522,8 +4418,7 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		b.defineTypeAlias(n, scope)
 
 	case *ast.ExternType:
-		inner := b.defineTypeParams(n.TypeParams, scope)
-		b.walkNamespaceItems(n.Items, inner)
+		b.defineTypeParams(n.TypeParams, scope)
 
 	case *ast.InterfaceDef:
 		// defineInterface handles symbol registration + method type-expr
@@ -4544,37 +4439,12 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 			methodInner := b.defineTypeParams(m.TypeParams, ifaceInner)
 			b.walkWhereClauses(m.WhereClauses, methodInner)
 			child := NewScope(methodInner)
-			// Walk param type annotations and default values in the interface
-			// method scope (not param scope), before defining the params — a
-			// default can't reference a sibling param. This records references
-			// for names used in defaults (e.g. `loud: Bool = False`), so the
-			// checker's validation of default values
-			// (checkInterfaceDefaultParamDefaults) can resolve them; without it
-			// bare-name defaults read as undefined.
 			for _, p := range m.Params {
 				b.walkTypeExpr(p.TypeAnnotation, methodInner)
-				if p.Default != nil {
-					b.walkNode(p.Default, methodInner)
-				}
 			}
-			for _, p := range m.Params {
-				if p.Destructure != nil {
-					b.defineParamPattern(p.Destructure, child, m)
-					continue
-				}
-				sym := &Symbol{
-					Name: p.Name,
-					Kind: SymbolParam,
-					Pos:  Pos{Line: p.Line, Col: p.Col},
-					Node: m,
-				}
-				if !ast.IsDiscardName(p.Name) {
-					child.Define(sym)
-				}
-				if p.Line > 0 {
-					b.define(sym.Pos, sym)
-				}
-			}
+			// The parameters are bound as a function's are: each default
+			// sees the parameters before it.
+			b.defineParams(m.Params, child, m)
 			if block, ok := m.Body.(*ast.Block); ok {
 				setScopeSpan(child, block.Line, block.Col, block.EndLine, block.EndCol)
 				if methodInner != ifaceInner {
@@ -4647,6 +4517,20 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 	case *ast.Capture:
 		b.walkNode(n.Body, scope)
 
+	case *ast.UncheckedRefinement:
+		b.walkNode(n.Value, scope)
+
+	case *ast.RefinementRule:
+		b.walkNode(n.Rule, scope)
+		b.walkNode(n.Value, scope)
+
+	case *ast.RefinementParentCheck:
+		// Both forms of a generated `try_from`'s parent check; the checker
+		// checks the one that applies (refinement_check.go).
+		b.walkTypeExpr(n.Parent, scope)
+		b.walkNode(n.Refined, scope)
+		b.walkNode(n.Plain, scope)
+
 	case *ast.ConcurrentBlock:
 		// `concurrent { body }` is the structured-concurrency scope —
 		// for the symbol/reference walk it's a child scope wrapping
@@ -4707,22 +4591,6 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 
 	case *ast.TestDecl:
 		b.walkTestDecl(n, scope)
-
-	case *ast.TupleDestructure:
-		b.walkNode(n.Value, scope)
-
-	case *ast.StructDestructure:
-		b.walkNode(n.Value, scope)
-
-	case *ast.DistinctDestructure:
-		// Register a Reference at the type-name position (`Id` in
-		// `Id(unwrapped) = id`) so hover shows the distinct type.
-		if n.TypeNameExpr != nil {
-			b.walkTypeExpr(n.TypeNameExpr, scope)
-		} else if sym := scope.Lookup(n.TypeName); sym != nil {
-			b.file.References[Pos{Line: n.Line, Col: n.Col}] = sym
-		}
-		b.walkNode(n.Value, scope)
 
 	case *ast.Ident:
 		sym := scope.Lookup(n.Name)
@@ -4920,34 +4788,9 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 				}
 			}
 		}
-		// Type-parameter-qualified method: `T.method` where T is a generic
-		// parameter bounded by an interface. Point the method-field reference
-		// at the bound interface's method symbol — the same target the
-		// interface-qualified form `Iface.method` resolves to — so hover and
-		// go-to-def on the method work. The `T` qualifier itself keeps its own
-		// type-parameter reference (recorded via walkTypeExpr on the bound),
-		// so resolving the method here doesn't disturb hover on `T`. Method-
-		// aware: only a bound that actually declares the method is used; an
-		// ambiguous call across two bounds is a checker error, so recording
-		// the first match here is immaterial.
-		if obj, ok := n.Object.(*ast.TypeIdent); ok {
-			if tpSym := scope.Lookup(obj.Name); tpSym != nil && len(tpSym.TypeParamBounds) > 0 {
-				for _, boundName := range tpSym.TypeParamBounds {
-					ifaceSym := scope.Lookup(boundName)
-					if ifaceSym == nil || ifaceSym.Kind != SymbolInterface {
-						continue
-					}
-					real := ifaceSym
-					if real.Resolved != nil {
-						real = real.Resolved
-					}
-					if methodSym, ok := real.Members[n.Field.Name]; ok {
-						b.file.References[Pos{Line: n.Field.Line, Col: n.Field.Col}] = methodSym
-						break
-					}
-				}
-			}
-		}
+		// A type-parameter-qualified method (`T.method`) is resolved by the
+		// checker, which reads the bound interface by its identity
+		// (checkFieldAccess, typeParamQualifiedMember).
 
 	case *ast.ExprStmt:
 		b.walkNode(n.Expr, scope)
@@ -5039,10 +4882,16 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 	case *ast.NamedArg:
 		b.walkNode(n.Value, scope)
 
+	case *ast.StringLit:
+		b.file.noteDollarRefs(n, scope, n.Dollars)
+
 	case *ast.StringInterp:
 		for _, part := range n.Parts {
-			if se, ok := part.(ast.StringExpr); ok {
-				b.walkNode(se.Expr, scope)
+			switch p := part.(type) {
+			case ast.StringExpr:
+				b.walkNode(p.Expr, scope)
+			case ast.StringText:
+				b.file.noteDollarRefs(n, scope, p.Dollars)
 			}
 		}
 
@@ -5087,10 +4936,10 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 	// Nodes that need no traversal: literals, patterns (handled via definePattern),
 	// Placeholder, WildcardPattern. (StructDef/EnumDef/TypeDef/ExternType/
 	// TypeAlias/InterfaceDef/ImportStmt are handled above for nested-decl support.)
-	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.CodepointLit, *ast.StringLit, *ast.Placeholder, *ast.PlaceholderParam,
+	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.CodepointLit, *ast.Placeholder, *ast.PlaceholderParam,
 		*ast.WildcardPattern,
 		*ast.IdentPattern, *ast.AsPattern, *ast.OrPattern, *ast.EnumPattern, *ast.StructPattern,
-		*ast.TuplePattern, *ast.ListPattern, *ast.MapPattern, *ast.ExternPackage:
+		*ast.TuplePattern, *ast.ListPattern, *ast.MapPattern:
 		// nothing to walk
 	}
 }
@@ -5273,13 +5122,6 @@ func (b *builder) walkBlockWithEnd(block *ast.Block, scope *Scope, endLine, endC
 	if block == nil {
 		return scope
 	}
-	// After the statements are walked, so a bare callee's reference is
-	// recorded (LoopNeverBreaks).
-	defer func() {
-		if te, ok := checkUnreachable(b.file, block); ok {
-			b.file.TypeErrors = append(b.file.TypeErrors, te)
-		}
-	}()
 	for _, stmt := range block.Stmts {
 		switch s := stmt.(type) {
 		case *ast.Binding:
@@ -5311,69 +5153,12 @@ func (b *builder) walkBlockWithEnd(block *ast.Block, scope *Scope, endLine, endC
 		case *ast.TestDecl:
 			b.walkTestDecl(s, scope)
 
-		case *ast.TupleDestructure:
-			b.walkNode(s.Value, scope)
-			for _, binding := range s.Bindings {
-				if binding != nil {
-					sym := &Symbol{
-						Name: binding.Name,
-						Kind: SymbolBinding,
-						Pos:  Pos{Line: binding.Line, Col: binding.Col},
-						Node: s,
-					}
-					if !ast.IsDiscardName(binding.Name) {
-						scope.Define(sym)
-					}
-					b.define(sym.Pos, sym)
-				}
-			}
-
-		case *ast.StructDestructure:
-			b.walkNode(s.Value, scope)
-			for _, f := range s.Fields {
-				if f.Binding != "" {
-					line := structPatternFieldBindingLine(f, s.Line)
-					sym := &Symbol{
-						Name: f.Binding,
-						Kind: SymbolBinding,
-						Pos:  Pos{Line: line, Col: f.BindingCol},
-						Node: s,
-					}
-					if !ast.IsDiscardName(f.Binding) {
-						scope.Define(sym)
-					}
-					b.define(sym.Pos, sym)
-				}
-			}
-
 		case *ast.PatternDestructure:
 			b.walkNode(s.Value, scope)
 			b.defineAssertedPattern(s, scope)
 
 		case *ast.PatternBinding:
 			b.walkPatternBinding(s, scope)
-
-		case *ast.DistinctDestructure:
-			// Register a Reference at the type-name position (`Id` in
-			// `Id(unwrapped) = id`) so hover shows the distinct type.
-			if s.TypeNameExpr != nil {
-				b.walkTypeExpr(s.TypeNameExpr, scope)
-			} else if sym := scope.Lookup(s.TypeName); sym != nil {
-				b.file.References[Pos{Line: s.Line, Col: s.Col}] = sym
-			}
-			b.walkNode(s.Value, scope)
-			if s.Binding != nil {
-				sym := &Symbol{
-					Name: s.Binding.Name,
-					Kind: SymbolBinding,
-					Pos:  Pos{Line: s.Binding.Line, Col: s.Binding.Col},
-					Node: s,
-				}
-				if !ast.IsDiscardName(s.Binding.Name) {
-					scope.Define(sym)
-				}
-				b.define(sym.Pos, sym)
-			}
 
 		case *ast.ImplBlock, *ast.ImplConformance:
 			// Behavior is declared at module top level (spec §7): a block
@@ -5397,7 +5182,67 @@ func (b *builder) walkBlockWithEnd(block *ast.Block, scope *Scope, endLine, endC
 			b.walkNode(stmt, scope)
 		}
 	}
+	b.walkBlockDebug(block, scope)
 	return scope
+}
+
+// walkBlockDebug writes the name-only Debug of each opaque struct, enum and
+// distinct type block declares (synthesizeBlockDebug, FileBodies.BlockDebug)
+// and resolves it in the block's scope, where the type's name and its
+// siblings' resolve, after the statements, so a declaration later in the
+// block is seen: its function's symbol, as defineImplBlockStub defines a
+// module-level impl's, then its parameter and body (walkImplBlockBodies).
+// A block walked again keeps the impl it was given.
+func (b *builder) walkBlockDebug(block *ast.Block, scope *Scope) {
+	binds := blockTypeDeclsBinding(block)
+	var debugScope *Scope
+	for _, stmt := range block.Stmts {
+		if _, done := b.file.BlockDebug[stmt]; done || !binds[stmt] {
+			continue
+		}
+		impl := synthesizeBlockDebug(stmt, len(b.file.BlockDebug))
+		if impl == nil {
+			continue
+		}
+		if b.file.BlockDebug == nil {
+			b.file.BlockDebug = map[ast.Node]*ast.ImplBlock{}
+		}
+		b.file.BlockDebug[stmt] = impl
+		from := len(b.file.TypeErrors)
+		recv := TypeExprBaseName(impl.Receiver)
+		for _, fn := range implBlockFuncDefs(impl) {
+			setImplItemInterface(fn, impl.Interface)
+			pos := Pos{Line: fn.Line, Col: fn.Col}
+			b.define(pos, &Symbol{Name: fn.Name, Kind: SymbolFunction, Pos: pos, Node: fn, OwningType: recv})
+		}
+		if debugScope == nil {
+			debugScope = b.blockDebugScope(scope)
+		}
+		b.walkImplBlockBodies(impl, debugScope)
+		repointSynthErrors(impl, b.file.TypeErrors[from:])
+	}
+}
+
+// blockDebugScope is the scope the universal Debug of a type a block
+// declares is resolved in: the block's, where the type and its siblings
+// resolve, except that a name a block binds to an enum variant it declares
+// (`enum Level { Debug }` binds `Debug` for the rest of its block) names
+// what the file binds it to. The synthesized body names the protocol
+// interfaces and never a variant bare, as at module level, where a
+// variant never takes a name the prelude binds (variantMayTakeScopeSlot).
+func (b *builder) blockDebugScope(scope *Scope) *Scope {
+	out := NewScope(scope)
+	for s := scope; s != nil && s != b.fileScope; s = s.Parent {
+		for name, sym := range s.Symbols {
+			if !isLocalVariant(sym) || out.LookupLocal(name) != nil {
+				continue
+			}
+			if outer := b.fileScope.Lookup(name); outer != nil {
+				out.Define(outer)
+			}
+		}
+	}
+	return out
 }
 
 // defineAssertedPattern binds the names of `assert Pattern = value`, a

@@ -10,6 +10,13 @@
 // std/url crosses through std/url/host (rt/url.go, pure), the others through
 // std/http/host here.
 //
+// A count, size, code or duration in nanoseconds crosses as an rt.Int of
+// any size, and the Go side saturates one past int64 to its bound (a
+// timeout past int64 nanoseconds waits as long as the longest one Go
+// holds), since every such value means what the bound means. A value
+// that must fit, such as an instant's nanoseconds for `format_time`, is
+// declared `Int64` in std/http/host (internal/hostgen package doc).
+//
 // inventory.txt lists every exported identifier of Go's HTTP packages, what
 // Nomi does with it and the phase that lands it. TestGoInventoryIsComplete
 // holds it to the Go the tests run under, and every covered row of a landed
@@ -64,7 +71,11 @@
 // `std::http::host.listen` carries the `listen` class (not on js/wasm or
 // wasip1). A listener registers a drain hook (rt.OnDrain), so draining runs
 // `Server.Shutdown` before any grace period: accepting stops, taken requests
-// finish, `serve` returns and the drain ends. `http.serve_here` serves
+// finish, `serve` returns and the drain ends. Go's Shutdown waits for no
+// request whose connection is hijacked, so the listener holds each request
+// the program took until its `finish` and waits for those too, within the
+// same budget: a WebSocket whose handler is still returning after its
+// client closed is not cancelled by the shutdown. `http.serve_here` serves
 // requests as tasks of the enclosing `concurrent` block;
 // `std::http::testing.with_server` uses it with a certificate from
 // `std::http::host.test_certificate`.
@@ -84,7 +95,7 @@
 // expected type is typed from its wildcards
 // (internal/analysis/checked_literal_args.go), and `P`'s fields are held to
 // `Parse` and `Display` there. `Route.to` and `to_with` make an `Entry` (a
-// pattern and `(Request) -> Maybe<Response>`, `None` a 404); `to_with`
+// pattern and `(Request) -> Option<Response>`, `None` a 404); `to_with`
 // reads path values through `parse.read_fields`. `ParseFields` at an
 // anonymous struct has no impl: the checker admits it when each field
 // implements `Parse` and `Display`
@@ -96,7 +107,14 @@
 //
 // `Response.redirect` and `Response.content` run Go's `Redirect` and
 // `ServeContent` on a recorder; `http.serve_file` reads through std/fs and
-// hands the bytes to `ServeContent`. Cookies cross as field lists; a
+// hands the bytes to `ServeContent`. A response with no `Content-Type` gets
+// one before ServeContent runs (contentTypeOf): Go's own table for the
+// name's extension, else the data's sniffed type, never the machine's mime
+// tables, which ServeContent would read. Go's Header is a map, so every header
+// list that crosses to Nomi (a response, a request, a recorder's, a
+// multipart part's) is sorted by name, each name's values in order
+// (`flatHeader`), and the same header always crosses as the same list,
+// in the order Header.Write sends. Cookies cross as field lists; a
 // `CookieJar` is Go's cookiejar (rt.HTTPJar). `Headers.write_to`
 // (`Header.WriteSubset`), `Protocol.parse` (`ParseHTTPVersion`),
 // `Request.basic_auth` and `Request.add_cookie` cross as plain strings. A
@@ -105,11 +123,20 @@
 // is a digest of its parts, so the separately computed `Content-Type` and
 // bytes agree.
 //
+// A date is GMT whatever zone it names (RFC 9110 section 5.6.7, RFC
+// 6265 section 5.1.1). Go's time.Parse reads an abbreviation such as EST
+// against the process's zone, so no date here goes through it with
+// time.Local: `parse_time` and a cookie's Expires are read in UTC by
+// `gmtDate`, and `answer_content` rewrites the `If-*` dates of its
+// request as IMF-fixdates before `ServeContent` reads them.
+//
 // # Body limits
 //
-// Form readers read through `read_capped` (Nomi, std/http.nomi), which
-// copies at most one byte past the limit into `Writer.collect` and leaves
-// the rest unread. The limit is the request's `body_limit`
+// Form readers read through `read_capped` (Nomi, std/http.nomi). A
+// streamed body is read by ReadAtMost (`read_at_most`), at most one byte
+// past the limit, into a Bytes value with no Writer, leaving the rest
+// unread; a held stream is read with no effect of its own, so a form
+// reader has none. A body of bytes is measured. The limit is the request's `body_limit`
 // (`Request.limit_body`, which also applies MaxBytesReader semantics;
 // `Server.max_body` sets it on every request in `answer`), else 10 MB for
 // URL-encoded and 32 MB for multipart. A read cut off exactly at
@@ -148,8 +175,10 @@
 // sets a past deadline when it ends, so a cancelled task's I/O stops. A
 // listener (rt.NetListener) accepts on a goroutine into a channel, so
 // `Listener.accept` can stop for cancellation or an accept deadline, and
-// registers a drain hook that closes it. `net.Error` sorts Go errors with
-// errors.Is against system error numbers (not matched on Windows).
+// registers a drain hook that closes it. `net.Error` sorts Go errors by the
+// errno they carry as stdio.Errno reads it, which names a Windows code by
+// the Unix errno for the same failure, so a refused or reset connection is
+// the same variant on every system.
 // `dial_with`, `tls_dial` and `lookup` carry the `connect` class (not on
 // js/wasm, which offers only `fetch`, or wasip1), where each returns the
 // no-sockets error (`noSocketsMessage`).

@@ -21,6 +21,21 @@ func ListCellSeq[T any, N ListCellShape[T, N]](xs *N) Seq[T] {
 	}}
 }
 
+// ListCellCursor steps a List one element per call, false once it is spent:
+// what SeqZipCursor pulls a List on zip's right side through.
+func ListCellCursor[T any, N ListCellShape[T, N]](xs *N) func() (T, bool) {
+	node := xs
+	return func() (T, bool) {
+		if node == nil {
+			var zero T
+			return zero, false
+		}
+		cell := ListCell[T, N](*node)
+		node = cell.Tail
+		return cell.Head, true
+	}
+}
+
 // SeqToListCells materializes in source order using the consumer's cell type.
 func SeqToListCells[T any, N ListCellShape[T, N]](fr *Frame, src Seq[T]) *N {
 	var items []T
@@ -36,7 +51,7 @@ func SeqToListCells[T any, N ListCellShape[T, N]](fr *Frame, src Seq[T]) *N {
 }
 
 // ListCellHead reads the first element without copying cells.
-func ListCellHead[T any, N ListCellShape[T, N]](xs *N) Maybe[T] {
+func ListCellHead[T any, N ListCellShape[T, N]](xs *N) Option[T] {
 	if xs == nil {
 		return None[T]()
 	}
@@ -44,7 +59,7 @@ func ListCellHead[T any, N ListCellShape[T, N]](xs *N) Maybe[T] {
 }
 
 // ListCellTail distinguishes an empty input from a singleton's empty tail.
-func ListCellTail[T any, N ListCellShape[T, N]](xs *N) Maybe[*N] {
+func ListCellTail[T any, N ListCellShape[T, N]](xs *N) Option[*N] {
 	if xs == nil {
 		return None[*N]()
 	}
@@ -105,8 +120,9 @@ func SortSliceToListCells[T any, N ListCellShape[T, N]](items []T, less func(T, 
 
 // ListCellRemoveAt is `List.remove_at`: the list without the element at
 // zero-based index, rebuilding the cells before it and sharing the cells
-// after it. An index outside `0 <= index < length` traps with
-// IndexOutOfRangeText, as `Vector.set` does.
+// after it. The caller checks the index against ListCellCount first, as
+// std's `List.remove_at` answers None outside it; an index outside
+// `0 <= index < length` traps with IndexOutOfRangeText.
 func ListCellRemoveAt[T any, N ListCellShape[T, N]](xs *N, index int64) *N {
 	length := ListCellCount[T, N](xs)
 	if index < 0 || index >= length {

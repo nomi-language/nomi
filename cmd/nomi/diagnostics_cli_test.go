@@ -16,7 +16,7 @@ func TestDiagnostics_NameTheirFile(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
-	env := append(os.Environ(), "NOMI_FFIRUN_CACHE_ROOT="+t.TempDir(), "NOMI_COLOR=never", "NOMI_DIAGNOSTICS=")
+	env := append(os.Environ(), "NOMI_RUNNER_CACHE_ROOT="+t.TempDir(), "NOMI_COLOR=never", "NOMI_DIAGNOSTICS=")
 	dir := t.TempDir()
 	mustWrite(t, filepath.Join(dir, "main.nomi"),
 		"import std::io\nimport other\n\nfn main()\n  x: Int = \"s\"\n  io.print(other.f())\nend\n")
@@ -98,7 +98,7 @@ func TestDiagnostics_ImportedFileBuildErrors(t *testing.T) {
 		t.Skip("integration; -short")
 	}
 	// The short form, which names each file on each line.
-	env := append(os.Environ(), "NOMI_FFIRUN_CACHE_ROOT="+t.TempDir(), "NOMI_DIAGNOSTICS=short")
+	env := append(os.Environ(), "NOMI_RUNNER_CACHE_ROOT="+t.TempDir(), "NOMI_DIAGNOSTICS=short")
 	const manifest = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n"
 	const main = "import std::io\nimport helper\n\nfn main()\n  io.print(helper.greet())\nend\n"
 	const test = "import helper\n\ntest \"greet\"\n  assert helper.greet() == \"hi\"\nend\n"
@@ -164,7 +164,7 @@ func TestDiagnostics_MissingImportIsAnErrorAtTheImport(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
-	env := append(os.Environ(), "NOMI_FFIRUN_CACHE_ROOT="+t.TempDir(), "NOMI_COLOR=never", "NOMI_DIAGNOSTICS=")
+	env := append(os.Environ(), "NOMI_RUNNER_CACHE_ROOT="+t.TempDir(), "NOMI_COLOR=never", "NOMI_DIAGNOSTICS=")
 	const lib = `error: no module ` + "`lib`" + `: no file lib.nomi in this file's directory
  --> main.nomi:1:8
   |
@@ -230,7 +230,7 @@ func TestDiagnostics_GroupedImportPath(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
-	env := append(os.Environ(), "NOMI_FFIRUN_CACHE_ROOT="+t.TempDir(), "NOMI_COLOR=never", "NOMI_DIAGNOSTICS=")
+	env := append(os.Environ(), "NOMI_RUNNER_CACHE_ROOT="+t.TempDir(), "NOMI_COLOR=never", "NOMI_DIAGNOSTICS=")
 	dir := t.TempDir()
 	mustWrite(t, filepath.Join(dir, "main.nomi"), "import std::{io, regex.Regex}\n\nfn main()\n  io.print(\"x\")\nend\n")
 	want := "error: braces select names from one file, as in `std::regex.{Regex, Match}`\n" +
@@ -276,7 +276,7 @@ func TestCommands_ReportAnUnusablePathPlainly(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
-	env := append(os.Environ(), "NOMI_FFIRUN_CACHE_ROOT="+t.TempDir())
+	env := append(os.Environ(), "NOMI_RUNNER_CACHE_ROOT="+t.TempDir())
 	dir := t.TempDir()
 	mustWrite(t, filepath.Join(dir, "notes.txt"), "hello\n")
 	mustWrite(t, filepath.Join(dir, "bad.nomi"), "fn f( {\n")
@@ -313,7 +313,7 @@ func TestDiagnostics_ASyntaxErrorInAnImportedFileNamesIt(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
-	env := append(os.Environ(), "NOMI_FFIRUN_CACHE_ROOT="+t.TempDir(), "NOMI_DIAGNOSTICS=short")
+	env := append(os.Environ(), "NOMI_RUNNER_CACHE_ROOT="+t.TempDir(), "NOMI_DIAGNOSTICS=short")
 	dir := t.TempDir()
 	mustWrite(t, filepath.Join(dir, "main.nomi"),
 		"import std::io\nimport other\n\nfn main()\n  io.print(other.f())\nend\n")
@@ -331,13 +331,13 @@ func TestDiagnostics_ASyntaxErrorInAnImportedFileNamesIt(t *testing.T) {
 // The program's own errors (orphan and duplicate impls, duplicate type-owned
 // functions and impl blocks, inherent impls outside their type's file) are
 // found while the entry is checked, and each is printed at the file its
-// position is in, with that file's source line: here child.nomi, imported by
-// main.nomi. They were printed with main.nomi's path at child.nomi's line.
+// position is in, with that file's source line: here child.nomi and
+// other.nomi, imported by main.nomi. They were printed with main.nomi's path at child.nomi's line.
 func TestDiagnostics_ProgramErrorsNameTheirFile(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
-	env := append(os.Environ(), "NOMI_FFIRUN_CACHE_ROOT="+t.TempDir(), "NOMI_COLOR=never", "NOMI_DIAGNOSTICS=")
+	env := append(os.Environ(), "NOMI_RUNNER_CACHE_ROOT="+t.TempDir(), "NOMI_COLOR=never", "NOMI_DIAGNOSTICS=")
 	dir := t.TempDir()
 	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[module]\nname = \"shop\"\n")
 	mustWrite(t, filepath.Join(dir, "main.nomi"), `import
@@ -411,8 +411,9 @@ impl Shout for Box
     end
 end
 `)
-	wantShort := "child.nomi:8:8: duplicate impl: `Display` is implemented for `bool.Bool` by modules child, std/bool (function `to_string`); a type implements an interface once at each set of type arguments\n" +
-		"child.nomi:40:8: duplicate impl: `Shout` is implemented for `child.Box` by modules child, other (function `shout`); a type implements an interface once at each set of type arguments\n" +
+	wantShort := "child.nomi:7:1: duplicate impl: `Display` is implemented for `bool.Bool` by modules child, std/bool; a type implements an interface once at each set of type arguments\n" +
+		"other.nomi:7:1: duplicate impl: `Shout` is implemented for `child.Box` by modules child, other; a type implements an interface once at each set of type arguments\n" +
+		"child.nomi:39:1: note: the other impl is here\n" +
 		"child.nomi:14:12: duplicate type-owned function: `Box.a` is defined 2 times — a type may define each function at most once\n" +
 		"child.nomi:13:1: duplicate type-owned impl: `impl Box` appears 2 times in file \"child\" — merge its functions into one block\n" +
 		"child.nomi:8:8: orphan impl: `Display` (declared in module \"std\") for `Bool` (declared in module \"std\") cannot be implemented in module \"shop\" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing module\n" +
@@ -423,7 +424,8 @@ end
 	// Each long diagnostic shows child.nomi's own source line.
 	excerpts := []string{
 		" --> child.nomi:8:8\n  |\n8 |     fn to_string(_b: Bool) -> String\n",
-		"  --> child.nomi:40:8\n   |\n40 |     fn shout(_v: Box) -> String\n",
+		" --> child.nomi:7:1\n  |\n7 | impl Display for Bool\n",
+		" --> other.nomi:7:1\n  |\n7 | impl Shout for Box\n",
 		"  --> child.nomi:14:12\n   |\n14 |     pub fn a(b: Box) -> Int\n",
 		"  --> child.nomi:13:1\n   |\n13 | impl Box\n",
 		"  --> child.nomi:29:1\n   |\n29 | impl Thing\n",
@@ -448,18 +450,16 @@ func TestDiagnostics_AnOrphanImplInAnotherModuleNamesItsFile(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
-	env := append(os.Environ(), "NOMI_FFIRUN_CACHE_ROOT="+t.TempDir(), "NOMI_DIAGNOSTICS=short")
+	env := append(os.Environ(), "NOMI_RUNNER_CACHE_ROOT="+t.TempDir(), "NOMI_DIAGNOSTICS=short")
 	dir := t.TempDir()
-	mustWrite(t, filepath.Join(dir, "app", "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n")
-	mustWrite(t, filepath.Join(dir, "app", "go.mod"), "module app\n\ngo 1.27.0\n\nrequire fx v0.0.0\n\nreplace fx => ../fx\n")
+	mustWrite(t, filepath.Join(dir, "app", "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\nfx = { dir = \"../fx\" }\n")
 	mustWrite(t, filepath.Join(dir, "app", "main.nomi"), "import\n    std::io\n    fx::rate.Rate\nend\n\nfn main()\n    io.inspect(Rate{per_unit: 4})\nend\n")
 	mustWrite(t, filepath.Join(dir, "fx", "nomi.toml"), "[module]\nname = \"fx\"\n")
-	mustWrite(t, filepath.Join(dir, "fx", "go.mod"), "module fx\n\ngo 1.27.0\n")
 	mustWrite(t, filepath.Join(dir, "fx", "rate.nomi"), "pub struct Rate\n    per_unit: Int\nend\n\nimpl Display for Bool\n    fn to_string(_b: Bool) -> String\n        \"b\"\n    end\nend\n")
 
 	// The file is printed as a path of the system, the module by its name.
 	file := filepath.Join("fx", "rate.nomi")
-	want := file + ":6:8: duplicate impl: `Display` is implemented for `bool.Bool` by modules fx/rate, std/bool (function `to_string`); a type implements an interface once at each set of type arguments\n" +
+	want := file + ":5:1: duplicate impl: `Display` is implemented for `bool.Bool` by modules fx/rate, std/bool; a type implements an interface once at each set of type arguments\n" +
 		file + ":6:8: orphan impl: `Display` (declared in module \"std\") for `Bool` (declared in module \"std\") cannot be implemented in module \"fx\" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing module\n"
 	// A path outside the working directory is printed whole. On macOS the
 	// temporary directory is printed resolved (/private/var/...); on Windows

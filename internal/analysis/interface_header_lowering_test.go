@@ -130,15 +130,15 @@ func TestHeaderLower_DeriveImplSynthesizes(t *testing.T) {
   y: Int
 
 end
-derive Equatable for Point`
+derive Comparable for Point`
 	out, errs := lowerNewform(t, src)
 	expectLowerClean(t, errs)
-	blk := findImplBlock(out, "Equatable", "Point")
+	blk := findImplBlock(out, "Comparable", "Point")
 	if blk == nil {
-		t.Fatalf("expected a synthesized `impl Equatable for Point` block")
+		t.Fatalf("expected a synthesized `impl Comparable for Point` block")
 	}
 	if len(blk.Items) == 0 {
-		t.Errorf("expected the synthesized equal method, got an empty block")
+		t.Errorf("expected the synthesized compare method, got an empty block")
 	}
 	if !analysis.IsSynthesizedLine(blk.Line) {
 		t.Errorf("expected the derived block at a synth-band position, got line %d", blk.Line)
@@ -152,10 +152,13 @@ func TestHeaderLower_DeriveNonDerivableErrors(t *testing.T) {
 end
 derive Speech for Point`
 	_, errs := lowerNewform(t, src)
-	expectLowerErr(t, errs, "unknown derivable protocol")
+	expectLowerErr(t, errs, "`derive Speech for Point`: `Speech` is not an interface derive can write")
 }
 
-func TestHeaderLower_DeriveAndManualImplConflict(t *testing.T) {
+// A derive beside a hand-written impl is lowered like any other: which
+// interface each names is known only after names resolve, so the conflict
+// is coherence's, by identity (derive_identity_test.go).
+func TestHeaderLower_DeriveBesideAManualImplIsLowered(t *testing.T) {
 	src := `struct Point
   x: Int
 
@@ -169,9 +172,9 @@ impl Equatable for Point
 end
 `
 	out, errs := lowerNewform(t, src)
-	expectLowerErr(t, errs, "conflicts with a hand-written `impl Equatable for Point")
-	if len(implBlocks(out)) != 1 {
-		t.Fatalf("expected only the manual impl block after conflict, got %d", len(implBlocks(out)))
+	expectLowerClean(t, errs)
+	if len(implBlocks(out)) != 2 {
+		t.Fatalf("expected the manual impl block and the derived one, got %d", len(implBlocks(out)))
 	}
 }
 
@@ -206,7 +209,7 @@ func TestHeaderLower_ImplBlockMultiInterface(t *testing.T) {
 	// A foreign type implementing two interfaces is two separate
 	// `impl Iface for Type` blocks, each carrying the receiver's generics.
 	src := `impl iter for Box<T>
-  fn next(_b: self) -> Maybe<(T, self)>
+  fn next(_b: self) -> Option<(T, self)>
       None
   end
 end
@@ -372,8 +375,8 @@ end
 }
 
 func TestHeaderProject_SameInterfaceSameMethodCollides(t *testing.T) {
-	// Two functions for the same interface implementation collide on the
-	// (Iface, method, receiver) dispatch slot.
+	// A function written twice in one impl block is no second impl but a
+	// name declared twice in the block.
 	src := `interface A
   fn foo(x: self) -> Int
 end
@@ -393,7 +396,7 @@ impl A for T
 end
 
 `
-	expectErrContaining(t, checkUniversalDebugProject(t, src), "duplicate impl")
+	expectErrContaining(t, checkUniversalDebugProject(t, src), "function 'foo' is declared twice in `impl A for T`")
 }
 
 func TestHeaderProject_TwoModuleFunctionsCollide(t *testing.T) {

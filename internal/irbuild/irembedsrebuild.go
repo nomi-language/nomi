@@ -9,23 +9,23 @@ import (
 
 // A value, not a construction, whose type converts below its top to the
 // type expected (spec §5 *Covariant conversion*), where an element is not
-// already a value of the wider type: `w: Maybe<Shape> = m` for `m:
-// Maybe<Circle>` and `enum Shape { embeds Circle }`, `d: Maybe<Display> = m`
-// for `m: Maybe<List<Int>>`, `b: Box<Display> = bx` for `bx: Box<Int>`, or
+// already a value of the wider type: `w: Option<Shape> = m` for `m:
+// Option<Circle>` and `enum Shape { embeds Circle }`, `d: Option<Display> = m`
+// for `m: Option<List<Int>>`, `b: Box<Display> = bx` for `bx: Box<Int>`, or
 // the narrower operand of `m == Some(Shape.Dot)`. A construction in that
 // position is built at the expected type, so its element converts where it
 // sits. A value already built is not the same runtime value: a Shape holding
 // a Circle is the enum's record around the Circle record
 // (ir.NewMakeVariantEmbed), a List<Int> held as a Display is boxed, and a
 // Box<Int>'s descriptor names its type argument. So the value is rebuilt at
-// the wider type, not relabelled, each part converted by coerceEmpty (which
+// the wider type, not relabelled, each part converted by convertTo (which
 // boxes it, widens it into its enum, wraps a function or comes back here for
 // a nested value):
 //
 //   - a tuple, an anonymous record or a user generic struct is made again
-//     from its parts, each converted to the wider part (coerceEmpty, which
+//     from its parts, each converted to the wider part (convertTo, which
 //     widens an embedded value and comes back here for a nested one);
-//   - a generic enum instance (`Maybe`, `Result`, a user `Box<T>`) goes
+//   - a generic enum instance (`Option`, `Result`, a user `Box<T>`) goes
 //     through an adapter function that matches each variant and makes it
 //     again at the wider instance with its payloads converted. The adapter
 //     takes itself as a capture, so an enum holding its own instance
@@ -42,10 +42,11 @@ import (
 
 // rebuildWidened answers v, a value of kind have, as a value of kind want,
 // where the two are the same tuple, record, generic struct, generic enum or
-// collection shape and each part converts. ok is false when the shapes
-// differ or a part does not convert; the parts read before the failure stay
-// in the block, as effect-free reads of v whose results nothing uses.
-func (bl *irScalarBuilder) rebuildWidened(at ast.Node, v ir.Temp, have, want kind) (ir.Temp, bool) {
+// collection shape and each part converts. rebuilt is false when the shapes
+// differ or a part does not convert, and convertTo then declines; the
+// parts read before the failure stay in the block, as effect-free reads of v
+// whose results nothing uses.
+func (bl *irScalarBuilder) rebuildWidened(at ast.Node, v ir.Temp, have, want kind) (out ir.Temp, rebuilt bool) {
 	if have == want {
 		return v, true
 	}
@@ -60,7 +61,7 @@ func (bl *irScalarBuilder) rebuildWidened(at ast.Node, v ir.Temp, have, want kin
 		return bl.rebuildMap(at, v, have, want)
 	}
 	if he, isSet := setElem(have); isSet {
-		if we, wset := setElem(want); wset && have != kindEmptySet && want != kindEmptySet && irRetainedSetKind(have) && irRetainedSetKind(want) {
+		if we, wset := setElem(want); wset && irRetainedSetKind(have) && irRetainedSetKind(want) {
 			return bl.rebuildMapped(at, v, ir.IterOverSet, ir.IterToSet, he, we, want)
 		}
 		return ir.NoTemp, false
@@ -68,7 +69,7 @@ func (bl *irScalarBuilder) rebuildWidened(at ast.Node, v ir.Temp, have, want kin
 	if he, isVector := vectorElem(have); isVector {
 		// A Vector holds any value a call passes, as its literal does
 		// (vectorMakeOf): an interface's existential among them.
-		if we, wvector := vectorElem(want); wvector && have != kindEmptyVector && want != kindEmptyVector && irCallOperandKind(he) && irCallOperandKind(we) {
+		if we, wvector := vectorElem(want); wvector && irCallOperandKind(he) && irCallOperandKind(we) {
 			return bl.rebuildMapped(at, v, ir.IterOverVector, ir.IterToVector, he, we, want)
 		}
 		return ir.NoTemp, false
@@ -96,13 +97,12 @@ func (bl *irScalarBuilder) rebuildWidened(at ast.Node, v ir.Temp, have, want kin
 }
 
 // irSameGeneric reports whether a and b are two instances of one generic
-// declaration: a user generic struct or enum, or a prelude enum.
+// declaration: a user generic struct or enum, or a prelude enum. A std
+// generic struct is none: std structs are invariant (spec §5 *Covariant
+// conversion*), so no accepted program rebuilds one at a wider type.
 func irSameGeneric(a, b *typeDef) bool {
 	if a.genericOf != nil {
 		return a.genericOf == b.genericOf
-	}
-	if a.genStructOf != nil {
-		return a.genStructOf == b.genStructOf
 	}
 	return a.preludeOf != nil && b.preludeOf != nil && a.preludeOf.spec == b.preludeOf.spec
 }
@@ -110,7 +110,7 @@ func irSameGeneric(a, b *typeDef) bool {
 // rebuildPart converts one part read off the value being rebuilt into the
 // wider part, as an argument enters its parameter.
 func (bl *irScalarBuilder) rebuildPart(at ast.Node, v ir.Temp, have, want kind) (ir.Temp, bool) {
-	out, k, ok := bl.coerceEmpty(at, v, have, want)
+	out, k, ok := bl.convertTo(at, v, have, want)
 	return out, ok && k == want
 }
 
@@ -158,12 +158,11 @@ func (bl *irScalarBuilder) rebuildRecord(at ast.Node, v ir.Temp, have, want kind
 }
 
 // rebuildDistinct makes a user generic distinct type again at want from its
-// inner value converted: `Ids<Maybe<Int>>` as an `Ids<Display>` unwraps the
+// inner value converted: `Ids<Option<Int>>` as an `Ids<Display>` unwraps the
 // List, rebuilds it, and wraps it at the wider instance.
 func (bl *irScalarBuilder) rebuildDistinct(at ast.Node, v ir.Temp, have, want kind) (ir.Temp, bool) {
 	hd, wd := have.def, want.def
-	held := func(d *typeDef) bool { return irWrappingDistinct(d) || irCompositeDistinct(d) }
-	if !wd.isDistinct || !held(hd) || !held(wd) {
+	if !wd.isDistinct || !(irWrappingDistinct(hd) || irCompositeDistinct(hd)) || !(irWrappingDistinct(wd) || irCompositeDistinct(wd)) {
 		return ir.NoTemp, false
 	}
 	p := bl.distinctProjection(at, v, have, false, "rebuild")
@@ -206,14 +205,14 @@ func (bl *irScalarBuilder) rebuildStruct(at ast.Node, v ir.Temp, have, want kind
 }
 
 func (bl *irScalarBuilder) rebuildList(at ast.Node, v ir.Temp, have, want kind) (ir.Temp, bool) {
-	if have == kindEmptyList || want == kindEmptyList || have.comp == nil || want.comp == nil || len(have.comp.parts) != 1 || len(want.comp.parts) != 1 {
+	if have.comp == nil || want.comp == nil || len(have.comp.parts) != 1 || len(want.comp.parts) != 1 {
 		return ir.NoTemp, false
 	}
 	return bl.rebuildMapped(at, v, ir.IterOverList, ir.IterToList, have.comp.parts[0], want.comp.parts[0], want)
 }
 
 func (bl *irScalarBuilder) rebuildMap(at ast.Node, v ir.Temp, have, want kind) (ir.Temp, bool) {
-	if have == kindEmptyMap || want == kindEmptyMap || !irRetainedMapKind(have) || !irRetainedMapKind(want) {
+	if !irRetainedMapKind(have) || !irRetainedMapKind(want) {
 		return ir.NoTemp, false
 	}
 	hp := bl.g.tupleKind([]kind{have.comp.parts[0], have.comp.parts[1]})
@@ -264,10 +263,9 @@ func (bl *irScalarBuilder) rebuildAdapter(at ast.Node, have, want kind) (ir.Temp
 
 	pos := bl.g.irNodePos(at)
 	f := ir.NewFunc(pos, "widen")
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
-	sh.frame = newIRFuncFrame(f)
+	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(pos, "entry")
-	child := &irScalarBuilder{g: bl.g, sh: sh, f: f, b: sh.entry, parent: bl, bound: map[string]ir.Temp{}, boundK: map[string]kind{}, rebuildBody: true, unwritten: true}
+	child := &irScalarBuilder{g: bl.g, sh: sh, f: f, b: sh.entry, parent: bl, rebuildBody: true, unwritten: true}
 	x := bl.g.irAddParam(f, ir.NewSymbol("_"), have)
 	var ok bool
 	recursive := false
@@ -335,7 +333,7 @@ type irRebuildCap struct {
 func (bl *irScalarBuilder) rebuildSelfRef(key [2]kind) (ir.Temp, bool) {
 	self, building := bl.g.rebuilding[key]
 	if !building {
-		return ir.NoTemp, false
+		panic("irbuild: rebuildSelfRef: rebuildSelfRef is called only for a key irRebuildReaches found on the rebuilding stack")
 	}
 	if self.f == bl.f {
 		return self.self, true
@@ -431,26 +429,13 @@ func (bl *irScalarBuilder) rebuildVariant(at ast.Node, x ir.Temp, hd *typeDef, h
 	return ir.NoTemp, false
 }
 
-// rebuildPayloadRead reads payload j of hv off x. A zero-sized payload has no
-// slot; a marker or Unit is made where it is needed, and any other one
-// declines.
+// rebuildPayloadRead reads payload j of hv off x. A payload with no slot,
+// Unit or a marker, is made from its type.
 func (bl *irScalarBuilder) rebuildPayloadRead(at ast.Node, x ir.Temp, hd *typeDef, hv *variantDef, j int) (ir.Temp, bool) {
 	part := hv.payloads[j]
 	pos := bl.g.irNodePos(at)
 	if part.slot < 0 {
-		switch {
-		case part.k == kindUnit:
-			c := ir.NewUnit(pos, bl.f.NewTemp())
-			bl.b.Append(c)
-			bl.side(c.Dst(), irScalarSide{k: part.k})
-			return c.Dst(), true
-		case part.k.tag == tagNamed && part.k.def != nil && irRetainedMarker(part.k.def):
-			c := ir.NewMarker(pos, bl.f.NewTemp(), bl.g.irTypeSym(part.k.def))
-			bl.b.Append(c)
-			bl.side(c.Dst(), irScalarSide{k: part.k})
-			return c.Dst(), true
-		}
-		return ir.NoTemp, false
+		return bl.irSlotlessValue(at, part.k), true
 	}
 	var p *ir.Proj
 	if hv.kind == "struct" {

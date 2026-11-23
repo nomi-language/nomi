@@ -34,10 +34,11 @@ end
 test "enum tuple payloads match and bind their contents"
     shape = Shape.Circle(3.0)
 
-    area = case shape
-        Shape.Point -> 0.0
-        Shape.Circle(r) -> r * r * 3.14
-    end
+    area =
+        case shape
+            Shape.Point     -> 0.0
+            Shape.Circle(r) -> r * r * 3.14
+        end
 
     assert area == 28.26
 end
@@ -45,28 +46,28 @@ end
 test "enum struct variants expose fields and defaults"
     err = Error.HttpError{status: 404, message: "not found"}
 
-    result = case err
-        Error.HttpError{retryable: True} -> "retry"
-        Error.HttpError{message:} -> message
-        Error.Timeout -> "timeout"
-        Error.ConnectionRefused -> "refused"
-    end
+    result =
+        case err
+            Error.HttpError{retryable: True} -> "retry"
+            Error.HttpError{message:}        -> message
+            Error.Timeout                    -> "timeout"
+            Error.ConnectionRefused          -> "refused"
+        end
 
-    assert err.status == 404
-    refute err.retryable
+    assert Error.HttpError{status: 404, retryable: False} = err
     assert result == "not found"
 end
 
 test "embedded enum variants expose embedded fields"
     c = Drawable.Circle2{radius: 5.0}
 
-    assert c.radius == 5.0
+    assert Drawable.Circle2{radius:} = c
+    assert radius == 5.0
 end
 
 enum Op
     Unary {f: (Int) -> Int, name: String}
     Scaled {f: (Int) -> Int, name: String, by: Int}
-    Nop
 end
 
 test "an enum field holding a function reads and calls"

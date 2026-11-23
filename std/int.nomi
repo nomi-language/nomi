@@ -17,8 +17,8 @@ import
     lists.List
     locale.Locale
     localize.NumberParseError
-    maybe.Maybe.{self, None, Some}
     multiply.Multiply
+    option.Option.{self, None, Some}
     productable.Productable
     remainder.Remainder
     results.Result.{self, Err, Ok}
@@ -28,12 +28,33 @@ import
     summable.Summable
 end
 
-//# Operations on `Int`, the one integer type, exact at any size: total
-//# division gated on the refinement types `NonZeroInt`/`PositiveInt`, floored
-//# division and modulo, powers, integer square roots, `gcd`/`lcm`, digits in
-//# a base, conversion to `Float` and `Decimal`, 64-bit modular arithmetic,
-//# and bit operations. The arithmetic, `Display`/`Debug`/`Equatable`/`Hashable`/`Comparable`
-//# impls give `Int` its string form, hashing, and total order.
+//# `Int`, the one integer type, and its operations. An Int is exact at any
+//# size: `+`, `-` and `*` never overflow.
+//#
+//# - **Refinements.** `NonZeroInt`, `NonNegativeInt` and `PositiveInt` (all in
+//#   the prelude), `Radix` and `Int64` are Ints that passed a check. `/` and
+//#   `%` take a `NonZeroInt` divisor, `Int.pow` a `NonNegativeInt` exponent
+//#   and `Int.to_digits` a `Radix`, so none of them can fail while the
+//#   program runs. A literal is checked when the program is compiled, and
+//#   `NonZeroInt.try_from(n)` checks a value the program computes.
+//# - **Division.** `/` and `%` round toward zero; `Int.floor_div` and
+//#   `Int.modulo` round toward negative infinity.
+//# - **Math.** `Int.abs`, `Int.sign`, `Int.pow`, `Int.sqrt`, `Int.gcd` and
+//#   `Int.lcm`.
+//# - **Conversion.** `Int.to_float`, `Int.to_decimal`, `Int.to_byte`,
+//#   `Int.to_codepoint`, `Int.to_digits` and `Int.from_digits`.
+//#   `String.to_int` reads an Int from text.
+//# - **Bits.** `&&&`, `|||`, `^^^`, `~~~`, `<<<` and `>>>`, `Int.bit_count`
+//#   and `Int.bit_length`, and the 64-bit modular `Int.wrapping_add`,
+//#   `Int.wrapping_sub` and `Int.wrapping_mul`.
+//# - **Machine words.** For hashes, checksums and wire formats: the 32-bit
+//#   modular `Int.wrapping_add_32`, `Int.wrapping_sub_32` and
+//#   `Int.wrapping_mul_32`, `Int.rotate_left_32` and `Int.rotate_right_32`,
+//#   `Int.leading_zeros_32`, `Int.trailing_zeros_32`, `Int.swap_bytes_16`,
+//#   `Int.swap_bytes_32` and their 64-bit siblings, and `Int.wrap_signed`.
+//#   Each reads its operands' low bits, so any Int is an operand.
+//# - **Text for a reader.** `Int.format` and `Int.parse_in` write and read
+//#   an Int as a locale writes numbers.
 //#
 //# ## Formatting numbers for a reader
 //#
@@ -57,8 +78,11 @@ end
 //#   picks the locale's native system. When the locale has no symbols for
 //#   that system, its Latin symbols stand: `en-u-nu-arab` writes
 //#   `١,٢٣٤,٥٦٧`.
-//# - **Options** out of range trap, naming the function and the option:
-//#   `Int.format: min_digits must be 1 to 100, got 0`.
+//# - **Options** are typed: a digit count is a `NonNegativeInt`, and the
+//#   digits after the decimal point are one `ClosedRange<NonNegativeInt>`,
+//#   `fraction: 0..=2`, so a negative count or a backwards range is a
+//#   compile error. A count has no upper bound: it is what the caller
+//#   asked for.
 //#
 //# ## Parsing numbers a reader wrote
 //#
@@ -105,58 +129,48 @@ end
 pub host type Int
 
 impl Int
-    /// Validates that `n` is non-zero and wraps it. Returns None when n == 0.
-    //! assert Int.to_non_zero(5) == Some(NonZeroInt(5))
-    //! assert Int.to_non_zero(-3) == Some(NonZeroInt(-3))
-    //! assert Int.to_non_zero(0) == None
-    //
-    pub fn to_non_zero(n: Int) -> Maybe<NonZeroInt>
-        if n == 0 then None else Some(NonZeroInt(n))
-    end
-
-    /// Validates that `n` is positive (> 0) and wraps it. Returns None for
-    /// zero or negative values.
-    //! assert Int.to_positive(5) == Some(PositiveInt(5))
-    //! assert Int.to_positive(0) == None
-    //! assert Int.to_positive(-3) == None
-    //
-    pub fn to_positive(n: Int) -> Maybe<PositiveInt>
-        if n > 0 then Some(PositiveInt(n)) else None
-    end
-
-    /// Converts an Int to the nearest Float, ties to even. Total. Precision
-    /// loss is possible for |x| > 2^53 (a Float has a 52-bit mantissa), and an
-    /// Int past the largest Float is an infinity.
+    /// The Float nearest to `x`, a tie going to the even one. A Float holds
+    /// 53 bits of precision, so every Int from -2^53 to 2^53 converts
+    /// exactly and one past that may be rounded. An Int past the largest
+    /// Float is an infinity.
     //! assert Int.to_float(5) == 5.0
     //! assert Int.to_float(-7) == -7.0
+    //! assert Int.to_float(9_007_199_254_740_993) == 9_007_199_254_740_992.0
     //! assert Int.to_float(Int.pow(10, 400)) == Float.positive_infinity()
     //
     pub host fn to_float(x: Int) -> Float
 
-    /// Converts an Int to a Decimal exactly, at scale 0. Total.
+    /// `n` as a Decimal with no digits after the decimal point. The
+    /// conversion is exact for every Int.
     //! assert Int.to_decimal(42) == 42d
     //! assert Int.to_decimal(-7) == -7d
     //! assert Int.to_decimal(123_456_789_012_345_678_901) == 123_456_789_012_345_678_901d
     //
     pub host fn to_decimal(n: Int) -> Decimal
 
-    /// Converts an Int to a Byte when it is in range 0..255.
+    /// `n` as a Byte, or `None` when `n` is outside 0 to 255.
     //! b = Int.to_byte(65)?
     //! assert Byte.to_int(b) == 65
     //! assert Int.to_byte(-1) == None
     //! assert Int.to_byte(256) == None
     //! assert Int.to_byte(Int.pow(2, 70)) == None
     //
-    pub host fn to_byte(n: Int) -> Maybe<Byte>
+    pub host fn to_byte(n: Int) -> Option<Byte>
 
-    /// Converts an Int to a Codepoint when it is a Unicode scalar value:
-    /// `0` through `0x10FFFF`, outside the UTF-16 surrogate block
-    /// `0xD800` through `0xDFFF`.
+    /// The Codepoint numbered `n`, or `None` when `n` is not a Unicode
+    /// scalar value: one from `0` through `0x10FFFF` that is not in the
+    /// UTF-16 surrogate block, `0xD800` through `0xDFFF`.
     //! assert Int.to_codepoint(65) == Some('A')
-    //! assert Int.to_codepoint(55_296) == None
-    //! assert Int.to_codepoint(1_114_112) == None
+    //! assert Option.map(Int.to_codepoint(0), Codepoint.to_int) == Some(0)
+    //! assert Option.map(Int.to_codepoint(0xD7FF), Codepoint.to_int) == Some(0xD7FF)
+    //! assert Option.map(Int.to_codepoint(0xE000), Codepoint.to_int) == Some(0xE000)
+    //! assert Option.map(Int.to_codepoint(0x10FFFF), Codepoint.to_int) == Some(0x10FFFF)
+    //! assert Int.to_codepoint(-1) == None
+    //! assert Int.to_codepoint(0xD800) == None
+    //! assert Int.to_codepoint(0xDFFF) == None
+    //! assert Int.to_codepoint(0x110000) == None
     //
-    pub host fn to_codepoint(n: Int) -> Maybe<Codepoint>
+    pub host fn to_codepoint(n: Int) -> Option<Codepoint>
 
     /// 64-bit modular addition: the low 64 bits of `a + b`, read as a signed
     /// 64-bit integer (two's complement), so the result is between
@@ -178,15 +192,129 @@ impl Int
     //
     pub host fn wrapping_mul(a: Int, b: Int) -> Int
 
-    /// The number of 1 bits in a non-negative `n`, its population count.
-    /// A negative Int, read as two's complement, has endless 1 bits, so a
-    /// negative `n` is a runtime error; count `-n`'s or `~~~n`'s bits,
-    /// whichever the algorithm means.
+    /// 32-bit modular addition: the low 32 bits of `a + b`, read as an
+    /// unsigned integer from 0 to 4_294_967_295.
+    ///
+    /// The `_32` and `_64` functions here are for hashes, checksums and
+    /// formats defined over machine words. Each reads the low 32 or 64 bits
+    /// of its Int operands in two's complement, so any Int is an operand,
+    /// and `n &&& 0xFFFF_FFFF` keeps the same bits a caller would. A `_32`
+    /// function answers the unsigned value, which an Int64 holds; a `_64`
+    /// function answers the two's complement value, as `Int.wrapping_add`
+    /// does, so it stays within 64 bits too. `n &&& 0xFFFF_FFFF_FFFF_FFFF`
+    /// reads a `_64` answer as unsigned.
+    //! assert Int.wrapping_add_32(0xFFFF_FFFF, 2) == 1
+    //! assert Int.wrapping_add_32(-1, 0) == 0xFFFF_FFFF
+    //
+    pub host fn wrapping_add_32(a: Int, b: Int) -> NonNegativeInt
+
+    /// 32-bit modular subtraction, unsigned. See `Int.wrapping_add_32`.
+    //! assert Int.wrapping_sub_32(0, 1) == 0xFFFF_FFFF
+    //
+    pub host fn wrapping_sub_32(a: Int, b: Int) -> NonNegativeInt
+
+    /// 32-bit modular multiplication, unsigned. See `Int.wrapping_add_32`.
+    //! assert Int.wrapping_mul_32(0x0100_0193, 0x811C_9DC5) == 0x050C_5D1F
+    //! assert Int.wrapping_mul_32(0x1_0000, 0x1_0000) == 0
+    //
+    pub host fn wrapping_mul_32(a: Int, b: Int) -> NonNegativeInt
+
+    /// `n`'s low 32 bits rotated left by `k`: the bits shifted out at the
+    /// top come back in at the bottom, as Go's `bits.RotateLeft32` does.
+    /// `k` is taken modulo 32, so any Int is a count, and a negative `k`
+    /// rotates right. The answer is unsigned; see `Int.wrapping_add_32`.
+    //! assert Int.rotate_left_32(0x8000_0001, 1) == 3
+    //! assert Int.rotate_left_32(3, -1) == 0x8000_0001
+    //! assert Int.rotate_left_32(1, 33) == 2
+    //
+    pub host fn rotate_left_32(n: Int, k: Int) -> NonNegativeInt
+
+    /// `n`'s low 32 bits rotated right by `k`: `Int.rotate_left_32(n, -k)`.
+    //! assert Int.rotate_right_32(3, 1) == 0x8000_0001
+    //
+    pub fn rotate_right_32(n: Int, k: Int) -> NonNegativeInt
+        rotate_left_32(n, -k)
+    end
+
+    /// `n`'s low 64 bits rotated left by `k` modulo 64, as a two's
+    /// complement Int64. See `Int.rotate_left_32` and `Int.wrapping_add_32`.
+    //! assert Int.rotate_left_64(-9_223_372_036_854_775_808, 1) == 1
+    //! assert Int.rotate_left_64(1, 63) == -9_223_372_036_854_775_808
+    //
+    pub host fn rotate_left_64(n: Int, k: Int) -> Int
+
+    /// `n`'s low 64 bits rotated right by `k`: `Int.rotate_left_64(n, -k)`.
+    //! assert Int.rotate_right_64(1, 1) == -9_223_372_036_854_775_808
+    //
+    pub fn rotate_right_64(n: Int, k: Int) -> Int
+        rotate_left_64(n, -k)
+    end
+
+    /// The 0 bits above the highest 1 bit of `n`'s low 32 bits: 32 when they
+    /// are all 0, 0 when the top one is 1.
+    //! assert Int.leading_zeros_32(1) == 31
+    //! assert Int.leading_zeros_32(0) == 32
+    //! assert Int.leading_zeros_32(-1) == 0
+    //
+    pub host fn leading_zeros_32(n: Int) -> NonNegativeInt
+
+    /// The 0 bits above the highest 1 bit of `n`'s low 64 bits.
+    //! assert Int.leading_zeros_64(1) == 63
+    //
+    pub host fn leading_zeros_64(n: Int) -> NonNegativeInt
+
+    /// The 0 bits below the lowest 1 bit of `n`'s low 32 bits: 32 when they
+    /// are all 0.
+    //! assert Int.trailing_zeros_32(8) == 3
+    //! assert Int.trailing_zeros_32(0) == 32
+    //
+    pub host fn trailing_zeros_32(n: Int) -> NonNegativeInt
+
+    /// The 0 bits below the lowest 1 bit of `n`'s low 64 bits.
+    //! assert Int.trailing_zeros_64(0) == 64
+    //
+    pub host fn trailing_zeros_64(n: Int) -> NonNegativeInt
+
+    /// `n`'s low 16 bits with their two bytes in the other order.
+    //! assert Int.swap_bytes_16(0x1234) == 0x3412
+    //
+    pub host fn swap_bytes_16(n: Int) -> NonNegativeInt
+
+    /// `n`'s low 32 bits with their four bytes in the other order, unsigned.
+    //! assert Int.swap_bytes_32(0x1234_5678) == 0x7856_3412
+    //
+    pub host fn swap_bytes_32(n: Int) -> NonNegativeInt
+
+    /// `n`'s low 64 bits with their eight bytes in the other order, as a two's
+    /// complement Int64.
+    //! assert Int.swap_bytes_64(1) == 72_057_594_037_927_936
+    //
+    pub host fn swap_bytes_64(n: Int) -> Int
+
+    /// `n` reduced modulo 2^`width` into the two's complement range of that
+    /// many bits, -2^(width - 1) to 2^(width - 1) - 1: what a signed
+    /// integer of `width` bits holds after a computation that wraps. An `n`
+    /// already in the range is the answer. `n &&& (2^width - 1)` is the
+    /// unsigned counterpart, `n &&& 0xFFFF_FFFF` at 32 bits.
+    //! assert Int.wrap_signed(255, 8) == -1
+    //! assert Int.wrap_signed(128, 8) == -128
+    //! assert Int.wrap_signed(18_446_744_073_709_551_615, 64) == -1
+    //! assert Int.wrap_signed(-5, 1000) == -5
+    //! assert -1 &&& 0xFF == 255
+    //
+    pub host fn wrap_signed(n: Int, width: PositiveInt) -> Int
+
+    /// The number of 1 bits in `n`, its population count. A negative Int,
+    /// read as two's complement, has endless 1 bits, so `n` is a
+    /// `NonNegativeInt`: `Int.bit_count(-1)` is a compile error, and a
+    /// computed `n` goes through `NonNegativeInt.try_from`, or count
+    /// `Int.abs(n)`'s or `~~~n`'s bits, whichever the algorithm means.
     //! assert Int.bit_count(0) == 0
     //! assert Int.bit_count(13) == 3
-    //! assert Int.bit_count(Int.pow(2, 100) - 1) == 100
+    //! assert Int.bit_count(1_267_650_600_228_229_401_496_703_205_375) == 100
+    //! assert Int.bit_count(Int.abs(-13)) == 3
     //
-    pub host fn bit_count(n: Int) -> Int
+    pub host fn bit_count(n: NonNegativeInt) -> NonNegativeInt
 
     /// The number of bits `n` needs, not counting a sign: the position of a
     /// non-negative `n`'s highest 1 bit plus one, so `0` for `0` and `k`
@@ -204,7 +332,7 @@ impl Int
     //! assert Int.bit_length(-8) == 3
     //! assert Int.bit_length(-9) == 4
     //
-    pub host fn bit_length(n: Int) -> Int
+    pub host fn bit_length(n: Int) -> NonNegativeInt
 
     /// Floored modulo: the result is zero or has the sign of the divisor `y`,
     /// as Python's `%`, Elixir's `Integer.mod/2` and Gleam's `int.modulo`
@@ -212,7 +340,10 @@ impl Int
     /// `1439`. `x % y` differs for operands of opposite signs: it is the
     /// remainder, takes the sign of the dividend `x`, and matches `/`
     /// (`-1 % 1440` is `-1`). `Int.modulo(x, y)` is `x - y * Int.floor_div(x, y)`.
-    /// A zero `y` traps with the division-by-zero error `%` gives.
+    /// `y` is a `NonZeroInt`, so `Int.modulo(x, 0)` is a compile error, and
+    /// a computed `y` goes through `NonZeroInt.try_from`. With a `y` above
+    /// zero the result is a `NonNegativeInt`, so `Int.modulo(n, 26)` is a
+    /// count `Iter.drop` takes.
     //! assert Int.modulo(7, 3) == 1
     //! assert Int.modulo(-7, 3) == 2
     //! assert Int.modulo(7, -3) == -2
@@ -220,7 +351,7 @@ impl Int
     //! assert Int.modulo(-1, 1440) == 1439
     //! assert -1 % 1440 == -1
     //
-    pub fn modulo(x: Int, y: Int) -> Int
+    pub fn modulo(x: Int, y: NonZeroInt) -> Int
         r = x % y
 
         if r != 0 and (r < 0) != (y < 0) then r + y else r
@@ -231,8 +362,8 @@ impl Int
     /// `int.floor_divide` return. It is the partner of `Int.modulo`:
     /// `x == y * Int.floor_div(x, y) + Int.modulo(x, y)` for every `x` and
     /// non-zero `y`. `x / y` differs for operands of opposite signs: it
-    /// truncates toward zero (`-7 / 2` is `-3`). A zero `y` traps with the
-    /// division-by-zero error `/` gives.
+    /// truncates toward zero (`-7 / 2` is `-3`). `y` is a `NonZeroInt`, as
+    /// `Int.modulo`'s is.
     //! assert Int.floor_div(7, 2) == 3
     //! assert Int.floor_div(-7, 2) == -4
     //! assert Int.floor_div(7, -2) == -4
@@ -240,22 +371,25 @@ impl Int
     //! assert -7 / 2 == -3
     //! assert 2 * Int.floor_div(-7, 2) + Int.modulo(-7, 2) == -7
     //
-    pub fn floor_div(x: Int, y: Int) -> Int
+    pub fn floor_div(x: Int, y: NonZeroInt) -> Int
         q = x / y
 
         if x % y != 0 and (x < 0) != (y < 0) then q - 1 else q
     end
 
-    /// Returns |n|.
+    /// The absolute value of `n`: `n` without its sign. The result is a
+    /// `NonNegativeInt`, so it passes where one is needed:
+    /// `Int.to_digits(Int.abs(n))` takes any `n`.
     //! assert Int.abs(-5) == 5
     //! assert Int.abs(0) == 0
     //! assert Int.abs(-9_223_372_036_854_775_808) == 9_223_372_036_854_775_808
     //
-    pub fn abs(n: Int) -> Int
-        if n < 0 then -n else n
+    pub fn abs(n: Int) -> NonNegativeInt
+        NonNegativeInt.unchecked(if n < 0 then -n else n)
     end
 
-    /// Returns the sign of `n` as -1, 0, or +1.
+    /// The sign of `n`: -1 for a negative `n`, 0 for 0 and 1 for a
+    /// positive one.
     //! assert Int.sign(-7) == -1
     //! assert Int.sign(0) == 0
     //! assert Int.sign(7) == 1
@@ -264,32 +398,35 @@ impl Int
         case
             n < 0 -> -1
             n > 0 -> 1
-            _ -> 0
+            _     -> 0
         end
     end
 
     /// `n` multiplied by itself `exp` times, exact; `Int.pow(n, 0)` is `1`
-    /// for every `n`, `0` included. A negative `exp` traps: its result is a
-    /// fraction, which is `Float.pow`'s.
+    /// for every `n`, `0` included. `exp` is a `NonNegativeInt`, since a
+    /// negative exponent's result is a fraction, which is `Float.pow`'s; an
+    /// exponent computed at run time goes through `NonNegativeInt.try_from`.
+    /// An `Int` has no fixed size, but one number of more than 2^34 bits is 2 GiB,
+    /// so asking for one traps, as a `<<<` count past 2^34 does: `Int.pow(2, 17179869185)`.
     //! assert Int.pow(2, 10) == 1024
     //! assert Int.pow(-3, 3) == -27
     //! assert Int.pow(0, 0) == 1
     //! assert Int.pow(2, 100) == 1_267_650_600_228_229_401_496_703_205_376
     //! assert Int.pow(-2, 63) == -9_223_372_036_854_775_808
     //
-    pub host fn pow(n: Int, exp: Int) -> Int
+    pub host fn pow(n: Int, exp: NonNegativeInt) -> Int
 
     /// The integer square root of `n`: the greatest Int whose square is at
-    /// most `n`, so the root rounded down. A negative `n` traps, as a
-    /// negative `exp` does in `Int.pow`; check the sign first when it comes
-    /// from data.
+    /// most `n`, so the root rounded down. `n` is a `NonNegativeInt`, and so
+    /// is its root; a value from data goes through
+    /// `NonNegativeInt.try_from`.
     //! assert Int.sqrt(16) == 4
     //! assert Int.sqrt(15) == 3
     //! assert Int.sqrt(0) == 0
     //! assert Int.sqrt(9_223_372_036_854_775_807) == 3_037_000_499
-    //! assert Int.sqrt(Int.pow(10, 40) + 1) == Int.pow(10, 20)
+    //! assert Int.sqrt(NonNegativeInt.try_from(Int.pow(10, 40) + 1)!) == Int.pow(10, 20)
     //
-    pub host fn sqrt(n: Int) -> Int
+    pub host fn sqrt(n: NonNegativeInt) -> NonNegativeInt
 
     /// The greatest common divisor of `a` and `b`: the largest Int that
     /// divides both, never negative whatever their signs. `Int.gcd(n, 0)` is
@@ -300,7 +437,7 @@ impl Int
     //! assert Int.gcd(0, 0) == 0
     //! assert Int.gcd(Int.pow(6, 40), Int.pow(4, 30)) == Int.pow(2, 40)
     //
-    pub host fn gcd(a: Int, b: Int) -> Int
+    pub host fn gcd(a: Int, b: Int) -> NonNegativeInt
 
     /// The least common multiple of `a` and `b`: the smallest non-negative
     /// Int both divide, and `0` when either is `0`.
@@ -308,25 +445,26 @@ impl Int
     //! assert Int.lcm(-4, 6) == 12
     //! assert Int.lcm(5, 0) == 0
     //
-    pub host fn lcm(a: Int, b: Int) -> Int
+    pub host fn lcm(a: Int, b: Int) -> NonNegativeInt
 
     /// The digits of `n` in `base`, most significant first: `[1, 2, 3]` for
-    /// `123`, and `[0]` for `0`. The digits are of a non-negative Int, so a
-    /// negative `n` traps; `Int.abs` it first when its sign does not
-    /// matter. A `base` below 2 traps. `Int.from_digits` reads them back.
+    /// `123`, and `[0]` for `0`. The digits are of a `NonNegativeInt`;
+    /// `Int.abs` a value first when its sign does not matter. `base` is a
+    /// `Radix`, 2 or more. `Int.from_digits` reads them back.
     //! assert Int.to_digits(123) == [1, 2, 3]
     //! assert Int.to_digits(0) == [0]
     //! assert Int.to_digits(10, 2) == [1, 0, 1, 0]
     //! assert Int.to_digits(255, 16) == [15, 15]
-    //! assert Int.to_digits(Int.pow(2, 64), 16) == [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    //! assert Int.to_digits(18_446_744_073_709_551_616, 65_536) == [1, 0, 0, 0, 0]
     //
-    pub fn to_digits(n: Int, base: Int = 10) -> List<Int>
+    pub fn to_digits(n: NonNegativeInt, base: Radix = 10) -> List<NonNegativeInt>
         int_to_digits(n, base)
     end
 
     /// The Int whose digits in `base`, most significant first, are `digits`,
     /// as `Int.to_digits` writes them, and `Some(0)` for no digits. `None`
-    /// when a digit is outside `0` to `base - 1`. A `base` below 2 traps.
+    /// when a digit is outside `0` to `base - 1`. `base` is a `Radix`, 2 or
+    /// more.
     //! assert Int.from_digits([1, 2, 3]) == Some(123)
     //! assert Int.from_digits([1, 0, 1, 0], 2) == Some(10)
     //! assert Int.from_digits([]) == Some(0)
@@ -336,16 +474,16 @@ impl Int
     //! assert Int.from_digits([9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9])
     //!     == Some(99_999_999_999_999_999_999)
     //
-    pub fn from_digits(digits: List<Int>, base: Int = 10) -> Maybe<Int>
+    pub fn from_digits(digits: List<Int>, base: Radix = 10) -> Option<NonNegativeInt>
         int_from_digits(digits, base)
     end
 
     /// `n` as a reader of `locale` writes it: the locale's digits, minus
     /// sign and group separator, grouped as the locale groups (`hi` writes
     /// lakhs). `grouping: False` leaves the separators out, and `min_digits`
-    /// pads with zeros to at least that many digits (1 to 100, else a
-    /// trap). `Display` stays `1234567` everywhere. Polish and Spanish group
-    /// only from five integer digits.
+    /// pads with zeros to at least that many digits; 0 and 1 pad nothing.
+    /// `Display` stays `1234567` everywhere. Polish and Spanish group only
+    /// from five integer digits.
     //! assert Int.format(1234567, Locale"en") == "1,234,567"
     //! assert Int.format(1234567, Locale"de") == "1.234.567"
     //! assert Int.format(1234567, Locale"pl") == "1\u{a0}234\u{a0}567"
@@ -357,9 +495,10 @@ impl Int
     //! assert Int.format(1234567, Locale"en-u-nu-arab") == "١,٢٣٤,٥٦٧"
     //! assert Int.format(1234567, Locale"en", False) == "1234567"
     //! assert Int.format(7, Locale"en", True, 3) == "007"
+    //! assert Int.format(7, Locale"en", True, 0) == "7"
     //! assert Int.format(Int.pow(10, 21), Locale"de") == "1.000.000.000.000.000.000.000"
     //
-    pub fn format(n: Int, locale: Locale, grouping = True, min_digits: Int = 1) -> String
+    pub fn format(n: Int, locale: Locale, grouping = True, min_digits: NonNegativeInt = 1) -> String
         int_format(locale, n, grouping, min_digits)
     end
 
@@ -385,33 +524,40 @@ impl Int
     //! assert Int.parse_in("1,000,000,000,000,000,000,000", Locale"en") == Ok(Int.pow(10, 21))
     //
     pub fn parse_in(
-        text: String,
-        locale: Locale,
+        text:    String,
+        locale:  Locale,
         lenient: Bool = False,
     ) -> Result<Int, NumberParseError>
         int_parse_in(text, locale, lenient)
     end
 end
 
-host fn int_to_digits(n: Int, base: Int) -> List<Int>
+host fn int_to_digits(n: Int, base: Int) -> List<NonNegativeInt>
 
-host fn int_from_digits(digits: List<Int>, base: Int) -> Maybe<Int>
+host fn int_from_digits(digits: List<Int>, base: Int) -> Option<NonNegativeInt>
 
 host fn int_format(locale: Locale, n: Int, grouping: Bool, min_digits: Int) -> String
 
 host fn int_parse_in(text: String, locale: Locale, lenient: Bool) -> Result<Int, NumberParseError>
 
 impl Display for Int
-    /// Returns the canonical decimal string form of `n`, matching the runtime
-    /// stringifier used by `io.print` and string interpolation.
+    /// `n` in decimal digits, with a `-` before a negative one and no
+    /// separators: the text `io.print` and string interpolation write.
+    /// `Int.format` writes an Int for a reader in a locale.
     //! assert Int.to_string(42) == "42"
     //! assert Int.to_string(-7) == "-7"
+    //! assert "${1234567}" == "1234567"
     //! assert Int.to_string(Int.pow(2, 70)) == "1180591620717411303424"
     //
     host fn to_string(n: Int) -> String
 end
 
 impl Add<Int, Int> for Int
+    /// `lhs + rhs`, exact at any size. `Int.add` names it where a function
+    /// is passed: `Iter.reduce(xs, 0, Int.add)`.
+    //! assert 2 + 3 == 5
+    //! assert Int.add(2, 3) == 5
+    //
     host fn add(lhs: Int, rhs: Int) -> Int
 end
 
@@ -426,10 +572,18 @@ impl Summable for Int
 end
 
 impl Subtract<Int, Int> for Int
+    /// `lhs - rhs`, exact at any size.
+    //! assert 2 - 3 == -1
+    //! assert Int.subtract(2, 3) == -1
+    //
     host fn subtract(lhs: Int, rhs: Int) -> Int
 end
 
 impl Multiply<Int, Int> for Int
+    /// `lhs * rhs`, exact at any size.
+    //! assert 4 * 3 == 12
+    //! assert Int.multiply(4, 3) == 12
+    //
     host fn multiply(lhs: Int, rhs: Int) -> Int
 end
 
@@ -443,48 +597,37 @@ impl Productable for Int
     end
 end
 
-impl Divide<Int, Int> for Int
-    host fn divide(lhs: Int, rhs: Int) -> Int
-end
-
 impl Divide<NonZeroInt, Int> for Int
-    /// Integer division. Total — the type system rules out a zero divisor at
-    /// the call site by requiring `rhs: NonZeroInt`. Rounds toward zero
-    /// (matches the `/` operator). Callers who have an unvalidated Int use
-    /// `Int.to_non_zero` first; the fallibility moves to the validation step,
-    /// where it belongs.
-    //! nz = Int.to_non_zero(3)?
+    /// Integer division, `lhs / rhs`, rounded toward zero. The divisor is a
+    /// `NonZeroInt`, so a division never fails while the program runs: it
+    /// is a literal other than 0, a value whose type rules out zero, or an
+    /// Int the code has compared with 0 on the way to the division. `7 / d`
+    /// with a `d` that is only known to be an Int is a compile error.
+    /// `Int.floor_div` rounds toward negative infinity.
+    //! assert 7 / 2 == 3
+    //! assert -7 / 2 == -3
+    //!
+    //! share = fn total: Int, people: Int -> if people == 0 then 0 else total / people
+    //! assert share(10, 4) == 2
+    //! assert share(10, 0) == 0
+    //!
+    //! nz = NonZeroInt.try_from(3)!
     //! assert Int.divide(10, nz) == 3
     //
-    fn divide(lhs: Int, rhs: NonZeroInt) -> Int
-        NonZeroInt(n) = rhs
-        lhs / n
-    end
+    host fn divide(lhs: Int, rhs: NonZeroInt) -> Int
 end
 
-impl Remainder<Int, Int> for Int
+impl Remainder<NonZeroInt, Int> for Int
     /// `lhs % rhs`: the remainder of `/`'s division, which truncates toward
     /// zero, so it takes the sign of `lhs`. `(a / b) * b + a % b == a`.
-    /// `Int.modulo` takes the divisor's sign instead. Traps on a zero `rhs`.
+    /// `Int.modulo` takes the divisor's sign instead. The divisor is a
+    /// `NonZeroInt`, as `/`'s is.
     //! assert 7 % 3 == 1
     //! assert -7 % 3 == -1
     //! assert 7 % -3 == 1
     //! assert Int.remainder(-7, -3) == -1
     //
-    host fn remainder(lhs: Int, rhs: Int) -> Int
-end
-
-impl Remainder<NonZeroInt, Int> for Int
-    /// The remainder by a divisor that cannot be zero, so it cannot trap.
-    /// Takes the sign of `lhs`, as `%` does.
-    //! nz = Int.to_non_zero(3)?
-    //! assert Int.remainder(-10, nz) == -1
-    //! assert 10 % nz == 1
-    //
-    fn remainder(lhs: Int, rhs: NonZeroInt) -> Int
-        NonZeroInt(n) = rhs
-        lhs % n
-    end
+    host fn remainder(lhs: Int, rhs: NonZeroInt) -> Int
 end
 
 // The bitwise operators read an Int as two's complement with as many bits as
@@ -532,27 +675,27 @@ impl BitwiseNot<Int> for Int
     host fn bitwise_not(value: Int) -> Int
 end
 
-impl ShiftLeft<Int, Int> for Int
+impl ShiftLeft<NonNegativeInt, Int> for Int
     /// Shift left, `a <<< n`: `a` times 2 to the `n`, exact, so no bit is
-    /// ever shifted out. A negative `n` is a runtime error.
+    /// ever shifted out. The count is a `NonNegativeInt`.
     //! assert Int.shift_left(1, 4) == 16
     //! assert 1 <<< 64 == 18_446_744_073_709_551_616
     //! assert -3 <<< 2 == -12
     //
-    host fn shift_left(lhs: Int, rhs: Int) -> Int
+    host fn shift_left(lhs: Int, rhs: NonNegativeInt) -> Int
 end
 
-impl ShiftRight<Int, Int> for Int
+impl ShiftRight<NonNegativeInt, Int> for Int
     /// Arithmetic shift right, `a >>> n`: `a` divided by 2 to the `n`,
     /// rounded toward negative infinity. A count past `a`'s bits yields 0
-    /// for a non-negative `a` and -1 for a negative one. A negative `n` is
-    /// a runtime error.
+    /// for a non-negative `a` and -1 for a negative one. The count is a
+    /// `NonNegativeInt`.
     //! assert Int.shift_right(-8, 1) == -4
     //! assert Int.pow(2, 100) >>> 98 == 4
     //! assert -1 >>> 200 == -1
     //! assert 7 >>> 200 == 0
     //
-    host fn shift_right(lhs: Int, rhs: Int) -> Int
+    host fn shift_right(lhs: Int, rhs: NonNegativeInt) -> Int
 end
 
 impl Debug for Int
@@ -578,21 +721,27 @@ impl Hashable for Int
 end
 
 impl Comparable for Int
+    /// The order of `a` and `b` as numbers: `Less`, `Equal` or `Greater`.
+    /// It is what `<`, `>`, `Iter.sort`, `Iter.min` and `Iter.max` use.
+    //! assert Int.compare(1, 2) == Ordering.Less
+    //! assert Int.compare(2, 2) == Ordering.Equal
+    //! assert Int.compare(3, 2) == Ordering.Greater
+    //
     fn compare(a: Int, b: Int) -> Ordering
         case
-            a < b -> Less
+            a < b  -> Less
             a == b -> Equal
-            _ -> Greater
+            _      -> Greater
         end
     end
 end
 
 impl Discrete for Int
-    fn next(n: Int) -> Maybe<Int>
+    fn next(n: Int) -> Option<Int>
         Some(n + 1)
     end
 
-    fn steps_between(start: Int, stop: Int) -> Maybe<Int>
+    fn steps_between(start: Int, stop: Int) -> Option<Int>
         if start > stop then
             Some(0)
         else
@@ -602,37 +751,62 @@ impl Discrete for Int
 end
 
 impl Steppable for Int
-    fn step_by(n: Int, by: Int) -> Maybe<Int>
+    fn step_by(n: Int, by: Int) -> Option<Int>
         Some(n + by)
     end
 end
 
-/// An Int proven to be non-zero. The smart constructor `Int.to_non_zero` is
-/// the only way to obtain a value; once you have one, `Int.divide` by it
-/// cannot fail.
-pub opaque type NonZeroInt Int
+/// An Int that is not zero, which `/` and `%` take as their divisor, so a
+/// division cannot fail while the program runs. A literal is
+/// checked when the program is compiled; `NonZeroInt.try_from(n)` checks a
+/// value at run time. A NonZeroInt is an Int, and passes wherever one is
+/// expected. It is in the prelude.
+//! d: NonZeroInt = 4
+//! assert 12 / d == 3
+//! assert NonZeroInt.try_from(5) == Some(5)
+//! assert NonZeroInt.try_from(0) == None
+//
+pub refine NonZeroInt Int when fn n -> n != 0
 
-derive Debug for NonZeroInt
-derive Display for NonZeroInt
+/// An Int that is zero or more: a count, an index, an exponent. A literal is
+/// checked when the program is compiled; `NonNegativeInt.try_from(n)` checks
+/// a value at run time. It is in the prelude.
+//! e: NonNegativeInt = 3
+//! assert Int.pow(2, e) == 8
+//! assert NonNegativeInt.try_from(0) == Some(0)
+//! assert NonNegativeInt.try_from(-1) == None
+//
+pub refine NonNegativeInt Int when fn n -> n >= 0
 
-/// An Int proven to be positive (> 0). Smart constructor: `Int.to_positive`.
-/// Implies non-zero, so a `PositiveInt` can be passed wherever a
-/// `NonZeroInt` is expected via `PositiveInt.to_non_zero`.
-pub opaque type PositiveInt Int
+/// An Int greater than zero. It is a refinement of both `NonNegativeInt` and
+/// `NonZeroInt`, so a PositiveInt passes wherever either, or an Int, is
+/// expected. It is in the prelude.
+//! p: PositiveInt = 4
+//! nz: NonZeroInt = p
+//! assert 12 / nz == 3
+//! assert PositiveInt.try_from(5) == Some(5)
+//! assert PositiveInt.try_from(-3) == None
+//! assert PositiveInt.try_from(0) == None
+//
+pub refine PositiveInt NonNegativeInt and NonZeroInt when fn n -> n > 0
 
-impl PositiveInt
-    /// Widens a `PositiveInt` to a `NonZeroInt` — every positive Int is non-zero,
-    /// so this is total (never fails). Lets a `PositiveInt` flow into a position
-    /// that requires `NonZeroInt`, such as `Int.divide`'s divisor.
-    //! p = Int.to_positive(5)?
-    //! NonZeroInt(n) = PositiveInt.to_non_zero(p)
-    //! assert n == 5
-    //
-    pub fn to_non_zero(p: PositiveInt) -> NonZeroInt
-        PositiveInt(n) = p
-        NonZeroInt(n)
-    end
-end
+/// A base to write digits in: an Int of 2 or more, which `Int.to_digits`
+/// and `Int.from_digits` take. A literal is checked when the program is
+/// compiled; `Radix.try_from(b)` checks a value at run time.
+//! assert Int.to_digits(5, 2) == [1, 0, 1]
+//! assert Radix.try_from(1) == None
+//
+pub refine Radix Int when fn b -> b >= 2
 
-derive Debug for PositiveInt
-derive Display for PositiveInt
+/// An Int that fits in 64 bits, from -9223372036854775808 to
+/// 9223372036854775807: what a Go `int64` holds. A std function or field
+/// whose limit is 64 bits is an Int64, as a `Date`'s month and day are.
+/// A literal past the range is an error when the program is compiled, and
+/// `Int64.try_from(n)` checks a value at run time, before the call that
+/// needs it. An Int64 is an Int, and passes wherever one is expected.
+//! n: Int64 = 9223372036854775807
+//! assert n + 1 == 9223372036854775808
+//! assert Int64.try_from(-9223372036854775808) == Some(-9223372036854775808)
+//! assert Int64.try_from(9223372036854775808) == None
+//
+pub refine Int64 Int when fn n -> n >= -9223372036854775808 and n <= 9223372036854775807

@@ -38,28 +38,24 @@ func TestUndeterminedTypeArgs_Rejected(t *testing.T) {
 	}{
 		{"collect over an empty list", "dbg Result.collect([])",
 			"the element type of `[]` is not determined: annotate it, as in `xs: List<Result<T, E>> = []` with T and E filled in, or pass a typed value", 22},
-		{"values over an empty list", "dbg Maybe.values([])",
-			"the element type of `[]` is not determined: annotate it, as in `xs: List<Maybe<T>> = []` with T filled in", 20},
+		{"collect over an empty list of options", "dbg Option.collect([])",
+			"the element type of `[]` is not determined: annotate it, as in `xs: List<Option<T>> = []` with T filled in", 22},
 		{"to_map over an empty list", "dbg Iter.to_map([])",
 			"the element type of `[]` is not determined: annotate it, as in `xs: List<(K, V)> = []` with K and V filled in", 19},
-		{"flatten over an empty list", "dbg Iter.flatten([])",
-			"the element type of `[]` is not determined", 20},
-		{"an empty vector literal", "dbg Maybe.values(Vector[])",
-			"the element type of `Vector[]` is not determined: annotate it, as in `xs: Vector<Maybe<T>> = Vector[]`", 20},
+		{"an empty vector literal", "dbg Option.collect(Vector[])",
+			"the element type of `Vector[]` is not determined: annotate it, as in `xs: Vector<Option<T>> = Vector[]`", 22},
 		{"a lambda over an empty list's element", "dbg Iter.map([], fn x -> x)",
 			"the element type of `[]` is not determined: annotate it, as in `xs: List<T> = []` with T filled in", 16},
-		{"None where T is free", "dbg Maybe.values([None])",
-			"the type argument T of `Maybe.values` is not determined: annotate the value passed in, or give the call its type arguments, as in `Maybe.values<T>(…)`", 20},
+		{"None where T is free", "dbg Option.collect([None])",
+			"the type argument T of `Option.collect` is not determined: annotate the value passed in, or give the call its type arguments, as in `Option.collect<T>(…)`", 22},
 		{"Err whose Ok type is free", "dbg Result.collect([Err(1)])",
 			"the type argument T of `Result.collect` is not determined", 22},
 		{"Ok whose error type is collected", "dbg Result.partition([Ok(1)])",
 			"the type argument E of `Result.partition` is not determined", 24},
-		{"a nested empty list", "dbg Iter.flatten([[]])",
-			"the type argument U of `Iter.flatten` is not determined", 20},
-		{"a pipe", "dbg [] |> Maybe.values()",
+		{"a pipe", "dbg [] |> Option.collect()",
 			"the element type of `[]` is not determined", 7},
-		{"inside an assert", "assert Iter.count(Maybe.values([])) == 0",
-			"the element type of `[]` is not determined", 34},
+		{"inside an assert", "assert Iter.count(Iter.to_map([])) == 0",
+			"the element type of `[]` is not determined", 33},
 		// Summable's empty_sum() makes a T with no element in hand.
 		{"sum over an empty list", "dbg Iter.sum([]) == Iter.sum([])",
 			"the element type of `[]` is not determined: annotate it, as in `xs: List<T> = []` with T filled in", 16},
@@ -108,18 +104,23 @@ func TestUndeterminedTypeArgs_Accepted(t *testing.T) {
 		"dbg Iter.to_list([None])",
 		"dbg Iter.to_set([])",
 		"dbg Iter.to_vector([])",
-		"dbg List.head([])",
-		"dbg List.head([[]])",
+		"dbg List.first([])",
+		"dbg List.first([[]])",
 		"dbg Vector[]",
 		"dbg Vector.length(Vector[])",
 		"dbg List.concat([], [1])",
 		"dbg Result.map(Ok(3), fn x -> x + 1)",
 		"dbg Result.collect([Ok(1)])",
 		"dbg Result.collect([Ok(1), Err(\"e\")])",
-		"dbg Maybe.values([Some(1)])",
+		"dbg Option.values([Some(1)])",
 		"dbg Iter.map([], fn x -> x + 1)",
 		"dbg Iter.flatten([[1], []])",
-		"dbg Maybe.values<Int>([])",
+		"dbg Option.values<Int>([])",
+		// A lazy adapter passes inner elements on and makes none.
+		"dbg Option.values([])",
+		"dbg Option.values([None])",
+		"dbg Iter.flatten([])",
+		"dbg Iter.flatten([[]])",
 		// Comparable's functions take the elements, so an empty input calls none.
 		"dbg Iter.max([])",
 		"dbg Iter.min([])",
@@ -132,7 +133,7 @@ func TestUndeterminedTypeArgs_Accepted(t *testing.T) {
 		"dbg Iter.sum([]) == 0",
 		"dbg Iter.sum<Int>([])",
 		"xs: List<Int> = []\n  dbg Iter.sum(xs)",
-		"xs: List<Maybe<Int>> = []\n  dbg Maybe.values(xs)",
+		"xs: List<Option<Int>> = []\n  dbg Option.values(xs)",
 	}
 	for _, body := range bodies {
 		t.Run(body, func(t *testing.T) {
@@ -146,8 +147,8 @@ func TestUndeterminedTypeArgs_Accepted(t *testing.T) {
 // once every body is checked.
 func TestUndeterminedTypeArgs_FixedByALaterUse(t *testing.T) {
 	src := `fn main()
-  r = (Maybe.values([None]), 1)
-  s: (List<Int>, Int) = r
+  r = (Option.collect([None]), 1)
+  s: (Option<List<Int>>, Int) = r
   dbg s
   Unit
 end
@@ -158,7 +159,7 @@ end
 // A binding that already says its type is not determined is the one error.
 func TestUndeterminedTypeArgs_BindingErrorIsNotRepeated(t *testing.T) {
 	src := `fn main()
-  xs = Maybe.values([])
+  xs = Option.values([])
   dbg xs
   Unit
 end
@@ -174,13 +175,13 @@ end
 // is the type argument itself makes one too, so an empty literal there needs
 // its element type even when the value is discarded or only printed.
 func TestUndeterminedTypeArgs_ResultMakesAValue(t *testing.T) {
-	const pick = "fn pick<T>(xs: List<T>) -> T\n  todo\nend\n\nfn f() -> Maybe<Int>\n  "
+	const pick = "fn pick<T>(xs: List<T>) -> T\n  todo\nend\n\nfn f() -> Option<Int>\n  "
 	cases := []struct {
 		name, body, want string
 	}{
 		{"`!` over Vector.get of an empty vector, discarded", "_a = Vector.get(Vector[], 0)!", "the element type of `Vector[]` is not determined"},
 		{"`!` bound to `_`", "_ = Vector.get(Vector[], 0)!", "the element type of `Vector[]` is not determined"},
-		{"`!` over List.head of an empty list", "dbg List.head([])!", "the element type of `[]` is not determined"},
+		{"`!` over List.first of an empty list", "dbg List.first([])!", "the element type of `[]` is not determined"},
 		{"`!` over Map.get of an empty map", "_a = Map.get({}, 1)!", "the element type of `{}` is not determined: annotate it, as in `xs: Map<Int, V> = {}`"},
 		{"`!` on a pipe stage", "_a = Vector[] |> Vector.get(0)!", "the element type of `Vector[]` is not determined"},
 		{"`?` over Vector.get of an empty vector", "_a = Vector.get(Vector[], 0)?", "the element type of `Vector[]` is not determined"},
@@ -207,7 +208,7 @@ func TestUndeterminedTypeArgs_ResultMakesAValue(t *testing.T) {
 		"_a = Vector.get(Vector[], 0)",
 		"x: Int = Vector.get(Vector[], 0)!\n  dbg x",
 		"dbg Vector.get(Vector[], 0)! + 1",
-		"x: Int = List.head([])?\n  dbg x",
+		"x: Int = List.first([])?\n  dbg x",
 		"dbg pick([]) == 1",
 		"_a = Vector.get<Int>(Vector[], 0)!",
 		// An interface's function returns its Out bare, and the impl the

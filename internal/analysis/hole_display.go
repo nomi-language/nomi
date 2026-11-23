@@ -11,11 +11,13 @@ const (
 	// DisplayScalar is an Int, a Float, a Bool or a Decimal, which the
 	// machine renders in place; std's impl for each is that rendering.
 	DisplayScalar
-	// DisplayStructural is a value no part of which has an impl of its
-	// own: a tuple, an anonymous struct, a List, a Map or a Vector of Int,
-	// Float, Bool and String at any depth, or a collection whose element
-	// type is a closed variable (an empty one). The machine's structural
-	// text is its Display text.
+	// DisplayStructural is a value that renders by its shape, as the
+	// literal that builds it: a tuple, an anonymous struct, a List, a Map
+	// or a Vector of Int, Float, Bool and String at any depth, a
+	// collection whose element type is a closed variable (an empty one),
+	// and a declared type whose Display is derived (derivesByShape), each
+	// of whose parts renders as a hole of the part's type records
+	// (DisplayOf).
 	DisplayStructural
 	// DisplayParts is a tuple or an anonymous struct with a part that is
 	// not structural: each part renders by its own record (Parts), and
@@ -23,7 +25,7 @@ const (
 	DisplayParts
 	// DisplayImpl is a value of a declared type, or of a std container
 	// with a part that is not structural: it renders through the
-	// type's `impl Display` (Method), written, derived or std's.
+	// type's `impl Display` (Method), written or std's.
 	DisplayImpl
 	// DisplayInterface is an interface value: it renders through the impl
 	// of the value it holds, which the running program finds.
@@ -44,40 +46,135 @@ type DisplayRender struct {
 	// Type is the value's type, with every closed variable its closed type.
 	Type Type
 	// Method is, for DisplayImpl, the impl's `to_string`: a function of
-	// an impl block, a derive's synthesized one or a `host fn`. Nil when
+	// an impl block or a `host fn`. Nil when
 	// no single impl is the type's (a std generic container whose impl
 	// the index does not hold by receiver).
 	Method ast.ImplMethodDecl
 	// File is the home module key of Method's file (Program.ImplMethodFile).
 	File string
-	// Parts is, for DisplayParts, each item's or field's record, in the
-	// type's order.
+	// Parts is, for DisplayParts, each item's record in the tuple's order,
+	// or each field's in the order of the fields' names
+	// (AnonStructType.FieldsByName).
 	Parts []*DisplayRender
 }
 
-// recordHoleDisplays records how each interpolation hole the file's bodies
-// hold renders, once every body is checked and its variables closed.
-func (c *checker) recordHoleDisplays() {
-	if c.fa == nil || len(c.displayHoles) == 0 {
+// displayUse is a value the program renders by Display, whose rendering
+// the checker records once the file's variables are closed: an
+// interpolation hole (at, of the type the checker gave it), or, with
+// failure set, the error of type t a fixed typed literal's handler or a
+// `!` over a Result shows when it fails (at the *ast.TaggedString or the
+// *ast.Unwrap).
+type displayUse struct {
+	at      ast.Node
+	t       Type
+	failure bool
+}
+
+// recordDisplays records how each value the file's bodies render by
+// Display renders (displayRenderOf): a hole's in HoleDisplays, a typed
+// literal's failure in its TypedLiteral's Failure, a `!`'s in
+// UnwrapFailures.
+func (c *checker) recordDisplays() {
+	if c.fa == nil || len(c.displayUses) == 0 {
 		return
 	}
-	p := c.fa.Program()
-	for _, hole := range c.displayHoles {
-		t, ok := c.fa.ExprTypes[hole]
-		if !ok || t == nil {
+	for _, use := range c.displayUses {
+		if !use.failure {
+			t, ok := c.fa.ExprTypes[use.at]
+			if !ok || t == nil {
+				continue
+			}
+			if c.fa.HoleDisplays == nil {
+				c.fa.HoleDisplays = map[ast.Node]*DisplayRender{}
+			}
+			c.fa.HoleDisplays[use.at] = c.fa.displayRenderOf(t, 0)
 			continue
 		}
-		if c.fa.HoleDisplays == nil {
-			c.fa.HoleDisplays = map[ast.Node]*DisplayRender{}
+		switch at := use.at.(type) {
+		case *ast.TaggedString:
+			if rec := c.fa.TypedLiterals[at]; rec != nil {
+				rec.Failure = c.fa.displayRenderOf(use.t, 0)
+			}
+		case *ast.Unwrap:
+			if c.fa.UnwrapFailures == nil {
+				c.fa.UnwrapFailures = map[*ast.Unwrap]*DisplayRender{}
+			}
+			c.fa.UnwrapFailures[at] = c.fa.displayRenderOf(use.t, 0)
 		}
-		c.fa.HoleDisplays[hole] = displayRenderOf(p, t, 0)
 	}
-	c.displayHoles = nil
+	c.displayUses = nil
+}
+
+// DisplayAt is r, a rendering the checker recorded in a generic body, at
+// an instance of the body: by answers the type each of the body's type
+// parameters stands for there (ReplaceTypeParams' form). The body is
+// checked once, so a value of a type parameter records DisplayTypeParam,
+// alone or as a part. At an instance where its type is known the answer
+// is the rendering a value written at that type records
+// (displayRenderOf), read against fa's program, whose impls the
+// instance's types have. resolved is false, and r itself, for a rendering
+// with no type parameter in it, and where a parameter has no answer.
+func (fa *FileAnalysis) DisplayAt(r *DisplayRender, by func(*TypeParam_) (Type, bool)) (at *DisplayRender, resolved bool) {
+	if fa == nil || r == nil || !r.perInstance() {
+		return r, false
+	}
+	t, all := ReplaceTypeParams(resolveTypeVar(ResolveClosed(r.Type)), by)
+	if !all {
+		return r, false
+	}
+	if ContainsTypeParam(t) {
+		return r, false
+	}
+	return fa.displayRenderOf(t, 0), true
+}
+
+// perInstance reports whether r, or a part of it, is a type parameter's
+// rendering, which each instance of the body resolves.
+func (r *DisplayRender) perInstance() bool {
+	if r.Form == DisplayTypeParam {
+		return r.Type != nil
+	}
+	for _, p := range r.Parts {
+		if p != nil && p.perInstance() {
+			return true
+		}
+	}
+	return false
+}
+
+// ImplCallee is the callee a call of m, an impl function a record names
+// (a rendering's DisplayRender.Method, an operator's
+// OperatorImpl.Method), reaches: what the checker records for a call
+// written of it, with the block that declares m (Callee.Impl), the file
+// that declares it and its std identity.
+func (fa *FileAnalysis) ImplCallee(m ast.ImplMethodDecl) Callee {
+	out := Callee{Kind: CalleeImpl, Decl: m}
+	if b := fa.implBlockHolding(m); b != nil {
+		out.Impl = b
+	}
+	return fa.withStd(fa.withDeclaringFile(out))
+}
+
+// DisplayOf is how a value of type t renders by Display, read against
+// fa's program, whose impls t's types have: what the checker records for
+// an interpolation hole of that type. The IR builder asks it for a value
+// it renders by Display where nothing written records one (`io.print(x)`,
+// `Display.to_string(x)`, the error `main` returns), as it asks
+// InterfaceCallee for a call it writes. Nil for a nil fa or t.
+func (fa *FileAnalysis) DisplayOf(t Type) *DisplayRender {
+	if fa == nil || t == nil {
+		return nil
+	}
+	return fa.displayRenderOf(t, 0)
 }
 
 // displayRenderOf is how a value of type t renders by Display.
-func displayRenderOf(p *Program, t Type, depth int) *DisplayRender {
+func (fa *FileAnalysis) displayRenderOf(t Type, depth int) *DisplayRender {
 	t = ResolveClosed(t)
+	if refinementOf(t) != nil {
+		// A refinement renders as its base (refinement.go).
+		t = RefinementBase(t)
+	}
 	r := &DisplayRender{Type: Elaborate(t)}
 	if depth > 32 {
 		r.Form = DisplayImpl
@@ -94,7 +191,7 @@ func displayRenderOf(p *Program, t Type, depth int) *DisplayRender {
 			return r
 		}
 	case *EnumType:
-		if tt.Name == "Bool" && len(tt.TypeArgs) == 0 && isStdBool(tt) {
+		if isStdType(tt, stdBoolType) && len(tt.TypeArgs) == 0 {
 			r.Form = DisplayScalar
 			return r
 		}
@@ -123,7 +220,7 @@ func displayRenderOf(p *Program, t Type, depth int) *DisplayRender {
 		}
 		r.Form = DisplayParts
 		for _, e := range tt.Elems {
-			r.Parts = append(r.Parts, displayRenderOf(p, e, depth+1))
+			r.Parts = append(r.Parts, fa.displayRenderOf(e, depth+1))
 		}
 		return r
 	case *AnonStructType:
@@ -132,8 +229,8 @@ func displayRenderOf(p *Program, t Type, depth int) *DisplayRender {
 			return r
 		}
 		r.Form = DisplayParts
-		for _, f := range tt.Fields {
-			r.Parts = append(r.Parts, displayRenderOf(p, f.Type, depth+1))
+		for _, f := range tt.FieldsByName() {
+			r.Parts = append(r.Parts, fa.displayRenderOf(f.Type, depth+1))
 		}
 		return r
 	}
@@ -141,22 +238,18 @@ func displayRenderOf(p *Program, t Type, depth int) *DisplayRender {
 		r.Form = DisplayStructural
 		return r
 	}
+	b := fa.implBlockOf(resolveTypeVar(t), "Display")
+	if b != nil && derivesByShape(b) {
+		// A derived Display: the type renders by its shape.
+		r.Form = DisplayStructural
+		return r
+	}
 	r.Form = DisplayImpl
-	if name := concreteTypeName(resolveTypeVar(t)); name != "" && p != nil {
-		if m := implMethodOf(p, "Display", "to_string", resolveTypeVar(t), name); m != nil {
-			r.Method = m
-			r.File, _ = p.ImplMethodFile(m)
-		}
+	if m := implBlockMethod(b, "to_string"); m != nil {
+		r.Method = m
+		r.File, _ = fa.Program().ImplMethodFile(m)
 	}
 	return r
-}
-
-// isStdBool reports whether e is the prelude's Bool.
-func isStdBool(e *EnumType) bool {
-	if b, ok := TypeBool.(*EnumType); ok && b == e {
-		return true
-	}
-	return len(e.Variants) == 2 && e.Variants[0].Name == "False" && e.Variants[1].Name == "True"
 }
 
 // textDisplay reports whether t renders as the machine's structural
@@ -171,7 +264,7 @@ func textDisplay(t Type, depth int) bool {
 	case *PrimitiveType:
 		return tt.Name_ == "Int" || tt.Name_ == "Float" || tt.Name_ == "String"
 	case *EnumType:
-		return tt.Name == "Bool" && len(tt.TypeArgs) == 0 && isStdBool(tt)
+		return isStdType(tt, stdBoolType) && len(tt.TypeArgs) == 0
 	case *TupleType:
 		for _, e := range tt.Elems {
 			if !textDisplay(e, depth+1) {

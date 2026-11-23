@@ -1,122 +1,40 @@
 package analysis
 
 import (
-	"strings"
-	"unicode"
+	"fmt"
 
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/suggest"
 )
 
 // Suggestions for a misspelled name: the "did you mean" an unknown-name
-// diagnostic ends with.
-//
-// The rule is the one rustc and the TypeScript checker use. A candidate is
-// close enough when its edit distance to the name, counting an adjacent
-// transposition as one edit (optimal string alignment), is at most a third of
-// the name's length and at least 1. A candidate that differs only in case is
-// the closest of all. Of the close candidates the nearest wins; when two are
-// equally near and case does not separate them, nothing is suggested, since a
-// guess between two is not a suggestion.
+// diagnostic ends with, by internal/suggest's rule.
 
 // didYouMean is the hint `did you mean 'x'?` for the one candidate close to
-// name, or "" when none is, or when several are equally close. It goes in a
-// diagnostic's Hints (TypeError.WithHint), not its message.
+// name (suggest.Closest), or "" when none is, or when several are equally
+// close. It goes in a diagnostic's Hints (TypeError.WithHint), not its
+// message.
 func didYouMean(name string, candidates []string) string {
-	if best := closestName(name, candidates); best != "" {
+	if best := suggest.Closest(name, candidates); best != "" {
 		return "did you mean '" + best + "'?"
 	}
 	return ""
 }
+
+// UndefinedVariableCode tags the error for a value name bound nowhere in
+// scope. Its one argument is the name.
+const UndefinedVariableCode = "undefined-variable"
 
 // undefinedVariableError is the error for a value name bound nowhere in
 // scope. `true` and `false` are ordinary unbound names in Nomi; the Bool
 // literals are the variants `True` and `False`, which the hint names and
 // the fix writes (undefinedVariableConfusion, as for `nil`).
 func undefinedVariableError(n *ast.Ident, candidates []string) TypeError {
-	e := errAt(n, "undefined variable '"+n.Name+"'")
+	e := errAt(n, "undefined variable '"+n.Name+"'").coded(UndefinedVariableCode, n.Name)
 	if ce, ok := undefinedVariableConfusion(e, n); ok {
 		return ce
 	}
 	return e.WithHint(didYouMean(n.Name, candidates))
-}
-
-// closestName is the one candidate close to name, or "".
-func closestName(name string, candidates []string) string {
-	if name == "" {
-		return ""
-	}
-	limit := max(1, len([]rune(name))/3)
-	lower := strings.ToLower(name)
-	best, bestDist, bestFold, tied := "", limit+1, 0, false
-	seen := map[string]bool{}
-	for _, cand := range candidates {
-		if cand == name || cand == "" || seen[cand] || !isSuggestable(cand) {
-			continue
-		}
-		seen[cand] = true
-		fold := editDistance(lower, strings.ToLower(cand))
-		dist := editDistance(name, cand)
-		if fold == 0 {
-			// Differs from name only in case.
-			dist = 0
-		}
-		if dist > limit {
-			continue
-		}
-		switch {
-		case dist < bestDist || (dist == bestDist && fold < bestFold):
-			best, bestDist, bestFold, tied = cand, dist, fold, false
-		case dist == bestDist && fold == bestFold:
-			tied = true
-		}
-	}
-	if tied {
-		return ""
-	}
-	return best
-}
-
-// isSuggestable reports whether a name is one a program could have meant,
-// a path such as `storage::testing` included: a name the toolchain
-// synthesized (`__show`, `$get`) is not.
-func isSuggestable(name string) bool {
-	if strings.HasPrefix(name, "_") {
-		return false
-	}
-	for _, r := range name {
-		if r != '_' && r != '.' && r != ':' && !unicode.IsLetter(r) && !unicode.IsDigit(r) {
-			return false
-		}
-	}
-	return true
-}
-
-// editDistance is the optimal-string-alignment distance between a and b:
-// insertions, deletions, substitutions and adjacent transpositions each cost
-// one.
-func editDistance(a, b string) int {
-	ra, rb := []rune(a), []rune(b)
-	prev2 := make([]int, len(rb)+1)
-	prev := make([]int, len(rb)+1)
-	cur := make([]int, len(rb)+1)
-	for j := range prev {
-		prev[j] = j
-	}
-	for i := 1; i <= len(ra); i++ {
-		cur[0] = i
-		for j := 1; j <= len(rb); j++ {
-			cost := 1
-			if ra[i-1] == rb[j-1] {
-				cost = 0
-			}
-			cur[j] = min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost)
-			if i > 1 && j > 1 && ra[i-1] == rb[j-2] && ra[i-2] == rb[j-1] {
-				cur[j] = min(cur[j], prev2[j-2]+1)
-			}
-		}
-		prev2, prev, cur = prev, cur, prev2
-	}
-	return prev[len(rb)]
 }
 
 // valueNamesAt are the value names in scope at (line, col): functions,
@@ -187,8 +105,10 @@ func fieldNames(fields []FieldDef) []string {
 }
 
 // typeMemberNames are what `Type.member` can name on typeName: its variants
-// when it is an enum, the functions its impl blocks declare, and the
-// defaults it inherits from its interfaces.
+// when it is an enum, the functions its impl blocks declare, the public ones
+// the program's other modules declare for it (std's `List.length`, as
+// resolveTypeMethodSymbol reaches them), and the defaults it inherits from
+// its interfaces.
 func (c *checker) typeMemberNames(typeName string) []string {
 	var names []string
 	if et, ok := c.reg.Lookup(typeName).(*EnumType); ok && et != nil {
@@ -198,6 +118,13 @@ func (c *checker) typeMemberNames(typeName string) []string {
 		fns := c.fa.TypeDefaultFunctions(typeName)
 		for name, sym := range c.fa.VisibleTypeMethods(typeName) {
 			fns[name] = sym
+		}
+		if idx := c.fa.Program().ImplIndex; idx != nil {
+			for name, sym := range idx.TypeMethods[typeName] {
+				if sym != nil && sym.Public {
+					fns[name] = sym
+				}
+			}
 		}
 		for name := range fns {
 			names = append(names, name)
@@ -265,6 +192,25 @@ func stdCollectionName(ty Type) string {
 // collection ("Map", "Set", "List") that it lacks and that reads as a
 // membership test: Nomi tests membership with `in`, which calls the
 // collection's `contains` (the `Contains` interface).
+// iterMemberHint is the help for `List.sum`, `Set.map` or `Vector.get`: a
+// member a std List, Set or Vector lacks that Iter has under the same name,
+// and which works on it, since each is iterable. Otherwise "".
+func (c *checker) iterMemberHint(ty Type, member string) string {
+	name := stdCollectionName(ty)
+	if name == "" {
+		if t, ok := resolveTypeVar(ty).(*PrimitiveType); ok && IsStdlibKey(t.Origin) && t.Name_ == "Vector" {
+			name = "Vector"
+		}
+	}
+	if name == "" || name == "Map" {
+		return ""
+	}
+	if sym, _ := c.resolveTypeMethodSymbol("Iter", member, ""); sym == nil {
+		return ""
+	}
+	return fmt.Sprintf("`%s` is an `Iter` function, and works on a %s: write `Iter.%s(...)`", member, name, member)
+}
+
 func membershipHint(collection, member string) string {
 	if collection == "" || !membershipNames[member] {
 		return ""
@@ -274,7 +220,7 @@ func membershipHint(collection, member string) string {
 		if member == "has_value" || member == "contains_value" {
 			return "test a value with `v in Map.values(m)`; `k in m` tests a key"
 		}
-		return "test a key with `k in m` (it calls `Map.contains(m, k)`); `Map.get(m, k)` gives its value as a `Maybe`"
+		return "test a key with `k in m` (it calls `Map.contains(m, k)`); `Map.get(m, k)` gives its value as an `Option`"
 	case "Set":
 		return "test membership with `x in s` (it calls `Set.contains(s, x)`)"
 	case "List":

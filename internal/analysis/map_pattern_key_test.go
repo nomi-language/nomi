@@ -17,7 +17,7 @@ import (
 //
 // They run through checkSourceWithStdlib rather than checkSource, and that was
 // not a preference. checkSource is deliberately prelude-free, so `Int` and
-// `Maybe` are unknown types in it and EVERY case failed identically — including
+// `Option` are unknown types in it and EVERY case failed identically — including
 // the known-present control, whose whole job is to fire. A control that reports
 // no power indicts the harness before the hypothesis, and it did.
 
@@ -51,7 +51,7 @@ func TestMapPatternKeyIsTypeChecked(t *testing.T) {
   end
 end
 `)
-	if !strings.Contains(got, "arguments") {
+	if !strings.Contains(got, "expected 1 argument, got") {
 		t.Errorf("an arity error inside a map PATTERN key went unreported.\n"+
 			"got: %q\n"+
 			"checkPattern's *ast.MapPattern arm must reach entry.Key through "+
@@ -71,7 +71,7 @@ func TestMapDestructureKeyIsTypeChecked(t *testing.T) {
   v
 end
 `)
-	if !strings.Contains(got, "arguments") {
+	if !strings.Contains(got, "expected 1 argument, got") {
 		t.Errorf("an arity error inside a map DESTRUCTURE key went unreported.\n"+
 			"got: %q\n"+
 			"a map pattern binding must reach entry.Key through "+
@@ -93,7 +93,7 @@ func TestMapLiteralKeyIsTypeChecked(t *testing.T) {
   {Int.to_string(1, 2, 3) => "x"}
 end
 `)
-	if !strings.Contains(got, "arguments") {
+	if !strings.Contains(got, "expected 1 argument, got") {
 		t.Errorf("a map LITERAL key stopped being type-checked: %q\n"+
 			"this is the control for TestMapPatternKeyIsTypeChecked. Its whole "+
 			"job is to show the check pre-existed at a sibling position.", got)
@@ -177,7 +177,7 @@ end
 // records references from it. A witness that reads the same before and after
 // measures nothing.
 func TestMapPatternKeyPreludeConstructorIsAccepted(t *testing.T) {
-	got := j6KeyErrors(`fn f(m: Map<Maybe<Int>, String>) -> String
+	got := j6KeyErrors(`fn f(m: Map<Option<Int>, String>) -> String
   case m
     {Some(2) => v} -> v
     _ -> "?"

@@ -10,7 +10,7 @@ package irbuild
 
 import (
 	"fmt"
-	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -32,8 +32,6 @@ type irScalarSide struct {
 	// treats the copied value as already held (irHeldValue), as effect-free
 	// (effectFree), or as an alias callablePlan may look through.
 	copy irCopyRole
-	// copyPure marks an injected pipe value whose source was itself held.
-	copyPure bool
 	// pureMake marks an `ir.Make` whose operands are all effect-free.
 	pureMake bool
 	// deferrable marks an `ir.Call` a `defer` may register: a call to a
@@ -44,19 +42,20 @@ type irScalarSide struct {
 	ctl irCtlForm
 }
 
-// irScalarBuilder lowers one function body into an `ir.Func` and EMITS
-// NOTHING.
+// irScalarBuilder lowers one function body into an `ir.Func`.
 //
-// A declined build consumes no identifiers from the gen's namespace.
-// The builder reads resolved declarations and may intern type/symbol identities;
-// consumer-side spelling is recorded for the read-back. In particular,
-// consuming gen.uniq during a failed attempt would renumber later temporaries.
+// The builder reads resolved declarations and may intern type and symbol
+// identities.
 type irScalarBuilder struct {
 	// placed holds the operands a named-argument qualified call already
 	// evaluated, by the synthetic node that stands for each (irnamedarg.go).
-	placed      map[ast.Node]irPlacedArg
-	inferReturn *resultInference
-	returnKind  kind
+	placed map[ast.Node]irPlacedArg
+	// returnKind is the result of the activation this builder lowers, which
+	// every `return` in it answers: a `fn`'s declared one, a lambda's or a
+	// `concurrent` body's the checker's (lambdaResultKind, valueKind), and
+	// kindInvalid for one no `return` leaves (a lambda's default supplier,
+	// a test body).
+	returnKind kind
 	// stalledStmt is the innermost statement a `leading` run of this builder
 	// failed at, which a lambda's decline names when no site named a reason.
 	stalledStmt ast.Node
@@ -85,15 +84,14 @@ type irScalarBuilder struct {
 	casePrefix map[*ir.Block]int
 	parent     *irScalarBuilder
 	// synthesized marks a derive-synthesized declaration. Its graph is
-	// retained for the VM with synthesized positions and never read back
-	// into Go.
+	// retained with synthesized positions.
 	synthesized bool
 	// literalCell is the typed literal without slots whose lazy cell
 	// initializer this builder lowers: there the literal is its handler's
 	// call itself (irliteralcell.go).
 	literalCell *ast.TaggedString
 	captures    []ir.Temp
-	captured    map[string]irLambdaCapture
+	captured    map[captureKey]irLambdaCapture
 	// capturedCurrent are the `..`s of an enclosing update this closure
 	// captured (captureCurrent).
 	capturedCurrent map[*ast.CurrentValue]irLambdaCapture
@@ -115,13 +113,12 @@ type irScalarBuilder struct {
 	f         *ir.Func
 	b         *ir.Block
 	sides     []irScalarSide
-	// bound is the temporary each name this body BINDS already lives in, and
-	// boundK its kind. A read of a bound name is not a fresh `ir.Ref`: after
-	// `y := v` the value IS temporary tN, which is exactly what `irbind.go`'s
-	// `irName` models. So the read reuses the Bind's destination and the
-	// def-use chain crosses the statement boundary.
-	bound  map[string]ir.Temp
-	boundK map[string]kind
+	// locals is the value of each local this body declares, by its key
+	// (declareKey, localAt). A read of one is not a fresh `ir.Ref`: after
+	// `y := v` the value IS the temporary the Bind wrote. So the read reuses
+	// the Bind's destination and the def-use chain crosses the statement
+	// boundary.
+	locals map[analysis.Pos]irLocal
 	// orJoin is set while an alternative of an `or` pattern is tested: the
 	// names it binds are written to the pattern's join temporaries rather
 	// than declared (irorpattern.go).
@@ -138,11 +135,6 @@ type irScalarBuilder struct {
 	// VM runner boots it before the body, so an app-field read has an app to
 	// read. See irtestgroup.go.
 	testApp bool
-	// testWalked is set for a test body the builder never reads back: one
-	// built for the VM only, such as a case under a `group`. Gates that
-	// that once kept a test body narrow do not apply
-	// to it.
-	testWalked bool
 	// qualRecord is the qualified call recordedQualCall is lowering inside a
 	// grouped case's assertion subject, and qualRecordArgs the operands
 	// irQualLowerArgs lowered for it, so its `values:` rows can be recorded
@@ -152,7 +144,7 @@ type irScalarBuilder struct {
 	qualRecordSeen bool
 	// qualBare types the bare payload-free prelude variants among a
 	// qualified call's operands, by position (kindInvalid for any other
-	// operand); see containerEqualCall.
+	// operand); see checkedBareOperands.
 	qualBare []kind
 	// stdInstPreCall is a qualified call whose operands irQualLowerArgs has
 	// already lowered into stdInstPreArgs, so stdInstCall reuses them rather
@@ -166,10 +158,12 @@ type irScalarBuilder struct {
 	// operand is one, since an owner function takes no receiver.
 	instCall *ast.Call
 	instKind kind
-	// defaultRecv is the receiver of a std interface default with no
-	// `self` operand that stdIfaceDefaultAtKind is lowering
-	// (`T.from_missing()` at T's binding), else kindInvalid.
-	defaultRecv kind
+	// instType is the checker's type instKind was read from, or nil.
+	instType analysis.Type
+	// payloadOf is the prelude variant call whose one payload
+	// preludePayloadValue is converting to the variant's payload type, whose
+	// conversion record holds the payload's (recordedCoercion).
+	payloadOf *ast.Call
 	// foldCallbacks are the callback lambdas of the `Iter.reduce`,
 	// `Iter.scan` and `Iter.map_reduce` calls being lowered. The value says
 	// whether the callback answers its accumulator, as a reduce's and a
@@ -225,14 +219,15 @@ type irScalarBuilder struct {
 	// made from, which carries the checker's type (see attachedVariant).
 	attachedCall *ast.Call
 	attachedFrom ast.Node
-	// pipedCase is the spliced `case` a `x |> case { ... }` stage lowered
-	// to, whose scrutinee records no row. See irpipe.go.
-	pipedCase *ast.Case
+	// pipedRegion is the `if` or `case` stage of a pipe being lowered and
+	// the piped value standing for its condition or scrutinee (irpipe.go,
+	// subjectOf).
+	pipedRegion irPipedRegion
 	// testDefs is each ordinary binding a body introduced, by the Bind's
 	// destination: the initializer a later bare-name subject's "defined as:"
 	// block renders. Keyed by the binding rather than its name, a name's
-	// entry is the one bl.bound holds in the scope that reads it, whatever
-	// a nested block or a rebind bound under the same spelling.
+	// entry is the local the read's key finds (boundHere), whatever a
+	// nested block or a rebind bound under the same spelling.
 	testDefs map[ir.Temp]*ast.Binding
 	// testStages is the `pipeline values:` block of a pipe-valued test
 	// binding a later assertion names bare, by the Bind's destination;
@@ -241,17 +236,11 @@ type irScalarBuilder struct {
 	testStages map[ir.Temp][]ir.AssertStage
 	testAfter  []ast.Node
 	// boot marks the program boot's own body. It admits the Context kind
-	// for a parameter read and a struct field, and is never read back.
+	// for a parameter read and a struct field.
 	boot bool
-	// vmOnly marks a std arity wrapper's body, which only the VM reads. It
-	// admits a std enum field's Go-stated default as its constant, as every
-	// body the test read-back does not spell does (`Backoff.Exponential{}`
-	// in a program).
-	vmOnly bool
 	// body is the named function's own block, the one scope whose app-field
-	// writes are retained; stores counts them. See irappboot.go.
-	body   *ast.Block
-	stores int
+	// writes are retained. See irappboot.go.
+	body *ast.Block
 	// loop is the inline `Iter.loop` whose callback body is being lowered,
 	// or nil. Every `break`, `continue` and `return` in that body is the
 	// loop's, wherever it sits: a guard is a loop guard (loopGuard) and an
@@ -259,7 +248,7 @@ type irScalarBuilder struct {
 	// ctlReturn decline while it is set, so none of them can leave this
 	// activation instead.
 	loop *irLoopBuild
-	// endless is the `Iter.loop` call with no `break` (analysis.LoopNeverBreaks)
+	// endless is the `Iter.loop` call with no `break` (analysis.NeverReturns)
 	// that endlessLoop is lowering, or nil. iterLoop admits a loop whose exit
 	// nothing reaches only while it is that call, so a loop whose value some
 	// other position would read declines.
@@ -275,9 +264,9 @@ type irScalarBuilder struct {
 	// which the checker spells "fn <name>".
 	nestedFn string
 	// genericNested are the generic fns declared in this body so far, by
-	// name, each with the names its instances are bound under; a call
+	// declaration, each with the locals its instances are bound under; a call
 	// reaches one through genericNestedCall.
-	genericNested map[string]*irGenericNested
+	genericNested map[*ast.FuncDef]*irGenericNested
 	// testDeferScope is the scope a test-body `defer` registers in: the
 	// body's, or the enclosing block's or arm's.
 	testDeferScope *irDeferScope
@@ -306,28 +295,19 @@ type irScalarBuilder struct {
 	root ast.Node
 }
 
-// irSideSet records one consumer-side fact at t, growing the list.
-//
-// A FUNCTION OVER THE SLICE rather than a method on the builder, because two
-// producers fill one list: `irScalarBuilder` for the body and `irProjExpr`
-// for the destructuring prologue, which runs BEFORE a builder exists. One
-// growth rule so the two cannot disagree about the indexing.
-func irSideSet(sides *[]irScalarSide, t ir.Temp, s irScalarSide) {
-	for int(t) >= len(*sides) {
-		*sides = append(*sides, irScalarSide{})
-	}
-	(*sides)[t] = s
-}
-
+// side records the builder's facts about t, growing the list.
 func (bl *irScalarBuilder) side(t ir.Temp, s irScalarSide) {
 	bl.g.irTypeTemp(bl.f, t, s.k)
-	irSideSet(&bl.sides, t, s)
+	for int(t) >= len(bl.sides) {
+		bl.sides = append(bl.sides, irScalarSide{})
+	}
+	bl.sides[t] = s
 }
 
 // lowerNode appends the instructions computing n and answers the temporary
 // they write, its kind, and whether the value is MOBILE: whether a later
 // operand's instructions can change it, which decides whether a non-final
-// operand is forced into a Copy (forceCallOperand).
+// operand is forced into a Copy (irCopyForce).
 //
 // CALLED THROUGH `bl.lower`, which is one frame in irdecline.go: every decline
 // arm below has to be classified for the first-decline census, and a
@@ -336,7 +316,7 @@ func (bl *irScalarBuilder) side(t ir.Temp, s irScalarSide) {
 // makes the INNERMOST decline the reason a body is filed under.
 func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 	if isNilNode(n) {
-		return ir.NoTemp, kindInvalid, false, false
+		panic("irbuild: lowerNode: callers never pass a nil node (irScalarBlock drops nil statements first)")
 	}
 	if p, placed := bl.placed[n]; placed {
 		return p.temp, p.k, true, true
@@ -363,11 +343,9 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 	case *ast.If, *ast.Case:
 		return bl.inferredRegionValue(n, false)
 	case *ast.Block:
-		// kindInvalid: sentinel — no expected type; the tail's own kind.
-		return bl.blockValue(t, kindInvalid)
+		return bl.blockValue(t, bl.blockKind(t))
 	case *ast.With:
-		bl.g.dc.note("a `with` statement in an operand position")
-		return ir.NoTemp, kindInvalid, false, false
+		panic("irbuild: lowerNode: parser accepts `with` only as a statement (`1 -> with X.f = v` is \"unexpected `with`\"), and irScalarBlock moves a block-ending `with` into the lead")
 	case *ast.DotVariant:
 		if t.ResolvedEnum != "" {
 			// kindInvalid: no expected type here; the checker's type of
@@ -385,6 +363,12 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 	case *ast.GroupedExpr:
 		// It contributes no instruction. Parentheses are grammar.
 		return bl.lower(t.Expr)
+	case *ast.UncheckedRefinement:
+		return bl.uncheckedRefinement(t)
+	case *ast.RefinementRule:
+		return bl.refinementRule(t)
+	case *ast.RefinementParentCheck:
+		return bl.lower(analysis.RefinementParentChoice(bl.g.srcFA(), t))
 
 	case *ast.IntLit:
 		if bl.g.byteLiteral(t) {
@@ -411,8 +395,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		if twin := bl.g.srcFA().TargetLiterals[t]; twin != nil {
 			return bl.taggedLiteral(twin)
 		}
-		// The parser supplies decoded text for every string spelling; both
-		// consumers use the same constant node and value. A message's
+		// The parser supplies decoded text for every string spelling. A message's
 		// compiled texts are written with its parameters' resolved types,
 		// which its expansion could not know.
 		text := t.Value
@@ -448,9 +431,8 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		case "Unit":
 			c := ir.NewUnit(bl.g.irPos(line, col), bl.f.NewTemp())
 			bl.b.Append(c)
-			// MOBILE, from the class rather than from this name:
-			// `irConstExpr` answers `pure: true` for every constant,
-			// because a constant reads no temporary and runs nothing.
+			// Mobile, as every constant is: a constant reads no temporary
+			// and runs nothing.
 			return c.Dst(), kindUnit, true, true
 		default:
 			if wk := bl.g.project(bl.g.checkedExprType(t)); irTypeWitnessKind(wk) {
@@ -463,15 +445,15 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 					return v, wk, true, true
 				}
 			}
-			if dst, k, mobile, ok := bl.markerValue(t, t.Name); ok {
+			if dst, k, mobile, ok := bl.markerValue(t); ok {
 				return dst, k, mobile, true
 			}
 			if d, variant, ok := bl.g.importedVariantAt(t, t.Name, t.Line, t.Col); ok && variant.kind == "bare" && irRetainedEnumKind(d) {
 				return bl.variantValue(t, d, variant, nil, true)
 			}
 			// A bare payload-free prelude variant with no expected type
-			// (`None |> Debug.inspect()`) takes the checker's instance, or
-			// Unit's where nothing constrains it; see bareVariantOwnKind.
+			// (`None |> Debug.inspect()`) takes the instance the checker
+			// records for it; see bareVariantOwnKind.
 			if k, ok := bl.bareVariantOwnKind(t); ok {
 				return bl.preludeBareValue(t, k)
 			}
@@ -511,20 +493,22 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return bl.isTest(t)
 
 	case *ast.Ascription:
-		if want := bl.g.typeOf(t.Type); irHeldKind(want) {
-			// `Post{...} as Named`: the VM's existential is the concrete
-			// value, and the position that reads it erases it as it would
-			// the bare value (an argument, an annotated binding).
-			return bl.lower(t.Value)
-		}
+		// `Post{...} as Named` is the value `named: Named = Post{...}`
+		// binds (spec §5 *Type ascription*). A value entering an interface
+		// unboxed is the operand's own temp, which its instruction writes
+		// at the operand's type; as a binding's Bind holds it in a temp of
+		// the annotation's, the ascription holds it in one of its type.
 		v, k, ok := bl.annotatedValue(t.Value, t.Type)
+		if held := bl.f.TempType(v); ok && held != nil && held != bl.g.irValType(k) {
+			v = bl.relabel(t, v, k)
+		}
 		return v, k, false, ok
 
 	case *ast.Unary:
 		if t.Op != "-" && t.Op != "not" && t.Op != "~~~" {
-			return ir.NoTemp, kindInvalid, false, false
+			panic("irbuild: lowerNode: Unary is built only with \"not\", \"-\" and \"~~~\"")
 		}
-		// A unary operator never hoists its operand into a `vN :=` temporary.
+		// A unary operator has one operand, so nothing forces it into a Copy.
 		src, k, _, ok := bl.lower(t.Right)
 		if !ok {
 			return ir.NoTemp, kindInvalid, false, false
@@ -576,9 +560,6 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		if v, k, mobile, ok := bl.qualifiedOnceValue(t); ok {
 			return v, k, mobile, true
 		}
-		if v, k, mobile, ok := bl.ownerOnceValue(t); ok {
-			return v, k, mobile, true
-		}
 		if t.Field != nil {
 			if v, k, mobile, ok := bl.stdFileOnceValue(t, t.Field.Line, t.Field.Col); ok {
 				return v, k, mobile, true
@@ -594,7 +575,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 			if dst, k, mobile, ok := bl.stdOnceValue(t); ok {
 				return dst, k, mobile, true
 			}
-			// `Maybe.None` with no expected type, as the bare `None`
+			// `Option.None` with no expected type, as the bare `None`
 			// arm above types it; see bareVariantOwnKind.
 			if k, ok := bl.bareVariantOwnKind(t); ok {
 				return bl.preludeBareValue(t, k)
@@ -606,7 +587,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 			// function as a value (ownerfuncref.go).
 			return bl.ownerFuncRef(t)
 		}
-		if _, dotted := bl.g.dottedTypeQualifier(t.Object); dotted {
+		if bl.dottedTypeName(t.Object) {
 			// `Probe.Reading.Steady`: a variant of a namespaced enum, or of
 			// one named through a whole-file import.
 			if dst, k, mobile, ok := bl.variantBare(t); ok {
@@ -618,7 +599,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		}
 		if bl.moduleQualifiedIfaceOwner(t.Object) {
 			// `other.Shape.area`: another file's interface function as a
-			// value. dottedTypeQualifier answers for types only; the body
+			// value. dottedTypeName answers for types only; the body
 			// is the qualified call, which resolves as the written one does.
 			return bl.ownerFuncRef(t)
 		}
@@ -632,25 +613,24 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 			// value.
 			return bl.ownerFuncRef(t)
 		}
-		if _, mod, ok := bl.qualDottedOwner(t.Object); ok && mod != "" {
-			// `lists.List.head`: a function of a std owner the builder
+		if bl.g.stdOwnerFuncRef(t) {
+			// `lists.List.first`: a function of a std owner the builder
 			// holds no def for, through its module's qualifier. The value's
 			// body is that qualified call.
 			return bl.ownerFuncRef(t)
 		}
 		if owner, isIdent := ast.QualifierIdent(t.Object); isIdent {
 			// `fakes.Quiet`: a marker named through its file's qualifier.
-			// A locally bound name is a value, never a qualifier.
-			if _, local := bl.bound[owner.Name]; !local {
-				if name, dotted := bl.g.dottedTypeQualifier(t); dotted {
-					if dst, k, mobile, ok := bl.markerValue(t, name); ok {
-						return dst, k, mobile, true
-					}
+			// A locally bound name is a value, never a qualifier
+			// (dottedTypeName declines it).
+			if bl.dottedTypeName(t) {
+				if dst, k, mobile, ok := bl.markerValue(t); ok {
+					return dst, k, mobile, true
 				}
 			}
 			// `ids.UserId`: another file's distinct type named as its
 			// constructor function (ownerfuncref.go).
-			if !irQualIsLocal(bl, owner.Name) && bl.g.distinctCtorRef(t) {
+			if !bl.namesLocal(owner) && bl.g.distinctCtorRef(t) {
 				return bl.callFuncValue(t, owner.Name+"."+t.Field.Name)
 			}
 			// `span.ident`, `io.print`: another file's function as a value.
@@ -668,9 +648,9 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		}
 		if _, ok := t.Func.(*ast.SelfExpr); ok {
 			// `self(x)` in an interface default: the constructor of the
-			// implementor this copy is emitted for (irdistinct.go).
+			// implementor this copy is lowered for (irdistinct.go).
 			if d := bl.g.selfDistinct(); d != nil {
-				if dst, k, mobile, ok := bl.distinctMakeOf(t, d); ok {
+				if dst, k, mobile, ok := bl.distinctMakeOf(t, t.Args, d); ok {
 					return dst, k, mobile, true
 				}
 			}
@@ -689,23 +669,13 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		// irdistinct.go. Each declines silently, so a callee that is not one
 		// of them falls through to the call arm unchanged.
 		if fa, ok := t.Func.(*ast.FieldAccess); ok && fa.Field != nil {
-			// `Day.Hours(48)`: the constructor of a namespaced distinct, whose
-			// whole dotted name is the type's.
+			// `Day.Hours(48)`: the constructor of a namespaced distinct.
 			// `ids.UserId(3)`: a distinct named through its file's
-			// qualifier, which modulequaltype.go resolves by that spelling.
-			qualifier := ""
-			if owner, isType := fa.Object.(*ast.TypeIdent); isType {
-				qualifier = owner.Name
-			} else if owner, isIdent := ast.QualifierIdent(fa.Object); isIdent && !irQualIsLocal(bl, owner.Name) {
-				qualifier = owner.Name
-			}
-			if qualifier != "" {
-				name := qualifier + "." + fa.Field.Name
-				if d, found := bl.g.namedType(name); found && d.isDistinct {
-					ti := &ast.TypeIdent{Name: name, Line: fa.Line, Col: fa.Col}
-					if dst, k, mobile, ok := bl.distinctMake(t, ti); ok {
-						return dst, k, mobile, true
-					}
+			// qualifier. The member is the distinct the checker resolved
+			// it to, and a PascalCase function of an owner is not one.
+			if d := bl.g.typeDeclDef(bl.g.checkedRef(fa.Field.Line, fa.Field.Col)); d != nil && d.isDistinct {
+				if dst, k, mobile, ok := bl.distinctMakeAt(t, d); ok {
+					return dst, k, mobile, true
 				}
 			}
 		}
@@ -726,9 +696,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return bl.unwrap(t)
 
 	case *ast.Dbg:
-		// `dbg E`, built from existing IR nodes; the operand is fenced to the scalar domain because
-		// `debugRendering` can refuse and `irScalarRender` panics rather than
-		// routing one. See irdbg.go.
+		// `dbg E`, built from existing IR nodes. See irdbg.go.
 		return bl.dbg(t)
 
 	case *ast.Todo:
@@ -739,7 +707,10 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		// See irtodo.go.
 		return bl.unreachable(t, kindInvalid)
 	}
-	return ir.NoTemp, kindInvalid, false, false
+	// Every node type classed a value has an arm above
+	// (TestEveryNodeTypeHasAForm), and the parser puts no other in an
+	// expression's place.
+	panic(fmt.Sprintf("irbuild: lowerNode reached with %T, which is no expression (nodeForms)", n))
 }
 
 // binary lowers an arithmetic operator, String concatenation, the PIPE and a
@@ -752,7 +723,7 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		return bl.membership(t)
 	}
 	if op, isCompare := irCompareOps[t.Op]; isCompare {
-		// `emitCompare` spells it; see ircompare.go.
+		// See ircompare.go.
 		//
 		// AHEAD of the arithmetic table because no comparison is in it, and
 		// ahead of the pipe for the same reason. `bl.compare` lowers both
@@ -775,11 +746,10 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		return ir.NoTemp, kindInvalid, false, false
 	}
 	if !mobile {
-		// An impure left operand is forced into a temporary
-		// so a later operand's statements cannot be hoisted ahead of it. THE
-		// COPY IS THE NODE FOR THAT, and
-		// its position is the operand's own — the construct being
-		// materialized, not the operator.
+		// An impure left operand is forced into a temporary so the right
+		// operand's instructions cannot change the value it holds. The Copy
+		// is the node for that, and its position is the operand's own, the
+		// construct being held, not the operator.
 		c := ir.NewCopy(bl.g.irNodePos(t.Left), bl.f.NewTemp(), lhs)
 		bl.b.Append(c)
 		bl.side(c.Dst(), irScalarSide{k: lk, copy: irCopyForce})
@@ -789,56 +759,8 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 	if !ok {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	if f := bl.g.stdlibOperatorFor(t.Op, lk, rk); f != nil {
-		return bl.stdOperatorCall(t, f, lhs, rhs)
-	}
-	if v, k, mobile, ok, handled := bl.stdGenericOperatorCall(t, lhs, rhs, lk, rk); handled {
-		return v, k, mobile, ok
-	}
-	if lk.def != nil && !isDecimalKind(lk) {
-		return bl.userOperatorCall(t, lhs, rhs, lk, rk)
-	}
-	if t.Op == "+" && (lk.tag == tagList || rk.tag == tagList || (lk == kindEmptyList && rk == kindEmptyList)) {
-		// `xs + ys` is List.concat's own `rt.ListConcat(xs, ys)` host call,
-		// with the untyped side coerced to the typed one.
-		call := &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
-		args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{lk, rk}, mobile: []bool{true, true}, ok: true}
-		if p := bl.listCallPlan(call, args, "concat"); p != nil {
-			return bl.qualEmit(call, args, p)
-		}
-		return ir.NoTemp, kindInvalid, false, false
-	}
-	if lk != rk {
-		// A std receiver's operator at a right-hand type the program
-		// declares (`d * rate`, `impl Multiply<Rate, Decimal> for
-		// Decimal`) is the program's impl. Any other mixed-type operator
-		// is declined; the body is stubbed and refused if reachable.
-		return bl.userOperatorCall(t, lhs, rhs, lk, rk)
-	}
-	if lk == kindString {
-		// `"a" + "b"` is concatenation, not arithmetic, and `+` is
-		// the only operator String has. The node is
-		// `ir.Concat` and the delivery is `irConcatBinary`; every arith
-		// shape's `expr` is impure, and so is a join, because its
-		// operands' spellings are re-read.
-		if t.Op != "+" {
-			return ir.NoTemp, kindInvalid, false, false
-		}
-		c := ir.NewConcat(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), lhs, rhs)
-		bl.b.Append(c)
-		bl.side(c.Dst(), irScalarSide{k: kindString})
-		return c.Dst(), kindString, false, true
-	}
-	ak, modelled := bl.g.irArithKind(op, lk, t.Wrapping)
-	if !modelled {
-		return ir.NoTemp, kindInvalid, false, false
-	}
-	a := ir.NewArith(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op, ak, lhs, rhs)
-	bl.b.Append(a)
-	// Every arith shape's `expr` is impure — `emitArith` returns a
-	// zero `pure` for all seven — so an arith result in a left operand
-	// position always hoists. Read off that fact rather than restated.
-	return a.Dst(), lk, false, true
+	// See iruseroperator.go.
+	return bl.arithmetic(t, op, lhs, rhs, lk, rk)
 }
 
 // interp lowers `"a${x}b"`: the text runs are String constants, each hole is
@@ -861,9 +783,7 @@ func (bl *irScalarBuilder) interp(t *ast.StringInterp) (ir.Temp, kind, bool, boo
 		case ast.StringText:
 			// `ast.StringText` has no position of its own — it is one field
 			// and it is the string — so a text run is blamed on the
-			// interpolation it belongs to. irinterp.go records that as the
-			// one enumeration row asking for something the AST cannot
-			// supply.
+			// interpolation it belongs to.
 			c := ir.NewString(pos, bl.f.NewTemp(), part.Value)
 			bl.b.Append(c)
 			parts = append(parts, c.Dst())
@@ -894,10 +814,9 @@ func (bl *irScalarBuilder) interp(t *ast.StringInterp) (ir.Temp, kind, bool, boo
 				continue
 			}
 			// The hole renders as the checker recorded (irdisplayhole.go).
-			// On a String that is the IDENTITY, which render.go names as
-			// "the one discipline whose answer for some kind is the operand
-			// unchanged", so no Render is built for it.
-			r, ok := bl.renderDisplay(part.Expr, src, k, bl.holeDisplay(part.Expr, k))
+			// On a String that is the IDENTITY, so no Render is built for
+			// it.
+			r, ok := bl.renderDisplay(part.Expr, src, k, bl.holeDisplay(part.Expr, k), nil)
 			if !ok {
 				// A hole the record does not render declines here, naming
 				// the operand and its kind, rather than rendering it
@@ -909,8 +828,7 @@ func (bl *irScalarBuilder) interp(t *ast.StringInterp) (ir.Temp, kind, bool, boo
 			}
 			parts = append(parts, r)
 		default:
-			bl.g.dc.note("an interpolation part of an unknown form")
-			return ir.NoTemp, kindInvalid, false, false
+			panic(fmt.Sprintf("irbuild: interp: an interpolation part of the form %T, which the parser does not build", part))
 		}
 	}
 	switch len(parts) {
@@ -997,80 +915,61 @@ func irMentionsTypeParam(k kind) bool {
 	return false
 }
 
-// stdIntrinsicOwner names the stdlib type whose calls an intrinsic arm of
-// call lowers (`Task`, `Channel`, `Sender`, `Receiver`, `Supervisor`) when
-// the callee's owner resolves to that type's std declaration: bare, as an
-// imported name, or through a whole-module import's qualifier
-// (`tasks.Task.spawn`). Identity is the declaration the analyzer resolved the
-// owner to, so a user file's own `Task` (nominal identity is declaring file
-// and name) takes the ordinary qualified-call route, and that file still
-// reaches std's through the qualifier. Anything else answers "".
-func (bl *irScalarBuilder) stdIntrinsicOwner(fa *ast.FieldAccess) string {
-	var sym *analysis.Symbol
-	switch q := fa.Object.(type) {
-	case *ast.TypeIdent:
-		if bl.g.userTypeNamed(q.Name) {
-			return ""
-		}
-		sym = resolvedTypeSymbol(bl.g.fa, q.Name)
-	case *ast.FieldAccess:
-		mod, isIdent := ast.QualifierIdent(q.Object)
-		if !isIdent || q.Field == nil || irQualIsLocal(bl, mod.Name) {
-			return ""
-		}
-		sym = resolvedScopeSymbol(qualifierScope(bl.g.fa, mod), q.Field.Name)
-	}
-	if sym == nil || sym.Node == nil {
-		return ""
-	}
-	for _, s := range stdIntrinsicTypes {
-		if d := stdDeclaringSymbol(bl.g.fa, s.origin, s.nomi); d != nil && d.Node == sym.Node {
-			return s.nomi
-		}
-	}
-	return ""
+// intrinsicArm is an arm of call that lowers calls of std functions the
+// VM implements itself.
+type intrinsicArm int
+
+const (
+	armNone intrinsicArm = iota
+	// armChannel is channelCall: every function of Channel, Sender,
+	// Receiver and Arm.
+	armChannel
+	// armTask is taskCall: every function of Task.
+	armTask
+	// armSupervisor is supervisorSpawn and supervisorSpawnAll.
+	armSupervisor
+	// armReader is readerFromChunks.
+	armReader
+)
+
+// stdIntrinsicOwners are the std types whose own functions (an inherent
+// block's, not an impl's) an intrinsic arm of call lowers: every one, or
+// those members names.
+var stdIntrinsicOwners = []struct {
+	owner   analysis.StdType
+	arm     intrinsicArm
+	members []string
+}{
+	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armTask, nil},
+	{analysis.StdType{Module: "std/channels", Name: "Channel"}, armChannel, nil},
+	{analysis.StdType{Module: "std/channels", Name: "Sender"}, armChannel, nil},
+	{analysis.StdType{Module: "std/channels", Name: "Receiver"}, armChannel, nil},
+	{analysis.StdType{Module: "std/channels", Name: "Arm"}, armChannel, nil},
+	// `Supervisor.new` and `flush` are Nomi-bodied with defaults, and take
+	// the ordinary qualified-call route.
+	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armSupervisor, []string{"spawn", "spawn_all"}},
+	// Every other Reader function takes the ordinary route.
+	{analysis.StdType{Module: "std/io", Name: "Reader"}, armReader, []string{"from_chunks", "from_text_chunks"}},
 }
 
-// stdShortOwner is the owner a defaulted std call may name: a bare type name
-// (module ""), or a type named through a std module's qualifier
-// (`supervisors.Supervisor`), which names that module's declaration whatever
-// this file declares.
-func (bl *irScalarBuilder) stdShortOwner(fa *ast.FieldAccess) (owner, module string, ok bool) {
-	if fa.Field == nil {
-		return "", "", false
+// intrinsicArm is the arm of call that lowers t, and the std function t
+// calls, whose owner and name the arm lowers by: read from the function
+// t's record names (analysis.Callee.Std), never from the owner's
+// spelling. A program's own type of an intrinsic owner's name reaches no
+// arm, an owner imported under another name (`Channel as C`) reaches its
+// own, and an impl's function on an intrinsic owner (`Debug.inspect(ch)`)
+// takes the ordinary route. armNone for any other call.
+func (g *gen) intrinsicArm(t *ast.Call) (intrinsicArm, analysis.StdFunc) {
+	id := g.calleeOf(t).Std
+	if id.IsZero() || id.Impl != "" {
+		return armNone, analysis.StdFunc{}
 	}
-	switch q := fa.Object.(type) {
-	case *ast.TypeIdent:
-		return q.Name, "", true
-	case *ast.FieldAccess:
-		owner, module, ok := bl.qualDottedOwner(q)
-		return owner, module, ok && module != ""
-	case *ast.Ident:
-		// `base64.encode(data)`: a std file's top-level function, which has
-		// no owner type (stdShortCandidates), named from a program or from
-		// one of the module's own test bodies (qualFilePlan's two routes).
-		if std, isStd := stdFileQualifier(bl.g.fa, q); isStd {
-			return "", std, true
-		}
-		if std, isStd := bl.stdOwnFileQualifier(q.Name); isStd {
-			return "", std, true
+	for _, o := range stdIntrinsicOwners {
+		if o.owner.Module == id.Module && o.owner.Name == id.Owner && (o.members == nil || slices.Contains(o.members, id.Name)) {
+			return o.arm, id
 		}
 	}
-	return "", "", false
-}
-
-// stdIntrinsicTypes are the std types stdIntrinsicOwner answers, by declaring
-// module.
-var stdIntrinsicTypes = []struct{ origin, nomi string }{
-	{"std/tasks", "Task"},
-	{"std/channels", "Channel"},
-	{"std/channels", "Sender"},
-	{"std/channels", "Receiver"},
-	{"std/channels", "Arm"},
-	{"std/supervisors", "Supervisor"},
-	// Only `Reader.from_chunks` and `Reader.from_text_chunks` are
-	// intrinsics; every other Reader call takes the ordinary route.
-	{"std/io", "Reader"},
+	return armNone, analysis.StdFunc{}
 }
 
 // stdDeclaringSymbol is the symbol a std module declares under name, read from
@@ -1106,8 +1005,9 @@ func stdDeclaringSymbol(fa *analysis.FileAnalysis, origin, name string) *analysi
 
 // call lowers module functions, callable values and qualified calls.
 //
-// Direct calls place arguments with argSlotPlan. Explicit operands run in
-// its order; omitted defaults follow in parameter order, in callee scope.
+// Direct calls place arguments as the checker recorded (callPlan). Explicit
+// operands run in its order; omitted defaults follow in parameter order, in
+// callee scope.
 func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if v, k, mobile, ok, handled := bl.captureShapeCall(t); handled {
@@ -1120,24 +1020,26 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	if bl.testingCheckCall(t) {
 		return bl.testingCheck(t)
 	}
+	if v, k, mobile, ok, handled := bl.refinementCall(t); handled {
+		// `Port(8080)`: the literal itself (refinement.go).
+		return v, k, mobile, ok
+	}
 	if fa, qualified := t.Func.(*ast.FieldAccess); qualified && bl.namedIntrinsic(t, fa) {
 		// `Task.await(task: t)`: planned as its positional form
 		// (irintrinsicnamed.go).
 		return bl.namedIntrinsicCall(t, fa)
 	}
-	if fa, qualified := t.Func.(*ast.FieldAccess); qualified && fa.Field != nil {
-		if owner := bl.stdIntrinsicOwner(fa); owner == "Channel" || owner == "Sender" || owner == "Receiver" || owner == "Arm" {
-			// Channel calls take the checker's solved signature, including a
-			// constructor's explicit type argument. Inside a grouped case's
-			// assertion subject its rows are recorded after it, as for any
-			// other qualified call.
-			if bl.recording > 0 {
-				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-					return bl.channelCall(t, owner, fa.Field.Name)
-				})
-			}
-			return bl.channelCall(t, owner, fa.Field.Name)
+	if arm, id := bl.g.intrinsicArm(t); arm == armChannel {
+		// Channel calls take the checker's solved signature, including a
+		// constructor's explicit type argument. Inside a grouped case's
+		// assertion subject its rows are recorded after it, as for any
+		// other qualified call.
+		if bl.recording > 0 {
+			return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
+				return bl.channelCall(t, id.Owner, id.Name)
+			})
 		}
+		return bl.channelCall(t, id.Owner, id.Name)
 	}
 	if v, k, mobile, ok, handled := bl.returnSelfDispatch(t); handled {
 		return v, k, mobile, ok
@@ -1146,11 +1048,13 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// `FromJson.from_json<Int>(j)`: the type argument selects the impl.
 		// Any other call's type arguments are already in the signature
 		// the checker instantiated it at, which every route below reads.
-		return bl.turbofishDispatch(t)
+		if v, k, mobile, ok, handled := bl.turbofishDispatch(t); handled {
+			return v, k, mobile, ok
+		}
 	}
 	// TAIL POSITION IS A FACT AND NOT A SHAPE, which is `ir/call.go`'s own
 	// division: `analysis/tail_position.go` computes it, `ast.Call.IsTailCall`
-	// carries it, and both consumers read it. So the site rides on the node
+	// carries it, and the VM reads it. So the site rides on the node
 	// through `irCallSite` rather than declining the call. A tail plan's
 	// REWRITE is `tail`'s code shape and cannot arise here: a tail-plan
 	// member is built as an ordinary body with its calls marked
@@ -1165,50 +1069,47 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		if bare, own := bl.ownModuleCall(t, fa); own {
 			return bl.call(bare)
 		}
-		if fa.Field != nil {
-			switch owner := bl.stdIntrinsicOwner(fa); {
-			case owner == "Task" && bl.recording == 0:
-				// Task calls place their own named arguments.
-				return bl.taskCall(t, fa.Field.Name)
-			case owner == "Task":
-				// Inside a grouped case's assertion subject, recorded after the
-				// call as any other qualified call is.
-				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-					return bl.taskCall(t, fa.Field.Name)
-				})
-			case owner == "Supervisor" && (fa.Field.Name == "spawn" || fa.Field.Name == "spawn_all"):
-				spawn := func() (ir.Temp, kind, bool, bool) {
-					if fa.Field.Name == "spawn" {
-						return bl.supervisorSpawn(t)
-					}
-					return bl.supervisorSpawnAll(t)
+		switch arm, id := bl.g.intrinsicArm(t); {
+		case arm == armTask && bl.recording == 0:
+			// Task calls place their own named arguments.
+			return bl.taskCall(t, id.Name)
+		case arm == armTask:
+			// Inside a grouped case's assertion subject, recorded after the
+			// call as any other qualified call is.
+			return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
+				return bl.taskCall(t, id.Name)
+			})
+		case arm == armSupervisor:
+			spawn := func() (ir.Temp, kind, bool, bool) {
+				if id.Name == "spawn" {
+					return bl.supervisorSpawn(t)
 				}
-				if bl.recording > 0 {
-					// Inside a grouped case's assertion subject, recorded
-					// after the call as any other qualified call is.
-					return bl.recordedQualCall(t, spawn)
-				}
-				return spawn()
-			case owner == "Reader" && (fa.Field.Name == "from_chunks" || fa.Field.Name == "from_text_chunks"):
-				if bl.recording > 0 {
-					return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-						return bl.readerFromChunks(t, fa.Field.Name)
-					})
-				}
-				return bl.readerFromChunks(t, fa.Field.Name)
+				return bl.supervisorSpawnAll(t)
 			}
+			if bl.recording > 0 {
+				// Inside a grouped case's assertion subject, recorded
+				// after the call as any other qualified call is.
+				return bl.recordedQualCall(t, spawn)
+			}
+			return spawn()
+		case arm == armReader:
+			if bl.recording > 0 {
+				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
+					return bl.readerFromChunks(t, id.Name)
+				})
+			}
+			return bl.readerFromChunks(t, id.Name)
 		}
-		if owner, module, isStdOwner := bl.stdShortOwner(fa); isStdOwner {
-			if bl.recording > 0 && namedArgNode(t.Args) == nil && bl.stdShortCallShape(t, owner, fa.Field.Name, module) {
-				// Inside a VM-only assertion subject, its rows recorded after
+		if bl.stdShortCallee(t) != nil {
+			if bl.recording > 0 && namedArgNode(t.Args) == nil && bl.stdShortCallShape(t) {
+				// Inside an assertion subject, its rows recorded after
 				// the call as any other qualified call's are.
 				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-					v, k, mobile, ok, _ := bl.stdShortCall(t, owner, fa.Field.Name, module)
+					v, k, mobile, ok, _ := bl.stdShortCall(t)
 					return v, k, mobile, ok
 				})
 			}
-			if bl.recording > 0 && namedArgNode(t.Args) != nil && bl.stdShortCallShape(t, owner, fa.Field.Name, module) &&
-				bl.stdShortCallLeavesAHole(t, owner, fa.Field.Name, module) {
+			if bl.recording > 0 && namedArgNode(t.Args) != nil && bl.stdShortCallShape(t) && bl.stdShortCallLeavesAHole(t) {
 				// Inside an assertion subject a named call that leaves out
 				// a default before a written slot
 				// (`String.join_list(xs, l, width: .Short)`) lowers as it
@@ -1216,13 +1117,13 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 				// hole's default sits between them.
 				recording := bl.recording
 				bl.recording = 0
-				v, k, mobile, ok, handled := bl.stdShortCall(t, owner, fa.Field.Name, module)
+				v, k, mobile, ok, handled := bl.stdShortCall(t)
 				bl.recording = recording
 				if handled {
 					return v, k, mobile, ok
 				}
 			}
-			if v, k, mobile, ok, handled := bl.stdShortCall(t, owner, fa.Field.Name, module); handled {
+			if v, k, mobile, ok, handled := bl.stdShortCall(t); handled {
 				return v, k, mobile, ok
 			}
 		}
@@ -1233,11 +1134,14 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			// enters an `Iter<Int>` parameter as it does in a local call.
 			return bl.siblingCall(t, site)
 		}
-		if hasNamed && !irSeededIterCallee(fa) {
-			// A seeded iteration call places its own `from:` and `f:`
-			// (iterReduceCall, iterLoop), since its callback is lowered in a
-			// signalling form and its seed may come from the callback.
-			return bl.namedQualCall(t, fa)
+		if hasNamed {
+			// A seeded iteration call, as its record names it, places its
+			// own `from:` and `f:` (iterReduceCall, iterLoop), since its
+			// callback is lowered in a signalling form and its seed may come
+			// from the callback.
+			if route, _ := bl.g.recordedQualRoute(t, fa.Field.Name); route != routeIterSeeded && route != routeIterLoop {
+				return bl.namedQualCall(t, fa)
+			}
 		}
 		// Output primitives take rendered text, so insert Render before resolving
 		// ordinary qualified calls. Their signatures describe source values.
@@ -1246,55 +1150,25 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		}
 		return bl.qualCall(t, fa)
 	}
-	if id, ok := t.Func.(*ast.Ident); ok && bl.bareIterLoop(id) {
+	callee, direct := t.Func.(*ast.Ident)
+	if !direct {
+		return bl.indirectCall(t)
+	}
+	// What the name is, as the checker recorded it for this call: the
+	// builder looks nothing up by the name's spelling to decide.
+	target := bl.g.calleeOf(t)
+	sym := resolveSymbol(target.Ref)
+	if target.Kind != analysis.CalleeValue && target.Std == stdIterLoop {
 		// `import std::iter.Iter.{loop}` then `loop(...)`: Iter.loop.
 		return bl.iterLoop(t)
 	}
-	if id, ok := t.Func.(*ast.Ident); ok {
-		if v, k, mobile, lowered, handled := bl.genericNestedCall(t, id); handled {
-			return v, k, mobile, lowered
-		}
+	if v, k, mobile, lowered, handled := bl.genericNestedCall(t, callee); handled {
+		return v, k, mobile, lowered
 	}
-	if id, ok := t.Func.(*ast.Ident); ok {
-		for parent := bl.parent; parent != nil; parent = parent.parent {
-			if parent.boundK[id.Name].tag == tagFunc {
-				return bl.indirectCall(t)
-			}
-		}
-		if k, bound := bl.boundK[id.Name]; bound && (k.tag == tagFunc || irCallableDistinct(k)) {
-			return bl.indirectCall(t)
-		}
-		if l, bound := bl.g.lookup(id.Name); bound && (l.k.tag == tagFunc || irCallableDistinct(l.k)) {
-			return bl.indirectCall(t)
-		}
-		if _, bound := bl.g.lookup(id.Name); !bound && !hasNamed && !bl.g.blockImported(id) {
-			// `add_op(1)` over `once add_op: (Int) -> Int`: a call through
-			// the function value the cell holds. A local of the name was
-			// tried above, so this is the file's `once`.
-			if d := bl.g.onces[id.Name]; d != nil && d.k.tag == tagFunc {
-				return bl.indirectCall(t)
-			}
-			// The same over a `once` another file declares and this one
-			// imports by name: the call reads that file's cell.
-			if g := bl.g; g.onces[id.Name] == nil && g.files != nil && g.reg != nil {
-				if site, ok := g.files.lookupBare(g.srcFA(), id); ok && site.once != nil && site.unit < len(g.reg.gens) && g.reg.gens[site.unit] != nil {
-					if od := g.reg.gens[site.unit].oncesByDecl[site.once]; od != nil && od.k.tag == tagFunc {
-						return bl.indirectCall(t)
-					}
-				}
-			}
-		}
-	} else {
+	if target.Kind == analysis.CalleeValue {
+		// A parameter, a binding, a `once`, a nested `fn`: a call through
+		// the function value the name holds.
 		return bl.indirectCall(t)
-	}
-	callee, direct := t.Func.(*ast.Ident)
-	if !direct {
-		return no()
-	}
-	if _, shadowed := bl.g.lookup(callee.Name); shadowed {
-		// A local name shadowing a function is a call THROUGH A VALUE, which
-		// is `CalleeIndirect` and a different resolution.
-		return no()
 	}
 	if !hasNamed {
 		// `compare(b, a)` in a std interface default being instantiated:
@@ -1303,7 +1177,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			return v, k, mobile, ok
 		}
 	}
-	if f := bl.g.stdlibSibling(callee.Name); f != nil {
+	if f := bl.g.stdSiblingDecls[target.Decl]; f != nil {
 		if !hasNamed && !bl.inTest && irScalarHost(f) {
 			args := bl.irQualLowerArgs(t)
 			if bl.qualSignature(t, args, f.params, f.result) {
@@ -1313,7 +1187,11 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// A Nomi-bodied sibling links to its retained declaration in this
 		// module, and stdFuncPlan answers only when that body already exists;
 		// an extern-backed host sibling is a crossing by binding name.
-		if qualified, own := bl.ownSiblingCall(t, callee, f, hasNamed); own {
+		if qualified, own := bl.ownSiblingCall(t, f, hasNamed); own {
+			// The qualified call is t with another callee spelling, so it
+			// takes t's record: a call the builder made (a partial's, over
+			// stand-ins) carries one that its position does not find.
+			defer bl.g.carryCall(qualified, bl.g.resolvedCallOf(t))()
 			return bl.call(qualified)
 		}
 		// A stdlib module's own test body calls a sibling the cached lowering
@@ -1329,7 +1207,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			// that declares add3: the defaults are filled at the call, in
 			// this gen, which is the declaring module's, as
 			// `Type.method(...)` written short in its own module is.
-			if len(t.Args) < len(f.params) {
+			if bl.g.leavesDefaults(t, len(f.params)) {
 				if p := bl.stdSiblingShortPlan(t, args, f); p != nil {
 					return bl.qualEmit(t, args, p)
 				}
@@ -1341,36 +1219,33 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		return no()
 	}
 	if !hasNamed {
-		if v, k, mobile, ok, handled := bl.stdGenericSiblingCall(t, callee.Name); handled {
+		if v, k, mobile, ok, handled := bl.stdGenericSiblingCall(t, target.Std); handled {
 			return v, k, mobile, ok
 		}
 	}
 	// `import std::calendar.Date.parse` puts a stdlib type's method in this
 	// file's scope; the bare call reaches the same route the qualified
-	// spelling reaches.
-	sig := bl.g.funcs[callee.Name]
-	if sig != nil && bl.g.blockImported(callee) {
-		// A block `import` shadows the module's function of the name.
-		sig = nil
-	}
+	// spelling reaches. A std module checked from edited source declares
+	// the function the shared analysis's copy names (ownDecl).
+	sig := bl.g.sigByDecl[bl.g.ownDecl(target.Decl)]
 	if sig == nil && !hasNamed {
-		if v, k, mobile, ok, handled := bl.bareStdMethodCall(t, callee); handled {
+		if v, k, mobile, ok, handled := bl.bareStdMethodCall(t); handled {
 			return v, k, mobile, ok
 		}
 	}
 	if sig == nil && !hasNamed {
-		if key, output := stdBareOutputKey(bl.g.srcFA(), callee); output || bl.inStdIO() && bl.ownOutputKey(callee, &key) {
+		if key, output := stdBareOutputKey(bl.g.srcFA(), sym); output || bl.inStdIO() && bl.ownOutputKey(sym, &key) {
 			// `import std::io.print` then `print(x)`: io.print itself.
 			return bl.hostOutputKey(t, key)
 		}
-		if f := bl.stdBareGenericFileFunc(callee); f != nil {
+		if f := bl.g.stdInsts.stdTemplateOf(target.Std); f != nil && target.Std.Owner == "" {
 			// `import std::io.capture` then `capture(...)`: the generic
 			// stdlib function, instantiated as `io.capture(...)` is.
-			if v, k, mobile, ok, handled := bl.stdInstCallAt(t, f, kindInvalid); handled {
+			if v, k, mobile, ok, handled := bl.stdInstCallAt(t, f, kindInvalid, nil); handled {
 				return v, k, mobile, ok
 			}
 		}
-		if module, name, isStd := stdBareFileFunc(bl.g.srcFA(), callee); isStd {
+		if id := target.Std; !id.IsZero() && id.Owner == "" && !isProgramStd(stdShortModule(id.Module)) {
 			// `import std::io.read_line` then `read_line()`: the call
 			// `io.read_line()` plans, under any alias the import gave it.
 			lower := func() (ir.Temp, kind, bool, bool) {
@@ -1378,7 +1253,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 					bl.qualBare = bl.checkedBareOperands(t)
 				}
 				args := bl.irQualLowerArgs(t)
-				if p := bl.stdFilePlan(t, args, module, name); p != nil {
+				if p := bl.stdFilePlan(t, args); p != nil {
 					return bl.qualEmit(t, args, p)
 				}
 				return no()
@@ -1390,7 +1265,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		}
 	}
 	if sig == nil && bl.g.files != nil {
-		if site, ok := bl.g.files.lookupBare(bl.g.srcFA(), callee); ok && site.fn != nil && site.unit != bl.g.fileUnit {
+		if site, ok := bl.g.files.byDecl[target.Decl]; ok && target.Decl != nil && site.fn != nil && site.unit != bl.g.fileUnit {
 			return bl.siblingCall(t, site)
 		}
 	}
@@ -1400,7 +1275,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		}
 	}
 	if tpl := bl.g.irMonoTemplate(sig); tpl != nil {
-		// A walk-only test body is built after the module's instances are
+		// An ungrouped test body is built after the module's instances are
 		// flushed; irRetryWalkOnlyTestBodies flushes again after it.
 		// Named arguments and omitted defaults are placed below against the
 		// instance's signature; the checker's instantiated signature has
@@ -1416,9 +1291,8 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	}
 	if sig == nil || !sig.lowerable || sig.decl == nil || sig.dict != nil ||
 		sig.tps != nil {
-		// `sig.tps != nil` and not `len(sig.tps) != 0`: a generic callee,
-		// even with an empty type-parameter slice, can need a Go type
-		// assertion on its result, which this producer does not build.
+		// `sig.tps != nil` and not `len(sig.tps) != 0`: a generic callee
+		// declines here even with an empty type-parameter slice.
 		return no()
 	}
 	// A lowerable signature's result is in the value domain (signature,
@@ -1427,7 +1301,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	if !ok {
 		return no()
 	}
-	plan, planned := argSlotPlan(t.Args, sig.params, sigParamNames(sig))
+	plan, planned := bl.g.callPlan(t, len(sig.params))
 	// Inside an assertion subject the rows follow the argument slot
 	// mapping (recordCallSlots).
 	if !planned {
@@ -1446,7 +1320,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// Only the final operand may stay unforced. Inside an assertion
 		// subject it is also forced, because it is named twice, in its row
 		// and in the call.
-		src, k, ok = bl.coerceEmpty(a, src, k, sig.params[slot])
+		src, k, ok = bl.convertTo(a, src, k, sig.params[slot])
 		if !ok {
 			return no()
 		}
@@ -1467,6 +1341,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		bl.recordCallSlots(t.Args, plan, sigParamNames(sig), args, sig.params, sig.result)
 	}
 	calleeSym := bl.g.irFunctionCallee(sig)
+	bl.g.verifyCallee(t, sig.decl)
 	bl.g.irNoteBootCall(sig.decl, calleeSym)
 	if signalling {
 		return bl.signallingCall(t, sig.decl, calleeSym, args, sig.result)
@@ -1510,21 +1385,27 @@ func (bl *irScalarBuilder) structCallForm(t *ast.Call, ti *ast.TypeIdent) (ir.Te
 	if len(t.Args) != 1 {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	if tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(ti.Name); isTemplate && tpl.structDecl() != nil {
+	if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(bl.checkedCallNode(t))); isTemplate && tpl.structDecl() != nil {
 		if lit, isLit := anonArgAsLiteral(t.Args[0]); isLit {
 			return bl.genericStructMake(lit, bl.checkedCallNode(t), tpl, instantiate)
 		}
-		return bl.structFromRecord(t, func(kind) *typeDef {
+		return bl.structFromRecord(t, t.Args[0], func(kind) *typeDef {
 			return bl.g.recordInstance(bl.checkedCallNode(t), tpl, instantiate)
 		})
 	}
-	d, found := bl.g.namedType(ti.Name)
-	if !found || !irRetainedStructKind(d) {
+	return bl.structCallFormOf(t, t.Args[0], bl.g.typeDeclDef(bl.g.checkedRef(ti.Line, ti.Col)))
+}
+
+// structCallFormOf is structCallForm at `at` over arg for d, the struct the
+// callee names: a refinement's `unchecked` names it by the type the checker
+// gave its body (uncheckedRefinement).
+func (bl *irScalarBuilder) structCallFormOf(at, arg ast.Node, d *typeDef) (ir.Temp, kind, bool, bool) {
+	if d == nil || !irRetainedStructKind(d) {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	lit, isLit := anonArgAsLiteral(t.Args[0])
+	lit, isLit := anonArgAsLiteral(arg)
 	if !isLit {
-		return bl.structFromRecord(t, func(kind) *typeDef { return d })
+		return bl.structFromRecord(at, arg, func(kind) *typeDef { return d })
 	}
 	return bl.structMakeOf(lit, d)
 }
@@ -1532,12 +1413,12 @@ func (bl *irScalarBuilder) structCallForm(t *ast.Call, ti *ast.TypeIdent) (ir.Te
 // recordInstance is the instance of the generic struct template tpl the
 // struct call form over a record value builds: the one the checker typed
 // n, the call or the pipe it came from, as (literalTypeArgs).
-func (g *gen) recordInstance(n ast.Node, tpl *genericTemplate, instantiate func([]kind) (kind, bool)) *typeDef {
-	args, ok := g.literalTypeArgs(n, len(tpl.params))
+func (g *gen) recordInstance(n ast.Node, tpl *genericTemplate, instantiate typeInstantiator) *typeDef {
+	args, types, ok := g.literalTypeArgs(n, len(tpl.params))
 	if !ok {
 		return nil
 	}
-	k, ok := instantiate(args)
+	k, ok := instantiate(args, types)
 	if !ok || k.tag != tagNamed {
 		return nil
 	}
@@ -1552,9 +1433,9 @@ func (g *gen) recordInstance(n ast.Node, tpl *genericTemplate, instantiate func(
 // defaults are filled exactly as the literal form fills them. of names the
 // struct to build from the record's kind, which a generic struct's instance
 // depends on.
-func (bl *irScalarBuilder) structFromRecord(t *ast.Call, of func(rec kind) *typeDef) (ir.Temp, kind, bool, bool) {
+func (bl *irScalarBuilder) structFromRecord(at, arg ast.Node, of func(rec kind) *typeDef) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	src, k, _, ok := bl.lower(t.Args[0])
+	src, k, _, ok := bl.lower(arg)
 	if !ok || !irRetainedRecordKind(k) {
 		return no()
 	}
@@ -1562,41 +1443,22 @@ func (bl *irScalarBuilder) structFromRecord(t *ast.Call, of func(rec kind) *type
 	if d == nil {
 		return no()
 	}
-	line, col := nodePos(t.Args[0])
+	line, col := nodePos(arg)
 	name := "%record" + strconv.Itoa(line) + "." + strconv.Itoa(col)
-	bl.patternBinding(t.Args[0], name, src, k)
-	lit := &ast.StructLit{Line: t.Line, Col: t.Col}
+	key := bl.patternBinding(arg, name, src, k)
+	atLine, atCol := nodePos(at)
+	lit := &ast.StructLit{Line: atLine, Col: atCol}
 	for _, f := range k.comp.names {
 		lit.Fields = append(lit.Fields, ast.StructFieldVal{Name: f, Line: line, Col: col,
-			Value: &ast.FieldAccess{Object: &ast.Ident{Name: name, Line: line, Col: col},
+			Value: &ast.FieldAccess{Object: bl.g.madeRead(name, key, line, col),
 				Field: &ast.Ident{Name: f, Line: line, Col: col}, Line: line, Col: col}})
 	}
 	return bl.structMakeOf(lit, d)
 }
 
-// bareIterLoop reports whether a bare callee name is std's Iter.loop brought
-// into scope by a selective import, and not a local or a file function.
-// irSeededIterCallee reports whether fa names std's `Iter.reduce`, `scan`,
-// `map_reduce` or `loop`: `Iter` is a reserved type name, so the qualified
-// spelling is always std's.
-func irSeededIterCallee(fa *ast.FieldAccess) bool {
-	ti, isType := fa.Object.(*ast.TypeIdent)
-	return isType && ti.Name == "Iter" && fa.Field != nil && (irSeededIterMethod(fa.Field.Name) || fa.Field.Name == "loop")
-}
-
-func (bl *irScalarBuilder) bareIterLoop(id *ast.Ident) bool {
-	name := id.Name
-	if _, local := bl.g.funcs[name]; local {
-		return false
-	}
-	for scope := bl; scope != nil; scope = scope.parent {
-		if _, bound := scope.boundK[name]; bound {
-			return false
-		}
-	}
-	sym := resolvedBareSymbolAt(bl.g.srcFA(), id)
-	return sym != nil && sym.OwningType == "Iter" && sym.Name == "loop" && bl.g.iterOwns("Iter")
-}
+// stdIterLoop is std's Iter.loop, which a bare call names when a selective
+// import brings it into scope (`import std::iter.Iter.{loop}`).
+var stdIterLoop = stdIterType.Func("loop")
 
 // hostOutput keeps rendering in the IR and passes its String to the host.
 // Print and write use Display; inspect uses Debug and holds effectful operands once.
@@ -1606,11 +1468,8 @@ func (bl *irScalarBuilder) hostOutput(t *ast.Call, fa *ast.FieldAccess) (ir.Temp
 	if !isIdent || fa.Field == nil || len(t.Args) != 1 {
 		return no()
 	}
-	if _, shadowed := bl.g.lookup(owner.Name); shadowed {
-		return no()
-	}
-	std, isStd := stdFileQualifier(bl.g.fa, owner)
-	if !isStd && bl.inStdIO() && owner.Name == "io" && moduleScopeOf(bl.g.fa, owner.Name) == bl.g.fa.ModuleScope {
+	std, isStd := bl.g.stdFileQualifier(owner)
+	if !isStd && bl.inStdIO() && owner.Name == "io" && bl.g.qualifierScope(owner) == bl.g.fa.ModuleScope {
 		// std/io naming itself, as its own `//!` tests do.
 		std, isStd = "io", true
 	}
@@ -1621,11 +1480,11 @@ func (bl *irScalarBuilder) hostOutput(t *ast.Call, fa *ast.FieldAccess) (ir.Temp
 	return bl.hostOutputKey(t, key)
 }
 
-// stdBareOutputKey is the host key of a bare call to std/io's print, write
-// or inspect brought into scope by a selective import (`import std::io.print`).
-func stdBareOutputKey(fa *analysis.FileAnalysis, id *ast.Ident) (string, bool) {
-	sym := resolvedBareSymbolAt(fa, id)
-	if sym == nil || fa.Program().StdlibModuleScopes == nil {
+// stdBareOutputKey is the host key of std/io's print, write or inspect when
+// sym, the declaration the checker resolved a bare name to, is one of them,
+// brought into scope by a selective import (`import std::io.print`).
+func stdBareOutputKey(fa *analysis.FileAnalysis, sym *analysis.Symbol) (string, bool) {
+	if sym == nil || fa == nil || fa.Program().StdlibModuleScopes == nil {
 		return "", false
 	}
 	io := fa.Program().StdlibModuleScopes["io"]
@@ -1633,7 +1492,7 @@ func stdBareOutputKey(fa *analysis.FileAnalysis, id *ast.Ident) (string, bool) {
 		return "", false
 	}
 	for _, key := range outputKeys {
-		if resolveSymbol(io.Lookup(strings.TrimPrefix(key, "io."))) == sym {
+		if boundSameDecl(io.Lookup(strings.TrimPrefix(key, "io.")), sym) {
 			return key, true
 		}
 	}
@@ -1649,13 +1508,12 @@ func (bl *irScalarBuilder) inStdIO() bool {
 
 // ownOutputKey reports, inside std/io, whether a bare name is the module's
 // own print, write or inspect, and sets key to its host key.
-func (bl *irScalarBuilder) ownOutputKey(id *ast.Ident, key *string) bool {
-	sym := resolvedBareSymbolAt(bl.g.srcFA(), id)
+func (bl *irScalarBuilder) ownOutputKey(sym *analysis.Symbol, key *string) bool {
 	if sym == nil {
 		return false
 	}
 	for _, k := range outputKeys {
-		if resolveSymbol(bl.g.fa.ModuleScope.Lookup(strings.TrimPrefix(k, "io."))) == sym {
+		if boundSameDecl(bl.g.fa.ModuleScope.Lookup(strings.TrimPrefix(k, "io.")), sym) {
 			*key = k
 			return true
 		}
@@ -1663,99 +1521,41 @@ func (bl *irScalarBuilder) ownOutputKey(id *ast.Ident, key *string) bool {
 	return false
 }
 
-// hostOutputKey is hostOutput once the call is known to be key's.
+// hostOutputKey is hostOutput once the call is known to be key's. The
+// operand of `io.inspect` renders as `dbg`'s does, from the record of the
+// Debug use at its type (stdIfaceCallRecord, debugRender); that of
+// `io.print` and `io.write` as its interpolation `"${x}"` does. The
+// operand is lowered once, and the rendering is built over its value.
 func (bl *irScalarBuilder) hostOutputKey(t *ast.Call, key string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if len(t.Args) != 1 {
 		return no()
 	}
 	src, k, _, ok := bl.lower(t.Args[0])
-	if ok {
-		src, k, ok = bl.typeOpenEmpty(t.Args[0], src, k)
-	}
-	debug := key == inspectKey
-	if ok && debug && k.tag == tagNamed {
-		plan := bl.namedDebugPlan(k)
-		if plan == nil {
-			// A std type whose Debug impl is a `host fn` (Dynamic).
-			plan = bl.stdHostDebugPlan(t.Args[0], src, k)
-		}
-		if plan != nil {
-			// A std body's plan carries the cached declaration's own symbol,
-			// which is what links across modules; a local impl's is interned
-			// here.
-			callee := plan.sym
-			if callee == nil {
-				callee = bl.g.irCalleeSym(plan.token, plan.name)
-			}
-			constructor := ir.NewCall
-			if plan.host {
-				constructor = ir.NewHostCall
-			}
-			r := constructor(bl.g.irNodePos(t), bl.f.NewTemp(), ir.OrdinaryCall, callee, src)
-			bl.b.Append(r)
-			bl.side(r.Dst(), irScalarSide{k: kindString, deferrable: true})
-			c := ir.NewHostCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), bl.g.irCalleeSym(key, key), r.Dst())
-			bl.b.Append(c)
-			bl.side(c.Dst(), irScalarSide{k: kindUnit, deferrable: true})
-			return c.Dst(), kindUnit, false, true
-		}
-	}
-	if ok && !debug && !irScalarLeafKind(k) && !isDecimalKind(k) {
-		// `io.print(xs)` over a container, a record or a tuple renders as
-		// its interpolation `"${xs}"` does.
-		if r, rendered := bl.displayValue(t.Args[0], src, k); rendered {
-			c := ir.NewHostCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), bl.g.irCalleeSym(key, key), r)
-			bl.b.Append(c)
-			bl.side(c.Dst(), irScalarSide{k: kindUnit, deferrable: true})
-			return c.Dst(), kindUnit, false, true
-		}
-	}
-	var impls []ir.DebugImpl
-	nested := false
-	if ok && debug && !irDebugValueKind(k) {
-		impls, nested = bl.nestedDebugImpls(k)
-	}
-	if ok && !irScalarLeafKind(k) && !isDecimalKind(k) && !(debug && irDebugValueKind(k)) && !nested {
-		// Any other value renders as `Debug.inspect(x)` or `"${x}"` would:
-		// through the value's own impl, std's instance for a container, or
-		// structurally. The operand is already lowered, so the rendering is
-		// built over it rather than over a second evaluation.
-		var text ir.Temp
-		var rendered bool
-		if debug {
-			text, rendered = bl.debugOver(t.Args[0], src, k)
-		} else {
-			text, rendered = bl.displayValue(t.Args[0], src, k)
-		}
-		if !rendered {
-			return no()
-		}
-		c := ir.NewHostCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), bl.g.irCalleeSym(key, key), text)
-		bl.b.Append(c)
-		bl.side(c.Dst(), irScalarSide{k: kindUnit, deferrable: true})
-		return c.Dst(), kindUnit, false, true
-	}
-	if !ok || (!irScalarLeafKind(k) && !isDecimalKind(k) && !(debug && irDebugValueKind(k)) && !nested) {
+	if !ok {
 		return no()
 	}
-	if debug || k != kindString {
-		var r *ir.Render
-		at := ast.Node(t.Args[0])
-		if debug && len(impls) > 0 {
-			at = t
-			r = ir.NewRenderDebugWith(bl.g.irNodePos(t), bl.f.NewTemp(), src, impls)
-		} else if debug {
-			at = t
-			r = ir.NewRenderDebug(bl.g.irNodePos(t), bl.f.NewTemp(), src)
-		} else {
-			r = ir.NewRenderDisplay(bl.g.irNodePos(at), bl.f.NewTemp(), src)
+	vt := bl.g.operandCheckerType(t.Args[0])
+	text := src
+	switch {
+	case key == inspectKey:
+		var by callRoute
+		if text, by = bl.debugRender(t, ir.OrdinaryCall, src, k, vt, bl.g.stdIfaceCallRecord(stdDebug, "inspect", 1, vt).Callee); by == "" {
+			if text, ok = bl.debugOver(t.Args[0], src, k, vt); !ok {
+				return no()
+			}
 		}
+	case !irScalarLeafKind(k) && !isDecimalKind(k):
+		if text, ok = bl.displayValue(t.Args[0], src, k, vt); !ok {
+			return no()
+		}
+	case k != kindString:
+		r := ir.NewRenderDisplay(bl.g.irNodePos(t.Args[0]), bl.f.NewTemp(), src)
 		bl.b.Append(r)
 		bl.side(r.Dst(), irScalarSide{k: kindString})
-		src = r.Dst()
+		text = r.Dst()
 	}
-	c := ir.NewHostCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), bl.g.irCalleeSym(key, key), src)
+	c := ir.NewHostCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), bl.g.irCalleeSym(key, key), text)
 	bl.b.Append(c)
 	bl.side(c.Dst(), irScalarSide{k: kindUnit, deferrable: true})
 	return c.Dst(), kindUnit, false, true
@@ -1763,8 +1563,9 @@ func (bl *irScalarBuilder) hostOutputKey(t *ast.Call, key string) (ir.Temp, kind
 
 // debugOver renders an already-lowered value as `Debug.inspect(at)` does:
 // the synthesized structural render, std's instance for a container, or the
-// value's own impl.
-func (bl *irScalarBuilder) debugOver(at ast.Node, src ir.Temp, k kind) (ir.Temp, bool) {
+// value's own impl. vt is the value's checker type at this instance, or
+// nil.
+func (bl *irScalarBuilder) debugOver(at ast.Node, src ir.Temp, k kind, vt analysis.Type) (ir.Temp, bool) {
 	line, col := nodePos(at)
 	call := &ast.Call{
 		Func: &ast.FieldAccess{
@@ -1776,11 +1577,12 @@ func (bl *irScalarBuilder) debugOver(at ast.Node, src ir.Temp, k kind) (ir.Temp,
 		Line: line,
 		Col:  col,
 	}
+	defer bl.g.carryCall(call, bl.g.stdIfaceCallRecord(stdDebug, "inspect", 1, vt))()
 	args := irQualArgs{temps: []ir.Temp{src}, kinds: []kind{k}, mobile: []bool{true}, ok: true}
-	if v, rk, _, ok := bl.synthDebugRender(call, args, "Debug", "inspect"); ok {
+	if v, rk, _, by := bl.inspectCall(call, args, "inspect"); by != "" {
 		return v, rk == kindString
 	}
-	if v, rk, _, ok, handled := bl.ifaceContainerCall(call, args, "Debug", "inspect"); handled {
+	if v, rk, _, ok, handled := bl.ifaceContainerCall(call, args, "inspect", vt); handled {
 		return v, ok && rk == kindString
 	}
 	plan := bl.qualImplPlan(call, args, "Debug", "inspect")
@@ -1789,19 +1591,6 @@ func (bl *irScalarBuilder) debugOver(at ast.Node, src ir.Temp, k kind) (ir.Temp,
 	}
 	v, _, _, ok := bl.qualEmit(call, args, plan)
 	return v, ok
-}
-
-// namedDebugPlan calls a retained struct's or enum's Debug impl through the
-// native named inspector, or std's.
-func (bl *irScalarBuilder) namedDebugPlan(k kind) *irQualPlan {
-	if p := bl.stdDebugPlan(k); p != nil {
-		return p
-	}
-	if !irRetainedStructKind(k.def) && !irRetainedEnumKind(k.def) && !irCompositeDistinct(k.def) && !irWrappingDistinct(k.def) {
-		return nil
-	}
-	plan, _ := bl.structDebugPlan(k)
-	return plan
 }
 
 // irScalarLeafKind is the scalar domain this shape admits: Int, Float, Bool
@@ -1835,19 +1624,24 @@ type irScalarPlan struct {
 // The final statement is unwrapped: an ExprStmt's expression is the node both
 // the cursor and the assignment are taken from.
 func (g *gen) irScalarBody(fd *ast.FuncDef) ([]ast.Node, ast.Node) {
-	return g.irScalarBlock(fd.Body, irDeclineSynthMask(fd))
+	return g.irScalarBlock(fd.Body)
 }
 
 // exitingRegion reports whether n is an `if` or `case` every branch of which
-// leaves the block by `return`, `break` or `continue` or never finishes, as
-// the checker's unreachable-code rule decides, an `Iter.loop` with no
-// `break`, which never finishes, or a block whose tail leaves (blockLeaves).
+// leaves the block by `return`, `break` or `continue` or never finishes, an
+// `Iter.loop` with no `break`, which never finishes, or a block whose tail
+// leaves (blockLeaves). For an `if`, a `case` or a call it is the checker's
+// answer for a node that is itself what leaves (analysis, AlwaysExits over
+// leavingRegion), which asks of each branch whether its statements leave,
+// through their operands too, and of a call whether its record says it
+// never returns. The checker's unreachable-code rule and a block's type ask
+// the wider question of a whole statement (analysis, leaves); the builder
+// finds the region among the operands itself (exitingOperand), since it
+// lowers the operands before it.
 func (g *gen) exitingRegion(n ast.Node) bool {
 	switch v := n.(type) {
-	case *ast.If, *ast.Case:
+	case *ast.If, *ast.Case, *ast.Call:
 		return g.fa.AlwaysExits(n)
-	case *ast.Call:
-		return g.fa.LoopNeverBreaks(n)
 	case *ast.Block:
 		return g.blockLeaves(v)
 	}
@@ -1864,28 +1658,28 @@ func (g *gen) blockLeaves(block *ast.Block) bool {
 	if block == nil {
 		return false
 	}
-	_, tail := g.irScalarBlock(block, "")
+	_, tail := g.irScalarBlock(block)
 	switch tail.(type) {
 	case *ast.Return, *ast.Break, *ast.Continue:
 		return true
 	}
-	return tail != nil && g.exitingRegion(tail)
+	return g.exitingRegion(tail)
 }
 
 // neverFinishes reports whether n is an `Iter.loop` with no `break`
-// (analysis.LoopNeverBreaks), or a block whose tail, as irScalarBlock finds
+// (analysis.NeverReturns), or a block whose tail, as irScalarBlock finds
 // it, never finishes: `{ io.print("start")  Iter.loop(fn -> …) }`, nested to any
 // depth.
 func (g *gen) neverFinishes(n ast.Node) bool {
-	if g.fa.LoopNeverBreaks(n) {
+	if g.fa.NeverReturns(n) {
 		return true
 	}
 	block, isBlock := n.(*ast.Block)
 	if !isBlock || block == nil {
 		return false
 	}
-	_, tail := g.irScalarBlock(block, "")
-	return tail != nil && g.neverFinishes(tail)
+	_, tail := g.irScalarBlock(block)
+	return g.neverFinishes(tail)
 }
 
 // endlessLoop lowers n when it never finishes (neverFinishes) in a position
@@ -1910,7 +1704,7 @@ func (bl *irScalarBuilder) endlessLoop(n ast.Node) (endless, ok bool) {
 		return true, ok
 	}
 	call, isCall := n.(*ast.Call)
-	if !isCall || !bl.g.fa.LoopNeverBreaks(call) {
+	if !isCall || !bl.g.fa.NeverReturns(call) {
 		return false, false
 	}
 	outer := bl.endless
@@ -1946,12 +1740,9 @@ func (bl *irScalarBuilder) leavingBlocks(n ast.Node) (tail ast.Node, restore fun
 			return n, restore, true
 		}
 		undo = append(undo, bl.g.enterBlockTypes(block))
-		lead, inner := bl.g.irScalarBlock(block, "")
-		bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-		bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
+		lead, inner := bl.g.irScalarBlock(block)
 		deferScope, withScope, openDefers := bl.deferScope, bl.withScope, bl.openDefers
 		undo = append(undo, func() {
-			bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms
 			bl.deferScope, bl.withScope, bl.openDefers = deferScope, withScope, openDefers
 		})
 		bl.openDeferScope(block)
@@ -1964,92 +1755,41 @@ func (bl *irScalarBuilder) leavingBlocks(n ast.Node) (tail ast.Node, restore fun
 }
 
 // exitingOperand finds an exiting region that n always evaluates: n itself,
-// or an operand evaluated whatever the values before it, as in `calls(case x
-// { 0 -> return 10  _ -> return 20 })`, `noisy(1) + if c { return 1 } else
-// { return 2 }`, a struct field, a list item, a pipe's source or a `?`'s
-// operand. Nothing that reads the region's value can run, so the builder
-// lowers prefix, the operands evaluated before the region in Nomi's order,
-// for their effects, then the region as the block's tail, and drops the
-// construct around it. A short-circuit operand, a lambda body and an arm are
-// not always evaluated, and are not searched.
+// or an operand evaluated whatever the values before it
+// (ast.EvaluatedOperands, which the checker reads too: analysis, leaves),
+// as in `calls(case x { 0 -> return 10  _ -> return 20 })`, `noisy(1) + if c
+// { return 1 } else { return 2 }`, a struct field, a list item, a pipe's
+// source, a `?`'s operand, a string's hole or `dbg`'s operand. n may be a
+// statement, whose operands are its value's: a binding, a destructure, an
+// assertion, a `defer` or a `with`. Nothing that reads the region's value
+// can run, so the builder lowers prefix, the operands evaluated before the
+// region in Nomi's order, for their effects, then the region as the block's
+// tail, and drops the construct around it.
 func (g *gen) exitingOperand(n ast.Node) (prefix []ast.Node, region ast.Node, ok bool) {
 	if isNilNode(n) {
-		return nil, nil, false
+		panic("irbuild: exitingOperand: irScalarBlock and armInto never pass a nil operand")
 	}
 	if g.exitingRegion(n) {
 		return nil, n, true
 	}
-	// in searches operands in evaluation order, collecting each one before
-	// the region as prefix.
-	in := func(operands ...ast.Node) ([]ast.Node, ast.Node, bool) {
-		var before []ast.Node
-		for _, o := range operands {
-			if isNilNode(o) {
-				continue
-			}
-			if p, r, found := g.exitingOperand(o); found {
-				return append(before, p...), r, true
-			}
-			if hasEffect(o) {
-				before = append(before, o)
-			}
+	// Each operand before the region is collected as prefix.
+	var before []ast.Node
+	for _, o := range ast.EvaluatedOperands(n) {
+		if p, r, found := g.exitingOperand(o); found {
+			return append(before, p...), r, true
 		}
-		return nil, nil, false
-	}
-	switch v := n.(type) {
-	case *ast.Call:
-		args := make([]ast.Node, 0, len(v.Args))
-		for _, a := range v.Args {
-			if named, isNamed := a.(*ast.NamedArg); isNamed {
-				a = named.Value
-			}
-			args = append(args, a)
+		if hasEffect(o) {
+			before = append(before, o)
 		}
-		return in(args...)
-	case *ast.Binary:
-		switch v.Op {
-		case "and", "or":
-			return in(v.Left)
-		case "|>":
-			// The source, then the stage's own arguments.
-			if call, isCall := v.Right.(*ast.Call); isCall {
-				return in(append([]ast.Node{v.Left}, call.Args...)...)
-			}
-			return in(v.Left)
-		}
-		return in(v.Left, v.Right)
-	case *ast.Unary:
-		return in(v.Right)
-	case *ast.GroupedExpr:
-		return in(v.Expr)
-	case *ast.TryOp:
-		return in(v.Expr)
-	case *ast.Unwrap:
-		return in(v.Expr)
-	case *ast.FieldAccess:
-		return in(v.Object)
-	case *ast.StructLit:
-		operands := []ast.Node{v.Spread}
-		for _, f := range v.Fields {
-			operands = append(operands, f.Value)
-		}
-		return in(operands...)
-	case *ast.ListLit:
-		return in(v.Items...)
-	case *ast.TupleLit:
-		return in(v.Items...)
-	case *ast.If:
-		// The condition, or the value an `if Pattern = expr` matches.
-		return in(v.Cond)
-	case *ast.Case:
-		return in(v.Value)
 	}
 	return nil, nil, false
 }
 
 // hasEffect reports whether evaluating n may do something other than
-// produce its value. A number literal, a name and a lambda only make a value, so an
-// operand before an exiting region that is one of them is not lowered.
+// produce its value. A number literal, a name and a lambda only make a
+// value, so an operand before an exiting region that is one of them is not
+// lowered. A node type not listed is lowered, which costs an evaluation
+// that does nothing and never drops one that does something.
 func hasEffect(n ast.Node) bool {
 	switch n.(type) {
 	case *ast.Ident, *ast.TypeIdent, *ast.Lambda, *ast.IntLit, *ast.FloatLit:
@@ -2058,74 +1798,25 @@ func hasEffect(n ast.Node) bool {
 	return true
 }
 
-func (g *gen) irScalarBlock(block *ast.Block, synthMask string) ([]ast.Node, ast.Node) {
-	g.dc.bodyWhy = "the statement list"
+func (g *gen) irScalarBlock(block *ast.Block) ([]ast.Node, ast.Node) {
 	if block == nil {
-		g.dc.bodyWhy = "no body"
-		return nil, nil
+		panic("irbuild: irScalarBlock: every block the builder lowers and every built fn has a parsed body")
 	}
 	if len(block.Stmts) == 0 {
 		// `fn main() {}`: an empty block answers Unit.
 		return nil, &ast.TypeIdent{Name: "Unit", Line: block.Line, Col: block.Col}
 	}
 	// A block also has a scope, its own type scope and scope exits. The
-	// type scope emits nothing: the caller that lowers the statements makes
+	// type scope builds no instruction: the caller that lowers the statements makes
 	// the block's types visible while it does (enterBlockTypes), and a name
 	// lowered without them declines where it is used. A `defer`'s exit is an
 	// `ir.RunDefer` its block's lowering appends. See irdefer.go.
 	last := len(block.Stmts) - 1
 	lead := make([]ast.Node, 0, last)
 	for _, s := range block.Stmts[:last] {
-		switch st := s.(type) {
-		case *ast.StructDef, *ast.EnumDef, *ast.TypeDef, *ast.TypeAlias, *ast.InterfaceDef:
-			// A block-local type or interface declaration runs nothing: its values' layout
-			// and identity come from the typeDef blocklocaltype.go resolved,
-			// visible while the block's type scope is pushed.
-			continue
-		case *ast.Assertion:
-			// An assertion in an ordinary `fn`, whose failure is the
-			// function's `Err(AssertionFailure)`; `leading` checks the
-			// checker's boundary.
-			if prefix, region, ok := g.exitingOperand(st.Expr); ok {
-				// `assert "x" == { io.print("y")  return }`: the subject
-				// never finishes, so nothing is judged and nothing after
-				// the assertion runs, as for a binding of it.
-				return append(lead, prefix...), region
-			}
-			lead = append(lead, st)
-		case *ast.DistinctDestructure, *ast.TupleDestructure, *ast.StructDestructure, *ast.Defer, *ast.With, *ast.Block, *ast.FuncDef, *ast.ImportStmt,
-			*ast.PatternDestructure, *ast.Subtests,
-			// A pattern binding, whose else branches off the block.
-			*ast.PatternBinding:
-			lead = append(lead, st)
-		case *ast.Binding:
-			if prefix, region, ok := g.exitingOperand(st.Value); ok {
-				// `y = case x { 0 -> continue  _ -> break 1 }`: every arm
-				// leaves, so nothing after the binding runs. The region is
-				// the block's tail, whose join no path reaches, and the
-				// statements after it are never lowered. The same holds
-				// for `y = calls(case x { ... })`, after the operands
-				// evaluated before the region.
-				return append(lead, prefix...), region
-			}
-			// A discard name binds nothing and never enters scope, which is
-			// why the rebind check in `irScalarBuild` does not apply to it.
-			// See irdiscard.go.
-			lead = append(lead, st)
-		case *ast.ExprStmt:
-			if isNilNode(st.Expr) {
-				g.dc.bodyWhy = "a nil leading expression statement"
-				return nil, nil
-			}
-			if prefix, region, ok := g.exitingOperand(st.Expr); ok && region != st.Expr {
-				// `calls(case x { 0 -> return 1  _ -> return 2 })` as a
-				// statement: as a binding of it, nothing after it runs.
-				return append(lead, prefix...), region
-			}
-			lead = append(lead, st.Expr)
-		default:
-			g.dc.bodyWhy = fmt.Sprintf("a leading statement form outside the shape: %T", s) + synthMask
-			return nil, nil
+		var region ast.Node
+		if lead, region = g.leadStatement(lead, s); region != nil {
+			return lead, region
 		}
 	}
 	n := block.Stmts[last]
@@ -2133,59 +1824,88 @@ func (g *gen) irScalarBlock(block *ast.Block, synthMask string) ([]ast.Node, ast
 		n = es.Expr
 	}
 	if isNilNode(n) {
-		g.dc.bodyWhy = "a nil final statement"
-		return nil, nil
+		panic("irbuild: irScalarBlock: parser never builds a nil final statement")
 	}
-	if b, isBinding := n.(*ast.Binding); isBinding {
-		if prefix, region, ok := g.exitingOperand(b.Value); ok {
-			// `_ = calls(case x { 0 -> return 1  _ -> return 2 })` ending
-			// a block, as a leading binding of one does.
-			return append(lead, prefix...), region
+	if formsOf(n)&(formValue|formStatement) == formStatement {
+		// A statement that is no value ending a block: a binding, a
+		// destructure, a `defer`, `subtests` or a declaration. It is
+		// lowered as any statement before the last is, and the block
+		// answers Unit, the type the checker gives it (spec §9
+		// *Statements and the Unit rule*).
+		var region ast.Node
+		if lead, region = g.leadStatement(lead, n); region != nil {
+			return lead, region
 		}
+		line, col := nodePos(n)
+		return lead, &ast.TypeIdent{Name: "Unit", Line: line, Col: col}
 	}
-	if a, isAssertion := n.(*ast.Assertion); isAssertion {
-		if prefix, region, ok := g.exitingOperand(a.Expr); ok {
-			// An assertion whose subject never finishes ending a block, as
-			// a leading one does.
-			return append(lead, prefix...), region
-		}
+	if prefix, region, ok := g.exitingOperand(n); ok {
+		// A tail that reads an exiting region, `calls(case x { 0 -> return
+		// 1  _ -> return 2 })`, never reads it: the region is the tail. So
+		// is one in the value of a statement ending the block, `_ =
+		// calls(case x { ... })` or an assertion whose subject never
+		// finishes, as in a leading one.
+		return append(lead, prefix...), region
 	}
 	if w, isWith := n.(*ast.With); isWith {
 		// A `with` ending a block: the override holds to the block's end,
 		// which is right after it, and the block answers Unit.
 		return append(lead, w), &ast.TypeIdent{Name: "Unit", Line: w.Line, Col: w.Col}
 	}
-	if d, isDefer := n.(*ast.Defer); isDefer {
-		// A `defer` ending a block: the call is registered and runs at the
-		// block's end, right after it, and the block answers Unit.
-		line, col := nodePos(d)
-		return append(lead, d), &ast.TypeIdent{Name: "Unit", Line: line, Col: col}
-	}
-	if st, isSubtests := n.(*ast.Subtests); isSubtests {
-		// A `subtests` statement ending a block, which answers Unit.
-		return append(lead, st), &ast.TypeIdent{Name: "Unit", Line: st.Line, Col: st.Col}
-	}
-	if b, isBinding := n.(*ast.Binding); isBinding && ast.IsDiscardName(b.Name) {
-		// `_ = Sender.send(ch.sender, 1)` or `_n: Int = todo` ending a
-		// block: the value is evaluated, at the annotation's type when it
-		// has one, and dropped, and the block answers Unit, as a block does
-		// after a binding statement.
-		return append(lead, b), &ast.TypeIdent{Name: "Unit", Line: b.Line, Col: b.Col}
-	}
-	switch st := n.(type) {
-	case *ast.DistinctDestructure, *ast.TupleDestructure, *ast.StructDestructure, *ast.PatternBinding:
-		// A destructuring binding ending a block, `(_, _) = pair`: the value
-		// is evaluated and matched, and the block answers Unit, as it does
-		// after any binding statement.
-		line, col := nodePos(st)
-		return append(lead, st), &ast.TypeIdent{Name: "Unit", Line: line, Col: col}
-	}
-	if prefix, region, ok := g.exitingOperand(n); ok {
-		// A tail that reads an exiting region, `calls(case x { 0 -> return
-		// 1  _ -> return 2 })`, never reads it: the region is the tail.
-		return append(lead, prefix...), region
-	}
 	return lead, n
+}
+
+// leadStatement appends to lead what lowering the statement s, which is
+// not a block's value, runs. When s holds a region every path of which
+// leaves (exitingOperand), nothing after it runs: region is that region,
+// the block's tail, and lead ends with what runs before it.
+func (g *gen) leadStatement(lead []ast.Node, s ast.Node) (_ []ast.Node, region ast.Node) {
+	switch st := s.(type) {
+	case *ast.StructDef, *ast.EnumDef, *ast.TypeDef, *ast.TypeAlias, *ast.InterfaceDef:
+		// A block-local type or interface declaration runs nothing: its values' layout
+		// and identity come from the typeDef blocklocaltype.go resolved,
+		// visible while the block's type scope is pushed.
+		return lead, nil
+	case *ast.Block, *ast.FuncDef, *ast.ImportStmt, *ast.Subtests:
+		return append(lead, st), nil
+	case *ast.Binding, *ast.Assertion, *ast.PatternDestructure, *ast.Defer, *ast.With,
+		// A pattern binding, whose else branches off the block.
+		*ast.PatternBinding:
+		// A statement with a value: a binding (a discard name binds
+		// nothing and never enters scope, irdiscard.go), an assertion
+		// in an ordinary `fn`, whose failure is the function's
+		// `Err(AssertionFailure)` (`leading` checks the checker's
+		// boundary), a destructure, a `defer`'s call or a `with`'s
+		// value.
+		if prefix, region, ok := g.exitingOperand(st); ok {
+			// `y = case x { 0 -> continue  _ -> break 1 }`: every arm
+			// leaves, so nothing after the binding runs. The region is
+			// the block's tail, whose join no path reaches, and the
+			// statements after it are never lowered. The same holds
+			// for `y = calls(case x { ... })`, after the operands
+			// evaluated before the region, for `assert "x" == {
+			// io.print("y")  return }`, where nothing is judged, and
+			// for `defer note(if c { return 1 } else { return 2 })`,
+			// where nothing is registered.
+			return append(lead, prefix...), region
+		}
+		return append(lead, st), nil
+	case *ast.ExprStmt:
+		if isNilNode(st.Expr) {
+			panic("irbuild: irScalarBlock: parser never builds an ExprStmt with a nil expression")
+		}
+		if prefix, region, ok := g.exitingOperand(st.Expr); ok && region != st.Expr {
+			// `calls(case x { 0 -> return 1  _ -> return 2 })` as a
+			// statement: as a binding of it, nothing after it runs.
+			return append(lead, prefix...), region
+		}
+		return append(lead, st.Expr), nil
+	}
+	// Every node type classed a statement has an arm above
+	// (TestEveryNodeTypeHasAForm). What is left is a declaration the
+	// checker rejects in a body, or a `return`, `break` or `continue`,
+	// after which it rejects any statement.
+	panic(fmt.Sprintf("irbuild: a block holds %T before its last statement, which is no statement (nodeForms)", s))
 }
 
 // irScalarBuild builds one function body into a retained `ir.Func`, or
@@ -2193,35 +1913,17 @@ func (g *gen) irScalarBlock(block *ast.Block, synthMask string) ([]ast.Node, ast
 //
 // It declines rather than refusing. The caller records the decline reason, and
 // the VM reports the body as BLOCKED if a program reaches it (irnative.go).
-func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, plan *tailPlan, sh *irFuncShell) (*irScalarPlan, bool) {
+func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, sh *irFuncShell) (*irScalarPlan, bool) {
 	g.irDeclineOpen(fd.Name)
 	switch {
 	case sh == nil:
 		g.dc.note("no function shell")
-		return nil, false
-	// A discarded lowering (`g.probing`, `g.stdSettling`) is handled by
-	// `irScalarLower` ahead of the observation hook rather than here.
-	case plan != nil:
-		// A body with a tail plan is `tail`'s shape, not this one.
-		g.dc.note("a tail plan")
-		return nil, false
-	case !sh.patternOK:
-		// A destructuring parameter that did not lower leaves the prologue
-		// PARTIAL — some names bound at an invalid kind, some projections
-		// never built — so the graph would have a hole in the prologue.
-		// `funcDecl` reports the pattern and sets the
-		// function's produced kind invalid; this declines the retention.
-		g.dc.note("a destructuring parameter that did not lower")
 		return nil, false
 	}
 	// Types the body declares resolve by name for the extent of the body,
 	// as they do for the front end (blocklocaltype.go).
 	defer g.enterBlockTypes(fd.Body)()
 	lead, body := g.irScalarBody(fd)
-	if body == nil {
-		g.dc.note(g.dc.bodyWhy)
-		return nil, false
-	}
 	if block, isBlock := body.(*ast.Block); isBlock && sig.result == kindUnit && !g.blockLeaves(block) {
 		// A Unit function ending in a block statement: the block runs in
 		// its own scope (scopedBlock, which restores a `with`'s overrides
@@ -2242,8 +1944,6 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, plan *tailPlan, sh *
 	bl := &irScalarBuilder{
 		g: g, sh: sh, f: sh.fn, b: sh.entry,
 		returnKind: sig.result,
-		sides:      sh.sides,
-		bound:      map[string]ir.Temp{}, boundK: map[string]kind{},
 		// A function a keyword declaration expanded into keeps its name's
 		// position and has the body it was given in the synthesized band.
 		synthesized: analysis.IsSynthesizedLine(declLine) || fd.Expansion != nil,
@@ -2260,23 +1960,18 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, plan *tailPlan, sh *
 			bl.ctlAcc = sh.paramTemps[0]
 		}
 	}
-	// A DESTRUCTURED NAME IS A NAME THIS FUNCTION BOUND, which is what makes
-	// the body's read of it the Bind's own temporary rather than an
-	// unresolvable `ir.Ref`. The prologue's `ir.Bind` nodes are the record
-	// of which names a destructuring parameter introduced, so this reads
-	// them off the graph instead of keeping a second list. See irparam.go,
-	// and `ir.Lint`'s RuleLocalDeclared for how a missed one is reported.
-	for _, b := range sh.irPrologueBinds() {
-		k := sh.frame.kindOf(b.Dst())
-		// A part of a parameter the signature held: `fn f(Callback(g))`
-		// binds a function and `fn f(Done(u))` a Unit, as a plain parameter
-		// of either kind does.
-		irHeldOperand(k, "a destructured parameter's name")
-		bl.bound[b.Sym().Name()], bl.boundK[b.Sym().Name()] = b.Dst(), k
-		bl.declareBind(b, k)
-	}
-	if !bl.orParamTests() {
-		return nil, false
+	// A destructuring parameter's names are its pattern's, bound from the
+	// parameter's value before the body as a binding with no `else` binds
+	// its pattern: the checker admits only a pattern that matches every
+	// value there.
+	for i, p := range fd.Params {
+		if p.Destructure == nil {
+			continue
+		}
+		t := sh.paramTemps[i]
+		if !bl.bindPattern(p.Destructure, t, sh.paramKinds[i]) {
+			return nil, false
+		}
 	}
 	scope := bl.openDeferScope(fd.Body)
 	bl.openWithScope(true)
@@ -2325,7 +2020,7 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, plan *tailPlan, sh *
 		bl.b.SetTerm(ir.NewReturn(g.irNodePos(body), sh.result))
 	}
 	// An app-field write is admitted only in the body's own statements or a
-	// scoped block's (appFieldWrite), whose extents the VM gives it: the
+	// scoped block's, whose extents the VM gives it: the
 	// activation, or the block up to its StoreScope. A deferred call runs at
 	// its block's exit with the writes made before it in force, and a branch or a return after a top-level write leaves the write
 	// in force as the rest of the body does.
@@ -2344,7 +2039,7 @@ func (bl *irScalarBuilder) inSynthesized() bool {
 }
 
 // positionOK reports whether a node's line can carry a retained position:
-// an emittable source line, or a synthesized line inside a synthesized
+// a source line (emittableLine), or a synthesized line inside a synthesized
 // declaration.
 func (bl *irScalarBuilder) positionOK(line int) bool {
 	if emittableLine(line) {
@@ -2441,12 +2136,13 @@ func (bl *irScalarBuilder) ifRegion(t *ast.If, sig irFuncSig) (kind, bool) {
 	}
 	// An `if` with no `else` is Unit whichever way it goes, so a
 	// Unit-valued region may omit it: the else edge writes Unit.
-	unitElse := t.Else == nil && !sig.testArms && (sig.inferResult || sig.result == kindUnit)
-	if isNilNode(t.Cond) || (t.Else == nil && !sig.testArms && !unitElse) {
+	unitElse := t.Else == nil && !sig.testArms && sig.result == kindUnit
+	condition := bl.subjectOf(t)
+	if isNilNode(condition) || (t.Else == nil && !sig.testArms && !unitElse) {
 		bl.g.dc.note("a tail `if` without a condition or `else`")
 		return kindInvalid, false
 	}
-	cond, ck, _, ok := bl.lower(t.Cond)
+	cond, ck, _, ok := bl.lower(condition)
 	if !ok || ck != kindBool {
 		if ok {
 			bl.g.dc.note("a tail `if` condition that is not Bool: " + ck.nomi())
@@ -2462,15 +2158,12 @@ func (bl *irScalarBuilder) ifRegion(t *ast.If, sig irFuncSig) (kind, bool) {
 	exit := bl.f.NewBlock(bl.g.irNodePos(t), "exit")
 	br := ir.NewBranch(bl.g.irPos(t.Line, t.Col), cond, then.ID(), els.ID())
 	bl.b.SetTerm(br)
-	// The Go `if` is mapped to where the condition left the cursor, which is
-	// not the `if`'s own line when the condition is a piped value from an
-	// earlier line or spans lines.
 
 	tk, ok := bl.armInto(then, exit, t.Then, sig)
 	if !ok {
 		return kindInvalid, false
 	}
-	ek, ok := bl.testElse(els, exit, t, tk, bl.laterArmSig(sig, tk))
+	ek, ok := bl.testElse(els, exit, t, tk, sig)
 	if !ok {
 		return kindInvalid, false
 	}
@@ -2486,42 +2179,16 @@ func (bl *irScalarBuilder) ifRegion(t *ast.If, sig irFuncSig) (kind, bool) {
 // kindDiverged is the kind armInto answers for an arm that leaves the
 // activation (`return v`), or whose nested region's arms all do, and so
 // writes no value to its region. irJoinArms resolves it against the other
-// arms. It escapes a region only when every arm diverged and the region has
-// no declared result: the region's own caller then decides what that means
-// (a lambda or `concurrent` body takes the kind its returns settled).
+// arms.
 var kindDiverged = kind{tag: tagNamed, def: &typeDef{nomi: "<diverged>"}}
 
-// laterArmSig is the signature an inferred region's later arm is lowered
-// with once an earlier arm settled the region's kind as prior: that kind is
-// the arm's expected type, as the checker gives `None` in `if c { Some(1) }
-// else { None }` the then-arm's `Maybe<Int>`.
-func (bl *irScalarBuilder) laterArmSig(sig irFuncSig, prior kind) irFuncSig {
-	// kindInvalid: sentinel — an earlier arm that settled no kind gives no expected type.
-	unsettled := prior == kindInvalid
-	if !sig.inferResult || bl.ctl != irCtlNone || prior == kindDiverged || prior == kindEmptyList || prior == kindNever ||
-		unsettled || !irCallableValueKind(prior) {
-		return sig
-	}
-	sig.inferResult, sig.result = false, prior
-	return sig
-}
-
-// irJoinArms is the kind of a region with arms of kinds a and b, where an
-// arm that diverged takes the other's. When every arm diverged the region's
-// exit is unreachable and it answers the declared result, or kindDiverged
-// when the result is inferred. In an inferred region an Infallible arm (a
-// `todo`) takes the other's kind too: it writes a value no run produces,
-// which every slot accepts, as the checker lets `todo` fit any arm type.
+// irJoinArms is the kind of a region with arms of kinds a and b, each
+// lowered at the region's result, where an arm that diverged takes the
+// other's. When every arm diverged the region's exit is unreachable and it
+// answers its result.
 func irJoinArms(a, b kind, sig irFuncSig) (kind, bool) {
 	switch {
-	case sig.inferResult && a == kindNever:
-		return b, true
-	case sig.inferResult && b == kindNever:
-		return a, true
 	case a == kindDiverged && b == kindDiverged:
-		if sig.inferResult {
-			return kindDiverged, true
-		}
 		return sig.result, true
 	case a == kindDiverged:
 		return b, true
@@ -2557,8 +2224,7 @@ func (bl *irScalarBuilder) testElse(els, exit *ir.Block, t *ast.If, then kind, s
 func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFuncSig) (kind, bool) {
 	defer bl.keepOpenDefers()()
 	if isNilNode(body) {
-		bl.g.dc.note("an arm body that is not one expression")
-		return kindInvalid, false
+		panic("irbuild: armInto: parser never builds an arm with a nil body")
 	}
 	line, _ := nodePos(body)
 	if !bl.positionOK(line) {
@@ -2577,11 +2243,8 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 	}
 	// Arms are distinct lexical scopes. Copies of the symbol table preserve
 	// outer identities while giving same-spelled sibling bindings new symbols.
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 	if block, ok := body.(*ast.Block); ok && len(block.Stmts) == 0 && bl.g.blockTypes[block] == nil &&
-		(sig.inferResult || sig.result == kindUnit) {
+		sig.result == kindUnit {
 		// An empty arm, `if False {}`: the block's value is Unit.
 		u := ir.NewUnit(bl.g.irNodePos(block), bl.f.NewTemp())
 		bl.b.Append(u)
@@ -2596,11 +2259,7 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 	var ws *irWithScope
 	if block, ok := body.(*ast.Block); ok {
 		defer bl.g.enterBlockTypes(block)()
-		lead, tail := bl.g.irScalarBlock(block, "")
-		if tail == nil {
-			bl.g.dc.note(bl.g.dc.bodyWhy)
-			return kindInvalid, false
-		}
+		lead, tail := bl.g.irScalarBlock(block)
 		scope = bl.openDeferScope(block)
 		ws = bl.openWithScope(false)
 		if !bl.leading(lead) {
@@ -2664,9 +2323,8 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 		}
 		return kindDiverged, true
 	}
-	// kindInvalid: sentinel — only ordinary lambdas may infer an unset result.
-	returnKnown := bl.returnKind != kindInvalid || bl.inferReturn != nil
-	if ret, isReturn := body.(*ast.Return); isReturn && !isNilNode(ret.Value) && !bl.inTest && returnKnown {
+	// kindInvalid: sentinel — an activation with no result (a lambda's default supplier) has no `return`.
+	if ret, isReturn := body.(*ast.Return); isReturn && !isNilNode(ret.Value) && !bl.inTest && bl.returnKind != kindInvalid {
 		// `return v` ending an arm leaves the activation (the enclosing
 		// lambda or function, the innermost one) with v. The arm writes nothing and never reaches
 		// the region's exit, so its kind is the other arms'.
@@ -2675,25 +2333,12 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 		}
 		return kindDiverged, true
 	}
-	if ret, isReturn := body.(*ast.Return); isReturn && isNilNode(ret.Value) && bl.inferReturn != nil && !bl.inTest {
-		// A bare `return` ending an arm of a lambda leaves the lambda with
-		// Unit. The arm's region need not be Unit: the else of
-		// `Some(d) = m else { return }` is a region of the payload's kind, and
-		// the arm reaches no exit, so its kind is the other arms'.
-		// The checker holds Unit to the lambda's other returns
-		// (settleReturn).
-		if _, ok := bl.explicitReturn(ret); !ok {
-			return kindInvalid, false
-		}
-		if sig.inferResult || sig.result == kindUnit {
-			return kindUnit, true
-		}
-		return kindDiverged, true
-	}
-	if ret, isReturn := body.(*ast.Return); isReturn && isNilNode(ret.Value) && bl.inferReturn == nil &&
-		bl.returnKind == kindUnit && !bl.inTest {
-		// A bare `return` ending an arm of a Unit function leaves it, as a
-		// guard's does; the arm reaches no exit.
+	if ret, isReturn := body.(*ast.Return); isReturn && isNilNode(ret.Value) && bl.returnKind == kindUnit && !bl.inTest {
+		// A bare `return` ending an arm of a Unit function, lambda or
+		// `concurrent` body leaves it with Unit, as a guard's does. The arm's
+		// region need not be Unit: the else of `Some(d) = m else { return }`
+		// is a region of the payload's kind, and the arm reaches no exit, so
+		// its kind is the other arms'.
 		if _, ok := bl.explicitReturn(ret); !ok {
 			return kindInvalid, false
 		}
@@ -2702,13 +2347,9 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 	if _, isBreak := body.(*ast.Break); (isBreak || isContinueNode(body)) && bl.ctl != irCtlNone {
 		// A signalling callback's `break v` or `continue` ending an arm
 		// leaves the callback, as one ending a guard arm does (ctlReturn).
-		// It writes nothing to the region, so where the region's kind is
-		// inferred the other arms settle it, as with a `return v` arm.
+		// It writes nothing to the region, and answers the region's kind.
 		if !bl.ctlReturn(body) {
 			return kindInvalid, false
-		}
-		if sig.inferResult {
-			return kindDiverged, true
 		}
 		return sig.result, true
 	}
@@ -2760,12 +2401,10 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 		u := ir.NewUnit(bl.g.irNodePos(body), bl.f.NewTemp())
 		bl.b.Append(u)
 		val, k = u.Dst(), kindUnit
-	} else if sig.inferResult {
-		val, k, _, ok = bl.lower(body)
 	} else {
 		val, k, _, ok = bl.lowerWant(body, sig.result)
 	}
-	if !ok || (!sig.inferResult && k != sig.result) {
+	if !ok || k != sig.result {
 		if ok {
 			bl.g.dc.note("an arm's kind is not the declared result: " +
 				k.nomi() + " vs " + sig.result.nomi())
@@ -2787,9 +2426,8 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 // wildcard or flat irrefutable tuple supplies the exhaustive arm; other pattern
 // forms remain outside this retained region.
 //
-// The subject is evaluated once and held when its Go spelling is not a bare
-// identifier. The existing hold delivery preserves this for calls, arithmetic
-// and concatenation as well as field reads.
+// The subject is evaluated once and copied into a temporary of its own unless
+// it is already held in one (irHeldValue), so every arm tests one value.
 func (bl *irScalarBuilder) tailCase(t *ast.Case, sig irFuncSig) (kind, bool) {
 	k, ok := bl.caseRegion(t, sig)
 	if ok {
@@ -2800,16 +2438,17 @@ func (bl *irScalarBuilder) tailCase(t *ast.Case, sig irFuncSig) (kind, bool) {
 
 // caseRegion leaves its join open for the caller's continuation.
 func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
-	adHoc := isNilNode(t.Value)
+	scrutinee := bl.subjectOf(t)
+	adHoc := isNilNode(scrutinee)
 	if len(t.Branches) < 1 {
 		// `case e {}` over a type with no values (`Infallible`): the checker
 		// admits it only where no value reaches it, so it diverges as a
 		// failed match does and no arm writes the region.
 		if adHoc {
-			bl.g.dc.note("an ad hoc `case` with no branches")
-			return kindInvalid, false
+			// "non-exhaustive case: add a `_` arm" is the checker's error.
+			panic("irbuild: an ad hoc `case` with no branches")
 		}
-		if _, _, _, ok := bl.lower(t.Value); !ok {
+		if _, _, _, ok := bl.lower(scrutinee); !ok {
 			return kindInvalid, false
 		}
 		pos := bl.g.irNodePos(t)
@@ -2819,7 +2458,7 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 		bl.b = exit
 		return irJoinArms(kindDiverged, kindDiverged, sig)
 	}
-	if !adHoc && bl.isNeverOperand(t.Value) {
+	if !adHoc && bl.isNeverOperand(scrutinee) {
 		return bl.neverCaseRegion(t, sig)
 	}
 	var subj ir.Temp
@@ -2829,23 +2468,23 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 		// The scrutinee is a lowered value, of any kind in the domain: a
 		// name or `_` matches it whatever it is (a function, an Iter, an
 		// interface value, a marker), and a refutable pattern declines in
-		// casePatternTest when its test does not lower.
-		subj, sk, _, ok = bl.lower(t.Value)
+		// patternTest when its test does not lower.
+		subj, sk, _, ok = bl.lower(scrutinee)
 		if !ok {
 			return kindInvalid, false
 		}
 		if !irHeldValue(bl.f, subj, bl.sides) {
 			// Every non-identifier subject is held in a name once, so repeated
 			// arm comparisons read the same value.
-			c := ir.NewCopy(bl.g.irNodePos(t.Value), bl.f.NewTemp(), subj)
+			c := ir.NewCopy(bl.g.irNodePos(scrutinee), bl.f.NewTemp(), subj)
 			bl.b.Append(c)
 			bl.side(c.Dst(), irScalarSide{k: sk, copy: irCopyHold})
 			subj = c.Dst()
 		}
-		// Inside an assertion subject the scrutinee is a `values:` row,
-		// recorded before any arm runs.
-		if t != bl.pipedCase {
-			bl.record(t.Value, subj, sk, true)
+		// Inside an assertion subject a written scrutinee is a `values:`
+		// row, recorded before any arm runs; a piped one is the pipe's.
+		if t != bl.pipedRegion.stage {
+			bl.record(scrutinee, subj, sk, true)
 		}
 	}
 	if bl.casePrefix == nil {
@@ -2862,34 +2501,18 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 	nomatch.SetTerm(ir.NewJump(bl.g.irNodePos(t), exit.ID()))
 	var result kind
 	have := false
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 	for i := range t.Branches {
-		bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
 		br := &t.Branches[i]
 		last := i == len(t.Branches)-1
 		arm, next, ok := bl.caseArmTest(t, br, adHoc, subj, sk, last, nomatch)
 		if !ok {
 			return kindInvalid, false
 		}
-		armSig := sig
-		if have {
-			armSig = bl.laterArmSig(sig, result)
-		}
-		k, aok := bl.armInto(arm, exit, br.Body, armSig)
+		k, aok := bl.armInto(arm, exit, br.Body, sig)
 		if !aok {
 			return kindInvalid, false
 		}
 		if k != kindDiverged {
-			if have && sig.inferResult && k != result {
-				// An inferred result whose arms are `[]` and a list: the empty
-				// list is a value of the list's kind.
-				if k == kindEmptyList && result.tag == tagList {
-					k = result
-				} else if result == kindEmptyList && k.tag == tagList {
-					result = k
-				}
-			}
 			if have {
 				joined, agree := irJoinArms(result, k, sig)
 				if !agree {
@@ -2916,7 +2539,7 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 
 // litFor lowers one literal pattern as the operand a MatchLit compares
 // against. A literal is its own instruction writing a temporary, which is
-// ir.go's rule for every operand shape.
+// internal/ir/ir.go's rule for every operand shape.
 func (bl *irScalarBuilder) litFor(pat ast.Node, want kind) (ir.Temp, kind, bool, bool) {
 	line, _ := nodePos(pat)
 	if !bl.positionOK(line) {
@@ -2945,10 +2568,10 @@ func colOf(n ast.Node) int {
 //
 // A statement that declines where `lower` gave the decline no position (a
 // nested `fn`, a rebinding in a test) is where the decline is reported.
-func (bl *irScalarBuilder) leading(lead []ast.Node) (lowered bool) {
+func (bl *irScalarBuilder) leading(lead []ast.Node) (ok bool) {
 	var cur ast.Node
 	defer func() {
-		if !lowered && cur != nil {
+		if !ok && cur != nil {
 			bl.g.dc.atNode(cur)
 			if bl.stalledStmt == nil {
 				bl.stalledStmt = cur
@@ -3026,24 +2649,6 @@ func (bl *irScalarBuilder) leading(lead []ast.Node) (lowered bool) {
 			}
 			continue
 		}
-		if distinct, ok := s.(*ast.DistinctDestructure); ok {
-			if !bl.distinctBinding(distinct) {
-				return false
-			}
-			continue
-		}
-		if tuple, ok := s.(*ast.TupleDestructure); ok {
-			if !bl.tupleBinding(tuple) {
-				return false
-			}
-			continue
-		}
-		if destructure, ok := s.(*ast.StructDestructure); ok {
-			if !bl.structBinding(destructure) {
-				return false
-			}
-			continue
-		}
 		if fd, ok := s.(*ast.FuncDef); ok {
 			if !bl.nestedFunc(fd) {
 				return false
@@ -3076,15 +2681,12 @@ func (bl *irScalarBuilder) leading(lead []ast.Node) (lowered bool) {
 		}
 		b, isBinding := s.(*ast.Binding)
 		if !isBinding {
-			// AN EXPRESSION STATEMENT, lowered for its effect. A Unit-valued
-			// one drops nothing: the IR records no discard, an unread
-			// temporary is legal here, and the `_ = <call>` a Go statement
-			// needs rides on the `ir.Call` itself (`irCallDiscarded`).
+			// An expression statement, lowered for its effect. A call drops
+			// nothing: the IR records no discard and an unread temporary is
+			// legal here.
 			//
-			// A non-Unit member: `dbg n` is transparent, so it answers the
-			// operand's kind and Go needs `_ = n2_n` after the print.
-			// `irStatementDrop` is that statement, as a recorded `ir.Copy`
-			// delivery; see irdiscard.go and ircopydelivery.go.
+			// A value that is not a call, such as a transparent `dbg n`, is
+			// followed by `irStatementDrop`'s `ir.Copy`; see irdiscard.go.
 			val, k, _, ok := bl.lower(s)
 			if !ok {
 				return false
@@ -3103,32 +2705,25 @@ func (bl *irScalarBuilder) leading(lead []ast.Node) (lowered bool) {
 			}
 			bl.irStatementDrop(b, src, k)
 			// And the statement's own Unit value, discarded after the
-			// binding, as `irScalarBindLocal` does for a named binding.
+			// binding, as a named binding's statement does.
 			bl.irDiscardStmtUnit(b)
 			continue
 		}
-		_, shadows := bl.g.lookup(b.Name)
-		_, bound := bl.bound[b.Name]
 		// A rebinding is a fresh identity, and reads in its initializer see
 		// the previous one. A closure made before it captured the previous
 		// value, which it keeps (spec §7 *Closures*), so nothing here depends on
 		// whether one did.
-		if shadows && !bound && bl.inTest {
-			bl.g.dc.note("a test-body binding that shadows a module-level name: " + b.Name)
-			return false
-		}
 		src, k, ok := bl.bindingValue(b)
 		if !ok {
 			return false
 		}
 		// Reads in the initializer retain the previous identity. Only later
-		// reads see the new value, even when Go reuses its storage.
+		// reads see the new value.
 		sym := ir.NewSymbol(b.Name)
-		bl.sh.syms[b.Name] = sym
 		bind := ir.NewBind(bl.g.irPos(line, colOf(b)), bl.f.NewTemp(), src, sym)
 		bl.b.Append(bind)
 		bl.side(bind.Dst(), irScalarSide{k: k})
-		bl.bound[b.Name], bl.boundK[b.Name] = bind.Dst(), k
+		bl.declareLocal(b.Line, b.Col, bind.Dst(), k)
 		bl.declareBind(bind, k)
 		// An assertion in this body that names the binding bare prints its
 		// "defined as:" block.
@@ -3154,8 +2749,8 @@ func (bl *irScalarBuilder) bindingValue(b *ast.Binding) (ir.Temp, kind, bool) {
 		sym = bl.g.srcFA().Definitions[analysis.Pos{Line: b.Line, Col: b.Col}]
 	}
 	if sym == nil {
-		bl.g.dc.note("a branch or block binding with no checked definition")
-		return ir.NoTemp, kindInvalid, false
+		// The checker records a definition at every binding it types.
+		panic("irbuild: a branch or block binding with no checked definition: " + b.Name)
 	}
 	k := bl.g.project(sym.Type)
 	if seq, ok := bl.g.irSeqKindOf(sym.Type); ok {
@@ -3165,16 +2760,14 @@ func (bl *irScalarBuilder) bindingValue(b *ast.Binding) (ir.Temp, kind, bool) {
 }
 
 // typedRegionValue gives a branch or block one immutable typed destination.
-// Callers supply a checked binding type or an expected operand type.
+// Callers supply a checked binding type or an expected operand type, k,
+// which every arm and tail is lowered at, so the value is of kind k.
 func (bl *irScalarBuilder) typedRegionValue(value ast.Node, k kind) (ir.Temp, kind, bool) {
+	// k is the checker's type of the binding, projected, or the kind an
+	// operand's position expects: held either way, so the region has a slot
+	// to deliver into (irTypeOf answers nil only for kindInvalid).
+	irHeldOperand(k, "a branch or block used for its value")
 	ty := bl.g.irTypeOf(k)
-	if ty == nil || (!irCallableValueKind(k) && k != kindUnit) {
-		// The checked kind has no retained IR type, so the region has no
-		// slot to deliver into.
-		bl.g.dc.note("a branch or block value kind with no IR type: " + k.nomi())
-		bl.g.dc.atNode(value)
-		return ir.NoTemp, kindInvalid, false
-	}
 	result := bl.f.NewTemp()
 	slot := ir.NewSlot(bl.g.irNodePos(value), result, ty)
 	bl.b.Append(slot)
@@ -3182,15 +2775,14 @@ func (bl *irScalarBuilder) typedRegionValue(value ast.Node, k kind) (ir.Temp, ki
 	outer := bl.sh.result
 	bl.sh.result = result
 	defer func() { bl.sh.result = outer }()
-	var actual kind
 	var ok bool
 	switch v := value.(type) {
 	case *ast.Block:
-		actual, ok = bl.blockBinding(v, k)
+		ok = bl.blockBinding(v, k)
 	case *ast.If:
-		actual, ok = bl.ifRegion(v, irFuncSig{result: k})
+		_, ok = bl.ifRegion(v, irFuncSig{result: k})
 	case *ast.Case:
-		actual, ok = bl.caseRegion(v, irFuncSig{result: k})
+		_, ok = bl.caseRegion(v, irFuncSig{result: k})
 	}
 	if ok && !ir.Reachable(bl.f)[bl.b.ID()] {
 		// Every arm left the body, so no arm wrote the slot and nothing
@@ -3204,8 +2796,9 @@ func (bl *irScalarBuilder) typedRegionValue(value ast.Node, k kind) (ir.Temp, ki
 	if !ok {
 		bl.g.dc.atNode(value)
 		bl.abandonRegion(value)
+		return result, kindInvalid, false
 	}
-	return result, actual, ok
+	return result, k, true
 }
 
 // bindingExpression checks a straight initializer against its written annotation.
@@ -3214,7 +2807,7 @@ func (bl *irScalarBuilder) bindingExpression(b *ast.Binding) (ir.Temp, kind, boo
 	if b.TypeAnnotation == nil {
 		if lam, isLambda := b.Value.(*ast.Lambda); isLambda {
 			// The lambda's result is the checker's, so an `if` arm's bare
-			// `Maybe.None` takes the other arm's type (lambdaResultWant).
+			// `Option.None` takes the other arm's type (lambdaResultWant).
 			defer bl.g.lambdaResultWant(lam, b.Line, b.Col)()
 		}
 		v, k, _, ok := bl.lower(b.Value)
@@ -3230,22 +2823,10 @@ func (bl *irScalarBuilder) annotatedValue(value ast.Node, te ast.TypeExpr) (ir.T
 	want := bl.g.typeOf(te)
 	// A local interface's existential (`widened: Clock = FakeClock{...}`)
 	// holds the concrete value, as an interface-typed field does.
-	existential := irExistentialKind(want) || irConjKind(want)
+	existential := irHeldKind(want)
 	if !irCallableValueKind(want) && want != kindUnit && !existential {
 		bl.g.dc.note("a binding annotation outside the retained value domain: " + want.nomi())
 		return ir.NoTemp, kindInvalid, false
-	}
-	if list, isList := value.(*ast.ListLit); isList && irAnnotatedNominalList(list, want) {
-		// `[.Red, ..rest]`: the elements consed onto a trailing spread, as
-		// bracketLit builds it. A spread elsewhere takes the route below.
-		switch {
-		case len(list.Spreads) == 0:
-			v, k, _, ok := bl.listMakeOf(list, list.Items, nil, want.comp.parts[0])
-			return v, k, ok
-		case len(list.Spreads) == 1 && list.Spreads[0].At == len(list.Items):
-			v, k, _, ok := bl.listMakeOf(list, list.Items, list.Spreads[0].Head, want.comp.parts[0])
-			return v, k, ok
-		}
 	}
 	if existential {
 		// The binding holds the interface value the checker recorded the
@@ -3263,10 +2844,10 @@ func (bl *irScalarBuilder) annotatedValue(value ast.Node, te ast.TypeExpr) (ir.T
 		if v, _, how := bl.coerceRecorded(value, v, k, want); how != irNotCoerced {
 			return v, want, true
 		}
-		// `v: Display = (7 as Display)`: the checker recorded the
-		// coercion at the `as` operand, so the value enters the interface
-		// here as any value entering a position of it does.
-		v, _, ok = bl.coerceEmpty(value, v, k, want)
+		// A value whose coercion the checker recorded at a part of it,
+		// not at value itself, enters the interface here as any value
+		// entering a position of it does.
+		v, _, ok = bl.convertTo(value, v, k, want)
 		if !ok {
 			return ir.NoTemp, kindInvalid, false
 		}
@@ -3334,40 +2915,44 @@ func (g *gen) lambdaResultWant(lam *ast.Lambda, line, col int) func() {
 	return func() { g.lambdaWantFor, g.lambdaWant = prevFor, prev }
 }
 
-// boundInScope reports whether name is bound in this body or a body
-// enclosing it, rather than naming a module declaration.
-func (bl *irScalarBuilder) boundInScope(name string) bool {
-	for b := bl; b != nil; b = b.parent {
-		if _, ok := b.bound[name]; ok {
-			return true
-		}
-	}
-	_, ok := bl.g.lookup(name)
-	return ok
-}
-
-// identRead reads the value t names, at the type its binding holds.
+// identRead reads the value t names, at the type its binding holds: the
+// local this body holds under t's key (readKey), else what no body binds.
 func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind, bool, bool) {
-	if held, isBound := bl.bound[t.Name]; isBound {
-		// A NAME THIS BODY BOUND. The value is already in the Bind's
-		// destination temporary, so the read is that temporary rather
-		// than a fresh `ir.Ref`. Mobile, which is the answer
-		// `ir.Ref.Stable()` gives for RefLocal.
-		return held, bl.boundK[t.Name], true, true
+	key, local, known := bl.readKey(t)
+	if !known {
+		bl.g.readWithoutKey(t)
+		return ir.NoTemp, kindInvalid, false, false
 	}
-	if inst, isNested := bl.genericNestedRef(t); isNested {
+	if local {
+		if l, held := bl.localAt(key); held {
+			if l.temp != ir.NoTemp {
+				// A LOCAL THIS BODY HOLDS. The value is already in its
+				// temporary, so the read is that temporary rather than a
+				// fresh `ir.Ref`. Mobile, which is the answer
+				// `ir.Ref.Stable()` gives for RefLocal.
+				return l.temp, l.k, true, true
+			}
+			return bl.paramRead(l, line, col)
+		}
+	} else if held, captured := bl.captured[bl.captureKeyOf(t, key, local)]; captured {
+		// What no body binds, which this closure captured already.
+		return held.temp, held.k, true, true
+	}
+	if inst, ok, handled := bl.genericNestedRef(t); handled {
 		// A generic nested fn named as a value: the instance the checker
 		// instantiated the reference at.
-		if inst == nil {
+		if !ok {
 			return ir.NoTemp, kindInvalid, false, false
 		}
-		return bl.lower(inst)
+		v, k, mobile, ok := bl.lower(inst)
+		return v, k, mobile, ok
 	}
 	if bl.defaultScope {
 		if v, k, mobile, ok := bl.onceValue(t); ok {
 			return v, k, mobile, true
 		}
-		return bl.funcRef(t)
+		v, k, mobile, ok := bl.funcRef(t)
+		return v, k, mobile, ok
 	}
 	if v, k, mobile, ok := bl.onceValue(t); ok {
 		return v, k, mobile, true
@@ -3375,29 +2960,49 @@ func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind
 	if v, k, mobile, ok := bl.stdFileOnceValue(t, t.Line, t.Col); ok {
 		return v, k, mobile, true
 	}
-	if bl.parent != nil && bl.ctlRefs[t] != irCtlNone && !bl.boundInScope(t.Name) {
+	if bl.parent != nil && bl.ctlRefs[t] != irCtlNone && !local {
 		// An iter-sensitive module function passed as a callback inside a
 		// lambda: a reference of its own, which the enclosing Iter call
 		// drives in the signalling form, not a capture of the parent's.
-		return bl.funcRef(t)
+		v, k, mobile, ok := bl.funcRef(t)
+		return v, k, mobile, ok
 	}
 	if bl.parent != nil {
-		return bl.capture(t)
+		v, k, mobile, ok := bl.capture(t, key, local)
+		return v, k, mobile, ok
 	}
-	l, bound := bl.g.lookup(t.Name)
-	if !bound {
-		return bl.funcRef(t)
+	if local {
+		// A local no body of this function holds where it is read.
+		bl.g.readWithoutKey(t)
+		return ir.NoTemp, kindInvalid, false, false
 	}
+	v, k, mobile, ok := bl.funcRef(t)
+	return v, k, mobile, ok
+}
+
+// paramRead reads l, a parameter of the function being lowered, by its
+// declaration identity.
+func (bl *irScalarBuilder) paramRead(l irLocal, line, col int) (ir.Temp, kind, bool, bool) {
 	if !irCallableValueKind(l.k) && l.k != kindUnit && !(bl.boot && irContextKind(l.k)) {
 		// Bound values need a retained representation, including callable
 		// signatures over the retained value domain.
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	r := ir.NewRefLocal(bl.g.irPos(line, col), bl.f.NewTemp(), bl.sh.localSym(t.Name))
+	r := ir.NewRefLocal(bl.g.irPos(line, col), bl.f.NewTemp(), l.sym)
 	bl.b.Append(r)
 	bl.side(r.Dst(), irScalarSide{k: l.k})
 	// `ir.Ref.Stable()` is the mobility answer and for RefLocal it is
 	// true: a local read forces nothing and two reads agree. It is taken
 	// from the node rather than asserted.
 	return r.Dst(), l.k, r.Stable(), true
+}
+
+// readWithoutKey fails the lowering of a read of t that has no key to find
+// its value by: a written identifier the checker recorded no reference at,
+// or a local no body holds where it is read. The checker records a
+// reference at every identifier it checks and every local is declared
+// where its body holds it (declareKey), so reaching it is a defect of the
+// builder, which is no program's to decline.
+func (g *gen) readWithoutKey(t *ast.Ident) {
+	panic(fmt.Sprintf("irbuild: %s: the read of `%s` has no local to find its value by", g.sitePos(t.Line, t.Col), t.Name))
 }

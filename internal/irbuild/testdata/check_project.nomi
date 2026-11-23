@@ -13,7 +13,7 @@ end
 /// text is the analyzer's own.
 ///
 /// The Some/None pair is the point of the second and third blocks rather than
-/// repetition. `manifest` is a `Maybe<String>` with a `None` DEFAULT, so the
+/// repetition. `manifest` is an `Option<String>` with a `None` DEFAULT, so the
 /// omitted spelling and the `Some` spelling must both work and must disagree
 /// about the answer — one project, two manifests, two diagnostic counts.
 fn main()
@@ -94,7 +94,7 @@ fn main()
 
     io.print(
         "it names main: ${Iter.any_match(entry_points_wrong, fn d ->
-            String.contains(d.message, "entry callback in main but file is not declared")
+            String.contains(d.message, "main has a `fn main` but is not declared")
         end)}"
     )
 
@@ -108,6 +108,6 @@ fn main()
 
     case first
         Some(d) -> io.print("first diagnostic line is ${d.line}, col ${d.col}")
-        None -> io.print("no first diagnostic")
+        None    -> io.print("no first diagnostic")
     end
 end

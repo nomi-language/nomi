@@ -35,7 +35,7 @@ end
 /// 1 to 12 or `Q<N>` for a quarter from 1 to 4.
 pub fn delivery_date(
     meeting_start: NaiveDateTime,
-    description: String,
+    description:   String,
 ) -> Result<NaiveDateTime, Error>
     today = NaiveDateTime.to_date(meeting_start)
     year = Date.year(today)
@@ -54,20 +54,22 @@ pub fn delivery_date(
             Ok(end_of_week(today))
 
         .Month(month) ->
-            due_year = if Date.month(today) < month then
-                year
-            else
-                year + 1
-            end
+            due_year =
+                if Date.month(today) < month then
+                    year
+                else
+                    year + 1
+                end
 
             Ok(at(first_workday(due_year, month), 8))
 
         .Quarter(quarter) ->
-            due_year = if Date.month(today) |> quarter_of() <= quarter then
-                year
-            else
-                year + 1
-            end
+            due_year =
+                if Date.month(today) |> quarter_of() <= quarter then
+                    year
+                else
+                    year + 1
+                end
 
             Ok(at(last_workday_of_quarter(due_year, quarter), 8))
     end
@@ -76,22 +78,22 @@ end
 /// The description `text` names, or `UnknownDescription`.
 fn parse(text: String) -> Result<Description, Error>
     case text
-        "NOW" -> Ok(.Now)
+        "NOW"  -> Ok(.Now)
         "ASAP" -> Ok(.Asap)
-        "EOW" -> Ok(.EndOfWeek)
-        _ -> numbered(text) |> Maybe.to_result(.UnknownDescription(text))
+        "EOW"  -> Ok(.EndOfWeek)
+        _      -> numbered(text) |> Option.to_result(.UnknownDescription(text))
     end
 end
 
 /// `<N>M` for a month from 1 to 12, or `Q<N>` for a quarter from 1 to 4.
-fn numbered(text: String) -> Maybe<Description>
-    month = String.strip_suffix(text, "M") |> Maybe.flat_map(String.to_int)
-    quarter = String.strip_prefix(text, "Q") |> Maybe.flat_map(String.to_int)
+fn numbered(text: String) -> Option<Description>
+    month = String.strip_suffix(text, "M") |> Option.flat_map(String.to_int)
+    quarter = String.strip_prefix(text, "Q") |> Option.flat_map(String.to_int)
 
     case (month, quarter)
         (Some(n), _) when n in 1..=12 -> Some(.Month(n))
-        (_, Some(n)) when n in 1..=4 -> Some(.Quarter(n))
-        _ -> None
+        (_, Some(n)) when n in 1..=4  -> Some(.Quarter(n))
+        _                             -> None
     end
 end
 
@@ -99,7 +101,7 @@ end
 /// 20:00 for one later in the week.
 fn end_of_week(today: Date) -> NaiveDateTime
     case Date.weekday(today)
-        .Monday or .Tuesday or .Wednesday -> at(next_on(today, .Friday), 17)
+        .Monday or .Tuesday or .Wednesday            -> at(next_on(today, .Friday), 17)
         .Thursday or .Friday or .Saturday or .Sunday -> at(next_on(today, .Sunday), 20)
     end
 end

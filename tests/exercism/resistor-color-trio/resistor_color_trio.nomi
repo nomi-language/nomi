@@ -26,13 +26,13 @@ end
 /// A resistance as the label on a resistor reads it: `33 kiloohms`.
 pub struct Resistance
     value: Int
-    unit: Magnitude
+    unit:  Magnitude
 end
 
 /// The resistance the first three bands give: two digits, then the number
 /// of zeros after them. Bands after the third are ignored. `None` when there
 /// are fewer than three bands.
-pub fn label(bands: List<Color>) -> Maybe<Resistance>
+pub fn label(bands: List<Color>) -> Option<Resistance>
     [first, second, zeros, ..] = bands else return None
 
     ohms = (digit(first) * 10 + digit(second)) * Int.pow(10, digit(zeros))
@@ -51,17 +51,17 @@ fn in_largest_unit(ohms: Int) -> Resistance
     end)
 end
 
-fn digit(color: Color) -> Int
+fn digit(color: Color) -> NonNegativeInt
     case color
-        .Black -> 0
-        .Brown -> 1
-        .Red -> 2
+        .Black  -> 0
+        .Brown  -> 1
+        .Red    -> 2
         .Orange -> 3
         .Yellow -> 4
-        .Green -> 5
-        .Blue -> 6
+        .Green  -> 5
+        .Blue   -> 6
         .Violet -> 7
-        .Grey -> 8
-        .White -> 9
+        .Grey   -> 8
+        .White  -> 9
     end
 end

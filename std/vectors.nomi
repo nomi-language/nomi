@@ -1,5 +1,6 @@
 import
     add.Add
+    averageable.Averageable
     bool.Bool
     comparable.Comparable
     comparable.Ordering.{self, Equal, Greater, Less}
@@ -8,26 +9,29 @@ import
     display.Display
     equatable.Equatable
     hashable.Hashable
-    int.Int
+    int.{Int, NonNegativeInt, PositiveInt}
     iter.Iter
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     strings.String
     summable.Summable
 end
 
-//# Operations on the immutable random-access `Vector<T>` type. Use `List<T>`
-//# for cons-style recursion and cheap prepends; use `Vector<T>` when indexed
-//# lookup and push-at-end are the natural operations. Generic iteration goes
-//# through `Iter`, and `Iter.to_vector` materializes any iterator into one.
+//# `Vector<T>`: an immutable sequence with fast lookup by index and fast
+//# append at the end. Use a `List<T>` for recursion over a head and a tail
+//# and for cheap prepends; use a `Vector<T>` when looking up by index and
+//# appending at the end are the common operations. Every `Iter` function
+//# works on a Vector, and `Iter.to_vector` collects any sequence into one.
 
-/// Immutable random-access sequence of elements.
+/// An immutable sequence with fast lookup by index. Write one as
+/// `Vector[1, 2, 3]`, or as a list literal where a Vector is expected.
 pub host type Vector<T>
 
 impl Vector<T>
-    /// Returns the number of elements. O(1).
+    /// The number of elements. The vector stores its count, so this does not
+    /// walk the elements.
     //! assert Vector.length(["a", "b"]) == 2
     //
-    pub host fn length<T>(vector: Vector<T>) -> Int
+    pub host fn length<T>(vector: Vector<T>) -> NonNegativeInt
 
     /// Returns the element at zero-based `index`, or None when the index is
     /// outside the vector. Use it when the index comes from data and may miss;
@@ -38,20 +42,22 @@ impl Vector<T>
     //! assert Vector.get(["a", "b"], -1) == None
     //! assert Vector.get(["a", "b"], 1)! == "b"
     //
-    pub host fn get<T>(vector: Vector<T>, index: Int) -> Maybe<T>
+    pub host fn get<T>(vector: Vector<T>, index: Int) -> Option<T>
 
     /// Returns a new vector with `item` appended to the end. O(log32 n).
     //! assert Vector.push([1, 2], 3) == [1, 2, 3]
     //
     pub host fn push<T>(vector: Vector<T>, item: T) -> Vector<T>
 
-    /// Returns a new vector with `item` replacing the element at `index`, in
-    /// O(log32 n). The index must be in `0 <= index < length`; any other traps:
-    /// `index 7 is out of range for a Vector of length 5`. Check the index
-    /// against `Vector.length` first when it may be out.
-    //! assert Vector.set(["a", "b"], 1, "z") == ["a", "z"]
+    /// `Some` of a new vector with `item` replacing the element at zero-based
+    /// `index`, in O(log32 n), or None when the index is outside the vector.
+    /// For an index the code knows is in range, `Vector.set(vector, index,
+    /// item)!` returns the new vector and traps on any other index.
+    //! assert Vector.set(["a", "b"], 1, "z") == Some(["a", "z"])
+    //! assert Vector.set(["a", "b"], 2, "z") == None
+    //! assert Vector.set(["a", "b"], 0, "z")! == ["z", "b"]
     //
-    pub host fn set<T>(vector: Vector<T>, index: Int, item: T) -> Vector<T>
+    pub host fn set<T>(vector: Vector<T>, index: Int, item: T) -> Option<Vector<T>>
 
     /// Concatenates two vectors, in time linear in the length of `b`.
     //! assert Vector.concat([1, 2], [3]) == [1, 2, 3]
@@ -63,7 +69,62 @@ impl Vector<T>
     //! assert Vector.next_item([1, 2]) == Some((1, [2]))
     //! assert Vector.next_item([]) == None
     //
-    pub host fn next_item<T>(vector: Vector<T>) -> Maybe<(T, Vector<T>)>
+    pub host fn next_item<T>(vector: Vector<T>) -> Option<(T, Vector<T>)>
+
+    /// The elements from index `start` up to, not including, `stop`. An
+    /// index outside the vector is clamped to it, and a `stop` at or before
+    /// `start` gives the empty vector, as `Bytes.slice` and `String.slice`
+    /// answer. O(1): the slice shares the vector's storage, and a push onto
+    /// it later copies only what that push would.
+    //! assert Vector.slice(["a", "b", "c", "d"], 1, 3) == ["b", "c"]
+    //! assert Vector.slice(["a", "b"], 1, 99) == ["b"]
+    //! assert Vector.slice(["a", "b"], 2, 1) == []
+    //
+    pub host fn slice<T>(vector: Vector<T>, start: Int, stop: Int) -> Vector<T>
+
+    /// Returns the last element and the vector without it, or None if the
+    /// vector is empty: `Vector.next_item` from the other end, which makes
+    /// a Vector a stack. O(log32 n): the rest is a slice.
+    //! assert Vector.pop([1, 2, 3]) == Some((3, [1, 2]))
+    //! assert Vector.pop([]) == None
+    //
+    pub fn pop<T>(vector: Vector<T>) -> Option<(T, Vector<T>)>
+        case vector
+            [..rest, last] -> Some((last, rest))
+            []             -> None
+        end
+    end
+
+    /// `Some` of a new vector with `item` at zero-based `index` and the
+    /// elements from there on after it, or None when the index is outside
+    /// `0` up to the length. At the length it is `Vector.push`, in
+    /// O(log32 n); anywhere else the elements are copied, in O(n).
+    //! assert Vector.insert(["a", "c"], 1, "b") == Some(["a", "b", "c"])
+    //! assert Vector.insert(["a"], 1, "b") == Some(["a", "b"])
+    //! assert Vector.insert(["a"], 2, "b") == None
+    //
+    pub fn insert<T>(vector: Vector<T>, index: Int, item: T) -> Option<Vector<T>>
+        n = Vector.length(vector)
+        if index < 0 or index > n then return None
+        before = Vector.push(Vector.slice(vector, 0, index), item)
+        Some(Vector.concat(before, Vector.slice(vector, index, n)))
+    end
+
+    /// `Some` of the vector without the element at zero-based `index`, or
+    /// None when the index is outside the vector. The first or the last
+    /// element is removed in O(1), as a slice; any other in O(n), as the
+    /// elements are copied. For an index the code knows is in range,
+    /// `Vector.remove_at(vector, index)!` returns the vector and traps on any
+    /// other index.
+    //! assert Vector.remove_at(["a", "b", "c"], 1) == Some(["a", "c"])
+    //! assert Vector.remove_at(["a", "b", "c"], 0)! == ["b", "c"]
+    //! assert Vector.remove_at(["a", "b", "c"], 3) == None
+    //
+    pub fn remove_at<T>(vector: Vector<T>, index: Int) -> Option<Vector<T>>
+        n = Vector.length(vector)
+        if index < 0 or index >= n then return None
+        Some(Vector.concat(Vector.slice(vector, 0, index), Vector.slice(vector, index + 1, n)))
+    end
 end
 
 impl Iter for Vector<T>
@@ -71,7 +132,7 @@ impl Iter for Vector<T>
     // walks it a leaf at a time with no per-element view to rebuild.
     host fn each_while(vector: Vector<T>, yield: (T) -> Bool) -> Bool
 
-    fn known_count(vector: Vector<T>) -> Maybe<Int>
+    fn known_count(vector: Vector<T>) -> Option<Int>
         Some(length(vector))
     end
 end
@@ -122,7 +183,7 @@ impl Display for Vector<T> where T: Display
     end
 end
 
-impl Debug for Vector<T>
+impl Debug for Vector<T> where T: Debug
     fn inspect(vector: Vector<T>) -> String
         body =
             vector
@@ -134,17 +195,17 @@ impl Debug for Vector<T>
 end
 
 impl Equatable for Vector<T>
-    fn equal(a: Vector<T>, b: Vector<T>) -> Bool
-        a == b
-    end
+    /// Whether the two vectors hold equal elements in the same order. The
+    /// machine compares them element by element, so the elements need
+    /// equality of their own.
+    host fn equal(a: Vector<T>, b: Vector<T>) -> Bool
 end
 
 impl Hashable for Vector<T> where T: Hashable
-    fn hash(vector: Vector<T>) -> Int
-        Iter.reduce(vector, 19, fn acc, x ->
-            Int.wrapping_add(Int.wrapping_mul(acc, 31), Hashable.hash(x))
-        end)
-    end
+    /// The hash a Map key of this type takes: the elements' hashes folded
+    /// in order, apart from a List of the same elements. It is keyed by
+    /// the run, so it may differ between runs.
+    host fn hash(vector: Vector<T>) -> Int
 end
 
 impl Comparable for Vector<T> where T: Comparable
@@ -153,7 +214,7 @@ impl Comparable for Vector<T> where T: Comparable
             None ->
                 case Vector.next_item(b)
                     None -> Equal
-                    _ -> Less
+                    _    -> Less
                 end
 
             Some((ha, ta)) ->
@@ -168,5 +229,118 @@ impl Comparable for Vector<T> where T: Comparable
                         end
                 end
         end
+    end
+end
+
+/// A Vector with at least one element, so its first, last, largest and
+/// smallest elements are values rather than `Option`s. A literal is checked
+/// when the program is compiled; `NonEmptyVector.try_from(v)` checks a
+/// Vector computed at run time, and `NonEmptyVector.push(v, item)` builds
+/// one from any Vector. A NonEmptyVector is a Vector and passes wherever one
+/// is expected. It is in the prelude.
+//! v: NonEmptyVector<Int> = [4, 8, 2]
+//! assert NonEmptyVector.last(v) == 2
+//! assert NonEmptyVector.min(v) == 2
+//! assert Vector.get(v, 1) == Some(8)
+//!
+//! none: Vector<Int> = []
+//! assert NonEmptyVector.try_from(none) == None
+//
+pub refine NonEmptyVector<T> Vector<T> when fn vector -> Vector.length(vector) > 0
+
+impl NonEmptyVector<T>
+    /// A NonEmptyVector of `first` followed by the elements of `rest`, which
+    /// may be empty.
+    //! assert NonEmptyVector.of(1, [2, 3]) == Vector[1, 2, 3]
+    //
+    pub fn of<T>(first: T, rest: Vector<T>) -> NonEmptyVector<T>
+        NonEmptyVector.unchecked(Vector.concat([first], rest))
+    end
+
+    /// The first element.
+    //! assert NonEmptyVector.first([4, 5]) == 4
+    //
+    pub fn first<T>(vector: NonEmptyVector<T>) -> T
+        Vector.get(vector, 0)!
+    end
+
+    /// The last element.
+    //! assert NonEmptyVector.last([4, 5]) == 5
+    //
+    pub fn last<T>(vector: NonEmptyVector<T>) -> T
+        Vector.get(vector, Vector.length(vector) - 1)!
+    end
+
+    /// The number of elements, at least one.
+    //! assert NonEmptyVector.length(["a", "b"]) == 2
+    //
+    pub fn length<T>(vector: NonEmptyVector<T>) -> PositiveInt
+        Iter.count(vector)
+    end
+
+    /// The largest element; the first of several equal ones.
+    //! assert NonEmptyVector.max([3, 9, 4]) == 9
+    //
+    pub fn max<T>(vector: NonEmptyVector<T>) -> T where T: Comparable
+        Iter.max(vector)!
+    end
+
+    /// The smallest element; the first of several equal ones.
+    //! assert NonEmptyVector.min([3, 9, 4]) == 3
+    //
+    pub fn min<T>(vector: NonEmptyVector<T>) -> T where T: Comparable
+        Iter.min(vector)!
+    end
+
+    /// The arithmetic mean of the elements, rounded as `Iter.mean` rounds;
+    /// a value, since there is at least one.
+    //! assert NonEmptyVector.mean([2, 4]) == 3.0
+    //
+    pub fn mean<T, R>(vector: NonEmptyVector<T>) -> R where T: Averageable<R>
+        Iter.mean(vector)!
+    end
+
+    /// Combines the elements left to right with `f`, starting from the
+    /// first, so it needs no starting value.
+    //! assert NonEmptyVector.reduce([1, 2, 3], fn acc, n -> acc * n) == 6
+    //
+    pub fn reduce<T>(vector: NonEmptyVector<T>, f: (T, T) -> T) -> T
+        Iter.reduce(Iter.drop(vector, 1), first(vector), f)
+    end
+
+    /// Applies `f` to each element; the result has as many elements.
+    //! assert NonEmptyVector.map([1, 2], fn n -> n + 1) == Vector[2, 3]
+    //
+    pub fn map<T, U>(vector: NonEmptyVector<T>, f: (T) -> U) -> NonEmptyVector<U>
+        NonEmptyVector.unchecked(
+            Iter.map(vector, f)
+            |> Iter.to_vector()
+        )
+    end
+
+    /// Each element with its index, from 0.
+    //! assert NonEmptyVector.with_index(["a"]) == Vector[(0, "a")]
+    //
+    pub fn with_index<T>(vector: NonEmptyVector<T>) -> NonEmptyVector<(NonNegativeInt, T)>
+        NonEmptyVector.unchecked(
+            Iter.with_index(vector)
+            |> Iter.to_vector()
+        )
+    end
+
+    /// The elements of `vector`, which may be empty, then `item`.
+    //! assert NonEmptyVector.push(Vector[1], 2) == Vector[1, 2]
+    //! empty: Vector<Int> = []
+    //! assert NonEmptyVector.push(empty, 2) == Vector[2]
+    //
+    pub fn push<T>(vector: Vector<T>, item: T) -> NonEmptyVector<T>
+        NonEmptyVector.unchecked(Vector.push(vector, item))
+    end
+
+    /// The elements of `a`, then those of `b`, which may be empty.
+    //! assert NonEmptyVector.concat([1], Vector[2, 3]) == Vector[1, 2, 3]
+    //
+    pub fn concat<T>(a: NonEmptyVector<T>, b: Vector<T>) -> NonEmptyVector<T>
+        NonEmptyVector.unchecked(Vector.concat(a, b))
     end
 end

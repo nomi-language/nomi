@@ -33,13 +33,16 @@ func (c *checker) checkTypeParamDemand(tp *TypeParam_, ifaceName string, rec Rec
 		return
 	}
 	for _, b := range tp.Bounds {
-		if b != nil && b.Name == ifaceName {
+		if b != nil && sameNominalIdentity(b.Origin, b.Name, rec.IfaceOrigin, ifaceName) {
 			return
 		}
 	}
 	pos := rec.Pos
 	subject, verb := "this value", "is"
-	if arg, ok := c.demandSubject(func(t Type) bool { return resolveTypeVar(t) == Type(tp) }); ok {
+	if rec.Derive != nil {
+		// A derive's part (checkDerivedParts), whose type holds tp.
+		subject, verb = rec.Derive.partSubject(), "holds"
+	} else if arg, ok := c.demandSubject(func(t Type) bool { return resolveTypeVar(t) == Type(tp) }); ok {
 		pos.Line, pos.Col = exprStartLineCol(arg)
 		if text, ok := exprPathText(arg); ok {
 			subject = "`" + text + "`"
@@ -59,13 +62,9 @@ func (c *checker) checkTypeParamDemand(tp *TypeParam_, ifaceName string, rec Rec
 		article = "values of"
 	}
 	owner, help := c.typeParamBoundOwner(tp, ifaceName)
-	msg := fmt.Sprintf("%s %s %s `%s`, and %s does not require %s of `%s`", subject, verb, article, tp.Name_, owner, ifaceName, tp.Name_)
-	for _, e := range c.errors {
-		if e.Line == pos.Line && e.Col == pos.Col && e.Message == msg {
-			return
-		}
-	}
-	c.report(TypeError{Line: pos.Line, Col: pos.Col, Message: msg}.WithHint(help))
+	shown := shownBeside(ifaceIdentity{Origin: rec.IfaceOrigin, Name: ifaceName}, tp.Bounds)
+	msg := fmt.Sprintf("%s %s %s `%s`, and %s does not require %s of `%s`", subject, verb, article, tp.Name_, owner, shown, tp.Name_)
+	c.reportOnce(pos.Line, pos.Col, msg, help)
 }
 
 // demandSubject finds the expression, among those a demand raised next may
@@ -83,9 +82,15 @@ func (c *checker) demandSubject(match func(Type) bool) (ast.Node, bool) {
 }
 
 // typeParamBoundOwner names the declaration that would bound tp, and the
-// hint showing the bound added there.
+// hint showing the bound added there. A derive's parts are checked at the
+// derive (checkDerivedParts), whose where clause bounds its parameters
+// (spec §12 *Implementations*).
 func (c *checker) typeParamBoundOwner(tp *TypeParam_, ifaceName string) (string, string) {
 	fn := c.currentFnDecl
+	if blk := c.implBlock; fn == nil && blk != nil && derivedInterface(blk) != nil {
+		head := "derive " + typeExprHoverString(blk.Interface) + " for " + typeExprHoverString(blk.Receiver)
+		return "the derive", fmt.Sprintf("require it on the derive: `%s where %s`", head, boundsText(tp, ifaceName))
+	}
 	if c.currentInterface != "" && c.defaultSelfFn != "" {
 		iface, _ := c.reg.Lookup(c.currentInterface).(*InterfaceType)
 		sig := (*MethodSig)(nil)

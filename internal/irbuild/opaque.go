@@ -11,8 +11,9 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// The stdlib's scalar newtypes — `pub opaque type Duration Int`,
-// `pub type Days Int` — as Go types declared in rt.
+// The stdlib's scalar newtypes, `pub opaque type Duration Int` and
+// `pub type Days Int` among them, each paired with the Go type rt declares
+// for it.
 //
 // The file is named after the first five rows and the family is not: what a
 // row describes is a std DISTINCT over a scalar, and `opaque` is one of the
@@ -34,16 +35,12 @@ import (
 //
 // # Two populations, two mechanisms
 //
-// A STDLIB newtype's Go type is declared in rt (`rt.Duration`, `rt.Days`). A
-// USER's `opaque type Meters Int` is a type def named `NomiT_Meters` in its own
-// unit package and crosses a file boundary through foreign.go's mirror,
-// exactly like any other distinct type. The asymmetry is not a shortcut: rt
-// IMPLEMENTS the stdlib's externs and so has to be able to name their types,
-// and rt implements nothing of a user's — a user declaration inside rt would
-// put user types in the runtime library.
-//
-// TestOpaqueUserTypeTakesTheMirrorRoute asserts the negative half of that
-// directly, because it is the half a name-keyed registry would get wrong.
+// A stdlib newtype has one process-wide def and a Go type in rt (`rt.Duration`,
+// `rt.Days`): rt implements the stdlib's host functions, and their Go
+// signatures name the type (opaqueKindOfGoType). A user's
+// `opaque type Meters Int` has a def in the gen that declares it and crosses a
+// file boundary through foreign.go's mirror, like any other distinct type. rt
+// implements nothing of a user's, so there is no Go type to pair it with.
 //
 // # Identity: the anchor, and one shared *typeDef
 //
@@ -53,14 +50,14 @@ import (
 // the analyzer's own (Origin, Name) rule, and the declaration's SHAPE is
 // checked — opaque, non-generic, inner exactly Int — so a std edit produces no
 // anchor and every mention refuses loudly rather than lowering against a layout
-// nobody wrote. Same two steps prelude.go takes for Maybe and Result.
+// nobody wrote. Same two steps prelude.go takes for Option and Result.
 //
 // The *typeDef is PROCESS-WIDE, one per spec, and that is a deliberate exception
 // to foreign.go's rule against shared defs. foreign.go's reason is that "a
 // shared def's field kinds are interned in the OWNER's g.comps", so a component
-// renders correctly in one package and nowhere else. An opaque spec has one
-// component and it is a SCALAR — int64 in every package, interned nowhere — and
-// it is declared in rt. Nothing about it is package-relative.
+// is right in the owner's gen and nowhere else. An opaque spec has one
+// component and it is a scalar, which is interned nowhere, so the def is
+// package-neutral.
 //
 // It has to be shared, not merely may be: a stdFunc's parameter and result kinds
 // are built once in stdCandidateFor and compared by POINTER against a call
@@ -102,8 +99,12 @@ type opaqueSpec struct {
 	// here: it is what makes the shared def package-neutral, and
 	// TestOpaqueDefsArePackageNeutral enforces it.
 	inner kind
+	// decl is the inner type as std's declaration writes it (typeText). A
+	// refinement is written as itself (`opaque type Codepoint Int64`), though
+	// inner is its base's kind.
+	decl string
 	// goType is rt's Go type, held as the TYPE rather than as its spelling for
-	// the same reason stdlibBinding holds a func value rather than a name: a
+	// the same reason a stdlibbindings.Binding holds a func value, not a name: a
 	// rename or a deletion in rt is then a Go compile error in this file, and
 	// the pairing is checked by reflection in tests.
 	goType reflect.Type
@@ -113,19 +114,19 @@ type opaqueSpec struct {
 //
 // A row here is a Go type rt declares by hand, so adding one is a decision
 // rather than a mechanical extension — the same bar preludeSpecs sets. A row
-// does not need an rt extern over the type: `NonZeroInt` and `PositiveInt`
-// have none, because every function over them in std is ordinary Nomi. What a
-// row is for is letting a SIGNATURE name the type.
+// does not need an rt extern over the type: `Seed` has none, because every
+// function over it in std is ordinary Nomi. What a row is for is letting a
+// SIGNATURE name the type.
 //
 // # The shape this table admits
 //
 // `pub [opaque] type X <scalar>`, with the clause named per row: matches()
-// requires the row's `form`, Public, no body/items, no decorator but `derive`,
-// and an inner type scalarKind admits.
+// requires the row's `form`, Public, no decorator but `derive`, and the inner
+// type written as the row's `decl`.
 //
-// `opaque` is a USE-SITE rule the front end enforces, not a representation. A
-// distinct over a scalar is a Go defined type over that scalar whether or not
-// callers outside the declaring file may construct and destructure one.
+// `opaque` is a use-site rule the front end enforces, not a representation. A
+// distinct over a scalar has the same representation whether or not callers
+// outside the declaring file may construct and destructure one.
 // Nothing downstream of the shared def reads the clause; `Days(3)` and
 // `Days(n) = d` lower through the same distinct-constructor and
 // distinct-pattern paths a USER's own `type Meters Int` uses.
@@ -139,62 +140,61 @@ type opaqueSpec struct {
 // rows.
 //
 // TestOpaqueSpecsAreLoadBearing checks, per row, that some std DECLARATION's
-// signature names the type, which is this table's actual bar and the reason
-// `NonZeroInt` belongs in it with zero corpus mentions.
+// signature names the type, which is this table's actual bar.
 //
-// `Codepoint`, `NonZeroInt` and `PositiveInt` are reached mostly through
-// `Maybe<…>`. A prelude instance over package-neutral arguments is interned
-// PROCESS-WIDE, for exactly the reason this file's header gives for sharing an
-// opaque def, so `Maybe<NonZeroInt>` is a kind a call site in another gen
-// compares equal to. See stdprelude.go.
+// `Codepoint` is reached mostly through `Option<…>`. A prelude instance over
+// package-neutral arguments is interned PROCESS-WIDE, for exactly the reason
+// this file's header gives for sharing an opaque def, so `Option<Codepoint>`
+// is a kind a call site in another gen compares equal to. See stdprelude.go.
+//
+// std/int's `NonZeroInt` and `PositiveInt` are refinements, which have no
+// representation of their own and so no row (refinement.go).
 var opaqueSpecs = []opaqueSpec{
-	{origin: "std/duration", nomi: "Duration", form: formOpaque, inner: kindInt, goType: reflect.TypeFor[rt.Duration]()},
-	{origin: "std/instant", nomi: "Instant", form: formOpaque, inner: kindInt, goType: reflect.TypeFor[rt.Instant]()},
-	{origin: "std/int", nomi: "NonZeroInt", form: formOpaque, inner: kindInt, goType: reflect.TypeFor[rt.NonZeroInt]()},
-	{origin: "std/int", nomi: "PositiveInt", form: formOpaque, inner: kindInt, goType: reflect.TypeFor[rt.PositiveInt]()},
-	{origin: "std/code_points", nomi: "Codepoint", form: formOpaque, inner: kindInt, goType: reflect.TypeFor[rt.Codepoint]()},
+	{origin: "std/duration", nomi: "Duration", form: formOpaque, inner: kindInt, decl: "Int", goType: reflect.TypeFor[rt.Duration]()},
+	{origin: "std/instant", nomi: "Instant", form: formOpaque, inner: kindInt, decl: "Int", goType: reflect.TypeFor[rt.Instant]()},
+	{origin: "std/code_points", nomi: "Codepoint", form: formOpaque, inner: kindInt, decl: "Int64", goType: reflect.TypeFor[rt.Codepoint]()},
 	// std/random's PRNG register. A row with NO extern over it, which this
 	// table's own header says is the normal case rather than the exception:
 	// `Seed.from_int(n: Int) -> Seed` is the Nomi body `Seed(n)`. See
 	// rt/random.go for why no rule belongs beside the type.
-	{origin: "std/random", nomi: "Seed", form: formOpaque, inner: kindInt, goType: reflect.TypeFor[rt.Seed]()},
+	{origin: "std/random", nomi: "Seed", form: formOpaque, inner: kindInt, decl: "Int", goType: reflect.TypeFor[rt.Seed]()},
 	// std/locale's canonical BCP 47 tag. No extern takes or returns it: the
 	// host functions trade in the tag's String, and std/locale's Nomi bodies
 	// wrap and unwrap it. See rt/locale.go.
-	{origin: "std/locale", nomi: "Locale", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.Locale]()},
+	{origin: "std/locale", nomi: "Locale", form: formOpaque, inner: kindString, decl: "String", goType: reflect.TypeFor[rt.Locale]()},
 	// std/calendar's civil periods. Ten rows for ten declarations rather than
 	// one parameterised entry, because each is a DISTINCT Nomi type with a
 	// distinct rt Go type and the whole point of the family is that
 	// `Add<Hours, DateTime>` and `Add<Minutes, DateTime>` must not share a
 	// signature. The order is std's own declaration order — largest unit
 	// first — because that is the order a reader checks them against.
-	{origin: "std/calendar", nomi: "Years", form: formDistinct, inner: kindInt, goType: reflect.TypeFor[rt.Years]()},
-	{origin: "std/calendar", nomi: "Months", form: formDistinct, inner: kindInt, goType: reflect.TypeFor[rt.Months]()},
-	{origin: "std/calendar", nomi: "Weeks", form: formDistinct, inner: kindInt, goType: reflect.TypeFor[rt.Weeks]()},
-	{origin: "std/calendar", nomi: "Days", form: formDistinct, inner: kindInt, goType: reflect.TypeFor[rt.Days]()},
-	{origin: "std/calendar", nomi: "Hours", form: formDistinct, inner: kindInt, goType: reflect.TypeFor[rt.Hours]()},
-	{origin: "std/calendar", nomi: "Minutes", form: formDistinct, inner: kindInt, goType: reflect.TypeFor[rt.Minutes]()},
-	{origin: "std/calendar", nomi: "Seconds", form: formDistinct, inner: kindInt, goType: reflect.TypeFor[rt.Seconds]()},
-	{origin: "std/calendar", nomi: "Milliseconds", form: formDistinct, inner: kindInt, goType: reflect.TypeFor[rt.Milliseconds]()},
-	{origin: "std/calendar", nomi: "Microseconds", form: formDistinct, inner: kindInt, goType: reflect.TypeFor[rt.Microseconds]()},
-	{origin: "std/calendar", nomi: "Nanoseconds", form: formDistinct, inner: kindInt, goType: reflect.TypeFor[rt.Nanoseconds]()},
+	{origin: "std/calendar", nomi: "Years", form: formDistinct, inner: kindInt, decl: "Int", goType: reflect.TypeFor[rt.Years]()},
+	{origin: "std/calendar", nomi: "Months", form: formDistinct, inner: kindInt, decl: "Int", goType: reflect.TypeFor[rt.Months]()},
+	{origin: "std/calendar", nomi: "Weeks", form: formDistinct, inner: kindInt, decl: "Int", goType: reflect.TypeFor[rt.Weeks]()},
+	{origin: "std/calendar", nomi: "Days", form: formDistinct, inner: kindInt, decl: "Int", goType: reflect.TypeFor[rt.Days]()},
+	{origin: "std/calendar", nomi: "Hours", form: formDistinct, inner: kindInt, decl: "Int", goType: reflect.TypeFor[rt.Hours]()},
+	{origin: "std/calendar", nomi: "Minutes", form: formDistinct, inner: kindInt, decl: "Int", goType: reflect.TypeFor[rt.Minutes]()},
+	{origin: "std/calendar", nomi: "Seconds", form: formDistinct, inner: kindInt, decl: "Int", goType: reflect.TypeFor[rt.Seconds]()},
+	{origin: "std/calendar", nomi: "Milliseconds", form: formDistinct, inner: kindInt, decl: "Int", goType: reflect.TypeFor[rt.Milliseconds]()},
+	{origin: "std/calendar", nomi: "Microseconds", form: formDistinct, inner: kindInt, decl: "Int", goType: reflect.TypeFor[rt.Microseconds]()},
+	{origin: "std/calendar", nomi: "Nanoseconds", form: formDistinct, inner: kindInt, decl: "Int", goType: reflect.TypeFor[rt.Nanoseconds]()},
 	// std/currency's code, or custom code and digits (`BTC:8`). The host
 	// functions trade in the code, the digits and whether it is ISO;
 	// std/currency's Nomi bodies wrap and unwrap it. See rt/currency.go.
-	{origin: "std/currency", nomi: "Currency", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.Currency]()},
+	{origin: "std/currency", nomi: "Currency", form: formOpaque, inner: kindString, decl: "String", goType: reflect.TypeFor[rt.Currency]()},
 	// std/calendar's skeletons and fixed patterns, each the text it was
 	// checked as. The host functions take the text; std/calendar's Nomi
 	// bodies wrap and unwrap it. See rt/calendarformat.go.
-	{origin: "std/calendar", nomi: "DateFields", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.DateFields]()},
-	{origin: "std/calendar", nomi: "TimeFields", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.TimeFields]()},
-	{origin: "std/calendar", nomi: "DateTimeFields", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.DateTimeFields]()},
-	{origin: "std/calendar", nomi: "DatePattern", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.DatePattern]()},
-	{origin: "std/calendar", nomi: "TimePattern", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.TimePattern]()},
-	{origin: "std/calendar", nomi: "DateTimePattern", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.DateTimePattern]()},
+	{origin: "std/calendar", nomi: "DateFields", form: formOpaque, inner: kindString, decl: "String", goType: reflect.TypeFor[rt.DateFields]()},
+	{origin: "std/calendar", nomi: "TimeFields", form: formOpaque, inner: kindString, decl: "String", goType: reflect.TypeFor[rt.TimeFields]()},
+	{origin: "std/calendar", nomi: "DateTimeFields", form: formOpaque, inner: kindString, decl: "String", goType: reflect.TypeFor[rt.DateTimeFields]()},
+	{origin: "std/calendar", nomi: "DatePattern", form: formOpaque, inner: kindString, decl: "String", goType: reflect.TypeFor[rt.DatePattern]()},
+	{origin: "std/calendar", nomi: "TimePattern", form: formOpaque, inner: kindString, decl: "String", goType: reflect.TypeFor[rt.TimePattern]()},
+	{origin: "std/calendar", nomi: "DateTimePattern", form: formOpaque, inner: kindString, decl: "String", goType: reflect.TypeFor[rt.DateTimePattern]()},
 	// std/collation's collator: the locale's tag and its options. The host
 	// functions take the text; std/collation's Nomi bodies wrap and unwrap
 	// it. See rt/collation.go.
-	{origin: "std/collation", nomi: "Collator", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.Collator]()},
+	{origin: "std/collation", nomi: "Collator", form: formOpaque, inner: kindString, decl: "String", goType: reflect.TypeFor[rt.Collator]()},
 }
 
 // opaqueDefs is the process-wide *typeDef per spec, keyed by spec index.
@@ -202,9 +202,9 @@ var opaqueDefs = sync.OnceValue(func() []*typeDef {
 	defs := make([]*typeDef, len(opaqueSpecs))
 	for i := range opaqueSpecs {
 		s := &opaqueSpecs[i]
-		defs[i] = &typeDef{nomi: s.nomi, isDistinct: true, inner: s.inner, lowerable: true, // rtDeclared, so typeDecl emits nothing for it: the Go type is
-			// hand-written in rt/opaque.go, and a second declaration would be
-			// a second Go type for one Nomi type.
+		defs[i] = &typeDef{nomi: s.nomi, isDistinct: true, inner: s.inner, lowerable: true, // rtDeclared: rt declares the type (rt/opaque.go), so the def is
+			// process-wide and package-neutral, and typeDecl replays no refusal
+			// for it.
 			rtDeclared: true}
 	}
 	return defs
@@ -245,23 +245,14 @@ func opaqueKindOfGoType(t reflect.Type) kind {
 // --- anchoring -------------------------------------------------------------
 
 // opaqueAnchors resolves the opaque specs against one module's analysis: the
-// declaration NODE it reached each spec through, and the spec index under the
-// Nomi name.
-//
-// A free function rather than a gen method because two callers need it and only
-// one is a gen: the STDLIB SIGNATURE pass (collectStdCandidates) runs before any
-// gen exists and has to know whether `Duration` in `Duration.seconds(n: Int):
-// Duration` is a representable type. Two implementations of "is this the std
-// type" is exactly the drift this file's identity rules exist to prevent, so
-// there is one.
+// declaration NODE it reached each spec through.
 //
 // A module analyzed without an analysis library gets no anchors and every
-// mention refuses, which is what happened before this file existed.
-func opaqueAnchors(fa *analysis.FileAnalysis) (map[*ast.TypeDef]int, map[string]int) {
+// mention refuses.
+func opaqueAnchors(fa *analysis.FileAnalysis) map[*ast.TypeDef]int {
 	byDecl := map[*ast.TypeDef]int{}
-	byName := map[string]int{}
 	if fa == nil || fa.ModuleScope == nil {
-		return byDecl, byName
+		return byDecl
 	}
 	for i := range opaqueSpecs {
 		s := &opaqueSpecs[i]
@@ -270,9 +261,8 @@ func opaqueAnchors(fa *analysis.FileAnalysis) (map[*ast.TypeDef]int, map[string]
 			continue
 		}
 		byDecl[decl] = i
-		byName[s.nomi] = i
 	}
-	return byDecl, byName
+	return byDecl
 }
 
 // opaqueDeclIn is the declaration a spec's name resolves to in fa, validated
@@ -310,7 +300,7 @@ func (g *gen) loadOpaques() {
 		return
 	}
 	g.opaquesLoaded = true
-	g.opaqueByDecl, g.opaqueByName = opaqueAnchors(g.fa)
+	g.opaqueByDecl = opaqueAnchors(g.fa)
 }
 
 // matches reports whether decl is the declaration this spec describes.
@@ -323,8 +313,10 @@ func (g *gen) loadOpaques() {
 // `Public` because a file-private declaration cannot be the type another
 // module names. The inner type because `rt.Duration` is int64, so a std edit
 // to `opaque type Duration Float` must produce no anchor rather than lower
-// against the wrong width. A `type Name` marker has a nil InnerTypeExpr, which
-// scalarKind answers kindInvalid for, so it cannot match either.
+// against the wrong width. The inner type is compared as std writes it
+// (typeText against the row's `decl`), so the check resolves nothing; a
+// `type Name` marker has a nil InnerTypeExpr, which no row's spelling is.
+// What the spelling stands for is TestStdSpecSpellingsAreTheirKinds'.
 func (s *opaqueSpec) matches(decl *ast.TypeDef) bool {
 	want := formOpaque
 	if !decl.Opaque {
@@ -333,11 +325,7 @@ func (s *opaqueSpec) matches(decl *ast.TypeDef) bool {
 	if decl.Name != s.nomi || s.form != want || !decl.Public {
 		return false
 	}
-	if decl.HasBody || len(decl.Items) > 0 {
-		// A body or a type body item is layout-relevant. An attached `//!` test
-		// is not, and is deliberately not checked — see stdStructSpec.matches.
-		return false
-	}
+	// An attached `//!` test is not checked: see stdStructSpec.mismatch.
 	for _, dec := range decl.Decorators {
 		// `derive` is the one decorator that is not a gap. std/duration carries
 		// three (`derive Equatable / Hashable / Comparable for Duration`), each
@@ -349,7 +337,7 @@ func (s *opaqueSpec) matches(decl *ast.TypeDef) bool {
 			return false
 		}
 	}
-	return scalarKind(decl.InnerTypeExpr) == s.inner
+	return decl.InnerTypeExpr != nil && typeText(decl.InnerTypeExpr) == s.decl
 }
 
 // opaqueDeclared reports the spec index for a type declaration this module
@@ -361,24 +349,6 @@ func (g *gen) opaqueDeclared(decl *ast.TypeDef) int {
 		return i
 	}
 	return -1
-}
-
-// opaqueNamed resolves a type NAME to the shared def, for a module that MENTIONS
-// one of these types without declaring it.
-//
-// The anchor was established through the module's own scope, which is what the
-// checker resolves a bare type name through, so no per-mention re-check is
-// needed here — unlike prelude.go, whose subjects are VARIANT names that two
-// enums may share. A module declaring its own `Duration` never reaches this:
-// namedType consults g.types first, and buildTypes put the local declaration
-// there.
-func (g *gen) opaqueNamed(name string) (*typeDef, bool) {
-	g.loadOpaques()
-	i, anchored := g.opaqueByName[name]
-	if !anchored {
-		return nil, false
-	}
-	return opaqueDefs()[i], true
 }
 
 // projectStdOpaque is inferred.go's projection for one of these types: the

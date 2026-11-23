@@ -103,17 +103,17 @@ func TestModuleScope_DeclarationOrderDoesNotDecideTheWinner(t *testing.T) {
 }
 
 // TestModuleScope_ExplicitPreludeReimportStaysLegal is the boundary, and it is
-// the half that a wider fix gets wrong. `import std::maybe.{Maybe}` beside the
-// prelude's own injected `Maybe` is the explicit-is-better idiom; stdlib files
+// the half that a wider fix gets wrong. `import std::option.{Option}` beside the
+// prelude's own injected `Option` is the explicit-is-better idiom; stdlib files
 // and several analysis fixtures write it. An import landing on ANOTHER IMPORT's
 // slot is not a collision and must stay silent.
 //
 // Written as a table over prelude names of both kinds because the first attempt
 // at this fix routed every selective import through the redeclare check and
-// broke exactly these: four analysis tests, on `Maybe` and on `Display`.
+// broke exactly these: four analysis tests, on `Option` and on `Display`.
 func TestModuleScope_ExplicitPreludeReimportStaysLegal(t *testing.T) {
 	for _, c := range []struct{ name, src string }{
-		{"Maybe", "import std::maybe.{Maybe}\n\npub fn f(_m: Maybe<Int>) -> Int\n    0\nend\n"},
+		{"Option", "import std::option.{Option}\n\npub fn f(_m: Option<Int>) -> Int\n    0\nend\n"},
 		{"Display", "import std::display.{Display}\n\npub fn g(_d: Display) -> Int\n    0\nend\n"},
 	} {
 		c := c
@@ -160,17 +160,93 @@ func TestModuleScope_TwoSelectiveImportsStillLastWins(t *testing.T) {
 // declaring kind that IS prelude-reserved, so the only message about it is the
 // reserved-name one.
 func TestModuleScope_SynthesizedPreludeImportIsNotReported(t *testing.T) {
-	errs := buildAndCollectErrs(t, "pub struct Maybe\n  n: Int\nend\n")
+	errs := buildAndCollectErrs(t, "pub struct Option\n  n: Int\nend\n")
 	reserved := 0
 	for _, e := range errs {
 		if strings.Contains(e, "already defined in this scope") {
 			t.Errorf("the synthesized prelude import reported a collision at a position the user cannot see: %s", e)
 		}
-		if strings.Contains(e, "reserved") && strings.Contains(e, "'Maybe'") {
+		if strings.Contains(e, "reserved") && strings.Contains(e, "'Option'") {
 			reserved++
 		}
 	}
 	if reserved != 1 {
-		t.Errorf("expected exactly one reserved-name diagnostic for `struct Maybe`, got %d in %v", reserved, errs)
+		t.Errorf("expected exactly one reserved-name diagnostic for `struct Option`, got %d in %v", reserved, errs)
+	}
+}
+
+// importShadowPrelude declares a struct with function-valued fields named
+// like std/testing's `check` and std/io's `print`, and reads both modules
+// in a function of their own, where the names are the imports.
+const importShadowPrelude = `import
+  std::io
+  std::testing
+end
+
+struct Checker
+  check: (Bool) -> Bool
+  print: (String) -> Int
+end
+
+fn yes(_b: Bool) -> Bool
+  True
+end
+
+fn size(s: String) -> Int
+  String.length(s)
+end
+
+fn modules()
+  io.print("x")
+  _ = testing.check(True)
+end
+`
+
+// importShadowCases binds `testing` and `io` to a Checker in each way a
+// body binds a name, and calls the fields through them.
+var importShadowCases = []struct{ name, use string }{
+	{"local", `fn use(made: Checker) -> Int
+  testing = made
+  io = made
+  b: Bool = testing.check(False)
+  if b then io.print("ab") else 0
+end`},
+	{"parameter", `fn use(testing: Checker, io: Checker) -> Int
+  b: Bool = testing.check(False)
+  if b then io.print("ab") else 0
+end`},
+	{"pattern", `fn use(made: Checker) -> Int
+  (testing, io) = (made, made)
+  b: Bool = testing.check(False)
+  if b then io.print("ab") else 0
+end`},
+	{"case binding", `fn use(made: Checker) -> Int
+  case (made, made)
+    (testing, io) ->
+      b: Bool = testing.check(False)
+      if b then io.print("ab") else 0
+  end
+end`},
+	{"lambda parameter", `fn use(made: Checker) -> Int
+  f = fn testing: Checker, io: Checker ->
+    b: Bool = testing.check(False)
+    if b then io.print("ab") else 0
+  end
+  f(made, made)
+end`},
+}
+
+// A name a body binds shadows an import of that name: `testing.check(x)` and
+// `io.print(s)` over a local, a parameter, a pattern's name, a case arm's
+// name or a lambda's parameter call the value's field, and are typed as the
+// field's result.
+func TestImportShadow_ABoundNameCallsItsFieldNotTheModule(t *testing.T) {
+	for _, c := range importShadowCases {
+		t.Run(c.name, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(importShadowPrelude + "\n" + c.use + "\n")
+			for _, e := range errs {
+				t.Errorf("%d:%d: %s", e.Line, e.Col, e.Message)
+			}
+		})
 	}
 }

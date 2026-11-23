@@ -82,6 +82,116 @@ func TestLink_ObjectsEncodedApartShareTheirDeclarations(t *testing.T) {
 	}
 }
 
+// An impl block's function keeps its block through an object and through
+// linking, and is named by it, whatever name a later intern offers; a token
+// interned plain and then as an impl function panics.
+func TestLink_AnImplFunctionKeepsItsBlock(t *testing.T) {
+	tbl := ir.NewTable()
+	tbl.SetLinkage(func(any, string) string { return "lib.impl Display for Loud.to_string" }, nil)
+	token := new(int)
+	loud := ir.ImplFunc{Type: "Loud", Interface: "Display", Func: "to_string"}
+	helper := tbl.ImplSymbol(token, loud)
+	if helper.Name() != "Display.to_string for Loud" || tbl.ImplSymbol(token, loud) != helper || tbl.Symbol(token, "Loud.to_string") != helper {
+		t.Fatalf("the impl function is %q, interned again %p and %p; want one symbol named by its block",
+			helper.Name(), tbl.ImplSymbol(token, loud), tbl.Symbol(token, "Loud.to_string"))
+	}
+	lib, app := linkFixture(helper, helper, 7)
+	l := ir.NewLinker()
+	var mods []*ir.Module
+	for _, m := range []*ir.Module{app, lib} {
+		data, err := ir.EncodeObject(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		im, err := l.Decode(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		mods = append(mods, im.Modules...)
+	}
+	for _, s := range []*ir.Symbol{calleeOf(t, mods[0]), mods[1].Funcs()[0].Sym()} {
+		if got, ok := s.Impl(); !ok || got != loud || s.Name() != loud.Name() {
+			t.Errorf("decoded %q carries %+v, %v; want %+v", s.Name(), got, ok, loud)
+		}
+	}
+	plain := new(int)
+	tbl.Symbol(plain, "to_string")
+	defer func() {
+		if r := recover(); r == nil || !strings.Contains(r.(string), "to_string was interned as a plain symbol and is now Display.to_string for Loud") {
+			t.Errorf("interning a plain symbol's token as an impl function: recovered %v", r)
+		}
+	}()
+	tbl.ImplSymbol(plain, loud)
+}
+
+// A dispatch symbol no object defines (a std interface's method) is one
+// symbol across the objects that name it: the one whose call dispatches on
+// it and the ones that record an entry for it. Each object's entries stay its
+// module's. In one lowering it is one symbol already, as CheckLinkage
+// requires of a name no module defines; decoded apart, each object holds its
+// own copy until the linker makes them one.
+func TestLink_ASymbolNoObjectDefinesIsOneAcrossObjects(t *testing.T) {
+	at := func(line int) ir.Pos { return ir.At("link.nomi", line, 1) }
+	hash := ir.NewLinkedSymbol("Hashable.hash", "std/hashable.Hashable.hash")
+	method := func() *ir.Symbol { return hash }
+	caller := ir.NewModule("caller.nomi")
+	f := ir.NewFuncFor(at(1), ir.NewLinkedSymbol("hash_of", "caller.hash_of"))
+	recv := f.AddParam(ir.NewSymbol("value"), ir.ValUnknown)
+	fb := f.NewBlock(at(1), "entry")
+	got := f.NewTemp()
+	fb.Append(ir.NewDispatchCall(at(2), got, ir.OrdinaryCall, method(), 0, recv))
+	f.SetType(got, ir.IntType)
+	fb.SetTerm(ir.NewReturn(at(3), got))
+	caller.AddFunc(f)
+	impl := func(name, typ string, value int64) *ir.Module {
+		m := ir.NewModule(name)
+		body := ir.NewFuncFor(at(10), ir.NewSymbol(typ+".hash"))
+		body.AddParam(ir.NewSymbol("value"), ir.ValUnknown)
+		b := body.NewBlock(at(10), "entry")
+		v := body.NewTemp()
+		b.Append(ir.NewInt(at(11), v, value))
+		body.SetType(v, ir.IntType)
+		b.SetTerm(ir.NewReturn(at(12), v))
+		m.AddFunc(body)
+		m.Implement(method(), ir.NewSymbol(typ), body.Sym())
+		return m
+	}
+	mods := []*ir.Module{caller, impl("a.nomi", "A", 1), impl("b.nomi", "B", 2)}
+	if err := ir.CheckLinkage(mods, nil); err != nil {
+		t.Fatal(err)
+	}
+	l := ir.NewLinker()
+	var linked []*ir.Module
+	for _, m := range mods {
+		data, err := ir.EncodeObject(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		im, err := l.Decode(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		linked = append(linked, im.Modules...)
+	}
+	call := calleeOf(t, linked[0])
+	for _, m := range linked[1:] {
+		impls := m.Impls()
+		if len(impls) != 1 || impls[0].Method != call {
+			t.Fatalf("%s records %+v; want one entry on the caller's dispatch symbol %p", m.Name(), impls, call)
+		}
+	}
+	if call == hash || call.Link() != "std/hashable.Hashable.hash" || l.Symbol(ir.NewLinkedSymbol("Hashable.hash", "std/hashable.Hashable.hash")) != call {
+		t.Fatalf("the dispatch symbol is %p %q; want a decoded symbol the linker answers for its name", call, call.Link())
+	}
+	// A second symbol of the name in one lowering is two symbols CheckLinkage
+	// refuses: neither is a definition the linker could keep one of.
+	other := impl("c.nomi", "C", 3)
+	other.Impls()[0].Method = ir.NewLinkedSymbol("Hashable.hash", "std/hashable.Hashable.hash")
+	if err := ir.CheckLinkage([]*ir.Module{caller, other}, nil); err == nil || !strings.Contains(err.Error(), `two symbols have the linkage name "std/hashable.Hashable.hash"`) {
+		t.Fatalf("CheckLinkage = %v; want the second dispatch symbol reported", err)
+	}
+}
+
 func TestLink_ASymbolTwoModulesNameNeedsALinkageName(t *testing.T) {
 	helper := ir.NewSymbol("helper")
 	lib, app := linkFixture(helper, helper, 7)
@@ -123,5 +233,50 @@ func TestLink_TheSameCodeDefinedTwiceIsLinkedOnce(t *testing.T) {
 	}
 	if kept != 1 {
 		t.Fatalf("%d definitions of lib.helper kept; the linker keeps the first", kept)
+	}
+}
+
+func TestLink_ALinkerOverABaseLinksAgainstItAndLeavesItAsItWas(t *testing.T) {
+	lib, app := linkFixture(ir.NewLinkedSymbol("helper", "lib.helper"), ir.NewLinkedSymbol("helper", "lib.helper"), 7)
+	encode := func(m *ir.Module) []byte {
+		data, err := ir.EncodeObject(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	base := ir.NewLinker()
+	libIm, err := base.Decode(encode(lib))
+	if err != nil {
+		t.Fatal(err)
+	}
+	baseHelper := libIm.Modules[0].Funcs()[0].Sym()
+	// Two linkers over one base each link the app to the base's helper, and
+	// drop a copy of helper as the base's.
+	for i := range 2 {
+		l := ir.NewLinkerOver(base)
+		appIm, err := l.Decode(encode(app))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := calleeOf(t, appIm.Modules[0]); got != baseHelper {
+			t.Fatalf("linker %d: the app calls %p, not the base's helper %p", i, got, baseHelper)
+		}
+		again, err := l.Decode(encode(lib))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n := len(again.Modules[0].Funcs()); n != 0 {
+			t.Fatalf("linker %d: kept %d copies of helper, which the base defines", i, n)
+		}
+	}
+	// A name a linker over the base links is that linker's alone.
+	other := ir.NewLinkedSymbol("other", "app.other")
+	_, app2 := linkFixture(ir.NewLinkedSymbol("unused", "lib.unused"), other, 7)
+	if _, err := ir.NewLinkerOver(base).Decode(encode(app2)); err != nil {
+		t.Fatal(err)
+	}
+	if s := ir.NewLinkerOver(base).Symbol(other); s != other {
+		t.Fatal("the base learned a name a linker over it linked")
 	}
 }

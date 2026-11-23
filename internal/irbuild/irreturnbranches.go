@@ -1,8 +1,6 @@
 package irbuild
 
 import (
-	"maps"
-
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -39,13 +37,10 @@ func (bl *irScalarBuilder) returnBranches(t *ast.If, thenRet, elseRet *ast.Retur
 
 func (bl *irScalarBuilder) returnBranch(arm *ir.Block, body *ast.Block, ret *ast.Return) (kind, bool) {
 	defer bl.g.enterBlockTypes(body)()
-	lead, tail := bl.g.irScalarBlock(body, "")
+	lead, tail := bl.g.irScalarBlock(body)
 	if tail != ret {
 		return kindInvalid, false
 	}
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 	bl.b = arm
 	// The arm ends in `return`, which leaves the activation and so restores
 	// what a `with` in it replaced.

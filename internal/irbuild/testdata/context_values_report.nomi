@@ -41,21 +41,21 @@ type Marker
 fn trace_of(c: Context) -> String
     case Context.value(c, TraceId)
         Some(TraceId(id)) -> id
-        None -> "none"
+        None              -> "none"
     end
 end
 
 fn subject_of(c: Context) -> String
     case Context.value(c, Subject)
         Some(Subject(s)) -> s
-        None -> "none"
+        None             -> "none"
     end
 end
 
 // The witness arrives as a PARAMETER here, so `marker_type` is an ordinary value
 // of type `Type<Marker>` and must NOT be read as a type name. That is the
 // builder's local-binding guard for a type witness, and it must hold here.
-fn marker_of(c: Context, marker_type: Type<Marker>) -> Maybe<Marker>
+fn marker_of(c: Context, marker_type: Type<Marker>) -> Option<Marker>
     Context.value(c, marker_type)
 end
 
@@ -89,7 +89,7 @@ test "an Int is keyed by Int"
 
     assert case Context.value(c, Int)
         Some(n) -> n == 7
-        None -> False
+        None    -> False
     end
 
     assert Context.value(c, TraceId) == None

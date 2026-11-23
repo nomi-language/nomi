@@ -21,6 +21,10 @@ type TypedLiteral struct {
 	// or `CheckedLiteral`, or "" for an `Html` template, which the
 	// compiler reads itself (spec §18 *HTML templates*).
 	Interface string
+	// Tag is the type whose impl of Interface builds the literal: the type
+	// its tag names, or for a literal written with no tag the type its
+	// position expects (target_literal.go). Nil for an `Html` template.
+	Tag Type
 	// Slot is what each `${}` takes: the impl's `I`. Nil for an `Html`
 	// template, whose slots take what their place in the HTML shows.
 	Slot Type
@@ -28,21 +32,28 @@ type TypedLiteral struct {
 	// takes where it stands: the parameter of the std/html function its
 	// context calls.
 	HtmlSlots map[ast.Node]Type
+	// Failure is how the error a literal is refused with renders by
+	// Display (hole_display.go), the record a hole of its type holds: for
+	// a fixed literal whose handler returns `Result<T, E>`, E; for a
+	// checked literal, the error its check returns (LiteralError). The
+	// compiler shows the failure as a compile error at the literal. Nil
+	// for every other literal.
+	Failure *DisplayRender
 }
 
-// recordTypedLiteral records that n's handler is an impl of `Literal`, or
-// of `CheckedLiteral` when checked is set, whose slots take slot.
-func (c *checker) recordTypedLiteral(n *ast.TaggedString, checked bool, slot Type) {
+// recordTypedLiteral records that n's handler is tag's impl of `Literal`,
+// or of `CheckedLiteral` when checked is set, whose slots take slot.
+func (c *checker) recordTypedLiteral(n *ast.TaggedString, tag Type, checked bool, slot Type) {
 	iface := "Literal"
 	if checked {
 		iface = "CheckedLiteral"
 	}
-	c.noteTypedLiteral(n, &TypedLiteral{Interface: iface, Slot: slot})
+	c.noteTypedLiteral(n, &TypedLiteral{Interface: iface, Tag: tag, Slot: slot})
 }
 
 // recordHtmlLiteral records what each slot of the `Html` literal n takes,
-// from the slot calls of its checked expansion. A `_maybe` slot function
-// takes a `Maybe` of what its plain twin takes, which is what the slot is
+// from the slot calls of its checked expansion. A `_option` slot function
+// takes an `Option` of what its plain twin takes, which is what the slot is
 // said to take.
 func (c *checker) recordHtmlLiteral(n *ast.TaggedString, expansion ast.Node) {
 	rec := &TypedLiteral{}
@@ -51,7 +62,7 @@ func (c *checker) recordHtmlLiteral(n *ast.TaggedString, expansion ast.Node) {
 		if name == nil {
 			continue
 		}
-		sym, _ := c.htmlSlotFunc(slot, strings.TrimSuffix(*name, "_maybe"))
+		sym, _ := c.htmlSlotFunc(slot, strings.TrimSuffix(*name, "_option"))
 		if sym == nil {
 			continue
 		}
@@ -65,6 +76,39 @@ func (c *checker) recordHtmlLiteral(n *ast.TaggedString, expansion ast.Node) {
 		rec.HtmlSlots[slot.Args[len(slot.Args)-1]] = ft.Params[len(ft.Params)-1]
 	}
 	c.noteTypedLiteral(n, rec)
+}
+
+// checkedLiteralFailure is the error the check of the checked literal n
+// refuses its text with: the E of the `Result<Unit, E>` that the `check`
+// of the CheckedLiteral impl whose `build` is n's handler returns
+// (std/literals' LiteralError). The handler is the one the position chose
+// for an untagged literal (TargetLiteralBuilds), else the tag's. Nil when
+// the impl has no check.
+func (c *checker) checkedLiteralFailure(n *ast.TaggedString) Type {
+	p := c.fa.Program()
+	if p == nil || p.ImplIndex == nil {
+		return nil
+	}
+	build := c.fa.TargetLiteralBuilds[n]
+	if build == nil {
+		build = c.checkedLiteralBuildOf(c.literalTagType(n.Tag))
+	}
+	if build == nil {
+		return nil
+	}
+	idx := p.ImplIndex
+	recv, q := idx.ReceiverOf(build), idx.QualifiedReceiver[build]
+	for _, fn := range idx.IfaceMethodImpls["CheckedLiteral"]["check"] {
+		if fn == nil || idx.ReceiverOf(fn) != recv || idx.QualifiedReceiver[fn] != q {
+			continue
+		}
+		if ft, ok := idx.ImplFuncTypes[fn].(*FuncType); ok {
+			if _, err := FixedLiteralType(true, ft.Return); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (c *checker) noteTypedLiteral(n *ast.TaggedString, rec *TypedLiteral) {
@@ -91,7 +135,7 @@ func (c *checker) typedLiteralHint(expected, got Type, expr ast.Node) string {
 		return ""
 	}
 	shown := c.typef("%s", want)
-	wantText := articleFor(shown) + " `" + shown + "`"
+	wantText := ArticleFor(shown) + " `" + shown + "`"
 	if TypesEqual(want, TypeString) {
 		wantText = "a String"
 	}
@@ -112,7 +156,7 @@ func (c *checker) typedLiteralHint(expected, got Type, expr ast.Node) string {
 	if c.hasTextFunction(name, origin) {
 		return hint + "; `" + name + ".to_string` gives its text"
 	}
-	if c.typeImplementsInterface(have, "Display", Pos{Line: lit.Line, Col: lit.Col}, RecordingKindCallSite) {
+	if c.typeImplementsInterface(have, "Display", OriginUnresolved, Pos{Line: lit.Line, Col: lit.Col}, RecordingKindCallSite) {
 		return hint + "; `Display.to_string` gives its text"
 	}
 	return hint

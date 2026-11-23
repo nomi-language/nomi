@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/buildversion"
 	"github.com/nomi-language/nomi/internal/fileuri"
+	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/stdcache"
 	"github.com/nomi-language/nomi/std"
 	"path/filepath"
@@ -17,9 +19,9 @@ import (
 	_ "github.com/tliron/commonlog/simple"
 )
 
-const serverName = "nomi-lsp"
-
-var version = "0.1.0"
+// serverName is the name initialize reports and the source of the
+// diagnostics the server makes about itself.
+const serverName = "nomi"
 
 // Server holds the state for the Nomi language server.
 type Server struct {
@@ -35,9 +37,23 @@ type Server struct {
 	stdNav *stdcache.Navigator
 	// inputDiags and openInputs are the diagnostics published in input
 	// files and the inputs an editor has open (inputs.go).
-	inputDiags      inputDiagnostics
-	openInputs      openInputs
-	notify          glsp.NotifyFunc // captured for background notifications
+	inputDiags inputDiagnostics
+	openInputs openInputs
+	// manifestEdits debounces the rechecks of an edited nomi.toml
+	// (manifest.go).
+	manifestEdits manifestEdits
+	// reaches holds what each project's programs reach, which a nomi.toml's
+	// hover, references and hints read (manifest_reach.go).
+	reaches projectReaches
+	// unused holds the open nomi.toml files and their hints' fixes
+	// (manifest_reach.go).
+	unused unusedNames
+	notify glsp.NotifyFunc // captured for background notifications
+	// call is the initialized notification's Call, for background
+	// requests to the editor; semanticRefresh is the client's
+	// workspace.semanticTokens.refreshSupport (refreshSemanticTokens).
+	call            glsp.CallFunc
+	semanticRefresh bool
 	cancelPropagate context.CancelFunc
 	propagateMu     sync.Mutex
 	// exprIndex is completion's position index over the last completed
@@ -168,7 +184,7 @@ func (s *Server) stdFileURI(module string) string {
 }
 
 func (s *Server) initialize(ctx *glsp.Context, params *protocol.InitializeParams) (any, error) {
-	commonlog.NewInfoMessage(0, "nomi-lsp initializing")
+	commonlog.NewInfoMessage(0, "nomi lsp initializing")
 
 	capabilities := s.handler.CreateServerCapabilities()
 
@@ -206,6 +222,7 @@ func (s *Server) initialize(ctx *glsp.Context, params *protocol.InitializeParams
 	s.snippetSupport = clientSnippetSupport(params)
 	s.createFiles = clientCreatesFiles(params)
 	s.relatedInformation = clientRelatedInformation(params)
+	s.semanticRefresh = clientSemanticRefresh(params)
 	s.settings.apply(params.InitializationOptions)
 
 	// Advertise the specific code-action kinds we provide so editors can wire
@@ -243,6 +260,7 @@ func (s *Server) initialize(ctx *glsp.Context, params *protocol.InitializeParams
 		s.docs.SetWorkspaceRoot(root)
 	}
 
+	version := buildversion.Current()
 	return initializeResult{
 		Capabilities: initCapabilities{
 			ServerCapabilities:  capabilities,
@@ -257,8 +275,9 @@ func (s *Server) initialize(ctx *glsp.Context, params *protocol.InitializeParams
 }
 
 func (s *Server) initialized(ctx *glsp.Context, params *protocol.InitializedParams) error {
-	// Capture notify for background goroutines
+	// Capture notify and call for background goroutines
 	s.notify = ctx.Notify
+	s.call = ctx.Call
 
 	// Register file watcher and scan workspace in background.
 	// ctx.Call blocks waiting for a response, which deadlocks the message
@@ -273,9 +292,7 @@ func (s *Server) initialized(ctx *glsp.Context, params *protocol.InitializedPara
 						Watchers: []protocol.FileSystemWatcher{
 							{GlobPattern: "**/*.nomi"},
 							{GlobPattern: "**/*.toml"},
-							{GlobPattern: "**/*.go"},
-							{GlobPattern: "**/go.mod"},
-							{GlobPattern: "**/go.sum"},
+							{GlobPattern: "**/nomi.lock"},
 						},
 					},
 				},
@@ -306,6 +323,10 @@ func (s *Server) setTrace(ctx *glsp.Context, params *protocol.SetTraceParams) er
 // document, after loweringDelay for an edit (lowering.go).
 func (s *Server) textDocumentDidOpen(ctx *glsp.Context, params *protocol.DidOpenTextDocumentParams) error {
 	uri := string(params.TextDocument.URI)
+	if isManifestURI(uri) {
+		s.setManifest(uri, params.TextDocument.Text)
+		return nil
+	}
 	if s.followsInput(uri) {
 		s.setInput(uri, params.TextDocument.Text)
 		return nil
@@ -321,6 +342,13 @@ func (s *Server) textDocumentDidOpen(ctx *glsp.Context, params *protocol.DidOpen
 // instead of after the last edit's delay.
 func (s *Server) textDocumentDidSave(ctx *glsp.Context, params *protocol.DidSaveTextDocumentParams) error {
 	uri := string(params.TextDocument.URI)
+	if s.followsInput(uri) {
+		// A TOML file is no program; a saved nomi.toml's watched-file
+		// event rechecks what reads it.
+		return nil
+	}
+	// What the project's programs reach is read from disk (manifest_reach.go).
+	s.reachChanged()
 	text := ""
 	if params.Text != nil {
 		text = *params.Text
@@ -335,10 +363,14 @@ func (s *Server) textDocumentDidSave(ctx *glsp.Context, params *protocol.DidSave
 
 func (s *Server) textDocumentDidChange(ctx *glsp.Context, params *protocol.DidChangeTextDocumentParams) error {
 	uri := string(params.TextDocument.URI)
-	if s.followsInput(uri) {
+	if isManifestURI(uri) || s.followsInput(uri) {
 		for _, change := range params.ContentChanges {
 			if c, ok := change.(protocol.TextDocumentContentChangeEventWhole); ok {
-				s.setInput(uri, c.Text)
+				if isManifestURI(uri) {
+					s.setManifest(uri, c.Text)
+				} else {
+					s.setInput(uri, c.Text)
+				}
 			}
 		}
 		return nil
@@ -362,6 +394,10 @@ func (s *Server) textDocumentDidChange(ctx *glsp.Context, params *protocol.DidCh
 // text; any other has its diagnostics cleared.
 func (s *Server) textDocumentDidClose(ctx *glsp.Context, params *protocol.DidCloseTextDocumentParams) error {
 	uri := string(params.TextDocument.URI)
+	if isManifestURI(uri) {
+		s.closeManifest(uri)
+		return nil
+	}
 	if s.followsInput(uri) {
 		s.closeInput(uri)
 		return nil
@@ -369,6 +405,7 @@ func (s *Server) textDocumentDidClose(ctx *glsp.Context, params *protocol.DidClo
 	s.cancelAnalysis(uri)
 	s.literals.forget(uri)
 	s.lowering.forget(uri)
+	s.publishLoweringManifests(uri, nil)
 	s.pipeTokens.forget(uri)
 	s.lines.forget(uri)
 	s.occurrences.forget(uri)
@@ -423,6 +460,16 @@ func clientCreatesFiles(params *protocol.InitializeParams) bool {
 		}
 	}
 	return false
+}
+
+// clientSemanticRefresh is the client's
+// workspace.semanticTokens.refreshSupport.
+func clientSemanticRefresh(params *protocol.InitializeParams) bool {
+	ws := params.Capabilities.Workspace
+	if ws == nil || ws.SemanticTokens == nil || ws.SemanticTokens.RefreshSupport == nil {
+		return false
+	}
+	return *ws.SemanticTokens.RefreshSupport
 }
 
 func clientSnippetSupport(params *protocol.InitializeParams) bool {
@@ -493,8 +540,9 @@ func (s *Server) propagateAsync(uri string) {
 func (s *Server) workspaceDidChangeWatchedFiles(ctx *glsp.Context, params *protocol.DidChangeWatchedFilesParams) error {
 	for _, event := range params.Changes {
 		uri := string(event.URI)
-		if isFFIInputURI(uri) {
-			s.publishFFIInvalidation(ctx)
+		// nomi.lock selects the versions of the modules nomi.toml names.
+		if isManifestURI(uri) || filepath.Base(uriToPath(uri)) == modcache.LockName {
+			s.manifestChanged(uri)
 			continue
 		}
 		if s.followsInput(uri) {
@@ -507,6 +555,7 @@ func (s *Server) workspaceDidChangeWatchedFiles(ctx *glsp.Context, params *proto
 		if !isNomiURI(uri) {
 			continue
 		}
+		s.reachChanged()
 
 		switch event.Type {
 		case protocol.FileChangeTypeCreated:
@@ -540,20 +589,6 @@ func (s *Server) workspaceDidChangeWatchedFiles(ctx *glsp.Context, params *proto
 
 func isNomiURI(uri string) bool {
 	return filepath.Ext(fileuri.ToPath(uri)) == ".nomi"
-}
-
-func isFFIInputURI(uri string) bool {
-	path := fileuri.ToPath(uri)
-	base := filepath.Base(path)
-	return filepath.Ext(path) == ".go" || base == "go.mod" || base == "go.sum"
-}
-
-func (s *Server) publishFFIInvalidation(ctx *glsp.Context) {
-	open, closed := s.docs.InvalidateFFIExterns()
-	s.queueClosedDiagnostics(closed...)
-	for _, doc := range open {
-		s.publish(ctx.Notify, doc.URI)
-	}
 }
 
 // propagateNewFile re-analyzes the open documents, any of which may import

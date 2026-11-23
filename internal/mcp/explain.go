@@ -4,6 +4,89 @@ package mcp
 // TestEveryDiagnosticCodeIsExplained holds it to the codes the compiler
 // declares.
 var explanations = map[string]string{
+	"literal-breaks-rule": "A literal stands where a refinement or a validated type is expected (`refine Port Int when fn p -> p >= 1`, " +
+		"`type Email String when is_email`), and the type's rule, or a rule up its chain, is false for it: `Port(0)`, or `0` passed where a " +
+		"`Port` is expected. The rule runs when the program is compiled. Change the literal, or, for a value known only when the program runs, " +
+		"check it with `Port.try_from(x)`, which answers an `Option<Port>`.",
+	"unchecked-literal": "A literal of a refinement or a validated type could not be checked against its rule when the program was compiled, " +
+		"so the program is refused rather than run with a value no rule vouched for. A message that starts `internal:` is a bug in Nomi: " +
+		"the compiler lost the function that checks the rule; report it. Otherwise the rule reaches something the compiler does not " +
+		"support yet; until it does, build the value with the type's `try_from`, which answers an `Option`.",
+	"seeded-hash": "A refinement's rule, a typed literal's handler or a checked literal's `check` can reach a hash: `Hashable.hash`, " +
+		"`String.hash` or `Bytes.hash`, or a derived `Hashable` of a String, a collection or a struct. The compiler runs these once, when it " +
+		"checks the program, and a hash is keyed by a seed each run draws, so the same value can hash to another Int when the program runs " +
+		"and a literal the compiler accepted could break its rule then. Compare the values themselves instead of their hashes. Building a " +
+		"`Map` or `Set` and reading it back is allowed, since its answers do not depend on the seed, unless its key's type has a " +
+		"hand-written `impl Hashable` whose `hash` reads a hash. So is the hash of an `Int`, a " +
+		"`Float`, a `Byte` or `Unit`, which is the value's own bits.",
+	"literal-zero-divisor": "An `Int`, `Decimal` or `Duration` `/` or `%`, or its named form (`Int.divide`, `Int.remainder`, " +
+		"`Decimal.remainder`), divides by a value that is always zero: a literal zero (`x / 0`, `x % -0`, `d / 0d`), or a binding " +
+		"or expression whose value the compiler knows is 0 (`zero = 0` then `7 % zero`). Divide by the value you meant. " +
+		"`Float` division by zero gives an infinity or NaN and is not reported.",
+	"unchecked-operand": "std's `/` and `%` on `Int`, `Decimal` and `Duration` take a divisor that cannot be zero (`NonZeroInt`, " +
+		"`NonZeroDecimal`, `NonZeroDuration`; a `Duration` divided by an `Int` takes a `NonZeroInt`), and `<<<` and `>>>` a " +
+		"`NonNegativeInt` count, so a checked program never divides by zero or shifts by a negative count. The operand here is not " +
+		"shown to be one. Check it first: after `if d == 0 then return ...`, or in the `else` of `if d == 0`, `d` is a `NonZeroInt`. " +
+		"Or take the refinement as the parameter's type (`fn per(total: Int, d: NonZeroInt)`), or check a computed value with " +
+		"`NonZeroInt.try_from(...)`, which answers an `Option`. A non-zero literal, and a value whose range rules zero out " +
+		"(`n + 1` with `n` a `NonNegativeInt`), pass as they are.",
+	"refinement-impl-makes-base": "A refinement has its base's impls, except those of an interface with a function that makes a value " +
+		"of its type: `Parse`, `FromSql`, `Summable`, `Productable`, `Discrete`, `Steppable`, `From`, `TryFrom`. The " +
+		"base's impl makes a value of the base, which no rule of the refinement has checked, so `Parse.parse<Port>(text)` and " +
+		"`Summable.empty_sum<Port>()` are refused. Make a value " +
+		"of the base and check it: `Port.try_from(n)` answers an `Option<Port>`. A call whose type argument nothing pins to the " +
+		"refinement is made at the base instead, so with `ports` a `List<Port>`, `Iter.sum(ports)` is an `Int`. `FromJson` is a " +
+		"reader: it reads a refinement at its base and checks its rules, a value that breaks one being the read's shape error, and a " +
+		"record read from texts reads a field of a refinement with its base's `Parse` and checks it the same way.",
+	"effect-not-allowed": "The project's nomi.toml lists the effects its program may have (files, the network, " +
+		"processes, output and input, the clock, randomness, the environment, tasks, channels and other state it makes) in two tables. " +
+		"A function is pure, or it has effects; each effect is named by the std module the code called. " +
+		"`[effects.self]` holds the calls written in the project's own files: `std` lists the effects they may have, by std module " +
+		"(`std::fs`, as an import writes it), and `std_in_tests` adds names for the effects only the tests have. " +
+		"Under `[effects.self.modules]` an entry for one " +
+		"of the project's modules, keyed by the module as its own code imports it (`pricing`, `reports::daily`), lists the std " +
+		"modules whose effects that module's files may have within `std`; an empty entry allows no effects, and `entries_required = true` under " +
+		"`[effects.self]` makes every module the program loads have one. `[effects.deps]` holds the calls written in the " +
+		"files of every module the project depends on: `std` is the most effects any dependency may have, with `std_in_tests` for the " +
+		"tests, and under " +
+		"`[effects.deps.modules]` a dependency's entry lists the effects its own files may have. `entries_required = true` " +
+		"makes every dependency have an entry, or an `[effects.self]` in its own nomi.toml. A table the project leaves out holds " +
+		"nothing. A dependency whose own nomi.toml has an `[effects.self]` is held to it too; a call over it is " +
+		"`effect-not-declared`. This call has an effect the list the message names does not hold. " +
+		"A call counts when anything can reach it from `main`, the boot, an exported function or a test, even if " +
+		"it never runs: a branch never taken, a function passed as a value and never called, any implementation of an interface " +
+		"function, any `Display` body when a value is displayed. The help's chain says why this one counts. Fix it one of three " +
+		"ways: add the name to the key the help names; remove the call; or change how the program reaches it, following the chain: a call in a `Display` " +
+		"body, an interface implementation or a function value nothing needs counts, so move it out of the code the program reaches. " +
+		"Args are the name, the list it is over (`self`, " +
+		"`self.modules`, `deps`, `deps.modules`, or `host`), the module whose files hold the call (for `self.modules` the entry's " +
+		"key), and the names that list allows. A Go program that embeds Nomi can hold it to a list of its own " +
+		"(`vmhost.WithEffects`), which holds the whole program; a call over it says the " +
+		"host allows it, and the fix is the host's. `nomi effects` prints the effects the project's own code and each dependency " +
+		"have, `--why <name>` each call that has an effect, and `--write` writes the tightest tables the program passes.",
+	"effect-not-declared": "A module this project depends on has an `[effects.self]` table in its own nomi.toml: its " +
+		"`std` is the list of effects the module declares for its own files, an entry under its own `[effects.self.modules]` " +
+		"narrows that for one of its modules. The " +
+		"project's nomi.toml has an `[effects.deps]` table, so the module is held to what it declares, as well as to the " +
+		"project's `[effects.deps]` and its entry for the module under `[effects.deps.modules]`. This call, in the " +
+		"module's own files, has an effect the module's own `std`, or its entry for the file's module, does not hold: " +
+		"the module declares fewer effects than its code has. The fix is in that module: add the name to " +
+		"`std` or to the entry under `[effects.self]` in its nomi.toml, or remove the call. Nothing in the " +
+		"project's own tables can allow it. When the project's tables do not allow the call either, the help says which. " +
+		"Only the module's own `std` and its " +
+		"entries are read; its `std_in_tests`, `entries_required` and `[effects.deps]` are for its own " +
+		"builds. The call counts by the same rules as `effect-not-allowed`: anything that can reach it, even if it never runs. " +
+		"Args are the name, `self` (or `self.modules` over its entry), the module, and the names that list holds.",
+	"effects-not-determined": "The project's nomi.toml has an `[effects.self]` table, which holds the project's own code, " +
+		"its public functions among it, to the effects it lists. A public generic function runs at whatever types its callers " +
+		"give it, so `nomi check` reads its body with each type parameter held as its bounds: a call through a " +
+		"bound counts every implementation the program has, and a generic function it calls at its type parameters is " +
+		"read the same way. This function's body does not lower that way, and the help names the reason. A call that " +
+		"gives the function types is still checked " +
+		"at those types; what it does at other types is not known, so the list cannot hold it. Fix it by giving the " +
+		"function a parameter of interface type in place of the type parameter, or by making it private when no other " +
+		"module needs it. " +
+		"Args are the function's name and `self`.",
 	"unused-import": "An import names a module or item nothing in the file uses. " +
 		"Unused imports are errors in Nomi. Remove the import, or the unused names from its `{...}` list.",
 	"path-at-use": "A use names a file by its path (`db::posts.find(1)`) after the file was imported " +
@@ -17,7 +100,7 @@ var explanations = map[string]string{
 		"`fn label<T>(value: T) where T: Named`). `nomi check` warns and passes the file; the fix writes the interface value " +
 		"and calls `Named.name(value)` for `T.name(value)`. Keep the type parameter when the caller's type matters past the call.",
 	"redundant-prelude-import": "An import names something the prelude already gives every file " +
-		"(`Maybe`, `Result`, `List`, `Iter`, ...). Remove it.",
+		"(`Option`, `Result`, `List`, `Iter`, ...). Remove it.",
 	"redundant-nested-spread": "A nested struct update spells the value its field already holds as a path: " +
 		"`{..ada, address: {..ada.address, city: \"NYC\"}}`. Inside an update a bare `..` stands for that value, " +
 		"so write `.{..ada, address: .{.., city: \"NYC\"}}`; the fix does. A spread naming another value " +
@@ -68,4 +151,53 @@ var explanations = map[string]string{
 		"List it, or use the currency's literal.",
 	"custom-currency-call": "A `Currency.custom` call with a literal code and digits writes a currency " +
 		"a ``Currency`...` `` literal already names; the literal is checked at compile time.",
+	"undefined-variable": "A name is used as a value and nothing in scope binds it. Check the spelling against the help's " +
+		"suggestion, bind the name before the use, or import the file that declares it. The Bool literals are `True` and `False`, " +
+		"and an absent value is `None`.",
+	"unknown-type": "A type name names no type in scope. Check the spelling, declare the type, or import the file or std module " +
+		"that declares it; the help names a std module or a dotted type when one matches.",
+	"undefined-type-or-variant": "A capitalized name is used as a value and names no type and no variant in scope. " +
+		"Check the spelling, import the file or std module that declares the type, or write a variant through its enum (`Color.Red`).",
+	"type-argument-count": "A use of a type writes more or fewer type arguments than the type takes. A type declared without " +
+		"type parameters (a primitive, a type parameter, or a struct, enum, distinct type or interface declared without them) takes none: " +
+		"write `S`, not `S<Int>`. A generic type takes as many as its declaration lists, less any with a default.",
+	"interface-value-self": "A function of an interface is used on an interface value, by a call (`Comparable.compare(a, b)`) " +
+		"or by an operator that goes through it (`a < b` uses `Comparable.compare`), and the function needs the implementor's " +
+		"own type beyond its receiver: a second `self` argument, a `self` result, or a parameter holding `self` values. " +
+		"A generic call, an ordering of Lists or `Iter.sort` at an interface type is such a use too, when the type parameter's " +
+		"bound has such a function: an interface type meets no `Comparable` bound. " +
+		"An interface value does not say which type it holds, and two of them may hold different types, which have no order. " +
+		"Take a type parameter bounded by the interface instead, so the values are one type: `fn less<T>(a: T, b: T) -> Bool where T: Comparable`.",
+	"opaque-construction": "Code outside an opaque type's defining file builds a value of the type: its call form, its literal, " +
+		"a variant, or a function the compiler provides for it, `try_from` or `unchecked`, or it relies on the `TryFrom` impl " +
+		"the compiler provides for it: a generic call bounded by `TryFrom` at the type, an impl whose `where` needs it, a " +
+		"conversion to a `TryFrom` value, or `TryFrom.try_from` where the type is expected. An opaque type's construction is private " +
+		"to its file and that file's partner test. Call a public function that returns one instead, such as " +
+		"`Int.to_codepoint` for a `Codepoint`.",
+	"no-type-member": "`Type.member` names a member the type does not have: no function in its `impl` blocks, no variant and no " +
+		"constant by that name. Check the spelling against the help's suggestion, or declare the function in an `impl Type` block.",
+	"argument-type-mismatch": "A call passes an argument whose type its parameter does not take. The message names the argument, " +
+		"the parameter's type and the argument's. Pass a value of the parameter's type, or convert the value first; the help says " +
+		"how when one conversion is right for the two types.",
+	"missing-field": "A struct or variant literal leaves out a field that has no default. Write the field in the literal, " +
+		"or give it a default in the declaration.",
+	"missing-impl-function": "An `impl Iface for T` block lacks a function the interface requires and gives no default for. " +
+		"Write the function in the block with the signature the interface declares.",
+	"enum-field-not-in-every-variant": "A field is read off a value typed as an enum (`s.w`), and some variant of the enum " +
+		"has no such field, so a value of that variant would have nothing to read. The message names the variants that lack it. " +
+		"Match the value with `case` and read the field in the arms whose variants have it, or give every variant the field.",
+	"non-exhaustive-case": "A `case` has no arm for some value of its subject. Add an arm for each value the message names, " +
+		"or a `_` arm that takes the rest. A guarded arm does not count toward coverage.",
+	"bare-pipe-stage": "A pipe stage is a name without parentheses (`3 |> double`). A stage is a call that the pipe fills at " +
+		"its first argument, and a bare name is a function reference. Write the call: `3 |> double()`.",
+	"lambda-pipe-stage": "A lambda stands where a pipe stage is expected (`x |> fn v -> v + 1`). A lambda is not a stage; " +
+		"`then` applies one to the piped value: `x |> then fn v -> v + 1`.",
+	"useless-return": "A bare `return` is the last statement of its body, where the body ends anyway. Remove it. " +
+		"If the function is not written yet, write `todo`.",
+	"missing-translation": "A `phrase` or a `noun` has no entry in the catalog of a locale the project lists. " +
+		"Add the entry to that locale's catalog, as the help spells out, or list the locale in `[i18n].partial_locales`.",
+	"named-collection-literal": "A list or map literal is written with std's type name in front (`List[1, 2]`, `Map{\"a\" => 1}`). " +
+		"A list literal is `[1, 2]` and a map literal is `{\"a\" => 1}`; remove the name.",
+	"dollar-interpolation": "A string writes `$name` where a value named `name` is in scope. That is text, not the value: " +
+		"Nomi interpolates with `${name}`. It is a warning, since the text may be meant.",
 }

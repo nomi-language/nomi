@@ -4,10 +4,8 @@ import int.Int
 ///
 /// `Hashable.hash(value)` returns an Int such that
 /// `Equatable.equal(a, b)` implies `Hashable.hash(a) == Hashable.hash(b)`.
-/// Used by hash-based collections (`Map` and friends) to bucket values by
-/// structural identity. The hash is **not** cryptographic and may change
-/// between runs of the runtime; it is suitable only for in-process
-/// bucketing.
+/// `Map` and `Set` find a key by it. The hash is not cryptographic and may
+/// change between runs of a program, so use it only inside one run.
 ///
 /// The primitive types `Int`, `Float`, `Bool` and `String` implement
 /// `Hashable`, and so does `Unit`, whose one value always hashes the same.
@@ -26,9 +24,10 @@ import int.Int
 /// end
 /// ```
 ///
-/// `derive Hashable` synthesizes a structural hash for structs (mixing all
-/// field hashes), enums (mixing the variant tag and payload), and distinct
-/// types (delegating to the inner value).
+/// `derive Hashable` writes no function: a value hashes by its shape, as a
+/// `Map` key of its type does, each part through its own impl. Which Int it
+/// gives is not specified. Equal values hash alike: a type with a written
+/// `Equatable` and a derived `Hashable` hashes all its values alike.
 pub interface Hashable
     fn hash(value: self) -> Int
 end

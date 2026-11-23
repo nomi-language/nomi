@@ -1,5 +1,7 @@
 //# The `[sqlkit]` table of a module's `nomi.toml`: its databases, each a
-//# `[sqlkit.database.<name>]` table.
+//# `[sqlkit.database.<name>]` table. The table is named by the key the
+//# module's `[dependencies]` gives sqlkit, `[db]` for `db = { module =
+//# ".../sqlkit", ... }`; `[sqlkit]` below is the key `sqlkit`.
 //#
 //#     [sqlkit.database.main]
 //#     dialect = "sqlite"             # or "postgres"
@@ -36,7 +38,7 @@ derive Equatable for Dialect
 impl Display for Dialect
     fn to_string(dialect: Dialect) -> String
         case dialect
-            .Sqlite -> "SQLite"
+            .Sqlite   -> "SQLite"
             .Postgres -> "Postgres"
         end
     end
@@ -44,12 +46,17 @@ end
 
 /// One database of the module.
 pub struct Database
-    name: String
-    dialect: Dialect = Dialect.Sqlite
+    /// The name the module gives sqlkit: its key under `[dependencies]`,
+    /// which names the table the database is configured in and the module
+    /// the generated code imports.
+    kit: String = "sqlkit"
+
+    name:       String
+    dialect:    Dialect = Dialect.Sqlite
     migrations: String
-    queries: String
-    out: String
-    schema: String
+    queries:    String
+    out:        String
+    schema:     String
 
     /// For Postgres, the environment variable that names the development
     /// server `generate` makes its scratch database on.
@@ -63,50 +70,54 @@ end
 derive Equatable for Database
 
 /// The databases a `[sqlkit]` table, as `Json`, declares, by name; with
-/// none, `main` with the defaults.
+/// none, `main` with the defaults. `kit` is the table's name, the one the
+/// module gives sqlkit.
 //! c =
 //!     Json.decode(
 //!         "{\"database\":{\"main\":{\"queries\":\"sql\",\"tables\":{\"people\":\"Person\"}}}}"
 //!     )
 //!     |> Result.with_default(Json.Null)
 //!
-//! assert databases.read(c) == [
+//! assert databases.read(c, "sqlkit") == [
 //!     Database{
-//!         name: "main",
+//!         name:       "main",
 //!         migrations: "db/migrations",
-//!         queries: "sql",
-//!         out: ".",
-//!         schema: "schema",
-//!         tables: {"people" => "Person"},
+//!         queries:    "sql",
+//!         out:        ".",
+//!         schema:     "schema",
+//!         tables:     {"people" => "Person"},
 //!     },
 //! ]
 //!
-//! assert databases.read(Json.Null) == [databases.defaults("main")]
+//! assert databases.read(Json.Null, "sqlkit") == [databases.defaults("main")]
+//! assert databases.read(Json.Null, "db") == [{..databases.defaults("main"), kit: "db"}]
 //
-pub fn read(config: Json) -> List<Database>
-    tables = case field(config, "database")
-        Some(Json.Obj(tables)) -> tables
-        _ -> {}
-    end
+pub fn read(config: Json, kit: String) -> List<Database>
+    tables =
+        case field(config, "database")
+            Some(Json.Obj(tables)) -> tables
+            _                      -> {}
+        end
 
-    if Map.size(tables) == 0 then return [defaults("main")]
+    if Map.size(tables) == 0 then return [{..defaults("main"), kit:}]
 
     tables
     |> Map.keys()
     |> Iter.sort()
     |> Iter.map(fn name ->
-        table = Map.get(tables, name) |> Maybe.with_default(Json.Null)
+        table = Map.get(tables, name) |> Option.with_default(Json.Null)
         d = defaults(name)
 
         Database{
+            kit:,
             name:,
-            dialect: dialect_of(text(table, "dialect")),
-            migrations: text(table, "migrations") |> Maybe.with_default(d.migrations),
-            queries: text(table, "queries") |> Maybe.with_default(d.queries),
-            out: text(table, "out") |> Maybe.with_default(d.out),
-            schema: text(table, "schema") |> Maybe.with_default(d.schema),
-            dev_url_env: text(table, "dev_url_env") |> Maybe.with_default(d.dev_url_env),
-            tables: text_map(table, "tables"),
+            dialect:     dialect_of(text(table, "dialect")),
+            migrations:  text(table, "migrations") |> Option.with_default(d.migrations),
+            queries:     text(table, "queries") |> Option.with_default(d.queries),
+            out:         text(table, "out") |> Option.with_default(d.out),
+            schema:      text(table, "schema") |> Option.with_default(d.schema),
+            dev_url_env: text(table, "dev_url_env") |> Option.with_default(d.dev_url_env),
+            tables:      text_map(table, "tables"),
         }
     end)
     |> Iter.to_list()
@@ -119,39 +130,40 @@ end
 
 // The dialect a `dialect` key names; one it does not name is reported by
 // `problems`, and read as SQLite meanwhile.
-fn dialect_of(given: Maybe<String>) -> Dialect
+fn dialect_of(given: Option<String>) -> Dialect
     given
-    |> Maybe.flat_map(fn g -> dialects() |> Iter.find(fn (name, _) -> name == g))
-    |> Maybe.map(fn (_, d) -> d)
-    |> Maybe.with_default(Dialect.Sqlite)
+    |> Option.flat_map(fn g -> dialects() |> Iter.find(fn (name, _) -> name == g))
+    |> Option.map(fn (_, d) -> d)
+    |> Option.with_default(Dialect.Sqlite)
 end
 
-/// What is wrong with a `[sqlkit]` table: a `dialect` that names no
-/// dialect.
+/// What is wrong with a `[sqlkit]` table, the one named `kit`: a
+/// `dialect` that names no dialect.
 //! c =
 //!     Json.decode("{\"database\":{\"main\":{\"dialect\":\"mysql\"}}}")
 //!     |> Result.with_default(Json.Null)
 //!
-//! assert databases.problems(c) == [
+//! assert databases.problems(c, "sqlkit") == [
 //!     "nomi.toml: `[sqlkit.database.main]` names the dialect \"mysql\"; sqlkit knows \"sqlite\" and \"postgres\"",
 //! ]
 //
-pub fn problems(config: Json) -> List<String>
-    tables = case field(config, "database")
-        Some(Json.Obj(tables)) -> tables
-        _ -> {}
-    end
+pub fn problems(config: Json, kit: String) -> List<String>
+    tables =
+        case field(config, "database")
+            Some(Json.Obj(tables)) -> tables
+            _                      -> {}
+        end
 
     tables
     |> Map.keys()
     |> Iter.sort()
     |> Iter.flat_map(fn name ->
-        table = Map.get(tables, name) |> Maybe.with_default(Json.Null)
+        table = Map.get(tables, name) |> Option.with_default(Json.Null)
 
         case text(table, "dialect")
             Some(g) when not Iter.any_match(dialects(), fn (n, _) -> n == g) ->
                 [
-                    "nomi.toml: `[sqlkit.database.${name}]` names the dialect ${Debug.inspect(
+                    "nomi.toml: `[${kit}.database.${name}]` names the dialect ${Debug.inspect(
                         g
                     )}; sqlkit knows \"sqlite\" and \"postgres\"",
                 ]
@@ -170,10 +182,10 @@ pub fn defaults(name: String) -> Database
     Database{
         name:,
         migrations: "db/migrations",
-        queries: "db/queries",
-        out: ".",
-        schema: "schema",
-        tables: {},
+        queries:    "db/queries",
+        out:        ".",
+        schema:     "schema",
+        tables:     {},
     }
 end
 
@@ -200,17 +212,17 @@ pub fn module_of(db: Database, name: String) -> String
     end
 end
 
-fn field(json: Json, key: String) -> Maybe<Json>
+fn field(json: Json, key: String) -> Option<Json>
     case json
         Json.Obj(fields) -> Map.get(fields, key)
-        _ -> None
+        _                -> None
     end
 end
 
-fn text(json: Json, key: String) -> Maybe<String>
+fn text(json: Json, key: String) -> Option<String>
     case field(json, key)
         Some(Json.String(s)) -> Some(s)
-        _ -> None
+        _                    -> None
     end
 end
 
@@ -222,7 +234,7 @@ fn text_map(json: Json, key: String) -> Map<String, String>
             |> Iter.flat_map(fn k ->
                 case Map.get(entries, k)
                     Some(Json.String(s)) -> [(k, s)]
-                    _ -> []
+                    _                    -> []
                 end
             end)
             |> Iter.to_map()

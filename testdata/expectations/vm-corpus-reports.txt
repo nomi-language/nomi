@@ -1,7 +1,7 @@
 # The corpus records internal/vm's reports harness compares against corpus.expect.
 # A record that leaves this list stopped comparing; name the cause.
 # Regenerate with:
-#   NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/vm -run 'TestVMExpectation_TheVMIsComparedAgainstTheCommittedArtifacts|TestVMReport_TheVMIsComparedAgainstTheReportShapedRecords' -count=1
+#   NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/vm -run 'TestIRImage_DecodedProgramsMatchTheCommittedRecords' -count=1
 01-foundations/comment_positions_test.nomi
 01-foundations/destructure_rebind_test.nomi
 01-foundations/interpolation_escapes_test.nomi
@@ -26,8 +26,10 @@
 02-testing/setup_try_test.nomi
 02-testing/subtests_test.nomi
 03-tooling-and-diagnostics/formatting_test.nomi
+04-scalars-and-text/bits_test.nomi
 04-scalars-and-text/code_points_test.nomi
 04-scalars-and-text/codepoint_literals_test.nomi
+04-scalars-and-text/encodings_test.nomi
 04-scalars-and-text/floats_test.nomi
 04-scalars-and-text/interpolate_composite_test.nomi
 04-scalars-and-text/interpolate_display_value_test.nomi
@@ -46,6 +48,7 @@
 05-calendar-and-time/instant_test.nomi
 05-calendar-and-time/naive_datetime_test.nomi
 05-calendar-and-time/offset_datetime_test.nomi
+05-calendar-and-time/past_an_instant_test.nomi
 05-calendar-and-time/times_test.nomi
 06-collections/any_value_in_a_container_test.nomi
 06-collections/contains_test.nomi
@@ -54,6 +57,7 @@
 06-collections/lists_test.nomi
 06-collections/maps_test.nomi
 06-collections/named_literals_test.nomi
+06-collections/nonempty_collections_test.nomi
 06-collections/sets_test.nomi
 06-collections/spreads_test.nomi
 06-collections/tuples_test.nomi
@@ -74,8 +78,9 @@
 08-pattern-matching/map_binding_else_test.nomi
 08-pattern-matching/map_patterns_test.nomi
 08-pattern-matching/marker_patterns_test.nomi
-08-pattern-matching/maybe_result_test.nomi
+08-pattern-matching/option_result_test.nomi
 08-pattern-matching/or_patterns_test.nomi
+08-pattern-matching/qualified_distinct_patterns/qualified_distinct_patterns_test.nomi
 08-pattern-matching/try_error_conversion_test.nomi
 08-pattern-matching/try_from/try_from_test.nomi
 08-pattern-matching/try_test.nomi
@@ -93,18 +98,22 @@
 10-generics-and-type-wrappers/args_first_inference_test.nomi
 10-generics-and-type-wrappers/bound_type_params_test.nomi
 10-generics-and-type-wrappers/bounds_test.nomi
+10-generics-and-type-wrappers/collection_refinements_test.nomi
 10-generics-and-type-wrappers/covariant_conversion_test.nomi
 10-generics-and-type-wrappers/embedded_variants_test.nomi
 10-generics-and-type-wrappers/expansive_impl_member_test.nomi
 10-generics-and-type-wrappers/generic_distinct_test.nomi
 10-generics-and-type-wrappers/generic_inherent_impl_test.nomi
+10-generics-and-type-wrappers/generic_refinements_test.nomi
 10-generics-and-type-wrappers/generics_test.nomi
 10-generics-and-type-wrappers/opaque_types/opaque_types_test.nomi
+10-generics-and-type-wrappers/refinement_modules/refinement_modules_test.nomi
 10-generics-and-type-wrappers/turbofish_test.nomi
 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi
 10-generics-and-type-wrappers/type_wrappers_test.nomi
 11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi
 11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi
+11-interfaces-and-impls/comparable_defaults_test.nomi
 11-interfaces-and-impls/container_impls/container_impls_test.nomi
 11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi
 11-interfaces-and-impls/defaults_through_the_type/defaults_through_the_type_test.nomi
@@ -125,7 +134,8 @@
 12-derives-and-standard-interfaces/display_debug_test.nomi
 12-derives-and-standard-interfaces/equality_bounds_test.nomi
 12-derives-and-standard-interfaces/host_values_as_display_test.nomi
-12-derives-and-standard-interfaces/maybe_result_equatable_test.nomi
+12-derives-and-standard-interfaces/option_result_equatable_test.nomi
+12-derives-and-standard-interfaces/refinement_fields_test.nomi
 12-derives-and-standard-interfaces/set_debug_test.nomi
 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi
 12-derives-and-standard-interfaces/unit_hashable_test.nomi
@@ -142,8 +152,9 @@
 13-iterators-and-pipes/iterator_inference_test.nomi
 13-iterators-and-pipes/iters_in_lists_test.nomi
 13-iterators-and-pipes/loop_control_test.nomi
-13-iterators-and-pipes/maybe_iter_test.nomi
+13-iterators-and-pipes/mean_test.nomi
 13-iterators-and-pipes/min_max_test.nomi
+13-iterators-and-pipes/option_iter_test.nomi
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi
 13-iterators-and-pipes/pipe_lambda_test.nomi
 13-iterators-and-pipes/reader_iter_test.nomi
@@ -190,14 +201,14 @@
 17-typed-literals/toml_literal_test.nomi
 17-typed-literals/url_slots_test.nomi
 17-typed-literals/without_slots_test.nomi
-18-ffi-and-dynamic/dynamic_decoder_test.nomi
-18-ffi-and-dynamic/json_anon_struct_test.nomi
-18-ffi-and-dynamic/json_container_decode_test.nomi
-18-ffi-and-dynamic/json_decode_error_text_test.nomi
-18-ffi-and-dynamic/json_derive_defaults_test.nomi
-18-ffi-and-dynamic/json_derive_test.nomi
-18-ffi-and-dynamic/json_enum_derive_test.nomi
-18-ffi-and-dynamic/json_test.nomi
+18-json-and-dynamic/dynamic_decoder_test.nomi
+18-json-and-dynamic/json_anon_struct_test.nomi
+18-json-and-dynamic/json_container_decode_test.nomi
+18-json-and-dynamic/json_decode_error_text_test.nomi
+18-json-and-dynamic/json_derive_defaults_test.nomi
+18-json-and-dynamic/json_derive_test.nomi
+18-json-and-dynamic/json_enum_derive_test.nomi
+18-json-and-dynamic/json_test.nomi
 19-locales/app_locale/app_locale_test.nomi
 19-locales/collation_cjk/order_test.nomi
 19-locales/collation_test.nomi
@@ -205,6 +216,7 @@
 19-locales/list_format_test.nomi
 19-locales/listed_locales/main_test.nomi
 19-locales/locale_test.nomi
+19-locales/money_test.nomi
 19-locales/number_format_test.nomi
 19-locales/plural_test.nomi
 19-locales/shop/cart_test.nomi

@@ -22,7 +22,7 @@ func irIterOwnArity(method string) (int, bool) {
 		"drop", "take_while", "drop_while", "each", "flat_map", "chunks", "windows", "chunk_by", "join":
 		return 2, true
 	case "to_list", "count", "is_empty", "sort", "first", "last", "reverse", "with_index", "known_count", "is_infinite",
-		"cycle", "to_set", "to_vector", "to_map", "flatten":
+		"cycle", "to_set", "to_vector", "to_map":
 		return 1, true
 	}
 	return 0, false
@@ -76,62 +76,33 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		return no()
 	}
 	src, sk := args.temps[0], args.kinds[0]
-	if method == "to_list" && (sk.tag == tagList || sk.tag == tagEmptyList) {
+	if method == "to_list" && sk.tag == tagList {
 		return src, sk, args.mobile[0], true
 	}
 	if _, ok := vectorElem(sk); method == "to_vector" && ok {
 		// A Vector is immutable, so materializing one answers it as-is.
 		return src, sk, args.mobile[0], true
 	}
-	if method == "is_empty" && sk.tag == tagEmptyList {
-		// `Iter.is_empty([])`: the literal has no elements, so the answer is
-		// the constant std's `first(source) == None` computes.
-		c := ir.NewBool(bl.g.irNodePos(t), bl.f.NewTemp(), method == "is_empty")
-		bl.b.Append(c)
-		bl.side(c.Dst(), irScalarSide{k: kindBool})
-		return c.Dst(), kindBool, true, true
-	}
-	if method == "count" && sk.tag == tagEmptyList {
-		n := ir.NewInt(bl.g.irNodePos(t), bl.f.NewTemp(), 0)
-		bl.b.Append(n)
-		bl.side(n.Dst(), irScalarSide{k: kindInt})
-		return n.Dst(), kindInt, true, true
-	}
-	if sk == kindEmptyList && len(t.Args) >= 1 {
-		// `Iter.first([])`, `[] |> Iter.chunks(2)`: nothing constrains the
-		// element, so no value of it is built or observed, as listCallPlan
-		// argues for `List.head([])`. The literal is typed at a callback's
-		// parameter when there is one, and otherwise as a List of Int, the
-		// representation of an element the program never holds.
-		elem := kindInt
-		if method == "join" {
-			elem = kindString
-		} else if want == 2 && len(args.kinds) > 1 && args.kinds[1].tag == tagFunc && len(funcParams(args.kinds[1])) >= 1 {
-			elem = funcParams(args.kinds[1])[0]
-			if irSeededIterMethod(method) && len(funcParams(args.kinds[1])) == 2 {
-				// A seeded callback takes the accumulator first.
-				elem = funcParams(args.kinds[1])[1]
-			}
-		}
-		v, k, ok := bl.coerceEmpty(t.Args[0], src, sk, bl.g.listKind(elem))
-		if !ok {
-			return no()
-		}
-		src, sk = v, k
-		args.temps[0], args.kinds[0] = v, k
-	}
-	vs, ok := bl.viewSourceFor(srcAt, sk)
+	vs, ok := bl.viewSourceAt(srcAt, sk)
 	if !ok {
 		return no()
 	}
 	elem := vs.elem
+	if vs.elemType == nil && (method == "sort" || method == "known_count") {
+		// A source with no view record (a sequence, which is itself, or
+		// one whose own function the call reaches: `Iter.known_count(1..5)`
+		// is the Range's): the element's checker type, which its
+		// comparator is chosen at, is the call's type argument T, as
+		// `sort_by` reads its key's K.
+		_, vs.elemType = bl.g.recordedTypeArg(t, method, "T")
+	}
 	switch vs.dom {
 	case analysis.IterViewRange:
 		if method == "known_count" && !bl.inheritsStepsBetween(elem) {
 			// A Range's count protocol is answered with rt.RangeKnownCount
 			// rather than through the view; `count` and `is_empty`
 			// walk the view.
-			return bl.rangeKnownCount(t, src, elem)
+			return bl.rangeKnownCount(t, src, elem, vs.elemType)
 		}
 	case analysis.IterViewMap:
 		// A Map pushes `(K, V)` pairs. sk is a lowered value, in the domain
@@ -147,25 +118,22 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		}
 	}
 	result := listKindIn(bl.g, elem)
-	var comparator *stdFunc
 	if method == "take" {
 		if args.kinds[1] != kindInt {
 			return no()
 		}
 		result = seqKindIn(bl.g, elem)
 	}
-	var localCompare *implItem
-	var siblingCompare *ir.Symbol
+	var comparator comparatorPick
 	if method == "sort" {
 		var ok bool
-		if localCompare, siblingCompare, comparator, ok = bl.sortComparator(elem); !ok {
+		if comparator, ok = bl.sortComparator(elem, vs.elemType); !ok {
 			return no()
 		}
 	}
 	var sortKey kind
-	var sortKeyCmp *stdFunc
-	var sortKeyLocal *implItem
-	var sortKeySibling *ir.Symbol
+	var sortKeyType analysis.Type
+	var sortKeyCmp comparatorPick
 	if method == "sort_by" {
 		fk := args.kinds[1]
 		if fk.tag != tagFunc || len(funcParams(fk)) != 1 || funcParams(fk)[0] != elem {
@@ -173,8 +141,9 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		}
 		// The key's comparator is chosen as `sort` chooses the element's.
 		sortKey = funcResult(fk)
+		_, sortKeyType = bl.g.recordedTypeArg(t, method, "K")
 		var ok bool
-		if sortKeyLocal, sortKeySibling, sortKeyCmp, ok = bl.sortComparator(sortKey); !ok {
+		if sortKeyCmp, ok = bl.sortComparator(sortKey, sortKeyType); !ok {
 			return no()
 		}
 	}
@@ -198,14 +167,14 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		}
 	}
 	if method == "any_match" || method == "all_match" || method == "each_while" || method == "find" || method == "partition" {
-		// Native iterPredicate: a one-parameter Bool function over the element.
+		// A predicate: a one-parameter Bool function over the element.
 		fk := args.kinds[1]
 		if fk.tag != tagFunc || len(funcParams(fk)) != 1 || funcParams(fk)[0] != elem || funcResult(fk) != kindBool {
 			return no()
 		}
 		result = kindBool
 		if method == "find" {
-			mk, ok := bl.iterMaybeKind(elem)
+			mk, ok := bl.iterOptionKind(elem)
 			if !ok {
 				return no()
 			}
@@ -274,9 +243,9 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		return appendOp(t, ir.IterCount, ir.IterOverMap, kindInt, src), kindInt, false, true
 	}
 	if method == "known_count" {
-		// iterKnownCount's arms: the families whose count std overrides, and
-		// the families that inherit the declining default without a view.
-		mk, ok := bl.iterMaybeKind(kindInt)
+		// The families whose count std overrides, and the families that
+		// inherit the declining default without a view.
+		mk, ok := bl.iterOptionKind(kindInt)
 		if !ok {
 			return no()
 		}
@@ -294,8 +263,8 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 			over = ir.IterOverMap
 		case analysis.IterViewSet:
 			over = ir.IterOverSet
-		case analysis.IterViewMaybe:
-			over = ir.IterOverMaybe
+		case analysis.IterViewOption:
+			over = ir.IterOverOption
 		}
 		if over != ir.IterOverNothing {
 			return appendOp(t, ir.IterKnownCount, over, mk, src), mk, false, true
@@ -307,7 +276,11 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 			src = appendOp(t.Args[0], ir.IterView, ir.IterOverIntRange, seqKindIn(bl.g, elem), src)
 			break
 		}
-		view, ok := bl.rangeView(t, src, elem)
+		if elem == codepointKind() {
+			src = appendOp(t.Args[0], ir.IterView, ir.IterOverCodepointRange, seqKindIn(bl.g, elem), src)
+			break
+		}
+		view, ok := bl.rangeView(t, src, elem, vs.elemType)
 		if !ok {
 			return no()
 		}
@@ -316,8 +289,8 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		src = bl.mapView(t.Args[0], src, sk, elem)
 	case analysis.IterViewSet:
 		src = appendOp(t.Args[0], ir.IterView, ir.IterOverSet, seqKindIn(bl.g, elem), src)
-	case analysis.IterViewMaybe:
-		src = appendOp(t.Args[0], ir.IterView, ir.IterOverMaybe, seqKindIn(bl.g, elem), src)
+	case analysis.IterViewOption:
+		src = appendOp(t.Args[0], ir.IterView, ir.IterOverOption, seqKindIn(bl.g, elem), src)
 	case analysis.IterViewVector:
 		src = appendOp(t.Args[0], ir.IterView, ir.IterOverVector, seqKindIn(bl.g, elem), src)
 	case analysis.IterViewImpl:
@@ -334,7 +307,7 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 	}
 	switch method {
 	case "first", "last":
-		mk, ok := bl.iterMaybeKind(elem)
+		mk, ok := bl.iterOptionKind(elem)
 		if !ok {
 			return no()
 		}
@@ -346,14 +319,14 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 	case "known_count":
 		// A Bytes or user source inherits the declining default, reached
 		// through the view.
-		mk, _ := bl.iterMaybeKind(kindInt)
+		mk, _ := bl.iterOptionKind(kindInt)
 		return appendOp(t, ir.IterKnownCount, ir.IterOverSeq, mk, src), mk, false, true
 	case "is_infinite":
 		// Every family is asked through its view: a collection's view never
 		// ends, a Range's and a user source's answer their own.
 		return appendOp(t, ir.IterInfinite, ir.IterOverSeq, kindBool, src), kindBool, false, true
 	case "get":
-		mk, ok := bl.iterMaybeKind(elem)
+		mk, ok := bl.iterOptionKind(elem)
 		if !ok || args.kinds[1] != kindInt {
 			return no()
 		}
@@ -387,15 +360,32 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		// Both operands viewed as sources of one element kind, joined by
 		// rt.SeqConcat.
 		right, relem, ok := bl.iterPlainView(t.Args[1], args.temps[1], args.kinds[1])
-		if !ok || relem != elem {
+		if !ok {
 			return no()
+		}
+		if relem != elem {
+			// `Iter.concat(circles, shapes)`: the checker solved T at
+			// the wider of the two (recordedTypeArg), and each sequence
+			// converts to it as an argument would.
+			to, _ := bl.g.recordedTypeArg(t, method, "T")
+			// kindInvalid: sentinel — recordedTypeArg's nothing-recorded answer, not an operand's kind; the intrinsic is not taken and the caller's std body route lowers or reports the call.
+			if to == kindInvalid {
+				return no()
+			}
+			if src, ok = bl.coerceSeqElem(t.Args[0], src, elem, to); !ok {
+				return no()
+			}
+			if right, ok = bl.coerceSeqElem(t.Args[1], right, relem, to); !ok {
+				return no()
+			}
+			elem = to
 		}
 		k := seqKindIn(bl.g, elem)
 		return appendOp(t, ir.IterConcat, ir.IterOverSeq, k, src, right), k, false, true
 	case "take":
 		return appendOp(t, ir.IterTake, ir.IterOverSeq, result, src, args.temps[1]), result, false, true
 	case "sort":
-		cmp := bl.comparatorOperand(t, elem, localCompare, siblingCompare, comparator)
+		cmp := bl.comparatorOperand(t, elem, vs.elemType, comparator)
 		return appendOp(t, ir.IterSort, ir.IterOverSeq, result, sortOperands(direction, src, cmp)...), result, false, true
 	case "sort_with":
 		return appendOp(t, ir.IterSortWith, ir.IterOverSeq, result, src, args.temps[1]), result, false, true
@@ -403,7 +393,7 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		keyFn := ir.NewCopy(bl.g.irNodePos(t.Args[1]), bl.f.NewTemp(), args.temps[1])
 		bl.b.Append(keyFn)
 		bl.side(keyFn.Dst(), irScalarSide{k: args.kinds[1], copy: irCopyProjection})
-		cmp := bl.comparatorOperand(t, sortKey, sortKeyLocal, sortKeySibling, sortKeyCmp)
+		cmp := bl.comparatorOperand(t, sortKey, sortKeyType, sortKeyCmp)
 		n := ir.NewIter(bl.g.irNodePos(t), bl.f.NewTemp(), ir.IterSortBy, ir.IterOverSeq, sortOperands(direction, src, keyFn.Dst(), cmp)...)
 		bl.b.Append(n)
 		bl.side(n.Dst(), irScalarSide{k: result})
@@ -551,11 +541,8 @@ func (bl *irScalarBuilder) iterReduceCall(t *ast.Call, method string) (ir.Temp, 
 	}
 	args.temps[0], args.kinds[0], args.mobile[0] = src, sk, mobile
 	lowerSeed := func(seed ast.Node, accK kind) (ir.Temp, bool) {
-		v, k, _, ok := bl.lowerWant(seed, accK)
-		if !ok {
-			return ir.NoTemp, false
-		}
-		v, _, ok = bl.coerceEmpty(seed, v, k, accK)
+		// lowerWant answers accK when ok.
+		v, _, _, ok := bl.lowerWant(seed, accK)
 		return v, ok
 	}
 	seedTemp := ir.NoTemp
@@ -563,7 +550,7 @@ func (bl *irScalarBuilder) iterReduceCall(t *ast.Call, method string) (ir.Temp, 
 		// The accumulator's kind as the callback's first parameter takes
 		// it, so a pattern parameter (`fn (n, xs), x ->`) takes its starting
 		// value whole at the kind its `continue` answers.
-		if seedTemp, ok = lowerSeed(from, bl.g.lambdaParamKind(lam.Params[0])); !ok {
+		if seedTemp, ok = lowerSeed(from, bl.g.paramKind(lam.Params[0])); !ok {
 			return no()
 		}
 	}
@@ -612,19 +599,25 @@ func (bl *irScalarBuilder) iterReduceCall(t *ast.Call, method string) (ir.Temp, 
 	return bl.iterCall(t, args, method, srcNode)
 }
 
-// irSeqKindOf is the retained kind of a value the checker typed as std's
-// `Iter<T>`: the push sequence over T. `project` answers no kind for a generic
-// interface instance, so this answers `rt.Seq[T]`'s kind here. Identity is the
-// anchor's, not the spelling's. The element is any callable value, a function
-// among them (`Iter<(Int) -> Int>`), as irRetainedSeqKind's is.
-func (g *gen) irSeqKindOf(t analysis.Type) (kind, bool) {
+// seqElemOf is the kind of T when t is std's `Iter<T>`, the push sequence
+// over T, which is how `project` answers it: `seqKindIn` of the element, as
+// typeOf answers the annotation. Identity is the checker's (origin, name),
+// not the spelling's, so it needs no gen: with none (projectShared) a
+// sequence over a shared kind is the shared one.
+func (g *gen) seqElemOf(t analysis.Type) (kind, bool) {
 	it, ok := t.(*analysis.InterfaceType)
-	if !ok || len(it.TypeArgs) != 1 || !g.iterOwns("Iter") || g.iter.ty == nil ||
-		it.Name != g.iter.ty.Name || it.Origin != g.iter.ty.Origin {
+	if !ok || len(it.TypeArgs) != 1 || it.Name != "Iter" || it.Origin != "std/iter" {
 		return kindInvalid, false
 	}
-	elem := g.project(it.TypeArgs[0])
-	if elem != kindUnit && !irCallableValueKind(elem) {
+	return g.project(it.TypeArgs[0]), true
+}
+
+// irSeqKindOf is the retained kind of a value the checker typed as std's
+// `Iter<T>` (seqElemOf) whose element is any callable value, a function
+// among them (`Iter<(Int) -> Int>`), as irRetainedSeqKind's is.
+func (g *gen) irSeqKindOf(t analysis.Type) (kind, bool) {
+	elem, isSeq := g.seqElemOf(t)
+	if !isSeq || (elem != kindUnit && !irCallableValueKind(elem)) {
 		return kindInvalid, false
 	}
 	return seqKindIn(g, elem), true
@@ -638,7 +631,6 @@ type userIterSource struct {
 	each       userIterFn
 	knownCount *userIterFn
 	infinite   *userIterFn
-	elem       kind
 }
 
 // userSource is the `each_while` u, a named source's own `impl Iter`,
@@ -651,10 +643,10 @@ func (bl *irScalarBuilder) userSource(sk kind, u userIterImpl) (*userIterSource,
 	if !ok || !irRetainedValueKind(elem) {
 		return nil, kindInvalid
 	}
-	src := &userIterSource{each: each, elem: elem}
+	src := &userIterSource{each: each}
 	if kc := u.d.items["known_count"]; kc != nil && !kc.inherited {
 		f, ok := u.fn(bl.g, "known_count")
-		if mk, shared := bl.g.sharedMaybe(kindInt); !ok || !shared || len(f.params) != 1 || f.params[0] != sk || f.result != mk {
+		if mk, shared := bl.g.sharedOption(kindInt); !ok || !shared || len(f.params) != 1 || f.params[0] != sk || f.result != mk {
 			return nil, kindInvalid
 		}
 		src.knownCount = &f
@@ -700,10 +692,10 @@ func (bl *irScalarBuilder) userView(at ast.Node, src ir.Temp, sk kind, us *userI
 	return n.Dst()
 }
 
-// maybeIterElem is the element a prelude `Maybe<T>` pushes as an `Iter`
-// source (std's `impl Iter for Maybe<T>`): its payload, zero or one times.
-func maybeIterElem(k kind) (kind, bool) {
-	if !irMaybeKind(k) || len(k.def.preludeArgs) != 1 {
+// optionIterElem is the element a prelude `Option<T>` pushes as an `Iter`
+// source (std's `impl Iter for Option<T>`): its payload, zero or one times.
+func optionIterElem(k kind) (kind, bool) {
+	if !irOptionKind(k) || len(k.def.preludeArgs) != 1 {
 		return kindInvalid, false
 	}
 	elem := k.def.preludeArgs[0]
@@ -722,16 +714,16 @@ func irIterRangeElem(k kind) (kind, bool) {
 // rangeView answers a Range view's operands: the range, and references to the
 // element's `Comparable.compare` and `Discrete.next`, std's or the program's
 // own impls (elemComparator, discreteRef).
-func (bl *irScalarBuilder) rangeView(at ast.Node, src ir.Temp, elem kind) ([]ir.Temp, bool) {
+func (bl *irScalarBuilder) rangeView(at ast.Node, src ir.Temp, elem kind, elemType analysis.Type) ([]ir.Temp, bool) {
 	if !bl.rangeWalksAt(elem, at) {
 		return nil, false
 	}
-	if _, _, _, ok := bl.sortComparator(elem); !ok {
+	if _, ok := bl.sortComparator(elem, elemType); !ok {
 		return nil, false
 	}
-	maybeElem, _ := bl.g.sharedMaybe(elem)
-	cmp, _ := bl.elemComparator(at, elem)
-	next, ok := bl.discreteRef(at, elem, "next", []kind{elem}, maybeElem)
+	optionElem, _ := bl.g.sharedOption(elem)
+	cmp, _ := bl.elemComparator(at, elem, elemType)
+	next, ok := bl.discreteRef(at, elem, "next", []kind{elem}, optionElem)
 	if !ok {
 		return nil, false
 	}
@@ -742,9 +734,9 @@ func (bl *irScalarBuilder) rangeView(at ast.Node, src ir.Temp, elem kind) ([]ir.
 // rt.RangeKnownCount whose extra operands reference the element's
 // `Comparable.compare` and `Discrete.steps_between`, std's or the program's
 // own impls; the VM drives the rt function over the linked bodies.
-func (bl *irScalarBuilder) rangeKnownCount(t *ast.Call, src ir.Temp, elem kind) (ir.Temp, kind, bool, bool) {
+func (bl *irScalarBuilder) rangeKnownCount(t *ast.Call, src ir.Temp, elem kind, elemType analysis.Type) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	mk, ok := bl.iterMaybeKind(kindInt)
+	mk, ok := bl.iterOptionKind(kindInt)
 	if !ok {
 		return no()
 	}
@@ -752,12 +744,12 @@ func (bl *irScalarBuilder) rangeKnownCount(t *ast.Call, src ir.Temp, elem kind) 
 	if !bl.rangeWalksAt(elem, at) {
 		return no()
 	}
-	maybeInt, shared := bl.g.sharedMaybe(kindInt)
-	if _, _, _, ok := bl.sortComparator(elem); !ok || !shared {
+	optionInt, shared := bl.g.sharedOption(kindInt)
+	if _, ok := bl.sortComparator(elem, elemType); !ok || !shared {
 		return no()
 	}
-	cmp, _ := bl.elemComparator(at, elem)
-	steps, ok := bl.discreteRef(at, elem, "steps_between", []kind{elem, elem}, maybeInt)
+	cmp, _ := bl.elemComparator(at, elem, elemType)
+	steps, ok := bl.discreteRef(at, elem, "steps_between", []kind{elem, elem}, optionInt)
 	if !ok {
 		return no()
 	}
@@ -769,8 +761,7 @@ func (bl *irScalarBuilder) rangeKnownCount(t *ast.Call, src ir.Temp, elem kind) 
 	return c.Dst(), mk, false, true
 }
 
-// iterGroupBy lowers `Iter.group_by(source, key_fn)` as one IterGroupBy whose
-// Go takes the key's hash-and-equality pair spliced before the callback. The
+// iterGroupBy lowers `Iter.group_by(source, key_fn)` as one IterGroupBy. The
 // key is any map key, so the result is a retained Map of Lists; the VM groups
 // through rt.SeqGroupByCells with the machine's key kernels (vm/keys.go).
 func (bl *irScalarBuilder) iterGroupBy(t *ast.Call, src ir.Temp, elem kind, fn ir.Temp, fk kind) (ir.Temp, kind, bool, bool) {
@@ -798,86 +789,97 @@ func (bl *irScalarBuilder) iterGroupBy(t *ast.Call, src ir.Temp, elem kind, fn i
 }
 
 // sortComparator chooses the comparator `Iter.sort` orders its elements by,
-// and `Iter.sort_by` its keys by, answering exactly one of three: a declared
-// type's local impl, a callee symbol (a sibling file's impl, or the instance
-// of a std generic container's impl at k), or std's own retained
-// `Comparable.compare` at k. A std type that is neither a declared struct or
-// enum nor a container (Duration, Decimal, calendar's Time) takes the third,
-// and a `host fn` compare (Decimal's) is admitted there because the caller
-// forwards it as a function value (irHostForward).
-func (bl *irScalarBuilder) sortComparator(k kind) (*implItem, *ir.Symbol, *stdFunc, bool) {
+// and `Iter.sort_by` its keys by (comparatorPick), false for none. kt is
+// the checker's type k was read from, and where it is known the comparator
+// is the one the checker's record of `Comparable.compare` at kt names
+// (recordedComparator); where it is nil, k's (kindComparator). Either way
+// a `host fn` compare (Decimal's) is admitted because the caller forwards
+// it as a function value (irHostForward).
+func (bl *irScalarBuilder) sortComparator(k kind, kt analysis.Type) (comparatorPick, bool) {
+	var p comparatorPick
+	if kt != nil {
+		p = bl.recordedComparator(k, kt)
+	} else {
+		p = bl.kindComparator(k)
+	}
+	return p, p != (comparatorPick{})
+}
+
+// kindComparator is the comparator of an element of kind k with no
+// checker type: a tuple's lexicographic compare, a declared type's local
+// impl, a sibling file's impl, the instance of a std generic container's
+// impl at k, or std's own `Comparable.compare` at k (a std type that is
+// neither a declared struct or enum nor a container: Duration, Decimal,
+// calendar's Time). The zero pick for none.
+func (bl *irScalarBuilder) kindComparator(k kind) comparatorPick {
 	if k.tag == tagTuple {
-		// A tuple answers none of the three: comparatorOperand builds its
-		// lexicographic compare (irtuplecompare.go).
-		return nil, nil, nil, bl.tupleComparable(k)
+		return comparatorPick{tuple: bl.tupleComparable(k, nil)}
 	}
 	if irNominalElemKind(k) || irRangeDistinctElem(k) {
 		if local := bl.localCompareItem(k); local != nil {
-			return local, nil, nil, true
+			return comparatorPick{local: local}
 		}
 		if sym := bl.siblingCompareSym(k); sym != nil {
-			return nil, sym, nil, true
+			return comparatorPick{sibling: sym}
 		}
-	} else if irContainerBaseName(k) != "" {
-		if sym := bl.stdCompareInstanceSym(k); sym != nil {
-			return nil, sym, nil, true
+	} else if base := irContainerBaseName(k); base != "" {
+		if sym := bl.g.comparatorInstance(bl.g.stdGenericTemplate(base, "compare"), k, nil); sym != nil {
+			return comparatorPick{sibling: sym}
 		}
 	}
-	f := bl.g.stdCompareAt(k, stdEnumKind(stdEnumOrdering))
-	if f == nil || (f.irBody == nil && !(f.rtCall != "" && irScalarHost(f))) {
-		return nil, nil, nil, false
+	if f := bl.g.stdCompareAt(k, stdEnumKind(stdEnumOrdering)); comparatorBody(f) {
+		return comparatorPick{std: f}
 	}
-	return nil, nil, f, true
+	return comparatorPick{}
 }
 
-// comparatorOperand emits the comparator sortComparator chose for elem as a
-// function value: a reference to the program's impl body (this file's or the
-// declaring file's) or to std's retained body, or a forwarding body around
-// std's host.
-func (bl *irScalarBuilder) comparatorOperand(at ast.Node, elem kind, local *implItem, sibling *ir.Symbol, std *stdFunc) ir.Temp {
-	if elem.tag == tagTuple && local == nil && sibling == nil && std == nil {
-		return bl.tupleComparator(at, elem)
+// comparatorOperand builds the comparator p for elem as a function value: a
+// reference to the program's impl body (this file's or the declaring
+// file's), to a std instance's or std's retained body, a forwarding body
+// around std's host, or for a tuple its lexicographic compare.
+func (bl *irScalarBuilder) comparatorOperand(at ast.Node, elem kind, elemType analysis.Type, p comparatorPick) ir.Temp {
+	bl.noteElemImpl(at, "a comparator", elemType, 0)
+	if p.tuple {
+		return bl.tupleComparator(at, elem, elemType)
 	}
 	pos := bl.g.irNodePos(at)
 	switch {
-	case sibling != nil:
-		ref := ir.NewRefFunc(pos, bl.f.NewTemp(), sibling)
+	case p.sibling != nil:
+		ref := ir.NewRefFunc(pos, bl.f.NewTemp(), p.sibling)
 		bl.b.Append(ref)
 		bl.side(ref.Dst(), irScalarSide{k: funcKindIn(bl.g, []kind{elem, elem}, stdEnumKind(stdEnumOrdering))})
 		return ref.Dst()
-	case local != nil:
-		ref := ir.NewRefFunc(pos, bl.f.NewTemp(), bl.g.irCalleeSym(local, elem.nomi()+"."+local.name))
+	case p.local != nil:
+		ref := ir.NewRefFunc(pos, bl.f.NewTemp(), bl.g.irImplSym(p.local))
 		bl.b.Append(ref)
-		bl.side(ref.Dst(), irScalarSide{k: funcKindIn(bl.g, local.params, local.result)})
+		bl.side(ref.Dst(), irScalarSide{k: funcKindIn(bl.g, p.local.params, p.local.result)})
 		return ref.Dst()
-	case std.irBody == nil:
-		fv := ir.NewFuncValue(pos, bl.f.NewTemp(), bl.irHostForward(at, std))
+	case p.std.irBody == nil:
+		fv := ir.NewFuncValue(pos, bl.f.NewTemp(), bl.irHostForward(at, p.std))
 		bl.b.Append(fv)
-		bl.side(fv.Dst(), irScalarSide{k: funcKindIn(bl.g, std.params, std.result)})
+		bl.side(fv.Dst(), irScalarSide{k: funcKindIn(bl.g, p.std.params, p.std.result)})
 		return fv.Dst()
 	}
-	ref := ir.NewRefFunc(pos, bl.f.NewTemp(), std.irBody.Sym())
+	ref := ir.NewRefFunc(pos, bl.f.NewTemp(), p.std.irBody.Sym())
 	bl.b.Append(ref)
-	bl.side(ref.Dst(), irScalarSide{k: funcKindIn(bl.g, std.params, std.result)})
+	bl.side(ref.Dst(), irScalarSide{k: funcKindIn(bl.g, p.std.params, p.std.result)})
 	return ref.Dst()
 }
 
 // elemComparator is elem's `Comparable.compare` as a function value, chosen
 // as `Iter.sort` chooses it, or false when elem has none the builder can
-// name.
-func (bl *irScalarBuilder) elemComparator(at ast.Node, elem kind) (ir.Temp, bool) {
-	local, sibling, std, ok := bl.sortComparator(elem)
+// name. elemType is the checker's type elem was read from, or nil.
+func (bl *irScalarBuilder) elemComparator(at ast.Node, elem kind, elemType analysis.Type) (ir.Temp, bool) {
+	p, ok := bl.sortComparator(elem, elemType)
 	if !ok {
 		return ir.NoTemp, false
 	}
-	return bl.comparatorOperand(at, elem, local, sibling, std), true
+	return bl.comparatorOperand(at, elem, elemType, p), true
 }
 
 // irRangeKnownCountHost names the VM host for a Range's count protocol.
 const irRangeKnownCountHost = "Range.known_count"
 
-// localCompareItem is a nominal element's local `Comparable.compare`, the
-// first route compareResult takes, with a body the builder can retain.
 // siblingCompareSym is the callee symbol of a sibling file's written
 // `impl Comparable for T { fn compare(a: T, b: T) -> Ordering }`, for an element
 // type another file of the program declares, or nil.
@@ -887,13 +889,13 @@ func (bl *irScalarBuilder) siblingCompareSym(elem kind) *ir.Symbol {
 	}
 	call := &ast.Call{Args: []ast.Node{nil, nil}}
 	args := irQualArgs{temps: []ir.Temp{ir.NoTemp, ir.NoTemp}, kinds: []kind{elem, elem}, mobile: []bool{true, true}, ok: true}
-	p := bl.qualSiblingIfaceImplPlan(call, args, elem.def, "compare", "Comparable")
+	p := bl.qualSiblingIfaceImplPlan(call, args, elem.def, "compare", stdIfaceImplKey(stdComparable))
 	if p == nil {
 		// A std instance's body at a program's type (a tuple's part in
 		// `List.compare<(Int, P)>`): the impl is the program's, which
 		// callerImplPlan finds as it does for `Comparable.compare(a, b)`
 		// written there.
-		p = bl.callerImplPlan(call, args, "Comparable", "compare", elem)
+		p = bl.callerImplPlan(call, args, stdIfaceImplKey(stdComparable), "compare", elem)
 	}
 	if p == nil || p.sym == nil || p.result != stdEnumKind(stdEnumOrdering) {
 		return nil
@@ -901,43 +903,17 @@ func (bl *irScalarBuilder) siblingCompareSym(elem kind) *ir.Symbol {
 	return p.sym
 }
 
-// stdCompareInstanceSym is the callee symbol of the instance of a std generic
-// container's `Comparable.compare` at k (`impl Comparable for List<T>` at
-// `List<Int>`), or nil.
-func (bl *irScalarBuilder) stdCompareInstanceSym(k kind) *ir.Symbol {
-	s := bl.g.stdInsts
-	base := irContainerBaseName(k)
-	if s == nil || base == "" {
-		return nil
-	}
-	f := bl.g.stdGenericTemplate(base, "compare")
-	if f == nil || !stdGenericTemplateUsable(f) {
-		return nil
-	}
-	ord := stdEnumKind(stdEnumOrdering)
-	tps, ib := s.stdTemplateParams(f)
-	args, ok := bl.g.stdRecvTypeArgs(tps, ib, k, false)
-	if !ok {
-		return nil
-	}
-	inst, _ := s.instantiate(f, tps, args, bl.g)
-	if inst == nil || len(inst.view.params) != 2 || inst.view.params[0] != k || inst.view.params[1] != k || inst.view.result != ord {
-		return nil
-	}
-	return inst.sym
-}
-
+// localCompareItem is a nominal element's local `Comparable.compare`, with
+// a body the builder can retain (comparesAt), or nil.
 func (bl *irScalarBuilder) localCompareItem(elem kind) *implItem {
-	impl := bl.g.implsByIface["Comparable"][elem]
-	if impl == nil || !impl.lowerable {
+	impl := bl.g.implsByIface[stdIfaceImplKey(stdComparable)][elem]
+	if impl == nil {
 		return nil
 	}
-	it := impl.items["compare"]
-	if it == nil || !it.lowerable || irImplSource(it) == nil || len(it.params) != 2 ||
-		it.params[0] != elem || it.params[1] != elem || it.result != stdEnumKind(stdEnumOrdering) {
-		return nil
+	if it := impl.items["compare"]; comparesAt(it, elem) {
+		return it
 	}
-	return it
+	return nil
 }
 
 // markCtl widens one callback to a signalling form while its enclosing call's
@@ -963,10 +939,13 @@ func (bl *irScalarBuilder) markCtlCapture(c *ast.Capture) func() {
 
 // lambdaOfCapture lowers lam, the lambda capture c stands for, widened to
 // the signalling form when c is a signalling callback (markCtlCapture).
+// lam carries c's type (carryType), so its result is the one the checker
+// gave c.
 func (bl *irScalarBuilder) lambdaOfCapture(c *ast.Capture, lam *ast.Lambda) (ir.Temp, kind, bool, bool) {
 	if bl.ctlCaptures[c] {
 		defer bl.markCtl(lam, irCtlAdapter)()
 	}
+	defer bl.g.carryType(lam, bl.g.recordedType(c))()
 	return bl.lambda(lam)
 }
 
@@ -1001,35 +980,35 @@ func (bl *irScalarBuilder) markCtlRef(ref ast.Node) func() {
 	return func() { delete(bl.ctlRefs, ref) }
 }
 
-// iterMaybeKind is the positional terminals' `Maybe<elem>`, answered when the
-// prelude anchors Maybe: the process-wide instance for a package-neutral
-// element, and this gen's own instance for a declared type's.
-func (bl *irScalarBuilder) iterMaybeKind(elem kind) (kind, bool) {
-	bl.g.loadPreludes()
-	if _, anchored := bl.g.preludeNamed("Maybe"); !anchored {
+// iterOptionKind is the positional terminals' `Option<elem>`, answered when the
+// std declares Option in the spec's shape: the process-wide instance for a
+// package-neutral element, and this gen's own instance for a declared
+// type's.
+func (bl *irScalarBuilder) iterOptionKind(elem kind) (kind, bool) {
+	if _, anchored := preludeSpecAnchor(preludeSpecNamed("Option")); !anchored {
 		return kindInvalid, false
 	}
-	mk, shared := bl.g.sharedMaybe(elem)
+	mk, shared := bl.g.sharedOption(elem)
 	if !shared && irCallableValueKind(elem) {
-		// `Maybe<Point>` renders package-relative, so it is this gen's
-		// instance, as `List.head` over the same list asks for it. The
+		// `Option<Point>` renders package-relative, so it is this gen's
+		// instance, as `List.first` over the same list asks for it. The
 		// callable domain, not only the retained one: an interface element
-		// (`List<Named>`) is held as the concrete value, and `maybeOf`, which
-		// `Map.get` and `List.head` ask, already instantiates Maybe at it.
-		mk = bl.g.preludeInstance(bl.g.preludeByName["Maybe"], []kind{elem})
-		// kindInvalid: propagates — preludeInstance answers kindInvalid for an element Maybe cannot be instantiated at, and the terminal declines.
+		// (`List<Named>`) is held as the concrete value, and `optionOf`, which
+		// `Map.get` and `List.first` ask, already instantiates Option at it.
+		mk = bl.g.preludeInstanceOf(preludeSpecNamed("Option"), []kind{elem})
+		// kindInvalid: propagates — preludeInstance answers kindInvalid for an element Option cannot be instantiated at, and the terminal declines.
 		shared = mk != kindInvalid
 	}
-	// elem is a lowered sequence's element, so callable or Unit, and Maybe
+	// elem is a lowered sequence's element, so callable or Unit, and Option
 	// carries any value of the domain (irRetainedPreludePayload).
 	if !shared || !irRetainedValueKind(mk) {
-		panic("irbuild: no retained Maybe over the element " + elem.nomi())
+		panic("irbuild: no retained Option over the element " + elem.nomi())
 	}
 	return mk, true
 }
 
-// iterPaired appends a stage whose Go realization takes a minted tuple
-// constructor as its last operand: `Iter.with_index` and `Iter.zip`.
+// iterPaired appends a stage whose elements are pairs the VM builds:
+// `Iter.with_index` and `Iter.zip`.
 func (bl *irScalarBuilder) iterPaired(t *ast.Call, op ir.IterOp, k kind, operands ...ir.Temp) ir.Temp {
 	n := ir.NewIter(bl.g.irNodePos(t), bl.f.NewTemp(), op, ir.IterOverSeq, operands...)
 	bl.b.Append(n)
@@ -1058,8 +1037,8 @@ func (bl *irScalarBuilder) iterPlainView(at ast.Node, src ir.Temp, sk kind) (ir.
 		return view(ir.IterOverVector)
 	case analysis.IterViewSet:
 		return view(ir.IterOverSet)
-	case analysis.IterViewMaybe:
-		return view(ir.IterOverMaybe)
+	case analysis.IterViewOption:
+		return view(ir.IterOverOption)
 	case analysis.IterViewMap, analysis.IterViewRange, analysis.IterViewImpl:
 		// `Iter.zip(xs, m)`, `Iter.zip(xs, 5..9)`: a Map pushes its `(K, V)`
 		// pairs, a Range its elements and a user source what its
@@ -1088,8 +1067,7 @@ func irIterSourceArg(t *ast.Call) ast.Node {
 	return argExpr(t.Args[0])
 }
 
-// mapView views a Map as its `(K, V)` pairs. Go takes a minted tuple
-// constructor; the VM builds the tuple itself.
+// mapView views a Map as its `(K, V)` pairs. The VM builds each tuple.
 func (bl *irScalarBuilder) mapView(at ast.Node, src ir.Temp, m, pair kind) ir.Temp {
 	n := ir.NewIter(bl.g.irNodePos(at), bl.f.NewTemp(), ir.IterView, ir.IterOverMap, src)
 	bl.b.Append(n)
@@ -1114,4 +1092,18 @@ func irMustHold(held bool, stage string, k kind) {
 	if !held {
 		panic("iterCall: " + stage + " builds " + k.nomi() + ", which the domain does not hold")
 	}
+}
+
+// coerceSeqElem is seq, a sequence of from, as a sequence of to, by the
+// covariant conversion convertTo does (irbuild package doc, "Covariant
+// conversion"); seq itself where from is to.
+func (bl *irScalarBuilder) coerceSeqElem(at ast.Node, seq ir.Temp, from, to kind) (ir.Temp, bool) {
+	if from == to {
+		return seq, true
+	}
+	v, got, ok := bl.convertTo(at, seq, seqKindIn(bl.g, from), seqKindIn(bl.g, to))
+	if !ok || got != seqKindIn(bl.g, to) {
+		return ir.NoTemp, false
+	}
+	return v, true
 }

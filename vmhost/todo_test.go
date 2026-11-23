@@ -91,7 +91,7 @@ fn area(s: Shape) -> Int
 end
 
 fn first<T>(xs: List<T>, d: T) -> T
-    case List.head(xs)
+    case List.first(xs)
         Some(x) -> x
         None -> todo "empty"
     end
@@ -302,7 +302,7 @@ fn title_of(todo: Todo) -> String
     todo.title
 end
 
-fn pick(m: Maybe<Int>) -> Int
+fn pick(m: Option<Int>) -> Int
     case m
         Some(todo) -> todo
         None -> todo

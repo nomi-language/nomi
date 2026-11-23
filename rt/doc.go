@@ -2,7 +2,7 @@
 // arithmetic and its trap text, Float semantics, structural hashing,
 // equality, scalar rendering, the frame, the task and supervisor runtime,
 // and the test reporter. The VM (internal/vm) runs over it, and built
-// executables and the generated FFI wrapper link it. Its internal
+// executables link it. Its internal
 // organization may change freely to serve the VM.
 //
 // # It is a leaf
@@ -71,7 +71,17 @@
 // A literal too long for int64 is carried through the AST and IR as a big
 // constant, and the image encodes it as base-10 text.
 //
-// `derive Hashable`'s mixers and `Int.wrapping_add`, `wrapping_sub` and
-// `wrapping_mul` ([IntWrapAdd] and its siblings, over [Wrap64]) return the low 64 bits of
-// the exact result as a signed int64, so a hash stays a 64-bit number.
+// `Int.wrapping_add`, `wrapping_sub` and `wrapping_mul` ([IntWrapAdd] and
+// its siblings, over [Wrap64]) return the low 64 bits of the exact result as
+// a signed int64, so a hash a program writes stays a 64-bit number.
+//
+// # Hashing
+//
+// Every structural hash, `String.hash` and `Bytes.hash` among them, is keyed
+// by a 128-bit key each process draws from crypto/rand when it starts, so
+// nobody outside the process can choose keys that collide; NOMI_HASH_SEED
+// fixes it, and a test binary fixes it for itself and its children
+// (hashkey.go). Strings and Bytes hash by SipHash-1-3, composites fold
+// through a keyed non-linear mix, and an Int and a Float keep their own
+// bits (hash.go).
 package rt

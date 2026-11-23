@@ -27,6 +27,7 @@ import (
 	"sync"
 	"syscall"
 
+	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/vmcmd"
 )
 
@@ -78,7 +79,7 @@ func runWatch(ctx context.Context, path string, args []string, stdout, stderr io
 	if isImageFilePath(path) {
 		return fmt.Errorf("nomi run --watch: %s is a compiled program, with no source to watch; watch the .nomi file it was built from", path)
 	}
-	absPath, err := runEntry(path)
+	absPath, err := programEntry("run", path)
 	if err != nil {
 		return err
 	}
@@ -104,7 +105,7 @@ func testWatch(ctx context.Context, parsed testArgs, stdout, stderr io.Writer, s
 		func() []string { return append(nomiFilesUnder(parsed.root), loaded...) },
 		func() { loaded = testedFiles(parsed.root) },
 		func(ctx context.Context, stdout, stderr io.Writer, stdin io.Reader) {
-			err := testVM(ctx, parsed.root, parsed.opts, parsed.format, parsed.timeout, stdout, stderr, stdin)
+			err := testVM(ctx, parsed, stdout, stderr, stdin)
 			if err != nil && !errors.Is(err, errTestsFailed) {
 				fmt.Fprintln(stderr, err)
 			}
@@ -115,7 +116,7 @@ func testWatch(ctx context.Context, parsed testArgs, stdout, stderr io.Writer, s
 // testedFiles is every file the tests under root load, and the nomi.toml
 // of each one's project.
 func testedFiles(root string) []string {
-	tests, _ := discoverTestFiles(root)
+	tests, _ := frontend.TestFiles(root)
 	var files []string
 	for _, f := range tests {
 		files = append(files, programFiles(f)...)

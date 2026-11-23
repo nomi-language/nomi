@@ -344,15 +344,22 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		if proj != nil {
 			moduleIndex = proj.ModuleIndex
 		}
+		// A dependency's file is built in its own module: at its root,
+		// resolving its imports through its module's names.
+		in, root := moduleIndex.moduleOfKey(key), projectRoot
+		if in != "" && in != "std" {
+			root = moduleIndex.Roots[in]
+		}
 		b := &builder{
 			file:              fa,
 			modules:           localModules,
 			moduleSyms:        moduleSyms,
 			loader:            loader,
-			projectRoot:       projectRoot,
+			projectRoot:       root,
 			moduleAlias:       moduleAliasForFile(key, filePath),
 			currentModuleName: currentModuleName,
 			moduleIndex:       moduleIndex,
+			inModule:          in,
 			cache:             cache,
 			loading:           loading,
 			stdlibFAs:         stdlibFAs,
@@ -366,7 +373,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	// Auto-prepend the prelude import chain to every non-stdlib file.
 	// The legacy std.Load()-driven path made prelude's ModuleScope the
 	// parent scope of every user file, so bare lookups for Some/None/Equal/...
-	// walked through prelude's Maybe/Ordering enums and found them as
+	// walked through prelude's Option/Ordering enums and found them as
 	// Members. Stdlib flows through the regular
 	// discovery pipeline so prelude is just another module, and the
 	// right way to surface its re-exported names is the same `import`
@@ -376,10 +383,10 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	//
 	// preludeImports() parses prelude.nomi once and returns its
 	// `pub import` chain as plain imports — mirroring
-	// prelude.nomi's drill-through structure (e.g. `std/maybe.Maybe.{self,
+	// prelude.nomi's drill-through structure (e.g. `std/option.Option.{self,
 	// None, Some}`) is what lets the variant names land in user scope
 	// without tripping the "cannot import variant 'X' directly" check.
-	preludeStmts, preludeErr := preludeImports(proj.ModuleIndex["std"], loader)
+	preludeStmts, preludeErr := preludeImports(proj.ModuleIndex.Roots["std"], loader)
 	var preludePaths [][]string
 	for _, stmt := range preludeStmts {
 		preludePaths = append(preludePaths, importStmtPath(stmt))
@@ -396,15 +403,14 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		entryNodes = prependPreludeImports(entryNodes, preludeStmts)
 	}
 
-	// Run @derive synthesis on every file's nodes before any sweep sees
-	// them. Synthesized impl-block nodes flow through Sweep A's
-	// defineSymbolStub like any hand-written impl block, so the analyzer's
-	// Impls / DispatchNames tables capture them automatically. Errors
-	// surface on each file's FileAnalysis.TypeErrors below.
+	// Lower every file's derives before any sweep sees them. The impl
+	// blocks lowering writes flow through Sweep A's defineSymbolStub like
+	// any hand-written impl block, so the analyzer's Impls / DispatchNames
+	// tables capture them automatically. Errors surface on each file's
+	// FileAnalysis.TypeErrors below.
 	//
-	// IMPORTANT: synthesis also happens in the front end
-	// (internal/frontend's Checker.Prepare calls SynthesizeDerives once
-	// before analysis). This block is the analysis-only entrypoint — when callers go
+	// IMPORTANT: lowering also happens in the front end
+	// (internal/frontend's Checker.Prepare lowers once before analysis). This block is the analysis-only entrypoint — when callers go
 	// straight to BuildProject (e.g. the LSP) we still want the same
 	// synthesis behaviour.
 	deriveErrsByKey := make(map[string][]TypeError, len(proj.Files)+1)
@@ -439,13 +445,12 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		lowered, lowerErrs := LowerDerivesWith(nodes, imported)
 		lowerErrs = append(partnerErrs, lowerErrs...)
 		loweredLen[key] = len(lowered)
-		extended, errs := SynthesizeDerives(lowered)
-		errs = append(lowerErrs, errs...)
-		// Universal default Debug: after derive synthesis, eagerly synthesize
+		extended, errs := lowered, lowerErrs
+		// Universal default Debug: after derive lowering, eagerly synthesize
 		// an `impl Debug` block for every declared type lacking ANY explicit Debug.
 		// Per-file (so the orphan rule attributes each auto-impl to its
-		// receiver type's home module) and after SynthesizeDerives (so an
-		// explicit `@derive Debug` suppresses the auto one). The synthesized
+		// receiver type's home module) and after lowering (so a `derive
+		// Debug` suppresses the auto one). The synthesized
 		// `impl Debug` blocks flow through Sweep A's defineSymbolStub like
 		// any other impl, landing in the Impls / dispatch tables.
 		extended = SynthesizeUniversalDebug(extended)
@@ -457,8 +462,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	partnerEntry, entryPartnerErrs := LowerPartnerDerives(entryNodes, entryModRel, projectNodes)
 	loweredEntry, entryLowerErrs := LowerDerives(partnerEntry)
 	entryLowerErrs = append(entryPartnerErrs, entryLowerErrs...)
-	extendedEntry, entryDeriveErrs := SynthesizeDerives(loweredEntry)
-	entryDeriveErrs = append(entryLowerErrs, entryDeriveErrs...)
+	extendedEntry, entryDeriveErrs := loweredEntry, entryLowerErrs
 	extendedEntry = SynthesizeUniversalDebug(extendedEntry)
 	entryNodes = extendedEntry
 
@@ -699,6 +703,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		}
 		fb.builder.defineImplicitSelfModule(fb.fa.ModuleScope)
 		fb.builder.validateInlineOpaqueDecls(fb.nodes)
+		fb.builder.validateRefinementDecls(fb.nodes)
 	}
 
 	// Every file's re-exports, before any file's annotations read them.
@@ -756,7 +761,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	declaredTypesByFile := make(map[string]map[string]bool)
 	for _, fb := range all {
 		implNodes := withoutRefusedSynthImpls(fb.fa, fb.nodes)
-		IndexImplBlockFuncDefs(implNodes, fb.key, fb.fa.Definitions, ifaceImpls, ifaceImplFiles, implBlockReceivers, implBlockInterfaceKeys, ifaceImplExterns, ifaceImplExternFiles, implBlockInterfaceKeysExtern, &inherentImpls)
+		IndexImplBlockFuncDefs(implNodes, fb.key, fb.fa.Definitions, fb.fa.ModuleScope, ifaceImpls, ifaceImplFiles, implBlockReceivers, implBlockInterfaceKeys, ifaceImplExterns, ifaceImplExternFiles, implBlockInterfaceKeysExtern, &inherentImpls)
 		collectInherentImplBlocks(implNodes, fb.key, &inherentBlocks)
 		names := make(map[string]bool)
 		collectDeclaredTypeNames(fb.nodes, names)
@@ -881,26 +886,14 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		}
 	}
 
-	// Sweep B-bounds: the derive field/payload bound check (spec §12
-	// *Derive*). Runs
-	// after Sweep B-ann so every file's own Impls is fully
-	// populated, and AFTER the project impl index has been built
-	// so CheckDeriveBounds can consult it
-	// for cross-file / stdlib impl knowledge. The (T, Iface) entries
-	// for the @derive'd types themselves are also present (registered
-	// by defineImplBlockStub on the synthesizer's emitted
-	// impl block during Sweep A/B-ann), letting recursive types
-	// pass their own self-reference check naturally.
-	byPath := make(map[string]*FileAnalysis, len(filesByKey))
-	for _, fa := range filesByKey {
-		if fa != nil && fa.FilePath != "" {
-			byPath[fa.FilePath] = fa
-		}
-	}
-	fileOf := func(path string) *FileAnalysis { return byPath[path] }
+	// Sweep B-bounds: the JSON derive gates (CheckDeriveBounds), which read
+	// a part's written type through the aliases of every file of the
+	// build. That each part has the derived interface is the checker's
+	// demand (checkDerivedParts).
+	fileOf := buildDeclFiles(filesByKey)
 	for _, fb := range built {
-		fb.fa.TypeErrors = append(fb.fa.TypeErrors, CheckDeriveBounds(fb.fa, fb.nodes, implIndex, fileOf)...)
-		fb.fa.TypeErrors = append(fb.fa.TypeErrors, CheckForeignDeriveBounds(fb.fa, fb.nodes, implIndex, fileOf)...)
+		fb.fa.TypeErrors = append(fb.fa.TypeErrors, CheckDeriveBounds(fb.fa, fb.nodes, fileOf)...)
+		fb.fa.TypeErrors = append(fb.fa.TypeErrors, CheckForeignDeriveBounds(fb.fa, fb.nodes, fileOf)...)
 	}
 
 	// The declarations are done. Each of the build's own files keeps what
@@ -1005,8 +998,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	// The build's files now have their types, and with them the primitives
 	// they declare. One declared under a name the stdlib's identity passes
 	// resolve would change the stdlib's answers, so such a build folds every
-	// file itself after all. The index fold answered holds the same impls,
-	// which is all CheckDeriveBounds read from it.
+	// file itself after all, into the index the fold answered.
 	if share != nil && !share.identitiesFit() {
 		*implIndex = *buildProjectImplIndex(filesByKey, own, owned)
 		share = nil
@@ -1021,7 +1013,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	// when unifying an interface-typed parameter against a concrete argument
 	// (e.g. an `Iter<T>`-typed param against a custom `impl Iter` argument —
 	// Set, the std/iter.nomi lazy wrappers). Without this, inline-lambda
-	// inference through those HOFs fails ("binary * type mismatch: T vs
+	// inference through those HOFs fails ("`*` needs two values of one type, and these are T and
 	// Int"). Over a base the stdlib's are in it already.
 	var typeArgFiles []*FileAnalysis
 	if share == nil {
@@ -1184,19 +1176,9 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		}
 		var programErrs []TypeError
 		if share != nil {
-			programErrs = append(programErrs, share.implCollisions(implIndex, own, qualifiedImplBlockReceivers, pathOf)...)
+			programErrs = append(programErrs, share.implCollisions(pathOf)...)
 		} else {
-			collisionIndex, collisionFiles := CollisionImplIndex(ifaceImpls, ifaceImplFiles, implIndex)
-			collisionIfaceKeys := make(map[*ast.FuncDef]string, len(implBlockInterfaceKeys)+len(implIndex.ImplBlockInterfaceKey))
-			for fn, key := range implIndex.ImplBlockInterfaceKey {
-				collisionIfaceKeys[fn] = key
-			}
-			for fn, key := range implBlockInterfaceKeys {
-				collisionIfaceKeys[fn] = key
-			}
-			programErrs = append(
-				programErrs, detectImplCollisions(collisionIndex, collisionFiles, qualifiedImplBlockReceivers, collisionIfaceKeys, implIndex.ImplIfaceOrigin, pathOf)...,
-			)
+			programErrs = append(programErrs, detectImplCollisions(programImplBlocks(filesByKey), receiverNames{entry: entryOriginOf(filesByKey), primitives: clashPrimitives}, pathOf)...)
 		}
 		// Inherent type-function name collisions (two type-body `fn m` items
 		// for one type after lowering).
@@ -1247,8 +1229,8 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		// backwards-compat with hand-rolled callers in tests).
 		crossModuleSegments := map[string]bool{}
 		if proj != nil {
-			for shortName := range proj.ModuleIndex {
-				crossModuleSegments[shortName] = true
+			for name := range proj.ModuleIndex.Roots {
+				crossModuleSegments[name] = true
 			}
 		}
 		ownModule := orphanRuleModule(currentModuleName, proj)
@@ -1256,10 +1238,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		if share != nil {
 			declModule = share.declaringModules(orphanRuleNames(ifaceImpls, implBlockReceivers), ownModule, crossModuleSegments)
 		} else {
-			declModule = declaringModuleIndex(
-				filesByKey, ownModule,
-				nil, nil, crossModuleSegments,
-			)
+			declModule = declaringModuleIndex(filesByKey, ownModule, crossModuleSegments)
 		}
 		implModuleOf := func(fn *ast.FuncDef) string {
 			return moduleNameFromKey(ifaceImplFiles[fn], ownModule, crossModuleSegments)
@@ -1408,7 +1387,7 @@ func populateProgramIndex(idx *ProjectImplIndex, filesByKey map[string]*FileAnal
 	// `DetectMissingImpls` judges an `Equatable` demand on a user's own
 	// `Error` satisfied by std/calendar's `derive Equatable for Error`, and
 	// accepts a program with no impl of its own. See missing_impl_identity.go.
-	covered, blocked := recordImplsByIdentity(idx, filesByKey, primitives)
+	covered, blocked := recordImplsByIdentity(idx, filesByKey, filesByKey, primitives)
 	idx.implNamesWithIdentity = coveredNotBlocked(covered, blocked)
 	addImplTypeArgs(idx, typeArgFiles)
 	// Now that BuildTypes has populated sym.Type on every impl's owning
@@ -1471,8 +1450,7 @@ const BootResultCode = "boot-result"
 // a `Result<App, E>`. Any other result answers itself, so a boot rejected for
 // returning the struct bare still types the program's field reads.
 func BootAppType(result Type) Type {
-	if et, ok := resolveTypeVar(result).(*EnumType); ok && et.Name == "Result" &&
-		(et.Origin == "std/results" || et.Origin == "") && len(et.TypeArgs) == 2 {
+	if et, ok := resolveTypeVar(result).(*EnumType); ok && isStdType(et, stdResultType) && len(et.TypeArgs) == 2 {
 		return et.TypeArgs[0]
 	}
 	return result
@@ -1720,7 +1698,12 @@ func repointSynthBandErrors(errs []TypeError, files func(each func(path string, 
 	return out
 }
 
-// synthSlotBase is the first line of the slot holding synthesized line.
+// synthSlotBase is the first line of the slot holding synthesized line:
+// one synthLineStride wide, or synthBlockLines in the slot the Debug of
+// the types declared in bodies shares (synthOriginBlock).
 func synthSlotBase(line int) int {
+	if block := synthSlot(synthOriginBlock, 0, 0); line >= block {
+		return block + (line-block)/synthBlockLines*synthBlockLines
+	}
 	return synthLineBase + (line-synthLineBase)/synthLineStride*synthLineStride
 }

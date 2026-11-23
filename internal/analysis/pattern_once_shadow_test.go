@@ -34,7 +34,7 @@ func checkOnceShadowProject(t *testing.T, entry string, siblings map[string]stri
 	}
 	all := append([]analysis.TypeError{}, fa.TypeErrors...)
 	all = append(all, analysis.CheckTypes(fa, nodes)...)
-	all = append(all, analysis.CheckUnusedBindings(fa)...)
+	all = append(all, analysis.CheckUnusedBindings(fa, nodes)...)
 	for _, sib := range cache {
 		all = append(all, sib.TypeErrors...)
 	}
@@ -134,7 +134,7 @@ end
 			name: "a pattern if",
 			src: `once not_found: Int = 404
 
-pub fn describe(m: Maybe<Int>) -> Int
+pub fn describe(m: Option<Int>) -> Int
   if Some(not_found) = m then
     not_found
   else
@@ -149,7 +149,7 @@ end
 			name: "a binding with else",
 			src: `once not_found: Int = 404
 
-pub fn describe(m: Maybe<Int>) -> Int
+pub fn describe(m: Option<Int>) -> Int
   Some(not_found) = m else
       return 0
   end

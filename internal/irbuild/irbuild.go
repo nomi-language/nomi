@@ -3,6 +3,7 @@ package irbuild
 import (
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -14,7 +15,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// Module is one Nomi module's checked AST, the unit of codegen.
+// Module is one Nomi module's checked AST, the unit of lowering.
 type Module struct {
 	// Path is the .nomi file the module was checked from, absolute. Used to
 	// blame Nomi source in diagnostics.
@@ -69,6 +70,13 @@ type Program struct {
 	// analyzed with (frontend.Config.VirtualFiles), or nil. std/compiler's hosts
 	// resolve a checked or run source's imports against them.
 	VirtualFiles map[string]string
+	// ErrorDecls is each declaration whose check reported an error, in a
+	// program the front end refused (frontend.Project.ErrorDecls): a
+	// function, an impl function, a test or a group. The builder leaves
+	// each unlowered, attempting nothing in it, and lowers the rest, so an
+	// editor can show the effects of what checked. Nil for a program that
+	// checked.
+	ErrorDecls map[ast.Node]bool
 	// Stop, when set, reports that the lowering's caller no longer wants
 	// it. GenerateIR asks before each phase, and in each per-file phase
 	// before each file, and answers ErrStopped once it reports true.
@@ -156,12 +164,18 @@ func Analyze(entryPath string) (*Program, error) {
 // AnalyzeFile is Analyze with the host's front-end configuration: cfg.Provided
 // names the `host fn` keys the host's tables answer.
 //
-// Source-bound declarations (`go alias.Symbol`) are always treated as
-// provided here: the VM reaches them through adapters the FFI wrapper
-// generates, never by looking a key up in a registry, so a missing
-// registration is not something this front end can see or needs to.
+// A program the front end refuses is answered as a nil Program and the
+// error, except to a caller that sets cfg.ErrorDecls: when every error is
+// in a function, an impl function, a test or a group
+// (frontend.Project.ErrorDecls), that caller gets the Program beside the
+// error, with ErrorDecls set, the program an editor lowers to show the
+// effects of the declarations that checked (refusedProgram).
 func AnalyzeFile(entryPath string, cfg frontend.Config) (*Program, error) {
 	abs, err := filepath.Abs(entryPath)
+	if err != nil {
+		return nil, err
+	}
+	data, err := os.ReadFile(abs)
 	if err != nil {
 		return nil, err
 	}
@@ -171,15 +185,7 @@ func AnalyzeFile(entryPath string, cfg frontend.Config) (*Program, error) {
 	// mode produced it. Parse errors fall through to the chosen mode so the
 	// reported text is its own.
 	hasTests, _ := frontend.FileDeclaresTests(abs)
-	cfg.SourceBoundProvided = true
-	fe := frontend.New(cfg)
-	proj, err := fe.CheckFile(abs, frontend.Mode{Tests: hasTests})
-	if err != nil {
-		return nil, err
-	}
-	p := fileProgram(abs, proj, hasTests)
-	p.interfaces = fe.Interfaces
-	return p, nil
+	return analyzeFileSource(abs, string(data), hasTests, cfg)
 }
 
 // AnalyzeFileSource is AnalyzeFile for the file at entryPath whose text is
@@ -190,15 +196,29 @@ func AnalyzeFileSource(entryPath, src string, cfg frontend.Config) (*Program, er
 		return nil, err
 	}
 	hasTests, _ := frontend.SourceDeclaresTests(src)
-	cfg.SourceBoundProvided = true
+	return analyzeFileSource(abs, src, hasTests, cfg)
+}
+
+// analyzeFileSource is AnalyzeFileSource for the file at abs, checked with
+// its tests when hasTests is set.
+func analyzeFileSource(abs, src string, hasTests bool, cfg frontend.Config) (*Program, error) {
 	fe := frontend.New(cfg)
-	proj, err := fe.CheckFileSource(abs, src, frontend.Mode{Tests: hasTests})
-	if err != nil {
+	proj, err := fe.AnalyzeFileSource(abs, src, frontend.Mode{Tests: hasTests})
+	if refusedProgram(proj, err) {
 		return nil, err
 	}
 	p := fileProgram(abs, proj, hasTests)
 	p.interfaces = fe.Interfaces
-	return p, nil
+	p.ErrorDecls = proj.ErrorDecls
+	return p, err
+}
+
+// refusedProgram reports whether the front end's answer, proj beside err,
+// is a refusal that answers no Program: an error, unless the caller asked
+// for the declarations that hold it (frontend.Config.ErrorDecls) and every
+// error is in one (frontend.Project.ErrorDecls).
+func refusedProgram(proj *frontend.Project, err error) bool {
+	return err != nil && (proj == nil || proj.ErrorDecls == nil)
 }
 
 // fileProgram is the Program of a checked file entry at abs.
@@ -212,9 +232,9 @@ func fileProgram(abs string, proj *frontend.Project, hasTests bool) *Program {
 			path = f.Key + ".nomi"
 		}
 		// A sibling's tail calls are marked here, because the entry pipeline
-		// marks only the entry's (frontend.Checker.Analyze). Without it a
-		// sibling's tail-recursive function formed no tail plan. The pass is
-		// idempotent. See siblingtailmark_test.go.
+		// marks only the entry's (frontend.Checker.Analyze). An unmarked tail
+		// call lowers as an ordinary call. The pass is idempotent. See
+		// siblingtailmark_test.go.
 		analysis.MarkTailCalls(f.Nodes)
 		mods = append(mods, Module{Path: path, Name: f.Key, Nodes: f.Nodes, FA: f.FA})
 	}
@@ -239,12 +259,14 @@ func AnalyzeSource(name, src string) (*Program, error) {
 // are virtual (cfg.VirtualFiles, cfg.VirtualManifest). It is the front end the
 // tour playground and the REPL run, neither of which has a filesystem to read
 // a sibling from. Every sibling becomes a Module, as Analyze makes one per
-// file.
+// file. A program the front end refuses is answered as AnalyzeFile answers
+// it: a nil Program, or for a caller that sets cfg.ErrorDecls, the Program
+// beside the error when every error is in a declaration.
 func AnalyzeVirtual(name, src string, cfg frontend.Config) (*Program, error) {
 	hasTests, _ := frontend.SourceDeclaresTests(src)
 	fe := frontend.New(cfg)
-	proj, err := fe.CheckSource(name, src, frontend.Mode{Tests: hasTests})
-	if err != nil {
+	proj, err := fe.AnalyzeSource(name, src, frontend.Mode{Tests: hasTests})
+	if refusedProgram(proj, err) {
 		return nil, err
 	}
 	entry := name + ".nomi"
@@ -262,7 +284,7 @@ func AnalyzeVirtual(name, src string, cfg frontend.Config) (*Program, error) {
 		analysis.MarkTailCalls(f.Nodes)
 		mods = append(mods, Module{Path: path, Name: f.Key, Nodes: f.Nodes, FA: f.FA})
 	}
-	return &Program{Modules: mods, HasTests: hasTests, Root: proj.Root, VirtualFiles: fe.VirtualFiles(), interfaces: fe.Interfaces}, nil
+	return &Program{Modules: mods, HasTests: hasTests, Root: proj.Root, VirtualFiles: fe.VirtualFiles(), interfaces: fe.Interfaces, ErrorDecls: proj.ErrorDecls}, err
 }
 
 // Result is a program lowered to IR.
@@ -271,30 +293,40 @@ type Result struct {
 	// without one runs and exits 0.
 	HasMain bool
 	// IR is the `ir.Module` each compilation unit that retained a function
-	// produced, in unit order. It is the SECOND CONSUMER's input, and it is
-	// on the Result rather than behind a second entry point because the two
-	// consumers must read what ONE lowering built: a `BuildIR` that re-ran
-	// the front end and the producer would be a second lowering, and "the
-	// two backends read the same graph" would then be a claim about two
-	// graphs that happened to agree.
+	// produced, in unit order.
 	//
 	// A unit that retained nothing contributes no entry, because
-	// `gen.irModule` mints the container lazily — `irtable.go`'s reason, "a
-	// container nobody asked for is a map nobody reads".
+	// `gen.irModule` makes the container on first use.
 	// Use IRModules for execution with the compilation's stdlib dependencies.
 	IR []*ir.Module
+	// abstract is the lowering's abstract bodies, made on first use
+	// (Abstract, abstract.go).
+	abstract *abstractLowering
 	// irLibraries shares immutable graphs with the process-cached stdlib index.
 	irLibraries []*ir.Module
-	// irHostKeys are the extern keys the program's Go-bound `host fn` bodies
+	// sharedStd is how many of irLibraries, the first, are the shared
+	// stdlib's modules (GenerateIR's).
+	sharedStd int
+	// irHostKeys are the extern keys the program's `host fn` bodies
 	// cross under: bindings only a host that linked the project's Go
 	// packages can supply. See irhostfn.go.
 	irHostKeys map[string]bool
 	// Literals are the typed literals checked at compile time
 	// that the user units lowered, in unit order (irliteralcell.go).
 	Literals []LiteralSite
+	// Refinements are the literals the user units' files check as
+	// refinements, in unit order (refinement.go).
+	Refinements []RefinementSite
+	// RefinementRules are the refinements the user units' files declare,
+	// whose rules must be pure (refinement.go).
+	RefinementRules []RefinementRuleSite
 	// Exports are the program's `export fn` declarations, in unit order
 	// and then declaration order (exports.go).
 	Exports []Export
+	// HostFns are the `host fn`s at the top of the program's own files, in
+	// unit order and then declaration order, with the conversions a host
+	// that answers them in JSON needs (exports.go).
+	HostFns []HostFn
 	// instMods are the program's std instances, the last of irLibraries.
 	instMods []*ir.Module
 	// linkedMods are the kept lowering's modules of the listed std modules
@@ -310,9 +342,17 @@ type Result struct {
 	// kept is what Keep writes of the lowering (perfile.go).
 	kept *keptState
 	// perFileTables are, for a lowering of one file, the registry's
-	// program-wide sets once it is done, and file what it lowered.
-	perFileTables struct{ erased, boxed, synthRefused []string }
-	file          *relowered
+	// program-wide sets once it is done, the interfaces it rendered through
+	// every implementer's Debug and those the file implements
+	// (KeptDebugRendering), and file what it lowered.
+	perFileTables struct {
+		erased, boxed, synthRefused     []string
+		debugRendered, debugImplemented []string
+		// refinements and refinementRules are the file's own.
+		refinements     []RefinementSite
+		refinementRules []RefinementRuleSite
+	}
+	file *relowered
 	// declines and refusals are each attempt's decline and each refused
 	// construct, by the file it is in (perfile.go).
 	declines, refusals map[string][]string
@@ -327,7 +367,7 @@ func (r *Result) IRModules() []*ir.Module {
 	return append(mods, r.irLibraries...)
 }
 
-// HostKeys are the extern keys the program's Go-bound `host fn` bodies cross
+// HostKeys are the extern keys the program's `host fn` bodies cross
 // under, sorted: what a runner's host tables must answer. ir.Image.HostKeys
 // holds the same list.
 func (r *Result) HostKeys() []string {
@@ -363,8 +403,6 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	// blockers. See suppression.go.
 	var masked []Suppression
 	hasMain := false
-	// The lowered standard library, built once for the process.
-	std := stdlibLowering()
 	own := len(p.Modules)
 	p = withProgramStd(p)
 	// The listed std modules p reaches, lowered once for the process and
@@ -379,6 +417,10 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 			linked = ls
 		}
 	}
+	// The lowered standard library, built once for the process. Taken after
+	// the listed lowering is, whose decoding decodes the shared modules it
+	// names, so the program links them.
+	std := stdlibLowering()
 	// Every type declaration in the program, keyed by the node that declared
 	// it and named program-uniquely, so one module can name both its own
 	// `Point` and a sibling file's. See foreign.go.
@@ -416,6 +458,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 		p.Modules[i].DeclaresTests = i == 0 && p.HasTests && p.entryFirst()
 		gens[i] = newGen(&p.Modules[i], reg.pkgOf[i], std, files, i, reg)
 		gens[i].dc = declines
+		gens[i].errorDecls = p.ErrorDecls
 		gens[i].linked = linked != nil && i >= linkFrom
 		gens[i].fromObjects = p.objects != nil && i > 0 && i < own
 		if gens[i].fromObjects && p.Modules[i].bodies {
@@ -426,7 +469,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	// One table of generic stdlib instances for the whole program, so a
 	// sibling file's instances are the entry's too. See stdinst.go.
 	insts := newStdInstances(std, declines)
-	insts.program = gens
+	insts.program, insts.stdOwn = gens, p.noLinkStd
 	for _, g := range gens {
 		g.stdInsts = insts
 	}
@@ -448,6 +491,10 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	// type-qualified call in one file may name an impl function declared in
 	// another. See siblingimpl.go.
 	files.resolveImplMembers(gens)
+	// A refinement's generated `try_from` calls its parent's, which another
+	// file's owner block may hold, so owner functions are indexed before
+	// the synthesized impls are lowered too (refinement.go).
+	files.resolveOwnerMembers(gens)
 	// The synthesized impls are lowered once the index exists, since a
 	// derived body may call another file's impl, and indexed again after,
 	// so a call never plans one the speculation refused. See settleImpls.
@@ -459,7 +506,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	}
 	files.resolveImplMembers(gens)
 	// Owner functions are registered with their blocks and lowered with
-	// them; a call from another file finds them here (siblingOwnerPlan).
+	// them; a call from another file finds them here (siblingOwnerPlanFor).
 	files.resolveOwnerMembers(gens)
 	// Every file's impls are registered now and no body has been lowered yet,
 	// which is the one window in which "does this PROGRAM implement I for T?"
@@ -494,24 +541,19 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	if p.stdCases != nil {
 		cases = p.stdCases(&programBuild{reg: reg, files: files, impls: impls, insts: insts, units: len(gens)})
 	}
-	// The VM links by IR symbol, so it links every cached stdlib module, in
-	// package order.
-	stdPkgs := make([]string, 0, len(std.irModules))
-	for pkg := range std.irModules {
-		stdPkgs = append(stdPkgs, pkg)
-	}
-	sort.Strings(stdPkgs)
-	irLibraries := make([]*ir.Module, 0, len(stdPkgs))
-	for _, pkg := range stdPkgs {
-		irLibraries = append(irLibraries, std.irModules[pkg])
-	}
+	// The libraries the program's withdrawn reads are checked against: every
+	// cached stdlib module, in package order, only consulted. What the
+	// program links is its closure of them, chosen once its own modules are
+	// done (linkedShared).
+	irLibraries := std.sortedModules()
 	if linked != nil {
 		irLibraries = append(irLibraries, linked.mods...)
 	}
 	// The IR each unit retained, in unit order. The entry unit's module
 	// records the program boot and its `group` boots, retained or not.
 	// A unit that retained nothing has no module, and nothing to start. The
-	// VM-only test bodies are built last.
+	// test bodies queued during the walk are built last
+	// (irRetryWalkOnlyTestBodies).
 	for _, g := range gens {
 		g.irRetryWalkOnlyTestBodies()
 	}
@@ -523,10 +565,21 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	for _, g := range gens {
 		g.irBuildStdDefaultThunks()
 	}
+	// A literal of a generic refinement is checked through its `try_from`
+	// at the literal's type arguments, an instance its check may ask
+	// another file for, so the sites are built before those are flushed.
+	var refinements []RefinementSite
+	var refinementRules []RefinementRuleSite
+	for _, g := range gens {
+		g.refinements, g.refinementRuleSites = g.refinementSites(), g.refinementRules()
+		refinements = append(refinements, g.refinements...)
+		refinementRules = append(refinementRules, g.refinementRuleSites...)
+	}
 	// A generic function instance one file asked another for after that
 	// file's walk ended. See siblinggeneric.go.
 	irFlushLateInstances(gens)
 	exports := collectExports(p, gens)
+	hostFns := collectHostFns(p, gens)
 	var irMods []*ir.Module
 	var literals []LiteralSite
 	hostKeys := map[string]bool{}
@@ -579,10 +632,19 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	if reg.linked != nil {
 		dropLinkedDuplicates(append(append([]*ir.Module(nil), irMods...), instMods...), reg.linked)
 	}
+	// The VM links by IR symbol: the program links the cached stdlib
+	// modules of its closure, in package order, then the listed modules and
+	// its instances.
+	var linkedMods []*ir.Module
+	if linked != nil {
+		linkedMods = linked.mods
+	}
+	shared := std.linkedShared(std.irModules, programStdImports(p), irMods, linkedMods, instMods)
+	irLibraries = append(append(slices.Clip(shared), linkedMods...), instMods...)
 
 	res = &Result{HasMain: hasMain,
-		IR: irMods, irLibraries: irLibraries, irHostKeys: hostKeys, Literals: literals,
-		Exports: exports, instMods: instMods}
+		IR: irMods, irLibraries: irLibraries, sharedStd: len(shared), irHostKeys: hostKeys, Literals: literals, Refinements: refinements, RefinementRules: refinementRules,
+		Exports: exports, HostFns: hostFns, instMods: instMods}
 	if linked != nil {
 		res.linkedMods = linked.units
 	}
@@ -594,11 +656,26 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	res.declines, res.refusals = declines.byFile(), refusalsByFile(unsupported)
 	if p.perFile != nil {
 		res.perFileTables.erased, res.perFileTables.boxed = sortedSet(reg.erasedInsts), sortedSet(reg.boxedEnums)
+		for key := range reg.debugRendered {
+			res.perFileTables.debugRendered = append(res.perFileTables.debugRendered, key)
+		}
+		sort.Strings(res.perFileTables.debugRendered)
+		if len(gens) > 0 && gens[0] != nil {
+			res.perFileTables.debugImplemented = sortedSet(gens[0].debugImplemented())
+			res.perFileTables.refinements, res.perFileTables.refinementRules = gens[0].refinements, gens[0].refinementRuleSites
+		}
 		for decl := range synthRefused(gens[:1]) {
 			if name, ok := reg.linkNames[decl]; ok {
 				res.perFileTables.synthRefused = append(res.perFileTables.synthRefused, name.String())
 			}
 		}
+	}
+	// Each generic function's abstract body is lowered on first use, once
+	// the lowering is done, into modules no program links (abstract.go). A
+	// lowering of one file, and one relinked through objects below, name
+	// other files' symbols as decoded objects, and build none.
+	if p.perFile == nil && !perFileHarness() && !(linksThroughObjects() && !p.noLinkStd) {
+		res.abstract = newAbstractLowering(gens, declines, insts)
 	}
 	if perFileHarness() {
 		if err := res.relowerEachFile(p); err != nil {
@@ -622,17 +699,17 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 // definesMain reports whether the module declares a zero-parameter `fn main`.
 func definesMain(m *Module) bool {
 	for _, n := range m.Nodes {
-		if fd, ok := n.(*ast.FuncDef); ok && fd.Name == "main" && !fd.ImplFunction && len(fd.Params) == 0 {
+		if fd, ok := n.(*ast.FuncDef); ok && fd.Name == "main" && len(fd.Params) == 0 {
 			return true
 		}
 	}
 	return false
 }
 
-// unitPackage is the Go package name for the i'th Nomi module. Positional
-// rather than derived from the module name: Nomi module paths contain
-// separators and can collide after sanitizing, and the package name is not a
-// user-visible surface. It still qualifies the builder's Go-spelled names.
+// unitPackage is the unit package name of the i'th Nomi module: a namespace
+// key that names no compiled artifact (package doc, "Unit packages").
+// Positional rather than derived from the module name, since two module
+// names can collide and the key is not a user-visible surface.
 func unitPackage(i int) string { return fmt.Sprintf("nomimod%d", i) }
 
 // rtModulePath is the import path of the runtime library. The builder compares a Go type's reflect PkgPath against

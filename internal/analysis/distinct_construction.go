@@ -39,6 +39,7 @@ func distinctCtorLabel(callee ast.Node, dt *DistinctType) string {
 // checkDistinctCtorCall checks `D(args)` for a distinct D called by its type
 // name. Tuple-distincts are routed by the caller.
 func (c *checker) checkDistinctCtorCall(n *ast.Call, dt *DistinctType) Type {
+	c.recordPositional(n, false)
 	dt = c.freshDistinct(dt)
 	label := distinctCtorLabel(n.Func, dt)
 	line, col := nodeLineCol(n.Func)
@@ -46,8 +47,12 @@ func (c *checker) checkDistinctCtorCall(n *ast.Call, dt *DistinctType) Type {
 		line, col = n.Line, 1
 	}
 	if dt.Inner == nil {
+		// A type whose inner type has none takes what it is given: the
+		// error at its declaration is the one error.
 		c.checkArgs(n.Args)
-		c.addError(line, col, zeroSizedTypeCallMessage(label))
+		if !dt.InnerOfNoType {
+			c.addError(line, col, zeroSizedTypeCallMessage(label))
+		}
 		return dt
 	}
 	if len(n.Args) != 1 || isNamedArg(n.Args[0]) {
@@ -55,7 +60,15 @@ func (c *checker) checkDistinctCtorCall(n *ast.Call, dt *DistinctType) Type {
 		c.addError(line, col, fmt.Sprintf(
 			"%s wraps %s, so %s(...) takes one argument, %s %s; got %d",
 			label, formatTypeForError(dt.Inner), label,
-			articleFor(formatTypeForError(dt.Inner)), formatTypeForError(dt.Inner), len(n.Args)))
+			ArticleFor(formatTypeForError(dt.Inner)), formatTypeForError(dt.Inner), len(n.Args)))
+		return dt
+	}
+	if dt.Refinement {
+		c.refinementCtorArg(n.Args[0], dt, label)
+		return dt
+	}
+	if checkedDistinctOf(dt) != nil {
+		c.checkedCtorArg(n.Args[0], dt, label)
 		return dt
 	}
 	argTy := c.checkNodeExpecting(n.Args[0], distinctInnerOf(dt))
@@ -80,6 +93,11 @@ func (c *checker) freshDistinct(dt *DistinctType) *DistinctType {
 		Origin:           dt.Origin,
 		Name:             dt.Name,
 		Inner:            dt.Inner,
+		InnerOfNoType:    dt.InnerOfNoType,
+		WrittenAsParts:   dt.WrittenAsParts,
+		Rule:             dt.Rule,
+		MoreParents:      dt.MoreParents,
+		Refinement:       dt.Refinement,
 		Opaque:           dt.Opaque,
 		OwningSourceFile: dt.OwningSourceFile,
 		TypeParams:       dt.TypeParams,
@@ -91,7 +109,13 @@ func (c *checker) freshDistinct(dt *DistinctType) *DistinctType {
 // checkPipedDistinctCtor checks `value |> D()`: the piped value is the
 // construction's one argument.
 func (c *checker) checkPipedDistinctCtor(call *ast.Call, piped ast.Node, pipedTy Type, dt *DistinctType) Type {
-	dt = c.freshDistinct(dt)
+	c.recordPositional(call, true)
+	inst, failed := c.constructorInstance(call, dt)
+	if failed {
+		c.checkArgs(call.Args)
+		return nil
+	}
+	dt = c.freshDistinct(inst.(*DistinctType))
 	label := distinctCtorLabel(call.Func, dt)
 	line, col := nodeLineCol(call.Func)
 	if line == 0 {
@@ -99,7 +123,9 @@ func (c *checker) checkPipedDistinctCtor(call *ast.Call, piped ast.Node, pipedTy
 	}
 	if dt.Inner == nil {
 		c.checkArgs(call.Args)
-		c.addError(line, col, zeroSizedTypeCallMessage(label))
+		if !dt.InnerOfNoType {
+			c.addError(line, col, zeroSizedTypeCallMessage(label))
+		}
 		return dt
 	}
 	c.checkOpaqueConstructor(call.Func, dt)
@@ -109,6 +135,10 @@ func (c *checker) checkPipedDistinctCtor(call *ast.Call, piped ast.Node, pipedTy
 		c.checkArgs(call.Args)
 		c.addError(line, col, fmt.Sprintf(
 			"%s takes the piped value as its only argument, got %d more", label, len(call.Args)))
+		return dt
+	}
+	if dt.Refinement || checkedDistinctOf(dt) != nil {
+		c.refinementPipedArg(piped, pipedTy, dt, label)
 		return dt
 	}
 	c.checkDistinctInner(piped, pipedTy, label, dt)
@@ -139,10 +169,10 @@ func distinctArgMessage(ctor string, dt *DistinctType, argTy Type) string {
 	inner := formatTypeForError(distinctInnerOf(dt))
 	if ctor == dt.Name {
 		return fmt.Sprintf("%s wraps %s, so %s(...) takes %s %s; got %s",
-			dt.Name, inner, ctor, articleFor(inner), inner, formatTypeForError(argTy))
+			dt.Name, inner, ctor, ArticleFor(inner), inner, formatTypeForError(argTy))
 	}
 	return fmt.Sprintf("%s builds %s %s, which wraps %s, so %s(...) takes %s %s; got %s",
-		ctor, articleFor(dt.Name), dt.Name, inner, ctor, articleFor(inner), inner, formatTypeForError(argTy))
+		ctor, ArticleFor(dt.Name), dt.Name, inner, ctor, ArticleFor(inner), inner, formatTypeForError(argTy))
 }
 
 func zeroSizedTypeCallMessage(label string) string {

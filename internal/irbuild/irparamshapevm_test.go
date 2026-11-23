@@ -155,8 +155,8 @@ func v12RunWithRecordedShapes(t *testing.T, label string, entries []vmProbeEntry
 		rt.Decimal{},
 		rt.Byte(65),
 		rt.Bytes("A"),
-		// vmArgShapes' Maybe leaf, for a Maybe only a host call consumes.
-		&probeVariant{enum: "maybe.Maybe", variant: "Some", payload: int64(1)},
+		// vmArgShapes' Option leaf, for an Option only a host call consumes.
+		&probeVariant{enum: "option.Option", variant: "Some", payload: int64(1)},
 	}
 	if re := vmRegexHandle(); re != nil {
 		leaves = append(leaves, re)
@@ -386,9 +386,6 @@ func TestIRParamShapeAgreesWithTheVMForStd(t *testing.T) {
 	for _, f := range idx.byKey {
 		if f.irBody != nil {
 			kinds[f.irBody] = f.params
-		}
-		for arity, body := range f.irArity {
-			kinds[body] = f.params[:arity]
 		}
 		for slot, body := range f.irSlot {
 			kinds[body] = f.params[:slot]

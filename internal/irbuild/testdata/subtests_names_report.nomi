@@ -6,14 +6,14 @@ fn is_leap_year(year: Int) -> Bool
 end
 
 fn label(n: Int) -> String
-    "${100 / n}"
+    "${100 / NonZeroInt.try_from(n)!}"
 end
 
 test "a failed row reports its name"
     cases = [
-        ("year divisible by 400 is leap year", 2000, True),
+        ("year divisible by 400 is leap year",                         2000, True),
         ("year divisible by 100, not divisible by 400 in common year", 1900, False),
-        ("year divisible by 4, not divisible by 100 in leap year", 1996, True),
+        ("year divisible by 4, not divisible by 100 in leap year",     1996, True),
     ]
 
     subtests cases, (description, year, expected), description
@@ -28,7 +28,7 @@ test "a built name, shared by two rows"
 end
 
 test "a name that traps fails its row without running it"
-    subtests [2, 0, 1], n, "${10 / n}"
+    subtests [2, 0, 1], n, "${10 / NonZeroInt.try_from(n)!}"
         assert n > 1
     end
 end

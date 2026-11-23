@@ -2,6 +2,7 @@ package rt
 
 import (
 	"fmt"
+	"math"
 	"time"
 )
 
@@ -48,11 +49,10 @@ import (
 //  1. rt is a consumer of Context, not only its provider. `EnterDeadline` needs
 //     `contextEffectiveDeadline`, and rt imports no adapter. std/calendar's rt types have no rt-side reader, which is
 //     why its implementation can live in an adapter.
-//  2. The FFI boundary refuses Context as a value by decision, so an
+//  2. The host boundary refuses Context as a value by decision, so an
 //     embedder cannot smuggle a ctx through it. An adapter's mechanism is the
-//     value crossing that boundary. A Go binding's leading context.Context
-//     is not such a value: it receives the frame's Go context, which
-//     EnterDeadline derived (spec §19 *The task's context*).
+//     value crossing that boundary. A host function reads the frame's Go
+//     context (Frame.Context), which EnterDeadline derived, instead.
 //
 // Nothing here wraps a Go library. It is int64 arithmetic and a cons list, the
 // same shape `Duration` and `Instant` have in rt/opaque.go.
@@ -139,8 +139,22 @@ func ContextWithDeadline(c Context, at Instant) Context {
 
 // ContextWithTimeout is `Context.with_timeout(c, dur)`: a deadline at
 // `now() + dur`, pushed for ContextWithDeadline's reason.
+//
+// The sum saturates at an Instant's range: a timeout that ends past the
+// latest Instant (the year 2262) ends there, which std/context documents as
+// a deadline no program reaches, and one that ends before the earliest has
+// passed. dur itself arrived saturated at int64 (hostadapt.DurationNanos),
+// so an unsaturated sum would wrap and end a long timeout at once.
 func ContextWithTimeout(c Context, dur Duration) Context {
-	return Context{node: &contextNode{deadline: time.Now().UnixNano() + int64(dur), set: true, parent: c.node}}
+	now := time.Now().UnixNano()
+	deadline := now + int64(dur)
+	switch {
+	case dur > 0 && deadline < now:
+		deadline = math.MaxInt64
+	case dur < 0 && deadline > now:
+		deadline = math.MinInt64
+	}
+	return Context{node: &contextNode{deadline: deadline, set: true, parent: c.node}}
 }
 
 // ContextWithValue is `Context.with_value(c, value)`: a child context binding
@@ -166,20 +180,20 @@ func ContextWithValue(c Context, tid *TypeID, v any) Context {
 	return Context{node: &contextNode{parent: c.node, tid: tid, val: v}}
 }
 
-// ContextValue is `Context.value(c, value_type) -> Maybe<T>`: the nearest binding
+// ContextValue is `Context.value(c, value_type) -> Option<T>`: the nearest binding
 // for the witnessed type, walking to the root.
 //
 // The contract: "child values override parent values without mutating either
 // context". The first hit wins, so a shadowing derivation is answered by
 // the walk order rather than by anything this function does.
 //
-// The assertion is checked rather than a bare `.(T)`, and the failure is loud
-// for `Method.At`'s reason (dispatch.go): one Nomi type has one `*TypeID` and
+// The assertion is checked rather than a bare `.(T)`, and the failure is
+// loud: one Nomi type has one `*TypeID` and
 // one Go type, so a matching identity carrying a different dynamic type would
 // mean a value was filed under an identity that is not its own — a wrong
-// answer, and a silent `Maybe` of the zero value is the one outcome worse than a
+// answer, and a silent `Option` of the zero value is the one outcome worse than a
 // trap. It cannot fire on a checked program.
-func ContextValue[T any](c Context, ty Type[T]) Maybe[T] {
+func ContextValue[T any](c Context, ty Type[T]) Option[T] {
 	if ty.TID == nil {
 		// No checked program produces a zero witness (rt/typewitness.go), and a
 		// nil key must not match a node — every value node carries a non-nil
@@ -291,8 +305,8 @@ func contextEffectiveDeadline(c Context) (int64, bool) {
 	return earliest, found
 }
 
-// ContextDeadline is `Context.deadline(c) -> Maybe<Instant>`.
-func ContextDeadline(c Context) Maybe[Instant] {
+// ContextDeadline is `Context.deadline(c) -> Option<Instant>`.
+func ContextDeadline(c Context) Option[Instant] {
 	ns, ok := contextEffectiveDeadline(c)
 	if !ok {
 		return None[Instant]()
@@ -300,21 +314,23 @@ func ContextDeadline(c Context) Maybe[Instant] {
 	return Some(Instant(ns))
 }
 
-// ContextDeadlineRemaining is `Context.deadline_remaining(c) -> Maybe<Duration>`.
+// ContextDeadlineRemaining is `Context.deadline_remaining(c) -> Option<Duration>`.
 //
 // Clamped at zero, because std/context documents `Some(0)` as "the deadline has
 // passed" and a negative Duration would render as `-5s` through
 // DurationToString — a different string, not a different number.
-func ContextDeadlineRemaining(c Context) Maybe[Duration] {
+func ContextDeadlineRemaining(c Context) Option[Duration] {
 	ns, ok := contextEffectiveDeadline(c)
 	if !ok {
 		return None[Duration]()
 	}
-	remaining := ns - time.Now().UnixNano()
-	if remaining < 0 {
-		remaining = 0
+	// Compared before subtracting: a deadline saturated at the earliest
+	// Instant minus now would wrap past int64.
+	now := time.Now().UnixNano()
+	if ns <= now {
+		return Some(Duration(0))
 	}
-	return Some(Duration(remaining))
+	return Some(Duration(ns - now))
 }
 
 // ContextInspect renders a Context, and it renders the contents away on purpose.

@@ -51,10 +51,10 @@ test "a failure can name only the nth operation"
     sandbox = Sandbox{
         failures: [
             Failure{
-                path: "log.txt",
+                path:      "log.txt",
                 operation: .Create,
-                error: io.Error.TooManyOpen,
-                nth: Some(2),
+                error:     io.Error.TooManyOpen,
+                nth:       Some(2),
             },
         ],
     }
@@ -89,15 +89,16 @@ test "tasks started inside the run reach its sandbox"
 end
 
 test "two tasks in two sandboxes do not see each other's files"
-    both = concurrent
-        a = Task.spawn(fn -> testing.run(Sandbox{}, fn -> fs.write_text("x.txt", "a")))
-        b = Task.spawn(fn -> testing.run(Sandbox{}, fn -> fs.write_text("x.txt", "b")))
+    both =
+        concurrent
+            a = Task.spawn(fn -> testing.run(Sandbox{}, fn -> fs.write_text("x.txt", "a")))
+            b = Task.spawn(fn -> testing.run(Sandbox{}, fn -> fs.write_text("x.txt", "b")))
 
-        (
-            testing.text(Task.await(a), "/work/x.txt"),
-            testing.text(Task.await(b), "/work/x.txt"),
-        )
-    end
+            (
+                testing.text(Task.await(a), "/work/x.txt"),
+                testing.text(Task.await(b), "/work/x.txt"),
+            )
+        end
 
     assert both == (Some("a"), Some("b"))
 end
@@ -146,7 +147,7 @@ end
 test "directories list sorted, and remove and rename act on them"
     ran = testing.run(Sandbox{
         files: {"d/b.txt" => "b", "d/a.txt" => "a"},
-        dirs: ["d/e"],
+        dirs:  ["d/e"],
     }, fn ->
         before = fs.list("d")
         _ = fs.rename("d/a.txt", "d/e/a.txt")

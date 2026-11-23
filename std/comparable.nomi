@@ -1,6 +1,7 @@
 import
-    debug.Debug
     display.Display
+    option.Option.{None, Some}
+    ranges.{ClosedRange, Range}
     variants.Variants
 end
 
@@ -45,7 +46,7 @@ impl Ordering
     pub fn chain(first: Ordering, next: Ordering) -> Ordering
         case first
             .Equal -> next
-            _ -> first
+            _      -> first
         end
     end
 end
@@ -67,19 +68,18 @@ derive Display for Direction
 /// they are equal under the type's notion of equality (which should
 /// agree with `Equatable.equal`).
 ///
-/// `<`, `<=`, `>`, `>=` desugar to `Comparable.compare(a, b)` followed
-/// by an `Ordering` match. The operators *require* a declared impl:
-/// using them on a type with no `Comparable` impl is a compile-time
-/// missing-impl error (unlike `==`, which falls back to structural
-/// equality — ordering has no canonical structural meaning, so it must
-/// be declared via `derive Comparable` or a hand-written `Comparable`
-/// conformance).
+/// `<`, `<=`, `>` and `>=` call `Comparable.compare(a, b)` and match on
+/// the `Ordering`. They need a declared impl: on a type with no
+/// `Comparable` impl they are a compile error. `==` compares a type with
+/// no impl structurally, but ordering has no structural meaning, so a type
+/// declares it with `derive Comparable` or a hand-written impl.
 ///
-/// All four primitive types — `Int`, `Float`, `Bool`, `String` —
-/// implement `Comparable`. `Int` uses numeric order. `Float` uses a total
-/// order where NaN compares equal to NaN and greater than every non-NaN value.
-/// `Bool` orders `False < True`. `String` is byte-lexicographic over its
-/// UTF-8 bytes.
+/// `Int`, `Float`, `Decimal`, `Bool` and `String` implement `Comparable`.
+/// `Int` and `Decimal` use numeric order. `Bool` orders `False < True`.
+/// `String` compares its UTF-8 bytes. `Float.compare` is a total order in
+/// which NaN equals NaN and is greater than every other Float; the
+/// operators on Floats follow IEEE 754 instead, where every ordering
+/// comparison with NaN is `False`.
 ///
 /// `derive Comparable` synthesizes a lexicographic compare for structs
 /// (field-by-field in declaration order), enums (variant-tag-then-payload),
@@ -90,16 +90,17 @@ derive Display for Direction
 /// on. That makes a tuple the key for a sort by several fields,
 /// `Iter.sort_by(rows, fn r -> (r.team, r.name))`. To sort one of the keys
 /// descending, negate a number in the key (`(-r.points, r.name)`), or
-/// wrap it in `Reverse.of` from `std::reverse`, `(Reverse.of(r.name), r.points)`, which works for any `Comparable` key; a number can also be negated, `(-r.points, r.name)`.
+/// wrap any `Comparable` key in `Reverse.of` from `std::reverse`
+/// (`(Reverse.of(r.name), r.points)`).
 ///
 /// Every `Comparable` type also has `min`, `max` and `clamp`, written once
-/// here over `compare`: `Int.min(a, b)`, `Date.clamp(day, first, last)`, or
+/// here over `compare`: `Int.min(a, b)`, `Date.clamp(day, first..=last)`, or
 /// `Comparable.min(a, b)` in a function generic over a `T: Comparable`.
 //! import std::calendar.Date
 //! import std::duration.Duration
 //! import std::int.Int
 //! import std::iter.Iter
-//! import std::maybe.Maybe.Some
+//! import std::option.Option.Some
 //! import std::strings.String
 //!
 //! assert (1, "b") < (2, "a")
@@ -113,18 +114,18 @@ derive Display for Direction
 //! assert Int.min(3, -2) == -2
 //! assert Int.max(3, -2) == 3
 //! assert Int.min(-Int.pow(10, 30), 1) == -Int.pow(10, 30)
-//! assert Int.clamp(15, 0, 10) == 10
-//! assert Int.clamp(-3, 0, 10) == 0
-//! assert Int.clamp(7, 0, 10) == 7
+//! assert Int.clamp(15, 0..=10) == 10
+//! assert Int.clamp(-3, 0..=10) == 0
+//! assert Int.clamp(7, 0..=10) == 7
+//! assert Int.clamp(-3, Range.from(0)) == 0
 //! assert String.min("pear", "apple") == "apple"
-//! assert String.clamp("zebra", "a", "m") == "m"
+//! assert String.clamp("zebra", "a"..="m") == "m"
 //! assert Duration.max(Duration.seconds(90), Duration.minutes(1)) == Duration.seconds(90)
 //!
-//! assert Duration.clamp(Duration.seconds(5), Duration.seconds(30), Duration.minutes(5))
-//!     == Duration.seconds(30)
+//! assert Duration.clamp(Duration"5s", Duration"30s"..=Duration"5m") == Duration"30s"
 //!
 //! assert Date.min(Date"2026-03-01", Date"2025-12-31") == Date"2025-12-31"
-//! assert Date.clamp(Date"2027-01-01", Date"2026-01-01", Date"2026-12-31") == Date"2026-12-31"
+//! assert Date.clamp(Date"2027-01-01", Date"2026-01-01"..=Date"2026-12-31") == Date"2026-12-31"
 //! assert Comparable.max((1, "b"), (1, "a")) == (1, "b")
 //
 pub interface Comparable
@@ -135,7 +136,7 @@ pub interface Comparable
     open fn min(a: self, b: self) -> self
         case compare(b, a)
             .Less -> b
-            _ -> a
+            _     -> a
         end
     end
 
@@ -144,28 +145,29 @@ pub interface Comparable
     open fn max(a: self, b: self) -> self
         case compare(b, a)
             .Greater -> b
-            _ -> a
+            _        -> a
         end
     end
 
-    /// `value` held to `low..high`, both ends included: `low` when `value` is
-    /// below it, `high` when above, else `value`. A `low` greater than `high`
-    /// is a range written backwards, so it traps, naming both bounds:
-    /// `Comparable.clamp: low 10 is greater than high 1`. `Float` overrides
-    /// it so that a NaN `value` stays NaN and a NaN bound traps.
-    open fn clamp(value: self, low: self, high: self) -> self
-        if compare(low, high) == .Greater then
-            clamp_reversed(Debug.inspect(low), Debug.inspect(high))
-        end
+    /// `value` held to `range`, a `ClosedRange`: its start when `value` is
+    /// below it, its end when above, else `value`. A range unbounded above,
+    /// `Range.from(n)`, clamps only below. The range is a `ClosedRange`, so a
+    /// backwards range (`10..=1`) or one whose end it leaves out (`0..10`) is
+    /// an error when the program is compiled, and a range computed when it
+    /// runs goes through `ClosedRange.try_from`. An Int, Decimal or
+    /// Duration held to a range written in the call is in that range to the
+    /// compiler too: `Int.clamp(n, 0..=9)` is a `NonNegativeInt`. `Float`
+    /// overrides it so that a NaN `value` stays NaN.
+    open fn clamp(value: self, range: ClosedRange<self>) -> self
+        low = Range.start(range)
 
-        case
-            compare(value, low) == .Less -> low
-            compare(value, high) == .Greater -> high
-            _ -> value
+        if compare(value, low) == .Less then
+            low
+        else
+            case Range.stop(range)
+                Some(high) -> if compare(value, high) == .Greater then high else value
+                None       -> value
+            end
         end
     end
 end
-
-// Traps for a `clamp` whose bounds are backwards, with the text
-// `Comparable.clamp: low 10 is greater than high 1`.
-host fn clamp_reversed(low: String, high: String) -> Unit

@@ -12,7 +12,7 @@ import (
 // # What this file is, and what it deliberately is not
 //
 // It supplies `Generator<T>`'s kind and nothing else. There is no owner-keyed
-// operation arm here — no `generatorCall` beside `setCall`, `rangeCall` and
+// operation arm here — no Generator arm beside `setCallPlan`, `rangeCall` and
 // `channelCall` — and that absence is the design decision this file exists to
 // record, because the shape of the surrounding family invites the opposite.
 //
@@ -76,7 +76,7 @@ var randomSeedKind = sync.OnceValue(func() kind {
 //
 // The first field in either struct family whose kind is a FUNCTION, and it
 // composes two structural constructors over an anchored opaque newtype. Both
-// doors are honoured the way the `Range` row's `Maybe<T>` field honours its
+// doors are honoured the way the `Range` row's `Option<T>` field honours its
 // `!shared`: with no gen, only the process-wide instance is reachable, so a
 // non-neutral type argument has NO kind and says so rather than panicking
 // inside internComp.

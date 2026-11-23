@@ -23,8 +23,9 @@ import (
 // on a projection and demands the violation, with a control differing in the
 // recorded shape alone.
 //
-// SEVEN POSITIONS, the same seven `TestShape_ARecordedParameterShapeIsRead
-// AtEveryPosition` uses, because they are the seven distinct shape demands the
+// SEVEN POSITIONS, the same seven
+// `TestShape_ARecordedParameterShapeIsReadAtEveryPosition` uses, because they
+// are the seven distinct shape demands the
 // rule's ten conditions make and a projection's result can land at any of
 // them. Production projections land mostly at the arithmetic and concat
 // positions; the rest are the fence.
@@ -98,7 +99,7 @@ func TestShape_ARecordedProjShapeIsReadAtEveryPosition(t *testing.T) {
 		{"payload subject", ValString, ValVariant,
 			func(f *Func, b *Block, src Temp) Temp {
 				out := f.NewTemp()
-				b.Append(NewProjPayload(p, out, src, NewSymbol("Maybe"), "Some", 0, ValUnknown))
+				b.Append(NewProjPayload(p, out, src, NewSymbol("Option"), "Some", 0, ValUnknown))
 				return out
 			},
 			"the subject of this payload projection is String, not a variant"},

@@ -6,8 +6,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
-	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/std"
 )
 
@@ -148,13 +146,14 @@ func tpNames(tp map[string]bool) []string {
 //
 // The obvious implementation marks the whole BLOCK generic when its receiver
 // contributes a type parameter — which is what the front end's SCOPE does. It is
-// wrong here, and `impl Range<T>` is the witness: `from` and `naturals` return a
-// CONCRETE `Range<Int>` and mention no parameter, so a block-level rule would
-// move them onto `stdlib generic function` and trade one false reason for
-// another. They are admitted by genStructSigKind instead.
+// wrong here, and `impl Range<T>` is the witness: `naturals` returns a
+// CONCRETE `Range<Int>` and mentions no parameter, so a block-level rule would
+// move it onto `stdlib generic function` and trade one false reason for
+// another. Its `Range<Int>` projects to the shared instance instead. (`from` declares a
+// type parameter of its own, so it is generic by its own signature.)
 //
 // So the two halves of this test are not two examples of one thing. `Map.hash`
-// is the positive: the rule must fire. `Range.from` is the negative: the rule
+// is the positive: the rule must fire. `Range.naturals` is the negative: the rule
 // must NOT fire on a concrete signature in a generic block, and it is the only
 // thing separating this implementation from the simpler wrong one.
 func TestReceiverGenericityIsPerSignatureNotPerBlock(t *testing.T) {
@@ -189,14 +188,14 @@ func TestReceiverGenericityIsPerSignatureNotPerBlock(t *testing.T) {
 	// The negative, and the reason it is in this test rather than in a separate
 	// one: it is the SAME rule asked about a signature in the same generic block.
 	// Splitting them lets one be deleted without the other looking incomplete.
-	for _, key := range []string{"ranges.Range.from", "ranges.Range.naturals"} {
+	for _, key := range []string{"ranges.Range.naturals"} {
 		f := idx.byKey[key]
 		if f == nil {
 			t.Errorf("%s: absent from the index", key)
 			continue
 		}
 		if f.why == "stdlib generic function" {
-			t.Errorf("%s is refused as %q. Its signature is `(): Range<Int>` / `(Int): Range<Int>` "+
+			t.Errorf("%s is refused as %q. Its signature is `(): Range<Int>` "+
 				"— CONCRETE, naming no type parameter — and `T` is merely in scope from "+
 				"`impl Range<T>`. Reaching this means the receiver-generic rule became "+
 				"BLOCK-level, which trades one false reason for another. See "+
@@ -302,8 +301,8 @@ func TestTypeNamesAnyWalksEveryCompositeForm(t *testing.T) {
 		{"List<Int>", false},
 		{"Map<K, Int>", true},
 		{"Map<String, Int>", false},
-		{"Maybe<List<T>>", true},
-		{"Maybe<List<Int>>", false},
+		{"Option<List<T>>", true},
+		{"Option<List<Int>>", false},
 		{"(T) -> Bool", true},
 		{"(Int) -> Bool", false},
 		{"(Int) -> T", true},
@@ -317,8 +316,8 @@ func TestTypeNamesAnyWalksEveryCompositeForm(t *testing.T) {
 		}
 	}
 	if typeNamesAny(nil, tp) {
-		t.Error("typeNamesAny(nil) = true; a parameter with no annotation is stdParamKind's " +
-			"refusal to report, not a mention of a type parameter")
+		t.Error("typeNamesAny(nil) = true; a parameter with no annotation takes its " +
+			"pattern's or its default's type, and is not a mention of a type parameter")
 	}
 }
 
@@ -352,6 +351,14 @@ func parseStdTypeExpr(t *testing.T, src string) ast.TypeExpr {
 // already the exact spelling an import needs.
 func parseStdTypeExprImporting(t *testing.T, item, src string) ast.TypeExpr {
 	t.Helper()
+	te, _ := parseStdTypeImporting(t, item, src)
+	return te
+}
+
+// parseStdTypeImporting is parseStdTypeExprImporting that also answers the
+// type the checker recorded for the annotation.
+func parseStdTypeImporting(t *testing.T, item, src string) (ast.TypeExpr, analysis.Type) {
+	t.Helper()
 	prog := ""
 	if item != "" {
 		prog = "import\n  " + item + "\nend\n\n"
@@ -366,52 +373,18 @@ func parseStdTypeExprImporting(t *testing.T, item, src string) ast.TypeExpr {
 		if !isFunc || fd.Name != "f" || len(fd.Params) != 3 {
 			continue
 		}
-		return fd.Params[0].TypeAnnotation
+		te := fd.Params[0].TypeAnnotation
+		return te, p.Entry().FA.TypeExprTypes[te]
 	}
 	t.Fatalf("no `fn f` in the analysed program for `x: %s`", src)
-	return nil
-}
-
-// parseStdTypeExprUnchecked is the same node from the same front end with the
-// CHECKER left out, for a spelling the checker rejects.
-//
-// WHY A SECOND HELPER RATHER THAN A FLAG ON THE FIRST: the two are not the same
-// question. Every existing caller wants an analysed node and should keep
-// fataling when the checker refuses, because a refused witness measures
-// nothing. This helper is for the
-// one case where the checker's refusal is the POINT: a unit test of a builder
-// arm's behaviour over an input the arm must own defensively.
-//
-// Its caller is `genStructSigKind`'s wrong-ARITY row. The checker rejects
-// `Range<Int, Int>`, so the row is not expressible through the analysed route,
-// but the arm's contract still covers it, so the row gets its node here.
-//
-// Still the PARSER's own node rather than a hand-built one, which is the
-// property parseStdTypeExpr's header is about: `parseEnumVariant` and friends
-// build shapes a literal `&ast.GenericType{…}` can get subtly wrong, and the
-// arm switches on those shapes.
-func parseStdTypeExprUnchecked(t *testing.T, src string) ast.TypeExpr {
-	t.Helper()
-	nodes, err := parser.Parse(lexer.Lex("fn f<T, K>(_x: " + src + ") -> Unit end\n"))
-	if err != nil {
-		t.Fatalf("`x: %s` does not PARSE, so there is no node to test the arm with: %v", src, err)
-	}
-	for _, n := range nodes {
-		fd, isFunc := n.(*ast.FuncDef)
-		if !isFunc || fd.Name != "f" || len(fd.Params) != 1 {
-			continue
-		}
-		return fd.Params[0].TypeAnnotation
-	}
-	t.Fatalf("no `fn f` in the parsed program for `x: %s`", src)
-	return nil
+	return nil, nil
 }
 
 // A program impl of a function with no `self` operand for a std container,
 // called qualified by the container, takes the instance the checked result
-// holds: `Maybe.make(1)` typed `Result<Maybe<Int>, String>` for
+// holds: `Option.make(1)` typed `Result<Option<Int>, String>` for
 // `make(n: Int) -> Result<self, String>`, and `List.make(2)` at a List of
-// Maybes.
+// Options.
 func TestStdRecvGeneric_SelflessCallQualifiedByTheContainer(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 
@@ -425,8 +398,8 @@ impl Make for Int
     end
 end
 
-impl Make for Maybe<T> where T: Make
-    fn make(n: Int) -> Result<Maybe<T>, String>
+impl Make for Option<T> where T: Make
+    fn make(n: Int) -> Result<Option<T>, String>
         T.make(n) |> Result.map(Some)
     end
 end
@@ -438,9 +411,9 @@ impl Make for List<T> where T: Make
 end
 
 fn main()
-    r: Result<Maybe<Int>, String> = Maybe.make(1)
+    r: Result<Option<Int>, String> = Option.make(1)
     io.print(Debug.inspect(r))
-    l: Result<List<Maybe<Int>>, String> = List.make(2)
+    l: Result<List<Option<Int>>, String> = List.make(2)
     io.print(Debug.inspect(l))
 end`, "Ok(Some(1))\nOk([Some(2), Some(2)])\n")
 }

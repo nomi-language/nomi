@@ -56,11 +56,11 @@ request by a `Route`, a method and a path pattern. A route's type says
 what its wildcards hold: `Route<{id: Uuid}>` for `GET /posts/{id}`, and
 a plain `Route` (`Route<Unit>`) for a route with none. `Route.to_with`
 hands the handler the parameters, each wildcard parsed into its field's
-type, and `Route.to` takes a route with none. A request whose wildcard does not parse gets a
-404, as one no route matches does, and one that matches only under another
-method a 405. `Route.path_with` fills the parameters into a link. Since a
-handler is a function, a test calls it, or the router, with a request and
-no network:
+type, and `Route.to` takes a route with none. A request whose wildcard
+does not parse gets a 404, as one no route matches does, and one that
+matches only under another method gets a 405. `Route.path_with` fills the
+parameters into a link. Since a handler is a function, a test calls it, or
+the router, with a request and no network:
 
 ```nomi-run
 import
@@ -97,7 +97,7 @@ a `Route<{id: String}>`.
 `Request.path_value` reads a wildcard's text from the request too. A
 query parameter is not part of the route:
 `Url.query_values(request.url) |> Query.get("page")` returns the first
-`page` of `/posts?page=2` as a `Maybe<String>`.
+`page` of `/posts?page=2` as an `Option<String>`.
 
 `std::http::testing.form_request(.Post, "/signup", [("email", "ada@example.com")])`
 builds a request that posts a form, as
@@ -106,9 +106,9 @@ sends only `GET` and `POST`, so `Router.handler(router) |>
 http.method_override()` routes a posted form with a `_method` field of
 `PUT`, `PATCH` or `DELETE` as that method.
 
-A route is checked when the program is checked, so a pattern Go would
-refuse is a compile error at the literal, and so is a wildcard that is not
-one of the parameters' fields. So is a method other than the standard ones
+A route literal is checked when the program is checked. A malformed
+pattern is a compile error at the literal, and so is a wildcard that is
+not one of the parameters' fields, a method other than the standard ones
 in capitals, such as `GETX` (`Route.with_method` routes WebDAV's
 `PROPFIND` and the like), and a brace outside a wildcard that is a whole
 segment, such as `/token}`:
@@ -149,7 +149,7 @@ fn badge(count: Int) -> Html
 end
 
 fn profile(request: Request) -> Response
-    name = Request.path_value(request, "name") |> Maybe.with_default("<nobody>")
+    name = Request.path_value(request, "name") |> Option.with_default("<nobody>")
 
     page = Html"""
         <main>
@@ -168,12 +168,14 @@ end
 dbg line 24: Response.text(profile(testing.request(.Get, "/"))) = Ok("<main>\n  <h1>&lt;nobody&gt; <span class='badge'>3</span></h1>\n</main>")
 -->
 
-A slot shows a `Maybe`'s value or nothing, so `${if unread > 0 then Some(Html"<b>${unread} new</b>") else None}` shows its part
-only when the condition holds. Inside a quoted attribute value it adds its
-text or nothing, as in `class='tab ${if active then Some("active") else None}'`; an unquoted
-`class=${if active then Some("active") else None}` writes the attribute or leaves it out.
-What a slot in an attribute, a URL or a
-`style` takes is in the spec's
+A slot shows an `Option`'s value or nothing, so
+`${if unread > 0 then Some(Html"<b>${unread} new</b>") else None}` shows
+its part only when the condition holds. Inside a quoted attribute value it
+adds its text or nothing, as in
+`class='tab ${if active then Some("active") else None}'`. An unquoted
+`class=${if active then Some("active") else None}` writes the attribute or
+leaves it out. What a slot in an attribute, a URL or a `style` takes is in
+the spec's
 [HTML templates](/spec/typed-literals-and-keyword-declarations/#html-templates).
 
 A handler may return any value whose type implements
@@ -238,7 +240,7 @@ fn rename(request: Request, user: {id: Int}) -> Result<Html, AppError>
 
     renamed =
         Request.form_value(request, "name")
-        |> Maybe.to_result(AppError.BadInput{reason: "the form has no name"})?
+        |> Option.to_result(AppError.BadInput{reason: "the form has no name"})?
 
     Ok(Html"<h1>${name} is now ${renamed}</h1>")
 end
@@ -313,6 +315,8 @@ folder beside it.
 [Frontends](/frontends/) shows a React or Vue app served this way, with a
 Nomi JSON API behind it.
 
+### Request bodies
+
 A handler that reads a posted form with `Request.form` reads at most
 10 MB of it, and `Request.multipart_form` at most 32 MB; a larger body is
 `Error.BodyTooLarge`. `Request.text` reads a body as text and
@@ -341,7 +345,7 @@ end
 derive FromJson for NewTodo
 
 struct Todo
-    id: Int
+    id:    Int
     title: String
 end
 
@@ -380,8 +384,10 @@ every `/admin` route, before they join the others. std::http has `cors`,
 `cross_origin_protection`, `compress`, `basic_auth` and
 `method_override`; see the [reference](/reference/http/#httpcors) for
 their options. `http.compress()` gzips a response for a client that
-takes gzip. `http.basic_auth("admin", check)` returns 401 until the
-browser sends a user and password `check` accepts; compare them with
+takes gzip. `http.basic_auth("admin", check)` returns 401, naming the
+realm `admin`, until the browser sends a user and password `check`
+accepts. The password reaches `check` as a [`Secret`](/reference/secret/);
+compare them with
 `hash.equal_in_constant_time`, never `==`, whose timing shows how much
 of a guess was right.
 
@@ -398,15 +404,15 @@ import
 end
 
 struct User
-    name: String
+    name:  String
     admin: Bool
 end
 
-fn signed_in(request: Request) -> Maybe<User>
+fn signed_in(request: Request) -> Option<User>
     case Headers.get(request.headers, "Authorization")
         Some("Bearer ada") -> Some(User{name: "Ada", admin: True})
         Some("Bearer bob") -> Some(User{name: "Bob", admin: False})
-        _ -> None
+        _                  -> None
     end
 end
 
@@ -414,7 +420,7 @@ fn require_user(handler: (Request, User) -> ToResponse) -> (Request) -> Response
     fn request ->
         case signed_in(request)
             Some(user) -> ToResponse.to_response(handler(request, user))
-            None -> Response.error(Status.unauthorized, "sign in first")
+            None       -> Response.error(Status.unauthorized, "sign in first")
         end
     end
 end
@@ -448,10 +454,11 @@ fn main()
         |> http.security_headers()
         |> http.request_id()
 
-    get = fn token: String, path: String ->
-        request = testing.request(.Get, path)
-        app({..request, headers: Headers[("Authorization", "Bearer ${token}")]})
-    end
+    get =
+        fn token: String, path: String ->
+            request = testing.request(.Get, path)
+            app({..request, headers: Headers[("Authorization", "Bearer ${token}")]})
+        end
 
     dbg Response.text(get("bob", "/dashboard"))
     dbg get("bob", "/admin/stats").status
@@ -461,11 +468,11 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 62: Response.text(get("bob", "/dashboard")) = Ok("hello, Bob")
-dbg line 63: get("bob", "/admin/stats").status = Status(403)
-dbg line 64: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
-dbg line 65: app(testing.request(.Get, "/dashboard")).status = Status(401)
-dbg line 66: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
+dbg line 63: Response.text(get("bob", "/dashboard")) = Ok("hello, Bob")
+dbg line 64: get("bob", "/admin/stats").status = Status(403)
+dbg line 65: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
+dbg line 66: app(testing.request(.Get, "/dashboard")).status = Status(401)
+dbg line 67: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
 -->
 
 `log_requests(logger)` writes one record per request with its method,
@@ -505,7 +512,7 @@ derive FromJson for Visit
 once store = CookieStore{key: SessionKey.derive("a secret of 32 bytes or more, kept out of git")!}
 
 fn sign_in(request: Request, session: Session<Visit>) -> Response
-    user = Request.form_value(request, "user") |> Maybe.with_default("")
+    user = Request.form_value(request, "user") |> Option.with_default("")
 
     Response.redirect(request, "/dashboard", Status.see_other)
     |> sessions.write(Session.set(session, Visit{user:}))
@@ -516,12 +523,13 @@ fn sign_out(request: Request, session: Session<Visit>) -> Response
 end
 
 fn require_user(handler: (Request, Visit) -> ToResponse) -> (Request) -> Response
-    check = fn request: Request, session: Session<Visit> ->
-        case session.value
-            Some(visit) -> ToResponse.to_response(handler(request, visit))
-            None -> Response.redirect(request, "/sign-in", Status.see_other)
+    check =
+        fn request: Request, session: Session<Visit> ->
+            case session.value
+                Some(visit) -> ToResponse.to_response(handler(request, visit))
+                None        -> Response.redirect(request, "/sign-in", Status.see_other)
+            end
         end
-    end
 
     check |> sessions.with_session(store)
 end
@@ -547,7 +555,7 @@ fn main()
 
     app = Router.handler(Router.new(routes)!) |> http.cross_origin_protection(CrossOrigin{})
     signed_in = app(testing.form_request(.Post, "/sign-in", [("user", "Ada")]))
-    cookie = List.head(Response.cookies(signed_in))!
+    cookie = List.first(Response.cookies(signed_in))!
     dbg Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie)))
     dbg app(testing.request(.Get, "/dashboard")).status
 
@@ -560,9 +568,9 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 63: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
-dbg line 64: app(testing.request(.Get, "/dashboard")).status = Status(303)
-dbg line 71: app(Request.add_cookie(forged, cookie)).status = Status(403)
+dbg line 64: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
+dbg line 65: app(testing.request(.Get, "/dashboard")).status = Status(303)
+dbg line 72: app(Request.add_cookie(forged, cookie)).status = Status(403)
 -->
 
 There is no CSRF token. `cross_origin_protection` refuses a `POST`, `PUT`,
@@ -584,7 +592,9 @@ stored = passwords.hash(form.password)?
 if passwords.verify(form.password, user.password_hash) == Ok(True) then ...
 ```
 
-Argon2id and bcrypt are in the `lib/password_hashers` module. For an
+Pass `hasher: Argon2id{}` to hash with Argon2id instead. `Scrypt` and
+`Bcrypt` are there too, and `verify` takes the list of hashers whose
+hashes the app may hold. For an
 API whose clients send a bearer token instead of a cookie,
 [std::jwt](/reference/jwt/) signs and checks JSON Web Tokens.
 
@@ -664,7 +674,7 @@ enum Room
 end
 
 struct App
-    web: Supervisor
+    web:  Supervisor
     room: Actor<Room>
 end
 
@@ -715,7 +725,7 @@ end
 `accept` refuses a page from another origin with `403` unless
 `AcceptOptions.allowed_origins` lists it, and closes a connection whose
 message is over `max_message_size`, 1 MiB unless set. A client connects
-with `websocket.connect(Url`wss://example.com/chat`)`. A test hands a
+with `websocket.connect(Url"wss://example.com/chat")`. A test hands a
 handler a connection in memory with `std::http::testing.open_websocket`:
 
 ```nomi-run

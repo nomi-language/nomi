@@ -11,10 +11,17 @@ func (bl *irScalarBuilder) listCallPlan(t *ast.Call, args irQualArgs, method str
 		return nil
 	}
 	lk := kindInvalid
+	// kindInvalid: sentinel — recordedTypeArg's nothing-recorded answer; the operands' kinds are read instead.
+	if elem, _ := bl.g.recordedTypeArg(t, method, "T"); elem != kindInvalid {
+		// The list the checker solved T at, which a later operand may
+		// have widened past an earlier one's (`List.concat(circles,
+		// shapes)` is a List<Shape>).
+		lk = bl.g.listKind(elem)
+	}
 	for _, k := range args.kinds {
-		if k.tag == tagList {
+		// kindInvalid: sentinel — no typed list representation found yet, not an operand's kind.
+		if lk == kindInvalid && k.tag == tagList {
 			lk = k
-			break
 		}
 	}
 	// The list operands: the index of remove_at is not one.
@@ -22,17 +29,9 @@ func (bl *irScalarBuilder) listCallPlan(t *ast.Call, args irQualArgs, method str
 	if method == "remove_at" {
 		lists = lists[:1]
 	}
-	// head, tail, concat and remove_at are cell operations that never read an
+	// first, tail, concat and remove_at are cell operations that never read an
 	// element, so a list of retained structs or enums crosses as a scalar
 	// list does.
-	// kindInvalid: sentinel — no argument supplied a typed list representation.
-	if lk == kindInvalid && irAllEmptyLists(lists) {
-		// `List.head([])`: nothing constrains the element, so no value of it
-		// is built or observed. The list crosses as one of Int, the type
-		// the checker closes such an element as (analysis's closed_vars.go);
-		// a piped operand has no argument node here to read it from.
-		lk = bl.g.listKind(kindInt)
-	}
 	// A list of any other element with a stored type crosses too: none of
 	// them reads an element.
 	// kindInvalid: sentinel — still no typed list representation.
@@ -43,37 +42,35 @@ func (bl *irScalarBuilder) listCallPlan(t *ast.Call, args irQualArgs, method str
 	for i, k := range args.kinds {
 		if method == "remove_at" && i == 1 {
 			if k != kindInt {
-				bl.g.dc.note("List.remove_at with an index that is not an Int")
-				return nil
+				panic("irbuild: listCallPlan: List.remove_at declares its index Int, so the checker rejects any other argument")
 			}
 			continue
 		}
-		v, got, ok := bl.coerceEmpty(t.Args[i], args.temps[i], k, lk)
+		v, got, ok := bl.convertTo(t.Args[i], args.temps[i], k, lk)
 		if !ok {
 			return nil
 		}
 		args.temps[i], args.kinds[i] = v, got
 	}
 	if method != "concat" {
-		if _, anchored := bl.g.preludeNamed("Maybe"); !anchored {
+		if _, anchored := preludeSpecAnchor(preludeSpecNamed("Option")); !anchored {
 			return nil
 		}
 	}
-	result, ok := bl.g.listResultKind(fn.result, lk.comp.parts[0], lk, t)
+	// The result is the call's record. A call the builder writes for no
+	// source node carries the type the checker gives it (a std interface's
+	// thunk for a held type, stdProgThunk, carries InterfaceResult's); one
+	// for a value held by its kind alone carries none, its result is the
+	// row's, and noteUnrecordedKind counts it.
+	result, ok := bl.g.recordedKind(t)
+	if !ok {
+		bl.noteUnrecordedKind("List result", t)
+		result, ok = bl.g.listResultKind(fn.result, lk.comp.parts[0], lk, t)
+	}
 	if !ok || !(irRetainedValueKind(result) || bl.g.irValType(result) != nil) {
 		bl.g.dc.note("a List function result outside the retained domain: " + result.nomi())
 		return nil
 	}
 	name := "List." + method
 	return &irQualPlan{token: name, name: name, result: result, host: true}
-}
-
-// irAllEmptyLists reports whether every operand is an empty list literal.
-func irAllEmptyLists(kinds []kind) bool {
-	for _, k := range kinds {
-		if k != kindEmptyList {
-			return false
-		}
-	}
-	return len(kinds) > 0
 }

@@ -18,11 +18,11 @@ impl Box<T>
         Box{items: [item]}
     end
 
-    pub fn first<T>(b: Box<T>) -> Maybe<T>
-        List.head(b.items)
+    pub fn first<T>(b: Box<T>) -> Option<T>
+        List.first(b.items)
     end
 
-    pub fn pad(label: String, width: Int = 3) -> String
+    pub fn pad(label: String, width: NonNegativeInt = 3) -> String
         String.pad_end(label, width) + "|"
     end
 

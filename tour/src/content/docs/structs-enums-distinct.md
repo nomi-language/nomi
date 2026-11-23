@@ -23,7 +23,7 @@ how to give a type its own printed form with [`Display`](/reference/display/).
 ```nomi-run
 struct User
     name: String
-    age: Int = 0
+    age:  Int = 0
 end
 
 fn main()
@@ -65,11 +65,11 @@ return type, or an earlier element of the same list or map
 ```nomi-run
 struct Address
     street: String
-    city: String
+    city:   String
 end
 
 struct Person
-    name: String
+    name:    String
     address: Address
 end
 
@@ -91,15 +91,14 @@ literal stands in the head of an `if` or `case` as anywhere else:
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A field that may be absent has type `Maybe<T>`. A default only spares
-  the caller from writing a value: `nickname: Maybe<String> = None` is both.
+- A field that may be absent has type `Option<T>`. A default only spares
+  the caller from writing a value: `nickname: Option<String> = None` is both.
 - A default runs once for each construction that leaves its field out.
 - Each field is named once: `User{name: "Al", name: "Bo"}` is an error.
 - A struct also has a call form taking an anonymous struct:
   `User({name: "Ada"})`, which a pipe can feed.
 - `{...}` stays anonymous where an interface or a type parameter is
-  expected, since neither names one struct: `a: Display = {street: "x"}`
-  is a type mismatch.
+  expected, since neither names one struct.
 
 Spec: [Structs](/spec/types/#structs),
 [Construction](/spec/types/#construction),
@@ -135,7 +134,7 @@ after it:
 ```nomi-run
 struct User
     name: String
-    age: Int
+    age:  Int
 end
 
 fn main()
@@ -166,11 +165,11 @@ To change a field inside a nested struct, write `..` with nothing after it:
 ```nomi-run
 struct Address
     street: String
-    city: String
+    city:   String
 end
 
 struct Person
-    name: String
+    name:    String
     address: Address
 end
 
@@ -236,7 +235,7 @@ more than `(String, Int)`.
 ```nomi-run
 struct User
     name: String
-    age: Int
+    age:  Int
 end
 
 fn main()
@@ -391,6 +390,188 @@ Spec: [Distinct Types](/spec/types/#distinct-types),
 
 </div>
 
+## Validated types
+
+The `type Email String` declared in [Distinct types](#distinct-types)
+accepts any `String`, even one with no `@`. A `when` rule after the wrapped
+type says which values the type accepts, and every value is checked before it
+exists.
+
+There are two ways to make one. A literal, as in `Email("ada@example.com")`,
+is checked when the program compiles, so a bad one never runs. A value known
+only when the program runs goes through `Email.try_from`, which runs the rule
+and returns an `Option<Email>`: `Some` when the value passes, `None` when it
+doesn't.
+
+```nomi-run
+type Email String when fn s -> String.contains(s, "@")
+
+fn main()
+    dbg Email("ada@example.com")
+    dbg Email.try_from("ada")
+end
+```
+<!-- expect
+dbg line 4: Email("ada@example.com") = Email("ada@example.com")
+dbg line 5: Email.try_from("ada") = None
+-->
+
+`try_from` is a function of the prelude's `TryFrom` interface, which the rule
+implements for the type.
+[Interfaces & Dispatch](/interfaces-and-dispatch/) covers interfaces.
+
+Spec: [Validated types](/spec/types/#validated-types).
+
+## Refinements
+
+An `Email` with a rule is still its own type, so it doesn't pass where a
+`String` is expected. Sometimes you want the check without a new type. A port
+number is an `Int` from 1 to 65535, and code that takes one should still be
+able to print it or compare it as an `Int`. A refinement, declared with
+`refine`, is the values of another type that a `when` rule allows, and its
+values remain that type.
+
+```nomi-run
+refine Port Int when fn p -> p >= 1 and p <= 65535
+
+fn serve(port: Port) -> String
+    "listening on ${port}"
+end
+
+fn scale(x: Float, by: NonNegativeFloat) -> Float
+    x * by
+end
+
+fn main()
+    dbg serve(8080)
+
+    // A computed Int is checked when the program runs.
+    base = 8000
+    dbg Port.try_from(base + 80)
+    dbg Port.try_from(base * 10)
+
+    // A PositiveFloat is a NonNegativeFloat and a NonZeroFloat.
+    half: PositiveFloat = 0.5
+    dbg scale(10.0, half)
+    dbg Float.floor(half)
+end
+```
+<!-- expect
+dbg line 12: serve(8080) = "listening on 8080"
+dbg line 16: Port.try_from(base + 80) = Some(8080)
+dbg line 17: Port.try_from(base * 10) = None
+dbg line 21: scale(10.0, half) = 5.0
+dbg line 22: Float.floor(half) = 0.0
+-->
+
+A `Port` is stored and used as an `Int`, so `serve` can interpolate it, and
+a `Port` passes wherever an `Int` is expected. A refinement may narrow other
+refinements, several joined by `and`: the prelude's `PositiveFloat` is
+`NonNegativeFloat and NonZeroFloat` over `Float`, so `half` goes to `scale`
+and to `Float.floor` as it is. Nothing converts down or sideways.
+
+A literal where a `Port` is expected, as in `serve(8080)`, is checked while
+the program compiles, so a bad one never runs:
+
+```nomi-run error
+refine Port Int when fn p -> p >= 1 and p <= 65535
+
+fn serve(port: Port) -> String
+    "listening on ${port}"
+end
+
+fn main()
+    dbg serve(0)
+end
+```
+<!-- expect
+main.nomi:8:15: 0 is not a Port: `fn p -> p >= 1 and p <= 65535` is false
+main.nomi:8:15: help: a literal is checked when the program is compiled; a value known only when it runs goes through `Port.try_from(...)`, an `Option<Port>`
+-->
+
+Any other `Int` becomes a `Port` through `Port.try_from`, as a validated
+type's value does. The prelude also has `NonZeroInt`,
+`NonNegativeInt` and `PositiveInt`, their Float and Decimal counterparts, and
+`NonEmptyString`. Std functions take them where a value would trap or be
+ignored, and return them where a result always satisfies one: `Int.pow`'s
+exponent and the counts of `String.repeat` and `Iter.take` are
+`NonNegativeInt`s, and so is `List.length`, so `Int.pow(2, List.length(xs))` needs no `try_from`.
+`Iter.chunks` takes a `PositiveInt`, so `Iter.chunks(xs, 0)` does not
+compile.
+
+A refinement can take type parameters. The prelude's `NonEmptyList<T>` is a
+List with at least one element, so its first element is a `T`, not an
+`Option<T>`:
+
+```nomi-run
+fn greet(names: NonEmptyList<String>) -> String
+    "Hello, ${NonEmptyList.first(names)}"
+end
+
+fn main()
+    dbg greet(["Ada", "Bo"])
+
+    typed = String.split("Cy,Di", ",")
+    dbg NonEmptyList.try_from(typed) |> Option.map(greet)
+
+    // Below this check, typed is a NonEmptyList.
+    if typed == [] then return
+    dbg greet(typed)
+end
+```
+<!-- expect
+dbg line 6: greet(["Ada", "Bo"]) = "Hello, Ada"
+dbg line 9: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, Cy")
+dbg line 13: greet(typed) = "Hello, Cy"
+-->
+
+A list literal with an element is a `NonEmptyList` whatever its elements
+are, so `greet([name])` needs no check, and the same holds for vector, set and map literals and their non-empty refinements.
+A binding with no type written keeps that: after `names = [name]`, and for `once names = ["Ada"]`, `greet(names)` needs no check either.
+
+A check narrows a binding to the std refinement it proves, where it holds:
+past `if typed == [] then return`, `typed` is a `NonEmptyList`, and in
+`if n > 0 then ...`, `n` is a `PositiveInt`. So a value the code checks
+already needs no `try_from`. The compiler follows each number's range
+through comparisons with constants and arithmetic, so after `if size > 1`,
+`size - 1` is a `PositiveInt` too. Division leans on this: `/` and `%`
+divide by a `NonZeroInt`, so `total / count` compiles once `count` is
+checked (`if count == 0 then return 0`) or typed, and never divides by zero.
+
+<div class="tour-details">
+<p class="tour-details-label">Fine print</p>
+
+- The rule is a lambda or the name of a function returning `Bool`. It must
+  be pure: a rule that prints or reads a file is an error.
+- `Port.unchecked(n)` skips the rule. Only the file declaring `Port` may call
+  it, where the rule is known to hold.
+- A `struct` takes a rule as the last line of its body, after every field:
+  `when fn s -> s.low <= s.high`.
+- A refinement can't be `opaque`. It may take type parameters, which its
+  parents name, bounded with `where` before `when`:
+  `refine Sorted<T> List<T> where T: Comparable when ...`.
+- A refinement must narrow: one with no rule of its own needs two parents,
+  as `refine Strict NonNegativeInt and NonZeroInt`, and a value of every
+  parent converts into it.
+- A `type` over a refinement is a validated type: `type UserId PositiveInt`
+  has `UserId.try_from`, and converts to nothing.
+- `NonNegativeInt and NonZeroInt` is a type wherever one is written, the
+  values that are both.
+- Where a `Port` meets an `Int` with no type written, as the two branches
+  of an `if` or two elements of a list, the value is an `Int`. A literal
+  beside a std numeric refinement that satisfies its rule is that refinement:
+  with `n` a `NonNegativeInt`, `if c then n else 0` is one.
+- Arithmetic gives the std numeric refinement its result's range proves:
+  with `n` a `NonNegativeInt`, `n + 1` is a `PositiveInt`, `n * n` a
+  `NonNegativeInt`, and `n - 1` an `Int`. A value whose range proves a
+  refinement passes where one is expected, std::int's `Int64` and a rule of
+  literal bounds over `Int` included. No range relates two bindings:
+  `i < n` says nothing of `i`.
+
+Spec: [Refinements](/spec/types/#refinements).
+
+</div>
+
 ## Bare types
 
 ```nomi-run
@@ -478,8 +659,8 @@ fn describe(d: Direction) -> String
     case d
         .North -> "up"
         .South -> "down"
-        .East -> "right"
-        .West -> "left"
+        .East  -> "right"
+        .West  -> "left"
     end
 end
 
@@ -533,7 +714,7 @@ Spec: [Variant Resolution](/spec/types/#variant-resolution),
 ```nomi-run
 struct User
     first: String
-    last: String
+    last:  String
 end
 
 impl User
@@ -618,7 +799,7 @@ passes `e` to a function that takes a `Click`.
 <p class="tour-details-label">Fine print</p>
 
 - The widening reaches inside other types: a `List<Click>` goes where a
-  `List<Event>` is expected, and a `Maybe<Click>` where a `Maybe<Event>` is.
+  `List<Event>` is expected, and an `Option<Click>` where an `Option<Event>` is.
 - Where the two meet with no direction, such as the branches of an `if`,
   the result is the enum.
 - Narrowing needs a plain name: `case e` narrows `e`, `case load()` and
@@ -638,19 +819,20 @@ this one, with one `embeds` per kind of event.
 ## Type aliases
 
 ```nomi-run
-typealias Rule (String) -> Maybe<String>
+typealias Rule (String) -> Option<String>
 
 fn problems(name: String, rules: List<Rule>) -> List<String>
     rules
     |> Iter.map(fn rule -> rule(name))
-    |> Maybe.values()
+    |> Option.values()
+    |> Iter.to_list()
 end
 
-fn too_short(name: String) -> Maybe<String>
+fn too_short(name: String) -> Option<String>
     if String.length(name) < 3 then Some("too short") else None
 end
 
-fn has_space(name: String) -> Maybe<String>
+fn has_space(name: String) -> Option<String>
     if " " in name then Some("has a space") else None
 end
 
@@ -663,23 +845,27 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 20: problems("al", rules) = ["too short"]
-dbg line 21: problems("ada lovelace", rules) = ["has a space"]
-dbg line 22: problems("ada", rules) = []
+dbg line 21: problems("al", rules) = ["too short"]
+dbg line 22: problems("ada lovelace", rules) = ["has a space"]
+dbg line 23: problems("ada", rules) = []
 -->
 
 A `typealias` is another name for an existing type. `Rule` and
-`(String) -> Maybe<String>` are the same type, and you can use either one
+`(String) -> Option<String>` are the same type, and you can use either one
 anywhere. There is no wrapping and no conversion: `too_short` is an ordinary
-function, and the list holds it as a `Rule`. `Maybe.values` keeps the `Some`
+function, and the list holds it as a `Rule`. `Option.values` keeps the `Some`
 returns and drops the `None`s.
 
 An alias shortens signatures: `problems` takes a `List<Rule>` instead of a
-`List<(String) -> Maybe<String>>`. Reach for an alias to shorten a long
+`List<(String) -> Option<String>>`. Reach for an alias to shorten a long
 anonymous shape like this one: a function type, an anonymous struct or a long
-tuple. An alias takes no type parameters. You cannot write an `impl` for it,
-and you call its target's functions by the target's name (`List.head`, not
-`Names.head` for `typealias Names List<String>`).
+tuple.
+
+An alias may take type parameters, as in `typealias Pair<T> (T, T)`, and may
+name several interfaces joined by `and`. It has no rule; that is a refinement.
+You cannot write an `impl` for it, and you call its target's functions by the
+target's name: for `typealias Names List<String>`, write `List.first`, not
+`Names.first`.
 
 Use `type` when you want the compiler to tell two things apart. A `UserId` and
 an `OrderId` may both hold an `Int`, but you should not pass one where the
@@ -696,5 +882,5 @@ a `type` rather than an alias.
 
 <a class="tour-examples-all" href="/examples/?chapter=structs-enums-distinct">Every example that uses Structs, Enums, Distinct Types</a>
 
-Next: [Pattern Matching, Maybe & Result](/pattern-matching/), which shows how
+Next: [Pattern Matching, Option & Result](/pattern-matching/), which shows how
 `case` takes apart every value you can now build.

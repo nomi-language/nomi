@@ -22,17 +22,17 @@ func TestBuildProject_ResolvesTypeLevelCycles(t *testing.T) {
 		return full
 	}
 
-	mainPath := mustWrite("main.nomi", "import\n  a\n  b\nend\n\nfn main()\n  x: Maybe<a.A> = None\n  y: Maybe<b.B> = None\n  Unit\nend\n")
+	mainPath := mustWrite("main.nomi", "import\n  a\n  b\nend\n\nfn main()\n  x: Option<a.A> = None\n  y: Option<b.B> = None\n  Unit\nend\n")
 	mustWrite("a.nomi", `import b.{B}
 
 pub struct A
-  partner: Maybe<B>
+  partner: Option<B>
 end
 `)
 	mustWrite("b.nomi", `import a.{A}
 
 pub struct B
-  partner: Maybe<A>
+  partner: Option<A>
 end
 `)
 
@@ -299,10 +299,9 @@ func TestImplCollision_CrossModuleRejected(t *testing.T) {
 
 // TestImplCollision_SameFileRejected confirms the check catches a
 // duplicate (Iface, Type) pair declared twice within ONE file, not just
-// across modules — both impl blocks land in the same module's slice
-// of IfaceMethodImpls and detectImplCollisions groups them by receiver.
-// The collision check is BuildProject-scoped (BuildFileWithStdlib never
-// assembles IfaceMethodImpls), so this drives the entry file through the
+// across modules: detectImplCollisions groups the program's blocks by
+// interface and receiver wherever they are. The collision check is
+// BuildProject-scoped, so this drives the entry file through the
 // real BuildProject pipeline — the path that does assemble the index.
 func TestImplCollision_SameFileRejected(t *testing.T) {
 	entry := "impl Display for Int\n" +
@@ -366,7 +365,7 @@ func TestBuildProject_MalformedManifestSurfacesAsTypeError(t *testing.T) {
 }
 
 // writeCratePackagingExample lays out a two-module tree on disk: a `todo/`
-// module whose `go.mod` replaces a sibling `stringkit/` module with its local
+// module whose nomi.toml names a sibling `stringkit/` module by its local
 // path.
 // Returns the path of the entry file the caller wants to build from.
 //
@@ -389,21 +388,15 @@ func writeCratePackagingExample(t *testing.T, todoMain string, stringkitPad stri
 	mustWrite(filepath.Join(stringkitRoot, "nomi.toml"), `[module]
 name = "stringkit"
 `)
-	mustWrite(filepath.Join(stringkitRoot, "go.mod"), "module stringkit\n\ngo 1.22\n")
 	mustWrite(filepath.Join(stringkitRoot, "pad.nomi"), stringkitPad)
 
 	// todo module
 	mustWrite(filepath.Join(todoRoot, "nomi.toml"), `[module]
 name = "todo"
 entry_points = ["main"]
-`)
-	mustWrite(filepath.Join(todoRoot, "go.mod"), `module todo
 
-go 1.22
-
-require stringkit v0.0.0
-
-replace stringkit => ../stringkit
+[dependencies]
+stringkit = { dir = "../stringkit" }
 `)
 	entryPath = filepath.Join(todoRoot, "main.nomi")
 	mustWrite(entryPath, todoMain)
@@ -416,7 +409,7 @@ replace stringkit => ../stringkit
 
 // TestBuildProject_CrossModuleImportResolves is the happy-path test
 // for cross-module imports: an `import stringkit::pad` in todo/main.nomi must resolve
-// against ../stringkit/pad.nomi (per todo/go.mod's replace directive)
+// against ../stringkit/pad.nomi (per todo/nomi.toml's dir entry)
 // and bring pad.nomi's symbols into the import-time scope of main.nomi.
 //
 // The assertion is on the side-effect proof of resolution: pad.nomi

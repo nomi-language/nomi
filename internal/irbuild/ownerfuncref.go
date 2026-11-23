@@ -22,7 +22,7 @@ import (
 // the output call.
 
 // ownerFuncRef lowers `Owner.member` as a function value, or declines.
-// `Shape.Circle` and `Maybe.Some`, a positional variant named through its
+// `Shape.Circle` and `Option.Some`, a positional variant named through its
 // enum, take this path too: the body is the constructor call
 // `Shape.Circle(p0)`. The owner may be named through a file's qualifier,
 // `leaf.Box.twice` or `leaf.Shape.Line`; the body is then that qualified
@@ -115,13 +115,13 @@ func (g *gen) defaultFilledRef(ref ast.Node) bool {
 
 // selfCtorFuncRef lowers `self` named as a value inside an interface default
 // bounded by `where self: Distinct<T>`: the constructor of the implementor
-// this copy of the default is emitted for, a function from what it wraps to
+// this copy of the default is lowered for, a function from what it wraps to
 // it. Its kinds are the implementor's own, which the checker cannot name: it
 // typed the value with the interface's `self`.
 func (bl *irScalarBuilder) selfCtorFuncRef(t *ast.SelfExpr) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	// The checker admits `self` as a value only in a default bounded by
-	// `where self: Distinct<T>`, which is emitted per distinct implementor
+	// `where self: Distinct<T>`, which is lowered per distinct implementor
 	// (defaultSelf), and the implementor's inner is held as its field is.
 	d := bl.g.selfDistinct()
 	if d == nil {
@@ -151,11 +151,10 @@ func (bl *irScalarBuilder) callFuncValueOf(ref ast.Node, name string, params []k
 	line, col := calleeRefPos(ref)
 	at := g.irNodePos(ref)
 	f := ir.NewFunc(at, name)
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
-	sh.frame = newIRFuncFrame(f)
+	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
-	child := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry, parent: bl, bound: map[string]ir.Temp{},
-		boundK: map[string]kind{}, placed: map[ast.Node]irPlacedArg{}, unwritten: true}
+	child := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry, parent: bl,
+		placed: map[ast.Node]irPlacedArg{}, unwritten: true}
 	args := make([]ast.Node, len(params))
 	for i, k := range params {
 		// Each operand is a stand-in the call lowers to the parameter's
@@ -166,6 +165,14 @@ func (bl *irScalarBuilder) callFuncValueOf(ref ast.Node, name string, params []k
 		args[i] = stand
 	}
 	call := &ast.Call{Func: ref, Args: args, Line: line, Col: col}
+	// The function value passes its parameters in order, and rec fills the
+	// rest.
+	total := len(args)
+	if rec != nil {
+		total = len(rec.Params)
+	}
+	defer g.carryCall(call, g.positionalCallOf(ref, len(args), total))()
+	defer g.carryRefResult(call, ref)()
 	if rec != nil {
 		if g.synthDefaults == nil {
 			g.synthDefaults = map[*ast.Call]*analysis.DefaultedCall{}
@@ -184,7 +191,7 @@ func (bl *irScalarBuilder) callFuncValueOf(ref ast.Node, name string, params []k
 	}
 	child.b.SetTerm(ir.NewReturn(at, dst))
 	bl.g.irRequireLint(f, "an owner function value")
-	n := ir.NewFuncValue(at, bl.f.NewTemp(), f)
+	n := ir.NewFuncValue(at, bl.f.NewTemp(), f).KeepFields()
 	bl.b.Append(n)
 	fk := funcKindIn(g, params, result)
 	bl.side(n.Dst(), irScalarSide{k: fk})
@@ -199,7 +206,7 @@ func (bl *irScalarBuilder) callFuncValueOf(ref ast.Node, name string, params []k
 // type the checker closed it as.
 func (g *gen) checkedValueKinds(ref ast.Node) ([]kind, kind, bool) {
 	if g.fa == nil {
-		return nil, kindInvalid, false
+		panic("irbuild: checkedValueKinds: the builder lowers only checked programs, which carry their analysis")
 	}
 	line, col := calleeRefPos(ref)
 	sym := g.srcFA().References[analysis.Pos{Line: line, Col: col}]

@@ -26,9 +26,10 @@
 //# `SafeUrl`; later in a URL a value is escaped for the path segment, query
 //# value or fragment it stands in, so `/p/${id}` writes a `/` in `id` as
 //# `%2F`; a `style` value takes a number or a `Css`; `checked=${on}` takes
-//# a `Bool` or a `Maybe<String>` and writes the attribute or leaves it out.
-//# Everywhere else a `Maybe` writes its value, or nothing for `None`, so an
-//# `if` with no `else` adds a class: `class="badge ${if on { "on" }}"`.
+//# a `Bool` or an `Option<String>` and writes the attribute or leaves it out.
+//# Everywhere else an `Option` writes its value, or nothing for `None`, so an
+//# `if` adds a class when its condition holds:
+//# `class='badge ${if on then Some("on") else None}'`.
 //# A slot where no escaping is safe, markup that is not closed, and a value
 //# with no rendering where it stands are compile errors.
 //#
@@ -46,6 +47,9 @@
 //#
 //# `Html.trusted` inserts markup as written, unescaped: for HTML a trusted
 //# renderer produced, such as Markdown, and never for text a user wrote.
+//#
+//# Going the other way, `html.unescape` decodes the character references
+//# in HTML text (`&amp;`, `&#233;`), and `html.entity` looks up one name.
 
 import
     bool.Bool.{self, False, True}
@@ -54,12 +58,12 @@ import
     display.Display
     equatable.Equatable
     float.Float
-    html::host.{escape, escape_url_path, filter_url}
+    html::host.{escape, escape_url_path, filter_url, named_reference, unescape_references}
     int.Int
     io.{Error, Writer}
     iter.Iter
     lists.List
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     results.Result
     strings.String
     unit.Unit
@@ -72,12 +76,12 @@ end
 /// they render the same text.
 //! assert Html.to_string(Html"<b>${"<i>"}</b>") == "<b>&lt;i&gt;</b>"
 //!
-//! // A `Maybe` in a quoted attribute value writes its value, or nothing.
+//! // An `Option` in a quoted attribute value writes its value, or nothing.
 //! tag = fn on: Bool -> Html"<b class='tag ${if on then Some("on") else None}'></b>"
 //! assert Html.to_string(tag(True)) == "<b class='tag on'></b>"
 //! assert Html.to_string(tag(False)) == "<b class='tag '></b>"
 //!
-//! count: Maybe<Int> = None
+//! count: Option<Int> = None
 //! assert Html.to_string(Html"<b data-count='${count}'></b>") == "<b data-count=''></b>"
 //
 pub opaque struct Html
@@ -135,22 +139,72 @@ impl Html
     end
 
     /// The markup as text.
+    //! name = "Bo & Co"
+    //! assert Html.to_string(Html"<p>${name}</p>") == "<p>Bo &amp; Co</p>"
+    //
     pub fn to_string(html: Html) -> String
         html.text
     end
 
     /// Writes the markup to `writer`.
+    //! import std::io
+    //!
+    //! ran = io.capture("", fn -> Html.write_to(Html"<p>hi</p>", io.stdout))
+    //! assert ran.value == Result.Ok(Unit)
+    //! assert ran.output == "<p>hi</p>"
+    //
     pub fn write_to(html: Html, writer: Writer) -> Result<Unit, Error>
         Writer.write_text(writer, html.text)
     end
 end
 
+/// `text` with its character references decoded, as a browser decodes them
+/// in an element's text: the inverse of `Html.text`'s escaping, and more. A
+/// named reference is one of the HTML5 table's 2,125 names (`&eacute;`,
+/// `&nbsp;`), matched by its longest name, so a legacy name that may go
+/// without its semicolon is decoded without one (`&amp`, and `&copy2` as
+/// `©2`). A numeric reference is decimal (`&#233;`) or hexadecimal
+/// (`&#xE9;`), with or without its semicolon; 0, a surrogate and a value
+/// past U+10FFFF decode as U+FFFD, and 0x80 to 0x9F as the Windows-1252
+/// characters a browser shows for them. Anything else, `&` alone among it,
+/// stays as written. Use `html.entity` for the exact lookup of one name.
+//! import std::html
+//!
+//! assert html.unescape("fish &amp; chips") == "fish & chips"
+//! assert html.unescape("caf&eacute; &#233; &#xE9;") == "café é é"
+//! assert html.unescape("&copy2 &notit;") == "©2 ¬it;"
+//! assert html.unescape("a & b &zzz;") == "a & b &zzz;"
+//
+pub fn unescape(text: String) -> String
+    unescape_references(text)
+end
+
+/// What the named character reference `&name;` stands for, or None when
+/// the HTML5 table has no such name. `name` is written without its `&` and
+/// `;`, and only a whole name matches, with its case: a parser that
+/// requires the semicolon, as CommonMark does, looks a name up here. Most
+/// names stand for one codepoint and a few for two (`&fjlig;` is `fj`).
+//! import std::html
+//!
+//! assert html.entity("eacute") == Some("é")
+//! assert html.entity("amp") == Some("&")
+//! assert html.entity("fjlig") == Some("fj")
+//! assert html.entity("notit") == None
+//! assert html.entity("AMP;") == None
+//
+pub fn entity(name: String) -> Option<String>
+    named_reference(name)
+end
+
 /// A value that renders itself in an element's content: `String` and the
 /// numbers as escaped text, an `Html` as it is, a `List<Html>` joined, and
-/// a `Maybe` of any of them as its value, or nothing for `None`, so an `if`
-/// with no `else` shows its branch or nothing. Element content writes a
-/// `Display` value that is not a `ToHtml` as escaped text; a program's own
-/// type implements `ToHtml` to render as markup instead.
+/// an `Option` of any of them as its value, or nothing for `None`, so
+/// `if shown then Some(part) else None` shows the part or nothing. Element
+/// content writes a `Display` value that is not a `ToHtml` as escaped text;
+/// a program's own type implements `ToHtml` to render as markup instead.
+//! parts = [Html"<i>a</i>", Html"<i>b</i>"]
+//! assert Html.to_string(Html"<p>${"a < b"} ${2} ${parts}</p>") == "<p>a &lt; b 2 <i>a</i><i>b</i></p>"
+//
 pub interface ToHtml
     fn to_html(value: self) -> Html
 end
@@ -191,17 +245,17 @@ impl ToHtml for List<Html>
     end
 end
 
-impl ToHtml for Maybe<T> where T: ToHtml
+impl ToHtml for Option<T> where T: ToHtml
     //! n = 3
     //! shown = Html"<p>${if n > 0 then Some(n) else None}</p>"
     //! hidden = Html"<p>${if n > 5 then Some(Html"<b>big</b>") else None}</p>"
     //! assert Html.to_string(shown) == "<p>3</p>"
     //! assert Html.to_string(hidden) == "<p></p>"
     //
-    fn to_html(value: Maybe<T>) -> Html
+    fn to_html(value: Option<T>) -> Html
         case value
             Some(inner) -> ToHtml.to_html(inner)
-            None -> Html.empty()
+            None        -> Html.empty()
         end
     end
 end
@@ -209,7 +263,12 @@ end
 /// A value a URL attribute's value can start with: a `Url`, whose scheme
 /// must be http, https, mailto or tel (another is written as
 /// `about:invalid#unsafe-url`), or a `SafeUrl`, which the program vouches
-/// for.
+/// for. A relative `Url` has no scheme and is written as it is.
+//! link = fn text: String -> Html"<a href='${Url.parse(text) |> Result.to_option()}'>x</a>"
+//!
+//! assert Html.to_string(link("/about")) == "<a href='/about'>x</a>"
+//! assert Html.to_string(link("javascript:alert(1)")) == "<a href='about:invalid#unsafe-url'>x</a>"
+//
 pub interface UrlValue
     fn to_url(value: self) -> String
 end
@@ -222,6 +281,9 @@ end
 
 /// A URL the program vouches for, whatever its scheme: written as it is,
 /// escaped for the attribute.
+//! data = SafeUrl("data:text/plain,a&b")
+//! assert Html.to_string(Html"<a href='${data}'>x</a>") == "<a href='data:text/plain,a&amp;b'>x</a>"
+//
 pub type SafeUrl String
 
 impl UrlValue for SafeUrl
@@ -230,16 +292,16 @@ impl UrlValue for SafeUrl
     end
 end
 
-impl UrlValue for Maybe<T> where T: UrlValue
-    //! home = Url.parse("https://example.com") |> Result.to_maybe()
+impl UrlValue for Option<T> where T: UrlValue
+    //! home = Url.parse("https://example.com") |> Result.to_option()
     //! assert Html.to_string(Html"<a href='${home}'>x</a>") == "<a href='https://example.com'>x</a>"
-    //! none: Maybe<SafeUrl> = None
+    //! none: Option<SafeUrl> = None
     //! assert Html.to_string(Html"<a href='${none}'>x</a>") == "<a href=''>x</a>"
     //
-    fn to_url(value: Maybe<T>) -> String
+    fn to_url(value: Option<T>) -> String
         case value
             Some(inner) -> UrlValue.to_url(inner)
-            None -> ""
+            None        -> ""
         end
     end
 end
@@ -269,6 +331,9 @@ impl CssValue for Decimal
 end
 
 /// CSS the program vouches for, escaped for the attribute.
+//! bar = Html"<i style='color: ${Css("red")}; width: ${40}%'></i>"
+//! assert Html.to_string(bar) == "<i style='color: red; width: 40%'></i>"
+//
 pub type Css String
 
 impl CssValue for Css
@@ -277,37 +342,42 @@ impl CssValue for Css
     end
 end
 
-impl CssValue for Maybe<T> where T: CssValue
+impl CssValue for Option<T> where T: CssValue
     //! wide = False
     //!
     //! assert Html.to_string(Html"<i style='width: ${if wide then Some(80) else None}%'></i>")
     //!     == "<i style='width: %'></i>"
     //
-    fn to_css(value: Maybe<T>) -> String
+    fn to_css(value: Option<T>) -> String
         case value
             Some(inner) -> CssValue.to_css(inner)
-            None -> ""
+            None        -> ""
         end
     end
 end
 
 /// An attribute written or left out by its value, in `name=${value}`:
 /// `True` writes the bare attribute and `False` leaves it out; `Some(text)`
-/// writes `name="text"` and `None` leaves it out.
+/// writes `name="text"`, escaped, and `None` leaves it out.
+//! box = fn on: Bool, tip: Option<String> -> Html"<input checked=${on} title=${tip}>"
+//!
+//! assert Html.to_string(box(True, Some("a & b"))) == "<input checked title=\"a &amp; b\">"
+//! assert Html.to_string(box(False, None)) == "<input>"
+//
 pub interface OptionalAttribute
     /// The attribute's value, `Some("")` for a bare attribute, or `None` to
     /// leave it out.
-    fn attribute(value: self) -> Maybe<String>
+    fn attribute(value: self) -> Option<String>
 end
 
 impl OptionalAttribute for Bool
-    fn attribute(value: Bool) -> Maybe<String>
+    fn attribute(value: Bool) -> Option<String>
         if value then Some("") else None
     end
 end
 
-impl OptionalAttribute for Maybe<String>
-    fn attribute(value: Maybe<String>) -> Maybe<String>
+impl OptionalAttribute for Option<String>
+    fn attribute(value: Option<String>) -> Option<String>
         value
     end
 end
@@ -357,46 +427,46 @@ end
 
 fn slot_optional_attribute(name: String, value: OptionalAttribute) -> String
     case OptionalAttribute.attribute(value)
-        None -> ""
-        Some("") -> " ${name}"
+        None       -> ""
+        Some("")   -> " ${name}"
         Some(text) -> " ${name}=\"${escape(text)}\""
     end
 end
 
-// A `Maybe` in a slot that takes a `Display` writes its value as the slot
+// An `Option` in a slot that takes a `Display` writes its value as the slot
 // writes one, or nothing for `None`; the checker moves a slot whose value is
-// a `Maybe` to these (chooseHtmlTextSlots).
-fn slot_rcdata_maybe<T>(value: Maybe<T>) -> String where T: Display
+// an `Option` to these (chooseHtmlTextSlots).
+fn slot_rcdata_option<T>(value: Option<T>) -> String where T: Display
     case value
         Some(inner) -> slot_rcdata(inner)
-        None -> ""
+        None        -> ""
     end
 end
 
-fn slot_attribute_maybe<T>(value: Maybe<T>) -> String where T: Display
+fn slot_attribute_option<T>(value: Option<T>) -> String where T: Display
     case value
         Some(inner) -> slot_attribute(inner)
-        None -> ""
+        None        -> ""
     end
 end
 
-fn slot_url_path_maybe<T>(value: Maybe<T>) -> String where T: Display
+fn slot_url_path_option<T>(value: Option<T>) -> String where T: Display
     case value
         Some(inner) -> slot_url_path(inner)
-        None -> ""
+        None        -> ""
     end
 end
 
-fn slot_url_query_maybe<T>(value: Maybe<T>) -> String where T: Display
+fn slot_url_query_option<T>(value: Option<T>) -> String where T: Display
     case value
         Some(inner) -> slot_url_query(inner)
-        None -> ""
+        None        -> ""
     end
 end
 
-fn slot_url_fragment_maybe<T>(value: Maybe<T>) -> String where T: Display
+fn slot_url_fragment_option<T>(value: Option<T>) -> String where T: Display
     case value
         Some(inner) -> slot_url_fragment(inner)
-        None -> ""
+        None        -> ""
     end
 end

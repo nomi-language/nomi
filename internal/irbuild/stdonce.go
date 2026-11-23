@@ -15,7 +15,7 @@ import (
 // changes nothing about where a write goes: that is decided at each write,
 // which is why `io.capture` still redirects a stream read before it began.
 //
-// # Why the value is emitted, rather than mapped to a Go constant
+// # Why the value is lowered, rather than mapped to a Go constant
 //
 // A registry row pairing a Nomi name with a Go constant would be a SECOND
 // encoding of a value the Nomi source already defines, and the two would agree
@@ -23,18 +23,17 @@ import (
 // instead: the RHS is built as an ordinary function body, so the value the
 // program computes is the value the Nomi source computes.
 //
-// # Semantics come from rt.OnceCell
+// # Semantics come from the IR's lazy cell
 //
-// Spec §6 *`once` Bindings* gives `once` three properties (lazy, exactly-once, cycle-rejecting)
-// and once.go explains why no simpler Go encoding holds all three. Nothing about
-// those properties changes for a stdlib binding, so the emitted shape is
-// onceDecl's, unchanged: an RHS function, an rt.OnceCell, and an exported getter
-// that forces through it.
+// Spec §6 *`once` Bindings* gives `once` three properties (lazy,
+// exactly-once, cycle-rejecting). Nothing about those properties changes for
+// a stdlib binding, so its initializer is lowered into a lazy cell by the
+// call a program's `once` goes through (irOnceCellLower).
 //
-// The cell's name is `Type.name` (`typeName + "." + n.Name`), and it is not a
-// free choice: rt.CyclicOnceText renders that name in the cycle diagnostic, and
-// the golden files record it. A cell named without its type here would print
-// a different diagnostic for the same cycle.
+// The cell's name is `Type.name` (nomiName), and it is not a free choice:
+// rt.CyclicOnceText renders that name in the cycle diagnostic, and the golden
+// files record it. A cell named without its type here would print a
+// different diagnostic for the same cycle.
 //
 // # Ordering: onces settle with the bodies
 //
@@ -45,7 +44,7 @@ import (
 // binding whose RHS does not build is withdrawn with the bodies and refused as
 // `unlowered stdlib once binding`, which its reference sites name rather than
 // falling through to `type-qualified reference`. The settled bindings are
-// then emitted before the bodies, inside the window where every emitted
+// then lowered before the bodies, inside the window where every offered
 // sibling is bound.
 
 // stdOnce is one stdlib `once` binding as a reference site sees it.
@@ -61,15 +60,11 @@ type stdOnce struct {
 	// stdFileOnceValue resolves both through the checker.
 	recv string
 	name string
-	pub  bool
 	k    kind
-
-	// pkg is the stdlib package name that qualifies the three in `expr` text.
-	pkg string
 
 	decl *ast.OnceBinding
 	// settled is set once the RHS has been shown to lower. PESSIMISTIC, for
-	// stdFunc.arityMin's reason: a reference built to an unsettled binding
+	// stdFunc.canon's reason: a reference built to an unsettled binding
 	// would name a cell the module then declined to retain.
 	settled bool
 	// why names the refusal when this binding is not lowerable. Exactly one of
@@ -98,7 +93,7 @@ func (o *stdOnce) nomiName() string {
 // hold only `fn` / `host fn` implementation items", asserted by
 // once_bindings_test.nomi), so the qualification would change nothing on checked
 // input and adding it would be a second place for that rule to live.
-func collectStdOnces(module, pkg string, nodes []ast.Node, fa *analysis.FileAnalysis, anchors stdAnchors) []*stdOnce {
+func collectStdOnces(module string, nodes []ast.Node, fa *analysis.FileAnalysis) []*stdOnce {
 	var out []*stdOnce
 	add := func(recv string, ob *ast.OnceBinding) {
 		o := &stdOnce{
@@ -106,8 +101,6 @@ func collectStdOnces(module, pkg string, nodes []ast.Node, fa *analysis.FileAnal
 			module: module,
 			recv:   recv,
 			name:   ob.Name,
-			pub:    ob.Public,
-			pkg:    pkg,
 			decl:   ob,
 		}
 		// The keys are once.go's OWN, not a parallel `stdlib once binding …`
@@ -120,14 +113,14 @@ func collectStdOnces(module, pkg string, nodes []ast.Node, fa *analysis.FileAnal
 			o.why = "once binding without a value"
 		case ob.TypeAnnotation == nil:
 			// The checker's solved type, which the module's FileAnalysis
-			// records at the declaration. Same keys declareOnces uses.
-			o.k = stdInferredOnceKind(fa, ob)
+			// records at the declaration, projected with no gen.
+			o.k = projectShared(onceSymbolType(fa, ob))
 			// kindInvalid: no-position — classifies a stdlib declaration into o.why; no Nomi position.
 			if o.k == kindInvalid {
 				o.why = "once binding without a determinable type"
 			}
 		default:
-			o.k = stdTypeKind(ob.TypeAnnotation, anchors)
+			o.k = projectShared(stdTypeExprType(fa, ob.TypeAnnotation))
 			// The annotation names a type with no representation, exactly as a
 			// signature position would.
 			// kindInvalid: no-position — classifies a stdlib declaration into o.why; no Nomi position.
@@ -153,60 +146,21 @@ func collectStdOnces(module, pkg string, nodes []ast.Node, fa *analysis.FileAnal
 	return out
 }
 
-// stdInferredOnceKind is the kind of an unannotated stdlib `once`: the type
-// the checker solved for it (checkOnce records it on the declaration's
-// symbol), projected as stdTypeKind's scalar arm projects an annotation.
-// Nothing else, as there: a stdlib once of any other type would need its own
-// representation here, and refusing it names that.
-func stdInferredOnceKind(fa *analysis.FileAnalysis, ob *ast.OnceBinding) kind {
-	if fa == nil {
-		return kindInvalid
-	}
-	sym, found := fa.Definitions[analysis.Pos{Line: ob.Line, Col: ob.Col}]
-	if !found || sym.Kind != analysis.SymbolOnce || sym.Name != ob.Name {
-		return kindInvalid
-	}
-	t := sym.Type
-	for {
-		tv, isVar := t.(*analysis.TypeVar)
-		if !isVar || tv.Resolved == nil {
-			break
-		}
-		t = tv.Resolved
-	}
-	switch t {
-	case analysis.TypeInt:
-		return kindInt
-	case analysis.TypeFloat:
-		return kindFloat
-	case analysis.TypeString:
-		return kindString
-	case analysis.TypeBool:
-		return kindBool
-	case analysis.TypeUnit:
-		return kindUnit
-	}
-	return kindInvalid
-}
-
 // addOnce files a binding under the type-qualified spelling a reference site
 // writes.
 //
 // One slot rather than byType's overload set: a `once` takes no arguments, so
 // there is nothing for a reference to select on.
 //
-// A collision KEEPS THE FIRST rather than refusing both, which is the opposite
-// of addOverload and deliberately so. addOverload refuses because two functions
-// with the same parameter kinds are genuinely indistinguishable at a call site,
-// so picking one would answer by map arrival order. Here a collision is not
-// reachable at all: two `once`s of one name in one impl block is an analyzer
-// error, and two modules cannot share a spelling because the spelling carries
-// the receiver TYPE and a type is declared in one module. So an `ambiguous
-// stdlib once binding` key would be a refusal with a structurally empty
-// population — a name in the report that nothing can ever produce — and this
-// repo has already paid for one guard that could not fire. Keeping the first is
-// declareOnces' own answer for the same unreachable case, and it is the one that
-// cannot emit two Go declarations under one identifier.
+// A collision KEEPS THE FIRST, in lowering order. Within one module there is
+// none: two `once`s of one name in one impl block is an analyzer error. Two
+// modules can collide, because the spelling carries the receiver type's NAME
+// and several modules declare a type of one name (18 declare an `Error`;
+// std/http and std/process each declare a `Status`). No two std modules
+// declare a `once` of one spelling today, and nothing holds that: if two did,
+// a reference to the later module's binding would read the earlier one's.
+// Functions are found by identity (stdlibIndex.byID), which carries the
+// module; a type-qualified `once` is still found by spelling.
 func (x *stdlibIndex) addOnce(o *stdOnce) {
 	if x.byOnce == nil {
 		return
@@ -229,8 +183,8 @@ func (x *stdlibIndex) addOnce(o *stdOnce) {
 // A field of its own rather than a slot in the local stdlibIndex, because
 // bindStdSiblings REBUILDS that index for phase 2 and a once is not part of the
 // phase split: it settled in the least fixed point or it did not. The lookup
-// order in stdOnceRef is this table then the index, which is the same
-// this-module-then-earlier-modules order stdSiblings and g.std already have.
+// order in stdOnceValue is this table then the index, which is the same
+// this-module-then-earlier-modules order stdSiblingDecls and g.std already have.
 func (g *gen) bindStdOnces(onces []*stdOnce) {
 	if len(onces) == 0 {
 		return
@@ -261,17 +215,13 @@ func closeStdOnces(onces []*stdOnce) {
 // stack and the same refusals any other body gets.
 func (g *gen) emitStdOnce(o *stdOnce) {
 	g.at(o.decl.Line)
-	// The RHS is its own body, so no enclosing result, loop boundary,
-	// lambda result inference or tail label reaches it. Saved rather than
-	// assumed for onceDecl's reason: this also runs under speculate while
-	// something else is being walked.
-	prevResult, prevInfer, prevCtrl, prevTail := g.result, g.inferResult, g.ctrl, g.tail
-	g.result, g.inferResult, g.ctrl, g.tail = o.k, nil, nil, nil
-	defer func() {
-		g.result, g.inferResult, g.ctrl, g.tail = prevResult, prevInfer, prevCtrl, prevTail
-	}()
+	// The RHS is its own body, so no enclosing result reaches it. Saved
+	// rather than assumed for onceDecl's reason: this also runs under
+	// speculate while something else is being walked.
+	prevResult := g.result
+	g.result = o.k
+	defer func() { g.result = prevResult }()
 
-	g.pushScope()
 	sym := g.irTypes().Symbol(o, o.nomiName())
 	produced, retained := g.irOnceCellLower(o.decl, o.k, sym, o.nomiName())
 	if !retained {
@@ -293,23 +243,26 @@ func (g *gen) emitStdOnce(o *stdOnce) {
 		g.reject("once binding type mismatch",
 			o.key+" is "+o.k.nomi()+" but its value is "+produced.nomi(), o.decl)
 	}
-	g.popScope()
 }
 
-// stdOnceValue reads a stdlib `once` whose initializer the declaring module
-// retained as an IR lazy cell. Go delivery is stdOnceRef's getter.
+// stdOnceValue reads a stdlib `once` an owner declares (`Locale.root`),
+// whose initializer the declaring module retained as an IR lazy cell: the
+// one the checker resolved the name to (stdOnceOf).
 func (bl *irScalarBuilder) stdOnceValue(t *ast.FieldAccess) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	g := bl.g
-	owner, ok := t.Object.(*ast.TypeIdent)
-	if !ok || t.Field == nil {
+	if _, ok := t.Object.(*ast.TypeIdent); !ok || t.Field == nil {
 		return no()
 	}
-	key := owner.Name + "." + t.Field.Name
-	o := g.stdOnces[key]
-	if o == nil && g.std != nil {
-		o = g.std.byOnce[key]
+	sym := g.checkedRef(t.Field.Line, t.Field.Col)
+	if sym == nil || sym.Kind != analysis.SymbolOnce {
+		return no()
 	}
+	ob, isOnce := sym.Node.(*ast.OnceBinding)
+	if !isOnce {
+		return no()
+	}
+	o := g.stdOnceOf(ob)
 	if o == nil || !o.settled || o.irCell == nil || !irOnceKind(o.k) {
 		return no()
 	}
@@ -317,6 +270,24 @@ func (bl *irScalarBuilder) stdOnceValue(t *ast.FieldAccess) (ir.Temp, kind, bool
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: o.k})
 	return n.Dst(), o.k, false, true
+}
+
+// stdOnceOf is the std `once` ob declares: this std gen's own, or one the
+// std index holds; nil for none.
+func (g *gen) stdOnceOf(ob *ast.OnceBinding) *stdOnce {
+	for _, c := range g.stdOnces {
+		if c.decl == ob {
+			return c
+		}
+	}
+	if g.std != nil {
+		for _, c := range g.std.byOnce {
+			if c.decl == ob {
+				return c
+			}
+		}
+	}
+	return nil
 }
 
 // stdFileOnceValue reads a file-level stdlib `once` (`io.stdout`, or bare
@@ -341,19 +312,7 @@ func (bl *irScalarBuilder) stdFileOnceValue(at ast.Node, line, col int) (ir.Temp
 	if !isOnce {
 		return no()
 	}
-	var o *stdOnce
-	for _, c := range g.stdOnces {
-		if c.decl == ob {
-			o = c
-		}
-	}
-	if o == nil && g.std != nil {
-		for _, c := range g.std.byOnce {
-			if c.decl == ob {
-				o = c
-			}
-		}
-	}
+	o := g.stdOnceOf(ob)
 	if o == nil && fa.Definitions[analysis.Pos{Line: ob.Line, Col: ob.Col}] == sym {
 		// The module's own binding read bare in its source checked anew
 		// (a reference editor's `stdout` in std/io, vmhost.StdlibReference):

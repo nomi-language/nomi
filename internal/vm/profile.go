@@ -224,6 +224,10 @@ func (p *Profiler) take(fr *frame, pc int, host string, pos ir.Pos) {
 	}
 	for f, depth := fr, 0; f != nil && f.c != nil && depth < 512; depth++ {
 		nodes = append(nodes, p.funcNode(f.fn))
+		for v := f.c.parent; v != nil; v = v.parent {
+			// The callers a view of f.fn was compiled into (inline.go).
+			nodes = append(nodes, p.funcNode(v.fn))
+		}
 		if f.stdEntry != nil && f.stdCaller != nil {
 			// A tail call from the program into the stdlib replaced the
 			// program's function; the profile keeps it under the stdlib's.
@@ -261,7 +265,12 @@ func (p *Profiler) funcNode(fn *ir.Func) int {
 	}
 	pos := fn.Pos()
 	id := len(p.nodes)
-	p.nodes = append(p.nodes, profNode{name: profName(frameName(fn)), file: pos.File(), line: pos.Line(), col: pos.Col(), std: pos.Stdlib()})
+	name := frameName(fn)
+	if _, isImpl := fn.Sym().Impl(); !isImpl {
+		// An impl block's function is named by its block already.
+		name = profName(name)
+	}
+	p.nodes = append(p.nodes, profNode{name: name, file: pos.File(), line: pos.Line(), col: pos.Col(), std: pos.Stdlib()})
 	p.ofFunc[fn] = id
 	return id
 }
@@ -377,6 +386,11 @@ func (m *Machine) hookedCallHost(fr *frame, h *hostCall, args []any) (any, error
 // profCallHost is opHost's call on a profiling machine.
 func (m *Machine) profCallHost(fr *frame, h *hostCall, args []any) (any, error) {
 	return m.profCross(fr, h.call, h.name, func() (any, error) {
+		if h.inPlace != nil && fr.owned&h.need == h.need {
+			// A profiling machine reads no values: it writes an owned
+			// collection in place as a plain one does (inplace.go).
+			return h.inPlace(m.boundAt(fr, h.name), h.call.Pos(), args)
+		}
 		if h.intr != nil {
 			return h.intr(m.boundAt(fr, h.name), h.call.Pos(), args)
 		}

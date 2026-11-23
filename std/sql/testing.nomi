@@ -13,10 +13,10 @@ import
     duration.Duration
     equatable.Equatable
     instant.Instant
-    int.Int
+    int.{Int, NonZeroInt}
     iter.Iter
     lists.List
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     sql.{self, Conn, ConstraintKind, Dialect, Row, Sql, Statement, Value}
     strings.String
@@ -50,10 +50,10 @@ end
 //! assert Fake.committed(fake) == [Sql"INSERT INTO users (name) VALUES (${"Ada"})"]
 //
 pub opaque struct Fake
-    state: Channel<State>
-    id: Int
+    state:   Channel<State>
+    id:      Int
     dialect: Dialect
-    answer: (Statement, List<Statement>) -> Result<List<Row>, sql.Error>
+    answer:  (Statement, List<Statement>) -> Result<List<Row>, sql.Error>
 end
 
 // What every Conn of one fake shares. `levels` holds the connection's level
@@ -61,15 +61,15 @@ end
 // transaction and savepoint, innermost last. A Conn whose level is not open
 // has been committed or rolled back.
 struct State
-    log: List<String>
+    log:        List<String>
     statements: List<Statement>
-    levels: List<Level>
-    next_id: Int
-    closed: Bool
+    levels:     List<Level>
+    next_id:    Int
+    closed:     Bool
 end
 
 struct Level
-    id: Int
+    id:      Int
     effects: List<Statement>
 end
 
@@ -83,18 +83,18 @@ impl Fake
     //
     pub fn new(
         dialect: Dialect = Dialect.Other("fake"),
-        answer: (Statement, List<Statement>) -> Result<List<Row>, sql.Error> = answer_nothing,
+        answer:  (Statement, List<Statement>) -> Result<List<Row>, sql.Error> = answer_nothing,
     ) -> Fake
         state: Channel<State> = Channel.buffered(1)
 
         first = State{
-            log: [],
+            log:        [],
             statements: [],
             levels: [
                 Level{id: 0, effects: []},
             ],
             next_id: 1,
-            closed: False,
+            closed:  False,
         }
 
         _ = Sender.send(state.sender, first)
@@ -128,7 +128,7 @@ impl Fake
     pub fn committed(fake: Fake) -> List<Statement>
         case Iter.first(peek(fake).levels)
             Some(level) -> level.effects
-            None -> []
+            None        -> []
         end
     end
 
@@ -136,10 +136,11 @@ impl Fake
     /// returned.
     //! fake = Fake.new()
     //!
-    //! answer = begin
-    //!     defer sql.close_quietly(fake)
-    //!     Conn.exec(fake, Sql"DELETE FROM t")
-    //! end
+    //! answer =
+    //!     begin
+    //!         defer sql.close_quietly(fake)
+    //!         Conn.exec(fake, Sql"DELETE FROM t")
+    //!     end
     //!
     //! assert answer == Ok(0)
     //! assert Fake.is_closed(fake)
@@ -183,18 +184,19 @@ impl Conn for Fake
             Some(_) ->
                 open = Iter.count(state.levels)
 
-                line = if open == 1 then
-                    "BEGIN"
-                else
-                    "SAVEPOINT ${savepoint(open)}"
-                end
+                line =
+                    if open == 1 then
+                        "BEGIN"
+                    else
+                        "SAVEPOINT ${savepoint(open)}"
+                    end
 
                 level = Level{id: state.next_id, effects: []}
 
                 put(conn, {
                     ..state,
-                    log: .. + [line],
-                    levels: .. + [level],
+                    log:     .. + [line],
+                    levels:  .. + [level],
                     next_id: .. + 1,
                 })
 
@@ -212,18 +214,19 @@ impl Conn for Fake
 
         case depth(state, tx.id)
             Some(index) when index > 0 ->
-                line = if index == 1 then
-                    "COMMIT"
-                else
-                    "RELEASE SAVEPOINT ${savepoint(index)}"
-                end
+                line =
+                    if index == 1 then
+                        "COMMIT"
+                    else
+                        "RELEASE SAVEPOINT ${savepoint(index)}"
+                    end
 
                 outer = Iter.take(state.levels, index - 1) |> Iter.to_list()
                 inner = Iter.drop(state.levels, index - 1) |> Iter.to_list()
-                parent = Iter.first(inner) |> Maybe.map(.id) |> Maybe.with_default(0)
+                parent = Iter.first(inner) |> Option.map(.id) |> Option.with_default(0)
 
                 merged = Level{
-                    id: parent,
+                    id:      parent,
                     effects: inner |> Iter.flat_map(.effects) |> Iter.to_list(),
                 }
 
@@ -246,11 +249,12 @@ impl Conn for Fake
 
         case depth(state, tx.id)
             Some(index) when index > 0 ->
-                line = if index == 1 then
-                    "ROLLBACK"
-                else
-                    "ROLLBACK TO SAVEPOINT ${savepoint(index)}"
-                end
+                line =
+                    if index == 1 then
+                        "ROLLBACK"
+                    else
+                        "ROLLBACK TO SAVEPOINT ${savepoint(index)}"
+                    end
 
                 levels = Iter.take(state.levels, index) |> Iter.to_list()
                 put(tx, {..state, log: .. + [line], levels:})
@@ -284,7 +288,7 @@ impl Conn for Fake
         else
             put(conn, {
                 ..state,
-                log: .. + ["CLOSE"],
+                log:    .. + ["CLOSE"],
                 levels: Iter.take(.., 1) |> Iter.to_list(),
                 closed: True,
             })
@@ -304,7 +308,7 @@ end
 fn take(fake: Fake) -> State
     case Receiver.receive(fake.state.receiver)
         Some(state) -> state
-        None -> State{log: [], statements: [], levels: [], next_id: 0, closed: False}
+        None        -> State{log: [], statements: [], levels: [], next_id: 0, closed: False}
     end
 end
 
@@ -320,11 +324,11 @@ end
 
 // Where the level `id` stands among the open ones: 0 for the connection, 1
 // for its transaction, 2 and on for savepoints. None once it has ended.
-fn depth(state: State, id: Int) -> Maybe<Int>
+fn depth(state: State, id: Int) -> Option<Int>
     state.levels
     |> Iter.with_index()
     |> Iter.find(fn (_, level) -> level.id == id)
-    |> Maybe.map(fn (index, _) -> index)
+    |> Option.map(fn (index, _) -> index)
 end
 
 // The savepoint at depth `index`: sp1 is the first inside a transaction.
@@ -343,7 +347,7 @@ fn run(fake: Fake, statement: Statement) -> Result<List<Row>, sql.Error>
         return Err(sql.Error.Closed)
     end
 
-    if Maybe.is_none(depth(state, fake.id)) then
+    if Option.is_none(depth(state, fake.id)) then
         put(fake, state)
         return Err(sql.Error.Finished)
     end
@@ -354,7 +358,7 @@ fn run(fake: Fake, statement: Statement) -> Result<List<Row>, sql.Error>
     result = answer(statement, visible)
 
     case result
-        Ok(_) -> put(fake, {..sent, levels: with_effect(state.levels, statement)})
+        Ok(_)  -> put(fake, {..sent, levels: with_effect(state.levels, statement)})
         Err(_) -> put(fake, sent)
     end
 
@@ -378,7 +382,7 @@ end
 //! assert "${failure}" == "ping: timed out"
 //
 pub struct Failure
-    rule: String
+    rule:    String
     message: String
 end
 
@@ -438,7 +442,7 @@ pub fn conformance<C>(open: () -> Result<C, sql.Error>) -> List<Failure> where C
     checks()
     |> Iter.flat_map(fn (rule, check) ->
         case check_with(open, check)
-            Ok(_) -> []
+            Ok(_)        -> []
             Err(message) -> [Failure{rule:, message:}]
         end
     end)
@@ -461,7 +465,7 @@ end
 /// returns no rows.
 pub fn conformance_answer(
     statement: Statement,
-    visible: List<Statement>,
+    visible:   List<Statement>,
 ) -> Result<List<Row>, sql.Error>
     if is_shaped(statement, insert_parent(0, 0, 0)) then
         parent_violation(statement, visible)?
@@ -473,18 +477,19 @@ pub fn conformance_answer(
         return Ok([])
     end
 
-    time_rows = fn keep: (Instant) -> Bool, order: ((Int, Instant)) -> Int ->
-        query = "${statement}"
+    time_rows =
+        fn keep: (Instant) -> Bool, order: ((Int, Instant)) -> Int ->
+            query = "${statement}"
 
-        rows =
-            times(visible)
-            |> Iter.filter(fn (_, at) -> keep(at))
-            |> Iter.sort_by(order)
-            |> Iter.map(fn (n, _) -> Row.new(query, [("n", Value.Int(n))]))
-            |> Iter.to_list()
+            rows =
+                times(visible)
+                |> Iter.filter(fn (_, at) -> keep(at))
+                |> Iter.sort_by(order)
+                |> Iter.map(fn (n, _) -> Row.new(query, [("n", Value.Int(n))]))
+                |> Iter.to_list()
 
-        Ok(rows)
-    end
+            Ok(rows)
+        end
 
     by_n = fn (n, _): (Int, Instant) -> n
 
@@ -511,8 +516,8 @@ pub fn conformance_answer(
         |> Iter.filter(fn s -> Iter.first(s.parts) == Iter.first(insert(0, None).parts))
         |> Iter.map(fn s ->
             Row.new(query, [
-                ("n", Iter.get(s.params, 0) |> Maybe.with_default(Value.Null)),
-                ("t", Iter.get(s.params, 1) |> Maybe.with_default(Value.Null)),
+                ("n", Iter.get(s.params, 0) |> Option.with_default(Value.Null)),
+                ("t", Iter.get(s.params, 1) |> Option.with_default(Value.Null)),
             ])
         end)
         |> Iter.sort_by(fn row -> Row.get<Int>(row, "n") |> Result.with_default(0))
@@ -525,17 +530,17 @@ fn is_shaped(statement: Statement, template: Statement) -> Bool
     statement.parts == template.parts
 end
 
-fn int_param(statement: Statement, index: Int) -> Maybe<Int>
+fn int_param(statement: Statement, index: Int) -> Option<Int>
     case Iter.get(statement.params, index)
         Some(.Int(n)) -> Some(n)
-        _ -> None
+        _             -> None
     end
 end
 
 fn instant_param(statement: Statement, index: Int) -> Instant
     case Iter.get(statement.params, index)
         Some(.Timestamptz(at)) -> at
-        _ -> Instant.from_seconds(0)
+        _                      -> Instant.from_seconds(0)
     end
 end
 
@@ -546,7 +551,7 @@ fn times(visible: List<Statement>) -> List<(Int, Instant)>
 
     visible
     |> Iter.flat_map(fn s ->
-        n = int_param(s, 0) |> Maybe.with_default(0)
+        n = int_param(s, 0) |> Option.with_default(0)
 
         if is_shaped(s, insert_at(0, now)) then
             [(n, instant_param(s, 1))]
@@ -559,7 +564,7 @@ fn times(visible: List<Statement>) -> List<(Int, Instant)>
     |> Iter.to_list()
 end
 
-fn violation(kind: ConstraintKind, name: String, table: String, column: Maybe<String>) -> sql.Error
+fn violation(kind: ConstraintKind, name: String, table: String, column: Option<String>) -> sql.Error
     sql.Error.Constraint{kind:, name:, table: Some(table), column:}
 end
 
@@ -569,7 +574,7 @@ fn parent_violation(statement: Statement, visible: List<Statement>) -> Result<Un
     table = "nomi_conformance_parents"
     id = int_param(statement, 0)
     k = int_param(statement, 1)
-    c = int_param(statement, 2) |> Maybe.with_default(0)
+    c = int_param(statement, 2) |> Option.with_default(0)
     parents = visible |> Iter.filter(fn s -> is_shaped(s, insert_parent(0, 0, 0))) |> Iter.to_list()
 
     if c >= 10 then
@@ -613,7 +618,7 @@ fn create_table() -> Statement
     Sql"CREATE TEMPORARY TABLE nomi_conformance (n INTEGER NOT NULL, t TEXT)"
 end
 
-fn insert(n: Int, t: Maybe<String>) -> Statement
+fn insert(n: Int, t: Option<String>) -> Statement
     Sql"INSERT INTO nomi_conformance (n, t) VALUES (${n}, ${t})"
 end
 
@@ -624,7 +629,7 @@ end
 // Opens a connection, creates the suite's table, runs check on it, and
 // closes it. A close that fails after the check passed breaks the rule.
 fn check_with<C>(
-    open: () -> Result<C, sql.Error>,
+    open:  () -> Result<C, sql.Error>,
     check: (Conn) -> Result<Unit, String>,
 ) -> Result<Unit, String> where C: Conn
     conn: Conn = step(open(), "open a connection")?
@@ -644,7 +649,7 @@ end
 fn step<T>(result: Result<T, sql.Error>, what: String) -> Result<T, String>
     case result
         Ok(value) -> Ok(value)
-        Err(e) -> Err("${what} failed: ${e}")
+        Err(e)    -> Err("${what} failed: ${e}")
     end
 end
 
@@ -672,16 +677,16 @@ end
 fn expect_finished<T>(result: Result<T, sql.Error>, what: String) -> Result<Unit, String>
     case result
         Err(sql.Error.Finished) -> Ok(Unit)
-        Err(e) -> Err("${what} answered `${e}`, not Finished")
-        Ok(_) -> Err("${what} answered Ok, not Finished")
+        Err(e)                  -> Err("${what} answered `${e}`, not Finished")
+        Ok(_)                   -> Err("${what} answered Ok, not Finished")
     end
 end
 
 fn expect_closed<T>(result: Result<T, sql.Error>, what: String) -> Result<Unit, String>
     case result
         Err(sql.Error.Closed) -> Ok(Unit)
-        Err(e) -> Err("${what} answered `${e}`, not Closed")
-        Ok(_) -> Err("${what} answered Ok, not Closed")
+        Err(e)                -> Err("${what} answered `${e}`, not Closed")
+        Ok(_)                 -> Err("${what} answered Ok, not Closed")
     end
 end
 
@@ -770,7 +775,7 @@ fn insert_parent(id: Int, k: Int, c: Int) -> Statement
     Sql"INSERT INTO nomi_conformance_parents (id, k, c) VALUES (${id}, ${k}, ${c})"
 end
 
-fn insert_child(n: Maybe<Int>, parent_id: Int) -> Statement
+fn insert_child(n: Option<Int>, parent_id: Int) -> Statement
     Sql"INSERT INTO nomi_conformance_children (n, parent_id) VALUES (${n}, ${parent_id})"
 end
 
@@ -792,10 +797,10 @@ end
 
 // statement breaks the constraint `name` of kind.
 fn expect_constraint(
-    conn: Conn,
+    conn:      Conn,
     statement: Statement,
-    kind: ConstraintKind,
-    name: String,
+    kind:      ConstraintKind,
+    name:      String,
 ) -> Result<Unit, String>
     case Conn.exec(conn, statement)
         Err(sql.Error.Constraint{
@@ -832,7 +837,7 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
                 rows = step(Conn.query(conn, read_all()), "read the table")?
 
                 found =
-                    rows |> Iter.map(fn row -> Row.get<Maybe<String>>(row, "t")) |> Iter.to_list()
+                    rows |> Iter.map(fn row -> Row.get<Option<String>>(row, "t")) |> Iter.to_list()
 
                 if found == [Ok(Some(text))] then
                     Ok(Unit)
@@ -848,7 +853,7 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
                 rows = step(Conn.query(conn, read_all()), "read the table")?
 
                 found =
-                    rows |> Iter.map(fn row -> Row.get<Maybe<String>>(row, "t")) |> Iter.to_list()
+                    rows |> Iter.map(fn row -> Row.get<Option<String>>(row, "t")) |> Iter.to_list()
 
                 if found == [Ok(None)] then
                     Ok(Unit)
@@ -867,11 +872,11 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
                     None -> return Err("the table read back no rows")
                 end
 
-                by_name = (Row.get<Int>(row, "n"), Row.get<Maybe<String>>(row, "t"))
+                by_name = (Row.get<Int>(row, "n"), Row.get<Option<String>>(row, "t"))
 
                 by_position = (
                     Row.get_position<Int>(row, 0),
-                    Row.get_position<Maybe<String>>(row, 1),
+                    Row.get_position<Option<String>>(row, 1),
                 )
 
                 if by_name == (Ok(7), Ok(Some("seven"))) and by_position == by_name then
@@ -889,10 +894,11 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
                 add(conn, 3)?
                 calls: Channel<Unit> = Channel.buffered(3)
 
-                stop = fn _: Row ->
-                    _ = Sender.send(calls.sender, Unit)
-                    False
-                end
+                stop =
+                    fn _: Row ->
+                        _ = Sender.send(calls.sender, Unit)
+                        False
+                    end
 
                 step(Conn.each_row(conn, read_all(), stop), "each_row")?
                 Sender.close(calls.sender)
@@ -900,7 +906,7 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
                 count = Iter.loop(0, fn count ->
                     case Receiver.receive(calls.receiver)
                         Some(_) -> count + 1
-                        None -> break count
+                        None    -> break count
                     end
                 end)
 
@@ -1040,23 +1046,23 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
         (
             "sql.transaction rolls back on a trap",
             fn conn ->
-                outcome = concurrent
-                    task = Task.spawn(fn ->
-                        sql.transaction(conn, fn tx ->
-                            _ = Conn.exec(tx, insert(1, None))?
-                            // A zero the checker cannot see, so the
-                            // division traps.
-                            zero = Iter.count([])
-                            Ok(1 / zero)
+                outcome =
+                    concurrent
+                        task = Task.spawn(fn ->
+                            sql.transaction(conn, fn tx ->
+                                _ = Conn.exec(tx, insert(1, None))?
+                                // `!` on None traps.
+                                divisor = NonZeroInt.try_from(Iter.count([]))!
+                                Ok(1 / divisor)
+                            end)
                         end)
-                    end)
 
-                    Task.outcome(task)
-                end
+                        Task.outcome(task)
+                    end
 
                 case outcome
                     .Failed(_) -> expect_ns(conn, [])
-                    _ -> Err("the trapping body's task did not fail")
+                    _          -> Err("the trapping body's task did not fail")
                 end
             end,
         ),
@@ -1142,21 +1148,22 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
         (
             "a deferred sql.close_quietly closes on a trap",
             fn conn ->
-                outcome = concurrent
-                    task = Task.spawn(fn ->
-                        closing(conn, fn c ->
-                            _ = Conn.exec(c, insert(1, None))?
-                            zero = Iter.count([])
-                            Ok(1 / zero)
+                outcome =
+                    concurrent
+                        task = Task.spawn(fn ->
+                            closing(conn, fn c ->
+                                _ = Conn.exec(c, insert(1, None))?
+                                divisor = NonZeroInt.try_from(Iter.count([]))!
+                                Ok(1 / divisor)
+                            end)
                         end)
-                    end)
 
-                    Task.outcome(task)
-                end
+                        Task.outcome(task)
+                    end
 
                 case outcome
                     .Failed(_) -> expect_closed(Conn.ping(conn), "ping after the trap")
-                    _ -> Err("the trapping body's task did not fail")
+                    _          -> Err("the trapping body's task did not fail")
                 end
             end,
         ),

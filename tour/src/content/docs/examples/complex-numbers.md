@@ -15,7 +15,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 /// A complex number `real + imaginary * i`.
 pub opaque struct Complex
-    real: Float
+    real:      Float
     imaginary: Float
 end
 
@@ -53,7 +53,7 @@ impl Complex
 
     /// Whether each part of `a` is within `tolerance` of the same part of
     /// `b`.
-    pub fn equal_within(a: Complex, b: Complex, tolerance: Float) -> Bool
+    pub fn equal_within(a: Complex, b: Complex, tolerance: NonNegativeFloat) -> Bool
         Float.equal_within(a.real, b.real, tolerance)
             and Float.equal_within(a.imaginary, b.imaginary, tolerance)
     end
@@ -79,7 +79,7 @@ end
 impl Multiply<Complex, Complex> for Complex
     fn multiply(lhs: Complex, rhs: Complex) -> Complex
         {
-            real: lhs.real * rhs.real - lhs.imaginary * rhs.imaginary,
+            real:      lhs.real * rhs.real - lhs.imaginary * rhs.imaginary,
             imaginary: lhs.imaginary * rhs.real + lhs.real * rhs.imaginary,
         }
     end
@@ -91,7 +91,7 @@ impl Divide<Complex, Complex> for Complex
         denominator = rhs.real * rhs.real + rhs.imaginary * rhs.imaginary
 
         {
-            real: (lhs.real * rhs.real + lhs.imaginary * rhs.imaginary) / denominator,
+            real:      (lhs.real * rhs.real + lhs.imaginary * rhs.imaginary) / denominator,
             imaginary: (lhs.imaginary * rhs.real - lhs.real * rhs.imaginary) / denominator,
         }
     end
@@ -150,12 +150,12 @@ import complex_numbers.Complex
 
 // The canonical data asks for a tolerance on results that are not whole
 // numbers.
-once tolerance = 1e-12
+once tolerance: NonNegativeFloat = 1e-12
 
 test "Real part"
     [
-        ("Real part of a purely real number", Complex.new(1.0, 0.0), 1.0),
-        ("Real part of a purely imaginary number", Complex.new(0.0, 1.0), 0.0),
+        ("Real part of a purely real number",                  Complex.new(1.0, 0.0), 1.0),
+        ("Real part of a purely imaginary number",             Complex.new(0.0, 1.0), 0.0),
         ("Real part of a number with real and imaginary part", Complex.new(1.0, 2.0), 1.0),
     ]
     |> subtests (description, z, expected), description
@@ -165,8 +165,8 @@ end
 
 test "Imaginary part"
     [
-        ("Imaginary part of a purely real number", Complex.new(1.0, 0.0), 0.0),
-        ("Imaginary part of a purely imaginary number", Complex.new(0.0, 1.0), 1.0),
+        ("Imaginary part of a purely real number",                  Complex.new(1.0, 0.0), 0.0),
+        ("Imaginary part of a purely imaginary number",             Complex.new(0.0, 1.0), 1.0),
         ("Imaginary part of a number with real and imaginary part", Complex.new(1.0, 2.0), 2.0),
     ]
     |> subtests (description, z, expected), description
@@ -286,7 +286,7 @@ end
 
 test "Absolute value"
     [
-        ("Absolute value of a positive purely real number", Complex.new(5.0, 0.0), 5.0),
+        ("Absolute value of a positive purely real number", Complex.new(5.0, 0.0),  5.0),
         ("Absolute value of a negative purely real number", Complex.new(-5.0, 0.0), 5.0),
         (
             "Absolute value of a purely imaginary number with positive imaginary part",
@@ -307,7 +307,7 @@ end
 
 test "Complex conjugate"
     [
-        ("Conjugate a purely real number", Complex.new(5.0, 0.0), Complex.new(5.0, 0.0)),
+        ("Conjugate a purely real number",      Complex.new(5.0, 0.0), Complex.new(5.0, 0.0)),
         ("Conjugate a purely imaginary number", Complex.new(0.0, 5.0), Complex.new(0.0, -5.0)),
         (
             "Conjugate a number with real and imaginary part",
@@ -402,6 +402,6 @@ test result: ok. 40 passed, 0 failed
 - The arithmetic is the operator interfaces, as rational-numbers does it: `impl Add<Complex, Complex> for Complex` and the same for `Subtract`, `Multiply` and `Divide`, so the tests write `z1 + z2`.
 - The canonical cases that mix a real number with a complex one are four more impls on `Complex` with a `Float` right-hand side and four on `Float` with a `Complex` right-hand side, so `Complex.new(1.0, 2.0) + 5.0` and `5.0 + Complex.new(1.0, 2.0)` both work. Each lifts the `Float` with `Complex.from_real` and uses the complex operator.
 - `exp` is `e^a * (cos(b) + i * sin(b))` from std::float's `exp`, `cos` and `sin`.
-- The canonical data asks for a tolerance on results that are not whole numbers. `Complex.equal_within` holds both parts to it through `Float.equal_within`, and the division, exponential and mixed cases use it with `1e-12`.
+- The canonical data asks for a tolerance on results that are not whole numbers. `Complex.equal_within` holds both parts to it through `Float.equal_within`, and the division, exponential and mixed cases use it with `1e-12`. The tolerance is a `NonNegativeFloat`, as `Float.equal_within` takes it, so the tests' `once` is annotated with it and its literal is checked when the program is compiled.
 - The canonical inputs write pi and e as the strings `"pi"` and `"e"`, and ln(2) as `"ln(2)"`. The tests write std::float's `Float.pi` and `Float.e`, and `Float.log(2.0)`.
 - Each canonical group is a test with one `subtests` table; the four arithmetic tests sit in a `group "Arithmetic"`, as the canonical data nests them. The mixed cases are one table whose actual column is the expression itself (`5.0 * Complex.new(2.0, 5.0)`), since the rows mix operand types.

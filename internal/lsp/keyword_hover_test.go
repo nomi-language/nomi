@@ -57,7 +57,7 @@ func TestHover_KeywordsFollowTheirContext(t *testing.T) {
 			[]string{"```nomi\ndefer on error call(args)\n```"}, nil},
 		{"else of an if", "fn f(b: Bool) -> Int\n  if b { 1 } ▮else { 2 }\nend\n",
 			[]string{"The branch that runs when the `if` condition is `False`"}, []string{"binding's pattern"}},
-		{"else of a binding", "fn f(m: Maybe<Int>) -> Int\n  Some(n) = m ▮else return 0\n  n\nend\n",
+		{"else of a binding", "fn f(m: Option<Int>) -> Int\n  Some(n) = m ▮else return 0\n  n\nend\n",
 			[]string{"```nomi\nSome(n) = m else …", "Runs when `m` doesn't match `Some(n)`", "/spec/patterns/#bindings-with-else"}, nil},
 		{"fn of a declaration answers with the function", "▮fn twice(n: Int) -> Int\n  n * 2\nend\n",
 			[]string{"```nomi\nfn twice(n: Int) -> Int\n```\n\n---\n\nDeclares a function.", "/functions-and-lambdas/#defining-a-function"}, []string{"A lambda"}},
@@ -89,14 +89,6 @@ func TestHover_KeywordsFollowTheirContext(t *testing.T) {
 			[]string{"```nomi\ntype Name Inner\n```", "Declares a distinct type"}, nil},
 		{"type of a host type", "host ▮type Handle\n",
 			[]string{"```nomi\nhost type Name\n```", "implemented outside Nomi"}, []string{"distinct"}},
-		{"as in a gopkg", "gopkg \"strings\" ▮as strs\n\nfn upper(s: String) -> String go strs.ToUpper\n",
-			[]string{"Names the Go package handle"}, []string{"Pattern as name"}},
-		{"go binding a function", "gopkg \"strings\" as strs\n\nfn upper(s: String) -> String ▮go strs.ToUpper\n",
-			[]string{"```nomi\nfn name(params) -> Result go alias.Symbol\n```", "Binds an exported Go function"}, nil},
-		{"go binding a type", "gopkg \"strings\" as strs\n\nopaque type B ▮go strs.Builder\n",
-			[]string{"```nomi\nopaque type Name go alias.Type\n```", "Binds a Go type"}, nil},
-		{"type of a Go type binding", "gopkg \"strings\" as strs\n\nopaque ▮type B go strs.Builder\n",
-			[]string{"Binds a Go type to a Nomi name"}, []string{"distinct"}},
 	})
 }
 
@@ -106,9 +98,11 @@ func TestHover_KeywordsFollowTheirContext(t *testing.T) {
 func TestHover_KeywordsNameWhatTheyAct(t *testing.T) {
 	runShapeHoverCases(t, keywordHoverDecls, []shapeHoverCase{
 		{"return names its function's result", "fn parse(text: String) -> Result<Int, String>\n  if text == \"\" { ▮return Err(\"empty\") }\n  Ok(1)\nend\n",
-			[]string{"Here it leaves `fn parse`, which returns `Result<Int, String>`."}, nil},
+			[]string{"return value: Result<Int, String>", "Leaves `fn parse` with `value`, its result."}, nil},
 		{"return in a lambda names the lambda's result", "fn main()\n  _ = Iter.map([1], fn n ->\n    if n > 0 { ▮return \"big\" }\n    \"small\"\n  end)\nend\n",
-			[]string{"Here it leaves the lambda, which returns `String`."}, []string{"fn main"}},
+			[]string{"return value: String", "Leaves the lambda with `value`, its result."}, []string{"fn main"}},
+		{"return in a Unit function shows the bare form", "fn main()\n  if True { ▮return }\nend\n",
+			[]string{"```nomi\nreturn\n```", "Leaves `fn main`, which returns `Unit`."}, []string{"return value"}},
 		{"break names the iteration", "fn main()\n  _ = Iter.loop(0, fn n ->\n    if n == 3 { ▮break n }\n    n + 1\n  end)\nend\n",
 			[]string{"Here it leaves the callback passed to `Iter.loop`."}, nil},
 		{"continue names the iteration", "fn main()\n  _ = Iter.map([1, 2], fn n ->\n    if n == 1 { ▮continue }\n    n\n  end) |> Iter.to_list()\nend\n",

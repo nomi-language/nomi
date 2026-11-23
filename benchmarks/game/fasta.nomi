@@ -53,7 +53,7 @@ fn boot(startup: Startup) -> Result<App, String>
     case startup.args
         [arg, ..] ->
             String.to_int(arg)
-            |> Maybe.to_result("not a number: ${arg}")
+            |> Option.to_result("not a number: ${arg}")
             |> Result.map(fn n -> App{n:})
 
         [] ->
@@ -75,6 +75,8 @@ end
 
 fn repeat(id: String, description: String, source: String, n: Int)
     io.print(">${id} ${description}")
+    if source == "" then return
+
     width = String.length(source)
     if width == 0 then unreachable "the ALU sequence is not empty"
     doubled = source + source

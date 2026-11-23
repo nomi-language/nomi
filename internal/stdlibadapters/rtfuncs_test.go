@@ -4,7 +4,7 @@ package stdlibadapters
 // internal/stdlibbindings.RtFuncs row against the outcomes the VM's
 // hand-written hosts recorded before they were deleted
 // (testdata/rtfuncs.golden, 966 argument sets). The marshaller cannot be the
-// reference for these rows: it carries neither rt.Maybe[int64], rt.Json nor
+// reference for these rows: it carries neither rt.Option[int64], rt.Json nor
 // rt.Decimal.
 //
 // Each argument set runs twice, once over records laid out in name order by
@@ -86,8 +86,8 @@ type idleSupervisor struct{ s rt.Supervisor }
 
 func idleSupervisorValue() rt.Supervisor {
 	fr := rt.EnterBoot(rt.NewFrame(context.Background()))
-	return rt.SupervisorNewExact(fr, 1, rt.DefaultShutdownTimeout, rt.Restart{Tag: 1},
-		rt.Backoff{Tag: 1, MaxRestarts: rt.BackoffDefaultMaxRestarts, MaxElapsed: rt.BackoffDefaultMaxElapsed}, rt.GiveUp{Tag: 1})
+	return rt.SupervisorNewExact(fr, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: 1},
+		rt.Backoff{Tag: 1, MaxRestarts: rt.SmallInt(rt.BackoffDefaultMaxRestarts), MaxElapsed: rt.BackoffDefaultMaxElapsed}, rt.GiveUp{Tag: 1})
 }
 
 type rtFuncsSuite struct {
@@ -97,6 +97,10 @@ type rtFuncsSuite struct {
 	covered map[string]int
 	golden  map[string]string
 	lines   []string
+	// regs is the adapters' register forms, each held to its adapter's
+	// answer (sameRegs); regsChecked counts the argument sets.
+	regs        map[string]hostadapt.Regs
+	regsChecked int
 
 	calls, values, faults, panics, refusals, fastRecords int
 }
@@ -114,6 +118,7 @@ func newRtFuncsSuite(t *testing.T) *rtFuncsSuite {
 	if p.table, err = Bind(env); err != nil {
 		t.Fatalf("Bind: %v", err)
 	}
+	p.regs = regsTable(t)
 	for _, spec := range Specs() {
 		if spec.Kind == rt.KindStruct || spec.Kind == rt.KindDistinct {
 			d, err := env.Desc(spec)
@@ -198,6 +203,7 @@ func (p *rtFuncsSuite) check(key string, c hostCase) {
 		laid[k] = p.relayout(rtArgs[k])
 	}
 	var first string
+	var whole hostOutcome
 	for _, layout := range []string{"by name", "by offset"} {
 		args := rtArgs
 		if layout == "by offset" {
@@ -212,7 +218,7 @@ func (p *rtFuncsSuite) check(key string, c hostCase) {
 		p.calls++
 		text := goldenOutcome(got, c.shapeOnly)
 		if layout == "by name" {
-			first = text
+			first, whole = text, got
 		}
 		if recorded && text != want {
 			p.t.Errorf("%s [%s]:\n  recorded %s\n  adapter  %s", line, layout, want, text)
@@ -228,6 +234,11 @@ func (p *rtFuncsSuite) check(key string, c hostCase) {
 		default:
 			p.values++
 		}
+	}
+	if sameRegs(p.t, line, p.regs[key], whole, func(s *hostadapt.Slots) (bool, error) {
+		return p.regs[key].Fn(fr, s)
+	}, rtArgs, c.shapeOnly) {
+		p.regsChecked++
 	}
 	p.lines = append(p.lines, strconv.Quote(line)+"\t"+strconv.Quote(first))
 	p.covered[key]++
@@ -279,9 +290,13 @@ func gzipOf(text string) string {
 	return out.String()
 }
 
-func hByte(b byte) any       { return rt.Byte(b) }
-func hDur(n int64) any       { return rb.Distinct("duration.Duration", n) }
-func hCodepoint(n int64) any { return rb.Distinct("code_points.Codepoint", n) }
+func hByte(b byte) any { return rt.Byte(b) }
+func hDur(n int64) any { return rb.Distinct("duration.Duration", n) }
+
+// hBigDur is a Duration past int64 nanoseconds, which crosses into Go
+// saturated (hostadapt.DurationNanos).
+func hBigDur(text string) any { return rb.Distinct("duration.Duration", hBig(text)) }
+func hCodepoint(n int64) any  { return rb.Distinct("code_points.Codepoint", n) }
 func hDecimal(t *testing.T, text string) any {
 	d, err := rt.ParseDecimal(text)
 	if err != nil {
@@ -398,15 +413,19 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 	}
 	decimals := []any{hDecimal(t, "1.50"), hDecimal(t, "1.5"), hDecimal(t, "-0.00"), hDecimal(t, "0"),
 		hDecimal(t, "123456789012345678901234.5"), hDecimal(t, "0.001"), hDecimal(t, "-7")}
-	durations := []any{hDur(0), hDur(1), hDur(1_500_000), hDur(-3_600_000_000_000), hDur(90 * int64(time.Minute)),
-		hDur(math.MaxInt64), hDur(math.MinInt64)}
+	// A Duration is an Int of any size: past int64 the hours are big.
+	durationNanos := []any{hInt(0), hInt(1), hInt(1_500_000), hInt(-3_600_000_000_000), hInt(90 * int64(time.Minute)),
+		hInt(math.MaxInt64), hInt(math.MinInt64), hBig("9223372036854775808"), hBig("-36000000000000000000000000001")}
 	// ASCII upper, lower, digit and space; Latin-1 É, é and U+00A0; Cyrillic
 	// Ж and ж; 中; title-case ǅ; U+0301 COMBINING ACUTE ACCENT; U+3000; full-width
-	// １; Arabic-Indic ٣; 🙂.
+	// １; Arabic-Indic ٣; 🙂; then for the general categories ! + $ « © ½ Ⅻ,
+	// U+2028 LINE SEPARATOR, U+0085 and U+200B ZERO WIDTH SPACE (Cf).
 	classified := []any{hCodepoint('A'), hCodepoint('a'), hCodepoint('7'), hCodepoint(' '), hCodepoint('\t'),
 		hCodepoint(0xC9), hCodepoint(0xE9), hCodepoint(0xA0), hCodepoint(0x416), hCodepoint(0x436),
 		hCodepoint(0x4E2D), hCodepoint(0x1C5), hCodepoint(0x301), hCodepoint(0x3000), hCodepoint(0xFF11),
-		hCodepoint(0x663), hCodepoint(0x1F642)}
+		hCodepoint(0x663), hCodepoint(0x1F642), hCodepoint('!'), hCodepoint('+'), hCodepoint('$'),
+		hCodepoint(0xAB), hCodepoint(0xA9), hCodepoint(0xBD), hCodepoint(0x216B), hCodepoint(0x2028),
+		hCodepoint(0x85), hCodepoint(0x200B)}
 
 	c := map[string][]hostCase{
 		"strings.String.is_contained_in": needlePairs,
@@ -432,9 +451,8 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"strings.String.slice":           slice,
 		"strings.String.replace_in":      cases(args(hStr("-"), hStr("a-b-c"), hStr("+")), args(hStr(""), hStr("aaa"), hStr("x")), args(hStr(""), hStr(""), hStr("y")), args(hStr("l"), hStr("héllo"), hStr("L"))),
 		"int.Int.to_byte":                unary(hInt(-1), hInt(0), hInt(255), hInt(256), hInt(math.MinInt64), hBig("18446744073709551616")),
-		"duration.nanos_in_range":        unary(hInt(0), hInt(math.MaxInt64), hInt(math.MinInt64), hBig("9223372036854775808"), hBig("-9223372036854775809")),
-		"instant.nanos_in_range":         unary(hInt(0), hInt(math.MaxInt64), hBig("9223372036854775808")),
 		"bytes.Byte.to_int":              unary(hByte(0), hByte(127), hByte(255)),
+		"iter.as_count":                  unary(hInt(0), hInt(3), hInt(math.MaxInt64), hBig("18446744073709551616")),
 		"bytes.Bytes.length":             unary(blobs...),
 		"bytes.Bytes.to_string":          unary(blobs...),
 		"bytes.Bytes.get":                at,
@@ -473,6 +491,8 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"html/host.escape":                   unary(append(strs, hStr(`<a href="x">it's & co</a>`))...),
 		"html/host.filter_url":               unary(hStr("https://example.com/a"), hStr("/posts/1"), hStr("mailto:a@b.c"), hStr("javascript:alert(1)"), hStr(" javascript:x"), hStr("a/b:c")),
 		"html/host.escape_url_path":          unary(append(strs, hStr("script:alert(1)"), hStr("a b/c"))...),
+		"html/host.unescape_references":      unary(append(strs, hStr("caf&eacute; &#233; &#xE9; &amp &copy2 &notit; &#0; &#x80; &#x; &nLt; &zzz;"))...),
+		"html/host.named_reference":          unary(hStr("eacute"), hStr("amp"), hStr("fjlig"), hStr("nLt"), hStr("notit"), hStr("AMP;"), hStr(""), hStr("#65"), hStr("zzz")),
 		"url/host.escape_query":              unary(strs...),
 		"url/host.escape_path_segment":       unary(strs...),
 		"url/host.unescape_query":            unary(hStr("tea+%26+cake"), hStr("caf%C3%A9"), hStr("100%"), hStr("%FF"), hStr("%zz"), hStr("a%2Fb")),
@@ -501,7 +521,7 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"path/host.base":                     unary(hStr("data/log.txt"), hStr("data/"), hStr("/"), hStr(""), hStr("a/.."), hStr("//")),
 		"path/host.dir":                      unary(hStr("a/b"), hStr("/etc"), hStr("log.txt"), hStr("/"), hStr("."), hStr("../a")),
 		"mail/host.quoted_printable":         unary(hStr("a=b ö"), hStr("end \nnext"), hStr(strings.Repeat("x", 80)), hStr("a\r\nb\rc"), hStr("tail\t"), hStr("")),
-		"mail/host.date":                     unary(hInt(1793638245_000000000), hInt(951782400_000000000), hInt(0), hInt(-1)),
+		"mail/host.date":                     unary(hInt(1793638245_000000000), hInt(951782400_000000000), hInt(0), hInt(-1), hBig("1180591620717411303424")),
 		"http/host.headers_wire":             cases(args(strList("b", "2", "a", "1", "B", "3"), strList()), args(strList("x", " a\r\nb ", "y", "1"), strList("Y")), args(strList(), strList())),
 		"http/host.parse_http_version":       unary(hStr("HTTP/1.1"), hStr("HTTP/2.0"), hStr("HTTP/1.-1"), hStr("HTTP/10.0"), hStr("http/1.1"), hStr("")),
 		"http/host.basic_auth":               unary(hStr("Basic YW5uOnB3"), hStr("basic YW5uOnB3OmV4dHJh"), hStr("Bearer x"), hStr("Basic !!"), hStr("Basic /w=="), hStr("")),
@@ -523,36 +543,44 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 			args(hStr("POST"), hStr("a.example"), strList("Origin", "https://b.example"), strList()),
 			args(hStr("POST"), hStr("a.example"), strList("Sec-Fetch-Site", "", "Origin", ""), strList()),
 		),
-		"url/host.query_encode":               unary(strList(), strList("b", "x y", "a", "1", "b", "&"), strList("odd")),
-		"int.Int.to_string":                   unary(ints...),
-		"int.Int.to_float":                    unary(ints...),
-		"int.Int.bit_count":                   unary(ints...),
-		"int.Int.bit_length":                  unary(ints...),
-		"int.Int.wrapping_add":                pairs(ints...),
-		"int.Int.wrapping_sub":                pairs(ints...),
-		"int.Int.wrapping_mul":                pairs(ints...),
-		"float.Float.to_string":               unary(floats...),
-		"float.Float.is_nan":                  unary(floats...),
-		"float.Float.floor":                   unary(floats...),
-		"float.Float.ceil":                    unary(floats...),
-		"float.Float.trunc":                   unary(floats...),
-		"float.Float.to_int":                  unary(floats...),
-		"float.float_bits":                    unary(floats...),
-		"float.Float.nan":                     cases(args()),
-		"float.Float.positive_infinity":       cases(args()),
-		"float.Float.negative_infinity":       cases(args()),
-		"decimal.Decimal.to_string":           unary(decimals...),
-		"decimal.Decimal.hash":                unary(decimals...),
-		"decimal.Decimal.equal":               pairs(decimals...),
-		"decimal.Decimal.compare":             pairs(decimals...),
-		"duration.Duration.to_string":         unary(durations...),
-		"int.Int.to_codepoint":                unary(hInt(-1), hInt(0), hInt(65), hInt(0xD7FF), hInt(0xD800), hInt(0xDFFF), hInt(0xE000), hInt(0x10FFFF), hInt(0x110000), hInt(math.MinInt64)),
-		"code_points.Codepoint.to_string":     unary(hCodepoint(65), hCodepoint(0x1F642), hCodepoint(0xE9), hCodepoint(0)),
-		"code_points.Codepoint.is_letter":     unary(classified...),
-		"code_points.Codepoint.is_whitespace": unary(classified...),
-		"code_points.Codepoint.is_upper":      unary(classified...),
-		"code_points.Codepoint.is_lower":      unary(classified...),
-		"instant.Instant.now":                 {{args: args(), shapeOnly: true}},
+		"url/host.query_encode":                unary(strList(), strList("b", "x y", "a", "1", "b", "&"), strList("odd")),
+		"int.Int.to_string":                    unary(ints...),
+		"int.Int.to_float":                     unary(ints...),
+		"averageable.int_ratio_to_float":       cases(args(hInt(7), hInt(3)), args(hInt(-1), hInt(2)), args(hInt(0), hInt(5)), args(hInt(math.MaxInt64), hInt(3)), args(hBig("1000000000000000000000000000001"), hInt(1)), args(hBig("9007199254740993"), hInt(1)), args(hBig("3"), hBig("18446744073709551616")), args(hBig("-1"+strings.Repeat("0", 400)), hInt(3)), args(hInt(1), hInt(0))),
+		"int.Int.bit_count":                    unary(ints...),
+		"int.Int.bit_length":                   unary(ints...),
+		"int.Int.wrapping_add":                 pairs(ints...),
+		"int.Int.wrapping_sub":                 pairs(ints...),
+		"int.Int.wrapping_mul":                 pairs(ints...),
+		"float.Float.to_string":                unary(floats...),
+		"float.Float.is_nan":                   unary(floats...),
+		"float.Float.floor":                    unary(floats...),
+		"float.Float.ceil":                     unary(floats...),
+		"float.Float.trunc":                    unary(floats...),
+		"float.Float.to_int":                   unary(floats...),
+		"float.Float.to_bits":                  unary(floats...),
+		"float.Float.nan":                      cases(args()),
+		"float.Float.positive_infinity":        cases(args()),
+		"float.Float.negative_infinity":        cases(args()),
+		"decimal.Decimal.to_string":            unary(decimals...),
+		"decimal.Decimal.hash":                 unary(decimals...),
+		"decimal.Decimal.equal":                pairs(decimals...),
+		"decimal.Decimal.compare":              pairs(decimals...),
+		"duration.render_nanos":                unary(durationNanos...),
+		"int.Int.to_codepoint":                 unary(hInt(-1), hInt(0), hInt(65), hInt(0xD7FF), hInt(0xD800), hInt(0xDFFF), hInt(0xE000), hInt(0x10FFFF), hInt(0x110000), hInt(math.MinInt64)),
+		"code_points.Codepoint.to_string":      unary(hCodepoint(65), hCodepoint(0x1F642), hCodepoint(0xE9), hCodepoint(0)),
+		"code_points.Codepoint.is_letter":      unary(classified...),
+		"code_points.Codepoint.is_whitespace":  unary(classified...),
+		"code_points.Codepoint.is_upper":       unary(classified...),
+		"code_points.Codepoint.is_lower":       unary(classified...),
+		"code_points.Codepoint.is_title":       unary(classified...),
+		"code_points.Codepoint.is_mark":        unary(classified...),
+		"code_points.Codepoint.is_number":      unary(classified...),
+		"code_points.Codepoint.is_punctuation": unary(classified...),
+		"code_points.Codepoint.is_symbol":      unary(classified...),
+		"code_points.Codepoint.is_separator":   unary(classified...),
+		"code_points.Codepoint.is_control":     unary(classified...),
+		"instant.Instant.now":                  {{args: args(), shapeOnly: true}},
 	}
 	return c
 }
@@ -611,8 +639,8 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 	}
 
 	// A supervisor with a task still running, so a bounded flush times out.
-	busy := rt.SupervisorNewExact(boot, 1, rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
-		rt.Backoff{Tag: rt.TagExponential, MaxRestarts: 1, MaxElapsed: rt.Duration(time.Minute)}, rt.GiveUp{Tag: rt.TagReport})
+	busy := rt.SupervisorNewExact(boot, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
+		rt.Backoff{Tag: rt.TagExponential, MaxRestarts: rt.SmallInt(1), MaxElapsed: rt.Duration(time.Minute)}, rt.GiveUp{Tag: rt.TagReport})
 	release := make(chan struct{})
 	rt.SupervisorSpawn(boot, busy, func(*rt.Frame) rt.Unit { <-release; return rt.Unit{} })
 	p.t.Cleanup(func() {
@@ -624,8 +652,8 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 	// panic through untouched.
 	taskFrame := make(chan *rt.Frame)
 	finish := make(chan struct{})
-	holder := rt.SupervisorNewExact(boot, 1, rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
-		rt.Backoff{Tag: rt.TagExponential, MaxRestarts: 1, MaxElapsed: rt.Duration(time.Minute)}, rt.GiveUp{Tag: rt.TagReport})
+	holder := rt.SupervisorNewExact(boot, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
+		rt.Backoff{Tag: rt.TagExponential, MaxRestarts: rt.SmallInt(1), MaxElapsed: rt.Duration(time.Minute)}, rt.GiveUp{Tag: rt.TagReport})
 	task := rt.SupervisorSpawn(boot, holder, func(fr *rt.Frame) rt.Unit {
 		taskFrame <- fr
 		<-finish
@@ -645,17 +673,19 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 			{args: args(hDur(0))}, {args: args(hDur(int64(time.Millisecond)))}, {args: args(hDur(-5))},
 			{args: args(hDur(int64(time.Hour))), frame: cancelled},
 			{args: args(hDur(int64(time.Hour))), frame: inTask},
+			{args: args(hBigDur("-100000000000000000000000000000"))},
+			{args: args(hBigDur("100000000000000000000000000000")), frame: cancelled},
 		},
 		"context.Context.root": cases(args()),
 		"context.Context.with_timeout": cases(
 			args(root, hDur(int64(time.Second))), args(root, hDur(0)), args(root, hDur(-1)),
 			args(bounded, hDur(int64(2*time.Hour))), args(bounded, hDur(int64(time.Minute))),
+			args(root, hBigDur("-100000000000000000000000000000")),
 		),
 		"supervisors.Supervisor.new_exact": {
 			{args: good(1, 0, "Temporary", "Report"), frame: boot, shapeOnly: true},
 			{args: good(4, int64(time.Second), "Transient", "Exit"), frame: boot, shapeOnly: true},
 			{args: good(2, 5, "Permanent", "Report"), frame: boot, shapeOnly: true},
-			{args: good(0, 0, "Temporary", "Report"), frame: boot},
 			{args: good(1, -1, "Temporary", "Report"), frame: boot},
 			{args: good(1, 0, "Temporary", "Report")}, // not in boot
 			{args: args(hInt(1), hDur(0), restart("Temporary"), undeclared, giveUp("Report")), frame: boot},
@@ -672,7 +702,7 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	p := newRtFuncsSuite(t)
 	all := map[string][]hostCase{}
-	for _, part := range []map[string][]hostCase{p.scalarCases(), p.jsonCases(), p.concurrencyCases(), cryptoCases()} {
+	for _, part := range []map[string][]hostCase{p.scalarCases(), p.jsonCases(), p.concurrencyCases(), cryptoCases(), bytePrimitiveCases()} {
 		for k, v := range part {
 			all[k] = v
 		}
@@ -694,6 +724,9 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	}
 	if len(p.lines) != len(p.golden) {
 		t.Errorf("%d argument sets ran and %s records %d", len(p.lines), hostGoldenPath, len(p.golden))
+	}
+	if p.regsChecked == 0 {
+		t.Errorf("no argument set reached a register form; the comparison has stopped reaching them")
 	}
 
 	// The rows that joined the table after the hand-written hosts were deleted
@@ -717,11 +750,11 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	}
 	// Its server crossings answer requests a client sends; TestServer_* run
 	// each through a Nomi program serving on 127.0.0.1.
-	for _, k := range []string{"listen", "address", "next", "shutdown", "in_method", "in_url", "in_host",
+	for _, k := range []string{"listen", "address", "next", "shutdown", "in_method", "in_host",
 		"in_remote", "in_target", "in_protocol", "in_headers", "in_trailers", "in_content_length",
 		"in_transfer_encoding", "in_close", "in_body", "respond", "produce", "finish", "answered_already",
 		"detect_content_type", "new_mux", "route", "answer_content", "answer_redirect", "format_time",
-		"parse_time", "limit_body", "cookie_text", "cookie_valid", "parse_cookie", "parse_set_cookie",
+		"parse_time", "limit_body", "read_at_most", "cookie_text", "cookie_valid", "parse_cookie", "parse_set_cookie",
 		"new_jar", "jar_cookies", "jar_set", "with_jar"} {
 		elsewhere["http/host."+k] = true
 	}
@@ -776,14 +809,23 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	elsewhere["embed/host.read"] = true
 	elsewhere["embed/host.sum"] = true
 	// std/csv/host's and std/xml/host's readers hold a Go reader over a
-	// Reader in a handle; TestRtFuncs_CsvAndXmlReaders runs each row, and
+	// Reader in a handle, or read text whole; TestRtFuncs_CsvAndXmlReaders
+	// runs each row, and
 	// std/csv's and std/xml's attached tests run them through Nomi programs.
 	for _, k := range []string{"csv/host.open", "csv/host.next", "csv/host.line", "csv/host.stopped",
-		"csv/host.message", "csv/host.failure", "csv/host.encode", "xml/host.open", "xml/host.next",
-		"xml/host.name", "xml/host.attributes", "xml/host.namespaces", "xml/host.text", "xml/host.target",
-		"xml/host.position", "xml/host.stopped", "xml/host.message", "xml/host.failure",
+		"csv/host.message", "csv/host.failure", "csv/host.decode", "csv/host.encode", "xml/host.open", "xml/host.next",
+		"xml/host.current", "xml/host.decode", "xml/host.stopped", "xml/host.message", "xml/host.failure",
 		"xml/host.escape_text", "xml/host.escape_attribute", "xml/host.is_name"} {
 		elsewhere[k] = true
+	}
+	// std/wasm/host's rows hold a compiled module and an instance in
+	// handles, and its memory rows need a Nomi import to be handed the
+	// memory; TestRtFuncs_WasmModules runs the module and instance rows,
+	// and internal/stdwasm's tests and std/wasm's attached tests run each
+	// row over committed modules.
+	for _, k := range []string{"compile", "run", "run_on", "instantiate", "call", "read", "write", "size", "drop",
+		"memory_read", "memory_write", "memory_size"} {
+		elsewhere["wasm/host."+k] = true
 	}
 	var missing []string
 	for _, b := range stdlibbindings.RtFuncs() {
@@ -893,13 +935,24 @@ func canonText(v rt.Value, shapeOnly bool) string {
 		if left.Tag != rt.TagSome {
 			return "Context(no deadline)"
 		}
-		return fmt.Sprintf("Context(deadline in %ds)", int64(time.Duration(left.Some).Round(time.Second)/time.Second))
+		// A deadline 30 seconds or more away is written to the nearest
+		// minute, in seconds: a fixture's context (the suite's hour-long
+		// `bounded`) was made before the case runs, and a slow run spends
+		// seconds of it first.
+		d := time.Duration(left.Some)
+		unit := time.Second
+		if d >= 30*time.Second {
+			unit = time.Minute
+		}
+		return fmt.Sprintf("Context(deadline in %ds)", int64(d.Round(unit)/time.Second))
 	case rt.Dynamic:
 		// %#v spells each Go shape, so an int64 and a float64 differ, and it
 		// prints a map's keys sorted.
 		return fmt.Sprintf("Dynamic(%#v)", x.Inner)
 	case rt.Supervisor:
 		return "Supervisor"
+	case rt.BytesBuilder:
+		return scalar("Builder", fmt.Sprintf("%q", string(rt.BytesBuilderToBytes(x))))
 	case rt.HostHandle:
 		// The handle's Go type, not its contents: a fresh handle is a new
 		// pointer.

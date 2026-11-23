@@ -14,8 +14,8 @@ import "github.com/nomi-language/nomi/internal/ast"
 // It exists because the seam has two producers, and a `*fnSig` is not
 // available to both. `funcDecl` has one; `emitStdFunc` has a `*stdFunc`,
 // which is a different record of a different resolution — a sibling table
-// rather than a module function table, a `key` rather than a Go name, and no
-// dictionary seam at all. Fabricating a `*fnSig` for the std side would be
+// rather than a module function table, a `key` rather than the declared name,
+// and no dictionary seam at all. Fabricating a `*fnSig` for the std side would be
 // inventing a call-site view that no call site uses, and the fabricated
 // fields would be the ones a later reader trusts.
 //
@@ -38,13 +38,11 @@ import "github.com/nomi-language/nomi/internal/ast"
 //     the std bodies depends on whether an earlier caller in the process
 //     already ran it, so a count that does not separate the two populations
 //     depends on test order.
-//   - `inferResult` and `testArms` are the lambda and test-body variants of
-//     the shape; see their field comments.
+//   - `testArms` is the test-body variant of the shape; see its field
+//     comment.
 //
 // Nothing else on either record is read.
 type irFuncSig struct {
-	// inferResult lets lambda arms establish their shared result kind.
-	inferResult bool
 	// testArms lowers each arm of a test-body `if` or `case` STATEMENT as
 	// test statements, assertions included, whose values are discarded.
 	testArms bool
@@ -75,8 +73,7 @@ const (
 	irFromImpl
 )
 
-// irFuncSigOf is `funcDecl`'s producer. A bounded generic's erased body never
-// reaches it: funcDecl lowers only its instances.
+// irFuncSigOf is `funcDecl`'s producer.
 func irFuncSigOf(fd *ast.FuncDef, sig *fnSig) irFuncSig {
 	return irFuncSig{result: sig.result, decl: sig.decl, name: fd.Name, origin: irFromModule}
 }
@@ -86,7 +83,7 @@ func irFuncSigOf(fd *ast.FuncDef, sig *fnSig) irFuncSig {
 // A candidate reaching `emitStdFunc` has no type parameters:
 // `collectStdCandidates` refuses a generic stdlib declaration by name —
 // `stdlib generic function` — before a body is ever tried. The one exception
-// is a monomorphic INSTANCE (stdinstance.go), whose type arguments are already
+// is a monomorphic INSTANCE, whose type arguments are already
 // substituted to concrete kinds by the time the body is lowered.
 func irStdFuncSig(f *stdFunc, fd *ast.FuncDef) irFuncSig {
 	return irFuncSig{result: f.result, decl: fd, name: f.key, origin: irFromStd}

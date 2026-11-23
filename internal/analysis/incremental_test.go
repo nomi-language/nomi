@@ -13,6 +13,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/frontend"
+	"github.com/nomi-language/nomi/internal/rotation"
 	"github.com/nomi-language/nomi/std"
 )
 
@@ -27,10 +28,11 @@ import (
 // TestCheckProgramPrintsWhatTheFrontEndPrints holds that list to the front
 // end. A kept analysis must hold no node a recheck replaced (StaleForTest).
 //
-// TestIncrementalMatchesFull (about 13 seconds) applies fixed edit
+// TestIncrementalMatchesFull (about 10 seconds) applies fixed edit
 // sequences to small projects declared here (layered imports, phrase
-// catalogs, dispatch, application types) and to the multi-file corpus
-// directories. TestIncrementalMatchesFullForATryFromImpl adds and removes
+// catalogs, dispatch, application types) and to a sample of the
+// multi-file corpus directories, every one under NOMI_CORPUS_WALKS=full
+// (about a minute). TestIncrementalMatchesFullForATryFromImpl adds and removes
 // the `From` impl a `?` in another file converts through.
 // TestIncrementalHarnessCatchesAStaleResult proves a stale
 // recheck fails it. FuzzIncrementalMatchesFull (incremental_fuzz_test.go)
@@ -326,8 +328,8 @@ var orderEdits = []editStep{
 	restore("derive back", "report"),
 	replace("impl removed", "report", "impl Shape for Circle\n    fn area(value: Circle) -> Int\n        value.radius\n    end\nend\n", ""),
 	restore("impl back", "report"),
-	replace("once value, same type", "report", "pub once base = Iter.count(main.greeting())", "pub once base = Iter.count(main.greeting()) + 1"),
-	replace("once value, new type", "report", "pub once base = Iter.count(main.greeting()) + 1", "pub once base = main.greeting()"),
+	replace("once value, same type", "report", "pub once base = Iter.count(main.greeting())", "pub once base = Iter.count(main.greeting() + \"!\")"),
+	replace("once value, new type", "report", "pub once base = Iter.count(main.greeting() + \"!\")", "pub once base = main.greeting()"),
 	restore("once back", "report"),
 	replace("import removed", "settings", "import main\n", ""),
 	restore("import back", "settings"),
@@ -414,9 +416,8 @@ func firstBodyLine(text string) string {
 	return ""
 }
 
-// corpusProjects are the corpus directories with more than one .nomi file
-// and no Go bindings, each with its entry: main.nomi, or else its first
-// test file.
+// corpusProjects are the corpus directories with more than one .nomi file,
+// each with its entry: main.nomi, or else its first test file.
 var corpusProjects = sync.OnceValues(func() ([]incrementalProject, error) {
 	var out []incrementalProject
 	dirs, err := filepath.Glob(filepath.Join("..", "..", "tests", "*", "*"))
@@ -425,9 +426,6 @@ var corpusProjects = sync.OnceValues(func() ([]incrementalProject, error) {
 	}
 	for _, dir := range dirs {
 		if info, err := os.Stat(dir); err != nil || !info.IsDir() {
-			continue
-		}
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
 			continue
 		}
 		p, err := readProject(dir, strings.TrimPrefix(filepath.ToSlash(dir), "../../tests/"))
@@ -490,6 +488,7 @@ end
 fn main()
     item = model.make("anvil", model.default_weight)
     io.print(view.show(item))
+    io.print(NonEmptyList.first(model.sizes))
     io.print("${util.clamp(-1)} ${model.heavy(item)} ${palette.name()}")
 end
 `,
@@ -520,6 +519,8 @@ end
 pub once default_weight = util.clamp(3)
 
 pub once label = "weight ${default_weight}"
+
+pub once sizes = ["s", "m"]
 `,
 		"view": `import
     model.Item
@@ -542,8 +543,9 @@ end
 }
 
 // layeredEdits change signatures with one importer, none and many, add and
-// remove a public declaration, add an impl to the leaf, and change a
-// `once`'s value keeping its type and changing it.
+// remove a public declaration, add an impl to the leaf, change a `once`'s
+// value keeping its type and changing it, and change the literal of a
+// `once` the entry reads as a NonEmptyList to one that may be empty.
 var layeredEdits = []editStep{
 	replace("signature used by one importer [dependents]", "view", "pub fn show(item: Item) -> String", "pub fn show(item: Item, prefix: String = \"\") -> String"),
 	replace("body only, the new parameter used", "view", `"${item.name}: `, `"${prefix}${item.name}: `),
@@ -564,6 +566,10 @@ var layeredEdits = []editStep{
 	replace("once value, same type, a once of the file reads it", "model", "pub once label = \"weight ${default_weight}\"", "pub once label = \"weight: ${default_weight}\""),
 	replace("once value, new type [dependents]", "model", "pub once default_weight = util.clamp(4)", "pub once default_weight = \"four\""),
 	restore("once back [dependents]", "model"),
+	replace("once literal, non-empty to empty [dependents]", "model", `pub once sizes = ["s", "m"]`, `pub once sizes = []`),
+	restore("once literal back, non-empty [dependents]", "model"),
+	replace("once value, non-empty to one that may be empty [dependents]", "model", `pub once sizes = ["s", "m"]`, `pub once sizes = Iter.to_list(Iter.drop(["s", "m"], 2))`),
+	restore("once value back, non-empty [dependents]", "model"),
 }
 
 // dispatchProject is a project where a file the entry imports calls an impl
@@ -678,6 +684,77 @@ var dispatchEdits = []editStep{
 	restore("impl back", "main"),
 }
 
+// unseenInterfaceProject is a project where lib, which declares its own
+// `Sized` and implements it for shape's `Box`, sees the impl other writes
+// of iface's `Sized` for `Box` and imports neither file: lib's check reads
+// iface whole through that impl (ProgramReads.Closure). util imports
+// nothing, so no edit here reaches it.
+func unseenInterfaceProject() incrementalProject {
+	return incrementalProject{name: "unseen interface", entry: "main", texts: map[string]string{
+		"main": `import
+    iface.{Sized}
+    lib
+    other
+    shape.{Box}
+    util
+end
+
+fn main()
+    dbg lib.count() + util.one()
+    dbg Sized.len(Box{n: 1})
+end
+`,
+		"shape": "pub struct Box\n    n: Int\nend\n",
+		"iface": `pub interface Sized
+    fn len(value: self) -> Int
+end
+`,
+		"other": `import
+    iface.{Sized}
+    shape.{Box}
+end
+
+impl Sized for Box
+    fn len(b: Box) -> Int
+        b.n
+    end
+end
+`,
+		"lib": `import shape.{Box}
+
+interface Sized
+    fn size(value: self) -> Int
+end
+
+impl Sized for Box
+    fn size(b: Box) -> Int
+        b.n
+    end
+end
+
+pub fn count() -> Int
+    Box.size(Box{n: 2})
+end
+`,
+		"util": "pub fn one() -> Int\n    1\nend\n",
+	}}
+}
+
+// unseenInterfaceEdits edit iface, which lib reads only through other's
+// impl, and that impl: a default `size` added to iface's `Sized` makes
+// `Box.size` ambiguous in lib, and a function added changes iface's
+// interface alone; both are checked with the files that read iface. The
+// impl removed and put back is seen by lib, which imports neither file.
+var unseenInterfaceEdits = []editStep{
+	replace("default added to an interface a file reads through an impl [dependents]", "iface",
+		"    fn len(value: self) -> Int\n",
+		"    fn len(value: self) -> Int\n\n    fn size(value: self) -> Int\n        Sized.len(value)\n    end\n"),
+	appendText("function added to that interface's file [dependents]", "iface", "\npub fn twice(n: Int) -> Int\n    2 * n\nend\n"),
+	restore("default and function removed [dependents]", "iface"),
+	setText("impl removed from a file lib does not import", "other", "pub fn nothing() -> Int\n    0\nend\n"),
+	restore("impl back", "other"),
+}
+
 // appTypeBoot is the entry boot of the corpus project app_field_permission,
 // which makes `Settings`, declared in a file the entry imports, the
 // application type that project's other files read fields of.
@@ -691,6 +768,22 @@ var appTypeEdits = []editStep{
 		return strings.Replace(cur, appTypeBoot, "", 1), strings.Contains(cur, appTypeBoot)
 	}},
 	restore("boot back", "main"),
+}
+
+// partnerDeriveEdits move the fields of todos.nomi's TodoJson, which its
+// partner test file derives Equatable and FromJson for: the derives record
+// their demands in todos_test at the fields' positions in todos.nomi. Each
+// edit keeps every interface, so todos_test is kept, and its demands, in its
+// bodies and in the declarations a rebuild of its bodies starts from, must
+// move with the fields. Found by TestIncrementalMatchesFullRotating at seed
+// 20776000.
+var partnerDeriveEdits = []editStep{
+	replace("body only: a line above the fields", "todos", "    title: String\n", "\n    title: String\n"),
+	replace("body only: the partner's test edited", "todos_test", `"milk"
+    assert Iter`, `"eggs"
+    assert Iter`),
+	restore("body back", "todos"),
+	restore("body back", "todos_test"),
 }
 
 // anonFieldsProject reads, in main, the fields of an anonymous struct an
@@ -868,6 +961,14 @@ var signalEdits = []editStep{
 	replace("body only, keeping its keywords", "lib", "    n * 2", "    n * 3"),
 }
 
+// incrementalStride is the sample of corpus projects
+// TestIncrementalMatchesFull, TestStoredReductionsMatchTheProgram and
+// TestCheckFromInterfacesMatchesFull edit by default: one in this many.
+const incrementalStride = 8
+
+// TestIncrementalMatchesFull runs the edit sequences of the projects
+// declared here, and edits the entry of every eighth multi-file corpus
+// project (incrementalStride); NOMI_CORPUS_WALKS=full edits every one.
 func TestIncrementalMatchesFull(t *testing.T) {
 	t.Parallel()
 	dm := newManager()
@@ -877,6 +978,19 @@ func TestIncrementalMatchesFull(t *testing.T) {
 	})
 	t.Run("signal", func(t *testing.T) {
 		runChecked(t, signalProject(), signalEdits, recheck)
+	})
+	t.Run("an interface read through an impl", func(t *testing.T) {
+		p := unseenInterfaceProject()
+		texts := maps.Clone(p.texts)
+		texts["iface"], _ = unseenInterfaceEdits[0].change(texts["iface"], texts["iface"])
+		var found []string
+		for _, e := range fullCheck(p, texts).Errors["lib"] {
+			found = append(found, fmt.Sprintf("%d:%d %s", e.Line, e.Col, e.Message))
+		}
+		if want := "14:9 type 'Box' impl 'iface.Sized' and 'lib.Sized', which each declare 'size'"; len(found) != 1 || !strings.HasPrefix(found[0], want) {
+			t.Fatalf("after the default is added, lib's errors are %q, want one starting %q", found, want)
+		}
+		runChecked(t, p, unseenInterfaceEdits, recheck)
 	})
 	t.Run("anonymous fields", func(t *testing.T) {
 		runChecked(t, anonFieldsProject(), anonFieldsEdits, recheck)
@@ -972,10 +1086,23 @@ func TestIncrementalMatchesFull(t *testing.T) {
 			}
 		}
 	})
+	t.Run("partner test derive", func(t *testing.T) {
+		i := slices.IndexFunc(projects, func(p incrementalProject) bool {
+			return p.name == "14-modules-and-packaging/partner_test_derive"
+		})
+		if i < 0 {
+			t.Fatal("the corpus has no 14-modules-and-packaging/partner_test_derive")
+		}
+		runChecked(t, projects[i], partnerDeriveEdits, recheck)
+	})
 	if len(projects) < 20 {
 		t.Fatalf("found %d multi-file corpus projects, want at least 20", len(projects))
 	}
+	walk := rotation.CorpusWalk(t, incrementalStride)
 	for i, p := range projects {
+		if !walk.Takes(i) {
+			continue
+		}
 		t.Run(p.name, func(t *testing.T) {
 			// The entry, and in every fourth project the first other file
 			// the entry reaches too. Each check costs a few milliseconds;
@@ -1122,7 +1249,7 @@ func TestIncrementalHarnessCatchesAStaleResult(t *testing.T) {
 	}
 	onceEdit := []editStep{replace("once value, new type", "report", "pub once base = Iter.count(main.greeting())", "pub once base = main.greeting()")}
 	diff, _ = runEdits(t, p, onceEdit, keepsOnceTypes, true)
-	for _, want := range []string{"step 1 (once value, new type, editing report, recheck full)", "full check:", "recheck:", "base", "= Int", "= String"} {
+	for _, want := range []string{"step 1 (once value, new type, editing report, recheck full)", "full check:", "recheck:", "base", "= NonNegativeInt", "= String"} {
 		if !strings.Contains(diff, want) {
 			t.Errorf("the harness's report on a recheck that keeps a stale once type has no %q:\n%s", want, diff)
 		}

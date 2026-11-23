@@ -13,7 +13,7 @@ import (
 // # WHAT EACH GUARD HERE CAN AND CANNOT SEE
 //
 // The reflection guards in stdenum_test.go already hold the LAYOUT against
-// rt.Json in both directions (TestStdEnumSlotsMatchRT), the neutrality
+// rt.Json in both directions (TestStdEnumSpecReachesTheRealRtType), the neutrality
 // precondition per slot (TestStdEnumDefsArePackageNeutral) and the spec against
 // std's own declaration order (TestStdEnumShapeMatchesStdSource). None of them
 // builds a value, so none can see whether a `case` arm reads the field its own
@@ -93,7 +93,7 @@ func TestStdEnumJson_PinnedText(t *testing.T) {
 		// The error vocabulary, reached through the TYPE-QUALIFIED spelling
 		// `Json.DecodeError.to_string(e)`. These five strings are a designed
 		// contract; see
-		// tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi.
+		// tests/18-json-and-dynamic/json_decode_error_text_test.nomi.
 		"json decode error at line 1, col 2: unexpected character 'o'",
 		"json decode error at line 1, col 6: unexpected end of input: incomplete JSON value",
 		"json decode error at line 1, col 1: unexpected end of input: expected a JSON value",

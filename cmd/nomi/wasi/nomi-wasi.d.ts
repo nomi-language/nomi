@@ -16,6 +16,33 @@ export interface Options {
   onStdout?: (text: string) => void;
   /** Receives stderr as it is written, in place of capturing it. */
   onStderr?: (text: string) => void;
+  /**
+   * The effects the program may have, by std module, such as
+   * ["std::io"]. An empty list allows no effects; without it these calls are
+   * not held. A program that has more is refused at the load, before it
+   * runs.
+   */
+  std?: string[];
+  /**
+   * The keys of the host functions linked into the reactor that the
+   * program may call, such as ["lookup"]. With std given and host not, it
+   * may call none; host alone holds only host functions.
+   */
+  host?: string[];
+  /**
+   * The program's own `host fn`s this host answers, by key (`greet`, or
+   * `helpers/util.greet` for one in another file): each function takes the
+   * arguments and returns the result as JSON values, and a thrown Error
+   * fails the call with its message. A `host fn` this does not answer fails
+   * the load. `host` still holds the keys.
+   */
+  hosts?: Record<string, (...args: any[]) => unknown>;
+  /**
+   * Milliseconds the boot, and each later call and run of main, may run
+   * before it is stopped. A stopped call rejects, and the program stays
+   * loaded.
+   */
+  timeoutMs?: number;
 }
 
 export interface RunResult {

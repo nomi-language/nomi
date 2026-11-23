@@ -18,7 +18,7 @@ import std::io.{self, Reader, Writer}
 
 /// What a stream has carried: how many bytes, in how many operations.
 pub struct Stats
-    bytes: Int = 0
+    bytes:      Int = 0
     operations: Int = 0
 end
 
@@ -34,7 +34,7 @@ end
 /// answers the meter after it.
 pub struct MeteredReader
     reader: Reader
-    stats: Stats = Stats{}
+    stats:  Stats = Stats{}
 end
 
 impl MeteredReader
@@ -49,10 +49,10 @@ impl MeteredReader
     /// nothing.
     pub fn read(
         meter: MeteredReader,
-        max: Int = 65536,
-    ) -> Result<(Maybe<Bytes>, MeteredReader), io.Error>
+        max:   PositiveInt = 65536,
+    ) -> Result<(Option<Bytes>, MeteredReader), io.Error>
         data = Reader.read(meter.reader, max)?
-        bytes = data |> Maybe.map(Bytes.length) |> Maybe.with_default(0)
+        bytes = data |> Option.map(Bytes.length) |> Option.with_default(0)
 
         Ok((data, {..meter, stats: Stats.add(.., bytes)}))
     end
@@ -62,7 +62,7 @@ end
 /// counts reads.
 pub struct MeteredWriter
     writer: Writer
-    stats: Stats = Stats{}
+    stats:  Stats = Stats{}
 end
 
 impl MeteredWriter
@@ -88,7 +88,7 @@ end
 
 /// Reads `meter` to the end, `max` bytes at a time, and answers the bytes
 /// read and the meter after the last read.
-fn read_to_end(meter: MeteredReader, max: Int) -> Result<(Bytes, MeteredReader), io.Error>
+fn read_to_end(meter: MeteredReader, max: PositiveInt) -> Result<(Bytes, MeteredReader), io.Error>
     (data, meter) = MeteredReader.read(meter, max)?
 
     case data

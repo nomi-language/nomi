@@ -31,17 +31,17 @@ pub fn find_fewest_coins(coins: List<Int>, target: Int) -> Result<List<Int>, Err
         end)
 
     Vector.get(fewest, target)!
-    |> Maybe.map(Iter.sort)
-    |> Maybe.to_result(.CannotMakeTarget)
+    |> Option.map(Iter.sort)
+    |> Option.to_result(.CannotMakeTarget)
 end
 
 /// The fewest coins that make `amount`, given `table`, which holds the
 /// fewest coins for every smaller amount, or `None` where none make it.
-fn best(table: Vector<Maybe<List<Int>>>, coins: List<Int>, amount: Int) -> Maybe<List<Int>>
+fn best(table: Vector<Option<List<Int>>>, coins: List<Int>, amount: Int) -> Option<List<Int>>
     coins
     |> Iter.filter(&(&1 <= amount))
     |> Iter.flat_map(fn coin ->
-        Vector.get(table, amount - coin)! |> Maybe.map(fn rest -> [coin, ..rest])
+        Vector.get(table, amount - coin)! |> Option.map(fn rest -> [coin, ..rest])
     end)
     |> Iter.min_by(Iter.count)
 end
@@ -51,11 +51,11 @@ import change.{self, Error}
 
 test "find fewest coins"
     [
-        ("change for 1 cent", [1, 5, 10, 25], 1, Ok([1])),
-        ("single coin change", [1, 5, 10, 25, 100], 25, Ok([25])),
-        ("multiple coin change", [1, 5, 10, 25, 100], 15, Ok([5, 10])),
-        ("change with Lilliputian Coins", [1, 4, 15, 20, 50], 23, Ok([4, 4, 15])),
-        ("change with Lower Elbonia Coins", [1, 5, 10, 21, 25], 63, Ok([21, 21, 21])),
+        ("change for 1 cent",               [1, 5, 10, 25],      1,  Ok([1])),
+        ("single coin change",              [1, 5, 10, 25, 100], 25, Ok([25])),
+        ("multiple coin change",            [1, 5, 10, 25, 100], 15, Ok([5, 10])),
+        ("change with Lilliputian Coins",   [1, 4, 15, 20, 50],  23, Ok([4, 4, 15])),
+        ("change with Lower Elbonia Coins", [1, 5, 10, 21, 25],  63, Ok([21, 21, 21])),
         (
             "large target values",
             [1, 2, 5, 10, 20, 50, 100],
@@ -74,16 +74,16 @@ test "find fewest coins"
             27,
             Ok([4, 4, 4, 5, 5, 5]),
         ),
-        ("a greedy approach is not optimal", [1, 10, 11], 20, Ok([10, 10])),
-        ("no coins make 0 change", [1, 5, 10, 21, 25], 0, Ok([])),
+        ("a greedy approach is not optimal", [1, 10, 11],        20, Ok([10, 10])),
+        ("no coins make 0 change",           [1, 5, 10, 21, 25], 0,  Ok([])),
         (
             "error testing for change smaller than the smallest of coins",
             [5, 10],
             3,
             Err(Error.CannotMakeTarget),
         ),
-        ("error if no combination can add up to target", [5, 10], 94, Err(.CannotMakeTarget)),
-        ("cannot find negative change values", [1, 2, 5], -5, Err(.NegativeTarget)),
+        ("error if no combination can add up to target", [5, 10],   94, Err(.CannotMakeTarget)),
+        ("cannot find negative change values",           [1, 2, 5], -5, Err(.NegativeTarget)),
     ]
     |> subtests (description, coins, target, expected), description
         assert change.find_fewest_coins(coins, target) == expected

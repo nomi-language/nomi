@@ -26,9 +26,8 @@ import (
 // # The trap texts are fixed, not invented
 //
 // Some of these fault, and the text is Nomi-observable: `nomi run` prints the
-// fault after the line of the program's call. So
-// `strings.String.repeat: negative count -2` is a recorded text. Do not tidy
-// one: the golden files hold these exact strings.
+// fault after the line of the program's call, so each is a recorded text.
+// Do not tidy one: the golden files hold these exact strings.
 
 // --- std/strings -----------------------------------------------------------
 //
@@ -137,17 +136,24 @@ func StringLines(s string) *List[string] {
 	return listOf(parts)
 }
 
-// StringRepeat is `String.repeat`. A negative count is a runtime fault.
-func StringRepeat(s string, count int64) string {
-	if count < 0 {
-		Trap(negativeRepeatText(count))
+// maxStringBytes bounds the String that String.repeat builds, as maxShift
+// bounds an Int: a larger one does not fit in memory a program can have, so
+// a request for one faults with a reason rather than running out of memory,
+// which ends the process with Go's own report.
+const maxStringBytes = maxShift / 8
+
+// StringRepeat is `String.repeat`. std declares count a NonNegativeInt of
+// any size: the empty string repeats to itself however many times, and
+// copies past maxStringBytes trap naming the count.
+func StringRepeat(s string, count Int) string {
+	if s == "" {
 		return ""
 	}
-	return strings.Repeat(s, int(count))
-}
-
-func negativeRepeatText(count int64) string {
-	return fmt.Sprintf("strings.String.repeat: negative count %d", count)
+	n, ok := count.Int64()
+	if !ok || n > maxStringBytes/int64(len(s)) {
+		Trap(fmt.Sprintf("String.repeat: %s copies of a %d-byte string are more than memory holds", count, len(s)))
+	}
+	return strings.Repeat(s, int(n))
 }
 
 // StringCompare is std/strings' private `string_compare`: byte-lexicographic,
@@ -162,19 +168,12 @@ func StringCompare(a, b string) int64 {
 	return 0
 }
 
-// StringHash is `Hashable.hash` for String: FNV-1a 64-bit over the UTF-8 bytes,
-// reinterpreted as int64 so the full bit pattern survives. Stable within one
-// process; not cryptographic and not stable across runs.
-func StringHash(s string) int64 {
-	const offset64 = uint64(14695981039346656037)
-	const prime64 = uint64(1099511628211)
-	h := offset64
-	for i := 0; i < len(s); i++ {
-		h ^= uint64(s[i])
-		h *= prime64
-	}
-	return int64(h)
-}
+// StringHash is `Hashable.hash` for String: SipHash-1-3 over the UTF-8
+// bytes under the process's key (hash.go, "Keyed by the process"),
+// reinterpreted as int64 so the full bit pattern survives. The same within
+// one process, and different between processes unless NOMI_HASH_SEED fixes
+// the key.
+func StringHash(s string) int64 { return int64(sipHash13(hashKey.sip0, hashKey.sip1, s)) }
 
 // --- std/int ---------------------------------------------------------------
 
@@ -191,17 +190,38 @@ func IntToFloat(n Int) float64 {
 	return f
 }
 
+// IntRatioToFloat is std/averageable's `int_ratio_to_float`, behind Int's
+// `Averageable` impl: the Float nearest the exact fraction num / den, ties
+// to even, an infinity past Float's range. den is a PositiveInt; a
+// denominator that is not positive traps. When both fit in 53 bits each
+// converts exactly and one IEEE division rounds the quotient once;
+// otherwise big.Rat rounds the exact fraction.
+func IntRatioToFloat(num, den Int) float64 {
+	if den.Sign() <= 0 {
+		Trap(fmt.Sprintf("int_ratio_to_float: denominator %s is not positive", den))
+	}
+	const exact = 1 << 53
+	if n, ok := num.Int64(); ok && n > -exact && n < exact {
+		if d, ok := den.Int64(); ok && d < exact {
+			return float64(n) / float64(d)
+		}
+	}
+	f, _ := new(big.Rat).SetFrac(num.Big(), den.Big()).Float64()
+	return f
+}
+
 // IntWrapAdd is `Int.wrapping_add`: a + b modulo 2^64, as an int64.
-func IntWrapAdd(a, b Int) int64 { return Wrap64(a.Value()) + Wrap64(b.Value()) }
+func IntWrapAdd(a, b Int) int64 { return int64(a.Low64() + b.Low64()) }
 
 // IntWrapSub is `Int.wrapping_sub`: a - b modulo 2^64, as an int64.
-func IntWrapSub(a, b Int) int64 { return Wrap64(a.Value()) - Wrap64(b.Value()) }
+func IntWrapSub(a, b Int) int64 { return int64(a.Low64() - b.Low64()) }
 
 // IntWrapMul is `Int.wrapping_mul`: a * b modulo 2^64, as an int64.
-func IntWrapMul(a, b Int) int64 { return Wrap64(a.Value()) * Wrap64(b.Value()) }
+func IntWrapMul(a, b Int) int64 { return int64(a.Low64() * b.Low64()) }
 
-// IntBitCount is `Int.bit_count`: the number of 1 bits in a non-negative n.
-// A negative n has endless 1 bits, and faults.
+// IntBitCount is `Int.bit_count`: the number of 1 bits in n. n is a
+// NonNegativeInt in Nomi; a negative one, which only rt's own callers could
+// pass, faults, since it has endless 1 bits.
 func IntBitCount(n Int) int64 {
 	if n.Sign() < 0 {
 		Trap(fmt.Sprintf("Int.bit_count: %s is negative, and a negative Int has endless 1 bits", n))
@@ -234,8 +254,9 @@ func IntBitLength(n Int) int64 {
 // one faults with a reason rather than running out of memory.
 const maxShift = 1 << 34
 
-// IntPow is `Int.pow`: n multiplied by itself exp times, exact. A negative
-// exponent traps, since its answer is a fraction.
+// IntPow is `Int.pow`: n multiplied by itself exp times, exact. exp is a
+// NonNegativeInt in Nomi; a negative one, which only rt's own callers could
+// pass, faults, since its answer is a fraction.
 func IntPow(n, exp Int) Int {
 	if exp.Sign() < 0 {
 		Trap(fmt.Sprintf("Int.pow: negative exponent %s: the power is a fraction, which Float.pow gives", exp))
@@ -265,7 +286,7 @@ func IntPow(n, exp Int) Int {
 	if !fits || e > maxShift/int64(n.Big().BitLen()-1) {
 		Trap(fmt.Sprintf("Int.pow: exponent %s is too large: the power would have more than %d bits", exp, maxShift))
 	}
-	return Int{intOwned(new(big.Int).Exp(n.Big(), big.NewInt(e), nil))}
+	return IntOf(intOwned(new(big.Int).Exp(n.Big(), big.NewInt(e), nil)))
 }
 
 // powSmall is n^exp by squaring when it fits int64 and is not BigWord's
@@ -290,7 +311,8 @@ func powSmall(n, exp int64) (int64, bool) {
 	return result, uint64(result) != BigWord
 }
 
-// IntSqrt is `Int.sqrt`: the greatest r with r*r <= n. A negative n traps.
+// IntSqrt is `Int.sqrt`: the greatest r with r*r <= n. n is a NonNegativeInt
+// in Nomi; a negative one faults.
 // The float square root is within one of the answer for an int64, and the
 // corrections compare in uint64, where the square of every candidate fits.
 func IntSqrt(n Int) Int {
@@ -307,14 +329,21 @@ func IntSqrt(n Int) Int {
 		}
 		return SmallInt(int64(r))
 	}
-	return Int{intOwned(new(big.Int).Sqrt(n.Big()))}
+	return IntOf(intOwned(new(big.Int).Sqrt(n.Big())))
+}
+
+// IntAsCount is std/iter's `as_count`: a count `Iter.count` or
+// `Iter.count_by` made, which is never negative, passed through as the
+// NonNegativeInt the Nomi side declares it to be without checking the rule.
+func IntAsCount(n Int) Int {
+	return n
 }
 
 // IntGcd is `Int.gcd`: the greatest common divisor of |a| and |b|, never
 // negative, and 0 for gcd(0, 0).
 func IntGcd(a, b Int) Int {
 	x, y := new(big.Int).Abs(a.Big()), new(big.Int).Abs(b.Big())
-	return Int{intOwned(new(big.Int).GCD(nil, nil, x, y))}
+	return IntOf(intOwned(new(big.Int).GCD(nil, nil, x, y)))
 }
 
 // IntLcm is `Int.lcm`: the least common multiple of |a| and |b|, never
@@ -325,11 +354,12 @@ func IntLcm(a, b Int) Int {
 	}
 	x, y := new(big.Int).Abs(a.Big()), new(big.Int).Abs(b.Big())
 	g := new(big.Int).GCD(nil, nil, x, y)
-	return Int{intOwned(x.Mul(x.Quo(x, g), y))}
+	return IntOf(intOwned(x.Mul(x.Quo(x, g), y)))
 }
 
 // IntToDigits is `Int.to_digits`: n's digits in base, most significant
-// first, and [0] for 0. A base below 2 and a negative n trap.
+// first, and [0] for 0. n is a NonNegativeInt and base a Radix in Nomi; a
+// negative n or a base below 2 faults.
 func IntToDigits(n, base Int) *List[Int] {
 	if IntCompare(base.Value(), int64(2)) < 0 {
 		Trap(fmt.Sprintf("Int.to_digits: base %s is less than 2", base))
@@ -361,8 +391,8 @@ func IntToDigits(n, base Int) *List[Int] {
 
 // IntFromDigits is `Int.from_digits`: the Int whose digits in base, most
 // significant first, are digits; Some(0) for none. None when a digit is
-// outside 0 to base - 1. A base below 2 traps.
-func IntFromDigits(digits *List[Int], base Int) Maybe[Int] {
+// outside 0 to base - 1. base is a Radix in Nomi; one below 2 faults.
+func IntFromDigits(digits *List[Int], base Int) Option[Int] {
 	if IntCompare(base.Value(), int64(2)) < 0 {
 		Trap(fmt.Sprintf("Int.from_digits: base %s is less than 2", base))
 	}
@@ -401,10 +431,13 @@ func FloatIsNaN(x float64) bool { return math.IsNaN(x) }
 // ...) as Decimal.round rounds, and answers the Float nearest the result.
 // The binary value is what rounds: 2.675 is
 // 2.67499999999999982236431605997495353221893310546875, so it is 2.67 at
-// scale 2 under every half mode. NaN and the infinities pass through, a zero
-// result keeps x's sign, and RoundUnnecessary traps when rounding would
-// change the value.
-func FloatRound(x float64, scale int64, mode RoundingMode) float64 {
+// scale 2 under every half mode. NaN and the infinities pass through, and a
+// zero result keeps x's sign.
+//
+// scale is an Int of any size: past int64 it saturates, which the bounds
+// below already hold to.
+func FloatRound(x float64, scaleArg Int, mode RoundingMode) float64 {
+	scale := scaleArg.Saturated()
 	if scale == 0 && mode == RoundHalfEven {
 		return math.RoundToEven(x)
 	}
@@ -423,7 +456,9 @@ func FloatRound(x float64, scale int64, mode RoundingMode) float64 {
 	}
 	rounded, err := RatToDecimal(new(big.Rat).SetFloat64(x)).Round(int32(scale), mode)
 	if err != nil {
-		Trap(fmt.Sprintf("Float.round: rounding necessary to reach scale %d but mode is Unnecessary", scale))
+		// The scale is held to -400..1100 above and a finite Float's own
+		// scale is under 1100, so no drop is past a Decimal's.
+		panic("unreachable: " + err.Error())
 	}
 	out := DecimalToFloat(rounded)
 	if out == 0 {
@@ -472,40 +507,7 @@ func FloatTan(x float64) float64 { return math.Tan(x) }
 // positive x axis, in radians from -π to π.
 func FloatAtan2(y, x float64) float64 { return math.Atan2(y, x) }
 
-// FloatRequireTolerance is std/float's private `require_tolerance`, the check
-// `Float.equal_within` makes of its tolerance before it compares: a negative
-// or NaN tolerance is a value the caller chose, so it traps, naming it.
-func FloatRequireTolerance(tolerance float64) Unit {
-	if math.IsNaN(tolerance) || tolerance < 0 {
-		Trap("Float.equal_within: tolerance must not be negative or NaN, got " + FormatFloat(tolerance))
-	}
-	return Unit{}
-}
-
-// ComparableClampReversed is std/comparable's private `clamp_reversed`:
-// `Comparable.clamp` calls it with its bounds, as `Debug` writes them, when
-// low is greater than high, a range the caller wrote backwards.
-func ComparableClampReversed(low, high string) Unit {
-	Trap("Comparable.clamp: low " + low + " is greater than high " + high)
-	return Unit{}
-}
-
-// FloatRequireClampBounds is std/float's private `require_clamp_bounds`, the
-// check `Float.clamp` makes of its bounds: a NaN bound is no range, and a low
-// above high is a range written backwards, so each traps, naming the bounds
-// as `Comparable.clamp` does.
-func FloatRequireClampBounds(low, high float64) Unit {
-	switch {
-	case math.IsNaN(low):
-		Trap("Comparable.clamp: low NaN is not a number")
-	case math.IsNaN(high):
-		Trap("Comparable.clamp: high NaN is not a number")
-	case low > high:
-		Trap("Comparable.clamp: low " + FormatFloat(low) + " is greater than high " + FormatFloat(high))
-	}
-	return Unit{}
-}
-
-// FloatBits is std/float's private `float_bits`: the IEEE-754 bit pattern as an
-// Int, backing the Float `Hashable` impl.
+// FloatBits is `Float.to_bits`: the IEEE 754 bit pattern as an Int64, two's
+// complement, so a negative Float's is negative. It backs the Float
+// `Hashable` impl too.
 func FloatBits(x float64) int64 { return int64(math.Float64bits(x)) }

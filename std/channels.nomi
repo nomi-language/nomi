@@ -22,9 +22,9 @@
 //#
 //#     case Receiver.receive(events.receiver)
 //#         Some(.UserMsg(msg)) -> handle_msg(msg)
-//#         Some(.Tick(n)) -> handle_tick(n)
-//#         Some(.Shutdown) -> io.print("shutting down")
-//#         None -> io.print("channel closed")
+//#         Some(.Tick(n))      -> handle_tick(n)
+//#         Some(.Shutdown)     -> io.print("shutting down")
+//#         None                -> io.print("channel closed")
 //#     end
 //#
 //#     _ = Task.await(p1)
@@ -42,17 +42,18 @@
 //#
 //# ```nomi
 //# answer = Channel.select([
-//#     Arm.receive(replies, fn reply -> Maybe.with_default(reply, "closed")),
-//#     Arm.receive(errors, fn error -> "failed: ${Maybe.with_default(error, 0)}"),
+//#     Arm.receive(replies, fn reply -> Option.with_default(reply, "closed")),
+//#     Arm.receive(errors, fn error -> "failed: ${Option.with_default(error, 0)}"),
 //#     Arm.after(Duration.seconds(5), fn -> "timed out"),
 //# ])
 //# ```
 
 import
+    debug.Debug
     duration.Duration
-    int.Int
-    lists.List
-    maybe.Maybe
+    int.{Int, PositiveInt}
+    lists.NonEmptyList
+    option.Option
     results.Result
     tasks.Task
     unit.Unit
@@ -68,16 +69,14 @@ end
 /// `Channel<T>` hands over both, which is right for the code that
 /// created it and rarely right for anything downstream.
 ///
-/// A channel is either buffered or not, and that is a choice about
-/// coupling rather than a size: `Channel.buffered` lets a producer run
-/// ahead by up to `capacity` values, while `Channel.unbuffered` makes
-/// every `send` a rendezvous that waits for a paired `receive`. There is
-/// no `Channel.new` — there is no third thing a channel could be.
+/// A channel is either buffered or not. `Channel.buffered` lets a producer
+/// run ahead by up to `capacity` values, while `Channel.unbuffered` makes
+/// every `send` wait for a paired `receive`. There is no `Channel.new`,
+/// since a channel is one or the other.
 ///
-/// Channels live independent of any specific `concurrent { }` block:
-/// a channel can be created in one block, returned out of it, and
-/// consumed by a later block. They are garbage-collected by the
-/// host runtime when no Nomi reference remains.
+/// A channel outlives the `concurrent` block that made it: it can be
+/// returned out of one block and read in a later one. It is freed when
+/// nothing refers to it.
 //
 pub struct Channel<T>
     /// The writing half. Give this to whoever produces values.
@@ -89,49 +88,47 @@ end
 
 /// The writing half of a `Channel<T>`, and the half that can close it.
 ///
-/// Closing is a producer's statement that nothing more is coming, which
-/// is why it lives here and not on `Receiver`: a consumer closing what it
-/// reads ends the conversation for everyone still writing, and it is a
-/// mistake that reads like ordinary cleanup. There is no way to write it
-/// now.
+/// Closing says that nothing more is coming, which is the producer's to
+/// say. A `Receiver` has no `close`, so a consumer cannot end the channel
+/// for the tasks still writing to it.
 pub host type Sender<T>
 
-/// The reading half of a `Channel<T>`. Receiving is all it does — a
-/// consumer holding one can neither write to the channel nor close it.
+/// The reading half of a `Channel<T>`. A consumer holding one can receive
+/// from the channel, and can neither write to it nor close it.
 pub host type Receiver<T>
 
 impl Channel<T>
     /// Construct a `Channel<T>` that buffers up to `capacity` pending values, so a
     /// producer can run that far ahead of its consumer before `send` blocks.
     ///
-    /// `capacity` must be at least 1. Zero is not a small buffer, it is a
-    /// different mode, and it has its own constructor -- passing 0 here is rejected
-    /// rather than quietly aliased to `Channel.unbuffered`.
+    /// `capacity` is a `PositiveInt`. A channel with no buffer is made by
+    /// `Channel.unbuffered`, so `Channel.buffered<Int>(0)` is an error when
+    /// the program is compiled.
     //! ch = Channel.buffered<Int>(1)
     //! assert Ok(_) = Sender.send(ch.sender, 7)
-    //! assert Receiver.receive(ch.receiver) == Maybe.Some(7)
+    //! assert Receiver.receive(ch.receiver) == Option.Some(7)
     //
-    pub host fn buffered<T>(capacity: Int) -> Channel<T>
+    pub host fn buffered<T>(capacity: PositiveInt) -> Channel<T>
 
     /// Construct a `Channel<T>` with no buffer, where every `send` waits for a
-    /// paired `receive` and vice versa.
+    /// paired `receive` and every `receive` for a `send`.
     ///
-    /// This couples the two sides' schedules: a send is a rendezvous, not a
-    /// hand-off, so it does not return until somebody is on the other end. That
-    /// makes it a poor fit for reporting work nobody is waiting on, and it
-    /// deadlocks outright if the same task sends and then receives. Under `clock
-    /// Clock.Virtual` that deadlock is reported; on the system clock it simply
-    /// hangs.
+    /// A send does not return until a receiver takes the value. That makes
+    /// it a poor fit for reporting work nobody is waiting on, and a task
+    /// that sends and then receives on the same channel deadlocks. Under
+    /// `clock Clock.Virtual` that deadlock is reported; on the system clock
+    /// the task hangs.
     //! ch = Channel.unbuffered<Int>()
     //!
-    //! sent = concurrent
-    //!     w = Task.spawn(fn -> Sender.send(ch.sender, 7))
-    //!     got = Receiver.receive(ch.receiver)
-    //!     _ = Task.await(w)
-    //!     got
-    //! end
+    //! sent =
+    //!     concurrent
+    //!         w = Task.spawn(fn -> Sender.send(ch.sender, 7))
+    //!         got = Receiver.receive(ch.receiver)
+    //!         _ = Task.await(w)
+    //!         got
+    //!     end
     //!
-    //! assert sent == Maybe.Some(7)
+    //! assert sent == Option.Some(7)
     //
     pub host fn unbuffered<T>() -> Channel<T>
 
@@ -153,7 +150,9 @@ impl Channel<T>
     /// counts on the clock in force: under `clock Clock.Virtual` it fires as
     /// soon as every task is waiting, without a real wait. A timer of zero
     /// or less is ready at once, so `Arm.after` of zero listed last makes a
-    /// `select` that never waits. An empty list of arms is a fault.
+    /// `select` that never waits. The arms are a `NonEmptyList`, which a
+    /// list literal of arms is; a list built while the program runs goes
+    /// through `NonEmptyList.try_from`.
     ///
     /// Waiting is cancellable, as `Receiver.receive` is: when the enclosing
     /// `concurrent` block's context fires, the wait ends and no handler runs.
@@ -161,35 +160,35 @@ impl Channel<T>
     //! assert Ok(_) = Sender.send(ch.sender, 7)
     //!
     //! got = Channel.select([
-    //!     Arm.receive(ch.receiver, fn n -> Maybe.with_default(n, 0)),
+    //!     Arm.receive(ch.receiver, fn n -> Option.with_default(n, 0)),
     //!     Arm.after(Duration.seconds(1), fn -> -1),
     //! ])
     //!
     //! assert got == 7
     //
-    pub host fn select<R>(arms: List<Arm<R>>) -> R
+    pub host fn select<R>(arms: NonEmptyList<Arm<R>>) -> R
 end
 
 impl Sender<T>
     /// Send a value on the channel. Blocks until the value is taken (for
     /// unbuffered channels) or capacity is available (for buffered). Returns
-    /// `Err(ChannelClosed)` if the channel was closed at send time.
-    /// Cancellation-aware: when called from inside a `concurrent { }` block whose
-    /// context fires (via deadline or upstream cancellation), the send unwinds
-    /// silently -- user code observes ancestor cancellation through other
-    /// cancellation-aware sites, not here.
+    /// `Err(ChannelClosed)` if the channel was closed at send time, or closes
+    /// while the send waits. Waiting is cancellable: when the enclosing
+    /// `concurrent` block's context fires (a deadline, or a cancellation
+    /// from above), the wait ends and the task unwinds there.
     //! ch = Channel.buffered<Int>(1)
     //! assert Ok(_) = Sender.send(ch.sender, 7)
     //
     pub host fn send<T>(sender: Sender<T>, value: T) -> Result<Unit, ChannelClosed>
 
-    /// Close the channel. Subsequent `send` calls return `Err(ChannelClosed)`;
-    /// pending blocked sends panic at runtime (the program is responsible for
-    /// sequencing close so there are no blocked senders at close time).
-    /// Double-close is a runtime error.
+    /// Close the channel. Subsequent `send` calls return `Err(ChannelClosed)`,
+    /// and so do sends waiting for room when it closes. Values already
+    /// buffered are still delivered to `receive`. Closing a closed channel
+    /// does nothing.
     //! ch = Channel.buffered<Int>(1)
     //! Sender.close(ch.sender)
-    //! assert Receiver.receive(ch.receiver) == Maybe.None
+    //! Sender.close(ch.sender)
+    //! assert Receiver.receive(ch.receiver) == Option.None
     //! assert Sender.send(ch.sender, 7) == Result.Err(ChannelClosed)
     //
     pub host fn close<T>(sender: Sender<T>) -> Unit
@@ -199,44 +198,68 @@ impl Sender<T>
     /// closes then finishes what is queued and ends, so the drain does not
     /// wait out its grace period for a reader parked on an empty channel.
     /// A `close` before shutdown cancels it, and a `close` after shutdown
-    /// closed the channel is no double close.
+    /// closed the channel does nothing.
     //! ch = Channel.buffered<Int>(1)
     //! Sender.close_on_drain(ch.sender)
     //! assert Ok(_) = Sender.send(ch.sender, 1)
     //! Sender.close(ch.sender)
-    //! assert Receiver.receive(ch.receiver) == Maybe.Some(1)
+    //! assert Receiver.receive(ch.receiver) == Option.Some(1)
     //
     pub host fn close_on_drain<T>(sender: Sender<T>) -> Unit
 end
 
+impl Debug for Sender<T>
+    /// `<channel>`, the same for either half, with the values left out:
+    /// reading them would take them off the channel.
+    //! ch = Channel.buffered<Int>(1)
+    //! assert Sender.inspect(ch.sender) == "<channel>"
+    //
+    fn inspect(_sender: Sender<T>) -> String
+        "<channel>"
+    end
+end
+
 impl Receiver<T>
-    /// Receive the next value from the channel. Blocks until a value arrives, the
-    /// channel is closed and drained (returns `None`), or the enclosing concurrent
-    /// block's context fires (silent unwind). After close, any remaining buffered
-    /// values are delivered to subsequent `receive` calls; thereafter every call
-    /// returns `None`.
+    /// Receive the next value from the channel. Blocks until a value arrives,
+    /// the channel is closed and drained (returns `None`), or the enclosing
+    /// `concurrent` block's context fires (the task unwinds there). After
+    /// close, the values still buffered are delivered to the next `receive`
+    /// calls, and every call after them returns `None`.
     //! ch = Channel.buffered<Int>(1)
     //! assert Ok(_) = Sender.send(ch.sender, 7)
-    //! assert Receiver.receive(ch.receiver) == Maybe.Some(7)
+    //! assert Receiver.receive(ch.receiver) == Option.Some(7)
     //
-    pub host fn receive<T>(receiver: Receiver<T>) -> Maybe<T>
+    pub host fn receive<T>(receiver: Receiver<T>) -> Option<T>
 
     /// Receive the next value, waiting at most `wait`. `Ok(Some(value))` is a
     /// value, `Ok(None)` a channel closed and drained, and `Err(TimedOut)` a
     /// wait that ran out first, on the clock in force. A value already
-    /// waiting is received even when `wait` is zero.
+    /// waiting is received even when `wait` is zero. A `wait` past about 292
+    /// years, the longest the clock counts, waits that long, so it never
+    /// runs out.
     ///
     /// For waiting on more than one channel, or on a send, use
     /// `Channel.select`.
     //! ch = Channel.buffered<Int>(1)
     //! assert Receiver.receive_within(ch.receiver, Duration.seconds(0)) == Result.Err(TimedOut)
     //! assert Ok(_) = Sender.send(ch.sender, 7)
-    //! assert Receiver.receive_within(ch.receiver, Duration.seconds(1)) == Result.Ok(Maybe.Some(7))
+    //! assert Receiver.receive_within(ch.receiver, Duration.seconds(1)) == Result.Ok(Option.Some(7))
     //
     pub host fn receive_within<T>(
         receiver: Receiver<T>,
-        wait: Duration,
-    ) -> Result<Maybe<T>, TimedOut>
+        wait:     Duration,
+    ) -> Result<Option<T>, TimedOut>
+end
+
+impl Debug for Receiver<T>
+    /// `<channel>`, the same for either half, with the values left out:
+    /// reading them would take them off the channel.
+    //! ch = Channel.buffered<Int>(1)
+    //! assert Receiver.inspect(ch.receiver) == "<channel>"
+    //
+    fn inspect(_receiver: Receiver<T>) -> String
+        "<channel>"
+    end
 end
 
 /// One way a `Channel.select` can finish, with the handler that turns its
@@ -249,9 +272,9 @@ impl Arm<R>
     /// drained, and passes `handle` the value or `None`.
     //! ch = Channel.buffered<Int>(1)
     //! Sender.close(ch.sender)
-    //! assert Channel.select([Arm.receive(ch.receiver, fn n -> n)]) == Maybe.None
+    //! assert Channel.select([Arm.receive(ch.receiver, fn n -> n)]) == Option.None
     //
-    pub host fn receive<T, R>(receiver: Receiver<T>, handle: (Maybe<T>) -> R) -> Arm<R>
+    pub host fn receive<T, R>(receiver: Receiver<T>, handle: (Option<T>) -> R) -> Arm<R>
 
     /// An arm that finishes when `value` can be sent on `sender`, and passes
     /// `handle` the send's result: `Ok(Unit)`, or `Err(ChannelClosed)` when
@@ -259,16 +282,18 @@ impl Arm<R>
     //! ch = Channel.buffered<Int>(1)
     //! sent = Channel.select([Arm.send(ch.sender, 7, fn r -> r == Result.Ok(Unit))])
     //! assert sent
-    //! assert Receiver.receive(ch.receiver) == Maybe.Some(7)
+    //! assert Receiver.receive(ch.receiver) == Option.Some(7)
     //
     pub host fn send<T, R>(
         sender: Sender<T>,
-        value: T,
+        value:  T,
         handle: (Result<Unit, ChannelClosed>) -> R,
     ) -> Arm<R>
 
     /// An arm that finishes once `wait` has passed on the clock in force,
-    /// counted from the start of the `select`, and runs `handle`.
+    /// counted from the start of the `select`, and runs `handle`. A zero or
+    /// negative `wait` is ready at once. A `wait` past about 292 years, the
+    /// longest the clock counts, waits that long, so the arm never finishes.
     //! ch = Channel.buffered<Int>(1)
     //!
     //! got = Channel.select([
@@ -281,10 +306,18 @@ impl Arm<R>
     pub host fn after<R>(wait: Duration, handle: () -> R) -> Arm<R>
 end
 
+impl Debug for Arm<R>
+    /// `<arm>`, with its channel and handler left out.
+    //! ch = Channel.buffered<Int>(1)
+    //! assert Arm.inspect(Arm.receive(ch.receiver, fn value -> value)) == "<arm>"
+    //
+    fn inspect(_arm: Arm<R>) -> String
+        "<arm>"
+    end
+end
+
 /// Returned by `Sender.send` when the channel was closed at the time
-/// the send attempted to enqueue. `Sender.close` itself is a one-shot
-/// operation (panics on double-close, matching Go); user code should
-/// plan shutdown so close happens exactly once.
+/// the send attempted to enqueue, or closed while the send waited.
 pub type ChannelClosed
 
 /// Returned by `Receiver.receive_within` when its wait ran out before a

@@ -23,22 +23,20 @@ package ir
 //	                 (Module.ImplementRowDebug)
 //	a derived impl   Row IGNORES it             Debug HONOURS it
 //
-// `internal/irbuild/inspect.go` records the Decimal and Dynamic rows. Getting
+// `internal/irbuild/debuginspect.go` records the Decimal row. Getting
 // any of these wrong produces a silent wrong string: a passing
 // assertion renders no operand, so only a deliberately failing fixture sees
 // one.
 //
 // WHY NOT THREE NODES. They are one operation — read a value, answer a
-// String — in three DISCIPLINES, and the builder says so by having one
-// `applyInspector` that spells all three. The same argument gives one
+// String — in three DISCIPLINES. The same argument gives one
 // `ir.Match` over two positions and one `ir.Record` over two row lists.
 //
 // WHY NOT ZERO NODES, which is the live alternative because the renderer is
 // the consumer's. The rendering is the one operation in this package whose
-// WRONG ANSWER IS A STRING rather than a crash or a type error, and the three
-// disciplines are chosen per call site by which of three builder functions
-// the site happens to call. Nothing else asks the question out loud. A node
-// asks it once.
+// WRONG ANSWER IS A STRING rather than a crash or a type error, and the
+// discipline is chosen per call site by the producer. Nothing else asks the
+// question out loud. A node asks it once.
 //
 // NO NEW FIELD, and the discipline is the only one. Every property a reader
 // would reach for is derivable from the kind — whether a String is quoted,
@@ -49,14 +47,11 @@ package ir
 //
 // What is below this node is which function spells a discipline at a kind,
 // and that function's body. The VM renders by walking its own values (rt.RowText,
-// rt.DisplayText, rt.DebugText). So the discipline is above the line and the
+// rt.DisplayShapeText, rt.DebugText). So the discipline is above the line and the
 // renderer is below it, as iteration's push protocol and a call's calling
 // convention are below theirs.
 
 // RenderKind is which of Nomi's three renderings of a value this is.
-//
-// Three values, all populated: `internal/irbuild/irrender.go` pins the
-// call-site count of each.
 type RenderKind uint8
 
 const (
@@ -97,21 +92,26 @@ type Render struct {
 	dst   Temp
 	src   Temp
 	kind  RenderKind
-	impls []DebugImpl
+	impls []PartImpl
 	// erased marks a Display rendering of an existential: its operand is any
 	// value the program's Display impls cover, so the consumer selects the
 	// value's own impl by its runtime type. See NewRenderDisplayErased.
 	erased bool
 }
 
-// DebugImpl names the Debug implementation a Debug rendering calls for values
-// of one nominal type nested in its operand. Type is the type's runtime
-// identity, the name construction stamps on its values. Inst is the
-// instance's ValType.InstanceKey for a generic type and empty otherwise: two
-// instances of one generic type (`Box<Bool>`, `Box<String>`) share Type, and
-// each value's descriptor carries the key its construction's type gave it, so
-// the consumer selects the body by both.
-type DebugImpl struct {
+// PartImpl names the implementation a Debug or Display rendering calls for
+// values of one nominal type nested in its operand. Type is the type's
+// identity, the name construction stamps on its values and its ValType's
+// Sym names. Inst is the instance's ValType.InstanceKey for a generic type
+// and empty otherwise: two instances of one generic type (`Box<Bool>`,
+// `Box<String>`) share Type. The consumer selects the body by the static
+// type of the part's position, read from the operand's ValType as the
+// rendering descends (a value of an `embeds` enum is the embedded value at
+// run time, and only its position says it is the enum's), and where the
+// position states no declared type, by the value's descriptor, which
+// carries both. A box names the static type it was made at, and a
+// PartImpl of a box's name takes the value inside.
+type PartImpl struct {
 	Type string
 	Inst string
 	Fn   *Symbol
@@ -122,9 +122,20 @@ func NewRenderRow(pos Pos, dst, src Temp) *Render {
 	return newRender(pos, dst, src, RenderRow, "ir.NewRenderRow")
 }
 
-// NewRenderDisplay renders src through its `impl Display`.
+// NewRenderDisplay renders src by its shape: a scalar as its text, a
+// tuple, an anonymous record, a collection and a declared type whose
+// Display is derived as the literal that builds it, each part by its own
+// Display.
 func NewRenderDisplay(pos Pos, dst, src Temp) *Render {
 	return newRender(pos, dst, src, RenderDisplay, "ir.NewRenderDisplay")
+}
+
+// NewRenderDisplayWith is NewRenderDisplay calling the named impls for the
+// nominal values nested in src.
+func NewRenderDisplayWith(pos Pos, dst, src Temp, impls []PartImpl) *Render {
+	r := newRender(pos, dst, src, RenderDisplay, "ir.NewRenderDisplayWith")
+	r.impls = append([]PartImpl(nil), impls...)
+	return r
 }
 
 // NewRenderDisplayErased renders src, a `Display` existential, through the
@@ -148,14 +159,15 @@ func NewRenderDebug(pos Pos, dst, src Temp) *Render {
 
 // NewRenderDebugWith renders src through Debug, calling the named impls for
 // the nominal values nested in it.
-func NewRenderDebugWith(pos Pos, dst, src Temp, impls []DebugImpl) *Render {
+func NewRenderDebugWith(pos Pos, dst, src Temp, impls []PartImpl) *Render {
 	r := newRender(pos, dst, src, RenderDebug, "ir.NewRenderDebugWith")
-	r.impls = append([]DebugImpl(nil), impls...)
+	r.impls = append([]PartImpl(nil), impls...)
 	return r
 }
 
-// DebugImpls are the nominal Debug implementations this rendering calls.
-func (r *Render) DebugImpls() []DebugImpl { return r.impls }
+// PartImpls are the implementations this rendering calls for the nominal
+// values nested in its operand.
+func (r *Render) PartImpls() []PartImpl { return r.impls }
 
 func newRender(pos Pos, dst, src Temp, kind RenderKind, who string) *Render {
 	requirePos(pos, who)
@@ -165,10 +177,7 @@ func newRender(pos Pos, dst, src Temp, kind RenderKind, who string) *Render {
 	if dst == NoTemp {
 		// A rendering with no destination is dead: it runs nothing and
 		// answers a String nobody reads. `ir.newRef` refuses the same shape
-		// for the same reason, and this package has one site that would hit
-		// it — `recordComparisonOperands` asks only whether an operand CAN
-		// be rendered and throws the answer away, which is a QUERY over the
-		// renderer table rather than a rendering. See irrender.go.
+		// for the same reason.
 		panic(who + ": a rendering nobody reads is dead; do not build it")
 	}
 	return &Render{pos: pos, dst: dst, src: src, kind: kind}
@@ -194,7 +203,7 @@ func (r *Render) Src() Temp { return r.src }
 // refusal, which can be reported. A structural rendering cannot
 // refuse for that reason and cannot honour a hand-written impl either — so a
 // consumer that substituted one for the other would print a wrong string with
-// nothing to report. `internal/irbuild`'s `debugRendering` header describes
+// nothing to report. `internal/irbuild/debuginspect.go`'s header describes
 // that mistake.
 func (r *Render) Dispatches() bool { return r.kind != RenderRow }
 

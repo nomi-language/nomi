@@ -31,8 +31,22 @@ fn add(a: Int, b: Int) -> Int
     a + b
 end
 
-fn divide(x: Int, y: Int) -> Int
+fn divide(x: Int, y: NonZeroInt) -> Int
     x / y
+end
+
+type Ticks Int
+
+impl Divide<NonZeroInt, Ticks> for Ticks
+    fn divide(Ticks(a), rhs: NonZeroInt) -> Ticks
+        Ticks(a / rhs)
+    end
+end
+
+impl Divide<Ticks, Int> for Ticks
+    fn divide(Ticks(a), Ticks(b)) -> Int
+        if b == 0 then 0 else a / b
+    end
 end
 
 fn apply2(f: (Int, Int) -> Int) -> Int
@@ -81,19 +95,19 @@ func TestCapture_EachBodyIsAFunction(t *testing.T) {
 		{"a field read", "fn f() -> (Point) -> Bool\n    &(&1.x > 2)\nend\n", "(Point) -> Bool"},
 		{"a parenthesized parameter", "fn f() -> (Int, Int) -> Int\n    &(&2)\nend\n", "(Int, Int) -> Int"},
 		{"a call", "fn f() -> (Int) -> Int\n    &Int.max(&1, 0)\nend\n", "(Int) -> Int"},
-		{"an operator function's call", "fn f() -> Maybe<Int>\n    Maybe.map(Some(2), &Int.add(7, &1))\nend\n", "(Int) -> Int"},
-		{"an operator function's call, the parameter on the left", "fn f() -> Maybe<Float>\n    Maybe.map(Some(2.5), &Float.divide(&1, 2.0))\nend\n", "(Float) -> Float"},
-		{"an operator function's call of several impls", "fn f() -> Maybe<Int>\n    Maybe.map(Some(2), &Int.divide(10, &1))\nend\n", "(Int) -> Int"},
-		{"an operator function's call selecting an impl by the piped type", "fn f() -> Maybe<Int>\n    Int.to_non_zero(4) |> Maybe.map(&Int.divide(12, &1))\nend\n", "(NonZeroInt) -> Int"},
-		{"an operator function's call selecting an impl by the argument's type", "fn f() -> Maybe<Int>\n    Maybe.map(Int.to_non_zero(4), &Int.divide(12, &1))\nend\n", "(NonZeroInt) -> Int"},
-		{"an operator function's call selecting an impl by a Result's type", "fn f() -> Result<Int, String>\n    Int.to_non_zero(4) |> Maybe.to_result(\"zero\") |> Result.map(&Int.divide(12, &1))\nend\n", "(NonZeroInt) -> Int"},
+		{"an operator function's call", "fn f() -> Option<Int>\n    Option.map(Some(2), &Int.add(7, &1))\nend\n", "(Int) -> Int"},
+		{"an operator function's call, the parameter on the left", "fn f() -> Option<Float>\n    Option.map(Some(2.5), &Float.divide(&1, 2.0))\nend\n", "(Float) -> Float"},
+		{"an operator function's call of several impls", "fn f() -> Option<Ticks>\n    Option.map(Some(2), &Ticks.divide(Ticks(10), &1))\nend\n", "(Int) -> Ticks"},
+		{"an operator function's call selecting an impl by the piped type", "fn f() -> Option<Int>\n    Some(Ticks(4)) |> Option.map(&Ticks.divide(Ticks(12), &1))\nend\n", "(Ticks) -> Int"},
+		{"an operator function's call selecting an impl by the argument's type", "fn f() -> Option<Int>\n    Option.map(Some(Ticks(4)), &Ticks.divide(Ticks(12), &1))\nend\n", "(Ticks) -> Int"},
+		{"an operator function's call selecting an impl by a Result's type", "fn f() -> Result<Int, String>\n    Some(Ticks(4)) |> Option.to_result(\"zero\") |> Result.map(&Ticks.divide(Ticks(12), &1))\nend\n", "(Ticks) -> Int"},
 		{"an operator function's call with no expected type", "fn f() -> Int\n    inc = &Int.add(7, &1)\n    inc(1)\nend\n", "(Int) -> Int"},
 		{"an operator function's call with no expected type, the parameter on the left", "fn f() -> Int\n    dec = &Int.subtract(&1, 1)\n    dec(9)\nend\n", "(Int) -> Int"},
-		{"an operator function's call of several impls, the parameter on the left", "fn f() -> Maybe<Int>\n    Some(d) = Int.to_non_zero(4) else\n        return None\n    end\n    half = &Int.divide(&1, d)\n    Some(half(9))\nend\n", "(Int) -> Int"},
+		{"an operator function's call of several impls, the parameter on the left", "fn f() -> Option<Int>\n    Some(d) = Some(Ticks(4)) else\n        return None\n    end\n    half = &Ticks.divide(&1, d)\n    Some(half(Ticks(9)))\nend\n", "(Ticks) -> Int"},
 		{"an operator function's call reordering its parameters", "fn f() -> (Int, Int) -> Int\n    &Int.subtract(&2, &1)\nend\n", "(Int, Int) -> Int"},
-		{"a call reordering its parameters", "fn f() -> (Int, Int) -> Int\n    &divide(&2, &1)\nend\n", "(Int, Int) -> Int"},
+		{"a call reordering its parameters", "fn f() -> (NonZeroInt, Int) -> Int\n    &divide(&2, &1)\nend\n", "(NonZeroInt, Int) -> Int"},
 		{"a call reusing its parameter", "fn f() -> (Int) -> Int\n    &add(&1, &1)\nend\n", "(Int) -> Int"},
-		{"a call with a deeper parameter", "fn f() -> (Int) -> Maybe<Int>\n    &Some(&1 + 1)\nend\n", "(Int) -> Maybe<Int>"},
+		{"a call with a deeper parameter", "fn f() -> (Int) -> Option<Int>\n    &Some(&1 + 1)\nend\n", "(Int) -> Option<Int>"},
 		{"a call of a type parameter's function", "import std::json.{Json, FromJson}\n\nfn f<T>(xs: List<Json>) -> List<Result<T, Json.ShapeError>> where T: FromJson\n    Iter.map(xs, &T.from_json(&1)) |> Iter.to_list()\nend\n", "(Json) -> Result<T, Json.ShapeError>"},
 		{"named struct", "fn f() -> (Int) -> Point\n    &Point{x: &1, y: 0}\nend\n", "(Int) -> Point"},
 		{"named struct, two parameters", "fn f() -> (Int, Int) -> Point\n    &Point{y: &1, x: &2}\nend\n", "(Int, Int) -> Point"},
@@ -109,10 +123,10 @@ func TestCapture_EachBodyIsAFunction(t *testing.T) {
 		{"a generic callback", "fn f() -> List<Int>\n    [1, 2] |> Iter.map(&(&1 * 2)) |> Iter.to_list()\nend\n", "(Int) -> Int"},
 		{"an annotated binding", "fn f() -> Bool\n    big: (Int) -> Bool = &(&1 > 2)\n    big(3)\nend\n", "(Int) -> Bool"},
 		{"a struct field of function type", "fn f() -> Rule\n    Rule{keep: &(&1 > 2)}\nend\n", "(Int) -> Bool"},
-		{"the argument of Some", "fn f() -> Maybe<(Int) -> Int>\n    Some(&(&1 + 1))\nend\n", "(Int) -> Int"},
+		{"the argument of Some", "fn f() -> Option<(Int) -> Int>\n    Some(&(&1 + 1))\nend\n", "(Int) -> Int"},
 		{"an ignored parameter", "fn f() -> Int\n    apply2(&(&2 * 10))\nend\n", "(Int, Int) -> Int"},
 		{"a partial ignoring a parameter", "fn f() -> Int\n    apply2(&add(&1, 100))\nend\n", "(Int, Int) -> Int"},
-		{"a then stage", "fn f() -> Int\n    10 |> then &divide(100, &1)\nend\n", "(Int) -> Int"},
+		{"a then stage", "fn f() -> Int\n    10 |> then &divide(100, &1)\nend\n", "(NonZeroInt) -> Int"},
 		{"a then stage with no partial", "fn f() -> Int\n    10 |> then &(&1 + 1)\nend\n", "(Int) -> Int"},
 		{"a tap stage", "import std::io\n\nfn f() -> Int\n    10 |> tap &io.print(Int.to_string(&1))\nend\n", "(Int) -> Unit"},
 	} {
@@ -134,7 +148,7 @@ func TestCapture_APartialNeedsNoExpectedType(t *testing.T) {
 		"called by name":     "fn f() -> Int\n    inc = &add(&1, b: &2)\n    inc(b: 1, a: 2)\nend\n",
 		"called directly":    "fn f() -> Int\n    (&add(2, &1))(4)\nend\n",
 		"inside a tuple":     "fn f() -> Int\n    t = (&Int.max(&1, 0), 1)\n    t.first(-3)\nend\n",
-		"a variant":          "fn f() -> Maybe<Int>\n    wrap = &Some(&1)\n    wrap(1)\nend\n",
+		"a variant":          "fn f() -> Option<Int>\n    wrap = &Some(&1)\n    wrap(1)\nend\n",
 		"partial of partial": "fn f() -> Int\n    g = &add(&1, b: &2)\n    h = &g(1, b: &1)\n    h(2)\nend\n",
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -179,7 +193,7 @@ func TestCapture_Rejections(t *testing.T) {
 			"cannot infer type for `&1` in `&add(&1, &1)`"},
 		{"no expected type, a reordered call", "fn f() -> Int\n    flip = &divide(&2, &1)\n    flip(2, 10)\nend\n",
 			"cannot infer type for `&2` in `&divide(&2, &1)`"},
-		{"a capture in a construction's argument", "fn f() -> List<Maybe<Int>>\n    [1] |> Iter.map(Some(&(&1 + 1))) |> Iter.to_list()\nend\n",
+		{"a capture in a construction's argument", "fn f() -> List<Option<Int>>\n    [1] |> Iter.map(Some(&(&1 + 1))) |> Iter.to_list()\nend\n",
 			"cannot infer type for `&1` in `&(&1 + 1)`\nhelp: for a function of the whole call, write `&Some(&1 + 1)`"},
 		{"past the expected arity", "fn f() -> List<Int>\n    [1] |> Iter.map(&(&2 + 1)) |> Iter.to_list()\nend\n",
 			"`Iter.map` passes one argument; `&2` names a second\nhelp: `&N` is the capture's parameter N, and the function expected where the capture stands fixes how many it has"},
@@ -199,10 +213,10 @@ func TestCapture_Rejections(t *testing.T) {
 			"field 'x' of Point: expected Int, got String"},
 		{"a reduction's callback", "fn f() -> Int\n    [1, 2] |> Iter.reduce(&(&1 + &2))\nend\n",
 			"missing argument for parameter 'from'"},
-		{"no expected type, an operator function of several impls", "fn f() -> Int\n    inv = &Int.divide(12, &1)\n    inv(4)\nend\n",
-			"cannot infer type for `&1` in `&Int.divide(12, &1)`\nhelp: `Int` has 2 `Divide` impls, whose right operands are `Int` and `NonZeroInt`, so only the function expected where the capture stands can pick one; annotate the binding with the function's type, as in `f: (Int) -> Int = &Int.divide(12, &1)`, or write a lambda with an annotated parameter, as in `fn x: Int -> Int.divide(12, x)`"},
-		{"no expected type, an operator function of several impls with both operands open", "fn f() -> Int\n    div = &Int.divide(&1, &2)\n    div(12, 4)\nend\n",
-			"cannot infer type for `&2` in `&Int.divide(&1, &2)`\nhelp: `Int` has 2 `Divide` impls, whose right operands are `Int` and `NonZeroInt`, so only the function expected where the capture stands can pick one; annotate the binding with the function's type, as in `f: (Int, Int) -> Int = &Int.divide(&1, &2)`, or write a lambda with an annotated parameter, as in `fn a: Int, b: Int -> Int.divide(a, b)`"},
+		{"no expected type, an operator function of several impls", "fn f() -> Int\n    inv = &Ticks.divide(Ticks(12), &1)\n    inv(Ticks(4))\nend\n",
+			"cannot infer type for `&1` in `&Ticks.divide(Ticks(12), &1)`\nhelp: `Ticks` has 2 `Divide` impls, whose right operands are `NonZeroInt` and `Ticks`, so only the function expected where the capture stands can pick one; annotate the binding with the function's type, as in `f: (NonZeroInt) -> Ticks = &Ticks.divide(Ticks(12), &1)`, or write a lambda with an annotated parameter, as in `fn x: NonZeroInt -> Ticks.divide(Ticks(12), x)`"},
+		{"no expected type, an operator function of several impls with both operands open", "fn f() -> Int\n    div = &Ticks.divide(&1, &2)\n    div(Ticks(12), Ticks(4))\nend\n",
+			"cannot infer type for `&2` in `&Ticks.divide(&1, &2)`\nhelp: `Ticks` has 2 `Divide` impls, whose right operands are `NonZeroInt` and `Ticks`, so only the function expected where the capture stands can pick one; annotate the binding with the function's type, as in `f: (Ticks, NonZeroInt) -> Ticks = &Ticks.divide(&1, &2)`, or write a lambda with an annotated parameter, as in `fn a: Ticks, b: NonZeroInt -> Ticks.divide(a, b)`"},
 		{"an operand of and", "fn f(ready: Bool) -> (Int) -> Bool\n    &(&1 > 2) and ready\nend\n",
 			"cannot infer type for `&1` in `&(&1 > 2)`"},
 		{"no expected type, a string", "fn f() -> String\n    say = &\"id ${&1}\"\n    say(1)\nend\n",
@@ -249,7 +263,7 @@ func TestCapture_AParameterOutsideACapture(t *testing.T) {
 		{"a call's argument", "fn f() -> List<Int>\n    [1] |> Iter.map(Int.max(&1, 0)) |> Iter.to_list()\nend\n", "write `&Int.max(&1, 0)`"},
 		{"a named argument", "fn f() -> (Int) -> Int\n    add(a: 1, b: &1)\nend\n", "write `&add(a: 1, b: &1)`"},
 		{"an operator", "fn f() -> List<Int>\n    [1] |> Iter.map(&1 * 2 + 1) |> Iter.to_list()\nend\n", "write `&(&1 * 2 + 1)`"},
-		{"an operator in a call's argument", "fn f() -> Maybe<Int>\n    Some(&1 + 1)\nend\n", "write `&(&1 + 1)`"},
+		{"an operator in a call's argument", "fn f() -> Option<Int>\n    Some(&1 + 1)\nend\n", "write `&(&1 + 1)`"},
 		{"a struct literal", "fn f() -> (Int) -> Point\n    Point{x: &1, y: 0}\nend\n", "write `&Point{x: &1, y: 0}`"},
 		{"a tuple", "fn f() -> (Int) -> (Int, Int)\n    (&1, 0)\nend\n", "write `&(&1, 0)`"},
 		{"a list", "fn f() -> (Int) -> List<Int>\n    [&1, 0]\nend\n", "write `&[&1, 0]`"},

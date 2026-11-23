@@ -18,8 +18,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 /// may be missing.
 pub struct Tree<T>
     value: T
-    left: Maybe<Tree<T>>
-    right: Maybe<Tree<T>>
+    left:  Option<Tree<T>>
+    right: Option<Tree<T>>
 end
 
 /// A tree seen from one of its nodes, the focus. The zipper holds the focus
@@ -27,14 +27,14 @@ end
 /// the focus or changing it rebuilds only the nodes on that path.
 pub opaque struct Zipper<T>
     focus: Tree<T>
-    path: List<Crumb<T>>
+    path:  List<Crumb<T>>
 end
 
 /// One step up from a focus: the parent's value and the parent's other
 /// subtree, on the side the focus was not.
 enum Crumb<T>
-    FromLeft {value: T, right: Maybe<Tree<T>>}
-    FromRight {value: T, left: Maybe<Tree<T>>}
+    FromLeft {value: T, right: Option<Tree<T>>}
+    FromRight {value: T, left: Option<Tree<T>>}
 end
 
 impl Zipper<T>
@@ -47,7 +47,7 @@ impl Zipper<T>
     pub fn to_tree(zipper: Zipper<T>) -> Tree<T>
         case Zipper.up(zipper)
             Some(parent) -> Zipper.to_tree(parent)
-            None -> zipper.focus
+            None         -> zipper.focus
         end
     end
 
@@ -57,21 +57,21 @@ impl Zipper<T>
     end
 
     /// The zipper on the focus's left subtree, or `None` when it has none.
-    pub fn left(zipper: Zipper<T>) -> Maybe<Zipper<T>>
+    pub fn left(zipper: Zipper<T>) -> Option<Zipper<T>>
         {value:, left:, right:} = zipper.focus
 
         Some(Zipper{focus: left?, path: [.FromLeft{value:, right:}, ..zipper.path]})
     end
 
     /// The zipper on the focus's right subtree, or `None` when it has none.
-    pub fn right(zipper: Zipper<T>) -> Maybe<Zipper<T>>
+    pub fn right(zipper: Zipper<T>) -> Option<Zipper<T>>
         {value:, left:, right:} = zipper.focus
 
         Some(Zipper{focus: right?, path: [.FromRight{value:, left:}, ..zipper.path]})
     end
 
     /// The zipper on the focus's parent, or `None` at the root.
-    pub fn up(zipper: Zipper<T>) -> Maybe<Zipper<T>>
+    pub fn up(zipper: Zipper<T>) -> Option<Zipper<T>>
         case zipper.path
             [] ->
                 None
@@ -90,12 +90,12 @@ impl Zipper<T>
     end
 
     /// `zipper` with the focus node's left subtree replaced by `left`.
-    pub fn set_left(zipper: Zipper<T>, left: Maybe<Tree<T>>) -> Zipper<T>
+    pub fn set_left(zipper: Zipper<T>, left: Option<Tree<T>>) -> Zipper<T>
         {..zipper, focus: {.., left:}}
     end
 
     /// `zipper` with the focus node's right subtree replaced by `right`.
-    pub fn set_right(zipper: Zipper<T>, right: Maybe<Tree<T>>) -> Zipper<T>
+    pub fn set_right(zipper: Zipper<T>, right: Option<Tree<T>>) -> Zipper<T>
         {..zipper, focus: {.., right:}}
     end
 end
@@ -109,8 +109,8 @@ enum Operation
     Right
     Up
     SetValue Int
-    SetLeft Maybe<Tree<Int>>
-    SetRight Maybe<Tree<Int>>
+    SetLeft Option<Tree<Int>>
+    SetRight Option<Tree<Int>>
 end
 
 /// A node with no subtrees.
@@ -125,33 +125,33 @@ end
 
 /// The zipper on the initial tree after each operation in turn, or `None`
 /// once a move finds no node.
-fn follow(operations: List<Operation>) -> Maybe<Zipper<Int>>
+fn follow(operations: List<Operation>) -> Option<Zipper<Int>>
     start = initial_tree() |> Zipper.from_tree() |> Some()
 
     Iter.reduce(operations, start, fn zipper, operation -> apply(zipper?, operation))
 end
 
-fn apply(zipper: Zipper<Int>, operation: Operation) -> Maybe<Zipper<Int>>
+fn apply(zipper: Zipper<Int>, operation: Operation) -> Option<Zipper<Int>>
     case operation
-        .Left -> Zipper.left(zipper)
-        .Right -> Zipper.right(zipper)
-        .Up -> Zipper.up(zipper)
+        .Left            -> Zipper.left(zipper)
+        .Right           -> Zipper.right(zipper)
+        .Up              -> Zipper.up(zipper)
         .SetValue(value) -> Some(Zipper.set_value(zipper, value))
-        .SetLeft(left) -> Some(Zipper.set_left(zipper, left))
+        .SetLeft(left)   -> Some(Zipper.set_left(zipper, left))
         .SetRight(right) -> Some(Zipper.set_right(zipper, right))
     end
 end
 
 test "the tree after the operations"
     cases: List<(String, List<Operation>, Tree<Int>)> = [
-        ("data is retained", [], initial_tree()),
+        ("data is retained",     [],              initial_tree()),
         ("tree from deep focus", [.Left, .Right], initial_tree()),
         (
             "set_value",
             [.Left, .SetValue(5)],
             {
                 value: 1,
-                left: Some({value: 5, left: None, right: Some(leaf(3))}),
+                left:  Some({value: 5, left: None, right: Some(leaf(3))}),
                 right: Some(leaf(4)),
             },
         ),
@@ -160,7 +160,7 @@ test "the tree after the operations"
             [.Left, .Right, .Up, .SetValue(5)],
             {
                 value: 1,
-                left: Some({value: 5, left: None, right: Some(leaf(3))}),
+                left:  Some({value: 5, left: None, right: Some(leaf(3))}),
                 right: Some(leaf(4)),
             },
         ),
@@ -169,7 +169,7 @@ test "the tree after the operations"
             [.Left, .SetLeft(Some(leaf(5)))],
             {
                 value: 1,
-                left: Some({value: 2, left: Some(leaf(5)), right: Some(leaf(3))}),
+                left:  Some({value: 2, left: Some(leaf(5)), right: Some(leaf(3))}),
                 right: Some(leaf(4)),
             },
         ),
@@ -183,7 +183,7 @@ test "the tree after the operations"
             [.SetRight(Some({value: 6, left: Some(leaf(7)), right: Some(leaf(8))}))],
             {
                 value: 1,
-                left: Some({value: 2, left: None, right: Some(leaf(3))}),
+                left:  Some({value: 2, left: None, right: Some(leaf(3))}),
                 right: Some({value: 6, left: Some(leaf(7)), right: Some(leaf(8))}),
             },
         ),
@@ -192,14 +192,14 @@ test "the tree after the operations"
             [.Left, .Right, .SetValue(5)],
             {
                 value: 1,
-                left: Some({value: 2, left: None, right: Some(leaf(5))}),
+                left:  Some({value: 2, left: None, right: Some(leaf(5))}),
                 right: Some(leaf(4)),
             },
         ),
     ]
 
     subtests cases, (description, operations, expected), description
-        assert follow(operations) |> Maybe.map(Zipper.to_tree) == Some(expected)
+        assert follow(operations) |> Option.map(Zipper.to_tree) == Some(expected)
     end
 end
 
@@ -210,13 +210,13 @@ test "the value at the focus"
         ("test ability to descend multiple levels and return", [.Left, .Right, .Up, .Up], 1),
     ]
     |> subtests (description, operations, expected), description
-        assert follow(operations) |> Maybe.map(Zipper.value) == Some(expected)
+        assert follow(operations) |> Option.map(Zipper.value) == Some(expected)
     end
 end
 
 test "no node to move to"
     [
-        ("dead end", [Operation.Left, .Left]),
+        ("dead end",               [Operation.Left, .Left]),
         ("traversing up from top", [.Up]),
     ]
     |> subtests (description, operations), description
@@ -238,10 +238,10 @@ test result: ok. 14 passed, 0 failed
 
 ## How it's written
 
-- `Tree<T>` is a struct of a value and two `Maybe<Tree<T>>` subtrees, so the canonical data's `null` subtree is `None` and every tree has a root node to focus on. `Zipper.from_tree` therefore cannot fail.
+- `Tree<T>` is a struct of a value and two `Option<Tree<T>>` subtrees, so the canonical data's `null` subtree is `None` and every tree has a root node to focus on. `Zipper.from_tree` therefore cannot fail.
 - Nomi values cannot change, so the zipper is the persistent structure zippers were invented for: an opaque struct of the focus subtree and the path back to the root, nearest parent first. Each step of the path is a private `Crumb`, `FromLeft` or `FromRight`, holding the parent's value and its other subtree. A move or a change answers a new zipper and rebuilds only the nodes on the path; `to_tree` walks `up` until there is no parent.
-- `left`, `right` and `up` answer `Maybe<Zipper<T>>`, with `None` where there is no node to move to, which is the canonical "dead end" and "traversing up from top". `left` and `right` read the subtree with `?` inside the new zipper's literal (`focus: left?`).
+- `left`, `right` and `up` answer `Option<Zipper<T>>`, with `None` where there is no node to move to, which is the canonical "dead end" and "traversing up from top". `left` and `right` read the subtree with `?` inside the new zipper's literal (`focus: left?`).
 - `set_value`, `set_left` and `set_right` cannot fail and answer a `Zipper<T>`, each one spread update of the focus (`{..zipper, focus: {.., value:}}`).
 - The "different paths to same zipper" case is one `==` between two zippers. `==` compares the zipper, its path of crumbs and its trees structurally, so none of the three types derives `Equatable`.
-- The canonical cases are a starting tree and a list of operations, all on the same tree. The test file writes each operation as an `Operation` variant and `follow` applies them with one `Iter.reduce` over a `Maybe<Zipper<Int>>`, as `apply(zipper?, operation)`: the `?` exits the lambda, so the first move that finds no node leaves `None` for the rest of the fold. The cases are three `subtests` tables by what they expect (a tree, a value, no zipper) and one test for the two paths. `leaf` and `initial_tree` keep the expected trees short.
+- The canonical cases are a starting tree and a list of operations, all on the same tree. The test file writes each operation as an `Operation` variant and `follow` applies them with one `Iter.reduce` over an `Option<Zipper<Int>>`, as `apply(zipper?, operation)`: the `?` exits the lambda, so the first move that finds no node leaves `None` for the rest of the fold. The cases are three `subtests` tables by what they expect (a tree, a value, no zipper) and one test for the two paths. `leaf` and `initial_tree` keep the expected trees short.
 - The canonical data's `left`, `right` and `value` operations at the end of a case are what the table asserts: a case ending in `value` is a row of the value table, and `to_tree` is applied by the tree table.

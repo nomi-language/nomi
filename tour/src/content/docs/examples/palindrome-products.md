@@ -17,7 +17,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 /// A palindrome and every pair of factors in the range that makes it, the
 /// smaller factor first in each pair.
 pub struct Product
-    value: Int
+    value:   Int
     factors: List<(Int, Int)>
 end
 
@@ -34,13 +34,13 @@ end
 
 /// The smallest palindrome that is a product of two factors from `min` to
 /// `max`, or `None` when no product in the range is a palindrome.
-pub fn smallest(min: Int, max: Int) -> Result<Maybe<Product>, Error>
+pub fn smallest(min: Int, max: Int) -> Result<Option<Product>, Error>
     search(min, max, .Ascending)
 end
 
 /// The largest palindrome that is a product of two factors from `min` to
 /// `max`, or `None` when no product in the range is a palindrome.
-pub fn largest(min: Int, max: Int) -> Result<Maybe<Product>, Error>
+pub fn largest(min: Int, max: Int) -> Result<Option<Product>, Error>
     search(min, max, .Descending)
 end
 
@@ -48,7 +48,7 @@ end
 /// from `min` to `max`. The palindromes come in order, so the ones outside
 /// the products' range are dropped from the near end and the walk stops at
 /// the far one.
-fn search(min: Int, max: Int, direction: Direction) -> Result<Maybe<Product>, Error>
+fn search(min: Int, max: Int, direction: Direction) -> Result<Option<Product>, Error>
     if min > max then return Err(.MinAboveMax)
 
     low = min * min
@@ -71,13 +71,13 @@ end
 /// are different Iters, which the declared result joins.
 fn in_order(first: Int, last: Int, direction: Direction) -> Iter<Int>
     case direction
-        .Ascending -> first..=last
+        .Ascending  -> first..=last
         .Descending -> Range.step_by(last..=first, -1)
     end
 end
 
 /// The first of `candidates` with a pair of factors from `min` to `max`.
-fn first_product(candidates: Iter<Int>, min: Int, max: Int) -> Maybe<Product>
+fn first_product(candidates: Iter<Int>, min: Int, max: Int) -> Option<Product>
     candidates
     |> Iter.map(fn value -> Product{value:, factors: factors(value, min, max)})
     |> Iter.find(fn product -> product.factors != [])
@@ -87,8 +87,14 @@ end
 /// is `value`. `b = value / a` is at most `max` once `a` is at least
 /// `value / max`, and at least `a` while `a` is at most the square root.
 fn factors(value: Int, min: Int, max: Int) -> List<(Int, Int)>
-    from = Int.max(min, (value + max - 1) / max)
-    to = Int.min(max, Int.sqrt(value))
+    // A palindrome here is at least 1 and at most `max * max`, with `min`
+    // at most `max`, so `max` is at least 1.
+    if max < 1 then return []
+
+    // A factor of a palindrome here is at least 1.
+    from = Int.max(1, Int.max(min, (value + max - 1) / max))
+    // A product of the factors is never negative.
+    to = Int.min(max, Int.sqrt(NonNegativeInt.try_from(value)!))
 
     from..=to
     |> Iter.filter(&(value % &1 == 0))
@@ -99,8 +105,10 @@ end
 /// The first and last of the first halves of the palindromes of `length`
 /// digits: `100` and `999` for five or six digits.
 fn halves(length: Int) -> (Int, Int)
-    half_length = (length + 1) / 2
-    (Int.pow(10, half_length - 1), Int.pow(10, half_length) - 1)
+    // A palindrome has at least one digit.
+    half_length = NonNegativeInt.try_from((length + 1) / 2 - 1)!
+    low = Int.pow(10, half_length)
+    (low, low * 10 - 1)
 end
 
 /// The palindrome of `length` digits whose first half is `half`: `half`
@@ -116,7 +124,7 @@ fn mirror(half: Int, length: Int) -> Int
 end
 
 fn digit_count(n: Int) -> Int
-    n |> Int.to_digits() |> Iter.count()
+    NonNegativeInt.try_from(n)! |> Int.to_digits() |> Iter.count()
 end
 
 // FILE: palindrome_products_test.nomi
@@ -189,7 +197,7 @@ test "largest"
             Ok(Some(Product{value: 99000099, factors: [(9901, 9999)]})),
         ),
         ("empty result for largest if no palindrome in the range", 15, 15, Ok(None)),
-        ("error result for largest if min is more than max", 2, 1, Err(Error.MinAboveMax)),
+        ("error result for largest if min is more than max",       2,  1,  Err(Error.MinAboveMax)),
     ]
     |> subtests (description, min, max, expected), description
         assert palindrome_products.largest(min, max) == expected
@@ -207,6 +215,6 @@ test result: ok. 13 passed, 0 failed
 - The search runs over palindromes, not over products. `halves` and `mirror` build every palindrome of a digit count from its first half (`123` makes `12321` and `123321`), in order, and the first one in the range of products that has a pair of factors in range is the answer. For the four-digit largest case the search tries 98 palindromes before `99000099`, where a walk down the products would test close to a million numbers for being palindromes.
 - `factors` tries only the smaller factor, from `value / max` (rounded up) to the square root, so the larger one, `value / a`, is in range by construction. That is at most a few dozen divisions for the four-digit cases.
 - `smallest` and `largest` are one `search` from either end, picked by a `Direction`. `in_order` gives the numbers between two bounds from that end: the range `first..=last`, or `Range.step_by(last..=first, -1)`, which counts down lazily. The two branches are different Iters, which join as one because `in_order` declares its result as `Iter<Int>`. The search drops the palindromes outside `min²` to `max²` from the near end and stops at the far one, so the same two steps serve both directions. The pipeline is lazy, so the search stops at the first palindrome with factors.
-- A result is `Result<Maybe<Product>, Error>`: `Err(.MinAboveMax)` for the canonical error, `Ok(None)` for the canonical "empty result" (a `null` value with no factors), and a `Product` struct holding the value and its factor pairs otherwise. A `Product` with an empty factor list cannot be built by the search, so `Maybe` says "none" instead.
+- A result is `Result<Option<Product>, Error>`: `Err(.MinAboveMax)` for the canonical error, `Ok(None)` for the canonical "empty result" (a `null` value with no factors), and a `Product` struct holding the value and its factor pairs otherwise. A `Product` with an empty factor list cannot be built by the search, so `Option` says "none" instead.
 - `first_product` takes an `Iter<Int>`, so both directions share it.
 - The canonical cases are two `subtests` tables, one per property, named by the description column. Each table's error row writes `Error.MinAboveMax`, which settles the error type the `Ok` rows leave open, so neither table needs an annotation.

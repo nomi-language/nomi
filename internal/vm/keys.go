@@ -61,6 +61,50 @@ func (m *Machine) keysOver(fr *frame, v any) *rt.Keys {
 	return m.keysFor(fr)
 }
 
+// keyOperands is the operands of in whose values in may hash or compare
+// through keysFor, and so run a recorded Equatable or Hashable body, or nil
+// when in does neither. That takes an operation that hashes or compares
+// with keys: `==` over a container, variant, struct or interface value
+// (compare), a Map or Set literal (records.go), the iteration stages that
+// build or group by keys (iter.go), or a crossing into Go, whose host may
+// (maphosts.go, sethosts.go). A body runs only on a value of the type that
+// declares it, as keysOver answers at run time, so the reachability walk
+// (reach.go) queues only the bodies of the declared types these operands'
+// types hold (heldTypes): a refinement's rule that compares Ints, or passes
+// an Int and a `fn (Int) -> Bool` to a host, reaches no `equal` of the
+// program's, and one that compares a Point reaches only the bodies of
+// Point and the types its fields hold.
+func keyOperands(in ir.Instr) []ir.Temp {
+	switch n := in.(type) {
+	case *ir.Compare:
+		if n.Ranked() {
+			return nil
+		}
+		switch n.Shape() {
+		case ir.ValContainer, ir.ValVariant, ir.ValStruct, ir.ValIface:
+		default:
+			return nil
+		}
+	case *ir.Make:
+		if n.Kind() != ir.MakeMap && n.Kind() != ir.MakeSet {
+			return nil
+		}
+	case *ir.Iter:
+		switch n.Op() {
+		case ir.IterGroupBy, ir.IterToSet, ir.IterToMap, ir.IterChunkBy:
+		default:
+			return nil
+		}
+	case *ir.Call:
+		if !n.Crosses() {
+			return nil
+		}
+	default:
+		return nil
+	}
+	return in.AppendUses(nil)
+}
+
 func (kc *keyCaller) call(sym *ir.Symbol, args []any) any {
 	owner := "a key kernel"
 	if kc.fr != nil {
@@ -82,11 +126,12 @@ func (kc *keyCaller) call(sym *ir.Symbol, args []any) any {
 	return out
 }
 
-// EqualRecord implements rt.KeyHooks. Two boxes of one name compare by the
-// impl recorded under that name (an `embeds` enum's), over the values
-// inside.
+// EqualRecord implements rt.KeyHooks. Two records of one name compare by
+// the impl recorded for a's type (implOf: a generic instance's under its
+// instance key), and two boxes of one name by the impl recorded under that
+// name (an `embeds` enum's), over the values inside.
 func (kc *keyCaller) EqualRecord(a, b *rt.Record) (bool, bool) {
-	sym := kc.m.equates[a.Desc.Name]
+	sym := implOf(kc.m.equates, a)
 	if sym == nil || a.Desc.Name != b.Desc.Name {
 		return false, false
 	}
@@ -98,25 +143,30 @@ func (kc *keyCaller) EqualRecord(a, b *rt.Record) (bool, bool) {
 	return eq, true
 }
 
-// HashRecord implements rt.KeyHooks. A box hashes by the impl recorded
-// under its name, over the value inside.
+// HashRecord implements rt.KeyHooks. A record hashes by the impl recorded
+// for its type (implOf), and a box by the impl recorded under its name,
+// over the value inside.
 func (kc *keyCaller) HashRecord(r *rt.Record) (uint64, bool) {
-	if sym := kc.m.hashes[r.Desc.Name]; sym != nil {
+	if sym := implOf(kc.m.hashes, r); sym != nil {
 		out := kc.call(sym, []any{rt.Unbox(r)})
 		if !rt.IsInt(out) {
 			panic(keyFailure{fmt.Errorf("vm: Hashable impl %s returned %T, not an Int", sym.Name(), out)})
 		}
 		return rt.HashIntValue(out), true
 	}
-	if kc.m.equates[r.Desc.Name] != nil {
+	if implOf(kc.m.equates, r) != nil {
 		return rt.HashString(r.Desc.Name), true
 	}
 	return 0, false
 }
 
-// hashValueHost is `vm.hash_value`, `Hashable.hash` of an interface value:
-// the hash a Map key or Set element of interface type takes, so two values
-// `==` calls equal hash alike.
+// hashValueName is the crossing hashValueHost answers.
+const hashValueName = "vm.hash_value"
+
+// hashValueHost is `vm.hash_value`, `Hashable.hash` of a value the machine
+// hashes by its shape (a derived Hashable, a type with no impl, an
+// interface value, std's List, Vector, Map and Set): the hash a Map key or
+// Set element of its type takes, so two values `==` calls equal hash alike.
 func hashValueHost(mach *Machine, _ ir.Pos, args []any) (_ any, err error) {
 	defer recoverKey(&err)
 	if len(args) != 1 {

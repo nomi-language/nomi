@@ -21,7 +21,7 @@ fn parse(n: Int) -> Result<Int, String>
     if n < 0 then Err("negative ${n}") else Ok(n * 2)
 end
 
-fn find(n: Int) -> Maybe<Int>
+fn find(n: Int) -> Option<Int>
     if n == 3 then Some(30) else None
 end
 
@@ -46,8 +46,8 @@ fn sum_two(a: Int, b: Int) -> Result<Int, String>
     Ok(parse(a)? + parse(b)?)
 end
 
-// `Maybe` propagates `None`, which carries nothing.
-fn scaled(n: Int) -> Maybe<Int>
+// `Option` propagates `None`, which carries nothing.
+fn scaled(n: Int) -> Option<Int>
     v = find(n)?
 
     Some(v + 1)
@@ -70,17 +70,18 @@ end
 // THE BOUNDARY. `?` unwinds the lambda, so `after the lambda` prints on both
 // paths and the enclosing function observes the failure as an ordinary value.
 fn through_lambda(n: Int) -> Result<Int, String>
-    f = fn x: Int ->
-        v = parse(x)?
+    f =
+        fn x: Int ->
+            v = parse(x)?
 
-        Ok(v + 7)
-    end
+            Ok(v + 7)
+        end
 
     inner = f(n)
     io.print("after the lambda")
 
     case inner
-        Ok(v) -> Ok(v)
+        Ok(v)  -> Ok(v)
         Err(e) -> Err("outer saw ${e}")
     end
 end
@@ -89,40 +90,42 @@ end
 // is emitted: `outer`'s result is decided by its tail, which comes after its
 // `?`.
 fn nested_lambda(n: Int) -> Result<Int, String>
-    outer = fn x: Int ->
-        inner = fn y: Int ->
-            v = parse(y)?
+    outer =
+        fn x: Int ->
+            inner =
+                fn y: Int ->
+                    v = parse(y)?
 
-            Ok(v + 1)
+                    Ok(v + 1)
+                end
+
+            io.print("outer body ran")
+            got = inner(x)?
+
+            Ok(got * 10)
         end
-
-        io.print("outer body ran")
-        got = inner(x)?
-
-        Ok(got * 10)
-    end
 
     outer(n)
 end
 
 fn show(r: Result<Int, String>) -> String
     case r
-        Ok(v) -> "ok ${v}"
+        Ok(v)  -> "ok ${v}"
         Err(e) -> "err ${e}"
     end
 end
 
 fn show_bool(r: Result<Bool, String>) -> String
     case r
-        Ok(v) -> "ok ${v}"
+        Ok(v)  -> "ok ${v}"
         Err(e) -> "err ${e}"
     end
 end
 
-fn show_maybe(m: Maybe<Int>) -> String
+fn show_option(m: Option<Int>) -> String
     case m
         Some(v) -> "some ${v}"
-        None -> "none"
+        None    -> "none"
     end
 end
 
@@ -136,8 +139,8 @@ fn main()
     io.print(show(sum_two(1, 2)))
     io.print(show(sum_two(-1, -2)))
 
-    io.print(show_maybe(scaled(3)))
-    io.print(show_maybe(scaled(4)))
+    io.print(show_option(scaled(3)))
+    io.print(show_option(scaled(4)))
 
     io.print(show(piped(1)))
     io.print(show(piped(-1)))

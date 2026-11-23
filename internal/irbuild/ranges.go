@@ -1,10 +1,11 @@
 package irbuild
 
 import (
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// `Range<T>` as `rt.Range[T]` — the `a..b` / `a..=b` literal, the `impl Range<T>`
+// `Range<T>` as rt's Range: the `a..b` / `a..=b` literal, the `impl Range<T>`
 // method surface, the `Iter` source, and the rendering.
 //
 // # Why this is an owner-keyed arm and not the stdlib path
@@ -21,12 +22,13 @@ import (
 // `Range<T>` carries `where T: Comparable` and `impl Iter for Range<T>` carries
 // `where T: Discrete`. Neither is a dictionary at run time. The builder knows the
 // element kind at every site, so it looks the interface method up in the STD
-// INDEX at that concrete kind and passes the resulting Go func as an argument —
-// which is `sortComparator`'s arrangement for `Iter.sort`, one interface wider.
+// INDEX at that concrete kind and passes a reference to that function as an
+// operand, which is `sortComparator`'s arrangement for `Iter.sort`, one
+// interface wider.
 //
 // The implementations are std's own. `Discrete.next` at Codepoint is
 //
-//	fn next(cp: Codepoint) -> Maybe<Codepoint> {
+//	fn next(cp: Codepoint) -> Option<Codepoint> {
 //	  n = Codepoint.to_int(cp)
 //	  if n == 1_114_111 { None }
 //	  else if n == 55_295 { Int.to_codepoint(57_344) }
@@ -62,11 +64,10 @@ import (
 // admit and this builder cannot serve — a user type implementing Discrete, whose
 // impl is a Nomi body in the user's own module rather than in the std index.
 //
-// The Codepoint row is why stdenum.go has stdEnumSynthAnchors. `derive
-// Comparable for Codepoint` synthesises `compare(a: Codepoint, b: Codepoint):
-// Ordering` into a file that never imports `Ordering`, so resolving the anchor
-// through that file's imports would refuse this whole element type under a key
-// claiming a missing representation.
+// `derive Comparable for Codepoint` synthesises `compare(a: Codepoint, b:
+// Codepoint): Ordering` into a file that never imports `Ordering`, so its
+// `Ordering` is the type the checker recorded for the result, which
+// projectStdEnum reads by (origin, name), never a name in that file's scope.
 //
 // # What is NOT here, and each absence is std's rather than the builder's
 //
@@ -79,9 +80,9 @@ import (
 //     the observable value. See rt.StepByRangeSeq.
 //   - No UNBOUNDED literal. The parser rejects the open-ended forms, so a
 //     RangeLit always has both operands and the unbounded shape is reachable
-//     only through `Range.from` / `Range.naturals`. rangeLit still handles a nil
-//     operand, because ast.RangeLit documents it and checkRangeLit tolerates it,
-//     but no source in this language produces one.
+//     only through `Range.from` / `Range.naturals`. rangeMake panics on a nil
+//     operand: ast.RangeLit documents one and checkRangeLit tolerates it, but
+//     no source in this language produces one.
 //
 // # The refusals this arm can give
 //
@@ -112,7 +113,7 @@ func (g *gen) rangeKindOf(elem kind) kind {
 	if rangeSpec == nil {
 		// Unreachable while the spec table has its `Range` row, and honoured
 		// rather than asserted: a missing row must refuse everything, not panic
-		// the compiler. setKindOf's clause.
+		// the builder. setKindOf's clause.
 		return kindInvalid
 	}
 	k, ok := g.genStructInstance(rangeSpec, elem)
@@ -163,28 +164,28 @@ func (g *gen) rangeOrders(elem kind, at ast.Node) bool {
 // None, not the method being absent, and the two are distinguished here: an
 // absent method refuses, a `None` answer is passed through.
 func (g *gen) rangeDiscrete(elem kind, at ast.Node) bool {
-	maybeElem, shared := g.sharedMaybe(elem)
-	maybeInt, sharedInt := g.sharedMaybe(kindInt)
+	optionElem, shared := g.sharedOption(elem)
+	optionInt, sharedInt := g.sharedOption(kindInt)
 	if !shared || !sharedInt ||
-		g.stdIfaceFnAt("Discrete.next", elem, []kind{elem}, maybeElem) == nil ||
-		g.stdIfaceFnAt("Discrete.steps_between", elem, []kind{elem, elem}, maybeInt) == nil {
+		g.stdIfaceFnAt(stdDiscrete.Func("next"), elem, []kind{elem}, optionElem) == nil ||
+		g.stdIfaceFnAt(stdDiscrete.Func("steps_between"), elem, []kind{elem, elem}, optionInt) == nil {
 		g.reject("range over an element without a successor", elem.nomi(), at)
 		return false
 	}
 	return true
 }
 
-// sharedMaybe is `Maybe<of>` in the PROCESS-WIDE table, which is the instance
-// every std signature's own `Maybe` result is interned in.
+// sharedOption is `Option<of>` in the PROCESS-WIDE table, which is the instance
+// every std signature's own `Option` result is interned in.
 //
 // The shared table rather than preludeInstanceOf, and that is the correct
 // direction here rather than a shortcut: these kinds are compared against a std
-// function's declared `result`, which stdTypeKind resolved through
-// preludeSigKind — the shared table. A per-gen instance would compare unequal to
+// function's declared `result`, which projectShared interned in the shared
+// table. A per-gen instance would compare unequal to
 // every std signature and every lookup below would report a mismatch that is not
 // one.
-func (g *gen) sharedMaybe(of kind) (kind, bool) {
-	return sharedPreludeInstance(preludeSpecFor("std/maybe", "Maybe"), []kind{of})
+func (g *gen) sharedOption(of kind) (kind, bool) {
+	return sharedPreludeInstance(preludeSpecFor("std/option", "Option"), []kind{of})
 }
 
 // stdIfaceFnAt resolves one std interface method at receiver kind recv, checking
@@ -196,11 +197,11 @@ func (g *gen) sharedMaybe(of kind) (kind, bool) {
 // choice for the identical reason and this is its generalisation; the two could
 // be one function and are not only because stdCompareAt's caller already holds
 // the Ordering def it wants to compare against.
-func (g *gen) stdIfaceFnAt(key string, recv kind, params []kind, result kind) *stdFunc {
+func (g *gen) stdIfaceFnAt(fn analysis.StdFunc, recv kind, params []kind, result kind) *stdFunc {
 	if g.std == nil {
 		return nil
 	}
-	f := stdPick(g.std.byIface[key][recv], params)
+	f := stdPick(g.std.stdIfaceImpls(fn, recv), params)
 	if f == nil || f.why != "" || len(f.params) != len(params) {
 		return nil
 	}

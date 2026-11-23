@@ -47,14 +47,18 @@ import (
 //     mid-run (an instruction or callee the VM cannot run, which Unretained
 //     did not find before the run); a deterministic program that used its
 //     budget with no loop, or outlived runWallLimit; two runs of a
-//     deterministic program that differ; or a deterministic program's
+//     deterministic program that differ, the second with every update and
+//     collection operation copying (vm.Machine.WithCopiedUpdates), so a
+//     value written in place that something still read shows as a
+//     difference; or a deterministic program's
 //     `main` running differently from the image `nomi build` writes.
 //
 // An input is skipped, not run, when the front end rejects it, it does not
 // lower (the lowering harness's rule), it has nothing to run, or it reaches
 // an effect outside the machine (runEffects). A program that reaches the
-// clock, randomness or concurrency runs once; any other runs twice, and the
-// two runs' output and outcome must match.
+// clock, randomness or concurrency runs once; any other runs twice, the
+// second time copying every update, and the two runs' output and outcome
+// must match.
 
 // runSteps is each run's step budget. The generated programs take a few
 // thousand steps; the corpus's programs that take more are skipped as too
@@ -132,21 +136,14 @@ func (o runOutcome) describe(src string) string {
 // `io.read_line` reads the empty input). One in nondeterministicCrossings
 // stays inside the machine but may answer differently each run: the clock,
 // randomness, tasks, channels, supervisors, a Context's deadlines. Any other
-// callee (files, `std/compiler`, a Go binding, a callee added later that
+// callee (files, `std/compiler`, an embedder's host function, a callee added later that
 // nobody has sorted) reaches outside the machine, and the program is not
-// run. A read or write of the running app is inside the machine.
+// run.
 var deterministicCrossings = map[string]bool{
 	"io.print": true, "io.write": true, "io.inspect": true, "io.read_line": true, "dbg": true,
 	// `io.capture` runs its function inside the machine and reads and writes
 	// only its own strings.
 	"io.run_captured": true, "io.run_replayed": true,
-	// A Context's values are what the program put there.
-	"Context.value": true, "Context.with_value": true,
-	// Pure functions vm.Effects reports because one Go call's cost follows
-	// an operand rather than the operands' size, so an editor's evaluation
-	// does not make them (vm's pureCrossings). A run here has no such
-	// limit: `String.pad_start` reaches `String.repeat`.
-	"strings.String.repeat": true, "decimal.Decimal.divide": true, "decimal.Decimal.round": true,
 }
 
 var nondeterministicCrossingPrefixes = []string{
@@ -162,9 +159,6 @@ func effectClass(effects []string) (outside string, nondeterministic bool) {
 	for _, e := range effects {
 		_, callee, crosses := strings.Cut(e, " calls ")
 		if !crosses {
-			if strings.Contains(e, "the running app") {
-				continue
-			}
 			return e, false
 		}
 		if deterministicCrossings[callee] {
@@ -319,14 +313,14 @@ func runInput(dir, src string) (out runOutcome) {
 		first.once = true
 		return first
 	}
-	second := runOnce(p, plan, dir, nil)
+	second := runOnceWith(p, plan, dir, nil, true)
 	if second.class == runCrash {
 		return second
 	}
 	if second.transcript != first.transcript || second.class != first.class {
 		first.class = runCrash
 		first.crash = crashDiffers + ": two runs of a program with no clock, randomness or concurrency differ\n" +
-			"first run (" + first.class.String() + "):\n" + first.transcript + "\nsecond run (" + second.class.String() + "):\n" + second.transcript
+			"first run (" + first.class.String() + "):\n" + first.transcript + "\nsecond run, copying every update (" + second.class.String() + "):\n" + second.transcript
 		return first
 	}
 	// The same program from the image `nomi build` writes, which holds only
@@ -415,9 +409,12 @@ func runPlanFor(p *Program) runPlan {
 	default:
 		return runPlan{skip: "nothing to run"}
 	}
+	// A call whose cost grows with an argument's value (vm.Effects'
+	// Unbounded) is no bar to a run, which is not an editor's evaluation:
+	// `String.pad_start` reaches `String.repeat`.
 	var effects []string
 	for _, f := range roots {
-		effects = append(effects, m.Effects(f)...)
+		effects = append(effects, m.Effects(f).Effects...)
 	}
 	outside, nondet := effectClass(effects)
 	if outside != "" {
@@ -432,8 +429,14 @@ func runPlanFor(p *Program) runPlan {
 // rather than hanging the test. A non-nil img runs main from that image
 // instead of from p's lowering.
 func runOnce(p *Program, plan runPlan, dir string, img *ir.Image) runOutcome {
+	return runOnceWith(p, plan, dir, img, false)
+}
+
+// runOnceWith is runOnce, on a machine that copies every update when
+// copying is set.
+func runOnceWith(p *Program, plan runPlan, dir string, img *ir.Image, copying bool) runOutcome {
 	done := make(chan runOutcome, 1)
-	go func() { done <- runBounded(p, plan, dir, img) }()
+	go func() { done <- runBounded(p, plan, dir, img, copying) }()
 	select {
 	case o := <-done:
 		return o
@@ -445,7 +448,7 @@ func runOnce(p *Program, plan runPlan, dir string, img *ir.Image) runOutcome {
 	}
 }
 
-func runBounded(p *Program, plan runPlan, dir string, img *ir.Image) (out runOutcome) {
+func runBounded(p *Program, plan runPlan, dir string, img *ir.Image, copying bool) (out runOutcome) {
 	var buf bytes.Buffer
 	defer func() {
 		if r := recover(); r != nil {
@@ -475,6 +478,9 @@ func runBounded(p *Program, plan runPlan, dir string, img *ir.Image) (out runOut
 		base = vm.NewProgram(entry, img.Modules, &buf).WithHosts(p.hosts...).WithLocaleData(locales)
 	}
 	base = base.WithErrorOutput(&buf).WithInput(rt.NewInput(strings.NewReader("")))
+	if copying {
+		base = base.WithCopiedUpdates()
+	}
 	m := base.WithLimits(vm.Limits{Steps: runSteps, Deadline: time.Now().Add(runDeadline)})
 	clean := func(s string) string { return strings.ReplaceAll(s, dir+string(filepath.Separator), "") }
 	if plan.main != nil {
@@ -563,10 +569,11 @@ func classifyRunError(m *vm.Machine, err error) runOutcome {
 }
 
 // runSeeds are the seeds this rule runs under plain `go test`: every
-// generated program, and every corpus, tour and spec seed with a top-level
-// `fn main` (a corpus file's test cases run under TestTestCommand_VMCorpus).
+// generated program, every large-function program (large_function_test.go),
+// and every corpus, tour and spec seed with a top-level `fn main` (a corpus
+// file's test cases run under TestTestCommand_VMCorpus).
 func runSeeds(tb testing.TB) []loweringSeed {
-	seeds := generatedPrograms()
+	seeds := append(generatedPrograms(), largeFunctionPrograms()...)
 	for _, s := range loweringSeeds(tb) {
 		names, files, ok := splitInput(s.src)
 		if ok && topLevelMain.MatchString(files[names[0]]) {
@@ -642,7 +649,7 @@ func TestRunInputClassifies(t *testing.T) {
 		skip      string
 	}{
 		{"ok", "import std::io\n\nfn main()\n    io.print(1 + 2)\nend\n", runOK, ""},
-		{"a trap", "import std::io\n\nfn half(n: Int) -> Int\n    10 / n\nend\n\nfn main()\n    io.print(half(0))\nend\n", runTrap, ""},
+		{"a trap", "import std::io\n\nfn half(n: Int) -> Int\n    10 / NonZeroInt.try_from(n)!\nend\n\nfn main()\n    io.print(half(0))\nend\n", runTrap, ""},
 		{"a failed test case", "test \"t\"\n    assert 1 == 2\nend\n", runTrap, ""},
 		{"recursion past the budget", "import std::io\n\nfn spin(n: Int) -> Int\n    spin(n + 1)\nend\n\nfn main()\n    io.print(spin(0))\nend\n", runTooLong, "it may loop"},
 		{"pure std functions", "import std::io\n\nfn main()\n    io.print(String.pad_start(\"7\", 3, \"0\"))\n    io.inspect(String.words(\"a b\"))\n    io.inspect(String.lines(\"a\\nb\"))\nend\n", runOK, ""},
@@ -749,8 +756,9 @@ func TestLoweredProgramsRunRotating(t *testing.T) {
 //   - a machine limit reached mid-run;
 //   - a loop-free program that uses its budget;
 //   - two runs of a program with no clock, randomness or concurrency that
-//     differ, or such a program's `main` running differently from the image
-//     `nomi build` writes.
+//     differ (the second copies every update and collection operation the
+//     first may write in place), or such a program's `main` running
+//     differently from the image `nomi build` writes.
 //
 // A program that may loop and uses its budget is skipped, and so is one
 // whose effects reach outside the machine (files, std/compiler, Go

@@ -3,6 +3,7 @@ package vmhost_test
 import (
 	"bytes"
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/vmhost"
@@ -20,7 +21,8 @@ func runVM(t *testing.T, src string) (string, error) {
 	return out.String(), err
 }
 
-// A cyclic `once` is the program's fault, with rt's text at the line of the
+// A cyclic `once` the compile-time check cannot see, closed through a
+// function value, is the program's fault, with rt's text at the line of the
 // read that re-entered it, not a limit of the machine.
 func TestRun_ACyclicOnceIsTheProgramsFault(t *testing.T) {
 	out, err := runVM(t, `import std::io
@@ -29,7 +31,11 @@ fn read_seed() -> Int
   seed
 end
 
-once seed: Int = read_seed() + 1
+fn apply(f: () -> Int) -> Int
+  f()
+end
+
+once seed: Int = apply(read_seed) + 1
 
 fn main()
   io.print("start")
@@ -44,10 +50,32 @@ end
 	}
 }
 
-// A field read on an enum value whose variant lacks the field is the
-// program's fault, with rt's text and the read's line.
-func TestRun_AnEnumFieldReadTrapIsTheProgramsFault(t *testing.T) {
-	_, err := runVM(t, `enum Shape
+// The same cycle closed through a direct call is a compile error at the
+// `once`, naming the chain, and the program never starts.
+func TestLoad_ACyclicOnceThroughACallIsACompileError(t *testing.T) {
+	_, err := vmhost.Load(writeProgram(t, `import std::io
+
+fn read_seed() -> Int
+  seed
+end
+
+once seed: Int = read_seed() + 1
+
+fn main()
+  io.print("start")
+  io.print("seed ${seed}")
+end
+`))
+	want := "cyclic 'once' binding: `seed` depends on itself: it calls `read_seed` (main.nomi:7), which reads `once seed` (main.nomi:4)"
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("load error %v, want one holding %q", err, want)
+	}
+}
+
+// A field read on an enum value that some variant lacks is a compile error
+// at the field, and the program never starts.
+func TestLoad_AnEnumFieldSomeVariantLacksIsACompileError(t *testing.T) {
+	_, err := vmhost.Load(writeProgram(t, `enum Shape
   Rect {height: Int}
   Round {radius: Float}
 end
@@ -56,12 +84,10 @@ fn main()
   s = Shape.Rect{height: 2}
   _ = s.radius
 end
-`)
-	if b, blocked := vmhost.IsBlocked(err); blocked {
-		t.Fatalf("an enum field trap reported as the VM's limit: %q", b.Reasons)
-	}
-	if err == nil || err.Error() != "line 8: variant 'Rect' has no field 'radius'" {
-		t.Fatalf("error %v", err)
+`))
+	want := "main.nomi:8:9: field 'radius' is not in every variant of Shape: Rect has none"
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("load error %v, want one holding %q", err, want)
 	}
 }
 
@@ -71,7 +97,7 @@ end
 func TestRun_ElselessPatternIfRuns(t *testing.T) {
 	out, err := runVM(t, `import std::io
 
-fn side_effect(m: Maybe<Int>) -> Bool
+fn side_effect(m: Option<Int>) -> Bool
   result = if Some(n) = m then
     io.print("hit ${n}")
   end
@@ -132,7 +158,7 @@ end
 
 impl Hashable for Bad
   fn hash(b: Bad) -> Int
-    b.n / (b.n - b.n)
+    b.n / NonZeroInt.try_from(b.n - b.n)!
   end
 end
 
@@ -144,7 +170,7 @@ end
 	if b, blocked := vmhost.IsBlocked(err); blocked {
 		t.Fatalf("a key fault reported as the VM's limit: %q", b.Reasons)
 	}
-	if out != "start\n" || err == nil || err.Error() != "line 9: division by zero" {
+	if out != "start\n" || err == nil || err.Error() != "line 9: `NonZeroInt.try_from(b.n - b.n)` found nothing" {
 		t.Fatalf("output %q, error %v", out, err)
 	}
 }

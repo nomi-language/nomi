@@ -40,15 +40,16 @@ pub fn clean(phrase: String) -> Result<String, Error>
     digits =
         codepoints
         |> Iter.map(Codepoint.to_digit)
-        |> Maybe.values()
+        |> Option.values()
+        |> Iter.to_list()
         |> national()?
 
     case digits
-        [0, ..] -> Err(.AreaCodeStartsWithZero)
-        [1, ..] -> Err(.AreaCodeStartsWithOne)
+        [0, ..]          -> Err(.AreaCodeStartsWithZero)
+        [1, ..]          -> Err(.AreaCodeStartsWithOne)
         [_, _, _, 0, ..] -> Err(.ExchangeCodeStartsWithZero)
         [_, _, _, 1, ..] -> Err(.ExchangeCodeStartsWithOne)
-        _ -> digits |> Iter.map(Int.to_string) |> String.join() |> Ok()
+        _                -> digits |> Iter.map(Int.to_string) |> String.join() |> Ok()
     end
 end
 
@@ -57,11 +58,11 @@ fn national(digits: List<Int>) -> Result<List<Int>, Error>
     count = Iter.count(digits)
 
     case digits
-        _ when count < 10 -> Err(.TooFewDigits)
-        _ when count == 10 -> Ok(digits)
+        _ when count < 10            -> Err(.TooFewDigits)
+        _ when count == 10           -> Ok(digits)
         [1, ..rest] when count == 11 -> Ok(rest)
-        _ when count == 11 -> Err(.CountryCodeNotOne)
-        _ -> Err(.TooManyDigits)
+        _ when count == 11           -> Err(.CountryCodeNotOne)
+        _                            -> Err(.TooManyDigits)
     end
 end
 
@@ -88,9 +89,9 @@ test "cleans phone numbers"
             "+1 (223) 456-7890",
             Ok("2234567890"),
         ),
-        ("invalid when more than 11 digits", "321234567890", Err(.TooManyDigits)),
-        ("invalid with letters", "523-abc-7890", Err(.Letters)),
-        ("invalid with punctuations", "523-@:!-7890", Err(.Punctuation)),
+        ("invalid when more than 11 digits",   "321234567890",   Err(.TooManyDigits)),
+        ("invalid with letters",               "523-abc-7890",   Err(.Letters)),
+        ("invalid with punctuations",          "523-@:!-7890",   Err(.Punctuation)),
         ("invalid if area code starts with 0", "(023) 456-7890", Err(.AreaCodeStartsWithZero)),
         ("invalid if area code starts with 1", "(123) 456-7890", Err(.AreaCodeStartsWithOne)),
         (
@@ -140,5 +141,5 @@ test result: ok. 18 passed, 0 failed
 - The checks run in the order the canonical errors imply: letters, then punctuation, then digit count, then the area and exchange codes.
 - Digits become a `List<Int>`, so the area and exchange rules are list patterns (`[_, _, _, 0, ..]`) rather than string slicing.
 - `national` uses a `case` with `when` guards on the count, so the eleven-digit `[1, ..rest]` pattern can sit among them.
-- The work is per codepoint: `Codepoint.is_letter` finds letters, `Codepoint.is_digit` and `is_separator` find punctuation, and `Codepoint.to_digit` with `Maybe.values` keeps the digits as `Int`s in one stage. `is_letter` is Unicode, so `é` is a letter here, not punctuation; `is_digit` is ASCII only, so a full-width `１` is punctuation.
+- The work is per codepoint: `Codepoint.is_letter` finds letters, `Codepoint.is_digit` and `is_separator` find punctuation, and `Codepoint.to_digit` with `Option.values` keeps the digits as `Int`s in one stage. `is_letter` is Unicode, so `é` is a letter here, not punctuation; `is_digit` is ASCII only, so a full-width `１` is punctuation.
 - `is_separator` is one `or` pattern of the six separators and a `_` arm.

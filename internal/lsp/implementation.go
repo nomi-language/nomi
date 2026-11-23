@@ -13,7 +13,9 @@ import (
 // Powers Zed's `editor::GoToImplementation` (and the equivalent in every
 // other LSP-aware editor). The handler resolves the click position to a
 // symbol, then routes through the project-wide IfaceMethodImpls index to
-// list the methods of `impl Iface for T` blocks that satisfy it:
+// list the methods of `impl Iface for T` blocks that satisfy it, and the
+// `derive` entry of each derived block that writes no function
+// (shapeBlockLocations):
 //
 //   - Click on an interface name (e.g. `Display` in `impl Display for T { }` or
 //     at a `Display.to_string(...)` call site): return locations for every
@@ -64,27 +66,32 @@ func (s *Server) textDocumentImplementation(ctx *glsp.Context, params *protocol.
 	}
 	switch real.Kind {
 	case analysis.SymbolInterface:
-		return s.toUTF16Locations(s.implLocationsForInterface(doc.Analysis, real.Name, uri)), nil
+		return s.toUTF16Locations(s.implLocationsForInterface(doc.Analysis, real, uri)), nil
 	case analysis.SymbolInterfaceMethod:
-		ifaceName := s.findInterfaceForMethod(doc.Analysis, real)
-		if ifaceName == "" {
+		owner := s.findInterfaceForMethod(doc.Analysis, real)
+		if owner == nil {
 			return nil, nil
 		}
-		return s.toUTF16Locations(s.implLocationsForMethod(doc.Analysis, ifaceName, real.Name, uri)), nil
+		return s.toUTF16Locations(s.implLocationsForMethod(doc.Analysis, owner, real.Name, uri)), nil
 	}
 	return nil, nil
 }
 
 // implLocationsForInterface returns one Location per method of an
 // `impl Iface for T` block, across every method the interface declares.
-func (s *Server) implLocationsForInterface(fa *analysis.FileAnalysis, ifaceName, openDocURI string) []protocol.Location {
+// iface is the interface's symbol, and an impl of another interface of its
+// name is not one of its (Program.ImplOfInterface).
+func (s *Server) implLocationsForInterface(fa *analysis.FileAnalysis, iface *analysis.Symbol, openDocURI string) []protocol.Location {
+	ifaceName := iface.Name
+	it, _ := iface.Type.(*analysis.InterfaceType)
+	shapes := s.shapeBlockLocations(fa, it, ifaceName, openDocURI)
 	methodImpls, hasLocalImpls := fa.Program().IfaceMethodImpls[ifaceName]
 	externImpls := map[string][]*ast.ExternFunc(nil)
 	_, hasLocalExternImpls := fa.Program().IfaceMethodImplExterns[ifaceName]
 	if hasLocalExternImpls {
 		externImpls = fa.Program().IfaceMethodImplExterns[ifaceName]
 	}
-	if !hasLocalImpls && !hasLocalExternImpls && fa.Program().ImplIndex != nil {
+	if !hasLocalImpls && !hasLocalExternImpls && len(shapes) == 0 && fa.Program().ImplIndex != nil {
 		if fa.Program().ImplIndex.IfaceMethodImpls != nil {
 			methodImpls = fa.Program().ImplIndex.IfaceMethodImpls[ifaceName]
 		}
@@ -92,12 +99,15 @@ func (s *Server) implLocationsForInterface(fa *analysis.FileAnalysis, ifaceName,
 			externImpls = fa.Program().ImplIndex.IfaceMethodImplExterns[ifaceName]
 		}
 	}
-	if len(methodImpls) == 0 && len(externImpls) == 0 {
+	if len(methodImpls) == 0 && len(externImpls) == 0 && len(shapes) == 0 {
 		return nil
 	}
-	var locs []protocol.Location
+	locs := shapes
 	for _, fns := range methodImpls {
 		for _, fn := range fns {
+			if !fa.Program().ImplOfInterface(fn, it) {
+				continue
+			}
 			if loc, ok := s.implLocationFor(fa, ifaceName, fn, openDocURI); ok {
 				locs = append(locs, loc)
 			}
@@ -105,6 +115,9 @@ func (s *Server) implLocationsForInterface(fa *analysis.FileAnalysis, ifaceName,
 	}
 	for _, exts := range externImpls {
 		for _, ext := range exts {
+			if !fa.Program().ImplOfInterface(ext, it) {
+				continue
+			}
 			if loc, ok := s.implExternLocationFor(fa, ext, openDocURI); ok {
 				locs = append(locs, loc)
 			}
@@ -114,15 +127,21 @@ func (s *Server) implLocationsForInterface(fa *analysis.FileAnalysis, ifaceName,
 }
 
 // implLocationsForMethod returns one Location per `impl Iface for T { fn method(...) }`
-// method for the specific (interface, method) pair.
-func (s *Server) implLocationsForMethod(fa *analysis.FileAnalysis, ifaceName, methodName, openDocURI string) []protocol.Location {
+// method for the specific (interface, method) pair, iface the interface's
+// symbol.
+func (s *Server) implLocationsForMethod(fa *analysis.FileAnalysis, iface *analysis.Symbol, methodName, openDocURI string) []protocol.Location {
+	ifaceName := iface.Name
+	it, _ := iface.Type.(*analysis.InterfaceType)
+	// A block answered by shape writes none of the interface's functions,
+	// so it answers each of them.
+	shapes := s.shapeBlockLocations(fa, it, ifaceName, openDocURI)
 	methodImpls, hasLocalImpls := fa.Program().IfaceMethodImpls[ifaceName]
 	externImpls := map[string][]*ast.ExternFunc(nil)
 	_, hasLocalExternImpls := fa.Program().IfaceMethodImplExterns[ifaceName]
 	if hasLocalExternImpls {
 		externImpls = fa.Program().IfaceMethodImplExterns[ifaceName]
 	}
-	if !hasLocalImpls && !hasLocalExternImpls && fa.Program().ImplIndex != nil {
+	if !hasLocalImpls && !hasLocalExternImpls && len(shapes) == 0 && fa.Program().ImplIndex != nil {
 		if fa.Program().ImplIndex.IfaceMethodImpls != nil {
 			methodImpls = fa.Program().ImplIndex.IfaceMethodImpls[ifaceName]
 		}
@@ -132,16 +151,22 @@ func (s *Server) implLocationsForMethod(fa *analysis.FileAnalysis, ifaceName, me
 	}
 	fns := methodImpls[methodName]
 	exts := externImpls[methodName]
-	if len(fns) == 0 && len(exts) == 0 {
+	if len(fns) == 0 && len(exts) == 0 && len(shapes) == 0 {
 		return nil
 	}
-	var locs []protocol.Location
+	locs := shapes
 	for _, fn := range fns {
+		if !fa.Program().ImplOfInterface(fn, it) {
+			continue
+		}
 		if loc, ok := s.implLocationFor(fa, ifaceName, fn, openDocURI); ok {
 			locs = append(locs, loc)
 		}
 	}
 	for _, ext := range exts {
+		if !fa.Program().ImplOfInterface(ext, it) {
+			continue
+		}
 		if loc, ok := s.implExternLocationFor(fa, ext, openDocURI); ok {
 			locs = append(locs, loc)
 		}
@@ -184,7 +209,7 @@ func (s *Server) implLocationFor(fa *analysis.FileAnalysis, ifaceName string, fn
 	}
 	uri := s.moduleKeyToURI(key, openDocURI)
 	if analysis.IsSynthesizedLine(fn.Line) {
-		return s.derivedConformanceLocation(fa, ifaceName, fn, uri)
+		return derivedConformanceLocation(fa, ifaceName, fa.Program().ImplBlockReceiver[fn], uri)
 	}
 	startLine := toZeroBased(fn.Line)
 	startChar := toZeroBased(fn.Col)
@@ -215,15 +240,52 @@ func (s *Server) implExternLocationFor(fa *analysis.FileAnalysis, ext *ast.Exter
 	}, true
 }
 
-// derivedConformanceLocation maps a synthesized derive-impl method back to the
-// real `derive Iface` conformance entry that produced it. The
-// lowering stamps a synthetic `@derive Iface` decorator on the receiver type's
-// declaration carrying the conformance entry's real source position (its arg is
-// the entry's interface type-expr); we recover the receiver type via
-// ImplBlockReceiver, then read that decorator. Returns ok=false when any link
-// is missing, so the caller drops the (un-navigable) synth target.
-func (s *Server) derivedConformanceLocation(fa *analysis.FileAnalysis, ifaceName string, fn *ast.FuncDef, uri protocol.DocumentUri) (protocol.Location, bool) {
-	recv := fa.Program().ImplBlockReceiver[fn]
+// shapeBlockLocations answers the `derive` entry of each block of the
+// interface it, named ifaceName, that the program's own files write with
+// no function: a derived Debug, Display, Equatable or Hashable, which the
+// type's shape answers. The impl-method index, which lists functions, holds
+// none of them. A file of the stdlib is the program's own only when it is
+// the one asked about.
+func (s *Server) shapeBlockLocations(fa *analysis.FileAnalysis, it *analysis.InterfaceType, ifaceName, openDocURI string) []protocol.Location {
+	var locs []protocol.Location
+	for _, f := range fa.Program().Files() {
+		if f != fa && analysis.IsStdlibKey(f.Origin) {
+			continue
+		}
+		uri := protocol.DocumentUri(openDocURI)
+		if f != fa {
+			uri = protocol.DocumentUri(pathToURI(f.FilePath))
+		}
+		recvs := make([]string, 0, len(f.ImplBlocks))
+		for recv := range f.ImplBlocks {
+			recvs = append(recvs, recv)
+		}
+		sort.Strings(recvs)
+		for _, recv := range recvs {
+			for _, info := range f.ImplBlocks[recv][ifaceName] {
+				if info == nil || info.Block == nil || len(info.Block.Items) > 0 || !analysis.IsSynthesizedLine(info.Block.Line) {
+					continue
+				}
+				if it != nil && (info.Interface != it.Name || info.Origin != it.Origin) {
+					continue
+				}
+				if loc, ok := derivedConformanceLocation(f, ifaceName, recv, uri); ok {
+					locs = append(locs, loc)
+				}
+			}
+		}
+	}
+	return locs
+}
+
+// derivedConformanceLocation maps a derived impl of the type named recv in
+// fa back to the real `derive Iface` conformance entry that produced it.
+// The lowering stamps a synthetic `@derive Iface` decorator on the receiver
+// type's declaration carrying the conformance entry's real source position
+// (its arg is the entry's interface type-expr), which this reads. Returns
+// ok=false when any link is missing, so the caller drops the (un-navigable)
+// synth target.
+func derivedConformanceLocation(fa *analysis.FileAnalysis, ifaceName, recv string, uri protocol.DocumentUri) (protocol.Location, bool) {
 	if recv == "" {
 		return protocol.Location{}, false
 	}
@@ -305,18 +367,34 @@ func sameDeclaration(a, b *analysis.Symbol) bool {
 // its Members hold that method (sameDeclaration). The interface→method
 // relationship isn't stored as a back-pointer on the method symbol (an
 // InterfaceMethod AST node carries no parent reference), so the lookup
-// goes through Members instead. Returns "" when no owner is found.
-func (s *Server) findInterfaceForMethod(fa *analysis.FileAnalysis, method *analysis.Symbol) string {
-	for _, parent := range fa.ModuleScope.Symbols {
-		owner := parent
-		if owner.Resolved != nil {
-			owner = owner.Resolved
+// goes through Members instead. The answer is the owner's symbol, whose
+// declaration is the interface's identity; nil when no owner is found.
+func (s *Server) findInterfaceForMethod(fa *analysis.FileAnalysis, method *analysis.Symbol) *analysis.Symbol {
+	scopes := []*analysis.Scope{fa.ModuleScope}
+	if p := fa.Program(); p != nil {
+		// An interface this file names through its module (`a.Show.show`)
+		// is in the scope of the file that declares it.
+		for _, f := range p.Files() {
+			if f != nil && f != fa {
+				scopes = append(scopes, f.ModuleScope)
+			}
 		}
-		if owner.Kind != analysis.SymbolInterface {
+	}
+	for _, scope := range scopes {
+		if scope == nil {
 			continue
 		}
-		if sameDeclaration(owner.Members[method.Name], method) {
-			return owner.Name
+		for _, parent := range scope.Symbols {
+			owner := parent
+			if owner.Resolved != nil {
+				owner = owner.Resolved
+			}
+			if owner.Kind != analysis.SymbolInterface {
+				continue
+			}
+			if sameDeclaration(owner.Members[method.Name], method) {
+				return owner
+			}
 		}
 	}
 	// Stdlib interfaces aren't in the user file's ModuleScope; check the
@@ -328,12 +406,12 @@ func (s *Server) findInterfaceForMethod(fa *analysis.FileAnalysis, method *analy
 					continue
 				}
 				if sameDeclaration(parent.Members[method.Name], method) {
-					return parent.Name
+					return parent
 				}
 			}
 		}
 	}
-	return ""
+	return nil
 }
 
 // findInterfaceMethodSymbol returns the interface method an impl method

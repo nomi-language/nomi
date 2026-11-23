@@ -69,7 +69,7 @@ func TestUnwrap_BindsToTheOperandBeforeIt(t *testing.T) {
 
 // A `!` parses after every literal, so the formatter can drop the
 // parentheses of `(0d)!` without changing what the source means. The
-// checker refuses the result, since no literal is a Result or a Maybe.
+// checker refuses the result, since no literal is a Result or an Option.
 func TestUnwrap_FollowsEveryLiteral(t *testing.T) {
 	for _, src := range []string{
 		"1!", "1.5!", "0d!", "'a'!", `"x"!`, `"x${y}"!`, `"""x"""!`,
@@ -140,5 +140,36 @@ func TestUnwrap_CaptureBody(t *testing.T) {
 	}
 	if _, param := u.Expr.(*ast.Call).Args[1].(*ast.PlaceholderParam); !param {
 		t.Errorf("`&1` is not the capture's parameter")
+	}
+}
+
+// A line that ends in a postfix `!` or `?` ends its statement, as one that
+// ends in `)` does: a `case` arm's body ends there, and the next arm's
+// `.Variant{...}` or `.Variant(...)` pattern starts an arm rather than
+// continuing the body as a field access.
+func TestUnwrap_EndsACaseArmBeforeADotPattern(t *testing.T) {
+	for _, op := range []string{"!", "?"} {
+		for _, next := range []string{".B{x:}", ".B(x)", ".C"} {
+			for _, gap := range []string{"\n", "\n\n"} {
+				src := "case t\n    .A(n) ->\n        Some(n)" + op + gap + "    " + next + " ->\n        x\nend\n"
+				nodes, err := Parse(lexer.Lex(src))
+				if err != nil {
+					t.Errorf("%q: %v", src, err)
+					continue
+				}
+				c, ok := nodes[0].(*ast.ExprStmt).Expr.(*ast.Case)
+				if !ok {
+					t.Errorf("%q: %T, want a case", src, nodes[0].(*ast.ExprStmt).Expr)
+					continue
+				}
+				if len(c.Branches) != 2 {
+					t.Errorf("%q: %d arms, want 2", src, len(c.Branches))
+				}
+			}
+		}
+	}
+	// On one line, a `.` after `!` still reads a field of the unwrapped value.
+	if got := shape(parseExpr(t, "f(x)!.y")); got != "(f(x))!.y" {
+		t.Errorf("f(x)!.y: %s", got)
 	}
 }

@@ -35,35 +35,58 @@ type failure struct {
 	message string
 }
 
-// Open is a reader of the CSV in r. delimiter and comment are code
-// points, comment 0 for none; fields is the field count every record must
-// have, 0 for the first record's and -1 for any.
-func Open(r rt.Reader, delimiter, comment int64, trim, lazy bool, fields int64) rt.CsvRecords {
-	in := lineinput.New(r)
+// Open is a reader of the CSV in r, with no comment character when comment
+// is None; fields is the field count every record must have, 0 for the
+// first record's and -1 for any. A count past int64 saturates: no record
+// has that many fields, as none has the count itself.
+func Open(r rt.Reader, delimiter rt.Codepoint, comment rt.Option[rt.Codepoint], trim, lazy bool, fieldsArg rt.Int) rt.CsvRecords {
+	return rt.NewCsvRecords(open(lineinput.New(r), delimiter, comment, trim, lazy, fieldsArg))
+}
+
+// Decode is every record of the CSV in data, with the options Open takes:
+// the records, the line each starts on, and why reading stopped and its
+// message, as Stopped and Message describe them. It reads data whole with
+// the reader Open makes, so it reads no Reader and stops at the end or on
+// a failure of kind 1 or 3, never 2.
+func Decode(data rt.Bytes, delimiter rt.Codepoint, comment rt.Option[rt.Codepoint], trim, lazy bool, fieldsArg rt.Int) (*rt.List[*rt.List[string]], *rt.List[int64], *rt.List[int64], string) {
+	rec := open(lineinput.Text(data), delimiter, comment, trim, lazy, fieldsArg)
+	var all []*rt.List[string]
+	var lines []int64
+	for {
+		fields := rec.next()
+		if fields == nil {
+			break
+		}
+		all = append(all, rt.ListFromGo(fields, same[string]))
+		lines = append(lines, rec.line)
+	}
+	return rt.ListFromGo(all, same[*rt.List[string]]), rt.ListFromGo(lines, same[int64]),
+		rec.stopped(), rec.stop.message
+}
+
+func same[T any](v T) T { return v }
+
+func open(in *lineinput.Input, delimiter rt.Codepoint, comment rt.Option[rt.Codepoint], trim, lazy bool, fieldsArg rt.Int) *records {
+	fields := fieldsArg.Saturated()
 	c := csv.NewReader(in)
 	c.Comma = rune(delimiter)
-	c.Comment = rune(comment)
+	if comment.Tag == rt.TagSome {
+		c.Comment = rune(comment.Some)
+	}
 	c.TrimLeadingSpace = trim
 	c.LazyQuotes = lazy
 	c.FieldsPerRecord = int(fields)
 	rec := &records{in: in, csv: c}
+	// The delimiter and the comment character are std/csv's Delimiters,
+	// which no quote, line break, U+FFFD or U+0000 is; encoding/csv refuses
+	// one on the first read if rt's own callers pass it.
 	switch {
-	case !validDelim(rune(delimiter)):
-		rec.invalid = "the delimiter " + strconv.QuoteRune(rune(delimiter)) +
-			" cannot be used: it may not be a quote, a line break or U+FFFD"
-	case comment != 0 && !validDelim(rune(comment)):
-		rec.invalid = "the comment character " + strconv.QuoteRune(rune(comment)) +
-			" cannot be used: it may not be a quote, a line break or U+FFFD"
-	case comment != 0 && comment == delimiter:
-		rec.invalid = "the comment character and the delimiter are both " + strconv.QuoteRune(rune(delimiter))
+	case c.Comment != 0 && c.Comment == c.Comma:
+		rec.invalid = "the comment character and the delimiter are both " + strconv.QuoteRune(c.Comma)
 	case fields < -1:
 		rec.invalid = "the field count " + strconv.FormatInt(fields, 10) + " is negative"
 	}
-	return rt.NewCsvRecords(rec)
-}
-
-func validDelim(r rune) bool {
-	return r > 0 && r != '"' && r != '\r' && r != '\n' && utf8.ValidRune(r) && r != utf8.RuneError
+	return rec
 }
 
 func of(h rt.CsvRecords) *records {
@@ -78,6 +101,13 @@ func of(h rt.CsvRecords) *records {
 // stopped: at the end, or on a failure Stopped describes.
 func Next(fr *rt.Frame, h rt.CsvRecords) *rt.List[string] {
 	rec := of(h)
+	rec.in.Frame = fr
+	defer func() { rec.in.Frame = nil }()
+	return rt.ListFromGo(rec.next(), same[string])
+}
+
+// next is the next record's fields, or nil once reading has stopped.
+func (rec *records) next() []string {
 	if rec.done {
 		return nil
 	}
@@ -86,8 +116,6 @@ func Next(fr *rt.Frame, h rt.CsvRecords) *rt.List[string] {
 		rec.stop = failure{kind: 3, message: rec.invalid}
 		return nil
 	}
-	rec.in.Frame = fr
-	defer func() { rec.in.Frame = nil }()
 	fields, err := rec.csv.Read()
 	if err == nil && len(fields) > 0 {
 		line, _ := rec.csv.FieldPos(0)
@@ -103,7 +131,7 @@ func Next(fr *rt.Frame, h rt.CsvRecords) *rt.List[string] {
 				return nil
 			}
 		}
-		return rt.ListFromGo(fields, func(s string) string { return s })
+		return fields
 	}
 	rec.done = true
 	if err == nil || errors.Is(err, io.EOF) {
@@ -161,9 +189,11 @@ func Line(h rt.CsvRecords) int64 { return of(h).line }
 // Stopped is why reading stopped, as [kind, line, column]: kind 0 at the end of the input or while
 // it has not, 1 a syntax error at line and column, 2 the Reader failed
 // (Failure has its error), 3 invalid options, with the message.
-func Stopped(h rt.CsvRecords) *rt.List[int64] {
-	s := of(h).stop
-	return rt.ListFromGo([]int64{s.kind, s.line, s.column}, func(n int64) int64 { return n })
+func Stopped(h rt.CsvRecords) *rt.List[int64] { return of(h).stopped() }
+
+func (rec *records) stopped() *rt.List[int64] {
+	s := rec.stop
+	return rt.ListFromGo([]int64{s.kind, s.line, s.column}, same[int64])
 }
 
 // Message is the message of the failure Stopped describes.
@@ -182,7 +212,7 @@ func Failure(h rt.CsvRecords) rt.IOError {
 // Encode is one record as a CSV line: each field quoted when it holds the
 // delimiter, a quote, a line break or leading space (or is `\.`), its
 // quotes doubled, and the line ended with "\n", or "\r\n" with crlf.
-func Encode(fields *rt.List[string], delimiter int64, crlf bool) string {
+func Encode(fields *rt.List[string], delimiter rt.Codepoint, crlf bool) string {
 	var buf bytes.Buffer
 	w := csv.NewWriter(&buf)
 	w.Comma = rune(delimiter)
@@ -190,10 +220,6 @@ func Encode(fields *rt.List[string], delimiter int64, crlf bool) string {
 	var items []string
 	for l := fields; l != nil; l = l.Tail {
 		items = append(items, l.Head)
-	}
-	if !validDelim(rune(delimiter)) {
-		rt.Trap("csv: the delimiter " + strconv.QuoteRune(rune(delimiter)) +
-			" cannot be used: it may not be a quote, a line break or U+FFFD")
 	}
 	if len(items) == 1 && items[0] == "" {
 		// encoding/csv writes a lone empty field as an empty line, which

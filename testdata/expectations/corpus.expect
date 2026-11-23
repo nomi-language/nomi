@@ -10,9 +10,9 @@
 # S <source line>, only for a record that carries its own program
 # T <transcript line>, verbatim
 population corpus
-what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 743
-declared-cases 4137
+what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
+records 739
+declared-cases 4207
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -48,12 +48,12 @@ T
 C 01-foundations/if_else/if_else_test.nomi
 E 0
 N 15
-H fe79a34d499abb31bfe31dc593037dbf76a659e90a3ef402e5e87e5388b5bb6a
+H d8c3edaecc31bf5b8b1848450932c1d0c0b7a80adad817771ce97203e1b9a6f5
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if else is an expression
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else returns Unit either way
-T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: else None makes an if a Maybe
-T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: an else if chain ending in else None is its branches' Maybe
-T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else whose branch is a Maybe is an error
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: else None makes an if an Option
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: an else if chain ending in else None is its branches' Option
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else whose branch is an Option is an error
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: a forgotten else names the branch's type
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else allows Unit side effects
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else allows early return branches
@@ -63,7 +63,7 @@ T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if pattern mismatc
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if pattern bindings are scoped to the then branch
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: else if chains select the first matching branch
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: a branch that ends in assert or dbg keeps the if a statement
-T   dbg line 200: n = 2
+T   dbg line 205: n = 2
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: an if without else whose value a statement drops says to write _ =
 T test result: ok. 15 passed, 0 failed
 T
@@ -288,11 +288,11 @@ T
 C 02-testing/assertion_unwrap_test.nomi
 E 0
 N 9
-H 455cbf2d3513809fcf25b9bccebada882620cf40a8b22a8431859f2d11e45c88
-T ok <root>/tests/02-testing/assertion_unwrap_test.nomi :: maybe values can be asserted directly
-T ok <root>/tests/02-testing/assertion_unwrap_test.nomi :: maybe shape can be asserted with predicates
-T ok <root>/tests/02-testing/assertion_unwrap_test.nomi :: assert checks maybe success shape
-T ok <root>/tests/02-testing/assertion_unwrap_test.nomi :: refute checks maybe empty shape
+H 37bca789b3681e0ecca4bb291a5d491d02a9feede22e534e35549dd1295ba968
+T ok <root>/tests/02-testing/assertion_unwrap_test.nomi :: option values can be asserted directly
+T ok <root>/tests/02-testing/assertion_unwrap_test.nomi :: option shape can be asserted with predicates
+T ok <root>/tests/02-testing/assertion_unwrap_test.nomi :: assert checks option success shape
+T ok <root>/tests/02-testing/assertion_unwrap_test.nomi :: refute checks option empty shape
 T ok <root>/tests/02-testing/assertion_unwrap_test.nomi :: result values can be asserted directly
 T ok <root>/tests/02-testing/assertion_unwrap_test.nomi :: result shape can be asserted with predicates
 T ok <root>/tests/02-testing/assertion_unwrap_test.nomi :: assert checks result ok shape
@@ -412,9 +412,9 @@ T
 C 02-testing/setup_try_test.nomi
 E 0
 N 5
-H 9935341ae3330b9c0a6a098f7f2211007cdde406f506411d11fac39a9766c7a5
+H d5ca709d09caca0424ec90223c2214a2d5988089276d0b9037ebced7ac50002b
 T ok <root>/tests/02-testing/setup_try_test.nomi :: `?` on a Result in setup / the setup's value reaches the case
-T ok <root>/tests/02-testing/setup_try_test.nomi :: `?` on a Maybe in setup / the setup's value reaches the case
+T ok <root>/tests/02-testing/setup_try_test.nomi :: `?` on an Option in setup / the setup's value reaches the case
 T ok <root>/tests/02-testing/setup_try_test.nomi :: `?` in a pipe stage in setup / the setup's value reaches the case
 T ok <root>/tests/02-testing/setup_try_test.nomi :: `?` after other statements in setup / the setup's earlier bindings reach the result of the `?`
 T ok <root>/tests/02-testing/setup_try_test.nomi :: assert in setup / the setup's assertion held
@@ -505,12 +505,12 @@ T
 C 03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi
 E 0
 N 7
-H c0b6f8038e0b84442a7f206eaee799cea64447f17fc5cd64ecc47375553d5105
+H 811a864145cb4649c4324e12cf8ec757fb4a733349469b69d2db1d68358604a8
 T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: `?` may not launder the error type
 T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: a matching `?` error type is clean
 T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: converting the error at the `?` site is clean
-T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: `?` on a Maybe may not propagate out of a Result boundary
-T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: `?` needs a Result or Maybe boundary to propagate into
+T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: `?` on an Option may not propagate out of a Result boundary
+T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: `?` needs a Result or Option boundary to propagate into
 T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: a `?` with no From impl names the impl and Result.map_err
 T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: a `?` applies one From impl, never a chain
 T test result: ok. 7 passed, 0 failed
@@ -560,7 +560,7 @@ T
 C 04-scalars-and-text/bits_test.nomi
 E 0
 N 9
-H aac550752eeeb2443f059d1a6a81a08fd802011dfa37b6e3f7ec642d1471c7fd
+H 44efb14515a5c1f8e1691331ff3775e13775d04af4bb7a9081e9f635ccd153b5
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: a pattern matches the Ints whose fixed bits it names
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: bits above the pattern's width must be zero
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: the field reads the bits under its letter
@@ -569,27 +569,27 @@ T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: a pattern wider than 64 
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: Debug writes the literal as written
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: parse reads text at run time
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: an error says what is wrong with the text
-T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: a pattern with no field letter has no field to read
+T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: a pattern with no field letter is no FieldBits, so Bits.field never sees one
 T test result: ok. 9 passed, 0 failed
 T
 C 04-scalars-and-text/bitwise_test.nomi
 E 0
 N 14
-H 24e5b676cc10cba49cb1d6cdc66c1a262dcbc48a5cb1aeca40a614bd28b67079
+H 4589f306f18f99aa8f1dc55444b3ce788293919a4043c2222b8c6bf1d816bedd
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: each operator on Int
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: the operators are the Int functions
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: shifts and &&& bind like *, ||| and ^^^ like +
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: pipes take the operators' results
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: negative Ints read as two's complement with endless ones
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: shifts past 64 bits are exact
-T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a negative shift count stops the program
-T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a negative right shift count stops the program
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a shift count that may be negative is refused before the program runs
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a negative right shift count is refused before the program runs
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a type with no impl names the interface
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a Byte has no shift
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: each operator on Byte
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a distinct type opts in with impls
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: bit count and bit length
-T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a negative bit count stops the program
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a negative Int has no bit count, so bit_count takes a NonNegativeInt
 T test result: ok. 14 passed, 0 failed
 T
 C 04-scalars-and-text/byte_literals_test.nomi
@@ -634,8 +634,8 @@ T test result: ok. 8 passed, 0 failed
 T
 C 04-scalars-and-text/decimals/decimals_test.nomi
 E 0
-N 18
-H ddfde736587742708fe12fba91b9398df0f644e320604986d172993cf9d444cc
+N 20
+H aec4dae4eec6fa9b4348f9d5792d435a24ac1813d3175a3f1d3dc68c131a70da
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal literals preserve display scale
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal operators are exact
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal rounding and shaping functions are explicit
@@ -649,12 +649,14 @@ T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal div
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: an exact decimal quotient keeps its smallest scale
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division keeps every integer digit of a large quotient
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division counts significant digits from the first non-zero one
-T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division by zero is a runtime error
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division by zero is refused before the program runs
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division takes no Int operand
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact keeps the quotient's scale when it terminates
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact is None when the quotient does not terminate
-T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact by zero is a runtime error
-T test result: ok. 18 passed, 0 failed
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact's divisor is a NonZeroDecimal
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: a computed divisor goes through NonZeroDecimal.try_from
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: computed ratios go through Ratios.try_from
+T test result: ok. 20 passed, 0 failed
 T
 C 04-scalars-and-text/decimals/test_helpers.nomi
 E 1
@@ -665,13 +667,12 @@ T nomi run: <root>/tests/04-scalars-and-text/decimals/test_helpers.nomi declares
 T
 C 04-scalars-and-text/encodings_test.nomi
 E 0
-N 4
-H 6d8b44684ea1b032ab34291c5727c2642882ba99b13d72d2dd3d7da4bcc4c868
+N 3
+H 527a87ed5cb384bbac02e6170f619a92e5bc6f99c4b3badb9e1cb8469c5fd66d
 T ok <root>/tests/04-scalars-and-text/encodings_test.nomi :: a signed token round-trips through base64 and checks in constant time
 T ok <root>/tests/04-scalars-and-text/encodings_test.nomi :: hex and base64 read what they write
 T ok <root>/tests/04-scalars-and-text/encodings_test.nomi :: a query and a path segment escape what their place needs
-T ok <root>/tests/04-scalars-and-text/encodings_test.nomi :: secure bytes of a negative count trap at the program's call
-T test result: ok. 4 passed, 0 failed
+T test result: ok. 3 passed, 0 failed
 T
 C 04-scalars-and-text/floats_test.nomi
 E 0
@@ -692,25 +693,25 @@ T
 C 04-scalars-and-text/int_exact_test.nomi
 E 0
 N 5
-H 2cbce25f186e796c30b210a72b4a8d48ec31bf29fbabb3c17d5ef08aa1c67e1a
+H e1e07cb5dffe722a021bd7d10fae968495a4b6dbff6feda5e0ce2b40a27cb3b5
 T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: int arithmetic is exact past 64 bits
 T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: a big value that comes back into range is an ordinary Int again
 T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: big values compare, hash and key maps by value
 T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: big values live in structs, enums and patterns
-T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: int modulo by zero traps as the remainder does
+T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: a zero remainder divisor is refused, and Int.modulo's divisor is a NonZeroInt
 T test result: ok. 5 passed, 0 failed
 T
 C 04-scalars-and-text/interpolate_composite_test.nomi
 E 0
 N 8
-H 5f00d20691be7b29ebb8c0855e5d5897b9452eaaec8f6aec85202b7cefbdd475
-T ok <root>/tests/04-scalars-and-text/interpolate_composite_test.nomi :: a tuple holding a Maybe renders the variant
+H f4fd4e3151db5c6c21f7f4c81b93d4dcb295e11edc8af117f1e08dc09240305e
+T ok <root>/tests/04-scalars-and-text/interpolate_composite_test.nomi :: a tuple holding an Option renders the variant
 T ok <root>/tests/04-scalars-and-text/interpolate_composite_test.nomi :: a tuple holding a Result renders the variant
 T ok <root>/tests/04-scalars-and-text/interpolate_composite_test.nomi :: a tuple holding a collection renders its elements by Display
 T ok <root>/tests/04-scalars-and-text/interpolate_composite_test.nomi :: a tuple holding a declared type renders through its impl
 T ok <root>/tests/04-scalars-and-text/interpolate_composite_test.nomi :: a nested tuple renders each level by Display
-T ok <root>/tests/04-scalars-and-text/interpolate_composite_test.nomi :: an anonymous record holding a Maybe renders the variant
-T ok <root>/tests/04-scalars-and-text/interpolate_composite_test.nomi :: a list of tuples holding a Maybe renders each tuple
+T ok <root>/tests/04-scalars-and-text/interpolate_composite_test.nomi :: an anonymous record holding an Option renders the variant
+T ok <root>/tests/04-scalars-and-text/interpolate_composite_test.nomi :: a list of tuples holding an Option renders each tuple
 T ok <root>/tests/04-scalars-and-text/interpolate_composite_test.nomi :: a type parameter bounded by Display renders a tuple
 T test result: ok. 8 passed, 0 failed
 T
@@ -791,27 +792,25 @@ T test result: ok. 4 passed, 0 failed
 T
 C 04-scalars-and-text/random_test.nomi
 E 0
-N 6
-H e18829e5e7cbfe7816cb04f4ce3dc0a1210b4762cc8d39e7c6bc7b2fb15cec30
+N 8
+H e91c59c65e10f3b02d55a271c664afd75b92fcaf4bf462249e5ff25f79f98a72
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: seeded generators produce deterministic values
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: random generators compose dependent draws
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: weighted generators require positive total weight
-T ok <root>/tests/04-scalars-and-text/random_test.nomi :: weighted generators reject negative weights
+T ok <root>/tests/04-scalars-and-text/random_test.nomi :: weighted generators reject infinite weights
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: an integer range of any width draws in range
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: a float range wider than a Float can span draws in range
-T test result: ok. 6 passed, 0 failed
+T ok <root>/tests/04-scalars-and-text/random_test.nomi :: an exclusive integer range leaves out its end
+T ok <root>/tests/04-scalars-and-text/random_test.nomi :: a range computed when the program runs goes through try_from
+T test result: ok. 8 passed, 0 failed
 T
 C 04-scalars-and-text/random_traps_test.nomi
 E 0
-N 6
-H 782118b96455a7489f5f703ab306544daeb7d5a634092543693899624dc0a7e0
-T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: a reversed integer range traps at the program's call
-T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: an empty float range traps at the program's call
-T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: equal float bounds trap
-T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: a range trap inside a lambda names the lambda's line
-T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: equal integer bounds make a constant draw
-T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: an infinite float bound traps
-T test result: ok. 6 passed, 0 failed
+N 2
+H c2f9cdaacf34d2531c20c08268123d5e8bb30aad4aac8b929afd4483fa575570
+T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: equal bounds of an inclusive range make a constant draw
+T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: an infinite float bound is no FiniteRange, so Generator.float never sees one
+T test result: ok. 2 passed, 0 failed
 T
 C 04-scalars-and-text/ranges_test.nomi
 E 0
@@ -832,7 +831,7 @@ T
 C 04-scalars-and-text/strings_test.nomi
 E 0
 N 19
-H 937c8f0f1166acf9bc694ba89fde4d8301f16ea3fc88cc22167baae8ad73cae0
+H 13b636491f5917672f4fd8e252f4a3642d036ec9db3a2f6903faa030f92708c7
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: strings report length containment and slices
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: strings join and split text
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: strings expose bytes, graphemes, and codepoints
@@ -843,7 +842,7 @@ T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: grapheme transforms m
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: normalization is explicit before byte-based equality
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: join reads any iterator of strings and defaults to no separator
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: captures gives the groups of the first match as a tuple, without the whole match
-T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: a group a match can leave out is a Maybe, and an empty one is Some("")
+T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: a group a match can leave out is an Option, and an empty one is Some("")
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: one group is its text, and a pattern with none answers Unit
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: a pattern whose every group is named gives a struct
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: a regex compiled while the program runs lists its groups
@@ -866,8 +865,8 @@ T test result: ok. 4 passed, 0 failed
 T
 C 05-calendar-and-time/dates_test.nomi
 E 0
-N 10
-H 22aaac0e162d89e2b9fef23670142d3340cdc37619c25084c0d9a8f2caaedc26
+N 11
+H da2e2a61faa5c47a120f9a3edcefe52bc0d062357a8ec46fbb111a06cd1e4381
 T ok <root>/tests/05-calendar-and-time/dates_test.nomi :: dates parse and expose components
 T ok <root>/tests/05-calendar-and-time/dates_test.nomi :: date literals support interpolation
 T ok <root>/tests/05-calendar-and-time/dates_test.nomi :: date parser is shared by literals and explicit parse
@@ -878,12 +877,13 @@ T ok <root>/tests/05-calendar-and-time/dates_test.nomi :: date day and week shif
 T ok <root>/tests/05-calendar-and-time/dates_test.nomi :: date month shifts clamp invalid month days
 T ok <root>/tests/05-calendar-and-time/dates_test.nomi :: date year shifts clamp leap days when needed
 T ok <root>/tests/05-calendar-and-time/dates_test.nomi :: date adds calendar units with plus
-T test result: ok. 10 passed, 0 failed
+T ok <root>/tests/05-calendar-and-time/dates_test.nomi :: a date of any year
+T test result: ok. 11 passed, 0 failed
 T
 C 05-calendar-and-time/datetime_test.nomi
 E 0
-N 8
-H ee380d58aa26b6466496ef0400f2bd85cd5258264b3ce12857b2ccbbcd379814
+N 10
+H c76fb792d3e0dd388af270ed1853ea5594cdaa5ef3649b1e37b60f59ba21b22f
 T ok <root>/tests/05-calendar-and-time/datetime_test.nomi :: zoned datetimes parse and display RFC 9557 bracket form
 T ok <root>/tests/05-calendar-and-time/datetime_test.nomi :: zoned datetimes can be built from wall readings and zones
 T ok <root>/tests/05-calendar-and-time/datetime_test.nomi :: zoned datetime components project through the stored zone
@@ -892,7 +892,9 @@ T ok <root>/tests/05-calendar-and-time/datetime_test.nomi :: zoned datetime equa
 T ok <root>/tests/05-calendar-and-time/datetime_test.nomi :: zoned datetimes can be projected to fixed offset datetimes
 T ok <root>/tests/05-calendar-and-time/datetime_test.nomi :: zoned datetimes add durations as physical elapsed time
 T ok <root>/tests/05-calendar-and-time/datetime_test.nomi :: zoned datetimes support civil sub-day arithmetic
-T test result: ok. 8 passed, 0 failed
+T ok <root>/tests/05-calendar-and-time/datetime_test.nomi :: a zoned datetime holds years past the 64 bits of nanoseconds
+T ok <root>/tests/05-calendar-and-time/datetime_test.nomi :: a zoned datetime has no first or last year
+T test result: ok. 10 passed, 0 failed
 T
 C 05-calendar-and-time/datetime_zone_changes_test.nomi
 E 0
@@ -931,27 +933,31 @@ T test result: ok. 6 passed, 0 failed
 T
 C 05-calendar-and-time/durations_test.nomi
 E 0
-N 5
-H 4ad60ae0dd960197eb29f4f6ed670965d8dcf166e0196d16f01f3f987832d6b0
+N 6
+H a248d8fb34fcae7f86b22f83186584f2d547e72337b540c4683d6232abf7c4e6
 T ok <root>/tests/05-calendar-and-time/durations_test.nomi :: durations construct from named units
 T ok <root>/tests/05-calendar-and-time/durations_test.nomi :: duration debug matches display
 T ok <root>/tests/05-calendar-and-time/durations_test.nomi :: durations expose total units
 T ok <root>/tests/05-calendar-and-time/durations_test.nomi :: durations support arithmetic
 T ok <root>/tests/05-calendar-and-time/durations_test.nomi :: duration equality uses nanosecond magnitude
-T test result: ok. 5 passed, 0 failed
+T ok <root>/tests/05-calendar-and-time/durations_test.nomi :: durations have no range
+T test result: ok. 6 passed, 0 failed
 T
 C 05-calendar-and-time/instant_test.nomi
 E 0
-N 2
-H e59ec8b6a4ae06b9255c82b2dea249e9a64a4b05a5d7a01dbe85c7e8233ba830
+N 5
+H daefc10e4ceec4b0384e98951116d3c64891f5df9a83787c03d02970f7f45b7c
 T ok <root>/tests/05-calendar-and-time/instant_test.nomi :: instants add durations
 T ok <root>/tests/05-calendar-and-time/instant_test.nomi :: instants subtract durations and other instants
-T test result: ok. 2 passed, 0 failed
+T ok <root>/tests/05-calendar-and-time/instant_test.nomi :: an Instant has no range
+T ok <root>/tests/05-calendar-and-time/instant_test.nomi :: adding and subtracting a Duration never faults
+T ok <root>/tests/05-calendar-and-time/instant_test.nomi :: the difference of any two instants is a duration
+T test result: ok. 5 passed, 0 failed
 T
 C 05-calendar-and-time/naive_datetime_test.nomi
 E 0
-N 10
-H 7adee6ef82543b97af8154b8b1d63c77deed35ed884bc84b57a0c4fe4fb38860
+N 11
+H 88eebad1f815e5d40e338dbf5a72886822f5456b9eab9908d72e97609d363eac
 T ok <root>/tests/05-calendar-and-time/naive_datetime_test.nomi :: naive datetimes parse and display without zone information
 T ok <root>/tests/05-calendar-and-time/naive_datetime_test.nomi :: naive datetime accessors expose date and time parts
 T ok <root>/tests/05-calendar-and-time/naive_datetime_test.nomi :: dates and times combine into naive datetimes
@@ -962,12 +968,13 @@ T ok <root>/tests/05-calendar-and-time/naive_datetime_test.nomi :: naive datetim
 T ok <root>/tests/05-calendar-and-time/naive_datetime_test.nomi :: naive datetimes sort chronologically
 T ok <root>/tests/05-calendar-and-time/naive_datetime_test.nomi :: naive datetime differences return durations
 T ok <root>/tests/05-calendar-and-time/naive_datetime_test.nomi :: naive datetime construction validates component combinations
-T test result: ok. 10 passed, 0 failed
+T ok <root>/tests/05-calendar-and-time/naive_datetime_test.nomi :: a reading moves by a duration of any length
+T test result: ok. 11 passed, 0 failed
 T
 C 05-calendar-and-time/offset_datetime_test.nomi
 E 0
-N 8
-H a0d4434a3e5db1f9c65b05980a63276ae468d12dd769c46b889a6f08b8afa2dd
+N 12
+H 829c81d4c58b8eb53806e3426a0cc178821a16957a865b97f83d274cfb77ec72
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetimes parse and display fixed offsets
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetimes can be built from wall readings and offsets
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetime accessors expose fixed-offset wall time
@@ -976,30 +983,44 @@ T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datet
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetime calendar shifts preserve fixed offsets
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetimes add durations with fixed-offset physical time
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetimes support civil sub-day arithmetic
-T test result: ok. 8 passed, 0 failed
+T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: with_offset refuses an offset past ±18 hours of any length in its own words
+T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: from_instant refuses an offset past ±18 hours as with_offset does
+T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: NaiveDateTime.from_instant moves the reading by an offset of any length
+T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: an offset datetime has no first or last year
+T test result: ok. 12 passed, 0 failed
+T
+C 05-calendar-and-time/past_an_instant_test.nomi
+E 0
+N 3
+H 2ad257e26ccd023738db4785f9c4fa9197d6c1920c7cdbb0985a8dbae1fd4933
+T ok <root>/tests/05-calendar-and-time/past_an_instant_test.nomi :: a certificate valid until 9999 says so
+T ok <root>/tests/05-calendar-and-time/past_an_instant_test.nomi :: an HTTP date past 2262 is that moment
+T ok <root>/tests/05-calendar-and-time/past_an_instant_test.nomi :: a cookie expiring in 9999 keeps its expiry
+T test result: ok. 3 passed, 0 failed
 T
 C 05-calendar-and-time/times_test.nomi
 E 0
-N 6
-H 5a242feb1b2b2c350e19ad6a5c4ad2e842a7122e56e954fa838d1710a5ef9c83
+N 7
+H 80dbbef5f8bd9e158a1264b5b024fd3954c686d7bdecbfe06de25194b41013af
 T ok <root>/tests/05-calendar-and-time/times_test.nomi :: times parse and expose components
 T ok <root>/tests/05-calendar-and-time/times_test.nomi :: time display preserves meaningful subsecond precision
 T ok <root>/tests/05-calendar-and-time/times_test.nomi :: times support duration arithmetic with midnight wrapping
 T ok <root>/tests/05-calendar-and-time/times_test.nomi :: time equality uses time of day
 T ok <root>/tests/05-calendar-and-time/times_test.nomi :: times sort chronologically
 T ok <root>/tests/05-calendar-and-time/times_test.nomi :: time construction rejects invalid components
-T test result: ok. 6 passed, 0 failed
+T ok <root>/tests/05-calendar-and-time/times_test.nomi :: a time wraps a duration of any length
+T test result: ok. 7 passed, 0 failed
 T
 C 06-collections/any_value_in_a_container_test.nomi
 E 0
 N 9
-H dd3b1859214732b91f647811c0826c30f3ef1e876a095c2c0051a6ca282c7bfa
+H 173097d3dd73507fdf8f38520b185404d7d2cfceb297dc888a0cbe27a7926c56
 T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: Unit in a Vector, an Iter and a zip
 T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: a list pattern over lists of any element
 T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: map values of any kind
 T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: channel halves in containers
 T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: a Map entering an Iter of interface values
-T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: a Context in a Maybe and a task's outcome
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: a Context in an Option and a task's outcome
 T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: a field of a function over Unit
 T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: Debug of a tuple holding a List of functions
 T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: interface values in tasks and channels
@@ -1049,14 +1070,14 @@ T
 C 06-collections/index_traps_test.nomi
 E 0
 N 8
-H 8d2173dca6681f3357d6a582b4f71da4c3cb7e12cefa86c788b4cec1dc18af93
+H 5eeabeebf44163001a8ab37d0581ca378c6ac8ee5cb398964d42a5bdccf48733
 T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Vector.get traps on an index past the end
 T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Vector.get traps on a negative index
-T ok <root>/tests/06-collections/index_traps_test.nomi :: vector set traps on an index outside the vector
+T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Vector.set traps on an index outside the vector
 T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Bytes.get traps on an index outside the buffer
-T ok <root>/tests/06-collections/index_traps_test.nomi :: an index trap inside a std call is reported at the program's call
-T ok <root>/tests/06-collections/index_traps_test.nomi :: get answers None where its unwrapping traps
-T ok <root>/tests/06-collections/index_traps_test.nomi :: list remove_at traps on an index outside the list
+T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped set in a lambda a std call runs traps at the lambda
+T ok <root>/tests/06-collections/index_traps_test.nomi :: get, set and remove_at answer None where their unwrapping traps
+T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped List.remove_at traps on an index outside the list
 T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Map.get traps on a missing key and names the call
 T test result: ok. 8 passed, 0 failed
 T
@@ -1098,6 +1119,18 @@ T ok <root>/tests/06-collections/named_literals_test.nomi :: the spreads take th
 T ok <root>/tests/06-collections/named_literals_test.nomi :: map and struct patterns
 T test result: ok. 8 passed, 0 failed
 T
+C 06-collections/nonempty_collections_test.nomi
+E 0
+N 6
+H cd585e78ff3dfac2ca18f253219c3b2e8249d9693a4c12740c441e2869d94476
+T ok <root>/tests/06-collections/nonempty_collections_test.nomi :: NonEmptyList
+T ok <root>/tests/06-collections/nonempty_collections_test.nomi :: NonEmptyVector
+T ok <root>/tests/06-collections/nonempty_collections_test.nomi :: NonEmptyMap
+T ok <root>/tests/06-collections/nonempty_collections_test.nomi :: NonEmptySet
+T ok <root>/tests/06-collections/nonempty_collections_test.nomi :: groups and runs are NonEmptyLists
+T ok <root>/tests/06-collections/nonempty_collections_test.nomi :: a literal with an element is non-empty whatever its elements are
+T test result: ok. 6 passed, 0 failed
+T
 C 06-collections/sets_test.nomi
 E 0
 N 8
@@ -1121,18 +1154,19 @@ T test result: ok. 1 passed, 0 failed
 T
 C 06-collections/spreads_test.nomi
 E 0
-N 9
-H 1186dfd2331a9228a0e695a999d50a73a21432e022ae5a19606e717f0b6067aa
+N 10
+H 6dfdb88f351d4930c79f83ffea15482c1b2a560e29c8f6dac02511ba26453072
 T ok <root>/tests/06-collections/spreads_test.nomi :: a list spread goes first, between elements, last, or several times
 T ok <root>/tests/06-collections/spreads_test.nomi :: a vector spread goes first, between elements, last, or several times
 T ok <root>/tests/06-collections/spreads_test.nomi :: a set spread goes first, between elements, last, or several times
 T ok <root>/tests/06-collections/spreads_test.nomi :: a map spread goes first, between entries, last, or several times
 T ok <root>/tests/06-collections/spreads_test.nomi :: a repeated map key takes the later value and keeps the first place
 T ok <root>/tests/06-collections/spreads_test.nomi :: a bare spread stands anywhere, and a map entry after spreads updates what they hold
-T ok <root>/tests/06-collections/spreads_test.nomi :: a list spread takes any Iter of its elements: a Maybe, an Iter chain, a Set
+T ok <root>/tests/06-collections/spreads_test.nomi :: a list spread takes any Iter of its elements: an Option, an Iter chain, a Set
 T ok <root>/tests/06-collections/spreads_test.nomi :: a vector spread takes any Iter of its elements
 T ok <root>/tests/06-collections/spreads_test.nomi :: a set spread takes any Iter of its elements
-T test result: ok. 9 passed, 0 failed
+T ok <root>/tests/06-collections/spreads_test.nomi :: a map entry after a spread enters its value type as a plain entry does
+T test result: ok. 10 passed, 0 failed
 T
 C 06-collections/tuples_test.nomi
 E 0
@@ -1257,7 +1291,7 @@ T
 C 07-structs-and-enums/nested_update/nested_update_test.nomi
 E 0
 N 23
-H 4eadafcd59cb604803c7da5363acac2e24864e020708a6dac5735cc51a11458e
+H 5ece9af0baaea9ee9f8d1ff6ad0291caacee2710f9e29ae990081c4ac54fb668
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a `..` literal at a struct field changes only the fields it writes
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a brace without `..` replaces the field whole
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: updates nest three deep
@@ -1277,7 +1311,7 @@ T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: 
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a brace without `..` at an update must be whole
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a bare `..` outside a field or key of an update has no value
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a missing key needs a default for every field not written
-T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a bare `..` cannot reach inside a Maybe
+T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a bare `..` cannot reach inside an Option
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a `..` at a position of another kind is refused
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: an opaque struct's fields stay closed through a nested `..`
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: hover inside a `..` literal reads the field of the old value
@@ -1286,9 +1320,9 @@ T
 C 07-structs-and-enums/recursive_structs_test.nomi
 E 0
 N 5
-H 67e94fc4346c2ceaaf9fc4d49cb9f4af618c39bcde86cfbf832baac8bddee263
+H d4c0ad8030d5d3a7425c1e1aeb5e7129ae11ec565d13d35297ae45a3d821d744
 T ok <root>/tests/07-structs-and-enums/recursive_structs_test.nomi :: a struct holds itself through a List
-T ok <root>/tests/07-structs-and-enums/recursive_structs_test.nomi :: a struct holds itself through a Maybe
+T ok <root>/tests/07-structs-and-enums/recursive_structs_test.nomi :: a struct holds itself through an Option
 T ok <root>/tests/07-structs-and-enums/recursive_structs_test.nomi :: a struct holds itself through a Map
 T ok <root>/tests/07-structs-and-enums/recursive_structs_test.nomi :: a struct holds itself through an Iter
 T ok <root>/tests/07-structs-and-enums/recursive_structs_test.nomi :: two structs hold each other through lists
@@ -1519,13 +1553,13 @@ T ok <root>/tests/08-pattern-matching/marker_patterns_test.nomi :: a marker payl
 T ok <root>/tests/08-pattern-matching/marker_patterns_test.nomi :: a marker in a record pattern
 T test result: ok. 2 passed, 0 failed
 T
-C 08-pattern-matching/maybe_result_test.nomi
+C 08-pattern-matching/option_result_test.nomi
 E 0
 N 3
-H 5f40e65b1b11507be8634bddf9715358f750f56d9727bd9fcb462be1a3b64ae0
-T ok <root>/tests/08-pattern-matching/maybe_result_test.nomi :: maybe and result values render their variant shapes
-T ok <root>/tests/08-pattern-matching/maybe_result_test.nomi :: maybe helpers map and default values
-T ok <root>/tests/08-pattern-matching/maybe_result_test.nomi :: result helpers map and default values
+H 24300cce39e1eb989a5a823da13a23d28a12c6b8bf4d5aa3a1c672d293a25d45
+T ok <root>/tests/08-pattern-matching/option_result_test.nomi :: option and result values render their variant shapes
+T ok <root>/tests/08-pattern-matching/option_result_test.nomi :: option helpers map and default values
+T ok <root>/tests/08-pattern-matching/option_result_test.nomi :: result helpers map and default values
 T test result: ok. 3 passed, 0 failed
 T
 C 08-pattern-matching/or_patterns_test.nomi
@@ -1539,6 +1573,23 @@ T ok <root>/tests/08-pattern-matching/or_patterns_test.nomi :: alternatives nest
 T ok <root>/tests/08-pattern-matching/or_patterns_test.nomi :: alternatives in each binding position
 T ok <root>/tests/08-pattern-matching/or_patterns_test.nomi :: a binding's fallback stands in for a payload whose alternatives always match
 T test result: ok. 6 passed, 0 failed
+T
+C 08-pattern-matching/qualified_distinct_patterns/kinds.nomi
+E 1
+N 0
+H 3314d71755fcac14766ccd9c1b510d76e24b2009b573e114f3d6e13b6c5ee0b4
+T --- stderr ---
+T nomi run: <root>/tests/08-pattern-matching/qualified_distinct_patterns/kinds.nomi declares no `fn main`, so there is no program to run
+T
+C 08-pattern-matching/qualified_distinct_patterns/qualified_distinct_patterns_test.nomi
+E 0
+N 4
+H c06631a967e71a3fe431e810456421d0dcf36dd1a2b2a4ebf4269bca847dd92d
+T ok <root>/tests/08-pattern-matching/qualified_distinct_patterns/qualified_distinct_patterns_test.nomi :: a list pattern names its distinct through the module
+T ok <root>/tests/08-pattern-matching/qualified_distinct_patterns/qualified_distinct_patterns_test.nomi :: a map pattern names its distinct through the module
+T ok <root>/tests/08-pattern-matching/qualified_distinct_patterns/qualified_distinct_patterns_test.nomi :: a vector and a set pattern name their distinct through the module
+T ok <root>/tests/08-pattern-matching/qualified_distinct_patterns/qualified_distinct_patterns_test.nomi :: a constructor pattern names its distinct through the module
+T test result: ok. 4 passed, 0 failed
 T
 C 08-pattern-matching/try_error_conversion_test.nomi
 E 0
@@ -1568,20 +1619,20 @@ T
 C 08-pattern-matching/try_test.nomi
 E 0
 N 4
-H 3c167c97487257ac5adb5c7a51e349edc451ff942504406aeea258b311e266c0
+H 60d9f00f2c5569ba84446b2e1a8c53098597e0d0240dc8caf87b55aa6b9afbc3
 T ok <root>/tests/08-pattern-matching/try_test.nomi :: unwraps? Result values and propagates Err values
 T ok <root>/tests/08-pattern-matching/try_test.nomi :: `?` unwraps only its immediate operand in surrounding expressions
-T ok <root>/tests/08-pattern-matching/try_test.nomi :: unwraps? Maybe values and propagates None
+T ok <root>/tests/08-pattern-matching/try_test.nomi :: unwraps? Option values and propagates None
 T ok <root>/tests/08-pattern-matching/try_test.nomi :: `?` can unwrap the previous pipe stage
 T test result: ok. 4 passed, 0 failed
 T
 C 08-pattern-matching/unit_patterns_test.nomi
 E 0
 N 4
-H 431f61412f99fe7b1514210447c311eeebd3c08a8c2c5bf8d8f823fdcd93094b
+H cbc2b972d368ac8556e8ee7632aa789812c7e931c4b378506449f64e691f568c
 T ok <root>/tests/08-pattern-matching/unit_patterns_test.nomi :: Ok(Unit) matches a Result<Unit, E>
 T ok <root>/tests/08-pattern-matching/unit_patterns_test.nomi :: Unit alone covers a Unit scrutinee
-T ok <root>/tests/08-pattern-matching/unit_patterns_test.nomi :: Unit in tuples, struct fields and Maybe
+T ok <root>/tests/08-pattern-matching/unit_patterns_test.nomi :: Unit in tuples, struct fields and Option
 T ok <root>/tests/08-pattern-matching/unit_patterns_test.nomi :: Unit in binding else, is and or patterns
 T test result: ok. 4 passed, 0 failed
 T
@@ -1705,9 +1756,9 @@ T
 C 09-functions-and-control-flow/nested_fn_try_test.nomi
 E 0
 N 4
-H 3797ca763a74a4dbffca3840d77e07961ec4814933abf4c9325b095ebc598d83
+H c310a5dab35c74fd8ac5a091106aca6a6b5ddb637e395db320aee91c1fc8d72a
 T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: `?` in a nested fn leaves the nested fn
-T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: `?` on a Maybe in a nested fn
+T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: `?` on an Option in a nested fn
 T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: a nested fn's `?` inside a named fn
 T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: a recursive nested fn with `?`
 T test result: ok. 4 passed, 0 failed
@@ -1849,11 +1900,25 @@ T ok <root>/tests/10-generics-and-type-wrappers/bounds_test.nomi :: interface bo
 T ok <root>/tests/10-generics-and-type-wrappers/bounds_test.nomi :: interface-bound aliases name reusable bound conjunctions
 T test result: ok. 2 passed, 0 failed
 T
+C 10-generics-and-type-wrappers/collection_refinements_test.nomi
+E 0
+N 8
+H a0821efd09a53e62460f8db7a0079863c62fd3cea46407eae590f7b37c4da6ce
+T ok <root>/tests/10-generics-and-type-wrappers/collection_refinements_test.nomi :: a List refinement iterates, matches and passes as its List
+T ok <root>/tests/10-generics-and-type-wrappers/collection_refinements_test.nomi :: a Map refinement iterates, looks up and passes as its Map
+T ok <root>/tests/10-generics-and-type-wrappers/collection_refinements_test.nomi :: a String refinement iterates, calls String and passes as its String
+T ok <root>/tests/10-generics-and-type-wrappers/collection_refinements_test.nomi :: a Vector refinement iterates, calls Vector and passes as its Vector
+T ok <root>/tests/10-generics-and-type-wrappers/collection_refinements_test.nomi :: a Set refinement iterates and spreads as its Set
+T ok <root>/tests/10-generics-and-type-wrappers/collection_refinements_test.nomi :: a refinement passes where an Iter is expected
+T ok <root>/tests/10-generics-and-type-wrappers/collection_refinements_test.nomi :: a literal builds a refinement of a refined collection, and its call form takes one
+T ok <root>/tests/10-generics-and-type-wrappers/collection_refinements_test.nomi :: a value made by try_from iterates as its base
+T test result: ok. 8 passed, 0 failed
+T
 C 10-generics-and-type-wrappers/covariant_conversion_test.nomi
 E 0
 N 7
-H 511eb2797944186fe355f4c8d6bad316ba68cb8a1f60ccb775821db3cf1a087a
-T ok <root>/tests/10-generics-and-type-wrappers/covariant_conversion_test.nomi :: Maybe and List
+H babd8b843c8e428e575e446e93b79544a64d88aaf561de509b314fff938b9ae2
+T ok <root>/tests/10-generics-and-type-wrappers/covariant_conversion_test.nomi :: Option and List
 T ok <root>/tests/10-generics-and-type-wrappers/covariant_conversion_test.nomi :: Result, from a call's arguments
 T ok <root>/tests/10-generics-and-type-wrappers/covariant_conversion_test.nomi :: user enums and structs
 T ok <root>/tests/10-generics-and-type-wrappers/covariant_conversion_test.nomi :: Map, Set and Vector
@@ -1919,12 +1984,30 @@ T ok <root>/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi 
 T ok <root>/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi :: a generic enum with an inherent impl
 T test result: ok. 4 passed, 0 failed
 T
+C 10-generics-and-type-wrappers/generic_refinements_test.nomi
+E 0
+N 3
+H e2f2e72728ae827631416afaa8cdba585f2e565eb1563da0ba5c079c7d5af710
+T ok <root>/tests/10-generics-and-type-wrappers/generic_refinements_test.nomi :: literals are checked at their type arguments
+T ok <root>/tests/10-generics-and-type-wrappers/generic_refinements_test.nomi :: try_from checks every rule at its type arguments
+T ok <root>/tests/10-generics-and-type-wrappers/generic_refinements_test.nomi :: values convert as their parents do
+T test result: ok. 3 passed, 0 failed
+T
 C 10-generics-and-type-wrappers/generics_test.nomi
 E 0
 N 1
 H 035bb3d608d5d046af74da14a1c9585c6706ec2c9d298b991eb626ca3f987edc
 T ok <root>/tests/10-generics-and-type-wrappers/generics_test.nomi :: generic structs enums interfaces and functions preserve types
 T test result: ok. 1 passed, 0 failed
+T
+C 10-generics-and-type-wrappers/narrowing_test.nomi
+E 0
+N 3
+H 92757df9e31a5edeb284cecfd14e5c6f01048a1c6addd85e7bacbac082c267b5
+T ok <root>/tests/10-generics-and-type-wrappers/narrowing_test.nomi :: a check narrows the binding it guards
+T ok <root>/tests/10-generics-and-type-wrappers/narrowing_test.nomi :: a narrowed value is its base at run time
+T ok <root>/tests/10-generics-and-type-wrappers/narrowing_test.nomi :: a float that is not zero may be NaN, so it does not narrow
+T test result: ok. 3 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/opaque_types/counter.nomi
 E 1
@@ -1943,10 +2026,10 @@ T
 C 10-generics-and-type-wrappers/opaque_types/opaque_types_test.nomi
 E 0
 N 3
-H 3081a4e8d5ec14855d60334fc0849048486fbc9d6eb3e3567790612703f8b3ec
+H 82028c4fcccf2bb229c13e63e6736e78d4e3504880230c0d6b1e732a1a8f020a
 T ok <root>/tests/10-generics-and-type-wrappers/opaque_types/opaque_types_test.nomi :: opaque distinct types expose smart constructors and accessors
 T ok <root>/tests/10-generics-and-type-wrappers/opaque_types/opaque_types_test.nomi :: opaque structs expose exported constructors updaters and accessors
-T ok <root>/tests/10-generics-and-type-wrappers/opaque_types/opaque_types_test.nomi :: opaque enums expose predicates and maybe-returning accessors
+T ok <root>/tests/10-generics-and-type-wrappers/opaque_types/opaque_types_test.nomi :: opaque enums expose predicates and option-returning accessors
 T test result: ok. 3 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/opaque_types/status.nomi
@@ -1955,6 +2038,63 @@ N 0
 H 0ef8acd590713201da9feae80bfd8f745db519b3b41c25693a378be935094c0b
 T --- stderr ---
 T nomi run: <root>/tests/10-generics-and-type-wrappers/opaque_types/status.nomi declares no `fn main`, so there is no program to run
+T
+C 10-generics-and-type-wrappers/refined_types_test.nomi
+E 0
+N 6
+H 0c55320920a127ffcd1a1f8b0f68df0b015a8ce7beceaf227c7c92887f8308f1
+T ok <root>/tests/10-generics-and-type-wrappers/refined_types_test.nomi :: a validated type is built from a checked literal or try_from
+T ok <root>/tests/10-generics-and-type-wrappers/refined_types_test.nomi :: a type over a refinement checks the refinement's rules
+T ok <root>/tests/10-generics-and-type-wrappers/refined_types_test.nomi :: a rule's type implements TryFrom of its base
+T ok <root>/tests/10-generics-and-type-wrappers/refined_types_test.nomi :: an intersection of refinements takes a value of each
+T ok <root>/tests/10-generics-and-type-wrappers/refined_types_test.nomi :: a generic alias is its target
+T ok <root>/tests/10-generics-and-type-wrappers/refined_types_test.nomi :: the checker refuses what converts nowhere
+T test result: ok. 6 passed, 0 failed
+T
+C 10-generics-and-type-wrappers/refinement_modules/refinement_modules_test.nomi
+E 0
+N 2
+H 83bd98e77cc6b42f3f4921c036053f369c3475e8ff7f0e133881a7a0d31a40a6
+T ok <root>/tests/10-generics-and-type-wrappers/refinement_modules/refinement_modules_test.nomi :: a refinement of another file's refinement checks the whole chain
+T ok <root>/tests/10-generics-and-type-wrappers/refinement_modules/refinement_modules_test.nomi :: values of another file's refinements convert up
+T test result: ok. 2 passed, 0 failed
+T
+C 10-generics-and-type-wrappers/refinement_modules/units.nomi
+E 1
+N 0
+H f6cd99c17e637e2fa84262d23367e7c63ddc723229d6063d1ccf2e9ee10a4f6c
+T --- stderr ---
+T nomi run: <root>/tests/10-generics-and-type-wrappers/refinement_modules/units.nomi declares no `fn main`, so there is no program to run
+T
+C 10-generics-and-type-wrappers/refinements_test.nomi
+E 0
+N 11
+H b6a69a5fefbb4f800120a1c185c386fe268938884f09520d75dbe2d980a34c7e
+T ok <root>/tests/10-generics-and-type-wrappers/refinements_test.nomi :: a literal where a refinement is expected is that refinement
+T ok <root>/tests/10-generics-and-type-wrappers/refinements_test.nomi :: try_from checks a value when the program runs
+T ok <root>/tests/10-generics-and-type-wrappers/refinements_test.nomi :: try_from checks every rule up the chain
+T ok <root>/tests/10-generics-and-type-wrappers/refinements_test.nomi :: a refined value converts up to its ancestors and its base
+T ok <root>/tests/10-generics-and-type-wrappers/refinements_test.nomi :: a container of a refinement passes as a container of its base
+T ok <root>/tests/10-generics-and-type-wrappers/refinements_test.nomi :: a refinement's impl keeps its rule with unchecked
+T ok <root>/tests/10-generics-and-type-wrappers/refinements_test.nomi :: division by a NonZeroInt cannot trap
+T ok <root>/tests/10-generics-and-type-wrappers/refinements_test.nomi :: a struct refinement checks its literals and try_from
+T ok <root>/tests/10-generics-and-type-wrappers/refinements_test.nomi :: destructuring a refinement reads its parent
+T ok <root>/tests/10-generics-and-type-wrappers/refinements_test.nomi :: a literal pattern matches a refined value
+T ok <root>/tests/10-generics-and-type-wrappers/refinements_test.nomi :: the checker rejects a value no rule vouched for
+T test result: ok. 11 passed, 0 failed
+T
+C 10-generics-and-type-wrappers/std_refinements_test.nomi
+E 0
+N 7
+H e34418e221dd79947f35e6fcaf3e3d03ee6026f660a137045d1c91b52aec8aee
+T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: the prelude's numeric refinements take literals
+T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: a PositiveInt passes as a NonNegativeInt, a NonZeroInt and an Int
+T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: try_from checks each parent's rule and its own
+T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: the converted functions take refined arguments
+T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: a PositiveDuration takes a typed literal
+T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: a computed value goes through try_from
+T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: arithmetic keeps the std numeric refinements where they hold
+T test result: ok. 7 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/turbofish_test.nomi
 E 0
@@ -1973,12 +2113,12 @@ T
 C 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi
 E 0
 N 8
-H cdbbc10a72de87d282badc6c651668e28072cd6aea1855190fbd22218b12599a
+H 0c79893b5aea966a6256071bdf1a82330037684e0d8431bab56fc517b55e2088
 T ok <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi :: the route list of an app
 T ok <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi :: List
 T ok <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi :: branches and generic calls
 T ok <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi :: nested collections
-T ok <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi :: Maybe and Result
+T ok <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi :: Option and Result
 T ok <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi :: functions
 T ok <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi :: tuples, records and fields
 T ok <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi :: Map and Set
@@ -2049,14 +2189,13 @@ T test result: ok. 4 passed, 0 failed
 T
 C 11-interfaces-and-impls/comparable_defaults_test.nomi
 E 0
-N 5
-H 9675471c0d2393fb44e1561fc760736310bfe2274f608498a4e96878ffa6811b
+N 4
+H c369a5078030336fe405e38abfaec2a1059f05f8df313cade91a0f043ad2a886
 T ok <root>/tests/11-interfaces-and-impls/comparable_defaults_test.nomi :: a derived Comparable has min, max and clamp
 T ok <root>/tests/11-interfaces-and-impls/comparable_defaults_test.nomi :: a tie returns the first argument
 T ok <root>/tests/11-interfaces-and-impls/comparable_defaults_test.nomi :: clamp through a generic bound
-T ok <root>/tests/11-interfaces-and-impls/comparable_defaults_test.nomi :: a NaN value stays NaN, a NaN bound traps
-T ok <root>/tests/11-interfaces-and-impls/comparable_defaults_test.nomi :: clamp with low above high traps, naming both bounds
-T test result: ok. 5 passed, 0 failed
+T ok <root>/tests/11-interfaces-and-impls/comparable_defaults_test.nomi :: a NaN value stays NaN, and a range with a NaN end is no ClosedRange
+T test result: ok. 4 passed, 0 failed
 T
 C 11-interfaces-and-impls/container_impls/container_impls_test.nomi
 E 0
@@ -2158,14 +2297,14 @@ T
 C 11-interfaces-and-impls/existential_equality/existential_equality_test.nomi
 E 0
 N 12
-H fcff5210076dca592ebedb0c87bec6ae77f5ec7920c56ca645ce35516c65ac38
+H a8aeae035a6a77924fce5fb863c56c53fea7444a0afb7194238d45d04ba947a9
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: two values of one struct type compare by its fields
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: values of two concrete types are unequal
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: a hand-written Equatable decides
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: a boxed container compares by the type it was held at, then its value
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: an embeds enum's value is unequal to its embedded struct's
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: an embeds enum's hand-written Equatable decides for its values
-T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: inside a tuple, a Maybe and a list
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: inside a tuple, an Option and a list
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: a Set keeps one of each equal value
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: a Map keyed by interface values
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: a Map keyed by lists of interface values
@@ -2368,17 +2507,18 @@ T test result: ok. 6 passed, 0 failed
 T
 C 11-interfaces-and-impls/remainder_test.nomi
 E 0
-N 8
-H ec6f8976623593a6512c8a3593a7e1691b7b1d0617fb4d8f97a03bd9d7990fcb
+N 9
+H 1231a792b3279b97db9ec75faa52f2d0fdbc64d612e4fe578a2ac1cf367c0a2c
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Int remainder takes the sign of the left operand
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Int remainder by a NonZeroInt cannot trap
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Float remainder is IEEE fmod
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Decimal remainder is exact at the larger scale
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Duration remainder is how far into the interval
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a type of its own implements Remainder
-T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a remainder by zero traps
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a remainder by a divisor that may be zero is refused
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a NonZeroInt the program checks while it runs cannot divide by zero
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a type without a Remainder impl is refused at the operator
-T test result: ok. 8 passed, 0 failed
+T test result: ok. 9 passed, 0 failed
 T
 C 11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi
 E 0
@@ -2595,14 +2735,14 @@ T ok <root>/tests/12-derives-and-standard-interfaces/host_values_as_display_test
 T ok <root>/tests/12-derives-and-standard-interfaces/host_values_as_display_test.nomi :: a Bytes or a Regex inside a container held as Display
 T test result: ok. 3 passed, 0 failed
 T
-C 12-derives-and-standard-interfaces/maybe_result_equatable_test.nomi
+C 12-derives-and-standard-interfaces/option_result_equatable_test.nomi
 E 0
 N 4
-H 47bbdd27f7dff2c2aaea0d58aa511b114d4a6ab1cbaa2024d95cdf8b72369840
-T ok <root>/tests/12-derives-and-standard-interfaces/maybe_result_equatable_test.nomi :: maybe values support type-qualified equality
-T ok <root>/tests/12-derives-and-standard-interfaces/maybe_result_equatable_test.nomi :: result values support type-qualified equality
-T ok <root>/tests/12-derives-and-standard-interfaces/maybe_result_equatable_test.nomi :: maybe and result values support structural hashing
-T ok <root>/tests/12-derives-and-standard-interfaces/maybe_result_equatable_test.nomi :: maybe equality works as a pipeline predicate
+H f41c99b53c177fb5887d2836e425b0a4e0a8f5ebb6f1f9b584655d26a922536e
+T ok <root>/tests/12-derives-and-standard-interfaces/option_result_equatable_test.nomi :: option values support type-qualified equality
+T ok <root>/tests/12-derives-and-standard-interfaces/option_result_equatable_test.nomi :: result values support type-qualified equality
+T ok <root>/tests/12-derives-and-standard-interfaces/option_result_equatable_test.nomi :: option and result values support structural hashing
+T ok <root>/tests/12-derives-and-standard-interfaces/option_result_equatable_test.nomi :: option equality works as a pipeline predicate
 T test result: ok. 4 passed, 0 failed
 T
 C 12-derives-and-standard-interfaces/ordering/ordering_test.nomi
@@ -2622,6 +2762,13 @@ N 0
 H 237c5977cadc3f265580afb495787a9124ed0dcd2f04f9edad205da1586c69e9
 T --- stderr ---
 T nomi run: <root>/tests/12-derives-and-standard-interfaces/ordering/test_helpers.nomi declares no `fn main`, so there is no program to run
+T
+C 12-derives-and-standard-interfaces/refinement_fields_test.nomi
+E 0
+N 1
+H 3b3b1a22a3d010c39bb557088e00bcaae70ecd60484c0754f642263aafafb555
+T ok <root>/tests/12-derives-and-standard-interfaces/refinement_fields_test.nomi :: refinement fields compare and hash as their base values do
+T test result: ok. 1 passed, 0 failed
 T
 C 12-derives-and-standard-interfaces/set_debug_test.nomi
 E 0
@@ -2713,16 +2860,16 @@ T
 C 13-iterators-and-pipes/collect_results_test.nomi
 E 0
 N 9
-H 5d8def3b3642fff6e0eda8659fe7cebe6098b3a2c9953e5096ec9a4670a7f6e8
+H 2359d1f840677c7f44df9a644a6bf7e0a3041c1d434dfe9e76748bf5b0e8833a
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.collect keeps every Ok value in order
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.collect returns the first Err
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.collect accepts a list, a vector and an empty input
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.collect stops pulling at the first Err
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.collect under `?`
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.partition keeps input order on both sides
-T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Maybe.collect of a user struct
-T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Maybe.collect stops pulling at the first None
-T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Maybe.values drops every None
+T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Option.collect of a user struct
+T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Option.collect stops pulling at the first None
+T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Option.values drops every None
 T test result: ok. 9 passed, 0 failed
 T
 C 13-iterators-and-pipes/constrained_sort/constrained_sort_test.nomi
@@ -2750,21 +2897,30 @@ T
 C 13-iterators-and-pipes/control_flow_test.nomi
 E 0
 N 8
-H 1af2f8a8c56befbe525fbefc0988a2696ae0113405f9e2838608b2b2b81e2a9c
+H 938c103c77f9b683d3d5b14f14d6d450ec6a8df8bb19b3636e67d2317a45c5f0
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: reduce supports break and continue
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: map supports break and continue
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: filter supports break values
-T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: find returns Maybe values
+T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: find returns Option values
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: each accepts break continue and return in callbacks
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: return inside iter callbacks is lambda scoped
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: reduce with a pattern seed supports continue
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: an iter-sensitive function is passed as the callback itself
 T test result: ok. 8 passed, 0 failed
 T
+C 13-iterators-and-pipes/element_ranges_test.nomi
+E 0
+N 3
+H d3d4bb71b4b921bbc2c7754094c0d1d149bdea8186d07d51bb0c7d6fbe729768
+T ok <root>/tests/13-iterators-and-pipes/element_ranges_test.nomi :: a range's elements divide
+T ok <root>/tests/13-iterators-and-pipes/element_ranges_test.nomi :: the fact passes through adapters and into captures
+T ok <root>/tests/13-iterators-and-pipes/element_ranges_test.nomi :: an element that may be zero is refused
+T test result: ok. 3 passed, 0 failed
+T
 C 13-iterators-and-pipes/infinite_test.nomi
 E 0
 N 9
-H e42021aa6b3d7fb5e659731d18c71205786de599724729d72ba95de7681ef344
+H dac4e1bb34093cd1e8a7df8e265271342ed8aa064644cca72ab896f3191c2868
 T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: the sources that never end say so
 T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: finite sources do not
 T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: a user source that does not write is_infinite behaves as before
@@ -2773,7 +2929,7 @@ T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: adapters that can
 T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: zip is infinite only when both sides are, concat when either is
 T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: take counts what it keeps
 T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: terminals that can stop early finish on an infinite source
-T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: Maybe.collect stops an infinite source at the first miss
+T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: Option.collect stops an infinite source at the first miss
 T test result: ok. 9 passed, 0 failed
 T
 C 13-iterators-and-pipes/iter_equality_test.nomi
@@ -2798,7 +2954,7 @@ T
 C 13-iterators-and-pipes/iter_test.nomi
 E 0
 N 18
-H 4f0873ddbc3679d18ac670b47f468f1fe779264c004e0ec61dc0284c8150f998
+H 2d90c03a4d7923904709106b444504200c5860fb4464b738b5593a3ac3d120df
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter constructors produce lazy values that can be bounded
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter terminals inspect positions and size
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: lazy adapters fuse over bounded infinite sources
@@ -2807,7 +2963,7 @@ T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: cycle concat and with
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: zip pairs values and stops at the shorter input
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter mapping filtering flat mapping and reducing work over lists
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter search predicates short circuit
-T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter flattening materializes nested lists
+T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter flattening yields each inner element in order
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter chunking groups adjacent values
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter materializers collect to maps strings and sorted lists
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter partition and group_by collect list values
@@ -2881,17 +3037,20 @@ T ok <root>/tests/13-iterators-and-pipes/loop_control_test.nomi :: a loop answer
 T ok <root>/tests/13-iterators-and-pipes/loop_control_test.nomi :: a generic seed pins the loop state type
 T test result: ok. 5 passed, 0 failed
 T
-C 13-iterators-and-pipes/maybe_iter_test.nomi
+C 13-iterators-and-pipes/mean_test.nomi
 E 0
-N 6
-H fe70eec3ea859fd51696c369886ccb453efff3400a360d55bf02b0ab84b2ffbf
-T ok <root>/tests/13-iterators-and-pipes/maybe_iter_test.nomi :: a Some pushes its value and a None pushes nothing
-T ok <root>/tests/13-iterators-and-pipes/maybe_iter_test.nomi :: a Maybe knows its count
-T ok <root>/tests/13-iterators-and-pipes/maybe_iter_test.nomi :: flat_map keeps the Some values a function answers
-T ok <root>/tests/13-iterators-and-pipes/maybe_iter_test.nomi :: a Maybe enters an Iter position
-T ok <root>/tests/13-iterators-and-pipes/maybe_iter_test.nomi :: Maybe.map and Iter.map stay apart
-T ok <root>/tests/13-iterators-and-pipes/maybe_iter_test.nomi :: a lambda in a pipeline compares a prelude Maybe
-T test result: ok. 6 passed, 0 failed
+N 9
+H 088947811e993e862cd42a40dcbdc63a89ba3e39e5264f245014cb9d1762b46b
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: an empty source has no mean
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: an Int mean is the exact fraction rounded once to a Float
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: a Float mean sums with compensation
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: a Decimal mean divides the exact sum with Decimal's /
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: a Duration mean rounds to the nearest nanosecond, ties to even
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: mean_by averages a key of each element
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: a lazy source averages without a list
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: NonNegativeInt lengths average as Ints, to a Float
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: a program type implements Averageable
+T test result: ok. 9 passed, 0 failed
 T
 C 13-iterators-and-pipes/min_max_test.nomi
 E 0
@@ -2907,6 +3066,18 @@ T ok <root>/tests/13-iterators-and-pipes/min_max_test.nomi :: Iter.min and Iter.
 T ok <root>/tests/13-iterators-and-pipes/min_max_test.nomi :: Iter.min_by and Iter.max_by compare a key, first on ties
 T ok <root>/tests/13-iterators-and-pipes/min_max_test.nomi :: an empty list literal needs no element type
 T test result: ok. 9 passed, 0 failed
+T
+C 13-iterators-and-pipes/option_iter_test.nomi
+E 0
+N 6
+H 74bb671b14b5c8ac72940bfefbc154e32e8dd361ae15af2cbefe344ea0e99315
+T ok <root>/tests/13-iterators-and-pipes/option_iter_test.nomi :: a Some pushes its value and a None pushes nothing
+T ok <root>/tests/13-iterators-and-pipes/option_iter_test.nomi :: an Option knows its count
+T ok <root>/tests/13-iterators-and-pipes/option_iter_test.nomi :: flat_map keeps the Some values a function answers
+T ok <root>/tests/13-iterators-and-pipes/option_iter_test.nomi :: an Option enters an Iter position
+T ok <root>/tests/13-iterators-and-pipes/option_iter_test.nomi :: Option.map and Iter.map stay apart
+T ok <root>/tests/13-iterators-and-pipes/option_iter_test.nomi :: a lambda in a pipeline compares a prelude Option
+T test result: ok. 6 passed, 0 failed
 T
 C 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi
 E 0
@@ -3788,13 +3959,6 @@ T --- stderr ---
 T boot cleanup
 T usage: count <file>
 T
-C 15-app-and-defer/exit_status/out_of_range.nomi
-E 1
-N 0
-H 64f619b8852dac5aea29223abb5bb676612b923873d87daed3cb0b17fc0ce571
-T --- stderr ---
-T exit code 256 is outside 0 to 255
-T
 C 15-app-and-defer/exit_status/own_exit.nomi
 E 1
 N 0
@@ -3895,10 +4059,10 @@ T
 C 15-app-and-defer/with_overrides/with_overrides_test.nomi
 E 0
 N 5
-H 614c8ffea68a0ea84ad66e66ba77ff067908457c204057c6c1662608ce93f054
+H bb1704909e8343d8bc3dec9efdaeba6c4575308b5cd87397a492668b5f889f34
 T ok <root>/tests/15-app-and-defer/with_overrides/with_overrides_test.nomi :: with / a .Variant value takes the field's enum
 T ok <root>/tests/15-app-and-defer/with_overrides/with_overrides_test.nomi :: with / a later with line sees the overrides above it
-T ok <root>/tests/15-app-and-defer/with_overrides/with_overrides_test.nomi :: with / a closure reads the fields in force when it is called
+T ok <root>/tests/15-app-and-defer/with_overrides/with_overrides_test.nomi :: with / a closure keeps the fields in force where it is made
 T ok <root>/tests/15-app-and-defer/with_overrides/with_overrides_test.nomi :: with / a with in a branch ends with the branch
 T ok <root>/tests/15-app-and-defer/with_overrides/with_overrides_test.nomi :: with / a with in an assertion subject's arm ends with the arm
 T test result: ok. 5 passed, 0 failed
@@ -3945,9 +4109,8 @@ T nomi run: <root>/tests/16-concurrency/concurrent_diagnostics/test_helpers.nomi
 T
 C 16-concurrency/concurrent_runtime_test.nomi
 E 0
-N 9
-H ec8c830df5504205b9d4ce6d6ef1912603aed2960823ad43f1558073d23b2605
-T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: buffered rejects a capacity that is not a buffer
+N 8
+H 70649c9e762a604cda9f778fc2084ee857c2036a23e4cee978de2ccec8bac651
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: unbuffered send and receive meet across two tasks
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: producer consumer pipeline drains after channel close
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: parallel sleepers complete inside concurrent block
@@ -3956,7 +4119,7 @@ T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: nested concurre
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: env context timeout cancels blocked channel receives
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: sibling cancellation is observable under a virtual clock / a short-circuit cancels its siblings instead of waiting for them
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: sibling cancellation is observable under a virtual clock / cancellation reaches tasks nested inside a cancelled sibling
-T test result: ok. 9 passed, 0 failed
+T test result: ok. 8 passed, 0 failed
 T
 C 16-concurrency/jobs/app.nomi
 E 0
@@ -3966,8 +4129,8 @@ T hello, Ada
 T
 C 16-concurrency/jobs/jobs_test.nomi
 E 0
-N 8
-H 536094f90ad0c95512ae66d3c26671098cee600ab5f2c36f863433aa031cc6cd
+N 9
+H 48e13224645a76c725900a6e767b86b460a5c14e77b5164818c908371caa3508
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / it runs a job enqueued after it starts
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / it runs a job enqueued before it starts
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a completed job is marked completed
@@ -3975,8 +4138,9 @@ T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memo
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a discard is final
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a trap is a retry that names the trap
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a job past its timeout is cancelled and retried
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / two handlers of one kind are an error, and nothing starts
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker with a start rate / it starts no more jobs a second than its rate
-T test result: ok. 8 passed, 0 failed
+T test result: ok. 9 passed, 0 failed
 T
 C 16-concurrency/jobs/schedules_test.nomi
 E 0
@@ -4007,26 +4171,26 @@ T
 C 16-concurrency/message_loop/message_loop_test.nomi
 E 0
 N 4
-H 486a09cc2a4ecf5d5f8e7960ca09e98e70babd50b1b2df9f579bdc227cfc9252
+H 2bebcaad4e3aaea82575b27e6b52519e26cf81871a0c2dbfd80c0a4dc6bf8b1e
 T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / messages accumulate into state a caller can read back
 T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / each caller gets its own reply
 T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / a handler that breaks restarts the worker with fresh state
 T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / a call observes every cast queued before it
 T test result: ok. 4 passed, 0 failed
 T --- stderr ---
-T nomi: background task errored (attempt 1): line 103: division by zero — retrying in <jitter>
+T nomi: background task errored (attempt 1): line 103: `NonZeroInt.try_from(0)` found nothing — retrying in <jitter>
 T
 C 16-concurrency/select_test.nomi
 E 0
 N 14
-H fefe4c627c5cad9891890fe029b66d87deed7d2c747c62fac98a5ed0f93c6388
+H 627a155c49a2e8b2c846abc08736177b07ebf2929688a42b84a7961d347d6755
 T ok <root>/tests/16-concurrency/select_test.nomi :: the first listed ready arm wins
 T ok <root>/tests/16-concurrency/select_test.nomi :: arms over channels of different element types share one result
 T ok <root>/tests/16-concurrency/select_test.nomi :: a closed channel is ready with None, a send on one with ChannelClosed
 T ok <root>/tests/16-concurrency/select_test.nomi :: a send arm waits for room in the buffer
 T ok <root>/tests/16-concurrency/select_test.nomi :: a zero timer listed last makes a select that never waits
 T ok <root>/tests/16-concurrency/select_test.nomi :: receive_within tells a value, a closed channel and a timeout apart
-T ok <root>/tests/16-concurrency/select_test.nomi :: a select with no arms is a fault
+T ok <root>/tests/16-concurrency/select_test.nomi :: a select takes a non-empty list of arms
 T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / a timer fires when nothing else is ready
 T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / a value that arrives first beats the timer
 T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / the shorter of two timers fires
@@ -4075,9 +4239,9 @@ T
 C 17-typed-literals/html_templates_test.nomi
 E 0
 N 14
-H 8491001c0e9518f6ee19ecb5da35fbaf2a6169a002551c13b322189d5a59489b
+H 2fb17d3be003d1e17920a1a5fbaea6960ace508ce27134bcdbfd82fc6735cc4d
 T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: element text escapes a String and keeps an Html
-T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a List, a Maybe and a program's own type render in element text
+T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a List, an Option and a program's own type render in element text
 T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a quoted attribute escapes both quotes, in either quote
 T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: the start of a URL takes a Url or a SafeUrl, and refuses a javascript scheme
 T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a slot later in a URL is escaped for its part
@@ -4088,8 +4252,8 @@ T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a multi-line tem
 T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a raw literal is a template with no slots
 T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: Html values are equal by their text
 T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: element text writes any other Display value as escaped text
-T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a Maybe in a quoted attribute writes its value, or nothing for None
-T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a Maybe in a URL, a style value or a title writes its value, or nothing
+T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: an Option in a quoted attribute writes its value, or nothing for None
+T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: an Option in a URL, a style value or a title writes its value, or nothing
 T test result: ok. 14 passed, 0 failed
 T
 C 17-typed-literals/toml_literal_test.nomi
@@ -4183,221 +4347,94 @@ T ok <root>/tests/17-typed-literals/without_slots_test.nomi :: text known only a
 T ok <root>/tests/17-typed-literals/without_slots_test.nomi :: an infallible handler's literal keeps its type
 T test result: ok. 6 passed, 0 failed
 T
-C 18-ffi-and-dynamic/callback_ffi_app/ffi.nomi
-E 1
-N 0
-H 0a8c5d03c53d6a571ec736fef77d18b342882420131caf44063a896a8c10d128
-T --- stderr ---
-T nomi run: <root>/tests/18-ffi-and-dynamic/callback_ffi_app/ffi.nomi declares no `fn main`, so there is no program to run
-T
-C 18-ffi-and-dynamic/callback_ffi_app/main.nomi
-E 0
-N 0
-H aebba5eeaaad4d5655cae740b65162c4e1f35297e7eb77f51c1cf9429f2230ee
-T ha!!
-T
-C 18-ffi-and-dynamic/callback_ffi_app/main_test.nomi
+C 18-json-and-dynamic/dynamic_decoder_test.nomi
 E 0
 N 1
-H 99b5f411d2d84ba4f9b46ff3981a5c05f3ef25b082bb6166328066285df7dc8a
-T ok <root>/tests/18-ffi-and-dynamic/callback_ffi_app/main_test.nomi :: Go callback parameter can call Nomi lambda
+H f9a6747cc7ce0c6e0ee4f1c7cd8add542f263f9ca7c56fff1b04717137850aea
+T ok <root>/tests/18-json-and-dynamic/dynamic_decoder_test.nomi :: dynamic.Error display renders root field and index paths
 T test result: ok. 1 passed, 0 failed
 T
-C 18-ffi-and-dynamic/context_ffi_app/ffi.nomi
-E 1
-N 0
-H a03ed76dd6a023d526f54c9d7c5d51fd041d8b37055b2db0d706935ca17e7b24
-T --- stderr ---
-T nomi run: <root>/tests/18-ffi-and-dynamic/context_ffi_app/ffi.nomi declares no `fn main`, so there is no program to run
-T
-C 18-ffi-and-dynamic/context_ffi_app/main.nomi
-E 0
-N 0
-H 3f5265f6349f7af770e9ca6f0e2677f5af1c0828316f083ad29041d0a2870beb
-T False
-T True
-T context deadline exceeded
-T
-C 18-ffi-and-dynamic/context_ffi_app/main_test.nomi
-E 0
-N 2
-H 36246e3fce409a5b12c26ac38680c9405c4661a4534dfbf179507ec9d897ca11
-T ok <root>/tests/18-ffi-and-dynamic/context_ffi_app/main_test.nomi :: a Go function receives the task's context / no deadline reaches Go outside a bounded region
-T ok <root>/tests/18-ffi-and-dynamic/context_ffi_app/main_test.nomi :: a Go function receives the task's context / a Context.with_timeout deadline ends the Go call
-T test result: ok. 2 passed, 0 failed
-T
-C 18-ffi-and-dynamic/duration_ffi_app/ffi.nomi
-E 1
-N 0
-H 834a4da869f98331b726204231cab96065668e6757d981ad72c0213e67b91e71
-T --- stderr ---
-T nomi run: <root>/tests/18-ffi-and-dynamic/duration_ffi_app/ffi.nomi declares no `fn main`, so there is no program to run
-T
-C 18-ffi-and-dynamic/duration_ffi_app/main.nomi
-E 0
-N 0
-H f5aee7df0c39c9481508d69657ba4a0d39b7198bf97969ad11d50207a7f60228
-T 3000
-T
-C 18-ffi-and-dynamic/duration_ffi_app/main_test.nomi
-E 0
-N 2
-H 2b2a869c0bdcc0a047724da3e4005c96e379b8b1bb69e9ee29638aad6108ce1b
-T ok <root>/tests/18-ffi-and-dynamic/duration_ffi_app/main_test.nomi :: Go time.Duration projects to Nomi Duration
-T ok <root>/tests/18-ffi-and-dynamic/duration_ffi_app/main_test.nomi :: Nomi Duration passes back to Go time.Duration
-T test result: ok. 2 passed, 0 failed
-T
-C 18-ffi-and-dynamic/dynamic_decoder_test.nomi
-E 0
-N 1
-H 178e3b2a5eeae3725d85ee030cbf0365c69349f8b9b87951434827fb6cb88b7b
-T ok <root>/tests/18-ffi-and-dynamic/dynamic_decoder_test.nomi :: dynamic.Error display renders root field and index paths
-T test result: ok. 1 passed, 0 failed
-T
-C 18-ffi-and-dynamic/inline_go_block_app/ffi.nomi
-E 1
-N 0
-H 18af813622b7a32246ae60b599a85b3021b8c1453f78b3c67bb08f7a431eda54
-T --- stderr ---
-T nomi run: <root>/tests/18-ffi-and-dynamic/inline_go_block_app/ffi.nomi declares no `fn main`, so there is no program to run
-T
-C 18-ffi-and-dynamic/inline_go_block_app/main.nomi
-E 0
-N 0
-H 271860cdb285fa3ae37448a7f9b4855c0da46fd853985fa2ffce46193f0603f3
-T INLINE
-T
-C 18-ffi-and-dynamic/inline_go_block_app/main_test.nomi
-E 0
-N 2
-H 31ca40b86e95276419a7d560e35f54ec7aa5e53fba9aa770eab5797b4627352a
-T ok <root>/tests/18-ffi-and-dynamic/inline_go_block_app/main_test.nomi :: local Go package functions are available
-T ok <root>/tests/18-ffi-and-dynamic/inline_go_block_app/main_test.nomi :: local Go package types can back opaque Nomi types
-T test result: ok. 2 passed, 0 failed
-T
-C 18-ffi-and-dynamic/json_anon_struct_test.nomi
+C 18-json-and-dynamic/json_anon_struct_test.nomi
 E 0
 N 6
-H ae3fca67ee4bff842c70eca5d1278c8e67d65436a2917edd1d273eff1b05d256
-T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: an anonymous struct encodes as an object of its fields
-T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: a None field encodes as null
-T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: an anonymous struct decodes from an object, a missing Maybe field as None
-T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: a decode error names the field that does not read
-T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: anonymous structs nest in each other, in containers and in a named struct
-T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: an anonymous struct reads back what it writes
+H 3fce4601b2d12e109ceaebc361b375e1ac45443870fd34dd1f83a7f84af28e4b
+T ok <root>/tests/18-json-and-dynamic/json_anon_struct_test.nomi :: an anonymous struct encodes as an object of its fields
+T ok <root>/tests/18-json-and-dynamic/json_anon_struct_test.nomi :: a None field encodes as null
+T ok <root>/tests/18-json-and-dynamic/json_anon_struct_test.nomi :: an anonymous struct decodes from an object, a missing Option field as None
+T ok <root>/tests/18-json-and-dynamic/json_anon_struct_test.nomi :: a decode error names the field that does not read
+T ok <root>/tests/18-json-and-dynamic/json_anon_struct_test.nomi :: anonymous structs nest in each other, in containers and in a named struct
+T ok <root>/tests/18-json-and-dynamic/json_anon_struct_test.nomi :: an anonymous struct reads back what it writes
 T test result: ok. 6 passed, 0 failed
 T
-C 18-ffi-and-dynamic/json_container_decode_test.nomi
+C 18-json-and-dynamic/json_container_decode_test.nomi
 E 0
 N 7
-H 9a0ac6a2f79ce663bd3f920559783977bb1f930db2243f9b297b675325c98654
-T ok <root>/tests/18-ffi-and-dynamic/json_container_decode_test.nomi :: scalar decode still resolves through the call-site type argument
-T ok <root>/tests/18-ffi-and-dynamic/json_container_decode_test.nomi :: List decode binds the element type from the type argument
-T ok <root>/tests/18-ffi-and-dynamic/json_container_decode_test.nomi :: Maybe decode binds the payload type and maps null to None
-T ok <root>/tests/18-ffi-and-dynamic/json_container_decode_test.nomi :: Map decode binds the value type
-T ok <root>/tests/18-ffi-and-dynamic/json_container_decode_test.nomi :: nested containers bind an inner type parameter at each level
-T ok <root>/tests/18-ffi-and-dynamic/json_container_decode_test.nomi :: container decode failures report the offending path
-T ok <root>/tests/18-ffi-and-dynamic/json_container_decode_test.nomi :: a bound type parameter carries its concrete argument into the callee
+H a348f3558fb2dcdeb3394f78ba633b02ac4da39e364245cdde99864d445a7090
+T ok <root>/tests/18-json-and-dynamic/json_container_decode_test.nomi :: scalar decode still resolves through the call-site type argument
+T ok <root>/tests/18-json-and-dynamic/json_container_decode_test.nomi :: List decode binds the element type from the type argument
+T ok <root>/tests/18-json-and-dynamic/json_container_decode_test.nomi :: Option decode binds the payload type and maps null to None
+T ok <root>/tests/18-json-and-dynamic/json_container_decode_test.nomi :: Map decode binds the value type
+T ok <root>/tests/18-json-and-dynamic/json_container_decode_test.nomi :: nested containers bind an inner type parameter at each level
+T ok <root>/tests/18-json-and-dynamic/json_container_decode_test.nomi :: container decode failures report the offending path
+T ok <root>/tests/18-json-and-dynamic/json_container_decode_test.nomi :: a bound type parameter carries its concrete argument into the callee
 T test result: ok. 7 passed, 0 failed
 T
-C 18-ffi-and-dynamic/json_decode_error_text_test.nomi
+C 18-json-and-dynamic/json_decode_error_text_test.nomi
 E 0
 N 11
-H a5607a3de28f07bbb76a3fb9b51c1db72ccd9b13817f4e945a2ab624a00919c1
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / an unexpected character is named, and located at itself
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a bad string escape reports the escaped character
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / the position tracks lines, not just columns
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a truncated object reports where the input ran out
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a truncated array reports where the input ran out
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / an unterminated string reports where the input ran out
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / empty input is distinguished from a truncated value
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / blank input is empty input
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / trailing content is reported with its column
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a leading zero is rejected as trailing content
-T ok <root>/tests/18-ffi-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a well-formed but unrepresentable number reports its lexeme
+H 2921cdcc8b0d065940de07352b55dd5a4d4f0f4c443d64816c05cda045082f8e
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / an unexpected character is named, and located at itself
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a bad string escape reports the escaped character
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / the position tracks lines, not just columns
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a truncated object reports where the input ran out
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a truncated array reports where the input ran out
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / an unterminated string reports where the input ran out
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / empty input is distinguished from a truncated value
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / blank input is empty input
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / trailing content is reported with its column
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a leading zero is rejected as trailing content
+T ok <root>/tests/18-json-and-dynamic/json_decode_error_text_test.nomi :: Json.decode error text (Nomi-owned contract) / a well-formed but unrepresentable number reports its lexeme
 T test result: ok. 11 passed, 0 failed
 T
-C 18-ffi-and-dynamic/json_derive_defaults_test.nomi
+C 18-json-and-dynamic/json_derive_defaults_test.nomi
 E 0
 N 4
-H c8537c4151c83aebbae38eb2caac3be3bc8cc58abbe14783ceb178b9c263ab30
-T ok <root>/tests/18-ffi-and-dynamic/json_derive_defaults_test.nomi :: a derived FromJson fills a missing field from its default
-T ok <root>/tests/18-ffi-and-dynamic/json_derive_defaults_test.nomi :: a derived FromJson decodes a present field over its default
-T ok <root>/tests/18-ffi-and-dynamic/json_derive_defaults_test.nomi :: a struct with defaulted fields round-trips through ToJson and FromJson
-T ok <root>/tests/18-ffi-and-dynamic/json_derive_defaults_test.nomi :: a derived FromJson fills a record variant's missing field from its default
+H 8140bdae630a9c640de7e0d4093d143447e1f483a1c8c4af0bbdceae205f27e7
+T ok <root>/tests/18-json-and-dynamic/json_derive_defaults_test.nomi :: a derived FromJson fills a missing field from its default
+T ok <root>/tests/18-json-and-dynamic/json_derive_defaults_test.nomi :: a derived FromJson decodes a present field over its default
+T ok <root>/tests/18-json-and-dynamic/json_derive_defaults_test.nomi :: a struct with defaulted fields round-trips through ToJson and FromJson
+T ok <root>/tests/18-json-and-dynamic/json_derive_defaults_test.nomi :: a derived FromJson fills a record variant's missing field from its default
 T test result: ok. 4 passed, 0 failed
 T
-C 18-ffi-and-dynamic/json_derive_test.nomi
+C 18-json-and-dynamic/json_derive_test.nomi
 E 0
 N 4
-H 528155bd3a3a1e6e448dbca0a460248fbc4aef93fa00ed96c6711fd644373850
-T ok <root>/tests/18-ffi-and-dynamic/json_derive_test.nomi :: JSON interface decodes primitive values through explicit targets
-T ok <root>/tests/18-ffi-and-dynamic/json_derive_test.nomi :: JSON derives encode and decode structs with options
-T ok <root>/tests/18-ffi-and-dynamic/json_derive_test.nomi :: JSON derive reports missing required fields
-T ok <root>/tests/18-ffi-and-dynamic/json_derive_test.nomi :: JSON derives round-trip nested structs through interface functions
+H c4ce535fd116a77a409703e961b7c688080dc8f60d02c3663690ed4972c175d2
+T ok <root>/tests/18-json-and-dynamic/json_derive_test.nomi :: JSON interface decodes primitive values through explicit targets
+T ok <root>/tests/18-json-and-dynamic/json_derive_test.nomi :: JSON derives encode and decode structs with options
+T ok <root>/tests/18-json-and-dynamic/json_derive_test.nomi :: JSON derive reports missing required fields
+T ok <root>/tests/18-json-and-dynamic/json_derive_test.nomi :: JSON derives round-trip nested structs through interface functions
 T test result: ok. 4 passed, 0 failed
 T
-C 18-ffi-and-dynamic/json_enum_derive_test.nomi
+C 18-json-and-dynamic/json_enum_derive_test.nomi
 E 0
 N 4
-H 920509157017968def9074f44d397511f5f5264cd6751e5e02dfbefad67625e6
-T ok <root>/tests/18-ffi-and-dynamic/json_enum_derive_test.nomi :: a derived enum's FromJson reads what its ToJson writes
-T ok <root>/tests/18-ffi-and-dynamic/json_enum_derive_test.nomi :: a derived enum's FromJson names what it could not read
-T ok <root>/tests/18-ffi-and-dynamic/json_enum_derive_test.nomi :: vectors and sets cross as JSON arrays
-T ok <root>/tests/18-ffi-and-dynamic/json_enum_derive_test.nomi :: a whole JSON number reads as a Float
+H 9e0cb879d89bc0c9826bb3f90c09f51d7395a9321802cbc90a50a8a80175f412
+T ok <root>/tests/18-json-and-dynamic/json_enum_derive_test.nomi :: a derived enum's FromJson reads what its ToJson writes
+T ok <root>/tests/18-json-and-dynamic/json_enum_derive_test.nomi :: a derived enum's FromJson names what it could not read
+T ok <root>/tests/18-json-and-dynamic/json_enum_derive_test.nomi :: vectors and sets cross as JSON arrays
+T ok <root>/tests/18-json-and-dynamic/json_enum_derive_test.nomi :: a whole JSON number reads as a Float
 T test result: ok. 4 passed, 0 failed
 T
-C 18-ffi-and-dynamic/json_test.nomi
+C 18-json-and-dynamic/json_test.nomi
 E 0
 N 4
-H 1fa66aa7540a9390f3e88137e701341729fb101764d697d832b0907e9f51a65e
-T ok <root>/tests/18-ffi-and-dynamic/json_test.nomi :: Json decode supports nested pattern matching and encode round trip
-T ok <root>/tests/18-ffi-and-dynamic/json_test.nomi :: Json values can be constructed and encoded by hand
-T ok <root>/tests/18-ffi-and-dynamic/json_test.nomi :: Json to_dynamic interops with Dynamic extractors
-T ok <root>/tests/18-ffi-and-dynamic/json_test.nomi :: Dynamic values compare and hash by their contents
+H 605d574c117f3b74135f4ef236a89cc3cc8a1bda6d3cc9cd300603cce2df686e
+T ok <root>/tests/18-json-and-dynamic/json_test.nomi :: Json decode supports nested pattern matching and encode round trip
+T ok <root>/tests/18-json-and-dynamic/json_test.nomi :: Json values can be constructed and encoded by hand
+T ok <root>/tests/18-json-and-dynamic/json_test.nomi :: Json to_dynamic interops with Dynamic extractors
+T ok <root>/tests/18-json-and-dynamic/json_test.nomi :: Dynamic values compare and hash by their contents
 T test result: ok. 4 passed, 0 failed
-T
-C 18-ffi-and-dynamic/tagged_ffi_app/ffi.nomi
-E 1
-N 0
-H 6c079c8e9a9c351e7d8782432570002d029b9e989db268634c168ecff0761dfe
-T --- stderr ---
-T nomi run: <root>/tests/18-ffi-and-dynamic/tagged_ffi_app/ffi.nomi declares no `fn main`, so there is no program to run
-T
-C 18-ffi-and-dynamic/tagged_ffi_app/main.nomi
-E 0
-N 0
-H 2ec2acf8040dbe2ed520d24e2d45e08377277414a1222416bc393e5efa74270b
-T FIXTURE
-T
-C 18-ffi-and-dynamic/tagged_ffi_app/main_test.nomi
-E 0
-N 2
-H 3bc2db0f25ae25f6933417abaa4a495bf483cfc5a12efb9903e10046e7280f3e
-T ok <root>/tests/18-ffi-and-dynamic/tagged_ffi_app/main_test.nomi :: project-local Go export is available to tests
-T ok <root>/tests/18-ffi-and-dynamic/tagged_ffi_app/main_test.nomi :: project-local Go type binding is available to tests
-T test result: ok. 2 passed, 0 failed
-T
-C 18-ffi-and-dynamic/time_ffi_app/ffi.nomi
-E 1
-N 0
-H 4ea082a7625d8fcf8f95d64f4a703e04b18d2bbde4489366f7c1cb2d377ab7d9
-T --- stderr ---
-T nomi run: <root>/tests/18-ffi-and-dynamic/time_ffi_app/ffi.nomi declares no `fn main`, so there is no program to run
-T
-C 18-ffi-and-dynamic/time_ffi_app/main.nomi
-E 0
-N 0
-H 0f6d4e23546a0d1431b6afb6990d50d80b3548b18660634b7f8cc5e02c4ab26f
-T 1700000001
-T
-C 18-ffi-and-dynamic/time_ffi_app/main_test.nomi
-E 0
-N 2
-H f6aed4f1296b2ae2d5f4c1ee9b973692d81678385d8fb423610cca4d9632996d
-T ok <root>/tests/18-ffi-and-dynamic/time_ffi_app/main_test.nomi :: Go time.Time projects to Nomi Instant
-T ok <root>/tests/18-ffi-and-dynamic/time_ffi_app/main_test.nomi :: Nomi Instant passes back to Go time.Time
-T test result: ok. 2 passed, 0 failed
 T
 C 19-locales/app_locale/app_locale_test.nomi
 E 0
@@ -4505,16 +4542,16 @@ T
 C 19-locales/money_test.nomi
 E 0
 N 12
-H be77aaf6ceca77bb226b200fe42a614a11d22066d6f251a27795d18059f32693
+H 9a1fd2b53b20d9bd9a6ae9536f1d4198aa280833112f2228dcb4002b01b21cc4
 T ok <root>/tests/19-locales/money_test.nomi :: an amount is written in its currency as the locale writes it
 T ok <root>/tests/19-locales/money_test.nomi :: the currency shows as its symbol, narrow symbol, code or name
 T ok <root>/tests/19-locales/money_test.nomi :: a custom currency has its own code and minor digits
 T ok <root>/tests/19-locales/money_test.nomi :: a currency is checked when it is made
 T ok <root>/tests/19-locales/money_test.nomi :: amounts add exactly in one currency
-T ok <root>/tests/19-locales/money_test.nomi :: adding two currencies traps and names both
+T ok <root>/tests/19-locales/money_test.nomi :: adding two currencies is an Err that names both
 T ok <root>/tests/19-locales/money_test.nomi :: an amount rounds to its currency's minor digits
 T ok <root>/tests/19-locales/money_test.nomi :: an amount times a rate rounds to its currency's minor digits
-T ok <root>/tests/19-locales/money_test.nomi :: a rate that needs rounding traps under Unnecessary
+T ok <root>/tests/19-locales/money_test.nomi :: a product that needs rounding is not exact
 T ok <root>/tests/19-locales/money_test.nomi :: an amount a reader typed is read strictly by default
 T ok <root>/tests/19-locales/money_test.nomi :: lenient reading takes the currency on either side, or none
 T ok <root>/tests/19-locales/money_test.nomi :: a wrong currency reads as a person reads it
@@ -4681,18 +4718,19 @@ T test result: ok. 23 passed, 0 failed
 T
 C 20-data-access/jwt_test.nomi
 E 0
-N 9
-H 030a0a1f49871183f1c9fa00a44fb9ce2d19a28ffa85f2f873f3de4808533dcb
+N 10
+H 453b38528333eaa42f5b93138489be767de8c99a1b597b5d620899d01c546dbb
 T ok <root>/tests/20-data-access/jwt_test.nomi :: RFC 7515 A.2: an RS256 token verifies, and signing again makes the same token
 T ok <root>/tests/20-data-access/jwt_test.nomi :: RFC 7515 A.3: an ES256 token verifies
 T ok <root>/tests/20-data-access/jwt_test.nomi :: RFC 8037 A.4: an EdDSA token signs as the RFC's
 T ok <root>/tests/20-data-access/jwt_test.nomi :: each algorithm round trips with a fresh key
+T ok <root>/tests/20-data-access/jwt_test.nomi :: each constructor takes only its algorithm's kind of key, so every key signs
 T ok <root>/tests/20-data-access/jwt_test.nomi :: claims as a typed struct
 T ok <root>/tests/20-data-access/jwt_test.nomi :: a tampered token does not verify
 T ok <root>/tests/20-data-access/jwt_test.nomi :: an unsigned token, and one signed with another algorithm, are refused
 T ok <root>/tests/20-data-access/jwt_test.nomi :: issuer, audience and a missing expiry
 T ok <root>/tests/20-data-access/jwt_test.nomi :: expiry / a token expires at exp plus the leeway, and is not valid before nbf
-T test result: ok. 9 passed, 0 failed
+T test result: ok. 10 passed, 0 failed
 T
 C 20-data-access/passwords_test.nomi
 E 0
@@ -4707,8 +4745,8 @@ T test result: ok. 5 passed, 0 failed
 T
 C 20-data-access/sessions_test.nomi
 E 0
-N 13
-H ba29e83cf41d46a64927e957bebeb6fbf8594ae48b7f8df38daefbb614b1ace6
+N 14
+H 0f9ddbf49a36215839745026b9729a24e948c9432a7b6c665c0672538e76cda3
 T ok <root>/tests/20-data-access/sessions_test.nomi :: a session written by one request is read by the next
 T ok <root>/tests/20-data-access/sessions_test.nomi :: a request with no cookie has no session and gets no cookie
 T ok <root>/tests/20-data-access/sessions_test.nomi :: an unchanged session writes no cookie
@@ -4722,7 +4760,8 @@ T ok <root>/tests/20-data-access/sessions_test.nomi :: a session too large for a
 T ok <root>/tests/20-data-access/sessions_test.nomi :: a cross-site post never reaches the session
 T ok <root>/tests/20-data-access/sessions_test.nomi :: expiry / a session ends at max_age however busy it is
 T ok <root>/tests/20-data-access/sessions_test.nomi :: expiry / an idle session ends, and a request moves its timeout along
-T test result: ok. 13 passed, 0 failed
+T ok <root>/tests/20-data-access/sessions_test.nomi :: expiry / a request's session work takes one time, however long its handler runs
+T test result: ok. 14 passed, 0 failed
 T
 C 20-data-access/signatures_test.nomi
 E 0
@@ -4736,18 +4775,18 @@ T
 C 20-data-access/sql_test.nomi
 E 0
 N 20
-H 6bad6271a0a1fc7589d40e41b71b8338a044a7109737f8ea3b83d8e23cc92922
+H 26eb55214e3dcc99b1b4595bce9275f6a4c65153f593c04799d76eb11cc04221
 T ok <root>/tests/20-data-access/sql_test.nomi :: a literal's slots are parameters, and its text is the SQL around them
 T ok <root>/tests/20-data-access/sql_test.nomi :: a literal with no slots is one part
 T ok <root>/tests/20-data-access/sql_test.nomi :: slots side by side and at either end keep the parts one more than the params
 T ok <root>/tests/20-data-access/sql_test.nomi :: a value never becomes SQL text, whatever it holds
-T ok <root>/tests/20-data-access/sql_test.nomi :: a NULL parameter is Maybe's None
+T ok <root>/tests/20-data-access/sql_test.nomi :: a NULL parameter is Option's None
 T ok <root>/tests/20-data-access/sql_test.nomi :: a slot takes any ToSql value, each its own Value
-T ok <root>/tests/20-data-access/sql_test.nomi :: a row reads every std type, and Maybe of each
+T ok <root>/tests/20-data-access/sql_test.nomi :: a row reads every std type, and Option of each
 T ok <root>/tests/20-data-access/sql_test.nomi :: a statement is a value: equal when its parts and parameters are
 T ok <root>/tests/20-data-access/sql_test.nomi :: each std type round-trips through Value
 T ok <root>/tests/20-data-access/sql_test.nomi :: each std type becomes its own Value variant
-T ok <root>/tests/20-data-access/sql_test.nomi :: NULL round-trips as None, and a Maybe holding a value as that value
+T ok <root>/tests/20-data-access/sql_test.nomi :: NULL round-trips as None, and an Option holding a value as that value
 T ok <root>/tests/20-data-access/sql_test.nomi :: from_sql names the type it expected when the value is not one
 T ok <root>/tests/20-data-access/sql_test.nomi :: a row reads by column name
 T ok <root>/tests/20-data-access/sql_test.nomi :: a row reads by position, from 0
@@ -5651,9 +5690,9 @@ T
 C exercism/intergalactic-transmission/intergalactic_transmission.nomi
 E 0
 N 2
-H 41ac68a7657d5a419b12b7083ba53ba6f8a2057cbd3150f0af25736ee59eef25
+H 7fa2a8fe1b7d0d8b8b5a26a21daf51551e40120fac2187c6826808bcbfa1eea7
 T ok <root>/tests/exercism/intergalactic-transmission/intergalactic_transmission.nomi :: transmit //! test line 6
-T ok <root>/tests/exercism/intergalactic-transmission/intergalactic_transmission.nomi :: receive //! test line 22
+T ok <root>/tests/exercism/intergalactic-transmission/intergalactic_transmission.nomi :: receive //! test line 23
 T test result: ok. 2 passed, 0 failed
 T
 C exercism/intergalactic-transmission/intergalactic_transmission_test.nomi

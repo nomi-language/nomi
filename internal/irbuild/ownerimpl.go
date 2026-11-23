@@ -1,8 +1,6 @@
 package irbuild
 
 import (
-	"strings"
-
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 )
@@ -27,11 +25,12 @@ import (
 // (`Box.seven()`) cannot select, and builds no inherent block on an interface
 // at all, since an interface is no receiver kind. So the owner functions of
 // such a block are held apart, in a def with no receiver that is built once
-// and reached by the owner's name (qualImplPlan), and the per-instance
-// registration leaves them out. A function with its own type parameters is
-// withheld from that def as any impl function's is, and each call
-// instantiates it (genericMethodItem). A bare call from the same block is
-// the type-qualified call (bareImplCall).
+// and reached from the declaration a call's record names
+// (recordedOwnerItem), and the per-instance registration leaves them out. A
+// function with its own type parameters is withheld from that def as any
+// impl function's is, and each call instantiates it (recordedWithheldPlan,
+// genericMethodItem). A bare call from the same block is the
+// type-qualified call (bareImplCall).
 
 // namesBlockParam reports whether fd's signature or one of its `where`
 // clauses names one of block, the type parameters an impl block's receiver
@@ -65,37 +64,33 @@ func namesBlockParam(fd *ast.FuncDef, block map[string]bool) bool {
 // inherent block whose owner is a generic type or an interface, the blocks
 // whose owner functions this file holds apart.
 func (g *gen) ownerBlockParams(ib *ast.ImplBlock) (map[string]bool, bool) {
-	if ib.Interface != nil || isSynthesized(ib) {
+	if ib.Interface != nil {
 		return nil, false
 	}
-	base := implReceiverBaseName(ib.Receiver)
-	_, isIface := g.ifaces[base]
-	if g.genericTemplates[base] == nil && !isIface {
+	rec, _ := g.recordedTypeExpr(ib.Receiver)
+	if dt, isDistinct := analysis.ResolveClosed(rec).(*analysis.DistinctType); isDistinct && dt.Refinement {
+		// A distinct refinement has no receiver kind of its own, so its
+		// functions, the generated ones included, are its owner's
+		// (refinement.go).
+		return map[string]bool{}, true
+	}
+	if isSynthesized(ib) {
+		return nil, false
+	}
+	// The owner is the type the checker recorded for the receiver: this
+	// file's generic template (receiverTemplate), or an interface.
+	_, foreign, isTemplate := g.receiverTemplate(ib)
+	_, isIface := analysis.ResolveClosed(rec).(*analysis.InterfaceType)
+	if (!isTemplate || foreign) && !isIface {
 		return nil, false
 	}
 	block := map[string]bool{}
-	for _, n := range analysis.ReceiverTypeParamNames(ib.Receiver, g.declaresTypeName) {
+	for _, n := range g.receiverTypeParamNames(ib) {
 		if n != "" {
 			block[n] = true
 		}
 	}
 	return block, true
-}
-
-// declaresTypeName reports whether name is a type here, which a receiver's
-// type argument is when it is not one of the block's parameters. It reads
-// declarations only, never a substitution frame, so a block is classified
-// the same way inside an instance as outside one.
-func (g *gen) declaresTypeName(name string) bool {
-	switch name {
-	case "Int", "Float", "String", "Bool", "Unit":
-		return true
-	}
-	if _, isIface := g.ifaceNamed(name); isIface {
-		return true
-	}
-	_, isType := g.namedType(name)
-	return isType
 }
 
 // ownerFunc reports whether fd is an owner function of ib: a function of an
@@ -123,7 +118,7 @@ func (g *gen) registerOwnerImpl(d *implDef, ib *ast.ImplBlock) bool {
 		return false
 	}
 	d.owner = implReceiverBaseName(ib.Receiver)
-	_, isIface := g.ifaces[d.owner]
+	_, isIface := g.receiverOwnerDecl(ib).(*ast.InterfaceDef)
 	for _, item := range ib.Items {
 		fd, isFn := item.(*ast.FuncDef)
 		if !isFn {
@@ -144,8 +139,7 @@ func (g *gen) registerOwnerImpl(d *implDef, ib *ast.ImplBlock) bool {
 			d.noteGap(fd.Name, gap)
 			continue
 		}
-		d.items[it.name] = it
-		d.order = append(d.order, it)
+		g.addImplItem(d, it)
 	}
 	if g.ownerImpls == nil {
 		g.ownerImpls = map[string][]*implDef{}
@@ -154,87 +148,31 @@ func (g *gen) registerOwnerImpl(d *implDef, ib *ast.ImplBlock) bool {
 	return true
 }
 
-// ownerImplOf is the def holding ib's owner functions, or nil.
-func (g *gen) ownerImplOf(ib *ast.ImplBlock) *implDef {
-	if ib == nil || ib.Interface != nil {
+// receiverOwnerDecl is the declaration the type the checker recorded for
+// ib's receiver names (declNode): the generic type, interface or
+// refinement whose owner functions ib holds, which keys them program-wide
+// (fileIndex.ownerMembers), or nil for a receiver that names none.
+func (g *gen) receiverOwnerDecl(ib *ast.ImplBlock) ast.Node {
+	rec, _ := g.recordedTypeExpr(ib.Receiver)
+	t := analysis.ResolveClosed(rec)
+	var name string
+	switch ty := t.(type) {
+	case *analysis.StructType:
+		name = ty.Name
+	case *analysis.EnumType:
+		name = ty.Name
+	case *analysis.DistinctType:
+		name = ty.Name
+	case *analysis.InterfaceType:
+		name = ty.Name
+	default:
 		return nil
 	}
-	for _, d := range g.ownerImpls[implReceiverBaseName(ib.Receiver)] {
-		if d.decl == ib {
-			return d
-		}
-	}
-	return nil
-}
-
-// ownerImplPlan resolves `Owner.method(args)` to an owner function: one item
-// or a withheld generic function instantiated for this call. Two blocks that
-// both supply the name decline, as typeQualifiedCall's ambiguity does.
-func (bl *irScalarBuilder) ownerImplPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
-	var only *implItem
-	supplied := false
-	for _, d := range bl.g.ownerImpls[owner] {
-		if d.supplies(method) {
-			supplied = true
-		}
-		if !d.lowerable || !d.supplies(method) {
-			continue
-		}
-		if only != nil {
-			return nil
-		}
-		only = d.items[method]
-		if only == nil {
-			only = bl.genericMethodItem(t, d, method)
-		}
-		if only == nil {
-			return nil
-		}
-	}
-	if only == nil {
-		if supplied {
-			return nil
-		}
-		// No block of this file supplies it: another file's may.
-		return bl.siblingOwnerPlan(t, args, owner, method)
-	}
-	return bl.implItemPlan(t, args, only, owner+"."+method)
-}
-
-// ownerDecl is the declaration of owner, a generic type or an interface this
-// file declares, which keys its owner functions program-wide
-// (fileIndex.ownerMembers), or nil.
-func (g *gen) ownerDecl(owner string) ast.Node {
-	if tpl := g.genericTemplates[owner]; tpl != nil && tpl.decl != nil {
-		return tpl.decl
-	}
-	if d, isIface := g.ifaces[owner]; isIface && d != nil && d.decl != nil {
-		return d.decl
-	}
-	return nil
-}
-
-// siblingOwnerPlan resolves `Owner.method(args)` to an owner function another
-// file declares for Owner: `Box.of(1)` where boxes.nomi declares `Box<T>` and
-// `impl Box<T> { pub fn of<U>(item: U) -> Box<U> }`. The owner is the
-// declaration the analyzer resolved the name to, so an alias or a selective
-// import reaches the same entry. A monomorphic one is called in the declaring
-// unit, its kinds translated into this one as an impl function's are
-// (qualSiblingIfaceImplPlan); a generic one is instantiated by the declaring
-// unit for this call (siblingMethodPlan). One site only: two files supplying
-// the name decline, as two local blocks do.
-func (bl *irScalarBuilder) siblingOwnerPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
-	sym := resolvedTypeSymbol(bl.g.fa, owner)
-	if q, name, dotted := strings.Cut(owner, "."); dotted {
-		if scope := bl.g.moduleScope(q); scope != nil {
-			// `boxes.Box.of(1)`: the owner the qualifier's file exports.
-			sym = resolvedScopeSymbol(scope, name)
-		}
-	}
-	if sym == nil || sym.Node == nil {
+	n := g.declNode(originOfType(t), name)
+	if isNilNode(n) {
 		return nil
 	}
-	return bl.siblingOwnerPlanFor(t, args, sym.Node, owner, method)
+	return n
 }
 
 // siblingOwnerSites is the owner functions other files declare under method
@@ -252,7 +190,14 @@ func (g *gen) siblingOwnerSites(decl ast.Node, method string) []implMemberSite {
 	return sites
 }
 
-// siblingOwnerPlanFor is siblingOwnerPlan for the owner decl declares.
+// siblingOwnerPlanFor resolves `Owner.method(args)` to an owner function
+// another file declares for the owner decl declares: `Box.of(1)` where
+// boxes.nomi declares `Box<T>` and `impl Box<T> { pub fn of<U>(item: U) ->
+// Box<U> }`. A monomorphic one is called in the declaring unit, its kinds
+// translated into this one as an impl function's are
+// (qualSiblingIfaceImplPlan); a generic one is instantiated by the
+// declaring unit for this call (siblingMethodPlan). One site only: two
+// files supplying the name decline, as two local blocks do.
 func (bl *irScalarBuilder) siblingOwnerPlanFor(t *ast.Call, args irQualArgs, decl ast.Node, owner, method string) *irQualPlan {
 	g := bl.g
 	sites := g.siblingOwnerSites(decl, method)
@@ -288,7 +233,7 @@ func (bl *irScalarBuilder) siblingOwnerPlanFor(t *ast.Call, args irQualArgs, dec
 		return nil
 	}
 	var filled *irQualArgs
-	if args.ok && len(args.temps) < len(params) {
+	if args.ok && bl.g.leavesDefaults(t, len(params)) {
 		// `Box.pad("p")` omitting a parameter the declaring file defaults.
 		if namedArgNode(t.Args) != nil {
 			return nil
@@ -305,33 +250,6 @@ func (bl *irScalarBuilder) siblingOwnerPlanFor(t *ast.Call, args irQualArgs, dec
 		return nil
 	}
 	p := &irQualPlan{token: f, name: g.files.units[site.unit].key + "." + owner + "." + method, result: result, args: filled}
-	p.sym = owning.irCalleeSym(site.item, site.symName)
+	p.sym = owning.irImplSym(site.item)
 	return p
-}
-
-// siblingOwnerSpelling answers `mod.Owner` when qual spells it, mod qualifies
-// another user file, and Owner is an interface or generic type for which
-// another file declares an owner function named method: `boxes.Shape.twice(3)`.
-// The three-segment route finds a type owner by the dotted name of its mirror
-// and an interface by its interface mirror (qualDottedOwner); a generic type
-// has neither, so without this the call would be read as a call through a
-// value. siblingOwnerPlan resolves the spelling.
-func (bl *irScalarBuilder) siblingOwnerSpelling(qual ast.Node, method string) (string, bool) {
-	inner, isFA := qual.(*ast.FieldAccess)
-	if !isFA || inner.Field == nil {
-		return "", false
-	}
-	mod, isIdent := ast.QualifierIdent(inner.Object)
-	if !isIdent || irQualIsLocal(bl, mod.Name) {
-		return "", false
-	}
-	scope := bl.g.moduleScope(mod.Name)
-	if scope == nil {
-		return "", false
-	}
-	sym := resolvedScopeSymbol(scope, inner.Field.Name)
-	if sym == nil || sym.Node == nil || len(bl.g.siblingOwnerSites(sym.Node, method)) == 0 {
-		return "", false
-	}
-	return mod.Name + "." + inner.Field.Name, true
 }

@@ -140,26 +140,6 @@ end
 	}
 }
 
-func TestAssertionsOutsideTestTypeCheckWithResultReturn(t *testing.T) {
-	_, errs := checkSource(`
-enum Result<T, E>
-  Ok T
-  Err E
-end
-
-host type AssertionFailure
-
-fn demo() -> Result<Unit, AssertionFailure>
-  assert 1 == 1
-  refute 1 == 2
-  Result.Ok(begin end)
-end
-`)
-	if len(errs) > 0 {
-		t.Fatalf("expected assertions in Result-returning function to type-check, got %v", errs)
-	}
-}
-
 func TestAssertionsMustHeadPipelines(t *testing.T) {
 	_, errs := checkSource(`
 enum Result<T, E>
@@ -204,27 +184,6 @@ func TestDbgExpressionTypeChecksAsInnerExpression(t *testing.T) {
 	_, errs := checkSource(`
 fn f() -> Int
   dbg 41 + 1
-end
-`)
-	expectNoErrors(t, errs)
-}
-
-func TestBoolVariantsCanReturnAsBool(t *testing.T) {
-	_, errs := checkSource(`
-host type True
-host type False
-
-enum Bool
-  embeds False
-  embeds True
-end
-
-fn implicit() -> Bool
-  True
-end
-
-fn explicit() -> Bool
-  return False
 end
 `)
 	expectNoErrors(t, errs)
@@ -299,6 +258,7 @@ func expectError(t *testing.T, errs []TypeError, substr string) {
 	t.Helper()
 	for _, e := range errs {
 		if strings.Contains(diagText(e), substr) {
+			requirePosition(t, e)
 			return
 		}
 	}
@@ -530,7 +490,7 @@ func TestCheckOperatorTypeMismatch(t *testing.T) {
 	_, errs := checkSource(`fn f() -> Int
     1 + "two"
 end`)
-	expectError(t, errs, "type mismatch")
+	expectError(t, errs, "`+` needs two values of one type, and these are Int and String")
 }
 
 // 6. Valid field access
@@ -612,7 +572,7 @@ func TestCheckListConcatInvalid(t *testing.T) {
 	_, errs := checkSource(`fn f() -> List<Int>
     [1] + ["x"]
 end`)
-	expectError(t, errs, "type mismatch")
+	expectError(t, errs, "`+` needs two values of one type, and these are List<Int> and List<String>")
 }
 
 func TestCheckVectorConcatValid(t *testing.T) {
@@ -880,7 +840,7 @@ func TestCheckLambdaDefaultTypeRejectsMismatch(t *testing.T) {
 	_, errs := checkSource(`fn main()
   f = fn n = 5 -> n + "!"
 end`)
-	expectError(t, errs, "type mismatch")
+	expectError(t, errs, "`+` needs two values of one type, and these are Int and String")
 }
 
 // Equality operators accept any types
@@ -1053,8 +1013,7 @@ end
 // Trailing-lambda routing (spec §7, *Lambdas at Call Sites*) must apply
 // to GENERIC callees too: a lambda passed as the final positional argument
 // routes into the last param slot, skipping a defaulted middle param. The
-// non-generic path (computePositionalSlots) and the pipe path
-// (computePipeArgSlots) already did this; checkGenericCall mapped arg i →
+// non-generic path and the pipe path already did this; checkGenericCall mapped arg i →
 // param i and mis-checked the lambda against the defaulted middle param
 // (real-world repro: `Iter.sort_by(users, fn u -> u.name)` — sort_by's
 // signature is `(list, direction: Direction = Ascending, key)`).
@@ -1462,7 +1421,7 @@ func TestCheckPatternTupleNilExpectedTy(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// checkTupleDestructure
+// Tuple destructuring statements
 // ---------------------------------------------------------------------------
 
 func TestCheckTupleDestructureValid(t *testing.T) {
@@ -1508,7 +1467,7 @@ func TestCheckTupleDestructureNotTuple(t *testing.T) {
   (x, y) = 42
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "tuple destructure requires a tuple type")
+	expectError(t, errs, "tuple pattern requires a tuple type, got Int")
 }
 
 func TestCheckTupleDestructureArityMismatch(t *testing.T) {
@@ -1516,7 +1475,7 @@ func TestCheckTupleDestructureArityMismatch(t *testing.T) {
   (x, y, z) = (1, "hello")
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "3 bindings but tuple has 2 elements")
+	expectError(t, errs, "tuple pattern has 3 elements but expected 2")
 }
 
 // ---------------------------------------------------------------------------
@@ -2216,7 +2175,7 @@ func TestCheckPatternMapNilExpectedTy(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// checkStructDestructure
+// Struct destructuring statements
 // ---------------------------------------------------------------------------
 
 func TestCheckStructDestructureValid(t *testing.T) {
@@ -2259,7 +2218,7 @@ func TestCheckStructDestructureNotStruct(t *testing.T) {
   {x:} = 42
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "struct destructure requires a struct type")
+	expectError(t, errs, "struct pattern requires a struct type, got Int")
 }
 
 func TestCheckStructDestructureUnknownField(t *testing.T) {
@@ -2386,7 +2345,7 @@ end`
 }
 
 // ---------------------------------------------------------------------------
-// checkDistinctDestructure
+// Distinct destructuring statements
 // ---------------------------------------------------------------------------
 
 func TestCheckDistinctDestructureValid(t *testing.T) {
@@ -2420,15 +2379,16 @@ fn main()
   Tag(x) = id
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "expected Tag, got Id")
+	expectError(t, errs, "pattern names Tag, but the value is an Id")
 }
 
 func TestCheckDistinctDestructureNotDistinct(t *testing.T) {
-	src := `fn main()
+	src := `type Id Int
+fn main()
   Id(x) = 42
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "distinct type destructure requires a distinct type")
+	expectError(t, errs, "pattern names Id, but the value is an Int")
 }
 
 // ---------------------------------------------------------------------------
@@ -3084,14 +3044,14 @@ end`
 	expectNoErrors(t, errs)
 }
 
-func TestCheckTryOpMaybe(t *testing.T) {
-	src := `enum Maybe<T>
+func TestCheckTryOpOption(t *testing.T) {
+	src := `enum Option<T>
     Some T
     None
 end
-fn demo(m: Maybe<Int>) -> Maybe<Int>
+fn demo(m: Option<Int>) -> Option<Int>
   v = m?
-  Maybe.Some(v + 1)
+  Option.Some(v + 1)
 end`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)
@@ -3114,7 +3074,7 @@ end`
 }
 
 func TestCheckTryOpBarePipeStage(t *testing.T) {
-	src := `enum Maybe<T>
+	src := `enum Option<T>
     Some T
     None
 end
@@ -3122,13 +3082,13 @@ enum Result<T, E>
     Ok T
     Err E
 end
-fn to_result(m: Maybe<Int>) -> Result<Int, String>
+fn to_result(m: Option<Int>) -> Result<Int, String>
   case m
     Some(n) -> Result.Ok(n)
     None -> Result.Err("missing")
   end
 end
-fn demo(m: Maybe<Int>) -> Result<Int, String>
+fn demo(m: Option<Int>) -> Result<Int, String>
   n =
     m
     |> to_result()?
@@ -3139,7 +3099,7 @@ end`
 }
 
 func TestCheckTryOpPipeStageAcceptsOperand(t *testing.T) {
-	src := `enum Maybe<T>
+	src := `enum Option<T>
     Some T
     None
 end
@@ -3147,13 +3107,13 @@ enum Result<T, E>
     Ok T
     Err E
 end
-fn to_result(m: Maybe<Int>) -> Result<Int, String>
+fn to_result(m: Option<Int>) -> Result<Int, String>
   case m
     Some(n) -> Result.Ok(n)
     None -> Result.Err("missing")
   end
 end
-fn demo(m: Maybe<Int>) -> Result<Int, String>
+fn demo(m: Option<Int>) -> Result<Int, String>
   n = m |> to_result()?
   Result.Ok(n)
 end`
@@ -3162,47 +3122,47 @@ end`
 }
 
 func TestCheckNullaryVariantInference(t *testing.T) {
-	src := `enum Maybe<T>
+	src := `enum Option<T>
     Some T
     None
 end
-fn find(x: Int) -> Maybe<Int>
-  if x > 0 then Maybe.Some(x) else Maybe.None
+fn find(x: Int) -> Option<Int>
+  if x > 0 then Option.Some(x) else Option.None
 end`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)
 }
 
 // Qualified construction inside a generic function body must instantiate the
-// variant's type params per call site. Otherwise `Maybe.Some(f(v))` and
-// `Maybe.None` inside `map<T, U>(...)` reuse the enum's original `T` pointer
-// across calls, and `case` branch unification fails with `expected Maybe<U>,
-// got Maybe<T>`. The bare path (`Some(f(v))` / `None`) flows through
+// variant's type params per call site. Otherwise `Option.Some(f(v))` and
+// `Option.None` inside `map<T, U>(...)` reuse the enum's original `T` pointer
+// across calls, and `case` branch unification fails with `expected Option<U>,
+// got Option<T>`. The bare path (`Some(f(v))` / `None`) flows through
 // `checkTypeIdent`, which already instantiates EnumType returns; the qualified
 // path goes through `checkFieldAccess`'s reference fallback, which until now
 // returned `sym.Type` raw.
 func TestCheckQualifiedVariantInGenericBody(t *testing.T) {
-	src := `enum Maybe<T>
+	src := `enum Option<T>
     Some T
     None
 end
-fn map<T, U>(m: Maybe<T>, f: (T) -> U) -> Maybe<U>
+fn map<T, U>(m: Option<T>, f: (T) -> U) -> Option<U>
   case m
-    Some(v) -> Maybe.Some(f(v))
-    None -> Maybe.None
+    Some(v) -> Option.Some(f(v))
+    None -> Option.None
   end
 end`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)
 }
 
-func TestCheckTryOpNonResultMaybe(t *testing.T) {
+func TestCheckTryOpNonResultOption(t *testing.T) {
 	src := `fn demo() -> Int
   v = 42?
   v
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "`?` requires a Result or Maybe")
+	expectError(t, errs, "`?` requires a Result or Option")
 }
 
 func TestCheckTryOpWrongEnum(t *testing.T) {
@@ -3216,7 +3176,7 @@ fn demo() -> Color
   c
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "`?` requires a Result or Maybe")
+	expectError(t, errs, "`?` requires a Result or Option")
 }
 
 // --- Argument count mismatch tests ---
@@ -3430,7 +3390,7 @@ func TestCheckRejectsNestedExternFn(t *testing.T) {
   host_thing()
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "extern declaration must be at the top level")
+	expectError(t, errs, "a `host` declaration must be at the top level")
 }
 
 // `host fn` accepts an explicit type-param list plus a `where` clause just
@@ -3513,7 +3473,7 @@ func TestCheckRejectsNestedExternType(t *testing.T) {
   0
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "extern declaration must be at the top level")
+	expectError(t, errs, "a `host` declaration must be at the top level")
 }
 
 func TestCheckBindingTypeFromNestedStructLit(t *testing.T) {
@@ -3701,7 +3661,7 @@ end
 
 // Pattern exhaustiveness tests live in pattern_exhaustiveness_test.go
 // (external package) so they can use the real stdlib via
-// checkSourceWithStdlib — Maybe / Result / Bool aren't built-in language
+// checkSourceWithStdlib — Option / Result / Bool aren't built-in language
 // features, they're stdlib enums, and the resolver no longer hardcodes
 // them.
 
@@ -4216,7 +4176,7 @@ func TestVariantPattern_NestedBareDataCarrying_Rejected(t *testing.T) {
 	// The case the user noticed: `Some(Err)` for a Some<Result<Int, String>>
 	// scrutinee. Some has data (the Result), Err has data (the String). Both
 	// inner Err and outer Some need their payloads spelled out.
-	src := `enum Maybe<T>
+	src := `enum Option<T>
     Some T
     None
 end
@@ -4224,7 +4184,7 @@ enum Result<T, E>
     Ok T
     Err E
 end
-fn unwrap_or(m: Maybe<Result<Int, String>>) -> Int
+fn unwrap_or(m: Option<Result<Int, String>>) -> Int
   case m
     Some(Ok(n)) -> n
     Some(Err) -> -1
@@ -4237,11 +4197,11 @@ end`
 
 func TestVariantPattern_BareVariant_NoData_OK(t *testing.T) {
 	// None carries no data — bare `None` is the correct pattern.
-	src := `enum Maybe<T>
+	src := `enum Option<T>
     Some T
     None
 end
-fn f(m: Maybe<Int>) -> Int
+fn f(m: Option<Int>) -> Int
   case m
     Some(n) -> n
     None -> 0
@@ -4652,7 +4612,7 @@ func TestNaming_ImportSegmentMixed_Rejected(t *testing.T) {
 }
 
 func TestNaming_ImportTypeNameUnderscore_Rejected(t *testing.T) {
-	src := `import std::maybe.{Some_Thing}`
+	src := `import std::option.{Some_Thing}`
 	_, errs := checkSource(src)
 	expectError(t, errs, "PascalCase")
 }
@@ -4662,8 +4622,8 @@ func TestNaming_ImportTypeNameUnderscore_Rejected(t *testing.T) {
 // short (TestArityErrorsAreAtTheCall covers the other call forms).
 func TestArity_FileQualifiedUserFunctionIsAtTheCall(t *testing.T) {
 	for _, tc := range []struct{ call, message, span string }{
-		{"other.g(1, 2)", "expected 1 arguments, got 2", "4:18-4:19"},
-		{"other.g()", "expected 1 arguments, got 0", "4:7-4:16"},
+		{"other.g(1, 2)", "expected 1 argument, got 2", "4:18-4:19"},
+		{"other.g()", "expected 1 argument, got 0", "4:7-4:16"},
 	} {
 		src := "import other\n\nfn main()\n  _ = " + tc.call + "\nend\n"
 		_, errs := checkSourceWithModules(t, src, map[string]string{
@@ -4731,13 +4691,13 @@ end`,
 }
 
 func TestNaming_TypeImportAliasPascalCase_OK(t *testing.T) {
-	src := `import maybe.Maybe as Opt
+	src := `import option.Option as Opt
 
 fn f(value: Opt<Int>) -> Opt<Int>
     value
 end`
 	_, errs := checkSourceWithModules(t, src, map[string]string{
-		"maybe": `pub enum Maybe<T>
+		"option": `pub enum Option<T>
     Some T
     None
 end`,
@@ -4746,17 +4706,17 @@ end`,
 }
 
 func TestNaming_VariantImportAliasPascalCase_OK(t *testing.T) {
-	src := `import maybe.Maybe.{self, Some as Just, None as Nothing}
+	src := `import option.Option.{self, Some as Just, None as Nothing}
 
-fn f() -> Maybe<Int>
+fn f() -> Option<Int>
     Just(1)
 end`
 	src += `
-fn g() -> Maybe<Int>
+fn g() -> Option<Int>
     Nothing
 end`
 	_, errs := checkSourceWithModules(t, src, map[string]string{
-		"maybe": `pub enum Maybe<T>
+		"option": `pub enum Option<T>
     Some T
     None
 end`,
@@ -4765,9 +4725,9 @@ end`,
 }
 
 func TestNaming_VariantImportAliasSnakeCase_Rejected(t *testing.T) {
-	src := `import maybe.Maybe.{Some as just}`
+	src := `import option.Option.{Some as just}`
 	_, errs := checkSourceWithModules(t, src, map[string]string{
-		"maybe": `pub enum Maybe<T>
+		"option": `pub enum Option<T>
     Some T
     None
 end`,
@@ -5527,7 +5487,8 @@ end
 
 // TestChecker_GenericFn_AnonStructParam_RejectsTypeMismatch pins the
 // negative side: when the anon-struct argument forces T to two different
-// types, inference must fail.
+// types, inference must fail. The field's value is checked against the
+// field's type with T as the first field solved it, as a tuple's item is.
 func TestChecker_GenericFn_AnonStructParam_RejectsTypeMismatch(t *testing.T) {
 	src := `fn first<T>(p: {head: T, tail: List<T>}) -> T
   p.head
@@ -5538,26 +5499,26 @@ fn demo() -> Int
 end
 `
 	_, errs := checkSource(src)
-	expectError(t, errs, "argument 1: expected")
+	expectError(t, errs, "list element type mismatch: expected Int, got String")
 }
 
 // TestChecker_AnonStructParam_GenericPayloadInfersTypeArg pins that a
 // generic payload type nested in an anon-struct field gets fully solved
 // during inference. Without an *AnonStructType case in containsTypeVar,
 // argMatchesParam does not fall through to unify for anon-struct args
-// containing fresh TypeVars (e.g. Maybe<?1> from a nullary Maybe.None).
+// containing fresh TypeVars (e.g. Option<?1> from a nullary Option.None).
 func TestChecker_AnonStructParam_GenericPayloadInfersTypeArg(t *testing.T) {
-	src := `enum Maybe<T>
+	src := `enum Option<T>
     Some(T)
     None
 end
 
-fn f(_p: {head: Maybe<Int>}) -> Int
+fn f(_p: {head: Option<Int>}) -> Int
     0
 end
 
 fn demo() -> Int
-  f({head: Maybe.None})
+  f({head: Option.None})
 end
 `
 	_, errs := checkSource(src)
@@ -5810,25 +5771,25 @@ fn takes_string(_x: String) end`
 // from checkStructVariantLit left ./analysis and ./lsp green; the rows below
 // are what now separate the two.
 func TestCheck_QualifiedStructVariantLit_SeedRequiresTheSameEnum(t *testing.T) {
-	// `Maybe<Int>` is expected and `Shape.Wrap{inner: "s"}` is supplied. The
-	// mis-seeding mutant binds Shape's `T` to Int from Maybe's argument list
+	// `Option<Int>` is expected and `Shape.Wrap{inner: "s"}` is supplied. The
+	// mis-seeding mutant binds Shape's `T` to Int from Option's argument list
 	// and then faults `inner` for being a String; the guard makes Shape infer
 	// `T = String` on its own, so the only fault is the enum mismatch.
 	src := `enum Shape<T>
     Wrap { inner: T }
 end
-enum Maybe2<T>
+enum Option2<T>
     Just { v: T }
 end
 fn main()
-  s: Maybe2<Int> = Shape.Wrap{inner: "s"}
+  s: Option2<Int> = Shape.Wrap{inner: "s"}
   take(s)
 end
-fn take(_x: Maybe2<Int>) end`
+fn take(_x: Option2<Int>) end`
 	_, errs := checkSource(src)
 	for _, e := range errs {
 		if strings.Contains(e.Message, "field 'inner'") {
-			t.Fatalf("Shape's T was seeded from Maybe2's argument list: %q", e.Message)
+			t.Fatalf("Shape's T was seeded from Option2's argument list: %q", e.Message)
 		}
 	}
 	expectError(t, errs, "Shape<String>")
@@ -5847,6 +5808,37 @@ func TestCheckHostFnParamDefault(t *testing.T) {
 	expectNoErrors(t, errs)
 	_, errs = checkSource("host fn pad(s: String, width: Int = nowhere) -> String\n")
 	expectError(t, errs, "undefined variable 'nowhere'")
+}
+
+// An interface function's parameter default sees the parameters before it,
+// `self`'s included, as a fn's does, and not the parameter itself or one
+// after it.
+func TestCheckInterfaceDefaultParamReadsEarlierParams(t *testing.T) {
+	_, errs := checkSource(`interface Shape
+  fn side(value: self) -> Int
+
+  open fn area(value: self, scale: Int = 1, extra: Int = scale * 2 + Shape.side(value)) -> Int
+    Shape.side(value) * scale + extra
+  end
+end
+`)
+	expectNoErrors(t, errs)
+	_, errs = checkSource(`interface Shape
+  open fn area(_value: self, scale: Int = 1, extra: String = scale * 2) -> String
+    extra
+  end
+end
+`)
+	expectError(t, errs, "default value for parameter 'extra' is Int, expected String")
+	for _, sig := range []struct{ params, undefined string }{
+		{"_value: self, scale: Int = extra, extra: Int = 2", "extra"},
+		{"_value: self, scale: Int = scale, extra: Int = 2", "scale"},
+	} {
+		_, errs = checkSource("interface Shape\n  open fn area(" + sig.params + ") -> Int\n    scale + extra\n  end\nend\n")
+		expectError(t, errs, "undefined variable '"+sig.undefined+"'")
+		_, errs = checkSource("fn area(" + strings.TrimPrefix(sig.params, "_value: self, ") + ") -> Int\n  scale + extra\nend\n")
+		expectError(t, errs, "undefined variable '"+sig.undefined+"'")
+	}
 }
 
 // A file qualifier is not a value: alone as a statement, bound, or in a
@@ -5935,7 +5927,7 @@ func TestCheckDeclaredParamNeedsType(t *testing.T) {
 func TestCheckTypeOnlyParam(t *testing.T) {
 	const types = "struct Request\n  path: String\nend\n\nenum Method\n  Get\n  Post\nend\n\ntype Cents Int\n\ntypealias Id Int\n\n"
 	for _, tc := range []struct{ name, src string }{
-		{"go fn", "gopkg \"example.com/app/ffi\" as ffi\n\npub fn echo_upper(String) -> String go ffi.EchoUpper\n"},
+		{"host fn", "pub host fn echo_upper(String) -> String\n"},
 		{"fn", "fn plain(Int) -> Int\n  1\nend\n"},
 		{"struct", types + "fn stats(Request) -> Int\n  1\nend\n\nfn main()\n  _ = stats(Request{path: \"/\"})\nend\n"},
 		{"multi-variant enum", types + "fn verb(Method) -> Int\n  1\nend\n\nfn main()\n  _ = verb(.Post)\nend\n"},
@@ -6013,7 +6005,7 @@ func TestCheckTypeOnlyParamNamesAType(t *testing.T) {
 // one against an expected type.
 func TestCheckDeclaredParamNamed(t *testing.T) {
 	// one against an expected type.
-	_, errs := checkSource("gopkg \"example.com/app/ffi\" as ffi\n\npub fn echo_upper(s: String) -> String go ffi.EchoUpper\n")
+	_, errs := checkSource("pub host fn echo_upper(s: String) -> String\n")
 	expectNoErrors(t, errs)
 	_, errs = checkSource("fn apply(f: ((Int, Int)) -> Int) -> Int\n  f((1, 2))\nend\n\nfn main()\n  _ = apply(fn (a, b) -> a + b)\n  _ = apply(fn _pair -> 0)\nend\n")
 	expectNoErrors(t, errs)

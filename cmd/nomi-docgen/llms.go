@@ -179,7 +179,7 @@ func pageDescription(tourDir, link string) string {
 	return ""
 }
 
-const llmsSummary = "Nomi is a statically typed, fully immutable, functional-first language. Calls are qualified (`String.trim(s)`, never `s.trim()`), a named struct is built by its name (`Point{x: 1}`) and one with no name is its brace alone (`{x: 1}`, a field punned as `{x:}`), other literals start with their shape's symbol (`%{\"a\" => 1}`, `#[1, 2]`), errors are `Maybe` and `Result` values with a postfix `?`, and tasks run inside `concurrent` blocks. It runs on a bytecode VM written in Go."
+const llmsSummary = "Nomi is a statically typed, fully immutable, functional-first language. A body closes with `end` and braces hold only data, calls are qualified (`String.trim(s)`, never `s.trim()`), a named struct is built by its name (`Point{x: 1}`) and one with no name is its brace alone (`{x: 1}`, a field punned as `{x:}`), collection literals have no symbol (`[1, 2]` is a list, `{\"a\" => 1}` a map), errors are `Option` and `Result` values with a postfix `?`, and tasks run inside `concurrent` blocks. It runs on a bytecode VM written in Go."
 
 // comingFrom is the sidebar group of guides for someone who writes another
 // language.
@@ -281,6 +281,10 @@ func plainModule(lib *std.StdLib, name string) string {
 		b.WriteString(demoteHeadings(doc, 2))
 		b.WriteString("\n\n")
 	}
+	program := stdProgramOf(name)
+	if names := program.effectNames(entries); len(names) > 0 {
+		b.WriteString(effectOverview(names) + "\n\n")
+	}
 	shared := sharedImplHeadings(name, entries)
 	for _, group := range apiGroups(entries) {
 		fmt.Fprintf(&b, "### %s\n\n", groupHeadingLabel(name, group.apiGroupKey))
@@ -288,7 +292,7 @@ func plainModule(lib *std.StdLib, name string) string {
 			if !entry.RendersAsGroupHeading() {
 				fmt.Fprintf(&b, "#### %s\n\n", plainEntryHeading(name, entry, shared))
 			}
-			plainEntry(&b, entry)
+			plainEntry(&b, entry, program.effectName(entry.Sym))
 		}
 	}
 	return b.String()
@@ -316,12 +320,17 @@ func plainEntryHeading(moduleName string, entry apiEntry, shared map[string]bool
 }
 
 // plainEntry is renderAPIEntry's content without HTML: the declaration and
-// its doc, its variants' docs, and its examples as ```nomi fences.
-func plainEntry(b *strings.Builder, entry apiEntry) {
+// its doc, with the line saying a call to it has the effect effect when
+// that is not "", its variants' docs, and its examples as
+// ```nomi fences.
+func plainEntry(b *strings.Builder, entry apiEntry, effect string) {
 	s := entry.Sym
 	body := hoverdoc.Render(s)
 	if body == "" {
 		return
+	}
+	if effect != "" {
+		body = withEffectLine(body, effectText(effect))
 	}
 	b.WriteString(body)
 	b.WriteString("\n\n")

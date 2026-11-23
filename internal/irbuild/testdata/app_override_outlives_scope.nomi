@@ -22,16 +22,16 @@ struct Cfg
     context: Context
 
     audit: Supervisor
-    done: Channel<String>
-    tag: String
+    done:  Channel<String>
+    tag:   String
 end
 
 fn boot() -> Result<Cfg, String>
     Ok(Cfg{
         context: Context.root(),
-        audit: Supervisor.new(max_running: 4),
-        done: Channel.buffered<String>(8),
-        tag: "root",
+        audit:   Supervisor.new(max_running: 4),
+        done:    Channel.buffered<String>(8),
+        tag:     "root",
     })
 end
 
@@ -96,14 +96,15 @@ fn spawn_all_and_return() -> List<Task<String>>
 end
 
 fn task_all_outlives_scope() -> String
-    results = concurrent
-        ts = spawn_all_and_return()
-        Task.await_all(ts)
-    end
+    results =
+        concurrent
+            ts = spawn_all_and_return()
+            Task.await_all(ts)
+        end
 
-    case List.head(results)
+    case List.first(results)
         Some(seen) -> seen
-        None -> "<none>"
+        None       -> "<none>"
     end
 end
 
@@ -115,15 +116,17 @@ end
 fn context_body() -> Unit
     timer.sleep(Duration.milliseconds(60))
 
-    carried = case Context.value(Cfg.context, TraceId)
-        Some(_) -> "value-inherited"
-        None -> "value-lost"
-    end
+    carried =
+        case Context.value(Cfg.context, TraceId)
+            Some(_) -> "value-inherited"
+            None    -> "value-lost"
+        end
 
-    bound = case Context.deadline_remaining(Cfg.context)
-        Some(_) -> "deadline-inherited"
-        None -> "deadline-detached"
-    end
+    bound =
+        case Context.deadline_remaining(Cfg.context)
+            Some(_) -> "deadline-inherited"
+            None    -> "deadline-detached"
+        end
 
     _ = Sender.send(Cfg.done.sender, "${carried} ${bound}")
     Unit
@@ -161,7 +164,7 @@ end
 fn drain(label: String) -> Unit
     case Receiver.receive(Cfg.done.receiver)
         Some(seen) -> io.print("${label} = ${seen}")
-        None -> io.print("${label} = <nothing>")
+        None       -> io.print("${label} = <nothing>")
     end
 end
 

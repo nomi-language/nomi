@@ -66,12 +66,6 @@ func TestIRRetainedStdPopulationRuns(t *testing.T) {
 		if f.irBody != nil {
 			byBody[f.irBody] = f
 		}
-		// An arity wrapper takes the declaration's leading parameters.
-		for arity, body := range f.irArity {
-			view := *f
-			view.params = f.params[:arity]
-			byBody[body] = &view
-		}
 		// A `_DEFAULT<slot>` accessor takes the parameters before its slot.
 		for slot, body := range f.irSlot {
 			view := *f
@@ -82,7 +76,7 @@ func TestIRRetainedStdPopulationRuns(t *testing.T) {
 
 	if len(fns) == 0 {
 		t.Fatal("the cached modules contain no retained std function, so the list " +
-			"comparison below is vacuous; see irStdWantRetained in irstdbody_test.go")
+			"comparison below is vacuous")
 	}
 
 	shapes := map[string]int{}
@@ -137,7 +131,7 @@ func TestIRRetainedStdPopulationRuns(t *testing.T) {
 			lines = append(lines, key+"\tran")
 			continue
 		}
-		class := vmFailureClass(lastErr, nil)
+		class := vmFailureClass(lastErr)
 		failures[class] = append(failures[class], key)
 		lines = append(lines, key+"\t"+class)
 	}
@@ -171,8 +165,8 @@ func TestIRRetainedStdPopulationRuns(t *testing.T) {
 // file under std/ and its name. A declaration's own body is named as the
 // index keys it, with its receiver and interface instantiation
 // (`Date.Add<Duration, Date>.add`), since calendar.nomi alone declares
-// dozens of `add`s; an arity wrapper or a defaulted slot's accessor carries
-// its own name (`supervisors.Supervisor.new arity 1`). A key may still repeat.
+// dozens of `add`s; a defaulted slot's accessor carries its own name
+// (`supervisors.Supervisor.new default 2`). A key may still repeat.
 func vmStdDeclKey(fn *ir.Func, mod *ir.Module, f *stdFunc) string {
 	name := fn.Name()
 	if f != nil && f.irBody == fn {
@@ -188,8 +182,9 @@ func vmStdDeclKey(fn *ir.Func, mod *ir.Module, f *stdFunc) string {
 	return file + ":" + name
 }
 
-// vmArgsForKindsIn is vmArgsForKinds for a body of the std module qual, whose
-// own declared types carry that module's qualifier at run time.
+// vmArgsForKindsIn is a sample argument per parameter kind for a body of the
+// std module qual, whose own declared types carry that module's qualifier at
+// run time.
 func vmArgsForKindsIn(params []kind, qual string) ([]any, bool) {
 	args := make([]any, len(params))
 	for i, k := range params {
@@ -203,8 +198,8 @@ func vmArgsForKindsIn(params []kind, qual string) ([]any, bool) {
 }
 
 // vmAscending is args with each Int and Float raised by its position, so a
-// body whose scalar parameters must be ordered (`Generator.float(from, to)`
-// traps unless from < to) has a vector that keeps the order. It is tried after
+// body whose scalar parameters must be ordered (a low and a high bound) has
+// a vector that keeps the order. It is tried after
 // args, so a body that runs on equal samples keeps its first answer.
 func vmAscending(args []any) []any {
 	out := make([]any, len(args))

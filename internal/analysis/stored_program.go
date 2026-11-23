@@ -40,10 +40,10 @@ import (
 // program whole. A request that
 // needs a closed file's analysis checks that file against interfaces too,
 // once (the closed files' cache). The document gets no EntryProgram, since
-// its program's other files have no analysis to lower from; its lowering
-// reads whether the record's program lowered it with nothing to report
-// (StoredLoweredClean), and otherwise lowers it from a kept lowering
-// (stored_lowering.go).
+// its program's other files have no analysis to lower from. The entry
+// lowers from a kept lowering (stored_lowering.go); another document's
+// lowering reads whether the record's program lowered it with nothing to
+// report (StoredLoweredClean), and otherwise lowers its text.
 //
 // The record is opened only while every file of its program holds on disk
 // the text it was written for. An edit after the open stays in the program
@@ -61,7 +61,7 @@ import (
 const storedKind = "lsp-program"
 
 // storedMagic heads a record. It changes with storedRecord's layout.
-const storedMagic = "NOMILSP4"
+const storedMagic = "NOMILSP7"
 
 // storedRecord is what a program's record holds.
 type storedRecord struct {
@@ -240,7 +240,7 @@ func (dm *DocumentManager) storedFor(root, entry, building string, texts map[str
 // entry under root, when the artifact cache holds one for the files as
 // they are on disk.
 func (dm *DocumentManager) openStored(root, entry string) *storedProgram {
-	if root == "" || len(dm.syntheticExternsForRoot(root)) > 0 {
+	if root == "" {
 		return nil
 	}
 	entryPath := filepath.Join(root, filepath.FromSlash(entry)+".nomi")
@@ -336,10 +336,18 @@ func (sp *storedProgram) check(dm *DocumentManager, key string) *FileCheck {
 	return c
 }
 
-// clean reports whether c reports nothing of its own, as the record's
-// program did not.
-func (c *FileCheck) clean() bool {
-	return len(c.Build)+len(c.Check)+len(c.EntryChecks)+len(c.FrontEnd) == 0
+// Clean reports whether c reports nothing, as the record's program did
+// not: none of its own diagnostics, and none of the errors its build
+// worked out about the program's impls (Program.Errors: duplicate impls,
+// clashing type functions, the orphan rules), which a whole check reports
+// with the entry's and a check of one file finds among the impls it can
+// see.
+func (c *FileCheck) Clean() bool {
+	if len(c.Build)+len(c.Check)+len(c.EntryChecks)+len(c.FrontEnd) > 0 {
+		return false
+	}
+	p := c.FA.Program()
+	return p == nil || len(p.Errors) == 0
 }
 
 // storedBuild is the build of the open document with module key key from
@@ -352,7 +360,7 @@ func (dm *DocumentManager) storedBuild(sp *storedProgram, key, content string) (
 	}
 	c := sp.check(dm, key)
 	rep := sp.reports[key]
-	if rep == nil && !c.clean() {
+	if rep == nil && !c.Clean() {
 		return builtAnalysis{}, false
 	}
 	b := builtAnalysis{
@@ -437,7 +445,7 @@ func (dm *DocumentManager) storedClosed(uri string) *DocSnapshot {
 		}
 		c := sp.check(dm, key)
 		rep := sp.reports[key]
-		if rep == nil && !c.clean() {
+		if rep == nil && !c.Clean() {
 			return nil
 		}
 		snap := &DocSnapshot{
@@ -720,10 +728,6 @@ func storedReportsOf(p *CheckedProgram, rec *storedRecord, appTypes bool) (map[s
 			return nil, false
 		}
 	}
-	std, ok := StdContextOf(entry)
-	if !ok {
-		return nil, false
-	}
 	facts := map[string]*FileFacts{}
 	for key, f := range rec.Files {
 		ff, err := DecodeFileFacts(f.Facts)
@@ -732,13 +736,13 @@ func storedReportsOf(p *CheckedProgram, rec *storedRecord, appTypes bool) (map[s
 		}
 		facts[key] = ff
 	}
-	red := ReduceFacts(facts, rec.Supply, std)
-	if len(red.Coherence) > 0 || !red.AppExact {
+	red, ok := ReduceFacts(facts, rec.Supply, entry)
+	if !ok || len(red.Coherence) > 0 || !red.AppExact {
 		return nil, false
 	}
 	for key := range rec.Files {
 		d := red.of(key)
-		if len(d.Boot)+len(d.App)+len(d.Imports) == 0 {
+		if d.count() == 0 {
 			continue
 		}
 		if out[key] == nil {
@@ -754,7 +758,7 @@ func storedReportsOf(p *CheckedProgram, rec *storedRecord, appTypes bool) (map[s
 // to report in any file, and nothing read that the record's walk of the
 // root and its inputs do not see.
 func storable(p *CheckedProgram) bool {
-	if p.unread || p.externs || p.Root == "" {
+	if p.unread || p.Root == "" {
 		return false
 	}
 	for key := range p.Files {

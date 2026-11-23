@@ -78,9 +78,9 @@ import
     bytes.Bytes
     display.Display
     equatable.Equatable
-    int.Int
+    int.{Int, NonNegativeInt, PositiveInt}
     iter.Iter
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     resources.{Commit, Release}
     results.Result.{self, Err, Ok}
     strings.String
@@ -104,9 +104,9 @@ end
 ///
 /// ```nomi
 /// case fs.read_text("notes.txt")
-///     Ok(text) -> io.print(text)
+///     Ok(text)                        -> io.print(text)
 ///     Err(io.Error.NotFound{path: _}) -> io.print("no notes yet")
-///     Err(e) -> io.eprint("cannot read the notes: ${e}")
+///     Err(e)                          -> io.eprint("cannot read the notes: ${e}")
 /// end
 /// ```
 //! assert "${Error.NotFound{path: "notes.txt"}}" == "notes.txt: not found"
@@ -151,7 +151,7 @@ pub enum Error
     /// The operation passed its deadline.
     TimedOut
     /// The target the program runs on cannot do `operation`, as
-    /// starting a process in a js/wasm module ([capability
+    /// starting a process in a js/wasm module ([effect
     /// classes](/tooling/building/)).
     Unsupported {operation: String, target: String}
     /// Any other failure: the operation, the path and the operating system's
@@ -218,59 +218,86 @@ end
 /// What an operating system error code means, for `Other`'s sentence.
 fn code_text(code: String) -> String
     case code
-        "EIO" -> "input/output error"
-        "ELOOP" -> "too many levels of symbolic links"
+        "EIO"          -> "input/output error"
+        "ELOOP"        -> "too many levels of symbolic links"
         "ENAMETOOLONG" -> "file name too long"
-        "EBUSY" -> "resource busy"
-        "EXDEV" -> "cross-device link"
-        "EINVAL" -> "invalid argument"
-        "EAGAIN" -> "resource temporarily unavailable"
-        "EFBIG" -> "file too large"
-        "EMLINK" -> "too many links"
-        "ENXIO" -> "no such device or address"
-        "EINTR" -> "interrupted"
-        "ENOTSUP" -> "operation not supported"
-        _ -> "operating system error"
+        "EBUSY"        -> "resource busy"
+        "EXDEV"        -> "cross-device link"
+        "EINVAL"       -> "invalid argument"
+        "EAGAIN"       -> "resource temporarily unavailable"
+        "EFBIG"        -> "file too large"
+        "EMLINK"       -> "too many links"
+        "ENXIO"        -> "no such device or address"
+        "EINTR"        -> "interrupted"
+        "ENOTSUP"      -> "operation not supported"
+        "EOVERFLOW"    -> "value too large for defined data type"
+        _              -> "operating system error"
     end
 end
 
-/// Prints a value's user-facing representation to stdout, followed by a
-/// newline. The argument may be any value whose type implements `Display` —
-/// via an `impl Display for T` block or `derive Display` — and is stringified via
-/// `Display.to_string`. `String` implements `Display` as the identity, so
-/// `io.print("hello")` prints `hello` unchanged; no need to pre-stringify
-/// other values. Use `io.inspect` for the developer-facing `Debug` form.
+/// Prints `value` to standard output, followed by a newline. It takes any
+/// value whose type implements `Display` and writes its
+/// `Display.to_string` text: a String as it is, with no quotes, and a
+/// number or a list without converting it first. A type of your own
+/// prints once it has an `impl Display` or a `derive Display`.
+/// `io.inspect` prints the `Debug` form, which every value has.
 ///
 /// ```nomi
 /// io.print("hello") // prints: hello
 ///
 /// io.print(42) // prints: 42
 /// ```
+//! run = capture("", fn ->
+//!     print("hello")
+//!     print(42)
+//!     print([1, 2])
+//! end)
+//!
+//! assert run.output == "hello\n42\n[1, 2]\n"
+//
 pub host fn print<T>(value: T) -> Unit where T: Display
 
-/// Writes a value's user-facing representation to stdout with no trailing
-/// newline. It renders exactly as `io.print` does, through
-/// `Display.to_string`. Use it for a prompt that the user answers on the
-/// same line, or to build one line of output from several writes.
+/// Prints `value` to standard output with no newline after it. It writes
+/// the same text as `io.print`, the value's `Display.to_string`. Use it for
+/// a prompt that the user answers on the same line, or to build one line
+/// of output from several writes.
 ///
 /// ```nomi
 /// io.write("> ") // prints: > (and no newline)
 ///
 /// io.read_line() // the user types on the same line
 /// ```
+//! run = capture("", fn ->
+//!     write("a")
+//!     write(1)
+//!     print("!")
+//! end)
+//!
+//! assert run.output == "a1!\n"
+//
 pub host fn write<T>(value: T) -> Unit where T: Display
 
-/// Prints a value's runtime representation to stdout via `Debug.inspect`.
-/// `Debug` is universal — every value is inspectable with no
-/// `derive`/`impl` required (a structural impl is auto-synthesized for any
-/// type that doesn't supply its own; opaque types render `<opaque T>`), so
-/// `inspect` carries no `Debug` bound. Write an explicit `impl Debug`
-/// implementation only to customize the rendering. Use `dbg` when you want to inspect a value
-/// while preserving it in an expression or pipeline.
+/// Prints `value` to standard output as code would write it, followed by
+/// a newline: its `Debug.inspect` text, in which a String has its quotes
+/// and a struct its name and fields. Every value can be inspected, with no
+/// `derive` or `impl`: a type that writes no `impl Debug` gets one made
+/// from its structure, and a value of an opaque type prints as
+/// `<opaque T>`. Write an `impl Debug` only to change the text. `dbg`
+/// prints a value and returns it, so it fits inside an expression or a
+/// pipeline.
 ///
 /// ```nomi
 /// io.inspect([1, 2, 3]) // prints: [1, 2, 3]
+///
+/// io.inspect("hello") // prints: "hello"
 /// ```
+//! run = capture("", fn ->
+//!     inspect("hello")
+//!     inspect(Some(1))
+//! end)
+//!
+//! assert run.output == "\"hello\"\nSome(1)\n"
+//
 pub host fn inspect<T>(value: T) -> Unit
 
 /// Prints a value's user-facing representation to stderr, followed by a
@@ -319,13 +346,13 @@ pub host fn ewrite<T>(value: T) -> Unit where T: Display
 /// ```nomi
 /// case io.read_line()
 ///     Ok(Some(name)) -> io.print("hello, ${name}")
-///     _ -> io.print("hello, stranger")
+///     _              -> io.print("hello, stranger")
 /// end
 /// ```
 //! lines = capture("one\ntwo\r\n", fn -> [read_line(), read_line(), read_line()])
 //! assert lines.value == [Result.Ok(Some("one")), Result.Ok(Some("two")), Result.Ok(None)]
 //
-pub host fn read_line() -> Result<Maybe<String>, Error>
+pub host fn read_line() -> Result<Option<String>, Error>
 
 /// Each line of standard input, as `io.read_line` reads them:
 /// `Reader.lines(io.stdin)`, from the same buffer. It reads as it runs, so
@@ -338,7 +365,7 @@ pub host fn read_line() -> Result<Maybe<String>, Error>
 /// |> Iter.each(fn line ->
 ///     case line
 ///         Ok(text) -> io.print(String.uppercase(text))
-///         Err(e) -> io.eprint(e)
+///         Err(e)   -> io.eprint(e)
 ///     end
 /// end)
 /// ```
@@ -398,8 +425,8 @@ impl Reader
     /// ```nomi
     /// case Reader.read_line(io.stdin)
     ///     Ok(Some(line)) -> io.print("got ${line}")
-    ///     Ok(None) -> io.print("no input")
-    ///     Err(e) -> io.eprint(e)
+    ///     Ok(None)       -> io.print("no input")
+    ///     Err(e)         -> io.eprint(e)
     /// end
     /// ```
     //! import std::io
@@ -418,17 +445,17 @@ impl Reader
     //!     Result.Ok(None),
     //! ]
     //
-    pub host fn read_line(r: Reader) -> Result<Maybe<String>, Error>
+    pub host fn read_line(r: Reader) -> Result<Option<String>, Error>
 
     /// Up to `max` bytes, at least one, or `Ok(None)` at the end of the
     /// stream. A read returns what is ready, so it may return fewer than
-    /// `max` bytes before the end. A `max` below 1 is a trap.
+    /// `max` bytes before the end. `max` is a `PositiveInt`.
     ///
     /// ```nomi
     /// case Reader.read(r, max: 4096)
     ///     Ok(Some(chunk)) -> Bytes.length(chunk)
-    ///     Ok(None) -> 0
-    ///     Err(_) -> -1
+    ///     Ok(None)        -> 0
+    ///     Err(_)          -> -1
     /// end
     /// ```
     //! r = Reader.from_text("abcdef")
@@ -436,7 +463,7 @@ impl Reader
     //! assert Reader.read(r) == Result.Ok(Some(String.to_bytes("ef")))
     //! assert Reader.read(r) == Result.Ok(None)
     //
-    pub fn read(r: Reader, max: Int = 65536) -> Result<Maybe<Bytes>, Error>
+    pub fn read(r: Reader, max: PositiveInt = 65536) -> Result<Option<Bytes>, Error>
         read_up_to(r, max)
     end
 
@@ -500,8 +527,8 @@ impl Reader
         |> Iter.scan(Ok(""), fn _: Result<String, Error>, reader ->
             case Reader.read_line(reader)
                 Ok(Some(line)) -> Ok(line)
-                Ok(None) -> break
-                Err(e) -> break Err(e)
+                Ok(None)       -> break
+                Err(e)         -> break Err(e)
             end
         end)
     end
@@ -524,13 +551,13 @@ impl Reader
     //!         String.to_bytes("e"),
     //!     ])
     //
-    pub fn chunks(r: Reader, size: Int = 65536) -> Iter<Result<Bytes, Error>>
+    pub fn chunks(r: Reader, size: PositiveInt = 65536) -> Iter<Result<Bytes, Error>>
         Iter.repeat(r)
         |> Iter.scan(Ok(String.to_bytes("")), fn _: Result<Bytes, Error>, reader ->
             case Reader.read(reader, max: size)
                 Ok(Some(chunk)) -> Ok(chunk)
-                Ok(None) -> break
-                Err(e) -> break Err(e)
+                Ok(None)        -> break
+                Err(e)          -> break Err(e)
             end
         end)
     end
@@ -622,7 +649,7 @@ impl Reader
     //! failing = Reader.from_fn(fn -> Result.Err(Error.TimedOut))
     //! assert Reader.read_line(failing) == Result.Err(Error.TimedOut)
     //
-    pub host fn from_fn(next: () -> Result<Maybe<Bytes>, Error>) -> Reader
+    pub host fn from_fn(next: () -> Result<Option<Bytes>, Error>) -> Reader
 
     /// A reader over a sequence of chunks, pulled one at a time as reads
     /// need them, so the sequence may be long or never end. The sequence
@@ -665,7 +692,7 @@ impl Release for Reader
 end
 
 /// Up to max bytes from r, for `Reader.read`.
-host fn read_up_to(r: Reader, max: Int) -> Result<Maybe<Bytes>, Error>
+host fn read_up_to(r: Reader, max: PositiveInt) -> Result<Option<Bytes>, Error>
 
 impl Writer
     /// Writes `data` to the stream as it is. A writer over a file buffers
@@ -817,7 +844,7 @@ impl Writer
     pub fn write_all(w: Writer, chunks: Iter<Bytes>) -> Result<Unit, Error>
         Iter.reduce(chunks, Ok(Unit), fn written: Result<Unit, Error>, chunk ->
             case Writer.write(w, chunk)
-                Ok(_) -> written
+                Ok(_)  -> written
                 failed -> break failed
             end
         end)
@@ -846,7 +873,7 @@ impl Writer
     pub fn write_lines<T>(w: Writer, lines: Iter<T>) -> Result<Unit, Error> where T: Display
         Iter.reduce(lines, Ok(Unit), fn written: Result<Unit, Error>, line ->
             case Writer.write_text(w, "${line}\n")
-                Ok(_) -> written
+                Ok(_)  -> written
                 failed -> break failed
             end
         end)
@@ -889,9 +916,9 @@ impl Writer
     //! assert Writer.write_text(failing, "x") == Result.Err(Error.NoSpace{path: "disk"})
     //
     pub fn from_fn(
-        close: () -> Result<Unit, Error> = fn -> Ok(Unit),
+        close:      () -> Result<Unit, Error> = fn -> Ok(Unit),
         unbuffered: Bool = False,
-        write: (Bytes) -> Result<Unit, Error>,
+        write:      (Bytes) -> Result<Unit, Error>,
     ) -> Writer
         writer_from_fn(write, close, unbuffered)
     end
@@ -939,8 +966,8 @@ end
 
 /// `Writer.from_fn`.
 host fn writer_from_fn(
-    write: (Bytes) -> Result<Unit, Error>,
-    close: () -> Result<Unit, Error>,
+    write:      (Bytes) -> Result<Unit, Error>,
+    close:      () -> Result<Unit, Error>,
     unbuffered: Bool,
 ) -> Writer
 
@@ -960,16 +987,22 @@ host fn collected(w: Writer) -> Bytes
 /// `File.read_at` and `File.write_at` name their own position and leave
 /// the file's where it was. For reading or writing a whole file in order,
 /// `fs.open` and `fs.create` are the simpler handles.
+///
+/// A write reaches the file, and every reader of it, as it is made, and
+/// reaches the disk later. `File.sync` waits until it has, so it outlasts a
+/// crash. `fs.lock` and `fs.try_lock` take a lock on the file or a range of
+/// its bytes, which other handles on the file respect, in this program and
+/// in others.
 pub host type File
 
 impl File
     /// Up to `max` bytes at the position, which moves past them, or
-    /// `Ok(None)` at or past the end. `max` must be at least 1.
+    /// `Ok(None)` at or past the end. `max` is a `PositiveInt`.
     ///
     /// ```nomi
     /// header = File.read(f, max: 16)?
     /// ```
-    pub fn read(f: File, max: Int = 65536) -> Result<Maybe<Bytes>, Error>
+    pub fn read(f: File, max: PositiveInt = 65536) -> Result<Option<Bytes>, Error>
         file_read(f, max)
     end
 
@@ -979,7 +1012,11 @@ impl File
     /// ```nomi
     /// record = File.read_at(f, 512 * n, max: 512)?
     /// ```
-    pub host fn read_at(f: File, position: Int, max: Int) -> Result<Maybe<Bytes>, Error>
+    pub host fn read_at(
+        f:        File,
+        position: NonNegativeInt,
+        max:      PositiveInt,
+    ) -> Result<Option<Bytes>, Error>
 
     /// Writes `data` at the position, which moves past it. A file opened
     /// with `Access.Read` is `PermissionDenied`.
@@ -995,22 +1032,29 @@ impl File
     /// ```nomi
     /// File.write_at(f, 0, header)?
     /// ```
-    pub host fn write_at(f: File, position: Int, data: Bytes) -> Result<Unit, Error>
+    pub host fn write_at(f: File, position: NonNegativeInt, data: Bytes) -> Result<Unit, Error>
 
-    /// Moves the position to `position`, counted in bytes from the start.
-    /// From the end is `File.seek(f, File.size(f)? - n)`, and from here
-    /// `File.seek(f, File.position(f)? + n)`.
+    /// Moves the position to `position`, counted in bytes from the start. A
+    /// position past the end is allowed, and a write there fills the gap
+    /// with zero bytes. A position counted back from the end or from here
+    /// is an Int, which `NonNegativeInt.try_from` checks: `None` when it is
+    /// before the start.
     ///
     /// ```nomi
     /// File.seek(f, 0)?
+    ///
+    /// case NonNegativeInt.try_from(File.size(f)? - 16)
+    ///     Some(at) -> File.seek(f, at)?
+    ///     None     -> File.seek(f, 0)?
+    /// end
     /// ```
-    pub host fn seek(f: File, position: Int) -> Result<Unit, Error>
+    pub host fn seek(f: File, position: NonNegativeInt) -> Result<Unit, Error>
 
     /// The position `File.read` and `File.write` start at.
-    pub host fn position(f: File) -> Result<Int, Error>
+    pub host fn position(f: File) -> Result<NonNegativeInt, Error>
 
     /// The file's size in bytes now.
-    pub host fn size(f: File) -> Result<Int, Error>
+    pub host fn size(f: File) -> Result<NonNegativeInt, Error>
 
     /// Makes the file `size` bytes long: what is past it is dropped, and a
     /// longer size adds zero bytes. The position stays where it was.
@@ -1018,7 +1062,40 @@ impl File
     /// ```nomi
     /// File.truncate(f, 0)?
     /// ```
-    pub host fn truncate(f: File, size: Int) -> Result<Unit, Error>
+    pub host fn truncate(f: File, size: NonNegativeInt) -> Result<Unit, Error>
+
+    /// Waits until what was written to the file is on the storage device,
+    /// its data and its metadata (the size, the times), so it outlasts a
+    /// crash or a power cut. A database calls it before it reports a commit.
+    /// It is slow: it waits for the device, which can take tens of
+    /// milliseconds. On macOS it is `F_FULLFSYNC`, which asks the drive to
+    /// write its own cache to the media, since a plain `fsync` there leaves
+    /// the data in that cache. A new file's name is in its directory, which
+    /// `fs.sync_dir` makes durable. On Windows a file opened with
+    /// `Access.Read` has written nothing, and syncing it does nothing. In
+    /// memory there is nothing to make durable.
+    ///
+    /// ```nomi
+    /// File.write_at(f, 0, page)?
+    ///
+    /// File.sync(f)?
+    /// ```
+    pub host fn sync(f: File) -> Result<Unit, Error>
+
+    /// As `File.sync`, for the data and the metadata reading it back needs
+    /// (the size), leaving out the times: `fdatasync` on Linux, which can
+    /// save the device a write. On macOS it is `fsync`, which hands the
+    /// data to the drive and does not flush the drive's own cache, so a
+    /// power cut can still lose it; `File.sync` waits for the media. It is
+    /// the sync SQLite makes there unless `PRAGMA fullfsync` is on.
+    /// Elsewhere it is `File.sync`.
+    ///
+    /// ```nomi
+    /// File.write_at(f, offset, record)?
+    ///
+    /// File.sync_data(f)?
+    /// ```
+    pub host fn sync_data(f: File) -> Result<Unit, Error>
 
     /// Closes the file. A second close is `Closed`, as is every call on a
     /// closed file. A write reaches the file as it is made, so nothing is
@@ -1038,7 +1115,7 @@ impl Release for File
     end
 end
 
-host fn file_read(f: File, max: Int) -> Result<Maybe<Bytes>, Error>
+host fn file_read(f: File, max: PositiveInt) -> Result<Option<Bytes>, Error>
 
 /// What `io.capture` returns: the value `run` returned, everything it
 /// printed to stdout and to stderr, and its stdout and input together as a
@@ -1117,7 +1194,7 @@ end
 //!
 //!     case read_line()
 //!         Ok(Some(name)) -> print("hello, ${name}")
-//!         _ -> print("hello, stranger")
+//!         _              -> print("hello, stranger")
 //!     end
 //! end)
 //!
@@ -1137,8 +1214,8 @@ end
 /// error output and transcript to `finish`, which builds the `Captured`.
 /// Implemented by the VM.
 host fn run_captured<T>(
-    input: String,
-    run: () -> T,
+    input:  String,
+    run:    () -> T,
     finish: (T, String, String, String) -> Captured<T>,
 ) -> Captured<T>
 
@@ -1158,13 +1235,13 @@ pub struct Replayed
 end
 
 impl Assertable for Replayed
-    fn failure(replayed: Replayed) -> Maybe<AssertionDetails>
+    fn failure(replayed: Replayed) -> Option<AssertionDetails>
         if replayed.transcript == replayed.expected and replayed.unread == 0 then
             None
         else
             Some(AssertionDetails{
-                reason: replay_reason(replayed),
-                actual: Some(replayed.transcript),
+                reason:   replay_reason(replayed),
+                actual:   Some(replayed.transcript),
                 expected: Some(replayed.expected),
             })
         end
@@ -1232,7 +1309,7 @@ end
 /// the script writes it. The assertion above the diff writes that literal
 /// collapsed, as `==`'s does:
 ///
-/// ```text
+/// ```console
 ///   line 12: the transcript differs from the script
 ///     assert io.replay(""" lines 14-18 """, main)
 ///     io.replay: the transcript (-) and what main printed (+) differ
@@ -1249,14 +1326,15 @@ end
 /// dropped: it neither appears in the transcript nor fails the replay, so a
 /// program's warnings need not be written into every script. Check them
 /// with `io.capture`'s `errors`.
-//! greet = fn ->
-//!     write("name: ")
+//! greet =
+//!     fn ->
+//!         write("name: ")
 //!
-//!     case read_line()
-//!         Ok(Some(name)) -> print("hello, ${name}")
-//!         _ -> print("hello, stranger")
+//!         case read_line()
+//!             Ok(Some(name)) -> print("hello, ${name}")
+//!             _              -> print("hello, stranger")
+//!         end
 //!     end
-//! end
 //!
 //! assert replay(
 //!     """
@@ -1274,10 +1352,11 @@ end
 //!     greet,
 //! )
 //!
-//! table = fn ->
-//!     print("-10.0 C |   14.0 F")
-//!     print(" -5.0 C |   23.0 F")
-//! end
+//! table =
+//!     fn ->
+//!         print("-10.0 C |   14.0 F")
+//!         print(" -5.0 C |   23.0 F")
+//!     end
 //!
 //! assert replay(
 //!     """
@@ -1297,14 +1376,15 @@ end
 //!     greet,
 //! )
 //!
-//! repl = fn ->
-//!     write("> ")
+//! repl =
+//!     fn ->
+//!         write("> ")
 //!
-//!     case read_line()
-//!         Ok(Some(word)) -> print("you said ${word}")
-//!         _ -> print("bye")
+//!         case read_line()
+//!             Ok(Some(word)) -> print("you said ${word}")
+//!             _              -> print("bye")
+//!         end
 //!     end
-//! end
 //!
 //! assert replay(
 //!     """
@@ -1315,10 +1395,11 @@ end
 //!     repl,
 //! )
 //!
-//! warned = fn ->
-//!     eprint("warning: no config")
-//!     print("ready")
-//! end
+//! warned =
+//!     fn ->
+//!         eprint("warning: no config")
+//!         print("ready")
+//!     end
 //!
 //! assert replay(
 //!     """
@@ -1327,13 +1408,14 @@ end
 //!     warned,
 //! )
 //!
-//! ages = fn ->
-//!     print("What is your name?")
-//!     name = read_line() |> Result.with_default(None) |> Maybe.with_default("")
-//!     write("Hello, ${name}. Your age: ")
-//!     age = read_line() |> Result.with_default(None) |> Maybe.with_default("")
-//!     print("${name} is ${age}")
-//! end
+//! ages =
+//!     fn ->
+//!         print("What is your name?")
+//!         name = read_line() |> Result.with_default(None) |> Option.with_default("")
+//!         write("Hello, ${name}. Your age: ")
+//!         age = read_line() |> Result.with_default(None) |> Option.with_default("")
+//!         print("${name} is ${age}")
+//!     end
 //!
 //! assert replay(
 //!     """
@@ -1370,6 +1452,6 @@ end
 /// by the VM.
 host fn run_replayed<T>(
     script: String,
-    run: () -> T,
+    run:    () -> T,
     finish: (T, String, String, String, Int) -> Replayed,
 ) -> Replayed

@@ -33,15 +33,16 @@ import
     bool.Bool.{False, True}
     bytes.Bytes
     debug.Debug
+    duration.Duration
     equatable.Equatable
-    fs.{self, Access, Entry, Kind, WriteMode}
+    fs.{self, Access, Dir, Entry, Kind, LockAttempt, LockMode, Metadata, WriteMode}
     fs::host
-    int.Int
+    int.{Int, Int64}
     io.{Error, File, Reader, Writer}
     iter.Iter
     lists.List
     maps.Map
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     path
     results.Result.{self, Err, Ok}
     strings.String
@@ -82,12 +83,12 @@ end
 //
 pub struct Failure
     /// The path the operation is on, resolved as the sandbox resolves it.
-    path: String
+    path:      String
     operation: Operation
-    error: Error
+    error:     Error
     /// Fail only the nth matching operation, from 1; `None` fails every
     /// one.
-    nth: Maybe<Int> = None
+    nth: Option<Int> = None
 end
 
 /// What a `Failure` matches.
@@ -114,6 +115,8 @@ pub enum Operation
     Metadata
     /// Closing a file opened to read or write.
     Close
+    /// `File.sync`, `File.sync_data` and `fs.sync_dir`.
+    Sync
 end
 
 derive Equatable for Operation
@@ -128,9 +131,11 @@ pub struct Ran<T>
     /// Each operation as `<operation> <absolute path>`, in order: `read`,
     /// `write`, `open` (`fs.open_file`), `list`, `metadata`,
     /// `link_metadata`, `create_dir`, `create_symlink`, `read_link`,
-    /// `set_mode`, `remove`, `remove_all`, and `rename <from> to <to>`. The
-    /// path is the one the program named, resolved against the working
-    /// directory, before any symlink in it is followed.
+    /// `set_mode`, `remove`, `remove_all`, `sync_dir`, `sync` and
+    /// `sync_data` (`File.sync` and `File.sync_data`, at the path the file
+    /// was opened by), and `rename <from> to <to>`. The path is the one the
+    /// program named, resolved against the working directory, before any
+    /// symlink in it is followed.
     log: List<String>
     /// The absolute path of each handle still open when `body` returned. A
     /// test asserts `ran.open == []` to catch a reader or writer it forgot
@@ -152,6 +157,43 @@ end
 //! assert ran.open == []
 //
 pub fn run<T>(sandbox: Sandbox, body: () -> T) -> Ran<T>
+    fake = built(sandbox)
+    value = host.run_in(fake, body)
+
+    Ran{
+        value:,
+        files: host.sandbox_files(fake),
+        log:   host.sandbox_log(fake),
+        open:  host.sandbox_open(fake),
+    }
+end
+
+/// A `fs.Dir` over an in-memory file system built from `sandbox`, at its
+/// working directory (`/work` by default): what a test hands to code that
+/// takes a `Dir`, which then reads and writes no disk. The sandbox's
+/// failures apply. A test reads what the code wrote back through the
+/// `Dir`. Defer `Dir.close` on the next line.
+//! d = dir(Sandbox{files: {"in.txt" => "b\na\n"}})
+//! defer Dir.close(d)
+//!
+//! names = Result.collect(Dir.lines(d, "in.txt"))!
+//! assert Dir.write_text(d, "out.txt", String.join(Iter.sort(names), ",")) == Ok(Unit)
+//! assert Dir.read_text(d, "out.txt") == Ok("a,b")
+//!
+//! assert Dir.read_text(d, "/tmp/x") == Err(Error.InvalidPath{
+//!         path:   "/tmp/x",
+//!         reason: "the path leads outside the directory it is confined to",
+//!     })
+//
+pub fn dir(sandbox: Sandbox) -> Dir
+    case host.run_in(built(sandbox), fn -> fs.open_dir(sandbox.cwd))
+        Ok(d)  -> d
+        Err(_) -> unreachable "a sandbox's working directory exists"
+    end
+end
+
+/// The in-memory file system `sandbox` describes.
+fn built(sandbox: Sandbox) -> host.FileSystem
     texts = Map.map_values(sandbox.files, fn text -> String.to_bytes(text))
 
     fake = host.new_sandbox(
@@ -167,30 +209,24 @@ pub fn run<T>(sandbox: Sandbox, body: () -> T) -> Ran<T>
             f.path,
             operation_code(f.operation),
             f.error,
-            Maybe.with_default(f.nth, 0),
+            Option.with_default(f.nth, 0),
         )
     end)
 
-    value = host.run_in(fake, body)
-
-    Ran{
-        value:,
-        files: host.sandbox_files(fake),
-        log: host.sandbox_log(fake),
-        open: host.sandbox_open(fake),
-    }
+    fake
 end
 
-fn operation_code(operation: Operation) -> Int
+fn operation_code(operation: Operation) -> Int64
     case operation
-        Operation.Read -> 1
-        Operation.Write -> 2
-        Operation.Create -> 3
-        Operation.Remove -> 4
-        Operation.Rename -> 5
-        Operation.List -> 6
+        Operation.Read     -> 1
+        Operation.Write    -> 2
+        Operation.Create   -> 3
+        Operation.Remove   -> 4
+        Operation.Rename   -> 5
+        Operation.List     -> 6
         Operation.Metadata -> 7
-        Operation.Close -> 8
+        Operation.Close    -> 8
+        Operation.Sync     -> 9
     end
 end
 
@@ -200,10 +236,10 @@ end
 //! assert text(ran, "/work/a.txt") == Some("hi")
 //! assert text(ran, "a.txt") == None
 //
-pub fn text<T>(ran: Ran<T>, at: String) -> Maybe<String>
+pub fn text<T>(ran: Ran<T>, at: String) -> Option<String>
     case Map.get(ran.files, at)
-        Some(data) -> Bytes.to_string(data) |> Result.to_maybe()
-        None -> None
+        Some(data) -> Bytes.to_string(data) |> Result.to_option()
+        None       -> None
     end
 end
 
@@ -223,7 +259,9 @@ end
 /// `InvalidText`, closed handles, `exists`, walks and globs, symlinks
 /// (followed by reads and `metadata`, not by `link_metadata`, `remove`,
 /// `rename` and walks; a dangling one; a loop), `set_mode`, a `File`'s
-/// reads and writes at a position, and `fs.within`'s confinement.
+/// reads and writes at a position, its syncs and its locks against a second
+/// handle, `fs.sync_dir`, `fs.within`'s confinement, and a `Dir`'s: what it
+/// reaches, the paths it refuses, its close and its temporary files.
 ///
 /// std's own tests run it twice, against the disk in a directory from
 /// `fs.make_temp_dir` and against a sandbox inside `run`, so a rule both
@@ -250,7 +288,7 @@ pub fn conformance(root: String) -> List<ConformanceFailure>
             Ok(_) ->
                 case check(dir)
                     Some(reason) -> [ConformanceFailure{rule:, reason:}]
-                    None -> []
+                    None         -> []
                 end
         end
     end)
@@ -267,12 +305,12 @@ fn rule_dir(rule: String) -> String
 end
 
 /// The first failure among checks made in order, or None.
-fn first(checks: List<Maybe<String>>) -> Maybe<String>
-    checks |> Iter.find(fn c -> Maybe.is_some(c)) |> Maybe.flat_map(fn c -> c)
+fn first(checks: List<Option<String>>) -> Option<String>
+    checks |> Iter.find(fn c -> Option.is_some(c)) |> Option.flat_map(fn c -> c)
 end
 
 /// None when got is want, else a sentence naming both.
-fn check<T>(what: String, got: T, want: T) -> Maybe<String> where T: Equatable
+fn check<T>(what: String, got: T, want: T) -> Option<String> where T: Equatable
     if got == want then
         None
     else
@@ -280,71 +318,82 @@ fn check<T>(what: String, got: T, want: T) -> Maybe<String> where T: Equatable
     end
 end
 
-fn rules() -> List<(String, (String) -> Maybe<String>)>
+fn rules() -> List<(String, (String) -> Option<String>)>
     [
-        ("replace creates and truncates", rule_replace),
-        ("append creates and appends", rule_append),
-        ("new refuses an existing file", rule_new),
-        ("replace atomically replaces and leaves nothing beside it", rule_atomic),
-        ("an atomic write that fails leaves the old file", rule_atomic_failure),
-        ("a missing parent is NotFound naming it", rule_missing_parent),
-        ("a listing is sorted by name", rule_sorted),
-        ("listing a file is NotADirectory", rule_list_file),
-        ("reading a directory is IsADirectory", rule_read_dir),
-        ("remove refuses a directory with entries", rule_remove_full),
-        ("remove of a missing path is NotFound", rule_remove_missing),
-        ("remove_all of a missing path is Ok", rule_remove_all_missing),
-        ("remove_all removes a tree", rule_remove_all),
-        ("rename replaces a file", rule_rename),
-        ("rename of a missing path is NotFound", rule_rename_missing),
-        ("copy copies and replaces", rule_copy),
-        ("create_dir makes parents only when asked", rule_create_dir),
-        ("lines splits LF and CRLF and keeps a last line", rule_lines),
-        ("lines runs again from the start", rule_lines_twice),
-        ("text that is not UTF-8 is InvalidText", rule_invalid_text),
-        ("a closed handle answers Closed", rule_closed),
-        ("exists answers absence and presence", rule_exists),
-        ("metadata answers kind and size", rule_metadata),
-        ("walk is depth first in name order and follows no symlink", rule_walk),
-        ("walk of a missing root is one NotFound", rule_walk_missing),
-        ("glob matches with ** and skips dot names", rule_glob),
-        ("a symlink is followed by reads and metadata only", rule_symlink),
-        ("a dangling symlink exists only as itself", rule_dangling),
-        ("remove and remove_all of a symlink keep its target", rule_remove_link),
-        ("copy follows a symlink and rename moves it", rule_copy_rename_link),
-        ("read_link of a file is EINVAL", rule_read_link_file),
-        ("a symlink loop is ELOOP", rule_link_loop),
-        ("set_mode sets the permission bits", rule_set_mode),
-        ("a file reads and writes at a position", rule_file),
-        ("a file opened to read refuses writes", rule_file_read_only),
+        ("replace creates and truncates",                             rule_replace),
+        ("append creates and appends",                                rule_append),
+        ("new refuses an existing file",                              rule_new),
+        ("replace atomically replaces and leaves nothing beside it",  rule_atomic),
+        ("an atomic write that fails leaves the old file",            rule_atomic_failure),
+        ("a missing parent is NotFound naming it",                    rule_missing_parent),
+        ("a listing is sorted by name",                               rule_sorted),
+        ("listing a file is NotADirectory",                           rule_list_file),
+        ("reading a directory is IsADirectory",                       rule_read_dir),
+        ("remove refuses a directory with entries",                   rule_remove_full),
+        ("remove of a missing path is NotFound",                      rule_remove_missing),
+        ("remove_all of a missing path is Ok",                        rule_remove_all_missing),
+        ("remove_all removes a tree",                                 rule_remove_all),
+        ("rename replaces a file",                                    rule_rename),
+        ("rename of a missing path is NotFound",                      rule_rename_missing),
+        ("copy copies and replaces",                                  rule_copy),
+        ("create_dir makes parents only when asked",                  rule_create_dir),
+        ("lines splits LF and CRLF and keeps a last line",            rule_lines),
+        ("lines runs again from the start",                           rule_lines_twice),
+        ("text that is not UTF-8 is InvalidText",                     rule_invalid_text),
+        ("a closed handle answers Closed",                            rule_closed),
+        ("exists answers absence and presence",                       rule_exists),
+        ("metadata answers kind and size",                            rule_metadata),
+        ("walk is depth first in name order and follows no symlink",  rule_walk),
+        ("walk of a missing root is one NotFound",                    rule_walk_missing),
+        ("glob matches with ** and skips dot names",                  rule_glob),
+        ("a symlink is followed by reads and metadata only",          rule_symlink),
+        ("a dangling symlink exists only as itself",                  rule_dangling),
+        ("remove and remove_all of a symlink keep its target",        rule_remove_link),
+        ("copy follows a symlink and rename moves it",                rule_copy_rename_link),
+        ("read_link of a file is EINVAL",                             rule_read_link_file),
+        ("a symlink loop is ELOOP",                                   rule_link_loop),
+        ("set_mode sets the permission bits",                         rule_set_mode),
+        ("a file reads and writes at a position",                     rule_file),
+        ("a file opened to read refuses writes",                      rule_file_read_only),
         ("open_file of a missing file is NotFound unless it creates", rule_file_missing),
-        ("within resolves paths under its directory", rule_within),
-        ("within refuses paths that lead outside it", rule_within_escape),
-        ("within of a missing directory is NotFound", rule_within_missing),
+        ("sync keeps the data and sync_dir takes a directory",        rule_sync),
+        ("a lock excludes another handle until it is unlocked",       rule_lock_handles),
+        ("shared locks share and refuse an exclusive one",            rule_lock_shared),
+        ("a lock on a range excludes only that range",                rule_lock_ranges),
+        ("closing a file releases its locks",                         rule_lock_close),
+        ("a lock that cannot be taken times out",                     rule_lock_timeout),
+        ("a file opened to read takes only shared locks",             rule_lock_read_only),
+        ("within resolves paths under its directory",                 rule_within),
+        ("within refuses paths that lead outside it",                 rule_within_escape),
+        ("within of a missing directory is NotFound",                 rule_within_missing),
+        ("a Dir reaches what is under its directory",                 rule_dir_reach),
+        ("a Dir refuses paths that lead outside it",                  rule_dir_escape),
+        ("a closed Dir is Closed and its File stays open",            rule_dir_closed),
+        ("a Dir makes fresh temporary files and directories",         rule_dir_temp),
     ]
 end
 
-fn rule_replace(dir: String) -> Maybe<String>
+fn rule_replace(dir: String) -> Option<String>
     p = path.join(dir, "a.txt")
 
     first([
-        check("first write", fs.write_text(p, "abcdef"), Ok(Unit)),
-        check("second write", fs.write_text(p, "xy"), Ok(Unit)),
-        check("read", fs.read_text(p), Ok("xy")),
+        check("first write",  fs.write_text(p, "abcdef"), Ok(Unit)),
+        check("second write", fs.write_text(p, "xy"),     Ok(Unit)),
+        check("read",         fs.read_text(p),            Ok("xy")),
     ])
 end
 
-fn rule_append(dir: String) -> Maybe<String>
+fn rule_append(dir: String) -> Option<String>
     p = path.join(dir, "log.txt")
 
     first([
         check("append to a missing file", fs.write_text(p, "a", mode: WriteMode.Append), Ok(Unit)),
-        check("append again", fs.write_text(p, "b", mode: WriteMode.Append), Ok(Unit)),
-        check("read", fs.read_text(p), Ok("ab")),
+        check("append again",             fs.write_text(p, "b", mode: WriteMode.Append), Ok(Unit)),
+        check("read",                     fs.read_text(p),                               Ok("ab")),
     ])
 end
 
-fn rule_new(dir: String) -> Maybe<String>
+fn rule_new(dir: String) -> Option<String>
     p = path.join(dir, "n.txt")
 
     first([
@@ -358,7 +407,7 @@ fn rule_new(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_atomic(dir: String) -> Maybe<String>
+fn rule_atomic(dir: String) -> Option<String>
     p = path.join(dir, "a.txt")
 
     first([
@@ -369,17 +418,17 @@ fn rule_atomic(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_atomic_failure(dir: String) -> Maybe<String>
+fn rule_atomic_failure(dir: String) -> Option<String>
     p = path.join(dir, "a.txt")
     written = fs.write_text(p, "old")
 
     failed = abandoned_write(p)
 
     first([
-        check("write", written, Ok(Unit)),
-        check("a failed atomic write", failed, Err(Error.TimedOut)),
-        check("read", fs.read_text(p), Ok("old")),
-        check("listing", names(dir), Ok(["a.txt"])),
+        check("write",                 written,         Ok(Unit)),
+        check("a failed atomic write", failed,          Err(Error.TimedOut)),
+        check("read",                  fs.read_text(p), Ok("old")),
+        check("listing",               names(dir),      Ok(["a.txt"])),
     ])
 end
 
@@ -396,7 +445,7 @@ fn names(dir: String) -> Result<List<String>, Error>
     Result.map(fs.list(dir), fn entries -> entries |> Iter.map(fn e -> e.name) |> Iter.to_list())
 end
 
-fn rule_missing_parent(dir: String) -> Maybe<String>
+fn rule_missing_parent(dir: String) -> Option<String>
     missing = path.join(dir, "missing")
 
     first([
@@ -413,11 +462,11 @@ fn rule_missing_parent(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_sorted(dir: String) -> Maybe<String>
+fn rule_sorted(dir: String) -> Option<String>
     first([
         check("write c", fs.write_text(path.join(dir, "c.txt"), ""), Ok(Unit)),
         check("write a", fs.write_text(path.join(dir, "a.txt"), ""), Ok(Unit)),
-        check("make b", fs.create_dir(path.join(dir, "b")), Ok(Unit)),
+        check("make b",  fs.create_dir(path.join(dir, "b")),         Ok(Unit)),
         check("listing", fs.list(dir), Ok([
                 Entry{path: path.join(dir, "a.txt"), name: "a.txt", kind: Kind.File},
                 Entry{path: path.join(dir, "b"), name: "b", kind: Kind.Directory},
@@ -426,12 +475,12 @@ fn rule_sorted(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_list_file(dir: String) -> Maybe<String>
+fn rule_list_file(dir: String) -> Option<String>
     p = path.join(dir, "f.txt")
 
     first([
-        check("write", fs.write_text(p, ""), Ok(Unit)),
-        check("list a file", fs.list(p), Err(Error.NotADirectory{path: p})),
+        check("write",       fs.write_text(p, ""), Ok(Unit)),
+        check("list a file", fs.list(p),           Err(Error.NotADirectory{path: p})),
         check(
             "list a missing directory",
             fs.list(path.join(dir, "none")),
@@ -440,7 +489,7 @@ fn rule_list_file(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_read_dir(dir: String) -> Maybe<String>
+fn rule_read_dir(dir: String) -> Option<String>
     first([
         check("read_text of a directory", fs.read_text(dir), Err(Error.IsADirectory{path: dir})),
         check(
@@ -451,7 +500,7 @@ fn rule_read_dir(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_remove_full(dir: String) -> Maybe<String>
+fn rule_remove_full(dir: String) -> Option<String>
     sub = path.join(dir, "sub")
 
     first([
@@ -463,58 +512,58 @@ fn rule_remove_full(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_remove_missing(dir: String) -> Maybe<String>
+fn rule_remove_missing(dir: String) -> Option<String>
     p = path.join(dir, "none")
     check("remove", fs.remove(p), Err(Error.NotFound{path: p}))
 end
 
-fn rule_remove_all_missing(dir: String) -> Maybe<String>
+fn rule_remove_all_missing(dir: String) -> Option<String>
     check("remove_all", fs.remove_all(path.join(dir, "none")), Ok(Unit))
 end
 
-fn rule_remove_all(dir: String) -> Maybe<String>
+fn rule_remove_all(dir: String) -> Option<String>
     tree = path.join(dir, "tree")
 
     first([
         check("make the tree", fs.create_dir(path.join(tree, "a/b"), parents: True), Ok(Unit)),
-        check("write in it", fs.write_text(path.join(tree, "a/b/c.txt"), "c"), Ok(Unit)),
-        check("remove_all", fs.remove_all(tree), Ok(Unit)),
-        check("exists", fs.exists(tree), Ok(False)),
+        check("write in it",   fs.write_text(path.join(tree, "a/b/c.txt"), "c"),     Ok(Unit)),
+        check("remove_all",    fs.remove_all(tree),                                  Ok(Unit)),
+        check("exists",        fs.exists(tree),                                      Ok(False)),
     ])
 end
 
-fn rule_rename(dir: String) -> Maybe<String>
+fn rule_rename(dir: String) -> Option<String>
     a = path.join(dir, "a.txt")
     b = path.join(dir, "b.txt")
 
     first([
-        check("write a", fs.write_text(a, "a"), Ok(Unit)),
-        check("write b", fs.write_text(b, "b"), Ok(Unit)),
-        check("rename a over b", fs.rename(a, b), Ok(Unit)),
-        check("read b", fs.read_text(b), Ok("a")),
-        check("listing", names(dir), Ok(["b.txt"])),
+        check("write a",         fs.write_text(a, "a"), Ok(Unit)),
+        check("write b",         fs.write_text(b, "b"), Ok(Unit)),
+        check("rename a over b", fs.rename(a, b),       Ok(Unit)),
+        check("read b",          fs.read_text(b),       Ok("a")),
+        check("listing",         names(dir),            Ok(["b.txt"])),
     ])
 end
 
-fn rule_rename_missing(dir: String) -> Maybe<String>
+fn rule_rename_missing(dir: String) -> Option<String>
     p = path.join(dir, "none")
     check("rename", fs.rename(p, path.join(dir, "x")), Err(Error.NotFound{path: p}))
 end
 
-fn rule_copy(dir: String) -> Maybe<String>
+fn rule_copy(dir: String) -> Option<String>
     a = path.join(dir, "a.txt")
     b = path.join(dir, "b.txt")
 
     first([
-        check("write a", fs.write_text(a, "a"), Ok(Unit)),
-        check("write b", fs.write_text(b, "longer"), Ok(Unit)),
-        check("copy a over b", fs.copy(a, b), Ok(Unit)),
-        check("read b", fs.read_text(b), Ok("a")),
-        check("read a", fs.read_text(a), Ok("a")),
+        check("write a",       fs.write_text(a, "a"),      Ok(Unit)),
+        check("write b",       fs.write_text(b, "longer"), Ok(Unit)),
+        check("copy a over b", fs.copy(a, b),              Ok(Unit)),
+        check("read b",        fs.read_text(b),            Ok("a")),
+        check("read a",        fs.read_text(a),            Ok("a")),
     ])
 end
 
-fn rule_create_dir(dir: String) -> Maybe<String>
+fn rule_create_dir(dir: String) -> Option<String>
     deep = path.join(dir, "x/y")
 
     first([
@@ -529,7 +578,7 @@ fn rule_create_dir(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_lines(dir: String) -> Maybe<String>
+fn rule_lines(dir: String) -> Option<String>
     p = path.join(dir, "lines.txt")
 
     first([
@@ -549,13 +598,13 @@ fn rule_lines(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_lines_twice(dir: String) -> Maybe<String>
+fn rule_lines_twice(dir: String) -> Option<String>
     p = path.join(dir, "l.txt")
     each = fs.lines(p)
 
     first([
-        check("write", fs.write_text(p, "a\nb\n"), Ok(Unit)),
-        check("the first line", Iter.first(each), Some(Ok("a"))),
+        check("write",          fs.write_text(p, "a\nb\n"), Ok(Unit)),
+        check("the first line", Iter.first(each),           Some(Ok("a"))),
         check(
             "every line",
             each
@@ -565,7 +614,7 @@ fn rule_lines_twice(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_invalid_text(dir: String) -> Maybe<String>
+fn rule_invalid_text(dir: String) -> Option<String>
     p = path.join(dir, "bad.txt")
 
     first([
@@ -584,21 +633,21 @@ end
 fn bytes_of(values: List<Int>) -> Bytes
     values
     |> Iter.map(Int.to_byte)
-    |> Maybe.collect()
-    |> Maybe.with_default([])
+    |> Option.collect()
+    |> Option.with_default([])
     |> Bytes.from_list()
 end
 
-fn rule_closed(dir: String) -> Maybe<String>
+fn rule_closed(dir: String) -> Option<String>
     p = path.join(dir, "c.txt")
 
     case (fs.write_text(p, "x"), fs.open(p), fs.create(path.join(dir, "w.txt")))
         (Ok(_), Ok(r), Ok(w)) ->
             first([
-                check("close the reader", Reader.close(r), Ok(Unit)),
-                check("read after close", Reader.read_line(r), Err(Error.Closed)),
-                check("close it again", Reader.close(r), Err(Error.Closed)),
-                check("close the writer", Writer.close(w), Ok(Unit)),
+                check("close the reader",  Reader.close(r),           Ok(Unit)),
+                check("read after close",  Reader.read_line(r),       Err(Error.Closed)),
+                check("close it again",    Reader.close(r),           Err(Error.Closed)),
+                check("close the writer",  Writer.close(w),           Ok(Unit)),
                 check("write after close", Writer.write_text(w, "x"), Err(Error.Closed)),
             ])
 
@@ -607,24 +656,24 @@ fn rule_closed(dir: String) -> Maybe<String>
     end
 end
 
-fn rule_exists(dir: String) -> Maybe<String>
+fn rule_exists(dir: String) -> Option<String>
     p = path.join(dir, "e.txt")
 
     first([
-        check("a missing file", fs.exists(p), Ok(False)),
-        check("write", fs.write_text(p, ""), Ok(Unit)),
-        check("a file", fs.exists(p), Ok(True)),
-        check("a directory", fs.exists(dir), Ok(True)),
+        check("a missing file", fs.exists(p),         Ok(False)),
+        check("write",          fs.write_text(p, ""), Ok(Unit)),
+        check("a file",         fs.exists(p),         Ok(True)),
+        check("a directory",    fs.exists(dir),       Ok(True)),
     ])
 end
 
-fn rule_metadata(dir: String) -> Maybe<String>
+fn rule_metadata(dir: String) -> Option<String>
     p = path.join(dir, "m.txt")
     shape = fn p: String -> Result.map(fs.metadata(p), fn m -> "${Debug.inspect(m.kind)} ${m.size}")
 
     first([
-        check("write", fs.write_text(p, "four"), Ok(Unit)),
-        check("a file", shape(p), Ok("File 4")),
+        check("write",  fs.write_text(p, "four"), Ok(Unit)),
+        check("a file", shape(p),                 Ok("File 4")),
         check(
             "a directory's kind",
             Result.map(fs.metadata(dir), fn m -> m.kind),
@@ -640,39 +689,40 @@ end
 
 /// p with dir and a `/` taken off its front.
 fn under(dir: String, p: String) -> String
-    String.strip_prefix(p, "${dir}/") |> Maybe.with_default(p)
+    String.strip_prefix(p, "${dir}/") |> Option.with_default(p)
 end
 
-fn rule_walk(dir: String) -> Maybe<String>
+fn rule_walk(dir: String) -> Option<String>
     tree = path.join(dir, "t")
 
-    walked = fn ->
-        fs.walk(tree)
-        |> Iter.map(fn item -> Result.map(item, fn e -> (under(tree, e.path), e.kind)))
-        |> Result.collect()
-    end
+    walked =
+        fn ->
+            fs.walk(tree)
+            |> Iter.map(fn item -> Result.map(item, fn e -> (under(tree, e.path), e.kind)))
+            |> Result.collect()
+        end
 
     first([
-        check("make a", fs.create_dir(path.join(tree, "a"), parents: True), Ok(Unit)),
-        check("write a/x.txt", fs.write_text(path.join(tree, "a/x.txt"), ""), Ok(Unit)),
-        check("write b.txt", fs.write_text(path.join(tree, "b.txt"), ""), Ok(Unit)),
-        check("link c to a", fs.create_symlink(path.join(tree, "c"), target: "a"), Ok(Unit)),
+        check("make a",        fs.create_dir(path.join(tree, "a"), parents: True),   Ok(Unit)),
+        check("write a/x.txt", fs.write_text(path.join(tree, "a/x.txt"), ""),        Ok(Unit)),
+        check("write b.txt",   fs.write_text(path.join(tree, "b.txt"), ""),          Ok(Unit)),
+        check("link c to a",   fs.create_symlink(path.join(tree, "c"), target: "a"), Ok(Unit)),
         check("the walk", walked(), Ok([
-                ("a", Kind.Directory),
+                ("a",       Kind.Directory),
                 ("a/x.txt", Kind.File),
-                ("b.txt", Kind.File),
-                ("c", Kind.Symlink),
+                ("b.txt",   Kind.File),
+                ("c",       Kind.Symlink),
             ])),
         check(
             "the first entry",
             Iter.first(fs.walk(tree))
-            |> Maybe.map(fn e -> Result.map(e, fn e -> e.name)),
+            |> Option.map(fn e -> Result.map(e, fn e -> e.name)),
             Some(Ok("a")),
         ),
     ])
 end
 
-fn rule_walk_missing(dir: String) -> Maybe<String>
+fn rule_walk_missing(dir: String) -> Option<String>
     none = path.join(dir, "none")
 
     check(
@@ -683,7 +733,7 @@ fn rule_walk_missing(dir: String) -> Maybe<String>
     )
 end
 
-fn rule_glob(dir: String) -> Maybe<String>
+fn rule_glob(dir: String) -> Option<String>
     first([
         check("write a.nomi", fs.write_text(path.join(dir, "a.nomi"), ""), Ok(Unit)),
         check("make sub", fs.create_dir(path.join(dir, "sub/deep"), parents: True), Ok(Unit)),
@@ -694,7 +744,7 @@ fn rule_glob(dir: String) -> Maybe<String>
             Ok(Unit),
         ),
         check("write sub/c.txt", fs.write_text(path.join(dir, "sub/c.txt"), ""), Ok(Unit)),
-        check("write .h.nomi", fs.write_text(path.join(dir, ".h.nomi"), ""), Ok(Unit)),
+        check("write .h.nomi",   fs.write_text(path.join(dir, ".h.nomi"), ""),   Ok(Unit)),
         check("**/*.nomi", fs.glob(path.join(dir, "**/*.nomi")), Ok([
                 path.join(dir, "a.nomi"),
                 path.join(dir, "sub/b.nomi"),
@@ -707,23 +757,23 @@ fn rule_glob(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_symlink(dir: String) -> Maybe<String>
+fn rule_symlink(dir: String) -> Option<String>
     target = path.join(dir, "t.txt")
     link = path.join(dir, "l")
     kind = fn m: Result<fs.Metadata, Error> -> Result.map(m, fn m -> m.kind)
 
     first([
-        check("write the target", fs.write_text(target, "four"), Ok(Unit)),
-        check("link it", fs.create_symlink(link, target: "t.txt"), Ok(Unit)),
+        check("write the target", fs.write_text(target, "four"),            Ok(Unit)),
+        check("link it",          fs.create_symlink(link, target: "t.txt"), Ok(Unit)),
         check(
             "link it again",
             fs.create_symlink(link, target: "t.txt"),
             Err(Error.AlreadyExists{path: link}),
         ),
-        check("read through it", fs.read_text(link), Ok("four")),
-        check("metadata follows it", kind(fs.metadata(link)), Ok(Kind.File)),
+        check("read through it",        fs.read_text(link),           Ok("four")),
+        check("metadata follows it",    kind(fs.metadata(link)),      Ok(Kind.File)),
         check("link_metadata does not", kind(fs.link_metadata(link)), Ok(Kind.Symlink)),
-        check("read_link", fs.read_link(link), Ok("t.txt")),
+        check("read_link",              fs.read_link(link),           Ok("t.txt")),
         check(
             "listing",
             fs.list(dir)
@@ -734,16 +784,16 @@ fn rule_symlink(dir: String) -> Maybe<String>
             ]),
         ),
         check("write through it", fs.write_text(link, "five!"), Ok(Unit)),
-        check("the target", fs.read_text(target), Ok("five!")),
+        check("the target",       fs.read_text(target),         Ok("five!")),
     ])
 end
 
-fn rule_dangling(dir: String) -> Maybe<String>
+fn rule_dangling(dir: String) -> Option<String>
     link = path.join(dir, "d")
 
     first([
         check("link to nothing", fs.create_symlink(link, target: "none"), Ok(Unit)),
-        check("exists", fs.exists(link), Ok(False)),
+        check("exists",          fs.exists(link),                         Ok(False)),
         check(
             "link_metadata",
             Result.map(fs.link_metadata(link), fn m -> m.kind),
@@ -758,7 +808,7 @@ fn rule_dangling(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_remove_link(dir: String) -> Maybe<String>
+fn rule_remove_link(dir: String) -> Option<String>
     target = path.join(dir, "target")
     kept = path.join(target, "x")
 
@@ -774,28 +824,28 @@ fn rule_remove_link(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_copy_rename_link(dir: String) -> Maybe<String>
+fn rule_copy_rename_link(dir: String) -> Option<String>
     link = path.join(dir, "l")
     copied = path.join(dir, "c.txt")
     moved = path.join(dir, "m")
 
     first([
         check("write the target", fs.write_text(path.join(dir, "t.txt"), "t"), Ok(Unit)),
-        check("link it", fs.create_symlink(link, target: "t.txt"), Ok(Unit)),
-        check("copy the link", fs.copy(link, copied), Ok(Unit)),
+        check("link it",          fs.create_symlink(link, target: "t.txt"),    Ok(Unit)),
+        check("copy the link",    fs.copy(link, copied),                       Ok(Unit)),
         check(
             "the copy's kind",
             Result.map(fs.link_metadata(copied), fn m -> m.kind),
             Ok(Kind.File),
         ),
-        check("the copy", fs.read_text(copied), Ok("t")),
+        check("the copy",        fs.read_text(copied),   Ok("t")),
         check("rename the link", fs.rename(link, moved), Ok(Unit)),
-        check("the moved link", fs.read_link(moved), Ok("t.txt")),
-        check("listing", names(dir), Ok(["c.txt", "m", "t.txt"])),
+        check("the moved link",  fs.read_link(moved),    Ok("t.txt")),
+        check("listing",         names(dir),             Ok(["c.txt", "m", "t.txt"])),
     ])
 end
 
-fn rule_read_link_file(dir: String) -> Maybe<String>
+fn rule_read_link_file(dir: String) -> Option<String>
     p = path.join(dir, "f.txt")
 
     first([
@@ -813,33 +863,34 @@ fn rule_read_link_file(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_link_loop(dir: String) -> Maybe<String>
+fn rule_link_loop(dir: String) -> Option<String>
     a = path.join(dir, "a")
 
-    code = fn ->
-        case fs.read_text(a)
-            Err(Error.Other{operation: _, path: _, code:}) -> code
-            other -> "${Debug.inspect(other)}"
+    code =
+        fn ->
+            case fs.read_text(a)
+                Err(Error.Other{operation: _, path: _, code:}) -> code
+                other -> "${Debug.inspect(other)}"
+            end
         end
-    end
 
     first([
-        check("link a to b", fs.create_symlink(a, target: "b"), Ok(Unit)),
-        check("link b to a", fs.create_symlink(path.join(dir, "b"), target: "a"), Ok(Unit)),
-        check("the code of a read", code(), "ELOOP"),
+        check("link a to b",        fs.create_symlink(a, target: "b"),                   Ok(Unit)),
+        check("link b to a",        fs.create_symlink(path.join(dir, "b"), target: "a"), Ok(Unit)),
+        check("the code of a read", code(),                                              "ELOOP"),
     ])
 end
 
-fn rule_set_mode(dir: String) -> Maybe<String>
+fn rule_set_mode(dir: String) -> Option<String>
     p = path.join(dir, "m.sh")
     mode = fn -> Result.map(fs.metadata(p), fn m -> m.mode)
 
     first([
-        check("write", fs.write_text(p, ""), Ok(Unit)),
-        check("set 0o444", fs.set_mode(p, 0o444), Ok(Unit)),
-        check("read it", mode(), Ok(0o444)),
-        check("set 0o666", fs.set_mode(p, 0o666), Ok(Unit)),
-        check("read it again", mode(), Ok(0o666)),
+        check("write",         fs.write_text(p, ""),  Ok(Unit)),
+        check("set 0o444",     fs.set_mode(p, 0o444), Ok(Unit)),
+        check("read it",       mode(),                Ok(0o444)),
+        check("set 0o666",     fs.set_mode(p, 0o666), Ok(Unit)),
+        check("read it again", mode(),                Ok(0o666)),
         check(
             "a mode out of range",
             fs.set_mode(p, 0o1000),
@@ -853,12 +904,15 @@ fn rule_set_mode(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_file(dir: String) -> Maybe<String>
+fn rule_file(dir: String) -> Option<String>
     p = path.join(dir, "f.bin")
 
-    text = fn data: Result<Maybe<Bytes>, Error> ->
-        Result.map(data, fn d -> Maybe.map(d, fn d -> Bytes.to_string(d) |> Result.to_maybe()))
-    end
+    text =
+        fn data: Result<Option<Bytes>, Error> ->
+            Result.map(data, fn d ->
+                Option.map(d, fn d -> Bytes.to_string(d) |> Result.to_option())
+            end)
+        end
 
     case fs.open_file(p, access: Access.Create)
         Err(e) ->
@@ -888,7 +942,7 @@ fn rule_file(dir: String) -> Maybe<String>
     end
 end
 
-fn rule_file_read_only(dir: String) -> Maybe<String>
+fn rule_file_read_only(dir: String) -> Option<String>
     p = path.join(dir, "r.txt")
     written = fs.write_text(p, "abc")
 
@@ -907,13 +961,13 @@ fn rule_file_read_only(dir: String) -> Maybe<String>
                     Err(Error.PermissionDenied{path: p}),
                 ),
                 check("truncate", File.truncate(f, 0), Err(Error.PermissionDenied{path: p})),
-                check("close", File.close(f), Ok(Unit)),
-                check("the file", fs.read_text(p), Ok("abc")),
+                check("close",    File.close(f),       Ok(Unit)),
+                check("the file", fs.read_text(p),     Ok("abc")),
             ])
     end
 end
 
-fn rule_file_missing(dir: String) -> Maybe<String>
+fn rule_file_missing(dir: String) -> Option<String>
     p = path.join(dir, "none.bin")
     missing = path.join(dir, "missing")
     opened = fn r: Result<File, Error> -> Result.map(r, fn f -> File.close(f))
@@ -936,28 +990,196 @@ fn rule_file_missing(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_within(dir: String) -> Maybe<String>
+fn rule_sync(dir: String) -> Option<String>
+    p = path.join(dir, "s.txt")
+    missing = path.join(dir, "none")
+
+    case fs.open_file(p, access: Access.Create)
+        Err(e) ->
+            Some("open_file: ${e}")
+
+        Ok(f) ->
+            defer File.close_quietly(f)
+
+            first([
+                check("write", File.write(f, String.to_bytes("kept")), Ok(Unit)),
+                check("sync", File.sync(f), Ok(Unit)),
+                check("sync_data", File.sync_data(f), Ok(Unit)),
+                check("close", File.close(f), Ok(Unit)),
+                check("sync after close", File.sync(f), Err(Error.Closed)),
+                check("the file", fs.read_text(p), Ok("kept")),
+                check("sync_dir", fs.sync_dir(dir), Ok(Unit)),
+                check("sync_dir of a file", fs.sync_dir(p), Err(Error.NotADirectory{path: p})),
+                check(
+                    "sync_dir of a missing path",
+                    fs.sync_dir(missing),
+                    Err(Error.NotFound{path: missing}),
+                ),
+            ])
+    end
+end
+
+/// Calls body with two handles on the file p, made when it is missing, each
+/// open to read and write.
+fn on_two_handles(p: String, body: (File, File) -> Option<String>) -> Option<String>
+    case fs.open_file(p, access: Access.Create)
+        Err(e) ->
+            Some("open_file: ${e}")
+
+        Ok(a) ->
+            defer File.close_quietly(a)
+
+            case fs.open_file(p, access: Access.ReadWrite)
+                Err(e) ->
+                    Some("open_file again: ${e}")
+
+                Ok(b) ->
+                    defer File.close_quietly(b)
+                    body(a, b)
+            end
+    end
+end
+
+fn rule_lock_handles(dir: String) -> Option<String>
+    on_two_handles(path.join(dir, "db"), fn a, b ->
+        first([
+            check("exclusive", fs.try_lock(a, LockMode.Exclusive), Ok(LockAttempt.Acquired)),
+            check("shared beside it", fs.try_lock(b, LockMode.Shared), Ok(LockAttempt.Busy)),
+            check("exclusive beside it", fs.try_lock(b, LockMode.Exclusive), Ok(LockAttempt.Busy)),
+            check("unlock", fs.unlock(a), Ok(Unit)),
+            check(
+                "exclusive after the unlock",
+                fs.try_lock(b, LockMode.Exclusive),
+                Ok(LockAttempt.Acquired),
+            ),
+        ])
+    end)
+end
+
+fn rule_lock_shared(dir: String) -> Option<String>
+    on_two_handles(path.join(dir, "db"), fn a, b ->
+        first([
+            check("shared",           fs.try_lock(a, LockMode.Shared), Ok(LockAttempt.Acquired)),
+            check("shared beside it", fs.try_lock(b, LockMode.Shared), Ok(LockAttempt.Acquired)),
+            check(
+                "exclusive beside a shared one",
+                fs.try_lock(a, LockMode.Exclusive),
+                Ok(LockAttempt.Busy),
+            ),
+        ])
+    end)
+end
+
+fn rule_lock_ranges(dir: String) -> Option<String>
+    on_two_handles(path.join(dir, "db"), fn a, b ->
+        first([
+            check(
+                "the first ten bytes",
+                fs.try_lock(a, LockMode.Exclusive, length: Some(10)),
+                Ok(LockAttempt.Acquired),
+            ),
+            check(
+                "the next ten",
+                fs.try_lock(b, LockMode.Exclusive, start: 10, length: Some(10)),
+                Ok(LockAttempt.Acquired),
+            ),
+            check(
+                "bytes across both",
+                fs.try_lock(b, LockMode.Shared, start: 5, length: Some(10)),
+                Ok(LockAttempt.Busy),
+            ),
+            check(
+                "every byte past the end",
+                fs.try_lock(a, LockMode.Exclusive, start: 1000),
+                Ok(LockAttempt.Acquired),
+            ),
+            check(
+                "a byte among them",
+                fs.try_lock(b, LockMode.Shared, start: 2000, length: Some(1)),
+                Ok(LockAttempt.Busy),
+            ),
+        ])
+    end)
+end
+
+fn rule_lock_close(dir: String) -> Option<String>
+    on_two_handles(path.join(dir, "db"), fn a, b ->
+        first([
+            check("exclusive", fs.try_lock(a, LockMode.Exclusive), Ok(LockAttempt.Acquired)),
+            check("close",     File.close(a),                      Ok(Unit)),
+            check(
+                "exclusive after the close",
+                fs.lock(b, LockMode.Exclusive, timeout: Duration.seconds(1)),
+                Ok(Unit),
+            ),
+        ])
+    end)
+end
+
+fn rule_lock_timeout(dir: String) -> Option<String>
+    on_two_handles(path.join(dir, "db"), fn a, b ->
+        first([
+            check("exclusive", fs.lock(a, LockMode.Exclusive), Ok(Unit)),
+            check(
+                "a wait that runs out",
+                fs.lock(b, LockMode.Shared, timeout: Duration.milliseconds(20)),
+                Err(Error.TimedOut),
+            ),
+            check(
+                "no wait",
+                fs.lock(b, LockMode.Shared, timeout: Duration.nanoseconds(0)),
+                Err(Error.TimedOut),
+            ),
+        ])
+    end)
+end
+
+fn rule_lock_read_only(dir: String) -> Option<String>
+    p = path.join(dir, "r.db")
+    written = fs.write_text(p, "")
+
+    case fs.open_file(p)
+        Err(e) ->
+            Some("open_file: ${e}")
+
+        Ok(f) ->
+            defer File.close_quietly(f)
+
+            first([
+                check("write the file", written, Ok(Unit)),
+                check(
+                    "exclusive",
+                    fs.try_lock(f, LockMode.Exclusive),
+                    Err(Error.PermissionDenied{path: p}),
+                ),
+                check("shared", fs.try_lock(f, LockMode.Shared), Ok(LockAttempt.Acquired)),
+            ])
+    end
+end
+
+fn rule_within(dir: String) -> Option<String>
     site = path.join(dir, "site")
 
-    inside = fn ->
-        fs.within(site, fn ->
-            fs.write_text("new.txt", "n")?
-            fs.create_dir("sub")?
+    inside =
+        fn ->
+            fs.within(site, fn ->
+                fs.write_text("new.txt", "n")?
+                fs.create_dir("sub")?
 
-            Ok([
-                fs.read_text("index.txt"),
-                fs.read_text(path.join(site, "index.txt")),
-                fs.read_text("sub/../index.txt"),
-                fs.current_dir(),
-                Result.map(fs.list("."), fn es ->
-                    es |> Iter.map(fn e -> e.name) |> String.join(",")
-                end),
-            ])
-        end)
-    end
+                Ok([
+                    fs.read_text("index.txt"),
+                    fs.read_text(path.join(site, "index.txt")),
+                    fs.read_text("sub/../index.txt"),
+                    fs.current_dir(),
+                    Result.map(fs.list("."), fn es ->
+                        es |> Iter.map(fn e -> e.name) |> String.join(",")
+                    end),
+                ])
+            end)
+        end
 
     first([
-        check("make site", fs.create_dir(site), Ok(Unit)),
+        check("make site",       fs.create_dir(site),                              Ok(Unit)),
         check("write index.txt", fs.write_text(path.join(site, "index.txt"), "i"), Ok(Unit)),
         check(
             "inside",
@@ -968,21 +1190,22 @@ fn rule_within(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_within_escape(dir: String) -> Maybe<String>
+fn rule_within_escape(dir: String) -> Option<String>
     site = path.join(dir, "site")
     secret = path.join(dir, "secret.txt")
 
-    escaped = fn p: String ->
-        Err(
-            Error.InvalidPath{
-                path: p,
-                reason: "the path leads outside the directory fs.within confines calls to",
-            }
-        )
-    end
+    escaped =
+        fn p: String ->
+            Err(
+                Error.InvalidPath{
+                    path:   p,
+                    reason: "the path leads outside the directory it is confined to",
+                }
+            )
+        end
 
     setup = [
-        check("make site", fs.create_dir(site), Ok(Unit)),
+        check("make site",        fs.create_dir(site),        Ok(Unit)),
         check("write the secret", fs.write_text(secret, "s"), Ok(Unit)),
         check(
             "link out",
@@ -1024,7 +1247,270 @@ fn rule_within_escape(dir: String) -> Maybe<String>
     ])
 end
 
-fn rule_within_missing(dir: String) -> Maybe<String>
+fn rule_within_missing(dir: String) -> Option<String>
     none = path.join(dir, "none")
     check("within", fs.within(none, fn -> Ok(Unit)), Err(Error.NotFound{path: none}))
+end
+
+/// Calls body with a Dir of `<dir>/site`, made holding `index.txt`, after
+/// the checks setup makes once the directory is there.
+fn on_site(
+    dir:   String,
+    setup: () -> List<Option<String>>,
+    body:  (Dir) -> Option<String>,
+) -> Option<String>
+    site = path.join(dir, "site")
+
+    made = first([
+        check("make site",       fs.create_dir(site),                              Ok(Unit)),
+        check("write index.txt", fs.write_text(path.join(site, "index.txt"), "i"), Ok(Unit)),
+    ])
+
+    if Option.is_some(made) then return made
+    made_too = first(setup())
+    if Option.is_some(made_too) then return made_too
+
+    if Option.is_some(made) then return made
+
+    case fs.open_dir(site)
+        Err(e) ->
+            Some("open_dir: ${e}")
+
+        Ok(d) ->
+            defer Dir.close(d)
+            body(d)
+    end
+end
+
+/// What `read` answers in the directory `name` under `d`, opened as a Dir
+/// of its own.
+fn in_subdir(d: Dir, name: String, read: (Dir) -> Result<String, Error>) -> Result<String, Error>
+    sub = Dir.subdir(d, name)?
+    defer Dir.close(sub)
+    read(sub)
+end
+
+fn rule_dir_reach(dir: String) -> Option<String>
+    site = path.join(dir, "site")
+
+    names =
+        fn listed: Result<List<Entry>, Error> ->
+            Result.map(listed, fn es -> es |> Iter.map(fn e -> e.name) |> String.join(","))
+        end
+
+    on_site(dir, fn -> [], fn d ->
+        first([
+            check("read", Dir.read_text(d, "index.txt"), Ok("i")),
+            check(
+                "read by the absolute path",
+                Dir.read_text(d, path.join(site, "index.txt")),
+                Ok("i"),
+            ),
+            check(
+                "write under a missing directory",
+                Dir.write_text(d, "sub/x.txt", "x"),
+                Err(Error.NotFound{path: "sub"}),
+            ),
+            check("create_dir", Dir.create_dir(d, "sub"),            Ok(Unit)),
+            check("write",      Dir.write_text(d, "sub/x.txt", "x"), Ok(Unit)),
+            check("rename",     Dir.rename(d, "sub/x.txt", "y.txt"), Ok(Unit)),
+            check(
+                "a link that stays inside",
+                Dir.create_symlink(d, "in", target: "sub/../y.txt"),
+                Ok(Unit),
+            ),
+            check("read through it", Dir.read_text(d, "in"),  Ok("x")),
+            check("list",            names(Dir.list(d, ".")), Ok("in,index.txt,sub,y.txt")),
+            check(
+                "a subdir",
+                in_subdir(d, "sub", fn sub ->
+                    Dir.write_text(sub, "z.txt", "z")?
+                    Dir.read_text(sub, "z.txt")
+                end),
+                Ok("z"),
+            ),
+            check("what it wrote, from outside", fs.read_text(path.join(site, "y.txt")), Ok("x")),
+            check("and in the subdir", fs.read_text(path.join(site, "sub/z.txt")), Ok("z")),
+        ])
+    end)
+end
+
+fn rule_dir_escape(dir: String) -> Option<String>
+    site = path.join(dir, "site")
+    secret = path.join(dir, "secret.txt")
+
+    escape =
+        fn p: String ->
+            Error.InvalidPath{
+                path:   p,
+                reason: "the path leads outside the directory it is confined to",
+            }
+        end
+
+    // A Windows disk takes the `..` that follows the link `up` off the
+    // path's text before it follows the link, so the path names
+    // `sub/secret.txt`, under the directory and missing.
+    up_and_out =
+        if on_a_windows_disk() then
+            Error.NotFound{path: "sub/up/../secret.txt"}
+        else
+            escape("sub/up/../secret.txt")
+        end
+
+    opened = fn r: Result<File, Error> -> Result.map(r, fn f -> File.close(f))
+    size = fn r: Result<Metadata, Error> -> Result.map(r, fn m -> m.size)
+
+    setup = fn -> [
+        check("write the secret", fs.write_text(secret, "s"), Ok(Unit)),
+        check(
+            "link out",
+            fs.create_symlink(path.join(site, "out"), target: "../secret.txt"),
+            Ok(Unit),
+        ),
+        check(
+            "link out absolutely",
+            fs.create_symlink(path.join(site, "abs"), target: secret),
+            Ok(Unit),
+        ),
+        check("make sub", fs.create_dir(path.join(site, "sub")), Ok(Unit)),
+        check(
+            "link out below",
+            fs.create_symlink(path.join(site, "sub/out"), target: "../../secret.txt"),
+            Ok(Unit),
+        ),
+        check(
+            "link up below",
+            fs.create_symlink(path.join(site, "sub/up"), target: ".."),
+            Ok(Unit),
+        ),
+    ]
+
+    on_site(dir, setup, fn d ->
+        first([
+            check("..", Dir.read_text(d, "../secret.txt"), Err(escape("../secret.txt"))),
+            check("a link out", Dir.read_text(d, "out"), Err(escape("out"))),
+            check("an absolute link", Dir.read_text(d, "abs"), Err(escape("abs"))),
+            check("an absolute path outside", Dir.read_text(d, secret), Err(escape(secret))),
+            check("a link out below", Dir.read_text(d, "sub/out"), Err(escape("sub/out"))),
+            check("a link up and out", Dir.read_text(d, "sub/up/../secret.txt"), Err(up_and_out)),
+            check("a link up and in", Dir.read_text(d, "sub/up/index.txt"), Ok("i")),
+            check("write", Dir.write_text(d, "../x.txt", "x"), Err(escape("../x.txt"))),
+            check(
+                "rename out",
+                Dir.rename(d, "index.txt", "../moved.txt"),
+                Err(escape("../moved.txt")),
+            ),
+            check(
+                "rename in",
+                Dir.rename(d, "../secret.txt", "s.txt"),
+                Err(escape("../secret.txt")),
+            ),
+            check("copy out", Dir.copy(d, "index.txt", "../copy.txt"), Err(escape("../copy.txt"))),
+            check("copy in", Dir.copy(d, "out", "copy.txt"), Err(escape("out"))),
+            check("remove", Dir.remove(d, "../secret.txt"), Err(escape("../secret.txt"))),
+            check("remove_all", Dir.remove_all(d, "../secret.txt"), Err(escape("../secret.txt"))),
+            check("metadata", size(Dir.metadata(d, "out")), Err(escape("out"))),
+            check("exists", Dir.exists(d, "../secret.txt"), Err(escape("../secret.txt"))),
+            check("list the parent", Result.map(Dir.list(d, ".."), List.length), Err(escape(".."))),
+            check(
+                "open_file",
+                opened(Dir.open_file(d, "out", access: Access.ReadWrite)),
+                Err(escape("out")),
+            ),
+            check("create_dir", Dir.create_dir(d, "../made"), Err(escape("../made"))),
+            check(
+                "a link outside",
+                Dir.create_symlink(d, "../l", target: "x"),
+                Err(escape("../l")),
+            ),
+            check(
+                "subdir of the parent",
+                Result.map(Dir.subdir(d, ".."), Dir.close),
+                Err(escape("..")),
+            ),
+            check("the secret as it was",    fs.read_text(secret),                       Ok("s")),
+            check("nothing written outside", fs.exists(path.join(dir, "x.txt")),         Ok(False)),
+            check("nothing moved outside",   fs.exists(path.join(dir, "moved.txt")),     Ok(False)),
+            check("index.txt where it was",  fs.read_text(path.join(site, "index.txt")), Ok("i")),
+        ])
+    end)
+end
+
+/// Whether the rules run on a Windows disk: its temporary directory starts
+/// with a drive (`C:/`), where the sandbox's is `/tmp` on every platform.
+fn on_a_windows_disk() -> Bool
+    temp = fs.temp_dir()
+    path.is_absolute(temp) and not String.starts_with(temp, "/")
+end
+
+fn rule_dir_closed(dir: String) -> Option<String>
+    p = path.join(dir, "kept.txt")
+
+    case fs.open_dir(dir)
+        Err(e) ->
+            Some("open_dir: ${e}")
+
+        Ok(d) ->
+            defer Dir.close(d)
+
+            case Dir.open_file(d, "kept.txt", access: Access.Create)
+                Err(e) ->
+                    Some("open_file: ${e}")
+
+                Ok(f) ->
+                    defer File.close_quietly(f)
+                    Dir.close(d)
+
+                    first([
+                        check(
+                            "read after the close",
+                            Dir.read_text(d, "kept.txt"),
+                            Err(Error.Closed),
+                        ),
+                        check(
+                            "subdir after the close",
+                            Result.map(Dir.subdir(d, "."), Dir.close),
+                            Err(Error.Closed),
+                        ),
+                        check("the file writes", File.write(f, String.to_bytes("k")), Ok(Unit)),
+                        check("and closes",      File.close(f),                       Ok(Unit)),
+                        check("what it wrote",   fs.read_text(p),                     Ok("k")),
+                    ])
+            end
+    end
+end
+
+fn rule_dir_temp(dir: String) -> Option<String>
+    case fs.open_dir(dir)
+        Err(e) ->
+            Some("open_dir: ${e}")
+
+        Ok(d) ->
+            defer Dir.close(d)
+            a = Dir.make_temp_file(d)
+            b = Dir.make_temp_file(d)
+            made = Dir.make_temp_dir(d)
+
+            what =
+                fn name: Result<String, Error> ->
+                    Result.flat_map(name, fn n ->
+                        Result.map(Dir.metadata(d, n), fn m -> (m.kind, m.size))
+                    end)
+                end
+
+            named =
+                fn name: Result<String, Error> ->
+                    Result.map(name, fn n ->
+                        String.starts_with(n, "nomi-") and String.length(n) == 21
+                    end)
+                end
+
+            first([
+                check("two names differ", a != b, True),
+                check("a file", what(a), Ok((Kind.File, 0))),
+                check("its name", named(a), Ok(True)),
+                check("a directory", Result.map(what(made), fn k -> k.first), Ok(Kind.Directory)),
+                check("its name", named(made), Ok(True)),
+            ])
+    end
 end

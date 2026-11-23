@@ -25,10 +25,10 @@ pub fn encode(text: String) -> String
 end
 
 fn encode_run(run: List<String>) -> String
-    letter = List.head(run)!
+    letter = List.first(run)!
 
     case Iter.count(run)
-        1 -> letter
+        1     -> letter
         count -> "${count}${letter}"
     end
 end
@@ -39,7 +39,11 @@ pub fn decode(encoded: String) -> String
     encoded
     |> String.captures_all(Regex`(\d*)(\D)`)
     |> Iter.map(fn (count, letter) ->
-        times = String.to_int(count) |> Maybe.with_default(1)
+        times =
+            String.to_int(count)
+            |> Option.flat_map(NonNegativeInt.try_from)
+            |> Option.with_default(1)
+
         String.repeat(letter, times)
     end)
     |> String.join()
@@ -50,16 +54,16 @@ import run_length_encoding
 
 test "run-length encode a string"
     [
-        ("empty string", "", ""),
-        ("single characters only are encoded without count", "XYZ", "XYZ"),
-        ("string with no single characters", "AABBBCCCC", "2A3B4C"),
+        ("empty string",                                     "",          ""),
+        ("single characters only are encoded without count", "XYZ",       "XYZ"),
+        ("string with no single characters",                 "AABBBCCCC", "2A3B4C"),
         (
             "single characters mixed with repeated characters",
             "WWWWWWWWWWWWBWWWWWWWWWWWWBBBWWWWWWWWWWWWWWWWWWWWWWWWB",
             "12WB12W3B24WB",
         ),
         ("multiple whitespace mixed in string", "  hsqq qww  ", "2 hs2q q2w2 "),
-        ("lowercase characters", "aabbbcccc", "2a3b4c"),
+        ("lowercase characters",                "aabbbcccc",    "2a3b4c"),
     ]
     |> subtests (description, text, expected), description
         assert run_length_encoding.encode(text) == expected
@@ -68,8 +72,8 @@ end
 
 test "run-length decode a string"
     [
-        ("empty string", "", ""),
-        ("single characters only", "XYZ", "XYZ"),
+        ("empty string",                     "",       ""),
+        ("single characters only",           "XYZ",    "XYZ"),
         ("string with no single characters", "2A3B4C", "AABBBCCCC"),
         (
             "single characters with repeated characters",
@@ -77,7 +81,7 @@ test "run-length decode a string"
             "WWWWWWWWWWWWBWWWWWWWWWWWWBBBWWWWWWWWWWWWWWWWWWWWWWWWB",
         ),
         ("multiple whitespace mixed in string", "2 hs2q q2w2 ", "  hsqq qww  "),
-        ("lowercase string", "2a3b4c", "aabbbcccc"),
+        ("lowercase string",                    "2a3b4c",       "aabbbcccc"),
     ]
     |> subtests (description, encoded, expected), description
         assert run_length_encoding.decode(encoded) == expected
@@ -102,4 +106,4 @@ test result: ok. 13 passed, 0 failed
 - `encode` is `Iter.chunk_equal` on the string's graphemes, which cuts them into runs of one character, then each run written out by `encode_run`, then `String.join`.
 - `decode` reads the runs with ``String.captures_all(Regex`(\d*)(\D)`)``: an optional count, then one character. The literal's type gives each match as a `(String, String)`, since both groups take part in every match, so a destructuring lambda repeats the character `count` times, or once when the count group matched empty. The other way is an `Iter.reduce` over graphemes that threads `(count, text)` and builds the count digit by digit; the pattern is clearer because it states the encoded format in one line, where the reducer spreads it over a tuple accumulator and an `if count == 0` fallback. The cost is that `\D` matches one code point, not one grapheme, so a run of a character written with a combining mark would decode wrongly; the canonical cases are all single code points.
 - Each canonical group is a test named by the group's description, holding one `subtests` table; the round-trip case is a plain test.
-- A run from `Iter.chunk_equal` is never empty, so `encode_run` takes its letter with `List.head(run)!`, which traps rather than inventing a letter if that ever failed.
+- A run from `Iter.chunk_equal` is never empty, so `encode_run` takes its letter with `List.first(run)!`, which traps rather than inventing a letter if that ever failed.

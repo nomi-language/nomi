@@ -21,7 +21,7 @@ fn boot(startup: Startup) -> Result<App, String>
     case startup.args
         [arg, ..] ->
             String.to_int(arg)
-            |> Maybe.to_result("not a number: ${arg}")
+            |> Option.to_result("not a number: ${arg}")
             |> Result.map(fn n -> App{n:})
 
         [] ->
@@ -55,9 +55,8 @@ fn main()
     Iter.iterate(min_depth, &(&1 + 2))
     |> Iter.take_while(&(&1 <= max_depth))
     |> Iter.each(fn depth ->
-        shift = max_depth - depth + min_depth
-        if shift < 0 then unreachable "take_while stops past max_depth"
-        iterations = 1 <<< shift
+        // depth is at most max_depth.
+        iterations = 1 <<< NonNegativeInt.try_from(max_depth - depth + min_depth)!
         total = Iter.reduce(1..=iterations, 0, fn sum, _ -> sum + check(make(depth)))
         io.print("${iterations}\t trees of depth ${depth}\t check: ${total}")
     end)

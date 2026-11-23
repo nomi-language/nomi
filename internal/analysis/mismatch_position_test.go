@@ -22,10 +22,10 @@ func TestMismatchErrorsSpanTheOffendingPart(t *testing.T) {
 			"if/else branch type mismatch: then is Int, else is String", "2:29-2:32"},
 		{"list spread head",
 			"fn main()\n    xs = [1]\n    _ = [1, \"a\", ..xs]\nend\n",
-			"list element type mismatch: Int vs String", "3:13-3:16"},
+			"list element type mismatch: expected Int, got String", "3:13-3:16"},
 		{"list spread tail",
-			"fn main()\n    _ = [1, ..[\"a\"]]\nend\n",
-			"list spread element type mismatch: Int vs String", "2:15-2:20"},
+			"fn main()\n    xs = [1]\n    _ = [..xs, ..[\"a\"] |> Iter.map(fn s -> s)]\nend\n",
+			"list spread element type mismatch: expected Int, got String", "3:16-3:46"},
 		{"map value",
 			"fn main()\n    _ = {1 => \"a\", 2 => 3}\nend\n",
 			"map value type mismatch: expected String, got Int", "2:25-2:26"},
@@ -52,7 +52,7 @@ func TestMismatchErrorsSpanTheOffendingPart(t *testing.T) {
 			"P expects an anonymous struct literal {...} matching its fields, got Int", "6:11-6:12"},
 		{"bound alias entry that is not an interface",
 			"typealias Both Display and Int\n\nfn f<T>(x: T) -> T where T: Both\n    x\nend\n\nfn main()\n    _ = f(1)\nend\n",
-			"`and` joins interfaces, and Int is not an interface", "1:28-1:31"},
+			"`and` joins interfaces or refinements, and Int is neither", "1:28-1:31"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(tc.src)

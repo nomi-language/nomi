@@ -12,7 +12,7 @@ fn has_diagnostic(diagnostics: List<Diagnostic>, text: String) -> Bool
 end
 
 fn greet(name = "world", times = 1) -> String
-    String.repeat("hello ${name} ", times) |> String.trim()
+    1..=times |> Iter.map(fn _ -> "hello ${name}") |> String.join(" ")
 end
 
 interface Shout

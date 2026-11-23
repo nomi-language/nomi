@@ -2,53 +2,65 @@
 #
 # Build the per-platform release artifacts for the `nomi` toolchain.
 #
-# A release carries THREE binaries per platform: `nomi` (the CLI), `nomi-lsp`
-# (the editor language server) and `nomi-vm` (the VM: `nomi build`
-# appends a program to it, and it runs a .nomic file). The editor integrations name `nomi-lsp` —
-# editors/helix/languages.toml runs it by name and the Zed extension does
-# `worktree.which("nomi-lsp")` — so shipping only `nomi` would leave every
-# editor on the from-source path. `nomi build` looks for `nomi-vm` beside
-# `nomi` (internal/ffirun/prebuilt.go), and without it a release
-# could not build executables without Go. nomi-vm must come from the same
-# commit as `nomi`, which `nomi build` checks against the VCS stamp both carry;
-# this script checks it too. Only the plain nomi-vm ships: std/compiler's variant
-# links the whole front end (6.5 MB gzipped against the plain one's 3.7 MB),
-# so a program importing std/compiler has its nomi-vm built from the compiler
-# module at the release's version, with the `go` on PATH or the managed Go
-# toolchain (internal/gotoolchain).
+# A platform's release is one file: `nomi` (the CLI, whose `nomi lsp` is the
+# language server every editor integration launches), alone in its archive.
+# It carries the platform's two runners, gzipped: `nomi-vm` (the VM with
+# every optional family: `nomi build` appends a program to it, and it runs a
+# .nomic file) and `nomi-vm-nonet` (the VM with none, so without the network
+# and WebAssembly modules). The runners come in those two tiers and never a
+# combination, so a new family joins `nomi-vm` and adds no runner. This
+# script builds the two runners first, then hands them to `nomi`'s build
+# with the nomi_hostrunners tag (internal/runners/hostrunnersgen), so `nomi
+# build` for the platform needs no file beside `nomi` and no network
+# (internal/runners/prebuilt.go). A release `nomi` never builds a runner.
 #
-# Built at its tag, every binary carries the tag as its main module's version,
-# and `nomi` builds Go bindings against the compiler module at that version,
-# which the Go module proxy serves once the tag is pushed to GitHub. This
-# script checks the stamp when HEAD carries the tag being released.
+# `nomi` also carries the editor extensions that are built rather than
+# copied, which `nomi editor install` writes: the VS Code extension
+# (editors/vscode/nomi.vsix, built with npm, under the nomi_vsix tag) and
+# the Zed extension's WebAssembly (editors/zed built with cargo for
+# wasm32-wasip2, under the nomi_zedwasm tag). Both are built once, before
+# the targets, and staged by hostrunnersgen with the runners, so the
+# release machine needs Node 22+ with npm, and rustup with the
+# wasm32-wasip2 target (`rustup target add wasm32-wasip2`). Every other
+# editor file is embedded from the repository in any build
+# (internal/editors).
+#
+# The same two runners also ship in a runners archive per platform, which
+# `nomi build --target` on another platform downloads. Every runner must
+# come from the same commit as `nomi`, which `nomi build` checks against the
+# VCS stamp both carry; this script checks it too, and that each runner
+# records the build tags that name its variant.
+#
+# std/compiler's runners link the whole front end (13.8 MB gzipped against
+# nomi-vm's 6.7 MB on darwin/arm64), so they ship in a compiler archive of
+# their own per target: nomi-vm-compiler, built with the nomi_compiler tag, and for wasip1
+# nomi-vm-reactor-compiler. Neither has a lean variant, since the front end
+# is most of its size.
+#
+# Built at its tag, every binary carries the tag as its main module's version.
+# This script checks the stamp when HEAD carries the tag being released.
 #
 # `nomi` is stamped with the release tag
-# (`-X github.com/nomi-language/nomi/internal/ffirun.ReleaseVersion=<version>`): `nomi build --target`
-# downloads another platform's archive from the release of that tag and
-# checks it against this script's checksum manifest.
+# (`-X github.com/nomi-language/nomi/internal/runners.ReleaseVersion=<version>`): `nomi build --target`
+# downloads another platform's runners archive from the release of that tag
+# and checks it against this script's checksum manifest, and `nomi add` and
+# `nomi update` take the first-party lib/ modules at that version.
 #
-# Two more archives carry only runners: js/wasm and wasip1/wasm, for
-# `nomi build --target js/wasm`, `--target wasip1/wasm` and `--web`. The
-# js/wasm archive carries nomi-vm and Go's wasm_exec.js from the toolchain
-# that built it, since the two must match; `nomi build --web` copies it into
-# the folder it writes. The wasip1 archive carries nomi-vm, the WASI command
-# module a program with no `export fn` is appended to, and nomi-vm-reactor,
-# the same VM linked with -buildmode=c-shared as a WASI reactor
+# This script makes no tag and pushes nothing, so it is safe to run as a dry
+# run. A release also needs a tag for the compiler and one per lib/ module
+# (lib/markdown/<version>), which the module proxy serves each library's
+# release from: scripts/release-tags.sh <version> lists them and checks that
+# the libraries name each other at <version>, and with --create makes them.
+#
+# js/wasm and wasip1/wasm have no `nomi`, only the runners and compiler
+# archives, for `nomi build --target js/wasm`, `--target wasip1/wasm` and
+# `--web`. The js/wasm archives carry Go's wasm_exec.js from the toolchain
+# that built the runners, since the two must match; `nomi build --web`
+# copies it into the folder it writes. The wasip1 runners archive carries
+# nomi-vm and nomi-vm-nonet, the WASI command modules a program with no
+# `export fn` is appended to, and nomi-vm-reactor and nomi-vm-reactor-nonet,
+# the same VMs linked with -buildmode=c-shared as WASI reactors
 # (cmd/nomi-vm-reactor), which a program with an `export fn` is appended to.
-#
-# Each native platform and js/wasm also get a lib archive, the first-party
-# lib/ modules' Go side prebuilt (internal/ffirun/libprebuilt.go): nomi-lib,
-# the FFI wrapper `nomi run`, `test` and `check` run a program of lib/ modules
-# in, and nomi-vm-lib, the runner `nomi build` appends one to (js/wasm: the
-# runner and wasm_exec.js). Both are built from the librunners/ module, whose
-# main packages `go run ./internal/ffirun/libgen` generates; this script
-# refuses stale ones. They are a separate archive because they double a
-# platform's download, and `nomi` fetches it the first time a project's Go
-# bindings are all lib/ modules' at the release's commit, which `nomi` is
-# stamped with as a pseudo-version
-# (`-X github.com/nomi-language/nomi/internal/ffirun.LibVersion=<version>`):
-# the version `nomi add` takes for a lib/ module. wasip1 has none:
-# modernc.org/sqlite does not build for it.
 #
 # Nothing else ships. The standard library is `//go:embed`ed into each binary
 # (std/std.go: `//go:embed *.nomi nomi.toml all:_fixtures`), so there
@@ -64,17 +76,22 @@
 #	scripts/release.sh [version]
 #
 # `version` defaults to `git describe`. Artifacts land in dist/, or in
-# $NOMI_RELEASE_DIST when it is set (a local dry run into a scratch directory):
+# $NOMI_RELEASE_DIST when it is set (a local dry run into a scratch
+# directory). $NOMI_RELEASE_TARGETS, a space-separated list such as
+# "darwin/arm64", builds only those targets, for a dry run:
 #
-#	dist/nomi_<version>_<os>_<arch>.tar.gz   (.zip on windows)
-#	dist/nomi_<version>_js_wasm.tar.gz       (nomi-vm, nomi-vm-nonet, wasm_exec.js)
-#	dist/nomi_<version>_wasip1_wasm.tar.gz   (nomi-vm, nomi-vm-nonet, nomi-vm-reactor, nomi-vm-reactor-nonet)
-#	dist/nomi_<version>_<os>_<arch>_lib.tar.gz   (nomi-lib, nomi-vm-lib; .zip on windows)
-#	dist/nomi_<version>_js_wasm_lib.tar.gz   (nomi-vm-lib, wasm_exec.js)
+#	dist/nomi_<version>_<os>_<arch>.tar.gz            (nomi; .zip on windows)
+#	dist/nomi_<version>_<os>_<arch>_runners.tar.gz    (nomi-vm, nomi-vm-nonet; .zip on windows)
+#	dist/nomi_<version>_<os>_<arch>_compiler.tar.gz   (nomi-vm-compiler; .zip on windows)
+#	dist/nomi_<version>_js_wasm_runners.tar.gz        (nomi-vm, nomi-vm-nonet, wasm_exec.js)
+#	dist/nomi_<version>_js_wasm_compiler.tar.gz       (nomi-vm-compiler, wasm_exec.js)
+#	dist/nomi_<version>_wasip1_wasm_runners.tar.gz    (nomi-vm, nomi-vm-nonet, nomi-vm-reactor, nomi-vm-reactor-nonet)
+#	dist/nomi_<version>_wasip1_wasm_compiler.tar.gz   (nomi-vm-compiler, nomi-vm-reactor-compiler)
 #	dist/nomi_<version>_checksums.txt
 #
-# `nomi build --target` downloads another platform's archive from the release
-# and checks it against the checksum manifest.
+# `nomi build` downloads a runner it does not carry and that is not
+# installed beside `nomi` from the release archive that holds it and checks
+# it against the checksum manifest.
 
 set -euo pipefail
 
@@ -86,10 +103,6 @@ version="${1:-}"
 if [ -z "$version" ]; then
 	version="$(git -C "$repo_root" describe --tags --always --dirty 2>/dev/null || echo dev)"
 fi
-
-# The lib/ modules' version at this commit, as the Go module proxy names an
-# untagged commit of a nested module: v0.0.0-<UTC commit time>-<12-hex sha>.
-lib_version="v0.0.0-$(TZ=UTC git -C "$repo_root" log -1 --format=%cd --date=format-local:%Y%m%d%H%M%S)-$(git -C "$repo_root" rev-parse --short=12 HEAD)"
 
 # Whether this is the real release build: HEAD carries the tag being released.
 at_tag=false
@@ -109,7 +122,7 @@ targets=(
 )
 
 # The WebAssembly targets ship only nomi-vm (and for wasip1 its reactor):
-# `nomi` and `nomi-lsp` do not run there.
+# `nomi` does not run there.
 vm_targets=(
 	"js/wasm"
 	"wasip1/wasm"
@@ -120,15 +133,14 @@ vm_targets=(
 wasip1_reactor="nomi-vm-reactor:./cmd/nomi-vm-reactor"
 wasip1_reactor_nonet="nomi-vm-reactor-nonet:./cmd/nomi-vm-reactor"
 
-# The three commands. `nomi-wasm` and `nomi-docgen` are deliberately absent:
-# nomi-wasm is a browser artifact built by scripts/build-tour-wasm.sh for the
-# tour, and nomi-docgen generates reference pages at build time and is never
-# installed by a user.
+# The binaries, the runners first, since `nomi` carries them. `nomi-wasm`
+# and `nomi-docgen` are deliberately absent: nomi-wasm is a browser artifact
+# built by scripts/build-tour-wasm.sh for the tour, and nomi-docgen
+# generates reference pages at build time and is never installed by a user.
 binaries=(
-	"nomi:./cmd/nomi"
-	"nomi-lsp:./cmd/nomi-lsp"
 	"nomi-vm:./cmd/nomi-vm"
 	"nomi-vm-nonet:./cmd/nomi-vm"
+	"nomi:./cmd/nomi"
 )
 
 sha256() {
@@ -138,21 +150,6 @@ sha256() {
 		sha256sum "$@"
 	fi
 }
-
-# With no `go` on PATH, `nomi` builds Go bindings with the Go release it was
-# built with, downloaded from go.dev and checked against a checksum compiled
-# into it (internal/gotoolchain/pinned_gen.go). A release built with a Go
-# that file does not pin could not verify its own toolchain.
-if ! go -C "$module_dir" run ./internal/gotoolchain/pingen -check; then
-	echo "release.sh: the Go building this release has no pinned archive checksums" >&2
-	exit 1
-fi
-
-# The lib runners' main packages must be what the lib/ modules generate.
-if ! go -C "$module_dir" run ./internal/ffirun/libgen -check; then
-	echo "release.sh: librunners/ is stale; run go run ./internal/ffirun/libgen" >&2
-	exit 1
-fi
 
 rm -rf "$dist_dir"
 mkdir -p "$dist_dir"
@@ -166,10 +163,10 @@ buildinfo() {
 	"$tools_dir/gobuildinfo" "$1"
 }
 
-# `nomi` and `nomi-lsp` embed the stdlib's lowering (internal/irbuild's std
-# bundle), its interfaces and facts (std/shared.go) and its base modules'
-# state (std/state.go), so they never analyze or lower std at startup and
-# do not build the base modules on their first run. stdbundlegen makes all
+# `nomi` embeds the stdlib's lowering (internal/irbuild's std bundle), its
+# interfaces and facts (std/shared.go) and its base modules' state
+# (std/state.go), so it never analyzes or lowers std at startup and does not
+# build the base modules on its first run. stdbundlegen makes all
 # three once, natively, from this tree, and writes a `go build -overlay`
 # file that supplies them under the nomi_stdbundle tag. None depends on the
 # target platform; each records the stdlib's digest, the bundle the
@@ -179,20 +176,28 @@ bundle_dir="$tools_dir/stdbundle"
 mkdir -p "$bundle_dir"
 go run -C "$module_dir" ./internal/irbuild/stdbundlegen "$bundle_dir"
 
+# The editor extensions `nomi` carries, built once for every platform.
+editors_dir="$tools_dir/editors"
+mkdir -p "$editors_dir"
+npm --prefix "$repo_root/editors/vscode" ci
+npm --prefix "$repo_root/editors/vscode" run package
+cp "$repo_root/editors/vscode/nomi.vsix" "$editors_dir/nomi.vsix"
+cargo build --release --target wasm32-wasip2 --manifest-path "$repo_root/editors/zed/Cargo.toml"
+cp "$repo_root/editors/zed/target/wasm32-wasip2/release/zed_nomi.wasm" "$editors_dir/extension.wasm"
+
 # Every binary of the release carries one VCS stamp.
 revisions=""
 
-# build_one builds package pkg of the module in dir as stage/name for
-# $goos/$goarch, then checks what the artifact says about itself: its
-# platform, its VCS stamp (the release's one), and, when check_version is
-# true and HEAD carries the tag, its module version. Extra arguments go to
-# go build before the package.
+# build_one builds package pkg as stage/name for $goos/$goarch, then checks
+# what the artifact says about itself: its platform, its build tags, its VCS
+# stamp (the release's one), and, when HEAD carries the tag, its module
+# version. Extra arguments go to go build before the package.
 build_one() {
-	local dir="$1" stage="$2" name="$3" pkg="$4" buildmode="$5" tags="$6" ldflags="$7" check_version="$8"
-	shift 8
+	local stage="$1" name="$2" pkg="$3" buildmode="$4" tags="$5" ldflags="$6"
+	shift 6
 	echo "building $name for $goos/$goarch"
 	CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" \
-		go build -C "$dir" -trimpath -buildmode="$buildmode" -tags "$tags" "$@" -ldflags "$ldflags" \
+		go build -C "$module_dir" -trimpath -buildmode="$buildmode" -tags "$tags" "$@" -ldflags "$ldflags" \
 		-o "$stage/$name$ext" "$pkg"
 
 	out="$stage/$name$ext"
@@ -211,6 +216,15 @@ build_one() {
 		exit 1
 	fi
 
+	# `nomi build` tells a runner's variant by the tags its build info
+	# records (internal/runners' checkRunner), so they must be the ones asked
+	# for.
+	got_tags="$(buildinfo "$out" | awk '$1 == "build" && $2 ~ /^-tags=/ { sub(/^-tags=/, "", $2); print $2 }')"
+	if [ "$got_tags" != "$tags" ]; then
+		echo "release.sh: $out records the build tags '$got_tags', wanted '$tags'" >&2
+		exit 1
+	fi
+
 	# `nomi build` refuses a nomi-vm from another commit than `nomi`, so
 	# every binary in one archive must carry the same VCS stamp.
 	stamp="$(buildinfo "$out" | awk '$1 == "build" && ($2 ~ /^vcs.revision=/ || $2 ~ /^vcs.modified=/) { print $2 }' | tr '\n' ' ')"
@@ -225,12 +239,9 @@ build_one() {
 	revisions="$stamp"
 
 	# At its tag, Go stamps the tag as the main module's version (a clean
-	# tree and VCS stamping are both required), and `nomi` builds a
-	# project's Go bindings against the compiler module at that version,
-	# fetched through the Go toolchain. A release without it would treat
-	# itself as a development build and refuse Go bindings. The lib
-	# binaries' main module is librunners/, which the tag does not name.
-	if [ "$at_tag" = "true" ] && [ "$check_version" = "true" ]; then
+	# tree and VCS stamping are both required), which `nomi --version`
+	# reports.
+	if [ "$at_tag" = "true" ]; then
 		mod_version="$(buildinfo "$out" | awk '$1 == "mod" { print $3; exit }')"
 		if [ "$mod_version" != "$version" ]; then
 			echo "release.sh: $out carries module version '$mod_version', not the tag $version; is the tree clean?" >&2
@@ -239,11 +250,24 @@ build_one() {
 	fi
 }
 
-# lib_targets get a lib archive: every native target, and js/wasm.
-lib_targets=("${targets[@]}" "js/wasm")
+# pack writes the archive called $2 from the directory $1 and removes the
+# directory.
+pack() {
+	if [ "$goos" = "windows" ]; then
+		(cd "$1" && zip -q -X "../$2.zip" ./*)
+	else
+		tar -czf "$dist_dir/$2.tar.gz" -C "$1" .
+	fi
+	rm -rf "$1"
+	packed=$((packed + 1))
+}
 
 all_targets=("${targets[@]}" "${vm_targets[@]}")
+if [ -n "${NOMI_RELEASE_TARGETS:-}" ]; then
+	read -ra all_targets <<<"$NOMI_RELEASE_TARGETS"
+fi
 built=0
+packed=0
 for target in "${all_targets[@]}"; do
 	goos="${target%%/*}"
 	goarch="${target##*/}"
@@ -252,8 +276,11 @@ for target in "${all_targets[@]}"; do
 		ext=".exe"
 	fi
 
-	stage="$dist_dir/nomi_${version}_${goos}_${goarch}"
-	mkdir -p "$stage"
+	archive_base="nomi_${version}_${goos}_${goarch}"
+	nomi_stage="$dist_dir/$archive_base"
+	runners_stage="$dist_dir/${archive_base}_runners"
+	compiler_stage="$dist_dir/${archive_base}_compiler"
+	mkdir -p "$runners_stage" "$compiler_stage"
 
 	specs=("${binaries[@]}")
 	if [ "$goarch" = "wasm" ]; then
@@ -265,94 +292,88 @@ for target in "${all_targets[@]}"; do
 	for spec in "${specs[@]}"; do
 		name="${spec%%:*}"
 		pkg="${spec##*:}"
+		stage="$runners_stage"
 		ldflags="-s -w"
-		if [ "$name" = "nomi" ]; then
-			ldflags="$ldflags -X github.com/nomi-language/nomi/internal/ffirun.ReleaseVersion=$version"
-			ldflags="$ldflags -X github.com/nomi-language/nomi/internal/ffirun.LibVersion=$lib_version"
-		fi
 		buildmode="default"
 		case "$name" in nomi-vm-reactor*) buildmode="c-shared" ;; esac
-		# A -nonet runner is built without the network (nomi_nonet): nomi
-		# build appends a program that reaches no network crossing to it.
+		# A -nonet runner is the lean one, built with every optional
+		# family's tag (stdlibadapters.LeanTags: the network and
+		# WebAssembly modules): nomi build appends a program that reaches
+		# no family's crossing to it.
 		tags=""
 		overlay=()
 		case "$name" in
-		*-nonet) tags="nomi_nonet" ;;
-		nomi | nomi-lsp)
-			tags="nomi_stdbundle"
-			overlay=(-overlay "$bundle_dir/overlay.json")
+		*-nonet) tags="nomi_nonet,nomi_nowasm" ;;
+		nomi)
+			# `nomi` carries the two runners just built, gzipped, and the
+			# editor extensions beside the std bundle, in one overlay.
+			embed_dir="$tools_dir/hostrunners_${goos}_${goarch}"
+			go run -C "$module_dir" ./internal/runners/hostrunnersgen \
+				-vsix "$editors_dir/nomi.vsix" -zed "$editors_dir/extension.wasm" "$embed_dir" \
+				"$runners_stage/nomi-vm$ext" "$runners_stage/nomi-vm-nonet$ext" "$bundle_dir/overlay.json"
+			stage="$nomi_stage"
+			mkdir -p "$stage"
+			tags="nomi_stdbundle,nomi_hostrunners,nomi_vsix,nomi_zedwasm"
+			overlay=(-overlay "$embed_dir/overlay.json")
+			ldflags="$ldflags -X github.com/nomi-language/nomi/internal/runners.ReleaseVersion=$version"
 			;;
 		esac
-		build_one "$module_dir" "$stage" "$name" "$pkg" "$buildmode" "$tags" "$ldflags" true ${overlay[@]+"${overlay[@]}"}
+		build_one "$stage" "$name" "$pkg" "$buildmode" "$tags" "$ldflags" ${overlay[@]+"${overlay[@]}"}
+		# The full runner's std/compiler variant goes in the compiler
+		# archive: the same build with the nomi_compiler tag, as
+		# internal/runners' Variant.buildTags writes it. It has no lean
+		# variant.
+		case "$name" in
+		nomi-vm | nomi-vm-reactor)
+			build_one "$compiler_stage" "$name-compiler" "$pkg" "$buildmode" "nomi_compiler" "$ldflags"
+			;;
+		esac
 	done
 
 	if [ "$goos" = "js" ]; then
 		# The JS support file of the Go that just built nomi-vm: the same
 		# `go` in the same module directory, so a toolchain line selects the
-		# same toolchain.
+		# same toolchain. Each js/wasm archive carries its own copy.
 		goroot="$(go -C "$module_dir" env GOROOT)"
-		cp "$goroot/lib/wasm/wasm_exec.js" "$stage/wasm_exec.js"
-		chmod 0644 "$stage/wasm_exec.js"
+		for dir in "$runners_stage" "$compiler_stage"; do
+			cp "$goroot/lib/wasm/wasm_exec.js" "$dir/wasm_exec.js"
+			chmod 0644 "$dir/wasm_exec.js"
+		done
 	fi
 
-	archive_base="nomi_${version}_${goos}_${goarch}"
-	if [ "$goos" = "windows" ]; then
-		(cd "$stage" && zip -q -X "../$archive_base.zip" ./*)
-	else
-		tar -czf "$dist_dir/$archive_base.tar.gz" -C "$stage" .
+	if [ -d "$nomi_stage" ]; then
+		pack "$nomi_stage" "$archive_base"
 	fi
-	rm -rf "$stage"
-	built=$((built + 1))
-
-	case " ${lib_targets[*]} " in *" $target "*) ;; *) continue ;; esac
-	lib_stage="$dist_dir/${archive_base}_lib"
-	mkdir -p "$lib_stage"
-	lib_specs=("nomi-lib:./nomi-lib" "nomi-vm-lib:./nomi-vm-lib")
-	if [ "$goarch" = "wasm" ]; then
-		lib_specs=("nomi-vm-lib:./nomi-vm-lib")
-	fi
-	for spec in "${lib_specs[@]}"; do
-		# nomi-lib runs the front end, so it embeds the std bundle as nomi
-		# does; the overlay names the compiler module's files, which
-		# librunners/ replaces with this tree.
-		if [ "${spec%%:*}" = "nomi-lib" ]; then
-			build_one "$module_dir/librunners" "$lib_stage" nomi-lib ./nomi-lib default nomi_stdbundle "-s -w" false \
-				-overlay "$bundle_dir/overlay.json"
-		else
-			build_one "$module_dir/librunners" "$lib_stage" "${spec%%:*}" "${spec##*:}" default "" "-s -w" false
-		fi
-	done
-	if [ "$goos" = "js" ]; then
-		cp "$(go -C "$module_dir" env GOROOT)/lib/wasm/wasm_exec.js" "$lib_stage/wasm_exec.js"
-		chmod 0644 "$lib_stage/wasm_exec.js"
-	fi
-	if [ "$goos" = "windows" ]; then
-		(cd "$lib_stage" && zip -q -X "../${archive_base}_lib.zip" ./*)
-	else
-		tar -czf "$dist_dir/${archive_base}_lib.tar.gz" -C "$lib_stage" .
-	fi
-	rm -rf "$lib_stage"
+	pack "$runners_stage" "${archive_base}_runners"
+	pack "$compiler_stage" "${archive_base}_compiler"
 	built=$((built + 1))
 done
 
 # Anti-vacuity: a loop whose matrix went empty, or whose archive step silently
 # skipped, would otherwise reach the checksum step and write an empty manifest
-# that looks like a clean run.
-expected=$((${#all_targets[@]} + ${#lib_targets[@]}))
-if [ "$built" -ne "$expected" ]; then
-	echo "release.sh: built $built archive(s), expected $expected" >&2
+# that looks like a clean run. Each target packs a runners and a compiler
+# archive, and each target `nomi` runs on also packs `nomi`'s.
+expected=0
+for target in "${all_targets[@]}"; do
+	case "$target" in
+	*/wasm) expected=$((expected + 2)) ;;
+	*) expected=$((expected + 3)) ;;
+	esac
+done
+if [ "$built" -ne "${#all_targets[@]}" ] || [ "$packed" -ne "$expected" ]; then
+	echo "release.sh: built $built target(s) into $packed archive(s), expected ${#all_targets[@]} into $expected" >&2
 	exit 1
 fi
 
-(cd "$dist_dir" && sha256 ./*.tar.gz ./*.zip > "nomi_${version}_checksums.txt")
+(cd "$dist_dir" && shopt -s nullglob && sha256 ./*.tar.gz ./*.zip > "nomi_${version}_checksums.txt")
 
 archives="$(find "$dist_dir" -maxdepth 1 \( -name '*.tar.gz' -o -name '*.zip' \) | wc -l | tr -d ' ')"
 sums="$(grep -c . "$dist_dir/nomi_${version}_checksums.txt")"
-if [ "$archives" -ne "$sums" ]; then
-	echo "release.sh: $archives archive(s) but $sums checksum line(s)" >&2
+if [ "$archives" -ne "$sums" ] || [ "$archives" -ne "$expected" ]; then
+	echo "release.sh: $archives archive(s) and $sums checksum line(s), expected $expected of each" >&2
 	exit 1
 fi
 
 echo
-echo "$built archives for $version in $dist_dir"
+echo "$archives archives for $version in $dist_dir"
 cat "$dist_dir/nomi_${version}_checksums.txt"

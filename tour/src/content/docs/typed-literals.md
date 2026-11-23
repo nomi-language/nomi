@@ -19,7 +19,7 @@ To make a type usable this way, implement the
 function is [`from_fragments`](/reference/literals/#literalfrom_fragments).
 When Nomi sees `Html"..."`, it calls `Html`'s `from_fragments`. This is an
 ordinary interface call, so the usual rules about who may implement an
-interface for a type apply:
+interface for a type apply.
 
 ```nomi-run
 import
@@ -43,7 +43,7 @@ impl Literal for Html
         fragments
         |> Iter.map(fn frag ->
             case frag
-                .Static(s) -> s
+                .Static(s)  -> s
                 .Dynamic(v) -> escape(v)
             end
         end)
@@ -117,7 +117,7 @@ impl Literal for Box
             fragments
             |> Iter.map(fn frag ->
                 case frag
-                    .Static(s) -> s
+                    .Static(s)  -> s
                     .Dynamic(v) -> v
                 end
             end)
@@ -203,8 +203,8 @@ still runs it, to make sure it can, and the literal is the value
   the value, not a `Result`. The hint says to remove the `?`.
 - The compile error shows the `Err` through its `Display`, or its `Debug`
   when it has none.
-- A handler that doesn't finish within the compiler's step limit, or traps,
-  is refused the same way as one with effects.
+- A handler that doesn't finish within the compiler's step limit, traps,
+  or reads an app field is refused the same way as one with effects.
 - A `Regex` literal's type depends on its text. One with `${...}` can't
   know its groups, so its captures come back as a list.
 
@@ -215,8 +215,8 @@ Spec: [A literal without slots is checked at compile time](/spec/typed-literals-
 [Scalars & Strings](/scalars-and-strings/#regular-expressions) shows what
 you can do with a `Regex`: find, split, replace and read capture groups.
 [`Bits`](/reference/bits/) from `std::bits` is checked the same way:
-`Bits"10aa_aaaa"` is a bit pattern whose `x`s match any bit and whose
-letters name a field, and `Bits"10z2"` does not compile.
+`Bits"10aa_aaaa"` is a bit pattern whose letter names a field, where an `x`
+would match any bit, and `Bits"10z2"` does not compile.
 
 ## Checked literals
 

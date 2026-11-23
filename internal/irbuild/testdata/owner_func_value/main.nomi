@@ -10,7 +10,7 @@ end
 
 struct Todo
     title: String
-    done: Bool
+    done:  Bool
 end
 
 impl Todo
@@ -62,6 +62,6 @@ fn main()
 
     io.inspect(
         Some("hi")
-        |> Maybe.map(shapes.shout)
+        |> Option.map(shapes.shout)
     )
 end

@@ -62,12 +62,12 @@ fn main()
     lit_empty_vector: Vector<String> = []
     lit_spread_vector = [..v, 3]
     lit_spread_set = [..s, 3]
-    lit_spread_maybe = [..Some(1), 2]
+    lit_spread_option = [..Some(1), 2]
     lit_named_vector = Vector[1, 2]
     lit_named_set = Set["a"]
     lit_named_path = Path[1]
     _ = (v, s, lit_list, lit_vector, lit_set, lit_path, lit_tags, lit_ids, lit_empty_vector)
-    _ = (lit_spread_vector, lit_spread_set, lit_spread_maybe, lit_named_vector, lit_named_set, lit_named_path)
+    _ = (lit_spread_vector, lit_spread_set, lit_spread_option, lit_named_vector, lit_named_set, lit_named_path)
 end`
 	want := []string{
 		"lit_list list List<Int>",
@@ -79,7 +79,7 @@ end`
 		"lit_empty_vector vector Vector<String>",
 		"lit_spread_vector vector Vector<Int>",
 		"lit_spread_set set Set<Int>",
-		"lit_spread_maybe list List<Int>",
+		"lit_spread_option list List<Int>",
 		"lit_named_vector vector Vector<Int>",
 		"lit_named_set set Set<String>",
 		"lit_named_path vector Path",
@@ -107,8 +107,7 @@ fn main()
     lit_empty_kvs: Kvs = {}
     lit_named_empty_kvs = Kvs{}
     lit_point = Point{}
-    lit_std_map = Map{"b" => 2}
-    _ = (lit_map, lit_struct, lit_empty, lit_kvs, lit_empty_kvs, lit_named_empty_kvs, lit_point, lit_std_map)
+    _ = (lit_map, lit_struct, lit_empty, lit_kvs, lit_empty_kvs, lit_named_empty_kvs, lit_point)
 end`
 	want := []string{
 		"lit_map map Map<String, Int>",
@@ -118,7 +117,6 @@ end`
 		"lit_empty_kvs map Kvs",
 		"lit_named_empty_kvs struct Kvs",
 		"lit_point struct Point",
-		"lit_std_map map Map<String, Int>",
 	}
 	if got := literalTypes(t, src); strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

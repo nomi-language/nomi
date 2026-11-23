@@ -7,15 +7,15 @@ import (
 // Tests for opaque distinct types (spec §4, *Opaque distinct types*).
 
 func TestOpaque_SymbolFlagSet(t *testing.T) {
-	src := `pub opaque type PositiveInt Int`
+	src := `pub opaque type PosCount Int`
 	fa, errs := checkSource(src)
 	expectNoErrors(t, errs)
-	sym := fa.ModuleScope.Lookup("PositiveInt")
+	sym := fa.ModuleScope.Lookup("PosCount")
 	if sym == nil {
-		t.Fatal("PositiveInt symbol not found")
+		t.Fatal("PosCount symbol not found")
 	}
 	if !sym.Opaque {
-		t.Errorf("expected PositiveInt symbol Opaque=true, got false")
+		t.Errorf("expected PosCount symbol Opaque=true, got false")
 	}
 }
 
@@ -70,47 +70,6 @@ end
 pub type Foo Internal`
 	_, errs := checkSource(src)
 	expectError(t, errs, "private type")
-}
-
-func TestForeignTypeBinding_MustBeOpaque(t *testing.T) {
-	src := `gopkg "example.com/app/ffi" as ffi
-
-type RawBox go ffi.Box`
-	_, errs := checkSource(src)
-	expectError(t, errs, "must be declared with `opaque type`")
-}
-
-func TestForeignTypeBinding_PublicOpaqueAccepted(t *testing.T) {
-	src := `gopkg "example.com/app/ffi" as ffi
-
-pub opaque type RawBox go ffi.Box`
-	fa, errs := checkSource(src)
-	expectNoErrors(t, errs)
-	sym := fa.ModuleScope.Lookup("RawBox")
-	if sym == nil {
-		t.Fatal("RawBox symbol not found")
-	}
-	if !sym.Public || !sym.Opaque {
-		t.Fatalf("expected public opaque RawBox, got public=%v opaque=%v", sym.Public, sym.Opaque)
-	}
-}
-
-func TestForeignTypeBinding_PrivateOpaqueAccepted(t *testing.T) {
-	src := `gopkg "example.com/app/ffi" as ffi
-
-opaque type RawBox go ffi.Box`
-	fa, errs := checkSource(src)
-	expectNoErrors(t, errs)
-	sym := fa.ModuleScope.Lookup("RawBox")
-	if sym == nil {
-		t.Fatal("RawBox symbol not found")
-	}
-	if sym.Public {
-		t.Error("expected RawBox to be private")
-	}
-	if !sym.Opaque {
-		t.Error("expected RawBox to be opaque")
-	}
 }
 
 // ---------------------------------------------------------------------------

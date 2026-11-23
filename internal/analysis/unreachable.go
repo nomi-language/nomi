@@ -10,29 +10,49 @@ import (
 // statement that always exits its block.
 const UnreachableCodeCode = "unreachable-code"
 
+// checkUnreachableCode reports, in each block of the file's nodes, the
+// first statement that follows a statement that always exits
+// (checkUnreachable). It runs once the file's bodies are checked, since
+// whether a call never returns is the call's record (NeverReturns). A block
+// is reported after the blocks it holds.
+func (c *checker) checkUnreachableCode(nodes []ast.Node) {
+	var walk func(ast.Node)
+	walk = func(n ast.Node) {
+		ast.Children(n, walk)
+		if block, ok := n.(*ast.Block); ok {
+			if te, found := checkUnreachable(c.fa, block); found {
+				c.report(te)
+			}
+		}
+	}
+	for _, n := range nodes {
+		walk(n)
+	}
+}
+
 // checkUnreachable reports the first statement of block that follows a
 // statement that always exits: a `return`, `break` or `continue`; an
-// `unreachable`, which always traps; an
-// `Iter.loop` whose callback holds no `break` (LoopNeverBreaks), which never
-// finishes; an `if` with an `else` whose every branch always exits; a `case`
-// whose every arm always exits (a `case` is exhaustive, so one of its arms
-// runs); or a block statement holding a statement that always exits. Nothing after such a
+// `unreachable`, which always traps; a call that never returns
+// (NeverReturns: an `Iter.loop` whose callback holds no `break`), which
+// never finishes; an `if` with an `else` whose every branch always exits; a
+// `case` whose every arm always exits (a `case` is exhaustive, so one of
+// its arms runs); a block statement holding a statement that always exits;
+// or a statement that always evaluates an operand that does (leaves), a
+// binding of a loop that never breaks among them. Nothing after such a
 // statement can run, and the IR builder would otherwise have to lower dead
 // code. It is an error, as an unused binding is: the analyzer has no warning
 // class.
 //
 // Two things that stop a body are not exits here. `todo` is a statement of
 // type Unit, so code after it stays legal while a function is being stubbed
-// out. A call never counts: no Nomi function is known not to return.
-//
-// It runs once the block's statements are resolved, since whether a bare
-// `loop(...)` is std's `Iter.loop` is the reference recorded at its name.
+// out. No call but a loop that never breaks counts: no Nomi function is
+// known not to return.
 func checkUnreachable(fa *FileAnalysis, block *ast.Block) (TypeError, bool) {
 	if block == nil {
 		return TypeError{}, false
 	}
 	for i, stmt := range block.Stmts {
-		ex := fa.alwaysExits(stmt, true)
+		ex := fa.leaves(stmt, true)
 		if ex == 0 {
 			continue
 		}
@@ -53,7 +73,7 @@ func checkUnreachable(fa *FileAnalysis, block *ast.Block) (TypeError, bool) {
 		return TypeError{
 			Line:    line,
 			Col:     col,
-			Message: unreachableMessage(stmt, ex),
+			Message: unreachableMessage(stmt, ex, fa.leavingRegion(stmt, true) != 0),
 			Hints:   hints,
 			Code:    UnreachableCodeCode,
 		}, true
@@ -75,16 +95,59 @@ const (
 	exitTrap
 )
 
-// alwaysExits answers how stmt always leaves its block, or 0 when some path
-// through it falls through to the next statement. traps says whether an
-// `unreachable` counts as leaving: it does for the unreachable-code rule,
-// and not for the IR builder (AlwaysExits), which lowers it as an operand
-// that traps, as it lowers `todo`.
-func (fa *FileAnalysis) alwaysExits(stmt ast.Node, traps bool) exitSet {
-	if es, ok := stmt.(*ast.ExprStmt); ok {
-		stmt = es.Expr
+// leaves answers how stmt always leaves its block, or 0 when some path
+// through it falls through to the next statement. It is the one answer to
+// that question: the unreachable-code rule asks it of every statement, and
+// the checker asks it of a block's last statement (blockResult). A
+// statement leaves when it is a region that leaves (leavingRegion), or
+// when it always evaluates an operand that leaves, as `close(if c then
+// return 1 else return 2)`, `x = f(case c ... end)` with every arm a
+// `return`, and a `defer` whose call has such an argument do. Which
+// children a node always evaluates is ast.EvaluatedOperands, the table the
+// IR builder lifts such a region by (irbuild, exitingOperand).
+//
+// traps says whether an `unreachable` statement counts as leaving: it does
+// for the unreachable-code rule, and not for the type of a block or for
+// the IR builder, which lowers it as an operand that traps, as it lowers
+// `todo`. An `unreachable` that is an operand never counts: `x: T =
+// unreachable "..."` is a binding, as `x: T = todo` is, and code after it
+// stays legal.
+func (fa *FileAnalysis) leaves(stmt ast.Node, traps bool) exitSet {
+	leavesCount()
+	if ast.IsNilNode(stmt) {
+		return 0
 	}
-	switch s := stmt.(type) {
+	if es, ok := stmt.(*ast.ExprStmt); ok {
+		// leavingRegion looks through an expression statement, so asking
+		// it and then the expression, the statement's one operand, would
+		// ask the expression twice, and double the work at each level of
+		// nesting.
+		return fa.leaves(es.Expr, traps)
+	}
+	if ex := fa.leavingRegion(stmt, traps); ex != 0 {
+		return ex
+	}
+	for _, operand := range ast.EvaluatedOperands(stmt) {
+		if ex := fa.leaves(operand, false); ex != 0 {
+			return ex
+		}
+	}
+	return 0
+}
+
+// leavingRegion answers how n leaves when n is itself what leaves, and 0
+// when it is not: a `return`, `break` or `continue`, an `unreachable` when
+// traps is set, an `Iter.loop` that never breaks, a block holding a
+// statement that leaves, an `if` with an `else` whose every branch leaves,
+// or a `case` whose every arm does. Whether a statement or a branch inside
+// it leaves is leaves's answer. leaves and AlwaysExits call it, and the
+// unreachable-code rule to tell a region from a statement that leaves
+// through an operand.
+func (fa *FileAnalysis) leavingRegion(n ast.Node, traps bool) exitSet {
+	if es, ok := n.(*ast.ExprStmt); ok {
+		n = es.Expr
+	}
+	switch s := n.(type) {
 	case *ast.Return:
 		return exitReturn
 	case *ast.Break:
@@ -96,7 +159,7 @@ func (fa *FileAnalysis) alwaysExits(stmt ast.Node, traps bool) exitSet {
 			return exitTrap
 		}
 	case *ast.Call:
-		if fa.LoopNeverBreaks(s) {
+		if fa.NeverReturns(s) {
 			return exitNever
 		}
 	case *ast.Block:
@@ -104,7 +167,7 @@ func (fa *FileAnalysis) alwaysExits(stmt ast.Node, traps bool) exitSet {
 			return 0
 		}
 		for _, inner := range s.Stmts {
-			if ex := fa.alwaysExits(inner, traps); ex != 0 {
+			if ex := fa.leaves(inner, traps); ex != 0 {
 				return ex
 			}
 		}
@@ -112,7 +175,7 @@ func (fa *FileAnalysis) alwaysExits(stmt ast.Node, traps bool) exitSet {
 		if s == nil || s.Then == nil || s.Else == nil {
 			return 0
 		}
-		then, els := fa.alwaysExits(s.Then, traps), fa.alwaysExits(s.Else, traps)
+		then, els := fa.leaves(s.Then, traps), fa.leaves(s.Else, traps)
 		if then == 0 || els == 0 {
 			return 0
 		}
@@ -123,7 +186,7 @@ func (fa *FileAnalysis) alwaysExits(stmt ast.Node, traps bool) exitSet {
 		}
 		var all exitSet
 		for _, br := range s.Branches {
-			ex := fa.alwaysExits(br.Body, traps)
+			ex := fa.leaves(br.Body, traps)
 			if ex == 0 {
 				return 0
 			}
@@ -135,7 +198,9 @@ func (fa *FileAnalysis) alwaysExits(stmt ast.Node, traps bool) exitSet {
 }
 
 // unreachableMessage names the statement that exits and how it exits.
-func unreachableMessage(stmt ast.Node, ex exitSet) string {
+// isRegion says the statement is itself what leaves (leavingRegion); one
+// that leaves through an operand is named only as the statement above.
+func unreachableMessage(stmt ast.Node, ex exitSet, isRegion bool) string {
 	if es, ok := stmt.(*ast.ExprStmt); ok {
 		stmt = es.Expr
 	}
@@ -151,6 +216,9 @@ func unreachableMessage(stmt ast.Node, ex exitSet) string {
 		verb = "loops forever"
 	case exitTrap:
 		verb = "traps"
+	}
+	if !isRegion {
+		return fmt.Sprintf("unreachable code: the statement above always %s", verb)
 	}
 	switch stmt.(type) {
 	case *ast.Return:
@@ -205,58 +273,52 @@ func stmtStart(n ast.Node) (int, int) {
 	}
 }
 
-// AlwaysExits reports whether stmt always leaves its block by `return`,
-// `break` or `continue`, or never finishes (LoopNeverBreaks), by the rule
-// unreachable-code applies. The IR builder asks it of a binding's value:
-// nothing after `y = case x { 0 -> continue  _ -> break 1 }` runs, so the
-// builder lowers the `case` as the block's tail and lowers nothing after it.
-// stmt is a statement of fa's file.
-func (fa *FileAnalysis) AlwaysExits(stmt ast.Node) bool { return fa.alwaysExits(stmt, false) != 0 }
+// AlwaysExits reports whether stmt is itself a region that always leaves
+// its block by `return`, `break` or `continue`, or never finishes
+// (leavingRegion), by the rule unreachable-code applies. The IR builder
+// asks it of an `if` or a `case` it found among a statement's operands
+// (irbuild, exitingOperand): it lowers that region as the block's tail and
+// drops the construct that would read it, so it needs the region, where
+// the checker needs only whether the statement leaves (leaves). stmt is a
+// node of fa's file.
+func (fa *FileAnalysis) AlwaysExits(stmt ast.Node) bool { return fa.leavingRegion(stmt, false) != 0 }
 
-// LoopNeverBreaks reports whether n, a node of fa's file, is a call
-// `Iter.loop(...)` whose callback cannot end it: a lambda or a capture whose
-// body holds no `break` of its own, or any other function value, a named
-// function among them, that is not an iter-sensitive function whose own
-// scope breaks (`Iter.loop(0, step)`). A `break` inside a
-// lambda or a nested `fn` in the body belongs to that callback, not to this
-// loop. In the callback `return v` and `continue` go
+// NeverReturns reports whether n, a node of fa's file, is a call the
+// checker recorded as one that never returns (ResolvedCall.NeverReturns).
+// The unreachable-code rule, a block's type and the IR builder read it.
+func (fa *FileAnalysis) NeverReturns(n ast.Node) bool {
+	call, isCall := n.(*ast.Call)
+	if !isCall || call == nil || fa == nil {
+		return false
+	}
+	rc := fa.Calls[call]
+	return rc != nil && rc.NeverReturns
+}
+
+// loopNeverBreaks decides, as the call is checked (recordPlacement),
+// whether call is std's `Iter.loop` and its callback cannot end it: a
+// lambda or a capture whose body holds no `break` of its own, or any other
+// function value, a named function among them, that is not an
+// iter-sensitive function whose own scope breaks (`Iter.loop(0, step)`). A
+// `break` inside a lambda or a nested `fn` in the body belongs to that
+// callback, not to this loop. In the callback `return v` and `continue` go
 // round again, so nothing reaches the loop's exit: a trap, the task's
 // cancellation or the end of the process stops it, and no code after it
 // runs. The loop still has its state type S, as every `Iter.loop` does; it
 // never produces a value of it.
 //
-// The callee is std's `Iter.loop` written qualified (`Iter` is a reserved
-// type name, so `Iter.loop` is always std's) or a bare name whose recorded
-// reference resolves to it: `loop` from `import std::iter.Iter.{loop}`, or
-// `forever` from `Iter.{loop as forever}`. A bare `loop` that names a local
-// function or binding is not one.
-func (fa *FileAnalysis) LoopNeverBreaks(n ast.Node) bool {
-	call, isCall := n.(*ast.Call)
-	if !isCall || call == nil || !fa.isIterLoopCallee(call.Func) {
+// The callee is std's `Iter.loop` by the declaration it reaches
+// (stdFuncNamed), however it is written: `Iter.loop`, `Seq.loop` under
+// `import std::iter.{Iter as Seq}`, or a bare `loop` or `forever` from
+// `import std::iter.Iter.{loop}` or `Iter.{loop as forever}`. A program's
+// own type imported as `Iter` has a `loop` that is not one.
+func (c *checker) loopNeverBreaks(call *ast.Call) bool {
+	if c.fa.stdFuncNamed(call.Func) != iterOwnerFunc("loop") {
 		return false
 	}
 	cb, _ := loopCallArgs(call, nil)
 	if lam, ok := cb.(*ast.Lambda); cb == nil || (ok && (lam == nil || lam.Body == nil)) {
 		return false
 	}
-	return !fa.breaksIteration(cb)
-}
-
-// isIterLoopCallee reports whether a call's callee is std's `Iter.loop`.
-func (fa *FileAnalysis) isIterLoopCallee(callee ast.Node) bool {
-	switch f := callee.(type) {
-	case *ast.FieldAccess:
-		if f == nil || f.Field == nil || f.Field.Name != "loop" {
-			return false
-		}
-		owner, isType := f.Object.(*ast.TypeIdent)
-		return isType && owner != nil && owner.Name == "Iter"
-	case *ast.Ident:
-		if f == nil || fa == nil {
-			return false
-		}
-		sym := resolvedSymbol(fa.References[Pos{Line: f.Line, Col: f.Col}])
-		return sym != nil && sym.Kind == SymbolFunction && sym.OwningType == "Iter" && sym.Name == "loop"
-	}
-	return false
+	return !c.fa.breaksIteration(cb)
 }

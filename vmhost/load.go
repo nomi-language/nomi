@@ -34,13 +34,20 @@ type config struct {
 	projectRoot  string
 	out          io.Writer
 	errOut       io.Writer
-	env          map[string]string
 	input        io.Reader
 	files        stdio.Backend
 	stop         context.Context
 	// lowering, when set, stops a lowering when it is done (CheckLowering):
 	// the load answers its error.
 	lowering context.Context
+	// errored, when set, receives the program lowered from the
+	// declarations that checked, when the front end refuses a program whose
+	// errors are all in functions, impl functions and tests
+	// (irbuild.Program.ErrorDecls): what an editor's marks read
+	// (editorReached). It asks the front end for those declarations
+	// (frontend.Config.ErrorDecls), which no other load does. The load
+	// still fails with the front end's error.
+	errored **Program
 	// allowUnusedBindings drops unused-binding errors. See
 	// WithUnusedBindingsAllowed.
 	allowUnusedBindings bool
@@ -60,6 +67,24 @@ type config struct {
 	warnings func(Diagnostics)
 	// hints adds the advice marked Hint to what warnings takes (WithHints).
 	hints bool
+	// held says the host holds the program to allowed (WithEffects).
+	held    bool
+	allowed []string
+	// loaderHosts admits the program's own `host fn`s no table answers
+	// (WithLoaderHosts).
+	loaderHosts bool
+}
+
+// WithLoaderHosts admits a program whose own `host fn`s no table passed
+// with WithHosts answers, for a build whose image the host that loads it
+// answers them for in JSON (a WASI reactor's nomi.host_call;
+// vmrunner.WithHostCalls): `nomi build --no-vm`, and `nomi build --target
+// wasip1/wasm` of a program with an `export fn`. The image records each
+// one's key and conversions (BuildExportsImage), and the runner that
+// loads it refuses it then when its host does not answer one. Running or
+// calling such a function here fails as a missing binding does.
+func WithLoaderHosts() Option {
+	return func(c *config) { c.loaderHosts = true }
 }
 
 func newConfig(opts []Option) config {
@@ -74,8 +99,7 @@ func newConfig(opts []Option) config {
 // declarations cross into. A table answers each function by the key the
 // declaration registers under: its bare name in the entry file,
 // `<module>.<name>` in a sibling file. A declaration no table answers is a
-// load error. An FFI wrapper passes the table it generated for the project's
-// `go` bindings; an embedder writes one (see hostadapt.Func). Nil tables are
+// load error. An embedder writes one (see hostadapt.Func). Nil tables are
 // skipped.
 func WithHosts(tables ...HostTable) Option {
 	return func(c *config) {
@@ -84,6 +108,45 @@ func WithHosts(tables ...HostTable) Option {
 				c.hosts = append(c.hosts, t)
 			}
 		}
+	}
+}
+
+// WithEffects holds the program to names: the effects it may have
+// (Program.EffectCalls), named as nomi.toml's [effects] std lists
+// name them, `std::fs` or `std::startup`, and `host:<key>` for a
+// function a table passed with WithHosts answers. With no names the program
+// may have no effects.
+//
+// The load refuses the program before anything in it runs, with a
+// *EffectError, when a call with an effect is reachable from any function a
+// host can run: main and the boot, every function the entry file declares
+// (Call may call any of them), and the test cases. A name a nomi.toml
+// entry could not be (a misspelled std module), a `host:` key no table
+// answers, and a name listed twice fail the load; a valid name nothing has does not.
+// Run, Test and Call hold the program again from their own roots, as they
+// hold it to nomi.toml's lists. The project's own [effects] tables
+// still apply, so the program must satisfy both: neither list widens the
+// other, and an entry under [effects.self.modules] or
+// [effects.deps.modules] still holds that module's calls.
+//
+// It does not confine what it cannot see:
+//
+//   - WithFileSystem decides which files std::fs reaches; the list decides
+//     only whether the program may have the effect std::fs at all.
+//   - A host function the host supplies is the host's own Go code, and
+//     acts as that code does once its `host:` name is allowed.
+//   - Allowing std::compiler lets the program run a nested program, which
+//     no list holds.
+//   - Time and memory are not effects: WithStop and Run's context stop
+//     a run, and EvalLimits bounds an Evaluate.
+//
+// The walk over what the program reaches is conservative: a call in a
+// branch that never runs counts, and so does any implementation of an
+// interface function the program calls (EffectCall.Chain says why).
+func WithEffects(names ...string) Option {
+	return func(c *config) {
+		c.held = true
+		c.allowed = append([]string{}, names...)
 	}
 }
 
@@ -152,18 +215,13 @@ func WithStop(ctx context.Context) Option {
 	return func(c *config) { c.stop = ctx }
 }
 
-// WithEnv overrides environment variables in the Startup a program's boot
-// receives (`Startup.env`), on top of the process environment.
-func WithEnv(env map[string]string) Option {
-	return func(c *config) { c.env = env }
-}
-
 // WithWarnings writes what the program compiles with and reports to w,
 // rendered as diagnostics, when Load or Check has checked it: each `embed`
-// pattern whose base does not exist yet (Program.Warnings), and, from Check
-// only, the program's advice (Program.Advice). `nomi run`, `nomi check` and
+// pattern whose base does not exist yet and each string that writes `$name`
+// where a `name` is in scope (Program.Warnings), and, from Check only, the
+// program's advice (Program.Advice). `nomi run`, `nomi check` and
 // `nomi test` pass the standard error. Without it they are written nowhere;
-// a build refuses the warnings and ignores the advice.
+// a build refuses a missing pattern and ignores the advice.
 func WithWarnings(w io.Writer) Option {
 	return WithWarningsTo(func(ds Diagnostics) { ds.Render(w) })
 }
@@ -201,30 +259,20 @@ func (c *config) frontendConfig() (frontend.Config, error) {
 		VirtualManifest: c.manifest,
 		ProjectRoot:     c.projectRoot,
 		Provided: func(key string) bool {
-			return keys[key] || (c.session != nil && sessionKey(key))
+			return keys[key] || (c.session != nil && sessionKey(key)) || c.loaderHosts
 		},
 		HostTypesAreHandles: true,
 		UnmetHint:           "answer them from a host table passed with vmhost.WithHosts.",
 		AllowUnusedImports:  c.session != nil,
 		AllowUnusedBindings: c.allowUnusedBindings,
 		StandaloneEntry:     c.standalone,
+		ErrorDecls:          c.errored != nil,
 	}, nil
 }
 
-// hostKeys binds each table against a plain Env to learn the keys it
-// answers. Binding builds adapters and descriptors and calls nothing.
+// hostKeys is the keys tables answer (hostadapt.TableKeys).
 func hostKeys(tables []HostTable) (map[string]bool, error) {
-	keys := map[string]bool{}
-	for _, t := range tables {
-		funcs, err := t(&hostadapt.Env{})
-		if err != nil {
-			return nil, fmt.Errorf("binding a host table: %w", err)
-		}
-		for k := range funcs {
-			keys[k] = true
-		}
-	}
-	return keys, nil
+	return hostadapt.TableKeys(tables...)
 }
 
 // lowering serializes lower, loadStdlib, a Session's CheckFile, whose
@@ -352,6 +400,9 @@ func lowerLocked(cfg config, analyze func() (*irbuild.Program, error)) (*Program
 	var details []*irbuild.Decline
 	var prog *irbuild.Program
 	var res *irbuild.Result
+	// refused is the front end's error for a program lowered all the same,
+	// for cfg.errored.
+	var refused error
 	err := func() (err error) {
 		// A panic in the front end or the IR builder (an `ir.Lint`
 		// violation, say) is a compiler bug, never the program's fault. It
@@ -370,7 +421,10 @@ func lowerLocked(cfg config, analyze func() (*irbuild.Program, error)) (*Program
 		irbuild.PrefetchStdBundle()
 		prog, err = analyze()
 		if err != nil {
-			return err
+			if cfg.errored == nil || prog == nil {
+				return err
+			}
+			refused = err
 		}
 		prog.Declines = irbuild.DeclineHooks{
 			Observed: func(fn, reason string) { declines[fn] = reason },
@@ -393,10 +447,19 @@ func lowerLocked(cfg config, analyze func() (*irbuild.Program, error)) (*Program
 		return err
 	}()
 	if err != nil {
+		if refused != nil && cfg.loweringStopped() == nil {
+			// A lowering of a program that does not check that fails, or
+			// panics, leaves the editor nothing to show.
+			return nil, refused
+		}
 		return nil, err
 	}
 	p := newProgram(prog, res, declines, cfg)
 	p.declineDetails = details
+	if refused != nil {
+		*cfg.errored = p
+		return nil, refused
+	}
 	return p, nil
 }
 
@@ -408,6 +471,9 @@ func checked(p *Program, err error) (*Program, error) {
 		return nil, err
 	}
 	if err := p.checkLiterals(); err != nil {
+		return nil, err
+	}
+	if err := p.holdToHost(); err != nil {
 		return nil, err
 	}
 	p.writeWarnings()
@@ -449,20 +515,36 @@ func Check(path string, opts ...Option) error {
 		}
 		return p.Unsupported()
 	}
-	fc.SourceBoundProvided = true
-	// The program is lowered as `nomi run` and `nomi test` lower it, and
-	// nothing runs: a body the compiler accepts and cannot lower is reported
-	// at its source, as the error `nomi run` would stop with.
-	p, err := checked(lower(cfg, func() (*irbuild.Program, error) { return irbuild.AnalyzeFile(abs, fc) }))
+	p, err := checkedProgram(cfg, abs)
 	if err != nil {
 		return err
 	}
-	if err := p.Unsupported(); err != nil {
+	if err := p.effectError(p.checkedRoots()...); err != nil {
 		return err
 	}
 	writeAdvice(cfg, p.Advice())
 	p.keep(true)
 	return nil
+}
+
+// checkedProgram is the program at abs as Check checks it, before Check
+// holds it to its lists: the front end, then
+// the lowering, as `nomi run` and `nomi test` lower it, with nothing run.
+// A body the compiler accepts and cannot lower is reported at its source,
+// as the error `nomi run` would stop with.
+func checkedProgram(cfg config, abs string) (*Program, error) {
+	fc, err := cfg.frontendConfig()
+	if err != nil {
+		return nil, err
+	}
+	p, err := checked(lower(cfg, func() (*irbuild.Program, error) { return irbuild.AnalyzeFile(abs, fc) }))
+	if err != nil {
+		return nil, err
+	}
+	if err := p.Unsupported(); err != nil {
+		return nil, err
+	}
+	return p, nil
 }
 
 // LoadStdlib lowers the test cases of the stdlib module at path, `nomi test
@@ -480,10 +562,11 @@ func Check(path string, opts ...Option) error {
 // module: an edit to two stdlib files, or to one another module calls, needs a
 // rebuilt nomi to be tested together.
 func LoadStdlib(path string) (*Program, error) {
-	module := irbuild.StdlibTestModule(path)
-	if module == "" {
+	key, _, ok := frontend.StdlibFile(path)
+	if !ok {
 		return nil, fmt.Errorf("%s is not a stdlib module", path)
 	}
+	module := strings.TrimPrefix(key, "std/")
 	src, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -651,7 +734,7 @@ func Warm() {
 // or a table the host passed, and the analysis already recorded the project
 // root and the virtual files std/compiler's table resolves imports against.
 func newProgram(prog *irbuild.Program, res *irbuild.Result, declines map[string]string, cfg config) *Program {
-	p := &Program{prog: prog, res: res, declines: declines, out: cfg.out, errOut: cfg.errOut, env: cfg.env, cfg: cfg}
+	p := &Program{prog: prog, res: res, declines: declines, out: cfg.out, errOut: cfg.errOut, cfg: cfg}
 	if cfg.input != nil {
 		p.input = rt.NewInput(cfg.input)
 	}
@@ -664,6 +747,9 @@ func newProgram(prog *irbuild.Program, res *irbuild.Result, declines map[string]
 	}
 	m := programManifest(prog.Root, cfg.manifest)
 	p.locales, p.webEmbedded = m.CarriedLocales(), m.WebLocales()
+	if m != nil {
+		p.effects = m.Effects
+	}
 	if p.locales != nil {
 		p.source = m.Source()
 	}

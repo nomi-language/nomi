@@ -1,11 +1,14 @@
 package vmhost
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
+	"github.com/nomi-language/nomi/internal/analyzedlowering"
 	"github.com/nomi-language/nomi/internal/virtualproject"
 )
 
@@ -16,11 +19,11 @@ import (
 // source with no markers is a single-file program named "main", and one
 // whose sections are one module is loaded from memory (SplitMultiFile).
 //
-// A source that names modules, one with a `go.mod` section (a root module
-// that requires and replaces a module of its own under it, such as a
-// generator's), is a project of several modules, which resolve through the
-// files the front end reads from disk: go.mod's requirements, each module's
-// nomi.toml and the catalogs it reads. So it is written as
+// A source that names modules (a root nomi.toml whose [dependencies] names
+// a module of its own under it with a dir, such as a generator's, or a
+// nomi.toml section in a directory under the root) is a project of several
+// modules, which resolve through the files the front end reads from disk:
+// each module's nomi.toml and the catalogs it reads. So it is written as
 // those files under dir, which is emptied first, and loaded from there as
 // the same files written by hand would be. A diagnostic names a file by its
 // path from dir, as the source marks it, and so does a run-time failure (a
@@ -29,9 +32,9 @@ import (
 // (tour/src/lib/go-memfs.js); a test passes a temporary one.
 //
 // A source may instead hold several projects side by side, each a
-// top-level directory with a go.mod of its own (virtualproject's
+// top-level directory with a nomi.toml of its own (virtualproject's
 // projectsDir): the first section's directory is the project, entered at
-// its entry, and the others are modules its go.mod replaces
+// its entry, and the others are modules its nomi.toml names by dir
 // (`../csvdata`). Its run's relative paths start at the project's
 // directory, as `nomi run` there has them. A diagnostic still names a file
 // by its path from dir (`rates/tables.nomi`, `csvdata/csvdata.nomi`), as
@@ -43,6 +46,13 @@ import (
 // (virtualproject.Project.TestFiles), loaded entered at that file, whose
 // cases the program's Cases answers after the entry's. hasTests reports
 // whether any file declares tests.
+//
+// A block is loaded for its run and its tests at once, so the load holds
+// it to its nomi.toml's [effects] lists as `nomi check` does
+// (checkedRoots): main, the boot and the exports to std, and each test
+// file's cases to std with std_in_tests. A block over its lists fails
+// to load, with the diagnostics at the calls, as a block that does not
+// compile does; the tour shows it as a compile error.
 func LoadMarked(src, dir string, opts ...Option) (p *Program, hasTests bool, err error) {
 	project, err := virtualproject.FromMarkedSource(src)
 	if err != nil {
@@ -52,7 +62,7 @@ func LoadMarked(src, dir string, opts ...Option) (p *Program, hasTests bool, err
 	if err != nil {
 		return nil, false, err
 	}
-	p, root, err := loadMarkedProject(project, dir, "", opts)
+	p, root, err := loadMarkedProject(project, dir, "", opts, true)
 	if err != nil {
 		return nil, false, err
 	}
@@ -61,7 +71,7 @@ func LoadMarked(src, dir string, opts ...Option) (p *Program, hasTests bool, err
 		if err != nil {
 			return nil, false, err
 		}
-		t, _, err := loadMarkedProject(tp, dir, root, opts)
+		t, _, err := loadMarkedProject(tp, dir, root, opts, true)
 		if err != nil {
 			return nil, false, err
 		}
@@ -70,14 +80,21 @@ func LoadMarked(src, dir string, opts ...Option) (p *Program, hasTests bool, err
 	return p, hasTests || len(project.TestFiles) > 0, nil
 }
 
-// loadMarkedProject loads a block's project at its entry. A project that
-// names modules is written under dir, unless root is where an earlier load
-// of the same block wrote it, and answers the root it is loaded from.
-func loadMarkedProject(project virtualproject.Project, dir, root string, opts []Option) (*Program, string, error) {
+// loadMarkedProject loads a block's project at its entry, held to its
+// lists when hold is set (held). A project that names modules is written
+// under dir, unless root is where an earlier load of the same block wrote
+// it, and answers the root it is loaded from.
+func loadMarkedProject(project virtualproject.Project, dir, root string, opts []Option, hold bool) (*Program, string, error) {
+	load := func(p *Program, err error) (*Program, error) {
+		if hold {
+			return held(p, err)
+		}
+		return p, err
+	}
 	opts = append([]Option{WithFileSystem(blockFiles(project))}, opts...)
 	if project.Files == nil {
 		opts = append([]Option{WithVirtualFiles(project.VirtualFiles), WithVirtualManifest(project.Manifest), WithVirtualData(project.DataFiles)}, opts...)
-		p, err := LoadSource(project.EntryName, project.EntrySource, opts...)
+		p, err := load(LoadSource(project.EntryName, project.EntrySource, opts...))
 		return p, "", err
 	}
 	if root == "" {
@@ -86,12 +103,65 @@ func loadMarkedProject(project virtualproject.Project, dir, root string, opts []
 			return nil, "", err
 		}
 	}
-	p, err := Load(filepath.Join(root, filepath.FromSlash(project.EntryName)), opts...)
+	p, err := load(Load(filepath.Join(root, filepath.FromSlash(project.EntryName)), opts...))
 	if err != nil {
 		return nil, "", &underRoot{err: err, root: root}
 	}
 	p.fileNames = func(path string) string { return pathFromRoot(path, root) }
 	return p, root, nil
+}
+
+// ReachedCall is one effect call a program reaches, as an editor's hover
+// shows it (analyzedlowering.Reached).
+type ReachedCall = analyzedlowering.Reached
+
+// ReachedMarked is each effect call the entry of a tour-style source
+// reaches from the roots `nomi check` holds to its nomi.toml's lists, and
+// from each function they do not reach, as an editor's hover shows it
+// (editorWalks, reachedCalls, hoverdoc.AppendReach), each with
+// its file named as the block's tabs name it. The block is loaded as
+// LoadMarked loads it, but not held to its lists, so a call they refuse is
+// shown refused; its other test files are not loaded. A block that does
+// not compile answers its error, beside the calls of the declarations that
+// checked when its errors are all in functions, impl functions and tests,
+// as CheckLowering answers them.
+func ReachedMarked(src, dir string, opts ...Option) ([]ReachedCall, error) {
+	project, err := virtualproject.FromMarkedSource(src)
+	if err != nil {
+		return nil, err
+	}
+	var errored *Program
+	opts = append(slices.Clip(opts), func(c *config) { c.errored = &errored })
+	p, _, err := loadMarkedProject(project, dir, "", opts, false)
+	if err != nil && errored == nil {
+		return nil, err
+	}
+	if err != nil {
+		p = errored
+		p.sources = map[string]string{p.prog.Entry().Path: project.EntrySource}
+		if u := (*underRoot)(nil); errors.As(err, &u) {
+			p.fileNames = func(path string) string { return pathFromRoot(path, u.root) }
+		}
+	}
+	calls := p.editorReached()
+	for i := range calls {
+		if p.fileNames != nil {
+			calls[i].Path = p.fileNames(calls[i].Path)
+		}
+	}
+	return calls, err
+}
+
+// held is a block's program once its nomi.toml's [effects] lists
+// allow what its run and its tests reach (LoadMarked).
+func held(p *Program, err error) (*Program, error) {
+	if err != nil {
+		return nil, err
+	}
+	if err := p.effectError(p.checkedRoots()...); err != nil {
+		return nil, err
+	}
+	return p, nil
 }
 
 // pathFromRoot is how a run of a project written under root names one of
@@ -149,3 +219,12 @@ func fromRootSep(text, root, rel string, sep byte) string {
 }
 
 func (e *underRoot) Unwrap() error { return e.err }
+
+// LoadFailed reports whether err is a failure to load a project's program,
+// its diagnostics (ToolMarked's when the tool's program does not compile),
+// rather than a failure while the program ran: the tour shows a program
+// that did not compile apart from one that stopped.
+func LoadFailed(err error) bool {
+	var u *underRoot
+	return errors.As(err, &u)
+}

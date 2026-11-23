@@ -48,7 +48,7 @@ Added by hand beside the generated tables above, which are the run of
 2026-11-13 on the persistent vector (6561310c1, load average about 9).
 This run timed the installed `nomi b3c982aabf98`, built from `next`, with
 `benchmarks/run -nomi`, on the programs at 559055d16: the same programs
-with the changes that `next` requires (`Vector.set` returns a `Maybe`;
+with the changes that `next` requires (`Vector.set` returns an `Option`;
 `/`, `%` and `<<<` take an operand the checker knows is off zero or not
 negative; `Iter.windows` takes a `PositiveInt`; `Float.format` takes its
 digits as a range). Median of 5 runs after a warm-up, in seconds; load

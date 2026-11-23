@@ -7,7 +7,7 @@
 //# `refute condition` returns `False` when the condition is `False`.
 //#
 //# `assert result` requires `Ok(_)`, while `refute result` requires `Err(_)`.
-//# `assert maybe` requires `Some(_)`, while `refute maybe` requires `None`.
+//# `assert option` requires `Some(_)`, while `refute option` requires `None`.
 //# These forms return the original subject value; use `assert Pattern = expr`
 //# when you want to extract payloads.
 //#
@@ -15,33 +15,33 @@
 //# `Result<Subject, AssertionFailure>` value instead of propagating.
 
 import
-    int.Int
+    int.Int64
     lists.List
-    maybe.Maybe.{self, None}
+    option.Option.{self, None}
     strings.String
 end
 
 /// One observed value while evaluating an assertion expression.
 pub struct AssertionValue
     expression: String
-    value: String
-    pipeline: List<AssertionPipelineStage>
+    value:      String
+    pipeline:   List<AssertionPipelineStage>
 end
 
 /// One observed value in a pipeline expression.
 pub struct AssertionPipelineStage
     expression: String
-    value: String
+    value:      String
 end
 
 /// Extra context for failures such as `assert valid`, where the asserted
 /// expression is a binding. `expression` is the source expression that produced
 /// the binding's value.
 pub struct AssertionBinding
-    name: String
+    name:       String
     expression: String
-    value: String
-    pipeline: List<AssertionPipelineStage>
+    value:      String
+    pipeline:   List<AssertionPipelineStage>
 end
 
 /// One assertion-authored detail row.
@@ -62,10 +62,10 @@ end
 /// one a failed `==` over multi-line Strings shows: `-` lines are only in
 /// `expected`, `+` lines only in `actual`.
 pub struct AssertionDetails
-    reason: String = "assertion failed"
-    actual: Maybe<String> = None
-    expected: Maybe<String> = None
-    details: List<AssertionDetail> = []
+    reason:   String = "assertion failed"
+    actual:   Option<String> = None
+    expected: Option<String> = None
+    details:  List<AssertionDetail> = []
 end
 
 /// Custom values that can be used with `assert`, `refute`, and
@@ -74,14 +74,14 @@ end
 /// `failure(value)` returns `None` when the value passes, or `Some(details)`
 /// when it fails. The runtime wraps those details in an `AssertionFailure`.
 pub interface Assertable
-    fn failure(value: self) -> Maybe<AssertionDetails>
+    fn failure(value: self) -> Option<AssertionDetails>
 end
 
 /// Structured failure produced by `assert`, `refute`, `testing.check` and
 /// `subtests`.
 ///
 /// `actual` is present when the failure report should show the whole assertion
-/// subject value, such as a non-matching Result or Maybe shape.
+/// subject value, such as a non-matching Result or Option shape.
 /// `binding` is present when the assertion was made against a bound name and
 /// the runtime can show where that value came from. `values` captures observed
 /// sub-expressions such as the left and right sides of a comparison, plus
@@ -90,35 +90,35 @@ end
 /// failing rows of a `subtests` statement, whose `keyword` is `"subtests"`,
 /// and is empty for every other failure.
 pub struct AssertionFailure
-    line: Int
-    keyword: String
+    line:       Int64
+    keyword:    String
     expression: String
-    reason: String
-    actual: Maybe<String>
-    binding: Maybe<AssertionBinding>
-    values: List<AssertionValue>
-    details: List<AssertionDetail>
-    subtests: List<SubtestFailure> = []
+    reason:     String
+    actual:     Option<String>
+    binding:    Option<AssertionBinding>
+    values:     List<AssertionValue>
+    details:    List<AssertionDetail>
+    subtests:   List<SubtestFailure> = []
 end
 
 /// One failing row of a `subtests` statement: the row, rendered as a
 /// `values:` row renders a value, and the failure that ended it.
 pub struct SubtestFailure
-    row: String
+    row:     String
     failure: AssertionFailure
 end
 
 impl AssertionFailure
     /// Render this failure the same way `nomi test` and `nomi run` report it.
     //! failure = AssertionFailure{
-    //!     line: 7,
-    //!     keyword: "assert",
+    //!     line:       7,
+    //!     keyword:    "assert",
     //!     expression: "False",
-    //!     reason: "expected truth",
-    //!     actual: None,
-    //!     binding: None,
-    //!     values: [],
-    //!     details: [],
+    //!     reason:     "expected truth",
+    //!     actual:     None,
+    //!     binding:    None,
+    //!     values:     [],
+    //!     details:    [],
     //! }
     //!
     //! assert String.contains(AssertionFailure.format(failure), "assert False")

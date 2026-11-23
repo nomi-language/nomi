@@ -5,14 +5,14 @@ import "testing"
 // An instance of another file's generic type at a position the checker types
 // and the program never annotates runs on the VM
 // (testdata/sibling_generic_infer): a lambda parameter over a list of them,
-// a generic function's argument, a Maybe's payload, and instances at the
+// a generic function's argument, an Option's payload, and instances at the
 // calling file's own struct.
 //
 // Two gaps closed together. The checker left the Origin off the type a
 // generic enum's variant constructor returns, so `Tree.Node("a")` had no
 // declaring file to resolve against; and projectGenericInstance knew only
 // this file's templates. It now instantiates another file's template in that
-// file's gen (foreignTemplateAt, instantiateForeign), with each type
+// file's gen (foreignTemplateAt, instantiateForeignAt), with each type
 // argument imported there. zz.nomi is lowered after tree.nomi and asks it for
 // a new instance after its walk.
 func TestIRSiblingGenericInfer_InferredInstancesOfAnotherFilesTemplate(t *testing.T) {

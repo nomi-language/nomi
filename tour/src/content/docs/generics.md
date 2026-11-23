@@ -32,8 +32,8 @@ different types.
 
 ## Generic types
 
-Structs, enums, interfaces and distinct types (`type Tagged<T> (String, T)`)
-can have type parameters. A type alias can't.
+Structs, enums, interfaces, distinct types (`type Tagged<T> (String, T)`),
+refinements and type aliases can have type parameters.
 
 ```nomi-run
 struct Box<T>
@@ -95,7 +95,7 @@ Without the `where` clause, `Iter.sort` is an error:
 
 To require more than one interface, join them with `and`:
 
-```nomi ignore
+```nomi
 fn largest_label<T>(xs: List<T>) -> String where T: Comparable and Display
 ```
 
@@ -111,17 +111,17 @@ shows.
 
 Types and derives can have a `where` clause too:
 
-```nomi ignore
+```nomi
 struct Span<T> where T: Comparable
     start: T
-    stop: T
+    stop:  T
 end
 
 derive Display for Box<T> where T: Display
 ```
 
 A bound on a type declaration carries into every impl of that type, so an
-impl for `Span<T>` can compare `start` and `end` without its own `where`. A
+impl for `Span<T>` can compare `start` and `stop` without its own `where`. A
 bound on a `derive` or a function applies only to that one declaration.
 
 <div class="tour-details">

@@ -124,19 +124,39 @@ type Option func(*config)
 
 type config struct {
 	hosts    []HostTable
-	forEntry []func(entry string) HostTable
 	compiler func(root string) HostTable
+	// lists are the lists the host holds the program to
+	// (WithEffects, WithEffectsFrom).
+	lists []heldList
+	// stop is WithStop's context, or nil.
+	stop context.Context
+	// hostCalls is WithHostCalls' host, or nil.
+	hostCalls *hostCalls
 }
 
-// WithHosts adds host tables: an FFI project's generated adapters.
+// WithStop bounds what a load or a run runs by ctx: the boot (Start, Boot,
+// LoadProgram), Start's `main`, and the whole of Run's run. When ctx ends, a
+// computing program stops at its next call, loop iteration or iteration
+// element and a waiting one wakes, and the load or run answers ctx's error,
+// as vmhost.WithStop and a vmhost run's context do. Tasks the boot or the
+// run started stop with it. An Instance's later calls take their own
+// context (Instance.Call, Instance.Main).
+func WithStop(ctx context.Context) Option {
+	return func(c *config) { c.stop = ctx }
+}
+
+// stopCtx is WithStop's context, or the background.
+func (c *config) stopCtx() context.Context {
+	if c.stop == nil {
+		return context.Background()
+	}
+	return c.stop
+}
+
+// WithHosts adds host tables: an embedder's functions for the `host fn`
+// declarations of the programs it runs.
 func WithHosts(tables ...HostTable) Option {
 	return func(c *config) { c.hosts = append(c.hosts, tables...) }
-}
-
-// WithEntryHosts adds a host table built for the entry's path, which an FFI
-// project's table needs to choose the key a declaration registers under.
-func WithEntryHosts(table func(entry string) HostTable) Option {
-	return func(c *config) { c.forEntry = append(c.forEntry, table) }
 }
 
 // WithCompiler binds std/compiler's hosts for the image's project root.
@@ -241,26 +261,16 @@ func run(image *Image, stdout, stderr io.Writer, stdin io.Reader, args []string,
 		fmt.Fprintf(stderr, "nomi: the compiled program cannot be read: %v\n", err)
 		return 1
 	}
-	if err := networkRefusal(im); err != nil {
+	if err := familyRefusal(im); err != nil {
 		fmt.Fprintf(stderr, "nomi: %v\n", err)
 		return 1
 	}
 	entry := im.EntryModule()
-	var hosts []HostTable
-	if cfg.compiler != nil {
-		hosts = append(hosts, cfg.compiler(im.Root))
-	}
-	hosts = append(hosts, cfg.hosts...)
-	if entry != nil {
-		for _, t := range cfg.forEntry {
-			hosts = append(hosts, t(entry.Name()))
-		}
-	}
-	if err := checkHostKeys(im.HostKeys, hosts); err != nil {
+	hosts, err := cfg.bind(im, entry)
+	if err != nil {
 		fmt.Fprintf(stderr, "nomi: %v\n", err)
 		return 1
 	}
-	hosts = projectHosts(hosts, cfg.compiler != nil)
 	if !im.HasMain {
 		if compiled && len(im.Exports) > 0 {
 			fmt.Fprintf(stderr, "nomi: %v. Load it into the reactor `nomi build-vm --reactor` writes\n", ErrNoMain)
@@ -296,7 +306,7 @@ func run(image *Image, stdout, stderr io.Writer, stdin io.Reader, args []string,
 		boots = append(boots, boot)
 	}
 	// `nomi build` refused a program the VM would block, so this is a
-	// runner that does not match its image (an FFI binding it lacks).
+	// runner that does not match its image (a host table it lacks).
 	if found := m.Unretained(vm.MainRoots(entry, mainFn), boots); len(found) > 0 {
 		reasons := make([]string, len(found))
 		for i, u := range found {
@@ -305,11 +315,20 @@ func run(image *Image, stdout, stderr io.Writer, stdin io.Reader, args []string,
 		WriteBlocked(stderr, label, reasons)
 		return 1
 	}
+	ctx := cfg.stopCtx()
+	if ctx.Done() != nil {
+		m = m.StopOn(ctx)
+	}
 	// NOMI_PROFILE samples the run (internal/vm's profile.go) and reports
 	// when it ends.
 	m, finishProfile := vm.StartProfile(m, os.Getenv("NOMI_PROFILE"), stderr)
-	failure, limit := vm.ProgramFailure(m.Main(context.Background(), args, handleSignals))
+	failure, limit := vm.ProgramFailure(m.Main(ctx, args, handleSignals))
 	finishProfile()
+	if err := ctx.Err(); err != nil && failure != nil {
+		// Stopped: whatever the run answered is the stop's doing.
+		fmt.Fprintf(stderr, "nomi: the run was stopped: %v\n", err)
+		return 1
+	}
 	if limit {
 		WriteBlocked(stderr, label, []string{"[vm] machine limit: " + failure.Error()})
 		return 1
@@ -385,34 +404,92 @@ func projectHosts(hosts []HostTable, withCompiler bool) []HostTable {
 	return out
 }
 
-// checkHostKeys requires every Go-bound host key the image names to be
-// answered by one of the runner's tables, so a runner built without the
-// project's bindings says so before the program runs.
-func checkHostKeys(keys []string, tables []HostTable) error {
+// bind is the tables a machine for im binds, as projectHosts puts them:
+// std/compiler's (WithCompiler) and the host's (WithHosts, and the one
+// WithHostCalls answers through). It refuses an
+// image whose host keys no table answers, and holds the program to the host's list
+// (WithEffects) from everything a host can run (hostRoots).
+func (cfg *config) bind(im ir.Image, entry *ir.Module) ([]HostTable, error) {
+	var compiler HostTable
+	var hosts []HostTable
+	if cfg.compiler != nil {
+		compiler = cfg.compiler(im.Root)
+		hosts = append(hosts, compiler)
+	}
+	own := append([]HostTable{}, cfg.hosts...)
+	supply := "pass one that does (vmrunner.WithHosts)"
+	if cfg.hostCalls != nil {
+		table, err := cfg.hostCalls.table(im, own)
+		if err != nil {
+			return nil, err
+		}
+		own = append(own, table)
+		supply = "list its key in " + cfg.hostCalls.via
+	}
+	hosts = append(hosts, own...)
+	if err := checkHostKeys(im.HostKeys, hosts, supply); err != nil {
+		return nil, err
+	}
+	roots, boots := hostRoots(im, entry)
+	if err := cfg.hold(im, entry, roots, boots, own, compiler); err != nil {
+		return nil, err
+	}
+	return projectHosts(hosts, compiler != nil), nil
+}
+
+// hostRoots is everything a host can run in im: main and its failure
+// renderer, each exported function with its argument decoders and result
+// encoder, the conversions a JSON host's call of a `host fn` runs
+// (WithHostCalls), and the entry's boot.
+func hostRoots(im ir.Image, entry *ir.Module) ([]*ir.Func, []*ir.Symbol) {
+	if entry == nil {
+		return nil, nil
+	}
+	var roots []*ir.Func
+	if mainFn := entryMain(entry); im.HasMain && mainFn != nil {
+		roots = vm.MainRoots(entry, mainFn)
+	}
+	for _, x := range im.Exports {
+		roots = append(roots, x.Func, x.Encode)
+		for _, p := range x.Params {
+			roots = append(roots, p.Decode)
+		}
+	}
+	for _, h := range im.HostFns {
+		roots = append(roots, h.Decode)
+		for _, p := range h.Params {
+			roots = append(roots, p.Encode)
+		}
+	}
+	var boots []*ir.Symbol
+	if boot := entry.Boot(); boot != nil {
+		boots = append(boots, boot)
+	}
+	return nonNil(roots), boots
+}
+
+// checkHostKeys requires every host key the image names (a user file's
+// `host fn`) to be answered by one of the runner's tables, so a runner
+// without the function says so before the program runs; supply says how
+// its host supplies one.
+func checkHostKeys(keys []string, tables []HostTable, supply string) error {
 	if len(keys) == 0 {
 		return nil
 	}
-	have := map[string]bool{}
-	for _, t := range tables {
-		funcs, err := t(&hostadapt.Env{})
-		if err != nil {
-			return fmt.Errorf("binding a host table: %w", err)
-		}
-		for k := range funcs {
-			have[k] = true
-		}
+	have, err := hostadapt.TableKeys(tables...)
+	if err != nil {
+		return err
 	}
 	for _, k := range keys {
 		if !have[k] {
-			return fmt.Errorf("this nomi-vm has no Go binding for %s; the program was built for a nomi-vm "+
-				"that links its project's Go bindings", k)
+			return fmt.Errorf("no host table of this runner answers %s, a `host fn` the program declares; %s", k, supply)
 		}
 	}
 	return nil
 }
 
 // WriteBlocked prints the report for a program the VM cannot run for a
-// reason that has no source diagnostic (a Go binding a runner lacks, a
+// reason that has no source diagnostic (a host function a runner lacks, a
 // machine limit): one `BLOCKED <label> <reason>` line per reason, then a
 // closing line. A body the compiler could not lower is reported by
 // vmhost.Blocked.Write as `nomi check` reports it, before anything is built.

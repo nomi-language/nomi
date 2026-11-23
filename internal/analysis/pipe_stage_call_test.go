@@ -40,7 +40,7 @@ func TestPipeStage_BareNameIsRejected(t *testing.T) {
 		{"x = 3 |> double |> Int.to_string()", "a pipe stage is a call: write `double()`", 12},
 		{"x = 3 |> Int.to_string", "a pipe stage is a call: write `Int.to_string()`", 12},
 		{"x: Result<Int, String> = 3 |> Ok", "a pipe stage is a call: write `Ok()`", 33},
-		{"x: Maybe<Int> = 3 |> Some", "a pipe stage is a call: write `Some()`", 24},
+		{"x: Option<Int> = 3 |> Some", "a pipe stage is a call: write `Some()`", 25},
 		{"x = 3 |> Box.make", "a pipe stage is a call: write `Box.make()`", 12},
 		{"x = 3 |> (double)", "a pipe stage is a call: write `double()`", 12},
 		{"x: Dir = 3 |> .North", "a pipe stage is a call: write the variant through its enum, as in `Enum.North()`", 17},
@@ -80,10 +80,10 @@ func TestPipeStage_CallsLambdasAndKeywordsAreAccepted(t *testing.T) {
 		"x = 3 |> dbg",
 		"x = True |> if then 1 else 0",
 		"x = 3 |> case\n    3 -> True\n    _ -> False\n  end",
-		"x = Some(3) |> Maybe.map(fn v -> v)?",
+		"x = Some(3) |> Option.map(fn v -> v)?",
 		"x = [1, 2] |> Iter.map(double) |> Iter.to_list()",
 	} {
-		src := pipeStageDecls + "fn demo() -> Maybe<Unit>\n  " + stmt + "\n  _ = x\n  Some(Unit)\nend\n"
+		src := pipeStageDecls + "fn demo() -> Option<Unit>\n  " + stmt + "\n  _ = x\n  Some(Unit)\nend\n"
 		_, errs := checkSourceWithStdlib(src)
 		expectNoStdlibErrors(t, errs)
 	}
@@ -110,6 +110,30 @@ func TestPipeStage_LambdaIsRejected(t *testing.T) {
 		}
 		if !strings.Contains(diagText(errs[0]), "`then` applies a lambda to the piped value") {
 			t.Errorf("%s: the error has no hint: %s", tc.stmt, diagText(errs[0]))
+		}
+	}
+}
+
+// A bare `if` stage's condition is the piped value, and a piped value that
+// is not a Bool is reported where that value is, as an unpiped `if`'s
+// condition is. `|>` binds tighter than `==`, so `0 == 1 |> if` pipes `1`.
+// The error had no line or column.
+func TestPipeStage_IfConditionIsReportedAtThePipedValue(t *testing.T) {
+	for _, tc := range []struct {
+		stmt string
+		col  int
+	}{
+		{"x = 0 == 1 |> if then 1 else 0", 12},
+		{"x = 0 == if 1 then 1 else 0", 15},
+	} {
+		src := pipeStageDecls + "fn main()\n  " + tc.stmt + "\n  _ = x\nend\n"
+		_, errs := checkSourceWithStdlib(src)
+		want := "if condition must be Bool, got Int"
+		if len(errs) != 1 || errs[0].Message != want {
+			t.Fatalf("%s: errors = %v, want exactly %q", tc.stmt, errs, want)
+		}
+		if errs[0].Line != 20 || errs[0].Col != tc.col {
+			t.Errorf("%s: the error is at %d:%d, want 20:%d (the condition `1`)", tc.stmt, errs[0].Line, errs[0].Col, tc.col)
 		}
 	}
 }

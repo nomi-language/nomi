@@ -1,7 +1,6 @@
 package irbuild
 
 import (
-	"slices"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -46,21 +45,15 @@ import (
 // *typeDef its declaration produced (types.go), and a *typeDef belongs to
 // exactly one file's gen, so two files cannot exchange a struct, enum or
 // distinct type without a translation between them (foreign.go's mirrors).
-// `Int` is `int64` in every file and needs none. See scalarKind, which states
+// `Int` is the same kind in every file and needs none. See scalarKind, which states
 // the same boundary for the stdlib.
 //
 // # Reference cycles between files
 //
-// Nomi's analyzer resolves names whole-program, so the file import graph MAY
-// be cyclic and order never matters. The builder assigns each file a Go
-// package name in its kind text and tracks which files reference which:
-//
-//   - The cycle is detected on the cross-file REFERENCE graph, not the import
-//     graph. `import` alone adds no edge, so two files that import each other
-//     and reference nothing of each other's lower fine.
-//   - Every member of a reference cycle shares one package (component.go),
-//     and closesGoCycle refuses an edge only when it would still close a
-//     cycle across packages, at the position of the reference that closes it.
+// Nomi's analyzer resolves names whole-program, so the file import graph may
+// be cyclic and order never matters. The builder gives each file a unit
+// package name (package doc, "Unit packages"), and every file of one import
+// cycle shares one (component.go).
 
 // fileFunc is one sibling file's top-level function as a call site sees it.
 type fileFunc struct {
@@ -93,31 +86,14 @@ type fileFunc struct {
 	// reason it was refused for — `private sibling file function` — instead of
 	// under "no such function", which would report a different gap.
 	why string
-	// echo marks a `why` the DECLARING file already reports at the
-	// declaration's own position, so the call site DECLINES instead of naming
-	// a second construct for one gap.
-	//
-	// A decorated sibling `pub fn helper` puts `decorator` at the decorator
-	// node and the `fn` in helpers.nomi; reporting `call to an unlowered
-	// function` at the call in main.nomi as well would count it twice, and a
-	// LOCAL call to a decorated function declines. So the call site does what
-	// a local call would. A non-scalar signature is echoed the same way: every
-	// user file in the import graph is lowered, so that file's own funcDecl
-	// refuses the signature at the declaration's position (see typeFileFunc).
-	// The remaining two `why` values are call-site-only — a private or generic
-	// declaration lowers fine in its own file — so they must still report,
-	// which is why this is a flag and not a blanket rule.
-	echo bool
 	// defaults is true when any parameter carries a default value. A call
 	// that omits one fills it through the declaring unit's accessor
 	// (siblingdefault.go), and a function value of it declines.
 	defaults bool
 	// params0 is the callee's parameter AST, carried so a SHORT call can read
-	// the default EXPRESSIONS rather than only know they exist. Needed because
-	// filling a cross-file default is admissible exactly when every name the
-	// expression mentions resolves to the same declaration from both files —
-	// defaultNamesAgree's question, asked here over a file function's
-	// parameters.
+	// the default EXPRESSIONS rather than only know they exist: a call whose
+	// callee's file builds no accessor lowers them at the call, from the
+	// declaring file's records (lowerNamesFrom).
 	params0 []ast.Param
 	// generic marks a generic declaration. Its `why` stays set, because no
 	// monomorphic signature exists to call; a call site builds an instance
@@ -172,19 +148,17 @@ func (g *gen) hasPartnerTest() bool {
 	return false
 }
 
-// fileUnit is one user file, under the Go package name its kind text uses.
+// fileUnit is one user file.
 type fileUnit struct {
 	// key is the analyzer's module-path key, and what a refusal names.
 	key string
-	pkg string
 	// scope is the file's ModuleScope, the identity a qualifier resolves to.
 	// Nil when the file was checked without an analysis library, in which case
 	// nothing can resolve to it and every call into it refuses.
 	scope *analysis.Scope
 	// fa is the file's analysis, which the partner-test rule reads its path
 	// from. Nil when scope is.
-	fa    *analysis.FileAnalysis
-	funcs map[string]*fileFunc
+	fa *analysis.FileAnalysis
 }
 
 // fileSite is one sibling declaration located by its DECLARATION NODE: which
@@ -199,28 +173,26 @@ type fileUnit struct {
 //
 // Exactly one of fn and once is set. Two kinds of declaration share one index
 // because they share the question a bare mention asks — "which file declares
-// the thing this name resolves to?" — and closeReferences needs the answer for
-// both: a bare `once` read emits `nomimodN.NomiOnce_x`, which is a Go import as
-// surely as a bare call is. Discriminating on which field is set, rather than
+// the thing this name resolves to?". Discriminating on which field is set, rather than
 // keeping two maps, is what makes it impossible for a call site to find a
 // `once` and lower it as a function.
 type fileSite struct {
 	unit int
 	fn   *fileFunc
 	once *ast.OnceBinding
-	// host marks a Go-bound `host fn`, whose fn is hostShellOf's shell.
+	// host marks a user file's `host fn`, whose fn is hostShellOf's shell.
 	host bool
 }
 
-// fileIndex is every user file in the program, plus the reachability closure
-// of the cross-file reference graph.
+// fileIndex is every user file in the program.
 type fileIndex struct {
 	units   []*fileUnit
 	byScope map[*analysis.Scope]int
 	// byDecl locates a top-level `fn` or `once` by the node that declares it,
-	// which is how a BARE mention — a selective import, aliased or not —
-	// finds its declaring unit. A qualified mention resolves through byScope
-	// instead, because it names the file rather than the declaration.
+	// which is how a mention finds its declaring unit and what it may do with
+	// the declaration: a bare one (a selective import, aliased or not) and a
+	// qualified one (`file.name`, whose member the checker resolves to the
+	// declaration; siblingFuncAt) alike.
 	byDecl map[ast.Node]fileSite
 	// implMembers locates every impl function in the PROGRAM by the
 	// declaration of the type it is for. A type-qualified call in one file
@@ -233,32 +205,19 @@ type fileIndex struct {
 	// no receiver, which no instance of the owner holds (ownerimpl.go). Kept
 	// apart from implMembers, which answers for a receiver's impls.
 	ownerMembers map[implMemberKey][]implMemberSite
-	// implUnits is which units declare an impl block for which type
-	// DECLARATION, read as syntax before any type is resolved. closeReferences
-	// needs it to record the Go import edge a type-qualified call emits; see
-	// implUnitsByDecl.
-	implUnits map[ast.Node][]int
-	// reaches[i][j] is true when file i references file j, directly or
-	// transitively. reaches[j][i] at an i→j reference site therefore means
-	// that reference CLOSES a cycle, which is the exact condition Go rejects.
-	reaches [][]bool
 }
 
-// buildFileIndex indexes a program's files and closes the reference graph.
-//
-// Called before any file is lowered, because the answer a call site needs —
-// "does this reference close a cycle?" — is a property of the whole program
-// and cannot be known from inside one file's lowering.
+// buildFileIndex indexes a program's files. It is called before any file
+// is lowered, because a call site in one file asks what another declares.
 func buildFileIndex(p *Program, reg *typeRegistry) *fileIndex {
 	x := &fileIndex{
-		units:     make([]*fileUnit, len(p.Modules)),
-		byScope:   make(map[*analysis.Scope]int, len(p.Modules)),
-		byDecl:    map[ast.Node]fileSite{},
-		implUnits: implUnitsByDecl(p),
+		units:   make([]*fileUnit, len(p.Modules)),
+		byScope: make(map[*analysis.Scope]int, len(p.Modules)),
+		byDecl:  map[ast.Node]fileSite{},
 	}
 	for i := range p.Modules {
 		m := &p.Modules[i]
-		u := &fileUnit{key: m.Name, pkg: reg.pkgOf[i], funcs: map[string]*fileFunc{}}
+		u := &fileUnit{key: m.Name}
 		if m.FA != nil {
 			u.scope = m.FA.ModuleScope
 			u.fa = m.FA
@@ -269,16 +228,9 @@ func buildFileIndex(p *Program, reg *typeRegistry) *fileIndex {
 			}
 			switch d := n.(type) {
 			case *ast.FuncDef:
-				if d.ImplFunction {
-					continue
-				}
-				shell := fileFuncShell(reg, d, strings.HasPrefix(m.Name, "std/"))
-				u.funcs[d.Name] = shell
-				// One declaration, one entry. A duplicate `fn` name in one
-				// file is an analyzer error, so the name-keyed table above
-				// cannot lose an entry either — but this map is keyed on the
-				// node and so cannot collide at all.
-				x.byDecl[d] = fileSite{unit: i, fn: shell}
+				// One declaration, one entry: keyed on the node, so two
+				// declarations cannot collide.
+				x.byDecl[d] = fileSite{unit: i, fn: fileFuncShell(reg, d, strings.HasPrefix(m.Name, "std/"))}
 			case *ast.OnceBinding:
 				// No shell: a `once`'s kind is settled in declareOnces, which
 				// runs after this index exists, and the declaring gen's own
@@ -296,17 +248,15 @@ func buildFileIndex(p *Program, reg *typeRegistry) *fileIndex {
 				}
 
 			case *ast.ExternFunc:
-				// A Go-bound `host fn` is a callable a sibling file may name,
+				// A `host fn` is a callable a sibling file may name,
 				// so it belongs in this index exactly as a `fn` does. Keyed on
 				// the EXTERN node, because that is what the analyzer resolves
 				// a reference to; the shell is what the signature and the Go
 				// name are read off. See hostpkg.go.
-				if !hostCallable(d) {
+				if !hostTableFn(d) {
 					continue
 				}
-				shell := fileFuncShell(reg, hostShellOf(d), false)
-				u.funcs[d.Name] = shell
-				x.byDecl[d] = fileSite{unit: i, fn: shell, host: true}
+				x.byDecl[d] = fileSite{unit: i, fn: fileFuncShell(reg, hostShellOf(d), false), host: true}
 			}
 		}
 		x.units[i] = u
@@ -320,7 +270,6 @@ func buildFileIndex(p *Program, reg *typeRegistry) *fileIndex {
 		}
 	}
 	x.indexEditedStdTwins(p)
-	x.closeReferences(p, reg)
 	return x
 }
 
@@ -358,18 +307,17 @@ func (x *fileIndex) indexEditedStdTwins(p *Program) {
 // type table exists.
 //
 // Split from buildFileIndex because a signature may name a type declared in ANY
-// file, so no signature can be typed until every file's declarations are known
-// — and the cycle refusal a type reference can trigger needs the reference graph
-// this index already closed. The kinds produced belong to the DECLARING gen and
+// file, so no signature can be typed until every file's declarations are known.
+// The kinds produced belong to the DECLARING gen and
 // are translated at the call site through importKind.
 func (x *fileIndex) resolveSignatures(gens []*gen) {
-	for i, u := range x.units {
+	for i := range x.units {
 		g := gens[i]
 		for _, n := range g.nodes {
 			if isSynthesized(n) {
 				continue
 			}
-			// A Go-bound `host fn`'s signature is typed here too, through the
+			// A `host fn`'s signature is typed here too, through the
 			// SAME shell buildFileIndex indexed — so the cross-file kinds and
 			// the declaring gen's own `g.funcs` entry are resolved from one
 			// declaration rather than from two independently built ones. See
@@ -377,19 +325,16 @@ func (x *fileIndex) resolveSignatures(gens []*gen) {
 			var fd *ast.FuncDef
 			switch d := n.(type) {
 			case *ast.FuncDef:
-				if d.ImplFunction {
-					continue
-				}
 				fd = d
 			case *ast.ExternFunc:
-				if !hostCallable(d) {
+				if !hostTableFn(d) {
 					continue
 				}
 				fd = hostShellOf(d)
 			default:
 				continue
 			}
-			f := u.funcs[fd.Name]
+			f := x.byDecl[n].fn
 			if f == nil || f.why != "" {
 				continue
 			}
@@ -436,7 +381,7 @@ func fileFuncShell(reg *typeRegistry, fd *ast.FuncDef, inStd bool) *fileFunc {
 		f.why, f.generic = "generic sibling file function", true
 		return f
 	}
-	// A Go-bound `host fn` has no Body and IS lowerable, so the body clause is
+	// A `host fn` has no Body and IS lowerable, so the body clause is
 	// asked about the shell rather than about the shape. Everything else here
 	// still applies to one: it must be `pub` to be reachable and it must not be
 	// generic. Its unit builds the accessors a call that omits a defaulted
@@ -447,8 +392,8 @@ func fileFuncShell(reg *typeRegistry, fd *ast.FuncDef, inStd bool) *fileFunc {
 		// Its own file refuses it under `decorator` / `function without a
 		// body`, so the whole program is refused either way and the call site
 		// reports the same thing a local call to it would — which, since the
-		// cascade fix, is nothing. See fileFunc.echo.
-		f.why, f.echo = "call to an unlowered function", true
+		// cascade fix, is nothing.
+		f.why = "call to an unlowered function"
 		return f
 	}
 	return f
@@ -460,7 +405,7 @@ func fileFuncShell(reg *typeRegistry, fd *ast.FuncDef, inStd bool) *fileFunc {
 // `EffectsApp` through ITS file's scope, and resolving that name at a caller
 // that never imported it would answer nothing — or, worse, answer with a
 // DIFFERENT `EffectsApp` the caller does import, which is a silent wrong answer
-// rather than a refusal. So the kinds here belong to the declaring package, and
+// rather than a refusal. So the kinds here belong to the declaring gen, and
 // a call site translates them into the caller's through importKind. That
 // translation is what makes the boundary crossable: a *typeDef belongs to
 // exactly one file's gen, which is why the caller gets its own. See
@@ -470,7 +415,7 @@ func fileFuncShell(reg *typeRegistry, fd *ast.FuncDef, inStd bool) *fileFunc {
 // that is a contract rather than a coincidence: paramKind's own doc says it is
 // the ONE implementation of "which parameters resolve", so a second walk here
 // that refused a shape funcDecl lowers would refuse a call the declaring file
-// compiles, for instance a destructuring parameter whose pattern head NAMES a
+// lowers, for instance a destructuring parameter whose pattern head NAMES a
 // type and is its own annotation (`pub fn shift(Point{x, y}) -> Int`).
 //
 // A signature this builder cannot type is ECHOED, not reported. Every user file
@@ -521,198 +466,7 @@ func (g *gen) refuseFileSig(f *fileFunc, te ast.TypeExpr) {
 			return
 		}
 	}
-	f.why, f.echo = "call to an unlowered function", true
-}
-
-// closeReferences records which files reference which, and closes the
-// relation transitively.
-//
-// The edge set is deliberately a SUPERSET of what lowering references: every
-// `owner.member` where owner resolves to another file counts, whether or not
-// the site is a call, whether or not it is inside a subtree that will be
-// refused, and whether or not `owner` happens to be shadowed by a local at
-// that point. Over-counting can only over-refuse a cycle; under-counting
-// would miss one.
-//
-// A BARE name is an edge on the same footing as `owner.member`, and it has to
-// be: `import api.{make}` then `make("Ada")` spells `nomimodN.Nomi_make`, which
-// references the file as surely as `api.make("Ada")` does; once.go's
-// importedOnce depends on this edge. Because a bare Ident is
-// looked up in the file's MODULE scope, a local variable that shadows an
-// imported name contributes an edge it does not really need; that is the same
-// over-counting the shadowed-`owner` case above already accepts, for the same
-// reason, and it can only over-refuse a cycle.
-//
-// A TYPE reference is an edge on the same footing, and it has to be: naming
-// another file's struct spells `nomimodN.NomiT_X`, which references the file as
-// surely as calling its function does. With mirrors, leaving type references
-// out would let file A call into B while B names A's type, a cycle the graph
-// would miss.
-// The names are collected reflectively (foreign.go's typeNamesIn) rather than
-// from the import statements, so an alias, a re-export facade and a selective
-// import all resolve through the front end that already decided them.
-//
-// Scoped field reads also name the field's declared value type in their kind.
-// Their type-origin edges are included in both this graph and nomiImportGraph,
-// so component partitioning accounts for imports absent from the source text.
-func (x *fileIndex) closeReferences(p *Program, reg *typeRegistry) {
-	n := len(x.units)
-	x.reaches = make([][]bool, n)
-	for i := range x.reaches {
-		x.reaches[i] = make([]bool, n)
-	}
-	for i := range p.Modules {
-		// A stopped lowering leaves the index unfinished; GenerateIR asks
-		// again before it reads it.
-		if p.stopped() {
-			return
-		}
-		scopedTypeEdges(p, i, func(j int) { x.reaches[i][j] = true })
-		fa := p.Modules[i].FA
-		if fa == nil {
-			continue
-		}
-		names := map[string]bool{}
-		for _, node := range p.Modules[i].Nodes {
-			x.walkReferences(fa, i, node)
-			typeNamesIn(node, names)
-			typeQualifierNamesIn(node, names)
-		}
-		if reg == nil {
-			continue
-		}
-		for name := range names {
-			sym := resolvedTypeSymbol(fa, name)
-			if sym == nil || sym.Node == nil {
-				continue
-			}
-			if o := reg.byDecl[sym.Node]; o != nil && o.unit != i {
-				x.reaches[i][o.unit] = true
-			}
-		}
-	}
-	// Warshall: n is the number of files in one program's import graph, so
-	// the cubic closure is a few thousand operations at the outside.
-	for k := range n {
-		for i := range n {
-			if !x.reaches[i][k] {
-				continue
-			}
-			for j := range n {
-				if x.reaches[k][j] {
-					x.reaches[i][j] = true
-				}
-			}
-		}
-	}
-}
-
-func (x *fileIndex) walkReferences(fa *analysis.FileAnalysis, from int, n ast.Node) {
-	if isNilNode(n) {
-		return
-	}
-	switch t := n.(type) {
-	case *ast.FieldAccess:
-		if owner, named := ast.QualifierIdent(t.Object); named {
-			if to, ok := x.lookupQualifier(fa, owner); ok && to != from {
-				x.reaches[from][to] = true
-			}
-		}
-		if owner, isType := t.Object.(*ast.TypeIdent); isType {
-			// `T.member` may resolve to an impl block in ANY file of the
-			// module, including one this file neither imports nor mentions
-			// otherwise — the orphan rule admits `impl I for T` in T's module
-			// and a Nomi module is several FILES. So the Go import edge a
-			// type-qualified call emits is not implied by any edge above, and it
-			// can be implied by nothing at all: `thing.nomi` with
-			// a bare `import alpha` that references nothing of alpha, plus
-			// `impl Alpha for Thing` in alpha.nomi, resolves `Thing.go` from a
-			// third file which mentions only `thing`. Every recorded edge
-			// there is to `thing`, and Go would still be handed
-			// main -> alpha. Under-counting is the direction this file refuses
-			// to be wrong in; see the doc comment. See siblingimpl.go.
-			for _, to := range x.implUnitsFor(fa, owner.Name) {
-				if to != from {
-					x.reaches[from][to] = true
-				}
-			}
-		}
-	case *ast.Ident:
-		if site, ok := x.lookupBare(fa, t); ok && site.unit != from {
-			x.reaches[from][site.unit] = true
-		}
-	}
-	for _, child := range childNodes(n) {
-		x.walkReferences(fa, from, child)
-	}
-}
-
-// implUnitsFor is every unit declaring an impl block for the type `name`
-// resolves to, from this file's point of view.
-//
-// Resolved through the analyzer and then keyed on the DECLARATION NODE, so two
-// files each declaring a `Point` do not answer for each other — fileSite's
-// rule, and the same one implMemberKey follows.
-func (x *fileIndex) implUnitsFor(fa *analysis.FileAnalysis, name string) []int {
-	sym := resolvedTypeSymbol(fa, name)
-	if sym == nil || sym.Node == nil {
-		return nil
-	}
-	return x.implUnits[sym.Node]
-}
-
-// implUnitsByDecl indexes which units declare an impl block for which type
-// declaration, before any type is resolved.
-//
-// Before, because closeReferences needs it and closeReferences runs before the
-// first gen exists. So the receiver is read as SYNTAX — the type its head
-// names, resolved through the declaring file's own scope — rather than as a
-// kind. Deliberately a SUPERSET for closeReferences' stated reason: a
-// receiver this builder will refuse still counts, because over-counting can
-// only over-refuse a cycle while under-counting misses one. A type argument
-// does not count: `String.join` reaches no block of `impl Sized for
-// Maybe<String>`, and counting it would add an edge to a file the caller
-// need not import.
-func implUnitsByDecl(p *Program) map[ast.Node][]int {
-	out := map[ast.Node][]int{}
-	for i := range p.Modules {
-		fa := p.Modules[i].FA
-		if fa == nil {
-			continue
-		}
-		for _, node := range p.Modules[i].Nodes {
-			ib, ok := node.(*ast.ImplBlock)
-			if !ok || isNilNode(ib.Receiver) {
-				continue
-			}
-			names := map[string]bool{}
-			typeNamesIn(receiverHead(ib.Receiver), names)
-			for name := range names {
-				sym := resolvedTypeSymbol(fa, name)
-				if sym == nil || sym.Node == nil {
-					continue
-				}
-				if !slices.Contains(out[sym.Node], i) {
-					out[sym.Node] = append(out[sym.Node], i)
-				}
-			}
-		}
-	}
-	return out
-}
-
-// receiverHead is an impl receiver without its type arguments: `Box` for
-// `Box<Point>`, `lib.Box` for `lib.Box<Point>`.
-func receiverHead(te ast.TypeExpr) ast.TypeExpr {
-	switch t := te.(type) {
-	case *ast.GenericType:
-		return &ast.SimpleType{Name: t.Name, Line: t.Line, Col: t.Col}
-	case *ast.QualifiedType:
-		head := *t
-		head.Member = receiverHead(t.Member)
-		return &head
-	}
-	return te
+	f.why = "call to an unlowered function"
 }
 
 // lookupBare resolves a BARE name to the sibling `fn` declaration it names,
@@ -737,6 +491,25 @@ func (x *fileIndex) lookupBare(fa *analysis.FileAnalysis, id *ast.Ident) (fileSi
 	return site, ok
 }
 
+// siblingFuncAt is unit to's function that field, the member of a call or
+// reference `file.name`, names: the declaration the checker resolved it to
+// (its reference at field, fileIndex.byDecl). Nil when that is no function
+// of that unit.
+func (g *gen) siblingFuncAt(to int, field *ast.Ident) *fileFunc {
+	if g.files == nil || field == nil {
+		return nil
+	}
+	sym := resolveSymbol(g.identRef(field))
+	if sym == nil {
+		return nil
+	}
+	site, ok := g.files.byDecl[sym.Node]
+	if !ok || site.unit != to {
+		return nil
+	}
+	return site.fn
+}
+
 // moduleScopeOf follows a name to the member scope of the file API object it
 // is bound to, or nil when it is not bound to one. Only a file import binds
 // one: a file is never re-exported, so a selective import's proxy never
@@ -748,81 +521,6 @@ func moduleScopeOf(fa *analysis.FileAnalysis, name string) *analysis.Scope {
 	return symbolModuleScope(fa.ModuleScope.Lookup(name))
 }
 
-// moduleScope is the file a qualifier names where this gen is lowering: the
-// innermost visible block's `import` of it first (the blocks being lowered,
-// visibleBlockModule), which shadows the file's binding for the rest of its
-// block as it does for the checker (`import std::xml as fmt` over the
-// file's `import std::csv as fmt`), then the module scope's (moduleScopeOf).
-// A type named through it (`json.Json.Null`, `json.Json` in an annotation)
-// reaches that file's scope by name. Outside the blocks being lowered, a
-// name only blocks bind, and two of them to different files, resolves to
-// nothing, so its uses decline rather than pick one.
-func (g *gen) moduleScope(name string) *analysis.Scope {
-	if g.fa == nil || g.fa.ModuleScope == nil {
-		return nil
-	}
-	if scope := g.visibleBlockModule(name); scope != nil {
-		return scope
-	}
-	if scope := moduleScopeOf(g.fa, name); scope != nil {
-		return scope
-	}
-	if g.blockImports == nil {
-		g.blockImports = map[string]*analysis.Scope{}
-		for _, sym := range g.fa.Definitions {
-			if sym == nil {
-				continue
-			}
-			if _, isImport := sym.Node.(*ast.ImportStmt); !isImport || g.fa.ModuleScope.Lookup(sym.Name) != nil {
-				continue
-			}
-			scope := symbolModuleScope(sym)
-			if prev, seen := g.blockImports[sym.Name]; seen && prev != scope {
-				scope = nil
-			}
-			g.blockImports[sym.Name] = scope
-		}
-	}
-	return g.blockImports[name]
-}
-
-// visibleBlockModule is the file the innermost visible block's `import`
-// binds name to (enterTypeScope makes a block visible while it is
-// lowered), or nil.
-func (g *gen) visibleBlockModule(name string) *analysis.Scope {
-	for i := len(g.typeScopes) - 1; i >= 0; i-- {
-		for _, imp := range g.typeScopes[i].imports {
-			if scope := g.importBindings(imp)[name]; scope != nil {
-				return scope
-			}
-		}
-	}
-	return nil
-}
-
-// importBindings is the files an `import` statement of this gen's file
-// binds, by the name each is bound under, as the checker defined them.
-func (g *gen) importBindings(imp *ast.ImportStmt) map[string]*analysis.Scope {
-	if g.importScopes == nil {
-		g.importScopes = map[*ast.ImportStmt]map[string]*analysis.Scope{}
-		for _, sym := range g.fa.Definitions {
-			if sym == nil {
-				continue
-			}
-			n, isImport := sym.Node.(*ast.ImportStmt)
-			scope := symbolModuleScope(sym)
-			if !isImport || scope == nil {
-				continue
-			}
-			if g.importScopes[n] == nil {
-				g.importScopes[n] = map[string]*analysis.Scope{}
-			}
-			g.importScopes[n][sym.Name] = scope
-		}
-	}
-	return g.importScopes[imp]
-}
-
 func symbolModuleScope(sym *analysis.Symbol) *analysis.Scope {
 	if sym == nil || sym.Kind != analysis.SymbolModule {
 		return nil
@@ -830,36 +528,130 @@ func symbolModuleScope(sym *analysis.Symbol) *analysis.Scope {
 	return sym.ModuleScope
 }
 
-// qualifierScope is the file the qualifier written at id names: the
-// checker's reference at id when it is a file import, else moduleScopeOf.
-// The reference answers first because a block `import` binds its name for
-// the rest of its block only (testImport admits it): `import std::io` where
-// the module scope binds no `io`, or `import std::hex as codec` over the
-// file's `import std::base64 as codec`, whose qualifier the module scope
-// would answer with base64.
-func qualifierScope(fa *analysis.FileAnalysis, id *ast.Ident) *analysis.Scope {
+// identRef is what the identifier id names where the builder lowers it: the
+// checker's reference at it (analysis.FileAnalysis.References) in the file
+// whose source is lowered (srcFA). It is the one place the builder asks what
+// a written name names, whether it stands as a qualifier (`io.print`), a
+// callee or a read: a module, a parameter, a binding, a function, a `once`.
+//
+// It answers nil for an identifier the builder wrote itself (madeIdent):
+// such an identifier often stands at a written node's position, where
+// References names that node's symbol and not the name the builder wrote,
+// so its record is never read. Such an identifier that reads a local
+// carries its key (madeRead); a qualifier of one that names no local is
+// resolved by its spelling (moduleScopeOf), and nothing else is.
+func (g *gen) identRef(id *ast.Ident) *analysis.Symbol {
+	if g.unchecked[id] {
+		return nil
+	}
+	return refAt(g.srcFA(), id)
+}
+
+// refAt is the checker's reference at the written identifier id in fa.
+func refAt(fa *analysis.FileAnalysis, id *ast.Ident) *analysis.Symbol {
 	if fa == nil {
 		return nil
 	}
-	if scope := symbolModuleScope(fa.References[analysis.Pos{Line: id.Line, Col: id.Col}]); scope != nil {
-		return scope
-	}
-	return moduleScopeOf(fa, id.Name)
+	return fa.References[analysis.Pos{Line: id.Line, Col: id.Col}]
 }
 
-// lookupQualifier resolves a file qualifier to a unit index, using the
-// analyzer's own answer for what the name is bound to.
-func (x *fileIndex) lookupQualifier(fa *analysis.FileAnalysis, id *ast.Ident) (int, bool) {
-	scope := qualifierScope(fa, id)
+// madeIdent is an identifier the builder writes and lowers, marked
+// (markUnchecked) so that identRef never reads the record at its position:
+// a qualifier, a callee or an operand of code the builder respells
+// (`hex.encode` for a std module's own bare `encode`, `%record.x` over a
+// record's fields, a partial application's holes).
+func (g *gen) madeIdent(name string, line, col int) *ast.Ident {
+	id := &ast.Ident{Name: name, Line: line, Col: col}
+	g.markUnchecked(id)
+	return id
+}
+
+// qualifierScope is the file the qualifier id names: the module the
+// checker's reference at it names, a block's `import` (which binds its
+// name for the rest of its block only, testImport admits it) as well as
+// the file's, and nil when the reference names anything else. A local
+// value named like an import is that value: `io = Printer{print: say}`
+// then `io.print(s)` calls the local's field, not std/io's print.
+func (g *gen) qualifierScope(id *ast.Ident) *analysis.Scope {
+	return scopeOfRef(g.srcFA(), g.identRef(id), id.Name)
+}
+
+// scopeOfRef is the file a qualifier spelled name, whose reference is ref,
+// names in fa: the module ref names, else, for a name with no reference,
+// the file its spelling binds in fa's module scope.
+func scopeOfRef(fa *analysis.FileAnalysis, ref *analysis.Symbol, name string) *analysis.Scope {
+	if ref != nil {
+		return symbolModuleScope(ref)
+	}
+	return moduleScopeOf(fa, name)
+}
+
+// namesLocal reports whether id names a value a body binds: a qualifier
+// that does is a value whose field a call reads, never a file, and a
+// callee that does is called through the value. It is whether id has a
+// local's key (readKey): the checker resolved it to a body's binding
+// (bodyBinding), or the builder wrote it to read one of its own.
+func (bl *irScalarBuilder) namesLocal(id *ast.Ident) bool {
+	_, local, _ := bl.readKey(id)
+	return local
+}
+
+// bodyBinding reports whether sym, a reference the checker recorded in
+// this gen's source, is a value a body binds: a parameter (a lambda's and
+// an Iter.loop state's among them), a binding (a pattern's and a test's
+// among them), or a function declared in a body, which the module scope
+// does not hold. A module function is read as this gen's module declares
+// it (ownDecl): in a std module checked from edited source, the shared
+// analysis's copy of one is the module's own.
+func (g *gen) bodyBinding(sym *analysis.Symbol) bool {
+	switch sym.Kind {
+	case analysis.SymbolParam, analysis.SymbolBinding:
+		return true
+	case analysis.SymbolFunction:
+		fa := g.srcFA()
+		fd, isFunc := sym.Node.(*ast.FuncDef)
+		if !isFunc || sym.Resolved != nil || fa == nil || fa.ModuleScope == nil {
+			return false
+		}
+		top := fa.ModuleScope.Lookup(sym.Name)
+		return top == nil || top.Node != g.ownDecl(fd)
+	}
+	return false
+}
+
+// namesOwnFile reports whether id, a qualifier, names this gen's own file:
+// its module scope, or a scope the file index resolves to this unit, which
+// for a std module checked from edited source is also the shared analysis's
+// copy of the module (indexEditedStdTwins).
+func (g *gen) namesOwnFile(id *ast.Ident) bool {
+	scope := g.qualifierScope(id)
 	if scope == nil {
+		return false
+	}
+	if fa := g.srcFA(); fa != nil && scope == fa.ModuleScope {
+		return true
+	}
+	if g.files == nil {
+		return false
+	}
+	i, ok := g.files.byScope[scope]
+	return ok && i == g.fileUnit
+}
+
+// lookupQualifier resolves a file qualifier to a sibling's unit index: the
+// file qualifierScope names, when it is another file than this one. A
+// qualifier naming this file (namesOwnFile) names no sibling.
+func (g *gen) lookupQualifier(id *ast.Ident) (int, bool) {
+	scope := g.qualifierScope(id)
+	if scope == nil || g.files == nil {
 		return 0, false
 	}
-	i, ok := x.byScope[scope]
-	return i, ok
+	i, ok := g.files.byScope[scope]
+	return i, ok && i != g.fileUnit
 }
 
-// stdFileQualifier resolves a name bound to a STDLIB file's API object to that
-// file's CANONICAL name, reporting whether it was one at all.
+// stdFileQualifier resolves a qualifier bound to a STDLIB file's API object
+// to that file's CANONICAL name, reporting whether it was one at all.
 //
 // Identified POSITIVELY, against the analyzer's own map of stdlib module
 // scopes, rather than by "not one of ours". The negative test is true for a
@@ -869,13 +661,12 @@ func (x *fileIndex) lookupQualifier(fa *analysis.FileAnalysis, id *ast.Ident) (i
 // The CANONICAL name rather than the spelling, because `import std::timer as t`
 // binds `t` and the registry is keyed on the file: reading the local spelling
 // would make an aliased import unresolvable and it would then refuse under a
-// key that says the extern is missing. Same correction canonicalStdFile makes
-// for the permanence classifier.
-func stdFileQualifier(fa *analysis.FileAnalysis, id *ast.Ident) (string, bool) {
-	if fa == nil {
+// key that says the extern is missing.
+func (g *gen) stdFileQualifier(id *ast.Ident) (string, bool) {
+	if g.fa == nil {
 		return "", false
 	}
-	return stdFileOfScope(fa, qualifierScope(fa, id))
+	return stdFileOfScope(g.fa, g.qualifierScope(id))
 }
 
 // stdFileOfScope is stdFileQualifier's answer for a file's member scope.
@@ -895,97 +686,3 @@ func stdFileOfScope(fa *analysis.FileAnalysis, scope *analysis.Scope) (string, b
 }
 
 // --- call sites -------------------------------------------------------------
-
-// typeQualifierNamesIn collects every type name that appears only as the
-// QUALIFIER of a field access, which is the one position `typeNamesIn` cannot
-// see.
-//
-// `typeNamesIn` walks TYPE expressions — annotations, field types, signatures
-// — and a variant reached through its own enum's name appears in none of
-// them. The lowered access's kind names that enum's type, so it is a
-// reference edge with nothing in the type positions behind it.
-//
-// A DOTTED NAME IS ONE NAME SPELLED WITH A DOT, and that is why it has to be
-// reassembled here rather than read off a single node. `Signal.Level.Low` is
-// a `FieldAccess` whose object is a `FieldAccess` whose object is the
-// `*ast.TypeIdent` `Signal`, so the chain has to be joined back up: `Signal`,
-// then `Signal.Level`, then `Signal.Level.Low`. On the entry of
-// `14-modules-and-packaging/dotted_type_names/`, a walk without the join
-// collects exactly the wrong pieces:
-//
-//	typeNamesIn        Level, Signal, Probe, Probe.Local, Probe.Reading, …
-//	resolvedTypeSymbol Signal -> nil   Level -> nil   Signal.Level -> FOUND
-//
-// `Probe.Reading` is in the type set because an annotation spells it; nothing
-// in that file annotates `Signal.Level` at all, and the entry says so in its
-// own words — "No annotation anywhere spells `Signal.Level` — the qualifier
-// is the only mention, and it is a use".
-//
-// The entry's reference to `Signal.Level` would then be missing from the
-// graph. That program would still be right only because `signal.nomi`
-// references nothing of the entry; a missing edge is the under-count
-// `closeReferences`' header says this file must not make.
-//
-// Not restricted to a dotted name: the plain `Json.Null` shape is the same
-// position and the same reference. A plain enum name nearly always also
-// appears in an annotation somewhere in the file, which is the coincidence a
-// dotted one removes.
-//
-// Over-counting is the safe direction — an extra edge can only over-refuse a
-// cycle or over-merge a component — so every prefix of the chain is recorded
-// and resolution is left to `closeReferences`' existing `resolvedTypeSymbol`
-// lookup, which answers nil for a name that is not a type.
-func typeQualifierNamesIn(n ast.Node, out map[string]bool) {
-	if isNilNode(n) {
-		return
-	}
-	if f, isField := n.(*ast.FieldAccess); isField {
-		for _, name := range typeChainNames(f) {
-			out[name] = true
-		}
-	}
-	for _, child := range childNodes(n) {
-		typeQualifierNamesIn(child, out)
-	}
-}
-
-// typeChainNames is every dotted prefix of a field-access chain rooted at a
-// type name, longest last, or nil when the root is not a type name.
-//
-// The outermost access is passed in and the chain is walked INWARD, so the
-// segments come out reversed and are re-reversed here. Called once per
-// `*ast.FieldAccess` the walk meets, including the inner ones, which is
-// redundant work producing prefixes the outer call already produced — and
-// cheaper than threading "am I the top of a chain" through the walk for a set
-// that dedupes anyway.
-func typeChainNames(f *ast.FieldAccess) []string {
-	var fields []string
-	node := f
-	for {
-		if node.Field == nil {
-			return nil
-		}
-		fields = append(fields, node.Field.Name)
-		switch inner := node.Object.(type) {
-		case *ast.FieldAccess:
-			node = inner
-		case *ast.TypeIdent:
-			if inner.Name == "" {
-				return nil
-			}
-			names := make([]string, 0, len(fields)+1)
-			name := inner.Name
-			names = append(names, name)
-			for i := len(fields) - 1; i >= 0; i-- {
-				if fields[i] == "" {
-					return names
-				}
-				name += "." + fields[i]
-				names = append(names, name)
-			}
-			return names
-		default:
-			return nil
-		}
-	}
-}

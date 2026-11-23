@@ -1,6 +1,7 @@
 package irbuild
 
 import (
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/std"
@@ -42,7 +43,7 @@ func (g *gen) irBuildMainFailure() {
 	}
 	var main *ast.FuncDef
 	for _, n := range g.nodes {
-		if fd, isFunc := n.(*ast.FuncDef); isFunc && fd.Name == "main" && !fd.ImplFunction && len(fd.Params) == 0 {
+		if fd, isFunc := n.(*ast.FuncDef); isFunc && fd.Name == "main" && len(fd.Params) == 0 {
 			main = fd
 			break
 		}
@@ -51,7 +52,7 @@ func (g *gen) irBuildMainFailure() {
 		return
 	}
 	result := g.typeOf(main.ReturnTypeExpr)
-	anchor, _ := g.preludeNamed("Result")
+	anchor, _ := preludeSpecAnchor(preludeSpecNamed("Result"))
 	if anchor == nil || result.tag != tagNamed || result.def == nil || result.def.preludeOf == nil ||
 		result.def.preludeOf.spec != anchor.spec || len(result.def.preludeArgs) != 2 {
 		return
@@ -126,9 +127,13 @@ func (g *gen) irBuildFailureRender(decl *ast.FuncDef, key any, name string, errK
 	irHeldOperand(errK, "a failure's error type")
 	sym := g.irCalleeSym(key, name)
 	at := ast.Node(decl.ReturnTypeExpr)
-	fn, ok := g.irErrorRenderFunc(decl, name, sym, errK, at, false)
+	// The error's checker type: the second type argument of the Result
+	// decl declares.
+	resultType, _ := g.recordedTypeExpr(decl.ReturnTypeExpr)
+	errType := partCheckerType(resultType, g.typeOf(decl.ReturnTypeExpr), 1)
+	fn, ok := g.irErrorRenderFunc(decl, name, sym, errK, errType, nil, at, false)
 	if !ok {
-		fn, ok = g.irErrorRenderFunc(decl, name, sym, errK, at, true)
+		fn, ok = g.irErrorRenderFunc(decl, name, sym, errK, errType, nil, at, true)
 	}
 	if !ok {
 		g.dc.note("an error type with no rendering: " + errK.nomi())
@@ -143,10 +148,16 @@ func (g *gen) irBuildFailureRender(decl *ast.FuncDef, key any, name string, errK
 
 // irErrorRenderFunc builds the function name, sym, over one parameter of
 // kind errK, rendering it through Display, or through Debug when debug is
-// set: `main failure`, and a backtick typed literal's failure
-// (irliteralcell.go). ok is false when that rendering does not lower: no
-// Display impl for errK, or a kind this builder cannot render.
-func (g *gen) irErrorRenderFunc(node ast.Node, name string, sym *ir.Symbol, errK kind, at ast.Node, debug bool) (*ir.Func, bool) {
+// set: `main failure`, a typed literal's failure (irliteralcell.go) and a
+// failed `!`'s (unwrap.go). errType is the error's checker type, nil where
+// the caller has none. shown is the checker's record of how the
+// error renders by Display (analysis.TypedLiteral.Failure,
+// analysis.FileAnalysis.UnwrapFailures), nil for main's error, which no
+// record describes and which renders as the checker renders errType
+// (displayOf). ok is
+// false when that rendering does not lower: no Display impl for errK, or a
+// kind this builder cannot render.
+func (g *gen) irErrorRenderFunc(node ast.Node, name string, sym *ir.Symbol, errK kind, errType analysis.Type, shown *analysis.DisplayRender, at ast.Node, debug bool) (*ir.Func, bool) {
 	line, col := nodePos(node)
 	param := ast.Param{Name: "error", Line: line, Col: col}
 	sh := g.irFuncShellAt(node, []ast.Param{param}, irFuncSig{result: kindString, name: name, origin: irFromModule},
@@ -154,8 +165,7 @@ func (g *gen) irErrorRenderFunc(node ast.Node, name string, sym *ir.Symbol, errK
 	if sh == nil {
 		return nil, false
 	}
-	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: kindString, sides: sh.sides,
-		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
+	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: kindString}
 	src := sh.paramTemps[0]
 	pos := g.irNodePos(at)
 	var text ir.Temp
@@ -167,7 +177,7 @@ func (g *gen) irErrorRenderFunc(node ast.Node, name string, sym *ir.Symbol, errK
 		text = r.Dst()
 	case debug:
 		var rendered bool
-		if text, rendered = bl.debugOver(at, src, errK); !rendered {
+		if text, rendered = bl.debugOver(at, src, errK, errType); !rendered {
 			return nil, false
 		}
 	case errK == kindString:
@@ -179,8 +189,12 @@ func (g *gen) irErrorRenderFunc(node ast.Node, name string, sym *ir.Symbol, errK
 		bl.side(r.Dst(), irScalarSide{k: kindString})
 		text = r.Dst()
 	default:
+		rec := g.displayOf(errType, errK)
+		if shown != nil {
+			rec = g.displayAt(shown, errK)
+		}
 		var rendered bool
-		if text, rendered = bl.displayValue(at, src, errK); !rendered {
+		if text, rendered = bl.renderDisplay(at, src, errK, rec, nil); !rendered {
 			return nil, false
 		}
 	}

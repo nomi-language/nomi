@@ -1,8 +1,8 @@
 # Nomi cheat sheet
 
 Nomi is a statically typed language where every value is immutable. This page
-is the short form of the rules most often written wrong by someone coming from
-Rust, Go, Elixir, TypeScript or Python. Every example is a test that the
+holds the rules most often written wrong by someone coming from Rust, Go,
+Elixir, TypeScript or Python. Every example is a test that the
 compiler checks. The full rules are in the
 [specification](https://nomi-lang.org/spec/), and the idiom is in
 [Writing Nomi](https://nomi-lang.org/writing/).
@@ -30,18 +30,17 @@ compiler checks. The full rules are in the
 - A parameter the body never reads may be written as its type alone:
   `fn health(Request) -> Response` takes a `Request` and binds nothing.
 - A lambda is `fn x -> expr` on one line, or `fn x, y ->` with the body on
-  the lines below and `end`. Its parameters are
-  inferred from where it is passed. A lambda bound to a name needs annotated
+  the lines below and `end`. Its parameters are inferred from where it is
+  passed. A lambda bound to a name needs annotated
   parameters: `fn n: Int -> n * 2`. In a collection literal, one element's
   annotation types the same parameter in the others:
   `[("a", fn n: Int -> n), ("b", fn n -> n * 2)]`.
-- `once name = expr` is the only file-level value computed by code. It is
-  computed on first use, once, even when several tasks read it at the same
-  time.
+- `once name = expr` is the only file-level value computed by code, once,
+  on first use, even when several tasks read it together.
 - ``embed site `static` `` is a file-level `embed.Files` holding the files
-  under `static/`, found when the program is compiled, so a built executable
-  carries them. Read one with `Files.read_text(site, "static/index.html")`;
-  its bytes are read then, not at startup.
+  under `static/` at compile time, so a built executable carries them.
+  `Files.read_text(site, "static/index.html")` reads a file's bytes when it
+  is called, not at startup.
 
 ```nomi-run
 fn area(width: Int, height: Int = 1) -> Int
@@ -84,8 +83,8 @@ test result: ok. 1 passed, 0 failed
 - Collection literals have no symbol. `[1, 2]` is the List, Vector or Set
   its position expects, and a List where nothing fixes it: with `v:
   Vector<Int>`, `v = [1, 2]` is a vector. `Vector[1, 2]` and `Set[1, 2]`
-  name the collection where nothing expects one. Write a list and a map
-  bare, never `List[...]` or `Map{...}`.
+  name the collection where nothing expects one; `List[...]` and
+  `Map{...}` are errors.
 - A `{` always opens data, never code. Its first entry decides: `name:` is
   a struct, `key =>` a map. `{}` is the empty map, since an anonymous struct
   has at least one field.
@@ -102,17 +101,13 @@ test result: ok. 1 passed, 0 failed
 - Types are written without a symbol, except anonymous structs:
   `List<Int>`, `Vector<T>`, `Map<K, V>`, `Set<T>`, `(Int, String)`,
   `{x: Int}`.
-- Strings interpolate with `${...}`. A backtick string is raw: no escapes and
-  no interpolation. A type name before a string is a typed literal. One with
-  no `${...}` slot is checked at compile time in any quotes, so it is the
-  value, with no `?`: `Date"2026-05-04"` is a `Date`, ``Regex`\d+` `` a
-  `Regex`. Use backticks only for text with backslashes. One with a slot is
-  built at run time: `Date"2026-${m}-04"` is a `Result`.
-  A type that implements `CheckedLiteral`, such as `Url`, is checked in
-  every quote style, slots included: `Url"https://x.org/${id}"` is a `Url`,
-  never a `Result`. A `Url` slot takes any `Display` value and escapes its
-  text for where it stands. Where a `Url` is expected, the tag can be left
-  out: `u: Url = "https://x.org/"`. A `String` value there is still an error.
+- Strings interpolate with `${...}`; a backtick string is raw. A type name
+  before a string is a typed literal. Without a slot it is checked at compile
+  time and is the value: `Date"2026-05-04"` is a `Date`, ``Regex`\d+` `` a
+  `Regex` (backticks only for backslashes). With a slot it is built at run
+  time: `Date"2026-${m}-04"` is a `Result`. A `Url` (a `CheckedLiteral`) is
+  checked with slots too, each escaped: `Url"https://x.org/${id}"` is a `Url`.
+  Where one is expected the tag can be left out: `u: Url = "https://x.org/"`.
 - std::html's `Html"..."` is an HTML template the compiler checks. Each
   `${...}` is escaped for where it stands. A one-line fragment quotes its
   attributes with `'`, since `"` ends the literal:
@@ -176,27 +171,35 @@ test result: ok. 1 passed, 0 failed
   per line, with no commas, `|` or `field` keyword. An interface declares only
   functions. A value every implementor supplies is a function, such as
   `fn name(value: self) -> String`.
-- A field with a default may leave out its type when the default tells it: `misses = 0` is an `Int` field. An empty collection, `None` or a
+- A field with a default may leave out its type when the default tells it:
+  `misses = 0` is an `Int` field. An empty collection, `None` or a
   `.Variant` needs the type written: `guessed: Set<String> = []`.
-- `value as Type` checks the value with the type expected, as
-  `x: Type = value` does, where no annotation can stand: `[] as
-  List<String>` inside an anonymous struct literal. It converts nothing:
-  `x as Float` with `x: Int` is an error; write `Int.to_float(x)`.
-- A type parameter may have a default, `Route<P = Unit>`. In a type
-  position a left-out argument is the default, so `route: Route` takes only
-  a `Route<Unit>`; it is never a type to infer.
+- `value as Type` checks the value against the type where no annotation
+  can stand: `[] as List<String>` in a record literal. It converts
+  nothing: with `x: Int`, `x as Float` is an error; write `Int.to_float(x)`.
+- A type parameter may have a default, `Route<P = Unit>`: `route: Route`
+  takes only a `Route<Unit>`, never a type to infer.
 - Behavior goes in top-level `impl Type`, `impl Interface for Type` and
   `derive Interface for Type` declarations.
 - `type UserId Int` is a distinct type: `UserId(5)` builds one, and the pattern
   `UserId(n)` opens it.
+- `refine Port Int when fn p -> p >= 1` is an Int. A literal Port is
+  checked when compiling; another Int needs `Port.try_from(n)`, an Option.
+  `type Email String when ...` converts to nothing, built alike.
+  `PositiveInt` is `NonNegativeInt and NonZeroInt`. `Int.clamp(n, 0..=10)`
+  takes a range refinement.
+- With `n` a `NonNegativeInt`, `n + 1` is a `PositiveInt`, `n - 1` an
+  Int. After `if d == 0 then return`, `d` is a `NonZeroInt`, as `/`
+  needs. Each `d` in `1..=n` is 1 or more, so `n % d` compiles.
+  A count (`Iter.take(xs, n)`) is a `NonNegativeInt`.
 - A value converts to wider type arguments through every position that
-  only holds them: a `List<Maybe<Int>>` passes where a `List<Display>` is
-  expected, a `Result<Memory, E>` where a `Result<Store, E>` is, and a
-  `Box<Int>` where a `Box<Display>` is when Box's fields only hold its `T`.
+  only holds them: a `List<Option<Int>>` passes where a `List<Display>` is
+  expected, and a `Box<Int>` where a `Box<Display>` is when Box's fields
+  only hold its `T`.
   A function's parameter converts the other way, and a parameter a type
   both holds and takes compares exactly. Where nothing says which way values
-  flow (`a + b`, two branches, two list elements), their types must be one;
-  the error names the annotation that makes them one.
+  flow (`a + b`, two branches, two list elements), their types must be one,
+  or a refinement and its ancestor, which join as it.
 - There are no method calls. `x.name` only reads a field. A function is called
   through its owner:
   - a type: `String.trim(s)`, `Map.get(m, k)`, `Shape.area(shape)`;
@@ -228,7 +231,7 @@ impl Shape
     fn area(shape: Shape) -> Float
         case shape
             .Circle{radius:} -> 3.0 * radius * radius
-            .Square{side:} -> side * side
+            .Square{side:}   -> side * side
         end
     end
 end
@@ -290,19 +293,19 @@ test result: ok. 1 passed, 0 failed
   `c when c == not_found -> ...`.
 - The branches of an `if` or `case` have one type. Branches of different
   types that implement one interface join as it only where an annotation, a
-  parameter or a declared result writes the value's type as that interface:
+  parameter or a declared result names that interface:
   `shape: Shape = if round then Circle{r: 1.0} else Square{side: 2.0}`.
 - An `if` without `else` is a statement, as in Rust: its branch is `Unit`,
-  leaves (`return`, `?`) or ends in `assert` or `dbg`. An `else if` chain
-  with no final `else` is the same. Any other branch is an error, a `Maybe`
-  included: a value that may be absent is `if n > 0 then Some("positive") else None`.
-  The error's fix adds the `else None`, and where a statement drops the
-  value it writes `_ = ...` in the branch. In an `Html` literal,
-  `${if c then Some(Html"...") else None}` shows the part or nothing, and so does
-  `class='badge ${if c then Some("on") else None}'` inside a quoted value; an unquoted
-  `class=${if c then Some("on") else None}` writes the attribute or leaves it out.
-- There are no exceptions. A function that can fail returns `Maybe<T>`
-  (`Some(v)` or `None`) or `Result<T, E>` (`Ok(v)` or `Err(e)`).
+  leaves (`return`, `?`) or ends in `assert` or `dbg`, and so is an `else
+  if` chain with no final `else`. Any other branch is an error, even an
+  `Option`: write `if n > 0 then Some("positive") else None`, or `_ = ...`
+  in a statement's branch that drops a value. In an `Html` literal,
+  `${if c then Some(Html"...") else None}` shows the part or nothing, as
+  does `class='badge ${if c then Some("on") else None}'` in a quoted value;
+  unquoted, `class=${if c then Some("on") else None}` writes the attribute
+  or leaves it out.
+- There are no exceptions. A function that can fail returns `Option<T>`
+  (`Some(v)`, `None`) or `Result<T, E>` (`Ok(v)`, `Err(e)`).
 - A postfix `?` returns an `Err` or `None` from the enclosing function, lambda
   or test. A postfix `!` traps on one. A program's `main` may return a
   `Result`.
@@ -314,8 +317,8 @@ test result: ok. 1 passed, 0 failed
   declared result does not convert. Without an impl, convert at the site
   with `|> Result.map_err(...)?`.
 - A field that must tell a JSON key left out from one set to `null`, as in a
-  PATCH body, is std::presence's `Presence<Maybe<T>>`: `Absent`,
-  `Present(None)` or `Present(Some(v))`. A `Maybe<T>` field reads both as
+  PATCH body, is std::presence's `Presence<Option<T>>`: `Absent`,
+  `Present(None)` or `Present(Some(v))`. An `Option<T>` field reads both as
   `None`. `Presence.with_default(p, current)` merges it, and `?` and `!` do
   not take a `Presence`.
 - Inside a lambda, `return` and `?` leave the lambda.
@@ -323,20 +326,18 @@ test result: ok. 1 passed, 0 failed
   `|> then? fn v -> ...` does the same for a lambda's result.
 - `x is Pattern` is a `Bool`.
 - A resource is closed by a `defer` on the line after it is acquired; std
-  has no `with_*` function that runs a lambda with one. A deferred call
-  returns `Unit`, so a writer's success path ends with `Writer.close(w)?`,
-  which commits and reports a failed close, after `defer Writer.discard(w)`,
-  which throws the output away on an `Err` or a trap. The checker holds both:
-  an opened resource with no deferred release, one dropped with
-  `_ = fs.open(p)?`, and a deferred discard on a path that returns `Ok`
-  without the close, are compile errors.
+  has no `with_*` function taking a lambda. A deferred call returns `Unit`,
+  so a writer's success path ends with `Writer.close(w)?`, which commits and
+  reports a failed close, after `defer Writer.discard(w)`, which drops the
+  output on an `Err` or a trap. Compile errors: an opened resource with no
+  deferred release, one dropped with `_ = fs.open(p)?`, and a deferred
+  discard on a path that returns `Ok` without the close.
 - A function that opens a resource and returns it releases it with
-  `defer on error sql.close_quietly(conn)` on the line after opening it.
-  That call runs only if the function then fails (a `?` or `return` of
-  `Err` or `None`, or a trap); a `?` before the value is handed on, with no
-  such release, is a compile error. So is a path that returns normally
-  without the value, such as `return Ok(None)`, unless it calls the release
-  (`sql.close_quietly(conn)`) first.
+  `defer on error sql.close_quietly(conn)` on the line after opening it,
+  which runs only if the function then fails (a `?`, a `return` of `Err` or
+  `None`, or a trap). A `?` before the value is handed on with no such
+  release is a compile error, and so is a normal return without the value
+  (`return Ok(None)`) that does not call the release first.
 
 ```nomi-run
 import
@@ -345,7 +346,7 @@ import
 end
 
 fn parse_age(text: String) -> Result<Int, String>
-    age = String.to_int(text) |> Maybe.to_result("not a number: ${text}")?
+    age = String.to_int(text) |> Option.to_result("not a number: ${text}")?
 
     if age < 0 then
         Err("negative: ${age}")
@@ -377,11 +378,11 @@ fn handler() -> Result<Int, ApiError>
     Ok(n)
 end
 
-fn describe(age: Maybe<Int>) -> String
+fn describe(age: Option<Int>) -> String
     case age
         Some(n) when n >= 18 -> "adult"
-        Some(_) -> "minor"
-        None -> "unknown"
+        Some(_)              -> "minor"
+        None                 -> "unknown"
     end
 end
 
@@ -394,7 +395,7 @@ test "branching and errors"
     assert String.to_int("7")! == 7
     assert Some(1) is Some(_)
 
-    patch = Json.decode_as<{due: Presence<Maybe<Int>>}>(`{"due": null}`)!
+    patch = Json.decode_as<{due: Presence<Option<Int>>}>(`{"due": null}`)!
     assert patch.due == Presence.Present(None)
     assert Presence.with_default(patch.due, Some(5)) == None
 end
@@ -411,7 +412,7 @@ test result: ok. 1 passed, 0 failed
 - Every collection is an `Iter`, and the algorithms are `Iter`'s functions:
   `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.count`, `Iter.sort`. There is
   no `List.map`. Operations particular to one container stay on its type:
-  `List.head`, `List.length`, `Map.get`, `Set.insert`, `Set.union`.
+  `List.first`, `List.length`, `Map.get`, `Set.insert`, `Set.union`.
 - Adapters are lazy. `Iter.to_list`, `to_vector`, `to_set` and `to_map`
   collect, and `String.join` joins strings.
 - A fold's starting value comes before its callback:
@@ -435,7 +436,7 @@ test "iteration and pipes"
 
     assert evens == [20, 40, 60, 80, 100]
     assert Iter.reduce(evens, 0, fn acc, n -> acc + n) == 300
-    assert List.head(evens) == Some(20)
+    assert List.first(evens) == Some(20)
     assert ["b", "a"] |> Iter.sort() |> String.join(", ") == "a, b"
     assert Iter.map_reduce([1, 2], 0, fn total, n -> (total + n, total)) == (3, [0, 1])
 end
@@ -513,23 +514,23 @@ entry_points = ["main"]
   arguments and environment and returns it in `Ok`. An `Err` stops the program
   before `main`. The struct has at most one `Context` field, which boot builds
   with `Context.root()`.
-- Code reads a field as `App.field`. The statement `with App.field = value`
-  replaces it from that line to the end of the block. Several fields take
-  several lines.
-- `test "name"` blocks, closed by `end`, sit beside the code. `assert` checks a `Bool`,
-  `Some` or `Ok`, or a pattern; `refute` the opposite. `nomi test` runs them.
+- Code reads a field as `App.field`. `with App.field = value` replaces
+  one field to the end of the block. A closure keeps the fields in force
+  where it is made.
+- `test "name"` blocks, closed by `end`, sit beside the code. `assert`
+  checks a `Bool`, `Some` or `Ok`, or a pattern; `refute` the opposite.
+  `nomi test` runs them.
 - A `group` holds at most one `clock`, `boot` and `setup`, in that order, then
   its tests. Groups do not nest. `boot server.boot(startup)` calls an entry's
   boot; a test may also call `server.boot(startup)` itself to assert on the
   `Result`. A test binds the setup value with a pattern:
   `test "loads rows", db`. Each test runs clock, boot, setup and body
   afresh. `clock Clock.Virtual` makes waits instant.
-- Tasks start only inside a `concurrent` block, `concurrent` alone on its
+- Tasks start only in a `concurrent` block, `concurrent` alone on its
   line and `end`, which waits for them:
   `Task.spawn(fn -> ...)` and `Task.await(task)`, from `std::tasks`. Every task
   is awaited. `std::channels` splits a channel into a `Sender` and a
-  `Receiver`. A `Supervisor` is created only while `boot` builds the app
-  struct.
+  `Receiver`. A `Supervisor` is created only during `boot`.
 
 ```nomi-run
 import
@@ -542,7 +543,7 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{greeting: Map.get(startup.env, "GREETING") |> Maybe.with_default("hello")})
+    Ok(App{greeting: Map.get(startup.env, "GREETING") |> Option.with_default("hello")})
 end
 
 fn greet(name: String) -> String
@@ -563,11 +564,12 @@ group "greetings"
     end
 
     test "tasks"
-        total = concurrent
-            a = Task.spawn(fn -> 20)
-            b = Task.spawn(fn -> 22)
-            Task.await(a) + Task.await(b)
-        end
+        total =
+            concurrent
+                a = Task.spawn(fn -> 20)
+                b = Task.spawn(fn -> 22)
+                Task.await(a) + Task.await(b)
+            end
 
         assert total == 42
     end
@@ -588,12 +590,12 @@ test result: ok. 2 passed, 0 failed
   gives the order, punctuation and words. `DateTime.format(at, locale, date:
   .Long, time: .Short)` takes a style instead. `Date`, `Time` and
   `NaiveDateTime` have the same two functions.
-- In `en-US`, a skeleton with a date and a time puts a comma after the year,
-  and writes U+202F, a narrow no-break space, before `AM` or `PM`. A test
-  that compares against a plain space fails; write `\u{202f}`.
-- `DateTimePattern`, `DatePattern` and `TimePattern` write fixed numeric text
-  for file names, logs and protocols, with `to_string_with`. They refuse
-  month and weekday names and `AM`/`PM`, which are words of a language.
+- In `en-US`, a skeleton with a date and a time puts a comma after the
+  year and U+202F, a narrow no-break space, before `AM` or `PM`; a test
+  writes it as `\u{202f}`.
+- `DateTimePattern`, `DatePattern` and `TimePattern` write fixed numeric
+  text for file names, logs and protocols with `to_string_with`. They
+  refuse month and weekday names and `AM`/`PM`.
 
 ```nomi-run
 import std::calendar.{DateTime, DateTimeFields, DateTimePattern}

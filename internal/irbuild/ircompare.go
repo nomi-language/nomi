@@ -6,11 +6,10 @@ package irbuild
 //
 // `ir.Compare` is the node and internal/ir/compare.go argues its existence.
 // The producer's job is to establish what that node's constructor cannot: that
-// both operands are the SAME shape and that the shape is in the retained
-// scalar, typed primitive-leaf list or anchored prelude enum domain. Mixed kinds and dispatched
-// equality remain outside this producer. Prelude enum equality selects the existing structural
-// comparator, with scalar payloads and no handwritten Equatable impl. Local struct
-// equality selects it only when no Equatable impl exists for the struct.
+// both operands are the SAME shape. Mixed kinds decline. `==` and `!=` then
+// take the arm of their record's form (irequality.go); an ordering compares
+// two Ints, Floats or Bools natively, a tuple part by part, and anything else
+// through its `impl Comparable`.
 //
 // # The short-circuit, and the asymmetric row that is the reason it is here
 //
@@ -69,8 +68,9 @@ func (bl *irScalarBuilder) compare(t *ast.Binary, op ir.CompareOp) (ir.Temp, kin
 		return bare()
 	}
 	if bl.bareEqualityOperand(t.Left, op) && bl.bareEqualityOperand(t.Right, op) {
-		// `None == None`: neither side has a type, so the checker's (or
-		// Unit's) instance types both. Two constants; no effect moves.
+		// `None == None`: neither side has an expected type, so the
+		// instance the checker records for the left types both. Two
+		// constants; no effect moves.
 		k, ok := bl.bareVariantOwnKind(t.Left)
 		if !ok {
 			return no()
@@ -99,7 +99,7 @@ func (bl *irScalarBuilder) compare(t *ast.Binary, op ir.CompareOp) (ir.Temp, kin
 	}
 	if !mobile {
 		// An impure left operand is forced into a temporary so a later
-		// operand's statements cannot be hoisted ahead of it. `bl.binary`'s
+		// operand's instructions cannot change the value it holds. `bl.binary`'s
 		// own arithmetic path does the same, with the same node and the same
 		// position.
 		c := ir.NewCopy(bl.g.irNodePos(t.Left), bl.f.NewTemp(), lhs)
@@ -117,7 +117,7 @@ func (bl *irScalarBuilder) compare(t *ast.Binary, op ir.CompareOp) (ir.Temp, kin
 		// argument or a return takes its parameter's.
 		rhs, rk, rmobile, ok = bl.preludeBareValue(t.Right, lk)
 	} else if c, isCall := t.Right.(*ast.Call); isCall && !op.Ordering() && lk.tag == tagNamed && lk.def != nil && lk.def.preludeOf != nil {
-		// `x == Maybe.Some(v)`: the checker solved both operands as one
+		// `x == Option.Some(v)`: the checker solved both operands as one
 		// type, so the constructor takes the other operand's instance where
 		// the call site recorded none (a stdlib prompt's).
 		at, n := bl.b, len(bl.b.Instrs())
@@ -155,11 +155,11 @@ func (bl *irScalarBuilder) lowerComparisonOperand(n ast.Node) (ir.Temp, kind, bo
 
 // embedsWidenedOperand says which operand of an equality is lowered at the
 // other's type, when the checker typed the two apart only by an embedded
-// value inside a generic type: `Some(circle) == Some(Shape.Dot)` compares a
-// Maybe<Circle> with a Maybe<Shape>. The operand whose type is assignable to
+// value inside a generic type: `Some(circle) == Some(Shape.Dot)` compares an
+// Option<Circle> with an Option<Shape>. The operand whose type is assignable to
 // the other's (TypeAssignable) is the narrower, and it is lowered at the
 // wider type, so its embedded values widen where they sit, as they do where
-// a Maybe<Shape> is expected. The two values then have one runtime shape. A
+// an Option<Shape> is expected. The two values then have one runtime shape. A
 // value of the embedded type itself beside its enum (`circle == shape`) is
 // left to compareOperands, which widens it after lowering.
 func (bl *irScalarBuilder) embedsWidenedOperand(t *ast.Binary, op ir.CompareOp) (wantL kind, widenL bool, wantR kind, widenR bool) {
@@ -184,9 +184,7 @@ func (bl *irScalarBuilder) embedsWidenedOperand(t *ast.Binary, op ir.CompareOp) 
 }
 
 // bareEqualityOperand reports an equality operand that is a bare payload-free
-// prelude variant (`None`), which has no type of its own. Only a test body
-// built for the VM takes it: the test-body reader does not spell it, and a
-// named function's comparison does not admit it.
+// prelude variant (`None`), which has no type of its own.
 func (bl *irScalarBuilder) bareEqualityOperand(n ast.Node, op ir.CompareOp) bool {
 	if op.Ordering() {
 		return false
@@ -195,7 +193,7 @@ func (bl *irScalarBuilder) bareEqualityOperand(n ast.Node, op ir.CompareOp) bool
 	if !ok {
 		return false
 	}
-	// `Direction.North` has the same spelling as `Maybe.None`; only a
+	// `Direction.North` has the same spelling as `Option.None`; only a
 	// payload-free PRELUDE variant lacks a type of its own.
 	_, _, vs, prelude := bl.g.resolvedPreludeVariant(name, line, col)
 	return prelude && !vs.carries()
@@ -227,96 +225,38 @@ func (bl *irScalarBuilder) bareEqualityOperands(t *ast.Binary, op ir.CompareOp) 
 	}, true
 }
 
-// irEmptyCollectionKind is an empty Map, Set or Vector literal's kind, which
-// has no element types until a consuming position supplies them.
-func irEmptyCollectionKind(k kind) bool {
-	return k == kindEmptyMap || k == kindEmptySet || k == kindEmptyVector
-}
-
-// irEmptyListsAtInt is tuple kind k with each untyped empty list in it, at
-// any depth of tuples, a `List<Int>`, and whether k held one. An element
-// nothing reads is unobservable, so any element type compares the same.
-func (g *gen) irEmptyListsAtInt(k kind) (kind, bool) {
-	if k == kindEmptyList {
-		return listKindIn(g, kindInt), true
-	}
-	if k.tag != tagTuple || k.comp == nil {
-		return k, false
-	}
-	parts := make([]kind, len(k.comp.parts))
-	held := false
-	for i, p := range k.comp.parts {
-		var h bool
-		parts[i], h = g.irEmptyListsAtInt(p)
-		held = held || h
-	}
-	if !held {
-		return k, false
-	}
-	return g.tupleKind(parts), true
-}
-
-// compareOperands is `compare` once both operands are lowered.
+// compareOperands is `compare` once both operands are lowered: an
+// equality by its record (equality), an ordering by its record
+// (ordering).
 func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs ir.Temp, lk kind,
 	rhs ir.Temp, rk kind, rmobile bool) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	ok := true
 	if !op.Ordering() {
-		if lk.tag == tagEmptyList && rk.tag == tagEmptyList {
-			// `[] == []`: no element is read, so the element type is
-			// unobservable; see untypedListPair.
-			want := listKindIn(bl.g, kindInt)
-			if lhs, lk, ok = bl.coerceEmpty(t.Left, lhs, lk, want); ok {
-				rhs, rk, ok = bl.coerceEmpty(t.Right, rhs, rk, want)
-			}
-		} else if want, holds := bl.g.irEmptyListsAtInt(lk); holds && lk == rk {
-			// `(1, []) == (1, [])`: the same, as `[] == []` is, for an
-			// empty list inside a tuple whose element type nothing fixed.
-			if lhs, lk, ok = bl.coerceEmpty(t.Left, lhs, lk, want); ok {
-				rhs, rk, ok = bl.coerceEmpty(t.Right, rhs, rk, want)
-			}
-		} else if lk.tag == tagList && rk.tag == tagEmptyList {
-			rhs, rk, ok = bl.coerceEmpty(t.Right, rhs, rk, lk)
-		} else if rk.tag == tagList && lk.tag == tagEmptyList {
-			lhs, lk, ok = bl.coerceEmpty(t.Left, lhs, lk, rk)
-		} else if irEmptyCollectionKind(lk) && lk == rk {
-			// `{} == {}`: as `[] == []`, no element is read, so both
-			// take the fill an open element takes (typeOpenEmpty).
-			if lhs, lk, ok = bl.typeOpenEmpty(t.Left, lhs, lk); ok {
-				rhs, rk, ok = bl.typeOpenEmpty(t.Right, rhs, rk)
-			}
-		} else if irEmptyCollectionKind(rk) && !irEmptyCollectionKind(lk) {
-			// `v == []`: the empty Vector, Set or Map takes the other
-			// operand's element types.
-			rhs, rk, ok = bl.coerceEmpty(t.Right, rhs, rk, lk)
-		} else if irEmptyCollectionKind(lk) && !irEmptyCollectionKind(rk) {
-			lhs, lk, ok = bl.coerceEmpty(t.Left, lhs, lk, rk)
-		} else if irEmbeddedIn(rk, lk) {
+		if irEmbeddedIn(rk, lk) {
 			// `circle == shape`: the embedded value widens into its
 			// `embeds` variant, as it does entering a Shape position.
-			lhs, lk, ok = bl.coerceEmpty(t.Left, lhs, lk, rk)
+			lhs, lk, ok = bl.convertTo(t.Left, lhs, lk, rk)
 		} else if irEmbeddedIn(lk, rk) {
-			rhs, rk, ok = bl.coerceEmpty(t.Right, rhs, rk, lk)
+			rhs, rk, ok = bl.convertTo(t.Right, rhs, rk, lk)
 		} else if irHeldKind(lk) && !irHeldKind(rk) {
 			// `t == (1, "a")` with `t: Equatable`: the concrete value is
 			// boxed as the interface value it is compared with, and the two
 			// compare by their run-time types below (spec §12 *Interface
 			// values*).
-			rhs, rk, ok = bl.coerceEmpty(t.Right, rhs, rk, lk)
+			rhs, rk, ok = bl.convertTo(t.Right, rhs, rk, lk)
 		} else if irHeldKind(rk) && !irHeldKind(lk) {
-			lhs, lk, ok = bl.coerceEmpty(t.Left, lhs, lk, rk)
+			lhs, lk, ok = bl.convertTo(t.Left, lhs, lk, rk)
 		}
 	}
 	if !ok || lk != rk {
 		return no()
 	}
 	if bl.recording > 0 && !rmobile {
-		// Inside a recording subject the right operand is named twice, once
-		// in the record and once in the comparison, so an impure one is
-		// forced into a temporary first. Without it the reader would splice
-		// the expression into both places, and `assert 2 == f(1)` would call
-		// `f` twice and print a row computed by the first call. Outside a
-		// recording subject `bl.record` is a no-op, so no hoist is needed.
+		// Inside a recording subject the right operand is read twice, once
+		// by the record and once by the comparison, so an impure one is
+		// forced into a temporary first. Outside a recording subject
+		// `bl.record` is a no-op, so no copy is needed.
 		c := ir.NewCopy(bl.g.irNodePos(t.Right), bl.f.NewTemp(), rhs)
 		bl.b.Append(c)
 		bl.side(c.Dst(), irScalarSide{k: rk, copy: irCopyForce})
@@ -325,183 +265,86 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 	// The rows, in source order: both operands of `== != < > <= >=` are
 	// worth showing, and the redundancy rule that drops `1 = 1` is rt's to
 	// apply. Recorded before any route is chosen, so a comparison answered
-	// by an impl call shows its operands too.
-	bl.record(t.Left, lhs, lk, true)
-	bl.record(t.Right, rhs, rk, true)
-	if irHeldKind(lk) && !op.Ordering() {
-		// Two interface values: the machine compares them by their run-time
-		// types, through a hand-written impl when there is one (ir.ValIface).
-		return bl.equalityCompare(t, op, ir.ValIface, lhs, rhs), kindBool, false, true
+	// by an impl call shows its operands too. The `==` that an assertion
+	// subject's `Option.equal(a, b)` is lowered as (asOperator), whose
+	// operands are the call's own nodes, hands them to the call instead,
+	// which records them as its rows (recordedQualCall).
+	if c := bl.qualRecord; c != nil && len(c.Args) == 2 && t.Left == argExpr(c.Args[0]) && t.Right == argExpr(c.Args[1]) {
+		bl.qualRecordArgs = irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{lk, rk}, mobile: []bool{true, true}, ok: true}
+		bl.qualRecordSeen = true
+	} else {
+		bl.record(t.Left, lhs, lk, true)
+		bl.record(t.Right, rhs, rk, true)
 	}
-	if op.Ordering() && lk.tag == tagNamed && !isDecimalKind(lk) {
-		if bl.g.implsByIface["Comparable"][lk] == nil && bl.g.stdCompareAt(lk, stdEnumKind(stdEnumOrdering)) != nil {
-			// A std type's own `impl Comparable` (Date, Time, a Vector
-			// is below): its compare answers an Ordering.
-			if _, isVector := vectorElem(lk); !isVector {
-				return bl.stdRankedCompare(t, op, lhs, rhs, lk, rmobile)
-			}
+	// The result is not mobile, as `bl.binary`'s arithmetic result is
+	// not: a comparison in a left-operand position is forced into a Copy.
+	if op.Ordering() {
+		v, ok := bl.ordering(t, op, lhs, rhs, lk, rmobile)
+		if !ok {
+			return no()
 		}
-		if _, isVector := vectorElem(lk); !isVector || bl.g.implsByIface["Comparable"][lk] != nil {
-			return bl.rankedCompare(t, op, lhs, rhs, lk, rmobile)
-		}
+		return v, kindBool, false, true
 	}
-	if op.Ordering() && lk.tag == tagTuple {
-		// A tuple compares lexicographically (irtuplecompare.go).
-		return bl.tupleRankedCompare(t, op, lhs, rhs, lk)
+	v, ok := bl.equality(t, op, lhs, rhs, lk, rmobile)
+	if !ok {
+		return no()
 	}
-	if lk == kindUnit && !op.Ordering() {
-		// Unit has one value, so `==` is True and `!=` False once both
-		// operands have run, as rt.Equal answers.
-		c := ir.NewBool(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op == ir.OpEq)
+	return v, kindBool, false, true
+}
+
+// ordering lowers `<`, `<=`, `>` or `>=` over two lowered operands of
+// kind k by the form the checker recorded for the operator t, a by-impl
+// record split by the route machineImpls gives its impl: an impl the
+// machine computes natively (Int's, Float's and Bool's compare), one
+// ir.Compare of the scalar; by shape, a tuple's lexicographic compare
+// (tupleRankedCompare); any other impl, a call of the compare the record
+// names and a test of the rank of the Ordering it answers
+// (rankedCompare). An ordering over interface values, by dispatch, has
+// no arm: the checker rejects one written over them, and a generic call
+// that would instantiate one at an interface type, since an interface type
+// meets no Comparable bound (spec §12 *Interface values*). It reaches
+// here only in the instance of a generic refinement's `try_from` that the
+// checker types at its bounds' interfaces for the rule's effect walk
+// (analysis.RefinementRuleCheck), which is never run, and declines. An arm
+// that cannot lower its operands, and an operator with no record an arm
+// reads, decline here.
+func (bl *irScalarBuilder) ordering(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind, rmobile bool) (ir.Temp, bool) {
+	use := bl.g.operatorUse(t)
+	var form analysis.OperatorForm
+	if use != nil {
+		form = use.Form
+	}
+	machine := bl.g.machineRouteOf(use)
+	switch {
+	case machine == routeNative && (k == kindInt || k == kindFloat || k == kindBool):
+		c := ir.NewCompare(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op, irParamShape(k), lhs, rhs)
 		bl.b.Append(c)
 		bl.side(c.Dst(), irScalarSide{k: kindBool})
-		return c.Dst(), kindBool, false, true
-	}
-	list := irEqualityContainerKind(lk)
-	prelude := bl.g.irPreludeEqualityKind(lk)
-	decimal := isDecimalKind(lk)
-	if !op.Ordering() {
-		// See irequality.go: an enum first, since std's derived enum impls
-		// compare structurally, then std's own impls, then the
-		// remaining nominal and structural kinds.
-		if v, ok, handled := bl.enumEquality(t, op, lhs, rhs, lk); handled {
-			if !ok {
-				return no()
-			}
-			return v, kindBool, false, true
+		return c.Dst(), true
+	case form == analysis.OperatorStructural && k.tag == tagTuple:
+		return bl.tupleRankedCompare(t, op, lhs, rhs, k)
+	case form == analysis.OperatorByImpl && machine == routeUnset && use.Impl != nil:
+		if v, ok := bl.rankedCompare(t, op, lhs, rhs, k, rmobile); ok {
+			return v, true
 		}
-		if v, ok := bl.stdEquality(t, lhs, rhs, lk, rmobile); ok {
-			return bl.equalityNegate(t, op, v), kindBool, false, true
-		}
-		if v, ok, handled := bl.valueEquality(t, op, lhs, rhs, lk); handled {
-			if !ok {
-				return no()
-			}
-			return v, kindBool, false, true
-		}
-	}
-	if op.Ordering() && decimal {
-		return bl.stdRankedCompare(t, op, lhs, rhs, lk, rmobile)
-	}
-	if op.Ordering() && (lk == kindString || lk.tag == tagList) {
-		return bl.comparableRankedCompare(t, op, lhs, rhs, lk, rmobile)
-	}
-	if _, isVector := vectorElem(lk); op.Ordering() && isVector {
-		return bl.comparableRankedCompare(t, op, lhs, rhs, lk, rmobile)
-	}
-	structural := bl.structEqualityAt(t, lk)
-	// std's Byte and Bytes are rt leaves rt.Equal compares by content,
-	// which is also the body of std's own `impl Equatable` for each
-	// (`a == b`); the VM compares them as it does a container.
-	bytes := !op.Ordering() && irByteValueKind(lk)
-	list = list || bytes
-	if !op.Ordering() && (irStdHandleKind(lk) || irDynamicKind(lk) || irTypeWitnessKind(lk)) {
-		// A Regex compares by its pattern, which rt.Equal reads from the
-		// handle (rt.HostKeyed), a Dynamic by its contents
-		// (rt.DynamicEqual), the body of std's `impl Equatable` for it,
-		// and a `Type<T>` witness by the type it names
-		// (rt.TypeWitnessEqual).
-		list = true
-	}
-	if !op.Ordering() && irScalarRangeKind(lk) {
-		// A Range over a scalar: its fields are scalars and a Maybe of one,
-		// so Range's Equatable and rt.Equal answer alike; the VM holds
-		// it as a container rt.Equal compares.
-		list = true
-	}
-	if (!irScalarLeafKind(lk) || lk.def != nil) && !prelude && !decimal && !list && !structural {
-		// Other named types need program-scoped method selection. A missed
-		// impl lookup must never silently become structural comparison.
-		return no()
-	}
-	shape := irParamShape(lk)
-	if list && !op.Ordering() {
-		// A Vector is a generic host type, whose parameter shape is unknown;
-		// as an equality operand it is a container like a List or a Map.
-		shape = ir.ValContainer
-	}
-	if shape == ir.ValUnknown || (op.Ordering() && shape != ir.ValInt && shape != ir.ValFloat && !(shape == ir.ValBool && lk == kindBool)) {
-		// Ordering outside Int and Float declines. Asked here as well as in
-		// `ir.NewCompare` because the constructor panics, as a producer-bug
-		// fence, and a Nomi program that writes `"a" < "b"` must decline
-		// rather than crash.
-		return no()
-	}
-	c := ir.NewCompare(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op, shape, lhs, rhs)
-	bl.b.Append(c)
-	bl.side(c.Dst(), irScalarSide{k: kindBool})
-	// IMPURE, for `bl.binary`'s reason about every arith shape: the answer is
-	// computed by an instruction rather than named by a local, so a
-	// comparison in a left-operand position hoists.
-	return c.Dst(), kindBool, false, true
-}
-
-// Only anchored prelude enums with scalar or Decimal payloads use structural comparison
-// here. User nominal types take the program-scoped Equatable selection.
-func (g *gen) irPreludeEqualityKind(k kind) bool {
-	if k.tag != tagNamed || !irRetainedEnumKind(k.def) || k.def.preludeOf == nil || g.handWrittenNominalEquatable(k) {
-		return false
-	}
-	spec := k.def.preludeOf.spec
-	outcome := spec == preludeSpecFor("std/tasks", "Outcome")
-	if !outcome && spec != preludeSpecFor("std/maybe", "Maybe") && spec != preludeSpecFor("std/results", "Result") && spec != preludeSpecFor("std/literals", "Fragment") {
-		return false
-	}
-	for _, v := range k.def.variants {
-		for _, p := range v.payloads {
-			// Outcome's Failure carries two String variants, which valueEqual
-			// compares by tag and message as it compares the other payloads.
-			failure := outcome && p.k.tag == tagNamed && p.k.def == namedPayloadDefs()[outcomeFailure]
-			// A container payload compares structurally under both the
-			// derived impl and rt.Equal: a container's `==` never
-			// dispatches.
-			// A Decimal payload compares with rt.EqDecimal under both: it is
-			// the host body of std's `impl Equatable for Decimal`, and
-			// rt.Equal calls it for a Decimal.
-			// A distinct over a tuple or a container compares through its
-			// inner value under the derived impl, and rt.Equal does the same;
-			// a hand-written impl on it answers through vm/keys.go either way.
-			composite := p.k.tag == tagNamed && irCompositeDistinct(p.k.def) && p.k.def.inner.tag != tagFunc
-			if !irScalarLeafKind(p.k) && p.k != kindUnit && !failure && !irEqualityContainerKind(p.k) && !isDecimalKind(p.k) && !composite {
-				return false
+	case form == analysis.OperatorDispatched:
+		// Values of a type parameter an abstract body leaves open, held as
+		// its Comparable bound: a call through the bound of compare, and a
+		// test of its rank (boundcall.go).
+		if p := bl.g.boundComparePlan(); p != nil {
+			call, done := bl.operatorCall(t)
+			defer done()
+			args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{k, k}, mobile: []bool{true, rmobile}, ok: true}
+			if ordered, ok := bl.rankedCall(call, args, p); ok {
+				c := ir.NewCompareRank(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op, ordered)
+				bl.b.Append(c)
+				bl.side(c.Dst(), irScalarSide{k: kindBool})
+				return c.Dst(), true
 			}
 		}
 	}
-	return true
-}
-
-// A local struct with scalar fields and no Equatable impl anywhere in the
-// program, as noEquatableImpl establishes. Such a type compares structurally
-// through valueEqual. An impl, derived or written, keeps the comparison on the
-// impl route and outside this producer.
-func (g *gen) irStructEqualityKind(k kind) bool {
-	if k.tag != tagNamed || irParamShape(k) != ir.ValStruct || k.def.foreign != "" || !g.noEquatableImpl(k) {
-		return false
-	}
-	for _, f := range k.def.fields {
-		if !irScalarLeafKind(f.k) || f.k.def != nil {
-			return false
-		}
-	}
-	return true
-}
-
-// structEqualityAt is irStructEqualityKind for the operator t: a struct
-// with scalar fields that `==` compares by shape, as the checker recorded
-// (equatableVerdict).
-func (bl *irScalarBuilder) structEqualityAt(t *ast.Binary, k kind) bool {
-	if k.tag != tagNamed || irParamShape(k) != ir.ValStruct || k.def.foreign != "" {
-		return false
-	}
-	if _, _, has, known := bl.equatableVerdict(t, k); has || !known {
-		return false
-	}
-	for _, f := range k.def.fields {
-		if !irScalarLeafKind(f.k) || f.k.def != nil {
-			return false
-		}
-	}
-	return true
+	bl.g.noteUnreadOperator(t, familyOrdering)
+	return ir.NoTemp, false
 }
 
 // shortCircuit lowers `a and b` / `a or b` through the shared shape.
@@ -567,154 +410,59 @@ func (bl *irScalarBuilder) shortCircuit(t *ast.Binary) (ir.Temp, kind, bool, boo
 	rightExit := bl.b
 	bl.b = sc.Finish(rightExit, rightPos, rhs)
 	bl.side(dst, irScalarSide{k: kindBool})
-	// MOBILE: the destination is storage two Copies write and a reader reads,
-	// and so pure and safe to read twice.
+	// Mobile: the destination is storage two Copies write, and reading it
+	// has no effect, so it is safe to read twice.
 	return dst, kindBool, true, true
 }
 
-// rankedCompare lowers an ordering operator on a named type through its
-// `impl Comparable`, the first route for an ordering operator: the impl's
-// compare answers an Ordering and the operator tests its rank. The impl is
-// this file's; the program's own when this body is a std generic instance at
-// a program type (`item < m` in `Iter.min<Level>`, which callerImplPlan
-// answers as it answers `Comparable.compare(item, m)` there); or a sibling
-// file's.
-func (bl *irScalarBuilder) rankedCompare(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind, rmobile bool) (ir.Temp, kind, bool, bool) {
-	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	ord := stdEnumKind(stdEnumOrdering)
-	impl := bl.g.implsByIface["Comparable"][k]
-	if impl == nil {
-		pair := &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
-		args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{k, k}, mobile: []bool{true, rmobile}, ok: true}
-		if p := bl.callerImplPlan(pair, args, "Comparable", "compare", k); p != nil && p.result == ord {
-			v, _, _, ok := bl.qualEmit(pair, args, p)
-			if !ok {
-				return no()
-			}
-			c := ir.NewCompareRank(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op, v)
-			bl.b.Append(c)
-			bl.side(c.Dst(), irScalarSide{k: kindBool})
-			return c.Dst(), kindBool, false, true
-		}
-		// The impl is in a sibling file (`impl Comparable for Widget` beside
-		// Widget's declaration): its retained compare, as a sort takes it.
-		sym := bl.siblingCompareSym(k)
-		if sym == nil {
-			return no()
-		}
-		call := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), sym, lhs, rhs)
-		bl.b.Append(call)
-		bl.side(call.Dst(), irScalarSide{k: ord, deferrable: true})
-		c := ir.NewCompareRank(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op, call.Dst())
-		bl.b.Append(c)
-		bl.side(c.Dst(), irScalarSide{k: kindBool})
-		return c.Dst(), kindBool, false, true
-	}
-	if !impl.lowerable {
-		return no()
-	}
-	it := impl.items["compare"]
-	if it == nil || !it.lowerable || len(it.params) != 2 || it.params[0] != k || it.params[1] != k || it.result != ord {
-		return no()
-	}
-	call := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), bl.g.irCalleeSym(it, "Comparable.compare"), lhs, rhs)
-	bl.b.Append(call)
-	bl.side(call.Dst(), irScalarSide{k: ord, deferrable: true})
-	c := ir.NewCompareRank(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op, call.Dst())
-	bl.b.Append(c)
-	bl.side(c.Dst(), irScalarSide{k: kindBool})
-	return c.Dst(), kindBool, false, true
-}
-
-// comparableRankedCompare lowers `<`, `<=`, `>` or `>=` on a String, a Bool,
-// a List or a Vector through the type's `Comparable.compare`:
-// std's retained body for a String or a Bool, and List.compare /
-// Vector.compare with the element comparator for a container. The operator
-// tests the answer's rank.
-func (bl *irScalarBuilder) comparableRankedCompare(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind, rmobile bool) (ir.Temp, kind, bool, bool) {
-	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	call := &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
+// rankedCompare lowers `<`, `<=`, `>` or `>=` through an `impl
+// Comparable` and tests the rank of the Ordering its compare answers. The
+// impl is the one the operator's record names, called as that record's
+// call (operatorCall): a List's or a Vector's, std's own, through
+// containerCompareAny, the machine's lexicographic intrinsic over the
+// element type's compare, else std's instance, as `List.compare(a, b)`
+// is; any other, a program's in this file or another and std's (a
+// Decimal's host, a String's or a Date's body), planned by
+// recordedCallPlan.
+func (bl *irScalarBuilder) rankedCompare(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind, rmobile bool) (ir.Temp, bool) {
+	call, done := bl.operatorCall(t)
+	defer done()
 	args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{k, k}, mobile: []bool{true, rmobile}, ok: true}
 	var ordered ir.Temp
-	switch {
-	case k.tag == tagList:
-		v, _, _, ok := bl.containerCompareAny(call, args, "List")
-		if !ok {
-			return no()
-		}
-		ordered = v
-	case k.tag == tagNamed:
-		v, _, _, ok := bl.containerCompareAny(call, args, "Vector")
-		if !ok {
-			return no()
-		}
-		ordered = v
-	default:
-		f := bl.g.stdCompareAt(k, stdEnumKind(stdEnumOrdering))
-		if f == nil || f.irBody == nil {
-			return no()
-		}
-		c := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), f.irBody.Sym(), lhs, rhs)
-		bl.b.Append(c)
-		bl.side(c.Dst(), irScalarSide{k: stdEnumKind(stdEnumOrdering), deferrable: true})
-		ordered = c.Dst()
+	var ok bool
+	if owner := containerCompareOwner(k); owner != "" {
+		ordered, _, _, ok = bl.containerCompareAny(call, args, owner)
+	} else {
+		ordered, ok = bl.rankedCall(call, args, bl.recordedCallPlan(call, args, "Comparable.compare"))
+	}
+	if !ok {
+		return ir.NoTemp, false
 	}
 	c := ir.NewCompareRank(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op, ordered)
 	bl.b.Append(c)
 	bl.side(c.Dst(), irScalarSide{k: kindBool})
-	return c.Dst(), kindBool, false, true
+	return c.Dst(), true
 }
 
-// stdRankedCompare lowers an ordering operator on Decimal through std's
-// `impl Comparable for Decimal`: the approved host
-// `rt.DecimalCompare` answers an Ordering and the operator tests its rank.
-func (bl *irScalarBuilder) stdRankedCompare(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind, rmobile bool) (ir.Temp, kind, bool, bool) {
-	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	ord := stdEnumKind(stdEnumOrdering)
-	if bl.g.implsByIface["Comparable"][k] != nil {
-		return no()
+// containerCompareOwner is the std container whose own `impl
+// Comparable` orders values of kind k, List or Vector, which
+// containerCompareAny lowers; "" for any other kind. Neither container
+// takes another impl of Comparable.
+func containerCompareOwner(k kind) string {
+	if k.tag == tagList {
+		return "List"
 	}
-	f := bl.g.stdCompareAt(k, ord)
-	if f == nil {
-		return no()
+	if _, isVector := vectorElem(k); isVector {
+		return "Vector"
 	}
-	call := &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
-	args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{k, k}, mobile: []bool{true, rmobile}, ok: true}
-	p := bl.stdFuncPlan(call, args, f)
-	if p == nil {
-		return no()
-	}
-	v, _, _, ok := bl.qualEmit(call, args, p)
-	if !ok {
-		return no()
-	}
-	c := ir.NewCompareRank(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op, v)
-	bl.b.Append(c)
-	bl.side(c.Dst(), irScalarSide{k: kindBool})
-	return c.Dst(), kindBool, false, true
+	return ""
 }
 
-// stdEquality lowers `a == b` over a std named type through std's own
-// `impl Equatable`: a call to its retained `equal` body or approved host.
-// `!=` does not take this route.
-func (bl *irScalarBuilder) stdEquality(t *ast.Binary, lhs, rhs ir.Temp, k kind, rmobile bool) (ir.Temp, bool) {
-	if k.tag != tagNamed || k.def == nil || bl.g.implsByIface["Equatable"][k] != nil || bl.structEqualityAt(t, k) {
-		return ir.NoTemp, false
-	}
-	f := bl.g.stdlibImplOf("Equatable.equal", k, k, k)
-	if f == nil || f.result != kindBool {
-		return ir.NoTemp, false
-	}
-	// Inside that `equal` itself (`impl Equatable for Byte { fn equal(a, b)
-	// { a == b } }`) the operator is the primitive comparison the impl is
-	// defined by, and routing it back to the impl recurses forever.
-	if f.decl != nil && bl.f.Sym() == bl.g.irCalleeSym(f.decl, f.decl.Name) {
-		return ir.NoTemp, false
-	}
-	call := &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
-	args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{k, k}, mobile: []bool{true, rmobile}, ok: true}
-	p := bl.stdFuncPlan(call, args, f)
-	if p == nil {
+// rankedCall appends the call of compare that p plans for the operator's
+// call, and answers the Ordering it returns; false when p is nil or
+// answers no Ordering.
+func (bl *irScalarBuilder) rankedCall(call *ast.Call, args irQualArgs, p *irQualPlan) (ir.Temp, bool) {
+	if p == nil || p.result != stdEnumKind(stdEnumOrdering) {
 		return ir.NoTemp, false
 	}
 	v, _, _, ok := bl.qualEmit(call, args, p)

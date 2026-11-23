@@ -7,12 +7,12 @@ import (
 
 // irRetainedRangeKind is a Range over any element the checker can make one
 // of (a `Comparable` type, spec §3): every such type is a value of the
-// callable domain other than an untyped empty collection. A Range value
+// callable domain. A Range value
 // holds its two ends and nothing more; what reads it (contains, a walk,
 // Debug) builds the element's operation itself.
 func irRetainedRangeKind(k kind) bool {
 	elem, ok := rangeElem(k)
-	return ok && elem != kindEmptyList && elem != kindEmptyVector && irCallableValueKind(elem)
+	return ok && irCallableValueKind(elem)
 }
 
 // irRangeDistinctElem is a wrapping distinct element, such as Codepoint, whose
@@ -24,7 +24,7 @@ func irRangeDistinctElem(elem kind) bool {
 func (bl *irScalarBuilder) rangeMake(t *ast.RangeLit) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if t.Start == nil || t.End == nil {
-		return no()
+		panic("irbuild: rangeMake: parser/checker: `3..` gets a Unit end and is rejected (\"range endpoints must have the same type\"); no open-start syntax")
 	}
 	start, elem, _, ok := bl.lower(t.Start)
 	if !ok {
@@ -37,10 +37,9 @@ func (bl *irScalarBuilder) rangeMake(t *ast.RangeLit) (ir.Temp, kind, bool, bool
 	k := bl.g.rangeKindOf(elem)
 	if !irRetainedRangeKind(k) {
 		// elem is a lowered value's kind, in the value domain. The checker
-		// makes a range only of a Comparable type, which no bare `None`,
-		// untyped empty collection or Infallible is ("range endpoint type
-		// List<?1> does not implement Comparable"), so elem is a callable
-		// value's kind.
+		// makes a range only of a Comparable type, which no bare `None`
+		// or Infallible is ("range endpoint type List<?1> does not
+		// implement Comparable"), so elem is a callable value's kind.
 		panic("rangeMake: a Range over " + elem.nomi() + ", which the checker does not make Comparable")
 	}
 	// The Range holds its ends only. Each reader that orders the element
@@ -66,6 +65,32 @@ func (bl *irScalarBuilder) rangeCall(t *ast.Call, args irQualArgs, method string
 		if len(args.kinds) != 1 {
 			return no()
 		}
+	case "start", "stop", "is_inclusive":
+		// A Range's parts, read off its record with no element method, so
+		// a refinement rule generic over a Comparable element reads them as
+		// any body does (ClosedRange, BoundedRange).
+		if len(args.kinds) != 1 {
+			return no()
+		}
+		elem, _ := rangeElem(args.kinds[0])
+		result := kindBool
+		switch method {
+		case "start":
+			result = elem
+		case "stop":
+			// An Option of a program's type is the program's instance, as
+			// stepperSignature types a program's step_by.
+			optionElem, shared := bl.g.sharedOption(elem)
+			if !shared {
+				a, anchored := preludeSpecAnchor(preludeSpecNamed("Option"))
+				if !anchored {
+					return no()
+				}
+				optionElem = bl.g.preludeInstance(a, []kind{elem})
+			}
+			result = optionElem
+		}
+		return bl.qualEmit(t, args, &irQualPlan{token: name, name: name, result: result, host: true})
 	case "step_by":
 		return bl.rangeStepBy(t, args)
 	case "known_count", "is_infinite", "each_while":
@@ -78,7 +103,7 @@ func (bl *irScalarBuilder) rangeCall(t *ast.Call, args irQualArgs, method string
 		if len(args.kinds) != 1 {
 			return no()
 		}
-		v, ok := bl.debugOver(t.Args[0], args.temps[0], args.kinds[0])
+		v, ok := bl.debugOver(t.Args[0], args.temps[0], args.kinds[0], bl.g.operandCheckerType(t.Args[0]))
 		if !ok {
 			return no()
 		}
@@ -95,33 +120,40 @@ func (bl *irScalarBuilder) rangeCall(t *ast.Call, args irQualArgs, method string
 		// The comparator is the one `Iter.sort` orders elements by: the
 		// program's impl, std's retained Nomi body, or a forwarding body
 		// around std's host (Decimal's rt.DecimalCompare), as step_by's is.
-		ref, ok := bl.elemComparator(t, elem)
+		_, elemType := bl.g.recordedTypeArg(t, method, "T")
+		ref, ok := bl.elemComparator(t, elem, elemType)
 		if !ok {
 			return no()
 		}
 		args.temps = append(args.temps, ref)
 	default:
-		return no()
+		// A program's own function over a Range goes to its impl
+		// (callsProgramFunc), and the checker rejects any other name.
+		panic("irbuild: Range." + method + " is no function std declares on a Range")
 	}
 	return bl.qualEmit(t, args, &irQualPlan{token: name, name: name, result: kindBool, host: true})
 }
 
-// rangeFrom builds the unbounded Int ranges `Range.from(n)` and
-// `Range.naturals()` with rangeFromCall's Go delivery.
+// rangeFrom builds the unbounded ranges `Range.from(n)`, of any element
+// with an order (an Int, a Float, a String), and `Range.naturals()`.
 func (bl *irScalarBuilder) rangeFrom(t *ast.Call, args irQualArgs, method string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	want := 0
 	if method == "from" {
 		want = 1
 	}
-	if !args.ok || len(args.kinds) != want || (want == 1 && args.kinds[0] != kindInt) {
+	if !args.ok || len(args.kinds) != want {
 		return no()
 	}
-	k := bl.g.rangeKindOf(kindInt)
+	elem := kindInt
+	if want == 1 {
+		elem = args.kinds[0]
+	}
+	k := bl.g.rangeKindOf(elem)
 	if !irRetainedRangeKind(k) {
 		return no()
 	}
-	if ok := bl.g.rangeOrders(kindInt, t); !ok {
+	if ok := bl.g.rangeOrders(elem, t); !ok {
 		return no()
 	}
 	start := ir.NoTemp
@@ -136,15 +168,15 @@ func (bl *irScalarBuilder) rangeFrom(t *ast.Call, args irQualArgs, method string
 
 // rangeStructLit builds std/ranges' own `Range{start: n, end: None,
 // inclusive: False}`, the body of `Range.from` and `Range.naturals`, as the
-// unbounded Int range rangeFrom builds at a call site. The VM holds a Range
+// unbounded range rangeFrom builds at a call site. The VM holds a Range
 // as its own record (MakeRange), not as a declared struct, so only this
-// shape is admitted: an Int start, a bare `None` end and a `False`
-// inclusive. The call sites never needed the body; a function value
+// shape is admitted: a start of a kind a range holds, a bare `None` end
+// and a `False` inclusive. The call sites never needed the body; a function value
 // (`Iter.map(xs, Range.from)`) does.
 func (bl *irScalarBuilder) rangeStructLit(t *ast.StructLit) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if len(t.Fields) != 3 {
-		return no()
+		panic("irbuild: rangeStructLit: Range is an opaque struct, its literal lowers only in std/ranges, whose two bodies have three fields")
 	}
 	var start ast.Node
 	for _, f := range t.Fields {
@@ -153,26 +185,26 @@ func (bl *irScalarBuilder) rangeStructLit(t *ast.StructLit) (ir.Temp, kind, bool
 			start = f.Value
 		case "stop":
 			if name, _, _, bare := preludeValueName(f.Value); !bare || name != "None" {
-				return no()
+				panic("irbuild: rangeStructLit: std/ranges' Range.from/naturals write `end: None`")
 			}
 		case "inclusive":
 			if name, _, _, bare := preludeValueName(f.Value); !bare || name != "False" {
-				return no()
+				panic("irbuild: rangeStructLit: std/ranges' bodies write `inclusive: False`")
 			}
 		default:
-			return no()
+			panic("irbuild: rangeStructLit: std/ranges' bodies name only start, stop and inclusive, not " + f.Name)
 		}
 	}
 	if start == nil {
-		return no()
+		panic("irbuild: rangeStructLit: std/ranges' bodies set start")
 	}
 	v, k, _, ok := bl.lower(start)
-	if !ok || k != kindInt {
+	if !ok {
 		return no()
 	}
-	rk := bl.g.rangeKindOf(kindInt)
+	rk := bl.g.rangeKindOf(k)
 	if !irRetainedRangeKind(rk) {
-		return no()
+		panic("irbuild: rangeStructLit: Range.from<T> is instantiated only at a Comparable T, whose Range is retained")
 	}
 	n := ir.NewMakeRange(bl.g.irNodePos(t), bl.f.NewTemp(), v, ir.NoTemp, false)
 	bl.b.Append(n)
@@ -199,7 +231,8 @@ func (bl *irScalarBuilder) rangeStepBy(t *ast.Call, args irQualArgs) (ir.Temp, k
 		bl.g.reject("Range.step_by over an unsteppable element", elem.nomi()+" by "+by.nomi(), t)
 		return no()
 	}
-	cmpFn, ok := bl.elemComparator(t, elem)
+	_, elemType := bl.g.recordedTypeArg(t, "step_by", "T")
+	cmpFn, ok := bl.elemComparator(t, elem, elemType)
 	if !ok {
 		return no()
 	}
@@ -213,30 +246,30 @@ func (bl *irScalarBuilder) rangeStepBy(t *ast.Call, args irQualArgs) (ir.Temp, k
 // elemStepper is elem's `Steppable.step_by` at step kind by: the callee
 // symbol of its retained body, with its parameter and result kinds. The
 // program's impl comes first, this file's or the file declaring elem, as
-// sortComparator chooses a comparator; std's impl (Int, Decimal, Codepoint)
-// otherwise.
+// sortComparator chooses a comparator by kind; std's impl (Int, Decimal,
+// Codepoint) otherwise.
 func (bl *irScalarBuilder) elemStepper(elem, by kind) (*ir.Symbol, []kind, kind, bool) {
 	g := bl.g
 	if irNominalElemKind(elem) || irRangeDistinctElem(elem) {
 		for _, d := range g.implsOf(elem) {
-			if d.recv != elem || d.ifaceName != "Steppable" || !d.lowerable {
+			if d.recv != elem || d.ifaceKey != stdIfaceImplKey(stdSteppable) || !d.lowerable {
 				continue
 			}
 			it := d.items["step_by"]
 			if it == nil || !it.lowerable || irImplSource(it) == nil || !g.stepperSignature(it.params, it.result, elem, by) {
 				continue
 			}
-			return g.irCalleeSym(it, elem.nomi()+"."+it.name), it.params, it.result, true
+			return g.irImplSym(it), it.params, it.result, true
 		}
-		if site, params, result, owning := g.siblingImplMember(elem.def, "step_by", "Steppable"); site != nil && g.stepperSignature(params, result, elem, by) {
-			return owning.irCalleeSym(site.item, site.symName), params, result, true
+		if site, params, result, owning := g.siblingImplMember(elem.def, "step_by", stdIfaceImplKey(stdSteppable)); site != nil && g.stepperSignature(params, result, elem, by) {
+			return owning.irImplSym(site.item), params, result, true
 		}
 	}
-	maybeElem, shared := g.sharedMaybe(elem)
+	optionElem, shared := g.sharedOption(elem)
 	if !shared {
 		return nil, nil, kindInvalid, false
 	}
-	step := g.stdIfaceFnAt("Steppable.step_by", elem, []kind{elem, by}, maybeElem)
+	step := g.stdIfaceFnAt(stdSteppable.Func("step_by"), elem, []kind{elem, by}, optionElem)
 	if step == nil || step.irBody == nil {
 		return nil, nil, kindInvalid, false
 	}
@@ -244,34 +277,17 @@ func (bl *irScalarBuilder) elemStepper(elem, by kind) (*ir.Symbol, []kind, kind,
 }
 
 // stepperSignature reports whether a program impl's `step_by` is
-// `(elem, by): Maybe<elem>`.
+// `(elem, by): Option<elem>`.
 func (g *gen) stepperSignature(params []kind, result, elem, by kind) bool {
 	if len(params) != 2 || params[0] != elem || params[1] != by {
 		return false
 	}
-	a, anchored := g.preludeNamed("Maybe")
+	a, anchored := preludeSpecAnchor(preludeSpecNamed("Option"))
 	return anchored && result == g.preludeInstance(a, []kind{elem})
 }
 
-// stdFuncOperand is a stdlib function as a value: a reference to its retained
-// body, or a forwarding body around an approved host. The caller records the
-// Go delivery.
-func (bl *irScalarBuilder) stdFuncOperand(at ast.Node, f *stdFunc) (ir.Temp, bool) {
-	if f.irBody != nil {
-		n := ir.NewRefFunc(bl.g.irNodePos(at), bl.f.NewTemp(), f.irBody.Sym())
-		bl.b.Append(n)
-		return n.Dst(), true
-	}
-	if f.rtCall == "" || !irScalarHost(f) {
-		return ir.NoTemp, false
-	}
-	n := ir.NewFuncValue(bl.g.irNodePos(at), bl.f.NewTemp(), bl.irHostForward(at, f))
-	bl.b.Append(n)
-	return n.Dst(), true
-}
-
 // discreteRef is elem's `Discrete.<name>` as a function value, chosen as
-// `Iter.sort` chooses a comparator (sortComparator): this file's impl, the
+// sortComparator chooses a comparator by kind: this file's impl, the
 // declaring file's, or std's retained body at stdResult. A user distinct
 // (`type Id Int` with `impl Discrete for Id`) walks and counts by its own
 // impl.
@@ -285,13 +301,13 @@ func (bl *irScalarBuilder) discreteRef(at ast.Node, elem kind, name string, para
 	}
 	if irNominalElemKind(elem) || irRangeDistinctElem(elem) {
 		if it := bl.localDiscreteItem(elem, name, params); it != nil {
-			return ref(bl.g.irCalleeSym(it, elem.nomi()+"."+it.name), it.result)
+			return ref(bl.g.irImplSym(it), it.result)
 		}
 		if sym, result := bl.siblingDiscreteSym(elem, name, params); sym != nil {
 			return ref(sym, result)
 		}
 	}
-	f := bl.g.stdIfaceFnAt("Discrete."+name, elem, params, stdResult)
+	f := bl.g.stdIfaceFnAt(stdDiscrete.Func(name), elem, params, stdResult)
 	if f == nil || f.irBody == nil {
 		return ir.NoTemp, false
 	}
@@ -301,7 +317,7 @@ func (bl *irScalarBuilder) discreteRef(at ast.Node, elem kind, name string, para
 // localDiscreteItem is this file's `impl Discrete for elem` member name,
 // written or inherited, with a body the builder can retain.
 func (bl *irScalarBuilder) localDiscreteItem(elem kind, name string, params []kind) *implItem {
-	impl := bl.g.implsByIface["Discrete"][elem]
+	impl := bl.g.implsByIface[stdIfaceImplKey(stdDiscrete)][elem]
 	if impl == nil || !impl.lowerable {
 		return nil
 	}
@@ -329,7 +345,7 @@ func (bl *irScalarBuilder) siblingDiscreteSym(elem kind, name string, params []k
 	for i := range args.temps {
 		args.temps[i], args.mobile[i] = ir.NoTemp, true
 	}
-	p := bl.qualSiblingIfaceImplPlan(call, args, elem.def, name, "Discrete")
+	p := bl.qualSiblingIfaceImplPlan(call, args, elem.def, name, stdIfaceImplKey(stdDiscrete))
 	if p == nil || p.sym == nil {
 		return nil, kindInvalid
 	}

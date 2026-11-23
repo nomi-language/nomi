@@ -39,7 +39,7 @@ impl Matrix
     end
 
     /// The numbers of row `index`, counted from 1, or `None` past the last.
-    pub fn row(matrix: Matrix, index: Int) -> Maybe<List<Int>>
+    pub fn row(matrix: Matrix, index: Int) -> Option<List<Int>>
         matrix.rows
         |> Vector.get(index - 1)?
         |> Iter.to_list()
@@ -48,17 +48,17 @@ impl Matrix
 
     /// The numbers of column `index`, counted from 1, top to bottom, or
     /// `None` past the last.
-    pub fn column(matrix: Matrix, index: Int) -> Maybe<List<Int>>
+    pub fn column(matrix: Matrix, index: Int) -> Option<List<Int>>
         matrix.rows
         |> Iter.map(&Vector.get(&1, index - 1))
-        |> Maybe.collect()
+        |> Option.collect()
     end
 end
 
 fn parse_row(line: String) -> Result<Vector<Int>, Error>
     line
     |> String.words()
-    |> Iter.map(fn word -> String.to_int(word) |> Maybe.to_result(Error.NotANumber(word)))
+    |> Iter.map(fn word -> String.to_int(word) |> Option.to_result(Error.NotANumber(word)))
     |> Result.collect()?
     |> Iter.to_vector()
     |> Ok()
@@ -69,8 +69,8 @@ import matrix.Matrix
 
 test "rows"
     [
-        ("extract row from one number matrix", "1", 1, [1]),
-        ("can extract row", "1 2\n3 4", 2, [3, 4]),
+        ("extract row from one number matrix",              "1",          1, [1]),
+        ("can extract row",                                 "1 2\n3 4",   2, [3, 4]),
         ("extract row where numbers have different widths", "1 2\n10 20", 2, [10, 20]),
         (
             "can extract row from non-square matrix with no corresponding column",
@@ -88,8 +88,8 @@ end
 
 test "columns"
     [
-        ("extract column from one number matrix", "1", 1, [1]),
-        ("can extract column", "1 2 3\n4 5 6\n7 8 9", 3, [3, 6, 9]),
+        ("extract column from one number matrix", "1",                   1, [1]),
+        ("can extract column",                    "1 2 3\n4 5 6\n7 8 9", 3, [3, 6, 9]),
         (
             "can extract column from non-square matrix with no corresponding row",
             "1 2 3 4\n5 6 7 8\n9 8 7 6",
@@ -134,6 +134,6 @@ test result: ok. 10 passed, 0 failed
 ## How it's written
 
 - `Matrix.parse` reads the text once into an opaque struct of a `Vector<Vector<Int>>`, so `row` and `column` index it and never parse again. Each line is split with `String.words`, which ignores the different widths of the numbers.
-- A word that is not a number is `Err(Error.NotANumber(word))`, through `Maybe.to_result` per word and `Result.collect()?` per row and over the rows. `row` is `Vector.get(index - 1)?` as one stage of a pipe. The canonical data has no such case; the test file adds one, marked not canonical.
-- `row` and `column` count from 1, as the canonical data does, and answer `Maybe<List<Int>>`: an index past the last row or column is `None`, which the test file also checks outside the canonical cases. `column` is `Vector.get` on every row, gathered with `Maybe.collect`, so it is `None` if any row is too short.
+- A word that is not a number is `Err(Error.NotANumber(word))`, through `Option.to_result` per word and `Result.collect()?` per row and over the rows. `row` is `Vector.get(index - 1)?` as one stage of a pipe. The canonical data has no such case; the test file adds one, marked not canonical.
+- `row` and `column` count from 1, as the canonical data does, and answer `Option<List<Int>>`: an index past the last row or column is `None`, which the test file also checks outside the canonical cases. `column` is `Vector.get` on every row, gathered with `Option.collect`, so it is `None` if any row is too short.
 - The row and column groups are one `subtests` table each, named by the description column. A row's body takes the matrix apart with `assert Ok(matrix) = Matrix.parse(text)`, since a `?` cannot leave a `subtests` row.

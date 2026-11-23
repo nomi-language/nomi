@@ -9,12 +9,12 @@
 //# A `Command` names a program and its arguments, with no shell between:
 //# nothing in an argument is expanded, split or quoted, so an argument
 //# holding a space or a `*` reaches the program as it is. `output` runs it
-//# to the end and returns what it wrote, `run` runs it with its output
-//# going to the program's own, and `spawn` starts it with its three
-//# streams to read and write, and `defer Child.kill(child)` stops it when
-//# the function that started it ends. A program that ends
-//# with a non-zero code is a `Status` to inspect, not an error; an `Err`
-//# means it could not be started.
+//# to the end and returns what it wrote. `run` runs it with its output
+//# going to the program's own. `spawn` starts it with its three streams to
+//# read and write, and `defer Child.kill(child)` stops it when the function
+//# that started it ends. A program that ends with a non-zero code is a
+//# `Status` to inspect, not an error; an `Err` means it could not be
+//# started.
 //#
 //# ```nomi
 //# import
@@ -38,11 +38,11 @@ import
     bytes.Bytes
     display.Display
     equatable.Equatable
-    int.Int
+    int.{Int, Int64}
     io.{Error, Reader, Writer}
     lists.List
     maps.Map
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     process::host
     resources.Release
     results.Result.{self, Ok}
@@ -52,8 +52,8 @@ end
 /// What a `main` or an entry boot returns in its `Err` to end the program
 /// with a status of its choosing. The program prints `message` and a
 /// newline to stderr when it is not empty, with no `error: ` before it, and
-/// exits with `code`. A `code` outside 0 to 255 is a trap. An `Exit` with
-/// code 0 ends the program successfully, its message printed all the same.
+/// exits with `code`. An `Exit` with code 0 ends the program successfully,
+/// its message printed all the same.
 ///
 /// ```nomi
 /// import std::process.Exit
@@ -67,11 +67,19 @@ end
 //! assert Exit{} == Exit{code: 1, message: ""}
 //
 pub struct Exit
-    /// The exit status, 0 to 255.
-    code: Int = 1
+    /// The exit status.
+    code: ExitCode = 1
     /// What to print to stderr before exiting; nothing when empty.
     message: String = ""
 end
+
+/// A status a program can exit with: 0 to 255. A literal outside it does
+/// not compile; a computed code goes through `ExitCode.try_from`.
+//! assert ExitCode.try_from(255) == Some(255)
+//! assert ExitCode.try_from(256) == None
+//! assert ExitCode.try_from(-1) == None
+//
+pub refine ExitCode Int when fn code -> code >= 0 and code <= 255
 
 /// A program to start and how: an immutable value, so one command can be
 /// run any number of times.
@@ -91,7 +99,7 @@ pub struct Command
     clear_env: Bool = False
     /// The directory the program runs in, relative to the working
     /// directory; `None` runs it in the working directory.
-    dir: Maybe<String> = None
+    dir: Option<String> = None
     /// What the program reads on its standard input, for `output` and
     /// `run`.
     stdin: Stdin = Stdin.Null
@@ -135,10 +143,10 @@ impl Status
     //! assert Status.code(Status.Exited{code: 3}) == Some(3)
     //! assert Status.code(Status.Signaled{signal: 9}) == None
     //
-    pub fn code(status: Status) -> Maybe<Int>
+    pub fn code(status: Status) -> Option<Int>
         case status
             Status.Exited{code:} -> Some(code)
-            Status.Signaled{} -> None
+            Status.Signaled{}    -> None
         end
     end
 end
@@ -149,7 +157,7 @@ impl Display for Status
     //
     fn to_string(status: Status) -> String
         case status
-            Status.Exited{code:} -> "exited with code ${code}"
+            Status.Exited{code:}     -> "exited with code ${code}"
             Status.Signaled{signal:} -> "ended by signal ${signal}"
         end
     end
@@ -284,8 +292,8 @@ impl Child
 
         case parts
             [1, signal] -> Ok(Status.Signaled{signal:})
-            [_, code] -> Ok(Status.Exited{code:})
-            _ -> unreachable "host.wait answers a kind and a number"
+            [_, code]   -> Ok(Status.Exited{code:})
+            _           -> unreachable "host.wait answers a kind and a number"
         end
     end
 end
@@ -299,19 +307,20 @@ end
 // Starts command with its output and error in the modes given (the
 // program's 1, captured 2, piped 3), and its input piped when piped is
 // set, else as the command says.
-fn start(command: Command, stdout: Int, stderr: Int, piped: Bool) -> Result<Child, Error>
-    (mode, input) = if piped then
-        (3, Reader.from_text(""))
-    else
-        stdin_of(command.stdin)
-    end
+fn start(command: Command, stdout: Int64, stderr: Int64, piped: Bool) -> Result<Child, Error>
+    (mode, input) =
+        if piped then
+            piped_stdin()
+        else
+            stdin_of(command.stdin)
+        end
 
     handle = host.start(
         command.program,
         command.args,
         command.env,
         command.clear_env,
-        Maybe.with_default(command.dir, ""),
+        Option.with_default(command.dir, ""),
         mode,
         input,
         stdout,
@@ -321,12 +330,17 @@ fn start(command: Command, stdout: Int, stderr: Int, piped: Bool) -> Result<Chil
     Ok(Child{handle:})
 end
 
-fn stdin_of(stdin: Stdin) -> (Int, Reader)
+// A standard input the caller writes to: mode 3.
+fn piped_stdin() -> (Int64, Reader)
+    (3, Reader.from_text(""))
+end
+
+fn stdin_of(stdin: Stdin) -> (Int64, Reader)
     case stdin
-        Stdin.Null -> (0, Reader.from_text(""))
-        Stdin.Inherit -> (1, Reader.from_text(""))
-        Stdin.Text(text) -> (2, Reader.from_text(text))
-        Stdin.Bytes(data) -> (2, Reader.from_bytes(data))
+        Stdin.Null         -> (0, Reader.from_text(""))
+        Stdin.Inherit      -> (1, Reader.from_text(""))
+        Stdin.Text(text)   -> (2, Reader.from_text(text))
+        Stdin.Bytes(data)  -> (2, Reader.from_bytes(data))
         Stdin.From(reader) -> (2, reader)
     end
 end

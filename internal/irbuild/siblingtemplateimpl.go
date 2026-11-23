@@ -30,20 +30,18 @@ type siblingInstKey struct {
 }
 
 // siblingImplTemplate is the other file's template an impl block's receiver
-// names, when it names one.
+// names, when it names one: by the type the checker recorded for the
+// receiver (receiverTemplate).
 func (g *gen) siblingImplTemplate(ib *ast.ImplBlock) (*genericTemplate, bool) {
 	gt, generic := ib.Receiver.(*ast.GenericType)
 	if !generic || len(gt.Params) == 0 || ib.Interface == nil {
 		return nil, false
 	}
-	if g.blockLocalTemplate(gt.Name) != nil || g.genericTemplates[gt.Name] != nil {
+	tpl, foreign, ok := g.receiverTemplate(ib)
+	if !ok || !foreign || tpl.why != "" {
 		return nil, false
 	}
-	ref, found := g.foreignTemplate(gt.Name)
-	if !found || ref.tpl.why != "" {
-		return nil, false
-	}
-	return ref.tpl, true
+	return tpl, true
 }
 
 // registerSiblingTemplateImpl records ib, an impl over another file's
@@ -75,6 +73,9 @@ func (g *gen) registerSiblingInstanceImpl(tpl *genericTemplate, ib *ast.ImplBloc
 		g.siblingInstDone = map[siblingInstKey]bool{}
 	}
 	g.siblingInstDone[key] = true
+	if !g.instanceMeetsWhere(ib, tpl, inst) {
+		return
+	}
 	recv, ok := g.importGenericInstance(inst)
 	if !ok {
 		return
@@ -87,13 +88,13 @@ func (g *gen) registerSiblingInstanceImpl(tpl *genericTemplate, ib *ast.ImplBloc
 		}
 		args[i] = k
 	}
-	g.pushGenericSubst(tpl, args)
+	g.pushGenericSubst(substImpl, tpl, args, inst.genericTypes)
 	id := g.registerImplAt(ib, recv)
 	g.popGenericSubst()
 	if !id.lowerable {
 		return
 	}
-	g.genericImplQueue = append(g.genericImplQueue, &genericImplInst{impl: id, tpl: tpl, args: args})
+	g.genericImplQueue = append(g.genericImplQueue, &genericImplInst{impl: id, tpl: tpl, args: args, recv: inst})
 }
 
 // registerSiblingInstances is the owner's half: inst's impls are registered
@@ -119,12 +120,9 @@ func (g *gen) instanceImplAnywhere(src *typeDef, iface, method string) (*gen, *i
 		if gg == nil {
 			continue
 		}
-		at := src
-		if gg.genericInsts == nil || !gg.ownsInstance(src) {
-			at = gg.foreignInstDefs[src]
-			if at == nil {
-				continue
-			}
+		at := gg.instanceDef(src)
+		if at == nil {
+			continue
 		}
 		recv := named(at)
 		for name, byRecv := range gg.implsByIface {
@@ -151,6 +149,16 @@ func instIdentity(d *typeDef) *typeDef {
 		return d.instOrigin
 	}
 	return d
+}
+
+// instanceDef is the def this gen registers impls at for src, an owner's
+// instance: src itself when this gen owns it, else this gen's mirror of
+// it, or nil when it has none.
+func (g *gen) instanceDef(src *typeDef) *typeDef {
+	if g.genericInsts != nil && g.ownsInstance(src) {
+		return src
+	}
+	return g.foreignInstDefs[src]
 }
 
 // ownsInstance reports whether src is one of this gen's own instances.

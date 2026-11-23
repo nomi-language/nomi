@@ -2,6 +2,7 @@ package frontend
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -13,7 +14,6 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
-	"github.com/nomi-language/nomi/internal/syntheticextern"
 	"github.com/nomi-language/nomi/std"
 )
 
@@ -37,19 +37,11 @@ type Config struct {
 	// ProjectRoot is the directory an in-memory entry resolves project imports
 	// against. A file entry discovers its own root and replaces it.
 	ProjectRoot string
-	// SyntheticExterns are hidden `host` declarations mirrored from an FFI
-	// project's source-level Go bindings.
-	SyntheticExterns []syntheticextern.Decl
 	// Provided reports whether the host answers the user `host fn` or
 	// `host type` registered under key. A declaration nothing provides is a
 	// check error. Nil provides nothing.
 	Provided func(key string) bool
-	// SourceBoundProvided treats every `go`-bound or inline-`go` declaration
-	// as provided: the consumer compiles the binding itself (the FFI wrapper
-	// generates an adapter for it) rather than looking it up by key.
-	SourceBoundProvided bool
-	// HostTypesAreHandles treats every plain `host type` (no `go` binding)
-	// as provided: its values are opaque handles the host's functions create
+	// HostTypesAreHandles treats every `host type` as provided: its values are opaque handles the host's functions create
 	// and read, so there is nothing for the host to register under the
 	// type's own key. vmhost's tables answer functions only.
 	HostTypesAreHandles bool
@@ -71,6 +63,12 @@ type Config struct {
 	// entry_points placement check skips the entry; the project files it
 	// imports are still held to it.
 	StandaloneEntry bool
+	// ErrorDecls asks for Project.ErrorDecls: on a program whose check
+	// reports errors, the declarations that hold them. An editor that
+	// lowers the declarations that checked, to show their effects, is the
+	// one user (vmhost's CheckLowering and ReachedMarked). irbuild answers
+	// a Program beside the error only to a caller that sets it.
+	ErrorDecls bool
 }
 
 // allowed reports whether the configuration drops e.
@@ -122,6 +120,10 @@ type Checker struct {
 	manifestRead bool
 	// last is the program Analyze last built, for Interfaces.
 	last *analyzedProgram
+	// errorDecls is the declarations whose check reported an error, of the
+	// program Analyze last refused (errorDeclarations), for the
+	// Project answered beside the error when Config.ErrorDecls asks.
+	errorDecls map[ast.Node]bool
 }
 
 // analyzedProgram is a program Analyze built: the entry's analysis and
@@ -235,8 +237,7 @@ func (c *Checker) Loader() analysis.FileLoader {
 
 func (c *Checker) innerLoader() analysis.FileLoader {
 	base := std.MakeReportingLoader(c.recordSyntax)
-	synth := c.cfg.SyntheticExterns
-	if len(c.cfg.VirtualFiles) == 0 && len(synth) == 0 {
+	if len(c.cfg.VirtualFiles) == 0 {
 		return base
 	}
 	return func(projectRoot string, modulePath []string) ([]ast.Node, error) {
@@ -270,7 +271,7 @@ func (c *Checker) innerLoader() analysis.FileLoader {
 				return nil, err
 			}
 		}
-		return syntheticextern.Inject(nodes, synth, false)
+		return nodes, nil
 	}
 }
 
@@ -319,8 +320,7 @@ type Mode struct {
 	Tests bool
 }
 
-// Prepare parses src and runs the passes before analysis: synthetic host
-// injection, derive lowering, attached-test stripping, derive and universal
+// Prepare parses src and runs the passes before analysis: derive lowering, attached-test stripping, derive and universal
 // Debug synthesis.
 func (c *Checker) Prepare(src string, mode Mode) ([]ast.Node, error) {
 	c.entrySrc, c.entryMode, c.prepared = src, mode, true
@@ -328,10 +328,6 @@ func (c *Checker) Prepare(src string, mode Mode) ([]ast.Node, error) {
 	nodes, err := parser.Parse(lexer.Lex(src))
 	if err != nil {
 		return nil, located(c.diagPath, src, err)
-	}
-	nodes, err = syntheticextern.Inject(nodes, c.cfg.SyntheticExterns, true)
-	if err != nil {
-		return nil, err
 	}
 	nodes = analysis.ExpandDeclarations(nodes, c.site(c.entryModRel))
 	nodes, err = lowerDerives(c.diagPath, src, nodes, c.entryModRel, c.projectNodes)
@@ -341,7 +337,6 @@ func (c *Checker) Prepare(src string, mode Mode) ([]ast.Node, error) {
 	if !mode.Tests {
 		StripAttachedTests(nodes)
 	}
-	nodes, _ = analysis.SynthesizeDerives(nodes)
 	return analysis.SynthesizeUniversalDebug(nodes), nil
 }
 
@@ -380,6 +375,7 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 		return nil, map[string][]ast.Node{"": nodes}, nil
 	}
 	c.siblingSyntax = nil
+	c.errorDecls = nil
 	fa, siblingFAs, siblingNodes := analysis.BuildProjectFromEntryWithManifest(
 		c.entryPath,
 		nodes,
@@ -472,17 +468,20 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 			sibErrs[key] = append(sibErrs[key], extChecks[key]...)
 		}
 	}
-	// Every file's calls to boot-only functions, which the check follows
-	// across the whole program (analysis.CheckBootScope).
+	// Every file's calls to boot-only functions and its cyclic `once`
+	// bindings, which the checks follow across the whole program
+	// (analysis.CheckBootScope, analysis.CheckOnceCycles).
 	for _, key := range sibKeys {
 		sibFA := siblingFAs[key]
 		if _, shared := c.sharedStdlib(key, sibFA); shared {
 			continue
 		}
 		sibErrs[key] = append(sibErrs[key], c.kept(analysis.CheckBootScope(sibFA, siblingNodes[key]))...)
+		sibErrs[key] = append(sibErrs[key], c.kept(analysis.CheckOnceCycles(sibFA, siblingNodes[key]))...)
 	}
 	var sibDiags Diagnostics
 	sibDiagsOf := map[string]Diagnostics{}
+	sibOwn := map[string][]analysis.TypeError{}
 	for _, key := range sibKeys {
 		sibFA := siblingFAs[key]
 		if _, shared := c.sharedStdlib(key, sibFA); shared {
@@ -500,6 +499,7 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 		if len(own) == 0 {
 			continue
 		}
+		sibOwn[key] = own
 		sibDiagsOf[key] = c.fileDiagnostics(sibPath, "", own)
 		sibDiags = append(sibDiags, sibDiagsOf[key]...)
 	}
@@ -522,6 +522,7 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 	errs = append(errs, iter...)
 	errs = append(errs, concurrent...)
 	errs = append(errs, analysis.CheckBootScope(fa, nodes)...)
+	errs = append(errs, analysis.CheckOnceCycles(fa, nodes)...)
 	errs = append(errs, tasks...)
 	analysis.MarkTailCalls(nodes)
 	if checkFromInterfaces && c.prepared {
@@ -575,7 +576,32 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 	if len(errs) == 0 && len(sibDiags) == 0 {
 		return fa, modules, nil
 	}
+	if c.cfg.ErrorDecls {
+		c.errorDecls = errorDeclarations(nodes, errs, siblingNodes, sibOwn)
+	}
 	return fa, modules, append(c.entryDiagnostics(fa, errs), sibDiags...)
+}
+
+// errorDeclarations is the declarations of the entry, whose nodes are
+// nodes and whose errors are errs, and of each other file, by its key in
+// siblingNodes and in errsOf, that hold an error
+// (analysis.ErrorDeclarations); nil when an error is in none.
+func errorDeclarations(nodes []ast.Node, errs []analysis.TypeError, siblingNodes map[string][]ast.Node, errsOf map[string][]analysis.TypeError) map[ast.Node]bool {
+	out, ok := analysis.ErrorDeclarations(nodes, errs)
+	if !ok {
+		return nil
+	}
+	for key, own := range errsOf {
+		decls, ok := analysis.ErrorDeclarations(siblingNodes[key], own)
+		if !ok {
+			return nil
+		}
+		if out == nil {
+			out = map[ast.Node]bool{}
+		}
+		maps.Copy(out, decls)
+	}
+	return out
 }
 
 // anyReservedNameRefusal reports whether any file's errors refuse a
@@ -716,28 +742,23 @@ func (c *Checker) AnalyzeStdlibModule(moduleKey string, nodes []ast.Node) (*anal
 	// copy in its place, an edited `impl Literal for Regex` whose
 	// `from_fragments` returned `Result<Regex, Int>` still typed Regex`(` as
 	// the embedded `Result<Regex, String>`.
-	files := make(map[string]*analysis.FileAnalysis, len(c.lib.Files))
-	for name, sfa := range c.lib.Files {
-		files[name] = sfa
-	}
 	module := strings.TrimPrefix(moduleKey, "std/")
-	files[module] = fa
-	analysis.AttachEditedStdlibImpls(fa, nodes, module, files)
+	analysis.AttachEditedStdlibImpls(fa, nodes, module, c.lib.Files)
 	var errs []analysis.TypeError
 	errs = append(errs, fa.TypeErrors...)
-	// The derive field check a project build runs over its own files
-	// (Sweep B-bounds), here with the index the module was just given: a
-	// file built on its own has none, and skips it.
-	errs = append(errs, analysis.CheckDeriveBounds(fa, nodes, fa.Program().ImplIndex, nil)...)
+	// The JSON derive gates a project build runs over its own files
+	// (Sweep B-bounds).
+	errs = append(errs, analysis.CheckDeriveBounds(fa, nodes, nil)...)
 	errs = append(errs, analysis.BuildTypes(fa, nodes)...)
 	// Again, now that BuildTypes has typed this file's impls: the index's
 	// function types and receiver identities are read off typed symbols.
-	analysis.AttachEditedStdlibImpls(fa, nodes, module, files)
+	analysis.AttachEditedStdlibImpls(fa, nodes, module, c.lib.Files)
 	errs = append(errs, analysis.CheckTypes(fa, nodes)...)
 	errs = append(errs, analysis.CheckAppRoots(fa, nodes)...)
 	errs = append(errs, analysis.AnalyzeIterSensitivity(fa, nodes)...)
 	errs = append(errs, analysis.CheckConcurrentScope(fa, nodes)...)
 	errs = append(errs, analysis.CheckBootScope(fa, nodes)...)
+	errs = append(errs, analysis.CheckOnceCycles(fa, nodes)...)
 	errs = append(errs, analysis.CheckTaskLifetime(fa, nodes)...)
 	if len(errs) > 0 {
 		return nil, typeDiagnostics(c.diagPath, c.entrySrc, errs)
@@ -759,6 +780,14 @@ type Project struct {
 	Root string
 	// Files is every non-entry file, stdlib excluded, in key order.
 	Files []ProjectFile
+	// ErrorDecls, on a Project answered beside its check's errors, is each
+	// declaration of its files whose check reported one of them: a
+	// function, an impl function, a test or a group
+	// (analysis.ErrorDeclarations). Nil when an error is outside every
+	// such declaration, or the program's `host` declarations are not all
+	// answered, on a Project that checked, and unless Config.ErrorDecls
+	// asks for it.
+	ErrorDecls map[ast.Node]bool
 }
 
 // ProjectFile is one file in a checked entry's import graph other than the
@@ -875,6 +904,9 @@ func (c *Checker) analyze(path, entryModRel string, placeEntry bool, src string,
 	}
 	p := &Project{Path: path, Nodes: nodes, FA: fa, Root: c.root, Files: c.projectFiles}
 	if err != nil {
+		if c.errorDecls != nil && c.ValidateHosts(modules) == nil {
+			p.ErrorDecls = c.errorDecls
+		}
 		return p, err
 	}
 	if err := c.ValidateHosts(modules); err != nil {
@@ -942,7 +974,6 @@ func (c *Checker) CheckStdlibTest(moduleKey, src string, line int) (test *ast.Te
 	if nodes, err = lowerDerives(c.diagPath, src, nodes, "", nil); err != nil {
 		return nil, nil, nil, true, err
 	}
-	nodes, _ = analysis.SynthesizeDerives(nodes)
 	nodes = analysis.SynthesizeUniversalDebug(nodes)
 	if len(nodes) != 1 {
 		return nil, nil, nil, false, nil
@@ -1015,23 +1046,39 @@ func (c *Checker) prepareStdlib(src string, mode Mode) ([]ast.Node, error) {
 	if !mode.Tests {
 		StripAttachedTests(nodes)
 	}
-	nodes, _ = analysis.SynthesizeDerives(nodes)
 	return analysis.SynthesizeUniversalDebug(nodes), nil
 }
 
-// StdlibFile reports whether absPath is a file of the stdlib source tree on
-// disk, and answers its module key ("std/<name>") and the tree's root. An
-// installed binary has no source tree, so the answer there is always no.
-func StdlibFile(absPath string) (moduleKey, stdRoot string, ok bool) {
+// StdlibFile reports whether path is a .nomi file of the stdlib source tree
+// on disk, and answers its module key ("std/<name>") and the tree's root.
+// Every command that treats a path as a stdlib module asks it. The file and
+// the root are each compared by their real path, so one file is one module
+// however path names it: relative to any working directory, with `..`, or
+// through a symlink. An installed binary has no source tree, so the answer
+// there is always no.
+func StdlibFile(path string) (moduleKey, stdRoot string, ok bool) {
 	stdRoot, err := analysis.StdlibPath()
-	if err != nil || !sameDirOrChild(absPath, stdRoot) {
+	if err != nil || filepath.Ext(path) != ".nomi" {
 		return "", "", false
 	}
-	rel, err := filepath.Rel(stdRoot, absPath)
-	if err != nil {
+	rel, err := filepath.Rel(realPath(stdRoot), realPath(path))
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return "", "", false
 	}
 	return "std/" + analysis.StdlibLogicalModuleName(rel), stdRoot, true
+}
+
+// realPath is path made absolute, with every symlink in it resolved where
+// the path exists.
+func realPath(path string) string {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return path
+	}
+	if real, err := filepath.EvalSymlinks(abs); err == nil {
+		return real
+	}
+	return abs
 }
 
 // ForeignStdlibError refuses a file of another checkout's standard library,
@@ -1048,31 +1095,6 @@ func ForeignStdlibError(absPath, stdRoot string) error {
 	}
 	return fmt.Errorf("%s is in the standard library of another Nomi checkout (%s); this nomi's standard library is %s, so run that checkout's nomi",
 		absPath, filepath.Dir(stdRoot), own)
-}
-
-func sameDirOrChild(path, dir string) bool {
-	absPath, err := filepath.Abs(path)
-	if err != nil {
-		return false
-	}
-	absDir, err := filepath.Abs(dir)
-	if err != nil {
-		return false
-	}
-	if real, err := filepath.EvalSymlinks(absPath); err == nil {
-		absPath = real
-	}
-	if real, err := filepath.EvalSymlinks(absDir); err == nil {
-		absDir = real
-	}
-	if absPath == absDir {
-		return true
-	}
-	rel, err := filepath.Rel(absDir, absPath)
-	if err != nil {
-		return false
-	}
-	return rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 // collectProjectFiles projects the analyzer's two per-sibling maps onto one

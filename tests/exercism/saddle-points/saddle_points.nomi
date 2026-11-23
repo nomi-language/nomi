@@ -3,7 +3,7 @@
 
 /// A tree's place in the grid, counting rows and columns from 1.
 pub struct Position
-    row: Int
+    row:    Int
     column: Int
 end
 
@@ -33,6 +33,6 @@ fn column_minima(matrix: Vector<Vector<Int>>) -> Vector<Int>
     matrix
     |> Iter.transpose()
     |> Iter.map(Iter.min)
-    |> Maybe.values()
+    |> Option.values()
     |> Iter.to_vector()
 end

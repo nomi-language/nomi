@@ -41,8 +41,8 @@ func TestLiteralWithoutSlots_IsItsHandlersOkValue(t *testing.T) {
 		"    plain: Regex<Unit> = Regex\"\\\\d\"\n" +
 		"    triple: Regex<Unit> = Regex\"\"\"\n        \\w\n        \"\"\"\n" +
 		"    word = \"an\"\n" +
-		"    spliced: Result<Regex<List<Maybe<String>>>, String> = Regex\"${word}+\"\n" +
-		"    bad: Result<Regex<List<Maybe<String>>>, String> = Regex\"[${word}\"\n" +
+		"    spliced: Result<Regex<List<Option<String>>>, String> = Regex\"${word}+\"\n" +
+		"    bad: Result<Regex<List<Option<String>>>, String> = Regex\"[${word}\"\n" +
 		"    io.print(Debug.inspect(plain))\n" +
 		"    io.print(Debug.inspect(triple))\n" +
 		"    io.print(Debug.inspect(spliced))\n" +
@@ -124,7 +124,7 @@ func TestLiteralWithoutSlots_EffectfulHandlerIsACompileError(t *testing.T) {
 		if len(ds) != 1 {
 			t.Fatalf("%s: %d diagnostics, want 1: %v", lit, len(ds), ds)
 		}
-		if want := "typed literal " + lit + " cannot be checked at compile time: its handler has effects (Loud.from_fragments calls io.print)"; ds[0].Message != want {
+		if want := "typed literal " + lit + " cannot be checked at compile time: its handler has effects (Literal.from_fragments for Loud calls io.print)"; ds[0].Message != want {
 			t.Errorf("message = %q, want %q", ds[0].Message, want)
 		}
 		if want := "call one of `Loud`'s functions instead"; len(ds[0].Hints) != 1 || !strings.Contains(ds[0].Hints[0], want) {
@@ -137,10 +137,10 @@ func TestLiteralWithoutSlots_EffectfulHandlerIsACompileError(t *testing.T) {
 }
 
 // `?` on a literal without slots is the checker's "try requires a Result or
-// Maybe" error, with the hint.
+// Option" error, with the hint.
 func TestLiteralWithoutSlots_TryIsRejected(t *testing.T) {
 	ds := literalDiagnostics(t, "import std::regex.Regex\n\nfn main() -> Result<Unit, String>\n    _ = Regex`\\d+`?\n    Ok(Unit)\nend\n")
-	if len(ds) != 1 || ds[0].Message != "`?` requires a Result or Maybe, got Regex<Unit>" {
+	if len(ds) != 1 || ds[0].Message != "`?` requires a Result or Option, got Regex<Unit>" {
 		t.Fatalf("diagnostics = %v", ds)
 	}
 	if len(ds[0].Hints) != 1 || !strings.Contains(ds[0].Hints[0], "checked at compile time") {
@@ -212,15 +212,20 @@ func TestLiteralWithoutSlots_InfallibleHandlerRunsAtCompileTime(t *testing.T) {
 	if err := p.Run(context.Background(), &out, nil, false); err != nil || out.String() != "hi\n" {
 		t.Fatalf("run = %q, %v; want hi", out.String(), err)
 	}
-	traps := handler("        _ = fragments\n        Word{text: Int.to_string(1 / 0)}\n")
+	traps := handler("        zero = Iter.count(fragments) - Iter.count(fragments)\n        Word{text: Int.to_string(1 / NonZeroInt.try_from(zero)!)}\n")
 	ds := literalDiagnostics(t, traps+"fn main()\n    io.print(Word\"x\".text)\nend\n")
 	if len(ds) != 1 || !strings.HasPrefix(ds[0].Message, "typed literal Word\"x\" cannot be checked at compile time: its handler failed: ") {
 		t.Errorf("a trapping handler: diagnostics = %v", ds)
 	}
 	loud := handler("        io.print(\"building\")\n        Word{text: Int.to_string(Iter.count(fragments))}\n")
 	ds = literalDiagnostics(t, loud+"fn main()\n    io.print(Word`x`.text)\nend\n")
-	if want := "typed literal Word`x` cannot be checked at compile time: its handler has effects (Word.from_fragments calls io.print)"; len(ds) != 1 || ds[0].Message != want {
+	if want := "typed literal Word`x` cannot be checked at compile time: its handler has effects (Literal.from_fragments for Word calls io.print)"; len(ds) != 1 || ds[0].Message != want {
 		t.Errorf("an effectful handler: diagnostics = %v, want %q", ds, want)
+	}
+	repeats := handler("        Word{text: String.repeat(\"ab\", Iter.count(fragments))}\n")
+	ds = literalDiagnostics(t, repeats+"fn main()\n    io.print(Word`x`.text)\nend\n")
+	if want := "typed literal Word`x` cannot be checked at compile time: its handler calls a function whose cost grows with its argument (Literal.from_fragments for Word calls strings.String.repeat)"; len(ds) != 1 || ds[0].Message != want {
+		t.Errorf("an unbounded handler: diagnostics = %v, want %q", ds, want)
 	}
 	if _, err := LoadSource("main", traps+"fn main()\n    s = \"x\"\n    io.print(Word\"${s}\".text)\nend\n"); err != nil {
 		t.Fatalf("a literal with a slot does not load: %v", err)

@@ -13,12 +13,6 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
-// TestResolveLocalGoImportDir_CoLocatedStdlibAdapter was here and is DELETED
-// with the branch it covered. It resolved `nomi/std/regex` to `std/regex/` so
-// go-to-definition on the facade's `gopkg` handle reached `regex.go`. There is
-// no such handle: std/regex declares `host fn` and its Go is `nomi/stdregex`,
-// a sibling package no Nomi source names.
-
 func TestFindDefinition_ReferenceResolvesToSymbol(t *testing.T) {
 	input := `fn double(x: Int) -> Int
     x + x
@@ -117,7 +111,7 @@ func TestFindDefinition_AttachedAssertBareOperatorImplResolvesByArgs(t *testing.
   fn divide(lhs: self, rhs: Rhs) -> Out
 end
 
-pub opaque type NonZeroInt Int
+pub opaque type NonZeroCount Int
 
 impl Divide<Int, Int> for Int
   fn divide(lhs: Int, rhs: Int) -> Int
@@ -125,11 +119,11 @@ impl Divide<Int, Int> for Int
   end
 end
 
-impl Divide<NonZeroInt, Int> for Int
-  //! nz = NonZeroInt(3)
+impl Divide<NonZeroCount, Int> for Int
+  //! nz = NonZeroCount(3)
   //! assert ▮divide(10, nz) == 10
   //
-  fn divide(lhs: Int, rhs: NonZeroInt) -> Int
+  fn divide(lhs: Int, rhs: NonZeroCount) -> Int
     10
   end
 end
@@ -141,171 +135,7 @@ end
 
 	loc := mustDefinitionLocation(t, s, uri, pos)
 	if loc.Range.Start.Line != 16 || loc.Range.Start.Character != 5 {
-		t.Fatalf("expected definition at NonZeroInt impl line 16 char 5, got LSP line %d char %d", loc.Range.Start.Line, loc.Range.Start.Character)
-	}
-}
-
-func TestFindDefinition_GoBindingAliasResolvesToGopkg(t *testing.T) {
-	root := stageGoFFIDefinitionProject(t)
-	mainPath := filepath.Join(root, "main.nomi")
-	input, pos := definitionMarkerPosition(t, `import std::io
-
-gopkg "example.com/binding/ffi" as ffi
-
-fn echo_upper(s: String) -> String go ▮ffi.EchoUpper
-
-fn main()
-  io.print(echo_upper("fixture"))
-end
-`)
-	if err := os.WriteFile(mainPath, []byte(input), 0o644); err != nil {
-		t.Fatalf("write main.nomi: %v", err)
-	}
-
-	s := NewServer()
-	uri := pathToURI(mainPath)
-	s.docs.Open(uri, input)
-
-	loc := mustDefinitionLocation(t, s, uri, pos)
-	wantURI := protocol.DocumentUri(uri)
-	if loc.URI != wantURI {
-		t.Fatalf("expected URI %q, got %q", wantURI, loc.URI)
-	}
-	wantLine := uint32(2)
-	wantChar := uint32(strings.LastIndex(strings.Split(input, "\n")[2], "ffi"))
-	if loc.Range.Start.Line != wantLine || loc.Range.Start.Character != wantChar {
-		t.Fatalf("expected extern alias at LSP %d:%d, got %d:%d", wantLine, wantChar, loc.Range.Start.Line, loc.Range.Start.Character)
-	}
-}
-
-func TestFindDefinition_GoPackagePathResolvesToGoPackage(t *testing.T) {
-	root := stageGoFFIDefinitionProject(t)
-	mainPath := filepath.Join(root, "main.nomi")
-	input, pos := definitionMarkerPosition(t, `import std::io
-
-gopkg "example.com/▮binding/ffi" as ffi
-
-fn echo_upper(s: String) -> String go ffi.EchoUpper
-
-fn main()
-  io.print(echo_upper("fixture"))
-end
-`)
-	if err := os.WriteFile(mainPath, []byte(input), 0o644); err != nil {
-		t.Fatalf("write main.nomi: %v", err)
-	}
-
-	s := NewServer()
-	uri := pathToURI(mainPath)
-	s.docs.Open(uri, input)
-
-	loc := mustDefinitionLocation(t, s, uri, pos)
-	wantURI := protocol.DocumentUri(pathToURI(filepath.Join(root, "binding", "binding.go")))
-	if loc.URI != wantURI {
-		t.Fatalf("expected URI %q, got %q", wantURI, loc.URI)
-	}
-	if loc.Range.Start.Line != 0 || loc.Range.Start.Character != 8 {
-		t.Fatalf("expected Go package identifier at LSP 0:8, got %d:%d", loc.Range.Start.Line, loc.Range.Start.Character)
-	}
-	if loc.Range.End.Line != 0 || loc.Range.End.Character != 15 {
-		t.Fatalf("expected Go package identifier end at LSP 0:15, got %d:%d", loc.Range.End.Line, loc.Range.End.Character)
-	}
-}
-
-func TestFindDefinition_GoBindingNameResolvesToGoFunction(t *testing.T) {
-	root := stageGoFFIDefinitionProject(t)
-	mainPath := filepath.Join(root, "main.nomi")
-	input, pos := definitionMarkerPosition(t, `import std::io
-
-gopkg "example.com/binding/ffi" as ffi
-
-fn echo_upper(s: String) -> String go ffi.▮EchoUpper
-
-fn main()
-  io.print(echo_upper("fixture"))
-end
-`)
-	if err := os.WriteFile(mainPath, []byte(input), 0o644); err != nil {
-		t.Fatalf("write main.nomi: %v", err)
-	}
-
-	s := NewServer()
-	uri := pathToURI(mainPath)
-	s.docs.Open(uri, input)
-
-	loc := mustDefinitionLocation(t, s, uri, pos)
-	wantURI := protocol.DocumentUri(pathToURI(filepath.Join(root, "binding", "binding.go")))
-	if loc.URI != wantURI {
-		t.Fatalf("expected URI %q, got %q", wantURI, loc.URI)
-	}
-	if loc.Range.Start.Line != 6 || loc.Range.Start.Character != 5 {
-		t.Fatalf("expected Go function identifier at LSP 6:5, got %d:%d", loc.Range.Start.Line, loc.Range.Start.Character)
-	}
-}
-
-func TestFindDefinition_GoBindingTypeResolvesToGoType(t *testing.T) {
-	root := stageGoFFIDefinitionProject(t)
-	mainPath := filepath.Join(root, "main.nomi")
-	input, pos := definitionMarkerPosition(t, `import std::io
-
-gopkg "example.com/binding/ffi" as ffi
-
-opaque type RawBox go ffi.▮Box
-
-fn echo_upper(s: String) -> String go ffi.EchoUpper
-
-fn main()
-  io.print(echo_upper("fixture"))
-end
-`)
-	if err := os.WriteFile(mainPath, []byte(input), 0o644); err != nil {
-		t.Fatalf("write main.nomi: %v", err)
-	}
-
-	s := NewServer()
-	uri := pathToURI(mainPath)
-	s.docs.Open(uri, input)
-
-	loc := mustDefinitionLocation(t, s, uri, pos)
-	wantURI := protocol.DocumentUri(pathToURI(filepath.Join(root, "binding", "binding.go")))
-	if loc.URI != wantURI {
-		t.Fatalf("expected URI %q, got %q", wantURI, loc.URI)
-	}
-	if loc.Range.Start.Line != 4 || loc.Range.Start.Character != 5 {
-		t.Fatalf("expected Go type identifier at LSP 4:5, got %d:%d", loc.Range.Start.Line, loc.Range.Start.Character)
-	}
-}
-
-func TestFindDefinition_ForeignBindingLocalCallResolvesToNomiBinding(t *testing.T) {
-	root := stageGoFFIDefinitionProject(t)
-	mainPath := filepath.Join(root, "main.nomi")
-	input, pos := definitionMarkerPosition(t, `import std::io
-
-gopkg "example.com/binding/ffi" as ffi
-
-fn echo_upper(s: String) -> String go ffi.EchoUpper
-
-fn main()
-  io.print(▮echo_upper("fixture"))
-end
-`)
-	if err := os.WriteFile(mainPath, []byte(input), 0o644); err != nil {
-		t.Fatalf("write main.nomi: %v", err)
-	}
-
-	s := NewServer()
-	uri := pathToURI(mainPath)
-	s.docs.Open(uri, input)
-
-	loc := mustDefinitionLocation(t, s, uri, pos)
-	wantURI := protocol.DocumentUri(uri)
-	if loc.URI != wantURI {
-		t.Fatalf("expected URI %q, got %q", wantURI, loc.URI)
-	}
-	wantLine := uint32(4)
-	wantChar := uint32(strings.Index(strings.Split(input, "\n")[4], "echo_upper"))
-	if loc.Range.Start.Line != wantLine || loc.Range.Start.Character != wantChar {
-		t.Fatalf("expected Nomi binding at LSP %d:%d, got %d:%d", wantLine, wantChar, loc.Range.Start.Line, loc.Range.Start.Character)
+		t.Fatalf("expected definition at NonZeroCount impl line 16 char 5, got LSP line %d char %d", loc.Range.Start.Line, loc.Range.Start.Character)
 	}
 }
 
@@ -326,49 +156,6 @@ func mustDefinitionLocation(t *testing.T, s *Server, uri string, pos protocol.Po
 		t.Fatalf("expected *protocol.Location, got %T", result)
 	}
 	return loc
-}
-
-func stageGoFFIDefinitionProject(t *testing.T) string {
-	t.Helper()
-	root := t.TempDir()
-	bindingDir := filepath.Join(root, "binding")
-	if err := os.MkdirAll(bindingDir, 0o755); err != nil {
-		t.Fatalf("mkdir binding: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(bindingDir, "binding.go"), []byte(`package binding
-
-import "strings"
-
-type Box struct{}
-
-func EchoUpper(s string) string {
-	return strings.ToUpper(s)
-}
-`), 0o644); err != nil {
-		t.Fatalf("write binding.go: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(bindingDir, "go.mod"), []byte(`module example.com/binding/ffi
-
-go 1.26.3
-`), 0o644); err != nil {
-		t.Fatalf("write binding go.mod: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte(`module testproject
-
-go 1.26.3
-
-require example.com/binding/ffi v0.0.0
-
-replace example.com/binding/ffi => ./binding
-`), 0o644); err != nil {
-		t.Fatalf("write project go.mod: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(root, "nomi.toml"), []byte(`[module]
-name = "testproject"
-`), 0o644); err != nil {
-		t.Fatalf("write nomi.toml: %v", err)
-	}
-	return root
 }
 
 func definitionMarkerPosition(t *testing.T, input string) (string, protocol.Position) {
@@ -491,23 +278,23 @@ func TestFindDefinition_StdlibSelectiveImportResolvesToRealDefinition(t *testing
 }
 
 // Go-to-def on a drill-through selective-import name (e.g. `Some` in
-// `import std::maybe.Maybe.{Some, None}`) should land at the real
-// variant definition inside maybe.nomi. Same bug as the flat selective
+// `import std::option.Option.{Some, None}`) should land at the real
+// variant definition inside option.nomi. Same bug as the flat selective
 // case — manifests on every drill-through stdlib variant in
 // prelude.nomi.
 func TestFindDefinition_StdlibDrillThroughVariantResolvesToRealDefinition(t *testing.T) {
-	input := "import std::maybe.Maybe.{Some, None}\n"
+	input := "import std::option.Option.{Some, None}\n"
 	uri := "file:///test.nomi"
 
 	s := NewServer()
 	s.docs.Open(uri, input)
 
-	// `Some` is at column 26 (1-based) in the import line.
-	// Place the cursor at line 0 char 25 (zero-based) — inside `Some`.
+	// `Some` is at column 28 (1-based) in the import line.
+	// Place the cursor at line 0 char 27 (zero-based) — inside `Some`.
 	params := &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: uri},
-			Position:     protocol.Position{Line: 0, Character: 25},
+			Position:     protocol.Position{Line: 0, Character: 27},
 		},
 	}
 
@@ -522,7 +309,7 @@ func TestFindDefinition_StdlibDrillThroughVariantResolvesToRealDefinition(t *tes
 	if !ok {
 		t.Fatalf("expected *protocol.Location, got %T", result)
 	}
-	wantURI := protocol.DocumentUri(s.std.FileURI("maybe"))
+	wantURI := protocol.DocumentUri(s.std.FileURI("option"))
 	if loc.URI != wantURI {
 		t.Errorf("expected URI %q, got %q", wantURI, loc.URI)
 	}
@@ -742,6 +529,47 @@ derive Equatable for Point
 	}
 }
 
+// Go-to-def on the interface of `derive json.ToJson for User` jumps to
+// std's ToJson, though the file declares its own.
+func TestFindDefinition_OnQualifiedDeriveArgResolvesToStdsInterface(t *testing.T) {
+	input := `import std::json
+
+interface ToJson
+  fn to_json(value: self) -> String
+end
+
+pub struct User
+  name: String
+end
+
+derive json.ToJson for User
+`
+	uri := "file:///test.nomi"
+
+	s := NewServer()
+	s.docs.Open(uri, input)
+
+	// `ToJson` on the derive line: 1-based line 11, zero-based line 10;
+	// character 13 is inside `ToJson` after `derive json.`.
+	params := &protocol.DefinitionParams{
+		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+			TextDocument: protocol.TextDocumentIdentifier{URI: uri},
+			Position:     protocol.Position{Line: 10, Character: 13},
+		},
+	}
+	result, err := s.textDocumentDefinition(nil, params)
+	if err != nil {
+		t.Fatalf("definition request returned error: %v", err)
+	}
+	loc, ok := result.(*protocol.Location)
+	if !ok || loc == nil {
+		t.Fatalf("expected a Location for `ToJson` on the derive line, got %T %v", result, result)
+	}
+	if wantURI := protocol.DocumentUri(s.std.FileURI("json")); loc.URI != wantURI {
+		t.Errorf("expected URI %q (std's json.nomi), got %q at %v", wantURI, loc.URI, loc.Range)
+	}
+}
+
 // Go-to-def on the interface name in an `impl Iface for Type { ... }` block
 // should jump to the interface declaration.
 func TestFindDefinition_OnImplHeaderInterfaceResolvesToInterface(t *testing.T) {
@@ -847,22 +675,22 @@ end
 }
 
 // Go-to-def on the `self` marker in a drill-through selective import
-// (`import std::maybe.Maybe.{self, Some, None}`) should land on the
-// enum's real definition inside maybe.nomi, the same place a click on
-// `Maybe` (the trailing path segment) goes.
+// (`import std::option.Option.{self, Some, None}`) should land on the
+// enum's real definition inside option.nomi, the same place a click on
+// `Option` (the trailing path segment) goes.
 func TestFindDefinition_SelfMarkerDrillThroughStdlib(t *testing.T) {
-	input := "import std::maybe.Maybe.{self, Some, None}\n"
+	input := "import std::option.Option.{self, Some, None}\n"
 	uri := "file:///test.nomi"
 
 	s := NewServer()
 	s.docs.Open(uri, input)
 
-	// `self` sits at 1-based cols 25–28; LSP 0-based char anywhere
-	// in [24, 27] hits it.
+	// `self` sits at 1-based cols 28–31; LSP 0-based char anywhere
+	// in [27, 30] hits it.
 	params := &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: uri},
-			Position:     protocol.Position{Line: 0, Character: 25},
+			Position:     protocol.Position{Line: 0, Character: 28},
 		},
 	}
 
@@ -877,7 +705,7 @@ func TestFindDefinition_SelfMarkerDrillThroughStdlib(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected *protocol.Location, got %T", result)
 	}
-	wantURI := protocol.DocumentUri(s.std.FileURI("maybe"))
+	wantURI := protocol.DocumentUri(s.std.FileURI("option"))
 	if loc.URI != wantURI {
 		t.Errorf("expected URI %q, got %q", wantURI, loc.URI)
 	}
@@ -1113,7 +941,7 @@ func TestFindDefinition_OnStdlibModuleFunctionResolvesToStdlibFile(t *testing.T)
 import std::lists
 
 fn main()
-  first = List.head([3, 1, 2])
+  first = List.first([3, 1, 2])
   io.inspect(first)
 end
 `
@@ -1121,7 +949,7 @@ end
 	s := NewServer()
 	s.docs.Open(uri, input)
 
-	// `head` in `List.head(...)` on line 5 (1-based): `  first = lists.` puts
+	// `head` in `List.first(...)` on line 5 (1-based): `  first = lists.` puts
 	// `head` at chars 16-20 (0-based). Click mid-token.
 	params := &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -1135,7 +963,7 @@ end
 		t.Fatalf("definition request returned error: %v", err)
 	}
 	if result == nil {
-		t.Fatal("expected a Location for `head` in `List.head(...)`, got nil")
+		t.Fatal("expected a Location for `head` in `List.first(...)`, got nil")
 	}
 	loc, ok := result.(*protocol.Location)
 	if !ok {
@@ -1143,7 +971,7 @@ end
 	}
 	wantURI := protocol.DocumentUri(s.std.FileURI("lists"))
 	if loc.URI != wantURI {
-		t.Errorf("go-to-def on List.head routed to %q (range %v), want stdlib %q — a user-file URI here is the cursor-bumps-to-EOF bug", loc.URI, loc.Range, wantURI)
+		t.Errorf("go-to-def on List.first routed to %q (range %v), want stdlib %q — a user-file URI here is the cursor-bumps-to-EOF bug", loc.URI, loc.Range, wantURI)
 	}
 }
 

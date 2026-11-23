@@ -1,22 +1,21 @@
 package irbuild
 
 import (
-	"maps"
 	"strconv"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
 // std/json's `ToJson` and `FromJson` at an anonymous struct (spec §12
 // *Tuples, anonymous structs and functions*). No impl can be written for an
-// anonymous struct, so its two functions are lowered here, as
-// `Hashable.hash` over a record is (irtuplehash.go), and they answer what
-// `derive ToJson` and `derive FromJson` answer for a named struct with the
-// same fields and no options:
+// anonymous struct, so its two functions are lowered here, and they answer
+// what `derive ToJson` and `derive FromJson` answer for a named struct with
+// the same fields and no options:
 //
 //   - `ToJson.to_json(r)` is `Json.Obj` of each field's JSON, keyed by the
-//     field's name as written: a field of a named type other than Maybe
+//     field's name as written: a field of a named type other than Option
 //     writes its key only when its `ToJson.to_json_field` answers Some (an
 //     `Absent` field is left out), and any other field, whose type cannot
 //     override the default, writes its `ToJson.to_json`; a `None` field is
@@ -48,87 +47,77 @@ import (
 // The checker admits the record only when each field implements the
 // interface (analysis/structural_bounds.go).
 
-// recordJsonCallArg reports whether t, a call `ToJson.to_json(x)`, has a
-// record operand: by the checked parameter, or, for a call this file
-// synthesized, by the kind its bound operand name holds.
-func (bl *irScalarBuilder) recordJsonCallArg(t *ast.Call) bool {
-	if len(t.Args) != 1 || namedArgNode(t.Args) != nil {
-		return false
-	}
-	if ft := bl.g.checkedCallSignature(t); ft != nil {
-		return len(ft.Params) == 1 && irRetainedRecordKind(bl.g.project(ft.Params[0]))
-	}
-	id, isIdent := t.Args[0].(*ast.Ident)
-	if !isIdent {
-		return false
-	}
-	k, bound := bl.boundK[id.Name]
-	return bound && irRetainedRecordKind(k)
+// recordJsonCall reports whether the record of t, a call of a ToJson or
+// FromJson function, answers it structurally (analysis.Callee.Form, at the
+// instance's types: calleeAt), which the checker records for an
+// anonymous struct alone, and t passes its operands by position.
+func (bl *irScalarBuilder) recordJsonCall(t *ast.Call) bool {
+	return bl.g.calleeAt(t).Form == analysis.OperatorStructural && namedArgNode(t.Args) == nil
 }
 
 // recordToJsonCall lowers `ToJson.to_json(x)`, or `ToJson.to_json_field(x)`
-// as method names, when x is a record. handled is false when it is not.
+// as method names, when the call's record answers it structurally: x is
+// a record. handled is false when it is not.
 func (bl *irScalarBuilder) recordToJsonCall(t *ast.Call, method string) (v ir.Temp, k kind, mobile, ok, handled bool) {
-	if !bl.recordJsonCallArg(t) {
+	if len(t.Args) != 1 || !bl.recordJsonCall(t) {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	jsonK := kindInvalid
+	// The record's checker type: the checked parameter's, or for a call
+	// this file synthesized, the type its record names (stdIfaceCallRecord).
+	jsonK, st := kindInvalid, bl.g.calleeOf(t).For
 	if ft := bl.g.checkedCallSignature(t); ft != nil {
-		jsonK = bl.g.project(ft.Return)
+		jsonK, st = bl.g.project(ft.Return), bl.g.checkerTypeArg(ft.Params[0])
 	}
 	subj, sk, _, sok := bl.lower(t.Args[0])
 	if !sok {
 		return ir.NoTemp, kindInvalid, false, false, true
 	}
-	// The operand has the record type recordJsonCallArg found.
+	// The operand has the record type the structural record is for.
 	irLoweredRecordRetained(sk, "ToJson."+method)
 	bl.noteQualRecordRow(t, subj, sk)
 	if method == "to_json_field" {
-		// The call's `Maybe<Json>` kind, which only the checker's
+		// The call's `Option<Json>` kind, which only the checker's
 		// signature gives.
 		// kindInvalid: propagates — the call returns unlowered and its caller's decline reports it.
 		if jsonK == kindInvalid {
 			return ir.NoTemp, kindInvalid, false, false, true
 		}
-		v, k, ok = bl.recordToJsonFieldOf(t, subj, sk, jsonK)
+		v, k, ok = bl.recordToJsonFieldOf(t, subj, sk, st, jsonK)
 		return v, k, false, ok, true
 	}
-	v, k, ok = bl.recordToJsonOf(t, subj, sk, jsonK, "")
+	v, k, ok = bl.recordToJsonOf(t, subj, sk, st, jsonK, "")
 	return v, k, false, ok, true
 }
 
 // recordJsonKindCall lowers `T.to_json(r)` or `T.from_json(json)` with T
-// bound to the record kind k. handled is false for any other call.
-func (bl *irScalarBuilder) recordJsonKindCall(t *ast.Call, k kind, method string) (ir.Temp, kind, bool, bool, bool) {
-	if !irRetainedRecordKind(k) || namedArgNode(t.Args) != nil {
+// bound to the record kind k, whose checker type is kt (nil where the
+// caller has none), when the call's record at the instance answers it
+// structurally. handled is false for any other call.
+func (bl *irScalarBuilder) recordJsonKindCall(t *ast.Call, k kind, kt analysis.Type, method string) (ir.Temp, kind, bool, bool, bool) {
+	fn := bl.g.calleeAt(t).Std
+	if !bl.recordJsonCall(t) || (fn.Owner != stdToJson.Name && fn.Owner != stdFromJson.Name) || fn.Module != stdToJson.Module {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	fa, qualified := t.Func.(*ast.FieldAccess)
-	if !qualified {
-		return ir.NoTemp, kindInvalid, false, false, false
-	}
-	if len(t.Args) == 0 && method == "from_missing" {
+	// The record answers ToJson and FromJson structurally for an
+	// anonymous struct alone.
+	irLoweredRecordRetained(k, "a structural "+method)
+	switch {
+	case len(t.Args) == 0 && fn.Name == "from_missing":
 		// `T.from_missing()`: FromJson's default, None, since no impl can
 		// be written for a record.
-		if iface := bl.boundCallIface(fa); iface != "FromJson" && iface != "" {
-			return ir.NoTemp, kindInvalid, false, false, false
-		}
 		ft := bl.g.checkedCallSignature(t)
 		if ft == nil {
 			return ir.NoTemp, kindInvalid, false, false, true
 		}
 		mk := bl.g.project(ft.Return)
-		if !irMaybeKind(mk) || mk.def.variant("None") == nil {
+		if !irOptionKind(mk) || mk.def.variant("None") == nil {
 			return ir.NoTemp, kindInvalid, false, false, true
 		}
 		v, rk, _, ok := bl.variantValue(t, mk.def, mk.def.variant("None"), nil, true)
 		return v, rk, false, ok, true
-	}
-	if len(t.Args) != 1 {
+	case len(t.Args) != 1:
 		return ir.NoTemp, kindInvalid, false, false, false
-	}
-	switch iface := bl.boundCallIface(fa); {
-	case method == "to_json" && (iface == "ToJson" || iface == ""):
+	case fn.Owner == stdToJson.Name && fn.Name == "to_json":
 		jsonK := kindInvalid
 		if ft := bl.g.checkedCallSignature(t); ft != nil {
 			jsonK = bl.g.project(ft.Return)
@@ -138,9 +127,9 @@ func (bl *irScalarBuilder) recordJsonKindCall(t *ast.Call, k kind, method string
 			return ir.NoTemp, kindInvalid, false, false, true
 		}
 		bl.noteQualRecordRow(t, subj, sk)
-		v, rk, ok := bl.recordToJsonOf(t, subj, k, jsonK, "")
+		v, rk, ok := bl.recordToJsonOf(t, subj, k, bl.g.operandCheckerType(t.Args[0]), jsonK, "")
 		return v, rk, false, ok, true
-	case method == "from_json" && (iface == "FromJson" || iface == ""):
+	case fn.Owner == stdFromJson.Name && fn.Name == "from_json":
 		resultK := kindInvalid
 		if ft := bl.g.checkedCallSignature(t); ft != nil {
 			resultK = bl.g.project(ft.Return)
@@ -150,14 +139,14 @@ func (bl *irScalarBuilder) recordJsonKindCall(t *ast.Call, k kind, method string
 			return ir.NoTemp, kindInvalid, false, false, true
 		}
 		bl.noteQualRecordRow(t, json, jk)
-		v, rk, ok := bl.recordFromJsonOf(t, json, jk, k, resultK, "")
+		v, rk, ok := bl.recordFromJsonOf(t, json, jk, k, kt, resultK, "")
 		return v, rk, false, ok, true
 	}
 	return ir.NoTemp, kindInvalid, false, false, false
 }
 
 // noteQualRecordRow records v, the call's one operand, as its row when the
-// call is an assertion's subject, as tupleHashOf does.
+// call is an assertion's subject.
 func (bl *irScalarBuilder) noteQualRecordRow(t *ast.Call, v ir.Temp, k kind) {
 	if bl.qualRecord == t {
 		bl.qualRecordArgs = irQualArgs{temps: []ir.Temp{v}, kinds: []kind{k}, mobile: []bool{true}, ok: true}
@@ -166,15 +155,17 @@ func (bl *irScalarBuilder) noteQualRecordRow(t *ast.Call, v ir.Temp, k kind) {
 }
 
 // recordToJsonOf is `Json.Obj` of subj's fields' JSON, for subj a lowered
-// record of kind sk. jsonK is the call's Json kind when the caller knows
+// record of kind sk and checker type st (nil where the builder holds it by
+// kind alone); each field's call carries the record of its ToJson function
+// at the field's type. jsonK is the call's Json kind when the caller knows
 // it, else kindInvalid, and the first field's answer names it. path tells
 // a nested record's synthesized names from its parent's.
 //
-// A field of a named type other than Maybe writes its key only when its
+// A field of a named type other than Option writes its key only when its
 // `ToJson.to_json_field` answers Some, so an `Absent` field is left out;
 // every other field's type writes `Some(to_json(v))` by the default, so
 // its key is written with its `to_json` and no test.
-func (bl *irScalarBuilder) recordToJsonOf(t *ast.Call, subj ir.Temp, sk kind, jsonK kind, path string) (ir.Temp, kind, bool) {
+func (bl *irScalarBuilder) recordToJsonOf(t *ast.Call, subj ir.Temp, sk kind, st analysis.Type, jsonK kind, path string) (ir.Temp, kind, bool) {
 	no := func(why string) (ir.Temp, kind, bool) {
 		bl.g.dc.note("ToJson.to_json at " + sk.nomi() + ": " + why)
 		return ir.NoTemp, kindInvalid, false
@@ -185,14 +176,11 @@ func (bl *irScalarBuilder) recordToJsonOf(t *ast.Call, subj ir.Temp, sk kind, js
 	recording, qualRecord := bl.recording, bl.qualRecord
 	bl.recording, bl.qualRecord = 0, nil
 	defer func() { bl.recording, bl.qualRecord = recording, qualRecord }()
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 
 	pos := bl.g.irNodePos(t)
 	// Each field's JSON in the record's order: a Json, or for an optional
-	// field (one whose key may be left out) its `to_json_field`, a
-	// Maybe<Json> of kind mk.
+	// field (one whose key may be left out) its `to_json_field`, an
+	// Option<Json> of kind mk.
 	type entry struct {
 		name     string
 		v        ir.Temp
@@ -208,24 +196,25 @@ func (bl *irScalarBuilder) recordToJsonOf(t *ast.Call, subj ir.Temp, sk kind, js
 		}
 		var jv ir.Temp
 		var jk kind
+		pt := partCheckerType(st, sk, i)
 		switch {
 		case irRetainedRecordKind(part):
-			jv, jk, ok = bl.recordToJsonOf(t, field, part, jsonK, path+"."+strconv.Itoa(i))
+			jv, jk, ok = bl.recordToJsonOf(t, field, part, pt, jsonK, path+"."+strconv.Itoa(i))
 		// kindInvalid: sentinel — no Json kind is known yet; the field's own ToJson call below names it.
-		case irUnitMaybe(part) && jsonK != kindInvalid:
-			// `{detail: None}`: a None nothing typed, read as a Maybe of
+		case irUnitOption(part) && jsonK != kindInvalid:
+			// `{detail: None}`: a None nothing typed, read as an Option of
 			// Unit, which no ToJson impl answers. It is always None.
 			jv, jk, ok = bl.jsonNull(t, jsonK)
-		case part.tag == tagNamed && !irMaybeKind(part):
+		case part.tag == tagNamed && !irOptionKind(part):
 			mv, mk, mok := bl.lowerJsonFieldCall(t, field, part, path+"."+strconv.Itoa(i), func(arg ast.Node) *ast.Call {
-				return synthIfaceCall(t.Line, "ToJson", "to_json_field", arg)
+				return bl.g.synthIfaceCall(t.Line, "ToJson", "to_json_field", arg, bl.g.stdIfaceCallRecord(stdToJson, "to_json_field", 1, pt))
 			})
-			if !mok || mk.tag != tagNamed || mk.def == nil || !irMaybeKind(mk) {
+			if !mok || mk.tag != tagNamed || mk.def == nil || !irOptionKind(mk) {
 				return no("field " + name + "'s ToJson.to_json_field")
 			}
 			some := mk.def.variant("Some")
 			if some == nil || len(some.payloads) != 1 {
-				return no("a Maybe without Some")
+				return no("an Option without Some")
 			}
 			// kindInvalid: sentinel — the caller passed no Json kind, so this field's answer names it.
 			if jsonK == kindInvalid {
@@ -238,7 +227,7 @@ func (bl *irScalarBuilder) recordToJsonOf(t *ast.Call, subj ir.Temp, sk kind, js
 			continue
 		default:
 			jv, jk, ok = bl.lowerJsonFieldCall(t, field, part, path+"."+strconv.Itoa(i), func(arg ast.Node) *ast.Call {
-				return synthIfaceCall(t.Line, "ToJson", "to_json", arg)
+				return bl.g.synthIfaceCall(t.Line, "ToJson", "to_json", arg, bl.g.stdIfaceCallRecord(stdToJson, "to_json", 1, pt))
 			})
 		}
 		if !ok {
@@ -324,28 +313,28 @@ func (bl *irScalarBuilder) recordToJsonOf(t *ast.Call, subj ir.Temp, sk kind, js
 }
 
 // recordToJsonFieldOf is `ToJson.to_json_field(r)` for subj a lowered record
-// of kind sk: the interface's default, `Some(to_json(r))`, with maybeK the
-// call's `Maybe<Json>` kind.
-func (bl *irScalarBuilder) recordToJsonFieldOf(t *ast.Call, subj ir.Temp, sk kind, maybeK kind) (ir.Temp, kind, bool) {
-	if maybeK.tag != tagNamed || maybeK.def == nil || !irMaybeKind(maybeK) {
+// of kind sk: the interface's default, `Some(to_json(r))`, with optionK the
+// call's `Option<Json>` kind.
+func (bl *irScalarBuilder) recordToJsonFieldOf(t *ast.Call, subj ir.Temp, sk kind, st analysis.Type, optionK kind) (ir.Temp, kind, bool) {
+	if optionK.tag != tagNamed || optionK.def == nil || !irOptionKind(optionK) {
 		return ir.NoTemp, kindInvalid, false
 	}
-	some := maybeK.def.variant("Some")
+	some := optionK.def.variant("Some")
 	if some == nil || len(some.payloads) != 1 {
-		return ir.NoTemp, kindInvalid, false
+		panic("irbuild: recordToJsonFieldOf: the prelude Option's Some has one payload")
 	}
-	jv, _, ok := bl.recordToJsonOf(t, subj, sk, some.payloads[0].k, "")
+	jv, _, ok := bl.recordToJsonOf(t, subj, sk, st, some.payloads[0].k, "")
 	if !ok {
 		return ir.NoTemp, kindInvalid, false
 	}
-	v, k, _, ok := bl.variantValue(t, maybeK.def, some, []ir.Temp{jv}, false)
+	v, k, _, ok := bl.variantValue(t, optionK.def, some, []ir.Temp{jv}, false)
 	return v, k, ok
 }
 
-// irUnitMaybe reports whether k is `Maybe<Unit>`, the kind of a bare
+// irUnitOption reports whether k is `Option<Unit>`, the kind of a bare
 // `None` whose element nothing determines.
-func irUnitMaybe(k kind) bool {
-	return irMaybeKind(k) && len(k.def.preludeArgs) == 1 && k.def.preludeArgs[0] == kindUnit
+func irUnitOption(k kind) bool {
+	return irOptionKind(k) && len(k.def.preludeArgs) == 1 && k.def.preludeArgs[0] == kindUnit
 }
 
 // jsonNull is `Json.Null` of the Json kind jsonK.
@@ -361,10 +350,12 @@ func (bl *irScalarBuilder) jsonNull(t *ast.Call, jsonK kind) (ir.Temp, kind, boo
 	return v, k, ok
 }
 
-// synthIfaceCall is `Owner.method(arg)` on line, at column 0, where the
-// checker records nothing.
-func synthIfaceCall(line int, owner, method string, arg ast.Node) *ast.Call {
-	return &ast.Call{
+// synthIfaceCall is `Owner.method(arg)` on line, at column 0, a call the
+// builder writes. It carries the record of a call that passes its one
+// argument (analysis.PositionalCall), as every call the builder writes
+// does.
+func (g *gen) synthIfaceCall(line int, owner, method string, arg ast.Node, rec *analysis.ResolvedCall) *ast.Call {
+	call := &ast.Call{
 		Func: &ast.FieldAccess{
 			Object: &ast.TypeIdent{Name: owner, Line: line},
 			Field:  &ast.Ident{Name: method, Line: line},
@@ -373,21 +364,25 @@ func synthIfaceCall(line int, owner, method string, arg ast.Node) *ast.Call {
 		Args: []ast.Node{arg},
 		Line: line,
 	}
+	g.carryCall(call, rec)
+	return call
 }
 
 // lowerJsonFieldCall binds v, a field's value of kind part, to a name no
 // program can spell and lowers the call call builds over that name.
 func (bl *irScalarBuilder) lowerJsonFieldCall(t *ast.Call, v ir.Temp, part kind, path string, call func(ast.Node) *ast.Call) (ir.Temp, kind, bool) {
 	name := "%json" + strconv.Itoa(t.Line) + "." + strconv.Itoa(t.Col) + path
-	bl.patternBinding(t, name, v, part)
-	r, rk, _, ok := bl.lower(call(&ast.Ident{Name: name, Line: t.Line}))
+	key := bl.patternBinding(t, name, v, part)
+	r, rk, _, ok := bl.lower(call(bl.g.madeRead(name, key, t.Line, 0)))
 	return r, rk, ok
 }
 
-// recordFromJsonOf is `R.from_json(json)` for R the record kind k, json a
-// lowered value of kind jk. resultK is the call's `Result<R,
+// recordFromJsonOf is `R.from_json(json)` for R the record kind k, of
+// checker type st (nil where the builder holds it by kind alone), json a
+// lowered value of kind jk. Each field's `from_json` and `from_missing`
+// is reached at the field's type. resultK is the call's `Result<R,
 // Json.ShapeError>` kind when the caller knows it, else kindInvalid.
-func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, k kind, resultK kind, path string) (ir.Temp, kind, bool) {
+func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, k kind, st analysis.Type, resultK kind, path string) (ir.Temp, kind, bool) {
 	no := func(why string) (ir.Temp, kind, bool) {
 		bl.g.dc.note("FromJson.from_json at " + k.nomi() + ": " + why)
 		return ir.NoTemp, kindInvalid, false
@@ -398,9 +393,6 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 	recording, qualRecord := bl.recording, bl.qualRecord
 	bl.recording, bl.qualRecord = 0, nil
 	defer func() { bl.recording, bl.qualRecord = recording, qualRecord }()
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 
 	pos := bl.g.irNodePos(t)
 	if jk.tag != tagNamed || jk.def == nil {
@@ -413,8 +405,14 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 	mk := objV.payloads[0].k
 
 	// The object's fields, or the error a JSON value that is no object
-	// gets: `Map<String, Json>.from_json`'s own.
-	fields, fk, ok := bl.fromJsonAt(t, json, jk, mk, path+".obj")
+	// gets: `Map<String, Json>.from_json`'s own, at the type of Json's
+	// `Obj` payload. The call's operand is a Json, as every JSON value the
+	// fields are read from is.
+	var objType analysis.Type
+	if len(t.Args) == 1 {
+		objType = variantPayloadType(bl.g.operandCheckerType(t.Args[0]), "Obj")
+	}
+	fields, fk, ok := bl.fromJsonAt(t, json, jk, mk, objType, path+".obj")
 	if !ok {
 		return no("no Map<String, Json>.from_json")
 	}
@@ -429,7 +427,7 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 	shapeK := fErr.payloads[0].k
 	// kindInvalid: sentinel — the caller passed no result kind, so it is built from k and the shape error.
 	if resultK == kindInvalid {
-		anchor, _ := bl.g.preludeNamed("Result")
+		anchor, _ := preludeSpecAnchor(preludeSpecNamed("Result"))
 		if anchor == nil {
 			return no("no prelude Result")
 		}
@@ -478,8 +476,7 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 	if !ok || gk != kindString {
 		return no("no ShapeError.got")
 	}
-	notObj, ok := bl.shapeErrorAt(t, shapeK, nil, bl.stringConst(pos, k.nomi()), gotKind)
-	if !ok || !failWith(notObj) {
+	if !failWith(bl.shapeErrorAt(t, shapeK, nil, bl.stringConst(pos, k.nomi()), gotKind)) {
 		return no("Err does not build")
 	}
 	bl.b = obj
@@ -488,6 +485,7 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 	vals := make([]ir.Temp, len(k.comp.parts))
 	for i, part := range k.comp.parts {
 		name := k.comp.names[i]
+		pt := partCheckerType(st, k, i)
 		fpath := path + "." + strconv.Itoa(i)
 		key := bl.stringConst(pos, name)
 		got, gk, ok := bl.mapGetAt(t, m, mk, key)
@@ -497,7 +495,7 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 		md := gk.def
 		mSome, mNone := md.variant("Some"), md.variant("None")
 		if mSome == nil || mNone == nil {
-			return no("a Maybe without Some and None")
+			return no("an Option without Some and None")
 		}
 		vt := bl.g.irTypeOf(part)
 		if vt == nil {
@@ -518,8 +516,7 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 		// else the error naming it.
 		bl.b = missing
 		missingErr := func() bool {
-			e, ok := bl.shapeErrorAt(t, shapeK, []ir.Temp{bl.stringConst(pos, name)}, bl.stringConst(pos, part.nomi()), bl.stringConst(pos, "missing"))
-			return ok && failWith(e)
+			return failWith(bl.shapeErrorAt(t, shapeK, []ir.Temp{bl.stringConst(pos, name)}, bl.stringConst(pos, part.nomi()), bl.stringConst(pos, "missing")))
 		}
 		switch {
 		case irRetainedRecordKind(part):
@@ -527,12 +524,12 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 			if !missingErr() {
 				return no("the missing field's error does not build")
 			}
-		case irMaybeKind(part):
-			// Maybe's from_missing is Some(None).
+		case irOptionKind(part):
+			// Option's from_missing is Some(None).
 			pd := part.def
 			none := pd.variant("None")
 			if none == nil {
-				return no("a Maybe field without None")
+				return no("an Option field without None")
 			}
 			nv, _, _, ok := bl.variantValue(t, pd, none, nil, true)
 			if !ok {
@@ -541,13 +538,13 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 			bl.b.Append(ir.NewCopy(pos, val, nv))
 			bl.b.SetTerm(ir.NewJump(pos, next.ID()))
 		default:
-			mv, mk, ok := bl.fromMissingAt(t, part)
-			if !ok || !irMaybeKind(mk) {
+			mv, mk, ok := bl.fromMissingAt(t, part, pt)
+			if !ok || !irOptionKind(mk) {
 				return no("no " + part.nomi() + ".from_missing")
 			}
 			mSome := mk.def.variant("Some")
 			if mSome == nil || len(mSome.payloads) != 1 || mSome.payloads[0].k != part {
-				return no("a from_missing that answers no Maybe<" + part.nomi() + ">")
+				return no("a from_missing that answers no Option<" + part.nomi() + ">")
 			}
 			given := bl.f.NewBlock(pos, "field missing, given")
 			absent := bl.f.NewBlock(pos, "field missing, refused")
@@ -567,7 +564,7 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 		// A present key: the field's type reads it.
 		bl.b = present
 		jv := bl.variantPayload(t, got, md, mSome)
-		r, rk, ok := bl.fromJsonAt(t, jv, jk, part, fpath)
+		r, rk, ok := bl.fromJsonAt(t, jv, jk, part, pt, fpath)
 		if !ok {
 			return no("no " + part.nomi() + ".from_json")
 		}
@@ -610,61 +607,67 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 	return slot, resultK, true
 }
 
-// fromJsonAt is `F.from_json(json)` for the field kind part: a record's
-// here, and any other type's as the call a derive writes reaches it.
-func (bl *irScalarBuilder) fromJsonAt(t *ast.Call, json ir.Temp, jk kind, part kind, path string) (ir.Temp, kind, bool) {
+// fromJsonAt is `F.from_json(json)` for the field kind part, of checker
+// type pt or nil: a record's here, and any other type's as the call a
+// derive writes reaches it.
+func (bl *irScalarBuilder) fromJsonAt(t *ast.Call, json ir.Temp, jk kind, part kind, pt analysis.Type, path string) (ir.Temp, kind, bool) {
 	if irRetainedRecordKind(part) {
-		return bl.recordFromJsonOf(t, json, jk, part, kindInvalid, path)
+		return bl.recordFromJsonOf(t, json, jk, part, pt, kindInvalid, path)
 	}
 	name := "%json" + strconv.Itoa(t.Line) + "." + strconv.Itoa(t.Col) + path
-	bl.patternBinding(t, name, json, jk)
+	key := bl.patternBinding(t, name, json, jk)
 	line := t.Line
 	owner := part.nomi()
 	if part.tag == tagNamed && part.def != nil {
 		owner = part.def.nomi
 	}
-	call := synthIfaceCall(line, owner, "from_json", &ast.Ident{Name: name, Line: line})
-	if irKindDeclared(part) {
-		v, rk, _, ok := bl.kindImplCall(call, part, "from_json")
+	call := bl.g.synthIfaceCall(line, owner, "from_json", bl.g.madeRead(name, key, line, 0), bl.g.stdIfaceCallRecord(stdFromJson, "from_json", 1, pt))
+	// A field of a refinement reads its base and checks the refinement's rules
+	// (refinementread.go).
+	read := bl.refinementReadOf(call)
+	v, rk, ok := bl.fromJsonCallAt(call, part, pt)
+	if read == nil || !ok {
 		return v, rk, ok
 	}
-	if bl.g.std != nil {
-		var f *stdFunc
-		for _, c := range bl.g.std.byType[owner+".from_json"] {
-			if c.iface != "FromJson" {
-				continue
-			}
-			if f != nil {
-				return ir.NoTemp, kindInvalid, false
-			}
-			f = c
-		}
-		if f != nil {
-			args := bl.irQualLowerArgs(call)
-			plan := bl.stdFuncPlan(call, args, f)
-			if plan == nil {
-				return ir.NoTemp, kindInvalid, false
-			}
-			v, rk, _, ok := bl.qualEmit(call, args, plan)
-			return v, rk, ok
-		}
+	v, rk, _, ok = bl.readNarrowed(call, read, v, rk)
+	return v, rk, ok
+}
+
+// fromJsonCallAt lowers call, `F.from_json(json)` the builder wrote for the
+// field kind part, of checker type pt or nil, as the call a derive writes
+// reaches it.
+func (bl *irScalarBuilder) fromJsonCallAt(call *ast.Call, part kind, pt analysis.Type) (ir.Temp, kind, bool) {
+	if irKindDeclared(part) {
+		v, rk, _, ok := bl.kindImplCall(call, part, pt, "from_json", false)
+		return v, rk, ok
 	}
-	if v, rk, _, ok, handled := bl.stdKindQualCall(call, part, "from_json"); handled {
+	if f := bl.recordedStdFunc(call); f != nil && bl.g.stdInsts.stdTemplateOf(bl.g.calleeAt(call).Std) == nil {
+		// Std's own function the record names (`Int.from_json`); a
+		// generic container's template is instantiated below.
+		args := bl.irQualLowerArgs(call)
+		plan := bl.stdFuncPlan(call, args, f)
+		if plan == nil {
+			return ir.NoTemp, kindInvalid, false
+		}
+		v, rk, _, ok := bl.qualEmit(call, args, plan)
+		return v, rk, ok
+	}
+	if v, rk, _, ok, handled := bl.stdKindQualCall(call, part, pt, "from_json"); handled {
 		return v, rk, ok
 	}
 	v, rk, _, ok := bl.lower(call)
 	return v, rk, ok
 }
 
-// fromMissingAt is `F.from_missing()` for the field kind part, a
-// `Maybe<F>`: std/json's missing_value instantiated at part, whose body is
-// that call as the checker resolved it.
-func (bl *irScalarBuilder) fromMissingAt(t *ast.Call, part kind) (ir.Temp, kind, bool) {
+// fromMissingAt is `F.from_missing()` for the field kind part, of checker
+// type pt or nil, an `Option<F>`: std/json's missing_value instantiated at
+// part, whose body is that call as the checker resolved it.
+func (bl *irScalarBuilder) fromMissingAt(t *ast.Call, part kind, pt analysis.Type) (ir.Temp, kind, bool) {
 	g := bl.g
 	if g.stdInsts == nil {
 		return ir.NoTemp, kindInvalid, false
 	}
-	f := stdModuleGenericTemplate(g.stdInsts.std.views["json"], "", "missing_value")
+	f := g.stdInsts.stdTemplateOf(analysis.StdFunc{Module: "std/json", Name: "missing_value"})
 	if f == nil {
 		return ir.NoTemp, kindInvalid, false
 	}
@@ -672,7 +675,11 @@ func (bl *irScalarBuilder) fromMissingAt(t *ast.Call, part kind) (ir.Temp, kind,
 	if len(tps) != 1 {
 		return ir.NoTemp, kindInvalid, false
 	}
-	inst, _ := g.stdInsts.instantiate(f, tps, []kind{part}, g)
+	var types []analysis.Type
+	if pt != nil {
+		types = []analysis.Type{pt}
+	}
+	inst, _ := g.stdInsts.instantiateTyped(f, tps, []kind{part}, types, g)
 	if inst == nil {
 		return ir.NoTemp, kindInvalid, false
 	}
@@ -735,11 +742,12 @@ func (bl *irScalarBuilder) mapPutAt(t *ast.Call, m ir.Temp, mk kind, key, value 
 }
 
 // shapeErrorAt builds `Json.ShapeError{path:, expected:, got:}`, path the
-// List<String> of the segments.
-func (bl *irScalarBuilder) shapeErrorAt(t *ast.Call, shapeK kind, path []ir.Temp, expected, got ir.Temp) (ir.Temp, bool) {
+// List<String> of the segments. shapeK is the kind of a FromJson read's
+// error, std/json's ShapeError.
+func (bl *irScalarBuilder) shapeErrorAt(t *ast.Call, shapeK kind, path []ir.Temp, expected, got ir.Temp) ir.Temp {
 	d := shapeK.def
 	if shapeK.tag != tagNamed || d == nil || len(d.fields) != 3 {
-		return ir.NoTemp, false
+		panic("irbuild: a FromJson read whose error is no Json.ShapeError: " + shapeK.nomi())
 	}
 	pos := bl.g.irNodePos(t)
 	lk := bl.g.listKind(kindString)
@@ -749,20 +757,21 @@ func (bl *irScalarBuilder) shapeErrorAt(t *ast.Call, shapeK kind, path []ir.Temp
 	return bl.shapeErrorOf(t, d, map[string]ir.Temp{"path": list.Dst(), "expected": expected, "got": got})
 }
 
-// shapeErrorOf is the ShapeError struct d with the field values vals.
-func (bl *irScalarBuilder) shapeErrorOf(t *ast.Call, d *typeDef, vals map[string]ir.Temp) (ir.Temp, bool) {
+// shapeErrorOf is the ShapeError struct d with the field values vals, one
+// for each of its fields: path, expected and got.
+func (bl *irScalarBuilder) shapeErrorOf(t *ast.Call, d *typeDef, vals map[string]ir.Temp) ir.Temp {
 	ops := make([]ir.Temp, len(d.fields))
 	for i, f := range d.fields {
 		v, found := vals[f.nomi]
 		if !found {
-			return ir.NoTemp, false
+			panic("irbuild: Json.ShapeError has a field no read writes: " + f.nomi)
 		}
 		ops[i] = v
 	}
 	m := ir.NewMakeStruct(bl.g.irNodePos(t), bl.f.NewTemp(), bl.g.irTypeSym(d), irStructFieldNames(d), ops)
 	bl.b.Append(m)
 	bl.side(m.Dst(), irScalarSide{k: named(d)})
-	return m.Dst(), true
+	return m.Dst()
 }
 
 // shapeErrorPrepend is std/json's `shape_error_prepend(e, segment)`: e
@@ -795,5 +804,5 @@ func (bl *irScalarBuilder) shapeErrorPrepend(t *ast.Call, shapeK kind, e ir.Temp
 		return ir.NoTemp, false
 	}
 	vals["path"] = joined
-	return bl.shapeErrorOf(t, d, vals)
+	return bl.shapeErrorOf(t, d, vals), true
 }

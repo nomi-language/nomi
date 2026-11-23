@@ -36,24 +36,26 @@ fn double(n: Int) -> Int
 end
 
 fn main()
-    total = concurrent
-        a = Task.spawn(fn -> double(10))
-        b = Task.spawn(fn -> double(20))
-        c = Task.spawn(fn -> double(30))
-        Task.await(a) + Task.await(b) + Task.await(c)
-    end
+    total =
+        concurrent
+            a = Task.spawn(fn -> double(10))
+            b = Task.spawn(fn -> double(20))
+            c = Task.spawn(fn -> double(30))
+            Task.await(a) + Task.await(b) + Task.await(c)
+        end
 
     dbg total
 end
 ```
 <!-- expect
-dbg line 15: total = 120
+dbg line 16: total = 120
 -->
 
 - `concurrent` ... `end` owns every task started inside it. Its value is its
   last expression.
 - [`Task.spawn(fn -> expr)`](/reference/tasks/#taskspawn) starts the lambda as
-  a task and returns a handle to it, a `Task<T>`, right away.
+  a task and returns a handle to it, a `Task<T>`, right away. A function
+  that takes no arguments can be passed by name: `Task.spawn(refresh)`.
 - [`Task.await(task)`](/reference/tasks/#taskawait) waits for the task and
   returns its result.
 
@@ -102,7 +104,7 @@ end
 
 fn produce(out: Sender<Int>, n: Int) -> Unit
     case Sender.send(out, n)
-        Ok(_) -> Unit
+        Ok(_)  -> Unit
         Err(_) -> io.print("send failed")
     end
 end
@@ -111,7 +113,7 @@ fn consume(inbox: Receiver<Int>) -> Int
     Iter.loop(0, fn sum ->
         case Receiver.receive(inbox)
             Some(v) -> sum + v
-            None -> break sum
+            None    -> break sum
         end
     end)
 end
@@ -119,25 +121,26 @@ end
 fn main()
     ch = Channel.buffered<Int>(4)
 
-    total = concurrent
-        p1 = Task.spawn(fn -> produce(ch.sender, 10))
-        p2 = Task.spawn(fn -> produce(ch.sender, 20))
-        p3 = Task.spawn(fn -> produce(ch.sender, 30))
-        cons = Task.spawn(fn -> consume(ch.receiver))
+    total =
+        concurrent
+            p1 = Task.spawn(fn -> produce(ch.sender, 10))
+            p2 = Task.spawn(fn -> produce(ch.sender, 20))
+            p3 = Task.spawn(fn -> produce(ch.sender, 30))
+            cons = Task.spawn(fn -> consume(ch.receiver))
 
-        // Wait for the producers, then close so the consumer's loop ends on None.
-        Task.await(p1)
-        Task.await(p2)
-        Task.await(p3)
-        Sender.close(ch.sender)
-        Task.await(cons)
-    end
+            // Wait for the producers, then close so the consumer's loop ends on None.
+            Task.await(p1)
+            Task.await(p2)
+            Task.await(p3)
+            Sender.close(ch.sender)
+            Task.await(cons)
+        end
 
     dbg total
 end
 ```
 <!-- expect
-dbg line 40: total = 60
+dbg line 41: total = 60
 -->
 
 [`Receiver.receive`](/reference/channels/#receiverreceive) waits until a
@@ -181,22 +184,25 @@ fn main()
     replies = Channel.buffered<String>(1)
     failures = Channel.buffered<Int>(1)
 
-    answer = concurrent
-        worker = Task.spawn(fn -> Sender.send(failures.sender, 503))
-        _ = Task.await(worker)
+    answer =
+        concurrent
+            worker = Task.spawn(fn -> Sender.send(failures.sender, 503))
+            _ = Task.await(worker)
 
-        Channel.select([
-            Arm.receive(replies.receiver, fn reply -> Maybe.with_default(reply, "closed")),
-            Arm.receive(failures.receiver, fn code -> "failed: ${Maybe.with_default(code, 0)}"),
-            Arm.after(Duration.seconds(1), fn -> "timed out"),
-        ])
-    end
+            Channel.select([
+                Arm.receive(replies.receiver, fn reply -> Option.with_default(reply, "closed")),
+                Arm.receive(failures.receiver, fn code ->
+                    "failed: ${Option.with_default(code, 0)}"
+                end),
+                Arm.after(Duration.seconds(1), fn -> "timed out"),
+            ])
+        end
 
     dbg answer
 end
 ```
 <!-- expect
-dbg line 22: answer = "failed: 503"
+dbg line 25: answer = "failed: 503"
 -->
 
 When several arms are ready at once, the first one listed wins. For one
@@ -211,8 +217,8 @@ returns `Ok(Some(v))`, `Ok(None)` when closed, or `Err(TimedOut)`.
   `Receiver.receive` keeps returning values already sent after the close,
   and `None` once they are gone.
 - There is no `Receiver.close`. Only the sending side closes.
-- `Channel.buffered(0)` traps. A channel with no buffer is
-  `Channel.unbuffered()`.
+- The capacity is a `PositiveInt`, so `Channel.buffered(0)` does not
+  compile. A channel with no buffer is `Channel.unbuffered()`.
 - A channel belongs to no block. It can be made in one block and used in a
   later one.
 - A `send`, `receive` or `select` that is waiting when its task is
@@ -248,19 +254,20 @@ fn long_sleep() -> Result<Int, String>
 end
 
 fn main()
-    outcome = concurrent
-        short = Task.spawn(fn -> short_fail())
-        long = Task.spawn(fn -> long_sleep())
-        n = Task.await(short)?
-        _ = Task.await(long)?
-        Ok(n)
-    end
+    outcome =
+        concurrent
+            short = Task.spawn(short_fail)
+            long = Task.spawn(long_sleep)
+            n = Task.await(short)?
+            _ = Task.await(long)?
+            Ok(n)
+        end
 
     dbg outcome
 end
 ```
 <!-- expect
-dbg line 26: outcome = Err("boom")
+dbg line 27: outcome = Err("boom")
 -->
 
 The block returns after about 10 ms. The five-second sleep is cancelled; it
@@ -279,7 +286,7 @@ n = Task.await(short)? // the Err has been sitting here the whole time
 Now the program takes five seconds. It still returns `Err("boom")`, but only
 after waiting for the slow task.
 
-A runtime failure, such as dividing by zero, works the same way. You find
+A runtime failure, such as a `!` on `None`, works the same way. You find
 out about it when you await that task. So await first the task you most want
 to hear from.
 
@@ -316,7 +323,7 @@ concurrent
         |> Iter.to_list()
 
     handles
-    |> Iter.map(&Task.await(&1))
+    |> Iter.map(Task.await)
     |> Iter.to_list()
 end
 ```
@@ -345,11 +352,12 @@ fn words(path: String) -> Result<Int, io.Error>
 end
 
 fn main()
-    counts = concurrent
-        ["b.txt", "a.txt", "missing.txt"]
-        |> Task.spawn_all(words, max_running: 8)
-        |> Task.await_all()
-    end
+    counts =
+        concurrent
+            ["b.txt", "a.txt", "missing.txt"]
+            |> Task.spawn_all(words, max_running: 8)
+            |> Task.await_all()
+        end
 
     dbg counts
 end
@@ -362,7 +370,7 @@ on the mat
 a dog
 ```
 <!-- expect
-dbg line 23: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
+dbg line 24: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
 -->
 
 At most eight run at a time, however many inputs you pass. With ten
@@ -374,7 +382,8 @@ finished: `b.txt`, `a.txt`, then `missing.txt`, the order of the input.
 `words` returns a `Result`, so the file that isn't there is an `Err` in the
 list, and the other two still finish.
 
-`max_running` is required. For work that only uses the CPU, the number of
+`max_running` is required, and it is a `PositiveInt`: `max_running: 0` does
+not compile. For work that only uses the CPU, the number of
 cores is a good choice. For most other work, the limit protects something
 the tasks talk to: a pool, a queue, an API, or a single worker. If you don't
 know, start low; a limit that is too low is only slower, and you can measure
@@ -405,11 +414,12 @@ did. A task that returns `Err` still finished normally, so it doesn't stop
 the batch. You decide what to do when some succeed and some don't:
 
 ```nomi
-outcomes = concurrent
-    ids
-    |> Task.spawn_all(fetch_user, max_running: 8)
-    |> Task.await_all()
-end
+outcomes =
+    concurrent
+        ids
+        |> Task.spawn_all(fetch_user, max_running: 8)
+        |> Task.await_all()
+    end
 
 failures = Iter.filter(outcomes, Result.is_err)
 ```
@@ -420,9 +430,9 @@ because a `?` sees an `Err`, or because a task breaks. Here, nothing uses
 
 ## Cancelling one task
 
-`Task.cancel` stops one task and leaves the others running. A cancelled task
-stops right away. `Task.outcome` tells you whether a task finished or was
-cancelled:
+`Task.cancel` stops one task and leaves the others running. The task stops
+at its next call, loop round or wait. `Task.outcome` tells you whether a
+task finished or was cancelled:
 
 ```nomi-run
 import
@@ -438,19 +448,20 @@ fn serve_conn() -> Int
 end
 
 fn main()
-    outcome = concurrent
-        conn = Task.spawn(fn -> serve_conn())
-        Task.cancel(conn)
-        // `Task.await` on a cancelled task would cancel this block too;
-        // `Task.outcome` reports it instead.
-        Task.outcome(conn)
-    end
+    outcome =
+        concurrent
+            conn = Task.spawn(serve_conn)
+            Task.cancel(conn)
+            // `Task.await` on a cancelled task would cancel this block too;
+            // `Task.outcome` reports it instead.
+            Task.outcome(conn)
+        end
 
     dbg outcome
 end
 ```
 <!-- expect
-dbg line 22: outcome = Cancelled
+dbg line 23: outcome = Cancelled
 -->
 
 This returns immediately, even though the task was in a 30-second sleep.
@@ -460,15 +471,14 @@ Cancelling a task also cancels everything it started. If `serve_conn` ran
 its read and write loops in its own `concurrent` block, cancelling the task
 stops those loops too.
 
-`Task.cancel` works on tasks in a `concurrent` block too. For example, when
-several tasks race, you can stop the ones that lose. You still have to await
-or inspect each handle, but a cancelled task returns quickly, so the block
-doesn't wait for the slowest one.
+When several tasks race, you can cancel the ones that lose. You still have
+to await or inspect each handle, but a cancelled task returns quickly, so
+the block doesn't wait for the slowest one.
 
 ## A task's own context
 
-Inside a task, `Config.context` is that task's own context, not the one
-`boot` built. This has two effects.
+Inside a task, the app's context field, `Config.context` in these examples,
+is that task's own context, not the one `boot` built. This has two effects.
 
 First, you don't need to check whether your task was cancelled. The runtime
 checks for you at every loop iteration, every function call, and every
@@ -489,8 +499,9 @@ return `Cancelled`. Put cleanup in a `defer`, which runs however the work
 ends.
 
 A `Context` holds a deadline and any typed values you add to it. It has no
-"cancelled" flag. `Context.deadline_remaining` returns a zero `Duration` once
-the deadline has passed, but that only tells you about the clock. A task
+"cancelled" flag. `Context.deadline_remaining` returns `Some` of a zero
+`Duration` once the deadline has passed, but that only tells you about the
+clock. A task
 never reads whether it was cancelled; the runtime stops it.
 
 Second, you can give the work a deadline by deriving a new context:
@@ -522,15 +533,16 @@ fn attempt() -> String
     // Broken: the deadline covers the `case` too, so the `case` never runs.
     with Config.context = Context.with_timeout(Config.context, Duration.seconds(1))
 
-    outcome = concurrent
-        t = Task.spawn(fn -> slow())
-        Task.outcome(t)
-    end
+    outcome =
+        concurrent
+            t = Task.spawn(slow)
+            Task.outcome(t)
+        end
 
     case outcome
         .Completed(v) -> "got ${v}"
-        .Cancelled -> "timed out, falling back"
-        .Failed(_) -> "broke"
+        .Cancelled    -> "timed out, falling back"
+        .Failed(_)    -> "broke"
     end
 end
 ```
@@ -565,23 +577,25 @@ fn slow_bounded() -> Int
 end
 
 fn main()
-    outcome = concurrent
-        t = Task.spawn(fn -> slow_bounded())
-        Task.outcome(t)
-    end
+    outcome =
+        concurrent
+            t = Task.spawn(slow_bounded)
+            Task.outcome(t)
+        end
 
     // Reached because `Task.outcome` sits outside the deadline.
-    result = case outcome
-        .Completed(v) -> "got ${v}"
-        .Cancelled -> "timed out, falling back"
-        .Failed(_) -> "broke"
-    end
+    result =
+        case outcome
+            .Completed(v) -> "got ${v}"
+            .Cancelled    -> "timed out, falling back"
+            .Failed(_)    -> "broke"
+        end
 
     dbg result
 end
 ```
 <!-- expect
-dbg line 39: result = "timed out, falling back"
+dbg line 41: result = "timed out, falling back"
 -->
 
 The five-minute sleep ends after 50 milliseconds, and the caller gets an
@@ -590,7 +604,7 @@ ordinary value to `case` on.
 ## When a task fails
 
 So far, tasks ended because they finished or because you stopped them. A
-task can also break: a bug, a bad FFI call, a division by zero.
+task can also break: a bug, a `todo` it reaches, an index past the end.
 
 A task ends in one of three ways:
 
@@ -609,7 +623,7 @@ A task that returns `Err` completed; `?` passes the `Err` on, as in
 task is passed on by `Task.await` itself, up through owners until
 `Task.outcome`, a supervisor or the top of the program stops it. Nothing at
 the call site shows this. `Task.await` on a `Task<Int>` returns an `Int`.
-A failed task is like a division by zero, not like an `Err` your code chose
+A failed task is like an index past the end, not like an `Err` your code chose
 to return.
 
 To look at what happened instead of having it passed on, ask for the
@@ -618,8 +632,8 @@ outcome:
 ```nomi
 case Task.outcome(worker)
     .Completed(v) -> io.print("done: ${v}")
-    .Cancelled -> io.print("we stopped it")
-    .Failed(e) -> io.print("broke: ${e}")
+    .Cancelled    -> io.print("we stopped it")
+    .Failed(e)    -> io.print("broke: ${e}")
 end
 ```
 
@@ -640,4 +654,5 @@ Nomi values are immutable, so a task that dies halfway can't leave in-memory
 data half written. Writes it made outside the program, to a file or a
 database, stay made.
 
-[Calling Go](/calling-go/) is next. It calls functions from Go packages.
+[Generating Code](/generating-code/) is next. It shows how a tool writes
+Nomi code from data, as sqlkit does in [Databases](/databases/).

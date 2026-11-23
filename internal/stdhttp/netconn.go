@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nomi-language/nomi/internal/osreach"
+	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/rt"
 )
 
@@ -51,15 +52,23 @@ func frameContext(fr *rt.Frame) context.Context {
 // newConn wraps c, its reads and writes stopped when ctx ends.
 func newConn(ctx context.Context, c net.Conn) rt.NetConn {
 	x := &conn{c: c}
-	x.r = rt.NewReader(rt.ReadSource{Name: "<connection>", R: c})
-	x.w = rt.NewWriter(rt.WriteSink{Name: "<connection>", W: c, Unbuffered: true})
+	x.r = rt.NewReader(rt.ReadSource{Name: "<connection>", R: c, Fail: connFailure})
+	x.w = rt.NewWriter(rt.WriteSink{Name: "<connection>", W: c, Unbuffered: true, Fail: connFailure})
 	x.stop = context.AfterFunc(ctx, func() { _ = c.SetDeadline(time.Unix(1, 0)) })
 	return rt.NewNetConn(x)
 }
 
+// connFailure is the io.Error a connection's read or write answers for err,
+// as a file's or a process's stream does: a read past the deadline
+// `set_read_deadline` set is `TimedOut`.
+func connFailure(op string, err error) rt.IOError {
+	return stdio.Classify(op, "<connection>", err)
+}
+
 // netErr is err, from operation op on address, as a net.Error variant's
 // parts: a TLS failure as tls.Error's, else Go's error sorted by what
-// happened.
+// happened, a system's failure by its errno as stdio.Errno reads it on
+// every system.
 func netErr(op, address string, err error) *rt.List[string] {
 	if isTLSError(err) {
 		return listOf(tlsErrorParts(err))
@@ -68,7 +77,7 @@ func netErr(op, address string, err error) *rt.List[string] {
 	var addr *net.AddrError
 	var parse *net.ParseError
 	var timeout interface{ Timeout() bool }
-	switch {
+	switch errno := stdio.Errno(err); {
 	case errors.As(err, &dns):
 		return listOf([]string{"Dns", dns.Name, dns.Err, dns.Server, strconv.FormatBool(dns.IsNotFound), strconv.FormatBool(dns.IsTimeout)})
 	case errors.As(err, &addr):
@@ -77,15 +86,15 @@ func netErr(op, address string, err error) *rt.List[string] {
 		return listOf([]string{"InvalidAddress", parse.Text, parse.Type})
 	case errors.Is(err, net.ErrClosed):
 		return listOf([]string{"Closed"})
-	case errors.Is(err, syscall.ECONNREFUSED):
+	case errno == syscall.ECONNREFUSED:
 		return listOf([]string{"Refused", address})
-	case errors.Is(err, syscall.ENETUNREACH), errors.Is(err, syscall.EHOSTUNREACH):
+	case errno == syscall.ENETUNREACH, errno == syscall.EHOSTUNREACH:
 		return listOf([]string{"Unreachable", address})
-	case errors.Is(err, syscall.ECONNRESET), errors.Is(err, syscall.EPIPE):
+	case errno == syscall.ECONNRESET, errno == syscall.ECONNABORTED, errno == syscall.EPIPE:
 		return listOf([]string{"Reset", address})
-	case errors.Is(err, syscall.EADDRINUSE):
+	case errno == syscall.EADDRINUSE:
 		return listOf([]string{"AddressInUse", address})
-	case errors.As(err, &timeout) && timeout.Timeout(), errors.Is(err, context.DeadlineExceeded):
+	case errno == syscall.ETIMEDOUT, errors.As(err, &timeout) && timeout.Timeout(), errors.Is(err, context.DeadlineExceeded):
 		return listOf([]string{"Timeout", address})
 	}
 	return listOf([]string{"Other", op, address, err.Error()})
@@ -122,8 +131,21 @@ func keepAliveConfig(enabled bool, idle, interval, count int64) net.KeepAliveCon
 
 // DialWith is `std::http::host.dial_with`: Dial with every option std/net's
 // DialOptions has.
-func DialWith(fr *rt.Frame, address string, timeout int64, local string, fallback int64, kaEnabled bool,
-	kaIdle, kaInterval, kaCount int64, multipath bool) rt.Result[rt.NetConn, *rt.List[string]] {
+func DialWith(
+	fr *rt.Frame,
+	address string,
+	timeoutArg rt.Int,
+	local string,
+	fallbackArg rt.Int,
+	kaEnabled bool,
+	kaIdleArg, kaIntervalArg, kaCountArg rt.Int,
+	multipath bool,
+) rt.Result[rt.NetConn, *rt.List[string]] {
+	timeout := timeoutArg.Saturated()
+	fallback := fallbackArg.Saturated()
+	kaIdle := kaIdleArg.Saturated()
+	kaInterval := kaIntervalArg.Saturated()
+	kaCount := kaCountArg.Saturated()
 	if !hasSockets {
 		return rt.Err[rt.NetConn](netErr("dial", address, errors.New(noSocketsMessage)))
 	}
@@ -147,7 +169,10 @@ func DialWith(fr *rt.Frame, address string, timeout int64, local string, fallbac
 
 // ListenWith is `std::http::host.net_listen_with`: NetListen with std/net's
 // ListenOptions.
-func ListenWith(fr *rt.Frame, address string, kaEnabled bool, kaIdle, kaInterval, kaCount int64, multipath bool) rt.Result[rt.NetListener, *rt.List[string]] {
+func ListenWith(fr *rt.Frame, address string, kaEnabled bool, kaIdleArg, kaIntervalArg, kaCountArg rt.Int, multipath bool) rt.Result[rt.NetListener, *rt.List[string]] {
+	kaIdle := kaIdleArg.Saturated()
+	kaInterval := kaIntervalArg.Saturated()
+	kaCount := kaCountArg.Saturated()
 	if !hasSockets {
 		return rt.Err[rt.NetListener](netErr("listen", address, errors.New(noSocketsMessage)))
 	}
@@ -194,7 +219,8 @@ func ConnNoDelay(c rt.NetConn, on bool) rt.Unit {
 
 // ConnLinger is `std::http::host.conn_linger`: Go's SetLinger, seconds, -1 for
 // the system's default.
-func ConnLinger(c rt.NetConn, seconds int64) rt.Unit {
+func ConnLinger(c rt.NetConn, secondsArg rt.Int) rt.Unit {
+	seconds := secondsArg.Saturated()
 	if t := tcpOf(c); t != nil {
 		_ = t.SetLinger(int(seconds))
 	}
@@ -202,7 +228,10 @@ func ConnLinger(c rt.NetConn, seconds int64) rt.Unit {
 }
 
 // ConnKeepAlive is `std::http::host.conn_keep_alive`: Go's SetKeepAliveConfig.
-func ConnKeepAlive(c rt.NetConn, enabled bool, idle, interval, count int64) rt.Unit {
+func ConnKeepAlive(c rt.NetConn, enabled bool, idleArg, intervalArg, countArg rt.Int) rt.Unit {
+	idle := idleArg.Saturated()
+	interval := intervalArg.Saturated()
+	count := countArg.Saturated()
 	if t := tcpOf(c); t != nil {
 		_ = t.SetKeepAliveConfig(keepAliveConfig(enabled, idle, interval, count))
 	}
@@ -318,7 +347,9 @@ func Lookup(fr *rt.Frame, kind, name string) rt.Result[*rt.List[string], *rt.Lis
 
 // TLSDial is `std::http::host.tls_dial`: Dial, then a TLS client handshake with
 // cfg, its server name the address's host when cfg names none.
-func TLSDial(fr *rt.Frame, address string, timeout, keepAlive int64, local string, cfg rt.TLSConfig) rt.Result[rt.NetConn, *rt.List[string]] {
+func TLSDial(fr *rt.Frame, address string, timeoutArg, keepAliveArg rt.Int, local string, cfg rt.TLSConfig) rt.Result[rt.NetConn, *rt.List[string]] {
+	timeout := timeoutArg.Saturated()
+	keepAlive := keepAliveArg.Saturated()
 	if !hasSockets {
 		return rt.Err[rt.NetConn](netErr("dial", address, errors.New(noSocketsMessage)))
 	}
@@ -412,7 +443,9 @@ func ConnRemote(c rt.NetConn) string { return connOf(c).c.RemoteAddr().String() 
 
 // ConnDeadline is `std::http::host.conn_deadline`: which is 0 for both reads and
 // writes, 1 for reads, 2 for writes; at is Unix nanoseconds, or 0 for none.
-func ConnDeadline(c rt.NetConn, which, at int64) rt.Unit {
+func ConnDeadline(c rt.NetConn, whichArg, atArg rt.Int) rt.Unit {
+	which := whichArg.Saturated()
+	at := atArg.Saturated()
 	t := time.Time{}
 	if at != 0 {
 		t = time.Unix(0, at)
@@ -431,7 +464,7 @@ func ConnDeadline(c rt.NetConn, which, at int64) rt.Unit {
 
 // TLSStateParts is `std::http::host.tls_state_parts`: a TLS connection's state
 // as stateParts lists it, or None for a connection that is not TLS.
-func TLSStateParts(c rt.NetConn) rt.Maybe[*rt.List[*rt.List[string]]] {
+func TLSStateParts(c rt.NetConn) rt.Option[*rt.List[*rt.List[string]]] {
 	t, ok := connOf(c).c.(*tls.Conn)
 	if !ok {
 		return rt.None[*rt.List[*rt.List[string]]]()
@@ -582,7 +615,8 @@ func (x *netListener) deadlineC() <-chan time.Time {
 
 // NetListenerDeadline is `std::http::host.net_listener_deadline`: an accept
 // waiting past at (Unix nanoseconds; 0 for none) fails with a timeout.
-func NetListenerDeadline(l rt.NetListener, at int64) rt.Unit {
+func NetListenerDeadline(l rt.NetListener, atArg rt.Int) rt.Unit {
+	at := atArg.Saturated()
 	x := netListenerOf(l)
 	x.mu.Lock()
 	x.deadline = time.Time{}

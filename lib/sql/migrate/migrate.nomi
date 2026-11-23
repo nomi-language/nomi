@@ -27,7 +27,7 @@ end
 /// apply in the order of their list, which `read` makes name order.
 pub struct Migration
     path: String
-    sql: String
+    sql:  String
 end
 
 derive Equatable for Migration
@@ -185,21 +185,22 @@ end
 pub fn apply(conn: Conn, migrations: List<Migration>) -> Result<List<String>, Error>
     tx = Conn.begin_transaction(conn) |> Result.map_err(database)?
 
-    pending = case prepare(tx, migrations)
-        Ok(p) ->
-            p
+    pending =
+        case prepare(tx, migrations)
+            Ok(p) ->
+                p
 
-        Err(e) ->
-            _ = Conn.rollback(tx)
-            return Err(e)
-    end
+            Err(e) ->
+                _ = Conn.rollback(tx)
+                return Err(e)
+        end
 
     (ran, failure) = run(tx, pending, [])
     Conn.commit(tx) |> Result.map_err(database)?
 
     case failure
         Some(e) -> Err(e)
-        None -> Ok(ran)
+        None    -> Ok(ran)
     end
 end
 
@@ -209,20 +210,21 @@ end
 pub fn status(conn: Conn, migrations: List<Migration>) -> Result<Status, Error>
     recorded = if table_exists(conn, "nomi_migrations")? then records(conn)? else {}
 
-    paths = fn keep: (Migration) -> Bool ->
-        migrations |> Iter.filter(keep) |> Iter.map(fn m -> m.path) |> Iter.to_list()
-    end
+    paths =
+        fn keep: (Migration) -> Bool ->
+            migrations |> Iter.filter(keep) |> Iter.map(fn m -> m.path) |> Iter.to_list()
+        end
 
     versions = migrations |> Iter.map(version_of) |> Iter.to_set()
 
     Ok(
         Status{
             applied: paths(fn m -> Map.get(recorded, version_of(m)) == Some(checksum.of(m.sql))),
-            pending: paths(fn m -> Maybe.is_none(Map.get(recorded, version_of(m)))),
+            pending: paths(fn m -> Option.is_none(Map.get(recorded, version_of(m)))),
             changed: paths(fn m ->
                 case Map.get(recorded, version_of(m))
                     Some(sum) -> sum != checksum.of(m.sql)
-                    None -> False
+                    None      -> False
                 end
             end),
             missing: Map.keys(recorded)
@@ -274,15 +276,16 @@ fn adopted(tx: Conn, migrations: List<Migration>) -> Result<List<String>, Error>
         Conn.query(tx, Sql"SELECT version, dirty FROM schema_migrations")
         |> Result.map_err(database)?
 
-    (version, dirty) = case rows
-        [] ->
-            return Ok([])
+    (version, dirty) =
+        case rows
+            [] ->
+                return Ok([])
 
-        [row, ..] ->
-            v = Row.get<Int>(row, "version") |> Result.map_err(database)?
-            d = Row.get<Bool>(row, "dirty") |> Result.map_err(database)?
-            (v, d)
-    end
+            [row, ..] ->
+                v = Row.get<Int>(row, "version") |> Result.map_err(database)?
+                d = Row.get<Bool>(row, "dirty") |> Result.map_err(database)?
+                (v, d)
+        end
 
     if dirty then
         return Err(
@@ -310,7 +313,7 @@ fn adopted(tx: Conn, migrations: List<Migration>) -> Result<List<String>, Error>
     adopt =
         numbered
         |> Iter.filter(fn (n, m) ->
-            n <= version and Maybe.is_none(Map.get(recorded, version_of(m)))
+            n <= version and Option.is_none(Map.get(recorded, version_of(m)))
         end)
         |> Iter.map(fn (_, m) -> m)
         |> Iter.to_list()
@@ -331,7 +334,7 @@ end
 fn number_of(m: Migration) -> Result<Int, Error>
     digits = Matcher.find_in(Regex"^[0-9]+", version_of(m))
 
-    case digits |> Maybe.flat_map(fn d -> String.to_int(d))
+    case digits |> Option.flat_map(fn d -> String.to_int(d))
         Some(n) ->
             Ok(n)
 
@@ -352,18 +355,18 @@ fn prepare(tx: Conn, migrations: List<Migration>) -> Result<List<Migration>, Err
     changed = Iter.find(migrations, fn m ->
         case Map.get(recorded, version_of(m))
             Some(sum) -> sum != checksum.of(m.sql)
-            None -> False
+            None      -> False
         end
     end)
 
     case changed
         Some(m) -> return Err(Error.Changed{path: m.path})
-        None -> Unit
+        None    -> Unit
     end
 
     Ok(
         migrations
-        |> Iter.filter(fn m -> Maybe.is_none(Map.get(recorded, version_of(m))))
+        |> Iter.filter(fn m -> Option.is_none(Map.get(recorded, version_of(m))))
         |> Iter.to_list()
     )
 end
@@ -437,25 +440,26 @@ end
 
 // Whether the current schema has a table named `name`.
 fn table_exists(conn: Conn, name: String) -> Result<Bool, Error>
-    statement = case Conn.dialect(conn)
-        .Postgres ->
-            Sql"SELECT count(*) AS n FROM pg_tables WHERE schemaname = current_schema() AND tablename = ${name}"
+    statement =
+        case Conn.dialect(conn)
+            .Postgres ->
+                Sql"SELECT count(*) AS n FROM pg_tables WHERE schemaname = current_schema() AND tablename = ${name}"
 
-        _ ->
-            Sql"SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name = ${name}"
-    end
+            _ ->
+                Sql"SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name = ${name}"
+        end
 
     rows = Conn.query(conn, statement) |> Result.map_err(database)?
 
     case rows
         [row, ..] -> Row.get<Int>(row, "n") |> Result.map(fn n -> n > 0) |> Result.map_err(database)
-        [] -> Ok(False)
+        []        -> Ok(False)
     end
 end
 
 // Run each migration in a savepoint with its record, stopping at the first
 // that fails. Returns the versions run and the failure, if one stopped it.
-fn run(tx: Conn, pending: List<Migration>, ran: List<String>) -> (List<String>, Maybe<Error>)
+fn run(tx: Conn, pending: List<Migration>, ran: List<String>) -> (List<String>, Option<Error>)
     case pending
         [] ->
             (ran, None)
@@ -476,7 +480,7 @@ fn run(tx: Conn, pending: List<Migration>, ran: List<String>) -> (List<String>, 
             end)
 
             case done
-                Ok(_) -> run(tx, rest, List.concat(ran, [version]))
+                Ok(_)      -> run(tx, rest, List.concat(ran, [version]))
                 Err(error) -> (ran, Some(Error.Failed{path: first.path, error:}))
             end
     end
@@ -484,7 +488,7 @@ end
 
 // A migration's version: its file name.
 fn version_of(migration: Migration) -> String
-    String.split(migration.path, "/") |> Iter.last() |> Maybe.with_default(migration.path)
+    String.split(migration.path, "/") |> Iter.last() |> Option.with_default(migration.path)
 end
 
 fn database(error: sql.Error) -> Error

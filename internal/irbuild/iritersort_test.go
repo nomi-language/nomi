@@ -63,10 +63,9 @@ fn main()
  io.inspect(Iter.to_list(ys))
  io.inspect(Iter.to_list(ys))
  io.inspect(Iter.to_list(Iter.take(xs, 0)))
- io.inspect(Iter.to_list(Iter.take(xs, -1)))
  io.inspect(Iter.sort(empty()))
 end
-`, "created\n3\n1\n[3, 1]\n3\n1\n[3, 1]\n[]\n[]\n[]\n")
+`, "created\n3\n1\n[3, 1]\n3\n1\n[3, 1]\n[]\n[]\n")
 }
 
 func TestIRIterSort_CallbackFault(t *testing.T) {
@@ -78,10 +77,10 @@ fn main()
  end)
  io.inspect(Iter.sort_with(xs, fn a, b ->
   io.print("compare")
-  Int.compare(a / 0, b)
+  Int.compare(a / NonZeroInt.try_from(b - b)!, b)
  end))
 end
-`, "line 9: division by zero", "2\n1\ncompare\n")
+`, "line 9: `NonZeroInt.try_from(b - b)` found nothing", "2\n1\ncompare\n")
 }
 
 // Decimal's `compare` is a `host fn`: the sort's comparator is a function

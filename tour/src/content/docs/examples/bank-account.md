@@ -32,9 +32,9 @@ end
 impl Display for Error
     fn to_string(error: Error) -> String
         case error
-            .AccountNotOpen -> "account not open"
+            .AccountNotOpen     -> "account not open"
             .AccountAlreadyOpen -> "account already open"
-            .AmountNotPositive -> "amount must be greater than 0"
+            .AmountNotPositive  -> "amount must be greater than 0"
             .AmountAboveBalance -> "amount must be less than balance"
         end
     end
@@ -118,13 +118,13 @@ fn serve(inbox: Receiver<Request>)
     _ = Iter.loop(None, fn balance ->
         case Receiver.receive(inbox)
             Some(request) -> handle(balance, request)
-            None -> break balance
+            None          -> break balance
         end
     end)
 end
 
 /// Answers `request` against `balance` and returns the balance after it.
-fn handle(balance: Maybe<Int>, request: Request) -> Maybe<Int>
+fn handle(balance: Option<Int>, request: Request) -> Option<Int>
     case request
         .Open{reply:} ->
             answer(reply, balance, opened(balance))
@@ -139,7 +139,7 @@ fn handle(balance: Maybe<Int>, request: Request) -> Maybe<Int>
             answer(reply, balance, withdrawn(balance, amount))
 
         .Balance{reply:} ->
-            _ = Sender.send(reply.sender, Maybe.to_result(balance, .AccountNotOpen))
+            _ = Sender.send(reply.sender, Option.to_result(balance, .AccountNotOpen))
             balance
     end
 end
@@ -147,36 +147,36 @@ end
 /// Sends `reply` whether `next` succeeded, and returns the balance after
 /// it: the new one, or `balance` unchanged.
 fn answer(
-    reply: Channel<Result<Unit, Error>>,
-    balance: Maybe<Int>,
-    next: Result<Maybe<Int>, Error>,
-) -> Maybe<Int>
+    reply:   Channel<Result<Unit, Error>>,
+    balance: Option<Int>,
+    next:    Result<Option<Int>, Error>,
+) -> Option<Int>
     _ = Sender.send(reply.sender, Result.map(next, fn _ -> Unit))
     Result.with_default(next, balance)
 end
 
-fn opened(balance: Maybe<Int>) -> Result<Maybe<Int>, Error>
+fn opened(balance: Option<Int>) -> Result<Option<Int>, Error>
     case balance
         Some(_) -> Err(.AccountAlreadyOpen)
-        None -> Ok(Some(0))
+        None    -> Ok(Some(0))
     end
 end
 
-fn closed(balance: Maybe<Int>) -> Result<Maybe<Int>, Error>
+fn closed(balance: Option<Int>) -> Result<Option<Int>, Error>
     case balance
         Some(_) -> Ok(None)
-        None -> Err(.AccountNotOpen)
+        None    -> Err(.AccountNotOpen)
     end
 end
 
-fn deposited(balance: Maybe<Int>, amount: Int) -> Result<Maybe<Int>, Error>
+fn deposited(balance: Option<Int>, amount: Int) -> Result<Option<Int>, Error>
     Some(current) = balance else return Err(.AccountNotOpen)
     if amount <= 0 then return Err(.AmountNotPositive)
 
     Ok(Some(current + amount))
 end
 
-fn withdrawn(balance: Maybe<Int>, amount: Int) -> Result<Maybe<Int>, Error>
+fn withdrawn(balance: Option<Int>, amount: Int) -> Result<Option<Int>, Error>
     Some(current) = balance else return Err(.AccountNotOpen)
     if amount <= 0 then return Err(.AmountNotPositive)
 
@@ -211,9 +211,9 @@ end
 
 fn run(account: Account, step: Step) -> Result<Unit, Error>
     case step
-        .Open -> Account.open(account)
-        .Close -> Account.close(account)
-        .Deposit(amount) -> Account.deposit(account, amount)
+        .Open             -> Account.open(account)
+        .Close            -> Account.close(account)
+        .Deposit(amount)  -> Account.deposit(account, amount)
         .Withdraw(amount) -> Account.withdraw(account, amount)
     end
 end
@@ -266,17 +266,18 @@ test "Can handle concurrent transactions"
     (opened, transactions, balance) = bank_account.with_account(fn account ->
         opened = Account.open(account)
 
-        transactions = concurrent
-            1..=1000
-            |> Task.spawn_all(
-                fn _ ->
-                    Account.deposit(account, 1)?
-                    Account.withdraw(account, 1)
-                end,
-                max_running: 100,
-            )
-            |> Task.await_all()
-        end
+        transactions =
+            concurrent
+                1..=1000
+                |> Task.spawn_all(
+                    fn _ ->
+                        Account.deposit(account, 1)?
+                        Account.withdraw(account, 1)
+                    end,
+                    max_running: 100,
+                )
+                |> Task.await_all()
+            end
 
         (opened, transactions, Account.balance(account))
     end)

@@ -50,13 +50,37 @@ func dur(ns int64) time.Duration { return time.Duration(ns) }
 // (http2Config); proxyHeaders alternate name and value, sent with each
 // CONNECT to a proxy. onProxyConnect, when set, sees each CONNECT's answer
 // (the proxy URL, status and headers) and answers "" to go on or why not.
-func NewClient(timeout, redirects, proxy int64, proxyURL string, tlsHandshakeTimeout int64,
-	keepAlives, compression bool, maxIdle, maxIdlePerHost, maxPerHost, idleTimeout,
-	responseHeaderTimeout, expectContinueTimeout, maxResponseHeaderBytes, writeBufferSize,
-	readBufferSize int64, forceHTTP2 bool, protocols *rt.List[bool], hasProtocols bool,
-	http2 *rt.List[int64], http2Flags *rt.List[bool], proxyHeaders *rt.List[string],
-	onProxyConnect func(*rt.Frame, string, int64, *rt.List[string]) string, hasOnProxyConnect bool,
-	onCountError func(*rt.Frame, string) rt.Unit, hasOnCountError bool) rt.HTTPClient {
+func NewClient(
+	timeoutArg, redirectsArg, proxyArg rt.Int,
+	proxyURL string,
+	tlsHandshakeTimeoutArg rt.Int,
+	keepAlives, compression bool,
+	maxIdleArg, maxIdlePerHostArg, maxPerHostArg, idleTimeoutArg, responseHeaderTimeoutArg, expectContinueTimeoutArg, maxResponseHeaderBytesArg, writeBufferSizeArg, readBufferSizeArg rt.Int,
+	forceHTTP2 bool,
+	protocols *rt.List[bool],
+	hasProtocols bool,
+	http2Arg *rt.List[rt.Int],
+	http2Flags *rt.List[bool],
+	proxyHeaders *rt.List[string],
+	onProxyConnect func(*rt.Frame, string, int64, *rt.List[string]) string,
+	hasOnProxyConnect bool,
+	onCountError func(*rt.Frame, string) rt.Unit,
+	hasOnCountError bool,
+) rt.HTTPClient {
+	http2 := saturatedList(http2Arg)
+	timeout := timeoutArg.Saturated()
+	redirects := redirectsArg.Saturated()
+	proxy := proxyArg.Saturated()
+	tlsHandshakeTimeout := tlsHandshakeTimeoutArg.Saturated()
+	maxIdle := maxIdleArg.Saturated()
+	maxIdlePerHost := maxIdlePerHostArg.Saturated()
+	maxPerHost := maxPerHostArg.Saturated()
+	idleTimeout := idleTimeoutArg.Saturated()
+	responseHeaderTimeout := responseHeaderTimeoutArg.Saturated()
+	expectContinueTimeout := expectContinueTimeoutArg.Saturated()
+	maxResponseHeaderBytes := maxResponseHeaderBytesArg.Saturated()
+	writeBufferSize := writeBufferSizeArg.Saturated()
+	readBufferSize := readBufferSizeArg.Saturated()
 	b := newBroker()
 	tr := &http.Transport{
 		DialContext:            (&net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
@@ -130,7 +154,8 @@ func NewClient(timeout, redirects, proxy int64, proxyURL string, tlsHandshakeTim
 }
 
 var defaultClient = sync.OnceValue(func() rt.HTTPClient {
-	return NewClient(0, 10, 0, "", int64(10*time.Second), true, true, 100, 2, 0, int64(90*time.Second), 0, int64(time.Second), 0, 0, 0, true,
+	n := rt.SmallInt
+	return NewClient(n(0), n(10), n(0), "", n(int64(10*time.Second)), true, true, n(100), n(2), n(0), n(int64(90*time.Second)), n(0), n(int64(time.Second)), n(0), n(0), n(0), true,
 		nil, false, nil, nil, nil, nil, false, nil, false)
 })
 
@@ -171,13 +196,30 @@ const (
 	bodyStream
 )
 
-// Send is `std::http::host.send`: one request on c under the frame's context. An
-// Err is the http.Error's variant name and its fields (errorParts). With
-// stream false the body is read whole, refused past maxBody bytes when
-// maxBody is not negative; with stream true it stays open for the reader.
-func Send(fr *rt.Frame, c rt.HTTPClient, method, target string, headers *rt.List[string], bodyKind int64,
-	data rt.Bytes, input rt.Reader, contentLength int64, host string, closes bool, trailers *rt.List[string],
-	stream bool, maxBody int64, tracer rt.HTTPHandle, traced bool) rt.Result[rt.HTTPExchange, *rt.List[string]] {
+// Send is `std::http::host.send`: one request on c under the frame's context,
+// traced by tracer when it is given. An Err is the http.Error's variant name
+// and its fields (errorParts). With stream false the body is read whole,
+// refused past maxBody bytes when maxBody is not negative; with stream true
+// it stays open for the reader. input is the body only for bodyStream.
+func Send(
+	fr *rt.Frame,
+	c rt.HTTPClient,
+	method, target string,
+	headers *rt.List[string],
+	bodyKindArg rt.Int,
+	data rt.Bytes,
+	input rt.Option[rt.Reader],
+	contentLengthArg rt.Int,
+	host string,
+	closes bool,
+	trailers *rt.List[string],
+	stream bool,
+	maxBodyArg rt.Int,
+	tracer rt.Option[rt.HTTPHandle],
+) rt.Result[rt.HTTPExchange, *rt.List[string]] {
+	bodyKind := bodyKindArg.Saturated()
+	contentLength := contentLengthArg.Saturated()
+	maxBody := maxBodyArg.Saturated()
 	fail := func(parts ...string) rt.Result[rt.HTTPExchange, *rt.List[string]] {
 		return rt.Err[rt.HTTPExchange](listOf(parts))
 	}
@@ -185,15 +227,15 @@ func Send(fr *rt.Frame, c rt.HTTPClient, method, target string, headers *rt.List
 	if fr != nil && fr.Context() != nil {
 		ctx = fr.Context()
 	}
-	if traced {
-		ctx = httptrace.WithClientTrace(ctx, tracerOf(tracer).trace())
+	if tracer.Tag == rt.TagSome {
+		ctx = httptrace.WithClientTrace(ctx, tracerOf(tracer.Some).trace())
 	}
 	var body io.Reader
-	switch bodyKind {
-	case bodyBytes:
+	switch {
+	case bodyKind == bodyBytes:
 		body = bytes.NewReader([]byte(data))
-	case bodyStream:
-		body = readerInput{fr: fr, r: input}
+	case bodyKind == bodyStream && input.Tag == rt.TagSome:
+		body = readerInput{fr: fr, r: input.Some}
 	}
 	req, err := http.NewRequestWithContext(ctx, method, target, body)
 	if err != nil {
@@ -308,35 +350,7 @@ func listOf(xs []string) *rt.List[string] {
 	return out
 }
 
-func headerList(h http.Header) *rt.List[string] {
-	var flat []string
-	for k, vs := range h {
-		for _, v := range vs {
-			flat = append(flat, k, v)
-		}
-	}
-	return listOf(sortedPairs(flat))
-}
-
-// sortedPairs orders header pairs by name, keeping each name's values in
-// order: Go's Header is a map, so its order is not the wire's.
-func sortedPairs(flat []string) []string {
-	type pair struct{ k, v string }
-	var ps []pair
-	for i := 0; i+1 < len(flat); i += 2 {
-		ps = append(ps, pair{flat[i], flat[i+1]})
-	}
-	for i := 1; i < len(ps); i++ {
-		for j := i; j > 0 && ps[j-1].k > ps[j].k; j-- {
-			ps[j-1], ps[j] = ps[j], ps[j-1]
-		}
-	}
-	out := make([]string, 0, len(flat))
-	for _, p := range ps {
-		out = append(out, p.k, p.v)
-	}
-	return out
-}
+func headerList(h http.Header) *rt.List[string] { return listOf(flatHeader(h)) }
 
 // Status is `std::http::host.status`.
 func Status(e rt.HTTPExchange) int64 { return int64(exchangeOf(e).resp.StatusCode) }
@@ -399,7 +413,7 @@ func CanonicalKey(name string) string { return http.CanonicalHeaderKey(name) }
 
 // StatusText is `std::http::host.status_text`: Go's StatusText, "" for a code it
 // does not name.
-func StatusText(code int64) string { return http.StatusText(int(code)) }
+func StatusText(code rt.Int) string { return http.StatusText(int(code.Saturated())) }
 
 // readerInput is a Reader as an io.Reader, for a request body.
 type readerInput struct {
@@ -413,7 +427,7 @@ func (in readerInput) Read(p []byte) (n int, err error) {
 			n, err = 0, errors.New("http: the request body's read was cancelled")
 		}
 	}()
-	chunk := rt.ReaderRead(in.fr, in.r, int64(len(p)))
+	chunk := rt.ReaderRead(in.fr, in.r, rt.SmallInt(int64(len(p))))
 	if chunk.Tag != rt.TagOk {
 		return 0, rt.IOFailure{E: chunk.Err}
 	}
@@ -426,7 +440,7 @@ func (in readerInput) Read(p []byte) (n int, err error) {
 // ExchangeTLS is `std::http::host.exchange_tls`: the TLS state of the
 // connection the response came over, as stateParts lists it; None over
 // plain HTTP.
-func ExchangeTLS(e rt.HTTPExchange) rt.Maybe[*rt.List[*rt.List[string]]] {
+func ExchangeTLS(e rt.HTTPExchange) rt.Option[*rt.List[*rt.List[string]]] {
 	if st := exchangeOf(e).resp.TLS; st != nil {
 		return rt.Some(stateParts(*st))
 	}
@@ -490,7 +504,7 @@ func (t *tracer) trace() *httptrace.ClientTrace {
 		GotFirstResponseByte: func() { rec("FirstResponseByte") },
 		Got100Continue:       func() { rec("Continue") },
 		Got1xxResponse: func(code int, header textproto.MIMEHeader) error {
-			rec(append([]string{"Informational", strconv.Itoa(code)}, sortedPairs(flatHeader(http.Header(header)))...)...)
+			rec(append([]string{"Informational", strconv.Itoa(code)}, flatHeader(http.Header(header))...)...)
 			return nil
 		},
 		DNSStart: func(info httptrace.DNSStartInfo) { rec("DnsStart", info.Host) },
@@ -514,10 +528,14 @@ func (t *tracer) trace() *httptrace.ClientTrace {
 	}
 }
 
+// flatHeader is h as names and values alternating, sorted by name, each
+// name's values in order. Go's Header is a map and keeps no order, so
+// every header list that crosses to Nomi comes through here and is the
+// same for the same header; Header.Write sends names in this order too.
 func flatHeader(h http.Header) []string {
 	var flat []string
-	for k, vs := range h {
-		for _, v := range vs {
+	for _, k := range sortedKeys(h) {
+		for _, v := range h[k] {
 			flat = append(flat, k, v)
 		}
 	}

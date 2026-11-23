@@ -30,7 +30,7 @@
 //# The key comes from a secret the app holds, read in `boot`:
 //#
 //# ```nomi
-//# secret = Map.get(startup.env, "SESSION_SECRET") |> Maybe.to_result("SESSION_SECRET is not set")?
+//# secret = Map.get(startup.env, "SESSION_SECRET") |> Option.to_result("SESSION_SECRET is not set")?
 //#
 //# store = CookieStore{key: SessionKey.derive(secret)?}
 //# ```
@@ -57,6 +57,7 @@ import
     base64
     bool.Bool.{self, False, True}
     bytes.Bytes
+    debug.Debug
     duration.Duration
     hash
     http.{self, Cookie, Headers, MaxAge, Request, Response, SameSite, Status, ToResponse}
@@ -67,13 +68,14 @@ import
     json.{FromJson, Json, ToJson}
     lists.List
     maps.Map
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
 end
 
 /// A 32-byte AES-256 key that seals session cookies. Its `Debug` shows
-/// nothing of it.
+/// nothing of it: `dbg`, `Debug.inspect` and a failed assertion's report
+/// all read `SessionKey(<hidden>)`. It has no `Display`.
 pub opaque type SessionKey Bytes
 
 impl SessionKey
@@ -99,6 +101,36 @@ impl SessionKey
     end
 end
 
+impl Debug for SessionKey
+    /// `SessionKey(<hidden>)`, alone, inside another value and in a failed
+    /// assertion's report.
+    //! import std::assertions.AssertionFailure
+    //! import std::testing
+    //!
+    //! key = SessionKey.derive("a test secret of 32 bytes or more")!
+    //! other = SessionKey.derive("another secret of 32 bytes or more")!
+    //! store = CookieStore{key:, previous_keys: [other]}
+    //!
+    //! assert Debug.inspect(key) == "SessionKey(<hidden>)"
+    //!
+    //! assert Debug.inspect((Some(key), [other], {1 => key}))
+    //!     == "(Some(SessionKey(<hidden>)), [SessionKey(<hidden>)], {1 => SessionKey(<hidden>)})"
+    //!
+    //! assert Err(failure) = testing.check([store] == [])
+    //! report = AssertionFailure.format(failure)
+    //!
+    //! assert String.contains(
+    //!     report,
+    //!     "[CookieStore{domain: None, idle_timeout: None, key: SessionKey(<hidden>),",
+    //! )
+    //!
+    //! refute String.contains(report, "<<")
+    //
+    fn inspect(SessionKey) -> String
+        "SessionKey(<hidden>)"
+    end
+end
+
 /// Where sessions are kept: one cookie per browser, sealed under `key`.
 /// The cookie is `HttpOnly`, `SameSite=Lax` and, unless `secure` is
 /// turned off, `Secure`.
@@ -119,14 +151,14 @@ pub struct CookieStore
     /// set is written again at most once a minute, to move its last-seen
     /// time, so the timeout counts from within a minute of the last
     /// request.
-    idle_timeout: Maybe<Duration> = None
+    idle_timeout: Option<Duration> = None
     /// Whether the cookie is `Secure`, sent only over HTTPS. Turn it off
     /// to serve a session over plain HTTP in development.
     secure: Bool = True
     /// The cookie's `Path`.
     path: String = "/"
     /// The cookie's `Domain`; `None` keeps it to the host that set it.
-    domain: Maybe<String> = None
+    domain: Option<String> = None
 end
 
 /// A request's session: `value`, the app's `T`, or `None` when the
@@ -134,7 +166,7 @@ end
 /// response left for this one. The functions on `Session` build a changed
 /// session, and `sessions.write` puts it on a response.
 pub struct Session<T>
-    value: Maybe<T>
+    value: Option<T>
     /// Messages added with `Session.add_flash` by the response before this
     /// request. They are shown once: after this request the cookie no
     /// longer holds them.
@@ -143,12 +175,15 @@ pub struct Session<T>
 end
 
 /// What a `Session` carries besides its value: its store, when it began
-/// and was last written, and the flash messages to write.
+/// and was last written, the flash messages to write, and the time its
+/// request read the clock, which every step of the request's session work
+/// takes as now.
 pub opaque struct SessionState
-    store: CookieStore
-    created: Int
-    seen: Int
+    store:    CookieStore
+    created:  Int
+    seen:     Int
     outgoing: List<String>
+    now:      Int
 end
 
 impl Session<T>
@@ -168,10 +203,11 @@ impl Session<T>
     /// The session holding `value`. A session that held none starts its
     /// `max_age` now.
     pub fn set<T>(session: Session<T>, value: T) -> Session<T>
-        state = case session.value
-            Some(_) -> session.state
-            None -> {..session.state, created: now()}
-        end
+        state =
+            case session.value
+                Some(_) -> session.state
+                None    -> {..session.state, created: session.state.now}
+            end
 
         {..session, value: Some(value), state:}
     end
@@ -192,7 +228,7 @@ impl Session<T>
     /// The session with its `max_age` started again now, as at signing in
     /// when a session already held a value.
     pub fn renew<T>(session: Session<T>) -> Session<T>
-        {..session, state: {.., created: now()}}
+        {..session, state: {.., created: session.state.now}}
     end
 end
 
@@ -206,16 +242,17 @@ end
 //!
 //! store = CookieStore{key: SessionKey.derive("a test secret of 32 bytes or more")!}
 //!
-//! count = fn _: Request, session: Session<Int> ->
-//!     n = Maybe.with_default(session.value, 0) + 1
-//!     Response{body: Body.Text("${n}")} |> sessions.write(Session.set(session, n))
-//! end
+//! count =
+//!     fn _: Request, session: Session<Int> ->
+//!         n = Option.with_default(session.value, 0) + 1
+//!         Response{body: Body.Text("${n}")} |> sessions.write(Session.set(session, n))
+//!     end
 //!
 //! app = count |> sessions.with_session(store)
 //! first = app(testing.request(Method.Get, "/"))
 //! assert Response.text(first) == Ok("1")
 //!
-//! cookie = List.head(Response.cookies(first))!
+//! cookie = List.first(Response.cookies(first))!
 //! assert cookie.http_only and cookie.secure
 //!
 //! again = Request.add_cookie(testing.request(Method.Get, "/"), cookie)
@@ -252,7 +289,7 @@ end
 //! session: Session<String> = Session.new(store)
 //!
 //! saved = sessions.write(Response{}, Session.set(session, "ada"))
-//! cookie = List.head(Response.cookies(saved))!
+//! cookie = List.first(Response.cookies(saved))!
 //! assert cookie.name == "session" and cookie.path == Some("/") and not cookie.secure
 //!
 //! cleared = sessions.write(Response{}, Session.clear(session))
@@ -263,13 +300,14 @@ end
 pub fn write<T>(response: Response, session: Session<T>) -> Response where T: ToJson
     state = session.state
     store = state.store
-    at = now()
+    at = state.now
     left = state.created + Duration.as_seconds(store.max_age) - at
 
-    lifetime = case store.idle_timeout
-        Some(idle) -> Int.min(left, Duration.as_seconds(idle))
-        None -> left
-    end
+    lifetime =
+        case store.idle_timeout
+            Some(idle) -> Int.min(left, Duration.as_seconds(idle))
+            None       -> left
+        end
 
     if (session.value == None and Iter.is_empty(state.outgoing)) or lifetime <= 0 then
         return replace_cookie(response, removal(store))
@@ -285,10 +323,11 @@ pub fn write<T>(response: Response, session: Session<T>) -> Response where T: To
         ),
     }
 
-    payload = case session.value
-        Some(v) -> Map.put(fields, "v", ToJson.to_json(v))
-        None -> fields
-    end
+    payload =
+        case session.value
+            Some(v) -> Map.put(fields, "v", ToJson.to_json(v))
+            None    -> fields
+        end
 
     plain = String.to_bytes(Json.encode(Json.Obj(payload)))
 
@@ -296,7 +335,7 @@ pub fn write<T>(response: Response, session: Session<T>) -> Response where T: To
         Ok(sealed) ->
             cookie = {
                 ..base_cookie(store),
-                value: base64.encode_url(sealed, padded: False),
+                value:   base64.encode_url(sealed, padded: False),
                 max_age: MaxAge.Seconds(lifetime),
             }
 
@@ -326,7 +365,7 @@ fn read<T>(request: Request, store: CookieStore) -> (Session<T>, Bool) where T: 
         Some(cookie) ->
             case open(store, cookie.value, at)
                 Some(session) -> (session, False)
-                None -> (empty(store, at), True)
+                None          -> (empty(store, at), True)
             end
     end
 end
@@ -335,19 +374,20 @@ fn empty<T>(store: CookieStore, at: Int) -> Session<T>
     Session{
         value: None,
         flash: [],
-        state: SessionState{store:, created: at, seen: at, outgoing: []},
+        state: SessionState{store:, created: at, seen: at, outgoing: [], now: at},
     }
 end
 
-fn open<T>(store: CookieStore, text: String, at: Int) -> Maybe<Session<T>> where T: FromJson
-    sealed = base64.decode_url(text) |> Result.to_maybe()?
+fn open<T>(store: CookieStore, text: String, at: Int) -> Option<Session<T>> where T: FromJson
+    sealed = base64.decode_url(text) |> Result.to_option()?
     plain = unseal(store, sealed)?
-    decoded = Bytes.to_string(plain) |> Result.to_maybe()?
+    decoded = Bytes.to_string(plain) |> Result.to_option()?
 
-    fields = case Json.decode(decoded)
-        Ok(Json.Obj(m)) -> m
-        _ -> return None
-    end
+    fields =
+        case Json.decode(decoded)
+            Ok(Json.Obj(m)) -> m
+            _               -> return None
+        end
 
     created = int_field(fields, "c")?
     seen = int_field(fields, "s")?
@@ -355,46 +395,47 @@ fn open<T>(store: CookieStore, text: String, at: Int) -> Maybe<Session<T>> where
 
     if at >= created + Duration.as_seconds(store.max_age) then return None
 
-    idle = store.idle_timeout |> Maybe.map(fn d -> at >= seen + Duration.as_seconds(d))
+    idle = store.idle_timeout |> Option.map(fn d -> at >= seen + Duration.as_seconds(d))
     if idle == Some(True) then return None
 
-    value = case Map.get(fields, "v")
-        Some(json) ->
-            Some(
-                T.from_json(json)
-                |> Result.to_maybe()?
-            )
+    value =
+        case Map.get(fields, "v")
+            Some(json) ->
+                Some(
+                    T.from_json(json)
+                    |> Result.to_option()?
+                )
 
-        None ->
-            None
-    end
+            None ->
+                None
+        end
 
     Some(Session{
         value:,
         flash:,
-        state: SessionState{store:, created:, seen:, outgoing: []},
+        state: SessionState{store:, created:, seen:, outgoing: [], now: at},
     })
 end
 
-fn unseal(store: CookieStore, sealed: Bytes) -> Maybe<Bytes>
+fn unseal(store: CookieStore, sealed: Bytes) -> Option<Bytes>
     keys = [store.key] + store.previous_keys
     Iter.find_map(keys, fn key -> host.open_sealed(key_bytes(key), sealed, label(store)))
 end
 
-fn int_field(fields: Map<String, Json>, name: String) -> Maybe<Int>
+fn int_field(fields: Map<String, Json>, name: String) -> Option<Int>
     case Map.get(fields, name)
         Some(Json.Int(n)) -> Some(n)
-        _ -> None
+        _                 -> None
     end
 end
 
-fn strings_field(fields: Map<String, Json>, name: String) -> Maybe<List<String>>
+fn strings_field(fields: Map<String, Json>, name: String) -> Option<List<String>>
     case Map.get(fields, name)
         Some(Json.Arr(items)) ->
             Iter.reduce(items, Some([]), fn acc, item ->
                 case (acc, item)
                     (Some(texts), Json.String(t)) -> Some(texts + [t])
-                    _ -> None
+                    _                             -> None
                 end
             end)
 
@@ -408,7 +449,7 @@ end
 fn idle_due<T>(session: Session<T>) -> Bool
     session.value != None
         and session.state.store.idle_timeout != None
-        and now() - session.state.seen >= 60
+        and session.state.now - session.state.seen >= 60
 end
 
 // Whether `response` already sets the cookie `name`.
@@ -420,11 +461,12 @@ end
 fn replace_cookie(response: Response, cookie: Cookie) -> Response
     Headers(fields) = response.headers
 
-    other = fn header: (String, String) ->
-        (name, value) = header
-        name_of = Cookie.parse_set_cookie(value) |> Result.map(fn c -> c.name)
-        Headers.canonical_key(name) != "Set-Cookie" or name_of != Ok(cookie.name)
-    end
+    other =
+        fn header: (String, String) ->
+            (name, value) = header
+            name_of = Cookie.parse_set_cookie(value) |> Result.map(fn c -> c.name)
+            Headers.canonical_key(name) != "Set-Cookie" or name_of != Ok(cookie.name)
+        end
 
     kept = fields |> Iter.filter(other) |> Iter.to_list()
     Response.set_cookie({..response, headers: Headers(kept)}, cookie)
@@ -432,11 +474,11 @@ end
 
 fn base_cookie(store: CookieStore) -> Cookie
     Cookie{
-        name: store.name,
-        value: "",
-        path: Some(store.path),
-        domain: store.domain,
-        secure: store.secure,
+        name:      store.name,
+        value:     "",
+        path:      Some(store.path),
+        domain:    store.domain,
+        secure:    store.secure,
         http_only: True,
         same_site: SameSite.Lax,
     }

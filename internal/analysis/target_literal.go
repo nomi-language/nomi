@@ -56,7 +56,7 @@ func (c *checker) targetLiteralType(expected Type) (string, *ast.FuncDef) {
 	default:
 		return "", nil
 	}
-	build := resolveConcreteImpl(c.fa.Program(), "CheckedLiteral", "build", resolved)
+	build := resolveConcreteImpl(c.fa.Program(), "CheckedLiteral", OriginUnresolved, "build", resolved)
 	if build == nil {
 		return "", nil
 	}
@@ -90,7 +90,7 @@ func (c *checker) checkTargetTypedLiteral(node ast.Node, expected Type) (Type, b
 	}
 	c.fa.TargetLiterals[node] = twin
 	c.fa.TargetLiteralBuilds[twin] = build
-	ty := c.checkTaggedString(twin)
+	ty := c.checkTaggedString(twin, resolveTypeVar(expected))
 	c.fa.recordExprType(twin, ty)
 	c.registerTargetLiteralHover(node, line, col, span, ty)
 	return ty, true

@@ -1,6 +1,9 @@
 package analysis
 
-import "fmt"
+import (
+	"fmt"
+	"maps"
+)
 
 // Unify attempts to make two types equal by resolving type variables.
 // It also handles TypeParam_ bindings via the optional subs map: when a TypeParam_
@@ -12,7 +15,7 @@ func Unify(a, b Type) error {
 
 // UnifyWith is like Unify but also resolves TypeParam_ pointers into the subs
 // map. Subs is keyed by *TypeParam_ pointer identity rather than name so that
-// distinct scopes carrying same-named type parameters (e.g. Maybe<T> and
+// distinct scopes carrying same-named type parameters (e.g. Option<T> and
 // Result<T, E>) don't collide.
 func UnifyWith(a, b Type, subs map[*TypeParam_]Type) error {
 	return unifyFull(a, b, subs, nil, nil)
@@ -115,8 +118,19 @@ func (m unifyMode) iterElem(iface *InterfaceType) unifyMode {
 	return m.declNested()
 }
 
+// widensRefinement reports whether m admits a refinement's value where one
+// of its ancestors is expected: where a value flows one known way and
+// converts (refinement.go).
+func (m unifyMode) widensRefinement() bool {
+	switch m {
+	case unifyAssign, unifyAssignIn, unifyAssignCo:
+		return true
+	}
+	return false
+}
+
 // nested is the mode for a covariant type argument: a List's, Vector's,
-// Set's, Maybe's or Result's, a Map's key and value, and a declared
+// Set's, Option's or Result's, a Map's key and value, and a declared
 // generic type's covariant parameter (unifyArg).
 func (m unifyMode) nested() unifyMode {
 	switch m {
@@ -162,7 +176,7 @@ func (m unifyMode) field() unifyMode {
 // strictly: `pick(c, f, g)` with `fn pick<T>(c: Bool, a: T, b: T) -> T` widens
 // neither function's parameters into the other's.
 func (m unifyMode) rebound(existing Type) unifyMode {
-	if _, isFunc := resolveTV(existing).(*FuncType); isFunc {
+	if _, isFunc := resolveTypeVar(existing).(*FuncType); isFunc {
 		return unifyStrict
 	}
 	return m
@@ -173,8 +187,8 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 		return nil
 	}
 
-	a = resolveTV(a)
-	b = resolveTV(b)
+	a = resolveTypeVar(a)
+	b = resolveTypeVar(b)
 
 	// `()` and Unit are two spellings of "no value" — the checker infers an
 	// empty tuple for a FuncType return whose body is Unit-typed. Collapse the
@@ -276,7 +290,17 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 			// Already bound — pass nil subs so TypeVar binding (via the
 			// nil-subs reorder above) takes precedence when unifying the
 			// existing binding against the new side.
-			return unifyIn(m.rebound(existing), existing, b, nil, impls, implTypeArgs, rigid)
+			err := unifyIn(m.rebound(existing), existing, b, nil, impls, implTypeArgs, rigid)
+			if err != nil {
+				// A parameter solved to a refinement, met by a value of an
+				// ancestor of it, widens to the nearest ancestor the two
+				// share: `pick(c, List.length(xs), -1)` solves T to Int.
+				if widened, ok := widenToRefinementAncestor(m, existing, b, impls, implTypeArgs, rigid); ok {
+					subs[tp] = widened
+					return nil
+				}
+			}
+			return err
 		}
 		if occursInIdent(tp, b) {
 			return nil // occurs check: would create infinite type
@@ -327,6 +351,35 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 		}
 	}
 
+	// A refinement's value converts up to each of its parents and theirs
+	// (refinement.go): a PositiveFloat is a NonNegativeFloat, a
+	// NonZeroFloat and a Float, at the top and at every position a value
+	// converts at, and enters an interface as its base does. Nothing
+	// converts down or across, a join (unifySym) admits neither way, and
+	// an invariant type argument compares exactly.
+	//
+	// A refinement with no rule of its own, an intersection of refinements among
+	// them, has exactly the values of all its parents, so a value that
+	// converts to each parent converts into it: a PositiveInt is a
+	// `NonNegativeInt and NonZeroInt`.
+	if m.widensRefinement() && intoRulelessRefinement(b, a, func(have, parent Type) bool {
+		return unifyIn(m, parent, have, subs, impls, implTypeArgs, rigid) == nil
+	}) {
+		return nil
+	}
+	if bt := refinementOf(b); bt != nil && bt.Inner != nil && m.widensRefinement() {
+		if _, isVar := a.(*TypeVar); !isVar {
+			if at, same := a.(*DistinctType); !same || !sameNominalIdentity(at.Origin, at.Name, bt.Origin, bt.Name) {
+				for _, parent := range RefinementParents(bt) {
+					if unifyIn(m, a, parent, subs, impls, implTypeArgs, rigid) == nil {
+						return nil
+					}
+				}
+				return typeErrorf("cannot unify %s with %s", a, b)
+			}
+		}
+	}
+
 	// If either side is a type variable, bind it, unless the other side
 	// contains it: binding ?1 to (?1, Int) makes a type that contains itself,
 	// and every later walk of it (rendering it in a diagnostic first) never
@@ -335,14 +388,14 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 		if tv2, ok2 := b.(*TypeVar); ok2 && tv.ID == tv2.ID {
 			return nil
 		}
-		if typeVarOccursIn(tv, b, 0) {
+		if typeVarOccursIn(tv, b) {
 			return typeErrorf("cannot unify %s with %s", a, b)
 		}
 		tv.Resolved = b
 		return nil
 	}
 	if tv, ok := b.(*TypeVar); ok {
-		if typeVarOccursIn(tv, a, 0) {
+		if typeVarOccursIn(tv, a) {
 			return typeErrorf("cannot unify %s with %s", a, b)
 		}
 		tv.Resolved = a
@@ -565,7 +618,7 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 // This binds *any* generic interface's type parameters from a concrete
 // receiver — `Iter<T>` against `List<Int>` binds `T → Int` exactly like
 // before (its template's single arg `T` solves from `next`'s declared
-// `Maybe<(T, self)>` shape), and so does a user `Chooser<T>` whose default
+// `Option<(T, self)>` shape), and so does a user `Chooser<T>` whose default
 // returns bare `T`. Non-generic interfaces (no type args) and pairs with no
 // recorded template fall through to accepting the conformance without binding
 // — the same permissive fallback as the prior "unknown element" path.
@@ -595,6 +648,12 @@ func unifyInterfaceAgainstConcrete(m unifyMode, iface *InterfaceType, concrete T
 		}
 		return fmt.Errorf("%s does not implement %s", concrete, iface)
 	}
+	// Every type implements Debug (spec §12 *Display and Debug*), with a
+	// block of it or by its shape, so a value of any type enters a `Debug`
+	// position, as it meets a `where T: Debug` bound (typeImplementsInterface).
+	if isStdType(iface, stdDebugType) {
+		return nil
+	}
 	// A type parameter conforms through its bounds: inside `fn f<T>(v: T)
 	// where T: Display`, `v` enters a `Display` position, and every type
 	// argument a caller passes implements it (spec §12 *Bounds and dispatch
@@ -604,8 +663,8 @@ func unifyInterfaceAgainstConcrete(m unifyMode, iface *InterfaceType, concrete T
 	}
 	// A tuple, an anonymous struct or a function has no impls of its own
 	// (structural_bounds.go).
-	if implements, decided := structuralConformance(concrete, iface, func(p Type) bool {
-		return containsTypeVar(p) || partMeetsInterfaceValue(p, iface, impls, implTypeArgs)
+	if implements, decided := structuralConformance(concrete, iface, func(p Type, need *InterfaceType) bool {
+		return containsTypeVar(p) || partMeetsInterfaceValue(p, need, impls, implTypeArgs)
 	}); decided {
 		if implements {
 			return nil
@@ -617,7 +676,30 @@ func unifyInterfaceAgainstConcrete(m unifyMode, iface *InterfaceType, concrete T
 		return typeErrorf("cannot unify %s with %s", iface, concrete)
 	}
 	if !interfaceImplemented(concrete, iface.Name, iface.Origin, impls) {
-		return typeErrorf("%s does not implement %s", concrete, iface)
+		return typeErrorf("%s does not implement %s", concrete, receiversOf(impls).shownInterfaceFor(concrete, iface, true))
+	}
+	cargs := concreteTypeArgs(concrete)
+	// implArgs is the interface's type arguments info's impl gives at
+	// concrete's own type arguments, or false when the impl gives none to
+	// bind (a non-generic interface, an arity mismatch from a malformed
+	// impl).
+	implArgs := func(info *ImplTypeArgs) ([]Type, bool) {
+		if len(iface.TypeArgs) == 0 || len(info.Args) != len(iface.TypeArgs) {
+			return nil, false
+		}
+		args := make([]Type, len(info.Args))
+		for i, a := range info.Args {
+			args[i] = substituteTypeParamDefs(info.TypeParamDefs, cargs, a)
+		}
+		return args, true
+	}
+	bind := func(args []Type, into map[*TypeParam_]Type) error {
+		for i := range iface.TypeArgs {
+			if err := unifyIn(m.iterElem(iface), iface.TypeArgs[i], args[i], into, impls, implTypeArgs, rigid); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
 	// Every impl of the interface the receiver has: a generic interface may
 	// be implemented at several type arguments, and the interface's own
@@ -630,9 +712,22 @@ func unifyInterfaceAgainstConcrete(m unifyMode, iface *InterfaceType, concrete T
 		}
 		recorded = true
 		// A trial: matching a receiver solves the inference variables
-		// concrete holds (`None`'s `Maybe<?>` against `Maybe<String>`), and
-		// only the one impl that fits may keep that solution.
-		saved := saveTypeVars(concrete)
+		// concrete holds (`None`'s `Option<?>` against `Option<String>`), and
+		// only the one impl that fits may keep that solution. The
+		// interface's arguments as they stand solve what they can of those
+		// variables first, so the impl's bounds are checked at the types
+		// the call gives them: `a in [Ok(25)]` with `a` a Result<Int,
+		// String> meets List's `T: Equatable` at Result<Int, String>, where
+		// the literal alone is a Result<Int, ?E> whose E no bound can be
+		// checked at.
+		held := append([]Type{concrete}, iface.TypeArgs...)
+		for _, t := range subs {
+			held = append(held, t)
+		}
+		saved := saveTypeVars(held...)
+		if args, ok := implArgs(info); ok && bind(args, maps.Clone(subs)) != nil {
+			saved.restore()
+		}
 		matches := implReceiverMatches(info, concrete, impls, implTypeArgs)
 		saved.restore()
 		if matches {
@@ -640,26 +735,22 @@ func unifyInterfaceAgainstConcrete(m unifyMode, iface *InterfaceType, concrete T
 		}
 	}
 	if recorded && len(infos) == 0 {
-		return fmt.Errorf("%s does not implement %s", concrete, iface.Name)
+		return fmt.Errorf("%s does not implement %s", concrete, receiversOf(impls).shownInterfaceFor(concrete, iface, false))
 	}
 	if len(infos) == 1 && containsTypeVar(concrete) {
 		// One impl fits a value whose type is not yet solved: the value is
 		// of that impl's receiver, as `show(None)` against `impl Opt for
-		// Maybe<String>` is a Maybe<String>.
+		// Option<String>` is an Option<String>.
 		implReceiverMatches(infos[0], concrete, impls, implTypeArgs)
 	}
 	if len(iface.TypeArgs) == 0 {
 		return nil
 	}
-	cargs := concreteTypeArgs(concrete)
 	var lists [][]Type
 	for _, info := range infos {
-		if len(info.Args) != len(iface.TypeArgs) {
+		args, ok := implArgs(info)
+		if !ok {
 			continue
-		}
-		args := make([]Type, len(info.Args))
-		for i, a := range info.Args {
-			args[i] = substituteTypeParamDefs(info.TypeParamDefs, cargs, a)
 		}
 		dup := false
 		for _, l := range lists {
@@ -676,14 +767,6 @@ func unifyInterfaceAgainstConcrete(m unifyMode, iface *InterfaceType, concrete T
 		// No recorded template (or an arity mismatch from a malformed impl):
 		// accept the conformance without binding the interface's type args,
 		// leaving them as fresh vars at the use site.
-		return nil
-	}
-	bind := func(args []Type, into map[*TypeParam_]Type) error {
-		for i := range iface.TypeArgs {
-			if err := unifyIn(m.iterElem(iface), iface.TypeArgs[i], args[i], into, impls, implTypeArgs, rigid); err != nil {
-				return err
-			}
-		}
 		return nil
 	}
 	if len(lists) == 1 {
@@ -775,6 +858,11 @@ func implReceiverMatchesSeen(info *ImplTypeArgs, concrete Type, impls []ImplTabl
 	}
 	for tp, boundConcrete := range subs {
 		for _, bound := range tp.Bounds {
+			if interfaceReadsRefinement(bound) && ReadsRefinement([]*InterfaceType{bound}, boundConcrete) && !blockReadsRefinement(info, bound) {
+				// A block lowered once for its receiver's kind would read
+				// the refinement as its base (refinement_reads.go).
+				return false
+			}
 			if !typeSatisfiesInterfaceForImplMatch(boundConcrete, bound, impls, implTypeArgs, seen) {
 				return false
 			}
@@ -787,6 +875,14 @@ func typeSatisfiesInterfaceForImplMatch(concrete Type, iface *InterfaceType, imp
 	if iface == nil {
 		return true
 	}
+	if dt := refinementOf(concrete); dt != nil && dt.Inner != nil {
+		// A refinement has its parent's impls, save one that makes a
+		// value of its type (refinement_impls.go).
+		if refinementLacksImpl(dt, iface) {
+			return false
+		}
+		return typeSatisfiesInterfaceForImplMatch(DistinctInner(dt), iface, impls, implTypeArgs, seen)
+	}
 	if tp, ok := concrete.(*TypeParam_); ok {
 		for _, bound := range tp.Bounds {
 			if bound != nil && sameNominalIdentity(bound.Origin, bound.Name, iface.Origin, iface.Name) {
@@ -796,10 +892,18 @@ func typeSatisfiesInterfaceForImplMatch(concrete Type, iface *InterfaceType, imp
 		return false
 	}
 	if concreteIface, ok := concrete.(*InterfaceType); ok {
-		// An interface value satisfies its own interface, and Equatable and
-		// Hashable whatever it holds (existentialSatisfies).
-		return sameNominalIdentity(concreteIface.Origin, concreteIface.Name, iface.Origin, iface.Name) ||
-			!concreteIface.DefaultSelf && iface.Name != "Debug" && existentialSatisfies(concreteIface, iface.Name, iface.Origin)
+		// A default's `self` meets its own interface. An interface value
+		// meets a bound by the one rule for an interface type at a bound
+		// (existentialMeets).
+		if concreteIface.DefaultSelf || iface.Name == "Debug" {
+			return sameNominalIdentity(concreteIface.Origin, concreteIface.Name, iface.Origin, iface.Name)
+		}
+		return existentialMeets(concreteIface, iface)
+	}
+	if conj, ok := concrete.(*ConjunctionType); ok {
+		// A conjunction value meets a bound by the same rule, through
+		// each of its members.
+		return existentialMeets(conj, iface)
 	}
 	if iface.Name == "Struct" {
 		return isStructShaped(concrete)
@@ -825,12 +929,12 @@ func typeSatisfiesInterfaceForImplMatch(concrete Type, iface *InterfaceType, imp
 			return implements
 		}
 	}
-	if implements, decided := structuralConformance(concrete, iface, func(p Type) bool {
-		return typeSatisfiesInterfaceForImplMatch(p, iface, impls, implTypeArgs, seen)
+	if implements, decided := structuralConformance(concrete, iface, func(p Type, need *InterfaceType) bool {
+		return typeSatisfiesInterfaceForImplMatch(p, need, impls, implTypeArgs, seen)
 	}); decided {
 		return implements
 	}
-	if implements, decided := structuralEqualityConformance(concrete, iface, implementedIn(impls), func(p Type) bool {
+	if implements, decided := structuralEqualityConformance(concrete, iface, ownEqualityIn(impls, implTypeArgs), func(p Type) bool {
 		return typeSatisfiesInterfaceForImplMatch(p, iface, impls, implTypeArgs, seen)
 	}); decided {
 		return implements
@@ -895,10 +999,21 @@ func interfaceImplemented(concrete Type, ifaceName, ifaceOrigin string, impls []
 	}
 	for _, table := range impls {
 		if table.Receivers != nil {
-			return table.Receivers.suppliesReceiver(concrete, concreteName, ifaceName, table.Unindexed)
+			return table.Receivers.suppliesReceiver(concrete, concreteName, ifaceOrigin, ifaceName, table.Unindexed)
 		}
 	}
 	return true
+}
+
+// receiversOf is the impl identity index the first of impls that has one
+// carries, nil for none.
+func receiversOf(impls []ImplTables) *ProjectImplIndex {
+	for _, table := range impls {
+		if table.Receivers != nil {
+			return table.Receivers
+		}
+	}
+	return nil
 }
 
 // interfaceImplementedByName is interfaceImplemented for a receiver known
@@ -1004,90 +1119,21 @@ func substituteTypeParamDefs(typeParamDefs []*TypeParam_, args []Type, template 
 // valid bindings. A true infinite type only arises when the bound TypeParam_
 // literally points back at itself within the structure.
 func occursInIdent(p *TypeParam_, t Type) bool {
-	if t == nil || p == nil {
+	if p == nil {
 		return false
 	}
-	switch t := t.(type) {
-	case *TypeParam_:
-		return t == p
-	case *ListType:
-		return occursInIdent(p, t.Elem)
-	case *MapType:
-		return occursInIdent(p, t.Key) || occursInIdent(p, t.Val)
-	case *FuncType:
-		for _, pp := range t.Params {
-			if occursInIdent(p, pp) {
-				return true
-			}
-		}
-		return occursInIdent(p, t.Return)
-	case *TupleType:
-		for _, e := range t.Elems {
-			if occursInIdent(p, e) {
-				return true
-			}
-		}
-		return false
-	case *EnumType:
-		for _, a := range t.TypeArgs {
-			if occursInIdent(p, a) {
-				return true
-			}
-		}
-		return false
-	case *StructType:
-		for _, a := range t.TypeArgs {
-			if occursInIdent(p, a) {
-				return true
-			}
-		}
-		return false
-	case *InterfaceType:
-		for _, a := range t.TypeArgs {
-			if occursInIdent(p, a) {
-				return true
-			}
-		}
-		return false
-	case *PartialType:
-		return occursInIdent(p, t.Inner)
-	default:
-		return false
-	}
+	return typeHoldsOutsideVars(t, func(part Type) bool { return part == Type(p) })
 }
 
 // typeVarOccursIn reports whether the unsolved variable tv appears inside t,
-// following solved variables. depth bounds the walk as unboundVars does.
-func typeVarOccursIn(tv *TypeVar, t Type, depth int) bool {
-	if t == nil || depth > 32 {
-		return false
-	}
-	t = resolveTypeVar(t)
-	if v, ok := t.(*TypeVar); ok {
-		return v == tv
-	}
-	for _, c := range typeChildren(t) {
-		if typeVarOccursIn(tv, c, depth+1) {
-			return true
-		}
-	}
-	return false
-}
-
-// resolveTV follows the Resolved chain of TypeVars to their terminal type.
-func resolveTV(t Type) Type {
-	for {
-		tv, ok := t.(*TypeVar)
-		if !ok || tv.Resolved == nil {
-			return t
-		}
-		t = tv.Resolved
-	}
+// following solved variables.
+func typeVarOccursIn(tv *TypeVar, t Type) bool {
+	return typeHolds(t, func(p Type) bool { return p == Type(tv) && tv.Resolved == nil })
 }
 
 // Substitute replaces TypeParam_ nodes in a type with their bindings from subs.
 // Subs is keyed by *TypeParam_ pointer identity — not by name — because two
-// distinct generic scopes (e.g. Maybe<T> and Result<T, E>) can each have a
+// distinct generic scopes (e.g. Option<T> and Result<T, E>) can each have a
 // type parameter named "T" without meaning the same thing. Keying by pointer
 // keeps each scope's substitution self-contained so nested instantiations
 // don't wrongly replace an inner scope's T with the outer scope's binding.
@@ -1236,7 +1282,7 @@ func substituteWithNominals(t Type, subs map[*TypeParam_]Type, visiting map[*Typ
 			if dt != v.DataType || emb != v.Embedded || !fieldsSamePointers(fields, v.Fields) {
 				changed = true
 			}
-			variants[i] = VariantDef{Name: v.Name, Kind: v.Kind, DataType: dt, Fields: fields, Embedded: emb}
+			variants[i] = VariantDef{Name: v.Name, Kind: v.Kind, DataType: dt, Fields: fields, Embedded: emb, WrittenAsParts: v.WrittenAsParts}
 		}
 		if !changed {
 			return t
@@ -1362,10 +1408,18 @@ func substituteWithNominals(t Type, subs map[*TypeParam_]Type, visiting map[*Typ
 		if !changed {
 			return t
 		}
+		if t.Intersection {
+			return NewRefinementIntersection(args)
+		}
 		return &DistinctType{
 			Origin:           t.Origin,
 			Name:             t.Name,
 			Inner:            t.Inner,
+			InnerOfNoType:    t.InnerOfNoType,
+			WrittenAsParts:   t.WrittenAsParts,
+			Rule:             t.Rule,
+			MoreParents:      t.MoreParents,
+			Refinement:       t.Refinement,
 			Opaque:           t.Opaque,
 			OwningSourceFile: t.OwningSourceFile,
 			TypeParams:       t.TypeParams,
@@ -1422,91 +1476,11 @@ func maskBoundParams(subs map[*TypeParam_]Type, defs []*TypeParam_, args []Type)
 
 func anyMentionsParam(args []Type, p *TypeParam_) bool {
 	for _, a := range args {
-		if mentionsParam(a, p, nil) {
+		if mentionsTypeParamDeep(a, p) {
 			return true
 		}
 	}
 	return false
-}
-
-// mentionsParam reports whether p occurs anywhere in t. The `seen` set guards
-// the same recursive-nominal cycles substitution itself has to guard.
-func mentionsParam(t Type, p *TypeParam_, seen map[any]bool) bool {
-	switch t := t.(type) {
-	case nil:
-		return false
-	case *TypeParam_:
-		return t == p
-	case *TypeVar:
-		if t.Resolved == nil {
-			return false
-		}
-		return mentionsParam(t.Resolved, p, seen)
-	case *ListType:
-		return mentionsParam(t.Elem, p, seen)
-	case *MapType:
-		return mentionsParam(t.Key, p, seen) || mentionsParam(t.Val, p, seen)
-	case *PartialType:
-		return mentionsParam(t.Inner, p, seen)
-	case *FuncType:
-		for _, param := range t.Params {
-			if mentionsParam(param, p, seen) {
-				return true
-			}
-		}
-		return mentionsParam(t.Return, p, seen)
-	case *TupleType:
-		for _, e := range t.Elems {
-			if mentionsParam(e, p, seen) {
-				return true
-			}
-		}
-		return false
-	case *EnumType:
-		if seen == nil {
-			seen = map[any]bool{}
-		} else if seen[t] {
-			return false
-		}
-		seen[t] = true
-		defer delete(seen, t)
-		for _, a := range t.TypeArgs {
-			if mentionsParam(a, p, seen) {
-				return true
-			}
-		}
-		return false
-	case *StructType:
-		if seen == nil {
-			seen = map[any]bool{}
-		} else if seen[t] {
-			return false
-		}
-		seen[t] = true
-		defer delete(seen, t)
-		for _, a := range t.TypeArgs {
-			if mentionsParam(a, p, seen) {
-				return true
-			}
-		}
-		return false
-	case *InterfaceType:
-		for _, a := range t.TypeArgs {
-			if mentionsParam(a, p, seen) {
-				return true
-			}
-		}
-		return false
-	case *DistinctType:
-		for _, a := range t.TypeArgs {
-			if mentionsParam(a, p, seen) {
-				return true
-			}
-		}
-		return false
-	default:
-		return false
-	}
 }
 
 // fieldsSamePointers reports whether two field slices have the same types by
@@ -1544,10 +1518,7 @@ func isBoolVariantVsBool(a, b Type) bool {
 	if a != TypeTrue && a != TypeFalse {
 		return false
 	}
-	if bt, ok := b.(*EnumType); ok && bt.Name == "Bool" {
-		return true
-	}
-	return false
+	return isStdType(b, stdBoolType)
 }
 
 func isBoolVariantPair(a, b Type) bool {
@@ -1591,11 +1562,44 @@ func widenToEnum(m unifyMode, existing, have Type) (Type, bool) {
 	if m != unifyAssign && m != unifyAssignCo {
 		return nil, false
 	}
-	et, ok := resolveTV(have).(*EnumType)
-	if !ok || !isEmbeddedTypeOf(resolveTV(existing), et) {
+	et, ok := resolveTypeVar(have).(*EnumType)
+	if !ok || !isEmbeddedTypeOf(resolveTypeVar(existing), et) {
 		return nil, false
 	}
 	return et, true
+}
+
+// widenToRefinementAncestor reports the type a type parameter's binding
+// widens to when a directed unification meets a value that differs from
+// existing only where a refinement meets an ancestor of it: the nearest
+// ancestor the two share there (refinementJoinShape), when both convert to
+// it in this mode. Inside a function type the expected side's parameter
+// widens too, where a function argument's result meets it: with number a
+// PositiveInt and next an `(Int) -> Int`, `Iter.iterate(number, next)`
+// solves T to Int. At an invariant type argument, which takes no
+// conversion, the parameter widens only to the type met there itself:
+// with p a PositiveInt, `Int.clamp(p, -5..=5)` meets Int inside
+// `ClosedRange<self>` and solves self to Int, which p converts to. The
+// caller holds every earlier argument to the widened type
+// (argSolving.widenedPast).
+func widenToRefinementAncestor(m unifyMode, existing, have Type, impls []ImplTables, implTypeArgs []map[string]map[string][]*ImplTypeArgs, rigid map[string]*TypeParam_) (Type, bool) {
+	if m != unifyAssign && m != unifyAssignCo && m != unifyAssignIn && m != unifyAssignExact {
+		return nil, false
+	}
+	joined, ok := refinementJoinShape(existing, have, 0)
+	if !ok || joined == nil || containsTypeVar(joined) || ContainsTypeParam(joined) {
+		return nil, false
+	}
+	if m == unifyAssignExact {
+		if !TypesIdentical(joined, have) || unifyIn(unifyAssign, joined, existing, nil, impls, implTypeArgs, rigid) != nil {
+			return nil, false
+		}
+		return joined, true
+	}
+	if unifyIn(m, joined, existing, nil, impls, implTypeArgs, rigid) != nil || unifyIn(m, joined, have, nil, impls, implTypeArgs, rigid) != nil {
+		return nil, false
+	}
+	return joined, true
 }
 
 // isEmbeddedTypeOf reports whether t is the data type of one of et's `embeds`

@@ -128,10 +128,10 @@ func TestFillFunctions_GenericImpl(t *testing.T) {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
 	}
 
-	store := "interface Store<K, V>\n    fn get(store: self, key: K) -> Maybe<V>\n    fn put(store: self, key: K, value: V) -> self\nend\n\nstruct Cache<T>\n    items: List<T>\nend\n\n"
+	store := "interface Store<K, V>\n    fn get(store: self, key: K) -> Option<V>\n    fn put(store: self, key: K, value: V) -> self\nend\n\nstruct Cache<T>\n    items: List<T>\nend\n\n"
 	// The interface's type arguments are pinned by the function the block
 	// already defines.
-	get := "    fn get(cache: Cache<T>, key: Int) -> Maybe<T>\n        if key > 0 then List.head(cache.items) else None\n    end\n"
+	get := "    fn get(cache: Cache<T>, key: Int) -> Option<T>\n        if key > 0 then List.first(cache.items) else None\n    end\n"
 	got = checkFill(t, NewServer(), fillURI, store+"impl Store for Cache<T>\n"+get+"end\n", "Implement missing function 'put'")
 	if want := store + "impl Store for Cache<T>\n" + get + "\n    fn put(cache: Cache<T>, key: Int, value: T) -> Cache<T>\n        todo\n    end\nend\n"; got != want {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
@@ -142,12 +142,12 @@ func TestFillFunctions_GenericImpl(t *testing.T) {
 // block's own type parameter, reports the missing functions and fills them
 // with those arguments.
 func TestFillFunctions_HeaderTypeArguments(t *testing.T) {
-	store := "interface Store<K, V>\n    fn get(store: self, key: K) -> Maybe<V>\n    fn put(store: self, key: K, value: V) -> self\nend\n\nstruct Cache<T>\n    items: List<T>\nend\n\n"
+	store := "interface Store<K, V>\n    fn get(store: self, key: K) -> Option<V>\n    fn put(store: self, key: K, value: V) -> self\nend\n\nstruct Cache<T>\n    items: List<T>\nend\n\n"
 	got := checkFill(t, NewServer(), fillURI, store+"impl Store<String, T> for Cache<T> end\n", "Implement missing functions",
 		"parameter 'cache' is never read",
 		"parameter 'key' is never read",
 		"parameter 'value' is never read")
-	want := store + "impl Store<String, T> for Cache<T>\n    fn get(cache: Cache<T>, key: String) -> Maybe<T>\n        todo\n    end\n\n    fn put(cache: Cache<T>, key: String, value: T) -> Cache<T>\n        todo\n    end\nend\n"
+	want := store + "impl Store<String, T> for Cache<T>\n    fn get(cache: Cache<T>, key: String) -> Option<T>\n        todo\n    end\n\n    fn put(cache: Cache<T>, key: String, value: T) -> Cache<T>\n        todo\n    end\nend\n"
 	if got != want {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
 	}
@@ -176,7 +176,7 @@ func TestFillFunctions_NotOfferedWhenComplete(t *testing.T) {
 	}
 }
 
-const fillPointDecls = "struct Point\n    x: Int\n    y: Int\n    z: Int\n    label: String = \"\"\nend\n\n"
+const fillPointDecls = "struct Point\n    x:     Int\n    y:     Int\n    z:     Int\n    label: String = \"\"\nend\n\n"
 
 func TestFillFields_OneLine(t *testing.T) {
 	body := func(lit string) string {
@@ -200,17 +200,17 @@ func TestFillFields_MultiLine(t *testing.T) {
 	body := func(lit string) string {
 		return fillPointDecls + "fn main()\n    p = " + lit + "\n\n    _sum = p.x + p.y + p.z\nend\n"
 	}
-	got := checkFill(t, NewServer(), fillURI, body("Point{\n        x: 1,\n        label: \"a\",\n    }"), "Add missing fields")
-	if want := body("Point{\n        x: 1,\n        label: \"a\",\n        y: todo,\n        z: todo,\n    }"); got != want {
+	got := checkFill(t, NewServer(), fillURI, body("Point{\n        x:     1,\n        label: \"a\",\n    }"), "Add missing fields")
+	if want := body("Point{\n        x:     1,\n        label: \"a\",\n        y:     todo,\n        z:     todo,\n    }"); got != want {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
 	}
 }
 
 func TestFillFields_WideLiteralBreaksAsFmtDoes(t *testing.T) {
-	decls := "struct Request\n    method_name: String\n    destination_address: String\n    request_body_text: String\nend\n\n"
+	decls := "struct Request\n    method_name:         String\n    destination_address: String\n    request_body_text:   String\nend\n\n"
 	src := decls + "fn main()\n    r = Request{method_name: \"GET\", destination_address: \"https://example.com/a/b/c\"}\n    _m = r.method_name\nend\n"
 	got := checkFill(t, NewServer(), fillURI, src, "Add missing field 'request_body_text'")
-	if !strings.Contains(got, "        request_body_text: todo,\n    }") {
+	if !strings.Contains(got, "        request_body_text:   todo,\n    }") {
 		t.Fatalf("the literal did not break:\n%s", got)
 	}
 }
@@ -237,20 +237,32 @@ func TestFillArms_Missing(t *testing.T) {
 	body := func(arms string) string {
 		return fillColorDecls + "fn f(c: Color) -> Int\n    case c\n" + arms + "    end\nend\n"
 	}
-	got := checkFill(t, NewServer(), fillURI, body("        .Red -> 1\n        .Green -> 2\n        .Rgb(n) -> n\n"), "Add missing arm .Named{name:,")
-	if want := body("        .Red -> 1\n        .Green -> 2\n        .Rgb(n) -> n\n        .Named{name:, code:} -> todo\n"); got != want {
+	got := checkFill(t, NewServer(), fillURI, body("        .Red    -> 1\n        .Green  -> 2\n        .Rgb(n) -> n\n"), "Add missing arm .Named{name:,")
+	if want := body("        .Red                 -> 1\n        .Green               -> 2\n        .Rgb(n)              -> n\n        .Named{name:, code:} -> todo\n"); got != want {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
 	}
 	got = checkFill(t, NewServer(), fillURI, body("        .Green -> 2\n"), "Add missing arms")
-	if want := body("        .Green -> 2\n        .Red -> todo\n        .Rgb(value) -> todo\n        .Named{name:, code:} -> todo\n"); got != want {
+	if want := body("        .Green               -> 2\n        .Red                 -> todo\n        .Rgb(value)          -> todo\n        .Named{name:, code:} -> todo\n"); got != want {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
+	}
+}
+
+// The arms of a `case` that is a binding's value, on the line below the
+// name, are written at its arms' indentation.
+func TestFillArms_BoundCase(t *testing.T) {
+	body := func(arms string) string {
+		return fillColorDecls + "fn f(c: Color) -> Int\n    n =\n        case c\n" + arms + "        end\n\n    n + 1\nend\n"
+	}
+	got := checkFill(t, NewServer(), fillURI, body("            .Red    -> 1\n            .Green  -> 2\n            .Rgb(v) -> v\n"), "Add missing arm .Named{name:,")
+	if want := body("            .Red                 -> 1\n            .Green               -> 2\n            .Rgb(v)              -> v\n            .Named{name:, code:} -> todo\n"); got != want {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
 	}
 }
 
 func TestFillArms_Nested(t *testing.T) {
-	src := fillColorDecls + "fn f(a: Color, b: Maybe<Color>) -> Int\n    case a\n        .Red ->\n            case b\n                Some(.Red) -> 1\n                None -> 0\n            end\n\n        _ ->\n            2\n    end\nend\n"
+	src := fillColorDecls + "fn f(a: Color, b: Option<Color>) -> Int\n    case a\n        .Red ->\n            case b\n                Some(.Red) -> 1\n                None       -> 0\n            end\n\n        _ ->\n            2\n    end\nend\n"
 	got := checkFill(t, NewServer(), fillURI, src, "Add missing arm .Some(value)")
-	want := fillColorDecls + "fn f(a: Color, b: Maybe<Color>) -> Int\n    case a\n        .Red ->\n            case b\n                Some(.Red) -> 1\n                None -> 0\n                .Some(value) -> todo\n            end\n\n        _ ->\n            2\n    end\nend\n"
+	want := fillColorDecls + "fn f(a: Color, b: Option<Color>) -> Int\n    case a\n        .Red ->\n            case b\n                Some(.Red)   -> 1\n                None         -> 0\n                .Some(value) -> todo\n            end\n\n        _ ->\n            2\n    end\nend\n"
 	if got != want {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
 	}

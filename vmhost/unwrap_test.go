@@ -33,7 +33,7 @@ end
 
 struct User
     name: String
-    nickname: Maybe<String>
+    nickname: Option<String>
 end
 
 enum Color
@@ -41,12 +41,12 @@ enum Color
     Green
 end
 
-interface Parse
-    fn parse(text: String) -> Maybe<self>
+interface Scan
+    fn scan(text: String) -> Option<self>
 end
 
-impl Parse for Int
-    fn parse(text: String) -> Maybe<Int>
+impl Scan for Int
+    fn scan(text: String) -> Option<Int>
         String.to_int(text)
     end
 end
@@ -67,16 +67,16 @@ fn nice(n: Int) -> Result<Int, Nice>
     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
 end
 
-fn first<T>(xs: List<T>) -> Maybe<T>
-    List.head(xs)
+fn first<T>(xs: List<T>) -> Option<T>
+    List.first(xs)
 end
 
-fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Maybe<Int>
+fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
     None
 end
 
 fn main()
-    fn local(n: Int) -> Maybe<Int>
+    fn local(n: Int) -> Option<Int>
         if n > 0 then Some(n) else None
     end
     f = local
@@ -86,7 +86,7 @@ fn main()
 end
 `
 
-const bangHelper = `pub fn twice(n: Int) -> Maybe<Int>
+const bangHelper = `pub fn twice(n: Int) -> Option<Int>
     if n < 100 then Some(n * 2) else None
 end
 `
@@ -126,7 +126,7 @@ func TestUnwrap_EveryFormAnswersThePayload(t *testing.T) {
 		{`    io.print("${local(5)!}")`, "5\n"},
 		{`    io.print("${f(6)!}")`, "6\n"},
 		{`    io.print("${helper.twice(7)!}")`, "14\n"},
-		{`    io.print("${Int.parse("9")!}")`, "9\n"},
+		{`    io.print("${Int.scan("9")!}")`, "9\n"},
 		{`    io.print("${first([10])!} ${first<Int>([11])!}")`, "10 11\n"},
 		{`    io.print("${Map.get(m, "a")!}")`, "1\n"},
 		{`    io.print("${"12" |> String.to_int()! |> Int.abs()}")`, "12\n"},

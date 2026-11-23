@@ -48,14 +48,15 @@ import "strconv"
 // it is the reason there is no `trap bool` here. `assert`, `refute` and `testing.check` are ONE judgement with THREE
 // deliveries — a `return` out of a test function, a `return` of
 // `Err(f.NomiFailure())` out of an ordinary `fn`, and an ordinary `Result`
-// VALUE for `check`. irbuild's `assertionExit` lives in the `jump` class for
-// that reason.
+// VALUE for `check`. irbuild picks the delivery from the boundary the checker
+// recorded for the keyword (`assertionBoundary`, in
+// internal/irbuild/assertexit.go).
 //
-// Whether the subject is a Bool, a `Maybe`/`Result` shape or an `Assertable`
+// Whether the subject is a Bool, an `Option`/`Result` shape or an `Assertable`
 // is not a field either. As with patterns (match.go), it is a consumer choice
 // made from an operand's type rather than from a flag. irbuild reads
 // `subject.k`. A kind on the node would restate a fact the producer and the
-// consumer already hold. The VM reads a Bool or a `Maybe`/`Result` record off the
+// consumer already hold. The VM reads a Bool or an `Option`/`Result` record off the
 // value; an `Assertable` subject's verdict comes from a user impl the producer
 // selected statically, so the producer calls it and the node carries that
 // ANSWER as an operand (`WithAnswer`), not a flag.
@@ -106,7 +107,7 @@ type Assert struct {
 	mismatch bool
 	binding  *AssertBinding
 	// answer is an `Assertable` subject's own verdict: the
-	// `Maybe<AssertionDetails>` its `Assertable.failure` returned, which the
+	// `Option<AssertionDetails>` its `Assertable.failure` returned, which the
 	// producer calls before the judgement. NoTemp for every other subject.
 	answer Temp
 }
@@ -190,7 +191,7 @@ func (a *Assert) WithBinding(b AssertBinding) *Assert {
 }
 
 // WithAnswer marks the subject as an `Assertable` and attaches the
-// `Maybe<AssertionDetails>` its `Assertable.failure` answered, and answers a.
+// `Option<AssertionDetails>` its `Assertable.failure` answered, and answers a.
 //
 // AN OPERAND AND NOT A KIND FLAG. Which judgement applies is still read off
 // the subject (see the file header). What the judgement cannot read off the
@@ -286,11 +287,10 @@ type RecordKind uint8
 
 const (
 	// RecordOperand is a `values:` row: one operand observed while the subject
-	// was evaluated. Owners: recordOperand, and the whole-subject row a piped
-	// `testing.check` appends.
+	// was evaluated. Owner: `record` (internal/irbuild/irtestbody.go).
 	RecordOperand RecordKind = iota + 1
 	// RecordStage is a `pipeline values:` row: one cumulative prefix of a pipe
-	// and the value it produced. Owner: pipeStages.
+	// and the value it produced. Owner: testingCheck.
 	//
 	// The redundancy rule does not apply to it, which is why SuppressRedundant
 	// is a predicate rather than a parameter of this kind's constructor.

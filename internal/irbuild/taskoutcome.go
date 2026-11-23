@@ -6,7 +6,6 @@ import (
 
 	"github.com/nomi-language/nomi/rt"
 
-	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
@@ -26,11 +25,10 @@ import (
 // # Why a fourth payload shape was needed
 //
 // preludeVariantSpec could describe three: absent, the type parameter at
-// `param`, and the scalar `fixed`. `matches` discharges the third through
-// `scalarKind`, which is the builder's closed answer for "what type does this
-// annotation name" — and `Failure` is an enum, so `scalarKind` answers
-// kindInvalid and an `Outcome` row would produce no anchor at all. Fragment
-// mixes parametric with SCALAR, which the three shapes cover.
+// `param`, and the scalar `fixed`. A fixed payload is a kind, and `Failure`'s
+// kind is a def that cannot exist at package-variable initialization time,
+// so an `Outcome` row could not state it there. Fragment mixes parametric
+// with SCALAR, which the three shapes cover.
 //
 // # WHY A NAME CHECK IS AN IDENTITY CHECK HERE, which it usually is not
 //
@@ -50,7 +48,7 @@ import (
 //     file the token `Failure` cannot resolve to anything else.
 //
 // The co-declaration is therefore the whole licence, and it is ASSERTED rather
-// than assumed — TestOutcomeFailureIsCoDeclaredWithOutcome reads std's own
+// than assumed — TestOutcome_FailurePayloadMatchesStdSource reads std's own
 // source and fails if the two ever stop sharing a module, because this name
 // check is an identity check only while they do.
 type namedPayloadSpec struct {
@@ -144,25 +142,24 @@ var outcomeFailure = &namedPayloadSpec{
 // Process-wide, exactly like opaqueDefs and stdEnumDefs, and for the same
 // pointer-identity reason: a named type's identity in the builder IS its
 // *typeDef, and two gens each minting their own would make one Nomi type two
-// distinct kinds. It is SAFE to share for stdEnumDefs' reason —
-// every payload is a scalar, so nothing about the layout is package-relative,
-// which is the precondition foreign.go's rule against shared defs protects —
-// and `rtDeclared` is what stops any generated package emitting a second Go
-// declaration for a type rt already hand-writes.
+// distinct kinds. It is safe to share for stdEnumDefs' reason: every payload
+// is a scalar, so the def reaches no type owned by one program's gen
+// (kind.packageNeutral). `rtDeclared` marks it as such a shared def, which a
+// file importing the type takes as it is instead of mirroring it (foreign.go).
 //
 // Keyed by SPEC POINTER rather than by index, and built from
 // `namedPayloadSpecs` rather than from each row's own field, because a row
 // naming its own def builder is an initialization cycle Go rejects outright.
 //
 // Tags come from the spec's variant order and nowhere else, so there is one
-// place the numbering exists. TestOutcomeLayoutMatchesRT holds the result
+// place the numbering exists. TestOutcome_LayoutMatchesRT holds the spec
 // against rt.Failure by reflection, so a spec claiming a field rt does not
-// declare fails rather than emitting a selector that does not compile.
+// declare fails there.
 var namedPayloadDefs = sync.OnceValue(func() map[*namedPayloadSpec]*typeDef {
 	defer changingTypes()()
 	defs := make(map[*namedPayloadSpec]*typeDef, len(namedPayloadSpecs))
 	for _, s := range namedPayloadSpecs {
-		d := &typeDef{nomi: s.nomi, tagName: s.tagField, isEnum: true, lowerable: true, rtDeclared: true}
+		d := &typeDef{nomi: s.nomi, isEnum: true, lowerable: true, rtDeclared: true}
 		slotOf := map[string]int{}
 		for i := range s.variants {
 			v := &s.variants[i]
@@ -178,7 +175,6 @@ var namedPayloadDefs = sync.OnceValue(func() map[*namedPayloadSpec]*typeDef {
 				d.slots = append(d.slots, slotDef{k: v.payload})
 				slotOf[v.field] = slot
 			}
-			d.slots[slot].users = append(d.slots[slot].users, v.nomi)
 			d.variants = append(d.variants, variantDef{
 				nomi:     v.nomi,
 				tag:      i + 1,
@@ -235,14 +231,33 @@ func namedPayloadSpecOf(d *typeDef) (*namedPayloadSpec, bool) {
 	return nil, false
 }
 
+// sharedEnumDeclared is the process-wide def of decl when decl declares a
+// monomorphic std enum rt declares (stdEnumDeclared) or a named payload
+// enum (the spec's module declaring it in its shape), nil for any other
+// declaration.
+func (g *gen) sharedEnumDeclared(decl *ast.EnumDef) *typeDef {
+	if i := g.stdEnumDeclared(decl); i >= 0 {
+		return stdEnumDefs()[i]
+	}
+	if g.fa == nil {
+		return nil
+	}
+	for _, s := range namedPayloadSpecs {
+		if s.origin == g.fa.Origin && s.matchesDecl(decl) {
+			return s.def()
+		}
+	}
+	return nil
+}
+
 // matchesDecl reports whether decl is the payload enum this spec describes.
 //
 // The same standard stdEnumSpec.matches applies, and for the same reason:
 // everything here decides REPRESENTATION, and the variant list decides the
 // TAGS — so a std edit that reorders `Failure`'s variants must produce NO match
 // rather than lower against a numbering nobody wrote. A permuted tag is a wrong
-// ANSWER and not a compile error, which is the one failure this file's identity
-// machinery cannot otherwise detect.
+// answer at run time that nothing rejects, which is the one failure this
+// file's identity machinery cannot otherwise detect.
 //
 // `Public` because a file-private declaration cannot be the type another module
 // names; `Opaque` is rejected because an opaque enum's `case` is a use-site rule
@@ -266,7 +281,8 @@ func (s *namedPayloadSpec) matchesDecl(decl *ast.EnumDef) bool {
 			}
 			continue
 		}
-		if got.Kind != "positional" || scalarKind(got.DataTypeExpr) != want.payload {
+		// A scalar payload is written as its own name, which is the kind's.
+		if got.Kind != "positional" || typeText(got.DataTypeExpr) != want.payload.nomi() {
 			return false
 		}
 	}
@@ -276,65 +292,3 @@ func (s *namedPayloadSpec) matchesDecl(decl *ast.EnumDef) bool {
 // --- the bare-variant sentinel ---------------------------------------------
 
 // --- naming the payload type ------------------------------------------------
-
-// namedPayloadNamed resolves a type NAME to a named payload's process-wide def,
-// for a module that imports it.
-//
-// # Why this exists, when the reachability argument said the type is not
-// independently nameable
-//
-// Those are two different claims. The argument for keeping `Failure` out of
-// `stdEnumSpecs` is that NO CORPUS FILE
-// mentions it, so a public registry row would be scaffolding by that table's own
-// bar. It is NOT that the language forbids naming it: `Failure` is an ordinary
-// `pub enum` in std/tasks and `import std::tasks.{Outcome, Failure}` is a program
-// the front end accepts.
-//
-// Left unnameable, `Outcome.Failed(Failure.Errored("x"))` would refuse
-// `qualified call`, because `namedType("Failure")` misses and `variantCall`
-// declines. `Outcome.Failed` could then be MATCHED but never BUILT, a
-// half-present representation. The fixture checks it; no corpus file does.
-//
-// The identity rules are stdEnumNamed's, unweakened: the anchor requires the
-// analyzer to have resolved the name in THIS module's scope to a declaration
-// whose (Origin, Name) is the spec's and whose SHAPE the spec validates. A
-// module declaring its own `Failure` never reaches this, because namedType
-// consults `g.types` first and buildTypes put the local declaration there.
-func (g *gen) namedPayloadNamed(name string) (*typeDef, bool) {
-	if g.fa == nil || g.fa.ModuleScope == nil {
-		return nil, false
-	}
-	for _, s := range namedPayloadSpecs {
-		if s.nomi != name {
-			continue
-		}
-		if !s.anchorsIn(g.fa) {
-			return nil, false
-		}
-		return s.def(), true
-	}
-	return nil, false
-}
-
-// anchorsIn reports whether this module's scope resolves the spec's name to the
-// declaration the spec describes.
-//
-// Both halves of the analyzer's nominal-identity rule, and then the SHAPE:
-// (Origin, Name) decides which type it is, and the declaration's variant list
-// decides the TAGS. A user enum spelling the same name has a different Origin
-// and gets nothing, which is the half a name check gets wrong.
-func (s *namedPayloadSpec) anchorsIn(fa *analysis.FileAnalysis) bool {
-	sym := fa.ModuleScope.Lookup(s.nomi)
-	if sym == nil {
-		return false
-	}
-	if sym.Resolved != nil {
-		sym = sym.Resolved
-	}
-	et, isEnum := sym.Type.(*analysis.EnumType)
-	if !isEnum || et.Origin != s.origin || et.Name != s.nomi {
-		return false
-	}
-	decl, isDecl := sym.Node.(*ast.EnumDef)
-	return isDecl && s.matchesDecl(decl)
-}

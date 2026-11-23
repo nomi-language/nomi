@@ -32,12 +32,12 @@ import
 end
 
 struct Equals
-    actual: Int
+    actual:   Int
     expected: Int
 end
 
 impl Assertable for Equals
-    fn failure(e: Equals) -> Maybe<AssertionDetails>
+    fn failure(e: Equals) -> Option<AssertionDetails>
         if e.actual == e.expected then
             None
         else

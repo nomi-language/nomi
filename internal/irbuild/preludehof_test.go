@@ -4,29 +4,29 @@ import (
 	"testing"
 )
 
-// TestPreludeHof_ControlSignalsAreAFrontEndWall pins the reason preludehof.go
-// needs no `rt.*Ctl` twin.
+// TestPreludeHof_ControlSignalsAreAFrontEndWall pins the reason
+// rt/preludehof.go needs no `rt.*Ctl` twin.
 //
-// ctrladapt.go gives a four-state `rt.Ctl` callback signature to every `Iter`
-// family whose callback may carry `break`/`continue`, and names
-// analysis/iter_sensitive.go's `iterCallbackSlots` as the authoritative list of
+// rt/seqctladapt.go gives a four-state `rt.Ctl` callback signature to the
+// `Iter` adapters whose callback may carry `break`/`continue`, and
+// internal/analysis/iter_sensitive.go's `iterCallbackSlots` is the list of
 // positions where the two are legal. A prelude higher-order callback is not in
 // that list, and the spelling does not even PARSE — which is a stronger wall than
 // a checker rule, because it cannot be reached by any program.
 //
 // Pinned rather than reasoned about, because the failure it forecloses is
-// asymmetric. If the parser ever admitted the spelling, preludeHofCall would
-// receive a callback whose kind carries an extra `rt.Ctl` result and would
-// lower a call at the wrong arity. This test fails first and says which
-// file needs the twin.
+// asymmetric. If the parser ever admitted the spelling, a prelude
+// higher-order call would receive a callback whose kind carries an extra
+// `rt.Ctl` result and would lower a call at the wrong arity. This test fails
+// first and says which file needs the twin.
 func TestPreludeHof_ControlSignalsAreAFrontEndWall(t *testing.T) {
 	for _, c := range []struct{ name, src string }{
-		{"break in a Maybe.map callback",
-			"fn f(a: Maybe<Int>) -> Maybe<Int>\n  Maybe.map(a, fn x -> break x)\nend\n"},
+		{"break in an Option.map callback",
+			"fn f(a: Option<Int>) -> Option<Int>\n  Option.map(a, fn x -> break x)\nend\n"},
 		{"continue in a Result.map callback",
 			"fn f(a: Result<Int, String>) -> Result<Int, String>\n  Result.map(a, fn x -> continue)\nend\n"},
-		{"break in a Maybe.flat_map callback",
-			"fn f(a: Maybe<Int>) -> Maybe<Int>\n  Maybe.flat_map(a, fn x -> break Some(x))\nend\n"},
+		{"break in an Option.flat_map callback",
+			"fn f(a: Option<Int>) -> Option<Int>\n  Option.flat_map(a, fn x -> break Some(x))\nend\n"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			if _, err := AnalyzeSource("main", c.src); err == nil {

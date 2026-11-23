@@ -16,13 +16,13 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 /// A letter's place in the puzzle, counted from 1 at the top left.
 pub struct Position
     column: Int
-    row: Int
+    row:    Int
 end
 
 /// Where a word lies: its first letter and its last.
 pub struct Span
     start: Position
-    stop: Position
+    stop:  Position
 end
 
 /// The eight directions a word may run in, as a step in rows and a step in
@@ -31,7 +31,7 @@ once directions = [(0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1), (1, -1), 
 
 /// Where each of `words` lies in the rows of `grid`, or `None` for a word
 /// that is not there.
-pub fn search(grid: List<String>, words: List<String>) -> Map<String, Maybe<Span>>
+pub fn search(grid: List<String>, words: List<String>) -> Map<String, Option<Span>>
     letters =
         grid
         |> Iter.map(Iter.to_vector)
@@ -44,7 +44,7 @@ end
 
 /// Where `word` lies in `letters`: the first cell and direction from which
 /// its letters read in order.
-fn find(letters: Vector<Vector<String>>, word: String) -> Maybe<Span>
+fn find(letters: Vector<Vector<String>>, word: String) -> Option<Span>
     spelling = Iter.to_list(word)
     last = Iter.count(spelling) - 1
 
@@ -57,7 +57,7 @@ fn find(letters: Vector<Vector<String>>, word: String) -> Maybe<Span>
 
     Some(Span{
         start: {column: column + 1, row: row + 1},
-        stop: {column: column + 1 + across * last, row: row + 1 + down * last},
+        stop:  {column: column + 1 + across * last, row: row + 1 + down * last},
     })
 end
 
@@ -65,7 +65,7 @@ end
 /// `down` rows and `across` columns between letters, without leaving the
 /// grid.
 fn reads(
-    letters: Vector<Vector<String>>,
+    letters:  Vector<Vector<String>>,
     spelling: List<String>,
     (row, column): (Int, Int),
     (down, across): (Int, Int),
@@ -77,7 +77,7 @@ fn reads(
     end)
 end
 
-fn letter_at(letters: Vector<Vector<String>>, row: Int, column: Int) -> Maybe<String>
+fn letter_at(letters: Vector<Vector<String>>, row: Int, column: Int) -> Option<String>
     letters |> Vector.get(row)? |> Vector.get(column)
 end
 
@@ -98,7 +98,7 @@ once puzzle = [
 ]
 
 test "search"
-    cases: List<(String, List<String>, List<String>, Map<String, Maybe<Span>>)> = [
+    cases: List<(String, List<String>, List<String>, Map<String, Option<Span>>)> = [
         (
             "Should accept an initial game grid and a target search word",
             ["jefblpepre"],
@@ -213,7 +213,7 @@ test "search"
             ["elixir", "clojure"],
             {
                 "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
-                "elixir" => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
+                "elixir"  => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
             },
         ),
         (
@@ -221,8 +221,8 @@ test "search"
             puzzle,
             ["clojure", "elixir", "ecmascript"],
             {
-                "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
-                "elixir" => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
+                "clojure"    => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
+                "elixir"     => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
                 "ecmascript" => Some({start: {column: 10, row: 1}, stop: {column: 10, row: 10}}),
             },
         ),
@@ -231,10 +231,10 @@ test "search"
             puzzle,
             ["clojure", "elixir", "ecmascript", "rust"],
             {
-                "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
-                "elixir" => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
+                "clojure"    => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
+                "elixir"     => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
                 "ecmascript" => Some({start: {column: 10, row: 1}, stop: {column: 10, row: 10}}),
-                "rust" => Some({start: {column: 9, row: 5}, stop: {column: 9, row: 2}}),
+                "rust"       => Some({start: {column: 9, row: 5}, stop: {column: 9, row: 2}}),
             },
         ),
         (
@@ -242,11 +242,11 @@ test "search"
             puzzle,
             ["clojure", "elixir", "ecmascript", "rust", "java"],
             {
-                "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
-                "elixir" => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
+                "clojure"    => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
+                "elixir"     => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
                 "ecmascript" => Some({start: {column: 10, row: 1}, stop: {column: 10, row: 10}}),
-                "rust" => Some({start: {column: 9, row: 5}, stop: {column: 9, row: 2}}),
-                "java" => Some({start: {column: 1, row: 1}, stop: {column: 4, row: 4}}),
+                "rust"       => Some({start: {column: 9, row: 5}, stop: {column: 9, row: 2}}),
+                "java"       => Some({start: {column: 1, row: 1}, stop: {column: 4, row: 4}}),
             },
         ),
         (
@@ -254,12 +254,12 @@ test "search"
             puzzle,
             ["clojure", "elixir", "ecmascript", "rust", "java", "lua"],
             {
-                "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
-                "elixir" => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
+                "clojure"    => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
+                "elixir"     => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
                 "ecmascript" => Some({start: {column: 10, row: 1}, stop: {column: 10, row: 10}}),
-                "rust" => Some({start: {column: 9, row: 5}, stop: {column: 9, row: 2}}),
-                "java" => Some({start: {column: 1, row: 1}, stop: {column: 4, row: 4}}),
-                "lua" => Some({start: {column: 8, row: 9}, stop: {column: 6, row: 7}}),
+                "rust"       => Some({start: {column: 9, row: 5}, stop: {column: 9, row: 2}}),
+                "java"       => Some({start: {column: 1, row: 1}, stop: {column: 4, row: 4}}),
+                "lua"        => Some({start: {column: 8, row: 9}, stop: {column: 6, row: 7}}),
             },
         ),
         (
@@ -267,13 +267,13 @@ test "search"
             puzzle,
             ["clojure", "elixir", "ecmascript", "rust", "java", "lua", "lisp"],
             {
-                "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
-                "elixir" => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
+                "clojure"    => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
+                "elixir"     => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
                 "ecmascript" => Some({start: {column: 10, row: 1}, stop: {column: 10, row: 10}}),
-                "rust" => Some({start: {column: 9, row: 5}, stop: {column: 9, row: 2}}),
-                "java" => Some({start: {column: 1, row: 1}, stop: {column: 4, row: 4}}),
-                "lua" => Some({start: {column: 8, row: 9}, stop: {column: 6, row: 7}}),
-                "lisp" => Some({start: {column: 3, row: 6}, stop: {column: 6, row: 3}}),
+                "rust"       => Some({start: {column: 9, row: 5}, stop: {column: 9, row: 2}}),
+                "java"       => Some({start: {column: 1, row: 1}, stop: {column: 4, row: 4}}),
+                "lua"        => Some({start: {column: 8, row: 9}, stop: {column: 6, row: 7}}),
+                "lisp"       => Some({start: {column: 3, row: 6}, stop: {column: 6, row: 3}}),
             },
         ),
         (
@@ -281,14 +281,14 @@ test "search"
             puzzle,
             ["clojure", "elixir", "ecmascript", "rust", "java", "lua", "lisp", "ruby"],
             {
-                "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
-                "elixir" => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
+                "clojure"    => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
+                "elixir"     => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
                 "ecmascript" => Some({start: {column: 10, row: 1}, stop: {column: 10, row: 10}}),
-                "rust" => Some({start: {column: 9, row: 5}, stop: {column: 9, row: 2}}),
-                "java" => Some({start: {column: 1, row: 1}, stop: {column: 4, row: 4}}),
-                "lua" => Some({start: {column: 8, row: 9}, stop: {column: 6, row: 7}}),
-                "lisp" => Some({start: {column: 3, row: 6}, stop: {column: 6, row: 3}}),
-                "ruby" => Some({start: {column: 8, row: 6}, stop: {column: 5, row: 9}}),
+                "rust"       => Some({start: {column: 9, row: 5}, stop: {column: 9, row: 2}}),
+                "java"       => Some({start: {column: 1, row: 1}, stop: {column: 4, row: 4}}),
+                "lua"        => Some({start: {column: 8, row: 9}, stop: {column: 6, row: 7}}),
+                "lisp"       => Some({start: {column: 3, row: 6}, stop: {column: 6, row: 3}}),
+                "ruby"       => Some({start: {column: 8, row: 6}, stop: {column: 5, row: 9}}),
             },
         ),
         (
@@ -296,15 +296,15 @@ test "search"
             puzzle,
             ["clojure", "elixir", "ecmascript", "rust", "java", "lua", "lisp", "ruby", "haskell"],
             {
-                "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
-                "elixir" => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
+                "clojure"    => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
+                "elixir"     => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
                 "ecmascript" => Some({start: {column: 10, row: 1}, stop: {column: 10, row: 10}}),
-                "rust" => Some({start: {column: 9, row: 5}, stop: {column: 9, row: 2}}),
-                "java" => Some({start: {column: 1, row: 1}, stop: {column: 4, row: 4}}),
-                "lua" => Some({start: {column: 8, row: 9}, stop: {column: 6, row: 7}}),
-                "lisp" => Some({start: {column: 3, row: 6}, stop: {column: 6, row: 3}}),
-                "ruby" => Some({start: {column: 8, row: 6}, stop: {column: 5, row: 9}}),
-                "haskell" => None,
+                "rust"       => Some({start: {column: 9, row: 5}, stop: {column: 9, row: 2}}),
+                "java"       => Some({start: {column: 1, row: 1}, stop: {column: 4, row: 4}}),
+                "lua"        => Some({start: {column: 8, row: 9}, stop: {column: 6, row: 7}}),
+                "lisp"       => Some({start: {column: 3, row: 6}, stop: {column: 6, row: 3}}),
+                "ruby"       => Some({start: {column: 8, row: 6}, stop: {column: 5, row: 9}}),
+                "haskell"    => None,
             },
         ),
         (
@@ -345,7 +345,7 @@ test result: ok. 24 passed, 0 failed
 
 ## How it's written
 
-- The answer is a `Map` from each word to `Maybe<Span>`, as the canonical data maps each word to a location or `null`. A `Span` holds two `Position`s, each a struct with the canonical `column` and `row`, counted from 1.
+- The answer is a `Map` from each word to `Option<Span>`, as the canonical data maps each word to a location or `null`. A `Span` holds two `Position`s, each a struct with the canonical `column` and `row`, counted from 1.
 - The grid is a `Vector` of rows, each a `Vector` of the row's letters as one-grapheme strings (`Iter.to_vector` over a `String`), so a letter is read by its row and column.
 - `find` is one lazy pipeline: every cell, then every one of the eight directions from it, then `Iter.find` for the first pair from which the word reads, with a `?` after it that answers `None` when no pair does. The directions are a `once` list of row and column steps, so the diagonals and the reversed words need no code of their own.
 - `reads` walks the word's letters with their index and compares each with the letter that many steps away. `letter_at` answers `None` off the grid, so a word that would run past an edge, or wrap to the next line, simply does not read; that is what the four "should not" cases check.

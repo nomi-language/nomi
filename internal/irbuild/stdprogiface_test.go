@@ -187,9 +187,9 @@ end
 }
 
 // Every Matcher function called on a value held as Matcher, including those
-// whose result is no scalar (`List<String>`, `Maybe<String>`), over a String
+// whose result is no scalar (`List<String>`, `Option<String>`), over a String
 // and over a program struct. The signatures are std's declaration, resolved
-// against std's own file (stdProgIfaceOf), so `Maybe<String>` is the prelude
+// against std's own file (the registry's def, stdtypes.go), so `Option<String>` is the prelude
 // enum's instance.
 func TestStdProgIface_EveryMatcherFunctionOnAnErasedReceiver(t *testing.T) {
 	if testing.Short() {
@@ -227,7 +227,7 @@ impl Matcher for Letter
         String.split(text, m.c) |> Iter.drop(1) |> Iter.map(fn _ -> m.c) |> Iter.to_list()
     end
 
-    fn find_in(m: Letter, text: String) -> Maybe<String>
+    fn find_in(m: Letter, text: String) -> Option<String>
         if String.contains(text, m.c) then Some(m.c) else None
     end
 end
@@ -238,8 +238,8 @@ fn report(m: Matcher)
     io.print(String.join(Matcher.split_in(m, "banana"), "|"))
     io.print(Matcher.replace_in(m, "banana", "o"))
     io.print(Int.to_string(Iter.count(Matcher.find_all_in(m, "banana"))))
-    io.print(Matcher.find_in(m, "banana") |> Maybe.with_default("none"))
-    io.print(Matcher.find_in(m, "xyz") |> Maybe.with_default("none"))
+    io.print(Matcher.find_in(m, "banana") |> Option.with_default("none"))
+    io.print(Matcher.find_in(m, "xyz") |> Option.with_default("none"))
 end
 
 fn main()
@@ -260,7 +260,7 @@ func TestStdProgIface_StdTypesHeldAsStdInterfaces(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
-	irRunSource(t, `import std::io
+	path := irRunSource(t, `import std::io
 import std::matcher.Matcher
 import std::regex.Regex
 
@@ -279,7 +279,7 @@ fn holders(x: Int, cs: List<Contains<Int>>) -> Int
 end
 
 fn found(ms: List<Matcher>, text: String) -> List<String>
-    ms |> Iter.map(&(Matcher.find_in(&1, text) |> Maybe.with_default("-"))) |> Iter.to_list()
+    ms |> Iter.map(&(Matcher.find_in(&1, text) |> Option.with_default("-"))) |> Iter.to_list()
 end
 
 fn main()
@@ -299,6 +299,12 @@ fn main()
     io.print(Bool.to_string(Hashable.hash(h) == Hashable.hash(same)))
 end
 `, "True\nFalse\n3\nTrue\nn,a\nb|x|y\nTrue\n")
+	// The golden set holds the program, so the operator census sees an
+	// operator in a std body its box's dispatch entry instantiates
+	// (std/ranges.nomi's Range.contains at Int).
+	if golden := goldenReference(t, path); golden.stdout != "True\nFalse\n3\nTrue\nn,a\nb|x|y\nTrue\n" || golden.exit != 0 {
+		t.Errorf("golden record (exit %d):\n%s", golden.exit, golden.stdout)
+	}
 }
 
 // A std struct held as a std interface enters unboxed, its run-time value
@@ -358,7 +364,7 @@ pub fn holds(c: Contains<Int>, x: Int) -> Bool
 end
 
 pub fn first_match(m: Matcher, text: String) -> String
-    Matcher.find_in(m, text) |> Maybe.with_default("-")
+    Matcher.find_in(m, text) |> Option.with_default("-")
 end
 `,
 	}, "True\nFalse\noo\n")
@@ -382,7 +388,7 @@ end
 
 fn main()
     m: matcher.Matcher = Regex`+"`o+`"+`
-    io.print(matcher.Matcher.find_in(m, "foo") |> Maybe.with_default("-"))
+    io.print(matcher.Matcher.find_in(m, "foo") |> Option.with_default("-"))
     n: matcher.Matcher = "o"
     io.print(Bool.to_string(matcher.Matcher.is_contained_in(n, "foo")))
     io.print(Matcher{s: "x"}.s)
@@ -453,15 +459,15 @@ fn main()
     hashes("Set", Hashable.hash(Set[1, 2]), Set[1, 2])
     hashes("Map", Hashable.hash({"a" => 1}), {"a" => 1})
     hashes("Bytes", Hashable.hash(Bytes.from_list([1, 2])), Bytes.from_list([1, 2]))
-    hashes("Maybe", Hashable.hash(Some(3)), Some(3))
+    hashes("Option", Hashable.hash(Some(3)), Some(3))
     case Date.new(2026, 5, 4)
         Ok(d) -> hashes("Date", Hashable.hash(d), d)
         Err(_) -> io.print("Date missing")
     end
     hashes("P", Hashable.hash(P{n: 7}), P{n: 7})
     equals("List", Equatable.equal([1, 2], [1, 2]), [1, 2], [1, 2])
-    none: Maybe<Int> = None
-    equals("Maybe", Equatable.equal(Some(1), none), Some(1), none)
+    none: Option<Int> = None
+    equals("Option", Equatable.equal(Some(1), none), Some(1), none)
     equals("P", Equatable.equal(P{n: 1}, P{n: 2}), P{n: 1}, P{n: 2})
     inspects("List", Debug.inspect([1, 2]), [1, 2])
     inspects("Map", Debug.inspect({"a" => 1}), {"a" => 1})
@@ -469,7 +475,7 @@ fn main()
     shows("Int", Display.to_string(4), 4)
     shows("P", Display.to_string(P{n: 3}), P{n: 3})
 end
-`, "Int True\nFloat True\nString True\nBool True\nList True\nSet True\nMap True\nBytes True\nMaybe True\nDate True\nP True\nList True\nMaybe True\nP True\nList True\nMap True\nP True\nInt True\nP True\n")
+`, "Int True\nFloat True\nString True\nBool True\nList True\nSet True\nMap True\nBytes True\nOption True\nDate True\nP True\nList True\nOption True\nP True\nList True\nMap True\nP True\nInt True\nP True\n")
 }
 
 // A file that declares its own `Json` holds values as std's ToJson, whose
@@ -612,4 +618,120 @@ fn main()
     io.print("${Fragment{x: 1}.x}")
 end
 `, "3\n1\n")
+}
+
+// twoHashablePrograms are two programs that each declare a `P` with their own
+// impl of std's Hashable and hold one as a Hashable value, with what each
+// prints.
+var twoHashablePrograms = []struct{ src, want string }{
+	{`import std::io
+
+struct P
+    n: Int
+end
+
+impl Hashable for P
+    fn hash(value: P) -> Int
+        value.n + 1
+    end
+end
+
+fn main()
+    h: Hashable = P{n: 3}
+    io.print(Int.to_string(Hashable.hash(h)))
+end
+`, "4\n"},
+	{`import std::io
+
+struct P
+    n: Int
+end
+
+impl Hashable for P
+    fn hash(value: P) -> Int
+        value.n * 100
+    end
+end
+
+fn main()
+    h: Hashable = P{n: 3}
+    io.print(Int.to_string(Hashable.hash(h)))
+end
+`, "300\n"},
+}
+
+// A shared std body that holds a std interface value (`Json.encode_as(value:
+// ToJson)`, lowered once for the process) dispatches to a program's impl and
+// to the thunk the program builds for a std type: the program's entries are
+// on the symbol the shared objects link under the interface's name
+// (linkImport), so the shared body's dispatch reaches them.
+func TestStdProgIface_ASharedBodyDispatchesToTheProgramsEntries(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	irRunSource(t, `import std::io
+import std::json.{Json, ToJson}
+
+struct P
+    n: Int
+end
+
+impl ToJson for P
+    fn to_json(value: P) -> Json
+        Json.Int(value.n * 2)
+    end
+end
+
+fn main()
+    io.print(Json.encode_as(P{n: 3}))
+    io.print(Json.encode_as(5))
+    io.print(Json.encode_as([P{n: 1}, P{n: 2}]))
+end
+`, "6\n5\n[2,4]\n")
+}
+
+// Two programs in one process with different impls of one std interface for
+// a type of one name: each names the interface's dispatch symbol by the one
+// linkage name std's declaration gives it, each records its own entry for
+// `P` in its own modules, and each runs its own impl, since a machine's
+// dispatch table is the entries of the modules it links (ir.Module.Implement,
+// vm's addImpls). Run in turn, twice, so neither run's table leaks into the
+// other's.
+func TestStdProgIface_TwoProgramsDispatchApartOnOneName(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	const link = "std/hashable.Hashable.hash"
+	var paths []string
+	for i, c := range twoHashablePrograms {
+		path := writeTemp(t, c.src)
+		paths = append(paths, path)
+		p, err := Analyze(path)
+		if err != nil {
+			t.Fatalf("program %d: the front end rejects this, so nothing below is tested: %v", i, err)
+		}
+		res, _, err := GenerateIR(p)
+		if err != nil {
+			t.Fatalf("program %d does not lower: %v", i, err)
+		}
+		var entries []string
+		for _, m := range res.IRModules() {
+			for _, e := range m.Impls() {
+				if e.Method.Link() == link {
+					entries = append(entries, m.Name()+": "+e.Type.Name()+" -> "+e.Func.Name())
+				}
+			}
+		}
+		if len(entries) != 1 || entries[0] != path+": entry.P -> Hashable.hash for P" {
+			t.Errorf("program %d records %q on %s; want one entry for its P, in its own file", i, entries, link)
+		}
+	}
+	for range 2 {
+		for i, c := range twoHashablePrograms {
+			got := vmReference(paths[i])
+			if got.stdout != c.want || got.stderr != "" || got.exit != 0 {
+				t.Errorf("program %d (exit %d): stdout %q, stderr %q; want %q", i, got.exit, got.stdout, got.stderr, c.want)
+			}
+		}
+	}
 }

@@ -5,23 +5,24 @@ import
     hashable.Hashable
     iter.Iter
     lists.List
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
 end
 
-//# `Result<T, E>`: the outcome of something that can fail, `Ok(value)` or
-//# `Err(error)`. Its owner functions are called `Result.map(r, f)` and so
-//# on: test it with `is_ok` and `is_err`, transform the value with `map` and
-//# `flat_map` and the error with `map_err`, take the value out with
-//# `with_default`, and drop the error with `to_maybe`. `collect` and
-//# `partition` work over many results at once. `Infallible` is the error
-//# type of a `Result` that cannot fail.
+//# A `Result<T, E>` is the outcome of something that can fail: `Ok(value)`
+//# or `Err(error)`. `Result`, `Ok` and `Err` are in the prelude, so a
+//# program writes them without an import.
 //#
-//# A `Result` renders, in `Display` and in `Debug`, as its variant
-//# constructor, never unwrapped: `Ok(...)` or `Err(...)` holding the value
-//# rendered by the same interface.
+//# Test a `Result` with `is_ok` and `is_err`. Change the value with `map`
+//# and `flat_map`, and the error with `map_err`. Take the value out with
+//# `with_default`. Drop the error with `to_option`. `collect` and `partition`
+//# work over many results at once. `Infallible` is the error type of a
+//# `Result` that cannot fail.
+//#
+//# A `Result` renders, in `Display` and in `Debug`, as `Ok(...)` or
+//# `Err(...)` around the rendered value, never as the bare value.
 
-/// Uninhabited type — no values can be constructed. Useful as the error type
-/// of a `Result` that cannot fail.
+/// A type with no values. It is the error type of a `Result` that cannot
+/// fail.
 pub host type Infallible
 
 /// A value that is either a success (Ok) or a failure (Err).
@@ -30,18 +31,20 @@ pub host type Infallible
 //! assert "${ok}" == "Ok(1)"
 //! assert "${failed}" == "Err(no)"
 //!
-//! parse = fn s: String ->
-//!     if s == "" then
-//!         Result.Err("empty")
-//!     else
-//!         Result.Ok(s)
+//! parse =
+//!     fn s: String ->
+//!         if s == "" then
+//!             Result.Err("empty")
+//!         else
+//!             Result.Ok(s)
+//!         end
 //!     end
-//! end
 //!
-//! value = case parse("hi")
-//!     .Ok(v) -> v
-//!     .Err(_) -> "?"
-//! end
+//! value =
+//!     case parse("hi")
+//!         .Ok(v)  -> v
+//!         .Err(_) -> "?"
+//!     end
 //!
 //! assert value == "hi"
 //
@@ -57,7 +60,7 @@ impl Result<T, E>
     //
     pub fn is_ok<T, E>(result: Result<T, E>) -> Bool
         case result
-            Ok(_) -> True
+            Ok(_)  -> True
             Err(_) -> False
         end
     end
@@ -68,18 +71,18 @@ impl Result<T, E>
     //
     pub fn is_err<T, E>(result: Result<T, E>) -> Bool
         case result
-            Ok(_) -> False
+            Ok(_)  -> False
             Err(_) -> True
         end
     end
 
-    /// Transforms the Ok value, passes Err through.
+    /// Applies `f` to the Ok value. An Err stays as it is.
     //! assert Result.map(Result.Ok(3), &(&1 * 2)) == Result.Ok(6)
     //! assert Result.map(Result.Err("bad"), &(&1 * 2)) == Result.Err("bad")
     //
     pub fn map<T, E, U>(result: Result<T, E>, f: (T) -> U) -> Result<U, E>
         case result
-            Ok(v) -> Result.Ok(f(v))
+            Ok(v)  -> Result.Ok(f(v))
             Err(e) -> Result.Err(e)
         end
     end
@@ -90,49 +93,52 @@ impl Result<T, E>
     //
     pub fn with_default<T, E>(result: Result<T, E>, default: T) -> T
         case result
-            Ok(v) -> v
+            Ok(v)  -> v
             Err(_) -> default
         end
     end
 
-    /// Like map, but the function returns a Result. Flattens the result.
-    //! parse_int = fn s: String ->
-    //!     if s == "1" then
-    //!         Result.Ok(1)
-    //!     else
-    //!         Result.Err("nope")
+    /// Applies `f`, which returns a Result itself, to the Ok value and
+    /// returns what `f` returns, not a Result of a Result. An Err stays as
+    /// it is.
+    //! parse_int =
+    //!     fn s: String ->
+    //!         if s == "1" then
+    //!             Result.Ok(1)
+    //!         else
+    //!             Result.Err("nope")
+    //!         end
     //!     end
-    //! end
     //!
     //! assert Result.flat_map(Result.Ok("1"), &parse_int(&1)) == Result.Ok(1)
     //! assert Result.flat_map(Result.Ok("x"), &parse_int(&1)) == Result.Err("nope")
     //
     pub fn flat_map<T, E, U>(result: Result<T, E>, f: (T) -> Result<U, E>) -> Result<U, E>
         case result
-            Ok(v) -> f(v)
+            Ok(v)  -> f(v)
             Err(e) -> Result.Err(e)
         end
     end
 
-    /// Transforms the Err value, passes Ok through.
+    /// Applies `f` to the Err value. An Ok stays as it is.
     //! assert Result.map_err(Result.Err("bad"), &("error: " + &1)) == Result.Err("error: bad")
     //! assert Result.map_err(Result.Ok(3), &("error: " + &1)) == Result.Ok(3)
     //
     pub fn map_err<T, E, F>(result: Result<T, E>, f: (E) -> F) -> Result<T, F>
         case result
-            Ok(v) -> Result.Ok(v)
+            Ok(v)  -> Result.Ok(v)
             Err(e) -> Result.Err(f(e))
         end
     end
 
-    /// Converts Result to Maybe. Err becomes None; the error value is discarded.
-    //! assert Result.to_maybe(Result.Ok(3)) == Some(3)
-    //! assert Result.to_maybe(Result.Err("bad")) == None
+    /// Converts Result to Option. Err becomes None; the error value is discarded.
+    //! assert Result.to_option(Result.Ok(3)) == Some(3)
+    //! assert Result.to_option(Result.Err("bad")) == None
     //
-    pub fn to_maybe<T, E>(result: Result<T, E>) -> Maybe<T>
+    pub fn to_option<T, E>(result: Result<T, E>) -> Option<T>
         case result
-            Ok(v) -> Maybe.Some(v)
-            Err(_) -> Maybe.None
+            Ok(v)  -> Option.Some(v)
+            Err(_) -> Option.None
         end
     end
 
@@ -154,7 +160,7 @@ impl Result<T, E>
     //!
     //! assert checked == Result.Ok([30, 10, 20])
     //!
-    //! // An infinite source ends: collect stops pulling at the first Err.
+    //! // On an endless source, collect stops reading at the first Err.
     //! stopped =
     //!     Range.naturals()
     //!     |> Iter.map(fn n -> if n < 3 then Result.Ok(n) else Result.Err(n))
@@ -165,7 +171,7 @@ impl Result<T, E>
     pub fn collect<T, E>(results: Iter<Result<T, E>>) -> Result<List<T>, E>
         reversed = Iter.reduce(results, Result.Ok([]), fn acc: Result<List<T>, E>, item ->
             case item
-                Ok(v) -> Result.map(acc, fn vs -> [v, ..vs])
+                Ok(v)  -> Result.map(acc, fn vs -> [v, ..vs])
                 Err(e) -> break Result.Err(e)
             end
         end)
@@ -199,7 +205,7 @@ impl Result<T, E>
             (oks, errs) = state
 
             case item
-                Ok(v) -> ([v, ..oks], errs)
+                Ok(v)  -> ([v, ..oks], errs)
                 Err(e) -> (oks, [e, ..errs])
             end
         end)

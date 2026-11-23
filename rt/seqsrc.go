@@ -97,9 +97,9 @@ func BytesEachWhile(fr *Frame, data Bytes, yield func(fr *Frame, item Byte) bool
 	return true
 }
 
-// MaybeSeq is `impl Iter for Maybe<T>`'s `each_while`: Some(x) pushes x,
+// OptionSeq is `impl Iter for Option<T>`'s `each_while`: Some(x) pushes x,
 // and None pushes nothing.
-func MaybeSeq[T any](m Maybe[T]) Seq[T] {
+func OptionSeq[T any](m Option[T]) Seq[T] {
 	return Seq[T]{Run: func(fr *Frame, yield func(fr *Frame, item T) bool) bool {
 		if m.Tag != TagSome {
 			return true
@@ -108,9 +108,9 @@ func MaybeSeq[T any](m Maybe[T]) Seq[T] {
 	}}
 }
 
-// MaybeKnownCount is `impl Iter for Maybe<T>`'s `known_count`: one for
+// OptionKnownCount is `impl Iter for Option<T>`'s `known_count`: one for
 // Some, zero for None.
-func MaybeKnownCount[T any](m Maybe[T]) Maybe[int64] {
+func OptionKnownCount[T any](m Option[T]) Option[int64] {
 	if m.Tag == TagSome {
 		return Some(int64(1))
 	}
@@ -130,9 +130,9 @@ func BytesSeq(data Bytes) Seq[Byte] {
 // MapEachWhile is `impl Iter for Map<K, V>`'s
 // `host fn each_while(m: Map<K, V>, yield: ((K, V)) -> Bool) -> Bool`.
 //
-// `pair` builds the caller's `(K, V)` tuple, because a Nomi tuple lowers to an
-// anonymous Go struct generated per package and rt cannot name it. The closure
-// is allocated once when the pipeline is built, not per element.
+// `pair` builds the caller's `(K, V)` tuple: the VM passes the constructor
+// of its own tuple value (internal/vm/lend.go). The closure is allocated
+// once when the pipeline is built, not per element.
 //
 // The order is `MapEntries`', which is insertion order and is the single
 // ordered accessor in this package: `FormatMap` and `MapEqual` read it too.
@@ -170,12 +170,12 @@ func MapSeq[K, V, P any](m Map[K, V], pair func(K, V) P) Seq[P] {
 
 // ListCellKnownCount is `impl Iter for List<T>`'s `known_count`: the cached
 // length, over the consumer's cell type.
-func ListCellKnownCount[T any, N ListCellShape[T, N]](xs *N) Maybe[int64] {
+func ListCellKnownCount[T any, N ListCellShape[T, N]](xs *N) Option[int64] {
 	return Some(ListCellCount[T, N](xs))
 }
 
 // MapKnownCount is `impl Iter for Map<K, V>`'s override, `Some(size(m))`.
-func MapKnownCount[K, V any](m Map[K, V]) Maybe[int64] { return Some(MapSize(m)) }
+func MapKnownCount[K, V any](m Map[K, V]) Option[int64] { return Some(MapSize(m)) }
 
 // SeqKnownCount and StringKnownCount are the interface default, and the two
 // sources that inherit it.
@@ -203,7 +203,7 @@ func MapKnownCount[K, V any](m Map[K, V]) Maybe[int64] { return Some(MapSize(m))
 // decline. It is also the difference between
 // declining and consuming: neither calls `Run`, which is what makes
 // `known_count` the safe probe on an infinite source.
-func SeqKnownCount[T any](fr *Frame, src Seq[T]) Maybe[int64] {
+func SeqKnownCount[T any](fr *Frame, src Seq[T]) Option[int64] {
 	if src.Count != nil {
 		// A view answers its source's override (see Seq).
 		return src.Count(fr)
@@ -212,7 +212,7 @@ func SeqKnownCount[T any](fr *Frame, src Seq[T]) Maybe[int64] {
 }
 
 // StringKnownCount is the same decline for a String. See SeqKnownCount.
-func StringKnownCount(s string) Maybe[int64] { return None[int64]() }
+func StringKnownCount(s string) Option[int64] { return None[int64]() }
 
 // --- the protocol primitive --------------------------------------------------
 
@@ -224,14 +224,14 @@ func SeqEachWhile[T any](fr *Frame, src Seq[T], yield func(fr *Frame, item T) bo
 
 // --- positional terminals -----------------------------------------------------
 
-// SeqLast is `pub fn last<T>(source: Iter<T>) -> Maybe<T>`, whose std body is
+// SeqLast is `pub fn last<T>(source: Iter<T>) -> Option<T>`, whose std body is
 // `reduce(source, None, fn _acc, item -> Some(item))`.
 //
 // It consumes the whole source — there is no way to know an element is the last
 // until the next one fails to arrive — so it does not terminate on an infinite
 // source. A source that says it is infinite (Seq.Endless) is refused before
 // this runs, by the caller's SeqMustEnd; one that does not say so runs on.
-func SeqLast[T any](fr *Frame, src Seq[T]) Maybe[T] {
+func SeqLast[T any](fr *Frame, src Seq[T]) Option[T] {
 	out := None[T]()
 	src.Run(fr, func(fr *Frame, item T) bool {
 		out = Some(item)
@@ -240,13 +240,13 @@ func SeqLast[T any](fr *Frame, src Seq[T]) Maybe[T] {
 	return out
 }
 
-// SeqGet is `pub fn get<T>(source: Iter<T>, index: Int) -> Maybe<T>`.
+// SeqGet is `pub fn get<T>(source: Iter<T>, index: Int) -> Option<T>`.
 //
 // A negative index is None without touching the source, which is std's own
 // `if index < 0 { None }` guard and is observable: the source may have effects.
 // Otherwise the walk stops as soon as the element is found, which is std's
 // `break (0, Some(item))`.
-func SeqGet[T any](fr *Frame, src Seq[T], index int64) Maybe[T] {
+func SeqGet[T any](fr *Frame, src Seq[T], index int64) Option[T] {
 	if index < 0 {
 		return None[T]()
 	}
@@ -282,7 +282,7 @@ func DropEach[T any](fr *Frame, src Seq[T], n int64, yield func(fr *Frame, item 
 	})
 }
 
-// SeqDrop is `pub fn drop<T>(source: Iter<T>, n: Int) -> Iter<T>`.
+// SeqDrop is `pub fn drop<T>(source: Iter<T>, n: NonNegativeInt) -> Iter<T>`.
 func SeqDrop[T any](src Seq[T], n int64) Seq[T] {
 	return Seq[T]{Run: func(fr *Frame, yield func(fr *Frame, item T) bool) bool {
 		return DropEach(fr, src, n, yield)
@@ -291,8 +291,7 @@ func SeqDrop[T any](src Seq[T], n int64) Seq[T] {
 
 // WithIndexEach is `host fn with_index_each<T>(source: Iter<T>, yield) -> Bool`.
 //
-// `pair` builds the `(Int, T)` tuple for the same reason MapEachWhile takes
-// one: the tuple is an anonymous Go struct rt cannot name.
+// `pair` builds the `(Int, T)` tuple, as MapEachWhile's does.
 //
 // The index is incremented for every element the source produced, whether or
 // not the consumer accepted it — which is the only reading that makes
@@ -478,10 +477,8 @@ func SeqFlatMapList[T, U any](src Seq[T], f func(fr *Frame, item T) *List[U]) Se
 
 // ChunksEach is `host fn chunks_each<T>(source: Iter<T>, size: Int, yield) -> Bool`.
 //
-// Three details are observable:
+// std declares size a PositiveInt. Two details are observable:
 //
-//   - a non-positive size yields nothing and answers True without touching the
-//     source, so `chunks(0)` terminates over an unbounded one.
 //   - the trailing short chunk is emitted after the source exhausts, and only
 //     when the source exhausted — a consumer that stopped mid-buffer must not
 //     then receive a partial chunk it did not ask for.
@@ -489,9 +486,6 @@ func SeqFlatMapList[T, U any](src Seq[T], f func(fr *Frame, item T) *List[U]) Se
 //     array, so handing the slice to the List builder without copying would let
 //     the next chunk overwrite the previous one's elements.
 func ChunksEach[T any](fr *Frame, src Seq[T], size int64, yield func(fr *Frame, item *List[T]) bool) bool {
-	if size <= 0 {
-		return true
-	}
 	buf := make([]T, 0, size)
 	completed := src.Run(fr, func(fr *Frame, item T) bool {
 		buf = append(buf, item)
@@ -515,22 +509,18 @@ func ChunksEach[T any](fr *Frame, src Seq[T], size int64, yield func(fr *Frame, 
 func SeqChunks[T any](src Seq[T], size int64) Seq[*List[T]] {
 	return Seq[*List[T]]{Run: func(fr *Frame, yield func(fr *Frame, item *List[T]) bool) bool {
 		return ChunksEach(fr, src, size, yield)
-	}, Endless: chunksEndless(src, size)}
+	}, Endless: src.Endless}
 }
 
 // WindowsEach is `Iter.windows`: each run of `size` neighbouring elements,
-// one starting at each element, as a List. A non-positive size yields
-// nothing and answers True without touching the source, as ChunksEach
-// does, and a source shorter than `size` yields nothing.
+// one starting at each element, as a List. std declares size a
+// PositiveInt, and a source shorter than `size` yields nothing.
 //
 // The last `size` elements live in a ring, so each window is built once
 // from it: `size` cells per window and nothing else per element. A List
 // window cannot share cells with the one before it, since the two differ at
 // both ends.
 func WindowsEach[T any](fr *Frame, src Seq[T], size int64, yield func(fr *Frame, item *List[T]) bool) bool {
-	if size <= 0 {
-		return true
-	}
 	ring := make([]T, 0, size)
 	next := 0 // the oldest element once the ring is full
 	return src.Run(fr, func(fr *Frame, item T) bool {
@@ -555,7 +545,7 @@ func WindowsEach[T any](fr *Frame, src Seq[T], size int64, yield func(fr *Frame,
 func SeqWindows[T any](src Seq[T], size int64) Seq[*List[T]] {
 	return Seq[*List[T]]{Run: func(fr *Frame, yield func(fr *Frame, item *List[T]) bool) bool {
 		return WindowsEach(fr, src, size, yield)
-	}, Endless: chunksEndless(src, size)}
+	}, Endless: src.Endless}
 }
 
 // --- zip, the one adapter push cannot express directly -----------------------
@@ -564,10 +554,8 @@ func SeqWindows[T any](src Seq[T], size int64) Seq[*List[T]] {
 // element, `stop` abandons the rest.
 //
 // `iter.Pull` from Go's standard library, which is a coroutine plus a handoff
-// per element. std/iter.nomi's `zip` comment calls this out by name — "`zip_each`
-// therefore runs `b` as a pull cursor — Nomi's `iter.Pull`, and like Go's it
-// costs a coroutine plus a handoff per element" — so this is std's own stated
-// cost rather than an implementation choice made here.
+// per element. SeqZipCursor takes it only for a right side its caller has no
+// cursor for: a List, a Vector or an Int range steps directly.
 //
 // Stop is not optional. A cursor abandoned without it leaks its coroutine, and
 // for an unbounded source that coroutine is parked forever. `SeqZip` defers it
@@ -607,13 +595,27 @@ func seqPull[U any](fr *Frame, src Seq[U]) (next func() (U, bool), stop func()) 
 // exhausted. Reporting `completed` alone would tell every enclosing adapter that
 // a consumer had refused an element, which is the protocol's other meaning.
 //
-// The pair constructor is emitted by the call site, for the reason every
-// tuple-shaped entry point in this package takes one: a Nomi tuple lowers to a
-// per-package anonymous Go struct rt cannot name.
+// The pair constructor is the caller's, as at every tuple-shaped entry point
+// in this package (MapEachWhile).
 func SeqZip[T, U, P any](left Seq[T], right Seq[U], pair func(T, U) P) Seq[P] {
+	return SeqZipCursor(left, right, nil, pair)
+}
+
+// SeqZipCursor is SeqZip whose right side, when cursor is not nil, is pulled
+// through the cursor it makes for each run instead of a coroutine: a List
+// (ListCellCursor), a Vector or an Int range (IntRangeCursor) steps
+// directly, with no handoff and nothing to stop. right still answers the
+// zip's Endless.
+func SeqZipCursor[T, U, P any](left Seq[T], right Seq[U], cursor func() func() (U, bool), pair func(T, U) P) Seq[P] {
 	return Seq[P]{Run: func(fr *Frame, yield func(fr *Frame, item P) bool) bool {
-		next, stop := seqPull(fr, right)
-		defer stop()
+		var next func() (U, bool)
+		if cursor != nil {
+			next = cursor()
+		} else {
+			var stop func()
+			next, stop = seqPull(fr, right)
+			defer stop()
+		}
 		exhausted := false
 		completed := left.Run(fr, func(fr *Frame, l T) bool {
 			r, more := next()

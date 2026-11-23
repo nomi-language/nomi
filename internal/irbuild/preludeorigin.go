@@ -2,7 +2,6 @@ package irbuild
 
 import (
 	"strings"
-	"sync"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/std"
@@ -16,7 +15,7 @@ import (
 // preludeAnchorsOf takes a spec's identity from `fa.ModuleScope.Lookup(name)`,
 // so an anchor is a statement about ONE module: the name is in scope, resolves
 // to a type whose (Origin, Name) is the spec's, and that type's declaration has
-// the shape the spec describes. `Maybe` and `Result` are auto-imported into
+// the shape the spec describes. `Option` and `Result` are auto-imported into
 // every module, so for them "this module says so" and "this is the type"
 // coincide. For `Fragment` they do not.
 //
@@ -49,7 +48,7 @@ import (
 // are available without the using module:
 //
 //   - IDENTITY. Unlike `analysis.InterfaceType`, `analysis.EnumType` CARRIES an
-//     `Origin` (`Maybe` resolves with `Origin == "std/maybe"`), so
+//     `Origin` (`Option` resolves with `Origin == "std/option"`), so
 //     the analyzer's own nominal-identity rule answers directly. `std` is
 //     unforgeable as a module name (analysis/manifest.go's LoadManifest rejects
 //     `[package].name = "std"`), so a user's own `Fragment` carries a different
@@ -63,8 +62,7 @@ import (
 //
 // So this EVALUATES its precondition rather than citing it. A std edit that
 // reorders `Fragment`'s variants, renames a type parameter, or moves `Static`'s
-// payload off `String` produces no anchor and every mention refuses loudly —
-// TestPreludeOrigin_AShapeMismatchProducesNoAnchor drives exactly that.
+// payload off `String` produces no anchor and every mention refuses loudly.
 //
 // # Why the anchor it hands back is SPEC-ONLY
 //
@@ -107,26 +105,23 @@ func stdDeclaresSpec(lib *std.StdLib, spec *preludeSpec) bool {
 	return false
 }
 
-// stdPreludeValid is stdDeclaresSpec over the spec TABLE, computed once for the
-// process.
-//
-// Once is sound for the same reason stdlibLowering's cache is: the stdlib is
-// fixed when the compiler binary is built, so the answer cannot differ between
-// loads. Closed by construction — a spec absent from the table answers false.
-var stdPreludeValid = func() func(*preludeSpec) bool {
-	var once sync.Once
+// stdPreludeValid is stdDeclaresSpec over the spec TABLE, worked out again
+// once the shared stdlib has grown (perStd): a spec whose module the stdlib
+// had not built when it was first asked is valid once the module is built.
+// Closed by construction — a spec absent from the table answers false.
+func stdPreludeValid(spec *preludeSpec) bool {
+	return stdPreludeValidity()[spec]
+}
+
+var stdPreludeValidity = perStd(func() map[*preludeSpec]bool {
+	lib := stdAnchorLib()
 	valid := map[*preludeSpec]bool{}
-	return func(spec *preludeSpec) bool {
-		once.Do(func() {
-			lib := stdAnchorLib()
-			for i := range preludeSpecs {
-				s := &preludeSpecs[i]
-				valid[s] = stdDeclaresSpec(lib, s)
-			}
-		})
-		return valid[spec]
+	for i := range preludeSpecs {
+		s := &preludeSpecs[i]
+		valid[s] = stdDeclaresSpec(lib, s)
 	}
-}()
+	return valid
+})
 
 // preludeSpecAnchor is the anchor for a spec whose identity the caller has
 // already established, or false when std's own declaration does not match it.
@@ -143,11 +138,9 @@ func preludeSpecAnchor(spec *preludeSpec) (*preludeAnchor, bool) {
 
 // preludeOriginAnchor is the anchor a TYPE's own (Origin, Name) names.
 //
-// An empty Origin declines. That is what a type produced by INSTANTIATING the
-// generic declaration carries (see projectPreludeEnum), and it says nothing
-// about which module declared anything. Admitting it would key the whole rule
-// on a NAME, and a type identity matched by name is silently wrong the first
-// time two declarations share one.
+// An empty Origin declines: it names no declaration (analysis's
+// OriginUnresolved), and admitting it would key the rule on a NAME, which is
+// silently wrong the first time two declarations share one.
 func preludeOriginAnchor(origin, name string) (*preludeAnchor, bool) {
 	if origin == "" {
 		return nil, false

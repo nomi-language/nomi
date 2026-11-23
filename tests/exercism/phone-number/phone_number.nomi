@@ -27,15 +27,16 @@ pub fn clean(phrase: String) -> Result<String, Error>
     digits =
         codepoints
         |> Iter.map(Codepoint.to_digit)
-        |> Maybe.values()
+        |> Option.values()
+        |> Iter.to_list()
         |> national()?
 
     case digits
-        [0, ..] -> Err(.AreaCodeStartsWithZero)
-        [1, ..] -> Err(.AreaCodeStartsWithOne)
+        [0, ..]          -> Err(.AreaCodeStartsWithZero)
+        [1, ..]          -> Err(.AreaCodeStartsWithOne)
         [_, _, _, 0, ..] -> Err(.ExchangeCodeStartsWithZero)
         [_, _, _, 1, ..] -> Err(.ExchangeCodeStartsWithOne)
-        _ -> digits |> Iter.map(Int.to_string) |> String.join() |> Ok()
+        _                -> digits |> Iter.map(Int.to_string) |> String.join() |> Ok()
     end
 end
 
@@ -44,11 +45,11 @@ fn national(digits: List<Int>) -> Result<List<Int>, Error>
     count = Iter.count(digits)
 
     case digits
-        _ when count < 10 -> Err(.TooFewDigits)
-        _ when count == 10 -> Ok(digits)
+        _ when count < 10            -> Err(.TooFewDigits)
+        _ when count == 10           -> Ok(digits)
         [1, ..rest] when count == 11 -> Ok(rest)
-        _ when count == 11 -> Err(.CountryCodeNotOne)
-        _ -> Err(.TooManyDigits)
+        _ when count == 11           -> Err(.CountryCodeNotOne)
+        _                            -> Err(.TooManyDigits)
     end
 end
 

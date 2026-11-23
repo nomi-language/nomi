@@ -7,8 +7,9 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// callDefaults follows fillParamDefaults: explicit values are already evaluated,
-// then defaults see module functions and earlier parameters, never caller locals.
+// callDefaults fills the parameters a call leaves out: explicit values are
+// already evaluated, then defaults see module functions and earlier
+// parameters, never caller locals.
 // Module value references remain outside this retained path.
 func (bl *irScalarBuilder) callDefaults(sig *fnSig, args []ir.Temp) bool {
 	return bl.callDefaultsThrough(sig, args, len(args))
@@ -19,21 +20,17 @@ func (bl *irScalarBuilder) callDefaults(sig *fnSig, args []ir.Temp) bool {
 // before it, whatever the slots after it hold.
 func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int) bool {
 	if len(sig.decl.Params) != len(args) || n > len(args) {
-		return false
+		panic("irbuild: callDefaultsThrough: every caller builds args at the declaration's parameter count, and a partial's slot is one of them")
 	}
-	bound, kinds, parent, defaults := bl.bound, bl.boundK, bl.parent, bl.defaultScope
-	scopes := bl.g.scopes
-	bl.bound, bl.boundK = map[string]ir.Temp{}, map[string]kind{}
-	bl.parent, bl.defaultScope = nil, true
-	bl.g.scopes = []map[string]local{scopes[0], {}}
+	parent, defaults, locals := bl.parent, bl.defaultScope, bl.locals
+	bl.parent, bl.defaultScope, bl.locals = nil, true, nil
 	defer func() {
-		bl.bound, bl.boundK, bl.parent, bl.defaultScope = bound, kinds, parent, defaults
-		bl.g.scopes = scopes
+		bl.parent, bl.defaultScope, bl.locals = parent, defaults, locals
 	}()
 	if inst := sig.instance; inst != nil {
 		// A generic callee's default is lowered at the instance's type
 		// arguments: `f: (T) -> T = fn y -> y` takes its parameter type from T.
-		bl.g.pushMonoSubst(inst.tpl, inst.args)
+		bl.g.pushMonoSubst(inst)
 		defer bl.g.popMonoSubst()
 	}
 	for i, p := range sig.decl.Params[:n] {
@@ -47,17 +44,24 @@ func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int
 				// An interface function's default, in a frame binding its
 				// type parameters; another file's has that file's names
 				// (ifaceslotdefault.go).
-				frame, bound := sig.ifaceFrame, len(sig.ifaceFrame) > 0 || !ifaceDefaultGeneric(o)
+				frame, bound := sig.defaultFrame, len(sig.defaultFrame) > 0 || !ifaceDefaultGeneric(o)
 				switch {
 				case !bound:
 					return false
 				case o.unit != bl.g.fileUnit:
-					src, _, ok = bl.ifaceSlotDefault(o, p, sig.params, frame, args, i)
+					src, _, ok = bl.ifaceSlotDefault(o, p, sig.params, frame, sig.defaultTypes, sig.defaultSelfType, args, i)
 				default:
-					src, _, ok = bl.ifaceDefaultHere(p, frame, sig.params[i])
+					// Lowered for the call's implementor, as the
+					// interface's default bodies are (gen.defaultSelf).
+					prev := bl.g.defaultSelf
+					if ds := bl.g.paramDefaultSelf(o, sig); ds != nil {
+						bl.g.defaultSelf = ds
+					}
+					src, _, ok = bl.defaultInFrame(p, frame, sig.defaultTypes, sig.params[i])
+					bl.g.defaultSelf = prev
 				}
 			} else {
-				src, _, _, ok = bl.lowerWant(p.Default, sig.params[i])
+				src, _, ok = bl.defaultInFrame(p, sig.defaultFrame, sig.defaultTypes, sig.params[i])
 			}
 			// Each route lowers at the parameter's kind (lowerWant, or the
 			// declaring gen's accessor at it), so k is sig.params[i].
@@ -67,7 +71,9 @@ func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int
 			args[i] = src
 		}
 		if p.Destructure == nil && !ast.IsDiscardName(p.Name) {
-			bl.bound[p.Name], bl.boundK[p.Name] = args[i], sig.params[i]
+			// The default's reads of the parameter resolve to its
+			// declaration, which at this call holds the placed argument.
+			bl.declareLocal(p.Line, p.Col, args[i], sig.params[i])
 		}
 		if p.Destructure != nil && slices.Contains(args[i+1:n], ir.NoTemp) {
 			if !bl.bindParamPattern(p.Destructure, args[i], sig.params[i]) {
@@ -76,6 +82,23 @@ func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int
 		}
 	}
 	return true
+}
+
+// paramDefaultSelf is the implementor the defaults of interface function o,
+// which this file declares, are filled for: the kind sig passes at the
+// declaration's receiver (its first `self` parameter) and the call's
+// record of it (fnSig.defaultSelfType). Nil when the declaration has no
+// receiver or this gen has no def of the interface.
+func (g *gen) paramDefaultSelf(o ifaceParamDefault, sig *fnSig) *irDefaultSelf {
+	if g.fa == nil {
+		return nil
+	}
+	d, found := g.solvedIface(g.fa.Origin, o.iface.Name)
+	at := selfShapeOf(sig.decl.Params, nil).recvAt()
+	if !found || d == nil || d.decl != o.iface || at < 0 || at >= len(sig.params) {
+		return nil
+	}
+	return &irDefaultSelf{iface: d, recv: sig.params[at], typ: sig.defaultSelfType}
 }
 
 // bindParamPattern binds the names destructuring parameter pattern pat
@@ -90,15 +113,5 @@ func (bl *irScalarBuilder) bindParamPattern(pat ast.Node, arg ir.Temp, k kind) b
 		bl.side(c.Dst(), irScalarSide{k: k, copy: irCopyHold})
 		arg = c.Dst()
 	}
-	pos := bl.g.irNodePos(pat)
-	cont := bl.f.NewBlock(pos, "parameter destructured")
-	nomatch := bl.f.NewBlock(pos, "pattern mismatch")
-	nomatch.Append(ir.NewNoMatch(pos))
-	nomatch.SetTerm(ir.NewJump(pos, cont.ID()))
-	if !bl.patternValueTest(pat, arg, k, cont, nomatch) {
-		bl.g.dc.patternFailed(pat)
-		return false
-	}
-	bl.b = cont
-	return true
+	return bl.bindPattern(pat, arg, k)
 }

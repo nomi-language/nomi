@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/hoverdoc"
 
 	"github.com/tliron/glsp"
@@ -16,6 +17,9 @@ import (
 // reusable by non-LSP callers (the tour wasm, the reference generator).
 func (s *Server) textDocumentHover(ctx *glsp.Context, params *protocol.HoverParams) (*protocol.Hover, error) {
 	uri := string(params.TextDocument.URI)
+	if isManifestURI(uri) {
+		return s.manifestHover(uri, params.Position), nil
+	}
 	if isInputURI(uri) {
 		if d := s.catalogAt(uri); d != nil {
 			return s.catalogHover(d, params.Position), nil
@@ -35,8 +39,13 @@ func (s *Server) textDocumentHover(ctx *glsp.Context, params *protocol.HoverPara
 	if doc.Analysis == nil {
 		return nil, nil
 	}
-	// A keyword: its construct, in the place it stands (hoverdoc.KeywordAt).
+	path := uriToPath(uri)
+	inThisFile := func(p string) bool { return inFile(p, path) }
+	// A keyword: its construct, in the place it stands (hoverdoc.KeywordAt),
+	// and, for the `dbg` of a `dbg`, the call that prints, what it reaches
+	// (hoverdoc.AppendReach).
 	if content, at, n, ok := hoverdoc.KeywordAt(doc.Analysis, doc.Nodes, doc.Content, pos); ok {
+		content = hoverdoc.AppendReach(content, s.lowering.reachedIn(uri, doc.Content), inThisFile, pos, at)
 		return tokenHover(doc.Content, content, at, n), nil
 	}
 	// An `embed` pattern: what it matched (embed.go).
@@ -80,7 +89,7 @@ func (s *Server) textDocumentHover(ctx *glsp.Context, params *protocol.HoverPara
 		return nil, nil
 	}
 
-	content := hoverdoc.RenderForEditor(sym, doc.Analysis)
+	content := hoverdoc.RenderForEditor(narrowedRead(doc.Analysis, sym, tokPos), doc.Analysis)
 	if content == "" {
 		return nil, nil
 	}
@@ -94,6 +103,9 @@ func (s *Server) textDocumentHover(ctx *glsp.Context, params *protocol.HoverPara
 	if typed != "" {
 		content += "\n\n" + typed
 	}
+	// What the call under pos reaches outside the machine, as the last
+	// lowerings found it (loweringChecks.reachedIn, hoverdoc.AppendReach).
+	content = hoverdoc.AppendReach(content, s.lowering.reachedIn(uri, doc.Content), inThisFile, pos, tokPos)
 	if isLiteral {
 		content += "\n\n---\n\n" + literal
 	}
@@ -137,4 +149,42 @@ func fieldSource(sym *analysis.Symbol, tokPos analysis.Pos, path string) string 
 		return ""
 	}
 	return fmt.Sprintf("*declared at* `%s:%d`", filepath.Base(sym.SourceFile), sym.Pos.Line)
+}
+
+// narrowedRead is sym as the read at pos sees it: a parameter or binding a
+// check narrowed to a std refinement there (spec §4 *Narrowing*) shows that
+// refinement, which the checker recorded as the read's type. Any other sym is
+// itself.
+func narrowedRead(fa *analysis.FileAnalysis, sym *analysis.Symbol, pos analysis.Pos) *analysis.Symbol {
+	if fa == nil || sym == nil || sym.Type == nil || (sym.Kind != analysis.SymbolParam && sym.Kind != analysis.SymbolBinding) {
+		return sym
+	}
+	for node, t := range fa.ExprTypes {
+		id, ok := node.(*ast.Ident)
+		if !ok || id.Line != pos.Line || id.Col != pos.Col || t == nil {
+			continue
+		}
+		if analysis.TypesIdentical(t, sym.Type) || !hasAncestor(t, sym.Type) {
+			return sym
+		}
+		read := *sym
+		read.Type = t
+		if read.Kind == analysis.SymbolParam {
+			// A parameter renders its written type from its declaration;
+			// the read renders the narrowed one.
+			read.Node = nil
+		}
+		return &read
+	}
+	return sym
+}
+
+// hasAncestor reports whether want is one of t's ancestors.
+func hasAncestor(t, want analysis.Type) bool {
+	for _, a := range analysis.RefinementAncestors(t) {
+		if analysis.TypesIdentical(a, want) {
+			return true
+		}
+	}
+	return false
 }

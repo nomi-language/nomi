@@ -30,7 +30,6 @@ func RunFrontEnd(source, root string, virtualFiles map[string]string) ([]ast.Nod
 	if len(lowerErrs) > 0 {
 		return nil, nil, errors.New(JoinTypeErrors(lowerErrs))
 	}
-	nodes, _ = analysis.SynthesizeDerives(nodes)
 	nodes = analysis.SynthesizeUniversalDebug(nodes)
 
 	// Every stdlib module: a checked program's own build reaches the ones
@@ -64,6 +63,7 @@ func RunFrontEnd(source, root string, virtualFiles map[string]string) ([]ast.Nod
 	errs = append(errs, analysis.AnalyzeIterSensitivity(fa, nodes)...)
 	errs = append(errs, analysis.CheckConcurrentScope(fa, nodes)...)
 	errs = append(errs, analysis.CheckBootScope(fa, nodes)...)
+	errs = append(errs, analysis.CheckOnceCycles(fa, nodes)...)
 	errs = append(errs, analysis.CheckTaskLifetime(fa, nodes)...)
 	if len(errs) > 0 {
 		return nil, nil, fmt.Errorf("analysis errors:\n  %s", JoinTypeErrors(errs))

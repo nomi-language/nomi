@@ -27,7 +27,7 @@ import (
 
 // isStdDistinct reports whether iface is std's `Distinct`.
 func isStdDistinct(iface *InterfaceType) bool {
-	return iface != nil && iface.Name == "Distinct" && (iface.Origin == "std/structs" || iface.Origin == "")
+	return isStdType(iface, stdDistinctType)
 }
 
 // distinctInnerOf is the type a distinct type wraps, with its own type
@@ -180,6 +180,7 @@ func (c *checker) checkSelfValue(n *ast.SelfExpr) Type {
 // checkSelfCall checks `self(x)`: x is the wrapped value, and the call
 // builds a `self`.
 func (c *checker) checkSelfCall(n *ast.Call) Type {
+	c.recordPositional(n, false)
 	callee := n.Func.(*ast.SelfExpr)
 	inner, ok := c.selfInner(callee.Line, callee.Col)
 	if !ok {
@@ -197,7 +198,7 @@ func (c *checker) checkSelfCall(n *ast.Call) Type {
 		c.checkArgs(n.Args)
 		c.addError(callee.Line, callee.Col, fmt.Sprintf(
 			"`self` wraps %s, so self(...) takes one argument, %s %s; got %d",
-			formatTypeForError(inner), articleFor(formatTypeForError(inner)), formatTypeForError(inner), len(n.Args)))
+			formatTypeForError(inner), ArticleFor(formatTypeForError(inner)), formatTypeForError(inner), len(n.Args)))
 		return selfTy
 	}
 	argTy := c.checkNodeExpecting(n.Args[0], inner)
@@ -213,7 +214,7 @@ func (c *checker) checkSelfCall(n *ast.Call) Type {
 	}
 	if !matches {
 		c.addError(line, col, fmt.Sprintf("`self` wraps %s, so self(...) takes %s %s; got %s",
-			formatTypeForError(inner), articleFor(formatTypeForError(inner)), formatTypeForError(inner), formatTypeForError(argTy)))
+			formatTypeForError(inner), ArticleFor(formatTypeForError(inner)), formatTypeForError(inner), formatTypeForError(argTy)))
 	}
 	return selfTy
 }
@@ -260,10 +261,7 @@ func selfPatternParam(p ast.Param) bool {
 // construction surface this file cannot see.
 func (c *checker) opaqueHere(recvTy Type) (*DistinctType, bool) {
 	dt, ok := resolveTypeVar(recvTy).(*DistinctType)
-	if !ok || !dt.Opaque {
-		return nil, false
-	}
-	if c.fa != nil && c.fa.inside(dt.OwningSourceFile) {
+	if !ok || c.opaqueOutside(dt) == "" {
 		return nil, false
 	}
 	return dt, true

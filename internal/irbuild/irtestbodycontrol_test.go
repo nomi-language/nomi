@@ -147,7 +147,7 @@ fn parse(s: String) -> Result<Int, String>
   end
 end
 
-fn found(n: Int) -> Maybe<Int>
+fn found(n: Int) -> Option<Int>
   if n > 0 then Some(n) else None
 end
 
@@ -220,7 +220,7 @@ test "a case statement over a user enum"
   io.print("after case")
 end
 
-test "a case statement over Maybe and Result constructors"
+test "a case statement over Option and Result constructors"
   case found(5)
     Some(v) ->
       assert v == 5
@@ -342,13 +342,6 @@ func TestIRTestBody_RetainedCasesAgree(t *testing.T) {
 			}
 		}
 		if module == nil || len(module.Tests()) == 0 {
-			continue
-		}
-		if res, err := ffiPrepare(f.Path); err != nil || res != nil {
-			// An FFI project registers its externs through the generated
-			// wrapper, which this in-process run does not build.
-			limited++
-			t.Logf("LIMIT %s: an FFI project (%v)", f.Rel, err)
 			continue
 		}
 		var out bytes.Buffer
@@ -525,7 +518,6 @@ test "a subject's operand that leaves"
     io.print("operand left")
     return
   end
-  io.print("not reached")
 end
 `, 4)
 	for _, want := range []string{"deferred", "= \"x\"", "left with no", "operand left"} {
@@ -550,7 +542,6 @@ fn f(n: Int) -> Result<Int, AssertionFailure>
     io.print("leaving")
     return Ok(7)
   end
-  Ok(1)
 end
 fn main()
   io.inspect(f(1))

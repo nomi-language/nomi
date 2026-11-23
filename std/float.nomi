@@ -10,12 +10,13 @@ import
     divide.Divide
     equatable.Equatable
     hashable.Hashable
-    int.Int
+    int.{Int, NonNegativeInt}
     locale.Locale
     localize.NumberParseError
-    maybe.Maybe
     multiply.Multiply
+    option.Option
     productable.Productable
+    ranges.{ClosedRange, Range}
     remainder.Remainder
     results.Result.{self, Err, Ok}
     strings.String
@@ -24,10 +25,13 @@ import
 end
 
 //# Operations on the IEEE 754 double-precision `Float` type: the special
-//# values (`nan`, `±infinity`), the constants `pi` and `e`, classification predicates, rounding, powers,
-//# roots, logarithms, trigonometry, and conversion to `Int`. The arithmetic, `Display`/`Debug`/`Equatable`/`Hashable`/
-//# `Comparable` impls give `Float` a total order and `==`-consistent hashing
-//# (NaN and signed zero normalized).
+//# values (`nan`, `±infinity`), the constants `pi` and `e`, classification
+//# predicates, rounding, powers, roots, logarithms, trigonometry,
+//# conversion to `Int`, and the IEEE 754 bit patterns of 64- and 32-bit
+//# floats (`Float.to_bits`, `Float.from_bits`, `Float.to_bits_32` and
+//# `Float.from_bits_32`) that binary formats store. Its `Equatable`, `Hashable` and `Comparable` impls
+//# give `Float` a total order and hashing that agrees with `==` (NaN equals
+//# NaN, and `-0.0` equals `0.0`).
 //#
 //# `Float.format` and `Float.format_percent` write a float as a reader of a
 //# locale writes it, and `Float.parse_in` and `Float.parse_percent_in` read
@@ -86,7 +90,7 @@ impl Float
         x == Float.positive_infinity() or x == Float.negative_infinity()
     end
 
-    /// True if x is a finite real number — not NaN, not ±Infinity.
+    /// True if x is a finite number: not NaN and not ±Infinity.
     //! assert Float.is_finite(42.0)
     //! refute Float.is_finite(Float.nan())
     //! refute Float.is_finite(Float.negative_infinity())
@@ -98,30 +102,29 @@ impl Float
     /// Converts a Float to an Int by truncating toward zero, exactly at any
     /// magnitude. Returns None for NaN and ±Infinity. Use
     /// `Float.round`/`floor`/`ceil` first if a different rounding rule is needed.
-    //! assert Float.to_int(3.7) == Maybe.Some(3)
-    //! assert Float.to_int(-3.7) == Maybe.Some(-3)
-    //! assert Float.to_int(42.0) == Maybe.Some(42)
-    //! assert Float.to_int(1.0e20) == Maybe.Some(100_000_000_000_000_000_000)
-    //! assert Float.to_int(Float.nan()) == Maybe.None
+    //! assert Float.to_int(3.7) == Option.Some(3)
+    //! assert Float.to_int(-3.7) == Option.Some(-3)
+    //! assert Float.to_int(42.0) == Option.Some(42)
+    //! assert Float.to_int(1.0e20) == Option.Some(100_000_000_000_000_000_000)
+    //! assert Float.to_int(Float.nan()) == Option.None
     //
-    pub host fn to_int(x: Float) -> Maybe<Int>
+    pub host fn to_int(x: Float) -> Option<Int>
 
     /// Converts a Float to a Decimal at exactly `scale` fractional digits,
     /// rounding the Float's exact binary value with `mode`. The scale and
     /// mode are required so it never hands back `0.1000…0055` silently.
-    /// Returns None for NaN and ±Infinity. `RoundingMode.Unnecessary` traps
-    /// when rounding would lose information.
-    //! assert Float.to_decimal(0.1, 2, RoundingMode.HalfEven) == Maybe.Some(0.10d)
-    //! assert Float.to_decimal(3.14159, 2, RoundingMode.Floor) == Maybe.Some(3.14d)
+    /// Returns None for NaN and ±Infinity. A `scale` past Decimal's,
+    /// -2147483648 to 2147483647, traps.
+    //! assert Float.to_decimal(0.1, 2, RoundingMode.HalfEven) == Option.Some(0.10d)
+    //! assert Float.to_decimal(3.14159, 2, RoundingMode.Floor) == Option.Some(3.14d)
     //
-    pub host fn to_decimal(x: Float, scale: Int, mode: RoundingMode) -> Maybe<Decimal>
+    pub host fn to_decimal(x: Float, scale: Int, mode: RoundingMode) -> Option<Decimal>
 
     /// Rounds `x` to `scale` digits after the decimal point by `mode`:
     /// `Float.round(x)` is the nearest integer-valued Float, half to even
     /// (banker's rounding), and a negative scale rounds to tens, hundreds
-    /// and so on. The modes are `Decimal.round`'s, and `Unnecessary` traps
-    /// when rounding would change the value. NaN and ±Infinity pass through
-    /// unchanged, and a result of zero keeps `x`'s sign.
+    /// and so on. The modes are `Decimal.round`'s. NaN and ±Infinity pass
+    /// through unchanged, and a result of zero keeps `x`'s sign.
     ///
     /// A Float is binary, so most decimal fractions are not exactly one:
     /// `2.675` is 2.67499999999999982236431605997495353221893310546875, which
@@ -170,7 +173,7 @@ impl Float
     //! assert Float.is_nan(Float.abs(Float.nan()))
     //
     pub fn abs(x: Float) -> Float
-        if float_bits(x) < 0 then -x else x
+        if Float.to_bits(x) < 0 then -x else x
     end
 
     /// Whether `a` and `b` differ by at most `tolerance`: `a == b`, or
@@ -180,7 +183,8 @@ impl Float
     /// `15.999999999999998`, not `16.0`). The tolerance is absolute and the
     /// caller picks it. Two equal infinities are equal; a NaN is equal within
     /// no tolerance to anything, itself included, though `Float.nan() ==
-    /// Float.nan()` holds. A negative or NaN tolerance traps.
+    /// Float.nan()` holds. The tolerance is a `NonNegativeFloat`, so it is
+    /// never negative or NaN.
     //! assert Float.equal_within(Float.pow(8.0, 4.0 / 3.0), 16.0, 1e-12)
     //! refute Float.pow(8.0, 4.0 / 3.0) == 16.0
     //! assert Float.equal_within(1.5, 1.5, 0.0)
@@ -189,8 +193,7 @@ impl Float
     //! refute Float.equal_within(Float.positive_infinity(), Float.negative_infinity(), 1e300)
     //! refute Float.equal_within(Float.nan(), Float.nan(), 1.0)
     //
-    pub fn equal_within(a: Float, b: Float, tolerance: Float) -> Bool
-        require_tolerance(tolerance)
+    pub fn equal_within(a: Float, b: Float, tolerance: NonNegativeFloat) -> Bool
         // `==` holds for two NaNs, so NaN is ruled out first.
         not Float.is_nan(a) and not Float.is_nan(b) and (a == b or Float.abs(a - b) <= tolerance)
     end
@@ -207,12 +210,12 @@ impl Float
         case
             x < 0.0 -> -1
             x > 0.0 -> 1
-            _ -> 0
+            _       -> 0
         end
     end
 
-    /// `x` raised to the power `y`, with IEEE 754's results at the edges, as
-    /// Go's `math.Pow` gives them: `Float.pow(x, 0.0)` and
+    /// `x` raised to the power `y`, with IEEE 754's results at the edges:
+    /// `Float.pow(x, 0.0)` and
     /// `Float.pow(1.0, y)` are `1.0` for every `x` and `y`, NaN included; a
     /// negative `x` to a `y` that is not a whole number is NaN; `0.0` to a
     /// negative `y` is +Infinity; and a result past the Float range is
@@ -284,7 +287,7 @@ impl Float
     pub host fn tan(x: Float) -> Float
 
     /// The angle in radians, from -π to π, between the positive x axis and
-    /// the point (`x`, `y`); note that `y` comes first, as in C, Go and
+    /// the point (`x`, `y`). The `y` argument comes first, as in C, Go and
     /// Python. The quadrant comes from both signs, so
     /// `Float.atan2(0.0, -1.0)` is π, and the signed zeros follow IEEE 754:
     /// `Float.atan2(-0.0, -1.0)` is -π. NaN when either is NaN.
@@ -294,38 +297,44 @@ impl Float
     //
     pub host fn atan2(y: Float, x: Float) -> Float
 
-    /// `f` as a reader of `locale` writes it, rounded half to even to at
-    /// most `max_fraction` digits and padded to at least `min_fraction`
-    /// (0 <= min_fraction <= max_fraction <= 100, else a trap). Rounding
-    /// works on the shortest decimal that reads back as `f`, so `1.015`
-    /// rounds to `1.02`. Infinity and NaN are the locale's symbols.
+    /// `f` as a reader of `locale` writes it, with the digits after the
+    /// decimal point held within `fraction`: rounded half to even to its
+    /// end and padded with zeros to its start. `fraction` is one
+    /// `ClosedRange<NonNegativeInt>`, so a negative count or a backwards
+    /// range is a compile error. Rounding works on the shortest decimal
+    /// that reads back as `f`, so `1.015` rounds to `1.02`. Infinity and
+    /// NaN are the locale's symbols.
     //! assert Float.format(1234567.891, Locale"en") == "1,234,567.891"
     //! assert Float.format(1234567.89, Locale"de") == "1.234.567,89"
-    //! assert Float.format(1.5, Locale"fr", 2) == "1,50"
-    //! assert Float.format(2.5, Locale"en", 0, 0) == "2"
-    //! assert Float.format(-1234.5, Locale"en", 0, 3, False) == "-1234.5"
-    //! assert Float.format(1234.5, Locale"fr", min_fraction: 2) == "1\u{202f}234,50"
-    //! assert Float.format(1.015, Locale"en", max_fraction: 2) == "1.02"
+    //! assert Float.format(1.5, Locale"fr", 2..=3) == "1,50"
+    //! assert Float.format(2.5, Locale"en", 0..=0) == "2"
+    //! assert Float.format(-1234.5, Locale"en", 0..=3, False) == "-1234.5"
+    //! assert Float.format(1234.5, Locale"fr", fraction: 2..=2) == "1\u{202f}234,50"
+    //! assert Float.format(1.015, Locale"en", fraction: 0..=2) == "1.02"
     //
     pub fn format(
-        f: Float,
-        locale: Locale,
-        min_fraction: Int = 0,
-        max_fraction: Int = 3,
+        f:        Float,
+        locale:   Locale,
+        fraction: ClosedRange<NonNegativeInt> = 0..=3,
         grouping: Bool = True,
     ) -> String
-        float_format(locale, f, min_fraction, max_fraction, grouping)
+        min = Range.start(fraction)
+        // An unbounded range, which no ClosedRange<NonNegativeInt> literal
+        // is, keeps 100 digits.
+        max = Option.with_default(Range.stop(fraction), 100)
+        float_format(locale, f, min, max, grouping)
     end
 
     /// `f` as a percentage in `locale`: `f` times 100, with the locale's
-    /// percent sign where the locale puts it.
+    /// percent sign where the locale puts it, rounded half to even to at
+    /// most `max_fraction` digits, a `NonNegativeInt`.
     //! assert Float.format_percent(0.256, Locale"en") == "26%"
     //! assert Float.format_percent(0.256, Locale"fr") == "26\u{a0}%"
     //! assert Float.format_percent(0.256, Locale"de") == "26\u{a0}%"
     //! assert Float.format_percent(0.256, Locale"tr") == "%26"
     //! assert Float.format_percent(0.1234, Locale"en", 1) == "12.3%"
     //
-    pub fn format_percent(f: Float, locale: Locale, max_fraction: Int = 0) -> String
+    pub fn format_percent(f: Float, locale: Locale, max_fraction: NonNegativeInt = 0) -> String
         float_format_percent(locale, f, max_fraction)
     end
 
@@ -340,8 +349,8 @@ impl Float
     //! assert Float.parse_in("1" + String.repeat("0", 400), Locale"en") == Err(NumberParseError.OutOfRange)
     //
     pub fn parse_in(
-        text: String,
-        locale: Locale,
+        text:    String,
+        locale:  Locale,
         lenient: Bool = False,
     ) -> Result<Float, NumberParseError>
         float_parse_in(text, locale, lenient)
@@ -358,55 +367,114 @@ impl Float
     //!     == Err(NumberParseError.Unexpected{at: 4, text: ""})
     //
     pub fn parse_percent_in(
-        text: String,
-        locale: Locale,
+        text:    String,
+        locale:  Locale,
         lenient: Bool = False,
     ) -> Result<Float, NumberParseError>
         float_parse_percent_in(text, locale, lenient)
     end
+
+    /// The IEEE 754 64-bit pattern of `x` as a two's complement Int64, as
+    /// Go's `math.Float64bits` and Java's `Double.doubleToRawLongBits` give
+    /// it: the sign bit is the Int's sign, so a negative `x`, `-0.0`
+    /// included, has a negative pattern. A NaN answers its own bits.
+    /// `Float.to_bits(x) &&& 0xFFFF_FFFF_FFFF_FFFF` is the pattern read as
+    /// unsigned, and `Float.from_bits` turns either back.
+    //! assert Float.to_bits(1.0) == 0x3FF0_0000_0000_0000
+    //! assert Float.to_bits(-0.0) == -9_223_372_036_854_775_808
+    //! assert Float.from_bits(Float.to_bits(0.1)) == 0.1
+    //
+    pub host fn to_bits(x: Float) -> Int
+
+    /// The Float whose IEEE 754 64-bit pattern is the low 64 bits of
+    /// `bits`, so a signed pattern and an unsigned one give the same Float.
+    //! assert Float.from_bits(0x3FF0_0000_0000_0000) == 1.0
+    //! assert Float.from_bits(0xBFF0_0000_0000_0000) == -1.0
+    //! assert Float.from_bits(-4_616_189_618_054_758_400) == -1.0
+    //
+    pub host fn from_bits(bits: Int) -> Float
+
+    /// The IEEE 754 32-bit pattern of `x` rounded to the nearest 32-bit
+    /// float, as an unsigned Int from 0 to 4_294_967_295. The rounding is
+    /// to nearest with ties to even, as a cast to `float32` in Go or C
+    /// rounds: an `x` past the 32-bit range, about 3.4e38, becomes an
+    /// infinity of its sign, an `x` too small for it becomes a 32-bit
+    /// subnormal or zero, and a NaN stays a NaN.
+    //! assert Float.to_bits_32(1.5) == 0x3FC0_0000
+    //! assert Float.to_bits_32(-1.0) == 0xBF80_0000
+    //! assert Float.to_bits_32(1.0e39) == Float.to_bits_32(Float.positive_infinity())
+    //! assert Float.from_bits_32(Float.to_bits_32(0.1)) == 0.10000000149011612
+    //
+    pub host fn to_bits_32(x: Float) -> NonNegativeInt
+
+    /// The 32-bit float whose IEEE 754 pattern is the low 32 bits of
+    /// `bits`, widened to a Float exactly.
+    //! assert Float.from_bits_32(0x3FC0_0000) == 1.5
+    //! assert Float.from_bits_32(0xBF80_0000) == -1.0
+    //
+    pub host fn from_bits_32(bits: Int) -> Float
 end
 
 host fn float_round(x: Float, scale: Int, mode: RoundingMode) -> Float
 
 host fn float_format(
-    locale: Locale,
-    f: Float,
+    locale:       Locale,
+    f:            Float,
     min_fraction: Int,
     max_fraction: Int,
-    grouping: Bool,
+    grouping:     Bool,
 ) -> String
 
 host fn float_format_percent(locale: Locale, f: Float, max_fraction: Int) -> String
 
 host fn float_parse_in(
-    text: String,
-    locale: Locale,
+    text:    String,
+    locale:  Locale,
     lenient: Bool,
 ) -> Result<Float, NumberParseError>
 
 host fn float_parse_percent_in(
-    text: String,
-    locale: Locale,
+    text:    String,
+    locale:  Locale,
     lenient: Bool,
 ) -> Result<Float, NumberParseError>
 
-/// Returns the IEEE 754 bit-pattern of `x` reinterpreted as an Int (as if by
-/// Go's `math.Float64bits`). Backs the `Hashable` impl. Two Float values
-/// that are `==` and not NaN agree on `float_bits`. NaN values can have
-/// multiple bit patterns; this returns the actual bits.
-host fn float_bits(x: Float) -> Int
+/// A Float that is not zero and not NaN, so dividing by one gives a number
+/// or an infinity, never NaN from `0.0 / 0.0`. A literal is checked when
+/// the program is compiled; `NonZeroFloat.try_from(x)` checks a value at run
+/// time. It is in the prelude.
+//! d: NonZeroFloat = -2.0
+//! assert 3.0 / d == -1.5
+//! assert NonZeroFloat.try_from(0.0) == Option.None
+//! assert NonZeroFloat.try_from(Float.nan()) == Option.None
+//
+pub refine NonZeroFloat Float when fn x -> x != 0.0 and not Float.is_nan(x)
 
-/// Traps unless `tolerance` is zero or more, naming it: the check
-/// `Float.equal_within` makes before it compares.
-host fn require_tolerance(tolerance: Float) -> Unit
+/// A Float that is zero or more: never negative, and never NaN, which
+/// compares as neither. A literal is checked when the program is compiled;
+/// `NonNegativeFloat.try_from(x)` checks a value at run time. A
+/// NonNegativeFloat is a Float, and passes wherever one is expected. It is
+/// in the prelude.
+//! t: NonNegativeFloat = 0.5
+//! assert t + 1.0 == 1.5
+//! assert NonNegativeFloat.try_from(0.0) == Option.Some(0.0)
+//! assert NonNegativeFloat.try_from(-0.5) == Option.None
+//! assert NonNegativeFloat.try_from(Float.nan()) == Option.None
+//
+pub refine NonNegativeFloat Float when fn x -> x >= 0.0
 
-// Traps when `Float.clamp`'s bounds are NaN or backwards.
-host fn require_clamp_bounds(low: Float, high: Float) -> Unit
+/// A Float greater than zero. It refines both `NonNegativeFloat` and
+/// `NonZeroFloat`, so a PositiveFloat passes wherever either, or a Float,
+/// is expected. It is in the prelude.
+//! assert PositiveFloat.try_from(2.5) == Option.Some(2.5)
+//! assert PositiveFloat.try_from(0.0) == Option.None
+//
+pub refine PositiveFloat NonNegativeFloat and NonZeroFloat when fn x -> x > 0.0
 
 impl Display for Float
-    /// Returns the canonical string form of `x`, matching the runtime
-    /// stringifier used by `io.print` and string interpolation. NaN renders as
-    /// `NaN`, ±Infinity as `+Inf` / `-Inf`.
+    /// Returns `x` as text, what `io.print` and string interpolation write: a
+    /// whole number keeps its `.0`, NaN is `NaN`, and the infinities are
+    /// `+Inf` and `-Inf`.
     //! assert Float.to_string(3.14) == "3.14"
     //! assert Float.to_string(1e20) == "100000000000000000000.0"
     //
@@ -448,6 +516,12 @@ impl Productable for Float
 end
 
 impl Divide<Float, Float> for Float
+    /// `lhs / rhs` by IEEE 754. The divisor may be zero: a nonzero `lhs`
+    /// over `0.0` is an infinity and `0.0 / 0.0` is NaN, so it never traps.
+    //! assert 1.0 / 4.0 == 0.25
+    //! assert 1.0 / 0.0 == Float.positive_infinity()
+    //! assert Float.is_nan(0.0 / 0.0)
+    //
     host fn divide(lhs: Float, rhs: Float) -> Float
 end
 
@@ -488,11 +562,11 @@ impl Hashable for Float
     // is reflexively equal under Nomi's structural `==`, yet has many encodings).
     fn hash(x: Float) -> Int
         if Float.is_nan(x) then
-            float_bits(Float.nan())
+            Float.to_bits(Float.nan())
         else if x == 0.0 then
             0
         else
-            float_bits(x)
+            Float.to_bits(x)
         end
     end
 end
@@ -525,11 +599,11 @@ impl Comparable for Float
     fn compare(a: Float, b: Float) -> Ordering
         case
             Float.is_nan(a) and Float.is_nan(b) -> Equal
-            Float.is_nan(a) -> Greater
-            Float.is_nan(b) -> Less
-            a < b -> Less
-            a == b -> Equal
-            _ -> Greater
+            Float.is_nan(a)                     -> Greater
+            Float.is_nan(b)                     -> Less
+            a < b                               -> Less
+            a == b                              -> Equal
+            _                                   -> Greater
         end
     end
 
@@ -546,11 +620,11 @@ impl Comparable for Float
         case
             Float.is_nan(a) -> a
             Float.is_nan(b) -> b
-            a < b -> a
-            a > b -> b
+            a < b           -> a
+            a > b           -> b
             // Equal, so either the same value or the two zeros.
-            float_bits(b) < 0 -> b
-            _ -> a
+            Float.to_bits(b) < 0 -> b
+            _                    -> a
         end
     end
 
@@ -565,36 +639,43 @@ impl Comparable for Float
         case
             Float.is_nan(a) -> a
             Float.is_nan(b) -> b
-            a > b -> a
-            a < b -> b
+            a > b           -> a
+            a < b           -> b
             // Equal, so either the same value or the two zeros.
-            float_bits(a) < 0 -> b
-            _ -> a
+            Float.to_bits(a) < 0 -> b
+            _                    -> a
         end
     end
 
-    /// `value` held to `low..high`, both ends included. A NaN `value` stays
+    /// `value` held to `range`, both ends included. A NaN `value` stays
     /// NaN, as every IEEE operation on one does; `compare` would put it above
-    /// `high` and return `high`, a number nobody asked for. A NaN bound is no
-    /// range at all and a `low` greater than `high` is one written
-    /// backwards, so both trap, naming the bounds: `Comparable.clamp: low
-    /// 2.0 is greater than high 1.0`, `Comparable.clamp: low NaN is not a
-    /// number`. Within the range the value comes back
-    /// as it is, so `-0.0` held to `0.0..1.0` stays `-0.0`.
-    //! assert Float.clamp(1.5, 0.0, 1.0) == 1.0
-    //! assert Float.clamp(-0.5, 0.0, 1.0) == 0.0
-    //! assert Float.clamp(0.25, 0.0, 1.0) == 0.25
-    //! assert Float.is_nan(Float.clamp(Float.nan(), 0.0, 1.0))
-    //! assert Float.clamp(Float.positive_infinity(), 0.0, 1.0) == 1.0
+    /// the end and return the end, a number nobody asked for. A range with a
+    /// NaN end holds no value, so it is no `ClosedRange` and
+    /// `ClosedRange.try_from` answers `None` for it; no literal is NaN.
+    /// Within the range the value comes back as it is, so `-0.0` held to
+    /// `0.0..=1.0` stays `-0.0`.
+    //! assert Float.clamp(1.5, 0.0..=1.0) == 1.0
+    //! assert Float.clamp(-0.5, 0.0..=1.0) == 0.0
+    //! assert Float.clamp(0.25, 0.0..=1.0) == 0.25
+    //! assert Float.is_nan(Float.clamp(Float.nan(), 0.0..=1.0))
+    //! assert Float.clamp(Float.positive_infinity(), 0.0..=1.0) == 1.0
+    //! assert ClosedRange.try_from(0.0..=Float.nan()) == Option.None
     //
-    fn clamp(value: Float, low: Float, high: Float) -> Float
-        require_clamp_bounds(low, high)
+    fn clamp(value: Float, range: ClosedRange<Float>) -> Float
+        low = Range.start(range)
 
         case
-            Float.is_nan(value) -> value
-            value < low -> low
-            value > high -> high
-            _ -> value
+            Float.is_nan(value) ->
+                value
+
+            value < low ->
+                low
+
+            _ ->
+                case Range.stop(range)
+                    Option.Some(high) -> if value > high then high else value
+                    Option.None       -> value
+                end
         end
     end
 end

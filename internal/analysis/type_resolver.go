@@ -23,11 +23,17 @@ type TypeError struct {
 	Message string
 	Hints   []string
 	Related []RelatedInfo
-	// Code is an optional machine-readable tag (e.g. "unused-import") that
-	// lets downstream consumers — notably the LSP code-action handler —
-	// recognize a diagnostic class without sniffing the message text. Empty
-	// for the vast majority of diagnostics.
+	// Code names the error's kind ("unused-import") for whatever acts on
+	// that kind: the language server's quick fixes, the checker's own
+	// later passes, `nomi check --format json`. Nothing recognizes an
+	// error by its Message, which is free to be reworded (the analysis
+	// package doc, "Diagnostic codes"). Each code is an exported
+	// constant in the file that builds its error; most errors have none.
 	Code string
+	// Args are the values Message names that a reader of Code acts on, in
+	// the order the code's constant documents: the field of a
+	// MissingFieldCode, the variants of a NonExhaustiveCaseCode.
+	Args []string
 	// File is the path of the file Line and Col are in, when the error may
 	// be reported with another file's diagnostics: a missing impl a derive
 	// in an imported file demands is reported with the entry's. Empty means
@@ -76,9 +82,9 @@ func ResolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 //   - An `impl` block's INTERFACE header. `impl Iter for List<T>` names a
 //     one-parameter interface with no arguments, and recordImplTypeArgsFromBlock
 //     solves them by unifying the interface's declared method signatures against
-//     the block's own (type_builder.go). Supplying them explicitly is allowed and
-//     already arity-checked there. Sites across std/, tests/ and the tour
-//     are this shape.
+//     the block's own (type_builder.go). Supplying them explicitly is allowed,
+//     and written arguments are held to the count in every position.
+//     Sites across std/, tests/ and the tour are this shape.
 //   - A struct LITERAL's type name and a pattern's head. `Box{inner: 1}` takes
 //     its argument from the field values, and there is no turbofish on a struct
 //     literal — `Box<Int>{…}` parses as a comparison — so there is no spelling
@@ -90,7 +96,18 @@ func ResolveDeclaredType(te ast.TypeExpr, reg *TypeRegistry, typeParams map[stri
 // resolveTypeExpr carries `declared` through the whole recursion, so a nested
 // argument is held to the same standard as its head: `List<Box>` in a
 // parameter type rejects the `Box`.
+//
+// Every resolution, nested ones included, goes through here, and with fa
+// set records its type, or that it has none (FileAnalysis.TypeExprTypes).
 func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*TypeParam_, fa *FileAnalysis, declared bool) (Type, error) {
+	t, err := resolveTypeExprNode(te, reg, typeParams, fa, declared)
+	fa.recordTypeExprType(te, t)
+	return t, err
+}
+
+// resolveTypeExprNode is resolveTypeExpr for one node, which records
+// nothing for te itself.
+func resolveTypeExprNode(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*TypeParam_, fa *FileAnalysis, declared bool) (Type, error) {
 	switch n := te.(type) {
 	case *ast.SimpleType:
 		// Check type params first (for generic T).
@@ -101,13 +118,17 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 		}
 		// Then check registry.
 		if t := reg.Lookup(n.Name); t != nil {
+			if at, isAlias := t.(*AliasTemplate); isAlias {
+				return nil, TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
+					"typealias %s takes %d type argument%s: write `%s`", n.Name, len(at.Params), plural(len(at.Params)), at)}
+			}
 			if declared {
 				// `Route` where `Route<P = Unit>` was declared is
 				// `Route<Unit>` (default_type_args.go).
 				if !hasTypeArgs(t) && takesDefaultArgs(t, 0) {
 					return instantiateNominal(t, withDefaultArgs(t, []Type{})), nil
 				}
-				if terr := checkGenericArity(t, n.Line, n.Col); terr != nil {
+				if terr := checkArity(t, n.Name, 0, n.Line, n.Col); terr != nil {
 					return nil, *terr
 				}
 			}
@@ -129,13 +150,13 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 		switch n.Name {
 		case "List":
 			if len(args) != 1 {
-				return nil, TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("List expects 1 type argument, got %d", len(args))}
+				return nil, typeArityError(n.Name, 1, 1, len(args), n.Line, n.Col)
 			}
 			return &ListType{Elem: args[0]}, nil
 
 		case "Map":
 			if len(args) != 2 {
-				return nil, TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("Map expects 2 type arguments, got %d", len(args))}
+				return nil, typeArityError(n.Name, 2, 2, len(args), n.Line, n.Col)
 			}
 			return &MapType{Key: args[0], Val: args[1]}, nil
 
@@ -148,7 +169,7 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 			// constructor, no methods), exists only in parameter position, and
 			// lowers to the deep-partial matcher. See partial.go.
 			if len(args) != 1 {
-				return nil, TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("Partial expects 1 type argument, got %d", len(args))}
+				return nil, typeArityError(n.Name, 1, 1, len(args), n.Line, n.Col)
 			}
 			// Partial patches a struct's fields, so a concrete inner must be a
 			// struct. A type-param inner (Struct.update's own `Partial<T>`, or
@@ -161,12 +182,23 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 			return &PartialType{Inner: args[0]}, nil
 
 		default:
+			// A type parameter takes no type arguments: `T<Int>` is the
+			// arity error, not an unknown type.
+			if tp, ok := typeParams[n.Name]; ok {
+				if terr := checkArity(tp, n.Name, len(args), n.Line, n.Col); terr != nil {
+					return nil, *terr
+				}
+				return tp, nil
+			}
 			// Look up base type in registry and instantiate with type args.
 			if t := reg.Lookup(n.Name); t != nil {
-				if declared {
-					if terr := checkGenericArityArgs(t, len(args), n.Line, n.Col); terr != nil {
-						return nil, *terr
-					}
+				// Written arguments are never inferred, so their count is
+				// held in every position, declared or not.
+				if terr := checkArity(t, n.Name, len(args), n.Line, n.Col); terr != nil {
+					return nil, *terr
+				}
+				if at, isAlias := t.(*AliasTemplate); isAlias {
+					return instantiateAlias(at, args), nil
 				}
 				// `Pair<Int>` where `Pair<A, B = String>` was declared is
 				// `Pair<Int, String>` (default_type_args.go).
@@ -204,10 +236,12 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 		qualName := n.TypeString()
 		if t := reg.Lookup(qualName); t != nil {
 			if declared {
-				if terr := checkGenericArity(t, n.ModuleLine, n.ModuleCol); terr != nil {
+				if terr := checkArity(t, qualName, 0, n.ModuleLine, n.ModuleCol); terr != nil {
 					return nil, *terr
 				}
 			}
+			// The member names the same type as the whole.
+			fa.recordTypeExprType(n.Member, t)
 			return t, nil
 		}
 		// A qualified name carrying type arguments — `Probe.Reading<Int>` —
@@ -223,9 +257,11 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 				Line:   member.Line,
 				Col:    member.Col,
 			}
-			return resolveTypeExpr(base, reg, typeParams, fa, declared)
+			t, err := resolveTypeExprNode(base, reg, typeParams, fa, declared)
+			fa.recordTypeExprType(member, t)
+			return t, err
 		}
-		e := TypeError{Line: n.ModuleLine, Col: n.ModuleCol, Message: fmt.Sprintf("unknown type %q", qualName)}
+		e := TypeError{Line: n.ModuleLine, Col: n.ModuleCol, Message: fmt.Sprintf("unknown type %q", qualName)}.coded(UnknownTypeCode, qualName)
 		if et, ok := reg.Lookup(n.Module).(*EnumType); ok {
 			if member, ok := n.Member.(*ast.SimpleType); ok {
 				e = e.WithHint(variantTypeHint(et, member.Name))
@@ -233,13 +269,38 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 		}
 		return nil, e
 
+	case *ast.RefinementBaseType:
+		// The parameter of a refinement's generated `try_from` and
+		// `unchecked` (refinement_synthesis.go).
+		named := reg.Lookup(n.Refinement)
+		if len(n.Params) > 0 {
+			args := make([]Type, len(n.Params))
+			for i, p := range n.Params {
+				a, err := resolveTypeExpr(p, reg, typeParams, fa, declared)
+				if err != nil {
+					return nil, err
+				}
+				args[i] = a
+			}
+			named = instantiateNominal(named, args)
+		}
+		if base := refinementBaseOf(named); base != nil {
+			return base, nil
+		}
+		if dt, ok := named.(*DistinctType); ok {
+			// A parent cycle left the refinement no parent, reported at
+			// its declaration: its functions take the refinement itself.
+			return dt, nil
+		}
+		return nil, TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("%q has no try_from", n.Refinement)}
+
 	case *ast.SelfType:
 		if typeParams != nil {
 			if tp, ok := typeParams["self"]; ok {
 				return tp, nil
 			}
 		}
-		return nil, TypeError{Line: n.Line, Col: n.Col, Message: "self is only valid in interface definitions"}
+		return nil, TypeError{Line: n.Line, Col: n.Col, Message: "`self` is a type only in an interface's signatures"}
 
 	case *ast.AnonStructType:
 		// Resolve each field's type recursively. Field names propagate as-is.
@@ -289,17 +350,40 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 	case *ast.ConjunctionType:
 		// `Priced and Costed` in a value type's position: each member is
 		// an interface, or a conjunction whose members are spliced in.
+		// `NonNegativeInt and NonZeroInt`: members that are refinements of
+		// one base make their intersection, a refinement of each
+		// (NewRefinementIntersection); an interface beside them is one their
+		// base implements, which the checker holds (checkIntersections).
 		var ifaces []*InterfaceType
+		var refinements []Type
+		var base Type
 		for _, m := range n.Members {
 			resolved, err := resolveTypeExpr(m, reg, typeParams, fa, declared)
 			if err != nil {
 				return nil, err
+			}
+			if refinementOf(resolved) != nil {
+				b := RefinementBase(resolved)
+				if base != nil && !TypesIdentical(base, b) && !ContainsTypeParam(b) && !ContainsTypeParam(base) {
+					return nil, errAt(m, fmt.Sprintf(
+						"`and` intersects refinements of one type, and %s is %s %s where %s is %s %s",
+						resolved, ArticleFor(formatTypeForError(b)), formatTypeForError(b),
+						refinements[0], ArticleFor(formatTypeForError(base)), formatTypeForError(base)))
+				}
+				if base == nil {
+					base = b
+				}
+				refinements = append(refinements, resolved)
+				continue
 			}
 			members := InterfaceMembers(resolved)
 			if members == nil {
 				return nil, errAt(m, conjunctionMemberError(resolved))
 			}
 			ifaces = append(ifaces, members...)
+		}
+		if len(refinements) > 0 {
+			return NewRefinementIntersection(refinements), nil
 		}
 		return NewConjunction(ifaces), nil
 
@@ -311,7 +395,7 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 // conjunctionMemberError is the error for a member of `A and B` that is no
 // interface.
 func conjunctionMemberError(t Type) string {
-	return fmt.Sprintf("`and` joins interfaces, and %s is not an interface", t)
+	return fmt.Sprintf("`and` joins interfaces or refinements, and %s is neither", t)
 }
 
 // typeFieldFile is the file a field an anonymous struct type names at line
@@ -326,12 +410,16 @@ func typeFieldFile(fa *FileAnalysis, line int) string {
 	return fa.FilePath
 }
 
+// UnknownTypeCode tags the error for a type name that names no type. Its
+// one argument is the name.
+const UnknownTypeCode = "unknown-type"
+
 // unknownTypeError is the error for a type name written at line:col that
 // names no type. Its hint names a dotted type whose last segment matches,
 // since writing `Reading` for `Probe.Reading` is the predictable mistake: the
 // qualifier looks like a path that could be dropped, and is not.
 func unknownTypeError(reg *TypeRegistry, line, col int, name string) TypeError {
-	e := TypeError{Line: line, Col: col, EndLine: line, EndCol: col + len(name), Message: fmt.Sprintf("unknown type %q", name)}
+	e := TypeError{Line: line, Col: col, EndLine: line, EndCol: col + len(name), Message: fmt.Sprintf("unknown type %q", name)}.coded(UnknownTypeCode, name)
 	if reg != nil && !strings.Contains(name, ".") {
 		if full := reg.SuggestDotted(name); full != "" {
 			return e.WithHint(fmt.Sprintf("did you mean %q? That is one name, not %q inside %q",
@@ -370,10 +458,10 @@ func variantTypeHint(et *EnumType, variant string) string {
 			return fmt.Sprintf("write `%s`, the embedded variant's own type", v.Embedded)
 		}
 		if strings.HasPrefix(et.Origin, "std/") {
-			return fmt.Sprintf("`%s` is a variant of `%s`, not a type: take a `%s`", variant, et.Name, et.Name)
+			return fmt.Sprintf("`%s` is a variant of `%s`, not a type: take %s `%s`", variant, et.Name, ArticleFor(et.Name), et.Name)
 		}
-		return fmt.Sprintf("`%s` is a variant of `%s`, not a type: take a `%s`, or declare `%s` on its own and write `embeds %s` in `%s`",
-			variant, et.Name, et.Name, variant, variant, et.Name)
+		return fmt.Sprintf("`%s` is a variant of `%s`, not a type: take %s `%s`, or declare `%s` on its own and write `embeds %s` in `%s`",
+			variant, et.Name, ArticleFor(et.Name), et.Name, variant, variant, et.Name)
 	}
 	return ""
 }

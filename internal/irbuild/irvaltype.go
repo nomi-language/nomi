@@ -7,8 +7,7 @@ package irbuild
 // `project`, and the annotation readers beside it). irValType maps it into
 // `ir.ValType`, whose vocabulary is Nomi's and not Go's: a declared type is its
 // declaration identity (`irTypeSym`), a structural type is its components, and
-// a bound-free type parameter or an untyped literal's missing argument is
-// `ir.AnyType`. See internal/ir/valtype.go.
+// a bound-free type parameter is `ir.AnyType`. See internal/ir/valtype.go.
 
 import "github.com/nomi-language/nomi/internal/ir"
 
@@ -77,14 +76,6 @@ func (g *gen) irValTypeOf(k kind) *ir.ValType {
 			return nil
 		}
 		return ir.NewIfaceType(g.irTypes().Symbol(irIfaceTypeToken{k.iface}, k.iface.nomi))
-	case tagEmptyList:
-		return ir.NewListType(ir.AnyType)
-	case tagEmptySet:
-		return ir.NewSetType(ir.AnyType)
-	case tagEmptyVector:
-		return ir.NewVectorType(ir.AnyType)
-	case tagEmptyMap:
-		return ir.NewMapType(ir.AnyType, ir.AnyType)
 	case tagList, tagSeq, tagMap, tagTuple, tagAnonStruct, tagFunc:
 		return g.irCompValType(k)
 	case tagNamed:
@@ -219,7 +210,11 @@ func (g *gen) irNamedValType(k kind) *ir.ValType {
 		if inner == nil {
 			return nil
 		}
-		return ir.NewDistinctType(g.irTypeSym(d), inner)
+		v := ir.NewDistinctType(g.irTypeSym(d), inner, as...)
+		if d.spread && inner.Kind() == ir.KindTuple {
+			v.SetSpread()
+		}
+		return v
 	}
 	v := ir.NewStructType(g.irTypeSym(d), as...)
 	g.irValTypeMemo[k] = v
@@ -229,7 +224,7 @@ func (g *gen) irNamedValType(k kind) *ir.ValType {
 
 // irStateFields states a struct type's fields. The type is memoized before
 // its fields are mapped, so a field that reaches the struct again (through a
-// List, a Maybe, a boxed edge) maps to this same ValType. A field this builder
+// List, an Option, a boxed edge) maps to this same ValType. A field this builder
 // has no value type for leaves the layout unstated rather than partial.
 func (g *gen) irStateFields(v *ir.ValType, d *typeDef) {
 	fields := make([]ir.Field, len(d.fields))
@@ -268,7 +263,7 @@ func (g *gen) irStateVariants(v *ir.ValType, d *typeDef) {
 			}
 			fields[j] = ir.Field{Name: p.nomi, Type: ty}
 		}
-		variants[i] = ir.Variant{Name: vd.nomi, Form: form, Fields: fields}
+		variants[i] = ir.Variant{Name: vd.nomi, Form: form, Fields: fields, Spread: vd.spread && form == ir.VariantPositional}
 	}
 	v.SetVariants(variants)
 }
@@ -295,7 +290,7 @@ func (g *gen) irAddParam(f *ir.Func, sym *ir.Symbol, k kind) ir.Temp {
 
 // mirrorImporter is the gen d, a mirror of another file's generic instance,
 // imports its arguments through: g itself, or, for a std instance gen
-// (`Maybe.hash<Box<Point>>` over another file's Box), which holds no
+// (`Option.hash<Box<Point>>` over another file's Box), which holds no
 // registry to import through, the program's unit that interned the mirror.
 // Nil when no unit did.
 func (g *gen) mirrorImporter(d *typeDef) *gen {

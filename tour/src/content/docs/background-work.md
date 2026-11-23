@@ -35,7 +35,7 @@ end
 struct Config
     context: Context
 
-    audit: Supervisor
+    audit:  Supervisor
     notify: Supervisor
     // Where background work reports failures nobody is awaiting.
     alerts: Channel<String>
@@ -44,9 +44,9 @@ end
 fn boot() -> Result<Config, String>
     Ok(Config{
         context: Context.root(),
-        audit: Supervisor.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
-        notify: Supervisor.new(max_running: 50, shutdown_timeout: Duration.milliseconds(200)),
-        alerts: Channel.buffered<String>(16),
+        audit:   Supervisor.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
+        notify:  Supervisor.new(max_running: 50, shutdown_timeout: Duration.milliseconds(200)),
+        alerts:  Channel.buffered<String>(16),
     })
 end
 ```
@@ -82,9 +82,6 @@ app struct. See [Where mutable state lives](#where-mutable-state-lives).
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- `Supervisor.new` outside `boot` and the functions it calls is a compile
-  error, since its limit would then apply to each call instead of to the
-  whole program.
 - A supervised task's body must return `Unit`, since nobody has to await
   it. Its handle may be discarded with `_ =`.
 - A supervised task may open its own `concurrent` block. The block owns the
@@ -144,7 +141,7 @@ end
 fn boot() -> Result<Config, String>
     Ok(Config{
         context: Context.root(),
-        audit: Supervisor.new(max_running: 4),
+        audit:   Supervisor.new(max_running: 4),
         written: Channel.buffered<Int>(8),
     })
 end
@@ -209,16 +206,18 @@ This handler uses both kinds of owner:
 ```nomi
 fn handle_order(id: Int) -> Response
     // Need both values, right here, to build the response.
-    priced = concurrent
-        validation = Task.spawn(fn -> validate(id))
-        pricing = Task.spawn(fn -> price(id))
-        Ok((Task.await(validation)?, Task.await(pricing)?))
-    end
+    priced =
+        concurrent
+            validation = Task.spawn(fn -> validate(id))
+            pricing = Task.spawn(fn -> price(id))
+            Ok((Task.await(validation)?, Task.await(pricing)?))
+        end
 
-    resp = case priced
-        Ok((v, p)) -> build_response(id, v, p)
-        Err(e) -> error_response(id, e)
-    end
+    resp =
+        case priced
+            Ok((v, p)) -> build_response(id, v, p)
+            Err(e)     -> error_response(id, e)
+        end
 
     // Outlives the call: the response goes back without waiting.
     _ = Supervisor.spawn(Config.audit, fn -> record_audit(id, resp))
@@ -271,7 +270,7 @@ fn send_welcome(user: User) -> Unit
 
     // The decision. Both branches end in Unit, so nothing is left unhandled.
     case sent
-        Ok(_) -> Unit
+        Ok(_)  -> Unit
         Err(e) -> report(Config.alerts, "welcome to ${user.email} failed: ${e}")
     end
 end
@@ -300,18 +299,19 @@ deadline, `Task.cancel`, or shutdown.
 
 A task under a supervisor doesn't get the deadline of the code that started
 it. Its owner is the supervisor, and the supervisor's limit is its
-`shutdown_timeout:`. If background work had the request's deadline, the
-request's deadline would stop it, and the point of running it in the
-background is to let it outlast the request. The context's values do carry
+`shutdown_timeout:`. Background work is meant to outlast the request that
+started it, and the request's deadline would stop it. The context's values
+do carry
 over. `Context.with_value(Config.context, TraceId("t-1"))` adds a value, and
 `Context.value(Config.context, TraceId)` reads it, in the background task
 too. Only the deadline is dropped.
 
 ## Restarting work that breaks
 
-By default a supervisor restarts nothing. That default is
-`Restart.Temporary`, which only reports failures. Choose another restart
-rule in `boot` when a failed task should run again:
+A supervised task fails when it traps. An `Err` cannot leave it, since
+its body returns `Unit`. By default a supervisor restarts nothing. That
+default is `Restart.Temporary`, which only reports failures. Choose another
+restart rule in `boot` when a failed task should run again:
 
 ```nomi
 // One-shot work: the built-in schedule, then give up and report it.
@@ -321,9 +321,9 @@ notify = Supervisor.new(max_running: 50, restart: Restart.Transient)
 // still can't run, take the process down so it gets restarted clean.
 workers = Supervisor.new(
     max_running: 8,
-    restart: Restart.Permanent,
-    backoff: Backoff.Exponential{max_restarts: 60, max_elapsed: Duration.hours(1)},
-    on_give_up: GiveUp.Exit,
+    restart:     Restart.Permanent,
+    backoff:     Backoff.Exponential{max_restarts: 60, max_elapsed: Duration.hours(1)},
+    on_give_up:  GiveUp.Exit,
 )
 ```
 
@@ -398,7 +398,7 @@ To limit how long it waits, pass a `Wait`:
 
 ```nomi
 case Supervisor.flush(Config.notify, Wait.UpTo(Duration.seconds(5)))
-    .Flushed -> report_sent()
+    .Flushed  -> report_sent()
     .TimedOut -> carry_on()
 end
 ```
@@ -555,7 +555,7 @@ test "a receipt job runs once it is enqueued"
     queue = Inline.new()
     _ = jobs.enqueue(queue, Fake.new(), receipt_job, 42)?
     ran = testing.run_queued(queue, [receipt_job])
-    assert Iter.map(ran, &(&1.answer)) |> Iter.to_list() == [Ok(Unit)]
+    assert ran |> Iter.map(&(&1.answer)) |> Iter.to_list() == [Ok(Unit)]
 end
 ```
 <!-- expect
@@ -566,8 +566,9 @@ test result: ok. 1 passed, 0 failed
 An enqueue can carry a `Unique` key, so a second enqueue while the first
 job is waiting stores nothing, and a `priority`. Work that recurs is a
 `Schedule`, such as ``Schedule.cron("nightly", Cron"0 3 * * *", report_job,
-args, zone: "America/New_York")``, passed to `Worker.start` with
-`schedules:`.
+args, zone: "America/New_York")!``, passed to `Worker.start` with
+`schedules:`. Both return a `Result`: a zone the time zone database lacks,
+or two handlers of one kind, is an `Err` rather than a crash.
 Every process can run the same schedules, and each tick is enqueued once.
 
 This handler only checks the order. A real one sends the email with
@@ -584,10 +585,10 @@ end
 
 fn send_receipt(mailer: Mailer, email: String, order: Int) -> Result<Unit, mail.Error>
     Mailer.send(mailer, Message{
-        from: Address.parse("Shop <orders@example.com>")?,
-        to: [Address.new(email)?],
+        from:    Address.parse("Shop <orders@example.com>")?,
+        to:      [Address.new(email)?],
         subject: "Receipt for order ${order}",
-        text: Some("Thanks for order ${order}."),
+        text:    Some("Thanks for order ${order}."),
     })
 end
 

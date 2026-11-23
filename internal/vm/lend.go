@@ -50,10 +50,40 @@ func withIndexSeq(seq rt.Seq[any]) rt.Seq[any] {
 
 // zipSeq is `Iter.zip(left, right)`.
 func zipSeq(left, right rt.Seq[any]) rt.Seq[any] {
-	return pairing(rt.SeqZip(left, right, pair),
+	cursor := directCursor(right)
+	return pairing(rt.SeqZipCursor(left, right, cursor, pair),
 		func(fr *rt.Frame, mk func(a, b any) any, yield func(*rt.Frame, any) bool) bool {
-			return rt.SeqZip(left, right, mk).Run(fr, yield)
+			return rt.SeqZipCursor(left, right, cursor, mk).Run(fr, yield)
 		})
+}
+
+// directCursor makes a cursor over seq's elements that steps its source
+// directly, when seq is the view of a List, a Vector or a `Range<Int>`
+// (its Src, which sourceView sets), and answers nil for any other sequence,
+// which zip pulls through a coroutine.
+func directCursor(seq rt.Seq[any]) func() func() (any, bool) {
+	switch src := seq.Src.(type) {
+	case *list:
+		return func() func() (any, bool) { return rt.ListCellCursor[any, list](src) }
+	case rt.Vector[any]:
+		return func() func() (any, bool) {
+			i := 0
+			return func() (any, bool) {
+				if i >= src.Len() {
+					return nil, false
+				}
+				i++
+				return src.At(i - 1), true
+			}
+		}
+	case *rt.Record:
+		r, err := rangeBacking(src)
+		if err != nil || !rt.IsInt(r.Start) || (r.End.Tag == rt.TagSome && !rt.IsInt(r.End.Some)) {
+			return nil
+		}
+		return func() func() (any, bool) { return rt.IntRangeCursor(r) }
+	}
+	return nil
 }
 
 // mapEntriesSeq is a Map viewed as its `(K, V)` pairs.

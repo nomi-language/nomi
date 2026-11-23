@@ -13,10 +13,10 @@ func TestIRLoop_BareBreakAnswersTheCurrentState(t *testing.T) {
 
 struct Tally
     label: String
-    count: Int
+    count: NonNegativeInt
 end
 
-fn first_even(xs: List<Int>) -> Maybe<Int>
+fn first_even(xs: List<Int>) -> Option<Int>
     Iter.find(xs, fn x -> x % 2 == 0)
 end
 
@@ -143,7 +143,7 @@ end
 fn open(inputs: List<String>) -> Account
     (_, account) = Iter.loop((inputs, Account{}), fn state ->
         (rest, account) = state
-        Some(input) = List.head(rest) else
+        Some(input) = List.first(rest) else
             break
         end
         case parse_amount(input)

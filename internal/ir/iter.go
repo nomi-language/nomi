@@ -47,8 +47,8 @@ import "strconv"
 // `Iter.to_list` and `Iter.count` are one form. Both drive the source to
 // exhaustion and both answer one value; that one is a container and the other
 // a scalar is a fact about the RESULT TYPE, which this node does not carry and
-// which is the consumer's answer (see irmake.go for the same conclusion at a
-// container's element type). Splitting them would put a type in the opcode.
+// which is the consumer's answer. Splitting them would put a type in the
+// opcode.
 //
 // # THE SOURCE VIEW IS THE OPERATION THAT ERASES THE DOMAIN
 //
@@ -68,12 +68,12 @@ import "strconv"
 // putting it in the opcode would encode an operand in the operation. The
 // builder reads it off the static kind.
 //
-// THAT MEANING IS EXACT, AND IT IS WHY `flat_map` AND `flatten` HAVE TWO OPS
-// EACH. Their emitted shape is selected by whether the INNER sequences are
-// already sequences or are Lists, and the inner element is reached through the
-// callback's RESULT — a different operand position. Writing that into `Over()`
-// would give one field two meanings. So `IterFlatMapList` and `IterFlattenList` are their own
-// operations and the field keeps one meaning.
+// THAT MEANING IS EXACT, AND IT IS WHY `flat_map` HAS TWO OPS. Its emitted
+// shape is selected by whether the INNER sequences are already sequences or
+// are Lists, and the inner element is reached through the callback's RESULT —
+// a different operand position. Writing that into `Over()` would give one
+// field two meanings. So `IterFlatMapList` is its own operation and the field
+// keeps one meaning.
 //
 // # THE PREDICATE: A SIGNALLING CALLBACK
 //
@@ -86,11 +86,11 @@ import "strconv"
 //
 // It passes the three-part test this package applies to a candidate field.
 // NOT DERIVABLE FROM THE KIND: `Iter.map` takes both forms and the op is the
-// same op. NOT DERIVABLE FROM THE TEXT: this consumer's text differs
-// (`rt.SeqMapCtl` against `rt.SeqMap`), but it differs BECAUSE the bit is read
-// — deriving the bit from the text would be reading the answer out of the
-// consequence. VARIES OVER ITS POPULATION, measured over the corpus by
-// TestIRIter_TheSignallingPredicateVaries.
+// same op. NOT DERIVABLE FROM THE OPERANDS: the callback is an operand like
+// any other, and the VM drives a signalling callback differently
+// (internal/vm/iter.go) BECAUSE the bit is read. VARIES OVER ITS POPULATION:
+// an op with a signalling form (`HasSignallingForm`) takes a callback of
+// either kind.
 //
 // AND IT CANNOT LIVE ON THE CALLBACK, which is what makes it earned rather
 // than invented. The obvious home is the closure: a callback that can signal
@@ -156,12 +156,17 @@ const (
 	// IterOverUserImpl is a named type carrying the program's own
 	// `impl Iter for T`.
 	IterOverUserImpl
-	// IterOverMaybe is a `Maybe<T>`, zero or one elements.
-	IterOverMaybe
+	// IterOverOption is an `Option<T>`, zero or one elements.
+	IterOverOption
 	// IterOverIntRange is a `Range<Int>`, which the consumer walks with
 	// std's Int `compare` and `next` built in, so its view takes the range
 	// alone.
 	IterOverIntRange
+	// IterOverCodepointRange is a `Range<Codepoint>`, std's Codepoint, which
+	// the consumer walks with std's Codepoint `compare`, `next` and
+	// `steps_between` built in, so its view, as an Int range's, takes the
+	// range alone.
+	IterOverCodepointRange
 )
 
 func (d IterDomain) String() string {
@@ -188,10 +193,12 @@ func (d IterDomain) String() string {
 		return "bytes"
 	case IterOverUserImpl:
 		return "impl"
-	case IterOverMaybe:
-		return "maybe"
+	case IterOverOption:
+		return "option"
 	case IterOverIntRange:
 		return "int range"
+	case IterOverCodepointRange:
+		return "codepoint range"
 	}
 	return "IterDomain(" + strconv.Itoa(int(d)) + ")"
 }
@@ -248,8 +255,6 @@ const (
 	// operand between each.
 	IterJoin
 	IterPartition
-	IterFlatten
-	IterFlattenList
 	IterSortWith
 	// IterSortBy stably sorts by a projected key.
 	IterSortBy
@@ -303,7 +308,8 @@ var iterOpSpecs = map[IterOp]iterOpSpec{
 	// newIter holds every other domain to its one operand.
 	IterView: {name: "(source view)", form: IterFormSource, min: 1, max: 4, over: []IterDomain{
 		IterOverList, IterOverEmptyList, IterOverString, IterOverMap, IterOverSet,
-		IterOverVector, IterOverRange, IterOverBytes, IterOverUserImpl, IterOverMaybe, IterOverIntRange,
+		IterOverVector, IterOverRange, IterOverBytes, IterOverUserImpl, IterOverOption, IterOverIntRange,
+		IterOverCodepointRange,
 	}},
 
 	IterFrom:    {name: "from", form: IterFormSource, min: 1, max: 1, over: []IterDomain{IterOverNothing}},
@@ -335,7 +341,7 @@ var iterOpSpecs = map[IterOp]iterOpSpec{
 		IterOverSeq, IterOverList, IterOverMap,
 	}},
 	IterKnownCount: {name: "known_count", form: IterFormTerminal, min: 1, max: 1, over: []IterDomain{
-		IterOverSeq, IterOverList, IterOverMap, IterOverString, IterOverSet, IterOverVector, IterOverMaybe,
+		IterOverSeq, IterOverList, IterOverMap, IterOverString, IterOverSet, IterOverVector, IterOverOption,
 	}},
 	IterEmpty: {name: "is_empty", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
 	IterFirst: {name: "first", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
@@ -347,17 +353,15 @@ var iterOpSpecs = map[IterOp]iterOpSpec{
 	IterFind:  {name: "find", form: IterFormTerminal, min: 2, max: 2, over: overSeq, signal: true},
 	// `reduce` takes the source, the seed (the call's `from`) and the
 	// callback.
-	IterReduce:      {name: "reduce", form: IterFormTerminal, min: 3, max: 3, over: overSeq, signal: true},
-	IterEachWhile:   {name: "each_while", form: IterFormTerminal, min: 2, max: 2, over: overSeq},
-	IterToSet:       {name: "to_set", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
-	IterToVector:    {name: "to_vector", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
-	IterToMap:       {name: "to_map", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
-	IterGroupBy:     {name: "group_by", form: IterFormTerminal, min: 2, max: 2, over: overSeq},
-	IterReverse:     {name: "reverse", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
-	IterJoin:        {name: "join", form: IterFormTerminal, min: 2, max: 2, over: overSeq},
-	IterPartition:   {name: "partition", form: IterFormTerminal, min: 2, max: 2, over: overSeq},
-	IterFlatten:     {name: "flatten", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
-	IterFlattenList: {name: "flatten", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
+	IterReduce:    {name: "reduce", form: IterFormTerminal, min: 3, max: 3, over: overSeq, signal: true},
+	IterEachWhile: {name: "each_while", form: IterFormTerminal, min: 2, max: 2, over: overSeq},
+	IterToSet:     {name: "to_set", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
+	IterToVector:  {name: "to_vector", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
+	IterToMap:     {name: "to_map", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
+	IterGroupBy:   {name: "group_by", form: IterFormTerminal, min: 2, max: 2, over: overSeq},
+	IterReverse:   {name: "reverse", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
+	IterJoin:      {name: "join", form: IterFormTerminal, min: 2, max: 2, over: overSeq},
+	IterPartition: {name: "partition", form: IterFormTerminal, min: 2, max: 2, over: overSeq},
 	// sort_with's operands are the source and the comparator, then an
 	// optional `Direction`: Descending compares (b, a) where Ascending
 	// compares (a, b), as std's `Iter.sort` does.
@@ -423,7 +427,7 @@ type Iter struct {
 
 // IterViewOperands is the operand count of a source view over domain d: the
 // source, plus a Range's comparator and successor functions (an Int
-// Range, IterOverIntRange, has neither), or a user
+// Range, IterOverIntRange or IterOverCodepointRange, has neither), or a user
 // source's own `each_while`. A Range view may carry one more operand, the
 // element's `Discrete.steps_between`, when the view enters a declared
 // `Iter<T>` position and must answer the Range's `known_count`, and a user

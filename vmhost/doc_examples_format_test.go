@@ -5,7 +5,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -15,6 +14,7 @@ import (
 	"github.com/nomi-language/nomi/internal/format"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/virtualproject"
 )
 
 // TestDocExamplesAreFormatted holds every Nomi example a reader sees to the
@@ -22,7 +22,8 @@ import (
 // after the reader's first edit, reformats the parts they did not touch.
 // It reads:
 //
-//   - every ```nomi and ```nomi-run block of the tour's chapters, the docs
+//   - every ```nomi, ```nomi-run and ```nomi-solution block (a First Steps
+//     lesson's solution, revealed on request) of the tour's chapters, the docs
 //     under docs/, README.md, CONTRIBUTING.md and tests/README.md, and the ```nomi fences in
 //     std's `///` and `//#` doc comments, which the stdlib reference renders;
 //     a block holding `// FILE: <name>` markers is checked per file, its
@@ -35,7 +36,9 @@ import (
 // formatted with each `...` replaced by an identifier of the same width and
 // then put back. A block that does not parse even so (a signature table, a
 // list of variants, an `error` block whose error is a parse error) is
-// skipped; the log counts each file's examples and skips.
+// skipped; the log counts each file's examples and skips. A file a tool
+// generated is checked like any other, since generators write through
+// `compiler.format`.
 //
 // NOMI_FORMAT_DOC_EXAMPLES=1 writes the formatted text of every unformatted
 // fenced example back into its source.
@@ -82,7 +85,7 @@ func TestDocExamplesAreFormatted(t *testing.T) {
 			t.Fatal(err)
 		}
 		tally.file(rel)
-		for _, lang := range []string{"nomi", "nomi-run"} {
+		for _, lang := range []string{"nomi", "nomi-run", "nomi-solution"} {
 			for _, b := range doctest.ExtractBlocks(string(data), lang) {
 				tally.checkBlock(t, rel, b.Line, b.Code, func(line string) string { return line })
 			}
@@ -209,9 +212,6 @@ func (d *docTally) write(t *testing.T) {
 	}
 }
 
-// docFileMarker is the tour client's FILE_MARKER.
-var docFileMarker = regexp.MustCompile(`^\s*//\s*FILE:\s*([A-Za-z0-9_.\-/]+\.[A-Za-z0-9]+)\s*$`)
-
 // checkBlock checks one fenced block whose fence is line of file; wrap turns
 // a line of the block into the source line that holds it.
 func (d *docTally) checkBlock(t *testing.T, file string, line int, code string, wrap func(string) string) {
@@ -231,8 +231,8 @@ func (d *docTally) checkBlock(t *testing.T, file string, line int, code string, 
 	}
 	var parts []*part
 	for i, l := range lines {
-		if m := docFileMarker.FindStringSubmatch(l); m != nil {
-			parts = append(parts, &part{name: m[1], line: i + 2})
+		if name, _, ok := virtualproject.Marker(l); ok {
+			parts = append(parts, &part{name: name, line: i + 2})
 			continue
 		}
 		if len(parts) > 0 {

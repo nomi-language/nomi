@@ -9,12 +9,13 @@ package irbuild
 // as `assert`'s are, and one `ir.Assert` with `ir.KeywordCheck` judges it and
 // writes the `Result` to its destination.
 //
-// The callee is written `testing.check`, and this confirms the qualifier
-// resolves to std/testing, or it is a bare name a selective import bound to
-// std/testing's `check` (`import std::testing.{check as verify}`). Either way
-// it takes one positional argument.
+// The call is the one the checker recorded as std/testing's `check`
+// (isTestingCheck): `q.check(e)` with q the module std/testing by any name
+// (`testing`, or `t` after `import std::testing as t`), or a name a
+// selective import bound to the function (`import std::testing.{check as
+// verify}`). Either way it takes one positional argument.
 //
-// The subject may be a Bool, a `Maybe`/`Result` (judged by shape in the VM)
+// The subject may be a Bool, an `Option`/`Result` (judged by shape in the VM)
 // or a retained `Assertable`, whose `failure` impl the builder calls and hands
 // to the `ir.Assert` as its answer (irassertsubject.go). A PIPE subject lowers
 // one cumulative prefix at a time (pipeStageValues) and each prefix becomes an
@@ -30,16 +31,17 @@ package irbuild
 //   - a `Result<T, AssertionFailure>` outside the retained prelude payloads.
 //
 // `check` is lowered anywhere it is written, test body or not: its
-// delivery is a value, so no boundary decides it. The Go reader spells no
-// `check`, so a test body holding one is retained for the VM only.
+// delivery is a value, so no boundary decides it.
 
 import (
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// testingCheckCall reports whether t is `testing.check(e)` with the
-// qualifier resolving to std/testing.
+// testingCheckCall reports whether t is a call of std/testing's `check`
+// with one positional argument, as the checker recorded its callee
+// (isTestingCheck).
 func (bl *irScalarBuilder) testingCheckCall(t *ast.Call) bool {
 	if len(t.Args) != 1 || len(t.TypeArgs) != 0 {
 		return false
@@ -47,23 +49,23 @@ func (bl *irScalarBuilder) testingCheckCall(t *ast.Call) bool {
 	if _, named := t.Args[0].(*ast.NamedArg); named {
 		return false
 	}
-	if id, bare := t.Func.(*ast.Ident); bare {
-		// `check(e)` after `import std::testing.check`, aliased or not.
-		module, name, isStd := stdBareFileFunc(bl.g.srcFA(), id)
-		return isStd && module == "testing" && name == "check"
+	return isTestingCheck(bl.g.calleeOf(t))
+}
+
+// isTestingCheck reports whether c, the callee the checker recorded for a
+// call, is std/testing's `check`: the function itself, which a selective
+// import's name calls (`check(e)`, `verify(e)` after `import
+// std::testing.{check as verify}`), or the keyword form the checker types
+// `q.check(e)` as where q is the module std/testing, whose reference is
+// the `check` assertion (checkTestingCheckCall). A binding named `testing`
+// whose `check` field the call reads is a value callee, and a project
+// module named `testing` is its own, and neither.
+func isTestingCheck(c analysis.Callee) bool {
+	if c.Std == testingCheck {
+		return true
 	}
-	if !isTestingCheckCallee(t.Func) {
-		return false
-	}
-	if std, ok := stdFileOfScope(bl.g.fa, moduleScopeOf(bl.g.fa, "testing")); ok {
-		return std == "testing"
-	}
-	// std/testing naming itself from a source checked on its own (a tour
-	// reference editor, vmhost.StdlibReference): the qualifier resolves to
-	// this file's own scope, which the stdlib's module scopes list only as
-	// the cached module's.
-	return bl.g.stdModule == "testing" && bl.g.fa != nil &&
-		moduleScopeOf(bl.g.fa, "testing") == bl.g.fa.ModuleScope
+	return c.Kind == analysis.CalleeKeyword && c.Ref != nil && c.Ref.Kind == analysis.SymbolAssertion &&
+		c.Ref.Assertion != nil && c.Ref.Assertion.Keyword == "check"
 }
 
 // testingCheck lowers `testing.check(e)`.
@@ -106,15 +108,16 @@ func (bl *irScalarBuilder) testingCheck(t *ast.Call) (ir.Temp, kind, bool, bool)
 	var assertable *assertableImpl
 	if k != kindBool && !irAssertShapeKind(k) {
 		if assertable = bl.assertableFailure(k); assertable == nil {
-			bl.g.dc.note("a testing.check subject that is not a Bool, Maybe, Result or retained Assertable")
+			bl.g.dc.note("a testing.check subject that is not a Bool, Option, Result or retained Assertable")
 			return no()
 		}
 	}
+	// A Result's payload holds any value of the domain, and both are valid
+	// kinds: the lowered subject's and std's AssertionFailure.
 	result := bl.g.preludeInstanceOf(preludeSpecFor("std/results", "Result"), []kind{k, failure})
-	// kindInvalid: propagates — preludeInstanceOf answers it for an argument it rejected.
+	// kindInvalid: fenced — a Result over two valid kinds always forms; the panic names the invariant.
 	if result == kindInvalid {
-		bl.g.dc.note("a testing.check whose Result<T, AssertionFailure> is outside the retained payloads")
-		return no()
+		panic("irbuild: testing.check's Result<" + k.nomi() + ", AssertionFailure> did not form over a lowered subject")
 	}
 	if !mobile {
 		c := ir.NewCopy(bl.g.irNodePos(subject), bl.f.NewTemp(), subj)

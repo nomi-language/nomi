@@ -12,53 +12,25 @@ import (
 //
 // rt/map.go argues it in full: a Nomi Map key is any keyable VALUE, compared by
 // structural hash and equality (rt.Hash/rt.Equal) with no user hook and no
-// `K: Hashable` bound, so a Go `map` is unavailable — for a
-// `*rt.List[T]` key it is not even a compile error, it is an address-keyed map
-// that silently loses every key. And a Nomi Map is IMMUTABLE, so the compact
+// `K: Hashable` bound, so rt cannot hold one in a Go `map`: for a list key,
+// a `*rt.List[any]`, that is an address-keyed map that silently loses every
+// key. And a Nomi Map is IMMUTABLE, so the compact
 // answer (an ordered slice plus a hash index) makes `put` O(n) and turns the
 // accumulate-into-a-map fold quadratic, which is the mistake rt/list.go
 // declined for `List`. It is a persistent hash trie.
 //
-// # The key hash and the key equality are NOT the user-facing interfaces
+// # Which keys the machine can hash and compare
 //
-// This is the constraint the whole file is arranged around, and it is a
-// silent-divergence risk rather than a preference.
-//
-// `Hashable` and `Equatable` are Nomi INTERFACES, so a program may implement
-// them, and may implement them inconsistently with each other. A Map key
-// buckets on the structural hash and matches on structural equality, neither
-// of which consults an impl. A Map that dispatched to `Hashable.hash` would
-// behave on every well-behaved key and fail on exactly the programs that got
-// the law wrong: the key would be unretrievable, with no error anywhere. So:
-//
-//	The bucketing hash and the key equality are STRUCTURAL and un-overridable.
-//	They are rt.Hash and rt.Equal for a kind, assembled at the call site.
-//
-// That is why this file has `valueHashes`/`valueEquates`, and they are the
-// builder.s ONE statement of which kinds have a structural equality.
-//
-// # The distinction is POSITION, not KIND
-//
-// Nomi's `==` dispatches to `impl Equatable` at the TOP of a `==`, for a
-// struct, an enum variant or a distinct, and nowhere else. So:
-//
-//   - `p == q` on a STRUCT with an impl dispatches. The operator's own
-//     lowering does that.
-//   - `p == q` on an ENUM or a DISTINCT dispatches when the impl is
-//     HAND-WRITTEN and not when it is derived. See equatableDispatches for
-//     the struct rule and handWrittenNominalEquatable for the nominal one.
-//   - `[p] == [q]`, `(p, 1) == (q, 1)`, a `p` key inside a Map: never, at any
-//     depth, because each is structural equality from the outermost step down
-//     and structural equality does not dispatch. A `derive Equatable` on a
-//     struct FIELD is likewise not consulted when the containing struct falls
-//     back structurally: for an `Inner` whose impl returns True
-//     unconditionally, `a == b` is True and `Outer{i: a} == Outer{i: b}` is
-//     False.
-//
-// So every caller here wants structural equality and there is nothing left for a second
-// rule to be. The operator's dispatch lives at exactly one site, the
-// operator's lowering (ircompare.go), and everything underneath it is this
-// file.
+// rt.Hash and rt.Equal hash and compare a key by its shape, part by part,
+// and a value of a declared type through that type's hand-written `equal`
+// and `hash` at any depth, which the module records (irRecordKeyImpls) and
+// the machine calls (vm/keys.go): a type whose `equal` is hand-written and
+// whose Hashable is not hashes by its type name alone. `valueHashes` and
+// `valueEquates` are the builder's one statement of which kinds that
+// answers for. A kind whose parts are all keys is one, and so is a declared
+// type whose Equatable impl has a body (keyedByBody), whatever its parts
+// hold: the body decides, and the machine never compares or hashes those
+// parts (analysis.ImplAsksParts, which the checker's equality rule reads).
 //
 // # Base-name laxness cannot be observed through a map key, or through the operator
 //
@@ -82,29 +54,18 @@ func (g *gen) mapKind(key, val kind) kind {
 // with both components package-neutral it routes to the PROCESS-WIDE table, so
 // the kind a `stdMapField` produces is the SAME entry a call site's `g.mapKind`
 // produces and the two compare equal. A per-gen kind would be one no other gen
-// could ever match — the failure `stdMaybeField`'s `!shared` guard exists to
+// could ever match — the failure `stdOptionField`'s `!shared` guard exists to
 // catch. A nil gen with a non-neutral component panics there rather than
 // yielding a kind interned nowhere.
 //
-// One function rather than two because the Go type NAME is written once. Two
-// places rendering `rt.Map[...]` is a divergence generator of exactly the kind
-// this package keeps finding, and the rendering is what interning keys on.
+// One function rather than two, so the spelling `Map<K, V>` that interning
+// keys on is written once.
 func mapKindIn(g *gen, key, val kind) kind {
-	// kindInvalid: propagates — a kind CONSTRUCTOR; the key/value decline is counted in elementKind.
+	// kindInvalid: propagates — a kind CONSTRUCTOR; the key/value decline is counted where that kind was resolved.
 	if key == kindInvalid || val == kindInvalid {
 		return kindInvalid
 	}
 	return kind{tag: tagMap, comp: internComp(g, "Map<"+key.nomi()+", "+val.nomi()+">", key, val)}
-}
-
-// mapTypeOf reads the annotation `Map<K, V>`, reporting whether the generic
-// type named a Map at all so an unrepresentable `Foo<Bar>` keeps its own
-// refusal.
-func (g *gen) mapTypeOf(t *ast.GenericType) (kind, bool) {
-	if t.Name != "Map" || len(t.Params) != 2 {
-		return kindInvalid, false
-	}
-	return g.mapKind(g.typeOf(t.Params[0]), g.typeOf(t.Params[1])), true
 }
 
 // --- literals ---------------------------------------------------------------
@@ -169,7 +130,7 @@ func (g *gen) valueHashes(k kind) bool {
 		return true
 	}
 	switch k.tag {
-	case tagInt, tagFloat, tagString, tagBool, tagUnit, tagNever, tagEmptyList, tagEmptyVector, tagEmptySet:
+	case tagInt, tagFloat, tagString, tagBool, tagUnit, tagNever:
 		return true
 	case tagIface:
 		// An interface value hashes by its run-time type (vm/keys.go).
@@ -182,7 +143,7 @@ func (g *gen) valueHashes(k kind) bool {
 		return g.valueHashes(k.comp.parts[0]) && g.valueHashes(k.comp.parts[1])
 	case tagNamed:
 		// A Vector's def is rt-opaque and a Set's is a struct over its backing
-		// map; both hash by their elements (rt.HashVector, rt.SetHash).
+		// map; both hash by their elements (rt.HashVector, rt.MapHash).
 		if elem, isVec := vectorElem(k); isVec {
 			return g.valueHashes(elem)
 		}
@@ -209,11 +170,16 @@ func (g *gen) allHash(parts []kind) bool {
 // fields, an enum its tag and slots.
 //
 // A type reached again inside its own expansion (`enum Chain { End; Link
-// Chain }` as `Map<Chain, Int>`, or `struct Circle { inner: Maybe<Shape> }`
+// Chain }` as `Map<Chain, Int>`, or `struct Circle { inner: Option<Shape> }`
 // under `enum Shape { embeds Circle }`) is assumed to hash, co-inductively:
 // the outer expansion decides it from its other parts. rt.Hash walks the
 // value, which is finite, so the assumption holds at run time.
 func (g *gen) namedHashes(k kind) bool {
+	if g.keyedByBody(k, stdHashable) || g.keyedByBody(k, stdEquatable) {
+		// Its hash is its own `hash`, or with a hand-written `equal`
+		// alone, its type name (vm/keys.go).
+		return true
+	}
 	d := k.def
 	if !g.beginExpand(d) {
 		return true
@@ -248,9 +214,9 @@ func (g *gen) namedHashes(k kind) bool {
 	}
 }
 
-// valueEquates reports whether kind k has a structural equality (rt.Equal),
-// recursive and never dispatching to an impl. See the file comment for why it
-// never dispatches.
+// valueEquates reports whether the machine compares values of kind k
+// (rt.Equal): by their shape, and a declared type with a hand-written
+// `equal` through it (keyedByBody). See the file comment.
 func (g *gen) valueEquates(k kind) bool {
 	if isDecimalKind(k) || isStdHostPrim(k, analysis.TypeByte) || isStdHostPrim(k, analysis.TypeBytes) || irStdHandleKind(k) || irDynamicKind(k) || irTypeWitnessKind(k) {
 		// rt.EqDecimal compares `1.50d == 1.5d` as Nomi does; Byte and Bytes
@@ -260,7 +226,7 @@ func (g *gen) valueEquates(k kind) bool {
 		return true
 	}
 	switch k.tag {
-	case tagInt, tagFloat, tagString, tagBool, tagUnit, tagNever, tagEmptyList, tagEmptyVector, tagEmptySet:
+	case tagInt, tagFloat, tagString, tagBool, tagUnit, tagNever:
 		return true
 	case tagIface:
 		// Two interface values compare by their run-time types (ir.ValIface).
@@ -286,6 +252,16 @@ func (g *gen) valueEquates(k kind) bool {
 	return false
 }
 
+// keyedByBody reports whether k's impl of iface, std's Equatable or
+// Hashable, is a hand-written body the machine calls for a value of k at a
+// key, in `==` and inside a container (irRecordKeyImpls): one whose
+// function has a body (analysis.ImplAsksParts), which answers whatever k's
+// parts hold.
+func (g *gen) keyedByBody(k kind, iface analysis.StdType) bool {
+	d := g.implsByIface[stdIfaceImplKey(iface)][k]
+	return d != nil && d.lowerable && irKeyImplRecv(k) && !analysis.ImplAsksParts(d.decl)
+}
+
 // allEquate reports whether every one of parts has a structural equality.
 func (g *gen) allEquate(parts []kind) bool {
 	for _, p := range parts {
@@ -299,6 +275,9 @@ func (g *gen) allEquate(parts []kind) bool {
 // namedEquates is valueEquates for a declared struct, enum or distinct type.
 // The shapes and the co-inductive recursion guard mirror namedHashes'.
 func (g *gen) namedEquates(k kind) bool {
+	if g.keyedByBody(k, stdEquatable) {
+		return true
+	}
 	d := k.def
 	if !g.beginExpand(d) {
 		return true
@@ -336,18 +315,13 @@ func (g *gen) namedEquates(k kind) bool {
 
 // --- call sites -------------------------------------------------------------
 
-// mapFn is one `Map.` function this builder lowers: the rt symbol, the arity,
-// and where the key operations go in the argument list.
+// mapFn is one `Map.` function this builder lowers: the arity and how
+// the result kind is derived.
 type mapFn struct {
-	rtCall string
 	// args is how many Nomi arguments the call takes.
 	args int
-	// opsAfter is the number of leading Nomi arguments that precede the
-	// `hash, eq` pair in the Go-spelled call. It is 1 for every entry except
-	// merge, which takes both maps first.
-	opsAfter int
 	// result names how the result kind is derived from the map's key and value
-	// kinds. See mapCall.
+	// kinds. See mapResultKind.
 	result string
 }
 
@@ -368,26 +342,27 @@ type mapFn struct {
 // the index can NAME these and cannot SUPPLY the type argument, while the CALL
 // SITE can.
 //
-// So they lower in mapProjection below, and they do not become a second
+// So they lower in mapProjectionPlan (irmap.go), and they do not become a second
 // implementation of std's rule: rt.MapKeys/MapValues/MapMapValues are all
 // built on rt.MapEntries, the single ordered accessor that FormatMap and
 // MapEqual already go through, so there is ONE order in rt and the equivalence
 // with the Nomi body is a shared bottom rather than an argument.
 //
 // `map_keys` lowers in mapMapValuesPlan. `map_next` is a row above: it
-// answers `Maybe<((K, V), Map<K, V>)>`, the first entry in insertion order and
+// answers `Option<((K, V), Map<K, V>)>`, the first entry in insertion order and
 // the map without it.
 var mapFuncs = map[string]mapFn{
-	"get":      {rtCall: "rt.MapGet", args: 2, opsAfter: 1, result: "maybe"},
-	"put":      {rtCall: "rt.MapPut", args: 3, opsAfter: 1, result: "map"},
-	"size":     {rtCall: "rt.MapSize", args: 1, opsAfter: 0, result: "int"},
-	"remove":   {rtCall: "rt.MapRemove", args: 2, opsAfter: 1, result: "map"},
-	"merge":    {rtCall: "rt.MapMerge", args: 2, opsAfter: 2, result: "map"},
-	"contains": {rtCall: "rt.MapContains", args: 2, opsAfter: 1, result: "bool"},
-	"map_next": {rtCall: "rt.MapNext", args: 1, opsAfter: 0, result: "next"},
+	"get":      {args: 2, result: "option"},
+	"put":      {args: 3, result: "map"},
+	"size":     {args: 1, result: "int"},
+	"remove":   {args: 2, result: "map"},
+	"merge":    {args: 2, result: "map"},
+	"contains": {args: 2, result: "bool"},
+	"map_next": {args: 1, result: "next"},
 }
 
-// mapResultKind turns a mapFn's result tag into a kind.
+// mapResultKind turns a mapFn's result tag into a kind, for a Map
+// function's call with no record (mapCallPlan) and a map pattern's lookup.
 func (g *gen) mapResultKind(tag string, key, val kind, at ast.Node) (kind, bool) {
 	switch tag {
 	case "int":
@@ -400,7 +375,7 @@ func (g *gen) mapResultKind(tag string, key, val kind, at ast.Node) (kind, bool)
 	case "map":
 		return g.mapKind(key, val), true
 	case "next":
-		// `Map.map_next` is `Maybe<((K, V), Map<K, V>)>`.
+		// `Map.map_next` is `Option<((K, V), Map<K, V>)>`.
 		entry := g.tupleKind([]kind{key, val})
 		// kindInvalid: reports — an unrepresentable tuple part, named by tupleKind.
 		if entry == kindInvalid {
@@ -411,15 +386,15 @@ func (g *gen) mapResultKind(tag string, key, val kind, at ast.Node) (kind, bool)
 		if pair == kindInvalid {
 			return kindInvalid, false
 		}
-		return g.maybeOf(pair, at)
-	case "maybe":
-		// `Map.get` returns `Maybe<V>`, whose representation prelude.go owns.
-		// Asked for rather than assembled here, so there is one shape of Maybe
+		return g.optionOf(pair, at)
+	case "option":
+		// `Map.get` returns `Option<V>`, whose representation prelude.go owns.
+		// Asked for rather than assembled here, so there is one shape of Option
 		// in the builder and not two. The anchors are loaded on first use.
 		g.loadPreludes()
-		a, anchored := g.preludeNamed("Maybe")
+		a, anchored := preludeSpecAnchor(preludeSpecNamed("Option"))
 		if !anchored {
-			g.reject("Map.get without the prelude Maybe", val.nomi(), at)
+			g.reject("Map.get without the prelude Option", val.nomi(), at)
 			return kindInvalid, false
 		}
 		k := g.preludeInstance(a, []kind{val})

@@ -10,7 +10,7 @@
 //# claims = jwt.verify(token, SigningKey.verifying_key(key))?
 //# ```
 //#
-//# Four algorithms: HS256 (HMAC-SHA256 with a shared secret), RS256 and
+//# Five algorithms: HS256 (HMAC-SHA256 with a shared secret), RS256 and
 //# PS256 (RSA), ES256 (ECDSA P-256) and EdDSA (Ed25519), over std::hash and
 //# std::signatures. A key is made for one algorithm, and `verify` refuses a
 //# token whose header names another: it never lets the token choose how it
@@ -19,8 +19,10 @@
 //# checked against the clock with a minute's leeway, and `iss` and `aud`
 //# against the `Validation`'s.
 //#
-//# Claims are a JSON object, a `Map<String, Json>`, or any type that
-//# derives `ToJson` and `FromJson` through `sign_as` and `verify_as`.
+//# Claims are a JSON object, a `Map<String, Json>`, or a `JsonObject`
+//# that `sign_as` takes, such as a struct's derived `ToJson` writes,
+//# checked by `JsonObject.try_from`; `verify_as` reads them as any type
+//# that derives `FromJson`.
 //#
 //# There is no encryption (JWE), and no fetching of keys from a JWKS URL.
 
@@ -37,9 +39,9 @@ import
     instant.Instant
     int.Int
     iter.Iter
-    json.{FromJson, Json, ToJson}
+    json.{FromJson, Json, JsonObject}
     maps.Map
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     signatures.{self, KeyKind, PrivateKey, PublicKey, Scheme}
     strings.String
@@ -89,14 +91,14 @@ end
 /// `Display` and `Debug` show `SigningKey(<alg>)`.
 pub opaque struct SigningKey
     algorithm: Algorithm
-    signer: Signer
+    signer:    Signer
 end
 
 /// A key that checks tokens of one algorithm. `Display` and `Debug` show
 /// `VerifyingKey(<alg>)`.
 pub opaque struct VerifyingKey
     algorithm: Algorithm
-    checker: Checker
+    checker:   Checker
 end
 
 impl SigningKey
@@ -149,10 +151,11 @@ impl SigningKey
     /// The key that checks what `key` signs: the same secret for HS256,
     /// the public key for the others.
     pub fn verifying_key(key: SigningKey) -> VerifyingKey
-        checker = case key.signer
-            .Hmac(secret) -> Checker.Hmac(secret)
-            .Key(private) -> Checker.Key(PrivateKey.public_key(private))
-        end
+        checker =
+            case key.signer
+                .Hmac(secret) -> Checker.Hmac(secret)
+                .Key(private) -> Checker.Key(PrivateKey.public_key(private))
+            end
 
         VerifyingKey{algorithm: key.algorithm, checker:}
     end
@@ -221,14 +224,14 @@ pub struct Validation
     /// clocks that disagree a little.
     leeway: Duration = Duration.seconds(60)
     /// The `iss` a token must carry, or `None` to not check it.
-    issuer: Maybe<String> = None
+    issuer: Option<String> = None
     /// The audience the server is: a token must name it in `aud`. With
     /// `None`, a token that carries an `aud` is refused, as RFC 7519 says.
-    audience: Maybe<String> = None
+    audience: Option<String> = None
     /// Whether a token without `exp` is refused.
     require_expiry: Bool = True
     /// The time to check `exp` and `nbf` against, or `None` for the clock.
-    now: Maybe<Instant> = None
+    now: Option<Instant> = None
 end
 
 /// Why `verify` refused a token.
@@ -260,15 +263,15 @@ derive Equatable for JwtError
 impl Display for JwtError
     fn to_string(e: JwtError) -> String
         case e
-            .Malformed(why) -> "malformed token: ${why}"
+            .Malformed(why)      -> "malformed token: ${why}"
             .WrongAlgorithm(why) -> why
-            .BadSignature -> "the token's signature does not verify"
-            .Expired -> "the token has expired"
-            .NotYetValid -> "the token is not valid yet"
-            .WrongIssuer -> "the token's issuer is not the expected one"
-            .WrongAudience -> "the token is not for this audience"
-            .MissingClaim(name) -> "the token has no `${name}` claim"
-            .Claims(shape) -> "the token's claims: ${shape}"
+            .BadSignature        -> "the token's signature does not verify"
+            .Expired             -> "the token has expired"
+            .NotYetValid         -> "the token is not valid yet"
+            .WrongIssuer         -> "the token's issuer is not the expected one"
+            .WrongAudience       -> "the token is not for this audience"
+            .MissingClaim(name)  -> "the token has no `${name}` claim"
+            .Claims(shape)       -> "the token's claims: ${shape}"
         end
     end
 end
@@ -289,32 +292,36 @@ pub fn sign(claims: Map<String, Json>, key: SigningKey) -> String
     header = {"alg" => Json.String(Display.to_string(key.algorithm)), "typ" => Json.String("JWT")}
     input = "${part(Json.Obj(header))}.${part(Json.Obj(claims))}"
 
-    signature = case key.signer
-        .Hmac(secret) ->
-            hash.hmac_sha256(secret, String.to_bytes(input))
+    signature =
+        case key.signer
+            .Hmac(secret) ->
+                hash.hmac_sha256(secret, String.to_bytes(input))
 
-        .Key(private) ->
-            signatures.sign_with(private, scheme(key.algorithm), String.to_bytes(input))!
-    end
+            .Key(private) ->
+                // sign_with fails only for a scheme of another kind than the
+                // key's. A key signer is made only by `keyed`, whose
+                // kind_check holds the key's kind to `kind(algorithm)`, and
+                // `scheme(algorithm)` is a scheme of that kind.
+                signatures.sign_with(private, scheme(key.algorithm), String.to_bytes(input))!
+        end
 
     "${input}.${base64.encode_url(signature, padded: False)}"
 end
 
-/// A token holding `claims` as their `ToJson` writes them, signed by
-/// `key`. The claims must be a JSON object, as a struct's derived `ToJson`
-/// is; anything else is a runtime error.
-pub fn sign_as(claims: ToJson, key: SigningKey) -> String
-    case ToJson.to_json(claims)
-        .Obj(fields) ->
-            sign(fields, key)
-
-        other ->
-            refused: Result<String, String> = Err(
-                "jwt.sign_as: the claims must be a JSON object, got ${Json.kind(other)}"
-            )
-
-            refused!
-    end
+/// A token holding `claims`, a `JsonObject`, signed by `key`: a struct's
+/// derived `ToJson` writes one, which `JsonObject.try_from` checks, so the
+/// claims are an object by their type, not by a check when the token is
+/// signed.
+//! import std::json.{JsonObject, ToJson}
+//! import std::jwt.{self, SigningKey}
+//!
+//! key = SigningKey.hs256(String.to_bytes("a secret of thirty-two bytes, or more"))!
+//! claims = JsonObject.try_from(ToJson.to_json({uid: 7}))!
+//! token = jwt.sign_as(claims, key)
+//! assert String.starts_with(token, "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.")
+//
+pub fn sign_as(claims: JsonObject, key: SigningKey) -> String
+    sign(JsonObject.fields(claims), key)
 end
 
 /// The claims of `token`, once its signature is `key`'s and its header's
@@ -344,24 +351,29 @@ end
 //! assert jwt.verify(token, key, {..before, issuer: Some("ann")}) == Err(JwtError.WrongIssuer)
 //
 pub fn verify(
-    token: String,
-    key: VerifyingKey,
+    token:      String,
+    key:        VerifyingKey,
     validation: Validation = Validation{},
 ) -> Result<Map<String, Json>, JwtError>
-    (header_part, claims_part, signature_part) = case String.split(token, ".")
-        [h, c, s] -> (h, c, s)
-        _ -> return Err(JwtError.Malformed("a token is three parts joined by `.`"))
-    end
+    (header_part, claims_part, signature_part) =
+        case String.split(token, ".")
+            [h, c, s] -> (h, c, s)
+            _         -> return Err(JwtError.Malformed("a token is three parts joined by `.`"))
+        end
 
     header = object(header_part, "header")?
     check_header(header, key.algorithm)?
     signature = decoded(signature_part, "signature")?
     input = String.to_bytes("${header_part}.${claims_part}")
 
-    valid = case key.checker
-        .Hmac(secret) -> hash.equal_in_constant_time(hash.hmac_sha256(secret, input), signature)
-        .Key(public) -> signatures.is_valid_with(public, scheme(key.algorithm), input, signature)
-    end
+    valid =
+        case key.checker
+            .Hmac(secret) ->
+                hash.equal_in_constant_time(hash.hmac_sha256(secret, input), signature)
+
+            .Key(public) ->
+                signatures.is_valid_with(public, scheme(key.algorithm), input, signature)
+        end
 
     if not valid then return Err(JwtError.BadSignature)
 
@@ -373,17 +385,18 @@ end
 /// The claims of `token`, checked as `verify` checks them, read as a `T`
 /// by its `FromJson`, such as a struct's derived one.
 //! import std::instant.Instant
+//! import std::json.Json
 //! import std::jwt.{self, SigningKey, Validation}
 //!
 //! key = SigningKey.hs256(String.to_bytes("a secret of thirty-two bytes, or more"))!
-//! token = jwt.sign_as({"uid" => 7, "exp" => 2_000_000_000}, key)
+//! token = jwt.sign({"uid" => Json.Int(7), "exp" => Json.Int(2_000_000_000)}, key)
 //! now = Some(Instant.from_seconds(1_900_000_000))
 //! claims: Map<String, Int> = jwt.verify_as(token, SigningKey.verifying_key(key), Validation{now:})!
 //! assert Map.get(claims, "uid") == Some(7)
 //
 pub fn verify_as<T>(
-    token: String,
-    key: VerifyingKey,
+    token:      String,
+    key:        VerifyingKey,
     validation: Validation = Validation{},
 ) -> Result<T, JwtError> where T: FromJson
     claims = verify(token, key, validation)?
@@ -401,7 +414,7 @@ fn checked_secret(secret: Bytes) -> Result<Unit, String>
 end
 
 /// The key kind an algorithm signs with.
-fn kind(algorithm: Algorithm) -> Maybe<KeyKind>
+fn kind(algorithm: Algorithm) -> Option<KeyKind>
     case algorithm
         .Hs256 -> None
         .Rs256 -> Some(.Rsa)
@@ -417,15 +430,15 @@ fn scheme(algorithm: Algorithm) -> Scheme
         .Rs256 -> .RsaPkcs1Sha256
         .Ps256 -> .RsaPssSha256
         .Es256 -> .EcdsaSha256
-        _ -> .Ed25519
+        _      -> .Ed25519
     end
 end
 
 fn kind_check(algorithm: Algorithm, have: KeyKind) -> Result<Unit, String>
     case kind(algorithm)
         Some(want) when want == have -> Ok(Unit)
-        Some(want) -> Err("${algorithm} signs with an ${want} key, not ${have}")
-        None -> Err("${algorithm} signs with a secret, not a key")
+        Some(want)                   -> Err("${algorithm} signs with an ${want} key, not ${have}")
+        None                         -> Err("${algorithm} signs with a secret, not a key")
     end
 end
 
@@ -458,23 +471,24 @@ end
 fn object(text: String, what: String) -> Result<Map<String, Json>, JwtError>
     data = decoded(text, what)?
 
-    json = case Bytes.to_string(data)
-        Ok(utf8) ->
-            Json.decode(utf8)
-            |> Result.map_err(fn e -> JwtError.Malformed("the ${what} is not JSON: ${e}"))?
+    json =
+        case Bytes.to_string(data)
+            Ok(utf8) ->
+                Json.decode(utf8)
+                |> Result.map_err(fn e -> JwtError.Malformed("the ${what} is not JSON: ${e}"))?
 
-        Err(_) ->
-            return Err(JwtError.Malformed("the ${what} is not UTF-8"))
-    end
+            Err(_) ->
+                return Err(JwtError.Malformed("the ${what} is not UTF-8"))
+        end
 
     case json
         .Obj(fields) -> Ok(fields)
-        _ -> Err(JwtError.Malformed("the ${what} is not a JSON object"))
+        _            -> Err(JwtError.Malformed("the ${what} is not a JSON object"))
     end
 end
 
 fn check_header(header: Map<String, Json>, algorithm: Algorithm) -> Result<Unit, JwtError>
-    if Map.get(header, "crit") |> Maybe.is_some() then
+    if Map.get(header, "crit") |> Option.is_some() then
         return Err(
             JwtError.Malformed(
                 "the header names critical extensions (`crit`), which are not supported"
@@ -504,21 +518,21 @@ end
 fn check_claims(claims: Map<String, Json>, validation: Validation) -> Result<Unit, JwtError>
     now = Instant.to_seconds(
         validation.now
-        |> Maybe.with_default(Instant.now())
+        |> Option.with_default(Instant.now())
     )
 
     leeway = Duration.as_seconds(validation.leeway)
 
     case seconds(claims, "exp")?
-        Some(exp) when now - leeway >= exp -> return Err(JwtError.Expired)
-        Some(_) -> Unit
+        Some(exp) when now - leeway >= exp  -> return Err(JwtError.Expired)
+        Some(_)                             -> Unit
         None when validation.require_expiry -> return Err(JwtError.MissingClaim("exp"))
-        None -> Unit
+        None                                -> Unit
     end
 
     case seconds(claims, "nbf")?
         Some(nbf) when now + leeway < nbf -> return Err(JwtError.NotYetValid)
-        _ -> Unit
+        _                                 -> Unit
     end
 
     case validation.issuer
@@ -530,7 +544,7 @@ fn check_claims(claims: Map<String, Json>, validation: Validation) -> Result<Uni
     end
 
     case (validation.audience, Map.get(claims, "aud"))
-        (_, None) when validation.audience |> Maybe.is_some() ->
+        (_, None) when validation.audience |> Option.is_some() ->
             Err(JwtError.WrongAudience)
 
         (None, Some(_)) ->
@@ -553,7 +567,7 @@ fn check_claims(claims: Map<String, Json>, validation: Validation) -> Result<Uni
 end
 
 /// A NumericDate claim, whole seconds since the Unix epoch, rounded down.
-fn seconds(claims: Map<String, Json>, name: String) -> Result<Maybe<Int>, JwtError>
+fn seconds(claims: Map<String, Json>, name: String) -> Result<Option<Int>, JwtError>
     case Map.get(claims, name)
         None ->
             Ok(None)
@@ -564,7 +578,7 @@ fn seconds(claims: Map<String, Json>, name: String) -> Result<Maybe<Int>, JwtErr
         Some(.Float(f)) ->
             case Float.to_int(Float.floor(f))
                 Some(n) -> Ok(Some(n))
-                None -> Err(JwtError.Malformed("`${name}` is not a finite number"))
+                None    -> Err(JwtError.Malformed("`${name}` is not a finite number"))
             end
 
         Some(_) ->

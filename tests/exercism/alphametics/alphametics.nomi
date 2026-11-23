@@ -5,8 +5,8 @@
 /// total of its place values, positive in the addends and negative in the
 /// result, so a solution makes the weighted digits add up to zero.
 struct Letter
-    name: String
-    weight: Int
+    name:    String
+    weight:  Int
     leading: Bool
 end
 
@@ -14,7 +14,7 @@ end
 /// `"SEND + MORE == MONEY"`, a true sum, with a different digit for each
 /// letter and no leading zero in a word of more than one letter; `None`
 /// when no digits do.
-pub fn solve(puzzle: String) -> Maybe<Map<String, Int>>
+pub fn solve(puzzle: String) -> Option<Map<String, Int>>
     [left, right] = String.split(puzzle, "==") else return None
 
     addends = left |> String.split("+") |> Iter.map(fn word -> (String.trim(word), 1))
@@ -37,14 +37,16 @@ fn places(word: String, sign: Int) -> List<(String, Int, Bool)>
     word
     |> Iter.reverse()
     |> Iter.with_index()
-    |> Iter.map(fn (place, name) -> (name, sign * Int.pow(10, place), place == last and last > 0))
+    |> Iter.map(fn (place, name) ->
+        (name, sign * Int.pow(10, place), place == last and last > 0)
+    end)
     |> Iter.to_list()
 end
 
 fn letter(name: String, uses: List<(String, Int, Bool)>) -> Letter
     {
         name:,
-        weight: uses |> Iter.map(fn (_name, value, _leading) -> value) |> Iter.sum(),
+        weight:  uses |> Iter.map(fn (_name, value, _leading) -> value) |> Iter.sum(),
         leading: Iter.any_match(uses, fn (_name, _value, leading) -> leading),
     }
 end
@@ -56,10 +58,10 @@ end
 /// and the bound cuts early.
 fn assign(
     letters: List<Letter>,
-    used: Set<Int>,
-    total: Int,
-    digits: Map<String, Int>,
-) -> Maybe<Map<String, Int>>
+    used:    Set<Int>,
+    total:   Int,
+    digits:  Map<String, Int>,
+) -> Option<Map<String, Int>>
     [letter, ..rest] = letters else
         return if total == 0 then Some(digits) else None
     end

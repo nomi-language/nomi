@@ -35,19 +35,15 @@ func TestOpaqueSpecFormIsRequiredAndChecked(t *testing.T) {
 		if fa == nil {
 			t.Fatalf("%s: std has no module %q", s.nomi, module)
 		}
-		byDecl, byName := opaqueAnchors(fa)
-		if _, anchored := byName[s.nomi]; !anchored {
-			t.Fatalf("%s: no anchor built from %s", s.nomi, s.origin)
-		}
 		// The declaration std really carries must agree with the row's clause.
 		var decl *ast.TypeDef
-		for d, idx := range byDecl {
+		for d, idx := range opaqueAnchors(fa) {
 			if idx == i {
 				decl = d
 			}
 		}
 		if decl == nil {
-			t.Fatalf("%s: anchored by name but not by declaration", s.nomi)
+			t.Fatalf("%s: no anchor built from %s", s.nomi, s.origin)
 		}
 		wantOpaque := s.form == formOpaque
 		if decl.Opaque != wantOpaque {

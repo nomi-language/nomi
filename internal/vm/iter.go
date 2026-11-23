@@ -2,7 +2,6 @@ package vm
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/rt"
@@ -62,6 +61,9 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			fr.write(n.Dst(), rt.SeqIterateCtl(src, func(runtime *rt.Frame, state any) (any, rt.Ctl) {
 				next, ctl := adapterOutcome(ic.invoke(f, runtime, state))
 				if ctl == rt.CtlSkip {
+					// The checker refuses a `continue` in the step
+					// (analysis's checkIterateContinue); a skip here has
+					// no next state, so it stays refused.
 					panic(iterationFailure{fmt.Errorf("Iter.iterate: `continue` is not supported in the step callback (the step *is* the state-advancement; use Iter.filter to skip states)")})
 				}
 				return next, ctl
@@ -106,6 +108,16 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			fr.write(n.Dst(), seq)
 			return nil
 		}
+		if n.Over() == ir.IterOverCodepointRange {
+			r, err := rangeBacking(src)
+			if err != nil {
+				return err
+			}
+			seq := rt.CodepointRangeSeq(r)
+			seq.Src = src
+			fr.write(n.Dst(), seq)
+			return nil
+		}
 		if n.Over() == ir.IterOverUserImpl {
 			return ic.userView(fr, n, src)
 		}
@@ -114,7 +126,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			if !ok {
 				return fmt.Errorf("vm: map iteration reads %T, not a Map", src)
 			}
-			fr.write(n.Dst(), sourceView(mapEntriesSeq(m), src, func(*rt.Frame) rt.Maybe[int64] { return rt.MapKnownCount(m) }))
+			fr.write(n.Dst(), sourceView(mapEntriesSeq(m), src, func(*rt.Frame) rt.Option[int64] { return rt.MapKnownCount(m) }))
 			return nil
 		}
 		if n.Over() == ir.IterOverSet {
@@ -122,7 +134,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			if err != nil {
 				return err
 			}
-			fr.write(n.Dst(), sourceView(rt.MapKeysSeq(items), src, func(*rt.Frame) rt.Maybe[int64] { return rt.MapKnownCount(items) }))
+			fr.write(n.Dst(), sourceView(rt.MapKeysSeq(items), src, func(*rt.Frame) rt.Option[int64] { return rt.MapKnownCount(items) }))
 			return nil
 		}
 		if n.Over() == ir.IterOverVector {
@@ -130,15 +142,15 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			if !ok {
 				return fmt.Errorf("vm: vector iteration reads %T, not a Vector", src)
 			}
-			fr.write(n.Dst(), sourceView(rt.VectorSeq(v), src, func(*rt.Frame) rt.Maybe[int64] { return rt.VectorKnownCount(v) }))
+			fr.write(n.Dst(), sourceView(rt.VectorSeq(v), src, func(*rt.Frame) rt.Option[int64] { return rt.VectorKnownCount(v) }))
 			return nil
 		}
-		if n.Over() == ir.IterOverMaybe {
-			m, err := maybeSource(src)
+		if n.Over() == ir.IterOverOption {
+			m, err := optionSource(src)
 			if err != nil {
 				return err
 			}
-			fr.write(n.Dst(), sourceView(rt.MaybeSeq(m), src, func(*rt.Frame) rt.Maybe[int64] { return rt.MaybeKnownCount(m) }))
+			fr.write(n.Dst(), sourceView(rt.OptionSeq(m), src, func(*rt.Frame) rt.Option[int64] { return rt.OptionKnownCount(m) }))
 			return nil
 		}
 		if n.Over() == ir.IterOverBytes {
@@ -164,7 +176,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		if !ok {
 			return fmt.Errorf("vm: iteration view reads %T, not a list", src)
 		}
-		fr.write(n.Dst(), sourceView(rt.ListCellSeq[any](xs), src, func(*rt.Frame) rt.Maybe[int64] { return rt.ListCellKnownCount[any](xs) }))
+		fr.write(n.Dst(), sourceView(rt.ListCellSeq[any](xs), src, func(*rt.Frame) rt.Option[int64] { return rt.ListCellKnownCount[any](xs) }))
 		return nil
 	}
 	seq, ok := src.(rt.Seq[any])
@@ -240,6 +252,9 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			return nil
 		}
 		fold := func(runtime *rt.Frame, acc, item any) any { return ic.invoke(f, runtime, acc, item) }
+		if mask, fd, ok := ownedFold(fr, n, f); ok {
+			fold = ic.ownedReduce(f, mask, fd)
+		}
 		fr.write(n.Dst(), rt.SeqReduce(fr.runtime, seq, seed, fold))
 	case ir.IterScan, ir.IterMapReduce:
 		// The operands are reduce's: the source, the seed and the callback.
@@ -279,9 +294,13 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 				return next, o, ctl
 			}, joined)
 		} else {
-			out = rt.SeqMapReduceCells[any, any, any, list](fr.runtime, seq, seed, func(runtime *rt.Frame, acc, item any) (any, any) {
+			step := func(runtime *rt.Frame, acc, item any) (any, any) {
 				return split(ic.invoke(f, runtime, acc, item))
-			}, joined)
+			}
+			if mask, fd, ok := ownedFold(fr, n, f); ok {
+				step = ic.ownedMapReduce(f, mask, fd, split)
+			}
+			out = rt.SeqMapReduceCells[any, any, any, list](fr.runtime, seq, seed, step, joined)
 		}
 		if failed != nil {
 			return failed
@@ -402,10 +421,10 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			return fmt.Errorf("vm: find requires a unary predicate")
 		}
 		if n.Signalling() {
-			fr.write(n.Dst(), maybeOf(rt.SeqFindCtl(fr.runtime, seq, ic.ctlPredicate(f, n.Op()))))
+			fr.write(n.Dst(), optionOf(rt.SeqFindCtl(fr.runtime, seq, ic.ctlPredicate(f, n.Op()))))
 			return nil
 		}
-		fr.write(n.Dst(), maybeOf(rt.SeqFind(fr.runtime, seq, func(runtime *rt.Frame, item any) bool {
+		fr.write(n.Dst(), optionOf(rt.SeqFind(fr.runtime, seq, func(runtime *rt.Frame, item any) bool {
 			result := ic.invoke(f, runtime, item)
 			b, ok := asBool(result)
 			if !ok {
@@ -421,7 +440,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		if !rt.IsInt(arg) {
 			return fmt.Errorf("vm: Iter.get requires an Int index")
 		}
-		fr.write(n.Dst(), maybeOf(rt.SeqGet(fr.runtime, seq, rt.IntSaturated(arg))))
+		fr.write(n.Dst(), optionOf(rt.SeqGet(fr.runtime, seq, rt.IntSaturated(arg))))
 	case ir.IterPartition:
 		callback, err := fr.read(n.Arg(1))
 		if err != nil {
@@ -457,9 +476,9 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			}, func(xs *list) any { return xs })
 		fr.write(n.Dst(), groups)
 	case ir.IterFirst:
-		fr.write(n.Dst(), maybeOf(rt.SeqFirst(fr.runtime, seq)))
+		fr.write(n.Dst(), optionOf(rt.SeqFirst(fr.runtime, seq)))
 	case ir.IterLast:
-		fr.write(n.Dst(), maybeOf(rt.SeqLast(fr.runtime, seq)))
+		fr.write(n.Dst(), optionOf(rt.SeqLast(fr.runtime, seq)))
 	case ir.IterKnownCount:
 		fr.write(n.Dst(), countValue(rt.SeqKnownCount(fr.runtime, seq)))
 	case ir.IterInfinite:
@@ -615,20 +634,6 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 				return inner
 			}))
 		}
-	case ir.IterFlatten, ir.IterFlattenList:
-		var flat rt.Seq[any]
-		if n.Op() == ir.IterFlattenList {
-			flat = rt.SeqFlatMapList(seq, func(_ *rt.Frame, item any) *list { return iterListResult(item) })
-		} else {
-			flat = rt.SeqFlatMap(seq, func(_ *rt.Frame, item any) rt.Seq[any] {
-				inner, ok := item.(rt.Seq[any])
-				if !ok {
-					panic(iterationFailure{fmt.Errorf("vm: flatten reads %T, not a sequence", item)})
-				}
-				return inner
-			})
-		}
-		fr.write(n.Dst(), rt.SeqToListCells[any, list](fr.runtime, flat))
 	case ir.IterChunkBy:
 		f, err := iterCallback(fr, n, 1, 1)
 		if err != nil {
@@ -659,6 +664,34 @@ func (m *Machine) iterInvoke(f *functionValue, runtime *rt.Frame, args ...any) a
 }
 
 func (ic iterCaller) invoke(f *functionValue, runtime *rt.Frame, args ...any) any {
+	return ic.invokeOwned(f, runtime, 0, args...)
+}
+
+// ownedReduce is a reduce's step handing f its accumulator as owned under
+// mask, which advances per element. The mask the step updates lives in
+// this call's frame, so it is moved to the heap only for a fold that hands
+// its accumulator on, never for the plain fold of iterInstr's reduce.
+func (ic iterCaller) ownedReduce(f *functionValue, mask uint64, fd ir.Fold) func(*rt.Frame, any, any) any {
+	return func(runtime *rt.Frame, acc, item any) any {
+		v := ic.invokeOwned(f, runtime, mask, acc, item)
+		mask = fd.NextReduce(mask)
+		return v
+	}
+}
+
+// ownedMapReduce is ownedReduce for a map_reduce's step, whose result split
+// takes apart.
+func (ic iterCaller) ownedMapReduce(f *functionValue, mask uint64, fd ir.Fold, split func(any) (any, any)) func(*rt.Frame, any, any) (any, any) {
+	return func(runtime *rt.Frame, acc, item any) (any, any) {
+		v := ic.invokeOwned(f, runtime, mask, acc, item)
+		mask = fd.NextMapReduce(mask)
+		return split(v)
+	}
+}
+
+// invokeOwned is invoke handing the callback the parameters in owned as
+// its own: a fold's accumulator (inplace.go).
+func (ic iterCaller) invokeOwned(f *functionValue, runtime *rt.Frame, owned uint64, args ...any) any {
 	// The operands do not outlive the call, so a driver's variadic slice
 	// stays on its stack; only a host callable, which may keep them, gets a
 	// copy.
@@ -667,7 +700,7 @@ func (ic iterCaller) invoke(f *functionValue, runtime *rt.Frame, args ...any) an
 	if f.host != nil {
 		v, err = f.host(runtime, append([]any(nil), args...))
 	} else {
-		v, err = ic.m.activateSlot(f.fnSlot(ic.m), args, f.captures, runtime, false, ic.depth, nil)
+		v, err = ic.m.callValue(f, args, runtime, false, ic.depth, nil, owned)
 	}
 	if err != nil {
 		panic(iterationFailure{err})
@@ -695,7 +728,7 @@ func (ic iterCaller) rangeView(fr *frame, n *ir.Iter, src any) error {
 		fns[i] = f
 	}
 	cmp, next := fns[0], fns[1]
-	var count func(*rt.Frame) rt.Maybe[int64]
+	var count func(*rt.Frame) rt.Option[int64]
 	if n.NumArgs() == 4 {
 		// A view entering a declared `Iter<T>` position carries the
 		// element's `Discrete.steps_between`, so it answers the Range's
@@ -708,33 +741,33 @@ func (ic iterCaller) rangeView(fr *frame, n *ir.Iter, src any) error {
 		if !ok || steps == nil || steps.arity != 2 {
 			return fmt.Errorf("vm: range view operand 3 is %T, not its distance function", v)
 		}
-		count = func(runtime *rt.Frame) rt.Maybe[int64] {
+		count = func(runtime *rt.Frame) rt.Option[int64] {
 			return rt.RangeCount64(rt.RangeKnownCount(runtime, r, func(runtime *rt.Frame, a, b any) rt.Ordering {
 				return iterOrdering(ic.invoke(cmp, runtime, a, b), "range comparator")
-			}, func(runtime *rt.Frame, a, b any) rt.Maybe[any] {
+			}, func(runtime *rt.Frame, a, b any) rt.Option[any] {
 				return rangeSteps(ic.invoke(steps, runtime, a, b))
 			}))
 		}
 	}
 	fr.write(n.Dst(), sourceView(rt.RangeSeq(r, func(runtime *rt.Frame, a, b any) rt.Ordering {
 		return iterOrdering(ic.invoke(cmp, runtime, a, b), "range comparator")
-	}, func(runtime *rt.Frame, v any) rt.Maybe[any] {
+	}, func(runtime *rt.Frame, v any) rt.Option[any] {
 		res := ic.invoke(next, runtime, v)
-		payload, isSome, ok := maybeParts(res)
+		payload, isSome, ok := optionParts(res)
 		if !ok {
-			panic(iterationFailure{fmt.Errorf("vm: range successor returned %T, want Maybe", res)})
+			panic(iterationFailure{fmt.Errorf("vm: range successor returned %T, want Option", res)})
 		}
 		if isSome {
-			return rt.Maybe[any]{Tag: rt.TagSome, Some: payload}
+			return rt.Option[any]{Tag: rt.TagSome, Some: payload}
 		}
-		return rt.Maybe[any]{Tag: rt.TagNone}
+		return rt.Option[any]{Tag: rt.TagNone}
 	}), src, count))
 	return nil
 }
 
 // sourceView marks seq as the view of src: rt.Seq's Src, which Debug renders,
 // and Count, the source's known_count override (nil for the default).
-func sourceView(seq rt.Seq[any], src any, count func(*rt.Frame) rt.Maybe[int64]) rt.Seq[any] {
+func sourceView(seq rt.Seq[any], src any, count func(*rt.Frame) rt.Option[int64]) rt.Seq[any] {
 	seq.Src, seq.Count = src, count
 	return seq
 }
@@ -770,7 +803,7 @@ func (ic iterCaller) userView(fr *frame, n *ir.Iter, src any) error {
 	// Count; one whose impl writes known_count carries it as operand 2.
 	// One whose impl writes infinite? carries it as operand 3, with Unit
 	// as operand 2 when it inherits known_count.
-	var count func(*rt.Frame) rt.Maybe[int64]
+	var count func(*rt.Frame) rt.Option[int64]
 	if n.NumArgs() >= 3 {
 		v, err := fr.read(n.Arg(2))
 		if err != nil {
@@ -783,7 +816,7 @@ func (ic iterCaller) userView(fr *frame, n *ir.Iter, src any) error {
 		case !ok || kc == nil || kc.arity != 1:
 			return fmt.Errorf("vm: user source view operand 2 is %T, not its known_count", v)
 		default:
-			count = func(runtime *rt.Frame) rt.Maybe[int64] {
+			count = func(runtime *rt.Frame) rt.Option[int64] {
 				return rt.RangeCount64(rangeSteps(ic.invoke(kc, runtime, src)))
 			}
 		}
@@ -827,8 +860,7 @@ func (ic iterCaller) userView(fr *frame, n *ir.Iter, src any) error {
 func mustReachEnd(n *ir.Iter) bool {
 	switch n.Op() {
 	case ir.IterToList, ir.IterCount, ir.IterLast, ir.IterJoin, ir.IterSort, ir.IterSortWith, ir.IterSortBy,
-		ir.IterPartition, ir.IterGroupBy, ir.IterReverse, ir.IterToSet, ir.IterToVector, ir.IterToMap,
-		ir.IterFlatten, ir.IterFlattenList:
+		ir.IterPartition, ir.IterGroupBy, ir.IterReverse, ir.IterToSet, ir.IterToVector, ir.IterToMap:
 		return true
 	case ir.IterReduce, ir.IterEach, ir.IterMapReduce:
 		return !n.Signalling()
@@ -837,32 +869,19 @@ func mustReachEnd(n *ir.Iter) bool {
 }
 
 // terminalName is the operation a program called that runs n: the std
-// function whose body holds n when n is in the standard library
-// (`Iter.max` folds with `Iter.reduce`), and otherwise n's own spelling.
+// impl block's function whose body holds n when n is in the standard
+// library, as source code calls it (`Iter.max` folds with `Iter.reduce`),
+// and otherwise n's own spelling.
 func terminalName(fr *frame, n *ir.Iter) string {
 	if n.Pos().Stdlib() && fr.fn != nil {
-		if name := stdFuncName(fr.fn.Name()); name != "" {
-			return name
+		if impl, ok := fr.fn.Sym().Impl(); ok {
+			return impl.TypeName() + "." + impl.Func
 		}
 	}
 	if n.Op() == ir.IterJoin {
 		return "String.join"
 	}
 	return "Iter." + n.Op().Name()
-}
-
-// stdFuncName is a std function's `Owner.name` from its lowered name, which
-// opens with its file and may carry the type arguments it was instantiated
-// at (`iter.Iter.max<Int>`), or "" for a name that is not one.
-func stdFuncName(name string) string {
-	if i := strings.IndexByte(name, '<'); i >= 0 {
-		name = name[:i]
-	}
-	name = rt.ShortTypeName(name)
-	if strings.Count(name, ".") != 1 || strings.HasSuffix(name, ".") {
-		return ""
-	}
-	return name
 }
 
 // iterOrdering reads a callback's Ordering result inside a sequence driver.
@@ -944,7 +963,7 @@ func reduceOutcome(v, acc any) (any, bool) {
 // knownCount answers `Iter.known_count` for a family the source's static kind
 // resolved, through the rt function native names for that family.
 func knownCount(fr *frame, n *ir.Iter, src any) error {
-	var got rt.Maybe[int64]
+	var got rt.Option[int64]
 	switch n.Over() {
 	case ir.IterOverList:
 		xs, ok := src.(*list)
@@ -976,12 +995,12 @@ func knownCount(fr *frame, n *ir.Iter, src any) error {
 			return err
 		}
 		got = rt.MapKnownCount(items)
-	case ir.IterOverMaybe:
-		m, err := maybeSource(src)
+	case ir.IterOverOption:
+		m, err := optionSource(src)
 		if err != nil {
 			return err
 		}
-		got = rt.MaybeKnownCount(m)
+		got = rt.OptionKnownCount(m)
 	default:
 		return fmt.Errorf("vm: known_count over %s is not supported", n.Over())
 	}
@@ -989,21 +1008,21 @@ func knownCount(fr *frame, n *ir.Iter, src any) error {
 	return nil
 }
 
-// maybeSource reads a Maybe a view walks as zero or one elements.
-func maybeSource(src any) (rt.Maybe[any], error) {
-	payload, isSome, ok := maybeParts(src)
+// optionSource reads an Option a view walks as zero or one elements.
+func optionSource(src any) (rt.Option[any], error) {
+	payload, isSome, ok := optionParts(src)
 	if !ok {
-		return rt.Maybe[any]{}, fmt.Errorf("vm: maybe iteration reads %T, not a Maybe", src)
+		return rt.Option[any]{}, fmt.Errorf("vm: option iteration reads %T, not an Option", src)
 	}
 	if isSome {
 		return rt.Some(payload), nil
 	}
-	return rt.Maybe[any]{Tag: rt.TagNone}, nil
+	return rt.Option[any]{Tag: rt.TagNone}, nil
 }
 
 // countValue boxes a known count.
-func countValue(m rt.Maybe[int64]) any {
-	return maybeOf(m)
+func countValue(m rt.Option[int64]) any {
+	return optionOf(m)
 }
 
 // pairDesc is the descriptor of an untyped pair a driver builds: a map

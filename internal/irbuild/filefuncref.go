@@ -31,7 +31,7 @@ import (
 // read answers instead.
 func (bl *irScalarBuilder) fileFuncRef(t *ast.FieldAccess, owner *ast.Ident) (ir.Temp, kind, bool, bool, bool) {
 	g := bl.g
-	if t.Field == nil || irQualIsLocal(bl, owner.Name) {
+	if t.Field == nil || bl.namesLocal(owner) {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
 	if g.defaultFilledRef(t) {
@@ -39,8 +39,15 @@ func (bl *irScalarBuilder) fileFuncRef(t *ast.FieldAccess, owner *ast.Ident) (ir
 		return v, k, mobile, ok, true
 	}
 	if g.files != nil {
-		if to, isSibling := g.files.lookupQualifier(g.fa, owner); isSibling {
-			f := g.files.units[to].funcs[t.Field.Name]
+		if g.namesOwnFile(owner) {
+			// `sessions.write` in a `//!` prompt of std/sessions: the
+			// file's own function, read as its bare name is, which the
+			// field is (ownModuleCall's reason).
+			v, k, mobile, ok := bl.lowerNode(t.Field)
+			return v, k, mobile, ok, true
+		}
+		if to, isSibling := g.lookupQualifier(owner); isSibling {
+			f := g.siblingFuncAt(to, t.Field)
 			if f == nil {
 				return ir.NoTemp, kindInvalid, false, false, false
 			}
@@ -48,10 +55,10 @@ func (bl *irScalarBuilder) fileFuncRef(t *ast.FieldAccess, owner *ast.Ident) (ir
 			return v, k, mobile, ok, true
 		}
 	}
-	std, isStd := stdFileQualifier(g.fa, owner)
+	std, isStd := g.stdFileQualifier(owner)
 	if !isStd {
 		// `hex.encode` in std/hex's own tests (stdOwnFileQualifier).
-		std, isStd = bl.stdOwnFileQualifier(owner.Name)
+		std, isStd = bl.stdOwnFileQualifier(owner)
 	}
 	if isStd {
 		key := std + "." + t.Field.Name
@@ -69,26 +76,27 @@ func (bl *irScalarBuilder) fileFuncRef(t *ast.FieldAccess, owner *ast.Ident) (ir
 // stdBareFuncRef lowers a bare name a selective import bound to a top-level
 // std function, named as a value. handled is false for any other name.
 func (bl *irScalarBuilder) stdBareFuncRef(t *ast.Ident) (ir.Temp, kind, bool, bool, bool) {
-	if key, output := stdBareOutputKey(bl.g.srcFA(), t); output {
+	sym := bl.g.checkedRef(t.Line, t.Col)
+	if key, output := stdBareOutputKey(bl.g.srcFA(), sym); output {
 		v, k, mobile, ok := bl.outputRef(t, key)
 		return v, k, mobile, ok, true
 	}
-	if module, name, isStd := stdBareFileFunc(bl.g.srcFA(), t); isStd {
-		return bl.stdFileFuncRef(t, module, name)
+	if id := bl.g.srcFA().CalleeOf(t).Std; !id.IsZero() && id.Owner == "" && !isProgramStd(stdShortModule(id.Module)) {
+		return bl.stdFileFuncRef(t, stdShortModule(id.Module), id.Name)
 	}
 	return ir.NoTemp, kindInvalid, false, false, false
 }
 
 // stdOwnFuncRef lowers a bare name in a stdlib module's body that names one
 // of the module's top-level functions, a sibling of the cached lowering
-// (stdlibSibling), as a value: `encode` in std/hex is the value `hex.encode`
+// (stdSiblingDecls), as a value: `encode` in std/hex is the value `hex.encode`
 // is. In one of the module's own tests (inTest) the sibling resolves before
 // the cases gen's own table, as a call to it does; elsewhere funcRef asks
 // only once its own table has no lowerable function of the name. handled is
 // false for any other name.
-func (bl *irScalarBuilder) stdOwnFuncRef(t *ast.Ident, inTest bool) (ir.Temp, kind, bool, bool, bool) {
-	f := bl.g.stdlibSibling(t.Name)
-	if f == nil || f != bl.g.stdSiblings["."+t.Name] || bl.g.stdModule == "" || inTest != bl.stdTestOwnType() {
+func (bl *irScalarBuilder) stdOwnFuncRef(t *ast.Ident, decl ast.Node, inTest bool) (ir.Temp, kind, bool, bool, bool) {
+	f := bl.g.stdSiblingDecls[decl]
+	if f == nil || f.recv != "" || bl.g.stdModule == "" || inTest != bl.stdTestOwnType() {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
 	if inTest {
@@ -126,18 +134,17 @@ func (bl *irScalarBuilder) stdFileFuncRef(ref ast.Node, module, name string) (ir
 		})
 		return v, k, mobile, ok, true
 	}
-	var generic *stdFunc
-	if g.stdInsts != nil {
-		generic = stdModuleGenericTemplate(g.stdInsts.std.views[module], "", name)
-	}
-	if generic == nil && (g.std == nil || g.std.byFile[module+"."+name] == nil) {
+	id := g.stdFuncAtRef(ref)
+	generic := g.stdInsts.stdTemplateOf(id)
+	f := g.stdFuncByID(id)
+	if generic == nil && f == nil {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
 	params, result, ok := g.checkedRefValueKinds(ref)
 	if !ok {
 		return no()
 	}
-	if f := g.std.byFile[module+"."+name]; generic == nil && f != nil && f.decl != nil {
+	if generic == nil && f.decl != nil {
 		if g.namedCtlForm(f.decl) != irCtlNone {
 			// An iter-sensitive helper (a std module's own, named in its
 			// tests) is its body itself, which signals in the adapter's
@@ -150,14 +157,14 @@ func (bl *irScalarBuilder) stdFileFuncRef(ref ast.Node, module, name string) (ir
 		// `io.capture`: the instance a call at the checker's instantiation
 		// of the reference builds.
 		v, k, mobile, ok := bl.wrapperRef(ref, generic.key, params, result, func(child *irScalarBuilder, call *ast.Call) (ir.Temp, kind, bool) {
-			dst, k, _, ok, _ := child.stdInstCallAt(call, generic, kindInvalid)
+			dst, k, _, ok, _ := child.stdInstCallAt(call, generic, kindInvalid, nil)
 			return dst, k, ok
 		})
 		return v, k, mobile, ok, true
 	}
 	v, k, mobile, ok := bl.wrapperRef(ref, module+"."+name, params, result, func(child *irScalarBuilder, call *ast.Call) (ir.Temp, kind, bool) {
 		args := child.irQualLowerArgs(call)
-		plan := child.stdFilePlan(call, args, module, name)
+		plan := child.stdFilePlan(call, args)
 		if plan == nil {
 			return ir.NoTemp, kindInvalid, false
 		}
@@ -195,7 +202,7 @@ func (bl *irScalarBuilder) stdNamedFuncRef(ref ast.Node, f *stdFunc, params []ki
 	if sym == nil {
 		return no()
 	}
-	n := ir.NewRefFunc(g.irNodePos(ref), bl.f.NewTemp(), sym)
+	n := ir.NewRefFunc(g.irNodePos(ref), bl.f.NewTemp(), sym).KeepFields()
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: fk, ctl: ctl})
 	return n.Dst(), fk, true, true
@@ -223,10 +230,9 @@ func (bl *irScalarBuilder) wrapperRef(ref ast.Node, name string, params []kind, 
 	g := bl.g
 	at := g.irNodePos(ref)
 	f := ir.NewFunc(at, name)
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
-	sh.frame = newIRFuncFrame(f)
+	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
-	child := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry, parent: bl, bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
+	child := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry, parent: bl}
 	line, col := calleeRefPos(ref)
 	call := &ast.Call{Func: ref, Line: line, Col: col}
 	for i, pk := range params {
@@ -234,17 +240,20 @@ func (bl *irScalarBuilder) wrapperRef(ref ast.Node, name string, params []kind, 
 		if len(params) > 1 {
 			p += strconv.Itoa(i)
 		}
-		child.bound[p] = g.irAddParam(f, ir.NewSymbol(p), pk)
-		child.boundK[p] = pk
-		call.Args = append(call.Args, &ast.Ident{Name: p, Line: line, Col: col})
+		key := g.madeLocal()
+		child.declareKey(key, g.irAddParam(f, ir.NewSymbol(p), pk), pk)
+		call.Args = append(call.Args, g.madeRead(p, key, line, col))
 	}
+	// The function value passes its parameters in order.
+	defer g.carryCall(call, g.positionalCallOf(ref, len(params), len(params)))()
+	defer g.carryRefResult(call, ref)()
 	dst, k, ok := body(child, call)
 	if !ok || k != result || len(child.captures) != 0 {
 		return no()
 	}
 	child.b.SetTerm(ir.NewReturn(at, dst))
 	bl.g.irRequireLint(f, "a function value over "+name)
-	n := ir.NewFuncValue(at, bl.f.NewTemp(), f)
+	n := ir.NewFuncValue(at, bl.f.NewTemp(), f).KeepFields()
 	bl.b.Append(n)
 	fk := funcKindIn(g, params, result)
 	bl.side(n.Dst(), irScalarSide{k: fk})
@@ -258,7 +267,8 @@ func (g *gen) checkedRefValueKinds(ref ast.Node) ([]kind, kind, bool) {
 	if ft == nil {
 		return nil, kindInvalid, false
 	}
-	return g.funcTypeKinds(ft, len(ft.Params))
+	params, result := g.funcTypeKinds(ft)
+	return params, result, true
 }
 
 // checkedRefFuncType is the function type the checker gave the reference at
@@ -279,7 +289,7 @@ func checkedRefFuncType(fa *analysis.FileAnalysis, ref ast.Node) *analysis.FuncT
 }
 
 // siblingFuncRef is unit `to`'s `fn` f as a function value. host marks a
-// Go-bound `host fn` reached by a bare name (fileSite.host).
+// `host fn` reached by a bare name (fileSite.host).
 func (bl *irScalarBuilder) siblingFuncRef(ref ast.Node, to int, f *fileFunc, host bool) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	g := bl.g
@@ -304,13 +314,10 @@ func (bl *irScalarBuilder) siblingFuncRef(ref ast.Node, to int, f *fileFunc, hos
 		if !ok {
 			return no()
 		}
-		if host && !irHostFnHasVMBody(params, result) {
-			return no()
-		}
 		sym = g.irSiblingCalleeSym(to, f)
 	}
 	if sym == nil {
-		return no()
+		panic("irbuild: siblingFuncRef: irSiblingCalleeSym is nil only without a registry, and g.files implies one")
 	}
 	fk := funcKindIn(g, params, result)
 	if !irCallableValueKind(fk) {
@@ -321,7 +328,7 @@ func (bl *irScalarBuilder) siblingFuncRef(ref ast.Node, to int, f *fileFunc, hos
 		bl.g.dc.note("an iter-sensitive function passed where its break or continue cannot be caught: " + f.name)
 		return no()
 	}
-	n := ir.NewRefFunc(g.irNodePos(ref), bl.f.NewTemp(), sym)
+	n := ir.NewRefFunc(g.irNodePos(ref), bl.f.NewTemp(), sym).KeepFields()
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: fk, ctl: ctl})
 	return n.Dst(), fk, true, true

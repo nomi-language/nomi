@@ -73,6 +73,13 @@ type vecTrie[T any] struct {
 	root *vecNode[T]
 	// tail is the last 1 to 32 elements: len(tail) == cnt - tailOff(cnt).
 	tail []T
+	// edit is the owner token of a trie an owned operation built
+	// (transient.go), and nil on every other: such a header, its tail and
+	// each node carrying the same token belong to one owned value, which
+	// writes them in place. The token is the header's own field own, so
+	// minting one allocates nothing.
+	edit *editToken
+	own  editToken
 }
 
 // vecNode is a trie node: a branch with up to 32 children, or a leaf of
@@ -80,6 +87,9 @@ type vecTrie[T any] struct {
 type vecNode[T any] struct {
 	kids []*vecNode[T]
 	leaf []T
+	// edit is the owner token of the trie that may write this node in
+	// place, or nil (transient.go).
+	edit *editToken
 }
 
 // vecTailOff is the index of the first element held in the tail of a trie of
@@ -423,7 +433,7 @@ func (v Vector[T]) At(i int) T { return VectorAt(v, int64(i)) }
 // bounds.
 //
 // A negative index is None rather than a wrap-around, and the corpus reads it: `Vector.get(v, -1) == None`.
-func VectorGet[T any](v Vector[T], index int64) Maybe[T] {
+func VectorGet[T any](v Vector[T], index int64) Option[T] {
 	if !vectorInRange(v, index) {
 		return None[T]()
 	}
@@ -446,6 +456,10 @@ func vectorInRange[T any](v Vector[T], index int64) bool {
 	return index >= 0 && index < int64(v.n)
 }
 
+// VectorInRange reports whether index is a position of v, the rule
+// `Vector.set` checks before it calls VectorSet or VectorSetOwned.
+func VectorInRange[T any](v Vector[T], index int64) bool { return vectorInRange(v, index) }
+
 // --- structural updates -----------------------------------------------------
 
 // VectorPush is `Vector.push`: a new vector with item appended. v is
@@ -464,9 +478,9 @@ func VectorPush[T any](v Vector[T], item T) Vector[T] {
 	return Vector[T]{t: v.t.push(item), off: v.off, n: v.n + 1}
 }
 
-// VectorSet is `Vector.set`: a new vector with `index` replaced. An index
-// outside the vector traps with IndexOutOfRangeText. The bounds rule is
-// vectorInRange.
+// VectorSet is `Vector.set`: a new vector with `index` replaced. The caller
+// checks the index with VectorInRange first, as std's `Vector.set` answers
+// None outside it; an index outside traps with IndexOutOfRangeText.
 func VectorSet[T any](v Vector[T], index int64, item T) Vector[T] {
 	if !vectorInRange(v, index) {
 		Trap(IndexOutOfRangeText("Vector", index, int64(v.n)))
@@ -518,6 +532,19 @@ func VectorSlice[T any](v Vector[T], from, drop int) Vector[T] {
 	return Vector[T]{t: v.t, off: v.off + from, n: n}
 }
 
+// VectorSliceClamped is `Vector.slice`: the elements from index start up
+// to, not including, stop, each clamped to the vector, as `Bytes.slice`
+// and `String.slice` clamp theirs, and the empty vector when stop is at
+// or before start. It is VectorSlice's window, in O(1).
+func VectorSliceClamped[T any](v Vector[T], start, stop int64) Vector[T] {
+	n := int64(v.n)
+	start, stop = max(0, min(start, n)), max(0, min(stop, n))
+	if stop <= start {
+		return Vector[T]{}
+	}
+	return VectorSlice(v, int(start), int(n-stop))
+}
+
 // --- iteration --------------------------------------------------------------
 
 // vectorChunks yields v's elements a leaf at a time: each slice is the part of
@@ -551,7 +578,7 @@ func VectorToSlice[T any](v Vector[T]) []T {
 // std's own comment at that declaration says what this must be: the push loop
 // is an index walk with no per-element view to rebuild. So it walks the
 // window a leaf at a time and allocates nothing per element; a `next_item`
-// loop would build one `Maybe` and one tuple per element to throw both away.
+// loop would build one `Option` and one tuple per element to throw both away.
 func VectorEachWhile[T any](fr *Frame, v Vector[T], yield func(fr *Frame, item T) bool) bool {
 	return vectorChunks(v, func(c []T) bool {
 		for _, x := range c {
@@ -577,7 +604,7 @@ func VectorSeq[T any](v Vector[T]) Seq[T] {
 // answers `Some(length(vector))`, which is O(1). Keeping it O(1) is the point —
 // `Iter.count` over a Vector must not degrade to a walk behind a name std
 // documents as free.
-func VectorKnownCount[T any](v Vector[T]) Maybe[int64] { return Some(VectorLength(v)) }
+func VectorKnownCount[T any](v Vector[T]) Option[int64] { return Some(VectorLength(v)) }
 
 // --- identity ---------------------------------------------------------------
 

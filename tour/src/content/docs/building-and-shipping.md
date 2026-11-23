@@ -17,7 +17,7 @@ $ nomi build app.nomi --target linux/amd64   # for another platform
 ```
 
 `nomi build` writes one executable file. It needs nothing else installed to
-run, because it holds both your program and the [Nomi VM](/#the-nomi-vm)
+run, because it holds both your program and the [Nomi VM](/introduction/#the-nomi-vm)
 that runs it. `--target` builds for another platform, the way Go does.
 [Executables](/tooling/building/#executables) lists what `nomi build`
 refuses and where it finds the VM for each target.
@@ -89,11 +89,13 @@ folder holds:
 
 While you work, `nomi run --web app.nomi` serves the page at
 `http://localhost:8000/`, or the next free port (`--port` picks one). Each
-time you save, it rebuilds and reloads the page. If the build fails, the error shows on the page until you fix it.
-`--open` opens the page in your browser.
+time you save, it rebuilds and reloads the page. If the build fails, the
+error shows on the page until you fix it. `--open` opens the page in your
+browser.
 
 To use your own page, scripts or images, put them in a folder named `web/`
-next to your program. Both commands include it, and a `web/index.html`
+at your project's root, beside `nomi.toml`, or beside the program when it is
+in no project. Both commands include it, and a `web/index.html`
 replaces the generated page. Your page runs the program with `run` from
 `nomi.js`.
 
@@ -117,15 +119,6 @@ program that reads real files belongs on `--target wasip1/wasm`, which has
 the directories its runner opens for it. Every option `run` takes, and what
 the folder holds, is in [A program in the browser](/tooling/building/#a-program-in-the-browser).
 
-A program with [Go bindings](/calling-go/) builds for the browser too.
-`nomi build --web` compiles your Go code, and the Go packages it uses, into
-`app.wasm`, as `nomi build` compiles them into an executable. Every one of
-those packages must build for WebAssembly. Most pure Go does. A package
-that only works on some operating systems is an error at its `gopkg`,
-which names the package that stops the build. `modernc.org/sqlite` is one,
-because `modernc.org/libc`, which it uses, has no WebAssembly version.
-The same goes for `--target js/wasm` and `--target wasip1/wasm`.
-
 ## Calling Nomi from a page
 
 A page can also call functions in your program, as often as it likes. Mark
@@ -135,7 +128,7 @@ each function the page may call with `export`:
 import std::json.{FromJson, ToJson}
 
 struct Game
-    word: String
+    word:    String
     guesses: List<String>
 end
 

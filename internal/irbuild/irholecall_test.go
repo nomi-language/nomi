@@ -10,8 +10,8 @@ import (
 const irHoleDisplaySource = `import std::io
 
 fn main()
-  io.print(Maybe.to_string(None))
-  io.print(Maybe.to_string(Some(4)))
+  io.print(Option.to_string(None))
+  io.print(Option.to_string(Some(4)))
   io.print(Display.to_string(Err("x")))
   c = Ok(3)
   io.print("${c}")
@@ -19,12 +19,12 @@ end
 `
 
 // A type argument inference leaves open under a bound Unit lacks is closed
-// at Int, which meets it (analysis's closed_vars.go): `Maybe.to_string(None)`
-// demands Display of its T through the derived impl, as
-// `Display.to_string(Err("x"))` and an interpolated `Ok(3)` do of the other
-// side. So the instance is built at Int, the Some arm's
-// `Display.to_string(payload)` dispatches to Int's impl, and the program
-// runs; no instance holds a Unit that a bound would have to answer.
+// at Int, which meets it (internal/analysis/closed_vars.go):
+// `Option.to_string(None)` demands Display of its T through the derived impl,
+// as `Display.to_string(Err("x"))` and an interpolated `Ok(3)` do of the
+// other side. A derived Display writes no function: the machine renders
+// each value by its shape, and no function is built at a Unit that a bound
+// would have to answer.
 func TestIRHoleCall_ABoundedOpenTypeIsClosedAtAnImplementingType(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "main.nomi")
 	if err := os.WriteFile(path, []byte(irHoleDisplaySource), 0600); err != nil {
@@ -45,8 +45,8 @@ func TestIRHoleCall_ABoundedOpenTypeIsClosedAtAnImplementingType(t *testing.T) {
 		}
 	}
 	all := strings.Join(names, " ")
-	if !strings.Contains(all, "Maybe.to_string<Int>") || strings.Contains(all, "Maybe.to_string<Unit>") {
-		t.Fatalf("Maybe.to_string(None) is not instantiated at Int alone: %q", names)
+	if strings.Contains(all, "Option<Unit>") {
+		t.Fatalf("Option.to_string(None) builds a function at Unit: %q", names)
 	}
 	verifyLambdaProgram(t, irHoleDisplaySource, "None\nSome(4)\nErr(x)\nOk(3)\n")
 }
@@ -60,8 +60,8 @@ func TestIRHoleCall_ASolvedTypeWithNoImplIsRejected(t *testing.T) {
 	src := `import std::io
 
 fn main()
-  x: Maybe<(Int) -> Int> = None
-  io.print(Maybe.hash(x))
+  x: Option<(Int) -> Int> = None
+  io.print(Option.hash(x))
 end
 `
 	if err := os.WriteFile(path, []byte(src), 0600); err != nil {
@@ -72,13 +72,13 @@ end
 		t.Fatal("the front end now ADMITS a Hashable call on a function type, so a checker-solved " +
 			"type with no impl can reach the builder")
 	}
-	// The derived `impl Hashable for Maybe<T>` carries `where T: Hashable`,
-	// and the bound check at the call names it.
-	if !strings.Contains(err.Error(), "(Int) -> Int does not implement Hashable (required by `where T: Hashable`)") {
+	// The derived `impl Hashable for Option<T>` writes no function, so the
+	// call is checked as `Hashable.hash(x)` is, and names the call.
+	if !strings.Contains(err.Error(), "Option<(Int) -> Int> does not implement Hashable (required by `Option.hash`)") {
 		t.Fatalf("rejected for another reason, so the wall is not the one this test names: %v", err)
 	}
 	// It points at the call, and says why a function cannot meet it.
-	if !strings.Contains(err.Error(), "main.nomi:5:12:") || !strings.Contains(err.Error(), "a function value has no equality") {
+	if !strings.Contains(err.Error(), "main.nomi:5:23:") || !strings.Contains(err.Error(), "a function value has no equality") {
 		t.Fatalf("the bound error lost its position or its help: %v", err)
 	}
 }
@@ -93,7 +93,7 @@ end
 `
 
 // `Iter.min([])` leaves T unconstrained: the callee makes no value of T for
-// an empty source, so the checker admits it as it admits `List.head([])`
+// an empty source, so the checker admits it as it admits `List.first([])`
 // (analysis/undetermined.go). T's `Comparable` bound refuses Unit, so the
 // checker closes T at Int and the body's `item < m` is an ordering on Int.
 func TestIRHoleCall_AComparableOpenTypeIsClosedAtInt(t *testing.T) {
@@ -116,7 +116,7 @@ func TestIRHoleCall_AComparableOpenTypeIsClosedAtInt(t *testing.T) {
 		}
 	}
 	all := strings.Join(names, " ")
-	if !strings.Contains(all, "min<Int>") || !strings.Contains(all, "max<Int>") || strings.Contains(all, "<Unit>") {
+	if !strings.Contains(all, "Iter<Int>.min") || !strings.Contains(all, "Iter<Int>.max") || strings.Contains(all, "<Unit>") {
 		t.Fatalf("Iter.min([]) and Iter.max([]) are not instantiated at Int: %q", names)
 	}
 	verifyLambdaProgram(t, irHoleCompareSource, "None\nNone\nSome(1)\n")

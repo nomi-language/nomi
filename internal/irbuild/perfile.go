@@ -5,13 +5,18 @@ package irbuild
 // A lowering of the whole program can be kept (Result.Keep): each of its
 // files' modules as an object (ir.EncodeObject), its std instances, and
 // what the lowering of a single file needs to know of the program it does
-// not read: which listed std modules it links, the instances some file
+// not read: which listed std modules it links, the std modules each file
+// imports, the instances some file
 // holds erased and the enums some file boxes (typeRegistry.erasedInsts and
 // boxedEnums, by spelling), the synthesized impls its speculation refused,
 // whether the entry starts an app, the linkage names some body names and
 // no module defines, a fingerprint of every top-level declaration of
-// each file, and the typed literals it checks at load (KeptLiteral), so a
-// relinked program checks each one again over the linked modules.
+// each file, the typed literals it checks at load (KeptLiteral), so a
+// relinked program checks each one again over the linked modules, the
+// refinement literals and rules of each file (KeptRefinement), which it
+// checks again too, and the
+// interfaces some body renders through every implementer's Debug, with
+// the files that render and implement each (KeptDebugRendering).
 //
 // LowerFile lowers one file F of the program again, from F's check against
 // its imports' interfaces (analysis.ProgramInterfaces.Check), and links
@@ -32,7 +37,9 @@ package irbuild
 // lowering declined a body or refused a construct, names a function no
 // object defines and the whole program did not name, asks another file
 // to hold an instance erased or box an enum the whole program did not,
-// or lost something it held that cannot be carried. The object harness
+// renders values held as an interface another file implements, or
+// implements one another unit renders (KeptDebugRendering), or lost
+// something it held that cannot be carried. The object harness
 // (`NOMI_LINK_OBJECTS=perfile`, perfileharness.go) relowers every file of
 // every program it lowers this way and requires each file's module to
 // encode as the whole lowering's did.
@@ -44,6 +51,9 @@ import (
 	"errors"
 	"fmt"
 	"hash/crc32"
+	"maps"
+	"math"
+	"math/big"
 	"runtime"
 	"slices"
 	"sort"
@@ -54,6 +64,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ast/astcodec"
 	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/rt"
 )
 
 // KeptLowering is a whole program's lowering kept for lowering its files
@@ -91,6 +102,190 @@ type KeptLowering struct {
 	// from the kept lowering checks every one of them again, with the
 	// listed std modules' and the relowered file's own.
 	Literals []KeptLiteral
+	// DebugRenderings are the interfaces whose values some body renders
+	// through every implementer's Debug, by spelling.
+	DebugRenderings []KeptDebugRendering
+}
+
+// KeptDebugRendering is an interface whose values some body of the kept
+// program renders through the Debug of every type the program implements
+// or boxes into it (existentialDebugImpls): the Render it builds names the
+// impls of every file, the one it is in and those it never reads. So a
+// file lowered on its own misses when it renders one that another file
+// implements, since its check reads no such file, and when it implements
+// or boxes into one another unit renders, since that unit's kept object
+// names the file's implementers as they were.
+type KeptDebugRendering struct {
+	// Iface is the interface's spelling (debugIfaceKey).
+	Iface string
+	// Renderers are the paths of the files whose bodies render it, ""
+	// for a std instance's; Implementers the paths of the files that
+	// implement or box into it (gen.debugImplemented). Both are sorted.
+	Renderers, Implementers []string
+}
+
+// debugIfaceKey spells the interface of an existential kind as
+// KeptDebugRendering.Iface does.
+func debugIfaceKey(d *ifaceDef) string { return portableArgsKey([]kind{existential(d)}) }
+
+// noteDebugRendered records that a body of g renders values held as k
+// through every implementer's Debug (typeRegistry.debugRendered).
+func (g *gen) noteDebugRendered(k kind) {
+	reg := g.reg
+	if reg == nil && g.stdInsts != nil {
+		for _, og := range g.stdInsts.program {
+			if og != nil && og.reg != nil {
+				reg = og.reg
+				break
+			}
+		}
+	}
+	if reg == nil || k.iface == nil {
+		return
+	}
+	key := debugIfaceKey(k.iface)
+	if reg.debugRendered == nil {
+		reg.debugRendered = map[string]map[*gen]bool{}
+	}
+	if reg.debugRendered[key] == nil {
+		reg.debugRendered[key] = map[*gen]bool{}
+	}
+	reg.debugRendered[key][g] = true
+}
+
+// debugImplemented spells each interface g's unit implements or boxes
+// into, as unitExistentialDebugImpls reads them: its impl blocks, those it
+// registered at instances of its generic types, its boxes, the std types
+// it holds as std interfaces, and every value its checked source enters
+// an interface with.
+func (g *gen) debugImplemented() map[string]bool {
+	out := map[string]bool{}
+	add := func(d *ifaceDef) {
+		if d != nil {
+			out[debugIfaceKey(d)] = true
+		}
+	}
+	implementers := slices.Clone(g.implOrder)
+	for _, inst := range g.genericImplQueue {
+		implementers = append(implementers, inst.impl)
+	}
+	for _, d := range implementers {
+		if d.recv.tag == tagNamed && d.recv.def != nil {
+			add(implIface(d))
+		}
+	}
+	for _, key := range g.boxes.order {
+		if g.boxes.plans[key] != nil {
+			add(key.iface)
+		}
+	}
+	for d, kinds := range g.stdProgHeld {
+		if len(kinds) > 0 {
+			add(d)
+		}
+	}
+	for _, e := range g.checkedErasures() {
+		add(e.iface)
+	}
+	return out
+}
+
+// keptDebugRenderings are reg's debugRendered as KeptDebugRenderings, the
+// renderer and implementer of each named by the path of its unit among
+// gens, as units are; a gen of no project unit renders as "".
+func keptDebugRenderings(reg *typeRegistry, gens []*gen, units []keptUnitState) []KeptDebugRendering {
+	if len(reg.debugRendered) == 0 {
+		return nil
+	}
+	path := map[*gen]string{}
+	implemented := map[string][]string{}
+	for i, u := range units {
+		if i >= len(gens) || gens[i] == nil || !u.project {
+			continue
+		}
+		path[gens[i]] = u.path
+		for key := range gens[i].debugImplemented() {
+			implemented[key] = append(implemented[key], u.path)
+		}
+	}
+	out := make([]KeptDebugRendering, 0, len(reg.debugRendered))
+	for key, renderers := range reg.debugRendered {
+		by := map[string]bool{}
+		for g := range renderers {
+			by[path[g]] = true
+		}
+		impl := slices.Clone(implemented[key])
+		sort.Strings(impl)
+		out = append(out, KeptDebugRendering{Iface: key, Renderers: sortedSet(by), Implementers: impl})
+	}
+	slices.SortFunc(out, func(a, b KeptDebugRendering) int { return strings.Compare(a.Iface, b.Iface) })
+	return out
+}
+
+// debugMiss is why the file at path, whose lowering on its own rendered
+// the interfaces rendered through every implementer's Debug and implements
+// those in implemented, cannot be linked with kept's other objects, or "".
+func debugMiss(kept []KeptDebugRendering, path string, rendered, implemented []string) string {
+	by := map[string]KeptDebugRendering{}
+	for _, r := range kept {
+		by[r.Iface] = r
+	}
+	other := func(paths []string) (string, bool) {
+		for _, p := range paths {
+			if p != path {
+				return p, true
+			}
+		}
+		return "", false
+	}
+	for _, key := range rendered {
+		r, ok := by[key]
+		if !ok {
+			return fmt.Sprintf("the file renders values held as %s through every implementer's Debug, and the whole lowering rendered none", key)
+		}
+		if p, ok := other(r.Implementers); ok {
+			return fmt.Sprintf("the file renders values held as %s through every implementer's Debug, and %s implements it", key, p)
+		}
+	}
+	impl := setOf(implemented)
+	for _, r := range kept {
+		p, ok := other(r.Renderers)
+		if !ok {
+			continue
+		}
+		if impl[r.Iface] || slices.Contains(r.Implementers, path) {
+			if p == "" {
+				p = "a std instance"
+			}
+			return fmt.Sprintf("%s renders values held as %s through every implementer's Debug, and the file implements it", p, r.Iface)
+		}
+	}
+	return ""
+}
+
+// rekeptDebugRenderings are kept with the file at path rendering the
+// interfaces in rendered and implementing those in implemented: a file
+// lowered on its own renders only interfaces no other file implements,
+// and implements only those no other unit renders (debugMiss).
+func rekeptDebugRenderings(kept []KeptDebugRendering, path string, rendered, implemented []string) []KeptDebugRendering {
+	ren, impl := setOf(rendered), setOf(implemented)
+	var out []KeptDebugRendering
+	for _, r := range kept {
+		r.Renderers = slices.DeleteFunc(slices.Clone(r.Renderers), func(p string) bool { return p == path })
+		r.Implementers = slices.DeleteFunc(slices.Clone(r.Implementers), func(p string) bool { return p == path })
+		if ren[r.Iface] {
+			r.Renderers = append(r.Renderers, path)
+			sort.Strings(r.Renderers)
+		}
+		if impl[r.Iface] {
+			r.Implementers = append(r.Implementers, path)
+			sort.Strings(r.Implementers)
+		}
+		if len(r.Renderers) > 0 {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // KeptLiteral is a LiteralSite of a kept unit, its cell and failure
@@ -176,6 +371,37 @@ type KeptUnit struct {
 	Decls map[string][32]byte
 	// Files are the files the object's positions are in.
 	Files []string
+	// Imports are the std modules the unit's file imports
+	// (moduleStdImports). With the relowered file's own they seed the
+	// shared modules a program lowered one file at a time links, which are
+	// its whole lowering's (linkedShared): a file's imports are part of the
+	// program's closure whether or not the file's lowering names anything
+	// of them.
+	Imports []string
+	// Refinements are the refinement literals the file checks, each with
+	// no Build, and Builds the object of a module whose functions are the
+	// Build of each that has one (KeptRefinement.Built), in order; Rules
+	// are the refinements the file declares, each with no Check, and
+	// RuleChecks the indexes of the rules that had one (a generic
+	// refinement's), each the next function of Builds after the literals'.
+	// A program relinked from the kept lowering checks every one again
+	// against the rules as they are now, since an edit of another file (a
+	// rule, a function a rule calls) can change the answer.
+	Refinements []KeptRefinement
+	Builds      []byte
+	Rules       []RefinementRuleSite
+	RuleChecks  []int
+}
+
+// KeptRefinement is a RefinementSite of a kept unit.
+type KeptRefinement struct {
+	// Site is the site with no Build and no step's Check; Built says it
+	// had a Build, the next function of its unit's Builds, and Checks are
+	// the indexes of the steps that had a Check, a generic refinement's, each
+	// the next function after that.
+	Site   RefinementSite
+	Built  bool
+	Checks []int
 }
 
 // FileMiss is LowerFile's answer when it cannot lower the file on its
@@ -238,6 +464,7 @@ type keptState struct {
 	erased       []string
 	boxed        []string
 	synthRefused []string
+	debug        []KeptDebugRendering
 	// why says why the lowering cannot be kept, "" when it can.
 	why string
 	// dangling is danglingLinks of the lowering's modules once PrepareKeep
@@ -248,8 +475,12 @@ type keptState struct {
 type keptUnitState struct {
 	key, path string
 	nodes     []ast.Node
+	imports   []string
 	mod       *ir.Module
 	project   bool
+	// refinements and rules are the unit's file's (gen.refinements).
+	refinements []RefinementSite
+	rules       []RefinementRuleSite
 }
 
 // keptStateOf records what Keep needs of a lowering of p, whose first own
@@ -277,7 +508,8 @@ func keptStateOf(p *Program, own int, gens []*gen, reg *typeRegistry, linked *li
 			k.why = "listed std modules lowered with the program"
 		}
 		project := i < own && !strings.HasPrefix(m.Name, "std/")
-		k.units = append(k.units, keptUnitState{key: m.Name, path: m.Path, nodes: m.Nodes, mod: gens[i].irMod, project: project})
+		k.units = append(k.units, keptUnitState{key: m.Name, path: m.Path, nodes: m.Nodes, imports: moduleStdImports(m), mod: gens[i].irMod, project: project,
+			refinements: gens[i].refinements, rules: gens[i].refinementRuleSites})
 		if !project {
 			continue
 		}
@@ -294,13 +526,14 @@ func keptStateOf(p *Program, own int, gens []*gen, reg *typeRegistry, linked *li
 	}
 	k.erased, k.boxed = sortedSet(reg.erasedInsts), sortedSet(reg.boxedEnums)
 	sort.Strings(k.synthRefused)
+	k.debug = keptDebugRenderings(reg, gens, k.units)
 	return k
 }
 
 // Keep is the lowering kept for lowering its files one at a time, or an
 // error saying why it cannot be: it was not a whole program's lowering, or
 // it holds what a file's lowering on its own does not reproduce (exported
-// functions, Go bindings, a typed literal checked at load in a std
+// functions, host functions of its own, a typed literal checked at load in a std
 // instance).
 func (r *Result) Keep() (*KeptLowering, error) {
 	k := r.kept
@@ -312,18 +545,18 @@ func (r *Result) Keep() (*KeptLowering, error) {
 	case len(r.Exports) > 0:
 		return nil, errors.New("irbuild: the program exports functions")
 	case len(r.irHostKeys) > 0:
-		return nil, errors.New("irbuild: the program has Go bindings")
+		return nil, errors.New("irbuild: the program declares host functions")
 	}
 	out := &KeptLowering{EntryPath: k.entryPath, HasMain: r.HasMain, EntryBoots: k.entryBoots,
 		Listed: k.listed, Erased: k.erased, Boxed: k.boxed, SynthRefused: k.synthRefused,
-		Declines: r.declines, Refusals: r.refusals}
+		Declines: r.declines, Refusals: r.refusals, DebugRenderings: k.debug}
 	lits, err := keptLiteralsOf(r.Literals, k.units, r.instMods)
 	if err != nil {
 		return nil, err
 	}
 	out.Literals = lits
 	for _, u := range k.units {
-		ku := KeptUnit{Key: u.key, Path: u.path}
+		ku := KeptUnit{Key: u.key, Path: u.path, Imports: u.imports}
 		if u.mod != nil {
 			data, files, err := encodeWithFiles(u.mod)
 			if err != nil {
@@ -333,6 +566,9 @@ func (r *Result) Keep() (*KeptLowering, error) {
 		}
 		if u.project {
 			ku.Decls = DeclFingerprints(u.nodes)
+		}
+		if err := ku.keepRefinements(u.path, u.refinements, u.rules); err != nil {
+			return nil, err
 		}
 		out.Units = append(out.Units, ku)
 	}
@@ -540,13 +776,14 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering, aske
 			return nil, miss("%s's declarations moved, and a std instance holds positions in it", f.Name)
 		}
 	}
-	std := stdlibLowering()
 	var ls *linkedStd
 	if len(kept.Listed) > 0 {
 		if ls = linkedStdFor(kept.Listed); ls == nil || ls.err != nil {
 			return nil, miss("the listed std modules are not linked")
 		}
 	}
+	// After the listed lowering, which decodes the shared modules it names.
+	std := stdlibLowering()
 	l := ir.NewLinker()
 	l.Know(std.sortedModules()...)
 	if ls != nil {
@@ -617,7 +854,7 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering, aske
 		return nil, miss("the file refuses %v, the whole lowering %v", got, kept.Refusals[f.Path])
 	}
 	if len(whole.Exports) > 0 || len(whole.irHostKeys) > 0 {
-		return nil, miss("the file exports a function or has Go bindings")
+		return nil, miss("the file exports a function or declares host functions")
 	}
 	st := whole.perFileTables
 	if extra := missing(st.erased, kept.Erased); extra != "" {
@@ -625,6 +862,9 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering, aske
 	}
 	if extra := missing(st.boxed, kept.Boxed); extra != "" {
 		return nil, miss("the file boxes an enum no other file did: %s", extra)
+	}
+	if why := debugMiss(kept.DebugRenderings, f.Path, st.debugRendered, st.debugImplemented); why != "" {
+		return nil, miss("%s", why)
 	}
 
 	var mod *ir.Module
@@ -668,12 +908,28 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering, aske
 				}
 			}
 		}
-		dropped, err := carryKept(mod, was, f.Name, kept.Units[old].Decls, DeclFingerprints(f.Nodes), relowering != nil, elsewhere)
+		newDecls := DeclFingerprints(f.Nodes)
+		dropped, err := carryKept(mod, was, f.Name, kept.Units[old].Decls, newDecls, relowering != nil, elsewhere)
 		if err != nil {
 			return nil, err
 		}
 		if len(dropped) > 0 {
 			gone := setOf(dropped)
+			// A dispatch entry of F's old object for a type F no longer
+			// makes it for, from a declaration F still has (an instance of
+			// F's generic impl another file boxes into an interface), is
+			// asked for by holding the type erased, which names nothing a
+			// file lowered again could ask for: the program is lowered
+			// whole. One whose declaration went goes with it.
+			reached := entriesReaching(was, gone)
+			for _, typ := range slices.Sorted(maps.Keys(reached)) {
+				for _, link := range reached[typ] {
+					decl, _ := templateDecl(link, f.Name, kept.Units[old].Decls)
+					if _, still := newDecls[decl]; still && !asked[link] {
+						return nil, miss("%s's dispatch entry for %s reached %s, which %s no longer makes", f.Name, typ, link, f.Name)
+					}
+				}
+			}
 			for _, m := range instances {
 				for _, s := range ir.ModuleSymbols(m) {
 					if gone[s.Link()] {
@@ -761,17 +1017,35 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering, aske
 	if err != nil {
 		return nil, err
 	}
-	libs := append([]*ir.Module(nil), std.sortedModules()...)
+	var listed []*ir.Module
 	if ls != nil {
-		libs = append(libs, ls.mods...)
+		listed = ls.mods
 	}
 	insts := append(instances, whole.instMods...)
-	libs = append(libs, insts...)
-	res = &Result{HasMain: kept.HasMain, IR: units, irLibraries: libs, instMods: insts, Literals: lits}
+	// The shared modules of the program's closure, as its whole lowering
+	// links them (GenerateIR): seeded by the imports of every file of the
+	// program, the file's as it is now and each other unit's as kept, not
+	// only of the files the file's check read.
+	imports := moduleStdImports(f)
+	for i, u := range kept.Units {
+		if i != old {
+			imports = append(imports, u.Imports...)
+		}
+	}
+	shared := std.linkedShared(std.irModules, imports, units, listed, insts)
+	libs := append(append(slices.Clip(shared), listed...), insts...)
+	refinements, rules, err := relinkedRefinements(kept, old, l, st.refinements, st.refinementRules)
+	if err != nil {
+		return nil, err
+	}
+	res = &Result{HasMain: kept.HasMain, IR: units, irLibraries: libs, instMods: insts, Literals: lits,
+		Refinements: refinements, RefinementRules: rules}
 	if ls != nil {
 		res.linkedMods = ls.units
 	}
-	res.file = &relowered{unit: old, mod: mod, instMods: whole.instMods, decls: DeclFingerprints(f.Nodes), literals: keptLits}
+	res.file = &relowered{unit: old, mod: mod, instMods: whole.instMods, decls: DeclFingerprints(f.Nodes), imports: moduleStdImports(f), literals: keptLits,
+		debugRendered: st.debugRendered, debugImplemented: st.debugImplemented,
+		refinements: st.refinements, rules: st.refinementRules}
 	for _, m := range p.Modules[1:] {
 		if m.bodies {
 			res.file.linked = others
@@ -787,11 +1061,19 @@ type relowered struct {
 	mod      *ir.Module
 	instMods []*ir.Module
 	decls    map[string][32]byte
+	// imports are the std modules the file imports (KeptUnit.Imports).
+	imports []string
 	// linked are the modules of the files read with their bodies, which
 	// hold the instances the file asked them for.
 	linked []*ir.Module
 	// literals are the program's kept literals with the file's new ones.
 	literals []KeptLiteral
+	// refinements and rules are the file's (Result.perFileTables).
+	refinements []RefinementSite
+	rules       []RefinementRuleSite
+	// debugRendered and debugImplemented are the file's
+	// (KeptDebugRendering).
+	debugRendered, debugImplemented []string
 }
 
 // relinkedLiterals are the typed literals the program LowerFileAmong links
@@ -841,6 +1123,101 @@ func relinkedLiterals(kept *KeptLowering, old int, decoded []*ir.Module, mod *ir
 	return sites, out, nil
 }
 
+// relinkedRefinements are the refinement literals and rules of the program
+// LowerFileAmong links, in unit order: each kept unit's from what it kept,
+// its literals' Builds decoded by l, and the relowered file's (the unit at
+// old) from its new lowering. vmhost checks every one again.
+func relinkedRefinements(kept *KeptLowering, old int, l *ir.Linker, fresh []RefinementSite, freshRules []RefinementRuleSite) ([]RefinementSite, []RefinementRuleSite, error) {
+	var sites []RefinementSite
+	var rules []RefinementRuleSite
+	for i, u := range kept.Units {
+		if i == old {
+			sites, rules = append(sites, fresh...), append(rules, freshRules...)
+			continue
+		}
+		var builds []*ir.Func
+		if u.Builds != nil {
+			m, err := decodeObject(l, u.Builds)
+			if err != nil {
+				return nil, nil, fmt.Errorf("irbuild: decoding %s's refinement literals: %w", u.Key, err)
+			}
+			builds = m.Funcs()
+		}
+		for _, kr := range u.Refinements {
+			s := kr.Site
+			if kr.Built {
+				if len(builds) == 0 {
+					return nil, nil, miss("%s's refinement literals do not hold the record of %s", u.Key, s.Text)
+				}
+				s.Build, builds = builds[0], builds[1:]
+			}
+			if len(kr.Checks) > 0 {
+				s.Steps = slices.Clone(s.Steps)
+			}
+			for _, i := range kr.Checks {
+				if len(builds) == 0 || i >= len(s.Steps) {
+					return nil, nil, miss("%s's refinement literals do not hold the check of %s", u.Key, s.Text)
+				}
+				s.Steps[i].Check, builds = builds[0], builds[1:]
+			}
+			sites = append(sites, s)
+		}
+		at := len(rules)
+		rules = append(rules, u.Rules...)
+		for _, i := range u.RuleChecks {
+			if len(builds) == 0 || i >= len(u.Rules) {
+				return nil, nil, miss("%s's refinement literals do not hold the check of its rule %d", u.Key, i)
+			}
+			rules[at+i].Check, builds = builds[0], builds[1:]
+		}
+	}
+	return sites, rules, nil
+}
+
+// keepRefinements sets u's Refinements, Builds, Rules and RuleChecks from
+// the sites and rules of the file at path.
+func (u *KeptUnit) keepRefinements(path string, sites []RefinementSite, rules []RefinementRuleSite) error {
+	u.Refinements, u.Builds, u.Rules, u.RuleChecks = nil, nil, slices.Clone(rules), nil
+	var builds *ir.Module
+	keep := func(f *ir.Func) {
+		if builds == nil {
+			builds = ir.NewModule(path + " refinement literals")
+		}
+		builds.AddFunc(f)
+	}
+	for _, s := range sites {
+		kr := KeptRefinement{Site: s, Built: s.Build != nil}
+		kr.Site.Build = nil
+		kr.Site.Steps = slices.Clone(s.Steps)
+		if s.Build != nil {
+			keep(s.Build)
+		}
+		for i, st := range s.Steps {
+			if st.Check != nil {
+				kr.Checks = append(kr.Checks, i)
+				kr.Site.Steps[i].Check = nil
+				keep(st.Check)
+			}
+		}
+		u.Refinements = append(u.Refinements, kr)
+	}
+	for i := range u.Rules {
+		if f := u.Rules[i].Check; f != nil {
+			u.RuleChecks = append(u.RuleChecks, i)
+			u.Rules[i].Check = nil
+			keep(f)
+		}
+	}
+	if builds != nil {
+		data, err := ir.EncodeObject(builds)
+		if err != nil {
+			return fmt.Errorf("irbuild: encoding %s's refinement literals: %w", path, err)
+		}
+		u.Builds = data
+	}
+	return nil
+}
+
 // Undefined is a linkage name among links that no module of the program
 // res links defines, or "": after the last file of a relink, the names a
 // file's lowering dropped as asked (LowerFileAmong) must be defined again.
@@ -875,7 +1252,7 @@ func (r *Result) Rekeep(kept *KeptLowering) (*KeptLowering, error) {
 	out := *kept
 	out.Units = append([]KeptUnit(nil), kept.Units...)
 	u := out.Units[f.unit]
-	u.Object, u.Decls, u.Files = nil, f.decls, nil
+	u.Object, u.Decls, u.Files, u.Imports = nil, f.decls, nil, f.imports
 	if f.mod != nil {
 		data, files, err := encodeWithFiles(f.mod)
 		if err != nil {
@@ -883,26 +1260,25 @@ func (r *Result) Rekeep(kept *KeptLowering) (*KeptLowering, error) {
 		}
 		u.Object, u.Files = data, files
 	}
+	if err := u.keepRefinements(u.Path, f.refinements, f.rules); err != nil {
+		return nil, err
+	}
 	out.Units[f.unit] = u
 	out.Literals = f.literals
+	out.DebugRenderings = rekeptDebugRenderings(kept.DebugRenderings, out.Units[f.unit].Path, f.debugRendered, f.debugImplemented)
 	out.Instances = append([][]byte(nil), kept.Instances...)
 	files := setOf(kept.InstanceFiles)
-	instances := append([]*ir.Module(nil), f.instMods...)
 	for _, m := range f.linked {
 		// A file read with its bodies made what this file asked of it (an
 		// instance of its generic function or interface default): it goes
 		// into that file's own object, where a whole lowering puts it and a
 		// later lowering of that file carries or drops it by its
 		// declaration.
-		merged, err := r.mergeLinked(&out, m)
-		if err != nil {
+		if err := r.mergeLinked(&out, m); err != nil {
 			return nil, err
 		}
-		if !merged {
-			instances = append(instances, m)
-		}
 	}
-	for _, m := range instances {
+	for _, m := range f.instMods {
 		if m.Empty() {
 			continue
 		}
@@ -924,9 +1300,22 @@ func (r *Result) Rekeep(kept *KeptLowering) (*KeptLowering, error) {
 
 // mergeLinked adds to the object of out's unit for linked's file each
 // function linked holds, by linkage name, that the object does not, with
-// the entries that dispatch to them. merged is false when out has no unit
-// for the file, or it is the relowered file.
-func (r *Result) mergeLinked(out *KeptLowering, linked *ir.Module) (merged bool, err error) {
+// the entries that dispatch to them. A unit with no object gets one: a file
+// whose declarations are all generic lowers nothing of its own, and the
+// instances other files ask it for are all its object holds. Every
+// function made from a project file's declaration is in that file's
+// object, so the file's next lowering carries it or drops it by its
+// declaration; one kept anywhere else would outlive an edit of its body.
+func (r *Result) mergeLinked(out *KeptLowering, linked *ir.Module) error {
+	var fns []*ir.Func
+	for _, fn := range linked.Funcs() {
+		if fn.Sym() != nil && fn.Sym().Link() != "" {
+			fns = append(fns, fn)
+		}
+	}
+	if len(fns) == 0 {
+		return nil
+	}
 	at := -1
 	for i, u := range out.Units {
 		if u.Path == linked.Name() {
@@ -934,27 +1323,27 @@ func (r *Result) mergeLinked(out *KeptLowering, linked *ir.Module) (merged bool,
 		}
 	}
 	if at < 0 || at == r.file.unit {
-		return false, nil
+		return fmt.Errorf("irbuild: %s, read with its bodies, is not another file of the kept program", linked.Name())
 	}
 	u := out.Units[at]
-	if u.Object == nil {
-		return false, nil
-	}
-	l := ir.NewLinker()
-	l.Know(r.irLibraries...)
-	// The object's symbols are the ones linked names.
-	l.Know(linked)
-	mod, err := decodeObject(l, u.Object)
-	if err != nil {
-		return false, fmt.Errorf("irbuild: decoding %s's object: %w", u.Key, err)
+	mod := ir.NewModule(u.Path)
+	if u.Object != nil {
+		l := ir.NewLinker()
+		l.Know(r.irLibraries...)
+		// The object's symbols are the ones linked names.
+		l.Know(linked)
+		var err error
+		if mod, err = decodeObject(l, u.Object); err != nil {
+			return fmt.Errorf("irbuild: decoding %s's object: %w", u.Key, err)
+		}
 	}
 	have := setOf(definedLinks(mod))
 	if have == nil {
 		have = map[string]bool{}
 	}
 	added := false
-	for _, fn := range linked.Funcs() {
-		if fn.Sym() == nil || fn.Sym().Link() == "" || have[fn.Sym().Link()] {
+	for _, fn := range fns {
+		if have[fn.Sym().Link()] {
 			continue
 		}
 		mod.AddFunc(fn)
@@ -962,16 +1351,16 @@ func (r *Result) mergeLinked(out *KeptLowering, linked *ir.Module) (merged bool,
 		added = true
 	}
 	if !added {
-		return true, nil
+		return nil
 	}
 	mod.CarryEntries(linked, func(s *ir.Symbol) bool { return s != nil && have[s.Link()] })
 	data, files, err := encodeWithFiles(mod)
 	if err != nil {
-		return false, err
+		return err
 	}
 	u.Object, u.Files = data, files
 	out.Units[at] = u
-	return true, nil
+	return nil
 }
 
 // WithDecls is kept with the declaration fingerprints of the files at the
@@ -1010,6 +1399,7 @@ func (kept *KeptLowering) AddUnit(key, path string) {
 func (kept *KeptLowering) RemoveUnit(path string) {
 	kept.Units = slices.DeleteFunc(kept.Units, func(u KeptUnit) bool { return u.Path == path })
 	kept.Literals = slices.DeleteFunc(slices.Clone(kept.Literals), func(l KeptLiteral) bool { return l.Unit == path })
+	kept.DebugRenderings = rekeptDebugRenderings(kept.DebugRenderings, path, nil, nil)
 	delete(kept.Declines, path)
 	delete(kept.Refusals, path)
 }
@@ -1129,6 +1519,28 @@ func carryKept(mod, was *ir.Module, key string, oldDecls, newDecls map[string][3
 	return dropped, nil
 }
 
+// entriesReaching answers, by the name of each type m's dispatch,
+// Display, row Debug, Equatable and Hashable entries are for, the linkage
+// names in gone of the functions those entries reach.
+func entriesReaching(m *ir.Module, gone map[string]bool) map[string][]string {
+	out := map[string][]string{}
+	add := func(typ, fn *ir.Symbol) {
+		if typ == nil || fn == nil || typ.Link() != "" || !gone[fn.Link()] || slices.Contains(out[typ.Name()], fn.Link()) {
+			return
+		}
+		out[typ.Name()] = append(out[typ.Name()], fn.Link())
+	}
+	for _, im := range m.Impls() {
+		add(im.Type, im.Func)
+	}
+	for _, rows := range [][]ir.DisplayImpl{m.DisplayImpls(), m.RowDebugImpls(), m.EquatableImpls(), m.HashableImpls()} {
+		for _, d := range rows {
+			add(d.Type, d.Func)
+		}
+	}
+	return out
+}
+
 // carryLinked is carry less each function that names a linkage name
 // neither have (mod's and carry's), elsewhere nor a function still carried
 // defines, until none does, with each one taken out added to dropped and
@@ -1197,9 +1609,9 @@ func templateDecl(link, key string, decls map[string][32]byte) (string, bool) {
 	return best, best != ""
 }
 
-// decodeObject decodes one object with l and links it.
-func decodeObject(l *ir.Linker, data []byte) (*ir.Module, error) {
-	im, err := l.Decode(data)
+// decodeObject decodes one object with l, with opts, and links it.
+func decodeObject(l *ir.Linker, data []byte, opts ...ir.DecodeOption) (*ir.Module, error) {
+	im, err := l.Decode(data, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -1212,7 +1624,7 @@ func decodeObject(l *ir.Linker, data []byte) (*ir.Module, error) {
 // The kept lowering's encoding.
 const (
 	keptMagic   = "NOMIKEPT"
-	keptVersion = 2
+	keptVersion = 9
 )
 
 // Encode writes k as bytes, with a CRC over them.
@@ -1228,6 +1640,7 @@ func (k *KeptLowering) Encode() []byte {
 		w.str(u.Path)
 		w.bytes(u.Object)
 		w.strs(u.Files)
+		w.strs(u.Imports)
 		names := make([]string, 0, len(u.Decls))
 		for n := range u.Decls {
 			names = append(names, n)
@@ -1238,6 +1651,25 @@ func (k *KeptLowering) Encode() []byte {
 			sum := u.Decls[n]
 			w.str(n)
 			b.Write(sum[:])
+		}
+		w.uv(uint64(len(u.Refinements)))
+		for _, kr := range u.Refinements {
+			w.refinement(kr)
+		}
+		w.bytes(u.Builds)
+		w.uv(uint64(len(u.Rules)))
+		for i, r := range u.Rules {
+			w.flag(slices.Contains(u.RuleChecks, i))
+			w.str(r.Path)
+			w.uv(uint64(r.Line))
+			w.uv(uint64(r.Col))
+			w.str(r.Type)
+			w.str(r.Rule)
+			w.str(r.TryFrom)
+			w.str(r.Key)
+			w.str(r.Instances)
+			w.strs(r.Bounds)
+			w.str(r.Unchecked)
 		}
 	}
 	w.uv(uint64(len(k.Instances)))
@@ -1263,6 +1695,12 @@ func (k *KeptLowering) Encode() []byte {
 	w.uv(uint64(len(k.Literals)))
 	for _, l := range k.Literals {
 		w.literal(l)
+	}
+	w.uv(uint64(len(k.DebugRenderings)))
+	for _, d := range k.DebugRenderings {
+		w.str(d.Iface)
+		w.strs(d.Renderers)
+		w.strs(d.Implementers)
 	}
 	body := b.Bytes()
 	var out bytes.Buffer
@@ -1299,6 +1737,7 @@ func DecodeKeptLowering(data []byte) (k *KeptLowering, err error) {
 	for i := 0; i < n && r.err == nil; i++ {
 		u := KeptUnit{Key: r.str(), Path: r.str(), Object: r.bytes()}
 		u.Files = r.strs()
+		u.Imports = r.strs()
 		d := r.count()
 		if d > 0 {
 			u.Decls = map[string][32]byte{}
@@ -1308,6 +1747,19 @@ func DecodeKeptLowering(data []byte) (k *KeptLowering, err error) {
 			var sum [32]byte
 			copy(sum[:], r.raw(32))
 			u.Decls[name] = sum
+		}
+		rn := r.count()
+		for j := 0; j < rn && r.err == nil; j++ {
+			u.Refinements = append(u.Refinements, r.refinement())
+		}
+		u.Builds = r.bytes()
+		rn = r.count()
+		for j := 0; j < rn && r.err == nil; j++ {
+			if r.flag() {
+				u.RuleChecks = append(u.RuleChecks, j)
+			}
+			u.Rules = append(u.Rules, RefinementRuleSite{Path: r.str(), Line: int(r.uv()), Col: int(r.uv()), Type: r.str(), Rule: r.str(), TryFrom: r.str(),
+				Key: r.str(), Instances: r.str(), Bounds: r.strs(), Unchecked: r.str()})
 		}
 		k.Units = append(k.Units, u)
 	}
@@ -1332,6 +1784,10 @@ func DecodeKeptLowering(data []byte) (k *KeptLowering, err error) {
 	n = r.count()
 	for i := 0; i < n && r.err == nil; i++ {
 		k.Literals = append(k.Literals, r.literal())
+	}
+	n = r.count()
+	for i := 0; i < n && r.err == nil; i++ {
+		k.DebugRenderings = append(k.DebugRenderings, KeptDebugRendering{Iface: r.str(), Renderers: r.strs(), Implementers: r.strs()})
 	}
 	if r.err != nil || len(r.b) != 0 {
 		return nil, bad
@@ -1421,6 +1877,109 @@ func (r *keptReader) literal() KeptLiteral {
 	}
 	s.CheckName = r.str()
 	return l
+}
+
+// The kinds of a kept refinement literal's value.
+const (
+	keptValueNone = iota
+	keptValueInt
+	keptValueBigInt
+	keptValueFloat
+	keptValueString
+	keptValueBool
+)
+
+// refinement writes kr: its site's position, text, type and value, then
+// its steps.
+func (w keptWriter) refinement(kr KeptRefinement) {
+	s := kr.Site
+	w.str(s.Path)
+	for _, n := range []int{s.Line, s.Col, s.EndLine, s.EndCol} {
+		w.uv(uint64(n))
+	}
+	w.str(s.Text)
+	w.str(s.Type)
+	w.str(s.Unchecked)
+	w.flag(kr.Built)
+	w.flag(s.Compound)
+	w.flag(s.Wraps)
+	switch v := s.Value.(type) {
+	case int64:
+		w.uv(keptValueInt)
+		w.uv(uint64(v))
+	case *rt.BigInt:
+		w.uv(keptValueBigInt)
+		w.str((*big.Int)(v).String())
+	case float64:
+		w.uv(keptValueFloat)
+		w.uv(math.Float64bits(v))
+	case string:
+		w.uv(keptValueString)
+		w.str(v)
+	case bool:
+		w.uv(keptValueBool)
+		w.flag(v)
+	default:
+		w.uv(keptValueNone)
+	}
+	w.uv(uint64(len(s.Steps)))
+	for i, st := range s.Steps {
+		w.str(st.Type)
+		w.str(st.Rule)
+		w.str(st.TryFrom)
+		w.str(st.Key)
+		w.flag(slices.Contains(kr.Checks, i))
+		w.uv(uint64(len(st.Via)))
+		for _, v := range st.Via {
+			w.str(v)
+		}
+	}
+}
+
+// refinement reads what keptWriter.refinement wrote.
+func (r *keptReader) refinement() KeptRefinement {
+	var kr KeptRefinement
+	s := &kr.Site
+	s.Path = r.str()
+	for _, n := range []*int{&s.Line, &s.Col, &s.EndLine, &s.EndCol} {
+		*n = int(r.uv())
+	}
+	s.Text, s.Type, s.Unchecked = r.str(), r.str(), r.str()
+	kr.Built = r.flag()
+	s.Compound = r.flag()
+	s.Wraps = r.flag()
+	switch r.uv() {
+	case keptValueInt:
+		s.Value = int64(r.uv())
+	case keptValueBigInt:
+		v, ok := rt.ParseIntValue(r.str())
+		if !ok {
+			r.fail()
+		}
+		s.Value = v
+	case keptValueFloat:
+		s.Value = math.Float64frombits(r.uv())
+	case keptValueString:
+		s.Value = r.str()
+	case keptValueBool:
+		s.Value = r.flag()
+	case keptValueNone:
+	default:
+		r.fail()
+	}
+	n := r.count()
+	for i := 0; i < n && r.err == nil; i++ {
+		st := RefinementSiteStep{Type: r.str(), Rule: r.str(), TryFrom: r.str(), Key: r.str()}
+		if r.flag() {
+			kr.Checks = append(kr.Checks, i)
+		}
+		vias := r.count()
+		for j := 0; j < vias && r.err == nil; j++ {
+			st.Via = append(st.Via, r.str())
+		}
+		s.Steps = append(s.Steps, st)
+	}
+	return kr
 }
 
 type keptReader struct {

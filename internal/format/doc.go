@@ -68,9 +68,11 @@
 //     "One-line if and binding else").
 //   - A blank line above a body's first statement goes, as none could
 //     follow a `{`; a `//!` prompt's body keeps its own.
-//   - A blank line right after a comment goes (emitWithTriviaParts): the
-//     lexer keeps none after a comment line, so a comment left on a
-//     header's line, which moves below it, loses the blank line after it
+//   - A blank line right after a comment goes, wherever the comment is
+//     written on a line of its own (withoutBlankAfterComment): the lexer
+//     keeps none after a comment line, so a comment left on a header's
+//     line, which moves below it into the first statement's or member's
+//     comments or the comments before `end`, loses the blank line after it
 //     too.
 //   - A block of several statements puts each on its own line:
 //     `a = 1; b = 2` becomes two lines.
@@ -115,6 +117,21 @@
 // stage follows goes in parentheses (emitIfParens), and an `if` stage that
 // another stage follows is written in block form.
 //
+// # A value after `=` or `:`
+//
+// A binding, a destructuring and a `once` (emitBindingValue), a struct
+// literal's field and a field's default (emitValueAfter) place their value
+// with one Group: the value on the name's line when it fits, else on the
+// lines below one indent in (belowWhenBroken). A pipeline takes that Group
+// in a binding; in every one of these positions, so does a value closedByEnd
+// says the grammar closes with `end`. Either way the value decides its own
+// layout again once it has moved, so an inline `if` or an inline pipeline
+// too wide for the name's line can sit on one line below it. Every other
+// value stays on the name's line: one closed by a bracket breaks inside its
+// brackets, where the next format finds the same break. The parser takes no
+// comment between `=` and the value, so a moved value's dangling comments
+// end its last line (withDanglingAfter).
+//
 // # Case arms
 //
 // A `case` always breaks, one arm per line, and its arms share one layout
@@ -130,6 +147,35 @@
 // one `case` always read as one table, so a reader never meets a short arm
 // laid out differently from its neighbours. Do not make arms break one at a
 // time.
+//
+// # Alignment
+//
+// The rules are in docs/tooling.md, "Formatting". Alignment is a pass after
+// the layout (align.go), so it cannot change a line break: the emitter
+// wraps each item that may align in marks (alignBlock, alignItem), a start,
+// an end and a mark where each column starts, and the renderer writes them
+// as bytes UTF-8 never holds (0xFF, 0xFE) without measuring them. A comment
+// may hold those bytes, so the renderer escapes them in any text it writes
+// (escapeMarks) and the pass writes them back. The renderer holds a
+// mark until the next text it writes, so a mark never sits in indentation
+// or among the spaces trimmed at a line's end. The renderer marks each
+// comment it writes after code on a line (commentMark). Render then
+// (alignLines) finds each block's items whose start, end and columns share
+// one line, splits them into runs of consecutive lines at one indent, and
+// pads each run's columns in display width (textWidth), section by
+// section where gofmt's rule splits it (alignSections: alignSmall and
+// alignRatio, rows excepted), unless a padded line would pass the width,
+// not counting a trailing comment, which fits do not count either. Trailing comments align last, over lines already padded.
+// Then it removes the marks. A comment line, a blank line or an item over
+// several lines breaks the run because its lines are not consecutive items.
+// Since the layout never sees padding and the parser ignores spacing
+// within a line, a second format makes the same breaks and the same
+// padding.
+//
+// The block a mark names is the construct whose items align: one per case,
+// struct declaration, literal, argument list or parameter list, made as it
+// is emitted. Every `once` declaration shares onceBlock, so consecutive
+// ones align whatever holds them.
 //
 // # A line break after a literal's opening bracket
 //
@@ -159,9 +205,18 @@
 // greedy (packGreedy), in display columns, with no column alignment, and is
 // decided when the list renders from the indent its elements start at, so
 // it depends only on the syntax tree, the list's position and whether the
-// source breaks after the opening bracket. Derive and impl conformance
-// lists use the same greedy packing, against the fixed conformanceWrapWidth
-// rather than the indent they render at.
+// source breaks after the opening bracket.
+//
+// # Operands and parentheses
+//
+// The formatter keeps the parentheses a source writes around anything but
+// a name, a literal, a call or a field access (emitGroupedExpr). Where an
+// operand has none, emitOperand asks token.OperandNeedsParens whether its
+// operator needs them beside the one it is an operand of. That predicate
+// reads internal/token's precedence table, the one the parser parses
+// with, and TestOperandNeedsParensIsTheParsersAnswer (internal/parser)
+// holds it to the parser for every operator, side and operand. The
+// formatter has no precedence table of its own.
 //
 // # Comparison and boolean operators
 //
@@ -255,6 +310,7 @@ type docLineSuffix struct { // see LineSuffix and CommentBefore
 	before bool
 }
 type docInString struct{ d Doc } // see InString
+type docMark struct{ s string }  // an alignment mark (align.go)
 
 // docBrokenTail is the part of a broken Group that follows a nested
 // document on its line, as render passes it to that document's fits checks:
@@ -278,6 +334,7 @@ func (docWithColumn) doc()   {}
 func (docAtLineIndent) doc() {}
 func (docLineSuffix) doc()   {}
 func (docInString) doc()     {}
+func (docMark) doc()         {}
 func (docBrokenTail) doc()   {}
 
 // Nil is the empty document.
@@ -371,8 +428,8 @@ func LocalBroken(d Doc) Doc { return docLocalBroken{d: d} }
 // do not make it break.
 func LocalBrokenBlock(d Doc) Doc { return docLocalBroken{d: d, firstLine: true} }
 
-// Hidden renders d normally but is invisible to ancestor `fits` /
-// `flatWidth` checks (returns true / 0). Used for content that should not
+// Hidden renders d normally but is invisible to ancestor `fits` checks.
+// Used for content that should not
 // influence structural break decisions — e.g. a trailing trivia comment
 // (`x = 1 // explanatory note`) shouldn't force the formatter to break
 // `x = 1` to make room for the comment. The comment can spill past the

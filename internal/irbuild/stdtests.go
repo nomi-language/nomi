@@ -17,8 +17,9 @@ package irbuild
 // module is a leaf: nothing links against it, so a case may call any module.
 //
 // Each case is an ordinary test body (irtestbody.go), so what it admits and
-// what it declines is the user test path's, including the VM-only retry. A
-// case inside a type's items has that type as its self type (`implSelf`), so a
+// what it declines is the user test path's, including the build deferred to
+// the end of the walk (irRetryWalkOnlyTestBodies). A case inside an impl
+// block's items has the block's receiver as its self type (`implSelf`), so a
 // bare same-owner call resolves as the member bodies' does. A bare call to
 // one of the module's own top-level functions, or its bare name as a value,
 // is what the module's own file alias spells (`encode(b)` is `hex.encode(b)`:
@@ -28,9 +29,7 @@ package irbuild
 import (
 	"fmt"
 	"path"
-	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -52,35 +51,6 @@ func stdModuleTestCases(nodes []ast.Node) []testCaseDecl {
 		}
 	}
 	return out
-}
-
-// StdlibTestModule is the module name of a stdlib source file, or "" when file
-// is not under the stdlib root: `<std>/calendar.nomi` is `calendar`.
-func StdlibTestModule(file string) string {
-	root, err := analysis.StdlibPath()
-	if err != nil {
-		return ""
-	}
-	abs, err := filepath.Abs(file)
-	if err != nil {
-		return ""
-	}
-	absRoot, err := filepath.Abs(root)
-	if err != nil {
-		return ""
-	}
-	if real, err := filepath.EvalSymlinks(abs); err == nil {
-		abs = real
-	}
-	if real, err := filepath.EvalSymlinks(absRoot); err == nil {
-		absRoot = real
-	}
-	rel, err := filepath.Rel(absRoot, abs)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) ||
-		!strings.HasSuffix(rel, ".nomi") {
-		return ""
-	}
-	return filepath.ToSlash(strings.TrimSuffix(rel, ".nomi"))
 }
 
 // GenerateStdlibTestIR lowers the test cases of stdlib module `module` for
@@ -149,15 +119,8 @@ func GenerateStdlibReferenceIR(module string, test *ast.TestDecl, fa *analysis.F
 // lowering's census.
 func generateStdlibTestIR(std *stdlibIndex, v *stdModuleView, nodes, cases []ast.Node, fa *analysis.FileAnalysis, libMods map[string]*ir.Module, extra []*ir.Module, link bool, dc *declineCensus) (*Program, *Result, error) {
 	module := v.module
-	offer := make(map[*stdCandidate]bool, len(v.settled)+len(v.withCycles))
-	for c := range v.settled {
-		offer[c] = true
-	}
-	for c := range v.withCycles {
-		offer[c] = true
-	}
 	newCasesGen := func(in *programBuild) *gen {
-		g := newStdGenIn(v.module, v.path, v.pkg, nodes, fa, v.cands, offer, v.onces, std, in)
+		g := newStdGenIn(v.module, v.path, v.pkg, nodes, fa, v.cands, v.settled, v.onces, std, in)
 		g.stdCases = true
 		return g
 	}
@@ -180,21 +143,13 @@ func generateStdlibTestIR(std *stdlibIndex, v *stdModuleView, nodes, cases []ast
 	if g.irMod != nil {
 		irMods = append(irMods, g.irMod)
 	}
-	pkgs := make([]string, 0, len(libMods))
-	for pkg := range libMods {
-		pkgs = append(pkgs, pkg)
-	}
-	sort.Strings(pkgs)
-	libs := make([]*ir.Module, 0, len(pkgs)+len(extra))
-	for _, pkg := range pkgs {
-		libs = append(libs, libMods[pkg])
-	}
-	libs = append(libs, extra...)
 	instMods := insts.modules()
 	for _, m := range instMods {
 		irLintFinished(m)
 	}
-	libs = append(libs, instMods...)
+	// The cached modules of the cases' closure (linkedShared), then the
+	// edited module's own lowering and the cases' instances.
+	libs := append(append(std.linkedShared(libMods, append([]string{module}, importedStdModules(nodes, true)...), irMods, extra, instMods), extra...), instMods...)
 	irWithdrawUnforceableReads(dc, irMods, libs)
 	for _, m := range irMods {
 		irLintFinished(m)
@@ -225,7 +180,7 @@ func (g *gen) lowerStdCases(nodes []ast.Node) {
 		g.testCase(c)
 		undo()
 	}
-	// The VM-only retries resolve bare same-owner calls the same way.
+	// The deferred builds resolve bare same-owner calls the same way.
 	g.irRetryWalkOnlyTestBodiesWith(withSelf)
 }
 
@@ -277,7 +232,7 @@ func generateStdlibTestIRWithProgramStd(v *stdModuleView, nodes, cases []ast.Nod
 	}
 	// An edited module's own lowering links after the cached modules, as
 	// generateStdlibTestIR links it, and before the program's instances.
-	cached := len(stdlibLowering().irModules)
+	cached := res.sharedStd
 	res.irLibraries = append(append(slices.Clip(res.irLibraries[:cached]), extra...), res.irLibraries[cached:]...)
 	prog := &Program{
 		Modules:  []Module{{Path: v.path, Name: v.module, Nodes: nodes, FA: fa, DeclaresTests: true}},
@@ -317,7 +272,7 @@ func (bl *irScalarBuilder) stdTestOwnType() bool {
 // one of:
 //
 //   - a name the module scope does not bind (`import std::duration.Duration`,
-//     `import std::io`, `import std::maybe.Maybe as Local`). No name-keyed
+//     `import std::io`, `import std::option.Option as Local`). No name-keyed
 //     lookup against the module scope finds it, so such a lookup declines,
 //     and every use the builder admits resolves by the checker's reference
 //     at its position (qualifierScope for a file qualifier).
@@ -329,9 +284,9 @@ func (bl *irScalarBuilder) stdTestOwnType() bool {
 //     whose alias the builder resolves as that module's own file alias.
 //   - a monomorphic std struct, enum or distinct type, whatever the module
 //     scope binds the name to (`import std::duration.Duration` beside a local
-//     `struct Duration`). The block's overlay answers the name in a type
-//     position (bindBlockImports), and an owner qualifier naming it is
-//     lowered through its module (stdOwnerByDecl).
+//     `struct Duration`). A type position is the type the checker recorded
+//     there, and a call qualified with it is the function its record names
+//     (typeQualCall).
 //   - a function, whatever the module scope binds the name to (`import
 //     std::io.print` beside a local `fn print` or `once print`). A call or value
 //     of the name resolves by the checker's reference at it (blockImported),
@@ -340,7 +295,7 @@ func (bl *irScalarBuilder) stdTestOwnType() bool {
 //     std::hex as codec` beside the file's `import std::base64 as codec`). A
 //     call or value through the qualifier resolves by the checker's
 //     reference at it (qualifierScope), and a type named through it by the
-//     visible block's import (moduleScope, blockModuleSymbol).
+//     checker's reference at the type's name.
 //
 // Any other import that rebinds a name the module scope binds to something
 // else is declined: a name-keyed lookup would answer the module scope's
@@ -435,26 +390,23 @@ func importPathString(n *ast.ImportStmt) string {
 // generic or not. The copy's callee stands at the field's position, where the checker
 // recorded the reference and its instantiated signature; a piped call stays
 // the piped call. A function the cached std lowering holds as a sibling
-// (stdlibSibling) keeps stdOwnFileQualifier's route.
+// (stdSiblingDecls) keeps stdOwnFileQualifier's route. In a std module
+// checked from edited source, a `//!` prompt's `import std::<module>`
+// binds the shared analysis's copy of the module, which is this file all
+// the same (namesOwnFile), and its function is this gen's (ownDecl).
 func (bl *irScalarBuilder) ownModuleCall(t *ast.Call, fa *ast.FieldAccess) (*ast.Call, bool) {
 	g := bl.g
 	obj, isIdent := ast.QualifierIdent(fa.Object)
-	if !isIdent || fa.Field == nil || irQualIsLocal(bl, obj.Name) {
+	if !isIdent || fa.Field == nil || bl.namesLocal(obj) || !g.namesOwnFile(obj) {
 		return nil, false
 	}
-	src := g.srcFA()
-	if scope := moduleScopeOf(src, obj.Name); scope == nil || scope != src.ModuleScope {
+	if decl := g.ownDecl(g.funcDeclAt(fa.Field.Line, fa.Field.Col)); g.sigByDecl[decl] == nil || g.stdSiblingDecls[decl] != nil {
 		return nil, false
 	}
-	method := fa.Field.Name
-	if g.funcs[method] == nil || g.stdlibSibling(method) != nil {
-		return nil, false
-	}
-	if _, shadowed := g.lookup(method); shadowed {
-		return nil, false
-	}
+	// The bare callee stands at the field, whose reference is the
+	// function, so it reads no local of the name.
 	bare := *t
-	bare.Func = &ast.Ident{Name: method, Line: fa.Field.Line, Col: fa.Field.Col}
+	bare.Func = &ast.Ident{Name: fa.Field.Name, Line: fa.Field.Line, Col: fa.Field.Col}
 	if bl.pipedCall == t {
 		bl.pipedCall = &bare
 	}
@@ -463,7 +415,7 @@ func (bl *irScalarBuilder) ownModuleCall(t *ast.Call, fa *ast.FieldAccess) (*ast
 
 // ownSiblingCall is ownModuleCall's converse, for a stdlib module the
 // process lowers once: a bare call to a top-level function of the module
-// the lowering holds as a sibling (stdlibSibling, f) is the call through the
+// the lowering holds as a sibling (stdSiblingDecls, f) is the call through the
 // module's own file alias, `encode(b)` in std/hex the call `hex.encode(b)`
 // is, whose route places named arguments and defaults (namedQualCall) and,
 // in an assertion subject, records the call's rows. In one of the module's
@@ -473,13 +425,14 @@ func (bl *irScalarBuilder) ownModuleCall(t *ast.Call, fa *ast.FieldAccess) (*ast
 // stdFuncPlan's already. The copy's field stands at the callee's position,
 // where the checker recorded the reference; a piped call stays the piped
 // call, and an Iter.loop's named step its step.
-func (bl *irScalarBuilder) ownSiblingCall(t *ast.Call, callee *ast.Ident, f *stdFunc, hasNamed bool) (*ast.Call, bool) {
+func (bl *irScalarBuilder) ownSiblingCall(t *ast.Call, f *stdFunc, hasNamed bool) (*ast.Call, bool) {
 	g := bl.g
-	if f != g.stdSiblings["."+callee.Name] || g.stdModule == "" {
+	callee := t.Func.(*ast.Ident)
+	if f.recv != "" || g.stdModule == "" {
 		return nil, false
 	}
-	alias := path.Base(g.stdModule)
-	if irQualIsLocal(bl, alias) {
+	alias := g.madeIdent(path.Base(g.stdModule), callee.Line, callee.Col)
+	if bl.namesLocal(alias) {
 		return nil, false
 	}
 	if bl.stdTestOwnType() {
@@ -491,7 +444,7 @@ func (bl *irScalarBuilder) ownSiblingCall(t *ast.Call, callee *ast.Ident, f *std
 	}
 	qualified := *t
 	qualified.Func = &ast.FieldAccess{
-		Object: &ast.Ident{Name: alias, Line: callee.Line, Col: callee.Col},
+		Object: alias,
 		Field:  &ast.Ident{Name: callee.Name, Line: callee.Line, Col: callee.Col},
 		Line:   callee.Line, Col: callee.Col,
 	}
@@ -507,24 +460,28 @@ func (bl *irScalarBuilder) ownSiblingCall(t *ast.Call, callee *ast.Ident, f *std
 
 // ownModuleAlias reports whether owner is this stdlib module's own file
 // alias, bound to the module's own scope.
-func (bl *irScalarBuilder) ownModuleAlias(owner string) bool {
+func (bl *irScalarBuilder) ownModuleAlias(owner *ast.Ident) bool {
 	g := bl.g
-	if g.stdModule == "" || g.fa == nil || owner != path.Base(g.stdModule) {
+	if g.stdModule == "" || g.fa == nil || owner.Name != path.Base(g.stdModule) {
 		return false
 	}
-	scope := moduleScopeOf(g.fa, owner)
+	scope := g.qualifierScope(owner)
 	return scope != nil && scope == g.fa.ModuleScope
 }
 
 // ownSiblingPlan plans `hex.add3(...)` in a body of std/hex (ownSiblingCall
 // writes it): the module's own top-level function, a sibling of the
 // lowering, as a bare positional call to it plans.
-func (bl *irScalarBuilder) ownSiblingPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
-	if bl.stdTestOwnType() || !bl.ownModuleAlias(owner) || bl.g.stdSiblings == nil {
+func (bl *irScalarBuilder) ownSiblingPlan(t *ast.Call, args irQualArgs, owner *ast.Ident) *irQualPlan {
+	if bl.stdTestOwnType() || !bl.ownModuleAlias(owner) {
 		return nil
 	}
-	f := bl.g.stdSiblings["."+method]
-	if f == nil {
+	fa, _ := t.Func.(*ast.FieldAccess)
+	if fa == nil || fa.Field == nil {
+		return nil
+	}
+	f := bl.g.stdSiblingDecls[bl.g.funcDeclAt(fa.Field.Line, fa.Field.Col)]
+	if f == nil || f.recv != "" {
 		return nil
 	}
 	return bl.stdFuncPlan(t, args, f)
@@ -536,12 +493,12 @@ func (bl *irScalarBuilder) ownSiblingPlan(t *ast.Call, args irQualArgs, owner, m
 // what stdFileQualifier matches. A module re-analyzed from edited source (a
 // tour reference editor, vmhost.StdlibReference) binds it to its own
 // new module scope instead, which is the same module.
-func (bl *irScalarBuilder) stdOwnFileQualifier(owner string) (string, bool) {
+func (bl *irScalarBuilder) stdOwnFileQualifier(owner *ast.Ident) (string, bool) {
 	g := bl.g
-	if !bl.stdTestOwnType() || g.fa == nil || owner != path.Base(g.stdModule) {
+	if !bl.stdTestOwnType() || g.fa == nil || owner.Name != path.Base(g.stdModule) {
 		return "", false
 	}
-	if scope := moduleScopeOf(g.fa, owner); scope != nil && scope == g.fa.ModuleScope {
+	if scope := g.qualifierScope(owner); scope != nil && scope == g.fa.ModuleScope {
 		return g.stdModule, true
 	}
 	return "", false

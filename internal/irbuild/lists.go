@@ -5,27 +5,28 @@ import (
 )
 
 // The `impl List<T>` method surface, reached type-qualified: `List.equal(xs,
-// ys)`, `List.head(xs)`, `List.tail(xs)`, `List.concat(a, b)`.
+// ys)`, `List.first(xs)`, `List.tail(xs)`, `List.concat(a, b)`.
 //
 // # Why this is an owner-keyed arm and not the stdlib path
 //
 // These are stdlib functions with ordinary declarations in std/lists.nomi, and
 // stdlib.go's index sees them: collectStdCandidates reads the receiver with
-// analysis.TypeExprBaseName, so the index holds `lists.List.head` and
-// `byType["List.head"]` resolves.
+// analysis.TypeExprBaseName, so the index holds `lists.List.first` and
+// `byType["List.first"]` resolves.
 //
 // What the index resolves TO for these declarations is a refusal: every method
 // of `impl List<T>` is generic over T, so its entry carries
 // `why == "stdlib generic function"` and its parameter kinds are kindInvalid.
 // The index answers with a scalar-subset signature or nothing, and
-// `*rt.List[T]` is not in the scalar subset. So stdlib.go can NAME these
+// a list is not in the scalar subset. So stdlib.go can NAME these
 // functions while this arm is what LOWERS them, by reading the receiver's kind
 // off the lowered argument, which is information the index does not carry and
 // by design will not.
 //
-// The ordering that makes both true is implCall's: listCall, mapCall and
-// iterCall are consulted BEFORE stdlibCall, so a `List.` call reaches the rt
-// implementation and never the index's generic refusal. Deleting this arm
+// The ordering that makes both true is typeQualCall's (irqualcall.go):
+// listCallPlan, mapCallPlan and iterCall are consulted BEFORE the stdlib
+// index, so a `List.` call reaches the rt implementation and never the
+// index's generic refusal. Deleting this arm
 // would replace a lowering with a refusal.
 //
 // # The receiver kind is visible here, which narrows the trap
@@ -38,8 +39,8 @@ import (
 // key, unless its own owner-keyed arm (sets.go, vectors.go, ranges.go) claims
 // the call first.
 
-// listFn is one `List.` function this builder lowers: the rt symbol, the arity,
-// and how the result kind is derived.
+// listFn is one `List.` function this builder lowers: the arity and how
+// the result kind is derived.
 //
 // Deliberately not every function std/lists.nomi declares. `List.next_item` is
 // not reached anywhere in the corpus, so it is absent rather than written and
@@ -48,8 +49,7 @@ import (
 // beside `equal` below; its `Ordering` result is an anchored, rt-declared,
 // process-wide type (stdenum.go).
 type listFn struct {
-	rtCall string
-	args   int
+	args int
 	// result names how the result kind is derived from the element kind. See
 	// listResultKind.
 	result string
@@ -57,26 +57,27 @@ type listFn struct {
 
 // listFuncs is the lowered surface of `impl List<T>`, minus equality.
 //
-// `equal` is absent on purpose and handled separately: its lowering is
-// collections.go's listEqual, shared with the `==` operator, because
-// std/lists.nomi:125 defines the method AS `a == b`. Giving it a row here would
+// `equal` is absent on purpose and handled separately: it is a call of an
+// Equatable impl the machine computes by shape (machineImpls), which
+// interfaceCall (ifacecall.go) lowers as the comparison `==` makes, because
+// std/lists.nomi defines the method AS `a == b`. Giving it a row here would
 // make it a second encoding of one semantics.
 //
-// Use across tests/: equal? 39 sites, head 4, tail 2,
+// Use across tests/: equal? 39 sites, first 4, tail 2,
 // concat 1.
 var listFuncs = map[string]listFn{
-	"head":   {rtCall: "rt.ListHead", args: 1, result: "maybe-elem"},
-	"tail":   {rtCall: "rt.ListTail", args: 1, result: "maybe-list"},
-	"concat": {rtCall: "rt.ListConcat", args: 2, result: "list"},
+	"first":  {args: 1, result: "option-elem"},
+	"tail":   {args: 1, result: "option-list"},
+	"concat": {args: 2, result: "list"},
 	// The second operand of remove_at is the index, an Int.
-	"remove_at": {rtCall: "rt.ListCellRemoveAt", args: 2, result: "list"},
+	"remove_at": {args: 2, result: "option-list"},
 }
 
 // listOrders reports whether a List of kind k has Nomi's list order, shared by
 // `List.compare` and by `<` / `>` / `<=` / `>=` on two Lists, refusing by name
 // when its element has none.
 //
-// Shared rather than agreed-upon, exactly as listEqual is and for the same
+// Shared rather than agreed-upon, exactly as List equality is and for the same
 // reason: `[1, 2] < [1, 3]` and `List.compare([1, 2], [1, 3])` are the SAME
 // operation — the operators desugar to `Comparable.compare` followed by an
 // Ordering match (std/comparable.nomi), and std's `impl Comparable for List<T>`
@@ -117,29 +118,30 @@ func (g *gen) elemOrders(k kind, at ast.Node) bool {
 	return (k == kindInt || k == kindFloat) && g.compareResolves(at, k, stdEnumKind(stdEnumOrdering))
 }
 
-// listResultKind turns a listFn's result tag into a kind.
+// listResultKind turns a listFn's result tag into a kind, for a List
+// function's call with no record (listCallPlan).
 func (g *gen) listResultKind(tag string, elem, recv kind, at ast.Node) (kind, bool) {
 	switch tag {
 	case "list":
 		return recv, true
-	case "maybe-elem":
-		return g.maybeOf(elem, at)
-	case "maybe-list":
-		return g.maybeOf(recv, at)
+	case "option-elem":
+		return g.optionOf(elem, at)
+	case "option-list":
+		return g.optionOf(recv, at)
 	}
 	return kindInvalid, false
 }
 
-// maybeOf is `Maybe<inner>`, asked of prelude.go rather than assembled here so
-// there is one shape of Maybe in the builder and not two. mapResultKind's rule.
-func (g *gen) maybeOf(inner kind, at ast.Node) (kind, bool) {
-	a, anchored := g.preludeNamed("Maybe")
+// optionOf is `Option<inner>`, asked of prelude.go rather than assembled here so
+// there is one shape of Option in the builder and not two. mapResultKind's rule.
+func (g *gen) optionOf(inner kind, at ast.Node) (kind, bool) {
+	a, anchored := preludeSpecAnchor(preludeSpecNamed("Option"))
 	if !anchored {
-		g.reject("List function without the prelude Maybe", inner.nomi(), at)
+		g.reject("List function without the prelude Option", inner.nomi(), at)
 		return kindInvalid, false
 	}
 	k := g.preludeInstance(a, []kind{inner})
-	// kindInvalid: reports — rejects an element type Maybe cannot be instantiated at.
+	// kindInvalid: reports — rejects an element type Option cannot be instantiated at.
 	if k == kindInvalid {
 		g.reject("List function over an unrepresentable element type", inner.nomi(), at)
 		return kindInvalid, false

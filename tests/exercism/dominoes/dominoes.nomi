@@ -3,9 +3,9 @@
 /// The `stones`, each the dots on its two halves, laid in a chain, each
 /// turned as it must be, where touching halves match and the two free ends
 /// match each other; `None` when no order makes one.
-pub fn chain(stones: List<(Int, Int)>) -> Maybe<List<(Int, Int)>>
+pub fn chain(stones: List<(Int, Int)>) -> Option<List<(Int, Int)>>
     case stones
-        [] -> Some([])
+        []                               -> Some([])
         [(start, stop) as first, ..rest] -> extend(start, stop, [first], rest)
     end
 end
@@ -15,10 +15,10 @@ end
 /// round, and backing out of any that leads nowhere.
 fn extend(
     start: Int,
-    stop: Int,
-    laid: List<(Int, Int)>,
-    left: List<(Int, Int)>,
-) -> Maybe<List<(Int, Int)>>
+    stop:  Int,
+    laid:  List<(Int, Int)>,
+    left:  List<(Int, Int)>,
+) -> Option<List<(Int, Int)>>
     if left == [] and start == stop then return Some(Iter.reverse(laid))
 
     left
@@ -32,5 +32,5 @@ end
 fn picks(stones: List<(Int, Int)>) -> Iter<((Int, Int), List<(Int, Int)>)>
     stones
     |> Iter.with_index()
-    |> Iter.map(fn (index, stone) -> (stone, List.remove_at(stones, index)))
+    |> Iter.map(fn (index, stone) -> (stone, List.remove_at(stones, index)!))
 end

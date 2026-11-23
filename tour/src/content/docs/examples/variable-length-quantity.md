@@ -24,7 +24,8 @@ end
 /// The base-128 digits of `n`, most significant first, with the high bit set
 /// on all but the last.
 fn encode_one(n: Int) -> List<Byte>
-    digits = Int.to_digits(n, 128)
+    // A quantity is never negative.
+    digits = Int.to_digits(NonNegativeInt.try_from(n)!, 128)
     last = Iter.count(digits) - 1
 
     digits
@@ -41,8 +42,8 @@ end
 pub fn decode(bytes: List<Byte>) -> Result<List<Int>, String>
     (pending, values) =
         bytes
-        |> Iter.map_reduce(None, fn pending: Maybe<Int>, byte ->
-            value = Maybe.with_default(pending, 0) <<< 7 ||| Byte.to_int(byte &&& 0x7F)
+        |> Iter.map_reduce(None, fn pending: Option<Int>, byte ->
+            value = Option.with_default(pending, 0) <<< 7 ||| Byte.to_int(byte &&& 0x7F)
 
             if byte &&& 0x80 == 0 then
                 (None, Some(value))
@@ -54,7 +55,7 @@ pub fn decode(bytes: List<Byte>) -> Result<List<Int>, String>
     if pending is Some(_) then return Err("incomplete sequence")
 
     values
-    |> Maybe.values()
+    |> Option.values()
     |> Iter.to_list()
     |> Ok()
 end
@@ -64,28 +65,28 @@ import variable_length_quantity
 
 test "encode a series of integers, producing a series of bytes"
     cases: List<(String, List<Int>, List<Byte>)> = [
-        ("zero", [0x0], [0x0]),
-        ("arbitrary single byte", [0x40], [0x40]),
-        ("asymmetric single byte", [0x53], [0x53]),
-        ("largest single byte", [0x7F], [0x7F]),
-        ("smallest double byte", [0x80], [0x81, 0x0]),
-        ("arbitrary double byte", [0x2000], [0xC0, 0x0]),
-        ("asymmetric double byte", [0xAD], [0x81, 0x2D]),
-        ("largest double byte", [0x3FFF], [0xFF, 0x7F]),
-        ("smallest triple byte", [0x4000], [0x81, 0x80, 0x0]),
-        ("arbitrary triple byte", [0x100000], [0xC0, 0x80, 0x0]),
-        ("asymmetric triple byte", [0x1D59C], [0x87, 0xAB, 0x1C]),
-        ("largest triple byte", [0x1FFFFF], [0xFF, 0xFF, 0x7F]),
-        ("smallest quadruple byte", [0x200000], [0x81, 0x80, 0x80, 0x0]),
-        ("arbitrary quadruple byte", [0x8000000], [0xC0, 0x80, 0x80, 0x0]),
-        ("asymmetric quadruple byte", [0x357704], [0x81, 0xD5, 0xEE, 0x4]),
-        ("largest quadruple byte", [0xFFFFFFF], [0xFF, 0xFF, 0xFF, 0x7F]),
-        ("smallest quintuple byte", [0x10000000], [0x81, 0x80, 0x80, 0x80, 0x0]),
-        ("arbitrary quintuple byte", [0xFF000000], [0x8F, 0xF8, 0x80, 0x80, 0x0]),
-        ("asymmetric quintuple byte", [0x86656105], [0x88, 0xB3, 0x95, 0xC2, 0x5]),
-        ("maximum 32-bit integer input", [0xFFFFFFFF], [0x8F, 0xFF, 0xFF, 0xFF, 0x7F]),
-        ("two single-byte values", [0x40, 0x7F], [0x40, 0x7F]),
-        ("two multi-byte values", [0x4000, 0x123456], [0x81, 0x80, 0x0, 0xC8, 0xE8, 0x56]),
+        ("zero",                         [0x0],              [0x0]),
+        ("arbitrary single byte",        [0x40],             [0x40]),
+        ("asymmetric single byte",       [0x53],             [0x53]),
+        ("largest single byte",          [0x7F],             [0x7F]),
+        ("smallest double byte",         [0x80],             [0x81, 0x0]),
+        ("arbitrary double byte",        [0x2000],           [0xC0, 0x0]),
+        ("asymmetric double byte",       [0xAD],             [0x81, 0x2D]),
+        ("largest double byte",          [0x3FFF],           [0xFF, 0x7F]),
+        ("smallest triple byte",         [0x4000],           [0x81, 0x80, 0x0]),
+        ("arbitrary triple byte",        [0x100000],         [0xC0, 0x80, 0x0]),
+        ("asymmetric triple byte",       [0x1D59C],          [0x87, 0xAB, 0x1C]),
+        ("largest triple byte",          [0x1FFFFF],         [0xFF, 0xFF, 0x7F]),
+        ("smallest quadruple byte",      [0x200000],         [0x81, 0x80, 0x80, 0x0]),
+        ("arbitrary quadruple byte",     [0x8000000],        [0xC0, 0x80, 0x80, 0x0]),
+        ("asymmetric quadruple byte",    [0x357704],         [0x81, 0xD5, 0xEE, 0x4]),
+        ("largest quadruple byte",       [0xFFFFFFF],        [0xFF, 0xFF, 0xFF, 0x7F]),
+        ("smallest quintuple byte",      [0x10000000],       [0x81, 0x80, 0x80, 0x80, 0x0]),
+        ("arbitrary quintuple byte",     [0xFF000000],       [0x8F, 0xF8, 0x80, 0x80, 0x0]),
+        ("asymmetric quintuple byte",    [0x86656105],       [0x88, 0xB3, 0x95, 0xC2, 0x5]),
+        ("maximum 32-bit integer input", [0xFFFFFFFF],       [0x8F, 0xFF, 0xFF, 0xFF, 0x7F]),
+        ("two single-byte values",       [0x40, 0x7F],       [0x40, 0x7F]),
+        ("two multi-byte values",        [0x4000, 0x123456], [0x81, 0x80, 0x0, 0xC8, 0xE8, 0x56]),
         (
             "many multi-byte values",
             [0x2000, 0x123456, 0xFFFFFFF, 0x0, 0x3FFF, 0x4000],
@@ -139,7 +140,7 @@ test result: ok. 31 passed, 0 failed
 
 - A number's bytes are its base-128 digits from `Int.to_digits(n, 128)`, with the high bit set on every digit but the last, `byte ||| 0x80`. No loop shifts seven bits at a time.
 - Decoding reads seven bits at a time, `value <<< 7 ||| Byte.to_int(byte &&& 0x7F)`, and a byte's continuation bit is `byte &&& 0x80`. The shifts and `&&&` bind like `*` and `|||` like `+`, as in Go, so neither needs parentheses.
-- `decode` is one `Iter.map_reduce` whose state is the number read so far, `Some` while its bytes continue and `None` between numbers, and whose output is `Some(value)` at each number's last byte. `Maybe.values` keeps those, and a state still `Some` at the end is the incomplete sequence.
+- `decode` is one `Iter.map_reduce` whose state is the number read so far, `Some` while its bytes continue and `None` between numbers, and whose output is `Some(value)` at each number's last byte. `Option.values` keeps those, and a state still `Some` at the end is the incomplete sequence.
 - The one error is `Err("incomplete sequence")`, the canonical message, as grains does: an `Error` enum would add a type for one variant.
 - Bytes are `List<Byte>`, as the canonical `List<u8>` is, written in hex in the tests (`0x7F`), as the canonical data's comments ask of a track's tests. An Int literal where a `Byte` is expected is one, so the tables' types are written once on `cases` and every byte is a plain literal. Encoding turns each digit, always below 128, into a Byte with `Int.to_byte(digit)!`; decoding reads a byte's bits back with `Byte.to_int`.
 - The encode and decode groups are one `subtests` table each, named by the description column.

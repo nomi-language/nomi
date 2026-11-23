@@ -3,8 +3,8 @@ package analysis
 import "github.com/nomi-language/nomi/internal/ast"
 
 // Conversion is a value whose type converts to the expected one below its
-// top (FileAnalysis.Conversions): a `Maybe<List<Int>>` where a
-// `Maybe<Display>` is expected, a `Box<Circle>` where a `Box<Shape>` is,
+// top (FileAnalysis.Conversions): an `Option<List<Int>>` where an
+// `Option<Display>` is expected, a `Box<Circle>` where a `Box<Shape>` is,
 // a `() -> Int` where a `() -> Display` is (spec §5 *Covariant
 // conversion*). The IR builder relabels the value where Cost says it
 // costs nothing, and otherwise rebuilds it with each part converted,
@@ -16,7 +16,7 @@ type Conversion struct {
 	// Boxes is each part of From that enters an interface in To, with the
 	// impl the checker selects for it, as a Coercion records a value
 	// entering an interface at the top: a `List<Int>` element entering
-	// Display in `Maybe<List<Int>>` to `Maybe<Display>`. A part of a
+	// Display in `Option<List<Int>>` to `Option<Display>`. A part of a
 	// function's parameter enters the other way: the wrapper boxes the
 	// argument it passes on.
 	Boxes []*Coercion
@@ -40,14 +40,14 @@ const (
 	// relabels it.
 	ConversionFree ConversionCost = iota
 	// ConversionRebuilds is a value built again with each part converted:
-	// a collection, a Maybe, Result or user enum, a tuple, record or
+	// a collection, an Option, Result or user enum, a tuple, record or
 	// struct, or a function wrapped in one that converts its arguments
 	// and result.
 	ConversionRebuilds
 	// ConversionPerInstance is a value whose cost its generic body's
 	// instances decide: a part of a type parameter's type enters an
-	// interface, free for an instance at Int and a rebuild for one at a
-	// Maybe. The IR builder decides each instance from its kinds.
+	// interface, free for an instance at Int and a rebuild for one at an
+	// Option. The IR builder decides each instance from its kinds.
 	ConversionPerInstance
 )
 
@@ -74,7 +74,7 @@ func (c *checker) recordConversion(n ast.Node, exp, t Type) {
 // type the program declares is rebuilt whenever a part converts, since
 // its value names its type arguments (internal/irbuild, irrelabel.go).
 func conversionCost(want, have Type, flipped bool) ConversionCost {
-	want, have = resolveTypeVar(want), resolveTypeVar(have)
+	want, have = refinementRunTime(resolveTypeVar(want)), refinementRunTime(resolveTypeVar(have))
 	if want == nil || have == nil || want == have || isEmptyTuple(want) || isEmptyTuple(have) {
 		return ConversionFree
 	}
@@ -165,23 +165,33 @@ func conversionCost(want, have Type, flipped bool) ConversionCost {
 			add(conversionCost(normalizeReturn(w.Return), normalizeReturn(h.Return), flipped))
 		}
 	case *StructType:
-		if h, ok := have.(*StructType); ok && sameGenericDecl(w, h) {
+		if h, ok := have.(*StructType); ok && sameTypeShape(w, h) {
 			add(argsCost(w, w.TypeArgs, h.TypeArgs, flipped))
 		}
 	case *EnumType:
-		if h, ok := have.(*EnumType); ok && sameGenericDecl(w, h) {
+		if h, ok := have.(*EnumType); ok && sameTypeShape(w, h) {
 			add(argsCost(w, w.TypeArgs, h.TypeArgs, flipped))
 		}
 	case *DistinctType:
-		if h, ok := have.(*DistinctType); ok && sameGenericDecl(w, h) {
+		if h, ok := have.(*DistinctType); ok && sameTypeShape(w, h) {
 			add(argsCost(w, w.TypeArgs, h.TypeArgs, flipped))
 		}
 	}
 	return worst
 }
 
+// refinementRunTime is t, or for a distinct refinement its base, the value
+// it is at run time, which a conversion converts: a NonEmptyList<Circle> to
+// a NonEmptyList<Shape> converts the List under it.
+func refinementRunTime(t Type) Type {
+	if refinementOf(t) != nil {
+		return resolveTypeVar(RefinementBase(t))
+	}
+	return t
+}
+
 // argsCost is conversionCost over the type arguments of two instances of
-// the generic type t: what its parts cost for a std collection (Maybe,
+// the generic type t: what its parts cost for a std collection (Option,
 // Result, Set, Vector), and a rebuild for any other whose arguments
 // convert at all.
 func argsCost(t Type, ws, hs []Type, flipped bool) ConversionCost {
@@ -233,7 +243,7 @@ func conversionParts(want, have Type, box func(Type, Type)) bool {
 // struct's field type, as `Sink{take: f}` expects `(T) -> String`), and
 // converts nothing.
 func convParts(want, have Type, flipped bool, box func(Type, Type)) bool {
-	want, have = resolveTypeVar(want), resolveTypeVar(have)
+	want, have = refinementRunTime(resolveTypeVar(want)), refinementRunTime(resolveTypeVar(have))
 	if want == nil || have == nil || want == have {
 		return false
 	}
@@ -334,15 +344,15 @@ func convParts(want, have Type, flipped bool, box func(Type, Type)) bool {
 		}
 		return convParts(normalizeReturn(w.Return), normalizeReturn(h.Return), flipped, box) || changed
 	case *StructType:
-		if h, ok := have.(*StructType); ok && sameGenericDecl(w, h) {
+		if h, ok := have.(*StructType); ok && sameTypeShape(w, h) {
 			return argParts(w, w.TypeArgs, h.TypeArgs, flipped, box)
 		}
 	case *EnumType:
-		if h, ok := have.(*EnumType); ok && sameGenericDecl(w, h) {
+		if h, ok := have.(*EnumType); ok && sameTypeShape(w, h) {
 			return argParts(w, w.TypeArgs, h.TypeArgs, flipped, box)
 		}
 	case *DistinctType:
-		if h, ok := have.(*DistinctType); ok && sameGenericDecl(w, h) {
+		if h, ok := have.(*DistinctType); ok && sameTypeShape(w, h) {
 			return argParts(w, w.TypeArgs, h.TypeArgs, flipped, box)
 		}
 	}
@@ -372,9 +382,10 @@ func argParts(t Type, ws, hs []Type, flipped bool, box func(Type, Type)) bool {
 // anonymous record entering std's Struct; and, entering std's Display, a
 // Decimal or Byte, whose text the machine renders itself, or a tuple or
 // record whose every part the rendering reads off it (displayReadsOff). A
-// std struct enters std's Display and Debug boxed.
+// std struct enters std's Display and Debug boxed. A distinct refinement
+// enters as its base does, the value it is at run time.
 func entersAsItself(it *InterfaceType, have Type) bool {
-	have = resolveTV(have)
+	have = resolveTypeVar(RefinementBase(resolveTypeVar(have)))
 	if st, ok := have.(*StructType); ok && isStdOrigin(st.Origin) && (isStdInterfaceNamed(it, "Display") || isStdInterfaceNamed(it, "Debug")) {
 		// A std struct's own Display may be a host function or a body the
 		// program never lowers, so it enters std's Display and Debug boxed
@@ -384,7 +395,7 @@ func entersAsItself(it *InterfaceType, have Type) bool {
 	if carriesOwnType(have) {
 		return true
 	}
-	if it.Name == "Struct" && isStdOrigin(it.Origin) {
+	if isStdType(it, stdStructType) {
 		_, record := have.(*AnonStructType)
 		return record
 	}
@@ -403,11 +414,11 @@ func entersAsItself(it *InterfaceType, have Type) bool {
 // displayReadsOff reports whether a Display value holding a value of type
 // t renders it from the value alone: a value that enters Display as
 // itself, a Display value, a List, Vector, Map, tuple or record of such
-// parts, rendered as its shape around them, a Maybe, Result or Set,
+// parts, rendered as its shape around them, an Option, Result or Set,
 // rendered by std's impl at its own type, or a declared non-generic enum,
 // by its own impl (irbuild's irErases).
 func displayReadsOff(display *InterfaceType, t Type) bool {
-	t = resolveTV(t)
+	t = resolveTypeVar(t)
 	if it, ok := t.(*InterfaceType); ok {
 		return isStdInterfaceNamed(it, "Display")
 	}
@@ -434,7 +445,7 @@ func displayReadsOff(display *InterfaceType, t Type) bool {
 		}
 		return true
 	case *DistinctType:
-		if h.Name == "Vector" && isStdOrigin(h.Origin) && len(h.TypeArgs) == 1 {
+		if isStdType(h, stdVectorType) && len(h.TypeArgs) == 1 {
 			return all(h.TypeArgs[0])
 		}
 	case *EnumType:

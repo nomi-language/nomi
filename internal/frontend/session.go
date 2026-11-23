@@ -5,7 +5,6 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
-	"github.com/nomi-language/nomi/internal/syntheticextern"
 )
 
 // A program of in-memory files that grows one file at a time, as a REPL
@@ -31,9 +30,6 @@ func (c *Checker) SessionSource(text func(key string) (string, bool)) *analysis.
 			if err != nil {
 				return nil, false
 			}
-			if nodes, err = syntheticextern.Inject(nodes, c.cfg.SyntheticExterns, true); err != nil {
-				return nil, false
-			}
 			return analysis.ExpandDeclarations(nodes, c.site(key)), true
 		},
 		PrepareEntry: func(nodes []ast.Node) ([]ast.Node, []analysis.TypeError) {
@@ -48,7 +44,6 @@ func (c *Checker) SessionSource(text func(key string) (string, bool)) *analysis.
 			}))
 			StripAttachedTests(nodes)
 			errs = append(errs, analysis.CheckDuplicateTestNames(nodes)...)
-			nodes, _ = analysis.SynthesizeDerives(nodes)
 			return analysis.SynthesizeUniversalDebug(nodes), errs
 		},
 		Loader:     loader,
@@ -89,7 +84,7 @@ func (c *Checker) CheckSessionFile(pi *analysis.ProgramInterfaces, key, name, sr
 	errs = append(errs, c.kept(check.Check)...)
 	var boot *ast.FuncDef
 	for _, n := range check.FileNodes[bootFile] {
-		if fn, ok := n.(*ast.FuncDef); ok && fn.Name == "boot" && !fn.ImplFunction {
+		if fn, ok := n.(*ast.FuncDef); ok && fn.Name == "boot" {
 			boot = fn
 		}
 	}
@@ -100,6 +95,7 @@ func (c *Checker) CheckSessionFile(pi *analysis.ProgramInterfaces, key, name, sr
 	errs = append(errs, analysis.FinalizeCoherence(fa)...)
 	errs = append(errs, check.EntryChecks...)
 	errs = append(errs, analysis.CheckBootScope(fa, nodes)...)
+	errs = append(errs, analysis.CheckOnceCycles(fa, nodes)...)
 	analysis.MarkTailCalls(nodes)
 	if ds := stdDefectDiagnostics(c.lib); ds != nil {
 		return check, ds

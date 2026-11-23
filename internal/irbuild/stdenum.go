@@ -11,21 +11,21 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// A MONOMORPHIC stdlib enum, as a Go type declared in rt:
+// A monomorphic stdlib enum that rt also declares as a Go type:
 // `std/comparable.Ordering` and the rows in stdEnumSpecs beside it.
 //
 // # Not the same population as prelude.go, and not the same as opaque.go
 //
-// prelude.go's subjects are GENERIC (`Maybe<T>`, `Result<T, E>`): a mention
-// carries type arguments, so its *typeDef is INTERNED PER GEN on the rendered
-// Go type unless its arguments are package-neutral (stdprelude.go).
-// opaque.go's subjects are DISTINCT types over a scalar.
+// prelude.go's subjects are generic (`Option<T>`, `Result<T, E>`): a mention
+// carries type arguments, so its *typeDef is interned per gen unless its
+// arguments are package-neutral (stdprelude.go). opaque.go's subjects are
+// distinct types over a scalar.
 //
-// These are neither: a monomorphic ENUM. The mechanism is opaque.go's line for
-// line — a PROCESS-WIDE *typeDef, anchored per module by the analyzer's own
-// (Origin, Name) rule with
-// the declaration's SHAPE validated, and `rtDeclared` so nothing emits a second
-// Go declaration for it.
+// These are neither: a monomorphic enum. The mechanism is opaque.go's: a
+// process-wide *typeDef, anchored per module by the analyzer's own
+// (Origin, Name) rule with the declaration's shape validated, and marked
+// `rtDeclared`, so the def is package-neutral and every gen that names the
+// type holds the same pointer.
 //
 // Sharing the def is not an optimization, for the same reason opaque.go's
 // comment gives: a stdFunc's parameter and result kinds are built once in
@@ -42,7 +42,7 @@ import (
 // Ordering match, and Comparable is the STRONG operator demand: `<` on a type
 // with no `Comparable` impl is a compile-time missing-impl error, unlike `==`,
 // which falls back to structural equality. So the type is the whole ordering
-// surface of the language, not one enum — see compareCall in native.go.
+// surface of the language, not one enum.
 
 // stdEnumSpec is one monomorphic stdlib enum: what this builder believes std
 // declares, and which Go type in rt it is.
@@ -56,14 +56,15 @@ type stdEnumSpec struct {
 	// the reason opaqueSpec.goType is: a rename or a deletion in rt is then a
 	// Go compile error in this file, and the pairing is checked by reflection in tests.
 	goType reflect.Type
-	// tagField is the exported Go field holding the variant tag.
+	// tagField is the name of goType's field holding the variant tag.
+	// TestStdEnumSpecReachesTheRealRtType checks that goType has a uint8
+	// field of this name.
 	tagField string
-	// variants are the declared variants in DECLARATION ORDER, which is what
+	// variants are the declared variants in declaration order, which is what
 	// fixes the tags: variant i gets tag i+1, and 0 stays reserved invalid. rt
 	// declares the same tags as named constants so the pairing is checkable by
 	// eye against the std source; TestStdEnumTagsMatchRT asserts the two agree,
-	// because this list is the only thing the Go-spelled composite literals are
-	// derived from.
+	// because this list is the only thing the def's tags are derived from.
 	variants []stdEnumVariantSpec
 }
 
@@ -76,9 +77,8 @@ type stdEnumSpec struct {
 // stdStructSpec's reason. A scalar is the strongest form of package-neutral,
 // not the only one: `kind.packageNeutral` also answers true for a `tagNamed`
 // whose def is `rtDeclared`, and sharedcomp.go gives a structural kind over
-// neutral components PROCESS-WIDE identity. So `*rt.List[rt.Json]` and
-// `rt.Map[string, rt.Json]` are neutral, as they are for stdstruct.go's
-// `kindOf`.
+// neutral components process-wide identity. So `List<Json>` and
+// `Map<String, Json>` are neutral, as they are for stdstruct.go's `kindOf`.
 //
 // What a non-scalar payload costs is BOOTSTRAP ORDER when it is
 // SELF-REFERENTIAL, which `std/json.Json` is: its payload kinds cannot be built
@@ -99,19 +99,17 @@ type stdEnumVariantSpec struct {
 	// ref is the stdEnumSpecs INDEX a container payload's element names, for the
 	// two container forms, and -1 otherwise.
 	//
-	// Positional rather than by name for stdEnumOrdering's reason, and pinned by
-	// TestStdEnumSpecIndicesNameTheirRow so a row inserted above it fails by
-	// name rather than silently repointing the payload at another enum. A row
-	// may name ITSELF, which is the whole point: `Json.Arr` is `List<Json>`.
+	// Positional rather than by name for stdEnumOrdering's reason. A row may
+	// name ITSELF, which is the whole point: `Json.Arr` is `List<Json>`.
 	ref int
-	// field is the exported Go field in rt the payload is stored in, empty for
-	// a bare variant.
+	// field is the name of goType's field for the payload, empty for a bare
+	// variant. stdEnumDefs keys the def's slots by it: each distinct name is
+	// one slot. TestStdEnumSpecReachesTheRealRtType counts the distinct names
+	// against goType's fields.
 	//
-	// Several variants may name the SAME field, and that is the builder's own
-	// dedup rule rather than a shortcut: one slot per distinct underlying Go
-	// type, reused across variants because only one variant is live at a time
-	// (types.go's assignSlots). calendar.Error's five variants all carry a
-	// String, so rt.CalendarError has one `Msg` field for all five.
+	// Several variants may name the same field and so share one slot, since
+	// only one variant is live at a time. calendar.Error's five variants all
+	// carry a String, so rt.CalendarError has one `Msg` field for all five.
 	field string
 	// nomiField is the NOMI field name a payloadStructScalar variant declares,
 	// empty for every other form.
@@ -127,20 +125,21 @@ type stdEnumVariantSpec struct {
 	//
 	// A separate slice rather than a generalisation of `nomiField`/`field`
 	// because the two forms differ in what they OWE, not only in arity: this
-	// one states a per-field type that need not be a scalar and a per-field Go
-	// default, and folding it into the singular pair would put two empty
+	// one states a per-field type that need not be a scalar and a per-field
+	// default value, and folding it into the singular pair would put two empty
 	// strings on every existing row to describe a shape none of them has.
 	fields []stdEnumFieldSpec
-	// declType is the Nomi type NAME a payloadScalar variant's declaration must
-	// spell when its payload is not one of the five scalars — `UpTo Duration`.
-	// Empty for a payload the `scalarKind` comparison can check by itself.
+	// decl is the payload's type as std's declaration writes it (typeText),
+	// for payloadScalar and payloadStructScalar: the scalar's own name, or
+	// the std newtype's (`UpTo Duration`). The container and std-struct forms
+	// spell the row `ref` names instead (payloadDecl).
 	//
 	// Its own field rather than a reuse of `nomiField`, which is empty for
 	// every positional row and would therefore have been available: the two
 	// answer different questions, and a reader who found a TYPE name in a field
 	// documented as "the NOMI field name a struct-shaped variant declares"
 	// would be right to distrust everything around it.
-	declType string
+	decl string
 }
 
 // stdEnumPayloadForm is the closed set of payload shapes this family admits.
@@ -212,8 +211,8 @@ const (
 	//  3. A DEFAULT, which payloadStructScalar rejects outright with a stated
 	//     reason — "a default is Nomi source belonging to the declaring module,
 	//     and a shared def has no gen to lower it in". THAT REASON IS CORRECT
-	//     AND THIS FORM DOES NOT WEAKEN IT: the default here is a GO expression
-	//     stated in the spec (`goDeflt`), lowered nowhere, so no gen is asked to
+	//     AND THIS FORM DOES NOT WEAKEN IT: the default here is an rt constant
+	//     stated in the spec (`deflt`), lowered nowhere, so no gen is asked to
 	//     lower std's Nomi source. What the spec then owes is that the two
 	//     encodings agree, and TestBackoffDefaultsMatchTheStdDeclaration reads
 	//     std's declared default text and rt's constant and holds them equal —
@@ -229,7 +228,8 @@ const (
 // stdEnumFieldSpec is one NAMED field of a payloadStructFields variant.
 //
 // `nomi` is what the declaration spells and what a pattern binds; `field` is
-// rt's exported Go field. Two names rather than one derived from the other, for
+// the name of goType's field for it, which keys the field's slot in
+// stdEnumDefs. Two names rather than one derived from the other, for
 // structScalarVariant's reason: deriving `MaxRestarts` from `max_restarts`
 // would be a naming rule this package would then own, and rt's struct is
 // hand-written.
@@ -242,17 +242,15 @@ type stdEnumFieldSpec struct {
 	// opaque is the opaqueSpecs INDEX of a std newtype field, or -1. See
 	// payloadStructFields' point 2 for why an index rather than a kind.
 	opaque int
-	// declType is the Nomi type name the declaration must spell for an opaque
-	// field, checked against the annotation. Empty for a scalar field, whose
-	// annotation is checked by `scalarKind` instead.
-	declType string
-	// goDeflt is the Go expression that fills this field when a literal omits
-	// it, or "" for a field with no default.
-	//
-	// A STRING rather than a kind-tagged value, because it is spelled verbatim
-	// into a composite literal and its only consumer is that spelling. Its
-	// agreement with std's declared default is a TEST's job, not a type's.
-	goDeflt string
+	// decl is the field's type as std's declaration writes it (typeText): the
+	// scalar's own name, or the std newtype's.
+	decl string
+	// deflt is the value that fills this field when a literal omits it, an rt
+	// constant, or nil for a field with no default. An Int, or the Int a
+	// wrapping distinct such as Duration holds. Its agreement with std's
+	// declared default is a test's job
+	// (TestBackoffDefaultsMatchTheStdDeclaration).
+	deflt *int64
 }
 
 // fieldKind is the kind this field holds.
@@ -269,9 +267,11 @@ func bareVariant(name string) stdEnumVariantSpec {
 }
 
 // scalarVariant is the common carrying row: a payload whose kind is a fixed
-// scalar, stored in rt's `field`.
+// scalar, stored in rt's `field`. A scalar is written as its own name, which
+// is the kind's (kind.nomi), so the row's spelling is derived rather than
+// stated twice; std writes no refinement in an enum payload.
 func scalarVariant(name, field string, k kind) stdEnumVariantSpec {
-	return stdEnumVariantSpec{nomi: name, form: payloadScalar, scalar: k, ref: -1, field: field}
+	return stdEnumVariantSpec{nomi: name, form: payloadScalar, scalar: k, decl: k.nomi(), ref: -1, field: field}
 }
 
 // listOfEnumVariant is a payload holding `List<the enum spec at index i>`.
@@ -313,6 +313,7 @@ func structScalarVariant(name, nomiField, goField string, k kind) stdEnumVariant
 		nomi:      name,
 		form:      payloadStructScalar,
 		scalar:    k,
+		decl:      k.nomi(),
 		ref:       -1,
 		field:     goField,
 		nomiField: nomiField,
@@ -324,7 +325,7 @@ func structScalarVariant(name, nomiField, goField string, k kind) stdEnumVariant
 // `Exponential {max_restarts: Int = 10, max_elapsed: Duration = …}`.
 //
 // See payloadStructFields for what this admits that structScalarVariant does
-// not, and for why the defaults are Go expressions rather than Nomi ones.
+// not, and for why the defaults are rt constants rather than Nomi source.
 func structFieldsVariant(name string, fields ...stdEnumFieldSpec) stdEnumVariantSpec {
 	return stdEnumVariantSpec{
 		nomi:   name,
@@ -336,19 +337,20 @@ func structFieldsVariant(name string, fields ...stdEnumFieldSpec) stdEnumVariant
 }
 
 // scalarField and opaqueField are the two field shapes structFieldsVariant
-// admits. `goDeflt` is "" for a field with no default.
-func scalarField(nomi, goField string, k kind, goDeflt string) stdEnumFieldSpec {
-	return stdEnumFieldSpec{nomi: nomi, field: goField, scalar: k, opaque: -1, goDeflt: goDeflt}
+// admits. `deflt` is nil for a field with no default. A scalar field is
+// spelled as scalarVariant's payload is.
+func scalarField(nomi, goField string, k kind, deflt *int64) stdEnumFieldSpec {
+	return stdEnumFieldSpec{nomi: nomi, field: goField, scalar: k, decl: k.nomi(), opaque: -1, deflt: deflt}
 }
 
 // opaqueField names a std newtype by its opaqueSpecs INDEX and by the Nomi
-// spelling the declaration must use. Both, because the index decides the KIND
-// and the spelling is what the shape check holds std's annotation to — deriving
-// one from the other would make a std rename anchor against a stale name.
-func opaqueField(nomi, goField string, opaqueIdx int, declType, goDeflt string) stdEnumFieldSpec {
+// spelling the declaration must use. The index decides the KIND and the
+// spelling is what the shape check holds std's annotation to;
+// TestStdSpecSpellingsAreTheirKinds holds the two together.
+func opaqueField(nomi, goField string, opaqueIdx int, decl string, deflt *int64) stdEnumFieldSpec {
 	return stdEnumFieldSpec{
 		nomi: nomi, field: goField, scalar: kindInvalid,
-		opaque: opaqueIdx, declType: declType, goDeflt: goDeflt,
+		opaque: opaqueIdx, decl: decl, deflt: deflt,
 	}
 }
 
@@ -386,61 +388,37 @@ func (v *stdEnumVariantSpec) payloadKind(defs []*typeDef) kind {
 	return kindInvalid
 }
 
-// declaredShapeOK reports whether std's declared payload ANNOTATION is the type
-// payloadKind produces.
+// payloadDecl is the payload's type as std's declaration must write it
+// (typeText), for the positional forms.
 //
-// Deliberately NOT routed through stdTypeKind, which is how
-// stdStructSpec.matches checks a field, and the asymmetry is forced rather than
-// chosen: stdTypeKind resolves a name through `stdAnchors`, and validating
-// `Json.Arr List<Json>` needs the `Json` anchor that this very check is what
-// builds. So the annotation is compared STRUCTURALLY. That is no weaker for the
-// purpose — a widened `List<String>` fails on the element name exactly as it
-// would fail on an interned kind — and it is self-contained, which breaks the
-// cycle honestly instead of by ordering luck.
-//
-// The element type's name is DERIVED from the row `ref` names rather than retyped
-// beside it, so a renamed row fails here instead of anchoring against a stale
-// spelling.
-func (v *stdEnumVariantSpec) declaredShapeOK(te ast.TypeExpr, specs []stdEnumSpec) bool {
+// The container and std-struct forms spell the row `ref` names, DERIVED from
+// it rather than retyped beside it, so a renamed row fails the check instead
+// of anchoring against a stale spelling. The scalar form states its own.
+func (v *stdEnumVariantSpec) payloadDecl(specs []stdEnumSpec) string {
 	switch v.form {
 	case payloadScalar:
-		if v.declType != "" {
-			// A payload whose type is an opaque std newtype. `scalarKind`
-			// answers kindInvalid for one, so the NAME is what the declaration
-			// is held to — and holding it to a name is no weaker here than
-			// elsewhere in this function, which compares element names for both
-			// container forms for the same reason.
-			return simpleTypeName(te) == v.declType
-		}
-		return scalarKind(te) == v.scalar
+		return v.decl
 	case payloadListOfEnum:
-		gt, generic := te.(*ast.GenericType)
-		if !generic || gt.Name != "List" || len(gt.Params) != 1 {
-			return false
-		}
-		return simpleTypeName(gt.Params[0]) == specs[v.ref].nomi
+		return "List<" + specs[v.ref].nomi + ">"
 	case payloadMapStringToEnum:
-		gt, generic := te.(*ast.GenericType)
-		if !generic || gt.Name != "Map" || len(gt.Params) != 2 {
-			return false
-		}
-		return scalarKind(gt.Params[0]) == kindString &&
-			simpleTypeName(gt.Params[1]) == specs[v.ref].nomi
+		return "Map<String, " + specs[v.ref].nomi + ">"
 	case payloadStdStruct:
-		// The struct row's own name, dotted (`Json.DecodeError`) or not, so
-		// a renamed row fails here rather than anchoring a stale spelling.
-		want := stdStructSpecs[v.ref].nomi
-		return simpleTypeName(te) == want || stdNestedTypeName(te) == want
+		return stdStructSpecs[v.ref].nomi
 	}
-	// payloadBare: a bare variant has no annotation to accept.
-	//
-	// payloadStructScalar: a struct-shaped variant has FIELDS rather than a
-	// single annotation, so there is no `te` to hand this function. `matches`
-	// checks it through declaredStructShapeOK instead, and reaching here with
-	// that form is a caller bug, not a wide declaration — which is why this
-	// returns false rather than growing a case that could not be given the
-	// field list.
-	return false
+	// payloadBare has no annotation, and the two struct-shaped forms have
+	// FIELDS rather than one annotation: `matches` checks those through
+	// declaredStructShapeOK and declaredStructFieldsOK.
+	return ""
+}
+
+// declaredShapeOK reports whether std's declared payload ANNOTATION is the type
+// this variant carries, by its written spelling (payloadDecl). A spelling
+// resolves no name, so validating `Json.Arr List<Json>` needs no `Json`
+// anchor, which this very check is what builds; a widened `List<String>`
+// fails on the element name exactly as it would fail on an interned kind.
+func (v *stdEnumVariantSpec) declaredShapeOK(te ast.TypeExpr, specs []stdEnumSpec) bool {
+	want := v.payloadDecl(specs)
+	return want != "" && typeText(te) == want
 }
 
 // declaredStructShapeOK reports whether std's STRUCT-SHAPED variant declaration
@@ -458,7 +436,7 @@ func (v *stdEnumVariantSpec) declaredStructShapeOK(fields []ast.StructField) boo
 		return false
 	}
 	f := fields[0]
-	return f.Name == v.nomiField && f.Default == nil && scalarKind(f.TypeAnnotation) == v.scalar
+	return f.Name == v.nomiField && f.Default == nil && typeText(f.TypeAnnotation) == v.decl
 }
 
 // declaredStructFieldsOK reports whether std's N-FIELD variant declaration is
@@ -468,15 +446,15 @@ func (v *stdEnumVariantSpec) declaredStructShapeOK(fields []ast.StructField) boo
 //
 // THE DEFAULT'S PRESENCE IS CHECKED IN BOTH DIRECTIONS, and that asymmetry with
 // declaredStructShapeOK above is the point. That one rejects a default outright
-// because it has nowhere to put it; this one HAS somewhere (the spec's own Go
-// expression), so what it must detect is DISAGREEMENT: a std edit that dropped
-// `= 10` would make `Backoff.Exponential{}` a program the front end rejects
-// while this builder still filled a value, and one that ADDED a default to a
-// field the spec thinks is required would make the two paths accept different
-// programs.
+// because it has nowhere to put it; this one has somewhere (the spec's
+// `deflt` value), so what it must detect is disagreement: a std edit that
+// dropped `= 10` would make `Backoff.Exponential{}` a program the front end
+// rejects while this builder still filled a value, and one that added a
+// default to a field the spec holds as required would make the front end and
+// this builder accept different programs.
 //
-// What it deliberately does NOT check is the default's VALUE, because the
-// annotation is Nomi source and the spec's is Go. That agreement is
+// It does not check the default's value, because the declaration's default is
+// Nomi source and the spec's is an rt constant. That agreement is
 // TestBackoffDefaultsMatchTheStdDeclaration's, which can read both and compare
 // them; here there is only a `!= nil`.
 func (v *stdEnumVariantSpec) declaredStructFieldsOK(fields []ast.StructField) bool {
@@ -488,16 +466,10 @@ func (v *stdEnumVariantSpec) declaredStructFieldsOK(fields []ast.StructField) bo
 		if got.Name != want.nomi {
 			return false
 		}
-		if (got.Default != nil) != (want.goDeflt != "") {
+		if (got.Default != nil) != (want.deflt != nil) {
 			return false
 		}
-		if want.opaque >= 0 {
-			if simpleTypeName(got.TypeAnnotation) != want.declType {
-				return false
-			}
-			continue
-		}
-		if scalarKind(got.TypeAnnotation) != want.scalar {
+		if typeText(got.TypeAnnotation) != want.decl {
 			return false
 		}
 	}
@@ -590,7 +562,6 @@ var stdEnumSpecs = []stdEnumSpec{{
 	variants: []stdEnumVariantSpec{
 		bareVariant("Up"), bareVariant("Down"), bareVariant("Ceiling"), bareVariant("Floor"),
 		bareVariant("HalfUp"), bareVariant("HalfDown"), bareVariant("HalfEven"),
-		bareVariant("Unnecessary"),
 	},
 }, {
 	// std/strings' `NormalForm`, the argument `String.normalize` takes. Reached
@@ -622,11 +593,10 @@ var stdEnumSpecs = []stdEnumSpec{{
 	// names something the stdlib signature boundary cannot represent, and it
 	// would refuse as `stdlib function outside the scalar subset`.
 	//
-	// SIX PAYLOAD FIELDS AND NO SHARING, unlike calendar.Error's five variants
-	// over one `Msg`: no two of these have the same Go type, so the dedup rule
-	// allocates one slot each. rt.Json declares exactly those six plus the tag,
-	// and TestStdEnumSlotsMatchRT holds the two lists against each other in both
-	// directions.
+	// Six payload fields and no sharing, unlike calendar.Error's five variants
+	// over one `Msg`: each carrying variant names its own field, so each gets
+	// its own slot. rt.Json declares exactly those six plus the tag, and
+	// TestStdEnumSpecReachesTheRealRtType holds the count against rt's.
 	origin:   "std/json",
 	nomi:     "Json",
 	goType:   reflect.TypeFor[rt.Json](),
@@ -647,7 +617,7 @@ var stdEnumSpecs = []stdEnumSpec{{
 	// POSITIONALLY through the index constants below.
 	//
 	// `Result<String, Error>`, `Result<Unit, Error>` and
-	// `Result<Maybe<String>, Error>` are the result types of `io.read_line`,
+	// `Result<Option<String>, Error>` are the result types of `io.read_line`,
 	// the stream functions and std/fs's crossings, so without it
 	// none of those signatures projects.
 	//
@@ -666,12 +636,12 @@ var stdEnumSpecs = []stdEnumSpec{{
 		structScalarVariant("IsADirectory", "path", "Path", kindString),
 		structScalarVariant("DirectoryNotEmpty", "path", "Path", kindString),
 		structFieldsVariant("InvalidPath",
-			scalarField("path", "Path", kindString, ""),
-			scalarField("reason", "Reason", kindString, ""),
+			scalarField("path", "Path", kindString, nil),
+			scalarField("reason", "Reason", kindString, nil),
 		),
 		structFieldsVariant("InvalidText",
-			scalarField("path", "Path", kindString, ""),
-			scalarField("offset", "Offset", kindInt, ""),
+			scalarField("path", "Path", kindString, nil),
+			scalarField("offset", "Offset", kindInt, nil),
 		),
 		structScalarVariant("NoSpace", "path", "Path", kindString),
 		structScalarVariant("ReadOnly", "path", "Path", kindString),
@@ -680,13 +650,13 @@ var stdEnumSpecs = []stdEnumSpec{{
 		bareVariant("BrokenPipe"),
 		bareVariant("TimedOut"),
 		structFieldsVariant("Unsupported",
-			scalarField("operation", "Operation", kindString, ""),
-			scalarField("target", "Target", kindString, ""),
+			scalarField("operation", "Operation", kindString, nil),
+			scalarField("target", "Target", kindString, nil),
 		),
 		structFieldsVariant("Other",
-			scalarField("operation", "Operation", kindString, ""),
-			scalarField("path", "Path", kindString, ""),
-			scalarField("code", "Code", kindString, ""),
+			scalarField("operation", "Operation", kindString, nil),
+			scalarField("path", "Path", kindString, nil),
+			scalarField("code", "Code", kindString, nil),
 		),
 	},
 }, {
@@ -731,10 +701,8 @@ var stdEnumSpecs = []stdEnumSpec{{
 	// `UpTo Duration` is a positional payload whose type is not a scalar. The
 	// FORM is still payloadScalar: `payloadKind` returns `v.scalar` verbatim and
 	// nothing downstream of it asks whether the kind is scalar, so an opaque
-	// kind flows through the def builder unchanged. The SHAPE CHECK,
-	// `declaredShapeOK`, compares `scalarKind(te)`, which is kindInvalid for
-	// `Duration`, so the row states the declared type NAME and the check
-	// compares that instead, as both container arms of the same function do.
+	// kind flows through the def builder unchanged. The row states the
+	// spelling std writes, `Duration`, which the shape check compares.
 	origin:   "std/supervisors",
 	nomi:     "Wait",
 	goType:   reflect.TypeFor[rt.Wait](),
@@ -758,7 +726,7 @@ var stdEnumSpecs = []stdEnumSpec{{
 	//
 	// `Exponential` is a struct-shaped variant of TWO named fields carrying
 	// DEFAULTS, represented through payloadStructFields with a non-scalar field
-	// type and a Go-stated default.
+	// type and each default stated as an rt constant.
 	//
 	// `backoff: Backoff = .Exponential{}` is a PARAMETER of `Supervisor.new`, so
 	// without this row that signature refuses for every caller, including one
@@ -769,8 +737,8 @@ var stdEnumSpecs = []stdEnumSpec{{
 	tagField: "Tag",
 	variants: []stdEnumVariantSpec{
 		structFieldsVariant("Exponential",
-			scalarField("max_restarts", "MaxRestarts", kindInt, "rt.BackoffDefaultMaxRestarts"),
-			opaqueField("max_elapsed", "MaxElapsed", opaqueDuration, "Duration", "rt.BackoffDefaultMaxElapsed"),
+			scalarField("max_restarts", "MaxRestarts", kindInt, new(int64(rt.BackoffDefaultMaxRestarts))),
+			opaqueField("max_elapsed", "MaxElapsed", opaqueDuration, "Duration", new(int64(rt.BackoffDefaultMaxElapsed))),
 		),
 	},
 }, {
@@ -818,12 +786,12 @@ var stdEnumSpecs = []stdEnumSpec{{
 	tagField: "Tag",
 	variants: []stdEnumVariantSpec{
 		structFieldsVariant("Unreachable",
-			opaqueField("locale", "Locale", opaqueLocale, "Locale", ""),
-			scalarField("reason", "Reason", kindString, ""),
+			opaqueField("locale", "Locale", opaqueLocale, "Locale", nil),
+			scalarField("reason", "Reason", kindString, nil),
 		),
 		structFieldsVariant("Unreadable",
-			opaqueField("locale", "Locale", opaqueLocale, "Locale", ""),
-			scalarField("reason", "Reason", kindString, ""),
+			opaqueField("locale", "Locale", opaqueLocale, "Locale", nil),
+			scalarField("reason", "Reason", kindString, nil),
 		),
 	},
 }, {
@@ -852,15 +820,15 @@ var stdEnumSpecs = []stdEnumSpec{{
 	variants: []stdEnumVariantSpec{
 		bareVariant("Empty"),
 		structFieldsVariant("Unexpected",
-			scalarField("at", "At", kindInt, ""),
-			scalarField("text", "Text", kindString, ""),
+			scalarField("at", "At", kindInt, nil),
+			scalarField("text", "Text", kindString, nil),
 		),
 		structScalarVariant("Grouping", "at", "At", kindInt),
 		bareVariant("OutOfRange"),
 		structScalarVariant("TooManyFractionDigits", "max", "Max", kindInt),
 		structFieldsVariant("WrongCurrency",
-			opaqueField("expected", "Expected", opaqueCurrency, "Currency", ""),
-			scalarField("found", "Found", kindString, ""),
+			opaqueField("expected", "Expected", opaqueCurrency, "Currency", nil),
+			scalarField("found", "Found", kindString, nil),
 		),
 	},
 }, {
@@ -978,19 +946,19 @@ var stdEnumSpecs = []stdEnumSpec{{
 // opaqueDuration indexes the `Duration` row of opaqueSpecs, which two variant
 // payloads above name as their type.
 //
-// An index rather than a name lookup, for stdEnumOrdering's reason, and pinned
-// by TestStdEnumSpecIndicesNameTheirRow so a row inserted above it in
-// opaqueSpecs fails by name rather than silently repointing both payloads at
-// `Instant` — which is the same int64 underneath and would therefore compile.
+// An index rather than a name lookup, for stdEnumOrdering's reason. A row
+// inserted above it in opaqueSpecs repoints both payloads at `Instant`, which
+// the shape check does not catch, since it compares the declared spelling;
+// TestStdSpecSpellingsAreTheirKinds does.
 const opaqueDuration = 0
 
 // opaqueLocale indexes the `Locale` row of opaqueSpecs, the type of
 // LoadError's `locale` fields, pinned as opaqueDuration is.
-const opaqueLocale = 6
+const opaqueLocale = 4
 
 // opaqueCurrency indexes the `Currency` row of opaqueSpecs, the type of
 // NumberParseError's `expected` field, pinned as opaqueLocale is.
-const opaqueCurrency = 17
+const opaqueCurrency = 15
 
 // stdStructVariant is a positional payload holding the stdStructSpecs row
 // at index structIdx, stored in rt's `field`.
@@ -1008,18 +976,16 @@ func stdStructVariant(name, field string, structIdx int) stdEnumVariantSpec {
 // opaque std newtype rather than one of the five scalars.
 //
 // The FORM is still payloadScalar, because `payloadKind` returns `v.scalar`
-// verbatim and nothing downstream of it cares whether the kind is scalar. What
-// had to move is the SHAPE CHECK: `declaredShapeOK`'s payloadScalar arm compares
-// `scalarKind(te)`, which answers kindInvalid for `Duration`. So the spec
-// carries the declared type NAME and the check compares that instead.
-func opaquePositionalVariant(name, goField string, opaqueIdx int, declType string) stdEnumVariantSpec {
+// verbatim and nothing downstream of it cares whether the kind is scalar. The
+// row states the spelling std writes (`Duration`), as opaqueField does.
+func opaquePositionalVariant(name, goField string, opaqueIdx int, decl string) stdEnumVariantSpec {
 	return stdEnumVariantSpec{
-		nomi:     name,
-		form:     payloadScalar,
-		scalar:   opaqueKind(opaqueIdx),
-		ref:      -1,
-		field:    goField,
-		declType: declType,
+		nomi:   name,
+		form:   payloadScalar,
+		scalar: opaqueKind(opaqueIdx),
+		decl:   decl,
+		ref:    -1,
+		field:  goField,
 	}
 }
 
@@ -1035,14 +1001,12 @@ const stdEnumDirection = 1
 
 // stdEnumPathSegment indexes the PathSegment spec, which std/dynamic's
 // `Error.path` names as its element type. An index rather than a name
-// lookup for stdEnumOrdering's reason, and pinned by
-// TestStdEnumSpecIndicesNameTheirRow so a row inserted above it fails by name
-// rather than silently repointing the field at another enum.
+// lookup for stdEnumOrdering's reason.
 const stdEnumPathSegment = 4
 
 // stdEnumJson indexes the Json spec, which its OWN `Arr` and `Obj` payloads name
 // as their element type. An index rather than a name lookup for
-// stdEnumOrdering's reason, and pinned by TestStdEnumSpecIndicesNameTheirRow.
+// stdEnumOrdering's reason.
 //
 // A self-reference through a constant rather than through a `self` marker on the
 // constructor, because the mechanism is not special to self-reference: a payload
@@ -1065,20 +1029,17 @@ const stdEnumJson = 7
 // re-derived: the property both need is that a def's IDENTITY is fixed by its
 // shell while its CONTENTS may reference any identity in the table.
 //
-// The shell carries everything the identity depends on — the Nomi name, the Go
-// type, and `rtDeclared`, which is what makes `named(shell)` package-neutral and
-// therefore what makes `listKindIn(nil, …)` intern the payload PROCESS-WIDE
-// rather than declining. So the ordering is load-bearing in a second way: a
-// shell missing `rtDeclared` would not fail here, it would silently produce a
-// payload kind interned in no gen, which no call site could ever match.
+// The shell carries everything the identity depends on: the Nomi name and
+// `rtDeclared`, which is what makes `named(shell)` package-neutral and
+// therefore what makes `listKindIn(nil, …)` intern the payload process-wide
+// rather than declining. A shell missing `rtDeclared` would not fail here. It
+// would produce a payload kind interned in no gen, which no call site could
+// match.
 //
-// Slots are built from the SPEC's own `field` names rather than by assignSlots,
-// which numbers them `P0`, `P1`, … — rt's struct is hand-written and read by
-// people, so its field is `Msg`. The dedup is therefore the spec's to state and
-// this loop's to honour: two variants naming one field share one slot, and
-// TestStdEnumSlotsMatchRT holds the result against the Go type by reflection so
-// a spec that claimed a field rt does not declare fails rather than emitting a
-// selector that does not compile.
+// Slots are built from the spec's own `field` names and not by assignSlots:
+// the spec states which variants share a slot, and two variants naming one
+// field share one. TestStdEnumSpecReachesTheRealRtType holds the number of
+// distinct names against goType's fields by reflection.
 var stdEnumDefs = sync.OnceValue(func() []*typeDef {
 	defer changingTypes()()
 	defs := stdEnumShells()
@@ -1106,8 +1067,7 @@ var stdEnumDefs = sync.OnceValue(func() []*typeDef {
 						d.slots = append(d.slots, slotDef{k: f.fieldKind()})
 						slotOf[f.field] = slot
 					}
-					d.slots[slot].users = append(d.slots[slot].users, v.nomi)
-					ps = append(ps, payload{nomi: f.nomi, k: f.fieldKind(), goDeflt: f.goDeflt, slot: slot})
+					ps = append(ps, payload{nomi: f.nomi, k: f.fieldKind(), stdDeflt: f.deflt, slot: slot})
 				}
 				d.variants = append(d.variants, variantDef{
 					nomi: v.nomi, tag: j + 1, kind: "struct", payloads: ps,
@@ -1123,12 +1083,10 @@ var stdEnumDefs = sync.OnceValue(func() []*typeDef {
 				// containing type at a fixed offset, and the only
 				// self-reference this family admits is through a `List` or a
 				// `Map`, both already indirect. rt/json_test.go asserts that
-				// property on the Go side, where it is what makes the
-				// declaration compile at all.
+				// property of rt's own Go type.
 				d.slots = append(d.slots, slotDef{k: pk})
 				slotOf[v.field] = slot
 			}
-			d.slots[slot].users = append(d.slots[slot].users, v.nomi)
 			// "struct" for a payloadStructScalar row and "positional"
 			// otherwise, taken from the SPEC's form rather than from anything
 			// about the payload kind — the two are independent, and a scalar
@@ -1159,9 +1117,9 @@ var stdEnumShells = sync.OnceValue(func() []*typeDef {
 	defs := make([]*typeDef, len(stdEnumSpecs))
 	for i := range stdEnumSpecs {
 		s := &stdEnumSpecs[i]
-		defs[i] = &typeDef{nomi: s.nomi, tagName: s.tagField, isEnum: true, lowerable: true, // rtDeclared, so typeDecl emits nothing for it: the Go type is
-			// hand-written in rt/ordering.go, rt/calendar.go or rt/json.go, and
-			// a second declaration would be a second Go type for one Nomi type.
+		defs[i] = &typeDef{nomi: s.nomi, isEnum: true, lowerable: true, // rtDeclared: rt declares the type (rt/ordering.go, rt/calendar.go,
+			// rt/json.go and beside them), so the def is process-wide and
+			// package-neutral, and typeDecl replays no refusal for it.
 			rtDeclared: true}
 	}
 	return defs
@@ -1192,19 +1150,12 @@ func stdEnumKindOfGoType(t reflect.Type) kind {
 // declaration NODE each spec was reached through, and the spec index under the
 // Nomi name.
 //
-// A free function rather than a gen method for opaqueAnchors' reason: the
-// STDLIB SIGNATURE pass (collectStdCandidates, via stdTypeKind) runs before any
-// gen exists and has to know whether the `Ordering` in `Int.compare(a: Int, b:
-// Int): Ordering` is a representable type. Two implementations of "is this the
-// std type" is the drift the identity rules exist to prevent, so there is one.
-//
 // A module analyzed without an analysis library gets no anchors and every
-// mention refuses, which is what happened before this file existed.
-func stdEnumAnchors(fa *analysis.FileAnalysis) (map[*ast.EnumDef]int, map[string]int) {
+// mention refuses.
+func stdEnumAnchors(fa *analysis.FileAnalysis) map[*ast.EnumDef]int {
 	byDecl := map[*ast.EnumDef]int{}
-	byName := map[string]int{}
 	if fa == nil || fa.ModuleScope == nil {
-		return byDecl, byName
+		return byDecl
 	}
 	for i := range stdEnumSpecs {
 		s := &stdEnumSpecs[i]
@@ -1216,73 +1167,8 @@ func stdEnumAnchors(fa *analysis.FileAnalysis) (map[*ast.EnumDef]int, map[string
 			continue
 		}
 		byDecl[decl] = i
-		byName[s.nomi] = i
 	}
-	return byDecl, byName
-}
-
-// stdEnumSynthAnchors is the enum specs a DERIVE-SYNTHESIZED signature in fa may
-// name, indexed under the Nomi name — the COMPILER-KNOWN route, resolved against
-// each spec's OWN declaring module rather than against fa.
-//
-// # Why a synthesized declaration needs its own route
-//
-// stdEnumAnchors above resolves through `fa.ModuleScope`, i.e. through the
-// deriving file's IMPORTS, and for a hand-written declaration that is exactly
-// right: `Int.compare(a: Int, b: Int) -> Ordering` is written in std/int.nomi,
-// which imports `std/comparable.Ordering`, and a file that did not import it
-// could not write that signature at all.
-//
-// A DERIVE-SYNTHESIZED declaration is not written in the file and does not
-// resolve like one. analysis/derive_synthesis.go says so in as many words about
-// this exact name: "the `Ordering` enum (Comparable signatures + the qualifier
-// of `Ordering.Less` value/pattern refs) ... Synthesized code is compiler output
-// — these names resolve through the compiler-known route, never through the
-// deriving file's imports". So `derive Comparable for Codepoint` yields
-// `compare(a: Codepoint, b: Codepoint) -> Ordering` in a file that never mentions
-// `Ordering`, and the module-scope lookup answers nil.
-//
-// Four std files derive Comparable, and three of them (std/bool,
-// std/code_points, std/duration) never mention `Ordering` in their own source.
-// Without this route each would refuse as `stdlib function outside the scalar
-// subset` for a signature every element of which has a representation, a key
-// naming a missing representation where the cause is a missing IMPORT.
-//
-// # Why this cannot be a blanket relaxation, and what keeps it narrow
-//
-// The module-scope rule is the identity rule: a file declaring its OWN
-// `Ordering` must not have std's substituted for it, and that failure is a wrong
-// ANSWER rather than a compile error. So this admits a spec only when
-// `fa.ModuleScope.Lookup` binds the name to NOTHING AT ALL. When it binds to
-// anything — std's own `Ordering` or a local one — stdEnumAnchors has already
-// decided, correctly, and this map is silent on that name. The two are therefore
-// disjoint by construction, which is what lets stdAnchors.forSynthesized union
-// them without either overriding the other.
-//
-// Applied ONLY to a synthesized declaration, which is a property of the AST node
-// (ast.ImplBlock.SynthOriginLine, "Zero on every hand-written block") rather
-// than an inference from the name. A hand-written std signature naming an
-// unimported type keeps refusing, because that program does not exist: the front
-// end rejects it.
-func stdEnumSynthAnchors(fa *analysis.FileAnalysis) map[string]int {
-	byName := map[string]int{}
-	if fa == nil || fa.ModuleScope == nil {
-		return byName
-	}
-	declared := stdEnumDeclaredInStd()
-	for i := range stdEnumSpecs {
-		s := &stdEnumSpecs[i]
-		if fa.ModuleScope.Lookup(s.nomi) != nil {
-			// The ordinary path has an answer for this name — yes or no — and
-			// it is the authoritative one. See the header.
-			continue
-		}
-		if !declared[i] {
-			continue
-		}
-		byName[s.nomi] = i
-	}
-	return byName
+	return byDecl
 }
 
 // stdEnumDeclaredInStd is, per spec, whether the spec's declaring std module
@@ -1292,7 +1178,7 @@ func stdEnumSynthAnchors(fa *analysis.FileAnalysis) map[string]int {
 // Once is sound because the answer is a function of the embedded stdlib and the
 // spec table, both fixed per binary, and only a bool leaves: no declaration
 // pointer from this analysis reaches the caller. A std.Load per call would
-// make stdEnumSynthAnchors nearly every load that lowering hello world runs.
+// make this nearly every load that lowering hello world runs.
 var stdEnumDeclaredInStd = perStd(func() []bool {
 	lib := stdAnchorLib()
 	ok := make([]bool, len(stdEnumSpecs))
@@ -1357,11 +1243,7 @@ func (s *stdEnumSpec) matches(decl *ast.EnumDef) bool {
 	if len(decl.TypeParams) > 0 || len(decl.WhereClauses) > 0 {
 		return false
 	}
-	if len(decl.Items) > 0 {
-		// A type body item is layout-relevant. An attached `//!` test is not,
-		// and is deliberately not checked — see stdStructSpec.matches.
-		return false
-	}
+	// An attached `//!` test is not checked: see stdStructSpec.mismatch.
 	for _, dec := range decl.Decorators {
 		// `derive` is the one decorator that is not a gap: std/comparable
 		// carries `derive Display for Ordering`, which the analyzer also
@@ -1412,23 +1294,13 @@ func (g *gen) loadStdEnums() {
 		return
 	}
 	g.stdEnumsLoaded = true
-	g.stdEnumByDecl, g.stdEnumByName = stdEnumAnchors(g.fa)
-	if g.programStd {
-		// A std module lowered with the program (`derive Comparable for
-		// Coin` in std/presence, which never names `Ordering`): its derived
-		// code names the enums the compiler knows, as a shared module's does
-		// (stdEnumSynthAnchors). The file binds none of these names, so
-		// nothing it writes can name one, and every mention is synthesized.
-		for name, i := range stdEnumSynthAnchors(g.fa) {
-			g.stdEnumByName[name] = i
-		}
-	}
+	g.stdEnumByDecl = stdEnumAnchors(g.fa)
 }
 
 // stdEnumDeclared reports the spec index for an enum declaration this module
 // carries, or -1. Read by buildTypes: an anchored declaration adopts the shared
-// def instead of getting its own shell, which is what keeps std/comparable's
-// own gen from naming a Go type it never declares.
+// def instead of getting its own shell, so std/comparable's own gen and every
+// gen that imports the type hold the same def.
 func (g *gen) stdEnumDeclared(decl *ast.EnumDef) int {
 	g.loadStdEnums()
 	if i, anchored := g.stdEnumByDecl[decl]; anchored {
@@ -1437,27 +1309,10 @@ func (g *gen) stdEnumDeclared(decl *ast.EnumDef) int {
 	return -1
 }
 
-// stdEnumNamed resolves a type NAME to the shared def, for a module that
-// MENTIONS one of these types without declaring it.
-//
-// The anchor was established through the module's own scope, which is what the
-// checker resolves a bare type name through, so no per-mention re-check is
-// needed — opaqueNamed's reasoning exactly. A module declaring its own
-// `Ordering` never reaches this: namedType and typeOf consult g.types first,
-// and buildTypes put the local declaration there.
-func (g *gen) stdEnumNamed(name string) (*typeDef, bool) {
-	g.loadStdEnums()
-	i, anchored := g.stdEnumByName[name]
-	if !anchored {
-		return nil, false
-	}
-	return stdEnumDefs()[i], true
-}
-
 // stdEnumDef reports whether d is one of the shared defs, and which spec.
 //
-// Pointer identity, not a name: it is the same question preludeOwns answers for
-// an interned prelude instance, and a name is not an identity.
+// Pointer identity, not a name: a prelude instance answers it the same way,
+// by its spec pointer (preludeOf), and a name is not an identity.
 func stdEnumDef(d *typeDef) (int, bool) {
 	for i, sd := range stdEnumDefs() {
 		if sd == d {
@@ -1465,27 +1320,6 @@ func stdEnumDef(d *typeDef) (int, bool) {
 		}
 	}
 	return 0, false
-}
-
-// stdEnumOwns reports whether `owner` is the type-name spelling of d, for a
-// pattern head written `Ordering.Less`.
-//
-// Not an identity check and does not need to be: d is already fixed by the
-// SCRUTINEE's kind. This only asks whether the qualifier the programmer wrote
-// agrees with the type being matched, which is what case.go's
-// `g.types[owner] != d` asks for a module-declared enum. See preludeOwns.
-func (g *gen) stdEnumOwns(owner string, d *typeDef) bool {
-	i, isStd := stdEnumDef(d)
-	if !isStd {
-		return false
-	}
-	g.loadStdEnums()
-	if j, anchored := g.stdEnumByName[owner]; anchored {
-		return i == j
-	}
-	// `random.Error.OsEntropy{reason:}`: the enum named through its module's
-	// qualifier, which binds no bare name here.
-	return strings.Contains(owner, ".") && g.qualifiedStdDef(owner) == d
 }
 
 // projectStdEnum is inferred.go's projection for a monomorphic stdlib enum:
@@ -1500,8 +1334,6 @@ func (g *gen) stdEnumOwns(owner string, d *typeDef) bool {
 // that imports only `Date`, and an anchor keyed on this file's scope refused
 // the parameter there while lowering it once the file imported `Error`. The
 // Origin keeps a user's own `Error` out, since its origin is the user's file.
-// Unlike projectPreludeEnum there is no empty-Origin case to accommodate: an
-// Ordering is never produced by instantiating anything.
 func (g *gen) projectStdEnum(ty *analysis.EnumType) (kind, bool) {
 	if len(ty.TypeArgs) > 0 || ty.Origin == "" {
 		return kindInvalid, false
@@ -1510,6 +1342,14 @@ func (g *gen) projectStdEnum(ty *analysis.EnumType) (kind, bool) {
 	for i := range stdEnumSpecs {
 		if stdEnumSpecs[i].origin == ty.Origin && stdEnumSpecs[i].nomi == ty.Name && declared[i] {
 			return stdEnumKind(i), true
+		}
+	}
+	// A named payload (`std/tasks.Failure`) is the same kind of shared def,
+	// reached by the checker's type of `Outcome.Failed`'s payload whether or
+	// not the program names it.
+	for _, s := range namedPayloadSpecs {
+		if s.origin == ty.Origin && s.nomi == ty.Name {
+			return named(s.def()), true
 		}
 	}
 	return kindInvalid, false
@@ -1589,12 +1429,11 @@ func (g *gen) stdEnumVariantAt(variant string, line, col int) (*typeDef, *varian
 // established from the analyzer's resolution of the reference rather than from a
 // name lookup — and a resolution cannot be shadowed the way a scope lookup can.
 // A user enum spelling both names the way std does has a different Origin and
-// gets nothing; TestStdEnumVariantAnchorIsIdentityNotName is that case.
+// gets nothing; TestStdEnumSpecOfSymbolChecksBothHalves holds that.
 //
 // Deliberately NOT written into g.stdEnumByDecl. That table is the module's
-// anchor set and other readers ask it whether a type is NAMEABLE here —
-// stdEnumNamed for a bare type name, stdEnumOwns for a pattern qualifier,
-// projectStdEnum for a solved type. A variant-only import does not make the type
+// anchor set and other readers ask it whether a type is NAMEABLE here, as
+// projectStdEnum does for a solved type. A variant-only import does not make the type
 // nameable, so seeding the table from one would answer yes to a question whose
 // answer is no, and `m: RoundingMode` would lower in a file that never imported
 // the name.
@@ -1659,14 +1498,14 @@ func (g *gen) compareResolves(at ast.Node, k, ord kind) bool {
 		// serve it; lists.go resolves it from the element kind instead.
 		return g.listOrders(k, at)
 	}
-	if impl := g.implsByIface["Comparable"][k]; impl != nil {
+	if impl := g.implsByIface[stdIfaceImplKey(stdComparable)][k]; impl != nil {
 		if !impl.lowerable {
 			return false
 		}
 		it := impl.items["compare"]
 		return it != nil && len(it.params) == 2 && it.params[0] == k && it.params[1] == k && it.result == ord
 	}
-	if _, found := g.siblingCompareAt(k, ord, at); found {
+	if g.siblingCompareAt(k, ord, at) {
 		return true
 	}
 	if g.stdCompareAt(k, ord) != nil {
@@ -1682,13 +1521,10 @@ func (g *gen) compareResolves(at ast.Node, k, ord kind) bool {
 // the signature the call site assumes.
 //
 // Deliberately NOT stdlibImplOf, and the difference is one line: stdlibImplOf
-// returns nil for a receiver whose `def` is nil, i.e. every scalar. That guard
-// is load-bearing where it is — `stdlibEquality` shares it, and admitting a
-// scalar there would change which function `==` on a String resolves to, which
-// is a decision about a different operator — but the element of a `List<Int>`
-// IS a scalar and its ordering has to come from somewhere. So the ordering
-// operators get their own lookup, with the same signature verification, and the
-// equality path keeps its guard untouched.
+// returns nil for a receiver whose `def` is nil, i.e. every scalar, but the
+// element of a `List<Int>` IS a scalar and its ordering has to come from
+// somewhere. So the ordering operators get their own lookup, with the same
+// signature verification.
 //
 // One place decides "which function is `Comparable.compare` at kind k" for
 // everything in this file: the `<` operator, `List.compare` and the element
@@ -1697,12 +1533,16 @@ func (g *gen) stdCompareAt(k, ord kind) *stdFunc {
 	if g.std == nil {
 		return nil
 	}
-	f := stdPick(g.std.byIface["Comparable.compare"][k], []kind{k, k})
-	if f == nil || f.why != "" || len(f.params) != 2 {
-		return nil
-	}
-	if f.params[0] != k || f.params[1] != k || f.result != ord {
+	f := stdPick(g.std.stdIfaceImpls(stdComparable.Func("compare"), k), []kind{k, k})
+	if f == nil || f.result != ord || !compareSignature(f, k) {
 		return nil
 	}
 	return f
+}
+
+// compareSignature reports whether f, a std `Comparable.compare`, is
+// selected and compares two values of kind k to an Ordering.
+func compareSignature(f *stdFunc, k kind) bool {
+	return f.why == "" && len(f.params) == 2 && f.params[0] == k && f.params[1] == k &&
+		f.result == stdEnumKind(stdEnumOrdering)
 }

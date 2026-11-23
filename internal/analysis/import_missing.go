@@ -8,6 +8,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/suggest"
 )
 
 // importMiss is an import path the loader has no file for.
@@ -60,7 +61,7 @@ func (b *builder) reportMissingModule(n *ast.ImportStmt, segs []ast.Node, miss *
 	case miss.std:
 		rel := strings.Join(miss.path, "/")
 		msg = fmt.Sprintf("no module `%s`: the standard library has no %s.nomi", name, rel)
-		if best := closestName(strings.Join(miss.path, ast.PathSeparator), b.publicStdModules()); best != "" {
+		if best := suggest.Closest(strings.Join(miss.path, ast.PathSeparator), b.publicStdModules()); best != "" {
 			hint = "did you mean 'std::" + best + "'?"
 		}
 	default:
@@ -77,7 +78,7 @@ func (b *builder) reportMissingModule(n *ast.ImportStmt, segs []ast.Node, miss *
 		if miss.root != "" {
 			hint = missingModuleHint(dir, leaf, written)
 		}
-		// The import's head may name a module go.mod does not require, or
+		// The import's head may name no dependency of the project, or
 		// one whose directory is not a Nomi module.
 		if miss.dep == "" && b.projectRoot != "" {
 			problem, modHint, unlisted := modcache.ImportProblem(b.projectRoot, written[0])
@@ -88,7 +89,7 @@ func (b *builder) reportMissingModule(n *ast.ImportStmt, segs []ast.Node, miss *
 				msg, hint = msg+", and "+problem, modHint
 			}
 		}
-		// The path may name a module go.mod requires that is not
+		// The path may name a module the project needs that is not
 		// downloaded yet: the language server never downloads, so it says
 		// how to.
 		if miss.dep == "" && b.projectRoot != "" {
@@ -103,7 +104,7 @@ func (b *builder) reportMissingModule(n *ast.ImportStmt, segs []ast.Node, miss *
 
 // localHead reports whether the first name of miss's path is a file or a
 // directory where the import looked, so the path means a project file and
-// a module go.mod lacks is beside the point.
+// a dependency nomi.toml lacks is beside the point.
 func localHead(miss *importMiss) bool {
 	if miss.root == "" || len(miss.path) == 0 {
 		return false
@@ -228,7 +229,7 @@ func missingModuleHint(dir, leaf string, written []string) string {
 		}
 		return fmt.Sprintf("`%s` is a directory, and an import names a .nomi file", spell(leaf))
 	}
-	if best := closestName(leaf, files); best != "" {
+	if best := suggest.Closest(leaf, files); best != "" {
 		return "did you mean '" + spell(best) + "'?"
 	}
 	return ""

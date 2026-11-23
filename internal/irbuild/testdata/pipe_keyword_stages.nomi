@@ -50,7 +50,7 @@ import std::io
 fn parse_id(s: String) -> Result<Int, String>
     case String.to_int(s)
         Some(id) -> Ok(id)
-        None -> Err("not a number: ${s}")
+        None     -> Err("not a number: ${s}")
     end
 end
 
@@ -59,7 +59,7 @@ fn loud_int(tag: String, n: Int) -> Int
     n
 end
 
-fn loud_maybe(tag: String, n: Int) -> Maybe<Int>
+fn loud_option(tag: String, n: Int) -> Option<Int>
     io.print("eval ${tag}")
     Some(n)
 end
@@ -106,11 +106,11 @@ fn matched(s: String) -> Int
 end
 
 // The BARE `case`, with an arm that IGNORES the scrutinee.
-fn ignored(m: Maybe<Int>) -> String
+fn ignored(m: Option<Int>) -> String
     m
     |> case
         Some(_) -> "something"
-        None -> "nothing"
+        None    -> "nothing"
     end
 end
 
@@ -144,7 +144,7 @@ fn mixed(n: Int) -> String
     end
     |> case
         Some(word) -> "yes:${word}"
-        None -> "no"
+        None       -> "no"
     end
 end
 
@@ -167,7 +167,7 @@ fn propagate(s: String) -> Result<Int, String>
         s
         |> case
             "" -> 0
-            _ -> parse_id(s)?
+            _  -> parse_id(s)?
         end
 
     Ok(doubled * 2)
@@ -179,7 +179,7 @@ end
 // reason it is not about.
 fn show(r: Result<Int, String>) -> String
     case r
-        Ok(n) -> "Ok(${n})"
+        Ok(n)  -> "Ok(${n})"
         Err(e) -> "Err(${e})"
     end
 end
@@ -200,9 +200,9 @@ fn main()
 
     // ONCE-ness, for all three stage shapes. Each `loud_*` prints one line, and
     // exactly one, however many arms the stage tests.
-    io.print("once case = ${loud_maybe("case", 3) |> case
+    io.print("once case = ${loud_option("case", 3) |> case
             Some(n) -> n
-            None -> 0
+            None    -> 0
         end}")
 
     io.print("once if = ${loud_bool("if", True) |> if then "t" else "f"}")

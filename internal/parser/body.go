@@ -254,8 +254,8 @@ func singleBody(b *ast.Block) ast.Node {
 			}
 		}
 		return n.Expr
-	case *ast.Binding, *ast.TupleDestructure, *ast.StructDestructure, *ast.PatternDestructure,
-		*ast.PatternBinding, *ast.DistinctDestructure, *ast.With, *ast.Defer, *ast.Assertion,
+	case *ast.Binding, *ast.PatternDestructure,
+		*ast.PatternBinding, *ast.With, *ast.Defer, *ast.Assertion,
 		*ast.FuncDef, *ast.StructDef, *ast.EnumDef, *ast.TypeDef, *ast.TypeAlias,
 		*ast.InterfaceDef, *ast.ImplBlock, *ast.TestDecl, *ast.Subtests, *ast.ErrorNode:
 		return b
@@ -281,7 +281,7 @@ func (p *Parser) interfaceBodyFollows() bool {
 		switch t.Type {
 		case token.NEWLINE, token.SEMICOLON, token.COMMENT, token.BLANK_LINE:
 			continue
-		case token.END, token.PUB, token.DOC_COMMENT, token.TEST_PROMPT, token.EOF, token.HOST:
+		case token.END, token.PUB, token.DOC_COMMENT, token.TEST_PROMPT, token.EOF:
 			return false
 		case token.FN:
 			// `fn name(` or `fn name<` starts the next member; any other

@@ -40,6 +40,10 @@ type listener struct {
 	// open is each connection the server holds, for CloseConnections.
 	mu   sync.Mutex
 	open map[net.Conn]struct{}
+	// serving is each request the program took (Next) and has not
+	// finished, for shutdown to wait for: Go's Shutdown waits for none
+	// whose connection is hijacked, as a WebSocket's is. Under mu.
+	serving map[*incoming]struct{}
 	// unhook removes the drain hook Listen registered.
 	unhook func()
 }
@@ -91,6 +95,9 @@ func (l *listener) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		// Shutdown's budget ran out with this request unanswered: return,
 		// and refuse the program's later writes.
 	}
+	l.mu.Lock()
+	delete(l.serving, in)
+	l.mu.Unlock()
 	in.mu.Lock()
 	in.gone = true
 	in.mu.Unlock()
@@ -118,25 +125,55 @@ type Hooks struct {
 // server shuts down as Shutdown does with the shutdown timeout: it stops
 // accepting at once, and the requests it took finish inside the
 // supervisors' grace period (rt.OnDrain).
-func Listen(address string, durations *rt.List[int64], limits *rt.List[int64], flags *rt.List[bool],
-	protocols *rt.List[bool], hasProtocols bool, http2 *rt.List[int64], http2Flags *rt.List[bool],
-	onState func(*rt.Frame, string, int64) rt.Unit, hasOnState bool,
-	onError func(*rt.Frame, string) rt.Unit, hasOnError bool,
-	onShutdown func(*rt.Frame) rt.Unit, hasOnShutdown bool,
-	onCountError func(*rt.Frame, string) rt.Unit, hasOnCountError bool) rt.Result[rt.HTTPListener, *rt.List[string]] {
+func Listen(
+	address string,
+	durationsArg *rt.List[rt.Int],
+	limitsArg *rt.List[rt.Int],
+	flags *rt.List[bool],
+	protocols *rt.List[bool],
+	hasProtocols bool,
+	http2Arg *rt.List[rt.Int],
+	http2Flags *rt.List[bool],
+	onState func(*rt.Frame, string, int64) rt.Unit,
+	hasOnState bool,
+	onError func(*rt.Frame, string) rt.Unit,
+	hasOnError bool,
+	onShutdown func(*rt.Frame) rt.Unit,
+	hasOnShutdown bool,
+	onCountError func(*rt.Frame, string) rt.Unit,
+	hasOnCountError bool,
+) rt.Result[rt.HTTPListener, *rt.List[string]] {
+	durations := saturatedList(durationsArg)
+	limits := saturatedList(limitsArg)
+	http2 := saturatedList(http2Arg)
 	return listen(address, durations, limits, flags, protocols, hasProtocols, http2, http2Flags,
 		hooks(onState, hasOnState, onError, hasOnError, onShutdown, hasOnShutdown, onCountError, hasOnCountError), nil)
 }
 
 // ListenTLS is `std::http::host.listen_tls`: Listen, serving HTTPS with cfg, as
 // Go's ListenAndServeTLS does (HTTP/2 included when cfg allows it).
-func ListenTLS(address string, durations *rt.List[int64], limits *rt.List[int64], flags *rt.List[bool],
-	protocols *rt.List[bool], hasProtocols bool, http2 *rt.List[int64], http2Flags *rt.List[bool],
-	onState func(*rt.Frame, string, int64) rt.Unit, hasOnState bool,
-	onError func(*rt.Frame, string) rt.Unit, hasOnError bool,
-	onShutdown func(*rt.Frame) rt.Unit, hasOnShutdown bool,
-	onCountError func(*rt.Frame, string) rt.Unit, hasOnCountError bool,
-	cfg rt.TLSConfig) rt.Result[rt.HTTPListener, *rt.List[string]] {
+func ListenTLS(
+	address string,
+	durationsArg *rt.List[rt.Int],
+	limitsArg *rt.List[rt.Int],
+	flags *rt.List[bool],
+	protocols *rt.List[bool],
+	hasProtocols bool,
+	http2Arg *rt.List[rt.Int],
+	http2Flags *rt.List[bool],
+	onState func(*rt.Frame, string, int64) rt.Unit,
+	hasOnState bool,
+	onError func(*rt.Frame, string) rt.Unit,
+	hasOnError bool,
+	onShutdown func(*rt.Frame) rt.Unit,
+	hasOnShutdown bool,
+	onCountError func(*rt.Frame, string) rt.Unit,
+	hasOnCountError bool,
+	cfg rt.TLSConfig,
+) rt.Result[rt.HTTPListener, *rt.List[string]] {
+	durations := saturatedList(durationsArg)
+	limits := saturatedList(limitsArg)
+	http2 := saturatedList(http2Arg)
 	return listen(address, durations, limits, flags, protocols, hasProtocols, http2, http2Flags,
 		hooks(onState, hasOnState, onError, hasOnError, onShutdown, hasOnShutdown, onCountError, hasOnCountError), confOf(cfg))
 }
@@ -159,6 +196,20 @@ func hooks(onState func(*rt.Frame, string, int64) rt.Unit, hasOnState bool,
 		h.OnCountError = onCountError
 	}
 	return h
+}
+
+// saturatedList is a list of Ints of any size as int64s, one past int64
+// saturated (stdhttp package doc, "Ints of any size").
+func saturatedList(l *rt.List[rt.Int]) *rt.List[int64] {
+	var out []int64
+	for ; l != nil; l = l.Tail {
+		out = append(out, l.Head.Saturated())
+	}
+	var list *rt.List[int64]
+	for i := len(out) - 1; i >= 0; i-- {
+		list = rt.Cons(out[i], list)
+	}
+	return list
 }
 
 func ints(l *rt.List[int64]) []int64 {
@@ -264,6 +315,7 @@ func listen(address string, durations, limits *rt.List[int64], flags *rt.List[bo
 	}
 	l.srv.SetKeepAlivesEnabled(at(fs, 0))
 	l.open = map[net.Conn]struct{}{}
+	l.serving = map[*incoming]struct{}{}
 	l.srv.ConnState = func(c net.Conn, s http.ConnState) {
 		l.mu.Lock()
 		switch s {
@@ -302,7 +354,7 @@ func Address(l rt.HTTPListener) string { return listenerOf(l).ln.Addr().String()
 
 // Next is `std::http::host.next`: the next request, or None once the server has
 // shut down or the calling task is stopped.
-func Next(fr *rt.Frame, l rt.HTTPListener) rt.Maybe[rt.HTTPIncoming] {
+func Next(fr *rt.Frame, l rt.HTTPListener) rt.Option[rt.HTTPIncoming] {
 	ln := listenerOf(l)
 	ctx := context.Background()
 	if fr != nil && fr.Context() != nil {
@@ -311,6 +363,11 @@ func Next(fr *rt.Frame, l rt.HTTPListener) rt.Maybe[rt.HTTPIncoming] {
 	for {
 		select {
 		case in := <-ln.incoming:
+			// Held before the program can touch it, so a shutdown that
+			// begins once the program has it waits for its answer.
+			ln.mu.Lock()
+			ln.serving[in] = struct{}{}
+			ln.mu.Unlock()
 			return rt.Some(rt.NewHTTPIncoming(in, in.r.Context()))
 		case <-ln.b.ready:
 			ln.b.run(fr)
@@ -327,9 +384,11 @@ func Next(fr *rt.Frame, l rt.HTTPListener) rt.Maybe[rt.HTTPIncoming] {
 
 // Shutdown is `std::http::host.shutdown`: Go's Server.Shutdown. The server stops
 // accepting and waits up to timeout (nanoseconds) for the requests it is
-// answering; then it closes every connection, and requests still
-// unanswered are abandoned. A second call does nothing.
-func Shutdown(l rt.HTTPListener, timeout int64) rt.Unit {
+// answering, a hijacked one's included (awaitServing); then it closes every
+// connection, and requests still unanswered are abandoned. A second call
+// does nothing.
+func Shutdown(l rt.HTTPListener, timeoutArg rt.Int) rt.Unit {
+	timeout := timeoutArg.Saturated()
 	listenerOf(l).shutdown(timeout)
 	return rt.Unit{}
 }
@@ -346,15 +405,35 @@ func (ln *listener) shutdown(timeout int64) {
 		defer cancel()
 		if err := ln.srv.Shutdown(ctx); err != nil {
 			_ = ln.srv.Close()
+		} else {
+			ln.awaitServing(ctx)
 		}
 		close(ln.closed)
 	})
 }
 
+// awaitServing waits, until ctx ends, for each request the program took
+// and has not finished. Go's Shutdown has waited for the rest; these are
+// the hijacked ones, a WebSocket finishing after its client closed.
+func (ln *listener) awaitServing(ctx context.Context) {
+	ln.mu.Lock()
+	waits := make([]chan struct{}, 0, len(ln.serving))
+	for in := range ln.serving {
+		waits = append(waits, in.done)
+	}
+	ln.mu.Unlock()
+	for _, done := range waits {
+		select {
+		case <-done:
+		case <-ctx.Done():
+			return
+		}
+	}
+}
+
 // The parts of a received request.
 
 func InMethod(in rt.HTTPIncoming) string { return incomingOf(in).r.Method }
-func InURL(in rt.HTTPIncoming) string    { return incomingOf(in).r.URL.String() }
 func InHost(in rt.HTTPIncoming) string   { return incomingOf(in).r.Host }
 func InRemote(in rt.HTTPIncoming) string { return incomingOf(in).r.RemoteAddr }
 func InTarget(in rt.HTTPIncoming) string { return incomingOf(in).r.RequestURI }
@@ -422,8 +501,21 @@ func trailerNames(trailers *rt.List[string]) *rt.List[string] {
 // Respond is `std::http::host.respond`: write the whole response. kind is 0 for no
 // body, 1 for data, 2 for input; a negative contentLength is unknown. An Err
 // is an http.Error variant's name and fields.
-func Respond(fr *rt.Frame, i rt.HTTPIncoming, status int64, headers, trailers *rt.List[string], kind int64,
-	data rt.Bytes, input rt.Reader, contentLength, writeTimeout int64, fullDuplex bool) rt.Result[rt.Unit, *rt.List[string]] {
+func Respond(
+	fr *rt.Frame,
+	i rt.HTTPIncoming,
+	statusArg rt.Int,
+	headers, trailers *rt.List[string],
+	kindArg rt.Int,
+	data rt.Bytes,
+	input rt.Reader,
+	contentLengthArg, writeTimeoutArg rt.Int,
+	fullDuplex bool,
+) rt.Result[rt.Unit, *rt.List[string]] {
+	status := statusArg.Saturated()
+	kind := kindArg.Saturated()
+	contentLength := contentLengthArg.Saturated()
+	writeTimeout := writeTimeoutArg.Saturated()
 	in := incomingOf(i)
 	in.mu.Lock()
 	defer in.mu.Unlock()
@@ -458,7 +550,9 @@ func Respond(fr *rt.Frame, i rt.HTTPIncoming, status int64, headers, trailers *r
 // the trailers named, and answer a Writer over the body. Each time the
 // writer passes bytes on (when its buffer fills, or at Writer.flush), they
 // are sent to the client at once.
-func Produce(i rt.HTTPIncoming, status int64, headers, trailerNames *rt.List[string], writeTimeout int64, fullDuplex bool) rt.Writer {
+func Produce(i rt.HTTPIncoming, statusArg rt.Int, headers, trailerNames *rt.List[string], writeTimeoutArg rt.Int, fullDuplex bool) rt.Writer {
+	status := statusArg.Saturated()
+	writeTimeout := writeTimeoutArg.Saturated()
 	in := incomingOf(i)
 	in.mu.Lock()
 	if !in.gone && !in.wrote {
@@ -631,13 +725,7 @@ func Route(m rt.HTTPMux, method, host, target string) *rt.List[string] {
 		out := []string{"match", strconv.Itoa(rec.match.index), x.patterns[rec.match.index]}
 		return listOf(append(out, rec.match.values...))
 	}
-	out := []string{"answer", strconv.Itoa(rec.status), rec.body.String()}
-	for name, values := range rec.header {
-		for _, v := range values {
-			out = append(out, name, v)
-		}
-	}
-	return listOf(out)
+	return answered(rec)
 }
 
 // synthetic is a request Go's helpers can answer: the method, target and
@@ -655,15 +743,10 @@ func synthetic(method, target string, headers *rt.List[string]) (*http.Request, 
 	return req, true
 }
 
-// answered is what a Go helper wrote: ["answer", status, body, name, value, ...].
+// answered is what the mux or a Go helper wrote: ["answer", status, body,
+// name, value, ...], the headers by name (flatHeader).
 func answered(rec *matchRecorder) *rt.List[string] {
-	out := []string{"answer", strconv.Itoa(rec.status), rec.body.String()}
-	for name, values := range rec.header {
-		for _, v := range values {
-			out = append(out, name, v)
-		}
-	}
-	return listOf(out)
+	return listOf(append([]string{"answer", strconv.Itoa(rec.status), rec.body.String()}, flatHeader(rec.header)...))
 }
 
 func badTarget() *rt.List[string] { return listOf([]string{"answer", "400", "invalid request URL\n"}) }
@@ -673,8 +756,10 @@ func badTarget() *rt.List[string] { return listOf([]string{"answer", "400", "inv
 // answering the ranges and conditional headers of the request. set is
 // the response's headers before ServeContent runs, name and value
 // alternating: an ETag there is what If-None-Match and If-Range are
-// checked against, and a Content-Type there is kept.
-func AnswerContent(method, target string, headers *rt.List[string], name string, modified int64, set *rt.List[string], data rt.Bytes) *rt.List[string] {
+// checked against, and a Content-Type there is kept; with none, the type is
+// contentTypeOf's.
+func AnswerContent(method, target string, headers *rt.List[string], name string, modifiedArg rt.Int, set *rt.List[string], data rt.Bytes) *rt.List[string] {
+	modified := modifiedArg.Saturated()
 	req, ok := synthetic(method, target, headers)
 	if !ok {
 		return badTarget()
@@ -683,9 +768,22 @@ func AnswerContent(method, target string, headers *rt.List[string], name string,
 	if modified >= 0 {
 		mod = time.Unix(0, modified)
 	}
+	// ServeContent reads these with Go's ParseTime: each date goes to it
+	// as the IMF-fixdate httpDate reads, which Go reads the same in every
+	// zone.
+	for _, name := range []string{"If-Modified-Since", "If-Unmodified-Since", "If-Range"} {
+		for i, v := range req.Header[name] {
+			if t, err := httpDate(v); err == nil {
+				req.Header[name][i] = t.Format(http.TimeFormat)
+			}
+		}
+	}
 	rec := &matchRecorder{header: http.Header{}, status: http.StatusOK}
 	for l := set; l != nil && l.Tail != nil; l = l.Tail.Tail {
 		rec.header.Add(l.Head, l.Tail.Head)
+	}
+	if _, typed := rec.header["Content-Type"]; !typed {
+		rec.header.Set("Content-Type", contentTypeOf(name, []byte(data)))
 	}
 	http.ServeContent(rec, req, name, mod, bytes.NewReader([]byte(data)))
 	return answered(rec)
@@ -693,7 +791,8 @@ func AnswerContent(method, target string, headers *rt.List[string], name string,
 
 // AnswerRedirect is `std::http::host.answer_redirect`: Go's Redirect to to, which
 // may be relative to the request's path.
-func AnswerRedirect(method, target string, headers *rt.List[string], to string, status int64) *rt.List[string] {
+func AnswerRedirect(method, target string, headers *rt.List[string], to string, statusArg rt.Int) *rt.List[string] {
+	status := statusArg.Saturated()
 	req, ok := synthetic(method, target, headers)
 	if !ok {
 		return badTarget()
@@ -704,21 +803,67 @@ func AnswerRedirect(method, target string, headers *rt.List[string], to string, 
 }
 
 // FormatTime is `std::http::host.format_time`: Go's TimeFormat in UTC.
-func FormatTime(nanos int64) string { return time.Unix(0, nanos).UTC().Format(http.TimeFormat) }
+func FormatTime(nanos rt.Int) string { return rt.InstantTimeOf(nanos).Format(http.TimeFormat) }
 
-// ParseTime is `std::http::host.parse_time`: Go's ParseTime, in nanoseconds.
-func ParseTime(text string) rt.Result[int64, string] {
-	t, err := http.ParseTime(text)
+// ParseTime is `std::http::host.parse_time`: an HTTP-date in any of its
+// three forms (httpDate), in nanoseconds of any size, so the `Fri, 31 Dec
+// 9999 23:59:59 GMT` servers send as "never" is that moment
+// (rt.InstantFromTime).
+func ParseTime(text string) rt.Result[rt.Int, string] {
+	t, err := httpDate(text)
 	if err != nil {
-		return rt.Err[int64](err.Error())
+		return rt.Err[rt.Int](err.Error())
 	}
-	return rt.Ok[int64, string](t.UnixNano())
+	return rt.Ok[rt.Int, string](rt.InstantFromTime(t))
+}
+
+// httpDate is Go's ParseTime read as RFC 9110 section 5.6.7 says: every form of
+// an HTTP-date is GMT, and an obsolete one naming another zone is read as
+// GMT too. Go's ParseTime reads a zone abbreviation such as EST against
+// the process's zone, so its answer would depend on the machine.
+func httpDate(text string) (time.Time, error) {
+	return gmtDate(text, http.TimeFormat, time.RFC850, time.ANSIC)
+}
+
+// gmtDate parses text with the first of layouts that takes it, as Go's
+// ParseTime tries them, and reads its clock as GMT whatever zone it names.
+// Parsing in UTC keeps time.Local out; the clock fields then drop the zero
+// or fixed offset the parse gave a named zone.
+func gmtDate(text string, layouts ...string) (t time.Time, err error) {
+	for _, layout := range layouts {
+		if t, err = time.ParseInLocation(layout, text, time.UTC); err == nil {
+			return time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.UTC), nil
+		}
+	}
+	return t, err
 }
 
 // LimitBody is `std::http::host.limit_body`: a reader over r that fails once more
 // than max bytes are read, as Go's MaxBytesReader does.
-func LimitBody(fr *rt.Frame, r rt.Reader, max int64) rt.Reader {
+func LimitBody(fr *rt.Frame, r rt.Reader, maxArg rt.Int) rt.Reader {
+	max := maxArg.Saturated()
 	return rt.NewReader(rt.ReadSource{Name: "<request>", R: &limited{r: readerInput{fr: fr, r: r}, left: max}})
+}
+
+// ReadAtMost is `std::http::host.read_at_most`: the bytes r holds, read
+// until its end or until max are read, at most 64 KiB a read, and the
+// error a read failed with before either, beside the bytes read until
+// then. The bytes are a value, so reading a body whole makes no Writer.
+func ReadAtMost(fr *rt.Frame, r rt.Reader, maxArg rt.Int) (rt.Bytes, rt.Option[rt.IOError]) {
+	left := maxArg.Saturated()
+	var data []byte
+	for left > 0 {
+		chunk := rt.ReaderRead(fr, r, rt.SmallInt(min(left, 65536)))
+		if chunk.Tag != rt.TagOk {
+			return rt.Bytes(data), rt.Some(chunk.Err)
+		}
+		if chunk.Ok.Tag != rt.TagSome {
+			break
+		}
+		data = append(data, chunk.Ok.Some...)
+		left -= int64(len(chunk.Ok.Some))
+	}
+	return rt.Bytes(data), rt.None[rt.IOError]()
 }
 
 type limited struct {
@@ -752,7 +897,7 @@ func InLocal(in rt.HTTPIncoming) string {
 
 // InTLS is `std::http::host.in_tls`: the TLS state of the connection the request
 // came in on, as stateParts lists it; None over plain HTTP.
-func InTLS(in rt.HTTPIncoming) rt.Maybe[*rt.List[*rt.List[string]]] {
+func InTLS(in rt.HTTPIncoming) rt.Option[*rt.List[*rt.List[string]]] {
 	if s := incomingOf(in).r.TLS; s != nil {
 		return rt.Some(stateParts(*s))
 	}
@@ -762,7 +907,8 @@ func InTLS(in rt.HTTPIncoming) rt.Maybe[*rt.List[*rt.List[string]]] {
 // ExtendReadDeadline is `std::http::host.extend_read_deadline`: Go's
 // ResponseController.SetReadDeadline, by nanoseconds from now (0 for
 // none). An Err is the reason Go gives, as when the protocol cannot.
-func ExtendReadDeadline(i rt.HTTPIncoming, by int64) rt.Result[rt.Unit, string] {
+func ExtendReadDeadline(i rt.HTTPIncoming, byArg rt.Int) rt.Result[rt.Unit, string] {
+	by := byArg.Saturated()
 	in := incomingOf(i)
 	in.mu.Lock()
 	defer in.mu.Unlock()
@@ -795,7 +941,8 @@ func (in *incoming) control(writeTimeout int64, fullDuplex bool) {
 // take the connection from the server, as Go's Hijack does, for the
 // handler to speak another protocol over. What the client sent after the
 // request is read first. An Err is an http.Error variant's name and fields.
-func Upgrade(i rt.HTTPIncoming, status int64, headers *rt.List[string]) rt.Result[rt.NetConn, *rt.List[string]] {
+func Upgrade(i rt.HTTPIncoming, statusArg rt.Int, headers *rt.List[string]) rt.Result[rt.NetConn, *rt.List[string]] {
+	status := statusArg.Saturated()
 	in := incomingOf(i)
 	in.mu.Lock()
 	defer in.mu.Unlock()

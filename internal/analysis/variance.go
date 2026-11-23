@@ -1,7 +1,5 @@
 package analysis
 
-import "sync"
-
 // Variance of a declared generic type's parameters (spec §5 *Covariant
 // conversion*).
 //
@@ -14,7 +12,7 @@ import "sync"
 // type's):
 //
 //   - at the top of a field, inside a List, Vector, Set, Map (key or
-//     value), Maybe or Result, a tuple or a record, or as an Iter's element:
+//     value), Option or Result, a tuple or a record, or as an Iter's element:
 //     the polarity it stands at;
 //   - in a function type's parameter: the opposite polarity; in its result,
 //     the same;
@@ -77,11 +75,11 @@ func compose(outer, inner Variance) Variance {
 // type parameter, which every instance of the declaration shares and no
 // other declaration has. Std's declarations are shared by every check a
 // process runs, so the cache is too.
-var varianceCache sync.Map // *TypeParam_ -> []Variance
+var varianceCache ownedCache[TypeParam_, []Variance]
 
 // TypeParamVariances is the variance of each of t's type parameters, where
 // t is a user-declared generic struct, enum or distinct type, or std's
-// Maybe or Result. It
+// Option or Result. It
 // is nil for any other type, and for a declaration whose body is not built
 // yet, whose arguments then compare exactly.
 func TypeParamVariances(t Type) []Variance {
@@ -89,8 +87,8 @@ func TypeParamVariances(t Type) []Variance {
 	if !ok {
 		return nil
 	}
-	if v, ok := varianceCache.Load(defs[0]); ok {
-		return v.([]Variance)
+	if v, ok := varianceCache.load(defs[0]); ok {
+		return v
 	}
 	s := &varianceSolver{table: map[*TypeParam_][]Variance{}, decls: map[*TypeParam_]Type{}}
 	if !s.collect(t) {
@@ -110,7 +108,7 @@ func TypeParamVariances(t Type) []Variance {
 		}
 	}
 	for key, v := range s.table {
-		varianceCache.LoadOrStore(key, v)
+		varianceCache.store(key, v)
 	}
 	return s.table[defs[0]]
 }
@@ -118,7 +116,7 @@ func TypeParamVariances(t Type) []Variance {
 // variantDecl reports whether t is a declared generic type whose parameters
 // have a variance, and its type parameters.
 func variantDecl(t Type) ([]*TypeParam_, bool) {
-	switch t := resolveTV(t).(type) {
+	switch t := resolveTypeVar(t).(type) {
 	case *StructType:
 		if t.unbuilt != nil || len(t.TypeParamDefs) == 0 || isStdOrigin(t.Origin) {
 			return nil, false
@@ -137,7 +135,9 @@ func variantDecl(t Type) ([]*TypeParam_, bool) {
 		// type's, as a newtype's is (`type Ids<T> List<T>` is covariant).
 		// A std or host one (`Task<T>`, `Channel<T>`) has no inner type
 		// the program can see.
-		if t.unbuilt != nil || len(t.TypeParamDefs) == 0 || isStdOrigin(t.Origin) || t.Inner == nil {
+		// A generic refinement's, std's among them, is its parents', whose
+		// values its values are (refinement.go).
+		if t.unbuilt != nil || len(t.TypeParamDefs) == 0 || (isStdOrigin(t.Origin) && !t.Refinement) || t.Inner == nil {
 			return nil, false
 		}
 		return t.TypeParamDefs, true
@@ -162,8 +162,8 @@ func (s *varianceSolver) collect(t Type) bool {
 	if _, seen := s.decls[defs[0]]; seen {
 		return true
 	}
-	if v, ok := varianceCache.Load(defs[0]); ok {
-		s.table[defs[0]] = v.([]Variance)
+	if v, ok := varianceCache.load(defs[0]); ok {
+		s.table[defs[0]] = v
 		return true
 	}
 	if !variantDeclBuilt(t) {
@@ -173,10 +173,13 @@ func (s *varianceSolver) collect(t Type) bool {
 	s.table[defs[0]] = make([]Variance, len(defs))
 	ok = true
 	forEachFieldType(t, func(ft Type) {
-		walkTypes(ft, func(inner Type) {
+		// Each type the field names, without entering a declared type's
+		// fields: collect does that for the declarations it adds.
+		walkType(ft, func(inner Type) bool {
 			if !s.collect(inner) {
 				ok = false
 			}
+			return true
 		})
 	})
 	return ok
@@ -184,7 +187,7 @@ func (s *varianceSolver) collect(t Type) bool {
 
 // variantDeclBuilt reports whether every declaration t names is built.
 func variantDeclBuilt(t Type) bool {
-	switch t := resolveTV(t).(type) {
+	switch t := resolveTypeVar(t).(type) {
 	case *StructType:
 		return t.unbuilt == nil
 	case *EnumType:
@@ -211,7 +214,7 @@ func (s *varianceSolver) walk(t Type, pol Variance, defs []*TypeParam_, out []Va
 	if pol == VarianceUnused {
 		return
 	}
-	switch tt := resolveTV(t).(type) {
+	switch tt := resolveTypeVar(t).(type) {
 	case *TypeParam_:
 		for i, d := range defs {
 			if d == tt {
@@ -257,7 +260,7 @@ func (s *varianceSolver) walk(t Type, pol Variance, defs []*TypeParam_, out []Va
 	case *EnumType:
 		s.walkArgs(tt, tt.TypeArgs, pol, defs, out)
 	case *DistinctType:
-		if tt.Name == "Vector" && isStdOrigin(tt.Origin) {
+		if isStdType(tt, stdVectorType) {
 			for _, a := range tt.TypeArgs {
 				s.walk(a, pol, defs, out)
 			}
@@ -312,7 +315,7 @@ func (s *varianceSolver) paramVariances(t Type) []Variance {
 // holds: a struct's fields, each variant's payload, struct fields and
 // embedded type, a distinct type's inner type.
 func forEachFieldType(t Type, f func(Type)) {
-	switch t := resolveTV(t).(type) {
+	switch t := resolveTypeVar(t).(type) {
 	case *StructType:
 		for _, fd := range t.Fields {
 			f(fd.Type)
@@ -333,54 +336,9 @@ func forEachFieldType(t Type, f func(Type)) {
 		if t.Inner != nil {
 			f(t.Inner)
 		}
-	}
-}
-
-// walkTypes calls f with t and each type nested in it, without entering a
-// declared type's fields.
-func walkTypes(t Type, f func(Type)) {
-	t = resolveTV(t)
-	f(t)
-	switch tt := t.(type) {
-	case *ListType:
-		walkTypes(tt.Elem, f)
-	case *MapType:
-		walkTypes(tt.Key, f)
-		walkTypes(tt.Val, f)
-	case *TupleType:
-		for _, e := range tt.Elems {
-			walkTypes(e, f)
-		}
-	case *AnonStructType:
-		for _, fd := range tt.Fields {
-			walkTypes(fd.Type, f)
-		}
-	case *FuncType:
-		for _, p := range tt.Params {
-			walkTypes(p, f)
-		}
-		walkTypes(tt.Return, f)
-	case *PartialType:
-		walkTypes(tt.Inner, f)
-	case *InterfaceType:
-		for _, a := range tt.TypeArgs {
-			walkTypes(a, f)
-		}
-	case *ConjunctionType:
-		for _, m := range tt.Members {
-			walkTypes(m, f)
-		}
-	case *StructType:
-		for _, a := range tt.TypeArgs {
-			walkTypes(a, f)
-		}
-	case *EnumType:
-		for _, a := range tt.TypeArgs {
-			walkTypes(a, f)
-		}
-	case *DistinctType:
-		for _, a := range tt.TypeArgs {
-			walkTypes(a, f)
+		// A refinement's value is a value of each of its parents.
+		for _, p := range t.MoreParents {
+			f(p)
 		}
 	}
 }

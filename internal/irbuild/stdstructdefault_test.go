@@ -30,7 +30,7 @@ import (
 //
 //   - `reason` defaults to a non-empty string, so a dropped default reads "".
 //   - `actual` defaults to None, whose Tag is TagNone and NOT 0. A dropped
-//     default leaves a zero Maybe, which is neither Some nor None and matches
+//     default leaves a zero Option, which is neither Some nor None and matches
 //     no arm of `shown`.
 //   - `details` defaults to `[]`, and an empty *List IS nil, so a dropped
 //     default here is INVISIBLE. It is pinned anyway: that is what makes the
@@ -100,11 +100,10 @@ func TestStdStructDefaults_ShapeCheckRejectsADriftedDefault(t *testing.T) {
 	if decl == nil {
 		t.Fatal("std/assertions does not declare AssertionDetails")
 	}
-	anchors := stdAnchorsOf(fa)
 
-	// The control first, so a `matches` that rejected everything would fail
+	// The control first, so a `mismatch` that rejected everything would fail
 	// here rather than making every case below pass vacuously.
-	if !spec.matches(decl, anchors) {
+	if spec.mismatch(decl) != "" {
 		t.Fatal("the spec's own declaration does not anchor, so every case below would pass vacuously")
 	}
 
@@ -127,7 +126,7 @@ func TestStdStructDefaults_ShapeCheckRejectsADriftedDefault(t *testing.T) {
 		"None default removed",
 		func(f []ast.StructField) { f[1].Default = nil },
 	}, {
-		// `Some` where the spec implements `None`. Both are Maybe<String>, so
+		// `Some` where the spec implements `None`. Both are Option<String>, so
 		// the field's KIND still matches and only the default differs.
 		"None default became Some",
 		func(f []ast.StructField) { f[1].Default = &ast.TypeIdent{Name: "Some"} },
@@ -153,7 +152,7 @@ func TestStdStructDefaults_ShapeCheckRejectsADriftedDefault(t *testing.T) {
 			drifted := *decl
 			drifted.Fields = append([]ast.StructField(nil), decl.Fields...)
 			c.mutate(drifted.Fields)
-			if spec.matches(&drifted, anchors) {
+			if spec.mismatch(&drifted) == "" {
 				t.Fatalf("the drifted declaration still anchors; the builder would fill an "+
 					"omitted field with a value std does not declare (case %q)", c.name)
 			}

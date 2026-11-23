@@ -22,7 +22,7 @@ end
 
 type UserId String
 
-fn divide(a: Int, b: Int) -> Int
+fn divide(a: Int, b: NonZeroInt) -> Int
   a / b
 end
 
@@ -88,11 +88,11 @@ func TestHover_PipeCallStages(t *testing.T) {
   lines = ["1", "x"]
   total = lines
   |> Iter.map(fn s -> String.to_int(s))
-  ▮|> Maybe.values()
+  ▮|> Option.values()
   |> Iter.sum()
   io.inspect(total)
 end
-`, "`Iter<Maybe<Int>>` → `Maybe.values(maybes)` → `List<Int>`\n\n```nomi\nfn values(maybes: Iter<Maybe<Int>>) -> List<Int>\n```\n\nThe piped value fills `maybes`."},
+`, "`Iter<Option<Int>>` → `Option.values(options)` → `Iter<Int>`\n\n```nomi\nfn values(options: Iter<Option<Int>>) -> Iter<Int>\n```\n\nThe piped value fills `options`."},
 		{"a call with a lambda, on one line", `fn main()
   io.inspect([1, 2, 3] ▮|> Iter.filter(fn x -> x > 2) |> Iter.to_list())
 end
@@ -100,7 +100,7 @@ end
 		{"a then stage's capture", `fn main()
   io.inspect(10 ▮|> then &divide(100, &1))
 end
-`, "`Int` → `then &divide(100, &1)` → `Int`\n\n`&1` is the `Int`; the stage returns the capture's result."},
+`, "`NonZeroInt` → `then &divide(100, &1)` → `Int`\n\n`&1` is the `NonZeroInt`; the stage returns the capture's result."},
 		{"a pipe inside a lambda body", `fn main()
   xs = [1, 2] |> Iter.map(fn n -> n ▮|> Int.to_string()) |> Iter.to_list()
   io.inspect(xs)
@@ -158,14 +158,14 @@ end
 end
 `, "`Int` → `tap io.inspect` → `Int`\n\n`io.inspect` runs on the `Int` for its effect and the value passes on unchanged."},
 		{"a ? in a function", `fn parse(s: String) -> Result<Int, String>
-  n = s |> String.to_int() ▮|> Maybe.to_result("bad")?
+  n = s |> String.to_int() ▮|> Option.to_result("bad")?
   Ok(n)
 end
 
 fn main()
   io.inspect(parse("1"))
 end
-`, "`Maybe<Int>` → `Maybe.to_result(maybe, error)` → `Result<Int, String>` → `?` → `Int`\n\n```nomi\nfn to_result(maybe: Maybe<Int>, error: String) -> Result<Int, String>\n```\n\nThe piped value fills `maybe`.\n\nAnswers the success value, or returns the `Err` from `fn parse`."},
+`, "`Option<Int>` → `Option.to_result(option, error)` → `Result<Int, String>` → `?` → `Int`\n\n```nomi\nfn to_result(option: Option<Int>, error: String) -> Result<Int, String>\n```\n\nThe piped value fills `option`.\n\nAnswers the success value, or returns the `Err` from `fn parse`."},
 		{"a ? in a lambda", `fn main()
   f = fn s: String ->
     n = s ▮|> String.to_int()?
@@ -173,15 +173,15 @@ end
   end
   io.inspect(f("1"))
 end
-`, "`String` → `String.to_int(s)` → `Maybe<Int>` → `?` → `Int`\n\n```nomi\nfn to_int(s: String) -> Maybe<Int>\n```\n\nThe piped value fills `s`.\n\nAnswers the success value, or returns `None` from the enclosing lambda."},
+`, "`String` → `String.to_int(s)` → `Option<Int>` → `?` → `Int`\n\n```nomi\nfn to_int(s: String) -> Option<Int>\n```\n\nThe piped value fills `s`.\n\nAnswers the success value, or returns `None` from the enclosing lambda."},
 		{"a ? in a test body", `fn main() {}
 
 test "parses"
-  n = "4" |> String.to_int() ▮|> Maybe.to_result("no")?
+  n = "4" |> String.to_int() ▮|> Option.to_result("no")?
   assert n == 4
 end
-`, "`Maybe<Int>` → `Maybe.to_result(maybe, error)` → `Result<Int, String>` → `?` → `Int`\n\n```nomi\nfn to_result(maybe: Maybe<Int>, error: String) -> Result<Int, String>\n```\n\nThe piped value fills `maybe`.\n\nAnswers the success value, or returns the `Err` from `test \"parses\"`."},
-		{"a ? after a call", `fn parse(s: String) -> Maybe<Int>
+`, "`Option<Int>` → `Option.to_result(option, error)` → `Result<Int, String>` → `?` → `Int`\n\n```nomi\nfn to_result(option: Option<Int>, error: String) -> Result<Int, String>\n```\n\nThe piped value fills `option`.\n\nAnswers the success value, or returns the `Err` from `test \"parses\"`."},
+		{"a ? after a call", `fn parse(s: String) -> Option<Int>
   n = s ▮|> String.to_int()?
   Some(n)
 end
@@ -189,7 +189,7 @@ end
 fn main()
   io.inspect(parse("1"))
 end
-`, "`String` → `String.to_int(s)` → `Maybe<Int>` → `?` → `Int`\n\n```nomi\nfn to_int(s: String) -> Maybe<Int>\n```\n\nThe piped value fills `s`.\n\nAnswers the success value, or returns `None` from `fn parse`."},
+`, "`String` → `String.to_int(s)` → `Option<Int>` → `?` → `Int`\n\n```nomi\nfn to_int(s: String) -> Option<Int>\n```\n\nThe piped value fills `s`.\n\nAnswers the success value, or returns `None` from `fn parse`."},
 		{"dbg", `fn main()
   n = 3 ▮|> dbg
   io.inspect(n)
@@ -211,7 +211,7 @@ end
   end
   io.inspect(t)
 end
-`, "`Int` → `divide(a, b)` → `Int` → `case` → `String`\n\n```nomi\nfn divide(a: Int, b: Int) -> Int\n```\n\nThe piped value fills `a`.\n\nMatches the piped `Int` against the arms."},
+`, "`Int` → `divide(a, b)` → `Int` → `case` → `String`\n\n```nomi\nfn divide(a: Int, b: NonZeroInt) -> Int\n```\n\nThe piped value fills `a`.\n\nMatches the piped `Int` against the arms."},
 		{"todo", `fn later() -> Int
   3 ▮|> todo
 end

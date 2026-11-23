@@ -3,6 +3,7 @@ package irbuild
 import (
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/vm"
@@ -18,7 +19,7 @@ import (
 // qualification: `step_by`, `next` and `inspect` all call `Codepoint.to_int`,
 // and the first two call std/int's host function `Int.to_codepoint`.
 func TestIRStdSibling_TypeQualifiedSameModuleCalls(t *testing.T) {
-	verifyLambdaProgram(t, `fn run() -> Maybe<Int>
+	verifyLambdaProgram(t, `fn run() -> Option<Int>
   a = Int.to_codepoint(65)?
   b = Codepoint.step_by(a, 2)?
   c = Codepoint.next(b)?
@@ -47,8 +48,8 @@ func lowerStdSource(t *testing.T, src string) *ir.Module {
 	}
 	nodes, fa := proj.Nodes, proj.FA
 	empty := &stdlibIndex{
-		byType: map[string][]*stdFunc{}, byFile: map[string]*stdFunc{},
-		byIface:   map[string]map[kind][]*stdFunc{},
+		byType:    map[string][]*stdFunc{},
+		byIface:   map[analysis.StdFunc]map[kind][]*stdFunc{},
 		modulePkg: map[string]string{},
 		byKey:     map[string]*stdFunc{},
 		byOnce:    map[string]*stdOnce{}, views: map[string]*stdModuleView{},

@@ -12,7 +12,7 @@ end
 fn describe(r: Result<Unit, String>) -> String
     case r
         Ok(Unit) -> "saved"
-        Err(e) -> e
+        Err(e)   -> e
     end
 end
 
@@ -27,14 +27,15 @@ test "Ok(Unit) matches a Result<Unit, E>"
 end
 
 test "Unit alone covers a Unit scrutinee"
-    n = case Unit
-        Unit -> 1
-    end
+    n =
+        case Unit
+            Unit -> 1
+        end
 
     assert n == 1
 end
 
-test "Unit in tuples, struct fields and Maybe"
+test "Unit in tuples, struct fields and Option"
     assert (1, Unit) is (1, Unit)
     job = Job{name: "a", done: Unit}
 
@@ -53,6 +54,6 @@ test "Unit in binding else, is and or patterns"
 
     assert case save(True)
         Ok(Unit) or Err("disk full") -> True
-        Err(_) -> False
+        Err(_)                       -> False
     end
 end

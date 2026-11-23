@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
-	"sort"
 	"strings"
 	"sync/atomic"
 
@@ -165,40 +164,34 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 			return "the program's files changed"
 		}
 	}
-	// The files to check again.
+	// The files to check again: the edited ones and the files whose checks
+	// read a changed interface or see a changed impl (Readers).
 	recheck := map[string]bool{}
 	for _, key := range keys {
 		recheck[key] = true
 	}
 	ifaceKeys := slices.Sorted(maps.Keys(ifaceChanged))
-	for key := range pi.Importers(ifaceKeys) {
-		recheck[key] = true
-	}
 	implsChanged := false
 	var headers []ImplHeader
 	for _, key := range ifaceKeys {
 		was, now := rec.Files[key].Iface.Headers, pi.ImplHeadersOf(key)
-		if !sameImplHeaderFiles(was, now) {
+		if !SameImplHeaders(was, now) {
 			implsChanged = true
 			headers = append(append(headers, was...), now...)
 		}
 	}
-	if len(headers) > 0 {
-		for key := range reach {
-			visible := pi.ImportClosure(key)
-			for _, h := range headers {
-				if h.relevantTo(visible) {
-					recheck[key] = true
-					break
-				}
-			}
+	for key := range pi.Readers(ifaceKeys, headers) {
+		if reach[key] {
+			recheck[key] = true
 		}
 	}
 	if len(recheck) > maxStoredRechecked && len(recheck)*4 > len(reach) {
 		return fmt.Sprintf("the edit reaches %d of the program's %d files", len(recheck), len(reach))
 	}
 	// An open document rechecked must be analyzed again by the edit's
-	// propagation, which reaches the files that import a changed file.
+	// propagation, which reaches the files that import a changed file, not
+	// one that reads it, or sees a changed impl, through another file's
+	// impl alone.
 	open := dm.openKeys(rec.Root)
 	for key := range recheck {
 		if !open[key] || key == building || changed[key] != "" {
@@ -210,7 +203,7 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 			reaches = reaches || closure[k]
 		}
 		if !reaches {
-			return "an open document that imports no changed file sees a changed impl"
+			return "an open document that imports no changed file reads what the edit changed through an impl"
 		}
 	}
 	appTypes := len(rec.AppTypes) > 0
@@ -218,7 +211,8 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 	checks := map[string]*FileCheck{}
 	factsMoved := false
 	bodies := map[string][32]byte{}
-	var std StdContext
+	// over is a check of the program, whose stdlib the reductions read.
+	var over *FileAnalysis
 	for _, key := range slices.Sorted(maps.Keys(recheck)) {
 		var c *FileCheck
 		if inst := sp.installed[key]; key == building && inst != nil && !ifaceChanged[key] && sp.current(inst, key) {
@@ -265,7 +259,7 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 			// can see.
 			return key + "'s check reports an error about the program's impls"
 		}
-		if syntax, damaged := sp.syntaxOf(key, parsed[key]); !c.clean() || len(syntax)+len(damaged) > 0 {
+		if syntax, damaged := sp.syntaxOf(key, parsed[key]); !c.Clean() || len(syntax)+len(damaged) > 0 {
 			if appTypes {
 				return key + " has diagnostics, and the program has an application type"
 			}
@@ -309,10 +303,10 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 		if !sameFactsButPositions(facts[key], was) {
 			factsMoved = true
 		}
-		var ok bool
-		if std, ok = StdContextOf(c.FA); !ok {
+		if _, ok := stdContextOf(c.FA); !ok {
 			return "the program is not built over the stdlib's base"
 		}
+		over = c.FA
 		checks[key] = c
 	}
 	supply := rec.Supply
@@ -350,7 +344,10 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 				all[key] = f
 			}
 		}
-		red = ReduceFacts(all, supply, std)
+		var ok bool
+		if red, ok = ReduceFacts(all, supply, over); !ok {
+			return "the program is not built over the stdlib's base"
+		}
 		switch {
 		case len(red.Coherence) > 0:
 			// The entry reports every missing impl, and each file those its
@@ -406,10 +403,11 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 		}
 		next.Files[key] = f
 	}
-	// A document's lowering reads every file it imports.
+	// A document's lowering reads every file its check reads whole.
+	reads := pi.programReads("")
 	next.Lowered = map[string]bool{}
 	for doc := range rec.Lowered {
-		closure := pi.ImportClosure(doc)
+		closure := reads.Closure(doc)
 		reached := false
 		for key := range checks {
 			reached = reached || closure[key]
@@ -575,20 +573,6 @@ func expandsKeywords(nodes []ast.Node) bool {
 	return false
 }
 
-// sameImplHeaderFiles reports whether two lists of a file's impl headers
-// name the same files, impl by impl, whatever their ordinals.
-func sameImplHeaderFiles(a, b []ImplHeader) bool {
-	key := func(hs []ImplHeader) []string {
-		out := make([]string, len(hs))
-		for i, h := range hs {
-			out[i] = strings.Join(h.Files, "\x00")
-		}
-		sort.Strings(out)
-		return out
-	}
-	return slices.Equal(key(a), key(b))
-}
-
 // ChecksAfterEdits counts the checks of open documents an edit of a
 // program opened from its record made from their installed checks
 // (ProgramInterfaces.CheckAfter), taking some files' analyses from them.
@@ -629,15 +613,20 @@ type storedReport struct {
 }
 
 // storedReduced is what the program's reductions over bodies report in one
-// file: its boot-only calls, its application-field roots and its unused
-// whole-file imports.
+// file: its boot-only calls, its cyclic `once` bindings, its
+// application-field roots and its unused whole-file imports.
 type storedReduced struct {
-	Boot, App, Imports []TypeError
+	Boot, Once, App, Imports []TypeError
+}
+
+// count is how many diagnostics d holds.
+func (d storedReduced) count() int {
+	return len(d.Boot) + len(d.Once) + len(d.App) + len(d.Imports)
 }
 
 // of answers what r reports in the file with key.
 func (r *Reductions) of(key string) storedReduced {
-	return storedReduced{Boot: r.Boot[key], App: r.AppRoots[key], Imports: r.ImplImports[key]}
+	return storedReduced{Boot: r.Boot[key], Once: r.Once[key], App: r.AppRoots[key], Imports: r.ImplImports[key]}
 }
 
 // reductions answers what the reductions report in r's file, none for a
@@ -664,7 +653,7 @@ func settleStoredImplImports(fa *FileAnalysis, red storedReduced) {
 // empty reports whether r's file reports nothing.
 func (r *storedReport) empty() bool {
 	d := r.Reduced
-	return len(r.Syntax)+len(r.Damaged)+len(r.Errs)+len(d.Boot)+len(d.App)+len(d.Imports) == 0
+	return len(r.Syntax)+len(r.Damaged)+len(r.Errs)+d.count() == 0
 }
 
 // anyReduced reports whether the reductions over bodies report something
@@ -672,7 +661,7 @@ func (r *storedReport) empty() bool {
 func (sp *storedProgram) anyReduced() bool {
 	for _, r := range sp.reports {
 		d := r.Reduced
-		if len(d.Boot)+len(d.App)+len(d.Imports) > 0 {
+		if d.count() > 0 {
 			return true
 		}
 	}
@@ -711,6 +700,7 @@ func storedDocumentErrors(c *FileCheck, entry bool, entryOwn int, red storedRedu
 		errs = append(errs, red.App...)
 		errs = append(errs, c.EntryChecks...)
 		errs = append(errs, red.Boot...)
+		errs = append(errs, red.Once...)
 		errs = append(errs, red.Imports...)
 		errs = append(errs, c.FrontEnd...)
 	} else {
@@ -718,6 +708,7 @@ func storedDocumentErrors(c *FileCheck, entry bool, entryOwn int, red storedRedu
 		errs = append(errs, red.App...)
 		errs = append(errs, CheckConcurrentScope(fa, own)...)
 		errs = append(errs, red.Boot...)
+		errs = append(errs, red.Once...)
 		errs = append(errs, CheckTaskLifetime(fa, own)...)
 		errs = append(errs, red.Imports...)
 		errs = append(errs, CheckDuplicateTestNames(own)...)

@@ -5,11 +5,11 @@
 //# ```nomi
 //# fn send_login_link(email: String, link: Url) -> Result<Unit, mail.Error>
 //#     message = Message{
-//#         from: Address.parse("Updates <no-reply@example.com>")?,
-//#         to: [Address.new(email)?],
+//#         from:    Address.parse("Updates <no-reply@example.com>")?,
+//#         to:      [Address.new(email)?],
 //#         subject: "Your login link",
-//#         text: Some("Open ${link} to log in."),
-//#         html: Some(Html"<p><a href='${link}'>Log in</a></p>"),
+//#         text:    Some("Open ${link} to log in."),
+//#         html:    Some(Html"<p><a href='${link}'>Log in</a></p>"),
 //#     }
 //#
 //#     Mailer.send(App.mailer, message)
@@ -18,12 +18,13 @@
 //#
 //# `mail.smtp` is a mailer for any SMTP server: a provider's relay
 //# (Mailgun, Postmark, SES), a company relay, or a local catcher such as
-//# Mailpit. Boot code makes one:
+//# Mailpit. Boot code makes one, with the password in a std::secret
+//# `Secret`, which `Debug` and a log line show as `Secret(<hidden>)`:
 //#
 //# ```nomi
 //# mailer = mail.smtp(SmtpConfig{
-//#     host: "smtp.mailgun.org",
-//#     credentials: Some(Credentials{username: login, password: secret}),
+//#     host:        "smtp.mailgun.org",
+//#     credentials: Some(Credentials{username: login, password: Secret.new(password)}),
 //# })
 //# ```
 //#
@@ -54,10 +55,11 @@ import
     iter.Iter
     lists.List
     mail::host
-    maybe.Maybe.{self, None, Some}
     net.{self, Connection}
+    option.Option.{self, None, Some}
     random
     results.Result.{self, Err, Ok}
+    secret.Secret
     strings.String
     tls.{self, ClientConfig}
     unit.Unit
@@ -73,23 +75,23 @@ end
 /// One email.
 pub struct Message
     from: Address
-    to: List<Address> = []
-    cc: List<Address> = []
+    to:   List<Address> = []
+    cc:   List<Address> = []
     /// Recipients who get the message with no header naming them.
-    bcc: List<Address> = []
+    bcc:      List<Address> = []
     reply_to: List<Address> = []
-    subject: String = ""
+    subject:  String = ""
     /// The plain-text body.
-    text: Maybe<String> = None
+    text: Option<String> = None
     /// The HTML body. With `text` too, the message is
     /// multipart/alternative and a reader shows the one it prefers.
-    html: Maybe<Html> = None
+    html: Option<Html> = None
     /// Further headers, in order: `List-Unsubscribe`, `In-Reply-To`, a
     /// provider's `X-` headers. A header std writes itself (`From`, `To`,
     /// `Cc`, `Bcc`, `Reply-To`, `Subject`, `Date`, `Message-ID`,
     /// `MIME-Version`, `Content-Type`, `Content-Transfer-Encoding`) is
     /// refused, and so is a value with a line break.
-    headers: List<(String, String)> = []
+    headers:     List<(String, String)> = []
     attachments: List<Attachment> = []
 end
 
@@ -99,9 +101,9 @@ derive Equatable for Message
 pub struct Attachment
     /// The name a reader saves it as.
     filename: String
-    /// `type/subtype`, such as `application/pdf`.
+    /// `type/refinement`, such as `application/pdf`.
     content_type: String
-    data: Bytes
+    data:         Bytes
 end
 
 derive Equatable for Attachment
@@ -116,7 +118,7 @@ derive Equatable for Attachment
 //
 pub opaque struct Address
     email: String
-    name: String
+    name:  String
 end
 
 derive Equatable for Address
@@ -137,7 +139,7 @@ impl Address
     //
     pub fn new(email: String, name: String = "") -> Result<Address, Error>
         case email_problem(email)
-            Ok(_) -> Ok(Address{email:, name:})
+            Ok(_)       -> Ok(Address{email:, name:})
             Err(reason) -> Err(Error.InvalidAddress{address: email, reason:})
         end
     end
@@ -161,19 +163,21 @@ impl Address
                     [_] ->
                         Err(Error.InvalidAddress{
                             address: trimmed,
-                            reason: "it ends with > and has no <",
+                            reason:  "it ends with > and has no <",
                         })
 
                     parts ->
-                        email = Iter.last(parts) |> Maybe.with_default("")
-                        count = Iter.count(parts)
-                        name_part = parts |> Iter.take(count - 1) |> String.join("<")
+                        // `before` is the name, the last `<` and the email.
+                        email = Iter.last(parts) |> Option.with_default("")
+
+                        name_part =
+                            String.strip_suffix(before, "<${email}") |> Option.with_default("")
 
                         Address.new(email, name: unquote(String.trim(name_part)))
                         |> Result.map_err(fn _ ->
                             Error.InvalidAddress{
                                 address: trimmed,
-                                reason: email_problem(email) |> error_text(),
+                                reason:  email_problem(email) |> error_text(),
                             }
                         end)
                 end
@@ -186,7 +190,7 @@ impl Address
     end
 
     /// The display name, or `None` when there is none.
-    pub fn name(address: Address) -> Maybe<String>
+    pub fn name(address: Address) -> Option<String>
         if address.name == "" then
             None
         else
@@ -207,7 +211,7 @@ end
 
 fn error_text(result: Result<Unit, String>) -> String
     case result
-        Ok(_) -> "it is not an address"
+        Ok(_)       -> "it is not an address"
         Err(reason) -> reason
     end
 end
@@ -216,7 +220,7 @@ end
 fn unquote(name: String) -> String
     inner =
         String.strip_prefix(name, "\"")
-        |> Maybe.flat_map(fn rest -> String.strip_suffix(rest, "\""))
+        |> Option.flat_map(fn rest -> String.strip_suffix(rest, "\""))
 
     case inner
         None ->
@@ -245,7 +249,7 @@ end
 fn code_of(g: String) -> Int
     case String.to_codepoints(g)
         [cp] -> Codepoint.to_int(cp)
-        _ -> -1
+        _    -> -1
     end
 end
 
@@ -285,7 +289,7 @@ fn local_problem(local: String) -> Result<Unit, String>
     else
         case Iter.find(local, fn g -> not (g == "." or is_atext(g)))
             Some(g) -> Err("the part before the @ holds ${String.to_literal(g)}")
-            None -> Ok(Unit)
+            None    -> Ok(Unit)
         end
     end
 end
@@ -303,10 +307,10 @@ fn domain_problem(domain: String) -> Result<Unit, String>
             Some("a domain label starts or ends with a hyphen")
         else
             Iter.find(label, fn g -> not (g == "-" or is_letter_or_digit(code_of(g))))
-            |> Maybe.map(fn g -> "the domain holds ${String.to_literal(g)}")
+            |> Option.map(fn g -> "the domain holds ${String.to_literal(g)}")
         end
     end)
-    |> Maybe.to_result(Unit)
+    |> Option.to_result(Unit)
     |> flip()
 end
 
@@ -314,7 +318,7 @@ end
 fn flip(result: Result<String, Unit>) -> Result<Unit, String>
     case result
         Ok(problem) -> Err(problem)
-        Err(_) -> Ok(Unit)
+        Err(_)      -> Ok(Unit)
     end
 end
 
@@ -348,9 +352,9 @@ impl Error
     //
     pub fn is_temporary(error: Error) -> Bool
         case error
-            .Network{reason: _} -> True
+            .Network{reason: _}                    -> True
             .Rejected{command: _, code:, reply: _} -> code >= 400 and code < 500
-            _ -> False
+            _                                      -> False
         end
     end
 end
@@ -397,26 +401,35 @@ end
 
 derive Equatable for Security
 
-/// A username and password for SMTP AUTH.
+/// A username and password for SMTP AUTH. The password is a `Secret`, so
+/// `Debug` shows `Secret(<hidden>)` in its place.
+//! import std::debug.Debug
+//!
+//! credentials = Credentials{username: "u", password: Secret.new("hunter2")}
+//!
+//! assert Debug.inspect(credentials) == "Credentials{username: \"u\", password: Secret(<hidden>)}"
+//
 pub struct Credentials
     username: String
-    password: String
+    password: Secret
 end
 
 /// Where an SMTP server is and how to reach it.
 pub struct SmtpConfig
     /// The server's host name or IP address.
-    host: String
-    port: Int = 587
+    host:     String
+    port:     Int = 587
     security: Security = Security.StartTls
     /// Sent with AUTH PLAIN, or AUTH LOGIN when the server offers only
     /// that. Never sent without TLS, except to `localhost`, `::1` or a
     /// `127.` address: a send that would is `Err(.Protocol)`.
-    credentials: Maybe<Credentials> = None
+    credentials: Option<Credentials> = None
     /// The name this side gives in EHLO.
     hello: String = "localhost"
     /// The longest connecting, or waiting for any one reply, may take. The
-    /// task's context bounds the whole send too.
+    /// task's context bounds the whole send too. A timeout that ends past
+    /// the year 2262, the latest the connection's clock counts, is a
+    /// deadline that never comes.
     timeout: Duration = Duration.seconds(30)
     /// How TLS checks the server. The server name it checks is `host`
     /// unless this names one.
@@ -434,22 +447,22 @@ end
 //!
 //! message = Message{
 //!     from: Address.new("a@example.com")?,
-//!     to: [Address.new("b@example.com")?],
+//!     to:   [Address.new("b@example.com")?],
 //!     text: Some("hi"),
 //! }
 //!
 //! rejected = {..message, to: [Address.new("reject-me@example.com")?]}
-//! credentials = Credentials{username: "u", password: "p"}
+//! credentials = Credentials{username: "u", password: Secret.new("p")}
 //!
 //! answers = with_smtp_server(fn server ->
 //!     config = SmtpServer.config(server)
 //!
 //!     [
-//!         Mailer.send(smtp(config), message),
-//!         Mailer.send(smtp(config), rejected),
-//!         Mailer.send(smtp({..config, security: Security.StartTls}), message),
+//!         Mailer.send(smtp(config),                                           message),
+//!         Mailer.send(smtp(config),                                           rejected),
+//!         Mailer.send(smtp({..config, security: Security.StartTls}),          message),
 //!         Mailer.send(smtp({..config, security: Security.StartTlsIfOffered}), message),
-//!         Mailer.send(smtp({..config, credentials: Some(credentials)}), message),
+//!         Mailer.send(smtp({..config, credentials: Some(credentials)}),       message),
 //!     ]
 //! end)
 //!
@@ -463,14 +476,18 @@ end
 //!
 //! wrong = with_smtp_server(starttls: True, credentials: Some(credentials), fn server ->
 //!     config = SmtpServer.config(server)
-//!     Mailer.send(smtp({..config, credentials: Some({..credentials, password: "x"})}), message)
+//!
+//!     Mailer.send(
+//!         smtp({..config, credentials: Some({..credentials, password: Secret.new("x")})}),
+//!         message,
+//!     )
 //! end)
 //!
 //! assert Err(Error.Rejected{command: "AUTH PLAIN", code: 535, reply: _}) = wrong
 //!
 //! remote = SmtpConfig{
-//!     host: "mail.example.com",
-//!     security: Security.Off,
+//!     host:        "mail.example.com",
+//!     security:    Security.Off,
 //!     credentials: Some(credentials),
 //! }
 //!
@@ -491,10 +508,10 @@ end
 /// SMTP connection `config` describes. `Smtp.send` is `render` and then
 /// this.
 pub fn deliver(
-    config: SmtpConfig,
-    from: String,
+    config:     SmtpConfig,
+    from:       String,
     recipients: List<String>,
-    data: String,
+    data:       String,
 ) -> Result<Unit, Error>
     if config.security == Security.Off
         and config.credentials is Some(_)
@@ -505,10 +522,11 @@ pub fn deliver(
     address = net.join_host_port(config.host, "${config.port}")
     options = net.DialOptions{timeout: Some(config.timeout)}
 
-    dialed = case config.security
-        .Tls -> tls.dial(address, tls_config(config), options)
-        _ -> net.dial(address, options)
-    end
+    dialed =
+        case config.security
+            .Tls -> tls.dial(address, tls_config(config), options)
+            _    -> net.dial(address, options)
+        end
 
     conn = dialed |> Result.map_err(fn e -> Error.Network{reason: "${e}"})?
     defer Connection.close(conn)
@@ -519,27 +537,27 @@ end
 fn tls_config(config: SmtpConfig) -> ClientConfig
     case config.tls.server_name
         Some(_) -> config.tls
-        None -> {..config.tls, server_name: Some(config.host)}
+        None    -> {..config.tls, server_name: Some(config.host)}
     end
 end
 
 struct Session
-    conn: Connection
-    timeout: Duration
+    conn:      Connection
+    timeout:   Duration
     encrypted: Bool
 end
 
 struct Reply
-    code: Int
+    code:  Int
     lines: List<String>
 end
 
 fn converse(
-    config: SmtpConfig,
-    plain: Session,
-    from: String,
+    config:     SmtpConfig,
+    plain:      Session,
+    from:       String,
     recipients: List<String>,
-    data: String,
+    data:       String,
 ) -> Result<Unit, Error>
     expect(plain, read_reply(plain)?, [220], "the greeting")?
     extensions = hello(plain, config)?
@@ -585,7 +603,7 @@ fn hello(session: Session, config: SmtpConfig) -> Result<List<String>, Error>
     if reply.code == 250 then
         Ok(
             List.tail(reply.lines)
-            |> Maybe.with_default([])
+            |> Option.with_default([])
             |> Iter.map(String.uppercase)
             |> Iter.to_list()
         )
@@ -599,9 +617,9 @@ fn hello(session: Session, config: SmtpConfig) -> Result<List<String>, Error>
 end
 
 fn secure(
-    session: Session,
+    session:    Session,
     extensions: List<String>,
-    config: SmtpConfig,
+    config:     SmtpConfig,
 ) -> Result<(Session, List<String>), Error>
     wants = config.security == Security.StartTls or config.security == Security.StartTlsIfOffered
     offered = Iter.any_match(extensions, fn e -> e == "STARTTLS")
@@ -633,14 +651,15 @@ fn is_loopback(host: String) -> Bool
 end
 
 fn authenticate(
-    session: Session,
+    session:    Session,
     extensions: List<String>,
-    config: SmtpConfig,
+    config:     SmtpConfig,
 ) -> Result<Unit, Error>
-    credentials = case config.credentials
-        None -> return Ok(Unit)
-        Some(c) -> c
-    end
+    credentials =
+        case config.credentials
+            None    -> return Ok(Unit)
+            Some(c) -> c
+        end
 
     if not session.encrypted and not is_loopback(config.host) then
         return Err(cleartext_credentials(config.host))
@@ -648,11 +667,11 @@ fn authenticate(
 
     mechanisms =
         extensions
-        |> Iter.find_map(fn e -> String.strip_prefix(e, "AUTH ") |> Maybe.map(String.words))
-        |> Maybe.with_default([])
+        |> Iter.find_map(fn e -> String.strip_prefix(e, "AUTH ") |> Option.map(String.words))
+        |> Option.with_default([])
 
     user = String.to_bytes(credentials.username)
-    password = String.to_bytes(credentials.password)
+    password = String.to_bytes(Secret.expose(credentials.password))
 
     if Iter.contains(mechanisms, "PLAIN") then
         zero = Bytes.from_list([0])
@@ -665,11 +684,12 @@ fn authenticate(
         expect(session, command(session, base64.encode(password))?, [235], "AUTH LOGIN")?
         Ok(Unit)
     else
-        offered = if Iter.is_empty(mechanisms) then
-            "none"
-        else
-            String.join(mechanisms, " ")
-        end
+        offered =
+            if Iter.is_empty(mechanisms) then
+                "none"
+            else
+                String.join(mechanisms, " ")
+            end
 
         Err(Error.Protocol{
             reason: "${config.host} offers no AUTH mechanism std/mail speaks (PLAIN, LOGIN); it offers ${offered}",
@@ -710,23 +730,25 @@ fn read_reply(session: Session) -> Result<Reply, Error>
 end
 
 fn read_lines(session: Session, lines: List<String>) -> Result<Reply, Error>
-    line = case Reader.read_line(Connection.reader(session.conn))
-        Ok(Some(text)) -> text
-        Ok(None) -> return Err(Error.Network{reason: "the server closed the connection"})
-        Err(e) -> return Err(Error.Network{reason: "${e}"})
-    end
+    line =
+        case Reader.read_line(Connection.reader(session.conn))
+            Ok(Some(text)) -> text
+            Ok(None)       -> return Err(Error.Network{reason: "the server closed the connection"})
+            Err(e)         -> return Err(Error.Network{reason: "${e}"})
+        end
 
-    code = case String.to_int(String.take(line, 3))
-        Some(n) when String.length(line) >= 3 ->
-            n
+    code =
+        case String.to_int(String.take(line, 3))
+            Some(n) when String.length(line) >= 3 ->
+                n
 
-        _ ->
-            return Err(
-                Error.Protocol{
-                    reason: "the server sent ${String.to_literal(line)}, not an SMTP reply",
-                }
-            )
-    end
+            _ ->
+                return Err(
+                    Error.Protocol{
+                        reason: "the server sent ${String.to_literal(line)}, not an SMTP reply",
+                    }
+                )
+        end
 
     more = List.concat(lines, [String.drop(line, 4)])
 
@@ -834,7 +856,7 @@ fn check_attachment(attachment: Attachment) -> Result<Unit, Error>
             invalid(
                 "the attachment ${String.to_literal(name)} has the content type ${String.to_literal(
                     attachment.content_type
-                )}, not type/subtype"
+                )}, not type/refinement"
             )
     end
 end
@@ -848,12 +870,12 @@ end
 //! import std::instant.Instant
 //!
 //! message = Message{
-//!     from: Address.new("a@example.com", name: "Ana")?,
-//!     to: [Address.new("b@example.com")?],
-//!     bcc: [Address.new("c@example.com")?],
+//!     from:    Address.new("a@example.com", name: "Ana")?,
+//!     to:      [Address.new("b@example.com")?],
+//!     bcc:     [Address.new("c@example.com")?],
 //!     subject: "Hello",
-//!     text: Some("Hi B.\n"),
-//!     html: Some(Html"<p>Hi B.</p>"),
+//!     text:    Some("Hi B.\n"),
+//!     html:    Some(Html"<p>Hi B.</p>"),
 //! }
 //!
 //! text = render(message, message_id: Some("<1@example.com>"), date: Some(Instant.from_seconds(0)))?
@@ -883,21 +905,23 @@ end
 //!     ], "\r\n")
 //
 pub fn render(
-    message: Message,
-    message_id: Maybe<String> = None,
-    date: Maybe<Instant> = None,
+    message:    Message,
+    message_id: Option<String> = None,
+    date:       Option<Instant> = None,
 ) -> Result<String, Error>
     check_message(message)?
 
-    id = case message_id
-        Some(given) -> given
-        None -> new_message_id(message.from)
-    end
+    id =
+        case message_id
+            Some(given) -> given
+            None        -> new_message_id(message.from)
+        end
 
-    at = case date
-        Some(given) -> given
-        None -> Instant.now()
-    end
+    at =
+        case date
+            Some(given) -> given
+            None        -> Instant.now()
+        end
 
     (content_headers, body) = content(message)
 
@@ -918,7 +942,7 @@ pub fn render(
 end
 
 fn new_message_id(from: Address) -> String
-    domain = String.split(from.email, "@") |> Iter.last() |> Maybe.with_default("localhost")
+    domain = String.split(from.email, "@") |> Iter.last() |> Option.with_default("localhost")
     "<${hex.encode(random.secure_bytes(16))}@${domain}>"
 end
 
@@ -926,23 +950,25 @@ end
 fn content(message: Message) -> (List<String>, String)
     bodies =
         [
-            message.text |> Maybe.map(text_part),
-            message.html |> Maybe.map(fn html -> html_part(Html.to_string(html))),
+            message.text |> Option.map(text_part),
+            message.html |> Option.map(fn html -> html_part(Html.to_string(html))),
         ]
-        |> Maybe.values()
+        |> Option.values()
+        |> Iter.to_list()
 
-    main = case bodies
-        [] -> None
-        [one] -> Some(one)
-        several -> Some(multipart("alternative", several))
-    end
+    main =
+        case bodies
+            []      -> None
+            [one]   -> Some(one)
+            several -> Some(multipart("alternative", several))
+        end
 
     attachments = message.attachments |> Iter.map(attachment_part) |> Iter.to_list()
 
     case main
         Some(part) when Iter.is_empty(attachments) -> part
         Some(part) -> multipart("mixed", List.concat([part], attachments))
-        None -> multipart("mixed", attachments)
+        None       -> multipart("mixed", attachments)
     end
 end
 
@@ -963,20 +989,21 @@ end
 fn attachment_part(attachment: Attachment) -> (List<String>, String)
     name = attachment.filename
 
-    (type_line, disposition) = if Iter.all_match(name, fn g ->
-        c = code_of(g)
-        c >= 32 and c <= 126 and g != "\"" and g != "\\"
-    end) then
-        (
-            "Content-Type: ${attachment.content_type}; name=\"${name}\"",
-            "Content-Disposition: attachment; filename=\"${name}\"",
-        )
-    else
-        (
-            "Content-Type: ${attachment.content_type}",
-            "Content-Disposition: attachment; filename*=utf-8''${percent_encode(name)}",
-        )
-    end
+    (type_line, disposition) =
+        if Iter.all_match(name, fn g ->
+            c = code_of(g)
+            c >= 32 and c <= 126 and g != "\"" and g != "\\"
+        end) then
+            (
+                "Content-Type: ${attachment.content_type}; name=\"${name}\"",
+                "Content-Disposition: attachment; filename=\"${name}\"",
+            )
+        else
+            (
+                "Content-Type: ${attachment.content_type}",
+                "Content-Disposition: attachment; filename*=utf-8''${percent_encode(name)}",
+            )
+        end
 
     ([type_line, disposition, "Content-Transfer-Encoding: base64"], base64_lines(attachment.data))
 end
@@ -1002,14 +1029,14 @@ fn byte_tokens(g: String, prefix: String) -> List<String>
     |> Iter.to_list()
 end
 
-fn boundary(subtype: String) -> String
+fn boundary(media: String) -> String
     // Neither quoted-printable nor base64 can write `=_`, so no part holds
     // the boundary.
-    "=_nomi_${subtype}"
+    "=_nomi_${media}"
 end
 
-fn multipart(subtype: String, parts: List<(List<String>, String)>) -> (List<String>, String)
-    b = boundary(subtype)
+fn multipart(media: String, parts: List<(List<String>, String)>) -> (List<String>, String)
+    b = boundary(media)
 
     body =
         parts
@@ -1018,7 +1045,7 @@ fn multipart(subtype: String, parts: List<(List<String>, String)>) -> (List<Stri
         end)
         |> String.join()
 
-    (["Content-Type: multipart/${subtype}; boundary=\"${b}\""], "${body}--${b}--")
+    (["Content-Type: multipart/${media}; boundary=\"${b}\""], "${body}--${b}--")
 end
 
 fn base64_lines(data: Bytes) -> String
@@ -1095,17 +1122,18 @@ end
 fn mailbox(address: Address) -> String
     name = address.name
 
-    phrase = if name == "" then
-        ""
-    else if String.trim(name) == name
-        and not String.contains(name, "  ")
-        and Iter.all_match(name, fn g -> g == " " or is_atext(g)) then
-        name
-    else if is_plain(name) then
-        "\"${String.replace(String.replace(name, "\\", "\\\\"), "\"", "\\\"")}\""
-    else
-        String.join(encoded_words(name), " ")
-    end
+    phrase =
+        if name == "" then
+            ""
+        else if String.trim(name) == name
+            and not String.contains(name, "  ")
+            and Iter.all_match(name, fn g -> g == " " or is_atext(g)) then
+            name
+        else if is_plain(name) then
+            "\"${String.replace(String.replace(name, "\\", "\\\\"), "\"", "\\\"")}\""
+        else
+            String.join(encoded_words(name), " ")
+        end
 
     if phrase == "" then
         address.email
@@ -1120,8 +1148,8 @@ fn fold(line: String) -> String
     if String.length(line) <= 78 then return line
 
     words = String.split(line, " ")
-    first = List.head(words) |> Maybe.with_default("")
-    rest = List.tail(words) |> Maybe.with_default([])
+    first = List.first(words) |> Option.with_default("")
+    rest = List.tail(words) |> Option.with_default([])
 
     (done, last) = Iter.reduce(rest, ([], first), fn (done, current), word ->
         if word != "" and String.length(current) + 1 + String.length(word) > 78 then

@@ -3,7 +3,6 @@ package irbuild
 import (
 	"sort"
 	"strconv"
-	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
@@ -20,22 +19,27 @@ import (
 // (ir.Module.Implement, vm.dispatchTarget). So a std interface is lowered as
 // a program interface is, with three differences:
 //
-//   - THE DEF IS BUILT FROM STD'S DECLARATION, in each gen that names the
-//     interface, as ifaceInstAt builds a generic interface's instance: the
-//     same resolveIface over the declaration, so its method kinds are this
-//     gen's. The declaration is std's source, so while it resolves srcFA
-//     answers std's file (withStdSrc) and a type expression naming no
-//     substituted parameter resolves in std's scope (stdSrcTypeOf): std's
-//     `Json` stays std's in a file that declares its own. A type the anchors
-//     miss is not resolved through a name this file binds to another
-//     declaration (stdSrcShadowed). A generic
-//     interface's def is its template, instantiated per type arguments by
-//     ifaceInstAt.
-//   - THE METHOD SYMBOLS ARE THE PROGRAM'S, not the gen's: no unit declares
-//     the interface, so every unit interns them in the first unit's table
-//     (programSymbol), keyed by the declaration and, for an instance, its
-//     portable arguments. A value boxed in one file then dispatches to an
-//     impl recorded in another.
+//   - THE DEF IS THE PROCESS'S, built once from std's declaration by the
+//     type registry (stdtypes.go) with the code that builds a program file's
+//     interfaces, and found by the declaring module's origin and the name
+//     (stdDeclaredIface). Every gen holds a value of it
+//     through that one def: a program's files, the std modules lowered
+//     with it, the shared lowering, and the projection with no gen, so a
+//     std function that takes or returns one (`Json.encode_as(value:
+//     ToJson)`) is lowered once for the process. A generic interface's def
+//     is its template, instantiated per type arguments by each gen that
+//     needs an instance (ifaceInstAt); the instance is that gen's.
+//   - THE METHOD SYMBOLS ARE STD'S, not the gen's: no unit of a program
+//     declares the interface, so every unit interns them in the first
+//     unit's table (programSymbol), keyed by the declaration and, for an
+//     instance, its portable arguments. A value boxed in one file then
+//     dispatches to an impl recorded in another. A non-generic interface's
+//     symbol is named by the interface alone (`std/hashable.Hashable.hash`,
+//     link.go), and a program's table takes the symbol the shared stdlib's
+//     objects link under that name (linkImport), so a shared body's
+//     dispatch and the program's entries name one symbol; the entries a
+//     dispatch selects among are each module's (ir.Module.Implement), and
+//     each machine indexes its own.
 //   - A STD TYPE'S IMPL is no impl block of the program. A value of a std
 //     type enters as a program interface's would: a builtin scalar or a std
 //     struct or enum unboxed (stdProgHeld), a container or leaf boxed under
@@ -45,33 +49,25 @@ import (
 //     whatever that call reaches: a container family's operation, an
 //     instance of std's generic body, a retained body or a host function.
 //
-// Identity is the declaration node, reached the way a program reaches it:
-// the name resolves in this file's scope to an `*ast.InterfaceDef` whose
-// solved type's origin is a std module, after this file's own and its
-// siblings' interfaces have had their say (ifaceNamed first, as
-// stdIfaceNamed asks). `std` is unforgeable as a module name
-// (analysis/manifest.go), and a std module lowered with the program
-// (programStdModules) is excluded: its interfaces are the program's own.
+// Identity is the declaration node of the interface the checker recorded,
+// whose origin is a std module (stdDeclaredIface). `std` is unforgeable as a
+// module name (analysis/manifest.go), and a std module lowered with the
+// program (programStdModules) is excluded: its interfaces are the
+// program's own.
 //
-// Only a program's gens build these defs: its files, the std modules
-// lowered with it, and a shared std module's own cases (stdCases). The
-// stdlib lowered once for the process holds no program symbol, so a shared
-// std function whose signature names one of these interfaces
-// (`String.split(s, separator: Matcher)`) is not retained there: the index
-// marks it stdProgSigWhy, and a program builds it as an instance with no
-// type arguments (stdinst.go). That instance's gen has no defs of its own.
-// Its caller is stdProgCaller, and every def it asks for is the caller's:
-// by origin and name (stdProgIfaceAt), which the program's std scope
-// answers first, since a program may read std's declarations from the
-// stored interfaces while the instance reads the shared analysis's; and
-// for an interface the instance's own module declares (`ToJson` in
-// `Json.encode_as`), in place of the module's local def (stdProgOwnIface).
-// A std type the instance holds as one is recorded, and its thunks built,
-// by the caller (stdProgBinds), so the parameter, the body's dispatch and
-// the dispatch entries name one def and the program's symbols.
+// What stays per program is what a value's entry into the interface makes:
+// the dispatch entries, the thunks for std types, the instances of a
+// generic interface and the defaults instantiated per implementor
+// (stdifacedefault.go). Only a gen that records entries for a program
+// boxes a value into one of these interfaces (stdProgBuilds): its files,
+// the std modules lowered with it, a shared std module's own cases
+// (stdCases), and a std instance built for one of those, whose caller
+// (stdProgCaller) builds the thunks and records the entries (stdProgBinds).
+// The stdlib lowered once for the process records none, so a shared body
+// that would box a value declines and is not retained.
 
-// stdIfaceMethodToken is a std interface method's dispatch symbol in the
-// program table: the declaration and the method's name.
+// stdIfaceMethodToken is a std interface method's dispatch symbol: the
+// declaration and the method's name, linked by both (link.go).
 type stdIfaceMethodToken struct {
 	decl   *ast.InterfaceDef
 	method string
@@ -102,177 +98,25 @@ func (g *gen) stdProgMethodSym(d *ifaceDef, m *ifaceMethod) *ir.Symbol {
 	return g.programSymbol(stdIfaceMethodToken{decl: d.decl, method: m.name}, d.nomi+"."+m.name)
 }
 
-// stdProgBuilds reports whether this gen has defs for std interfaces:
-// a program's own gens, the std modules lowered with it and a shared std
-// module's cases (stdCases), and a std instance built for one of those,
-// which uses its caller's (stdProgCaller); never the stdlib lowered once
-// for the process.
+// stdProgBuilds reports whether this gen records dispatch entries for a
+// program, and so may box a value into a std interface (stdProgBinds): a
+// program's own gens, the std modules lowered with it and a shared std
+// module's cases (stdCases), the gen that asks for a shared module's
+// abstract bodies (StdAbstractBodies), whose modules nothing links, and a
+// std instance built for one of those, which records through its caller
+// (stdProgCaller); never the stdlib lowered once for the process.
 func (g *gen) stdProgBuilds() bool {
 	if g.stdProgCaller != nil {
 		return true
 	}
-	return (g.stdModule == "" || g.programStd || g.stdCases) && g.stdInstCur == nil
-}
-
-// stdProgIfaceNamed is the def of the std interface a bare name names in
-// this file, or nil.
-func (g *gen) stdProgIfaceNamed(name string) *ifaceDef {
-	if !g.stdProgBuilds() || g.fa == nil {
-		return nil
-	}
-	if d, imported := g.blockImportedIface(name); imported {
-		// A block's import binds the name (bindBlockImports).
-		if d.stdOrigin != "" {
-			return d
-		}
-		return nil
-	}
-	if _, local := g.ifaceNamed(name); local {
-		return nil
-	}
-	if _, rt := g.stdIfaceNamed(name); rt {
-		return nil
-	}
-	return g.stdProgIfaceOf(resolvedTypeSymbol(g.fa, name))
-}
-
-// stdProgOwnIface is, in a std instance built for a program
-// (stdProgCaller), the caller's def of d, an interface the instance's own
-// std module declares, when a program holds it as a value through its own
-// def (stdProgIfaceOf), or nil: a value of it crosses the call as the
-// caller's existential, so the instance's parameters and body name the
-// same kind.
-func (g *gen) stdProgOwnIface(d *ifaceDef) *ifaceDef {
-	c := g.stdProgCaller
-	if c == nil || d == nil || d.decl == nil || g.stdModule == "" || isProgramStd(g.stdModule) {
-		return nil
-	}
-	pd := c.stdProgIfaceAt("std/"+g.stdModule, d.decl.Name)
-	if pd == nil || !pd.lowerable {
-		return nil
-	}
-	return pd
-}
-
-// stdProgHere is k, a kind another gen resolved, with a std interface it
-// holds as a value (not a generic one's instance) replaced by this gen's
-// def of the same declaration. A std instance with such a parameter is
-// built once for the program, at its first caller's def, and each file
-// passes the value at its own: the VM's existential is the value, and the
-// dispatch symbols are the program's.
-func (g *gen) stdProgHere(k kind) kind {
-	if k.tag != tagIface || k.iface == nil || k.iface.stdOrigin == "" || k.iface.instOf != nil || k.iface.decl == nil {
-		return k
-	}
-	if d := g.stdProgIfaceAt(k.iface.stdOrigin, k.iface.decl.Name); d != nil && d.lowerable {
-		return existential(d)
-	}
-	return k
-}
-
-// stdProgQualifiedIface is the def of the std interface a module-qualified
-// name (`matcher.Matcher`) names, read through the qualifier's scope, or
-// nil.
-func (g *gen) stdProgQualifiedIface(qualifier, name string) *ifaceDef {
-	if !g.stdProgBuilds() {
-		return nil
-	}
-	return g.stdProgIfaceOf(resolvedScopeSymbol(g.moduleScope(qualifier), name))
-}
-
-// stdProgIfaceOf is the def of the std interface sym resolves to, built on
-// first use, or nil when sym is none. An interface with an rt table
-// (stdiface.go), std's structural `Struct` and std's `Iter` keep their own
-// representations.
-func (g *gen) stdProgIfaceOf(sym *analysis.Symbol) *ifaceDef {
-	if sym == nil {
-		return nil
-	}
-	if c := g.stdProgCaller; c != nil {
-		// An instance's interface value is its caller's, so the call and
-		// the body agree on its kind. The instance reads std's declarations
-		// from the shared lowering's analysis, so the declaration is found
-		// again by its origin and name, as the caller projects a checked
-		// type (stdProgSolved).
-		it, isIface := sym.Type.(*analysis.InterfaceType)
-		if !isIface {
-			return nil
-		}
-		return c.stdProgIfaceAt(it.Origin, it.Name)
-	}
-	decl, isDecl := sym.Node.(*ast.InterfaceDef)
-	it, isIface := sym.Type.(*analysis.InterfaceType)
-	if !isDecl || !isIface || !strings.HasPrefix(it.Origin, "std/") {
-		return nil
-	}
-	module := strings.TrimPrefix(it.Origin, "std/")
-	if isProgramStd(module) || decl.Name == structIfaceName || decl.Name == "Iter" {
-		return nil
-	}
-	if d := g.stdProgIfaces[decl]; d != nil {
-		return d
-	}
-	g.loadStdIfaces()
-	if i, rt := g.stdIfaceByName[decl.Name]; rt && stdIfaceSpecs[i].module == it.Origin {
-		return nil
-	}
-	d := &ifaceDef{
-		nomi:      decl.Name,
-		decl:      decl,
-		methods:   map[string]*ifaceMethod{},
-		lowerable: true,
-		unit:      -1,
-		stdOrigin: it.Origin,
-	}
-	if g.stdProgIfaces == nil {
-		g.stdProgIfaces = map[*ast.InterfaceDef]*ifaceDef{}
-	}
-	g.stdProgIfaces[decl] = d
-	switch {
-	case len(decl.WhereClauses) > 0:
-		// An interface-level where clause is a constraint no dispatch
-		// checks, as ifaceTemplate refuses one of a program's own.
-		d.lowerable, d.why = false, "std interface signature"
-	case len(decl.TypeParams) > 0:
-		// A template, instantiated per type arguments (stdProgInst), as
-		// declareIfaces marks a program's own.
-		d.lowerable, d.why, d.useSiteOnly = false, "generic interface", true
-	default:
-		g.resolveIface(d)
-	}
-	return d
-}
-
-// stdSrcTypeOf is te, written in the std file being resolved (stdSrc),
-// resolved in that module's scope (stdTypeKind), when it names no type
-// parameter this gen substitutes and the module's anchors resolve it.
-func (g *gen) stdSrcTypeOf(te ast.TypeExpr) (kind, bool) {
-	names := map[string]bool{}
-	walkNames(te, names, pickAnyName)
-	for name := range names {
-		if _, subst := g.genericSubstKind(name); subst {
-			return kindInvalid, false
-		}
-	}
-	anchors, cached := g.stdSrcAnchors[g.stdSrc]
-	if !cached {
-		anchors = stdAnchorsOf(g.stdSrc)
-		if g.stdSrcAnchors == nil {
-			g.stdSrcAnchors = map[*analysis.FileAnalysis]stdAnchors{}
-		}
-		g.stdSrcAnchors[g.stdSrc] = anchors
-	}
-	// kindInvalid: lookup — a miss answers false, and the caller resolves the type its usual way, which refuses what nothing resolves.
-	if k := stdTypeKind(te, anchors); k != kindInvalid {
-		return k, true
-	}
-	return kindInvalid, false
+	abstract := g.dc != nil && g.dc.abstract
+	return (g.stdModule == "" || g.programStd || g.stdCases || abstract) && g.stdInstCur == nil
 }
 
 // withStdSrc makes std module's file the source srcFA answers, for
 // resolving the signatures of an interface it declares (resolveIface), and
-// returns what restores the previous source. `Maybe<String>` in `Matcher.find_in` is
-// resolved by the position std wrote it at (preludeTypeOf), which only std's
+// returns what restores the previous source. `Option<String>` in `Matcher.find_in` is
+// resolved by the position std wrote it at (typeOf), which only std's
 // file records; this file's maps hold nothing, or something else, there.
 func (g *gen) withStdSrc(module string) func() {
 	prev := g.stdSrc
@@ -280,39 +124,6 @@ func (g *gen) withStdSrc(module string) func() {
 		g.stdSrc = lib.Files[module]
 	}
 	return func() { g.stdSrc = prev }
-}
-
-// stdSrcShadowed reports whether te, written in the std file being
-// resolved (stdSrc) and missed by its anchors (stdSrcTypeOf), is headed by a
-// name this file binds to a different declaration than std's file does.
-// The arms typeOf falls through to look a head name up in this gen's
-// tables, where this file's own `Json` would stand in for std's; nominal
-// identity is the declaring file, so such a name is refused here and its
-// function is a gap of its own, while the interface still lowers. A name
-// this file does not bind is std's alone (`k: ToJson = xs` needs no import
-// of `Json`), and a type parameter being substituted is this gen's.
-// Components are asked on their own as typeOf recurses into them.
-func (g *gen) stdSrcShadowed(te ast.TypeExpr) bool {
-	var name string
-	switch t := te.(type) {
-	case *ast.SimpleType:
-		name = t.Name
-	case *ast.GenericType:
-		name = t.Name
-	case *ast.QualifiedType:
-		name = t.Module
-	default:
-		return false
-	}
-	if _, subst := g.genericSubstKind(name); subst {
-		return false
-	}
-	here := resolvedTypeSymbol(g.fa, name)
-	if here == nil {
-		return false
-	}
-	there := resolvedTypeSymbol(g.stdSrc, name)
-	return there == nil || there.Node != here.Node
 }
 
 // stdProgTemplate is the declaration of a std generic interface's template
@@ -324,40 +135,30 @@ func stdProgTemplate(d *ifaceDef) *ast.InterfaceDef {
 	return d.decl
 }
 
-// stdProgInst is the std generic interface tpl's instance at subst.
-func (g *gen) stdProgInst(tpl *ast.InterfaceDef, subst map[string]kind) *ifaceInst {
-	if d := g.stdProgIfaces[tpl]; d == nil || stdProgTemplate(d) == nil {
+// stdProgInst is the std generic interface tpl's instance at subst, with
+// types the checker's types for them or nil (ifaceInstAtTyped).
+func (g *gen) stdProgInst(tpl *ast.InterfaceDef, subst map[string]kind, types map[string]analysis.Type) *ifaceInst {
+	if stdProgTemplate(g.stdRegistryIface(tpl)) == nil {
 		return nil
 	}
-	return g.ifaceInstAt(tpl, subst)
+	return g.ifaceInstAtTyped(tpl, subst, types)
 }
 
-// stdProgIfaceForImpl is the def an impl block of a std interface binds
-// into: the interface's, or for a generic one the instance at the block's
-// type arguments. nil when the block's interface is none of these.
-func (g *gen) stdProgIfaceForImpl(ib *ast.ImplBlock) *ifaceDef {
-	var d *ifaceDef
-	switch te := ib.Interface.(type) {
-	case *ast.QualifiedType:
-		if qualifier, name, ok := qualifiedTypeParts(te); ok {
-			d = g.stdProgQualifiedIface(qualifier, name)
-		} else if gt, generic := te.Member.(*ast.GenericType); generic {
-			d = g.stdProgQualifiedIface(te.Module, gt.Name)
-		}
-	default:
-		if name, named := ifaceHeaderName(te); named {
-			d = g.stdProgIfaceNamed(name)
-		}
-	}
+// stdProgIfaceForImpl is the def impl block ib of a std interface binds
+// into: the def of the interface the checker recorded for it (rec), or for
+// a generic one the instance at the block's type arguments. nil when the
+// block's interface is none of these.
+func (g *gen) stdProgIfaceForImpl(ib *ast.ImplBlock, rec *analysis.ImplTypeArgs) *ifaceDef {
+	d := g.stdDeclaredIface(rec.Origin, rec.Interface)
 	if d == nil {
 		return nil
 	}
 	if tpl := stdProgTemplate(d); tpl != nil {
-		subst, why, _ := g.ifaceInstArgs(tpl, ib)
+		subst, types, why, _ := g.ifaceInstArgs(tpl, ib)
 		if why != "" {
 			return nil
 		}
-		if inst := g.stdProgInst(tpl, subst); inst != nil && inst.def.lowerable {
+		if inst := g.stdProgInst(tpl, subst, types); inst != nil && inst.def.lowerable {
 			return inst.def
 		}
 		return nil
@@ -374,19 +175,27 @@ func (g *gen) stdProgIfaceForImpl(ib *ast.ImplBlock) *ifaceDef {
 // (stdProgHeldType) whose every such function a thunk reaches
 // (stdProgThunk). A std type answered yes is recorded, so its dispatch
 // entries are recorded (stdProgHeldImpls). A std container or leaf type
-// enters boxed instead, and its entries are its box's (irBoxPlan).
-func (g *gen) stdProgBinds(d *ifaceDef, k kind) bool {
+// enters boxed instead, and its entries are its box's (irBoxPlan). The
+// thunks are built for kt, the checker's type k was read from (nil where
+// the caller has none), or for a program type the impl's receiver
+// (implDef.recvType). A thunk is built once per type name, by the first
+// question asked of it. A gen that records no entries for a program
+// (stdProgBuilds) binds nothing.
+func (g *gen) stdProgBinds(d *ifaceDef, k kind, kt analysis.Type) bool {
 	if c := g.stdProgCaller; c != nil {
 		// A std instance records nothing of its own: its caller builds the
 		// thunks and records the entries, as for a value it holds itself.
-		return c.stdProgBinds(d, k)
+		return c.stdProgBinds(d, k, kt)
+	}
+	if !g.stdProgBuilds() {
+		return false
 	}
 	if typ := g.stdProgHeldType(k); typ != nil {
 		for _, m := range d.order {
 			// A function no erased receiver can dispatch (`Steppable.step_by`'s
-			// `Maybe<self>`) is refused at its call, as a program
+			// `Option<self>`) is refused at its call, as a program
 			// interface's is, and asks nothing of the value.
-			if m.dispatchable() && g.stdProgThunk(d, m, k, typ.Name()) == nil {
+			if m.dispatchable() && g.stdProgThunk(d, m, k, kt, typ.Name()) == nil {
 				return false
 			}
 		}
@@ -414,16 +223,17 @@ func (g *gen) stdProgBinds(d *ifaceDef, k kind) bool {
 		}
 		for _, m := range d.order {
 			it := impl.items[m.name]
-			if it == nil && stdProgInheritsDefault(m) {
-				// The interface's default, which the block does not write:
-				// its dispatch entry is a thunk instantiating it at k
-				// (irRecordImpls). An enum with an `embeds` variant is named
-				// as its box will name it, which this boxing marks.
+			if it == nil && g.stdProgThunked(d, m, impl.recvType) {
+				// A function the block does not write, a default or one
+				// answered by k's shape: its dispatch entry is a thunk of
+				// the direct call at k (irRecordImpls). An enum with an
+				// `embeds` variant is named as its box will name it, which
+				// this boxing marks.
 				typ := g.irImplDispatchTypeSym(k)
 				if typ == nil && irBoxedEnum(k) {
 					typ = g.irImplTypeSym(k)
 				}
-				if typ == nil || g.stdProgThunk(d, m, k, typ.Name()) == nil {
+				if typ == nil || g.stdProgThunk(d, m, k, impl.recvType, typ.Name()) == nil {
 					return false
 				}
 				continue
@@ -454,6 +264,23 @@ func (g *gen) stdProgBinds(d *ifaceDef, k kind) bool {
 // it inherits (`ToJson.to_json_field`).
 func stdProgInheritsDefault(m *ifaceMethod) bool {
 	return m.dispatchable() && m.decl != nil && m.decl.Body != nil && !m.decl.Extern
+}
+
+// stdProgThunked reports whether a block of the std interface d for a
+// receiver of checker type recvType, which does not write m, answers it
+// through a thunk of the direct call `Iface.m(...)` at the receiver
+// (stdProgThunk), which is then its dispatch entry: m is a default the
+// block inherits (stdProgInheritsDefault), or a function the checker
+// records the receiver answers by its shape, as a derived Hashable's block
+// writes no `hash` (analysis's derivesByShape).
+func (g *gen) stdProgThunked(d *ifaceDef, m *ifaceMethod, recvType analysis.Type) bool {
+	if stdProgInheritsDefault(m) {
+		return true
+	}
+	if d.stdOrigin == "" || recvType == nil || !m.dispatchable() {
+		return false
+	}
+	return g.stdIfaceCallRecord(g.stdIfaceType(d), m.name, len(m.params), recvType).Callee.Form == analysis.OperatorStructural
 }
 
 // stdProgScalarParams is m's parameter kinds with each self position k.
@@ -503,7 +330,8 @@ func (g *gen) stdProgHeldImpls() {
 					continue
 				}
 				method := g.stdProgMethodSym(d, m)
-				fn := g.stdProgThunk(d, m, k, typ.Name())
+				// Built by stdProgBinds, for the held value's type.
+				fn := g.stdProgThunk(d, m, k, nil, typ.Name())
 				if method != nil && fn != nil {
 					entries = append(entries, entry{method, typ, fn})
 				}
@@ -534,11 +362,13 @@ type stdProgThunkToken struct {
 // stdProgThunk builds, once per gen, the dispatch entry of std interface d's
 // method m for a value of kind have held as d: a function of the method's
 // operands, each self position at have, whose body is the call
-// `Iface.method(...)` with those operands, planned as a rendering's
+// `Iface.method(...)` with those operands, recorded as a call for
+// haveType, the checker's type have was read from (nil where the caller
+// has none), and planned as a rendering's
 // `Display.to_string(v)` is (irdisplayhole.go): the interface's container
-// family first (ifaceContainerCall), then the qualified-call planner; or,
-// where this file binds the bare name to something else, the call through
-// the declaring module (`matcher.Matcher.find_in`, stdModuleIfacePlan). So
+// family first (ifaceContainerCall), then the qualified-call planner,
+// which plans it from the function the record names whatever this file
+// binds the bare name to (`Matcher.find_in` beside a local `Matcher`). So
 // std's impl is whatever a direct call with a value of have reaches: a
 // family operation (`List.contains`), an instance of std's generic body, a
 // retained body (`Int.hash`) or a host function (`Regex.find_in`). nil when
@@ -549,7 +379,7 @@ type stdProgThunkToken struct {
 // a keyword or `@`), so a lookup the planner keys by the callee's position
 // finds nothing there. A refusal while building it is discarded with the
 // function (stdProgIsolated): the program's answer is the boxing site's.
-func (g *gen) stdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, typ string) *ir.Symbol {
+func (g *gen) stdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, haveType analysis.Type, typ string) *ir.Symbol {
 	if d.decl == nil {
 		return nil
 	}
@@ -561,7 +391,7 @@ func (g *gen) stdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, typ string) *
 	if g.stdProgThunkFailed[token] {
 		return nil
 	}
-	built := g.stdProgIsolated(func() bool { return g.buildStdProgThunk(d, m, have, sym) })
+	built := g.stdProgIsolated(func() bool { return g.buildStdProgThunk(d, m, have, haveType, sym) })
 	if !built {
 		if g.stdProgThunkFailed == nil {
 			g.stdProgThunkFailed = map[stdProgThunkToken]bool{}
@@ -572,14 +402,14 @@ func (g *gen) stdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, typ string) *
 	return sym
 }
 
-func (g *gen) buildStdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, sym *ir.Symbol) bool {
+func (g *gen) buildStdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, haveType analysis.Type, sym *ir.Symbol) bool {
 	params := stdProgScalarParams(m, have)
 	declared := make([]ast.Param, len(params))
 	operands := make([]ast.Node, len(params))
 	for i := range declared {
 		name := "%" + strconv.Itoa(i)
 		declared[i] = ast.Param{Name: name, Line: 1, Col: 1}
-		operands[i] = &ast.Ident{Name: name, Line: 1, Col: 1}
+		operands[i] = g.madeIdent(name, 1, 1)
 	}
 	at := &ast.Call{
 		Func: &ast.FieldAccess{
@@ -591,12 +421,20 @@ func (g *gen) buildStdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, sym *ir.
 		Line: 1,
 		Col:  1,
 	}
+	// The call names std's interface by its record, so whatever this file
+	// binds the name to, it is planned from std's (recordedStdIface), and
+	// is for the held value's type, so the instances it reaches are
+	// entered with their checker types.
+	defer g.carryCall(at, g.stdIfaceCallRecord(g.stdIfaceType(d), m.name, len(operands), haveType))()
+	// The call answers what the checker types `Iface.method(x)` as for an
+	// x of the held type (InterfaceResult), which a container's operation
+	// it reaches reads as its result.
+	defer g.carryType(at, g.instanceFA().InterfaceResult(g.stdIfaceType(d), m.name, haveType))()
 	sh := g.irFuncShellAt(at, declared, irFuncSig{result: m.result}, params, sym)
 	if sh == nil {
 		return false
 	}
-	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: m.result,
-		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
+	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: m.result}
 	mobile := make([]bool, len(params))
 	for i := range mobile {
 		mobile[i] = true
@@ -605,43 +443,55 @@ func (g *gen) buildStdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, sym *ir.
 	var v ir.Temp
 	var rk kind
 	ok, handled := false, false
-	if irStructuralBoxes(have) && d.stdOrigin == "std/hashable" && d.decl.Name == "Hashable" && m.name == "hash" && len(params) == 1 {
-		// A tuple or record has no impl to reach: its hash is the derive
-		// mix over its parts, as a direct `Hashable.hash` of it lowers
-		// (irtuplehash.go).
-		v, rk, _, ok = bl.tupleHashOf(at, sh.paramTemps[0], have)
-		handled = true
+	if d.stdOrigin == "std/hashable" && d.decl.Name == "Hashable" && m.name == "hash" && len(params) == 1 {
+		// The machine's hash, as a direct `Hashable.hash` of the held
+		// value lowers (interfaceCall), of a value whose record answers
+		// it so (hashByMachine). Any other impl is left to the routes
+		// below.
+		if bl.g.hashByMachine(bl.g.calleeAt(at), haveType) {
+			v, rk, ok, handled = bl.hashValueOf(at, sh.paramTemps[0]), kindInt, true, true
+		}
 	}
 	if irRetainedRecordKind(have) && d.stdOrigin == "std/json" && d.decl.Name == "ToJson" && m.name == "to_json" && len(params) == 1 {
 		// A record's JSON is its fields' (irrecordjson.go).
-		v, rk, ok = bl.recordToJsonOf(at, sh.paramTemps[0], have, m.result, "")
+		v, rk, ok = bl.recordToJsonOf(at, sh.paramTemps[0], have, haveType, m.result, "")
 		handled = true
 	}
 	if irRetainedRecordKind(have) && d.stdOrigin == "std/json" && d.decl.Name == "ToJson" && m.name == "to_json_field" && len(params) == 1 {
 		// The default, Some of the record's JSON.
-		v, rk, ok = bl.recordToJsonFieldOf(at, sh.paramTemps[0], have, m.result)
+		v, rk, ok = bl.recordToJsonFieldOf(at, sh.paramTemps[0], have, haveType, m.result)
 		handled = true
 	}
-	if !handled && (g.stdProgBareNames(d) || g.stdCases) {
-		// A std container's impl is a template instantiated at the call,
-		// which a std module's cases reach under their module's own name
-		// for its interface (`ToJson` in std/json's cases) too.
-		v, rk, _, ok, handled = bl.ifaceContainerCall(at, args, d.decl.Name, m.name)
+	if d.nomi == "Display" && m.name == "to_string" && len(params) == 1 {
+		// A type whose Display is derived renders by its shape, as a
+		// direct `Display.to_string` of it lowers (displayCall); any other
+		// is left to the routes below. Display is a prelude interface no
+		// program may redeclare, so the name is its identity
+		// (irStdDisplayExistential).
+		v, ok, handled = bl.displayCall(at, args)
+		rk = kindString
+	}
+	if isStdDebug(d) && m.name == "inspect" && len(params) == 1 {
+		// Debug, as a direct `Debug.inspect` of the held value lowers
+		// (inspectCall): by its shape, its parts by their positions.
+		var by callRoute
+		v, rk, _, by = bl.inspectCall(at, args, m.name)
+		ok, handled = by != "", by != ""
 	}
 	if !handled {
-		var plan *irQualPlan
-		if g.stdProgBareNames(d) {
-			plan = bl.qualImplPlan(at, args, d.decl.Name, m.name)
-		} else {
-			// This file binds the name to something else (its own
-			// `struct Matcher`): std's impl of this declaration, wherever
-			// std writes it (`impl Matcher for Regex<C>` in std/regex).
-			plan = bl.stdFuncPlan(at, args, g.stdProgImplOf(d, m, args.kinds))
-		}
+		// A std container's impl is a template instantiated at the call.
+		v, rk, _, ok, handled = bl.ifaceContainerCall(at, args, m.name, haveType)
+	}
+	if !handled {
+		// The call's record names std's interface, so the plan is std's
+		// impl of this declaration whatever this file binds the name to (its
+		// own `struct Matcher` beside std/regex's `impl Matcher for
+		// Regex<C>`).
+		plan := bl.qualImplPlan(at, args, d.decl.Name, m.name)
 		if plan == nil {
 			// No impl writes the method: the interface's default
 			// (`ToJson.to_json_field`), instantiated at the held kind.
-			v, rk, _, ok, handled = bl.stdIfaceDefaultCall(at, args, d.decl.Name, m.name)
+			v, rk, _, ok, handled = bl.stdIfaceDefaultCall(at, args)
 			if !handled {
 				return false
 			}
@@ -658,37 +508,6 @@ func (g *gen) buildStdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, sym *ir.
 	g.irRequireLint(sh.fn, "a std interface function over a program type")
 	g.irModule().AddFunc(sh.fn)
 	return true
-}
-
-// stdProgImplOf is std's function for interface d's method m at the
-// operand kinds: an impl whose header names d's declaration in the scope of
-// the std module that writes it, which is where the header was resolved.
-// nil when std has none.
-func (g *gen) stdProgImplOf(d *ifaceDef, m *ifaceMethod, kinds []kind) *stdFunc {
-	if g.std == nil || len(kinds) == 0 {
-		return nil
-	}
-	decl := d.decl
-	if d.instOf != nil {
-		decl = d.instOf
-	}
-	views := g.std.views
-	if g.stdInsts != nil {
-		// A std module's cases gen indexes the modules before its own;
-		// the lowering's views hold every module, its own among them.
-		views = g.stdInsts.std.views
-	}
-	var fs []*stdFunc
-	for _, f := range g.std.byIface[decl.Name+"."+m.name][kinds[m.shape.recvAt()]] {
-		v := views[f.module]
-		if v == nil {
-			continue
-		}
-		if sym := resolvedTypeSymbol(v.fa, f.iface); sym != nil && sym.Node == decl {
-			fs = append(fs, f)
-		}
-	}
-	return stdPick(fs, kinds)
 }
 
 // stdProgIsolated runs build, a function built while another body is being
@@ -714,137 +533,18 @@ func (g *gen) stdProgIsolated(build func() bool) bool {
 // stdProgBoxImpls is the dispatch entries a value of the std type have,
 // boxed as typ, needs as std interface d: a thunk per function an erased
 // receiver can dispatch (stdProgThunk). false when one does not build.
-func (g *gen) stdProgBoxImpls(d *ifaceDef, have kind, typ *ir.Symbol) ([]irBoxedImpl, bool) {
+func (g *gen) stdProgBoxImpls(d *ifaceDef, have kind, haveType analysis.Type, typ *ir.Symbol) ([]irBoxedImpl, bool) {
 	var impls []irBoxedImpl
 	for _, m := range d.order {
 		if !m.dispatchable() {
 			continue
 		}
 		method := g.irIfaceMethodSym(d, m)
-		fn := g.stdProgThunk(d, m, have, typ.Name())
+		fn := g.stdProgThunk(d, m, have, haveType, typ.Name())
 		if method == nil || fn == nil {
 			return nil, false
 		}
 		impls = append(impls, irBoxedImpl{method: method, typ: typ, fn: fn, owner: g})
 	}
 	return impls, true
-}
-
-// stdProgErasedPlan dispatches an interface-qualified call
-// (`Hashable.hash(h)`, `Contains.contains(c, 2)`, `matcher.Matcher.find_in(m,
-// s)`) whose receiver is held as the std interface owner names, or nil. The
-// operand's def is the interface's: owner names it when this file resolves
-// owner to that interface (or its template), or, for a call qualified
-// through the interface's module, when this file names no interface owner
-// at all and the def's declaration is spelled owner.
-func (bl *irScalarBuilder) stdProgErasedPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
-	if !args.ok {
-		return nil
-	}
-	named := bl.g.stdProgIfaceNamed(owner)
-	if named == nil && bl.g.stdProgBareConflict(owner) {
-		return nil
-	}
-	return bl.stdProgErasedPlanOf(t, args, named, owner, method)
-}
-
-// stdProgErasedPlanOf dispatches a call whose receiver is held as std
-// interface named, the def the call's qualifier resolves to, or nil. A nil
-// named stands for a qualifier this file binds to nothing, which names the
-// held interface whose declaration is spelled owner.
-func (bl *irScalarBuilder) stdProgErasedPlanOf(t *ast.Call, args irQualArgs, named *ifaceDef, owner, method string) *irQualPlan {
-	for _, k := range args.kinds {
-		if k.tag != tagIface || k.iface == nil || k.iface.stdOrigin == "" {
-			continue
-		}
-		held := k.iface
-		switch {
-		case named == nil:
-			if held.decl == nil || held.decl.Name != owner {
-				continue
-			}
-		case held != named && (held.instOf == nil || held.instOf != named.decl):
-			continue
-		}
-		m := held.methods[method]
-		if m == nil {
-			return nil
-		}
-		return bl.erasedInterfacePlan(t, args, held, m)
-	}
-	return nil
-}
-
-// stdProgBareNames reports whether the bare name of std interface d's
-// declaration, as a call's qualifier in this file, names that interface:
-// it resolves to the declaration, or to nothing this file declares or
-// imports, which leaves the call to std's index.
-func (g *gen) stdProgBareNames(d *ifaceDef) bool {
-	name := d.decl.Name
-	if d.stdShared {
-		// std's Display or Debug, an interface with an rt table, which no
-		// std-program def stands for: the bare name is std's unless this
-		// file binds it to an interface of its own.
-		if _, local := g.ifaceNamed(name); local {
-			return false
-		}
-		sym := resolvedTypeSymbol(g.fa, name)
-		if sym == nil {
-			return true
-		}
-		it, isIface := sym.Type.(*analysis.InterfaceType)
-		return isIface && strings.HasPrefix(it.Origin, "std/")
-	}
-	if named := g.stdProgIfaceNamed(name); named != nil {
-		return named.decl == d.decl || named.decl == d.instOf
-	}
-	return !g.stdProgBareConflict(name)
-}
-
-// stdProgBareConflict reports whether this file binds name to something
-// other than a std interface, which a module-qualified call's bare owner
-// must then not be read as.
-func (g *gen) stdProgBareConflict(name string) bool {
-	if _, local := g.ifaceNamed(name); local {
-		return true
-	}
-	return resolvedTypeSymbol(g.fa, name) != nil
-}
-
-// stdProgSolved is the def of the std interface the checker solved for a
-// position the program does not annotate, or names through a module
-// qualifier, or nil (stdProgIfaceAt).
-func (g *gen) stdProgSolved(ty *analysis.InterfaceType) *ifaceDef {
-	return g.stdProgIfaceAt(ty.Origin, ty.Name)
-}
-
-// stdProgIfaceAt is the def of the interface std module origin declares as
-// name, or nil: the declaration that module's scope binds to the name. The
-// origin is the identity, so no program interface of the same name can
-// answer.
-func (g *gen) stdProgIfaceAt(origin, name string) *ifaceDef {
-	if !g.stdProgBuilds() || !strings.HasPrefix(origin, "std/") {
-		return nil
-	}
-	module := strings.TrimPrefix(origin, "std/")
-	if g.fa != nil {
-		// The program's own std scope first: the declaration a file's
-		// import reaches (stdProgIfaceNamed), which may have been read from
-		// the stdlib's stored interfaces rather than the shared analysis,
-		// so the two routes reach one def.
-		if scope := g.fa.Program().StdlibModuleScopes[module]; scope != nil {
-			if d := g.stdProgIfaceOf(resolvedScopeSymbol(scope, name)); d != nil {
-				return d
-			}
-		}
-	}
-	lib := stdAnchorLib()
-	if lib == nil {
-		return nil
-	}
-	owner := lib.Files[module]
-	if owner == nil {
-		return nil
-	}
-	return g.stdProgIfaceOf(resolvedScopeSymbol(owner.ModuleScope, name))
 }

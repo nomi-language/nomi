@@ -13,8 +13,8 @@ package irbuild
 //
 //   - `Shape.Dot` and `Probe.Reading.Steady` are bare variants. The first has
 //     an `*ast.TypeIdent` object and the second a nested `*ast.FieldAccess`
-//     one that `dottedTypeQualifier` answers for, so a nested
-//     `*ast.FieldAccess` is admitted only when `dottedTypeQualifier` declines
+//     one that `dottedTypeName` answers for, so a nested
+//     `*ast.FieldAccess` is admitted only when `dottedTypeName` declines
 //     it, and `p.address.city` lowers its object through `bl.lower`.
 //   - `header.default_name` (a sibling file's `once` read through its API
 //     object) and `io.print` without a call (a module name read as a value)
@@ -47,7 +47,7 @@ func (bl *irScalarBuilder) fieldRead(t *ast.FieldAccess) (ir.Temp, kind, bool, b
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if t.Field == nil {
 		// A parse artifact.
-		return no()
+		panic("irbuild: fieldRead: parser always sets FieldAccess.Field for a parsed `x.f`")
 	}
 	_, appObject := bl.g.appRead(t.Object)
 	switch t.Object.(type) {
@@ -59,7 +59,7 @@ func (bl *irScalarBuilder) fieldRead(t *ast.FieldAccess) (ir.Temp, kind, bool, b
 		// A field chain `p.address.city`, or a field of an application
 		// field (`Config.done.sender`). A dotted type qualifier is a bare
 		// variant instead.
-		if _, dotted := bl.g.dottedTypeQualifier(t.Object); dotted && !appObject {
+		if bl.dottedTypeName(t.Object) && !appObject {
 			return no()
 		}
 	case *ast.StructLit, *ast.GroupedExpr, *ast.TupleLit, *ast.If, *ast.Case, *ast.Block, *ast.TaggedString,
@@ -75,8 +75,7 @@ func (bl *irScalarBuilder) fieldRead(t *ast.FieldAccess) (ir.Temp, kind, bool, b
 	// THROUGH `bl.lower` AND NOT THROUGH A SECOND RESOLUTION OF THE NAME,
 	// because the Ident arm is where a body-bound name answers with the
 	// `ir.Bind`'s own temporary and a parameter or outer local answers with a
-	// fresh `ir.NewRefLocal`. Two spellings of "read this name" is exactly
-	// what `irparam.go` refuses for a destructuring prologue.
+	// fresh `ir.NewRefLocal`.
 	subj, k, mobile, ok := bl.lower(t.Object)
 	if !ok {
 		return no()
@@ -109,8 +108,9 @@ func (bl *irScalarBuilder) fieldProject(at ast.Node, name string, subj ir.Temp, 
 	if _, isRange := rangeElem(k); isRange && irRetainedRangeKind(k) {
 		// `r.start`, `r.end`, `r.inclusive`: the VM holds a Range as std's
 		// struct record, so its declared fields read like any struct's.
-		// std's own Range bodies (`impl Display for Range<T>`) read them.
-		if f := k.def.field(name); f != nil && irRetainedValueKind(f.k) {
+		// std's own Range bodies (`impl Display for Range<T>`) read them,
+		// an abstract body's (abstract.go) at an element held as its bound.
+		if f := k.def.field(name); f != nil && irCallableValueKind(f.k) {
 			p := ir.NewProjField(bl.g.irNodePos(at), bl.f.NewTemp(), subj,
 				bl.g.irTypes().Symbol(f, name), name, irParamShape(f.k))
 			bl.b.Append(p)
@@ -143,18 +143,24 @@ func (bl *irScalarBuilder) fieldProject(at ast.Node, name string, subj ir.Temp, 
 // enumFieldRead reads `s.f` off an enum value whose variant is not known:
 // the field of a struct-shaped variant, of an embedded struct, or of a
 // positional struct payload, of any kind a retained enum holds, a function
-// value included. The checker requires every variant that supplies f to
-// type it alike (enumFieldAgreed); a value of a variant that does not supply
-// it faults at run time with rt's texts (ir.ProjEnumField's Faults says
-// whether one exists).
+// value included. The checker admits the read only when every variant
+// supplies f, at one type (enumFieldAgreed), so the read cannot fail; the
+// field's kind is the kind of the variants that supply it here.
+//
+// The three payload shapes one read answers for:
+//
+//	Shape.Rect{radius: 1.5, height: 3}   struct-shaped   one slot per field
+//	Shape.Square{radius: 9.0}            embeds a struct ONE slot, the struct
+//	Shape.Wrap(Circle{radius: 4.0})      positional      ONE slot, the struct
+//
+// testdata/enum_field_read.nomi runs each.
 func (bl *irScalarBuilder) enumFieldRead(at ast.Node, name string, subj ir.Temp, d *typeDef, mobile bool) (ir.Temp, kind, bool, bool) {
 	var fk kind
-	found, faults := false, false
+	found := false
 	for i := range d.variants {
 		v := &d.variants[i]
 		vk, supplies := irVariantFieldKind(v, name)
 		if !supplies {
-			faults = true
 			continue
 		}
 		if !found {
@@ -167,7 +173,7 @@ func (bl *irScalarBuilder) enumFieldRead(at ast.Node, name string, subj ir.Temp,
 	if !found {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	p := ir.NewProjEnumField(bl.g.irNodePos(at), bl.f.NewTemp(), subj, bl.g.irTypeSym(d), name, faults, irParamShape(fk))
+	p := ir.NewProjEnumField(bl.g.irNodePos(at), bl.f.NewTemp(), subj, bl.g.irTypeSym(d), name, irParamShape(fk))
 	bl.b.Append(p)
 	bl.side(p.Dst(), irScalarSide{k: fk})
 	return p.Dst(), fk, mobile, true

@@ -101,7 +101,7 @@ func (c *checker) checkSubtests(n *ast.Subtests) Type {
 var subtestsNameExitless = &exitlessSite{
 	what: "the name of a `subtests` row",
 	why:  "the name is evaluated on its own, before the row runs",
-	hint: "handle the Result or Maybe inside the name with `case`, or compute the name in a function",
+	hint: "handle the Result or Option inside the name with `case`, or compute the name in a function",
 }
 
 // checkSubtestsName checks a row's name, `subtests rows, pattern, name`: a
@@ -258,7 +258,7 @@ func (c *checker) rowTailCannotFail(n ast.Node) bool {
 	case *TypeVar, *TypeParam_:
 		return false
 	case *EnumType:
-		if resolved.Name == "Result" && len(resolved.TypeArgs) == 2 {
+		if isStdType(resolved, stdResultType) && len(resolved.TypeArgs) == 2 {
 			errTy := resolveTypeVar(resolved.TypeArgs[1])
 			if _, open := errTy.(*TypeVar); open {
 				return false
@@ -273,8 +273,7 @@ func (c *checker) rowTailCannotFail(n ast.Node) bool {
 // isRowStatement is a statement whose value a row's verdict never reads.
 func isRowStatement(n ast.Node) bool {
 	switch n.(type) {
-	case *ast.Binding, *ast.Defer, *ast.With, *ast.TupleDestructure, *ast.StructDestructure,
-		*ast.DistinctDestructure, *ast.PatternBinding:
+	case *ast.Binding, *ast.Defer, *ast.With, *ast.PatternBinding:
 		return true
 	}
 	return false

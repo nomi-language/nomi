@@ -1,26 +1,7 @@
-// Package hostgen generates host-function adapters: Go source that calls a Go
-// host function with rt values and no reflection. See nomi/hostadapt for the
-// runtime half.
-//
-// Two inputs decide an adapter, and neither is restated:
-//
-//   - the Nomi `host fn` declaration, which says what the operands and the
-//     result are (a Shape per position, with the declared struct identities);
-//   - the Go function the binding table names, whose Type says what the Go
-//     side takes and returns: read by reflection off a linked function value
-//     for the stdlib tables (internal/hostgen/stdtable), and off go/ast for a
-//     project's FFI bindings, which internal/ffirun generates into its wrapper
-//     before the project's Go is compiled (see gotype.go).
-//
-// The generator pairs the two position by position under the runtime
-// marshaller's projection rules and refuses, by binding name, any pair it
-// cannot convert. A refusal fails generation, so an unadaptable binding is a
-// build-time error rather than a run-time one.
 package hostgen
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -39,7 +20,7 @@ const (
 	SBytes
 	SUnit
 	SList     // Elems[0]
-	SMaybe    // Elems[0]
+	SOption   // Elems[0]
 	SResult   // Elems[0] ok, Elems[1] err
 	STuple    // Elems
 	SStruct   // Name, Fields
@@ -59,6 +40,9 @@ type Shape struct {
 	Fields []ShapeField
 	// Variants is an enum's variants in declaration order.
 	Variants []ShapeVariant
+	// Range is an Int's declared bounds, read off the refinement it is
+	// declared as (IntRange); nil for a plain Int.
+	Range *IntRange
 }
 
 // ShapeVariant is one enum variant: bare, one positional payload (Fields
@@ -67,11 +51,6 @@ type ShapeVariant struct {
 	Name   string
 	Shape  rt.VariantShape
 	Fields []ShapeField
-	// Err is set when a positional payload has no boundary form (a
-	// function, say). The variant still has a tag; an
-	// adapter refuses it at run time, and only if the Go type has no field
-	// for it, so the Go side cannot silently hold what Nomi cannot describe.
-	Err error
 }
 
 // ShapeField is one struct field in declaration order.
@@ -83,11 +62,10 @@ type ShapeField struct {
 // The runtime identities of the prelude types a boundary names: the
 // module-qualified names the VM's records carry.
 const (
-	maybeName    = "maybe.Maybe"
+	optionName   = "option.Option"
 	resultName   = "results.Result"
 	durationName = "duration.Duration"
 	instantName  = "instant.Instant"
-	dynamicName  = "dynamic.Dynamic"
 )
 
 // String renders the shape the way a declaration spells it, for comments and
@@ -110,8 +88,8 @@ func (s *Shape) String() string {
 		return "Unit"
 	case SList:
 		return "List<" + s.Elems[0].String() + ">"
-	case SMaybe:
-		return "Maybe<" + s.Elems[0].String() + ">"
+	case SOption:
+		return "Option<" + s.Elems[0].String() + ">"
 	case SMap:
 		return "Map<" + s.Elems[0].String() + ", " + s.Elems[1].String() + ">"
 	case SResult:
@@ -128,59 +106,6 @@ func (s *Shape) String() string {
 		return out
 	}
 	return rt.ShortTypeName(s.Name)
-}
-
-// Structure renders the whole shape: every struct field, enum variant and
-// distinct's inner type, recursively, where String names a declared type
-// only. Two shapes with one Structure get the same adapter code. A recursive
-// type is written out at its first occurrence and named after it.
-func (s *Shape) Structure() string {
-	var b strings.Builder
-	s.structure(&b, map[*Shape]bool{})
-	return b.String()
-}
-
-func (s *Shape) structure(b *strings.Builder, seen map[*Shape]bool) {
-	b.WriteString(strconv.Itoa(int(s.Kind)))
-	if s.Name != "" {
-		b.WriteString(strconv.Quote(s.Name))
-		if seen[s] {
-			return
-		}
-		seen[s] = true
-	}
-	if len(s.Elems) > 0 {
-		b.WriteByte('<')
-		for _, e := range s.Elems {
-			e.structure(b, seen)
-			b.WriteByte(',')
-		}
-		b.WriteByte('>')
-	}
-	if s.Ret != nil {
-		b.WriteString("->")
-		s.Ret.structure(b, seen)
-	}
-	fields := func(fs []ShapeField) {
-		b.WriteByte('{')
-		for _, f := range fs {
-			b.WriteString(strconv.Quote(f.Name))
-			b.WriteByte(':')
-			f.Shape.structure(b, seen)
-			b.WriteByte(';')
-		}
-		b.WriteByte('}')
-	}
-	if s.Kind == SStruct {
-		fields(s.Fields)
-	}
-	for _, v := range s.Variants {
-		b.WriteString("|" + strconv.Quote(v.Name) + "/" + strconv.Itoa(int(v.Shape)))
-		fields(v.Fields)
-		if v.Err != nil {
-			b.WriteString("!" + strconv.Quote(v.Err.Error()))
-		}
-	}
 }
 
 // Slot is the record bank a value of this shape takes as a field.
@@ -215,13 +140,7 @@ type Module struct {
 type Resolver struct {
 	// Modules is every module a name may resolve in, by module name.
 	Modules map[string]*Module
-	// Unloaded, when set, resolves a type name that no loaded module declares
-	// to a leaf named as it was written, instead of failing. A caller that
-	// loads only some modules sets it when the rest are keyed another way:
-	// internal/ffirun hashes the shapes a project's own files declare and
-	// leaves std's to the compiler's identity.
-	Unloaded bool
-	cache    map[string]*Shape
+	cache   map[string]*Shape
 }
 
 // NewResolver indexes modules.
@@ -253,12 +172,27 @@ func (r *Resolver) Shape(mod *Module, t ast.TypeExpr) (*Shape, error) {
 					return r.named(mod, dotted, nil)
 				}
 			}
-			if r.Unloaded {
-				return &Shape{Kind: SHost, Name: "?" + x.TypeString()}, nil
-			}
 			return nil, fmt.Errorf("type %s: module %q is not loaded", x.TypeString(), x.Module)
 		}
 		return r.Shape(target, x.Member)
+	case *ast.ConjunctionType:
+		// `NonNegativeInt and Int64`: an intersection of Int refinements is an
+		// Int within every member's bounds.
+		var rng *IntRange
+		for _, m := range x.Members {
+			ms, err := r.Shape(mod, m)
+			if err != nil {
+				return nil, err
+			}
+			if ms.Kind != SInt {
+				return nil, fmt.Errorf("type %s: only an intersection of Int refinements crosses the host boundary", x.TypeString())
+			}
+			rng = rng.intersect(ms.Range)
+		}
+		if rng != nil {
+			rng = &IntRange{Min: rng.Min, Max: rng.Max, Via: x.TypeString()}
+		}
+		return &Shape{Kind: SInt, Range: rng}, nil
 	case *ast.FuncType:
 		elems := make([]*Shape, len(x.Params))
 		for i, p := range x.Params {
@@ -306,8 +240,8 @@ func (r *Resolver) named(mod *Module, name string, params []ast.TypeExpr) (*Shap
 		return &Shape{Kind: k}, arity(0)
 	}
 	switch name {
-	case "List", "Maybe", "Result", "Map":
-		kinds := map[string]ShapeKind{"List": SList, "Maybe": SMaybe, "Result": SResult, "Map": SMap}
+	case "List", "Option", "Result", "Map":
+		kinds := map[string]ShapeKind{"List": SList, "Option": SOption, "Result": SResult, "Map": SMap}
 		n := 1
 		if name == "Result" || name == "Map" {
 			n = 2
@@ -334,9 +268,6 @@ func (r *Resolver) named(mod *Module, name string, params []ast.TypeExpr) (*Shap
 		return nil, fmt.Errorf("type %s: a generic user type does not cross the host boundary", name)
 	}
 	if decl == nil {
-		if r.Unloaded {
-			return &Shape{Kind: SHost, Name: "?" + mod.Name + ":" + name}, nil
-		}
 		return nil, fmt.Errorf("type %s: no declaration in module %s or its imports", name, mod.Name)
 	}
 	qualified := home.Name + "." + name
@@ -360,6 +291,32 @@ func (r *Resolver) named(mod *Module, name string, params []ast.TypeExpr) (*Shap
 		}
 		return s, nil
 	case *ast.TypeDef:
+		if d.Refinement && d.InnerTypeExpr != nil {
+			// A refinement is its parent's value at run time, and
+			// so its base's (spec §4 *Refinements*): it crosses as that. An
+			// Int refinement carries the bounds its chain states (IntRange).
+			inner, err := r.Shape(home, d.InnerTypeExpr)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", qualified, err)
+			}
+			if inner.Kind == SInt {
+				rng := inner.Range
+				for _, p := range d.MoreParents {
+					ps, err := r.Shape(home, p)
+					if err != nil {
+						return nil, fmt.Errorf("%s: %w", qualified, err)
+					}
+					rng = rng.intersect(ps.Range)
+				}
+				rng = rng.intersect(ruleRange(d.Rule))
+				if rng != nil {
+					rng = &IntRange{Min: rng.Min, Max: rng.Max, Via: name}
+				}
+				inner = &Shape{Kind: SInt, Range: rng}
+			}
+			r.cache[qualified] = inner
+			return inner, nil
+		}
 		s := &Shape{Kind: SDistinct, Name: qualified}
 		if d.InnerTypeExpr != nil {
 			inner, err := r.Shape(home, d.InnerTypeExpr)
@@ -376,7 +333,7 @@ func (r *Resolver) named(mod *Module, name string, params []ast.TypeExpr) (*Shap
 		return s, nil
 	case *ast.EnumDef:
 		// An enum resolves; whether it crosses is decided by the Go side. The
-		// marshaller projects only Bool, Maybe and Result as variants, so an
+		// marshaller projects only Bool, Option and Result as variants, so an
 		// enum crosses only where the Go type is rt's tagged-struct encoding
 		// of it (rt.Json, rt.Ordering, rt.Restart, ...); emit.go refuses the
 		// rest.
@@ -399,6 +356,8 @@ func (r *Resolver) named(mod *Module, name string, params []ast.TypeExpr) (*Shap
 }
 
 // variant resolves one enum variant's payload in the enum's home module.
+// The enum's descriptor needs every payload's bank, so a payload that does
+// not resolve fails the whole enum.
 func (r *Resolver) variant(home *Module, enum string, v ast.EnumVariant) (ShapeVariant, error) {
 	sv := ShapeVariant{Name: v.Name}
 	switch v.Kind {
@@ -408,8 +367,7 @@ func (r *Resolver) variant(home *Module, enum string, v ast.EnumVariant) (ShapeV
 		sv.Shape = rt.VariantPositional
 		ps, err := r.Shape(home, v.DataTypeExpr)
 		if err != nil {
-			sv.Err = fmt.Errorf("%s.%s: %w", enum, v.Name, err)
-			return sv, nil
+			return sv, fmt.Errorf("%s.%s: %w", enum, v.Name, err)
 		}
 		sv.Fields = []ShapeField{{Shape: ps}}
 	case "struct":
@@ -417,8 +375,6 @@ func (r *Resolver) variant(home *Module, enum string, v ast.EnumVariant) (ShapeV
 		for _, f := range v.Fields {
 			fs, err := r.Shape(home, f.TypeAnnotation)
 			if err != nil {
-				// A struct-shaped variant's descriptor needs every field's
-				// bank, so an unresolvable field fails the whole enum.
 				return sv, fmt.Errorf("%s.%s.%s: %w", enum, v.Name, f.Name, err)
 			}
 			sv.Fields = append(sv.Fields, ShapeField{Name: f.Name, Shape: fs})
@@ -430,7 +386,7 @@ func (r *Resolver) variant(home *Module, enum string, v ast.EnumVariant) (ShapeV
 }
 
 // lookup finds the declaration of a type name: the module's own first, then
-// the modules its imports name.
+// the modules its imports name. A std file imports every type it names.
 func (r *Resolver) lookup(mod *Module, name string) (*Module, ast.Node) {
 	if d := typeDecl(mod.Nodes, name); d != nil {
 		return mod, d
@@ -537,10 +493,6 @@ func HostFuncs(mod *Module) []HostFunc {
 					inst = g.TypeString()
 				}
 				walk(recv, inst, d.Items)
-			case *ast.ExternType:
-				if d.HasBody {
-					walk(d.Name, "", d.Items)
-				}
 			case *ast.ExternFunc:
 				out = append(out, HostFunc{Module: mod, Receiver: receiver, Decl: d, Keys: keys(mod.Name, receiver, iface, d.Name)})
 			}

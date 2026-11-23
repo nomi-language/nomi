@@ -20,8 +20,7 @@ import (
 // every identity pass and impl type-argument template included, so before any
 // CheckTypes runs. Nothing writes a Program's fields or maps after that. The
 // passes inside a build that need part of it earlier (the builder, BuildTypes,
-// CheckDeriveBounds, the boot signature check) are given what they read as
-// arguments.
+// the boot signature check) are given what they read as arguments.
 //
 // The one part that changes after that is Onces' inference state, and only
 // in the phase the program's first CheckTypes runs before it checks
@@ -69,6 +68,11 @@ type Program struct {
 	// and the summaries it was built from, kept until one changes
 	// (programBootGraph). The check fills it on first use, under bootMu.
 	bootGraph *bootGraphCache
+	// onceGraph is the once-cycle check's graph of the program's `once`
+	// bindings and functions and the summaries it was built from, kept
+	// until one changes (programOnceGraph). The check fills it on first
+	// use, under onceMu.
+	onceGraph *onceGraphCache
 
 	// ContextType is the canonical std/context.Context identity.
 	ContextType Type
@@ -84,6 +88,12 @@ type Program struct {
 	// program-wide reductions fold. filesByKey holds them by module key.
 	files      []*FileAnalysis
 	filesByKey map[string]*FileAnalysis
+	// editedStd is the shared stdlib's analysis of the std module the
+	// program checks from edited text (AttachEditedStdlibImpls), which
+	// files holds in its place. The stdlib's scopes still name that
+	// analysis's declarations (an attached test's `import std::hex` in
+	// std/hex), so a call's record may name one (reachedFiles).
+	editedStd []*FileAnalysis
 
 	// unindexedImpls is the union of the Impls of the program's files that
 	// ImplIndex does not fold: a project build's modules a function body's
@@ -92,9 +102,10 @@ type Program struct {
 	// impls, so this is how such a file sees another's.
 	unindexedImpls map[string]map[string]bool
 	// unindexedOrigins is those files' Origins. ImplIndex holds none of
-	// their impls, so its identity entries cannot say whether a type they
-	// declare supplies an impl (suppliesReceiver), and the bare-name
-	// answer stands for it.
+	// their impls, so where they write an impl of an interface's name for
+	// a type of the name, its identity entries cannot say whether a type
+	// they declare supplies it, and the bare-name answer stands
+	// (suppliesReceiver, unindexedFiles).
 	unindexedOrigins map[string]bool
 
 	// results holds what the checks that run once every file is checked
@@ -271,6 +282,16 @@ func entryOriginOf(filesByKey map[string]*FileAnalysis) string {
 // module-key order.
 func (p *Program) Files() []*FileAnalysis {
 	return p.files
+}
+
+// reachedFiles is every file whose declarations the program's records
+// may name: its files, and the shared analysis of a std module it checks
+// from edited text (editedStd).
+func (p *Program) reachedFiles() []*FileAnalysis {
+	if len(p.editedStd) == 0 {
+		return p.files
+	}
+	return append(slices.Clip(p.files), p.editedStd...)
 }
 
 // implTables are the impl-method tables of a build's own files.

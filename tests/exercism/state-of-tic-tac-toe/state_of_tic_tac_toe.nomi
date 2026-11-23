@@ -17,8 +17,8 @@ end
 impl Display for Error
     fn to_string(error: Error) -> String
         case error
-            .XWentTwice -> "Wrong turn order: X went twice"
-            .OStarted -> "Wrong turn order: O started"
+            .XWentTwice     -> "Wrong turn order: X went twice"
+            .OStarted       -> "Wrong turn order: O started"
             .PlayedAfterWin -> "Impossible board: game should have ended after the game was won"
         end
     end
@@ -52,12 +52,12 @@ pub fn gamestate(board: List<String>) -> Result<State, Error>
     o_won = has_won(cells, 'O')
 
     case
-        os > xs -> Err(.OStarted)
+        os > xs     -> Err(.OStarted)
         xs > os + 1 -> Err(.XWentTwice)
         x_won and (o_won or xs == os) or o_won and xs > os -> Err(.PlayedAfterWin)
         x_won or o_won -> Ok(.Win)
-        xs + os == 9 -> Ok(.Draw)
-        _ -> Ok(.Ongoing)
+        xs + os == 9   -> Ok(.Draw)
+        _              -> Ok(.Ongoing)
     end
 end
 

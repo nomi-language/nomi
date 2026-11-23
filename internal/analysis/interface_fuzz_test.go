@@ -29,9 +29,10 @@ import (
 // diagnostics from its check, and the program's reductions from the check
 // from source (CheckedProgram.factsFrom).
 //
-// TestCheckFromInterfacesMatchesFull (about 40 seconds) runs over the
-// incremental harness's projects and edit sequences and every multi-file
-// corpus directory. FuzzCheckFromInterfacesMatchesFull mutates and edits as
+// TestCheckFromInterfacesMatchesFull (about 10 seconds) runs over the
+// incremental harness's projects and edit sequences and a sample of the
+// multi-file corpus directories, every one under NOMI_CORPUS_WALKS=full
+// (about a minute). FuzzCheckFromInterfacesMatchesFull mutates and edits as
 // FuzzIncrementalMatchesFull does, and TestCheckFromInterfacesMatchesFullSample
 // and TestCheckFromInterfacesMatchesFullRotating run a fixed and a daily
 // set. TestKnownInterfaceGaps checks knownInterfaceGaps, and the harness
@@ -57,9 +58,17 @@ import (
 // own `impl Sized for List<Int>` does not resolve through another file's
 // `Sized`, and under a block import of std's `Duration` a file's own
 // `Duration.seconds` does not resolve (TestOwnerDecl_BlockImportRebindsAStdType
-// in internal/irbuild); and a type function the program's entry declares
+// in internal/irbuild); and a file sees another file's impl for a type
+// it can name though it imports neither the impl's file nor its
+// interface's, so two files that each declare a `Sized` and implement it
+// for `List<Int>` make `List.size` ambiguous in both
+// (TestAnImplOfAnUnimportedInterfaceIsSeen, and the fuzz seed
+// f10fd4161b11a4be); and a type function the program's entry declares
 // names no module for the runtime to load, though a file's build reads
-// the entry by its module key (TestTheEntryProvidesNoTypeMethod). An
+// the entry by its module key (TestTheEntryProvidesNoTypeMethod); and an
+// in-memory project's directory is one whether or not the program read a
+// file under it, so an unused directory import stays unused
+// (TestAnUnreadDirectoryIsADirectoryAgainstInterfaces). An
 // empty file's interface holds no nodes rather
 // than an empty list, so a check against interfaces passes over it as
 // discovery passes over the empty source.
@@ -186,6 +195,9 @@ func FuzzCheckFromInterfacesMatchesFull(f *testing.F) {
 			}
 		}
 	}
+	for _, s := range handSeeds(projects) {
+		f.Add(s.project, s.file, s.src)
+	}
 	f.Fuzz(func(t *testing.T, project, file uint, src string) {
 		if !utf8.ValidString(src) || len(src) > 2*fuzzSeedText {
 			t.Skip()
@@ -284,7 +296,9 @@ func interfaceSteps(tb testing.TB, p incrementalProject, steps []editStep) {
 // (dispatch), impls of std interfaces at a local type (rate), another
 // file's functions as iteration callbacks (signal), an application type
 // read by files that do not import the entry's boot (app types), message
-// declarations and their catalogs, and every multi-file corpus project.
+// declarations and their catalogs, and every eighth multi-file corpus
+// project (incrementalStride) with app_field_permission among them;
+// NOMI_CORPUS_WALKS=full checks every one.
 func TestCheckFromInterfacesMatchesFull(t *testing.T) {
 	t.Parallel()
 	t.Run("layered", func(t *testing.T) { interfaceSteps(t, layeredProject(), layeredEdits) })
@@ -294,6 +308,9 @@ func TestCheckFromInterfacesMatchesFull(t *testing.T) {
 	t.Run("phrases", func(t *testing.T) { interfaceSteps(t, phrasesProject(t), phrasesEdits) })
 	t.Run("dispatch", func(t *testing.T) { interfaceSteps(t, dispatchProject(), dispatchEdits) })
 	t.Run("local type argument", func(t *testing.T) { interfaceSteps(t, rateProject(), rateEdits) })
+	t.Run("an interface read through an impl", func(t *testing.T) {
+		interfaceSteps(t, unseenInterfaceProject(), unseenInterfaceEdits)
+	})
 	t.Run("same names in two files", func(t *testing.T) {
 		interfaceSteps(t, sameNamesProject(), nil)
 	})
@@ -308,9 +325,14 @@ func TestCheckFromInterfacesMatchesFull(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range projects {
+	walk := rotation.CorpusWalk(t, incrementalStride)
+	for i, p := range projects {
+		app := p.name == "15-app-and-defer/app_field_permission"
+		if !app && !walk.Takes(i) {
+			continue
+		}
 		t.Run(p.name, func(t *testing.T) {
-			if p.name == "15-app-and-defer/app_field_permission" {
+			if app {
 				interfaceSteps(t, p, appTypeEdits)
 			}
 			interfaceSteps(t, p, genericEdits(p.entry, p.texts[p.entry]))
@@ -351,6 +373,31 @@ func mustCorpusProject(name string) incrementalProject {
 	panic("no corpus project " + name)
 }
 
+// TestAnUnreadDirectoryIsADirectoryAgainstInterfaces holds an in-memory
+// project's directory import whose files no check reads (`jobs`, unused)
+// to the same answer from source and against interfaces: a directory, so
+// an unused import, never "no module `jobs`". The check from source finds
+// the directory among the program's texts; the check against interfaces
+// once looked only among the files the program read.
+// FuzzCheckFromInterfacesMatchesFull found it.
+func TestAnUnreadDirectoryIsADirectoryAgainstInterfaces(t *testing.T) {
+	p := incrementalProject{name: "unread directory", entry: "main", texts: map[string]string{
+		"main": `import jobs
+
+fn main()
+end
+`,
+		"jobs/notify": "pub fn send() -> Int\n    1\nend\n",
+	}}
+	want, got := interfaceDumps(p, p.texts)
+	if want != got {
+		t.Fatalf("checked against interfaces differs from a full check:\n%s", dumpDiff(want, got))
+	}
+	if !strings.Contains(want, "imported directory 'jobs' is unused") {
+		t.Fatalf("the reproducer no longer reports jobs as an unused directory:\n%s", want)
+	}
+}
+
 // TestUndefinedTypeOwnerReadsNoOtherFile holds a file that names a type it
 // does not declare or import (`Box.inspect`, with `Box` declared only in a
 // file it does not import) to the same check from source and against
@@ -371,6 +418,74 @@ func TestUndefinedTypeOwnerReadsNoOtherFile(t *testing.T) {
 	}
 	if !strings.Contains(want, "undefined type or variant 'Box'") {
 		t.Fatalf("the reproducer no longer names an undefined Box:\n%s", want)
+	}
+}
+
+// TestAnImplOfAnUnimportedInterfaceIsSeen holds a file that declares its
+// own `Sized` and implements it for `List<Int>` (lib) to the same check
+// from source and against interfaces when another file it does not import
+// implements another `Sized` for `List<Int>`: `List.size` in lib is
+// ambiguous in both, the error naming each interface through its file.
+// The other `Sized` is declared beside its impl (in main), or in a third
+// file lib never imports (iface, implemented in other), whose default
+// `twice` then answers `List.twice` in lib. Checked against interfaces,
+// lib read no impl whose interface was declared outside its import
+// closure. FuzzCheckFromInterfacesMatchesFull found it in
+// 11-interfaces-and-impls/container_impls.
+func TestAnImplOfAnUnimportedInterfaceIsSeen(t *testing.T) {
+	sized := `interface Sized
+    fn size(value: self) -> Int
+end
+
+impl Sized for List<Int>
+    fn size(xs: List<Int>) -> Int
+        Iter.count(xs)
+    end
+end
+`
+	for _, c := range []struct {
+		name, other string
+		texts       map[string]string
+	}{
+		{"beside its impl", "main.Sized", map[string]string{
+			"main": "import lib\n\n" + sized + "\nfn main()\n    dbg lib.count()\nend\n",
+			"lib":  sized + "\npub fn count() -> Int\n    List.size([1, 2])\nend\n",
+		}},
+		{"in a third file", "iface.Sized", map[string]string{
+			"main": "import\n    lib\n    other\nend\n\nfn main()\n    dbg lib.count()\nend\n",
+			"iface": `pub interface Sized
+    fn size(value: self) -> Int
+
+    fn twice(value: self) -> Int
+        2 * Sized.size(value)
+    end
+end
+`,
+			"other": `import iface.{Sized}
+
+impl Sized for List<Int>
+    fn size(xs: List<Int>) -> Int
+        Iter.count(xs)
+    end
+end
+`,
+			"lib": sized + "\npub fn count() -> Int\n    List.size([1, 2]) + List.twice([1])\nend\n",
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			p := incrementalProject{name: c.name, entry: "main", texts: c.texts}
+			var found []string
+			for _, e := range fullCheck(p, p.texts).Errors["lib"] {
+				found = append(found, fmt.Sprintf("%d:%d %s", e.Line, e.Col, e.Message))
+			}
+			want := fmt.Sprintf("12:10 type 'List' impl '%s' and '%s', which each declare 'size'", min(c.other, "lib.Sized"), max(c.other, "lib.Sized"))
+			if len(found) != 1 || !strings.HasPrefix(found[0], want) {
+				t.Fatalf("lib's errors are %q, want one starting %q", found, want)
+			}
+			if diff := fromInterfacesDiff(p, p.texts); diff != "" {
+				t.Fatalf("checked against interfaces differs from a full check:\n%s", diff)
+			}
+		})
 	}
 }
 
@@ -421,6 +536,69 @@ end
 	}
 	if diff := fromInterfacesDiff(p, p.texts); diff != "" {
 		t.Errorf("checked against interfaces, the program differs:\n%s", diff)
+	}
+}
+
+// TestAnUndeterminedOnceIsPoisonInEveryFile holds a `once` whose type is
+// not locally determined (`pub once open = Box.empty()`, a Box<?1>) to the
+// same check from source and against interfaces. The binding's symbol took
+// the open type, so in a full check the first file to read it solved ?1
+// for every file after (Box<Int> from `main`'s list, and then `solve`'s
+// Box<String> argument a mismatch, or the other way round), where a check
+// of each file against interfaces read Box<?1>. The binding is poison
+// now, quiet in every file, and the undefined `missing` is the only error
+// beside it. FuzzCheckFromInterfacesMatchesFull found it in
+// 16-concurrency/jobs, through std/jobs's Handler.
+func TestAnUndeterminedOnceIsPoisonInEveryFile(t *testing.T) {
+	p := incrementalProject{name: "undetermined once", entry: "main", texts: map[string]string{
+		"box": `pub struct Box<T>
+    items: List<T>
+end
+
+impl Box<T>
+    pub fn empty() -> Box<T>
+        Box{items: []}
+    end
+end
+
+pub once open = Box.empty()
+`,
+		"solve": `import box.{Box, open}
+
+pub fn strings(b: Box<String>) -> Int
+    List.length(b.items)
+end
+
+pub fn solved() -> Int
+    strings(open)
+end
+`,
+		"main": `import
+    std::io
+    box.{Box, open}
+    solve
+end
+
+fn ints(bs: List<Box<Int>>) -> Int
+    List.length(bs)
+end
+
+fn main()
+    io.inspect(solve.solved())
+    io.inspect(ints([missing, open]))
+end
+`,
+	}}
+	want, got := interfaceDumps(p, p.texts)
+	if want != got {
+		t.Fatalf("checked against interfaces differs from a full check:\n%s", dumpDiff(want, got))
+	}
+	if !strings.Contains(want, "binding 'open' type is not locally determined") ||
+		!strings.Contains(want, "undefined variable 'missing'") {
+		t.Fatalf("the reproducer no longer reports the undetermined once and the undefined element:\n%s", want)
+	}
+	if strings.Contains(want, "mismatch") {
+		t.Fatalf("a read of the undetermined once reports a mismatch:\n%s", want)
 	}
 }
 

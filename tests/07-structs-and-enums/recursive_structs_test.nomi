@@ -1,5 +1,5 @@
 struct Node
-    name: String
+    name:     String
     children: List<Node>
 end
 
@@ -7,11 +7,11 @@ derive Equatable for Node
 
 struct Link
     value: Int
-    next: Maybe<Link>
+    next:  Option<Link>
 end
 
 struct Dir
-    name: String
+    name:    String
     entries: Map<String, Dir>
 end
 
@@ -21,12 +21,12 @@ struct Stream
 end
 
 struct Team
-    name: String
+    name:    String
     members: List<Member>
 end
 
 struct Member
-    name: String
+    name:  String
     teams: List<Team>
 end
 
@@ -39,7 +39,7 @@ end
 fn length(link: Link) -> Int
     case link.next
         Some(rest) -> 1 + length(rest)
-        None -> 1
+        None       -> 1
     end
 end
 
@@ -63,12 +63,12 @@ test "a struct holds itself through a List"
 
     assert size(tree) == 4
     assert tree == tree
-    assert List.head(tree.children) == Some(Node{name: "a", children: []})
+    assert List.first(tree.children) == Some(Node{name: "a", children: []})
     text = Debug.inspect(tree)
     assert text == "Node{name: \"root\", children: [Node{name: \"a\", children: []}, Node{name: \"b\", children: [Node{name: \"c\", children: []}]}]}"
 end
 
-test "a struct holds itself through a Maybe"
+test "a struct holds itself through an Option"
     chain = Link{value: 1, next: Some(Link{value: 2, next: None})}
     assert length(chain) == 2
     text = Debug.inspect(chain)

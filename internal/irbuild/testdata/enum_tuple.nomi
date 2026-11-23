@@ -3,7 +3,7 @@ import std::io
 // A TUPLE-PAYLOAD variant, in every position the corpus reaches it: constructed
 // FLAT and with an explicit tuple, pattern-matched both ways, rendered through
 // the synthesized universal Debug, and nested inside another tuple variant and
-// inside a prelude `Maybe`.
+// inside a prelude `Option`.
 //
 // FOUR HAZARDS THIS FIXTURE IS SHAPED AROUND, each of which would let a real
 // defect survive:
@@ -75,11 +75,11 @@ end
 // destructure at arity 3 whose middle component is a String, container payload.
 fn describe(p: Point) -> String
     case p
-        .Origin -> "origin"
-        .One(n) -> "one ${n}"
-        .Pos(x, y) -> "pos ${x},${y}"
+        .Origin                -> "origin"
+        .One(n)                -> "one ${n}"
+        .Pos(x, y)             -> "pos ${x},${y}"
         .Span((lo, label, hi)) -> "span ${label} ${lo}..${hi}"
-        .Bag(xs) -> "bag ${Iter.count(xs)}"
+        .Bag(xs)               -> "bag ${Iter.count(xs)}"
     end
 end
 
@@ -88,9 +88,9 @@ end
 // one form of each.
 fn describe_explicit(p: Point) -> String
     case p
-        .Pos((x, y)) -> "pos ${x},${y}"
+        .Pos((x, y))         -> "pos ${x},${y}"
         .Span(lo, label, hi) -> "span ${label} ${lo}..${hi}"
-        _ -> "other"
+        _                    -> "other"
     end
 end
 
@@ -98,7 +98,7 @@ end
 // slot is dereferenced rather than merely declared.
 fn total(n: Node) -> Int
     case n
-        .Leaf(v) -> v
+        .Leaf(v)         -> v
         .Branch(l, v, r) -> total(l) + v + total(r)
     end
 end
@@ -128,15 +128,16 @@ fn main()
     io.print(Debug.inspect(Point.One(7)))
     io.print(Debug.inspect(Point.Bag([1, 2, 3])))
 
-    // NESTED: a tuple variant inside a prelude Maybe, which is the shape that
-    // makes `Maybe<Point>` a solvable type argument at all.
+    // NESTED: a tuple variant inside a prelude Option, which is the shape that
+    // makes `Option<Point>` a solvable type argument at all.
     wrapped = Some(Point.Pos(3, 4))
     io.print(Debug.inspect(wrapped))
 
-    inner = case wrapped
-        Some(.Pos(a, b)) -> a * b
-        _ -> 0
-    end
+    inner =
+        case wrapped
+            Some(.Pos(a, b)) -> a * b
+            _                -> 0
+        end
 
     io.print("${inner}")
 

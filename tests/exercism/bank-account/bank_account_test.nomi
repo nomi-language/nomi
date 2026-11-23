@@ -23,9 +23,9 @@ end
 
 fn run(account: Account, step: Step) -> Result<Unit, Error>
     case step
-        .Open -> Account.open(account)
-        .Close -> Account.close(account)
-        .Deposit(amount) -> Account.deposit(account, amount)
+        .Open             -> Account.open(account)
+        .Close            -> Account.close(account)
+        .Deposit(amount)  -> Account.deposit(account, amount)
         .Withdraw(amount) -> Account.withdraw(account, amount)
     end
 end
@@ -78,17 +78,18 @@ test "Can handle concurrent transactions"
     (opened, transactions, balance) = bank_account.with_account(fn account ->
         opened = Account.open(account)
 
-        transactions = concurrent
-            1..=1000
-            |> Task.spawn_all(
-                fn _ ->
-                    Account.deposit(account, 1)?
-                    Account.withdraw(account, 1)
-                end,
-                max_running: 100,
-            )
-            |> Task.await_all()
-        end
+        transactions =
+            concurrent
+                1..=1000
+                |> Task.spawn_all(
+                    fn _ ->
+                        Account.deposit(account, 1)?
+                        Account.withdraw(account, 1)
+                    end,
+                    max_running: 100,
+                )
+                |> Task.await_all()
+            end
 
         (opened, transactions, Account.balance(account))
     end)

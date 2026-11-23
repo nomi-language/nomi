@@ -2,8 +2,9 @@
 
 [![test](https://github.com/nomi-language/nomi/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/nomi-language/nomi/actions/workflows/test.yml)
 
-Nomi is a statically typed, immutable language for writing expression-shaped
-programs that stay explicit as they grow.
+Nomi is a statically typed language where every value is immutable. It has
+no null and no exceptions, and a `case` must cover every shape its value can
+take, so the compiler catches those mistakes before the program runs.
 
 **[Take the tour at nomi-lang.org](https://nomi-lang.org)** to read and run Nomi
 in your browser.
@@ -27,40 +28,54 @@ in your browser.
 
 Nomi compiles programs to bytecode and runs them on its own virtual machine.
 The same VM runs `nomi run`, `nomi test`, the REPL, executables written by
-`nomi build`, the examples in the browser tour, and Go applications that embed
-Nomi. Nomi is implemented in Go, and can call Go code through a typed FFI.
+`nomi build`, the examples in the browser tour, and applications that embed
+Nomi. Nomi is implemented in Go. A Go program, or a program in any language
+with a WebAssembly runtime, can host Nomi and supply the `host fn`s it
+declares; Nomi source itself calls no Go.
 
 ## Status
 
 Nomi is very early and pre-release. The language changes without
 compatibility guarantees. The core (expressions, types, pattern matching,
 imports, interfaces, derives, tests, collections and control flow) is the most
-exercised; concurrency, FFI and module management are younger.
+exercised; concurrency, embedding and module management are younger.
 
 ## Learn
 
-- **[The language spec](docs/spec.md)**: canonical
-  for what the language does.
+- **[The tour](https://nomi-lang.org/introduction/)**: the language a chapter
+  at a time, with examples that run in the browser.
+  [First Steps](https://nomi-lang.org/learn/values/) is for someone new to
+  programming, and [Coming from…](https://nomi-lang.org/coming-from/) has a
+  guide for each of several languages.
+- **[The cheat sheet](docs/cheatsheet.md)**: the rules most often written
+  wrong, with checked examples.
+- **[The language spec](docs/spec.md)**: canonical for what the language
+  does.
+- **[The tooling reference](docs/tooling.md)**: the `nomi` command,
+  `nomi.toml`, dependencies, the test runner and builds.
 - **[Style guide](docs/style.md)**, **[feature status](docs/feature-status.md)**,
   **[roadmap](docs/roadmap.md)**.
 
 ## Getting started
 
-You need git and Go 1.21 or newer. If your Go is older than the version Nomi
-builds with, the first build downloads that version for you.
+`nomi` is one file: the compiler, the test runner, the formatter, the
+language server (`nomi lsp`) and the debugger (`nomi dap`). No release is
+published yet, so today you build it from source, with git and Go 1.21 or
+newer. If your Go is older than the version Nomi builds with, the first
+build downloads that version for you.
 
-Clone the repository and install `nomi` and the language server `nomi-lsp`:
+Clone the repository and install `nomi`:
 
 ```sh
 git clone https://github.com/nomi-language/nomi.git
 cd nomi
-go install ./cmd/nomi ./cmd/nomi-lsp
+go install ./cmd/nomi
 ```
 
-`go install` puts both in `$(go env GOPATH)/bin` (usually `~/go/bin`); make
-sure that directory is on your `PATH`. Keep the checkout: editor support is
-installed from it. [`docs/install.md`](docs/install.md) covers the rest,
-including `go install ...@latest` without a clone.
+`go install` puts it in `$(go env GOPATH)/bin` (usually `~/go/bin`); make
+sure that directory is on your `PATH`. Keep the checkout: `nomi build`
+builds its runners from it. [`docs/install.md`](docs/install.md) covers the
+rest, including `go install ...@latest` without a clone.
 
 Write a first program in a directory of your own, outside the checkout. Save
 this as `~/hello-nomi/hello.nomi`:
@@ -78,12 +93,15 @@ nomi run hello.nomi        # prints Hello, Nomi!
 nomi                       # or try expressions in the REPL
 ```
 
-Then set up your editor from [Editor support](#editor-support) below.
+Then set up your editor with `nomi editor install helix` (or `nvim`,
+`vscode`, `zed`); [Editor support](#editor-support) below has the details.
 
 ## Usage
 
 ```sh
+nomi new hello                             # start a project in hello/: nomi.toml and main.nomi
 nomi run app.nomi                          # run a program
+nomi run hello                             # run a project's one entry point
 ./app.nomi a b                             # run a file whose first line is #!/usr/bin/env nomi
 nomi test                                  # run every test under the current directory
 nomi                                       # an interactive REPL
@@ -99,26 +117,28 @@ nomi-vm app.nomic a b                      #   by path, or
 cat app.nomic input | nomi-vm              #   framed on stdin, the rest being the program's input
 nomi check app.nomi                        # type-check without running
 nomi fmt -w .                              # format
+nomi help run                              # a command's usage, as nomi run --help prints it
 ```
 
 ## Editor support
 
-Every editor launches `nomi-lsp` from `PATH`. Helix, Neovim and Zed parse with
-the tree-sitter grammar in [`tree-sitter-nomi/`](tree-sitter-nomi/); VS Code
-and bat highlight with regex grammars instead (VS Code's is derived from
+Every editor launches the language server as `nomi lsp`, from the `nomi` on
+`PATH`. Helix, Neovim and Zed parse with the tree-sitter grammar in
+[`tree-sitter-nomi/`](tree-sitter-nomi/); VS Code and bat highlight with regex grammars instead (VS Code's is derived from
 bat's). The tree-sitter grammar is also published read-only at
 [nomi-language/tree-sitter-nomi](https://github.com/nomi-language/tree-sitter-nomi).
-Run each command from the repository root, and again after `git pull`. The
-Helix and Neovim setups compile the grammar, so they need `make`, `python3`
-and a C compiler (on macOS, the Xcode Command Line Tools:
-`xcode-select --install`).
+`nomi` carries each editor's files and writes them where the editor reads
+them, so they match the compiler's version. Run the command again after
+updating `nomi`; `nomi editor` lists what is installed and where. The
+Helix and Neovim setups compile the grammar, so they need a C compiler (on
+macOS, the Xcode Command Line Tools: `xcode-select --install`).
 
 | Editor | Directory | Setup |
 |---|---|---|
-| Helix | [`editors/helix/`](editors/helix/) | `make install-helix`. It ends with `hx --health nomi`, which should find the parser, the queries, `nomi-lsp` and the `nomi` formatter. Its README has the manual route. |
-| Neovim 0.11+ | [`editors/nvim/`](editors/nvim/) | `make install-nvim`. Its README covers lazy.nvim. |
-| VS Code | [`editors/vscode/`](editors/vscode/) | `make install-vscode`, which needs Node 22+ and npm. It builds `editors/vscode/nomi.vsix` and installs it with `code`; its README has the details. |
-| Zed | [`editors/zed/`](editors/zed/) | `scripts/sync-zed-grammar.sh`, then run "zed: install dev extension" in Zed and select `editors/zed/`. Zed compiles the extension, which needs Rust installed through rustup. |
+| Helix | [`editors/helix/`](editors/helix/) | `nomi editor install helix`. It ends with `hx --health nomi`, which should find the parser, the queries, the language server and the `nomi` formatter. |
+| Neovim 0.11+ | [`editors/nvim/`](editors/nvim/) | `nomi editor install nvim`. Its README covers lazy.nvim. |
+| VS Code | [`editors/vscode/`](editors/vscode/) | `nomi editor install vscode` from a release `nomi`. A `nomi` built from source carries no extension: from the clone, `make install-vscode` (Node 22+ and npm) builds and installs it. |
+| Zed | [`editors/zed/`](editors/zed/) | `nomi editor install zed` from a release `nomi`, then restart Zed. A `nomi` built from source carries no compiled extension: from the clone, `make install-zed` (Rust through rustup, with the `wasm32-wasip2` target) builds and installs it. |
 | bat (and syntect users) | [`editors/bat/`](editors/bat/) | See its README. |
 
 Helix, Neovim, VS Code and Zed draw attached tests (`//!` lines) dimmed, so they do
@@ -133,22 +153,25 @@ stepping, the call stack, locals, each pipeline stage's value, watches, hovers
 and a debug console that evaluate Nomi in the paused frame, restart frame,
 function breakpoints, step into target, go to a variable's binding, and step
 back and reverse continue (by replaying the program with the input, clock and
-randomness it recorded), for a program's `main` or a single test. VS Code and Neovim put a Debug lens
-beside each Run lens; VS Code needs nothing more, and Neovim needs
+randomness it recorded), for a program's `main` or a single test. VS Code
+and Neovim put a Debug lens beside each Run lens; VS Code needs nothing more, and Neovim needs
 [nvim-dap](https://github.com/mfussenegger/nvim-dap). Zed's extension
 registers the adapter and gives each `nomi run` and `nomi test` task a debug
 entry. Helix's `languages.toml` block adds run and test templates to
 `:debug-start`. The VS Code and Neovim READMEs have the launch settings.
 
-Each editor also attaches `nomi-lsp` to a module's phrase catalogs, the
-TOML files under its `[i18n].catalogs` directory (`locales/` unless the
-manifest names another), for their diagnostics, completion, hover and quick
-fixes. VS Code and Neovim read each module's `nomi.toml` and attach to its
-catalogs only. Helix's `languages.toml` adds a `nomi-catalog` language for
+Each editor also attaches the language server to a module's `nomi.toml`,
+for the errors `nomi check` reports there and completion in its `[effects]`
+lists, and to its phrase catalogs, the TOML files under its
+`[i18n].catalogs` directory (`locales/` unless the manifest names another),
+for their diagnostics, completion, hover and quick fixes. The file keeps
+the editor's TOML highlighting. VS Code and Neovim attach to every
+`nomi.toml`, and read each one to attach to its module's catalogs only.
+Helix's `languages.toml` adds a `nomi-catalog` language for `nomi.toml` and
 `locales/**/*.toml`, using Helix's TOML grammar. Zed attaches a server by
 language, not by path, so the server is sent every TOML buffer and responds
-only for catalogs; `"languages": { "TOML": { "language_servers": ["!nomi-lsp",
-"..."] } }` turns that off.
+only for a `nomi.toml` and catalogs; `"languages": { "TOML": {
+"language_servers": ["!nomi", "..."] } }` turns that off.
 
 Comments wrap at 100 columns, `nomi fmt`'s line width. Neovim sets
 `textwidth=100`, so a comment breaks as you type and `gw` reflows it (`gq`
@@ -156,13 +179,16 @@ goes to the formatter in most LSP setups, and `nomi fmt` leaves comments
 alone), and
 Helix sets `text-width = 100` for `:reflow`. A Zed extension cannot set a
 line length, so add it to your Zed settings for "editor: rewrap":
-`"languages": { "Nomi": { "preferred_line_length": 100 } }`.
+`"languages": { "Nomi": { "preferred_line_length": 100 } }`. Nor can it set
+indent guides; to turn them off for Nomi, add
+`"languages": { "Nomi": { "indent_guides": { "enabled": false } } }` to
+Zed's `settings.json`.
 
-To work on Nomi itself, run `make dev-editors` instead. It installs `nomi` and
-`nomi-lsp` from the checkout and makes each installed editor read the
-checkout: Helix's queries are linked rather than copied, Neovim loads
-`editors/nvim` through lazy.nvim with a parser compiled beside it, and it says
-when Zed's dev extension needs reinstalling.
+To work on Nomi itself, run `make dev-editors` instead. It installs `nomi`
+from the checkout and makes each installed editor read the checkout: Helix's
+queries are linked rather than copied, Neovim loads `editors/nvim` through
+lazy.nvim with a parser compiled beside it, and it says when Zed's dev
+extension needs reinstalling.
 
 ## Contributing
 

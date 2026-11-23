@@ -119,6 +119,10 @@ func renderModuleWithLinks(lib *std.StdLib, name string, globalLinks referenceLi
 		b.WriteString("\n\n")
 	}
 	fmt.Fprintf(&b, "Import with `import std::%s`.\n\n", stdImportPath(name))
+	program := stdProgramOf(name)
+	if names := program.effectNames(entries); len(names) > 0 {
+		b.WriteString(effectOverview(names) + "\n\n")
+	}
 	if summary := renderExportsSummary(name, entries); summary != "" {
 		b.WriteString(summary)
 	}
@@ -133,7 +137,7 @@ func renderModuleWithLinks(lib *std.StdLib, name string, globalLinks referenceLi
 		}
 	}
 	shared := sharedImplHeadings(name, entries)
-	prompts := newPromptClassifier(name)
+	prompts := newPromptClassifier(program)
 	for _, group := range apiGroups(entries) {
 		fmt.Fprintf(&b, "## %s\n\n", renderGroupHeading(name, group.apiGroupKey))
 		for _, entry := range group.Entries {
@@ -310,15 +314,7 @@ func sharedImplHeadings(moduleName string, entries []apiEntry) map[string]bool {
 		if entry.RendersAsGroupHeading() {
 			continue
 		}
-		label := implHeadingLabel(moduleName, entry)
-		if label == "" {
-			if owner := entryHeadingOwner(moduleName, entry); owner != "" {
-				label = owner + "." + entry.Sym.Name
-			} else {
-				label = entry.Sym.Name
-			}
-		}
-		count[label]++
+		count[entryLabel(moduleName, entry)]++
 	}
 	shared := make(map[string]bool)
 	for label, n := range count {
@@ -327,6 +323,22 @@ func sharedImplHeadings(moduleName string, entries []apiEntry) map[string]bool {
 		}
 	}
 	return shared
+}
+
+// entryLabel is the heading an entry's section carries, as plain text,
+// without the interface a shared heading adds: `fs.read_text`,
+// `Seed.from_os`, `Instant.subtract`.
+func entryLabel(moduleName string, entry apiEntry) string {
+	if entry.RendersAsGroupHeading() {
+		return groupHeadingLabel(moduleName, entry.Group)
+	}
+	if label := implHeadingLabel(moduleName, entry); label != "" {
+		return label
+	}
+	if owner := entryHeadingOwner(moduleName, entry); owner != "" {
+		return owner + "." + entry.Sym.Name
+	}
+	return entry.Sym.Name
 }
 
 func renderEntryHeading(b *strings.Builder, moduleName string, entry apiEntry, shared map[string]bool) {
@@ -465,7 +477,7 @@ func shouldQualifyHeading(entry apiEntry) bool {
 // renderVariantDocs emits the per-variant doc comments of an enum.
 //
 // The signature block above already lists the variant *names*; without
-// this, that was all a reader got. For `Maybe` that is fine — `Some` and
+// this, that was all a reader got. For `Option` that is fine — `Some` and
 // `None` explain themselves — but for the enums where the whole meaning
 // lives in the distinction between variants, the reference page named
 // `Temporary` / `Transient` / `Permanent` and said what none of them
@@ -515,6 +527,9 @@ func renderAPIEntry(b *strings.Builder, moduleName string, fa *analysis.FileAnal
 		return
 	}
 	body = linkImplReference(body, s, implLinks)
+	if name := prompts.std.effectName(s); name != "" {
+		body = withEffectLine(body, effectHTML(name))
+	}
 	// Reference code is highlighted but not runnable (it's signatures, not
 	// programs) — plain nomi fences, which tour-client.mjs highlights statically.
 	fmt.Fprintf(b, "%s\n\n", body)

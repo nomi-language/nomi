@@ -31,7 +31,7 @@ fn parse(n: Int) -> Result<Int, String>
     if n < 0 then Err("negative ${n}") else Ok(n * 2)
 end
 
-fn find(n: Int) -> Maybe<Int>
+fn find(n: Int) -> Option<Int>
     if n == 3 then Some(30) else None
 end
 
@@ -74,17 +74,18 @@ test "`?` in pipe position"
 end
 
 test "`?` inside a lambda"
-    f = fn x: Int ->
-        v = parse(x)?
+    f =
+        fn x: Int ->
+            v = parse(x)?
 
-        Ok(v + 7)
-    end
+            Ok(v + 7)
+        end
 
     inner = f(-4)
     io.print("after the lambda")
 
     case inner
-        Ok(_) -> assert False
+        Ok(_)  -> assert False
         Err(e) -> assert e == "negative -4"
     end
 end

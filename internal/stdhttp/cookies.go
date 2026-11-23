@@ -1,6 +1,7 @@
 package stdhttp
 
 import (
+	"math/big"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
@@ -12,8 +13,9 @@ import (
 )
 
 // A cookie crosses as its fields in this order, as strings: name, value,
-// quoted, path, domain, expires (nanoseconds, or "" for none), raw_expires,
-// max_age, secure, http_only, same_site, partitioned, raw, then each
+// quoted, path, domain, expires (nanoseconds of any size, or "" for none),
+// raw_expires, max_age, secure, http_only, same_site, partitioned, raw,
+// then each
 // unparsed attribute. max_age is "" for unset, "-1" for delete now, else
 // seconds; same_site is "", "default", "lax", "strict" or "none".
 const cookieFields = 13
@@ -22,7 +24,7 @@ func cookieParts(c *http.Cookie) []string {
 	b := strconv.FormatBool
 	expires := ""
 	if !c.Expires.IsZero() {
-		expires = strconv.FormatInt(c.Expires.UnixNano(), 10)
+		expires = rt.InstantFromTime(c.Expires).String()
 	}
 	maxAge := ""
 	switch {
@@ -45,8 +47,8 @@ func cookieOf(parts []string) *http.Cookie {
 	c := &http.Cookie{Name: parts[0], Value: parts[1], Quoted: isTrue(parts[2]), Path: parts[3], Domain: parts[4],
 		RawExpires: parts[6], Secure: isTrue(parts[8]), HttpOnly: isTrue(parts[9]), Partitioned: isTrue(parts[11]),
 		Raw: parts[12], Unparsed: parts[cookieFields:]}
-	if ns, err := strconv.ParseInt(parts[5], 10, 64); err == nil {
-		c.Expires = time.Unix(0, ns).UTC()
+	if ns, ok := new(big.Int).SetString(parts[5], 10); ok {
+		c.Expires = rt.InstantTimeOf(rt.BigIntOf(ns))
 	}
 	switch parts[7] {
 	case "":
@@ -101,11 +103,17 @@ func ParseCookie(text string) rt.Result[*rt.List[*rt.List[string]], string] {
 	return rt.Ok[*rt.List[*rt.List[string]], string](cookieList(cs))
 }
 
-// ParseSetCookie is `std::http::host.parse_set_cookie`: Go's ParseSetCookie.
+// ParseSetCookie is `std::http::host.parse_set_cookie`: Go's ParseSetCookie,
+// with Expires in UTC whatever zone token it names (RFC 6265 section 5.1.1). Go
+// reads the token against the process's zone, so the expiry is read
+// again from raw_expires in the two forms Go takes.
 func ParseSetCookie(text string) rt.Result[*rt.List[string], string] {
 	c, err := http.ParseSetCookie(text)
 	if err != nil {
 		return rt.Err[*rt.List[string]](err.Error())
+	}
+	if t, err := gmtDate(c.RawExpires, time.RFC1123, "Mon, 02-Jan-2006 15:04:05 MST"); err == nil {
+		c.Expires = t
 	}
 	return rt.Ok[*rt.List[string], string](listOf(cookieParts(c)))
 }

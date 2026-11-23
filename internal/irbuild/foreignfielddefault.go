@@ -7,7 +7,7 @@ import (
 
 // A struct literal, or a record-variant literal, that omits a defaulted field
 // of a type ANOTHER file declares: `M{name: "a"}` after `import lib.M`, where
-// lib.nomi declares `drops: Maybe<Int> = None`.
+// lib.nomi declares `drops: Option<Int> = None`.
 //
 // A field default is Nomi source belonging to the declaring file. It may name
 // that file's private functions, onces and types the constructing file never
@@ -146,8 +146,7 @@ func (g *gen) irFieldDefaultRetain(r *irFieldDefaultReq) {
 		g.dc.note("no function shell")
 		return
 	}
-	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: r.k, sides: sh.sides,
-		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
+	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: r.k}
 	v, ok := bl.declDefault(r.deflt, r.k)
 	if !ok {
 		g.dc.note("a default that does not lower")

@@ -2,7 +2,10 @@
 // the editor (via the LSP) and the language tour — signatures, doc comments,
 // instantiated generics, interface bounds. It is glsp-free so non-LSP callers
 // (cmd/nomi-wasm's nomiHover, cmd/nomi-docgen) can use it without pulling the LSP
-// framework into the binary — notably keeping it out of the tour wasm.
+// framework into the binary — notably keeping it out of the tour wasm. A
+// hover on a call that has an effect ends with "Has effects" and its name,
+// or with what else it can do, from the calls a lowering found, which both
+// callers pass (AppendReach, reach.go).
 package hoverdoc
 
 import (
@@ -11,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/analyzedlowering"
 	"github.com/nomi-language/nomi/internal/ast"
 	nomiformat "github.com/nomi-language/nomi/internal/format"
 )
@@ -31,11 +35,19 @@ import (
 // does work (ConversionNote), and a typed literal's hover what it is and
 // what its slots take (TypedLiteralNote).
 func At(fa *analysis.FileAnalysis, nodes []ast.Node, content string, pos analysis.Pos) string {
+	return AtReaching(fa, nodes, content, pos, nil, nil)
+}
+
+// AtReaching is At for a file whose program a lowering found the outside
+// calls of, reached: a symbol's hover, and a keyword's (the `dbg` of a
+// `dbg`, the call that prints), ends with the line of each call it is on
+// (AppendReach), inFile saying which of the calls' paths is this file.
+func AtReaching(fa *analysis.FileAnalysis, nodes []ast.Node, content string, pos analysis.Pos, reached []analyzedlowering.Reached, inFile func(string) bool) string {
 	if fa == nil {
 		return ""
 	}
-	if md, _, _, ok := KeywordAt(fa, nodes, content, pos); ok {
-		return md
+	if md, at, _, ok := KeywordAt(fa, nodes, content, pos); ok {
+		return AppendReach(md, reached, inFile, pos, at)
 	}
 	if content, _, _, ok := SyntaxAt(fa, nodes, pos); ok {
 		return content
@@ -54,6 +66,11 @@ func At(fa *analysis.FileAnalysis, nodes []ast.Node, content string, pos analysi
 	}
 	if literal != "" && content != "" {
 		content += "\n\n" + literal
+	}
+	if content != "" && len(reached) > 0 {
+		if _, tok, _, ok := fa.TokenAt(pos); ok {
+			content = AppendReach(content, reached, inFile, pos, tok)
+		}
 	}
 	return content
 }
@@ -154,7 +171,7 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 				resolved = sym.Resolved
 			}
 			// A variant constructor renders as the variant with its enum
-			// (`Maybe.Some(Int) -> Maybe<Int>`): there is no `fn Some`
+			// (`Option.Some(Int) -> Option<Int>`): there is no `fn Some`
 			// declaration to navigate to.
 			if resolved.Kind == analysis.SymbolEnumVariant || sym.Kind == analysis.SymbolEnumVariant {
 				return renderVariant(sym, false)
@@ -305,8 +322,10 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 		}
 	case analysis.SymbolLiteral:
 		// Synthetic hover-only marker for a literal whose spelling does not
-		// name its type: `'a': Codepoint`.
+		// name its type: `'a': Codepoint`. A literal checked as a
+		// refinement says so in its doc.
 		sig = sym.Name + ": " + displayValueType(sym.Type)
+		doc = sym.Doc
 	case analysis.SymbolAssertion:
 		// Synthetic hover-only marker for assertion keywords. Like `?`,
 		// this renders prose outside the code fence, so return directly.
@@ -389,7 +408,7 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 			doc = n.Doc
 		case *ast.StructDef:
 			sig = renderStructDef(n)
-			doc = n.Doc
+			doc = withNote(n.Doc, refinementNote(n.Name, n.Rule != nil, sym.Type))
 		case *ast.EnumDef:
 			sig = renderEnumDef(n)
 			doc = n.Doc
@@ -397,12 +416,23 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 			sig = renderInterfaceDef(n)
 			doc = n.Doc
 		case *ast.TypeDef:
-			s := "type " + n.Name
+			keyword := "type "
+			if n.Refinement {
+				keyword = "refine "
+			}
+			s := keyword + n.Name + renderTypeParams(n.TypeParams)
 			if n.InnerTypeExpr != nil {
 				s += " " + n.InnerTypeExpr.TypeString()
 			}
+			for _, parent := range n.MoreParents {
+				s += " and " + parent.TypeString()
+			}
+			s += renderWhereClauses(n.WhereClauses)
+			if n.Rule != nil {
+				s += " when " + analysis.RuleText(n.Rule)
+			}
 			sig = s
-			doc = n.Doc
+			doc = withNote(n.Doc, refinementNote(n.Name, n.Refinement || analysis.IsCheckedDistinct(sym.Type), sym.Type))
 		// No `doc = n.Doc` here, deliberately, unlike every sibling in
 		// this switch. The `switch sym.Kind` above already claims
 		// SymbolInterfaceMethod and sets the doc there, and every
@@ -1004,6 +1034,11 @@ func renderTypeExprSelfAware(te ast.TypeExpr, resolved analysis.Type, receiver a
 		// import: the reader knows the type by its own name.
 		return q.Member.TypeString()
 	}
+	if _, isBase := te.(*ast.RefinementBaseType); isBase && resolved != nil {
+		// A refinement's generated `try_from` takes its base, which no
+		// source spells there: the checker's type is its name.
+		return resolved.String()
+	}
 	if !typeExprContainsSelf(te) {
 		return te.TypeString()
 	}
@@ -1237,7 +1272,83 @@ func renderStructDef(n *ast.StructDef) string {
 		b.WriteString("\n")
 	}
 	b.WriteString("end")
+	if n.Rule != nil {
+		b.WriteString(" when " + analysis.RuleText(n.Rule))
+	}
 	return b.String()
+}
+
+// refinementNote is the paragraph a hover on a refinement, a validated type
+// or a validated struct adds below its doc: what the type is, the chain of
+// types a refinement narrows, and how a value enters it. Empty when checked
+// is false: a declaration whose values need no check.
+func refinementNote(name string, checked bool, t analysis.Type) string {
+	if !checked {
+		return ""
+	}
+	var b strings.Builder
+	parents := analysis.RefinementParents(t)
+	switch {
+	case analysis.IsStructRefinement(t):
+		b.WriteString("*validated struct*")
+	case analysis.IsCheckedDistinct(t):
+		b.WriteString("*validated type*: `" + t.String() + "` converts to nothing")
+	default:
+		b.WriteString("*refinement*")
+	}
+	single := true
+	for _, c := range analysis.RefinementChecks(t) {
+		single = single && len(analysis.RefinementParents(c)) <= 1
+	}
+	if len(parents) == 1 && single {
+		// One parent each way up: `PositiveFloat` is a refinement of
+		// `NonNegativeFloat`, a refinement of `Float`.
+		chain := []string{t.String()}
+		for _, a := range analysis.RefinementAncestors(t) {
+			chain = append(chain, a.String())
+		}
+		b.WriteString(": `" + strings.Join(chain, "` is a refinement of `") + "`")
+	} else if len(parents) > 0 {
+		// `PositiveInt` is a refinement of `NonNegativeInt` and
+		// `NonZeroInt`, and through them `Int`.
+		direct := map[string]bool{}
+		var names, further []string
+		for _, p := range parents {
+			direct[p.String()] = true
+			names = append(names, "`"+p.String()+"`")
+		}
+		for _, a := range analysis.RefinementAncestors(t) {
+			if !direct[a.String()] {
+				further = append(further, "`"+a.String()+"`")
+			}
+		}
+		b.WriteString(": `" + t.String() + "` is a refinement of " + joinAnd(names))
+		if len(further) > 0 {
+			b.WriteString(", and through them " + joinAnd(further))
+		}
+	}
+	b.WriteString(". A literal where a " + name + " is expected is checked when the program is compiled; `" +
+		name + ".try_from(...)` checks a value when it runs.")
+	return b.String()
+}
+
+// joinAnd joins items as prose: `A`, `A and B`, `A, B and C`.
+func joinAnd(items []string) string {
+	if len(items) <= 1 {
+		return strings.Join(items, "")
+	}
+	return strings.Join(items[:len(items)-1], ", ") + " and " + items[len(items)-1]
+}
+
+// withNote is doc and note as one doc, a blank line between them.
+func withNote(doc, note string) string {
+	switch {
+	case note == "":
+		return doc
+	case doc == "":
+		return note
+	}
+	return doc + "\n\n" + note
 }
 
 func renderEnumDef(n *ast.EnumDef) string {
@@ -1764,7 +1875,7 @@ func assertionBranchPhrases(info *analysis.AssertionInfo) (success, failure stri
 				}
 				return "Requires `Ok(_)`", "Err: " + displayValueType(et.TypeArgs[1])
 			}
-		case "Maybe":
+		case "Option":
 			if len(et.TypeArgs) >= 1 {
 				if info.Keyword == "refute" {
 					return "Requires `None`", "Some: " + displayValueType(et.TypeArgs[0])
@@ -1899,23 +2010,6 @@ func renderImplHover(sym *analysis.Symbol) string {
 }
 
 func renderImplSignature(sym *analysis.Symbol, info *analysis.ImplInfo) string {
-	if info.FunctionName != "" {
-		name := info.FunctionName
-		if info.SourceQualified && len(info.Interfaces) > 0 && info.Interfaces[0] != "" {
-			name = info.Interfaces[0] + "." + name
-		}
-		switch n := sym.Node.(type) {
-		case *ast.FuncDef:
-			return RenderFuncSigResolvedSelf(name, n.TypeParams, n.Params, n.ReturnTypeExpr, sym.Type, nil, info.Receiver)
-		case *ast.ExternFunc:
-			return "extern " + RenderFuncSigResolvedSelf(name, n.TypeParams, n.Params, n.ReturnTypeExpr, sym.Type, nil, info.Receiver)
-		}
-		if info.Extern {
-			return "host fn " + name
-		}
-		return "fn " + name
-	}
-
 	if info.Inherent {
 		if info.Receiver != "" {
 			return "impl " + info.Receiver + info.WhereClause
@@ -1935,16 +2029,6 @@ func renderImplSignature(sym *analysis.Symbol, info *analysis.ImplInfo) string {
 }
 
 func renderImplProse(info *analysis.ImplInfo) string {
-	if info.FunctionName != "" {
-		if len(info.Interfaces) > 0 && info.Interfaces[0] != "" && info.Receiver != "" {
-			return fmt.Sprintf("Implementation function for %s on `%s`. Callable through the implementing type or interface qualifier; visibility comes from %s.", markdownNameList(info.Interfaces[:1]), info.Receiver, markdownNameList(info.Interfaces[:1]))
-		}
-		if len(info.Interfaces) > 0 && info.Interfaces[0] != "" {
-			return fmt.Sprintf("Implementation function for %s. Its visibility comes from the implemented interface.", markdownNameList(info.Interfaces[:1]))
-		}
-		return "Implementation function. Its visibility comes from the implemented interface."
-	}
-
 	if info.Inherent {
 		if info.Receiver != "" {
 			return fmt.Sprintf("Opens `%s` for type-qualified functions.", info.Receiver)
@@ -2013,7 +2097,7 @@ func renderTryOpHover(sym *analysis.Symbol) string {
 		case et.Name == "Result" && len(et.TypeArgs) == 2:
 			successStr = displayValueType(et.TypeArgs[0])
 			branch = "Err: " + displayValueType(et.TypeArgs[1])
-		case et.Name == "Maybe" && len(et.TypeArgs) == 1:
+		case et.Name == "Option" && len(et.TypeArgs) == 1:
 			successStr = displayValueType(et.TypeArgs[0])
 			branch = "None"
 		}

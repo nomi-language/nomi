@@ -29,7 +29,6 @@ cafe's own, `tools/choices.nomi`:
 
 ```tree
 cafe/
-├── go.mod
 ├── nomi.toml
 ├── enums.choices
 ├── enums.nomi
@@ -42,7 +41,9 @@ with the current directory as its working directory, and with the same
 access to files, the network and output that `nomi run` gives a program.
 It reads `enums.choices` and writes `enums.nomi`, which `main.nomi` imports
 like any other file. The tool builds each enum from a triple-quoted string,
-so its template reads like the code it writes.
+so its template reads like the code it writes. It passes the result through
+`compiler.format` from [std::compiler](/reference/compiler/) before writing
+it, so the generated file is laid out as `nomi fmt` would lay it out.
 
 This example runs the tool before each run, as you would after an edit. Add
 a size, or a line of your own, and run it again: the generated file's tab
@@ -61,9 +62,9 @@ end
 
 fn ounces(size: Size) -> Int
     case size
-        Size.Small -> 8
+        Size.Small  -> 8
         Size.Medium -> 12
-        Size.Large -> 16
+        Size.Large  -> 16
     end
 end
 
@@ -93,6 +94,7 @@ end
 // enum per line. A line `Size: small medium large` declares
 // `pub enum Size` with the variants `Small`, `Medium` and `Large`.
 import
+    std::compiler
     std::fs
     std::io
 end
@@ -114,17 +116,19 @@ fn main() -> Result<Unit, String>
         ${body}
         """
 
-    fs.write_text("enums.nomi", source + "\n") |> Result.map_err(fn e -> "enums.nomi: ${e}")?
+    text = compiler.format(source) |> Result.map_err(fn e -> "enums.nomi does not parse: ${e}")?
+    fs.write_text("enums.nomi", text) |> Result.map_err(fn e -> "enums.nomi: ${e}")?
     io.print("wrote enums.nomi")
     Ok(Unit)
 end
 
 // The enum line `number` declares.
 fn enum_of(number: Int, line: String) -> Result<String, String>
-    (name, words) = case String.split(line, ":") |> Iter.to_list()
-        [name, words] -> (String.trim(name), String.words(words))
-        _ -> return Err("enums.choices:${number}: write `Name: first second third`")
-    end
+    (name, words) =
+        case String.split(line, ":") |> Iter.to_list()
+            [name, words] -> (String.trim(name), String.words(words))
+            _             -> return Err("enums.choices:${number}: write `Name: first second third`")
+        end
 
     if Some(word) = Iter.find(words, fn w -> not is_snake_case(w)) then
         return Err("enums.choices:${number}: `${word}` is not a snake_case word")
@@ -145,11 +149,6 @@ end
 fn is_snake_case(word: String) -> Bool
     word != "" and Iter.all_match(word, fn c -> c in "abcdefghijklmnopqrstuvwxyz_")
 end
-
-// FILE: go.mod
-module cafe
-
-go 1.27.0
 
 // FILE: nomi.toml
 [module]
@@ -234,7 +233,10 @@ end
 The cafe's tool serves the cafe alone. A generator that several projects
 share is a module of its own. A project adds it like any dependency, with
 `nomi add ../csvdata`, and `nomi tool csvdata generate`, run there, reads
-and writes that project's files.
+and writes that project's files. The `csvdata` in that command is the name
+the project's `[dependencies]` gives the module. The tool finds that name in
+`NOMI_TOOL_MODULE` in its `startup.env`, and a shared generator writes its
+imports, and reads its table in `nomi.toml`, by it.
 
 ## Where to go next
 

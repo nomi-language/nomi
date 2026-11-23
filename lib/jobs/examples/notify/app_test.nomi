@@ -37,7 +37,7 @@ group "a blog's notifications on a Postgres queue"
     boot app.boot()
 
     test "publishing a post emails each subscriber once"
-        Worker.start(App.worker, [email_job, batch_job])
+        Worker.start(App.worker, [email_job, batch_job])!
         _ = add_user("ada@example.com", True)?
         _ = add_user("grace@example.com", True)?
         _ = add_user("linus@example.com", False)?
@@ -73,10 +73,10 @@ group "a blog's notifications on a Postgres queue"
         id = Row.get<Uuid>(Iter.first(rows)!, "id")?
 
         args = EmailArgs{
-            notification_id: id,
+            notification_id:   id,
             notification_type: .NewPost,
-            post_id: Some(post),
-            user_id: Some(user),
+            post_id:           Some(post),
+            user_id:           Some(user),
         }
 
         assert send_email(args) == Ok(Unit)

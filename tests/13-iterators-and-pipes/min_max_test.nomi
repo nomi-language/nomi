@@ -9,7 +9,7 @@ derive Comparable for Level
 // Ranks compare by rank only, so two cards of one rank are equal but tell
 // apart by their label.
 struct Card
-    rank: Int
+    rank:  Int
     label: String
 end
 
@@ -55,8 +55,8 @@ test "of equal elements, the first wins"
         Card{rank: 1, label: "d"},
     ]
 
-    assert Iter.min(cards) |> Maybe.map(fn c -> c.label) == Some("b")
-    assert Iter.max(cards) |> Maybe.map(fn c -> c.label) == Some("a")
+    assert Iter.min(cards) |> Option.map(fn c -> c.label) == Some("b")
+    assert Iter.max(cards) |> Option.map(fn c -> c.label) == Some("a")
 end
 
 test "Iter.min and Iter.max take any Iter"
@@ -68,9 +68,9 @@ end
 test "Iter.min_by and Iter.max_by compare a key, first on ties"
     tasks = [
         ("write", Level.Mid),
-        ("ship", Level.High),
-        ("rest", Level.Low),
-        ("plan", Level.High),
+        ("ship",  Level.High),
+        ("rest",  Level.Low),
+        ("plan",  Level.High),
     ]
 
     none: List<(String, Level)> = []
@@ -81,7 +81,7 @@ test "Iter.min_by and Iter.max_by compare a key, first on ties"
 end
 
 // No element is read from an empty source, so `[]` needs no element type
-// here, as for `List.head([])`.
+// here, as for `List.first([])`.
 test "an empty list literal needs no element type"
     assert Iter.min([]) == None
     assert Iter.max([]) == None

@@ -1,4 +1,5 @@
 import
+    std::assertions.AssertionFailure
     std::calendar.OffsetDateTime
     std::channels.{Channel, Receiver, Sender}
     std::duration.Duration
@@ -6,10 +7,11 @@ import
     std::http.{self, Body, Headers, Method, Request, Response, Status}
     std::http::testing as http_testing
     std::instant.Instant
+    std::secret.Secret
     std::storage.{self, Entry, ListOptions, Listing, Store}
     std::storage::testing as storage_testing
     std::storage::testing.Memory
-    std::testing.Clock
+    std::testing.{self, Clock}
     std::url.{Query, Url}
     std::xml.{self, Element, Name, Node}
     s3.{self, Addressing, Config, Credentials, Payload}
@@ -20,7 +22,7 @@ end
 fn example_credentials() -> Credentials
     Credentials{
         access_key: "AKIAIOSFODNN7EXAMPLE",
-        secret_key: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+        secret_key: Secret.new("wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"),
     }
 end
 
@@ -39,7 +41,7 @@ end
 
 test "the GET object example signs as AWS's documentation does"
     request = Request{
-        url: Url"https://examplebucket.s3.amazonaws.com/test.txt",
+        url:     Url"https://examplebucket.s3.amazonaws.com/test.txt",
         headers: Headers[("Range", "bytes=0-9")],
     }
 
@@ -92,9 +94,9 @@ test "the PUT object example signs a key with a dollar and a body"
 
     request = Request{
         method: Method.Put,
-        url: Url.join_path(Url"https://examplebucket.s3.amazonaws.com/", ["test$file.text"]),
+        url:    Url.join_path(Url"https://examplebucket.s3.amazonaws.com/", ["test$file.text"]),
         headers: Headers[
-            ("Date", "Fri, 24 May 2013 00:00:00 GMT"),
+            ("Date",                "Fri, 24 May 2013 00:00:00 GMT"),
             ("x-amz-storage-class", "REDUCED_REDUNDANCY"),
         ],
         body: Body.Text("Welcome to Amazon S3."),
@@ -166,8 +168,8 @@ end
 fn config(endpoint: Url = Url"http://localhost:9000") -> Config
     Config{
         endpoint:,
-        bucket: "photos",
-        credentials: Credentials{access_key: "minio", secret_key: "minio123"},
+        bucket:      "photos",
+        credentials: Credentials{access_key: "minio", secret_key: Secret.new("minio123")},
     }
 end
 
@@ -258,17 +260,18 @@ test "an unsigned payload is not hashed"
 end
 
 test "get reads the type, size and date from the response"
-    answer = fn _request: Request ->
-        Ok(
-            Response{
-                headers: Headers[
-                    ("Content-Type", "image/png"),
-                    ("Last-Modified", "Fri, 24 May 2013 00:00:00 GMT"),
-                ],
-                body: Body.Bytes(String.to_bytes("png!")),
-            }
-        )
-    end
+    answer =
+        fn _request: Request ->
+            Ok(
+                Response{
+                    headers: Headers[
+                        ("Content-Type",  "image/png"),
+                        ("Last-Modified", "Fri, 24 May 2013 00:00:00 GMT"),
+                    ],
+                    body: Body.Bytes(String.to_bytes("png!")),
+                }
+            )
+        end
 
     ran = http_testing.run(answer, fn -> Store.get(store_of(config()), "a.png"))
     assert Ok(object) = ran.value
@@ -315,7 +318,7 @@ test "S3's errors map to storage errors"
             404,
             error_body("NoSuchBucket", "The specified bucket does not exist"),
             storage.Error.Backend{
-                code: "NoSuchBucket",
+                code:    "NoSuchBucket",
                 message: "The specified bucket does not exist",
             },
         ),
@@ -333,7 +336,7 @@ test "S3's errors map to storage errors"
                 "<Error><Code>AuthorizationHeaderMalformed</Code><Message>The region is wrong</Message><Region>eu-west-1</Region></Error>"
             ),
             storage.Error.Backend{
-                code: "AuthorizationHeaderMalformed",
+                code:    "AuthorizationHeaderMalformed",
                 message: "The region is wrong (the server wants the region eu-west-1)",
             },
         ),
@@ -370,10 +373,11 @@ test "a missing bucket is not a missing object to delete"
 end
 
 test "network failures are Unavailable and a bad certificate is not"
-    failing = fn error: http.Error ->
-        c = {..config(), retries: 0}
-        http_testing.run(fn _ -> Err(error), fn -> Store.get(store_of(c), "a.txt")).value
-    end
+    failing =
+        fn error: http.Error ->
+            c = {..config(), retries: 0}
+            http_testing.run(fn _ -> Err(error), fn -> Store.get(store_of(c), "a.txt")).value
+        end
 
     assert failing(
         http.Error.Connect{address: "localhost:9000", reason: "refused"}
@@ -398,7 +402,7 @@ fn flaky(failures: Int, first: Int) -> (Request) -> Result<Response, http.Error>
         Ok(
             Response{
                 status: Status(status),
-                body: error_body("SlowDown", "Please reduce your request rate."),
+                body:   error_body("SlowDown", "Please reduce your request rate."),
             }
         )
     end
@@ -447,19 +451,31 @@ test "a config that cannot work is refused"
         {..good, bucket: "Photos"},
         {..good, bucket: "-photos"},
         {..good, region: ""},
-        {..good, credentials: Credentials{access_key: "", secret_key: "x"}},
+        {..good, credentials: Credentials{access_key: "", secret_key: Secret.new("x")}},
+        {..good, credentials: Credentials{access_key: "minio", secret_key: Secret.new("")}},
         {..good, timeout: Duration.seconds(0)},
         {..good, retries: -1},
         {
             ..good,
-            endpoint: Url"https://s3.example.com",
-            bucket: "my.photos",
+            endpoint:   Url"https://s3.example.com",
+            bucket:     "my.photos",
             addressing: Addressing.VirtualHost,
         },
     ]
     |> subtests c
         assert s3.store(c) is Err(.Backend{code: "InvalidConfig"})
     end
+end
+
+test "a config's secret key never shows"
+    c = config()
+    assert String.contains(Debug.inspect(c), "secret_key: Secret(<hidden>)")
+    refute String.contains(Debug.inspect(c), "minio123")
+
+    assert Err(failure) = testing.check([c] == [])
+    report = AssertionFailure.format(failure)
+    assert String.contains(report, "secret_key: Secret(<hidden>)")
+    refute String.contains(report, "minio123")
 end
 
 test "presigned URLs are on the endpoint and bounded to 7 days"
@@ -489,7 +505,7 @@ fn fake_s3(memory: Memory) -> (Request) -> Result<Response, http.Error>
     fn request ->
         key = String.drop(request.url.path, 1)
         data = Body.read_all(request.body) |> Result.with_default(String.to_bytes(""))
-        sent_hash = Headers.get(request.headers, "x-amz-content-sha256") |> Maybe.with_default("")
+        sent_hash = Headers.get(request.headers, "x-amz-content-sha256") |> Option.with_default("")
 
         // S3 signs the path as it arrives, so the path sent must be the one
         // the canonical request encoded.
@@ -497,7 +513,7 @@ fn fake_s3(memory: Memory) -> (Request) -> Result<Response, http.Error>
             return Ok(
                 Response{
                     status: Status.bad_request,
-                    body: error_body("SignatureDoesNotMatch", Url.escaped_path(request.url)),
+                    body:   error_body("SignatureDoesNotMatch", Url.escaped_path(request.url)),
                 }
             )
         end
@@ -506,7 +522,7 @@ fn fake_s3(memory: Memory) -> (Request) -> Result<Response, http.Error>
             return Ok(
                 Response{
                     status: Status.bad_request,
-                    body: error_body("XAmzContentSHA256Mismatch", "hash"),
+                    body:   error_body("XAmzContentSHA256Mismatch", "hash"),
                 }
             )
         end
@@ -523,43 +539,45 @@ fn fake_s3(memory: Memory) -> (Request) -> Result<Response, http.Error>
             return Ok(list_response(memory, key, query))
         end
 
-        answer = case request.method
-            .Put ->
-                content_type =
-                    Headers.get(request.headers, "Content-Type") |> Maybe.with_default("")
+        answer =
+            case request.method
+                .Put ->
+                    content_type =
+                        Headers.get(request.headers, "Content-Type") |> Option.with_default("")
 
-                Store.put(memory, key, data, content_type)
-                |> Result.map(fn _ -> Response{status: Status.ok})
+                    Store.put(memory, key, data, content_type)
+                    |> Result.map(fn _ -> Response{status: Status.ok})
 
-            .Get ->
-                Store.get(memory, key)
-                |> Result.map(fn object ->
-                    Response{
-                        headers: Headers[
-                            ("Content-Type", object.info.content_type),
-                            ("Last-Modified", http.format_time(object.info.modified)),
-                        ],
-                        body: Body.Bytes(object.data),
-                    }
-                end)
+                .Get ->
+                    Store.get(memory, key)
+                    |> Result.map(fn object ->
+                        Response{
+                            headers: Headers[
+                                ("Content-Type",  object.info.content_type),
+                                ("Last-Modified", http.format_time(object.info.modified)),
+                            ],
+                            body: Body.Bytes(object.data),
+                        }
+                    end)
 
-            .Head ->
-                Store.get(memory, key)
-                |> Result.map(fn object ->
-                    Response{
-                        headers: Headers[
-                            ("Content-Type", object.info.content_type),
-                            ("Content-Length", "${object.info.size}"),
-                        ],
-                    }
-                end)
+                .Head ->
+                    Store.get(memory, key)
+                    |> Result.map(fn object ->
+                        Response{
+                            headers: Headers[
+                                ("Content-Type",   object.info.content_type),
+                                ("Content-Length", "${object.info.size}"),
+                            ],
+                        }
+                    end)
 
-            .Delete ->
-                Store.delete(memory, key) |> Result.map(fn _ -> Response{status: Status.no_content})
+                .Delete ->
+                    Store.delete(memory, key)
+                    |> Result.map(fn _ -> Response{status: Status.no_content})
 
-            _ ->
-                Ok(Response{status: Status.method_not_allowed})
-        end
+                _ ->
+                    Ok(Response{status: Status.method_not_allowed})
+            end
 
         case answer
             Ok(response) ->
@@ -572,7 +590,7 @@ fn fake_s3(memory: Memory) -> (Request) -> Result<Response, http.Error>
                 Ok(
                     Response{
                         status: Status.internal_server_error,
-                        body: error_body("InternalError", "${e}"),
+                        body:   error_body("InternalError", "${e}"),
                     }
                 )
         end
@@ -584,16 +602,16 @@ end
 // the Memory's with the bucket left off.
 fn list_response(memory: Memory, bucket: String, query: Query) -> Response
     within = "${bucket}/"
-    prefix = Query.get(query, "prefix") |> Maybe.with_default("")
+    prefix = Query.get(query, "prefix") |> Option.with_default("")
 
     options = ListOptions{
-        prefix: "${within}${prefix}",
-        delimiter: Query.get(query, "delimiter") |> Maybe.with_default(""),
+        prefix:    "${within}${prefix}",
+        delimiter: Query.get(query, "delimiter") |> Option.with_default(""),
         continuation: Query.get(query, "continuation-token")
-        |> Maybe.map(fn token -> "${within}${token}"),
+        |> Option.map(fn token -> "${within}${token}"),
         limit: Query.get(query, "max-keys")
-        |> Maybe.flat_map(String.to_int)
-        |> Maybe.with_default(1000),
+        |> Option.flat_map(String.to_int)
+        |> Option.with_default(1000),
     }
 
     listing = Store.list(memory, options)!
@@ -610,7 +628,7 @@ fn list_response(memory: Memory, bucket: String, query: Query) -> Response
                         field("Key", inner(e.key)),
                         field(
                             "LastModified",
-                            "${OffsetDateTime.from_instant(e.modified, Duration.seconds(0))}",
+                            "${OffsetDateTime.from_instant(e.modified, Duration.seconds(0))!}",
                         ),
                         field("Size", "${e.size}"),
                     ],
@@ -626,19 +644,23 @@ fn list_response(memory: Memory, bucket: String, query: Query) -> Response
         end)
         |> Iter.to_list()
 
-    next = case listing.next
-        Some(token) -> [field("IsTruncated", "true"), field("NextContinuationToken", inner(token))]
-        None -> [field("IsTruncated", "false")]
-    end
+    next =
+        case listing.next
+            Some(token) ->
+                [field("IsTruncated", "true"), field("NextContinuationToken", inner(token))]
+
+            None ->
+                [field("IsTruncated", "false")]
+        end
 
     root = Element{
-        name: Name{local: "ListBucketResult", space: "http://s3.amazonaws.com/doc/2006-03-01/"},
+        name:     Name{local: "ListBucketResult", space: "http://s3.amazonaws.com/doc/2006-03-01/"},
         children: [field("Name", bucket), field("Prefix", prefix)] + contents + prefixes + next,
     }
 
     Response{
         headers: Headers[("Content-Type", "application/xml")],
-        body: Body.Text(xml.encode(root, xml.WriteOptions{declaration: True})!),
+        body:    Body.Text(xml.encode(root, xml.WriteOptions{declaration: True})!),
     }
 end
 
@@ -672,13 +694,13 @@ test "a listing sends ListObjectsV2 with its options and reads the page"
         Listing{
             objects: [
                 Entry{
-                    key: "posts/a&b.jpg",
-                    size: 434234,
+                    key:      "posts/a&b.jpg",
+                    size:     434234,
                     modified: Instant.from_nanos(1_255_369_830_000_000_000),
                 },
             ],
             prefixes: ["posts/2024/"],
-            next: Some("1ueGcxLPRx1Tr/XYExHnhbYLgveDs2J/wm36Hy4vbOwM="),
+            next:     Some("1ueGcxLPRx1Tr/XYExHnhbYLgveDs2J/wm36Hy4vbOwM="),
         }
     )
 
@@ -688,10 +710,10 @@ test "a listing sends ListObjectsV2 with its options and reads the page"
 
     assert Url.query_values(request.url) == Query([
             ("continuation-token", "t+1/="),
-            ("delimiter", "/"),
-            ("list-type", "2"),
-            ("max-keys", "2"),
-            ("prefix", "posts/"),
+            ("delimiter",          "/"),
+            ("list-type",          "2"),
+            ("max-keys",           "2"),
+            ("prefix",             "posts/"),
         ])
 
     assert Headers.get(request.headers, "Authorization") is Some(_)
@@ -707,11 +729,12 @@ test "the store passes the conformance suite against a fake server"
     buckets: Channel<Int> = Channel.buffered(1)
     _ = Sender.send(buckets.sender, 0)
 
-    open = fn ->
-        n = Receiver.receive(buckets.receiver)!
-        _ = Sender.send(buckets.sender, n + 1)
-        s3.store({..config(), bucket: "bucket${n}"})
-    end
+    open =
+        fn ->
+            n = Receiver.receive(buckets.receiver)!
+            _ = Sender.send(buckets.sender, n + 1)
+            s3.store({..config(), bucket: "bucket${n}"})
+        end
 
     ran = http_testing.run(fake_s3(Memory.new()), fn -> storage_testing.conformance(open))
     assert ran.value == []

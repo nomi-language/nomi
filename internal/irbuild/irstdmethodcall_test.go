@@ -67,19 +67,39 @@ func TestIRStdMethodCall_HostBodiesStayOutsideRetainedCalls(t *testing.T) {
 
 func TestIRStdMethodCall_RefinementsAndConversions(t *testing.T) {
 	verifyLambdaProgram(t, `import
-    std::io std::int.PositiveInt std::duration.Duration std::instant.Instant
+    std::io std::duration.Duration std::instant.Instant
 end
-fn present(v: Maybe<PositiveInt>) -> Bool
+fn present(v: Option<PositiveInt>) -> Bool
     case v
         Some(_) -> True
         None -> False
     end
 end
 fn main()
-  io.inspect(present(Int.to_positive(5)))
-  io.inspect(present(Int.to_positive(0)))
+  io.inspect(present(PositiveInt.try_from(5)))
+  io.inspect(present(PositiveInt.try_from(0)))
   io.print(Duration.as_hours(Duration.hours(3)))
   io.print(Instant.to_seconds(Instant.from_seconds(42)))
 end
 `, "True\nFalse\n3\n42\n")
+}
+
+// A std body that calls another std module's function and leaves a
+// defaulted parameter out calls the default accessor the callee's module
+// built: std/json's `ToJson` for Instant writes
+// `NaiveDateTime.from_instant(value)`, whose default `Duration.seconds(0)`
+// names what std/json does not import. It declined before ("qualified
+// call, Type.method: NaiveDateTime.from_instant"), so every program that
+// wrote an Instant as JSON was BLOCKED.
+func TestIRStdMethodCall_StdBodyLeavesOutAnotherModulesDefault(t *testing.T) {
+	verifyLambdaProgram(t, `import
+    std::io
+    std::instant.Instant
+    std::json.ToJson
+end
+
+fn main()
+    io.print(ToJson.to_json(Instant.from_nanos(1_700_000_000_250_000_000)))
+end
+`, "\"2023-11-14T22:13:20.25Z\"\n")
 }

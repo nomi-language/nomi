@@ -69,7 +69,7 @@ opaque type Meters Int
 
 // zeta before alpha, in all three structs, deliberately. See above.
 struct Rev
-    zeta: Int
+    zeta:  Int
     alpha: Int
 end
 
@@ -83,7 +83,7 @@ end
 // Both impls, so `Debug.inspect` and Display can be observed disagreeing on one
 // value, and so the `values:` row can be observed ignoring both.
 struct Custom
-    zeta: Int
+    zeta:  Int
     alpha: Int
 end
 
@@ -103,7 +103,7 @@ end
 
 // Neither impl: only the universal synthesized Debug.
 struct Plain
-    zeta: Int
+    zeta:  Int
     alpha: Int
 end
 
@@ -155,10 +155,11 @@ test "the four renderings of one value"
     // selected, so line 12 renders a value the builder stores nowhere.
     b: Bool = False
 
-    singleton = case b
-        Bool.False(x) -> Debug.inspect(x)
-        _ -> "UNREACHED"
-    end
+    singleton =
+        case b
+            Bool.False(x) -> Debug.inspect(x)
+            _             -> "UNREACHED"
+        end
 
     io.print("9 Debug.inspect(True)  = " + Debug.inspect(True))
     io.print("10 Debug.inspect(b)    = " + Debug.inspect(b))

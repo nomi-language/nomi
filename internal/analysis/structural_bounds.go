@@ -3,6 +3,8 @@ package analysis
 import (
 	"fmt"
 	"strings"
+
+	"github.com/nomi-language/nomi/internal/ast"
 )
 
 // Interface bounds over the types that have no declaration to hang an impl
@@ -16,10 +18,18 @@ import (
 //   - a tuple is Equatable, Hashable, Comparable and Display when every
 //     element is;
 //   - an anonymous struct is Equatable, Hashable, Display, and std/json's
-//     ToJson and FromJson when every field is, and Struct always; it is
-//     never Comparable;
+//     ToJson and FromJson when every field is, std/parse's ParseFields when
+//     every field is Parse and Display, and Struct always; it is never
+//     Comparable;
 //   - a function is none of these;
 //   - every type is Debug.
+//
+// What a tuple or an anonymous struct asks of its parts is said once
+// (structuralDemands). The bound checks ask each part through it
+// (structuralConformance), and a demand of the whole is recorded as its
+// parts' (recordConformanceRecording), so a part that is an interface value
+// or a type parameter is held to what it guarantees (existential_demand.go,
+// type_param_bound.go) and a part of a declared type to its impls.
 //
 // Struct, Debug, Display and Comparable are decided before this is asked
 // (typeImplementsInterface), and an anonymous struct's Comparable is left
@@ -28,31 +38,93 @@ import (
 // reject `(1, fn x -> x)` at the call rather than accepting it and leaving
 // the IR builder to decline the body.
 
-// structuralConformance answers whether t meets iface when t is a tuple, an
-// anonymous struct or a function type, asking part for each element or
-// field; decided is false for every other type, which its impls decide.
-func structuralConformance(t Type, iface *InterfaceType, part func(Type) bool) (implements, decided bool) {
+// partDemand is an interface one part of a tuple or an anonymous struct
+// implements for the whole to implement one.
+type partDemand struct {
+	t     Type
+	iface *InterfaceType
+}
+
+// parseFieldNeeds are the interfaces each field of an anonymous struct
+// implements for the struct to be std/parse's ParseFields: a field is read
+// from its text and written as its text.
+var parseFieldNeeds = []*InterfaceType{
+	{Name: "Parse", Origin: "std/parse"},
+	{Name: "Display", Origin: "std/display"},
+}
+
+// structuralDemands is what t, a tuple or an anonymous struct, asks of its
+// parts to implement iface: iface of each part for Equatable, Hashable and
+// Display, for a tuple's Comparable and for an anonymous struct's ToJson
+// and FromJson, and parseFieldNeeds of each field for an anonymous struct's
+// ParseFields, in the order of the type's parts. meets is false, with no
+// demands, for an interface t cannot implement. decided is false for every
+// other type, and for an anonymous struct's Comparable.
+func structuralDemands(t Type, iface *InterfaceType) (demands []partDemand, meets, decided bool) {
 	resolved := resolveTypeVar(t)
-	switch resolved.(type) {
-	case *FuncType:
-		return false, true
-	case *TupleType, *AnonStructType:
-	default:
-		return false, false
+	parts, ok := displayParts(resolved)
+	if !ok {
+		return nil, false, false
 	}
 	_, anon := resolved.(*AnonStructType)
+	needs, meets, decided := structuralNeeds(iface, anon)
+	if !meets {
+		return nil, false, decided
+	}
+	for _, p := range parts {
+		for _, need := range needs {
+			demands = append(demands, fieldDemand(p, need))
+		}
+	}
+	return demands, true, true
+}
+
+// fieldDemand is what a part p of a tuple or anonymous struct asks of its
+// type for the whole to meet need. A field of a refinement asks Parse, which a
+// record read from texts (ParseFields) reads each field with, of the
+// refinement's base: the record's reader reads the base and checks the
+// refinement's rules (refinement_reads.go). Any other part asks need of p.
+func fieldDemand(p Type, need *InterfaceType) partDemand {
+	if dt := refinementOf(p); dt != nil && dt.Inner != nil && isStdInterfaceNamed(need, "Parse") {
+		return partDemand{t: RefinementBase(p), iface: need}
+	}
+	return partDemand{t: p, iface: need}
+}
+
+// structuralNeeds is what a tuple, or an anonymous struct when anon is
+// set, asks each of its parts to implement for it to implement iface
+// (structuralDemands): iface itself, or for an anonymous struct's
+// ParseFields, parseFieldNeeds. meets is false for an interface it cannot
+// implement, and decided false for an anonymous struct's Comparable.
+func structuralNeeds(iface *InterfaceType, anon bool) (needs []*InterfaceType, meets, decided bool) {
 	switch {
 	case isStdInterfaceNamed(iface, "Equatable"), isStdInterfaceNamed(iface, "Hashable"), isStdInterfaceNamed(iface, "Display"):
 	case isStdInterfaceNamed(iface, "Comparable") && !anon:
 	case isStdInterfaceNamed(iface, "Comparable"):
-		return false, false
+		return nil, false, false
 	case anon && isStdJsonIface(iface):
+	case anon && isParseFields(iface):
+		return parseFieldNeeds, true, true
 	default:
+		return nil, false, true
+	}
+	return []*InterfaceType{iface}, true, true
+}
+
+// structuralConformance answers whether t meets iface when t is a tuple, an
+// anonymous struct or a function type, asking part whether each part meets
+// what structuralDemands asks of it; decided is false for every other type,
+// which its impls decide.
+func structuralConformance(t Type, iface *InterfaceType, part func(Type, *InterfaceType) bool) (implements, decided bool) {
+	if _, fn := resolveTypeVar(t).(*FuncType); fn {
 		return false, true
 	}
-	parts, _ := displayParts(resolved)
-	for _, p := range parts {
-		if !part(p) {
+	demands, meets, decided := structuralDemands(t, iface)
+	if !decided || !meets {
+		return false, decided
+	}
+	for _, d := range demands {
+		if !part(d.t, d.iface) {
 			return false, true
 		}
 	}
@@ -68,19 +140,31 @@ func structuralConformance(t Type, iface *InterfaceType, part func(Type) bool) (
 // then `==`'s, which compares field by field and reaches any nested type's
 // own `impl Equatable`, and its hash is the structural hash a Map key gets.
 // A type with an impl of the interface meets it through that impl, decided
-// by the impl tables as before.
+// by the impl tables. A type that holds a value with no equality outside
+// what an impl with a body answers for meets neither bound, whatever its
+// impls say: `List<(Int) -> Int>` is no more Equatable than `[inc] ==
+// [inc]` compiles, since std's `impl Equatable for List<T>` answers by its
+// shape (ImplAsksParts).
 
 // structuralEqualityConformance answers whether t meets iface, std's
-// Equatable or Hashable, by its structural equality: decided is true when t
-// is a declared struct, enum or distinct type with no impl of iface of its
-// own (hasImpl, by declared type and interface name). arg decides each
-// type argument, so a type parameter meets the bound only through its own
-// bounds. Every other type and interface is left undecided.
-func structuralEqualityConformance(t Type, iface *InterfaceType, hasImpl func(t Type, iface string) bool, arg func(Type) bool) (implements, decided bool) {
+// Equatable or Hashable, by its structural equality. decided is true and
+// implements false when t holds a part with no equality, at any depth
+// (noEqualityPartWith, where a declared type's own impl of Equatable
+// exempts its fields, and its type arguments too when the impl has a
+// body, as for `==`). decided is true when t is a declared struct, enum or
+// distinct type with no impl of iface of its own (own, by declared type
+// and interface name). arg decides each type argument, so a type
+// parameter meets the bound only through its own bounds. Every other type
+// and interface is left undecided.
+func structuralEqualityConformance(t Type, iface *InterfaceType, own func(t Type, iface string) ownEquality, arg func(Type) bool) (implements, decided bool) {
 	if !isStdInterfaceNamed(iface, "Equatable") && !isStdInterfaceNamed(iface, "Hashable") {
 		return false, false
 	}
 	resolved := resolveTypeVar(t)
+	ownEquatable := func(t Type) ownEquality { return own(t, "Equatable") }
+	if _, none := noEqualityPartWith(resolved, ownEquatable, map[Type]bool{}); none {
+		return false, true
+	}
 	var name string
 	var args []Type
 	switch ty := resolved.(type) {
@@ -93,12 +177,8 @@ func structuralEqualityConformance(t Type, iface *InterfaceType, hasImpl func(t 
 	default:
 		return false, false
 	}
-	if name == "" || hasImpl(resolved, iface.Name) {
+	if name == "" || own(resolved, iface.Name) != noOwnEquality {
 		return false, false
-	}
-	hasEquatable := func(t Type) bool { return hasImpl(t, "Equatable") }
-	if _, none := noEqualityPartWith(resolved, hasEquatable, map[Type]bool{}); none {
-		return false, true
 	}
 	for _, a := range args {
 		if ContainsTypeParam(a) && !arg(a) {
@@ -114,31 +194,45 @@ func structuralEqualityConformance(t Type, iface *InterfaceType, hasImpl func(t 
 // its own is none: only a bound takes one by its equality, so here the
 // parts are held to the impl tables, at any depth of tuples and records.
 func partMeetsInterfaceValue(p Type, iface *InterfaceType, impls []ImplTables, implTypeArgs []map[string]map[string][]*ImplTypeArgs) bool {
-	if implements, decided := structuralConformance(p, iface, func(q Type) bool {
-		return containsTypeVar(q) || partMeetsInterfaceValue(q, iface, impls, implTypeArgs)
+	if implements, decided := structuralConformance(p, iface, func(q Type, need *InterfaceType) bool {
+		return containsTypeVar(q) || partMeetsInterfaceValue(q, need, impls, implTypeArgs)
 	}); decided {
 		return implements
 	}
-	if _, byEquality := structuralEqualityConformance(p, iface, implementedIn(impls), func(Type) bool { return true }); byEquality {
+	if _, byEquality := structuralEqualityConformance(p, iface, ownEqualityIn(impls, implTypeArgs), func(Type) bool { return true }); byEquality {
 		return false
 	}
 	return typeSatisfiesInterfaceForImplMatch(p, iface, impls, implTypeArgs, nil)
 }
 
-// implementedIn is structuralEqualityConformance's hasImpl over impls, by
-// type name.
-func implementedIn(impls []ImplTables) func(Type, string) bool {
-	return func(t Type, iface string) bool {
+// ownEqualityIn is structuralEqualityConformance's own over impls and the
+// impl blocks implTypeArgs records, by type name.
+func ownEqualityIn(impls []ImplTables, implTypeArgs []map[string]map[string][]*ImplTypeArgs) func(Type, string) ownEquality {
+	return func(t Type, iface string) ownEquality {
 		name := interfaceImplName(t)
-		return name != "" && interfaceImplemented(t, iface, "", impls)
+		return ownEqualityNamed(name != "" && interfaceImplemented(t, iface, "", impls), name, iface, implTypeArgs)
 	}
 }
 
-// hasOwnImpl is structuralEqualityConformance's hasImpl for the checker: t
-// has an impl of iface by its own declaration, not one a same-named type of
-// another module has (missing_impl_identity.go). Where the identity index
-// cannot judge the pair, the bare-name answer stands.
-func (c *checker) hasOwnImpl(t Type, iface string) bool {
+// ownEqualityNamed is ownEqualityOf for the type name, which has an impl
+// of iface when has is set, its block found by name in implTypeArgs.
+func ownEqualityNamed(has bool, name, iface string, implTypeArgs []map[string]map[string][]*ImplTypeArgs) ownEquality {
+	if !has {
+		return noOwnEquality
+	}
+	var b *ast.ImplBlock
+	if info := lookupImplTypeArgs(name, iface, implTypeArgs); info != nil {
+		b = info.Block
+	}
+	return ownEqualityOf(true, b)
+}
+
+// hasOwnImpl reports whether t has an impl of the interface iface declared
+// at ifaceOrigin by its own declaration, not one a same-named type of
+// another module has, nor one of another interface of the name
+// (missing_impl_identity.go). Where the identity index cannot judge the
+// pair, or ifaceOrigin is OriginUnresolved, the bare-name answer stands.
+func (c *checker) hasOwnImpl(t Type, ifaceOrigin, iface string) bool {
 	if c == nil || c.fa == nil {
 		return false
 	}
@@ -147,31 +241,20 @@ func (c *checker) hasOwnImpl(t Type, iface string) bool {
 		return false
 	}
 	p := c.fa.Program()
-	return p.ImplIndex.suppliesReceiver(t, name, iface, p.unindexedOrigins)
+	return p.ImplIndex.suppliesReceiver(t, name, ifaceOrigin, iface, p.unindexed())
 }
 
 // isStdInterfaceNamed reports whether iface is std's interface name, declared
-// in std/<lowercased name>.nomi. An unknown origin is std's, as
-// isStdDistinct reads it.
+// in std/<lowercased name>.nomi (isStdType).
 func isStdInterfaceNamed(iface *InterfaceType, name string) bool {
-	if iface == nil || iface.Name != name {
-		return false
-	}
-	switch iface.Origin {
-	case "", "std/" + strings.ToLower(name):
-		return true
-	}
-	return false
+	return isStdType(iface, StdType{Module: "std/" + strings.ToLower(name), Name: name})
 }
 
 // isStdJsonIface reports whether iface is std/json's ToJson or FromJson,
 // which an anonymous struct meets through its fields: its JSON is an object
 // keyed by its field names (internal/irbuild/irrecordjson.go).
 func isStdJsonIface(iface *InterfaceType) bool {
-	if iface == nil || iface.Name != "ToJson" && iface.Name != "FromJson" {
-		return false
-	}
-	return iface.Origin == "" || iface.Origin == "std/json"
+	return isStdType(iface, stdToJsonType) || isStdType(iface, stdFromJsonType)
 }
 
 // structuralBoundHelp is boundHelp for a tuple, an anonymous struct or a
@@ -224,10 +307,10 @@ func (c *checker) structuralBoundHelp(concrete Type, bound *InterfaceType) (help
 // `fn f(h: Hashable)` and `fn f<T>(h: T) where T: Hashable` explain a
 // rejected `(1, q)` alike.
 func (c *checker) mismatchHint(want, have Type) string {
-	if conj, ok := resolveTV(want).(*ConjunctionType); ok {
+	if conj, ok := resolveTypeVar(want).(*ConjunctionType); ok {
 		return c.conjunctionMismatchHint(conj, have)
 	}
-	if iface, ok := resolveTV(want).(*InterfaceType); ok {
+	if iface, ok := resolveTypeVar(want).(*InterfaceType); ok {
 		switch resolveTypeVar(have).(type) {
 		case *TupleType, *AnonStructType, *FuncType:
 			// The value enters an interface value, which holds only an
@@ -293,7 +376,7 @@ func (c *checker) conjunctionMismatchHint(conj *ConjunctionType, have Type) stri
 		if c.unify(m, have, nil) == nil {
 			continue
 		}
-		msg := fmt.Sprintf("%s does not implement %s", have, m)
+		msg := fmt.Sprintf("%s does not implement %s", have, c.shownInterfaceFor(have, m, true))
 		if h := c.mismatchHint(m, have); h != "" {
 			msg += "; " + h
 		}

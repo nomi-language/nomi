@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/rt"
 )
 
@@ -24,8 +25,10 @@ import (
 // every entry, and every `Iter` owner function std declares, both ways and
 // requires this check to report exactly what the runtime traps on.
 
-// InfiniteIterCode tags the error, so the language server can offer to
-// limit the pipeline with `Iter.take`.
+// InfiniteIterCode tags the error. When the terminal is a pipe stage whose
+// source is the piped value, the error carries the fix that puts
+// `Iter.take(todo) |> ` before it, with the count for the author to fill
+// in.
 const InfiniteIterCode = "infinite-iterator"
 
 // iterArg is one argument of a std function: its position counted with the
@@ -62,7 +65,6 @@ var infiniteIterTerminals = map[string]iterDrain{
 	"Iter.count_by":        {source: iterSourceArg},
 	"Iter.last":            {source: iterSourceArg},
 	"Iter.reverse":         {source: iterSourceArg},
-	"Iter.flatten":         {source: iterSourceArg},
 	"Iter.transpose":       {source: iterSourceArg},
 	"Iter.permutations":    {source: iterArg{0, "items"}},
 	"Iter.combinations":    {source: iterArg{0, "items"}},
@@ -80,11 +82,12 @@ var infiniteIterTerminals = map[string]iterDrain{
 	"Iter.product":         {source: iterSourceArg},
 	"Iter.sum_by":          {source: iterSourceArg},
 	"Iter.product_by":      {source: iterSourceArg},
+	"Iter.mean":            {source: iterSourceArg},
+	"Iter.mean_by":         {source: iterSourceArg},
 	"Iter.reduce":          {source: iterSourceArg, callback: foldCallbackArg},
 	"Iter.each":            {source: iterSourceArg, callback: iterCallbackArg},
 	"Iter.map_reduce":      {source: iterSourceArg, callback: foldCallbackArg},
 	"String.join":          {source: iterArg{0, "parts"}},
-	"Maybe.values":         {source: iterArg{0, "maybes"}},
 	"Result.partition":     {source: iterArg{0, "results"}},
 	"Task.spawn_all":       {source: iterSourceArg},
 	"Supervisor.spawn_all": {source: iterArg{1, "source"}},
@@ -95,11 +98,9 @@ type infiniteIterAdapter int
 
 const (
 	// iterKeeps is endless when its source is, unless its callback (if
-	// any) can stop it.
+	// any) can stop it. `chunks` and `windows` are among them: their size
+	// is a PositiveInt.
 	iterKeeps infiniteIterAdapter = iota
-	// iterChunks is endless when its source is and its size is a literal
-	// above zero (chunks, windows).
-	iterChunks
 	// iterCycles is endless when its source is, or when the source is a
 	// literal collection with an element.
 	iterCycles
@@ -132,8 +133,10 @@ var infiniteIterAdapters = map[string]iterAdapterRule{
 	"Iter.chunk_by":    {iterKeeps, &iterArg{1, "key_fn"}},
 	"Iter.chunk_equal": {iterKeeps, nil},
 	"Iter.flat_map":    {iterKeeps, iterCallbackArg},
-	"Iter.chunks":      {iterChunks, nil},
-	"Iter.windows":     {iterChunks, nil},
+	"Iter.flatten":     {iterKeeps, nil},
+	"Option.values":    {iterKeeps, nil},
+	"Iter.chunks":      {iterKeeps, nil},
+	"Iter.windows":     {iterKeeps, nil},
 	"Iter.cycle":       {iterCycles, nil},
 	"Iter.concat":      {iterEither, nil},
 	"Iter.zip":         {iterBoth, nil},
@@ -210,7 +213,7 @@ func (c *infiniteIterCheck) terminal(call *ast.Call, piped ast.Node) {
 	}
 	line, col, endCol := calleeSpan(call)
 	srcLine, srcCol := positionOfCall(src.at)
-	c.errors = append(c.errors, TypeError{
+	e := TypeError{
 		Line:    line,
 		Col:     col,
 		EndLine: line,
@@ -218,7 +221,14 @@ func (c *infiniteIterCheck) terminal(call *ast.Call, piped ast.Node) {
 		Message: rt.InfiniteIterationText(key, src.name),
 		Related: []RelatedInfo{{Line: srcLine, Col: srcCol, Message: "`" + src.name + "` never ends"}},
 		Code:    InfiniteIterCode,
-	})
+	}
+	// A nested call has no pipe to put a stage in, and a terminal whose
+	// source is not the piped value (`Supervisor.spawn_all`) is not
+	// limited by one.
+	if piped != nil && args.at(drain.source) == piped {
+		e.Fix = parser.Replace("Limit with `Iter.take`", line, col, line, col, "Iter.take(todo) |> ")
+	}
+	c.errors = append(c.errors, e)
 }
 
 // iterArgs is a call's arguments with the piped value first.
@@ -311,10 +321,7 @@ func (c *infiniteIterCheck) endlessCall(call *ast.Call, piped ast.Node, depth in
 	switch rule.rule {
 	case iterKeeps:
 		return c.endless(args.at(iterSourceArg), depth)
-	case iterChunks:
-		if n, ok := intLiteral(args.at(iterArg{1, "size"})); ok && n > 0 {
-			return c.endless(args.at(iterSourceArg), depth)
-		}
+
 	case iterCycles:
 		src := args.at(iterSourceArg)
 		if e := c.endless(src, depth); e != nil {
@@ -424,18 +431,20 @@ func (c *infiniteIterCheck) mayStop(cb ast.Node) bool {
 }
 
 // stdFunctionKey is "Owner.name" when call's callee is one of the std
-// functions this check knows, written owner-qualified or reached through
-// an alias or a selective import, and "" otherwise.
+// functions this check knows, by the declaration it reaches (StdFuncOf):
+// written owner-qualified, or reached through an alias or a selective
+// import. It is "" otherwise, a program type's function of the same name
+// among them.
 func (s *iterSensitivity) stdFunctionKey(call *ast.Call) string {
 	sym := s.resolveIterCallbackSymbol(call.Func)
 	if sym == nil || sym.Kind != SymbolFunction {
 		return ""
 	}
-	key := sym.OwningType + "." + sym.Name
-	module, ok := infiniteIterOwners[sym.OwningType]
-	if !ok {
+	fn := s.fa.StdFuncOf(sym.Node)
+	if module, ok := infiniteIterOwners[fn.Owner]; !ok || fn.Module != module {
 		return ""
 	}
+	key := fn.Owner + "." + fn.Name
 	if _, known := infiniteIterTerminals[key]; !known {
 		if _, known := infiniteIterAdapters[key]; !known {
 			switch key {
@@ -445,22 +454,19 @@ func (s *iterSensitivity) stdFunctionKey(call *ast.Call) string {
 			}
 		}
 	}
-	if !isStdOwnerFunction(s.fa, sym, sym.OwningType, module) {
-		return ""
-	}
 	return key
 }
 
 // infiniteIterOwners maps each owner whose functions the check knows to the
 // std module that declares it.
 var infiniteIterOwners = map[string]string{
-	"Iter":       "iter",
-	"Range":      "ranges",
-	"String":     "strings",
-	"Maybe":      "maybe",
-	"Result":     "results",
-	"Task":       "tasks",
-	"Supervisor": "supervisors",
+	"Iter":       "std/iter",
+	"Range":      "std/ranges",
+	"String":     "std/strings",
+	"Option":     "std/option",
+	"Result":     "std/results",
+	"Task":       "std/tasks",
+	"Supervisor": "std/supervisors",
 }
 
 // calleeSpan is where call's callee is written: its line, its first column

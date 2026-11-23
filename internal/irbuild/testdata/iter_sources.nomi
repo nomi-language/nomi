@@ -8,13 +8,13 @@ fn note(label: String, n: Int) -> Int
     n
 end
 
-// `Maybe<Int>` has no Display on either path — string interpolation refuses it
+// `Option<Int>` has no Display on either path — string interpolation refuses it
 // as `rendering a non-scalar value`, which is a renderer gap and not an `Iter`
 // one. Spelling the two arms out keeps this fixture about the iteration.
-fn show(m: Maybe<Int>) -> String
+fn show(m: Option<Int>) -> String
     case m
         Some(n) -> "Some(${n})"
-        None -> "None"
+        None    -> "None"
     end
 end
 
@@ -159,7 +159,7 @@ fn main()
     // --- materializers ---------------------------------------------------------
     io.print("${[1, 2, 3] |> Iter.reverse()}")
     io.print("${["he", "llo"] |> String.join()}")
-    io.print("${Iter.flatten([[1, 2], [3], [4, 5]])}")
+    io.print("${Iter.to_list(Iter.flatten([[1, 2], [3], [4, 5]]))}")
     io.print("${[1, 2, 3, 4] |> Iter.partition(&(&1 > 2))}")
     io.print("${[3, 1, 2] |> Iter.sort_with(&Int.compare(&1, &2))}")
     descending = Iter.map([3, 1, 2], &(&1 * 2))

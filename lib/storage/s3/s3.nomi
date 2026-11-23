@@ -7,7 +7,7 @@
 //# store = s3.store(s3.Config{
 //#     endpoint: Url"https://nyc3.digitaloceanspaces.com",
 //#     bucket: "photos",
-//#     credentials: s3.Credentials{access_key: key, secret_key: secret},
+//#     credentials: s3.Credentials{access_key: key, secret_key: Secret.new(secret)},
 //#     acl: Some("public-read"),
 //# })?
 //#
@@ -45,6 +45,7 @@ import
     std::http.{self, Body, Client, ClientOptions, Headers, Method, Request, Response, Status}
     std::instant.Instant
     std::regex.Regex
+    std::secret.Secret
     std::storage.{self, Entry, Info, ListOptions, Listing, Object, Store}
     std::timer
     std::url.{Query, Url}
@@ -77,10 +78,16 @@ end
 
 derive Equatable for Payload
 
-/// A static key pair.
+/// A static key pair. The secret key is a `Secret`, so `Debug` shows
+/// `Secret(<hidden>)` in its place.
+//! credentials = Credentials{access_key: "minio", secret_key: Secret.new("minio123")}
+//!
+//! assert Debug.inspect(credentials)
+//!     == "Credentials{access_key: \"minio\", secret_key: Secret(<hidden>)}"
+//
 pub struct Credentials
     access_key: String
-    secret_key: String
+    secret_key: Secret
 end
 
 /// A bucket on an S3-protocol server.
@@ -88,22 +95,22 @@ pub struct Config
     /// The server: `https://nyc3.digitaloceanspaces.com`,
     /// `http://localhost:9000`, `https://<account>.r2.cloudflarestorage.com`.
     /// A scheme and a host, an optional port, no path.
-    endpoint: Url
-    bucket: String
+    endpoint:    Url
+    bucket:      String
     credentials: Credentials
     /// The region requests are signed for. `us-east-1` suits MinIO and
     /// Spaces; R2 wants `auto`; AWS and B2 want the bucket's own region.
-    region: String = "us-east-1"
+    region:     String = "us-east-1"
     addressing: Addressing = Addressing.Path
-    payload: Payload = Payload.Signed
+    payload:    Payload = Payload.Signed
     /// Sent as `x-amz-acl` on every put: `Some("public-read")` makes each
     /// object public on servers that use ACLs, as Spaces does.
-    acl: Maybe<String> = None
+    acl: Option<String> = None
     /// Sent as `Cache-Control` on every put, and stored with the object.
-    cache_control: Maybe<String> = None
+    cache_control: Option<String> = None
     /// Where `url` points: a CDN or a public host. `None` means the
     /// object's own URL on `endpoint`.
-    public_base: Maybe<Url> = None
+    public_base: Option<Url> = None
     /// The longest one attempt may take.
     timeout: Duration = Duration.seconds(30)
     /// How many times a call that failed with `Unavailable` is tried again.
@@ -117,9 +124,9 @@ end
 /// positive, negative `retries`, or a bucket name with a dot addressed as a
 /// virtual host over https, whose certificate cannot match.
 //! config = Config{
-//!     endpoint: Url"http://localhost:9000",
-//!     bucket: "photos",
-//!     credentials: Credentials{access_key: "minio", secret_key: "minio123"},
+//!     endpoint:    Url"http://localhost:9000",
+//!     bucket:      "photos",
+//!     credentials: Credentials{access_key: "minio", secret_key: Secret.new("minio123")},
 //! }
 //!
 //! assert Result.is_ok(store(config))
@@ -156,10 +163,10 @@ end
 /// <content_type>`, since the type is signed. `acl` and `cache_control`
 /// are not applied to it.
 pub fn presign_put(
-    config: Config,
-    key: String,
+    config:       Config,
+    key:          String,
     content_type: String,
-    expires: Duration,
+    expires:      Duration,
 ) -> Result<Url, storage.Error>
     check_config(config)?
     storage.check_key(key)?
@@ -185,11 +192,11 @@ end
 /// `Bytes` is sent as `UNSIGNED-PAYLOAD` whatever `payload` says, since it
 /// cannot be hashed ahead. For a call this module does not make itself.
 pub fn sign(
-    request: Request,
+    request:     Request,
     credentials: Credentials,
-    region: String,
-    at: Instant,
-    payload: Payload = Payload.Signed,
+    region:      String,
+    at:          Instant,
+    payload:     Payload = Payload.Signed,
 ) -> Request
     stamp = timestamp(at)
     hashed = payload_hash(request.body, payload)
@@ -217,13 +224,13 @@ end
 /// `at`, sending `signed_headers` as given. The payload is
 /// `UNSIGNED-PAYLOAD`.
 pub fn presign(
-    method: Method,
-    url: Url,
+    method:         Method,
+    url:            Url,
     signed_headers: Headers,
-    credentials: Credentials,
-    region: String,
-    at: Instant,
-    expires: Duration,
+    credentials:    Credentials,
+    region:         String,
+    at:             Instant,
+    expires:        Duration,
 ) -> Url
     stamp = timestamp(at)
     request = Request{method:, url:, headers: signed_headers}
@@ -231,10 +238,10 @@ pub fn presign(
     Query(given) = Url.query_values(url)
 
     query = given + [
-        ("X-Amz-Algorithm", "AWS4-HMAC-SHA256"),
-        ("X-Amz-Credential", "${credentials.access_key}/${scope(stamp, region)}"),
-        ("X-Amz-Date", stamp),
-        ("X-Amz-Expires", "${Duration.as_seconds(expires)}"),
+        ("X-Amz-Algorithm",     "AWS4-HMAC-SHA256"),
+        ("X-Amz-Credential",    "${credentials.access_key}/${scope(stamp, region)}"),
+        ("X-Amz-Date",          stamp),
+        ("X-Amz-Expires",       "${Duration.as_seconds(expires)}"),
         ("X-Amz-SignedHeaders", names),
     ]
 
@@ -251,9 +258,9 @@ end
 
 impl Store for Bucket
     fn put(
-        bucket: Bucket,
-        key: String,
-        data: Bytes,
+        bucket:       Bucket,
+        key:          String,
+        data:         Bytes,
         content_type: String,
     ) -> Result<Unit, storage.Error>
         storage.check_key(key)?
@@ -263,10 +270,11 @@ impl Store for Bucket
         headers =
             [
                 Some(("Content-Type", content_type)),
-                config.acl |> Maybe.map(fn acl -> ("x-amz-acl", acl)),
-                config.cache_control |> Maybe.map(fn value -> ("Cache-Control", value)),
+                config.acl |> Option.map(fn acl -> ("x-amz-acl", acl)),
+                config.cache_control |> Option.map(fn value -> ("Cache-Control", value)),
             ]
-            |> Maybe.values()
+            |> Option.values()
+            |> Iter.to_list()
 
         _ = send(bucket, Method.Put, key, Headers(headers), Body.Bytes(data))?
         Ok(Unit)
@@ -283,20 +291,21 @@ impl Store for Bucket
         Ok(Object{data:, info: info_of(response, Bytes.length(data))})
     end
 
-    fn info(bucket: Bucket, key: String) -> Result<Maybe<Info>, storage.Error>
+    fn info(bucket: Bucket, key: String) -> Result<Option<Info>, storage.Error>
         storage.check_key(key)?
 
         case send(bucket, Method.Head, key)
             Ok(response) ->
-                size = case response.content_length
-                    Some(n) ->
-                        n
+                size =
+                    case response.content_length
+                        Some(n) ->
+                            n
 
-                    None ->
-                        Headers.get(response.headers, "Content-Length")
-                        |> Maybe.flat_map(String.to_int)
-                        |> Maybe.with_default(0)
-                end
+                        None ->
+                            Headers.get(response.headers, "Content-Length")
+                            |> Option.flat_map(String.to_int)
+                            |> Option.with_default(0)
+                    end
 
                 Ok(Some(info_of(response, size)))
 
@@ -312,9 +321,9 @@ impl Store for Bucket
         storage.check_key(key)?
 
         case send(bucket, Method.Delete, key)
-            Ok(_) -> Ok(Unit)
+            Ok(_)            -> Ok(Unit)
             Err(.NotFound{}) -> Ok(Unit)
-            Err(e) -> Err(e)
+            Err(e)           -> Err(e)
         end
     end
 
@@ -323,14 +332,14 @@ impl Store for Bucket
 
         case bucket.config.public_base
             Some(base) -> Ok(storage.join_key(base, key))
-            None -> Ok(object_url(bucket.config, key))
+            None       -> Ok(object_url(bucket.config, key))
         end
     end
 
     fn list(bucket: Bucket, options: ListOptions) -> Result<storage.Listing, storage.Error>
         storage.check_prefix(options.prefix)?
         config = bucket.config
-        limit = Int.clamp(options.limit, 1, 1000)
+        limit = Int.clamp(options.limit, 1..=1000)
 
         pairs =
             [
@@ -346,9 +355,10 @@ impl Store for Bucket
                 else
                     Some(("delimiter", options.delimiter))
                 end,
-                options.continuation |> Maybe.map(fn token -> ("continuation-token", token)),
+                options.continuation |> Option.map(fn token -> ("continuation-token", token)),
             ]
-            |> Maybe.values()
+            |> Option.values()
+            |> Iter.to_list()
 
         url = {..bucket_url(config), query: Some(canonical_query(Query(pairs)))}
         response = attempt(bucket, Request{method: Method.Get, url:}, options.prefix, 0)?
@@ -367,18 +377,18 @@ fn listing_of(body: String) -> Result<Listing, storage.Error>
         |> Iter.map(fn contents ->
             key =
                 Element.child_text(contents, "Key")
-                |> Maybe.to_result(bad("a listed object has no Key"))?
+                |> Option.to_result(bad("a listed object has no Key"))?
 
             size =
                 Element.child_text(contents, "Size")
-                |> Maybe.flat_map(String.to_int)
-                |> Maybe.to_result(bad("the listed object ${key} has no Size"))?
+                |> Option.flat_map(String.to_int)
+                |> Option.to_result(bad("the listed object ${key} has no Size"))?
 
             modified =
                 Element.child_text(contents, "LastModified")
-                |> Maybe.flat_map(fn text -> OffsetDateTime.parse(text) |> Result.to_maybe())
-                |> Maybe.map(&Anchored.to_instant(&1))
-                |> Maybe.to_result(bad("the listed object ${key} has no LastModified time"))?
+                |> Option.flat_map(fn text -> OffsetDateTime.parse(text) |> Result.to_option())
+                |> Option.map(&Anchored.to_instant(&1))
+                |> Option.to_result(bad("the listed object ${key} has no LastModified time"))?
 
             Ok(Entry{key:, size:, modified:})
         end)
@@ -387,16 +397,18 @@ fn listing_of(body: String) -> Result<Listing, storage.Error>
     prefixes =
         Element.children_named(doc, "CommonPrefixes")
         |> Iter.map(fn common -> Element.child_text(common, "Prefix"))
-        |> Maybe.values()
+        |> Option.values()
+        |> Iter.to_list()
 
-    next = if Element.child_text(doc, "IsTruncated") == Some("true") then
-        Some(
-            Element.child_text(doc, "NextContinuationToken")
-            |> Maybe.to_result(bad("a truncated listing has no NextContinuationToken"))?
-        )
-    else
-        None
-    end
+    next =
+        if Element.child_text(doc, "IsTruncated") == Some("true") then
+            Some(
+                Element.child_text(doc, "NextContinuationToken")
+                |> Option.to_result(bad("a truncated listing has no NextContinuationToken"))?
+            )
+        else
+            None
+        end
 
     Ok(Listing{objects:, prefixes:, next:})
 end
@@ -404,11 +416,11 @@ end
 // Send one call's request, signed afresh for each attempt, and return the
 // response of the first attempt that succeeds, or the last failure.
 fn send(
-    bucket: Bucket,
-    method: Method,
-    key: String,
+    bucket:  Bucket,
+    method:  Method,
+    key:     String,
     headers: Headers = Headers[],
-    body: Body = Body.Empty,
+    body:    Body = Body.Empty,
 ) -> Result<Response, storage.Error>
     config = bucket.config
     request = Request{method:, url: object_url(config, key), headers:, body:}
@@ -416,10 +428,10 @@ fn send(
 end
 
 fn attempt(
-    bucket: Bucket,
+    bucket:  Bucket,
     request: Request,
-    key: String,
-    tried: Int,
+    key:     String,
+    tried:   Int,
 ) -> Result<Response, storage.Error>
     config = bucket.config
 
@@ -431,11 +443,12 @@ fn attempt(
         payload: config.payload,
     )
 
-    outcome = case Client.fetch(bucket.client, signed)
-        Ok(response) when Status.is_success(response.status) -> Ok(response)
-        Ok(response) -> Err(failure(key, response))
-        Err(error) -> Err(from_http(error))
-    end
+    outcome =
+        case Client.fetch(bucket.client, signed)
+            Ok(response) when Status.is_success(response.status) -> Ok(response)
+            Ok(response) -> Err(failure(key, response))
+            Err(error)   -> Err(from_http(error))
+        end
 
     case outcome
         Err(.Unavailable{}) when tried < config.retries ->
@@ -459,12 +472,12 @@ end
 fn info_of(response: Response, size: Int) -> Info
     content_type =
         Headers.get(response.headers, "Content-Type")
-        |> Maybe.with_default("application/octet-stream")
+        |> Option.with_default("application/octet-stream")
 
     modified =
         Headers.get(response.headers, "Last-Modified")
-        |> Maybe.flat_map(fn text -> http.parse_time(text) |> Result.to_maybe())
-        |> Maybe.with_default(Instant.now())
+        |> Option.flat_map(fn text -> http.parse_time(text) |> Result.to_option())
+        |> Option.with_default(Instant.now())
 
     Info{size:, content_type:, modified:}
 end
@@ -475,12 +488,13 @@ fn failure(key: String, response: Response) -> storage.Error
     status = Status.code(response.status)
     body = Response.text(response) |> Result.with_default("")
     parsed = parse_error(body)
-    code = parsed |> Maybe.map(fn e -> e.code) |> Maybe.with_default("HTTP ${status}")
+    code = parsed |> Option.map(fn e -> e.code) |> Option.with_default("HTTP ${status}")
 
-    message = case parsed
-        Some(e) -> e.message
-        None -> String.take(String.trim(body), 200)
-    end
+    message =
+        case parsed
+            Some(e) -> e.message
+            None    -> String.take(String.trim(body), 200)
+        end
 
     case status
         404 when code != "NoSuchBucket" ->
@@ -490,10 +504,11 @@ fn failure(key: String, response: Response) -> storage.Error
             storage.Error.Denied{message: joined(code, message)}
 
         400 when code == "AuthorizationHeaderMalformed" ->
-            wanted = case parsed |> Maybe.flat_map(fn e -> e.region)
-                Some(region) -> " (the server wants the region ${region})"
-                None -> ""
-            end
+            wanted =
+                case parsed |> Option.flat_map(fn e -> e.region)
+                    Some(region) -> " (the server wants the region ${region})"
+                    None         -> ""
+                end
 
             storage.Error.Backend{code:, message: "${message}${wanted}"}
 
@@ -515,41 +530,41 @@ end
 
 // The fields of S3's XML error document that this module reads.
 struct ErrorDocument
-    code: String
+    code:    String
     message: String
-    region: Maybe<String>
+    region:  Option<String>
 end
 
 // S3's error document: `<Error><Code>..</Code><Message>..</Message>
 // ...</Error>`, of which this reads `Code`, `Message` and `Region`.
-fn parse_error(body: String) -> Maybe<ErrorDocument>
-    doc = xml.decode(body) |> Result.to_maybe()?
+fn parse_error(body: String) -> Option<ErrorDocument>
+    doc = xml.decode(body) |> Result.to_option()?
     code = Element.child_text(doc, "Code")?
-    message = Element.child_text(doc, "Message") |> Maybe.with_default("")
+    message = Element.child_text(doc, "Message") |> Option.with_default("")
     Some(ErrorDocument{code:, message:, region: Element.child_text(doc, "Region")})
 end
 
 fn from_http(error: http.Error) -> storage.Error
     case error
-        .Dns{} -> storage.Error.Unavailable{message: "${error}"}
-        .Connect{} -> storage.Error.Unavailable{message: "${error}"}
-        .Timeout{} -> storage.Error.Unavailable{message: "${error}"}
-        .Canceled -> storage.Error.Unavailable{message: "${error}"}
-        .Tls{} -> storage.Error.Backend{code: "Tls", message: "${error}"}
+        .Dns{}          -> storage.Error.Unavailable{message: "${error}"}
+        .Connect{}      -> storage.Error.Unavailable{message: "${error}"}
+        .Timeout{}      -> storage.Error.Unavailable{message: "${error}"}
+        .Canceled       -> storage.Error.Unavailable{message: "${error}"}
+        .Tls{}          -> storage.Error.Backend{code: "Tls", message: "${error}"}
         .BodyTooLarge{} -> storage.Error.Backend{code: "TooLarge", message: "${error}"}
-        _ -> storage.Error.Backend{code: http_code(error), message: "${error}"}
+        _               -> storage.Error.Backend{code: http_code(error), message: "${error}"}
     end
 end
 
 fn http_code(error: http.Error) -> String
     case error
-        .InvalidUrl{} -> "InvalidUrl"
-        .InvalidRequest{} -> "InvalidRequest"
+        .InvalidUrl{}       -> "InvalidUrl"
+        .InvalidRequest{}   -> "InvalidRequest"
         .TooManyRedirects{} -> "TooManyRedirects"
-        .Protocol{} -> "Protocol"
-        .Body{} -> "Body"
-        .Unsupported{} -> "Unsupported"
-        _ -> "Http"
+        .Protocol{}         -> "Protocol"
+        .Body{}             -> "Body"
+        .Unsupported{}      -> "Unsupported"
+        _                   -> "Http"
     end
 end
 
@@ -575,7 +590,8 @@ fn check_config(config: Config) -> Result<Unit, storage.Error>
     check_bucket(config.bucket)?
     if config.region == "" then return invalid("the region is empty")
 
-    if config.credentials.access_key == "" or config.credentials.secret_key == "" then
+    if config.credentials.access_key == ""
+        or Secret.expose(config.credentials.secret_key) == "" then
         return invalid("the access key or the secret key is empty")
     end
 
@@ -633,10 +649,11 @@ end
 fn object_url(config: Config, key: String) -> Url
     endpoint = config.endpoint
 
-    (host, path) = case config.addressing
-        .Path -> (endpoint.host, "/${config.bucket}/${key}")
-        .VirtualHost -> ("${config.bucket}.${endpoint.host}", "/${key}")
-    end
+    (host, path) =
+        case config.addressing
+            .Path        -> (endpoint.host, "/${config.bucket}/${key}")
+            .VirtualHost -> ("${config.bucket}.${endpoint.host}", "/${key}")
+        end
 
     encoded = uri_encode(path, keep_slash: True)
     raw_path = if encoded == path then None else Some(encoded)
@@ -655,11 +672,11 @@ end
 
 fn payload_hash(body: Body, payload: Payload) -> String
     case (payload, body)
-        (.Unsigned, _) -> "UNSIGNED-PAYLOAD"
-        (.Signed, .Empty) -> hash.sha256_hex(String.to_bytes(""))
-        (.Signed, .Text(text)) -> hash.sha256_hex(String.to_bytes(text))
+        (.Unsigned, _)          -> "UNSIGNED-PAYLOAD"
+        (.Signed, .Empty)       -> hash.sha256_hex(String.to_bytes(""))
+        (.Signed, .Text(text))  -> hash.sha256_hex(String.to_bytes(text))
         (.Signed, .Bytes(data)) -> hash.sha256_hex(data)
-        _ -> "UNSIGNED-PAYLOAD"
+        _                       -> "UNSIGNED-PAYLOAD"
     end
 end
 
@@ -672,7 +689,7 @@ end
 // Each signed header as its lowercase name and its values, trimmed, with
 // runs of spaces made one, and joined with `,`, sorted by name.
 fn canonical_headers(request: Request) -> List<(String, String)>
-    host = Maybe.with_default(request.host, request.url.host)
+    host = Option.with_default(request.host, request.url.host)
     Headers(given) = request.headers
 
     pairs =
@@ -705,11 +722,12 @@ fn canonical_request(request: Request, query: Query, hashed: String) -> (String,
     headers = canonical_headers(request)
     names = headers |> Iter.map(fn (name, _) -> name) |> String.join(";")
 
-    path = if request.url.path == "" then
-        "/"
-    else
-        request.url.path
-    end
+    path =
+        if request.url.path == "" then
+            "/"
+        else
+            request.url.path
+        end
 
     canonical = String.join(
         [
@@ -750,10 +768,10 @@ fn string_to_sign(stamp: String, region: String, canonical: String) -> String
     )
 end
 
-fn signature_of(secret: String, region: String, stamp: String, canonical: String) -> String
+fn signature_of(secret: Secret, region: String, stamp: String, canonical: String) -> String
     key =
         [String.take(stamp, 8), region, "s3", "aws4_request"]
-        |> Iter.reduce(String.to_bytes("AWS4${secret}"), fn key, part ->
+        |> Iter.reduce(String.to_bytes("AWS4${Secret.expose(secret)}"), fn key, part ->
             hash.hmac_sha256(key, String.to_bytes(part))
         end)
 

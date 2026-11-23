@@ -88,10 +88,6 @@ func generatedChildren(n Node, fn func(Node)) bool {
 		if n != nil {
 			childrenOfDefer(n, fn)
 		}
-	case *DistinctDestructure:
-		if n != nil {
-			childrenOfDistinctDestructure(n, fn)
-		}
 	case *DotVariant:
 	case *DotVariantType:
 	case *EmbedDecl:
@@ -116,7 +112,6 @@ func generatedChildren(n Node, fn func(Node)) bool {
 		if n != nil {
 			childrenOfExternFunc(n, fn)
 		}
-	case *ExternPackage:
 	case *ExternType:
 		if n != nil {
 			childrenOfExternType(n, fn)
@@ -240,6 +235,18 @@ func generatedChildren(n Node, fn func(Node)) bool {
 		if n != nil {
 			childrenOfRangeLit(n, fn)
 		}
+	case *RefinementBaseType:
+		if n != nil {
+			childrenOfRefinementBaseType(n, fn)
+		}
+	case *RefinementParentCheck:
+		if n != nil {
+			childrenOfRefinementParentCheck(n, fn)
+		}
+	case *RefinementRule:
+		if n != nil {
+			childrenOfRefinementRule(n, fn)
+		}
 	case *Return:
 		if n != nil {
 			childrenOfReturn(n, fn)
@@ -255,10 +262,6 @@ func generatedChildren(n Node, fn func(Node)) bool {
 	case *StructDef:
 		if n != nil {
 			childrenOfStructDef(n, fn)
-		}
-	case *StructDestructure:
-		if n != nil {
-			childrenOfStructDestructure(n, fn)
 		}
 	case *StructLit:
 		if n != nil {
@@ -296,10 +299,6 @@ func generatedChildren(n Node, fn func(Node)) bool {
 		if n != nil {
 			childrenOfTryOp(n, fn)
 		}
-	case *TupleDestructure:
-		if n != nil {
-			childrenOfTupleDestructure(n, fn)
-		}
 	case *TupleLit:
 		if n != nil {
 			childrenOfTupleLit(n, fn)
@@ -320,6 +319,10 @@ func generatedChildren(n Node, fn func(Node)) bool {
 	case *Unary:
 		if n != nil {
 			childrenOfUnary(n, fn)
+		}
+	case *UncheckedRefinement:
+		if n != nil {
+			childrenOfUncheckedRefinement(n, fn)
 		}
 	case *Unreachable:
 		if n != nil {
@@ -390,8 +393,6 @@ func absent(n Node) bool {
 		return n == nil
 	case *Defer:
 		return n == nil
-	case *DistinctDestructure:
-		return n == nil
 	case *DotVariant:
 		return n == nil
 	case *DotVariantType:
@@ -409,8 +410,6 @@ func absent(n Node) bool {
 	case *ExprStmt:
 		return n == nil
 	case *ExternFunc:
-		return n == nil
-	case *ExternPackage:
 		return n == nil
 	case *ExternType:
 		return n == nil
@@ -484,6 +483,12 @@ func absent(n Node) bool {
 		return n == nil
 	case *RangeLit:
 		return n == nil
+	case *RefinementBaseType:
+		return n == nil
+	case *RefinementParentCheck:
+		return n == nil
+	case *RefinementRule:
+		return n == nil
 	case *Return:
 		return n == nil
 	case *SelfExpr:
@@ -497,8 +502,6 @@ func absent(n Node) bool {
 	case *StringLit:
 		return n == nil
 	case *StructDef:
-		return n == nil
-	case *StructDestructure:
 		return n == nil
 	case *StructLit:
 		return n == nil
@@ -518,8 +521,6 @@ func absent(n Node) bool {
 		return n == nil
 	case *TryOp:
 		return n == nil
-	case *TupleDestructure:
-		return n == nil
 	case *TupleLit:
 		return n == nil
 	case *TuplePattern:
@@ -531,6 +532,8 @@ func absent(n Node) bool {
 	case *TypeIdent:
 		return n == nil
 	case *Unary:
+		return n == nil
+	case *UncheckedRefinement:
 		return n == nil
 	case *Unreachable:
 		return n == nil
@@ -559,6 +562,8 @@ func childrenOfDynamic(v any, fn func(Node)) {
 		if v != nil {
 			childrenOfCaseBranch(v, fn)
 		}
+	case DollarRef:
+	case *DollarRef:
 	case EmbedPattern:
 	case *EmbedPattern:
 	case EmbeddedFile:
@@ -830,18 +835,6 @@ func childrenOfDefer(x *Defer, fn func(Node)) {
 	}
 }
 
-func childrenOfDistinctDestructure(x *DistinctDestructure, fn func(Node)) {
-	if !absent(x.TypeNameExpr) {
-		fn(x.TypeNameExpr)
-	}
-	if x.Binding != nil {
-		fn(x.Binding)
-	}
-	if !absent(x.Value) {
-		fn(x.Value)
-	}
-}
-
 func childrenOfEmbedDecl(x *EmbedDecl, fn func(Node)) {
 	if x.Body != nil {
 		fn(x.Body)
@@ -863,11 +856,6 @@ func childrenOfEnumDef(x *EnumDef, fn func(Node)) {
 	}
 	for i5 := range x.Variants {
 		childrenOfEnumVariant(&x.Variants[i5], fn)
-	}
-	for _, e6 := range x.Items {
-		if !absent(e6) {
-			fn(e6)
-		}
 	}
 }
 
@@ -943,11 +931,6 @@ func childrenOfExternType(x *ExternType, fn func(Node)) {
 	}
 	for i4 := range x.Decorators {
 		fn(&x.Decorators[i4])
-	}
-	for _, e5 := range x.Items {
-		if !absent(e5) {
-			fn(e5)
-		}
 	}
 }
 
@@ -1364,6 +1347,35 @@ func childrenOfRangeLit(x *RangeLit, fn func(Node)) {
 	}
 }
 
+func childrenOfRefinementBaseType(x *RefinementBaseType, fn func(Node)) {
+	for _, e1 := range x.Params {
+		if !absent(e1) {
+			fn(e1)
+		}
+	}
+}
+
+func childrenOfRefinementParentCheck(x *RefinementParentCheck, fn func(Node)) {
+	if !absent(x.Parent) {
+		fn(x.Parent)
+	}
+	if !absent(x.Refined) {
+		fn(x.Refined)
+	}
+	if !absent(x.Plain) {
+		fn(x.Plain)
+	}
+}
+
+func childrenOfRefinementRule(x *RefinementRule, fn func(Node)) {
+	if !absent(x.Rule) {
+		fn(x.Rule)
+	}
+	if !absent(x.Value) {
+		fn(x.Value)
+	}
+}
+
 func childrenOfReturn(x *Return, fn func(Node)) {
 	if !absent(x.Value) {
 		fn(x.Value)
@@ -1416,19 +1428,8 @@ func childrenOfStructDef(x *StructDef, fn func(Node)) {
 	for i5 := range x.Fields {
 		childrenOfStructField(&x.Fields[i5], fn)
 	}
-	for _, e6 := range x.Items {
-		if !absent(e6) {
-			fn(e6)
-		}
-	}
-}
-
-func childrenOfStructDestructure(x *StructDestructure, fn func(Node)) {
-	for i1 := range x.Fields {
-		childrenOfStructPatternField(&x.Fields[i1], fn)
-	}
-	if !absent(x.Value) {
-		fn(x.Value)
+	if !absent(x.Rule) {
+		fn(x.Rule)
 	}
 }
 
@@ -1573,22 +1574,6 @@ func childrenOfTryOp(x *TryOp, fn func(Node)) {
 	}
 }
 
-func childrenOfTupleDestructure(x *TupleDestructure, fn func(Node)) {
-	for _, e1 := range x.Bindings {
-		if e1 != nil {
-			fn(e1)
-		}
-	}
-	for _, e2 := range x.Discards {
-		if e2 != nil {
-			fn(e2)
-		}
-	}
-	if !absent(x.Value) {
-		fn(x.Value)
-	}
-}
-
 func childrenOfTupleLit(x *TupleLit, fn func(Node)) {
 	for _, e1 := range x.Items {
 		if !absent(e1) {
@@ -1617,6 +1602,12 @@ func childrenOfTypeAlias(x *TypeAlias, fn func(Node)) {
 			fn(e2)
 		}
 	}
+	for i3 := range x.TypeParams {
+		childrenOfTypeParam(&x.TypeParams[i3], fn)
+	}
+	for i4 := range x.WhereClauses {
+		childrenOfWhereConstraint(&x.WhereClauses[i4], fn)
+	}
 }
 
 func childrenOfTypeDef(x *TypeDef, fn func(Node)) {
@@ -1632,10 +1623,16 @@ func childrenOfTypeDef(x *TypeDef, fn func(Node)) {
 	if !absent(x.InnerTypeExpr) {
 		fn(x.InnerTypeExpr)
 	}
-	for _, e4 := range x.Items {
+	for _, e4 := range x.MoreParents {
 		if !absent(e4) {
 			fn(e4)
 		}
+	}
+	for i5 := range x.WhereClauses {
+		childrenOfWhereConstraint(&x.WhereClauses[i5], fn)
+	}
+	if !absent(x.Rule) {
+		fn(x.Rule)
 	}
 }
 
@@ -1664,6 +1661,12 @@ func childrenOfTypeParamValue(x TypeParam, fn func(Node)) {
 func childrenOfUnary(x *Unary, fn func(Node)) {
 	if !absent(x.Right) {
 		fn(x.Right)
+	}
+}
+
+func childrenOfUncheckedRefinement(x *UncheckedRefinement, fn func(Node)) {
+	if !absent(x.Value) {
+		fn(x.Value)
 	}
 }
 
@@ -1730,7 +1733,6 @@ var generatedTypes = []any{
 	(*DecimalLit)(nil),
 	(*Decorator)(nil),
 	(*Defer)(nil),
-	(*DistinctDestructure)(nil),
 	(*DotVariant)(nil),
 	(*DotVariantType)(nil),
 	(*EmbedDecl)(nil),
@@ -1740,7 +1742,6 @@ var generatedTypes = []any{
 	(*ErrorNode)(nil),
 	(*ExprStmt)(nil),
 	(*ExternFunc)(nil),
-	(*ExternPackage)(nil),
 	(*ExternType)(nil),
 	(*FieldAccess)(nil),
 	(*FieldAccessor)(nil),
@@ -1777,6 +1778,9 @@ var generatedTypes = []any{
 	(*PlaceholderParam)(nil),
 	(*QualifiedType)(nil),
 	(*RangeLit)(nil),
+	(*RefinementBaseType)(nil),
+	(*RefinementParentCheck)(nil),
+	(*RefinementRule)(nil),
 	(*Return)(nil),
 	(*SelfExpr)(nil),
 	(*SelfType)(nil),
@@ -1784,7 +1788,6 @@ var generatedTypes = []any{
 	(*StringInterp)(nil),
 	(*StringLit)(nil),
 	(*StructDef)(nil),
-	(*StructDestructure)(nil),
 	(*StructLit)(nil),
 	(*StructPattern)(nil),
 	(*Subtests)(nil),
@@ -1794,19 +1797,20 @@ var generatedTypes = []any{
 	(*Then)(nil),
 	(*Todo)(nil),
 	(*TryOp)(nil),
-	(*TupleDestructure)(nil),
 	(*TupleLit)(nil),
 	(*TuplePattern)(nil),
 	(*TypeAlias)(nil),
 	(*TypeDef)(nil),
 	(*TypeIdent)(nil),
 	(*Unary)(nil),
+	(*UncheckedRefinement)(nil),
 	(*Unreachable)(nil),
 	(*Unwrap)(nil),
 	(*WildcardPattern)(nil),
 	(*With)(nil),
 	*new(AttachedTestAfter), (*AttachedTestAfter)(nil),
 	*new(CaseBranch), (*CaseBranch)(nil),
+	*new(DollarRef), (*DollarRef)(nil),
 	*new(EmbedPattern), (*EmbedPattern)(nil),
 	*new(EmbeddedFile), (*EmbeddedFile)(nil),
 	*new(EnumVariant), (*EnumVariant)(nil),

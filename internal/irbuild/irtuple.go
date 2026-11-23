@@ -41,43 +41,49 @@ func irCompositePartKind(k kind) bool {
 }
 
 func (bl *irScalarBuilder) tupleMake(t *ast.TupleLit) (ir.Temp, kind, bool, bool) {
-	// `(1, [])` whose set a later use fixes (`Hold{v: (1, []).second}` with
-	// `v: Set<Int>`): the checker's type of the tuple types each component,
-	// as a list literal's checked element does (literalParts).
-	if k := bl.g.project(bl.g.checkedExprType(t)); k.tag == tagTuple && k.comp != nil && len(k.comp.parts) == len(t.Items) &&
-		irNestedCollection(k) && irFullyTyped(k) {
-		return bl.tupleMakeWant(t, k)
-	}
-	// kindInvalid: sentinel — no expected tuple type.
+	// kindInvalid: sentinel — no position's kind; the tuple's record gives its kind.
 	return bl.tupleMakeWant(t, kindInvalid)
 }
 
-// tupleMakeWant is tupleMake with the position's expected tuple type, which
-// types each component: `(0, [])` against `(Int, List<Int>)` builds its empty
-// list at `List<Int>`.
+// tupleMakeWant builds the tuple literal t at its kind: the type the
+// checker recorded for it, or want, the kind of the position, where the
+// builder made it (a constructor's tuple payload, `Pair(1, "x")`). Each item
+// is lowered against its part: `(0, [])` recorded as `(Int, List<Int>)`
+// builds its empty list at `List<Int>`. A tuple with neither, which only a
+// body the front end writes holds, is its items' own kinds, and
+// noteUnrecordedKind counts it.
 func (bl *irScalarBuilder) tupleMakeWant(t *ast.TupleLit, want kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if len(t.Items) < 2 {
-		return no()
+		panic("irbuild: tupleMakeWant: the parser builds no tuple of fewer than two items")
 	}
-	typed := want.tag == tagTuple && want.comp != nil && len(want.comp.parts) == len(t.Items)
+	typed := func(k kind) bool {
+		return k.tag == tagTuple && k.comp != nil && len(k.comp.parts) == len(t.Items) && irFullyTyped(k)
+	}
+	k, recorded := bl.g.convertedKind(t)
+	if !recorded || !typed(k) {
+		k = want
+	}
+	if !typed(k) {
+		bl.noteUnrecordedKind("tuple", t)
+	}
 	parts := make([]kind, len(t.Items))
 	values := make([]ir.Temp, len(t.Items))
 	for i, item := range t.Items {
 		var v ir.Temp
-		var k kind
+		var pk kind
 		var ok bool
-		if typed {
-			v, k, _, ok = bl.lowerWant(item, want.comp.parts[i])
+		if typed(k) {
+			v, pk, _, ok = bl.lowerWant(item, k.comp.parts[i])
 		} else {
-			v, k, _, ok = bl.lower(item)
+			v, pk, _, ok = bl.lower(item)
 		}
-		if !ok || !irCompositePartKind(k) {
+		if !ok || !irCompositePartKind(pk) {
 			return no()
 		}
-		values[i], parts[i] = v, k
+		values[i], parts[i] = v, pk
 	}
-	k := bl.g.tupleKind(parts)
+	k = bl.g.tupleKind(parts)
 	n := ir.NewMakeTuple(bl.g.irNodePos(t), bl.f.NewTemp(), values)
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: k})
@@ -127,138 +133,4 @@ func (bl *irScalarBuilder) tupleProjection(at ast.Node, subj ir.Temp, index int,
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: part})
 	return n.Dst()
-}
-
-// destructureBind binds one name a destructuring statement introduces to the
-// value read produces, under the plain binding's rebind rule: a fresh
-// identity of any kind, a function value included. A test body may rebind
-// only a name it bound itself, under the test-body binding's rule
-// (testBinding).
-// The subject is read before any component binds.
-// The name is written at (line, col).
-func (bl *irScalarBuilder) destructureBind(t ast.Node, name string, line, col int, part kind, read func() ir.Temp) bool {
-	sym := bl.sh.localSym(name)
-	_, shadows := bl.g.lookup(name)
-	_, bound := bl.bound[name]
-	if shadows || bound {
-		if bl.inTest && (shadows || !bound) {
-			bl.g.dc.note("a rebind: " + name)
-			return false
-		}
-		sym = ir.NewSymbol(name)
-		bl.sh.syms[name] = sym
-	}
-	bind := ir.NewBind(bl.g.irNodePos(t), bl.f.NewTemp(), read(), sym)
-	bl.b.Append(bind)
-	bl.side(bind.Dst(), irScalarSide{k: part})
-	bl.bound[name], bl.boundK[name] = bind.Dst(), part
-	bl.declareBindAt(bind, part, line, col)
-	return true
-}
-
-// structBinding lowers `{x:, y: b} = value` over an anonymous record or a
-// retained struct: each named field is read off the held subject and bound.
-// A field sub-pattern declines.
-func (bl *irScalarBuilder) structBinding(t *ast.StructDestructure) bool {
-	subj, k, _, ok := bl.lower(t.Value)
-	if !ok {
-		return false
-	}
-	record := irRetainedRecordKind(k)
-	if !record && (k.tag != tagNamed || !irRetainedStructKind(k.def)) {
-		bl.g.dc.note("a struct destructure outside retained records and structs")
-		return false
-	}
-	type read struct {
-		name, field string
-		line, col   int
-		part        kind
-		f           *fieldDef
-	}
-	reads := make([]read, 0, len(t.Fields))
-	for _, fd := range t.Fields {
-		if fd.Pattern != nil {
-			bl.g.dc.atPattern(fd.Pattern, "a struct destructure with a field sub-pattern")
-			return false
-		}
-		name := fd.Binding
-		if name == "" {
-			name = fd.Name
-		}
-		r := read{name: name, field: fd.Name, line: fd.BindingLine, col: fd.BindingCol}
-		if r.line == 0 {
-			r.line, r.col = fd.NameLine, fd.NameCol
-		}
-		if record {
-			part, found := anonFieldKind(k, fd.Name)
-			if !found {
-				return false
-			}
-			r.part = part
-		} else {
-			f := k.def.field(fd.Name)
-			if f == nil {
-				return false
-			}
-			r.part, r.f = f.k, f
-		}
-		reads = append(reads, r)
-	}
-	if !irHeldValue(bl.f, subj, bl.sides) {
-		copy := ir.NewCopy(bl.g.irNodePos(t.Value), bl.f.NewTemp(), subj)
-		bl.b.Append(copy)
-		bl.side(copy.Dst(), irScalarSide{k: k, copy: irCopyHold})
-		subj = copy.Dst()
-	}
-	for _, r := range reads {
-		if ast.IsDiscardName(r.name) {
-			continue
-		}
-		r := r
-		project := func() ir.Temp {
-			if record {
-				n := ir.NewProjRecordField(bl.g.irNodePos(t), bl.f.NewTemp(), subj, r.field, irParamShape(r.part))
-				bl.b.Append(n)
-				bl.side(n.Dst(), irScalarSide{k: r.part})
-				return n.Dst()
-			}
-			p := ir.NewProjField(bl.g.irNodePos(t), bl.f.NewTemp(), subj,
-				bl.g.irTypes().Symbol(r.f, r.field), r.field, irParamShape(r.part))
-			bl.b.Append(p)
-			bl.side(p.Dst(), irScalarSide{k: r.part})
-			return p.Dst()
-		}
-		if !bl.destructureBind(t, r.name, r.line, r.col, r.part, project) {
-			return false
-		}
-	}
-	bl.irDiscardStmtUnit(t)
-	return true
-}
-
-func (bl *irScalarBuilder) tupleBinding(t *ast.TupleDestructure) bool {
-	subj, k, _, ok := bl.lower(t.Value)
-	if !ok || !irRetainedTupleKind(k) || len(k.comp.parts) != len(t.Bindings) {
-		if ok {
-			bl.g.dc.note("a tuple destructure outside the retained tuple domain")
-		}
-		return false
-	}
-	if !irHeldValue(bl.f, subj, bl.sides) {
-		copy := ir.NewCopy(bl.g.irNodePos(t.Value), bl.f.NewTemp(), subj)
-		bl.b.Append(copy)
-		bl.side(copy.Dst(), irScalarSide{k: k, copy: irCopyHold})
-		subj = copy.Dst()
-	}
-	for i, id := range t.Bindings {
-		if id == nil || ast.IsDiscardName(id.Name) {
-			continue
-		}
-		part := k.comp.parts[i]
-		if !bl.destructureBind(t, id.Name, id.Line, id.Col, part, func() ir.Temp { return bl.tupleProjection(t, subj, i, part) }) {
-			return false
-		}
-	}
-	bl.irDiscardStmtUnit(t)
-	return true
 }

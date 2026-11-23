@@ -14,7 +14,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 //# The first rows of Pascal's triangle.
 
 /// The first `count` rows of Pascal's triangle, starting from `[1]`.
-pub fn rows(count: Int) -> List<List<Int>>
+pub fn rows(count: NonNegativeInt) -> List<List<Int>>
     Iter.iterate([1], next_row)
     |> Iter.take(count)
     |> Iter.to_list()
@@ -32,13 +32,13 @@ end
 import pascals_triangle
 
 test "rows"
-    [
-        ("zero rows", 0, []),
+    cases: List<(String, NonNegativeInt, List<List<Int>>)> = [
+        ("zero rows",  0, []),
         ("single row", 1, [[1]]),
-        ("two rows", 2, [[1], [1, 1]]),
+        ("two rows",   2, [[1], [1, 1]]),
         ("three rows", 3, [[1], [1, 1], [1, 2, 1]]),
-        ("four rows", 4, [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1]]),
-        ("five rows", 5, [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]),
+        ("four rows",  4, [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1]]),
+        ("five rows",  5, [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]),
         (
             "six rows",
             6,
@@ -61,7 +61,8 @@ test "rows"
             ],
         ),
     ]
-    |> subtests (description, count, expected), description
+
+    subtests cases, (description, count, expected), description
         assert pascals_triangle.rows(count) == expected
     end
 end

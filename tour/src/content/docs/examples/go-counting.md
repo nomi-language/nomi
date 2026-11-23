@@ -28,14 +28,14 @@ end
 /// An area of connected empty points and who owns it: the player whose
 /// stones alone border it, or neither.
 pub struct Territory
-    owner: Owner
+    owner:  Owner
     points: Set<Point>
 end
 
 /// Every empty point of a board, by who owns the territory it lies in.
 pub struct Territories
-    black: Set<Point>
-    white: Set<Point>
+    black:   Set<Point>
+    white:   Set<Point>
     neither: Set<Point>
 end
 
@@ -47,9 +47,9 @@ pub fn territory(board: List<String>, x: Int, y: Int) -> Result<Territory, Strin
     points = read(board)
 
     case Map.get(points, (x, y))
-        None -> Err("Invalid coordinate")
+        None      -> Err("Invalid coordinate")
         Some(" ") -> Ok(fill(points, (x, y)))
-        Some(_) -> Ok({owner: .Neither, points: []})
+        Some(_)   -> Ok({owner: .Neither, points: []})
     end
 end
 
@@ -84,11 +84,12 @@ end
 fn fill(points: Map<Point, String>, start: Point) -> Territory
     (area, borders) = spread(points, [start], [start], [])
 
-    owner = case Iter.to_list(borders)
-        ["B"] -> Owner.Black
-        ["W"] -> .White
-        _ -> .Neither
-    end
+    owner =
+        case Iter.to_list(borders)
+            ["B"] -> Owner.Black
+            ["W"] -> .White
+            _     -> .Neither
+        end
 
     {owner:, points: area}
 end
@@ -96,10 +97,10 @@ end
 /// Grows `area` from the points of `frontier` through empty neighbours,
 /// collecting the stones it touches in `borders`.
 fn spread(
-    points: Map<Point, String>,
+    points:   Map<Point, String>,
     frontier: List<Point>,
-    area: Set<Point>,
-    borders: Set<String>,
+    area:     Set<Point>,
+    borders:  Set<String>,
 ) -> (Set<Point>, Set<String>)
     case frontier
         [] ->
@@ -134,8 +135,8 @@ end
 
 fn add(found: Territories, territory: Territory) -> Territories
     case territory.owner
-        .Black -> {..found, black: Set.union(.., territory.points)}
-        .White -> {..found, white: Set.union(.., territory.points)}
+        .Black   -> {..found, black: Set.union(.., territory.points)}
+        .White   -> {..found, white: Set.union(.., territory.points)}
         .Neither -> {..found, neither: Set.union(.., territory.points)}
     end
 end
@@ -169,11 +170,11 @@ test "territory"
             4,
             Ok({owner: .Neither, points: [(0, 3), (0, 4), (1, 4)]}),
         ),
-        ("A stone and not a territory on 5x5 board", 1, 1, Ok({owner: .Neither, points: []})),
-        ("Invalid because X is too low for 5x5 board", -1, 1, Err("Invalid coordinate")),
-        ("Invalid because X is too high for 5x5 board", 5, 1, Err("Invalid coordinate")),
-        ("Invalid because Y is too low for 5x5 board", 1, -1, Err("Invalid coordinate")),
-        ("Invalid because Y is too high for 5x5 board", 1, 5, Err("Invalid coordinate")),
+        ("A stone and not a territory on 5x5 board",    1,  1,  Ok({owner: .Neither, points: []})),
+        ("Invalid because X is too low for 5x5 board",  -1, 1,  Err("Invalid coordinate")),
+        ("Invalid because X is too high for 5x5 board", 5,  1,  Err("Invalid coordinate")),
+        ("Invalid because Y is too low for 5x5 board",  1,  -1, Err("Invalid coordinate")),
+        ("Invalid because Y is too high for 5x5 board", 1,  5,  Err("Invalid coordinate")),
     ]
 
     subtests cases, (description, x, y, expected), description
@@ -217,7 +218,7 @@ test result: ok. 11 passed, 0 failed
 ## How it's written
 
 - The board is read once into a `Map<Point, String>` from each point, `(x, y)`, to what stands on it. A point off the board has no key, so the bounds check in `territory` is one `Map.get` answering `None`, and the flood fill only ever asks the map.
-- `territory` answers a `Territory`, a struct of its `owner` and its `points` as a `Set<Point>`, since the canonical territories are unordered lists. The owner is an `Owner` enum, `Black`, `White` and `Neither`, where the canonical data writes `"NONE"`; `None` is `Maybe`'s variant, so the third owner has another name.
+- `territory` answers a `Territory`, a struct of its `owner` and its `points` as a `Set<Point>`, since the canonical territories are unordered lists. The owner is an `Owner` enum, `Black`, `White` and `Neither`, where the canonical data writes `"NONE"`; `None` is `Option`'s variant, so the third owner has another name.
 - `fill` grows a territory from one empty point with `spread`, a recursion over a frontier list that collects the area and the stones it touches. The owner is the colour of those stones when there is exactly one, which is a `case` over the set as a list: `["B"]`, `["W"]`, or anything else.
 - `territories` folds over the empty points with `Iter.reduce`, filling each point no territory has claimed yet and adding the territory to its owner's set.
 - The one error, "Invalid coordinate", is a `String`, as in grains: an enum of one variant would add a type and say nothing more.

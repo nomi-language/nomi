@@ -332,9 +332,9 @@
           }
         },
         {
-          "comment": "`variant`, `open` and `derive` are contextual keywords; like the bat syntax, match them everywhere.",
+          "comment": "`open` and `derive` are contextual keywords; like the bat syntax, match them everywhere.",
           "name": "keyword.declaration.nomi",
-          "match": "\\b(?:pub|opaque|export|once|fn|type|struct|enum|interface|impl|derive|for|go|gopkg|extends|embeds|typealias|extern|import|as|where|with|defer|test|setup|self|variant|open)\\b"
+          "match": "\\b(?:pub|opaque|export|once|fn|type|refine|struct|enum|interface|impl|derive|for|embeds|typealias|extern|import|as|where|with|defer|test|setup|self|open)\\b"
         },
         {
           "comment": "`clock` and `boot` are keywords only as a test group's lines.",
@@ -387,7 +387,7 @@
           "match": "(?<=[A-Za-z0-9_?!)\\]}\"])\\?"
         },
         {
-          "name": "keyword.operator.word.nomi",
+          "name": "keyword.other.word.nomi",
           "match": "\\b(?:and|or|not|is|in)\\b"
         },
         {

@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/artifactcache"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/doctest"
 	"github.com/nomi-language/nomi/internal/lexer"
@@ -569,8 +570,19 @@ func treeSitterCLI(t *testing.T) func(args ...string) (string, error) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		// One compiled grammar per checkout, kept across runs and dropped
+		// as every cache's entries are, once nothing has used it for
+		// artifactcache.Unused: a removed worktree's goes then.
 		sum := sha256.Sum256([]byte(grammar))
-		libdir = filepath.Join(os.TempDir(), "nomi-tree-sitter-lib", hex.EncodeToString(sum[:8]))
+		parent, key := filepath.Join(os.TempDir(), "nomi-tree-sitter-lib"), hex.EncodeToString(sum[:8])
+		libdir = filepath.Join(parent, key)
+		if err := os.MkdirAll(libdir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if info, err := os.Stat(libdir); err == nil {
+			artifactcache.Touch(libdir, info)
+		}
+		artifactcache.Prune(parent, key, artifactcache.Unused)
 	}
 	if err := os.MkdirAll(libdir, 0o755); err != nil {
 		t.Fatal(err)

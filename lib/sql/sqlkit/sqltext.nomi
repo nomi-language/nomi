@@ -33,10 +33,10 @@ derive Equatable for Kind
 /// One token: its kind, its text as written, and where it is in the SQL,
 /// by grapheme from the start.
 pub struct Token
-    kind: Kind
-    text: String
+    kind:  Kind
+    text:  String
     start: Int
-    stop: Int
+    stop:  Int
 end
 
 derive Equatable for Token
@@ -76,7 +76,7 @@ fn scan(text: String, chars: Vector<String>, i: Int, acc: List<Token>) -> List<T
 end
 
 fn at(chars: Vector<String>, i: Int) -> String
-    Vector.get(chars, i) |> Maybe.with_default("")
+    Vector.get(chars, i) |> Option.with_default("")
 end
 
 fn token_at(chars: Vector<String>, i: Int, c: String) -> (Kind, Int)
@@ -122,15 +122,15 @@ end
 fn skip(chars: Vector<String>, i: Int, keep: (String) -> Bool) -> Int
     case Vector.get(chars, i)
         Some(c) when keep(c) -> skip(chars, i + 1, keep)
-        _ -> i
+        _                    -> i
     end
 end
 
 fn block_end(chars: Vector<String>, i: Int) -> Int
     case Vector.get(chars, i)
-        None -> i
+        None                                   -> i
         Some("*") when at(chars, i + 1) == "/" -> i + 2
-        Some(_) -> block_end(chars, i + 1)
+        Some(_)                                -> block_end(chars, i + 1)
     end
 end
 
@@ -140,8 +140,8 @@ fn quote_end(chars: Vector<String>, i: Int, quote: String) -> Int
     case Vector.get(chars, i)
         None -> i
         Some(c) when c == quote and at(chars, i + 1) == quote -> quote_end(chars, i + 2, quote)
-        Some(c) when c == quote -> i + 1
-        Some(_) -> quote_end(chars, i + 1, quote)
+        Some(c) when c == quote                               -> i + 1
+        Some(_)                                               -> quote_end(chars, i + 1, quote)
     end
 end
 
@@ -156,38 +156,40 @@ end
 /// them: `"name!"` asserts the column is never NULL, `"name?"` that it may
 /// be, and `"name: Type"` (or `"name!: Type"`) gives its Nomi type.
 pub struct Override
-    column: String
-    nullable: Maybe<Bool>
-    type_text: Maybe<String>
-    token: Token
+    column:    String
+    nullable:  Option<Bool>
+    type_text: Option<String>
+    token:     Token
 end
 
 /// The override a quoted name holds, if it holds one.
 //! t = Token{kind: Kind.Quoted, text: "\"n!: Int\"", start: 0, stop: 9}
 //! o = sqltext.override(t)
 //!
-//! assert o |> Maybe.map(fn x -> (x.column, x.nullable, x.type_text)) == Some(
+//! assert o |> Option.map(fn x -> (x.column, x.nullable, x.type_text)) == Some(
 //!     ("n", Some(False), Some("Int"))
 //! )
 //!
 //! assert sqltext.override({..t, text: "\"n\""}) == None
 //
-pub fn override(token: Token) -> Maybe<Override>
+pub fn override(token: Token) -> Option<Override>
     if token.kind != Kind.Quoted then return None
     inner = token.text |> cut_prefix("\"") |> cut_suffix("\"")
 
-    (head, type_text) = case String.split(inner, ":")
-        [name, ty] -> (String.trim(name), Some(String.trim(ty)))
-        _ -> (inner, None)
-    end
+    (head, type_text) =
+        case String.split(inner, ":")
+            [name, ty] -> (String.trim(name), Some(String.trim(ty)))
+            _          -> (inner, None)
+        end
 
-    (column, nullable) = if String.ends_with(head, "!") then
-        (cut_suffix(head, "!"), Some(False))
-    else if String.ends_with(head, "?") then
-        (cut_suffix(head, "?"), Some(True))
-    else
-        (head, None)
-    end
+    (column, nullable) =
+        if String.ends_with(head, "!") then
+            (cut_suffix(head, "!"), Some(False))
+        else if String.ends_with(head, "?") then
+            (cut_suffix(head, "?"), Some(True))
+        else
+            (head, None)
+        end
 
     if nullable == None and type_text == None then
         None
@@ -205,7 +207,7 @@ end
 fn sent(token: Token) -> String
     case override(token)
         Some(o) -> "\"${o.column}\""
-        None -> token.text
+        None    -> token.text
     end
 end
 
@@ -285,18 +287,19 @@ end
 /// The token of the SQL `sqlite_sql` writes at byte `offset`: where an
 /// error SQLite reports at that offset is in the query's SQL.
 //! tokens = sqltext.tokens("SELECT  @x, nope")
-//! assert sqltext.token_at_offset(tokens, 11) |> Maybe.map(fn t -> t.text) == Some("nope")
+//! assert sqltext.token_at_offset(tokens, 11) |> Option.map(fn t -> t.text) == Some("nope")
 //
-pub fn token_at_offset(tokens: List<Token>, offset: Int) -> Maybe<Token>
+pub fn token_at_offset(tokens: List<Token>, offset: Int) -> Option<Token>
     (found, _, _) = Iter.reduce(pieces(tokens), (None, 0, 0), fn acc, piece ->
         (found, at, params) = acc
         (token, text) = piece
 
-        (width, next_params) = if token.kind == Kind.Param then
-            (byte_length("?${params + 1}"), params + 1)
-        else
-            (byte_length(text), params)
-        end
+        (width, next_params) =
+            if token.kind == Kind.Param then
+                (byte_length("?${params + 1}"), params + 1)
+            else
+                (byte_length(text), params)
+            end
 
         if found == None and offset < at + width and token.kind != Kind.Space then
             break (Some(token), at + width, next_params)
@@ -307,7 +310,7 @@ pub fn token_at_offset(tokens: List<Token>, offset: Int) -> Maybe<Token>
 
     case found
         Some(t) -> Some(t)
-        None -> tokens |> Iter.filter(fn t -> t.kind != Kind.Space) |> Iter.last()
+        None    -> tokens |> Iter.filter(fn t -> t.kind != Kind.Space) |> Iter.last()
     end
 end
 
@@ -419,9 +422,12 @@ end
 /// The type a select item casts its whole value to, as written:
 /// `DECIMAL(12, 2)` of `CAST(sum(total) AS DECIMAL(12, 2)) AS revenue`. An
 /// item that is not one `CAST`, with or without a name, has none.
-//! cast = fn text: String ->
-//!     sqltext.select_items(sqltext.tokens(text)) |> Iter.first() |> Maybe.flat_map(sqltext.cast_type)
-//! end
+//! cast =
+//!     fn text: String ->
+//!         sqltext.select_items(sqltext.tokens(text))
+//!         |> Iter.first()
+//!         |> Option.flat_map(sqltext.cast_type)
+//!     end
 //!
 //! assert cast("SELECT CAST(sum(o.total) AS DECIMAL(12, 2)) AS \"revenue!\" FROM o")
 //!     == Some("DECIMAL(12, 2)")
@@ -430,14 +436,15 @@ end
 //! assert cast("SELECT CAST(x AS INTEGER) + 1 FROM o") == None
 //! assert cast("SELECT total FROM o") == None
 //
-pub fn cast_type(item: List<Token>) -> Maybe<String>
+pub fn cast_type(item: List<Token>) -> Option<String>
     words = solid(item) |> Iter.to_vector()
 
-    text_at = fn i: Int ->
-        Vector.get(words, i)
-        |> Maybe.map(fn t -> String.uppercase(t.text))
-        |> Maybe.with_default("")
-    end
+    text_at =
+        fn i: Int ->
+            Vector.get(words, i)
+            |> Option.map(fn t -> String.uppercase(t.text))
+            |> Option.with_default("")
+        end
 
     if text_at(0) != "CAST" or text_at(1) != "(" then return None
 
@@ -508,13 +515,14 @@ pub fn table_names(tokens: List<Token>) -> List<(String, String)>
             table = word_at(words, i + 1)
             next = word_at(words, i + 2)
 
-            alias = if String.uppercase(next) == "AS" then
-                word_at(words, i + 3)
-            else if is_name(next) and not is_keyword(next) then
-                next
-            else
-                table
-            end
+            alias =
+                if String.uppercase(next) == "AS" then
+                    word_at(words, i + 3)
+                else if is_name(next) and not is_keyword(next) then
+                    next
+                else
+                    table
+                end
 
             if is_name(table) then [(table, alias)] else []
         else
@@ -526,9 +534,9 @@ end
 
 fn word_at(words: Vector<Token>, i: Int) -> String
     case Vector.get(words, i)
-        Some(t) when t.kind == Kind.Word -> t.text
+        Some(t) when t.kind == Kind.Word   -> t.text
         Some(t) when t.kind == Kind.Quoted -> t.text |> cut_prefix("\"") |> cut_suffix("\"")
-        _ -> ""
+        _                                  -> ""
     end
 end
 
@@ -589,9 +597,9 @@ end
 //
 pub fn outer_joined(
     tokens: List<Token>,
-    plan: List<String>,
+    plan:   List<String>,
     tables: List<String>,
-) -> Maybe<List<String>>
+) -> Option<List<String>>
     left =
         plan
         |> Iter.filter(fn line -> "LEFT-JOIN" in line)
@@ -603,7 +611,7 @@ pub fn outer_joined(
         table_names(tokens)
         |> Iter.flat_map(fn (t, alias) ->
             Iter.find(tables, fn s -> String.lowercase(s) == String.lowercase(t))
-            |> Maybe.map(fn s -> (s, alias))
+            |> Option.map(fn s -> (s, alias))
             |> listed()
         end)
         |> Iter.to_list()
@@ -626,7 +634,7 @@ end
 fn plan_alias(line: String) -> String
     case String.words(line) |> Iter.to_list()
         [_, name, ..] -> name
-        _ -> ""
+        _             -> ""
     end
 end
 
@@ -648,19 +656,19 @@ end
 
 /// `s` without `prefix`, or `s` when it does not start with it.
 pub fn cut_prefix(s: String, prefix: String) -> String
-    String.strip_prefix(s, prefix) |> Maybe.with_default(s)
+    String.strip_prefix(s, prefix) |> Option.with_default(s)
 end
 
 /// `s` without `suffix`, or `s` when it does not end with it.
 pub fn cut_suffix(s: String, suffix: String) -> String
-    String.strip_suffix(s, suffix) |> Maybe.with_default(s)
+    String.strip_suffix(s, suffix) |> Option.with_default(s)
 end
 
-/// The value a `Maybe` holds, as a list of none or one.
-pub fn listed<T>(m: Maybe<T>) -> List<T>
+/// The value an `Option` holds, as a list of none or one.
+pub fn listed<T>(m: Option<T>) -> List<T>
     case m
         Some(v) -> [v]
-        None -> []
+        None    -> []
     end
 end
 
@@ -671,5 +679,5 @@ end
 pub fn position(text: String, index: Int) -> (Int, String)
     before = String.slice(text, 0, index)
     lines = String.split(before, "\n")
-    (Iter.count(lines) - 1, Iter.last(lines) |> Maybe.with_default(""))
+    (Iter.count(lines) - 1, Iter.last(lines) |> Option.with_default(""))
 end

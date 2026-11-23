@@ -16,9 +16,9 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 /// An animal the old lady swallows: its name, the line sung about it when
 /// she swallows it, and what follows its name when it is the one caught.
 struct Animal
-    name: String
-    reaction: Maybe<String> = None
-    detail: String = ""
+    name:     String
+    reaction: Option<String> = None
+    detail:   String = ""
 end
 
 /// The animals in the order she swallows them. Nothing is said about the fly:
@@ -26,9 +26,9 @@ end
 once animals = [
     Animal{name: "fly"},
     {
-        name: "spider",
+        name:     "spider",
         reaction: Some("It wriggled and jiggled and tickled inside her."),
-        detail: " that wriggled and jiggled and tickled inside her",
+        detail:   " that wriggled and jiggled and tickled inside her",
     },
     {name: "bird", reaction: Some("How absurd to swallow a bird!")},
     {name: "cat", reaction: Some("Imagine that, to swallow a cat!")},
@@ -45,16 +45,17 @@ once closing = "I don't know why she swallowed the fly. Perhaps she'll die."
 
 /// The lines of verses `start` to `end`, both included, counting from 1, with
 /// an empty line between two verses.
-pub fn recite(start: Int, stop: Int) -> List<String>
+pub fn recite(start: PositiveInt, stop: Int) -> List<String>
     start..=stop
-    |> Iter.map(verse)
+    |> Iter.map(&verse(&1))
     |> Iter.intersperse([""])
     |> Iter.flatten()
+    |> Iter.to_list()
 end
 
 /// Verse `number`: the new animal, what she said about it, and every animal
 /// caught back down to the fly.
-fn verse(number: Int) -> List<String>
+fn verse(number: PositiveInt) -> List<String>
     if number > Iter.count(animals) then return horse_verse
 
     swallowed = animals |> Iter.take(number) |> Iter.reverse()
@@ -74,7 +75,7 @@ end
 import food_chain
 
 test "food chain"
-    [
+    cases: List<(String, PositiveInt, Int, List<String>)> = [
         (
             "fly",
             1,
@@ -252,7 +253,8 @@ test "food chain"
             ],
         ),
     ]
-    |> subtests (description, start, stop, expected), description
+
+    subtests cases, (description, start, stop, expected), description
         assert food_chain.recite(start, stop) == expected
     end
 end
@@ -266,7 +268,7 @@ test result: ok. 10 passed, 0 failed
 
 - The song is data: a list of `Animal` structs with a name, the line sung when she swallows it, and a `detail` that follows its name when it is the one caught. Only the spider has a detail ("that wriggled and jiggled and tickled inside her"), so the field defaults to `""`, and the fly, about which nothing is sung, leaves its `reaction` at its default, `None`.
 - A verse takes the animals swallowed so far, newest first. The chain of "She swallowed the X to catch the Y" lines zips that list with itself shifted by one, so each line pairs a predator with its prey and no line is built by index.
-- A list literal's spread takes any `Iter` of its elements, and a `Maybe` is an `Iter` of zero or one, so `..newest.reaction` splices the reaction's line, or no line for the fly, and `..chain` splices the lazy chain of lines with no `Iter.to_list`.
+- A list literal's spread takes any `Iter` of its elements, and an `Option` is an `Iter` of zero or one, so `..newest.reaction` splices the reaction's line, or no line for the fly, and `..chain` splices the lazy chain of lines with no `Iter.to_list`.
 - The horse is not an `Animal`: its verse is the opening and "She's dead, of course!", with no chain and no closing line, so it is a fixed `horse_verse` that `verse` answers for any number past the cow.
 - The newest animal is taken with a list pattern, `[newest, ..] = swallowed`, whose `else` is `unreachable`, since every verse up to the cow swallows the fly at least (style §29).
 - `recite` answers lines with an empty line between two verses, as bottle-song does.

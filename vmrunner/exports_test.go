@@ -2,6 +2,7 @@ package vmrunner_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -79,7 +80,7 @@ export fn describe(o: Outcome) -> String
 end
 
 export fn divide(a: Int, b: Int) -> Int
-    a / b
+    a / NonZeroInt.try_from(b)!
 end
 
 export fn huge() -> Int
@@ -116,7 +117,7 @@ func start(t *testing.T, src string) (*vmrunner.Instance, *bytes.Buffer) {
 
 func call(t *testing.T, in *vmrunner.Instance, name, args string) string {
 	t.Helper()
-	got, err := in.Call(name, []byte(args))
+	got, err := in.Call(context.Background(), name, []byte(args))
 	if err != nil {
 		t.Fatalf("%s(%s): %v", name, args, err)
 	}
@@ -125,7 +126,7 @@ func call(t *testing.T, in *vmrunner.Instance, name, args string) string {
 
 func callFails(t *testing.T, in *vmrunner.Instance, name, args, want string) {
 	t.Helper()
-	got, err := in.Call(name, []byte(args))
+	got, err := in.Call(context.Background(), name, []byte(args))
 	if err == nil {
 		t.Fatalf("%s(%s) answered %s, want the error %q", name, args, got, want)
 	}
@@ -164,9 +165,71 @@ func TestInstance_CallsRoundTripStructsAndEnums(t *testing.T) {
 	}
 }
 
+const results = `import std::json.{FromJson, ToJson}
+
+struct Lookup
+    id: Int
+    answer: Result<String, String>
+end
+
+derive ToJson for Lookup
+derive FromJson for Lookup
+
+export fn halve(n: Int) -> Result<Int, String>
+    if n % 2 == 0 then Ok(n / 2) else Err("${n} is odd")
+end
+
+export fn describe(r: Result<Int, String>) -> String
+    case r
+        Ok(n)  -> "ok ${n}"
+        Err(e) -> "err ${e}"
+    end
+end
+
+export fn settle(l: Lookup) -> Lookup
+    {..l, answer: Result.map(l.answer, &String.uppercase(&1))}
+end
+`
+
+// A Result crosses an exported function as an object with one key, as a
+// derived enum's payload variant does: a result's two arms, an argument
+// read back, and a struct field derived over it. An `Err` result is a
+// value the host receives, not the call's failure. FromJson refuses an
+// object with no key, both keys or another key, and anything not an
+// object.
+func TestInstance_AResultCrossesAsAnObjectWithOneKey(t *testing.T) {
+	in, _ := start(t, results)
+	even := call(t, in, "halve", `[8]`)
+	if even != `{"Ok":4}` {
+		t.Fatalf("halve(8) answered %s", even)
+	}
+	odd := string(in.CallResult(context.Background(), "halve", []byte(`[7]`)))
+	if odd != `{"ok":{"Err":"7 is odd"}}` {
+		t.Fatalf("halve(7) answered %s", odd)
+	}
+	if got := call(t, in, "describe", `[`+even+`]`); got != `"ok 4"` {
+		t.Fatalf("describe(%s) answered %s", even, got)
+	}
+	if got := call(t, in, "describe", `[{"Err": "no"}]`); got != `"err no"` {
+		t.Fatalf("describe of an Err answered %s", got)
+	}
+	if got := call(t, in, "settle", `[{"id": 7, "answer": {"Ok": "ada"}}]`); got != `{"id":7,"answer":{"Ok":"ADA"}}` {
+		t.Fatalf("settle answered %s", got)
+	}
+	const arg = "argument `r` of `describe(r: Result<Int, String>) -> String`: "
+	const shape = `expected Result as {"Ok": value} or {"Err": error}, got `
+	callFails(t, in, "describe", `[{}]`, arg+shape+"object with no keys")
+	callFails(t, in, "describe", `[{"Ok": 1, "Err": "x"}]`, arg+shape+`object with keys "Err", "Ok"`)
+	callFails(t, in, "describe", `[{"ok": 1}]`, arg+shape+`object with keys "ok"`)
+	callFails(t, in, "describe", `[3]`, arg+shape+"int")
+	callFails(t, in, "describe", `[{"Ok": "4"}]`, arg+"Ok: expected Int, got string")
+	callFails(t, in, "settle", `[{"id": 7, "answer": {"Err": 3}}]`,
+		"argument `l` of `settle(l: Lookup) -> Lookup`: answer.Err: expected String, got int")
+}
+
 func TestInstance_EachFailureIsAnErrorAndTheNextCallRuns(t *testing.T) {
 	in, _ := start(t, hangman)
-	callFails(t, in, "divide", `[1, 0]`, "line 50: division by zero")
+	callFails(t, in, "divide", `[1, 0]`, "line 50: `NonZeroInt.try_from(b)` found nothing")
 	if got := call(t, in, "divide", `[7, 2]`); got != "3" {
 		t.Fatalf("divide after a trap answered %s", got)
 	}
@@ -285,7 +348,7 @@ func TestInstance_BootLeavesMainToTheHost(t *testing.T) {
 		t.Fatalf("one answered %s", got)
 	}
 	for range 2 {
-		if err := in.Main(); err != nil {
+		if err := in.Main(context.Background()); err != nil {
 			t.Fatalf("Main: %v", err)
 		}
 	}
@@ -301,7 +364,7 @@ func TestInstance_MainOfAProgramWithNoMain(t *testing.T) {
 		t.Fatalf("Boot: %v", err)
 	}
 	defer in.Close()
-	if err := in.Main(); err != vmrunner.ErrNoMain {
+	if err := in.Main(context.Background()); err != vmrunner.ErrNoMain {
 		t.Fatalf("Main answered %v, want ErrNoMain", err)
 	}
 }
@@ -310,19 +373,19 @@ func TestInstance_MainOfAProgramWithNoMain(t *testing.T) {
 // it.
 func TestInstance_CallResultIsOkOrError(t *testing.T) {
 	in, _ := start(t, hangman)
-	if got := string(in.CallResult("new_game", []byte(`["x"]`))); got != `{"ok":{"word":"x","guesses":[]}}` {
+	if got := string(in.CallResult(context.Background(), "new_game", []byte(`["x"]`))); got != `{"ok":{"word":"x","guesses":[]}}` {
 		t.Fatalf("new_game answered %s", got)
 	}
-	if got := string(in.CallResult("shout", []byte(`["x"]`))); got != `{"ok":null}` {
+	if got := string(in.CallResult(context.Background(), "shout", []byte(`["x"]`))); got != `{"ok":null}` {
 		t.Fatalf("shout answered %s", got)
 	}
-	got := in.CallResult("divide", []byte(`[1, 0]`))
+	got := in.CallResult(context.Background(), "divide", []byte(`[1, 0]`))
 	var answer struct {
 		Ok    *json.RawMessage `json:"ok"`
 		Error *string          `json:"error"`
 	}
 	if err := json.Unmarshal(got, &answer); err != nil || answer.Ok != nil || answer.Error == nil ||
-		!strings.Contains(*answer.Error, "division by zero") {
+		!strings.Contains(*answer.Error, "found nothing") {
 		t.Fatalf("divide by zero answered %s (%v)", got, err)
 	}
 }

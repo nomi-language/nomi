@@ -119,7 +119,7 @@ end
 
 derive %s for E
 
-fn shape() -> Maybe<Json>
+fn shape() -> Option<Json>
   None
 end
 `, iface)
@@ -144,10 +144,10 @@ end
 }
 
 // buildStdFileForDerive analyses src as if it were the std module file
-// std/<name>.nomi, with the stdlib's impl index attached, and answers
-// CheckDeriveBounds' errors. The missing-impl pass leaves out a demand
-// whose every recording is std's own, so this is the only place a std
-// derive over a component without the impl is reported.
+// std/<name>.nomi, with the stdlib's impl index attached, and answers the
+// check's errors. The missing-impl pass leaves out a demand whose every
+// recording is std's own, so the checker reports a std derive over a
+// component without the impl itself (reportStdDeriveGaps).
 func buildStdFileForDerive(t *testing.T, name, src string) []analysis.TypeError {
 	t.Helper()
 	nodes, perrs := parser.ParseWithRecovery(lexer.Lex(src))
@@ -158,7 +158,9 @@ func buildStdFileForDerive(t *testing.T, name, src string) []analysis.TypeError 
 	lib := loadStdlibOnce()
 	fa := analysis.BuildFileWithStdlibAtPath(nodes, lib.Primitives, lib.Modules, "", nil, "std/"+name+".nomi")
 	analysis.AttachStdlibProjectImpls(fa, lib.Files)
-	return analysis.CheckDeriveBounds(fa, nodes, fa.Program().ImplIndex, nil)
+	errs := analysis.CheckDeriveBounds(fa, nodes, nil)
+	analysis.BuildTypes(fa, nodes)
+	return append(errs, analysis.CheckTypes(fa, nodes)...)
 }
 
 // A derive in std over a component with no impl of the interface is an
@@ -167,11 +169,16 @@ func buildStdFileForDerive(t *testing.T, name, src string) []analysis.TypeError 
 // passed the front end, and its derived bodies (`Hashable`, `Comparable`,
 // `ToJson`) were declined by the builder. The component here is a struct
 // of the same file with no impls at all, so every interface applies but
-// Equatable and Hashable, which its equality meets.
+// Equatable and Hashable, which its equality meets. A JSON derive names
+// its interface through the module's import, as std/jobs does.
 func TestStdDeriveOverAComponentWithoutTheImplIsRefused(t *testing.T) {
 	for _, iface := range componentCheckedDerives {
 		t.Run(iface, func(t *testing.T) {
-			src := fmt.Sprintf(`pub struct Shape
+			imports, line := "", 7
+			if iface == "ToJson" || iface == "FromJson" {
+				imports, line = "import json."+iface+"\n\n", 9
+			}
+			src := imports + fmt.Sprintf(`pub struct Shape
   path: List<String>
 end
 
@@ -194,8 +201,8 @@ derive %s for JwtError
 			if !ok {
 				t.Fatalf("a std derive over a component with no `%s` is admitted: want %q, got:\n  %s", iface, msg, errMsgs(errs))
 			}
-			if e.File != "std/jwtgap.nomi" || e.Line != 7 || e.Col != 3 {
-				t.Errorf("at %s:%d:%d, want std/jwtgap.nomi:7:3 (the variant)", e.File, e.Line, e.Col)
+			if e.File != "std/jwtgap.nomi" || e.Line != line || e.Col != 3 {
+				t.Errorf("at %s:%d:%d, want std/jwtgap.nomi:%d:3 (the variant)", e.File, e.Line, e.Col, line)
 			}
 			help := fmt.Sprintf("add `derive %[1]s` to `Shape` or write an `impl %[1]s for Shape` block", iface)
 			if len(e.Hints) != 1 || e.Hints[0] != help {
@@ -236,5 +243,103 @@ derive Comparable for Report
 	msg := "no impl of `Comparable` for `Json.ShapeError` (required via `derive Comparable for Report`, field `shapes`)"
 	if _, ok := deriveDiag(errs, msg); !ok {
 		t.Fatalf("a std derive over a List of a component with no `Comparable` is admitted: want %q, got:\n  %s", msg, errMsgs(errs))
+	}
+}
+
+// A derive over a field of a refinement takes the base's impl: a refinement's value
+// is its base's (spec §4 *Refinements*), so `year: Int64` and a field of the
+// program's own refinement of Int are compared, hashed and shown as Ints.
+func TestDeriveOverARefinementComponentUsesTheBase(t *testing.T) {
+	for _, iface := range []string{"Equatable", "Hashable", "Comparable", "Display"} {
+		t.Run(iface, func(t *testing.T) {
+			src := fmt.Sprintf(`import std::int.Int64
+
+refine Small Int when fn n -> n < 100
+
+struct S
+  year: Int64
+  small: Small
+end
+
+derive %s for S
+`, iface)
+			fa := buildWithStdlibForDerive(src)
+			if len(fa.TypeErrors) != 0 {
+				t.Fatalf("a derive over refinement fields is refused:\n  %s", errMsgs(fa.TypeErrors))
+			}
+		})
+	}
+}
+
+// A refinement of several parents has their base's impls too: the program's
+// own `Pos` over `NonNeg and NonZero`, std's PositiveInt (NonNegativeInt
+// and NonZeroInt), and a field written as the intersection itself.
+func TestDeriveOverAnIntersectionRefinementComponentUsesTheBase(t *testing.T) {
+	for _, iface := range []string{"Equatable", "Hashable", "Comparable", "Display"} {
+		t.Run(iface, func(t *testing.T) {
+			src := fmt.Sprintf(`refine NonNeg Int when fn n -> n >= 0
+refine NonZero Int when fn n -> n != 0
+refine Pos NonNeg and NonZero when fn n -> n > 0
+
+struct S
+  own: Pos
+  std: PositiveInt
+  both: NonNegativeInt and NonZeroInt
+end
+
+derive %s for S
+`, iface)
+			fa := buildWithStdlibForDerive(src)
+			if len(fa.TypeErrors) != 0 {
+				t.Fatalf("a derive over intersection refinement fields is refused:\n  %s", errMsgs(fa.TypeErrors))
+			}
+		})
+	}
+}
+
+// A std file checked on its own derives over a PositiveInt field as over
+// an Int, as std/jobs's `Rate` does. vmhost's
+// TestCheck_EveryStdlibFileChecksClean checks std/jobs itself, as a std
+// module whose scope names neither of PositiveInt's parents.
+func TestStdDeriveOverAPositiveIntFieldIsAccepted(t *testing.T) {
+	for _, iface := range []string{"Equatable", "Hashable", "Comparable"} {
+		t.Run(iface, func(t *testing.T) {
+			src := fmt.Sprintf(`pub struct Rate
+  count: PositiveInt
+  burst: Int = 1
+end
+
+derive %s for Rate
+`, iface)
+			if errs := buildStdFileForDerive(t, "ratealone", src); len(errs) > 0 {
+				t.Fatalf("a std derive over a PositiveInt field is refused:\n  %s", errMsgs(errs))
+			}
+		})
+	}
+}
+
+// A derive's missing Equatable or Hashable says what the component holds
+// that has no equality, by its type.
+func TestDeriveMissingEqualityHelpNamesThePart(t *testing.T) {
+	src := `struct Op
+  name: String
+  run: (Int) -> Int
+end
+
+struct W
+  op: Op
+end
+
+derive Equatable for W
+`
+	fa := buildWithStdlibForDerive(src)
+	want := "no impl of `Equatable` for `Op` (required via `derive Equatable for W`, field `op`)\n" +
+		"help: `Op` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Equatable for Op` block that leaves it out"
+	if len(fa.TypeErrors) != 1 || diagText(fa.TypeErrors[0]) != want {
+		var got []string
+		for _, e := range fa.TypeErrors {
+			got = append(got, diagText(e))
+		}
+		t.Fatalf("want the one error %q, got:\n  %s", want, strings.Join(got, "\n  "))
 	}
 }

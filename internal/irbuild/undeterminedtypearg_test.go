@@ -4,7 +4,7 @@ import "testing"
 
 // A user generic called at a type argument nothing determines, where no
 // value of it is made (spec, "Determined type arguments"), runs at the type
-// the checker closed the argument as (analysis's closed_vars.go); and a
+// the checker closed the argument as (internal/analysis/closed_vars.go); and a
 // value built with such an argument is shown through std's Debug instance.
 func TestIRUndeterminedTypeArgument_Runs(t *testing.T) {
 	if testing.Short() {
@@ -20,16 +20,16 @@ fn count_all<T>(xs: List<T>) -> Int
     Iter.count(xs)
 end
 
-fn first<T>(xs: List<T>) -> Maybe<T>
-    List.head(xs)
+fn first<T>(xs: List<T>) -> Option<T>
+    List.first(xs)
 end
 
 fn main()
     io.inspect(Result.is_ok(ident(Ok(1))))
-    io.inspect(Maybe.is_some(ident(None)))
+    io.inspect(Option.is_some(ident(None)))
     io.inspect(ident(Err("e")) |> Result.is_ok())
     io.inspect(count_all([]))
-    io.inspect(Maybe.is_some(first([])))
+    io.inspect(Option.is_some(first([])))
     f: (Int) -> Int = fn x -> x + 1
     held = (1, Ok(f)).second
     io.inspect(held)

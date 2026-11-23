@@ -1,6 +1,7 @@
 import
     std::comparable.Ordering.{Equal, Greater, Less}
     std::compiler
+    std::decimal.Ratios
     std::decimal.RoundingMode.{Floor, HalfEven, Up}
     test_helpers
 end
@@ -125,7 +126,10 @@ test "decimal arithmetic rejects mixed numeric types"
         """
         |> compiler.check()
 
-    assert test_helpers.has_diagnostic(diagnostics, "binary + type mismatch: Int vs Decimal")
+    assert test_helpers.has_diagnostic(
+        diagnostics,
+        "`+` needs two values of one type, and these are Int and Decimal",
+    )
 end
 
 test "decimal division rounds to 34 significant digits"
@@ -159,7 +163,7 @@ test "decimal division counts significant digits from the first non-zero one"
         == "0.00000000000000000000000000000000000000003333333333333333333333333333333333"
 end
 
-test "decimal division by zero is a runtime error"
+test "decimal division by zero is refused before the program runs"
     result =
         """
         fn main()
@@ -170,7 +174,7 @@ test "decimal division by zero is a runtime error"
         |> compiler.run()
 
     assert Err(message) = result
-    assert "line 3: division by zero" in message
+    assert "line 3, col 12: division by zero: `zero` is 0 here" in message
 end
 
 test "decimal division takes no Int operand"
@@ -182,13 +186,16 @@ test "decimal division takes no Int operand"
         """
         |> compiler.check()
 
-    assert test_helpers.has_diagnostic(diagnostics, "binary / type mismatch: Decimal vs Int")
+    assert test_helpers.has_diagnostic(
+        diagnostics,
+        "`/` needs two values of one type, and these are Decimal and Int",
+    )
 end
 
 test "divide_exact keeps the quotient's scale when it terminates"
     assert Decimal.divide_exact(10.00d, 4d) == Some(2.50d)
-    assert Decimal.divide_exact(10.00d, 4d) |> Maybe.map(Decimal.to_string) == Some("2.50")
-    assert Decimal.divide_exact(1d, 8d) |> Maybe.map(Decimal.to_string) == Some("0.125")
+    assert Decimal.divide_exact(10.00d, 4d) |> Option.map(Decimal.to_string) == Some("2.50")
+    assert Decimal.divide_exact(1d, 8d) |> Option.map(Decimal.to_string) == Some("0.125")
     assert Decimal.divide_exact(-7.5d, 2.5d) == Some(-3d)
 end
 
@@ -197,15 +204,30 @@ test "divide_exact is None when the quotient does not terminate"
     assert Decimal.divide_exact(2d, 6d) == None
 end
 
-test "divide_exact by zero is a runtime error"
+test "divide_exact's divisor is a NonZeroDecimal"
     result =
         """
         fn main()
-          _ = Decimal.divide_exact(1d, 0d)
+          zero = 0d
+          _ = Decimal.divide_exact(1d, zero)
         end
         """
         |> compiler.run()
 
     assert Err(message) = result
-    assert "line 2: division by zero" in message
+    assert "expected NonZeroDecimal, got Decimal" in message
+end
+
+test "a computed divisor goes through NonZeroDecimal.try_from"
+    zero = 0d
+    assert NonZeroDecimal.try_from(zero) == None
+    assert Decimal.divide_exact(1d, NonZeroDecimal.try_from(zero + 8d)!) == Some(0.125d)
+end
+
+test "computed ratios go through Ratios.try_from"
+    prices = [3, 1]
+    assert Ratios.try_from([]) == None
+    assert Ratios.try_from([2, -1]) == None
+    assert Ratios.try_from([0, 0]) == None
+    assert Decimal.allocate(1d, Ratios.try_from(prices)!, 2) == [0.75d, 0.25d]
 end

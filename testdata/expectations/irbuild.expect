@@ -11,21 +11,21 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 373
+records 379
 declared-cases 0
-failing 85
-C assert_subject_test.nomi@295b6bb031afecb5
+failing 84
+C assert_subject_test.nomi@cbda3e84c0be00e0
 E 1
 N 0
 H ea2c94caa8bd40549f69c92bb1b116486d19f399da9728a7d095656772c86cfc
-S -- assert_subject_test.nomi 1120 --
+S -- assert_subject_test.nomi 1121 --
 S
 S import
 S   std::assertions.AssertionFailure
 S   std::testing
 S end
 S
-S fn find(n: Int) -> Maybe<String>
+S fn find(n: Int) -> Option<String>
 S   if n == 1 then Some("Ada") else None
 S end
 S
@@ -125,11 +125,11 @@ T ok <dir>/boot_test.nomi :: group / reads the group's app
 T   booted!
 T test result: ok. 1 passed, 0 failed
 T
-C context_value_test.nomi@1c2213ffc405e0bc
+C context_value_test.nomi@85da209ff195e63a
 E 1
 N 0
-H 1d458e8702e1334afe5be057736a067df2885334eba00824a65d6a8ff9f86597
-S -- context_value_test.nomi 1511 --
+H d520bf05e8041c0b1ac37dfe07a0e575c6f3083710aed3227066531cca897c78
+S -- context_value_test.nomi 1513 --
 S type UserId Int
 S
 S type RequestId Int
@@ -140,11 +140,11 @@ S struct Tag
 S   name: String
 S end
 S
-S fn user_of(c: Context) -> Maybe<UserId>
+S fn user_of(c: Context) -> Option<UserId>
 S   Context.value(c, UserId)
 S end
 S
-S fn find_in(c: Context, witness: Type<Tag>) -> Maybe<Tag>
+S fn find_in(c: Context, witness: Type<Tag>) -> Option<Tag>
 S   Context.value(c, witness)
 S end
 S
@@ -205,7 +205,7 @@ T FAIL <dir>/context_value_test.nomi :: a case subject records its scrutinee and
 T   line 53: assertion failed
 T     assert case Context.value(c, UserId)
 T         Some(UserId(id)) -> id == 4
-T         None -> False
+T         None             -> False
 T     end
 T     values:
 T       c
@@ -306,77 +306,33 @@ T FAIL <dir>/control_test.nomi :: traps
 T   todo reached at <dir>/control_test.nomi:11
 T test result: FAILED. 1 passed, 1 failed
 T
-C control_test.nomi@06e34d3e2518006f
-E 1
+C control_test.nomi@15890d571c7191cf
+E 0
 N 0
-H c4f2f94733af0c6eb690195c5b13282cf3483e9a3263a80f99fdd58849d282ab
-S -- control_test.nomi 564 --
-S fn parse(n: Int) -> Result<Int, String>
-S   if n < 0 then
-S     Err("negative")
-S   else
-S     Ok(n)
-S   end
+H 8942642fca1726224acd38340d30fae0c98b37cac55f582aa51a4e98c3d69969
+S -- control_test.nomi 327 --
+S pub struct Sq
+S     s: Int
 S end
 S
-S fn half(n: Int) -> Maybe<Int>
-S   if n % 2 == 0 then
-S     Some(n / 2)
-S   else
-S     None
-S   end
+S impl Sq
+S     pub fn side(q: Sq) -> Int
+S         q.s
+S     end
+S
+S     pub fn area(q: Sq, extra: Int = side(q) * 2, tail: Int = 0) -> Int
+S         q.s * q.s + extra + tail
+S     end
 S end
 S
-S test "an Ok passes through"
-S   v = parse(3)?
-S   assert v == 3
-S end
-S
-S test "an Err ends the case"
-S   v = parse(-1)?
-S   assert v == 1
-S end
-S
-S test "a None ends the case"
-S   h = half(3)?
-S   assert h == 1
-S end
-S
-S test "a piped try"
-S   v = -1 |> parse()?
-S   assert v == 0
-S end
-S
-S test "a try after an assertion that passed"
-S   assert 1 == 1
-S   _ = half(4)?
-S   _ = half(5)?
-S   assert 2 == 3
+S test "a default calls a sibling bare"
+S     assert Sq.area(Sq{s: 3}) == 15
+S     assert Sq.area(Sq{s: 3}, tail: 1) == 16
 S end
 S
 S
-T ok <dir>/control_test.nomi :: an Ok passes through
-T FAIL <dir>/control_test.nomi :: an Err ends the case
-T   line 23: test returned early
-T     parse(-1)?
-T     returned:
-T       Err("negative")
-T FAIL <dir>/control_test.nomi :: a None ends the case
-T   line 28: test returned early
-T     half(3)?
-T     returned:
-T       None
-T FAIL <dir>/control_test.nomi :: a piped try
-T   line 33: test returned early
-T     -1 |> parse()?
-T     returned:
-T       Err("negative")
-T FAIL <dir>/control_test.nomi :: a try after an assertion that passed
-T   line 40: test returned early
-T     half(5)?
-T     returned:
-T       None
-T test result: FAILED. 1 passed, 4 failed
+T ok <dir>/control_test.nomi :: a default calls a sibling bare
+T test result: ok. 1 passed, 0 failed
 T
 C control_test.nomi@17965da5a95b32ad
 E 1
@@ -493,112 +449,153 @@ S
 T ok <dir>/control_test.nomi :: the module-qualified spelling
 T test result: ok. 1 passed, 0 failed
 T
-C control_test.nomi@31ca181f61c6f396
+C control_test.nomi@2bc1f725d06b0884
 E 1
 N 0
-H 5b49ae0b5412a98190ca4cc6cb63b5a47da93060ed0431c2680ad8323199f625
-S -- control_test.nomi 1019 --
-S import
-S   std::io
-S   std::literals.{Fragment, Literal}
+H 44e1c4320c2bf5cf435e403f2b9c20b209d2b40fc6bb6300610d14eeefcbdaa9
+S -- control_test.nomi 709 --
+S import std::io
+S
+S fn get(ok: Bool) -> Result<String, String>
+S   if ok then
+S     Ok("x")
+S   else
+S     Err("no")
+S   end
 S end
 S
-S struct Upper
-S   text: String
+S fn bye()
+S   io.print("deferred")
 S end
 S
-S impl Literal for Upper
-S   fn from_fragments(fragments: List<Fragment<String>>) -> Upper
-S     text = Iter.reduce(fragments, "", fn acc, frag ->
-S       case frag
-S         .Static(s) -> acc + String.uppercase(s)
-S         .Dynamic(v) -> acc + v
+S test "a return arm ends the case"
+S   defer bye()
+S   assert case get(False)
+S     Ok(d) -> d
+S     Err(_) -> return
+S   end == "y"
+S   io.print("not reached")
+S end
+S
+S test "the other arm is the subject"
+S   assert case get(True)
+S     Ok(d) -> d
+S     Err(_) -> return
+S   end == "y"
+S end
+S
+S test "an arm's block that leaves"
+S   assert case get(False)
+S     Ok(d) -> d
+S     Err(e) ->
+S       begin
+S         io.print("left with ${e}")
+S         return
 S       end
-S     end
-S     )
-S     Upper{text:}
+S   end == "y"
+S end
+S
+S test "a subject's operand that leaves"
+S   assert "x" == begin
+S     io.print("operand left")
+S     return
 S   end
 S end
 S
-S test "a tuple"
-S   pair = (1, "one")
-S   assert pair.first == 1
-S   assert pair.second == "uno"
-S end
 S
-S test "a map"
-S   m = {"a" => 1, "b" => 2}
-S   assert Map.size(Map.put(m, "c", 3)) == 3
-S   assert Map.size(m) == 3
-S end
-S
-S test "a set and a vector"
-S   s = Set[1, 2, 1 + 1]
-S   v = Vector[1, 2, 3]
-S   assert Set.size(s) == 2
-S   assert Vector.length(v) == 4
-S end
-S
-S test "a decimal"
-S   assert 1.10d + 2.20d == 3.30d
-S   assert 1.5d == 2.5d
-S end
-S
-S test "a List host call in a case arm"
-S   case [1, 2]
-S     [] -> assert False
-S     [_, ..t] -> assert List.head(t) == Some(3)
+T ok <dir>/control_test.nomi :: a return arm ends the case
+T   deferred
+T FAIL <dir>/control_test.nomi :: the other arm is the subject
+T   line 25: assertion failed
+T     assert case get(True)
+T         Ok(d)  -> d
+T         Err(_) -> return
+T     end == "y"
+T     values:
+T       get(True)
+T         = Ok("x")
+T       case get(True)
+T           Ok(d)  -> d
+T           Err(_) -> return
+T       end
+T         = "x"
+T ok <dir>/control_test.nomi :: an arm's block that leaves
+T   left with no
+T ok <dir>/control_test.nomi :: a subject's operand that leaves
+T   operand left
+T test result: FAILED. 3 passed, 1 failed
+T
+C control_test.nomi@3027523200454d2f
+E 1
+N 0
+H c4f2f94733af0c6eb690195c5b13282cf3483e9a3263a80f99fdd58849d282ab
+S -- control_test.nomi 565 --
+S fn parse(n: Int) -> Result<Int, String>
+S   if n < 0 then
+S     Err("negative")
+S   else
+S     Ok(n)
 S   end
 S end
 S
-S test "a tagged literal"
-S   u = Upper"abc"
-S   io.print(u.text)
-S   assert u.text == "abc"
+S fn half(n: Int) -> Option<Int>
+S   if n % 2 == 0 then
+S     Some(n / 2)
+S   else
+S     None
+S   end
+S end
+S
+S test "an Ok passes through"
+S   v = parse(3)?
+S   assert v == 3
+S end
+S
+S test "an Err ends the case"
+S   v = parse(-1)?
+S   assert v == 1
+S end
+S
+S test "a None ends the case"
+S   h = half(3)?
+S   assert h == 1
+S end
+S
+S test "a piped try"
+S   v = -1 |> parse()?
+S   assert v == 0
+S end
+S
+S test "a try after an assertion that passed"
+S   assert 1 == 1
+S   _ = half(4)?
+S   _ = half(5)?
+S   assert 2 == 3
 S end
 S
 S
-T FAIL <dir>/control_test.nomi :: a tuple
-T   line 26: assertion failed
-T     assert pair.second == "uno"
-T     values:
-T       pair.second
-T         = "one"
-T FAIL <dir>/control_test.nomi :: a map
-T   line 32: assertion failed
-T     assert Map.size(m) == 3
-T     values:
-T       m
-T         = {"a" => 1, "b" => 2}
-T       Map.size(m)
-T         = 2
-T FAIL <dir>/control_test.nomi :: a set and a vector
-T   line 39: assertion failed
-T     assert Vector.length(v) == 4
-T     values:
-T       v
-T         = Vector[1, 2, 3]
-T       Vector.length(v)
-T         = 3
-T FAIL <dir>/control_test.nomi :: a decimal
-T   line 44: assertion failed
-T     assert 1.5d == 2.5d
-T FAIL <dir>/control_test.nomi :: a List host call in a case arm
-T   line 50: assertion failed
-T     assert List.head(t) == Some(3)
-T     values:
-T       t
-T         = [2]
-T       List.head(t)
-T         = Some(2)
-T FAIL <dir>/control_test.nomi :: a tagged literal
-T   ABC
-T   line 57: assertion failed
-T     assert u.text == "abc"
-T     values:
-T       u.text
-T         = "ABC"
-T test result: FAILED. 0 passed, 6 failed
+T ok <dir>/control_test.nomi :: an Ok passes through
+T FAIL <dir>/control_test.nomi :: an Err ends the case
+T   line 23: test returned early
+T     parse(-1)?
+T     returned:
+T       Err("negative")
+T FAIL <dir>/control_test.nomi :: a None ends the case
+T   line 28: test returned early
+T     half(3)?
+T     returned:
+T       None
+T FAIL <dir>/control_test.nomi :: a piped try
+T   line 33: test returned early
+T     -1 |> parse()?
+T     returned:
+T       Err("negative")
+T FAIL <dir>/control_test.nomi :: a try after an assertion that passed
+T   line 40: test returned early
+T     half(5)?
+T     returned:
+T       None
+T test result: FAILED. 1 passed, 4 failed
 T
 C control_test.nomi@3762838aab89050c
 E 0
@@ -650,207 +647,6 @@ T ok <dir>/control_test.nomi :: a namespaced type's impl function
 T ok <dir>/control_test.nomi :: a stdlib module's type-owned function
 T test result: ok. 3 passed, 0 failed
 T
-C control_test.nomi@3e8711ef80ae3aed
-E 1
-N 0
-H a49b49858e8073d52fcbe065136e33e2ed3a0637a64cd8da8bf3ce6d458c7d83
-S -- control_test.nomi 2299 --
-S import std::io
-S
-S enum Code
-S   Num(Int)
-S   Word(String)
-S   Blank
-S end
-S
-S fn parse(s: String) -> Result<Int, String>
-S   case s
-S     "one" -> Ok(1)
-S     _ -> Err("not a number: " + s)
-S   end
-S end
-S
-S fn found(n: Int) -> Maybe<Int>
-S   if n > 0 then Some(n) else None
-S end
-S
-S fn three() -> Code
-S   Code.Num(3)
-S end
-S
-S test "an if statement asserts in its taken arm"
-S   n = 4
-S   if n > 3 then
-S     assert n * 2 == 8
-S     io.print("then")
-S   else
-S     assert n == 0
-S     io.print("else")
-S   end
-S   io.print("after if")
-S end
-S
-S test "a failing assertion inside an else arm"
-S   n = 1
-S   if n > 3 then
-S     assert n == 4
-S   else
-S     doubled = n * 2
-S     matches = doubled == 3
-S     assert matches
-S   end
-S end
-S
-S test "an if without else and an else-if chain"
-S   n = 7
-S   if n == 7 then
-S     io.print("seven")
-S   end
-S   if n < 5 then
-S     io.print("small")
-S   else if n < 10 then
-S     io.print("medium")
-S     assert n < 9
-S     io.print("checked")
-S   else
-S     io.print("large")
-S   end
-S end
-S
-S test "a case statement over an Int"
-S   n = 2
-S   case n
-S     1 -> False
-S     2 ->
-S       label = "two"
-S       assert label == "three"
-S     _ -> True
-S   end
-S end
-S
-S test "a case statement over a user enum"
-S   c = Code.Word("hi")
-S   case c
-S     Code.Num(n) ->
-S       assert n == 3
-S       io.print("num")
-S     Code.Word(w) ->
-S       io.print(w)
-S       assert String.length(w) == 2
-S       io.print("word")
-S     Code.Blank -> io.print("blank")
-S   end
-S   io.print("after case")
-S end
-S
-S test "a case statement over Maybe and Result constructors"
-S   case found(5)
-S     Some(v) ->
-S       assert v == 5
-S       io.print("some")
-S     None -> io.print("none")
-S   end
-S   case parse("x")
-S     Ok(v) -> assert v == 1
-S     Err(e) -> assert e == "not a number: y"
-S   end
-S end
-S
-S test "constructors compared in assertions"
-S   assert found(2) == Some(2)
-S   assert parse("one") == Ok(1)
-S   assert Code.Word(_) = three()
-S end
-S
-S test "a pattern if statement and a pattern if value"
-S   c = three()
-S   if Code.Num(n) = c then
-S     io.print(n)
-S   end
-S   got = if Code.Num(n) = c then
-S     n
-S   else
-S     0
-S   end
-S   assert got == 4
-S end
-S
-S test "a case statement over a list"
-S   xs = [1, 2, 3]
-S   case xs
-S     [] -> io.print("empty")
-S     [h, ..t] ->
-S       assert h == 1
-S       assert t == [3]
-S       io.print("unreached")
-S   end
-S end
-S
-S test "a case value binding"
-S   n = 3
-S   word = case n
-S     1 -> "one"
-S     3 -> "three"
-S     _ -> "many"
-S   end
-S   assert word == "tree"
-S end
-S
-S
-T ok <dir>/control_test.nomi :: an if statement asserts in its taken arm
-T   then
-T   after if
-T FAIL <dir>/control_test.nomi :: a failing assertion inside an else arm
-T   line 43: assertion failed
-T     assert matches
-T     defined as:
-T       doubled == 3
-T ok <dir>/control_test.nomi :: an if without else and an else-if chain
-T   seven
-T   medium
-T   checked
-T FAIL <dir>/control_test.nomi :: a case statement over an Int
-T   line 69: assertion failed
-T     assert label == "three"
-T     values:
-T       label
-T         = "two"
-T ok <dir>/control_test.nomi :: a case statement over a user enum
-T   hi
-T   word
-T   after case
-T FAIL <dir>/control_test.nomi :: a case statement over Maybe and Result constructors
-T   some
-T   line 98: assertion failed
-T     assert e == "not a number: y"
-T     values:
-T       e
-T         = "not a number: x"
-T FAIL <dir>/control_test.nomi :: constructors compared in assertions
-T   line 105: pattern did not match
-T     assert Code.Word(_) = three()
-T     actual: Num(3)
-T FAIL <dir>/control_test.nomi :: a pattern if statement and a pattern if value
-T   3
-T   line 118: assertion failed
-T     assert got == 4
-T     values:
-T       got
-T         = 3
-T FAIL <dir>/control_test.nomi :: a case statement over a list
-T   line 127: assertion failed
-T     assert t == [3]
-T     values:
-T       t
-T         = [2, 3]
-T FAIL <dir>/control_test.nomi :: a case value binding
-T   line 139: assertion failed
-T     assert word == "tree"
-T     values:
-T       word
-T         = "three"
-T test result: FAILED. 3 passed, 7 failed
-T
 C control_test.nomi@40b3c4cac74c1392
 E 0
 N 0
@@ -894,12 +690,12 @@ S
 T ok <dir>/control_test.nomi :: statement blocks declare types
 T test result: ok. 1 passed, 0 failed
 T
-C control_test.nomi@420ec92fb474a707
+C control_test.nomi@48134d4cb9e1ce49
 E 1
 N 0
 H 0bbdc477fbeb087e9e82adbbc7267cbf0d48cbd25f4a94c7a0c2b95dc4ebb6ac
-S -- control_test.nomi 262 --
-S fn find(n: Int) -> Maybe<Int>
+S -- control_test.nomi 263 --
+S fn find(n: Int) -> Option<Int>
 S   if n > 0 then
 S     Some(n)
 S   else
@@ -936,6 +732,41 @@ T       find(4)
 T         = Some(4)
 T test result: FAILED. 1 passed, 2 failed
 T
+C control_test.nomi@489f6900893972f6
+E 0
+N 0
+H 386e00694d85b5eb758d88454bcd41c0ad34f3bcf9001c926d2a9e78ab442899
+S -- control_test.nomi 685 --
+S import std::json.{Json, FromJson}
+S
+S struct User
+S   name: String
+S   age: Option<Int>
+S   nick: Option<String>
+S end
+S
+S derive FromJson for User
+S
+S fn decode(src: String) -> Result<User, String>
+S   case Json.decode(src)
+S     Ok(j) -> Result.map_err(User.from_json(j), fn e -> Json.ShapeError.to_string(e))
+S     Err(_) -> Err("bad json")
+S   end
+S end
+S
+S test "present, absent and mistyped optional fields"
+S   assert Ok(a) = decode("{\"name\": \"a\", \"age\": 3}")
+S   assert a.age == Some(3)
+S   assert a.nick == None
+S   assert Ok(b) = decode("{\"name\": \"b\", \"nick\": \"bee\"}")
+S   assert b.nick == Some("bee")
+S   assert decode("{\"name\": \"c\", \"age\": \"old\"}") == Err("age: expected Int, got string")
+S end
+S
+S
+T ok <dir>/control_test.nomi :: present, absent and mistyped optional fields
+T test result: ok. 1 passed, 0 failed
+T
 C control_test.nomi@4e84a88e12d046d3
 E 1
 N 0
@@ -961,6 +792,52 @@ T         = 3
 T       String.pad_start("7", width: w)
 T         = "  7"
 T test result: FAILED. 1 passed, 1 failed
+T
+C control_test.nomi@538b9309d19907a0
+E 0
+N 0
+H 19afc48ebc8324ae0f1f7c7bd1be225ff7e22f8536889758966eabdcd8d79f35
+S -- control_test.nomi 660 --
+S import std::io
+S
+S fn note(label: String, n: Int) -> Int
+S     io.print(label)
+S     n
+S end
+S
+S pub interface Shape
+S     fn side(value: self) -> Int
+S
+S     open fn area(value: self, scale: Int = note("scale", 1), extra: Int = note("extra", scale * 10 + Shape.side(value)), tail: Int = 0) -> Int
+S         Shape.side(value) * scale + extra + tail
+S     end
+S end
+S
+S pub struct Circle
+S     r: Int
+S end
+S
+S impl Shape for Circle
+S     fn side(c: Circle) -> Int
+S         c.r
+S     end
+S end
+S
+S test "an interface default reads an earlier parameter"
+S     c = Circle{r: 3}
+S     assert Shape.area(c, 2) == 29
+S     assert Circle.area(c) == 16
+S     s: Shape = c
+S     assert Shape.area(s, 2, tail: 1) == 30
+S end
+S
+S
+T ok <dir>/control_test.nomi :: an interface default reads an earlier parameter
+T   extra
+T   scale
+T   extra
+T   extra
+T test result: ok. 1 passed, 0 failed
 T
 C control_test.nomi@7970f23ad61cc154
 E 0
@@ -1112,10 +989,39 @@ T       do_thing(n, &Int.max(&1, 70))
 T         = 77
 T test result: FAILED. 1 passed, 1 failed
 T
+C control_test.nomi@84045075b8092c73
+E 0
+N 0
+H ee4a90d2df0f3243cda5f128a9fb25414e73c0dbee8ff2c632043df0061e6380
+S -- control_test.nomi 293 --
+S import std::testing
+S
+S struct Checker
+S     check: (Bool) -> Bool
+S end
+S
+S fn yes(_b: Bool) -> Bool
+S     True
+S end
+S
+S test "a local named testing"
+S     testing = Checker{check: yes}
+S     assert testing.check(False)
+S end
+S
+S test "std's testing once the local is out of scope"
+S     assert testing.check(True)
+S end
+S
+S
+T ok <dir>/control_test.nomi :: a local named testing
+T ok <dir>/control_test.nomi :: std's testing once the local is out of scope
+T test result: ok. 2 passed, 0 failed
+T
 C control_test.nomi@8793e47d54f1510e
 E 1
 N 0
-H 7b737a4b721f474087a7d3508b2f622bc13b3d7a70ee447150437238298a8a10
+H ab2ffc38b40483d18c24d5fdaf00e03372f1a88633ebfbde540ed6cea153d4ee
 S -- control_test.nomi 429 --
 S struct Duration
 S     ms: Int
@@ -1144,11 +1050,32 @@ T   line 15: assertion failed
 T     assert Duration.as_millis(d) == 999
 T     values:
 T       d
-T         = Duration(1000000000)
+T         = 1s
 T       Duration.as_millis(d)
 T         = 1000
 T ok <dir>/control_test.nomi :: the module-level name outside the block
 T test result: FAILED. 1 passed, 1 failed
+T
+C control_test.nomi@88605ada4ea0ceea
+E 1
+N 0
+H 76f79c6671bf9a0999bd3ce3ede1e9e65310b5fc3919ba045cb75b50fe6a440d
+S -- control_test.nomi 169 --
+S import std::option.Option.{with_default}
+S
+S test "bare prelude methods in an assertion"
+S     assert with_default(Some(1), 2) == 1
+S     assert with_default(None, 2) == 3
+S end
+S
+S
+T FAIL <dir>/control_test.nomi :: bare prelude methods in an assertion
+T   line 5: assertion failed
+T     assert with_default(None, 2) == 3
+T     values:
+T       with_default(None, 2)
+T         = 2
+T test result: FAILED. 0 passed, 1 failed
 T
 C control_test.nomi@8f19f31e65a8ef5c
 E 1
@@ -1255,6 +1182,32 @@ S
 T ok <dir>/control_test.nomi :: aliased owners
 T test result: ok. 1 passed, 0 failed
 T
+C control_test.nomi@9cb0a500e0973e8f
+E 1
+N 0
+H 1362c305379d641dbfbd14d8fc285c485b69fb84773711c4e212db0f540ef74d
+S -- control_test.nomi 363 --
+S test "a named argument past a generic function's omitted default"
+S   assert Iter.sort_by(["bb", "a", "ccc"], key: String.length) == ["a", "bb", "ccc"]
+S   assert (["bb", "a", "ccc"] |> Iter.sort_by(key: String.length)) == ["a", "bb", "ccc"]
+S end
+S
+S test "a failing one reports the call's value"
+S   assert Iter.sort_by(["bb", "a"], key: String.length) == ["bb", "a"]
+S end
+S
+S
+T ok <dir>/control_test.nomi :: a named argument past a generic function's omitted default
+T FAIL <dir>/control_test.nomi :: a failing one reports the call's value
+T   line 7: assertion failed
+T     assert Iter.sort_by(["bb", "a"], key: String.length) == ["bb", "a"]
+T     values:
+T       String.length
+T         = <builtin: strings.String.length>
+T       Iter.sort_by(["bb", "a"], key: String.length)
+T         = ["a", "bb"]
+T test result: FAILED. 1 passed, 1 failed
+T
 C control_test.nomi@a631361f37b55c81
 E 0
 N 0
@@ -1289,6 +1242,40 @@ T ok <dir>/control_test.nomi :: map skips through parentheses
 T ok <dir>/control_test.nomi :: reduce stops through parentheses
 T test result: ok. 2 passed, 0 failed
 T
+C control_test.nomi@aeeaaaf1e6fa366c
+E 0
+N 0
+H 8942642fca1726224acd38340d30fae0c98b37cac55f582aa51a4e98c3d69969
+S -- control_test.nomi 483 --
+S pub interface Shape
+S     fn side(value: self) -> Int
+S
+S     open fn area(value: self, extra: Int = side(value) * 2, tail: Int = 0) -> Int
+S         side(value) * side(value) + extra + tail
+S     end
+S end
+S
+S pub struct Sq
+S     s: Int
+S end
+S
+S impl Shape for Sq
+S     fn side(value: Sq) -> Int
+S         value.s
+S     end
+S end
+S
+S test "a default calls a sibling bare"
+S     assert Shape.area(Sq{s: 3}) == 15
+S     assert Sq.area(Sq{s: 3}, tail: 1) == 16
+S     s: Shape = Sq{s: 3}
+S     assert Shape.area(s) == 15
+S end
+S
+S
+T ok <dir>/control_test.nomi :: a default calls a sibling bare
+T test result: ok. 1 passed, 0 failed
+T
 C control_test.nomi@b28f6e392ee71101
 E 1
 N 0
@@ -1306,83 +1293,6 @@ T FAIL <dir>/control_test.nomi :: a try over a check
 T   line 4: check failed
 T     check 1 == 2
 T test result: FAILED. 0 passed, 1 failed
-T
-C control_test.nomi@b421783c757bced1
-E 1
-N 0
-H 2f09d29ce19f835d5b6ce3bfbc36b6e629c866652635f95951cadeba8eef1add
-S -- control_test.nomi 735 --
-S import std::io
-S
-S fn get(ok: Bool) -> Result<String, String>
-S   if ok then
-S     Ok("x")
-S   else
-S     Err("no")
-S   end
-S end
-S
-S fn bye()
-S   io.print("deferred")
-S end
-S
-S test "a return arm ends the case"
-S   defer bye()
-S   assert case get(False)
-S     Ok(d) -> d
-S     Err(_) -> return
-S   end == "y"
-S   io.print("not reached")
-S end
-S
-S test "the other arm is the subject"
-S   assert case get(True)
-S     Ok(d) -> d
-S     Err(_) -> return
-S   end == "y"
-S end
-S
-S test "an arm's block that leaves"
-S   assert case get(False)
-S     Ok(d) -> d
-S     Err(e) ->
-S       begin
-S         io.print("left with ${e}")
-S         return
-S       end
-S   end == "y"
-S end
-S
-S test "a subject's operand that leaves"
-S   assert "x" == begin
-S     io.print("operand left")
-S     return
-S   end
-S   io.print("not reached")
-S end
-S
-S
-T ok <dir>/control_test.nomi :: a return arm ends the case
-T   deferred
-T FAIL <dir>/control_test.nomi :: the other arm is the subject
-T   line 25: assertion failed
-T     assert case get(True)
-T         Ok(d) -> d
-T         Err(_) -> return
-T     end == "y"
-T     values:
-T       get(True)
-T         = Ok("x")
-T       case get(True)
-T           Ok(d) -> d
-T           Err(_) -> return
-T       end
-T         = "x"
-T ok <dir>/control_test.nomi :: an arm's block that leaves
-T   left with no
-T ok <dir>/control_test.nomi :: a subject's operand that leaves
-T   operand left
-T test result: FAILED. 3 passed, 1 failed
 T
 C control_test.nomi@c58310b9073b637c
 E 1
@@ -1506,7 +1416,7 @@ T
 C control_test.nomi@de91421c50d56f47
 E 1
 N 0
-H 9df82e32d8b8e995c20e487a7f1cee612f7eb5b6bed0d12fc9af444d13cef4ba
+H f0d9ef8d31455385fd4f04313a20795c7177c7458e4c23f95dfbddb0c466a711
 S -- control_test.nomi 235 --
 S import std::calendar.Date
 S
@@ -1529,66 +1439,219 @@ T   line 12: assertion failed
 T     assert Date.to_string(d) == "2026-05-05"
 T     values:
 T       d
-T         = Date{day: 4, month: 5, year: 2026}
+T         = 2026-05-04
 T       Date.to_string(d)
 T         = "2026-05-04"
 T test result: FAILED. 1 passed, 1 failed
 T
-C control_test.nomi@f4d6c9180c86da02
+C control_test.nomi@ef5a064016279d67
 E 0
 N 0
-H 386e00694d85b5eb758d88454bcd41c0ad34f3bcf9001c926d2a9e78ab442899
-S -- control_test.nomi 683 --
-S import std::json.{Json, FromJson}
+H 629e274853fa397fc5d2137ac31ce2a4a05e2d89b0c5e3f53c27b056d5306950
+S -- control_test.nomi 1625 --
+S import std::io
 S
-S struct User
-S   name: String
-S   age: Maybe<Int>
-S   nick: Maybe<String>
+S fn note(label: String, n: Int) -> Int
+S     io.print(label)
+S     n
 S end
 S
-S derive FromJson for User
+S pub interface Shape
+S     fn side(value: self) -> Int
 S
-S fn decode(src: String) -> Result<User, String>
-S   case Json.decode(src)
-S     Ok(j) -> Result.map_err(User.from_json(j), fn e -> Json.ShapeError.to_string(e))
-S     Err(_) -> Err("bad json")
+S     open fn area(value: self, scale: Int = note("shape scale", 1), tail: Int = note("shape tail", scale + Shape.side(value))) -> Int
+S         Shape.side(value) * scale + tail
+S     end
+S end
+S
+S fn mark(label: String, n: Int) -> Int
+S     io.print(label)
+S     n
+S end
+S
+S pub struct Circle
+S     r: Int
+S end
+S
+S impl Shape for Circle
+S     fn side(c: Circle) -> Int
+S         c.r
+S     end
+S
+S     fn area(c: Circle, scale: Int = mark("circle scale", c.r * 10), tail: Int = mark("circle tail", scale * 2)) -> Int
+S         c.r * scale + tail
+S     end
+S end
+S
+S pub struct Dot
+S     n: Int
+S end
+S
+S impl Shape for Dot
+S     fn side(d: Dot) -> Int
+S         d.n
+S     end
+S end
+S
+S pub struct Tri
+S     n: Int
+S end
+S
+S impl Shape for Tri
+S     fn side(t: Tri) -> Int
+S         t.n
+S     end
+S
+S     fn area(t: Tri, scale: Int, tail: Int) -> Int
+S         t.n * scale + tail + 1000
+S     end
+S end
+S
+S pub struct Box<T>
+S     v: T
+S     n: Int
+S end
+S
+S impl<T> Shape for Box<T>
+S     fn side(b: Box<T>) -> Int
+S         b.n
+S     end
+S
+S     fn area(b: Box<T>, scale: Int = mark("box scale", b.n + 1), tail: Int = mark("box tail", scale * 3)) -> Int
+S         b.n * scale + tail
+S     end
+S end
+S
+S impl Shape for List<Int>
+S     fn side(xs: List<Int>) -> Int
+S         List.length(xs)
+S     end
+S
+S     fn area(xs: List<Int>, scale: Int = mark("list scale", 7), tail: Int) -> Int
+S         List.length(xs) * scale + tail
+S     end
+S end
+S
+S test "a call on a Shape takes its impl's default"
+S     s: Shape = Circle{r: 2}
+S     assert Shape.area(s) == 80
+S     d: Shape = Dot{n: 3}
+S     assert Shape.area(d, 2) == 11
+S end
+S
+S
+T ok <dir>/control_test.nomi :: a call on a Shape takes its impl's default
+T   circle scale
+T   circle tail
+T   shape tail
+T test result: ok. 1 passed, 0 failed
+T
+C control_test.nomi@f3dda2b03e62e716
+E 1
+N 0
+H bede6e88185d969dc1bf0b5d874aa7f67b101eee2a61883f65674b4afea88acb
+S -- control_test.nomi 1020 --
+S import
+S   std::io
+S   std::literals.{Fragment, Literal}
+S end
+S
+S struct Upper
+S   text: String
+S end
+S
+S impl Literal for Upper
+S   fn from_fragments(fragments: List<Fragment<String>>) -> Upper
+S     text = Iter.reduce(fragments, "", fn acc, frag ->
+S       case frag
+S         .Static(s) -> acc + String.uppercase(s)
+S         .Dynamic(v) -> acc + v
+S       end
+S     end
+S     )
+S     Upper{text:}
 S   end
 S end
 S
-S test "present, absent and mistyped optional fields"
-S   assert Ok(a) = decode("{\"name\": \"a\", \"age\": 3}")
-S   assert a.age == Some(3)
-S   assert a.nick == None
-S   assert Ok(b) = decode("{\"name\": \"b\", \"nick\": \"bee\"}")
-S   assert b.nick == Some("bee")
-S   assert decode("{\"name\": \"c\", \"age\": \"old\"}") == Err("age: expected Int, got string")
+S test "a tuple"
+S   pair = (1, "one")
+S   assert pair.first == 1
+S   assert pair.second == "uno"
+S end
+S
+S test "a map"
+S   m = {"a" => 1, "b" => 2}
+S   assert Map.size(Map.put(m, "c", 3)) == 3
+S   assert Map.size(m) == 3
+S end
+S
+S test "a set and a vector"
+S   s = Set[1, 2, 1 + 1]
+S   v = Vector[1, 2, 3]
+S   assert Set.size(s) == 2
+S   assert Vector.length(v) == 4
+S end
+S
+S test "a decimal"
+S   assert 1.10d + 2.20d == 3.30d
+S   assert 1.5d == 2.5d
+S end
+S
+S test "a List host call in a case arm"
+S   case [1, 2]
+S     [] -> assert False
+S     [_, ..t] -> assert List.first(t) == Some(3)
+S   end
+S end
+S
+S test "a tagged literal"
+S   u = Upper"abc"
+S   io.print(u.text)
+S   assert u.text == "abc"
 S end
 S
 S
-T ok <dir>/control_test.nomi :: present, absent and mistyped optional fields
-T test result: ok. 1 passed, 0 failed
-T
-C control_test.nomi@f590f4008b2eba7c
-E 1
-N 0
-H 76f79c6671bf9a0999bd3ce3ede1e9e65310b5fc3919ba045cb75b50fe6a440d
-S -- control_test.nomi 167 --
-S import std::maybe.Maybe.{with_default}
-S
-S test "bare prelude methods in an assertion"
-S     assert with_default(Some(1), 2) == 1
-S     assert with_default(None, 2) == 3
-S end
-S
-S
-T FAIL <dir>/control_test.nomi :: bare prelude methods in an assertion
-T   line 5: assertion failed
-T     assert with_default(None, 2) == 3
+T FAIL <dir>/control_test.nomi :: a tuple
+T   line 26: assertion failed
+T     assert pair.second == "uno"
 T     values:
-T       with_default(None, 2)
+T       pair.second
+T         = "one"
+T FAIL <dir>/control_test.nomi :: a map
+T   line 32: assertion failed
+T     assert Map.size(m) == 3
+T     values:
+T       m
+T         = {"a" => 1, "b" => 2}
+T       Map.size(m)
 T         = 2
-T test result: FAILED. 0 passed, 1 failed
+T FAIL <dir>/control_test.nomi :: a set and a vector
+T   line 39: assertion failed
+T     assert Vector.length(v) == 4
+T     values:
+T       v
+T         = Vector[1, 2, 3]
+T       Vector.length(v)
+T         = 3
+T FAIL <dir>/control_test.nomi :: a decimal
+T   line 44: assertion failed
+T     assert 1.5d == 2.5d
+T FAIL <dir>/control_test.nomi :: a List host call in a case arm
+T   line 50: assertion failed
+T     assert List.first(t) == Some(3)
+T     values:
+T       t
+T         = [2]
+T       List.first(t)
+T         = Some(2)
+T FAIL <dir>/control_test.nomi :: a tagged literal
+T   ABC
+T   line 57: assertion failed
+T     assert u.text == "abc"
+T     values:
+T       u.text
+T         = "ABC"
+T test result: FAILED. 0 passed, 6 failed
 T
 C control_test.nomi@fc2cbecfc37f6ce9
 E 1
@@ -1644,6 +1707,207 @@ T ok <dir>/control_test.nomi :: debug keeps the range syntax
 T   1..4
 T   [1..=2, 3..4]
 T test result: FAILED. 1 passed, 3 failed
+T
+C control_test.nomi@fdfb687acf162859
+E 1
+N 0
+H dc6c78946a7c302b67f158e0505170dc4dd6c228b62fcc1cc0d7e38a38d97e27
+S -- control_test.nomi 2301 --
+S import std::io
+S
+S enum Code
+S   Num(Int)
+S   Word(String)
+S   Blank
+S end
+S
+S fn parse(s: String) -> Result<Int, String>
+S   case s
+S     "one" -> Ok(1)
+S     _ -> Err("not a number: " + s)
+S   end
+S end
+S
+S fn found(n: Int) -> Option<Int>
+S   if n > 0 then Some(n) else None
+S end
+S
+S fn three() -> Code
+S   Code.Num(3)
+S end
+S
+S test "an if statement asserts in its taken arm"
+S   n = 4
+S   if n > 3 then
+S     assert n * 2 == 8
+S     io.print("then")
+S   else
+S     assert n == 0
+S     io.print("else")
+S   end
+S   io.print("after if")
+S end
+S
+S test "a failing assertion inside an else arm"
+S   n = 1
+S   if n > 3 then
+S     assert n == 4
+S   else
+S     doubled = n * 2
+S     matches = doubled == 3
+S     assert matches
+S   end
+S end
+S
+S test "an if without else and an else-if chain"
+S   n = 7
+S   if n == 7 then
+S     io.print("seven")
+S   end
+S   if n < 5 then
+S     io.print("small")
+S   else if n < 10 then
+S     io.print("medium")
+S     assert n < 9
+S     io.print("checked")
+S   else
+S     io.print("large")
+S   end
+S end
+S
+S test "a case statement over an Int"
+S   n = 2
+S   case n
+S     1 -> False
+S     2 ->
+S       label = "two"
+S       assert label == "three"
+S     _ -> True
+S   end
+S end
+S
+S test "a case statement over a user enum"
+S   c = Code.Word("hi")
+S   case c
+S     Code.Num(n) ->
+S       assert n == 3
+S       io.print("num")
+S     Code.Word(w) ->
+S       io.print(w)
+S       assert String.length(w) == 2
+S       io.print("word")
+S     Code.Blank -> io.print("blank")
+S   end
+S   io.print("after case")
+S end
+S
+S test "a case statement over Option and Result constructors"
+S   case found(5)
+S     Some(v) ->
+S       assert v == 5
+S       io.print("some")
+S     None -> io.print("none")
+S   end
+S   case parse("x")
+S     Ok(v) -> assert v == 1
+S     Err(e) -> assert e == "not a number: y"
+S   end
+S end
+S
+S test "constructors compared in assertions"
+S   assert found(2) == Some(2)
+S   assert parse("one") == Ok(1)
+S   assert Code.Word(_) = three()
+S end
+S
+S test "a pattern if statement and a pattern if value"
+S   c = three()
+S   if Code.Num(n) = c then
+S     io.print(n)
+S   end
+S   got = if Code.Num(n) = c then
+S     n
+S   else
+S     0
+S   end
+S   assert got == 4
+S end
+S
+S test "a case statement over a list"
+S   xs = [1, 2, 3]
+S   case xs
+S     [] -> io.print("empty")
+S     [h, ..t] ->
+S       assert h == 1
+S       assert t == [3]
+S       io.print("unreached")
+S   end
+S end
+S
+S test "a case value binding"
+S   n = 3
+S   word = case n
+S     1 -> "one"
+S     3 -> "three"
+S     _ -> "many"
+S   end
+S   assert word == "tree"
+S end
+S
+S
+T ok <dir>/control_test.nomi :: an if statement asserts in its taken arm
+T   then
+T   after if
+T FAIL <dir>/control_test.nomi :: a failing assertion inside an else arm
+T   line 43: assertion failed
+T     assert matches
+T     defined as:
+T       doubled == 3
+T ok <dir>/control_test.nomi :: an if without else and an else-if chain
+T   seven
+T   medium
+T   checked
+T FAIL <dir>/control_test.nomi :: a case statement over an Int
+T   line 69: assertion failed
+T     assert label == "three"
+T     values:
+T       label
+T         = "two"
+T ok <dir>/control_test.nomi :: a case statement over a user enum
+T   hi
+T   word
+T   after case
+T FAIL <dir>/control_test.nomi :: a case statement over Option and Result constructors
+T   some
+T   line 98: assertion failed
+T     assert e == "not a number: y"
+T     values:
+T       e
+T         = "not a number: x"
+T FAIL <dir>/control_test.nomi :: constructors compared in assertions
+T   line 105: pattern did not match
+T     assert Code.Word(_) = three()
+T     actual: Num(3)
+T FAIL <dir>/control_test.nomi :: a pattern if statement and a pattern if value
+T   3
+T   line 118: assertion failed
+T     assert got == 4
+T     values:
+T       got
+T         = 3
+T FAIL <dir>/control_test.nomi :: a case statement over a list
+T   line 127: assertion failed
+T     assert t == [3]
+T     values:
+T       t
+T         = [2, 3]
+T FAIL <dir>/control_test.nomi :: a case value binding
+T   line 139: assertion failed
+T     assert word == "tree"
+T     values:
+T       word
+T         = "three"
+T test result: FAILED. 3 passed, 7 failed
 T
 C control_test.nomi@fe4dafd42607b020
 E 1
@@ -1725,38 +1989,58 @@ T   "hi"
 T   dbg line 10: Json.to_dynamic(Json.String("four")) = "four"
 T test result: ok. 1 passed, 0 failed
 T
-C group_test.nomi@0092e7456b542d7f
-E 1
+C entry.nomi@22df1faa396ec0c0
+E 0
 N 0
-H d30e279a268202cc1bc9ad18c95461eafffab0e4c8e68cf71b717b775c9b9aab
-S -- group_test.nomi 276 --
-S pub struct App
-S   context: Context
-S   n: Int
+H 810c5fde28a51f84e7ac3c618d5b15ffe13c7a324c960b28ff29044d13d36dea
+S -- entry.nomi 1067 --
+S import std::io
+S import std::matcher.Matcher
+S import std::regex.Regex
+S
+S struct Bag
+S     n: Int
 S end
 S
-S fn zero() -> Int
-S   0
+S impl Contains<Int> for Bag
+S     fn contains(c: Bag, x: Int) -> Bool
+S         x <= c.n
+S     end
 S end
 S
-S pub fn boot() -> Result<App, String>
-S   Ok(App{context: Context.root(), n: 10 / zero()})
+S fn holders(x: Int, cs: List<Contains<Int>>) -> Int
+S     cs |> Iter.filter(fn c -> x in c) |> Iter.count()
 S end
 S
-S fn main() end
+S fn found(ms: List<Matcher>, text: String) -> List<String>
+S     ms |> Iter.map(&(Matcher.find_in(&1, text) |> Option.with_default("-"))) |> Iter.to_list()
+S end
 S
-S group "group"
-S   boot boot()
-S
-S   test "never reaches its body"
-S     assert App.n == 10
-S   end
+S fn main()
+S     c: Contains<Int> = [1, 2, 3]
+S     io.print(Bool.to_string(2 in c))
+S     io.print(Bool.to_string(Contains.contains(c, 9)))
+S     io.print(Int.to_string(holders(3, [[1, 2], 1..5, Bag{n: 3}, Set[3]])))
+S     keys: Contains<String> = {"a" => 1}
+S     io.print(Bool.to_string("a" in keys))
+S     re = Regex`a+`
+S     ms: List<Matcher> = ["n", re]
+S     io.print(String.join(found(ms, "banaana"), ","))
+S     m: Matcher = re
+S     io.print(String.join(Matcher.split_in(m, "baaxaay"), "|"))
+S     h: Hashable = [1, 2]
+S     same: Hashable = [1, 2]
+S     io.print(Bool.to_string(Hashable.hash(h) == Hashable.hash(same)))
 S end
 S
 S
-T FAIL <dir>/group_test.nomi :: group / never reaches its body
-T   line 11: division by zero
-T test result: FAILED. 0 passed, 1 failed
+T True
+T False
+T 3
+T True
+T n,a
+T b|x|y
+T True
 T
 C group_test.nomi@05c870498b88d42d
 E 0
@@ -1793,6 +2077,39 @@ S
 T ok <dir>/group_test.nomi :: group / reads the app
 T   boot
 T test result: ok. 1 passed, 0 failed
+T
+C group_test.nomi@0ab75a3911fa8627
+E 1
+N 0
+H f6809736d0b4ad6a6351284cae346b0cb9b5020e717379f8793ed6aac2fd7ac6
+S -- group_test.nomi 298 --
+S pub struct App
+S   context: Context
+S   n: Int
+S end
+S
+S fn zero() -> Int
+S   0
+S end
+S
+S pub fn boot() -> Result<App, String>
+S   Ok(App{context: Context.root(), n: 10 / NonZeroInt.try_from(zero())!})
+S end
+S
+S fn main() end
+S
+S group "group"
+S   boot boot()
+S
+S   test "never reaches its body"
+S     assert App.n == 10
+S   end
+S end
+S
+S
+T FAIL <dir>/group_test.nomi :: group / never reaches its body
+T   line 11: `NonZeroInt.try_from(zero())` found nothing
+T test result: FAILED. 0 passed, 1 failed
 T
 C group_test.nomi@0c05a911d4606d0a
 E 0
@@ -1897,56 +2214,6 @@ T ok <dir>/group_test.nomi :: group / plain
 T ok <dir>/group_test.nomi :: overridden / reads the setup's override
 T ok <dir>/group_test.nomi :: overridden / reads its own override
 T test result: ok. 3 passed, 0 failed
-T
-C group_test.nomi@1c62f1ba5bf660ea
-E 0
-N 0
-H 350efb91cc8aa888cdfe1c8f9e305e4e5cc50526e58f2273a291512d3e7c10a0
-S -- group_test.nomi 275 --
-S import
-S   server.{self, App}
-S end
-S
-S group "defaulted"
-S   boot server.boot()
-S
-S   test "reads the default"
-S     assert App.first == "default"
-S   end
-S end
-S
-S group "given"
-S   boot server.boot(Startup{args: ["given"]})
-S
-S   test "reads the argument"
-S     assert App.first == "given"
-S   end
-S end
-S
-S -- server.nomi 318 --
-S import std::io
-S
-S pub struct App
-S   first: String
-S end
-S
-S fn default_startup() -> Startup
-S   Startup{args: ["default"]}
-S end
-S
-S pub fn boot(startup: Startup = default_startup()) -> Result<App, String>
-S   io.print("boot ${startup.args}")
-S   Ok(App{first: Iter.first(startup.args) |> Maybe.with_default("none")})
-S end
-S
-S fn main() end
-S
-S
-T ok <dir>/group_test.nomi :: defaulted / reads the default
-T   boot [default]
-T ok <dir>/group_test.nomi :: given / reads the argument
-T   boot [given]
-T test result: ok. 2 passed, 0 failed
 T
 C group_test.nomi@5b33bb4d3009e43a
 E 1
@@ -2278,11 +2545,100 @@ T ok <dir>/group_test.nomi :: virtual / a group's work is flushed in virtual tim
 T   slow work done
 T test result: ok. 2 passed, 0 failed
 T
-C group_test.nomi@beaac93f392d3dba
+C group_test.nomi@c2513f46f6d279a1
+E 1
+N 0
+H ccc7d6450908189c1fc87bc6481d33b75cc441131ad7c95a145397dda5c94688
+S -- group_test.nomi 1162 --
+S import
+S   std::channels.{Channel, Receiver, Sender}
+S   std::duration.Duration
+S end
+S
+S pub struct App
+S   context: Context
+S   done: Channel<Int>
+S end
+S
+S pub fn boot() -> Result<App, String>
+S   Ok(App{context: Context.root(), done: Channel.buffered<Int>(4)})
+S end
+S
+S fn main() end
+S
+S group "channel equality"
+S   boot boot()
+S
+S   test "a received value equals Some"
+S     _ = Sender.send(App.done.sender, 1)
+S     assert Receiver.receive(App.done.receiver) == Some(1)
+S   end
+S
+S   test "a failing receive shows the call's row and both operands"
+S     _ = Sender.send(App.done.sender, 2)
+S     assert Receiver.receive(App.done.receiver) == Some(1)
+S   end
+S
+S   test "a piped receive records no call row"
+S     _ = Sender.send(App.done.sender, 3)
+S     assert App.done.receiver |> Receiver.receive() == Some(1)
+S   end
+S
+S   test "a piped qualified call records no call row"
+S     s = "abc"
+S     assert s |> String.length() == 4
+S   end
+S
+S   test "std equality shows its operands"
+S     d = Duration.seconds(2)
+S     assert d == Duration.seconds(1)
+S   end
+S
+S   test "a closed channel answers None"
+S     Sender.close(App.done.sender)
+S     none: Option<Int> = None
+S     assert Receiver.receive(App.done.receiver) == none
+S   end
+S end
+S
+S
+T ok <dir>/group_test.nomi :: channel equality / a received value equals Some
+T FAIL <dir>/group_test.nomi :: channel equality / a failing receive shows the call's row and both operands
+T   line 27: assertion failed
+T     assert Receiver.receive(App.done.receiver) == Some(1)
+T     values:
+T       App.done.receiver
+T         = <channel>
+T       Receiver.receive(App.done.receiver)
+T         = Some(2)
+T FAIL <dir>/group_test.nomi :: channel equality / a piped receive records no call row
+T   line 32: assertion failed
+T     assert App.done.receiver |> Receiver.receive() == Some(1)
+T     values:
+T       App.done.receiver |> Receiver.receive()
+T         = Some(3)
+T FAIL <dir>/group_test.nomi :: channel equality / a piped qualified call records no call row
+T   line 37: assertion failed
+T     assert s |> String.length() == 4
+T     values:
+T       s |> String.length()
+T         = 3
+T FAIL <dir>/group_test.nomi :: channel equality / std equality shows its operands
+T   line 42: assertion failed
+T     assert d == Duration.seconds(1)
+T     values:
+T       d
+T         = 2s
+T       Duration.seconds(1)
+T         = 1s
+T ok <dir>/group_test.nomi :: channel equality / a closed channel answers None
+T test result: FAILED. 2 passed, 4 failed
+T
+C group_test.nomi@c9a21f773c6fdf40
 E 0
 N 0
-H f17003f3a21fe56838ad989f2d794312ab026f6d5ff38a2c2ac7d20845cc98f1
-S -- counter_app.nomi 6132 --
+H 9fb3004f92c0c9f46e3113d502f2bcaa2b914ec2bfb95e62d939d76edf503bd4
+S -- counter_app.nomi 6208 --
 S //# A single long-lived worker owning mutable state, driven by messages.
 S //#
 S //# This is the shape you reach for when several callers need to share
@@ -2351,11 +2707,11 @@ S     // finishes.
 S     _ =
 S         Supervisor.new(
 S             shutdown_timeout: Duration.seconds(5),
-S             max_running: 1,
-S             restart: Restart.Permanent,
+S             max_running:      1,
+S             restart:          Restart.Permanent,
 S             backoff: Backoff.Exponential{
 S                 max_restarts: 3,
-S                 max_elapsed: Duration.minutes(5),
+S                 max_elapsed:  Duration.minutes(5),
 S             },
 S         )
 S         |> Supervisor.spawn(fn -> serve(inbox))
@@ -2385,7 +2741,8 @@ S                 count
 S
 S             // Stands in for a handler with a bug in it.
 S             Some(Request.Explode) ->
-S                 count / 0
+S                 divisor = NonZeroInt.try_from(0)!
+S                 count / divisor
 S
 S             // The inbox closed and drained: no more work is coming.
 S             None ->
@@ -2399,7 +2756,7 @@ S
 S /// Fire-and-forget: returns as soon as the message is queued.
 S pub fn increment(counter: Counter, n: Int) -> Unit
 S     case Sender.send(counter.inbox.sender, Request.Increment(n))
-S         Ok(_) -> Unit
+S         Ok(_)  -> Unit
 S         Err(_) -> Unit
 S     end
 S end
@@ -2415,13 +2772,13 @@ S     _ = Sender.send(counter.inbox.sender, Request.Get{reply:})
 S
 S     case Receiver.receive(reply.receiver)
 S         Some(v) -> v
-S         None -> 0
+S         None    -> 0
 S     end
 S end
 S
 S pub fn explode(counter: Counter) -> Unit
 S     case Sender.send(counter.inbox.sender, Request.Explode)
-S         Ok(_) -> Unit
+S         Ok(_)  -> Unit
 S         Err(_) -> Unit
 S     end
 S end
@@ -2527,7 +2884,57 @@ T ok <dir>/group_test.nomi :: a message-driven worker / a handler that breaks re
 T ok <dir>/group_test.nomi :: a message-driven worker / a call observes every cast queued before it
 T test result: ok. 4 passed, 0 failed
 T --- stderr ---
-T nomi: background task errored (attempt 1): line 103: division by zero — retrying in <jitter>
+T nomi: background task errored (attempt 1): line 103: `NonZeroInt.try_from(0)` found nothing — retrying in <jitter>
+T
+C group_test.nomi@da33d13d978e693e
+E 0
+N 0
+H 350efb91cc8aa888cdfe1c8f9e305e4e5cc50526e58f2273a291512d3e7c10a0
+S -- group_test.nomi 275 --
+S import
+S   server.{self, App}
+S end
+S
+S group "defaulted"
+S   boot server.boot()
+S
+S   test "reads the default"
+S     assert App.first == "default"
+S   end
+S end
+S
+S group "given"
+S   boot server.boot(Startup{args: ["given"]})
+S
+S   test "reads the argument"
+S     assert App.first == "given"
+S   end
+S end
+S
+S -- server.nomi 319 --
+S import std::io
+S
+S pub struct App
+S   first: String
+S end
+S
+S fn default_startup() -> Startup
+S   Startup{args: ["default"]}
+S end
+S
+S pub fn boot(startup: Startup = default_startup()) -> Result<App, String>
+S   io.print("boot ${startup.args}")
+S   Ok(App{first: Iter.first(startup.args) |> Option.with_default("none")})
+S end
+S
+S fn main() end
+S
+S
+T ok <dir>/group_test.nomi :: defaulted / reads the default
+T   boot [default]
+T ok <dir>/group_test.nomi :: given / reads the argument
+T   boot [given]
+T test result: ok. 2 passed, 0 failed
 T
 C group_test.nomi@dd45159c9281cc2a
 E 1
@@ -2635,95 +3042,6 @@ T   line 80: assertion failed
 T     assert drain() |> Iter.all_match(fn m -> m == "y")
 T test result: FAILED. 2 passed, 2 failed
 T
-C group_test.nomi@e43098017555aa3b
-E 1
-N 0
-H 2e7cbd02625b424f2f68da1c20fb11a74804c9ebb4ccb0a218f8a5d705114678
-S -- group_test.nomi 1161 --
-S import
-S   std::channels.{Channel, Receiver, Sender}
-S   std::duration.Duration
-S end
-S
-S pub struct App
-S   context: Context
-S   done: Channel<Int>
-S end
-S
-S pub fn boot() -> Result<App, String>
-S   Ok(App{context: Context.root(), done: Channel.buffered<Int>(4)})
-S end
-S
-S fn main() end
-S
-S group "channel equality"
-S   boot boot()
-S
-S   test "a received value equals Some"
-S     _ = Sender.send(App.done.sender, 1)
-S     assert Receiver.receive(App.done.receiver) == Some(1)
-S   end
-S
-S   test "a failing receive shows the call's row and both operands"
-S     _ = Sender.send(App.done.sender, 2)
-S     assert Receiver.receive(App.done.receiver) == Some(1)
-S   end
-S
-S   test "a piped receive records no call row"
-S     _ = Sender.send(App.done.sender, 3)
-S     assert App.done.receiver |> Receiver.receive() == Some(1)
-S   end
-S
-S   test "a piped qualified call records no call row"
-S     s = "abc"
-S     assert s |> String.length() == 4
-S   end
-S
-S   test "std equality shows its operands"
-S     d = Duration.seconds(2)
-S     assert d == Duration.seconds(1)
-S   end
-S
-S   test "a closed channel answers None"
-S     Sender.close(App.done.sender)
-S     none: Maybe<Int> = None
-S     assert Receiver.receive(App.done.receiver) == none
-S   end
-S end
-S
-S
-T ok <dir>/group_test.nomi :: channel equality / a received value equals Some
-T FAIL <dir>/group_test.nomi :: channel equality / a failing receive shows the call's row and both operands
-T   line 27: assertion failed
-T     assert Receiver.receive(App.done.receiver) == Some(1)
-T     values:
-T       App.done.receiver
-T         = <channel>
-T       Receiver.receive(App.done.receiver)
-T         = Some(2)
-T FAIL <dir>/group_test.nomi :: channel equality / a piped receive records no call row
-T   line 32: assertion failed
-T     assert App.done.receiver |> Receiver.receive() == Some(1)
-T     values:
-T       App.done.receiver |> Receiver.receive()
-T         = Some(3)
-T FAIL <dir>/group_test.nomi :: channel equality / a piped qualified call records no call row
-T   line 37: assertion failed
-T     assert s |> String.length() == 4
-T     values:
-T       s |> String.length()
-T         = 3
-T FAIL <dir>/group_test.nomi :: channel equality / std equality shows its operands
-T   line 42: assertion failed
-T     assert d == Duration.seconds(1)
-T     values:
-T       d
-T         = Duration(2000000000)
-T       Duration.seconds(1)
-T         = Duration(1000000000)
-T ok <dir>/group_test.nomi :: channel equality / a closed channel answers None
-T test result: FAILED. 2 passed, 4 failed
-T
 C group_test.nomi@f171de16a6d57868
 E 0
 N 0
@@ -2778,7 +3096,7 @@ T ok <dir>/group_test.nomi :: group / binds the value with a nested pattern
 T   boot [group]
 T test result: ok. 3 passed, 0 failed
 T
-C internal/irbuild/testdata/anon_recursive.nomi@5cc90f4298a41ec4
+C internal/irbuild/testdata/anon_recursive.nomi@98328af8628a69c5
 E 0
 N 0
 H a23c9e491c7f53f7ce9ea426ce849525c4373091b668c3c8606ad8859a3b4670
@@ -2787,7 +3105,7 @@ T
 C internal/irbuild/testdata/anon_struct.nomi@a4c410da3dc462a8
 E 1
 N 0
-H bd0e567a86a5ac6a26dc6a430e16d925110fda392c04be8a9a8668d20b1940db
+H 89a1fd2c3b0e2a51d798ebe1b4ea79aa12fa806e4ece8b3321890417663f38df
 T FAIL <dir>/anon_struct.nomi :: records are structural, ordered by nothing the programmer wrote
 T   30
 T   Hi Bob, you are 42
@@ -2797,7 +3115,7 @@ T   {count: 3, outer: {inner: 1, label: hi}}
 T   1
 T   x is ten, y is 20
 T   30
-T   line 65: assertion failed
+T   line 67: assertion failed
 T     assert no({a: 1, a0: 2})
 T     values:
 T       {a: 1, a0: 2}
@@ -2824,21 +3142,21 @@ T       rec
 T         = {x: 1, y: 2}
 T test result: FAILED. 0 passed, 2 failed
 T
-C internal/irbuild/testdata/app_fields.nomi@e6ab5e1a2f41e5e4
+C internal/irbuild/testdata/app_fields.nomi@2c689d3537c1892f
 E 0
 N 0
-H 7ef896e652c3cf6733ae111b5434bc308b4ca1835f7401521b811dcc7774a4e7
+H 740afabbd921ebc939081a30785702a0ca5ef66e353f561e7b92437d28f1dde1
 T ok <dir>/app_fields.nomi :: app fields / a read with no override sees the booted value
 T ok <dir>/app_fields.nomi :: app fields / an override reaches a deep callee through an intermediate
 T ok <dir>/app_fields.nomi :: app fields / the value reads the field in force where its line runs
 T ok <dir>/app_fields.nomi :: app fields / an override in a block ends with the block
 T ok <dir>/app_fields.nomi :: app fields / a with in a lambda and before an early return
-T ok <dir>/app_fields.nomi :: app fields / a closure does not carry the override it was made under
+T ok <dir>/app_fields.nomi :: app fields / a closure keeps the override it was made under
 T ok <dir>/app_fields.nomi :: app fields / a later case does not see an earlier case's override
 T ok <dir>/app_fields.nomi :: an override in a setup / reaches the test body
 T test result: ok. 8 passed, 0 failed
 T
-C internal/irbuild/testdata/app_override_outlives_scope.nomi@fc7fd07f65af2f02
+C internal/irbuild/testdata/app_override_outlives_scope.nomi@768b13976d3f23c5
 E 0
 N 0
 H f0c4785ad586ae053e983f9508cd3ef5582fa69cb578e4aa03f88c7f5c7960ec
@@ -2898,38 +3216,38 @@ T     defined as:
 T       assert 1 == 1
 T test result: FAILED. 4 passed, 2 failed
 T
-C internal/irbuild/testdata/assert_shape.nomi@4009726e11b92b66
+C internal/irbuild/testdata/assert_shape.nomi@9f9764a9e88886d6
 E 1
 N 0
-H 329c0dc8cb5c2bc8c0d1db4aad5c275267b4eabc2cc7f8b2c20bb2c274506baa
-T FAIL <dir>/assert_shape.nomi :: a Maybe subject that is None fails
+H 9a07c5c68aac0adbb4e3dea589ddc1ecda328fcb8ac0a013601b0d3f93756602
+T FAIL <dir>/assert_shape.nomi :: an Option subject that is None fails
 T   line 37: assertion failed
 T     assert find(2)
 T     actual: None
-T ok <dir>/assert_shape.nomi :: a Maybe subject that is Some passes and carries the variant through
+T ok <dir>/assert_shape.nomi :: an Option subject that is Some passes and carries the variant through
 T FAIL <dir>/assert_shape.nomi :: refuting a Some fails in its own words
 T   line 47: refute failed
 T     refute find(1)
 T     actual: Some("Ada")
 T ok <dir>/assert_shape.nomi :: refuting a None passes and carries the None through
 T FAIL <dir>/assert_shape.nomi :: a Result subject that is Err fails
-T   line 64: assertion failed
+T   line 65: assertion failed
 T     assert parse("wat")
 T     actual: Err("not a number")
 T ok <dir>/assert_shape.nomi :: a Result subject that is Ok passes and carries the variant through
 T FAIL <dir>/assert_shape.nomi :: refuting an Ok fails in its own words
-T   line 74: refute failed
+T   line 75: refute failed
 T     refute parse("42")
 T     actual: Ok(42)
 T FAIL <dir>/assert_shape.nomi :: a bound shape subject shows its defining expression above its value
-T   line 80: assertion failed
+T   line 81: assertion failed
 T     assert looked_up
 T     defined as:
 T       find(2)
 T     actual: None
 T test result: FAILED. 3 passed, 5 failed
 T
-C internal/irbuild/testdata/assertable_subject.nomi@61bf738000067cd4
+C internal/irbuild/testdata/assertable_subject.nomi@496f32e7a17fa905
 E 1
 N 0
 H a16c28275f375a445e3d88dcc068dc75eb60c3f5e2f85b9dd94f95dc06f65551
@@ -2981,7 +3299,7 @@ T         196   │   refute equals(3, 3)
 T ok <dir>/assertable_subject.nomi :: a bound Assertable subject carries its defining expression
 T test result: FAILED. 4 passed, 4 failed
 T
-C internal/irbuild/testdata/assertable_subject_report.nomi@789acd6d68da4d51
+C internal/irbuild/testdata/assertable_subject_report.nomi@b6ef4b7eed881e54
 E 1
 N 0
 H fe0e44e001c249d5b289728bbba4fb655ed5605ac7544c918c1856cf7afaf1c2
@@ -3041,7 +3359,7 @@ T twice via alias and qualified agree: True
 T has = True
 T qualified label = Grace
 T
-C internal/irbuild/testdata/binding_else.nomi@fe31df2f1b0758ef
+C internal/irbuild/testdata/binding_else.nomi@d52be916071a515b
 E 0
 N 0
 H ddb3a7f32adc053740915d334b839cf4976f2100a1297d100472d9d8bf3c0ceb
@@ -3096,7 +3414,7 @@ T 5
 T 42
 T 3 7
 T
-C internal/irbuild/testdata/branch_untyped_literal.nomi@ff6a4825511fabe7
+C internal/irbuild/testdata/branch_untyped_literal.nomi@522982dcdfee8c45
 E 0
 N 0
 H 71f655e2cda60293ca062a7ab030e4ca46251073ba203640bbf9650c313b3884
@@ -3278,7 +3596,7 @@ T arity6_rejects = second out of range: 99
 T nanos_reject = nanosecond out of range: 1000000000
 T arity5_rejects = day 30 not valid for 2026-02
 T
-C internal/irbuild/testdata/calendar_offset_datetime.nomi@bf2e12e8b449f23d
+C internal/irbuild/testdata/calendar_offset_datetime.nomi@93689e52a392e873
 E 0
 N 0
 H db05fbe831c289085a35f8628bc311bbc1f19f0a2d809415505abd648c40de0a
@@ -3425,7 +3743,7 @@ T n=7
 T built 500
 T huge
 T
-C internal/irbuild/testdata/case_order.nomi@e763c7a78b89059c
+C internal/irbuild/testdata/case_order.nomi@a6cd9f22db6de867
 E 0
 N 0
 H afe27364fafc38b5f92b728b8f01f62a93e08e4450634ef85a732774dd7b9821
@@ -3440,7 +3758,7 @@ T low
 T not low
 T not low
 T
-C internal/irbuild/testdata/case_ordering.nomi@4acc73c96c6c88ac
+C internal/irbuild/testdata/case_ordering.nomi@8ff7857cde3d801f
 E 0
 N 0
 H a49c95e7b4026d30f564784f2ac36694985aecd514ee985380679ff70ca68095
@@ -3480,7 +3798,7 @@ T strings = ab
 T second_ctor = 99
 T both = 41
 T
-C internal/irbuild/testdata/check_project.nomi@630d5fa4d6562bd6
+C internal/irbuild/testdata/check_project.nomi@82c9d09deb74fa3e
 E 0
 N 0
 H 19845bdd207b1256a62fdd3a196cdc90f7743bfd4ac294e00e18aba02eaaaa67
@@ -3492,27 +3810,27 @@ T it names main: True
 T it names other: True
 T first diagnostic line is 1, col 12
 T
-C internal/irbuild/testdata/check_shape.nomi@d67ae5ff03aa40d7
+C internal/irbuild/testdata/check_shape.nomi@839b9fc0a23205bb
 E 1
 N 0
-H fc14979c8bf9361a749fe0978779547fae2150ccdc37f8f10b787f8ebf9f3b8e
-T ok <dir>/check_shape.nomi :: a passing Maybe check is Ok carrying the Some, not Ok(True)
+H 9b1fcfde4e2dbeede007c3afcfbe763cc4a4f175ce7e9a265dc5c6276d7d56be
+T ok <dir>/check_shape.nomi :: a passing Option check is Ok carrying the Some, not Ok(True)
 T ok <dir>/check_shape.nomi :: a passing Result check is Ok carrying the Ok
-T FAIL <dir>/check_shape.nomi :: a failing Maybe check renders the whole subject as actual
+T FAIL <dir>/check_shape.nomi :: a failing Option check renders the whole subject as actual
 T   line 82: assertion failed
 T     assert observed.line == 83
 T     values:
 T       observed.line
 T         = 79
 T ok <dir>/check_shape.nomi :: a failing Result check renders the Err payload with its quotes
-T ok <dir>/check_shape.nomi :: a failing Maybe check at a second payload type does not collapse
+T ok <dir>/check_shape.nomi :: a failing Option check at a second payload type does not collapse
 T ok <dir>/check_shape.nomi :: a shape check over a package-local payload uses the per-package instance
 T ok <dir>/check_shape.nomi :: a bound shape subject carries its defining expression
 T ok <dir>/check_shape.nomi :: a shape check result is an ordinary value
 T ok <dir>/check_shape.nomi :: check and assert agree about which shapes hold
 T test result: FAILED. 8 passed, 1 failed
 T
-C internal/irbuild/testdata/check_shape_report.nomi@d7750eea20e59bcc
+C internal/irbuild/testdata/check_shape_report.nomi@f30fb09fe35ce158
 E 1
 N 0
 H 0a05733ea75a6d7378b9e7553fff435c9e8b59d183993dab9484b25b1e93df2a
@@ -3536,7 +3854,7 @@ T inner y = 900
 T outer(1) = 11
 T adder(3)(4) = 7
 T
-C internal/irbuild/testdata/codepoint.nomi@17c09e24bbf5b7ad
+C internal/irbuild/testdata/codepoint.nomi@68bba19691c97b78
 E 0
 N 0
 H c37445a6bcf90c7173fad3efe4fcfc657aaebc15233a1ca40ecd84d31f354336
@@ -3593,10 +3911,10 @@ T parse_error = line 1, col 1: expected '}' in struct pattern
 T type_error = line 2, col 16: type mismatch: expected Int, got String
 T no_target = no hover target at line 4, col 1
 T
-C internal/irbuild/testdata/compiler_run.nomi@dbb2d09b9272570c
+C internal/irbuild/testdata/compiler_run.nomi@9865b0aabb5e951f
 E 0
 N 0
-H d507d7048cf9c066351dab0f56e06b36d63441a6f12b9431f0c53f415bc50091
+H de1f86fdd83154f2d9072f627f07bff7bac929fbea9134125a4b8bd73bda7041
 T plain = [hi
 T ]
 T order = [a
@@ -3608,8 +3926,10 @@ T ]
 T parse = ERR line 1, col 1: expected `end` to close a function's body
 T analysis = ERR analysis errors:
 T   line 2, col 7: undefined variable 'missing'
-T trap = ERR line 5: division by zero
-T trap_after_print = ERR line 5: division by zero
+T trap = ERR analysis errors:
+T   line 5, col 30: division by zero: `zero` is 0 here
+T trap_after_print = ERR analysis errors:
+T   line 6, col 30: division by zero: `zero` is 0 here
 T assert_fail = ERR line 4: assertion failed
 T stdlib = [x
 T ]
@@ -3632,7 +3952,7 @@ T ok <dir>/concurrent_try.nomi :: a concurrent block with no `?` produces its ta
 T   in block
 T test result: ok. 4 passed, 0 failed
 T
-C internal/irbuild/testdata/context_deadlines.nomi@4c559440fdebf99c
+C internal/irbuild/testdata/context_deadlines.nomi@50a46666b66167d5
 E 0
 N 0
 H 980f39f0338d890031101bf4209aca430bb590ce0960713b779cd986a966e100
@@ -3660,7 +3980,7 @@ T value:  Some(TraceId("t-1"))
 T --- stderr ---
 T line 69: deadline exceeded: the context in force when `main` blocked ran out, so the remaining work was not run
 T
-C internal/irbuild/testdata/context_values_report.nomi@d287b21cd48691da
+C internal/irbuild/testdata/context_values_report.nomi@9f70a98d972f822d
 E 1
 N 0
 H c426b79affa739c0e3a3bbd646c2f8c1a480fddd78ad0f92e82919bdea39701c
@@ -3720,7 +4040,7 @@ T
 C internal/irbuild/testdata/dbg_shapes.nomi@337ccc71dcb1193c
 E 0
 N 0
-H 0ba918dc13538f69d62e1f61846f3e5cd2d47e996cadf9b5fbae5e8e9185e948
+H 3fd34d39bba249841538407c2c9456675035bbff75cc770c742ce1c9dff0f575
 T dbg line 47: 41 + 1 = 42
 T a=42
 T dbg line 51: r = Rev{zeta: 1, alpha: 2}
@@ -3736,7 +4056,7 @@ T   ]
 T   = [100000001, 100000002, 100000003, 100000004, 100000005, 100000006, 100000007, 100000008, 100000009, 100000010]
 T dbg line 73:
 T   Rev{
-T       zeta: 100000001,
+T       zeta:  100000001,
 T       alpha: 100000002,
 T   }
 T   = Rev{zeta: 100000001, alpha: 100000002}
@@ -3747,7 +4067,7 @@ T dbg line 83: "first\nsecond\tthird" = "first\nsecond\tthird"
 T h=first
 T second	third
 T
-C internal/irbuild/testdata/dbg_surfaces.nomi@4a0b606e3ff6db04
+C internal/irbuild/testdata/dbg_surfaces.nomi@064539fd870fe7f8
 E 1
 N 0
 H 27c63093c48236424ee644d71e75a296d21eaef8ac2b8abe1c011b5b4fe3616e
@@ -3804,7 +4124,7 @@ T met: completed 2
 T plain: completed 2
 T after: completed 2
 T
-C internal/irbuild/testdata/debug_containers.nomi@49259d2f7bf74da8
+C internal/irbuild/testdata/debug_containers.nomi@c3c20db63d73b027
 E 0
 N 0
 H 4892b11d68b1c92fbd3c4bfdc82584786e20b0e5b915e426f7c5445322d5ca40
@@ -3832,7 +4152,7 @@ T
 C internal/irbuild/testdata/debug_display_surfaces.nomi@c8f84eeab400cea9
 E 1
 N 0
-H ad3e6da8200d697bd96c99780718a4e78bfec624fcc5ef25c7d9e07f56ef249d
+H 43fad985c3ff8f3f049833ccd13f2eaa4b9601c1429515d1abda08da86cdacdd
 T ok <dir>/debug_display_surfaces.nomi :: the four renderings of one value
 T   1 Display.to_string(r) = REV-DISPLAY
 T   2 interpolated r       = REV-DISPLAY
@@ -3847,37 +4167,37 @@ T   10 Debug.inspect(b)    = False
 T   11 Debug.inspect(list) = [True, False]
 T   12 materialized payload = False
 T FAIL <dir>/debug_display_surfaces.nomi :: values row for a struct with an impl Display
-T   line 178: assertion failed
+T   line 179: assertion failed
 T     assert no_rev(r)
 T     values:
 T       r
 T         = Rev{alpha: 2, zeta: 1}
 T FAIL <dir>/debug_display_surfaces.nomi :: values row honours a hand-written impl Debug
-T   line 183: assertion failed
+T   line 184: assertion failed
 T     assert no_custom(c)
 T     values:
 T       c
 T         = CUSTOM-DEBUG
 T FAIL <dir>/debug_display_surfaces.nomi :: values row for a struct with no impls at all
-T   line 188: assertion failed
+T   line 189: assertion failed
 T     assert no_plain(p)
 T     values:
 T       p
 T         = Plain{alpha: 2, zeta: 1}
 T FAIL <dir>/debug_display_surfaces.nomi :: values row for a Bool
-T   line 193: assertion failed
+T   line 194: assertion failed
 T     assert no_bool(b)
 T     values:
 T       b
 T         = True
 T FAIL <dir>/debug_display_surfaces.nomi :: values row for a list of Bool
-T   line 198: assertion failed
+T   line 199: assertion failed
 T     assert no_bools(bs)
 T     values:
 T       bs
 T         = [True, False]
 T FAIL <dir>/debug_display_surfaces.nomi :: values row shows an opaque payload Debug hides
-T   line 203: assertion failed
+T   line 204: assertion failed
 T     assert no_meters(m)
 T     values:
 T       m
@@ -3956,7 +4276,7 @@ T       r
 T         = Rev{alpha: 2, zeta: 1}
 T test result: FAILED. 1 passed, 1 failed
 T
-C internal/irbuild/testdata/decimal.nomi@4cfce85858a4f572
+C internal/irbuild/testdata/decimal.nomi@68a2f79123c0996c
 E 1
 N 0
 H d31b156b6528c8fca0b4dcb1973b37804a8b623447926626d62de8a1c9484375
@@ -4011,7 +4331,7 @@ T set has absent = False
 T returned = {0.99 => 1, 19.99 => 2}
 T total = 2
 T
-C internal/irbuild/testdata/decimal_render.nomi@ff95640520eb1258
+C internal/irbuild/testdata/decimal_render.nomi@f0347dab143908b3
 E 0
 N 0
 H 8c31c62013b19d31f7b8835102ee8c32aff6a65c071f9db87f3f31f242b9dbff
@@ -4175,7 +4495,7 @@ T distinct diff: True
 T duration eq: True
 T duration ne: True
 T
-C internal/irbuild/testdata/distinct_tuple_and_container.nomi@00e12f54091002f4
+C internal/irbuild/testdata/distinct_tuple_and_container.nomi@f603b2cc2e7bb57b
 E 0
 N 0
 H ab3b562d03cdcce0093404463f532c46b6ac47deb7a04d29a7fb12aa943d60ed
@@ -4226,7 +4546,7 @@ T ok <dir>/dotted_distinct_shadow.nomi :: a PascalCase impl function wins over a
 T ok <dir>/dotted_distinct_shadow.nomi :: the namespaced type is still usable as a TYPE under the collision
 T test result: ok. 2 passed, 0 failed
 T
-C internal/irbuild/testdata/dotted_values.nomi@2df727b18b6128d7
+C internal/irbuild/testdata/dotted_values.nomi@1f584791fac01326
 E 0
 N 0
 H 2d181e6895ccf4e04d0df2c75c97bc5b05411bc9c9e64a53c606c2cc392a59e4
@@ -4246,35 +4566,20 @@ T differ = False
 T bare same = True
 T cross = False
 T
-C internal/irbuild/testdata/enum_field_read.nomi@7376e20790358f26
+C internal/irbuild/testdata/enum_field_read.nomi@6d827d3c4ce577a9
 E 0
 N 0
-H 67026faf6b7d05d3432b884b301d9d8fadbca41e43211c1199a324f584406d83
+H a17eb5f4cbe9e455815dd28269f63dcce06ef0a7e73ecfc60fbabc8f48e6e867
 T ok <dir>/enum_field_read.nomi :: a struct-shaped variant's field reads through the tag
 T ok <dir>/enum_field_read.nomi :: an embeds variant's field reads through the embedded struct
 T ok <dir>/enum_field_read.nomi :: a positional struct payload's field reads through the tag
 T ok <dir>/enum_field_read.nomi :: the tag decides which provider answers, not the declaration order
+T ok <dir>/enum_field_read.nomi :: an accessor reads the field as a field read does
 T ok <dir>/enum_field_read.nomi :: the subject is evaluated once, however impure it is
 T   picked
-T test result: ok. 5 passed, 0 failed
+T test result: ok. 6 passed, 0 failed
 T
-C internal/irbuild/testdata/enum_field_read_trap.nomi@14e07ee1f4b31190
-E 1
-N 0
-H 1578430b45216a19f0b072f65403fc6c0756d4cd1d6fb787a4108be12cf190fe
-T FAIL <dir>/enum_field_read_trap.nomi :: struct-shaped payload without the name
-T   line 42: variant 'Rect' has no field 'radius'
-T FAIL <dir>/enum_field_read_trap.nomi :: positional struct payload without the name
-T   line 48: variant 'Wrap' has no field 'height'
-T FAIL <dir>/enum_field_read_trap.nomi :: a scalar payload has no fields at all
-T   line 54: cannot access field 'height' on variant 'Num'
-T FAIL <dir>/enum_field_read_trap.nomi :: an embeds of a distinct carries no struct
-T   line 60: cannot access field 'height' on variant 'Marker'
-T FAIL <dir>/enum_field_read_trap.nomi :: a bare variant carries nothing
-T   line 66: cannot access field 'height' on variant 'Point'
-T test result: FAILED. 0 passed, 5 failed
-T
-C internal/irbuild/testdata/enum_tuple.nomi@b294f62186fe4fdc
+C internal/irbuild/testdata/enum_tuple.nomi@fdb62ae20969553c
 E 0
 N 0
 H 20523c7be67fd400f21e0ce829e8075af77f61b4545642fd444cf2b5e2fc87b5
@@ -4319,7 +4624,7 @@ T evalf 0.5
 T eval 9
 T done
 T
-C internal/irbuild/testdata/erased_element.nomi@5d84935a23c65cb5
+C internal/irbuild/testdata/erased_element.nomi@0f422d9456c5f387
 E 0
 N 0
 H c20319a6f8c0fd631df7b4db2c30d046ad65dac1fe28f30810ea37dbec9ac862
@@ -4506,7 +4811,7 @@ T match-here = e|w9|lnorigin
 T match-there = whole 9
 T local = mine
 T
-C internal/irbuild/testdata/foreignstd/main.nomi@808cce7cf140f147
+C internal/irbuild/testdata/foreignstd/main.nomi@f32e65d71f06cfef
 E 0
 N 0
 H de4bbdbd6a317158cbf7d2bf652450ee23db8708cfd568a4f530ea61902e7133
@@ -4515,7 +4820,7 @@ T clean = False
 T clean-first = none
 T own = mine
 T
-C internal/irbuild/testdata/fragment.nomi@009c95681aacce1f
+C internal/irbuild/testdata/fragment.nomi@7275eab1e7582245
 E 0
 N 0
 H 42d5787d5a36a3a9a9653d5a1fbc2572039d6d98b0672cdd3a2213ab526d46ad
@@ -4581,7 +4886,7 @@ T       run(t)
 T         = 6
 T test result: FAILED. 0 passed, 6 failed
 T
-C internal/irbuild/testdata/function_ref.nomi@d976fc6b2bb1f304
+C internal/irbuild/testdata/function_ref.nomi@5a0b5d17e522cef3
 E 0
 N 0
 H ab91cd5459b380c80d70bfbee5d5d46a12eec4d8c397c242cf2c1f8c58fc57f0
@@ -4643,7 +4948,7 @@ T value
 T (1, 2)
 T 42
 T
-C internal/irbuild/testdata/generic_mono.nomi@b5897fa46f439ce2
+C internal/irbuild/testdata/generic_mono.nomi@668305bd0030e1e5
 E 0
 N 0
 H 0850432a0191514baf539f69b5828bf4f1dfbdefb55706de50672f32d5f9c1ca
@@ -4763,10 +5068,10 @@ N 0
 H d9014c4624844aa5bac314773d6b689ad467fa4e1d1a50a1b8a99d5a95f72ff5
 T Hello, world!
 T
-C internal/irbuild/testdata/i6_std_named_arg_order.nomi@acdcdc4202f55f38
+C internal/irbuild/testdata/i6_std_named_arg_order.nomi@678c1fe619b56c2d
 E 0
 N 0
-H f442d4b22ae5384b01854bcca80f38e0bccc0410c2fd63845ad31410d434dd00
+H a51a0bf561e1bae466cb7e8a9ead765bbcf7f917ecb8e5aeff020fd35e213d15
 T eval B
 T eval A
 T backwards=10:30:0
@@ -4774,8 +5079,8 @@ T eval P
 T eval S
 T eval N
 T mixed=11:45:1
-T eval X
 T eval Y
+T eval X
 T named-first=23:59:0
 T
 C internal/irbuild/testdata/identity/identity.nomi@b2640610b487f5aa
@@ -5016,7 +5321,7 @@ T ok <dir>/io_files.nomi :: a write whose parent is not a directory reports NotA
 T ok <dir>/io_files.nomi :: io.Error values compare by variant and payload
 T test result: ok. 7 passed, 0 failed
 T
-C internal/irbuild/testdata/io_inspect_surfaces.nomi@3d40525715dd6fd4
+C internal/irbuild/testdata/io_inspect_surfaces.nomi@6df76c839870ecb3
 E 0
 N 0
 H c8ee0791cca17f69c5ef723ac6ed9767e8f20c232b58ccb361a73cc30548bba5
@@ -5175,7 +5480,7 @@ T   src 2
 T   seed 100
 T 103
 T
-C internal/irbuild/testdata/iter_sources.nomi@0cfc6b0b88da7d6d
+C internal/irbuild/testdata/iter_sources.nomi@88681254637b975d
 E 0
 N 0
 H 285081a4d3cc774ee97a0daddd0f23768896ace7c5f530874da19f3ea631c7a1
@@ -5232,7 +5537,7 @@ T [[(0, 2), (1, 3)], [(2, 4), (3, 5)]]
 T [1, 2, 1]
 T [1, 2, 1]
 T
-C internal/irbuild/testdata/iter_terminals.nomi@4245b8cc36cb239b
+C internal/irbuild/testdata/iter_terminals.nomi@e81d06041283b8ec
 E 0
 N 0
 H 560183231f2adff9bc44049f2b97bab2854e296068c8ea09dff2503f17a222cf
@@ -5294,7 +5599,7 @@ T [1, 2, 3]
 T [3, 1]
 T [3, 1]
 T
-C internal/irbuild/testdata/iter_to_map.nomi@c9cae524b6181470
+C internal/irbuild/testdata/iter_to_map.nomi@61cb4a8f5ff18ead
 E 0
 N 0
 H eeb730fca9ca2c84814adb7d95d962e1b9cf9118840ce20531fb7de991db2733
@@ -5314,7 +5619,7 @@ T get     True
 T miss    False
 T empty   True
 T
-C internal/irbuild/testdata/iter_untyped_containers.nomi@232c559f34c5e53d
+C internal/irbuild/testdata/iter_untyped_containers.nomi@87aa017cc254b062
 E 0
 N 0
 H 02b16afea69f5fc989550d9b58bd43c782fbc97f8736fd35c851ae9070ed4ffb
@@ -5332,7 +5637,7 @@ T a
 T b
 T 2
 T
-C internal/irbuild/testdata/iter_user_source.nomi@c57184db234c212a
+C internal/irbuild/testdata/iter_user_source.nomi@f50493b9996f9550
 E 0
 N 0
 H 969bd65fead316ddb746753295eb207253d4fd93bc0ce4fd0a3e55b14089217c
@@ -5426,7 +5731,7 @@ T wrapped(non-positive)
 T fn(outer(inner-positive))
 T fn(outer(inner-other))
 T
-C internal/irbuild/testdata/list_compare.nomi@eec6ecd8f961192c
+C internal/irbuild/testdata/list_compare.nomi@7f7d4a43798b49db
 E 0
 N 0
 H 86071567d7a8ca469e2702301fd3bc1965c8d48f89a86e7441b7b108498bafc7
@@ -5466,7 +5771,7 @@ N 0
 H 73a1fd45efde8f8e3333d3db01a0af1986dcf2b3e7230e8fa9279c58c5ca003a
 T all rows agree
 T
-C internal/irbuild/testdata/list_methods.nomi@b2a98fd356a4fe73
+C internal/irbuild/testdata/list_methods.nomi@1c58f896dbd37792
 E 0
 N 0
 H 573a3cbb7a6dbf96f5eade918d5f86a090f044a0b0ccfeb410e7ea14460b7b21
@@ -5673,7 +5978,7 @@ T evaluating mode
 T ordered = localhost debug
 T nested = 8080
 T
-C internal/irbuild/testdata/map_user_hashable.nomi@c6bd4a9f1992ef39
+C internal/irbuild/testdata/map_user_hashable.nomi@33709a839bd67109
 E 0
 N 0
 H c5e89b7b66fb927bbf048858a23e061522e3033bb084097429ec76195fb3d616
@@ -5685,7 +5990,7 @@ T get Id(1) = Some(two)
 T get Id(2) = Some(two)
 T get Id(3) = Some(two)
 T
-C internal/irbuild/testdata/maps.nomi@2f4f49bb3e797aa0
+C internal/irbuild/testdata/maps.nomi@e3ac472b4a2e24c2
 E 0
 N 0
 H 28385053b56c04022b0ce9b1aa7b89da0cd94467259b36d950e62ee883c2860b
@@ -5745,12 +6050,12 @@ T 13
 T 10
 T 130
 T
-C internal/irbuild/testdata/named_args.nomi@13209a609c26abce
+C internal/irbuild/testdata/named_args.nomi@83c2ec5f38b62c6e
 E 0
 N 0
-H cc976cf4b5b22c5543b991de200f69e975506ac590ba802ba16841fddfaf4ae6
-T eval A
+H fc47ea0cfa86a007f4053b6b4aaf6b1d2f9edd16461c710354506c46b6624210
 T eval B
+T eval A
 T A/B
 T z30
 T L0
@@ -5843,21 +6148,21 @@ T base 5
 T port 8080 label svc
 T shadowed 1 port still 8080
 T
-C internal/irbuild/testdata/once_cycle.nomi@2dada21f551b1df6
+C internal/irbuild/testdata/once_cycle.nomi@8758eba603a029a0
 E 1
 N 0
-H 6b5fa7343b6e61aa3ccd291bb9df43e5d961d7b9c9211d47e93f935388b64314
+H 75958482f8e44b4772d82479d35bd4de805c5eda4e9e2511206789a3b7cfcc30
 T start
 T --- stderr ---
-T line 16: cyclic 'once' binding: 'seed' depends on itself
+T line 17: cyclic 'once' binding: 'seed' depends on itself
 T
-C internal/irbuild/testdata/once_cycle_files/main.nomi@ff96b53dc52a94c2
+C internal/irbuild/testdata/once_cycle_files/main.nomi@9e62fcc1845997ef
 E 1
 N 0
-H 81a16f11488ffc2cfb16747d31a8c631d84e5f30ace37f09dd8a59a61c0993da
+H ec9a1c913ebe2e2789257cc8107e1f2a995918cc7de43babbaa34db9a28ad40f
 T start
 T --- stderr ---
-T line 8: cyclic 'once' binding: 'seed' depends on itself
+T line 9: cyclic 'once' binding: 'seed' depends on itself
 T
 C internal/irbuild/testdata/once_sibling/main.nomi@7596540c02b8edc2
 E 0
@@ -5944,7 +6249,7 @@ T     assert [a, b] = ["one"]
 T     actual: ["one"]
 T test result: FAILED. 3 passed, 4 failed
 T
-C internal/irbuild/testdata/pattern_if.nomi@a3610cb6b84f74cc
+C internal/irbuild/testdata/pattern_if.nomi@dfd4239b9f6a1fe2
 E 0
 N 0
 H c4e679b2f7ee5dc769032e6f42dc46513eb0fefa736e6067def11388ad996b5a
@@ -6005,7 +6310,7 @@ T       3 |> scaled(double(2 + 3))
 T         = 30
 T test result: FAILED. 0 passed, 4 failed
 T
-C internal/irbuild/testdata/pipe_keyword_stages.nomi@124be4ab6723d1be
+C internal/irbuild/testdata/pipe_keyword_stages.nomi@e18c91af33d7a70b
 E 0
 N 0
 H 22de4e58a533b32b2c65828350f17397f189ba2a4bd05355fd17fdf288b2e22d
@@ -6030,10 +6335,10 @@ T once kw = eq
 T lambda_early = [n1, seven, n9]
 T flag = True
 T
-C internal/irbuild/testdata/pipe_stage_keyword_report.nomi@cba0bad2e40cb300
+C internal/irbuild/testdata/pipe_stage_keyword_report.nomi@d970b0053e49b851
 E 1
 N 0
-H 47aeb356a470f6869f400613be5c515d22f1e240eda25ddbf5b8c9c1b1b6d0fa
+H 1c0f99fe73af02c91e9177b1a3a2e2caed9be8d478696cfaf34438225f696c95
 T FAIL <dir>/pipe_stage_keyword_report.nomi :: a keyword-prefixed if stage reports three pipeline rows
 T   line 48: assertion failed
 T     assert flag
@@ -6056,7 +6361,7 @@ T     defined as:
 T       Some(3)
 T       |> case
 T           Some(_) -> False
-T           None -> True
+T           None    -> True
 T       end
 T     pipeline values:
 T       Some(3)
@@ -6064,7 +6369,7 @@ T         = Some(3)
 T       Some(3)
 T       |> case
 T           Some(_) -> False
-T           None -> True
+T           None    -> True
 T       end
 T         = False
 T FAIL <dir>/pipe_stage_keyword_report.nomi :: a call stage before a keyword stage reports cumulative prefixes
@@ -6092,26 +6397,26 @@ T FAIL <dir>/pipe_stage_keyword_report.nomi :: a piped case scrutinee contribute
 T   line 72: assertion failed
 T     assert (wrap(3) |> case
 T         Some(n) -> n
-T         None -> 0
+T         None    -> 0
 T     end) == 99
 T     values:
 T       (wrap(3) |> case
 T           Some(n) -> n
-T           None -> 0
+T           None    -> 0
 T       end)
 T         = 3
 T FAIL <dir>/pipe_stage_keyword_report.nomi :: a directly written case scrutinee does contribute one
 T   line 79: assertion failed
 T     assert (case wrap(3)
 T         Some(n) -> n
-T         None -> 0
+T         None    -> 0
 T     end) == 99
 T     values:
 T       wrap(3)
 T         = Some(3)
 T       (case wrap(3)
 T           Some(n) -> n
-T           None -> 0
+T           None    -> 0
 T       end)
 T         = 3
 T test result: FAILED. 0 passed, 5 failed
@@ -6176,7 +6481,7 @@ T lambda = 42
 T piped into print
 T total = 6
 T
-C internal/irbuild/testdata/placeholder.nomi@31b0a5ca15cfd8ce
+C internal/irbuild/testdata/placeholder.nomi@3309bd36870b9b55
 E 0
 N 0
 H 60e642ae732f4c2d50c29e9783d0c2349ea64d1bebdd85007073c242dbdb5c19
@@ -6225,61 +6530,60 @@ T describe = open
 T once = True
 T beat = True
 T
-C internal/irbuild/testdata/prelude_fn.nomi@4f015be0f74da766
+C internal/irbuild/testdata/prelude_fn.nomi@96830249a8c8d6b5
 E 0
 N 0
-H 84289a39d8f2a1080c423ae8cfadddb3c591f56f742695bafaf185afc4c2e9ca
-T ok <dir>/prelude_fn.nomi :: Maybe.equal and == agree on two Some values
-T ok <dir>/prelude_fn.nomi :: Maybe.equal and == agree when a variant differs
-T ok <dir>/prelude_fn.nomi :: Maybe.equal is symmetric across the variant boundary
-T ok <dir>/prelude_fn.nomi :: Maybe.equal at a Bool payload
-T ok <dir>/prelude_fn.nomi :: Maybe.equal is reflexive on NaN, where Go equality is not
-T ok <dir>/prelude_fn.nomi :: Maybe.equal compares a List payload structurally
-T ok <dir>/prelude_fn.nomi :: Maybe.equal reached as a pipe stage
+H 9616eb31c1200a1ff32f90d4213bde38990d0418c08b9c65b65184cca1e86666
+T ok <dir>/prelude_fn.nomi :: Option.equal and == agree on two Some values
+T ok <dir>/prelude_fn.nomi :: Option.equal and == agree when a variant differs
+T ok <dir>/prelude_fn.nomi :: Option.equal is symmetric across the variant boundary
+T ok <dir>/prelude_fn.nomi :: Option.equal at a Bool payload
+T ok <dir>/prelude_fn.nomi :: Option.equal is reflexive on NaN, where Go equality is not
+T ok <dir>/prelude_fn.nomi :: Option.equal compares a List payload structurally
+T ok <dir>/prelude_fn.nomi :: Option.equal reached as a pipe stage
 T ok <dir>/prelude_fn.nomi :: a bare None is answerable on both sides of equal
 T ok <dir>/prelude_fn.nomi :: a bare None receiver takes its type from the default
-T ok <dir>/prelude_fn.nomi :: Maybe.is_some and Maybe.is_none read the variant
-T ok <dir>/prelude_fn.nomi :: Maybe.is_some at a non-scalar payload
-T ok <dir>/prelude_fn.nomi :: Maybe.with_default takes the payload or the default
-T ok <dir>/prelude_fn.nomi :: Maybe.with_default at a List payload returns the list itself
+T ok <dir>/prelude_fn.nomi :: Option.is_some and Option.is_none read the variant
+T ok <dir>/prelude_fn.nomi :: Option.is_some at a non-scalar payload
+T ok <dir>/prelude_fn.nomi :: Option.with_default takes the payload or the default
+T ok <dir>/prelude_fn.nomi :: Option.with_default at a List payload returns the list itself
 T ok <dir>/prelude_fn.nomi :: Result.equal and == agree
 T ok <dir>/prelude_fn.nomi :: Result.is_ok and Result.is_err read the variant
 T ok <dir>/prelude_fn.nomi :: Result.with_default takes the Ok payload or the default
-T ok <dir>/prelude_fn.nomi :: Maybe.to_result converts both variants
-T ok <dir>/prelude_fn.nomi :: Result.to_maybe discards the error value
+T ok <dir>/prelude_fn.nomi :: Option.to_result converts both variants
+T ok <dir>/prelude_fn.nomi :: Result.to_option discards the error value
 T ok <dir>/prelude_fn.nomi :: the two conversions round-trip
 T test result: ok. 19 passed, 0 failed
 T
-C internal/irbuild/testdata/prelude_hash.nomi@f1c43c7e58db85a3
+C internal/irbuild/testdata/prelude_hash.nomi@0fba824f05751eca
 E 0
 N 0
-H 95330062bc199c94cf15d56ef8ff031eaaa9dc96e073c4d0fb66856367152be3
-T some int:     4
-T some str:     16077166718034104
-T ok int:       4
-T ok str:       16077166718034104
-T none:         1
-T err str:      16077166718034135
-T err wrap:     -9223372036854775778
-T some written: 999
-T err written:  1030
-T some derived: 65
-T err derived:  96
-T piped some:   7
-T piped none:   1
+H 15f42d356f78e55daf1db015a9346af5eded53b119bc73e8dc614322a1d8276a
+T some int:     True
+T some other:   False
+T ok str:       True
+T ok vs err:    False
+T none:         True
+T err big:      True
+T some written: True
+T err written:  True
+T some derived: True
+T err derived:  False
+T piped some:   True
+T piped none:   True
 T agree:        True
 T differ:       False
 T
-C internal/irbuild/testdata/prelude_hof.nomi@f27d0c77b2d38979
+C internal/irbuild/testdata/prelude_hof.nomi@42555a38daeb4e32
 E 0
 N 0
-H 42b56b2b97878f75c4e62f904ab3829f6657733007467e4617790c43a4b209ea
-T ok <dir>/prelude_hof.nomi :: Maybe.map transforms a Some and leaves a None alone
-T ok <dir>/prelude_hof.nomi :: Maybe.map may change the payload TYPE
-T ok <dir>/prelude_hof.nomi :: Maybe.map takes a function reference, which is the corpus spelling
+H aa91a74a8e7eb8efd8eeef8d80c83e52b9a2c652f577d6d0c932af89539e5727
+T ok <dir>/prelude_hof.nomi :: Option.map transforms a Some and leaves a None alone
+T ok <dir>/prelude_hof.nomi :: Option.map may change the payload TYPE
+T ok <dir>/prelude_hof.nomi :: Option.map takes a function reference, which is the corpus spelling
 T ok <dir>/prelude_hof.nomi :: a bare None receiver takes its type from the callback's parameter
-T ok <dir>/prelude_hof.nomi :: Maybe.flat_map flattens rather than nesting
-T ok <dir>/prelude_hof.nomi :: Maybe.flat_map can turn a present value into an absent one
+T ok <dir>/prelude_hof.nomi :: Option.flat_map flattens rather than nesting
+T ok <dir>/prelude_hof.nomi :: Option.flat_map can turn a present value into an absent one
 T ok <dir>/prelude_hof.nomi :: Result.map transforms an Ok and carries the Err VALUE across
 T ok <dir>/prelude_hof.nomi :: Result.map may change the Ok TYPE and still carry the Err value
 T ok <dir>/prelude_hof.nomi :: Result.map takes a function reference, which is the corpus spelling
@@ -6289,7 +6593,7 @@ T ok <dir>/prelude_hof.nomi :: Result.map_err may change the error TYPE
 T ok <dir>/prelude_hof.nomi :: the higher-order half composes with the rest of the surface
 T test result: ok. 13 passed, 0 failed
 T
-C internal/irbuild/testdata/prelude_maybe.nomi@f5549e6859e3adc8
+C internal/irbuild/testdata/prelude_option.nomi@f0cac958020de5e7
 E 0
 N 0
 H 07ad62b3e5cbe15aa19ab38e1d6346f5cd824ad8b3c9d4429a34c1db226a57de
@@ -6310,7 +6614,7 @@ T 0.5
 T NaN
 T [1, 2, 3]
 T
-C internal/irbuild/testdata/prelude_result.nomi@7649599c8cee9b93
+C internal/irbuild/testdata/prelude_result.nomi@090a06a324418690
 E 0
 N 0
 H 18b462345624f3938d8d9e919dd88d462032962d4a19eb0cde966afae716f19f
@@ -6328,7 +6632,7 @@ T ok 4
 T err inner
 T absent
 T
-C internal/irbuild/testdata/prelude_unsolved.nomi@6a14244aa49c779c
+C internal/irbuild/testdata/prelude_unsolved.nomi@00ab34cc3b009979
 E 0
 N 0
 H 58f20684a245511867d7ea73db08b167710fcac18642f63119db5bb803c476b7
@@ -6352,7 +6656,7 @@ H 4ff5f12ba4d28d29fcee8a449e73034b0ec4f7a2134aefd130f4c2e296216f05
 T label=staged
 T tier=7
 T
-C internal/irbuild/testdata/ranges.nomi@e82b46917fdc21c2
+C internal/irbuild/testdata/ranges.nomi@8eab5caca843a060
 E 0
 N 0
 H a70248c59fc13f38a409040f940d68d8b2ea979d8787ccdefd975015a12d5649
@@ -6432,7 +6736,7 @@ H 2b48c751028e728603da863ad6f0d914846af50021c61d0ff00828d63bc9086d
 T depth = 2
 T weight = 5
 T
-C internal/irbuild/testdata/rem_min_no_trap.nomi@afdd8a526a9e0236
+C internal/irbuild/testdata/rem_min_no_trap.nomi@846b417ccea96407
 E 0
 N 0
 H 1101f7396d4dcea29980bbaeda8f96c53af8073cc930a4f24d5c78ca87ca7a57
@@ -6448,7 +6752,7 @@ T 1 pt5
 T pt6
 T pt7
 T
-C internal/irbuild/testdata/run_file/main.nomi@a17f223e498c2311
+C internal/irbuild/testdata/run_file/main.nomi@60875b7e5ad4bbc0
 E 0
 N 0
 H daf9ffb34b5cd91077f0a0a45cdfe3b0e9e3eed1946b987d0d8ce21e26c0f036
@@ -6485,22 +6789,7 @@ T geo nan:     True
 T local same:  True
 T local diff:  False
 T
-C internal/irbuild/testdata/scalar_operator_traps.nomi@b6d94bb549e9cd5f
-E 1
-N 0
-H d9e15fbb3c01b6bc683253c10bc9ca75148c10b310111f5398e982693d3688c8
-T ok <dir>/scalar_operator_traps.nomi :: the written-out impls agree on every non-trapping answer
-T ok <dir>/scalar_operator_traps.nomi :: the written-out impls are exact past 64 bits, as the operators are
-T ok <dir>/scalar_operator_traps.nomi :: a Float divide by zero is IEEE and does not trap
-T FAIL <dir>/scalar_operator_traps.nomi :: an impl-form Divide by zero blames the call's own line
-T   line 38: division by zero
-T FAIL <dir>/scalar_operator_traps.nomi :: an operator divide by zero blames the operator's own line
-T   line 42: division by zero
-T FAIL <dir>/scalar_operator_traps.nomi :: an operator remainder by zero blames the operator's own line
-T   line 46: division by zero
-T test result: FAILED. 3 passed, 3 failed
-T
-C internal/irbuild/testdata/seed_function_value.nomi@9efe5db4e6c8a5a7
+C internal/irbuild/testdata/seed_function_value.nomi@50ada45361e6601e
 E 0
 N 0
 H 8f221c680225939632cb74346cd5bfe9639b2c94cdb428a8958be7574c8389a8
@@ -6583,7 +6872,7 @@ H f3c035e5741076909849deee3825ecc55e569d7408785094872ff64d4c2cf7a1
 T A12
 T written<5>
 T
-C internal/irbuild/testdata/sibimpl/main.nomi@abc7b8c5c1df382e
+C internal/irbuild/testdata/sibimpl/main.nomi@5a723e6d14c85d5e
 E 0
 N 0
 H 25903ab3ef35f25a8d4c9fcc93106fce5d0455cbd3e22ce2a90606e9d2c1ed15
@@ -6595,7 +6884,7 @@ T reason: maintenance
 T tag:x
 T <opaque Status>
 T
-C internal/irbuild/testdata/sibimpl/report_test.nomi@0db865dfba5e55ef
+C internal/irbuild/testdata/sibimpl/report_test.nomi@3699f9bf77ae14ca
 E 1
 N 0
 H ea5a96278d0dbee15638f1ffc05a4864de903fa5a51a841e552bc7b1247242bb
@@ -6614,7 +6903,7 @@ N 0
 H f7401952233607f55e3f63f88395e92d5f7290dd57a43a4ac5638ccb5cd2de78
 T go = 0
 T
-C internal/irbuild/testdata/sibling_enum_case/app/main.nomi@210dd562b2f1cd97
+C internal/irbuild/testdata/sibling_enum_case/app/main.nomi@03b6efc0a5455463
 E 0
 N 0
 H e801fb034e89ff78eb75e7045e3ef67c4c25ffeb80e1519938f327f3604d1279
@@ -6633,7 +6922,7 @@ T very high 9
 T high 2
 T custom odd
 T
-C internal/irbuild/testdata/sibling_field_defaults/main.nomi@974f3734fd9f468c
+C internal/irbuild/testdata/sibling_field_defaults/main.nomi@5d7302785d66c2b9
 E 0
 N 0
 H e9d4036f32d20a896cab52de8d1486f79b7ad16812f0c988108defdcf8a8569b
@@ -6659,7 +6948,7 @@ T label = a..z
 T label bare = m..n
 T equal = True
 T
-C internal/irbuild/testdata/siblingcompare_alias/main.nomi@4b91ce0c06c87993
+C internal/irbuild/testdata/siblingcompare_alias/main.nomi@dd20f343368ef891
 E 0
 N 0
 H a20f020d90886f35c197a1d254bddab5172e280c4f14dc5d27f3c81417656fcb
@@ -6794,7 +7083,7 @@ T lt True
 T ge False
 T compare Less
 T
-C internal/irbuild/testdata/std_dynamic_boundary.nomi@bcd18cf90012c249
+C internal/irbuild/testdata/std_dynamic_boundary.nomi@2e41ceabc05c3f3c
 E 0
 N 0
 H 4813c1807a70c2370ad71783d7e067d770d51acd02509830bf1d349bb15f2799
@@ -6830,7 +7119,7 @@ T has present: True
 T has absent: False
 T has on Int: False
 T
-C internal/irbuild/testdata/std_enum_modes.nomi@3004eb8385933ecd
+C internal/irbuild/testdata/std_enum_modes.nomi@20c32c71b87a4789
 E 1
 N 0
 H a39647a2aadb77e449ca901dba0853a52bbc90fbf3845bafb4cb5408a38f5a24
@@ -6846,7 +7135,7 @@ T       chosen()
 T         = HalfEven
 T test result: FAILED. 4 passed, 1 failed
 T
-C internal/irbuild/testdata/std_host_type_boundary.nomi@8e046a091d5067af
+C internal/irbuild/testdata/std_host_type_boundary.nomi@9870a6a03ebe1900
 E 0
 N 0
 H 1443bb69a564d63f4641fa5649efc849a3536ee4271f71b1a306f63b8b410c97
@@ -6862,7 +7151,7 @@ T b255 255
 T bneg out of range
 T b256 out of range
 T
-C internal/irbuild/testdata/std_iface_display.nomi@306df4fdf773641b
+C internal/irbuild/testdata/std_iface_display.nomi@f43bb663e7fc96f3
 E 0
 N 0
 H 99c4ea9ab335d10c0f370710b36d24b0819dbadeaa4cabc3385ef620df507e6a
@@ -6896,10 +7185,10 @@ H 0705ac138e952a20316e87e75e86af891f0a2b829d9db6e0f1f3aabcc5937341
 T mine(1)
 T mine(2)
 T
-C internal/irbuild/testdata/std_maybe_boundary.nomi@2985bf699a06bb96
+C internal/irbuild/testdata/std_option_boundary.nomi@bc1f7ee3c6d71139
 E 0
 N 0
-H 09dca84804932da5b39d2028c4e70585c0435d30bd3d88b904e4aa2282015afd
+H 125f27e8deb6802e3ee7d3acbb94b34cd3885423634c516d0e83fdebb9bf6e92
 T int 42
 T int -7
 T int none
@@ -6907,9 +7196,9 @@ T int none
 T trunc 3
 T trunc -3
 T trunc none
-T non-zero NonZeroInt(5)
+T non-zero 5
 T zero
-T positive PositiveInt(3)
+T positive 3
 T not positive
 T
 C internal/irbuild/testdata/std_transitive.nomi@f7690b369a880dee
@@ -6954,7 +7243,7 @@ T items:2
 T named:1
 T empty
 T
-C internal/irbuild/testdata/stdkey_overloads.nomi@c00bc65bdcd8555e
+C internal/irbuild/testdata/stdkey_overloads.nomi@1733faa36d2f9ed9
 E 0
 N 0
 H 57b62b41730cc01c3a84ed271038223d23e7fae579b65f50741732aa6d7a4f09
@@ -6975,7 +7264,7 @@ T
 C internal/irbuild/testdata/stdlib_scalars.nomi@7fc53d231aa489bf
 E 0
 N 0
-H 91554bad6a9848c7d83dbea0b9dd18a36d458285e52420ffd9a95b2ccff5c065
+H f03c9a6016933171c0d1945e3669a37bee3e09b1eae27142498685e2531ea614
 T contains: True
 T starts: True
 T ends: True
@@ -6984,7 +7273,7 @@ T lower: café
 T replace: a-b-c
 T repeat: ababab
 T trim: [hi]
-T hash: 4330232734815573556
+T hash: 1941316362980361442
 T to_float: -7.0
 T wrap: -9223372036854775808
 T and: 8
@@ -7005,55 +7294,39 @@ T inspect float: 2.5
 T hash zero: 0
 T hash int: 7
 T
-C internal/irbuild/testdata/stdlib_trap_deep.nomi@1de068afbfeb0ed5
+C internal/irbuild/testdata/stdlib_trap_deep.nomi@89fc01a61a6c6892
 E 1
 N 0
-H d98ee471e16db8574b76e25d63c823b0086261a86621cbdd6d8ba2aa2f583270
+H 6306f3a518f008af164416f21dcb69ea4ed3b360fa5c3c5b1773542b3ca46aa2
 T before
 T --- stderr ---
-T line 15: Duration out of range: 9223372036854775808 nanoseconds is more than a Duration holds, about 292 years either way
+T line 11: Decimal.round: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647
 T
-C internal/irbuild/testdata/stdlib_trap_digits.nomi@0fc97d04111a6b7f
+C internal/irbuild/testdata/stdlib_trap_host.nomi@8b9365ac23aa457b
 E 1
 N 0
-H 11ed751f517ddcb28b409d457a35c51236969a5e937165f33e83178e57b6f4f6
+H 31e55ccdd86fdb6687fc9dd389d0144d0ad834e55ba675d0f4e087e92e1bd619
 T before
 T --- stderr ---
-T line 9: Int.to_digits: negative number -5
+T line 17: Int.pow: exponent 100000000000 is too large: the power would have more than 17179869184 bits
 T
-C internal/irbuild/testdata/stdlib_trap_lambda.nomi@26e25cd9ce7cae03
+C internal/irbuild/testdata/stdlib_trap_lambda.nomi@0534bc007fc95a16
 E 1
 N 0
-H 6c29e338d06ebb3fb4731e9a9806b54731c8d32d7ad07ab142de062bbe91fd98
+H fff350577b32e77af0529d62c51bb91fb32efaa6c7da526f6c455f7493287c45
 T before
 T --- stderr ---
-T line 12: division by zero
+T line 12: `NonZeroInt.try_from(divisor)` found nothing
 T
-C internal/irbuild/testdata/stdlib_trap_modulo.nomi@4c97980bea087e24
+C internal/irbuild/testdata/stdlib_trap_shift.nomi@30d99e073346acac
 E 1
 N 0
-H 31ba65aaa5c5fdbd99c2f0de3ae8195a919f4d3b7ec32d57427d8c0617c7e03e
+H f473513cc2593a01979de006bcacd908b0019b77419878c2198173b5f6347960
 T before
 T --- stderr ---
-T line 7: division by zero
+T line 9: shift count 100000000000 is too large: the result would have more than 17179869184 bits
 T
-C internal/irbuild/testdata/stdlib_trap_repeat.nomi@1095f5a23e254588
-E 1
-N 0
-H 44db7036b251cb691a4e33863129713dc42ea8e12c349d1af0103e9cfb6b6e3c
-T before
-T --- stderr ---
-T line 17: strings.String.repeat: negative count -2
-T
-C internal/irbuild/testdata/stdlib_trap_shift.nomi@5cce6e0e50bb5800
-E 1
-N 0
-H 07b3cd83dbc0f20c01b5f11dbb013a7f4f8f170d12f139f67b6958688931fa65
-T before
-T --- stderr ---
-T line 9: negative shift count -1
-T
-C internal/irbuild/testdata/stdstruct_defaults.nomi@81bd8660c46ff3ea
+C internal/irbuild/testdata/stdstruct_defaults.nomi@24090b137e405b19
 E 0
 N 0
 H 711d554bb553c14b7038c5d50a2bdd180c8cdac309b74f4c0577073c9548c4a0
@@ -7199,7 +7472,7 @@ T sum = 1000
 T swap even = -5
 T swap odd = 5
 T
-C internal/irbuild/testdata/tail_impl_boundary.nomi@56b5c105b8fbaab5
+C internal/irbuild/testdata/tail_impl_boundary.nomi@a29f1a9ad363308a
 E 0
 N 0
 H 1307c80650376a374990f73ae2a54a711323491e6e4169e4920b6e232465e98d
@@ -7217,7 +7490,7 @@ H 8d58f634a5b5051db5ee0bb9d005779b382be410e8ebd5144590f2f0429f9220
 T 2
 T 2
 T
-C internal/irbuild/testdata/task_outcome.nomi@db91a2b0801f8396
+C internal/irbuild/testdata/task_outcome.nomi@012f7891fa588d7a
 E 0
 N 0
 H 0fb3b2e3f8168fc6392766ff686a3b28c145af1edfe82ef9aa240678eefd1f55
@@ -7244,7 +7517,7 @@ T qualified agrees = True
 T failed same = True
 T failed differ = False
 T
-C internal/irbuild/testdata/testing_check.nomi@8cbfc051f3ac9ece
+C internal/irbuild/testdata/testing_check.nomi@af61d13155a39514
 E 0
 N 0
 H d9b7d2d8f51cb83346f749b5a4d35bce2ef05f56b9f88172c6abae9ffda7613b
@@ -7455,10 +7728,10 @@ T     assert 1 == 2
 T ok <dir>/tests_mixed.nomi :: third still runs
 T test result: FAILED. 2 passed, 1 failed
 T
-C internal/irbuild/testdata/tests_operands.nomi@d8c05ce5db341823
+C internal/irbuild/testdata/tests_operands.nomi@01d0c7bd18e94e7a
 E 1
 N 0
-H 255f0ff61674f7d87ecc5d57e5739b3f0b9fcb0f3af7bcd691f666b6d457977d
+H 2a72b7e14c5530e70594737e3cab8e4a3db3541496b980aae4158947db7de738
 T FAIL <dir>/tests_operands.nomi :: a list of Int
 T   line 103: assertion failed
 T     assert no_list(xs)
@@ -7557,13 +7830,13 @@ T       s
 T         = Expired
 T FAIL <dir>/tests_operands.nomi :: Some
 T   line 193: assertion failed
-T     assert no_maybe(m)
+T     assert no_option(m)
 T     values:
 T       m
 T         = Some(5)
 T FAIL <dir>/tests_operands.nomi :: None
 T   line 198: assertion failed
-T     assert no_maybe(m)
+T     assert no_option(m)
 T     values:
 T       m
 T         = None
@@ -7581,7 +7854,7 @@ T       r
 T         = Err("bad")
 T FAIL <dir>/tests_operands.nomi :: a prelude enum over a struct
 T   line 213: assertion failed
-T     assert no_maybe_point(m)
+T     assert no_option_point(m)
 T     values:
 T       m
 T         = Some(Point{x: 1, y: "two"})
@@ -7627,12 +7900,12 @@ T       3 < 2
 T         = False
 T test result: FAILED. 0 passed, 2 failed
 T
-C internal/irbuild/testdata/tests_trap.nomi@96713ef1a667a0f4
+C internal/irbuild/testdata/tests_trap.nomi@3a8edf2d5d079907
 E 1
 N 0
-H 3f522fbd0d38769763acc3a3ae8d692ad5862b45c1ba186a8f35df0fc73717a6
+H f2049e71a9c9fb2b087da2a5c7d1d32c44a233fe4229ff34ac6df1b0434dd87f
 T FAIL <dir>/tests_trap.nomi :: a fault inside a test
-T   line 6: division by zero
+T   line 6: `NonZeroInt.try_from(zero)` found nothing
 T ok <dir>/tests_trap.nomi :: the next case still runs
 T test result: FAILED. 1 passed, 1 failed
 T
@@ -7653,22 +7926,6 @@ T raw:y = 2
 T z = 3
 T "7" = "a \"b\""
 T
-C internal/irbuild/testdata/trap_div_zero.nomi@a2e3fbbc383ee77c
-E 1
-N 0
-H d9e9cec55635611976fa2cacd7987821bbc10ff1260f5fc31d187b0f3b4632d9
-T before
-T --- stderr ---
-T line 4: division by zero
-T
-C internal/irbuild/testdata/trap_rem_zero.nomi@bc901e2c038c6e84
-E 1
-N 0
-H d9e9cec55635611976fa2cacd7987821bbc10ff1260f5fc31d187b0f3b4632d9
-T before
-T --- stderr ---
-T line 4: division by zero
-T
 C internal/irbuild/testdata/try_attached.nomi@58c4878ee5e25ef2
 E 1
 N 0
@@ -7682,7 +7939,7 @@ T       Err("negative")
 T ok <dir>/try_attached.nomi :: an ordinary test declaration is the other test boundary spelling
 T test result: FAILED. 2 passed, 1 failed
 T
-C internal/irbuild/testdata/try_boundary.nomi@34135252b336ff08
+C internal/irbuild/testdata/try_boundary.nomi@214458a31883b33b
 E 0
 N 0
 H 74bb47d56cc7c505c4b5e6dfdf4a85386e546a70fac55137171ec1e992de6c3d
@@ -7729,7 +7986,7 @@ T       Err("negative -1")
 T ok <dir>/try_check_in_test.nomi :: the case after a propagating one still runs
 T test result: FAILED. 2 passed, 3 failed
 T
-C internal/irbuild/testdata/try_in_test.nomi@b3ebf4734ef1075b
+C internal/irbuild/testdata/try_in_test.nomi@032d7a013353c2db
 E 1
 N 0
 H 8b3af3525fc6781681b090289f076b4a1ee2ec6ee1c1f1496f7a207d624b435a
@@ -7760,7 +8017,7 @@ T   after the lambda
 T ok <dir>/try_in_test.nomi :: the case after a propagating one still runs
 T test result: FAILED. 3 passed, 4 failed
 T
-C internal/irbuild/testdata/tuple_coerce_and_pattern.nomi@48575dd80977b9c9
+C internal/irbuild/testdata/tuple_coerce_and_pattern.nomi@f8a6713dbcd93a67
 E 0
 N 0
 H f7417b0b336cecaddde47cd35eeedbf61ff98fff935b4b37132e7cf113aaaafa
@@ -7772,7 +8029,7 @@ T untyped: keeps 9 [1, 2, 3]
 T pattern: a4=True b2=True
 T pattern: nested 21
 T
-C internal/irbuild/testdata/tuples.nomi@19602ca5733ed03e
+C internal/irbuild/testdata/tuples.nomi@880f05c2f99d4796
 E 0
 N 0
 H a20d3b45de36108a456783cb0e47ec76afd6e5ddad8a1775ea3adff009a08146
@@ -7800,7 +8057,7 @@ T other
 T [(1, a), (2, b)]
 T seven=7 then []
 T
-C internal/irbuild/testdata/type_alias.nomi@07d00c1031b61e7f
+C internal/irbuild/testdata/type_alias.nomi@1e4343fd2754fc58
 E 0
 N 0
 H 0258b0e55ea1803d891509c9f95680bf6203f2064d720669cc082653fa0bbaca
@@ -7871,7 +8128,7 @@ T       nothing()
 T         = Unit
 T test result: FAILED. 2 passed, 1 failed
 T
-C internal/irbuild/testdata/untyped_equality.nomi@4d31d79019716ee3
+C internal/irbuild/testdata/untyped_equality.nomi@6dd8ecd57254374e
 E 0
 N 0
 H adb7b7d2e8e6b4bade01a1cdce85a21edf3ece7dade8df8049418e45c488770d
@@ -7892,7 +8149,7 @@ T map-empty-eq True True
 T map-full-eq  False False
 T map-ne       True False
 T
-C internal/irbuild/testdata/untyped_equality_report.nomi@5416495034b1e461
+C internal/irbuild/testdata/untyped_equality_report.nomi@f45fe9e4bc5f7785
 E 1
 N 0
 H 18863978b574ea1855760ae15761f7f0f7ec2c444062b974a4beeb8793d47951
@@ -7917,7 +8174,7 @@ T       xs
 T         = [1, 2]
 T test result: FAILED. 1 passed, 3 failed
 T
-C internal/irbuild/testdata/untyped_list_calls.nomi@18288bad2b4a8e11
+C internal/irbuild/testdata/untyped_list_calls.nomi@1188eed31aca63a6
 E 0
 N 0
 H ada6de4ca1d3624f614b99fc08dd4a06d3314c00920cbb3ba854ff3fe05c659f
@@ -7939,16 +8196,16 @@ T mixed-r      [1, 2, 3]
 T discharged   True True True []
 T equal-both   True
 T
-C internal/irbuild/testdata/untyped_list_report.nomi@42984547aea6ac6e
+C internal/irbuild/testdata/untyped_list_report.nomi@9bde918b692182e6
 E 1
 N 0
-H 8aa2dc8998e1a127ee83c94763d59f6bf813223588d3cc928f8635723c36b553
+H fef10a9434510c2251462cef1310c5428e66edfdaf65c08c226b578cb4ebf2c5
 T ok <dir>/untyped_list_report.nomi :: an untyped List call that holds
 T FAIL <dir>/untyped_list_report.nomi :: a failing head renders the untyped call
 T   line 39: assertion failed
-T     assert List.head([]) != None
+T     assert List.first([]) != None
 T     values:
-T       List.head([])
+T       List.first([])
 T         = None
 T FAIL <dir>/untyped_list_report.nomi :: a failing tail renders the untyped call
 T   line 43: assertion failed
@@ -7972,7 +8229,7 @@ T       Ordering.Equal
 T         = Equal
 T test result: FAILED. 1 passed, 4 failed
 T
-C internal/irbuild/testdata/variant_alias.nomi@3f4b446ffd84a3e1
+C internal/irbuild/testdata/variant_alias.nomi@a9ca589d6c663223
 E 0
 N 0
 H d7afac1bc4eb48a3013f89d56632cc6322f4f0fd40da031a1aee5fc6d6036bb5
@@ -7988,7 +8245,7 @@ T str:deep
 T lt
 T eq
 T
-C internal/irbuild/testdata/variant_name_collision.nomi@285c63ce0f343c75
+C internal/irbuild/testdata/variant_name_collision.nomi@29f731dfee0023c6
 E 0
 N 0
 H bb85b5c29ddf10a17d2a45616c66540cbb53b012862b310bcba117405a2f18ca
@@ -8010,10 +8267,10 @@ T 5/1
 T lib
 T entry
 T
-C internal/irbuild/testdata/vectors.nomi@eaafce8d29900e44
+C internal/irbuild/testdata/vectors.nomi@e1306e14ed082a73
 E 0
 N 0
-H c28d7fbe3450164cdb00b0c10d3489e4301f231f1db6b49d614205d71cab212a
+H b60254e3648ce07dd1b460406cec24d9fb2023db393d7a464a9a064e64b0d328
 T len 3
 T count 3
 T at0 1
@@ -8066,10 +8323,10 @@ T nested len 2
 T nested eq True
 T nested debug Vector[Vector[1, 2], Vector[3]]
 T nested show Vector[Vector[1, 2], Vector[3]]
-T maybe eq none True
-T maybe eq some True
-T maybe eq no False
-T maybe scalar True
+T option eq none True
+T option eq some True
+T option eq no False
+T option scalar True
 T key hit True
 T key miss True
 T key window True
@@ -8095,12 +8352,12 @@ T ok <dir>/virtual_clock.nomi :: back on the system clock / a tiny real sleep st
 T ok <dir>/virtual_clock.nomi :: no clause / the real clock is the default
 T test result: ok. 6 passed, 0 failed
 T
-C internal/irbuild/testdata/virtual_clock_trap.nomi@5d12715ac8362cfa
+C internal/irbuild/testdata/virtual_clock_trap.nomi@b7ffcd03641549d1
 E 1
 N 0
-H d336d73a7aefd22dc4d91ed67e0ede60a131fd45b613ca6d6af26a403dd92d6c
+H 618bf95f560ce59752a6617bf7467393cfc509e61507f85bf5700d0210cd7b3b
 T FAIL <dir>/virtual_clock_trap.nomi :: a fault under a virtual clock / the trap's own text survives the bubble
-T   line 27: division by zero
+T   line 27: `NonZeroInt.try_from(n)` found nothing
 T ok <dir>/virtual_clock_trap.nomi :: a fault under a virtual clock / the next case still runs
 T test result: FAILED. 1 passed, 1 failed
 T
@@ -8269,10 +8526,148 @@ T       n
 T         = 3
 T test result: FAILED. 1 passed, 5 failed
 T
+C main.nomi@013700ea98b7ea66
+E 0
+N 0
+H 4248ac9fb32a7ae546953b3312b6e61fc60896f6711efb67c2f4071160004fe8
+S -- main.nomi 485 --
+S import std::io
+S import std::json.{FromJson, Json, ToJson}
+S
+S typealias Key String
+S
+S typealias Counts Map<Key, Int>
+S
+S struct Tally
+S     counts: Counts
+S     by_name: Map<String, Int>
+S     names: List<String>
+S end
+S
+S derive Equatable for Tally
+S derive ToJson for Tally
+S derive FromJson for Tally
+S
+S fn main()
+S     t = Tally{counts: {"a" => 1}, by_name: {"b" => 2}, names: ["c"]}
+S     io.print(Json.to_string(ToJson.to_json(t)))
+S     io.print("${FromJson.from_json<Tally>(ToJson.to_json(t)) == Ok(t)}")
+S end
+S
+S
+T {"counts":{"a":1},"by_name":{"b":2},"names":["c"]}
+T True
+T
+C main.nomi@01f70f41fbe02ef4
+E 0
+N 0
+H 89c4fbb80853ca7efddcfba95e0255130130621d30eadf8f0ee6f30f3f7c92cf
+S -- main.nomi 1036 --
+S interface Shape
+S     fn area(s: self) -> Int
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S derive Equatable for Point
+S derive Hashable for Point
+S
+S impl Shape for Point
+S     fn area(p: Point) -> Int
+S         p.x * p.y
+S     end
+S end
+S
+S fn two() -> Int
+S     2
+S end
+S
+S fn main()
+S     t: Equatable = (1, "a")
+S     dbg t == (1, "a")
+S     dbg (1, "a") == t
+S     dbg t != (1, "b")
+S     dbg t == (1, "b")
+S     a: Equatable = {name: "n", n: 2}
+S     dbg a == {name: "n", n: 2}
+S     dbg {name: "n", n: 3} != a
+S     p: Equatable = Point{x: 1, y: 2}
+S     dbg p == Point{x: 1, y: two()}
+S     dbg Point{x: 2, y: 2} == p
+S     i: Equatable = 3
+S     dbg i == 3
+S     dbg 4 == i
+S     dbg i != 3
+S     s: Equatable = "s"
+S     dbg s == "s"
+S     dbg "t" == s
+S     dbg s == 3
+S     h: Hashable = (1, "a")
+S     dbg h == (1, "a")
+S     dbg 5 == h
+S     hp: Hashable = Point{x: 1, y: 2}
+S     dbg hp == Point{x: 1, y: 2}
+S     hs: Hashable = "x"
+S     dbg "x" == hs
+S     hi: Hashable = 7
+S     dbg hi != 7
+S     sh: Shape = Point{x: 2, y: 2}
+S     dbg sh == Point{x: two(), y: 2}
+S     d: Display = 4
+S     dbg d == 4
+S end
+S
+S
+T dbg line 25: t == (1, "a") = True
+T dbg line 26: (1, "a") == t = True
+T dbg line 27: t != (1, "b") = True
+T dbg line 28: t == (1, "b") = False
+T dbg line 30: a == {name: "n", n: 2} = True
+T dbg line 31: {name: "n", n: 3} != a = True
+T dbg line 33: p == Point{x: 1, y: two()} = True
+T dbg line 34: Point{x: 2, y: 2} == p = False
+T dbg line 36: i == 3 = True
+T dbg line 37: 4 == i = False
+T dbg line 38: i != 3 = False
+T dbg line 40: s == "s" = True
+T dbg line 41: "t" == s = False
+T dbg line 42: s == 3 = False
+T dbg line 44: h == (1, "a") = True
+T dbg line 45: 5 == h = False
+T dbg line 47: hp == Point{x: 1, y: 2} = True
+T dbg line 49: "x" == hs = True
+T dbg line 51: hi != 7 = False
+T dbg line 53: sh == Point{x: two(), y: 2} = True
+T dbg line 55: d == 4 = True
+T
+C main.nomi@2c6c1ae1cd739c70
+E 1
+N 0
+H 194a4e22f11b1da0a4f718abe2dcc4db4b8d2c91874b8e2189b1ff910ae3103e
+S -- main.nomi 158 --
+S import std::io
+S fn main()
+S  xs = Iter.map([0, 1], fn n ->
+S   io.print(n)
+S   10 / NonZeroInt.try_from(n)!
+S  end)
+S  io.print("created")
+S  io.print(Iter.count(xs))
+S end
+S
+S
+T created
+T 0
+T --- stderr ---
+T line 5: `NonZeroInt.try_from(n)` found nothing
+T
 C main.nomi@2d3954675b23b9b5
 E 1
 N 0
-H 7138a8bc81745c5aa87808f13c738b784fac77148089ed545999a426210af3f7
+H bb0a6a090fdaa2008f1a795edfbf37d8d29f1451e66220e1e8c1a959c9a6e124
 S -- main.nomi 139 --
 S import std::io
 S fn main()
@@ -8285,15 +8680,18 @@ S  io.print(Iter.is_empty(xs))
 S end
 S
 S
-T created
-T 0
 T --- stderr ---
-T line 5: division by zero
+T error: `/` divides by a NonZeroInt; `n` is an Int
+T  --> <dir>/main.nomi:5:8
+T   |
+T 5 |   10 / n
+T   |        ^
+T   = help: check it first (`if n == 0 then ...`) or take a NonZeroInt
 T
 C main.nomi@2f913b685b9c9f74
 E 1
 N 0
-H e74119ad4c04372bfb9c7557c8902cd6963f2449a273d72f59a140b3b31b87a3
+H 564333a210b76d0a07c47e8bba91b66d0f121dc3f1abd846fe3d900ac49aae98
 S -- main.nomi 110 --
 S import std::io
 S fn divide() -> Int
@@ -8306,12 +8704,36 @@ S end
 S
 S
 T --- stderr ---
-T line 4: division by zero
+T error: division by zero: `zero` is 0 here
+T  --> <dir>/main.nomi:4:20
+T   |
+T 4 |  Divide.divide(20, zero)
+T   |                    ^^^^
+T   = help: `Divide.divide` divides by a NonZeroInt
+T
+C main.nomi@322e6ce0b865b9b7
+E 1
+N 0
+H fe72d9081cfde460278753e0a720f100596bc5070d70b84954be047a2e8b6669
+S -- main.nomi 61 --
+S import std::io
+S fn main()
+S  io.print(Int.divide(1, 1 - 1))
+S end
+S
+S
+T --- stderr ---
+T error: division by zero: this divisor is always 0
+T  --> <dir>/main.nomi:3:25
+T   |
+T 3 |  io.print(Int.divide(1, 1 - 1))
+T   |                         ^
+T   = help: `Int.divide` divides by a NonZeroInt
 T
 C main.nomi@4d7140c8c96df3c3
 E 1
 N 0
-H f664a6b8c163787ab9d55c6a9ca8f90cf3ad85f9c582c94da8c9172cd7a3bf6d
+H 3ffc5685c3da2155fc889b875e7223bc8707f4a70aef7b7c8240f3d4f6187893
 S -- main.nomi 183 --
 S import std::io
 S fn source() -> Result<Int, Int>
@@ -8326,42 +8748,104 @@ S  io.print("after")
 S end
 S
 S
+T --- stderr ---
+T error: `/` divides by a NonZeroInt; `n` is an Int
+T  --> <dir>/main.nomi:8:7
+T   |
+T 8 |   1 / n
+T   |       ^
+T   = help: check it first (`if n == 0 then ...`) or take a NonZeroInt
+T
+C main.nomi@5c2cecec57c25306
+E 1
+N 0
+H 7390a81d0e64e977a804754f8f05a815351e681d439423a83afed9c4c3f7388e
+S -- main.nomi 205 --
+S import std::io
+S fn source() -> Result<Int, Int>
+S     Err(0)
+S end
+S fn main()
+S  io.inspect(Result.map_err(source(), fn n: Int ->
+S   io.print("callback")
+S   1 / NonZeroInt.try_from(n)!
+S  end))
+S  io.print("after")
+S end
+S
+S
 T callback
 T --- stderr ---
-T line 8: division by zero
+T line 8: `NonZeroInt.try_from(n)` found nothing
 T
-C main.nomi@75c3c7960b709a16
+C main.nomi@5cecff7ca9c3f0fd
 E 1
 N 0
-H bce7ca7cd54ae9577e128f84f213ae1d1507d37f17c8654d95194a364d14f133
-S -- main.nomi 60 --
+H 14a4954a1ff6562224b6b09c4dc52fee4a0b96e1f1fc1908ea80d765ba3f361e
+S -- main.nomi 64 --
 S import std::io
 S fn main()
-S  io.print(Divide.divide(1, 0))
+S  io.print(Divide.divide(1, 1 - 1))
 S end
 S
 S
 T --- stderr ---
-T line 3: division by zero
+T error: division by zero: this divisor is always 0
+T  --> <dir>/main.nomi:3:28
+T   |
+T 3 |  io.print(Divide.divide(1, 1 - 1))
+T   |                            ^
+T   = help: `Divide.divide` divides by a NonZeroInt
 T
-C main.nomi@7ae953bfed069de5
+C main.nomi@74f01acb4db56e79
 E 1
 N 0
-H bce7ca7cd54ae9577e128f84f213ae1d1507d37f17c8654d95194a364d14f133
-S -- main.nomi 57 --
+H f76a746490301ad3dffc8b0d338cacfa6e0c08aa9541a2b17c344d02ca1d33cd
+S -- main.nomi 211 --
 S import std::io
 S fn main()
-S  io.print(Int.divide(1, 0))
+S  xs = Iter.map([2, 1], fn n ->
+S      io.print(n)
+S      n
+S  end)
+S  io.inspect(Iter.sort_with(xs, fn a, b ->
+S   io.print("compare")
+S   Int.compare(a / NonZeroInt.try_from(b - b)!, b)
+S  end))
 S end
 S
 S
+T 2
+T 1
+T compare
 T --- stderr ---
-T line 3: division by zero
+T line 9: `NonZeroInt.try_from(b - b)` found nothing
+T
+C main.nomi@7e618176c498eea7
+E 1
+N 0
+H 194a4e22f11b1da0a4f718abe2dcc4db4b8d2c91874b8e2189b1ff910ae3103e
+S -- main.nomi 161 --
+S import std::io
+S fn main()
+S  xs = Iter.map([0, 1], fn n ->
+S   io.print(n)
+S   10 / NonZeroInt.try_from(n)!
+S  end)
+S  io.print("created")
+S  io.print(Iter.is_empty(xs))
+S end
+S
+S
+T created
+T 0
+T --- stderr ---
+T line 5: `NonZeroInt.try_from(n)` found nothing
 T
 C main.nomi@877498feb0f87f85
 E 1
 N 0
-H 7138a8bc81745c5aa87808f13c738b784fac77148089ed545999a426210af3f7
+H bb0a6a090fdaa2008f1a795edfbf37d8d29f1451e66220e1e8c1a959c9a6e124
 S -- main.nomi 136 --
 S import std::io
 S fn main()
@@ -8374,15 +8858,18 @@ S  io.print(Iter.count(xs))
 S end
 S
 S
-T created
-T 0
 T --- stderr ---
-T line 5: division by zero
+T error: `/` divides by a NonZeroInt; `n` is an Int
+T  --> <dir>/main.nomi:5:8
+T   |
+T 5 |   10 / n
+T   |        ^
+T   = help: check it first (`if n == 0 then ...`) or take a NonZeroInt
 T
 C main.nomi@98c6f0fad0141684
 E 1
 N 0
-H f997ebe3fbc2279d50f37289e81b4b1cf47b0186c9bcf9a9a632c35557671a95
+H bb0a6a090fdaa2008f1a795edfbf37d8d29f1451e66220e1e8c1a959c9a6e124
 S -- main.nomi 143 --
 S import std::io
 S fn main()
@@ -8395,17 +8882,159 @@ S  io.inspect(Iter.to_list(xs))
 S end
 S
 S
+T --- stderr ---
+T error: `/` divides by a NonZeroInt; `n` is an Int
+T  --> <dir>/main.nomi:5:8
+T   |
+T 5 |   10 / n
+T   |        ^
+T   = help: check it first (`if n == 0 then ...`) or take a NonZeroInt
+T
+C main.nomi@a15eb401fef8d1ec
+E 1
+N 0
+H 7fded0a1950b75be24fcb239353e6bb0d03d3e83c0b179ffd74ec447a343904d
+S -- main.nomi 165 --
+S import std::io
+S fn main()
+S  xs = Iter.map([1, 0, 2], fn n ->
+S   io.print(n)
+S   10 / NonZeroInt.try_from(n)!
+S  end)
+S  io.print("created")
+S  io.inspect(Iter.to_list(xs))
+S end
+S
+S
 T created
 T 1
 T 0
 T --- stderr ---
-T line 5: division by zero
+T line 5: `NonZeroInt.try_from(n)` found nothing
 T
-C main.nomi@a26476ae7bfcc9f2
+C main.nomi@a80e2b056d7690ae
 E 1
 N 0
-H b76a6c1ce04de4e20c684d051948d2854cb1cb397a02cf196475fbc5a73f2c18
-S -- main.nomi 185 --
+H ed5df14cf582e48993a518e7ecac28f42f24ba151eae782a9907c23b4e8812bd
+S -- main.nomi 132 --
+S import std::io
+S fn main()
+S  io.print(Iter.reduce([1, 0, 2], 10, fn acc, n ->
+S   io.print(n)
+S   acc / NonZeroInt.try_from(n)!
+S  end))
+S end
+S
+S
+T 1
+T 0
+T --- stderr ---
+T line 5: `NonZeroInt.try_from(n)` found nothing
+T
+C main.nomi@b2effdd841ce139e
+E 0
+N 0
+H 112f29f08558d075af0d2f7833c164a535d5238b5f0777c30307bdb72c926179
+S -- main.nomi 569 --
+S import std::io
+S
+S struct Circle
+S     radius: Float
+S end
+S
+S enum Shape
+S     embeds Circle
+S     Point
+S end
+S
+S derive Equatable for Circle
+S
+S derive Equatable for Shape
+S
+S fn same(value: Shape, other: Shape) -> String
+S     case value
+S         .Circle{radius: _} -> "${value == other} ${other != value}"
+S         .Point -> "point"
+S     end
+S end
+S
+S fn main()
+S     c = Circle{radius: 1.0}
+S     s: Shape = Shape.Point
+S     io.print("${c == s} ${s != c} ${c == Circle{radius: 1.0}}")
+S     io.print(same(Circle{radius: 1.0}, Circle{radius: 1.0}))
+S     io.print(same(Circle{radius: 1.0}, Shape.Point))
+S end
+S
+S
+T False True True
+T True False
+T False True
+T
+C main.nomi@b5b4c32cf20badf4
+E 0
+N 0
+H 04aef79fb985b0dee16d87ba18014ef9b4c6f18bd7fdac0d62c7f1bb1b7a92d1
+S -- main.nomi 892 --
+S import std::io
+S
+S interface Ranked
+S     fn rank(value: self) -> Int
+S
+S     fn beats(a: self, b: self) -> Bool where self: Comparable and Equatable
+S         a > b and a != b
+S     end
+S end
+S
+S struct Card
+S     n: Int
+S end
+S
+S derive Equatable for Card
+S
+S impl Comparable for Card
+S     fn compare(a: Card, b: Card) -> Ordering
+S         Int.compare(a.n, b.n)
+S     end
+S end
+S
+S impl Ranked for Card
+S     fn rank(c: Card) -> Int
+S         c.n
+S     end
+S end
+S
+S struct Pair
+S     a: Int
+S     b: Int
+S end
+S
+S impl Comparable for Pair
+S     fn compare(x: Pair, y: Pair) -> Ordering
+S         Int.compare(x.a + x.b, y.a + y.b)
+S     end
+S end
+S
+S impl Ranked for Pair
+S     fn rank(p: Pair) -> Int
+S         p.a + p.b
+S     end
+S end
+S
+S fn main()
+S     io.print("${Ranked.beats(Card{n: 2}, Card{n: 1})} ${Card.beats(Card{n: 1}, Card{n: 1})}")
+S     io.print("${Pair.beats(Pair{a: 1, b: 3}, Pair{a: 2, b: 1})} ${Ranked.beats(Pair{a: 1, b: 1}, Pair{a: 2, b: 2})}")
+S end
+S
+S
+T True False
+T True False
+T
+C main.nomi@dfe50c0afca81c9f
+E 1
+N 0
+H d543bddab6cf88f26e3a6e52248d3c29a8e63a3f547a3a021484962d49e98758
+S -- main.nomi 191 --
 S import std::io
 S fn main()
 S  xs = Iter.map([2, 1], fn n ->
@@ -8414,21 +9043,23 @@ S      n
 S  end)
 S  io.inspect(Iter.sort_with(xs, fn a, b ->
 S   io.print("compare")
-S   Int.compare(a / 0, b)
+S   Int.compare(a / (b - b), b)
 S  end))
 S end
 S
 S
-T 2
-T 1
-T compare
 T --- stderr ---
-T line 9: division by zero
+T error: `/` divides by a NonZeroInt, and `b - b` is an Int
+T  --> <dir>/main.nomi:9:19
+T   |
+T 9 |   Int.compare(a / (b - b), b)
+T   |                   ^
+T   = help: bind it and check it first (`d = ...`, then `if d == 0 then ...`), or check it with `NonZeroInt.try_from(...)`
 T
 C main.nomi@e43ff89e9dab9cf6
 E 1
 N 0
-H 9b2b791803c2f8caa13199b43aca2ae120ab894503a905c98a5d935f8ef14044
+H fa9b9497634941b6f3072a27c5cc339f2e38533df1341e3aeea9ea8eb4fdda52
 S -- main.nomi 110 --
 S import std::io
 S fn main()
@@ -8439,10 +9070,13 @@ S  end))
 S end
 S
 S
-T 1
-T 0
 T --- stderr ---
-T line 5: division by zero
+T error: `/` divides by a NonZeroInt; `n` is an Int
+T  --> <dir>/main.nomi:5:9
+T   |
+T 5 |   acc / n
+T   |         ^
+T   = help: check it first (`if n == 0 then ...`) or take a NonZeroInt
 T
 C main.nomi@e8453f69bbb8675c
 E 1
@@ -8634,6 +9268,42 @@ T ok <dir>/main_test.nomi :: records in another file's signatures
 T ok <dir>/main_test.nomi :: Infallible in another file's signature
 T test result: ok. 3 passed, 0 failed
 T
+C main_test.nomi@6acb27acc6672ba0
+E 0
+N 0
+H ed957daf824681a1679c8d469a95a5aa80412a87d13be327ce7e70b7ed7e54b0
+S -- main_test.nomi 285 --
+S import other
+S
+S test "a qualified Option in another file's signature"
+S   assert other.first([4, 5]) == Some(4)
+S   assert other.first([]) == None
+S end
+S
+S test "a qualified Result in another file's signature"
+S   assert other.checked(2) == Ok(2)
+S   assert other.checked(-1) == Err("negative")
+S end
+S
+S -- other.nomi 214 --
+S import
+S   std::option
+S   std::results
+S end
+S
+S pub fn first(xs: List<Int>) -> option.Option<Int>
+S   List.first(xs)
+S end
+S
+S pub fn checked(n: Int) -> results.Result<Int, String>
+S   if n > 0 then Ok(n) else Err("negative")
+S end
+S
+S
+T ok <dir>/main_test.nomi :: a qualified Option in another file's signature
+T ok <dir>/main_test.nomi :: a qualified Result in another file's signature
+T test result: ok. 2 passed, 0 failed
+T
 C main_test.nomi@6eae229df9a77115
 E 1
 N 0
@@ -8686,42 +9356,6 @@ T         = "Bo"
 T       make(who)
 T         = "widget:Bo"
 T test result: FAILED. 2 passed, 1 failed
-T
-C main_test.nomi@aa6e6835023ea8f3
-E 0
-N 0
-H 37efc40ef9f38b55cfef054ead0df272cd267d110e7d2fbbac2b28ce3fbbf6c5
-S -- main_test.nomi 284 --
-S import other
-S
-S test "a qualified Maybe in another file's signature"
-S   assert other.first([4, 5]) == Some(4)
-S   assert other.first([]) == None
-S end
-S
-S test "a qualified Result in another file's signature"
-S   assert other.checked(2) == Ok(2)
-S   assert other.checked(-1) == Err("negative")
-S end
-S
-S -- other.nomi 210 --
-S import
-S   std::maybe
-S   std::results
-S end
-S
-S pub fn first(xs: List<Int>) -> maybe.Maybe<Int>
-S   List.head(xs)
-S end
-S
-S pub fn checked(n: Int) -> results.Result<Int, String>
-S   if n > 0 then Ok(n) else Err("negative")
-S end
-S
-S
-T ok <dir>/main_test.nomi :: a qualified Maybe in another file's signature
-T ok <dir>/main_test.nomi :: a qualified Result in another file's signature
-T test result: ok. 2 passed, 0 failed
 T
 C main_test.nomi@c898068443ef44c8
 E 0
@@ -8880,11 +9514,43 @@ T     assert [a, b] = ["one"]
 T     actual: ["one"]
 T test result: FAILED. 2 passed, 2 failed
 T
-C pattern_test.nomi@4afc0d424d578ff8
+C pattern_test.nomi@6f5dc6719913f2cb
+E 1
+N 0
+H 63849230e5586810a3269740175d2a63fca72e5f09ee9b48718c05adcd15c01c
+S -- pattern_test.nomi 352 --
+S enum Shape
+S   Circle Int
+S   Dot
+S end
+S
+S fn pick(n: Int) -> Option<Shape>
+S   if n > 0 then Some(Shape.Circle(n)) else Some(Shape.Dot)
+S end
+S
+S test "a nested pattern binds the inner payload"
+S   assert Some(Shape.Circle(r)) = pick(3)
+S   assert r == 3
+S end
+S
+S test "an inner tag mismatch fails the assertion"
+S   assert Some(Shape.Circle(r)) = pick(0)
+S   assert r == 0
+S end
+S
+S
+T ok <dir>/pattern_test.nomi :: a nested pattern binds the inner payload
+T FAIL <dir>/pattern_test.nomi :: an inner tag mismatch fails the assertion
+T   line 16: pattern did not match
+T     assert Some(Shape.Circle(r)) = pick(0)
+T     actual: Some(Dot)
+T test result: FAILED. 1 passed, 1 failed
+T
+C pattern_test.nomi@bd76f7be07419d50
 E 1
 N 0
 H b8b9b7fe55b3e41c1c9cab60d285a42e34d41a5f6c514a5ad1269547d745a17f
-S -- pattern_test.nomi 1376 --
+S -- pattern_test.nomi 1377 --
 S fn compute() -> Int
 S   7
 S end
@@ -8897,7 +9563,7 @@ S fn parse(s: String) -> Result<Int, String>
 S   Err("not a number: " + s)
 S end
 S
-S fn found(n: Int) -> Maybe<Int>
+S fn found(n: Int) -> Option<Int>
 S   Some(n)
 S end
 S
@@ -9007,39 +9673,7 @@ T       3 < 4
 T ok <dir>/pattern_test.nomi :: a passing bare name
 T test result: FAILED. 4 passed, 7 failed
 T
-C pattern_test.nomi@c28e44c070e9b233
-E 1
-N 0
-H 63849230e5586810a3269740175d2a63fca72e5f09ee9b48718c05adcd15c01c
-S -- pattern_test.nomi 351 --
-S enum Shape
-S   Circle Int
-S   Dot
-S end
-S
-S fn pick(n: Int) -> Maybe<Shape>
-S   if n > 0 then Some(Shape.Circle(n)) else Some(Shape.Dot)
-S end
-S
-S test "a nested pattern binds the inner payload"
-S   assert Some(Shape.Circle(r)) = pick(3)
-S   assert r == 3
-S end
-S
-S test "an inner tag mismatch fails the assertion"
-S   assert Some(Shape.Circle(r)) = pick(0)
-S   assert r == 0
-S end
-S
-S
-T ok <dir>/pattern_test.nomi :: a nested pattern binds the inner payload
-T FAIL <dir>/pattern_test.nomi :: an inner tag mismatch fails the assertion
-T   line 16: pattern did not match
-T     assert Some(Shape.Circle(r)) = pick(0)
-T     actual: Some(Dot)
-T test result: FAILED. 1 passed, 1 failed
-T
-C tests/01-foundations/inline_annotations/inline_annotations_test.nomi@19989ba9f7bb49cf
+C tests/01-foundations/inline_annotations/inline_annotations_test.nomi@af2549d778cb53b2
 E 0
 N 0
 H 5021b367003179fc2b49a2322a84aea55c7880ec1461fcbec43b7bf84f8e5451
@@ -9052,7 +9686,7 @@ T ok <dir>/inline_annotations_test.nomi :: annotation mismatches are rejected
 T ok <dir>/inline_annotations_test.nomi :: annotated bindings expose the annotated hover signature
 T test result: ok. 7 passed, 0 failed
 T
-C tests/01-foundations/once_bindings/once_bindings_test.nomi@4d67a4783e96715c
+C tests/01-foundations/once_bindings/once_bindings_test.nomi@1cf860f31a722007
 E 0
 N 0
 H 35398e1f58e3d2d2065c10f2038e7159668120627ce6f971296cf5d79500ed31
@@ -9083,17 +9717,17 @@ T ok <dir>/dbg_test.nomi :: dbg expression prints source and returns value
 T ok <dir>/dbg_test.nomi :: dbg pipe stage prints source and passes the value through
 T test result: ok. 2 passed, 0 failed
 T
-C tests/03-tooling-and-diagnostics/formatting_test.nomi@51564d171d138db4
+C tests/03-tooling-and-diagnostics/formatting_test.nomi@5ef04ba72f7127e4
 E 0
 N 0
 H 87e33a9a852ce0988ab214be2ae4be8516c91906447ed1feee4f44af456bd563
 T ok <dir>/formatting_test.nomi :: formatter showcase declarations remain executable
 T test result: ok. 1 passed, 0 failed
 T
-C tests/05-calendar-and-time/dates_test.nomi@2490f3682c964448
+C tests/05-calendar-and-time/dates_test.nomi@2b33583ed10016e6
 E 0
 N 0
-H 1c44d06032c61527381311bb18cf92dc7b829b60e47713d4d60274ecca99662b
+H 5ca2e9c7a4f230fece20621e53b2e19d5efc1a5033a3f70c32e283b90fd2dcee
 T ok <dir>/dates_test.nomi :: dates parse and expose components
 T ok <dir>/dates_test.nomi :: date literals support interpolation
 T ok <dir>/dates_test.nomi :: date parser is shared by literals and explicit parse
@@ -9104,12 +9738,13 @@ T ok <dir>/dates_test.nomi :: date day and week shifts cross calendar boundaries
 T ok <dir>/dates_test.nomi :: date month shifts clamp invalid month days
 T ok <dir>/dates_test.nomi :: date year shifts clamp leap days when needed
 T ok <dir>/dates_test.nomi :: date adds calendar units with plus
-T test result: ok. 10 passed, 0 failed
+T ok <dir>/dates_test.nomi :: a date of any year
+T test result: ok. 11 passed, 0 failed
 T
-C tests/05-calendar-and-time/naive_datetime_test.nomi@1b5aa3e4afedf209
+C tests/05-calendar-and-time/naive_datetime_test.nomi@fc4803c0c66ef901
 E 0
 N 0
-H cb08e1d67f70b7fa59f6682f4b65eaaebd5ed5df7d51a316f99f53adf0015d30
+H 3e20da133634b7268dbfc14376027f323935b4984d1c74fcf541e7601b155c7f
 T ok <dir>/naive_datetime_test.nomi :: naive datetimes parse and display without zone information
 T ok <dir>/naive_datetime_test.nomi :: naive datetime accessors expose date and time parts
 T ok <dir>/naive_datetime_test.nomi :: dates and times combine into naive datetimes
@@ -9120,7 +9755,8 @@ T ok <dir>/naive_datetime_test.nomi :: naive datetimes support civil sub-day ari
 T ok <dir>/naive_datetime_test.nomi :: naive datetimes sort chronologically
 T ok <dir>/naive_datetime_test.nomi :: naive datetime differences return durations
 T ok <dir>/naive_datetime_test.nomi :: naive datetime construction validates component combinations
-T test result: ok. 10 passed, 0 failed
+T ok <dir>/naive_datetime_test.nomi :: a reading moves by a duration of any length
+T test result: ok. 11 passed, 0 failed
 T
 C tests/07-structs-and-enums/anonymous_structs/anonymous_structs_test.nomi@1134d4ab7e85d895
 E 0
@@ -9161,7 +9797,7 @@ T ok <dir>/struct_spread_test.nomi :: ordinary construction is not a patch
 T ok <dir>/struct_spread_test.nomi :: a spread with no fields is rejected
 T test result: ok. 23 passed, 0 failed
 T
-C tests/09-functions-and-control-flow/call_semantics_test.nomi@6546a0d31e6c8eca
+C tests/09-functions-and-control-flow/call_semantics_test.nomi@e80760d585366d6a
 E 0
 N 0
 H cd1ef70afeeadd6e49dfb427623801901d9c8e1075fabcc7af411addf41331aa
@@ -9175,7 +9811,7 @@ T ok <dir>/call_semantics_test.nomi :: a positional before a named argument does
 T ok <dir>/call_semantics_test.nomi :: trailing lambdas route across defaulted parameters and pipes
 T test result: ok. 8 passed, 0 failed
 T
-C tests/10-generics-and-type-wrappers/bound_type_params_test.nomi@22810dba5556e47d
+C tests/10-generics-and-type-wrappers/bound_type_params_test.nomi@5d6d24bb5674f5ef
 E 0
 N 0
 H a1b9da415bb3252e59825c35236105426dbcd08b8b64422d9dc4e19fd2a84790
@@ -9190,7 +9826,7 @@ H 35acb010380e426fc3b27cc2e71d0bbda566f541b00832d9e8a3a77839c69ee2
 T ok <dir>/generics_test.nomi :: generic structs enums interfaces and functions preserve types
 T test result: ok. 1 passed, 0 failed
 T
-C tests/11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi@fe195bf478e3b5ba
+C tests/11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi@249ff7b0af8a0d7d
 E 0
 N 0
 H 06b4791bfbd074593fb0d61aa7018e23008fe76120aeb437fb42ab7dc805b2ec
@@ -9223,7 +9859,7 @@ T ok <dir>/structural_interfaces_test.nomi :: Struct bounds reject non-struct va
 T ok <dir>/structural_interfaces_test.nomi :: Struct cannot be implemented by hand
 T test result: ok. 8 passed, 0 failed
 T
-C tests/11-interfaces-and-impls/type_argument_inference/type_argument_inference_test.nomi@0487d7a84f53440f
+C tests/11-interfaces-and-impls/type_argument_inference/type_argument_inference_test.nomi@885d624a65ba89f9
 E 0
 N 0
 H 3378004fafe35b94eab0b8fd9d42d43a0781738033bfe6aab99b03c43220a4a3
@@ -9231,7 +9867,7 @@ T ok <dir>/type_argument_inference_test.nomi :: generic interface type arguments
 T ok <dir>/type_argument_inference_test.nomi :: generic interface type arguments project through bounds
 T test result: ok. 2 passed, 0 failed
 T
-C tests/12-derives-and-standard-interfaces/add_test.nomi@5ad29928b3553498
+C tests/12-derives-and-standard-interfaces/add_test.nomi@183a0c714049be50
 E 0
 N 0
 H 38c4a41ef62e680068ef18d3f599594fa603c6db4667e425f53afe007bb0f1c0
@@ -9243,7 +9879,7 @@ T ok <dir>/add_test.nomi :: Add impl identity includes rhs type
 T ok <dir>/add_test.nomi :: generic operators use their interface output type
 T test result: ok. 6 passed, 0 failed
 T
-C tests/13-iterators-and-pipes/pipes_test.nomi@6e7fdd14253ab714
+C tests/13-iterators-and-pipes/pipes_test.nomi@9b43639e8d385b4b
 E 0
 N 0
 H dcc203566113b33932f799caf625098892b57c0ee2d2c964c13dc6fb06e50a41
@@ -9254,7 +9890,7 @@ T ok <dir>/pipes_test.nomi :: pipes into dispatch functions preserve interface d
 T ok <dir>/pipes_test.nomi :: tap stages run a function by name and pass the value on
 T test result: ok. 5 passed, 0 failed
 T
-C tests/15-app-and-defer/context_values_test.nomi@587f0316ae8323ef
+C tests/15-app-and-defer/context_values_test.nomi@bdf7ad93dc42eb50
 E 0
 N 0
 H 26327c0eeae26f152d41c62c3cfb2484bdd241dcfa1fe5ab48d0d06372a4458c
@@ -9319,43 +9955,4 @@ T ok <dir>/toml_literal_test.nomi :: a key slot is one quoted key part
 T ok <dir>/toml_literal_test.nomi :: a program's own type writes itself as another ToToml
 T ok <dir>/toml_literal_test.nomi :: a program's own type cannot write TOML text
 T test result: ok. 9 passed, 0 failed
-T
-C tests/18-ffi-and-dynamic/callback_ffi_app/main_test.nomi@a8f6d6d5f9b9cccb
-E 0
-N 0
-H 8e6cfe4d010288bc19c4fb841f348f5ba5b92e790fd735d3645b545427610261
-T ok <dir>/main_test.nomi :: Go callback parameter can call Nomi lambda
-T test result: ok. 1 passed, 0 failed
-T
-C tests/18-ffi-and-dynamic/duration_ffi_app/main_test.nomi@75c0f04838440624
-E 0
-N 0
-H b22fd84eac2eb7d2f757e9c0c4de9dbd830b798a1ef27f5a7e6caab7dcaf970f
-T ok <dir>/main_test.nomi :: Go time.Duration projects to Nomi Duration
-T ok <dir>/main_test.nomi :: Nomi Duration passes back to Go time.Duration
-T test result: ok. 2 passed, 0 failed
-T
-C tests/18-ffi-and-dynamic/inline_go_block_app/main_test.nomi@2773d7dc4b7bfe16
-E 0
-N 0
-H bbc6576e5c0f998807426b72174239f3851af3462ac722968c3745ef93d5ce24
-T ok <dir>/main_test.nomi :: local Go package functions are available
-T ok <dir>/main_test.nomi :: local Go package types can back opaque Nomi types
-T test result: ok. 2 passed, 0 failed
-T
-C tests/18-ffi-and-dynamic/tagged_ffi_app/main_test.nomi@4e93739d344ecd49
-E 0
-N 0
-H 50e72742378b0953245c9c8a435122cc4a79fb67bd89052bc2fd92671f8aa62e
-T ok <dir>/main_test.nomi :: project-local Go export is available to tests
-T ok <dir>/main_test.nomi :: project-local Go type binding is available to tests
-T test result: ok. 2 passed, 0 failed
-T
-C tests/18-ffi-and-dynamic/time_ffi_app/main_test.nomi@5cd4012842b11fab
-E 0
-N 0
-H 9be36e6a847c0f8492901ae5bbe30960707f9ce05a8d53157bbc73a93aa8bf1f
-T ok <dir>/main_test.nomi :: Go time.Time projects to Nomi Instant
-T ok <dir>/main_test.nomi :: Nomi Instant passes back to Go time.Time
-T test result: ok. 2 passed, 0 failed
 T

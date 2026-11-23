@@ -18,8 +18,8 @@ package vm_test
 //   - LINT (ir.LintModule), over the whole decoded stdlib once, and over each
 //     program's own units and each stdlib module's test unit.
 //   - RUNNING. The committed records: the harness of expectation_test.go and
-//     testreport_test.go, run again with vmLink swapped for the round trip,
-//     must compare as it does undecoded, with the same pinned counts. The
+//     testreport_test.go, run with vmLink swapped for the round trip, must
+//     compare with the records, over the required comparable sets. The
 //     stdlib's attached tests: each module whose undecoded run is stable
 //     across two runs must run identically decoded.
 
@@ -34,6 +34,7 @@ import (
 	"time"
 
 	"github.com/nomi-language/nomi/internal/expectation"
+	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/irbuild"
 	"github.com/nomi-language/nomi/internal/vm"
@@ -204,20 +205,7 @@ func TestIRImage_StdlibTestIRRoundTrips(t *testing.T) {
 	sort.Strings(files)
 	roundTripped, compared, unstable := 0, 0, []string{}
 	for _, path := range files {
-		module := irbuild.StdlibTestModule(path)
-		if module == "" {
-			continue
-		}
-		prog, res, err := irbuild.GenerateStdlibTestIR(module, nil, nil, irbuild.DeclineHooks{})
-		if err != nil {
-			continue
-		}
-		var entry *ir.Module
-		for _, m := range res.IR {
-			if m.Name() == prog.Entry().Path {
-				entry = m
-			}
-		}
+		module, entry, res := stdlibTestUnit(path)
 		if entry == nil {
 			continue
 		}
@@ -256,15 +244,39 @@ func TestIRImage_StdlibTestIRRoundTrips(t *testing.T) {
 	}
 }
 
+// stdlibTestUnit is the attached-test lowering of the std module whose
+// source is path (`nomi test <std file>`): the module's name, the module
+// its cases are in and the lowering, or a nil module when path declares no
+// tests or the lowering is refused.
+func stdlibTestUnit(path string) (string, *ir.Module, *irbuild.Result) {
+	key, _, ok := frontend.StdlibFile(path)
+	if !ok {
+		return "", nil, nil
+	}
+	module := strings.TrimPrefix(key, "std/")
+	prog, res, err := irbuild.GenerateStdlibTestIR(module, nil, nil, irbuild.DeclineHooks{})
+	if err != nil {
+		return module, nil, nil
+	}
+	for _, m := range res.IR {
+		if m.Name() == prog.Entry().Path {
+			return module, m, res
+		}
+	}
+	return module, nil, nil
+}
+
 // TestIRImage_DecodedProgramsMatchTheCommittedRecords runs the whole-program
-// and report harnesses again with every program's linked set round-tripped
-// through the format, and holds them to the same records and the same
-// required comparable sets as the undecoded runs.
+// and report harnesses (expectation_test.go, testreport_test.go) with every
+// program's linked set round-tripped through the format, and holds them to
+// the committed records and the required comparable sets. With
+// NOMI_REGENERATE_EXPECTATIONS=1 it rewrites the corpus lists
+// (vmComparableLists) from what compared.
 func TestIRImage_DecodedProgramsMatchTheCommittedRecords(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; lowers every candidate program in four populations; -short")
 	}
-	t.Setenv("NOMI_FFIRUN_CACHE_ROOT", t.TempDir())
+	t.Setenv("NOMI_RUNNER_CACHE_ROOT", t.TempDir())
 	saved := vmLink
 	defer func() { vmLink = saved }()
 	var linkErrs []string
@@ -295,7 +307,7 @@ func TestIRImage_DecodedProgramsMatchTheCommittedRecords(t *testing.T) {
 		if diffs := recorded.CompareSubset(got); len(diffs) != 0 {
 			t.Errorf("%s: decoded programs disagree with the records:\n%s", population, strings.Join(diffs, "\n"))
 		}
-		vmRequireComparable(t, "programs", population, ids, got, refused, false)
+		vmRequireComparable(t, "programs", population, ids, got, refused, true)
 	}
 	for _, population := range []string{"corpus", "failure", "tour"} {
 		set, err := expectation.Load(population)
@@ -307,7 +319,7 @@ func TestIRImage_DecodedProgramsMatchTheCommittedRecords(t *testing.T) {
 		if diffs := set.CompareSubset(got); len(diffs) != 0 {
 			t.Errorf("%s: decoded test files disagree with the records:\n%s", population, strings.Join(diffs, "\n"))
 		}
-		vmRequireComparable(t, "reports", population, ids, got, refused, false)
+		vmRequireComparable(t, "reports", population, ids, got, refused, true)
 	}
 	if len(linkErrs) > 0 {
 		t.Errorf("%d round trips failed:\n%s", len(linkErrs), strings.Join(linkErrs, "\n"))
@@ -325,7 +337,7 @@ func TestIRImage_PrunedProgramsMatchTheCommittedRecords(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; lowers every candidate program in two populations; -short")
 	}
-	t.Setenv("NOMI_FFIRUN_CACHE_ROOT", t.TempDir())
+	t.Setenv("NOMI_RUNNER_CACHE_ROOT", t.TempDir())
 	saved := vmLink
 	defer func() { vmLink = saved }()
 	var linkErrs []string

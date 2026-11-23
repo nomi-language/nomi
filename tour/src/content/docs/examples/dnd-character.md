@@ -18,13 +18,13 @@ import std::random.Generator
 
 /// A character's six abilities and its hitpoints.
 pub struct Character
-    strength: Int
-    dexterity: Int
+    strength:     Int
+    dexterity:    Int
     constitution: Int
     intelligence: Int
-    wisdom: Int
-    charisma: Int
-    hitpoints: Int
+    wisdom:       Int
+    charisma:     Int
+    hitpoints:    Int
 end
 
 /// The modifier an ability `score` gives: half its distance from 10,
@@ -35,7 +35,7 @@ end
 
 /// One ability score: four dice rolled, the lowest dropped, the rest added.
 pub fn ability() -> Generator<Int>
-    Generator.int(1, 6)
+    Generator.int(1..=6)
     |> Generator.list(4)
     |> Generator.map(fn rolls -> rolls |> Iter.sort() |> Iter.drop(1) |> Iter.sum())
 end
@@ -98,15 +98,15 @@ end
 
 test "ability modifier"
     [
-        ("ability modifier for score 3 is -4", 3, -4),
-        ("ability modifier for score 4 is -3", 4, -3),
-        ("ability modifier for score 5 is -3", 5, -3),
-        ("ability modifier for score 6 is -2", 6, -2),
-        ("ability modifier for score 7 is -2", 7, -2),
-        ("ability modifier for score 8 is -1", 8, -1),
-        ("ability modifier for score 9 is -1", 9, -1),
-        ("ability modifier for score 10 is 0", 10, 0),
-        ("ability modifier for score 11 is 0", 11, 0),
+        ("ability modifier for score 3 is -4",  3,  -4),
+        ("ability modifier for score 4 is -3",  4,  -3),
+        ("ability modifier for score 5 is -3",  5,  -3),
+        ("ability modifier for score 6 is -2",  6,  -2),
+        ("ability modifier for score 7 is -2",  7,  -2),
+        ("ability modifier for score 8 is -1",  8,  -1),
+        ("ability modifier for score 9 is -1",  9,  -1),
+        ("ability modifier for score 10 is 0",  10, 0),
+        ("ability modifier for score 11 is 0",  11, 0),
         ("ability modifier for score 12 is +1", 12, 1),
         ("ability modifier for score 13 is +1", 13, 1),
         ("ability modifier for score 14 is +2", 14, 2),
@@ -151,7 +151,7 @@ test result: ok. 19 passed, 0 failed
 ## How it's written
 
 - Randomness is `std::random`'s: `ability` and `character` return a `Generator`, a recipe that `Generator.step` runs against a `Seed`. Nothing here reads entropy, so the tests draw from fixed seeds and every run checks the same 200 characters.
-- An ability is `Generator.int(1, 6)` drawn four times with `Generator.list`, then sorted, the lowest dropped with `Iter.drop(1)`, and the rest summed.
+- An ability is `Generator.int(1..=6)` drawn four times with `Generator.list`, then sorted, the lowest dropped with `Iter.drop(1)`, and the rest summed.
 - A character is six abilities drawn with `Generator.list(6)` and taken apart with a binding `else` on one list pattern, in the order the struct declares them. The `else` is `unreachable`, since `Generator.list(6)` always draws six.
 - `Character` is a struct, so an ability is a field read and is calculated once by construction. The two canonical "each ability is only calculated once" cases (strength alone, and every ability) are one test: the same seed draws an equal character twice.
 - `modifier` is `Int.floor_div(score - 10, 2)`: the modifier rounds down, and `/` truncates toward zero, so a score of 3 would give `-3` where the modifier is `-4`.

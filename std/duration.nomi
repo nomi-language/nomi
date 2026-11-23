@@ -29,14 +29,14 @@ import
     divide.Divide
     equatable.Equatable
     hashable.Hashable
-    int.Int
+    int.{Int, Int64, NonNegativeInt, NonZeroInt}
     iter.Iter
     lists.List
     literals.{Fragment, Literal}
     locale.Locale
     localize.{Localize, NumberParseError}
-    maybe.Maybe.{self, None, Some}
     multiply.Multiply
+    option.Option.{self, None, Some}
     remainder.Remainder
     results.Result.{self, Err, Ok}
     strings.String
@@ -45,37 +45,39 @@ import
     unit.Unit
 end
 
-/// A length of time — a fixed span, independent of any wall clock or
-/// calendar. Backed by nanoseconds (`opaque type Duration Int`), so
-/// sub-second spans (timeouts, sleep intervals, elapsed measurements)
-/// compose precisely. Construct with unit functions (`Duration.seconds(5)`,
-/// `Duration.milliseconds(250)`); inspect via the `Duration.as_*` accessors;
-/// combine via `+`, `-`, `*`, and `/`; compare via `Comparable` / `==`.
+/// A length of time: a fixed span, the same whatever a wall clock or a
+/// calendar reads. It is a count of nanoseconds, so sub-second spans
+/// (timeouts, sleep intervals, elapsed measurements) add up exactly. Build
+/// one with a unit function (`Duration.seconds(5)`,
+/// `Duration.milliseconds(250)`) or a literal (`Duration"1h30m"`), read it
+/// with the `Duration.as_*` functions, combine two with `+`, `-` and `%`,
+/// scale one with `*` and `/` by an `Int`, and compare two with `==`, `<`
+/// and the rest of `Comparable`.
 ///
-/// `Duration` is a time-domain quantity and deliberately does not interact
-/// with `Date`; civil calendar and wall-clock arithmetic use calendar period
-/// types from `std::calendar`. It pairs with `Instant` and backs
-/// `timer.sleep` / `Context.with_timeout`.
+/// A `Duration` does not add to a `Date`, which has no time of day. Calendar
+/// and wall-clock arithmetic uses the civil periods of `std::calendar`. A
+/// `Duration` adds to an `Instant` and to the time-bearing calendar types,
+/// and `timer.sleep` and `Context.with_timeout` take one.
 ///
-/// A Duration holds a signed 64-bit count of nanoseconds, about 292 years
-/// either way, which is what clocks, timers and Go's `time.Duration` count
-/// in. A constructor or an operator whose result is past that faults, naming
-/// the length it was asked for.
+/// A Duration is an exact `Int` count of nanoseconds of any size, so no
+/// constructor and no `+`, `-` or `*` has a range to fault on, and the
+/// difference of any two Instants is a Duration. `/` takes a `NonZeroInt`
+/// and `%` a `NonZeroDuration`, so neither divides by zero. A function that
+/// hands a Duration to the clock (`timer.sleep`, `Context.with_timeout`,
+/// `Arm.after`, a server's timeouts) says what a length past about 292
+/// years, the longest wait the clock counts, means there: a wait that never
+/// ends.
+//! assert Duration.minutes(90) == Duration"1h30m"
+//! assert Duration.hours(1_000_000_000_000) / 1_000_000_000_000 == Duration.hours(1)
+//
 pub opaque type Duration Int
-
-// The nanoseconds a Duration holds at most and at least.
-once max_nanos = 9_223_372_036_854_775_807
-once min_nanos = -9_223_372_036_854_775_808
-
-// `ns` when a Duration holds it; a fault naming it otherwise.
-host fn nanos_in_range(ns: Int) -> Int
 
 impl Duration
     /// Construct a `Duration` from whole nanoseconds.
     //! assert Duration.as_nanos(Duration.nanoseconds(42)) == 42
     //
     pub fn nanoseconds(n: Int) -> Duration
-        Duration(nanos_in_range(n))
+        Duration(n)
     end
 
     /// Construct a `Duration` from whole microseconds.
@@ -83,14 +85,14 @@ impl Duration
     //! assert Duration.as_nanos(Duration.microseconds(2)) == 2000
     //
     pub fn microseconds(n: Int) -> Duration
-        Duration(nanos_in_range(n * 1_000))
+        Duration(n * 1_000)
     end
 
     /// Construct a `Duration` from whole milliseconds.
     //! assert Duration.as_millis(Duration.milliseconds(1500)) == 1500
     //
     pub fn milliseconds(n: Int) -> Duration
-        Duration(nanos_in_range(n * 1_000_000))
+        Duration(n * 1_000_000)
     end
 
     /// Construct a `Duration` from whole seconds.
@@ -98,26 +100,35 @@ impl Duration
     //! assert Duration.seconds(5) == Duration.milliseconds(5000)
     //
     pub fn seconds(n: Int) -> Duration
-        Duration(nanos_in_range(n * 1_000_000_000))
+        Duration(n * 1_000_000_000)
     end
 
     /// Construct a `Duration` from whole minutes.
     //! assert Duration.as_seconds(Duration.minutes(3)) == 180
     //
     pub fn minutes(n: Int) -> Duration
-        Duration(nanos_in_range(n * 60_000_000_000))
+        Duration(n * 60_000_000_000)
     end
 
-    /// Construct a `Duration` from whole hours. A count past about 292 years
-    /// faults.
+    /// Construct a `Duration` from whole hours.
     //! assert Duration.to_string(Duration.hours(1)) == "1h"
     //
     pub fn hours(n: Int) -> Duration
-        Duration(nanos_in_range(n * 3_600_000_000_000))
+        Duration(n * 3_600_000_000_000)
     end
 
-    /// Total whole nanoseconds in the Duration (the exact magnitude).
+    /// The Duration's length with its sign dropped, a `NonNegativeDuration`.
+    //! assert Duration.abs(Duration.seconds(-90)) == Duration.seconds(90)
+    //! assert Duration.abs(Duration.seconds(5)) == Duration.seconds(5)
+    //
+    pub fn abs(Duration(ns)) -> NonNegativeDuration
+        NonNegativeDuration.unchecked(Duration(Int.abs(ns)))
+    end
+
+    /// The Duration in nanoseconds, exactly. A negative Duration gives a
+    /// negative count, here and in the other `as_*` functions.
     //! assert Duration.as_nanos(Duration.microseconds(2)) == 2000
+    //! assert Duration.as_nanos(Duration.seconds(-1)) == -1_000_000_000
     //
     pub fn as_nanos(Duration(ns)) -> Int
         ns
@@ -137,8 +148,9 @@ impl Duration
         ns / 1_000_000
     end
 
-    /// Total whole seconds, truncating any sub-second remainder.
+    /// Total whole seconds, truncating any sub-second remainder toward zero.
     //! assert Duration.as_seconds(Duration.minutes(3)) == 180
+    //! assert Duration.as_seconds(Duration.milliseconds(-1500)) == -1
     //
     pub fn as_seconds(Duration(ns)) -> Int
         ns / 1_000_000_000
@@ -160,12 +172,14 @@ impl Duration
 
     /// The length as a reader of `locale` says it: each unit it has, from
     /// hours down to nanoseconds, in the plural form the count takes, joined
-    /// with CLDR's duration unit patterns, joined by the locale's unit list
-    /// pattern, as the locale joins the parts of one measure. `width` picks the
-    /// units' long, short or narrow words (`DurationWidth`). Zero is zero seconds; a negative
-    /// length has the locale's minus sign before its first number. Days are
-    /// civil, so a length is counted in hours.
+    /// by the locale's unit list pattern, as the locale joins the parts of
+    /// one measure. `width` picks the units' long, short or narrow words
+    /// (`DurationWidth`). Zero is zero seconds. A negative length has the
+    /// locale's minus sign before its first number. A day is a civil unit
+    /// of no fixed length, so the largest unit is the hour: 50 hours reads
+    /// "50 hours".
     //! assert Duration.format(Duration.minutes(90), Locale"en") == "1 hour, 30 minutes"
+    //! assert Duration.format(Duration.hours(50), Locale"en") == "50 hours"
     //! assert Duration.format(Duration.minutes(90), Locale"pl") == "1 godzina i 30 minut"
     //! assert Duration.format(Duration.minutes(90), Locale"de") == "1 Stunde, 30 Minuten"
     //! assert Duration.format(Duration.seconds(0), Locale"en") == "0 seconds"
@@ -175,11 +189,12 @@ impl Duration
     pub fn format(d: Duration, locale: Locale, width: DurationWidth = DurationWidth.Long) -> String
         Duration(ns) = d
 
-        width_tag = case width
-            DurationWidth.Long -> 1
-            DurationWidth.Short -> 2
-            DurationWidth.Narrow -> 3
-        end
+        width_tag: Int64 =
+            case width
+                DurationWidth.Long   -> 1
+                DurationWidth.Short  -> 2
+                DurationWidth.Narrow -> 3
+            end
 
         duration_format_raw(locale, ns, width_tag)
     end
@@ -188,26 +203,27 @@ impl Duration
     /// two digits and as many more as they need, then the minutes and the
     /// seconds in two digits each. A negative length has a leading `-`. The
     /// seconds are whole unless `fraction_digits` asks for that many digits
-    /// of the second after a `.`, at most 9 (nanoseconds); what the digits
-    /// do not show is cut off, not rounded. `Duration.parse_clock` reads it
-    /// back.
+    /// of the second after a `.`. A count above 9 (nanoseconds) writes 9
+    /// digits. What the digits do not show is
+    /// cut off, not rounded. `Duration.parse_clock` reads it back.
     //! assert Duration.clock(Duration.seconds(88)) == "00:01:28"
     //! assert Duration.clock(Duration.hours(100) + Duration.minutes(5)) == "100:05:00"
     //! assert Duration.clock(Duration.seconds(-5)) == "-00:00:05"
     //! assert Duration.clock(Duration.milliseconds(1_999)) == "00:00:01"
     //! assert Duration.clock(Duration.milliseconds(1_250), fraction_digits: 3) == "00:00:01.250"
     //
-    pub fn clock(d: Duration, fraction_digits: Int = 0) -> String
+    pub fn clock(d: Duration, fraction_digits: NonNegativeInt = 0) -> String
         Duration(ns) = d
         whole = Int.abs(ns / 1_000_000_000)
-        digits = Int.clamp(fraction_digits, 0, 9)
+        digits = Int.min(fraction_digits, 9)
 
-        fraction = if digits == 0 then
-            ""
-        else
-            nanos = Int.abs(ns % 1_000_000_000) |> Int.to_string() |> String.pad_start(9, "0")
-            "." + String.take(nanos, digits)
-        end
+        fraction =
+            if digits == 0 then
+                ""
+            else
+                nanos = Int.abs(ns % 1_000_000_000) |> Int.to_string() |> String.pad_start(9, "0")
+                "." + String.take(nanos, digits)
+            end
 
         sign = if ns < 0 then "-" else ""
         hours = two_digits(whole / 3600)
@@ -218,8 +234,7 @@ impl Duration
     /// `-`, the hours in one digit or more, then `:`, the minutes, `:` and the
     /// seconds in two digits each, both below 60, and an optional `.` and one
     /// to nine digits of the second. The error says where the text stops
-    /// being that, at a position counted in grapheme clusters, or that the
-    /// length does not fit a `Duration` (`.OutOfRange`).
+    /// being that, at a position counted in grapheme clusters.
     //! assert Duration.parse_clock("00:01:28") == Ok(Duration.seconds(88))
     //! assert Duration.parse_clock("-1:00:00.5") == Ok(Duration.milliseconds(-3_600_500))
     //! assert Duration.parse_clock("00:61:00") == Err(NumberParseError.Unexpected{at: 3, text: "61"})
@@ -249,17 +264,17 @@ impl Duration
         end
 
         magnitude = (hours * 3600 + minutes * 60 + seconds) * 1_000_000_000 + nanos
-        in_range(if negative then -magnitude else magnitude)
+        Ok(Duration(if negative then -magnitude else magnitude))
     end
 
     /// Reads a length written as `Display` writes it: an optional `-`, then
     /// counts, each followed by its unit, largest unit first and each at
     /// most once: `h`, `m`, `s`, `ms`, `µs` and `ns` (`1h30m`, `1s500ms`,
     /// `-5m`, `0s`). A count below the hours stays below the next unit up,
-    /// so 90 minutes is `1h30m`, not `90m`. The error says where the text
-    /// stops being that, at a position counted in grapheme clusters, or that
-    /// the length does not fit a `Duration` (`.OutOfRange`). A
-    /// `Duration"1m28s"` literal reads its text the same way.
+    /// so 90 minutes is `1h30m`, not `90m`; the hours have no bound. The
+    /// error says where the text stops being that, at a position counted in
+    /// grapheme clusters. A `Duration"1m28s"` literal reads its text the
+    /// same way.
     //! assert Duration.parse("1m28s") == Ok(Duration.seconds(88))
     //! assert Duration.parse("-1h30m15s250ms") == Ok(Duration.milliseconds(-5_415_250))
     //! assert Duration.parse("0s") == Ok(Duration.seconds(0))
@@ -268,8 +283,8 @@ impl Duration
     //! assert Duration.parse("5") == Err(NumberParseError.Unexpected{at: 1, text: ""})
     //! assert Duration.parse("") == Err(NumberParseError.Empty)
     //!
-    //! least = Duration.nanoseconds(-9_223_372_036_854_775_808)
-    //! assert Duration.parse(Duration.to_string(least)) == Ok(least)
+    //! long = Duration.hours(-10_000_000_000) - Duration.nanoseconds(1)
+    //! assert Duration.parse(Duration.to_string(long)) == Ok(long)
     //
     pub fn parse(text: String) -> Result<Duration, NumberParseError>
         if String.length(text) == 0 then return Err(NumberParseError.Empty)
@@ -277,17 +292,7 @@ impl Duration
         negative = String.take(text, 1) == "-"
         (hours, rest) = parts(text, if negative then 1 else 0, -1, 0, 0)?
         magnitude = hours * 3_600_000_000_000 + rest
-        in_range(if negative then -magnitude else magnitude)
-    end
-end
-
-// A parsed length as a Duration, or `.OutOfRange` when a Duration does not
-// hold it.
-fn in_range(ns: Int) -> Result<Duration, NumberParseError>
-    if ns > max_nanos or ns < min_nanos then
-        Err(NumberParseError.OutOfRange)
-    else
-        Ok(Duration(ns))
+        Ok(Duration(if negative then -magnitude else magnitude))
     end
 end
 
@@ -306,7 +311,7 @@ impl Literal for Duration
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Duration, NumberParseError>
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)
@@ -331,13 +336,49 @@ derive Equatable for Duration
 derive Hashable for Duration
 derive Comparable for Duration
 
+/// A Duration that is not zero long. A typed literal is checked when the
+/// program is compiled; `NonZeroDuration.try_from(d)` checks a Duration
+/// computed at run time.
+//! step: NonZeroDuration = Duration"-1s"
+//! assert step == Duration.seconds(-1)
+//! assert NonZeroDuration.try_from(Duration.seconds(0)) == None
+//
+pub refine NonZeroDuration Duration when fn d -> Duration.as_nanos(d) != 0
+
+/// A Duration of zero or more: how long something took, or how long to
+/// wait. `Duration.abs` returns one. A typed literal is checked when the
+/// program is compiled; `NonNegativeDuration.try_from(d)` checks a Duration
+/// computed at run time.
+//! wait: NonNegativeDuration = Duration"0s"
+//! assert wait == Duration.seconds(0)
+//! assert NonNegativeDuration.try_from(Duration.seconds(-1)) == None
+//
+pub refine NonNegativeDuration Duration when fn d -> Duration.as_nanos(d) >= 0
+
+/// A Duration longer than zero: a schedule's interval, which
+/// `jobs.Schedule.every` takes. It refines both `NonNegativeDuration` and
+/// `NonZeroDuration`, so a PositiveDuration passes wherever either, or a
+/// Duration, is expected. A typed literal is checked when the program is
+/// compiled; `PositiveDuration.try_from(d)` checks a Duration computed at
+/// run time.
+//! every: PositiveDuration = Duration"15m"
+//! assert every == Duration.minutes(15)
+//! wait: NonNegativeDuration = every
+//! assert wait == every
+//! assert PositiveDuration.try_from(Duration.seconds(0)) == None
+//! assert PositiveDuration.try_from(Duration.seconds(-1)) == None
+//
+pub refine PositiveDuration NonNegativeDuration and NonZeroDuration when fn d ->
+    Duration.as_nanos(d) > 0
+end
+
 impl Add<Duration, Duration> for Duration
     /// Sum of two Durations.
     //! assert Duration.add(Duration.seconds(1), Duration.milliseconds(500)) == Duration.milliseconds(1500)
     //! assert Duration.seconds(1) + Duration.milliseconds(500) == Duration.milliseconds(1500)
     //
     fn add(Duration(a), Duration(b)) -> Duration
-        Duration(nanos_in_range(a + b))
+        Duration(a + b)
     end
 end
 
@@ -358,7 +399,7 @@ impl Subtract<Duration, Duration> for Duration
     //! assert Duration.seconds(1) - Duration.seconds(3) == Duration.seconds(-2)
     //
     fn subtract(Duration(a), Duration(b)) -> Duration
-        Duration(nanos_in_range(a - b))
+        Duration(a - b)
     end
 end
 
@@ -368,53 +409,63 @@ impl Multiply<Int, Duration> for Duration
     //! assert Duration.seconds(2) * 3 == Duration.seconds(6)
     //
     fn multiply(Duration(ns), rhs: Int) -> Duration
-        Duration(nanos_in_range(ns * rhs))
+        Duration(ns * rhs)
     end
 end
 
-impl Divide<Int, Duration> for Duration
-    /// Divide a Duration by an integer divisor.
+impl Divide<NonZeroInt, Duration> for Duration
+    /// Divide a Duration by a `NonZeroInt`, truncating toward zero. A
+    /// literal divisor is checked when the program is compiled;
+    /// `NonZeroInt.try_from(n)` checks one computed at run time.
     //! assert Duration.seconds(6) / 3 == Duration.seconds(2)
+    //! assert Duration.nanoseconds(-7) / 2 == Duration.nanoseconds(-3)
     //
-    fn divide(Duration(ns), rhs: Int) -> Duration
-        Duration(nanos_in_range(ns / rhs))
+    fn divide(Duration(ns), rhs: NonZeroInt) -> Duration
+        Duration(ns / rhs)
     end
 end
 
-impl Remainder<Duration, Duration> for Duration
+impl Remainder<NonZeroDuration, Duration> for Duration
     /// What is left of `lhs` after as many whole `rhs` as fit, with `lhs`'s
     /// sign: `elapsed % Duration.minutes(15)` is how far into the current
-    /// quarter hour `elapsed` is. Traps on a zero `rhs`.
+    /// quarter hour `elapsed` is. The divisor is a `NonZeroDuration`.
     //! assert Duration.minutes(40) % Duration.minutes(15) == Duration.minutes(10)
     //! assert Duration.seconds(-7) % Duration.seconds(3) == Duration.seconds(-1)
     //
-    fn remainder(Duration(ns), Duration(by)) -> Duration
-        Duration(ns % by)
+    fn remainder(Duration(ns), rhs: NonZeroDuration) -> Duration
+        Duration(ns % Duration.as_nanos(rhs))
     end
 end
 
 impl Display for Duration
-    /// Compact, human-readable rendering — decomposes into the largest units
-    /// that fit (e.g. `1h30m`, `250ms`).
+    /// The length as counts of units, largest first, leaving out a unit
+    /// whose count is zero: `1h30m`, `250ms`. Zero is `0s`, and a negative
+    /// length starts with `-`. `Duration.parse` reads it back.
     //! assert Duration.to_string(Duration.seconds(5)) == "5s"
     //! assert Duration.to_string(Duration.milliseconds(1500)) == "1s500ms"
     //! assert Duration.to_string(Duration.minutes(90)) == "1h30m"
     //! assert Duration.to_string(Duration.nanoseconds(0)) == "0s"
     //!
-    //! assert Duration.to_string(Duration.nanoseconds(-9_223_372_036_854_775_808))
-    //!     == "-2562047h47m16s854ms775µs808ns"
+    //! assert Duration.to_string(Duration.hours(-10_000_000_000) - Duration.nanoseconds(1))
+    //!     == "-10000000000h1ns"
     //
-    host fn to_string(d: Duration) -> String
+    fn to_string(Duration(ns)) -> String
+        render_nanos(ns)
+    end
 end
+
+host fn render_nanos(ns: Int) -> String
 
 impl Localize for Duration
     /// The length as `Duration.format` writes it, in long words.
+    //! assert Duration.localize(Duration.minutes(90), Locale"en") == "1 hour, 30 minutes"
+    //
     fn localize(d: Duration, locale: Locale) -> String
         Duration.format(d, locale, DurationWidth.Long)
     end
 end
 
-host fn duration_format_raw(locale: Locale, nanos: Int, width: Int) -> String
+host fn duration_format_raw(locale: Locale, nanos: Int, width: Int64) -> String
 
 impl Debug for Duration
     // Debug renders identically to Display for Duration — the compact form is
@@ -430,11 +481,11 @@ end
 // whose rank is `after`: the hours, and the nanoseconds of the smaller
 // units, added to `hours` and `rest`.
 fn parts(
-    text: String,
-    at: Int,
+    text:  String,
+    at:    Int,
     after: Int,
     hours: Int,
-    rest: Int,
+    rest:  Int,
 ) -> Result<(Int, Int), NumberParseError>
     if after >= 0 and at == String.length(text) then return Ok((hours, rest))
 
@@ -442,7 +493,7 @@ fn parts(
 
     if digits == at then return Err(unexpected(text, at))
 
-    unit_end = digits + (String.drop(text, digits)
+    unit_end = digits + (String.slice(text, digits, String.length(text))
     |> Iter.take_while(fn m -> not is_ascii_digit(m))
     |> Iter.count())
 
@@ -470,15 +521,15 @@ end
 // A unit `Display` writes: its rank, largest first, its length in
 // nanoseconds, and the count it stays below (0 for the hours, which have
 // no bound).
-fn unit(name: String) -> Maybe<(Int, Int, Int)>
+fn unit(name: String) -> Option<(Int, Int, Int)>
     case name
-        "h" -> Some((0, 3_600_000_000_000, 0))
-        "m" -> Some((1, 60_000_000_000, 60))
-        "s" -> Some((2, 1_000_000_000, 60))
+        "h"  -> Some((0, 3_600_000_000_000, 0))
+        "m"  -> Some((1, 60_000_000_000, 60))
+        "s"  -> Some((2, 1_000_000_000, 60))
         "ms" -> Some((3, 1_000_000, 1000))
         "µs" -> Some((4, 1_000, 1000))
         "ns" -> Some((5, 1, 1000))
-        _ -> None
+        _    -> None
     end
 end
 
@@ -489,7 +540,9 @@ end
 
 // The index after the run of ASCII digits in `text` that starts at `at`.
 fn digits_end(text: String, at: Int) -> Int
-    at + (String.drop(text, at) |> Iter.take_while(is_ascii_digit) |> Iter.count())
+    at + (String.slice(text, at, String.length(text))
+    |> Iter.take_while(is_ascii_digit)
+    |> Iter.count())
 end
 
 fn is_ascii_digit(mark: String) -> Bool
@@ -498,7 +551,7 @@ end
 
 // The number the `count` digits at `at` write, or None when it does not fit
 // an Int.
-fn number(text: String, at: Int, count: Int) -> Maybe<Int>
+fn number(text: String, at: Int, count: Int) -> Option<Int>
     String.slice(text, at, at + count) |> String.to_int()
 end
 
@@ -527,7 +580,7 @@ fn sixty(text: String, at: Int) -> Result<Int, NumberParseError>
             Err(unexpected(text, at + 2))
 
         _ ->
-            value = number(text, at, 2) |> Maybe.with_default(0)
+            value = number(text, at, 2) |> Option.with_default(0)
 
             if value < 60 then
                 Ok(value)
@@ -560,11 +613,11 @@ fn fraction(text: String, at: Int) -> Result<Int, NumberParseError>
                     Err(NumberParseError.TooManyFractionDigits{max: 9})
 
                 _ ->
-                    digits = String.drop(text, at + 1) |> String.pad_end(9, "0")
+                    digits = String.slice(text, at + 1, stop) |> String.pad_end(9, "0")
 
                     Ok(
                         String.to_int(digits)
-                        |> Maybe.with_default(0)
+                        |> Option.with_default(0)
                     )
             end
 

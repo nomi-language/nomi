@@ -72,7 +72,7 @@ fn run() -> Result<Unit, Error>
 
     io.print(
         "from_instant = " + OffsetDateTime.to_string(
-            OffsetDateTime.from_instant(Instant.from_seconds(0), Duration.hours(0))
+            OffsetDateTime.from_instant(Instant.from_seconds(0), Duration.hours(0))?
         )
     )
 
@@ -255,13 +255,13 @@ end
 fn describe(r: Result<OffsetDateTime, Error>) -> String
     case r
         Ok(odt) -> OffsetDateTime.to_string(odt)
-        Err(e) -> Display.to_string(e)
+        Err(e)  -> Display.to_string(e)
     end
 end
 
 fn main()
     case run()
-        Ok(_u) -> Unit
+        Ok(_u)  -> Unit
         Err(_e) -> io.print("FAILED")
     end
 end

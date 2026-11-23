@@ -22,9 +22,9 @@ end
 /// One line of the ledger: when, what for, and the change in cents, negative
 /// for money spent.
 pub struct Entry
-    date: Date
+    date:        Date
     description: String
-    cents: Int
+    cents:       Int
 end
 
 /// The two styles the ledger is printed in: their headings, dates and amounts.
@@ -37,7 +37,7 @@ impl Style
     fn locale(style: Style) -> Locale
         case style
             .American -> Locale"en-US"
-            .Dutch -> Locale"nl-NL"
+            .Dutch    -> Locale"nl-NL"
         end
     end
 
@@ -46,14 +46,14 @@ impl Style
     fn sign(style: Style) -> CurrencySign
         case style
             .American -> .Accounting
-            .Dutch -> .Standard
+            .Dutch    -> .Standard
         end
     end
 
     fn headings(style: Style) -> (String, String, String)
         case style
             .American -> ("Date", "Description", "Change")
-            .Dutch -> ("Datum", "Omschrijving", "Verandering")
+            .Dutch    -> ("Datum", "Omschrijving", "Verandering")
         end
     end
 end
@@ -191,9 +191,9 @@ test "ledger"
             .American,
             [
                 {
-                    date: Date"2015-01-01",
+                    date:        Date"2015-01-01",
                     description: "Freude schoner Gotterfunken",
-                    cents: -123456,
+                    cents:       -123456,
                 },
             ],
             [

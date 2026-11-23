@@ -9,12 +9,15 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/analyzedlowering"
 	"github.com/nomi-language/nomi/internal/artifactcache"
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/projectgen"
+	"github.com/nomi-language/nomi/internal/rotation"
 	"github.com/nomi-language/nomi/internal/token"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -24,13 +27,16 @@ import (
 // (analysis/stored_program.go). A server whose document manager wrote the
 // program's record (NoteLoweredClean, after a full check) leaves it in the
 // artifact cache; a second server opens the same documents from it, and a
-// third checks them as a server with no record does. Every request a
-// reader makes of the open documents must answer alike in the two: the
-// published diagnostics, and hover, definition, type definition,
-// implementation, document highlights, references, prepare-rename and
-// rename, completion and signature help at every identifier, and the
-// document's symbols, semantic tokens, inlay hints, code lenses, links
-// and call hierarchy.
+// third checks them as a server with no record does. Each server lowers
+// its open documents as it does in the background (lowerOpen). Every
+// request a reader makes of the open documents must answer alike in the
+// two: the published diagnostics, the lowering's among them, and hover,
+// with what a call or a function reaches outside the machine, definition,
+// type definition, implementation, document highlights, references,
+// prepare-rename and rename, completion and signature help at every
+// identifier, hover at every function's name, and the document's symbols,
+// semantic tokens, with the ones that reach outside the machine marked,
+// inlay hints, code lenses, links and call hierarchy.
 
 // storedProject is a project on disk: its directory and its .nomi files'
 // module keys, the entry first.
@@ -98,7 +104,7 @@ func copyProject(tb testing.TB, src, name string) storedProject {
 }
 
 // storedCorpusProjects are the corpus directories with more than one .nomi
-// file and no Go bindings.
+// file.
 func storedCorpusProjects(tb testing.TB) []storedProject {
 	tb.Helper()
 	dirs, err := filepath.Glob(filepath.Join("..", "..", "tests", "*", "*"))
@@ -108,9 +114,6 @@ func storedCorpusProjects(tb testing.TB) []storedProject {
 	var out []storedProject
 	for _, dir := range dirs {
 		if info, err := os.Stat(dir); err != nil || !info.IsDir() {
-			continue
-		}
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
 			continue
 		}
 		nomi, _ := filepath.Glob(filepath.Join(dir, "*.nomi"))
@@ -143,19 +146,22 @@ func openServer(p storedProject, keys []string) *Server {
 }
 
 // writeRecord writes p's record as a server does after the entry's
-// lowering finds nothing, and reports whether it was written.
+// lowering finds nothing, with the entry's kept lowering, and reports
+// whether it was written.
 func writeRecord(p storedProject) bool {
 	s := openServer(p, p.keys[:1])
 	text, _ := os.ReadFile(fileuri.ToPath(p.uri(p.keys[0])))
 	_, before := s.docs.StoredPrograms()
-	s.docs.NoteLoweredClean(p.uri(p.keys[0]), string(text), nil)
+	lowerOpen(s, p, p.keys[:1])
+	s.docs.NoteLoweredClean(p.uri(p.keys[0]), string(text), analyzedlowering.Kept)
 	_, after := s.docs.StoredPrograms()
 	return after > before
 }
 
 // answers renders every request's answer of s for the open document with
-// key, one line per request and position.
-func answers(t *testing.T, s *Server, p storedProject, key string) []string {
+// key, one line per request and position: every position-free request,
+// and the position requests at every every-th identifier.
+func answers(t *testing.T, s *Server, p storedProject, key string, every int) []string {
 	t.Helper()
 	uri := p.uri(key)
 	release := s.docs.View()
@@ -189,6 +195,14 @@ func answers(t *testing.T, s *Server, p storedProject, key string) []string {
 	add("symbols", syms, err)
 	toks, err := s.textDocumentSemanticTokensFull(nil, &protocol.SemanticTokensParams{TextDocument: doc})
 	add("tokens", toks, err)
+	if toks != nil {
+		for _, tok := range decodeSemanticTokenData(toks.Data) {
+			if tok.modifiers&modEffect != 0 {
+				effectTokenAnswers.Add(1)
+				break
+			}
+		}
+	}
 	var ih InlayHintParams
 	ih.TextDocument.URI = uri
 	ih.Range.End.Line = uint32(strings.Count(content, "\n") + 1)
@@ -198,14 +212,31 @@ func answers(t *testing.T, s *Server, p storedProject, key string) []string {
 	add("lens", lenses, err)
 	links, err := s.textDocumentDocumentLink(nil, &protocol.DocumentLinkParams{TextDocument: doc})
 	add("links", links, err)
-	for i, tok := range lexer.Lex(content) {
+	ident := 0
+	lexed := lexer.Lex(content)
+	for i, tok := range lexed {
 		if tok.Type != token.IDENT && tok.Type != token.TYPE_IDENT {
 			continue
 		}
 		at := protocol.TextDocumentPositionParams{TextDocument: doc, Position: protocol.Position{Line: uint32(tok.Line - 1), Character: uint32(tokenUTF16Col(content, tok.Line, tok.Col))}}
 		where := fmt.Sprintf("%d:%d %s", tok.Line, tok.Col, tok.Lexeme)
-		h, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: at})
-		add("hover "+where, h, err)
+		hover := func() {
+			h, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: at})
+			add("hover "+where, h, err)
+			if h != nil && strings.Contains(out[len(out)-1], "Has effects: `") &&
+				(i > 0 && lexed[i-1].Type == token.FN || strings.Contains(out[len(out)-1], " through `")) {
+				functionReachHovers.Add(1)
+			}
+		}
+		if ident++; (ident-1)%every != 0 {
+			// A function's name is always asked about on hover, which
+			// says what the function can reach outside the machine.
+			if i > 0 && lexed[i-1].Type == token.FN {
+				hover()
+			}
+			continue
+		}
+		hover()
 		d, err := s.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: at})
 		add("definition "+where, d, err)
 		td, err := s.textDocumentTypeDefinition(nil, &protocol.TypeDefinitionParams{TextDocumentPositionParams: at})
@@ -255,8 +286,12 @@ func answers(t *testing.T, s *Server, p storedProject, key string) []string {
 	// Last, since an implementation request checks a document opened from
 	// its record whole (CheckWhole), and the requests above should read
 	// the document as it was opened.
+	ident = 0
 	for _, tok := range lexer.Lex(content) {
 		if tok.Type != token.IDENT && tok.Type != token.TYPE_IDENT {
+			continue
+		}
+		if ident++; (ident-1)%every != 0 {
 			continue
 		}
 		at := protocol.TextDocumentPositionParams{TextDocument: doc, Position: protocol.Position{Line: uint32(tok.Line - 1), Character: uint32(tokenUTF16Col(content, tok.Line, tok.Col))}}
@@ -268,6 +303,17 @@ func answers(t *testing.T, s *Server, p storedProject, key string) []string {
 	}
 	return out
 }
+
+// functionReachHovers counts the hovers answers asked for that say what a
+// function of the program can reach outside the machine, on its name or
+// through another function (vmhost's reachedFuncs), so a harness can
+// require that it compared some.
+var functionReachHovers atomic.Int64
+
+// effectTokenAnswers counts the semantic token answers answers asked for
+// that mark a token as reaching outside the machine (modEffect), so a
+// harness can require that it compared some.
+var effectTokenAnswers atomic.Int64
 
 // sortLocations sorts locations by file and then position, the order a
 // map's iteration does not keep.
@@ -308,14 +354,15 @@ func tokenUTF16Col(text string, line, col int) int {
 
 // compareStored opens p's documents, in order, from its record in one
 // server and with no record in another, and fails at the first answer
-// that differs. It reports whether the record was used.
-func compareStored(t *testing.T, p storedProject) (opened, refs bool) {
+// that differs, asking at every every-th identifier. It reports whether
+// the record was used.
+func compareStored(t *testing.T, p storedProject, every int) (opened, refs bool) {
 	t.Helper()
 	full := openServerWithout(t, p, p.keys)
-	stored := openServer(p, p.keys)
+	stored := openServerFromRecord(p, p.keys)
 	n, _ := stored.docs.StoredPrograms()
 	for _, key := range p.keys {
-		want, got := answers(t, full, p, key), answers(t, stored, p, key)
+		want, got := answers(t, full, p, key, every), answers(t, stored, p, key, every)
 		for i := range max(len(want), len(got)) {
 			w, g := "(none)", "(none)"
 			if i < len(want) {
@@ -333,7 +380,8 @@ func compareStored(t *testing.T, p storedProject) (opened, refs bool) {
 }
 
 // openServerWithout is openServer with the artifact cache off, so nothing
-// is opened from a record.
+// is opened from a record, and its documents lowered with the cache off
+// too, so nothing writes one.
 func openServerWithout(t *testing.T, p storedProject, keys []string) *Server {
 	t.Helper()
 	was := os.Getenv(artifactcache.RootEnv)
@@ -343,20 +391,91 @@ func openServerWithout(t *testing.T, p storedProject, keys []string) *Server {
 	if opened, _ := s.docs.StoredPrograms(); opened > 0 {
 		t.Fatal("a server with the cache off opened a record")
 	}
+	lowerOpen(s, p, keys)
 	return s
 }
+
+// openServerFromRecord is openServer, with its documents lowered.
+func openServerFromRecord(p storedProject, keys []string) *Server {
+	s := openServer(p, keys)
+	lowerOpen(s, p, keys)
+	return s
+}
+
+// lowerOpen runs the lowering of each open document with keys in s, one
+// after another, as the server runs it in the background after an open or
+// an edit (runLoweringChecks), so that the answers read what the runs
+// found: the lowering's diagnostics, and on hover what a call reaches.
+func lowerOpen(s *Server, p storedProject, keys []string) {
+	for _, key := range keys {
+		uri := p.uri(key)
+		snap := s.docs.Snapshot(uri)
+		if snap == nil {
+			continue
+		}
+		c := &s.lowering
+		c.mu.Lock()
+		c.init()
+		ctx, run := c.start(uri, snap.Text)
+		gen := c.gen[uri]
+		c.mu.Unlock()
+		s.runLoweringChecks(ctx, uri, run, gen)
+	}
+}
+
+// storedGenerated is how much of a generated project the stored-record
+// tests ask about: one of 1,500 lines at every identifier for the whole
+// walk, and for the sample the smallest projectgen makes (about 400
+// lines) at every storedIdentStride-th identifier.
+func storedGenerated(walk rotation.Walk) (lines, every int) {
+	if walk.Full {
+		return 1500, 1
+	}
+	return 400, storedIdentStride
+}
+
+// storedIdentStride is the sample of a generated project's identifiers
+// the stored-record tests ask at by default: one in this many.
+const storedIdentStride = 5
+
+// storedStride is the sample of multi-file corpus projects
+// TestOpenFromRecordMatchesAFullCheck opens by default: one in this many.
+const storedStride = 20
 
 // TestOpenFromRecordMatchesAFullCheck holds a program opened from its
 // record to the program checked whole (see the comment at the top), for
 // every multi-file corpus project and a generated one, with its entry
-// open and then with every file open.
+// open and then with every file open. By default it opens one corpus
+// project in storedStride and the sample's generated project
+// (storedGenerated); NOMI_CORPUS_WALKS=full opens every corpus project and
+// asks of the generated one's 1,500 lines at every identifier.
 func TestOpenFromRecordMatchesAFullCheck(t *testing.T) {
 	if testing.Short() {
-		t.Skip("runs every request at every identifier; -short")
+		t.Skip("runs every request over many documents, about 10 seconds; -short")
 	}
 	t.Setenv(artifactcache.RootEnv, t.TempDir())
-	projects := storedCorpusProjects(t)
-	gen := projectgen.Generate(projectgen.Config{Seed: 3, Lines: 1500})
+	walk := rotation.CorpusWalk(t, storedStride)
+	var projects []storedProject
+	for i, p := range storedCorpusProjects(t) {
+		if walk.Takes(i) {
+			projects = append(projects, p)
+		}
+	}
+	// A project whose entry calls a function that reaches outside the
+	// machine through another, so hovers on such calls are compared.
+	reaching := t.TempDir()
+	for name, text := range map[string]string{
+		"nomi.toml":  "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
+		"main.nomi":  "import\n    std::io\n    store\nend\n\nfn main()\n    io.print(store.load(\"notes.txt\"))\nend\n",
+		"store.nomi": "import std::fs\n\npub fn load(path: String) -> String\n    read(path) |> String.trim()\nend\n\nfn read(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n",
+	} {
+		if err := os.WriteFile(filepath.Join(reaching, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	projects = append(projects, copyProject(t, reaching, "reaching"))
+	lines, every := storedGenerated(walk)
+	gen := projectgen.Generate(projectgen.Config{Seed: 3, Lines: lines})
 	dir := t.TempDir()
 	if err := gen.Write(dir); err != nil {
 		t.Fatal(err)
@@ -365,12 +484,19 @@ func TestOpenFromRecordMatchesAFullCheck(t *testing.T) {
 	g.keys = []string{gen.Entry, gen.Hub(), gen.Leaf()}
 	projects = append(projects, g)
 	used, refs := 0, 0
-	for _, p := range projects {
+	reachHovers := functionReachHovers.Load()
+	effectTokens := effectTokenAnswers.Load()
+	for i, p := range projects {
 		t.Run(p.name, func(t *testing.T) {
 			if !writeRecord(p) {
 				t.Skip("no record: the program has something to report or reads what its record does not track")
 			}
-			opened, fromRefs := compareStored(t, p)
+			// Each corpus project is asked at every identifier.
+			ask := 1
+			if i == len(projects)-1 {
+				ask = every
+			}
+			opened, fromRefs := compareStored(t, p, ask)
 			if opened {
 				used++
 			}
@@ -386,5 +512,13 @@ func TestOpenFromRecordMatchesAFullCheck(t *testing.T) {
 	// record answers.
 	if refs == 0 {
 		t.Error("no closed file's references were answered from a record")
+	}
+	// The generated project's functions reach outside through others, so
+	// what a function can reach is among the hovers compared.
+	if functionReachHovers.Load() == reachHovers {
+		t.Error("no hover compared said what a function of the program reaches")
+	}
+	if effectTokenAnswers.Load() == effectTokens {
+		t.Error("no semantic tokens compared marked a token that reaches outside the machine")
 	}
 }

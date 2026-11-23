@@ -19,7 +19,7 @@ here, not scattered across other docs.
 ### 1. Let `nomi fmt` own the layout
 
 Run `nomi fmt -w` after editing a `.nomi` file, or let the editor format on
-save through `nomi-lsp`. Don't line code up by hand or fight a break `fmt`
+save through `nomi lsp`. Don't line code up by hand or fight a break `fmt`
 chose. What it does is in the
 [tooling reference](/tooling/formatting/); the
 choices it leaves to you are these:
@@ -51,18 +51,18 @@ after the type, and its derives and interface implementations follow that
 block. A `once` that describes a type (`Float.pi`, `Status.ok`,
 `RetryPolicy.default`) belongs in that block, so a caller reaches it
 through the type; a file-level `once` is for a value that belongs to the
-file, such as its configuration or a lookup table its functions share. An impl for a type from another file sits with the code that needs it:
+file, such as its configuration or a lookup table its functions share:
 
 ```nomi
 pub struct RetryPolicy
     attempts: Int
-    delay: Duration
+    delay:    Duration
 end
 
 impl RetryPolicy
     pub once default = RetryPolicy{
         attempts: 3,
-        delay: Duration.seconds(1),
+        delay:    Duration.seconds(1),
     }
 
     pub fn with_attempts(policy: RetryPolicy, attempts: Int) -> RetryPolicy
@@ -78,6 +78,8 @@ impl Display for RetryPolicy
     end
 end
 ```
+
+An impl for a type from another file sits with the code that needs it.
 
 This is a house style. Keep a different order when the local narrative is
 clearer, for example a tiny helper type right next to the one function that
@@ -215,7 +217,7 @@ parameters, including an `Iter.reduce` seed (spec §5 *Annotations and local
 inference*; tour: [Bindings & Expressions](/bindings-and-expressions/#how-far-type-inference-reaches)):
 
 ```nomi
-once upto = 400
+once upto    = 400
 once offsets = [(-1, 0), (1, 0), (0, -1), (0, 1)]
 
 total = Iter.reduce(1..=upto, 0, fn sum, n -> sum + n)
@@ -508,7 +510,7 @@ invent:
 ```nomi
 ids = rows |> Iter.map(.id) |> Iter.map(UserId) |> Iter.to_list()
 
-somes: List<Maybe<Int>> = Iter.map(ns, Some) |> Iter.to_list()
+somes: List<Option<Int>> = Iter.map(ns, Some) |> Iter.to_list()
 
 labelled = Result.map_err(result, ParseError)
 ```
@@ -532,8 +534,8 @@ fn clamp(n: Int) -> Int
 end
 ```
 
-The choice is where to leave early. A run of guards like these keeps the main path unindented,
-where an `if`/`else` would nest it. A body you have not written yet gets
+A run of guards like these keeps the main path unindented, where an
+`if`/`else` would nest it. A body you have not written yet gets
 `todo`, not a bare `return` (§30).
 
 ## Types and values
@@ -578,7 +580,7 @@ that apply only there:
 ```nomi
 struct Span<T> where T: Comparable
     start: T
-    stop: T
+    stop:  T
 end
 
 impl Span<T>
@@ -622,7 +624,7 @@ derive Display for Box<T> where T: Display
 
 struct Account
     first_name: String
-    age: Int
+    age:        Int
 end
 
 derive ToJson for Account with ToJson.Options{rename_all: Json.Case.Camel}
@@ -669,7 +671,7 @@ fn code(color: Color) -> Int
     case color
         .Black -> 0
         .Brown -> 1
-        .Red -> 2
+        .Red   -> 2
     end
 end
 ```
@@ -713,7 +715,7 @@ and drop the enum's import once nothing else names it:
 fn sign(style: Style) -> CurrencySign
     case style
         .American -> .Accounting
-        .Dutch -> .Standard
+        .Dutch    -> .Standard
     end
 end
 ```
@@ -726,8 +728,8 @@ typed parameter), write `{...}`, not `Order{...}`:
 fn describe(order: Order) -> String
     case order
         {status: .Paid, total:} when total > 100 -> "big order"
-        {status: .Paid} -> "paid"
-        {status: .Refunded} -> "refunded"
+        {status: .Paid}                          -> "paid"
+        {status: .Refunded}                      -> "refunded"
     end
 end
 ```
@@ -746,7 +748,7 @@ on an unannotated binding:
 ```nomi
 struct Grid
     cells: Vector<Int>
-    seen: Set<Int>
+    seen:  Set<Int>
 end
 
 fn empty_grid() -> Grid
@@ -760,8 +762,8 @@ end
 ```
 
 A list and a map need no name anywhere: `[1, 2]` and `{"k" => 1}` are a
-`List` and a `Map` where nothing expects another collection. Never write
-`List[...]` or `Map{...}`.
+`List` and a `Map` where nothing expects another collection. `List[...]` and
+`Map{...}` are errors.
 
 ### 17. Use a tuple for a local pairing and a struct once it travels
 
@@ -798,8 +800,8 @@ which repeats the path the field already names.
 A distinct is read with the pattern that mirrors its construction (spec §10
 *Distinct Type Destructuring*; tour:
 [Structs, Enums & Distinct Types](/structs-enums-distinct/#distinct-types)):
-`Balance(n) = balance`, a `case` arm, or a parameter (`fn cents(Balance(n)):
-Int`). The pattern names the distinct, so changing `type Balance Int` to
+`Balance(n) = balance`, a `case` arm, or a parameter
+(`fn cents(Balance(n)) -> Int`). The pattern names the distinct, so changing `type Balance Int` to
 `type Balance Decimal` leaves each one correct and only retypes `n`.
 
 When other code reads the value in many places, give the type an accessor in
@@ -826,7 +828,7 @@ A `typealias` is another spelling of its target, with no identity of its own
 repeat: an anonymous struct, a function type, a long tuple.
 
 ```nomi
-typealias Rule (String) -> Maybe<String>
+typealias Rule (String) -> Option<String>
 typealias Span {start: Int, stop: Int, line: Int}
 ```
 
@@ -849,7 +851,7 @@ is infallible and says which character it is.
 fn is_delimiter(cp: Codepoint) -> Bool
     case cp
         ',' or ';' or '\t' -> True
-        _ -> False
+        _                  -> False
     end
 end
 ```
@@ -880,7 +882,7 @@ compile error at the literal. To build a value from text known only when the
 program runs, call the type's own function, such as `Date.parse(text)`, or
 put the text in a slot.
 
-### 22. Reach for `DateTime`, not `NaiveDateTime`, for real timestamps
+### 22. Reach for the type that holds the value exactly: `DateTime`, and `Decimal` over `Float`
 
 [`std::calendar`](/reference/calendar/) gives the bare name to the safe default
 (tour: [Dates & Times](/dates-and-times/)): `DateTime` is zoned by
@@ -901,6 +903,26 @@ If you find yourself writing a `NaiveDateTime` literal, check whether you want a
 form input before zone resolution, and naturally zone-less data such as
 birthdays. It does not fit "the meeting is at 2:30pm": meetings happen in time
 zones.
+
+A number with a fraction that people read, add up or compare, such as a
+price, a measurement, a score's average or a percentage, is a `Decimal`.
+Its arithmetic is exact, so `0.1d + 0.2d` is `0.3d`; the same sum of Floats
+is `0.30000000000000004`. `Float` is for science, graphics, statistics and
+other work where speed and range matter more than the last digit, and for
+values a Float-based library hands back. Money is `Money`
+(tour: [Money](/money/)).
+
+```nomi
+// yes: read by people, added up
+price = 19.99d
+
+discount = 0.15d
+
+total = price * (1d - discount)
+
+// a measurement in a physics step, where Float's speed and range fit
+velocity = velocity + acceleration * dt
+```
 
 ### 23. Write bit operations with the operators
 
@@ -948,11 +970,12 @@ better once the pattern has a payload, a wildcard or an `or`
 names:
 
 ```nomi
-label = if Some(name) = maybe_name then
-    name
-else
-    "unknown"
-end
+label =
+    if Some(name) = option_name then
+        name
+    else
+        "unknown"
+    end
 ```
 
 Write a `case` when every outcome continues with work of its own, when there
@@ -965,8 +988,8 @@ fields and leave the whole unnamed:
 ```nomi
 case result
     Ok(Transaction{kind: .Deposit} as t) -> record(t)
-    Ok(Transaction{amount:}) -> amount
-    Err(msg) -> msg
+    Ok(Transaction{amount:})             -> amount
+    Err(msg)                             -> msg
 end
 ```
 
@@ -979,7 +1002,7 @@ Arms that return the same thing are one arm with alternatives (spec §10
 ```nomi
 case cp
     ' ' or '(' or ')' or '-' -> True
-    _ -> False
+    _                        -> False
 end
 ```
 
@@ -999,8 +1022,8 @@ compiler checks that it handles them all:
 ```nomi
 fn describe(v: Vector<Int>) -> String
     case v
-        [] -> "empty"
-        [only] -> "just ${only}"
+        []                -> "empty"
+        [only]            -> "just ${only}"
         [first, .., last] -> "${first} to ${last}"
     end
 end
@@ -1019,9 +1042,9 @@ subject (spec §8 *`case`*; tour:
 
 ```nomi
 case
-    count < 10 -> Err(.TooFewDigits)
+    count < 10  -> Err(.TooFewDigits)
     count == 10 -> Ok(digits)
-    _ -> Err(.TooManyDigits)
+    _           -> Err(.TooManyDigits)
 end
 ```
 
@@ -1034,30 +1057,32 @@ An `if` chain that picks a value from three or more branches is the same
 choice, so it is this `case` too:
 
 ```nomi
-size = case
-    bytes < 1_024 -> "${bytes} B"
-    bytes < 1_048_576 -> "${bytes / 1_024} KB"
-    _ -> "${bytes / 1_048_576} MB"
-end
+size =
+    case
+        bytes < 1_024     -> "${bytes} B"
+        bytes < 1_048_576 -> "${bytes / 1_024} KB"
+        _                 -> "${bytes / 1_048_576} MB"
+    end
 ```
 
 not
 
 ```nomi
-size = if bytes < 1_024 then
-    "${bytes} B"
-else if bytes < 1_048_576 then
-    "${bytes / 1_024} KB"
-else
-    "${bytes / 1_048_576} MB"
-end
+size =
+    if bytes < 1_024 then
+        "${bytes} B"
+    else if bytes < 1_048_576 then
+        "${bytes / 1_024} KB"
+    else
+        "${bytes / 1_048_576} MB"
+    end
 ```
 
 A plain `if`/`else` of two branches stays an `if`, and so does a chain
 whose branches run statements for their effects rather than produce a
 value.
 
-An `Html` literal's slot takes a `Maybe` and shows its value or nothing,
+An `Html` literal's slot takes an `Option` and shows its value or nothing,
 in element content and inside a quoted attribute value alike. To show a
 part only when a condition holds, give the slot an `if` whose `else` is
 `None` (spec §8 *`if`/`else`*):
@@ -1072,7 +1097,7 @@ not `${if unread > 0 then ... else Html.empty()}` or `else ""`. To
 leave a whole attribute out, give it an unquoted value:
 `class=${if active then Some("active") else None}`. Where the value is
 used as itself, write the `else` with that value: `if c then x else y`,
-not `if c then Some(x) else None` followed by `Maybe.with_default(y)`.
+not `if c then Some(x) else None` followed by `Option.with_default(y)`.
 
 ### 28. Negate with `!=`, `refute` and `Iter.reject` before `not`
 
@@ -1087,7 +1112,7 @@ fresh = candidates |> Iter.reject(&(&1 in seen))
 
 not `Iter.filter(fn c -> not c in seen)`. Elsewhere a negated
 call reads well as a `not` pipe stage when the value is already flowing
-through a pipeline (`name |> String.trim() |> not String.is_empty()`), and as
+through a pipeline (`name |> String.trim() |> not Iter.is_empty()`), and as
 a plain `not f(x)` otherwise. When `Iter.reject` does not fit a capture,
 write `&(not f(&1))`.
 
@@ -1095,36 +1120,69 @@ write `&(not f(&1))`.
 
 ### 29. Pick the tool by what happens on failure
 
-**Writing a function that can fail.** When a function you write cannot give
-the result asked for, decide by who could have known (spec §11 *Traps,
-`Maybe` and `Result`*; tour:
-[Pattern Matching](/pattern-matching/#maybet-and-resultt-e)):
+**Writing a function that cannot take every input.** When some input has
+no answer, pick the first of these that fits (spec §4 *Refinements*, §11
+*Traps, `Option` and `Result`*; tour:
+[Pattern Matching](/pattern-matching/#optiont-and-resultt-e)):
 
-- Return `Maybe` or `Result` when the result depends on data the caller does
-  not control or cannot cheaply check: a lookup that may miss, a parse, input,
-  a file, a position that may legitimately fall off the edge.
-- Trap when the caller broke a promise it could have checked: an index it
-  computed, a divisor it chose, a count that must not be negative, a range
-  whose bounds it picked (`Generator.int(6, 1)`). A trap reports a bug;
-  nothing in the program catches it.
-- Give every trapping function a total way around it: a sibling that returns
-  `Maybe`, or a cheap check the caller can run first.
+1. **Type it.** When the requirement is about one argument's value alone
+   and a pure rule can check it, take a refinement: a count is a
+   `NonNegativeInt`, a buffer size a `PositiveInt`, a list that must have
+   an element a `NonEmptyList`. A literal argument is checked when the
+   program is compiled. A check narrows a binding (spec §4 *Narrowing*),
+   and arithmetic keeps what its range proves (spec §4 *Value ranges*):
+   after `if d == 0 then return Err(.DivisionByZero)`, `d` is a
+   `NonZeroInt`, and after `if size > 1`, `size - 1` is a `PositiveInt`,
+   so a computed value often needs no `try_from`. Write the
+   check where the code already makes it; a value no check covers pays
+   one `try_from` where it enters. Two arguments that must agree are one
+   value with a rule: a range, or a struct with a `when`.
+2. **Define it.** When an input that looks wrong has the meaning a caller
+   would want, give it that meaning: `String.take(s, 99)` is all of a
+   shorter `s`, and `timer.sleep` with a negative duration returns at
+   once. Define only the
+   meaning a caller would expect, never a guess that hides a bug: a chunk
+   size of 0 has none, so `Iter.chunks` takes a `PositiveInt`.
+3. **Return `Option`** when absence is an ordinary outcome that depends on
+   the data: a lookup that may miss, `find`, the first element of a list
+   that may be empty. Where a refinement proves the value is there, give that
+   refinement a function that answers it plainly, as `NonEmptyList.first`
+   does.
+4. **Return `Result`** when the failure has a reason worth reporting, or
+   comes from outside the program: a parse, input, a file, the network.
+5. **Trap** only on a caller's mistake that no type carries at a fair cost
+   and no `Option` can answer. A zero divisor is not one: `/` takes a
+   `NonZeroInt`, so a divisor is checked first or typed. An index past the
+   end depends on another value, so `Vector.get` and `Vector.set` return
+   `Option`, and a caller that computed the index writes `!`. A trap reports a bug; nothing in the program catches
+   it. Say in the doc comment what traps, make the message name the bad
+   value, and give the caller a total way around it: a sibling that
+   returns `Option`, or a cheap check to run first.
 
-Write the function once, returning a `Maybe` or a `Result`, as std's `get`
+A failed task is the one trap that crosses a boundary: `Task.await`
+propagates the trap of the task it waits for, and the cancellation of a
+cancelled one, to the code that awaits it. That is by design. The trap was
+a bug in the task's body, and it surfaces as it would have had the body run
+inline; an `Err` the body returned is a value and arrives as one. Where a
+task's failure is an outcome rather than a bug, because the code cancelled
+the task or runs work whose failure it reports, wait with `Task.outcome`,
+the total form, which returns how the task ended as an `Outcome`.
+
+Write the function once, returning an `Option` or a `Result`, as std's `get`
 does, and let a caller that knows the call cannot fail write `!` after it:
 
 ```nomi
 // the index comes from data: the miss is an outcome
 case Vector.get(row, column)
     Some(cell) -> cell
-    None -> blank
+    None       -> blank
 end
 
 // the index is within bounds by construction: a miss is a bug
 middle = Vector.get(sorted, Vector.length(sorted) / 2)!
 ```
 
-Don't return a `Maybe` whose `None` every caller must unwrap with an
+Don't return an `Option` whose `None` every caller must unwrap with an
 "impossible" arm: that arm is untested code, and it hides the bug a trap would
 report at its line. Don't trap on data from outside the program either; a
 missing key in a config file is something to report, not a crash.
@@ -1133,7 +1191,7 @@ missing key in a config file is something to report, not a crash.
 not have the shape you want. Choose by what the failure path does:
 
 - **`?`** passes the error up unchanged. Use it when the function returns a
-  `Result` or a `Maybe` and the caller should handle this step's failure as
+  `Result` or an `Option` and the caller should handle this step's failure as
   it is. In a pipe, write it after the stage (§7).
 - **`!`** traps. Use it when a failure would be a bug and the expression
   itself explains it: constant arguments (`Date.new(2024, 1, 1)!`), a key
@@ -1154,7 +1212,7 @@ user = load(id)?
 // else: the error is replaced with one that says which user
 Ok(user) = load(id) else
     Err(.NotFound) -> return Err("no user ${id}")
-    Err(e) -> return Err("loading user ${id}: ${e}")
+    Err(e)         -> return Err("loading user ${id}: ${e}")
 end
 
 // else: a fallback stands in for the missing value
@@ -1169,7 +1227,7 @@ end)
 // case: both outcomes do work
 case load(id)
     Ok(user) -> greet(user)
-    Err(e) -> log_failure(e)
+    Err(e)   -> log_failure(e)
 end
 
 // if: only a match does anything
@@ -1191,7 +1249,7 @@ a `case`: the success path is one arm, nothing is nested, and no arm needs
 fn find_post(id: Int) -> Result<Post, NotFound>
     Ok(Some(post)) = posts.by_id(id) else
         Ok(None) -> return Err(NotFound{id:})
-        Err(_) -> return Err(NotFound{id:})
+        Err(_)   -> return Err(NotFound{id:})
     end
 
     Ok(post)
@@ -1201,13 +1259,13 @@ end
 fn find_post(id: Int) -> Result<Post, NotFound>
     case posts.by_id(id)
         Ok(Some(post)) -> Ok(post)
-        Ok(None) -> Err(NotFound{id:})
-        Err(_) -> Err(NotFound{id:})
+        Ok(None)       -> Err(NotFound{id:})
+        Err(_)         -> Err(NotFound{id:})
     end
 end
 ```
 
-**State an invariant with `unreachable`.** When a `Maybe` or a `case` arm can
+**State an invariant with `unreachable`.** When an `Option` or a `case` arm can
 only miss because of an invariant the reader cannot see from the call, write a
 binding `else` with `unreachable` and the invariant as its reason. A made-up
 default would hide the bug instead:
@@ -1222,18 +1280,18 @@ fn position(student: Student) -> Int
 end
 ```
 
-`Maybe.with_default(0)` in its place returns 0 for a student someone forgot
+`Option.with_default(0)` in its place returns 0 for a student someone forgot
 to list, and nothing flags it. The reason is the claim a reader checks, so
 state the invariant, not the symptom: "every student is listed", not "not
 found". Never use `unreachable` or `!` for data from outside the program: one
 after parsing a line of input claims something the program does not control,
-and a failure that can really happen is a `Maybe` or a `Result` to handle.
+and a failure that can really happen is an `Option` or a `Result` to handle.
 When the claim is only that one value is there, `!` states it where the
 value is read: `Date.new(year, 1, 1)!`, not a binding `else` with
 `unreachable "1 January exists"`.
 
 **Turn a missing value into an error** with a binding `else` when the value
-is bound for the lines that follow, and with `Maybe.to_result` and a `?` after
+is bound for the lines that follow, and with `Option.to_result` and a `?` after
 it when the lookup is one stage of a pipe. Name the variant with its enum in
 `to_result`: nothing at that position fixes the error type, so `.NotFound`
 alone cannot be resolved there.
@@ -1247,7 +1305,7 @@ count =
     word
     |> String.trim()
     |> String.to_int()
-    |> Maybe.to_result(Error.NotANumber)?
+    |> Option.to_result(Error.NotANumber)?
 ```
 
 ### 30. Stub unwritten code with `todo`
@@ -1344,7 +1402,9 @@ not `Iter.reduce(0, fn total, n -> total + n)`, which spells out the starting
 value and the step the type's `Summable` and `Add` impls already name. A fold
 that multiplies from 1 is `Iter.product` for the same reason, and a fold that
 multiplies one value by itself is `Int.pow` or `Decimal.pow`:
-`Int.pow(10, zeros)`, not `Iter.reduce(1..=zeros, 1, fn n, _ -> n * 10)`.
+`Int.pow(10, zeros)`, not `Iter.reduce(1..=zeros, 1, fn n, _ -> n * 10)`. A
+fold that sums and counts to divide is `Iter.mean`, which reads the source
+once and rounds once.
 
 A fold whose every intermediate state is wanted is `Iter.scan`, and a map that
 threads a state from one element to the next is `Iter.map_reduce`:
@@ -1457,7 +1517,7 @@ reverses the list once when it is done:
 fn trail(at: Point, seen: List<Point>) -> List<Point>
     case next_step(at)
         Some(step) -> trail(step, [at, ..seen])
-        None -> Iter.reverse([at, ..seen])
+        None       -> Iter.reverse([at, ..seen])
     end
 end
 
@@ -1465,7 +1525,7 @@ end
 fn trail(at: Point, seen: List<Point>) -> List<Point>
     case next_step(at)
         Some(step) -> trail(step, [..seen, at])
-        None -> [..seen, at]
+        None       -> [..seen, at]
     end
 end
 ```
@@ -1478,7 +1538,7 @@ the list in order and needs neither (§33).
 
 Tuples compare element by element (spec §5 *Ordering requires a declared
 `Comparable`*; tour:
-[Interfaces & Dispatch](/interfaces-and-dispatch/#deriving-vs-sorting-by-key)),
+[Interfaces & Dispatch](/interfaces-and-dispatch/#ordering)),
 so a sort by several keys is one
 `Iter.sort_by` whose key is a tuple of them, most significant first. Wrap a
 key in `Reverse.of` (`std::reverse`) to sort it descending; it works for any
@@ -1493,7 +1553,7 @@ table = Iter.sort_by(standings, fn s -> (Reverse.of(s.points), s.team))
 Don't chain stable sorts, `|> Iter.sort_by(.team)` and then
 `|> Iter.sort_by(Direction.Descending, .points)`: the reader has to know the
 sort is stable and read the keys bottom up. To sort a whole list descending,
-pass `Direction.Descending`. `Iter.sort_with` and `Ordering.chain` remain for
+pass `Direction.Descending` (`std::comparable`). `Iter.sort_with` and `Ordering.chain` remain for
 a comparator that is not a key, such as one that compares by a function of
 both values.
 
@@ -1507,7 +1567,7 @@ fields*; tour: [App Fields, Defer & Context](/app-fields/#the-basic-shape)):
 
 ```nomi
 pub struct Config
-    port: Int = 8080
+    port:    Int = 8080
     context: Context
 end
 
@@ -1690,7 +1750,7 @@ it is:
 ```nomi
 test "leap years"
     [
-        ("year divisible by 400 is leap year", 2000, True),
+        ("year divisible by 400 is leap year",                         2000, True),
         ("year divisible by 100, not divisible by 400 in common year", 1900, False),
     ]
     |> subtests (description, year, expected), description
@@ -1709,10 +1769,10 @@ than annotating the table:
 
 ```nomi
 cases = [
-    ("single bit one to decimal", 2, [1], 10, Ok([1])),
-    ("input base is one", 1, [0], 10, Err(Error.InvalidInputBase)),
-    ("input base is zero", 0, [], 10, Err(.InvalidInputBase)),
-    ("negative digit", 2, [1, -1, 1, 0, 1, 0], 10, Err(.InvalidDigit)),
+    ("single bit one to decimal", 2, [1],                 10, Ok([1])),
+    ("input base is one",         1, [0],                 10, Err(Error.InvalidInputBase)),
+    ("input base is zero",        0, [],                  10, Err(.InvalidInputBase)),
+    ("negative digit",            2, [1, -1, 1, 0, 1, 0], 10, Err(.InvalidDigit)),
 ]
 ```
 
@@ -1944,6 +2004,56 @@ callers would read. An opaque type inspects as `<opaque Clock>`, and
 `derive Debug` shows its value; a type with secret fields writes an
 `impl Debug` that leaves them out instead.
 
+When the rule is a test of one value that callers should go on using as
+the type it narrows (a port number, a divisor that is not zero, a
+tolerance that is not negative), declare a refinement instead (spec §4
+*Refinements*; tour:
+[Structs, Enums & Distinct Types](/structs-enums-distinct/#refinements)).
+A parameter typed with the refinement replaces a check that traps or a
+`Result` the function returns only for that argument: a literal argument
+is checked when the program compiles, and a computed one goes through
+`try_from` where it is made, once:
+
+```nomi
+pub refine Port Int when fn p -> p >= 1 and p <= 65535
+
+pub fn listen(port: Port) -> String
+    "listening on ${port}"
+end
+```
+
+Std's `equal_within` takes a `NonNegativeFloat` tolerance, `Int.pow` a
+`NonNegativeInt` exponent and `Money.split` a `PositiveInt` count this
+way. Reach for the prelude's refinements (`NonNegativeInt`,
+`PositiveFloat`, `NonEmptyString` and the rest) before declaring one, and
+name a refinement's existing parents with `and` rather than repeating their
+rules; a parameter that needs two of them takes `NonNegativeInt and
+NonZeroInt` rather than a new refinement for one function. When the value is
+a thing of its own that callers must not mix with other values of its
+base (an email address, a user id), declare a validated type, `type Email
+String when is_email` or `type UserId PositiveInt`, which converts to
+nothing. Keep `opaque` for a rule
+over a representation callers should not see, or one a single value
+cannot be tested for alone.
+
+A function that has no answer for an empty collection takes the
+prelude's `NonEmptyList` (or `NonEmptyVector`, `NonEmptyMap`,
+`NonEmptySet`) and returns its answer, rather than taking a `List` and
+returning an `Option` that every caller who already knows the list has
+elements must unwrap. Return an `Option` when emptiness comes from data the
+caller does not control, as `Iter.first` on any iterable does. A literal
+with an element needs no check, and neither does a binding of one with
+no type written. A function that needs a name or a key takes a
+`NonEmptyString` the same way, and a string literal with any text, or a
+binding of one, needs no check. A caller holding a List computed when the program runs
+checks it once, with `NonEmptyList.try_from`, where the list is made:
+
+```nomi
+fn average(xs: NonEmptyList<Float>) -> Float
+    Iter.sum(xs) / Int.to_float(NonEmptyList.length(xs))
+end
+```
+
 ### 48. Give a module's errors an enum
 
 A module whose functions can fail in more than one way declares an error
@@ -1962,7 +2072,7 @@ end
 impl Display for Error
     fn to_string(error: Error) -> String
         case error
-            .TooShort -> "must not be fewer than 10 digits"
+            .TooShort               -> "must not be fewer than 10 digits"
             .AreaCodeStartsWithZero -> "area code cannot start with zero"
         end
     end
@@ -2027,6 +2137,7 @@ Describe a whole file with `//#` lines at its top, in every file, not only in
 `std/`. A test file may leave it out: its name says which file it tests, and
 its tests' names say what they check. Use `//#` rather than a plain `//`
 above the first declaration, which reads as that declaration's comment.
+
 ```nomi
 //# Parses and evaluates the word problems of the exercise.
 
@@ -2077,7 +2188,7 @@ end
 ```
 
 The other pairs: `fs.open` and `Reader.close_quietly`, `fs.open_file` and
-`File.close_quietly`, `fs.make_temp_dir` and `fs.remove_all_quietly`,
+`File.close_quietly`, `fs.open_dir` and `Dir.close`, `fs.make_temp_dir` and `fs.remove_all_quietly`,
 `process.spawn` and `Child.kill`, `http.stream` and `StreamedResponse.close`, and a
 driver's open and `sql.close_quietly`.
 
@@ -2118,3 +2229,26 @@ your own enters its interface unboxed, so the two forms cost the same.
 
 `nomi check` and the editor suggest this rewrite, with a fix, for a type
 parameter used once as a parameter's type under one bound.
+
+### 53. Pass a handle, or hold it in an app field, rather than a `once`
+
+A function that writes to a stream, a file or a database takes the handle
+as a parameter, or reads it from an app field that `boot` opens. A test
+then hands it a writer into memory or a fake, through the argument or with
+`with App.field = ...`, and the editor draws bold each call that acts
+through the handle, up to `main`
+([The language server](/tooling/editors-and-debugger/#the-language-server)):
+
+```nomi
+import std::io.{Error, Writer}
+
+fn report(to: Writer, count: Int) -> Result<Unit, Error>
+    to |> Writer.print("${count} items")
+end
+```
+
+A `once` that opens a handle hides it: every caller shares the one handle,
+a test cannot replace it, and a read of it is a value, which the editor does
+not mark. `io.stdout`, `io.stderr` and `io.stdin` are the exceptions: the
+standard streams are std's `once` values, and a program reads them where it
+starts, as in `report(io.stdout, 3)`.

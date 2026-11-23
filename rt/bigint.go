@@ -129,68 +129,116 @@ func IntSign(v Value) int {
 // handles every Int: the adapter generator passes an Int argument to an
 // rt.Int parameter as it is, where an int64 parameter refuses a value past
 // int64's range. The zero Int is 0.
-type Int struct{ v Value }
+//
+// An Int that fits int64 is held as one, unboxed, so making one from a
+// machine word or a register, and reading it back, allocates nothing; only
+// Value boxes it. A larger one is its *BigInt.
+type Int struct {
+	big *BigInt // the value past int64's range, or nil
+	n   int64   // the value when big is nil
+}
 
 // IntOf is the Int whose value v is: an int64 or a *BigInt.
 func IntOf(v Value) Int {
-	if !IsInt(v) {
-		panic(notAnInt("IntOf", v))
+	switch x := v.(type) {
+	case int64:
+		return Int{n: x}
+	case *BigInt:
+		return Int{big: x}
 	}
-	return Int{v}
+	panic(notAnInt("IntOf", v))
 }
 
 // SmallInt is n as an Int.
-func SmallInt(n int64) Int { return Int{n} }
+func SmallInt(n int64) Int { return Int{n: n} }
+
+// IntOfWord is the Int a word and the value beside it hold, as a VM
+// register or a record's word slot holds one: b when the word is BigWord
+// and b is set, else the word's int64.
+func IntOfWord(w uint64, b *BigInt) Int {
+	if w == BigWord && b != nil {
+		return Int{big: b}
+	}
+	return Int{n: int64(w)}
+}
+
+// Word is i as a word and the value beside it: BigWord and its *BigInt for
+// an Int past int64's range, else its int64's bits and nil.
+func (i Int) Word() (uint64, *BigInt) {
+	if i.big != nil {
+		return BigWord, i.big
+	}
+	return uint64(i.n), nil
+}
 
 // BigIntOf is z's value as an Int; the caller keeps z.
-func BigIntOf(z *big.Int) Int { return Int{IntFromBig(z)} }
+func BigIntOf(z *big.Int) Int { return IntOf(IntFromBig(z)) }
+
+// UintInt is u as an Int.
+func UintInt(u uint64) Int {
+	if u <= math.MaxInt64 {
+		return Int{n: int64(u)}
+	}
+	return Int{big: (*BigInt)(new(big.Int).SetUint64(u))}
+}
 
 // Value is i as the Int Value the VM holds.
 func (i Int) Value() Value {
-	if i.v == nil {
-		return int64(0)
+	if i.big != nil {
+		return i.big
 	}
-	return i.v
+	return i.n
 }
 
 // Int64 is i as an int64 when it fits.
-func (i Int) Int64() (int64, bool) {
-	n, ok := i.Value().(int64)
-	return n, ok
+func (i Int) Int64() (int64, bool) { return i.n, i.big == nil }
+
+// Low64 is i's low 64 bits, two's complement, as Wrap64 reads them.
+func (i Int) Low64() uint64 {
+	if i.big != nil {
+		return low64(i.big.bigView())
+	}
+	return uint64(i.n)
 }
 
 // Big is i's value as a fresh *big.Int.
-func (i Int) Big() *big.Int { return IntBig(i.Value()) }
+func (i Int) Big() *big.Int {
+	if i.big != nil {
+		return i.big.Big()
+	}
+	return big.NewInt(i.n)
+}
 
 // Sign is -1, 0 or 1.
-func (i Int) Sign() int { return IntSign(i.Value()) }
+func (i Int) Sign() int {
+	switch {
+	case i.big != nil:
+		return i.big.Sign()
+	case i.n < 0:
+		return -1
+	case i.n > 0:
+		return 1
+	}
+	return 0
+}
 
 // Saturated is i as an int64, clamped past its range (IntSaturated).
-func (i Int) Saturated() int64 { return IntSaturated(i.Value()) }
+func (i Int) Saturated() int64 {
+	switch {
+	case i.big == nil:
+		return i.n
+	case i.big.Sign() > 0:
+		return math.MaxInt64
+	}
+	return math.MinInt64
+}
 
 // String is i in base 10.
 func (i Int) String() string { return FormatIntValue(i.Value()) }
 
-// DurationNanosInRange is std/duration's `nanos_in_range`: ns when a Duration
-// holds it, a signed 64-bit count of nanoseconds; a fault otherwise.
-func DurationNanosInRange(ns Int) int64 {
-	n, ok := ns.Int64()
-	if !ok {
-		Trap(fmt.Sprintf("Duration out of range: %s nanoseconds is more than a Duration holds, about 292 years either way", ns))
-	}
-	return n
-}
-
-// InstantNanosInRange is std/instant's `nanos_in_range`: ns when an Instant
-// holds it, a signed 64-bit count of nanoseconds from the epoch; a fault
-// otherwise.
-func InstantNanosInRange(ns Int) int64 {
-	n, ok := ns.Int64()
-	if !ok {
-		Trap(fmt.Sprintf("Instant out of range: %s nanoseconds from the epoch is past what an Instant holds, the years 1677 to 2262", ns))
-	}
-	return n
-}
+// Format writes i in base 10 for every verb, so a message formats an Int
+// with %d as it does an int64.
+func (i Int) Format(f fmt.State, _ rune) { fmt.Fprint(f, i.String()) }
 
 // --- arithmetic ----------------------------------------------------------
 //
@@ -320,8 +368,14 @@ func IntNot(a Value) Value {
 }
 
 // IntShl is a <<< n: a times 2 to the n, exact, so no bit is shifted out.
-// ok is false for a count ShiftCountProblem refuses.
+// ok is false for a count ShiftCountProblem refuses, one whose result would
+// not fit in memory. `<<<` takes a NonNegativeInt count, so no checked
+// program passes a negative one; a negative count shifts right by its
+// size, so the operation has an answer for every count.
 func IntShl(a, n Value) (v Value, ok bool) {
+	if IntSign(n) < 0 {
+		return IntShr(a, IntNeg(n))
+	}
 	if ShiftCountProblem(n, true) != "" {
 		return nil, false
 	}
@@ -340,10 +394,12 @@ func IntShl(a, n Value) (v Value, ok bool) {
 
 // IntShr is a >>> n: a divided by 2 to the n, rounded toward negative
 // infinity, an arithmetic shift. A count past a's bits answers 0 for a
-// non-negative a and -1 for a negative one. ok is false for a negative count.
+// non-negative a and -1 for a negative one. A negative count, which no
+// checked program passes, shifts left by its size, and ok is false where
+// that left shift's would be (IntShl).
 func IntShr(a, n Value) (v Value, ok bool) {
-	if ShiftCountProblem(n, false) != "" {
-		return nil, false
+	if IntSign(n) < 0 {
+		return IntShl(a, IntNeg(n))
 	}
 	count := IntSaturated(n)
 	if x, small := a.(int64); small {
@@ -357,12 +413,13 @@ func IntShr(a, n Value) (v Value, ok bool) {
 }
 
 // ShiftCountProblem is why n is no count for a shift, left or right, or ""
-// when it is one. A count must be non-negative, and a left shift's must
-// leave a result that fits in memory (maxShift bits). A right shift takes
-// any non-negative count.
+// when it is one: a shift that moves left, a left shift by n or a right
+// shift by a negative n, must leave a result that fits in memory (maxShift
+// bits). A shift that moves right takes any count.
 func ShiftCountProblem(n Value, left bool) string {
 	if IntSign(n) < 0 {
-		return "negative shift count " + FormatIntValue(n)
+		left = !left
+		n = IntNeg(n)
 	}
 	if left && IntSaturated(n) > maxShift {
 		return fmt.Sprintf("shift count %s is too large: the result would have more than %d bits", FormatIntValue(n), maxShift)

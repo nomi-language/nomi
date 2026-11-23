@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -13,6 +14,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/analyzedlowering"
 	"github.com/nomi-language/nomi/internal/frontend"
+	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/vmhost"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -26,8 +28,10 @@ import (
 // declines ("this call to `skip_odd` is not supported yet, so `fn evens`
 // cannot run"; vmhost.Program.Unsupported). The server reports the same
 // errors (vmhost.CheckLowering), in the background: when a document is
-// opened, when it is saved, and loweringDelay after the last edit of a
-// burst. A stdlib file is not lowered (vmhost.CheckLowering).
+// opened, when it is saved, loweringDelay after the last edit of a burst,
+// and when a nomi.toml changes on disk (manifestChanged), whose
+// [effects] lists hold the calls the program reaches. A stdlib file
+// is not lowered (vmhost.CheckLowering).
 //
 // A run lowers the program from the document's installed analysis of the
 // same text when that analysis holds the program `nomi check` would build
@@ -49,10 +53,13 @@ import (
 // stdlib, about 120 ms. Hence a longer quiet period than analysisDelay.
 //
 // A document whose program was opened from its record
-// (analysis/stored_program.go) offers no program to lower from. When the
-// record lists the document as one whose lowering found nothing with every
-// file as it is now, the run takes that answer without lowering
-// (DocumentManager.StoredLoweredClean); otherwise it lowers from the text.
+// (analysis/stored_program.go) offers no program to lower from. The entry
+// lowers from the record's kept lowering (DocumentManager.StoredLowering),
+// with the record's texts too, since that lowering also finds the outside
+// calls hover shows. Another document the record lists as one whose
+// lowering found nothing with every file as it is now takes that answer
+// without lowering (DocumentManager.StoredLoweredClean). Any other run, and
+// one the kept lowering cannot answer, lowers from the text.
 // A run that lowers and finds nothing tells the manager
 // (NoteLoweredClean), which writes the program's record when the program
 // is kept with nothing to report and every text on disk.
@@ -81,7 +88,9 @@ import (
 // diagnostics until the next run replaces them. While an edit waits for its
 // run they keep the ranges of the text they were found in. A run whose
 // buffer the front end rejects reports none: the front end's own
-// diagnostics are already shown. A compiler panic during the lowering, or a
+// diagnostics are already shown. It keeps the effect calls of the
+// declarations that checked, when vmhost.CheckLowering finds them (the
+// package doc, "The effects a call has"). A compiler panic during the lowering, or a
 // panic in the server around it, is one diagnostic at the top of the file,
 // never a crash.
 
@@ -95,8 +104,16 @@ const loweringDelay = 400 * time.Millisecond
 // runs in progress.
 type loweringChecks struct {
 	mu sync.Mutex
-	// docs holds each document's latest finished run of its latest text.
-	docs map[string][]protocol.Diagnostic
+	// docs holds each document's latest finished run of its latest text,
+	// fixes the errors of that run that carry a fix
+	// (problemDiagnosticsAndFixes), manifestFixes the errors it found in
+	// each nomi.toml that carry a fix, by the nomi.toml's URI
+	// (manifestFixesIn), and reached the effect calls its program
+	// reaches, which hover shows (reachedIn).
+	docs          map[string][]protocol.Diagnostic
+	fixes         map[string][]parser.ParseError
+	manifestFixes map[string]map[string][]parser.ParseError
+	reached       map[string]loweringReach
 	// running holds the run in progress of each document that has one;
 	// queued is the text an open, save or edit during it asked for next.
 	running map[string]*loweringRun
@@ -135,6 +152,14 @@ type loweringRun struct {
 	cancel  context.CancelFunc
 }
 
+// loweringReach is the effect calls a document's run found
+// (analyzedlowering.Found's Reached), with the text it lowered, whose
+// positions they are in.
+type loweringReach struct {
+	content string
+	calls   []analyzedlowering.Reached
+}
+
 // loweringChecksEnabled turns the lowering runs on.
 var loweringChecksEnabled = true
 
@@ -148,13 +173,13 @@ var checkLoweringFn = lowerFromAnalysis
 // (vmhost.CheckLowering). a and memo may be nil. Once ctx is done the
 // lowering stops at its next step and answers ctx's error, which the memo
 // does not keep.
-func lowerFromAnalysis(ctx context.Context, path, src string, a *analyzedlowering.Analyzed, memo *analyzedlowering.Memo) (problems, err error) {
+func lowerFromAnalysis(ctx context.Context, path, src string, a *analyzedlowering.Analyzed, memo *analyzedlowering.Memo) (analyzedlowering.Found, error) {
 	if a != nil {
-		if problems, ok, err := analyzedlowering.Check(ctx, path, src, a); ok {
+		if found, ok, err := analyzedlowering.Check(ctx, path, src, a); ok {
 			if ctx.Err() == nil {
-				memo.Store(path, src, a, problems, err)
+				memo.Store(path, src, a, found, err)
 			}
-			return problems, err
+			return found, err
 		}
 	}
 	return vmhost.CheckLowering(ctx, path, src)
@@ -163,10 +188,10 @@ func lowerFromAnalysis(ctx context.Context, path, src string, a *analyzedlowerin
 // lower is what lowering the file at path whose text is src from a finds:
 // the memo's answer when the document's last lowering read the same texts,
 // else checkLoweringFn's.
-func (c *loweringChecks) lower(ctx context.Context, path, src string, a *analyzedlowering.Analyzed) (problems, err error) {
-	if problems, err, ok := c.memo.Lookup(path, src, a); ok {
+func (c *loweringChecks) lower(ctx context.Context, path, src string, a *analyzedlowering.Analyzed) (analyzedlowering.Found, error) {
+	if found, err, ok := c.memo.Lookup(path, src, a); ok {
 		c.reused.Add(1)
-		return problems, err
+		return found, err
 	}
 	c.lowered.Add(1)
 	return checkLoweringFn(ctx, path, src, a, &c.memo)
@@ -187,6 +212,9 @@ func (c *loweringChecks) editDelay() time.Duration {
 func (c *loweringChecks) init() {
 	if c.running == nil {
 		c.running, c.queued, c.docs = map[string]*loweringRun{}, map[string]string{}, map[string][]protocol.Diagnostic{}
+		c.fixes = map[string][]parser.ParseError{}
+		c.manifestFixes = map[string]map[string][]parser.ParseError{}
+		c.reached = map[string]loweringReach{}
 		c.timers = map[string]*loweringWait{}
 		if c.gen == nil {
 			c.gen = map[string]int{}
@@ -199,6 +227,62 @@ func (c *loweringChecks) diagnostics(uri string) []protocol.Diagnostic {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.docs[uri]
+}
+
+// fixesOf are the errors of uri's latest lowering diagnostics that carry a
+// fix, which a code action offers (buildParseFixActions).
+func (c *loweringChecks) fixesOf(uri string) []parser.ParseError {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.fixes[uri]
+}
+
+// manifestFixesIn are the errors every document's latest run found in the
+// nomi.toml at uri that carry a fix (manifestDiagnostics).
+func (c *loweringChecks) manifestFixesIn(uri string) []parser.ParseError {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	var out []parser.ParseError
+	for _, byManifest := range c.manifestFixes {
+		out = append(out, byManifest[uri]...)
+	}
+	return out
+}
+
+// reachedIn is the effect calls a hover in uri, whose text is content,
+// may show (hoverdoc.AppendReach): those uri's own last run found when it
+// lowered content, then those each other document's last run found in the
+// file, which that lowering read from disk, when content is the file on
+// disk.
+func (c *loweringChecks) reachedIn(uri, content string) []analyzedlowering.Reached {
+	path := uriToPath(uri)
+	c.mu.Lock()
+	var own, others []analyzedlowering.Reached
+	for u, run := range c.reached {
+		switch {
+		case u == uri && run.content == content:
+			own = append(own, run.calls...)
+		case u != uri:
+			for _, r := range run.calls {
+				if inFile(r.Path, path) {
+					others = append(others, r)
+				}
+			}
+		}
+	}
+	c.mu.Unlock()
+	if len(others) > 0 {
+		if disk, ok := diskContent(protocol.DocumentUri(uri)); !ok || disk != content {
+			others = nil
+		}
+	}
+	return append(own, others...)
+}
+
+// inFile reports whether a call's path, as a lowering names its file, is
+// the file at path.
+func inFile(callPath, path string) bool {
+	return callPath == path || filepath.Base(callPath) == filepath.Base(path) && samePath(callPath, path)
 }
 
 // stopTimer drops uri's debounced run, if one is waiting. c.mu is held.
@@ -224,6 +308,9 @@ func (c *loweringChecks) forget(uri string) {
 	defer c.mu.Unlock()
 	c.init()
 	delete(c.docs, uri)
+	delete(c.fixes, uri)
+	delete(c.manifestFixes, uri)
+	delete(c.reached, uri)
 	delete(c.queued, uri)
 	c.stopTimer(uri)
 	if r := c.running[uri]; r != nil {
@@ -333,17 +420,18 @@ func (s *Server) runLoweringChecks(ctx context.Context, uri string, run *lowerin
 	for {
 		start := time.Now()
 		content := run.content
-		var diags []protocol.Diagnostic
+		var found loweringFound
 		lowered := false
 		if _, latest := s.waitLoweringAnalysis(ctx, uri, content); latest && ctx.Err() == nil {
-			if s.docs.StoredLoweredClean(uri, content) {
-				// The program was opened from its record, which says this
-				// text's lowering finds nothing.
+			// The entry of a program opened from its record lowers from the
+			// record's kept lowering (analysis.StoredLowering), the record's
+			// texts too, since its walk finds the calls hover shows.
+			stored := s.docs.StoredLowering(uri, content)
+			if stored == nil && s.docs.StoredLoweredClean(uri, content) {
+				// Another document of a program opened from its record,
+				// which says this text's lowering finds nothing.
 				c.recorded.Add(1)
 			} else {
-				// The entry of a program opened from its record lowers from
-				// the record's kept lowering (analysis.StoredLowering).
-				stored := s.docs.StoredLowering(uri, content)
 				// The analysis is taken again under the view lock, which
 				// keeps a recheck from rewriting it while it is lowered.
 				release := s.docs.View()
@@ -351,7 +439,7 @@ func (s *Server) runLoweringChecks(ctx context.Context, uri string, run *lowerin
 					if a == nil && stored != nil {
 						a = &analyzedlowering.Analyzed{Stored: stored}
 					}
-					diags = s.safeLoweringDiagnostics(ctx, uri, content, a)
+					found = s.lowerDocument(ctx, uri, content, a)
 					lowered = true
 				}
 				release()
@@ -360,8 +448,8 @@ func (s *Server) runLoweringChecks(ctx context.Context, uri string, run *lowerin
 		if ctx.Err() != nil {
 			c.stopped.Add(1)
 		} else {
-			s.finishLowering(uri, content, gen, diags, time.Since(start))
-			if lowered && len(diags) == 0 {
+			s.finishLowering(uri, content, gen, found, time.Since(start))
+			if lowered && len(found.diags) == 0 {
 				// A record of the program, which a later server opens
 				// from, is written now if it can be.
 				s.docs.NoteLoweredClean(uri, content, analyzedlowering.Kept)
@@ -452,11 +540,12 @@ func analyzedOf(snap *analysis.DocSnapshot) *analyzedlowering.Analyzed {
 }
 
 // finishLowering stores a run's diagnostics and publishes the document's
-// diagnostics with them, when content is still the open document's latest
-// text and the document has not been closed since the run started.
+// diagnostics with them, and what it found in a nomi.toml in that file
+// (publishLoweringManifests), when content is still the open document's
+// latest text and the document has not been closed since the run started.
 // Otherwise it drops them. Holding publishMu across the check, the store
 // and the publish keeps an edit's publish from slipping between them.
-func (s *Server) finishLowering(uri, content string, gen int, diags []protocol.Diagnostic, elapsed time.Duration) {
+func (s *Server) finishLowering(uri, content string, gen int, found loweringFound, elapsed time.Duration) {
 	c := &s.lowering
 	sch := &s.sched
 	sch.publishMu.Lock()
@@ -467,10 +556,24 @@ func (s *Server) finishLowering(uri, content string, gen int, diags []protocol.D
 	c.mu.Lock()
 	c.last = elapsed
 	fresh := c.gen[uri] == gen && snap != nil && snap.Open && snap.Text == content
+	moved := false
 	if fresh {
-		c.docs[uri] = diags
+		c.docs[uri] = found.diags
+		c.fixes[uri] = found.fixes
+		c.manifestFixes[uri] = found.manifestFixes
+		old, had := c.reached[uri]
+		moved = !had || old.content != content || !slices.Equal(old.calls, found.reached)
+		c.reached[uri] = loweringReach{content: content, calls: found.reached}
 	}
 	c.mu.Unlock()
+	if fresh {
+		s.publishLoweringManifests(uri, found.manifests)
+	}
+	if moved {
+		// The tokens that reach outside follow what the run found, in this
+		// document and in each other file of its program.
+		s.refreshSemanticTokens()
+	}
 	// When the installed analysis is not of the latest text, the analysis
 	// in progress publishes the new diagnostics when it finishes.
 	if !fresh || s.notify == nil || snap.Analysis == nil || !snap.Current() {
@@ -479,18 +582,41 @@ func (s *Server) finishLowering(uri, content string, gen int, diags []protocol.D
 	s.publishViewed(s.notify, snap)
 }
 
-// safeLoweringDiagnostics is the server's loweringDiagnostics, through
-// its memo (loweringChecks.lower), with a panic in the server around the
+// loweringFound is what a run found: the document's diagnostics, those of
+// its errors that carry a fix, the diagnostics in each nomi.toml and those
+// of them that carry a fix, by its URI, and the effect calls the program
+// reaches.
+type loweringFound struct {
+	diags         []protocol.Diagnostic
+	fixes         []parser.ParseError
+	manifests     map[string][]protocol.Diagnostic
+	manifestFixes map[string][]parser.ParseError
+	reached       []analyzedlowering.Reached
+}
+
+// safeLoweringDiagnostics is the document's diagnostics lowerDocument
+// finds.
+func (s *Server) safeLoweringDiagnostics(ctx context.Context, uri, content string, a *analyzedlowering.Analyzed) []protocol.Diagnostic {
+	return s.lowerDocument(ctx, uri, content, a).diags
+}
+
+// lowerDocument is what the server's loweringDiagnostics finds, through
+// its memo (loweringChecks.lower), with the errors that carry a fix
+// (problemDiagnosticsAndFixes), the diagnostics in a nomi.toml
+// (s.manifestDiagnostics) and the effect calls the program reaches, and
+// with a panic in the server around the
 // lowering (one vmhost does not already answer as an InternalError)
 // answered as one diagnostic at the top of the file (recover.go).
-func (s *Server) safeLoweringDiagnostics(ctx context.Context, uri, content string, a *analyzedlowering.Analyzed) (diags []protocol.Diagnostic) {
+func (s *Server) lowerDocument(ctx context.Context, uri, content string, a *analyzedlowering.Analyzed) (found loweringFound) {
 	defer recoverPanic("lowering "+uri, func(p *serverPanic) {
-		diags = []protocol.Diagnostic{p.diagnostic()}
+		found = loweringFound{diags: []protocol.Diagnostic{p.diagnostic()}}
 	})
 	fault("lowering")
 	path := uriToPath(uri)
-	problems, err := s.lowering.lower(ctx, path, content, a)
-	return problemDiagnostics(path, content, problems, err)
+	got, err := s.lowering.lower(ctx, path, content, a)
+	diags, fixes := problemDiagnosticsAndFixes(path, content, got.Problems, err)
+	manifests, manifestFixes := s.manifestDiagnostics(got.Problems, err)
+	return loweringFound{diags: diags, fixes: fixes, manifests: manifests, manifestFixes: manifestFixes, reached: got.Reached}
 }
 
 // loweringDiagnostics lowers the file at path whose text is content, from
@@ -498,8 +624,8 @@ func (s *Server) safeLoweringDiagnostics(ctx context.Context, uri, content strin
 // what `nomi check` would report beyond the front end, as protocol
 // diagnostics in content's UTF-16 columns (problemDiagnostics).
 func loweringDiagnostics(path, content string, a *analyzedlowering.Analyzed) []protocol.Diagnostic {
-	problems, err := checkLoweringFn(context.Background(), path, content, a, nil)
-	return problemDiagnostics(path, content, problems, err)
+	found, err := checkLoweringFn(context.Background(), path, content, a, nil)
+	return problemDiagnostics(path, content, found.Problems, err)
 }
 
 // problemDiagnostics are a lowering's problems and err for the file at
@@ -507,14 +633,32 @@ func loweringDiagnostics(path, content string, a *analyzedlowering.Analyzed) []p
 // columns. A blocker in another file of the program is reported at the top
 // of this one, naming where it is.
 func problemDiagnostics(path, content string, problems, err error) []protocol.Diagnostic {
+	diags, _ := problemDiagnosticsAndFixes(path, content, problems, err)
+	return diags
+}
+
+// problemDiagnosticsAndFixes is problemDiagnostics, with the diagnostics
+// whose error carries a fix (frontend.Diagnostic's Fix) as parse errors at
+// the diagnostic's start with its headline, which buildParseFixActions
+// offers: the edit to nomi.toml that allows a call its lists do not. An
+// error's related locations (frontend.Diagnostic's Related) are its
+// relatedInformation. An error in another file with related locations in
+// this one, a refused call in a dependency's file and the places the
+// project's code leads to it (vmhost's leadsTo), is shown at each of those
+// places, headed by what the location says, with the error's own place as
+// its relatedInformation, instead of at the top of the file: the same
+// error, with its code, its args and its fix, so the marks come and go
+// with it.
+func problemDiagnosticsAndFixes(path, content string, problems, err error) ([]protocol.Diagnostic, []parser.ParseError) {
 	var internal *vmhost.InternalError
 	if errors.As(err, &internal) {
-		return []protocol.Diagnostic{internalErrorDiagnostic(internal)}
+		return []protocol.Diagnostic{internalErrorDiagnostic(internal)}, nil
 	}
 	var ds frontend.Diagnostics
 	if err != nil || !errors.As(problems, &ds) {
-		return nil
+		return nil, nil
 	}
+	var fixes []parser.ParseError
 	severity := protocol.DiagnosticSeverityError
 	source := "nomi"
 	lines := newLineIndex(content)
@@ -534,28 +678,72 @@ func problemDiagnostics(path, content string, problems, err error) []protocol.Di
 			warning := protocol.DiagnosticSeverityWarning
 			diag.Severity = &warning
 		}
-		if samePath(d.Path, path) {
-			diag.Range = lines.utf16Range(errorRange(d.Line, d.Col, d.EndLine, d.EndCol))
-		} else if d.Line > 0 && filepath.IsAbs(d.Path) {
-			diag.Message = fmt.Sprintf("in %s:%d:%d: %s", filepath.Base(d.Path), d.Line, d.Col, msg)
-			uri := protocol.DocumentUri(pathToURI(d.Path))
-			rng := errorRange(d.Line, d.Col, d.EndLine, d.EndCol)
-			// The lowering read the other file from disk; its columns
-			// convert against that text.
-			if text, ok := diskContent(uri); ok {
-				rng = newLineIndex(text).utf16Range(rng)
+		var related []protocol.DiagnosticRelatedInformation
+		var here []frontend.Related
+		for _, r := range d.Related {
+			related = append(related, protocol.DiagnosticRelatedInformation{
+				Location: locationIn(path, lines, r.Path, r.Line, r.Col, r.EndLine, r.EndCol), Message: r.Message})
+			if samePath(r.Path, path) {
+				here = append(here, r)
 			}
-			diag.RelatedInformation = []protocol.DiagnosticRelatedInformation{{
-				Location: protocol.Location{URI: uri, Range: rng},
-				Message:  d.Message,
-			}}
-		} else {
-			// The body has no source position (a derive-synthesized one).
-			diag.Message = msg
 		}
-		out = append(out, diag)
+		var marks []protocol.Diagnostic
+		switch {
+		case samePath(d.Path, path):
+			diag.Range = lines.utf16Range(errorRange(d.Line, d.Col, d.EndLine, d.EndCol))
+			diag.RelatedInformation = related
+			marks = append(marks, diag)
+		case d.Line > 0 && filepath.IsAbs(d.Path) && len(here) > 0:
+			site := protocol.DiagnosticRelatedInformation{
+				Location: locationIn(path, lines, d.Path, d.Line, d.Col, d.EndLine, d.EndCol),
+				Message:  d.Message,
+			}
+			for _, r := range here {
+				mark := diag
+				mark.Range = lines.utf16Range(errorRange(r.Line, r.Col, r.EndLine, r.EndCol))
+				mark.Message = r.Message + "\n" + msg
+				mark.RelatedInformation = []protocol.DiagnosticRelatedInformation{site}
+				marks = append(marks, mark)
+			}
+		case d.Line > 0 && filepath.IsAbs(d.Path):
+			diag.Message = fmt.Sprintf("in %s:%d:%d: %s", filepath.Base(d.Path), d.Line, d.Col, msg)
+			diag.RelatedInformation = append([]protocol.DiagnosticRelatedInformation{{
+				Location: locationIn(path, lines, d.Path, d.Line, d.Col, d.EndLine, d.EndCol),
+				Message:  d.Message,
+			}}, related...)
+			marks = append(marks, diag)
+		default:
+			// The body has no source position (a derive-synthesized one).
+			diag.RelatedInformation = related
+			marks = append(marks, diag)
+		}
+		out = append(out, marks...)
+		if d.Fix != nil {
+			for _, mark := range marks {
+				fixes = append(fixes, parser.ParseError{
+					Line: int(mark.Range.Start.Line) + 1, Col: lines.byteCol(mark.Range.Start.Line, mark.Range.Start.Character),
+					Message: diagnosticHeadline(mark.Message), Fix: d.Fix,
+				})
+			}
+		}
 	}
-	return out
+	return out, fixes
+}
+
+// locationIn is the span from line:col to endLine:endCol (1-based, byte
+// columns) in the file at file, as a protocol location in UTF-16 columns:
+// against lines, this document's text, when file is the document at path,
+// else against the file's text on disk, which the lowering read.
+func locationIn(path string, lines *lineIndex, file string, line, col, endLine, endCol int) protocol.Location {
+	rng := errorRange(line, col, endLine, endCol)
+	uri := protocol.DocumentUri(pathToURI(file))
+	if samePath(file, path) {
+		return protocol.Location{URI: protocol.DocumentUri(pathToURI(path)), Range: lines.utf16Range(rng)}
+	}
+	if text, ok := diskContent(uri); ok {
+		rng = newLineIndex(text).utf16Range(rng)
+	}
+	return protocol.Location{URI: uri, Range: rng}
 }
 
 // samePath reports whether two paths name the same file.

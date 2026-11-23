@@ -47,9 +47,9 @@ func (g *gen) irNameSite(name string, line, col int) ir.Pos {
 
 // irBindingSite is where pattern n writes the name it binds: the name
 // itself, found inside n (`Some(n)`'s payload, a struct pattern's field
-// binding, the name after `as`), or n's own position when it is not found.
-func irBindingSite(n ast.Node, name string) (int, int) {
-	line, col := 0, 0
+// binding, the name after `as`), or n's own position when it is not found,
+// a name the builder made, with found false.
+func irBindingSite(n ast.Node, name string) (line, col int, found bool) {
 	ast.Inspect(n, func(m ast.Node) bool {
 		if line != 0 {
 			return false
@@ -82,9 +82,10 @@ func irBindingSite(n ast.Node, name string) (int, int) {
 		return line == 0
 	})
 	if line == 0 {
-		return nodePos(n)
+		line, col = nodePos(n)
+		return line, col, false
 	}
-	return line, col
+	return line, col, true
 }
 
 // debugSpelling is k as a type annotation spells it, which a debugger's watch
@@ -97,7 +98,7 @@ func debugSpelling(k kind) string {
 	}
 	if k.tag == tagNamed && k.def != nil {
 		// A user generic's instance is spelled as its declaration, a prelude
-		// instance (`Maybe<Box>`) with its arguments' plain spellings.
+		// instance (`Option<Box>`) with its arguments' plain spellings.
 		args := k.def.genericArgs
 		if len(args) == 0 {
 			args = k.def.preludeArgs
@@ -318,7 +319,6 @@ func (bl *irScalarBuilder) stageReached(n ast.Node) {
 
 // pipeVal is one lowered value of a pipeline not yet finished.
 type pipeVal struct {
-	node ast.Node
 	text string
 	t    ir.Temp
 	pos  ir.Pos
@@ -358,7 +358,7 @@ func (bl *irScalarBuilder) pushPipeVal(n ast.Node, text string, t ir.Temp) {
 	if !emittableLine(line) || col < 1 {
 		return
 	}
-	bl.pipeVals = append(bl.pipeVals, pipeVal{node: n, text: text, t: t, pos: bl.g.irPos(line, col)})
+	bl.pipeVals = append(bl.pipeVals, pipeVal{text: text, t: t, pos: bl.g.irPos(line, col)})
 }
 
 // finishPipe records the values of the pipeline root spans as one ir.Pipe.

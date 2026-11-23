@@ -1,7 +1,6 @@
 package parser
 
 import (
-	"errors"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/token"
@@ -60,39 +59,6 @@ func TestFloatLiteral(t *testing.T) {
 	}
 	if lit.Value != 3.14 {
 		t.Errorf("expected 3.14, got %f", lit.Value)
-	}
-}
-
-func TestParseGoSelectorBindings(t *testing.T) {
-	nodes := parse(t, `gopkg "example.com/app/ffi" as ffi
-
-opaque type RawBox go ffi.Box
-
-fn echo_upper(s: String) -> String go ffi.EchoUpper
-`)
-	if len(nodes) != 3 {
-		t.Fatalf("expected 3 nodes, got %d", len(nodes))
-	}
-	pkg, ok := nodes[0].(*ast.ExternPackage)
-	if !ok {
-		t.Fatalf("expected gopkg declaration to parse as *ast.ExternPackage, got %T", nodes[0])
-	}
-	if pkg.Alias != "ffi" || pkg.ImportPath != "example.com/app/ffi" {
-		t.Fatalf("gopkg declaration: got alias=%q path=%q", pkg.Alias, pkg.ImportPath)
-	}
-	typ, ok := nodes[1].(*ast.ExternType)
-	if !ok {
-		t.Fatalf("expected Go selector type to parse as *ast.ExternType, got %T", nodes[1])
-	}
-	if typ.Name != "RawBox" || typ.ForeignAlias != "ffi" || typ.ForeignName != "Box" {
-		t.Fatalf("Go selector type: got name=%q alias=%q name=%q", typ.Name, typ.ForeignAlias, typ.ForeignName)
-	}
-	fn, ok := nodes[2].(*ast.ExternFunc)
-	if !ok {
-		t.Fatalf("expected Go selector function to parse as *ast.ExternFunc, got %T", nodes[2])
-	}
-	if fn.Name != "echo_upper" || fn.ForeignAlias != "ffi" || fn.ForeignName != "EchoUpper" {
-		t.Fatalf("Go selector function: got name=%q alias=%q name=%q", fn.Name, fn.ForeignAlias, fn.ForeignName)
 	}
 }
 
@@ -217,16 +183,25 @@ end
 	if qt.TypeString() != "Day.Hours" {
 		t.Fatalf("expected parameter type Day.Hours, got %q", qt.TypeString())
 	}
-	dd, ok := fn.Body.Stmts[0].(*ast.DistinctDestructure)
+	dd := distinctDestructure(t, fn.Body.Stmts[0])
+	if _, qualified := dd.Variant.(*ast.QualifiedType); !qualified || dd.Variant.TypeString() != "Day.Hours" {
+		t.Fatalf("expected the destructure's head Day.Hours, got %#v", dd.Variant)
+	}
+}
+
+// distinctDestructure is the variant pattern of n, a distinct destructuring
+// statement: a PatternBinding with no else whose pattern is an EnumPattern.
+func distinctDestructure(t *testing.T, n ast.Node) *ast.EnumPattern {
+	t.Helper()
+	pb, ok := n.(*ast.PatternBinding)
+	if !ok || pb.Else != nil {
+		t.Fatalf("expected a PatternBinding with no else, got %#v", n)
+	}
+	ep, ok := pb.Pattern.(*ast.EnumPattern)
 	if !ok {
-		t.Fatalf("expected qualified distinct destructure, got %T", fn.Body.Stmts[0])
+		t.Fatalf("expected an EnumPattern, got %#v", pb.Pattern)
 	}
-	if dd.TypeName != "Day.Hours" {
-		t.Fatalf("expected destructure type Day.Hours, got %q", dd.TypeName)
-	}
-	if dd.TypeNameExpr == nil || dd.TypeNameExpr.TypeString() != "Day.Hours" {
-		t.Fatalf("expected destructure TypeNameExpr Day.Hours, got %#v", dd.TypeNameExpr)
-	}
+	return ep
 }
 
 func TestBinaryAdd(t *testing.T) {
@@ -769,7 +744,7 @@ func TestIfNoElse(t *testing.T) {
 }
 
 func TestIfPatternCondition(t *testing.T) {
-	expr := parseExpr(t, `if Some(name) = maybe_name then name else "none"`)
+	expr := parseExpr(t, `if Some(name) = option_name then name else "none"`)
 	ifNode, ok := expr.(*ast.If)
 	if !ok {
 		t.Fatalf("expected *ast.If, got %T", expr)
@@ -782,8 +757,8 @@ func TestIfPatternCondition(t *testing.T) {
 		t.Fatalf("expected enum pattern binding name, got %q", pat.Binding)
 	}
 	cond, ok := ifNode.Cond.(*ast.Ident)
-	if !ok || cond.Name != "maybe_name" {
-		t.Fatalf("expected cond Ident{maybe_name}, got %T %v", ifNode.Cond, ifNode.Cond)
+	if !ok || cond.Name != "option_name" {
+		t.Fatalf("expected cond Ident{option_name}, got %T %v", ifNode.Cond, ifNode.Cond)
 	}
 	if _, ok := ifNode.Else.(*ast.Block); !ok {
 		t.Fatalf("expected else *ast.Block, got %T", ifNode.Else)
@@ -1363,73 +1338,6 @@ func TestParseOpaqueTypeWithoutPub(t *testing.T) {
 	}
 }
 
-func TestParseOpaqueInlineGoTypeBinding(t *testing.T) {
-	nodes := parse(t, `gopkg "example.com/app/ffi" as ffi
-
-opaque type RawBox go ffi.Box`)
-	if len(nodes) != 2 {
-		t.Fatalf("expected 2 statements, got %d", len(nodes))
-	}
-	et, ok := nodes[1].(*ast.ExternType)
-	if !ok {
-		t.Fatalf("expected *ast.ExternType, got %T", nodes[1])
-	}
-	if et.Public {
-		t.Error("expected inline Go type binding to parse as private")
-	}
-	if !et.Opaque {
-		t.Error("expected inline Go type binding to carry Opaque=true")
-	}
-	if et.ForeignAlias != "ffi" || et.ForeignName != "Box" || et.Name != "RawBox" {
-		t.Fatalf("unexpected inline Go binding: %+v", et)
-	}
-}
-
-func TestParseGoPackageWithExplicitAlias(t *testing.T) {
-	nodes := parse(t, `gopkg "example.com/tagged/ffi" as ffi`)
-	if len(nodes) != 1 {
-		t.Fatalf("expected 1 statement, got %d", len(nodes))
-	}
-	pkg, ok := nodes[0].(*ast.ExternPackage)
-	if !ok {
-		t.Fatalf("expected *ast.ExternPackage, got %T", nodes[0])
-	}
-	if pkg.Alias != "ffi" || pkg.ImportPath != "example.com/tagged/ffi" {
-		t.Fatalf("unexpected gopkg declaration: %+v", pkg)
-	}
-}
-
-// Go code is reached only through `gopkg` handles and `go alias.Symbol`
-// bindings, so a raw `go { ... }` block is a parse error wherever it appears.
-func TestParseRejectsGoBlocks(t *testing.T) {
-	cases := []struct {
-		src       string
-		line, col int
-		msg       string
-	}{
-		{"go {\n  var x = 1\n}", 1, 1, "Nomi has no `go { ... }` blocks; declare a Go package with `gopkg \"import/path\" as alias` and bind its functions and types with `go alias.Symbol`"},
-		{"fn f() -> Int go\n  return 1\nend", 1, 15, "a function has no `go { ... }` body; bind a Go function with `go alias.Symbol`, where a `gopkg` declaration introduces `alias`"},
-		{"pub fn f(x: Int) -> Int\n  go { return x }", 2, 3, "a function has no `go { ... }` body; bind a Go function with `go alias.Symbol`, where a `gopkg` declaration introduces `alias`"},
-		{"type Conn go {\n  db *sql.DB\n}", 1, 11, "a type has no `go { ... }` body; bind a Go type with `opaque type Name go alias.Symbol`, where a `gopkg` declaration introduces `alias`"},
-		{"pub opaque type Conn go { db *sql.DB }", 1, 22, "a type has no `go { ... }` body; bind a Go type with `opaque type Name go alias.Symbol`, where a `gopkg` declaration introduces `alias`"},
-	}
-	for _, c := range cases {
-		_, err := Parse(lexer.Lex(c.src))
-		if err == nil {
-			t.Errorf("Parse(%q) accepted a go block", c.src)
-			continue
-		}
-		var pe ParseError
-		if !errors.As(err, &pe) {
-			t.Errorf("Parse(%q): error %T %v is not a ParseError", c.src, err, err)
-			continue
-		}
-		if pe.Line != c.line || pe.Col != c.col || pe.Message != c.msg {
-			t.Errorf("Parse(%q):\n got %d:%d %q\nwant %d:%d %q", c.src, pe.Line, pe.Col, pe.Message, c.line, c.col, c.msg)
-		}
-	}
-}
-
 func TestParsePubTypeNotOpaqueByDefault(t *testing.T) {
 	nodes := parse(t, "pub type UserId Int")
 	if len(nodes) != 1 {
@@ -1869,7 +1777,7 @@ func TestBlockExpression(t *testing.T) {
 }
 
 func TestBlockExpressionWithAnnotatedBinding(t *testing.T) {
-	expr := parseExpr(t, "begin\n    value: Maybe<Int> = None\n    value\nend")
+	expr := parseExpr(t, "begin\n    value: Option<Int> = None\n    value\nend")
 	block, ok := expr.(*ast.Block)
 	if !ok {
 		t.Fatalf("expected *ast.Block, got %T", expr)
@@ -1881,8 +1789,8 @@ func TestBlockExpressionWithAnnotatedBinding(t *testing.T) {
 	if !ok {
 		t.Fatalf("block stmt[0]: expected *ast.Binding, got %T", block.Stmts[0])
 	}
-	if b.TypeAnnotation == nil || b.TypeAnnotation.TypeString() != "Maybe<Int>" {
-		t.Fatalf("expected Maybe<Int> annotation, got %v", b.TypeAnnotation)
+	if b.TypeAnnotation == nil || b.TypeAnnotation.TypeString() != "Option<Int>" {
+		t.Fatalf("expected Option<Int> annotation, got %v", b.TypeAnnotation)
 	}
 }
 
@@ -2658,12 +2566,26 @@ func TestParseTypeAlias_SingleType_StillWorks(t *testing.T) {
 	}
 }
 
-func TestParseTypeAlias_TakesNoTypeParameters(t *testing.T) {
-	_, err := Parse(lexer.Lex("typealias Lookup<V> Map<String, V>"))
-	if err == nil {
-		t.Fatal("parsed a generic typealias, want an error")
+func TestParseTypeAlias_TakesTypeParametersAndABound(t *testing.T) {
+	nodes, err := Parse(lexer.Lex("typealias Sortable<T> List<T> where T: Comparable\n\ntypealias Tagged<T> (T, Priced and Costed)\n"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	want := "line 1, col 17: a typealias takes no type parameters; declare a struct or a `type` when the shape deserves a name of its own"
+	ta := nodes[0].(*ast.TypeAlias)
+	if len(ta.TypeParams) != 1 || ta.TypeParams[0].Name != "T" || len(ta.WhereClauses) != 1 || ta.TargetTypeExpr.TypeString() != "List<T>" {
+		t.Fatalf("got %+v, want a generic alias of List<T> bounded by Comparable", ta)
+	}
+	if tagged := nodes[1].(*ast.TypeAlias); len(tagged.TypeParams) != 1 {
+		t.Fatalf("got %+v, want a generic alias over a tuple with an intersection", tagged)
+	}
+}
+
+func TestParseTypeAlias_HasNoRule(t *testing.T) {
+	_, err := Parse(lexer.Lex("typealias Small Int when fn n -> n < 10\n"))
+	if err == nil {
+		t.Fatal("parsed a typealias with a `when` rule, want an error")
+	}
+	want := "line 1, col 21: a typealias has no rule, since it is its target under another name: for the values of Int that satisfy a rule, declare `refine Small Int when ...`"
 	if !strings.Contains(err.Error(), want) {
 		t.Errorf("error %q, want it to contain %q", err.Error(), want)
 	}
@@ -2914,7 +2836,7 @@ func TestParseDbgCanBeNarrowedWithParens(t *testing.T) {
 }
 
 func TestParseTryKeywordWithTrailingQuestion(t *testing.T) {
-	// `foo()??` propagates twice: a Maybe<Maybe<T>> or a nested Result.
+	// `foo()??` propagates twice: an Option<Option<T>> or a nested Result.
 	expr := parseExpr(t, "foo()??")
 	outer, ok := expr.(*ast.TryOp)
 	if !ok {
@@ -2973,15 +2895,27 @@ func TestTryIsAName(t *testing.T) {
 	}
 }
 
+// structDestructure is the struct pattern of n, a struct destructuring
+// statement: a PatternBinding with no else whose pattern names no type.
+func structDestructure(t *testing.T, n ast.Node) *ast.StructPattern {
+	t.Helper()
+	pb, ok := n.(*ast.PatternBinding)
+	if !ok || pb.Else != nil {
+		t.Fatalf("expected a PatternBinding with no else, got %#v", n)
+	}
+	sp, ok := pb.Pattern.(*ast.StructPattern)
+	if !ok || sp.TypeName != nil {
+		t.Fatalf("expected an anonymous StructPattern, got %#v", pb.Pattern)
+	}
+	return sp
+}
+
 func TestStructDestructurePunning(t *testing.T) {
 	nodes := parse(t, "{x:, y:} = point")
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 node, got %d", len(nodes))
 	}
-	sd, ok := nodes[0].(*ast.StructDestructure)
-	if !ok {
-		t.Fatalf("expected StructDestructure, got %T", nodes[0])
-	}
+	sd := structDestructure(t, nodes[0])
 	if len(sd.Fields) != 2 {
 		t.Fatalf("expected 2 fields, got %d", len(sd.Fields))
 	}
@@ -2998,10 +2932,7 @@ func TestStructDestructureRename(t *testing.T) {
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 node, got %d", len(nodes))
 	}
-	sd, ok := nodes[0].(*ast.StructDestructure)
-	if !ok {
-		t.Fatalf("expected StructDestructure, got %T", nodes[0])
-	}
+	sd := structDestructure(t, nodes[0])
 	if sd.Fields[0].Name != "x" || sd.Fields[0].Binding != "a" {
 		t.Errorf("field 0: expected x/a, got %s/%s", sd.Fields[0].Name, sd.Fields[0].Binding)
 	}
@@ -3815,11 +3746,11 @@ end`)
 	}
 }
 
-// TestParser_EnumDef_Generic verifies that `enum Maybe<T> { None; Some T }`
+// TestParser_EnumDef_Generic verifies that `enum Option<T> { None; Some T }`
 // parses to an EnumDef with the expected name, public flag, type params,
 // and a bare + positional variant.
 func TestParser_EnumDef_Generic(t *testing.T) {
-	src := "pub enum Maybe<T>\n    None\n    Some T\nend"
+	src := "pub enum Option<T>\n    None\n    Some T\nend"
 	nodes := parse(t, src)
 	var ed *ast.EnumDef
 	for _, n := range nodes {
@@ -3831,8 +3762,8 @@ func TestParser_EnumDef_Generic(t *testing.T) {
 	if ed == nil {
 		t.Fatal("expected *ast.EnumDef among nodes")
 	}
-	if ed.Name != "Maybe" {
-		t.Errorf("expected name Maybe, got %q", ed.Name)
+	if ed.Name != "Option" {
+		t.Errorf("expected name Option, got %q", ed.Name)
 	}
 	if !ed.Public {
 		t.Error("expected public")
@@ -4114,24 +4045,24 @@ func TestImportBlock_CommaRejected(t *testing.T) {
 // `self` inside a selective brace list binds the brace-list owner alongside
 // the named items. For a file-level selector, the owner is the file API object.
 func TestImportSelfMarker_FileNamespace(t *testing.T) {
-	nodes := parse(t, `import std::maybe.{self, Maybe}`)
+	nodes := parse(t, `import std::option.{self, Option}`)
 	stmt := nodes[0].(*ast.ImportStmt)
 	if !stmt.IncludeParent {
 		t.Fatal("expected self marker to set IncludeParent")
 	}
-	if got := importNodeNames(stmt.ModulePath); !reflect.DeepEqual(got, []string{"std", "maybe"}) {
-		t.Fatalf("ModulePath = %v, want [std maybe]", got)
+	if got := importNodeNames(stmt.ModulePath); !reflect.DeepEqual(got, []string{"std", "option"}) {
+		t.Fatalf("ModulePath = %v, want [std option]", got)
 	}
-	if got := importNodeNames(stmt.Names); !reflect.DeepEqual(got, []string{"Maybe"}) {
-		t.Fatalf("Names = %v, want [Maybe]", got)
+	if got := importNodeNames(stmt.Names); !reflect.DeepEqual(got, []string{"Option"}) {
+		t.Fatalf("Names = %v, want [Option]", got)
 	}
 }
 
 func TestImportSelfMarker_DrillThrough(t *testing.T) {
-	nodes := parse(t, `import std::maybe.Maybe.{self, None, Some}`)
+	nodes := parse(t, `import std::option.Option.{self, None, Some}`)
 	imp := nodes[0].(*ast.ImportStmt)
 	if !imp.IncludeParent {
-		t.Errorf("expected IncludeParent=true on `Maybe.{self, None, Some}`")
+		t.Errorf("expected IncludeParent=true on `Option.{self, None, Some}`")
 	}
 	if len(imp.Names) != 2 || ast.ImportNodeName(imp.Names[0]) != "None" || ast.ImportNodeName(imp.Names[1]) != "Some" {
 		t.Errorf("expected names [None, Some], got %v", imp.Names)
@@ -4177,7 +4108,7 @@ func TestImportFileNamespaceAlias(t *testing.T) {
 }
 
 func TestImportSelectiveAlias(t *testing.T) {
-	nodes := parse(t, `import std::maybe.{Maybe as Opt, Some as Just, None}`)
+	nodes := parse(t, `import std::option.{Option as Opt, Some as Just, None}`)
 	imp := nodes[0].(*ast.ImportStmt)
 	if len(imp.Names) != 3 {
 		t.Fatalf("expected 3 names, got %d", len(imp.Names))
@@ -4190,11 +4121,11 @@ func TestImportSelectiveAlias(t *testing.T) {
 		ast.ImportNodeName(imp.Names[1]),
 		ast.ImportNodeName(imp.Names[2]),
 	}
-	if names[0] != "Maybe" || names[1] != "Some" || names[2] != "None" {
+	if names[0] != "Option" || names[1] != "Some" || names[2] != "None" {
 		t.Errorf("unexpected names: %v", names)
 	}
 	if imp.Aliases[0] == nil || ast.ImportNodeName(imp.Aliases[0]) != "Opt" {
-		t.Errorf("expected Maybe aliased to Opt, got %v", imp.Aliases[0])
+		t.Errorf("expected Option aliased to Opt, got %v", imp.Aliases[0])
 	}
 	if imp.Aliases[1] == nil || ast.ImportNodeName(imp.Aliases[1]) != "Just" {
 		t.Errorf("expected Some aliased to Just, got %v", imp.Aliases[1])
@@ -4220,7 +4151,7 @@ func TestParseImportSlashPaths(t *testing.T) {
 		{"bare slash path", "import std::lists", []string{"std", "lists"}, nil, ""},
 		{"bare slash path alias", "import std::lists as l", []string{"std", "lists"}, nil, "l"},
 		{"slash with selective brace", "import std::lists.{head, tail}", []string{"std", "lists"}, []string{"head", "tail"}, ""},
-		{"slash with drill-through", "import std::maybe.Maybe.{Some, None}", []string{"std", "maybe", "Maybe"}, []string{"Some", "None"}, ""},
+		{"slash with drill-through", "import std::option.Option.{Some, None}", []string{"std", "option", "Option"}, []string{"Some", "None"}, ""},
 		{"slash with lower-case single selective", "import std::io.print", []string{"std", "io"}, []string{"print"}, ""},
 		{"slash with single selective", "import models::users.User", []string{"models", "users"}, []string{"User"}, ""},
 	}
@@ -4287,7 +4218,7 @@ func TestParseImportTreatsDotAsSelector(t *testing.T) {
 // TestParseImportAllowsDottedDrillThrough confirms `.` is still valid as
 // the boundary between the resolved module and a drill-through type.
 func TestParseImportAllowsDottedDrillThrough(t *testing.T) {
-	if _, err := Parse(lexer.Lex("import std::maybe.Maybe.{Some, None}\n")); err != nil {
+	if _, err := Parse(lexer.Lex("import std::option.Option.{Some, None}\n")); err != nil {
 		t.Fatalf("drill-through must still parse: %v", err)
 	}
 }
@@ -4703,15 +4634,15 @@ func TestParser_Variant_PayloadTypeExpr_Function(t *testing.T) {
 }
 
 // TestParser_Variant_PayloadTypeExpr_Generic verifies a generic payload
-// parses: `| Inner Maybe<Int>`.
+// parses: `| Inner Option<Int>`.
 func TestParser_Variant_PayloadTypeExpr_Generic(t *testing.T) {
-	src := "enum Token\n    Inner Maybe<Int>\nend"
+	src := "enum Token\n    Inner Option<Int>\nend"
 	nodes := parse(t, src)
 	ed := nodes[0].(*ast.EnumDef)
 	v := ed.Variants[0]
 	gt, ok := v.DataTypeExpr.(*ast.GenericType)
-	if !ok || gt.Name != "Maybe" || len(gt.Params) != 1 {
-		t.Fatalf("expected GenericType{Maybe<Int>}, got %#v", v.DataTypeExpr)
+	if !ok || gt.Name != "Option" || len(gt.Params) != 1 {
+		t.Fatalf("expected GenericType{Option<Int>}, got %#v", v.DataTypeExpr)
 	}
 }
 
@@ -5054,7 +4985,7 @@ func TestParseStdlibDeclarations(t *testing.T) {
 host type Int
 
 /// A value that may or may not be present.
-enum Maybe<T>
+enum Option<T>
     Some T
     None
 end
@@ -5240,15 +5171,12 @@ func TestDistinctDestructure(t *testing.T) {
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 node, got %d", len(nodes))
 	}
-	dd, ok := nodes[0].(*ast.DistinctDestructure)
-	if !ok {
-		t.Fatalf("expected DistinctDestructure, got %T", nodes[0])
+	dd := distinctDestructure(t, nodes[0])
+	if dd.Variant.TypeString() != "Id" {
+		t.Errorf("expected the head 'Id', got %q", dd.Variant.TypeString())
 	}
-	if dd.TypeName != "Id" {
-		t.Errorf("expected TypeName 'Id', got %q", dd.TypeName)
-	}
-	if dd.Binding == nil || dd.Binding.Name != "x" {
-		t.Errorf("expected binding 'x', got %v", dd.Binding)
+	if dd.Binding != "x" {
+		t.Errorf("expected binding 'x', got %q", dd.Binding)
 	}
 }
 
@@ -5258,12 +5186,9 @@ func TestDistinctDestructureWildcard(t *testing.T) {
 	if len(errs) > 0 {
 		t.Fatalf("unexpected parse errors: %v", errs)
 	}
-	dd, ok := nodes[0].(*ast.DistinctDestructure)
-	if !ok {
-		t.Fatalf("expected DistinctDestructure, got %T", nodes[0])
-	}
-	if dd.Binding != nil {
-		t.Errorf("expected nil binding for wildcard, got %v", dd.Binding)
+	dd := distinctDestructure(t, nodes[0])
+	if _, wild := dd.Payload.(*ast.WildcardPattern); dd.Binding != "" || !wild {
+		t.Errorf("expected a wildcard payload, got binding %q and payload %#v", dd.Binding, dd.Payload)
 	}
 }
 
@@ -5277,8 +5202,8 @@ func TestDistinctDestructureNotBinding(t *testing.T) {
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 node, got %d", len(nodes))
 	}
-	if _, ok := nodes[0].(*ast.DistinctDestructure); ok {
-		t.Error("Id(42) should not parse as DistinctDestructure")
+	if _, ok := nodes[0].(*ast.ExprStmt); !ok {
+		t.Errorf("Id(42) parses as a %T, want the call's ExprStmt", nodes[0])
 	}
 }
 
@@ -6251,12 +6176,9 @@ end
 	if len(nodes) != 2 {
 		t.Fatalf("expected host type + impl block, got %d nodes", len(nodes))
 	}
-	ext, ok := nodes[0].(*ast.ExternType)
+	_, ok := nodes[0].(*ast.ExternType)
 	if !ok {
 		t.Fatalf("expected ExternType, got %T", nodes[0])
-	}
-	if len(ext.Items) != 0 {
-		t.Fatalf("expected no host type items, got %d", len(ext.Items))
 	}
 	impl, ok := nodes[1].(*ast.ImplBlock)
 	if !ok {
@@ -6288,7 +6210,7 @@ end
 }
 
 func TestParseAttachedTestAllowsAnnotatedBindingInBlock(t *testing.T) {
-	nodes := parse(t, `//! value: Maybe<Int> = None
+	nodes := parse(t, `//! value: Option<Int> = None
 //! assert value == None
 fn ready() -> Bool
     True
@@ -6306,8 +6228,8 @@ end
 	if !ok {
 		t.Fatalf("expected annotated binding in test block, got %T", block.Stmts[0])
 	}
-	if binding.TypeAnnotation == nil || binding.TypeAnnotation.TypeString() != "Maybe<Int>" {
-		t.Fatalf("expected Maybe<Int> annotation, got %v", binding.TypeAnnotation)
+	if binding.TypeAnnotation == nil || binding.TypeAnnotation.TypeString() != "Option<Int>" {
+		t.Fatalf("expected Option<Int> annotation, got %v", binding.TypeAnnotation)
 	}
 }
 
@@ -6678,9 +6600,6 @@ end
 	if len(sd.Fields) != 2 {
 		t.Fatalf("expected 2 fields, got %d", len(sd.Fields))
 	}
-	if len(sd.Items) != 0 {
-		t.Fatalf("expected no struct body items, got %d", len(sd.Items))
-	}
 	nodes := parse(t, src)
 	derive, ok := nodes[1].(*ast.ImplConformance)
 	if !ok || !derive.Derive || derive.Interface.TypeString() != "Equatable" || derive.Receiver.TypeString() != "Point" {
@@ -6703,17 +6622,14 @@ func TestParseImplHeader_HostFn(t *testing.T) {
 	src := `pub host type List<T>
 
 impl iter for List<T>
-  host fn known_count(list: self) -> Maybe<Int>
+  host fn known_count(list: self) -> Option<Int>
 end
 
 `
 	nodes := parse(t, src)
-	et, ok := nodes[0].(*ast.ExternType)
+	_, ok := nodes[0].(*ast.ExternType)
 	if !ok {
 		t.Fatalf("expected *ast.ExternType, got %T", nodes[0])
-	}
-	if len(et.Items) != 0 {
-		t.Fatalf("expected no host type body items, got %d", len(et.Items))
 	}
 	block, ok := nodes[1].(*ast.ImplBlock)
 	if !ok || block.Interface.TypeString() != "iter" || len(block.Items) != 1 {
@@ -6805,7 +6721,7 @@ end`
 // `impl Iter for Box<T> { ... }` — receiver generics are named by the receiver.
 func TestParseImplBlock_Generic(t *testing.T) {
 	src := `impl Iter for Box<T>
-  fn next(_b: self) -> Maybe<(T, self)>
+  fn next(_b: self) -> Option<(T, self)>
       None
   end
 end`
@@ -6827,7 +6743,7 @@ end`
 
 func TestParseImplBlock_WhereClause(t *testing.T) {
 	src := `impl iter for Box<T> where T: Display and Debug
-  fn next(_b: self) -> Maybe<(T, self)>
+  fn next(_b: self) -> Option<(T, self)>
       None
   end
 end`
@@ -6855,7 +6771,7 @@ func TestParseTypeDeclarations_WhereClause(t *testing.T) {
   value: T
 end
 
-enum MaybeBox<T> where T: Display
+enum OptionBox<T> where T: Display
   Empty
   Full Box<T>
 end
@@ -6940,7 +6856,7 @@ func TestParseDeriveOptionsBeforeWhereClause(t *testing.T) {
 // `host fn` methods are admitted inside an `impl ... for` block.
 func TestParseImplBlock_ExternFn(t *testing.T) {
 	src := `impl iter for List<T>
-  host fn known_count(list: self) -> Maybe<Int>
+  host fn known_count(list: self) -> Option<Int>
 end`
 	nodes := parse(t, src)
 	blk, ok := nodes[0].(*ast.ImplBlock)
@@ -6970,7 +6886,7 @@ func TestParseImplBlock_PubMethodRejected(t *testing.T) {
   end
 end`,
 		`impl iter for List<T>
-  pub host fn known_count(list: self) -> Maybe<Int>
+  pub host fn known_count(list: self) -> Option<Int>
 end`,
 	}
 	for _, src := range cases {
@@ -6987,7 +6903,7 @@ end`,
 
 func TestParseImplBlock_InterfaceTypeArgsAccepted(t *testing.T) {
 	src := `impl iter<T> for Box<T>
-  fn next(_b: self) -> Maybe<Int>
+  fn next(_b: self) -> Option<Int>
       None
   end
 end`
@@ -7183,7 +7099,7 @@ impl Debug for Point end
 	if !ok {
 		t.Fatalf("expected function item, got %T", block.Items[0])
 	}
-	if fn.Name != "to_string" || fn.ImplFunction || fn.ImplIface != nil || fn.ImplIfaceSourceQualified {
+	if fn.Name != "to_string" || fn.ImplIface != nil {
 		t.Fatalf("expected plain to_string function, got %+v", fn)
 	}
 }

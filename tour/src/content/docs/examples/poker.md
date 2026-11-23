@@ -38,7 +38,7 @@ derive Comparable for Category
 /// the fields in the order they are declared.
 struct Score
     category: Category
-    ranks: List<Int>
+    ranks:    List<Int>
 end
 
 derive Comparable for Score
@@ -67,7 +67,7 @@ end
 
 /// The score of a hand of five cards written as `"4S 5S 7H 8D JC"`.
 fn score(hand: String) -> Result<Score, Error>
-    Some(cards) = hand |> String.words() |> Iter.map(card) |> Maybe.collect() else
+    Some(cards) = hand |> String.words() |> Iter.map(card) |> Option.collect() else
         return Err(.InvalidHand(hand))
     end
 
@@ -87,22 +87,22 @@ fn score(hand: String) -> Result<Score, Error>
 
     Ok(
         case (counts, straight(ranks), flush)
-            ([4, 1], _, _) -> {category: .FourOfAKind, ranks:}
-            ([3, 2], _, _) -> {category: .FullHouse, ranks:}
-            ([3, 1, 1], _, _) -> {category: .ThreeOfAKind, ranks:}
-            ([2, 2, 1], _, _) -> {category: .TwoPair, ranks:}
-            ([2, 1, 1, 1], _, _) -> {category: .OnePair, ranks:}
-            (_, Some(high), True) -> {category: .StraightFlush, ranks: high}
+            ([4, 1], _, _)         -> {category: .FourOfAKind, ranks:}
+            ([3, 2], _, _)         -> {category: .FullHouse, ranks:}
+            ([3, 1, 1], _, _)      -> {category: .ThreeOfAKind, ranks:}
+            ([2, 2, 1], _, _)      -> {category: .TwoPair, ranks:}
+            ([2, 1, 1, 1], _, _)   -> {category: .OnePair, ranks:}
+            (_, Some(high), True)  -> {category: .StraightFlush, ranks: high}
             (_, Some(high), False) -> {category: .Straight, ranks: high}
-            (_, None, True) -> {category: .Flush, ranks:}
-            (_, None, False) -> {category: .HighCard, ranks:}
+            (_, None, True)        -> {category: .Flush, ranks:}
+            (_, None, False)       -> {category: .HighCard, ranks:}
         end
     )
 end
 
 /// The ranks of a straight, highest first, when `ranks` (five different
 /// ones, highest first) make one. An ace counts low in `A 2 3 4 5`.
-fn straight(ranks: List<Int>) -> Maybe<List<Int>>
+fn straight(ranks: List<Int>) -> Option<List<Int>>
     case ranks
         [14, 5, 4, 3, 2] -> Some([5, 4, 3, 2, 1])
         [high, _, _, _, low] when high - low == 4 -> Some(ranks)
@@ -111,25 +111,26 @@ fn straight(ranks: List<Int>) -> Maybe<List<Int>>
 end
 
 /// A card written as its rank and its suit, `"10H"` or `"QS"`.
-fn card(text: String) -> Maybe<Card>
+fn card(text: String) -> Option<Card>
     length = String.length(text)
-    suit = String.drop(text, length - 1)
+    suit = String.slice(text, length - 1, length)
 
     if not suit in ["S", "H", "D", "C"] then return None
 
-    rank = case String.take(text, length - 1)
-        "J" -> Some(11)
-        "Q" -> Some(12)
-        "K" -> Some(13)
-        "A" -> Some(14)
-        digits -> pip_rank(digits)
-    end
+    rank =
+        case String.slice(text, 0, length - 1)
+            "J"    -> Some(11)
+            "Q"    -> Some(12)
+            "K"    -> Some(13)
+            "A"    -> Some(14)
+            digits -> pip_rank(digits)
+        end
 
     Some(Card{rank: rank?, suit:})
 end
 
 /// The rank of a numbered card, 2 to 10.
-fn pip_rank(digits: String) -> Maybe<Int>
+fn pip_rank(digits: String) -> Option<Int>
     n = String.to_int(digits)?
 
     if n in 2..=10 then Some(n) else None
@@ -162,7 +163,7 @@ test "best hands"
             ["2S 5H 6S 8D 7H"],
         ),
         ("one pair beats high card", ["4S 5H 6C 8D KH", "2S 4H 6S 4D JH"], ["2S 4H 6S 4D JH"]),
-        ("highest pair wins", ["4S 2H 6S 2D JH", "2S 4H 6C 4D JD"], ["2S 4H 6C 4D JD"]),
+        ("highest pair wins",        ["4S 2H 6S 2D JH", "2S 4H 6C 4D JD"], ["2S 4H 6C 4D JD"]),
         (
             "both hands have the same pair, high card wins",
             ["4H 4S AH JC 3D", "4C 4D AS 5D 6C"],

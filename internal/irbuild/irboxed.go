@@ -15,7 +15,7 @@ import (
 // by the type name the value carries (vm.implOf). Two kinds of value carry no
 // name that identifies their impl of a program's interface:
 //
-//   - a std container instance (`List<Int>`, `Map<String, Int>`, `Maybe<T>`,
+//   - a std container instance (`List<Int>`, `Map<String, Int>`, `Option<T>`,
 //     a Set, a Vector, a Range): its runtime value names none of its type
 //     arguments, so `impl Show for List<Int>` and `impl Show for
 //     List<String>` cannot be told apart, and no descriptor names the
@@ -38,7 +38,7 @@ import (
 // record (analysis.FileAnalysis.Coercions): the interface, the value's type
 // and the impl block. coerceRecorded makes the value from it, at an
 // annotated binding, a struct or record literal's field, a struct field's
-// default and a qualified call's operand; coerceEmpty, which every other
+// default and a qualified call's operand; convertTo, which every other
 // position converts through, names the record's impl when the expression
 // has one. A value enters an interface inside a conversion the checker
 // records as a whole, with no record of its own: a function's result
@@ -84,6 +84,13 @@ type irBoxPlan struct {
 type irBoxedImpl struct {
 	method, typ, fn *ir.Symbol
 	owner           *gen
+	// iface, m and item are the program interface function the entry
+	// implements and the impl function owner lowers for it, whose
+	// defaulted parameters' entries go with it (irRecordSlotDispatch); nil
+	// for a std interface's entry.
+	iface *ifaceDef
+	m     *ifaceMethod
+	item  *implItem
 }
 
 // irBoxTypeToken identifies the symbol a boxed container's impls are
@@ -92,15 +99,22 @@ type irBoxedImpl struct {
 type irBoxTypeToken struct{ key string }
 
 // irBoxPlanFor is the plan that boxes have into want, or nil when have
-// enters want unboxed or not at all. impl is the impl block the checker
-// recorded for the coercion (analysis.Coercion.Impl), nil for a value
-// entering an interface inside a conversion the checker records as a whole
-// (a function's result through an adapter, a `?` operand's error, an
-// operand of `==` against an interface value), where the program's one
-// impl of the interface instance for have is the impl.
-func (g *gen) irBoxPlanFor(want, have kind, impl *ast.ImplBlock) *irBoxPlan {
+// enters want unboxed or not at all. haveType is the checker's type have
+// was read from, which the box's dispatch entries are built for, nil where
+// the caller has none. impl is the impl block the checker recorded for the
+// coercion (analysis.Coercion.Impl), nil for a value entering an interface
+// inside a conversion the checker records as a whole (a function's result
+// through an adapter, a `?` operand's error, an operand of `==` against an
+// interface value), where the program's one impl of the interface
+// instance for have is the impl.
+//
+// A plan is made once per interface and kind, and its entries are built
+// for the type of the first coercion that asks: two checker types of one
+// kind reach the same impls, since a refinement has its base's (spec §4
+// *Refinements*) and an alias is its target.
+func (g *gen) irBoxPlanFor(want, have kind, haveType analysis.Type, impl *ast.ImplBlock) *irBoxPlan {
 	if irConjKind(want) {
-		return g.conjBoxPlan(want, have, nil)
+		return g.conjBoxPlan(want, have, haveType, nil)
 	}
 	if !irExistentialKind(want) {
 		return nil
@@ -127,7 +141,7 @@ func (g *gen) irBoxPlanFor(want, have kind, impl *ast.ImplBlock) *irBoxPlan {
 	}
 	// Recorded before planning, which registers impls and may ask again.
 	g.boxes.plans[key] = nil
-	p := g.irBoxPlan(d, have, impl)
+	p := g.irBoxPlan(d, have, haveType, impl)
 	g.boxes.plans[key] = p
 	if p != nil {
 		g.boxes.order = append(g.boxes.order, key)
@@ -146,12 +160,12 @@ func irStdBoxingIface(d *ifaceDef) bool {
 	return d.stdShared && !d.universal && (d.nomi == "Display" || d.nomi == "Debug")
 }
 
-func (g *gen) irBoxPlan(d *ifaceDef, have kind, impl *ast.ImplBlock) *irBoxPlan {
+func (g *gen) irBoxPlan(d *ifaceDef, have kind, haveType analysis.Type, impl *ast.ImplBlock) *irBoxPlan {
 	if d.stdShared {
-		return g.irStdBoxPlan(d, have)
+		return g.irStdBoxPlan(d, have, haveType)
 	}
 	if irBoxedEnum(have) {
-		if !g.implements(d, have) {
+		if !g.implements(d, have, haveType) {
 			return nil
 		}
 		if have.def.genericOf != nil {
@@ -184,7 +198,7 @@ func (g *gen) irBoxPlan(d *ifaceDef, have kind, impl *ast.ImplBlock) *irBoxPlan 
 		// A std interface over a std type: std's impl, reached as a direct
 		// call reaches it (stdprogiface.go). The orphan rule leaves the
 		// program no impl of its own here.
-		impls, ok := g.stdProgBoxImpls(d, have, p.typ)
+		impls, ok := g.stdProgBoxImpls(d, have, haveType, p.typ)
 		if !ok {
 			return nil
 		}
@@ -193,7 +207,7 @@ func (g *gen) irBoxPlan(d *ifaceDef, have kind, impl *ast.ImplBlock) *irBoxPlan 
 	}
 	for _, m := range d.order {
 		var found *stdRecvCand
-		for _, c := range g.stdRecvCandidates(have, m.name, d.nomi, nil) {
+		for _, c := range g.stdRecvCandidates(have, haveType, m.name, d.nomi, nil) {
 			if c.d.iface == nil || !sameIfaceInstance(c.d.iface, d) || (impl != nil && c.d.decl != impl) {
 				continue
 			}
@@ -221,8 +235,8 @@ func (g *gen) irBoxPlan(d *ifaceDef, have kind, impl *ast.ImplBlock) *irBoxPlan 
 		if method == nil {
 			return nil
 		}
-		fn := found.g.irCalleeSym(it, found.d.recv.nomi()+"."+it.name)
-		p.impls = append(p.impls, irBoxedImpl{method: method, typ: p.typ, fn: fn, owner: found.g})
+		fn := found.g.irImplSym(it)
+		p.impls = append(p.impls, irBoxedImpl{method: method, typ: p.typ, fn: fn, owner: found.g, iface: d, m: m, item: it})
 	}
 	return p
 }
@@ -256,9 +270,9 @@ func irStructuralBoxes(have kind) bool {
 // (vm.displayErased), and Debug renders the value inside. A container enters
 // Display boxed only where its Display text is structural
 // (irDisplayErasedContainer), as it entered unboxed before.
-func (g *gen) irStdBoxPlan(d *ifaceDef, have kind) *irBoxPlan {
+func (g *gen) irStdBoxPlan(d *ifaceDef, have kind, haveType analysis.Type) *irBoxPlan {
 	if irBoxedEnum(have) {
-		if !g.implements(d, have) {
+		if !g.implements(d, have, haveType) {
 			return nil
 		}
 		if have.def.genericOf != nil {
@@ -276,34 +290,40 @@ func (g *gen) irStdBoxPlan(d *ifaceDef, have kind) *irBoxPlan {
 	}
 	if _, std := stdNamedRecv(have); std || irStdGenericInstance(have) {
 		if _, _, container := stdRecvParts(have); !container {
-			return g.irStdNamedBoxPlan(d, have)
+			return g.irStdNamedBoxPlan(d, have, haveType)
 		}
 	}
-	if _, _, container := stdRecvParts(have); !container {
+	if _, _, container := stdRecvParts(have); !container && !irShapeHoldsBoxedEnum(have) {
 		return nil
-	}
-	var display *irBoxedImpl
-	if d.nomi == "Display" {
-		structural := g.irDisplayErasedContainer(existential(d), have)
-		if !structural || irHoldsBoxedEnum(have) {
-			// A container whose text is not its shape around its elements'
-			// (a Maybe, a Result, a Set), or one holding an `embeds` enum's
-			// values, whose runtime type is the struct each embeds, so a
-			// structural rendering would select the struct's impl. The box
-			// renders through std's impl instantiated at the container's
-			// own kind, as `"${v}"` does.
-			fn, owner := g.irContainerDisplayInstance(have)
-			if fn == nil {
-				return nil
-			}
-			display = &irBoxedImpl{fn: fn, owner: owner}
-		}
 	}
 	vt := g.irValType(have)
 	if vt == nil || vt.Erased() {
 		return nil
 	}
 	name := vt.String()
+	var display *irBoxedImpl
+	if d.nomi == "Display" {
+		structural := g.irDisplayErasedContainer(existential(d), have)
+		if !structural || irHoldsBoxedEnum(have) {
+			// A container whose text is not its shape around its elements'
+			// (an Option, a Result, a Set), or one holding an `embeds` enum's
+			// values, whose runtime type is the struct each embeds, so a
+			// structural rendering would select the struct's impl. The box
+			// renders through std's impl instantiated at the container's
+			// own kind, as `"${v}"` does, and an Option's and a Result's,
+			// whose Display is derived and writes no function, through
+			// `Display.to_string` at the container's kind, which renders
+			// it by its shape (stdProgThunk).
+			fn, owner := g.irContainerDisplayInstance(have, haveType)
+			if m := d.methods["to_string"]; fn == nil && m != nil {
+				fn, owner = g.stdProgThunk(d, m, have, haveType, name), g
+			}
+			if fn == nil {
+				return nil
+			}
+			display = &irBoxedImpl{fn: fn, owner: owner}
+		}
+	}
 	p := &irBoxPlan{typ: g.irTypes().Symbol(irBoxTypeToken{name}, name)}
 	if display != nil {
 		display.typ = p.typ
@@ -322,8 +342,8 @@ func (g *gen) irStdBoxPlan(d *ifaceDef, have kind) *irBoxPlan {
 // reaches, and an erased rendering selects it by the box's name. Debug needs
 // no entry: the renderer names the type's Debug body as a container's leaf
 // (existentialDebugImpls over the unit's boxes).
-func (g *gen) irStdNamedBoxPlan(d *ifaceDef, have kind) *irBoxPlan {
-	if g.irErases(existential(d), have) {
+func (g *gen) irStdNamedBoxPlan(d *ifaceDef, have kind, haveType analysis.Type) *irBoxPlan {
+	if g.irErases(existential(d), have, haveType) {
 		return nil
 	}
 	vt := g.irValType(have)
@@ -337,7 +357,7 @@ func (g *gen) irStdNamedBoxPlan(d *ifaceDef, have kind) *irBoxPlan {
 		if m == nil {
 			return nil
 		}
-		fn := g.stdProgThunk(d, m, have, name)
+		fn := g.stdProgThunk(d, m, have, haveType, name)
 		if fn == nil {
 			return nil
 		}
@@ -347,54 +367,82 @@ func (g *gen) irStdNamedBoxPlan(d *ifaceDef, have kind) *irBoxPlan {
 }
 
 // irHoldsBoxedEnum reports whether a value of kind k holds, at any depth of
-// its containers, tuples and records, a value of an enum that boxes
-// (irBoxedEnum).
+// its containers, tuples, records and declared types' fields, payloads and
+// inner values, a value of an enum that boxes (irBoxedEnum): a position a
+// value of the embedded type fills at run time, which only the position's
+// static type says is the enum's.
 func irHoldsBoxedEnum(k kind) bool {
+	return irHoldsBoxedEnumIn(k, map[*typeDef]bool{})
+}
+
+func irHoldsBoxedEnumIn(k kind, seen map[*typeDef]bool) bool {
 	if irBoxedEnum(k) {
 		return true
 	}
 	var parts []kind
-	if _, ps, container := stdRecvParts(k); container {
+	switch _, ps, container := stdRecvParts(k); {
+	case container:
 		parts = ps
-	} else if (irRetainedRecordKind(k) || irRetainedTupleKind(k)) && k.comp != nil {
+	case (irRetainedRecordKind(k) || irRetainedTupleKind(k)) && k.comp != nil:
 		parts = k.comp.parts
+	case k.tag == tagNamed && k.def != nil && !seen[k.def]:
+		seen[k.def] = true
+		d := k.def
+		// kindInvalid: marker — a zero-sized marker holds no value.
+		if d.isDistinct && d.inner != kindInvalid {
+			parts = append(parts, d.inner)
+		}
+		for _, f := range d.fields {
+			parts = append(parts, f.k)
+		}
+		for _, v := range d.variants {
+			for _, p := range v.payloads {
+				parts = append(parts, p.k)
+			}
+		}
 	}
 	for _, p := range parts {
-		if irHoldsBoxedEnum(p) {
+		if irHoldsBoxedEnumIn(p, seen) {
 			return true
 		}
 	}
 	return false
 }
 
+// irShapeHoldsBoxedEnum reports whether have, a value held as std's Display
+// or Debug, is a container, tuple or record (no declared type, which names
+// itself) that holds an `embeds` enum's position (irHoldsBoxedEnum): it
+// enters the interface boxed under its static type, whose rendering knows
+// the positions, since the held value's run-time types do not.
+func irShapeHoldsBoxedEnum(have kind) bool {
+	_, _, container := stdRecvParts(have)
+	return (container || irStructuralBoxes(have)) && !irBoxedEnum(have) && irHoldsBoxedEnum(have)
+}
+
 // irDisplayInstanceContainer reports whether have is a std container whose
 // Display std answers with an impl instantiated at have, and whose text is
-// not structural (irDisplayErasedContainer): a Maybe, a Result or a Set.
-func (g *gen) irDisplayInstanceContainer(have kind) bool {
+// not structural (irDisplayErasedContainer): a Set. An Option's and a
+// Result's Display is derived and has no instance: one whose payload
+// enters Display itself is structural, and a box renders any other
+// through a thunk (irStdBoxPlan).
+func (g *gen) irDisplayInstanceContainer(have kind, haveType analysis.Type) bool {
 	if _, _, container := stdRecvParts(have); !container || g.stdModule != "" {
 		return false
 	}
-	fn, _ := g.irContainerDisplayInstance(have)
+	fn, _ := g.irContainerDisplayInstance(have, haveType)
 	return fn != nil
 }
 
 // irContainerDisplayInstance is std's `Display.to_string` for the container
 // kind have, instantiated at have, and the gen that builds it; nil when std
-// has no such instance.
-func (g *gen) irContainerDisplayInstance(have kind) (*ir.Symbol, *gen) {
+// has no such instance. haveType is the checker's type have was read from,
+// or nil (stdRecvInstance).
+func (g *gen) irContainerDisplayInstance(have kind, haveType analysis.Type) (*ir.Symbol, *gen) {
 	f := g.stdGenericTemplate(irContainerBaseName(have), "to_string")
 	if f == nil {
 		return nil, nil
 	}
-	tps, ib := g.stdInsts.stdTemplateParams(f)
-	if ib == nil || ib.Interface == nil || typeText(ib.Interface) != "Display" {
-		return nil, nil
-	}
-	args, ok := g.stdRecvTypeArgs(tps, ib, have, false)
-	if !ok {
-		return nil, nil
-	}
-	inst, _ := g.stdInsts.instantiate(f, tps, args, g)
+	inst := g.stdRecvInstance(f, "Display", have, haveType, false)
 	if inst == nil {
 		return nil, nil
 	}
@@ -465,8 +513,11 @@ func (g *gen) boxedEnumDecl(d *typeDef) bool {
 // expression n becomes (analysis.FileAnalysis.Coercions), nil when it
 // becomes none. A copy of a written expression the builder lowers (a pipe
 // stage with its subject spliced in) keeps the written one's position and
-// node type, and finds the record by them.
-func (g *gen) coercionAt(n ast.Node) *analysis.Coercion {
+// node type, and finds the record by them; a stand-in for an operand a
+// named-argument call evaluated finds it at the operand (recordNode).
+func (bl *irScalarBuilder) coercionAt(n ast.Node) *analysis.Coercion {
+	g := bl.g
+	n = bl.recordNode(n)
 	fa := g.srcFA()
 	if fa == nil || n == nil || len(fa.Coercions) == 0 {
 		return nil
@@ -484,6 +535,16 @@ func (g *gen) coercionAt(n ast.Node) *analysis.Coercion {
 	}
 	line, col := nodePos(n)
 	return g.coercionsAt[irCoercionPos{line, col, n.NodeType()}]
+}
+
+// recordNode is the node the checker's records of n's value are keyed by:
+// the operand as written, for a stand-in a named-argument call placed
+// (irPlacedArg.written), else n.
+func (bl *irScalarBuilder) recordNode(n ast.Node) ast.Node {
+	if p, placed := bl.placed[n]; placed && p.written != nil {
+		return p.written
+	}
+	return n
 }
 
 // irCoercionPos finds a coercion record by its expression's position and
@@ -517,7 +578,7 @@ const (
 // The answer is irNotCoerced, with v and have, when the checker recorded
 // none, or have is already the interface's kind.
 func (bl *irScalarBuilder) coerceRecorded(at ast.Node, v ir.Temp, have, want kind) (ir.Temp, kind, irCoercion) {
-	rec := bl.g.coercionAt(at)
+	rec := bl.coercionAt(at)
 	if rec == nil {
 		return v, have, irNotCoerced
 	}
@@ -535,7 +596,7 @@ func (bl *irScalarBuilder) coerceRecorded(at ast.Node, v ir.Temp, have, want kin
 	if irConjKind(want) {
 		out, how = bl.intoConjunction(at, v, want, have, rec)
 	} else {
-		out, how = bl.intoExistential(at, v, want, have, rec.Impl)
+		out, how = bl.intoExistential(at, v, want, have, rec)
 	}
 	if how == irNotCoerced {
 		return v, have, irNotCoerced
@@ -545,31 +606,52 @@ func (bl *irScalarBuilder) coerceRecorded(at ast.Node, v ir.Temp, have, want kin
 
 // intoExistential makes v, a value of kind have, a value of the existential
 // want: boxed when have's runtime value names no impl of want's interface
-// (irBoxPlanFor), unchanged when it does (irErases). impl is the impl the
-// checker recorded, or nil (irBoxPlanFor).
-func (bl *irScalarBuilder) intoExistential(at ast.Node, v ir.Temp, want, have kind, impl *ast.ImplBlock) (ir.Temp, irCoercion) {
-	if p := bl.g.irBoxPlanFor(want, have, impl); p != nil {
+// (irBoxPlanFor), unchanged when it does (irErases). rec is the checker's
+// record of the coercion, nil inside a conversion it records as a whole:
+// the impl it names (irBoxPlanFor) and the value's type.
+func (bl *irScalarBuilder) intoExistential(at ast.Node, v ir.Temp, want, have kind, rec *analysis.Coercion) (ir.Temp, irCoercion) {
+	var impl *ast.ImplBlock
+	var haveType analysis.Type
+	if rec != nil {
+		impl, haveType = rec.Impl, bl.g.checkerTypeArg(rec.Value)
+	} else {
+		// No coercion recorded here (a comparison's operand, an operand
+		// widened into an `embeds` variant): the value's own type.
+		haveType = bl.g.valueCheckerType(at, have)
+	}
+	if p := bl.g.irBoxPlanFor(want, have, haveType, impl); p != nil {
 		return bl.eraseBoxed(at, v, want, p), irCoercedBoxed
 	}
-	if bl.g.irErases(want, have) {
+	if bl.g.irErases(want, have, haveType) {
 		return v, irCoercedUnboxed
 	}
 	return v, irNotCoerced
 }
 
-// recordedImpl is the impl the checker recorded for a value of kind have
-// entering want at the expression at: the coercion of the expression
-// itself, or a part of its conversion (analysis.FileAnalysis.Conversions:
-// a `List<Int>` entering Display inside a `Maybe<List<Int>>` converted to a
-// `Maybe<Display>`). Nil when it recorded none there.
-func (g *gen) recordedImpl(at ast.Node, want, have kind) *ast.ImplBlock {
-	if rec := g.coercionAt(at); rec != nil && g.project(rec.Into()) == want {
-		return rec.Impl
+// recordedCoercion is the checker's record of a value of kind have
+// entering want, an interface or a conjunction, at the expression at: the
+// coercion of the expression itself, or a part of its conversion
+// (analysis.FileAnalysis.Conversions: a `List<Int>` entering Display
+// inside an `Option<List<Int>>` converted to an `Option<Display>`). The
+// payload of a prelude variant built at the converted type
+// (preludePayloadValue: `Some(Vector["v"])` where an `Option<Show>` is
+// expected) is a part of the call's conversion, which the checker records
+// on the call. Nil when it recorded none there. A std interface is want
+// through either of its defs (substKindsAgree): a std instance's body
+// holds its caller's.
+func (bl *irScalarBuilder) recordedCoercion(at ast.Node, want, have kind) *analysis.Coercion {
+	g := bl.g
+	if rec := bl.coercionAt(at); rec != nil && g.substKindsAgree(g.project(rec.Into()), want) {
+		return rec
 	}
-	if rec := g.conversionAt(at); rec != nil {
-		for _, b := range rec.Boxes {
-			if b.Impl != nil && g.project(b.Into()) == want && g.project(b.Value) == have {
-				return b.Impl
+	conv := bl.conversionAt(at)
+	if p := bl.payloadOf; conv == nil && p != nil && len(p.Args) == 1 && p.Args[0] == at {
+		conv = bl.conversionAt(p)
+	}
+	if conv != nil {
+		for _, b := range conv.Boxes {
+			if g.substKindsAgree(g.project(b.Into()), want) && g.project(b.Value) == have {
+				return b
 			}
 		}
 	}
@@ -578,9 +660,11 @@ func (g *gen) recordedImpl(at ast.Node, want, have kind) *ast.ImplBlock {
 
 // conversionAt is the checker's record of the conversion of the expression
 // n below its top (analysis.FileAnalysis.Conversions), nil when it has
-// none, found by position for a copy of a written expression as
-// coercionAt finds one.
-func (g *gen) conversionAt(n ast.Node) *analysis.Conversion {
+// none, found by position for a copy of a written expression, and at the
+// operand for a stand-in, as coercionAt finds one.
+func (bl *irScalarBuilder) conversionAt(n ast.Node) *analysis.Conversion {
+	g := bl.g
+	n = bl.recordNode(n)
 	fa := g.srcFA()
 	if fa == nil || n == nil || len(fa.Conversions) == 0 {
 		return nil
@@ -630,6 +714,9 @@ func (g *gen) irRecordBoxedImpls() {
 			if e.method != nil {
 				g.irMod.ImplementUnretained(e.method)
 			}
+			if e.iface != nil {
+				g.irRecordSlotDispatch(e.iface, e.m, nil, nil, nil)
+			}
 			continue
 		}
 		if e.method == nil {
@@ -639,6 +726,9 @@ func (g *gen) irRecordBoxedImpls() {
 			continue
 		}
 		g.irMod.Implement(e.method, e.typ, e.fn)
+		if e.iface != nil {
+			g.irRecordSlotDispatch(e.iface, e.m, e.item, e.owner, e.typ)
+		}
 	}
 }
 
@@ -702,15 +792,23 @@ func (g *gen) checkedErasures() []checkedErasure {
 			}
 			if !seen[wk.iface][hk] {
 				seen[wk.iface][hk] = true
-				g.erasures[i].kinds = append(g.erasures[i].kinds, hk)
+				g.erasures[i].values = append(g.erasures[i].values, erasedValue{k: hk, typ: e.rec.Value})
 			}
 		}
 	}
 	return g.erasures
 }
 
-// checkedErasure is the kinds checkedErasures found entering one interface.
+// checkedErasure is the values checkedErasures found entering one
+// interface, one per kind.
 type checkedErasure struct {
-	iface *ifaceDef
-	kinds []kind
+	iface  *ifaceDef
+	values []erasedValue
+}
+
+// erasedValue is a kind of value entering an interface, and the checker's
+// type of the first value of that kind to enter it.
+type erasedValue struct {
+	k   kind
+	typ analysis.Type
 }

@@ -19,11 +19,12 @@
 //# AWS. Boot code picks one:
 //#
 //# ```nomi
-//# store = if production then
-//#     s3.store(config)?
-//# else
-//#     storage.local("tmp/files", public_base: Some(Url"/files/"))
-//# end
+//# store =
+//#     if production then
+//#         s3.store(config)?
+//#     else
+//#         storage.local("tmp/files", public_base: Some(Url"/files/"))
+//#     end
 //# ```
 //#
 //# std::storage::testing has `Memory`, a store kept in memory for tests,
@@ -70,14 +71,14 @@ import
     debug.Debug
     display.Display
     equatable.Equatable
-    fs.{self, Kind, WriteMode}
+    fs.{self, Dir, Entry as FsEntry, Kind, Metadata, WriteMode}
     hex
     http.{self, Headers, Request, Response, Status}
     instant.Instant
     int.Int
     io
     iter.Iter
-    maybe.Maybe.{self, None, Some}
+    option.Option.{self, None, Some}
     path
     results.Result.{self, Err, Ok}
     strings.String
@@ -121,13 +122,13 @@ derive Debug for Error
 impl Display for Error
     fn to_string(error: Error) -> String
         case error
-            .NotFound{key:} -> "no object has the key ${key}"
-            .InvalidKey{key:, reason:} -> "invalid key \"${key}\": ${reason}"
+            .NotFound{key:}                    -> "no object has the key ${key}"
+            .InvalidKey{key:, reason:}         -> "invalid key \"${key}\": ${reason}"
             .InvalidContentType{content_type:} -> "invalid content type \"${content_type}\""
-            .NoPublicUrl -> "the store has no public URL"
-            .Denied{message:} -> "denied: ${message}"
-            .Unavailable{message:} -> "unavailable: ${message}"
-            .Backend{code:, message:} -> "${code}: ${message}"
+            .NoPublicUrl                       -> "the store has no public URL"
+            .Denied{message:}                  -> "denied: ${message}"
+            .Unavailable{message:}             -> "unavailable: ${message}"
+            .Backend{code:, message:}          -> "${code}: ${message}"
         end
     end
 end
@@ -157,8 +158,8 @@ derive Debug for Object
 /// An object as a listing shows it: its key, its size in bytes, and when
 /// it was last stored.
 pub struct Entry
-    key: String
-    size: Int
+    key:      String
+    size:     Int
     modified: Instant
 end
 
@@ -175,7 +176,7 @@ pub struct ListOptions
     /// once in `Listing.prefixes` instead of in `objects`.
     delimiter: String = ""
     /// The `next` of the page before, to list the page after it.
-    continuation: Maybe<String> = None
+    continuation: Option<String> = None
     /// The most objects and prefixes a page holds, 1 to 1,000. A value
     /// outside that is taken as the nearer end.
     limit: Int = 1000
@@ -188,9 +189,9 @@ derive Debug for ListOptions
 /// in key order, and the continuation for the page after it, or `None` on
 /// the last page.
 pub struct Listing
-    objects: List<Entry> = []
+    objects:  List<Entry> = []
     prefixes: List<String> = []
-    next: Maybe<String> = None
+    next:     Option<String> = None
 end
 
 derive Equatable for Listing
@@ -231,7 +232,7 @@ pub interface Store
     fn get(store: self, key: String) -> Result<Object, Error>
     /// What the store knows about the object under `key`, or `None` when
     /// there is none.
-    fn info(store: self, key: String) -> Result<Maybe<Info>, Error>
+    fn info(store: self, key: String) -> Result<Option<Info>, Error>
     /// Removes the object under `key`. A missing key is `Ok`.
     fn delete(store: self, key: String) -> Result<Unit, Error>
     /// Where a reader fetches the object under `key`, with no I/O, or
@@ -242,7 +243,7 @@ pub interface Store
 
     /// Whether an object has the key.
     fn exists(store: self, key: String) -> Result<Bool, Error>
-        info(store, key) |> Result.map(Maybe.is_some)
+        info(store, key) |> Result.map(Option.is_some)
     end
 end
 
@@ -256,7 +257,7 @@ end
 //! assert check_key("100% café/a b#1?.txt") == Ok(Unit)
 //!
 //! assert check_key("../etc/passwd") == Err(Error.InvalidKey{
-//!         key: "../etc/passwd",
+//!         key:    "../etc/passwd",
 //!         reason: "segment .. starts with a dot",
 //!     })
 //!
@@ -328,9 +329,9 @@ end
 //! |> Iter.to_list() == ["p/a", "p/b/1", "p/b/2", "p/c"]
 //!
 //! assert page(entries, ListOptions{prefix: "p/", delimiter: "/", limit: 2}) == Listing{
-//!     objects: [entry("p/a")],
+//!     objects:  [entry("p/a")],
 //!     prefixes: ["p/b/"],
-//!     next: Some("p/b/"),
+//!     next:     Some("p/b/"),
 //! }
 //!
 //! assert page(
@@ -339,13 +340,7 @@ end
 //! ) == Listing{objects: [entry("p/c")]}
 //
 pub fn page(entries: Iter<Entry>, options: ListOptions) -> Listing
-    limit = if options.limit < 1 then
-        1
-    else if options.limit > 1000 then
-        1000
-    else
-        options.limit
-    end
+    limit = Int.clamp(options.limit, 1..=1000)
 
     items =
         entries
@@ -354,7 +349,7 @@ pub fn page(entries: Iter<Entry>, options: ListOptions) -> Listing
         |> Iter.map(fn e ->
             case folded(e.key, options)
                 Some(p) -> (p, None)
-                None -> (e.key, Some(e))
+                None    -> (e.key, Some(e))
             end
         end)
         |> Iter.chunk_by(fn (text, _) -> text)
@@ -362,7 +357,7 @@ pub fn page(entries: Iter<Entry>, options: ListOptions) -> Listing
         |> Iter.filter(fn (text, _) ->
             case options.continuation
                 Some(after) -> text > after
-                None -> True
+                None        -> True
             end
         end)
         |> Iter.take(limit + 1)
@@ -370,11 +365,12 @@ pub fn page(entries: Iter<Entry>, options: ListOptions) -> Listing
 
     shown = Iter.take(items, limit) |> Iter.to_list()
 
-    next = if Iter.count(items) > limit then
-        Iter.last(shown) |> Maybe.map(fn (text, _) -> text)
-    else
-        None
-    end
+    next =
+        if Iter.count(items) > limit then
+            Iter.last(shown) |> Option.map(fn (text, _) -> text)
+        else
+            None
+        end
 
     Listing{
         objects: shown |> Iter.flat_map(fn (_, entry) -> entry) |> Iter.to_list(),
@@ -388,13 +384,13 @@ end
 
 // The common prefix `key` is folded into, when it holds the delimiter
 // after the prefix.
-fn folded(key: String, options: ListOptions) -> Maybe<String>
+fn folded(key: String, options: ListOptions) -> Option<String>
     if options.delimiter == "" then return None
     rest = String.drop(key, String.length(options.prefix))
 
     case String.split(rest, options.delimiter)
         [head, _, ..] -> Some("${options.prefix}${head}${options.delimiter}")
-        _ -> None
+        _             -> None
     end
 end
 
@@ -411,8 +407,8 @@ end
 //! assert all.next == None
 //
 pub fn list_all(
-    store: Store,
-    prefix: String = "",
+    store:     Store,
+    prefix:    String = "",
     delimiter: String = "",
     page_size: Int = 1000,
 ) -> Result<Listing, Error>
@@ -423,7 +419,7 @@ fn follow(store: Store, options: ListOptions, done: Listing) -> Result<Listing, 
     listed = Store.list(store, options)?
 
     all = Listing{
-        objects: done.objects + listed.objects,
+        objects:  done.objects + listed.objects,
         prefixes: done.prefixes + listed.prefixes,
     }
 
@@ -519,7 +515,8 @@ end
 ///   point or two) do too.
 ///
 /// The calls go through std::fs, so `std::fs::testing.run` sandboxes the store in
-/// tests, and `fs.within` applies.
+/// tests, and `fs.within` applies. `storage.local_dir` keeps a store in a
+/// `Dir` instead.
 //! import std::fs::testing
 //!
 //! ran = testing.run(testing.Sandbox{}, fn ->
@@ -532,16 +529,116 @@ end
 //! assert testing.text(ran, "/work/files/a/b.txt") == Some("hi")
 //! assert testing.text(ran, "/work/files/.nomi-storage/types/a/b.txt") == Some("text/plain")
 //
-pub fn local(root: String, public_base: Maybe<Url> = None) -> Store
-    Local{root:, public_base:}
+pub fn local(root: String, public_base: Option<Url> = None) -> Store
+    Local{root:, dir: None, public_base:}
 end
 
+/// A store in the directory `dir`, as `storage.local` keeps one at a path:
+/// each object a plain file under `dir`, and its content type beside it in
+/// `.nomi-storage/types/`. It reaches only what is under `dir`, so code
+/// handed it has no `std::fs` of its own, and a test hands it a `Dir` from
+/// `std::fs::testing.dir` to keep the store in memory.
+//! import std::fs::testing.{self, Sandbox}
+//!
+//! d = testing.dir(Sandbox{})
+//! defer Dir.close(d)
+//!
+//! store = local_dir(d, public_base: Some(Url"/files/"))
+//! assert Store.put(store, "a/b.txt", String.to_bytes("hi"), "text/plain") == Ok(Unit)
+//! assert Result.map(Store.get(store, "a/b.txt"), fn o -> o.info.content_type) == Ok("text/plain")
+//! assert Dir.read_text(d, "a/b.txt") == Ok("hi")
+//! assert Dir.read_text(d, ".nomi-storage/types/a/b.txt") == Ok("text/plain")
+//! assert Result.map(Store.list(store, ListOptions{}), fn l -> Iter.count(l.objects)) == Ok(1)
+//!
+//! import std::storage::testing as storage_testing
+//!
+//! // A store in a fresh directory under `root`, so each rule starts empty.
+//! fresh =
+//!     fn root: Dir ->
+//!         Dir.make_temp_dir(root)
+//!         |> Result.flat_map(fn name -> Dir.subdir(root, name))
+//!         |> Result.map(fn sub -> local_dir(sub, public_base: Some(Url"/files/")))
+//!         |> Result.map_err(fn e -> Error.Backend{code: "Io", message: "${e}"})
+//!     end
+//!
+//! assert storage_testing.conformance(fn -> fresh(d)) == []
+//!
+//! fn on_disk(
+//!     check: (Dir) -> List<storage_testing.Broken>,
+//! ) -> Result<List<storage_testing.Broken>, io.Error>
+//!     path = fs.make_temp_dir()?
+//!     defer fs.remove_all_quietly(path)
+//!     root = fs.open_dir(path)?
+//!     defer Dir.close(root)
+//!     Ok(check(root))
+//! end
+//!
+//! assert on_disk(fn root -> storage_testing.conformance(fn -> fresh(root))) == Ok([])
+//
+pub fn local_dir(dir: Dir, public_base: Option<Url> = None) -> Store
+    Local{root: ".", dir: Some(dir), public_base:}
+end
+
+/// A store's directory: a path, or the root of `dir` when it has one, which
+/// every call then goes through.
 struct Local
-    root: String
-    public_base: Maybe<Url>
+    root:        String
+    dir:         Option<Dir>
+    public_base: Option<Url>
 end
 
+// A Local reaches its files through its Dir when it has one, and by path
+// otherwise: its first functions are each call it makes.
 impl Local
+    fn read(local: Local, p: String) -> Result<Bytes, io.Error>
+        case local.dir
+            Some(d) -> Dir.read(d, p)
+            None    -> fs.read(p)
+        end
+    end
+
+    fn read_text(local: Local, p: String) -> Result<String, io.Error>
+        case local.dir
+            Some(d) -> Dir.read_text(d, p)
+            None    -> fs.read_text(p)
+        end
+    end
+
+    fn write(local: Local, p: String, data: Bytes) -> Result<Unit, io.Error>
+        case local.dir
+            Some(d) -> Dir.write(d, p, data, mode: WriteMode.ReplaceAtomically)
+            None    -> fs.write(p, data, mode: WriteMode.ReplaceAtomically)
+        end
+    end
+
+    fn metadata(local: Local, p: String) -> Result<Metadata, io.Error>
+        case local.dir
+            Some(d) -> Dir.metadata(d, p)
+            None    -> fs.metadata(p)
+        end
+    end
+
+    fn remove(local: Local, p: String) -> Result<Unit, io.Error>
+        case local.dir
+            Some(d) -> Dir.remove(d, p)
+            None    -> fs.remove(p)
+        end
+    end
+
+    fn create_dir(local: Local, p: String) -> Result<Unit, io.Error>
+        case local.dir
+            Some(d) -> Dir.create_dir(d, p, parents: True)
+            None    -> fs.create_dir(p, parents: True)
+        end
+    end
+
+    fn walk(local: Local, root: String) -> Iter<Result<FsEntry, io.Error>>
+        case local.dir
+            Some(d) -> Dir.walk(d, root)
+            None    -> fs.walk(root)
+        end
+    end
+
     fn object_path(local: Local, key: String) -> String
         path.join_all([local.root, ..file_names(key)])
     end
@@ -553,15 +650,15 @@ impl Local
     // The stored type of the object at `key`, else what its bytes look like.
     fn content_type(
         local: Local,
-        key: String,
-        data: () -> Result<Bytes, Error>,
+        key:   String,
+        data:  () -> Result<Bytes, Error>,
     ) -> Result<String, Error>
-        case fs.read_text(Local.type_path(local, key))
-            Ok(text) -> Ok(text)
-            Err(.NotFound{}) -> data() |> Result.map(http.detect_content_type)
+        case Local.read_text(local, Local.type_path(local, key))
+            Ok(text)              -> Ok(text)
+            Err(.NotFound{})      -> data() |> Result.map(http.detect_content_type)
             Err(.NotADirectory{}) -> data() |> Result.map(http.detect_content_type)
-            Err(.IsADirectory{}) -> data() |> Result.map(http.detect_content_type)
-            Err(e) -> Err(from_io(key, e))
+            Err(.IsADirectory{})  -> data() |> Result.map(http.detect_content_type)
+            Err(e)                -> Err(from_io(key, e))
         end
     end
 end
@@ -572,22 +669,22 @@ impl Store for Local
         check_content_type(content_type)?
         object = Local.object_path(local, key)
         type_file = Local.type_path(local, key)
-        make_parent(key, object)?
-        make_parent(key, type_file)?
+        make_parent(local, key, object)?
+        make_parent(local, key, type_file)?
 
-        fs.write_text(type_file, content_type, mode: WriteMode.ReplaceAtomically)
+        Local.write(local, type_file, String.to_bytes(content_type))
         |> Result.map_err(fn e -> from_io(key, e))?
 
-        fs.write(object, data, mode: WriteMode.ReplaceAtomically)
+        Local.write(local, object, data)
         |> Result.map_err(fn e -> from_io(key, e))
     end
 
     fn get(local: Local, key: String) -> Result<Object, Error>
         check_key(key)?
         object = Local.object_path(local, key)
-        meta = fs.metadata(object) |> Result.map_err(fn e -> missing(key, e))?
+        meta = Local.metadata(local, object) |> Result.map_err(fn e -> missing(key, e))?
         if meta.kind != Kind.File then return Err(Error.NotFound{key:})
-        data = fs.read(object) |> Result.map_err(fn e -> missing(key, e))?
+        data = Local.read(local, object) |> Result.map_err(fn e -> missing(key, e))?
         content_type = Local.content_type(local, key, fn -> Ok(data))?
 
         Ok(
@@ -598,14 +695,14 @@ impl Store for Local
         )
     end
 
-    fn info(local: Local, key: String) -> Result<Maybe<Info>, Error>
+    fn info(local: Local, key: String) -> Result<Option<Info>, Error>
         check_key(key)?
         object = Local.object_path(local, key)
 
-        case fs.metadata(object)
+        case Local.metadata(local, object)
             Ok(meta) when meta.kind == Kind.File ->
                 content_type = Local.content_type(local, key, fn ->
-                    fs.read(object) |> Result.map_err(fn e -> missing(key, e))
+                    Local.read(local, object) |> Result.map_err(fn e -> missing(key, e))
                 end)?
 
                 Ok(Some(Info{size: meta.size, content_type:, modified: meta.modified}))
@@ -616,7 +713,7 @@ impl Store for Local
             Err(e) ->
                 case missing(key, e)
                     .NotFound{} -> Ok(None)
-                    other -> Err(other)
+                    other       -> Err(other)
                 end
         end
     end
@@ -625,27 +722,28 @@ impl Store for Local
         check_key(key)?
         object = Local.object_path(local, key)
 
-        is_file = case fs.metadata(object)
-            Ok(meta) ->
-                meta.kind == Kind.File
+        is_file =
+            case Local.metadata(local, object)
+                Ok(meta) ->
+                    meta.kind == Kind.File
 
-            Err(e) ->
-                case missing(key, e)
-                    .NotFound{} -> False
-                    other -> return Err(other)
-                end
-        end
+                Err(e) ->
+                    case missing(key, e)
+                        .NotFound{} -> False
+                        other       -> return Err(other)
+                    end
+            end
 
-        if is_file then fs.remove(object) |> Result.map_err(fn e -> from_io(key, e))?
+        if is_file then Local.remove(local, object) |> Result.map_err(fn e -> from_io(key, e))?
 
-        case fs.remove(Local.type_path(local, key))
+        case Local.remove(local, Local.type_path(local, key))
             Ok(_) ->
                 Ok(Unit)
 
             Err(e) ->
                 case missing(key, e)
                     .NotFound{} -> Ok(Unit)
-                    other -> Err(other)
+                    other       -> Err(other)
                 end
         end
     end
@@ -655,25 +753,26 @@ impl Store for Local
 
         case local.public_base
             Some(base) -> Ok(join_key(base, key))
-            None -> Err(Error.NoPublicUrl)
+            None       -> Err(Error.NoPublicUrl)
         end
     end
 
     fn list(local: Local, options: ListOptions) -> Result<Listing, Error>
         check_prefix(options.prefix)?
 
-        base = if String.ends_with(local.root, "/") then
-            local.root
-        else
-            "${local.root}/"
-        end
+        base =
+            if String.ends_with(local.root, "/") then
+                local.root
+            else
+                "${local.root}/"
+            end
 
         entries =
-            fs.walk(local.root)
+            Local.walk(local, local.root)
             |> Iter.map(fn walked ->
                 case walked
                     Ok(entry) when entry.kind == Kind.File ->
-                        local_entry(base, entry.path, options.prefix)
+                        local_entry(local, base, entry.path, options.prefix)
 
                     Ok(_) ->
                         Ok(None)
@@ -687,19 +786,24 @@ impl Store for Local
             end)
             |> Result.collect()?
 
-        Ok(page(Maybe.values(entries), options))
+        Ok(page(Option.values(entries), options))
     end
 end
 
 // The entry for the file at `file`, under `base`, when it holds an object
 // whose key starts with `prefix`: no segment of its path starts with `.`,
 // which leaves out the types directory and a put's temporary files.
-fn local_entry(base: String, file: String, prefix: String) -> Result<Maybe<Entry>, Error>
+fn local_entry(
+    local:  Local,
+    base:   String,
+    file:   String,
+    prefix: String,
+) -> Result<Option<Entry>, Error>
     segments = String.split(String.drop(file, String.length(base)), "/")
     if Iter.any_match(segments, fn s -> String.starts_with(s, ".")) then return Ok(None)
     key = segments |> Iter.map(key_segment) |> String.join("/")
     if not String.starts_with(key, prefix) then return Ok(None)
-    meta = fs.metadata(file) |> Result.map_err(fn e -> from_io(key, e))?
+    meta = Local.metadata(local, file) |> Result.map_err(fn e -> from_io(key, e))?
     Ok(Some(Entry{key:, size: meta.size, modified: meta.modified}))
 end
 
@@ -717,7 +821,7 @@ fn key_segment(name: String) -> String
                     end)
 
                 case code
-                    Ok(c) -> c + String.drop(part, 2)
+                    Ok(c)  -> c + String.drop(part, 2)
                     Err(_) -> "%" + part
                 end
             end)
@@ -756,7 +860,7 @@ end
 // `.`, in any case, is CON, PRN, AUX, NUL, or COM or LPT and a digit.
 fn is_device_name(segment: String) -> Bool
     stem =
-        String.split(segment, ".") |> Iter.first() |> Maybe.with_default("") |> String.uppercase()
+        String.split(segment, ".") |> Iter.first() |> Option.with_default("") |> String.uppercase()
 
     Iter.contains(["CON", "PRN", "AUX", "NUL"], stem)
         or String.length(stem) == 4
@@ -765,10 +869,10 @@ fn is_device_name(segment: String) -> Bool
 end
 
 // Create the directories above the file at `file`, which holds `key`.
-fn make_parent(key: String, file: String) -> Result<Unit, Error>
+fn make_parent(local: Local, key: String, file: String) -> Result<Unit, Error>
     case path.parent(file)
-        Some(dir) -> fs.create_dir(dir, parents: True) |> Result.map_err(fn e -> from_io(key, e))
-        None -> Ok(Unit)
+        Some(dir) -> Local.create_dir(local, dir) |> Result.map_err(fn e -> from_io(key, e))
+        None      -> Ok(Unit)
     end
 end
 
@@ -777,37 +881,37 @@ end
 fn missing(key: String, error: io.Error) -> Error
     case error
         .NotADirectory{} -> Error.NotFound{key:}
-        .IsADirectory{} -> Error.NotFound{key:}
-        _ -> from_io(key, error)
+        .IsADirectory{}  -> Error.NotFound{key:}
+        _                -> from_io(key, error)
     end
 end
 
 fn from_io(key: String, error: io.Error) -> Error
     case error
-        .NotFound{} -> Error.NotFound{key:}
+        .NotFound{}         -> Error.NotFound{key:}
         .PermissionDenied{} -> Error.Denied{message: "${error}"}
-        _ -> Error.Backend{code: io_code(error), message: "${error}"}
+        _                   -> Error.Backend{code: io_code(error), message: "${error}"}
     end
 end
 
 fn io_code(error: io.Error) -> String
     case error
-        .NotFound{} -> "NotFound"
-        .AlreadyExists{} -> "AlreadyExists"
-        .PermissionDenied{} -> "PermissionDenied"
-        .NotADirectory{} -> "NotADirectory"
-        .IsADirectory{} -> "IsADirectory"
+        .NotFound{}          -> "NotFound"
+        .AlreadyExists{}     -> "AlreadyExists"
+        .PermissionDenied{}  -> "PermissionDenied"
+        .NotADirectory{}     -> "NotADirectory"
+        .IsADirectory{}      -> "IsADirectory"
         .DirectoryNotEmpty{} -> "DirectoryNotEmpty"
-        .InvalidPath{} -> "InvalidPath"
-        .InvalidText{} -> "InvalidText"
-        .NoSpace{} -> "NoSpace"
-        .ReadOnly{} -> "ReadOnly"
-        .TooManyOpen -> "TooManyOpen"
-        .Closed -> "Closed"
-        .BrokenPipe -> "BrokenPipe"
-        .TimedOut -> "TimedOut"
-        .Unsupported{} -> "Unsupported"
-        .Other{} -> "Other"
+        .InvalidPath{}       -> "InvalidPath"
+        .InvalidText{}       -> "InvalidText"
+        .NoSpace{}           -> "NoSpace"
+        .ReadOnly{}          -> "ReadOnly"
+        .TooManyOpen         -> "TooManyOpen"
+        .Closed              -> "Closed"
+        .BrokenPipe          -> "BrokenPipe"
+        .TimedOut            -> "TimedOut"
+        .Unsupported{}       -> "Unsupported"
+        .Other{}             -> "Other"
     end
 end
 
@@ -847,7 +951,7 @@ end
 //
 pub fn handler(store: Store, param: String = "key") -> (Request) -> Response
     fn request ->
-        key = Request.path_value(request, param) |> Maybe.with_default("")
+        key = Request.path_value(request, param) |> Option.with_default("")
 
         case Store.get(store, key)
             Ok(object) ->
@@ -857,7 +961,7 @@ pub fn handler(store: Store, param: String = "key") -> (Request) -> Response
                     or response.status == Status.partial_content
                         and not String.starts_with(
                             Headers.get(response.headers, "Content-Type")
-                            |> Maybe.with_default(""),
+                            |> Option.with_default(""),
                             "multipart/",
                         )
 

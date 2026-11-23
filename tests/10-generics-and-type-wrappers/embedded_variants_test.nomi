@@ -3,7 +3,7 @@ struct Circle
 end
 
 struct Rectangle
-    width: Float
+    width:  Float
     height: Float
 end
 
@@ -51,22 +51,22 @@ end
 
 fn area(s: Shape) -> Float
     case s
-        Shape.Point -> 0.0
+        Shape.Point                      -> 0.0
         Shape.Rectangle{width:, height:} -> width * height
-        Shape.Circle{radius:} -> 3.14 * radius * radius
+        Shape.Circle{radius:}            -> 3.14 * radius * radius
     end
 end
 
 fn label(id: Identifier) -> String
     case id
         Identifier.UserId(name) -> name
-        Identifier.Anonymous -> "anonymous"
+        Identifier.Anonymous    -> "anonymous"
     end
 end
 
 fn describe(state: SessionState) -> String
     case state
-        .Expired -> "session has expired"
+        .Expired            -> "session has expired"
         SessionState.Active -> "session is active"
     end
 end
@@ -94,8 +94,10 @@ test "embedded structs coerce to their containing enum"
 
     assert circle_area(raw_circle) == 78.5
     assert area(c2) == 3.14
-    assert c.radius == 5.0
-    assert r.width == 3.0
+    assert Shape.Circle{radius:} = c
+    assert radius == 5.0
+    assert Shape.Rectangle{width:} = r
+    assert width == 3.0
     assert areas == [78.5, 12.0, 0.0]
 end
 

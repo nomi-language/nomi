@@ -229,9 +229,8 @@ end
 main.nomi:6:5: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
 -->
 
-Write `_ = compute()` to discard it on purpose. Moving `compute()` to the
-last line doesn't help either. It would become `main`'s result, and `main`
-can only return `Unit` or `Result<Unit, E>`.
+Moving `compute()` to the last line doesn't help here. It would become
+`main`'s result, and `main` can only return `Unit` or `Result<Unit, E>`.
 
 You can bind a name that is already in use. The new binding shadows the old
 one: from that line on, the name means the new value. Nothing is mutated.
@@ -272,8 +271,7 @@ dbg line 5:
   = "jane"
 -->
 
-`dbg` returns its value, so it can sit in a pipeline like this, at the end or
-between two stages.
+A bare `dbg` can end a pipeline like this, or sit between two stages.
 
 A binding that is replaced before anything reads it is an error. In
 `name = "Jane"` followed by `name = "John"`, the compiler reports that the
@@ -296,7 +294,7 @@ fn main()
     read_name = fn -> name
     name = 3
     dbg read_name() // "a"
-    dbg name // 3
+    dbg name        // 3
 end
 ```
 
@@ -332,11 +330,9 @@ dbg line 9:
   = 0
 -->
 
-`{}` alone could be a map of any key and value types, so you say which.
-The empty literals `[]` and `{}` are each collection's empty value, and each
-needs its type from somewhere: `[]` is a list, a vector or a set by the type
-it is given, as `[1, 2]` is. There are three ways to give
-a type:
+`{}` alone could be a map of any key and value types, and `[]` could be an
+empty list, vector or set of anything, so each needs its type from
+somewhere. There are three ways to give one:
 
 - Annotate the binding: `scores: Map<String, Int> = {}`. Use this when you
   name the value.
@@ -374,17 +370,18 @@ Spec: [Locally-determined bindings and turbofish](/spec/type-relations/#locally-
 
 ```nomi-run
 fn main()
-    total = begin
-        a = 10
-        b = 20
-        a + b
-    end
+    total =
+        begin
+            a = 10
+            b = 20
+            a + b
+        end
 
     dbg total
 end
 ```
 <!-- expect
-dbg line 8: total = 30
+dbg line 9: total = 30
 -->
 
 A `begin` ... `end` block runs its lines and gives the value of its last
@@ -420,28 +417,30 @@ fn main()
     size = if x > 50 then "big" else "small"
     dbg size
 
-    label = case x
-        0 -> "zero"
-        1 -> "one"
-        _ -> "many"
-    end
+    label =
+        case x
+            0 -> "zero"
+            1 -> "one"
+            _ -> "many"
+        end
 
     dbg label
 
-    range = case
-        x < 0 -> "negative"
-        x < 10 -> "small"
-        x < 100 -> "medium"
-        _ -> "large"
-    end
+    range =
+        case
+            x < 0   -> "negative"
+            x < 10  -> "small"
+            x < 100 -> "medium"
+            _       -> "large"
+        end
 
     dbg range
 end
 ```
 <!-- expect
 dbg line 5: size = "small"
-dbg line 13: label = "many"
-dbg line 22: range = "medium"
+dbg line 14: label = "many"
+dbg line 24: range = "medium"
 -->
 
 - `if` takes a `Bool` condition. With more after `then` on its line it is
@@ -449,7 +448,7 @@ dbg line 22: range = "medium"
   up to `else` or `end`, as a function's body does.
 - An `if` without `else` is a statement: its branch is `Unit`, such as a
   print, or leaves with `return`. A branch with a value needs an `else`,
-  and a value that may be absent is a `Maybe` with `None` as its `else`:
+  and a value that may be absent is an `Option` with `None` as its `else`:
   `if x > 50 then Some("big") else None`.
 - `case x` ... `end` compares `x` against each pattern in turn and uses the
   first arm that matches. `_` matches anything. An arm whose `->` ends its
@@ -464,7 +463,7 @@ the `if Pattern = expr` form.
 
 ```nomi-run
 once max_retries = 3
-once timeout_ms = 30 * 1000
+once timeout_ms  = 30 * 1000
 
 fn main()
     dbg max_retries
@@ -488,7 +487,9 @@ for constants and configuration.
 - An initializer is not a function body, so `?`, `return`, `break` and
   `continue` written directly in it are errors. A lambda inside it is a body
   of its own.
-- A `once` whose initializer reads itself traps with
+- A `once` whose initializer reads itself, directly or through the
+  functions it calls, is a compile error naming the chain. A cycle through
+  a function value or an interface value traps when it runs instead:
   `cyclic 'once' binding: 'a' depends on itself`.
 - A `once` may also stand in an inherent `impl` block and is read through
   its type: `Money.zero`.
@@ -518,8 +519,6 @@ Inside a function body, Nomi works out types from how values are used:
   type, or another `case` arm.
 - In `f: (Int) -> Int = fn x -> x + 1`, the lambda's `x` gets its type from the
   annotation, so you don't write `fn x: Int ->`.
-- In `m: Map<String, Int> = {}`, the annotation tells `{}` which map it
-  is.
 
 Inference stops at two boundaries.
 
@@ -551,9 +550,8 @@ main.nomi:2:5: binding 'm' type is not locally determined: it has unsolved type 
 
 The second line would tell the compiler that `m` maps `String` to `Int`.
 Nomi rejects the first line anyway, so that someone reading from the top
-knows what `m` is without looking ahead. The fix
-is an annotation or a type argument, as in
-[Type annotations](#type-annotations).
+knows what `m` is without looking ahead. The fix is an annotation or a type
+argument, as in [Type annotations](#type-annotations).
 
 Most lines in a function body need no annotation. You write types at
 signatures, and on the few bindings whose type the line itself doesn't show.

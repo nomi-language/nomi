@@ -22,6 +22,12 @@ func (e TypeError) withFix(fix *parser.Fix) TypeError {
 	return e
 }
 
+// coded is e with code as its Code and args as its Args.
+func (e TypeError) coded(code string, args ...string) TypeError {
+	e.Code, e.Args = code, args
+	return e
+}
+
 // nameFix is the Fix replacing the name n with text.
 func nameFix(title string, n *ast.Ident, text string) *parser.Fix {
 	return parser.Replace(title, n.Line, n.Col, n.Line, n.Col+len(n.Name), text)
@@ -39,7 +45,7 @@ func undefinedVariableConfusion(e TypeError, n *ast.Ident) (TypeError, bool) {
 		lit := strings.ToUpper(n.Name[:1]) + n.Name[1:]
 		return e.WithHint("the Bool literal is '" + lit + "'").withFix(nameFix("Write `"+lit+"`", n, lit)), true
 	case nullNames[n.Name]:
-		return e.WithHint("Nomi has no null: a value that may be absent is a `Maybe<T>`, `None` or `Some(value)`").
+		return e.WithHint("Nomi has no null: a value that may be absent is an `Option<T>`, `None` or `Some(value)`").
 			withFix(nameFix("Write `None`", n, "None")), true
 	}
 	return e, false
@@ -71,7 +77,7 @@ var methodAliases = map[string][]string{
 	"strip":         {"trim"},
 	"is_empty":      {"is_empty"},
 	"empty":         {"is_empty"},
-	"first":         {"head", "first"},
+	"head":          {"first"},
 	"keys":          {"keys"},
 	"values":        {"values"},
 	"get":           {"get"},
@@ -166,10 +172,10 @@ func (c *checker) methodCallOwner(t Type, name string) (owner, fn string, ok boo
 			if sym, _ := c.resolveTypeMethodSymbol(o, cand, ""); sym != nil {
 				return o, cand, true
 			}
-			if provs := c.interfacesWritingMethod(o, cand); len(provs) == 1 {
-				return provs[0], cand, true
+			if provs := c.interfacesWritingMethod(o, OriginUnresolved, cand); len(provs) == 1 {
+				return provs[0].Name, cand, true
 			}
-			if o == "Iter" || len(c.interfacesWritingMethod(o, cand)) > 1 {
+			if o == "Iter" || len(c.interfacesWritingMethod(o, OriginUnresolved, cand)) > 1 {
 				if names := c.typeMemberNames(o); containsString(names, cand) {
 					return o, cand, true
 				}
@@ -179,15 +185,19 @@ func (c *checker) methodCallOwner(t Type, name string) (owner, fn string, ok boo
 	return "", "", false
 }
 
+// stdSetType is std's Set, whose `add` setAddHint explains.
+var stdSetType = StdType{Module: "std/sets", Name: "Set"}
+
 // setAddHint is the hint for `Set.add(s, x)` with an element where the
 // second Set goes: `Set.add` is Add's function, the union `+`, and
-// `Set.insert` adds one element. "" for any other call or argument.
-func setAddHint(callee ast.Node, want, have Type) string {
+// `Set.insert` adds one element. The qualifier is std's Set by the type it
+// names (qualifierOf). "" for any other call or argument.
+func (c *checker) setAddHint(callee ast.Node, want, have Type) string {
 	fa, ok := callee.(*ast.FieldAccess)
 	if !ok || fa.Field == nil || fa.Field.Name != "add" {
 		return ""
 	}
-	if ti, ok := fa.Object.(*ast.TypeIdent); !ok || ti.Name != "Set" {
+	if c.fa.qualifierOf(fa.Object).Std != stdSetType {
 		return ""
 	}
 	if typeHeadName(want) != "Set" || typeHeadName(have) == "Set" {
@@ -198,14 +208,15 @@ func setAddHint(callee ast.Node, want, have Type) string {
 
 // aliasMemberHint is the hint for `Owner.name`, a member owner lacks under
 // the name another language gives it (methodAliases): `List.size` is
-// `List.length`. "" when owner has none of the aliases.
-func (c *checker) aliasMemberHint(owner, name string) string {
+// `List.length`, and alias is that name. Both are "" when owner has none
+// of the aliases.
+func (c *checker) aliasMemberHint(owner, name string) (hint, alias string) {
 	for _, cand := range methodAliases[strings.ToLower(snakeCase(name))] {
 		if sym, _ := c.resolveTypeMethodSymbol(owner, cand, ""); cand != name && sym != nil {
-			return fmt.Sprintf("did you mean `%s.%s`?", owner, cand)
+			return fmt.Sprintf("did you mean `%s.%s`?", owner, cand), cand
 		}
 	}
-	return ""
+	return "", ""
 }
 
 // functionNotFieldHint is the hint for `value.name` read as a field of a

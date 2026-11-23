@@ -275,7 +275,6 @@ module.exports = grammar({
       $.group_declaration,
       $.import_statement,
       $.import_block,
-      $.gopkg_declaration,
       $._expression_or_statement,
     ),
 
@@ -451,7 +450,7 @@ module.exports = grammar({
       alias($._import_path_keyword, $.identifier),
     ),
 
-    _import_path_keyword: _ => token(prec(-1, /and|as|assert|begin|break|case|continue|dbg|defer|else|end|enum|export|extern|fn|for|if|impl|import|in|interface|is|not|once|opaque|or|pub|refute|return|self|setup|struct|tap|test|then|todo|type(alias)?|unreachable|where|with/)),
+    _import_path_keyword: _ => token(prec(-1, /and|as|assert|begin|break|case|continue|dbg|defer|else|end|enum|export|extern|fn|for|if|impl|import|in|interface|is|not|once|opaque|or|pub|refine|refute|return|self|setup|struct|tap|test|then|todo|type(alias)?|unreachable|when|where|with/)),
 
     import_selector: $ => prec.right(seq(
       ':',
@@ -497,22 +496,6 @@ module.exports = grammar({
       optional(seq('as', choice($.identifier, $.type_identifier))),
     ),
 
-    gopkg_declaration: $ => seq(
-      'gopkg',
-      field('path', $.string),
-      optional(seq(
-        'as',
-        field('alias', choice($.identifier, '_')),
-      )),
-    ),
-
-    go_selector_binding: $ => seq(
-      'go',
-      field('package', choice($.identifier, '_')),
-      token.immediate('.'),
-      field('symbol', choice($.identifier, $.type_identifier)),
-    ),
-
     // Functions
     function_definition: $ => prec.right(seq(
       optional(choice($.pub, $.export)),
@@ -536,7 +519,7 @@ module.exports = grammar({
       $.parameters,
       optional(seq('->', field('return_type', $._type))),
       optional($.where_clause),
-      choice(seq(optional($._statement_end), $.go_selector_binding), $.body),
+      $.body,
     )),
 
     // Host declarations
@@ -726,9 +709,10 @@ module.exports = grammar({
     // Struct and enum forms are separate top-level rules
     // (struct_definition, enum_definition).
     //
-    // Modifier order: `pub`? `opaque`? `type`. `opaque` is only valid on
-    // distinct types (those with an `Inner` representation); the analyzer
-    // enforces.
+    // Modifier order: `pub`? `opaque`? `type` or `refine`. `opaque` is
+    // only valid on distinct types (those with an `Inner` representation);
+    // the analyzer enforces. `refine` declares a refinement of the types
+    // after its name, which `and` joins.
     //
     // The inner type is `_distinct_inner_type` (not the full `_type`):
     // the Go parser only admits TYPE_IDENT / IDENT / LPAREN starts there,
@@ -736,14 +720,27 @@ module.exports = grammar({
     type_definition: $ => prec.right(seq(
       optional($.pub),
       optional('opaque'),
-      'type',
+      choice('type', 'refine'),
       field('name', $.qualified_type_identifier),
       optional($.type_parameters),
-      optional(choice(
-        $.go_selector_binding,
+      optional(seq(
         $._distinct_inner_type,
+        // A refinement's parents after the first, or the rest of the
+        // intersection a `type` wraps:
+        // `refine PositiveInt NonNegativeInt and NonZeroInt when ...`.
+        repeat(seq('and', $._distinct_inner_type)),
+        // Bounds on the type parameters:
+        // `refine Sorted<T> List<T> where T: Comparable when ...`.
+        optional($.where_clause),
+        optional($.refinement_rule),
       )),
     )),
+
+    // A rule: `when` and the function from the type to Bool that every
+    // value satisfies, a lambda or a function's name, on the line a `type`'s
+    // or `refine`'s header ends on (`refine Port Int when fn p -> p >= 1`)
+    // or as a struct body's last item.
+    refinement_rule: $ => seq('when', field('rule', $._expression)),
 
     // The type expressions admitted as a distinct type's RHS — everything
     // except `self` and an anonymous struct type (`struct` owns record
@@ -770,10 +767,12 @@ module.exports = grammar({
     ),
 
     // Struct bodies hold newline-separated fields plus the type's own
-    // inherent API (`fn` / `once`). Interface impls, derives, and tests stay
-    // outside the type.
+    // inherent API (`fn` / `once`), and a rule, which the Go
+    // parser admits only as the last item, after every field. Interface
+    // impls, derives, and tests stay outside the type.
     struct_body: $ => typeBody($, choice(
       $.field_definition,
+      $.refinement_rule,
       $.function_definition,
       $.extern_func_definition,
       $.once_binding,
@@ -811,15 +810,18 @@ module.exports = grammar({
       ),
     ),
 
-    // Type alias — `typealias Name Target` (regular type alias) or
-    // `typealias Name A and B` (bound alias, conjunction of interfaces
-    // usable only in `where T: Name` positions).
-    type_alias: $ => seq(
+    // Type alias — `typealias Name Target`, `typealias Pair<T> (T, T)`,
+    // `typealias Sortable<T> List<T> where T: Comparable`, or `typealias
+    // Name A and B` (an intersection, or a bound list in `where T: Name`
+    // positions).
+    type_alias: $ => prec.right(seq(
       optional($.pub),
       'typealias',
       field('name', $.qualified_type_identifier),
+      optional($.type_parameters),
       field('type', $._type),
-    ),
+      optional($.where_clause),
+    )),
 
     // Interface
     //
@@ -839,7 +841,6 @@ module.exports = grammar({
       'interface',
       field('name', $.type_identifier),
       optional($.type_parameters),
-      optional(seq('extends', $._type)),
       optional($.where_clause),
       typeBody($, $.interface_method),
     ),
@@ -2160,33 +2161,13 @@ module.exports = grammar({
     // `in` is the membership test (`x in xs`), at `==`'s precedence. The
     // compiler rejects a chain with a comparison (`x in a < b`), which this
     // grammar reads by precedence.
-    binary_expression: $ => choice(
-      ...[
-        ['+', 8], ['-', 8], ['*', 9], ['/', 9], ['%', 9],
-        ['|||', 8], ['^^^', 8], ['&&&', 9], ['<<<', 9], ['>>>', 9],
-        ['==', 4], ['!=', 4], ['in', 4], ['<', 5], ['>', 5], ['<=', 5], ['>=', 5],
-      ].map(([op, p]) =>
-        prec.left(p, seq($._expression, op, $._expression))
-      ),
-      prec.left(3, seq($._expression, 'and', $._expression)),
-      prec.left(2, seq($._expression, 'or', $._expression)),
-    ),
+    binary_expression: $ => binaryExpression($._expression),
 
-    lambda_body_binary_expression: $ => choice(
-      ...[
-        ['+', 8], ['-', 8], ['*', 9], ['/', 9], ['%', 9],
-        ['|||', 8], ['^^^', 8], ['&&&', 9], ['<<<', 9], ['>>>', 9],
-        ['==', 4], ['!=', 4], ['in', 4], ['<', 5], ['>', 5], ['<=', 5], ['>=', 5],
-      ].map(([op, p]) =>
-        prec.left(p, seq($._lambda_body_expression, op, $._lambda_body_expression))
-      ),
-      prec.left(3, seq($._lambda_body_expression, 'and', $._lambda_body_expression)),
-      prec.left(2, seq($._lambda_body_expression, 'or', $._lambda_body_expression)),
-    ),
+    lambda_body_binary_expression: $ => binaryExpression($._lambda_body_expression),
 
     // `value is Pattern`: whether the value matches the pattern, as a `case`
     // arm's would. It binds like `==` (4), so `not x is P` negates the test
-    // and `xs |> List.head() is Some(_)` tests the pipe's result. The pattern
+    // and `xs |> List.first() is Some(_)` tests the pipe's result. The pattern
     // holds an `or` only in parentheses (`kind is (.A or .B)`): a bare `or`
     // after it is the Boolean `or`, since `or_pattern` (2) binds below the
     // test. The compiler rejects a chain with a comparison (`a == b is P`,
@@ -2344,7 +2325,7 @@ module.exports = grammar({
     ))),
 
     // A postfix `!`, `Map.get(m, k)!`, `user.nickname!`: unwraps the
-    // Result or Maybe of the expression it is written against. It binds as
+    // Result or Option of the expression it is written against. It binds as
     // tightly as a call or a field access, so `a.b!.c` reads `(a.b)!.c`.
     unwrap_expression: $ => prec(12, seq(field('value', $._expression), $.bang)),
     lambda_body_unwrap_expression: $ => prec(12, seq(field('value', $._lambda_body_expression), $.bang)),
@@ -2417,6 +2398,22 @@ module.exports = grammar({
     ))),
   },
 });
+
+// The operators of a `binary_expression` over operand, each at its level,
+// reading left to right. The levels are the Go parser's
+// (internal/token/precedence.go), as are those of `is`, `as`, the ranges,
+// `|>` and the prefix operators above; TestPrecedenceTablesMatch
+// (internal/docscheck) holds every one of them to that table.
+function binaryExpression(operand) {
+  return choice(
+    ...[
+      ['+', 8], ['-', 8], ['*', 9], ['/', 9], ['%', 9],
+      ['|||', 8], ['^^^', 8], ['&&&', 9], ['<<<', 9], ['>>>', 9],
+      ['==', 4], ['!=', 4], ['in', 4], ['<', 5], ['>', 5], ['<=', 5], ['>=', 5],
+      ['and', 3], ['or', 2],
+    ].map(([op, p]) => prec.left(p, seq(operand, op, operand))),
+  );
+}
 
 function commaSep(rule) {
   return optional(commaSep1(rule));

@@ -25,13 +25,13 @@ pub enum Error
 end
 
 /// The number `text` writes, or `None` when it writes none.
-pub fn number(text: String) -> Maybe<Int>
+pub fn number(text: String) -> Option<Int>
     String.to_int(text)
 end
 
 /// The number `text` writes, or an `Err` saying what was there instead.
 pub fn parse(text: String) -> Result<Int, Error>
-    Maybe.to_result(number(text), .NotANumber{text:})
+    Option.to_result(number(text), .NotANumber{text:})
 end
 
 /// The number `text` writes. The caller promises it writes one, and a
@@ -63,7 +63,7 @@ fn total(reader: Reader, read: (String) -> Result<Int, Error>) -> Result<Int, Er
     next = Reader.read_line(reader) |> Result.map_err(Error.Io)
 
     case next?
-        None -> Ok(0)
+        None       -> Ok(0)
         Some(line) -> Ok(read(line)? + total(reader, read)?)
     end
 end
@@ -91,10 +91,11 @@ test "a failure the caller handles is an Err"
 end
 
 test "a broken promise traps"
-    outcome = concurrent
-        task = Task.spawn(fn -> error_handling.parse_trusted("a"))
-        Task.outcome(task)
-    end
+    outcome =
+        concurrent
+            task = Task.spawn(fn -> error_handling.parse_trusted("a"))
+            Task.outcome(task)
+        end
 
     assert .Failed(_) = outcome
 end
@@ -116,10 +117,11 @@ end
 test "a resource is released when the work traps"
     reader = Reader.from_text("1\nx\n3\n")
 
-    outcome = concurrent
-        task = Task.spawn(fn -> error_handling.sum_trusted_lines(reader))
-        Task.outcome(task)
-    end
+    outcome =
+        concurrent
+            task = Task.spawn(fn -> error_handling.sum_trusted_lines(reader))
+            Task.outcome(task)
+        end
 
     assert .Failed(_) = outcome
     assert is_closed(reader)

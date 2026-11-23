@@ -134,6 +134,18 @@ func (d *Decoder) fits(n int) {
 // Fits is fits, for another codec.
 func (d *Decoder) Fits(n int) { d.fits(n) }
 
+// elem numbers p, the address of an element of a slice being written in
+// place, so a pointer to the element written later is written by its
+// number and reads back as the decoded element's address. A pointer to it
+// written before its slice would read back as a copy, so that panics: a
+// writer writes the trees before what points into them.
+func (e *Encoder) elem(p any) {
+	if _, seen := e.ids[p]; seen {
+		panic(fmt.Sprintf("astcodec: a %T into a slice written before the slice", p))
+	}
+	e.ids[p] = len(e.ids)
+}
+
 // sliceKey is a slice's identity: its elements' address, its length and
 // its type.
 type sliceKey struct {
@@ -168,6 +180,28 @@ func (e *Encoder) expansion(x *ast.Expansion) {
 	}
 	e.uint(1)
 	e.string(x.Keyword)
+}
+
+// implPending writes what a withheld impl block set aside
+// (ast.ImplBlock.WithheldParts): 0 for a block never withheld, 1 for one
+// that holds those parts, written already as its interface and items, and
+// 2 and the parts for one that does not.
+func (e *Encoder) implPending(x *ast.ImplBlock) {
+	iface, items, ok := x.WithheldParts()
+	switch {
+	case !ok:
+		e.uint(0)
+	case x.Interface == iface && len(x.Items) == len(items) && (x.Items == nil) == (items == nil) &&
+		(len(items) == 0 || unsafe.SliceData(x.Items) == unsafe.SliceData(items)):
+		e.uint(1)
+	default:
+		e.uint(2)
+		e.value(iface)
+		e.len(items == nil, len(items))
+		for _, n := range items {
+			e.value(n)
+		}
+	}
 }
 
 // Decoder reads what an Encoder wrote.
@@ -385,6 +419,31 @@ func (d *Decoder) bigInt() *big.Int {
 		d.fail("a bad big number")
 	}
 	return v
+}
+
+func (d *Decoder) implPending(x *ast.ImplBlock) {
+	switch d.uint() {
+	case 0:
+	case 1:
+		x.SetWithheldParts(x.Interface, x.Items)
+	case 2:
+		var iface ast.TypeExpr
+		if v := d.value(); v != nil {
+			iface = v.(ast.TypeExpr)
+		}
+		var items []ast.Node
+		if n := d.len(); n >= 0 {
+			items = make([]ast.Node, n)
+			for i := range items {
+				if v := d.value(); v != nil {
+					items[i] = v.(ast.Node)
+				}
+			}
+		}
+		x.SetWithheldParts(iface, items)
+	default:
+		d.fail("a bad withheld block")
+	}
 }
 
 func (d *Decoder) expansion() *ast.Expansion {

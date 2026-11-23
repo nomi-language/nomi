@@ -5,103 +5,58 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// The type-parameter dispatch seam: `T.method(x)` where `T` is a BOUNDED type
+// Bounded generic functions: `T.method(x)` where `T` is a bounded type
 // parameter of the enclosing function.
 //
-// # The seam has two parts, and conflating them is a bug
+// # What the seam holds
 //
-// Part (a), WHICH INTERFACE. A type parameter's interface bound names decide
-// which interface a `T.method` call goes through. That is a compile-time fact:
-// the bound picks the *ifaceDef, and therefore the dispatch table, before
-// anything runs.
+// A type parameter's interface bound names decide which interface a
+// `T.method` call goes through. That is a compile-time fact: the bound picks
+// the *ifaceDef before anything runs.
 //
-// Part (b), WHICH IMPL. Bound names can never answer this. For
-// `FromJson.from_json(json: Json) -> Result<self, …>`, self occurs only in the
-// RETURN, so a dispatch on the first argument's runtime type probes `Json`
-// and every `impl FromJson for List<T>` is unreachable. The answer needs a
-// SEPARATE binding carrying the concrete type ARGUMENT.
+// Bound names cannot say which impl. For
+// `FromJson.from_json(json: Json) -> Result<self, …>`, self occurs only in
+// the return, so the first argument's runtime type is `Json` and selects no
+// `impl FromJson for List<T>`. The impl follows from the concrete type
+// argument: a call or a function value lowers an instance of the function at
+// that argument (irMonoTemplate, irfuncbody.go). The body under the seam's
+// own signature is lowered nowhere. What it does for every type is its
+// abstract body's, an instance at its own type parameter (abstract.go),
+// where such a call has no receiver to dispatch on and is a call through
+// the bound (boundcall.go).
 //
-// That binding is a parameter: one `*rt.TypeID` per bounded type
-// parameter, immediately after `fr`. `rt.Method.At(tid)` is the lookup, beside
-// the receiver-driven `Get(d Dyn)` and delegated to by it, so the runtime has
-// exactly one map probe and one trap message.
+// # A bounded type parameter is an existential over its bound
 //
-// # Why a bounded type parameter is an EXISTENTIAL over its bound
-//
-// `T` lowers to the kind an interface-typed parameter already has —
-// `existential(bound)`, i.e. `rt.Dyn`. Not a new tag, and that is the whole
-// reason: `coerce` already boxes a concrete value into an existential at the
-// position the checker accepted the widening, table dispatch already handles
-// one, and `zeroSized`, `nomi`, `packageNeutral`, inspect and equality all
-// already answer for `tagIface`. A `tagTypeParam` would have to be added to
-// each of those switches correctly, and the failure mode of missing one is a
-// silent wrong answer rather than a refusal.
-//
-// # The dictionary is required at EVERY call, and the fallback is REFUSED
-//
-// There is one route, because the choice can be made statically and the
-// residue is small enough to refuse:
-//
-//   - a turbofish gives the type argument directly (`origin<Meters>()`);
-//   - with no turbofish, `T` is solved from the ARGUMENTS' static kinds, which
-//     is more precise than probing a receiver's runtime type;
-//   - inside another generic, an argument already erased to `T`'s bound
-//     resolves to the ENCLOSING seam's own dictionary, resolving each argument
-//     through the caller's own bindings first, and it is what makes a bounded
-//     generic self-recursive;
-//   - and when none of those answers, the call is REFUSED by name rather than
-//     emitted against a nil dictionary. Such a program checks clean and has no
-//     type argument to dispatch on (`Zero.zero()` with no argument), so a
-//     refusal is the fail-safe direction and not a lost capability.
-//
-// One route means no run-time branch in the lowered body, and — more
-// importantly — no hand-written walk over the body to discover whether the
-// dictionary is needed. A walk that skips a node kind looks finished from every
-// angle except the one it skips.
+// In the seam's signature `T` has the kind an interface-typed parameter has,
+// `existential(bound)`. `nomi`, `packageNeutral` and equality
+// already answer for `tagIface`.
 //
 // # Scope
 //
-// Exactly ONE type parameter, with exactly ONE bound that resolves to an
-// interface this gen can see. Two or more type parameters DECLINE — they do not
-// get a refusal of their own — because a turbofish's positional order is by
-// first appearance across the parameter and return types, which is a no-op
-// only for a single parameter. Getting that ordering wrong binds the wrong type
-// to the wrong parameter, in silence. Declining leaves the `generic function`
-// refusal in charge.
+// Exactly one type parameter, whose bounds each resolve to an interface this
+// gen can see. Two or more type parameters decline, and they get no refusal
+// of their own: declining leaves genericSignature (generic.go) to decide the
+// signature.
 //
-// Generic IMPL blocks, generic impl functions, generic interfaces and generic
-// type declarations keep their own refusals. So the impl half of part (b),
-// unifying an impl's receiver type-expression against a call-site type
-// argument, is NOT handled here.
+// Generic impl blocks, generic impl functions, generic interfaces and generic
+// type declarations are not handled here.
 
 // dictTypeParam is one bounded type parameter as the builder carries it.
 type dictTypeParam struct {
 	// nomi is the type parameter's Nomi name, `T`.
 	nomi string
 	// bounds are the interfaces the type parameter's bounds resolved to, in
-	// SOURCE order. Part (a): they decide the dispatch table, at compile time.
-	// Never empty, and every element non-nil.
+	// source order. Never empty, and every element non-nil.
 	//
-	// A LIST rather than one interface because `where T: Display and Greet` is
-	// one type parameter with two contracts. The bounds are scanned for one
-	// whose interface declares the method, so the method decides which table,
-	// per call, and the list is the thing scanned.
+	// A list and not one interface because `where T: Display and Greet` is
+	// one type parameter with two contracts.
 	bounds []*ifaceDef
 }
 
-// repr is the bound a value of this type parameter is BOXED under.
-//
-// The first, and the choice is arbitrary on purpose rather than for want of a
-// better one: `existential(d)` renders `rt.Dyn` for every d — `{TID, V}`, which
-// carries no interface identity at run time — so all of a type parameter's
-// bounds produce the same Go type and the same value. The iface in the KIND is
-// compile-time bookkeeping about which contract a position was accepted under,
-// and every site that compares it is taught below to accept any bound of the
-// same type parameter.
-//
-// What is NOT arbitrary is that there is exactly one of them. Two boxes for one
-// value would be two kinds for one variable, and `coerce` would then have a
-// wanted type that depends on which bound a reader happened to name.
+// repr is the bound the type parameter's kind is an existential over: the
+// first. The iface in the kind records which contract a position was
+// accepted under, and there is exactly one per type parameter, so a variable
+// of type `T` has one kind whichever bound a reader names.
 func (p *dictTypeParam) repr() *ifaceDef { return p.bounds[0] }
 
 // dictSeam is one generic function's type parameters.
@@ -122,24 +77,25 @@ func (s *dictSeam) at(name string) *dictTypeParam {
 	return nil
 }
 
-// --- part (a): collecting the bounds ----------------------------------------
+// --- collecting the bounds ---------------------------------------------------
 
 // typeParamBound is one type parameter's name and the base names of its
 // interface bounds.
 type typeParamBound struct {
 	name   string
 	bounds []string
+	// exprs is each bound as written, in the order of bounds.
+	exprs []ast.TypeExpr
 }
 
 // typeParamBoundsOf merges a function's `<T>` header with its `where` clauses
 // into one bound list per type parameter, deduped, in declaration order.
 //
-// Both are read because the two fields are not interchangeable and neither is the whole answer: `ast.TypeParam.Bounds`
-// carries INTERNAL/SYNTHESIZED constraints only (ast.go's own comment), source
-// constraints live in WhereClauses, and the parser REJECTS the inline spelling
-// outright — `fn f<T: Shout>(x: T)` is a parse error advising `<T>` plus
-// `where T: Shout`. So reading either field alone answers for a population that
-// does not exist.
+// Both are read because neither is the whole answer: `ast.TypeParam.Bounds`
+// carries internal and synthesized constraints only (internal/ast/ast.go's own comment),
+// source constraints live in WhereClauses, and the parser rejects the inline
+// spelling: `fn f<T: Shout>(x: T)` is a parse error advising `<T>` plus
+// `where T: Shout`.
 func typeParamBoundsOf(tps []ast.TypeParam, where []ast.WhereConstraint) []typeParamBound {
 	if len(tps) == 0 {
 		return nil
@@ -153,8 +109,9 @@ func typeParamBoundsOf(tps []ast.TypeParam, where []ast.WhereConstraint) []typeP
 		index[tp.Name] = len(out)
 		out = append(out, typeParamBound{name: tp.Name})
 	}
-	add := func(name, bound string) {
+	add := func(name string, te ast.TypeExpr) {
 		i, ok := index[name]
+		bound := analysis.TypeExprBaseName(te)
 		if !ok || bound == "" {
 			return
 		}
@@ -164,15 +121,16 @@ func typeParamBoundsOf(tps []ast.TypeParam, where []ast.WhereConstraint) []typeP
 			}
 		}
 		out[i].bounds = append(out[i].bounds, bound)
+		out[i].exprs = append(out[i].exprs, te)
 	}
 	for _, tp := range tps {
 		for _, b := range tp.Bounds {
-			add(tp.Name, analysis.TypeExprBaseName(b))
+			add(tp.Name, b)
 		}
 	}
 	for _, wc := range where {
 		for _, b := range wc.Bounds {
-			add(wc.Name, analysis.TypeExprBaseName(b))
+			add(wc.Name, b)
 		}
 	}
 	return out
@@ -221,7 +179,7 @@ func (g *gen) withInferredBounds(fd *ast.FuncDef, bounds []typeParamBound) []typ
 // annotation at any position other than the whole annotation being that bare
 // name.
 //
-// `x: T` is bare and answers false; `m: Maybe<T>`, `xs: List<T>` and
+// `x: T` is bare and answers false; `m: Option<T>`, `xs: List<T>` and
 // `f: (T) -> Bool` all answer true. See dictSeamFor's depth decline for why.
 //
 // The traversal is markMentionedParams, genericmono.go's, rather than another
@@ -249,27 +207,18 @@ func boundedParamAtDepth(fd *ast.FuncDef, name string) bool {
 
 // dictSeamFor builds the seam for a generic function, or declines.
 //
-// Declines rather than refuses, in every arm and on purpose: everything it turns
-// down is already refused as `generic function` at the declaration, and a second
-// key for the same declaration would report one refusal twice. See
-// unsupported.go, and the file comment above for why 2+ type parameters is one
-// of those arms rather than a capability.
+// It declines and never refuses: declaredSignature (native.go) asks
+// genericSignature next, which records the construct funcDecl reports, and a
+// second key for the same declaration would report one refusal twice.
 //
-// ONE type parameter, with ANY NUMBER of bounds each resolving to a lowerable
-// interface. The two limits have different reasons: 2+ type parameters
-// decline because a TURBOFISH's positional order is
-// `orderTypeParamsForTurbofish`'s and re-encoding it here would be a second
-// copy of a rule whose failure mode is silent, whereas a second BOUND on one
-// type parameter adds no position to order — it adds a contract, and
-// `dictTypeParam.declares` picks the table per method exactly as
-// `typeParamDispatchIface` does.
+// One type parameter, with any number of bounds each resolving to a lowerable
+// interface. Two or more type parameters decline.
 func (g *gen) dictSeamFor(fd *ast.FuncDef) (*dictSeam, bool) {
 	bounds := typeParamBoundsOf(fd.TypeParams, fd.WhereClauses)
-	// The bounds nobody WROTE. `Debug` is universal, so a developer inspecting a
+	// The bounds nobody wrote. `Debug` is universal, so a developer inspecting a
 	// value writes `fn f<T>(x: T) { io.inspect(x) }` with no annotation and the
 	// checker rejects nothing. Without the inferred bound this function would
-	// have no bound to resolve, and the body's `Debug.inspect(x)` would refuse
-	// at a `tagTypeParam` receiver that carries no identity to dispatch on.
+	// have no bound to resolve.
 	//
 	// The checker records the bound its own conformance check inferred
 	// (`recordInferredBoundOnTypeParam`), keyed on the DECLARATION NODE. Merged
@@ -284,20 +233,20 @@ func (g *gen) dictSeamFor(fd *ast.FuncDef) (*dictSeam, bool) {
 	if len(bounds) != 1 || len(bounds[0].bounds) == 0 {
 		return nil, false
 	}
-	// A BOUNDED TYPE PARAMETER AT DEPTH IN A PARAMETER ANNOTATION — `m: Maybe<T>`
-	// rather than `x: T`. The dictionary cannot serve the shape at all.
+	// A bounded type parameter at depth in a parameter annotation: `m: Option<T>`
+	// and not `x: T`. The seam's signature cannot serve the shape at all.
 	//
-	// Part (a) makes a bounded type parameter an existential over its bound
-	// (dictTypeParamKind), so `m: Maybe<T>` resolves to `Maybe<Display>` and the
+	// A bounded type parameter is an existential over its bound
+	// (dictTypeParamKind), so `m: Option<T>` resolves to `Option<Display>` and the
 	// signature demands a container whose PAYLOAD is already erased. For
-	// `fn label<T>(prefix: String, m: Maybe<T>) -> String where T: Display`:
+	// `fn label<T>(prefix: String, m: Option<T>) -> String where T: Display`:
 	//
-	//	label("a: ", Some(1))        argument type mismatch | Maybe<Display> got Maybe<Int>
+	//	label("a: ", Some(1))        argument type mismatch | Option<Display> got Option<Int>
 	//	label<Int>("a: ", Some(1))   IDENTICAL — the turbofish changes what SOLVES
 	//	                             the parameter, not what the signature declares
-	//	m: Maybe<Display> = Some(1)  binding type mismatch — source cannot even
+	//	m: Option<Display> = Some(1)  binding type mismatch — source cannot even
 	//	                             CONSTRUCT the value the signature wants
-	//	both<T>(x: T, m: Maybe<T>)   still refuses, so a bare occurrence elsewhere
+	//	both<T>(x: T, m: Option<T>)   still refuses, so a bare occurrence elsewhere
 	//	                             does not rescue the depth one
 	//
 	// So the served population is EMPTY, and the fourth row is why the test is
@@ -305,7 +254,7 @@ func (g *gen) dictSeamFor(fd *ast.FuncDef) (*dictSeam, bool) {
 	// is enough to make the call unwritable.
 	//
 	// Declining hands the declaration to monomorphization, which lowers the
-	// shape (`fn wrap<T>(m: Maybe<T>) -> Int`): in an instance the bound
+	// shape (`fn wrap<T>(m: Option<T>) -> Int`): in an instance the bound
 	// dissolves — `T` is `Int` and `Display.to_string(v)` is an ordinary
 	// concrete dispatch. The `where T: Struct` arm below declines for the same
 	// reason.
@@ -316,36 +265,30 @@ func (g *gen) dictSeamFor(fd *ast.FuncDef) (*dictSeam, bool) {
 	if boundedParamAtDepth(fd, bounds[0].name) {
 		return nil, false
 	}
-	// A BOUND ALIAS is a NAME for a conjunction, expanded to the names it
-	// spells before the resolver sees any of them. `where T: ShowAndTag` and
-	// `where T: Showable and Tagged` then reach `dictBoundIface` with the same
-	// list, which is the whole of it — the conjunction itself already has a
-	// representation here, because `bounds` is a list. See typealias.go.
-	//
-	// Names only, and stopping at `dictBoundIface`: whatever that resolver
-	// turns down is turned down identically whichever spelling produced the
-	// name, so the expansion cannot admit a bound the direct spelling refuses.
-	names := g.expandBoundAliases(bounds[0].bounds)
-	if len(names) == 0 {
+	// The bounds' interfaces are the ones the checker resolved
+	// (boundIfaces). A BOUND ALIAS names a conjunction, which the checker
+	// records as its members, so `where T: ShowAndTag` and `where T:
+	// Showable and Tagged` reach the same list — the conjunction itself
+	// already has a representation here, because `bounds` is a list. See
+	// typealias.go.
+	ifaces, resolved := g.boundIfaces(fd, bounds[0].name)
+	if !resolved || len(ifaces) == 0 {
 		return nil, false
 	}
-	defs := make([]*ifaceDef, 0, len(names))
-	for _, name := range names {
-		d, found := g.dictBoundIface(name)
-		if !found || !d.lowerable {
+	defs := make([]*ifaceDef, 0, len(ifaces))
+	for _, d := range ifaces {
+		if !d.lowerable {
 			return nil, false
 		}
 		if d.decl != nil && len(d.decl.Methods) == 0 {
-			// A bound that DECLARES NOTHING TO DISPATCH: no function
-			// requirement. A dictionary exists to carry the identity a
-			// `T.method(x)` inside the body dispatches on, so
-			// such a bound gives it nothing to do: the seam would thread a
-			// `*rt.TypeID` no emitted line reads.
+			// A bound that declares nothing to dispatch: no function
+			// requirement. The seam exists for a `T.method(x)` inside the
+			// body, and such a bound has no method to call.
 			//
-			// Declining leaves the declaration to monomorphization, which is the
-			// right owner for it — `signature()` asks `dictSignature` first and
-			// `monoTemplateFor` on decline, so a decline here is a HANDOFF and
-			// not a refusal.
+			// Declining leaves the declaration to monomorphization:
+			// declaredSignature asks `dictSignature` first and
+			// `genericSignature` and `monoTemplateFor` on decline, so a
+			// decline here is a handoff and not a refusal.
 			//
 			// THE DECLARATION AND NOT `d.order`. `d.order` is filled by
 			// `resolveIfaces`, which runs AFTER `declareFuncs`, and
@@ -358,9 +301,9 @@ func (g *gen) dictSeamFor(fd *ast.FuncDef) (*dictSeam, bool) {
 			// `std/structs.Struct` is the case this arm exists for: a universal
 			// structural marker whose one declared function is not
 			// dispatchable, so structiface.go's canonical declaration carries no
-			// methods. Without this decline `where T: Struct` would move a shape
-			// like `11-interfaces-and-impls/structural_interfaces` off
-			// monomorphization and onto a dictionary with nothing in it.
+			// methods. Without this decline `where T: Struct` would give a shape
+			// like `11-interfaces-and-impls/structural_interfaces` a seam
+			// signature with no method behind it.
 			return nil, false
 		}
 		defs = append(defs, d)
@@ -371,30 +314,77 @@ func (g *gen) dictSeamFor(fd *ast.FuncDef) (*dictSeam, bool) {
 	}}}, true
 }
 
-// dictBoundIface resolves a type parameter's BOUND to the *ifaceDef whose
-// dispatch table part (a) selects: this module's own declaration, a sibling
-// file's mirror, or a stdlib interface's shared def, in that order.
-//
-// The order is `stdIfaceNamed`'s own and is asked for through it rather than
-// re-spelled, so a user declaration wins here for the same reason it wins at
-// every other position — see stdiface.go, which states why the analyzer's
-// module scope is not a shadow oracle for interfaces.
-//
-// A bound needs the stdlib arm as every other interface position does.
-// `Display` and `Comparable` carry `stdIfaceSpecs` rows and a process-wide
-// `*ifaceDef`, read by an annotation (types.go), an `impl` header (impl.go), an
-// inferred position (`projectStdIface`), a cross-file kind (foreign.go) and a
-// refusal reason (sigreason.go). `ifaceNamed` alone knows nothing about specs,
-// so `where T: Display` would decline the seam while the SAME interface in a
-// PARAMETER position lowered.
-//
-// Source-level tests cannot see that asymmetry, because another spelling of
-// the same question works.
-func (g *gen) dictBoundIface(name string) (*ifaceDef, bool) {
-	if d, user := g.ifaceNamed(name); user {
-		return d, true
+// boundIfaces is this gen's def of each interface type parameter name of
+// fd is bounded by, as the checker resolved them, deduped in order: a
+// written bound's type (an interface, or a bound alias's conjunction of
+// them; whereBounds) and the universal Debug the checker inferred from a
+// use (FileAnalysis.InferredTypeParamBounds, which records only std's
+// Debug). resolved is false when one has no def here: an interface this
+// gen holds none of, or a bound the checker typed as no interface.
+func (g *gen) boundIfaces(fd *ast.FuncDef, name string) (defs []*ifaceDef, resolved bool) {
+	var written []ast.TypeExpr
+	for _, tp := range fd.TypeParams {
+		if tp.Name == name {
+			written = append(written, tp.Bounds...)
+		}
 	}
-	return g.stdIfaceNamed(name)
+	types := g.boundTypes(written)
+	if types == nil && len(written) > 0 {
+		return nil, false
+	}
+	types = append(types, g.whereBounds(fd.WhereClauses, name)...)
+	seen := map[*ifaceDef]bool{}
+	add := func(d *ifaceDef) {
+		if !seen[d] {
+			seen[d] = true
+			defs = append(defs, d)
+		}
+	}
+	for _, it := range types {
+		d := g.ifaceOfType(it)
+		if d == nil {
+			return nil, false
+		}
+		add(d)
+	}
+	if g.fa != nil {
+		for _, n := range g.fa.InferredTypeParamBounds[fd][name] {
+			if n != "Debug" {
+				return nil, false
+			}
+			add(g.stdDebugDef())
+		}
+	}
+	return defs, true
+}
+
+// boundTypes is the interfaces the checker typed each of bounds as, a
+// bound alias's conjunction as its members, or nil when one is typed as
+// no interface.
+func (g *gen) boundTypes(bounds []ast.TypeExpr) []*analysis.InterfaceType {
+	var out []*analysis.InterfaceType
+	for _, b := range bounds {
+		switch t := analysis.ResolveTypeVar(g.recordedTypeOrNil(b)).(type) {
+		case *analysis.InterfaceType:
+			out = append(out, t)
+		case *analysis.ConjunctionType:
+			out = append(out, t.Members...)
+		default:
+			return nil
+		}
+	}
+	return out
+}
+
+// ifaceOfType is this gen's def of the interface the checker's type it
+// names, by its identity: a program's or a std module's lowered with the
+// program by its declaration (solvedIface), else std's process-wide def
+// (stdSharedIface); nil for one this gen holds no def of.
+func (g *gen) ifaceOfType(it *analysis.InterfaceType) *ifaceDef {
+	if d, found := g.solvedIface(it.Origin, it.Name); found {
+		return d
+	}
+	return g.stdSharedIface(analysis.StdType{Module: it.Origin, Name: it.Name})
 }
 
 // dictSignature resolves a bounded generic function's signature, or declines.
@@ -436,13 +426,11 @@ func (g *gen) dictSignature(fd *ast.FuncDef) (*fnSig, bool) {
 // dictTypeParamKind is the kind a type-parameter NAME denotes, and reports
 // whether the name is one.
 //
-// Part (a) in one line: a bounded type parameter IS an existential over its
-// bound. typeOf calls this, so every composed spelling — `T`, `List<T>`,
-// `(T) -> Bool` — follows from it rather than needing an arm of its own.
+// A bounded type parameter is an existential over its bound. typeOf calls
+// this, so every composed spelling, `T`, `List<T>` or `(T) -> Bool`, follows
+// from it and needs no arm of its own.
 //
-// With several bounds it is the REPR bound, for the reason `repr` states: every
-// bound renders the same `rt.Dyn` and carries no interface identity at run time,
-// so the choice is bookkeeping and there must be exactly one of it.
+// With several bounds it is the repr bound, for the reason `repr` states.
 func (g *gen) dictTypeParamKind(name string) (kind, bool) {
 	tp := g.dict.at(name)
 	if tp == nil {
@@ -450,9 +438,3 @@ func (g *gen) dictTypeParamKind(name string) (kind, bool) {
 	}
 	return existential(tp.repr()), true
 }
-
-// --- part (b): the emitted dictionary ---------------------------------------
-
-// --- the identity a self position must carry ---------------------------------
-
-// --- call sites -------------------------------------------------------------

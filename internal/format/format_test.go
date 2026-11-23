@@ -196,11 +196,11 @@ func TestFormat_Block_EmptyIsOneLine(t *testing.T) {
 func TestFormat_Block_MultiStmtBreaks(t *testing.T) {
 	// A block expression puts each statement on its own line between
 	// `begin` and `end`, indented by 4, even a single one.
-	src := "x = begin\n    y = 1\n    y\nend\n"
+	src := "x =\n    begin\n        y = 1\n        y\n    end\n"
 	if got, _ := Format(src); got != src {
 		t.Errorf("got %q\nwant %q", got, src)
 	}
-	src = "x = begin\n    1\nend\n"
+	src = "x =\n    begin\n        1\n    end\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q\nwant %q", got, src)
@@ -239,15 +239,15 @@ end
 }
 
 func TestFormat_Block_NestedImportsSeparatedFromBody(t *testing.T) {
-	src := `fn first() -> Maybe<Int>
-    import std::maybe: Maybe as Local
+	src := `fn first() -> Option<Int>
+    import std::option: Option as Local
     import std::results: Result as Outcome
     Outcome.Ok(Local.Some(1))
 end
 `
-	want := `fn first() -> Maybe<Int>
+	want := `fn first() -> Option<Int>
     import
-        std::maybe.Maybe as Local
+        std::option.Option as Local
         std::results.Result as Outcome
     end
 
@@ -261,14 +261,14 @@ end
 }
 
 func TestFormat_Block_NestedImportsMoveToTop(t *testing.T) {
-	src := `fn first() -> Maybe<Int>
+	src := `fn first() -> Option<Int>
     x = 1
-    import std::maybe: Maybe as Local
+    import std::option: Option as Local
     Local.Some(x)
 end
 `
-	want := `fn first() -> Maybe<Int>
-    import std::maybe.Maybe as Local
+	want := `fn first() -> Option<Int>
+    import std::option.Option as Local
 
     x = 1
     Local.Some(x)
@@ -394,7 +394,7 @@ func TestFormat_Is(t *testing.T) {
 		{"x is .A and y is .B\n", "x is .A and y is .B\n"},
 		{"(x is .A) == b\n", "(x is .A) == b\n"},
 		{"(a < b) is True\n", "(a < b) is True\n"},
-		{"xs |> List.head() is Some(1)\n", "xs |> List.head() is Some(1)\n"},
+		{"xs |> List.first() is Some(1)\n", "xs |> List.first() is Some(1)\n"},
 		{"x is P{kind: .A, n: _}\n", "x is P{kind: .A, n: _}\n"},
 		{"x is [_, ..]\n", "x is [_, ..]\n"},
 		{"x is -1\n", "x is -1\n"},
@@ -528,7 +528,7 @@ end
 }
 
 func TestFormat_PipeTryPrefixStaysPrefix(t *testing.T) {
-	src := `fn main(m: Maybe<Int>) -> Result<Int, String>
+	src := `fn main(m: Option<Int>) -> Result<Int, String>
     m
     |> to_result()?
     |> Ok()
@@ -697,8 +697,8 @@ func TestFormat_Binding_NonPipeMultilineRHS_NoBreakAfterEquals(t *testing.T) {
 }
 
 func TestFormat_IfPatternCondition(t *testing.T) {
-	src := "result = if Some(name)=maybe_name then name else \"none\"\n"
-	want := "result = if Some(name) = maybe_name then name else \"none\"\n"
+	src := "result = if Some(name)=option_name then name else \"none\"\n"
+	want := "result = if Some(name) = option_name then name else \"none\"\n"
 	got, err := Format(src)
 	if err != nil {
 		t.Fatal(err)
@@ -929,10 +929,11 @@ func TestFormat_Call_FunctionRef_StaysInsideParens(t *testing.T) {
 }
 
 func TestFormat_Case_SimpleArms(t *testing.T) {
-	src := `x = case y
-    0 -> "zero"
-    _ -> "other"
-end
+	src := `x =
+    case y
+        0 -> "zero"
+        _ -> "other"
+    end
 `
 	got, _ := Format(src)
 	if got != src {
@@ -941,10 +942,11 @@ end
 }
 
 func TestFormat_Case_Guard(t *testing.T) {
-	src := `x = case y
-    n when n > 10 -> "big"
-    _ -> "small"
-end
+	src := `x =
+    case y
+        n when n > 10 -> "big"
+        _             -> "small"
+    end
 `
 	got, _ := Format(src)
 	if got != src {
@@ -956,11 +958,12 @@ func TestFormat_Case_NestedPattern(t *testing.T) {
 	// Note: `Some(Err(_))` and `Some(Err)` produce identical AST — the
 	// fast-path `Variant(_)` drops the wildcard — so the canonical form
 	// the formatter emits is `Some(Err)`.
-	src := `x = case result
-    Some(Ok(n)) -> n
-    Some(Err) -> -1
-    None -> 0
-end
+	src := `x =
+    case result
+        Some(Ok(n)) -> n
+        Some(Err)   -> -1
+        None        -> 0
+    end
 `
 	got, _ := Format(src)
 	if got != src {
@@ -973,10 +976,11 @@ func TestFormat_Case_VariantWithTuplePattern(t *testing.T) {
 	// `Some((n, s))` is one variant pattern wrapping a tuple pattern.
 	// The old multi-arg sugar (`Some(n, s)` for a tuple-payload Some)
 	// has been removed — the explicit form is the only one accepted.
-	src := `x = case pair_opt
-    Some((n, s)) -> s
-    None -> ""
-end
+	src := `x =
+    case pair_opt
+        Some((n, s)) -> s
+        None         -> ""
+    end
 `
 	got, _ := Format(src)
 	if got != src {
@@ -986,10 +990,11 @@ end
 
 func TestFormat_Case_StructPattern(t *testing.T) {
 	// Struct patterns with field punning
-	src := `x = case user
-    User{name:, age:} -> name
-    _ -> "unknown"
-end
+	src := `x =
+    case user
+        User{name:, age:} -> name
+        _                 -> "unknown"
+    end
 `
 	got, _ := Format(src)
 	if got != src {
@@ -998,10 +1003,11 @@ end
 }
 
 func TestFormat_Case_ListConsPattern(t *testing.T) {
-	src := `x = case xs
-    [head, ..tail] -> head
-    [] -> 0
-end
+	src := `x =
+    case xs
+        [head, ..tail] -> head
+        []             -> 0
+    end
 `
 	got, _ := Format(src)
 	if got != src {
@@ -1020,13 +1026,13 @@ end
 `
 	got, _ := Format(src)
 	// Expect: the long arm wraps body to the next line two levels in
-	wantSubstr := "Member{level:} when level > 5 ->\n        build_very_very_long_senior_report_name_xyz"
+	wantSubstr := "Member{level:} when level > 5 ->\n            build_very_very_long_senior_report_name_xyz"
 	if !strings.Contains(got, wantSubstr) {
 		t.Errorf("expected long arm body wrap, got:\n%s", got)
 	}
 	// The arms break together: the short arm moves its body down too, and a
 	// blank line separates the two.
-	wantShort := "extra_options)\n\n    _ ->\n        default()\n"
+	wantShort := "extra_options)\n\n        _ ->\n            default()\n"
 	if !strings.Contains(got, wantShort) {
 		t.Errorf("short arm should break with the long one, got:\n%s", got)
 	}
@@ -1035,14 +1041,15 @@ end
 func TestFormat_Case_MultipleStatementsInArmBody(t *testing.T) {
 	// Arm body as an explicit block with multiple statements keeps `-> {` on
 	// the pattern's line; the block makes the other arm break too.
-	src := `x = case y
-    0 ->
-        z = 1
-        z + 1
+	src := `x =
+    case y
+        0 ->
+            z = 1
+            z + 1
 
-    _ ->
-        0
-end
+        _ ->
+            0
+    end
 `
 	got, _ := Format(src)
 	if got != src {
@@ -1052,10 +1059,11 @@ end
 
 func TestFormat_Case_NoScrutinee(t *testing.T) {
 	// Ad-hoc conditional case: no value between `case` and `{`.
-	src := `x = case
-    y > 0 -> "pos"
-    _ -> "neg"
-end
+	src := `x =
+    case
+        y > 0 -> "pos"
+        _     -> "neg"
+    end
 `
 	got, _ := Format(src)
 	if got != src {
@@ -1106,7 +1114,7 @@ func TestFormat_AnonStructLit(t *testing.T) {
 func TestFormat_StructLit_PreservesUserMultiLine(t *testing.T) {
 	src := `x = User{
     name: "Alice",
-    age: 30,
+    age:  30,
 }
 `
 	got, _ := Format(src)
@@ -1120,7 +1128,7 @@ func TestFormat_StructLit_PreservesUserMultiLine(t *testing.T) {
 func TestFormat_AnonStructLit_PreservesUserMultiLine(t *testing.T) {
 	src := `x = {
     name: "Alice",
-    age: 30,
+    age:  30,
 }
 `
 	got, _ := Format(src)
@@ -1305,7 +1313,7 @@ func TestFormat_FnDef_LongSig_BreaksParams(t *testing.T) {
 	// Signature too long to fit in 100 cols — params break to one-per-line.
 	src := "pub fn process_all_the_users(users: List<User>, _config: SomeConfig, _logger: Logger, _retry_count: Int, _more_options: ExtraOpts) -> Result<List<Report>, Error>\n    users\nend\n"
 	got, _ := Format(src)
-	if !strings.Contains(got, "fn process_all_the_users(\n    users: List<User>,") {
+	if !strings.Contains(got, "fn process_all_the_users(\n    users:         List<User>,") {
 		t.Errorf("expected params broken, got:\n%s", got)
 	}
 	if !strings.Contains(got, ",\n) -> ") {
@@ -1502,14 +1510,14 @@ func TestFormat_AttachedTestStripsBlankBeforeDeclaration(t *testing.T) {
 //! assert first([1, 2, 3]) == Some(1)
 //! assert first([]) == None
 
-pub fn first<T>(_source: Iter<T>) -> Maybe<T>
+pub fn first<T>(_source: Iter<T>) -> Option<T>
     None
 end
 `
 	want := `/// Returns the first element.
 //! assert first([1, 2, 3]) == Some(1)
 //! assert first([]) == None
-pub fn first<T>(_source: Iter<T>) -> Maybe<T>
+pub fn first<T>(_source: Iter<T>) -> Option<T>
     None
 end
 `
@@ -1527,7 +1535,7 @@ func TestFormat_AttachedTestUsesCommentSeparatorBeforeDeclaration(t *testing.T) 
 //! assert first([1, 2, 3]) == Some(1)
 //! assert first([]) == None
 //!
-pub fn first<T>(_source: Iter<T>) -> Maybe<T>
+pub fn first<T>(_source: Iter<T>) -> Option<T>
     None
 end
 `
@@ -1535,7 +1543,7 @@ end
 //! assert first([1, 2, 3]) == Some(1)
 //! assert first([]) == None
 //
-pub fn first<T>(_source: Iter<T>) -> Maybe<T>
+pub fn first<T>(_source: Iter<T>) -> Option<T>
     None
 end
 `
@@ -1597,7 +1605,7 @@ func TestFormat_AttachedTestUsesCommentSeparatorAfterDocComment(t *testing.T) {
 ///
 //! assert first([1, 2, 3]) == Some(1)
 //! assert first([]) == None
-pub fn first<T>(_source: Iter<T>) -> Maybe<T>
+pub fn first<T>(_source: Iter<T>) -> Option<T>
     None
 end
 `
@@ -1605,7 +1613,7 @@ end
 //
 //! assert first([1, 2, 3]) == Some(1)
 //! assert first([]) == None
-pub fn first<T>(_source: Iter<T>) -> Maybe<T>
+pub fn first<T>(_source: Iter<T>) -> Option<T>
     None
 end
 `
@@ -1622,14 +1630,14 @@ func TestFormat_AttachedTestPreservesCommentSeparatorAfterDocComment(t *testing.
 	src := `/// Returns the first element, or None if the iterator is empty.
 //
 //! assert first([1, 2, 3]) == Some(1)
-pub fn first<T>(_source: Iter<T>) -> Maybe<T>
+pub fn first<T>(_source: Iter<T>) -> Option<T>
     None
 end
 `
 	want := `/// Returns the first element, or None if the iterator is empty.
 //
 //! assert first([1, 2, 3]) == Some(1)
-pub fn first<T>(_source: Iter<T>) -> Maybe<T>
+pub fn first<T>(_source: Iter<T>) -> Option<T>
     None
 end
 `
@@ -1696,7 +1704,7 @@ func TestFormat_AttachedTestUsesCommentSeparatorForTrailingBlankDocLine(t *testi
 /// Some docs
 /// Other docs
 ///
-pub fn from_int(_n: Int) -> Maybe<Codepoint>
+pub fn from_int(_n: Int) -> Option<Codepoint>
     None
 end
 `
@@ -1706,7 +1714,7 @@ end
 /// Some docs
 /// Other docs
 //
-pub fn from_int(_n: Int) -> Maybe<Codepoint>
+pub fn from_int(_n: Int) -> Option<Codepoint>
     None
 end
 `
@@ -2281,13 +2289,13 @@ func TestFormat_If_LongBodyBreaks(t *testing.T) {
 	if !strings.Contains(got, "if condition_is_really_long then\n") {
 		t.Errorf("expected then-branch to break, got:\n%s", got)
 	}
-	if !strings.Contains(got, "\n    very_long_function_call(arg1, arg2)\n") {
+	if !strings.Contains(got, "\n        very_long_function_call(arg1, arg2)\n") {
 		t.Errorf("expected indented then body, got:\n%s", got)
 	}
-	if !strings.Contains(got, "\nelse\n") {
+	if !strings.Contains(got, "\n    else\n") {
 		t.Errorf("expected else-branch to break, got:\n%s", got)
 	}
-	if !strings.Contains(got, "\n    another_long_function(arg3, arg4)\n") {
+	if !strings.Contains(got, "\n        another_long_function(arg3, arg4)\n") {
 		t.Errorf("expected indented else body, got:\n%s", got)
 	}
 }
@@ -2297,7 +2305,7 @@ func TestFormat_IfElseChain_AlwaysBreaks(t *testing.T) {
 	// is atomic and the whole thing would fit on one line. Multi-rung
 	// conditionals are easier to read with each rung on its own line.
 	src := "x = if a then 1 else if b then 2 else 3\n"
-	want := "x = if a then\n    1\nelse if b then\n    2\nelse\n    3\nend\n"
+	want := "x =\n    if a then\n        1\n    else if b then\n        2\n    else\n        3\n    end\n"
 	got, _ := Format(src)
 	if got != want {
 		t.Errorf("got %q\nwant %q", got, want)
@@ -2308,7 +2316,7 @@ func TestFormat_IfElseChain_Multiline(t *testing.T) {
 	// else-if chains break uniformly — no partial-flat layouts where some
 	// rungs stay inline and only the final block breaks.
 	src := "x = if aaaaaa then first_branch_result_val else if bbbbbb then second_branch_result_val else third_branch_result_val\n"
-	want := "x = if aaaaaa then\n    first_branch_result_val\nelse if bbbbbb then\n    second_branch_result_val\nelse\n    third_branch_result_val\nend\n"
+	want := "x =\n    if aaaaaa then\n        first_branch_result_val\n    else if bbbbbb then\n        second_branch_result_val\n    else\n        third_branch_result_val\n    end\n"
 	got, _ := Format(src)
 	if got != want {
 		t.Errorf("got %q\nwant %q", got, want)
@@ -2319,14 +2327,15 @@ func TestFormat_If_MultiStmtBody(t *testing.T) {
 	// The `then` branch has multiple statements, which is a non-atomic body.
 	// Under Option A, any non-atomic branch forces the whole chain broken,
 	// including the `else { 0 }` branch, so both render multi-line.
-	src := `x = if cond then
-    y = 1
-    y
-else
-    0
-end
+	src := `x =
+    if cond then
+        y = 1
+        y
+    else
+        0
+    end
 `
-	want := "x = if cond then\n    y = 1\n    y\nelse\n    0\nend\n"
+	want := "x =\n    if cond then\n        y = 1\n        y\n    else\n        0\n    end\n"
 	got, _ := Format(src)
 	if got != want {
 		t.Errorf("got %q\nwant %q", got, want)
@@ -2410,7 +2419,7 @@ func TestFormat_If_WidthBoundary_50Inline_51Broken(t *testing.T) {
 
 	at51 := "x = if c then " + strings.Repeat("a", 31) + " else f(e)\n"
 	got, _ = Format(at51)
-	if !strings.Contains(got, "\nelse\n") {
+	if !strings.Contains(got, "\n    else\n") {
 		t.Errorf("expected broken at 51 cols, got:\n%s", got)
 	}
 }
@@ -2470,11 +2479,11 @@ func TestFormat_If_GuardStaysOnOneLine(t *testing.T) {
 }
 
 func TestFormat_If_InlineEligibleButLineTooLong_BreaksAllOrNothing(t *testing.T) {
-	// An if/else whose own flat form fits 50 but whose enclosing line exceeds
-	// 100 breaks ALL branches — never a partial layout (one branch broken, the
-	// other left inline).
+	// An if/else whose own flat form fits 50 but whose binding's line
+	// exceeds 100 moves below the binding, where it fits on one line. It is
+	// never a partial layout (one branch broken, the other left inline).
 	src := "some_really_quite_extremely_long_destination_name_for_the_value = if cond then value_aaaa else value_bbbb\n"
-	want := "some_really_quite_extremely_long_destination_name_for_the_value = if cond then\n    value_aaaa\nelse\n    value_bbbb\nend\n"
+	want := "some_really_quite_extremely_long_destination_name_for_the_value =\n    if cond then value_aaaa else value_bbbb\n"
 	got, _ := Format(src)
 	if got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
@@ -2526,7 +2535,7 @@ func TestFormat_If_ElseIfChain_AllAtomic_BreaksAnyway(t *testing.T) {
 	// `else if` chains always break, even when every branch is atomic and
 	// the flat form fits in the width budget.
 	src := "x = if a then 1 else if b then 2 else 3\n"
-	want := "x = if a then\n    1\nelse if b then\n    2\nelse\n    3\nend\n"
+	want := "x =\n    if a then\n        1\n    else if b then\n        2\n    else\n        3\n    end\n"
 	got, _ := Format(src)
 	if got != want {
 		t.Errorf("got %q\nwant %q", got, want)
@@ -2537,7 +2546,7 @@ func TestFormat_If_ElseIfChain_NonAtomic_AllBreak(t *testing.T) {
 	// One non-atomic branch (a call in the middle arm) forces the entire
 	// else-if chain into broken form — no per-branch mixing.
 	src := "x = if a then 1 else if b then compute() else 3\n"
-	want := "x = if a then\n    1\nelse if b then\n    compute()\nelse\n    3\nend\n"
+	want := "x =\n    if a then\n        1\n    else if b then\n        compute()\n    else\n        3\n    end\n"
 	got, _ := Format(src)
 	if got != want {
 		t.Errorf("got %q\nwant %q", got, want)
@@ -2551,7 +2560,7 @@ func TestFormat_If_ElseIfChain_NonAtomic_AllBreak(t *testing.T) {
 func TestFormat_StructDef(t *testing.T) {
 	src := `struct User
     name: String
-    age: Int
+    age:  Int
 end
 `
 	got, _ := Format(src)
@@ -2563,7 +2572,7 @@ end
 func TestFormat_StructDef_Pub(t *testing.T) {
 	src := `pub struct User
     name: String
-    age: Int
+    age:  Int
 end
 `
 	got, _ := Format(src)
@@ -2575,7 +2584,7 @@ end
 func TestFormat_StructDef_FieldDefault(t *testing.T) {
 	src := `struct Response
     status: Int = 200
-    body: String
+    body:   String
 end
 `
 	got, _ := Format(src)
@@ -2594,7 +2603,7 @@ func TestFormat_StructDef_Empty(t *testing.T) {
 
 func TestFormat_StructDef_Generic(t *testing.T) {
 	src := `struct Pair<T, U>
-    first: T
+    first:  T
     second: U
 end
 `
@@ -2797,7 +2806,7 @@ end
 
 func TestFormat_Interface_Generic(t *testing.T) {
 	src := `interface Iter<T>
-  next(collection: self): Maybe<(T, self)>
+  next(collection: self): Option<(T, self)>
 end
 `
 	got, _ := Format(src)
@@ -2987,7 +2996,7 @@ func TestFormat_Once_Expression(t *testing.T) {
 }
 
 func TestFormat_ConsecutiveOnceDeclarationsStayTight(t *testing.T) {
-	src := "once doubled = 21 * 2\nonce greeting = \"Hello\"\nonce seq = [1, 2, 3]\n"
+	src := "once doubled  = 21 * 2\nonce greeting = \"Hello\"\nonce seq      = [1, 2, 3]\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q", got)
@@ -3719,7 +3728,7 @@ end
 		},
 		{
 			name: "case arm",
-			src: `fn avatar_html(avatar: Maybe<String>, initial: String) -> Html
+			src: `fn avatar_html(avatar: Option<String>, initial: String) -> Html
     case avatar
         Some(url) -> Html"""
         <img src="${url}" alt="">
@@ -3728,7 +3737,7 @@ end
     end
 end
 `,
-			want: `fn avatar_html(avatar: Maybe<String>, initial: String) -> Html
+			want: `fn avatar_html(avatar: Option<String>, initial: String) -> Html
     case avatar
         Some(url) -> Html"""
             <img src="${url}" alt="">
@@ -4114,7 +4123,7 @@ func TestFormat_Import_SlashOutput(t *testing.T) {
 		want string
 	}{
 		{"slash output for stdlib path", "import std::io\n", "import std::io\n"},
-		{"drill-through type stays dot", "import std::maybe.Maybe.{Some, None}\n", "import std::maybe.Maybe.{None, Some}\n"},
+		{"drill-through type stays dot", "import std::option.Option.{Some, None}\n", "import std::option.Option.{None, Some}\n"},
 		{"single value selector stays path dotted", "import std::io: print\n", "import std::io.print\n"},
 		{"single drill-through selector stays dotted", "import std::json: Json.Case.Camel\n", "import std::json.Json.Case.Camel\n"},
 		{"dotted selector can sit inside owner braces", "import\n    std::json: FromJson, ToJson, Json.{self, Case.Camel}\nend\n", "import\n    std::json.{FromJson, ToJson}\n    std::json.Json.{self, Case.Camel}\nend\n"},
@@ -4142,8 +4151,8 @@ func TestFormat_Import_Simple(t *testing.T) {
 }
 
 func TestFormat_Import_Selective(t *testing.T) {
-	src := "import std::maybe.{None, Some}\n"
-	want := "import std::maybe.{None, Some}\n"
+	src := "import std::option.{None, Some}\n"
+	want := "import std::option.{None, Some}\n"
 	got, _ := Format(src)
 	if got != want {
 		t.Errorf("got %q\nwant %q", got, want)
@@ -4152,8 +4161,8 @@ func TestFormat_Import_Selective(t *testing.T) {
 
 func TestFormat_Import_SelectiveAlias(t *testing.T) {
 	// Selective list is sorted by pre-alias original name: None before Some.
-	src := "import std::maybe.{None as Nothing, Some as Just}\n"
-	want := "import std::maybe.{None as Nothing, Some as Just}\n"
+	src := "import std::option.{None as Nothing, Some as Just}\n"
+	want := "import std::option.{None as Nothing, Some as Just}\n"
 	got, _ := Format(src)
 	if got != want {
 		t.Errorf("got %q\nwant %q", got, want)
@@ -4212,8 +4221,8 @@ import std::maps: Map as A
 }
 
 func TestFormat_ImportSort_SelectiveListByOriginalName(t *testing.T) {
-	src := "import std::maybe.{Some as Just, None as Nothing}\n"
-	want := "import std::maybe.{None as Nothing, Some as Just}\n"
+	src := "import std::option.{Some as Just, None as Nothing}\n"
+	want := "import std::option.{None as Nothing, Some as Just}\n"
 	got, _ := Format(src)
 	if got != want {
 		t.Errorf("got %q\nwant %q", got, want)
@@ -4290,6 +4299,18 @@ end
 	if !strings.Contains(got, "{x: a, y: b} = point") {
 		t.Errorf("struct destructure with rename not emitted correctly, got:\n%s", got)
 	}
+}
+
+// A struct destructure whose fields start below its `{` stays broken, as
+// every struct pattern does (brokenAfterOpen); one written on a line stays
+// on it.
+func TestFormat_StructDestructure_KeepsABreakAfterTheBrace(t *testing.T) {
+	formatsKeepingMeaning(t,
+		"fn main()\n    {\n        x:,\n        y: b\n    } = point\nend\n",
+		"fn main()\n    {\n        x:,\n        y: b,\n    } = point\nend\n")
+	formatsKeepingMeaning(t,
+		"fn main()\n    {x:,\n        y: b} = point\nend\n",
+		"fn main()\n    {x:, y: b} = point\nend\n")
 }
 
 func TestFormat_DistinctDestructure(t *testing.T) {
@@ -4413,11 +4434,12 @@ end
 }
 
 func TestFormat_Trivia_LeadingCommentOnCaseArm(t *testing.T) {
-	src := `x = case y
-    // first arm
-    0 -> "zero"
-    _ -> "other"
-end
+	src := `x =
+    case y
+        // first arm
+        0 -> "zero"
+        _ -> "other"
+    end
 `
 	got, _ := Format(src)
 	if got != src {
@@ -4472,10 +4494,11 @@ func TestFormat_Lambda_TwoStmtsAlwaysBroken(t *testing.T) {
 
 func TestFormat_Lambda_SingleStmtBlockWithCommentStaysBlock(t *testing.T) {
 	src := `fn main()
-    fake_side_effect = fn ->
-        // Imagine an io.print side effect here
-        Unit
-    end
+    fake_side_effect =
+        fn ->
+            // Imagine an io.print side effect here
+            Unit
+        end
 end
 `
 	got := formatOnce(t, src)
@@ -4656,20 +4679,6 @@ end
     std::lists.List
     std::maps.Map
 end
-`
-	got, err := Format(src)
-	if err != nil {
-		t.Fatalf("expected parse to succeed, got: %v", err)
-	}
-	if got != want {
-		t.Errorf("got:\n%s\nwant:\n%s", got, want)
-	}
-}
-
-func TestFormat_GoPackageHandle(t *testing.T) {
-	src := `gopkg "taggedffiapp" as ffi
-`
-	want := `gopkg "taggedffiapp" as ffi
 `
 	got, err := Format(src)
 	if err != nil {
@@ -4862,14 +4871,14 @@ end
 func TestFormat_ImportBlock_SelectiveEntryKeepsCommas(t *testing.T) {
 	src := `import
   std::io
-  std::maybe.Maybe.{Some, None}
+  std::option.Option.{Some, None}
 end
 `
 	got, err := Format(src)
 	if err != nil {
 		t.Fatalf("expected parse to succeed, got: %v", err)
 	}
-	if !strings.Contains(got, "std::maybe.Maybe.{None, Some}") {
+	if !strings.Contains(got, "std::option.Option.{None, Some}") {
 		t.Errorf("expected selective name list to keep commas (sorted), got:\n%s", got)
 	}
 }
@@ -4902,12 +4911,12 @@ end
 
 func TestFormat_ImportBlock_OwnerSelfCanonical(t *testing.T) {
 	src := `import
-    std::maybe: Maybe, Maybe.{Some, None}
+    std::option: Option, Option.{Some, None}
 end
 `
 	want := `import
-    std::maybe.Maybe
-    std::maybe.Maybe.{None, Some}
+    std::option.Option
+    std::option.Option.{None, Some}
 end
 `
 	got, err := Format(src)
@@ -5265,7 +5274,7 @@ func TestFormat_CompoundDepth_Depth1_StaysFlat(t *testing.T) {
 	src := `fn main()
     case x
         Obj{"name" => String(n)} -> n
-        _ -> "miss"
+        _                        -> "miss"
     end
 end
 `
@@ -5280,7 +5289,7 @@ func TestFormat_CompoundDepth_Depth2_FitsStaysFlat(t *testing.T) {
 	src := `fn main()
     case x
         Obj{"data" => Obj{"k" => v}} -> v
-        _ -> "miss"
+        _                            -> "miss"
     end
 end
 `
@@ -5294,14 +5303,14 @@ end
 // pattern three levels deep breaks; the depth-2 pattern inside it fits and
 // stays on one line. Wrapper variants (Ok, String) add no level.
 func TestFormat_CompoundDepth_Depth3_BreaksEvenWhenFits(t *testing.T) {
-	src := `fn extract(x: Maybe<JV>) -> Maybe<String>
+	src := `fn extract(x: Option<JV>) -> Option<String>
     case x
         Ok(Obj{"a" => Obj{"b" => Obj{"c" => String(v)}}}) -> Some(v)
         _ -> None
     end
 end
 `
-	want := `fn extract(x: Maybe<JV>) -> Maybe<String>
+	want := `fn extract(x: Option<JV>) -> Option<String>
     case x
         Ok(Obj{
             "a" => Obj{"b" => Obj{"c" => String(v)}},
@@ -5365,7 +5374,7 @@ func TestFormat_CompoundDepth_Wrapped_DoesntBumpDepth(t *testing.T) {
 	src := `fn main()
     case x
         Some(Obj{"k" => v}) -> v
-        _ -> 0
+        _                   -> 0
     end
 end
 `
@@ -5421,7 +5430,7 @@ end
   end
 end
 `,
-		`fn extract(x: Maybe<JV>) -> Maybe<String>
+		`fn extract(x: Option<JV>) -> Option<String>
   case x
     Ok(Obj{"a" => Obj{"b" => Obj{"c" => String(v)}}}) -> Some(v)
     _ -> None
@@ -5564,11 +5573,12 @@ end
 // Case end-trivia path keeps working.
 func TestFormat_TrailingCommentAfterLastCaseArm_Preserved(t *testing.T) {
 	src := `fn main()
-    x = case [1, 2]
-        [] -> "empty"
-        _ -> "full"
-        // trailing comment after last arm
-    end
+    x =
+        case [1, 2]
+            [] -> "empty"
+            _  -> "full"
+            // trailing comment after last arm
+        end
 end
 `
 	got, err := Format(src)
@@ -5713,7 +5723,7 @@ func TestFormat_StructLit_TrailingComment_Preserved(t *testing.T) {
 // struct literals. Pre-fix: parser rejected with "expected field name in
 // struct literal".
 func TestFormat_AnonStructLit_TrailingComment_Preserved(t *testing.T) {
-	src := "fn main()\n    p = {\n        name: \"alice\",\n        age: 30,\n        // trailing comment\n    }\n\n    p\nend\n"
+	src := "fn main()\n    p = {\n        name: \"alice\",\n        age:  30,\n        // trailing comment\n    }\n\n    p\nend\n"
 	got, err := Format(src)
 	if err != nil {
 		t.Fatalf("format failed: %v", err)

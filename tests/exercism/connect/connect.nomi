@@ -18,7 +18,7 @@ once neighbours = [(0, -1), (0, 1), (-1, 0), (-1, 1), (1, -1), (1, 0)]
 /// The player whose stones join their two sides of `board`, or `None`.
 /// Each row of the board is its cells separated by spaces, `X`, `O` or `.`,
 /// indented to show the shift.
-pub fn winner(board: List<String>) -> Maybe<Player>
+pub fn winner(board: List<String>) -> Option<Player>
     rows =
         board
         |> Iter.map(fn line -> line |> String.trim() |> String.split(" ") |> Iter.to_list())
@@ -41,19 +41,20 @@ fn connects(rows: List<List<String>>, player: Player) -> Bool
         |> Iter.to_set()
 
     last_row = Iter.count(rows) - 1
-    width = rows |> Iter.first() |> Maybe.map(Iter.count) |> Maybe.with_default(0)
+    width = rows |> Iter.first() |> Option.map(Iter.count) |> Option.with_default(0)
     last_column = width - 1
 
-    (is_start, is_goal) = case player
-        .X ->
-            (
-                fn (_row, column): Cell -> column == 0,
-                fn (_row, column): Cell -> column == last_column,
-            )
+    (is_start, is_goal) =
+        case player
+            .X ->
+                (
+                    fn (_row, column): Cell -> column == 0,
+                    fn (_row, column): Cell -> column == last_column,
+                )
 
-        .O ->
-            (fn (row, _column): Cell -> row == 0, fn (row, _column): Cell -> row == last_row)
-    end
+            .O ->
+                (fn (row, _column): Cell -> row == 0, fn (row, _column): Cell -> row == last_row)
+        end
 
     starts = stones |> Iter.filter(is_start) |> Iter.to_list()
     reaches(stones, starts, Iter.to_set(starts), is_goal)
@@ -70,10 +71,10 @@ end
 /// cell where `is_goal` holds, without stepping on a cell of `seen` again.
 /// A depth-first search: the newest cells found are tried first.
 fn reaches(
-    stones: Set<Cell>,
+    stones:   Set<Cell>,
     frontier: List<Cell>,
-    seen: Set<Cell>,
-    is_goal: (Cell) -> Bool,
+    seen:     Set<Cell>,
+    is_goal:  (Cell) -> Bool,
 ) -> Bool
     case frontier
         [] ->

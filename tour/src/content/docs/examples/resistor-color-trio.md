@@ -39,13 +39,13 @@ end
 /// A resistance as the label on a resistor reads it: `33 kiloohms`.
 pub struct Resistance
     value: Int
-    unit: Magnitude
+    unit:  Magnitude
 end
 
 /// The resistance the first three bands give: two digits, then the number
 /// of zeros after them. Bands after the third are ignored. `None` when there
 /// are fewer than three bands.
-pub fn label(bands: List<Color>) -> Maybe<Resistance>
+pub fn label(bands: List<Color>) -> Option<Resistance>
     [first, second, zeros, ..] = bands else return None
 
     ohms = (digit(first) * 10 + digit(second)) * Int.pow(10, digit(zeros))
@@ -64,18 +64,18 @@ fn in_largest_unit(ohms: Int) -> Resistance
     end)
 end
 
-fn digit(color: Color) -> Int
+fn digit(color: Color) -> NonNegativeInt
     case color
-        .Black -> 0
-        .Brown -> 1
-        .Red -> 2
+        .Black  -> 0
+        .Brown  -> 1
+        .Red    -> 2
         .Orange -> 3
         .Yellow -> 4
-        .Green -> 5
-        .Blue -> 6
+        .Green  -> 5
+        .Blue   -> 6
         .Violet -> 7
-        .Grey -> 8
-        .White -> 9
+        .Grey   -> 8
+        .White  -> 9
     end
 end
 
@@ -117,7 +117,7 @@ test result: ok. 11 passed, 0 failed
 ## How it's written
 
 - The answer is a `Resistance` struct of a value and a `Magnitude` enum (`Ohms`, `Kiloohms`, `Megaohms`, `Gigaohms`), matching the canonical `{value:, unit:}`, rather than the label text. The enum is `Magnitude`, not `Unit`: `Unit` names Nomi's empty value and is reserved, and `Magnitude` says what the variants are.
-- `label` takes a `List<Color>` and answers `Maybe<Resistance>`, `None` for fewer than three bands, for the reason resistor-color-duo gives. The binding `else` keeps the success path unindented.
+- `label` takes a `List<Color>` and answers `Option<Resistance>`, `None` for fewer than three bands, for the reason resistor-color-duo gives. The binding `else` keeps the success path unindented.
 - The third band's zeros are `Int.pow(10, digit(zeros))`, inline in the ohms expression.
 - `in_largest_unit` folds over the larger units with `Iter.reduce`, dividing by 1000 while the value stays whole and is not zero. It needs no arm for running out of units, which a recursive walk down a list of units would.
 - The ten canonical cases are one `subtests` table whose rows hold the expected value and unit as two columns, rebuilt into a `Resistance` in the assertion.
