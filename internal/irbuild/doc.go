@@ -1475,14 +1475,21 @@
 // (the program's, kept and shared std modules, std instances) as an object
 // and link them again before the VM sees them (objects.go).
 //
-// A listed module's reference editor checks the module from edited source,
-// and the listed modules its editor imports are lowered beside it from the
-// shared analysis (std/storage/testing beside an edited std/storage). Their
-// references to the shared copy resolve to the edited module's declaration
-// of the same kind and name (`implFuncTwins`): types in the type registry,
-// module scope and file-level functions in the file index
-// (`indexEditedStdTwins`), so `storage.check_key` in std::storage::testing calls
-// the edited function.
+// A listed module's reference editor, and `nomi test` of a listed module's
+// file whose text differs from the embedded one, check the module from
+// edited source, and the listed modules it imports are lowered beside it
+// from the shared analysis (std/storage/testing beside an edited
+// std/storage). Their references to the shared copy resolve to the edited
+// module's declaration of the same kind and name (`implFuncTwins`): types
+// in the type registry, module scope and file-level functions in the file
+// index (`indexEditedStdTwins`), so `storage.check_key` in
+// std::storage::testing calls the edited function. The edited module's own
+// `//!` prompts import it by its std path, which binds the shared copy too.
+// A qualifier naming that copy names the module's own file (`namesOwnFile`),
+// never a sibling (`lookupQualifier` answers only another file), and the
+// function it names is the module's own (`ownDecl`), so `sessions.write(r,
+// s)`, the bare `write(r, s)` and the value `sessions.write` lower as the
+// module's own function does.
 //
 // # Lowering one file
 //
