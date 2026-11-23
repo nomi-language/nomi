@@ -111,8 +111,12 @@
 // no check sees two, and put back if the input fails. Once the input ran,
 // each old impl function is redirected to the new one (Session.Supersede,
 // vm.Machine.Redirect, matched by linkage name with the file key changed),
-// so code earlier inputs compiled calls the new impl. A value's or once's
-// type is kept as source with each REPL-declared type spelled through its
+// so code earlier inputs compiled calls the new impl. An old function the
+// new impl does not write, as a derived Debug writes none, is redirected
+// to the machine's function that answers it by the value's shape
+// (vm.Machine.ByShape), which drops the type's hand-written body from the
+// machine's per-type tables; a later impl that writes it takes it back.
+// A value's or once's type is kept as source with each REPL-declared type spelled through its
 // file (vmhost.Checked.LocalType's qualifier, analysis.TypeTextQualifying).
 // When that spelling does not check, because a std type in it is one the
 // input's names do not bring into scope (`calendar.Date` through a whole
