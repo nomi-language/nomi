@@ -2,6 +2,7 @@ package vm
 
 import (
 	"io"
+	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/hostadapt"
@@ -142,5 +143,31 @@ func TestSeededCrossing_ReadsTheDeclarations(t *testing.T) {
 		if m.seededCrossing(name) {
 			t.Errorf("%s counts as seeded", name)
 		}
+	}
+}
+
+// TestCrossingName_NamesWhatTheProgramWrites holds the names a refusal
+// gives the intrinsics it can name, each one an effect or seeded
+// (crossingEffect), to what a program writes: no `vm.` key, which is the
+// machine's own name, reaches a message. `vm.hash_value` is named
+// `Hashable.hash`.
+func TestCrossingName_NamesWhatTheProgramWrites(t *testing.T) {
+	m := New(ir.NewModule("names"), io.Discard)
+	named := 0
+	for key := range m.hosts {
+		call, kind := m.crossingEffect(key, "f")
+		if kind == refuseNothing {
+			continue
+		}
+		named++
+		if strings.HasPrefix(strings.TrimPrefix(call, "f calls "), "vm.") {
+			t.Errorf("a refusal names the intrinsic %s %q, the machine's own name", key, call)
+		}
+	}
+	if named == 0 {
+		t.Fatal("a refusal names no intrinsic")
+	}
+	if call, kind := m.crossingEffect(hashValueName, "f"); kind != refuseSeeded || call != "f calls Hashable.hash" {
+		t.Errorf("a refusal names %s %q (%v), want %q, refused as seeded", hashValueName, call, kind, "f calls Hashable.hash")
 	}
 }

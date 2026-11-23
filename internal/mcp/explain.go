@@ -16,7 +16,8 @@ var explanations = map[string]string{
 		"`String.hash` or `Bytes.hash`, or a derived `Hashable` of a String, a collection or a struct. The compiler runs these once, when it " +
 		"checks the program, and a hash is keyed by a seed each run draws, so the same value can hash to another Int when the program runs " +
 		"and a literal the compiler accepted could break its rule then. Compare the values themselves instead of their hashes. Building a " +
-		"`Map` or `Set` and reading it back is allowed, since its answers do not depend on the seed, and so is the hash of an `Int`, a " +
+		"`Map` or `Set` and reading it back is allowed, since its answers do not depend on the seed, unless its key's type has a " +
+		"hand-written `impl Hashable` whose `hash` reads a hash. So is the hash of an `Int`, a " +
 		"`Float`, a `Byte` or `Unit`, which is the value's own bits.",
 	"literal-zero-divisor": "An `Int`, `Decimal` or `Duration` `/` or `%`, or its named form (`Int.divide`, `Int.remainder`, " +
 		"`Decimal.remainder`), divides by a value that is always zero: a literal zero (`x / 0`, `x % -0`, `d / 0d`), or a binding " +
