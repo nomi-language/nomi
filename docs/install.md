@@ -1,11 +1,22 @@
 # Installing Nomi
 
 Nomi is pre-release and changes from day to day, so most people should build
-it from a clone: that is where editor support is installed from, and `git
-pull` keeps it current. `go install github.com/nomi-language/nomi/cmd/nomi@latest`
-builds the newest commit on `main` without a clone. No versions are tagged
-and no prebuilt binaries are published yet. Set up an editor from a clone
-either way (see the [README](../README.md#editor-support)).
+it from a clone, where `git pull` keeps it current. `go install
+github.com/nomi-language/nomi/cmd/nomi@latest` builds the newest commit on
+`main` without a clone. No versions are tagged and no prebuilt binaries are
+published yet.
+
+Then set up your editor with `nomi`, which carries each editor's files:
+
+```console
+$ nomi editor install helix    # or nvim, vscode, zed
+```
+
+A `nomi` built from source carries no VS Code extension and not the Zed
+extension's compiled code, which are built with Node and Rust. From a
+clone, `make install-vscode` (Node 22+) and `make install-zed` (Rust
+through rustup) build and install them. The tooling reference's "Setting
+up an editor" has the details.
 
 ## From source
 
@@ -28,8 +39,9 @@ $ CGO_ENABLED=1 go install -C nomi -ldflags=-linkmode=external ./cmd/nomi
 
 `go install` writes `nomi` to `$(go env GOPATH)/bin`, usually `~/go/bin`,
 which must be on `PATH`. Editors start the language server as `nomi lsp` and
-the debugger as `nomi dap`, so `nomi` is all an editor needs from the
-install (Neovim also needs the nvim-dap plugin to debug). A source build's
+the debugger as `nomi dap`, so `nomi` and what `nomi editor install` writes
+are all an editor needs (Neovim also needs the nvim-dap plugin to debug). A
+source build's
 `nomi --version` prints the commit, with `-dirty` appended when the checkout
 had uncommitted changes:
 

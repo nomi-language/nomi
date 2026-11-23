@@ -143,6 +143,11 @@ const usage = `usage:
                                         format and search Nomi through the compiler
   nomi tool <module> <name> [args]      run a module's tool, tools/<name>.nomi,
                                         such as a code generator
+  nomi editor [install | uninstall] [--dry-run] <editor>
+                                        set up Helix, Neovim, VS Code or Zed for
+                                        Nomi from the files this nomi carries, or
+                                        remove that; with no words, list each
+                                        editor and whether it is set up
   nomi phrases accept <locale> <name>   mark a locale's translation of a phrase
                                         current, recording the phrase's text as
                                         the source it was translated from
@@ -237,6 +242,8 @@ func commandTable() []command {
 			}},
 		{name: "tool", usage: toolUsage, programArgs: true, downloads: true,
 			run: func(args []string, _ bool) error { return runTool(args) }},
+		{name: "editor", usage: editorUsage,
+			run: func(args []string, _ bool) error { return runEditor(args) }},
 		{name: "phrases", usage: phrasesUsage,
 			run: func(args []string, _ bool) error { return runPhrases(args) }},
 		{name: "version", aliases: []string{"--version"}, usage: versionUsage,

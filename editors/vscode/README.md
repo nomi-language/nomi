@@ -58,27 +58,29 @@ and its forks:
   The attached test under the cursor, or any a selection touches, is drawn
   normally.
 
-It is not on the Marketplace or Open VSX. Build it from a checkout.
+It is not on the Marketplace or Open VSX. A release `nomi` carries it.
 
 ## Install
 
-Install `nomi` first ([docs/install.md](../../docs/install.md)), for
-example from the repository root:
+Install `nomi` first ([docs/install.md](../../docs/install.md)). A release
+`nomi` installs the extension it carries with `code --install-extension`:
 
 ```sh
-go install ./cmd/nomi
+nomi editor install vscode
 ```
 
-Then, with Node 22+ and npm, from the repository root:
+A `nomi` built from source carries no extension, since it is built with
+Node. With Node 22+ and npm, from the repository root:
 
 ```sh
 make install-vscode
 ```
 
 That runs `npm ci` and `vsce package` in `editors/vscode/`, which writes
-`editors/vscode/nomi.vsix`, and installs it with `code --install-extension`.
-`make build-vscode` only builds the `.vsix`; install it in a fork with that
-editor's "Install from VSIX..." command.
+`editors/vscode/nomi.vsix`, and installs it with `nomi editor install
+vscode`. `make build-vscode` only builds the `.vsix`; install it in a fork
+with that editor's "Install from VSIX..." command. `nomi editor uninstall
+vscode` removes it.
 
 ## Debugging
 

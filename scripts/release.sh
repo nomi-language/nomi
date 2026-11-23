@@ -14,6 +14,17 @@
 # build` for the platform needs no file beside `nomi` and no network
 # (internal/runners/prebuilt.go). A release `nomi` never builds a runner.
 #
+# `nomi` also carries the editor extensions that are built rather than
+# copied, which `nomi editor install` writes: the VS Code extension
+# (editors/vscode/nomi.vsix, built with npm, under the nomi_vsix tag) and
+# the Zed extension's WebAssembly (editors/zed built with cargo for
+# wasm32-wasip2, under the nomi_zedwasm tag). Both are built once, before
+# the targets, and staged by hostrunnersgen with the runners, so the
+# release machine needs Node 22+ with npm, and rustup with the
+# wasm32-wasip2 target (`rustup target add wasm32-wasip2`). Every other
+# editor file is embedded from the repository in any build
+# (internal/editors).
+#
 # The same two runners also ship in a runners archive per platform, which
 # `nomi build --target` on another platform downloads. Every runner must
 # come from the same commit as `nomi`, which `nomi build` checks against the
@@ -165,6 +176,15 @@ bundle_dir="$tools_dir/stdbundle"
 mkdir -p "$bundle_dir"
 go run -C "$module_dir" ./internal/irbuild/stdbundlegen "$bundle_dir"
 
+# The editor extensions `nomi` carries, built once for every platform.
+editors_dir="$tools_dir/editors"
+mkdir -p "$editors_dir"
+npm --prefix "$repo_root/editors/vscode" ci
+npm --prefix "$repo_root/editors/vscode" run package
+cp "$repo_root/editors/vscode/nomi.vsix" "$editors_dir/nomi.vsix"
+cargo build --release --target wasm32-wasip2 --manifest-path "$repo_root/editors/zed/Cargo.toml"
+cp "$repo_root/editors/zed/target/wasm32-wasip2/release/zed_nomi.wasm" "$editors_dir/extension.wasm"
+
 # Every binary of the release carries one VCS stamp.
 revisions=""
 
@@ -285,14 +305,15 @@ for target in "${all_targets[@]}"; do
 		case "$name" in
 		*-nonet) tags="nomi_nonet,nomi_nowasm" ;;
 		nomi)
-			# `nomi` carries the two runners just built, gzipped, beside
-			# the std bundle, in one overlay.
+			# `nomi` carries the two runners just built, gzipped, and the
+			# editor extensions beside the std bundle, in one overlay.
 			embed_dir="$tools_dir/hostrunners_${goos}_${goarch}"
-			go run -C "$module_dir" ./internal/runners/hostrunnersgen "$embed_dir" \
+			go run -C "$module_dir" ./internal/runners/hostrunnersgen \
+				-vsix "$editors_dir/nomi.vsix" -zed "$editors_dir/extension.wasm" "$embed_dir" \
 				"$runners_stage/nomi-vm$ext" "$runners_stage/nomi-vm-nonet$ext" "$bundle_dir/overlay.json"
 			stage="$nomi_stage"
 			mkdir -p "$stage"
-			tags="nomi_stdbundle,nomi_hostrunners"
+			tags="nomi_stdbundle,nomi_hostrunners,nomi_vsix,nomi_zedwasm"
 			overlay=(-overlay "$embed_dir/overlay.json")
 			ldflags="$ldflags -X github.com/nomi-language/nomi/internal/runners.ReleaseVersion=$version"
 			;;
