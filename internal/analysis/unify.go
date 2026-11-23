@@ -900,6 +900,11 @@ func typeSatisfiesInterfaceForImplMatch(concrete Type, iface *InterfaceType, imp
 		}
 		return existentialMeets(concreteIface, iface)
 	}
+	if conj, ok := concrete.(*ConjunctionType); ok {
+		// A conjunction value meets a bound by the same rule, through
+		// each of its members.
+		return existentialMeets(conj, iface)
+	}
 	if iface.Name == "Struct" {
 		return isStructShaped(concrete)
 	}

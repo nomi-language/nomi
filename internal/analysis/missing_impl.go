@@ -721,9 +721,12 @@ func (c *checker) boundError(line, col int, concrete Type, bound *InterfaceType,
 		c.report(refinementMakesBaseError(line, col, sub, bound, required))
 		return true
 	}
-	if c.implBoundsUnmetByNamedTypes(concrete, bound) {
+	noEquality := (bound.Name == "Equatable" || bound.Name == "Hashable") && holdsNoEqualityOutsideDeclaredTypes(concrete)
+	if !noEquality && c.implBoundsUnmetByNamedTypes(concrete, bound) {
 		// `List<Foo>` has Display only where Foo does: the demand is Foo's,
-		// and the missing-impl report names Foo with its own help.
+		// and the missing-impl report names Foo with its own help. A type
+		// that holds a function, an Iter or a handle is the bound's error
+		// here, whose help names what it holds.
 		c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.recPos(line, col), RecordingKindGenericBoundCheck)
 		return false
 	}
@@ -867,13 +870,19 @@ func (c *checker) implBoundsUnmetByNamedTypes(concrete Type, bound *InterfaceTyp
 }
 
 // unmetDemandReachesNamedTypes reports whether the demand that t, which
-// misses bound, implement it is recorded at named types alone: t is one, or
-// a tuple or anonymous struct whose parts that miss the bound are, as
-// recordConformanceRecording splits an Equatable, Hashable or Display demand
-// (and a tuple's Comparable one) into its parts'.
+// misses bound, implement it is reported where it is recorded: t is a named
+// type; or for Equatable and Hashable a type that holds a function, an Iter
+// or a handle outside a declared type's fields, which
+// recordConformanceRecording reports (demandWithoutEquality); or a tuple or
+// anonymous struct whose parts that miss the bound are, as
+// recordConformanceRecording splits an Equatable, Hashable or Display
+// demand (and a tuple's Comparable one) into its parts'.
 func (c *checker) unmetDemandReachesNamedTypes(t Type, bound *InterfaceType) bool {
 	resolved := resolveTypeVar(t)
 	if concreteTypeName(resolved) != "" {
+		return true
+	}
+	if (bound.Name == "Equatable" || bound.Name == "Hashable") && holdsNoEqualityOutsideDeclaredTypes(resolved) {
 		return true
 	}
 	var parts []Type
