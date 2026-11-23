@@ -509,6 +509,9 @@ var toOps = []toOp{
 	{name: "set iterated", body: "out = Set[$E] |> Iter.map(fn x -> x) |> Iter.to_list() |> List.first()!", needs: needEq},
 	{name: "Iter.zip with a map", body: "ys = Iter.zip([1], {$E => 1}) |> Iter.to_list()\n(_, (out, _)) = List.first(ys)!", needs: needEq},
 	{name: "Iter.contains", body: "assert Iter.contains([$E], $E)\nout = $E", needs: needEq},
+	// The value names the collection literal's element type: `v in [Ok(3)]`
+	// with v a Result<Int, String> solves the literal's open error type.
+	{name: "in", body: "v: $T = $E\nassert v in [$E]\nassert v in Vector[$E]\nassert not v in []\nout = v", needs: needEq, core: true},
 	{name: "Iter.frequencies", body: "f = Iter.frequencies([$E, $E])\nassert Iter.count(f) == 1\nout = $E", needs: needEq},
 	{name: "inspect in tuple", body: "assert Debug.inspect(($E, 1)) == \"($I, 1)\"\nout = $E", core: true},
 	{name: "inspect bound in tuple", body: "v: $T = $E\nassert Debug.inspect((v, 1)) == \"($I, 1)\"\nout = v"},
@@ -646,6 +649,11 @@ var toRules = []toRule{
 		},
 		reject: "nothing names the type its `_` stands for",
 		why:    "a bound on a type argument needs the whole type, and `Ok(3)` leaves its error type open",
+	},
+	{
+		match:  func(c toCell) bool { return c.t.noEq && c.op.name == "in" },
+		reject: toNoEquality + "|the collection `in` looks in: (List|Vector)<.*> does not implement Contains",
+		why:    "List's and Vector's Contains holds where the element is Equatable, and the checker names the element or the collection it leaves without one",
 	},
 	{
 		match:  func(c toCell) bool { return strings.HasPrefix(c.t.expr, "(fn ") && c.op.name == "parameter default" },
