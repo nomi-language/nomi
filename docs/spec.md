@@ -8638,7 +8638,9 @@ type with neither.
   shape, an opaque one too (§17 *Failure reports*). A type that holds a
   secret writes `impl Debug`, as std's `SessionKey` does with
   `SessionKey(<hidden>)`, and `dbg`, `Debug.inspect` and the report all
-  print that text.
+  print that text. Secret text, such as a password or a token, belongs in
+  std::secret's `Secret`, whose `Debug` prints `Secret(<hidden>)` and which
+  has no `Display`.
 - **Host types** get the bare type name: `Bool`'s `embeds True` inspects as
   `True`, and `Unit` as `Unit`. A host type whose values are Go handles (std's
   `Regex`) renders by its own `impl Debug` when it declares

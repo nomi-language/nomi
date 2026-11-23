@@ -2045,7 +2045,7 @@ H 4166934e3bf93cd9b82afe636b758db9cb6babaa3064da3cfe94390b2a391c90
 T ok a todo is created from its JSON
 T test result: ok. 1 passed, 0 failed
 T
-C http.md:L399
+C http.md:L400
 E 0
 N 0
 H fa7c0a4b266055670a16117a78e46652eb4d425fea2f5a7f412aa189f82d1a47
@@ -2055,7 +2055,7 @@ T dbg line 65: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
 T dbg line 66: app(testing.request(.Get, "/dashboard")).status = Status(401)
 T dbg line 67: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
 T
-C http.md:L494
+C http.md:L495
 E 0
 N 0
 H 65f1266a808201818d86186e7a2c072f17223fa6ed8e53e4a3e6716eee125d17
@@ -2063,7 +2063,7 @@ T dbg line 64: Response.text(app(Request.add_cookie(testing.request(.Get, "/dash
 T dbg line 65: app(testing.request(.Get, "/dashboard")).status = Status(303)
 T dbg line 72: app(Request.add_cookie(forged, cookie)).status = Status(403)
 T
-C http.md:L611
+C http.md:L612
 E 0
 N 0
 H acd2e735722a17969ba3fa0292bb232a2a0f5c51cd32884fde310ee1a906f14f
@@ -2078,7 +2078,7 @@ T dbg line 14: Response.text(found) = Ok("user 7")
 T dbg line 15: Router.serve(router, testing.request(.Get, "/users/ann")).status = Status(404)
 T dbg line 16: "${Route.path_with(user, {id: 8})}" = "/users/8"
 T
-C http.md:L730
+C http.md:L731
 E 0
 N 1
 H b15893906451bcb5240d4d6eef8c96b3a7a0215aa35368c9214a36d2814ef0b4
@@ -2189,19 +2189,19 @@ T dbg line 14: Point{x: 3, y: 4} = Point{x: 3, y: 4}
 T dbg line 15: Status.Pending(7) = Pending(7)
 T dbg line 16: Email("a@b.com") = Email("a@b.com")
 T
-C interfaces-and-dispatch.md:L399
+C interfaces-and-dispatch.md:L405
 E 0
 N 0
 H b7c07a37968384ab9150b8d18ca406fd3d66c61f67e7cbe9947b8e5c238d551c
 T Alice (30)
 T
-C interfaces-and-dispatch.md:L431
+C interfaces-and-dispatch.md:L437
 E 0
 N 0
 H ea8ef614947e9a99dcd42f98516b23bc2b1a41e1b7279e70be24143c0f9d1d78
 T dbg line 19: advance(Counter(10), 5) = Counter(15)
 T
-C interfaces-and-dispatch.md:L500
+C interfaces-and-dispatch.md:L506
 E 0
 N 0
 H 18d9371e5ab11ed85c0cdc86f3e8b806169a85836505a78a2377d73d303f6fa0
@@ -2209,7 +2209,7 @@ T dbg line 26: Score(2) + Score(3) = Score(5)
 T dbg line 27: Day(10) + Days(4) = Day(14)
 T dbg line 28: plus(Day(10), Days(4)) = Day(14)
 T
-C interfaces-and-dispatch.md:L589
+C interfaces-and-dispatch.md:L595
 E 0
 N 0
 H 21a4d30d1a44789ef5c7ae1f3a29aa4c38146ec8530dfcd9c9d9e1ca5f3ae4d0
@@ -2217,7 +2217,7 @@ T dbg line 7: Point{x: 1, y: 2} == Point{x: 1, y: 2} = True
 T dbg line 8: Point{x: 1, y: 2} == Point{x: 1, y: 3} = False
 T dbg line 9: {Point{x: 1, y: 2} => "home"} = {Point{x: 1, y: 2} => "home"}
 T
-C interfaces-and-dispatch.md:L620
+C interfaces-and-dispatch.md:L626
 E 0
 N 0
 H cb20291eb9f5b81aa24a01cdd8f87a1de81de4fb1729c21b0ec26f9cff69111b
@@ -2225,13 +2225,13 @@ T dbg line 9: Version{major: 1, minor: 9} < Version{major: 1, minor: 10} = True
 T dbg line 10: Version{major: 2, minor: 0} < Version{major: 1, minor: 10} = False
 T dbg line 11: Version.max(Version{major: 1, minor: 9}, Version{major: 1, minor: 10}) = Version{major: 1, minor: 10}
 T
-C interfaces-and-dispatch.md:L653
+C interfaces-and-dispatch.md:L659
 E 0
 N 0
 H f1feaa82465a86d0de7d8507de0eae8cb9fe185341895b9cf5254b4a277df66a
 T dbg line 10: sorted = [User{name: "Ann", age: 41}, User{name: "Cara", age: 35}]
 T
-C interfaces-and-dispatch.md:L684
+C interfaces-and-dispatch.md:L690
 E 0
 N 0
 H ccace190313d0ce68b2112eacea99b972c41f5ce58501190cd6b036728688438

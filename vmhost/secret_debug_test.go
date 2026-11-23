@@ -354,3 +354,164 @@ test result: FAILED. 0 passed, 7 failed
 		}
 	}
 }
+
+// A std::secret Secret prints `Secret(<hidden>)` on every route a program
+// prints a value by Debug, alone and in what std holds one in: mail's
+// Credentials and SmtpConfig, and the pair `Request.basic_auth` answers.
+// Only `Secret.expose` gives its text.
+func TestSecretDebug_ASecretRendersNothingOfItsText(t *testing.T) {
+	got := runSourceOutput(t, `import
+    std::http.Request
+    std::io
+    std::mail.{Credentials, SmtpConfig}
+    std::secret.Secret
+    std::url.Url
+end
+
+fn main()
+    password = Secret.new("hunter2")
+    io.print(Debug.inspect(password))
+    dbg password
+    io.print(Debug.inspect((password, [password], Some(password))))
+    io.print(Debug.inspect(Credentials{username: "ann", password:}))
+    smtp = SmtpConfig{host: "smtp.example.com", credentials: Some(Credentials{username: "ann", password:})}
+    io.print(Debug.inspect(smtp.credentials))
+    signed = Request.with_basic_auth(Request{url: Url"https://example.com"}, "ann", password)
+    io.print(Debug.inspect(Request.basic_auth(signed)))
+    io.print(String.length(Secret.expose(password)))
+end
+`)
+	want := `Secret(<hidden>)
+dbg line 12: password = Secret(<hidden>)
+(Secret(<hidden>), [Secret(<hidden>)], Some(Secret(<hidden>)))
+Credentials{username: "ann", password: Secret(<hidden>)}
+Some(Credentials{username: "ann", password: Secret(<hidden>)})
+Some(("ann", Secret(<hidden>)))
+7
+`
+	if got != want {
+		t.Fatalf("output:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// A Secret has no Display, so interpolating one is a compile error and no
+// text of it reaches a String that way.
+func TestSecretDebug_ASecretHasNoDisplay(t *testing.T) {
+	_, err := vmhost.LoadSource("main.nomi", `import
+    std::io
+    std::secret.Secret
+end
+
+fn main()
+    password = Secret.new("hunter2")
+    io.print("${password}")
+end
+`)
+	if err == nil {
+		t.Fatal("the front end accepts an interpolated Secret, which has no Display")
+	}
+	if want := "no impl of `Display` for `Secret`"; !strings.Contains(err.Error(), want) {
+		t.Fatalf("the rejection does not say %q:\n%v", want, err)
+	}
+}
+
+// A Secret has no ToJson, so a derive cannot write a struct holding one
+// out; the author writes how.
+func TestSecretDebug_ASecretHasNoToJson(t *testing.T) {
+	_, err := vmhost.LoadSource("main.nomi", `import
+    std::json.ToJson
+    std::secret.Secret
+end
+
+struct Smtp
+    password: Secret
+end
+
+derive ToJson for Smtp
+
+fn main() end
+`)
+	if err == nil {
+		t.Fatal("the front end derives ToJson over a Secret field")
+	}
+	if want := "no impl of `ToJson` for `Secret`"; !strings.Contains(err.Error(), want) {
+		t.Fatalf("the rejection does not say %q:\n%v", want, err)
+	}
+}
+
+// A Secret is opaque: outside std::secret, the pattern that opens a
+// distinct type does not reach its text.
+func TestSecretDebug_ASecretsTextIsReachedOnlyThroughExpose(t *testing.T) {
+	_, err := vmhost.LoadSource("main.nomi", `import
+    std::io
+    std::secret.Secret
+end
+
+fn main()
+    Secret(text) = Secret.new("hunter2")
+    io.print(text)
+end
+`)
+	if err == nil {
+		t.Fatal("the front end accepts a Secret opened by its pattern outside std::secret")
+	}
+	if want := "opaque"; !strings.Contains(err.Error(), want) {
+		t.Fatalf("the rejection does not say %q:\n%v", want, err)
+	}
+}
+
+// A failed assertion's `values:` rows and a test a `?` ended early show a
+// Secret, alone and in std::mail's Credentials, as `Secret(<hidden>)`.
+func TestSecretDebug_AFailedTestShowsNoSecretsText(t *testing.T) {
+	t.Setenv("NOMI_COLOR", "never")
+	const name = "secret_test.nomi"
+	p, err := vmhost.LoadSource(name, `import
+    std::mail.{Credentials, SmtpConfig}
+    std::secret.Secret
+end
+
+fn credentials() -> Credentials
+    Credentials{username: "ann", password: Secret.new("hunter2")}
+end
+
+fn fail<E>(e: E) -> Result<Int, E>
+    Err(e)
+end
+
+test "values"
+    smtp = SmtpConfig{host: "smtp.example.com", credentials: Some(credentials())}
+    assert [smtp.credentials] == [] or Secret.new("hunter2") == Secret.new("hunter3")
+end
+
+test "returned"
+    _ = fail((Secret.new("hunter2"), credentials()))?
+    assert True
+end
+`)
+	if err != nil {
+		t.Fatalf("the front end rejects the tests: %v", err)
+	}
+	var buf bytes.Buffer
+	rep := vmhost.NewTestReport(&buf)
+	p.Test(&buf, rep, name, vmhost.TestOptions{}, func(n string) string { return vmhost.TestName(name, n) })
+	rep.Summary()
+	got := buf.String()
+	for _, want := range []string{
+		`[Some(Credentials{password: Secret(<hidden>), username: "ann"})]`,
+		"returned:\n      Err((Secret(<hidden>), Credentials{password: Secret(<hidden>), username: \"ann\"}))",
+		"test result: FAILED. 0 passed, 2 failed",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("the report lacks %q:\n%s", want, got)
+		}
+	}
+	// The source lines the report quotes name the text; no rendered value does.
+	for _, line := range strings.Split(got, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "= ") && strings.Contains(line, "hunter") {
+			t.Fatalf("a rendered value shows a secret's text: %q\n%s", line, got)
+		}
+		if strings.HasPrefix(line, "      Err(") && strings.Contains(line, "hunter") {
+			t.Fatalf("the returned value shows a secret's text: %q\n%s", line, got)
+		}
+	}
+}
