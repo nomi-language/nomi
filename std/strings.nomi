@@ -971,6 +971,9 @@ impl Display for String
 end
 
 impl Add<String, String> for String
+    /// `a + b` copies both strings into a new one, so adding a piece at a
+    /// time to a growing String is quadratic: join the pieces once with
+    /// `String.join`.
     host fn add(lhs: String, rhs: String) -> String
 end
 
