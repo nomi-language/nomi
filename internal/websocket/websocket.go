@@ -2,7 +2,8 @@
 // the opening handshake's accept key and the client's side of it, framing,
 // masking, fragmented messages, control frames, and the closing handshake.
 // It is std/websocket's Go side, reached through internal/stdhttp's
-// adapters, and uses only Go's standard library. It speaks no extension, so
+// adapters, and uses Go's standard library and rt's XOR kernel for masking
+// (rt.XorRepeating, behind `Bytes.xor_repeating`). It speaks no extension, so
 // permessage-deflate is never negotiated.
 //
 // A Conn has one reader at a time and serializes its writers, so any number
@@ -24,6 +25,8 @@ import (
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"github.com/nomi-language/nomi/rt"
 )
 
 // Opcodes (RFC 6455 section 5.2).
@@ -361,9 +364,11 @@ func (c *Conn) readFrame(ctx context.Context, held int64, assembling bool) (fram
 	return f, nil
 }
 
+// mask XORs b in place with key repeated, by the kernel behind
+// `Bytes.xor_repeating`.
 func mask(key [4]byte, b []byte) {
-	for i := range b {
-		b[i] ^= key[i&3]
+	if len(b) > 0 {
+		rt.XorRepeating(b, b, key[:], 0)
 	}
 }
 

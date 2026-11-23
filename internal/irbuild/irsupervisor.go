@@ -40,7 +40,7 @@ func irSupervisorKind(k kind) bool {
 // (rt/network.go), or std/csv/host's Records and std/xml/host's Tokens,
 // the readers std/csv and std/xml hold (rt/formats.go), or std/wasm/host's
 // Compiled, Live and Memory (rt/wasm.go), or std/bytes's Builder
-// (rt/bytesbuilder.go).
+// (rt/bytesbuilder.go) or std/hash's Hasher (rt/hasher.go).
 func irStreamKind(k kind) bool {
 	if k.tag != tagNamed {
 		return false
@@ -64,7 +64,7 @@ var irStreamKinds = sync.OnceValue(func() []kind {
 		stdHostOriginKind("std/csv/host", "Records"), stdHostOriginKind("std/xml/host", "Tokens"),
 		stdHostOriginKind("std/wasm/host", "Compiled"), stdHostOriginKind("std/wasm/host", "Live"),
 		stdHostOriginKind("std/wasm/host", "Memory"),
-		stdHostOriginKind("std/bytes", "Builder"),
+		stdHostOriginKind("std/bytes", "Builder"), stdHostOriginKind("std/hash", "Hasher"),
 	}
 })
 
