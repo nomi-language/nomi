@@ -754,7 +754,7 @@ func unifyInterfaceAgainstConcrete(m unifyMode, iface *InterfaceType, concrete T
 		}
 		dup := false
 		for _, l := range lists {
-			if typesAllEqual(l, args) {
+			if sameTypeArgs(l, args) {
 				dup = true
 				break
 			}

@@ -6707,7 +6707,7 @@ func (c *checker) solveFromWhereImpls(ft *FuncType, subs map[*TypeParam_]Type) b
 					if !fits {
 						continue
 					}
-					if answer != nil && !typesAllEqual(answerArgs, args) {
+					if answer != nil && !sameTypeArgs(answerArgs, args) {
 						ambiguous = true
 						break
 					}
@@ -6740,19 +6740,6 @@ func anyTypeArgOpen(args []Type, subs map[*TypeParam_]Type) bool {
 		}
 	}
 	return false
-}
-
-// typesAllEqual reports whether two type lists are pairwise equal.
-func typesAllEqual(a, b []Type) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if !TypesEqual(a[i], b[i]) {
-			return false
-		}
-	}
-	return true
 }
 
 // checkPartialParamStructs enforces that every `Partial<T>` parameter of a
@@ -15540,14 +15527,14 @@ func (c *checker) checkTryBoundary(operand *EnumType, at ast.Node) {
 
 // tryConversionHint writes the `Result.map_err` stage that converts a `?`
 // operand's error got to the boundary's error want, when one is plain: a
-// variant of want whose one payload is got (`Result.map_err(AppError.Io)`),
+// variant of want whose one payload takes got (`Result.map_err(AppError.Io)`),
 // or, for a String boundary, the error written by its Display impl
 // (`Result.map_err(&"...: ${&1}")`). Otherwise it is "".
 func (c *checker) tryConversionHint(want, got Type) string {
 	if et, ok := want.(*EnumType); ok && len(et.TypeArgs) == 0 {
 		var found []string
 		for _, v := range et.Variants {
-			if v.Kind == VariantPositional && v.DataType != nil && TypesEqual(resolveTypeVar(v.DataType), got) {
+			if v.Kind == VariantPositional && v.DataType != nil && TypeAssignable(resolveTypeVar(v.DataType), got) {
 				found = append(found, v.Name)
 			}
 		}

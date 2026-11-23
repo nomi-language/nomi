@@ -1106,7 +1106,11 @@ func instantiationsOf(group []implBlockAt) [][]implBlockAt {
 }
 
 // sameTypeArgs reports whether a and b, two impls' interface type
-// arguments, are one list of types.
+// arguments, are one list of types (TypesIdentical): one instantiation.
+// Coherence, the candidates a call chooses among (implCandidates) and the
+// impl a call's, a bound's or a conversion's type arguments name all ask
+// this, so `From<Circle>` and `From<Shape>` for a Shape that embeds Circle
+// are two impls everywhere.
 func sameTypeArgs(a, b []Type) bool {
 	return slices.EqualFunc(a, b, TypesIdentical)
 }

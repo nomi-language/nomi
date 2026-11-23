@@ -69,7 +69,7 @@ func (c *checker) boundArgsFit(concrete Type, bound *InterfaceType, subs map[*Ty
 		if len(args) != len(want) {
 			continue
 		}
-		if typesAllEqual(args, want) {
+		if sameTypeArgs(args, want) {
 			return true, nil
 		}
 		// The impl tables of several scopes can each record the same impl.

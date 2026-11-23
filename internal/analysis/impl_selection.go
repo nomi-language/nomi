@@ -16,7 +16,12 @@ import (
 // them (checkImplInstantiations). A call picks one statically, from the
 // types of its arguments: every call form, `String.contains(s, x)`,
 // `Contains.contains(s, x)`, a pipe stage, an operator and a bound a generic
-// call solves, asks selectImpl. A type argument no parameter names is chosen
+// call solves, asks selectImpl, and so does a `?` that converts its error
+// (applyTryFrom). Two impls are one instantiation when their type arguments
+// are identical (sameTypeArgs), as coherence decides it, so `From<Circle>`
+// and `From<Shape>` for a Shape that embeds Circle are two candidates. An
+// argument that fits several takes the most specific (mostSpecificImpl): a
+// Circle takes From<Circle>. A type argument no parameter names is chosen
 // by the type the call's result is expected to have, as any generic call's
 // result-only type parameter is. When neither chooses one impl the call is an
 // error that names the candidates. The chosen impl's function is recorded on
@@ -68,7 +73,7 @@ func (fa *FileAnalysis) implCandidates(concrete Type, iface, origin string) []im
 		}
 		dup := false
 		for _, o := range out {
-			if typesAllEqual(o.args, args) {
+			if sameTypeArgs(o.args, args) {
 				dup = true
 				break
 			}
@@ -276,6 +281,10 @@ func (c *checker) selectImpl(cands []implCandidate, iface *InterfaceType, m *Met
 	if len(fits) < 2 {
 		return out
 	}
+	if best := c.mostSpecificImpl(fits, iface, m, self, argTys); best != nil {
+		out.chosen = best
+		return out
+	}
 	out.byResult = true
 	if expected == nil || containsTypeVar(expected) {
 		return out
@@ -293,6 +302,49 @@ func (c *checker) selectImpl(cands []implCandidate, iface *InterfaceType, m *Met
 	return out
 }
 
+// mostSpecificImpl is the one of fits, the candidates every argument fits,
+// whose parameters at the written arguments each fit into every other
+// candidate's and not the other way round: with `impl From<Circle>` and
+// `impl From<Shape>` for a Shape that embeds Circle, a Circle argument
+// fits both, and From<Circle> is the more specific. Nil when no one
+// candidate is.
+func (c *checker) mostSpecificImpl(fits []implCandidate, iface *InterfaceType, m *MethodSig, self Type, argTys []Type) *implCandidate {
+	sigs := make([]*FuncType, len(fits))
+	for i, cand := range fits {
+		sigs[i] = candidateSig(iface, m, cand.args, self)
+	}
+	// asSpecific reports whether each of a's parameters at a written
+	// argument fits into b's.
+	asSpecific := func(a, b *FuncType) bool {
+		for i, at := range argTys {
+			if at == nil || i >= len(a.Params) || i >= len(b.Params) {
+				continue
+			}
+			if !c.fitsInto(b.Params[i], a.Params[i]) {
+				return false
+			}
+		}
+		return true
+	}
+	var best *implCandidate
+	for i := range fits {
+		most := true
+		for j := range fits {
+			if i != j && (!asSpecific(sigs[i], sigs[j]) || asSpecific(sigs[j], sigs[i])) {
+				most = false
+				break
+			}
+		}
+		if most {
+			if best != nil {
+				return nil
+			}
+			best = &fits[i]
+		}
+	}
+	return best
+}
+
 // distinguishedByParams reports whether two of cands take different
 // parameter types, so an argument could choose between them.
 func distinguishedByParams(cands []implCandidate, iface *InterfaceType, m *MethodSig, self Type) bool {
@@ -302,7 +354,7 @@ func distinguishedByParams(cands []implCandidate, iface *InterfaceType, m *Metho
 	first := candidateSig(iface, m, cands[0].args, self)
 	for _, cand := range cands[1:] {
 		sig := candidateSig(iface, m, cand.args, self)
-		if !typesAllEqual(first.Params, sig.Params) {
+		if !sameTypeArgs(first.Params, sig.Params) {
 			return true
 		}
 	}
@@ -709,7 +761,7 @@ func (c *checker) checkImplInstantiations(n *ast.ImplBlock) {
 			receiversDiffer(own, info) {
 			continue
 		}
-		if typesAllEqual(info.Args, own.Args) {
+		if sameTypeArgs(info.Args, own.Args) {
 			// The same arguments: this block seen twice, or the duplicate
 			// the collision check reports.
 			continue
@@ -719,7 +771,7 @@ func (c *checker) checkImplInstantiations(n *ast.ImplBlock) {
 		}
 		seen := false
 		for _, o := range others {
-			if typesAllEqual(o.Args, info.Args) {
+			if sameTypeArgs(o.Args, info.Args) {
 				seen = true
 				break
 			}

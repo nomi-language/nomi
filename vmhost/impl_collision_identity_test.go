@@ -180,3 +180,119 @@ end
 		t.Errorf("printed %q, want %q", out.String(), want)
 	}
 }
+
+// `impl From<Circle>` beside `impl From<Shape>`, where Shape embeds Circle,
+// are two impls at a call as they are to coherence. Each call form, a `?` and
+// a `where T: From<Shape>` bound run the impl at the value's own type, and a
+// Circle, which fits both, runs From<Circle>. A Circle where only the Shape
+// impl is written converts into it. `From.from(s)` was refused when the
+// program was built, since the two impls were one candidate.
+func TestImplCollision_AnEmbeddedTypeAndItsEnumRunTheirOwnImpls(t *testing.T) {
+	got := runModule(t, map[string]string{
+		"main.nomi": `import
+    std::io
+end
+
+struct Circle
+    radius: Int
+end
+
+enum Shape
+    embeds Circle
+    Point
+end
+
+enum Failure
+    FromCircle Circle
+    FromShape Shape
+end
+
+impl From<Circle> for Failure
+    fn from(e: Circle) -> Failure
+        Failure.FromCircle(e)
+    end
+end
+
+impl From<Shape> for Failure
+    fn from(e: Shape) -> Failure
+        Failure.FromShape(e)
+    end
+end
+
+enum Wide
+    FromShape Shape
+end
+
+impl From<Shape> for Wide
+    fn from(e: Shape) -> Wide
+        Wide.FromShape(e)
+    end
+end
+
+fn name(f: Failure) -> String
+    case f
+        .FromCircle(_) -> "circle"
+        .FromShape(_) -> "shape"
+    end
+end
+
+fn shown(r: Result<Int, Failure>) -> String
+    case r
+        Ok(_) -> "ok"
+        Err(f) -> name(f)
+    end
+end
+
+fn fail_circle() -> Result<Int, Circle>
+    Err(Circle{radius: 2})
+end
+
+fn fail_shape() -> Result<Int, Shape>
+    Err(Shape.Point)
+end
+
+fn via_circle() -> Result<Int, Failure>
+    n = fail_circle()?
+    Ok(n)
+end
+
+fn via_shape() -> Result<Int, Failure>
+    n = fail_shape()?
+    Ok(n)
+end
+
+fn widened() -> Result<Int, Wide>
+    n = fail_circle()?
+    Ok(n)
+end
+
+fn convert<T>(s: Shape) -> T where T: From<Shape>
+    T.from(s)
+end
+
+fn main()
+    c = Circle{radius: 1}
+    s: Shape = Shape.Point
+    io.print(name(From.from(c)))
+    io.print(name(From.from(s)))
+    io.print(name(Failure.from(c)))
+    io.print(name(Failure.from(s)))
+    f1: Failure = c |> From.from()
+    io.print(name(f1))
+    io.print(name(s |> Failure.from()))
+    io.print(shown(via_circle()))
+    io.print(shown(via_shape()))
+    f2: Failure = convert(s)
+    io.print(name(f2))
+    w = case widened()
+        Ok(_) -> "ok"
+        Err(.FromShape(_)) -> "wide"
+    end
+    io.print(w)
+end
+`,
+	})
+	if want := "circle\nshape\ncircle\nshape\ncircle\nshape\ncircle\nshape\nshape\nwide\n"; got != want {
+		t.Errorf("printed %q, want %q", got, want)
+	}
+}
