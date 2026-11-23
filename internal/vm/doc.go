@@ -335,12 +335,17 @@
 //     ResultOwnership (memoized in ownTable, each component of mutually
 //     recursive functions iterated to a fixpoint) tells the caller its
 //     result is fresh, so `s = step(s)` keeps s owned round a loop.
-//   - An `Iter.reduce` or `Iter.map_reduce` whose seed the activation
-//     owns and hands over (ir.Ownership.Folds) calls its lambda through
-//     invokeOwned with the accumulator's bits set, and sets them again for
-//     each answer the lambda's own ResultOwnership says is fresh under
-//     what it was given, so a fold threads one vector or struct through
-//     every step in place. Every other callback enters with an empty mask.
+//   - An `Iter.reduce` or `Iter.map_reduce` whose step is a lambda the
+//     function builds or a function it names (ir.Ownership.Folds) calls
+//     the step through invokeOwned with the accumulator's bits set when
+//     the activation owns and hands over the seed, and sets them for each
+//     answer the step's own ResultOwnership says is fresh under what it
+//     was given, so a fold threads one vector or struct through every step
+//     in place, from its second step when the seed was borrowed. Every
+//     other callback enters with an empty mask. A fold's steps share one
+//     register stack it holds for its run (iterCaller.holding), so the
+//     machine view a crossing in a step is handed (boundAt) is made once,
+//     and a push in a step costs what it costs in a tail call.
 //   - `Vector.set`, `Vector.push`, `Map.put`, `Map.remove`, `Set.insert`
 //     and `Set.remove` at a site whose receiver is owned and dies there
 //     bind an in-place form beside the intrinsic (hostCall.inPlace), which
@@ -349,7 +354,11 @@
 //     on each header, map root and node, so the operation writes the nodes
 //     its value's lineage stamped and copies any other once. A set, or a
 //     put over a key the map has, answers the operand's own box, so it
-//     allocates nothing. `Vector.set` answers an Option; the vector a `!` or
+//     allocates nothing. Where the activation does not own the receiver
+//     the operation copies it, and the copy is the activation's own
+//     (ir.Callees.Builds; a remove of a missing key answers its receiver
+//     and is the exception), so a borrowed collection is copied by its
+//     first update and written in place from then on. `Vector.set` answers an Option; the vector a `!` or
 //     a `Some` pattern reads out of it is owned as the Option is (ir package
 //     doc, "Updates written in place"), so the next set writes it too. The lookups (`Vector.get`, `Map.size`, the
 //     others in borrowingHosts) keep nothing of their operands, so they do
