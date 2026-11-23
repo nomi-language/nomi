@@ -9631,29 +9631,44 @@ func (c *checker) typeQualifierName(n ast.Node) string {
 	}
 }
 
-// isTestingCheckCall reports whether n is `q.check(e)` with q the module
-// std/testing, by the declaration the checker bound q to (qualifierOf),
-// whatever q is spelled: `import std::testing as t` makes `t.check(e)` it.
-// A project's own module named `testing` is not std's, and a local,
-// parameter or pattern binding of that name shadows the import, so
-// `testing.check(e)` over either calls that module's function or the
-// value's field.
+// StdTestingCheck is std/testing's `check`, whose call is the assertion
+// judgement delivered as a value (checkTestingCheckCall).
+var StdTestingCheck = StdFunc{Module: "std/testing", Name: "check"}
+
+// isTestingCheckCall reports whether n calls std/testing's `check`, by the
+// declaration its callee names (stdFuncNamed), however it is spelled:
+// `testing.check(e)`, `t.check(e)` after `import std::testing as t`, and
+// `check(e)` or `verify(e)` after `import std::testing.{check}` or
+// `{check as verify}`. A project's own module named `testing` is not
+// std's, and a local, parameter or pattern binding of that name shadows
+// the import, so `testing.check(e)` over either calls that module's
+// function or the value's field.
 func (c *checker) isTestingCheckCall(n *ast.Call) bool {
-	fa, ok := n.Func.(*ast.FieldAccess)
-	if !ok || fa.Field == nil || fa.Field.Name != "check" {
-		return false
-	}
-	return c.fa.qualifierOf(fa.Object) == Qualifier{Kind: QualModule, Std: StdType{Module: "std/testing"}}
+	return c.fa.stdFuncNamed(n.Func) == StdTestingCheck
 }
 
-// checkTestingCheckCall checks `testing.check(e)`, or the stage `e |>
-// testing.check()` (head), whose piped value is its argument.
+// testingCheckSubjectError is the report of a subject std/testing's
+// `check` cannot judge, at a call (checkTestingCheckCall) and at a
+// reference instantiated at the subject's type (instantiateFuncRef).
+func testingCheckSubjectError(ty Type) string {
+	return fmt.Sprintf("testing.check expects Bool, Result, Option, or Assertable, got %s", ty)
+}
+
+// checkTestingCheckCall checks a call of std/testing's `check`
+// (isTestingCheckCall), or the stage `e |> testing.check()` (head), whose
+// piped value is its argument.
 func (c *checker) checkTestingCheckCall(n *ast.Call, head *pipedHead) Type {
 	c.recordPositional(n, head != nil)
-	line, col := testingCheckKeywordPos(n)
+	line, col, span := testingCheckKeywordPos(n)
 	shift, counting := 0, ""
 	if head != nil {
 		shift, counting = 1, " (counting the piped value)"
+	}
+	if len(n.TypeArgs) > 0 {
+		// The check takes its subject's type: there is no instance to name.
+		written := elabCalleeText(ungroupExpr(n.Func))
+		c.report(errAt(n.TypeArgs[0], fmt.Sprintf("`%s` takes no type arguments: write `%s(subject)`", written, written)))
+		return c.resultType(TypeUnit, c.assertionFailureType())
 	}
 	if got := len(n.Args) + shift; got != 1 {
 		c.report(arityError(n, n.Args, 1, shift, fmt.Sprintf("testing.check expects 1 argument, got %d%s", got, counting)))
@@ -9670,19 +9685,31 @@ func (c *checker) checkTestingCheckCall(n *ast.Call, head *pipedHead) Type {
 	}
 	successTy, ok := c.assertionSuccessType(inputTy, false, line, col)
 	if !ok {
-		c.addError(n.Line, n.Col, fmt.Sprintf(
-			"testing.check expects Bool, Result, Option, or Assertable, got %s", inputTy))
+		c.addError(n.Line, n.Col, testingCheckSubjectError(inputTy))
 	}
 	resultTy := c.resultType(successTy, c.assertionFailureType())
 	c.registerAssertionHoverAt(line, col, n, "check", inputTy, successTy, resultTy)
+	if sym := c.fa.References[Pos{Line: line, Col: col}]; sym != nil {
+		// The hover covers the name as written: `verify` after `import
+		// std::testing.{check as verify}`.
+		sym.Span = span
+	}
 	return resultTy
 }
 
-func testingCheckKeywordPos(n *ast.Call) (int, int) {
-	if fa, ok := n.Func.(*ast.FieldAccess); ok && fa.Field != nil {
-		return fa.Field.Line, fa.Field.Col
+// testingCheckKeywordPos is where a call of std/testing's `check` names
+// it, and the name's length as written: the field of `testing.check`, or
+// the name a selective import binds.
+func testingCheckKeywordPos(n *ast.Call) (line, col, span int) {
+	switch f := ungroupExpr(n.Func).(type) {
+	case *ast.FieldAccess:
+		if f.Field != nil {
+			return f.Field.Line, f.Field.Col, len(f.Field.Name)
+		}
+	case *ast.Ident:
+		return f.Line, f.Col, len(f.Name)
 	}
-	return n.Line, n.Col
+	return n.Line, n.Col, len("check")
 }
 
 // callDefParamHasDefault returns a parallel-to-Params bool slice telling

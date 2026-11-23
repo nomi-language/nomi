@@ -301,7 +301,8 @@
 // checkCallExpr takes before a direct call reaches the shared path, a
 // stage takes through the same function: the callee's type (callCallee,
 // which makes an open inference variable a function of the arguments, the
-// piped value counted), `testing.check` (checkTestingCheckCall), an opaque
+// piped value counted), std/testing's `check` under any name it is
+// imported as (checkTestingCheckCall), an opaque
 // enum's variant (checkOpaqueEnumVariantCall), the function a
 // function-wrapping distinct value calls (calledFunction), a callee that
 // is no function or a variant with no payload (checkCallOfNoFunction), a

@@ -197,6 +197,15 @@ func (c *checker) instantiateFuncRef(node ast.Node, ty, expected Type) Type {
 	for i, p := range ft.Params {
 		params[i] = Substitute(p, subs)
 	}
+	if len(params) == 1 && c.fa.stdFuncNamed(node) == StdTestingCheck {
+		// std/testing's check judges its subject as `assert` does, which
+		// its signature's `T` does not say: named as a value at a subject
+		// `assert` cannot take, it is refused as its call is.
+		if _, ok := c.assertionSuccessType(params[0], false, line, col); !ok {
+			c.report(errAt(node, testingCheckSubjectError(params[0])).
+				WithHint("pass a function that checks a Bool, as in `fn n -> testing.check(n > 0)`"))
+		}
+	}
 	inst := &FuncType{Params: params, Return: Substitute(ft.Return, subs), DefaultCount: ft.DefaultCount}
 	c.attachCallTypeArgs(node, inst, subs)
 	return inst
