@@ -394,11 +394,25 @@
 // implBlockFor reads it from the declaring file's BlockDebug
 // (blockImplOf).
 //
+// Whether a use of a type's impl of Debug, Display, Equatable, Hashable or
+// Comparable asks that interface of the type's parts has one answer,
+// ImplAsksParts over the impl block. It does for a type with no block, a
+// derive's block that writes no function, and a block whose functions are
+// all `host fn`s, which the machine answers by the type's shape: std's
+// Equatable and Hashable of List, Map, Set and Vector are written so.
+// It does not for a block that writes a function with a body: that body
+// was checked under the block's where bounds alone, so they are all a use
+// asks of the type arguments.
+//
 // A type has Equatable and Hashable only where it has equality: a type
-// that is or holds a function, an Iter or a handle, outside the fields of
-// a declared type with its own impl, meets neither, whatever impl its name
-// has (structuralEqualityConformance, over noEqualityPartWith, the one
-// definition of what `==` accepts). A bound decided at an impl's receiver
+// that is or holds a function, an Iter or a handle meets neither, whatever
+// impl its name has (structuralEqualityConformance, over
+// noEqualityPartWith, the one definition of what `==` accepts). A declared
+// type's own Equatable answers for what it holds (ownEquality): one with a
+// body for its type arguments and fields alike, so `impl Equatable for
+// Measure<P> where P: Unit2` compares a Measure<Op> whose Op holds a
+// function, and one that answers by shape for its fields, its type
+// arguments still searched. A bound decided at an impl's receiver
 // (typeSatisfiesInterfaceForImplMatch) and one decided at a call
 // (typeImplementsInterface) both ask it, so `[inc] in [[inc]]` meets
 // List's `T: Equatable` at no List<(Int) -> Int>. A demand of Equatable
@@ -410,15 +424,12 @@
 // (existentialMeets).
 //
 // A demand of Debug, Display, Equatable, Hashable or Comparable at a type
-// is also recorded at its type arguments (recordBoundConformanceRecording),
-// for the impl that answers through its parts: a derive's block that
-// writes no function, or a type with no block. A block that writes
-// functions asks only its where bounds (implWritesPartDemands), which the
-// demand records at the arguments they bind
-// (recordImplReceiverBoundConformances), so `impl Display for Measure<P>
-// where P: Unit2` renders a Measure<Feet> with no Display of Feet.
-// Equatable and Hashable reach every part whatever the block writes, since
-// equality does.
+// is also recorded at its type arguments (recordBoundConformanceRecording)
+// where the type's impl asks it of its parts (ImplAsksParts). Where it
+// does not, the demand records the impl's where bounds at the arguments
+// they bind (recordImplReceiverBoundConformances), so `impl Display for
+// Measure<P> where P: Unit2` renders a Measure<Feet> with no Display of
+// Feet.
 //
 // An impl block whose header writes no type arguments for a generic
 // interface (`impl Gets for Box`) has a record of the ones it implements

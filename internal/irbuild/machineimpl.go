@@ -41,15 +41,18 @@ type machineImpl struct {
 // value by its shape (rt.DebugText), which answers as the impl's body
 // does. For Hashable, it is the machine's hash of the value (vm.hash_value,
 // hashByMachine), the hash a Map key of the type takes: std's List,
-// Vector, Map and Set declare their `hash` as a `host fn` no host table
-// binds, so rt's structural hash, keyed by the process, is the one hash of
-// a container. An operator, a rendering or a hash whose record names an
-// impl with no row calls it.
+// Vector, Map and Set declare their `equal` and `hash` as `host fn`s no
+// host table binds, so rt's structural equality and hash, keyed by the
+// process, are the one equality and hash of a container. Being `host
+// fn`s is also what tells the checker that a use of them asks Equatable
+// and Hashable of every element (analysis.ImplAsksParts,
+// TestMachineImpls_ShapeRowsAskTheirParts). An operator, a rendering or a
+// hash whose record names an impl with no row calls it.
 //
 // A std impl must have a row when nothing else computes it: a `host fn`
 // no host table binds (Int's, Float's, Decimal's and String's
 // arithmetic), and a body that is its own operator over its parameters
-// (`a == b` in List's Equatable) or its own rendering of its parameter
+// (`a == b` in Int's Equatable) or its own rendering of its parameter
 // (`Debug.inspect(w)` in Type's Debug), which a call would reach again
 // (TestMachineImplsAreComplete). The others have one because the machine
 // computes what their body does (Int's compare, Unit's equal, Bool's

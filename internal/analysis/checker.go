@@ -11894,8 +11894,7 @@ func (c *checker) interfaceSelfUnmet(concrete Type, iface *InterfaceType) bool {
 		// which the demand below does not carry to a function, rules it
 		// out. A declared type's fields are not searched: the demand
 		// reaches that type and reports its missing impl by name.
-		declared := func(Type) bool { return true }
-		if _, none := noEqualityPartWith(concrete, declared, map[Type]bool{}); none {
+		if c.holdsNoEqualityOutsideDeclaredTypes(concrete) {
 			return true
 		}
 	}
@@ -12170,7 +12169,7 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 	}
 	// A declared type with equality and no Equatable or Hashable of its
 	// own meets either bound structurally (structural_bounds.go).
-	if implements, decided := structuralEqualityConformance(concrete, iface, c.hasOwnEqualityImpl, func(p Type) bool {
+	if implements, decided := structuralEqualityConformance(concrete, iface, c.ownEquality, func(p Type) bool {
 		return typeImplementsInterface(c, p, iface, recPos, recKind)
 	}); decided {
 		return implements
@@ -20131,7 +20130,7 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName, ifaceOrigin str
 	}); decided {
 		return implements
 	}
-	if implements, decided := structuralEqualityConformance(valTy, &InterfaceType{Name: ifaceName}, c.hasOwnEqualityImpl, func(p Type) bool {
+	if implements, decided := structuralEqualityConformance(valTy, &InterfaceType{Name: ifaceName}, c.ownEquality, func(p Type) bool {
 		return c.typeImplementsInterface(p, ifaceName, ifaceOrigin, recPos, recKind)
 	}); decided {
 		return implements
@@ -20236,7 +20235,7 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 	if ifaceName == "Equatable" || ifaceName == "Hashable" {
 		// A declared type with equality and no impl of its own meets the
 		// interface structurally: there is no impl to demand.
-		if implements, decided := structuralEqualityConformance(resolved, &InterfaceType{Name: ifaceName}, c.hasOwnEqualityImpl, func(Type) bool { return true }); decided && implements {
+		if implements, decided := structuralEqualityConformance(resolved, &InterfaceType{Name: ifaceName}, c.ownEquality, func(Type) bool { return true }); decided && implements {
 			return
 		}
 	}
@@ -20286,16 +20285,7 @@ func (c *checker) demandWithoutEquality(t Type, ifaceName string, rec Recording)
 	if ifaceName != "Equatable" && ifaceName != "Hashable" || rec.Kind == RecordingKindEqualityOperator || c.boundsCheckedByCall {
 		return false
 	}
-	return holdsNoEqualityOutsideDeclaredTypes(t)
-}
-
-// holdsNoEqualityOutsideDeclaredTypes reports whether t is or holds a
-// function, an Iter or a handle in a part other than a declared type's
-// field: a type argument, an element, a tuple's or a record's part.
-func holdsNoEqualityOutsideDeclaredTypes(t Type) bool {
-	declared := func(Type) bool { return true }
-	_, none := noEqualityPartWith(t, declared, map[Type]bool{})
-	return none
+	return c.holdsNoEqualityOutsideDeclaredTypes(t)
 }
 
 // recordImplReceiverBoundConformances records, for each bound of the impl of
@@ -20355,9 +20345,9 @@ func (c *checker) recordInterfaceConformanceFromParam(argTy, paramTy Type, recPo
 // Map<K, V>, generic host/opaque types like Vector<E> / Set<E>, and
 // enum types like Result<T, E> / Option<T>) so the manifest demands
 // (T, Iface) for every type the container's stdlib impl
-// will dispatch through. It stops at a type whose impl writes functions
-// (implWritesPartDemands): that impl's where bounds are its demands of the
-// type arguments. Existential types at any level skip via
+// will dispatch through. It stops at a type whose impl writes a function
+// with a body (ImplAsksParts): that impl's where bounds are its demands of
+// the type arguments. Existential types at any level skip via
 // recordConformanceIfConcrete.
 //
 // The *DistinctType arm covers a generic `host type` / `opaque type`,
@@ -20403,7 +20393,7 @@ func (c *checker) recordBoundConformanceRecording(t Type, ifaceName string, rec 
 		// The demand of the whole is its one error.
 		return
 	}
-	if c.implWritesPartDemands(resolved, ifaceName, rec.IfaceOrigin) {
+	if !c.implAsksPartsAt(resolved, ifaceName, rec.IfaceOrigin) {
 		// The impl's own bounds are what it asks of the type arguments,
 		// and recordConformanceRecording recorded them.
 		return
@@ -20437,26 +20427,6 @@ func (c *checker) recordBoundConformanceRecording(t Type, ifaceName string, rec 
 			c.recordBoundConformanceRecording(arg, ifaceName, rec)
 		}
 	}
-}
-
-// implWritesPartDemands reports whether t's impl of the interface ifaceName
-// (declared at ifaceOrigin) is a block with functions, whose where bounds
-// are all it asks of t's type arguments: `impl Display for Measure<P> where
-// P: Unit2` renders a `Measure<Feet>` with no Display of Feet, since its
-// body was checked with only `P: Unit2`. recordImplReceiverBoundConformances
-// records those bounds. A derive's block that writes no function
-// (derivesByShape) answers by the type's shape, through each part's own
-// impl, and a type with no block has no bounds to read, so for both the
-// demand reaches every type argument. Equatable and Hashable reach every
-// part whatever the impl writes: a value has equality only when its parts
-// do (spec §5 *Equality bounds*), and std's `impl Equatable for List<T>`
-// names no bound on T.
-func (c *checker) implWritesPartDemands(t Type, ifaceName, ifaceOrigin string) bool {
-	if ifaceName == "Equatable" || ifaceName == "Hashable" {
-		return false
-	}
-	b := c.fa.implBlockFor(t, ifaceName, ifaceOrigin, nil)
-	return b != nil && !derivesByShape(b)
 }
 
 func boundConformanceRecurses(ifaceName string) bool {

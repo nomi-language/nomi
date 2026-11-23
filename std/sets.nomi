@@ -150,9 +150,10 @@ impl Debug for Set<T>
 end
 
 impl Equatable for Set<T>
-    fn equal(a: Set<T>, b: Set<T>) -> Bool
-        a == b
-    end
+    /// Whether the two sets hold the same elements, whatever order they
+    /// were inserted in. The machine compares the elements, so they need
+    /// equality of their own.
+    host fn equal(a: Set<T>, b: Set<T>) -> Bool
 end
 
 impl Hashable for Set<T> where T: Hashable

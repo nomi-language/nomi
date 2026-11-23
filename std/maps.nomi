@@ -218,13 +218,12 @@ impl Debug for Map<K, V>
 end
 
 impl Equatable for Map<K, V>
-    // Structural equality via the built-in `==`, which compares map contents
-    // order-insensitively. Lets a record with a Map field `derive Equatable`.
-    // Map is Hashable but intentionally not Comparable: there is no natural
-    // total order for maps.
-    fn equal(a: Map<K, V>, b: Map<K, V>) -> Bool
-        a == b
-    end
+    // Map is Hashable but not Comparable: there is no natural total order
+    // for maps.
+    /// Whether the two maps hold the same keys, each with an equal value,
+    /// whatever order their entries were put in. The machine compares the
+    /// entries, so the keys and values need equality of their own.
+    host fn equal(a: Map<K, V>, b: Map<K, V>) -> Bool
 end
 
 impl Hashable for Map<K, V> where K: Hashable, V: Hashable
