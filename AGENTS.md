@@ -115,8 +115,8 @@ the same in the background. Details:
   [host functions](internal/stdlibbindings/doc.go),
   [files](internal/stdio/doc.go),
   [processes](internal/stdprocess/doc.go),
-  [HTTP, TLS and TCP](internal/stdhttp/doc.go) (`std/http`,
-  `std/tls` and `std/net` over `internal/stdhttp`),
+  [HTTP, TLS and sockets](internal/stdhttp/doc.go) (`std/http`,
+  `std/tls`, `std/net` and `std/udp` over `internal/stdhttp`),
   [WebAssembly](internal/stdwasm/doc.go) (`std/wasm`, modules run by
   wazero, their machine code kept in the artifact cache, and in a js
   build by the host's own engine; `scripts/test-js.sh` runs a package's

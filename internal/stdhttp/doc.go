@@ -1,11 +1,12 @@
 // Package stdhttp is std/http/host and std/signatures/host: the HTTP
-// client and server over Go's net/http, TLS and TCP for std/tls and
-// std/net, the WebSocket crossings, and signing keys. HTTP, TLS and TCP
-// share this one adapter package. internal/hostgen/stdtable's
+// client and server over Go's net/http, TLS, stream sockets and datagram
+// sockets for std/tls, std/net and std/udp, the WebSocket crossings, and
+// signing keys. HTTP, TLS and every socket share this one adapter
+// package. internal/hostgen/stdtable's
 // alsoImplements names it as both modules', and the adapter generator
 // moves it to the runner with the network (`nomi-vm`, not `nomi-vm-nonet`).
 //
-// std/url, std/http, std/tls and std/net are lowered with each program
+// std/url, std/http, std/tls, std/net and std/udp are lowered with each program
 // (`programStdModules`), so their structs can stand in public signatures.
 // std/url crosses through std/url/host (rt/url.go, pure), the others through
 // std/http/host here.
@@ -163,25 +164,54 @@
 // and headers, not `Request.incoming`, since an earlier middleware may have
 // changed the headers.
 //
-// # TLS and TCP
+// # TLS and sockets
 //
-// std/tls and std/net cross through std/http/host too (tls.go, netconn.go).
-// A `ClientConfig` or `ServerConfig` is a Nomi value; each use builds Go's
-// *tls.Config (`std::http::host.tls_config`, then `tls_with_certificate` per
+// std/tls, std/net and std/udp cross through std/http/host too (tls.go,
+// netconn.go, datagram.go, sockopt.go). A `ClientConfig` or `ServerConfig`
+// is a Nomi value; each use builds Go's *tls.Config
+// (`std::http::host.tls_config`, then `tls_with_certificate` per
 // certificate) as a `TlsConfig` handle. A `Certificate` is a handle over
-// tls.Certificate, its key never read back. A `Connection` (rt.NetConn)
-// wraps a net.Conn (TCP or *tls.Conn) with one rt `Reader` and one
-// unbuffered `Writer`; a context.AfterFunc on the dialing task's context
-// sets a past deadline when it ends, so a cancelled task's I/O stops. A
-// listener (rt.NetListener) accepts on a goroutine into a channel, so
-// `Listener.accept` can stop for cancellation or an accept deadline, and
-// registers a drain hook that closes it. `net.Error` sorts Go errors by the
-// errno they carry as stdio.Errno reads it, which names a Windows code by
-// the Unix errno for the same failure, so a refused or reset connection is
-// the same variant on every system.
-// `dial_with`, `tls_dial` and `lookup` carry the `connect` class (not on
-// js/wasm, which offers only `fetch`, or wasip1), where each returns the
-// no-sockets error (`noSocketsMessage`).
+// tls.Certificate, its key never read back.
+//
+// Every socket is one `Conn` (rt.NetConn) over a net.Conn: a TCP or Unix
+// stream connection, a *tls.Conn over either, or a UDP or Unix datagram
+// socket, so deadlines, close, addresses and options are one set of
+// crossings for all of them. A stream connection is read and written
+// through one rt `Reader` and one unbuffered `Writer`; a context.AfterFunc
+// on the opening task's context sets a past deadline when it ends, so a
+// cancelled task's I/O stops. `dial_with` and `net_listen_with` take the
+// network ("tcp" or "unix"), and the datagram crossings take "udp" or
+// "unixgram": the same Go dialer, listen config and address resolution
+// serve every family (dialer, resolveAddr). A listener (rt.NetListener)
+// accepts on a goroutine into a channel, so `Listener.accept` can stop for
+// cancellation or an accept deadline, and registers a drain hook that
+// closes it; a Unix listener's close removes its socket file, as Go's
+// does. A bound datagram socket is like a listener: tied to no task, and
+// closed by the drain (its Unix file removed when it closes). A dialed one
+// is like a dialed connection. A receive whose task is stopped answers
+// Closed, as an accept does: a past read deadline wakes it, and the socket
+// then takes back the read deadline the program set (conn.readDeadline),
+// so another task's receive, woken by the same deadline, waits again.
+// A receive reads into max+1 bytes, so a datagram longer than max is
+// `Truncated` rather than cut short.
+//
+// Socket options (sockopt.go) are a table of the system's numbers per
+// option and family, set and read through the socket's syscall.RawConn
+// with golang.org/x/sys (sockopt_unix.go, sockopt_windows.go; none on
+// js/wasm, wasip1 or Solaris). The same table gives a listener, a dialer
+// and a bound datagram socket SO_REUSEADDR and SO_REUSEPORT before they
+// bind (bindControl). What a system or a kind of socket lacks (Windows'
+// SO_REUSEPORT and Unix datagram sockets, a TTL on a Unix socket) is
+// `net.Error.Unsupported`.
+//
+// `net.Error` sorts Go errors by the errno they carry as stdio.Errno reads
+// it, which names a Windows code by the Unix errno for the same failure,
+// so a refused or reset connection is the same variant on every system.
+// `dial_with`, `tls_dial`, `udp_dial` and `lookup` carry the `connect`
+// class and `net_listen_with`, `tls_listen` and `udp_bind` the `listen`
+// class, for a Unix socket as for an IP one (not on js/wasm, which offers
+// only `fetch`, or wasip1), where each returns the no-sockets error
+// (`noSocketsMessage`).
 //
 // # Hooks
 //

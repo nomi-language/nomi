@@ -83,6 +83,7 @@ var programStdModules = map[string]bool{
 	"storage":          true,
 	"storage/testing":  true,
 	"tls":              true,
+	"udp":              true,
 	"url":              true,
 	"toml":             true,
 	"sql/testing":      true,

@@ -128,6 +128,7 @@ const referenceItems = [
 		'tls',
 		'toml',
 		'type',
+		'udp',
 		'unit',
 		'url',
 		'uuid',
