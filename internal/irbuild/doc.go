@@ -1041,7 +1041,10 @@
 // `ir.Render` that names the Display body of each nominal part at any
 // depth, each read from the record of the part's type
 // (`nestedDisplayImpls`, `recordedRenderBody`, which reads Debug's nested
-// bodies too); the machine renders the value by its shape
+// bodies too, and names a thunk for a std `host fn` Display such as
+// Date's); the machine picks a part's body by the static type of its
+// position, so an `embeds` enum's value renders through the enum's body
+// where its position is the enum's; it renders the value by its shape
 // (rt.DisplayShapeText) through them, a std container part as std's impl
 // writes it (`machineDisplays`). `T.to_string(x)` for such a type names
 // Display's own function and lowers as `Display.to_string(x)` does

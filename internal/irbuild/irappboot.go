@@ -116,6 +116,11 @@ func (g *gen) irErases(want, have kind, haveType analysis.Type) (erases bool) {
 	if irConjKind(want) {
 		return !irExistentialKind(have) && g.conjErases(want, have, haveType)
 	}
+	if irExistentialKind(want) && (irStdDisplayExistential(want) || isStdDebug(want.iface)) && irShapeHoldsBoxedEnum(have) {
+		// A container, tuple or record holding an `embeds` enum's values
+		// enters std's Display or Debug boxed (irStdBoxPlan).
+		return false
+	}
 	if irStdDisplayExistential(want) && (irDisplayErasedScalar(have) || g.irDisplayErasedNamed(want, have)) {
 		// A value held as std Display's existential: the erased rendering
 		// answers a scalar's own Display text and calls a declared type's
@@ -603,6 +608,16 @@ func (g *gen) irRecordDisplayImpls() {
 		}
 		it := d.items["to_string"]
 		if it == nil {
+			// A derived Display, which renders by its shape. Erased, a
+			// value of a type that holds a position an `embeds` enum fills
+			// renders through the thunk whose body is `Display.to_string`
+			// at the type, whose rendering knows each position's static
+			// type, as the machine's walk from the value does not.
+			if !irBoxedEnum(d.recv) && irHoldsBoxedEnum(d.recv) {
+				if fn := g.stdRenderThunk(stdDisplay, "to_string", d.recv, d.recvType); fn != nil {
+					g.irMod.ImplementDisplay(g.irImplTypeSym(d.recv), fn)
+				}
+			}
 			continue
 		}
 		fn := g.irImplSym(it)

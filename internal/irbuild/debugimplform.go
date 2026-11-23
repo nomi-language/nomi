@@ -67,17 +67,17 @@ func (bl *irScalarBuilder) recordedRenderBodyOf(c analysis.Callee, iface analysi
 			// body to name: the part renders through the thunk whose body
 			// is the direct call, as a box of the type names
 			// (irStdNamedBoxPlan).
-			return debugBody{sym: bl.stdHostRenderThunk(iface, method, k, kt)}
+			return debugBody{sym: bl.g.stdRenderThunk(iface, method, k, kt)}
 		}
 	}
 	return debugBody{}
 }
 
-// stdHostRenderThunk is the thunk (stdProgThunk) whose body calls iface's
-// method on a value of kind k, of checker type kt, or nil where none is
-// built.
-func (bl *irScalarBuilder) stdHostRenderThunk(iface analysis.StdType, method string, k kind, kt analysis.Type) *ir.Symbol {
-	vt := bl.g.irValType(k)
+// stdRenderThunk is the thunk (stdProgThunk) whose body calls iface's
+// method on a value of kind k, of checker type kt (nil where none is
+// known), or nil where none is built.
+func (g *gen) stdRenderThunk(iface analysis.StdType, method string, k kind, kt analysis.Type) *ir.Symbol {
+	vt := g.irValType(k)
 	if vt == nil || vt.Erased() {
 		return nil
 	}
@@ -85,7 +85,7 @@ func (bl *irScalarBuilder) stdHostRenderThunk(iface analysis.StdType, method str
 		if stdIfaceSpecs[i].module == iface.Module && stdIfaceSpecs[i].nomi == iface.Name {
 			d := stdIfaceDefs()[i]
 			if m := d.methods[method]; m != nil {
-				return bl.g.stdProgThunk(d, m, k, kt, vt.String())
+				return g.stdProgThunk(d, m, k, kt, vt.String())
 			}
 		}
 	}

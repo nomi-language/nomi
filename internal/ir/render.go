@@ -101,11 +101,16 @@ type Render struct {
 
 // PartImpl names the implementation a Debug or Display rendering calls for
 // values of one nominal type nested in its operand. Type is the type's
-// runtime identity, the name construction stamps on its values. Inst is the
-// instance's ValType.InstanceKey for a generic type and empty otherwise: two
-// instances of one generic type (`Box<Bool>`, `Box<String>`) share Type, and
-// each value's descriptor carries the key its construction's type gave it, so
-// the consumer selects the body by both.
+// identity, the name construction stamps on its values and its ValType's
+// Sym names. Inst is the instance's ValType.InstanceKey for a generic type
+// and empty otherwise: two instances of one generic type (`Box<Bool>`,
+// `Box<String>`) share Type. The consumer selects the body by the static
+// type of the part's position, read from the operand's ValType as the
+// rendering descends (a value of an `embeds` enum is the embedded value at
+// run time, and only its position says it is the enum's), and where the
+// position states no declared type, by the value's descriptor, which
+// carries both. A box names the static type it was made at, and a
+// PartImpl of a box's name takes the value inside.
 type PartImpl struct {
 	Type string
 	Inst string

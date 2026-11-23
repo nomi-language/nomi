@@ -8699,8 +8699,14 @@ Variants ``.
   is checked part by part, since it implements `Equatable`, `Hashable`,
   `Display` (and, for a tuple, `Comparable`) when each part does:
   `f: (Int, P)` is ``no impl of `Hashable` for `P` (required via `derive
-  Hashable for W`, field `f`)``. An interface-typed field is not checked there,
-  since its concrete type is known only at run time. A function and an `Iter`
+  Hashable for W`, field `f`)``. An interface-typed field holds a value of any
+  implementor, and an interface requires nothing else of its implementors, so
+  it implements the derived interface only when it is that interface or the
+  interface holds of every value: `Debug`, and `Equatable` and `Hashable`,
+  which compare and hash the held value by its type (§5 *Equality*); no
+  interface field takes a derived `Comparable`, since values of two types
+  have no order. A field `g: Debug` is ``no impl of `Display` for `Debug` (required via `derive
+  Display for H`, field `g`)``, and `g: Display` is accepted. A function and an `Iter`
   have no equality, so a field that is or holds one cannot take a derived
   `Equatable`, `Hashable` or `Comparable`: ``no impl of `Equatable` for `(Int)
   -> Int` (required via `derive Equatable for W`, field `f`)``, with the help

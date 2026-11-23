@@ -378,7 +378,17 @@
 // where it becomes an interface value (rt/boxed.go): the box names the
 // static type, dispatch selects by that name and opens the box for a body
 // that takes the concrete type, and hashing and rendering otherwise see
-// through it. A std type that is no container and enters std's `Display` or
+// through it. A rendering by shape (rt.DebugText, rt.DisplayShapeText)
+// asks its hook at each position of the value, and the hook (renderHook)
+// follows the operand's static ValType down the same steps, so a part
+// renders through the body the rendering names for its position's static
+// type, and by its run-time type only where the position states no
+// declared type: a value of an `embeds` enum renders through the enum's
+// impl where its position is the enum's. A container, tuple or record that
+// holds such a position enters std's Display or Debug boxed, and a declared
+// type whose Display or Debug is its shape and holds one names a thunk at
+// its type, so an interface value of either renders by its static type too
+// (irbuild's irShapeHoldsBoxedEnum, heldDebugImpls, irRecordDisplayImpls). A std type that is no container and enters std's `Display` or
 // `Debug` without its own erased rendering (`d: Display = 'c'`, a
 // `Duration`, a `Date`, a `Byte` as `Debug`) is boxed too: the `Display`
 // box names a thunk whose body is the direct call `Display.to_string(v)`,
