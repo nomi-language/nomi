@@ -441,26 +441,20 @@ func declPos(n ast.Node) (int, int) {
 
 // synthesizeDeriveFor dispatches to the per-protocol synthesizer for a
 // validated (supported) interface name. Each synthesizer emits a full
-// structural body, but Equatable's, Debug's and Display's, whose blocks
-// write no function (derivedShapeBlock).
+// structural body, but those of deriveByShape, whose blocks write no
+// function (derivedShapeBlock).
 func synthesizeDeriveFor(ifaceName string, typeNode ast.Node, options ast.Node, site synthSite) []ast.Node {
 	typeNode = withoutRepeatedNames(typeNode)
+	if s, byShape := deriveByShape[ifaceName]; byShape {
+		return derivedShapeBlock(ifaceName, s.kind, s.bounded, typeNode, site)
+	}
 	var fns []ast.Node
 	opts := parseDeriveOptionsForSynthesis(ifaceName, options)
 	switch ifaceName {
-	case "Equatable":
-		// A block with no function: T compares by its shape.
-		return derivedShapeBlock(ifaceName, synthKindEquatable, true, typeNode, site)
 	case "Hashable":
 		fns = synthesizeDeriveHashable(typeNode, site)
 	case "Comparable":
 		fns = synthesizeDeriveComparable(typeNode, site)
-	case "Debug":
-		// A block with no function: Debug renders T by its shape.
-		return derivedShapeBlock(ifaceName, synthKindDebug, false, typeNode, site)
-	case "Display":
-		// A block with no function: Display renders T by its shape.
-		return derivedShapeBlock(ifaceName, synthKindDisplay, true, typeNode, site)
 	case "ToJson":
 		fns = synthesizeDeriveToJson(typeNode, opts, site)
 	case "FromJson":
@@ -475,6 +469,20 @@ func synthesizeDeriveFor(ifaceName string, typeNode ast.Node, options ast.Node, 
 		return nil
 	}
 	return wrapSynthAsImplBlocks(fns, ifaceName, site)
+}
+
+// deriveByShape are the derivable interfaces whose derive writes an impl
+// block with no function (derivedShapeBlock), answered by the type's shape:
+// Equatable compares it, Debug and Display render it. bounded says the
+// derive implies the interface as a bound on the type's parameters (spec
+// §12 *Generic types*), which Debug, always met, does not.
+var deriveByShape = map[string]struct {
+	kind    synthKind
+	bounded bool
+}{
+	"Equatable": {synthKindEquatable, true},
+	"Debug":     {synthKindDebug, false},
+	"Display":   {synthKindDisplay, true},
 }
 
 // wrapSynthAsImplBlocks wraps each synthesized method FuncDef into
@@ -1655,15 +1663,9 @@ func checkDeriveComponentTypes(fa, into *FileAnalysis, impls *ProjectImplIndex, 
 			return
 		}
 		if isInterfaceTypeName(fa, baseName) {
-			// Interface-typed field/payload (existential): the runtime
-			// value at this slot is of some concrete type that implements
-			// `baseName`, but we don't know which at the @derive site.
-			// Iface dispatch on the value happens at runtime against the
-			// stored type's impl — if that impl isn't there, the runtime
-			// surfaces the failure with the actual type name. The static
-			// check can't verify this case, so skip rather than emit a
-			// blanket "interface 'X' does not implement Y" error that
-			// the user can't act on without writing a manual impl.
+			// Interface-typed field or payload: the value it holds meets
+			// the interface only as existentialDeriveGap says.
+			errs = append(errs, existentialDeriveGap(fa, te, baseName, ifaceName, typeName, fieldName, fieldPos)...)
 			return
 		}
 		// Build the DeriveCtx once; both the outer-component recording and
@@ -2009,6 +2011,61 @@ func noEqualityTypeIn(fa *FileAnalysis, te ast.TypeExpr) (ast.TypeExpr, string) 
 	return nil, ""
 }
 
+// existentialDeriveGap is the error a derive of ifaceName for typeName
+// reports at its field fieldName, whose type is or holds te, the interface
+// baseName names, when a value of te may hold a type with no impl of
+// ifaceName. Nomi has no supertraits, so an interface value meets ifaceName
+// only when ifaceName is among its interfaces or holds of every value
+// (existentialSatisfies: Debug, and Equatable and Hashable, which compare
+// and hash the held value by its type): a `Debug` field cannot take a
+// derived Display, and a `Display` field can. Only a derive whose block
+// writes no function (deriveByShape) asks here; a synthesized body's own
+// call at the field reports the others (existential_demand.go).
+func existentialDeriveGap(fa *FileAnalysis, te ast.TypeExpr, baseName, ifaceName, typeName, fieldName string, fieldPos Pos) []TypeError {
+	if _, byShape := deriveByShape[ifaceName]; !byShape || fa == nil {
+		return nil
+	}
+	sym := typeExprSymbol(fa, te)
+	if sym == nil && fa.ModuleScope != nil {
+		sym = fa.ModuleScope.Lookup(baseName)
+	}
+	if sym != nil && sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	if sym == nil {
+		return nil
+	}
+	it, ok := sym.Type.(*InterfaceType)
+	if !ok || it == nil {
+		def, declared := sym.Node.(*ast.InterfaceDef)
+		if !declared {
+			return nil
+		}
+		// An interface of the program, whose type is not resolved when
+		// derives are checked: one interface, named by its declaration.
+		it = &InterfaceType{Name: def.Name, Origin: OriginUnresolved}
+	}
+	origin := deriveProtocolHomeModule[ifaceName]
+	members := InterfaceMembers(it)
+	all := len(members) > 0
+	for _, m := range members {
+		if sameNominalIdentity(m.Origin, m.Name, origin, ifaceName) {
+			return nil
+		}
+		all = all && existentialSatisfies(m, ifaceName, origin)
+	}
+	if all {
+		return nil
+	}
+	shown := te.TypeString()
+	return []TypeError{TypeError{
+		Line: fieldPos.Line, Col: fieldPos.Col, File: fieldPos.File,
+		Message: fmt.Sprintf("no impl of `%s` for `%s` (required via `derive %s for %s`, field `%s`)",
+			ifaceName, shown, ifaceName, typeName, fieldName),
+	}.WithHint(fmt.Sprintf("a `%s` value may hold a type with no %s, since %s does not require it of its implementors; type the field `%s`, or write an `impl %s for %s`",
+		shown, ifaceName, baseName, ifaceName, ifaceName, typeName))}
+}
+
 // typeArgs returns the type-argument list of a TypeExpr — non-empty for
 // GenericType, empty otherwise. Used by checkDeriveComponentTypes to
 // recurse into nested generic instantiations the parent type's @derive
@@ -2054,8 +2111,9 @@ func recordDeriveTypeArg(fa, into *FileAnalysis, impls *ProjectImplIndex, fileOf
 		return nil
 	}
 	if isInterfaceTypeName(fa, baseName) {
-		// Existential at the inner position — runtime resolves.
-		return nil
+		// An interface value at the inner position meets the interface
+		// only as existentialDeriveGap says.
+		return existentialDeriveGap(fa, te, baseName, ifaceName, ctx.TypeName, ctx.FieldName, ctx.FieldPos)
 	}
 	if base, baseFA, ok := deriveRefinementBase(fa, fileOf, baseName); ok {
 		// A refinement at the inner position demands its base's impl, as one
