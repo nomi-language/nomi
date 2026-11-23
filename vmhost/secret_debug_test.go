@@ -165,3 +165,146 @@ test result: FAILED. 0 passed, 3 failed
 		t.Fatalf("a key's bytes reach the report:\n%s", got)
 	}
 }
+
+// A test a `?` ends early reports the `Err` or `None` it returned under
+// `returned:`, rendered as a `values:` row is: a std type and a program's
+// own through their written Debug, alone and nested in a tuple, a List, an
+// Option and a struct with no written Debug. So is the `Err` a group's boot
+// returns, which ends each of its tests the same way. No key's bytes, a
+// PrivateKey's DER or a Duration's nanoseconds reach the report.
+func TestSecretDebug_ATestEndedByAQuestionMarkReportsThroughWrittenDebug(t *testing.T) {
+	t.Setenv("NOMI_COLOR", "never")
+	const name = "returned_test.nomi"
+	p, err := vmhost.LoadSource(name, `import
+    std::duration.Duration
+    std::sessions.SessionKey
+    std::signatures.PrivateKey
+end
+
+struct Secret
+    code: Int
+end
+
+impl Debug for Secret
+    fn inspect(Secret) -> String
+        "Secret(<hidden>)"
+    end
+end
+
+struct Holder
+    key: SessionKey
+    secret: Secret
+end
+
+struct Config
+    verbose: Bool
+end
+
+fn boot() -> Result<Config, Holder>
+    Err(Holder{key: key(), secret: Secret{code: 7}})
+end
+
+fn key() -> SessionKey
+    SessionKey.derive("a test secret of 32 bytes or more")!
+end
+
+fn fail<E>(e: E) -> Result<Int, E>
+    Err(e)
+end
+
+fn main() end
+
+test "a key"
+    _ = fail(key())?
+    assert True
+end
+
+test "a private key"
+    private = PrivateKey.from_ed25519_seed(String.to_bytes("0123456789abcdef0123456789abcdef"))!
+    _ = fail(private)?
+    assert True
+end
+
+test "a duration"
+    _ = fail(Duration.seconds(5))?
+    assert True
+end
+
+test "a program's own written Debug"
+    _ = fail(Secret{code: 42})?
+    assert True
+end
+
+test "nested"
+    _ = fail((key(), [Secret{code: 1}], Some(key()), Holder{key: key(), secret: Secret{code: 2}}))?
+    assert True
+end
+
+test "a None"
+    held: Option<SessionKey> = None
+    _ = held?
+    assert True
+end
+
+group "a boot that fails"
+    boot boot()
+
+    test "never runs"
+        assert Config.verbose
+    end
+end
+`)
+	if err != nil {
+		t.Fatalf("the front end rejects the tests: %v", err)
+	}
+	var buf bytes.Buffer
+	rep := vmhost.NewTestReport(&buf)
+	p.Test(&buf, rep, name, vmhost.TestOptions{}, func(n string) string { return vmhost.TestName(name, n) })
+	rep.Summary()
+	want := `FAIL returned_test.nomi :: a key
+  line 41: test returned early
+    fail(key())?
+    returned:
+      Err(SessionKey(<hidden>))
+FAIL returned_test.nomi :: a private key
+  line 47: test returned early
+    fail(private)?
+    returned:
+      Err(PrivateKey(Ed25519))
+FAIL returned_test.nomi :: a duration
+  line 52: test returned early
+    fail(Duration.seconds(5))?
+    returned:
+      Err(5s)
+FAIL returned_test.nomi :: a program's own written Debug
+  line 57: test returned early
+    fail(Secret{code: 42})?
+    returned:
+      Err(Secret(<hidden>))
+FAIL returned_test.nomi :: nested
+  line 62: test returned early
+    fail((key(), [Secret{code: 1}], Some(key()), Holder{key: key(), secret: Secret{code: 2}}))?
+    returned:
+      Err((SessionKey(<hidden>), [Secret(<hidden>)], Some(SessionKey(<hidden>)), Holder{key: SessionKey(<hidden>), secret: Secret(<hidden>)}))
+FAIL returned_test.nomi :: a None
+  line 68: test returned early
+    held?
+    returned:
+      None
+FAIL returned_test.nomi :: a boot that fails / never runs
+  line 73: test returned early
+    boot boot()
+    returned:
+      Err(Holder{key: SessionKey(<hidden>), secret: Secret(<hidden>)})
+test result: FAILED. 0 passed, 7 failed
+`
+	got := buf.String()
+	if got != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+	for _, leak := range []string{"<<", "der:", "5000000000"} {
+		if strings.Contains(got, leak) {
+			t.Fatalf("the report shows %q, which a written Debug hides:\n%s", leak, got)
+		}
+	}
+}

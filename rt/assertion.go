@@ -201,8 +201,9 @@ func (e *AssertionFailure) Error() string {
 //
 // Expr is the ending expression as the formatter renders it and Value is the
 // value it produced, already rendered: for a `?` that is the row rendering
-// (RowText) of the whole `Err(e)`/`None`, which is the structural rendering (sorted struct
-// fields, strings quoted) and not Display and not Debug.
+// of the whole `Err(e)`/`None`, as an assertion's `values:` row renders a
+// value (RowTextWith, with the engine's hook for a written `impl Debug`):
+// structural (sorted struct fields, strings quoted), not Display.
 type EarlyReturnFailure struct {
 	Line  int
 	Expr  string

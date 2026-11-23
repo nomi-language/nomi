@@ -486,8 +486,15 @@
 // every body only where the type does not bound what it holds (an
 // interface value, an erased position, a layout not stated, an Iter
 // rendered). A rendering's Debug bodies are the list the builder attached
-// to it, and an assertion's row reaches the hand-written Debug bodies of
-// the declared types its values are or hold, as a Display rendering does.
+// to it. A failed test's report renders a value through one function,
+// rowText, which runs the hand-written Debug body of each declared type
+// the value is or holds: an assertion's `values:` rows, a subtest's row,
+// and the `returned:` block of a case a `?` or its group's boot ended
+// early (returnedText, on a frame detached from the case's activation).
+// So an assertion reaches the hand-written Debug bodies of the declared
+// types its values are or hold, as a Display rendering does, and a `?` and
+// a boot's result those of the types their `Err` payload holds
+// (returnedHeld).
 // On a machine Extend extended (the REPL's) a rendering also reaches the
 // hand-written Debug body the machine holds for a type its list names no
 // body for, which a later input wrote (debugImplHook); the walk does not
