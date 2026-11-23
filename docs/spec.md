@@ -3450,6 +3450,16 @@ function takes, so a function with no type parameters takes none:
 function value, a lambda bound to a name included, is never generic and
 takes none either.
 
+A construction's type arguments are its type's own parameters, in the
+order the type declares them: `Tagged<String>(("n", "x"))` for `type
+Tagged<T> (String, T)`, `Box<Int>({v: 1})` for a struct's call form, and
+a variant's are its enum's, so `Err<Int, String>("bad")` is a
+`Result<Int, String>`. The argument is then checked against that instance:
+`Box<String>({v: 1})` is `field 'v' of Box: expected String, got Int`. A
+parameter with a default may be left out, as in a written type. A type
+with no type parameters takes none: `UserId<Int>(5)` for `type UserId Int`
+is `expected 0 type argument(s), got 1`.
+
 A binding whose type carries any concrete information is determined, even
 with a parameter still open: `x = Ok(42)` is a `Result<Int, ?>`, and
 `n = Some(Ok(42))` an `Option<Result<Int, ?>>`.
@@ -5608,8 +5618,11 @@ rest: for `fn conv<U>(u: U) -> String`, `Conv.conv<Money, Int>(5)` and
 `expected 1 or 2 type argument(s), got 3`. So a function whose signature names neither `self` nor a type parameter
 of its own takes the implementor as its one type argument
 (`Unit.symbol<Meters>()` for `fn symbol() -> String`), and in a generic body
-that may be a type parameter (`Unit.symbol<P>()` under `where P: Unit`). A
-pipe chains qualified calls:
+that may be a type parameter (`Unit.symbol<P>()` under `where P: Unit`). An
+argument in a `self` position must be the implementor the type argument
+names, and so must the left operand of an operator interface's function:
+`Add.add<Float>(1.5, 2.5)` is a Float, and `Add.add<Float>(1, 2)` is
+`argument 1: expected Float, got Int`. A pipe chains qualified calls:
 `x |> Shape.area() |> Display.to_string()`.
 
 ### Pipes

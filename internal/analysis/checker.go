@@ -7411,9 +7411,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				return c.openVariantEnum(c.checkPipedVariantCtor(pipeCall, n.Left, left, form))
 			}
 			if dt, ok := right.(*DistinctType); ok && isTypeConstructorCallee(pipeCall.Func) {
-				if ty := c.checkPipedDistinctCtor(pipeCall, n.Left, left, dt); ty != nil {
-					return ty
-				}
+				return c.checkPipedDistinctCtor(pipeCall, n.Left, left, dt)
 			}
 			if ty, handled := c.checkPipedTypeNameCall(pipeCall, n.Left, left, right); handled {
 				return ty
@@ -7426,10 +7424,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				}
 				right = sel.ft
 				defer c.recordSelectedImpl(pipeCall, sel)
-			} else if ty, handled := c.checkPipedOperatorInterfaceCall(pipeCall, n.Left, left, expected); handled {
-				if ft, isFn := right.(*FuncType); isFn && c.bindTypeArgs(pipeCall, ft, nil) {
-					return nil
-				}
+			} else if ty, handled := c.checkPipedOperatorInterfaceCall(pipeCall, right, n.Left, left, expected); handled {
 				return ty
 			}
 		}
@@ -9077,7 +9072,12 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		// of how the type name was written.
 		c.checkOpaqueConstructor(n.Func, dt)
 		if isTypeConstructorCallee(n.Func) {
-			dt = c.freshDistinct(dt)
+			inst, failed := c.constructorInstance(n, dt)
+			if failed {
+				c.checkArgs(n.Args)
+				return nil
+			}
+			dt = c.freshDistinct(inst.(*DistinctType))
 			if dt.Inner != nil && c.reportNamedCtorArgs(n.Args, distinctValueNameHint) {
 				return dt
 			}
@@ -9144,12 +9144,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	// their full operand shape. Run that selection before the older bare-name
 	// dispatch rejection so `divide(10, nz)` can resolve to
 	// `impl Divide<NonZeroInt, Int> for Int`.
-	if ty, handled := c.checkOperatorInterfaceCall(n, expected); handled {
-		// The operands choose the impl; a type argument is checked as any
-		// call's is (bindTypeArgs).
-		if ft, isFn := fnTy.(*FuncType); isFn && c.bindTypeArgs(n, ft, nil) {
-			return nil
-		}
+	if ty, handled := c.checkOperatorInterfaceCall(n, fnTy, expected); handled {
 		return ty
 	}
 
@@ -9494,7 +9489,7 @@ func isTypeConstructorCallee(n ast.Node) bool {
 	}
 }
 
-func (c *checker) checkOperatorInterfaceCall(n *ast.Call, expected Type) (Type, bool) {
+func (c *checker) checkOperatorInterfaceCall(n *ast.Call, callee, expected Type) (Type, bool) {
 	if len(n.Args) != 2 {
 		return nil, false
 	}
@@ -9503,6 +9498,11 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call, expected Type) (Type, 
 		return nil, false
 	}
 	c.recordPositional(n, false)
+	implementor, failed := c.operatorImplementor(n, callee)
+	if failed {
+		c.checkArgs(n.Args)
+		return nil, true
+	}
 	// A partial (`&Int.add(7, &1)`): each open operand takes the expected
 	// function's parameter of its number, and the call is a function of its
 	// open operands whose result is the impl's.
@@ -9520,7 +9520,7 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call, expected Type) (Type, 
 		if expectedFn != nil && concreteOperand(expectedFn.Return) != nil {
 			expected = expectedFn.Return
 		}
-		ty, handled := c.checkPartialOperatorCall(n, opIface, open, written, expectedFn, expected)
+		ty, handled := c.checkPartialOperatorCall(n, opIface, open, written, expectedFn, expected, implementor)
 		return ty, handled
 	}
 	left := c.checkNode(n.Args[0])
@@ -9528,14 +9528,37 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call, expected Type) (Type, 
 	if left == nil || right == nil {
 		return nil, true
 	}
-	return c.finishOperatorInterfaceCall(n, opIface, left, right, expected)
+	return c.finishOperatorInterfaceCall(n, opIface, left, right, expected, implementor)
+}
+
+// operatorImplementor binds the explicit type arguments of a call of an
+// operator interface's function (bindTypeArgs; callee is the function the
+// call reaches) and is the implementor they name through the interface
+// (`Add.add<Float>(a, b)`): the type the left operand must be, as an
+// argument in a `self` position must be the implementor any interface
+// function's type argument names. It is nil when the call names none.
+// failed reports type arguments bindTypeArgs refused, and reported: the
+// call then has no type.
+func (c *checker) operatorImplementor(n *ast.Call, callee Type) (implementor Type, failed bool) {
+	ft, isFn := callee.(*FuncType)
+	if !isFn || n.TypeArgs == nil {
+		return nil, false
+	}
+	subs := map[*TypeParam_]Type{}
+	if c.bindTypeArgs(n, ft, subs) {
+		return nil, true
+	}
+	if it := c.throughInterface(n); it != nil {
+		return subs[it.SelfParam], false
+	}
+	return nil, false
 }
 
 // checkPipedOperatorInterfaceCall types the stage `a |> Divide.divide(b)`
 // as checkOperatorInterfaceCall types `Divide.divide(a, b)`: the impl is
 // selected from both operands, and its result is the stage's. Without it
 // the interface's Out would stay open, since only the impl fixes it.
-func (c *checker) checkPipedOperatorInterfaceCall(stage *ast.Call, piped ast.Node, left, expected Type) (Type, bool) {
+func (c *checker) checkPipedOperatorInterfaceCall(stage *ast.Call, callee Type, piped ast.Node, left, expected Type) (Type, bool) {
 	if len(stage.Args) != 1 || left == nil {
 		return nil, false
 	}
@@ -9548,13 +9571,18 @@ func (c *checker) checkPipedOperatorInterfaceCall(stage *ast.Call, piped ast.Nod
 		return nil, false
 	}
 	c.recordPositional(stage, true)
+	implementor, failed := c.operatorImplementor(stage, callee)
+	if failed {
+		c.checkArgs(stage.Args)
+		return nil, true
+	}
 	right := c.checkNode(stage.Args[0])
 	if right == nil {
 		return nil, true
 	}
 	full := *stage
 	full.Args = []ast.Node{piped, stage.Args[0]}
-	return c.finishOperatorInterfaceCall(&full, opIface, left, right, expected)
+	return c.finishOperatorInterfaceCall(&full, opIface, left, right, expected, implementor)
 }
 
 // concreteOperand is t when it names a type with no open variable or type
@@ -9572,10 +9600,14 @@ func concreteOperand(t Type) Type {
 // else, for an open right operand, the right operand of the one impl the
 // left operand's type has. The result is a function of the open operands,
 // in the order of their numbers.
-func (c *checker) checkPartialOperatorCall(n *ast.Call, opIface operatorInterface, open [2]*ast.Placeholder, written [2]Type, expectedFn *FuncType, expected Type) (Type, bool) {
+func (c *checker) checkPartialOperatorCall(n *ast.Call, opIface operatorInterface, open [2]*ast.Placeholder, written [2]Type, expectedFn *FuncType, expected, implementor Type) (Type, bool) {
 	operand := func(i int) Type {
 		if open[i] == nil {
 			return written[i]
+		}
+		if i == 0 && implementor != nil {
+			// `&Add.add<Float>(&1, 2.0)`: the type argument names it.
+			return implementor
 		}
 		if expectedFn != nil && open[i].N >= 1 && open[i].N <= len(expectedFn.Params) {
 			return concreteOperand(expectedFn.Params[open[i].N-1])
@@ -9620,7 +9652,7 @@ func (c *checker) checkPartialOperatorCall(n *ast.Call, opIface operatorInterfac
 	if right == nil {
 		return nil, true
 	}
-	result, _ := c.finishOperatorInterfaceCall(n, opIface, left, right, expected)
+	result, _ := c.finishOperatorInterfaceCall(n, opIface, left, right, expected, implementor)
 	if result == nil {
 		return nil, true
 	}
@@ -9669,10 +9701,18 @@ func (c *checker) recordPartialOperatorCallType(n *ast.Call, ft *FuncType) {
 
 // finishOperatorInterfaceCall selects the impl of an operator function's
 // call `Type.add(a, b)` from its operands' types and answers its result.
-func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInterface, left, right, expected Type) (Type, bool) {
+// implementor is the type the call's type argument names
+// (operatorImplementor), or nil: the left operand must be it.
+func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInterface, left, right, expected, implementor Type) (Type, bool) {
 	// An operand of a refinement is its base's value, as at the operator
 	// itself (refinement.go).
 	left, right = RefinementBase(left), RefinementBase(right)
+	if implementor != nil && c.unify(implementor, left, nil) != nil && !TypesEqual(implementor, left) {
+		at := operandPos(n.Args[0], n.Line, n.Col)
+		c.report(TypeError{Line: at.Line, Col: at.Col, Message: c.typef("argument 1: expected %s, got %s", implementor, left)}.
+			WithHint(c.mismatchHint(implementor, left)))
+		return nil, true
+	}
 	rhsExpected, result, matched, ambiguous, _ := c.selectOperatorImpl(opIface, left, right, expected)
 	if len(ambiguous) > 0 {
 		at := operandPos(n, n.Line, n.Col)
@@ -11981,8 +12021,14 @@ func (c *checker) callIsGeneric(n *ast.Call, ft *FuncType) bool {
 // callTypeParams is the type parameters the explicit type arguments of the
 // call n bind, in the order the call writes them (spec §5
 // *Locally-determined bindings and turbofish*, §8 *Calls and
-// qualification*).
+// qualification*), and whether they are a type's own, which take their
+// declared defaults (§5 *Default type arguments*). callee is the function
+// the call reaches or, for a construction, the type it builds.
 //
+//   - A constructor takes its type's own parameters in declaration order: a
+//     distinct type's (`Tagged<String>(("n", "x"))`), a struct's call form
+//     (`Box<Int>({v: 1})`), and a variant's, which are its enum's
+//     (`Err<Int, String>("x")`, `Holder.Rec<Int>({value: 1})`).
 //   - A call through an interface (throughInterface) takes the implementor
 //     first, its `self` whether or not the signature names it, then the
 //     function's own type parameters (`Conv.conv<Money, Int>(5)` for `fn
@@ -11997,14 +12043,26 @@ func (c *checker) callIsGeneric(n *ast.Call, ft *FuncType) bool {
 //     partial bound to a name, an expression) takes none: a value is never
 //     generic, so the type parameters its type names are the enclosing
 //     declaration's, which a call cannot rebind.
-func (c *checker) callTypeParams(n *ast.Call, ft *FuncType) []*TypeParam_ {
+func (c *checker) callTypeParams(n *ast.Call, callee Type) (tps []*TypeParam_, ofType bool) {
+	if defs, ok := typeParamDefsOf(callee); ok {
+		return defs, true
+	}
+	ft, _ := callee.(*FuncType)
+	if ft == nil {
+		return nil, false
+	}
+	if c.calleeIsPositionalVariant(n.Func, ft) {
+		if et, ok := ft.Return.(*EnumType); ok {
+			return et.TypeParamDefs, true
+		}
+	}
 	if c.calleeIsNamelessValue(n.Func) {
-		return nil
+		return nil, false
 	}
 	if ci := c.calleeOf(n.Func); ci.params != nil && !ci.declared {
-		return nil
+		return nil, false
 	}
-	tps := collectOrderedTypeParams(ft)
+	tps = collectOrderedTypeParams(ft)
 	if iface := c.calleeInterface(n.Func); iface != nil {
 		tps = slices.DeleteFunc(tps, func(tp *TypeParam_) bool {
 			return slices.Contains(iface.TypeParamDefs, tp)
@@ -12014,35 +12072,70 @@ func (c *checker) callTypeParams(n *ast.Call, ft *FuncType) []*TypeParam_ {
 		own := slices.DeleteFunc(tps, func(tp *TypeParam_) bool { return tp == it.SelfParam })
 		tps = append([]*TypeParam_{it.SelfParam}, own...)
 	}
-	return tps
+	return tps, false
+}
+
+// typeParamDefsOf is the type parameters of a struct, distinct type or enum,
+// the types a construction builds, and false for any other type.
+func typeParamDefsOf(t Type) ([]*TypeParam_, bool) {
+	switch t := t.(type) {
+	case *StructType:
+		if t != nil {
+			return t.TypeParamDefs, true
+		}
+	case *DistinctType:
+		if t != nil {
+			return t.TypeParamDefs, true
+		}
+	case *EnumType:
+		if t != nil {
+			return t.TypeParamDefs, true
+		}
+	}
+	return nil, false
 }
 
 // bindTypeArgs binds in subs the type parameters the explicit type
 // arguments of the call n name (callTypeParams), then a generic
 // interface's own parameters from the `self` they name
-// (solveInterfaceArgs), and reports whether they failed. A call writes one
-// type argument per type parameter, and a call through an interface may
-// write the implementor alone and leave the function's own to its
-// arguments (`Conv.conv<Money>(5)`); any other count is the error that
-// says what the callee takes, and a function with no type parameters, a
-// function value among them, takes none. A type argument that names no
-// type is the error an annotation naming it gives (`unknown type "Nope"`).
-// Each is reported once, here, and on either the call has no type, as a
-// binding annotated with an unknown name has none, so nothing that reads
-// its result reports again. Every form of call reaches this one function:
-// a generic call, a pipe stage, and a call of a function with no type
-// parameters.
-func (c *checker) bindTypeArgs(n *ast.Call, ft *FuncType, subs map[*TypeParam_]Type) (failed bool) {
-	if n == nil || n.TypeArgs == nil || ft == nil {
+// (solveInterfaceArgs), and reports whether they failed. callee is the
+// function the call reaches or the type a construction builds. A call
+// writes one type argument per type parameter; a call through an interface
+// may write the implementor alone and leave the function's own to its
+// arguments (`Conv.conv<Money>(5)`), and a construction may leave out the
+// type's parameters that declare a default, which then take it, as a
+// written type does. Any other count is the error that says what the
+// callee takes, and a function with no type parameters, a function value
+// among them, and a type with none take none. A type argument that names
+// no type is the error an annotation naming it gives (`unknown type
+// "Nope"`). Each is reported once, here, and on either the call has no
+// type, as a binding annotated with an unknown name has none, so nothing
+// that reads its result reports again. Every form of call reaches this one
+// function: a generic call, a pipe stage, a call of a function with no
+// type parameters, and every construction (constructorInstance).
+func (c *checker) bindTypeArgs(n *ast.Call, callee Type, subs map[*TypeParam_]Type) (failed bool) {
+	if n == nil || n.TypeArgs == nil || callee == nil {
 		return false
 	}
-	tps := c.callTypeParams(n, ft)
+	if ft, isFn := callee.(*FuncType); isFn && ft == nil {
+		return false
+	}
+	tps, ofType := c.callTypeParams(n, callee)
 	through := c.throughInterface(n)
-	counted := len(n.TypeArgs) == len(tps) || through != nil && len(n.TypeArgs) == 1 && len(tps) > 1
+	fewest := len(tps)
+	if ofType {
+		fewest = slices.IndexFunc(tps, func(tp *TypeParam_) bool { return tp.Default != nil })
+		if fewest < 0 {
+			fewest = len(tps)
+		}
+	}
+	counted := fewest <= len(n.TypeArgs) && len(n.TypeArgs) <= len(tps) || through != nil && len(n.TypeArgs) == 1 && len(tps) > 1
 	if !counted {
 		msg := fmt.Sprintf("expected %d type argument(s), got %d", len(tps), len(n.TypeArgs))
 		if through != nil && len(tps) > 1 {
 			msg = fmt.Sprintf("expected 1 or %d type argument(s), got %d", len(tps), len(n.TypeArgs))
+		} else if fewest < len(tps) {
+			msg = fmt.Sprintf("expected %d to %d type argument(s), got %d", fewest, len(tps), len(n.TypeArgs))
 		}
 		c.report(errAt(n, msg))
 		failed = true
@@ -12060,10 +12153,41 @@ func (c *checker) bindTypeArgs(n *ast.Call, ft *FuncType, subs map[*TypeParam_]T
 			subs[tps[i]] = resolved
 		}
 	}
-	if subs != nil {
-		c.solveInterfaceArgs(c.calleeInterface(n.Func), subs)
+	if subs == nil {
+		return failed
 	}
+	if ofType && counted {
+		for _, tp := range tps[len(n.TypeArgs):] {
+			subs[tp] = tp.Default
+		}
+	}
+	c.solveInterfaceArgs(c.calleeInterface(n.Func), subs)
 	return failed
+}
+
+// constructorInstance is the instance of decl, the struct, distinct type or
+// enum a construction n builds, at the construction's explicit type
+// arguments (bindTypeArgs): `Tagged<String>(("n", "x"))` builds a
+// `Tagged<String>`, which the argument is then checked against. With no
+// type arguments it is decl. failed reports type arguments bindTypeArgs
+// refused, and reported: the construction then has no type.
+func (c *checker) constructorInstance(n *ast.Call, decl Type) (inst Type, failed bool) {
+	if n == nil || n.TypeArgs == nil {
+		return decl, false
+	}
+	subs := map[*TypeParam_]Type{}
+	if c.bindTypeArgs(n, decl, subs) {
+		return nil, true
+	}
+	defs, _ := typeParamDefsOf(decl)
+	if len(defs) == 0 {
+		return decl, false
+	}
+	args := make([]Type, len(defs))
+	for i, d := range defs {
+		args[i] = subs[d]
+	}
+	return instantiateNominal(decl, args), false
 }
 
 // paramsMention reports whether p occurs in any of params.
@@ -12524,6 +12648,17 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 	if c.reportNamedCtorArgs(n.Args, fmt.Sprintf(structCallFormNameHint, st.Name, st.Name)) {
 		return st
 	}
+	// `Box<Int>({v: 1})`: the type arguments name the instance, whose
+	// fields the record is checked against (structInstanceView).
+	inst, failed := c.constructorInstance(n, st)
+	if failed {
+		c.checkArgs(n.Args)
+		return nil
+	}
+	built := st
+	if view := structInstanceView(inst.(*StructType)); view != nil && n.TypeArgs != nil {
+		st, built = view, inst.(*StructType)
+	}
 	if len(n.Args) != 1 {
 		// Still walk args so nested expressions get checked.
 		for _, arg := range n.Args {
@@ -12532,7 +12667,7 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 		c.report(arityError(n, n.Args, 1, 0, fmt.Sprintf(
 			"%s takes 1 argument, got %d; expected %s({...}) with the struct's fields",
 			st.Name, len(n.Args), st.Name)))
-		return st
+		return built
 	}
 
 	// The single argument must be a struct literal, OR a value whose type
@@ -12543,6 +12678,9 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 	lit, isLit := arg.(*ast.StructLit)
 	if isLit && lit.TypeName == nil {
 		ty := c.checkStructLitAgainstStruct(lit, st, false)
+		if built != st {
+			ty = built
+		}
 		c.fa.recordExprType(lit, ty)
 		return ty
 	}
@@ -12569,12 +12707,15 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 		return st
 	}
 	if anon, ok := resolveTypeVar(argTy).(*AnonStructType); ok {
-		return c.checkAnonStructTypeAgainstStruct(arg, anon, st)
+		if ty := c.checkAnonStructTypeAgainstStruct(arg, anon, st); built == st {
+			return ty
+		}
+		return built
 	}
 	c.addErrorAt(arg, fmt.Sprintf(
 		"%s expects an anonymous struct literal {...} matching its fields, got %s",
 		st.Name, formatTypeForError(argTy)))
-	return st
+	return built
 }
 
 // checkOpaqueStructCall rejects the call form of an opaque struct
@@ -12608,10 +12749,15 @@ func (c *checker) checkPipedStructCallForm(call *ast.Call, piped ast.Node, piped
 			st.Name, len(call.Args)))
 		return nil
 	}
-	if pipedTy == nil {
+	inst, failed := c.constructorInstance(call, st)
+	if failed || pipedTy == nil {
 		return nil
 	}
 	if anon, ok := resolveTypeVar(pipedTy).(*AnonStructType); ok {
+		if view := structInstanceView(inst.(*StructType)); view != nil && call.TypeArgs != nil {
+			c.checkAnonStructTypeAgainstStruct(piped, anon, view)
+			return inst
+		}
 		return c.checkAnonStructTypeAgainstStruct(piped, anon, st)
 	}
 	line, col := startOf(piped)
@@ -12946,23 +13092,7 @@ func (c *checker) checkTargetTypedStructLit(lit *ast.StructLit, want *StructType
 	if len(canon.TypeArgs) == 0 {
 		result = c.checkStructLitAgainstStruct(lit, canon, false)
 	} else if typeArgsKnown(canon.TypeArgs) && len(canon.TypeParamDefs) == len(canon.TypeArgs) {
-		subs := make(map[*TypeParam_]Type, len(canon.TypeArgs))
-		for i, tp := range canon.TypeParamDefs {
-			subs[tp] = canon.TypeArgs[i]
-		}
-		fields := make([]FieldDef, len(canon.Fields))
-		for i, f := range canon.Fields {
-			fields[i] = f
-			fields[i].Type = Substitute(f.Type, subs)
-		}
-		view := &StructType{
-			Origin:           canon.Origin,
-			Name:             canon.Name,
-			Fields:           fields,
-			Opaque:           canon.Opaque,
-			OwningSourceFile: canon.OwningSourceFile,
-		}
-		c.checkStructLitAgainstStruct(lit, view, false)
+		c.checkStructLitAgainstStruct(lit, structInstanceView(canon), false)
 		result = want
 	} else {
 		decl := *canon
@@ -12976,6 +13106,34 @@ func (c *checker) checkTargetTypedStructLit(lit *ast.StructLit, want *StructType
 		c.fa.TargetStructs[lit] = st
 	}
 	return result
+}
+
+// structInstanceView is a generic struct's instance (`Box<Int>`, or
+// `Box<T>` in a generic body) as a struct of its own with each field's type
+// substituted, which a literal's fields are checked against as a
+// non-generic struct's are; nil for a struct that is no instance. A
+// generic struct has no rule (a validated struct takes no type
+// parameters), so the view has none either.
+func structInstanceView(st *StructType) *StructType {
+	if len(st.TypeArgs) == 0 || len(st.TypeParamDefs) != len(st.TypeArgs) {
+		return nil
+	}
+	subs := make(map[*TypeParam_]Type, len(st.TypeArgs))
+	for i, tp := range st.TypeParamDefs {
+		subs[tp] = st.TypeArgs[i]
+	}
+	fields := make([]FieldDef, len(st.Fields))
+	for i, f := range st.Fields {
+		fields[i] = f
+		fields[i].Type = Substitute(f.Type, subs)
+	}
+	return &StructType{
+		Origin:           st.Origin,
+		Name:             st.Name,
+		Fields:           fields,
+		Opaque:           st.Opaque,
+		OwningSourceFile: st.OwningSourceFile,
+	}
 }
 
 // typeArgsKnown reports whether no type argument holds a type parameter or an

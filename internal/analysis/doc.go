@@ -299,12 +299,17 @@
 //
 // Explicit type arguments are bound by one function, bindTypeArgs, for
 // every form of call: checkGenericCall, checkPipe's generic stage, the
-// non-generic paths of both, and the operator-interface routes. The type
-// parameters they bind are callTypeParams': through an interface the
-// implementor first, then the function's own, with the implementor alone
-// allowed; for any other declared function its own; for a function value
-// none, since a value is never generic. A wrong count or a name that is no
-// type is reported there once, and the call then has no type.
+// non-generic paths of both, the operator-interface routes
+// (operatorImplementor, whose implementor the left operand must be), and
+// every construction (constructorInstance). The type parameters they bind
+// are callTypeParams': for a construction its type's own, a variant's
+// being its enum's, in declared order, with those that declare a default
+// allowed to be left out; through an interface the implementor first,
+// then the function's own, with the implementor alone allowed; for any
+// other declared function its own; for a function value none, since a
+// value is never generic. A wrong count or a name that is no type is
+// reported there once, and the call then has no type. A construction's
+// argument is checked against the instance its type arguments name.
 //
 // A function of an interface impl block may name every type parameter of
 // the block in its body, whatever its signature names, since a call
