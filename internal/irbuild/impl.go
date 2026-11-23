@@ -145,10 +145,11 @@ type ifaceDef struct {
 	// order; nil for an ordinary def. With instOf it is the instance's
 	// identity (ifaceInstKey).
 	instArgs []kind
-	// stdOrigin is the declaring std module (`std/hashable`) of a std
-	// interface's def built from std's declaration, a generic one's
-	// instances included, and "" otherwise. Its dispatch symbols are the
-	// program's (stdProgMethodSym). See stdprogiface.go.
+	// stdOrigin is the declaring std module (`std/hashable`) of the
+	// process's def of an interface std declares in Nomi (stdtypes.go), a
+	// generic one's template and every gen's instances of it included, and
+	// "" otherwise. Its dispatch symbols are std's (stdProgMethodSym). See
+	// stdprogiface.go.
 	stdOrigin string
 }
 
@@ -458,6 +459,17 @@ func (g *gen) declareIfaces(nodes []ast.Node) {
 			g.ifaces[id.Name].why = "duplicate interface declaration"
 			continue
 		}
+		if g.ifacesByDecl == nil {
+			// A fixture may build a gen literal and not go through newGen.
+			g.ifacesByDecl = map[ast.Node]*ifaceDef{}
+		}
+		if d := g.adoptedStdIface(id); d != nil {
+			// The process's def of a std interface (stdtypes.go), already
+			// resolved, so it stays out of ifaceOrder.
+			g.ifaces[id.Name] = d
+			g.ifacesByDecl[id] = d
+			continue
+		}
 		d := &ifaceDef{
 			nomi:      id.Name,
 			decl:      id,
@@ -465,7 +477,16 @@ func (g *gen) declareIfaces(nodes []ast.Node) {
 			lowerable: true,
 			unit:      -1,
 		}
+		if g.stdIfaceMarked(id) {
+			// Marked before its signatures resolve, as a type's shell is
+			// (stdtypes.go).
+			d.stdOrigin = g.fa.Origin
+		}
 		switch {
+		case len(id.TypeParams) == 0 && len(id.WhereClauses) > 0 && d.stdOrigin != "":
+			// An interface-level where clause is a constraint no dispatch
+			// checks, so a std interface with one is no value's kind.
+			d.lowerable, d.why = false, "std interface signature"
 		case len(id.TypeParams) > 0 || len(id.WhereClauses) > 0:
 			// A generic interface's template is not erasable and not
 			// dispatchable (an impl block resolves against its own instance,
@@ -479,10 +500,6 @@ func (g *gen) declareIfaces(nodes []ast.Node) {
 		// and the conformance obligation is discharged ENTIRELY by the analyzer
 		// at the impl block, including for a non-enum receiver.
 		g.ifaces[id.Name] = d
-		if g.ifacesByDecl == nil {
-			// A fixture may build a gen literal and not go through newGen.
-			g.ifacesByDecl = map[ast.Node]*ifaceDef{}
-		}
 		g.ifacesByDecl[id] = d
 		g.ifaceOrder = append(g.ifaceOrder, d)
 	}

@@ -599,12 +599,10 @@ type gen struct {
 	// kinds are this gen's kinds. The key needs its receiver half; see
 	// ifaceinst.go.
 	ifaceInsts map[ifaceInstKey]*ifaceInst
-	// stdProgIfaces is this gen's def of each std interface it names that
-	// has no rt table, and stdProgHeld each std type a value of one was
-	// held at unboxed: a builtin scalar, or a std struct or enum. See
-	// stdprogiface.go.
-	stdProgIfaces map[*ast.InterfaceDef]*ifaceDef
-	stdProgHeld   map[*ifaceDef]map[kind]bool
+	// stdProgHeld is each std type a value of a std interface with no rt
+	// table was held at unboxed: a builtin scalar, or a std struct or enum.
+	// See stdprogiface.go.
+	stdProgHeld map[*ifaceDef]map[kind]bool
 	// erasures is checkedErasures' answer, read once from the checker's
 	// record of this unit's source.
 	erasures []checkedErasure

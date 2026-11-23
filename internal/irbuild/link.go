@@ -325,13 +325,21 @@ func (g *gen) implItemLink(it *implItem) string {
 // linkImport is the symbol a declaration lowered once for the process
 // already has under link, or nil: what makes a call into a linked module
 // name the linked module's function (programstdlink.go), or a std module
-// lowered again inside its import cycle keep its symbols (stdUnitSyms).
+// lowered again inside its import cycle keep its symbols (stdUnitSyms), or
+// a std interface's dispatch symbol name the one the shared stdlib's
+// objects dispatch on (stdObjects.undefined).
 func (g *gen) linkImport(link string) *ir.Symbol {
 	if g.stdUnitSyms != nil {
 		return g.stdUnitSyms[link]
 	}
-	if g.reg == nil || g.reg.imports == nil {
+	if g.reg == nil {
 		return nil
 	}
-	return g.reg.imports[link]
+	if s := g.reg.imports[link]; s != nil {
+		return s
+	}
+	if g.std != nil {
+		return g.std.objects.undefined(link)
+	}
+	return nil
 }

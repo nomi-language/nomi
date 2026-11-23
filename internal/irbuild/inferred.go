@@ -450,20 +450,14 @@ func (g *gen) project(t analysis.Type) kind {
 		// DefaultSelf and stays an existential.
 		//
 		// With no gen (projectShared) only an interface with a process-wide
-		// def has a kind, a stdIfaceSpecs row found by its identity; each gen
-		// holds its own defs of the other interfaces it reaches.
+		// def has a kind: a stdIfaceSpecs row or one the registry admitted
+		// (stdtypes.go), found by its identity. A program's interface, and a
+		// generic one's instance, are a gen's.
 		if g == nil {
 			return projectSharedStdIface(ty)
 		}
 		if k, isSelf := g.projectDefaultSelf(ty); isSelf {
 			return k
-		}
-		// A std instance's own module's interface is its caller's def
-		// (stdProgOwnIface), as another module's is.
-		if d, isOwn := g.solvedIface(ty.Origin, ty.Name); isOwn && len(ty.TypeArgs) == 0 && g.stdModule != "" && ty.Origin == "std/"+g.stdModule {
-			if pd := g.stdProgOwnIface(d); pd != nil {
-				return existential(pd)
-			}
 		}
 		if k, isStd := g.projectStdIface(ty); isStd {
 			return k
@@ -486,7 +480,7 @@ func (g *gen) project(t analysis.Type) kind {
 		if d, found := g.solvedIface(ty.Origin, ty.Name); found && d.lowerable {
 			return existential(d)
 		}
-		if d := g.stdProgSolved(ty); d != nil && d.lowerable {
+		if d := g.stdDeclaredIface(ty.Origin, ty.Name); d != nil && d.lowerable {
 			return existential(d)
 		}
 		return kindInvalid

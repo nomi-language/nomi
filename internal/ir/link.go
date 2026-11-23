@@ -87,6 +87,10 @@ func (l *Linker) definer(s *Symbol) *Module {
 	return nil
 }
 
+// Known is the symbol this linker or its base has linked under link, or
+// nil.
+func (l *Linker) Known(link string) *Symbol { return l.known(link) }
+
 // Symbol is the one symbol of written's linkage name: the first one this
 // linker saw, decoded or added, else written.
 func (l *Linker) Symbol(written *Symbol) *Symbol {

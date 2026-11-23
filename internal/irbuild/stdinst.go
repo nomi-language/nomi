@@ -542,12 +542,10 @@ func (s *stdInstances) unretainedMono(f *stdFunc, visiting map[*stdFunc]bool) bo
 
 // stdProgSigWhy is the why of a monomorphic std function a parameter or
 // the result of which has a kind only inside a program (stdProgSigType):
-// an `Iter<T>` (`Reader.lines`, `Writer.write_all`), or a std interface
-// held as a value with no rt table (`String.split(s, separator:
-// Matcher)`, stdprogiface.go). Neither has a shared lowering, so the cache
-// retains no such body and a program builds it as an instance with no
-// arguments (stdUnretainedMonoBody), where the Iter is the builder's own
-// sequence and the interface is the program's def of it.
+// an `Iter<T>` (`Reader.lines`, `Writer.write_all`), which has no shared
+// lowering, so the cache retains no such body and a program builds it as
+// an instance with no arguments (stdUnretainedMonoBody), where the Iter is
+// the builder's own sequence.
 const stdProgSigWhy = "stdlib function whose signature has a kind only in a program"
 
 // stdOutsideSubsetWhy is the why of a monomorphic std function a parameter
@@ -568,31 +566,10 @@ func stdSigPerInstance(f *stdFunc, tps []string) bool {
 
 // stdProgSigType reports a parameter or result type of a Nomi-bodied std
 // function that has a kind only inside a program (stdProgSigWhy), from the
-// type the checker recorded for it: std's `Iter<T>`, or a std interface
-// written by its bare name that a program holds as a value through its own
-// def (stdProgIfaceOf): not generic, not one with an rt table, std's
-// `Struct`, nor one of a std module lowered with the program, whose
-// interfaces are the program's own.
+// type the checker recorded for it: std's `Iter<T>`.
 func stdProgSigType(fa *analysis.FileAnalysis, t ast.TypeExpr) bool {
 	it, ok := stdTypeExprType(fa, t).(*analysis.InterfaceType)
-	if !ok || !strings.HasPrefix(it.Origin, "std/") {
-		return false
-	}
-	if it.Name == "Iter" && it.Origin == "std/iter" {
-		return true
-	}
-	if _, bare := t.(*ast.SimpleType); !bare {
-		return false
-	}
-	if isProgramStd(strings.TrimPrefix(it.Origin, "std/")) || it.Name == structIfaceName || len(it.TypeParams) > 0 {
-		return false
-	}
-	for _, s := range stdIfaceSpecs {
-		if s.nomi == it.Name && s.module == it.Origin {
-			return false
-		}
-	}
-	return true
+	return ok && it.Name == "Iter" && it.Origin == "std/iter"
 }
 
 // callsGenericSibling reports whether f's body names, as a bare or
@@ -1021,12 +998,7 @@ func writesAPrefix(t *ast.Call, plan argPlan) bool {
 // arguments typed by the instance's parameters as a direct call's are.
 func (bl *irScalarBuilder) stdInstCall(t *ast.Call, inst *stdInst) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	params := make([]kind, len(inst.view.params))
-	for i, p := range inst.view.params {
-		// One instance serves the program, built at the first caller's
-		// defs; this file passes a std interface value at its own.
-		params[i] = bl.g.stdProgHere(p)
-	}
+	params := append([]kind(nil), inst.view.params...)
 	args := t.Args
 	var accessors []*stdInst
 	if bl.stdInstPreCall != t && bl.g.leavesDefaults(t, len(params)) {

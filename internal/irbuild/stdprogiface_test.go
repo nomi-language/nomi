@@ -189,7 +189,7 @@ end
 // Every Matcher function called on a value held as Matcher, including those
 // whose result is no scalar (`List<String>`, `Option<String>`), over a String
 // and over a program struct. The signatures are std's declaration, resolved
-// against std's own file (stdProgIfaceOf), so `Option<String>` is the prelude
+// against std's own file (the registry's def, stdtypes.go), so `Option<String>` is the prelude
 // enum's instance.
 func TestStdProgIface_EveryMatcherFunctionOnAnErasedReceiver(t *testing.T) {
 	if testing.Short() {
@@ -658,6 +658,36 @@ fn main()
     io.print(Int.to_string(Hashable.hash(h)))
 end
 `, "300\n"},
+}
+
+// A shared std body that holds a std interface value (`Json.encode_as(value:
+// ToJson)`, lowered once for the process) dispatches to a program's impl and
+// to the thunk the program builds for a std type: the program's entries are
+// on the symbol the shared objects link under the interface's name
+// (linkImport), so the shared body's dispatch reaches them.
+func TestStdProgIface_ASharedBodyDispatchesToTheProgramsEntries(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	irRunSource(t, `import std::io
+import std::json.{Json, ToJson}
+
+struct P
+    n: Int
+end
+
+impl ToJson for P
+    fn to_json(value: P) -> Json
+        Json.Int(value.n * 2)
+    end
+end
+
+fn main()
+    io.print(Json.encode_as(P{n: 3}))
+    io.print(Json.encode_as(5))
+    io.print(Json.encode_as([P{n: 1}, P{n: 2}]))
+end
+`, "6\n5\n[2,4]\n")
 }
 
 // Two programs in one process with different impls of one std interface for
