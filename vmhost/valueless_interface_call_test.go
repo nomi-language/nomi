@@ -215,3 +215,110 @@ fn main()
 	}
 	admits(t, src("Unit2.symbol<Meters>()"))
 }
+
+// A pipe stage binds its type arguments as the direct call does: `2 |>
+// pick<String>()` was "not locally determined", since the stage ignored
+// them, and `4 |> Unit2.times<Meters>()`, whose implementor only the type
+// argument names, was admitted and then refused where the program was
+// built.
+func TestValuelessInterfaceCall_APipeStageBindsItsTypeArguments(t *testing.T) {
+	got := runSourceOutput(t, `import std::io
+
+interface Unit2
+    fn times(n: Int) -> String
+end
+
+struct Meters
+end
+
+impl Unit2 for Meters
+    fn times(n: Int) -> String
+        "${n}m"
+    end
+end
+
+fn pick<T>(_n: Int) -> Option<T>
+    None
+end
+
+fn main()
+    a = 2 |> pick<String>()
+    io.inspect(a)
+    io.print(4 |> Unit2.times<Meters>())
+end
+`)
+	if want := "None\n4m\n"; got != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// An interface function with no `self` and type parameters of its own is
+// called through the interface with the implementor first, then its own
+// type arguments, or the implementor alone where the arguments determine
+// the rest (spec §8 *Calls and qualification*), at a concrete implementor,
+// a generic one, as a pipe stage and through a bounded type parameter.
+// `Conv.conv<Money, Int>(5)` was "expected 1 type argument(s), got 2".
+func TestValuelessInterfaceCall_TheImplementorComesBeforeTheFunctionsOwn(t *testing.T) {
+	got := runSourceOutput(t, `import std::io
+
+interface Conv
+    fn conv<U>(u: U) -> String where U: Display
+end
+
+struct Money
+end
+
+impl Conv for Money
+    fn conv<U>(u: U) -> String where U: Display
+        "money ${Display.to_string(u)}"
+    end
+end
+
+struct Tag<P>
+    n: Int
+end
+
+impl Conv for Tag<P> where P: Conv
+    fn conv<U>(u: U) -> String where U: Display
+        "tag ${Display.to_string(u)}"
+    end
+end
+
+fn via<T>(_t: T, n: Int) -> String where T: Conv
+    T.conv(n)
+end
+
+fn main()
+    io.print(Conv.conv<Money, Int>(5))
+    io.print(Conv.conv<Money>("x"))
+    io.print(5 |> Conv.conv<Money>())
+    io.print(Conv.conv<Tag<Money>, Bool>(True))
+    t: Tag<Money> = Tag{n: 1}
+    io.print(via(t, 7))
+end
+`)
+	if want := "money 5\nmoney x\nmoney 5\ntag True\ntag 7\n"; got != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// A call writes one type argument for each type parameter its callee
+// takes, in every form, an operator interface's function by name and a
+// pipe stage included, so `Int.add<Nope>(1, 2)` is two errors where it was
+// admitted as `Int.add(1, 2)`.
+func TestValuelessInterfaceCall_EveryCallCountsItsTypeArguments(t *testing.T) {
+	src := func(call string) string {
+		return "import std::io\n\nfn g() -> Int\n    1\nend\n\nfn main()\n    io.inspect(" + call + ")\nend\n"
+	}
+	rejects(t, src("g<Nope>()"),
+		"main.nomi:8:16: expected 0 type argument(s), got 1",
+		`main.nomi:8:18: unknown type "Nope"`)
+	rejects(t, src("Int.add<Nope>(1, 2)"),
+		"main.nomi:8:16: expected 0 type argument(s), got 1",
+		`main.nomi:8:24: unknown type "Nope"`)
+	rejects(t, src("1 |> Int.add<Int>(2)"),
+		"main.nomi:8:21: expected 0 type argument(s), got 1")
+	rejects(t, src("1 |> g<Int>()"),
+		"main.nomi:8:21: expected 0 type argument(s), got 1")
+	admits(t, src("g()"))
+}

@@ -7426,6 +7426,9 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				right = sel.ft
 				defer c.recordSelectedImpl(pipeCall, sel)
 			} else if ty, handled := c.checkPipedOperatorInterfaceCall(pipeCall, n.Left, left, expected); handled {
+				if ft, isFn := right.(*FuncType); isFn && c.bindTypeArgs(pipeCall, ft, nil) {
+					return nil
+				}
 				return ty
 			}
 		}
@@ -8178,18 +8181,12 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 		c.recordPlacement(pipeCall, pipeCall.Args, pipeSlots, true, ft.Params)
 	}
 
-	// Check if the function is generic.
-	isGeneric := ContainsTypeParam(ft.Return)
-	for _, p := range ft.Params {
-		if ContainsTypeParam(p) {
-			isGeneric = true
-			break
-		}
-	}
-
-	if isGeneric {
+	if c.callIsGeneric(pipeCall, ft) {
+		// The stage's explicit type arguments bind first, as a direct
+		// call's do (bindTypeArgs).
 		subs := map[*TypeParam_]Type{}
 		errMark := len(c.errors)
+		typeArgsFailed := c.bindTypeArgs(pipeCall, ft, subs)
 		slotArgs := map[int]ast.Node{}
 		// slotTypes is the type of each slot's argument.
 		slotTypes := map[int]Type{}
@@ -8321,7 +8318,9 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 
 						c.attachDispatchImpl(fa, iface, concrete)
 					}
-					c.checkExistentialSelfCall(fa, iface, subs, append([]ast.Node{n.Left}, pipeCall.Args...), n.Line, n.Col)
+					if !typeArgsFailed {
+						c.checkExistentialSelfCall(fa, iface, subs, append([]ast.Node{n.Left}, pipeCall.Args...), n.Line, n.Col)
+					}
 				}
 			}
 		}
@@ -8422,7 +8421,16 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 		} else {
 			c.noteUndeterminedCall(n.Right, n, ft, subs, slotArgs, errMark)
 		}
+		if typeArgsFailed {
+			return nil
+		}
 		return retTy
+	}
+
+	// A function with no type parameters takes no type arguments.
+	if c.bindTypeArgs(pipeCall, ft, nil) {
+		c.checkArgs(pipeCall.Args)
+		return nil
 	}
 
 	// Non-generic: simple type check. Uses argMatchesParam so concrete
@@ -9136,6 +9144,11 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	// dispatch rejection so `divide(10, nz)` can resolve to
 	// `impl Divide<NonZeroInt, Int> for Int`.
 	if ty, handled := c.checkOperatorInterfaceCall(n, expected); handled {
+		// The operands choose the impl; a type argument is checked as any
+		// call's is (bindTypeArgs).
+		if ft, isFn := fnTy.(*FuncType); isFn && c.bindTypeArgs(n, ft, nil) {
+			return nil
+		}
 		return ty
 	}
 
@@ -9206,20 +9219,13 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		}
 	}
 
-	// Determine if this is a generic call (params or return contain
-	// TypeParam_). An interface function called through its interface is
-	// generic in `self` even where its signature names none
-	// (unnamedSelfOf).
-	isGeneric := ContainsTypeParam(ft.Return) || c.unnamedSelfOf(n, ft) != nil
-	for _, p := range ft.Params {
-		if ContainsTypeParam(p) {
-			isGeneric = true
-			break
-		}
-	}
-
-	if isGeneric {
+	if c.callIsGeneric(n, ft) {
 		return c.checkGenericCall(n, ft, skipReturnInfer, expected, flatVariant)
+	}
+	// A function with no type parameters takes no type arguments.
+	if c.bindTypeArgs(n, ft, nil) {
+		c.checkArgs(n.Args)
+		return nil
 	}
 
 	// Check argument count (skip for dispatch methods). A partial
@@ -10777,52 +10783,10 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		}
 	}
 
+	// Turbofish: the explicit type arguments bind the callee's type
+	// parameters before the arguments solve the rest (bindTypeArgs).
 	subs := map[*TypeParam_]Type{}
-	typeArgOfNoType := false
-
-	// Turbofish: bind the callee's type params from explicit type args before
-	// solving from arguments. Params are taken in first-appearance order across
-	// the signature (params then return), which equals declaration order for
-	// all but exotic out-of-order signatures (`fn f<B, A>(x: A) -> B`). A
-	// generic interface's own parameters are not among them: the type its
-	// `self` names determines them (`Parse.parse<Int>(text)`). A function
-	// whose signature names no `self` and no type parameter of its own takes
-	// its `self` as the one type argument (`Unit.symbol<Meters>()`).
-	if n.TypeArgs != nil {
-		iface := c.calleeInterface(n.Func)
-		tps := collectOrderedTypeParams(ft)
-		if iface != nil {
-			tps = slices.DeleteFunc(tps, func(tp *TypeParam_) bool {
-				return slices.Contains(iface.TypeParamDefs, tp)
-			})
-		}
-		if it := c.unnamedSelfOf(n, ft); it != nil && len(tps) == 0 {
-			tps = []*TypeParam_{it.SelfParam}
-		}
-		if len(n.TypeArgs) != len(tps) {
-			c.report(errAt(n, fmt.Sprintf(
-				"expected %d type argument(s), got %d", len(tps), len(n.TypeArgs))))
-		}
-		// A type argument that names no type is the error an annotation
-		// naming it gives (`unknown type "Nope"`); ignoring it let
-		// `ident<Nope>(1)` run as `ident(1)`. The call then has no type,
-		// as a binding annotated with that name has none, so nothing that
-		// reads its result reports again.
-		for i, ta := range n.TypeArgs {
-			resolved, err := ResolveTypeExpr(ta, c.reg, c.fnTypeParams, c.fa)
-			if err != nil {
-				if te, ok := err.(TypeError); ok {
-					c.report(te)
-				}
-				typeArgOfNoType = true
-				continue
-			}
-			if resolved != nil && len(n.TypeArgs) == len(tps) {
-				subs[tps[i]] = resolved
-			}
-		}
-		c.solveInterfaceArgs(iface, subs)
-	}
+	typeArgsFailed := c.bindTypeArgs(n, ft, subs)
 
 	// Bidirectional seed: when the result type is generic and the call sits in a
 	// position with a known concrete expected type (return tail, annotated
@@ -11204,9 +11168,9 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			}
 		}
 	}
-	if fa, ok := n.Func.(*ast.FieldAccess); ok && !typeArgOfNoType {
-		// A type argument that names no type was the error: the call
-		// named its implementor, as a type that is not one.
+	if fa, ok := n.Func.(*ast.FieldAccess); ok && !typeArgsFailed {
+		// A type argument that names no type, or too many or too few, was
+		// the error: the call tried to name its implementor.
 		if iface, ok := interfaceObjectType(c, fa.Object, nil); ok {
 			c.checkExistentialSelfCall(fa, iface, subs, n.Args, n.Line, callCol(n))
 		}
@@ -11402,7 +11366,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		return &FuncType{Params: params, Return: whole.Return, DefaultCount: defaults}
 	}
 
-	if typeArgOfNoType {
+	if typeArgsFailed {
 		return nil
 	}
 	c.noteUndeterminedCall(n.Func, n, ft, subs, slotArgs, errMark)
@@ -11968,15 +11932,138 @@ func (c *checker) recordCallSelf(pos Pos, self Type) {
 // defaults the default's own `self` is, and with neither the call says no
 // implementor (checkExistentialSelfCall). Nil for any other call.
 func (c *checker) unnamedSelfOf(n *ast.Call, ft *FuncType) *InterfaceType {
-	fa, ok := n.Func.(*ast.FieldAccess)
-	if !ok || ft == nil || c.calleeInterface(n.Func) == nil {
+	iface := c.throughInterface(n)
+	if iface == nil || ft == nil {
 		return nil
 	}
-	iface, ok := interfaceObjectType(c, fa.Object, nil)
-	if !ok || iface == nil || iface.SelfParam == nil || typeMentionsParam(ft, iface.SelfParam) {
+	// The function as the interface declares it: the call's own ft may be
+	// an impl's, chosen by the arguments or the expected type
+	// (selectCallImpl), whose `-> Num` stands for `-> self`.
+	if declared := interfaceMethodFuncType(iface, n.Func.(*ast.FieldAccess).Field.Name); declared != nil {
+		ft = declared
+	}
+	if typeMentionsParam(ft, iface.SelfParam) {
 		return nil
 	}
 	return iface
+}
+
+// throughInterface is the interface the call n is written through
+// (`Display.to_string(x)`, `Unit.symbol<Meters>()`) when it names one of
+// that interface's functions; nil for any other call, one written through
+// an implementor or a type parameter included.
+func (c *checker) throughInterface(n *ast.Call) *InterfaceType {
+	if n == nil {
+		return nil
+	}
+	fa, ok := n.Func.(*ast.FieldAccess)
+	if !ok || c.calleeInterface(n.Func) == nil {
+		return nil
+	}
+	iface, ok := interfaceObjectType(c, fa.Object, nil)
+	if !ok || iface == nil || iface.SelfParam == nil {
+		return nil
+	}
+	return iface
+}
+
+// callIsGeneric reports whether a call of ft solves type parameters: its
+// signature names one, or the call names an interface's function through
+// the interface, which is generic in `self` even where its signature names
+// none (unnamedSelfOf). n is nil for a pipe stage that is no call.
+func (c *checker) callIsGeneric(n *ast.Call, ft *FuncType) bool {
+	if ContainsTypeParam(ft.Return) || slices.ContainsFunc(ft.Params, ContainsTypeParam) {
+		return true
+	}
+	return n != nil && c.unnamedSelfOf(n, ft) != nil
+}
+
+// callTypeParams is the type parameters the explicit type arguments of the
+// call n bind, in the order the call writes them (spec §5
+// *Locally-determined bindings and turbofish*, §8 *Calls and
+// qualification*).
+//
+//   - A call through an interface (throughInterface) takes the implementor
+//     first, its `self` whether or not the signature names it, then the
+//     function's own type parameters (`Conv.conv<Money, Int>(5)` for `fn
+//     conv<U>(u: U)`). A generic interface's own parameters are not among
+//     them: the type `self` names determines them
+//     (`Parse.parse<Int>(text)`).
+//   - Any other declared function takes its own type parameters in
+//     first-appearance order across the signature (params then return),
+//     which equals declaration order for all but exotic out-of-order
+//     signatures (`fn f<B, A>(x: A) -> B`).
+//   - A function value (a parameter, a field, a binding, a lambda or a
+//     partial bound to a name, an expression) takes none: a value is never
+//     generic, so the type parameters its type names are the enclosing
+//     declaration's, which a call cannot rebind.
+func (c *checker) callTypeParams(n *ast.Call, ft *FuncType) []*TypeParam_ {
+	if c.calleeIsNamelessValue(n.Func) {
+		return nil
+	}
+	if ci := c.calleeOf(n.Func); ci.params != nil && !ci.declared {
+		return nil
+	}
+	tps := collectOrderedTypeParams(ft)
+	if iface := c.calleeInterface(n.Func); iface != nil {
+		tps = slices.DeleteFunc(tps, func(tp *TypeParam_) bool {
+			return slices.Contains(iface.TypeParamDefs, tp)
+		})
+	}
+	if it := c.throughInterface(n); it != nil {
+		own := slices.DeleteFunc(tps, func(tp *TypeParam_) bool { return tp == it.SelfParam })
+		tps = append([]*TypeParam_{it.SelfParam}, own...)
+	}
+	return tps
+}
+
+// bindTypeArgs binds in subs the type parameters the explicit type
+// arguments of the call n name (callTypeParams), then a generic
+// interface's own parameters from the `self` they name
+// (solveInterfaceArgs), and reports whether they failed. A call writes one
+// type argument per type parameter, and a call through an interface may
+// write the implementor alone and leave the function's own to its
+// arguments (`Conv.conv<Money>(5)`); any other count is the error that
+// says what the callee takes, and a function with no type parameters, a
+// function value among them, takes none. A type argument that names no
+// type is the error an annotation naming it gives (`unknown type "Nope"`).
+// Each is reported once, here, and on either the call has no type, as a
+// binding annotated with an unknown name has none, so nothing that reads
+// its result reports again. Every form of call reaches this one function:
+// a generic call, a pipe stage, and a call of a function with no type
+// parameters.
+func (c *checker) bindTypeArgs(n *ast.Call, ft *FuncType, subs map[*TypeParam_]Type) (failed bool) {
+	if n == nil || n.TypeArgs == nil || ft == nil {
+		return false
+	}
+	tps := c.callTypeParams(n, ft)
+	through := c.throughInterface(n)
+	counted := len(n.TypeArgs) == len(tps) || through != nil && len(n.TypeArgs) == 1 && len(tps) > 1
+	if !counted {
+		msg := fmt.Sprintf("expected %d type argument(s), got %d", len(tps), len(n.TypeArgs))
+		if through != nil && len(tps) > 1 {
+			msg = fmt.Sprintf("expected 1 or %d type argument(s), got %d", len(tps), len(n.TypeArgs))
+		}
+		c.report(errAt(n, msg))
+		failed = true
+	}
+	for i, ta := range n.TypeArgs {
+		resolved, err := ResolveTypeExpr(ta, c.reg, c.fnTypeParams, c.fa)
+		if err != nil {
+			if te, ok := err.(TypeError); ok {
+				c.report(te)
+			}
+			failed = true
+			continue
+		}
+		if resolved != nil && counted && subs != nil {
+			subs[tps[i]] = resolved
+		}
+	}
+	if subs != nil {
+		c.solveInterfaceArgs(c.calleeInterface(n.Func), subs)
+	}
+	return failed
 }
 
 // paramsMention reports whether p occurs in any of params.
