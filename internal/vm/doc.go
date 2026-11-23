@@ -516,8 +516,10 @@
 //
 // [Machine.ReachCase] is the walk from one test case that `nomi test` takes
 // before running it (casereach.go): what it reaches that the machine cannot
-// run, the effects its code can have in Effects' sense, and the code itself
-// as parts, each reached function by key with its sum without positions
+// run, the effects its code can have in Effects' sense, the seeded hashes
+// it can read (a case that reads one may answer otherwise in another
+// process, so CaseReach.Pure counts it with the effects), and the code
+// itself as parts, each reached function by key with its sum without positions
 // (ir.BodySum) and the lines of its assertions whose failure the program
 // reads as a value. vmhost's stored passes fingerprint a case by its parts.
 // Since the walk is a superset of what a run enters, a part a run could
@@ -555,9 +557,12 @@
 // compiler runs them once and their answer must hold in every run; an
 // editor's and a debugger's evaluation run it. Building a Map or a Set
 // reaches no seeded crossing: rt hashes a key in Go, and the walk reaches
-// only a key body the program wrote (keyOperands), so a rule that keys a
-// Map by a type whose hand-written Hashable reads a String's hash is
-// refused though the machine only buckets by it. Reading an app field, or
+// only a key body the program wrote (keyOperands), as it reaches any call.
+// So a rule that keys a Map by a type whose hand-written Hashable reads a
+// String's hash is refused, and must be: such a hash decides which keys
+// share an entry where it disagrees with the type's `equal`, and a body
+// that can fail on the value it computes fails under some seeds only.
+// Reading an app field, or
 // replacing one with `with`, is no effect: the field is an input the
 // caller did not write. The walk reports each field read or replaced apart
 // (`Effects.AppFields`, appFieldOf, which EffectWalk.Uses spreads back

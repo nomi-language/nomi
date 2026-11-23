@@ -142,12 +142,50 @@ func seededHashCases(t *testing.T) {
 }
 
 // wantSeeded fails unless src is refused with one diagnostic, whose code
-// is SeededHashCode. It reads the code, not the message.
-func wantSeeded(t *testing.T, name, src string) {
+// is SeededHashCode and whose message names no crossing by the machine's
+// own name (`vm.hash_value`), and answers its message.
+func wantSeeded(t *testing.T, name, src string) string {
 	t.Helper()
 	ds := literalDiagnostics(t, src)
 	if len(ds) != 1 || ds[0].Code != SeededHashCode {
 		t.Errorf("%s: diagnostics = %v, want one %s", name, ds, SeededHashCode)
+		return ""
+	}
+	if strings.Contains(ds[0].Message, "vm.") {
+		t.Errorf("%s: the message names the machine's own crossing: %s", name, ds[0].Message)
+	}
+	return ds[0].Message
+}
+
+// A hash the machine computes from a value's shape is `Hashable.hash` to
+// the program, and a refusal names it so.
+func TestSeededHash_TheMessageNamesHashableHash(t *testing.T) {
+	src := "import std::io\n\n" + seededHashPoint +
+		"refine Hashed Int when fn n -> Hashable.hash(Point{x: n, y: 1}) % 2 == 0\n\n" +
+		"fn main()\n    h: Hashed = 2\n    io.inspect(h)\nend\n"
+	msg := wantSeeded(t, "a rule over a derived struct's hash", src)
+	if !strings.Contains(msg, "calls Hashable.hash)") {
+		t.Errorf("the message does not name Hashable.hash: %s", msg)
+	}
+}
+
+// A Map key or Set element of a type with a hand-written Hashable is hashed
+// by running it, so a rule that builds a Map and a Set keyed by a type whose
+// `hash` reads a String's hash reaches that hash and is refused: where the
+// hash disagrees with `equal` it decides which keys share an entry, and a
+// `hash` that fails on the value it computes fails under some seeds only.
+func TestSeededHash_AKeyWhoseHashReadsAHashIsRefused(t *testing.T) {
+	src := "import std::io\n\n" +
+		"struct Name\n    text: String\nend\n\n" +
+		"impl Hashable for Name\n    fn hash(n: Name) -> Int\n        String.hash(n.text)\n    end\nend\n\n" +
+		"refine Known String when fn s ->\n" +
+		"    m = {Name{text: s} => 1, Name{text: \"a\"} => 2}\n" +
+		"    Map.size(m) == 2 and Set.contains(Set[Name{text: \"b\"}], Name{text: s})\n" +
+		"end\n\n" +
+		"fn main()\n    k: Known = \"b\"\n    io.inspect(k)\nend\n"
+	msg := wantSeeded(t, "a rule keying a Map by a hand-written hash over a String", src)
+	if !strings.Contains(msg, "calls strings.String.hash") {
+		t.Errorf("the message does not name the String hash the key's impl reads: %s", msg)
 	}
 }
 

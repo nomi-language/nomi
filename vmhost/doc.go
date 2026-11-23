@@ -557,7 +557,9 @@
 // reported passed with the cases its pass counted (CaseResult.Decided,
 // rt.DecidedUnchanged), when it has no effects: no crossing its declaration
 // does not mark pure (Machine.Effects' sense: output and `dbg`, input, the
-// clock, entropy, files, the network, processes, tasks, channels, Go). Its
+// clock, entropy, files, the network, processes, tasks, channels, Go), and
+// no hash keyed by the seed each process draws (Effects.Seeded), which
+// counts as one here (vm.CaseReach.Pure). Its
 // result is then a function of its code alone. An app field it reads is no
 // effect: a test reads one only under its group's `boot`, which publishes
 // the app for each case and is in the case's walk. RunChangedOrEffects, the
