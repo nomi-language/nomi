@@ -192,8 +192,11 @@
 // gen's projection answers them by the declaration the checker's (origin,
 // name) names (`localNamed`, `stdDeclaredDef`), so `Json.Case` is one
 // pointer in std/json's signatures and in every program, spelled
-// `json.Json.Case` at run time (stdSpecOf). A generic declaration and a
-// type that holds an interface value have none, and a literal outside its
+// `json.Json.Case` at run time (stdSpecOf). The same gen builds the
+// module's interfaces, and admits each one std declares in Nomi whose
+// functions name only package-neutral kinds, so a type that holds a value
+// of one is admitted too ("Std interfaces held as values"). A generic
+// declaration has none, and a literal outside its
 // module that omits a defaulted field of one declines, since the default is
 // std's source (fieldDefault).
 //
@@ -228,7 +231,7 @@
 // reference at it (`typeRefAt`, the type-cycle walk). The builder resolves
 // no name the program wrote by its spelling. A type identity (module,
 // name) names its declaration in the declaring module's own scope
-// (`declNode`, `qualifierDecl`, `stdProgIfaceAt`), which is what the
+// (`declNode`, `qualifierDecl`, `stdDeclaredIface`), which is what the
 // identity means. Code of another file the builder lowers here (a
 // sibling's generic interface signature, a parameter default) is read
 // from that file's records (`lowerNamesFrom`, `srcFA`), so it means what it
@@ -818,7 +821,7 @@
 // declaration node is a program's: the std bundle keeps no declaration
 // for a `host fn`, and builds the key from names it holds. A std module's call of a generic sibling
 // (`stdGenericSiblingCall`), a file-qualified or selectively imported
-// generic std function (`stdGenericFileCall`, `stdInstFuncOf`), the bare
+// generic std function (`stdGenericFileCall`, `stdTemplateOf`), the bare
 // callees `callsGenericSibling` scans for, and `testing.check` are found
 // by the triple, and the std functions the builder lowers by a route of
 // its own are one table keyed by it (`stdRoutes`, stdroutes.go).
@@ -1404,8 +1407,14 @@
 // (`std/json.Json.decode_as<2!std/int.NonNegativeInt>`; refinementinst.go); every other
 // instance at a refinement is its base's. An impl function adds its block's
 // receiver and substitution, a default accessor its slot (after the type
-// arguments, for a generic std function's); an interface method a program
-// interns for a std interface (`stdIfaceMethodToken`) is the program's.
+// arguments, for a generic std function's); a std interface's dispatch
+// symbol (`stdIfaceMethodToken`) is named by the interface alone
+// (`std/hashable.Hashable.hash`), the same in every program and object. It
+// has no body, and the linker makes every object's one symbol. The dispatch
+// table is not in the symbol: each module records its entries
+// ([ir.Module.Implement]) and each machine indexes the entries of the
+// modules it links, so two programs in one process with different impls of
+// one std interface dispatch apart.
 //
 // The name depends on the declaration, not the lowering, so two lowerings
 // of one module name its declarations alike, which lets a program import
@@ -1667,9 +1676,8 @@
 // PatternTypes record, or the symbol's type for a parameter typed by its
 // default; `stdTypeExprType`; `onceSymbolType` for an unannotated `once`),
 // so a std signature and a program's are read the same way. A position the
-// projection refuses (a type a program-std module declares, `Iter<T>`, a
-// std interface with no rt table held as a value, a std type whose def
-// holds one) refuses the function as a shared one;
+// projection refuses (a type a program-std module declares, a
+// generic std interface's instance) refuses the function as a shared one;
 // TestStdSignaturePositionsProject holds every position to a record and
 // counts those refusals by class. A
 // parameter's kind is its annotation's, its pattern's record, or its
@@ -1765,9 +1773,13 @@
 // # Std interfaces held as values
 //
 // A std interface held as a value is lowered as a program's own is
-// (stdprogiface.go). Each file that names one builds a def from std's
-// declaration, and a generic one is instantiated per type arguments as a
-// program template is. The signatures are std's source: while they
+// (stdprogiface.go). Its def is the process's: the type registry builds it
+// once from std's declaration (stdtypes.go) and every gen, the shared
+// lowering's and the projection with no gen included, holds a value of it
+// through that def, found by the declaring module's origin and the name
+// (`stdDeclaredIface`). A generic one's template is the registry's, and
+// each gen instantiates it per type arguments as a program template is.
+// The signatures are std's source: while they
 // resolve, `srcFA` returns std's file, so a position-keyed lookup
 // (`Option<String>` in `Matcher.find_in`) reads what the checker recorded
 // there, and a type expression's kind is the projection of the type std's
@@ -1776,9 +1788,12 @@
 // Fragment`) keeps std's declaration as a by-position anchor
 // (`preludeAnchorsOf`).
 //
-// Its dispatch symbols are the program's, interned in the first file's
-// table, so a value boxed in one file dispatches to an impl recorded in
-// another. A program type's impl is recorded as any impl is. A builtin
+// Its dispatch symbols are std's, named by the interface alone ("Linkage
+// names"); a program interns them in its first file's table, which takes
+// the symbol the shared objects link under the name, so a value boxed in
+// one file dispatches to an impl recorded in another, and a shared body's
+// dispatch reaches the program's entries. A program type's impl is
+// recorded as any impl is. A builtin
 // scalar or a std struct or enum enters unboxed, its run-time value naming
 // its type; a std container or leaf (`List<Int>`, `Range`, `Regex`,
 // `Bytes`) is boxed under its type's name (`irBoxPlan`), and so is a tuple
@@ -1816,11 +1831,12 @@
 // other interface, hash with the VM's `hash_value` (internal/vm/keys.go),
 // which has only to agree with `==`. `Display`, `Comparable` and `Debug`
 // keep their `stdIfaceSpecs` rows, `Struct` and `Iter` their own
-// representations. The stdlib lowered once for the process builds no such
-// def, so a std function that takes or returns one (`String.split(s,
-// separator: Matcher)`, `Json.encode_as(value: ToJson)`) is built per
-// program as an instance with no type arguments, whose interface is its
-// caller's def (stdprogiface.go, stdProgSigWhy).
+// representations. A std function that takes or returns one
+// (`Json.encode_as(value: ToJson)`) is lowered once for the process. The
+// entries, the thunks and a generic interface's instances are each
+// program's: the stdlib lowered once records no entries, so a shared body
+// that boxes a value into one of these interfaces declines
+// (`stdProgBuilds`).
 //
 // # Equality bounds
 //

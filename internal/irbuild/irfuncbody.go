@@ -1237,7 +1237,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			// `import std::io.print` then `print(x)`: io.print itself.
 			return bl.hostOutputKey(t, key)
 		}
-		if f := bl.g.stdInsts.stdInstFuncOf(target.Std); f != nil && target.Std.Owner == "" {
+		if f := bl.g.stdInsts.stdTemplateOf(target.Std); f != nil && target.Std.Owner == "" {
 			// `import std::io.capture` then `capture(...)`: the generic
 			// stdlib function, instantiated as `io.capture(...)` is.
 			if v, k, mobile, ok, handled := bl.stdInstCallAt(t, f, kindInvalid, nil); handled {

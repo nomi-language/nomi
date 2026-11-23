@@ -157,7 +157,7 @@ func (bl *irScalarBuilder) irQualLowerArgs(t *ast.Call) irQualArgs {
 				src, k, mobile = adapted, want, false
 			}
 		}
-		if irQualBoxCandidate(k) && bl.g.stdModule == "" {
+		if bl.g.stdModule == "" {
 			// `P.pair(p, [1, 2])` with a `Show` parameter: a value whose
 			// runtime type does not name its impl enters boxed as the
 			// checker recorded it (irboxed.go), so the callee's selection
@@ -356,15 +356,6 @@ func (bl *irScalarBuilder) qualCheckedFuncWant(t *ast.Call, i int, k kind) (kind
 		return want, true
 	}
 	return kindInvalid, false
-}
-
-// irQualBoxCandidate reports whether an operand of kind k of a qualified
-// call enters its interface parameter boxed before the callee is selected:
-// a std container or an `embeds` enum, whose runtime value names no impl
-// of the interface.
-func irQualBoxCandidate(k kind) bool {
-	_, _, container := stdRecvParts(k)
-	return container || irBoxedEnum(k)
 }
 
 // declaredCallSignature is the callee's declared function type, for a

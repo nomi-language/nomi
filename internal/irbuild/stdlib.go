@@ -2115,7 +2115,6 @@ func collectStdCandidates(module string, nodes []ast.Node, fa *analysis.FileAnal
 // *ast.ExternFunc or an interface's *ast.InterfaceMethod for a `host fn`.
 func stdCandidateFor(module, recv string, iface analysis.StdType, ifaceKey, name string, params []ast.Param, ret ast.TypeExpr, generic, blocked bool, decl ast.Node, fa *analysis.FileAnalysis) *stdCandidate {
 	fd, _ := decl.(*ast.FuncDef)
-	progSig := false
 	f := &stdFunc{
 		key:     stdKey(module, recv, ifaceKey, name),
 		module:  module,
@@ -2136,11 +2135,7 @@ func stdCandidateFor(module, recv string, iface analysis.StdType, ifaceKey, name
 		}
 		// kindInvalid: no-position — classifies a stdlib declaration into f.why; no Nomi position.
 		if k == kindInvalid {
-			if fd != nil && fd.Body != nil && stdProgSigType(fa, p.TypeAnnotation) {
-				progSig = true
-			} else {
-				blocked = true
-			}
+			blocked = true
 		}
 		// A DEFAULT is noted, not folded into `blocked`: a default says
 		// nothing about the SIGNATURE. `stdcalendar.DateTime.in_zone` projects
@@ -2155,11 +2150,7 @@ func stdCandidateFor(module, recv string, iface analysis.StdType, ifaceKey, name
 		f.result = projectShared(stdTypeExprType(fa, ret))
 		// kindInvalid: no-position — classifies a stdlib declaration into f.why; no Nomi position.
 		if f.result == kindInvalid {
-			if fd != nil && fd.Body != nil && stdProgSigType(fa, ret) {
-				progSig = true
-			} else {
-				blocked = true
-			}
+			blocked = true
 		}
 	}
 	c := &stdCandidate{f: f, fd: fd, decl: decl}
@@ -2176,8 +2167,6 @@ func stdCandidateFor(module, recv string, iface analysis.StdType, ifaceKey, name
 		f.why = "stdlib generic function"
 	case blocked:
 		f.why = stdOutsideSubsetWhy
-	case progSig:
-		f.why = stdProgSigWhy
 	case fd == nil && defaulted:
 		// A `host fn` whose declared default THIS BUILDER MAY NOT READ, and the
 		// reason is which side owns the value.

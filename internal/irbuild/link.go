@@ -165,9 +165,9 @@ func (g *gen) linkName(token any, name string) string {
 	case instMethodToken:
 		return within(g.declLink(t.tpl), "<"+t.args+">."+t.method)
 	case stdIfaceMethodToken:
-		// Interned in the program's first file for the whole program
-		// (programSymbol), so the name is the program's, not a module's.
-		return within(g.declLink(t.decl), "."+t.method+" in program")
+		// Named by the interface alone, as std declares it: one name in
+		// every program and every object, which the linker makes one symbol.
+		return within(g.declLink(t.decl), "."+t.method)
 	case irFieldDefaultFill:
 		if t.def == nil {
 			return ""
@@ -325,13 +325,22 @@ func (g *gen) implItemLink(it *implItem) string {
 // linkImport is the symbol a declaration lowered once for the process
 // already has under link, or nil: what makes a call into a linked module
 // name the linked module's function (programstdlink.go), or a std module
-// lowered again inside its import cycle keep its symbols (stdUnitSyms).
+// lowered again inside its import cycle keep its symbols (stdUnitSyms), or
+// a std interface's dispatch symbol name the one the shared stdlib's
+// objects dispatch on (stdObjects.undefined).
 func (g *gen) linkImport(link string) *ir.Symbol {
 	if g.stdUnitSyms != nil {
 		return g.stdUnitSyms[link]
 	}
-	if g.reg == nil || g.reg.imports == nil {
-		return nil
+	if g.reg != nil {
+		if s := g.reg.imports[link]; s != nil {
+			return s
+		}
 	}
-	return g.reg.imports[link]
+	if g.stdProgBuilds() {
+		// A gen that records dispatch entries for a program records them
+		// on the symbol the process's shared objects dispatch on.
+		return stdBundleState.objects.undefined(link)
+	}
+	return nil
 }
