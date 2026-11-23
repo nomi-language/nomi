@@ -102,9 +102,18 @@ func dbgHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 // marker and host-handle values nested in its operand, preserving the caller's
 // runtime frame. A host handle is keyed by its TypeName, which is the same
 // runtime type name (`regex.Regex`) the builder names the impl under.
+//
+// On an extended machine (Extend, the REPL's) a value none of the
+// rendering's impls owns renders through the hand-written `impl Debug` the
+// machine holds for its type (rowDebugs): the rendering was compiled by an
+// earlier input, before a later one wrote that impl, and named no body for
+// a type whose Debug was then its shape. A derived Debug renders as the
+// shape does. A machine no later lowering extended renders as the
+// rendering says.
 func (m *Machine) debugImplHook(fr *frame, n *ir.Render) rt.DebugHook {
 	impls := n.DebugImpls()
-	if len(impls) == 0 {
+	later := m.extended && len(m.rowDebugs) > 0
+	if len(impls) == 0 && !later {
 		return nil
 	}
 	// An impl is selected by the value's runtime type name and instance key:
@@ -152,6 +161,10 @@ func (m *Machine) debugImplHook(fr *frame, n *ir.Render) rt.DebugHook {
 		sym, owned := byType[key{typeName, inst}]
 		if !owned && bodies[typeName] == 1 {
 			sym, owned = byName[typeName]
+		}
+		if !owned && later {
+			sym = m.rowDebugs[typeName]
+			owned = sym != nil
 		}
 		if !owned {
 			return "", false, nil
