@@ -58,11 +58,13 @@ exercised; concurrency, embedding and module management are younger.
 
 ## Getting started
 
-You need git and Go 1.21 or newer. If your Go is older than the version Nomi
-builds with, the first build downloads that version for you.
+`nomi` is one file: the compiler, the test runner, the formatter, the
+language server (`nomi lsp`) and the debugger (`nomi dap`). No release is
+published yet, so today you build it from source, with git and Go 1.21 or
+newer. If your Go is older than the version Nomi builds with, the first
+build downloads that version for you.
 
-Clone the repository and install `nomi`, which is also the language server
-(`nomi lsp`):
+Clone the repository and install `nomi`:
 
 ```sh
 git clone https://github.com/nomi-language/nomi.git
@@ -91,7 +93,8 @@ nomi run hello.nomi        # prints Hello, Nomi!
 nomi                       # or try expressions in the REPL
 ```
 
-Then set up your editor from [Editor support](#editor-support) below.
+Then set up your editor with `nomi editor install helix` (or `nvim`,
+`vscode`, `zed`); [Editor support](#editor-support) below has the details.
 
 ## Usage
 

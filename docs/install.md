@@ -1,24 +1,32 @@
 # Installing Nomi
 
-Nomi is pre-release and changes from day to day, so most people should build
-it from a clone, where `git pull` keeps it current. `go install
-github.com/nomi-language/nomi/cmd/nomi@latest` builds the newest commit on
-`main` without a clone. No versions are tagged and no prebuilt binaries are
-published yet.
+Installing Nomi is three steps: put `nomi` on your `PATH`, set up your
+editor with it, and run a program. `nomi` is one file. It is the compiler,
+the test runner, the formatter, the language server (`nomi lsp`) and the
+debugger (`nomi dap`).
 
-Then set up your editor with `nomi`, which carries each editor's files:
+Nomi is pre-release. No version is tagged and no release is published yet,
+so today you build `nomi` from source. "From a release" below describes
+the install from the first release on.
+
+## Install `nomi`
+
+### From a release
+
+A release is one archive per platform, holding `nomi` alone:
+`nomi_<version>_<os>_<arch>.tar.gz`, or `.zip` for Windows, with
+`nomi_<version>_checksums.txt` beside them. Unpack the archive for your
+platform and move `nomi` to a directory on your `PATH`:
 
 ```console
-$ nomi editor install helix    # or nvim, vscode, zed
+$ tar -xzf nomi_v0.1.0_darwin_arm64.tar.gz
+$ mv nomi ~/.local/bin/
+$ nomi --version
 ```
 
-A `nomi` built from source carries no VS Code extension and not the Zed
-extension's compiled code, which are built with Node and Rust. From a
-clone, `make install-vscode` (Node 22+) and `make install-zed` (Rust
-through rustup) build and install them. The tooling reference's "Setting
-up an editor" has the details.
+A release `nomi` needs nothing else installed. It needs no Go.
 
-## From source
+### From source
 
 You need git and Go 1.21 or newer. If your Go is older than the version Nomi
 builds with, the first build downloads that version for you, unless you have
@@ -30,6 +38,124 @@ $ go install -C nomi ./cmd/nomi
 $ nomi --version
 ```
 
+`go install` writes `nomi` to `$(go env GOPATH)/bin`, usually `~/go/bin`,
+which must be on `PATH`. `git pull` and the same `go install` keep it
+current. A source build's `nomi --version` prints the commit, with `-dirty`
+appended when the checkout had uncommitted changes:
+
+```console
+nomi 0123456789ab (go1.27.0 darwin/arm64)
+```
+
+Keep the checkout where it is: `nomi build` builds the program's runner
+from it ("What a source build needs" below).
+
+### With `go install`, without a clone
+
+```console
+$ go install github.com/nomi-language/nomi/cmd/nomi@latest
+```
+
+With no tagged versions, `@latest` is the newest commit on `main`;
+`@<commit>` names another one. `nomi --version` prints the module's
+pseudo-version.
+
+## Set up your editor
+
+`nomi` carries each editor's files and writes them where the editor reads
+them, so they match the compiler's version:
+
+```console
+$ nomi editor install helix    # or nvim, vscode, zed
+```
+
+| Editor | Also needs |
+|---|---|
+| Helix | A C compiler, to build the grammar. |
+| Neovim 0.11+ | A C compiler, to build the grammar. nvim-dap to debug. |
+| VS Code | `code` on `PATH`. |
+| Zed | Nothing. Restart Zed afterwards. |
+
+On macOS the C compiler is the Xcode Command Line Tools
+(`xcode-select --install`). Run the command again after updating `nomi`.
+`nomi editor` lists what is installed and from which version, and
+`nomi editor uninstall <editor>` removes it. The tooling reference's
+"Setting up an editor" says what each install writes.
+
+A release `nomi` carries the VS Code extension and the Zed extension's
+compiled code. A `nomi` built from source carries neither, since they are
+built with Node and Rust: from a clone, `make install-vscode` (Node 22+)
+and `make install-zed` (Rust through rustup, with the `wasm32-wasip2`
+target) build and install them.
+
+## Run a program
+
+```console
+$ nomi new hello
+$ nomi run hello/main.nomi
+$ nomi build hello/main.nomi -o hello/hello
+$ hello/hello
+```
+
+`nomi new` starts a project (`nomi init` makes an existing directory one).
+`nomi` with no arguments starts the REPL. The executable `nomi build`
+writes needs nothing installed where it runs.
+
+## What `nomi` needs besides itself
+
+To run, check, test and format a project, nothing, whichever way `nomi` was
+installed. That includes the project's dependencies: `nomi` fetches the
+modules `nomi.toml` names through the Go module proxy itself (`nomi add`,
+`nomi fetch`), and writes the project's `nomi.toml` dependencies and
+`nomi.lock`.
+
+Nomi source binds no Go code. The first-party `lib/` modules, the SQLite
+driver and image among them, run their C engines as WebAssembly, so a
+project of them needs no Go either.
+
+The editor's language server never downloads modules. Run `nomi fetch` in
+the project once, which downloads every module the project needs, so the
+editor finds them and `--offline` commands need no network.
+
+`nomi build` is where a release and a source build differ.
+
+### What a release carries
+
+`nomi build` appends your program to a runner, `nomi-vm`. A release `nomi`
+carries the runners for its own platform inside it, so building an
+executable needs nothing else and no network. For another platform
+(`--target`), for WebAssembly, and for a program importing `std::compiler`,
+`nomi build` downloads the runner it needs from the release and checks it
+against the release's checksums.
+
+A release `nomi` needs Go for one thing: to download a private module its
+proxies send `direct`, which the `go` on `PATH` downloads (the tooling
+reference's "Private modules").
+
+A release is also a set of git tags: one for the compiler and one per
+`lib/` module (`lib/markdown/v0.5.0`), since the Go module proxy serves a
+module in a subdirectory only from a tag with its directory in front. A
+release `nomi` takes the `lib/` modules at its own version, so `nomi add`
+of a library its release did not tag fails and names the missing tag.
+
+### What a source build needs
+
+A `nomi` built from source builds each runner with Go: the one `NOMI_GO`
+names (a `go` command or a Go installation's root), else the `go` on
+`PATH`.
+
+A `nomi` built from a clone builds the runner from that checkout. To point
+it at another checkout, for instance after moving it, set
+`NOMI_COMPILER_SOURCE` to that checkout's root. The variable also makes a
+`go install`ed `nomi` build the runner from a checkout instead of its own
+version, which is how to try compiler changes on a project without
+reinstalling.
+
+A `go install`ed `nomi` needs no checkout. It builds the runner from the
+compiler module at its own version, which the Go toolchain fetches into the
+module cache like any other dependency, through your `GOPROXY` and checksum
+database, for `--target` platforms too, and caches it.
+
 On a Mac with Xcode's command line tools, `nomi` starts about 1 ms faster
 linked by the system linker, which `make build` and `make dev-editors` do:
 
@@ -37,85 +163,13 @@ linked by the system linker, which `make build` and `make dev-editors` do:
 $ CGO_ENABLED=1 go install -C nomi -ldflags=-linkmode=external ./cmd/nomi
 ```
 
-`go install` writes `nomi` to `$(go env GOPATH)/bin`, usually `~/go/bin`,
-which must be on `PATH`. Editors start the language server as `nomi lsp` and
-the debugger as `nomi dap`, so `nomi` and what `nomi editor install` writes
-are all an editor needs (Neovim also needs the nvim-dap plugin to debug). A
-source build's
-`nomi --version` prints the commit, with `-dirty` appended when the checkout
-had uncommitted changes:
-
-```console
-nomi 0123456789ab (go1.27.0 darwin/arm64)
-```
-
-Keep the checkout where it is. A `nomi` built from a clone is a development
-build: `nomi build` and `nomi build-vm` build nomi-vm from the checkout with
-Go. To point a development build at another checkout, for instance after
-moving it, set `NOMI_COMPILER_SOURCE` to that checkout's root. The variable
-also makes a `go install`ed `nomi` build nomi-vm from a checkout instead of
-its own version, which is how to try compiler changes on a project without
-reinstalling.
-
-## With `go install`
-
-With Go 1.21 or newer, install without cloning:
-
-```console
-$ go install github.com/nomi-language/nomi/cmd/nomi@latest
-```
-
-With no tagged versions, `@latest` is the newest commit on `main`; `@<commit>`
-names another one. `nomi --version` prints the module's pseudo-version.
-
-This `nomi` needs no checkout. `go install` installs no `nomi-vm`, so
-`nomi build` and `nomi build-vm` build nomi-vm with Go from the compiler
-module at `nomi`'s own version, which the Go toolchain fetches into the
-module cache like any other dependency, through your `GOPROXY` and checksum
-database, for `--target` platforms too, and caches it. The executable `nomi build` writes needs nothing installed.
-
-## What Nomi needs besides itself
-
-A release archive's `nomi` (once releases are published) and a `go
-install`ed one need nothing else to run, check and test a project, its
-dependencies included: `nomi` fetches the modules `nomi.toml` names through
-the Go module proxy itself (`nomi add`, `nomi fetch`). `nomi new` starts a
-project (`nomi init` makes an existing directory one), and `nomi` writes its
-`nomi.toml` dependencies and `nomi.lock` from then on.
-
-Nomi source binds no Go code. The first-party `lib/` modules, the SQLite
-driver and image among them, run their C engines as WebAssembly, so a
-project of them needs no Go either.
-
-A release is one file per platform, `nomi`, which needs no Go, except to
-download a private module its proxies send `direct`, which the `go` on
-`PATH` downloads (the tooling reference's "Private modules"). It carries
-the `nomi-vm` builds `nomi build` appends a program to for its own
-platform, so building an executable there needs nothing else and no
-network. For another platform, and for a program importing
-`std::compiler`, `nomi build` downloads the `nomi-vm` it needs from the
-release and checks it against the release's checksums.
-A release is also a set of git tags: one for the compiler and one per
-`lib/` module (`lib/markdown/v0.5.0`), since the Go module proxy serves a
-module in a subdirectory only from a tag with its directory in front. A
-release `nomi` takes the `lib/` modules at its own version, so `nomi add`
-of a library its release did not tag fails and names the missing tag.
-
-A `nomi` built from source, from a clone or with `go install`, builds each
-`nomi-vm` with Go: the one `NOMI_GO` names (a `go` command or a Go
-installation's root), else the `go` on `PATH`. The editor's language server never
-downloads modules: run `nomi fetch` in the project once, which downloads
-every module the project needs, so the editor finds them and `--offline`
-commands need no network.
-
 ## Windows
 
-Nomi builds for Windows (amd64) and has not yet been run there. Every
-package cross-compiles, and CI has Windows jobs that run the whole test
-suite, which have not reported yet; treat Windows as untested. The commands
-above are the same in PowerShell, and install `nomi.exe` to
-`%USERPROFILE%\go\bin`. Set Git's `core.autocrlf` to `false` before cloning if you will run the tests, since their recorded
-output has LF line ends; Nomi itself reads source with either.
+Nomi builds for Windows (amd64), and CI runs the whole test suite there.
+The commands above are the same in PowerShell, and `go install` writes
+`nomi.exe` to `%USERPROFILE%\go\bin`. Set Git's `core.autocrlf` to `false`
+before cloning if you will run the tests, since their recorded output has
+LF line ends; Nomi itself reads source with either.
 
 Where Windows differs:
 
