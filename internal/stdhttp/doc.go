@@ -236,7 +236,11 @@
 // class and `net_listen_with`, `tls_listen`, `udp_bind`,
 // `inherited_listeners` and `inherited_sockets` the `listen` class, for a Unix socket as for an IP one (not on js/wasm, which offers
 // only `fetch`, or wasip1), where each returns the no-sockets error
-// (`noSocketsMessage`).
+// (`noSocketsMessage`). There no socket exists, so the crossings that act
+// only on one return it too (`udp_receive`, `udp_send`, `socket_group`),
+// `udp_address` answers no address, and every socket option is
+// Unsupported; each tests the constant `hasSockets` first, which keeps
+// their code out of those builds.
 //
 // # Hooks
 //
