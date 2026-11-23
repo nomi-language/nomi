@@ -337,9 +337,14 @@
 // written or derived Debug, declared at module level or in a body, has no
 // block of it: a use of Debug's function at it, `Debug.inspect(x)` or
 // `T.inspect(x)`, is answered by its shape (noImplUse), which rt renders as
-// the literal that builds it. `T.inspect` names Debug's own function there,
-// since Debug is among the interfaces that give every declared type a
-// member of the name (universalDebugFor), and a value of any type enters a
+// the literal that builds it. A derived Debug is a block that writes no
+// function (derivedDebugBlock), answered the same way (derivesByShape),
+// an opaque type's included: the block is there for coherence, so a
+// written `impl Debug` beside it conflicts, for the derive's identity
+// check, and to rank over an opaque type's name-only Debug. `T.inspect`
+// names Debug's own function there, since Debug is among the interfaces
+// that give every declared type a member of the name (universalDebugFor),
+// and a value of any type enters a
 // `Debug` interface value (unifyInterfaceAgainstConcrete), as it meets a
 // `where T: Debug` bound. An opaque type and a host type render other
 // than by their shape, by the name-only block the front end writes for

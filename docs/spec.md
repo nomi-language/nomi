@@ -8763,8 +8763,10 @@ Variants ``.
   error at the field: ``no impl of `ToJson` for `Map<Int, Int>` (required via
   `derive ToJson for W`, field `m`)``.
 
-`derive Debug` on a type that is neither opaque nor a host type is redundant,
-since the synthesized `Debug` is the same. It is accepted.
+`derive Debug` writes an impl with no function: the type renders by its shape,
+the literal that builds it. On a type that is neither opaque nor a host type it
+is redundant, since the type renders so with no derive, and it is accepted. It
+is an impl all the same: an `impl Debug` beside it is the conflict above.
 
 #### Generic types
 

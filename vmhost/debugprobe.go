@@ -16,7 +16,7 @@ import (
 // function whose position is in a band analysis.DebugProbeClass names,
 // with "std-" added for a std module's. NOMI_DEBUG_PROBE names the file
 // the probe appends its lines to, and NOMI_DEBUG_PROBE_TARGET the classes
-// it targets, separated by commas ("derived" when unset).
+// it targets, separated by commas (every class when unset).
 func init() {
 	path := os.Getenv("NOMI_DEBUG_PROBE")
 	if path == "" {
@@ -28,7 +28,7 @@ func init() {
 	}
 	targets := strings.Split(os.Getenv("NOMI_DEBUG_PROBE_TARGET"), ",")
 	if os.Getenv("NOMI_DEBUG_PROBE_TARGET") == "" {
-		targets = []string{"derived"}
+		targets = []string{"decl", "block"}
 	}
 	vm.SetDebugProbe(func(f *ir.Func) string {
 		if f.Sym() == nil {

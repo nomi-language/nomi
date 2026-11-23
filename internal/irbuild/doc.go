@@ -730,10 +730,9 @@
 // `recordedIfaceFnAt`, the resolution the comparator reads too). The
 // part's kind decides only how it renders: a container, a tuple and a
 // prelude enum through their parts. A part whose record names an impl the
-// machine renders (`machineImpls`: a scalar's, a collection's, Unit's, a
-// derived marker's, a derived distinct's over one scalar, Dynamic's,
-// Context's, a channel half's, an arm's and a task's) names no body of its
-// own, and only its parts are walked (`debugByMachine`); so does a part
+// machine renders (`machineImpls`: a scalar's, a collection's, Unit's,
+// Dynamic's, Context's, a channel half's, an arm's and a task's) names
+// no body of its own, and only its parts are walked (`debugByMachine`); so does a part
 // whose Debug is its shape (`debugByShape`, below).
 // A top-level rendering has one rule, `debugRender`, whatever its
 // spelling: a `dbg` reads the record the checker made of it, the Debug use
@@ -754,17 +753,19 @@
 // record says by its owner (analysis.Callee.Owner), and renders as
 // `Debug.inspect(x)` does (`inspectCall`).
 //
-// A struct, enum or distinct type with no written or derived Debug has no
-// Debug body, declared at module level or in a body: the record of
-// `Debug.inspect` at it answers structurally, rt renders it as the literal
-// that builds it, and only the bodies its fields' and payloads' records
-// name are named (`debugByShape`, `parts`). A part with no checker type has
-// no record to ask, and its Debug is its shape when no unit of the program
-// has a Debug block for its declaration (`debugBlockless`). Such a value
-// held as std's Debug enters it as itself, as a tuple and an anonymous
-// record do (`bindsImpl`, `irErases`), and renders through the bodies its
-// parts name. An opaque type's and a host type's Debug is the name-only
-// body the front end writes; an opaque one declared in a body has it
+// A struct, enum or distinct type with no written Debug has no Debug body,
+// declared at module level or in a body: a derived Debug's block writes no
+// function (analysis's derivesByShape), an opaque type's included. The
+// record of `Debug.inspect` at it answers structurally, rt renders it as
+// the literal that builds it, and only the bodies its fields' and
+// payloads' records name are named (`debugByShape`, `parts`). A part with
+// no checker type has no record to ask, and its Debug is its shape when no
+// Debug block of its declaration in any unit of the program writes
+// `inspect` (`debugInspectWritten`). Such a value held as std's Debug
+// enters it as itself, as a tuple and an anonymous record do (`bindsImpl`,
+// `irErases`), and renders through the bodies its parts name. An opaque
+// type's and a host type's Debug with no derive is the name-only body the
+// front end writes; an opaque one declared in a body has it
 // written and checked in its block (analysis.FileBodies.BlockDebug), and
 // its record names that body as a module-level type's names its block;
 // where the record cannot read the block (a file lowered from its

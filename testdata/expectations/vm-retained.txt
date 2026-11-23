@@ -1136,7 +1136,6 @@
 11-interfaces-and-impls/test_helpers.nomi:has_diagnostic	ran
 11-interfaces-and-impls/test_helpers.nomi:hover_signature	ran
 11-interfaces-and-impls/type_argument_inference/priority.nomi:Comparable.compare for Priority	ran
-11-interfaces-and-impls/type_argument_inference/priority.nomi:Debug.inspect for Priority	ran
 11-interfaces-and-impls/type_argument_inference/priority.nomi:rank	ran
 11-interfaces-and-impls/type_argument_inference/type_argument_inference_test.nomi:Chooser.left for Pair<Int>	ran
 11-interfaces-and-impls/type_argument_inference/type_argument_inference_test.nomi:Chooser.left for Pair<Priority>	ran
@@ -1188,9 +1187,6 @@
 12-derives-and-standard-interfaces/cross_file_debug/cross_file_debug_test.nomi:Debug.inspect for Box	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Comparable.compare for Purse	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Comparable.compare for Wallet	ran
-12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Debug.inspect for Purse	ran
-12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Debug.inspect for Spare	ran
-12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Debug.inspect for Wallet	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Display.to_string for Purse	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Display.to_string for Spare	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Display.to_string for Wallet	ran
@@ -1253,12 +1249,6 @@
 12-derives-and-standard-interfaces/derives_test.nomi:Comparable.compare for Shape	ran
 12-derives-and-standard-interfaces/derives_test.nomi:Comparable.compare for Switch	ran
 12-derives-and-standard-interfaces/derives_test.nomi:Comparable.compare for Worker	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Debug.inspect for Coord	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Debug.inspect for Empty	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Debug.inspect for Expired	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Debug.inspect for Id	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Debug.inspect for Point	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Debug.inspect for Shape	ran
 12-derives-and-standard-interfaces/derives_test.nomi:Equatable.equal for Coord	ran
 12-derives-and-standard-interfaces/derives_test.nomi:Equatable.equal for Empty	ran
 12-derives-and-standard-interfaces/derives_test.nomi:Equatable.equal for Expired	ran
@@ -1317,7 +1307,6 @@
 12-derives-and-standard-interfaces/generic_debug/main.nomi:main	ran
 12-derives-and-standard-interfaces/host_values_as_display_test.nomi:shown	ran
 12-derives-and-standard-interfaces/ordering/ordering_test.nomi:Comparable.compare for OrderedPoint	ran
-12-derives-and-standard-interfaces/ordering/ordering_test.nomi:Debug.inspect for OrderedPoint	ran
 12-derives-and-standard-interfaces/ordering/test_helpers.nomi:has_diagnostic	ran
 12-derives-and-standard-interfaces/ordering/test_helpers.nomi:hover_signature	ran
 12-derives-and-standard-interfaces/refinement_fields_test.nomi:Equatable.equal for Pace	ran
@@ -3474,9 +3463,6 @@ std/bits.nomi:literal Bits"110a_aaaa" at 44:28 failure	ran
 std/bits.nomi:literal Bits"110a_aaaa" at 63:20 failure	ran
 std/bits.nomi:literal Bits"1aaa_0000" at 176:27 failure	ran
 std/bits.nomi:read_bit	ran
-std/csv.nomi:Debug.inspect for Error	ran
-std/csv.nomi:Debug.inspect for FieldCount	ran
-std/csv.nomi:Debug.inspect for Row	ran
 std/csv.nomi:Delimiter.try_from	ran
 std/csv.nomi:Delimiter.unchecked	ran
 std/csv.nomi:Display.to_string for Error	ran
@@ -4218,19 +4204,8 @@ std/jobs.nomi:CheckedLiteral.check for Cron	ran
 std/jobs.nomi:Cron.next_after	ran
 std/jobs.nomi:Cron.next_after default 3	ran
 std/jobs.nomi:Cron.parse	ran
-std/jobs.nomi:Debug.inspect for Claimed	ran
 std/jobs.nomi:Debug.inspect for Cron	ran
-std/jobs.nomi:Debug.inspect for CronError	ran
-std/jobs.nomi:Debug.inspect for Enqueued	ran
-std/jobs.nomi:Debug.inspect for Failure	ran
-std/jobs.nomi:Debug.inspect for JobId	ran
-std/jobs.nomi:Debug.inspect for Missed	ran
-std/jobs.nomi:Debug.inspect for NewJob	ran
-std/jobs.nomi:Debug.inspect for Rate	ran
 std/jobs.nomi:Debug.inspect for Schedule	ran
-std/jobs.nomi:Debug.inspect for Settle	ran
-std/jobs.nomi:Debug.inspect for Unique	ran
-std/jobs.nomi:Debug.inspect for UniqueStates	ran
 std/jobs.nomi:Debug.inspect for Worker	ran
 std/jobs.nomi:Display.to_string for Cron	ran
 std/jobs.nomi:Display.to_string for CronError	ran
@@ -4979,12 +4954,6 @@ std/sql/testing.nomi:times_in_order	ran
 std/sql/testing.nomi:times_table	ran
 std/sql/testing.nomi:violation	ran
 std/sql/testing.nomi:with_effect	ran
-std/storage.nomi:Debug.inspect for Entry	ran
-std/storage.nomi:Debug.inspect for Error	ran
-std/storage.nomi:Debug.inspect for Info	ran
-std/storage.nomi:Debug.inspect for ListOptions	ran
-std/storage.nomi:Debug.inspect for Listing	ran
-std/storage.nomi:Debug.inspect for Object	ran
 std/storage.nomi:Display.to_string for Error	ran
 std/storage.nomi:Equatable.equal for Entry	ran
 std/storage.nomi:Equatable.equal for Error	ran
@@ -5303,13 +5272,6 @@ std/websocket.nomi:number	ran
 std/websocket.nomi:origin_allowed	ran
 std/websocket.nomi:same_host	ran
 std/websocket.nomi:tokens	ran
-std/xml.nomi:Debug.inspect for Attribute	ran
-std/xml.nomi:Debug.inspect for Element	ran
-std/xml.nomi:Debug.inspect for Error	ran
-std/xml.nomi:Debug.inspect for Name	ran
-std/xml.nomi:Debug.inspect for Namespace	ran
-std/xml.nomi:Debug.inspect for Node	ran
-std/xml.nomi:Debug.inspect for Token	ran
 std/xml.nomi:Display.to_string for Error	ran
 std/xml.nomi:Display.to_string for Name	ran
 std/xml.nomi:Element.attribute	ran

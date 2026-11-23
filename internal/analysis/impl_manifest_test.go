@@ -414,13 +414,11 @@ end`
 	}
 }
 
-// @derive Display/Debug synth bodies emit StringInterp literals like
-// "Some(${Iface.to_string(_v0)})". At runtime, evalStringInterp
-// re-dispatches Display.to_string on the inner String parts (the
-// to_string return values), so (String, Display) must be in the
-// dispatch table whenever the program uses any @derive Display/Debug
-// type — regardless of the type's payloads.
-func TestManifestRecordsStringDisplayForDeriveDebugStringInterp(t *testing.T) {
+// A derived Display's body emits StringInterp literals like
+// "Some(${Display.to_string(_v0)})", which render each String part by
+// Display, so (String, Display) must be in the dispatch table whenever the
+// program derives Display for a type, whatever the type's payloads.
+func TestManifestRecordsStringDisplayForDeriveDisplayStringInterp(t *testing.T) {
 	src := `import
     std::io
 end
@@ -430,17 +428,17 @@ pub enum Option2<T>
   None2
 
 end
-derive Debug for Option2
+derive Display for Option2
 
 fn demo() -> Option2<Int>
   m = Option2.Some2(42)
-  io.inspect(m)
+  io.print(m)
   m
 end`
 	fa, errs := checkSourceWithStdlib(src)
 	expectNoStdlibErrors(t, errs)
 	if len(fa.ImplManifest["Display"]["String"]) == 0 {
-		t.Errorf("expected (String, Display) recorded from @derive Debug synth body's StringInterp; got manifest=%v",
+		t.Errorf("expected (String, Display) recorded from the derived Display body's StringInterp; got manifest=%v",
 			fa.ImplManifest)
 	}
 }
