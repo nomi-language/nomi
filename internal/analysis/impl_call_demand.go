@@ -141,7 +141,7 @@ func (c *checker) recordTypeQualifiedImplDemand(n *ast.Call, fa *ast.FieldAccess
 	// inc)`'s `T: Equatable`), so the demand does not report them again.
 	saved := c.boundsCheckedByCall
 	c.boundsCheckedByCall = implBlockMethod(c.fa.implBlockFor(recv, ifaceName, ifaceOrigin, nil), fa.Field.Name) != nil
-	c.recordBoundConformance(recv, ifaceName, ifaceOrigin, c.recPos(n.Line, n.Col), RecordingKindCallSite)
+	c.recordBoundConformance(recv, ifaceName, ifaceOrigin, c.site(n.Line, n.Col, RecordingKindCallSite))
 	c.boundsCheckedByCall = saved
 }
 

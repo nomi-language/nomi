@@ -50,7 +50,7 @@ func TestDeriveOverAWrittenImpl_AsksItsWhereClause(t *testing.T) {
 						t.Errorf("at %s: want no error, got %q", unit, errs)
 					}
 				}
-				want := fmt.Sprintf("no impl of `Unit2` for `Bare` (required via `derive %s for Holder`, field `m`) | write an `impl Unit2 for Bare` block", iface)
+				want := fmt.Sprintf("no impl of `Unit2` for `Bare` (required via `derive %s for Holder`, field `m`) | `Measure<P>`'s `%s` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block", iface, iface)
 				if errs := at("Bare"); !slices.Equal(errs, []string{want}) {
 					t.Errorf("at Bare: got %q\nwant [%q]", errs, want)
 				}
@@ -85,7 +85,7 @@ func TestDeriveOverAWrittenImpl_AGenericDeriveNeedsTheBound(t *testing.T) {
 	if errs := equalityBoundErrors(fmt.Sprintf(use, "Feet")); len(errs) != 0 {
 		t.Errorf("Hold<Feet> == Hold<Feet>: want no error, got %q", errs)
 	}
-	want := "no impl of `Unit2` for `Bare` (required via generic where bound check) | write an `impl Unit2 for Bare` block"
+	want := "no impl of `Unit2` for `Bare` (required by a `where` bound) | `Hold<T>`'s `Equatable` impl requires `T: Unit2` | write an `impl Unit2 for Bare` block"
 	if errs := equalityBoundErrors(fmt.Sprintf(use, "Bare")); !slices.Equal(errs, []string{want}) {
 		t.Errorf("Hold<Bare> == Hold<Bare>: got %q\nwant [%q]", errs, want)
 	}
@@ -104,13 +104,13 @@ func TestDeriveOverAWrittenImpl_APartThatDerives(t *testing.T) {
 	if errs := at("Feet"); len(errs) != 0 {
 		t.Errorf("at Feet: want no error, got %q", errs)
 	}
-	want := "no impl of `Unit2` for `Bare` (required via `derive Equatable for Holder`, field `i`) | write an `impl Unit2 for Bare` block"
+	want := "no impl of `Unit2` for `Bare` (required via `derive Equatable for Holder`, field `i`) | `Inner<T>`'s `Equatable` impl requires `T: Unit2` | write an `impl Unit2 for Bare` block"
 	if errs := at("Bare"); !slices.Equal(errs, []string{want}) {
 		t.Errorf("at Bare: got %q\nwant [%q]", errs, want)
 	}
 	plain := deriveWrittenImplDecls + "struct Inner\n    m: Measure<Bare>\nend\n\nderive Equatable for Inner\n\nstruct Holder\n    i: Inner\nend\n\nderive Equatable for Holder\n"
 	errs := equalityBoundErrors(plain)
-	want = "no impl of `Unit2` for `Bare` (required via `derive Equatable for Inner`, field `m`) | write an `impl Unit2 for Bare` block"
+	want = "no impl of `Unit2` for `Bare` (required via `derive Equatable for Inner`, field `m`) | `Measure<P>`'s `Equatable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"
 	if !slices.Equal(errs, []string{want}) {
 		t.Errorf("a part that derives over Measure<Bare>: got %q\nwant the one error [%q]", errs, want)
 	}
