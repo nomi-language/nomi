@@ -129,7 +129,7 @@ type keptFile struct {
 	Advice Diagnostics
 }
 
-const fileRecordMagic = "NOMIFILES8"
+const fileRecordMagic = "NOMIFILES9"
 
 func (r *fileRecord) encode() []byte {
 	var b bytes.Buffer
@@ -474,7 +474,7 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 			now = pi.ImplHeadersOf(key)
 		}
 		was := rec.Files[key].Iface.Headers
-		if !sameHeaderFiles(was, now) {
+		if !analysis.SameImplHeaders(was, now) {
 			implsChanged = true
 			headers = append(append(headers, was...), now...)
 		}
@@ -483,7 +483,7 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 		for key := range reach {
 			visible := pi.ImportClosure(key)
 			for _, h := range headers {
-				if seesHeader(h, visible) {
+				if h.RelevantTo(visible) {
 					recheck[key] = true
 					break
 				}
@@ -762,31 +762,6 @@ func chooseAskers(dropped map[string][]string, decl string, byPath map[string]st
 		askers[chosen][decl] = true
 		recheck[chosen] = true
 		asked[link] = true
-	}
-	return true
-}
-
-// sameHeaderFiles reports whether two lists of a file's impl headers name
-// the same files, impl by impl, whatever their ordinals.
-func sameHeaderFiles(a, b []analysis.ImplHeader) bool {
-	key := func(hs []analysis.ImplHeader) []string {
-		out := make([]string, len(hs))
-		for i, h := range hs {
-			out[i] = strings.Join(h.Files, "\x00")
-		}
-		sort.Strings(out)
-		return out
-	}
-	return slices.Equal(key(a), key(b))
-}
-
-// seesHeader reports whether a check that reads the files in visible sees
-// the impl h heads: every project file its header names is among them.
-func seesHeader(h analysis.ImplHeader, visible map[string]bool) bool {
-	for _, k := range h.Files {
-		if !visible[k] {
-			return false
-		}
 	}
 	return true
 }

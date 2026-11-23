@@ -19,13 +19,14 @@ import (
 // (checkProgramFrom), and its reductions over every file's bodies run again.
 //
 // What another file may read of a file without importing it is the impls
-// it brings into the program: they are global. An impl applies in a file
-// that can name its interface, receiver and type arguments, so an edit
-// that changes the impls an edited file brings (implsFingerprint) is
-// checked in full only when a file outside those checked afresh can see an
-// impl it added, removed or changed (changedImplsSeenOnlyBy). One where a
-// kept file's analysis already holds something of a file checked afresh (a
-// call dispatched to one of its impls) is checked in full too.
+// it brings into the program: they are global. An impl applies in every
+// file that can name its receiver, whatever file declares its interface
+// (ImplHeader.RelevantTo), so an edit that changes the impls an edited file
+// brings (implsFingerprint) is checked in full only when a file outside
+// those checked afresh can see an impl it added, removed or changed
+// (changedImplsSeenOnlyBy). One where a kept file's analysis already holds
+// something of a file checked afresh (a call dispatched to one of its
+// impls) is checked in full too.
 
 // implsFingerprint renders what of a file's syntax decides the impls it
 // brings into the program: every interface impl block's header and its
@@ -226,20 +227,20 @@ func (dm *DocumentManager) recheckDependents(prev *CheckedProgram, edits []Progr
 		return nil, "the application types a kept file may name changed"
 	}
 	if len(implsChanged) > 0 && !changedImplsSeenOnlyBy(next, fresh, implsChanged, wasImpls, prev.Nodes) {
-		// An impl applies in every file that can name its interface,
-		// receiver and type arguments (the relevant impl set), whether or
-		// not it imports the impl's file.
+		// An impl applies in every file that can name its receiver (the
+		// relevant impl set), whether or not it imports the impl's file or
+		// its interface's.
 		return nil, "an impl the edit changed is seen by a file it did not check"
 	}
 	return next, ""
 }
 
 // seenImpl is an interface impl a file brings: its header and items as
-// fingerprintValue renders them, and the project files its header names
-// (implHeaderFiles).
+// fingerprintValue renders them, and its header's receiver and the project
+// files it names (implHeaderOf).
 type seenImpl struct {
 	fingerprint string
-	files       []string
+	header      ImplHeader
 }
 
 // seenImpls answers the interface impls of a file, fa and nodes its
@@ -256,7 +257,7 @@ func seenImpls(fa *FileAnalysis, nodes []ast.Node, keyOf func(string) string) []
 		}
 		var b strings.Builder
 		fingerprintValue(&b, reflect.ValueOf(block))
-		out = append(out, seenImpl{fingerprint: b.String(), files: implHeaderFiles(fa, block, keyOf)})
+		out = append(out, seenImpl{fingerprint: b.String(), header: implHeaderOf(fa, block, keyOf)})
 	}
 	return out
 }
@@ -275,10 +276,11 @@ func programKeyOfPath(p *CheckedProgram) func(string) string {
 
 // changedImplsSeenOnlyBy reports whether every file of next that can see
 // an impl the edit added, removed or changed in the files of changed is in
-// fresh: a file sees an impl when each project file its header names is
-// the file or one it imports, directly or through others. was holds the
-// impls each such file brought before the edit, and wasNodes its nodes
-// then; a file whose imports changed has all its impls counted as changed.
+// fresh: a file sees an impl when its receiver is declared outside the
+// project, in the file or in one it imports, directly or through others
+// (ImplHeader.RelevantTo). was holds the impls each such file brought
+// before the edit, and wasNodes its nodes then; a file whose imports
+// changed has all its impls counted as changed.
 func changedImplsSeenOnlyBy(next *CheckedProgram, fresh, changed map[string]bool, was map[string][]seenImpl, wasNodes map[string][]ast.Node) bool {
 	keyOf := programKeyOfPath(next)
 	var moved []seenImpl
@@ -326,7 +328,7 @@ func changedImplsSeenOnlyBy(next *CheckedProgram, fresh, changed map[string]bool
 			}
 		}
 		for _, im := range moved {
-			if (ImplHeader{Files: im.files}).relevantTo(visible) {
+			if im.header.RelevantTo(visible) {
 				return false
 			}
 		}
@@ -421,16 +423,15 @@ func holdsFrom(fa *FileAnalysis, keys, paths map[string]bool, impls map[ast.Node
 // texts with the same one bring the same impls into the program.
 func ImplsFingerprint(nodes []ast.Node) string { return implsFingerprint(nodes) }
 
-// ImplHeaderFiles answers, for each interface impl of a file, the module
-// keys of the project files its header names (its interface, receiver and
-// type arguments), sorted, one list per impl in the order of nodes, fa and
-// nodes the file's analysis and nodes and keyOf the module key of a path. A
-// lowering of a program file by file reads it to find the files that see
-// an impl an edit changed (vmhost's checklowering_perfile.go).
-func ImplHeaderFiles(fa *FileAnalysis, nodes []ast.Node, keyOf func(path string) string) [][]string {
-	var out [][]string
+// FileImplHeaders answers the header of each interface impl of a file, with
+// no ordinal, in the order of nodes, fa and nodes the file's analysis and
+// nodes and keyOf the module key of a path. A lowering of a program file by
+// file reads it to find the files that see an impl an edit changed
+// (vmhost's checklowering_perfile.go).
+func FileImplHeaders(fa *FileAnalysis, nodes []ast.Node, keyOf func(path string) string) []ImplHeader {
+	var out []ImplHeader
 	for _, im := range seenImpls(fa, nodes, keyOf) {
-		out = append(out, im.files)
+		out = append(out, im.header)
 	}
 	return out
 }
