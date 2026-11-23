@@ -157,10 +157,12 @@ end
 
 impl Hashable for Set<T> where T: Hashable
     // The hash of the backing `Map<T, Bool>`: each element is an entry whose
-    // value is True (hash 31), combined with the same commutative `+`.
+    // value is True, combined with the same commutative `+`.
     fn hash(s: Set<T>) -> Int
+        present = Hashable.hash(True)
+
         Iter.reduce(s, 0, fn acc, x ->
-            Int.wrapping_add(acc, Int.wrapping_add(Int.wrapping_mul(Hashable.hash(x), 31), 31))
+            Int.wrapping_add(acc, Int.wrapping_add(Int.wrapping_mul(Hashable.hash(x), 31), present))
         end)
     end
 end
