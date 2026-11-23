@@ -165,300 +165,12 @@ func synthMethodForSource(t *testing.T, src, method, iface, typeName string) *as
 	return nil
 }
 
-func synthEqualsForSource(t *testing.T, src, typeName string) *ast.FuncDef {
-	t.Helper()
-	return synthMethodForSource(t, src, "equal", "Equatable", typeName)
-}
-
-// TestDeriveEquatableOnStructSynthesizes pins the struct path: a non-empty
-// `@derive Equatable struct ...` produces a single `impl Equatable for T { fn
-// equals(a: T, b: T): Bool { ... } }` whose body is the AND-chain of
-// pairwise field equality.
-func TestDeriveEquatableOnStructSynthesizes(t *testing.T) {
-	src := `struct Point
-    x: Int
-    y: Int
-end
-derive Equatable for Point`
-
-	fn := synthEqualsForSource(t, src, "Point")
-	if fn == nil {
-		t.Fatal("no synthesized Equatable impl (fn equals) found for Point")
-	}
-	if len(fn.Params) != 2 {
-		t.Errorf("expected 2 params, got %d", len(fn.Params))
-	}
-	ret, ok := fn.ReturnTypeExpr.(*ast.SimpleType)
-	if !ok || ret.Name != "Bool" {
-		t.Errorf("expected return type Bool, got %v", fn.ReturnTypeExpr)
-	}
-	if fn.Body == nil || len(fn.Body.Stmts) != 1 {
-		t.Fatalf("expected 1-stmt body, got %d", len(fn.Body.Stmts))
-	}
-	// Body shape: ExprStmt(Binary{and, Call, Call}). One per field, AND-chained.
-	es, ok := fn.Body.Stmts[0].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("expected ExprStmt, got %T", fn.Body.Stmts[0])
-	}
-	bin, ok := es.Expr.(*ast.Binary)
-	if !ok || bin.Op != "and" {
-		t.Fatalf("expected Binary(and), got %T %v", es.Expr, bin)
-	}
-	// Both sides must be Calls to Equatable.equal.
-	for _, side := range []ast.Node{bin.Left, bin.Right} {
-		c, ok := side.(*ast.Call)
-		if !ok {
-			t.Fatalf("expected Call on each side of the and-chain, got %T", side)
-		}
-		fa, ok := c.Func.(*ast.FieldAccess)
-		if !ok {
-			t.Fatalf("expected FieldAccess as Call.Func, got %T", c.Func)
-		}
-		if fa.Field == nil || fa.Field.Name != "equal" {
-			t.Errorf("expected FieldAccess.Field.Name == 'equals', got %v", fa.Field)
-		}
-		ti, ok := fa.Object.(*ast.TypeIdent)
-		if !ok || ti.Name != "Equatable" {
-			t.Errorf("expected TypeIdent(Equatable), got %T %v", fa.Object, fa.Object)
-		}
-	}
-}
-
-// TestDeriveEquatableOnEmptyStructIsTrue pins the 0-field special case:
-// `@derive Equatable struct Empty {}` yields a body that's just `True`.
-func TestDeriveEquatableOnEmptyStructIsTrue(t *testing.T) {
-	src := `struct Empty end
-derive Equatable for Empty`
-
-	fn := synthEqualsForSource(t, src, "Empty")
-	if fn == nil {
-		t.Fatal("no synthesized fn for Empty")
-	}
-	if len(fn.Body.Stmts) != 1 {
-		t.Fatalf("expected 1-stmt body, got %d", len(fn.Body.Stmts))
-	}
-	es, ok := fn.Body.Stmts[0].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("expected ExprStmt, got %T", fn.Body.Stmts[0])
-	}
-	ti, ok := es.Expr.(*ast.TypeIdent)
-	if !ok || ti.Name != "True" {
-		t.Errorf("expected body == TypeIdent(True), got %T %v", es.Expr, es.Expr)
-	}
-}
-
-// TestDeriveEquatableOnEnumSynthesizes pins the enum path: a bare-variant
-// enum produces a `case a { ... }` outer dispatch plus per-variant inner
-// `case b` with a wildcard False arm.
-func TestDeriveEquatableOnEnumSynthesizes(t *testing.T) {
-	src := `enum Color
-    Red
-    Green
-    Blue
-end
-derive Equatable for Color`
-
-	fn := synthEqualsForSource(t, src, "Color")
-	if fn == nil {
-		t.Fatal("no synthesized fn for Color")
-	}
-	if len(fn.Body.Stmts) != 1 {
-		t.Fatalf("expected 1-stmt body, got %d", len(fn.Body.Stmts))
-	}
-	es, ok := fn.Body.Stmts[0].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("expected ExprStmt, got %T", fn.Body.Stmts[0])
-	}
-	outer, ok := es.Expr.(*ast.Case)
-	if !ok {
-		t.Fatalf("expected outer Case, got %T", es.Expr)
-	}
-	id, ok := outer.Value.(*ast.Ident)
-	if !ok || id.Name != "a" {
-		t.Errorf("outer case scrutinee: expected Ident(a), got %T %v", outer.Value, outer.Value)
-	}
-	if len(outer.Branches) != 3 {
-		t.Errorf("expected 3 outer branches (one per variant), got %d", len(outer.Branches))
-	}
-	for _, br := range outer.Branches {
-		// Each branch body is the inner case-on-b with a wildcard tail.
-		inner, ok := br.Body.(*ast.Case)
-		if !ok {
-			t.Fatalf("inner branch body: expected nested Case, got %T", br.Body)
-		}
-		bId, ok := inner.Value.(*ast.Ident)
-		if !ok || bId.Name != "b" {
-			t.Errorf("inner case scrutinee: expected Ident(b), got %T %v", inner.Value, inner.Value)
-		}
-		if len(inner.Branches) != 2 {
-			t.Errorf("inner case: expected 2 branches (variant + wildcard), got %d", len(inner.Branches))
-		}
-		// Last branch must be wildcard → False.
-		last := inner.Branches[len(inner.Branches)-1]
-		if _, ok := last.Pattern.(*ast.WildcardPattern); !ok {
-			t.Errorf("inner last branch pattern: expected WildcardPattern, got %T", last.Pattern)
-		}
-		ti, ok := last.Body.(*ast.TypeIdent)
-		if !ok || ti.Name != "False" {
-			t.Errorf("inner last branch body: expected TypeIdent(False), got %T %v", last.Body, last.Body)
-		}
-	}
-}
-
-// TestDeriveEquatableOnDistinctTypeSynthesizes pins the distinct-type
-// path: `type Id Int` produces the unwrap-then-equals shape:
-// `Id(av) = a; Id(bv) = b; Equatable.equal(av, bv)`.
-func TestDeriveEquatableOnDistinctTypeSynthesizes(t *testing.T) {
-	src := `type Id Int
-derive Equatable for Id`
-
-	fn := synthEqualsForSource(t, src, "Id")
-	if fn == nil {
-		t.Fatal("no synthesized fn for Id")
-	}
-	if len(fn.Body.Stmts) != 3 {
-		t.Fatalf("expected 3 stmts (2 destructures + 1 equals), got %d", len(fn.Body.Stmts))
-	}
-	for i := 0; i < 2; i++ {
-		if head := distinctUnwrapHead(fn.Body.Stmts[i]); head != "Id" {
-			t.Errorf("stmt %d: expected `Id(...) = ...`, got %#v", i, fn.Body.Stmts[i])
-		}
-	}
-	// Final stmt is ExprStmt wrapping a Call to Equatable.equal.
-	es, ok := fn.Body.Stmts[2].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("stmt 2: expected ExprStmt, got %T", fn.Body.Stmts[2])
-	}
-	c, ok := es.Expr.(*ast.Call)
-	if !ok {
-		t.Fatalf("stmt 2 expr: expected Call, got %T", es.Expr)
-	}
-	fa, ok := c.Func.(*ast.FieldAccess)
-	if !ok || fa.Field == nil || fa.Field.Name != "equal" {
-		t.Errorf("stmt 2 callee: expected FieldAccess(equals), got %T %v", c.Func, c.Func)
-	}
-	ti, ok := fa.Object.(*ast.TypeIdent)
-	if !ok || ti.Name != "Equatable" {
-		t.Errorf("stmt 2 callee object: expected TypeIdent(Equatable), got %T %v", fa.Object, fa.Object)
-	}
-}
-
-// TestDeriveEquatableOnZeroSizedDistinctIsTrue pins zero-sized distincts:
-// `type Expired` (no inner) yields a body of bare `True`.
-func TestDeriveEquatableOnZeroSizedDistinctIsTrue(t *testing.T) {
-	src := `type Expired
-derive Equatable for Expired`
-
-	fn := synthEqualsForSource(t, src, "Expired")
-	if fn == nil {
-		t.Fatal("no synthesized fn for Expired")
-	}
-	if len(fn.Body.Stmts) != 1 {
-		t.Fatalf("expected 1-stmt body, got %d", len(fn.Body.Stmts))
-	}
-	es, ok := fn.Body.Stmts[0].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("expected ExprStmt, got %T", fn.Body.Stmts[0])
-	}
-	ti, ok := es.Expr.(*ast.TypeIdent)
-	if !ok || ti.Name != "True" {
-		t.Errorf("expected body == TypeIdent(True), got %T %v", es.Expr, es.Expr)
-	}
-}
-
-// TestDeriveEquatableOnPositionalArity2VariantUsesNestedTuple pins the
-// arity-≥2 positional-variant case: the synthesized variant pattern's
-// payload must be a *ast.TuplePattern with Flat == false. The flat form
-// (`Variant(a, b)`) is rejected by the analyzer's checkPattern with
-// "variant pattern '...': multi-binding is not supported"; canonical
-// form is the nested-tuple shape `Variant((a, b))`. Regression for
-// the synthesizer originally emitting Flat: true.
-func TestDeriveEquatableOnPositionalArity2VariantUsesNestedTuple(t *testing.T) {
-	src := `enum Pair
-    Both(Int, Int)
-    None
-end
-derive Equatable for Pair`
-
-	fn := synthEqualsForSource(t, src, "Pair")
-	if fn == nil {
-		t.Fatal("no synthesized fn for Pair")
-	}
-	if fn.Body == nil || len(fn.Body.Stmts) != 1 {
-		t.Fatalf("expected 1-stmt body, got %d", len(fn.Body.Stmts))
-	}
-	es, ok := fn.Body.Stmts[0].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("expected ExprStmt, got %T", fn.Body.Stmts[0])
-	}
-	outer, ok := es.Expr.(*ast.Case)
-	if !ok {
-		t.Fatalf("expected outer Case on a, got %T", es.Expr)
-	}
-	// Find the outer branch whose pattern is `Both(...)` on the a-side,
-	// then drill into its inner case-on-b for the matching `Both(...)` arm.
-	var bothBranch *ast.CaseBranch
-	for i := range outer.Branches {
-		br := &outer.Branches[i]
-		ep, ok := br.Pattern.(*ast.EnumPattern)
-		if !ok {
-			continue
-		}
-		qt, ok := ep.Variant.(*ast.QualifiedType)
-		if !ok {
-			continue
-		}
-		mem, ok := qt.Member.(*ast.SimpleType)
-		if !ok || mem.Name != "Both" {
-			continue
-		}
-		bothBranch = br
-		break
-	}
-	if bothBranch == nil {
-		t.Fatal("outer Case has no branch for variant Both")
-	}
-	// Outer Both(a-side) payload check.
-	outerEnumPat, ok := bothBranch.Pattern.(*ast.EnumPattern)
-	if !ok {
-		t.Fatalf("expected outer Both pattern as EnumPattern, got %T", bothBranch.Pattern)
-	}
-	outerTup, ok := outerEnumPat.Payload.(*ast.TuplePattern)
-	if !ok {
-		t.Fatalf("expected outer Both payload as *ast.TuplePattern, got %T", outerEnumPat.Payload)
-	}
-	if len(outerTup.Patterns) != 2 {
-		t.Errorf("outer Both payload arity: expected 2 bindings, got %d", len(outerTup.Patterns))
-	}
-	// Inner case-on-b → Both(...) arm.
-	inner, ok := bothBranch.Body.(*ast.Case)
-	if !ok {
-		t.Fatalf("outer Both branch body: expected nested Case-on-b, got %T", bothBranch.Body)
-	}
-	if len(inner.Branches) < 1 {
-		t.Fatalf("inner case has no branches")
-	}
-	innerBoth := inner.Branches[0]
-	innerEnumPat, ok := innerBoth.Pattern.(*ast.EnumPattern)
-	if !ok {
-		t.Fatalf("inner Both pattern: expected EnumPattern, got %T", innerBoth.Pattern)
-	}
-	innerTup, ok := innerEnumPat.Payload.(*ast.TuplePattern)
-	if !ok {
-		t.Fatalf("inner Both payload: expected *ast.TuplePattern, got %T", innerEnumPat.Payload)
-	}
-	if len(innerTup.Patterns) != 2 {
-		t.Errorf("inner Both payload arity: expected 2 bindings, got %d", len(innerTup.Patterns))
-	}
-}
-
 // ---------------------------------------------------------------------------
 // Hashable synthesis tests
 // ---------------------------------------------------------------------------
 
 // synthHashForSource locates the synthesized `impl Hashable for T { fn hash }`
-// FuncDef whose first param's declared type matches typeName. Mirrors
-// synthEqualsForSource above.
+// FuncDef whose first param's declared type matches typeName.
 func synthHashForSource(t *testing.T, src, typeName string) *ast.FuncDef {
 	t.Helper()
 	return synthMethodForSource(t, src, "hash", "Hashable", typeName)
@@ -696,7 +408,7 @@ derive Hashable for Pair`
 
 // synthCompareForSource locates the synthesized `impl Comparable for T { fn compare }`
 // FuncDef whose first param's declared type matches typeName. Mirrors
-// synthEqualsForSource / synthHashForSource above.
+// synthHashForSource above.
 func synthCompareForSource(t *testing.T, src, typeName string) *ast.FuncDef {
 	t.Helper()
 	return synthMethodForSource(t, src, "compare", "Comparable", typeName)
@@ -1047,18 +759,20 @@ derive Comparable for Pair`
 }
 
 // ---------------------------------------------------------------------------
-// Debug and Display derives
+// Derives that write no function
 // ---------------------------------------------------------------------------
 
-// TestDeriveDebugAndDisplayWriteABlockWithNoFunction: `derive Debug` and
-// `derive Display` lower to an impl block of the interface that writes no
-// function, for every shape a derive takes (a struct, an empty struct, an
-// enum, a distinct, a marker, a generic struct, a host type), in the
-// synthesized band, with its header at the derive and the receiver
-// applied to a generic type's parameters. The interface renders such a
-// type by its shape (derivesByShape).
-func TestDeriveDebugAndDisplayWriteABlockWithNoFunction(t *testing.T) {
-	for _, iface := range []string{"Debug", "Display"} {
+// TestDeriveEquatableDebugAndDisplayWriteABlockWithNoFunction: `derive
+// Equatable`, `derive Debug` and `derive Display` lower to an impl block
+// of the interface that writes no function, for every shape a derive
+// takes (a struct, an empty struct, an enum, a distinct, a marker, a
+// generic struct, a host type), in the synthesized band, with its header
+// at the derive and the receiver applied to a generic type's parameters,
+// each bounded by the interface where the derive implies the bound
+// (Equatable and Display). The interface answers for such a type by its
+// shape (derivesByShape).
+func TestDeriveEquatableDebugAndDisplayWriteABlockWithNoFunction(t *testing.T) {
+	for _, iface := range []string{"Equatable", "Debug", "Display"} {
 		for _, c := range []struct{ name, src, recv string }{
 			{"Point", "struct Point\n    x: Int\nend\n", "Point"},
 			{"Empty", "struct Empty\nend\n", "Empty"},
@@ -1098,6 +812,12 @@ func TestDeriveDebugAndDisplayWriteABlockWithNoFunction(t *testing.T) {
 			if !derivesByShape(blk) {
 				t.Errorf("%s %s: derivesByShape does not answer for the derived block", iface, c.name)
 			}
+			for _, tp := range blk.Generics {
+				bounded := len(tp.Bounds) == 1 && TypeExprBaseName(tp.Bounds[0]) == iface
+				if want := iface != "Debug"; bounded != want {
+					t.Errorf("%s %s: parameter %s has bounds %v, want the interface %v", iface, c.name, tp.Name, tp.Bounds, want)
+				}
+			}
 		}
 	}
 }
@@ -1107,8 +827,7 @@ func TestDeriveDebugAndDisplayWriteABlockWithNoFunction(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 // synthFnBy locates the synthesized FuncDef whose `impl <ifaceName> for T`
-// block targets the named first-param type. Mirrors synthEqualsForSource
-// but parameterizes over interface and method name so the Gap-2 tests can
+// block targets the named first-param type. It parameterizes over interface and method name so the Gap-2 tests can
 // pin Hashable / Comparable / Debug bounds with the same helper. Returns
 // nil when no matching fn is found.
 func synthFnBy(t *testing.T, src, fnName, ifaceName, typeName string) *ast.FuncDef {
@@ -1116,21 +835,20 @@ func synthFnBy(t *testing.T, src, fnName, ifaceName, typeName string) *ast.FuncD
 	return synthMethodForSource(t, src, fnName, ifaceName, typeName)
 }
 
-// TestDeriveOnGenericStructAddsInterfaceBound pins the implicit bound: `@derive Equatable
-// struct Box<T> { value: T }` synthesizes `fn equal(a: Box<T>, b: Box<T>):
-// Bool` whose TypeParams carry an implicit `T: Equatable` bound. Without
-// this bound, calling `Equatable.equal(Box{value: NoEqType{}}, ...)`
-// would fall through to a runtime "no impl found" error instead of a
-// compile-time type-check failure (spec §12 *Derive*).
+// TestDeriveOnGenericStructAddsInterfaceBound pins the implicit bound:
+// `derive Comparable for Box<T>` synthesizes `fn compare(a: Box<T>, b:
+// Box<T>) -> Ordering` whose TypeParams carry an implicit `T: Comparable`
+// bound, so a call over a T with no order is a compile-time error (spec
+// §12 *Generic types*).
 func TestDeriveOnGenericStructAddsInterfaceBound(t *testing.T) {
 	src := `struct Box<T>
     value: T
 end
-derive Equatable for Box<T>`
+derive Comparable for Box<T>`
 
-	fn := synthFnBy(t, src, "equal", "Equatable", "Box")
+	fn := synthFnBy(t, src, "compare", "Comparable", "Box")
 	if fn == nil {
-		t.Fatal("no synthesized Equatable impl (fn equals) for Box found")
+		t.Fatal("no synthesized Comparable impl (fn compare) for Box found")
 	}
 	if len(fn.TypeParams) != 1 {
 		t.Fatalf("expected 1 TypeParam, got %d", len(fn.TypeParams))
@@ -1143,8 +861,8 @@ derive Equatable for Box<T>`
 		t.Fatalf("expected 1 bound on T, got %d", len(tp.Bounds))
 	}
 	bound, ok := tp.Bounds[0].(*ast.SimpleType)
-	if !ok || bound.Name != "Equatable" {
-		t.Errorf("expected bound SimpleType(Equatable), got %T %v", tp.Bounds[0], tp.Bounds[0])
+	if !ok || bound.Name != "Comparable" {
+		t.Errorf("expected bound SimpleType(Comparable), got %T %v", tp.Bounds[0], tp.Bounds[0])
 	}
 	// Param types must reference Box<T> (GenericType), not bare Box.
 	for i := 0; i < 2; i++ {
@@ -1190,20 +908,19 @@ derive Hashable for Pair<A, B>`
 	}
 }
 
-// TestDeriveOnGenericEnum pins the generic-enum case: `@derive Equatable
-// enum Option<T> { Some(T); None }` produces `T: Equatable` on the
-// synthesized equals fn. Mirrors the struct test but exercises the EnumDef
+// TestDeriveOnGenericEnum pins the generic-enum case: `derive Comparable
+// for Option<T>` produces `T: Comparable` on the synthesized compare fn. Mirrors the struct test but exercises the EnumDef
 // branch of typeDeclTypeParams.
 func TestDeriveOnGenericEnum(t *testing.T) {
 	src := `enum Option<T>
     Some T
     None
 end
-derive Equatable for Option<T>`
+derive Comparable for Option<T>`
 
-	fn := synthFnBy(t, src, "equal", "Equatable", "Option")
+	fn := synthFnBy(t, src, "compare", "Comparable", "Option")
 	if fn == nil {
-		t.Fatal("no synthesized Equatable impl (fn equals) for Option found")
+		t.Fatal("no synthesized Comparable impl (fn compare) for Option found")
 	}
 	if len(fn.TypeParams) != 1 {
 		t.Fatalf("expected 1 TypeParam, got %d", len(fn.TypeParams))
@@ -1216,29 +933,8 @@ derive Equatable for Option<T>`
 		t.Fatalf("expected 1 bound on T, got %d", len(tp.Bounds))
 	}
 	bound, ok := tp.Bounds[0].(*ast.SimpleType)
-	if !ok || bound.Name != "Equatable" {
-		t.Errorf("expected bound SimpleType(Equatable), got %T %v", tp.Bounds[0], tp.Bounds[0])
-	}
-}
-
-// TestDeriveOnGenericStructComparable spot-checks that the bound
-// propagation routes through every per-protocol synthesizer, not just
-// Equatable + Hashable: `derive Comparable for Box<T>` stamps
-// `T: Comparable` onto its synthesized fn.
-func TestDeriveOnGenericStructComparable(t *testing.T) {
-	srcComparable := `struct Box<T>
-    value: T
-end
-derive Comparable for Box<T>`
-	fn2 := synthFnBy(t, srcComparable, "compare", "Comparable", "Box")
-	if fn2 == nil {
-		t.Fatal("no synthesized Comparable impl (fn compare) for Box found")
-	}
-	if len(fn2.TypeParams) != 1 || len(fn2.TypeParams[0].Bounds) != 1 {
-		t.Fatalf("Comparable: expected 1 TypeParam with 1 bound, got %v", fn2.TypeParams)
-	}
-	if b, ok := fn2.TypeParams[0].Bounds[0].(*ast.SimpleType); !ok || b.Name != "Comparable" {
-		t.Errorf("Comparable: expected bound Comparable, got %T %v", fn2.TypeParams[0].Bounds[0], fn2.TypeParams[0].Bounds[0])
+	if !ok || bound.Name != "Comparable" {
+		t.Errorf("expected bound SimpleType(Comparable), got %T %v", tp.Bounds[0], tp.Bounds[0])
 	}
 }
 
@@ -1250,9 +946,9 @@ func TestDeriveOnNonGenericStructHasNoTypeParams(t *testing.T) {
     x: Int
     y: Int
 end
-derive Equatable for Point`
+derive Comparable for Point`
 
-	fn := synthFnBy(t, src, "equal", "Equatable", "Point")
+	fn := synthFnBy(t, src, "compare", "Comparable", "Point")
 	if fn == nil {
 		t.Fatal("no synthesized fn for Point found")
 	}

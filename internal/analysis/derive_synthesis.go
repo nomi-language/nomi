@@ -441,15 +441,16 @@ func declPos(n ast.Node) (int, int) {
 
 // synthesizeDeriveFor dispatches to the per-protocol synthesizer for a
 // validated (supported) interface name. Each synthesizer emits a full
-// structural body, but Debug's and Display's, whose blocks write no
-// function (derivedShapeBlock).
+// structural body, but Equatable's, Debug's and Display's, whose blocks
+// write no function (derivedShapeBlock).
 func synthesizeDeriveFor(ifaceName string, typeNode ast.Node, options ast.Node, site synthSite) []ast.Node {
 	typeNode = withoutRepeatedNames(typeNode)
 	var fns []ast.Node
 	opts := parseDeriveOptionsForSynthesis(ifaceName, options)
 	switch ifaceName {
 	case "Equatable":
-		fns = synthesizeDeriveEquatable(typeNode, site)
+		// A block with no function: T compares by its shape.
+		return derivedShapeBlock(ifaceName, synthKindEquatable, true, typeNode, site)
 	case "Hashable":
 		fns = synthesizeDeriveHashable(typeNode, site)
 	case "Comparable":
@@ -857,137 +858,6 @@ func synthesizeExternNameOnlyDebug(et *ast.ExternType, site synthSite) []ast.Nod
 	return []ast.Node{fn}
 }
 
-// ---------------------------------------------------------------------------
-// Equatable synthesizer
-// ---------------------------------------------------------------------------
-
-// synthesizeDeriveEquatable emits a single `impl Equatable for T { fn equal(a: T, b:
-// T) -> Bool { ... } }` block whose body is structurally appropriate for the
-// type's shape:
-//
-//   - Struct: AND-chain of pairwise `Equatable.equal(a.f, b.f)` calls; for a
-//     0-field struct the body is bare `True`.
-//   - Enum: outer `case a` with one branch per variant; each branch is a
-//     nested `case b` that matches the same variant (returning the structural
-//     comparison of payload components) or `_ -> False`. Nested case is used
-//     uniformly because Nomi's tuple patterns don't accept struct-shaped
-//     variant payloads inside `case (a, b) { ... }`, and the nested form
-//     handles every variant kind without special-casing.
-//   - Distinct type: zero-sized → `True`; tuple inner → AND-chain of
-//     pairwise `Equatable.equal(a_unwrapped.<i>, b_unwrapped.<i>)`; primitive
-//     or generic inner → single `Equatable.equal` on the unwrapped values.
-//
-// Position info on every synthesized node points at the type decl's own
-// line/col so diagnostics that follow back to the synthesized fn land on the
-// `@derive` site rather than off-by-N somewhere in space.
-func synthesizeDeriveEquatable(typeNode ast.Node, site synthSite) []ast.Node {
-	typeName, ok := typeDeclName(typeNode)
-	if !ok {
-		// Defensive: only struct/enum/typedef should reach here, but if a
-		// future caller widens the dispatch we want a clear "no-op" rather
-		// than a panic.
-		return nil
-	}
-	// Take this site's Equatable slot. We build the AST with this single
-	// (line, col) on every node, then walk the resulting tree once and
-	// assign a unique (line, col) per node so the analyzer's References /
-	// Definitions maps don't suffer from position aliasing. Real source
-	// positions are 1-based < 2^30, so the slot band is disjoint from real
-	// input.
-	line := site.base(synthKindEquatable)
-	col := 1
-
-	body := equatableBody(typeNode, line, col)
-	if body == nil {
-		return nil
-	}
-
-	srcParams := typeDeclTypeParams(typeNode)
-	fn := &ast.FuncDef{
-		Name:       "equal",
-		TypeParams: boundedTypeParams(srcParams, "Equatable", line, col),
-		Params: []ast.Param{
-			{Name: "a", TypeAnnotation: receiverTypeExpr(typeName, srcParams, line, col), Line: line, Col: col},
-			{Name: "b", TypeAnnotation: receiverTypeExpr(typeName, srcParams, line, col), Line: line, Col: col},
-		},
-		ReturnTypeExpr: &ast.SimpleType{Name: "Bool", Line: line, Col: col},
-		Body:           &ast.Block{Stmts: body, Line: line, Col: col},
-		Line:           line,
-		Col:            col,
-	}
-	uniquifyPositions(fn, line)
-	return []ast.Node{fn}
-}
-
-// equatableBody returns the statement list for the synthesized fn body,
-// dispatched on the type decl's shape. Each value-position expression is
-// wrapped in *ast.ExprStmt to match what the parser produces for top-level
-// block statements — without the wrapper the analyzer's body walker
-// silently skips nodes that aren't recognised statements.
-func equatableBody(typeNode ast.Node, line, col int) []ast.Node {
-	switch t := typeNode.(type) {
-	case *ast.StructDef:
-		return []ast.Node{exprStmt(equatableStructExpr(t.Fields, "a", "b", line, col), line, col)}
-	case *ast.EnumDef:
-		return []ast.Node{exprStmt(equatableEnumExpr(t, line, col), line, col)}
-	case *ast.TypeDef:
-		return equatableDistinctStmts(t, line, col)
-	case *ast.ExternType:
-		// Derive-as-assertion: `@derive` on an host type asserts trivial
-		// structure (a zero-sized singleton — one inhabitant), so any two
-		// values are equal. Same constant body as a zero-sized distinct.
-		return []ast.Node{exprStmt(trueLit(line, col), line, col)}
-	}
-	return nil
-}
-
-// equatableStructExpr builds the AND-chain of `Equatable.equal(<obj1>.f, <obj2>.f)`
-// for each of the named struct's fields. obj1 and obj2 name the two
-// receivers (e.g. "a", "b" for direct field access, or "av", "bv" inside a
-// destructured nested case body — currently only the top-level "a"/"b"
-// shape is used by the synthesizer). For 0-field structs the body is the
-// bare True variant ident (matches the spec's "two empty records are
-// equal" rule).
-func equatableStructExpr(fields []ast.StructField, obj1, obj2 string, line, col int) ast.Node {
-	if len(fields) == 0 {
-		return trueLit(line, col)
-	}
-	parts := make([]ast.Node, len(fields))
-	for i, f := range fields {
-		parts[i] = equatableEqualsCall(
-			fieldAccess(identExpr(obj1, line, col), f.Name, line, col),
-			fieldAccess(identExpr(obj2, line, col), f.Name, line, col),
-			line, col,
-		)
-	}
-	return andChain(parts, line, col)
-}
-
-// equatableEnumExpr builds the outer `case a { ... }` expression. Each
-// variant in the enum gets one branch whose body is a nested
-// `case b { Variant(...) -> <equality> | _ -> False }`. This nested-case
-// shape is uniform across bare / positional / struct / embedded variants —
-// the alternative tuple-pattern form `case (a, b) { (V(x), V(y)) -> ... }`
-// can't carry struct-shaped variant patterns inside the tuple, so we always
-// nest.
-func equatableEnumExpr(e *ast.EnumDef, line, col int) ast.Node {
-	branches := make([]ast.CaseBranch, 0, len(e.Variants))
-	for _, v := range e.Variants {
-		branches = append(branches, ast.CaseBranch{
-			Pattern: enumVariantPatternForA(e.Name, v, line, col),
-			Body:    equatableNestedCaseOnB(e.Name, v, line, col),
-			Line:    line,
-			Col:     col,
-		})
-	}
-	return &ast.Case{
-		Value:    identExpr("a", line, col),
-		Branches: branches,
-		Line:     line,
-		Col:      col,
-	}
-}
-
 // enumVariantPatternForA builds the outer-case pattern that matches the
 // variant in `a` and binds its payload components to a-side names
 // (`a0`, `a1`, ...) for positional / embedded variants, or `a_<field>` for
@@ -1089,120 +959,6 @@ func fieldBindName(field, suffix string) string {
 	return suffix[1:] + "_" + field
 }
 
-// equatableNestedCaseOnB builds the inner `case b { Variant(...) -> <eq> | _ -> False }`
-// for one outer-variant branch. The variant-match body is the structural
-// equality between the matched-on-a payload and the matched-on-b payload;
-// the wildcard branch returns False.
-func equatableNestedCaseOnB(enumName string, v ast.EnumVariant, line, col int) ast.Node {
-	branches := []ast.CaseBranch{
-		{
-			Pattern: enumVariantPatternForB(enumName, v, line, col),
-			Body:    equatableVariantPayloadEq(v, line, col),
-			Line:    line,
-			Col:     col,
-		},
-		{
-			Pattern: &ast.WildcardPattern{Line: line, Col: col},
-			Body:    falseLit(line, col),
-			Line:    line,
-			Col:     col,
-		},
-	}
-	return &ast.Case{
-		Value:    identExpr("b", line, col),
-		Branches: branches,
-		Line:     line,
-		Col:      col,
-	}
-}
-
-// equatableVariantPayloadEq builds the equality body for one variant arm:
-//
-//   - bare:       True (no payload to compare)
-//   - positional arity 1: Equatable.equal(a0, b0)
-//   - positional arity N: AND-chain of Equatable.equal(aI, bI)
-//   - struct:     AND-chain of Equatable.equal(a_<field>, b_<field>)
-//   - embedded:   Equatable.equal(a0, b0) on the bound embedded value
-func equatableVariantPayloadEq(v ast.EnumVariant, line, col int) ast.Node {
-	switch v.Kind {
-	case "bare":
-		return trueLit(line, col)
-	case "positional":
-		arity := 1
-		if ws := writtenParts(v.DataTypeExpr); ws != nil {
-			arity = len(ws)
-		}
-		parts := make([]ast.Node, arity)
-		for i := 0; i < arity; i++ {
-			parts[i] = equatableEqualsCall(
-				identExpr(positionalBindName(i, "_a"), line, col),
-				identExpr(positionalBindName(i, "_b"), line, col),
-				line, col,
-			)
-		}
-		return andChain(parts, line, col)
-	case "struct":
-		if len(v.Fields) == 0 {
-			return trueLit(line, col)
-		}
-		parts := make([]ast.Node, len(v.Fields))
-		for i, f := range v.Fields {
-			parts[i] = equatableEqualsCall(
-				identExpr(fieldBindName(f.Name, "_a"), line, col),
-				identExpr(fieldBindName(f.Name, "_b"), line, col),
-				line, col,
-			)
-		}
-		return andChain(parts, line, col)
-	case "embedded":
-		return equatableEqualsCall(
-			identExpr(positionalBindName(0, "_a"), line, col),
-			identExpr(positionalBindName(0, "_b"), line, col),
-			line, col,
-		)
-	}
-	return trueLit(line, col)
-}
-
-// equatableDistinctStmts handles `type Name InnerType` and the zero-sized
-// `type Name`. For zero-sized: body is True. For tuple inner: unwrap into
-// `Name(av) = a; Name(bv) = b;` and AND-chain
-// `Equatable.equal(av.<i>, bv.<i>)` over all tuple positions. For
-// non-tuple inner (primitive / generic / qualified): unwrap and compare
-// the single inner values via Equatable.equal.
-func equatableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
-	if t.InnerTypeExpr == nil {
-		return []ast.Node{exprStmt(trueLit(line, col), line, col)}
-	}
-	// Unwrap both sides into `av` / `bv`: two statements, `T(av) = a` and
-	// `T(bv) = b`.
-	stmts := []ast.Node{
-		distinctUnwrap(t.Name, "av", identExpr("a", line, col), line, col),
-		distinctUnwrap(t.Name, "bv", identExpr("b", line, col), line, col),
-	}
-	// Tuple inner type → element-wise equality on `.first`, `.second`, ...
-	if ws := writtenParts(t.InnerTypeExpr); ws != nil {
-		parts := make([]ast.Node, len(ws))
-		for i := range ws {
-			parts[i] = equatableEqualsCall(
-				fieldAccess(identExpr("av", line, col), tupleItemName(i), line, col),
-				fieldAccess(identExpr("bv", line, col), tupleItemName(i), line, col),
-				line, col,
-			)
-		}
-		stmts = append(stmts, exprStmt(andChain(parts, line, col), line, col))
-		return stmts
-	}
-	// Single inner value → recurse via Equatable.equal on the unwrapped
-	// values.
-	stmts = append(stmts, exprStmt(equatableEqualsCall(
-		identExpr("av", line, col),
-		identExpr("bv", line, col),
-		line, col,
-	), line, col))
-	return stmts
-}
-
 // ---------------------------------------------------------------------------
 // AST construction helpers
 // ---------------------------------------------------------------------------
@@ -1219,7 +975,7 @@ func equatableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 //
 // The reserved band starts at `baseLine`; we walk by column within that
 // line and roll to baseLine+1 once a line would exceed 16383 columns.
-// Callers (synthesizeDeriveEquatable) call nextSynthBase() to claim a
+// Callers (synthesizeDeriveHashable) call nextSynthBase() to claim a
 // disjoint band per FuncDef.
 //
 // Contract for new synthesizers (Tasks 10-12 — Hashable, Comparable,
@@ -1631,52 +1387,6 @@ func fieldAccess(obj ast.Node, fieldName string, line, col int) *ast.FieldAccess
 	}
 }
 
-// equatableEqualsCall wraps two argument expressions in
-// `Equatable.equal(<a>, <b>)`. The callee is a FieldAccess on the
-// `Equatable` type-ident — same shape the parser produces for any
-// interface-qualified call.
-func equatableEqualsCall(a, b ast.Node, line, col int) ast.Node {
-	callee := &ast.FieldAccess{
-		Object: &ast.TypeIdent{Name: "Equatable", Line: line, Col: col},
-		Field:  &ast.Ident{Name: "equal", Line: line, Col: col},
-		Line:   line,
-		Col:    col,
-	}
-	return &ast.Call{
-		Func: callee,
-		Args: []ast.Node{a, b},
-		Line: line,
-		Col:  col,
-	}
-}
-
-// andChain folds a list of bool expressions into a left-associative AND
-// chain: `[p, q, r]` → `(p and q) and r`. Empty list returns True; single
-// element returns itself unchanged.
-func andChain(parts []ast.Node, line, col int) ast.Node {
-	if len(parts) == 0 {
-		return trueLit(line, col)
-	}
-	out := parts[0]
-	for _, p := range parts[1:] {
-		out = &ast.Binary{Left: out, Op: "and", Right: p, Line: line, Col: col}
-	}
-	return out
-}
-
-// trueLit returns the source-form `True` — Nomi has no dedicated bool
-// literal node; True/False are bare enum-variant idents in expression
-// position. *ast.TypeIdent matches what the parser produces for a
-// PascalCase token used as a value.
-func trueLit(line, col int) ast.Node {
-	return &ast.TypeIdent{Name: "True", Line: line, Col: col}
-}
-
-// falseLit returns the source-form `False` (see trueLit).
-func falseLit(line, col int) ast.Node {
-	return &ast.TypeIdent{Name: "False", Line: line, Col: col}
-}
-
 // qualifiedTypeExpr returns `*ast.QualifiedType{Module: mod, Member:
 // SimpleType{Name: member}}` — the shape the parser produces for
 // `Mod.Member` in type-expression position (variant references in
@@ -1892,14 +1602,14 @@ func checkDeriveComponentTypes(fa, into *FileAnalysis, impls *ProjectImplIndex, 
 			report(targetFA, fieldName, fieldPos, target)
 			return
 		}
-		if fn := functionTypeIn(te); fn != nil && noEqualityIface[ifaceName] {
-			// A function value has no equality, so no hash or order: a
-			// derived body would compare it.
+		if part, what := noEqualityTypeIn(fa, te); part != nil && noEqualityIface[ifaceName] {
+			// A function value and an Iter have no equality, so no hash
+			// or order: the derived impl would compare it.
 			errs = append(errs, TypeError{
 				Line: fieldPos.Line, Col: fieldPos.Col, File: fieldPos.File,
 				Message: fmt.Sprintf("no impl of `%s` for `%s` (required via `derive %s for %s`, field `%s`)",
-					ifaceName, fn.TypeString(), ifaceName, typeName, fieldName),
-			}.WithHint(fmt.Sprintf("a function value has no equality; write an `impl %s for %s` that leaves the field out", ifaceName, typeName)))
+					ifaceName, part.TypeString(), ifaceName, typeName, fieldName),
+			}.WithHint(fmt.Sprintf("%s has no equality; write an `impl %s for %s` that leaves the field out", what, ifaceName, typeName)))
 			return
 		}
 		if ifaceName == "ToJson" || ifaceName == "FromJson" {
@@ -2273,6 +1983,30 @@ func functionTypeIn(te ast.TypeExpr) *ast.FuncType {
 		return functionTypeIn(t.Member)
 	}
 	return nil
+}
+
+// noEqualityTypeIn is the first part te is or holds as a parameter or a
+// type argument that has no equality, and what it is: a function value, or
+// std's `Iter<T>`, a function over its source (spec §5 *Equality*). Nil
+// for any other te.
+func noEqualityTypeIn(fa *FileAnalysis, te ast.TypeExpr) (ast.TypeExpr, string) {
+	if fn := functionTypeIn(te); fn != nil {
+		return fn, "a function value"
+	}
+	switch t := te.(type) {
+	case *ast.GenericType:
+		if t.Name == "Iter" && isInterfaceTypeName(fa, t.Name) {
+			return t, "an Iter"
+		}
+		for _, p := range t.Params {
+			if part, what := noEqualityTypeIn(fa, p); part != nil {
+				return part, what
+			}
+		}
+	case *ast.QualifiedType:
+		return noEqualityTypeIn(fa, t.Member)
+	}
+	return nil, ""
 }
 
 // typeArgs returns the type-argument list of a TypeExpr — non-empty for
@@ -2871,8 +2605,7 @@ func boundedTypeParams(typeParams []ast.TypeParam, ifaceName string, line, col i
 // Position info on every synthesized node points at the type decl's line/col
 // during construction; uniquifyPositions then walks the result and stamps
 // unique (line, col) per node so the analyzer's References / Definitions maps
-// don't suffer from position aliasing. Mirrors the Equatable synthesizer's
-// shape — see synthesizeDeriveEquatable.
+// don't suffer from position aliasing.
 func synthesizeDeriveHashable(typeNode ast.Node, site synthSite) []ast.Node {
 	typeName, ok := typeDeclName(typeNode)
 	if !ok {
@@ -2915,7 +2648,7 @@ func hashableBody(typeNode ast.Node, line, col int) []ast.Node {
 	case *ast.TypeDef:
 		return hashableDistinctStmts(t, line, col)
 	case *ast.ExternType:
-		// Derive-as-assertion (see equatableBody): all values of a
+		// Derive-as-assertion (spec §12 *Host types*): all values of a
 		// trivial-structure host type are equal, so they share one hash
 		// bucket — the equals/hash agreement law holds by construction.
 		return []ast.Node{exprStmt(intLit(0, line, col), line, col)}
@@ -3041,7 +2774,7 @@ func hashableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 }
 
 // hashableHashCall wraps an argument expression in `Hashable.hash(<arg>)`.
-// Mirrors equatableEqualsCall; the callee is FieldAccess on the `Hashable`
+// The callee is FieldAccess on the `Hashable`
 // type-ident so the call routes through the same interface-qualified
 // dispatch path as user-written `Hashable.hash(x)`.
 func hashableHashCall(arg ast.Node, line, col int) ast.Node {
@@ -3141,8 +2874,7 @@ func intLit(n int64, line, col int) *ast.IntLit {
 // Position info on every synthesized node points at the type decl's line/col
 // during construction; uniquifyPositions then walks the result and stamps
 // unique (line, col) per node so the analyzer's References / Definitions maps
-// don't suffer from position aliasing. Mirrors the Equatable + Hashable
-// synthesizers' shape — see synthesizeDeriveEquatable.
+// don't suffer from position aliasing, as synthesizeDeriveHashable's.
 func synthesizeDeriveComparable(typeNode ast.Node, site synthSite) []ast.Node {
 	typeName, ok := typeDeclName(typeNode)
 	if !ok {
@@ -3186,7 +2918,7 @@ func comparableBody(typeNode ast.Node, line, col int) []ast.Node {
 	case *ast.TypeDef:
 		return comparableDistinctStmts(t, line, col)
 	case *ast.ExternType:
-		// Derive-as-assertion (see equatableBody): with one inhabitant,
+		// Derive-as-assertion (spec §12 *Host types*): with one inhabitant,
 		// every comparison is a self-comparison. Same constant body as a
 		// zero-sized distinct.
 		return []ast.Node{exprStmt(orderingIdent("Equal", line, col), line, col)}
@@ -3432,7 +3164,7 @@ func comparableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 }
 
 // comparableCompareCall wraps two argument expressions in
-// `Comparable.compare(<a>, <b>)`. Mirrors equatableEqualsCall; the callee
+// `Comparable.compare(<a>, <b>)`. The callee
 // is FieldAccess on the `Comparable` type-ident so the call routes through
 // the same interface-qualified dispatch path as user-written calls.
 func comparableCompareCall(a, b ast.Node, line, col int) ast.Node {
@@ -3483,23 +3215,26 @@ func orderingPattern(name string, line, col int) ast.Node {
 }
 
 // ---------------------------------------------------------------------------
-// Debug and Display derives
+// Derives that write no function: Equatable, Debug and Display
 // ---------------------------------------------------------------------------
 
-// derivedShapeBlock is the impl block `derive Debug for T` and `derive
-// Display for T` write: one that writes no function. A use of the
-// interface at T renders it by its shape (derivesByShape), the literal
-// that builds it, which is the structural output spec §12 *Derive* gives a
-// derived Debug and Display, an opaque type's included. The block is the
-// derive's impl all the same: a hand-written impl of the interface for T
-// beside it is the derive conflict (detectImplCollisions), its header is
-// held to std's interface (checkDerivedInterface), it is what meets a
-// `T: Display` bound, and a Debug block ranks over the name-only Debug of
-// an opaque type (ImplPrecedence), which SynthesizeUniversalDebug then
-// does not write. A generic T's block names its parameters, so its
-// receiver `Box<T>` resolves; bounded, each parameter carries the
-// interface as its bound, the bound a derive implies (spec §12 *Generic
-// types*), which Display's is and Debug's, always met, is not.
+// derivedShapeBlock is the impl block `derive Equatable for T`, `derive
+// Debug for T` and `derive Display for T` write: one that writes no
+// function. A use of the interface at T is answered by its shape
+// (derivesByShape): Equatable compares two values as the machine's one
+// structural equality does, each part through its own impl (spec §5
+// *Equality*), and Debug and Display render the literal that builds the
+// value, the output spec §12 *Derive* gives them, an opaque type's
+// included. The block is the derive's impl all the same: a hand-written
+// impl of the interface for T beside it is the derive conflict
+// (detectImplCollisions), its header is held to std's interface
+// (checkDerivedInterface), it is what meets a `T: Equatable` or `T:
+// Display` bound, and a Debug block ranks over the name-only Debug of an
+// opaque type (ImplPrecedence), which SynthesizeUniversalDebug then does
+// not write. A generic T's block names its parameters, so its receiver
+// `Box<T>` resolves; bounded, each parameter carries the interface as its
+// bound, the bound a derive implies (spec §12 *Generic types*), which
+// Equatable's and Display's are and Debug's, always met, is not.
 func derivedShapeBlock(iface string, kind synthKind, bounded bool, typeNode ast.Node, site synthSite) []ast.Node {
 	typeName, ok := typeDeclName(typeNode)
 	if !ok {

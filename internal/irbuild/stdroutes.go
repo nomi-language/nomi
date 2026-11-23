@@ -160,9 +160,10 @@ const (
 	// routePreludePredicate is a prelude enum's variant test
 	// (preludePredicates, preludePredicateCall).
 	routePreludePredicate
-	// routeScalarText is a scalar's `to_string`, and routeDisplay
-	// `Display.to_string`, rendered as the form of the call's record says
-	// (displayCall).
+	// routeScalarText is Int's, Float's and String's `to_string`, and
+	// routeDisplay `Display.to_string`, rendered as the form of the call's
+	// record says (displayCall). Bool's is derived and reaches displayCall
+	// as Display's own function (typeQualRoutes).
 	routeScalarText
 	routeDisplay
 	// routeEachWhile is `Bytes.each_while` and `String.each_while`, and
@@ -224,7 +225,6 @@ var (
 	stdDisplayType = analysis.StdType{Module: "std/display", Name: "Display"}
 	stdIntType     = analysis.StdType{Module: "std/int", Name: "Int"}
 	stdFloatType   = analysis.StdType{Module: "std/float", Name: "Float"}
-	stdBoolType    = analysis.StdType{Module: "std/bool", Name: "Bool"}
 	stdStringType  = analysis.StdType{Module: "std/strings", Name: "String"}
 	stdBytesType   = analysis.StdType{Module: "std/bytes", Name: "Bytes"}
 	stdOptionType  = analysis.StdType{Module: "std/option", Name: "Option"}
@@ -255,7 +255,6 @@ func stdQualRouteTable() map[stdQualKey]stdRoute {
 		{stdToJson, "to_json_field"}:    routeToJson,
 		{stdIntType, "to_string"}:       routeScalarText,
 		{stdFloatType, "to_string"}:     routeScalarText,
-		{stdBoolType, "to_string"}:      routeScalarText,
 		{stdStringType, "to_string"}:    routeScalarText,
 		{stdDisplayType, "to_string"}:   routeDisplay,
 		{stdBytesType, "each_while"}:    routeEachWhile,

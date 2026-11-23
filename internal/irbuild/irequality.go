@@ -6,14 +6,14 @@ package irbuild
 //
 //   - by dispatch: two interface values compare by their run-time types,
 //     through the impl of the value each holds (ir.ValIface);
-//   - by shape: a type with no block of Equatable, a tuple, a record, a
+//   - by shape: a type with no block of Equatable or a derived one, which
+//     writes no function (Bool's among them), a tuple, a record, a
 //     declared type with no impl (spec §5 *Equality bounds*), and an impl
-//     the machine computes by shape (machineImpls: List's, Unit's, a
-//     derived struct's, enum's or distinct's), compared as shapeEquality
-//     says;
+//     the machine computes by shape (machineImpls: List's, Unit's),
+//     compared as shapeEquality says;
 //   - by an impl the machine computes natively (machineImpls: Int's,
-//     Float's, String's, Bool's and Decimal's), one ir.Compare of the
-//     scalar or the Decimal;
+//     Float's, String's and Decimal's), one ir.Compare of the scalar or
+//     the Decimal;
 //   - by any other impl, a call of the one the record names: the
 //     program's (equatableImplCall), or std's own (recordedCallPlan).
 //
@@ -57,9 +57,8 @@ func (bl *irScalarBuilder) equality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.
 	case machine == routeNative && (irScalarLeafKind(k) || isDecimalKind(k)):
 		return bl.equalityCompare(t, op, irParamShape(k), lhs, rhs), true
 	case form == analysis.OperatorStructural || machine != routeUnset:
-		// By shape, and an impl the machine computes natively over a value
-		// it holds as no scalar: std/bool's True or False bound by
-		// `Bool.False(x)`, a marker of one value.
+		// By shape, and an impl the machine computes by shape (List's,
+		// Unit's).
 		if v, ok := bl.shapeEquality(t, op, lhs, rhs, k); ok {
 			return v, true
 		}
@@ -72,8 +71,8 @@ func (bl *irScalarBuilder) equality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.
 	return ir.NoTemp, false
 }
 
-// shapeEquality compares two values of kind k by their shape: Unit and a
-// marker, which have one value, by a constant; an enum by its variant; a
+// shapeEquality compares two values of kind k by their shape: a Bool as
+// the scalar it is; Unit and a marker, which have one value, by a constant; an enum by its variant; a
 // record, a struct and a container (a List, a Map, a Set, a Vector, a
 // Byte or Bytes, a Regex's handle, a Dynamic, a `Type<T>` witness, a
 // Range over scalars) as one comparison rt.Equal answers; a tuple and a
@@ -83,6 +82,9 @@ func (bl *irScalarBuilder) shapeEquality(t *ast.Binary, op ir.CompareOp, lhs, rh
 	d := k.def
 	named := k.tag == tagNamed && d != nil
 	switch {
+	case irScalarLeafKind(k):
+		// A Bool, whose Equatable is derived: the scalar's own comparison.
+		return bl.equalityCompare(t, op, irParamShape(k), lhs, rhs), true
 	case k == kindUnit:
 		c := ir.NewBool(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op == ir.OpEq)
 		bl.b.Append(c)
@@ -258,10 +260,9 @@ func (bl *irScalarBuilder) structuralEqual(t *ast.Binary, lhs, rhs ir.Temp, k ki
 // impl the checker's record of `Equatable.equal` at st names
 // (recordedIfaceFnOf, the resolution a comparator and a nested Debug body
 // read), which the builder calls, as `==` on the part does. written is
-// false where the record answers by shape or by dispatch, by an impl
-// machineImpls computes (a derived impl among them: machineImpls is the
-// one place that decides a derived Equatable is its type's shape), or by
-// std's own impl, which rt reaches through the key table
+// false where the record answers by shape (a derived impl among them,
+// which writes no function) or by dispatch, by an impl machineImpls
+// computes, or by std's own impl, which rt reaches through the key table
 // (irRecordStdKey): the part is then compared by its shape. ok is false
 // for an impl the builder cannot call. A part with no checker type, or
 // with a record its instance leaves unresolved, is compared by its shape

@@ -41,8 +41,9 @@ func declaredType(t *testing.T, lib *std.StdLib, module, name string) analysis.T
 // declares in Nomi with no spec row to one def for the process: the
 // projection with no gen answers it, the same pointer every time, marked
 // with its declaring module, package-neutral and named by its declaration
-// (`json.Json.Case`); the shared lowering's functions over it take that
-// def; and a type a listed module declares has none.
+// (`json.Json.Case`); and a type a listed module declares has none. Their
+// derived impls write no function, so the shared lowering has none over
+// them to hold to the def.
 func TestStdTypes_OneDefForTheProcess(t *testing.T) {
 	lib := std.Shared().Ensure("json", "testing", "uuid")
 	for _, c := range stdTypeCases {
@@ -62,12 +63,6 @@ func TestStdTypes_OneDefForTheProcess(t *testing.T) {
 		if name, ok := stdSpecTypeName(d); !ok || name != c.spelled {
 			t.Errorf("std/%s.%s is spelled %q at run time, want %q", c.module, c.name, name, c.spelled)
 		}
-	}
-	idx := stdlibLowering()
-	caseKind := projectShared(declaredType(t, lib, "json", "Json.Case"))
-	equal := idx.byType["Json.Case.equal"]
-	if len(equal) != 1 || len(equal[0].params) != 2 || equal[0].params[0] != caseKind || !equal[0].lowerable() {
-		t.Errorf("the shared lowering's Json.Case.equal does not take the process's def: %+v", equal)
 	}
 	if k := projectShared(declaredType(t, lib, "uuid", "Uuid")); k != kindInvalid {
 		t.Errorf("std/uuid is declared with each program, but its Uuid has a shared kind %v", k)

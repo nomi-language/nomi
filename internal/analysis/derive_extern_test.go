@@ -11,38 +11,22 @@ import (
 // Tests for `@derive` on host type declarations (derive-as-assertion,
 // spec §12 *Host types*): the decorator asserts the type has trivial
 // structure (a zero-sized singleton), and the synthesizers emit constant
-// bodies — `True` / `0` / `Equal` / the bare type name — rather than
-// recursing into structure the declaration doesn't carry.
+// bodies (`0`, `Equal`, the bare type name) rather than recursing into
+// structure the declaration doesn't carry. Equatable, Debug and Display
+// write no function.
 
 const externDeriveSrc = `pub host type Tok
 derive Equatable for Tok
 derive Comparable for Tok
 derive Hashable for Tok`
 
-// TestDeriveExternTypeEquatableIsTrue pins the Equatable body: a single
-// ExprStmt holding the bare `True` ident — the same constant body a
-// zero-sized distinct derives.
-func TestDeriveExternTypeEquatableIsTrue(t *testing.T) {
-	fn := synthMethodForSource(t, externDeriveSrc, "equal", "Equatable", "Tok")
-	if fn == nil {
-		t.Fatal("no synthesized Equatable impl (fn equals) for host type Tok")
-	}
-	if len(fn.Params) != 2 {
-		t.Errorf("expected 2 params, got %d", len(fn.Params))
-	}
-	if fn.AutoSynth {
-		t.Error("explicit @derives must not be marked AutoSynth")
-	}
-	if len(fn.Body.Stmts) != 1 {
-		t.Fatalf("expected 1-stmt body, got %d", len(fn.Body.Stmts))
-	}
-	es, ok := fn.Body.Stmts[0].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("expected ExprStmt, got %T", fn.Body.Stmts[0])
-	}
-	ti, ok := es.Expr.(*ast.TypeIdent)
-	if !ok || ti.Name != "True" {
-		t.Errorf("expected body == TypeIdent(True), got %T %v", es.Expr, es.Expr)
+// TestDeriveExternTypeEquatableWritesNoFunction: a derived Equatable on a
+// host type writes no function, as on any other type: two values compare
+// as the machine compares the host's handles (rt.Equal), which for a type
+// of one inhabitant is always equal.
+func TestDeriveExternTypeEquatableWritesNoFunction(t *testing.T) {
+	if fn := synthMethodForSource(t, externDeriveSrc, "equal", "Equatable", "Tok"); fn != nil {
+		t.Errorf("derive Equatable for host type Tok writes `fn equal`, want no function")
 	}
 }
 

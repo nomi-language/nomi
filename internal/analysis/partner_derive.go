@@ -520,10 +520,11 @@ func derivedInterface(blk *ast.ImplBlock) ast.TypeExpr {
 }
 
 // derivesByShape reports whether blk is a derive's block that writes no
-// function: `derive Debug`'s and `derive Display`'s (derivedShapeBlock). A
-// use of the interface at its type is answered by the type's shape
-// (interfaceUse), and a hole of it renders so (displayRenderOf), and the
-// block is complete without the functions the interface requires.
+// function: `derive Equatable`'s, `derive Debug`'s and `derive Display`'s
+// (derivedShapeBlock). A use of the interface at its type is answered by
+// the type's shape (interfaceUse), a hole of it renders so
+// (displayRenderOf), and the block is complete without the functions the
+// interface requires.
 func derivesByShape(blk *ast.ImplBlock) bool {
 	return len(blk.Items) == 0 && derivedInterface(blk) != nil
 }

@@ -70,6 +70,15 @@ func (c *checker) recordTypeQualifiedImplDemand(n *ast.Call, fa *ast.FieldAccess
 		return
 	}
 	ifaceName, ifaceOrigin := providers[0].Name, providers[0].Origin
+	if ifaceOrigin == OriginUnresolved {
+		// A derive's block names its interface by the prelude's name, which
+		// the receiver's impl bounds resolve: the demand names the
+		// declaration too, so the demand it carries to a type argument and
+		// the one those bounds record are one (RecordManifest).
+		if it := c.implementedInterface(ownerBase, providers[0]); it != nil {
+			ifaceOrigin = it.Origin
+		}
+	}
 	recv := receiverArgTypeForOwner(ft, subs, ownerBase)
 	if recv == nil {
 		return

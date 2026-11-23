@@ -578,16 +578,15 @@
 // one table keyed by the identity the record carries, `machineImpls`
 // (machineimpl.go): std's function (analysis.StdFunc) natively (Int's,
 // Float's, Decimal's and String's operators, Decimal's `==` among them,
-// Bool's derived impls) or by shape (the Equatable of Unit, Byte, Bytes,
+// Bool's derived Comparable) or by shape (the Equatable of Unit, Byte, Bytes,
 // Dynamic and the collections, and std's Debug of the scalars, the
 // collections, Dynamic, Context, Unit, a channel's halves, an Arm and a
 // Task, which the machine renders, and std's
 // Display of Int, Float, String and Decimal, which
 // `Display.to_string` renders as an interpolation hole does:
-// `displayCall`), and a
-// derived impl by its interface and the form of its type (a struct's, an
-// enum's, a marker's or a distinct's Equatable, a marker's Debug and the
-// Debug of a distinct over one scalar, by shape).
+// `displayCall`). A derived Equatable, Debug or Display writes no
+// function, and the checker records its uses by shape, so no row names
+// one.
 // List's `+` is native too: its impl calls `List.concat`, whose host
 // operation `arithmetic` lowers. `machineRouteOf` reads it for an
 // operator's record, by the identity of the impl in the parse of std the
@@ -610,8 +609,7 @@
 // and a by-impl record of an impl `machineImpls` computes by shape), an
 // ir.Compare of the operands' shape or a comparison through their parts
 // (`shapeEquality`); by an impl the machine computes natively, an
-// ir.Compare of the scalar or the Decimal, or by shape over a value held
-// as no scalar (True's or False's marker that `Bool.False(x)` binds); by
+// ir.Compare of the scalar or the Decimal; by
 // any other impl, a call of the one the record names (`implEquality`:
 // the program's item, else std's function planned as the operator's
 // call). The kind chooses only the IR shape of a comparison by shape. A
@@ -620,8 +618,8 @@
 // `Equatable.equal` at the part's checker type (`partEqualBody`, through
 // `recordedIfaceFnOf`, the resolution a comparator and a nested Debug
 // body read) by the same rule: an impl the operator would call is
-// called, and a part the record answers by shape, by dispatch, by a
-// `machineImpls` row (every derived impl but a std newtype's) or by std's
+// called, and a part the record answers by shape (a derived impl among
+// them), by dispatch, by a `machineImpls` row or by std's
 // own impl is compared by its shape, as rt.Equal compares a part inside a
 // container, through the written bodies the key table names
 // (`irRecordKeyImpls`, vm/keys.go). An `==` the builder writes
@@ -1866,9 +1864,9 @@
 //
 // `==` over a declared type is lowered by the checker's record of the
 // operator (analysis.FileAnalysis.Operators, `equality` in
-// irequality.go): a comparison by shape where the record says so or
-// names an impl `machineImpls` computes by shape (a derived impl of a
-// struct, an enum or a distinct), else the impl it calls, the block of
+// irequality.go): a comparison by shape where the record says so (a
+// derived Equatable among them) or names an impl `machineImpls` computes
+// by shape, else the impl it calls, the block of
 // the recorded function (`recordedImplItem`). An operator over a type
 // parameter is read at its instance's types (`operatorUseAt`).
 //

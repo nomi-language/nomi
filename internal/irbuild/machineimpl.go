@@ -19,66 +19,13 @@ const (
 	// it, or, for Debug, the machine's rendering of the value
 	// (rt.DebugText, ir.Render at RenderDebug).
 	routeStructural
-	// routeImpl calls the impl's function.
-	routeImpl
 )
 
 // machineImpl names an operator impl by its identity, as the checker's
 // record of an operator (analysis.OperatorUse.Impl) carries it: std's
-// function (analysis.StdFunc), or a derived impl by its interface and the
-// form of the type it is derived for. A derived impl of a std type has a
-// std identity too, which is looked up first (machineRouteOf).
+// function (analysis.StdFunc).
 type machineImpl struct {
-	std     analysis.StdFunc
-	derived derivedImpl
-}
-
-// derivedImpl is a derived impl of the interface iface for a declared
-// type of one form.
-type derivedImpl struct {
-	iface string
-	form  derivedForm
-}
-
-// derivedForm is the form of the declared type a derived impl is for:
-// a struct, an enum, a marker (a distinct with no inner value, neither
-// opaque nor generic), a distinct over one Int, Float, Bool or String
-// (neither opaque nor generic), or another distinct.
-type derivedForm uint8
-
-const (
-	derivedStruct derivedForm = iota
-	derivedEnum
-	derivedMarker
-	derivedWrapping
-	derivedDistinct
-)
-
-// derivedFormOf is the form of t, the type a derived impl is for.
-func derivedFormOf(t analysis.Type) derivedForm {
-	switch d := analysis.ResolveTypeVar(t).(type) {
-	case *analysis.EnumType:
-		return derivedEnum
-	case *analysis.DistinctType:
-		plain := !d.Opaque && len(d.TypeParams) == 0
-		switch {
-		case d.Inner == nil && plain:
-			return derivedMarker
-		case plain && scalarType(d.Inner):
-			return derivedWrapping
-		}
-		return derivedDistinct
-	}
-	return derivedStruct
-}
-
-// scalarType reports whether t is Int, Float, Bool or String.
-func scalarType(t analysis.Type) bool {
-	switch analysis.ResolveTypeVar(t) {
-	case analysis.TypeInt, analysis.TypeFloat, analysis.TypeBool, analysis.TypeString:
-		return true
-	}
-	return false
+	std analysis.StdFunc
 }
 
 // machineImpls says, for an operator or a rendering whose record names
@@ -92,9 +39,8 @@ func scalarType(t analysis.Type) bool {
 // a marker's constant answer), which rt.Equal answers as the impl's body
 // does. For Debug, routeStructural is the machine's rendering of the
 // value by its shape (rt.DebugText), which answers as the impl's body
-// does. A row of routeImpl keeps an impl a wider row names called. An
-// operator or a rendering whose record names an impl with no row calls
-// it.
+// does. An operator or a rendering whose record names an impl with no row
+// calls it.
 //
 // A std impl must have a row when nothing else computes it: a `host fn`
 // no host table binds (Int's, Float's, Decimal's and String's
@@ -103,23 +49,20 @@ func scalarType(t analysis.Type) bool {
 // (`Debug.inspect(w)` in Type's Debug), which a call would reach again
 // (TestMachineImplsAreComplete). The others have one because the machine
 // computes what their body does (Int's compare, Unit's equal, Bool's
-// derived impls, List's `+`, whose body calls `List.concat`, Decimal's
+// derived Comparable, List's `+`, whose body calls `List.concat`, Decimal's
 // equal, whose `host fn` is rt.EqDecimal, the function rt.Equal compares
 // two Decimals with; TestMachineImplsComputeTheirBodies). Float's compare
 // is the one row whose operators differ from its body, as the spec says:
 // `<` over Floats is IEEE 754, and compare puts NaN highest (spec §5 *NaN
 // and the three comparison behaviours*).
 //
-// A derived Equatable compares each part with `==`: a struct's by its
-// fields, an enum's by its tag and payloads, a distinct's by its inner
-// value, a marker's as its one value, which is the comparison by shape,
-// and rt.Equal reaches a part's written impl through the key table
-// (irRecordKeyImpls). These rows are the one place a derived Equatable is
-// decided to be its type's shape: `==` at the top level and a part the
-// builder compares itself (partEqualBody) both read them. A derived
-// Comparable is called, and so is the derived Equatable of a std newtype
-// rt declares (opaqueSpecs: Duration, Codepoint), which the machine holds
-// as rt's value.
+// A derived Equatable writes no function (analysis's derivesByShape): the
+// checker records its uses structurally, and `==` compares by the
+// operands' shape as for a type with no Equatable block, which rt.Equal
+// answers, each part with a written impl through the key table
+// (irRecordKeyImpls). So no row names one, Bool's, True's and False's,
+// Option's and the std newtypes rt declares (opaqueSpecs: Duration,
+// Codepoint) among them.
 //
 // The machine renders a value as std's written Debug of its type does
 // for Int, Float, Bool, String, Byte, Bytes, Decimal, List, Vector, Map,
@@ -158,7 +101,7 @@ func stdRow(module, owner, impl, name string) machineImpl {
 }
 
 func machineImplTable() map[machineImpl]operatorRoute {
-	rows := map[machineImpl]operatorRoute{
+	return map[machineImpl]operatorRoute{
 		stdRow("std/int", "Int", "Add<Int, Int>", "add"):                           routeNative,
 		stdRow("std/int", "Int", "Subtract<Int, Int>", "subtract"):                 routeNative,
 		stdRow("std/int", "Int", "Multiply<Int, Int>", "multiply"):                 routeNative,
@@ -193,10 +136,7 @@ func machineImplTable() map[machineImpl]operatorRoute {
 
 		stdRow("std/lists", "List", "Add<List<T>, List<T>>", "add"): routeNative,
 
-		stdRow("std/bool", "Bool", "Equatable", "equal"):    routeNative,
 		stdRow("std/bool", "Bool", "Comparable", "compare"): routeNative,
-		stdRow("std/bool", "True", "Equatable", "equal"):    routeNative,
-		stdRow("std/bool", "False", "Equatable", "equal"):   routeNative,
 
 		stdRow("std/unit", "Unit", "Equatable", "equal"):       routeStructural,
 		stdRow("std/bytes", "Byte", "Equatable", "equal"):      routeStructural,
@@ -206,12 +146,6 @@ func machineImplTable() map[machineImpl]operatorRoute {
 		stdRow("std/maps", "Map", "Equatable", "equal"):        routeStructural,
 		stdRow("std/sets", "Set", "Equatable", "equal"):        routeStructural,
 		stdRow("std/vectors", "Vector", "Equatable", "equal"):  routeStructural,
-
-		{derived: derivedImpl{"Equatable", derivedStruct}}:   routeStructural,
-		{derived: derivedImpl{"Equatable", derivedEnum}}:     routeStructural,
-		{derived: derivedImpl{"Equatable", derivedMarker}}:   routeStructural,
-		{derived: derivedImpl{"Equatable", derivedWrapping}}: routeStructural,
-		{derived: derivedImpl{"Equatable", derivedDistinct}}: routeStructural,
 
 		stdRow("std/int", "Int", "Debug", "inspect"):           routeStructural,
 		stdRow("std/float", "Float", "Debug", "inspect"):       routeStructural,
@@ -238,32 +172,20 @@ func machineImplTable() map[machineImpl]operatorRoute {
 		stdRow("std/strings", "String", "Display", "to_string"):  routeStructural,
 		stdRow("std/decimal", "Decimal", "Display", "to_string"): routeStructural,
 	}
-	for _, s := range opaqueSpecs {
-		rows[stdRow(s.origin, s.nomi, "Equatable", "equal")] = routeImpl
-	}
-	return rows
 }
 
 // machineRouteOf is the route machineImpls gives an operator whose
-// record is use: its row for std's function the record names, else, for
-// a derived impl, the row for its interface and its type's form. It is
-// routeUnset when the operator calls the impl (a row of routeImpl, or
-// none), and for a record of another form or none.
+// record is use: its row for std's function the record names. It is
+// routeUnset when the operator calls the impl (no row), and for a record
+// of another form or none.
 func (g *gen) machineRouteOf(use *analysis.OperatorUse) operatorRoute {
 	if use == nil || use.Form != analysis.OperatorByImpl || use.Impl == nil || isNilNode(use.Impl.Method) {
 		return routeUnset
 	}
-	route, listed := routeUnset, false
 	if s := g.operatorImplStd(use.Impl); !s.IsZero() {
-		route, listed = machineImpls[machineImpl{std: s}]
+		return machineImpls[machineImpl{std: s}]
 	}
-	if !listed && use.Impl.Derived() {
-		route = machineImpls[machineImpl{derived: derivedImpl{use.Impl.Interface, derivedFormOf(use.Impl.Receiver)}}]
-	}
-	if route == routeImpl {
-		return routeUnset
-	}
-	return route
+	return routeUnset
 }
 
 // debugByMachine reports whether c, the record of a use of Debug's

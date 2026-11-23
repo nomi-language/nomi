@@ -255,8 +255,9 @@ var stdHostSpecs = []stdHostSpec{
 	// anchor them, as for `Context` and `Dynamic`.
 	//
 	// A `Bool` value is the scalar kindBool, which names neither embedded
-	// type, so these two types need rows of their own for `bool.Bool.equal`
-	// and `bool.Bool.hash` to lower. Each is a DERIVE-SYNTHESIZED body over
+	// type, so these two types need rows of their own for Bool's derived
+	// bodies (`bool.Bool.hash`, `bool.Bool.compare`) to lower. Each is a
+	// DERIVE-SYNTHESIZED body over
 	// `case value { Bool.False(v0) -> … }` (analysis/derive_synthesis.go's
 	// `enumVariantPattern` for an `embeds` variant), so the payload binding
 	// is what needs the representation. See rt/boolmarker.go.

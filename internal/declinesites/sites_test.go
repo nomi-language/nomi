@@ -241,7 +241,7 @@ func TestDeclineSitesAreListed(t *testing.T) {
 // impossible state an assertion.
 const (
 	maxSites             = 566
-	maxDeadSites         = 295
+	maxDeadSites         = 294
 	maxUnclassifiedSites = 0
 	maxUndecidedSites    = 128
 )

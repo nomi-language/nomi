@@ -181,6 +181,27 @@ func TestReplVM_ADeriveAfterAWrittenDisplayReachesEarlierRenderings(t *testing.T
 			"\"two 3 [two 3] S{r: two 3} Some(two 3)\"\n\"two 3 [two 3] S{r: two 3} Some(two 3)\"\n")
 }
 
+// A derive that replaces a written Equatable writes no function, and the
+// comparisons an earlier input compiled while the written impl was in
+// force compare the type by its shape from then on: `==`, a List, a
+// struct field, an Option, `Equatable.equal` and a Set's elements. A
+// written impl after the derive is the type's equality again for both.
+func TestReplVM_ADeriveAfterAWrittenEquatableReachesEarlierComparisons(t *testing.T) {
+	parts := "\"${a == b} ${[a] == [b]} ${S{r: a} == S{r: b}} ${Some(a) == Some(b)} ${Equatable.equal(a, b)} ${Set.size(Set[a, b])}\""
+	replExpect(t, "struct R\n  x: Int\nend\nstruct S\n  r: R\nend\n"+
+		"impl Equatable for R\n  fn equal(a: R, b: R) -> Bool\n    a.x % 10 == b.x % 10\n  end\nend\n"+
+		"fn early(a: R, b: R) -> String\n  "+parts+"\nend\n"+
+		"early(R{x: 1}, R{x: 11})\n"+
+		"derive Equatable for R\n"+
+		"fn later(a: R, b: R) -> String\n  "+parts+"\nend\n"+
+		"early(R{x: 1}, R{x: 11})\nlater(R{x: 1}, R{x: 11})\n"+
+		"impl Equatable for R\n  fn equal(a: R, b: R) -> Bool\n    a.x > 0 and b.x > 0\n  end\nend\n"+
+		"early(R{x: 1}, R{x: 11})\nlater(R{x: 1}, R{x: 11})\n",
+		"\"True True True True True 1\"\n"+
+			"\"False False False False False 2\"\n\"False False False False False 2\"\n"+
+			"\"True True True True True 1\"\n\"True True True True True 1\"\n")
+}
+
 // An undefined name's hint offers every name the session has in scope, not
 // only the ones the input's file imports: a value, a function, a once and a
 // type of earlier inputs.

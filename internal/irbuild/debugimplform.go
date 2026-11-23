@@ -62,8 +62,34 @@ func (bl *irScalarBuilder) recordedRenderBodyOf(c analysis.Callee, iface analysi
 		if p := bl.stdRenderPlanOf(r.std, iface, method, k); p != nil {
 			return debugBody{sym: p.sym}
 		}
+		if f := r.std; f.canon != nil && f.canon.rtCall != "" || f.rtCall != "" {
+			// std's `host fn` (Codepoint's and Date's Display) has no
+			// body to name: the part renders through the thunk whose body
+			// is the direct call, as a box of the type names
+			// (irStdNamedBoxPlan).
+			return debugBody{sym: bl.stdHostRenderThunk(iface, method, k, kt)}
+		}
 	}
 	return debugBody{}
+}
+
+// stdHostRenderThunk is the thunk (stdProgThunk) whose body calls iface's
+// method on a value of kind k, of checker type kt, or nil where none is
+// built.
+func (bl *irScalarBuilder) stdHostRenderThunk(iface analysis.StdType, method string, k kind, kt analysis.Type) *ir.Symbol {
+	vt := bl.g.irValType(k)
+	if vt == nil || vt.Erased() {
+		return nil
+	}
+	for i := range stdIfaceSpecs {
+		if stdIfaceSpecs[i].module == iface.Module && stdIfaceSpecs[i].nomi == iface.Name {
+			d := stdIfaceDefs()[i]
+			if m := d.methods[method]; m != nil {
+				return bl.g.stdProgThunk(d, m, k, kt, vt.String())
+			}
+		}
+	}
+	return nil
 }
 
 // debugImplClass is how the Debug body a renderer names for a nested part
