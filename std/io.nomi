@@ -117,6 +117,7 @@ end
 //! refused = Error.Unsupported{operation: "process.run", target: "js/wasm"}
 //! assert "${refused}" == "process.run is not supported on js/wasm"
 //! assert "${Error.TooManyOpen}" == "too many open files"
+//! assert "${Error.Truncated{path: "<gzip>"}}" == "<gzip>: the data ends early"
 //
 pub enum Error
     /// Nothing is at `path`. A write into a missing directory names the
@@ -138,6 +139,14 @@ pub enum Error
     /// first sequence that is not, from the start of the file, or of the
     /// line for a line read. `path` is `<stdin>` for standard input.
     InvalidText {path: String, offset: Int}
+    /// What was read is not valid in the format the reader decodes, such
+    /// as a compressed stream with a bad header, block or checksum
+    /// (std::compress). `reason` says what is wrong, and `path` names the
+    /// stream (`<gzip>`).
+    Corrupt {path: String, reason: String}
+    /// The stream ended before the data the reader decodes was complete,
+    /// such as a compressed stream cut short.
+    Truncated {path: String}
     /// The device holding `path` is full.
     NoSpace {path: String}
     /// `path` is on a read-only file system.
@@ -187,6 +196,12 @@ impl Display for Error
 
             Error.InvalidText{path:, offset:} ->
                 "${path}: not UTF-8 text at byte ${offset}"
+
+            Error.Corrupt{path:, reason:} ->
+                "${path}: corrupt data: ${reason}"
+
+            Error.Truncated{path:} ->
+                "${path}: the data ends early"
 
             Error.NoSpace{path:} ->
                 "${path}: no space left on the device"

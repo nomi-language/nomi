@@ -3383,6 +3383,31 @@ std/cipher.nomi:seal default 3	ran
 std/cipher.nomi:seal_with_nonce	ran
 std/cipher.nomi:seal_with_nonce default 4	ran
 std/cipher.nomi:tag_length	ran
+std/compress.nomi:Display.to_string for Error	ran
+std/compress.nomi:Display.to_string for Format	ran
+std/compress.nomi:LevelNumber.try_from	ran
+std/compress.nomi:LevelNumber.unchecked	ran
+std/compress.nomi:decode	ran
+std/compress.nomi:decode default 4	ran
+std/compress.nomi:encode	ran
+std/compress.nomi:encode default 3	ran
+std/compress.nomi:encode default 4	ran
+std/compress.nomi:encoding_reader	ran
+std/compress.nomi:encoding_reader default 3	ran
+std/compress.nomi:encoding_reader default 4	ran
+std/compress.nomi:failure	ran
+std/compress.nomi:format_number	ran
+std/compress.nomi:gzip_header	ran
+std/compress.nomi:gzip_members	ran
+std/compress.nomi:header_at	ran
+std/compress.nomi:level_number	ran
+std/compress.nomi:members	ran
+std/compress.nomi:reader	ran
+std/compress.nomi:reader default 3	ran
+std/compress.nomi:seconds	ran
+std/compress.nomi:writer	ran
+std/compress.nomi:writer default 3	ran
+std/compress.nomi:writer default 4	ran
 std/csv.nomi:Delimiter.try_from	ran
 std/csv.nomi:Delimiter.unchecked	ran
 std/csv.nomi:Display.to_string for Error	ran
@@ -3986,6 +4011,7 @@ std/http.nomi:format_time	NETWORK: declared in std/http, std/net or std/tls, so 
 std/http.nomi:forward	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:from_go	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:get	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:gzip_level	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:gzip_response	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:head	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:html_page	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4076,7 +4102,7 @@ std/http/testing.nomi:`!` failure Error	ran
 std/http/testing.nomi:`!` failure Error	ran
 std/http/testing.nomi:`!` failure UrlError	ran
 std/http/testing.nomi:`!` failure UrlError	ran
-std/http/testing.nomi:check Url literal at 116:28 failure	ran
+std/http/testing.nomi:check Url literal at 117:28 failure	ran
 std/http/testing.nomi:chunks	ran
 std/http/testing.nomi:decompressed	ran
 std/http/testing.nomi:form_request	ran

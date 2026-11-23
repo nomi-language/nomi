@@ -155,14 +155,16 @@
 //
 // Each middleware (`timeout`, `cross_origin_protection`, `cors`,
 // `log_requests`, `security_headers`, `request_id` and the rest) is a Nomi
-// function taking the handler first and returning one. Only `compress`
-// crosses to Go (compress.go): a whole body goes through
-// `std::http::host.gzip_bytes`; a `Body.Stream` through `gzip_reader`, which
-// flushes the compressor after each source read so a slow stream is not
-// held; a `Body.Produce` writes into `gzip_writer`, whose
-// `rt.WriteSink.Flush` flushes the compressor and the writer under it at
-// each `Writer.flush`. `std::http::testing.decompressed` reads back through
-// `std::http::host.gunzip`. `method_override` reads a URL-encoded `POST` body
+// function taking the handler first and returning one. `compress` gzips
+// through std::compress (internal/stdcompress), outside this package: a
+// whole body through `compress.encode`; a `Body.Stream` through
+// `compress.encoding_reader`, which flushes the compressor after each
+// source read so a slow stream is not held; a `Body.Produce` writes into
+// `compress.writer`, whose flush flushes the compressor and the writer under
+// it at each `Writer.flush`. `std::http::testing.decompressed` reads back
+// through `compress.reader`. A client's response is decoded by Go's
+// Transport when `Transport.compression` asked for gzip, and
+// `Response.uncompressed` says so. `method_override` reads a URL-encoded `POST` body
 // through `read_capped` and passes on a request whose body is those bytes.
 // `cross_origin_protection` builds one `Router` per bypass pattern
 // (overlaps are fine there; one router refuses them) and asks

@@ -387,6 +387,35 @@ func cipherCases() map[string][]argSet {
 	}
 }
 
+// compressCases covers std::compress's kernels. Deflate's output may change
+// with Go's version, so what encodes is recorded by shape, and a stream
+// made here by Go's gzip decodes to its text: whole, past its limit, cut
+// short, in another format, and empty. A gzip header reads its fields, and
+// a member its data and where it ends. The streams wrap a Reader or Writer
+// and are recorded by shape; internal/stdcompress's tests read them.
+func compressCases() map[string][]argSet {
+	b := func(text string) any { return rt.Bytes(text) }
+	none := rb.Variant("option.Option", "None")
+	dict := rb.Variant("option.Option", "Some", rt.Bytes("hello"))
+	hi := gzipOf("hi")
+	return map[string][]argSet{
+		"compress/host.encode": {
+			{args: a(i(0), b("hi"), i(-1), s("a.txt"), s("note"), i(1767225600), i(3), none), shapeOnly: true},
+			{args: a(i(1), b(""), i(9), s(""), s(""), i(0), i(255), dict), shapeOnly: true},
+			{args: a(i(2), b("hi"), i(42), s(""), s(""), i(0), i(255), none), shapeOnly: true},
+		},
+		"compress/host.decode": sets(a(i(0), b(hi), i(100), none), a(i(0), b(hi), i(1), none),
+			a(i(0), b(hi[:12]), i(100), none), a(i(1), b(hi), i(100), none), a(i(2), b(""), i(100), none)),
+		"compress/host.gzip_header": sets(a(b(hi), i(0)), a(b("not gzip"), i(0))),
+		"compress/host.gzip_member": sets(a(b(hi+hi), i(0), i(100)), a(b(hi+hi), i(int64(len(hi))), i(100)), a(b(hi), i(0), i(1))),
+		"compress/host.reader":      {{args: a(i(0), rt.ReaderFromBytes(rt.Bytes(hi)), none), shapeOnly: true}},
+		"compress/host.writer": {{args: a(i(0), rt.WriterToMemory(), i(-1), s(""), s(""), i(0), i(255), none),
+			shapeOnly: true}},
+		"compress/host.encoding_reader": {{args: a(i(1), rt.ReaderFromText("hi"), i(-1), s(""), s(""), i(0), i(255), dict),
+			shapeOnly: true}},
+	}
+}
+
 // formatCases covers the locale-aware formatting and parsing rows: the
 // grouping, digit, sign and percent shapes the adapters convert, and each
 // parse error's payload.
@@ -731,6 +760,7 @@ func TestParity_EveryBindingReproducesItsRecordedOutcomes(t *testing.T) {
 	p.run(tomlCases())
 	p.run(passwordsCases())
 	p.run(cipherCases())
+	p.run(compressCases())
 	p.regex()
 
 	updateOutcomes(t, funcsGoldenPath, p.lines)

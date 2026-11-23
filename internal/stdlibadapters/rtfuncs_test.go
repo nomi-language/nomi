@@ -278,7 +278,7 @@ func hFloat(x float64) any { return x }
 func hStr(s string) any    { return s }
 func hBytes(s string) any  { return rt.Bytes(s) }
 
-// gzipOf is text compressed with gzip: std::http::host.gunzip's input.
+// gzipOf is text compressed with gzip: std::compress::host.decode's input.
 func gzipOf(text string) string {
 	var out bytes.Buffer
 	gz := gzip.NewWriter(&out)
@@ -425,40 +425,40 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		hCodepoint(0x85), hCodepoint(0x200B)}
 
 	c := map[string][]hostCase{
-		"strings.String.is_contained_in": needlePairs,
-		"strings.String.is_prefix_of":    needlePairs,
-		"strings.String.is_suffix_of":    needlePairs,
-		"strings.String.find_all_in":     needlePairs,
-		"strings.string_compare":         stringPairs,
-		"strings.String.split_in":        needlePairs,
-		"strings.String.words":           wordsAndLines,
-		"strings.String.lines":           wordsAndLines,
-		"strings.String.uppercase":       unary(strs...),
-		"strings.String.lowercase":       unary(strs...),
-		"strings.String.is_upper":        unary(inCase...),
-		"strings.String.is_lower":        unary(inCase...),
-		"strings.String.trim":            unary(strs...),
-		"strings.String.hash":            unary(strs...),
-		"strings.String.to_int":          unary(strs...),
-		"strings.String.to_float":        unary(append(strs, hStr("19.99"), hStr("-2.5e3"), hStr(".5"), hStr("5."), hStr("1e400"), hStr("1e-400"), hStr("1_0.5"), hStr("NaN"), hStr("Inf"), hStr("1,5"))...),
-		"strings.String.length":          unary(strs...),
-		"strings.String.reverse":         unary(strs...),
-		"strings.String.to_codepoints":   unary(strs...),
-		"strings.String.to_bytes":        unary(strs...),
-		"strings.String.slice":           slice,
-		"strings.String.replace_in":      cases(args(hStr("-"), hStr("a-b-c"), hStr("+")), args(hStr(""), hStr("aaa"), hStr("x")), args(hStr(""), hStr(""), hStr("y")), args(hStr("l"), hStr("héllo"), hStr("L"))),
-		"int.Int.to_byte":                unary(hInt(-1), hInt(0), hInt(255), hInt(256), hInt(math.MinInt64), hBig("18446744073709551616")),
-		"bytes.Byte.to_int":              unary(hByte(0), hByte(127), hByte(255)),
-		"iter.as_count":                  unary(hInt(0), hInt(3), hInt(math.MaxInt64), hBig("18446744073709551616")),
-		"bytes.Bytes.length":             unary(blobs...),
-		"bytes.Bytes.to_string":          unary(blobs...),
-		"bytes.Bytes.get":                at,
-		"bytes.Bytes.slice":              bslice,
-		"bytes.Bytes.concat":             pairs(blobs...),
-		"bytes.bytes_compare":            pairs(blobs...),
-		"bytes.Bytes.contains":           holds,
-		"hash.equal_in_constant_time":    pairs(blobs...),
-		"base64.standard":                   padded,
+		"strings.String.is_contained_in":     needlePairs,
+		"strings.String.is_prefix_of":        needlePairs,
+		"strings.String.is_suffix_of":        needlePairs,
+		"strings.String.find_all_in":         needlePairs,
+		"strings.string_compare":             stringPairs,
+		"strings.String.split_in":            needlePairs,
+		"strings.String.words":               wordsAndLines,
+		"strings.String.lines":               wordsAndLines,
+		"strings.String.uppercase":           unary(strs...),
+		"strings.String.lowercase":           unary(strs...),
+		"strings.String.is_upper":            unary(inCase...),
+		"strings.String.is_lower":            unary(inCase...),
+		"strings.String.trim":                unary(strs...),
+		"strings.String.hash":                unary(strs...),
+		"strings.String.to_int":              unary(strs...),
+		"strings.String.to_float":            unary(append(strs, hStr("19.99"), hStr("-2.5e3"), hStr(".5"), hStr("5."), hStr("1e400"), hStr("1e-400"), hStr("1_0.5"), hStr("NaN"), hStr("Inf"), hStr("1,5"))...),
+		"strings.String.length":              unary(strs...),
+		"strings.String.reverse":             unary(strs...),
+		"strings.String.to_codepoints":       unary(strs...),
+		"strings.String.to_bytes":            unary(strs...),
+		"strings.String.slice":               slice,
+		"strings.String.replace_in":          cases(args(hStr("-"), hStr("a-b-c"), hStr("+")), args(hStr(""), hStr("aaa"), hStr("x")), args(hStr(""), hStr(""), hStr("y")), args(hStr("l"), hStr("héllo"), hStr("L"))),
+		"int.Int.to_byte":                    unary(hInt(-1), hInt(0), hInt(255), hInt(256), hInt(math.MinInt64), hBig("18446744073709551616")),
+		"bytes.Byte.to_int":                  unary(hByte(0), hByte(127), hByte(255)),
+		"iter.as_count":                      unary(hInt(0), hInt(3), hInt(math.MaxInt64), hBig("18446744073709551616")),
+		"bytes.Bytes.length":                 unary(blobs...),
+		"bytes.Bytes.to_string":              unary(blobs...),
+		"bytes.Bytes.get":                    at,
+		"bytes.Bytes.slice":                  bslice,
+		"bytes.Bytes.concat":                 pairs(blobs...),
+		"bytes.bytes_compare":                pairs(blobs...),
+		"bytes.Bytes.contains":               holds,
+		"hash.equal_in_constant_time":        pairs(blobs...),
+		"base64.standard":                    padded,
 		"base64.url_safe":                    padded,
 		"base64.decode":                      unary(hStr(""), hStr("Zm9vYmE="), hStr("Zm9vYmE"), hStr("+/+/"), hStr("-_-_"), hStr("Zm9v!mE="), hStr("Zg="), hStr("Zm9v\nYmFy")),
 		"base64.decode_url":                  unary(hStr(""), hStr("Zm9vYmE="), hStr("Zm9vYmE"), hStr("+/+/"), hStr("-_-_"), hStr("Zg")),
@@ -501,15 +501,7 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"http/host.headers_wire":             cases(args(strList("b", "2", "a", "1", "B", "3"), strList()), args(strList("x", " a\r\nb ", "y", "1"), strList("Y")), args(strList(), strList())),
 		"http/host.parse_http_version":       unary(hStr("HTTP/1.1"), hStr("HTTP/2.0"), hStr("HTTP/1.-1"), hStr("HTTP/10.0"), hStr("http/1.1"), hStr("")),
 		"http/host.basic_auth":               unary(hStr("Basic YW5uOnB3"), hStr("basic YW5uOnB3OmV4dHJh"), hStr("Bearer x"), hStr("Basic !!"), hStr("Basic /w=="), hStr("")),
-		// Deflate's output may change with Go's version, so it is recorded by
-		// shape; gunzip records what a gzip stream holds.
-		"http/host.gzip_bytes": {
-			{args: args(hBytes(""), hInt(6)), shapeOnly: true},
-			{args: args(hBytes(strings.Repeat("ab", 100)), hInt(1)), shapeOnly: true},
-			{args: args(hBytes("hi"), hInt(42)), shapeOnly: true},
-		},
-		"http/host.gunzip":     unary(hBytes(gzipOf("hi")), hBytes(gzipOf("")), hBytes("not gzip"), hBytes(gzipOf("hi")[:12]), hBytes("")),
-		"http/host.add_cookie": cases(args(hStr(""), strList("a", "1")), args(hStr("a=1"), strList("b", "x y")), args(hStr(""), strList("c", "q\"uote;"))),
+		"http/host.add_cookie":               cases(args(hStr(""), strList("a", "1")), args(hStr("a=1"), strList("b", "x y")), args(hStr(""), strList("c", "q\"uote;"))),
 		"http/host.cross_origin_check": cases(
 			args(hStr("GET"), hStr("a.example"), strList("Sec-Fetch-Site", "cross-site"), strList()),
 			args(hStr("POST"), hStr("a.example"), strList("Sec-Fetch-Site", "same-origin"), strList()),
@@ -779,7 +771,7 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	// TestWire_RoundTrips and std/http's attached tests run each through
 	// Nomi programs.
 	for _, k := range []string{"wire_read_request", "wire_read_response", "wire_parts", "wire_body", "wire_request",
-		"wire_response", "chunked_reader", "chunked_writer", "gzip_writer", "gzip_reader", "multipart_reader", "next_part", "part_headers",
+		"wire_response", "chunked_reader", "chunked_writer", "multipart_reader", "next_part", "part_headers",
 		"part_reader", "part_form_name", "part_file_name", "multipart_write", "close_connections"} {
 		elsewhere["http/host."+k] = true
 	}
