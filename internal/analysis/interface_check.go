@@ -356,20 +356,11 @@ func (pi *ProgramInterfaces) source(key string) []ast.Node {
 }
 
 // closure answers the module keys of F's import closure: the project
-// files F imports, and theirs, F excluded.
+// files F's source imports, and theirs, F excluded.
 func (pi *ProgramInterfaces) closure(key string) map[string]bool {
-	seen := map[string]bool{}
-	queue := pi.projectKeys(key, importsOf(pi.source(key)))
-	for len(queue) > 0 {
-		k := queue[0]
-		queue = queue[1:]
-		if seen[k] || k == key {
-			continue
-		}
-		seen[k] = true
-		queue = append(queue, pi.imports[k]...)
-	}
-	return seen
+	closure := pi.withInterfaces(pi.programReads(key).ImportClosure(key), "")
+	delete(closure, key)
+	return closure
 }
 
 // ImplHeader is one impl of a file, as the files a check reads decide
@@ -437,36 +428,16 @@ func (pi *ProgramInterfaces) relevantImpls(visible map[string]bool) map[string]m
 }
 
 // reads answers what a check of the file with key reads of the program's
-// other files: closure, the files it reads whole, and relevant, the impls
-// it sees of each file outside its import closure, at their ordinals
-// (relevantImpls). A file an impl it sees names in its header and it does
-// not import (the impl's interface, declared beside the impl or in a third
-// file) is read whole, with the files that one imports, so the impl names
-// the declarations the program's check reads. A file read whole for that
-// keeps its entry in relevant, which makes it a root of the build.
+// other files: closure, the files it reads whole (ProgramReads.Closure, the
+// file excluded), and relevant, the impls it sees of each file outside its
+// import closure, at their ordinals (relevantImpls). A file read whole
+// because an impl it sees names it keeps its entry in relevant, which
+// makes it a root of the build.
 func (pi *ProgramInterfaces) reads(key string) (closure map[string]bool, relevant map[string]map[int]bool) {
-	closure = pi.closure(key)
-	visible := maps.Clone(closure)
-	visible[key] = true
-	relevant = pi.relevantImpls(visible)
-	for k, ordinals := range relevant {
-		for _, h := range pi.implHeaders(k) {
-			if !ordinals[h.Node] {
-				continue
-			}
-			for _, f := range h.Files {
-				if visible[f] {
-					continue
-				}
-				for g := range pi.ImportClosure(f) {
-					if g != key {
-						closure[g] = true
-					}
-				}
-			}
-		}
-	}
-	return closure, relevant
+	r := pi.programReads(key)
+	closure = pi.withInterfaces(r.Closure(key), "")
+	delete(closure, key)
+	return closure, pi.relevantImpls(r.ImportClosure(key))
 }
 
 // implHeaders answers the impl headers of the file with key, worked out
@@ -745,8 +716,9 @@ func (pi *ProgramInterfaces) Check(key string) *FileCheck {
 // A file the edit can reach is an edited one, one that imports a file
 // built again, directly or through others, one whose analysis holds
 // something of a file built again, one the check now reads otherwise (whole
-// where it read its impls alone, or other impls of it), and one that can
-// see an impl of headers, the impls the edit added, removed or changed. The
+// where it read its impls alone, or other impls of it), and one whose
+// check reads an edited file or sees an impl of headers, the impls the edit
+// added, removed or changed (ProgramReads.Reads). The
 // entry of the program checks every file through its closure, so after a
 // leaf's signature edit it builds the leaf and its importers again rather
 // than every file. It answers Check when prev has nothing to give. A
@@ -761,6 +733,8 @@ func (pi *ProgramInterfaces) CheckAfter(key string, prev *FileCheck, edited []st
 	for _, k := range edited {
 		fresh[k] = true
 	}
+	editedKeys := maps.Clone(fresh)
+	reads := pi.programReads("")
 	for k := range prev.Files {
 		switch {
 		case closure[k] != prev.closure[k]:
@@ -769,16 +743,8 @@ func (pi *ProgramInterfaces) CheckAfter(key string, prev *FileCheck, edited []st
 			fresh[k] = true
 		case !closure[k] && !maps.Equal(relevant[k], prev.relevant[k]):
 			fresh[k] = true
-		}
-		if fresh[k] || len(headers) == 0 {
-			continue
-		}
-		seen := pi.ImportClosure(k)
-		for _, h := range headers {
-			if h.RelevantTo(seen) {
-				fresh[k] = true
-				break
-			}
+		case reads.Reads(k, editedKeys, headers):
+			fresh[k] = true
 		}
 	}
 	for grew := true; grew; {

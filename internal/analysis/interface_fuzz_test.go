@@ -195,6 +195,9 @@ func FuzzCheckFromInterfacesMatchesFull(f *testing.F) {
 			}
 		}
 	}
+	for _, s := range handSeeds(projects) {
+		f.Add(s.project, s.file, s.src)
+	}
 	f.Fuzz(func(t *testing.T, project, file uint, src string) {
 		if !utf8.ValidString(src) || len(src) > 2*fuzzSeedText {
 			t.Skip()
@@ -305,6 +308,9 @@ func TestCheckFromInterfacesMatchesFull(t *testing.T) {
 	t.Run("phrases", func(t *testing.T) { interfaceSteps(t, phrasesProject(t), phrasesEdits) })
 	t.Run("dispatch", func(t *testing.T) { interfaceSteps(t, dispatchProject(), dispatchEdits) })
 	t.Run("local type argument", func(t *testing.T) { interfaceSteps(t, rateProject(), rateEdits) })
+	t.Run("an interface read through an impl", func(t *testing.T) {
+		interfaceSteps(t, unseenInterfaceProject(), unseenInterfaceEdits)
+	})
 	t.Run("same names in two files", func(t *testing.T) {
 		interfaceSteps(t, sameNamesProject(), nil)
 	})

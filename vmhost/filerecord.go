@@ -449,9 +449,9 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 			return nil, false
 		}
 	}
-	// The files to check again: the changed and added ones, the files that
-	// import a file whose interface changed, and the files that can see an
-	// impl that came, went or changed (the relevant impl set).
+	// The files to check again: the changed and added ones, and the files
+	// whose checks read a file whose interface changed or see an impl that
+	// came, went or changed (analysis.ProgramInterfaces.Readers).
 	recheck := map[string]bool{}
 	for _, key := range append(append([]string(nil), changedKeys...), addedKeys...) {
 		recheck[key] = true
@@ -461,11 +461,6 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 		ifaceKeys = append(ifaceKeys, key)
 	}
 	sort.Strings(ifaceKeys)
-	for key := range pi.Importers(ifaceKeys) {
-		if reach[key] {
-			recheck[key] = true
-		}
-	}
 	implsChanged := len(addedKeys) > 0 || len(removedKeys) > 0
 	var headers []analysis.ImplHeader
 	for _, key := range ifaceKeys {
@@ -479,15 +474,9 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 			headers = append(append(headers, was...), now...)
 		}
 	}
-	if len(headers) > 0 {
-		for key := range reach {
-			visible := pi.ImportClosure(key)
-			for _, h := range headers {
-				if h.RelevantTo(visible) {
-					recheck[key] = true
-					break
-				}
-			}
+	for key := range pi.Readers(ifaceKeys, headers) {
+		if reach[key] {
+			recheck[key] = true
 		}
 	}
 	// Only sources the program does not load went: a relink has no file
