@@ -110,7 +110,12 @@ func (c *checker) freshDistinct(dt *DistinctType) *DistinctType {
 // construction's one argument.
 func (c *checker) checkPipedDistinctCtor(call *ast.Call, piped ast.Node, pipedTy Type, dt *DistinctType) Type {
 	c.recordPositional(call, true)
-	dt = c.freshDistinct(dt)
+	inst, failed := c.constructorInstance(call, dt)
+	if failed {
+		c.checkArgs(call.Args)
+		return nil
+	}
+	dt = c.freshDistinct(inst.(*DistinctType))
 	label := distinctCtorLabel(call.Func, dt)
 	line, col := nodeLineCol(call.Func)
 	if line == 0 {

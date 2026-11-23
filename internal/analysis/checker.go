@@ -6623,8 +6623,6 @@ func (c *checker) pushWhereBounds(bounds []WhereBound) func() {
 // constrained type variable's concrete binding is read straight from `subs`
 // (the WhereBound.Param pointer is the exact one the receiver/args solving
 // bound) and then checked + recorded like any generic interface constraint.
-// Shared by the direct-call (checkGenericCall) and pipe (checkPipe) paths so
-// neither drifts.
 func (c *checker) recordWhereBoundDemands(ft *FuncType, subs map[*TypeParam_]Type, line, col, errCol int) {
 	for _, wb := range ft.WhereBounds {
 		concrete, ok := subs[wb.Param]
@@ -6760,8 +6758,7 @@ func typesAllEqual(a, b []Type) bool {
 // trap into a compile-time error — the call-site complement to the type
 // resolver's concrete-inner check (which handles a literal `Partial<Int>`
 // annotation). A param whose inner is still generic (T unsolved) is skipped;
-// only a fully-solved non-struct inner is an error. Shared by the direct-call
-// (checkGenericCall) and pipe (checkPipe) paths so neither drifts.
+// only a fully-solved non-struct inner is an error.
 func (c *checker) checkPartialParamStructs(ft *FuncType, subs map[*TypeParam_]Type, line, col int) {
 	for _, p := range ft.Params {
 		pt, ok := p.(*PartialType)
@@ -7418,9 +7415,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				return c.openVariantEnum(c.checkPipedVariantCtor(pipeCall, n.Left, left, form))
 			}
 			if dt, ok := right.(*DistinctType); ok && isTypeConstructorCallee(pipeCall.Func) {
-				if ty := c.checkPipedDistinctCtor(pipeCall, n.Left, left, dt); ty != nil {
-					return ty
-				}
+				return c.checkPipedDistinctCtor(pipeCall, n.Left, left, dt)
 			}
 			if ty, handled := c.checkPipedTypeNameCall(pipeCall, n.Left, left, right); handled {
 				return ty
@@ -7433,10 +7428,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				}
 				right = sel.ft
 				defer c.recordSelectedImpl(pipeCall, sel)
-			} else if ty, handled := c.checkPipedOperatorInterfaceCall(pipeCall, n.Left, left, expected); handled {
-				if ft, isFn := right.(*FuncType); isFn && c.bindTypeArgs(pipeCall, ft, nil) {
-					return nil
-				}
+			} else if ty, handled := c.checkPipedOperatorInterfaceCall(pipeCall, right, n.Left, left, expected); handled {
 				return ty
 			}
 		}
@@ -7958,35 +7950,6 @@ func concreteExpected(expected Type) bool {
 	return expected != nil && !ContainsTypeParam(expected) && !containsTypeVar(expected)
 }
 
-// seedPipeFromExpected solves a pipe stage's result parameters from the
-// type the pipe is expected to have, after the head has solved what it
-// can and before the stage's own arguments are checked, under the rule
-// checkGenericCall seeds a direct call's by: only for arguments that need
-// or take the expected type, tentatively, and from a concrete expected
-// type, or from one naming the caller's type parameters only where it
-// solves a callee parameter to a type without them.
-func (c *checker) seedPipeFromExpected(ft *FuncType, args []ast.Node, expected Type, subs map[*TypeParam_]Type) expectedSeed {
-	if expected == nil || !ContainsTypeParam(ft.Return) {
-		return nil
-	}
-	if concreteExpected(expected) && (callArgsNeedExpectedType(args) || byteLiteralsTakeExpected(args, expected) || refinementLiteralsTakeExpected(args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(args) || expectsInterfaceArgument(expected)) {
-		trial := make(map[*TypeParam_]Type, len(subs))
-		for k, v := range subs {
-			trial[k] = v
-		}
-		if c.unifyInto(expected, ft.Return, trial) == nil {
-			return seedFromTrial(trial, subs)
-		}
-		return nil
-	}
-	if callArgsNeedExpectedType(args) {
-		seed := expectedSeed{}
-		c.seedFromPartlyGenericExpected(expected, ft.Return, ft, subs, seed)
-		return seed
-	}
-	return nil
-}
-
 // pipeHeadExpected is the type a pipe's head is expected to have when the
 // stage calls the generic function calleeTy and the whole pipe is expected to
 // be `expected`: the first parameter under the substitution that unifying
@@ -8110,12 +8073,10 @@ func (c *checker) pipeHeadExpected(head ast.Node, calleeTy, expected Type) Type 
 }
 
 func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call, expected Type) Type {
-	if pipeCall != nil {
-		c.markStructUpdatePatch(pipeCall)
-	}
-	if fnTy == nil {
+	if pipeCall == nil || fnTy == nil {
 		return nil
 	}
+	c.markStructUpdatePatch(pipeCall)
 	// A local whose type an inference variable holds, solved to a function
 	// type by the time the stage is checked: `b = Result.with_default(Err("no"),
 	// fn x: Float -> ...)` then `1.5 |> b()`.
@@ -8123,370 +8084,63 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 	ft, ok := fnTy.(*FuncType)
 	if !ok {
 		// `x |> y()` with `y` an `Int` or a `T`, as the direct call reports it.
-		if notFn := notCallable(fnTy); notFn != nil && pipeCall != nil && !calleeIsVariantConstructor(c, pipeCall.Func) {
+		if notFn := notCallable(fnTy); notFn != nil && !calleeIsVariantConstructor(c, pipeCall.Func) {
 			c.report(errAt(pipeCall.Func, c.typef("`%s` is not a function", notFn)))
 		}
 		return nil
 	}
 	// `1 |> Some(l: 2)`: a positional variant's payload has no name.
-	if pipeCall != nil && c.calleeIsPositionalVariant(pipeCall.Func, ft) &&
-		c.reportNamedCtorArgs(pipeCall.Args, variantPayloadNameHint) {
+	if c.calleeIsPositionalVariant(pipeCall.Func, ft) && c.reportNamedCtorArgs(pipeCall.Args, variantPayloadNameHint) {
 		return nil
 	}
 	// `9 |> Two.Both("nine")`: the flat call of a tuple-payload variant,
 	// its head the first element.
-	if pipeCall != nil {
-		if flat := c.flatVariantCallType(pipeCall.Func, ft, pipeCall.Args, 1); flat != nil {
-			ft = flat
-		}
+	flat := false
+	if flatFt := c.flatVariantCallType(pipeCall.Func, ft, pipeCall.Args, 1); flatFt != nil {
+		ft, flat = flatFt, true
 	}
 
-	// Pipe semantics: the piped value is prepended as the first arg, so
-	// explicit args fill slots 1..N.
-	pipedSlot := 0
-	argShift := 1
-	// fills is the slot the piped value fills: the first, as the prepended
-	// first argument (arg -1).
-	fills := []pipeFill{{slot: 0}}
-
-	// The explicit arguments are placed as a direct call's are, after the
-	// piped value (placeArgs).
-	var pipeSlots []int
-	if pipeCall != nil {
-		// Too many arguments, counting the piped value, as the direct call
-		// counts them. Too few is checkRequiredSlotsFilled's below for a
-		// callee whose parameters have names; a function value's have none,
-		// so its count is checked here (`x |> f()` for a two-parameter f).
-		if got := len(pipeCall.Args) + argShift; got > len(ft.Params) {
-			if ft.DefaultCount > 0 {
-				c.report(arityError(pipeCall, pipeCall.Args, len(ft.Params), argShift, fmt.Sprintf(
-					"expected %d to %d arguments, got %d (counting the piped value)", len(ft.Params)-ft.DefaultCount, len(ft.Params), got)))
-			} else {
-				c.report(arityError(pipeCall, pipeCall.Args, len(ft.Params), argShift, fmt.Sprintf(
-					"expected %s, got %d (counting the piped value)", argumentCount(len(ft.Params)), got)))
-			}
-		} else if ft.DefaultCount > 0 && got < len(ft.Params) && c.calleeIsNamelessValue(pipeCall.Func) && !c.calleeCopiesADeclaration(pipeCall.Func) {
-			// Defaults belong to a declaration, as in checkCall: a pipe
-			// through a function value with none behind it passes every
-			// argument.
-			c.report(errAt(pipeCall, fmt.Sprintf("expected %s, got %d (counting the piped value)", argumentCount(len(ft.Params)), got)).
-				WithHint("a function type's parameters have no defaults; pass every argument"))
-		} else if fewest := len(ft.Params) - ft.DefaultCount; got < fewest && c.callDefParams(pipeCall.Func) == nil {
-			if ft.DefaultCount > 0 {
-				c.report(errAt(pipeCall, fmt.Sprintf(
-					"expected %d to %d arguments, got %d (counting the piped value)", fewest, len(ft.Params), got)))
-			} else {
-				c.report(errAt(pipeCall, fmt.Sprintf(
-					"expected %s, got %d (counting the piped value)", argumentCount(fewest), got)))
-			}
-		}
-		pipeSlots = positionalSlots(pipeCall.Args, argShift, c.callDefParams(pipeCall.Func), ft.Params)
-		c.routeAroundSeed(pipeCall, pipeCall.Args, pipeSlots, len(ft.Params))
-		for _, na := range positionalNamedConflicts(pipeCall.Args, pipeSlots, c.callDefParams(pipeCall.Func), argShift) {
-			c.report(errAt(na, fmt.Sprintf("parameter '%s' already has a value", na.Name)))
-		}
-		c.checkRequiredSlotsFilled(pipeCall, pipeCall.Args, pipeSlots, pipedSlot, ft.Params)
-		c.recordPlacement(pipeCall, pipeCall.Args, pipeSlots, true, ft.Params)
-	}
-
-	if c.callIsGeneric(pipeCall, ft) {
-		// The stage's explicit type arguments bind first, as a direct
-		// call's do (bindTypeArgs).
-		subs := map[*TypeParam_]Type{}
-		errMark := len(c.errors)
-		typeArgsFailed := c.bindTypeArgs(pipeCall, ft, subs)
-		slotArgs := map[int]ast.Node{}
-		// slotTypes is the type of each slot's argument.
-		slotTypes := map[int]Type{}
-		var solving *argSolving
-		if pipeCall != nil {
-			solving = c.newArgSolving(pipeCall.Func, ft, pipeCall.Args, pipeSlots, c.callDefParams(pipeCall.Func))
+	// The piped value fills the first parameter, and the stage's own
+	// arguments are placed after it as a direct call's are (placeArgs).
+	// Too many arguments, counting the piped value, as the direct call
+	// counts them. Too few is checkRequiredSlotsFilled's below for a callee
+	// whose parameters have names; a function value's have none, so its
+	// count is checked here (`x |> f()` for a two-parameter f).
+	const argShift = 1
+	if got := len(pipeCall.Args) + argShift; got > len(ft.Params) {
+		if ft.DefaultCount > 0 {
+			c.report(arityError(pipeCall, pipeCall.Args, len(ft.Params), argShift, fmt.Sprintf(
+				"expected %d to %d arguments, got %d (counting the piped value)", len(ft.Params)-ft.DefaultCount, len(ft.Params), got)))
 		} else {
-			solving = c.newArgSolving(n.Right, ft, nil, nil, nil)
+			c.report(arityError(pipeCall, pipeCall.Args, len(ft.Params), argShift, fmt.Sprintf(
+				"expected %s, got %d (counting the piped value)", argumentCount(len(ft.Params)), got)))
 		}
-
-		// Unify piped-in arg against each slot it fills.
-		for _, fill := range fills {
-			if fill.slot >= len(ft.Params) || argTy == nil {
-				continue
-			}
-			slotTy := argTy
-			slotArgs[fill.slot] = n.Left
-			slotTypes[fill.slot] = slotTy
-			if err := solving.solve(ft.Params[fill.slot], slotTy, subs, n.Left); err != nil {
-				c.reportGenericArgMismatch(pipeCallee(pipeCall, n.Right), ft.Params[fill.slot], slotTy, subs, n.Left, positionalArgLabel(fill.slot), n.Line, n.Col, newPipeHead(n, pipeCall, fill))
-			}
-			// Mirror the recordInterfaceConformanceFromParam call in
-			// checkGenericCall: a piped concrete arg flowing into an
-			// interface-typed param (e.g. `xs |> Iter.to_list()` where
-			// to_list's param is `Iter<T>`) needs (concrete, iface)
-			// recorded in the impl manifest.
-			c.recordInterfaceConformanceFromParam(slotTy, ft.Params[fill.slot], c.recPos(n.Line, n.Col), RecordingKindInterfaceTypedParam)
-		}
-
-		// Seed the result's parameters from the pipe's expected type before
-		// the explicit arguments are checked, as checkGenericCall does for
-		// the direct call: `Some(1) |> Option.map(fn x -> {x:})` returned as
-		// an Option<P> checks its lambda against (Int) -> P, so the literal
-		// builds a P, as `Option.map(Some(1), fn x -> {x:})` does.
-		var seed expectedSeed
-		if pipeCall != nil {
-			seed = c.seedPipeFromExpected(ft, pipeCall.Args, expected, subs)
-			seed.fillExact(ft.Return, subs)
-		}
-
-		// Check explicit args (from the call syntax) against their routed slots.
-		if pipeCall != nil {
-			defParams := c.callDefParams(pipeCall.Func)
-			for i, arg := range pipeCall.Args {
-				paramIdx := pipeSlots[i]
-				// pipeSlots holds -1 for named args, since they
-				// route by name rather than position. Resolving that name to
-				// its slot here is what lets a named argument contribute to
-				// inference: without it a type param that only appears in
-				// that parameter never binds, and
-				// `xs |> Task.spawn_all(max_running: 2, f: label)` reported
-				// `List<U>` where the same call with `label` positional
-				// inferred `List<String>` — the label alone changed the type.
-				if na, ok := arg.(*ast.NamedArg); ok {
-					slot := namedArgSlot(na.Name, defParams)
-					if slot >= 0 && slot < len(ft.Params) {
-						if len(seed) > 0 {
-							seed.fill(c.seedWantedBy(na.Value, ft.Params[slot], expected), subs)
-						}
-						expectedTy := solving.expected(ft.Params[slot], subs, na.Value)
-						valTy := c.checkNodeExpecting(na.Value, expectedTy)
-						if valTy != nil {
-							slotArgs[slot] = na.Value
-							slotTypes[slot] = valTy
-							argLine, argCol := nodeLineCol(na.Value)
-							if err := solving.solve(ft.Params[slot], valTy, subs, na.Value); err != nil {
-								c.reportGenericArgMismatch(pipeCall.Func, ft.Params[slot], valTy, subs, na.Value, namedArgLabel(na.Name), argLine, argCol, nil)
-							}
-							c.recordInterfaceConformanceFromParam(valTy, ft.Params[slot], c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam)
-						}
-						continue
-					}
-					if slot < 0 {
-						c.reportUnknownNamedArg(na, defParams, pipeCall.Func)
-					}
-				}
-				if paramIdx >= 0 && paramIdx < len(ft.Params) {
-					if len(seed) > 0 {
-						seed.fill(c.seedWantedBy(arg, ft.Params[paramIdx], expected), subs)
-					}
-					expectedTy := solving.expected(ft.Params[paramIdx], subs, arg)
-					explicitArgTy := c.checkNodeExpecting(arg, expectedTy)
-					if explicitArgTy != nil {
-						slotArgs[paramIdx] = arg
-						slotTypes[paramIdx] = explicitArgTy
-						argLine, argCol := nodeLineCol(arg)
-						if err := solving.solve(ft.Params[paramIdx], explicitArgTy, subs, arg); err != nil {
-							c.reportGenericArgMismatch(pipeCall.Func, ft.Params[paramIdx], explicitArgTy, subs, arg, positionalArgLabel(paramIdx), argLine, argCol, nil)
-						}
-						c.recordInterfaceConformanceFromParam(explicitArgTy, ft.Params[paramIdx], c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam)
-					}
-				} else {
-					c.checkNode(arg)
-				}
-			}
-		}
-
-		// A parameter solved to a refinement under a bound whose impl would
-		// make a value of it is the base's, as checkGenericCall widens it.
-		pipeValues := make([][2]Type, 0, len(slotTypes))
-		for slot, t := range slotTypes {
-			pipeValues = append(pipeValues, [2]Type{ft.Params[slot], t})
-		}
-		subs = c.widenPastMadeSelf(ft, subs, nil, solving.iface, pipeValues)
-
-		// Interface-qualified dispatch via pipe (`s |> Display.to_string()`):
-		// record the (receiver, iface) conformance and the dispatch target for
-		// the interface method's self-parameter binding, mirroring
-		// checkGenericCall's direct-call path. Without this the manifest bridge
-		// never pre-loads the receiver's impl and the runtime fails with
-		// "Display.to_string: no implementation for type ...". (The List case
-		// happens to work without it only because (Display, List) is recorded
-		// elsewhere in the always-loaded stdlib; Set has no such backstop.)
-		structConformanceErrored := false
-		if pipeCall != nil {
-			if fa, ok := pipeCall.Func.(*ast.FieldAccess); ok {
-				if iface, ok := interfaceObjectType(c, fa.Object, nil); ok && iface.SelfParam != nil {
-					if concrete, ok := subs[iface.SelfParam]; ok {
-						structConformanceErrored = c.enforceStructConformance(iface.Name, concrete, fa.Field.Name, n.Line, n.Col)
-						restoreSubjects := c.enterSelfDemandSubjects([]ast.Node{n.Left})
-						c.recordBoundConformance(concrete, iface.Name, iface.Origin, c.recPos(n.Line, n.Col), RecordingKindCallSite)
-						restoreSubjects()
-						// The bound `T` is USED at, which nothing recorded
-						// because a Debug bound can reject nothing. This is the
-						// PIPE spelling; the direct-call spelling below is the
-						// sibling, and both are needed — a table-driven guard
-						// over one of them would report success for the other.
-						c.recordInferredBoundOnTypeParam(concrete, iface.Name)
-
-						c.attachDispatchImpl(fa, iface, concrete)
-					}
-					if !typeArgsFailed {
-						c.checkExistentialSelfCall(fa, iface, subs, append([]ast.Node{n.Left}, pipeCall.Args...), n.Line, n.Col)
-					}
-				}
-			}
-		}
-
-		retTy := Substitute(ft.Return, subs)
-
-		// A parameter only a `where` bound names, from the subject's impl
-		// of it, as checkGenericCall solves it.
-		if c.solveFromWhereImpls(ft, subs) {
-			retTy = Substitute(ft.Return, subs)
-		}
-
-		// Back-stop: solve any still-free result param from a known concrete
-		// expected type (mirror of checkGenericCall's post-argument unification).
-		// `n |> Result.Ok()` leaves E free after the piped arg pins T = Int; an
-		// expected `Result<Int, String>` pins E = String, so the result doesn't
-		// escape as `Result<Int, E>`. Post-argument + concrete-only: an ordinary
-		// pipe mismatch still unifies against the un-seeded params first and reports
-		// the normal message, and a non-matching expected fails cleanly here.
-		if expected != nil && !ContainsTypeParam(expected) && ContainsTypeParam(retTy) {
-			_ = c.unifyInto(expected, retTy, subs)
-			retTy = Substitute(ft.Return, subs)
-		}
-
-		// A callee parameter nothing solved becomes a fresh inference
-		// variable, as checkGenericCall's result does; the enclosing
-		// function's own parameters stay. Returning it as is made the stage
-		// `Iter<T>` with Iter.filter's own T whenever the piped value had no
-		// type, and the next stage's lambda then saw that rigid T.
-		opened := map[*TypeParam_]Type{}
-		if ContainsTypeParam(retTy) {
-			retTy = c.openCalleeParams(retTy, opened)
-		}
-
-		// Interface-bound enforcement (mirror of checkGenericCall's loop): each
-		// solved `T → Concrete` mapping must satisfy every interface in
-		// T.Bounds. Records (concrete, bound) — and recurses into TypeArgs
-		// for generic containers — so the manifest names the impls
-		// dispatch will need. Without this, a piped generic call
-		// (`xs |> show()`) records nothing for interface bounds, even though
-		// the direct-call form already does.
-		pipeSubjects := []ast.Node{n.Left}
-		if pipeCall != nil {
-			pipeSubjects = append(pipeSubjects, pipeCall.Args...)
-		}
-		restorePipeSubjects := c.enterSelfDemandSubjects(pipeSubjects)
-		for tp, concrete := range subs {
-			for _, bound := range tp.Bounds {
-				if !typeImplementsInterface(c, concrete, bound, c.recPos(n.Line, n.Col), RecordingKindGenericBoundCheck) {
-					c.callBoundError(c.recPos(n.Line, n.Col), n.Line, pipeBoundCol(n, pipeCall), concrete, bound, tp.Name_)
-					continue
-				}
-				c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.recPos(n.Line, n.Col), RecordingKindGenericBoundCheck)
-			}
-		}
-
-		// Method-level `where`-clause enforcement (constrained interface
-		// defaults) — same as checkGenericCall, so a piped `xs |> Iter.sort_by(...)`
-		// records the (key, Comparable) demand the direct-call form does.
-		c.recordWhereBoundDemands(ft, subs, n.Line, n.Col, pipeBoundCol(n, pipeCall))
-		restorePipeSubjects()
-
-		// A solved `Partial<T>` parameter must resolve to a struct (Struct.update).
-		// Skipped when a `Struct.method` conformance error already fired (the
-		// conformance message subsumes the redundant Partial<self> one).
-		if !structConformanceErrored {
-			c.checkPartialParamStructs(ft, subs, n.Line, 1)
-		}
-
-		// Store instantiated function type on the call-site reference symbol.
-		pipeArgs := [][2]Type{}
-		for slot, a := range slotArgs {
-			ty := c.fa.ExprTypes[a]
-			if a == n.Left {
-				ty = argTy
-			}
-			if ty != nil && slot < len(ft.Params) {
-				pipeArgs = append(pipeArgs, [2]Type{ft.Params[slot], ty})
-			}
-		}
-		c.openLeakedCalleeParams(ft, subs, pipeArgs, opened)
-		if len(subs) > 0 {
-			instParams := make([]Type, len(ft.Params))
-			for i, p := range ft.Params {
-				instParams[i] = Substitute(p, subs)
-			}
-			instFT := &FuncType{Params: instParams, Return: retTy}
-			// For pipes, the function node is either pipeCall.Func or n.Right.
-			if pipeCall != nil {
-				c.attachCallTypeArgs(pipeCall.Func, instFT, subs)
-			} else {
-				c.attachCallTypeArgs(n.Right, instFT, subs)
-			}
-		}
-
-		if pipeCall != nil {
-			c.noteUndeterminedCall(pipeCall.Func, n, ft, subs, slotArgs, errMark)
+	} else if ft.DefaultCount > 0 && got < len(ft.Params) && c.calleeIsNamelessValue(pipeCall.Func) && !c.calleeCopiesADeclaration(pipeCall.Func) {
+		// Defaults belong to a declaration, as in checkCall: a pipe
+		// through a function value with none behind it passes every
+		// argument.
+		c.report(errAt(pipeCall, fmt.Sprintf("expected %s, got %d (counting the piped value)", argumentCount(len(ft.Params)), got)).
+			WithHint("a function type's parameters have no defaults; pass every argument"))
+	} else if fewest := len(ft.Params) - ft.DefaultCount; got < fewest && c.callDefParams(pipeCall.Func) == nil {
+		if ft.DefaultCount > 0 {
+			c.report(errAt(pipeCall, fmt.Sprintf(
+				"expected %d to %d arguments, got %d (counting the piped value)", fewest, len(ft.Params), got)))
 		} else {
-			c.noteUndeterminedCall(n.Right, n, ft, subs, slotArgs, errMark)
-		}
-		if typeArgsFailed {
-			return nil
-		}
-		return retTy
-	}
-
-	// A function with no type parameters takes no type arguments.
-	if c.bindTypeArgs(pipeCall, ft, nil) {
-		c.checkArgs(pipeCall.Args)
-		return nil
-	}
-
-	// Non-generic: simple type check. Uses argMatchesParam so concrete
-	// implementers of interface params (e.g. std/iter's Seq<String> where
-	// Iter<String> is expected) are accepted via the impl registry.
-	//
-	for _, fill := range fills {
-		if fill.slot >= len(ft.Params) || argTy == nil || ft.Params[fill.slot] == nil {
-			continue
-		}
-		if !c.argMatchesParam(argTy, ft.Params[fill.slot], c.recPos(n.Line, n.Col), RecordingKindInterfaceTypedParam) {
-			c.report(c.pipeHeadMismatch(newPipeHead(n, pipeCall, fill), ft.Params[fill.slot], argTy).WithHint(c.defaultedFuncValueHint(ft.Params[fill.slot], argTy, n.Left)).WithHint(c.typedLiteralHint(ft.Params[fill.slot], argTy, n.Left)).WithHint(c.mismatchHint(ft.Params[fill.slot], argTy)))
+			c.report(errAt(pipeCall, fmt.Sprintf(
+				"expected %s, got %d (counting the piped value)", argumentCount(fewest), got)))
 		}
 	}
-
-	// Check explicit args against their routed slots, a named argument
-	// against the parameter it names, as the direct call does.
-	if pipeCall != nil {
-		defParams := c.callDefParams(pipeCall.Func)
-		for i, arg := range pipeCall.Args {
-			paramIdx := pipeSlots[i]
-			label := positionalArgLabel(paramIdx)
-			value := arg
-			if na, ok := arg.(*ast.NamedArg); ok {
-				paramIdx = namedArgSlot(na.Name, defParams)
-				label = namedArgLabel(na.Name)
-				value = na.Value
-				if paramIdx < 0 {
-					c.reportUnknownNamedArg(na, defParams, pipeCall.Func)
-				}
-			}
-			if paramIdx >= 0 && paramIdx < len(ft.Params) {
-				expectedTy := ft.Params[paramIdx]
-				c.registerArgSlotHint(arg, pipeCall.Func, paramIdx, expectedTy)
-				valTy := c.checkNodeExpecting(value, expectedTy)
-				if _, isPh := value.(*ast.Placeholder); !isPh && valTy != nil && expectedTy != nil {
-					argLine, argCol := nodeLineCol(value)
-					if !c.argMatchesParam(valTy, expectedTy, c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam) {
-						c.report(c.argMismatch(errAt(value, ""), label, expectedTy, valTy).WithHint(c.defaultedFuncValueHint(expectedTy, valTy, value)).WithHint(c.unwrappedOneShortHint(expectedTy, valTy, value)).WithHint(c.typedLiteralHint(expectedTy, valTy, value)).WithHint(numberLiteralHint(expectedTy, valTy, value)).WithHint(c.mismatchHint(expectedTy, valTy)))
-					}
-				}
-			} else {
-				c.checkNode(arg)
-			}
-		}
+	pipeSlots := positionalSlots(pipeCall.Args, argShift, c.callDefParams(pipeCall.Func), ft.Params)
+	c.routeAroundSeed(pipeCall, pipeCall.Args, pipeSlots, len(ft.Params))
+	for _, na := range positionalNamedConflicts(pipeCall.Args, pipeSlots, c.callDefParams(pipeCall.Func), argShift) {
+		c.report(errAt(na, fmt.Sprintf("parameter '%s' already has a value", na.Name)))
 	}
+	c.checkRequiredSlotsFilled(pipeCall, pipeCall.Args, pipeSlots, 0, ft.Params)
+	c.recordPlacement(pipeCall, pipeCall.Args, pipeSlots, true, ft.Params)
 
-	return ft.Return
+	// Placed, the stage is the call `f(x, a)`, checked by the direct call's
+	// code with the piped value as its first argument.
+	return c.checkCallOf(pipeCall, ft, expected, false, flat, false, &pipedHead{pipe: n, ty: argTy, slots: pipeSlots})
 }
 
 func (c *checker) checkUnary(n *ast.Unary) Type {
@@ -9084,7 +8738,12 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		// of how the type name was written.
 		c.checkOpaqueConstructor(n.Func, dt)
 		if isTypeConstructorCallee(n.Func) {
-			dt = c.freshDistinct(dt)
+			inst, failed := c.constructorInstance(n, dt)
+			if failed {
+				c.checkArgs(n.Args)
+				return nil
+			}
+			dt = c.freshDistinct(inst.(*DistinctType))
 			if dt.Inner != nil && c.reportNamedCtorArgs(n.Args, distinctValueNameHint) {
 				return dt
 			}
@@ -9151,12 +8810,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	// their full operand shape. Run that selection before the older bare-name
 	// dispatch rejection so `divide(10, nz)` can resolve to
 	// `impl Divide<NonZeroInt, Int> for Int`.
-	if ty, handled := c.checkOperatorInterfaceCall(n, expected); handled {
-		// The operands choose the impl; a type argument is checked as any
-		// call's is (bindTypeArgs).
-		if ft, isFn := fnTy.(*FuncType); isFn && c.bindTypeArgs(n, ft, nil) {
-			return nil
-		}
+	if ty, handled := c.checkOperatorInterfaceCall(n, fnTy, expected); handled {
 		return ty
 	}
 
@@ -9227,43 +8881,104 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		}
 	}
 
+	return c.checkCallOf(n, ft, expected, skipReturnInfer, flatVariant, isDispatch, nil)
+}
+
+// pipedHead is a pipe stage's piped value as the first argument of the
+// stage's call: `x |> f(a)` is `f(x, a)` (spec §8 *Pipes*). The value was
+// checked before the stage, so it comes with its type, and checkPipe placed
+// the stage's own arguments after it (slots, as positionalSlots answers
+// them), with the arity errors that count the piped value.
+type pipedHead struct {
+	pipe  *ast.Binary
+	ty    Type
+	slots []int
+}
+
+// callSite is where a call's diagnostics and demands point, and the
+// expressions its `self` demands name: the call's own position and
+// arguments, or, for a pipe stage, the pipe's and the piped value with the
+// stage's arguments.
+type callSite struct {
+	line, col int
+	// selfCol is where a call that names no implementor is reported
+	// (checkExistentialSelfCall).
+	selfCol  int
+	at       ast.Node
+	subjects []ast.Node
+}
+
+func (c *checker) siteOf(n *ast.Call, head *pipedHead) callSite {
+	if head == nil {
+		return callSite{line: n.Line, col: n.Col, selfCol: callCol(n), at: n, subjects: n.Args}
+	}
+	return callSite{line: head.pipe.Line, col: head.pipe.Col, selfCol: head.pipe.Col, at: head.pipe,
+		subjects: append([]ast.Node{head.pipe.Left}, n.Args...)}
+}
+
+// checkCallOf checks the call n of the function ft, once its callee is
+// known to be a function: a direct call, and a pipe stage with its piped
+// value as head. Both forms reach this one path, so a stage is checked as
+// the call it means.
+func (c *checker) checkCallOf(n *ast.Call, ft *FuncType, expected Type, skipReturnInfer, flatVariant, isDispatch bool, head *pipedHead) Type {
+	if c.unnamedImplementorInstance(n, ft) {
+		c.checkArgs(n.Args)
+		return nil
+	}
 	if c.callIsGeneric(n, ft) {
-		return c.checkGenericCall(n, ft, skipReturnInfer, expected, flatVariant)
+		return c.checkGenericCall(n, ft, skipReturnInfer, expected, flatVariant, head)
 	}
 	// A function with no type parameters takes no type arguments.
 	if c.bindTypeArgs(n, ft, nil) {
 		c.checkArgs(n.Args)
 		return nil
 	}
+	return c.checkPlainCall(n, ft, isDispatch, head)
+}
 
-	// Check argument count (skip for dispatch methods). A partial
-	// application's `&1` is an argument like any other: `&add(&1, 1, 2)` gives a
-	// two-parameter add three, and `add(_)` leaves b with nothing.
-	minArgs := len(ft.Params) - ft.DefaultCount
-	if !isDispatch && (len(n.Args) < minArgs || len(n.Args) > len(ft.Params)) {
-		if ft.DefaultCount > 0 {
-			c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
-				"expected %d to %d arguments, got %d", minArgs, len(ft.Params), len(n.Args))))
-		} else {
-			c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
-				"expected %s, got %d", argumentCount(len(ft.Params)), len(n.Args))))
+// checkPlainCall checks a call of ft, a function with no type parameters,
+// its arguments against its parameters. head is a pipe stage's piped value,
+// or nil.
+func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, head *pipedHead) Type {
+	posSlots, shift := []int(nil), 0
+	if head != nil {
+		posSlots, shift = head.slots, 1
+		if len(ft.Params) > 0 && head.ty != nil && ft.Params[0] != nil &&
+			!c.argMatchesParam(head.ty, ft.Params[0], c.recPos(head.pipe.Line, head.pipe.Col), RecordingKindInterfaceTypedParam) {
+			c.report(c.pipeHeadMismatch(newPipeHead(head.pipe, n, pipeFill{slot: 0}), ft.Params[0], head.ty).WithHint(c.defaultedFuncValueHint(ft.Params[0], head.ty, head.pipe.Left)).WithHint(c.typedLiteralHint(ft.Params[0], head.ty, head.pipe.Left)).WithHint(c.mismatchHint(ft.Params[0], head.ty)))
 		}
-	}
+	} else {
+		// Check argument count (skip for dispatch methods). A partial
+		// application's `&1` is an argument like any other: `&add(&1, 1,
+		// 2)` gives a two-parameter add three, and `add(_)` leaves b with
+		// nothing.
+		minArgs := len(ft.Params) - ft.DefaultCount
+		if !isDispatch && (len(n.Args) < minArgs || len(n.Args) > len(ft.Params)) {
+			if ft.DefaultCount > 0 {
+				c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
+					"expected %d to %d arguments, got %d", minArgs, len(ft.Params), len(n.Args))))
+			} else {
+				c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
+					"expected %s, got %d", argumentCount(len(ft.Params)), len(n.Args))))
+			}
+		}
 
-	// Pre-compute the positional → param slot mapping. The base mapping
-	// is identity (positional i → param i), with the runtime's
-	// trailing-lambda routing applied: if the last positional is a lambda
-	// and the last param slot would be empty under straight positional
-	// fill (and isn't claimed by a named arg), route the lambda to the
-	// last slot so its callback type drives lambda inference.
-	posSlots := positionalSlots(n.Args, 0, c.callDefParams(n.Func), ft.Params)
-	c.recordPlacement(n, n.Args, posSlots, false, ft.Params)
-	if !isDispatch {
-		for _, na := range positionalNamedConflicts(n.Args, posSlots, c.callDefParams(n.Func), 0) {
-			c.report(errAt(na, fmt.Sprintf("parameter '%s' already has a value", na.Name)))
-		}
-		if len(n.Args) >= minArgs && len(n.Args) <= len(ft.Params) {
-			c.checkRequiredSlotsFilled(n, n.Args, posSlots, -1, ft.Params)
+		// Pre-compute the positional → param slot mapping. The base
+		// mapping is identity (positional i → param i), with the runtime's
+		// trailing-lambda routing applied: if the last positional is a
+		// lambda and the last param slot would be empty under straight
+		// positional fill (and isn't claimed by a named arg), route the
+		// lambda to the last slot so its callback type drives lambda
+		// inference.
+		posSlots = positionalSlots(n.Args, 0, c.callDefParams(n.Func), ft.Params)
+		c.recordPlacement(n, n.Args, posSlots, false, ft.Params)
+		if !isDispatch {
+			for _, na := range positionalNamedConflicts(n.Args, posSlots, c.callDefParams(n.Func), 0) {
+				c.report(errAt(na, fmt.Sprintf("parameter '%s' already has a value", na.Name)))
+			}
+			if len(n.Args) >= minArgs && len(n.Args) <= len(ft.Params) {
+				c.checkRequiredSlotsFilled(n, n.Args, posSlots, -1, ft.Params)
+			}
 		}
 	}
 
@@ -9282,6 +8997,22 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	// would report `String` is not a function at the partial's call.
 	unplacedOpen := false
 	for i, arg := range n.Args {
+		if head != nil && isPlaceholderArg(arg) {
+			// A `&1` in a pipe stage stands outside every capture, which
+			// checking it reports: the stage is no partial application.
+			slot := -1
+			if na, named := arg.(*ast.NamedArg); named {
+				slot = namedArgSlot(na.Name, c.callDefParams(n.Func))
+			} else if i < len(posSlots) {
+				slot = posSlots[i]
+			}
+			var want Type
+			if slot >= 0 && slot < len(ft.Params) {
+				want = ft.Params[slot]
+			}
+			c.checkNodeExpecting(argValue(arg), want)
+			continue
+		}
 		switch a := arg.(type) {
 		case *ast.NamedArg:
 			defParams := c.callDefParams(n.Func)
@@ -9310,8 +9041,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 			if !isDispatch && expectedParamTy != nil && argTy != nil {
 				argLine, argCol := nodeLineCol(a.Value)
 				if !c.argMatchesParam(argTy, expectedParamTy, c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam) {
-					c.report(errAt(a.Value, c.typef(
-						"argument '%s': expected %s, got %s", a.Name, expectedParamTy, argTy)).WithHint(c.defaultedFuncValueHint(expectedParamTy, argTy, a.Value)).WithHint(c.wholeResultHint(expectedParamTy, argTy, a.Value)).WithHint(c.typedLiteralHint(expectedParamTy, argTy, a.Value)).WithHint(numberLiteralHint(expectedParamTy, argTy, a.Value)).WithHint(c.mismatchHint(expectedParamTy, argTy)))
+					c.report(c.argMismatch(errAt(a.Value, ""), namedArgLabel(a.Name), expectedParamTy, argTy).WithHint(c.defaultedFuncValueHint(expectedParamTy, argTy, a.Value)).WithHint(c.wholeResultHint(expectedParamTy, argTy, a.Value)).WithHint(c.unwrappedOneShortHint(expectedParamTy, argTy, a.Value)).WithHint(c.typedLiteralHint(expectedParamTy, argTy, a.Value)).WithHint(numberLiteralHint(expectedParamTy, argTy, a.Value)).WithHint(c.mismatchHint(expectedParamTy, argTy)))
 				}
 			}
 		case *ast.Placeholder:
@@ -9343,7 +9073,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 			if !isDispatch && slot >= 0 && slot < len(ft.Params) && ft.Params[slot] != nil && argTy != nil {
 				argLine, argCol := nodeLineCol(arg)
 				if !c.argMatchesParam(argTy, ft.Params[slot], c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam) {
-					c.report(c.argMismatch(errAt(arg, ""), c.argLabel(n, i), ft.Params[slot], argTy).WithHint(c.routeCallHint(n, ft.Params[slot], argTy)).WithHint(c.defaultedFuncValueHint(ft.Params[slot], argTy, arg)).WithHint(c.wholeResultHint(ft.Params[slot], argTy, arg)).WithHint(c.unwrappedOneShortHint(ft.Params[slot], argTy, arg)).WithHint(c.typedLiteralHint(ft.Params[slot], argTy, arg)).WithHint(numberLiteralHint(ft.Params[slot], argTy, arg)).WithHint(c.mismatchHint(ft.Params[slot], argTy)))
+					c.report(c.argMismatch(errAt(arg, ""), c.argLabel(n, i+shift), ft.Params[slot], argTy).WithHint(c.routeCallHint(n, ft.Params[slot], argTy)).WithHint(c.defaultedFuncValueHint(ft.Params[slot], argTy, arg)).WithHint(c.wholeResultHint(ft.Params[slot], argTy, arg)).WithHint(c.unwrappedOneShortHint(ft.Params[slot], argTy, arg)).WithHint(c.typedLiteralHint(ft.Params[slot], argTy, arg)).WithHint(numberLiteralHint(ft.Params[slot], argTy, arg)).WithHint(c.mismatchHint(ft.Params[slot], argTy)))
 				}
 			}
 		}
@@ -9501,7 +9231,7 @@ func isTypeConstructorCallee(n ast.Node) bool {
 	}
 }
 
-func (c *checker) checkOperatorInterfaceCall(n *ast.Call, expected Type) (Type, bool) {
+func (c *checker) checkOperatorInterfaceCall(n *ast.Call, callee, expected Type) (Type, bool) {
 	if len(n.Args) != 2 {
 		return nil, false
 	}
@@ -9510,6 +9240,11 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call, expected Type) (Type, 
 		return nil, false
 	}
 	c.recordPositional(n, false)
+	implementor, failed := c.operatorImplementor(n, callee)
+	if failed {
+		c.checkArgs(n.Args)
+		return nil, true
+	}
 	// A partial (`&Int.add(7, &1)`): each open operand takes the expected
 	// function's parameter of its number, and the call is a function of its
 	// open operands whose result is the impl's.
@@ -9527,7 +9262,7 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call, expected Type) (Type, 
 		if expectedFn != nil && concreteOperand(expectedFn.Return) != nil {
 			expected = expectedFn.Return
 		}
-		ty, handled := c.checkPartialOperatorCall(n, opIface, open, written, expectedFn, expected)
+		ty, handled := c.checkPartialOperatorCall(n, opIface, open, written, expectedFn, expected, implementor)
 		return ty, handled
 	}
 	left := c.checkNode(n.Args[0])
@@ -9535,14 +9270,37 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call, expected Type) (Type, 
 	if left == nil || right == nil {
 		return nil, true
 	}
-	return c.finishOperatorInterfaceCall(n, opIface, left, right, expected)
+	return c.finishOperatorInterfaceCall(n, opIface, left, right, expected, implementor)
+}
+
+// operatorImplementor binds the explicit type arguments of a call of an
+// operator interface's function (bindTypeArgs; callee is the function the
+// call reaches) and is the implementor they name through the interface
+// (`Add.add<Float>(a, b)`): the type the left operand must be, as an
+// argument in a `self` position must be the implementor any interface
+// function's type argument names. It is nil when the call names none.
+// failed reports type arguments bindTypeArgs refused, and reported: the
+// call then has no type.
+func (c *checker) operatorImplementor(n *ast.Call, callee Type) (implementor Type, failed bool) {
+	ft, isFn := callee.(*FuncType)
+	if !isFn || n.TypeArgs == nil {
+		return nil, false
+	}
+	subs := map[*TypeParam_]Type{}
+	if c.bindTypeArgs(n, ft, subs) {
+		return nil, true
+	}
+	if it := c.throughInterface(n); it != nil {
+		return subs[it.SelfParam], false
+	}
+	return nil, false
 }
 
 // checkPipedOperatorInterfaceCall types the stage `a |> Divide.divide(b)`
 // as checkOperatorInterfaceCall types `Divide.divide(a, b)`: the impl is
 // selected from both operands, and its result is the stage's. Without it
 // the interface's Out would stay open, since only the impl fixes it.
-func (c *checker) checkPipedOperatorInterfaceCall(stage *ast.Call, piped ast.Node, left, expected Type) (Type, bool) {
+func (c *checker) checkPipedOperatorInterfaceCall(stage *ast.Call, callee Type, piped ast.Node, left, expected Type) (Type, bool) {
 	if len(stage.Args) != 1 || left == nil {
 		return nil, false
 	}
@@ -9555,13 +9313,18 @@ func (c *checker) checkPipedOperatorInterfaceCall(stage *ast.Call, piped ast.Nod
 		return nil, false
 	}
 	c.recordPositional(stage, true)
+	implementor, failed := c.operatorImplementor(stage, callee)
+	if failed {
+		c.checkArgs(stage.Args)
+		return nil, true
+	}
 	right := c.checkNode(stage.Args[0])
 	if right == nil {
 		return nil, true
 	}
 	full := *stage
 	full.Args = []ast.Node{piped, stage.Args[0]}
-	return c.finishOperatorInterfaceCall(&full, opIface, left, right, expected)
+	return c.finishOperatorInterfaceCall(&full, opIface, left, right, expected, implementor)
 }
 
 // concreteOperand is t when it names a type with no open variable or type
@@ -9579,10 +9342,14 @@ func concreteOperand(t Type) Type {
 // else, for an open right operand, the right operand of the one impl the
 // left operand's type has. The result is a function of the open operands,
 // in the order of their numbers.
-func (c *checker) checkPartialOperatorCall(n *ast.Call, opIface operatorInterface, open [2]*ast.Placeholder, written [2]Type, expectedFn *FuncType, expected Type) (Type, bool) {
+func (c *checker) checkPartialOperatorCall(n *ast.Call, opIface operatorInterface, open [2]*ast.Placeholder, written [2]Type, expectedFn *FuncType, expected, implementor Type) (Type, bool) {
 	operand := func(i int) Type {
 		if open[i] == nil {
 			return written[i]
+		}
+		if i == 0 && implementor != nil {
+			// `&Add.add<Float>(&1, 2.0)`: the type argument names it.
+			return implementor
 		}
 		if expectedFn != nil && open[i].N >= 1 && open[i].N <= len(expectedFn.Params) {
 			return concreteOperand(expectedFn.Params[open[i].N-1])
@@ -9627,7 +9394,7 @@ func (c *checker) checkPartialOperatorCall(n *ast.Call, opIface operatorInterfac
 	if right == nil {
 		return nil, true
 	}
-	result, _ := c.finishOperatorInterfaceCall(n, opIface, left, right, expected)
+	result, _ := c.finishOperatorInterfaceCall(n, opIface, left, right, expected, implementor)
 	if result == nil {
 		return nil, true
 	}
@@ -9676,10 +9443,18 @@ func (c *checker) recordPartialOperatorCallType(n *ast.Call, ft *FuncType) {
 
 // finishOperatorInterfaceCall selects the impl of an operator function's
 // call `Type.add(a, b)` from its operands' types and answers its result.
-func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInterface, left, right, expected Type) (Type, bool) {
+// implementor is the type the call's type argument names
+// (operatorImplementor), or nil: the left operand must be it.
+func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInterface, left, right, expected, implementor Type) (Type, bool) {
 	// An operand of a refinement is its base's value, as at the operator
 	// itself (refinement.go).
 	left, right = RefinementBase(left), RefinementBase(right)
+	if implementor != nil && c.unify(implementor, left, nil) != nil && !TypesEqual(implementor, left) {
+		at := operandPos(n.Args[0], n.Line, n.Col)
+		c.report(TypeError{Line: at.Line, Col: at.Col, Message: c.typef("argument 1: expected %s, got %s", implementor, left)}.
+			WithHint(c.mismatchHint(implementor, left)))
+		return nil, true
+	}
 	rhsExpected, result, matched, ambiguous, _ := c.selectOperatorImpl(opIface, left, right, expected)
 	if len(ambiguous) > 0 {
 		at := operandPos(n, n.Line, n.Col)
@@ -10464,14 +10239,6 @@ func (c *checker) functionJoinHint(param, solved, argTy Type) string {
 
 // positionalArgLabel names the argument at 0-based call position i in a
 // mismatch message; namedArgLabel names a named argument by its parameter.
-// pipeCallee is a pipe stage's callee as written: the call's function, or
-// the stage itself when it is a bare function (`xs |> f`).
-func pipeCallee(call *ast.Call, stage ast.Node) ast.Node {
-	if call != nil {
-		return call.Func
-	}
-	return stage
-}
 
 func positionalArgLabel(i int) string { return fmt.Sprintf("argument %d", i+1) }
 
@@ -10773,13 +10540,15 @@ func (c *checker) namesFunction(pos Pos) bool {
 // interface-method calls that have already been specialised from argument
 // type args, so any remaining TypeParam_s belong to the caller's scope and
 // should stay nominal.
-func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bool, expected Type, flatVariant bool) Type {
+func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bool, expected Type, flatVariant bool, head *pipedHead) Type {
 	errMark := len(c.errors)
+	site := c.siteOf(n, head)
 
 	// Check argument count. A stateless `Iter.loop` leaves `from` out
-	// (statelessLoopSlot).
+	// (statelessLoopSlot). A pipe stage's count, which counts the piped
+	// value, was checkPipe's.
 	minArgs := len(ft.Params) - ft.DefaultCount
-	if c.statelessLoopSlot(n) >= 0 {
+	if head == nil && c.statelessLoopSlot(n) >= 0 {
 		minArgs--
 		cb, _ := loopCallArgs(n, nil)
 		if c.statelessLoops == nil {
@@ -10787,7 +10556,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		}
 		c.statelessLoops[cb.(*ast.Lambda)] = true
 	}
-	if len(n.Args) < minArgs || len(n.Args) > len(ft.Params) {
+	if head == nil && (len(n.Args) < minArgs || len(n.Args) > len(ft.Params)) {
 		if ft.DefaultCount > 0 {
 			c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
 				"expected %d to %d arguments, got %d", minArgs, len(ft.Params), len(n.Args))))
@@ -10847,14 +10616,46 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	//     so that function, not the callee's result, meets `expected`:
 	//     `f: (Int) -> Int = pick(True, _, 4)` seeded T as `(Int) -> Int`
 	//     and then rejected the 4.
+	// A pipe stage's `&1` stands outside every capture, which checking it
+	// reports: the stage is no partial application.
+	partial := head == nil && callHasPlaceholder(n.Args)
 	resultTy := ft.Return
-	if callHasPlaceholder(n.Args) {
+	if partial {
 		resultTy = c.partialCallShape(n, ft)
 	}
 	argSolved := make(map[*TypeParam_]bool, len(subs))
 	for tp := range subs {
 		argSolved[tp] = true
 	}
+
+	// instArgs pairs each parameter type with its argument's type, for the
+	// polymorphic-recursion check (recordInstantiation).
+	var instArgs [][2]Type
+	slotArgs := map[int]ast.Node{}
+	// slotTypes is the type of each slot's written argument.
+	slotTypes := map[int]Type{}
+	defParams := c.callDefParams(n.Func)
+	var posSlots []int
+	var solving *argSolving
+	shift := 0
+
+	// A pipe stage's piped value is its first argument, already checked,
+	// and its own arguments were placed by checkPipe, after it. The head
+	// solves what it can before the expected type seeds the rest, as the
+	// arguments before a literal do.
+	if head != nil {
+		posSlots, shift = head.slots, 1
+		solving = c.newArgSolving(n.Func, ft, n.Args, posSlots, defParams)
+	}
+	if head != nil && head.ty != nil && len(ft.Params) > 0 {
+		slotArgs[0], slotTypes[0] = head.pipe.Left, head.ty
+		instArgs = append(instArgs, [2]Type{ft.Params[0], head.ty})
+		if err := solving.solve(ft.Params[0], head.ty, subs, head.pipe.Left); err != nil {
+			c.reportGenericArgMismatch(n.Func, ft.Params[0], head.ty, subs, head.pipe.Left, positionalArgLabel(0), head.pipe.Line, head.pipe.Col, newPipeHead(head.pipe, n, pipeFill{slot: 0}))
+		}
+		c.recordInterfaceConformanceFromParam(head.ty, ft.Params[0], c.recPos(head.pipe.Line, head.pipe.Col), RecordingKindInterfaceTypedParam)
+	}
+
 	var seed expectedSeed
 	if concreteExpected(expected) && !skipReturnInfer &&
 		ContainsTypeParam(resultTy) && (flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || byteLiteralsTakeExpected(n.Args, expected) || refinementLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args) || expectsInterfaceArgument(expected)) {
@@ -10903,33 +10704,28 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// they name, as in the non-generic path and the pipe path: checking one
 	// against the parameter at its written position rejected
 	// `spread(1, twice: True)` as "argument 2: expected List<Int>, got Bool".
-	defParams := c.callDefParams(n.Func)
-	posSlots := positionalSlots(n.Args, 0, defParams, ft.Params)
-	c.routeAroundSeed(n, n.Args, posSlots, len(ft.Params))
-	c.recordPlacement(n, n.Args, posSlots, false, ft.Params)
-	for _, na := range positionalNamedConflicts(n.Args, posSlots, c.callDefParams(n.Func), 0) {
-		c.report(errAt(na, fmt.Sprintf("parameter '%s' already has a value", na.Name)))
+	if head == nil {
+		posSlots = positionalSlots(n.Args, 0, defParams, ft.Params)
+		c.routeAroundSeed(n, n.Args, posSlots, len(ft.Params))
+		c.recordPlacement(n, n.Args, posSlots, false, ft.Params)
+		for _, na := range positionalNamedConflicts(n.Args, posSlots, c.callDefParams(n.Func), 0) {
+			c.report(errAt(na, fmt.Sprintf("parameter '%s' already has a value", na.Name)))
+		}
+		if len(n.Args) >= minArgs && len(n.Args) <= len(ft.Params) {
+			c.checkRequiredSlotsFilled(n, n.Args, posSlots, -1, ft.Params)
+		}
+		solving = c.newArgSolving(n.Func, ft, n.Args, posSlots, defParams)
 	}
-	if len(n.Args) >= minArgs && len(n.Args) <= len(ft.Params) {
-		c.checkRequiredSlotsFilled(n, n.Args, posSlots, -1, ft.Params)
-	}
-	// instArgs pairs each parameter type with its argument's type, for the
-	// polymorphic-recursion check (recordInstantiation).
-	var instArgs [][2]Type
-	solving := c.newArgSolving(n.Func, ft, n.Args, posSlots, defParams)
 	var openSlots []int
 	// openArgs is each open slot's `&1`, for its hover.
 	var openArgs []ast.Node
 	// holeTypes is the type each open slot takes from its partial
 	// capture's position (partialHoleType).
 	holeTypes := map[int]Type{}
-	slotArgs := map[int]ast.Node{}
-	// slotTypes is the type of each slot's written argument.
-	slotTypes := map[int]Type{}
 	for _, i := range c.deferCheckedLiterals(c.argCheckOrder(n.Args), n.Args, posSlots, defParams, ft.Params) {
 		arg := n.Args[i]
-		slot := i
-		label := c.argLabel(n, i)
+		slot := i + shift
+		label := c.argLabel(n, i+shift)
 		errLine, errCol := nodeLineCol(arg)
 		if errLine == 0 {
 			errLine, errCol = n.Line, 1
@@ -10954,7 +10750,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// A `&1`, positional or named, leaves the slot open: the call is a
 		// partial application, typed below once the written arguments have
 		// solved what they can.
-		if isPlaceholderArg(arg) {
+		if partial && isPlaceholderArg(arg) {
 			openSlots = append(openSlots, slot)
 			openArgs = append(openArgs, arg)
 			// A partial capture whose position expects a function of known
@@ -11072,7 +10868,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 				ok = false
 			}
 			if ok {
-				structConformanceErrored = c.recordInterfaceSelf(n, fa, iface, concrete)
+				structConformanceErrored = c.recordInterfaceSelf(n, fa, iface, concrete, site)
 			} else {
 				returnOnlySelf = iface
 			}
@@ -11104,7 +10900,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// return type, making them look like caller-scope params we'd want to
 	// preserve. For nullary calls we'd rather get fresh holes the body's
 	// usage can resolve directly.
-	if len(n.Args) == 0 {
+	if len(n.Args) == 0 && head == nil {
 		retTy = instantiateUnboundCalleeParams(retTy, c.fnTypeParams, c)
 	}
 
@@ -11177,7 +10973,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	if returnOnlySelf != nil {
 		if concrete, ok := subs[returnOnlySelf.SelfParam]; ok && !ContainsTypeParam(concrete) {
 			if fa, ok := n.Func.(*ast.FieldAccess); ok {
-				structConformanceErrored = c.recordInterfaceSelf(n, fa, returnOnlySelf, concrete)
+				structConformanceErrored = c.recordInterfaceSelf(n, fa, returnOnlySelf, concrete, site)
 				c.attachReturnSelf(fa, concrete)
 			}
 		}
@@ -11186,7 +10982,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// A type argument that names no type, or too many or too few, was
 		// the error: the call tried to name its implementor.
 		if iface, ok := interfaceObjectType(c, fa.Object, nil); ok {
-			c.checkExistentialSelfCall(fa, iface, subs, n.Args, n.Line, callCol(n))
+			c.checkExistentialSelfCall(fa, iface, subs, site.subjects, site.line, site.selfCol)
 		}
 	}
 
@@ -11209,26 +11005,26 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// every interface in T.Bounds. Bounds are conjunctive (AND); a
 	// missing impl for any one fails the call (with that interface named
 	// in the error so the user knows which interface they're missing).
-	restoreSubjects := c.enterSelfDemandSubjects(n.Args)
+	restoreSubjects := c.enterSelfDemandSubjects(site.subjects)
 	for tp, concrete := range subs {
 		for _, bound := range tp.Bounds {
-			if !typeImplementsInterface(c, concrete, bound, c.recPos(n.Line, n.Col), RecordingKindGenericBoundCheck) {
-				c.callBoundError(c.recPos(n.Line, n.Col), n.Line, callCol(n), concrete, bound, tp.Name_, n.Func)
+			if !typeImplementsInterface(c, concrete, bound, c.recPos(site.line, site.col), RecordingKindGenericBoundCheck) {
+				c.callBoundError(c.recPos(site.line, site.col), site.line, callCol(n), concrete, bound, tp.Name_, n.Func)
 				continue
 			}
-			c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.recPos(n.Line, n.Col), RecordingKindGenericBoundCheck)
+			c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.recPos(site.line, site.col), RecordingKindGenericBoundCheck)
 		}
 	}
 
 	// Method-level `where`-clause enforcement (constrained interface functions).
-	c.recordWhereBoundDemands(ft, subs, n.Line, n.Col, callCol(n))
+	c.recordWhereBoundDemands(ft, subs, site.line, site.col, callCol(n))
 	restoreSubjects()
 
 	// A solved `Partial<T>` parameter must resolve to a struct (Struct.update).
 	// Skipped when a `Struct.method` conformance error already fired for this
 	// call — the conformance message subsumes the redundant Partial<self> one.
 	if !structConformanceErrored {
-		c.checkPartialParamStructs(ft, subs, n.Line, 1)
+		c.checkPartialParamStructs(ft, subs, site.line, 1)
 	}
 
 	// Store instantiated function type on the call-site reference symbol,
@@ -11383,7 +11179,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	if typeArgsFailed {
 		return nil
 	}
-	c.noteUndeterminedCall(n.Func, n, ft, subs, slotArgs, errMark)
+	c.noteUndeterminedCall(n.Func, site.at, ft, subs, slotArgs, errMark)
 	return retTy
 }
 
@@ -11801,9 +11597,9 @@ func isPlaceholderArg(arg ast.Node) bool {
 // (reportCollectionWithoutImpl), and the demand of one with an impl names
 // the `in` there, so a bound its impl places on the element (`impl
 // Contains for List<T> where T: Equatable`) is reported as the test's.
-func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *InterfaceType, concrete Type) bool {
-	errored := c.enforceStructConformance(iface.Name, concrete, fa.Field.Name, n.Line, 1)
-	rec := Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindCallSite, IfaceOrigin: iface.Origin}
+func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *InterfaceType, concrete Type, site callSite) bool {
+	errored := c.enforceStructConformance(iface.Name, concrete, fa.Field.Name, site.line, 1)
+	rec := Recording{Pos: c.recPos(site.line, site.col), Kind: RecordingKindCallSite, IfaceOrigin: iface.Origin}
 	if _, member := c.memberships[n]; member {
 		if c.reportCollectionWithoutImpl(n, iface, concrete) {
 			return true
@@ -11819,7 +11615,7 @@ func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *I
 		return true
 	}
 	if !c.derivedBodyCall(n) {
-		restoreSubjects := c.enterSelfDemandSubjects(n.Args)
+		restoreSubjects := c.enterSelfDemandSubjects(site.subjects)
 		c.recordConformanceRecording(concrete, iface.Name, rec)
 		restoreSubjects()
 	}
@@ -11998,8 +11794,14 @@ func (c *checker) callIsGeneric(n *ast.Call, ft *FuncType) bool {
 // callTypeParams is the type parameters the explicit type arguments of the
 // call n bind, in the order the call writes them (spec §5
 // *Locally-determined bindings and turbofish*, §8 *Calls and
-// qualification*).
+// qualification*), and whether they are a type's own, which take their
+// declared defaults (§5 *Default type arguments*). callee is the function
+// the call reaches or, for a construction, the type it builds.
 //
+//   - A constructor takes its type's own parameters in declaration order: a
+//     distinct type's (`Tagged<String>(("n", "x"))`), a struct's call form
+//     (`Box<Int>({v: 1})`), and a variant's, which are its enum's
+//     (`Err<Int, String>("x")`, `Holder.Rec<Int>({value: 1})`).
 //   - A call through an interface (throughInterface) takes the implementor
 //     first, its `self` whether or not the signature names it, then the
 //     function's own type parameters (`Conv.conv<Money, Int>(5)` for `fn
@@ -12014,14 +11816,26 @@ func (c *checker) callIsGeneric(n *ast.Call, ft *FuncType) bool {
 //     partial bound to a name, an expression) takes none: a value is never
 //     generic, so the type parameters its type names are the enclosing
 //     declaration's, which a call cannot rebind.
-func (c *checker) callTypeParams(n *ast.Call, ft *FuncType) []*TypeParam_ {
+func (c *checker) callTypeParams(n *ast.Call, callee Type) (tps []*TypeParam_, ofType bool) {
+	if defs, ok := typeParamDefsOf(callee); ok {
+		return defs, true
+	}
+	ft, _ := callee.(*FuncType)
+	if ft == nil {
+		return nil, false
+	}
+	if c.calleeIsPositionalVariant(n.Func, ft) {
+		if et, ok := ft.Return.(*EnumType); ok {
+			return et.TypeParamDefs, true
+		}
+	}
 	if c.calleeIsNamelessValue(n.Func) {
-		return nil
+		return nil, false
 	}
 	if ci := c.calleeOf(n.Func); ci.params != nil && !ci.declared {
-		return nil
+		return nil, false
 	}
-	tps := collectOrderedTypeParams(ft)
+	tps = collectOrderedTypeParams(ft)
 	if iface := c.calleeInterface(n.Func); iface != nil {
 		tps = slices.DeleteFunc(tps, func(tp *TypeParam_) bool {
 			return slices.Contains(iface.TypeParamDefs, tp)
@@ -12031,35 +11845,70 @@ func (c *checker) callTypeParams(n *ast.Call, ft *FuncType) []*TypeParam_ {
 		own := slices.DeleteFunc(tps, func(tp *TypeParam_) bool { return tp == it.SelfParam })
 		tps = append([]*TypeParam_{it.SelfParam}, own...)
 	}
-	return tps
+	return tps, false
+}
+
+// typeParamDefsOf is the type parameters of a struct, distinct type or enum,
+// the types a construction builds, and false for any other type.
+func typeParamDefsOf(t Type) ([]*TypeParam_, bool) {
+	switch t := t.(type) {
+	case *StructType:
+		if t != nil {
+			return t.TypeParamDefs, true
+		}
+	case *DistinctType:
+		if t != nil {
+			return t.TypeParamDefs, true
+		}
+	case *EnumType:
+		if t != nil {
+			return t.TypeParamDefs, true
+		}
+	}
+	return nil, false
 }
 
 // bindTypeArgs binds in subs the type parameters the explicit type
 // arguments of the call n name (callTypeParams), then a generic
 // interface's own parameters from the `self` they name
-// (solveInterfaceArgs), and reports whether they failed. A call writes one
-// type argument per type parameter, and a call through an interface may
-// write the implementor alone and leave the function's own to its
-// arguments (`Conv.conv<Money>(5)`); any other count is the error that
-// says what the callee takes, and a function with no type parameters, a
-// function value among them, takes none. A type argument that names no
-// type is the error an annotation naming it gives (`unknown type "Nope"`).
-// Each is reported once, here, and on either the call has no type, as a
-// binding annotated with an unknown name has none, so nothing that reads
-// its result reports again. Every form of call reaches this one function:
-// a generic call, a pipe stage, and a call of a function with no type
-// parameters.
-func (c *checker) bindTypeArgs(n *ast.Call, ft *FuncType, subs map[*TypeParam_]Type) (failed bool) {
-	if n == nil || n.TypeArgs == nil || ft == nil {
+// (solveInterfaceArgs), and reports whether they failed. callee is the
+// function the call reaches or the type a construction builds. A call
+// writes one type argument per type parameter; a call through an interface
+// may write the implementor alone and leave the function's own to its
+// arguments (`Conv.conv<Money>(5)`), and a construction may leave out the
+// type's parameters that declare a default, which then take it, as a
+// written type does. Any other count is the error that says what the
+// callee takes, and a function with no type parameters, a function value
+// among them, and a type with none take none. A type argument that names
+// no type is the error an annotation naming it gives (`unknown type
+// "Nope"`). Each is reported once, here, and on either the call has no
+// type, as a binding annotated with an unknown name has none, so nothing
+// that reads its result reports again. Every form of call reaches this one
+// function: a generic call, a pipe stage, a call of a function with no
+// type parameters, and every construction (constructorInstance).
+func (c *checker) bindTypeArgs(n *ast.Call, callee Type, subs map[*TypeParam_]Type) (failed bool) {
+	if n == nil || n.TypeArgs == nil || callee == nil {
 		return false
 	}
-	tps := c.callTypeParams(n, ft)
+	if ft, isFn := callee.(*FuncType); isFn && ft == nil {
+		return false
+	}
+	tps, ofType := c.callTypeParams(n, callee)
 	through := c.throughInterface(n)
-	counted := len(n.TypeArgs) == len(tps) || through != nil && len(n.TypeArgs) == 1 && len(tps) > 1
+	fewest := len(tps)
+	if ofType {
+		fewest = slices.IndexFunc(tps, func(tp *TypeParam_) bool { return tp.Default != nil })
+		if fewest < 0 {
+			fewest = len(tps)
+		}
+	}
+	counted := fewest <= len(n.TypeArgs) && len(n.TypeArgs) <= len(tps) || through != nil && len(n.TypeArgs) == 1 && len(tps) > 1
 	if !counted {
 		msg := fmt.Sprintf("expected %d type argument(s), got %d", len(tps), len(n.TypeArgs))
 		if through != nil && len(tps) > 1 {
 			msg = fmt.Sprintf("expected 1 or %d type argument(s), got %d", len(tps), len(n.TypeArgs))
+		} else if fewest < len(tps) {
+			msg = fmt.Sprintf("expected %d to %d type argument(s), got %d", fewest, len(tps), len(n.TypeArgs))
 		}
 		c.report(errAt(n, msg))
 		failed = true
@@ -12077,10 +11926,41 @@ func (c *checker) bindTypeArgs(n *ast.Call, ft *FuncType, subs map[*TypeParam_]T
 			subs[tps[i]] = resolved
 		}
 	}
-	if subs != nil {
-		c.solveInterfaceArgs(c.calleeInterface(n.Func), subs)
+	if subs == nil {
+		return failed
 	}
+	if ofType && counted {
+		for _, tp := range tps[len(n.TypeArgs):] {
+			subs[tp] = tp.Default
+		}
+	}
+	c.solveInterfaceArgs(c.calleeInterface(n.Func), subs)
 	return failed
+}
+
+// constructorInstance is the instance of decl, the struct, distinct type or
+// enum a construction n builds, at the construction's explicit type
+// arguments (bindTypeArgs): `Tagged<String>(("n", "x"))` builds a
+// `Tagged<String>`, which the argument is then checked against. With no
+// type arguments it is decl. failed reports type arguments bindTypeArgs
+// refused, and reported: the construction then has no type.
+func (c *checker) constructorInstance(n *ast.Call, decl Type) (inst Type, failed bool) {
+	if n == nil || n.TypeArgs == nil {
+		return decl, false
+	}
+	subs := map[*TypeParam_]Type{}
+	if c.bindTypeArgs(n, decl, subs) {
+		return nil, true
+	}
+	defs, _ := typeParamDefsOf(decl)
+	if len(defs) == 0 {
+		return decl, false
+	}
+	args := make([]Type, len(defs))
+	for i, d := range defs {
+		args[i] = subs[d]
+	}
+	return instantiateNominal(decl, args), false
 }
 
 // paramsMention reports whether p occurs in any of params.
@@ -12541,6 +12421,17 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 	if c.reportNamedCtorArgs(n.Args, fmt.Sprintf(structCallFormNameHint, st.Name, st.Name)) {
 		return st
 	}
+	// `Box<Int>({v: 1})`: the type arguments name the instance, whose
+	// fields the record is checked against (structInstanceView).
+	inst, failed := c.constructorInstance(n, st)
+	if failed {
+		c.checkArgs(n.Args)
+		return nil
+	}
+	built := st
+	if view := structInstanceView(inst.(*StructType)); view != nil && n.TypeArgs != nil {
+		st, built = view, inst.(*StructType)
+	}
 	if len(n.Args) != 1 {
 		// Still walk args so nested expressions get checked.
 		for _, arg := range n.Args {
@@ -12549,7 +12440,7 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 		c.report(arityError(n, n.Args, 1, 0, fmt.Sprintf(
 			"%s takes 1 argument, got %d; expected %s({...}) with the struct's fields",
 			st.Name, len(n.Args), st.Name)))
-		return st
+		return built
 	}
 
 	// The single argument must be a struct literal, OR a value whose type
@@ -12560,6 +12451,9 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 	lit, isLit := arg.(*ast.StructLit)
 	if isLit && lit.TypeName == nil {
 		ty := c.checkStructLitAgainstStruct(lit, st, false)
+		if built != st {
+			ty = built
+		}
 		c.fa.recordExprType(lit, ty)
 		return ty
 	}
@@ -12586,12 +12480,15 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 		return st
 	}
 	if anon, ok := resolveTypeVar(argTy).(*AnonStructType); ok {
-		return c.checkAnonStructTypeAgainstStruct(arg, anon, st)
+		if ty := c.checkAnonStructTypeAgainstStruct(arg, anon, st); built == st {
+			return ty
+		}
+		return built
 	}
 	c.addErrorAt(arg, fmt.Sprintf(
 		"%s expects an anonymous struct literal {...} matching its fields, got %s",
 		st.Name, formatTypeForError(argTy)))
-	return st
+	return built
 }
 
 // checkOpaqueStructCall rejects the call form of an opaque struct
@@ -12625,10 +12522,15 @@ func (c *checker) checkPipedStructCallForm(call *ast.Call, piped ast.Node, piped
 			st.Name, len(call.Args)))
 		return nil
 	}
-	if pipedTy == nil {
+	inst, failed := c.constructorInstance(call, st)
+	if failed || pipedTy == nil {
 		return nil
 	}
 	if anon, ok := resolveTypeVar(pipedTy).(*AnonStructType); ok {
+		if view := structInstanceView(inst.(*StructType)); view != nil && call.TypeArgs != nil {
+			c.checkAnonStructTypeAgainstStruct(piped, anon, view)
+			return inst
+		}
 		return c.checkAnonStructTypeAgainstStruct(piped, anon, st)
 	}
 	line, col := startOf(piped)
@@ -12963,23 +12865,7 @@ func (c *checker) checkTargetTypedStructLit(lit *ast.StructLit, want *StructType
 	if len(canon.TypeArgs) == 0 {
 		result = c.checkStructLitAgainstStruct(lit, canon, false)
 	} else if typeArgsKnown(canon.TypeArgs) && len(canon.TypeParamDefs) == len(canon.TypeArgs) {
-		subs := make(map[*TypeParam_]Type, len(canon.TypeArgs))
-		for i, tp := range canon.TypeParamDefs {
-			subs[tp] = canon.TypeArgs[i]
-		}
-		fields := make([]FieldDef, len(canon.Fields))
-		for i, f := range canon.Fields {
-			fields[i] = f
-			fields[i].Type = Substitute(f.Type, subs)
-		}
-		view := &StructType{
-			Origin:           canon.Origin,
-			Name:             canon.Name,
-			Fields:           fields,
-			Opaque:           canon.Opaque,
-			OwningSourceFile: canon.OwningSourceFile,
-		}
-		c.checkStructLitAgainstStruct(lit, view, false)
+		c.checkStructLitAgainstStruct(lit, structInstanceView(canon), false)
 		result = want
 	} else {
 		decl := *canon
@@ -12993,6 +12879,34 @@ func (c *checker) checkTargetTypedStructLit(lit *ast.StructLit, want *StructType
 		c.fa.TargetStructs[lit] = st
 	}
 	return result
+}
+
+// structInstanceView is a generic struct's instance (`Box<Int>`, or
+// `Box<T>` in a generic body) as a struct of its own with each field's type
+// substituted, which a literal's fields are checked against as a
+// non-generic struct's are; nil for a struct that is no instance. A
+// generic struct has no rule (a validated struct takes no type
+// parameters), so the view has none either.
+func structInstanceView(st *StructType) *StructType {
+	if len(st.TypeArgs) == 0 || len(st.TypeParamDefs) != len(st.TypeArgs) {
+		return nil
+	}
+	subs := make(map[*TypeParam_]Type, len(st.TypeArgs))
+	for i, tp := range st.TypeParamDefs {
+		subs[tp] = st.TypeArgs[i]
+	}
+	fields := make([]FieldDef, len(st.Fields))
+	for i, f := range st.Fields {
+		fields[i] = f
+		fields[i].Type = Substitute(f.Type, subs)
+	}
+	return &StructType{
+		Origin:           st.Origin,
+		Name:             st.Name,
+		Fields:           fields,
+		Opaque:           st.Opaque,
+		OwningSourceFile: st.OwningSourceFile,
+	}
 }
 
 // typeArgsKnown reports whether no type argument holds a type parameter or an

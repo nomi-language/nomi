@@ -728,7 +728,7 @@ func (bl *irScalarBuilder) funcRef(t *ast.Ident) (ir.Temp, kind, bool, bool) {
 	if bl.g.defaultFilledRef(t) {
 		return bl.callFuncValue(t, t.Name)
 	}
-	sig := bl.g.sigByDecl[decl]
+	sig := bl.g.sigByDecl[bl.g.ownDecl(decl)]
 	if sig == nil && bl.g.files != nil {
 		// `ident` after `import span.{ident}`.
 		if site, ok := bl.g.files.byDecl[decl]; ok && decl != nil && site.fn != nil && site.unit != bl.g.fileUnit {

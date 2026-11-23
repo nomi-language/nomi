@@ -1049,19 +1049,36 @@ func (c *Checker) prepareStdlib(src string, mode Mode) ([]ast.Node, error) {
 	return analysis.SynthesizeUniversalDebug(nodes), nil
 }
 
-// StdlibFile reports whether absPath is a file of the stdlib source tree on
-// disk, and answers its module key ("std/<name>") and the tree's root. An
-// installed binary has no source tree, so the answer there is always no.
-func StdlibFile(absPath string) (moduleKey, stdRoot string, ok bool) {
+// StdlibFile reports whether path is a .nomi file of the stdlib source tree
+// on disk, and answers its module key ("std/<name>") and the tree's root.
+// Every command that treats a path as a stdlib module asks it. The file and
+// the root are each compared by their real path, so one file is one module
+// however path names it: relative to any working directory, with `..`, or
+// through a symlink. An installed binary has no source tree, so the answer
+// there is always no.
+func StdlibFile(path string) (moduleKey, stdRoot string, ok bool) {
 	stdRoot, err := analysis.StdlibPath()
-	if err != nil || !sameDirOrChild(absPath, stdRoot) {
+	if err != nil || filepath.Ext(path) != ".nomi" {
 		return "", "", false
 	}
-	rel, err := filepath.Rel(stdRoot, absPath)
-	if err != nil {
+	rel, err := filepath.Rel(realPath(stdRoot), realPath(path))
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return "", "", false
 	}
 	return "std/" + analysis.StdlibLogicalModuleName(rel), stdRoot, true
+}
+
+// realPath is path made absolute, with every symlink in it resolved where
+// the path exists.
+func realPath(path string) string {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return path
+	}
+	if real, err := filepath.EvalSymlinks(abs); err == nil {
+		return real
+	}
+	return abs
 }
 
 // ForeignStdlibError refuses a file of another checkout's standard library,
@@ -1078,31 +1095,6 @@ func ForeignStdlibError(absPath, stdRoot string) error {
 	}
 	return fmt.Errorf("%s is in the standard library of another Nomi checkout (%s); this nomi's standard library is %s, so run that checkout's nomi",
 		absPath, filepath.Dir(stdRoot), own)
-}
-
-func sameDirOrChild(path, dir string) bool {
-	absPath, err := filepath.Abs(path)
-	if err != nil {
-		return false
-	}
-	absDir, err := filepath.Abs(dir)
-	if err != nil {
-		return false
-	}
-	if real, err := filepath.EvalSymlinks(absPath); err == nil {
-		absPath = real
-	}
-	if real, err := filepath.EvalSymlinks(absDir); err == nil {
-		absDir = real
-	}
-	if absPath == absDir {
-		return true
-	}
-	rel, err := filepath.Rel(absDir, absPath)
-	if err != nil {
-		return false
-	}
-	return rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 // collectProjectFiles projects the analyzer's two per-sibling maps onto one

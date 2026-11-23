@@ -675,7 +675,7 @@ var toRules = []toRule{
 			partial := strings.HasPrefix(c.t.expr, "Ok(") || strings.HasPrefix(c.t.expr, "Err(")
 			return strings.HasPrefix(c.op.name, "args-first") && (c.t.shown == "" || partial)
 		},
-		reject: "(type mismatch|argument [0-9]+|element type mismatch): expected (Iter<)?Display|cannot compare",
+		reject: "(type mismatch|argument [0-9]+|element type mismatch): expected (Iter<)?Display|cannot compare|no impl of `Display` for",
 		why:    "the call is typed by its arguments, and its result is no Display, or `Ok(3)` leaves its error type open (spec §5 *Type arguments from the arguments*)",
 	},
 	{
