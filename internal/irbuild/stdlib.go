@@ -274,6 +274,7 @@ var hostPackages = [...]struct{ path, local string }{
 	{cipherHostPath, "stdcipher"},
 	{systemHostPath, "stdsystem"},
 	{compressHostPath, "stdcompress"},
+	{terminalHostPath, "stdterminal"},
 	{wasmHostPath, "stdwasm"},
 }
 
@@ -310,6 +311,12 @@ const systemHostPath = "github.com/nomi-language/nomi/internal/stdsystem"
 // raw deflate over Go's compress packages. Its boundary is Bytes, String,
 // Int, Int64, Bool, Option<Bytes>, Reader, Writer and tuples of them.
 const compressHostPath = "github.com/nomi-language/nomi/internal/stdcompress"
+
+// terminalHostPath is std/terminal/host's implementation and std/io's
+// `stream_is_terminal`: the terminal a standard stream is, its size and
+// modes, over golang.org/x/term and golang.org/x/sys. Its boundary is
+// Bool, Int, Int64, String and io.Error.
+const terminalHostPath = "github.com/nomi-language/nomi/internal/stdterminal"
 
 // csvHostPath is std/csv/host's implementation: a CSV reader over a
 // Reader, over Go's encoding/csv, and one record written as CSV. Its

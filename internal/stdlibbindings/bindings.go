@@ -19,6 +19,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdregex"
 	"github.com/nomi-language/nomi/internal/stdstrings"
 	"github.com/nomi-language/nomi/internal/stdsystem"
+	"github.com/nomi-language/nomi/internal/stdterminal"
 	"github.com/nomi-language/nomi/internal/stdtoml"
 	"github.com/nomi-language/nomi/internal/stdwasm"
 	"github.com/nomi-language/nomi/internal/stdxml"
@@ -650,6 +651,10 @@ func RtFuncs() []Binding {
 		{Name: "io.standard_input", Fn: rt.IOStdin, World: Outside},
 		{Name: "io.standard_output", Fn: rt.IOStdout, World: Outside},
 		{Name: "io.standard_error", Fn: rt.IOStderr, World: Outside},
+		// Whether a standard stream is a terminal: rt knows the stream's
+		// file, and internal/stdterminal asks golang.org/x/term, which rt
+		// may not import.
+		{Name: "io.stream_is_terminal", Fn: stdterminal.IsTerminal, World: Outside},
 		{Name: "io.Reader.read_line", Fn: rt.ReaderReadLine, World: Inside, Held: true},
 		{Name: "io.read_up_to", Fn: rt.ReaderRead, World: Inside, Held: true},
 		{Name: "io.Reader.read_all", Fn: rt.ReaderReadAll, World: Inside, Held: true},
@@ -875,6 +880,16 @@ func RtFuncs() []Binding {
 		{Name: "http/host.jar_cookies", Fn: stdhttp.JarCookies, World: Inside, Held: true},
 		{Name: "http/host.jar_set", Fn: stdhttp.JarSet, World: Inside, Held: true},
 		{Name: "http/host.with_jar", Fn: stdhttp.WithJar, World: Inside, Held: true},
+		// std/terminal's crossings read or change the terminal outside the
+		// machine. Every target has them: where there is no terminal they
+		// answer that there is none, as `io.read_line` answers the end of
+		// the input.
+		{Name: "terminal/host.size", Fn: stdterminal.Size, World: Outside},
+		{Name: "terminal/host.supports_color", Fn: stdterminal.SupportsColor, World: Outside},
+		{Name: "terminal/host.read_password", Fn: stdterminal.ReadPassword, World: Outside},
+		{Name: "terminal/host.enter_raw", Fn: stdterminal.EnterRaw, World: Outside},
+		{Name: "terminal/host.leave_raw", Fn: stdterminal.LeaveRaw, World: Outside},
+		{Name: "terminal/host.read_byte", Fn: stdterminal.ReadByte, World: Outside},
 		{Name: "process/host.start", Fn: stdprocess.Start, Class: ClassProcesses, World: Outside},
 		{Name: "process/host.child_stdin", Fn: stdprocess.Stdin, World: Inside, Held: true},
 		{Name: "process/host.child_stdout", Fn: stdprocess.Stdout, World: Inside, Held: true},

@@ -126,6 +126,7 @@ const referenceItems = [
 		'supervisors',
 		'system',
 		'tasks',
+		'terminal',
 		'testing',
 		'timer',
 		'tls',
