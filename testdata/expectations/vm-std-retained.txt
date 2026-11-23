@@ -435,6 +435,11 @@ hash.nomi:Hasher.new_hmac	ran
 hash.nomi:code	ran
 hash.nomi:digest	ran
 hash.nomi:digest_hex	ran
+hash.nomi:hkdf	ran
+hash.nomi:hkdf_expand	ran
+hash.nomi:hkdf_extract	ran
+hash.nomi:hkdf_sha256	ran
+hash.nomi:hkdf_sha512	ran
 hash.nomi:hmac	ran
 hash.nomi:hmac_sha256	ran
 hash.nomi:hmac_sha512	ran

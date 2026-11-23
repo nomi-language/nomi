@@ -3389,6 +3389,8 @@ std/compress.nomi:LevelNumber.try_from	ran
 std/compress.nomi:LevelNumber.unchecked	ran
 std/compress.nomi:decode	ran
 std/compress.nomi:decode default 4	ran
+std/compress.nomi:decode_prefix	ran
+std/compress.nomi:decode_prefix default 4	ran
 std/compress.nomi:encode	ran
 std/compress.nomi:encode default 3	ran
 std/compress.nomi:encode default 4	ran

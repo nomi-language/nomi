@@ -63,7 +63,7 @@ type Binding struct {
 	// and `sqrt_exact` (their scale), `decimal.Decimal.pow` (its exponent),
 	// `hash.pbkdf2_sha256` (its iterations), `hash.shake128`, `shake256`
 	// and `bytes.Bytes.fill` (the length asked for), `compress/host.decode`
-	// and `gzip_member` (the limit the data may expand to), and
+	// and `decode_at` (the limit the data may expand to), and
 	// `wasm/host.compile` and `wasm/host.run` (what the module's code
 	// does). A call into Go is not interrupted, and an
 	// evaluation's steps bound only the size of what it builds, so an
@@ -359,7 +359,7 @@ func Funcs() []Binding {
 		{Name: "compress/host.encode", Fn: stdcompress.Encode, Pure: true},
 		{Name: "compress/host.decode", Fn: stdcompress.Decode, Pure: true, Unbounded: true},
 		{Name: "compress/host.gzip_header", Fn: stdcompress.GzipHeader, Pure: true},
-		{Name: "compress/host.gzip_member", Fn: stdcompress.GzipMember, Pure: true, Unbounded: true},
+		{Name: "compress/host.decode_at", Fn: stdcompress.DecodeAt, Pure: true, Unbounded: true},
 		{Name: "compress/host.reader", Fn: stdcompress.Reader, World: Inside, Held: true},
 		{Name: "compress/host.writer", Fn: stdcompress.Writer, World: Inside, Held: true},
 		{Name: "compress/host.encoding_reader", Fn: stdcompress.EncodingReader, World: Inside, Held: true},
@@ -466,12 +466,9 @@ func RtFuncs() []Binding {
 		{Name: "hash.shake256", Fn: stdhash.Shake256, Pure: true, Unbounded: true},
 		{Name: "hash.equal_in_constant_time", Fn: rt.EqualInConstantTime, Pure: true},
 		{Name: "hash.pbkdf2_sha256", Fn: rt.PBKDF2SHA256, Pure: true, Unbounded: true},
-		{Name: "hash.hkdf_sha256", Fn: rt.HKDFSHA256, Pure: true},
-		{Name: "hash.hkdf_sha512", Fn: rt.HKDFSHA512, Pure: true},
-		{Name: "hash.hkdf_extract_sha256", Fn: rt.HKDFExtractSHA256, Pure: true},
-		{Name: "hash.hkdf_extract_sha512", Fn: rt.HKDFExtractSHA512, Pure: true},
-		{Name: "hash.hkdf_expand_sha256", Fn: rt.HKDFExpandSHA256, Pure: true},
-		{Name: "hash.hkdf_expand_sha512", Fn: rt.HKDFExpandSHA512, Pure: true},
+		{Name: "hash.hkdf_by", Fn: stdhash.HKDF, Pure: true},
+		{Name: "hash.hkdf_extract_by", Fn: stdhash.HKDFExtract, Pure: true},
+		{Name: "hash.hkdf_expand_by", Fn: stdhash.HKDFExpand, Pure: true},
 		{Name: "signatures/host.generate_ed25519", Fn: stdhttp.SigGenerateEd25519, World: Outside},
 		{Name: "signatures/host.generate_p256", Fn: stdhttp.SigGenerateP256, World: Outside},
 		{Name: "signatures/host.generate_rsa", Fn: stdhttp.SigGenerateRSA, World: Outside},

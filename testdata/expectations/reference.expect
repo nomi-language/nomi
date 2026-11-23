@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 95
-declared-cases 1389
+declared-cases 1393
 failing 0
 C actors
 E 0
@@ -364,13 +364,14 @@ T ok compiler.hover
 T ok compiler.check_project
 C compress
 E 0
-N 11
-H 7a130e5078fddfeec844f29176580d8d1ca97331ad0b298f93b93933486811c6
+N 12
+H 8fc337a2a2b996951f654e9e6e77127ba88189a5423446e113814dac21f737c4
 T ok Format.to_string (impl Display for Format)
 T ok Error.to_string (impl Display for Error)
 T ok compress.encode
 T ok compress.decode
 T ok compress.decode #2
+T ok compress.decode_prefix
 T ok compress.gzip_header
 T ok compress.gzip_members
 T ok compress.reader
@@ -648,8 +649,8 @@ T ok testing.text
 T ok testing.conformance
 C hash
 E 0
-N 30
-H 962f59f7de2b472855ce56aecdbb3a7e91ff8b6b71179043d2c67ed1c8d02c45
+N 33
+H 8da268a297b8aa6756e814b258f82958f5da91be2255c5112529aaefa950d45f
 T ok enum Algorithm
 T ok hash.digest
 T ok hash.digest_hex
@@ -677,9 +678,12 @@ T ok hash.shake128
 T ok hash.shake256
 T ok hash.equal_in_constant_time
 T ok hash.pbkdf2_sha256
+T ok hash.hkdf
+T ok hash.hkdf #2
+T ok hash.hkdf_extract
+T ok hash.hkdf_expand
 T ok hash.hkdf_sha256
 T ok hash.hkdf_sha512
-T ok hash.hkdf_extract_sha256
 C hex
 E 0
 N 2
