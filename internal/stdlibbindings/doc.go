@@ -170,7 +170,10 @@
 //     where the target check has none for it: `http/host.tls_config` reads
 //     the PEM files its roots name. `http/host.ws_connect` dials.
 //   - `io.read_line` reads standard input: Outside. Output is the VM's
-//     intrinsics (`io.print` and its kin, `dbg`): Outside.
+//     intrinsics (`io.print` and its kin, `dbg`): Outside. Asking whether a
+//     standard stream is a terminal, its size or its colour, and changing
+//     its mode (`io.stream_is_terminal`, `terminal/host`) are Outside with
+//     no class: a target with no terminal answers that there is none.
 //   - Embedded files (`embed/host`) are part of the program: Inside.
 //   - `locale.locale_load_raw` fetches a locale's file over the network in
 //     a browser: Outside. It has no Class: a native or wasip1 runner loads

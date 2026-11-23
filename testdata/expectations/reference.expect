@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
-records 93
-declared-cases 1368
+records 94
+declared-cases 1378
 failing 0
 C actors
 E 0
@@ -860,8 +860,8 @@ T ok type Radix
 T ok type Int64
 C io
 E 0
-N 36
-H ae8aa59b511d76617b68e792d70cef90aa08e691a7ea530ffdc0454dc654f4a5
+N 38
+H 0f9ec06c5bda7cbb90e7cdd88fa68bc33341e9d0116ea5a5db12828023334a95
 T ok enum Error
 T ok io.print
 T ok io.write
@@ -896,6 +896,8 @@ T ok Writer.write_lines
 T ok Writer.from_fn
 T ok Writer.collect
 T ok io.stdout
+T ok Stream.descriptor
+T ok io.is_terminal
 T ok io.capture
 T ok io.replay
 C iter
@@ -1567,6 +1569,18 @@ T ok Task.spawn_all
 T ok Task.await_all
 T ok Task.outcome
 T ok Task.inspect (impl Debug for Task<T>)
+C terminal
+E 0
+N 8
+H 9d2ab240303118ff592a718832061cd5d9b2c22c8941d5f489180928ce01b3b0
+T ok Error.to_string (impl Display for Error)
+T ok terminal.size
+T ok terminal.size_of
+T ok terminal.supports_color
+T ok terminal.read_password
+T ok terminal.raw_mode
+T ok terminal.read_key
+T ok terminal.read_key_within
 C testing
 E 0
 N 1

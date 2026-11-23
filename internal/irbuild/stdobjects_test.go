@@ -187,6 +187,7 @@ var sharedModuleHolds = map[string]string{
 	"summable":          "process-wide type",
 	"supervisors":       "host fn",
 	"tasks":             "host fn",
+	"terminal/host":     "host fn",
 	"testing":           "host fn",
 	"timer":             "host fn",
 	"toml/host":         "host fn",

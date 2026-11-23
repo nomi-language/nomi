@@ -115,6 +115,8 @@ the same in the background. Details:
   [host functions](internal/stdlibbindings/doc.go),
   [files](internal/stdio/doc.go),
   [processes](internal/stdprocess/doc.go),
+  [terminals](internal/stdterminal/doc.go) (`std/terminal` and
+  `io.is_terminal`),
   [HTTP, TLS and sockets](internal/stdhttp/doc.go) (`std/http`,
   `std/tls`, `std/net` and `std/udp` over `internal/stdhttp`),
   [WebAssembly](internal/stdwasm/doc.go) (`std/wasm`, modules run by

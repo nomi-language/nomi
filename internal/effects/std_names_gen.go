@@ -102,6 +102,7 @@ var stdNames = []string{
 	"std::summable",
 	"std::supervisors",
 	"std::tasks",
+	"std::terminal",
 	"std::testing",
 	"std::timer",
 	"std::tls",

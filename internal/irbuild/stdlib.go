@@ -272,6 +272,7 @@ var hostPackages = [...]struct{ path, local string }{
 	{passwordsHostPath, "stdpasswords"},
 	{hashHostPath, "stdhash"},
 	{cipherHostPath, "stdcipher"},
+	{terminalHostPath, "stdterminal"},
 	{wasmHostPath, "stdwasm"},
 }
 
@@ -297,6 +298,12 @@ const passwordsHostPath = "github.com/nomi-language/nomi/internal/stdpasswords"
 // packages and golang.org/x/crypto. Its boundary is Bytes, Int, Bool and
 // Option<Bytes>.
 const cipherHostPath = "github.com/nomi-language/nomi/internal/stdcipher"
+
+// terminalHostPath is std/terminal/host's implementation and std/io's
+// `stream_is_terminal`: the terminal a standard stream is, its size and
+// modes, over golang.org/x/term and golang.org/x/sys. Its boundary is
+// Bool, Int, Int64, String and io.Error.
+const terminalHostPath = "github.com/nomi-language/nomi/internal/stdterminal"
 
 // csvHostPath is std/csv/host's implementation: a CSV reader over a
 // Reader, over Go's encoding/csv, and one record written as CSV. Its

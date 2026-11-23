@@ -123,6 +123,7 @@ const referenceItems = [
 		'summable',
 		'supervisors',
 		'tasks',
+		'terminal',
 		'testing',
 		'timer',
 		'tls',

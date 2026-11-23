@@ -96,6 +96,12 @@ var contextCheckedRows = map[string]bool{
 	"io.File.read_at": true, "io.File.write": true, "io.File.write_at": true, "io.File.seek": true,
 	"io.File.position": true, "io.File.size": true, "io.File.truncate": true, "io.File.close": true,
 	"io.File.sync": true, "io.File.sync_data": true, "fs/host.lock": true, "fs/host.sync_dir": true,
+	// The terminal a standard stream is, off a terminal:
+	// TestRtFuncs_TerminalRowsOffATerminal. On one: cmd/nomi's
+	// TestTerminal_OnAPseudoTerminal.
+	"io.stream_is_terminal": true, "terminal/host.size": true, "terminal/host.supports_color": true,
+	"terminal/host.read_password": true, "terminal/host.enter_raw": true, "terminal/host.leave_raw": true,
+	"terminal/host.read_byte": true,
 	// Starting programs and the fake: TestRtFuncs_ProcessesAndTheFake.
 	"process/host.start": true, "process/host.child_stdin": true, "process/host.child_stdout": true,
 	"process/host.child_stderr": true, "process/host.wait": true, "process/host.captured": true,
