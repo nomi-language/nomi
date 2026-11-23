@@ -161,6 +161,7 @@ var sharedModuleHolds = map[string]string{
 	"multiply":          "imported by a held module",
 	"passwords/host":    "host fn",
 	"cipher/host":       "host fn",
+	"compress/host":     "host fn",
 	"key_exchange/host": "host fn",
 	"path":              "none",
 	"path/host":         "host fn",

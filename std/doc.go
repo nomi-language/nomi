@@ -251,6 +251,20 @@
 // rt/digest.go. None is in a family, so a program that encrypts runs on the
 // lean runner.
 //
+// # Compression
+//
+// std/compress is Nomi over std/compress/host, internal/stdcompress (its
+// package doc): gzip, zlib and raw deflate over Go's compress packages.
+// It is the one compressor in the implementation: std/http's `compress`
+// middleware and `testing.decompressed` call it. Its readers and writers
+// are rt's streams made as they are read or written (rt.NewPullReader,
+// rt.NewPushWriter), so a read of the wrapped stream runs on the frame of
+// the read; a stream that is not valid fails a read with std::io's
+// `Error.Corrupt` or `Error.Truncated`. It is in no family, so a program
+// that compresses runs on the lean runner. Formats whose engines Go's
+// standard library lacks (zstd, brotli) belong in lib/, compiled to
+// WebAssembly as lib/image's codecs are.
+//
 // # Object storage
 //
 // std/storage and std/storage/testing are Nomi alone. No `Store` function

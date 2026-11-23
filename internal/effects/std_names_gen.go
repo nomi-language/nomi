@@ -22,6 +22,7 @@ var stdNames = []string{
 	"std::collation",
 	"std::comparable",
 	"std::compiler",
+	"std::compress",
 	"std::contains",
 	"std::context",
 	"std::convert",

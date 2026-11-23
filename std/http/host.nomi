@@ -687,22 +687,6 @@ pub host fn chunked_reader(r: Reader) -> Reader
 
 pub host fn chunked_writer(w: Writer) -> Writer
 
-/// `data` compressed with gzip at `level`, 1 to 9; any other level is
-/// Go's default.
-pub host fn gzip_bytes(data: Bytes, level: Int) -> Bytes
-
-/// The bytes gzip `data` holds, or why it is not gzip.
-pub host fn gunzip(data: Bytes) -> Result<Bytes, String>
-
-/// A writer that compresses into `w` with gzip at `level`. Its flush
-/// flushes the compressor and `w`; closing it writes gzip's end and leaves
-/// `w` open.
-pub host fn gzip_writer(w: Writer, level: Int) -> Writer
-
-/// A reader of `r`'s bytes compressed with gzip at `level`, each read of
-/// `r` flushed through.
-pub host fn gzip_reader(r: Reader, level: Int) -> Reader
-
 /// Go's `multipart.Reader` over `r`; `raw` leaves parts undecoded.
 pub host fn multipart_reader(r: Reader, boundary: String, raw: Bool) -> Handle
 

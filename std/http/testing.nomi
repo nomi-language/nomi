@@ -16,6 +16,7 @@ import
     bool.Bool.{self, False, True}
     bytes.Bytes
     channels.{Channel, Receiver, Sender}
+    compress
     http
     http.{
         Body,
@@ -35,7 +36,7 @@ import
     }
     http::host
     io
-    io.Writer
+    io.{Reader, Writer}
     iter.Iter
     lists.List
     net.Connection
@@ -201,7 +202,9 @@ pub fn decompressed(response: Response) -> Result<Bytes, Error>
         end
 
     if Headers.get(response.headers, "Content-Encoding") == Some("gzip") then
-        host.gunzip(data) |> Result.map_err(fn reason -> Error.Protocol{reason:})
+        compress.reader(.Gzip, Reader.from_bytes(data))
+        |> Reader.read_all()
+        |> Result.map_err(fn e -> Error.Protocol{reason: "${e}"})
     else
         Ok(data)
     end

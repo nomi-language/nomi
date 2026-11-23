@@ -42,6 +42,8 @@ import
     bytes.Bytes
     channels.{Channel, Receiver, Sender}
     code_points.Codepoint
+    compress as compression
+    compress.{Level, LevelNumber}
     context.Context
     display.Display
     duration.Duration
@@ -4364,7 +4366,11 @@ fn compressed(request: Request, response: Response, options: Compress) -> Respon
 
         .Stream(r) ->
             if Headers.has(headers, "Content-Type") and compressible(headers) then
-                gzip_response(varied, headers, Body.Stream(http_host.gzip_reader(r, options.level)))
+                gzip_response(
+                    varied,
+                    headers,
+                    Body.Stream(compression.encoding_reader(.Gzip, r, gzip_level(options.level))),
+                )
             else
                 varied
             end
@@ -4372,7 +4378,7 @@ fn compressed(request: Request, response: Response, options: Compress) -> Respon
         .Produce(produce) ->
             if Headers.has(headers, "Content-Type") and compressible(headers) then
                 body = Body.Produce(fn w ->
-                    gz = http_host.gzip_writer(w, options.level)
+                    gz = compression.writer(.Gzip, w, gzip_level(options.level))
                     produced = produce(gz)
                     closed = Writer.close(gz)
                     Result.flat_map(produced, fn _: Unit -> closed)
@@ -4399,9 +4405,18 @@ fn compressed(request: Request, response: Response, options: Compress) -> Respon
                 gzip_response(
                     varied,
                     sniffed,
-                    Body.Bytes(http_host.gzip_bytes(data, options.level)),
+                    Body.Bytes(compression.encode(.Gzip, data, gzip_level(options.level))),
                 )
             end
+    end
+end
+
+/// `Compress.level` as std::compress takes it: 1 to 9, and the default
+/// for any other.
+fn gzip_level(level: Int) -> Level
+    case LevelNumber.try_from(level)
+        Some(n) -> .Custom(n)
+        None    -> .Default
     end
 end
 

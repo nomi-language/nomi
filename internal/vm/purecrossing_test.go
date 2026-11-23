@@ -98,7 +98,7 @@ func TestUnboundedCrossing_ReadsTheDeclarations(t *testing.T) {
 			}
 		}
 	}
-	for _, name := range []string{"strings.String.repeat", "decimal.Decimal.divide", "decimal.Decimal.pow", "hash.pbkdf2_sha256", "http/host.gunzip"} {
+	for _, name := range []string{"strings.String.repeat", "decimal.Decimal.divide", "decimal.Decimal.pow", "hash.pbkdf2_sha256", "compress/host.decode"} {
 		if !m.unboundedCrossing(name) {
 			t.Errorf("%s does not count as unbounded", name)
 		}
