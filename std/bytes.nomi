@@ -2,6 +2,7 @@ import
     add.Add
     bitwise.{BitwiseAnd, BitwiseNot, BitwiseOr, BitwiseXor}
     bool.Bool
+    code_points.Codepoint
     comparable.Comparable
     comparable.Ordering.{self, Equal, Greater, Less}
     contains.Contains
@@ -496,6 +497,58 @@ impl Bytes
     //! assert Bytes.varint_at(Bytes.from_list([0x04]), 0) == Some((2, 1))
     //
     pub host fn varint_at(data: Bytes, index: Int) -> Option<(Int, NonNegativeInt)>
+
+    /// The code point whose UTF-8 encoding starts at `offset` and the
+    /// count of its bytes, 1 to 4, or None when `offset` is outside the
+    /// buffer or the bytes there are not well-formed UTF-8: a stray
+    /// continuation byte, an overlong form, a surrogate, a value past
+    /// U+10FFFF, or a sequence the buffer ends inside. A tokenizer reads
+    /// text a code point at a time with it, without decoding the rest.
+    //! data = String.to_bytes("aé€")
+    //! assert Bytes.code_point_at(data, 0) == Some(('a', 1))
+    //! assert Bytes.code_point_at(data, 1) == Some((Int.to_codepoint(0xE9)!, 2))
+    //! assert Bytes.code_point_at(data, 3) == Some((Int.to_codepoint(0x20AC)!, 3))
+    //! assert Bytes.code_point_at(data, 2) == None
+    //! assert Bytes.code_point_at(data, 6) == None
+    //! assert Bytes.code_point_at(Bytes.from_list([0xE2, 0x82]), 0) == None
+    //
+    pub host fn code_point_at(data: Bytes, offset: Int) -> Option<(Codepoint, NonNegativeInt)>
+
+    /// Each byte of `a` XOR the byte of `b` at the same index, or None
+    /// when their lengths differ.
+    //! a = Bytes.from_list([0x0F, 0xF0, 0xAA])
+    //! b = Bytes.from_list([0xFF, 0xFF, 0x0A])
+    //! assert Bytes.xor(a, b) == Some(Bytes.from_list([0xF0, 0x0F, 0xA0]))
+    //! assert Bytes.xor(a, Bytes.slice(b, 0, 2)) == None
+    //
+    pub host fn xor(a: Bytes, b: Bytes) -> Option<Bytes>
+
+    /// `data` with each byte XORed with the bytes of `key` repeated from
+    /// its first: how a WebSocket client masks a frame's payload with its
+    /// 4-byte key, and how a repeating-key cipher works. Applying it twice
+    /// with one key gives `data` back. An empty `key` leaves `data` as it
+    /// is.
+    //! key = Bytes.from_list([0x37, 0xFA, 0x21, 0x3D])
+    //! data = String.to_bytes("Hello")
+    //! masked = Bytes.xor_repeating(data, key)
+    //!
+    //! // RFC 6455, section 5.7: "Hello" masked with this key.
+    //! assert masked == Bytes.from_list([0x7F, 0x9F, 0x4D, 0x51, 0x58])
+    //! assert Bytes.xor_repeating(masked, key) == data
+    //
+    pub host fn xor_repeating(data: Bytes, key: Bytes) -> Bytes
+
+    /// A buffer of `length` bytes, each `b`. Its cost grows with `length`.
+    //! assert Bytes.fill(3, 0x2A) == Bytes.from_list([0x2A, 0x2A, 0x2A])
+    //! assert Bytes.fill(0, 0x2A) == Bytes.from_list([])
+    //
+    pub host fn fill(length: NonNegativeInt, b: Byte) -> Bytes
+
+    /// The bytes of `data` in the opposite order, as a big-endian number
+    /// reads as a little-endian one.
+    //! assert Bytes.reverse(Bytes.from_list([1, 2, 3])) == Bytes.from_list([3, 2, 1])
+    //
+    pub host fn reverse(data: Bytes) -> Bytes
 end
 
 /// `Bytes.index_of` from a clamped index.

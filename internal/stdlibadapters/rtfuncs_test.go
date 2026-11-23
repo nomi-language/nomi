@@ -45,6 +45,7 @@ import (
 	"time"
 
 	"github.com/nomi-language/nomi/hostadapt"
+	"github.com/nomi-language/nomi/internal/stdhash"
 	"github.com/nomi-language/nomi/internal/stdlibbindings"
 	"github.com/nomi-language/nomi/rt"
 )
@@ -460,12 +461,6 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"bytes.Bytes.concat":             pairs(blobs...),
 		"bytes.bytes_compare":            pairs(blobs...),
 		"bytes.Bytes.contains":           holds,
-		"hash.sha256":                    unary(blobs...),
-		"hash.sha512":                    unary(blobs...),
-		"hash.md5":                       unary(blobs...),
-		"hash.sha1":                      unary(blobs...),
-		"hash.hmac_sha256":               pairs(blobs...),
-		"hash.hmac_sha512":               pairs(blobs...),
 		"hash.equal_in_constant_time":    pairs(blobs...),
 		// A sealed value has a random nonce, so a good key is recorded by
 		// shape; the vector below was sealed under "k"*32 with the nonce
@@ -953,6 +948,9 @@ func canonText(v rt.Value, shapeOnly bool) string {
 		return "Supervisor"
 	case rt.BytesBuilder:
 		return scalar("Builder", fmt.Sprintf("%q", string(rt.BytesBuilderToBytes(x))))
+	case rt.Hasher:
+		// What it would finish as: its state is opaque.
+		return scalar("Hasher", fmt.Sprintf("%x", string(stdhash.HasherFinish(x))))
 	case rt.HostHandle:
 		// The handle's Go type, not its contents: a fresh handle is a new
 		// pointer.

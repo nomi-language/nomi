@@ -4,6 +4,7 @@ import (
 	"encoding/hex"
 	"strings"
 
+	"github.com/nomi-language/nomi/internal/stdhash"
 	"github.com/nomi-language/nomi/internal/stdhttp"
 	"github.com/nomi-language/nomi/rt"
 )
@@ -38,7 +39,45 @@ func cryptoCases() map[string][]hostCase {
 	edPubPEM := string(stdhttp.SigPublicToPEM(rt.Bytes(sigEdPub)))
 	message := hBytes("hello")
 	edSig := string(stdhttp.SigSign(rt.Bytes(sigEdPriv), 0, rt.Bytes("hello")))
+	// std/hash's digests: each algorithm's code over a few inputs, and a
+	// Hasher of each, plain and HMAC, part way through one.
+	blobs := []any{hBytes(""), hBytes("abc"), hBytes("\x00\xff"), hBytes(strings.Repeat("0123456789", 30))}
+	var digests, macs, fresh, keyed, updates, hashers []hostCase
+	var started []any
+	for code := range int64(13) {
+		fresh = append(fresh, hostCase{args: args(hInt(code))})
+		for _, b := range blobs {
+			digests = append(digests, hostCase{args: args(hInt(code), b)})
+		}
+		for _, k := range []any{hBytes(""), hBytes("key"), hBytes(strings.Repeat("k", 200))} {
+			keyed = append(keyed, hostCase{args: args(hInt(code), k)})
+			macs = append(macs, hostCase{args: args(hInt(code), k, hBytes("The quick brown fox"))})
+		}
+		h := stdhash.HasherUpdate(stdhash.HasherNew(code), "ab")
+		started = append(started, h, stdhash.HasherUpdate(stdhash.HasherNewHMAC(code, "key"), "ab"))
+	}
+	for _, h := range started {
+		hashers = append(hashers, hostCase{args: args(h)})
+		for _, b := range blobs[:3] {
+			updates = append(updates, hostCase{args: args(h, b)})
+		}
+	}
+	var shakes []hostCase
+	for _, b := range blobs[:3] {
+		for _, n := range []any{hInt(0), hInt(1), hInt(32), hInt(200)} {
+			shakes = append(shakes, hostCase{args: args(b, n)})
+		}
+	}
+	shakes = append(shakes, hostCase{args: args(hBytes(""), hBig("18446744073709551616"))})
 	return map[string][]hostCase{
+		"hash.digest_by":       digests,
+		"hash.hmac_by":         macs,
+		"hash.hasher_new":      fresh,
+		"hash.hasher_new_hmac": keyed,
+		"hash.Hasher.update":   updates,
+		"hash.Hasher.finish":   hashers,
+		"hash.shake128":        shakes,
+		"hash.shake256":        shakes,
 		"hash.pbkdf2_sha256": cases(
 			args(hBytes("passwd"), hBytes("salt"), hInt(1), hInt(64)),
 			args(hBytes(""), hBytes(""), hInt(2), hInt(16)),

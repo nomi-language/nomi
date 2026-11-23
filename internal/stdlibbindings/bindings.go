@@ -5,6 +5,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdcalendar"
 	"github.com/nomi-language/nomi/internal/stdcsv"
 	"github.com/nomi-language/nomi/internal/stdformat"
+	"github.com/nomi-language/nomi/internal/stdhash"
 	"github.com/nomi-language/nomi/internal/stdhttp"
 	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/internal/stdlocale"
@@ -57,7 +58,8 @@ type Binding struct {
 	// operand's value grows, rather than its size: `strings.String.repeat`
 	// (its count), `decimal.Decimal.divide`, `round`, `round_exact`, `sqrt`
 	// and `sqrt_exact` (their scale), `decimal.Decimal.pow` (its exponent),
-	// `hash.pbkdf2_sha256` (its iterations), `http/host.gunzip` (what the
+	// `hash.pbkdf2_sha256` (its iterations), `hash.shake128`, `shake256`
+	// and `bytes.Bytes.fill` (the length asked for), `http/host.gunzip` (what the
 	// data expands to), and `wasm/host.compile` and `wasm/host.run` (what
 	// the module's code does). A call into Go is not interrupted, and an
 	// evaluation's steps bound only the size of what it builds, so an
@@ -425,12 +427,14 @@ func RtFuncs() []Binding {
 		{Name: "int.Int.to_byte", Fn: rt.IntToByte, Pure: true},
 		{Name: "bytes.Byte.to_int", Fn: rt.ByteToInt, Pure: true},
 		{Name: "bytes.Bytes.length", Fn: rt.BytesLength, Pure: true},
-		{Name: "hash.sha256", Fn: rt.SHA256, Pure: true},
-		{Name: "hash.sha512", Fn: rt.SHA512, Pure: true},
-		{Name: "hash.md5", Fn: rt.MD5, Pure: true},
-		{Name: "hash.sha1", Fn: rt.SHA1, Pure: true},
-		{Name: "hash.hmac_sha256", Fn: rt.HMACSHA256, Pure: true},
-		{Name: "hash.hmac_sha512", Fn: rt.HMACSHA512, Pure: true},
+		{Name: "hash.digest_by", Fn: stdhash.Digest, Pure: true},
+		{Name: "hash.hmac_by", Fn: stdhash.HMAC, Pure: true},
+		{Name: "hash.hasher_new", Fn: stdhash.HasherNew, Pure: true},
+		{Name: "hash.hasher_new_hmac", Fn: stdhash.HasherNewHMAC, Pure: true},
+		{Name: "hash.Hasher.update", Fn: stdhash.HasherUpdate, Pure: true},
+		{Name: "hash.Hasher.finish", Fn: stdhash.HasherFinish, Pure: true},
+		{Name: "hash.shake128", Fn: stdhash.Shake128, Pure: true, Unbounded: true},
+		{Name: "hash.shake256", Fn: stdhash.Shake256, Pure: true, Unbounded: true},
 		{Name: "hash.equal_in_constant_time", Fn: rt.EqualInConstantTime, Pure: true},
 		{Name: "hash.pbkdf2_sha256", Fn: rt.PBKDF2SHA256, Pure: true, Unbounded: true},
 		{Name: "signatures/host.generate_ed25519", Fn: stdhttp.SigGenerateEd25519, World: Outside},
@@ -899,6 +903,18 @@ func RtFuncs() []Binding {
 		{Name: "bytes.Bytes.float64_le_at", Fn: rt.BytesFloat64LEAt, Pure: true},
 		{Name: "bytes.Bytes.uvarint_at", Fn: rt.BytesUvarintAt, Pure: true},
 		{Name: "bytes.Bytes.varint_at", Fn: rt.BytesVarintAt, Pure: true},
+		{Name: "bytes.Bytes.xor", Fn: rt.BytesXor, Pure: true},
+		{Name: "bytes.Bytes.xor_repeating", Fn: rt.BytesXorRepeating, Pure: true},
+		{Name: "bytes.Bytes.fill", Fn: rt.BytesFill, Pure: true, Unbounded: true},
+		{Name: "bytes.Bytes.reverse", Fn: rt.BytesReverse, Pure: true},
+		{Name: "bytes.Bytes.code_point_at", Fn: rt.BytesCodePointAt, Pure: true},
+		{Name: "checksum.crc32_update", Fn: rt.Crc32Update, Pure: true},
+		{Name: "checksum.crc32c_update", Fn: rt.Crc32cUpdate, Pure: true},
+		{Name: "checksum.crc64_iso_update", Fn: rt.Crc64IsoUpdate, Pure: true},
+		{Name: "checksum.crc64_ecma_update", Fn: rt.Crc64EcmaUpdate, Pure: true},
+		{Name: "checksum.adler32_update", Fn: rt.Adler32Update, Pure: true},
+		{Name: "checksum.fnv1a_32_update", Fn: rt.Fnv1a32Update, Pure: true},
+		{Name: "checksum.fnv1a_64_update", Fn: rt.Fnv1a64Update, Pure: true},
 		{Name: "bytes.builder_new", Fn: rt.BytesBuilderNew, Pure: true},
 		{Name: "bytes.Builder.length", Fn: rt.BytesBuilderLength, Pure: true},
 		{Name: "bytes.Builder.to_bytes", Fn: rt.BytesBuilderToBytes, Pure: true},

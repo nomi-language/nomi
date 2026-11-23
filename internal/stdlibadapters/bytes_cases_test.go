@@ -7,9 +7,10 @@ import (
 )
 
 // bytePrimitiveCases are the argument sets of std/bytes's reads at an
-// index, searches, UTF-8 repair and Builder, and of std/int's and
-// std/float's machine-word rows: the rows that joined the table with
-// rt/bytesread.go, rt/bytesbuilder.go and rt/fixedwidth.go.
+// index, searches, UTF-8 repair, Builder and operations over whole buffers,
+// of std/checksum, and of std/int's and std/float's machine-word rows: the
+// rows that joined the table with rt/bytesread.go, rt/bytesbuilder.go,
+// rt/fixedwidth.go, rt/bytesbulk.go and rt/checksum.go.
 func bytePrimitiveCases() map[string][]hostCase {
 	blobs := []any{hBytes(""), hBytes("\x00"), hBytes("ab\r\ncd\r\n"), hBytes("\xff\xfe"), hBytes("héllo"),
 		hBytes("\x01\x02\x03\x04\x05\x06\x07\x08\x09"), hBytes("\xff\xff\xff\xff\xff\xff\xff\xff"), hBytes("aaaa")}
@@ -59,7 +60,35 @@ func bytePrimitiveCases() map[string][]hostCase {
 			widths = append(widths, hostCase{args: args(n, hInt(w))})
 		}
 	}
+	var fills, points, running []hostCase
+	for _, n := range []any{hInt(0), hInt(1), hInt(5), hBig("18446744073709551616")} {
+		for _, b := range []byte{0, 0x2a} {
+			fills = append(fills, hostCase{args: args(n, hByte(b))})
+		}
+	}
+	for _, d := range append([]any{hBytes("aé€😀")}, ill...) {
+		for _, i := range []any{hInt(-1), hInt(0), hInt(1), hInt(2), hInt(3), hBig("18446744073709551616")} {
+			points = append(points, hostCase{args: args(d, i)})
+		}
+	}
+	for _, sum := range []any{hInt(0), hInt(1), hInt(0x811C9DC5), hBig("14695981039346656037"), hInt(-1)} {
+		for _, d := range []any{hBytes(""), hBytes("123456789"), hBytes("\xff\x00")} {
+			running = append(running, hostCase{args: args(sum, d)})
+		}
+	}
 	return map[string][]hostCase{
+		"bytes.Bytes.xor":                pairs(blobs...),
+		"bytes.Bytes.xor_repeating":      pairs(blobs...),
+		"bytes.Bytes.fill":               fills,
+		"bytes.Bytes.reverse":            unary(blobs...),
+		"bytes.Bytes.code_point_at":      points,
+		"checksum.crc32_update":          running,
+		"checksum.crc32c_update":         running,
+		"checksum.crc64_iso_update":      running,
+		"checksum.crc64_ecma_update":     running,
+		"checksum.adler32_update":        running,
+		"checksum.fnv1a_32_update":       running,
+		"checksum.fnv1a_64_update":       running,
 		"bytes.Bytes.to_string_lossy":    unary(append(append([]any{}, blobs...), ill...)...),
 		"bytes.Bytes.valid_utf8_length":  unary(append(append([]any{}, blobs...), ill...)...),
 		"bytes.Bytes.concat_all":         unary(rtList(), rtList(hBytes("ab"), hBytes(""), hBytes("\xff"))),
