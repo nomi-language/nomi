@@ -22,12 +22,12 @@ import (
 // compared with one a file holds. std declares the value an Int; a
 // running value takes its low 32 or 64 bits, as std/int's wrapping
 // operations read an operand.
-
-var (
-	castagnoli = crc32.MakeTable(crc32.Castagnoli)
-	crc64ISO   = crc64.MakeTable(crc64.ISO)
-	crc64ECMA  = crc64.MakeTable(crc64.ECMA)
-)
+//
+// The CRC tables are Go's, which crc32.MakeTable and crc64.MakeTable build
+// once, on the first call that names their polynomial, and answer from
+// then on. So each function asks for its table when it runs, and a
+// program that never computes a CRC-32C or CRC-64 never builds one (41
+// KiB of heap for the three on wasm).
 
 // Crc32Update is `checksum.crc32_update`: CRC-32 (IEEE 802.3, as zip,
 // gzip and PNG use) continued over data.
@@ -38,19 +38,19 @@ func Crc32Update(crc Int, data Bytes) int64 {
 // Crc32cUpdate is `checksum.crc32c_update`: CRC-32C (Castagnoli, as iSCSI,
 // ext4 and Kafka use) continued over data.
 func Crc32cUpdate(crc Int, data Bytes) int64 {
-	return int64(crc32.Update(uint32(crc.Low64()), castagnoli, BytesView(data)))
+	return int64(crc32.Update(uint32(crc.Low64()), crc32.MakeTable(crc32.Castagnoli), BytesView(data)))
 }
 
 // Crc64IsoUpdate is `checksum.crc64_iso_update`: CRC-64 with the ISO 3309
 // polynomial continued over data.
 func Crc64IsoUpdate(crc Int, data Bytes) Int {
-	return UintInt(crc64.Update(crc.Low64(), crc64ISO, BytesView(data)))
+	return UintInt(crc64.Update(crc.Low64(), crc64.MakeTable(crc64.ISO), BytesView(data)))
 }
 
 // Crc64EcmaUpdate is `checksum.crc64_ecma_update`: CRC-64 with the ECMA-182
 // polynomial continued over data.
 func Crc64EcmaUpdate(crc Int, data Bytes) Int {
-	return UintInt(crc64.Update(crc.Low64(), crc64ECMA, BytesView(data)))
+	return UintInt(crc64.Update(crc.Low64(), crc64.MakeTable(crc64.ECMA), BytesView(data)))
 }
 
 // Adler32Update is `checksum.adler32_update`: Adler-32 (RFC 1950, as zlib
