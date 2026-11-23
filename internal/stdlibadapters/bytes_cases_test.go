@@ -21,13 +21,17 @@ func bytePrimitiveCases() map[string][]hostCase {
 		for _, n := range needles {
 			inData = append(inData, hostCase{args: args(d, n)})
 			for _, from := range []int64{-1, 0, 3, 100} {
-				withFrom = append(withFrom, hostCase{args: args(d, n, hInt(from))})
+				for _, stop := range []int64{2, 100} {
+					withFrom = append(withFrom, hostCase{args: args(d, n, hInt(from), hInt(stop))})
+				}
 			}
 		}
 		for _, b := range []byte{0, 'a', 0xff} {
 			holds = append(holds, hostCase{args: args(d, hByte(b))})
 			for _, from := range []int64{-5, 0, 1, 100} {
-				byteFrom = append(byteFrom, hostCase{args: args(d, hByte(b), hInt(from))})
+				for _, stop := range []int64{2, 100} {
+					byteFrom = append(byteFrom, hostCase{args: args(d, hByte(b), hInt(from), hInt(stop))})
+				}
 			}
 		}
 		for _, i := range []any{hInt(-1), hInt(0), hInt(1), hInt(4), hInt(8), hBig("18446744073709551616")} {
@@ -58,6 +62,12 @@ func bytePrimitiveCases() map[string][]hostCase {
 	for _, n := range ints {
 		for _, w := range []int64{1, 8, 32, 64, 100} {
 			widths = append(widths, hostCase{args: args(n, hInt(w))})
+		}
+	}
+	var shifts []hostCase
+	for _, b := range []byte{0, 1, 0x81, 0xff} {
+		for _, n := range []any{hInt(0), hInt(1), hInt(7), hInt(8), hBig("18446744073709551616")} {
+			shifts = append(shifts, hostCase{args: args(hByte(b), n)})
 		}
 	}
 	var fills, points, running []hostCase
@@ -98,6 +108,10 @@ func bytePrimitiveCases() map[string][]hostCase {
 		"bytes.Bytes.last_index_of_byte": holds,
 		"bytes.index_of_any_from":        withFrom,
 		"bytes.Bytes.last_index_of_any":  inData,
+		"bytes.index_of_none_from":       withFrom,
+		"bytes.Bytes.last_index_of_none": inData,
+		"bytes.Byte.wrapping_shift_left":          shifts,
+		"bytes.Byte.wrapping_shift_right":         shifts,
 		"bytes.Bytes.contains_bytes":     inData,
 		"bytes.Bytes.starts_with":        inData,
 		"bytes.Bytes.ends_with":          inData,

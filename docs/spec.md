@@ -5351,8 +5351,10 @@ end
   shift by a count past 2^34 traps, since its result would not fit in
   memory: `shift count 17179869185 is too large: the result would have more than 17179869184 bits`.
 - `Byte` has `&&&`, `|||`, `^^^` and `~~~`, whose results stay within 8 bits
-  (`~~~b` is `255 - b`). It has no shift, since a left shift could carry bits
-  past 8: shift the `Int` (`Byte.to_int(b) <<< 1`). `b <<< 1` is ``no impl of
+  (`~~~b` is `255 - b`). It has no shift operator, since a left shift could
+  carry bits past 8: shift the `Int` (`Byte.to_int(b) <<< 1`), or call
+  `Byte.wrapping_shift_left` and `Byte.wrapping_shift_right`, which drop the
+  bits moved out. `b <<< 1` is ``no impl of
   `ShiftLeft` for `Byte` (required via shift left operator `<<<`)``.
 - The C-family spellings are parse errors that name the Nomi one: `a << n` is
   ``Nomi spells shift left `<<<`: write `a <<< n`, not `a << n` ``, and the

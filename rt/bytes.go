@@ -1,6 +1,7 @@
 package rt
 
 import (
+	"fmt"
 	"strings"
 	"unicode/utf8"
 )
@@ -74,6 +75,36 @@ func IntToByte(n Int) Option[Byte] {
 
 // ByteToInt is `Byte.to_int`.
 func ByteToInt(b Byte) int64 { return int64(b) }
+
+// ByteShiftLeft is `Byte.wrapping_shift_left`: b's bits moved n places up, the bits
+// moved past the eighth dropped, so a shift of 8 or more is 0.
+func ByteShiftLeft(b Byte, n Int) Byte {
+	k := shiftCount(n)
+	if k >= 8 {
+		return 0
+	}
+	return b << k
+}
+
+// ByteShiftRight is `Byte.wrapping_shift_right`: b's bits moved n places down, zeros
+// moving in from the top, so a shift of 8 or more is 0.
+func ByteShiftRight(b Byte, n Int) Byte {
+	k := shiftCount(n)
+	if k >= 8 {
+		return 0
+	}
+	return b >> k
+}
+
+// shiftCount is a Byte shift's count, a NonNegativeInt, saturated: every
+// count past int64 shifts all eight bits out, as 8 does.
+func shiftCount(n Int) int64 {
+	k := n.Saturated()
+	if k < 0 {
+		Trap(fmt.Sprintf("a Byte shift's count is a NonNegativeInt, got %d", k))
+	}
+	return k
+}
 
 // BytesLength is `Bytes.length`: the count of octets.
 //
