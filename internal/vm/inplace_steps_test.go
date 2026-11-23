@@ -157,3 +157,29 @@ func TestInPlace_AnEmptyLiteralStartsAsANonEmptyOneDoes(t *testing.T) {
 	}
 	requireCopyingCostsMore(t, "a vector by a fold from Vector[]", cases[1].empty, stepBytes(t, cases[1].empty))
 }
+
+// TestInPlace_AFoldStepCostsWhatATailCallDoes: a push or a put in a fold's
+// step allocates what the same update does in a tail call, give or take a
+// boxed value: running the step as a callback costs no copy of the
+// machine per step.
+func TestInPlace_AFoldStepCostsWhatATailCallDoes(t *testing.T) {
+	const mapTail = `import std::io
+
+fn fill(m: Map<Int, Int>, i: Int, n: Int) -> Map<Int, Int>
+    if i >= n then m else fill(Map.put(m, i, i), i + 1, n)
+end
+
+fn main()
+    io.print(Map.size(fill({}, 0, %d)))
+end
+`
+	const mapFold = `import std::io
+
+fn main()
+    m = Iter.reduce(0..%d, {}, fn acc, x -> Map.put(acc, x, x))
+    io.print(Map.size(m))
+end
+`
+	requireNear(t, "a push in a fold", stepBytes(t, folded("Vector[-1]", lambdaPush)), stepBytes(t, seeded(vecTail, "Vector[-1]")), "a push in a tail call")
+	requireNear(t, "a put in a fold", stepBytes(t, oneFile(mapFold)), stepBytes(t, oneFile(mapTail)), "a put in a tail call")
+}
