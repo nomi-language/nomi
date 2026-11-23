@@ -152,7 +152,7 @@ func checkLoweringStored(ctx context.Context, cfg config, path, src string, in *
 			}
 			visible := importClosureOf(key, imports)
 			for _, h := range moved {
-				if seesHeader(h, visible) {
+				if h.RelevantTo(visible) {
 					lower[key] = true
 					break
 				}
