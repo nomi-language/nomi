@@ -9,6 +9,9 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/nomi-language/nomi/internal/artifactcache"
 )
 
 func gzipped(t *testing.T, data string) []byte {
@@ -157,4 +160,144 @@ func TestRunner_StdCompilerHasNoLeanRunner(t *testing.T) {
 	if err == nil || err.Error() != want {
 		t.Fatalf("got %v, want %q", err, want)
 	}
+}
+
+// setAge sets path's modification time to age ago.
+func setAge(t *testing.T, path string, age time.Duration) {
+	t.Helper()
+	at := time.Now().Add(-age)
+	if err := os.Chtimes(path, at, at); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// makePruneDue ages the files directly under releases, which are only the
+// mark of its last prune, so the next runner answered prunes it
+// (artifactcache.Due).
+func makePruneDue(t *testing.T, releases string) {
+	t.Helper()
+	entries, err := os.ReadDir(releases)
+	if err != nil {
+		t.Fatal(err)
+	}
+	marks := 0
+	for _, e := range entries {
+		if !e.IsDir() {
+			setAge(t, filepath.Join(releases, e.Name()), 2*sweepEvery)
+			marks++
+		}
+	}
+	if marks != 1 {
+		t.Fatalf("%d files under %s, want the one mark of its last prune", marks, releases)
+	}
+}
+
+// plantRelease makes version's directory under releases, holding a runner
+// for host, last used age ago.
+func plantRelease(t *testing.T, releases, version string, host Target, age time.Duration) {
+	t.Helper()
+	dir := filepath.Join(releases, version, host.GOOS+"_"+host.GOARCH)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, exeName("nomi-vm", host.GOOS)), []byte("plain runner"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	setAge(t, filepath.Join(releases, version), age)
+}
+
+// releasesLeft names the release directories under releases, in order.
+func releasesLeft(t *testing.T, releases string) string {
+	t.Helper()
+	entries, err := os.ReadDir(releases)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, e := range entries {
+		if e.IsDir() {
+			out = append(out, e.Name())
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+// TestReleaseRunners_AReleaseNothingUsedIsPruned: answering a release's
+// runner marks the release's directory used, and the prune it runs at most
+// once a day removes another release's directory nothing has used for
+// artifactcache.Unused, keeps one used within it, and keeps the running
+// release's whatever its age.
+func TestReleaseRunners_AReleaseNothingUsedIsPruned(t *testing.T) {
+	host := Target{GOOS: runtime.GOOS, GOARCH: runtime.GOARCH}
+	r := standInReleaseOn(t, host)
+	unpacked := carryRunners(t)
+	releases := filepath.Join(r.cache, "nomi-vm")
+	if _, err := Runner(host, Variant{}, nil); err != nil {
+		t.Fatal(err)
+	}
+	plantRelease(t, releases, "v1.0.0", host, artifactcache.Unused+time.Hour)
+	plantRelease(t, releases, "v1.1.0", host, artifactcache.Unused-time.Hour)
+	setAge(t, filepath.Join(releases, "v9.9.9"), 3*artifactcache.Unused)
+	makePruneDue(t, releases)
+	if _, err := Runner(host, Variant{}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := releasesLeft(t, releases), "v1.1.0 v9.9.9"; got != want {
+		t.Fatalf("releases left: %q, want %q", got, want)
+	}
+	info, err := os.Stat(filepath.Join(releases, "v9.9.9"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if age := time.Since(info.ModTime()); age > time.Hour {
+		t.Fatalf("the running release's directory reads as last used %v ago after a runner was answered from it", age)
+	}
+	if *unpacked != 1 {
+		t.Fatalf("%d runners unpacked, want 1: the second answer is the cached runner", *unpacked)
+	}
+	// Within the day, a runner answered runs no prune.
+	plantRelease(t, releases, "v1.0.0", host, artifactcache.Unused+time.Hour)
+	if _, err := Runner(host, Variant{}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := releasesLeft(t, releases), "v1.0.0 v1.1.0 v9.9.9"; got != want {
+		t.Fatalf("releases left after a second answer within the day: %q, want %q", got, want)
+	}
+	r.noGoRan(t)
+}
+
+// TestReleaseRunners_APrunedReleaseUnpacksAgain: a release whose directory
+// another release pruned unpacks the runner it carries again on its next
+// build.
+func TestReleaseRunners_APrunedReleaseUnpacksAgain(t *testing.T) {
+	host := Target{GOOS: runtime.GOOS, GOARCH: runtime.GOARCH}
+	r := standInReleaseOn(t, host)
+	unpacked := carryRunners(t)
+	releases := filepath.Join(r.cache, "nomi-vm")
+	lean := Variant{NoNetwork: true}
+	if _, err := Runner(host, lean, nil); err != nil {
+		t.Fatal(err)
+	}
+	setAge(t, filepath.Join(releases, "v9.9.9"), artifactcache.Unused+time.Hour)
+	makePruneDue(t, releases)
+	ReleaseVersion = "v10.0.0"
+	if _, err := Runner(host, lean, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := releasesLeft(t, releases), "v10.0.0"; got != want {
+		t.Fatalf("releases left: %q, want %q", got, want)
+	}
+	ReleaseVersion = "v9.9.9"
+	got, err := Runner(host, lean, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(releases, "v9.9.9", host.GOOS+"_"+host.GOARCH, exeName(lean.BinaryName(), host.GOOS))
+	if data, _ := os.ReadFile(got); got != want || string(data) != "lean runner" {
+		t.Fatalf("got %s holding %q, want %s holding the lean runner", got, data, want)
+	}
+	if *unpacked != 3 {
+		t.Fatalf("%d runners unpacked, want 3: v9.9.9's, v10.0.0's and v9.9.9's again", *unpacked)
+	}
+	r.noGoRan(t)
 }

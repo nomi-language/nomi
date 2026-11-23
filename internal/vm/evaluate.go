@@ -402,5 +402,15 @@ func (m *Machine) crossingEffect(name, from string) (call string, kind evalRefus
 	default:
 		return "", refuseNothing
 	}
-	return fmt.Sprintf("%s calls %s", from, name), kind
+	return fmt.Sprintf("%s calls %s", from, m.crossingName(name)), kind
+}
+
+// crossingName is how a refusal names the crossing keyed name: the name an
+// intrinsic is written by where its key is the machine's own
+// (intrinsic.written), and otherwise its key.
+func (m *Machine) crossingName(name string) string {
+	if in, ok := m.hosts[name]; ok && in.written != "" {
+		return in.written
+	}
+	return name
 }

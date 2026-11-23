@@ -3814,7 +3814,12 @@ hash the seed keys: a refinement's rule, a typed literal's handler or a
 checked literal's `check` that can reach one is an error with the code
 `seeded-hash` (§19 *Effects*). Building a `Map` or `Set` there is not
 reading a hash: a Map iterates in insertion order and compares by `==`,
-so its answers are the same under every seed. Neither is the hash of an
+so its answers are the same under every seed. A key of a type with a
+hand-written `impl Hashable` is hashed by running it, so keying a Map
+there by such a type whose `hash` reads a hash is the same error: where
+that hash disagrees with `==`, it decides which keys share an entry, and
+a `hash` that can fail on the value it computes fails under some seeds
+only. Neither is the hash of an
 Int, a Float, a Byte or `Unit`, which no seed keys: `Hashable.hash(n)` of
 an Int is `n`, for an Int past 64 bits too.
 
