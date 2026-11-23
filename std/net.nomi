@@ -15,10 +15,12 @@
 //#
 //# `net.dial_unix` and `net.listen_unix` do the same over a Unix socket's
 //# path, which a local server such as Postgres or Docker listens on, and
-//# give the same `Connection` and `Listener`. Dialing runs under the
-//# context in force, and a connection's reads and writes stop when the task
-//# that opened it is cancelled. std::tls runs TLS over the same
-//# `Connection`. Datagrams, UDP and Unix, are std::udp's.
+//# give the same `Connection` and `Listener`, and `net.inherited_listeners`
+//# gives the listeners a service manager such as systemd started the
+//# program with. Dialing runs under the context in force, and a
+//# connection's reads and writes stop when the task that opened it is
+//# cancelled. std::tls runs TLS over the same `Connection`. Datagrams, UDP
+//# and Unix, are std::udp's.
 
 import
     bool.Bool.{self, False, True}
@@ -106,6 +108,19 @@ impl Connection
     /// is sent (`SO_SNDBUF`); the system may round or cap it.
     pub fn set_write_buffer(conn: Connection, bytes: Int) -> Result<Unit, Error>
         http_host.socket_set(conn.handle, "write_buffer", bytes) |> Result.map_err(Error.from_parts)
+    end
+
+    /// How many bytes the system holds of what arrives before it is read
+    /// (`SO_RCVBUF`). It may differ from what `set_read_buffer` asked:
+    /// Linux doubles it.
+    pub fn read_buffer(conn: Connection) -> Result<Int, Error>
+        http_host.socket_get(conn.handle, "read_buffer") |> Result.map_err(Error.from_parts)
+    end
+
+    /// How many bytes the system holds of what is written before it is
+    /// sent (`SO_SNDBUF`), as `read_buffer` reads.
+    pub fn write_buffer(conn: Connection) -> Result<Int, Error>
+        http_host.socket_get(conn.handle, "write_buffer") |> Result.map_err(Error.from_parts)
     end
 
     /// Whether small writes go out at once (`True`, Go's default) or wait
@@ -608,6 +623,32 @@ fn listen_on(network: String, address: String, options: ListenOptions) -> Result
         |> Result.map_err(Error.from_parts)?
 
     Ok(Listener{handle:})
+end
+
+/// The listening sockets a service manager started the program with, in
+/// the order it passed them. The protocol is systemd's socket activation,
+/// which a parent that restarts the program without closing its sockets
+/// can follow too: `LISTEN_PID` is this process's id, `LISTEN_FDS` counts
+/// the sockets from descriptor 3 on, and `LISTEN_FDNAMES` names them. With
+/// `name`, only those named so (systemd's `FileDescriptorName`, by default
+/// the socket unit's name; `"unknown"` when nothing names them). The
+/// variables are read from the process's environment, not from
+/// `Startup.env`, since the sockets belong to the process.
+///
+/// An empty list when none were passed, or when `LISTEN_PID` names another
+/// process, and always on Windows, which has no such protocol. A datagram
+/// socket among them is `udp.inherited_sockets`'. Each socket is taken
+/// once for the process: every call returns the same listeners, so no
+/// socket is opened twice, and one closed stays closed. A Unix socket's
+/// file stays when it closes, since the service manager made it. Pass one
+/// to `http.Server`'s `listener` to serve HTTP on it.
+//! assert net.inherited_listeners() |> Result.map(List.length) == Ok(0)
+//! assert net.inherited_listeners(name: Some("web")) |> Result.map(List.length) == Ok(0)
+//
+pub fn inherited_listeners(name: Option<String> = None) -> Result<List<Listener>, Error>
+    http_host.inherited_listeners(name)
+    |> Result.map(fn handles -> handles |> Iter.map(Listener.of_handle) |> Iter.to_list())
+    |> Result.map_err(Error.from_parts)
 end
 
 /// Handles each connection `listener` accepts with `handler`, each as a

@@ -76,14 +76,24 @@ func udpOpen(fr *rt.Frame, network, address string, bind, reuseAddress, reusePor
 	if err != nil {
 		return fail(err)
 	}
-	c := pc.(net.Conn)
+	file := ""
+	if network == "unixgram" && address != "" && address[0] != '@' {
+		file = address
+	}
+	return rt.Ok[rt.NetConn, *rt.List[string]](rt.NewNetConn(boundSocket(pc.(net.Conn), file)))
+}
+
+// boundSocket wraps a bound datagram socket, as a listener is held: tied
+// to no task, and closed by the program's drain. Closing it removes the
+// Unix socket file at file, "" for none.
+func boundSocket(c net.Conn, file string) *conn {
 	x := connWith(context.Background(), c)
 	var once sync.Once
 	closeSocket := func() {
 		once.Do(func() {
 			_ = c.Close()
-			if network == "unixgram" && address != "" && address[0] != '@' {
-				_ = os.Remove(address)
+			if file != "" {
+				_ = os.Remove(file)
 			}
 		})
 	}
@@ -92,7 +102,7 @@ func udpOpen(fr *rt.Frame, network, address string, bind, reuseAddress, reusePor
 		unhook()
 		closeSocket()
 	}
-	return rt.Ok[rt.NetConn, *rt.List[string]](rt.NewNetConn(x))
+	return x
 }
 
 // ipNetwork is "udp4" or "udp6" for a "udp" address whose host is an IP

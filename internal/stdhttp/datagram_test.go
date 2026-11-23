@@ -104,6 +104,7 @@ fn main()
     io.print("multicast ${done(Socket.set_multicast_ttl(client, 3))} ${Socket.multicast_ttl(client)} ${done(Socket.set_multicast_loopback(client, False))} ${Socket.multicast_loopback(client)}")
     io.print("ttl ${done(Socket.set_ttl(client, 9))} ${Socket.ttl(client)}")
     io.print("buffers ${done(Socket.set_read_buffer(client, 65_536))} ${done(Socket.set_write_buffer(client, 65_536))}")
+    io.print("buffer sizes ${Socket.read_buffer(client) |> Result.map(fn n -> n >= 65_536)} ${Socket.write_buffer(client) |> Result.map(fn n -> n >= 65_536)}")
     io.print("in use ${udp.bind("${Socket.local_address(client)}") |> Result.map(fn _ -> "bound")}")
 
     idle = udp.bind("127.0.0.1:0")!
@@ -122,6 +123,7 @@ fn main()
     _ = Supervisor.spawn(App.work, fn -> net.serve(listener, echo, App.work))
     conn = net.dial_unix(path)!
     io.print("unix buffers ${done(Connection.set_read_buffer(conn, 8_192))} ${done(Socket.set_ttl(udp.bind_unix("DIR/g.sock")!, 3))}")
+    io.print("unix buffer sizes ${Connection.read_buffer(conn) |> Result.map(fn n -> n > 0)} ${Connection.write_buffer(conn) |> Result.map(fn n -> n > 0)}")
     _ = Writer.write_text(Connection.writer(conn), "ping\n")
     io.print("unix ${Reader.read_line(Connection.reader(conn))! |> Option.with_default("-")} ${Connection.remote_address(conn) == path} ${net.Listener.address(listener) == path}")
     Connection.close(conn)
@@ -155,6 +157,8 @@ func TestDatagram_UDPAndUnixStreamEndToEnd(t *testing.T) {
 		"multicast ok Ok(3) ok Ok(False)",
 		"ttl ok Ok(9)",
 		"buffers ok ok",
+		"buffer sizes Ok(True) Ok(True)",
+		"unix buffer sizes Ok(True) Ok(True)",
 		"is already in use)",
 		"after stop after",
 		"closed Err(the connection is closed)",
@@ -256,20 +260,30 @@ fn main()
     end
 
     io.print("not a group ${done(Socket.join_group(receiver, "10.0.0.1"))}")
+    io.print("interface ${done(Socket.set_multicast_interface(receiver, Some("IFACE")))} ${done(Socket.set_multicast_interface(receiver, None))}")
+    io.print("no interface ${Socket.set_multicast_interface(receiver, Some("no-such-interface")) |> Result.is_err()}")
 end
 `
 
 // A datagram sent to a multicast group comes back to a socket on this host
-// that joined it. A machine with no multicast route (no interface that
+// that joined it, and the interface multicast sends go out of is set by
+// name and given back to the system. A machine with no multicast route (no interface that
 // carries multicast, as some CI containers have) cannot join or send, and
 // the test skips there.
 func TestDatagram_MulticastLoopsBack(t *testing.T) {
-	if !hasMulticastInterface() {
-		t.Skip("no up interface carries multicast here")
+	iface := multicastInterface()
+	if iface == "" {
+		t.Skip("no up interface with an IPv4 address carries multicast here")
 	}
-	got := run(t, multicastProgram)
-	if !strings.Contains(got, "not a group invalid address 10.0.0.1: not a multicast address") {
-		t.Errorf("a unicast group is not refused:\n%s", got)
+	got := run(t, strings.ReplaceAll(multicastProgram, "IFACE", iface))
+	for _, w := range []string{
+		"not a group invalid address 10.0.0.1: not a multicast address",
+		"interface ok ok",
+		"no interface True",
+	} {
+		if !strings.Contains(got, w) {
+			t.Errorf("output lacks %q:\n%s", w, got)
+		}
 	}
 	if strings.Contains(got, "no group:") || !strings.Contains(got, "multicast ok Ok(") {
 		t.Skipf("this machine has no multicast route: %s", got)
@@ -281,15 +295,24 @@ func TestDatagram_MulticastLoopsBack(t *testing.T) {
 	}
 }
 
-func hasMulticastInterface() bool {
+// multicastInterface is the name of an up interface that carries
+// multicast and has an IPv4 address, which names it to an IPv4 socket's
+// multicast options, or "" for none.
+func multicastInterface() string {
 	ifs, err := net.Interfaces()
 	if err != nil {
-		return false
+		return ""
 	}
 	for _, i := range ifs {
-		if i.Flags&net.FlagUp != 0 && i.Flags&net.FlagMulticast != 0 {
-			return true
+		if i.Flags&net.FlagUp == 0 || i.Flags&net.FlagMulticast == 0 {
+			continue
+		}
+		addrs, _ := i.Addrs()
+		for _, a := range addrs {
+			if n, ok := a.(*net.IPNet); ok && n.IP.To4() != nil {
+				return i.Name
+			}
 		}
 	}
-	return false
+	return ""
 }

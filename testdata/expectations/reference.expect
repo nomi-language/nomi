@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 93
-declared-cases 1364
+declared-cases 1368
 failing 0
 C actors
 E 0
@@ -1206,8 +1206,8 @@ T ok Error.to_string (impl Display for Error)
 T ok CurrencyMismatch.to_string (impl Display for CurrencyMismatch)
 C net
 E 0
-N 7
-H b80a8c8504938fdc9ca758c014437f45fddd23118e6de36f9b5ac96af713fc8f
+N 8
+H ba8f9c25d24bd3f7f142c978ea396bad9c687e9208854bbc956bb46d482bb75d
 T ok Error.to_string (impl Display for Error)
 T ok net.pipe
 T ok net.split_host_port
@@ -1215,6 +1215,7 @@ T ok net.join_host_port
 T ok net.lookup_host [not run in the browser: connect]
 T ok net.lookup_port [not run in the browser: connect]
 T ok net.listen_unix [not run in the browser: connect listen]
+T ok net.inherited_listeners [not run in the browser: listen]
 C option
 E 0
 N 14
@@ -1606,17 +1607,20 @@ H 4abe712169587202f6b743ac40ad1fc9f6bef8490a568f2879d57aa6bf84d3eb
 T ok Type.inspect (impl Debug for Type<T>)
 C udp
 E 0
-N 9
-H 5332df7b8c8285b538e598dbb501aef063efb079a94ddb19a542d1c3dd9efc90
+N 12
+H 6406715f274f50b6011e1ec723e6f133da414593b9bb50d845e623aca22a594c
 T ok Address.to_string (impl Display for Address)
 T ok Socket.send_to [not run in the browser: listen]
 T ok Socket.receive [not run in the browser: listen]
+T ok Socket.read_buffer [not run in the browser: listen]
 T ok Socket.set_broadcast [not run in the browser: listen]
 T ok Socket.set_ttl [not run in the browser: listen]
 T ok Socket.set_multicast_ttl [not run in the browser: listen]
 T ok Socket.set_multicast_loopback [not run in the browser: listen]
+T ok Socket.set_multicast_interface [not run in the browser: listen]
 T ok udp.dial [not run in the browser: connect]
 T ok udp.bind_unix [not run in the browser: listen]
+T ok udp.inherited_sockets [not run in the browser: listen]
 C unit
 E 0
 N 1

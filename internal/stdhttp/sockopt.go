@@ -150,57 +150,89 @@ func SocketGroup(c rt.NetConn, join bool, group, ifname string) rt.Result[rt.Uni
 	if ip == nil || !ip.IsMulticast() {
 		return rt.Err[rt.Unit](listOf([]string{"InvalidAddress", group, "not a multicast address"}))
 	}
-	var ifi *net.Interface
-	if ifname != "" {
-		var err error
-		if ifi, err = net.InterfaceByName(ifname); err != nil {
-			return fail(err)
+	ip4 := ip.To4()
+	err := onMulticast(c, ifname, ip4 != nil, func(fd uintptr, local [4]byte) error {
+		o := ipAddMembership
+		if !join {
+			o = ipDropMembership
 		}
-	}
-	raw, family, err := rawOf(c)
-	if err != nil {
-		return fail(err)
-	}
-	if family == 0 {
-		return fail(unsupported("a Unix socket has no multicast groups"))
-	}
-	var serr error
-	err = raw.Control(func(fd uintptr) {
-		if ip4 := ip.To4(); ip4 != nil {
-			var local [4]byte
-			if ifi != nil {
-				if local, serr = interfaceIPv4(ifi); serr != nil {
-					return
-				}
-			}
-			o := ipAddMembership
-			if !join {
-				o = ipDropMembership
-			}
-			serr = sysSetMreq4(fd, o, [4]byte(ip4), local)
-			return
-		}
-		index := 0
-		if ifi != nil {
-			index = ifi.Index
-		}
+		return sysSetMreq4(fd, o, [4]byte(ip4), local)
+	}, func(fd uintptr, index int) error {
 		o := ipv6JoinGroup
 		if !join {
 			o = ipv6LeaveGroup
 		}
-		serr = sysSetMreq6(fd, o, [16]byte(ip.To16()), uint32(index))
+		return sysSetMreq6(fd, o, [16]byte(ip.To16()), uint32(index))
 	})
-	if err == nil {
-		err = serr
-	}
 	if err != nil {
 		return fail(err)
 	}
 	return rt.Ok[rt.Unit, *rt.List[string]](rt.Unit{})
 }
 
+// SocketMulticastInterface is `std::http::host.socket_multicast_interface`:
+// the socket's multicast datagrams go out of the interface named, or the
+// one the system picks for "" (IP_MULTICAST_IF, IPV6_MULTICAST_IF).
+func SocketMulticastInterface(c rt.NetConn, ifname string) rt.Result[rt.Unit, *rt.List[string]] {
+	_, family, err := rawOf(c)
+	if err == nil {
+		err = onMulticast(c, ifname, family == 4, func(fd uintptr, local [4]byte) error {
+			return sysSetInet4(fd, ipMulticastIf, local)
+		}, func(fd uintptr, index int) error {
+			return sysSetInt(fd, ipv6MulticastIf, index)
+		})
+	}
+	if err != nil {
+		return rt.Err[rt.Unit](netErr("set_multicast_interface", socketAddress(c), err))
+	}
+	return rt.Ok[rt.Unit, *rt.List[string]](rt.Unit{})
+}
+
+// onMulticast runs a multicast option on c's descriptor with the interface
+// named ifname, "" for the one the system picks: ip4 on an IPv4 option,
+// given the interface's first IPv4 address, which names it there, and ip6
+// on an IPv6 one, given its index.
+func onMulticast(c rt.NetConn, ifname string, v4 bool, ip4 func(fd uintptr, local [4]byte) error, ip6 func(fd uintptr, index int) error) error {
+	var ifi *net.Interface
+	if ifname != "" {
+		var err error
+		if ifi, err = net.InterfaceByName(ifname); err != nil {
+			return err
+		}
+	}
+	raw, family, err := rawOf(c)
+	if err != nil {
+		return err
+	}
+	if family == 0 {
+		return unsupported("a Unix socket has no multicast")
+	}
+	var serr error
+	err = raw.Control(func(fd uintptr) {
+		if v4 {
+			var local [4]byte
+			if ifi != nil {
+				if local, serr = interfaceIPv4(ifi); serr != nil {
+					return
+				}
+			}
+			serr = ip4(fd, local)
+			return
+		}
+		index := 0
+		if ifi != nil {
+			index = ifi.Index
+		}
+		serr = ip6(fd, index)
+	})
+	if err != nil {
+		return err
+	}
+	return serr
+}
+
 // interfaceIPv4 is the first IPv4 address of ifi, which names it to an
-// IPv4 membership.
+// IPv4 multicast option.
 func interfaceIPv4(ifi *net.Interface) ([4]byte, error) {
 	addrs, err := ifi.Addrs()
 	if err != nil {
