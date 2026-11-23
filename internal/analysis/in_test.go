@@ -248,3 +248,27 @@ func TestIn_AListOrVectorOfAStructWithNoImplsIsAccepted(t *testing.T) {
 		}
 	}
 }
+
+// A value held as an interface conjunction compares as `==` compares it,
+// by the value it holds (spec §5 *Equality bounds*), so it meets List's
+// and Vector's `T: Equatable` as a value held as one interface does.
+func TestIn_AConjunctionElementIsAccepted(t *testing.T) {
+	const decls = `interface Named
+    fn name(value: self) -> String
+end
+
+interface Tagged
+    fn tag(value: self) -> String
+end
+
+`
+	for name, src := range map[string]string{
+		"a list":        decls + "fn f(v: Named and Tagged) -> Bool\n    v in [v]\nend",
+		"a vector":      decls + "fn f(v: Named and Tagged) -> Bool\n    v in Vector[v]\nend",
+		"List.contains": decls + "fn f(v: Named and Tagged) -> Bool\n    List.contains([v], v)\nend",
+	} {
+		if got := inErrors(t, src); len(got) != 0 {
+			t.Errorf("%s: unexpected errors:\n%s", name, strings.Join(got, "\n"))
+		}
+	}
+}

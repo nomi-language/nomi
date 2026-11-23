@@ -49,43 +49,6 @@ fn main()
 end
 `,
 	},
-	{
-		name: "in over a List of interface conjunction values",
-		kind: "should accept",
-		fix: "the checker: a conjunction value meets List's `T: Equatable` as `==` and Iter.contains compare it; " +
-			"typeSatisfiesInterfaceForImplMatch has an arm for an interface value and none for a conjunction",
-		cells:  regexp.MustCompile(`^interface conjunction value × in$`),
-		detail: regexp.MustCompile("List<Named and Tagged> does not implement Contains"),
-		src: `interface Named
-    fn name(value: self) -> String
-end
-
-interface Tagged
-    fn tag(value: self) -> String
-end
-
-struct Pt
-    x: Int
-end
-
-impl Named for Pt
-    fn name(p: Pt) -> String
-        "pt${p.x}"
-    end
-end
-
-impl Tagged for Pt
-    fn tag(p: Pt) -> String
-        "t${p.x}"
-    end
-end
-
-fn main()
-    v: Named and Tagged = (Pt{x: 1} as (Named and Tagged))
-    dbg v in [v]
-end
-`,
-	},
 }
 
 // knownTypeOpGapFor is the gap that excuses c's outcome o, or nil.
