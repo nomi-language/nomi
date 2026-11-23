@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 96
-declared-cases 1412
+declared-cases 1413
 failing 0
 C actors
 E 0
@@ -401,20 +401,21 @@ T test result: ok. 5 passed, 0 failed
 T
 C compress
 E 0
-N 11
-H 630c4d6ed5c8fb273690cd9c866d3300ebc438c7d868c50fc636154dad22c15c
-T ok <root>/std/compress.nomi :: impl / to_string //! test lines 68-70
-T ok <root>/std/compress.nomi :: impl / to_string //! test lines 157-160
-T ok <root>/std/compress.nomi :: encode //! test lines 174-188
-T ok <root>/std/compress.nomi :: decode //! test lines 215-232
-T ok <root>/std/compress.nomi :: decode //! test lines 234-244
-T ok <root>/std/compress.nomi :: gzip_header //! test lines 263-275
-T ok <root>/std/compress.nomi :: gzip_members //! test lines 291-303
-T ok <root>/std/compress.nomi :: reader //! test lines 334-353
-T ok <root>/std/compress.nomi :: writer //! test lines 365-374
-T ok <root>/std/compress.nomi :: writer //! test lines 376-384
-T ok <root>/std/compress.nomi :: encoding_reader //! test lines 410-415
-T test result: ok. 11 passed, 0 failed
+N 12
+H 65872563c150bec6f4d25c495abd2010b61164f134aa714f39d11dd9501a9d87
+T ok <root>/std/compress.nomi :: impl / to_string //! test lines 70-72
+T ok <root>/std/compress.nomi :: impl / to_string //! test lines 168-171
+T ok <root>/std/compress.nomi :: encode //! test lines 185-199
+T ok <root>/std/compress.nomi :: decode //! test lines 226-243
+T ok <root>/std/compress.nomi :: decode //! test lines 245-255
+T ok <root>/std/compress.nomi :: decode_prefix //! test lines 278-299
+T ok <root>/std/compress.nomi :: gzip_header //! test lines 321-333
+T ok <root>/std/compress.nomi :: gzip_members //! test lines 349-361
+T ok <root>/std/compress.nomi :: reader //! test lines 392-411
+T ok <root>/std/compress.nomi :: writer //! test lines 423-432
+T ok <root>/std/compress.nomi :: writer //! test lines 434-442
+T ok <root>/std/compress.nomi :: encoding_reader //! test lines 468-473
+T test result: ok. 12 passed, 0 failed
 T
 C contains
 E 0

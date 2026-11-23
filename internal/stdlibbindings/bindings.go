@@ -62,7 +62,7 @@ type Binding struct {
 	// and `sqrt_exact` (their scale), `decimal.Decimal.pow` (its exponent),
 	// `hash.pbkdf2_sha256` (its iterations), `hash.shake128`, `shake256`
 	// and `bytes.Bytes.fill` (the length asked for), `compress/host.decode`
-	// and `gzip_member` (the limit the data may expand to), and
+	// and `decode_at` (the limit the data may expand to), and
 	// `wasm/host.compile` and `wasm/host.run` (what the module's code
 	// does). A call into Go is not interrupted, and an
 	// evaluation's steps bound only the size of what it builds, so an
@@ -358,7 +358,7 @@ func Funcs() []Binding {
 		{Name: "compress/host.encode", Fn: stdcompress.Encode, Pure: true},
 		{Name: "compress/host.decode", Fn: stdcompress.Decode, Pure: true, Unbounded: true},
 		{Name: "compress/host.gzip_header", Fn: stdcompress.GzipHeader, Pure: true},
-		{Name: "compress/host.gzip_member", Fn: stdcompress.GzipMember, Pure: true, Unbounded: true},
+		{Name: "compress/host.decode_at", Fn: stdcompress.DecodeAt, Pure: true, Unbounded: true},
 		{Name: "compress/host.reader", Fn: stdcompress.Reader, World: Inside, Held: true},
 		{Name: "compress/host.writer", Fn: stdcompress.Writer, World: Inside, Held: true},
 		{Name: "compress/host.encoding_reader", Fn: stdcompress.EncodingReader, World: Inside, Held: true},

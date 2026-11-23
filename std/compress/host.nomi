@@ -39,9 +39,16 @@ pub host fn decode(
 /// decoding its data, and a failure.
 pub host fn gzip_header(data: Bytes, offset: Int) -> (String, String, Int, Int, Int, Int, String)
 
-/// The data of the gzip member at `offset` in `data`, up to `max_length`
-/// bytes, the offset just past it, and a failure.
-pub host fn gzip_member(data: Bytes, offset: Int, max_length: Int) -> (Bytes, Int, Int, Int, String)
+/// What the stream at `offset` in `data` decompresses to, up to
+/// `max_length` bytes (a gzip stream's first member only), the offset just
+/// past the stream's end, and a failure.
+pub host fn decode_at(
+    format:     Int64,
+    data:       Bytes,
+    offset:     Int,
+    max_length: Int,
+    dictionary: Option<Bytes>,
+) -> (Bytes, Int, Int, Int, String)
 
 /// A reader of what `source` decompresses to. Closing it leaves `source`
 /// open.

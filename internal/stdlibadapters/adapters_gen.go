@@ -381,7 +381,7 @@ func Names() []string {
 		"compress/host.encode",
 		"compress/host.decode",
 		"compress/host.gzip_header",
-		"compress/host.gzip_member",
+		"compress/host.decode_at",
 		"compress/host.reader",
 		"compress/host.writer",
 		"compress/host.encoding_reader",
@@ -1249,7 +1249,7 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "compress/host.encode", Fn: (*bound).fn235Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotBytes, rt.SlotInt, rt.SlotString, rt.SlotString, rt.SlotInt, rt.SlotInt, rt.SlotRef}, Out: []rt.SlotType{rt.SlotBytes}},
 	{Key: "compress/host.decode", Fn: (*bound).fn238Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotBytes, rt.SlotInt, rt.SlotRef}, Out: []rt.SlotType{rt.SlotBytes, rt.SlotInt, rt.SlotInt, rt.SlotString}},
 	{Key: "compress/host.gzip_header", Fn: (*bound).fn239Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotString, rt.SlotString, rt.SlotInt, rt.SlotInt, rt.SlotInt, rt.SlotInt, rt.SlotString}},
-	{Key: "compress/host.gzip_member", Fn: (*bound).fn240Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes, rt.SlotInt, rt.SlotInt, rt.SlotInt, rt.SlotString}},
+	{Key: "compress/host.decode_at", Fn: (*bound).fn240Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotBytes, rt.SlotInt, rt.SlotInt, rt.SlotRef}, Out: []rt.SlotType{rt.SlotBytes, rt.SlotInt, rt.SlotInt, rt.SlotInt, rt.SlotString}},
 	{Key: "compress/host.reader", Fn: (*bound).fn241Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "compress/host.writer", Fn: (*bound).fn245Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotRef, rt.SlotInt, rt.SlotString, rt.SlotString, rt.SlotInt, rt.SlotInt, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "compress/host.encoding_reader", Fn: (*bound).fn249Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotRef, rt.SlotInt, rt.SlotString, rt.SlotString, rt.SlotInt, rt.SlotInt, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
@@ -4536,13 +4536,21 @@ func (b *bound) fn239Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn240Regs is compress/host.gzip_member over slots.
+// fn240Regs is compress/host.decode_at over slots.
 func (b *bound) fn240Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("compress/host.gzip_member", &err)
-	a0 := rt.Bytes(rt.Bytes(s.S[0]))
-	a1 := s.Int(1)
+	defer hostadapt.Recover("compress/host.decode_at", &err)
+	a0, err := hostadapt.SlotSigned[int64](s, 0, "int64")
+	if err != nil {
+		return false, hostadapt.Param("compress/host.decode_at", 0, "compress/host.decode_at", "format", err)
+	}
+	a1 := rt.Bytes(rt.Bytes(s.S[1]))
 	a2 := s.Int(2)
-	r0, r1, r2, r3, r4 := stdcompress.GzipMember(a0, a1, a2)
+	a3 := s.Int(3)
+	a4, err := b.in236(fr, s.R[4])
+	if err != nil {
+		return false, hostadapt.Param("compress/host.decode_at", 4, "compress/host.decode_at", "dictionary", err)
+	}
+	r0, r1, r2, r3, r4 := stdcompress.DecodeAt(a0, a1, a2, a3, a4)
 	s.S[0] = string(rt.Bytes(r0))
 	s.SetInt64(1, int64(r1))
 	s.SetInt64(2, int64(r2))
@@ -14353,9 +14361,9 @@ var pure = map[string]bool{
 	"collation.collator_new_raw":                true,
 	"collation.collator_sort_key_raw":           true,
 	"compress/host.decode":                      true,
+	"compress/host.decode_at":                   true,
 	"compress/host.encode":                      true,
 	"compress/host.gzip_header":                 true,
-	"compress/host.gzip_member":                 true,
 	"context.Context.deadline":                  true,
 	"context.Context.inspect":                   true,
 	"context.Context.root":                      true,
@@ -14627,7 +14635,7 @@ func Pure(name string) bool { return pure[name] }
 var unbounded = map[string]bool{
 	"bytes.Bytes.fill":             true,
 	"compress/host.decode":         true,
-	"compress/host.gzip_member":    true,
+	"compress/host.decode_at":      true,
 	"decimal.Decimal.divide":       true,
 	"decimal.Decimal.pow":          true,
 	"decimal.Decimal.round":        true,
