@@ -5737,39 +5737,45 @@ func interfaceObjectType(c *checker, obj ast.Node, objTy Type) (*InterfaceType, 
 
 // specializeInterfaceMethod returns the func type with the interface's own
 // type parameters substituted from the argument's InterfaceType's TypeArgs,
-// when the callee is an interface method access whose first arg is itself
-// typed as that same interface. Non-interface-method calls pass through
-// unchanged.
-func (c *checker) specializeInterfaceMethod(fn ast.Node, ft *FuncType, firstArg ast.Node) *FuncType {
+// and true, when the callee is an interface method access whose first
+// argument is itself typed as that same interface. Any other call gets ft
+// and false. firstTy is the first argument's type when it was checked
+// already, as a pipe stage's piped value was; nil has firstArg checked here.
+// A direct call and a pipe stage share this, so `Iter.to_list(it)` and
+// `it |> Iter.to_list()` are the same call at the same type.
+func (c *checker) specializeInterfaceMethod(fn ast.Node, ft *FuncType, firstArg ast.Node, firstTy Type) (*FuncType, bool) {
 	fa, ok := fn.(*ast.FieldAccess)
 	if !ok {
-		return ft
+		return ft, false
 	}
 	iface, ok := interfaceObjectType(c, fa.Object, nil)
 	if !ok {
-		return ft
+		return ft, false
 	}
 	if len(iface.TypeParamDefs) == 0 {
-		return ft
+		return ft, false
 	}
-	// A collection literal is never typed as the interface itself, so it
-	// specialises nothing. Checking it here, before its parameter's expected
-	// type is known, would also check it a second time against whatever
-	// expected type encloses the call: `.North` inside
-	// `Iter.to_map([(.North, .Cave)])` would be reported against the call's
-	// `Map<Direction, Place>`.
-	switch firstArg.(type) {
-	case *ast.ListLit, *ast.MapLit, *ast.TupleLit:
-		return ft
+	argTy := firstTy
+	if argTy == nil {
+		// A collection literal is never typed as the interface itself, so it
+		// specialises nothing. Checking it here, before its parameter's expected
+		// type is known, would also check it a second time against whatever
+		// expected type encloses the call: `.North` inside
+		// `Iter.to_map([(.North, .Cave)])` would be reported against the call's
+		// `Map<Direction, Place>`.
+		switch firstArg.(type) {
+		case *ast.ListLit, *ast.MapLit, *ast.TupleLit:
+			return ft, false
+		}
+		// This check only reads the argument's type. checkCall checks every
+		// argument again against its parameter, and that check reports; keeping
+		// this one's diagnostics would report each error in the argument twice
+		// (an undefined name inside `Iter.count(Iter.filter(xs, fn x -> ...))`).
+		mark, undeterminedMark := len(c.errors), len(c.undetermined)
+		argTy = c.checkNode(firstArg)
+		c.errors = c.errors[:mark]
+		c.undetermined = c.undetermined[:undeterminedMark]
 	}
-	// This check only reads the argument's type. checkCall checks every
-	// argument again against its parameter, and that check reports; keeping
-	// this one's diagnostics would report each error in the argument twice
-	// (an undefined name inside `Iter.count(Iter.filter(xs, fn x -> ...))`).
-	mark, undeterminedMark := len(c.errors), len(c.undetermined)
-	argTy := c.checkNode(firstArg)
-	c.errors = c.errors[:mark]
-	c.undetermined = c.undetermined[:undeterminedMark]
 	argIface, ok := argTy.(*InterfaceType)
 	if tp, isParam := argTy.(*TypeParam_); isParam {
 		// A value of a type parameter bounded by the interface (`it: I`
@@ -5783,7 +5789,7 @@ func (c *checker) specializeInterfaceMethod(fn ast.Node, ft *FuncType, firstArg 
 		}
 	}
 	if !ok || argIface.Name != iface.Name || len(argIface.TypeArgs) != len(iface.TypeParamDefs) {
-		return ft
+		return ft, false
 	}
 	subs := make(map[*TypeParam_]Type, len(iface.TypeParamDefs))
 	for i, def := range iface.TypeParamDefs {
@@ -5793,7 +5799,7 @@ func (c *checker) specializeInterfaceMethod(fn ast.Node, ft *FuncType, firstArg 
 	for i, p := range ft.Params {
 		params[i] = Substitute(p, subs)
 	}
-	return &FuncType{Params: params, Return: Substitute(ft.Return, subs), DefaultCount: ft.DefaultCount, WhereBounds: ft.WhereBounds}
+	return &FuncType{Params: params, Return: Substitute(ft.Return, subs), DefaultCount: ft.DefaultCount, WhereBounds: ft.WhereBounds}, true
 }
 
 // resolveBodyType resolves a binding's inline annotation — `held: Box = …`.
@@ -6701,7 +6707,7 @@ func (c *checker) solveFromWhereImpls(ft *FuncType, subs map[*TypeParam_]Type) b
 					if !fits {
 						continue
 					}
-					if answer != nil && !typesAllEqual(answerArgs, args) {
+					if answer != nil && !sameTypeArgs(answerArgs, args) {
 						ambiguous = true
 						break
 					}
@@ -6734,19 +6740,6 @@ func anyTypeArgOpen(args []Type, subs map[*TypeParam_]Type) bool {
 		}
 	}
 	return false
-}
-
-// typesAllEqual reports whether two type lists are pairwise equal.
-func typesAllEqual(a, b []Type) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if !TypesEqual(a[i], b[i]) {
-			return false
-		}
-	}
-	return true
 }
 
 // checkPartialParamStructs enforces that every `Partial<T>` parameter of a
@@ -8093,6 +8086,14 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 	if c.calleeIsPositionalVariant(pipeCall.Func, ft) && c.reportNamedCtorArgs(pipeCall.Args, variantPayloadNameHint) {
 		return nil
 	}
+	// `it |> Iter.to_list()` is specialised from the piped value as
+	// `Iter.to_list(it)` is from its first argument (checkCall).
+	skipReturnInfer := false
+	if argTy != nil {
+		if specialized, ok := c.specializeInterfaceMethod(pipeCall.Func, ft, n.Left, argTy); ok {
+			ft, skipReturnInfer = specialized, true
+		}
+	}
 	// `9 |> Two.Both("nine")`: the flat call of a tuple-payload variant,
 	// its head the first element.
 	flat := false
@@ -8140,7 +8141,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 
 	// Placed, the stage is the call `f(x, a)`, checked by the direct call's
 	// code with the piped value as its first argument.
-	return c.checkCallOf(pipeCall, ft, expected, false, flat, false, &pipedHead{pipe: n, ty: argTy, slots: pipeSlots})
+	return c.checkCallOf(pipeCall, ft, expected, skipReturnInfer, flat, false, &pipedHead{pipe: n, ty: argTy, slots: pipeSlots})
 }
 
 func (c *checker) checkUnary(n *ast.Unary) Type {
@@ -8593,11 +8594,21 @@ func interfaceBoundNames(bounds []*InterfaceType) string {
 // shownInterfaceFor is ProjectImplIndex.shownInterfaceFor over the
 // program's impl index.
 func (c *checker) shownInterfaceFor(recv Type, it *InterfaceType, withArgs bool) string {
-	var idx *ProjectImplIndex
+	return c.implIndex().shownInterfaceFor(recv, it, withArgs)
+}
+
+// shownInterfaceAs is ProjectImplIndex.shownInterfaceAs over the program's
+// impl index.
+func (c *checker) shownInterfaceAs(recv Type, it *InterfaceType, text string) string {
+	return c.implIndex().shownInterfaceAs(recv, it, text)
+}
+
+// implIndex is the program's impl index, or nil.
+func (c *checker) implIndex() *ProjectImplIndex {
 	if p := c.fa.Program(); p != nil {
-		idx = p.ImplIndex
+		return p.ImplIndex
 	}
-	return idx.shownInterfaceFor(recv, it, withArgs)
+	return nil
 }
 
 // arityError is msg, a wrong argument count at call, placed where the
@@ -8687,8 +8698,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	// outer return's element and producing nonsense scrutinee types.
 	skipReturnInfer := false
 	if ft, ok := fnTy.(*FuncType); ok && len(n.Args) > 0 {
-		specialized := c.specializeInterfaceMethod(n.Func, ft, n.Args[0])
-		if specialized != ft {
+		if specialized, ok := c.specializeInterfaceMethod(n.Func, ft, n.Args[0], nil); ok {
 			fnTy = specialized
 			// After interface-method specialisation, any remaining TypeParam_s
 			// in the return belong to the caller's scope (e.g. the impl's T),
@@ -15518,23 +15528,29 @@ func (c *checker) checkTryBoundary(operand *EnumType, at ast.Node) {
 	if c.applyTryFrom(want, got, line, col) {
 		return
 	}
-	msg := c.typef("`?` error type mismatch: expected %s, got %s (the enclosing function returns %s); convert the error before the `?`, for example with Result.map_err", want, got, boundary)
+	// The message is read beside the errors want converts from already:
+	// with `impl From<a.Error> for F`, a `b.Error` is named by its file.
+	var converts []Type
+	for _, cand := range c.implCandidates(want, "From", fromInterfaceOrigin) {
+		converts = append(converts, cand.args...)
+	}
+	msg := c.typefBeside(converts, "`?` error type mismatch: expected %s, got %s (the enclosing function returns %s); convert the error before the `?`, for example with Result.map_err", want, got, boundary)
 	if _, _, down := embedsDowncast(want, got); !down && fromImplAdmissible(want, got) {
-		msg = c.typef("`?` error type mismatch: expected %s, got %s (the enclosing function returns %s); write `impl From<%s> for %s` and the `?` converts the error, or convert it before the `?` with Result.map_err", want, got, boundary, got, want)
+		msg = c.typefBeside(converts, "`?` error type mismatch: expected %s, got %s (the enclosing function returns %s); write `impl From<%s> for %s` and the `?` converts the error, or convert it before the `?` with Result.map_err", want, got, boundary, got, want)
 	}
 	c.report(TypeError{Line: line, Col: col, Message: msg}.WithHint(c.tryConversionHint(want, got)).WithHint(c.mismatchHint(want, got)))
 }
 
 // tryConversionHint writes the `Result.map_err` stage that converts a `?`
 // operand's error got to the boundary's error want, when one is plain: a
-// variant of want whose one payload is got (`Result.map_err(AppError.Io)`),
+// variant of want whose one payload takes got (`Result.map_err(AppError.Io)`),
 // or, for a String boundary, the error written by its Display impl
 // (`Result.map_err(&"...: ${&1}")`). Otherwise it is "".
 func (c *checker) tryConversionHint(want, got Type) string {
 	if et, ok := want.(*EnumType); ok && len(et.TypeArgs) == 0 {
 		var found []string
 		for _, v := range et.Variants {
-			if v.Kind == VariantPositional && v.DataType != nil && TypesEqual(resolveTypeVar(v.DataType), got) {
+			if v.Kind == VariantPositional && v.DataType != nil && TypeAssignable(resolveTypeVar(v.DataType), got) {
 				found = append(found, v.Name)
 			}
 		}

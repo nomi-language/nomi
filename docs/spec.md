@@ -8265,6 +8265,12 @@ end
   call form: type- or interface-qualified, a pipe stage, a partial capture, an
   operator, and a generic call whose bound the call solves. An argument whose
   type its parameter decides (`.Variant`, an open `&1`) does not choose.
+- **An argument that fits several impls takes the most specific.** A type and
+  the enum that embeds it are two instantiations: with `impl From<Circle> for
+  F` and `impl From<Shape> for F`, a `Shape` takes the second, and a
+  `Circle`, which converts to a `Shape`, takes the first, whose parameter
+  takes only what the other's does. A `?` that converts its error calls the
+  impl `F.from(e)` would.
 - A type argument only the result names is chosen by the expected type, as a
   generic call's result-only type parameter is (§5): with `impl Make<Int> for
   Factory` and `impl Make<String> for Factory`, `n: Int = Factory.make(f)` calls

@@ -299,7 +299,9 @@
 //
 // A pipe stage is the call it means: `x |> f(a)` is `f(x, a)`. checkPipe
 // does what is about the pipe alone (the callee's form, the arity that
-// counts the piped value, the placement after it) and then hands the stage
+// counts the piped value, the placement after it, and an interface
+// method's specialisation from the piped value, which specializeInterfaceMethod
+// does for a written first argument too) and then hands the stage
 // to the direct call's code (checkCallOf, checkGenericCall,
 // checkPlainCall) with the piped value as a checked first argument
 // (pipedHead), which differs from a written one only in where its errors
