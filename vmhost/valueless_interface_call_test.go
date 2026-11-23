@@ -252,6 +252,57 @@ end
 	}
 }
 
+// A function of an interface impl on a generic type may use the block's
+// type parameter though its signature does not name it, since a call
+// through the interface names the implementor (spec §4 *Generics*):
+// `T.symbol()` was admitted and then refused where the program was built,
+// and `Unit2.symbol<T>()` was `unknown type "T"`.
+func TestValuelessInterfaceCall_AnImplsTypeParameterInEveryFunction(t *testing.T) {
+	got := runSourceOutput(t, `import std::io
+
+interface Unit2
+    fn symbol() -> String
+end
+
+struct Meters
+end
+
+impl Unit2 for Meters
+    fn symbol() -> String
+        "m"
+    end
+end
+
+struct Wrap<T>
+    v: T
+end
+
+impl Unit2 for Wrap<T> where T: Unit2
+    fn symbol() -> String
+        "w${T.symbol()}"
+    end
+end
+
+struct Pack<T>
+    v: T
+end
+
+impl Unit2 for Pack<T> where T: Unit2
+    fn symbol() -> String
+        "p${Unit2.symbol<T>()}"
+    end
+end
+
+fn main()
+    io.print(Unit2.symbol<Wrap<Meters>>())
+    io.print(Unit2.symbol<Pack<Wrap<Meters>>>())
+end
+`)
+	if want := "wm\npwm\n"; got != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 // An interface function with no `self` and type parameters of its own is
 // called through the interface with the implementor first, then its own
 // type arguments, or the implementor alone where the arguments determine
@@ -280,7 +331,7 @@ end
 
 impl Conv for Tag<P> where P: Conv
     fn conv<U>(u: U) -> String where U: Display
-        "tag ${Display.to_string(u)}"
+        "tag ${Conv.conv<P>(u)}"
     end
 end
 
@@ -297,7 +348,7 @@ fn main()
     io.print(via(t, 7))
 end
 `)
-	if want := "money 5\nmoney x\nmoney 5\ntag True\ntag 7\n"; got != want {
+	if want := "money 5\nmoney x\nmoney 5\ntag money True\ntag money 7\n"; got != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
 	}
 }

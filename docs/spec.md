@@ -3093,7 +3093,12 @@ declare its own, which shadows it. A function whose signature does not name
 the block's `T` does not depend on it, and a call to it names no instance
 (`Span.seven()`). Its body may not name that `T` either:
 `` `T` is `Span`'s type parameter, and `seven`'s signature does not determine it ``.
-The same holds in an inherent block on an interface (`impl Iter<T>`).
+The same holds in an inherent block on an interface (`impl Iter<T>`). A
+function of an interface impl may use the block's `T` whatever its
+signature names, since a call through the interface names the implementor,
+and so `T`: in `impl Unit for Wrap<T> where T: Unit`, `fn symbol() -> String`
+may call `T.symbol()`, and `Unit.symbol<Wrap<Meters>>()` runs it with `T` as
+`Meters`.
 
 A generic function is instantiated for each tuple of type arguments it is
 called with. A generic function that reaches itself, directly or through

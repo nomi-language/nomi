@@ -7,26 +7,57 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// An inherent block of a generic owner (`impl Box<T> { ... }`, `impl Iter<T>
-// { ... }`) puts the owner's type parameters in scope, but a function of the
-// block is generic over one only when its signature names it. A function
-// whose signature names no block parameter (`fn seven() -> Int`, `fn
-// twice<U>(x: U) -> (U, U)`, or `fn find<T>(...)`, whose own `T` shadows the
-// block's) is compiled once, without that parameter. Its body therefore
-// cannot name it: no call determines it.
+// An impl block of a generic owner (`impl Box<T> { ... }`, `impl Unit for
+// Wrap<T> { ... }`) puts the owner's type parameters in scope, and a
+// function of the block may name one in its body when every call of the
+// function determines it. A call of an interface impl's function names its
+// implementor (the argument passed as `self`, a type argument, a type
+// parameter's instance), which determines every parameter of the block, so
+// each of the block's functions may name all of them whatever its
+// signature writes: `fn symbol() -> String` in `impl Unit for Wrap<T>`
+// calls `T.symbol()`. A call of an inherent function names no receiver
+// type, so a function of an inherent block is generic over a parameter of
+// the block only when its signature names it. One whose signature names
+// none (`fn seven() -> Int`, `fn twice<U>(x: U) -> (U, U)`, or `fn
+// find<T>(...)`, whose own `T` shadows the block's) is compiled once,
+// without that parameter. Its body therefore cannot name it: no call
+// determines it.
 //
-// checkFunc resolves the body's type names against the signature's type
-// parameters only, so such a use is already an unresolved name. This file
-// gives that error the reason, at the use.
+// checkFunc resolves the body's type names against ownerTypeParams, so a
+// use of an undetermined parameter is an unresolved name. This file gives
+// that error the reason, at the use.
+
+// ownerTypeParams is the type parameters fn's body may name: those its
+// signature ft and its own declaration name (declaredTypeParamsByName),
+// and, for a function of an interface impl block, every parameter of the
+// block its own do not shadow.
+func (c *checker) ownerTypeParams(fn *ast.FuncDef, ft *FuncType) map[string]*TypeParam_ {
+	tps := declaredTypeParamsByName(ft, fn.TypeParams)
+	ib := c.implBlock
+	if ib == nil || ib.Interface == nil || !implBlockOwns(ib, fn) {
+		return tps
+	}
+	blockTP, _ := buildImplBlockTypeParams(c.fa, c.reg, ib)
+	for name, tp := range blockTP {
+		if _, own := tps[name]; own {
+			continue
+		}
+		if tps == nil {
+			tps = map[string]*TypeParam_{}
+		}
+		tps[name] = tp
+	}
+	return tps
+}
 
 // explainOwnerTypeParams gives each unresolved-name error that fn's body
 // reported since errors[from] its reason, when the name is a type parameter
-// of fn's inherent block that fn's signature does not determine. checkFunc
-// defers it, so it runs with fn's type parameters still in scope and sees
-// every error the body reported, whichever path reported it.
+// of fn's impl block that fn's calls do not determine (ownerTypeParams).
+// checkFunc defers it, so it runs with fn's type parameters still in scope
+// and sees every error the body reported, whichever path reported it.
 func (c *checker) explainOwnerTypeParams(fn *ast.FuncDef, from int) {
 	ib := c.implBlock
-	if ib == nil || ib.Interface != nil || IsSynthesizedLine(ib.Line) || from >= len(c.errors) || !implBlockOwns(ib, fn) {
+	if ib == nil || IsSynthesizedLine(ib.Line) || from >= len(c.errors) || !implBlockOwns(ib, fn) {
 		return
 	}
 	blockTP, _ := buildImplBlockTypeParams(c.fa, c.reg, ib)
@@ -57,13 +88,13 @@ func ownerTypeParamText(name, owner, fn string) (string, []string) {
 }
 
 // undeterminedOwnerQualifier reports a `T.member` qualifier naming a type
-// parameter of the current function's inherent block that the function's
-// signature does not determine. The name resolver puts the block's
+// parameter of the current function's impl block that the function's
+// calls do not determine (ownerTypeParams). The name resolver puts the block's
 // parameters in scope for the whole block, so without this the member would
 // type permissively and reach the IR builder.
 func (c *checker) undeterminedOwnerQualifier(fa *ast.FieldAccess) bool {
 	ib, fn := c.implBlock, c.currentFnDecl
-	if fa == nil || ib == nil || fn == nil || ib.Interface != nil || IsSynthesizedLine(ib.Line) || !implBlockOwns(ib, fn) {
+	if fa == nil || ib == nil || fn == nil || IsSynthesizedLine(ib.Line) || !implBlockOwns(ib, fn) {
 		return false
 	}
 	ti, isType := fa.Object.(*ast.TypeIdent)

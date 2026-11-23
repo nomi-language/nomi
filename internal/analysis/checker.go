@@ -2472,9 +2472,10 @@ func (c *checker) checkFunc(fn *ast.FuncDef) {
 	// the body — `fn x: List<T> -> …` should resolve T to the same TypeParam_
 	// the outer signature uses — and to a `T.member` qualifier, which needs
 	// every name the declaration writes and not only the ones a parameter or
-	// the return mentions.
+	// the return mentions, and in an interface impl every parameter of the
+	// block (ownerTypeParams).
 	prevTP := c.fnTypeParams
-	c.fnTypeParams = declaredTypeParamsByName(ft, fn.TypeParams)
+	c.fnTypeParams = c.ownerTypeParams(fn, ft)
 	defer func() { c.fnTypeParams = prevTP }()
 	defer c.explainOwnerTypeParams(fn, len(c.errors))
 

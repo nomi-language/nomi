@@ -306,6 +306,12 @@
 // none, since a value is never generic. A wrong count or a name that is no
 // type is reported there once, and the call then has no type.
 //
+// A function of an interface impl block may name every type parameter of
+// the block in its body, whatever its signature names, since a call
+// through the interface names the implementor; a function of an inherent
+// block names only those its signature does (ownerTypeParams,
+// owner_type_params.go).
+//
 // # Elaboration
 //
 // The IR builder lowers what the checker decided: each expression's type,
