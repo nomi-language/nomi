@@ -2,7 +2,7 @@
 # dev-editors.sh: make this machine's editors follow this checkout.
 #
 #   scripts/dev-editors.sh            everything below
-#   scripts/dev-editors.sh cli        go install nomi and nomi-lsp from this checkout
+#   scripts/dev-editors.sh cli        go install nomi from this checkout
 #   scripts/dev-editors.sh nvim       regenerate the Neovim queries and compile
 #                                     editors/nvim/parser/nomi.so, which a plugin
 #                                     loaded from this checkout (lazy.nvim `dir =`) uses
@@ -39,15 +39,15 @@ run() { # label command...
 
 # On a Mac with Xcode's command line tools, link with the system linker,
 # which writes chained fixups: nomi reaches main about 1 ms sooner. The
-# Makefile's build-cli and build-lsp make the same choice and say why.
+# Makefile's build-cli makes the same choice and says why.
 do_cli() {
   local env=() flags=()
   if [[ "$(uname -s)" == Darwin ]] && xcode-select -p >/dev/null 2>&1; then
     env=(CGO_ENABLED=1)
     flags=(-ldflags=-linkmode=external)
   fi
-  run "go install" env ${env[@]+"${env[@]}"} go install -C "$ROOT" ${flags[@]+"${flags[@]}"} ./cmd/nomi ./cmd/nomi-lsp &&
-    echo "dev-editors: installed nomi and nomi-lsp from $ROOT"
+  run "go install" env ${env[@]+"${env[@]}"} go install -C "$ROOT" ${flags[@]+"${flags[@]}"} ./cmd/nomi &&
+    echo "dev-editors: installed nomi from $ROOT"
 }
 
 do_nvim() {

@@ -2,8 +2,8 @@
 
 This directory provides:
 
-- `languages.toml` for `.nomi` file detection (and an extensionless script whose `#!` line names `nomi`), `nomi-lsp`, `nomi fmt`, the debugger (`nomi dap`), and the external tree-sitter grammar
-- a `nomi-catalog` language for a module's `nomi.toml` and its phrase catalogs, `locales/**/*.toml`: Helix's TOML grammar and queries (`runtime/queries/nomi-catalog/` inherits them), with `nomi-lsp` for their diagnostics, completion, hover and quick fixes: in `nomi.toml`, the errors `nomi check` reports there and completion of std module names and module paths in the `[effects]` lists. Helix chooses a language by path, so a module whose `[i18n].catalogs` names another directory adds its own `{ glob = "<dir>/**/*.toml" }` to `file-types`. This block was checked as TOML but not yet run in Helix.
+- `languages.toml` for `.nomi` file detection (and an extensionless script whose `#!` line names `nomi`), the language server (`nomi lsp`), `nomi fmt`, the debugger (`nomi dap`), and the external tree-sitter grammar
+- a `nomi-catalog` language for a module's `nomi.toml` and its phrase catalogs, `locales/**/*.toml`: Helix's TOML grammar and queries (`runtime/queries/nomi-catalog/` inherits them), with `nomi lsp` for their diagnostics, completion, hover and quick fixes: in `nomi.toml`, the errors `nomi check` reports there and completion of std module names and module paths in the `[effects]` lists. Helix chooses a language by path, so a module whose `[i18n].catalogs` names another directory adds its own `{ glob = "<dir>/**/*.toml" }` to `file-types`. This block was checked as TOML but not yet run in Helix.
 - tree-sitter highlighting and typed-literal injection queries mirrored from `tree-sitter-nomi/queries/`
 - Helix-specific indentation, textobject, locals, and fold queries
 
@@ -11,13 +11,13 @@ This directory provides:
 
 You need `hx`, `make`, `python3` and a C compiler (on macOS, the Xcode Command
 Line Tools). Helix does not install language servers: it starts the commands
-named in `languages.toml`, so `nomi` and `nomi-lsp` must be on `PATH`. From a
-clone of the repository:
+named in `languages.toml`, so `nomi` must be on `PATH`. From a clone of the
+repository:
 
 ```sh
 git clone https://github.com/nomi-language/nomi.git
 cd nomi
-go install ./cmd/nomi ./cmd/nomi-lsp
+go install ./cmd/nomi
 make install-helix
 ```
 
@@ -31,8 +31,8 @@ make install-helix
   `# END NOMI HELIX SUPPORT`, with the grammar source set to this checkout's
   `tree-sitter-nomi/` directory, and replaces that block on later runs;
 - builds only Nomi's grammar into `runtime/grammars/nomi.so` and runs
-  `hx --health nomi`, which should show the parser, the queries, `nomi-lsp`
-  and the formatter all found.
+  `hx --health nomi`, which should show the parser, the queries, the
+  language server and the formatter all found.
 
 Keep the checkout where it is, since the grammar is built from it. Run
 `make install-helix` again after `git pull` so the grammar and the queries
@@ -52,7 +52,7 @@ post-merge hook (`make enable-hooks`). Running
 The alternative builds the grammar from the published mirror,
 [nomi-language/tree-sitter-nomi](https://github.com/nomi-language/tree-sitter-nomi),
 at the rev pinned in `languages.toml`. From the repository root, with `nomi`
-and `nomi-lsp` installed as above:
+installed as above:
 
 ```sh
 mkdir -p ~/.config/helix/runtime/queries/nomi ~/.config/helix/runtime/queries/nomi-catalog

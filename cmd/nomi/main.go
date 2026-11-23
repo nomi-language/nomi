@@ -134,6 +134,8 @@ const usage = `usage:
                                         through nomi_load, with nomi-wasi.js (and its types,
                                         nomi-wasi.d.ts) beside it: the loader that runs .nomic
                                         programs in it in a browser or Node
+  nomi lsp                              serve the Language Server Protocol on stdin and
+                                        stdout, for an editor
   nomi dap                              serve the Debug Adapter Protocol on stdin and
                                         stdout, for an editor's debugger
   nomi mcp                              serve the Model Context Protocol on stdin and
@@ -217,6 +219,8 @@ func commandTable() []command {
 		{name: "fetch", usage: fetchUsage, offline: true, downloads: true, run: runFetch},
 		{name: "build-vm", usage: buildVMUsage, downloads: true,
 			run: func(args []string, _ bool) error { return runBuildVM(args) }},
+		{name: "lsp", usage: lspUsage,
+			run: func(args []string, _ bool) error { os.Exit(runLSP(args)); return nil }},
 		{name: "dap", usage: dapUsage,
 			run: func(args []string, _ bool) error { os.Exit(runDAP(args)); return nil }},
 		{name: "mcp", usage: mcpUsage,

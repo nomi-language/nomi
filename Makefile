@@ -1,12 +1,11 @@
 NODE22_BIN ?= /opt/homebrew/opt/node@22/bin
 
-.PHONY: test test-go test-std test-programs test-tour fmt build build-tour-grammar-wasm deploy-tour start-tour build-lsp build-cli build-zed build-zed-queries build-helix install-helix build-nvim build-nvim-parser install-nvim test-nvim build-vscode install-vscode test-vscode dev-editors dev-nvim dev-helix dev-zed enable-hooks check-full fuzz publish-main
+.PHONY: test test-go test-std test-programs test-tour fmt build build-tour-grammar-wasm deploy-tour start-tour build-cli build-zed build-zed-queries build-helix install-helix build-nvim build-nvim-parser install-nvim test-nvim build-vscode install-vscode test-vscode dev-editors dev-nvim dev-helix dev-zed enable-hooks check-full fuzz publish-main
 
 test: test-std test-programs test-go
 
 build: build-tour-grammar-wasm
 	./scripts/build-tour-wasm.sh
-	$(MAKE) build-lsp
 	$(MAKE) build-cli
 	$(MAKE) build-zed
 	$(MAKE) build-helix
@@ -80,10 +79,9 @@ start-tour: tour/node_modules/.package-lock.json
 tour/node_modules/.package-lock.json: tour/package-lock.json
 	PATH="$(NODE22_BIN):$$PATH" npm --prefix tour ci
 
-# On a Mac with Xcode's command line tools, nomi and nomi-lsp are linked by
-# the system linker (cgo on, -linkmode=external), which writes chained fixups
-# instead of the Go linker's rebase opcodes: nomi reaches main about 1 ms
-# sooner. On macOS cgo selects no different std files (net and os/user call
+# On a Mac with Xcode's command line tools, nomi is linked by the system
+# linker (cgo on, -linkmode=external), which writes chained fixups instead of
+# the Go linker's rebase opcodes: nomi reaches main about 1 ms sooner. On macOS cgo selects no different std files (net and os/user call
 # libSystem either way). scripts/dev-editors.sh's cli makes the same choice.
 # Releases and nomi-vm stay on Go's linker.
 ifeq ($(shell uname -s),Darwin)
@@ -92,9 +90,6 @@ LOCAL_LINK_ENV := CGO_ENABLED=1
 LOCAL_LINK_FLAGS := -ldflags=-linkmode=external
 endif
 endif
-
-build-lsp:
-	$(LOCAL_LINK_ENV) go install $(LOCAL_LINK_FLAGS) ./cmd/nomi-lsp
 
 build-cli:
 	$(LOCAL_LINK_ENV) go build $(LOCAL_LINK_FLAGS) -o nomi ./cmd/nomi
@@ -161,7 +156,7 @@ test-vscode:
 	npm --prefix editors/vscode test
 
 # Working on Nomi: make this machine's editors follow this checkout
-# (scripts/dev-editors.sh). dev-editors also installs nomi and nomi-lsp.
+# (scripts/dev-editors.sh). dev-editors also installs nomi.
 # scripts/git-hooks/post-merge runs the parts a merge into main, or into a
 # branch in git config nomi.editorBranches, needs; enable it with
 # `make enable-hooks`.

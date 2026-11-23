@@ -104,7 +104,7 @@ Parts of a shipped feature that are not built. Each line is open work.
 
 ## Language server
 
-`nomi-lsp` provides:
+`nomi lsp` provides:
 
 - Diagnostics with spans, hints and related locations, published 50 ms after the last edit; `dbg` and `todo` as warnings.
 - Code the compiler cannot lower yet, reported in the background as `nomi check` reports it.
