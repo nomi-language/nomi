@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 96
-declared-cases 1409
+declared-cases 1412
 failing 0
 C actors
 E 0
@@ -711,39 +711,42 @@ T test result: ok. 5 passed, 0 failed
 T
 C hash
 E 0
-N 30
-H 8e4b98938d1d92c78a0c57c3cc63e4d896613f7a24a3d66f2aae42ea277a62ed
+N 33
+H 7117b291e558f9b5070f1566233858d5830f6e7acf352b0c9ef77a0c7ceb3c2d
 T ok <root>/std/hash.nomi :: Algorithm //! test lines 73-77
-T ok <root>/std/hash.nomi :: digest //! test lines 141-176
-T ok <root>/std/hash.nomi :: digest_hex //! test lines 183-186
-T ok <root>/std/hash.nomi :: hmac //! test lines 194-203
-T ok <root>/std/hash.nomi :: of_reader //! test lines 212-218
-T ok <root>/std/hash.nomi :: Hasher //! test lines 242-250
-T ok <root>/std/hash.nomi :: impl / new //! test lines 256-258
-T ok <root>/std/hash.nomi :: impl / new_hmac //! test lines 266-276
-T ok <root>/std/hash.nomi :: impl / update //! test lines 284-291
-T ok <root>/std/hash.nomi :: impl / finish //! test lines 297-301
-T ok <root>/std/hash.nomi :: sha256 //! test lines 307-309
-T ok <root>/std/hash.nomi :: sha256_hex //! test lines 316-322
-T ok <root>/std/hash.nomi :: sha512 //! test lines 329-331
-T ok <root>/std/hash.nomi :: sha512_hex //! test lines 338-346
-T ok <root>/std/hash.nomi :: md5 //! test lines 357-359
-T ok <root>/std/hash.nomi :: md5_hex //! test lines 367-373
-T ok <root>/std/hash.nomi :: md5_hex //! test lines 375-380
-T ok <root>/std/hash.nomi :: sha1 //! test lines 390-392
-T ok <root>/std/hash.nomi :: sha1_hex //! test lines 400-407
-T ok <root>/std/hash.nomi :: hmac_sha256 //! test lines 416-422
-T ok <root>/std/hash.nomi :: hmac_sha256 //! test lines 424-437
-T ok <root>/std/hash.nomi :: hmac_sha512 //! test lines 444-447
-T ok <root>/std/hash.nomi :: hmac_sha512 //! test lines 449-464
-T ok <root>/std/hash.nomi :: shake128 //! test lines 474-481
-T ok <root>/std/hash.nomi :: shake256 //! test lines 487-492
-T ok <root>/std/hash.nomi :: equal_in_constant_time //! test lines 500-506
-T ok <root>/std/hash.nomi :: pbkdf2_sha256 //! test lines 516-530
-T ok <root>/std/hash.nomi :: hkdf_sha256 //! test lines 546-558
-T ok <root>/std/hash.nomi :: hkdf_sha512 //! test lines 569-578
-T ok <root>/std/hash.nomi :: hkdf_extract_sha256 //! test lines 591-601
-T test result: ok. 30 passed, 0 failed
+T ok <root>/std/hash.nomi :: digest //! test lines 158-193
+T ok <root>/std/hash.nomi :: digest_hex //! test lines 200-203
+T ok <root>/std/hash.nomi :: hmac //! test lines 211-220
+T ok <root>/std/hash.nomi :: of_reader //! test lines 229-235
+T ok <root>/std/hash.nomi :: Hasher //! test lines 259-267
+T ok <root>/std/hash.nomi :: impl / new //! test lines 273-275
+T ok <root>/std/hash.nomi :: impl / new_hmac //! test lines 283-293
+T ok <root>/std/hash.nomi :: impl / update //! test lines 301-308
+T ok <root>/std/hash.nomi :: impl / finish //! test lines 314-318
+T ok <root>/std/hash.nomi :: sha256 //! test lines 324-326
+T ok <root>/std/hash.nomi :: sha256_hex //! test lines 333-339
+T ok <root>/std/hash.nomi :: sha512 //! test lines 346-348
+T ok <root>/std/hash.nomi :: sha512_hex //! test lines 355-363
+T ok <root>/std/hash.nomi :: md5 //! test lines 374-376
+T ok <root>/std/hash.nomi :: md5_hex //! test lines 384-390
+T ok <root>/std/hash.nomi :: md5_hex //! test lines 392-397
+T ok <root>/std/hash.nomi :: sha1 //! test lines 407-409
+T ok <root>/std/hash.nomi :: sha1_hex //! test lines 417-424
+T ok <root>/std/hash.nomi :: hmac_sha256 //! test lines 433-439
+T ok <root>/std/hash.nomi :: hmac_sha256 //! test lines 441-454
+T ok <root>/std/hash.nomi :: hmac_sha512 //! test lines 461-464
+T ok <root>/std/hash.nomi :: hmac_sha512 //! test lines 466-481
+T ok <root>/std/hash.nomi :: shake128 //! test lines 491-498
+T ok <root>/std/hash.nomi :: shake256 //! test lines 504-509
+T ok <root>/std/hash.nomi :: equal_in_constant_time //! test lines 517-523
+T ok <root>/std/hash.nomi :: pbkdf2_sha256 //! test lines 533-547
+T ok <root>/std/hash.nomi :: hkdf //! test lines 563-575
+T ok <root>/std/hash.nomi :: hkdf //! test lines 577-586
+T ok <root>/std/hash.nomi :: hkdf_extract //! test lines 602-612
+T ok <root>/std/hash.nomi :: hkdf_expand //! test lines 621-632
+T ok <root>/std/hash.nomi :: hkdf_sha256 //! test lines 645-651
+T ok <root>/std/hash.nomi :: hkdf_sha512 //! test lines 664-677
+T test result: ok. 33 passed, 0 failed
 T
 C hex
 E 0
