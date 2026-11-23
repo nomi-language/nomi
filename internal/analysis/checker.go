@@ -2736,20 +2736,23 @@ func (c *checker) calleeFuncDef(node ast.Node) *ast.FuncDef {
 	return nil
 }
 
-// rejectBareNameDispatch reports a bare-name call whose name resolves to an
-// interface method — `speak(dog)` where `speak` is an `impl Speech` block
-// method or an interface default method — unless the checker has already
-// resolved it as a same-owner implementation call. Interface-impl methods are
-// reached through the interface or implementing type; bare names otherwise
-// resolve only to ordinary module functions and locals.
+// rejectBareNameDispatch reports the call n, a direct call or a pipe stage,
+// when its callee is a bare name that resolves to an interface method
+// (`speak(dog)` or `dog |> speak()`, where `speak` is an `impl Speech`
+// block's function or an interface default), and reports whether it did.
+// A same-owner implementation call (sameOwnerBareCall) is not one.
+// Interface functions are reached through the interface or the implementing
+// type; a bare name resolves only to module functions and locals.
 //
-// bareNameDispatchInterface returns "" — and this is a no-op — when the
-// callee doesn't resolve to an interface method, including the case where
-// a local `fn`/lambda shadows an impl-method name (that call is an ordinary
-// call, not dispatch). Replaces the prior bare-name-dispatch *resolution*
-// (and its ambiguity diagnostic): naming a qualifier subsumes the old
-// cross-interface-ambiguity case entirely.
-func (c *checker) rejectBareNameDispatch(ident *ast.Ident) bool {
+// bareNameDispatchInterface returns "", and this reports nothing, when the
+// callee does not resolve to an interface method, including where a local
+// `fn` or lambda shadows an impl function's name: that call is an ordinary
+// call.
+func (c *checker) rejectBareNameDispatch(n *ast.Call, sameOwnerBareCall bool) bool {
+	ident, ok := n.Func.(*ast.Ident)
+	if !ok || !c.fa.DispatchNames[ident.Name] || sameOwnerBareCall {
+		return false
+	}
 	ifaceName := c.bareNameDispatchInterface(ident)
 	if ifaceName == "" {
 		return false
@@ -7008,9 +7011,12 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	leftChecked := false
 	var earlyCallee Type
 	earlyCall := false
+	// stageSameOwner: a call stage's callee is a bare call of the enclosing
+	// receiver's own function (callCallee).
+	stageSameOwner := false
 	if n.Op == "|>" && needsExpectedType(n.Left) && concreteExpected(expected) {
 		if call, ok := n.Right.(*ast.Call); ok {
-			earlyCallee = c.pipeCalleeType(call)
+			earlyCallee, stageSameOwner = c.callCallee(call, true)
 			earlyCall = true
 			// A struct-shaped variant's head is a record, not the struct
 			// its constructor type names: `{r: 6} |> Shape.Circle()`
@@ -7032,7 +7038,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	if n.Op == "|>" && !leftChecked && isConditionalExpr(n.Left) {
 		if call, ok := n.Right.(*ast.Call); ok {
 			if !earlyCall {
-				earlyCallee = c.pipeCalleeType(call)
+				earlyCallee, stageSameOwner = c.callCallee(call, true)
 				earlyCall = true
 			}
 			if ft, ok := earlyCallee.(*FuncType); ok && len(ft.Params) > 0 && isInterfaceParam(ft.Params[0]) {
@@ -7052,7 +7058,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	if n.Op == "|>" && !leftChecked {
 		if call, ok := n.Right.(*ast.Call); ok {
 			if !earlyCall {
-				earlyCallee = c.pipeCalleeType(call)
+				earlyCallee, stageSameOwner = c.callCallee(call, true)
 				earlyCall = true
 			}
 			if param := c.pipeHeadParam(call, earlyCallee); param != nil {
@@ -7222,7 +7228,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			if earlyCall {
 				right = earlyCallee
 			} else {
-				right = c.pipeCalleeType(call)
+				right, stageSameOwner = c.callCallee(call, true)
 			}
 		} else if isPipeKeywordStage(c.fa, rhs) {
 			// `x |> todo` and the rejected `x |> dbg expr`, both judged
@@ -7404,6 +7410,12 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			return nil
 		}
 		if pipeCall != nil {
+			// A stage is checked as the call it means (checkCallExpr), each
+			// step by the code the direct call's takes.
+			if c.isTestingCheckCall(pipeCall) {
+				return c.checkTestingCheckCall(pipeCall, &pipedHead{pipe: n, ty: left})
+			}
+			c.checkOpaqueEnumVariantCall(pipeCall, right)
 			if form, ok := c.variantCtorCallee(pipeCall.Func, right); ok {
 				return c.openVariantEnum(c.checkPipedVariantCtor(pipeCall, n.Left, left, form))
 			}
@@ -7425,7 +7437,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				return ty
 			}
 		}
-		ty := c.checkPipe(n, left, right, pipeCall, expected)
+		ty := c.checkPipe(n, left, right, pipeCall, expected, stageSameOwner)
 		if pipeCall != nil {
 			c.checkEmbeddedPathCall(pipeCall.Func, append([]ast.Node{n.Left}, pipeCall.Args...))
 			c.notePlainCounterpart(pipeCall, n.Left, left, ty, len(pipeCall.Args)+1)
@@ -7845,16 +7857,39 @@ func ungroupExpr(n ast.Node) ast.Node {
 	}
 }
 
-// pipeCalleeType is the type of a pipe stage's callee (`Iter.to_map` in
-// `xs |> Iter.to_map()`).
-func (c *checker) pipeCalleeType(call *ast.Call) Type {
-	if ident, ok := call.Func.(*ast.Ident); ok {
-		if ty, sameOwner := c.sameOwnerBareCallType(ident); sameOwner {
-			c.fa.recordExprType(ident, ty)
-			return ty
+// callCallee types the callee of the call n, a direct call or a pipe stage
+// (piped), and reports whether it is a bare call of the enclosing receiver's
+// own function (sameOwnerBareCallType). A callee whose type an inference
+// variable stood for until a later argument solved it (a loop's state,
+// `Iter.loop(None, fn s: Option<(Int) -> Int> -> ...)`, read back out) is
+// called as that type, and one still open is made a function of the call's
+// arguments (solveCalledTypeVar). A name that resolves to an import proxy
+// symbol with no type of its own (an imported variant constructor or
+// function) takes the real symbol's (callFnTypeFromResolved), and
+// `T.method` under a bound is typed by the bound's function
+// (checkTypeParamQualifiedCall).
+func (c *checker) callCallee(n *ast.Call, piped bool) (Type, bool) {
+	var fnTy Type
+	sameOwner := false
+	if ident, ok := n.Func.(*ast.Ident); ok {
+		fnTy, sameOwner = c.sameOwnerBareCallType(ident)
+		if sameOwner {
+			c.fa.recordExprType(ident, fnTy)
 		}
 	}
-	return c.checkCallee(call.Func)
+	if !sameOwner {
+		fnTy = c.solveCalledTypeVar(n, resolveTypeVar(c.checkCallee(n.Func)), piped)
+	}
+	// Calling an import proxy still needs the real FuncType, though
+	// checkIdent keeps such a name's type nil, which places such as
+	// interface method dispatch rely on.
+	if fnTy == nil {
+		fnTy = c.callFnTypeFromResolved(n.Func)
+	}
+	if ty, handled := c.checkTypeParamQualifiedCall(n); handled {
+		fnTy = ty
+	}
+	return fnTy, sameOwner
 }
 
 // concreteExpected reports an expected type that can seed a generic call's
@@ -8065,26 +8100,28 @@ func (c *checker) pipeHeadExpected(head ast.Node, calleeTy, expected Type) Type 
 	return headTy
 }
 
-func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call, expected Type) Type {
-	if pipeCall == nil || fnTy == nil {
+func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call, expected Type, sameOwnerBareCall bool) Type {
+	if pipeCall == nil {
 		return nil
 	}
 	c.markStructUpdatePatch(pipeCall)
 	// A local whose type an inference variable holds, solved to a function
 	// type by the time the stage is checked: `b = Result.with_default(Err("no"),
-	// fn x: Float -> ...)` then `1.5 |> b()`.
-	fnTy = resolveTypeVar(fnTy)
+	// fn x: Float -> ...)` then `1.5 |> b()`. A value of a function-wrapping
+	// distinct type calls the function it wraps.
+	fnTy = calledFunction(resolveTypeVar(fnTy))
+	// `1 |> Some(l: 2)`: a positional variant's payload has no name.
+	if ty, rejected := c.rejectNamedVariantArgs(pipeCall, fnTy); rejected {
+		return ty
+	}
+	// `dog |> speak()` names an interface function by its bare name, whose
+	// symbol may carry no function type.
+	isDispatch := c.rejectBareNameDispatch(pipeCall, sameOwnerBareCall)
 	ft, ok := fnTy.(*FuncType)
 	if !ok {
-		// `x |> y()` with `y` an `Int` or a `T`, as the direct call reports it.
-		if notFn := notCallable(fnTy); notFn != nil && !calleeIsVariantConstructor(c, pipeCall.Func) {
-			c.report(errAt(pipeCall.Func, c.typef("`%s` is not a function", notFn)))
-		}
-		return nil
-	}
-	// `1 |> Some(l: 2)`: a positional variant's payload has no name.
-	if c.calleeIsPositionalVariant(pipeCall.Func, ft) && c.reportNamedCtorArgs(pipeCall.Args, variantPayloadNameHint) {
-		return nil
+		// `x |> y()` with `y` an `Int` or a `T`, or `x |> Shape.Dot()`, as the
+		// direct call reports it.
+		return c.checkCallOfNoFunction(pipeCall, fnTy)
 	}
 	// `it |> Iter.to_list()` is specialised from the piped value as
 	// `Iter.to_list(it)` is from its first argument (checkCall).
@@ -8097,7 +8134,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 	// `9 |> Two.Both("nine")`: the flat call of a tuple-payload variant,
 	// its head the first element.
 	flat := false
-	if flatFt := c.flatVariantCallType(pipeCall.Func, ft, pipeCall.Args, 1); flatFt != nil {
+	if flatFt := c.flatVariantCallType(pipeCall.Func, ft, pipeCall.Args, 1); flatFt != nil && !isDispatch {
 		ft, flat = flatFt, true
 	}
 
@@ -8106,9 +8143,14 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 	// Too many arguments, counting the piped value, as the direct call
 	// counts them. Too few is checkRequiredSlotsFilled's below for a callee
 	// whose parameters have names; a function value's have none, so its
-	// count is checked here (`x |> f()` for a two-parameter f).
+	// count is checked here (`x |> f()` for a two-parameter f). A bare-name
+	// dispatch, reported, is counted against no signature, as the direct
+	// call's is not (checkPlainCall).
 	const argShift = 1
-	if got := len(pipeCall.Args) + argShift; got > len(ft.Params) {
+	got, fewest := len(pipeCall.Args)+argShift, len(ft.Params)-ft.DefaultCount
+	switch {
+	case isDispatch:
+	case got > len(ft.Params):
 		if ft.DefaultCount > 0 {
 			c.report(arityError(pipeCall, pipeCall.Args, len(ft.Params), argShift, fmt.Sprintf(
 				"expected %d to %d arguments, got %d (counting the piped value)", len(ft.Params)-ft.DefaultCount, len(ft.Params), got)))
@@ -8116,13 +8158,13 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 			c.report(arityError(pipeCall, pipeCall.Args, len(ft.Params), argShift, fmt.Sprintf(
 				"expected %s, got %d (counting the piped value)", argumentCount(len(ft.Params)), got)))
 		}
-	} else if ft.DefaultCount > 0 && got < len(ft.Params) && c.calleeIsNamelessValue(pipeCall.Func) && !c.calleeCopiesADeclaration(pipeCall.Func) {
+	case ft.DefaultCount > 0 && got < len(ft.Params) && c.calleeIsNamelessValue(pipeCall.Func) && !c.calleeCopiesADeclaration(pipeCall.Func):
 		// Defaults belong to a declaration, as in checkCall: a pipe
 		// through a function value with none behind it passes every
 		// argument.
 		c.report(errAt(pipeCall, fmt.Sprintf("expected %s, got %d (counting the piped value)", argumentCount(len(ft.Params)), got)).
 			WithHint("a function type's parameters have no defaults; pass every argument"))
-	} else if fewest := len(ft.Params) - ft.DefaultCount; got < fewest && c.callDefParams(pipeCall.Func) == nil {
+	case got < fewest && c.callDefParams(pipeCall.Func) == nil:
 		if ft.DefaultCount > 0 {
 			c.report(errAt(pipeCall, fmt.Sprintf(
 				"expected %d to %d arguments, got %d (counting the piped value)", fewest, len(ft.Params), got)))
@@ -8133,15 +8175,17 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 	}
 	pipeSlots := positionalSlots(pipeCall.Args, argShift, c.callDefParams(pipeCall.Func), ft.Params)
 	c.routeAroundSeed(pipeCall, pipeCall.Args, pipeSlots, len(ft.Params))
-	for _, na := range positionalNamedConflicts(pipeCall.Args, pipeSlots, c.callDefParams(pipeCall.Func), argShift) {
-		c.report(errAt(na, fmt.Sprintf("parameter '%s' already has a value", na.Name)))
+	if !isDispatch {
+		for _, na := range positionalNamedConflicts(pipeCall.Args, pipeSlots, c.callDefParams(pipeCall.Func), argShift) {
+			c.report(errAt(na, fmt.Sprintf("parameter '%s' already has a value", na.Name)))
+		}
+		c.checkRequiredSlotsFilled(pipeCall, pipeCall.Args, pipeSlots, 0, ft.Params)
 	}
-	c.checkRequiredSlotsFilled(pipeCall, pipeCall.Args, pipeSlots, 0, ft.Params)
 	c.recordPlacement(pipeCall, pipeCall.Args, pipeSlots, true, ft.Params)
 
 	// Placed, the stage is the call `f(x, a)`, checked by the direct call's
 	// code with the piped value as its first argument.
-	return c.checkCallOf(pipeCall, ft, expected, skipReturnInfer, flat, false, &pipedHead{pipe: n, ty: argTy, slots: pipeSlots})
+	return c.checkCallOf(pipeCall, ft, expected, skipReturnInfer, flat, isDispatch, &pipedHead{pipe: n, ty: argTy, slots: pipeSlots})
 }
 
 func (c *checker) checkUnary(n *ast.Unary) Type {
@@ -8651,43 +8695,9 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		}
 		c.methodCalls[fa] = n
 	}
-	var fnTy Type
-	sameOwnerBareCall := false
-	if ident, ok := n.Func.(*ast.Ident); ok {
-		fnTy, sameOwnerBareCall = c.sameOwnerBareCallType(ident)
-		if sameOwnerBareCall {
-			c.fa.recordExprType(ident, fnTy)
-		}
-	}
-	if !sameOwnerBareCall {
-		// A callee whose type an inference variable stood for until a later
-		// argument solved it (a loop's state, `Iter.loop(None, fn s:
-		// Option<(Int) -> Int> -> ...)`, read back out) is called as that
-		// type.
-		fnTy = resolveTypeVar(c.checkCallee(n.Func))
-		fnTy = c.solveCalledTypeVar(n, fnTy)
-	}
+	fnTy, sameOwnerBareCall := c.callCallee(n, false)
 	if c.isTestingCheckCall(n) {
-		return c.checkTestingCheckCall(n)
-	}
-	// When the callee is an identifier/type-identifier that resolves to an
-	// import proxy symbol (Type=nil, Resolved=real), fall back to the real
-	// symbol's type. This covers cases like imported variant constructors
-	// (`Ok`, `Some`) and top-level imported functions — calling them as a
-	// function still needs the real FuncType even though broader checkIdent
-	// resolution intentionally stays nil-preserving to avoid regressions in
-	// places where Type=nil is load-bearing (e.g. interface method dispatch).
-	if fnTy == nil {
-		fnTy = c.callFnTypeFromResolved(n.Func)
-	}
-	// Type-parameter-qualified dispatch: `T.method(x)` where T is a generic
-	// type parameter bounded by an interface declaring `method`. Resolve and
-	// validate it against T's bounds, typing the call by the bound interface's
-	// method signature. `handled` true means the callee was type-param-
-	// qualified (override fnTy with the resolved/`nil`-on-error type); leaves
-	// fnTy untouched for ordinary callees.
-	if ty, handled := c.checkTypeParamQualifiedCall(n); handled {
-		fnTy = ty
+		return c.checkTestingCheckCall(n, nil)
 	}
 	// When the callee is an interface method (`Interface.method(...)`), pre-
 	// specialise the interface's own type parameters from the first argument's
@@ -8723,13 +8733,6 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		if ty, handled := c.checkVariantCtorCall(n, form); handled {
 			return c.openVariantEnum(ty)
 		}
-	}
-
-	// A variant with no payload is a value; calling it is an error.
-	if label, ok := c.bareVariantCallee(n.Func, fnTy); ok {
-		c.checkArgs(n.Args)
-		c.report(errAt(n.Func, fmt.Sprintf("variant %s carries no data; write %s without parentheses", label, label)))
-		return c.openVariantEnum(fnTy)
 	}
 
 	// A positional variant's payload has no name: `Some(l: 1)` is an error
@@ -8777,10 +8780,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 			// its parameters inferred. See distinct_construction.go.
 			return c.checkDistinctCtorCall(n, dt)
 		}
-		// Calling a variable of function-wrapping distinct type — unwrap to inner.
-		if innerFt, ok := distinctInnerOf(dt).(*FuncType); ok {
-			fnTy = innerFt
-		}
+		fnTy = calledFunction(fnTy)
 	}
 
 	// A type name called as a function: a struct's record call form
@@ -8835,31 +8835,11 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	// (default methods and `self`-parametered impl methods are generic
 	// and would otherwise return via checkGenericCall before the
 	// marking runs).
-	isDispatch := false
-	if ident, ok := n.Func.(*ast.Ident); ok && c.fa.DispatchNames[ident.Name] && !sameOwnerBareCall {
-		// Bare-name dispatch is rejected. A bare call whose name resolves to an
-		// interface method is an error (qualify it as `Iface.method` or
-		// `Type.method`); a name that resolves to a local
-		// `fn`/lambda shadowing an impl method is left alone (handled inside
-		// rejectBareNameDispatch via bareNameDispatchInterface returning "").
-		isDispatch = c.rejectBareNameDispatch(ident)
-	}
+	isDispatch := c.rejectBareNameDispatch(n, sameOwnerBareCall)
 	ft, _ := fnTy.(*FuncType)
 
 	if ft == nil {
-		// Type-qualified call to a missing member is reported at
-		// checkFieldAccess's terminal (which sees both call callees and bare
-		// value access), not here — so the diagnostic is uniform and never
-		// double-fires. Still check arguments so nested calls get validated.
-		for _, arg := range n.Args {
-			c.checkNode(arg)
-		}
-		// A variant constructor's callee can carry its enum's type (an
-		// embedded host-type payload, `Wrap.One([1])`); it is a function.
-		if notFn := notCallable(fnTy); notFn != nil && !calleeIsVariantConstructor(c, n.Func) {
-			c.report(errAt(n.Func, c.typef("`%s` is not a function", notFn)))
-		}
-		return nil
+		return c.checkCallOfNoFunction(n, fnTy)
 	}
 
 	// Defaults belong to a declaration, as names do: a call through a
@@ -9107,20 +9087,27 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 // parameter nothing has solved yet (`M` in `Actor.start(w, 0, fn s, f ->
 // f(s))`) is called, so the variable is a function of one fresh variable per
 // argument, which the arguments solve, returning a fresh variable, which the
-// call's context solves. Any other callee type is returned as it is. A call
-// with a named argument is left alone: a function value has no parameter
-// names for it to bind.
-func (c *checker) solveCalledTypeVar(n *ast.Call, fnTy Type) Type {
+// call's context solves. A pipe stage's (piped) piped value is its first
+// argument. Any other callee type is returned as it is. A call with a named
+// argument is left alone: a function value has no parameter names for it to
+// bind.
+func (c *checker) solveCalledTypeVar(n *ast.Call, fnTy Type, piped bool) Type {
 	tv, ok := fnTy.(*TypeVar)
 	if !ok || tv.Resolved != nil {
 		return fnTy
 	}
-	params := make([]Type, len(n.Args))
-	vars := make([]*TypeVar, 0, len(n.Args)+1)
-	for i, arg := range n.Args {
+	for _, arg := range n.Args {
 		if _, named := arg.(*ast.NamedArg); named {
 			return fnTy
 		}
+	}
+	count := len(n.Args)
+	if piped {
+		count++
+	}
+	params := make([]Type, count)
+	vars := make([]*TypeVar, 0, count+1)
+	for i := range params {
 		v := c.freshTypeVar()
 		params[i] = v
 		vars = append(vars, v)
@@ -9133,6 +9120,38 @@ func (c *checker) solveCalledTypeVar(n *ast.Call, fnTy Type) Type {
 	}
 	c.calledFuncs[ft] = append(vars, ret)
 	return ft
+}
+
+// calledFunction is the function a call of a value of type fnTy runs: the
+// function a function-wrapping distinct type wraps (`handler(x)` with `type
+// Handler (Int) -> Int`), or fnTy itself.
+func calledFunction(fnTy Type) Type {
+	if dt, ok := fnTy.(*DistinctType); ok {
+		if inner, ok := distinctInnerOf(dt).(*FuncType); ok {
+			return inner
+		}
+	}
+	return fnTy
+}
+
+// checkCallOfNoFunction checks the call n, a direct call or a pipe stage,
+// whose callee's type fnTy is no function. Its arguments are still checked,
+// so the calls inside them are. A variant with no payload is a value, and
+// calling it is an error typed as its enum. A type-qualified call to a
+// missing member is reported at checkFieldAccess's terminal, which sees
+// both callees and values, so it is never reported twice.
+func (c *checker) checkCallOfNoFunction(n *ast.Call, fnTy Type) Type {
+	c.checkArgs(n.Args)
+	if label, ok := c.bareVariantCallee(n.Func, fnTy); ok {
+		c.report(errAt(n.Func, fmt.Sprintf("variant %s carries no data; write %s without parentheses", label, label)))
+		return c.openVariantEnum(fnTy)
+	}
+	// A variant constructor's callee can carry its enum's type (an
+	// embedded host-type payload, `Wrap.One([1])`); it is a function.
+	if notFn := notCallable(fnTy); notFn != nil && !calleeIsVariantConstructor(c, n.Func) {
+		c.report(errAt(n.Func, c.typef("`%s` is not a function", notFn)))
+	}
+	return nil
 }
 
 // notCallable is a callee's type when it is a data type no call can apply
@@ -9627,19 +9646,28 @@ func (c *checker) isTestingCheckCall(n *ast.Call) bool {
 	return c.fa.qualifierOf(fa.Object) == Qualifier{Kind: QualModule, Std: StdType{Module: "std/testing"}}
 }
 
-func (c *checker) checkTestingCheckCall(n *ast.Call) Type {
-	c.recordPositional(n, false)
+// checkTestingCheckCall checks `testing.check(e)`, or the stage `e |>
+// testing.check()` (head), whose piped value is its argument.
+func (c *checker) checkTestingCheckCall(n *ast.Call, head *pipedHead) Type {
+	c.recordPositional(n, head != nil)
 	line, col := testingCheckKeywordPos(n)
-	if len(n.Args) != 1 {
-		c.report(arityError(n, n.Args, 1, 0, fmt.Sprintf("testing.check expects 1 argument, got %d", len(n.Args))))
+	shift, counting := 0, ""
+	if head != nil {
+		shift, counting = 1, " (counting the piped value)"
+	}
+	if got := len(n.Args) + shift; got != 1 {
+		c.report(arityError(n, n.Args, 1, shift, fmt.Sprintf("testing.check expects 1 argument, got %d%s", got, counting)))
 		return c.resultType(TypeUnit, c.assertionFailureType())
 	}
-	if _, ok := n.Args[0].(*ast.NamedArg); ok {
+	var inputTy Type
+	if head != nil {
+		inputTy = head.ty
+	} else if _, ok := n.Args[0].(*ast.NamedArg); ok {
 		c.report(errAt(n.Args[0], "testing.check expects a positional argument"))
 		return c.resultType(TypeUnit, c.assertionFailureType())
+	} else {
+		inputTy = c.checkNode(n.Args[0])
 	}
-
-	inputTy := c.checkNode(n.Args[0])
 	successTy, ok := c.assertionSuccessType(inputTy, false, line, col)
 	if !ok {
 		c.addError(n.Line, n.Col, fmt.Sprintf(
