@@ -9206,8 +9206,11 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		}
 	}
 
-	// Determine if this is a generic call (params or return contain TypeParam_).
-	isGeneric := ContainsTypeParam(ft.Return)
+	// Determine if this is a generic call (params or return contain
+	// TypeParam_). An interface function called through its interface is
+	// generic in `self` even where its signature names none
+	// (unnamedSelfOf).
+	isGeneric := ContainsTypeParam(ft.Return) || c.unnamedSelfOf(n, ft) != nil
 	for _, p := range ft.Params {
 		if ContainsTypeParam(p) {
 			isGeneric = true
@@ -10782,7 +10785,9 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// the signature (params then return), which equals declaration order for
 	// all but exotic out-of-order signatures (`fn f<B, A>(x: A) -> B`). A
 	// generic interface's own parameters are not among them: the type its
-	// `self` names determines them (`Parse.parse<Int>(text)`).
+	// `self` names determines them (`Parse.parse<Int>(text)`). A function
+	// whose signature names no `self` and no type parameter of its own takes
+	// its `self` as the one type argument (`Unit.symbol<Meters>()`).
 	if n.TypeArgs != nil {
 		iface := c.calleeInterface(n.Func)
 		tps := collectOrderedTypeParams(ft)
@@ -10790,6 +10795,9 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			tps = slices.DeleteFunc(tps, func(tp *TypeParam_) bool {
 				return slices.Contains(iface.TypeParamDefs, tp)
 			})
+		}
+		if it := c.unnamedSelfOf(n, ft); it != nil && len(tps) == 0 {
+			tps = []*TypeParam_{it.SelfParam}
 		}
 		if len(n.TypeArgs) != len(tps) {
 			c.report(errAt(n, fmt.Sprintf(
@@ -11196,7 +11204,9 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			}
 		}
 	}
-	if fa, ok := n.Func.(*ast.FieldAccess); ok {
+	if fa, ok := n.Func.(*ast.FieldAccess); ok && !typeArgOfNoType {
+		// A type argument that names no type was the error: the call
+		// named its implementor, as a type that is not one.
 		if iface, ok := interfaceObjectType(c, fa.Object, nil); ok {
 			c.checkExistentialSelfCall(fa, iface, subs, n.Args, n.Line, callCol(n))
 		}
@@ -11949,6 +11959,24 @@ func (c *checker) recordCallSelf(pos Pos, self Type) {
 	}
 	ref.CallTypeArgs["self"] = self
 	c.fa.References[pos] = &ref
+}
+
+// unnamedSelfOf is the interface whose function the call n names through
+// that interface (`Unit.symbol<Meters>()`), when the function's signature
+// ft names no `self`. The call is generic in that `self` all the same: a
+// type argument names the implementor, or inside one of the interface's
+// defaults the default's own `self` is, and with neither the call says no
+// implementor (checkExistentialSelfCall). Nil for any other call.
+func (c *checker) unnamedSelfOf(n *ast.Call, ft *FuncType) *InterfaceType {
+	fa, ok := n.Func.(*ast.FieldAccess)
+	if !ok || ft == nil || c.calleeInterface(n.Func) == nil {
+		return nil
+	}
+	iface, ok := interfaceObjectType(c, fa.Object, nil)
+	if !ok || iface == nil || iface.SelfParam == nil || typeMentionsParam(ft, iface.SelfParam) {
+		return nil
+	}
+	return iface
 }
 
 // paramsMention reports whether p occurs in any of params.
