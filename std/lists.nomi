@@ -350,7 +350,7 @@ impl Display for List<T> where T: Display
     end
 end
 
-impl Debug for List<T>
+impl Debug for List<T> where T: Debug
     fn inspect(value: List<T>) -> String
         body =
             value

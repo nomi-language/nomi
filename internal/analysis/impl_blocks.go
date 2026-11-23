@@ -51,8 +51,9 @@ func (fa *FileAnalysis) implBlockFor(recv Type, iface, origin string, ifaceArgs 
 // ImplAsksParts reports whether a use of b, a type's impl of Debug,
 // Display, Equatable, Hashable or Comparable (nil for a type with none),
 // asks that interface of the type's parts. It is the one answer to that
-// question, which the bound demands (recordBoundConformanceRecording) and
-// the equality domain (ownEqualityOf) read.
+// question, which the bound demands (recordPartDemands,
+// recordImplReceiverBoundConformances) and the equality domain
+// (ownEqualityOf) read.
 //
 // A type with no impl answers by its shape, through each part's own impl,
 // and so does a derive's block that writes no function (derivesByShape)
