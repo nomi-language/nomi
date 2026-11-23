@@ -10096,9 +10096,11 @@ func (c *checker) ifaceParamAdmits(argTy Type, iface *InterfaceType, recPos Pos,
 		return c.distinctSatisfies(argTy, iface)
 	}
 	if c.unify(iface, argTy, nil) != nil {
-		if c.implBoundsAreTheDemand(argTy, iface) {
+		if c.boundsMissOf(argTy, iface) == missByAnotherBound {
 			// `show(m)` for a `Measure<Bare>` whose `impl Display` says
-			// `where P: Unit2`: the demand names Bare's missing Unit2.
+			// `where P: Unit2`: the demand names Bare's missing Unit2. An
+			// `Option<Foo>` whose Foo has no Display is the argument's own
+			// error, which names the whole value.
 			c.recordBoundConformance(argTy, iface.Name, iface.Origin, recPos, recKind)
 			return true
 		}
@@ -10209,7 +10211,7 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 	}
 	if iface, ok := param.(*InterfaceType); ok {
 		if !c.typeImplementsInterface(argTy, iface.Name, iface.Origin, c.recPos(line, col), RecordingKindInterfaceTypedParam) {
-			if c.implBoundsUnmetByNamedTypes(argTy, iface) {
+			if c.boundsMissOf(argTy, iface) == missByAnotherBound {
 				// `List<P>` has Contains only where P is Equatable: the
 				// argument's demand, recorded with the call's, reaches P,
 				// and the missing-impl report names P with its own help.
@@ -10688,10 +10690,14 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	if head != nil && head.ty != nil && len(ft.Params) > 0 {
 		slotArgs[0], slotTypes[0] = head.pipe.Left, head.ty
 		instArgs = append(instArgs, [2]Type{ft.Params[0], head.ty})
+		before := len(c.errors)
 		if err := solving.solve(ft.Params[0], head.ty, subs, head.pipe.Left); err != nil {
 			c.reportGenericArgMismatch(n.Func, ft.Params[0], head.ty, subs, head.pipe.Left, positionalArgLabel(0), head.pipe.Line, head.pipe.Col, newPipeHead(head.pipe, n, pipeFill{slot: 0}))
 		}
-		c.recordInterfaceConformanceFromParam(head.ty, ft.Params[0], c.recPos(head.pipe.Line, head.pipe.Col), RecordingKindInterfaceTypedParam)
+		if len(c.errors) == before {
+			// A value the stage refused is its one error, not also a demand.
+			c.recordInterfaceConformanceFromParam(head.ty, ft.Params[0], c.recPos(head.pipe.Line, head.pipe.Col), RecordingKindInterfaceTypedParam)
+		}
 	}
 
 	var seed expectedSeed
@@ -10849,19 +10855,24 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// Unify argument type against the (original) parameter type to solve more params.
 		// When the parameter shape constrains the argument (e.g. Iter<(K, V)>
 		// vs a List of non-tuple values), surface the mismatch as a type error.
+		before := len(c.errors)
 		if err := solving.solve(ft.Params[slot], argTy, subs, arg); err != nil {
 			c.reportGenericArgMismatch(n.Func, ft.Params[slot], argTy, subs, arg, label, errLine, errCol, nil)
 		}
 
 		// Conformance recording for concrete-arg-into-interface-param. The
-		// non-generic argMatchesParam path records this at line ~2858 when
-		// paramTy is *InterfaceType; the generic path bypasses argMatchesParam
-		// and goes straight to unify, so the recording has to happen here too.
-		// Without it, calls like `Iter.reduce(s: String, ...)` where reduce's
-		// first param is `Iter<T>` leave (Iter, String) out of the
-		// manifest, and DetectMissingImpls never checks the pair.
-		argLine, argCol := nodeLineCol(arg)
-		c.recordInterfaceConformanceFromParam(argTy, ft.Params[slot], c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam)
+		// non-generic argMatchesParam path records this in ifaceParamAdmits
+		// when paramTy is *InterfaceType; the generic path bypasses
+		// argMatchesParam and goes straight to unify, so the recording has
+		// to happen here too. Without it, calls like `Iter.reduce(s: String,
+		// ...)` where reduce's first param is `Iter<T>` leave (Iter, String)
+		// out of the manifest, and DetectMissingImpls never checks the pair.
+		// An argument the call refused is its one error, not also a demand,
+		// as in ifaceParamAdmits.
+		if len(c.errors) == before {
+			argLine, argCol := nodeLineCol(arg)
+			c.recordInterfaceConformanceFromParam(argTy, ft.Params[slot], c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam)
+		}
 	}
 
 	// A parameter the arguments solved to a refinement, under a bound whose
@@ -22037,6 +22048,13 @@ func (c *checker) checkTaggedStringSlot(n *ast.TaggedString, se ast.StringExpr, 
 			return
 		}
 		if !c.typeImplementsInterface(slotTy, iface.Name, iface.Origin, c.recPos(slotLine, slotCol), RecordingKindTypedLiteralSlot) {
+			if c.boundsMissOf(slotTy, iface) == missByAnotherBound {
+				// The value's impl of iface is unmet at this instance:
+				// the demand names the bound, as an argument's does
+				// (ifaceParamAdmits).
+				c.recordBoundConformance(slotTy, iface.Name, iface.Origin, c.recPos(slotLine, slotCol), RecordingKindTypedLiteralSlot)
+				return
+			}
 			c.errors = append(c.errors, TypeError{
 				Line:    slotLine,
 				Col:     slotCol,

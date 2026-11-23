@@ -505,6 +505,11 @@ func (c *checker) boundHelp(concrete Type, bound *InterfaceType) string {
 	if help, ok := c.structuralBoundHelp(concrete, bound); ok {
 		return help
 	}
+	if part := c.partLackingBound(concrete, bound); part != nil {
+		// Its impl asks bound of a part that lacks it, so the help is the
+		// part's: an `Option<Foo>` is Display only where Foo is.
+		return fmt.Sprintf("`%s` is %s when `%s` is, and `%s` is not: %s", name, bound.Name, part, part, c.boundHelp(part, bound))
+	}
 	ownsType := programDeclares(concrete)
 	origin, _ := nominalOrigin(resolveTypeVar(concrete))
 	if !ownsType && IsStdlibKey(bound.Origin) {
@@ -712,7 +717,7 @@ func (c *checker) boundError(line, col int, concrete Type, bound *InterfaceType,
 		c.report(refinementMakesBaseError(line, col, sub, bound, required))
 		return true
 	}
-	if c.implBoundsAreTheDemand(concrete, bound) {
+	if c.boundsMissOf(concrete, bound) != missNotByBounds {
 		c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.recPos(line, col), RecordingKindGenericBoundCheck)
 		return false
 	}
@@ -819,99 +824,190 @@ func formatRecordingVia(rec Recording) string {
 	}
 }
 
-// implBoundsAreTheDemand reports whether concrete misses bound only by the
-// where bounds of its impl of bound, at type arguments the demand reports
-// by name (implBoundsUnmetByNamedTypes). Recording the demand is then the
-// one error: `List<Foo>` has Display only where Foo does, and a
-// `Measure<Bare>` whose `impl Display` says `where P: Unit2` only where
-// Bare implements Unit2, so the missing-impl report names Foo or Bare with
-// its own help. A type that holds a function, an Iter or a handle is the
-// bound's own error, whose help names what it holds. A call's bound
-// (boundError) and an argument for an interface-typed parameter
-// (ifaceParamAdmits) ask it.
-func (c *checker) implBoundsAreTheDemand(concrete Type, bound *InterfaceType) bool {
-	noEquality := (bound.Name == "Equatable" || bound.Name == "Hashable") && c.holdsNoEqualityOutsideDeclaredTypes(concrete)
-	return !noEquality && c.implBoundsUnmetByNamedTypes(concrete, bound)
+// boundsMiss is how a type misses an interface by the where bounds of its
+// impl of it (boundsMissOf). It decides which error the miss draws: the
+// position's own, which names the whole value and what the position takes,
+// or the demand of the bound left unmet, whose missing-impl report names the
+// type that lacks it.
+type boundsMiss int
+
+const (
+	// missNotByBounds: the type has no impl of the interface that matches
+	// it, or misses it at a part the demand would not report by name. The
+	// position's own error is the one error.
+	missNotByBounds boundsMiss = iota
+	// missAtOwnParts: the impl asks the interface itself of a part that
+	// lacks it. `impl ToHtml for Option<T> where T: ToHtml` misses at an
+	// `Option<Bool>` because Bool has no ToHtml, and std's derived Display
+	// of Option misses at an `Option<Html>` because Html has no Display.
+	missAtOwnParts
+	// missByAnotherBound: every miss ends at a where bound of another
+	// interface, at the type or at a part the impl asks the interface of:
+	// `impl Display for Measure<P> where P: Unit2` at a `Measure<Bare>`, and
+	// at a `List<Measure<Bare>>`.
+	missByAnotherBound
+)
+
+// boundsMissOf is how concrete misses bound, the interface a position
+// takes, by the where bounds of its impl of bound. It is the one answer to
+// which error the miss draws, and each position reads it:
+//
+//   - A where bound (boundError) records the demand for any miss by bounds,
+//     so the missing-impl report names the part that lacks the interface, as
+//     an interpolation's demand does: `List<Foo>` has Display only where Foo
+//     does.
+//   - A position that takes a value of an interface type (a parameter or a
+//     field, ifaceParamAdmits and reportGenericArgMismatch, and a typed
+//     literal's slot, checkTaggedStringSlot) records it only for
+//     missByAnotherBound: the impl the value's type has is unmet at this
+//     instance, and the demand names the bound. A part that lacks the
+//     interface itself is the position's own error, which names the whole
+//     value and what the position takes, as an `Html` template's slot says
+//     what its context shows.
+//
+// A type that holds a function, an Iter or a handle is the bound's own
+// error under Equatable and Hashable, whose help names what it holds.
+func (c *checker) boundsMissOf(concrete Type, bound *InterfaceType) boundsMiss {
+	if (bound.Name == "Equatable" || bound.Name == "Hashable") && c.holdsNoEqualityOutsideDeclaredTypes(concrete) {
+		return missNotByBounds
+	}
+	return c.implBoundsMiss(concrete, bound, bound)
 }
 
-// implBoundsUnmetByNamedTypes reports whether concrete's type has an impl of
-// bound (`impl Display for List<T> where T: Display`) whose receiver it
-// matches but for a bound on the impl's type parameters, and each type
-// argument that misses one is a named type. Recording the demand then
-// reaches that argument, which the missing-impl report names.
-func (c *checker) implBoundsUnmetByNamedTypes(concrete Type, bound *InterfaceType) bool {
+// unmetBound is a where bound of an impl, at the type argument it binds,
+// that the argument does not meet.
+type unmetBound struct {
+	arg   Type
+	bound *InterfaceType
+}
+
+// unmetImplBounds is the where bounds of concrete's impl of bound
+// (`impl Display for List<T> where T: Display`) that concrete's type
+// arguments leave unmet, ordered by the name of the parameter each binds.
+// ok is false where concrete's type has no impl of bound whose receiver it
+// matches.
+func (c *checker) unmetImplBounds(concrete Type, bound *InterfaceType) (unmet []unmetBound, ok bool) {
 	if c == nil || bound == nil {
-		return false
+		return nil, false
 	}
 	name := interfaceImplName(concrete)
 	if name == "" {
-		return false
+		return nil, false
 	}
 	info := lookupImplTypeArgs(name, bound.Name, c.implTypeArgsContext())
 	if info == nil || info.Receiver == nil {
-		return false
+		return nil, false
 	}
 	subs := map[*TypeParam_]Type{}
 	if unifyFull(info.Receiver, concrete, subs, c.implsContext(), c.implTypeArgsContext()) != nil {
-		return false
+		return nil, false
 	}
-	unmet := false
-	for tp, arg := range subs {
+	params := make([]*TypeParam_, 0, len(subs))
+	for tp := range subs {
+		params = append(params, tp)
+	}
+	sort.Slice(params, func(i, j int) bool { return params[i].Name_ < params[j].Name_ })
+	for _, tp := range params {
 		for _, b := range tp.Bounds {
-			if typeSatisfiesInterfaceForImplMatch(arg, b, c.implsContext(), c.implTypeArgsContext(), nil) {
-				continue
+			if !typeSatisfiesInterfaceForImplMatch(subs[tp], b, c.implsContext(), c.implTypeArgsContext(), nil) {
+				unmet = append(unmet, unmetBound{arg: subs[tp], bound: b})
 			}
-			if !c.unmetDemandReachesNamedTypes(arg, b) {
-				return false
-			}
-			unmet = true
 		}
 	}
-	return unmet
+	return unmet, true
 }
 
-// unmetDemandReachesNamedTypes reports whether the demand that t, which
-// misses bound, implement it is reported where it is recorded: t is a named
-// type; or for Equatable and Hashable a type that holds a function, an Iter
-// or a handle outside a declared type's fields, which
-// recordConformanceRecording reports (demandWithoutEquality); or a tuple or
-// anonymous struct whose parts that miss the bound are, as
+// implBoundsMiss is boundsMissOf for concrete, which misses bound, at a
+// position that takes taken: concrete's impl of bound matches it but for
+// where bounds, and each argument that misses one is reported where its
+// demand is recorded (unmetDemandMiss).
+func (c *checker) implBoundsMiss(concrete Type, bound, taken *InterfaceType) boundsMiss {
+	unmet, ok := c.unmetImplBounds(concrete, bound)
+	if !ok {
+		return missNotByBounds
+	}
+	miss := missNotByBounds
+	for _, u := range unmet {
+		m := c.unmetDemandMiss(u.arg, u.bound, taken)
+		if m == missNotByBounds {
+			return missNotByBounds
+		}
+		if m == missAtOwnParts || miss == missNotByBounds {
+			miss = m
+		}
+	}
+	return miss
+}
+
+// unmetDemandMiss is how t, which misses bound, misses it at a position
+// that takes taken, where the demand that t implement bound is reported
+// where it is recorded: t is a named type; or for Equatable and Hashable a
+// type that holds a function, an Iter or a handle outside a declared type's
+// fields, which recordConformanceRecording reports (demandWithoutEquality);
+// or a tuple or anonymous struct whose parts that miss bound are, as
 // recordConformanceRecording splits an Equatable, Hashable or Display
-// demand (and a tuple's Comparable one) into its parts'.
-func (c *checker) unmetDemandReachesNamedTypes(t Type, bound *InterfaceType) bool {
+// demand (and a tuple's Comparable one) into its parts'. A bound of another
+// interface than taken is missByAnotherBound. taken itself is
+// missByAnotherBound only where t misses it so in turn (implBoundsMiss), and
+// otherwise missAtOwnParts: t lacks the interface the position takes.
+func (c *checker) unmetDemandMiss(t Type, bound, taken *InterfaceType) boundsMiss {
 	resolved := resolveTypeVar(t)
+	own := sameNominalIdentity(bound.Origin, bound.Name, taken.Origin, taken.Name)
 	if concreteTypeName(resolved) != "" {
-		return true
+		if own && c.implBoundsMiss(resolved, bound, taken) != missByAnotherBound {
+			return missAtOwnParts
+		}
+		return missByAnotherBound
 	}
 	if (bound.Name == "Equatable" || bound.Name == "Hashable") && c.holdsNoEqualityOutsideDeclaredTypes(resolved) {
-		return true
+		if own {
+			return missAtOwnParts
+		}
+		return missByAnotherBound
 	}
 	var parts []Type
 	switch bound.Name {
 	case "Equatable", "Hashable", "Display":
 		ps, ok := displayParts(resolved)
 		if !ok {
-			return false
+			return missNotByBounds
 		}
 		parts = ps
 	case "Comparable":
 		tup, ok := resolved.(*TupleType)
 		if !ok {
-			return false
+			return missNotByBounds
 		}
 		parts = tup.Elems
 	default:
-		return false
+		return missNotByBounds
 	}
-	unmet := false
+	miss := missNotByBounds
 	for _, p := range parts {
 		if typeSatisfiesInterfaceForImplMatch(p, bound, c.implsContext(), c.implTypeArgsContext(), nil) {
 			continue
 		}
-		if !c.unmetDemandReachesNamedTypes(p, bound) {
-			return false
+		m := c.unmetDemandMiss(p, bound, taken)
+		if m == missNotByBounds {
+			return missNotByBounds
 		}
-		unmet = true
+		if m == missAtOwnParts || miss == missNotByBounds {
+			miss = m
+		}
 	}
-	return unmet
+	return miss
+}
+
+// partLackingBound is the type argument of which concrete's impl of bound
+// asks bound itself and which lacks it (missAtOwnParts), for the help that
+// names it: an `Option<Foo>` is Display only where Foo is. Nil where no
+// unmet where bound of the impl names bound.
+func (c *checker) partLackingBound(concrete Type, bound *InterfaceType) Type {
+	unmet, _ := c.unmetImplBounds(concrete, bound)
+	for _, u := range unmet {
+		if sameNominalIdentity(u.bound.Origin, u.bound.Name, bound.Origin, bound.Name) {
+			return u.arg
+		}
+	}
+	return nil
 }

@@ -63,7 +63,9 @@ impl Map<K, V>
     pub host fn get<K, V>(m: Map<K, V>, key: K) -> Option<V>
 
     /// Returns a new map with `value` under `key`. A new key goes at the
-    /// end; a key the map already holds keeps its place.
+    /// end; a key the map already holds keeps its place. It copies one path
+    /// of the map's tree, O(log32 n), or writes in place when the compiler
+    /// proves nothing reads `m` again.
     //! assert Map.put({"a" => 1}, "b", 2) == {"a" => 1, "b" => 2}
     //! assert Map.put({"a" => 1}, "a", 9) == {"a" => 9}
     //

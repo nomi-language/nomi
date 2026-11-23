@@ -39,7 +39,7 @@ end
 
 impl Set<T>
     /// `s` with `elem` added. A set that already holds `elem` comes back
-    /// unchanged.
+    /// unchanged. It costs what `Map.put` does.
     //! assert Set.insert([1, 2], 3) == [1, 2, 3]
     //! assert Set.insert([1, 2], 2) == [1, 2]
     //
