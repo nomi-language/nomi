@@ -3445,24 +3445,6 @@ std/actors.nomi:Reply<Int>.send	ran
 std/actors.nomi:Reply<Unit>.send	ran
 std/actors.nomi:serve	ran
 std/actors.nomi:serve	ran
-std/bits.nomi:Bits.field	ran
-std/bits.nomi:Bits.mask	ran
-std/bits.nomi:Bits.matches	ran
-std/bits.nomi:Bits.parse	ran
-std/bits.nomi:Bits.value	ran
-std/bits.nomi:Bits.width	ran
-std/bits.nomi:Debug.inspect for Bits	ran
-std/bits.nomi:Display.to_string for Error	ran
-std/bits.nomi:Equatable.equal for Bits	ran
-std/bits.nomi:Equatable.equal for Error	ran
-std/bits.nomi:FieldBits.try_from	ran
-std/bits.nomi:FieldBits.unchecked	ran
-std/bits.nomi:Literal.from_fragments for Bits	ran
-std/bits.nomi:literal Bits"10aa_aaaa" at 173:35 failure	ran
-std/bits.nomi:literal Bits"110a_aaaa" at 44:28 failure	ran
-std/bits.nomi:literal Bits"110a_aaaa" at 63:20 failure	ran
-std/bits.nomi:literal Bits"1aaa_0000" at 176:27 failure	ran
-std/bits.nomi:read_bit	ran
 std/csv.nomi:Delimiter.try_from	ran
 std/csv.nomi:Delimiter.unchecked	ran
 std/csv.nomi:Display.to_string for Error	ran
@@ -4616,24 +4598,6 @@ std/passwords.nomi:scrypt_key	ran
 std/passwords.nomi:scrypt_params	ran
 std/passwords.nomi:verify	ran
 std/passwords.nomi:verify default 3	ran
-std/path.nomi:base	ran
-std/path.nomi:clean	ran
-std/path.nomi:climb	ran
-std/path.nomi:extension	ran
-std/path.nomi:has_drive	ran
-std/path.nomi:in_set	ran
-std/path.nomi:is_absolute	ran
-std/path.nomi:join	ran
-std/path.nomi:join_all	ran
-std/path.nomi:match_name	ran
-std/path.nomi:match_names	ran
-std/path.nomi:matches	ran
-std/path.nomi:matches_hidden	ran
-std/path.nomi:names_reversed	ran
-std/path.nomi:parent	ran
-std/path.nomi:relative	ran
-std/path.nomi:set_items	ran
-std/path.nomi:stem	ran
 std/phrase.nomi:Catalog.load	ran
 std/phrase.nomi:Catalog.locale	ran
 std/phrase.nomi:Debug.inspect for Catalog	ran
