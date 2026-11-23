@@ -922,7 +922,7 @@ type intrinsicArm int
 const (
 	armNone intrinsicArm = iota
 	// armChannel is channelCall: every function of Channel, Sender,
-	// Receiver and Arm.
+	// Receiver and Arm, and std/signals' Signal.subscribe.
 	armChannel
 	// armTask is taskCall: every function of Task.
 	armTask
@@ -950,6 +950,8 @@ var stdIntrinsicOwners = []struct {
 	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armSupervisor, []string{"spawn", "spawn_all"}},
 	// Every other Reader function takes the ordinary route.
 	{analysis.StdType{Module: "std/io", Name: "Reader"}, armReader, []string{"from_chunks", "from_text_chunks"}},
+	// The feed from the process's signals, over a Sender (channelFuncs).
+	{analysis.StdType{Module: "std/signals", Name: "Signal"}, armChannel, []string{"subscribe"}},
 }
 
 // intrinsicArm is the arm of call that lowers t, and the std function t

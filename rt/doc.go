@@ -84,4 +84,17 @@
 // (hashkey.go). Strings and Bytes hash by SipHash-1-3, composites fold
 // through a keyed non-linear mix, and an Int and a Float keep their own
 // bits (hash.go).
+//
+// # Signals
+//
+// SIGINT and SIGTERM are shutdown's (shutdown.go): they drain the
+// supervisors, run boot's cleanup and exit, and nothing else takes them.
+// Every other signal the process catches goes through one registry
+// (signals.go): a watch per signal number, registered with signal.Notify
+// for that number alone, hands each arrival to the feeds that want it, and
+// a feed sends a value on a channel its subscriber reads
+// (SubscribeSignals). std::signals' receivers are feeds; another runtime
+// feature a signal drives subscribes the same way, with the value computed
+// at each arrival. A feed closes with the frame that made it and at the
+// drain, and a signal no feed wants gets its default action back.
 package rt

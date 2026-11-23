@@ -1032,6 +1032,10 @@ func (g *supervisor) grace(done <-chan struct{}) {
 // virtual time rather than real. runTest does.
 func ResetSupervisors() {
 	DrainSupervisors()
+	// The drain closed every signal feed and left their signals caught,
+	// so one arriving during shutdown was dropped; the next program starts
+	// with them at their default action (signals.go).
+	ReleaseSignals()
 	supervisorMu.Lock()
 	defer supervisorMu.Unlock()
 	supervisorReg = nil
