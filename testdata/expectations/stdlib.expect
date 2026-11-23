@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 97
-declared-cases 1424
+declared-cases 1439
 failing 0
 C actors
 E 0
@@ -880,19 +880,26 @@ T test result: ok. 7 passed, 0 failed
 T
 C instant
 E 0
-N 10
-H 8c2c503b2f9c3942e6d24ee95dc839c5765d19cd2e3c772718542495d3333751
-T ok <root>/std/instant.nomi :: Instant //! test lines 26-31
-T ok <root>/std/instant.nomi :: impl / from_seconds //! test lines 50-51
-T ok <root>/std/instant.nomi :: impl / to_seconds //! test lines 60-62
-T ok <root>/std/instant.nomi :: impl / from_nanos //! test lines 72-75
-T ok <root>/std/instant.nomi :: impl / as_nanos //! test line 84
-T ok <root>/std/instant.nomi :: impl / between //! test lines 92-93
-T ok <root>/std/instant.nomi :: impl / is_before //! test lines 101-103
-T ok <root>/std/instant.nomi :: impl / add //! test lines 116-117
-T ok <root>/std/instant.nomi :: impl / subtract //! test line 126
-T ok <root>/std/instant.nomi :: impl / subtract //! test lines 136-141
-T test result: ok. 10 passed, 0 failed
+N 17
+H 26e4e143dafa31cd33c3e8cd2e936ba112f72c4565f8f78d152177c3018db86d
+T ok <root>/std/instant.nomi :: Instant //! test lines 44-49
+T ok <root>/std/instant.nomi :: impl / from_seconds //! test lines 64-65
+T ok <root>/std/instant.nomi :: impl / to_seconds //! test lines 74-76
+T ok <root>/std/instant.nomi :: impl / from_nanos //! test lines 86-89
+T ok <root>/std/instant.nomi :: impl / as_nanos //! test line 98
+T ok <root>/std/instant.nomi :: impl / between //! test lines 106-107
+T ok <root>/std/instant.nomi :: impl / is_before //! test lines 115-117
+T ok <root>/std/instant.nomi :: impl / add //! test lines 130-131
+T ok <root>/std/instant.nomi :: impl / subtract //! test line 140
+T ok <root>/std/instant.nomi :: impl / subtract //! test lines 150-155
+T ok <root>/std/instant.nomi :: Monotonic //! test lines 184-189
+T ok <root>/std/instant.nomi :: impl / elapsed //! test lines 200-201
+T ok <root>/std/instant.nomi :: impl / between //! test lines 209-213
+T ok <root>/std/instant.nomi :: impl / inspect //! test lines 226-227
+T ok <root>/std/instant.nomi :: impl / add //! test lines 238-239
+T ok <root>/std/instant.nomi :: impl / subtract //! test lines 248-249
+T ok <root>/std/instant.nomi :: impl / subtract //! test lines 259-260
+T test result: ok. 17 passed, 0 failed
 T
 C int
 E 0
@@ -960,47 +967,45 @@ T test result: ok. 58 passed, 0 failed
 T
 C io
 E 0
-N 38
-H 125fde3280025c68b428d43f5cf0809d6acbb5c054b150de881b7dea46181466
-T ok <root>/std/io.nomi :: Error //! test lines 116-124
-T ok <root>/std/io.nomi :: print //! test lines 269-275
-T ok <root>/std/io.nomi :: write //! test lines 289-295
-T ok <root>/std/io.nomi :: inspect //! test lines 313-318
-T ok <root>/std/io.nomi :: eprint //! test lines 330-336
-T ok <root>/std/io.nomi :: ewrite //! test lines 346-351
-T ok <root>/std/io.nomi :: read_line //! test lines 371-372
-T ok <root>/std/io.nomi :: lines //! test lines 391-396
-T ok <root>/std/io.nomi :: stdout //! test lines 420-425
-T ok <root>/std/io.nomi :: impl / descriptor //! test lines 455-456
-T ok <root>/std/io.nomi :: is_terminal //! test lines 477-478
-T ok <root>/std/io.nomi :: impl / read_line //! test lines 501-515
-T ok <root>/std/io.nomi :: impl / read //! test lines 530-533
-T ok <root>/std/io.nomi :: impl / read_all //! test lines 544-547
-T ok <root>/std/io.nomi :: impl / read_all_text //! test lines 558-564
-T ok <root>/std/io.nomi :: impl / lines //! test lines 581-592
-T ok <root>/std/io.nomi :: impl / chunks //! test lines 615-621
-T ok <root>/std/io.nomi :: impl / copy_to //! test lines 641-645
-T ok <root>/std/io.nomi :: impl / close //! test lines 655-658
-T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 671-674
-T ok <root>/std/io.nomi :: impl / from_bytes //! test lines 686-687
-T ok <root>/std/io.nomi :: impl / from_text //! test lines 696-697
-T ok <root>/std/io.nomi :: impl / from_fn //! test lines 712-719
-T ok <root>/std/io.nomi :: impl / from_chunks //! test lines 730-737
-T ok <root>/std/io.nomi :: impl / from_text_chunks //! test lines 747-752
-T ok <root>/std/io.nomi :: impl / write //! test lines 773-777
-T ok <root>/std/io.nomi :: impl / write_text //! test lines 786-789
-T ok <root>/std/io.nomi :: impl / print //! test lines 799-808
-T ok <root>/std/io.nomi :: impl / flush //! test lines 820-822
-T ok <root>/std/io.nomi :: impl / close //! test lines 834-836
-T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 851-854
-T ok <root>/std/io.nomi :: impl / discard //! test lines 882-895
-T ok <root>/std/io.nomi :: impl / write_all //! test lines 906-911
-T ok <root>/std/io.nomi :: impl / write_lines //! test lines 929-940
-T ok <root>/std/io.nomi :: impl / from_fn //! test lines 971-985
-T ok <root>/std/io.nomi :: impl / collect //! test lines 1004-1014
-T ok <root>/std/io.nomi :: capture //! test lines 1248-1271
-T ok <root>/std/io.nomi :: replay //! test lines 1398-1507
-T test result: ok. 38 passed, 0 failed
+N 36
+H 8009f0bcd3569415aeebeed9972e8e3306fdefd91db785284106de5abbc1a658
+T ok <root>/std/io.nomi :: Error //! test lines 112-120
+T ok <root>/std/io.nomi :: print //! test lines 266-272
+T ok <root>/std/io.nomi :: write //! test lines 286-292
+T ok <root>/std/io.nomi :: inspect //! test lines 310-315
+T ok <root>/std/io.nomi :: eprint //! test lines 327-333
+T ok <root>/std/io.nomi :: ewrite //! test lines 343-348
+T ok <root>/std/io.nomi :: read_line //! test lines 368-369
+T ok <root>/std/io.nomi :: lines //! test lines 388-393
+T ok <root>/std/io.nomi :: stdout //! test lines 417-422
+T ok <root>/std/io.nomi :: impl / read_line //! test lines 448-462
+T ok <root>/std/io.nomi :: impl / read //! test lines 477-480
+T ok <root>/std/io.nomi :: impl / read_all //! test lines 491-494
+T ok <root>/std/io.nomi :: impl / read_all_text //! test lines 505-511
+T ok <root>/std/io.nomi :: impl / lines //! test lines 528-539
+T ok <root>/std/io.nomi :: impl / chunks //! test lines 562-568
+T ok <root>/std/io.nomi :: impl / copy_to //! test lines 588-592
+T ok <root>/std/io.nomi :: impl / close //! test lines 602-605
+T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 618-621
+T ok <root>/std/io.nomi :: impl / from_bytes //! test lines 633-634
+T ok <root>/std/io.nomi :: impl / from_text //! test lines 643-644
+T ok <root>/std/io.nomi :: impl / from_fn //! test lines 659-666
+T ok <root>/std/io.nomi :: impl / from_chunks //! test lines 677-684
+T ok <root>/std/io.nomi :: impl / from_text_chunks //! test lines 694-699
+T ok <root>/std/io.nomi :: impl / write //! test lines 720-724
+T ok <root>/std/io.nomi :: impl / write_text //! test lines 733-736
+T ok <root>/std/io.nomi :: impl / print //! test lines 746-755
+T ok <root>/std/io.nomi :: impl / flush //! test lines 767-769
+T ok <root>/std/io.nomi :: impl / close //! test lines 781-783
+T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 798-801
+T ok <root>/std/io.nomi :: impl / discard //! test lines 829-842
+T ok <root>/std/io.nomi :: impl / write_all //! test lines 853-858
+T ok <root>/std/io.nomi :: impl / write_lines //! test lines 876-887
+T ok <root>/std/io.nomi :: impl / from_fn //! test lines 918-932
+T ok <root>/std/io.nomi :: impl / collect //! test lines 951-961
+T ok <root>/std/io.nomi :: capture //! test lines 1195-1218
+T ok <root>/std/io.nomi :: replay //! test lines 1345-1454
+T test result: ok. 36 passed, 0 failed
 T
 C iter
 E 0
@@ -1475,18 +1480,23 @@ T test result: ok. 10 passed, 0 failed
 T
 C process
 E 0
-N 9
-H 8f0c308ba101d964473edf96b95cd46becebb2f8ca41e566c3765fb8694e917e
-T ok <root>/std/process.nomi :: Exit //! test lines 65-67
-T ok <root>/std/process.nomi :: ExitCode //! test lines 78-80
-T ok <root>/std/process.nomi :: Command //! test lines 86-88
-T ok <root>/std/process.nomi :: impl / is_success //! test lines 134-136
-T ok <root>/std/process.nomi :: impl / code //! test lines 143-144
-T ok <root>/std/process.nomi :: impl / to_string //! test lines 155-156
-T ok <root>/std/process.nomi :: output //! test lines 180-192
-T ok <root>/std/process.nomi :: run //! test lines 209-217
-T ok <root>/std/process.nomi :: spawn //! test lines 238-251
-T test result: ok. 9 passed, 0 failed
+N 14
+H 18df2e3b0217c65a37ce4382c5d4d20044579634c1268fdf3904a52eb92614ac
+T ok <root>/std/process.nomi :: Exit //! test lines 89-91
+T ok <root>/std/process.nomi :: ExitCode //! test lines 102-104
+T ok <root>/std/process.nomi :: Command //! test lines 110-112
+T ok <root>/std/process.nomi :: impl / is_success //! test lines 162-164
+T ok <root>/std/process.nomi :: impl / code //! test lines 171-172
+T ok <root>/std/process.nomi :: impl / to_string //! test lines 183-184
+T ok <root>/std/process.nomi :: impl / to_string //! test lines 224-225
+T ok <root>/std/process.nomi :: output //! test lines 256-268
+T ok <root>/std/process.nomi :: run //! test lines 285-293
+T ok <root>/std/process.nomi :: spawn //! test lines 314-327
+T ok <root>/std/process.nomi :: id //! test line 335
+T ok <root>/std/process.nomi :: impl / id //! test lines 389-397
+T ok <root>/std/process.nomi :: impl / signal //! test lines 406-414
+T ok <root>/std/process.nomi :: impl / stop //! test lines 446-454
+T test result: ok. 14 passed, 0 failed
 T
 C process/testing
 E 0
@@ -1778,6 +1788,26 @@ H 66a7e832949afe6e6bce484cf4e1d21e0150c8efe61bfd2e0a16a242653e13cb
 T ok <root>/std/summable.nomi :: Summable //! test lines 19-21
 T test result: ok. 1 passed, 0 failed
 T
+C system
+E 0
+N 14
+H 3a617aaeebc4c63b0bca282e5ebcb7520e34f0dcee5681946e5a4df45f37f311
+T ok <root>/std/system.nomi :: impl / to_string //! test lines 51-52
+T ok <root>/std/system.nomi :: impl / to_string //! test lines 80-81
+T ok <root>/std/system.nomi :: impl / to_string //! test lines 131-135
+T ok <root>/std/system.nomi :: os //! test line 156
+T ok <root>/std/system.nomi :: arch //! test line 170
+T ok <root>/std/system.nomi :: cpu_count //! test line 184
+T ok <root>/std/system.nomi :: hostname //! test line 191
+T ok <root>/std/system.nomi :: executable //! test line 199
+T ok <root>/std/system.nomi :: home_dir //! test line 206
+T ok <root>/std/system.nomi :: cache_dir //! test line 216
+T ok <root>/std/system.nomi :: config_dir //! test line 225
+T ok <root>/std/system.nomi :: data_dir //! test line 235
+T ok <root>/std/system.nomi :: user //! test line 242
+T ok <root>/std/system.nomi :: memory //! test lines 254-256
+T test result: ok. 14 passed, 0 failed
+T
 C tasks
 E 0
 N 6
@@ -1789,21 +1819,6 @@ T ok <root>/std/tasks.nomi :: impl / await_all //! test lines 125-132
 T ok <root>/std/tasks.nomi :: impl / outcome //! test lines 142-164
 T ok <root>/std/tasks.nomi :: impl / inspect //! test lines 184-190
 T test result: ok. 6 passed, 0 failed
-T
-C terminal
-E 0
-N 9
-H abc06c55f44df74e8920670eea540ff604be768bf2d7055845cd4e283139425f
-T ok <root>/std/terminal.nomi :: impl / to_string //! test lines 73-74
-T ok <root>/std/terminal.nomi :: size //! test lines 113-115
-T ok <root>/std/terminal.nomi :: size_of //! test lines 122-124
-T ok <root>/std/terminal.nomi :: supports_color //! test lines 148-150
-T ok <root>/std/terminal.nomi :: read_password //! test lines 166-168
-T ok <root>/std/terminal.nomi :: raw_mode //! test lines 218-220
-T ok <root>/std/terminal.nomi :: read_key //! test lines 285-287
-T ok <root>/std/terminal.nomi :: read_key_within //! test lines 306-308
-T ok <root>/std/terminal.nomi :: decode //! test lines 362-419
-T test result: ok. 9 passed, 0 failed
 T
 C testing
 E 0

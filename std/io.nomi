@@ -250,6 +250,7 @@ fn code_text(code: String) -> String
         "EINTR"        -> "interrupted"
         "ENOTSUP"      -> "operation not supported"
         "EOVERFLOW"    -> "value too large for defined data type"
+        "ESRCH"        -> "no such process"
         _              -> "operating system error"
     end
 end
