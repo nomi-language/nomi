@@ -3,8 +3,8 @@ package runners
 // Prebuilt runners: how `nomi build` finds a runner without building one, the
 // way `deno compile` copies the `denort` that ships with Deno.
 //
-// A release archive carries `nomi-vm` and `nomi-vm-nonet` beside `nomi` and
-// `nomi-lsp`, built from the same commit (scripts/release.sh). A runner of
+// A release archive carries `nomi-vm` and `nomi-vm-nonet` beside `nomi`,
+// built from the same commit (scripts/release.sh). A runner of
 // any variant is looked up in this order (Runner):
 //
 //  1. The variant's runner beside this `nomi`, and beside the file it

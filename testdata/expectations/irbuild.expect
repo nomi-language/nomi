@@ -7264,7 +7264,7 @@ T
 C internal/irbuild/testdata/stdlib_scalars.nomi@7fc53d231aa489bf
 E 0
 N 0
-H 91554bad6a9848c7d83dbea0b9dd18a36d458285e52420ffd9a95b2ccff5c065
+H f03c9a6016933171c0d1945e3669a37bee3e09b1eae27142498685e2531ea614
 T contains: True
 T starts: True
 T ends: True
@@ -7273,7 +7273,7 @@ T lower: café
 T replace: a-b-c
 T repeat: ababab
 T trim: [hi]
-T hash: 4330232734815573556
+T hash: 1941316362980361442
 T to_float: -7.0
 T wrap: -9223372036854775808
 T and: 8

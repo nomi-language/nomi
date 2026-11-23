@@ -444,11 +444,11 @@ func (g *gen) buildStdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, haveType
 	var rk kind
 	ok, handled := false, false
 	if d.stdOrigin == "std/hashable" && d.decl.Name == "Hashable" && m.name == "hash" && len(params) == 1 {
-		// Hashable by shape, as a direct `Hashable.hash` of the held value
-		// lowers (interfaceCall): the machine's hash of a value whose
-		// record answers it by shape (a tuple, a record, a derived
-		// Hashable). An impl is left to the routes below.
-		if bl.g.calleeAt(at).Form == analysis.OperatorStructural {
+		// The machine's hash, as a direct `Hashable.hash` of the held
+		// value lowers (interfaceCall), of a value whose record answers
+		// it so (hashByMachine). Any other impl is left to the routes
+		// below.
+		if bl.g.hashByMachine(bl.g.calleeAt(at), haveType) {
 			v, rk, ok, handled = bl.hashValueOf(at, sh.paramTemps[0]), kindInt, true, true
 		}
 	}

@@ -12,18 +12,19 @@ import (
 	"github.com/nomi-language/nomi/std"
 )
 
-// machineFunctions are the interface functions an operator or a
-// rendering goes through, with the operator a body spells for its own
-// (Equatable's `==`, Add's `+`): operIfaceSpecs' operators and `~~~`,
-// the comparisons, Debug's inspect and Display's to_string. Comparable's
-// compare answers an Ordering, and inspect and to_string a String, which
-// no operator spells.
+// machineFunctions are the interface functions an operator, a rendering
+// or the machine's hash goes through, with the operator a body spells for
+// its own (Equatable's `==`, Add's `+`): operIfaceSpecs' operators and
+// `~~~`, the comparisons, Debug's inspect, Display's to_string and
+// Hashable's hash. Comparable's compare answers an Ordering, inspect and
+// to_string a String and hash an Int, which no operator spells.
 func machineFunctions() map[[2]string]string {
 	out := map[[2]string]string{
 		{"Equatable", "equal"}:    "==",
 		{"Comparable", "compare"}: "",
 		{"Debug", "inspect"}:      "",
 		{"Display", "to_string"}:  "",
+		{"Hashable", "hash"}:      "",
 	}
 	for _, s := range operIfaceSpecs {
 		if s.op != "" || s.unary {
@@ -190,21 +191,24 @@ func rowIface(row machineImpl) string {
 	return iface
 }
 
-// unary reports whether c's impl takes one value, as Debug's inspect and
-// Display's to_string do.
+// unary reports whether c's impl takes one value, as Debug's inspect,
+// Display's to_string and Hashable's hash do.
 func (c machineCase) unary() bool {
 	iface := rowIface(c.row)
-	return iface == "Debug" || iface == "Display"
+	return iface == "Debug" || iface == "Display" || iface == "Hashable"
 }
 
 // rendering is the interface function a unary case's operator side
-// calls, which the machine renders: `Debug.inspect` or
-// `Display.to_string`.
-func (c machineCase) rendering() string {
-	if rowIface(c.row) == "Display" {
-		return "Display.to_string"
+// calls, which the machine answers: `Debug.inspect`,
+// `Display.to_string` or `Hashable.hash`, and the type it answers.
+func (c machineCase) rendering() (string, string) {
+	switch rowIface(c.row) {
+	case "Display":
+		return "Display.to_string", "String"
+	case "Hashable":
+		return "Hashable.hash", "Int"
 	}
-	return "Debug.inspect"
+	return "Debug.inspect", "String"
 }
 
 // lines is how many lines c's part of the cases' program prints.
@@ -272,6 +276,11 @@ var machineCases = []machineCase{
 	{debugRow("std/tasks", "Task"), "Task<Int>", "Task.inspect", []string{"Task.spawn(fn -> 1)"}},
 	{debugRow("std/type", "Type"), "Type<Done>", "Type.inspect", []string{"Done"}},
 	{debugRow("std/type", "Type"), "Type<Name>", "Type.inspect", []string{"Name"}},
+	{hashRow("std/lists", "List"), "List<Int>", "List.hash", []string{"[]", "[1, 2]", "[2, 1]"}},
+	{hashRow("std/lists", "List"), "List<List<String>>", "List.hash", []string{`[["a"], []]`}},
+	{hashRow("std/vectors", "Vector"), "Vector<Int>", "Vector.hash", []string{"Vector[]", "Vector[1, 2]"}},
+	{hashRow("std/maps", "Map"), "Map<String, Int>", "Map.hash", []string{"{}", `{"a" => 1, "b" => 2}`, `{"b" => 2, "a" => 1}`}},
+	{hashRow("std/sets", "Set"), "Set<Int>", "Set.hash", []string{"Set[]", "Set[3, 1]", "Set[1, 3]"}},
 	{displayRow("std/int", "Int"), "Int", "Int.to_string", []string{"0", "-7", "92233720368547758070"}},
 	{displayRow("std/float", "Float"), "Float", "Float.to_string",
 		[]string{"0.0", "-0.0", "0.1", "1.0e21", "Float.nan()", "Float.positive_infinity()"}},
@@ -283,6 +292,11 @@ var machineCases = []machineCase{
 // displayRow is the row of std's Display of owner, declared in module.
 func displayRow(module, owner string) machineImpl {
 	return stdRow(module, owner, "Display", "to_string")
+}
+
+// hashRow is the row of std's Hashable of owner, declared in module.
+func hashRow(module, owner string) machineImpl {
+	return stdRow(module, owner, "Hashable", "hash")
 }
 
 // debugRow is the row of std's Debug of owner, declared in module.
@@ -348,8 +362,9 @@ func machineCaseProgram() string {
 	fns := machineFunctions()
 	for i, c := range machineCases {
 		if c.unary() {
-			fmt.Fprintf(&b, "\nfn operator_%d(a: %s) -> String\n    %s(a)\nend\n", i, c.typ, c.rendering())
-			fmt.Fprintf(&b, "\nfn called_%d(a: %s) -> String\n    f: (%s) -> String = %s\n    f(a)\nend\n", i, c.typ, c.typ, c.fn)
+			rendering, result := c.rendering()
+			fmt.Fprintf(&b, "\nfn operator_%d(a: %s) -> %s\n    %s(a)\nend\n", i, c.typ, result, rendering)
+			fmt.Fprintf(&b, "\nfn called_%d(a: %s) -> %s\n    f: (%s) -> %s = %s\n    f(a)\nend\n", i, c.typ, result, c.typ, result, c.fn)
 			for x, v := range c.values {
 				if c.task() {
 					fmt.Fprintf(&main, "    line_%d_%d = concurrent\n        a: %s = %s\n", i, x, c.typ, v)

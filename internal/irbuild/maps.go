@@ -171,7 +171,7 @@ func (g *gen) valueHashes(k kind) bool {
 		return g.valueHashes(k.comp.parts[0]) && g.valueHashes(k.comp.parts[1])
 	case tagNamed:
 		// A Vector's def is rt-opaque and a Set's is a struct over its backing
-		// map; both hash by their elements (rt.HashVector, rt.SetHash).
+		// map; both hash by their elements (rt.HashVector, rt.MapHash).
 		if elem, isVec := vectorElem(k); isVec {
 			return g.valueHashes(elem)
 		}

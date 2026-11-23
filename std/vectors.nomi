@@ -201,11 +201,10 @@ impl Equatable for Vector<T>
 end
 
 impl Hashable for Vector<T> where T: Hashable
-    fn hash(vector: Vector<T>) -> Int
-        Iter.reduce(vector, 19, fn acc, x ->
-            Int.wrapping_add(Int.wrapping_mul(acc, 31), Hashable.hash(x))
-        end)
-    end
+    /// The hash a Map key of this type takes: the elements' hashes folded
+    /// in order, apart from a List of the same elements. It is keyed by
+    /// the run, so it may differ between runs.
+    host fn hash(vector: Vector<T>) -> Int
 end
 
 impl Comparable for Vector<T> where T: Comparable

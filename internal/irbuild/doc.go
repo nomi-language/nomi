@@ -587,7 +587,9 @@
 // Task, which the machine renders, and std's
 // Display of Int, Float, String and Decimal, which
 // `Display.to_string` renders as an interpolation hole does:
-// `displayCall`). A derived Equatable, Hashable, Debug or Display writes
+// `displayCall`, and std's Hashable of List, Vector, Map and Set, which
+// `Hashable.hash` answers as the VM's `hash_value`: `hashByMachine`). A
+// derived Equatable, Hashable, Debug or Display writes
 // no function, and the checker records its uses by shape, so no row names
 // one.
 // List's `+` is native too: its impl calls `List.concat`, whose host

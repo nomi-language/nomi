@@ -39,8 +39,12 @@ type machineImpl struct {
 // a marker's constant answer), which rt.Equal answers as the impl's body
 // does. For Debug, routeStructural is the machine's rendering of the
 // value by its shape (rt.DebugText), which answers as the impl's body
-// does. An operator or a rendering whose record names an impl with no row
-// calls it.
+// does. For Hashable, it is the machine's hash of the value (vm.hash_value,
+// hashByMachine), the hash a Map key of the type takes: std's List,
+// Vector, Map and Set declare their `hash` as a `host fn` no host table
+// binds, so rt's structural hash, keyed by the process, is the one hash of
+// a container. An operator, a rendering or a hash whose record names an
+// impl with no row calls it.
 //
 // A std impl must have a row when nothing else computes it: a `host fn`
 // no host table binds (Int's, Float's, Decimal's and String's
@@ -146,6 +150,11 @@ func machineImplTable() map[machineImpl]operatorRoute {
 		stdRow("std/maps", "Map", "Equatable", "equal"):        routeStructural,
 		stdRow("std/sets", "Set", "Equatable", "equal"):        routeStructural,
 		stdRow("std/vectors", "Vector", "Equatable", "equal"):  routeStructural,
+
+		stdRow("std/lists", "List", "Hashable", "hash"):     routeStructural,
+		stdRow("std/maps", "Map", "Hashable", "hash"):       routeStructural,
+		stdRow("std/sets", "Set", "Hashable", "hash"):       routeStructural,
+		stdRow("std/vectors", "Vector", "Hashable", "hash"): routeStructural,
 
 		stdRow("std/int", "Int", "Debug", "inspect"):           routeStructural,
 		stdRow("std/float", "Float", "Debug", "inspect"):       routeStructural,

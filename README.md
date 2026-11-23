@@ -61,15 +61,16 @@ exercised; concurrency, embedding and module management are younger.
 You need git and Go 1.21 or newer. If your Go is older than the version Nomi
 builds with, the first build downloads that version for you.
 
-Clone the repository and install `nomi` and the language server `nomi-lsp`:
+Clone the repository and install `nomi`, which is also the language server
+(`nomi lsp`):
 
 ```sh
 git clone https://github.com/nomi-language/nomi.git
 cd nomi
-go install ./cmd/nomi ./cmd/nomi-lsp
+go install ./cmd/nomi
 ```
 
-`go install` puts both in `$(go env GOPATH)/bin` (usually `~/go/bin`); make
+`go install` puts it in `$(go env GOPATH)/bin` (usually `~/go/bin`); make
 sure that directory is on your `PATH`. Keep the checkout: editor support is
 installed from it. [`docs/install.md`](docs/install.md) covers the rest,
 including `go install ...@latest` without a clone.
@@ -118,9 +119,9 @@ nomi help run                              # a command's usage, as nomi run --he
 
 ## Editor support
 
-Every editor launches `nomi-lsp` from `PATH`. Helix, Neovim and Zed parse with
-the tree-sitter grammar in [`tree-sitter-nomi/`](tree-sitter-nomi/); VS Code
-and bat highlight with regex grammars instead (VS Code's is derived from
+Every editor launches the language server as `nomi lsp`, from the `nomi` on
+`PATH`. Helix, Neovim and Zed parse with the tree-sitter grammar in
+[`tree-sitter-nomi/`](tree-sitter-nomi/); VS Code and bat highlight with regex grammars instead (VS Code's is derived from
 bat's). The tree-sitter grammar is also published read-only at
 [nomi-language/tree-sitter-nomi](https://github.com/nomi-language/tree-sitter-nomi).
 Run each command from the repository root, and again after `git pull`. The
@@ -130,7 +131,7 @@ and a C compiler (on macOS, the Xcode Command Line Tools:
 
 | Editor | Directory | Setup |
 |---|---|---|
-| Helix | [`editors/helix/`](editors/helix/) | `make install-helix`. It ends with `hx --health nomi`, which should find the parser, the queries, `nomi-lsp` and the `nomi` formatter. Its README has the manual route. |
+| Helix | [`editors/helix/`](editors/helix/) | `make install-helix`. It ends with `hx --health nomi`, which should find the parser, the queries, the language server and the `nomi` formatter. Its README has the manual route. |
 | Neovim 0.11+ | [`editors/nvim/`](editors/nvim/) | `make install-nvim`. Its README covers lazy.nvim. |
 | VS Code | [`editors/vscode/`](editors/vscode/) | `make install-vscode`, which needs Node 22+ and npm. It builds `editors/vscode/nomi.vsix` and installs it with `code`; its README has the details. |
 | Zed | [`editors/zed/`](editors/zed/) | `scripts/sync-zed-grammar.sh`, then run "zed: install dev extension" in Zed and select `editors/zed/`. Zed compiles the extension, which needs Rust installed through rustup. |
@@ -155,8 +156,8 @@ registers the adapter and gives each `nomi run` and `nomi test` task a debug
 entry. Helix's `languages.toml` block adds run and test templates to
 `:debug-start`. The VS Code and Neovim READMEs have the launch settings.
 
-Each editor also attaches `nomi-lsp` to a module's `nomi.toml`, for the
-errors `nomi check` reports there and completion in its `[effects]`
+Each editor also attaches the language server to a module's `nomi.toml`,
+for the errors `nomi check` reports there and completion in its `[effects]`
 lists, and to its phrase catalogs, the TOML files under its
 `[i18n].catalogs` directory (`locales/` unless the manifest names another),
 for their diagnostics, completion, hover and quick fixes. The file keeps
@@ -166,7 +167,7 @@ Helix's `languages.toml` adds a `nomi-catalog` language for `nomi.toml` and
 `locales/**/*.toml`, using Helix's TOML grammar. Zed attaches a server by
 language, not by path, so the server is sent every TOML buffer and responds
 only for a `nomi.toml` and catalogs; `"languages": { "TOML": {
-"language_servers": ["!nomi-lsp", "..."] } }` turns that off.
+"language_servers": ["!nomi", "..."] } }` turns that off.
 
 Comments wrap at 100 columns, `nomi fmt`'s line width. Neovim sets
 `textwidth=100`, so a comment breaks as you type and `gw` reflows it (`gq`
@@ -176,11 +177,11 @@ Helix sets `text-width = 100` for `:reflow`. A Zed extension cannot set a
 line length, so add it to your Zed settings for "editor: rewrap":
 `"languages": { "Nomi": { "preferred_line_length": 100 } }`.
 
-To work on Nomi itself, run `make dev-editors` instead. It installs `nomi` and
-`nomi-lsp` from the checkout and makes each installed editor read the
-checkout: Helix's queries are linked rather than copied, Neovim loads
-`editors/nvim` through lazy.nvim with a parser compiled beside it, and it says
-when Zed's dev extension needs reinstalling.
+To work on Nomi itself, run `make dev-editors` instead. It installs `nomi`
+from the checkout and makes each installed editor read the checkout: Helix's
+queries are linked rather than copied, Neovim loads `editors/nvim` through
+lazy.nvim with a parser compiled beside it, and it says when Zed's dev
+extension needs reinstalling.
 
 ## Contributing
 

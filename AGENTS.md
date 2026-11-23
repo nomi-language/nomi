@@ -35,7 +35,7 @@ The repository root is the compiler's Go module,
 
 | Path | What it is |
 |---|---|
-| `cmd/` | Binaries: `nomi` (the CLI), `nomi-lsp`, `nomi-vm` (the VM binary: what `nomi build` appends a program to, and what runs a `.nomic` file), `nomi-vm-reactor` (the wasip1 reactor a program with an `export fn` is appended to; with none appended it loads a `.nomic` through `nomi_load`), `nomi-wasm` (the browser build), `nomi-docgen` (stdlib reference). |
+| `cmd/` | Binaries: `nomi` (the CLI, with the language server as `nomi lsp`, the debugger as `nomi dap` and the compiler's tools for coding agents as `nomi mcp`), `nomi-vm` (the VM binary: what `nomi build` appends a program to, and what runs a `.nomic` file), `nomi-vm-reactor` (the wasip1 reactor a program with an `export fn` is appended to; with none appended it loads a `.nomic` through `nomi_load`), `nomi-wasm` (the browser build), `nomi-docgen` (stdlib reference). |
 | `vmhost/` | The public embedding API. |
 | `vmrunner/` | What `nomi-vm` and a built executable run. An embedder runs compiled programs with it. |
 | `hostadapt/` | Support package for host tables: std's generated adapters and an embedder's own functions. |
@@ -52,7 +52,7 @@ The repository root is the compiler's Go module,
 | `editors/zed/` | Zed extension (highlighting, LSP launch, the `nomi dap` debug adapter and a locator for the run and test tasks; `cargo test --manifest-path editors/zed/Cargo.toml` tests the locator). |
 | `editors/helix/` | Helix language config and runtime queries. |
 | `editors/nvim/` | Neovim 0.11+ plugin: filetype, LSP config, generated queries, test runner, neotest adapter, nvim-dap adapter. |
-| `editors/vscode/` | VS Code extension (TypeScript): language configuration, a TextMate grammar derived from the bat syntax, the `nomi-lsp` client, run and test commands, the `nomi` debugger. |
+| `editors/vscode/` | VS Code extension (TypeScript): language configuration, a TextMate grammar derived from the bat syntax, the `nomi lsp` client, run and test commands, the `nomi` debugger. |
 | `editors/bat/` | `bat`/syntect syntax definition. |
 | `scripts/` | Tour wasm build, release and its tags, grammar publish, full check, publish to `main`, the js/wasm test runner, the tree-sitter wrapper, git hooks, and editor sync scripts. |
 
@@ -160,20 +160,18 @@ From the repository root:
 
 ```sh
 go build -o nomi ./cmd/nomi   # local CLI at ./nomi (gitignored)
-go install ./cmd/nomi         # `nomi` on PATH
-go install ./cmd/nomi-lsp     # the language server editors launch
+go install ./cmd/nomi         # `nomi` on PATH, and the language server editors launch as `nomi lsp`
 make build                    # all of the above plus tour wasm and editor queries
 ```
 
-On a Mac with Xcode's command line tools, `make build-cli`, `build-lsp` and
-`dev-editors` link `nomi` and `nomi-lsp` with `CGO_ENABLED=1
--ldflags=-linkmode=external`: the system linker writes chained fixups, so
-`nomi` reaches `main` about 1 ms sooner. On macOS cgo picks no different std
-files. Releases are cross-built with `CGO_ENABLED=0` on one Linux runner and
+On a Mac with Xcode's command line tools, `make build-cli` and `dev-editors`
+link `nomi` with `CGO_ENABLED=1 -ldflags=-linkmode=external`: the system
+linker writes chained fixups, so `nomi` reaches `main` about 1 ms sooner. On
+macOS cgo picks no different std files. Releases are cross-built with `CGO_ENABLED=0` on one Linux runner and
 keep Go's linker, and so does every `nomi-vm`, which gains nothing measurable.
 
 The stdlib is embedded with `//go:embed`, so after editing `std/`
-rebuild both `nomi` and `nomi-lsp`, and restart the running language server
+rebuild `nomi`, and restart the running language server
 (reinstalling the Zed dev extension restarts it). When the server has no
 source tree to point at, go-to-definition into std opens the embedded std
 written to `~/.cache/nomi/std/<version>/`, one directory per std version
@@ -759,9 +757,9 @@ than the https URL (for example over ssh). `make publish-main` runs it, over
 ssh, whenever `tree-sitter-nomi/` differs between `origin/main` and `next`,
 and commits the two pins on `next`.
 
-**Local editors.** `make dev-editors` installs `nomi` and `nomi-lsp` from this
-checkout and sets up each editor's dev install. `make enable-hooks` enables,
-once per clone, the `post-merge` hook, which does the parts of that a merge
+**Local editors.** `make dev-editors` installs `nomi` from this checkout and
+sets up each editor's dev install. `make enable-hooks` enables, once per
+clone, the `post-merge` hook, which does the parts of that a merge
 into `main` needs, and the `pre-push` hook, which refuses any push to `main`
 (the grammar mirror's excepted) that `make publish-main` does not make.
 Per-editor setup (the Zed dev extension, Helix, Neovim, VS Code, bat) is in
