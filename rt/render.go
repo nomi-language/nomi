@@ -23,13 +23,14 @@ import (
 //	a struct    Row sorted fields        Debug declaration order, as the
 //	                                     literal that builds it is written
 //	a record    Row Row leaves           Debug Debug leaves (both sorted by name)
-//	a hand impl Row honours a user's      Debug honours it, through the hook
+//	a hand impl Row honours a written one Debug honours it, through the hook
 //	            (RowTextWith's hook)
 //
 // Each row is kept by construction below rather than by a special case: Row
 // recurses through RowText, Debug and Display through shapeText, and only
 // shapeText and RowTextWith take a hook. The engine's row hook owns a
-// user's hand-written `impl Debug` and nothing else, so a std type's Debug
+// hand-written `impl Debug` of a type whose values are records, a std
+// type's as a program's, and nothing else, so a scalar's or a Decimal's
 // (Decimal's `d`) and a derived or universal one never reach a row. rt/render_test.go pins all six, and the golden
 // files in testdata/expectations pin what programs print.
 //

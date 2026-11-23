@@ -1965,7 +1965,7 @@ func lowerStdlibModuleIn(v *stdModuleView, earlier *stdlibIndex, dc *declineCens
 			c.f.irBody = g.irMod.FuncFor(g.irCalleeSym(c.fd, c.f.key))
 			g.irRecordStdDisplay(c.f)
 			if !isSynthesized(c.fd) {
-				g.irRecordStdKey(c.f)
+				g.irRecordStdWritten(c.f)
 			}
 		}
 		funcs = append(funcs, c.f)
@@ -2896,10 +2896,14 @@ func irMuteObservers() func() {
 	}
 }
 
-// irRecordStdKey records a std hand-written `impl Equatable` or `impl
+// irRecordStdWritten records a std hand-written `impl Equatable` or `impl
 // Hashable` body of a declared record type (OffsetDateTime's instant-only
-// equality), as irRecordKeyImpls does for a program's own.
-func (g *gen) irRecordStdKey(f *stdFunc) {
+// equality), as irRecordKeyImpls does for a program's own, and a
+// hand-written `impl Debug` body of a non-generic one, which an assertion's
+// `values:` rows render its values through, as irRecordRowDebugImpls does
+// for a program's own: `Duration` reads `1s`, and a key type's impl keeps
+// its secret out of the report (`SessionKey(<hidden>)`).
+func (g *gen) irRecordStdWritten(f *stdFunc) {
 	if f.irBody == nil || len(f.params) == 0 || !irKeyImplRecv(f.params[0]) {
 		return
 	}
@@ -2909,6 +2913,8 @@ func (g *gen) irRecordStdKey(f *stdFunc) {
 		g.irMod.ImplementEquatable(g.irTypeSym(k.def), f.irBody.Sym())
 	case f.iface == stdHashable && f.name == "hash" && len(f.params) == 1:
 		g.irMod.ImplementHashable(g.irTypeSym(k.def), f.irBody.Sym())
+	case f.iface == stdDebug && f.name == "inspect" && len(f.params) == 1 && k.def.genericOf == nil:
+		g.irMod.ImplementRowDebug(g.irTypeSym(k.def), f.irBody.Sym())
 	}
 }
 
