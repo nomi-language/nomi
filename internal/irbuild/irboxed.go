@@ -792,15 +792,23 @@ func (g *gen) checkedErasures() []checkedErasure {
 			}
 			if !seen[wk.iface][hk] {
 				seen[wk.iface][hk] = true
-				g.erasures[i].kinds = append(g.erasures[i].kinds, hk)
+				g.erasures[i].values = append(g.erasures[i].values, erasedValue{k: hk, typ: e.rec.Value})
 			}
 		}
 	}
 	return g.erasures
 }
 
-// checkedErasure is the kinds checkedErasures found entering one interface.
+// checkedErasure is the values checkedErasures found entering one
+// interface, one per kind.
 type checkedErasure struct {
-	iface *ifaceDef
-	kinds []kind
+	iface  *ifaceDef
+	values []erasedValue
+}
+
+// erasedValue is a kind of value entering an interface, and the checker's
+// type of the first value of that kind to enter it.
+type erasedValue struct {
+	k   kind
+	typ analysis.Type
 }

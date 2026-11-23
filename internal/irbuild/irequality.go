@@ -567,14 +567,17 @@ func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls [
 	// Every value the checker typed entering the interface in this unit's
 	// source, whether or not the body that boxes it is lowered yet: a body
 	// lowered before the one that boxes a List into it (a derived Debug, a
-	// function declared first) names the same implementers.
+	// function declared first) names the same implementers. Each is named
+	// at the type the checker recorded entering, so its body is the one
+	// the record of `Debug.inspect` at that type names: a std type's
+	// written Debug (`SessionKey(<hidden>)`) as a program type's.
 	for _, e := range bl.g.checkedErasures() {
 		if !of(e.iface) {
 			continue
 		}
-		for _, have := range e.kinds {
-			nested, ok := bl.heldDebugImpls(have, nil)
-			if !ok && !irDebugValueKind(have) {
+		for _, v := range e.values {
+			nested, ok := bl.heldDebugImpls(v.k, v.typ)
+			if !ok && !irDebugValueKind(v.k) {
 				return nil, false, false
 			}
 			impls = append(impls, nested...)
