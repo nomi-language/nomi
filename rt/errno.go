@@ -55,6 +55,7 @@ var errnoNames = func() map[syscall.Errno]string {
 		{syscall.EPERM, "EPERM"},
 		{syscall.EPIPE, "EPIPE"},
 		{syscall.EROFS, "EROFS"},
+		{syscall.ESRCH, "ESRCH"},
 		{syscall.ETIMEDOUT, "ETIMEDOUT"},
 		{syscall.EXDEV, "EXDEV"},
 	} {

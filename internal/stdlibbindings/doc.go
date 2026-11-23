@@ -152,7 +152,7 @@
 //     files, `http/host.pipe`, a fake process), which a row cannot tell
 //     apart.
 //   - Reading the clock is Outside when the program gets the reading or
-//     waits on it: `instant.Instant.now`, `timer.sleep`,
+//     waits on it: `instant.Instant.now`, `Monotonic.now`, `timer.sleep`,
 //     `Context.with_timeout` and `deadline_remaining` (both read now),
 //     `Supervisor.flush_bounded` (a bound in real time). A deadline the
 //     program gives as an Instant is Inside (`Context.with_deadline`).

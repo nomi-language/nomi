@@ -188,6 +188,7 @@ var listedModuleStops = map[string]string{
 	"jobs/testing":     "position: generic std type instance",
 	"jwt":              "none",
 	"key_exchange":     "none",
+	"system":           "none",
 	"literals/testing": "none",
 	"log":              "none",
 	"log/testing":      "declares a generic type",

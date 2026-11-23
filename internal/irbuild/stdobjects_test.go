@@ -163,6 +163,7 @@ var sharedModuleHolds = map[string]string{
 	"passwords/host":    "host fn",
 	"cipher/host":       "host fn",
 	"key_exchange/host": "host fn",
+	"system/host":       "host fn",
 	"path":              "none",
 	"path/host":         "host fn",
 	"phrase/format":     "host fn",

@@ -469,6 +469,13 @@ instant.nomi:Instant.from_seconds	ran
 instant.nomi:Instant.inspect	ran
 instant.nomi:Instant.is_before	ran
 instant.nomi:Instant.to_seconds	ran
+instant.nomi:Monotonic.Add<Duration, Monotonic>.add	ran
+instant.nomi:Monotonic.Subtract<Duration, Monotonic>.subtract	ran
+instant.nomi:Monotonic.Subtract<Monotonic, Duration>.subtract	ran
+instant.nomi:Monotonic.between	ran
+instant.nomi:Monotonic.compare	ran
+instant.nomi:Monotonic.elapsed	ran
+instant.nomi:Monotonic.inspect	ran
 int.nomi:Int.abs	ran
 int.nomi:Int.compare	ran
 int.nomi:Int.empty_product	ran

@@ -3564,6 +3564,7 @@
 "http/host.ws_valid_key#1(\"c2hvcnQ=\")"	"value Bool(false)"
 "http/host.ws_valid_key#2(\"not base64\")"	"value Bool(false)"
 "instant.Instant.now#0()"	"value instant.Instant/5{0=Int}"
+"instant.Monotonic.now#0()"	"value instant.Monotonic/5{0=Int}"
 "int.Int.bit_count#0(0)"	"value Int(0)"
 "int.Int.bit_count#1(1)"	"value Int(1)"
 "int.Int.bit_count#2(-1)"	"fault Int.bit_count: -1 is negative, and a negative Int has endless 1 bits"
