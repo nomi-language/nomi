@@ -83,6 +83,7 @@ var stdNames = []string{
 	"std::resources",
 	"std::results",
 	"std::reverse",
+	"std::secret",
 	"std::sessions",
 	"std::sets",
 	"std::signatures",
