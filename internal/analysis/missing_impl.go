@@ -657,15 +657,6 @@ func callCol(n *ast.Call) int {
 	return n.Col
 }
 
-// pipeBoundCol is callCol for a piped call's stage, or the pipe itself when
-// the stage is not a call.
-func pipeBoundCol(n *ast.Binary, stage *ast.Call) int {
-	if stage != nil {
-		return callCol(stage)
-	}
-	return n.Col
-}
-
 // callBoundError is boundError for a call whose demands are recorded at
 // demand. When the bound error is reported, the call's own demands for the
 // same type and interface are dropped from the file's manifest: they would
