@@ -30,17 +30,26 @@
 // An edit that leaves each edited file's interface fingerprint unchanged
 // rebuilds only those files' bodies, in place. A `once`'s value counts as a
 // body; an unannotated one is inferred again and must keep its type (early
-// cutoff). Any other edit checks the edited files and their transitive
-// importers afresh and keeps every other file's analysis.
+// cutoff). Any other edit checks afresh the edited files and the files
+// whose checks read one of them, and keeps every other file's analysis. A
+// file's check reads its transitive imports, and, for each impl it sees
+// that another file declares, the files the impl's header names (its
+// interface, which the file need not import), each with its transitive
+// imports ([ProgramReads]). So a default added to an interface reaches a
+// file that sees an impl of it through a third file. One rule
+// ([ProgramReads.Readers]) answers which files an edit reaches, for a
+// recheck, an edit of a program opened from its record, a check from an
+// installed check, and vmhost's lowerings per file and relinks.
 //
 // An edit that changes a file's impls is checked the same way when only
 // those files can see each impl it added, removed or changed. A file sees
-// an impl when every project file its header names is the file or one it
-// imports transitively (the relevant impl set, as a check against
-// interfaces reads it), so an impl of a leaf's own type is seen only by its
-// importers. The whole program is checked afresh when another file can see
-// a changed impl, when a kept file holds something of a rechecked one, or
-// when the rechecked files are every file.
+// an impl when its receiver is declared outside the project, in the file or
+// in one it imports transitively (the relevant impl set, as a check against
+// interfaces reads it, [ImplHeader.RelevantTo]), whatever file declares its
+// interface, so an impl of a leaf's own type is seen only by its importers,
+// and one for `List<Int>` by every file. The whole program is checked
+// afresh when another file can see a changed impl, when a kept file holds
+// something of a rechecked one, or when the rechecked files are every file.
 //
 // The program-wide reductions over bodies (coherence, whole-file imports,
 // a rootless file's application-field roots, the boot-only check's and the
@@ -337,9 +346,14 @@
 // written or derived Debug, declared at module level or in a body, has no
 // block of it: a use of Debug's function at it, `Debug.inspect(x)` or
 // `T.inspect(x)`, is answered by its shape (noImplUse), which rt renders as
-// the literal that builds it. `T.inspect` names Debug's own function there,
-// since Debug is among the interfaces that give every declared type a
-// member of the name (universalDebugFor), and a value of any type enters a
+// the literal that builds it. A derived Debug is a block that writes no
+// function (derivedDebugBlock), answered the same way (derivesByShape),
+// an opaque type's included: the block is there for coherence, so a
+// written `impl Debug` beside it conflicts, for the derive's identity
+// check, and to rank over an opaque type's name-only Debug. `T.inspect`
+// names Debug's own function there, since Debug is among the interfaces
+// that give every declared type a member of the name (universalDebugFor),
+// and a value of any type enters a
 // `Debug` interface value (unifyInterfaceAgainstConcrete), as it meets a
 // `where T: Debug` bound. An opaque type and a host type render other
 // than by their shape, by the name-only block the front end writes for
@@ -749,6 +763,25 @@
 //	NOMI_ELAB_DIR=<project> go test ./vmhost -run TestElaborationCensus -count=1 -v
 //
 // NOMI_ELAB_OUT=<file> writes every violation, one per line.
+//
+// # Impl coherence
+//
+// A type implements an interface once at each set of type arguments
+// (spec §12 *Implementations*), counted in impl blocks, whatever functions
+// each writes: written, derived, or the universal Debug the front end
+// writes for an opaque or host type. detectImplCollisions groups every
+// block of the program (programImplBlocks, each file's ImplBlocks) by its
+// record: the interface's identity, the receiver's declaration and the
+// interface's type arguments (implBlockGroupKey). So two empty `impl
+// Marked for P` blocks are a duplicate, `impl From<A> for T` and `impl
+// From<B> for T` are not, and neither are impls of two interfaces of one
+// name. The universal Debug yields to an explicit one in its group
+// (ImplPrecedence). A derive beside a hand-written impl in one module is
+// the derive conflict. A build over the stdlib's base groups its own
+// blocks with the base's blocks of the same keys
+// (StdBase.implBlockGroups), since the stdlib's blocks alone collide
+// nowhere (StdBase.fits). A function written twice in one block is no
+// second impl but a name declared twice (CheckRepeatedFields).
 //
 // # References from a record
 //

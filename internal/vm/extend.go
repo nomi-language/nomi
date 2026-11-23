@@ -106,12 +106,64 @@ func (m *Machine) addOnceCells(mod *ir.Module) {
 	}
 }
 
+// shapeOps are the interface functions the machine answers by a value's
+// shape, by interface and function name, each as the instruction that
+// answers it over the function's one argument: Debug's inspect is the
+// rendering a type with no written inspect gets (ir.Render at RenderDebug,
+// rt.DebugText).
+var shapeOps = map[[2]string]func(f *ir.Func, pos ir.Pos, arg ir.Temp) ir.Instr{
+	{"Debug", "inspect"}: func(f *ir.Func, pos ir.Pos, arg ir.Temp) ir.Instr {
+		return ir.NewRenderDebug(pos, f.NewTemp(), arg)
+	},
+}
+
+// ByShape is the machine's own function for the interface function old
+// implements, answering it by the value's shape, or nil when the machine
+// has none for it: the target Redirect gives an impl function whose type's
+// later impl writes no function for it, as a derived Debug writes no
+// inspect (vmhost.Session.Supersede). One function serves every type, and
+// a Debug rendering inside it renders a part through the impl the machine
+// holds for the part's type (debugImplHook).
+func (m *Machine) ByShape(old *ir.Func) *ir.Func {
+	if old == nil {
+		return nil
+	}
+	impl, ok := old.Sym().Impl()
+	op := shapeOps[[2]string{impl.Interface, impl.Func}]
+	if !ok || op == nil || len(old.Params()) != 1 {
+		return nil
+	}
+	key := impl.Interface + "." + impl.Func
+	if f := m.shapeFuncs[key]; f != nil {
+		return f
+	}
+	pos := old.Pos()
+	f := ir.NewFunc(pos, key+" by shape")
+	arg := f.AddParam(ir.NewSymbol("value"), ir.ValUnknown)
+	b := f.NewBlock(pos, "entry")
+	in := op(f, pos, arg)
+	b.Append(in)
+	b.SetTerm(ir.NewReturn(pos, in.Dst()))
+	if m.shapeFuncs == nil {
+		m.shapeFuncs, m.shapes = map[string]*ir.Func{}, map[*ir.Func]bool{}
+	}
+	m.shapeFuncs[key] = f
+	m.shapes[f] = true
+	return f
+}
+
 // Redirect makes every call to old, another lowering's function this
 // machine links, run replacement instead: a call compiled before it, one
 // compiled after it, and old as a value. The REPL redirects an earlier
 // input's impl function to the function of the impl a later input
 // redefined it with, so code an earlier input compiled calls the newest
 // impl, as code a later input compiles does.
+//
+// The replacement may be the machine's own function for an interface
+// function by the value's shape (ByShape): the later impl writes no
+// function for it, as a derived Debug writes none. Then no per-type table
+// names old any more (rowDebugs, displays, equates, hashes), so a value of
+// the type renders and compares by its shape there too.
 //
 // Call it only while nothing runs on the machine.
 func (m *Machine) Redirect(old, replacement *ir.Func) {
@@ -120,6 +172,15 @@ func (m *Machine) Redirect(old, replacement *ir.Func) {
 	}
 	if sym := old.Sym(); sym != nil && m.link != nil {
 		m.link[sym] = replacement
+	}
+	if sym := old.Sym(); sym != nil && m.shapes[replacement] {
+		for _, table := range []map[string]*ir.Symbol{m.rowDebugs, m.displays, m.equates, m.hashes} {
+			for name, named := range table {
+				if named == sym {
+					delete(table, name)
+				}
+			}
+		}
 	}
 	s := m.slotFor(old)
 	s.f = replacement

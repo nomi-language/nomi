@@ -519,6 +519,15 @@ func derivedInterface(blk *ast.ImplBlock) ast.TypeExpr {
 	return blk.Interface
 }
 
+// derivesByShape reports whether blk is a derive's block that writes no
+// function: `derive Debug`'s (derivedDebugBlock). A use of the interface
+// at its type is answered by the type's shape, as for a type with no block
+// of it (interfaceUse, noImplUse), and the block is complete without the
+// functions the interface requires.
+func derivesByShape(blk *ast.ImplBlock) bool {
+	return len(blk.Items) == 0 && derivedInterface(blk) != nil
+}
+
 // implsWritten answers, by receiver and then interface base name, the
 // impls of derivable interfaces nodes declare: a derive, lowered or not,
 // or an impl block. A derive writes only std's interfaces, so an impl

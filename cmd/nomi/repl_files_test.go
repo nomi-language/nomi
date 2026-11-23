@@ -136,6 +136,28 @@ func TestReplVM_ALaterDebugImplReachesEarlierRenderings(t *testing.T) {
 			"\"R{x: 7}\"\n\"[R{x: 8}] S{r: R{x: 9}} Some(R{x: 10})\"\n")
 }
 
+// A derive that replaces a written Debug writes no function, and the
+// renderings earlier inputs compiled print the type's shape from then on:
+// one compiled before any impl and one compiled while the written impl was
+// in force, which names its body, alone, in a List, as a field, in an
+// Option and under a `dbg`. A written impl after the derive is the type's
+// Debug again for both.
+func TestReplVM_ADeriveAfterAWrittenDebugReachesEarlierRenderings(t *testing.T) {
+	parts := "\"${Debug.inspect(r)} ${Debug.inspect([r])} ${Debug.inspect(S{r:})} ${Debug.inspect(Some(r))}\""
+	replExpect(t, "struct R\n  x: Int\nend\nstruct S\n  r: R\nend\n"+
+		"fn early(r: R) -> String\n  "+parts+"\nend\n"+
+		"impl Debug for R\n  fn inspect(r: R) -> String\n    \"one ${r.x}\"\n  end\nend\n"+
+		"fn later(r: R) -> String\n  "+parts+"\nend\n"+
+		"fn traced(r: R) -> R\n  dbg r\nend\n"+
+		"early(R{x: 1})\nlater(R{x: 1})\n_ = traced(R{x: 1})\n"+
+		"derive Debug for R\nearly(R{x: 2})\nlater(R{x: 2})\n_ = traced(R{x: 2})\n"+
+		"impl Debug for R\n  fn inspect(r: R) -> String\n    \"two ${r.x}\"\n  end\nend\n"+
+		"early(R{x: 3})\nlater(R{x: 3})\n_ = traced(R{x: 3})\n",
+		"\"one 1 [one 1] S{r: one 1} Some(one 1)\"\n\"one 1 [one 1] S{r: one 1} Some(one 1)\"\ndbg line 4: r = one 1\n"+
+			"\"R{x: 2} [R{x: 2}] S{r: R{x: 2}} Some(R{x: 2})\"\n\"R{x: 2} [R{x: 2}] S{r: R{x: 2}} Some(R{x: 2})\"\ndbg line 4: r = R{x: 2}\n"+
+			"\"two 3 [two 3] S{r: two 3} Some(two 3)\"\n\"two 3 [two 3] S{r: two 3} Some(two 3)\"\ndbg line 4: r = two 3\n")
+}
+
 // An undefined name's hint offers every name the session has in scope, not
 // only the ones the input's file imports: a value, a function, a once and a
 // type of earlier inputs.

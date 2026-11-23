@@ -85,14 +85,20 @@ func TestDeriveExternTypeComparableIsEqual(t *testing.T) {
 	assertOrderingValue(t, es.Expr, "Equal")
 }
 
-// TestDeriveExternTypeDebugAndDisplayAreNameOnly pins the stringify pair:
-// both bodies are the static bare type name — the declaration carries no
-// payload shape, matching the universal-Debug extern default's rendering.
+// TestDeriveExternTypeDebugAndDisplayAreNameOnly pins a host type's
+// derived Display, whose body is the static bare type name (the
+// declaration carries no payload shape), and its derived Debug, which
+// writes no function and renders as the bare name too.
 func TestDeriveExternTypeDebugAndDisplayAreNameOnly(t *testing.T) {
 	src := `pub host type Tok
 derive Debug for Tok
 derive Display for Tok`
-	for method, iface := range map[string]string{"inspect": "Debug", "to_string": "Display"} {
+	// A derived Debug writes no function: rt renders a host value with no
+	// body by its bare type name.
+	if fn := synthMethodForSource(t, src, "inspect", "Debug", "Tok"); fn != nil {
+		t.Errorf("derive Debug for host type Tok writes `fn inspect`, want no function")
+	}
+	for method, iface := range map[string]string{"to_string": "Display"} {
 		fn := synthMethodForSource(t, src, method, iface, "Tok")
 		if fn == nil {
 			t.Fatalf("no synthesized %s impl (fn %s) for host type Tok", iface, method)
