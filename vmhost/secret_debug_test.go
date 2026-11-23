@@ -621,3 +621,161 @@ end
 		}
 	}
 }
+
+// A std::cipher Key and a std::key_exchange PrivateKey print their
+// algorithm or curve and `<hidden>` on every route a program prints a value
+// by Debug, alone and nested; a PublicKey prints its bytes in hexadecimal.
+// No key's bytes, which here spell "kkkk...", reach the output.
+func TestSecretDebug_ACipherKeyRendersNothingOfItsBytes(t *testing.T) {
+	got := runSourceOutput(t, `import
+    std::cipher.{Algorithm, Key}
+    std::io
+    std::key_exchange.{Curve, PrivateKey}
+end
+
+struct Vault
+    key: Key
+    private: PrivateKey
+end
+
+fn main()
+    data = String.to_bytes(String.repeat("k", 32))
+    key = Key.from_bytes(Algorithm.XChaCha20Poly1305, data)!
+    private = PrivateKey.from_bytes(Curve.X25519, data)!
+    io.print(Debug.inspect(key))
+    dbg private
+    io.print(Debug.inspect((Some(key), [private], {1 => key})))
+    io.print(Debug.inspect(Vault{key:, private:}))
+    io.print(Debug.inspect(PrivateKey.public_key(private)))
+end
+`)
+	want := `Key(XChaCha20-Poly1305, <hidden>)
+dbg line 17: private = PrivateKey(X25519, <hidden>)
+(Some(Key(XChaCha20-Poly1305, <hidden>)), [PrivateKey(X25519, <hidden>)], {1 => Key(XChaCha20-Poly1305, <hidden>)})
+Vault{key: Key(XChaCha20-Poly1305, <hidden>), private: PrivateKey(X25519, <hidden>)}
+PublicKey(X25519, `
+	if !strings.HasPrefix(got, want) || strings.Count(got, "\n") != 5 {
+		t.Fatalf("output:\n%s\nwant it to start:\n%s", got, want)
+	}
+	if strings.Contains(got, "<<") || strings.Contains(got, "kkkk") || strings.Contains(got, "6b6b6b6b") {
+		t.Fatalf("a key's bytes reach the output:\n%s", got)
+	}
+}
+
+// A failed assertion's `values:` rows and a test a `?` ended early show a
+// Key and a PrivateKey through their written Debug, alone and nested.
+func TestSecretDebug_AFailedTestShowsNoCipherKeysBytes(t *testing.T) {
+	t.Setenv("NOMI_COLOR", "never")
+	const name = "keys_test.nomi"
+	p, err := vmhost.LoadSource(name, `import
+    std::cipher.{Algorithm, Key}
+    std::key_exchange.{Curve, PrivateKey}
+end
+
+fn key() -> Key
+    Key.from_bytes(Algorithm.Aes256Gcm, String.to_bytes(String.repeat("k", 32)))!
+end
+
+fn private() -> PrivateKey
+    PrivateKey.from_bytes(Curve.X25519, String.to_bytes(String.repeat("k", 32)))!
+end
+
+fn fail<E>(e: E) -> Result<Int, E>
+    Err(e)
+end
+
+test "values"
+    assert [Some(key())] == [] or private() != private()
+end
+
+test "returned"
+    _ = fail((key(), [private()]))?
+    assert True
+end
+`)
+	if err != nil {
+		t.Fatalf("the front end rejects the tests: %v", err)
+	}
+	var buf bytes.Buffer
+	rep := vmhost.NewTestReport(&buf)
+	p.Test(&buf, rep, name, vmhost.TestOptions{}, func(n string) string { return vmhost.TestName(name, n) })
+	rep.Summary()
+	got := buf.String()
+	for _, want := range []string{
+		"= [Some(Key(AES-256-GCM, <hidden>))]",
+		"= PrivateKey(X25519, <hidden>)",
+		"returned:\n      Err((Key(AES-256-GCM, <hidden>), [PrivateKey(X25519, <hidden>)]))",
+		"test result: FAILED. 0 passed, 2 failed",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("the report lacks %q:\n%s", want, got)
+		}
+	}
+	for _, line := range strings.Split(got, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if (strings.HasPrefix(trimmed, "= ") || strings.HasPrefix(trimmed, "Err(")) &&
+			(strings.Contains(line, "<<") || strings.Contains(line, "kkkk")) {
+			t.Fatalf("a rendered value shows a key's bytes: %q\n%s", line, got)
+		}
+	}
+}
+
+// A Key and a PrivateKey have no Display, so interpolating one is a compile
+// error, and no ToJson, so a derive cannot write a struct holding one out.
+func TestSecretDebug_ACipherKeyHasNoDisplayAndNoToJson(t *testing.T) {
+	for _, c := range []struct{ name, src, want string }{
+		{"Key in a string", `import
+    std::cipher.{Algorithm, Key}
+    std::io
+end
+
+fn main()
+    io.print("${Key.generate(Algorithm.Aes256Gcm)}")
+end
+`, "no impl of `Display` for `Key`"},
+		{"PrivateKey in a string", `import
+    std::io
+    std::key_exchange.{Curve, PrivateKey}
+end
+
+fn main()
+    io.print("${PrivateKey.generate(Curve.X25519)}")
+end
+`, "no impl of `Display` for `key_exchange.PrivateKey`"},
+		{"Key in a derived ToJson", `import
+    std::cipher.Key
+    std::json.ToJson
+end
+
+struct Config
+    key: Key
+end
+
+derive ToJson for Config
+
+fn main() end
+`, "no impl of `ToJson` for `Key`"},
+		{"PrivateKey in a derived ToJson", `import
+    std::json.ToJson
+    std::key_exchange.PrivateKey
+end
+
+struct Config
+    key: PrivateKey
+end
+
+derive ToJson for Config
+
+fn main() end
+`, "no impl of `ToJson` for `PrivateKey`"},
+	} {
+		_, err := vmhost.LoadSource("main.nomi", c.src)
+		if err == nil {
+			t.Errorf("%s: the front end accepts it", c.name)
+			continue
+		}
+		if !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: the rejection does not say %q:\n%v", c.name, c.want, err)
+		}
+	}
+}

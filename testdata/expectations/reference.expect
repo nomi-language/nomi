@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
-records 90
-declared-cases 1308
+records 92
+declared-cases 1333
 failing 0
 C actors
 E 0
@@ -274,6 +274,24 @@ T ok Arm.receive
 T ok Arm.send
 T ok Arm.after
 T ok Arm.inspect (impl Debug for Arm<R>)
+C cipher
+E 0
+N 14
+H 482fc465dc967ee04cc209951bfadfa50cbef660df5c860d64f09338f81486c9
+T ok Error.to_string (impl Display for Error)
+T ok Key.generate
+T ok Key.from_bytes
+T ok Key.inspect (impl Debug for Key)
+T ok Key.equal (impl Equatable for Key)
+T ok cipher.seal
+T ok cipher.seal #2
+T ok cipher.open
+T ok cipher.seal_with_nonce
+T ok cipher.open_with_nonce
+T ok cipher.aes_ctr_unauthenticated
+T ok cipher.key_length
+T ok cipher.nonce_length
+T ok cipher.tag_length
 C code_points
 E 0
 N 19
@@ -592,8 +610,8 @@ T ok testing.text
 T ok testing.conformance
 C hash
 E 0
-N 15
-H d2a96f502c7404fd4e4c7f9514a44cd2019f64e72c6ca7f205cceb1fd071325e
+N 18
+H bb7ee423354bd52745c8d29ce42dcaf709586923169847d5e949fe73ee016c10
 T ok hash.sha256
 T ok hash.sha256_hex
 T ok hash.sha512
@@ -609,6 +627,9 @@ T ok hash.hmac_sha512
 T ok hash.hmac_sha512 #2
 T ok hash.equal_in_constant_time
 T ok hash.pbkdf2_sha256
+T ok hash.hkdf_sha256
+T ok hash.hkdf_sha512
+T ok hash.hkdf_extract_sha256
 C hex
 E 0
 N 2
@@ -960,6 +981,18 @@ T ok jwt.sign
 T ok jwt.sign_as
 T ok jwt.verify
 T ok jwt.verify_as
+C key_exchange
+E 0
+N 8
+H 4982c59f68896ad41025d92a5cec6674839d6521510be5b3f068160c380da31e
+T ok PrivateKey.generate
+T ok PrivateKey.from_bytes
+T ok PrivateKey.public_key
+T ok PrivateKey.inspect (impl Debug for PrivateKey)
+T ok PublicKey.from_bytes
+T ok PublicKey.inspect (impl Debug for PublicKey)
+T ok key_exchange.shared_secret
+T ok key_exchange.shared_secret #2
 C lists
 E 0
 N 34

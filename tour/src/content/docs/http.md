@@ -482,8 +482,8 @@ inside it and logs the id `request_id` gives the request.
 ### Sessions
 
 [std::sessions](/reference/sessions/) keeps a value of your own type
-across requests in one cookie, encrypted and authenticated with
-AES-256-GCM under a key derived from a secret the app holds.
+across requests in one cookie, sealed with AES-256-GCM by [std::cipher](/reference/cipher/) under a key derived from a secret the app holds.
+To encrypt other data at rest, such as a database field or a token, seal it with std::cipher directly.
 `sessions.with_session(store)` is middleware that hands the handler the
 session beside the request, as a `Session<T>`, so `require_user` can be
 built on it. A handler changes the session with `Session.set` or
