@@ -1,6 +1,7 @@
 package vmhost
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -214,5 +215,41 @@ end
 	test = strings.Replace(test, "import api.{TodoJson}", "import api.{self, TodoJson}", 1)
 	if err := apiProject(t, "api_test.nomi", map[string]string{"api.nomi": apiSource, "api_test.nomi": test}); err != nil {
 		t.Fatalf("the partner test may not implement an interface for its partner's type: %v", err)
+	}
+}
+
+// A partner test's `derive Debug` for its partner's opaque type replaces
+// the name-only Debug the partner's file has for it: the derive's block,
+// which writes no function, ranks over it, coherence lets the name-only
+// one yield, and the type renders by its shape in the test.
+func TestPartnerTestDerive_DebugOfThePartnersOpaqueTypeIsItsShape(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{
+		"api.nomi": "pub opaque struct Token\n    v: Int\nend\n\npub fn make(v: Int) -> Token\n    Token{v:}\nend\n",
+		"api_test.nomi": `import api.{self, Token}
+
+derive Debug for Token
+
+test "renders"
+    assert Debug.inspect(api.make(3)) == "Token{v: 3}"
+    assert Debug.inspect([api.make(4)]) == "[Token{v: 4}]"
+end
+`,
+	}
+	for name, src := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p, err := Load(filepath.Join(dir, "api_test.nomi"))
+	if err != nil {
+		t.Fatalf("the front end rejects the partner's derive, so nothing below is tested: %v", err)
+	}
+	cases := p.Cases(io.Discard, TestOptions{})
+	if len(cases) != 1 {
+		t.Fatalf("%d cases, want 1", len(cases))
+	}
+	if c := cases[0]; c.Err != nil || len(c.Blocked) > 0 {
+		t.Fatalf("case %q: err %v, blocked %v", c.Name, c.Err, c.Blocked)
 	}
 }

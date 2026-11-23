@@ -6347,7 +6347,11 @@ func (c *checker) validateImplBlockMethodSignatures(n *ast.ImplBlock, iface *Int
 	// Methods with a default body are optional; a marker interface has no
 	// methods, so an empty block satisfies it. One block per (Iface, T) is
 	// guaranteed by the coherence check, so every required method must live in
-	// THIS block.
+	// THIS block. A derive's block that writes no function is answered by
+	// its type's shape (derivesByShape), and needs none.
+	if derivesByShape(n) {
+		return
+	}
 	supplied := make(map[string]bool, len(n.Items))
 	for _, item := range n.Items {
 		switch it := item.(type) {

@@ -128,16 +128,14 @@ func scalarType(t analysis.Type) bool {
 // Context is (rt.DynamicInspect, rt.ContextInspect), as std's Debug of a
 // `Type<T>` witness, whose body is the machine's rendering and prints the
 // type the witness names (`Type<TraceId>`, rt.TypeWitnessInspect), which no
-// Nomi body can spell, as Unit's name-only Debug does, and as a marker's
-// derived Debug does (its name), and a distinct's over one scalar does
-// (`Meters(1)`). Its parts render through their own records
-// (nestedDebugImpls). A type with no Debug block (Maybe, Result, a struct
-// of the program's) has no row: the record answers it by its shape, and
-// the machine renders it so (debugRender). Every other Debug is called: a
-// struct's or an enum's derived or written one, an opaque type's
-// (`<opaque Meters>`), a distinct's over anything else (`Coord(3, 4)`,
-// which rt would spell `Coord((3, 4))`), and std's written Debug of its
-// other types.
+// Nomi body can spell, and as Unit's name-only Debug does. Its parts
+// render through their own records (nestedDebugImpls). A type with no
+// Debug block (Maybe, Result, a struct of the program's) or a derived
+// one, which writes no function, has no row: the record answers it by its
+// shape, and the machine renders it so (debugRender). Every other Debug is
+// called: a struct's, an enum's or a distinct's written one, an opaque
+// type's name-only one (`<opaque Meters>`), and std's written Debug of
+// its other types.
 //
 // The machine renders a value as std's Display of its type does for Int,
 // Float, Bool, String and Decimal (rt.DisplayText, ir.Render at
@@ -233,8 +231,6 @@ func machineImplTable() map[machineImpl]operatorRoute {
 		stdRow("std/channels", "Arm", "Debug", "inspect"):      routeStructural,
 		stdRow("std/tasks", "Task", "Debug", "inspect"):        routeStructural,
 		stdRow("std/type", "Type", "Debug", "inspect"):         routeStructural,
-		{derived: derivedImpl{"Debug", derivedMarker}}:         routeStructural,
-		{derived: derivedImpl{"Debug", derivedWrapping}}:       routeStructural,
 
 		stdRow("std/int", "Int", "Display", "to_string"):         routeStructural,
 		stdRow("std/float", "Float", "Display", "to_string"):     routeStructural,
