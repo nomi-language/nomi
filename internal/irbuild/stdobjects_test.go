@@ -173,7 +173,7 @@ var sharedModuleHolds = map[string]string{
 	"remainder":       "imported by a held module",
 	"resources":       "process-wide type",
 	"results":         "host type",
-	"sets":            "imported by a held module",
+	"sets":            "host fn",
 	"signatures":      "process-wide type",
 	"signatures/host": "host fn",
 	"startup":         "process-wide type",
