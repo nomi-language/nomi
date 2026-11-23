@@ -2348,59 +2348,84 @@ func (b *bound) fn1053Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1054Regs is http/host.ws_open over slots.
+// fn1054Regs is http/host.ws_deflate_response over slots.
 func (b *bound) fn1054Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in391(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("http/host.ws_deflate_response", 0, "http/host.ws_deflate_response", "offers", err)
+	}
+	r0 := stdhttp.WsDeflateResponse(a0)
+	s.S[0] = string(r0)
+	return true, nil
+}
+
+// fn1055Regs is http/host.ws_open over slots.
+func (b *bound) fn1055Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in930(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.ws_open", 0, "http/host.ws_open", "conn", err)
 	}
 	a1 := bool(rt.WordBool(s.W[1]))
-	a2 := s.Int(2)
+	a2 := bool(rt.WordBool(s.W[2]))
 	a3 := s.Int(3)
 	a4 := s.Int(4)
-	r0 := stdhttp.WsOpen(a0, a1, a2, a3, a4)
-	w1055, err := b.out903(r0)
+	a5 := s.Int(5)
+	r0 := stdhttp.WsOpen(a0, a1, a2, a3, a4, a5)
+	w1056, err := b.out903(r0)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.ws_open", err)
 	}
-	s.R[0] = w1055
+	s.R[0] = w1056
 	return true, nil
 }
 
-// fn1056Regs is http/host.ws_connect over slots.
-func (b *bound) fn1056Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in930(fr, s.R[0])
+// fn1057 adapts http/host.ws_connect: ws_connect(conn: Conn, host: String, target: String, headers: List<String>, protocols: List<String>, compress: Bool, max: Int, ping: Int, idle: Int) -> Result<Handle, List<String>>
+func (b *bound) fn1057(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 9 {
+		return nil, hostadapt.Arity("http/host.ws_connect", 9, len(args))
+	}
+	a0, err := b.in930(fr, args[0])
 	if err != nil {
-		return false, hostadapt.Param("http/host.ws_connect", 0, "http/host.ws_connect", "conn", err)
+		return nil, hostadapt.Param("http/host.ws_connect", 0, "http/host.ws_connect", "conn", err)
 	}
-	a1 := string(s.S[1])
-	a2 := string(s.S[2])
-	a3, err := b.in391(fr, s.R[3])
+	a1, err := b.in173(fr, args[1])
 	if err != nil {
-		return false, hostadapt.Param("http/host.ws_connect", 3, "http/host.ws_connect", "headers", err)
+		return nil, hostadapt.Param("http/host.ws_connect", 1, "http/host.ws_connect", "host", err)
 	}
-	a4, err := b.in391(fr, s.R[4])
+	a2, err := b.in173(fr, args[2])
 	if err != nil {
-		return false, hostadapt.Param("http/host.ws_connect", 4, "http/host.ws_connect", "protocols", err)
+		return nil, hostadapt.Param("http/host.ws_connect", 2, "http/host.ws_connect", "target", err)
 	}
-	a5 := s.Int(5)
-	a6 := s.Int(6)
-	a7 := s.Int(7)
-	r0 := stdhttp.WsConnect(fr, a0, a1, a2, a3, a4, a5, a6, a7)
-	if r0.Tag != rt.TagOk {
-		rec, err := b.out1057(r0)
-		if err != nil {
-			return false, hostadapt.Returned("http/host.ws_connect", err)
-		}
-		s.R[0] = rec
-		return false, nil
-	}
-	w1060, err := b.out903(r0.Ok)
+	a3, err := b.in391(fr, args[3])
 	if err != nil {
-		return false, hostadapt.Returned("http/host.ws_connect", err)
+		return nil, hostadapt.Param("http/host.ws_connect", 3, "http/host.ws_connect", "headers", err)
 	}
-	s.R[0] = w1060
-	return true, nil
+	a4, err := b.in391(fr, args[4])
+	if err != nil {
+		return nil, hostadapt.Param("http/host.ws_connect", 4, "http/host.ws_connect", "protocols", err)
+	}
+	a5, err := b.in517(fr, args[5])
+	if err != nil {
+		return nil, hostadapt.Param("http/host.ws_connect", 5, "http/host.ws_connect", "compress", err)
+	}
+	a6, err := b.in439(fr, args[6])
+	if err != nil {
+		return nil, hostadapt.Param("http/host.ws_connect", 6, "http/host.ws_connect", "max", err)
+	}
+	a7, err := b.in439(fr, args[7])
+	if err != nil {
+		return nil, hostadapt.Param("http/host.ws_connect", 7, "http/host.ws_connect", "ping", err)
+	}
+	a8, err := b.in439(fr, args[8])
+	if err != nil {
+		return nil, hostadapt.Param("http/host.ws_connect", 8, "http/host.ws_connect", "idle", err)
+	}
+	r0 := stdhttp.WsConnect(fr, a0, a1, a2, a3, a4, a5, a6, a7, a8)
+	v0, err := b.out1058(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("http/host.ws_connect", err)
+	}
+	return v0, nil
 }
 
 // fn1061Regs is http/host.ws_protocol over slots.

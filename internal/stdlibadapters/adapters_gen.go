@@ -791,6 +791,7 @@ func Names() []string {
 		"http/host.close_connections",
 		"http/host.ws_accept_key",
 		"http/host.ws_valid_key",
+		"http/host.ws_deflate_response",
 		"http/host.ws_open",
 		"http/host.ws_connect",
 		"http/host.ws_protocol",
@@ -1141,7 +1142,7 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 	}
 	b.d48 = rt.TupleDesc(rt.SlotInt, rt.SlotInt)
 	b.d49 = rt.TupleDesc(rt.SlotRef, rt.SlotInt)
-	funcs := make(map[string]hostadapt.Func, 742)
+	funcs := make(map[string]hostadapt.Func, 743)
 	funcs["http/host.new_client"] = b.fn828
 	funcs["http/host.send"] = b.fn838
 	funcs["http/host.listen"] = b.fn875
@@ -1150,6 +1151,7 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 	funcs["http/host.dial_with"] = b.fn916
 	funcs["http/host.wire_request"] = b.fn1026
 	funcs["http/host.wire_response"] = b.fn1027
+	funcs["http/host.ws_connect"] = b.fn1057
 	funcs["http/host.net_listen_with"] = b.fn1079
 	funcs["http/host.respond"] = b.fn1124
 	funcs["process/host.start"] = b.fn1181
@@ -1700,8 +1702,8 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "http/host.close_connections", Fn: (*bound).fn1049Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "http/host.ws_accept_key", Fn: (*bound).fn1052Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "http/host.ws_valid_key", Fn: (*bound).fn1053Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "http/host.ws_open", Fn: (*bound).fn1054Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBool, rt.SlotInt, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.ws_connect", Fn: (*bound).fn1056Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotString, rt.SlotRef, rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d25},
+	{Key: "http/host.ws_deflate_response", Fn: (*bound).fn1054Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
+	{Key: "http/host.ws_open", Fn: (*bound).fn1055Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBool, rt.SlotBool, rt.SlotInt, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "http/host.ws_protocol", Fn: (*bound).fn1061Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "http/host.ws_id", Fn: (*bound).fn1062Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
 	{Key: "http/host.ws_receive", Fn: (*bound).fn1063Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d25},
@@ -12209,24 +12211,24 @@ func (b *bound) in1050(fr *rt.Frame, v rt.Value) (out rt.HTTPListener, err error
 	return x, nil
 }
 
-// out1057 builds a Result<Handle, List<String>> from Go rt.Result[rt.HTTPHandle, *rt.List[string]].
-func (b *bound) out1057(v rt.Result[rt.HTTPHandle, *rt.List[string]]) (rt.Value, error) {
+// out1058 builds a Result<Handle, List<String>> from Go rt.Result[rt.HTTPHandle, *rt.List[string]].
+func (b *bound) out1058(v rt.Result[rt.HTTPHandle, *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d25.NewVariant(0)
-		w1058, err := b.out903(v.Ok)
+		w1059, err := b.out903(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w1058
+		r.R[0] = w1059
 		return r, nil
 	case rt.TagErr:
 		r := b.d25.NewVariant(1)
-		w1059, err := b.out240(v.Err)
+		w1060, err := b.out240(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w1059
+		r.R[0] = w1060
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
@@ -14939,6 +14941,7 @@ func Families() []Family {
 			"http/host.ws_accept_key",
 			"http/host.ws_close",
 			"http/host.ws_connect",
+			"http/host.ws_deflate_response",
 			"http/host.ws_id",
 			"http/host.ws_open",
 			"http/host.ws_ping",
@@ -15310,6 +15313,7 @@ var pure = map[string]bool{
 	"http/host.split_host_port":                 true,
 	"http/host.status_text":                     true,
 	"http/host.ws_accept_key":                   true,
+	"http/host.ws_deflate_response":             true,
 	"http/host.ws_valid_key":                    true,
 	"int.Int.bit_count":                         true,
 	"int.Int.bit_length":                        true,

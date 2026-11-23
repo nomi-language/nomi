@@ -842,6 +842,7 @@ func RtFuncs() []Binding {
 		{Name: "http/host.close_connections", Fn: stdhttp.CloseConnections, World: Inside, Held: true},
 		{Name: "http/host.ws_accept_key", Fn: stdhttp.WsAcceptKey, Pure: true},
 		{Name: "http/host.ws_valid_key", Fn: stdhttp.WsValidKey, Pure: true},
+		{Name: "http/host.ws_deflate_response", Fn: stdhttp.WsDeflateResponse, Pure: true},
 		{Name: "http/host.ws_open", Fn: stdhttp.WsOpen, World: Inside, Held: true},
 		{Name: "http/host.ws_connect", Fn: stdhttp.WsConnect, World: Outside},
 		{Name: "http/host.ws_protocol", Fn: stdhttp.WsProtocol, World: Inside, Held: true},

@@ -283,7 +283,11 @@
 // over `Connection`. `websocket.accept` checks the handshake in Nomi and
 // returns `Response.upgrade`, so middleware sees an ordinary `101` and the
 // connection runs in `respond` on the request's task after middleware
-// returns (`compress` passes `1xx` untouched). `ws_open` wraps the hijacked
+// returns (`compress` passes `1xx` untouched). permessage-deflate is
+// negotiated in Go either way: `ws_deflate_response` answers a client's
+// offers for `accept`, `ws_connect` offers it and checks the answer, and
+// `ws_open` is told what was agreed (internal/websocket's deflate.go).
+// `ws_open` wraps the hijacked
 // net.Conn and clears Go's deadlines on it. `connect` dials with std/net or
 // std/tls, and `ws_connect` runs the client handshake in Go, reading the
 // response through its own bufio.Reader, which the connection keeps, so no

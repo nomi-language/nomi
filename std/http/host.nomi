@@ -749,7 +749,18 @@ pub host fn ws_valid_key(key: String) -> Bool
 
 /// A WebSocket over `conn`, its handshake done; durations in nanoseconds,
 /// 0 for none, and a `max` message size of 0 or less for no limit.
-pub host fn ws_open(conn: Conn, client: Bool, max: Int, ping: Int, idle: Int) -> Handle
+pub host fn ws_open(
+    conn:    Conn,
+    client:  Bool,
+    deflate: Bool,
+    max:     Int,
+    ping:    Int,
+    idle:    Int,
+) -> Handle
+
+/// The Sec-WebSocket-Extensions value that takes one of a client's
+/// permessage-deflate offers, or "" for none it can take.
+pub host fn ws_deflate_response(offers: List<String>) -> String
 
 /// A client's opening handshake over `conn`; `headers` alternate name and
 /// value. An Err is a websocket.Error variant's name and fields.
@@ -759,6 +770,7 @@ pub host fn ws_connect(
     target:    String,
     headers:   List<String>,
     protocols: List<String>,
+    compress:  Bool,
     max:       Int,
     ping:      Int,
     idle:      Int,
