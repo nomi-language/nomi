@@ -132,6 +132,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "xml"},
 	{module: "xml/host"},
 	{module: "type"},
+	{module: "udp"},
 	{module: "unit"},
 	{module: "url"},
 	{module: "url/host"},

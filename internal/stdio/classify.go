@@ -133,6 +133,7 @@ var windowsErrnos = map[syscall.Errno]syscall.Errno{
 	267:   syscall.ENOTDIR,      // ERROR_DIRECTORY: a file opened as a directory
 	1921:  syscall.ELOOP,        // ERROR_CANT_RESOLVE_FILENAME: a symlink loop
 	4390:  syscall.EINVAL,       // ERROR_NOT_A_REPARSE_POINT: readlink of what is not a link
+	10040: syscall.EMSGSIZE,     // WSAEMSGSIZE: a datagram longer than the receive's buffer
 	10048: syscall.EADDRINUSE,   // WSAEADDRINUSE
 	10051: syscall.ENETUNREACH,  // WSAENETUNREACH
 	10053: syscall.ECONNABORTED, // WSAECONNABORTED: this host ended an established connection

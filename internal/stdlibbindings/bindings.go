@@ -123,12 +123,16 @@ const ClassNetwork = "network"
 
 // ClassConnect is the effect class of a function that opens a
 // connection or asks a name resolver itself, below HTTP: std/net's dial
-// and lookups, std/tls's dial. A js/wasm or wasip1 module lacks it, since
-// a browser offers a program only fetch.
+// and lookups, std/tls's dial, std/udp's dial. A Unix socket's dial is
+// one too: it is the same call to the system, and no target that lacks
+// network sockets has Unix ones. A js/wasm or wasip1 module lacks it,
+// since a browser offers a program only fetch.
 const ClassConnect = "connect"
 
 // ClassListen is the effect class of a function that accepts network
-// connections, as a server does. A js/wasm or wasip1 module lacks it.
+// connections or receives datagrams sent to an address it binds, as a
+// server does: std/net's listen, std/udp's bind, on IP or a Unix
+// socket's path. A js/wasm or wasip1 module lacks it.
 const ClassListen = "listen"
 
 // Classes is the effect class of every host function that has one, by
@@ -714,6 +718,14 @@ func RtFuncs() []Binding {
 		{Name: "http/host.conn_linger", Fn: stdhttp.ConnLinger, World: Inside, Held: true},
 		{Name: "http/host.conn_keep_alive", Fn: stdhttp.ConnKeepAlive, World: Inside, Held: true},
 		{Name: "http/host.conn_multipath", Fn: stdhttp.ConnMultipath, World: Inside, Held: true},
+		{Name: "http/host.socket_set", Fn: stdhttp.SocketSet, World: Inside, Held: true},
+		{Name: "http/host.socket_get", Fn: stdhttp.SocketGet, World: Inside, Held: true},
+		{Name: "http/host.socket_group", Fn: stdhttp.SocketGroup, World: Inside, Held: true},
+		{Name: "http/host.udp_bind", Fn: stdhttp.UDPBind, Class: ClassListen, World: Outside},
+		{Name: "http/host.udp_dial", Fn: stdhttp.UDPDial, Class: ClassConnect, World: Outside},
+		{Name: "http/host.udp_receive", Fn: stdhttp.UDPReceive, World: Inside, Held: true},
+		{Name: "http/host.udp_send", Fn: stdhttp.UDPSend, World: Inside, Held: true},
+		{Name: "http/host.udp_address", Fn: stdhttp.UDPAddress, World: Inside, Held: true},
 		{Name: "http/host.tls_dial", Fn: stdhttp.TLSDial, Class: ClassConnect, World: Outside},
 		{Name: "http/host.tls_client", Fn: stdhttp.TLSClient, World: Inside, Held: true},
 		{Name: "http/host.tls_server", Fn: stdhttp.TLSServer, World: Inside, Held: true},

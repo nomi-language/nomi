@@ -208,6 +208,7 @@ var listedModuleStops = map[string]string{
 	"storage/testing":  "imports std/storage",
 	"tls":              "none",
 	"toml":             "none",
+	"udp":              "none",
 	"url":              "none",
 	"uuid":             "imports std/parse",
 	"wasm":             "none",
