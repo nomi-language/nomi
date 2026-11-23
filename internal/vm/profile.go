@@ -321,8 +321,8 @@ func profThreadOf(runtime *rt.Frame) *profThread {
 // Ticks that came due while the activation ran and that no call or
 // backward branch in it took are its own: a function whose body neither
 // calls nor loops takes them as it returns.
-func (m *Machine) profActivation(fr *frame, pooled bool) error {
-	if !pooled {
+func (m *Machine) profActivation(fr *frame, fromGo bool) error {
+	if !fromGo {
 		return m.exec(fr)
 	}
 	th := profThreadOf(fr.runtime)

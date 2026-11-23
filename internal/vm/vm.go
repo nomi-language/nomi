@@ -1447,10 +1447,6 @@ func constValue(c *ir.Const) (any, error) {
 		return markerValue(c.Type().Name()), nil
 	case ir.ConstEmptyList:
 		return (*list)(nil), nil
-	case ir.ConstEmptyVector:
-		return rt.VectorOf[any](nil), nil
-	case ir.ConstEmptySet:
-		return newSet(nil), nil
 	}
 	return nil, fmt.Errorf("vm: this machine has no value for a %s constant", c.Kind())
 }
