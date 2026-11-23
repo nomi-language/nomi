@@ -373,7 +373,10 @@ const (
 	// always what the user meant). `DetectMissingImpls` skips groups
 	// whose recordings are *all* of this kind so distinct types and
 	// enums without an `impl Equatable` block (e.g. `pub type Id Int`)
-	// keep working with `==`.
+	// keep working with `==`. A Set element and a Map key, which the
+	// machine finds by `==`, are demanded so too. The where bounds of a
+	// written impl the demand reaches are an ordinary demand
+	// (recordImplReceiverBoundConformances).
 	RecordingKindEqualityOperator
 	// RecordingKindOrderingOperator marks an *ordinary (strong)*
 	// demand recorded by an ordering operator (`<`, `>`, `<=`, `>=`)

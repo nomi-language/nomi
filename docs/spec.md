@@ -3098,7 +3098,11 @@ function of an interface impl may use the block's `T` whatever its
 signature names, since a call through the interface names the implementor,
 and so `T`: in `impl Unit for Wrap<T> where T: Unit`, `fn symbol() -> String`
 may call `T.symbol()`, and `Unit.symbol<Wrap<Meters>>()` runs it with `T` as
-`Meters`.
+`Meters`. A call through the implementor's name writes no instance of it,
+so when the signature names neither `self` nor `Wrap`, `Wrap.symbol()` is
+`` `Wrap.symbol` names no instance of `Wrap`, and its impl is for every `Wrap<T>`, so this call does not say which one it runs for ``,
+whose help writes the call through the interface. An impl for one instance
+(`impl Unit for Box<Meters>`) is that instance, so `Box.symbol()` runs it.
 
 A generic function is instantiated for each tuple of type arguments it is
 called with. A generic function that reaches itself, directly or through
@@ -3449,6 +3453,16 @@ function takes, so a function with no type parameters takes none:
 `g<Int>()` for `fn g() -> Int` is `expected 0 type argument(s), got 1`. A
 function value, a lambda bound to a name included, is never generic and
 takes none either.
+
+A construction's type arguments are its type's own parameters, in the
+order the type declares them: `Tagged<String>(("n", "x"))` for `type
+Tagged<T> (String, T)`, `Box<Int>({v: 1})` for a struct's call form, and
+a variant's are its enum's, so `Err<Int, String>("bad")` is a
+`Result<Int, String>`. The argument is then checked against that instance:
+`Box<String>({v: 1})` is `field 'v' of Box: expected String, got Int`. A
+parameter with a default may be left out, as in a written type. A type
+with no type parameters takes none: `UserId<Int>(5)` for `type UserId Int`
+is `expected 0 type argument(s), got 1`.
 
 A binding whose type carries any concrete information is determined, even
 with a parameter still open: `x = Ok(42)` is a `Result<Int, ?>`, and
@@ -5608,8 +5622,11 @@ rest: for `fn conv<U>(u: U) -> String`, `Conv.conv<Money, Int>(5)` and
 `expected 1 or 2 type argument(s), got 3`. So a function whose signature names neither `self` nor a type parameter
 of its own takes the implementor as its one type argument
 (`Unit.symbol<Meters>()` for `fn symbol() -> String`), and in a generic body
-that may be a type parameter (`Unit.symbol<P>()` under `where P: Unit`). A
-pipe chains qualified calls:
+that may be a type parameter (`Unit.symbol<P>()` under `where P: Unit`). An
+argument in a `self` position must be the implementor the type argument
+names, and so must the left operand of an operator interface's function:
+`Add.add<Float>(1.5, 2.5)` is a Float, and `Add.add<Float>(1, 2)` is
+`argument 1: expected Float, got Int`. A pipe chains qualified calls:
 `x |> Shape.area() |> Display.to_string()`.
 
 ### Pipes
@@ -7874,7 +7891,13 @@ end
   Measure<P> where P: Scale`, a `Measure<Feet>` is Display when `Feet`
   implements `Scale`, whether or not `Feet` is Display. The same holds for a
   written `Equatable` or `Hashable`: a `Measure<Op>` has equality when `Op`
-  implements `Scale`, though `Op` holds a function (§5 *Equality*).
+  implements `Scale`, though `Op` holds a function (§5 *Equality*). Every
+  use of the impl asks them, alone or with the value inside a list, an
+  `Option`, a tuple or a record: `==`, `!=`, `in`, an ordering, a `Set`
+  element or `Map` key, an interpolation, `dbg`, a bound and a parameter
+  typed with the interface. With a `Measure<Bare>` whose `Bare` does not
+  implement `Scale`, `[m] == [m]` is the error
+  ``no impl of `Scale` for `Bare` ``.
 - An interface whose functions all have defaults, or that declares none, is
   implemented by the one-line `impl Iface for Type end`.
 - One impl block per interface, type and type arguments, program-wide, whatever
@@ -8610,11 +8633,12 @@ type with neither.
 
 - **Opaque types** get the name-only default, so the floor never shows hidden
   internals. The owning file writes `impl Debug` or `derive Debug` to show
-  structure (*Derive*). A failed assertion's `values:` rows show a value
-  without a written `impl Debug` by its shape, an opaque one too
-  (§17 *Failure reports*). A type that holds a secret writes `impl Debug`, as
-  std's `SessionKey` does with `SessionKey(<hidden>)`, and `dbg`,
-  `Debug.inspect` and those rows all print that text.
+  structure (*Derive*). A failed test's report, its `values:` rows and
+  `returned:` block, shows a value without a written `impl Debug` by its
+  shape, an opaque one too (§17 *Failure reports*). A type that holds a
+  secret writes `impl Debug`, as std's `SessionKey` does with
+  `SessionKey(<hidden>)`, and `dbg`, `Debug.inspect` and the report all
+  print that text.
 - **Host types** get the bare type name: `Bool`'s `embeds True` inspects as
   `True`, and `Unit` as `Unit`. A host type whose values are Go handles (std's
   `Regex`) renders by its own `impl Debug` when it declares
@@ -10175,7 +10199,7 @@ When a `?` exits a test early, the report shows the `?`'s source and the value i
 
 ### Failure reports
 
-A failed assertion's report shows the assertion and, under `values:`, each operand it compared with its value. A value reads structurally: a `String` is quoted, a struct's fields are sorted by name, and a type's `impl Display` is not used. A type with a hand-written `impl Debug` reads as that impl renders it, at any depth, as `dbg` prints it; a derived or universal `Debug` changes nothing. A literal operand has no row, nor does a function named by its own name. A name bound to a function keeps its row (`g = <func: double>`).
+A failed assertion's report shows the assertion and, under `values:`, each operand it compared with its value. A value reads structurally: a `String` is quoted, a struct's fields are sorted by name, and a type's `impl Display` is not used. A type with a hand-written `impl Debug` reads as that impl renders it, at any depth, as `dbg` prints it; a derived or universal `Debug` changes nothing. A literal operand has no row, nor does a function named by its own name. A name bound to a function keeps its row (`g = <func: double>`). A test that a `?` ends early, or whose group's `boot` returns `Err`, reports that line and, under `returned:`, the `Err` or `None` it returned, rendered as a row is.
 
 **Line diffs.** When `assert a == b` fails and both operands are Strings, at least one with a line break, the report shows a line diff in place of their two rows, the left operand as the actual value and the right as the expected. The [tooling reference](/tooling/running-tests/#line-diffs) shows its layout.
 

@@ -183,7 +183,7 @@ impl Display for Vector<T> where T: Display
     end
 end
 
-impl Debug for Vector<T>
+impl Debug for Vector<T> where T: Debug
     fn inspect(vector: Vector<T>) -> String
         body =
             vector

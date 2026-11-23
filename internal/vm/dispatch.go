@@ -56,9 +56,11 @@ func (m *Machine) addImpls(mod *ir.Module) {
 	}
 }
 
-// rowText is how v reads in an assertion's `values:` row: rt.RowText, with a
-// value whose type has a hand-written `impl Debug` rendered by that impl at
-// any depth, as `dbg` renders it.
+// rowText is how v reads in a failed test's report, an assertion's `values:`
+// row, a subtest's row and what ended a case early (returnedText):
+// rt.RowText, with a value whose type has a hand-written `impl Debug`
+// rendered by that impl at any depth, as `dbg` renders it. The impl runs as
+// a callee of fr.
 func (m *Machine) rowText(fr *frame, v any) (string, error) {
 	if len(m.rowDebugs) == 0 {
 		return rt.RowText(v), nil
