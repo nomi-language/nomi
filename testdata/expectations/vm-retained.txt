@@ -116,10 +116,7 @@
 04-scalars-and-text/int_exact_test.nomi:factorial	ran
 04-scalars-and-text/interpolate_composite_test.nomi:Display.to_string for Box<Int>	ran
 04-scalars-and-text/interpolate_composite_test.nomi:Display.to_string for Box<String>	ran
-04-scalars-and-text/interpolate_composite_test.nomi:Display.to_string for Color	ran
 04-scalars-and-text/interpolate_composite_test.nomi:Display.to_string for Greeter	ran
-04-scalars-and-text/interpolate_composite_test.nomi:Display.to_string for Id	ran
-04-scalars-and-text/interpolate_composite_test.nomi:Display.to_string for Point	ran
 04-scalars-and-text/interpolate_composite_test.nomi:always	ran
 04-scalars-and-text/interpolate_composite_test.nomi:show	ran
 04-scalars-and-text/interpolate_composite_test.nomi:show	ran
@@ -348,7 +345,6 @@
 07-structs-and-enums/enum_equatable_impl/enum_equatable_impl_test.nomi:is_positive	ran
 07-structs-and-enums/field_default_types/field_default_types_test.nomi:Clock.at for FakeClock	ran
 07-structs-and-enums/field_default_types/field_default_types_test.nomi:has_diagnostic	ran
-07-structs-and-enums/field_types_from_defaults/field_types_from_defaults_test.nomi:Display.to_string for Game	ran
 07-structs-and-enums/field_types_from_defaults/field_types_from_defaults_test.nomi:Equatable.equal for Game	ran
 07-structs-and-enums/field_types_from_defaults/field_types_from_defaults_test.nomi:has_diagnostic	ran
 07-structs-and-enums/field_types_from_defaults/models.nomi:Settings.home default	ran
@@ -359,21 +355,13 @@
 07-structs-and-enums/field_types_from_defaults/models.nomi:Settings.started default	ran
 07-structs-and-enums/field_types_from_defaults/models.nomi:check Route literal at 9:12 failure	ran
 07-structs-and-enums/field_types_from_defaults/models.nomi:default_limit	ran
-07-structs-and-enums/nested_update/nested_update_test.nomi:Display.to_string for Address	ran
-07-structs-and-enums/nested_update/nested_update_test.nomi:Display.to_string for Building	ran
-07-structs-and-enums/nested_update/nested_update_test.nomi:Display.to_string for Floor	ran
-07-structs-and-enums/nested_update/nested_update_test.nomi:Display.to_string for Geo	ran
 07-structs-and-enums/nested_update/nested_update_test.nomi:ada	ran
 07-structs-and-enums/nested_update/nested_update_test.nomi:at	ran
 07-structs-and-enums/recursive_structs_test.nomi:Equatable.equal for Node	ran
 07-structs-and-enums/recursive_structs_test.nomi:leaf	ran
 07-structs-and-enums/recursive_structs_test.nomi:length	ran
 07-structs-and-enums/recursive_structs_test.nomi:size	ran
-07-structs-and-enums/struct_call_form_record_test.nomi:Display.to_string for Config	ran
 07-structs-and-enums/struct_call_form_record_test.nomi:defaults	ran
-07-structs-and-enums/struct_spread/struct_spread_test.nomi:Display.to_string for Address	ran
-07-structs-and-enums/struct_spread/struct_spread_test.nomi:Display.to_string for Person	ran
-07-structs-and-enums/struct_spread/struct_spread_test.nomi:Display.to_string for Point	ran
 07-structs-and-enums/struct_spread/struct_spread_test.nomi:Speaker.say for Loud	ran
 07-structs-and-enums/struct_spread/struct_spread_test.nomi:Speaker.say for Quiet	ran
 07-structs-and-enums/struct_spread/struct_spread_test.nomi:make_point	ran
@@ -635,6 +623,7 @@
 10-generics-and-type-wrappers/covariant_conversion_test.nomi:heads	ran
 10-generics-and-type-wrappers/covariant_conversion_test.nomi:opened	ran
 10-generics-and-type-wrappers/covariant_conversion_test.nomi:option.Option<Int>.hash	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:option.Option<Int>.to_string	ran
 10-generics-and-type-wrappers/covariant_conversion_test.nomi:shown	ran
 10-generics-and-type-wrappers/covariant_conversion_test.nomi:sizes	ran
 10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:check Route literal at 33:19 failure	ran
@@ -1045,7 +1034,6 @@
 11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi:Announcer.item for Box	ran
 11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi:Chooser.choose for ChoiceBox<String>	ran
 11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi:Chooser.item for ChoiceBox<String>	ran
-11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi:Display.to_string for DisplayBox<String>	ran
 11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi:Formatted.brief for FormattedUser	ran
 11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi:Formatted.label for FormattedUser	ran
 11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi:Formatted.shout for FormattedUser	ran
@@ -1187,9 +1175,6 @@
 12-derives-and-standard-interfaces/cross_file_debug/cross_file_debug_test.nomi:Debug.inspect for Box	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Comparable.compare for Purse	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Comparable.compare for Wallet	ran
-12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Display.to_string for Purse	ran
-12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Display.to_string for Spare	ran
-12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Display.to_string for Wallet	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Equatable.equal for Purse	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Equatable.equal for Spare	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Equatable.equal for Wallet	ran
@@ -1212,9 +1197,6 @@
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Comparable.compare for Money	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Comparable.compare for Tally	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Debug.inspect for Tally	ran
-12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Display.to_string for Cents	ran
-12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Display.to_string for Coin	ran
-12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Display.to_string for Money	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Display.to_string for Tally	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Equatable.equal for Cents	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Equatable.equal for Coin	ran
@@ -1298,13 +1280,8 @@
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:same	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:same	ran
 12-derives-and-standard-interfaces/generic_debug/generic_debug_test.nomi:Debug.inspect for Labeled<Int>	ran
-12-derives-and-standard-interfaces/generic_debug/generic_debug_test.nomi:Display.to_string for Box<Box<Float>>	ran
-12-derives-and-standard-interfaces/generic_debug/generic_debug_test.nomi:Display.to_string for Box<Float>	ran
-12-derives-and-standard-interfaces/generic_debug/generic_debug_test.nomi:Display.to_string for Box<Int>	ran
-12-derives-and-standard-interfaces/generic_debug/generic_debug_test.nomi:Display.to_string for Box<String>	ran
-12-derives-and-standard-interfaces/generic_debug/main.nomi:Display.to_string for Box<Int>	ran
-12-derives-and-standard-interfaces/generic_debug/main.nomi:Display.to_string for Box<String>	ran
 12-derives-and-standard-interfaces/generic_debug/main.nomi:main	ran
+12-derives-and-standard-interfaces/host_values_as_display_test.nomi:option.Option<Bytes>.to_string	ran
 12-derives-and-standard-interfaces/host_values_as_display_test.nomi:shown	ran
 12-derives-and-standard-interfaces/ordering/ordering_test.nomi:Comparable.compare for OrderedPoint	ran
 12-derives-and-standard-interfaces/ordering/test_helpers.nomi:has_diagnostic	ran
@@ -1405,6 +1382,7 @@
 13-iterators-and-pipes/pipes_test.nomi:double	ran
 13-iterators-and-pipes/sort_keys_test.nomi:names	ran
 13-iterators-and-pipes/sort_keys_test.nomi:row	ran
+13-iterators-and-pipes/tuples_of_display_test.nomi:option.Option<Int>.to_string	ran
 13-iterators-and-pipes/tuples_of_display_test.nomi:pair	ran
 14-modules-and-packaging/block_import_alias_test.nomi:hexed	ran
 14-modules-and-packaging/block_import_alias_types/block_import_alias_types_test.nomi:right_box	ran
@@ -1443,9 +1421,7 @@
 14-modules-and-packaging/explicit_item_imports/helper.nomi:call	ran
 14-modules-and-packaging/explicit_item_imports/helper.nomi:ok	ran
 14-modules-and-packaging/file_import_display/main.nomi:main	ran
-14-modules-and-packaging/file_import_display/shapes.nomi:Display.to_string for Color	ran
 14-modules-and-packaging/file_import_display/shapes.nomi:Display.to_string for Money	ran
-14-modules-and-packaging/file_import_display/shapes.nomi:Display.to_string for Point	ran
 14-modules-and-packaging/file_import_display/shapes.nomi:Equatable.equal for Point	ran
 14-modules-and-packaging/file_import_display/shapes.nomi:origin	ran
 14-modules-and-packaging/file_import_display/shapes.nomi:price	ran
@@ -3210,7 +3186,6 @@ exercism/simple-linked-list/simple_linked_list.nomi:LinkedList<Int>.pop	ran
 exercism/simple-linked-list/simple_linked_list.nomi:LinkedList<Int>.push	ran
 exercism/simple-linked-list/simple_linked_list.nomi:LinkedList<Int>.reverse	ran
 exercism/simple-linked-list/simple_linked_list_test.nomi:replay	ran
-exercism/space-age/space_age.nomi:Display.to_string for Planet	ran
 exercism/space-age/space_age.nomi:Planet.orbital_period	ran
 exercism/space-age/space_age.nomi:Planet.parse	ran
 exercism/space-age/space_age.nomi:Variants.variants for Planet	ran
