@@ -8610,7 +8610,11 @@ type with neither.
 
 - **Opaque types** get the name-only default, so the floor never shows hidden
   internals. The owning file writes `impl Debug` or `derive Debug` to show
-  structure (*Derive*).
+  structure (*Derive*). A failed assertion's `values:` rows show a value
+  without a written `impl Debug` by its shape, an opaque one too
+  (§17 *Failure reports*). A type that holds a secret writes `impl Debug`, as
+  std's `SessionKey` does with `SessionKey(<hidden>)`, and `dbg`,
+  `Debug.inspect` and those rows all print that text.
 - **Host types** get the bare type name: `Bool`'s `embeds True` inspects as
   `True`, and `Unit` as `Unit`. A host type whose values are Go handles (std's
   `Regex`) renders by its own `impl Debug` when it declares

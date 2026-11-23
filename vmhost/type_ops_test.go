@@ -238,6 +238,8 @@ var toTypes = []toType{
 	{name: "date", imports: []string{"std::calendar.Date"}, typ: "Date", expr: "Date`2026-01-05`", want: "2026-01-05", shown: "2026-01-05"},
 	{name: "quoted date", imports: []string{"std::calendar.Date"}, typ: "Date", expr: "Date\"2026-01-05\"", want: "2026-01-05", shown: "2026-01-05"},
 	{name: "duration", imports: []string{"std::duration.Duration"}, typ: "Duration", expr: "Duration.seconds(2)", want: "2s", shown: "2s"},
+	{name: "session key", imports: []string{"std::sessions.SessionKey"}, typ: "SessionKey",
+		expr: `SessionKey.derive("a test secret of 32 bytes or more")!`, want: "SessionKey(<hidden>)"},
 	{name: "struct with fn", inspect: "Op{f: <function>}", decls: toInc + "\n\nstruct Op\n    f: (Int) -> Int\nend", typ: "Op", expr: "Op{f: inc}",
 		obs: "Debug.inspect($v.f(1))", want: "2", noEq: true},
 	{name: "byte", typ: "Byte", expr: "(7 as Byte)", want: "7", shown: "7"},
