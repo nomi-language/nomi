@@ -6555,23 +6555,22 @@ T ok <dir>/prelude_fn.nomi :: Result.to_option discards the error value
 T ok <dir>/prelude_fn.nomi :: the two conversions round-trip
 T test result: ok. 19 passed, 0 failed
 T
-C internal/irbuild/testdata/prelude_hash.nomi@c12c73054bc24493
+C internal/irbuild/testdata/prelude_hash.nomi@0fba824f05751eca
 E 0
 N 0
-H 95330062bc199c94cf15d56ef8ff031eaaa9dc96e073c4d0fb66856367152be3
-T some int:     4
-T some str:     16077166718034104
-T ok int:       4
-T ok str:       16077166718034104
-T none:         1
-T err str:      16077166718034135
-T err wrap:     -9223372036854775778
-T some written: 999
-T err written:  1030
-T some derived: 65
-T err derived:  96
-T piped some:   7
-T piped none:   1
+H 15f42d356f78e55daf1db015a9346af5eded53b119bc73e8dc614322a1d8276a
+T some int:     True
+T some other:   False
+T ok str:       True
+T ok vs err:    False
+T none:         True
+T err big:      True
+T some written: True
+T err written:  True
+T some derived: True
+T err derived:  False
+T piped some:   True
+T piped none:   True
 T agree:        True
 T differ:       False
 T
