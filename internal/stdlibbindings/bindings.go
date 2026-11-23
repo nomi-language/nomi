@@ -448,6 +448,11 @@ func RtFuncs() []Binding {
 		{Name: "strings.String.to_int", Fn: rt.StringToInt, Pure: true},
 		{Name: "strings.String.split_in", Fn: rt.StringSplitIn, Pure: true},
 		{Name: "strings.String.words", Fn: rt.StringWords, Pure: true},
+		{Name: "strings.String.word_segments", Fn: rt.StringWordSegments, Pure: true},
+		{Name: "strings.String.sentences", Fn: rt.StringSentences, Pure: true},
+		{Name: "strings.String.display_width", Fn: rt.StringDisplayWidth, Pure: true},
+		// A wrap costs what its text's size does, whatever the width.
+		{Name: "strings.String.wrap", Fn: rt.StringWrap, Pure: true},
 		{Name: "strings.String.lines", Fn: rt.StringLines, Pure: true},
 		{Name: "strings.String.length", Fn: rt.StringLength, Pure: true},
 		{Name: "strings.String.slice", Fn: rt.StringSlice, Pure: true},

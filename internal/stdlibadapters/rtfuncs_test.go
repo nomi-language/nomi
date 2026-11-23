@@ -395,6 +395,14 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 	}
 	wordsAndLines := unary(hStr(""), hStr("   "), hStr("  1   2\t3 \n"), hStr("café 🙂ok"), hStr("a\u00a0b\u3000c"),
 		hStr("a\nb\r\nc\n"), hStr("a\n\nb"), hStr("\n"), hStr("a\rb"), hStr("x\r"), hStr("é\n🙂"))
+	segmented := unary(hStr(""), hStr("Hi, you! isn't 3.14"), hStr("One. Two?  Three"), hStr("日本語のテキスト"),
+		hStr("é 👩‍💻 🇯🇵\ta"), hStr("a\n\nb\n"))
+	var wraps []hostCase
+	for _, c := range segmented {
+		for _, w := range []any{hInt(1), hInt(4), hInt(10), hBig("18446744073709551616")} {
+			wraps = append(wraps, hostCase{args: args(c.args[0], w)})
+		}
+	}
 	ints := []any{hInt(0), hInt(1), hInt(-1), hInt(255), hInt(1 << 40), hInt(math.MaxInt64), hInt(math.MinInt64)}
 	floats := []any{hFloat(0), hFloat(math.Copysign(0, -1)), hFloat(1.5), hFloat(-2.5), hFloat(2.5), hFloat(0.5),
 		hFloat(-0.4), hFloat(1e21), hFloat(1e-7), hFloat(0.1 + 0.2), hFloat(math.Inf(1)), hFloat(math.Inf(-1)),
@@ -443,6 +451,10 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"strings.String.split_in":            needlePairs,
 		"strings.String.words":               wordsAndLines,
 		"strings.String.lines":               wordsAndLines,
+		"strings.String.word_segments":       segmented,
+		"strings.String.sentences":           segmented,
+		"strings.String.display_width":       segmented,
+		"strings.String.wrap":                wraps,
 		"strings.String.uppercase":           unary(strs...),
 		"strings.String.lowercase":           unary(strs...),
 		"strings.String.is_upper":            unary(inCase...),
