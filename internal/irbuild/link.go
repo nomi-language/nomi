@@ -332,14 +332,15 @@ func (g *gen) linkImport(link string) *ir.Symbol {
 	if g.stdUnitSyms != nil {
 		return g.stdUnitSyms[link]
 	}
-	if g.reg == nil {
-		return nil
+	if g.reg != nil {
+		if s := g.reg.imports[link]; s != nil {
+			return s
+		}
 	}
-	if s := g.reg.imports[link]; s != nil {
-		return s
-	}
-	if g.std != nil {
-		return g.std.objects.undefined(link)
+	if g.stdProgBuilds() {
+		// A gen that records dispatch entries for a program records them
+		// on the symbol the process's shared objects dispatch on.
+		return stdBundleState.objects.undefined(link)
 	}
 	return nil
 }
