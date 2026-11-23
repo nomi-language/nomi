@@ -272,7 +272,9 @@ var hostPackages = [...]struct{ path, local string }{
 	{passwordsHostPath, "stdpasswords"},
 	{hashHostPath, "stdhash"},
 	{cipherHostPath, "stdcipher"},
+	{systemHostPath, "stdsystem"},
 	{compressHostPath, "stdcompress"},
+	{terminalHostPath, "stdterminal"},
 	{wasmHostPath, "stdwasm"},
 }
 
@@ -299,10 +301,22 @@ const passwordsHostPath = "github.com/nomi-language/nomi/internal/stdpasswords"
 // Option<Bytes>.
 const cipherHostPath = "github.com/nomi-language/nomi/internal/stdcipher"
 
+// systemHostPath is std/system/host's implementation: facts about the
+// machine and the process, over Go's os, os/user, runtime and
+// runtime/metrics. Its boundary is String, Int, PositiveInt, List<String>
+// and Result<String, List<String>>.
+const systemHostPath = "github.com/nomi-language/nomi/internal/stdsystem"
+
 // compressHostPath is std/compress/host's implementation: gzip, zlib and
 // raw deflate over Go's compress packages. Its boundary is Bytes, String,
 // Int, Int64, Bool, Option<Bytes>, Reader, Writer and tuples of them.
 const compressHostPath = "github.com/nomi-language/nomi/internal/stdcompress"
+
+// terminalHostPath is std/terminal/host's implementation and std/io's
+// `stream_is_terminal`: the terminal a standard stream is, its size and
+// modes, over golang.org/x/term and golang.org/x/sys. Its boundary is
+// Bool, Int, Int64, String and io.Error.
+const terminalHostPath = "github.com/nomi-language/nomi/internal/stdterminal"
 
 // csvHostPath is std/csv/host's implementation: a CSV reader over a
 // Reader, over Go's encoding/csv, and one record written as CSV. Its

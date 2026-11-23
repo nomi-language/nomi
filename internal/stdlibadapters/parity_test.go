@@ -353,6 +353,18 @@ func passwordsCases() map[string][]argSet {
 // verify; SP 800-38A's first AES-CTR block and a key AES refuses; RFC
 // 7748's X25519 pair, keys each curve refuses, a low-order X25519 point,
 // and a fresh key by shape, since it is random.
+// systemCases covers std/system/host's rows by shape alone, since each
+// answers a fact of the machine the test runs on; internal/stdsystem's
+// tests hold the values to Go's own.
+func systemCases() map[string][]argSet {
+	c := map[string][]argSet{}
+	for _, name := range []string{"os", "arch", "cpu_count", "hostname", "executable", "home_dir", "cache_dir",
+		"config_dir", "data_dir", "user", "memory"} {
+		c["system/host."+name] = []argSet{{args: a(), shapeOnly: true}}
+	}
+	return c
+}
+
 func cipherCases() map[string][]argSet {
 	b := func(text string) any { return rt.Bytes(text) }
 	h := func(text string) any { return rt.Bytes(mustHex(text)) }
@@ -766,6 +778,7 @@ func TestParity_EveryBindingReproducesItsRecordedOutcomes(t *testing.T) {
 	p.run(tomlCases())
 	p.run(passwordsCases())
 	p.run(cipherCases())
+	p.run(systemCases())
 	p.run(compressCases())
 	p.regex()
 

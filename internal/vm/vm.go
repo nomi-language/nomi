@@ -491,6 +491,9 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"Arm.after":               {fn: channelHost("Arm.after"), world: outside, std: "channels"},
 		"Receiver.receive_within": {fn: channelHost("Receiver.receive_within"), world: outside, std: "channels"},
 
+		// Feeding a channel from the process's signals (signals.go).
+		"Signal.subscribe": {fn: signalSubscribeHost, world: outside, std: "signals"},
+
 		// The two traps of a failed postfix `!` (unwrap.go).
 		"vm.bang_failed":     {fn: bangFailedHost, pure: true},
 		"vm.bang_none":       {fn: bangNoneHost, pure: true},
@@ -635,21 +638,12 @@ func (s *syncWriter) Write(p []byte) (int, error) {
 	return s.w.Write(p)
 }
 
-// target is the writer syncWriter wraps, for a decision that must be made
-// about the DESTINATION rather than about the wrapper.
-//
-// IT EXISTS FOR EXACTLY ONE CALLER AND THE CALLER IS A COLOUR DECISION.
-// `rt.ColorEnabledFor` ends in `w.(*os.File)` plus a character-device test, so
-// it answers FALSE for every `*syncWriter` — including one wrapping
-// `os.Stdout` attached to a terminal. Asking it about the wrapper would make a
-// machine over a terminal print `dbg` uncoloured where `nomi run` colours it,
-// which is a divergence in the one construct whose every line is wrapped in a
-// colour decision. See dbg.go's `dbgHost` and writer_test.go's reading.
-//
-// NOT EXPORTED AND NOT ON `Machine`: nothing outside this package may reach
-// past the serialization, which is the whole point of wrapping at
-// construction. `Output()` stays the serialized writer.
-func (s *syncWriter) target() io.Writer { return s.w }
+// Destination is the writer syncWriter wraps (rt.Destination), for a
+// decision rt makes about where the bytes land rather than about the
+// wrapper: whether colour suits them (rt.ColorEnabledFor, which `dbg` asks)
+// and whether standard output is a terminal (rt.StandardFile). Writes still
+// go through the wrapper: nothing writes to what Destination answers.
+func (s *syncWriter) Destination() io.Writer { return s.w }
 
 // Output is the writer `io.print` reaches, already serialized.
 //

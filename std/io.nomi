@@ -40,6 +40,10 @@
 //#   waiting on a channel does, and what arrives afterwards is returned to
 //#   the next read, a partial line included.
 //#
+//# `io.is_terminal(stream)` says whether one of the three, named by a
+//# `Stream`, is a terminal rather than a pipe or a file. std::terminal reads
+//# its size, reads keys and passwords from it and puts it in raw mode.
+//#
 //# ## Readers and writers
 //#
 //# `Reader.lines` and `Reader.chunks` read their reader as they run and
@@ -78,7 +82,7 @@ import
     bytes.Bytes
     display.Display
     equatable.Equatable
-    int.{Int, NonNegativeInt, PositiveInt}
+    int.{Int, Int64, NonNegativeInt, PositiveInt}
     iter.Iter
     option.Option.{self, None, Some}
     resources.{Commit, Release}
@@ -246,6 +250,7 @@ fn code_text(code: String) -> String
         "EINTR"        -> "interrupted"
         "ENOTSUP"      -> "operation not supported"
         "EOVERFLOW"    -> "value too large for defined data type"
+        "ESRCH"        -> "no such process"
         _              -> "operating system error"
     end
 end
@@ -430,6 +435,56 @@ host fn standard_input() -> Reader
 host fn standard_output() -> Writer
 
 host fn standard_error() -> Writer
+
+/// One of the program's three standard streams, for a question about what
+/// it is connected to: `io.is_terminal`, and std::terminal's size and
+/// colour.
+pub enum Stream
+    /// Standard input, which `io.stdin` reads.
+    Stdin
+    /// Standard output, which `io.stdout` writes.
+    Stdout
+    /// Standard error, which `io.stderr` writes.
+    Stderr
+end
+
+derive Equatable for Stream
+
+impl Stream
+    /// The number the operating system gives the stream: 0 for standard
+    /// input, 1 for output and 2 for error.
+    //! assert Stream.descriptor(.Stdin) == 0
+    //! assert Stream.descriptor(.Stderr) == 2
+    //
+    pub fn descriptor(stream: Stream) -> Int64
+        case stream
+            .Stdin  -> 0
+            .Stdout -> 1
+            .Stderr -> 2
+        end
+    end
+end
+
+/// Whether `stream` is connected to a terminal, as when a person runs the
+/// program in a shell, rather than to a pipe or a file. A program decides
+/// by it whether to draw progress or ask a question; std::terminal's
+/// `supports_color` decides colour. It is `False` inside `io.capture` and
+/// in a test, whose streams are the capture's, in a browser and in a WASI
+/// module.
+///
+/// ```nomi
+/// if io.is_terminal(.Stdin) then io.write("name: ")
+/// ```
+//! assert is_terminal(.Stdout) == False
+//! assert is_terminal(.Stdin) == False
+//
+pub fn is_terminal(stream: Stream) -> Bool
+    stream_is_terminal(Stream.descriptor(stream))
+end
+
+/// Whether the standard stream numbered `stream` is a terminal
+/// (internal/stdterminal).
+host fn stream_is_terminal(stream: Int64) -> Bool
 
 impl Reader
     /// The next line without its `\n` (and a `\r` before it), or `Ok(None)`

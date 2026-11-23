@@ -12,17 +12,17 @@ package vm
 // # WHAT IS THIS ENGINE'S: THE WRITER THE COLOUR DECISION IS MADE ABOUT
 //
 // `rt.ColorEnabledFor` ends in `w.(*os.File)` plus a character-device test.
-// `m.out` is a `*syncWriter`, so asking about it answers FALSE for every
-// destination including a terminal — a machine over `os.Stdout` would print
-// `dbg` uncoloured where `nomi run` colours it. So the decision is made about
-// `m.out.target()`, the writer `New` was handed, and the WRITE still goes
-// through the wrapper. Two writers in one call, deliberately:
+// `m.out` is a `*syncWriter`, whose `Destination` is the writer `New` was
+// handed, and rt asks its question of that (rt.Destination), so a machine
+// over `os.Stdout` colours `dbg` as `nomi run` does. The WRITE still goes
+// through the wrapper:
 //
 //	the colour question  the DESTINATION, because that is what has a terminal
 //	the bytes            the WRAPPER, because that is what serializes
 //
-// `writer_test.go` reads both, with `/dev/null` as the character device that
-// makes the difference observable without a terminal.
+// `dbg_test.go`'s TestVMDbg_ColourFollowsTheDestination reads both, with
+// `/dev/null` as the character device that makes the difference observable
+// without a terminal.
 //
 // # THE DEBUG RENDERING IS rt's
 //
@@ -80,9 +80,7 @@ func dbgHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 	}
 	// THE COLOUR DECISION IS MADE ABOUT THE DESTINATION AND THE BYTES GO
 	// THROUGH THE WRAPPER, which is why `rt` answers the TEXT rather than
-	// performing the write. `ColorEnabledFor` ends in `w.(*os.File)`, so
-	// asking it about `m.out` — a `*syncWriter` — answers false for every
-	// destination including a terminal.
+	// performing the write. rt asks about `m.out`'s Destination.
 	//
 	// ONE `Write`, which is the property `rt/dbg.go`'s "One Write" section
 	// records and the reason a multi-line `dbg` cannot interleave here: the
@@ -94,7 +92,7 @@ func dbgHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 	if rt.CaptureDbg(m.hostFrame, func() string { return rt.DbgReportText(pos.Line(), src, rendered) }) {
 		return rt.Unit{}, nil
 	}
-	fmt.Fprint(m.out, rt.DbgText(m.out.target(), pos.Line(), src, rendered))
+	fmt.Fprint(m.out, rt.DbgText(m.out, pos.Line(), src, rendered))
 	return rt.Unit{}, nil
 }
 
