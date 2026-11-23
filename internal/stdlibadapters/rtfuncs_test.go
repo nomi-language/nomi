@@ -759,14 +759,16 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	}
 	// Its TLS and TCP crossings for std/tls and std/net open sockets and run
 	// handshakes; TestTLS_HTTPSAndTCPEndToEnd runs each through a Nomi
-	// program on 127.0.0.1 with a certificate made for the test.
+	// program on 127.0.0.1 with a certificate made for the test, and
+	// TestTLS_ChannelBindingsAgreeOnBothSides the channel bindings.
 	for _, k := range []string{"listen_tls", "with_tls", "certificate_from_pem", "certificate_load", "certificate_info",
 		"tls_config", "tls_with_certificate", "cipher_suites", "cipher_suite_name", "dial_with", "tls_dial", "tls_client",
 		"tls_server", "conn_reader", "conn_writer", "conn_close", "conn_close_write", "conn_local", "conn_remote",
 		"conn_deadline", "tls_state_parts", "tls_verify_hostname",
 		"net_listen_with", "tls_listen", "net_listener_address", "net_accept", "net_listener_close",
 		"net_listener_deadline", "conn_close_read", "conn_no_delay", "conn_linger", "conn_keep_alive",
-		"conn_multipath", "pipe", "split_host_port", "join_host_port", "lookup", "test_certificate"} {
+		"conn_multipath", "pipe", "split_host_port", "join_host_port", "lookup", "test_certificate",
+		"tls_export_keying_material", "tls_server_end_point"} {
 		elsewhere["http/host."+k] = true
 	}
 	// Its datagram crossings for std/udp, and the socket options std/net

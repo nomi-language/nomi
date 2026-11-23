@@ -2545,8 +2545,50 @@ func (b *bound) fn1041Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1042 adapts http/host.net_listen_with: net_listen_with(network: String, address: String, keep_alive: Bool, keep_alive_idle: Int, keep_alive_interval: Int, keep_alive_count: Int, multipath: Bool, reuse_address: Bool, reuse_port: Bool) -> Result<TcpListener, List<String>>
-func (b *bound) fn1042(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn1042Regs is http/host.tls_export_keying_material over slots.
+func (b *bound) fn1042Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in895(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("http/host.tls_export_keying_material", 0, "http/host.tls_export_keying_material", "conn", err)
+	}
+	a1 := string(s.S[1])
+	a2 := rt.Bytes(rt.Bytes(s.S[2]))
+	a3 := bool(rt.WordBool(s.W[3]))
+	a4 := s.Int(4)
+	r0 := stdhttp.TLSExportKeyingMaterial(a0, a1, a2, a3, a4)
+	if r0.Tag != rt.TagOk {
+		rec, err := b.out322(r0)
+		if err != nil {
+			return false, hostadapt.Returned("http/host.tls_export_keying_material", err)
+		}
+		s.R[0] = rec
+		return false, nil
+	}
+	s.S[0] = string(rt.Bytes(r0.Ok))
+	return true, nil
+}
+
+// fn1043Regs is http/host.tls_server_end_point over slots.
+func (b *bound) fn1043Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in895(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("http/host.tls_server_end_point", 0, "http/host.tls_server_end_point", "conn", err)
+	}
+	r0 := stdhttp.TLSServerEndPoint(a0)
+	if r0.Tag != rt.TagOk {
+		rec, err := b.out322(r0)
+		if err != nil {
+			return false, hostadapt.Returned("http/host.tls_server_end_point", err)
+		}
+		s.R[0] = rec
+		return false, nil
+	}
+	s.S[0] = string(rt.Bytes(r0.Ok))
+	return true, nil
+}
+
+// fn1044 adapts http/host.net_listen_with: net_listen_with(network: String, address: String, keep_alive: Bool, keep_alive_idle: Int, keep_alive_interval: Int, keep_alive_count: Int, multipath: Bool, reuse_address: Bool, reuse_port: Bool) -> Result<TcpListener, List<String>>
+func (b *bound) fn1044(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 9 {
 		return nil, hostadapt.Arity("http/host.net_listen_with", 9, len(args))
 	}
@@ -2587,31 +2629,31 @@ func (b *bound) fn1042(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("http/host.net_listen_with", 8, "http/host.net_listen_with", "reuse_port", err)
 	}
 	r0 := stdhttp.ListenWith(fr, a0, a1, a2, a3, a4, a5, a6, a7, a8)
-	v0, err := b.out1043(r0)
+	v0, err := b.out1045(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("http/host.net_listen_with", err)
 	}
 	return v0, nil
 }
 
-// fn1046Regs is http/host.net_listener_deadline over slots.
-func (b *bound) fn1046Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1048Regs is http/host.net_listener_deadline over slots.
+func (b *bound) fn1048Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in839(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.net_listener_deadline", 0, "http/host.net_listener_deadline", "listener", err)
 	}
 	a1 := s.Int(1)
 	r0 := stdhttp.NetListenerDeadline(a0, a1)
-	w1047, err := b.out500(r0)
+	w1049, err := b.out500(r0)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.net_listener_deadline", err)
 	}
-	s.R[0] = w1047
+	s.R[0] = w1049
 	return true, nil
 }
 
-// fn1048Regs is http/host.tls_listen over slots.
-func (b *bound) fn1048Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1050Regs is http/host.tls_listen over slots.
+func (b *bound) fn1050Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	a1, err := b.in847(fr, s.R[1])
 	if err != nil {
@@ -2619,23 +2661,23 @@ func (b *bound) fn1048Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	}
 	r0 := stdhttp.TLSListen(a0, a1)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out1043(r0)
+		rec, err := b.out1045(r0)
 		if err != nil {
 			return false, hostadapt.Returned("http/host.tls_listen", err)
 		}
 		s.R[0] = rec
 		return false, nil
 	}
-	w1049, err := b.out923(r0.Ok)
+	w1051, err := b.out923(r0.Ok)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.tls_listen", err)
 	}
-	s.R[0] = w1049
+	s.R[0] = w1051
 	return true, nil
 }
 
-// fn1050Regs is http/host.net_listener_address over slots.
-func (b *bound) fn1050Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1052Regs is http/host.net_listener_address over slots.
+func (b *bound) fn1052Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in839(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.net_listener_address", 0, "http/host.net_listener_address", "listener", err)
@@ -2645,8 +2687,8 @@ func (b *bound) fn1050Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1051Regs is http/host.net_accept over slots.
-func (b *bound) fn1051Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1053Regs is http/host.net_accept over slots.
+func (b *bound) fn1053Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in839(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.net_accept", 0, "http/host.net_accept", "listener", err)
@@ -2660,31 +2702,31 @@ func (b *bound) fn1051Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 		s.R[0] = rec
 		return false, nil
 	}
-	w1052, err := b.out880(r0.Ok)
+	w1054, err := b.out880(r0.Ok)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.net_accept", err)
-	}
-	s.R[0] = w1052
-	return true, nil
-}
-
-// fn1053Regs is http/host.net_listener_close over slots.
-func (b *bound) fn1053Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in839(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("http/host.net_listener_close", 0, "http/host.net_listener_close", "listener", err)
-	}
-	r0 := stdhttp.NetListenerClose(a0)
-	w1054, err := b.out500(r0)
-	if err != nil {
-		return false, hostadapt.Returned("http/host.net_listener_close", err)
 	}
 	s.R[0] = w1054
 	return true, nil
 }
 
-// fn1055Regs is http/host.address over slots.
+// fn1055Regs is http/host.net_listener_close over slots.
 func (b *bound) fn1055Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in839(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("http/host.net_listener_close", 0, "http/host.net_listener_close", "listener", err)
+	}
+	r0 := stdhttp.NetListenerClose(a0)
+	w1056, err := b.out500(r0)
+	if err != nil {
+		return false, hostadapt.Returned("http/host.net_listener_close", err)
+	}
+	s.R[0] = w1056
+	return true, nil
+}
+
+// fn1057Regs is http/host.address over slots.
+func (b *bound) fn1057Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in1015(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.address", 0, "http/host.address", "listener", err)
@@ -2694,47 +2736,47 @@ func (b *bound) fn1055Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1056Regs is http/host.next over slots.
-func (b *bound) fn1056Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1058Regs is http/host.next over slots.
+func (b *bound) fn1058Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in1015(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.next", 0, "http/host.next", "listener", err)
 	}
 	r0 := stdhttp.Next(fr, a0)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out1057(r0)
+		rec, err := b.out1059(r0)
 		if err != nil {
 			return false, hostadapt.Returned("http/host.next", err)
 		}
 		s.R[0] = rec
 		return false, nil
 	}
-	w1060, err := b.out1058(r0.Some)
+	w1062, err := b.out1060(r0.Some)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.next", err)
 	}
-	s.R[0] = w1060
+	s.R[0] = w1062
 	return true, nil
 }
 
-// fn1061Regs is http/host.shutdown over slots.
-func (b *bound) fn1061Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1063Regs is http/host.shutdown over slots.
+func (b *bound) fn1063Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in1015(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.shutdown", 0, "http/host.shutdown", "listener", err)
 	}
 	a1 := s.Int(1)
 	r0 := stdhttp.Shutdown(a0, a1)
-	w1062, err := b.out500(r0)
+	w1064, err := b.out500(r0)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.shutdown", err)
 	}
-	s.R[0] = w1062
+	s.R[0] = w1064
 	return true, nil
 }
 
-// fn1063Regs is http/host.in_method over slots.
-func (b *bound) fn1063Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1065Regs is http/host.in_method over slots.
+func (b *bound) fn1065Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in966(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.in_method", 0, "http/host.in_method", "incoming", err)
@@ -2744,8 +2786,8 @@ func (b *bound) fn1063Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1064Regs is http/host.in_host over slots.
-func (b *bound) fn1064Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1066Regs is http/host.in_host over slots.
+func (b *bound) fn1066Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in966(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.in_host", 0, "http/host.in_host", "incoming", err)
@@ -2755,8 +2797,8 @@ func (b *bound) fn1064Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1065Regs is http/host.in_remote over slots.
-func (b *bound) fn1065Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1067Regs is http/host.in_remote over slots.
+func (b *bound) fn1067Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in966(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.in_remote", 0, "http/host.in_remote", "incoming", err)
@@ -2766,8 +2808,8 @@ func (b *bound) fn1065Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1066Regs is http/host.in_target over slots.
-func (b *bound) fn1066Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1068Regs is http/host.in_target over slots.
+func (b *bound) fn1068Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in966(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.in_target", 0, "http/host.in_target", "incoming", err)
@@ -2777,53 +2819,53 @@ func (b *bound) fn1066Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1067Regs is http/host.in_protocol over slots.
-func (b *bound) fn1067Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1069Regs is http/host.in_protocol over slots.
+func (b *bound) fn1069Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in966(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.in_protocol", 0, "http/host.in_protocol", "incoming", err)
 	}
 	r0 := stdhttp.InProtocol(a0)
-	w1068, err := b.out811(r0)
+	w1070, err := b.out811(r0)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.in_protocol", err)
-	}
-	s.R[0] = w1068
-	return true, nil
-}
-
-// fn1069Regs is http/host.in_headers over slots.
-func (b *bound) fn1069Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in966(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("http/host.in_headers", 0, "http/host.in_headers", "incoming", err)
-	}
-	r0 := stdhttp.InHeaders(a0)
-	w1070, err := b.out272(r0)
-	if err != nil {
-		return false, hostadapt.Returned("http/host.in_headers", err)
 	}
 	s.R[0] = w1070
 	return true, nil
 }
 
-// fn1071Regs is http/host.in_trailers over slots.
+// fn1071Regs is http/host.in_headers over slots.
 func (b *bound) fn1071Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in966(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("http/host.in_trailers", 0, "http/host.in_trailers", "incoming", err)
+		return false, hostadapt.Param("http/host.in_headers", 0, "http/host.in_headers", "incoming", err)
 	}
-	r0 := stdhttp.InTrailers(a0)
+	r0 := stdhttp.InHeaders(a0)
 	w1072, err := b.out272(r0)
 	if err != nil {
-		return false, hostadapt.Returned("http/host.in_trailers", err)
+		return false, hostadapt.Returned("http/host.in_headers", err)
 	}
 	s.R[0] = w1072
 	return true, nil
 }
 
-// fn1073Regs is http/host.in_content_length over slots.
+// fn1073Regs is http/host.in_trailers over slots.
 func (b *bound) fn1073Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in966(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("http/host.in_trailers", 0, "http/host.in_trailers", "incoming", err)
+	}
+	r0 := stdhttp.InTrailers(a0)
+	w1074, err := b.out272(r0)
+	if err != nil {
+		return false, hostadapt.Returned("http/host.in_trailers", err)
+	}
+	s.R[0] = w1074
+	return true, nil
+}
+
+// fn1075Regs is http/host.in_content_length over slots.
+func (b *bound) fn1075Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in966(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.in_content_length", 0, "http/host.in_content_length", "incoming", err)
@@ -2833,23 +2875,23 @@ func (b *bound) fn1073Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1074Regs is http/host.in_transfer_encoding over slots.
-func (b *bound) fn1074Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1076Regs is http/host.in_transfer_encoding over slots.
+func (b *bound) fn1076Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in966(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.in_transfer_encoding", 0, "http/host.in_transfer_encoding", "incoming", err)
 	}
 	r0 := stdhttp.InTransferEncoding(a0)
-	w1075, err := b.out272(r0)
+	w1077, err := b.out272(r0)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.in_transfer_encoding", err)
 	}
-	s.R[0] = w1075
+	s.R[0] = w1077
 	return true, nil
 }
 
-// fn1076Regs is http/host.in_close over slots.
-func (b *bound) fn1076Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1078Regs is http/host.in_close over slots.
+func (b *bound) fn1078Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in966(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.in_close", 0, "http/host.in_close", "incoming", err)
@@ -2859,59 +2901,59 @@ func (b *bound) fn1076Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1077Regs is http/host.in_body over slots.
-func (b *bound) fn1077Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1079Regs is http/host.in_body over slots.
+func (b *bound) fn1079Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in966(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.in_body", 0, "http/host.in_body", "incoming", err)
 	}
 	r0 := stdhttp.InBody(a0)
-	w1078, err := b.out243(r0)
+	w1080, err := b.out243(r0)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.in_body", err)
 	}
-	s.R[0] = w1078
+	s.R[0] = w1080
 	return true, nil
 }
 
-// fn1079Regs is http/host.parse_multipart over slots.
-func (b *bound) fn1079Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1081Regs is http/host.parse_multipart over slots.
+func (b *bound) fn1081Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	a1 := rt.Bytes(rt.Bytes(s.S[1]))
 	r0 := stdhttp.ParseMultipart(a0, a1)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out1080(r0)
+		rec, err := b.out1082(r0)
 		if err != nil {
 			return false, hostadapt.Returned("http/host.parse_multipart", err)
 		}
 		s.R[0] = rec
 		return false, nil
 	}
-	w1083, err := b.out1081(r0.Ok)
+	w1085, err := b.out1083(r0.Ok)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.parse_multipart", err)
-	}
-	s.R[0] = w1083
-	return true, nil
-}
-
-// fn1084Regs is http/host.encode_multipart over slots.
-func (b *bound) fn1084Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1012(fr, s.R[0])
-	if err != nil {
-		return false, hostadapt.Param("http/host.encode_multipart", 0, "http/host.encode_multipart", "parts", err)
-	}
-	r0 := stdhttp.EncodeMultipart(a0)
-	w1085, err := b.out1081(r0)
-	if err != nil {
-		return false, hostadapt.Returned("http/host.encode_multipart", err)
 	}
 	s.R[0] = w1085
 	return true, nil
 }
 
-// fn1086Regs is http/host.file_content_disposition over slots.
+// fn1086Regs is http/host.encode_multipart over slots.
 func (b *bound) fn1086Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1012(fr, s.R[0])
+	if err != nil {
+		return false, hostadapt.Param("http/host.encode_multipart", 0, "http/host.encode_multipart", "parts", err)
+	}
+	r0 := stdhttp.EncodeMultipart(a0)
+	w1087, err := b.out1083(r0)
+	if err != nil {
+		return false, hostadapt.Returned("http/host.encode_multipart", err)
+	}
+	s.R[0] = w1087
+	return true, nil
+}
+
+// fn1088Regs is http/host.file_content_disposition over slots.
+func (b *bound) fn1088Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	a1 := string(s.S[1])
 	r0 := stdhttp.FileContentDisposition(a0, a1)
@@ -2919,8 +2961,8 @@ func (b *bound) fn1086Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1087 adapts http/host.respond: respond(incoming: Incoming, status: Int, headers: List<String>, trailers: List<String>, body_kind: Int, data: Bytes, input: Reader, content_length: Int, write_timeout: Int, full_duplex: Bool) -> Result<Unit, List<String>>
-func (b *bound) fn1087(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn1089 adapts http/host.respond: respond(incoming: Incoming, status: Int, headers: List<String>, trailers: List<String>, body_kind: Int, data: Bytes, input: Reader, content_length: Int, write_timeout: Int, full_duplex: Bool) -> Result<Unit, List<String>>
+func (b *bound) fn1089(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 10 {
 		return nil, hostadapt.Arity("http/host.respond", 10, len(args))
 	}
@@ -2972,8 +3014,8 @@ func (b *bound) fn1087(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn1088Regs is http/host.produce over slots.
-func (b *bound) fn1088Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1090Regs is http/host.produce over slots.
+func (b *bound) fn1090Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in966(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.produce", 0, "http/host.produce", "incoming", err)
@@ -2990,16 +3032,16 @@ func (b *bound) fn1088Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	a4 := s.Int(4)
 	a5 := bool(rt.WordBool(s.W[5]))
 	r0 := stdhttp.Produce(a0, a1, a2, a3, a4, a5)
-	w1089, err := b.out247(r0)
+	w1091, err := b.out247(r0)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.produce", err)
 	}
-	s.R[0] = w1089
+	s.R[0] = w1091
 	return true, nil
 }
 
-// fn1090Regs is http/host.finish over slots.
-func (b *bound) fn1090Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1092Regs is http/host.finish over slots.
+func (b *bound) fn1092Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in966(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.finish", 0, "http/host.finish", "incoming", err)
@@ -3009,16 +3051,16 @@ func (b *bound) fn1090Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 		return false, hostadapt.Param("http/host.finish", 1, "http/host.finish", "trailers", err)
 	}
 	r0 := stdhttp.Finish(a0, a1)
-	w1091, err := b.out500(r0)
+	w1093, err := b.out500(r0)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.finish", err)
 	}
-	s.R[0] = w1091
+	s.R[0] = w1093
 	return true, nil
 }
 
-// fn1092Regs is http/host.answered_already over slots.
-func (b *bound) fn1092Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1094Regs is http/host.answered_already over slots.
+func (b *bound) fn1094Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in966(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.answered_already", 0, "http/host.answered_already", "incoming", err)
@@ -3028,48 +3070,48 @@ func (b *bound) fn1092Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1093Regs is http/host.detect_content_type over slots.
-func (b *bound) fn1093Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1095Regs is http/host.detect_content_type over slots.
+func (b *bound) fn1095Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	r0 := stdhttp.DetectContentType(a0)
 	s.S[0] = string(r0)
 	return true, nil
 }
 
-// fn1094Regs is http/host.new_mux over slots.
-func (b *bound) fn1094Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1096Regs is http/host.new_mux over slots.
+func (b *bound) fn1096Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in373(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.new_mux", 0, "http/host.new_mux", "patterns", err)
 	}
 	r0 := stdhttp.NewMux(a0)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out1095(r0)
+		rec, err := b.out1097(r0)
 		if err != nil {
 			return false, hostadapt.Returned("http/host.new_mux", err)
 		}
 		s.R[0] = rec
 		return false, nil
 	}
-	w1099, err := b.out1096(r0.Ok)
+	w1101, err := b.out1098(r0.Ok)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.new_mux", err)
 	}
-	s.R[0] = w1099
+	s.R[0] = w1101
 	return true, nil
 }
 
-// fn1100Regs is http/host.check_pattern over slots.
-func (b *bound) fn1100Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1102Regs is http/host.check_pattern over slots.
+func (b *bound) fn1102Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	r0 := stdhttp.CheckPattern(a0)
 	s.S[0] = string(r0)
 	return true, nil
 }
 
-// fn1101Regs is http/host.route over slots.
-func (b *bound) fn1101Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1102(fr, s.R[0])
+// fn1103Regs is http/host.route over slots.
+func (b *bound) fn1103Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1104(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.route", 0, "http/host.route", "mux", err)
 	}
@@ -3077,16 +3119,16 @@ func (b *bound) fn1101Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	a2 := string(s.S[2])
 	a3 := string(s.S[3])
 	r0 := stdhttp.Route(a0, a1, a2, a3)
-	w1103, err := b.out272(r0)
+	w1105, err := b.out272(r0)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.route", err)
 	}
-	s.R[0] = w1103
+	s.R[0] = w1105
 	return true, nil
 }
 
-// fn1104Regs is http/host.answer_content over slots.
-func (b *bound) fn1104Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1106Regs is http/host.answer_content over slots.
+func (b *bound) fn1106Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	a1 := string(s.S[1])
 	a2, err := b.in373(fr, s.R[2])
@@ -3101,16 +3143,16 @@ func (b *bound) fn1104Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	}
 	a6 := rt.Bytes(rt.Bytes(s.S[6]))
 	r0 := stdhttp.AnswerContent(a0, a1, a2, a3, a4, a5, a6)
-	w1105, err := b.out272(r0)
+	w1107, err := b.out272(r0)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.answer_content", err)
 	}
-	s.R[0] = w1105
+	s.R[0] = w1107
 	return true, nil
 }
 
-// fn1106Regs is http/host.answer_redirect over slots.
-func (b *bound) fn1106Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1108Regs is http/host.answer_redirect over slots.
+func (b *bound) fn1108Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	a1 := string(s.S[1])
 	a2, err := b.in373(fr, s.R[2])
@@ -3120,28 +3162,28 @@ func (b *bound) fn1106Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	a3 := string(s.S[3])
 	a4 := s.Int(4)
 	r0 := stdhttp.AnswerRedirect(a0, a1, a2, a3, a4)
-	w1107, err := b.out272(r0)
+	w1109, err := b.out272(r0)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.answer_redirect", err)
 	}
-	s.R[0] = w1107
+	s.R[0] = w1109
 	return true, nil
 }
 
-// fn1108Regs is http/host.format_time over slots.
-func (b *bound) fn1108Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1110Regs is http/host.format_time over slots.
+func (b *bound) fn1110Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := s.Int(0)
 	r0 := stdhttp.FormatTime(a0)
 	s.S[0] = string(r0)
 	return true, nil
 }
 
-// fn1109Regs is http/host.parse_time over slots.
-func (b *bound) fn1109Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1111Regs is http/host.parse_time over slots.
+func (b *bound) fn1111Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	r0 := stdhttp.ParseTime(a0)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out1110(r0)
+		rec, err := b.out1112(r0)
 		if err != nil {
 			return false, hostadapt.Returned("http/host.parse_time", err)
 		}
@@ -3152,24 +3194,24 @@ func (b *bound) fn1109Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1111Regs is http/host.limit_body over slots.
-func (b *bound) fn1111Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1113Regs is http/host.limit_body over slots.
+func (b *bound) fn1113Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in242(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.limit_body", 0, "http/host.limit_body", "r", err)
 	}
 	a1 := s.Int(1)
 	r0 := stdhttp.LimitBody(fr, a0, a1)
-	w1112, err := b.out243(r0)
+	w1114, err := b.out243(r0)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.limit_body", err)
 	}
-	s.R[0] = w1112
+	s.R[0] = w1114
 	return true, nil
 }
 
-// fn1113Regs is http/host.read_at_most over slots.
-func (b *bound) fn1113Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1115Regs is http/host.read_at_most over slots.
+func (b *bound) fn1115Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in242(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.read_at_most", 0, "http/host.read_at_most", "r", err)
@@ -3177,16 +3219,16 @@ func (b *bound) fn1113Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	a1 := s.Int(1)
 	r0, r1 := stdhttp.ReadAtMost(fr, a0, a1)
 	s.S[0] = string(rt.Bytes(r0))
-	w1116, err := b.out1114(r1)
+	w1118, err := b.out1116(r1)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.read_at_most", fmt.Errorf("%s: marshaling return 1: %w", "http/host.read_at_most", err))
 	}
-	s.R[1] = w1116
+	s.R[1] = w1118
 	return true, nil
 }
 
-// fn1117Regs is http/host.cookie_text over slots.
-func (b *bound) fn1117Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1119Regs is http/host.cookie_text over slots.
+func (b *bound) fn1119Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in373(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.cookie_text", 0, "http/host.cookie_text", "cookie", err)
@@ -3196,8 +3238,8 @@ func (b *bound) fn1117Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1118Regs is http/host.cookie_valid over slots.
-func (b *bound) fn1118Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1120Regs is http/host.cookie_valid over slots.
+func (b *bound) fn1120Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in373(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.cookie_valid", 0, "http/host.cookie_valid", "cookie", err)
@@ -3207,28 +3249,28 @@ func (b *bound) fn1118Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1119Regs is http/host.parse_cookie over slots.
-func (b *bound) fn1119Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1121Regs is http/host.parse_cookie over slots.
+func (b *bound) fn1121Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	r0 := stdhttp.ParseCookie(a0)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out1120(r0)
+		rec, err := b.out1122(r0)
 		if err != nil {
 			return false, hostadapt.Returned("http/host.parse_cookie", err)
 		}
 		s.R[0] = rec
 		return false, nil
 	}
-	w1122, err := b.out868(r0.Ok)
+	w1124, err := b.out868(r0.Ok)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.parse_cookie", err)
 	}
-	s.R[0] = w1122
+	s.R[0] = w1124
 	return true, nil
 }
 
-// fn1123Regs is http/host.parse_set_cookie over slots.
-func (b *bound) fn1123Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1125Regs is http/host.parse_set_cookie over slots.
+func (b *bound) fn1125Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	r0 := stdhttp.ParseSetCookie(a0)
 	if r0.Tag != rt.TagOk {
@@ -3239,77 +3281,77 @@ func (b *bound) fn1123Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 		s.R[0] = rec
 		return false, nil
 	}
-	w1124, err := b.out272(r0.Ok)
+	w1126, err := b.out272(r0.Ok)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.parse_set_cookie", err)
 	}
-	s.R[0] = w1124
+	s.R[0] = w1126
 	return true, nil
 }
 
-// fn1125Regs is http/host.new_jar over slots.
-func (b *bound) fn1125Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1127Regs is http/host.new_jar over slots.
+func (b *bound) fn1127Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	r0 := stdhttp.NewJar()
-	w1127, err := b.out1126(r0)
+	w1129, err := b.out1128(r0)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.new_jar", err)
 	}
-	s.R[0] = w1127
+	s.R[0] = w1129
 	return true, nil
 }
 
-// fn1128Regs is http/host.jar_cookies over slots.
-func (b *bound) fn1128Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1129(fr, s.R[0])
+// fn1130Regs is http/host.jar_cookies over slots.
+func (b *bound) fn1130Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1131(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.jar_cookies", 0, "http/host.jar_cookies", "jar", err)
 	}
 	a1 := string(s.S[1])
 	r0 := stdhttp.JarCookies(a0, a1)
-	w1130, err := b.out868(r0)
+	w1132, err := b.out868(r0)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.jar_cookies", err)
 	}
-	s.R[0] = w1130
+	s.R[0] = w1132
 	return true, nil
 }
 
-// fn1131Regs is http/host.jar_set over slots.
-func (b *bound) fn1131Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1129(fr, s.R[0])
+// fn1133Regs is http/host.jar_set over slots.
+func (b *bound) fn1133Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1131(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.jar_set", 0, "http/host.jar_set", "jar", err)
 	}
 	a1 := string(s.S[1])
-	a2, err := b.in1132(fr, s.R[2])
+	a2, err := b.in1134(fr, s.R[2])
 	if err != nil {
 		return false, hostadapt.Param("http/host.jar_set", 2, "http/host.jar_set", "cookies", err)
 	}
 	r0 := stdhttp.JarSet(a0, a1, a2)
-	w1133, err := b.out500(r0)
+	w1135, err := b.out500(r0)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.jar_set", err)
 	}
-	s.R[0] = w1133
+	s.R[0] = w1135
 	return true, nil
 }
 
-// fn1134Regs is http/host.with_jar over slots.
-func (b *bound) fn1134Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1136Regs is http/host.with_jar over slots.
+func (b *bound) fn1136Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in798(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("http/host.with_jar", 0, "http/host.with_jar", "client", err)
 	}
-	a1, err := b.in1129(fr, s.R[1])
+	a1, err := b.in1131(fr, s.R[1])
 	if err != nil {
 		return false, hostadapt.Param("http/host.with_jar", 1, "http/host.with_jar", "jar", err)
 	}
 	r0 := stdhttp.WithJar(a0, a1)
-	w1135, err := b.out794(r0)
+	w1137, err := b.out794(r0)
 	if err != nil {
 		return false, hostadapt.Returned("http/host.with_jar", err)
 	}
-	s.R[0] = w1135
+	s.R[0] = w1137
 	return true, nil
 }
 

@@ -823,6 +823,8 @@ func RtFuncs() []Binding {
 		{Name: "http/host.ws_close", Fn: stdhttp.WsClose, World: Inside, Held: true},
 		{Name: "http/host.ws_pipe", Fn: stdhttp.WsPipe, World: Inside},
 		{Name: "http/host.tls_verify_hostname", Fn: stdhttp.TLSVerifyHostname, World: Inside, Held: true},
+		{Name: "http/host.tls_export_keying_material", Fn: stdhttp.TLSExportKeyingMaterial, World: Inside, Held: true},
+		{Name: "http/host.tls_server_end_point", Fn: stdhttp.TLSServerEndPoint, World: Inside, Held: true},
 		{Name: "http/host.net_listen_with", Fn: stdhttp.ListenWith, Class: ClassListen, World: Outside},
 		{Name: "http/host.net_listener_deadline", Fn: stdhttp.NetListenerDeadline, World: Inside, Held: true},
 		{Name: "http/host.tls_listen", Fn: stdhttp.TLSListen, Class: ClassListen, World: Outside},

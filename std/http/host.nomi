@@ -512,6 +512,20 @@ pub host fn tracer_events(tracer: Handle) -> List<List<List<String>>>
 /// "" when `host` matches the peer's certificate, else why not.
 pub host fn tls_verify_hostname(conn: Conn, host: String) -> String
 
+/// `length` bytes exported from the connection's TLS session under `label`
+/// and, when `has_context`, `context`, or why not.
+pub host fn tls_export_keying_material(
+    conn:        Conn,
+    label:       String,
+    context:     Bytes,
+    has_context: Bool,
+    length:      NonNegativeInt,
+) -> Result<Bytes, String>
+
+/// The hash of the server's certificate for `tls-server-end-point`, or why
+/// there is none.
+pub host fn tls_server_end_point(conn: Conn) -> Result<Bytes, String>
+
 /// A listener on `network` ("tcp", or "unix" for a Unix socket's path) at
 /// `address`, with std::net's ListenOptions.
 pub host fn net_listen_with(
