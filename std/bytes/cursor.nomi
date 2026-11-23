@@ -140,7 +140,7 @@ impl Cursor
     //! assert line == String.to_bytes("Accept: b") and Cursor.is_at_end(c)
     //
     pub fn read_until(c: Cursor, delimiter: Bytes) -> Option<(Bytes, Cursor)>
-        at = Bytes.index_of(c.data, delimiter, from: c.position)?
+        at = Bytes.index_of(c.data, delimiter, c.position)?
         Some((Bytes.slice(c.data, c.position, at), {..c, position: at + Bytes.length(delimiter)}))
     end
 
@@ -152,7 +152,7 @@ impl Cursor
     //! assert Bytes.to_string(name) == Ok("user") and Cursor.remaining(c) == 1
     //
     pub fn read_until_byte(c: Cursor, delimiter: Byte) -> Option<(Bytes, Cursor)>
-        at = Bytes.index_of_byte(c.data, delimiter, from: c.position)?
+        at = Bytes.index_of_byte(c.data, delimiter, c.position)?
         Some((Bytes.slice(c.data, c.position, at), {..c, position: at + 1}))
     end
 
