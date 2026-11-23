@@ -158,6 +158,11 @@ func (p *Program) checkLiteral(m *vm.Machine, site irbuild.LiteralSite) (d front
 	if len(found.Unbounded) > 0 {
 		return fail(fmt.Sprintf("%s cannot be checked at compile time: its handler calls a function whose cost grows with its argument (%s)", label, strings.Join(found.Unbounded, "; ")), literalHint(site.Text))
 	}
+	if len(found.Seeded) > 0 {
+		d, failed, err := fail(fmt.Sprintf("%s cannot be checked at compile time: its handler reads a hash, which differs between runs (%s)", label, strings.Join(found.Seeded, "; ")), seededHashHint)
+		d.Code = SeededHashCode
+		return d, failed, err
+	}
 	lim := vm.Limits{Steps: literalSteps, Deadline: time.Now().Add(literalTime)}
 	v, err := m.Evaluate(context.Background(), f, nil, lim)
 	if errors.Is(err, vm.ErrLimit) {

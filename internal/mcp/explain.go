@@ -12,6 +12,12 @@ var explanations = map[string]string{
 		"so the program is refused rather than run with a value no rule vouched for. A message that starts `internal:` is a bug in Nomi: " +
 		"the compiler lost the function that checks the rule; report it. Otherwise the rule reaches something the compiler does not " +
 		"support yet; until it does, build the value with the type's `try_from`, which answers an `Option`.",
+	"seeded-hash": "A refinement's rule, a typed literal's handler or a checked literal's `check` can reach a hash: `Hashable.hash`, " +
+		"`String.hash` or `Bytes.hash`, or a derived `Hashable` of a String, a collection or a struct. The compiler runs these once, when it " +
+		"checks the program, and a hash is keyed by a seed each run draws, so the same value can hash to another Int when the program runs " +
+		"and a literal the compiler accepted could break its rule then. Compare the values themselves instead of their hashes. Building a " +
+		"`Map` or `Set` and reading it back is allowed, since its answers do not depend on the seed, and so is the hash of an `Int`, a " +
+		"`Float`, a `Byte` or `Unit`, which is the value's own bits.",
 	"literal-zero-divisor": "An `Int`, `Decimal` or `Duration` `/` or `%`, or its named form (`Int.divide`, `Int.remainder`, " +
 		"`Decimal.remainder`), divides by a value that is always zero: a literal zero (`x / 0`, `x % -0`, `d / 0d`), or a binding " +
 		"or expression whose value the compiler knows is 0 (`zero = 0` then `7 % zero`). Divide by the value you meant. " +

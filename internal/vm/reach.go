@@ -241,9 +241,9 @@ type reachWalk struct {
 	// held memoizes heldTypes by type and by whether the value is
 	// rendered.
 	held map[heldKey]heldTypes
-	// effects and unbounded collect what Effects reports; nil for
+	// effects, unbounded and seeded collect what Effects reports; nil for
 	// Unretained's walk.
-	effects, unbounded map[string]bool
+	effects, unbounded, seeded map[string]bool
 	// uses, when set, records the app fields each function's own body
 	// reads or replaces (appFieldOf), in instruction order, each once:
 	// what Effects reports as AppFields and EffectWalk.Uses spreads back
@@ -539,10 +539,13 @@ func (w *reachWalk) visit(f *ir.Func) {
 		for _, in := range b.Instrs() {
 			w.at = in
 			if w.effects != nil {
-				if e, unbounded := w.m.effectOf(in, f.Name()); unbounded {
-					w.unbounded[e] = true
-				} else if e != "" {
-					w.effects[e] = true
+				switch call, kind := w.m.effectOf(in, f.Name()); kind {
+				case refuseEffect:
+					w.effects[call] = true
+				case refuseUnbounded:
+					w.unbounded[call] = true
+				case refuseSeeded:
+					w.seeded[call] = true
 				}
 			}
 			if w.uses != nil {

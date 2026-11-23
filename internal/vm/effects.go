@@ -478,8 +478,8 @@ func (o *EffectWalk) acting() map[*ir.Func]bool {
 // crossesActing reports whether in makes a crossing whose declaration does
 // not mark it pure (effectOf).
 func (o *EffectWalk) crossesActing(in ir.Instr) bool {
-	e, unbounded := o.m.effectOf(in, "")
-	return e != "" && !unbounded
+	_, kind := o.m.effectOf(in, "")
+	return kind == refuseEffect
 }
 
 // Acting is each function outside std the walk reached that can act

@@ -540,7 +540,18 @@
 // interrupted and the evaluation's steps bound only the size of what it
 // builds, so the same walk reports each call into one apart from the
 // effects (`Effects.Unbounded`), and each of those callers refuses it with
-// its own message; no intrinsic is unbounded. Reading an app field, or
+// its own message; no intrinsic is unbounded. A pure crossing whose answer
+// is a hash keyed by the run's seed (rt's hashkey.go) is marked seeded:
+// `intrinsic.seeded` on `vm.hash_value`, and `Binding.Seeded`
+// (`stdlibadapters.Seeded`) on `strings.String.hash` and the other `.hash`
+// rows. The walk reports each call into one apart too (`Effects.Seeded`).
+// A rule, a typed literal's handler and a `check` refuse it, since the
+// compiler runs them once and their answer must hold in every run; an
+// editor's and a debugger's evaluation run it. Building a Map or a Set
+// reaches no seeded crossing: rt hashes a key in Go, and the walk reaches
+// only a key body the program wrote (keyOperands), so a rule that keys a
+// Map by a type whose hand-written Hashable reads a String's hash is
+// refused though the machine only buckets by it. Reading an app field, or
 // replacing one with `with`, is no effect: the field is an input the
 // caller did not write. The walk reports each field read or replaced apart
 // (`Effects.AppFields`, appFieldOf, which EffectWalk.Uses spreads back
@@ -549,8 +560,9 @@
 // has none to read; a debugger's evaluation reads the app of the frame it
 // stopped in (rt.WithAppOf). A debug machine reads the
 // pure mark to run a pure crossing again in a replay instead of recording
-// it (debugtravel.go). TestPureCrossing_ReadsTheDeclarations and
-// TestUnboundedCrossing_ReadsTheDeclarations hold the lookups to the
+// it (debugtravel.go). TestPureCrossing_ReadsTheDeclarations,
+// TestUnboundedCrossing_ReadsTheDeclarations and
+// TestSeededCrossing_ReadsTheDeclarations hold the lookups to the
 // declarations.
 //
 // An editor's marks read the same test over an effect walk's edges

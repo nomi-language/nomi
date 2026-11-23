@@ -13848,6 +13848,20 @@ var unbounded = map[string]bool{
 // with an operand's value (stdlibbindings.Binding.Unbounded).
 func Unbounded(name string) bool { return unbounded[name] }
 
+// seeded is every crossing whose row in internal/stdlibbindings is marked
+// Seeded, sorted.
+var seeded = map[string]bool{
+	"bytes.Bytes.hash":     true,
+	"decimal.Decimal.hash": true,
+	"dynamic.Dynamic.hash": true,
+	"strings.String.hash":  true,
+}
+
+// Seeded reports whether the crossing name lands on an adapter whose
+// row is marked Seeded: a pure function whose answer is a hash keyed by
+// the run's seed (stdlibbindings.Binding.Seeded).
+func Seeded(name string) bool { return seeded[name] }
+
 // held is every crossing whose row in internal/stdlibbindings is marked
 // Held, sorted.
 var held = map[string]bool{
