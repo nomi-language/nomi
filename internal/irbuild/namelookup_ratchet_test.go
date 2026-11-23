@@ -129,6 +129,7 @@ var notResolutions = map[string]notResolution{
 	// Names the builder makes.
 	"session.go Func":                 {1, "a session's functions by linkage name"},
 	"session.go Commit":               {1, "a session's functions by linkage name"},
+	"session.go FuncsUnder":           {1, "a session's functions by linkage name, the ones under an impl block's prefix"},
 	"perfileharness.go irModuleNamed": {1, "an IR module by its path, in the per-file lowering harness"},
 	"preludefn.go preludeSpecNamed":   {1, "the builder's own prelude spec table, by a spec name the builder writes"},
 	"stdinst.go listedModulesNamed":   {1, "which listed std modules a linkage path the builder made names"},
