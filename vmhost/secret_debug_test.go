@@ -59,6 +59,52 @@ CookieStore{key: SessionKey(<hidden>), previous_keys: [], name: "session", max_a
 	}
 }
 
+// A SessionKey held as a `Debug` value renders through its written Debug,
+// alone, in a List, an Option and a tuple of Debug, in a struct field
+// typed Debug and as a parameter typed Debug. SessionKey is an opaque type
+// of a std module lowered with the program, so its Debug body is the one
+// the checker's record of `Debug.inspect` at SessionKey names, not one
+// found by its kind in the shared stdlib's index.
+func TestSecretDebug_ASessionKeyHeldAsDebugRendersItsOwnDebug(t *testing.T) {
+	got := runSourceOutput(t, `import
+    std::io
+    std::sessions.SessionKey
+end
+
+struct Holder
+    d: Debug
+end
+
+fn show(d: Debug) -> String
+    Debug.inspect(d)
+end
+
+fn main()
+    key = SessionKey.derive("a test secret of 32 bytes or more")!
+    d: Debug = key
+    io.print(Debug.inspect(d))
+    ys: List<Debug> = [key]
+    io.print(Debug.inspect(ys))
+    o: Option<Debug> = Some(key)
+    io.print(Debug.inspect(o))
+    pair: (Debug, Int) = (key, 1)
+    io.print(Debug.inspect(pair))
+    io.print(Debug.inspect(Holder{d: key}))
+    io.print(show(key))
+end
+`)
+	want := `SessionKey(<hidden>)
+[SessionKey(<hidden>)]
+Some(SessionKey(<hidden>))
+(SessionKey(<hidden>), 1)
+Holder{d: SessionKey(<hidden>)}
+SessionKey(<hidden>)
+`
+	if got != want {
+		t.Fatalf("output:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 // A SessionKey has no Display, so interpolating one is a compile error and
 // no text of it reaches a String that way.
 func TestSecretDebug_ASessionKeyHasNoDisplay(t *testing.T) {

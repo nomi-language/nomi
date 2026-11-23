@@ -6006,8 +6006,10 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 		// refinement's `try_from` and `unchecked`) for a type with a part
 		// of no type, or with a part whose type holds one
 		// (hasPartOfNoType): the declaration's error says why, and the
-		// functions read the part at a type it does not have.
+		// functions read the part at a type it does not have. A derive's
+		// other parts are still its demands.
 		if hasPartOfNoType(c.reg.Lookup(TypeExprBaseName(n.Receiver))) {
+			c.checkDerivedParts(n)
 			return
 		}
 	}
@@ -6080,6 +6082,7 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 	if c.checkDerivedInterface(n, iface) {
 		return
 	}
+	c.checkDerivedParts(n)
 	recvName := TypeExprBaseName(n.Receiver)
 	if recvName == "" {
 		return
@@ -11586,7 +11589,9 @@ func isPlaceholderArg(arg ast.Node) bool {
 // conformance demand, the bound it places on a type parameter, and the impl
 // the call dispatches to. It reports whether struct conformance errored.
 //
-// The demand is the call's, at the call. A membership test's `self` is its
+// The demand is the call's, at the call, save in a body a derive wrote,
+// whose calls at the type's parts demand what the derive demands of each
+// part (derivedBodyCall, checkDerivedParts). A membership test's `self` is its
 // collection, which the test checks as an operand: a collection with no
 // impl of Contains is the test's error at the collection
 // (reportCollectionWithoutImpl), and the demand of one with an impl names
@@ -11609,9 +11614,11 @@ func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *I
 	} else if c.reportSelfUnmet(n, concrete, iface, c.shownInterfaceFor(concrete, iface, false)+"."+fa.Field.Name) {
 		return true
 	}
-	restoreSubjects := c.enterSelfDemandSubjects(site.subjects)
-	c.recordConformanceRecording(concrete, iface.Name, rec)
-	restoreSubjects()
+	if !c.derivedBodyCall(n) {
+		restoreSubjects := c.enterSelfDemandSubjects(site.subjects)
+		c.recordConformanceRecording(concrete, iface.Name, rec)
+		restoreSubjects()
+	}
 	c.recordInferredBoundOnTypeParam(concrete, iface.Name)
 	c.attachDispatchImpl(fa, iface, concrete)
 	return errored
@@ -11623,8 +11630,8 @@ func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *I
 // and `Option.hash(Some(inc))` at a derived block, which writes no
 // function whose bounds would check it (recordTypeQualifiedImplDemand).
 // by is the call's function as written. A derived body's calls are the
-// derive's: CheckDeriveBounds reports such a component at its field
-// (jsonFieldGap).
+// derive's, which reports such a part at its field (checkDerivedParts,
+// jsonFieldGap).
 func (c *checker) reportSelfUnmet(n *ast.Call, concrete Type, iface *InterfaceType, by string) bool {
 	if IsSynthesizedLine(n.Line) || !c.interfaceSelfUnmet(concrete, iface) {
 		return false
@@ -20218,7 +20225,7 @@ func (c *checker) recordDemandAt(resolved Type, ifaceName string, rec Recording)
 	if c.demandWithoutEquality(resolved, ifaceName, rec) {
 		iface := &InterfaceType{Name: ifaceName}
 		msg := fmt.Sprintf("no impl of `%s` for `%s` (required via %s)", ifaceName, resolved, formatRecordingVia(rec))
-		c.reportOnce(rec.Pos.Line, rec.Pos.Col, msg, c.boundHelp(resolved, iface))
+		c.reportOnce(rec.Pos.Line, rec.Pos.Col, msg, withDeriveFix(c.boundHelp(resolved, iface), rec, ifaceName))
 		return
 	}
 	switch r := resolved.(type) {
@@ -20251,7 +20258,7 @@ func (c *checker) recordDemandAt(resolved Type, ifaceName string, rec Recording)
 	}
 	if _, fn := resolved.(*FuncType); fn && ifaceName == "Display" {
 		// A function value has no Display (display_structural.go).
-		c.reportOnce(rec.Pos.Line, rec.Pos.Col, functionNotDisplay(resolved), "")
+		c.reportOnce(rec.Pos.Line, rec.Pos.Col, functionNotDisplay(resolved)+deriveVia(rec), withDeriveFix("", rec, ifaceName))
 		return
 	}
 	if ifaceName == "Equatable" || ifaceName == "Hashable" {
@@ -20268,8 +20275,8 @@ func (c *checker) recordDemandAt(resolved Type, ifaceName string, rec Recording)
 		// them, `Comparable.compare` on two) would be dropped here and
 		// found missing only when the program ran. The ordering operator
 		// reports its own operand; this reports every other route.
-		msg := fmt.Sprintf("no impl of `Comparable` for `%s`; %s types cannot implement `Comparable`", resolved, kind)
-		c.reportOnce(rec.Pos.Line, rec.Pos.Col, msg, "")
+		msg := fmt.Sprintf("no impl of `Comparable` for `%s`%s; %s types cannot implement `Comparable`", resolved, deriveVia(rec), kind)
+		c.reportOnce(rec.Pos.Line, rec.Pos.Col, msg, withDeriveFix("", rec, ifaceName))
 		return
 	}
 	if name := concreteTypeName(resolved); name != "" {
@@ -20315,10 +20322,12 @@ func (c *checker) demandWithoutEquality(t Type, ifaceName string, rec Recording)
 // at rec's site and with rec's operator and provenance. `==` and a key
 // ask no impl of the type they compare (RecordingKindEqualityOperator), and
 // an impl that answers by the type's shape (ImplAsksParts) asks the same of
-// the parts its bounds name. An impl that writes a body asks its where
-// bounds as any use of it does, so there each is a where bound's ordinary
-// demand: `a == a` over a `Measure<Bare>` whose `impl Equatable` says
-// `where P: Unit2` reports Bare's missing Unit2.
+// the parts its bounds of the interface itself name, the bound a derive
+// implies. Any other bound is a where bound's ordinary demand: an impl that
+// writes a body asks it as any use of it does, so `a == a` over a
+// `Measure<Bare>` whose `impl Equatable` says `where P: Unit2` reports
+// Bare's missing Unit2, and so does `h == h` over a `Hold<Bare>` whose
+// derive says `where T: Unit2`.
 func (c *checker) recordImplReceiverBoundConformances(concrete Type, ifaceName string, rec Recording) {
 	if c == nil || concrete == nil || ifaceName == "" {
 		return
@@ -20335,15 +20344,15 @@ func (c *checker) recordImplReceiverBoundConformances(concrete Type, ifaceName s
 	if unifyFull(info.Receiver, concrete, subs, c.implsContext(), c.implTypeArgsContext()) != nil {
 		return
 	}
-	bound := rec
-	bound.TypeOrigin = OriginUnresolved
-	if bound.Kind == RecordingKindEqualityOperator && !ImplAsksParts(info.Block) {
-		bound.Kind, bound.Op = RecordingKindGenericBoundCheck, ""
-	}
+	byShape := ImplAsksParts(info.Block)
 	for tp, boundConcrete := range subs {
 		for _, b := range tp.Bounds {
 			c.checkExistentialBound(boundConcrete, b, rec)
-			bound.IfaceOrigin = b.Origin
+			bound := rec
+			bound.TypeOrigin, bound.IfaceOrigin = OriginUnresolved, b.Origin
+			if bound.Kind == RecordingKindEqualityOperator && (!byShape || b.Name != ifaceName) {
+				bound.Kind, bound.Op = RecordingKindGenericBoundCheck, ""
+			}
 			c.recordConformanceRecording(boundConcrete, b.Name, bound)
 		}
 	}

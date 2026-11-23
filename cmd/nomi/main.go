@@ -7,7 +7,6 @@ import (
 	"github.com/nomi-language/nomi/internal/dap"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/termcolor"
-	"github.com/nomi-language/nomi/internal/vmcmd"
 	"github.com/nomi-language/nomi/vmhost"
 	"io"
 	"io/fs"
@@ -609,7 +608,7 @@ func programEntry(cmd, path string) (string, error) {
 		return "", fmt.Errorf("nomi %s: %s is a test file; use `nomi test %s`",
 			cmd, vmhost.DisplayPath(absPath), vmhost.DisplayPath(absPath))
 	}
-	if isStdlibTestPath(absPath) {
+	if _, _, inStd := frontend.StdlibFile(absPath); inStd {
 		// A stdlib file is a module, not a program: it has no `main`, and
 		// its `//!` prompts are tests.
 		return "", fmt.Errorf("nomi %s: %s is a stdlib module, not a program; to run its tests, use `nomi test %s`",
@@ -683,8 +682,6 @@ func runTest(args []string) error {
 	}
 	return runTestVM(parsed)
 }
-
-func isStdlibTestPath(path string) bool { return vmcmd.IsStdlibPath(path) }
 
 const testUsage = "usage: nomi test [path] [--line N] [--run <regexp>] [--reaching <file>:<line>] [--format text|json] [--timeout <duration>] [--all | --changed] [--watch]"
 

@@ -562,10 +562,11 @@ func checkedProgram(cfg config, abs string) (*Program, error) {
 // module: an edit to two stdlib files, or to one another module calls, needs a
 // rebuilt nomi to be tested together.
 func LoadStdlib(path string) (*Program, error) {
-	module := irbuild.StdlibTestModule(path)
-	if module == "" {
+	key, _, ok := frontend.StdlibFile(path)
+	if !ok {
 		return nil, fmt.Errorf("%s is not a stdlib module", path)
 	}
+	module := strings.TrimPrefix(key, "std/")
 	src, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err

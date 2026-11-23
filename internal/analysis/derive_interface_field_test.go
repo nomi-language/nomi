@@ -18,32 +18,31 @@ func TestDeriveOverAnInterfaceField(t *testing.T) {
 	const show = "interface Show\n    fn show(value: self) -> String\nend\n\n"
 	rejected := []struct{ name, src, want, hint string }{
 		{"Display over Debug", "struct H\n    g: Debug\nend\n\nderive Display for H\n",
-			"no impl of `Display` for `Debug` (required via `derive Display for H`, field `g`)",
-			"a `Debug` value may hold a type with no Display, since Debug does not require it of its implementors; type the field `Display`, or write an `impl Display for H`"},
+			"`derive Display for H`: field `g` holds values of `Debug`, and Debug does not require Display of its implementors",
+			"type the field with `Display` in place of `Debug`, or write an `impl Display for H` by hand"},
 		{"Display over a List of Debug", "struct H\n    g: List<Debug>\nend\n\nderive Display for H\n",
-			"no impl of `Display` for `Debug` (required via `derive Display for H`, field `g`)", ""},
+			"`derive Display for H`: field `g` holds values of `Debug`, and Debug does not require Display of its implementors", ""},
 		{"Display over an Option of Debug", "struct H\n    g: Option<Debug>\nend\n\nderive Display for H\n",
-			"no impl of `Display` for `Debug` (required via `derive Display for H`, field `g`)", ""},
+			"`derive Display for H`: field `g` holds values of `Debug`, and Debug does not require Display of its implementors", ""},
 		{"Display over a program's interface", show + "struct H\n    g: Show\nend\n\nderive Display for H\n",
-			"no impl of `Display` for `Show` (required via `derive Display for H`, field `g`)", ""},
+			"`derive Display for H`: field `g` holds values of `Show`, and Show does not require Display of its implementors", ""},
 		{"Display over a tuple holding one", show + "struct H\n    g: (Show, Int)\nend\n\nderive Display for H\n",
-			"no impl of `Display` for `Show` (required via `derive Display for H`, field `g`)", ""},
+			"`derive Display for H`: field `g` holds values of `Show`, and Show does not require Display of its implementors", ""},
 		{"Display over a payload", show + "enum E\n    A(Show)\nend\n\nderive Display for E\n",
-			"no impl of `Display` for `Show` (required via `derive Display for E`, field `A`)", ""},
+			"`derive Display for E`: field `A` holds values of `Show`, and Show does not require Display of its implementors", ""},
 	}
 	for _, c := range rejected {
 		t.Run(c.name, func(t *testing.T) {
 			var got []string
 			for _, e := range buildWithStdlibForDerive(c.src).TypeErrors {
 				got = append(got, e.Message)
-				if e.Message == c.want {
-					if c.hint != "" && !slices.Contains(e.Hints, c.hint) {
-						t.Errorf("hints %q; want %q", e.Hints, c.hint)
-					}
-					return
+				if e.Message == c.want && c.hint != "" && !slices.Contains(e.Hints, c.hint) {
+					t.Errorf("hints %q; want %q", e.Hints, c.hint)
 				}
 			}
-			t.Errorf("the checker admits this derive or reports something else; want %q, got %v\n%s", c.want, got, c.src)
+			if len(got) != 1 || got[0] != c.want {
+				t.Errorf("the checker admits this derive or reports something else; want the one error %q, got %v\n%s", c.want, got, c.src)
+			}
 		})
 	}
 	accepted := []struct{ name, src string }{

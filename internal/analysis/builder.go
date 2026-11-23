@@ -347,12 +347,12 @@ const (
 	// `Iter.to_list(xs)` where to_list takes `Iter<T>`). Pos is the
 	// argument or field-value expression.
 	RecordingKindInterfaceTypedParam
-	// RecordingKindDeriveSynth marks a recording produced by
-	// CheckDeriveBounds when it walks a `@derive Iface` type's component
-	// types (struct fields, enum variant payloads, distinct inner). The
-	// Recording's Derive carries the @derive decorator's position plus
-	// the offending component's name+position. Pos is the @derive arg's
-	// site (matches the existing diagnostic anchor for these checks).
+	// RecordingKindDeriveSynth marks a derive's demand of its interface at
+	// a part of the type it is for (checkDerivedParts): a struct's field,
+	// a variant's payload, a distinct type's inner type. The Recording's
+	// Derive carries the derive's position and the part's name and
+	// position. Pos is the part's, or the derive's for a type another file
+	// declares.
 	RecordingKindDeriveSynth
 	// RecordingKindDerivePayload marks the catch-all (String, Display)
 	// recording the Display/Debug @derive synthesizer emits because the
@@ -408,11 +408,11 @@ type DeriveCtx struct {
 	DerivePos Pos
 	FieldName string
 	FieldPos  Pos
-	// NoEquality is, for an Equatable or Hashable demand, the part of the
-	// component with no equality that the derive found (`` `(Int) ->
-	// Int`, a function value ``), or "" when the component is itself the
-	// type with none or its declaration was out of reach. The missing-impl
-	// help says what the component holds only when this names it.
+	// NoEquality is what the part's type holds that has no equality
+	// (heldWithoutEquality: "`(Int) -> Int`, a function value"), or ""
+	// when it holds none or is itself the type with none. The missing-impl
+	// help of an Equatable or Hashable demand says what the type holds only
+	// when this names it.
 	NoEquality string
 }
 
@@ -555,10 +555,10 @@ func (fa *FileAnalysis) RecordManifest(typeName, ifaceName string, rec Recording
 	// (Line >= synthLineBase). Synth bodies are generated to make the
 	// type-checker happy; their internal call sites record (Iface, T) demands
 	// with bogus line numbers that would leak into user-facing diagnostics.
-	// The DeriveSynth/DerivePayload recording emitted at checkDeriveComponentTypes
-	// already carries the real @derive/field source position for the same
-	// (Iface, T) pair, so dropping the synth-body record loses no information
-	// the user can act on. See synthLineBase in derive_synthesis.go.
+	// A derive's demand at each part (checkDerivedParts) carries the real
+	// derive and field positions for the pairs its body demands, so
+	// dropping a synth-body record loses no information the user can act
+	// on. See synthLineBase in derive_synthesis.go.
 	if rec.Pos.Line >= synthLineBase {
 		return
 	}
@@ -1453,10 +1453,8 @@ func (b *builder) buildModule(nodes []ast.Node, scope *Scope) {
 	// interface defaults are genuinely unmet across all impl blocks for a
 	// (type, iface).
 	b.registerImplDefaults(scope)
-	// The derive field/payload bound check (CheckDeriveBounds) does not run
-	// here: a file built on its own has no impl index, and without one the
-	// check would flag every primitive-typed field. A project build runs it
-	// over its own files with the index (Sweep B-bounds).
+	// A derive's parts are checked by the checker (checkDerivedParts), and
+	// its JSON gates by a project build (Sweep B-bounds).
 	// Validate inline `pub opaque type ...` / `opaque type ...`
 	// declarations — the parser preserves the keyword on whatever node it
 	// produced (TypeDef / StructDef / EnumDef); this is where the rule
