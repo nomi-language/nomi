@@ -293,7 +293,7 @@ func (g *gen) irStdBoxPlan(d *ifaceDef, have kind, haveType analysis.Type) *irBo
 			return g.irStdNamedBoxPlan(d, have, haveType)
 		}
 	}
-	if _, _, container := stdRecvParts(have); !container {
+	if _, _, container := stdRecvParts(have); !container && !irShapeHoldsBoxedEnum(have) {
 		return nil
 	}
 	vt := g.irValType(have)
@@ -367,24 +367,56 @@ func (g *gen) irStdNamedBoxPlan(d *ifaceDef, have kind, haveType analysis.Type) 
 }
 
 // irHoldsBoxedEnum reports whether a value of kind k holds, at any depth of
-// its containers, tuples and records, a value of an enum that boxes
-// (irBoxedEnum).
+// its containers, tuples, records and declared types' fields, payloads and
+// inner values, a value of an enum that boxes (irBoxedEnum): a position a
+// value of the embedded type fills at run time, which only the position's
+// static type says is the enum's.
 func irHoldsBoxedEnum(k kind) bool {
+	return irHoldsBoxedEnumIn(k, map[*typeDef]bool{})
+}
+
+func irHoldsBoxedEnumIn(k kind, seen map[*typeDef]bool) bool {
 	if irBoxedEnum(k) {
 		return true
 	}
 	var parts []kind
-	if _, ps, container := stdRecvParts(k); container {
+	switch _, ps, container := stdRecvParts(k); {
+	case container:
 		parts = ps
-	} else if (irRetainedRecordKind(k) || irRetainedTupleKind(k)) && k.comp != nil {
+	case (irRetainedRecordKind(k) || irRetainedTupleKind(k)) && k.comp != nil:
 		parts = k.comp.parts
+	case k.tag == tagNamed && k.def != nil && !seen[k.def]:
+		seen[k.def] = true
+		d := k.def
+		// kindInvalid: marker — a zero-sized marker holds no value.
+		if d.isDistinct && d.inner != kindInvalid {
+			parts = append(parts, d.inner)
+		}
+		for _, f := range d.fields {
+			parts = append(parts, f.k)
+		}
+		for _, v := range d.variants {
+			for _, p := range v.payloads {
+				parts = append(parts, p.k)
+			}
+		}
 	}
 	for _, p := range parts {
-		if irHoldsBoxedEnum(p) {
+		if irHoldsBoxedEnumIn(p, seen) {
 			return true
 		}
 	}
 	return false
+}
+
+// irShapeHoldsBoxedEnum reports whether have, a value held as std's Display
+// or Debug, is a container, tuple or record (no declared type, which names
+// itself) that holds an `embeds` enum's position (irHoldsBoxedEnum): it
+// enters the interface boxed under its static type, whose rendering knows
+// the positions, since the held value's run-time types do not.
+func irShapeHoldsBoxedEnum(have kind) bool {
+	_, _, container := stdRecvParts(have)
+	return (container || irStructuralBoxes(have)) && !irBoxedEnum(have) && irHoldsBoxedEnum(have)
 }
 
 // irDisplayInstanceContainer reports whether have is a std container whose

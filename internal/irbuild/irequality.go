@@ -534,11 +534,7 @@ func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls [
 		if !of(implIface(d)) || d.recv.tag != tagNamed || d.recv.def == nil {
 			continue
 		}
-		nested, ok := bl.nestedDebugImpls(nil, named(d.recv.def), d.recvType)
-		if !ok {
-			// An `embeds` enum enters the interface boxed under its name.
-			nested, ok = bl.boxedEnumDebugImpls(named(d.recv.def))
-		}
+		nested, ok := bl.heldDebugImpls(named(d.recv.def), d.recvType)
 		if !ok && !irDebugValueKind(d.recv) {
 			// A std container instance with no declared leaf (an impl for
 			// `Option<Int>` or `Vector<Int>`) renders structurally.
@@ -554,10 +550,7 @@ func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls [
 		if p := bl.g.boxes.plans[key]; p == nil || !of(key.iface) {
 			continue
 		}
-		nested, ok := bl.nestedDebugImpls(nil, key.have, nil)
-		if !ok {
-			nested, ok = bl.boxedEnumDebugImpls(key.have)
-		}
+		nested, ok := bl.heldDebugImpls(key.have, nil)
 		if !ok && !irDebugValueKind(key.have) {
 			return nil, false, false
 		}
@@ -580,10 +573,7 @@ func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls [
 			continue
 		}
 		for _, have := range e.kinds {
-			nested, ok := bl.nestedDebugImpls(nil, have, nil)
-			if !ok {
-				nested, ok = bl.boxedEnumDebugImpls(have)
-			}
+			nested, ok := bl.heldDebugImpls(have, nil)
 			if !ok && !irDebugValueKind(have) {
 				return nil, false, false
 			}
@@ -592,6 +582,39 @@ func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls [
 		}
 	}
 	return impls, len(impls) != 0 || boxed, true
+}
+
+// heldDebugImpls is what a Debug rendering of an interface value names for
+// a held value of kind have, of checker type ht (nil where none is known),
+// whose position's static type the machine cannot know. A value that
+// renders by its shape and holds a position an `embeds` enum fills
+// (irHoldsBoxedEnum) renders through the thunk whose body is `Debug.inspect`
+// at have (stdRenderThunk), whose rendering knows each position's static
+// type: named under its box's name for a container, a tuple or a record,
+// which enter boxed (irShapeHoldsBoxedEnum), and under its own for a
+// declared type. Any other names its parts' bodies (nestedDebugImpls), and
+// an `embeds` enum its own body under its name (boxedEnumDebugImpls).
+func (bl *irScalarBuilder) heldDebugImpls(have kind, ht analysis.Type) ([]ir.PartImpl, bool) {
+	var key ir.PartImpl
+	switch {
+	case irShapeHoldsBoxedEnum(have):
+		if vt := bl.g.irValType(have); vt != nil && !vt.Erased() {
+			key = ir.PartImpl{Type: vt.String()}
+		}
+	case have.tag == tagNamed && have.def != nil && !irBoxedEnum(have) && irHoldsBoxedEnum(have) && bl.g.debugByShape(have, ht):
+		key = ir.PartImpl{Type: bl.g.irTypeSym(have.def).Name(), Inst: bl.g.irValType(have).InstanceKey()}
+	}
+	if key.Type != "" {
+		key.Fn = bl.g.stdRenderThunk(stdDebug, "inspect", have, ht)
+		if key.Fn != nil {
+			return []ir.PartImpl{key}, true
+		}
+	}
+	nested, ok := bl.nestedDebugImpls(nil, have, ht)
+	if !ok {
+		nested, ok = bl.boxedEnumDebugImpls(have)
+	}
+	return nested, ok
 }
 
 // resolvedEnumType is ty, through solved inference variables, as an enum.

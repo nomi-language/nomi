@@ -258,11 +258,53 @@ func FormatMapPairs(keys, vals []string) string {
 	return "{" + strings.Join(parts, ", ") + "}"
 }
 
-// DebugHook renders a nominal value through the Debug impl the program linked
-// for its type. It answers owned=false for a value it does not own, and the
-// structural rendering then applies. The engine supplies it; rt cannot call
-// Nomi code.
-type DebugHook func(v any) (text string, owned bool, err error)
+// DebugHook renders a nominal value through the impl the program linked for
+// it, at one position of the value a rendering walks. Render answers
+// owned=false for a value it does not own, and the structural rendering
+// then applies. Part is the hook for a part of the value at that position
+// (step), so an engine that knows the static type at each position answers
+// each part by it: a value of an `embeds` enum is its embedded value at run
+// time, and only the position says which of the two types' impls renders
+// it. The engine supplies it; rt cannot call Nomi code.
+type DebugHook interface {
+	Render(v any) (text string, owned bool, err error)
+	Part(step Step) DebugHook
+}
+
+// HookFunc is a DebugHook that answers every position alike.
+type HookFunc func(v any) (text string, owned bool, err error)
+
+// Render implements DebugHook.
+func (f HookFunc) Render(v any) (string, bool, error) { return f(v) }
+
+// Part implements DebugHook: every part is answered by f too.
+func (f HookFunc) Part(Step) DebugHook { return f }
+
+// Step is how a rendering by shape descends from a value to one of its
+// parts: an element of a List, a Vector or a Set, a Map's key or value, a
+// tuple's slot (Index), a struct's or an anonymous record's field (Name), a
+// variant's payload (Name the variant, Field one of its fields or "" for
+// its one payload), a distinct's inner value, a view's source.
+type Step struct {
+	Kind  StepKind
+	Name  string
+	Field string
+	Index int
+}
+
+// StepKind is the kind of a Step.
+type StepKind uint8
+
+const (
+	StepElem StepKind = iota + 1
+	StepKey
+	StepValue
+	StepSlot
+	StepField
+	StepPayload
+	StepInner
+	StepSource
+)
 
 // hookBoxFirst asks hook to render v. A box is offered as it is first, so
 // an impl recorded under the box's name (an `embeds` enum's own Debug, for
@@ -270,11 +312,11 @@ type DebugHook func(v any) (text string, owned bool, err error)
 // holds is offered.
 func hookBoxFirst(v any, hook DebugHook) (string, bool, error) {
 	if Boxed(v) {
-		if s, owned, err := hook(v); owned || err != nil {
+		if s, owned, err := hook.Render(v); owned || err != nil {
 			return s, owned, err
 		}
 	}
-	return hook(Unbox(v))
+	return hook.Render(Unbox(v))
 }
 
 // DebugText is the structural `Debug.inspect` of a Value, consulting hook
@@ -309,7 +351,17 @@ func shapeText(v any, hook DebugHook, display bool) (string, error) {
 		}
 	}
 	v = Unbox(v)
-	part := func(x any) (string, error) { return shapeText(x, hook, display) }
+	// part renders x, which sits at the position steps below v's.
+	part := func(x any, steps ...Step) (string, error) {
+		h := hook
+		for _, s := range steps {
+			if h != nil {
+				h = h.Part(s)
+			}
+		}
+		return shapeText(x, h, display)
+	}
+	elem := func(x any) (string, error) { return part(x, Step{Kind: StepElem}) }
 	switch t := v.(type) {
 	case Unit:
 		// std/unit.nomi declares `host type Unit` with no explicit Debug, so
@@ -346,7 +398,7 @@ func shapeText(v any, hook DebugHook, display bool) (string, error) {
 			if renderErr != nil {
 				return ""
 			}
-			s, err := part(element)
+			s, err := elem(element)
 			renderErr = err
 			return s
 		})
@@ -357,7 +409,7 @@ func shapeText(v any, hook DebugHook, display bool) (string, error) {
 			if renderErr != nil {
 				return ""
 			}
-			s, err := part(element)
+			s, err := elem(element)
 			renderErr = err
 			return s
 		})
@@ -367,11 +419,11 @@ func shapeText(v any, hook DebugHook, display bool) (string, error) {
 		keys := make([]string, len(entries))
 		vals := make([]string, len(entries))
 		for i, e := range entries {
-			k, err := part(e.Key)
+			k, err := part(e.Key, Step{Kind: StepKey})
 			if err != nil {
 				return "", err
 			}
-			v, err := part(e.Val)
+			v, err := part(e.Val, Step{Kind: StepValue})
 			if err != nil {
 				return "", err
 			}
@@ -398,7 +450,7 @@ func shapeText(v any, hook DebugHook, display bool) (string, error) {
 	case Seq[any]:
 		if t.Src != nil {
 			// A view of a source is that source (see Seq).
-			return part(t.Src)
+			return part(t.Src, Step{Kind: StepSource})
 		}
 		// A lazy Iter, for the same reason, and without running it.
 		return InspectSeq(t), nil
@@ -419,14 +471,14 @@ func shapeText(v any, hook DebugHook, display bool) (string, error) {
 }
 
 // shapeRecord renders a record as the literal that builds it, each part by
-// part.
-func shapeRecord(r *Record, part func(any) (string, error)) (string, error) {
+// part, at its step below the record.
+func shapeRecord(r *Record, part func(any, ...Step) (string, error)) (string, error) {
 	switch r.Desc.Kind {
 	case KindTuple:
 		l := r.Layout()
 		parts := make([]string, len(l.Fields))
 		for i := range l.Fields {
-			s, err := part(r.slot(&l.Fields[i]))
+			s, err := part(r.slot(&l.Fields[i]), Step{Kind: StepSlot, Index: i})
 			if err != nil {
 				return "", err
 			}
@@ -435,13 +487,16 @@ func shapeRecord(r *Record, part func(any) (string, error)) (string, error) {
 		return FormatTuple(parts), nil
 	case KindEnum:
 		v := r.Variant()
+		payload := Step{Kind: StepPayload, Name: v.Name}
 		switch v.Shape {
 		case VariantBare:
 			return v.Name, nil
 		case VariantEmbedded:
-			return part(r.Field(0))
+			return part(r.Field(0), payload)
 		case VariantFields:
-			parts, err := declaredParts(r, &v.Layout, part)
+			parts, err := declaredParts(r, &v.Layout, func(x any, field string) (string, error) {
+				return part(x, Step{Kind: StepPayload, Name: v.Name, Field: field})
+			})
 			if err != nil {
 				return "", err
 			}
@@ -449,12 +504,12 @@ func shapeRecord(r *Record, part func(any) (string, error)) (string, error) {
 		}
 		// A positional variant is the call that builds it, a payload of a
 		// struct named as the variant among them: `Click(Click{x: 1})`.
-		return shapeCall(v.Name, r.Field(0), v.Spread, part)
+		return shapeCall(v.Name, r.Field(0), v.Spread, payload, part)
 	case KindDistinct:
 		if r.NumFields() == 0 {
 			return r.Desc.Short, nil
 		}
-		return shapeCall(r.Desc.Short, r.Field(0), r.Desc.Spread, part)
+		return shapeCall(r.Desc.Short, r.Field(0), r.Desc.Spread, Step{Kind: StepInner}, part)
 	}
 	if r.Desc.Name == "sets.Set" {
 		return shapeSet(r, part)
@@ -470,37 +525,44 @@ func shapeRecord(r *Record, part func(any) (string, error)) (string, error) {
 	}
 	// A named struct reads as the literal that builds it, `Point{x: 1, y:
 	// 2}`, its fields in declaration order, which is its layout's.
-	parts, err := declaredParts(r, r.Layout(), part)
+	parts, err := declaredParts(r, r.Layout(), func(x any, field string) (string, error) {
+		return part(x, Step{Kind: StepField, Name: field})
+	})
 	if err != nil {
 		return "", err
 	}
 	return StructOpen(r.Desc.Short) + strings.Join(parts, ", ") + "}", nil
 }
 
-// shapeCall is callText with each part rendered by part, stopping at the
-// first error.
-func shapeCall(name string, payload any, spread bool, part func(any) (string, error)) (string, error) {
-	var first error
-	s := callText(name, payload, spread, func(x any) string {
-		if first != nil {
-			return ""
+// shapeCall is callText with each part rendered by part at its step below
+// the call's value: the payload at step, and a payload written as a tuple
+// of its parts each at its slot below that, stopping at the first error.
+func shapeCall(name string, payload any, spread bool, step Step, part func(any, ...Step) (string, error)) (string, error) {
+	if t, ok := payload.(*Record); spread && ok && t != nil && t.Desc.Kind == KindTuple {
+		l := t.Layout()
+		parts := make([]string, len(l.Fields))
+		for i := range l.Fields {
+			s, err := part(t.slot(&l.Fields[i]), step, Step{Kind: StepSlot, Index: i})
+			if err != nil {
+				return "", err
+			}
+			parts[i] = s
 		}
-		s, err := part(x)
-		first = err
-		return s
-	})
-	if first != nil {
-		return "", first
+		return name + FormatTuple(parts), nil
 	}
-	return s, nil
+	s, err := part(payload, step)
+	if err != nil {
+		return "", err
+	}
+	return FormatVariant(name, s), nil
 }
 
 // declaredParts renders the fields l lays out in r, `name: value`, in l's
 // order.
-func declaredParts(r *Record, l *Layout, part func(any) (string, error)) ([]string, error) {
+func declaredParts(r *Record, l *Layout, part func(x any, field string) (string, error)) ([]string, error) {
 	parts := make([]string, len(l.Fields))
 	for i := range l.Fields {
-		s, err := part(r.slot(&l.Fields[i]))
+		s, err := part(r.slot(&l.Fields[i]), l.Fields[i].Name)
 		if err != nil {
 			return nil, err
 		}
@@ -509,7 +571,7 @@ func declaredParts(r *Record, l *Layout, part func(any) (string, error)) ([]stri
 	return parts, nil
 }
 
-func sortedParts(r *Record, part func(any) (string, error)) ([]string, error) {
+func sortedParts(r *Record, part func(any, ...Step) (string, error)) ([]string, error) {
 	l := r.Layout()
 	idx := make([]int, len(l.Fields))
 	for i := range idx {
@@ -522,7 +584,7 @@ func sortedParts(r *Record, part func(any) (string, error)) ([]string, error) {
 	}
 	parts := make([]string, len(idx))
 	for i, fi := range idx {
-		s, err := part(r.slot(&l.Fields[fi]))
+		s, err := part(r.slot(&l.Fields[fi]), Step{Kind: StepField, Name: l.Fields[fi].Name})
 		if err != nil {
 			return nil, err
 		}
@@ -533,7 +595,7 @@ func sortedParts(r *Record, part func(any) (string, error)) ([]string, error) {
 
 // shapeSet is std's Set rendering, `Set[a, b]` over the members in
 // insertion order, each by part.
-func shapeSet(r *Record, part func(any) (string, error)) (string, error) {
+func shapeSet(r *Record, part func(any, ...Step) (string, error)) (string, error) {
 	keys, ok := setMembers(r)
 	if !ok {
 		raw, _ := r.FieldNamed("items")
@@ -544,7 +606,7 @@ func shapeSet(r *Record, part func(any) (string, error)) (string, error) {
 		if renderErr != nil {
 			return ""
 		}
-		s, err := part(element)
+		s, err := part(element, Step{Kind: StepElem})
 		renderErr = err
 		return s
 	})

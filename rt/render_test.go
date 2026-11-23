@@ -31,12 +31,12 @@ func TestRender_TheSixRowDebugDisagreements(t *testing.T) {
 		{"record", record, nil, want{row: `{d: 1.50, s: "a\"b"}`, display: `{d: 1.50, s: "a\"b"}`,
 			debug: `{d: 1.50d, s: "a\"b"}`}},
 		{"hand impl", NewDistinctDesc("ids.Id", ptr(SlotInt)).Make(int64(5)),
-			func(v any) (string, bool, error) {
+			HookFunc(func(v any) (string, bool, error) {
 				if r, ok := v.(*Record); ok && r.Desc.Name == "ids.Id" {
 					return "#5", true, nil
 				}
 				return "", false, nil
-			}, want{row: "Id(5)", display: "Id(5)", debug: "#5"}},
+			}), want{row: "Id(5)", display: "Id(5)", debug: "#5"}},
 	}
 	for _, c := range cases {
 		if got := RowText(c.v); got != c.want.row {
@@ -66,12 +66,12 @@ func ptr[T any](v T) *T { return &v }
 func TestRender_HostHandleDebug(t *testing.T) {
 	re := HostHandle{TypeName: "regex.Regex", Value: new(int)}
 	handle := HostHandle{TypeName: "shapes.Handle", Value: new(int)}
-	hook := func(v any) (string, bool, error) {
+	hook := HookFunc(func(v any) (string, bool, error) {
 		if h, ok := v.(HostHandle); ok && h.TypeName == "regex.Regex" {
 			return "Regex`a+`", true, nil
 		}
 		return "", false, nil
-	}
+	})
 	list := ConsCell[any, List[any]](re, ConsCell[any, List[any]](handle, nil))
 	for _, c := range []struct {
 		v    any
@@ -95,12 +95,12 @@ func TestRender_HostHandleDebug(t *testing.T) {
 // sorted.
 func TestRender_RowTextWithHonoursTheHookAtEveryDepth(t *testing.T) {
 	id := NewDistinctDesc("ids.Id", ptr(SlotInt)).Make(int64(5))
-	hook := func(v any) (string, bool, error) {
+	hook := HookFunc(func(v any) (string, bool, error) {
 		if r, ok := v.(*Record); ok && r.Desc.Name == "ids.Id" {
 			return "#5", true, nil
 		}
 		return "", false, nil
-	}
+	})
 	point := NewStructDesc("shapes.Point", []FieldSpec{{"y", SlotRef}, {"x", SlotString}}).Make(id, "a")
 	list := ConsCell[any, List[any]](id, ConsCell[any, List[any]](point, nil))
 	for _, c := range []struct {
@@ -229,12 +229,12 @@ func TestRender_SetMembersRenderThroughTheHook(t *testing.T) {
 	color := NewEnumDesc("shapes.Color", []VariantSpec{{Name: "Red"}, {Name: "Blue"}})
 	items := MapOf(Hash, Equal, []MapEntry[any, any]{{Key: color.NewVariant(0), Val: true}})
 	set := NewStructDesc("sets.Set", []FieldSpec{{"items", SlotRef}}).Make(items)
-	hook := func(v any) (string, bool, error) {
+	hook := HookFunc(func(v any) (string, bool, error) {
 		if r, ok := v.(*Record); ok && r.Desc == color {
 			return "<" + r.Variant().Name + ">", true, nil
 		}
 		return "", false, nil
-	}
+	})
 	if got, err := DebugText(set, hook); err != nil || got != "Set[<Red>]" {
 		t.Errorf("set debug %q %v", got, err)
 	}
@@ -263,12 +263,12 @@ func TestRender_DeclaredTypesRenderAsTheirLiterals(t *testing.T) {
 	wrapped := NewDistinctDesc("shapes.Wrapped", ptr(SlotRef))
 	shown := NewStructDesc("shapes.Shown", []FieldSpec{{"v", SlotInt}}).Make(int64(7))
 	holder := NewStructDesc("shapes.Holder", []FieldSpec{{"s", SlotRef}, {"p", SlotRef}}).Make(shown, point)
-	hook := func(v any) (string, bool, error) {
+	hook := HookFunc(func(v any) (string, bool, error) {
 		if r, ok := v.(*Record); ok && r.Desc.Name == "shapes.Shown" {
 			return "Shown!", true, nil
 		}
 		return "", false, nil
-	}
+	})
 	for _, c := range []struct {
 		name string
 		v    any
@@ -308,7 +308,7 @@ func TestRender_EveryRendererWritesAPayloadOfPartsAsWritten(t *testing.T) {
 	coord := NewDistinctDesc("shapes.Coord", ptr(SlotRef))
 	coord.Spread = true
 	wrapped := NewDistinctDesc("shapes.Wrapped", ptr(SlotRef))
-	noHook := func(any) (string, bool, error) { return "", false, nil }
+	noHook := HookFunc(func(any) (string, bool, error) { return "", false, nil })
 	renderers := []struct {
 		name   string
 		render func(any) (string, error)

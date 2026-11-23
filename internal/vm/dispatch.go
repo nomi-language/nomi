@@ -63,7 +63,7 @@ func (m *Machine) rowText(fr *frame, v any) (string, error) {
 	if len(m.rowDebugs) == 0 {
 		return rt.RowText(v), nil
 	}
-	return rt.RowTextWith(v, func(x any) (string, bool, error) {
+	return rt.RowTextWith(v, rt.HookFunc(func(x any) (string, bool, error) {
 		rec, isRecord := x.(*rt.Record)
 		if !isRecord || rec == nil {
 			return "", false, nil
@@ -85,7 +85,7 @@ func (m *Machine) rowText(fr *frame, v any) (string, error) {
 			return "", true, fmt.Errorf("Debug impl %s returned %T, not a String", sym.Name(), out)
 		}
 		return text, true, nil
-	})
+	}))
 }
 
 // displayErased renders a Display existential's value through its own impl:
@@ -116,14 +116,14 @@ func (m *Machine) displayErased(fr *frame, v any) (string, error) {
 			if sym := implOf(m.displays, x); sym != nil {
 				return m.displayCall(fr, sym, v)
 			}
-			return m.displayShape(fr, v, nil)
+			return m.displayShape(fr, v, nil, nil)
 		case rt.KindTuple, rt.KindAnon:
-			return m.displayShape(fr, v, nil)
+			return m.displayShape(fr, v, nil, nil)
 		}
 		return "", fmt.Errorf("vm: %s: Display over an existential holding %s, and this program's modules did not "+
 			"retain its Display implementation", fr.fn.Name(), x.Desc.Name)
 	case *list, rt.Vector[any], vmap:
-		return m.displayShape(fr, v, nil)
+		return m.displayShape(fr, v, nil, nil)
 	case rt.Bytes:
 		// A std type whose value is not a record names its impl by the
 		// type it always is.
@@ -166,12 +166,14 @@ func (m *Machine) displayCall(fr *frame, sym *ir.Symbol, v any) (string, error) 
 // displayShape is Display over a value the machine renders by its shape
 // (rt.DisplayShapeText): a tuple, an anonymous record, a container, and a
 // declared type whose Display is derived. A String inside is its text, not
-// its literal. A nested value renders through the body impls names for its
-// type, the one the builder read from the record of the part's Display,
-// else through the body the machine holds for its type (displays), as an
-// interface value's held value does, else by its shape again.
-func (m *Machine) displayShape(fr *frame, v any, impls []ir.PartImpl) (string, error) {
-	return rt.DisplayShapeText(v, m.renderHook(fr, impls, m.displays))
+// its literal. A nested value renders through the body impls names for the
+// static type of its position below static (renderHook), the one the
+// builder read from the record of the part's Display, else through the
+// body the machine holds for its type (displays), as an interface value's
+// held value does, else by its shape again. static is nil for a value whose
+// static type the machine does not know (an interface value's).
+func (m *Machine) displayShape(fr *frame, v any, impls []ir.PartImpl, static *ir.ValType) (string, error) {
+	return rt.DisplayShapeText(v, m.renderHook(fr, impls, m.displays, static))
 }
 
 // implOf is the body a table of impls keyed by type name holds for record

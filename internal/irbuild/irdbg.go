@@ -415,12 +415,13 @@ func (bl *irScalarBuilder) boxedEnumDebugImpls(k kind) ([]ir.PartImpl, bool) {
 
 // nestedDebugImpls collects the Debug impls a container's nominal leaves call.
 // Native container Debug renders each struct or enum element through its own
-// impl, so the VM is told which retained body renders which runtime type.
-// A value widened into an `embeds` variant keeps the embedded value's runtime
-// type, so an enum whose Debug is its shape names their impls among its
-// parts, and so does one whose Debug the front end synthesized (the
-// name-only Debug of an opaque enum); a written enum Debug has no such
-// delegation and declines.
+// impl, so the VM is told which retained body renders which type: the
+// static type of the part's position, else its run-time type (vm's
+// renderHook). A value widened into an `embeds` variant keeps the embedded
+// value's runtime type, and its position says it is the enum's: a written
+// enum Debug renders it there. An enum whose Debug is its shape names the
+// embedded types' impls among its parts, and so does one whose Debug the
+// front end synthesized (the name-only Debug of an opaque enum).
 // A declared type whose Debug is its shape names no body, and its fields'
 // and payloads' bodies are named (debugByShape). It answers false for any leaf
 // outside that domain or with no nominal leaf.
@@ -682,11 +683,8 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 				return bl.g.debugByShape(k, kt) && parts(k, kt)
 			}
 			for _, v := range k.def.variants {
-				if v.kind != "embedded" {
+				if v.kind != "embedded" || !synth {
 					continue
-				}
-				if !synth {
-					return false
 				}
 				if _, ok := register(named(v.embeds), embeddedVariantType(kt, v.nomi)); !ok {
 					return false

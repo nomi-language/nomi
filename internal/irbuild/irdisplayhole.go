@@ -1,3 +1,7 @@
+// The machine picks a part's body by the static type of its position
+// (vm's renderHook), so a value of an `embeds` enum, which is the embedded
+// value at run time, renders through the enum's body where the position is
+// the enum's and through the embedded type's own where it is that type's.
 package irbuild
 
 import (
@@ -318,38 +322,14 @@ func (bl *irScalarBuilder) displayParts(at ast.Node, src ir.Temp, k kind, parts 
 // its kind does (kindDisplay), which names no body; a part whose rendering
 // names no body the renderer can call declines the whole.
 //
-// The machine picks a part's body by the value's runtime type. A value of
-// an `embeds` enum that sits in an `embeds` variant is the embedded value
-// itself, of the embedded type, so an enum with a written Display names its
-// body for each embedded type too: `Some(shape)` renders the Circle a
-// Shape holds through Shape's impl, as `Display.to_string` of the Shape
-// does. That holds only where the embedded type renders no other way in the
-// same rendering: one runtime type that two parts would render differently
-// (the embedded type on its own, or a value held as an interface value,
-// whose type the walk cannot know) declines the whole.
+// The machine picks a part's body by the static type of its position
+// (vm's renderHook), so a value of an `embeds` enum, which is the embedded
+// value at run time, renders through the enum's body where the position is
+// the enum's and through the embedded type's own where it is that type's.
 func (bl *irScalarBuilder) nestedDisplayImpls(k kind, kt analysis.Type) ([]ir.PartImpl, bool) {
 	var impls []ir.PartImpl
 	type implKey struct{ name, inst string }
-	// claims holds, per runtime type, the body a part of it renders
-	// through, nil for its shape. Two different claims on one runtime type
-	// decline (see above).
-	claims := map[implKey]*ir.Symbol{}
-	conflict, embedded, held := false, false, false
-	claim := func(key implKey, fn *ir.Symbol) {
-		if prev, ok := claims[key]; ok {
-			if prev != fn {
-				conflict = true
-			}
-			return
-		}
-		claims[key] = fn
-		if fn != nil {
-			impls = append(impls, ir.PartImpl{Type: key.name, Inst: key.inst, Fn: fn})
-		}
-	}
-	keyOf := func(k kind) implKey {
-		return implKey{bl.g.irTypeSym(k.def).Name(), bl.g.irValType(k).InstanceKey()}
-	}
+	seen := map[implKey]bool{}
 	shaped := map[kind]bool{}
 	var walk func(k kind, kt analysis.Type) bool
 	parts := func(k kind, kt analysis.Type) bool {
@@ -357,7 +337,6 @@ func (bl *irScalarBuilder) nestedDisplayImpls(k kind, kt analysis.Type) ([]ir.Pa
 			return true
 		}
 		shaped[k] = true
-		claim(keyOf(k), nil)
 		d := k.def
 		if d.isDistinct {
 			// kindInvalid: marker — a zero-sized marker renders as its name.
@@ -411,10 +390,7 @@ func (bl *irScalarBuilder) nestedDisplayImpls(k kind, kt analysis.Type) ([]ir.Pa
 		// (kindDisplay), which names no body.
 		rec := bl.g.displayOf(kt, k)
 		switch rec.Form {
-		case analysis.DisplayText, analysis.DisplayScalar:
-			return true
-		case analysis.DisplayInterface:
-			held = true
+		case analysis.DisplayText, analysis.DisplayScalar, analysis.DisplayInterface:
 			return true
 		case analysis.DisplayParts:
 			for i, part := range comps(k) {
@@ -460,15 +436,10 @@ func (bl *irScalarBuilder) nestedDisplayImpls(k kind, kt analysis.Type) ([]ir.Pa
 			if b.sym == nil {
 				return false
 			}
-			claim(keyOf(k), b.sym)
-			if irBoxedEnum(k) {
-				// An `embeds` variant's value is the embedded value.
-				for _, v := range k.def.variants {
-					if v.embeds != nil {
-						embedded = true
-						claim(keyOf(named(v.embeds)), b.sym)
-					}
-				}
+			key := implKey{bl.g.irTypeSym(k.def).Name(), bl.g.irValType(k).InstanceKey()}
+			if !seen[key] {
+				seen[key] = true
+				impls = append(impls, ir.PartImpl{Type: key.name, Inst: key.inst, Fn: b.sym})
 			}
 			return true
 		}
@@ -476,7 +447,7 @@ func (bl *irScalarBuilder) nestedDisplayImpls(k kind, kt analysis.Type) ([]ir.Pa
 		// or by the kind.
 		panic("irbuild: a part's Display rendering of an unresolved form")
 	}
-	if !walk(k, kt) || conflict || embedded && held {
+	if !walk(k, kt) {
 		return nil, false
 	}
 	return impls, true

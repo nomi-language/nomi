@@ -451,6 +451,13 @@ func (g *gen) buildStdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, haveType
 		v, ok, handled = bl.displayCall(at, args)
 		rk = kindString
 	}
+	if isStdDebug(d) && m.name == "inspect" && len(params) == 1 {
+		// Debug, as a direct `Debug.inspect` of the held value lowers
+		// (inspectCall): by its shape, its parts by their positions.
+		var by callRoute
+		v, rk, _, by = bl.inspectCall(at, args, m.name)
+		ok, handled = by != "", by != ""
+	}
 	if !handled {
 		// A std container's impl is a template instantiated at the call.
 		v, rk, _, ok, handled = bl.ifaceContainerCall(at, args, m.name, haveType)

@@ -1,22 +1,19 @@
 package vmhost_test
 
-import (
-	"bytes"
-	"context"
-	"strings"
-	"testing"
-
-	"github.com/nomi-language/nomi/vmhost"
-)
+import "testing"
 
 // embedsShapeSrc declares an `embeds` enum with a written Display and a
-// Debug, a function that widens a Circle into a Shape, and a struct that
-// derives Display over a Shape field.
+// written Debug, a Circle with a derived Display and its shape for Debug,
+// a struct and an enum that derive Display over a Shape position, and a
+// function that widens a Circle into a Shape: a Shape that holds a Circle
+// is the Circle at run time.
 const embedsShapeSrc = `import std::io
 
 struct Circle
     r: Int
 end
+
+derive Display for Circle
 
 enum Shape
     embeds Circle
@@ -32,11 +29,26 @@ impl Display for Shape
     end
 end
 
+impl Debug for Shape
+    fn inspect(s: Shape) -> String
+        case s
+            .Circle{r:} -> "dshape ${r}"
+            .Dot -> "ddot"
+        end
+    end
+end
+
 struct Holder
     s: Shape
 end
 
 derive Display for Holder
+
+enum Wrap
+    W(Shape)
+end
+
+derive Display for Wrap
 
 fn shape(r: Int) -> Shape
     Circle{r:}
@@ -47,52 +59,37 @@ fn show(d: Display) -> String
 end
 `
 
-// A Shape that holds a Circle is the Circle at run time, and a rendering by
-// shape picks a part's body by the runtime type. A Shape inside an Option,
-// a Result, a derived type's field, an Option held as an interface value
-// and a List of interface values still renders through Shape's written
-// Display, as `Display.to_string` of the Shape does.
-func TestDerivedDisplay_AnEmbedsEnumsWrittenImplRendersItsEmbeddedValues(t *testing.T) {
+// A rendering by shape picks each part's body by the static type of its
+// position, so a Circle that a Shape holds renders through Shape's written
+// Display and Debug wherever the position is a Shape (an Option, a Result,
+// a tuple's slot, a struct's field, a variant's payload, a List's element,
+// a Map's value), a Circle beside it in the same rendering renders as a
+// Circle (one in a List of Shapes is a Shape), and a value held as an interface value renders as its static type
+// says, through a thunk at that type.
+func TestEmbedsEnum_AWrittenImplRendersItsEmbeddedValuesByPosition(t *testing.T) {
 	got := runSourceOutput(t, embedsShapeSrc+`
 fn main()
-    m: Display = Some(shape(1))
-    io.print(show(m))
-    io.print("${Some(shape(2))}")
-    io.print(Display.to_string(Some(shape(3))))
+    c = Circle{r: 0}
     r: Result<Shape, String> = Ok(shape(4))
-    io.print("${r}")
-    io.print("${Holder{s: shape(5)}}")
-    xs: List<Display> = [Some(1), Some([shape(6)])]
-    io.print("${xs}")
-    io.print("${Some(Shape.Dot)}")
+    io.print("${Some(shape(1))} ${r} ${(shape(2), c)} ${Holder{s: shape(3)}} ${Wrap.W(shape(5))} ${[shape(6), c]} ${{"k" => shape(7)}}")
+    io.print("${Some((c, shape(8)))} ${Some(c)}")
+    io.print(Debug.inspect(Some(shape(1))) + " " + Debug.inspect(r) + " " + Debug.inspect((shape(2), c)) + " " + Debug.inspect(Holder{s: shape(3)}) + " " + Debug.inspect(Wrap.W(shape(5))) + " " + Debug.inspect([shape(6)]) + " " + Debug.inspect({"k" => shape(7)}))
+    m: Display = Some(shape(9))
+    hd: Display = Holder{s: shape(10)}
+    tp: Display = (shape(11), 1)
+    io.print("${show(m)} ${hd} ${tp}")
+    g: Debug = Some(shape(12))
+    gs: List<Debug> = [(shape(13), 1), [shape(14)], Holder{s: shape(15)}]
+    io.print(Debug.inspect(g) + " " + Debug.inspect(gs))
 end
 `)
-	want := "Some(shape 1)\nSome(shape 2)\nSome(shape 3)\nOk(shape 4)\nHolder{s: shape 5}\n[Some(1), Some([shape 6])]\nSome(dot)\n"
+	want := `Some(shape 1) Ok(shape 4) (shape 2, Circle{r: 0}) Holder{s: shape 3} W(shape 5) [shape 6, shape 0] {k => shape 7}
+Some((Circle{r: 0}, shape 8)) Some(Circle{r: 0})
+Some(dshape 1) Ok(dshape 4) (dshape 2, Circle{r: 0}) Holder{s: dshape 3} W(dshape 5) [dshape 6] {"k" => dshape 7}
+Some(shape 9) Holder{s: shape 10} (shape 11, 1)
+Some(dshape 12) [(dshape 13, 1), [dshape 14], Holder{s: dshape 15}]
+`
 	if got != want {
 		t.Fatalf("output:\n%s\nwant:\n%s", got, want)
-	}
-}
-
-// Where one rendering by shape holds a Circle as itself and a Circle a
-// Shape holds, the runtime type cannot tell them apart, and the program
-// is refused before it runs rather than rendering either through the
-// other's body.
-func TestDerivedDisplay_AnEmbeddedTypeOnItsOwnBesideTheEnumDeclines(t *testing.T) {
-	src := strings.Replace(embedsShapeSrc, "enum Shape", "derive Display for Circle\n\nenum Shape", 1) + `
-fn main()
-    io.print("${Some((Circle{r: 1}, shape(2)))}")
-end
-`
-	p, err := vmhost.LoadSource("main.nomi", src)
-	if err != nil {
-		if strings.Contains(err.Error(), "not supported yet") {
-			return
-		}
-		t.Fatalf("the front end rejects the program: %v", err)
-	}
-	var out bytes.Buffer
-	err = p.Run(context.Background(), &out, nil, false)
-	if err == nil || !strings.Contains(err.Error(), "not supported yet") {
-		t.Fatalf("run: %v, output %q; want the rendering refused as not supported yet", err, out.String())
 	}
 }
