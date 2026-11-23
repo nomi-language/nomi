@@ -20327,7 +20327,9 @@ func (c *checker) recordInterfaceConformanceFromParam(argTy, paramTy Type, recPo
 // Map<K, V>, generic host/opaque types like Vector<E> / Set<E>, and
 // enum types like Result<T, E> / Option<T>) so the manifest demands
 // (T, Iface) for every type the container's stdlib impl
-// will dispatch through. Existential types at any level skip via
+// will dispatch through. It stops at a type whose impl writes functions
+// (implWritesPartDemands): that impl's where bounds are its demands of the
+// type arguments. Existential types at any level skip via
 // recordConformanceIfConcrete.
 //
 // The *DistinctType arm covers a generic `host type` / `opaque type`,
@@ -20373,6 +20375,11 @@ func (c *checker) recordBoundConformanceRecording(t Type, ifaceName string, rec 
 		// The demand of the whole is its one error.
 		return
 	}
+	if c.implWritesPartDemands(resolved, ifaceName, rec.IfaceOrigin) {
+		// The impl's own bounds are what it asks of the type arguments,
+		// and recordConformanceRecording recorded them.
+		return
+	}
 	switch ty := resolved.(type) {
 	case *ListType:
 		c.recordBoundConformanceRecording(ty.Elem, ifaceName, rec)
@@ -20402,6 +20409,26 @@ func (c *checker) recordBoundConformanceRecording(t Type, ifaceName string, rec 
 			c.recordBoundConformanceRecording(arg, ifaceName, rec)
 		}
 	}
+}
+
+// implWritesPartDemands reports whether t's impl of the interface ifaceName
+// (declared at ifaceOrigin) is a block with functions, whose where bounds
+// are all it asks of t's type arguments: `impl Display for Measure<P> where
+// P: Unit2` renders a `Measure<Feet>` with no Display of Feet, since its
+// body was checked with only `P: Unit2`. recordImplReceiverBoundConformances
+// records those bounds. A derive's block that writes no function
+// (derivesByShape) answers by the type's shape, through each part's own
+// impl, and a type with no block has no bounds to read, so for both the
+// demand reaches every type argument. Equatable and Hashable reach every
+// part whatever the impl writes: a value has equality only when its parts
+// do (spec §5 *Equality bounds*), and std's `impl Equatable for List<T>`
+// names no bound on T.
+func (c *checker) implWritesPartDemands(t Type, ifaceName, ifaceOrigin string) bool {
+	if ifaceName == "Equatable" || ifaceName == "Hashable" {
+		return false
+	}
+	b := c.fa.implBlockFor(t, ifaceName, ifaceOrigin, nil)
+	return b != nil && !derivesByShape(b)
 }
 
 func boundConformanceRecurses(ifaceName string) bool {
