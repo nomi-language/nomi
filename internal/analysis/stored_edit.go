@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
-	"sort"
 	"strings"
 	"sync/atomic"
 
@@ -178,7 +177,7 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 	var headers []ImplHeader
 	for _, key := range ifaceKeys {
 		was, now := rec.Files[key].Iface.Headers, pi.ImplHeadersOf(key)
-		if !sameImplHeaderFiles(was, now) {
+		if !SameImplHeaders(was, now) {
 			implsChanged = true
 			headers = append(append(headers, was...), now...)
 		}
@@ -187,7 +186,7 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 		for key := range reach {
 			visible := pi.ImportClosure(key)
 			for _, h := range headers {
-				if h.relevantTo(visible) {
+				if h.RelevantTo(visible) {
 					recheck[key] = true
 					break
 				}
@@ -577,20 +576,6 @@ func expandsKeywords(nodes []ast.Node) bool {
 		}
 	}
 	return false
-}
-
-// sameImplHeaderFiles reports whether two lists of a file's impl headers
-// name the same files, impl by impl, whatever their ordinals.
-func sameImplHeaderFiles(a, b []ImplHeader) bool {
-	key := func(hs []ImplHeader) []string {
-		out := make([]string, len(hs))
-		for i, h := range hs {
-			out[i] = strings.Join(h.Files, "\x00")
-		}
-		sort.Strings(out)
-		return out
-	}
-	return slices.Equal(key(a), key(b))
 }
 
 // ChecksAfterEdits counts the checks of open documents an edit of a

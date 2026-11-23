@@ -300,10 +300,10 @@
 //
 //   - a file whose interface hash or unannotated `once` values changed
 //     brings every file that imports it, directly or not (importersToo);
-//   - a file whose impl headers name other files than before brings every
-//     file that sees one of its old or new impls, imported or not (seersOf,
-//     over the headers analysis.ImplHeaderFiles reads, kept with the
-//     lowering).
+//   - a file whose impl headers name other receivers or files than before
+//     brings every file that sees one of its old or new impls, imported or
+//     not (seersOf, over the headers analysis.FileImplHeaders reads, kept
+//     with the lowering).
 //
 // More than maxRelowered files and a quarter of the program lowers the
 // whole program instead. Interface and declaration changes are read from

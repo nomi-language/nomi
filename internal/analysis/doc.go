@@ -35,12 +35,13 @@
 //
 // An edit that changes a file's impls is checked the same way when only
 // those files can see each impl it added, removed or changed. A file sees
-// an impl when every project file its header names is the file or one it
-// imports transitively (the relevant impl set, as a check against
-// interfaces reads it), so an impl of a leaf's own type is seen only by its
-// importers. The whole program is checked afresh when another file can see
-// a changed impl, when a kept file holds something of a rechecked one, or
-// when the rechecked files are every file.
+// an impl when its receiver is declared outside the project, in the file or
+// in one it imports transitively (the relevant impl set, as a check against
+// interfaces reads it, [ImplHeader.RelevantTo]), whatever file declares its
+// interface, so an impl of a leaf's own type is seen only by its importers,
+// and one for `List<Int>` by every file. The whole program is checked
+// afresh when another file can see a changed impl, when a kept file holds
+// something of a rechecked one, or when the rechecked files are every file.
 //
 // The program-wide reductions over bodies (coherence, whole-file imports,
 // a rootless file's application-field roots, the boot-only check's and the

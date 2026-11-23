@@ -81,10 +81,10 @@ func importersToo(prog *irbuild.Program, changed, signature, seers map[string]bo
 	return paths, true
 }
 
-// seersOf answers the paths of prog's files that see an impl whose header
-// names the files of one of headers: each of those files is the file or one
-// it imports, directly or through others.
-func seersOf(prog *irbuild.Program, headers [][]string) map[string]bool {
+// seersOf answers the paths of prog's files that see the impl of one of
+// headers: its receiver is declared outside the project, in the file or in
+// one it imports, directly or through others (ImplHeader.RelevantTo).
+func seersOf(prog *irbuild.Program, headers []analysis.ImplHeader) map[string]bool {
 	if len(headers) == 0 {
 		return nil
 	}
@@ -98,7 +98,7 @@ func seersOf(prog *irbuild.Program, headers [][]string) map[string]bool {
 	for _, m := range prog.Modules {
 		visible := importClosureOf(m.Name, imports)
 		for _, h := range headers {
-			if seesHeader(analysis.ImplHeader{Files: h}, visible) {
+			if h.RelevantTo(visible) {
 				out[m.Path] = true
 				break
 			}
