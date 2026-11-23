@@ -73,7 +73,9 @@ them into a project's `[effects]` tables.
 - A password is sent as the server asks: SCRAM-SHA-256, MD5, or in clear.
   The parsed `Config` holds it as a `std/secret` `Secret`, so `dbg`, a log
   line and a failed test's report show `Secret(<hidden>)` in its place. The
-  connection string itself is a `String` and shows it.
+  connection string itself is a `String` and shows it. Over TLS, SCRAM is
+  bound to the connection (SCRAM-SHA-256-PLUS over `tls-server-end-point`)
+  when the server offers it, as libpq does.
 - `Conn.begin_transaction` is `BEGIN` on a connection the transaction
   holds until it commits or rolls back; on a transaction it is a
   savepoint, which `commit` releases and `rollback` rolls back to. A
@@ -177,7 +179,7 @@ list of ids, and an array column reads as a `List<T>`
 | `postgres.nomi` | The public API: `pool`, `connect`, `scratch`, `listen`, `Listener`, and `Conn` for `PgConn`. |
 | `config.nomi` | Connection strings, read into a `Config`. |
 | `messages.nomi` | Each protocol message as bytes, and `decode` of the server's. |
-| `auth.nomi` | SCRAM-SHA-256 and MD5, as functions from the server's message to the client's. |
+| `auth.nomi` | SCRAM-SHA-256, with or without channel binding, and MD5, as functions from the server's message to the client's. |
 | `types.nomi` | Each type's binary and text form, by OID. |
 | `failures.nomi` | The `sql.Error` of each SQLSTATE. |
 | `cell.nomi` | State several tasks share one at a time, which a stopped task never leaves taken. |
@@ -200,8 +202,7 @@ examples.
   `0A000`.
 - Arrays of more than one dimension, and composite values, which are
   refused with a message.
-- SCRAM-SHA-256-PLUS: std::tls gives no channel-binding data.
-  `sslmode=verify-ca` checks the server's host name too, as `verify-full`
+- `sslmode=verify-ca` checks the server's host name too, as `verify-full`
   does.
 - A URL naming several hosts, the `PG*` environment variables and
   `.pgpass`.
