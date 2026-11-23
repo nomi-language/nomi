@@ -3,6 +3,7 @@ package stdlibbindings
 import (
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/stdcalendar"
+	"github.com/nomi-language/nomi/internal/stdcipher"
 	"github.com/nomi-language/nomi/internal/stdcsv"
 	"github.com/nomi-language/nomi/internal/stdformat"
 	"github.com/nomi-language/nomi/internal/stdhttp"
@@ -332,6 +333,17 @@ func Funcs() []Binding {
 		{Name: "passwords/host.bcrypt_hash", Fn: stdpasswords.BcryptHash, World: Inside},
 		{Name: "passwords/host.bcrypt_verify", Fn: stdpasswords.BcryptVerify, Pure: true, Unbounded: true},
 		{Name: "passwords/host.bcrypt_cost", Fn: stdpasswords.BcryptCost, Pure: true},
+		// std/cipher draws a seal's random nonce with random.secure_bytes,
+		// so the AEAD rows compute from their operands alone. A new
+		// key-exchange key reads the system's entropy: Outside.
+		{Name: "cipher/host.seal", Fn: stdcipher.Seal, Pure: true},
+		{Name: "cipher/host.open", Fn: stdcipher.Open, Pure: true},
+		{Name: "cipher/host.aes_ctr", Fn: stdcipher.AESCTR, Pure: true},
+		{Name: "key_exchange/host.generate", Fn: stdcipher.Generate, World: Outside},
+		{Name: "key_exchange/host.private_is_valid", Fn: stdcipher.PrivateIsValid, Pure: true},
+		{Name: "key_exchange/host.public_is_valid", Fn: stdcipher.PublicIsValid, Pure: true},
+		{Name: "key_exchange/host.public_of", Fn: stdcipher.PublicOf, Pure: true},
+		{Name: "key_exchange/host.shared_secret", Fn: stdcipher.SharedSecret, Pure: true},
 		{Name: "strings.capture_groups", Fn: stdstrings.HostCaptures, Pure: true},
 		{Name: "strings.capture_groups_all", Fn: stdstrings.HostCapturesAll, Pure: true},
 		{Name: "String.capitalize", Fn: stdstrings.HostCapitalize, Pure: true},
@@ -457,8 +469,6 @@ func RtFuncs() []Binding {
 		{Name: "signatures/host.ed25519_public_bytes", Fn: stdhttp.SigEd25519PublicBytes, Pure: true},
 		{Name: "signatures/host.sign", Fn: stdhttp.SigSign, World: Inside},
 		{Name: "signatures/host.is_valid", Fn: stdhttp.SigIsValid, Pure: true},
-		{Name: "http/host.seal", Fn: rt.Seal, World: Inside},
-		{Name: "http/host.open_sealed", Fn: rt.Open, Pure: true},
 		{Name: "base64.standard", Fn: rt.Base64Encode, Pure: true},
 		{Name: "base64.decode", Fn: rt.Base64Decode, Pure: true},
 		{Name: "base64.url_safe", Fn: rt.Base64URLEncode, Pure: true},

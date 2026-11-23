@@ -667,15 +667,6 @@ pub host fn multipart_write(w: Writer, boundary: String, parts: List<Bytes>) -> 
 /// `CloseClientConnections` does.
 pub host fn close_connections(listener: Listener) -> Unit
 
-/// `data` encrypted and authenticated under a 32-byte `key` with
-/// AES-256-GCM, `label` as additional data: a random nonce, then the
-/// ciphertext and its tag (`rt.Seal`). A key of another length is an Err.
-pub host fn seal(key: Bytes, data: Bytes, label: Bytes) -> Result<Bytes, String>
-
-/// What `seal` sealed under `key` and `label`, or `None` for anything
-/// else (`rt.Open`).
-pub host fn open_sealed(key: Bytes, sealed: Bytes, label: Bytes) -> Option<Bytes>
-
 /// Sec-WebSocket-Accept for a Sec-WebSocket-Key (RFC 6455).
 pub host fn ws_accept_key(key: String) -> String
 

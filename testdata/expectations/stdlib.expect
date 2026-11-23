@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 91
-declared-cases 1331
+records 93
+declared-cases 1353
 failing 0
 C actors
 E 0
@@ -297,6 +297,26 @@ T ok <root>/std/channels.nomi :: impl / receive //! test lines 273-275
 T ok <root>/std/channels.nomi :: impl / send //! test lines 282-285
 T ok <root>/std/channels.nomi :: impl / after //! test lines 297-304
 T ok <root>/std/channels.nomi :: impl / inspect //! test lines 311-312
+T test result: ok. 14 passed, 0 failed
+T
+C cipher
+E 0
+N 14
+H e4a11a8cdc1a936193d0130ac691be304017d41a13aa595cd607c8d8a25eb47e
+T ok <root>/std/cipher.nomi :: impl / to_string //! test lines 115-126
+T ok <root>/std/cipher.nomi :: impl / generate //! test lines 155-160
+T ok <root>/std/cipher.nomi :: impl / from_bytes //! test lines 168-176
+T ok <root>/std/cipher.nomi :: impl / inspect //! test lines 203-207
+T ok <root>/std/cipher.nomi :: impl / equal //! test lines 217-221
+T ok <root>/std/cipher.nomi :: seal //! test lines 231-241
+T ok <root>/std/cipher.nomi :: seal //! test lines 243-253
+T ok <root>/std/cipher.nomi :: open //! test lines 264-286
+T ok <root>/std/cipher.nomi :: seal_with_nonce //! test lines 307-328
+T ok <root>/std/cipher.nomi :: open_with_nonce //! test lines 342-354
+T ok <root>/std/cipher.nomi :: aes_ctr_unauthenticated //! test lines 380-390
+T ok <root>/std/cipher.nomi :: key_length //! test lines 407-410
+T ok <root>/std/cipher.nomi :: nonce_length //! test lines 421-424
+T ok <root>/std/cipher.nomi :: tag_length //! test lines 434-436
 T test result: ok. 14 passed, 0 failed
 T
 C code_points
@@ -1063,6 +1083,20 @@ T ok <root>/std/jwt.nomi :: verify //! test lines 331-351
 T ok <root>/std/jwt.nomi :: verify_as //! test lines 387-395
 T test result: ok. 6 passed, 0 failed
 T
+C key_exchange
+E 0
+N 8
+H 7efff5053eebf2694aaf8763550ccfe22bb8348c7258e2018860a10792b660b7
+T ok <root>/std/key_exchange.nomi :: impl / generate //! test lines 131-135
+T ok <root>/std/key_exchange.nomi :: impl / from_bytes //! test lines 145-151
+T ok <root>/std/key_exchange.nomi :: impl / public_key //! test lines 162-172
+T ok <root>/std/key_exchange.nomi :: impl / inspect //! test lines 192-198
+T ok <root>/std/key_exchange.nomi :: impl / from_bytes //! test lines 218-226
+T ok <root>/std/key_exchange.nomi :: impl / inspect //! test lines 249-255
+T ok <root>/std/key_exchange.nomi :: shared_secret //! test lines 269-284
+T ok <root>/std/key_exchange.nomi :: shared_secret //! test lines 286-301
+T test result: ok. 8 passed, 0 failed
+T
 C lists
 E 0
 N 34
@@ -1493,12 +1527,12 @@ T
 C sessions
 E 0
 N 5
-H 77307957ab31a7b6a729485908ebb3aaba6f5de8804234992ec5c232359d20fe
-T ok <root>/std/sessions.nomi :: impl / derive //! test lines 87-90
-T ok <root>/std/sessions.nomi :: impl / inspect //! test lines 107-127
-T ok <root>/std/sessions.nomi :: impl / new //! test lines 193-197
-T ok <root>/std/sessions.nomi :: with_session //! test lines 239-259
-T ok <root>/std/sessions.nomi :: write //! test lines 285-298
+H 8d5ebffee174529754cca5a4af6259ac042baa67ef56c316583c4110a0d914cd
+T ok <root>/std/sessions.nomi :: impl / derive //! test lines 88-91
+T ok <root>/std/sessions.nomi :: impl / inspect //! test lines 111-131
+T ok <root>/std/sessions.nomi :: impl / new //! test lines 197-201
+T ok <root>/std/sessions.nomi :: with_session //! test lines 243-263
+T ok <root>/std/sessions.nomi :: write //! test lines 289-302
 T test result: ok. 5 passed, 0 failed
 T
 C sets
