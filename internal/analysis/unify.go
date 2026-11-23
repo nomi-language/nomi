@@ -1,6 +1,9 @@
 package analysis
 
-import "fmt"
+import (
+	"fmt"
+	"maps"
+)
 
 // Unify attempts to make two types equal by resolving type variables.
 // It also handles TypeParam_ bindings via the optional subs map: when a TypeParam_
@@ -675,6 +678,29 @@ func unifyInterfaceAgainstConcrete(m unifyMode, iface *InterfaceType, concrete T
 	if !interfaceImplemented(concrete, iface.Name, iface.Origin, impls) {
 		return typeErrorf("%s does not implement %s", concrete, receiversOf(impls).shownInterfaceFor(concrete, iface, true))
 	}
+	cargs := concreteTypeArgs(concrete)
+	// implArgs is the interface's type arguments info's impl gives at
+	// concrete's own type arguments, or false when the impl gives none to
+	// bind (a non-generic interface, an arity mismatch from a malformed
+	// impl).
+	implArgs := func(info *ImplTypeArgs) ([]Type, bool) {
+		if len(iface.TypeArgs) == 0 || len(info.Args) != len(iface.TypeArgs) {
+			return nil, false
+		}
+		args := make([]Type, len(info.Args))
+		for i, a := range info.Args {
+			args[i] = substituteTypeParamDefs(info.TypeParamDefs, cargs, a)
+		}
+		return args, true
+	}
+	bind := func(args []Type, into map[*TypeParam_]Type) error {
+		for i := range iface.TypeArgs {
+			if err := unifyIn(m.iterElem(iface), iface.TypeArgs[i], args[i], into, impls, implTypeArgs, rigid); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 	// Every impl of the interface the receiver has: a generic interface may
 	// be implemented at several type arguments, and the interface's own
 	// arguments here choose among them (impl_selection.go).
@@ -687,8 +713,21 @@ func unifyInterfaceAgainstConcrete(m unifyMode, iface *InterfaceType, concrete T
 		recorded = true
 		// A trial: matching a receiver solves the inference variables
 		// concrete holds (`None`'s `Option<?>` against `Option<String>`), and
-		// only the one impl that fits may keep that solution.
-		saved := saveTypeVars(concrete)
+		// only the one impl that fits may keep that solution. The
+		// interface's arguments as they stand solve what they can of those
+		// variables first, so the impl's bounds are checked at the types
+		// the call gives them: `a in [Ok(25)]` with `a` a Result<Int,
+		// String> meets List's `T: Equatable` at Result<Int, String>, where
+		// the literal alone is a Result<Int, ?E> whose E no bound can be
+		// checked at.
+		held := append([]Type{concrete}, iface.TypeArgs...)
+		for _, t := range subs {
+			held = append(held, t)
+		}
+		saved := saveTypeVars(held...)
+		if args, ok := implArgs(info); ok && bind(args, maps.Clone(subs)) != nil {
+			saved.restore()
+		}
 		matches := implReceiverMatches(info, concrete, impls, implTypeArgs)
 		saved.restore()
 		if matches {
@@ -707,15 +746,11 @@ func unifyInterfaceAgainstConcrete(m unifyMode, iface *InterfaceType, concrete T
 	if len(iface.TypeArgs) == 0 {
 		return nil
 	}
-	cargs := concreteTypeArgs(concrete)
 	var lists [][]Type
 	for _, info := range infos {
-		if len(info.Args) != len(iface.TypeArgs) {
+		args, ok := implArgs(info)
+		if !ok {
 			continue
-		}
-		args := make([]Type, len(info.Args))
-		for i, a := range info.Args {
-			args[i] = substituteTypeParamDefs(info.TypeParamDefs, cargs, a)
 		}
 		dup := false
 		for _, l := range lists {
@@ -732,14 +767,6 @@ func unifyInterfaceAgainstConcrete(m unifyMode, iface *InterfaceType, concrete T
 		// No recorded template (or an arity mismatch from a malformed impl):
 		// accept the conformance without binding the interface's type args,
 		// leaving them as fresh vars at the use site.
-		return nil
-	}
-	bind := func(args []Type, into map[*TypeParam_]Type) error {
-		for i := range iface.TypeArgs {
-			if err := unifyIn(m.iterElem(iface), iface.TypeArgs[i], args[i], into, impls, implTypeArgs, rigid); err != nil {
-				return err
-			}
-		}
 		return nil
 	}
 	if len(lists) == 1 {
