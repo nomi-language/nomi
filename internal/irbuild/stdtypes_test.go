@@ -181,7 +181,6 @@ func stdTypesFingerprint(t *testing.T, path string) {
 // it imports that is stopped, or "none".
 var listedModuleStops = map[string]string{
 	"actors":           "declares a generic type",
-	"bytes/cursor":     "none",
 	"csv":              "none",
 	"embed":            "none",
 	"fs":               "none",
@@ -207,7 +206,6 @@ var listedModuleStops = map[string]string{
 	"process/testing":  "declares a generic type",
 	"reverse":          "declares a generic type",
 	"sessions":         "declares a generic type",
-	"signatures":       "none",
 	"sql":              "imports std/uuid",
 	"sql/testing":      "imports std/sql",
 	"storage":          "imports std/http",

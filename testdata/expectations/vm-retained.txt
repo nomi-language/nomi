@@ -4710,44 +4710,6 @@ std/sessions.nomi:unseal	ran
 std/sessions.nomi:with_session	ran
 std/sessions.nomi:write	ran
 std/sessions.nomi:writes	ran
-std/signatures.nomi:Debug.inspect for PrivateKey	ran
-std/signatures.nomi:Debug.inspect for PublicKey	ran
-std/signatures.nomi:Display.to_string for KeyKind	ran
-std/signatures.nomi:Display.to_string for PrivateKey	ran
-std/signatures.nomi:Display.to_string for PublicKey	ran
-std/signatures.nomi:Equatable.equal for KeyKind	ran
-std/signatures.nomi:Equatable.equal for PublicKey	ran
-std/signatures.nomi:Equatable.equal for Scheme	ran
-std/signatures.nomi:PrivateKey.ed25519_seed	ran
-std/signatures.nomi:PrivateKey.from_der	ran
-std/signatures.nomi:PrivateKey.from_ed25519_seed	ran
-std/signatures.nomi:PrivateKey.from_pem	ran
-std/signatures.nomi:PrivateKey.generate_ecdsa_p256	ran
-std/signatures.nomi:PrivateKey.generate_ed25519	ran
-std/signatures.nomi:PrivateKey.generate_rsa	ran
-std/signatures.nomi:PrivateKey.generate_rsa default 1	ran
-std/signatures.nomi:PrivateKey.kind	ran
-std/signatures.nomi:PrivateKey.public_key	ran
-std/signatures.nomi:PrivateKey.to_der	ran
-std/signatures.nomi:PrivateKey.to_pem	ran
-std/signatures.nomi:PublicKey.ed25519_bytes	ran
-std/signatures.nomi:PublicKey.from_der	ran
-std/signatures.nomi:PublicKey.from_ed25519_bytes	ran
-std/signatures.nomi:PublicKey.from_pem	ran
-std/signatures.nomi:PublicKey.kind	ran
-std/signatures.nomi:PublicKey.to_der	ran
-std/signatures.nomi:PublicKey.to_pem	ran
-std/signatures.nomi:is_valid	ran
-std/signatures.nomi:is_valid_with	ran
-std/signatures.nomi:kind_of	ran
-std/signatures.nomi:private	ran
-std/signatures.nomi:public	ran
-std/signatures.nomi:scheme_kind	ran
-std/signatures.nomi:scheme_name	ran
-std/signatures.nomi:scheme_number	ran
-std/signatures.nomi:sign	ran
-std/signatures.nomi:sign_with	ran
-std/signatures.nomi:usual_scheme	ran
 std/sql.nomi:Add.add for Statement	ran
 std/sql.nomi:Debug.inspect for Row	ran
 std/sql.nomi:Display.to_string for ConstraintKind	ran
