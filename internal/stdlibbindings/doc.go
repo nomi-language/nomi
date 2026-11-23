@@ -14,8 +14,10 @@
 //     `String.join_list` (internal/stdformat), which read the program's CLDR
 //     data. The VM calls them through generated adapters
 //     (internal/stdlibadapters).
-//   - RtFuncs: the rt functions the VM reaches for std's scalar, text, byte,
-//     JSON, Decimal and concurrency primitives. The VM calls every row
+//   - RtFuncs: the functions over rt values the VM reaches for std's scalar,
+//     text, byte, checksum, JSON, Decimal and concurrency primitives, most
+//     of them rt's own, and std/hash's digests (internal/stdhash, outside rt
+//     because BLAKE2 is golang.org/x/crypto's). The VM calls every row
 //     through a generated adapter, and internal/irbuild's IR builder retains
 //     a std `host fn` call only when its key has a row here.
 //

@@ -45,7 +45,7 @@ func TestSeededHash_CompileTimeChecksDoNotReadAHash(t *testing.T) {
 		return
 	}
 	seededHashCases(t)
-	var hashes, maps []string
+	var hashes, maps, digests []string
 	for _, seed := range []string{"first seed", "second seed"} {
 		cmd := exec.Command(os.Args[0], "-test.run=^TestSeededHash_CompileTimeChecksDoNotReadAHash$", "-test.count=1", "-test.v")
 		cmd.Env = append(os.Environ(), seededHashChild+"=1", "NOMI_HASH_SEED="+seed)
@@ -55,6 +55,7 @@ func TestSeededHash_CompileTimeChecksDoNotReadAHash(t *testing.T) {
 		}
 		hashes = append(hashes, lineStarting(t, out, "hash of a: "))
 		maps = append(maps, lineStarting(t, out, "map rule: "))
+		digests = append(digests, lineStarting(t, out, "digest rule: "))
 	}
 	if hashes[0] == hashes[1] {
 		t.Fatalf("the two children hash \"a\" alike (%s): the seed did not reach them", hashes[0])
@@ -62,7 +63,27 @@ func TestSeededHash_CompileTimeChecksDoNotReadAHash(t *testing.T) {
 	if maps[0] != maps[1] {
 		t.Errorf("a rule that builds a Map answers %q under one seed and %q under the other", maps[0], maps[1])
 	}
+	if digests[0] != digests[1] {
+		t.Errorf("a rule over digests and checksums answers %q under one seed and %q under the other", digests[0], digests[1])
+	}
 }
+
+// digestRule is a refinement whose rule reads std::hash's digests, a
+// Hasher, an HMAC and std::checksum's CRC-32. They are fixed functions of
+// their operands, not the run's keyed hash, so the rule is checked at
+// compile time like any pure rule, and answers the same under every seed.
+// crc32 of "4" is even and of "3" odd.
+const digestRule = "import\n    std::checksum\n    std::hash.{self, Algorithm, Hasher}\n    std::io\nend\n\n" +
+	"refine EvenCrc Int when fn n ->\n" +
+	"    s = String.to_bytes(Int.to_string(n))\n" +
+	"    streamed = Hasher.new(Algorithm.Sha256) |> Hasher.update(s) |> Hasher.finish()\n" +
+	"    checksum.crc32(s) % 2 == 0 and hash.digest(Algorithm.Sha256, s) == hash.sha256(s) and streamed == hash.sha256(s)\n" +
+	"        and Bytes.length(hash.hmac(Algorithm.Blake2s256, s, s)) == 32\n" +
+	"end\n\n" +
+	"fn main()\n" +
+	"    e: EvenCrc = 4\n" +
+	"    io.inspect((e, EvenCrc.try_from(3), checksum.crc32(String.to_bytes(\"4\")), hash.sha256_hex(String.to_bytes(\"4\"))))\n" +
+	"end\n"
 
 // lineStarting is the line of out that starts with prefix.
 func lineStarting(t *testing.T, out []byte, prefix string) string {
@@ -122,6 +143,19 @@ func seededHashCases(t *testing.T) {
 		"end\n\n" +
 		"fn main()\n    l: Listed = \"k\"\n    io.inspect((l, Listed.try_from(\"a\")))\nend\n"
 	fmt.Printf("map rule: %s\n", runSeededHashProgram(t, mapped))
+
+	// A rule over std::hash's digests and std::checksum is no seeded hash:
+	// it is checked when the program is, and its literal that fails the
+	// rule is the refinement's own error.
+	digested := runSeededHashProgram(t, digestRule)
+	if want := `(4, None, 4088798008, "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a")`; digested != want {
+		t.Errorf("a rule over digests prints %q, want %q", digested, want)
+	}
+	fmt.Printf("digest rule: %s\n", digested)
+	odd := literalDiagnostics(t, strings.Replace(digestRule, "e: EvenCrc = 4", "e: EvenCrc = 3", 1))
+	if len(odd) != 1 || odd[0].Code != InvalidRefinementCode {
+		t.Errorf("a literal failing a rule over digests: diagnostics = %v, want one %s", odd, InvalidRefinementCode)
+	}
 
 	// Int's hash is the Int itself, which no seed keys, past int64's
 	// range too, so a rule may read it.

@@ -139,7 +139,7 @@ func TestSeededCrossing_ReadsTheDeclarations(t *testing.T) {
 			t.Errorf("%s does not count as seeded", name)
 		}
 	}
-	for _, name := range []string{"Map.put", "Set.insert", "List.contains", "strings.String.repeat", "hash.sha256"} {
+	for _, name := range []string{"Map.put", "Set.insert", "List.contains", "strings.String.repeat", "hash.digest_by", "hash.Hasher.update", "checksum.crc32_update"} {
 		if m.seededCrossing(name) {
 			t.Errorf("%s counts as seeded", name)
 		}
