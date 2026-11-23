@@ -351,10 +351,12 @@
 // structurally (derivesByShape): a derived Equatable, its parameters
 // bounded by Equatable, compares as `==` compares a type with no impl, a
 // derived Hashable, its parameters bounded by Hashable, hashes as the
-// machine hashes a Map key of the type. With no function there, no bound of one checks a type-qualified
-// call (`Option.hash(x)`), which is checked as its interface-qualified
-// spelling is (reportSelfUnmet). A derived Debug renders by its shape,
-// an opaque type's included: the block is there for coherence, so a
+// machine hashes a Map key of the type. With no function there, no bound
+// of one checks a type-qualified call (`Option.hash(x)`), and std's
+// `impl Equatable for List<T>` names no bound on T, so every
+// type-qualified call of an interface's function is checked as its
+// interface-qualified spelling is (reportSelfUnmet). A derived Debug
+// renders by its shape, an opaque type's included: the block is there for coherence, so a
 // written `impl Debug` beside it conflicts, for the derive's identity
 // check, and to rank over an opaque type's name-only Debug. A derived
 // Display is the same block of Display, its parameters bounded by
@@ -387,6 +389,21 @@
 // type's names its block: it is no block of the impl index, and
 // implBlockFor reads it from the declaring file's BlockDebug
 // (blockImplOf).
+//
+// A type has Equatable and Hashable only where it has equality: a type
+// that is or holds a function, an Iter or a handle, outside the fields of
+// a declared type with its own impl, meets neither, whatever impl its name
+// has (structuralEqualityConformance, over noEqualityPartWith, the one
+// definition of what `==` accepts). A bound decided at an impl's receiver
+// (typeSatisfiesInterfaceForImplMatch) and one decided at a call
+// (typeImplementsInterface) both ask it, so `[inc] in [[inc]]` meets
+// List's `T: Equatable` at no List<(Int) -> Int>. A demand of Equatable
+// or Hashable that such a type cannot meet is reported where it is
+// recorded (demandWithoutEquality), since the manifest judges a demand by
+// the type's name; a declared type with no impl that holds one is left to
+// the manifest, which names it. A value held as an interface or as a
+// conjunction of interfaces meets either bound by the value it holds
+// (existentialMeets).
 //
 // An impl block whose header writes no type arguments for a generic
 // interface (`impl Gets for Box`) has a record of the ones it implements

@@ -659,11 +659,6 @@ var toRules = []toRule{
 		why:    "a bound on a type argument needs the whole type, and `Ok(3)` leaves its error type open",
 	},
 	{
-		match:  func(c toCell) bool { return c.t.noEq && c.op.name == "in" },
-		reject: toNoEquality + "|the collection `in` looks in: (List|Vector)<.*> does not implement Contains",
-		why:    "List's and Vector's Contains holds where the element is Equatable, and the checker names the element or the collection it leaves without one",
-	},
-	{
 		match:  func(c toCell) bool { return strings.HasPrefix(c.t.expr, "(fn ") && c.op.name == "parameter default" },
 		reject: "missing argument for parameter 'x'",
 		why:    "a lambda routes on sight to an empty last parameter, past defaults (spec §7 *Lambdas at Call Sites*)",

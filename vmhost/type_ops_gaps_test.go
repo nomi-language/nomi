@@ -31,25 +31,7 @@ type typeOpGap struct {
 
 // knownTypeOpGaps are the grid's failures. A fix removes its entry in the
 // same change.
-var knownTypeOpGaps = []typeOpGap{
-	{
-		name: "in over a container of functions",
-		kind: "should reject",
-		fix: "the checker: List's `T: Equatable` at a List or Map that holds a function is met at the impl match " +
-			"(typeSatisfiesInterfaceForImplMatch), where `==` and Iter.contains refuse it (noEqualityPartWith)",
-		cells:  regexp.MustCompile(`^(list fn|map fn value) × in$`),
-		detail: regexp.MustCompile(`Contains\.contains`),
-		src: `fn inc(n: Int) -> Int
-    n + 1
-end
-
-fn main()
-    v: List<(Int) -> Int> = [inc]
-    dbg v in [[inc]]
-end
-`,
-	},
-}
+var knownTypeOpGaps = []typeOpGap{}
 
 // knownTypeOpGapFor is the gap that excuses c's outcome o, or nil.
 func knownTypeOpGapFor(c toCell, o mxOutcome) *typeOpGap {

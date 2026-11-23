@@ -155,6 +155,12 @@ type checker struct {
 	// rejectKeyWithoutEquality has reported, per body, with the error's
 	// index in errors (equality_domain.go).
 	keyWithoutEqualityReported map[keyWithoutEqualityReport]int
+	// boundsCheckedByCall is set while a type-qualified call of a function
+	// an impl block writes records its demand (recordTypeQualifiedImplDemand):
+	// the block's bounds are the callee's, which the call's own bound check
+	// reports, so a demand they make of a type with no equality is not
+	// reported a second time (recordConformanceRecording).
+	boundsCheckedByCall bool
 	// ownTypeOnces is this file's owner-level `once` bindings, private ones
 	// included, by receiver base name then binding name. Built on first use
 	// by fileTypeOnceSymbol. An owner symbol's Members holds only the public
@@ -12119,10 +12125,10 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 		}
 	}
 	// A function, an Iter or a handle to running state has no equality, and
-	// so no hash or order, nor does a value with no impl of its own that
-	// holds one (equality_domain.go).
-	switch iface.Name {
-	case "Equatable", "Hashable", "Comparable":
+	// so no order, nor does a value with no impl of its own that holds one
+	// (equality_domain.go). Equatable and Hashable are decided by the same
+	// rule below (structuralEqualityConformance).
+	if iface.Name == "Comparable" {
 		if _, none := c.noEqualityPart(concrete, map[Type]bool{}); none {
 			return false
 		}
@@ -20160,6 +20166,12 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 		c.recordConformanceRecording(DistinctInner(dt), ifaceName, rec)
 		return
 	}
+	if c.demandWithoutEquality(resolved, ifaceName, rec) {
+		iface := &InterfaceType{Name: ifaceName}
+		msg := fmt.Sprintf("no impl of `%s` for `%s` (required via %s)", ifaceName, resolved, formatRecordingVia(rec))
+		c.reportOnce(rec.Pos.Line, rec.Pos.Col, msg, c.boundHelp(resolved, iface))
+		return
+	}
 	switch r := resolved.(type) {
 	case *TypeParam_:
 		c.checkDefaultSelfDemand(r, ifaceName, rec)
@@ -20229,6 +20241,33 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 		c.fa.RecordManifest(name, ifaceName, rec)
 		c.recordImplReceiverBoundConformances(resolved, ifaceName, rec)
 	}
+}
+
+// demandWithoutEquality reports whether the demand rec makes that t
+// implement Equatable or Hashable is an error recordConformanceRecording
+// reports at the demand: t is or holds a function, an Iter or a handle
+// outside the fields of a declared type (noEqualityPartWith), so no impl
+// meets it. The manifest judges a demand by the type's name, which finds
+// std's `impl Equatable for List<T>` for a List<(Int) -> Int>, and keeps
+// none for a function: `[inc] in [[inc]]` meets List's `T: Equatable` at
+// no List<(Int) -> Int>. A declared type's fields are not searched: the
+// manifest reports a declared type with no impl by name, with its own
+// help. `==` reports its own operand (noEqualityMessage), and a call
+// reports a bound of its callee itself (boundsCheckedByCall).
+func (c *checker) demandWithoutEquality(t Type, ifaceName string, rec Recording) bool {
+	if ifaceName != "Equatable" && ifaceName != "Hashable" || rec.Kind == RecordingKindEqualityOperator || c.boundsCheckedByCall {
+		return false
+	}
+	return holdsNoEqualityOutsideDeclaredTypes(t)
+}
+
+// holdsNoEqualityOutsideDeclaredTypes reports whether t is or holds a
+// function, an Iter or a handle in a part other than a declared type's
+// field: a type argument, an element, a tuple's or a record's part.
+func holdsNoEqualityOutsideDeclaredTypes(t Type) bool {
+	declared := func(Type) bool { return true }
+	_, none := noEqualityPartWith(t, declared, map[Type]bool{})
+	return none
 }
 
 // recordImplReceiverBoundConformances records, for each bound of the impl of
@@ -20328,6 +20367,10 @@ func (c *checker) recordBoundConformanceRecording(t Type, ifaceName string, rec 
 	}
 	c.recordConformanceRecording(resolved, ifaceName, rec)
 	if !boundConformanceRecurses(ifaceName) {
+		return
+	}
+	if c.demandWithoutEquality(resolved, ifaceName, rec) {
+		// The demand of the whole is its one error.
 		return
 	}
 	switch ty := resolved.(type) {

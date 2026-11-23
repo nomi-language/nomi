@@ -138,19 +138,30 @@ func structuralConformance(t Type, iface *InterfaceType, part func(Type, *Interf
 // then `==`'s, which compares field by field and reaches any nested type's
 // own `impl Equatable`, and its hash is the structural hash a Map key gets.
 // A type with an impl of the interface meets it through that impl, decided
-// by the impl tables as before.
+// by the impl tables. A type that holds a value with no equality meets
+// neither bound, whatever its impls say: `List<(Int) -> Int>` is no more
+// Equatable than `[inc] == [inc]` compiles, though std's `impl Equatable
+// for List<T>` names no bound on T.
 
 // structuralEqualityConformance answers whether t meets iface, std's
-// Equatable or Hashable, by its structural equality: decided is true when t
-// is a declared struct, enum or distinct type with no impl of iface of its
-// own (hasImpl, by declared type and interface name). arg decides each
-// type argument, so a type parameter meets the bound only through its own
-// bounds. Every other type and interface is left undecided.
+// Equatable or Hashable, by its structural equality. decided is true and
+// implements false when t holds a part with no equality, at any depth
+// (noEqualityPartWith, where a declared type's own impl of Equatable
+// exempts its fields but not its type arguments, as for `==`). decided is
+// true when t is a declared struct, enum or distinct type with no impl of
+// iface of its own (hasImpl, by declared type and interface name). arg
+// decides each type argument, so a type parameter meets the bound only
+// through its own bounds. Every other type and interface is left
+// undecided.
 func structuralEqualityConformance(t Type, iface *InterfaceType, hasImpl func(t Type, iface string) bool, arg func(Type) bool) (implements, decided bool) {
 	if !isStdInterfaceNamed(iface, "Equatable") && !isStdInterfaceNamed(iface, "Hashable") {
 		return false, false
 	}
 	resolved := resolveTypeVar(t)
+	hasEquatable := func(t Type) bool { return hasImpl(t, "Equatable") }
+	if _, none := noEqualityPartWith(resolved, hasEquatable, map[Type]bool{}); none {
+		return false, true
+	}
 	var name string
 	var args []Type
 	switch ty := resolved.(type) {
@@ -165,10 +176,6 @@ func structuralEqualityConformance(t Type, iface *InterfaceType, hasImpl func(t 
 	}
 	if name == "" || hasImpl(resolved, iface.Name) {
 		return false, false
-	}
-	hasEquatable := func(t Type) bool { return hasImpl(t, "Equatable") }
-	if _, none := noEqualityPartWith(resolved, hasEquatable, map[Type]bool{}); none {
-		return false, true
 	}
 	for _, a := range args {
 		if ContainsTypeParam(a) && !arg(a) {
