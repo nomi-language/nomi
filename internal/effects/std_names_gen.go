@@ -106,6 +106,7 @@ var stdNames = []string{
 	"std::tls",
 	"std::toml",
 	"std::type",
+	"std::udp",
 	"std::unit",
 	"std::url",
 	"std::uuid",

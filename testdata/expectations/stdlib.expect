@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 93
-declared-cases 1353
+records 94
+declared-cases 1363
 failing 0
 C actors
 E 0
@@ -1299,15 +1299,16 @@ T test result: ok. 22 passed, 0 failed
 T
 C net
 E 0
-N 6
-H 0402a1c9587c49a30e99b8ec3a399c0d6871237f9f2031fba0cdafb62cab69ca
-T ok <root>/std/net.nomi :: impl / to_string //! test line 262
-T ok <root>/std/net.nomi :: pipe //! test lines 315-317
-T ok <root>/std/net.nomi :: split_host_port //! test line 328
-T ok <root>/std/net.nomi :: join_host_port //! test line 339
-T ok <root>/std/net.nomi :: lookup_host //! test lines 368-369
-T ok <root>/std/net.nomi :: lookup_port //! test line 416
-T test result: ok. 6 passed, 0 failed
+N 7
+H 564dfa610a8d28c312fe797481839e9ebab8e49724641b4023406c9b27c86879
+T ok <root>/std/net.nomi :: impl / to_string //! test line 307
+T ok <root>/std/net.nomi :: pipe //! test lines 376-378
+T ok <root>/std/net.nomi :: split_host_port //! test line 389
+T ok <root>/std/net.nomi :: join_host_port //! test line 400
+T ok <root>/std/net.nomi :: lookup_host //! test lines 429-430
+T ok <root>/std/net.nomi :: lookup_port //! test line 477
+T ok <root>/std/net.nomi :: listen_unix //! test lines 566-584
+T test result: ok. 7 passed, 0 failed
 T
 C option
 E 0
@@ -1775,6 +1776,21 @@ N 1
 H b4b9e3e62ecb2a8b6701d05ae2d4d5e41093edf93dcc794ce1a598dba9b475b8
 T ok <root>/std/type.nomi :: impl / inspect //! test lines 19-20
 T test result: ok. 1 passed, 0 failed
+T
+C udp
+E 0
+N 9
+H b4c74b43e302133373110c866ff7ef3d9468f617145662c9c59caa0f4177a55a
+T ok <root>/std/udp.nomi :: impl / to_string //! test lines 51-52
+T ok <root>/std/udp.nomi :: impl / send_to //! test lines 89-95
+T ok <root>/std/udp.nomi :: impl / receive //! test lines 117-121
+T ok <root>/std/udp.nomi :: impl / set_broadcast //! test lines 181-186
+T ok <root>/std/udp.nomi :: impl / set_ttl //! test lines 198-201
+T ok <root>/std/udp.nomi :: impl / set_multicast_ttl //! test lines 213-216
+T ok <root>/std/udp.nomi :: impl / set_multicast_loopback //! test lines 229-232
+T ok <root>/std/udp.nomi :: dial //! test lines 319-321
+T ok <root>/std/udp.nomi :: bind_unix //! test lines 333-354
+T test result: ok. 9 passed, 0 failed
 T
 C unit
 E 0

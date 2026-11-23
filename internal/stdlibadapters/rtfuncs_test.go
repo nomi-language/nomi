@@ -757,6 +757,13 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 		"conn_multipath", "pipe", "split_host_port", "join_host_port", "lookup", "test_certificate"} {
 		elsewhere["http/host."+k] = true
 	}
+	// Its datagram crossings for std/udp, and the socket options std/net
+	// and std/udp share, open sockets; TestDatagram_* run each through Nomi
+	// programs on 127.0.0.1 and over Unix sockets.
+	for _, k := range []string{"udp_bind", "udp_dial", "udp_receive", "udp_send", "udp_address",
+		"socket_set", "socket_get", "socket_group"} {
+		elsewhere["http/host."+k] = true
+	}
 	// The hooks Go calls into a program, the TLS state a request or
 	// response carries, upgrades and the tracer need a server, a handshake
 	// or a request in flight; TestHooks_RunOnTheWaitingTask runs each
