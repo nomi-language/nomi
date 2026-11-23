@@ -56,6 +56,19 @@ bytes.nomi:bytes.Bytes.index_of default 3	ran
 bytes.nomi:bytes.Bytes.index_of_any default 3	ran
 bytes.nomi:bytes.Bytes.index_of_byte default 3	ran
 bytes.nomi:join_debug_parts	ran
+bytes/cursor.nomi:Cursor.inspect	ran
+bytes/cursor.nomi:Cursor.is_at_end	ran
+bytes/cursor.nomi:Cursor.new	ran
+bytes/cursor.nomi:Cursor.peek	ran
+bytes/cursor.nomi:Cursor.position	ran
+bytes/cursor.nomi:Cursor.read_bytes	ran
+bytes/cursor.nomi:Cursor.read_until	ran
+bytes/cursor.nomi:Cursor.read_until_byte	ran
+bytes/cursor.nomi:Cursor.read_uvarint	ran
+bytes/cursor.nomi:Cursor.read_varint	ran
+bytes/cursor.nomi:Cursor.remaining	ran
+bytes/cursor.nomi:Cursor.rest	ran
+bytes/cursor.nomi:Cursor.skip	ran
 calendar.nomi:Date.Add<Days, Date>.add	ran
 calendar.nomi:Date.Add<Months, Date>.add	ran
 calendar.nomi:Date.Add<Weeks, Date>.add	ran
@@ -624,6 +637,20 @@ results.nomi:Infallible.equal	NEVER: a parameter is Infallible, so nothing can c
 results.nomi:Infallible.hash	NEVER: a parameter is Infallible, so nothing can call it
 results.nomi:Infallible.inspect	NEVER: a parameter is Infallible, so nothing can call it
 results.nomi:Infallible.to_string	NEVER: a parameter is Infallible, so nothing can call it
+signatures.nomi:KeyKind.to_string	ran
+signatures.nomi:PrivateKey.inspect	ran
+signatures.nomi:PrivateKey.kind	ran
+signatures.nomi:PrivateKey.to_der	ran
+signatures.nomi:PrivateKey.to_string	ran
+signatures.nomi:PublicKey.inspect	ran
+signatures.nomi:PublicKey.kind	ran
+signatures.nomi:PublicKey.to_der	ran
+signatures.nomi:PublicKey.to_string	ran
+signatures.nomi:kind_of	ran
+signatures.nomi:scheme_kind	ran
+signatures.nomi:scheme_name	ran
+signatures.nomi:scheme_number	ran
+signatures.nomi:usual_scheme	ran
 strings.nomi:Codepoint.find_all_in	ran
 strings.nomi:Codepoint.find_in	ran
 strings.nomi:Codepoint.is_contained_in	ran
