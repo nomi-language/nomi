@@ -163,8 +163,8 @@ const hashValueName = "vm.hash_value"
 
 // hashValueHost is `vm.hash_value`, `Hashable.hash` of a value the machine
 // hashes by its shape (a derived Hashable, a type with no impl, an
-// interface value): the hash a Map key or Set element of its type takes, so
-// two values `==` calls equal hash alike.
+// interface value, std's List, Vector, Map and Set): the hash a Map key or
+// Set element of its type takes, so two values `==` calls equal hash alike.
 func hashValueHost(mach *Machine, _ ir.Pos, args []any) (_ any, err error) {
 	defer recoverKey(&err)
 	if len(args) != 1 {

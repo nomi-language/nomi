@@ -228,17 +228,11 @@ impl Equatable for Map<K, V>
 end
 
 impl Hashable for Map<K, V> where K: Hashable, V: Hashable
-    // Order-insensitive hash: combine per-entry hashes with a commutative `+`, so
-    // it agrees with `==` (which ignores insertion order). Requires Hashable keys
-    // and values.
-    fn hash(m: Map<K, V>) -> Int
-        Iter.reduce(m, 0, fn acc, (k, v) ->
-            Int.wrapping_add(
-                acc,
-                Int.wrapping_add(Int.wrapping_mul(Hashable.hash(k), 31), Hashable.hash(v)),
-            )
-        end)
-    end
+    /// The hash a Map key of this type takes: each entry's key and value
+    /// mixed together, the entries added, so two maps `==` calls equal
+    /// hash alike whatever order their entries were put in. It is keyed by
+    /// the run, so it may differ between runs.
+    host fn hash(m: Map<K, V>) -> Int
 end
 
 impl Add<Map<K, V>, Map<K, V>> for Map<K, V>
