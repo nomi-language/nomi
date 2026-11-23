@@ -87,7 +87,10 @@ type Tester struct {
 // run accounted for. A file that fails to load accounts for none.
 func (t *Tester) File(file string, opts vmhost.TestOptions) int {
 	label := func(name string) string { return vmhost.TestName(file, name) }
-	if _, _, std := frontend.StdlibFile(file); std {
+	if _, _, std, err := frontend.StdlibFile(file); err != nil {
+		t.Rep.FailFile(file, err)
+		return 0
+	} else if std {
 		// A stdlib module's cases are built in the module's own scope
 		// against the cached stdlib lowering.
 		p, err := vmhost.LoadStdlib(file)

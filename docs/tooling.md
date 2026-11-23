@@ -2632,6 +2632,16 @@ program reaches that type-checks but cannot be compiled to run yet, and it
 reports each `todo` and `dbg` as a warning, and each string that writes
 `$name` where a `name` is in scope, with a quick fix that writes `${name}`.
 
+Go-to-definition into the standard library opens the module's file in its
+source tree. Where there is none, as in an installed `nomi`, it opens a
+read-only copy of this `nomi`'s standard library, written under `<user
+cache>/nomi/std/<version>/` (`NOMI_STD_CACHE_ROOT` replaces `<user
+cache>/nomi`). `nomi test`, `nomi check` and `nomi run` treat a file of
+that copy as the module it is a copy of, as they do the module's file in
+the source tree. A file of another version's copy, or one changed since it
+was written, is no module of this `nomi`'s, and each refuses it in one error
+that says so.
+
 **`nomi.toml`.** Each editor sends a module's `nomi.toml` to the server,
 which keeps the editor's TOML highlighting for it. The server checks the
 program against the text as you type it, saved or not, and reports in the

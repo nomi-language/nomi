@@ -63,7 +63,7 @@ func OpenCacheFor(path, kind string) *Cache {
 	if err != nil {
 		return nil
 	}
-	if _, _, ok := frontend.StdlibFile(abs); ok {
+	if _, _, ok, refused := frontend.StdlibFile(abs); ok || refused != nil {
 		return nil
 	}
 	e := progcache.Open(kind, abs, []progcache.Tree{sourceTree(analysis.ProjectRoot(abs, ""))})
