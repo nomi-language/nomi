@@ -671,10 +671,11 @@ func MapEqual[K, V any](a, b Map[K, V], hash func(K) uint64, eq func(K, K) bool,
 // keyable value, so `{{"a" => 1} => 2}` is legal
 // Nomi and a Map-keyed Map has to bucket.
 //
-// Order-insensitive, by a commutative fold, because MapEqual is: two maps with
-// the same entries in different orders are equal and must therefore hash alike.
-// It is the one place in the structural hash where the fold may not be
-// sequential.
+// Order-insensitive, by a sum, because MapEqual is: two maps with the same
+// entries in different orders are equal and must therefore hash alike. Each
+// entry is its key's hash and its value's folded through HashMix before it is
+// added, so the sum is of keyed, well-mixed words (hash.go, "Ordered parts
+// fold in order; unordered ones add").
 //
 // Not to be confused with `Hashable.hash(m)`, which std/maps.nomi defines in
 // Nomi over the elements' own `Hashable` impls with a different mix. That one

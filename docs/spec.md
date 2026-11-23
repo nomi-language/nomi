@@ -3790,7 +3790,11 @@ hashes.
 hashes the same each time within one run. Which Int it gives for a value
 with no hand-written impl is not specified, and may differ between runs
 and between versions of Nomi, so no program may depend on a particular
-hash.
+hash. A run keys its hashes of Strings, of Bytes and of every value made
+of parts (a tuple, a struct, a variant's payload, a collection) by a seed
+it draws at random when it starts, so keys chosen outside the program
+cannot be made to share a bucket. An Int and a Float hash as their own
+bits.
 
 A key or element needs equality, not an impl: `{p => 1}`, `Set[p]`,
 `Iter.to_set` and `Iter.group_by` take a struct `P` with no `Equatable` or
