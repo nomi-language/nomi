@@ -1487,7 +1487,7 @@ T
 C sets
 E 0
 N 21
-H 45647a46d1d2cbfc909c15c9aa37e45d680488aaa01e2fd99bdbe43a5ef72a97
+H d1d329439040d57ef6b3c9d3fa34c8e0537461c3ea5af637c2cc599f00d3fd8f
 T ok <root>/std/sets.nomi :: Set //! test lines 29-34
 T ok <root>/std/sets.nomi :: impl / insert //! test lines 43-44
 T ok <root>/std/sets.nomi :: impl / remove //! test lines 52-53
@@ -1497,18 +1497,18 @@ T ok <root>/std/sets.nomi :: impl / intersection //! test lines 78-79
 T ok <root>/std/sets.nomi :: impl / difference //! test line 86
 T ok <root>/std/sets.nomi :: impl / is_subset_of //! test lines 94-96
 T ok <root>/std/sets.nomi :: impl / contains //! test lines 105-108
-T ok <root>/std/sets.nomi :: impl / add //! test lines 170-171
-T ok <root>/std/sets.nomi :: impl / empty_sum //! test lines 180-183
-T ok <root>/std/sets.nomi :: impl / subtract //! test lines 192-193
-T ok <root>/std/sets.nomi :: NonEmptySet //! test lines 206-211
-T ok <root>/std/sets.nomi :: impl / of //! test line 218
-T ok <root>/std/sets.nomi :: impl / size //! test line 225
-T ok <root>/std/sets.nomi :: impl / max //! test line 232
-T ok <root>/std/sets.nomi :: impl / min //! test line 239
-T ok <root>/std/sets.nomi :: impl / map //! test line 246
-T ok <root>/std/sets.nomi :: impl / to_list //! test line 256
-T ok <root>/std/sets.nomi :: impl / insert //! test lines 263-265
-T ok <root>/std/sets.nomi :: impl / union //! test line 272
+T ok <root>/std/sets.nomi :: impl / add //! test lines 172-173
+T ok <root>/std/sets.nomi :: impl / empty_sum //! test lines 182-185
+T ok <root>/std/sets.nomi :: impl / subtract //! test lines 194-195
+T ok <root>/std/sets.nomi :: NonEmptySet //! test lines 208-213
+T ok <root>/std/sets.nomi :: impl / of //! test line 220
+T ok <root>/std/sets.nomi :: impl / size //! test line 227
+T ok <root>/std/sets.nomi :: impl / max //! test line 234
+T ok <root>/std/sets.nomi :: impl / min //! test line 241
+T ok <root>/std/sets.nomi :: impl / map //! test line 248
+T ok <root>/std/sets.nomi :: impl / to_list //! test line 258
+T ok <root>/std/sets.nomi :: impl / insert //! test lines 265-267
+T ok <root>/std/sets.nomi :: impl / union //! test line 274
 T test result: ok. 21 passed, 0 failed
 T
 C signatures
