@@ -106,3 +106,41 @@ func TestUnboundedCrossing_ReadsTheDeclarations(t *testing.T) {
 		t.Fatal("no stdlib adapter is marked Unbounded")
 	}
 }
+
+// TestSeededCrossing_ReadsTheDeclarations holds seededCrossing to the
+// declarations it reads: an intrinsic is seeded exactly when its table
+// entry says so, a stdlib adapter exactly when its row is marked Seeded,
+// and each seeded crossing is pure.
+func TestSeededCrossing_ReadsTheDeclarations(t *testing.T) {
+	m := New(ir.NewModule("seeded"), io.Discard)
+	for name, in := range m.hosts {
+		if m.seededCrossing(name) != in.seeded {
+			t.Errorf("intrinsic %s: seededCrossing says %v, its table entry %v", name, !in.seeded, in.seeded)
+		}
+		if in.seeded && !in.pure {
+			t.Errorf("intrinsic %s is seeded and not pure", name)
+		}
+	}
+	funcs, err := stdlibadapters.Bind(&hostadapt.Env{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name := range funcs {
+		if m.seededCrossing(name) != stdlibadapters.Seeded(name) {
+			t.Errorf("adapter %s: seededCrossing disagrees with its row", name)
+		}
+		if stdlibadapters.Seeded(name) && !m.pureCrossing(name) {
+			t.Errorf("adapter %s is seeded and not pure", name)
+		}
+	}
+	for _, name := range []string{hashValueName, "strings.String.hash", "bytes.Bytes.hash", "decimal.Decimal.hash", "dynamic.Dynamic.hash"} {
+		if !m.seededCrossing(name) {
+			t.Errorf("%s does not count as seeded", name)
+		}
+	}
+	for _, name := range []string{"Map.put", "Set.insert", "List.contains", "strings.String.repeat", "hash.sha256"} {
+		if m.seededCrossing(name) {
+			t.Errorf("%s counts as seeded", name)
+		}
+	}
+}

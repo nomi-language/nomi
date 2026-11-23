@@ -178,7 +178,8 @@ func (m *Machine) ReachCase(c ir.TestCase, sums *CodeSums) CaseReach {
 		boots = append(boots, b, c.Group().Startup)
 	}
 	w := reachWalk{m: m, seen: map[*ir.Func]bool{}, found: map[string]Unretained{},
-		parent: map[*ir.Func]*ir.Func{}, effects: map[string]bool{}, unbounded: map[string]bool{}}
+		parent: map[*ir.Func]*ir.Func{}, effects: map[string]bool{}, unbounded: map[string]bool{},
+		seeded: map[string]bool{}}
 	reached, found := w.run([]*ir.Func{c.Fn()}, boots)
 	out := CaseReach{Unretained: found, Effects: sortedKeys(w.effects), funcs: reached}
 	if len(found) > 0 || sums == nil {

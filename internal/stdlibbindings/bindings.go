@@ -66,6 +66,16 @@ type Binding struct {
 	// call into one, as unbounded and not as an effect. Only a Pure row sets
 	// it (TestEveryUnboundedRowIsPure).
 	Unbounded bool
+	// Seeded marks a Pure function whose answer is a hash keyed by the
+	// run's hash seed (rt's hashkey.go), so the same operands give a
+	// different answer in another run: `strings.String.hash`,
+	// `bytes.Bytes.hash`, `decimal.Decimal.hash` and
+	// `dynamic.Dynamic.hash`. A call to one is no effect. An evaluation
+	// whose answer the compiler keeps for the program's runs (a refinement
+	// rule, a typed literal's handler, a `check`) refuses a call into one,
+	// since its answer could differ when the program runs. Only a Pure row
+	// sets it (TestEverySeededRowIsPure).
+	Seeded bool
 	// Held marks a function that acts only through a value its operand
 	// already holds (a Reader, a Writer, a File, a connection, a request,
 	// a process, a fake, a token reader), whose effect an effects list
@@ -141,6 +151,9 @@ func Pure() map[string]bool { return marked(func(b Binding) bool { return b.Pure
 // Unbounded is the key of every host function whose row is marked
 // Unbounded.
 func Unbounded() map[string]bool { return marked(func(b Binding) bool { return b.Unbounded }) }
+
+// Seeded is the key of every host function whose row is marked Seeded.
+func Seeded() map[string]bool { return marked(func(b Binding) bool { return b.Seeded }) }
 
 // Held is the key of every host function whose row is marked Held.
 func Held() map[string]bool { return marked(func(b Binding) bool { return b.Held }) }
@@ -400,7 +413,7 @@ func RtFuncs() []Binding {
 		{Name: "strings.String.is_lower", Fn: rt.StringIsLower, Pure: true},
 		{Name: "strings.String.replace_in", Fn: rt.StringReplaceIn, Pure: true},
 		{Name: "strings.String.trim", Fn: rt.StringTrim, Pure: true},
-		{Name: "strings.String.hash", Fn: rt.StringHash, Pure: true},
+		{Name: "strings.String.hash", Fn: rt.StringHash, Pure: true, Seeded: true},
 		{Name: "strings.string_compare", Fn: rt.StringCompare, Pure: true},
 		{Name: "strings.String.to_int", Fn: rt.StringToInt, Pure: true},
 		{Name: "strings.String.split_in", Fn: rt.StringSplitIn, Pure: true},
@@ -479,7 +492,7 @@ func RtFuncs() []Binding {
 		{Name: "bytes.Bytes.slice", Fn: rt.BytesSlice, Pure: true},
 		{Name: "bytes.Bytes.concat", Fn: rt.BytesConcat, Pure: true},
 		{Name: "bytes.Bytes.to_string", Fn: rt.BytesToString, Pure: true},
-		{Name: "bytes.Bytes.hash", Fn: rt.BytesHash, Pure: true},
+		{Name: "bytes.Bytes.hash", Fn: rt.BytesHash, Pure: true, Seeded: true},
 		{Name: "bytes.Bytes.contains", Fn: rt.BytesContains, Pure: true},
 		{Name: "bytes.bytes_compare", Fn: rt.BytesCompare, Pure: true},
 		{Name: "strings.String.to_bytes", Fn: rt.StringToBytes, Pure: true},
@@ -519,7 +532,7 @@ func RtFuncs() []Binding {
 		{Name: "float.Float.atan2", Fn: rt.FloatAtan2, Pure: true},
 		{Name: "decimal.Decimal.to_string", Fn: rt.DecimalToString, Pure: true},
 		{Name: "decimal.Decimal.equal", Fn: rt.EqDecimal, Pure: true},
-		{Name: "decimal.Decimal.hash", Fn: rt.DecimalHash, Pure: true},
+		{Name: "decimal.Decimal.hash", Fn: rt.DecimalHash, Pure: true, Seeded: true},
 		{Name: "decimal.Decimal.compare", Fn: rt.DecimalCompare, Pure: true},
 		{Name: "duration.render_nanos", Fn: rt.DurationNanosToString, Pure: true},
 		{Name: "instant.Instant.now", Fn: rt.InstantNow, World: Outside},
@@ -579,7 +592,7 @@ func RtFuncs() []Binding {
 		{Name: "dynamic.Dynamic.as_list", Fn: rt.DynamicAsList, Pure: true},
 		{Name: "dynamic.Dynamic.as_dict", Fn: rt.DynamicAsDict, Pure: true},
 		{Name: "dynamic.Dynamic.is_null", Fn: rt.DynamicIsNull, Pure: true},
-		{Name: "dynamic.Dynamic.hash", Fn: rt.DynamicHashInt, Pure: true},
+		{Name: "dynamic.Dynamic.hash", Fn: rt.DynamicHashInt, Pure: true, Seeded: true},
 		{Name: "dynamic.Dynamic.has", Fn: rt.DynamicHas, Pure: true},
 		{Name: "dynamic.Dynamic.inspect", Fn: rt.DynamicInspect, Pure: true},
 		{Name: "json.Json.to_dynamic", Fn: rt.JsonToDynamic, Pure: true},

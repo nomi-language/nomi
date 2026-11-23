@@ -204,6 +204,10 @@ type hostFn func(m *Machine, pos ir.Pos, args []any) (any, error)
 // that declares it, as an import names it after `std::` (`tasks` for
 // `Task.spawn`), since its key does not always start with it.
 //
+// seeded marks a pure one whose answer is a hash keyed by the run's seed
+// (`vm.hash_value`), which a rule, a literal's handler and a `check` refuse
+// (Effects.Seeded).
+//
 // defaults marks one that answers the payload of its first operand, an
 // Option's Some or a Result's Ok, and otherwise its second operand: an Option
 // or a Result fused in registers (optionfuse.go) takes it as one of the
@@ -211,6 +215,7 @@ type hostFn func(m *Machine, pos ir.Pos, args []any) (any, error)
 type intrinsic struct {
 	fn       hostFn
 	pure     bool
+	seeded   bool
 	held     bool
 	unlisted bool
 	defaults bool
@@ -486,7 +491,7 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		// `String.captures`' groups as the regex's capture type (captureshape.go).
 		captureShapeKey: {fn: captureShapeHost, pure: true},
 		// `Hashable.hash` of a value hashed by its shape (keys.go).
-		hashValueName: {fn: hashValueHost, pure: true},
+		hashValueName: {fn: hashValueHost, pure: true, seeded: true},
 		// std/phrase/format's `variant_name`: an enum value's variant.
 		"phrase/format.variant_name": {fn: variantNameHost, pure: true},
 		"List.compare":               {fn: containerCompareHost("List.compare"), pure: true},

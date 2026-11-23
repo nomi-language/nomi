@@ -67,7 +67,7 @@ type Files map[string][]byte
 
 // GenerateFiles is Generate's source split by family: adapters_gen.go,
 // every adapter that calls no family's package, plus Families, Pure,
-// Unbounded and Held (the rows internal/stdlibbindings marks so) and Known
+// Unbounded, Seeded and Held (the rows internal/stdlibbindings marks so) and Known
 // (whether a row answers a crossing); and for each family
 // adapters_<key>_gen.go, the adapters that call its package, built where
 // the family is, and adapters_no<key>_gen.go, an error-answering stub for
@@ -182,6 +182,7 @@ func splitFamilies(src []byte) (Files, error) {
 	main = append(main, familiesFunc(table.String())...)
 	main = append(main, pureFunc(stdlibbindings.Pure())...)
 	main = append(main, unboundedFunc(stdlibbindings.Unbounded())...)
+	main = append(main, seededFunc(stdlibbindings.Seeded())...)
 	main = append(main, heldFunc(stdlibbindings.Held())...)
 	main = append(main, knownFunc()...)
 	if main, err = format.Source(main); err != nil {
@@ -293,6 +294,15 @@ func unboundedFunc(unbounded map[string]bool) []byte {
 		"// Unbounded reports whether the crossing name lands on an adapter whose\n"+
 			"// row is marked Unbounded: a pure function whose one call's cost grows\n"+
 			"// with an operand's value (stdlibbindings.Binding.Unbounded).\n")
+}
+
+// seededFunc is Seeded, which answers the rows marked Seeded as pureFunc
+// answers Pure.
+func seededFunc(seeded map[string]bool) []byte {
+	return markFunc(seeded, "seeded", "Seeded",
+		"// Seeded reports whether the crossing name lands on an adapter whose\n"+
+			"// row is marked Seeded: a pure function whose answer is a hash keyed by\n"+
+			"// the run's seed (stdlibbindings.Binding.Seeded).\n")
 }
 
 // heldFunc is Held, which answers the rows marked Held as pureFunc answers

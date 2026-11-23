@@ -1,0 +1,171 @@
+package vmhost
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+
+	"github.com/nomi-language/nomi/rt"
+)
+
+// seededHashChild names the variable that makes
+// TestSeededHash_CompileTimeChecksDoNotReadAHash run its cases in the
+// process it is set in, a child started under a hash seed of its own.
+const seededHashChild = "NOMI_SEEDED_HASH_CHILD"
+
+// seededHashShapes is each way a rule or a literal's check can read a hash
+// keyed by the run's seed, as an expression over an Int n and a String s:
+// a String's own hash, Hashable.hash of a String, of a struct whose
+// Hashable is derived, and of a List.
+var seededHashShapes = []struct{ name, expr string }{
+	{"String.hash", "String.hash(s)"},
+	{"Hashable.hash of a String", "Hashable.hash(s)"},
+	{"Hashable.hash of a derived struct", "Hashable.hash(Point{x: n, y: String.length(s)})"},
+	{"Hashable.hash of a List", "Hashable.hash([n, String.length(s)])"},
+}
+
+const seededHashPoint = "struct Point\n    x: Int\n    y: Int\nend\n\nderive Hashable for Point\n\n"
+
+// The compiler runs a refinement's rule, a typed literal's handler and a
+// checked literal's check once, when it checks the program, and a hash is
+// keyed by a seed each run draws. So one of them that can read a hash is
+// an error with its own code, under every seed, and one that builds a Map
+// and reads it back, or hashes an Int, is not: their answers are the same
+// in every run. The cases run here and in two processes started under two
+// seeds, which the children show differ by printing a String's hash.
+func TestSeededHash_CompileTimeChecksDoNotReadAHash(t *testing.T) {
+	if os.Getenv(seededHashChild) != "" {
+		fmt.Printf("hash of a: %d\n", rt.StringHash("a"))
+		seededHashCases(t)
+		return
+	}
+	seededHashCases(t)
+	var hashes, maps []string
+	for _, seed := range []string{"first seed", "second seed"} {
+		cmd := exec.Command(os.Args[0], "-test.run=^TestSeededHash_CompileTimeChecksDoNotReadAHash$", "-test.count=1", "-test.v")
+		cmd.Env = append(os.Environ(), seededHashChild+"=1", "NOMI_HASH_SEED="+seed)
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("under the seed %q the cases fail: %v\n%s", seed, err, out)
+		}
+		hashes = append(hashes, lineStarting(t, out, "hash of a: "))
+		maps = append(maps, lineStarting(t, out, "map rule: "))
+	}
+	if hashes[0] == hashes[1] {
+		t.Fatalf("the two children hash \"a\" alike (%s): the seed did not reach them", hashes[0])
+	}
+	if maps[0] != maps[1] {
+		t.Errorf("a rule that builds a Map answers %q under one seed and %q under the other", maps[0], maps[1])
+	}
+}
+
+// lineStarting is the line of out that starts with prefix.
+func lineStarting(t *testing.T, out []byte, prefix string) string {
+	t.Helper()
+	for _, line := range bytes.Split(out, []byte("\n")) {
+		if s := string(line); strings.HasPrefix(s, prefix) {
+			return s
+		}
+	}
+	t.Fatalf("no line starts with %q:\n%s", prefix, out)
+	return ""
+}
+
+func seededHashCases(t *testing.T) {
+	t.Helper()
+	for _, shape := range seededHashShapes {
+		rule := "import std::io\n\n" + seededHashPoint +
+			"refine Hashed Int when fn n ->\n    s = Int.to_string(n)\n    " + shape.expr + " % 2 == 0\nend\n\n" +
+			"fn main()\n    h: Hashed = 2\n    io.inspect(h)\nend\n"
+		wantSeeded(t, "a rule: "+shape.name, rule)
+
+		handler := "import\n    std::io\n    std::literals.{Fragment, Literal}\nend\n\n" + seededHashPoint +
+			"struct Word\n    text: String\nend\n\n" +
+			"impl Literal for Word\n" +
+			"    fn from_fragments(fragments: List<Fragment<String>>) -> Word\n" +
+			"        n = Iter.count(fragments)\n        s = Int.to_string(n)\n" +
+			"        Word{text: Int.to_string(" + shape.expr + ")}\n" +
+			"    end\nend\n\n" +
+			"fn main()\n    io.print(Word`x`.text)\nend\n"
+		wantSeeded(t, "a typed literal's handler: "+shape.name, handler)
+
+		check := "import\n    std::io\n    std::literals.{CheckedLiteral, Fragment, LiteralError}\nend\n\n" + seededHashPoint +
+			"type Even\n\n" +
+			"impl CheckedLiteral<String, String> for Even\n" +
+			"    fn check(statics: List<String>) -> Result<Unit, LiteralError>\n" +
+			"        n = Iter.count(statics)\n        s = Int.to_string(n)\n" +
+			"        if " + shape.expr + " % 2 == 0 then\n" +
+			"            Ok(Unit)\n" +
+			"        else\n" +
+			"            Err(LiteralError{message: \"odd\", fragment: 0, offset: 0})\n" +
+			"        end\n" +
+			"    end\n\n" +
+			"    fn build(fragments: List<Fragment<String>>) -> String\n" +
+			"        \"${Iter.count(fragments)}\"\n" +
+			"    end\n" +
+			"end\n\n" +
+			"fn main()\n    io.print(Even\"a\")\nend\n"
+		wantSeeded(t, "a checked literal's check: "+shape.name, check)
+	}
+
+	// A rule that builds a Map and reads it back answers by the keys'
+	// insertion order and equality, never by a hash.
+	const mapped = "import std::io\n\n" +
+		"refine Listed String when fn s ->\n" +
+		"    m = {\"z\" => 1, \"a\" => 2, s => 3, \"m\" => 4}\n" +
+		"    Map.keys(m) == [\"z\", \"a\", s, \"m\"] and Map.get(m, s) == Some(3) and Set.contains(Set[s, \"q\"], s)\n" +
+		"end\n\n" +
+		"fn main()\n    l: Listed = \"k\"\n    io.inspect((l, Listed.try_from(\"a\")))\nend\n"
+	fmt.Printf("map rule: %s\n", runSeededHashProgram(t, mapped))
+
+	// Int's hash is the Int itself, which no seed keys, past int64's
+	// range too, so a rule may read it.
+	const ints = "import std::io\n\n" +
+		"refine EvenHash Int when fn n -> Hashable.hash(n) % 2 == 0\n\n" +
+		"fn main()\n" +
+		"    e: EvenHash = 2\n" +
+		"    big = 100000000000000000000 * 3\n" +
+		"    io.inspect((e, Hashable.hash(big) == big, EvenHash.try_from(big), EvenHash.try_from(3)))\n" +
+		"end\n"
+	if got, want := runSeededHashProgram(t, ints), "(2, True, Some(300000000000000000000), None)"; got != want {
+		t.Errorf("a rule over Int's hash prints %q, want %q", got, want)
+	}
+	ds := literalDiagnostics(t, "import std::io\n\nrefine EvenHash Int when fn n -> Hashable.hash(n) % 2 == 0\n\nfn main()\n    o: EvenHash = 3\n    io.inspect(o)\nend\n")
+	if len(ds) != 1 || ds[0].Code != InvalidRefinementCode {
+		t.Errorf("an odd literal of a rule over Int's hash: diagnostics = %v, want one %s", ds, InvalidRefinementCode)
+	}
+}
+
+// wantSeeded fails unless src is refused with one diagnostic, whose code
+// is SeededHashCode. It reads the code, not the message.
+func wantSeeded(t *testing.T, name, src string) {
+	t.Helper()
+	ds := literalDiagnostics(t, src)
+	if len(ds) != 1 || ds[0].Code != SeededHashCode {
+		t.Errorf("%s: diagnostics = %v, want one %s", name, ds, SeededHashCode)
+	}
+}
+
+// runSeededHashProgram loads and runs src and answers its output's one
+// line.
+func runSeededHashProgram(t *testing.T, src string) string {
+	t.Helper()
+	p, err := LoadSource("main", src)
+	if err != nil {
+		var ds Diagnostics
+		if errors.As(err, &ds) {
+			t.Fatalf("the program does not load: %v", ds)
+		}
+		t.Fatalf("the program does not load: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatalf("run: %v\n%s", err, out.String())
+	}
+	return strings.TrimSpace(out.String())
+}

@@ -42,14 +42,20 @@
 //     returning is not an effect, and cost is not either: a Pure function
 //     whose one call costs more as an operand's value grows, rather than
 //     its size, also gets Unbounded, and those evaluations refuse a call
-//     to it as unbounded, since nothing interrupts a call into Go. A
+//     to it as unbounded, since nothing interrupts a call into Go. A Pure
+//     function whose answer is a hash keyed by the run's seed
+//     (`String.hash`) also gets Seeded: a call to it is no effect, but a
+//     refinement rule, a typed literal's handler and a `check` refuse it,
+//     since the compiler runs them once and their answer must hold in
+//     every run. A
 //     function that acts only through a value its operand already holds
 //     gets Held, and an effects list names no call to it. A row that is
 //     not Pure says whether it acts outside the machine, World: Inside or
 //     Outside ("Effects and World" below); TestEveryRowDecidesItsWorld
 //     fails for one that says neither, or is both Pure and Held, or Held
-//     and not Inside, and TestEveryUnboundedRowIsPure for an Unbounded row
-//     that is not Pure.
+//     and not Inside, TestEveryUnboundedRowIsPure for an Unbounded row
+//     that is not Pure, and TestEverySeededRowIsPure for a Seeded row that
+//     is not Pure or is also Unbounded.
 //  3. Run `go generate ./internal/stdlibadapters`.
 //  4. Add recorded cases for the new row
 //     (internal/stdlibadapters/testdata/*.golden).
@@ -187,7 +193,9 @@
 //   - `Pure` on each of its rows whose result depends only on its
 //     operands, since a refinement rule or a typed literal's handler may
 //     only reach those, `Unbounded` beside it where one call's cost grows
-//     with an operand's value, and World on each of the others (step 2);
+//     with an operand's value, `Seeded` beside it where its answer is a
+//     hash keyed by the run's seed, and World on each of the others
+//     (step 2);
 //   - a row in `stdlibInventory` (internal/irbuild/inventory_test.go);
 //   - when its Go code is large and few programs reach it, a family in
 //     internal/stdlibbindings/families, whose tag leaves the package out of
