@@ -26,8 +26,8 @@ func TestAEADKnownAnswers(t *testing.T) {
 	sunscreen := hex.EncodeToString([]byte("Ladies and Gentlemen of the class of '99: " +
 		"If I could offer you only one tip for the future, sunscreen would be it."))
 	for _, c := range []struct {
-		name                                  string
-		engine                                int64
+		name                                   string
+		engine                                 int64
 		key, nonce, plaintext, associated, out string
 	}{
 		{"AES-128-GCM", engineAESGCM, "ab72c77b97cb5fe9a382d9fe81ffdbed", "54cc7dc2c37ec006bcc6d1da",
@@ -114,8 +114,8 @@ func TestAESCTRKnownAnswers(t *testing.T) {
 // secret.
 func TestKeyExchangeKnownAnswers(t *testing.T) {
 	for _, c := range []struct {
-		name                            string
-		curve                           int64
+		name                          string
+		curve                         int64
 		private, public, peer, shared string
 	}{
 		{"X25519", 0, "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a",
@@ -180,10 +180,10 @@ func TestKeyExchangeRefusals(t *testing.T) {
 	}
 	p256Order := "ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551"
 	for _, c := range []struct {
-		name    string
-		valid   func(int64, []byte) bool
-		curve   int64
-		data    string
+		name  string
+		valid func(int64, []byte) bool
+		curve int64
+		data  string
 	}{
 		{"a zero P-256 scalar", PrivateIsValid, 1, "0000000000000000000000000000000000000000000000000000000000000000"},
 		{"P-256's order as a scalar", PrivateIsValid, 1, p256Order},

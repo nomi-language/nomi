@@ -18,6 +18,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdrandom"
 	"github.com/nomi-language/nomi/internal/stdregex"
 	"github.com/nomi-language/nomi/internal/stdstrings"
+	"github.com/nomi-language/nomi/internal/stdsystem"
 	"github.com/nomi-language/nomi/internal/stdtoml"
 	"github.com/nomi-language/nomi/internal/stdwasm"
 	"github.com/nomi-language/nomi/internal/stdxml"
@@ -62,7 +63,7 @@ type Binding struct {
 	// and `sqrt_exact` (their scale), `decimal.Decimal.pow` (its exponent),
 	// `hash.pbkdf2_sha256` (its iterations), `hash.shake128`, `shake256`
 	// and `bytes.Bytes.fill` (the length asked for), `compress/host.decode`
-	// and `gzip_member` (the limit the data may expand to), and
+	// and `decode_at` (the limit the data may expand to), and
 	// `wasm/host.compile` and `wasm/host.run` (what the module's code
 	// does). A call into Go is not interrupted, and an
 	// evaluation's steps bound only the size of what it builds, so an
@@ -352,13 +353,28 @@ func Funcs() []Binding {
 		{Name: "key_exchange/host.public_is_valid", Fn: stdcipher.PublicIsValid, Pure: true},
 		{Name: "key_exchange/host.public_of", Fn: stdcipher.PublicOf, Pure: true},
 		{Name: "key_exchange/host.shared_secret", Fn: stdcipher.SharedSecret, Pure: true},
+		// std/system reads facts of the machine and the process when it is
+		// called, which the compiler's machine would answer differently:
+		// Outside, with no class, since every target answers each, if only
+		// with Unsupported (internal/stdsystem's package doc).
+		{Name: "system/host.os", Fn: stdsystem.OS, World: Outside},
+		{Name: "system/host.arch", Fn: stdsystem.Arch, World: Outside},
+		{Name: "system/host.cpu_count", Fn: stdsystem.CPUCount, World: Outside},
+		{Name: "system/host.hostname", Fn: stdsystem.Hostname, World: Outside},
+		{Name: "system/host.executable", Fn: stdsystem.Executable, World: Outside},
+		{Name: "system/host.home_dir", Fn: stdsystem.HomeDir, World: Outside},
+		{Name: "system/host.cache_dir", Fn: stdsystem.CacheDir, World: Outside},
+		{Name: "system/host.config_dir", Fn: stdsystem.ConfigDir, World: Outside},
+		{Name: "system/host.data_dir", Fn: stdsystem.DataDir, World: Outside},
+		{Name: "system/host.user", Fn: stdsystem.User, World: Outside},
+		{Name: "system/host.memory", Fn: stdsystem.Memory, World: Outside},
 		// A whole-value decode costs what its limit lets the data expand to, a
 		// value: Unbounded. An encode costs what its data's size does. The
 		// streams act through the Reader or Writer they wrap: Held.
 		{Name: "compress/host.encode", Fn: stdcompress.Encode, Pure: true},
 		{Name: "compress/host.decode", Fn: stdcompress.Decode, Pure: true, Unbounded: true},
 		{Name: "compress/host.gzip_header", Fn: stdcompress.GzipHeader, Pure: true},
-		{Name: "compress/host.gzip_member", Fn: stdcompress.GzipMember, Pure: true, Unbounded: true},
+		{Name: "compress/host.decode_at", Fn: stdcompress.DecodeAt, Pure: true, Unbounded: true},
 		{Name: "compress/host.reader", Fn: stdcompress.Reader, World: Inside, Held: true},
 		{Name: "compress/host.writer", Fn: stdcompress.Writer, World: Inside, Held: true},
 		{Name: "compress/host.encoding_reader", Fn: stdcompress.EncodingReader, World: Inside, Held: true},
@@ -465,12 +481,9 @@ func RtFuncs() []Binding {
 		{Name: "hash.shake256", Fn: stdhash.Shake256, Pure: true, Unbounded: true},
 		{Name: "hash.equal_in_constant_time", Fn: rt.EqualInConstantTime, Pure: true},
 		{Name: "hash.pbkdf2_sha256", Fn: rt.PBKDF2SHA256, Pure: true, Unbounded: true},
-		{Name: "hash.hkdf_sha256", Fn: rt.HKDFSHA256, Pure: true},
-		{Name: "hash.hkdf_sha512", Fn: rt.HKDFSHA512, Pure: true},
-		{Name: "hash.hkdf_extract_sha256", Fn: rt.HKDFExtractSHA256, Pure: true},
-		{Name: "hash.hkdf_extract_sha512", Fn: rt.HKDFExtractSHA512, Pure: true},
-		{Name: "hash.hkdf_expand_sha256", Fn: rt.HKDFExpandSHA256, Pure: true},
-		{Name: "hash.hkdf_expand_sha512", Fn: rt.HKDFExpandSHA512, Pure: true},
+		{Name: "hash.hkdf_by", Fn: stdhash.HKDF, Pure: true},
+		{Name: "hash.hkdf_extract_by", Fn: stdhash.HKDFExtract, Pure: true},
+		{Name: "hash.hkdf_expand_by", Fn: stdhash.HKDFExpand, Pure: true},
 		{Name: "signatures/host.generate_ed25519", Fn: stdhttp.SigGenerateEd25519, World: Outside},
 		{Name: "signatures/host.generate_p256", Fn: stdhttp.SigGenerateP256, World: Outside},
 		{Name: "signatures/host.generate_rsa", Fn: stdhttp.SigGenerateRSA, World: Outside},
@@ -572,6 +585,7 @@ func RtFuncs() []Binding {
 		{Name: "decimal.Decimal.compare", Fn: rt.DecimalCompare, Pure: true},
 		{Name: "duration.render_nanos", Fn: rt.DurationNanosToString, Pure: true},
 		{Name: "instant.Instant.now", Fn: rt.InstantNow, World: Outside},
+		{Name: "instant.Monotonic.now", Fn: rt.MonotonicNow, World: Outside},
 		{Name: "int.Int.to_codepoint", Fn: rt.IntToCodepoint, Pure: true},
 		{Name: "code_points.Codepoint.to_string", Fn: rt.CodepointToString, Pure: true},
 		{Name: "code_points.Codepoint.is_letter", Fn: rt.CodepointIsLetter, Pure: true},
@@ -862,6 +876,12 @@ func RtFuncs() []Binding {
 		{Name: "process/host.wait", Fn: stdprocess.Wait, World: Inside, Held: true},
 		{Name: "process/host.captured", Fn: stdprocess.Captured, World: Inside, Held: true},
 		{Name: "process/host.kill", Fn: stdprocess.Kill, World: Inside, Held: true},
+		// Signalling and the child's id act through the Child the program
+		// holds. This process's own id is read from outside the machine, as
+		// std/system's facts are, and every target answers it: no class.
+		{Name: "process/host.child_id", Fn: stdprocess.ChildID, World: Inside, Held: true},
+		{Name: "process/host.signal", Fn: stdprocess.Signal, World: Inside, Held: true},
+		{Name: "process/host.id", Fn: stdprocess.ID, World: Outside},
 		{Name: "process/host.new_fake", Fn: stdprocess.NewFake, World: Inside},
 		{Name: "process/host.fake_answer", Fn: stdprocess.FakeAnswer, World: Inside, Held: true},
 		{Name: "process/host.fake_refuse", Fn: stdprocess.FakeRefuse, World: Inside, Held: true},

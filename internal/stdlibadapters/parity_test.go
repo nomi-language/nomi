@@ -353,6 +353,18 @@ func passwordsCases() map[string][]argSet {
 // verify; SP 800-38A's first AES-CTR block and a key AES refuses; RFC
 // 7748's X25519 pair, keys each curve refuses, a low-order X25519 point,
 // and a fresh key by shape, since it is random.
+// systemCases covers std/system/host's rows by shape alone, since each
+// answers a fact of the machine the test runs on; internal/stdsystem's
+// tests hold the values to Go's own.
+func systemCases() map[string][]argSet {
+	c := map[string][]argSet{}
+	for _, name := range []string{"os", "arch", "cpu_count", "hostname", "executable", "home_dir", "cache_dir",
+		"config_dir", "data_dir", "user", "memory"} {
+		c["system/host."+name] = []argSet{{args: a(), shapeOnly: true}}
+	}
+	return c
+}
+
 func cipherCases() map[string][]argSet {
 	b := func(text string) any { return rt.Bytes(text) }
 	h := func(text string) any { return rt.Bytes(mustHex(text)) }
@@ -407,7 +419,9 @@ func compressCases() map[string][]argSet {
 		"compress/host.decode": sets(a(i(0), b(hi), i(100), none), a(i(0), b(hi), i(1), none),
 			a(i(0), b(hi[:12]), i(100), none), a(i(1), b(hi), i(100), none), a(i(2), b(""), i(100), none)),
 		"compress/host.gzip_header": sets(a(b(hi), i(0)), a(b("not gzip"), i(0))),
-		"compress/host.gzip_member": sets(a(b(hi+hi), i(0), i(100)), a(b(hi+hi), i(int64(len(hi))), i(100)), a(b(hi), i(0), i(1))),
+		"compress/host.decode_at": sets(a(i(0), b(hi+hi), i(0), i(100), none), a(i(0), b(hi+hi), i(int64(len(hi))), i(100), none),
+			a(i(0), b(hi), i(0), i(1), none), a(i(2), b(rawOf("hi")+"after"), i(0), i(100), none),
+			a(i(1), b(hi+"after"), i(0), i(100), none)),
 		"compress/host.reader":      {{args: a(i(0), rt.ReaderFromBytes(rt.Bytes(hi)), none), shapeOnly: true}},
 		"compress/host.writer": {{args: a(i(0), rt.WriterToMemory(), i(-1), s(""), s(""), i(0), i(255), none),
 			shapeOnly: true}},
@@ -760,6 +774,7 @@ func TestParity_EveryBindingReproducesItsRecordedOutcomes(t *testing.T) {
 	p.run(tomlCases())
 	p.run(passwordsCases())
 	p.run(cipherCases())
+	p.run(systemCases())
 	p.run(compressCases())
 	p.regex()
 

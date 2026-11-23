@@ -972,7 +972,7 @@ end
 	if len(errs) == 0 {
 		t.Fatalf("expected Range<String> to fail Iter materialization")
 	}
-	const want = "no impl of `Discrete` for `String` (required via interface-typed param/field)"
+	const want = "no impl of `Discrete` for `String` (required by parameter `source` of `Iter.to_list`)"
 	if len(errs) != 1 || errs[0].Message != want {
 		t.Fatalf("want the one error %q, got: %v", want, errs)
 	}

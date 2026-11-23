@@ -117,10 +117,6 @@ func (g *gen) stdIfaceCallRecord(iface analysis.StdType, method string, args int
 	return rc
 }
 
-// testingCheck is std/testing's `check`, a keyword form the builder lowers
-// itself (testingCheck).
-var testingCheck = analysis.StdFunc{Module: "std/testing", Name: "check"}
-
 // stdRoute is a route of the builder's own for a std function, instead of
 // a call of its body.
 type stdRoute uint8

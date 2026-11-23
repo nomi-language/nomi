@@ -170,18 +170,20 @@ func TestIn_AnElementMissingTheImplsBoundIsOneError(t *testing.T) {
 	// a function has none.
 	const op = "struct P\n    f: (Int) -> Int\nend\n\n"
 	help := "`P` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for P` block that leaves it out"
-	equatable := "no impl of `Equatable` for `P` (required via membership test `in`) | " + help
+	equatable := func(recv string) string {
+		return "no impl of `Equatable` for `P` (required via membership test `in`) | `" + recv + "`'s `Contains` impl requires `T: Equatable` | " + help
+	}
 	for name, tc := range map[string]struct {
 		src  string
 		want string
 		line int
 		col  int
 	}{
-		"a list":          {op + "fn f(p: P) -> Bool\n    p in [p]\nend", equatable, 6, 10},
-		"a vector":        {op + "fn f(p: P) -> Bool\n    p in Vector[p]\nend", equatable, 6, 10},
-		"a tuple element": {op + "fn f(p: P) -> Bool\n    (1, p) in [(1, p)]\nend", equatable, 6, 15},
+		"a list":          {op + "fn f(p: P) -> Bool\n    p in [p]\nend", equatable("List<T>"), 6, 10},
+		"a vector":        {op + "fn f(p: P) -> Bool\n    p in Vector[p]\nend", equatable("Vector<T>"), 6, 10},
+		"a tuple element": {op + "fn f(p: P) -> Bool\n    (1, p) in [(1, p)]\nend", equatable("List<T>"), 6, 15},
 		"the call it stands for": {op + "fn f(p: P) -> Bool\n    Contains.contains([p], p)\nend",
-			"no impl of `Equatable` for `P` (required via call site) | " + help, 6, 22},
+			"no impl of `Equatable` for `P` (required via call site) | `List<T>`'s `Contains` impl requires `T: Equatable` | " + help, 6, 22},
 		"a program's impl with a bound": {p + `struct Bag<T>
     items: List<T>
 end
@@ -194,7 +196,7 @@ end
 
 fn f(b: Bag<P>, p: P) -> Bool
     p in b
-end`, "no impl of `Comparable` for `P` (required via membership test `in`) | add `derive Comparable` to `P` or write an `impl Comparable for P` block", 16, 10},
+end`, "no impl of `Comparable` for `P` (required via membership test `in`) | `Bag<T>`'s `Contains` impl requires `T: Comparable` | add `derive Comparable` to `P` or write an `impl Comparable for P` block", 16, 10},
 	} {
 		fa, errs := checkSourceWithStdlib(tc.src + "\n")
 		errs = append(errs, analysis.FinalizeCoherence(fa)...)

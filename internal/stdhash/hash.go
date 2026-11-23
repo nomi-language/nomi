@@ -1,6 +1,7 @@
 package stdhash
 
 import (
+	"crypto/hkdf"
 	"crypto/hmac"
 	"crypto/md5"
 	"crypto/sha1"
@@ -147,6 +148,56 @@ func clone(h hash.Hash) hash.Hash {
 		panic(fmt.Sprintf("hash: a state does not clone: %v", err))
 	}
 	return c
+}
+
+// HKDF is std/hash's `hkdf`: RFC 5869's HKDF with the HMAC over code's
+// algorithm, over secret, salt and info, length bytes long, or why that
+// length is past HKDF's limit of 255 blocks of the digest's size.
+func HKDF(code int64, secret, salt, info rt.Bytes, length rt.Int) rt.Result[rt.Bytes, string] {
+	n, err := hkdfLength(code, length)
+	if err != nil {
+		return rt.Err[rt.Bytes](err.Error())
+	}
+	key, err := hkdf.Key(maker(code), []byte(secret), []byte(salt), string(info), n)
+	if err != nil {
+		return rt.Err[rt.Bytes](err.Error())
+	}
+	return rt.Ok[rt.Bytes, string](rt.Bytes(key))
+}
+
+// HKDFExtract is std/hash's `hkdf_extract`: HKDF's extract step, the
+// pseudorandom key of secret and salt, as long as code's digest.
+func HKDFExtract(code int64, secret, salt rt.Bytes) rt.Bytes {
+	key, err := hkdf.Extract(maker(code), []byte(secret), []byte(salt))
+	if err != nil {
+		panic("hash.hkdf_extract: " + err.Error()) // only FIPS 140-only mode fails, and it is off
+	}
+	return rt.Bytes(key)
+}
+
+// HKDFExpand is std/hash's `hkdf_expand`: HKDF's expand step, length bytes
+// from the pseudorandom key and info, or why length is past the limit.
+func HKDFExpand(code int64, key, info rt.Bytes, length rt.Int) rt.Result[rt.Bytes, string] {
+	n, err := hkdfLength(code, length)
+	if err != nil {
+		return rt.Err[rt.Bytes](err.Error())
+	}
+	out, err := hkdf.Expand(maker(code), []byte(key), string(info), n)
+	if err != nil {
+		return rt.Err[rt.Bytes](err.Error())
+	}
+	return rt.Ok[rt.Bytes, string](rt.Bytes(out))
+}
+
+// hkdfLength is length as the int crypto/hkdf takes, or why it is past 255
+// blocks of code's digest. std declares length a PositiveInt of any size,
+// and one past int64 is past the limit too.
+func hkdfLength(code int64, length rt.Int) (int, error) {
+	most := 255 * maker(code)().Size()
+	if n := length.Saturated(); n <= int64(most) {
+		return int(n), nil
+	}
+	return 0, fmt.Errorf("an HKDF key over %s is at most %d bytes, got %s", algorithms[code].name, most, length)
 }
 
 // Shake128 is std/hash's `shake128`: length bytes of SHAKE128 (FIPS 202)

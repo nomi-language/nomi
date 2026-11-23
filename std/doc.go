@@ -247,9 +247,9 @@
 // with std::cipher. The Nomi side holds each algorithm's lengths, checks
 // keys and nonces, and draws a seal's nonce and a cipher key with
 // `random.secure_bytes`, so every crossing but a key-exchange key's
-// generation is a Pure row. HKDF is `hash.hkdf_*` over Go's crypto/hkdf in
-// rt/digest.go. None is in a family, so a program that encrypts runs on the
-// lean runner.
+// generation is a Pure row. HKDF is `hash.hkdf` over Go's crypto/hkdf in
+// internal/stdhash, with the HMAC of any `hash.Algorithm`. None is in a
+// family, so a program that encrypts runs on the lean runner.
 //
 // # Compression
 //
@@ -264,6 +264,25 @@
 // that compresses runs on the lean runner. Formats whose engines Go's
 // standard library lacks (zstd, brotli) belong in lib/, compiled to
 // WebAssembly as lib/image's codecs are.
+//
+// # System information and the monotonic clock
+//
+// std/system is Nomi over std/system/host, internal/stdsystem (its package
+// doc): the operating system, the architecture, the CPU count, the
+// hostname, the executable's path, the user, the user's directories and
+// the memory the program holds. Each row is Outside with no class: every
+// target answers it, a js/wasm or wasip1 module with `Error.Unsupported`
+// for what it has none of, so nothing refuses a program at build. The
+// directories read the process's environment in the host, not the
+// program's `Startup`. std/process's `process.id` is a row of the same
+// kind in std/process/host.
+//
+// std/instant's `Monotonic` is an opaque Int of nanoseconds since a reading
+// rt takes when the process starts (rt.MonotonicNow), on Go's monotonic
+// clock, which setting the wall clock does not move. Under a virtual clock
+// the reading is the bubble's clock, so a test's sleeps add up exactly.
+// It has a row in internal/irbuild's opaqueSpecs, since `Monotonic.now`'s
+// Go signature names it.
 //
 // # Object storage
 //
