@@ -125,6 +125,17 @@ func (c *checker) recordTypeQualifiedImplDemand(n *ast.Call, fa *ast.FieldAccess
 	if declaresInterfaceBound(ft, subs, providers[0]) {
 		return
 	}
+	// A derive's block that writes no function (derivesByShape) has no
+	// function whose bounds check the call, and the demand below reaches
+	// only named types: the call is checked as its interface-qualified
+	// spelling is, so `Option.hash(Some(inc))` is refused as
+	// `Hashable.hash(Some(inc))` is.
+	if it := c.implementedInterface(ownerBase, providers[0]); it != nil {
+		if b := c.fa.implBlockFor(recv, ifaceName, ifaceOrigin, nil); b != nil && derivesByShape(b) &&
+			c.reportSelfUnmet(n, recv, it, ownerBase+"."+fa.Field.Name) {
+			return
+		}
+	}
 	c.recordBoundConformance(recv, ifaceName, ifaceOrigin, c.recPos(n.Line, n.Col), RecordingKindCallSite)
 }
 

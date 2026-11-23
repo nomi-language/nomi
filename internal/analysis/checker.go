@@ -11819,13 +11819,7 @@ func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *I
 		// (refinement_impls.go).
 		c.report(refinementMakesBaseError(n.Line, n.Col, sub, iface, fmt.Sprintf("`%s.%s`", iface.Name, fa.Field.Name)))
 		return true
-	} else if !IsSynthesizedLine(n.Line) && c.interfaceSelfUnmet(concrete, iface) {
-		// A derived body's calls are the derive's: CheckDeriveBounds
-		// reports such a component at its field (jsonFieldGap).
-		shown := c.shownInterfaceFor(concrete, iface, false)
-		c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
-			"%s does not implement %s (required by `%s.%s`)", concrete, shown, shown, fa.Field.Name)}.WithHint(
-			c.boundHelp(concrete, iface)))
+	} else if c.reportSelfUnmet(n, concrete, iface, c.shownInterfaceFor(concrete, iface, false)+"."+fa.Field.Name) {
 		return true
 	}
 	restoreSubjects := c.enterSelfDemandSubjects(n.Args)
@@ -11834,6 +11828,25 @@ func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *I
 	c.recordInferredBoundOnTypeParam(concrete, iface.Name)
 	c.attachDispatchImpl(fa, iface, concrete)
 	return errored
+}
+
+// reportSelfUnmet reports, at the call n, that concrete, the self an
+// interface's function is called at, has no impl of iface
+// (interfaceSelfUnmet), and whether it did: `Hashable.hash(Some(inc))`,
+// and `Option.hash(Some(inc))` at a derived block, which writes no
+// function whose bounds would check it (recordTypeQualifiedImplDemand).
+// by is the call's function as written. A derived body's calls are the
+// derive's: CheckDeriveBounds reports such a component at its field
+// (jsonFieldGap).
+func (c *checker) reportSelfUnmet(n *ast.Call, concrete Type, iface *InterfaceType, by string) bool {
+	if IsSynthesizedLine(n.Line) || !c.interfaceSelfUnmet(concrete, iface) {
+		return false
+	}
+	shown := c.shownInterfaceFor(concrete, iface, false)
+	c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
+		"%s does not implement %s (required by `%s`)", concrete, shown, by)}.WithHint(
+		c.boundHelp(concrete, iface)))
+	return true
 }
 
 // interfaceSelfUnmet reports whether an interface-qualified call's solved

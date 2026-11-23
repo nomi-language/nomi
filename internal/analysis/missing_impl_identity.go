@@ -38,7 +38,7 @@ import "github.com/nomi-language/nomi/internal/ast"
 //
 // Every interface impl, a FuncDef in `IfaceMethodImpls`, a `host fn` in
 // `IfaceMethodImplExterns`, or a derive's block that writes no function in
-// `ImplBlocks` (a derived Equatable, Debug or Display), under its receiver's declaring origin and base
+// `ImplBlocks` (a derived Equatable, Hashable, Debug or Display), under its receiver's declaring origin and base
 // name, and its interface's declaring origin and name as those maps,
 // `Impls` and `ImplManifest` spell it: the declaration's bare name
 // (implInterfaceName, so an import alias in the header names the interface
@@ -231,8 +231,8 @@ func recordImplsByIdentity(idx *ProjectImplIndex, filesByKey, own map[string]*Fi
 			}
 		}
 	}
-	// A derive's block that writes no function (a derived Debug or
-	// Display, derivesByShape) is on neither map, and supplies its
+	// A derive's block that writes no function (a derived Equatable,
+	// Hashable, Debug or Display, derivesByShape) is on neither map, and supplies its
 	// interface all the same: each such block of the files idx folds
 	// (own), which their types record (FileAnalysis.ImplBlocks).
 	for home, fa := range own {

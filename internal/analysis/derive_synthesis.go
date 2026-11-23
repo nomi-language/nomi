@@ -451,8 +451,6 @@ func synthesizeDeriveFor(ifaceName string, typeNode ast.Node, options ast.Node, 
 	var fns []ast.Node
 	opts := parseDeriveOptionsForSynthesis(ifaceName, options)
 	switch ifaceName {
-	case "Hashable":
-		fns = synthesizeDeriveHashable(typeNode, site)
 	case "Comparable":
 		fns = synthesizeDeriveComparable(typeNode, site)
 	case "ToJson":
@@ -473,14 +471,16 @@ func synthesizeDeriveFor(ifaceName string, typeNode ast.Node, options ast.Node, 
 
 // deriveByShape are the derivable interfaces whose derive writes an impl
 // block with no function (derivedShapeBlock), answered by the type's shape:
-// Equatable compares it, Debug and Display render it. bounded says the
-// derive implies the interface as a bound on the type's parameters (spec
-// §12 *Generic types*), which Debug, always met, does not.
+// Equatable compares it, Hashable hashes it, Debug and Display render it.
+// bounded says the derive implies the interface as a bound on the type's
+// parameters (spec §12 *Generic types*), which Debug, always met, does
+// not.
 var deriveByShape = map[string]struct {
 	kind    synthKind
 	bounded bool
 }{
 	"Equatable": {synthKindEquatable, true},
+	"Hashable":  {synthKindHashable, true},
 	"Debug":     {synthKindDebug, false},
 	"Display":   {synthKindDisplay, true},
 }
@@ -983,13 +983,13 @@ func fieldBindName(field, suffix string) string {
 //
 // The reserved band starts at `baseLine`; we walk by column within that
 // line and roll to baseLine+1 once a line would exceed 16383 columns.
-// Callers (synthesizeDeriveHashable) call nextSynthBase() to claim a
+// Callers (synthesizeDeriveComparable) call nextSynthBase() to claim a
 // disjoint band per FuncDef.
 //
-// Contract for new synthesizers (Tasks 10-12 — Hashable, Comparable,
-// Debug — and any future @derive emitters): every synthesizer must
+// Contract for synthesizers (Comparable, the JSON derives, Variants,
+// the name-only Debug, and any future one): every synthesizer must
 // extend the uniquifyState.node walker when it introduces a new
-// ast.Node kind into synthesized output (Block, IntLit, StringLit,
+// ast.Node kind into synthesized output (Block, StringLit,
 // Lambda, If, StructLit, etc.). The walker's default case panics so
 // unhandled types fail loudly during development rather than silently
 // retaining the FuncDef's (line, col) and triggering position-aliasing
@@ -1279,10 +1279,6 @@ func (s *uniquifyState) node(n ast.Node) {
 		s.node(ep)
 		e.Line, e.Col = ep.Line, ep.Col
 		s.node(e.Value)
-	case *ast.IntLit:
-		// Leaf node — Hashable synthesizer emits these for the mix
-		// multiplier (31) and per-variant tag indices.
-		e.Line, e.Col = s.bump()
 	case *ast.StringLit:
 		// Leaf node — Debug synthesizer emits these for static-string
 		// bodies (empty struct, bare enum variant, zero-sized distinct).
@@ -2644,271 +2640,6 @@ func boundedTypeParams(typeParams []ast.TypeParam, ifaceName string, line, col i
 }
 
 // ---------------------------------------------------------------------------
-// Hashable synthesizer
-// ---------------------------------------------------------------------------
-
-// synthesizeDeriveHashable emits a single `impl Hashable for T { fn hash(value: T) -> Int }`
-// block whose body is structurally appropriate for the type's shape:
-//
-//   - Struct: left-fold mix `Hashable.hash(value.f0) * 31 + Hashable.hash(value.f1) * 31 + ...`.
-//     0-field struct: body is `0`. 1-field: bare `Hashable.hash(value.f)` (no mix).
-//   - Enum: outer `case value` with one branch per variant; branch body mixes
-//     the variant's declaration index (as IntLit) with the structural hash of
-//     its payload. Bare variant: just the index. Variant index is per
-//     spec §12 *Derive* — declaration order determines hash buckets.
-//   - Distinct type: zero-sized → 0; tuple inner → unwrap then mix component
-//     hashes; primitive / generic / qualified → unwrap then delegate to
-//     `Hashable.hash` on the inner value.
-//
-// Position info on every synthesized node points at the type decl's line/col
-// during construction; uniquifyPositions then walks the result and stamps
-// unique (line, col) per node so the analyzer's References / Definitions maps
-// don't suffer from position aliasing.
-func synthesizeDeriveHashable(typeNode ast.Node, site synthSite) []ast.Node {
-	typeName, ok := typeDeclName(typeNode)
-	if !ok {
-		return nil
-	}
-	line := site.base(synthKindHashable)
-	col := 1
-
-	body := hashableBody(typeNode, line, col)
-	if body == nil {
-		return nil
-	}
-
-	srcParams := typeDeclTypeParams(typeNode)
-	fn := &ast.FuncDef{
-		Name:       "hash",
-		TypeParams: boundedTypeParams(srcParams, "Hashable", line, col),
-		Params: []ast.Param{
-			{Name: "value", TypeAnnotation: receiverTypeExpr(typeName, srcParams, line, col), Line: line, Col: col},
-		},
-		ReturnTypeExpr: &ast.SimpleType{Name: "Int", Line: line, Col: col},
-		Body:           &ast.Block{Stmts: body, Line: line, Col: col},
-		Line:           line,
-		Col:            col,
-	}
-	uniquifyPositions(fn, line)
-	return []ast.Node{fn}
-}
-
-// hashableBody returns the statement list for the synthesized hash fn body,
-// dispatched on the type decl's shape. Each value-position expression is
-// wrapped in *ast.ExprStmt to match what the parser produces for top-level
-// block statements.
-func hashableBody(typeNode ast.Node, line, col int) []ast.Node {
-	switch t := typeNode.(type) {
-	case *ast.StructDef:
-		return []ast.Node{exprStmt(hashableStructExpr(t.Fields, "value", line, col), line, col)}
-	case *ast.EnumDef:
-		return []ast.Node{exprStmt(hashableEnumExpr(t, line, col), line, col)}
-	case *ast.TypeDef:
-		return hashableDistinctStmts(t, line, col)
-	case *ast.ExternType:
-		// Derive-as-assertion (spec §12 *Host types*): all values of a
-		// trivial-structure host type are equal, so they share one hash
-		// bucket — the equals/hash agreement law holds by construction.
-		return []ast.Node{exprStmt(intLit(0, line, col), line, col)}
-	}
-	return nil
-}
-
-// hashableStructExpr builds the left-fold mix of `Hashable.hash(<obj>.f)`
-// for each field. obj names the receiver ("value" at top level, or a binding
-// like a struct-pattern field name from an enum-variant case body). For
-// 0-field structs the result is the bare `0` int literal; for 1-field, the
-// bare `Hashable.hash(obj.f)` call (no mix).
-func hashableStructExpr(fields []ast.StructField, obj string, line, col int) ast.Node {
-	if len(fields) == 0 {
-		return intLit(0, line, col)
-	}
-	parts := make([]ast.Node, len(fields))
-	for i, f := range fields {
-		parts[i] = hashableHashCall(
-			fieldAccess(identExpr(obj, line, col), f.Name, line, col),
-			line, col,
-		)
-	}
-	return mixHashChain(parts, line, col)
-}
-
-// hashableEnumExpr builds the outer `case value { ... }` expression. Each
-// variant's branch body is `<index> * 31 + <payload hash>`, or just `<index>`
-// for bare variants. Variant declaration order determines the index — same
-// as the spec §12 *Derive* description for `@derive Hashable` on enums.
-func hashableEnumExpr(e *ast.EnumDef, line, col int) ast.Node {
-	branches := make([]ast.CaseBranch, 0, len(e.Variants))
-	for i, v := range e.Variants {
-		branches = append(branches, ast.CaseBranch{
-			Pattern: enumVariantPattern(e.Name, v, "_v", line, col),
-			Body:    hashableVariantBody(v, i, line, col),
-			Line:    line,
-			Col:     col,
-		})
-	}
-	return &ast.Case{
-		Value:    identExpr("value", line, col),
-		Branches: branches,
-		Line:     line,
-		Col:      col,
-	}
-}
-
-// hashableVariantBody builds the per-variant branch body:
-//
-//   - bare:                 IntLit(index)
-//   - positional arity 1:   index * 31 + Hashable.hash(v0)
-//   - positional arity N:   index * 31 + (Hashable.hash(v0) * 31 + Hashable.hash(v1) ...)
-//   - struct, 0 fields:     IntLit(index)
-//   - struct, N fields:     index * 31 + (Hashable.hash(v_<f>) ... mix)
-//   - embedded:             index * 31 + Hashable.hash(v0)
-//
-// The variant pattern's binding suffix is "_v" (see enumVariantPattern call
-// in hashableEnumExpr); `positionalBindName(i, "_v")` yields `v0`, `v1`, ...
-// and struct patterns bind each field as `v_<field>` (fieldBindName).
-func hashableVariantBody(v ast.EnumVariant, index int, line, col int) ast.Node {
-	idx := intLit(int64(index), line, col)
-	switch v.Kind {
-	case "bare":
-		return idx
-	case "positional":
-		arity := 1
-		if ws := writtenParts(v.DataTypeExpr); ws != nil {
-			arity = len(ws)
-		}
-		parts := make([]ast.Node, arity)
-		for i := 0; i < arity; i++ {
-			parts[i] = hashableHashCall(identExpr(positionalBindName(i, "_v"), line, col), line, col)
-		}
-		return mixHash(idx, mixHashChain(parts, line, col), line, col)
-	case "struct":
-		if len(v.Fields) == 0 {
-			return idx
-		}
-		parts := make([]ast.Node, len(v.Fields))
-		for i, f := range v.Fields {
-			parts[i] = hashableHashCall(identExpr(fieldBindName(f.Name, "_v"), line, col), line, col)
-		}
-		return mixHash(idx, mixHashChain(parts, line, col), line, col)
-	case "embedded":
-		return mixHash(
-			idx,
-			hashableHashCall(identExpr(positionalBindName(0, "_v"), line, col), line, col),
-			line, col,
-		)
-	}
-	return idx
-}
-
-// hashableDistinctStmts handles `type Name InnerType` and zero-sized
-// `type Name`. Zero-sized → body is the IntLit `0`. For tuple inner: unwrap
-// then mix the component hashes via tuple-element field access on the
-// unwrapped binding (`inner.first`, `inner.second`, ...). For non-tuple inner:
-// unwrap then delegate to `Hashable.hash(inner)` on the unwrapped value.
-func hashableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
-	if t.InnerTypeExpr == nil {
-		return []ast.Node{exprStmt(intLit(0, line, col), line, col)}
-	}
-	stmts := []ast.Node{
-		distinctUnwrap(t.Name, "inner", identExpr("value", line, col), line, col),
-	}
-	if ws := writtenParts(t.InnerTypeExpr); ws != nil {
-		parts := make([]ast.Node, len(ws))
-		for i := range ws {
-			parts[i] = hashableHashCall(
-				fieldAccess(identExpr("inner", line, col), tupleItemName(i), line, col),
-				line, col,
-			)
-		}
-		stmts = append(stmts, exprStmt(mixHashChain(parts, line, col), line, col))
-		return stmts
-	}
-	stmts = append(stmts, exprStmt(
-		hashableHashCall(identExpr("inner", line, col), line, col),
-		line, col,
-	))
-	return stmts
-}
-
-// hashableHashCall wraps an argument expression in `Hashable.hash(<arg>)`.
-// The callee is FieldAccess on the `Hashable`
-// type-ident so the call routes through the same interface-qualified
-// dispatch path as user-written `Hashable.hash(x)`.
-func hashableHashCall(arg ast.Node, line, col int) ast.Node {
-	callee := &ast.FieldAccess{
-		Object: &ast.TypeIdent{Name: "Hashable", Line: line, Col: col},
-		Field:  &ast.Ident{Name: "hash", Line: line, Col: col},
-		Line:   line,
-		Col:    col,
-	}
-	return &ast.Call{
-		Func: callee,
-		Args: []ast.Node{arg},
-		Line: line,
-		Col:  col,
-	}
-}
-
-// mixHashChain folds a list of int-typed expressions into the canonical
-// left-fold mix: `[h0, h1, h2]` → `h0 * 31 + h1 * 31 + h2` (parsed as
-// `((h0 * 31) + h1) * 31 + h2` under standard precedence). Empty list
-// returns `0`; single element returns itself unchanged.
-//
-// Note: this matches the FNV-style multiply-then-add convention used by
-// Java's String#hashCode and most language-level structural hashes — same
-// behaviour the spec §12 *Derive* example assumes for `@derive Hashable`.
-func mixHashChain(parts []ast.Node, line, col int) ast.Node {
-	if len(parts) == 0 {
-		return intLit(0, line, col)
-	}
-	out := parts[0]
-	for _, p := range parts[1:] {
-		out = mixHash(out, p, line, col)
-	}
-	return out
-}
-
-// mixHash returns `<left> * 31 + <right>` as a Binary expression tree.
-// `*` has higher precedence than `+` in Nomi, so the AST shape is
-// `Binary(Op: "+", Left: Binary(Op: "*", Left: <left>, Right: 31),
-// Right: <right>)`. 31 is the conventional small prime multiplier.
-//
-// Collision note: the `*31 + h` mix is fragile for small-int patterns
-// the way Java's String#hashCode is — e.g. for primitive Int hashes
-// (`Hashable.hash(Int)` returns the value itself), `Hashable.hash(
-// Point{x: 0, y: 31}) == Hashable.hash(Point{x: 1, y: 0}) == 31`.
-// Acceptable for v1's structural-hash contract (collisions reduce hash
-// quality but don't violate the equals/hash agreement); upgrade to a
-// proper FNV-1a / SipHash mix if a real workload demands it.
-func mixHash(left, right ast.Node, line, col int) ast.Node {
-	mul := &ast.Binary{
-		Left:     left,
-		Op:       "*",
-		Right:    intLit(31, line, col),
-		Wrapping: true, // hash mixing relies on modular arithmetic, not trapping
-		Line:     line,
-		Col:      col,
-	}
-	return &ast.Binary{
-		Left:     mul,
-		Op:       "+",
-		Right:    right,
-		Wrapping: true,
-		Line:     line,
-		Col:      col,
-	}
-}
-
-// intLit returns `*ast.IntLit{Value: n, ...}` — Lexeme is empty since the
-// node has no source representation. The formatter (which round-trips via
-// Lexeme when set) would never see this — synthesized nodes don't reach
-// the formatter — but uniquifyPositions and the analyzer do.
-func intLit(n int64, line, col int) *ast.IntLit {
-	return &ast.IntLit{Value: n, Line: line, Col: col}
-}
-
-// ---------------------------------------------------------------------------
 // Comparable synthesizer
 // ---------------------------------------------------------------------------
 
@@ -2924,7 +2655,7 @@ func intLit(n int64, line, col int) *ast.IntLit {
 //     nested `case b` whose branches yield `Greater` for variants j < i,
 //     compare payloads when j == i, and a wildcard `_ -> Less` arm catches
 //     all variants j > i. Variant declaration order determines the total
-//     order — same convention as Hashable's variant index.
+//     order.
 //   - Distinct type: zero-sized → `Equal`; tuple inner → unwrap into `av` /
 //     `bv` and lexicographic-compare on `.first`, `.second`, ...; primitive / generic
 //     / qualified inner → unwrap and delegate to `Comparable.compare`.
@@ -2932,7 +2663,7 @@ func intLit(n int64, line, col int) *ast.IntLit {
 // Position info on every synthesized node points at the type decl's line/col
 // during construction; uniquifyPositions then walks the result and stamps
 // unique (line, col) per node so the analyzer's References / Definitions maps
-// don't suffer from position aliasing, as synthesizeDeriveHashable's.
+// don't suffer from position aliasing.
 func synthesizeDeriveComparable(typeNode ast.Node, site synthSite) []ast.Node {
 	typeName, ok := typeDeclName(typeNode)
 	if !ok {
@@ -3273,26 +3004,28 @@ func orderingPattern(name string, line, col int) ast.Node {
 }
 
 // ---------------------------------------------------------------------------
-// Derives that write no function: Equatable, Debug and Display
+// Derives that write no function: Equatable, Hashable, Debug and Display
 // ---------------------------------------------------------------------------
 
 // derivedShapeBlock is the impl block `derive Equatable for T`, `derive
-// Debug for T` and `derive Display for T` write: one that writes no
-// function. A use of the interface at T is answered by its shape
-// (derivesByShape): Equatable compares two values as the machine's one
-// structural equality does, each part through its own impl (spec §5
-// *Equality*), and Debug and Display render the literal that builds the
-// value, the output spec §12 *Derive* gives them, an opaque type's
-// included. The block is the derive's impl all the same: a hand-written
-// impl of the interface for T beside it is the derive conflict
-// (detectImplCollisions), its header is held to std's interface
-// (checkDerivedInterface), it is what meets a `T: Equatable` or `T:
-// Display` bound, and a Debug block ranks over the name-only Debug of an
-// opaque type (ImplPrecedence), which SynthesizeUniversalDebug then does
-// not write. A generic T's block names its parameters, so its receiver
-// `Box<T>` resolves; bounded, each parameter carries the interface as its
-// bound, the bound a derive implies (spec §12 *Generic types*), which
-// Equatable's and Display's are and Debug's, always met, is not.
+// Hashable for T`, `derive Debug for T` and `derive Display for T` write:
+// one that writes no function. A use of the interface at T is answered by
+// its shape (derivesByShape): Equatable compares two values as the
+// machine's one structural equality does, each part through its own impl
+// (spec §5 *Equality*), Hashable hashes a value as the machine hashes a
+// Map key of T (spec §5 *Hashing and keys*), and Debug and Display render
+// the literal that builds the value, the output spec §12 *Derive* gives
+// them, an opaque type's included. The block is the derive's impl all the
+// same: a hand-written impl of the interface for T beside it is the
+// derive conflict (detectImplCollisions), its header is held to std's
+// interface (checkDerivedInterface), it is what meets a `T: Equatable`,
+// `T: Hashable` or `T: Display` bound, and a Debug block ranks over the
+// name-only Debug of an opaque type (ImplPrecedence), which
+// SynthesizeUniversalDebug then does not write. A generic T's block names
+// its parameters, so its receiver `Box<T>` resolves; bounded, each
+// parameter carries the interface as its bound, the bound a derive
+// implies (spec §12 *Generic types*), which Equatable's, Hashable's and
+// Display's are and Debug's, always met, is not.
 func derivedShapeBlock(iface string, kind synthKind, bounded bool, typeNode ast.Node, site synthSite) []ast.Node {
 	typeName, ok := typeDeclName(typeNode)
 	if !ok {

@@ -223,11 +223,12 @@ func (g *gen) stdProgBinds(d *ifaceDef, k kind, kt analysis.Type) bool {
 		}
 		for _, m := range d.order {
 			it := impl.items[m.name]
-			if it == nil && stdProgInheritsDefault(m) {
-				// The interface's default, which the block does not write:
-				// its dispatch entry is a thunk instantiating it at k
-				// (irRecordImpls). An enum with an `embeds` variant is named
-				// as its box will name it, which this boxing marks.
+			if it == nil && g.stdProgThunked(d, m, impl.recvType) {
+				// A function the block does not write, a default or one
+				// answered by k's shape: its dispatch entry is a thunk of
+				// the direct call at k (irRecordImpls). An enum with an
+				// `embeds` variant is named as its box will name it, which
+				// this boxing marks.
 				typ := g.irImplDispatchTypeSym(k)
 				if typ == nil && irBoxedEnum(k) {
 					typ = g.irImplTypeSym(k)
@@ -263,6 +264,23 @@ func (g *gen) stdProgBinds(d *ifaceDef, k kind, kt analysis.Type) bool {
 // it inherits (`ToJson.to_json_field`).
 func stdProgInheritsDefault(m *ifaceMethod) bool {
 	return m.dispatchable() && m.decl != nil && m.decl.Body != nil && !m.decl.Extern
+}
+
+// stdProgThunked reports whether a block of the std interface d for a
+// receiver of checker type recvType, which does not write m, answers it
+// through a thunk of the direct call `Iface.m(...)` at the receiver
+// (stdProgThunk), which is then its dispatch entry: m is a default the
+// block inherits (stdProgInheritsDefault), or a function the checker
+// records the receiver answers by its shape, as a derived Hashable's block
+// writes no `hash` (analysis's derivesByShape).
+func (g *gen) stdProgThunked(d *ifaceDef, m *ifaceMethod, recvType analysis.Type) bool {
+	if stdProgInheritsDefault(m) {
+		return true
+	}
+	if d.stdOrigin == "" || recvType == nil || !m.dispatchable() {
+		return false
+	}
+	return g.stdIfaceCallRecord(g.stdIfaceType(d), m.name, len(m.params), recvType).Callee.Form == analysis.OperatorStructural
 }
 
 // stdProgScalarParams is m's parameter kinds with each self position k.
@@ -425,12 +443,19 @@ func (g *gen) buildStdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, haveType
 	var v ir.Temp
 	var rk kind
 	ok, handled := false, false
-	if irStructuralBoxes(have) && d.stdOrigin == "std/hashable" && d.decl.Name == "Hashable" && m.name == "hash" && len(params) == 1 {
-		// A tuple or record has no impl to reach: its hash is the derive
-		// mix over its parts, as a direct `Hashable.hash` of it lowers
-		// (irtuplehash.go).
-		v, rk, _, ok = bl.tupleHashOf(at, sh.paramTemps[0], have, haveType)
-		handled = true
+	if d.stdOrigin == "std/hashable" && d.decl.Name == "Hashable" && m.name == "hash" && len(params) == 1 {
+		// Hashable by shape, as a direct `Hashable.hash` of the held value
+		// lowers (interfaceCall): a tuple's or a record's mix
+		// (irtuplehash.go), and the machine's hash of a type whose record
+		// answers it by shape (a derived Hashable). An impl is left to the
+		// routes below.
+		switch {
+		case irStructuralBoxes(have):
+			v, rk, _, ok = bl.tupleHashOf(at, sh.paramTemps[0], have, haveType)
+			handled = true
+		case bl.g.calleeAt(at).Form == analysis.OperatorStructural:
+			v, rk, ok, handled = bl.hashValueOf(at, sh.paramTemps[0]), kindInt, true, true
+		}
 	}
 	if irRetainedRecordKind(have) && d.stdOrigin == "std/json" && d.decl.Name == "ToJson" && m.name == "to_json" && len(params) == 1 {
 		// A record's JSON is its fields' (irrecordjson.go).

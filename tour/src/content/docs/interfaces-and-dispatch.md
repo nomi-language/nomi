@@ -710,8 +710,8 @@ dbg line 11: Coin.variants() = [Penny, Nickel, Dime, Quarter]
   too.
 - On a generic type, `derive Equatable for Box<T>` implies `T: Equatable`,
   checked where `Box` is used.
-- A distinct type's derive goes through the value it wraps:
-  `Hashable.hash(Id(5)) == Hashable.hash(5)`.
+- A distinct type's derive goes through the value it wraps: with `derive
+  Equatable for Id`, `Id(5) == Id(5)` compares the two 5s.
 - A derive beside a hand-written impl of the same interface is an error.
   Drop one.
 - `with` options are per declaration. There is no per-field rename or

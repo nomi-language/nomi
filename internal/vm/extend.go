@@ -116,13 +116,17 @@ type shapeOp struct {
 // shapeOps are the interface functions the machine answers by a value's
 // shape, by interface and function name: Equatable's equal is the
 // comparison a derived Equatable's `==` is (ir.Compare at ValIface,
-// rt.Equal through the key table), Debug's inspect the rendering a type
-// with no written inspect gets (ir.Render at RenderDebug, rt.DebugText),
-// and Display's to_string a derived Display's (ir.Render at RenderDisplay,
-// rt.DisplayShapeText).
+// rt.Equal through the key table), Hashable's hash the hash a derived
+// Hashable's is (the hashValueHost intrinsic, rt.Hash through the key
+// table), Debug's inspect the rendering a type with no written inspect
+// gets (ir.Render at RenderDebug, rt.DebugText), and Display's to_string
+// a derived Display's (ir.Render at RenderDisplay, rt.DisplayShapeText).
 var shapeOps = map[[2]string]shapeOp{
 	{"Equatable", "equal"}: {2, func(f *ir.Func, pos ir.Pos, args []ir.Temp) ir.Instr {
 		return ir.NewCompare(pos, f.NewTemp(), ir.OpEq, ir.ValIface, args[0], args[1])
+	}},
+	{"Hashable", "hash"}: {1, func(f *ir.Func, pos ir.Pos, args []ir.Temp) ir.Instr {
+		return ir.NewHostCall(pos, f.NewTemp(), ir.OrdinaryCall, ir.NewSymbol(hashValueName), args[0])
 	}},
 	{"Debug", "inspect"}: {1, func(f *ir.Func, pos ir.Pos, args []ir.Temp) ir.Instr {
 		return ir.NewRenderDebug(pos, f.NewTemp(), args[0])
@@ -136,8 +140,9 @@ var shapeOps = map[[2]string]shapeOp{
 // implements, answering it by its arguments' shape, or nil when the
 // machine has none for it: the target Redirect gives an impl function
 // whose type's later impl writes no function for it, as a derived
-// Equatable writes no equal, a derived Debug no inspect and a derived
-// Display no to_string (vmhost.Session.Supersede). One function serves
+// Equatable writes no equal, a derived Hashable no hash, a derived Debug
+// no inspect and a derived Display no to_string
+// (vmhost.Session.Supersede). One function serves
 // every type, and a comparison or a rendering inside it reaches a part
 // through the impl the machine holds for the part's type (keysFor,
 // debugImplHook, displayShape).

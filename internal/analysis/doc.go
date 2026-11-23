@@ -346,11 +346,14 @@
 // written or derived Debug, declared at module level or in a body, has no
 // block of it: a use of Debug's function at it, `Debug.inspect(x)` or
 // `T.inspect(x)`, is answered by its shape (noImplUse), which rt renders as
-// the literal that builds it. A derived Equatable, Debug or Display is a
-// block that writes no function (derivedShapeBlock), answered structurally
-// (derivesByShape): a derived Equatable, its parameters bounded by
-// Equatable, compares as `==` compares a type with no impl, and a derived
-// Debug renders by its shape,
+// the literal that builds it. A derived Equatable, Hashable, Debug or
+// Display is a block that writes no function (derivedShapeBlock), answered
+// structurally (derivesByShape): a derived Equatable, its parameters
+// bounded by Equatable, compares as `==` compares a type with no impl, a
+// derived Hashable, its parameters bounded by Hashable, hashes as the
+// machine hashes a Map key of the type. With no function there, no bound of one checks a type-qualified
+// call (`Option.hash(x)`), which is checked as its interface-qualified
+// spelling is (reportSelfUnmet). A derived Debug renders by its shape,
 // an opaque type's included: the block is there for coherence, so a
 // written `impl Debug` beside it conflicts, for the derive's identity
 // check, and to rank over an opaque type's name-only Debug. A derived

@@ -64,7 +64,7 @@ func (c *checker) recordComparisonImpl(n *ast.Binary, operand Type, iface, metho
 // implMethodFor is the function method of the impl of the interface iface
 // that t has: of the block a call of the interface's function on a value
 // of t reaches (implBlockFor), a hand-written `fn`, a derived one or a
-// `host fn`; a derived Equatable, Debug or Display writes none
+// `host fn`; a derived Equatable, Hashable, Debug or Display writes none
 // (derivesByShape). A
 // type over the enclosing declaration's type parameters
 // (`Box<T>` in a generic body) has its one block, which is its block at

@@ -2,23 +2,21 @@ package rt
 
 import "math"
 
-// The structural hash that buckets Map keys — and the one thing about it that
-// matters more than the algorithm: it is not `Hashable.hash`.
+// The structural hash that buckets Map keys, and the hash `Hashable.hash`
+// answers for a value the machine hashes by its shape: a type with a
+// derived Hashable or with none (Hash, Keys.Hash).
 //
-// # Why not `Hashable.hash`, which is right there and already means "hash"
+// # A written impl decides for its own type
 //
-// `Hashable` is a Nomi interface (std/hashable.nomi) and therefore
-// user-overridable: `impl Hashable for Point { fn hash(p: Point) -> Int { 0 } }`
-// is legal Nomi, and so is one that disagrees with `impl Equatable for Point`.
-// A Map keyed on `Hashable.hash` would then go wrong silently and only for
-// programs that got the hash/equality law wrong: two keys Equal considers
-// equal would land in different buckets and become unretrievable. `Map.get`
-// returning None for a key that is present is a wrong answer, and no test over
-// well-behaved keys would ever see it.
-//
-// Hence: structural, recursive, un-overridable, with no user hook. Equality
-// and this hash are defined over the same set of kinds, because a hash without
-// a matching equality is a bucket nobody can search.
+// `Hashable` and `Equatable` are Nomi interfaces, so a program may write
+// either, and may write them inconsistently. Equal and Hash ask the hooks
+// (KeyHooks) about a record whose type has a written impl, at any depth, and
+// a type whose Equatable is written and whose Hashable is not hashes by its
+// type name alone, so every pair its equality calls equal shares a bucket.
+// Everything else is structural, recursive and un-overridable. Equality and
+// this hash are defined over the same set of kinds, because a hash without
+// a matching equality is a bucket nobody can search. Equality implies equal
+// hashes.
 //
 // # One FNV in this package, not two
 //
@@ -27,9 +25,6 @@ import "math"
 // int64 so the full bit pattern survives (stdlib.go) — and a second FNV loop
 // here would be two spellings of one rule that can drift apart. HashFloat
 // likewise goes through FloatBits.
-//
-// Structural hashes choose map buckets; user-dispatched Hashable.hash remains
-// a separate operation. Equality implies equal hashes.
 
 // HashMix folds b into a for structural hashes.
 func HashMix(a, b uint64) uint64 { return a*0x100000001b3 + b }

@@ -218,11 +218,18 @@ func (bl *irScalarBuilder) hashValue(t *ast.Call) (ir.Temp, bool) {
 		return ir.NoTemp, false
 	}
 	operatorArity(t, args, 1)
+	return bl.hashValueOf(t, args.temps[0]), true
+}
+
+// hashValueOf is the irHashValueHost call over subj, the lowered operand
+// of t: what hashValue lowers t to, and a box's thunk of a type hashed by
+// its shape (stdProgThunk).
+func (bl *irScalarBuilder) hashValueOf(t *ast.Call, subj ir.Temp) ir.Temp {
 	pos := bl.g.irNodePos(t)
-	c := ir.NewHostCall(pos, bl.f.NewTemp(), irCallSite(t), bl.g.irCalleeSym(irHashValueHost, irHashValueHost), args.temps[0])
+	c := ir.NewHostCall(pos, bl.f.NewTemp(), irCallSite(t), bl.g.irCalleeSym(irHashValueHost, irHashValueHost), subj)
 	bl.b.Append(c)
 	bl.side(c.Dst(), irScalarSide{k: kindInt})
-	return c.Dst(), true
+	return c.Dst()
 }
 
 // qualCallArgs lowers the operands of the qualified call t

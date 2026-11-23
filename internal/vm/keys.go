@@ -158,9 +158,13 @@ func (kc *keyCaller) HashRecord(r *rt.Record) (uint64, bool) {
 	return 0, false
 }
 
-// hashValueHost is `vm.hash_value`, `Hashable.hash` of an interface value:
-// the hash a Map key or Set element of interface type takes, so two values
-// `==` calls equal hash alike.
+// hashValueName is the crossing hashValueHost answers.
+const hashValueName = "vm.hash_value"
+
+// hashValueHost is `vm.hash_value`, `Hashable.hash` of a value the machine
+// hashes by its shape (a derived Hashable, a type with no impl, an
+// interface value): the hash a Map key or Set element of its type takes, so
+// two values `==` calls equal hash alike.
 func hashValueHost(mach *Machine, _ ir.Pos, args []any) (_ any, err error) {
 	defer recoverKey(&err)
 	if len(args) != 1 {
