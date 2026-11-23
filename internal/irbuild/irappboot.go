@@ -126,7 +126,7 @@ func (g *gen) irErases(want, have kind, haveType analysis.Type) (erases bool) {
 		// A list, vector or map (`a: Display = [1, 2]`): its Display text is
 		// its shape around each element's Display text, which the erased
 		// rendering answers structurally, each element of a declared type
-		// through its own retained impl (vm.displayStructural).
+		// through its own retained impl (vm.displayShape).
 		return true
 	}
 	if irStdDisplayExistential(want) && g.irDisplayInstanceContainer(have, haveType) {

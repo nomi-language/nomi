@@ -138,16 +138,17 @@ func scalarType(t analysis.Type) bool {
 // its other types.
 //
 // The machine renders a value as std's Display of its type does for Int,
-// Float, Bool, String and Decimal (rt.DisplayText, ir.Render at
-// RenderDisplay; Decimal's `host fn` is the same rt function), and as the
-// derived Display of True and False does over the Bool the machine holds
-// (`True`, `False`), the rendering an interpolation hole of the type
-// lowers to (analysis.DisplayScalar, DisplayText). The marker of True or
-// False that Bool's derived body binds is no Bool, and its body is called
-// (displayCall). Every other Display is called. A std container's Display
-// is called too: the machine's text is its body's only where every
-// element is structural, which the hole's record decides by the element
-// type (analysis.DisplayStructural) and no row can say.
+// Float, String and Decimal (rt.DisplayShapeText, ir.Render at
+// RenderDisplay; Decimal's `host fn` is the same rt function), the
+// rendering an interpolation hole of the type lowers to
+// (analysis.DisplayScalar, DisplayText). Bool's, True's and False's
+// Display is derived and writes no function: the machine renders it by
+// its shape, as every derived Display. Every other Display is called. A
+// std container's Display is called too at the top: the machine's text is
+// its body's where every element is structural, which the hole's record
+// decides by the element type (analysis.DisplayStructural) and no row can
+// say, and inside a rendering by shape, where each element renders by its
+// own record (machineDisplays).
 var machineImpls = machineImplTable()
 
 // stdRow names std's function (module, owner, impl, name), as a row of
@@ -234,9 +235,6 @@ func machineImplTable() map[machineImpl]operatorRoute {
 
 		stdRow("std/int", "Int", "Display", "to_string"):         routeStructural,
 		stdRow("std/float", "Float", "Display", "to_string"):     routeStructural,
-		stdRow("std/bool", "Bool", "Display", "to_string"):       routeStructural,
-		stdRow("std/bool", "True", "Display", "to_string"):       routeStructural,
-		stdRow("std/bool", "False", "Display", "to_string"):      routeStructural,
 		stdRow("std/strings", "String", "Display", "to_string"):  routeStructural,
 		stdRow("std/decimal", "Decimal", "Display", "to_string"): routeStructural,
 	}

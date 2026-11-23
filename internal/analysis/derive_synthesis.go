@@ -364,23 +364,6 @@ type synthSite struct {
 	// its own. See ast.ImplBlock.SynthOriginLine.
 	line int
 	col  int
-	// wrapping names the file's wrapping distinct types (`type Id Int`). A
-	// synthesized Display/Debug arm for `embeds Id` rebuilds the `Id` from the
-	// inner value the variant pattern binds, so the enum renders the embedded
-	// value as the embedded type renders itself (`Id(5)`, not `5`).
-	wrapping map[string]bool
-}
-
-// wrappingDistincts is the set of wrapping distinct types among a file's
-// declarations. See synthSite.wrapping.
-func wrappingDistincts(decls map[string]ast.Node) map[string]bool {
-	out := map[string]bool{}
-	for name, n := range decls {
-		if td, ok := n.(*ast.TypeDef); ok && td.InnerTypeExpr != nil && !td.Refinement {
-			out[name] = true
-		}
-	}
-	return out
 }
 
 // base is the first line of this site's slot for kind k.
@@ -458,8 +441,8 @@ func declPos(n ast.Node) (int, int) {
 
 // synthesizeDeriveFor dispatches to the per-protocol synthesizer for a
 // validated (supported) interface name. Each synthesizer emits a full
-// structural body, but Debug's, whose block writes no function
-// (derivedDebugBlock).
+// structural body, but Debug's and Display's, whose blocks write no
+// function (derivedShapeBlock).
 func synthesizeDeriveFor(ifaceName string, typeNode ast.Node, options ast.Node, site synthSite) []ast.Node {
 	typeNode = withoutRepeatedNames(typeNode)
 	var fns []ast.Node
@@ -473,9 +456,10 @@ func synthesizeDeriveFor(ifaceName string, typeNode ast.Node, options ast.Node, 
 		fns = synthesizeDeriveComparable(typeNode, site)
 	case "Debug":
 		// A block with no function: Debug renders T by its shape.
-		return derivedDebugBlock(typeNode, site)
+		return derivedShapeBlock(ifaceName, synthKindDebug, false, typeNode, site)
 	case "Display":
-		fns = synthesizeDeriveDisplay(typeNode, site)
+		// A block with no function: Display renders T by its shape.
+		return derivedShapeBlock(ifaceName, synthKindDisplay, true, typeNode, site)
 	case "ToJson":
 		fns = synthesizeDeriveToJson(typeNode, opts, site)
 	case "FromJson":
@@ -771,7 +755,7 @@ func typesWithExplicitDebug(nodes []ast.Node) map[string]bool {
 //
 // An explicit `derive Debug` on an opaque type is a deliberate structural
 // override (`NonZeroInt(5)`): its block writes no function, and Debug
-// renders the type by its shape (derivedDebugBlock).
+// renders the type by its shape (derivedShapeBlock).
 func synthesizeAutoDebug(typeNode ast.Node, site synthSite) []ast.Node {
 	typeNode = withoutRepeatedNames(typeNode)
 	var out []ast.Node
@@ -1851,22 +1835,6 @@ func CheckDeriveBounds(fa *FileAnalysis, nodes []ast.Node, impls *ProjectImplInd
 				ifaceLine, ifaceCol := typeExprPos(te, dec.Line, dec.Col)
 				derivePos := Pos{File: fa.FilePath, Line: ifaceLine, Col: ifaceCol}
 				errs = append(errs, checkDeriveComponentTypes(fa, fa, impls, fileOf, n, typeName, ifaceName, derivePos, typeParamSet)...)
-				// A derived Display's body emits StringInterp literals like
-				// "Some(${Display.to_string(_v0)})", which render each
-				// String part by Display, so (String, Display) must be in the
-				// manifest whatever payload types the derive covers. No other
-				// derive writes one.
-				if ifaceName == "Display" {
-					fa.RecordManifest("String", "Display", Recording{
-						Pos:  derivePos,
-						Kind: RecordingKindDerivePayload,
-						Derive: &DeriveCtx{
-							Iface:     ifaceName,
-							TypeName:  typeName,
-							DerivePos: derivePos,
-						},
-					})
-				}
 			}
 		}
 	}
@@ -3515,33 +3483,39 @@ func orderingPattern(name string, line, col int) ast.Node {
 }
 
 // ---------------------------------------------------------------------------
-// Debug and Display synthesizers
+// Debug and Display derives
 // ---------------------------------------------------------------------------
 
-// derivedDebugBlock is the impl block `derive Debug for T` writes: one that
-// writes no function. A use of Debug at T renders it by its shape
-// (derivesByShape, noImplUse), the literal that builds it, which is the
-// structural output spec §12 *Derive* gives a derived Debug, an opaque
-// type's included. The block is the derive's impl all the same: a
-// hand-written `impl Debug for T` beside it is the derive conflict
-// (detectImplCollisions), its header is held to std's Debug
-// (checkDerivedInterface), and it ranks over the name-only Debug of an
-// opaque type (ImplPrecedence), which SynthesizeUniversalDebug then does
-// not write. A generic T's block names its parameters, so its receiver
-// `Box<T>` resolves.
-func derivedDebugBlock(typeNode ast.Node, site synthSite) []ast.Node {
+// derivedShapeBlock is the impl block `derive Debug for T` and `derive
+// Display for T` write: one that writes no function. A use of the
+// interface at T renders it by its shape (derivesByShape), the literal
+// that builds it, which is the structural output spec §12 *Derive* gives a
+// derived Debug and Display, an opaque type's included. The block is the
+// derive's impl all the same: a hand-written impl of the interface for T
+// beside it is the derive conflict (detectImplCollisions), its header is
+// held to std's interface (checkDerivedInterface), it is what meets a
+// `T: Display` bound, and a Debug block ranks over the name-only Debug of
+// an opaque type (ImplPrecedence), which SynthesizeUniversalDebug then
+// does not write. A generic T's block names its parameters, so its
+// receiver `Box<T>` resolves; bounded, each parameter carries the
+// interface as its bound, the bound a derive implies (spec §12 *Generic
+// types*), which Display's is and Debug's, always met, is not.
+func derivedShapeBlock(iface string, kind synthKind, bounded bool, typeNode ast.Node, site synthSite) []ast.Node {
 	typeName, ok := typeDeclName(typeNode)
 	if !ok {
 		return nil
 	}
-	line := site.base(synthKindDebug)
+	line := site.base(kind)
 	params := typeDeclTypeParams(typeNode)
 	generics := make([]ast.TypeParam, len(params))
 	for i, tp := range params {
 		generics[i] = ast.TypeParam{Name: tp.Name, Line: line, Col: i + 2}
+		if bounded {
+			generics[i].Bounds = []ast.TypeExpr{&ast.SimpleType{Name: iface, Line: line, Col: i + 2}}
+		}
 	}
 	return []ast.Node{&ast.ImplBlock{
-		Interface:       &ast.SimpleType{Name: "Debug", Line: line, Col: 1},
+		Interface:       &ast.SimpleType{Name: iface, Line: line, Col: 1},
 		Receiver:        receiverTypeExpr(typeName, params, line, 1),
 		Generics:        generics,
 		Line:            line,
@@ -3549,278 +3523,6 @@ func derivedDebugBlock(typeNode ast.Node, site synthSite) []ast.Node {
 		SynthOriginLine: site.line,
 		SynthOriginCol:  site.col,
 	}}
-}
-
-// synthesizeDeriveDisplay emits a single `impl Display for T { fn
-// to_string(value: T) -> String { ... } }` block whose body renders the
-// value by its shape, delegating to `Display.to_string` on every nested
-// value (strings render unquoted). Output formats by shape:
-//
-//   - Struct: `TypeName{f1: <Display(value.f1)>, f2: ...}`. Empty struct →
-//     bare static `"TypeName{}"`.
-//   - Enum: `case value { ... }` with one branch per variant. Variant names
-//     are emitted bare (not `EnumName.Variant`), matching how stringification
-//     works in most languages (Java enum.toString, Rust Debug for enums).
-//   - bare:                `"VariantName"`
-//   - positional arity 1:  `"VariantName(<Display(payload)>)"`
-//   - positional arity ≥2: `"VariantName(<Display(p0)>, <Display(p1)>, ...)"`
-//     (no extra parens around the tuple — the runtime represents the
-//     payload as a tuple, but the output mirrors the construction form).
-//   - struct payload:      `"VariantName{f: <Display>, ...}"`
-//   - embedded:            `"<Display(inner)>"` — bare delegation; an
-//     embedded variant transparently behaves as the embedded type at
-//     the value level, so its output is the embedded value's output
-//     unwrapped.
-//   - Distinct primitive:  `"TypeName(<Display(inner)>)"`
-//   - Distinct tuple:      `"TypeName(<Display(inner.first)>, <Display(inner.second)>, ...)"`
-//   - Distinct zero-sized: bare static `"TypeName"`
-//
-// The body uses string-interpolation AST (`*ast.StringInterp` /
-// `*ast.StringLit`) so the produced text appears verbatim except for the
-// `${Display.to_string(...)}` slots, which the runtime evaluates by calling
-// Display's function on each nested value.
-//
-// Position info follows the same disjoint-band scheme as the other
-// synthesizers — see synthesizeDeriveEquatable for the rationale.
-func synthesizeDeriveDisplay(typeNode ast.Node, site synthSite) []ast.Node {
-	typeName, ok := typeDeclName(typeNode)
-	if !ok {
-		return nil
-	}
-	line := site.base(synthKindDisplay)
-	col := 1
-
-	body := stringifyBody(typeNode, site.wrapping, line, col)
-	if body == nil {
-		return nil
-	}
-
-	srcParams := typeDeclTypeParams(typeNode)
-	fn := &ast.FuncDef{
-		Name:       "to_string",
-		TypeParams: boundedTypeParams(srcParams, "Display", line, col),
-		Params: []ast.Param{
-			{Name: "value", TypeAnnotation: receiverTypeExpr(typeName, srcParams, line, col), Line: line, Col: col},
-		},
-		ReturnTypeExpr: &ast.SimpleType{Name: "String", Line: line, Col: col},
-		Body:           &ast.Block{Stmts: body, Line: line, Col: col},
-		Line:           line,
-		Col:            col,
-	}
-	uniquifyPositions(fn, line)
-	return []ast.Node{fn}
-}
-
-// stringifyBody returns the body statements for the synthesized to_string fn,
-// dispatched on the type-decl shape. Like the other synthesizers, every
-// value-position expression at block-statement scope is wrapped in
-// *ast.ExprStmt so the analyzer's body walker descends into it.
-func stringifyBody(typeNode ast.Node, wrapping map[string]bool, line, col int) []ast.Node {
-	switch t := typeNode.(type) {
-	case *ast.StructDef:
-		return []ast.Node{exprStmt(stringifyStructExpr(t.Name, t.Fields, line, col), line, col)}
-	case *ast.EnumDef:
-		return []ast.Node{exprStmt(stringifyEnumExpr(t, wrapping, line, col), line, col)}
-	case *ast.TypeDef:
-		return stringifyDistinctStmts(t, line, col)
-	case *ast.ExternType:
-		// Derive-as-assertion (see equatableBody): the declaration carries
-		// no payload shape, so the rendering is the bare type name — the
-		// same shape a zero-sized distinct stringifies to, and the same
-		// body the universal-Debug extern default emits
-		// (synthesizeExternNameOnlyDebug).
-		return []ast.Node{exprStmt(staticString(t.Name, line, col), line, col)}
-	}
-	return nil
-}
-
-// stringifyStructExpr builds the struct body's interpolation expression. Each
-// field renders as `<name>: ${Display.to_string(value.<name>)}`. Empty struct
-// → static `"TypeName{}"` literal.
-func stringifyStructExpr(typeName string, fields []ast.StructField, line, col int) ast.Node {
-	if len(fields) == 0 {
-		return staticString(typeName+"{}", line, col)
-	}
-	exprs := make([]fieldDbg, len(fields))
-	for i, f := range fields {
-		exprs[i] = fieldDbg{
-			name: f.Name,
-			expr: fieldAccess(identExpr("value", line, col), f.Name, line, col),
-		}
-	}
-	return stringifyStructLikeBody(typeName, exprs, line, col)
-}
-
-// stringifyEnumExpr builds the outer `case value { ... }` for an enum. Each
-// variant produces one branch whose pattern matches the variant (binding
-// payload components) and whose body is the variant's interpolation.
-func stringifyEnumExpr(e *ast.EnumDef, wrapping map[string]bool, line, col int) ast.Node {
-	branches := make([]ast.CaseBranch, 0, len(e.Variants))
-	for _, v := range e.Variants {
-		branches = append(branches, ast.CaseBranch{
-			Pattern: enumVariantPattern(e.Name, v, "_v", line, col),
-			Body:    stringifyVariantBody(v, wrapping, line, col),
-			Line:    line,
-			Col:     col,
-		})
-	}
-	return &ast.Case{
-		Value:    identExpr("value", line, col),
-		Branches: branches,
-		Line:     line,
-		Col:      col,
-	}
-}
-
-// stringifyVariantBody builds the per-variant body using the bound payload
-// names that enumVariantPattern (with suffix "_v") produced:
-//
-//   - positional bindings: v0, v1, ... (via positionalBindName)
-//   - struct bindings:     v_<field>
-//
-// Variant name in the rendered string is BARE (not enum-qualified) — that
-// matches what Debug-style stringification looks like in most languages
-// and isn't intended to be re-parseable.
-func stringifyVariantBody(v ast.EnumVariant, wrapping map[string]bool, line, col int) ast.Node {
-	switch v.Kind {
-	case "bare":
-		return staticString(v.Name, line, col)
-	case "positional":
-		arity := 1
-		if ws := writtenParts(v.DataTypeExpr); ws != nil {
-			arity = len(ws)
-		}
-		exprs := make([]ast.Node, arity)
-		for i := 0; i < arity; i++ {
-			exprs[i] = identExpr(positionalBindName(i, "_v"), line, col)
-		}
-		return stringifyTupleLikeBody(v.Name, exprs, line, col)
-	case "struct":
-		exprs := make([]fieldDbg, len(v.Fields))
-		for i, f := range v.Fields {
-			exprs[i] = fieldDbg{
-				name: f.Name,
-				expr: identExpr(fieldBindName(f.Name, "_v"), line, col),
-			}
-		}
-		return stringifyStructLikeBody(v.Name, exprs, line, col)
-	case "embedded":
-		// Embedded variants behave as the embedded type at the value
-		// level — output is the embedded value's output unwrapped, no
-		// `VariantName(...)` wrapping. The pattern binds a wrapping
-		// distinct's INNER value (spec §4, *Embedded Types*), so that value is rebuilt into
-		// the distinct first: `Shape.Id(5)` renders `Id(5)`, as the `Id`
-		// does on its own. Only a same-file distinct is known to wrap here.
-		bound := ast.Node(identExpr(positionalBindName(0, "_v"), line, col))
-		if st, ok := v.EmbeddedTypeExpr.(*ast.SimpleType); ok && wrapping[st.Name] {
-			bound = &ast.Call{
-				Func: &ast.TypeIdent{Name: st.Name, Line: line, Col: col},
-				Args: []ast.Node{bound},
-				Line: line,
-				Col:  col,
-			}
-		}
-		return stringifyToStringCall(bound, line, col)
-	}
-	return staticString(v.Name, line, col)
-}
-
-// stringifyDistinctStmts handles `type Name InnerType` and the zero-sized
-// `type Name`. Zero-sized → static `"TypeName"`. For tuple inner: unwrap
-// into `inner` then render `TypeName(<inner.first>, <inner.second>, ...)`.
-// For non-tuple inner: unwrap then render `TypeName(<inner>)`.
-func stringifyDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
-	if t.InnerTypeExpr == nil {
-		return []ast.Node{exprStmt(staticString(t.Name, line, col), line, col)}
-	}
-	stmts := []ast.Node{
-		distinctUnwrap(t.Name, "inner", identExpr("value", line, col), line, col),
-	}
-	if ws := writtenParts(t.InnerTypeExpr); ws != nil {
-		exprs := make([]ast.Node, len(ws))
-		for i := range ws {
-			exprs[i] = fieldAccess(identExpr("inner", line, col), tupleItemName(i), line, col)
-		}
-		// `Pair(1, "x")`: the call that builds it.
-		stmts = append(stmts, exprStmt(stringifyTupleLikeBody(t.Name, exprs, line, col), line, col))
-		return stmts
-	}
-	// Single inner value → `TypeName(<inner>)`.
-	stmts = append(stmts, exprStmt(stringifyTupleLikeBody(t.Name, []ast.Node{identExpr("inner", line, col)}, line, col), line, col))
-	return stmts
-}
-
-// fieldDbg pairs a rendered field name with the expression that produces
-// its value. Used for both struct decls (expr is `value.<name>`) and
-// struct-payload variants (expr is `<name>_v`, the bound pattern name).
-type fieldDbg struct {
-	name string
-	expr ast.Node
-}
-
-// stringifyStructLikeBody emits the interpolation for a record-shaped value:
-//
-//	"TypeName{f1: ${Display.to_string(<expr1>)}, f2: ${Display.to_string(<expr2>)}, ...}"
-//
-// 0 fields collapses to the static `"TypeName{}"` (no interpolation slots).
-// Reused for top-level structs and enum struct-payload variants.
-func stringifyStructLikeBody(typeName string, fields []fieldDbg, line, col int) ast.Node {
-	if len(fields) == 0 {
-		return staticString(typeName+"{}", line, col)
-	}
-	parts := make([]ast.StringPart, 0, 2*len(fields)+2)
-	// Leading "TypeName{f1: "
-	parts = append(parts, ast.StringText{Value: typeName + "{" + fields[0].name + ": "})
-	parts = append(parts, ast.StringExpr{Expr: stringifyToStringCall(fields[0].expr, line, col)})
-	for i := 1; i < len(fields); i++ {
-		parts = append(parts, ast.StringText{Value: ", " + fields[i].name + ": "})
-		parts = append(parts, ast.StringExpr{Expr: stringifyToStringCall(fields[i].expr, line, col)})
-	}
-	parts = append(parts, ast.StringText{Value: "}"})
-	return &ast.StringInterp{Parts: parts, Line: line, Col: col}
-}
-
-// stringifyTupleLikeBody emits the interpolation for a positional-shaped value:
-//
-//	"TypeName(${Display.to_string(<e0>)}, ${Display.to_string(<e1>)}, ...)"
-//
-// 0 exprs collapses to the static `"TypeName"` (used by zero-sized distinct
-// and bare variants — the latter takes the staticString path directly, but
-// keeping the empty case here means callers don't need to special-case).
-// Reused for distinct primitive (1 expr), distinct tuple (N exprs), and
-// multi-positional enum variants (N exprs).
-func stringifyTupleLikeBody(typeName string, exprs []ast.Node, line, col int) ast.Node {
-	if len(exprs) == 0 {
-		return staticString(typeName, line, col)
-	}
-	parts := make([]ast.StringPart, 0, 2*len(exprs)+2)
-	parts = append(parts, ast.StringText{Value: typeName + "("})
-	parts = append(parts, ast.StringExpr{Expr: stringifyToStringCall(exprs[0], line, col)})
-	for i := 1; i < len(exprs); i++ {
-		parts = append(parts, ast.StringText{Value: ", "})
-		parts = append(parts, ast.StringExpr{Expr: stringifyToStringCall(exprs[i], line, col)})
-	}
-	parts = append(parts, ast.StringText{Value: ")"})
-	return &ast.StringInterp{Parts: parts, Line: line, Col: col}
-}
-
-// stringifyToStringCall wraps an argument expression in
-// `Display.to_string(<arg>)`: the recursive delegation that renders every
-// nested value by Display. Mirrors equatableEqualsCall / hashableHashCall /
-// comparableCompareCall.
-func stringifyToStringCall(arg ast.Node, line, col int) ast.Node {
-	callee := &ast.FieldAccess{
-		Object: &ast.TypeIdent{Name: "Display", Line: line, Col: col},
-		Field:  &ast.Ident{Name: "to_string", Line: line, Col: col},
-		Line:   line,
-		Col:    col,
-	}
-	return &ast.Call{
-		Func: callee,
-		Args: []ast.Node{arg},
-		Line: line,
-		Col:  col,
-	}
 }
 
 // staticString returns a `*ast.StringLit{Value: s}` — the parser's shape

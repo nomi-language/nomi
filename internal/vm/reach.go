@@ -278,6 +278,23 @@ type reachEdge struct {
 	at   ir.Instr
 }
 
+// namedPart reports whether e is a Display rendering's edge to a body it
+// names for a part (ir.Render.PartImpls), which it calls as a Debug
+// rendering calls the bodies it names, and not one the machine's table
+// holds for a type the value may hold.
+func (e reachEdge) namedPart() bool {
+	r, render := e.at.(*ir.Render)
+	if !render || e.kind != EdgeDisplay || e.to == nil {
+		return false
+	}
+	for _, p := range r.PartImpls() {
+		if p.Fn == e.to.Sym() || p.Fn != nil && e.to.Sym() != nil && p.Fn.Link() != "" && p.Fn.Link() == e.to.Sym().Link() {
+			return true
+		}
+	}
+	return false
+}
+
 // keyBodies queues the recorded Equatable and Hashable bodies a value of
 // held may run, from an instruction that may hash or compare it. Every body
 // is queued once when held is unbounded; a walk that records edges records
@@ -324,7 +341,7 @@ func byTypeName(table map[string]*ir.Symbol, held *heldTypes) []*ir.Symbol {
 // heldTypes is the declared types a value of some type may be or hold, at
 // any depth, by the name a table of bodies (Display, Equatable, Hashable)
 // keys a type's body under: the bodies an operation on the value may select
-// by a value's type name (displayErased, displayStructural, keyCaller). any
+// by a value's type name (displayErased, displayShape, keyCaller). any
 // says some part's type does not bound what it holds, so every body may be
 // selected.
 type heldTypes struct {
@@ -565,15 +582,19 @@ func (w *reachWalk) visit(f *ir.Func) {
 					w.symbol(sym, f.Name(), NotRetained, EdgeDebug)
 				}
 			case *ir.Render:
-				for _, impl := range n.DebugImpls() {
-					w.symbol(impl.Fn, f.Name(), NotRetained, EdgeDebug)
+				edge := EdgeDebug
+				if n.Kind() == ir.RenderDisplay {
+					edge = EdgeDisplay
+				}
+				for _, impl := range n.PartImpls() {
+					w.symbol(impl.Fn, f.Name(), NotRetained, edge)
 				}
 				if n.Kind() == ir.RenderDisplay {
 					// An erased rendering selects a Display body by the
-					// value's type, which may be any; a structural one
-					// (displayStructural) renders each nested value of a
-					// declared type through its own, which its static type
-					// bounds.
+					// value's type, which may be any; one by shape
+					// (displayShape) renders each nested value of a
+					// declared type its impls do not name through the
+					// machine's, which its static type bounds.
 					held := heldTypes{any: true}
 					if !n.Erased() {
 						held = w.heldBy(f, []ir.Temp{n.Src()}, true)

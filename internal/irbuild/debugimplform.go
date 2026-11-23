@@ -26,17 +26,25 @@ type debugBody struct {
 
 // recordedDebugBody is the Debug body the checker's record of
 // `Debug.inspect(x)` at kt, a nested part's checker type, names for a part
+// of kind k (recordedRenderBody).
+func (bl *irScalarBuilder) recordedDebugBody(k kind, kt analysis.Type) debugBody {
+	return bl.recordedRenderBody(stdDebug, "inspect", k, kt)
+}
+
+// recordedRenderBody is the body of the rendering function method of
+// iface (Debug's inspect, Display's to_string) the checker's record of
+// `iface.method(x)` at kt, a nested part's checker type, names for a part
 // of kind k (recordedIfaceFnAt): a program's impl function, the instance
 // at k of std's generic impl, or std's own function. No symbol where the
 // record names none the renderer can call.
-func (bl *irScalarBuilder) recordedDebugBody(k kind, kt analysis.Type) debugBody {
-	return bl.recordedDebugBodyOf(bl.g.stdIfaceCallRecord(stdDebug, "inspect", 1, kt).Callee, k, kt)
+func (bl *irScalarBuilder) recordedRenderBody(iface analysis.StdType, method string, k kind, kt analysis.Type) debugBody {
+	return bl.recordedRenderBodyOf(bl.g.stdIfaceCallRecord(iface, method, 1, kt).Callee, iface, method, k, kt)
 }
 
-// recordedDebugBodyOf is recordedDebugBody answered by c, the record of
-// the `Debug.inspect` it means (a `dbg`'s own, dbgRecord).
-func (bl *irScalarBuilder) recordedDebugBodyOf(c analysis.Callee, k kind, kt analysis.Type) debugBody {
-	r := bl.recordedIfaceFnOf(c, stdDebug, "inspect", k, kt, []kind{k}, kindString)
+// recordedRenderBodyOf is recordedRenderBody answered by c, the record of
+// the call it means (a `dbg`'s own, dbgRecord).
+func (bl *irScalarBuilder) recordedRenderBodyOf(c analysis.Callee, iface analysis.StdType, method string, k kind, kt analysis.Type) debugBody {
+	r := bl.recordedIfaceFnOf(c, iface, method, k, kt, []kind{k}, kindString)
 	switch {
 	case r.structural:
 		return debugBody{structural: true}
@@ -49,9 +57,9 @@ func (bl *irScalarBuilder) recordedDebugBodyOf(c analysis.Callee, k kind, kt ana
 	case r.sym != nil:
 		return debugBody{sym: r.sym, synth: r.synth}
 	case r.template != nil:
-		return debugBody{sym: bl.stdInstDebugSymOf(r.template, k, kt)}
+		return debugBody{sym: bl.stdInstSymOf(r.template, iface.Name, k, kt)}
 	case r.std != nil:
-		if p := bl.stdDebugPlanOf(r.std, k); p != nil {
+		if p := bl.stdRenderPlanOf(r.std, iface, method, k); p != nil {
 			return debugBody{sym: p.sym}
 		}
 	}

@@ -339,10 +339,16 @@
 // block of it: a use of Debug's function at it, `Debug.inspect(x)` or
 // `T.inspect(x)`, is answered by its shape (noImplUse), which rt renders as
 // the literal that builds it. A derived Debug is a block that writes no
-// function (derivedDebugBlock), answered the same way (derivesByShape),
+// function (derivedShapeBlock), answered structurally (derivesByShape),
 // an opaque type's included: the block is there for coherence, so a
 // written `impl Debug` beside it conflicts, for the derive's identity
-// check, and to rank over an opaque type's name-only Debug. `T.inspect`
+// check, and to rank over an opaque type's name-only Debug. A derived
+// Display is the same block of Display, its parameters bounded by
+// Display as a derive implies: it is what gives the type Display and
+// meets a `T: Display` bound, and a use of Display's function at the type
+// is answered structurally and a hole of it renders by its shape, as rt
+// renders a derived Debug with Display's leaves. `T.to_string` names
+// Display's own function there, as `Display.to_string(x)` does. `T.inspect`
 // names Debug's own function there, since Debug is among the interfaces
 // that give every declared type a member of the name (universalDebugFor),
 // and a value of any type enters a
@@ -649,14 +655,16 @@
 //
 // Each interpolation hole has a record of how its value renders by
 // Display (hole_display.go, HoleDisplays), made once the file's variables
-// are closed: a String is its own text; an Int, Float, Bool or Decimal and
-// a value with no part that has an impl (a tuple, anonymous struct, List,
-// Map or Vector of those scalars and Strings, or an empty collection) are
-// the machine's rendering; a tuple or anonymous struct with another part
-// renders each part by its own record; a declared type or a std container
-// renders through its `impl Display`, which the record names with its
-// file; an interface value renders through the impl of the value it
-// holds. A hole of a type parameter, or of the `self` of an interface
+// are closed: a String is its own text; an Int, Float, Bool or Decimal is
+// the machine's rendering; a value with no part that has an impl (a tuple,
+// anonymous struct, List, Map or Vector of those scalars and Strings, or
+// an empty collection) and a declared type whose Display is derived
+// (derivesByShape) render by their shape, each part of a declared type by
+// the record a hole of the part's type has (DisplayOf); a tuple or
+// anonymous struct with another part renders each part by its own record;
+// any other declared type or a std container renders through its `impl
+// Display`, which the record names with its file; an interface value
+// renders through the impl of the value it holds. A hole of a type parameter, or of the `self` of an interface
 // default (an InterfaceType marked DefaultSelf, which is the implementor
 // and not an interface value), records only that: at an instance whose
 // types are known, DisplayAt answers the record a value of the

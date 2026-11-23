@@ -110,10 +110,14 @@ func (m *Machine) addOnceCells(mod *ir.Module) {
 // shape, by interface and function name, each as the instruction that
 // answers it over the function's one argument: Debug's inspect is the
 // rendering a type with no written inspect gets (ir.Render at RenderDebug,
-// rt.DebugText).
+// rt.DebugText), and Display's to_string a derived Display's (ir.Render at
+// RenderDisplay, rt.DisplayShapeText).
 var shapeOps = map[[2]string]func(f *ir.Func, pos ir.Pos, arg ir.Temp) ir.Instr{
 	{"Debug", "inspect"}: func(f *ir.Func, pos ir.Pos, arg ir.Temp) ir.Instr {
 		return ir.NewRenderDebug(pos, f.NewTemp(), arg)
+	},
+	{"Display", "to_string"}: func(f *ir.Func, pos ir.Pos, arg ir.Temp) ir.Instr {
+		return ir.NewRenderDisplay(pos, f.NewTemp(), arg)
 	},
 }
 
@@ -121,9 +125,10 @@ var shapeOps = map[[2]string]func(f *ir.Func, pos ir.Pos, arg ir.Temp) ir.Instr{
 // implements, answering it by the value's shape, or nil when the machine
 // has none for it: the target Redirect gives an impl function whose type's
 // later impl writes no function for it, as a derived Debug writes no
-// inspect (vmhost.Session.Supersede). One function serves every type, and
-// a Debug rendering inside it renders a part through the impl the machine
-// holds for the part's type (debugImplHook).
+// inspect and a derived Display no to_string (vmhost.Session.Supersede).
+// One function serves every type, and a rendering inside it renders a
+// part through the impl the machine holds for the part's type
+// (debugImplHook, displayShape).
 func (m *Machine) ByShape(old *ir.Func) *ir.Func {
 	if old == nil {
 		return nil

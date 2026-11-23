@@ -41,6 +41,7 @@ end
 
 struct Plain
     x: Int
+    p: Point
 end
 
 derive Display for Plain
@@ -144,9 +145,11 @@ end
 		{"a generic function rendering its T",
 			"fn main()\n    io.print(label(Point{x: 3}))\nend\n",
 			[]string{"to_string(main.Point)"}, []string{"to_string(main.Loud)"}, nil},
-		{"a struct of another type interpolated",
-			"fn main()\n    io.print(\"${Plain{x: 4}}\")\nend\n",
-			[]string{"to_string(main.Plain)"}, []string{"to_string(main.Loud)", "to_string(main.Point)"}, nil},
+		// A derived Display writes no body: the rendering names its
+		// field's.
+		{"a derived Display's part interpolated",
+			"fn main()\n    io.print(\"${Plain{x: 4, p: Point{x: 5}}}\")\nend\n",
+			[]string{"to_string(main.Point)"}, []string{"to_string(main.Loud)"}, nil},
 		{"a key holding a key with hand-written impls",
 			"fn main()\n    m = {Outer{key: Key{n: 1}} => \"one\"}\n    io.print(Map.get(m, Outer{key: Key{n: 1}}) |> Option.with_default(\"none\"))\nend\n",
 			[]string{"equal(main.Key)", "hash(main.Key)"}, []string{"equal(main.Other)", "hash(main.Other)"}, nil},

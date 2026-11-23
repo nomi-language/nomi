@@ -296,6 +296,11 @@ func (g *gen) irStdBoxPlan(d *ifaceDef, have kind, haveType analysis.Type) *irBo
 	if _, _, container := stdRecvParts(have); !container {
 		return nil
 	}
+	vt := g.irValType(have)
+	if vt == nil || vt.Erased() {
+		return nil
+	}
+	name := vt.String()
 	var display *irBoxedImpl
 	if d.nomi == "Display" {
 		structural := g.irDisplayErasedContainer(existential(d), have)
@@ -305,19 +310,20 @@ func (g *gen) irStdBoxPlan(d *ifaceDef, have kind, haveType analysis.Type) *irBo
 			// values, whose runtime type is the struct each embeds, so a
 			// structural rendering would select the struct's impl. The box
 			// renders through std's impl instantiated at the container's
-			// own kind, as `"${v}"` does.
+			// own kind, as `"${v}"` does, and an Option's and a Result's,
+			// whose Display is derived and writes no function, through
+			// `Display.to_string` at the container's kind, which renders
+			// it by its shape (stdProgThunk).
 			fn, owner := g.irContainerDisplayInstance(have, haveType)
+			if m := d.methods["to_string"]; fn == nil && m != nil {
+				fn, owner = g.stdProgThunk(d, m, have, haveType, name), g
+			}
 			if fn == nil {
 				return nil
 			}
 			display = &irBoxedImpl{fn: fn, owner: owner}
 		}
 	}
-	vt := g.irValType(have)
-	if vt == nil || vt.Erased() {
-		return nil
-	}
-	name := vt.String()
 	p := &irBoxPlan{typ: g.irTypes().Symbol(irBoxTypeToken{name}, name)}
 	if display != nil {
 		display.typ = p.typ
@@ -383,7 +389,9 @@ func irHoldsBoxedEnum(k kind) bool {
 
 // irDisplayInstanceContainer reports whether have is a std container whose
 // Display std answers with an impl instantiated at have, and whose text is
-// not structural (irDisplayErasedContainer): an Option, a Result or a Set.
+// not structural (irDisplayErasedContainer): a Set. An Option's and a
+// Result's Display is derived and has no instance; a box renders them
+// through a thunk (irStdBoxPlan).
 func (g *gen) irDisplayInstanceContainer(have kind, haveType analysis.Type) bool {
 	if _, _, container := stdRecvParts(have); !container || g.stdModule != "" {
 		return false
