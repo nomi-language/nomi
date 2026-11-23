@@ -15,6 +15,7 @@ directory elsewhere:
 
 ```nomi
 import
+    std::secret.Secret
     std::storage.{self, Store}
     std::url.Url
     s3
@@ -29,7 +30,7 @@ fn boot(startup: Startup) -> Result<App, String>
             bucket: "photos",
             credentials: s3.Credentials{
                 access_key: Map.get(env, "SPACES_ACCESS_KEY") |> Option.with_default(""),
-                secret_key: Map.get(env, "SPACES_SECRET_KEY") |> Option.with_default(""),
+                secret_key: Map.get(env, "SPACES_SECRET_KEY") |> Option.with_default("") |> Secret.new(),
             },
             acl: Some("public-read"),
             cache_control: Some("public, max-age=31536000, immutable"),
@@ -53,6 +54,8 @@ end
 - Requests are path-style (`https://<endpoint>/<bucket>/<key>`) unless
   `addressing: Addressing.VirtualHost`, and sign the body's SHA-256 unless
   `payload: Payload.Unsigned`.
+- The secret key is a `std/secret` `Secret`, so `dbg`, a log line and a
+  failed test's report show `Secret(<hidden>)` in its place.
 - Each attempt is bounded by `timeout` (30 seconds), and a call that fails
   with `Unavailable` is tried again `retries` times (2).
 - `Store.list` is `ListObjectsV2`, read with `std/xml`: a prefix, a

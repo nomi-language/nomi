@@ -200,6 +200,7 @@ var listedModuleStops = map[string]string{
 	"process":          "none",
 	"process/testing":  "declares a generic type",
 	"reverse":          "declares a generic type",
+	"secret":           "none",
 	"sessions":         "declares a generic type",
 	"sql":              "imports std/uuid",
 	"sql/testing":      "imports std/sql",

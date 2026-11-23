@@ -68,6 +68,7 @@ import
     resources.Release
     results.Infallible
     results.Result.{self, Err, Ok}
+    secret.Secret
     strings.String
     supervisors.Supervisor
     tasks.Task
@@ -1030,29 +1031,33 @@ impl Request
     end
 
     /// The user and password of a `Basic` `Authorization` header, whose
-    /// scheme may be written in any case.
+    /// scheme may be written in any case. The password is a `Secret`, so
+    /// `Debug` shows `Secret(<hidden>)` in its place.
+    //! import std::debug.Debug
     //! import std::http.Request
+    //! import std::secret.Secret
     //! import std::url.Url
     //!
-    //! r = Request.with_basic_auth(Request{url: Url"https://example.com"}, "ann", "pw")
-    //! assert Request.basic_auth(r) == Some(("ann", "pw"))
+    //! r = Request.with_basic_auth(Request{url: Url"https://example.com"}, "ann", Secret.new("pw"))
+    //! assert Request.basic_auth(r) == Some(("ann", Secret.new("pw")))
+    //! assert Debug.inspect(Request.basic_auth(r)) == "Some((\"ann\", Secret(<hidden>)))"
     //!
     //! lower = {..r, headers: Headers[("Authorization", "basic YW5uOnB3")]}
-    //! assert Request.basic_auth(lower) == Some(("ann", "pw"))
+    //! assert Request.basic_auth(lower) == Some(("ann", Secret.new("pw")))
     //
-    pub fn basic_auth(request: Request) -> Option<(String, String)>
+    pub fn basic_auth(request: Request) -> Option<(String, Secret)>
         authorization = Headers.get(request.headers, "Authorization") |> Option.with_default("")
 
         case http_host.basic_auth(authorization)
-            [user, password] -> Some((user, password))
+            [user, password] -> Some((user, Secret.new(password)))
             _                -> None
         end
     end
 
     /// The request with a `Basic` `Authorization` header for `user` and
     /// `password`.
-    pub fn with_basic_auth(request: Request, user: String, password: String) -> Request
-        token = base64.encode(String.to_bytes("${user}:${password}"))
+    pub fn with_basic_auth(request: Request, user: String, password: Secret) -> Request
+        token = base64.encode(String.to_bytes("${user}:${Secret.expose(password)}"))
         {..request, headers: Headers.set(.., "Authorization", "Basic ${token}")}
     end
 
@@ -4482,10 +4487,13 @@ end
 /// returns at the first byte that differs and so tells an attacker by its
 /// timing how much of a guess was right. Comparing SHA-256 digests keeps
 /// the lengths equal, so the time depends on neither, and checking both
-/// before combining them keeps a right user from showing either.
+/// before combining them keeps a right user from showing either. The
+/// password reaches `check` as a std::secret `Secret`, and `Secret.expose`
+/// gives its text.
 //! import std::hash
 //! import std::http.{self, Body, Method, Request, Response, Status}
 //! import std::http::testing
+//! import std::secret.Secret
 //!
 //! same =
 //!     fn given: String, expected: String ->
@@ -4496,9 +4504,9 @@ end
 //!     end
 //!
 //! admin_only =
-//!     fn user: String, password: String ->
+//!     fn user: String, password: Secret ->
 //!         user_ok = same(user, "admin")
-//!         password_ok = same(password, "s3cret")
+//!         password_ok = same(Secret.expose(password), "s3cret")
 //!         user_ok and password_ok
 //!     end
 //!
@@ -4512,10 +4520,13 @@ end
 //! assert Headers.get(refused.headers, "WWW-Authenticate")
 //!     == Some("Basic realm=\"admin\", charset=\"UTF-8\"")
 //!
-//! assert app(Request.with_basic_auth(visit, "admin", "guess")).status == Status.unauthorized
-//! assert Response.text(app(Request.with_basic_auth(visit, "admin", "s3cret"))) == Ok("hello admin")
+//! guess = Request.with_basic_auth(visit, "admin", Secret.new("guess"))
+//! assert app(guess).status == Status.unauthorized
+//!
+//! right = Request.with_basic_auth(visit, "admin", Secret.new("s3cret"))
+//! assert Response.text(app(right)) == Ok("hello admin")
 //
-pub fn basic_auth(handler: Handler, realm: String, check: (String, String) -> Bool) -> (
+pub fn basic_auth(handler: Handler, realm: String, check: (String, Secret) -> Bool) -> (
     Request
 ) -> Response
     quoted = String.replace(realm, "\\", "\\\\") |> String.replace("\"", "\\\"")
