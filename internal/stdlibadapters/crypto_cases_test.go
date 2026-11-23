@@ -115,7 +115,13 @@ func cryptoCases() map[string][]hostCase {
 			args(hInt(1), hBytes("k"), hBytes(""), hInt(16321)),
 		),
 		"signatures/host.generate_ed25519": {{args: args(), shapeOnly: true}},
-		"signatures/host.generate_p256":    {{args: args(), shapeOnly: true}},
+		"signatures/host.generate_ecdsa": {
+			{args: args(hInt(1)), shapeOnly: true},
+			{args: args(hInt(2)), shapeOnly: true},
+			{args: args(hInt(3)), shapeOnly: true},
+		},
+		"signatures/host.scheme_name": unary(hInt(0), hInt(1), hInt(6), hInt(12)),
+		"signatures/host.scheme_kind": unary(hInt(0), hInt(1), hInt(2), hInt(3), hInt(4), hInt(5), hInt(6), hInt(7), hInt(8), hInt(9), hInt(10), hInt(11), hInt(12)),
 		"signatures/host.generate_rsa": {
 			{args: args(hInt(1024))},
 			{args: args(hInt(8193))},
@@ -141,7 +147,9 @@ func cryptoCases() map[string][]hostCase {
 			{args: args(hBytes(sigEdPriv), hInt(0), message)},
 			{args: args(hBytes(sigEdPriv), hInt(1), message)},
 			{args: args(hBytes(sigP256), hInt(1), message), shapeOnly: true},
-			{args: args(hBytes(sigP256), hInt(4), message), shapeOnly: true},
+			{args: args(hBytes(sigP256), hInt(2), message), shapeOnly: true},
+			{args: args(hBytes(sigP256), hInt(3), message)},
+			{args: args(hBytes(sigEdPriv), hInt(10), message)},
 			{args: args(hBytes("junk"), hInt(0), message)},
 		},
 		"signatures/host.is_valid": cases(
@@ -149,7 +157,8 @@ func cryptoCases() map[string][]hostCase {
 			args(hBytes(sigEdPub), hInt(0), hBytes("hellO"), hBytes(edSig)),
 			args(hBytes(sigEdPub), hInt(1), message, hBytes(edSig)),
 			args(hBytes(sigP256Pub), hInt(1), message, hBytes(strings.Repeat("\x00", 64))),
-			args(hBytes(sigP256Pub), hInt(4), message, hBytes("")),
+			args(hBytes(sigP256Pub), hInt(2), message, hBytes("")),
+			args(hBytes(sigP256Pub), hInt(3), message, hBytes(strings.Repeat("\x00", 96))),
 			args(hBytes("junk"), hInt(0), message, hBytes(edSig)),
 		),
 	}
