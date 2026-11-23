@@ -119,7 +119,8 @@ type toType struct {
 	badJSON, badText string
 	// generic runs the cell's body in `fn run<T>(seed: T)` at T = Int.
 	generic bool
-	// core puts every cell of the type in the default sample.
+	// core puts the type's cell under each core operation (toOp.core) in
+	// the default sample.
 	core bool
 }
 
