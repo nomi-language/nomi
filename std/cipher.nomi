@@ -19,13 +19,23 @@
 //# for the sealed bytes to open, so a value sealed for one record does not
 //# open as another's.
 //#
-//# Four algorithms, each with a 16-byte tag:
+//# The algorithms:
 //#
-//# - `XChaCha20Poly1305`: a 32-byte key and a 24-byte nonce. Use it when
-//#   nothing else decides.
-//# - `Aes256Gcm` and `Aes128Gcm` (NIST SP 800-38D): a 32- or 16-byte key
-//#   and a 12-byte nonce, for formats that name AES-GCM.
-//# - `ChaCha20Poly1305` (RFC 8439): a 32-byte key and a 12-byte nonce.
+//# - `XChaCha20Poly1305`: a 32-byte key, a 24-byte nonce and a 16-byte
+//#   tag. Use it when nothing else decides.
+//# - `Aes256Gcm` and `Aes128Gcm` (NIST SP 800-38D): a 32- or 16-byte key,
+//#   a 12-byte nonce and a 16-byte tag, for formats that name AES-GCM.
+//# - `ChaCha20Poly1305` (RFC 8439): a 32-byte key, a 12-byte nonce and a
+//#   16-byte tag.
+//# - `Aes128CbcHmacSha256`, `Aes192CbcHmacSha384` and
+//#   `Aes256CbcHmacSha512` (RFC 7518, section 5.2): AES-CBC and HMAC as one
+//#   authenticated algorithm, as JWE's `A128CBC-HS256`, `A192CBC-HS384` and
+//#   `A256CBC-HS512` name it. The key is the MAC key and then the
+//#   encryption key, 32, 48 or 64 bytes in all; the nonce is the 16-byte IV,
+//#   which must be unpredictable, so seal with `seal`, which draws it; the
+//#   tag is 16, 24 or 32 bytes. Opening checks the tag before it decrypts,
+//#   and every way the bytes can fail to open is the one `Unauthentic`.
+//#   CBC without the MAC is not offered.
 //#
 //# How many messages one key may seal: with random nonces, the chance that
 //# two seals draw the same nonce grows with the count, and a repeated nonce
@@ -80,6 +90,15 @@ pub enum Algorithm
     ChaCha20Poly1305
     /// XChaCha20-Poly1305: a 32-byte key, a 24-byte nonce.
     XChaCha20Poly1305
+    /// AES-128-CBC with HMAC-SHA-256 (JWE's A128CBC-HS256): a 32-byte key,
+    /// a 16-byte nonce, a 16-byte tag.
+    Aes128CbcHmacSha256
+    /// AES-192-CBC with HMAC-SHA-384 (JWE's A192CBC-HS384): a 48-byte key,
+    /// a 16-byte nonce, a 24-byte tag.
+    Aes192CbcHmacSha384
+    /// AES-256-CBC with HMAC-SHA-512 (JWE's A256CBC-HS512): a 64-byte key,
+    /// a 16-byte nonce, a 32-byte tag.
+    Aes256CbcHmacSha512
 end
 
 derive Equatable for Algorithm
@@ -87,10 +106,13 @@ derive Equatable for Algorithm
 impl Display for Algorithm
     fn to_string(algorithm: Algorithm) -> String
         case algorithm
-            .Aes256Gcm         -> "AES-256-GCM"
-            .Aes128Gcm         -> "AES-128-GCM"
-            .ChaCha20Poly1305  -> "ChaCha20-Poly1305"
-            .XChaCha20Poly1305 -> "XChaCha20-Poly1305"
+            .Aes256Gcm           -> "AES-256-GCM"
+            .Aes128Gcm           -> "AES-128-GCM"
+            .ChaCha20Poly1305    -> "ChaCha20-Poly1305"
+            .XChaCha20Poly1305   -> "XChaCha20-Poly1305"
+            .Aes128CbcHmacSha256 -> "AES-128-CBC-HMAC-SHA-256"
+            .Aes192CbcHmacSha384 -> "AES-192-CBC-HMAC-SHA-384"
+            .Aes256CbcHmacSha512 -> "AES-256-CBC-HMAC-SHA-512"
         end
     end
 end
@@ -327,6 +349,30 @@ end
 //!
 //! assert cipher.open_with_nonce(key, nonce, sealed, associated) == Ok(plaintext)
 //
+//! import std::cipher.{self, Algorithm, Error, Key}
+//! import std::hex
+//!
+//! // RFC 7518, appendix B.1: AES_128_CBC_HMAC_SHA_256.
+//! key = Key.from_bytes(
+//!     Algorithm.Aes128CbcHmacSha256,
+//!     hex.decode("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f")!,
+//! )!
+//!
+//! iv = hex.decode("1af38c2dc2b96ffdd86694092341bc04")!
+//! associated = String.to_bytes("The second principle of Auguste Kerckhoffs")
+//!
+//! plaintext = String.to_bytes(
+//!     "A cipher system must not be required to be secret, and it must be able to fall into the hands of the enemy without inconvenience"
+//! )
+//!
+//! sealed = cipher.seal_with_nonce(key, iv, plaintext, associated)!
+//!
+//! assert hex.encode(Bytes.slice(sealed, Bytes.length(sealed) - 16, Bytes.length(sealed)))
+//!     == "652c3fa36b0a7c5b3219fab3a30bc1c4"
+//!
+//! assert cipher.open_with_nonce(key, iv, sealed, associated) == Ok(plaintext)
+//! assert cipher.open_with_nonce(key, iv, sealed, String.to_bytes("another")) == Err(Error.Unauthentic)
+//
 pub fn seal_with_nonce(
     key:        Key,
     nonce:      Bytes,
@@ -411,13 +457,15 @@ end
 //
 pub fn key_length(algorithm: Algorithm) -> PositiveInt
     case algorithm
-        .Aes128Gcm -> 16
-        _          -> 32
+        .Aes128Gcm           -> 16
+        .Aes192CbcHmacSha384 -> 48
+        .Aes256CbcHmacSha512 -> 64
+        _                    -> 32
     end
 end
 
 /// How many bytes a nonce for `algorithm` is: 24 for XChaCha20-Poly1305,
-/// 12 for the others.
+/// 16 for an AES-CBC-HMAC algorithm (its IV), 12 for the others.
 //! import std::cipher.{self, Algorithm}
 //!
 //! assert cipher.nonce_length(Algorithm.Aes256Gcm) == 12
@@ -425,18 +473,27 @@ end
 //
 pub fn nonce_length(algorithm: Algorithm) -> PositiveInt
     case algorithm
-        .XChaCha20Poly1305 -> 24
-        _                  -> 12
+        .XChaCha20Poly1305   -> 24
+        .Aes128CbcHmacSha256 -> 16
+        .Aes192CbcHmacSha384 -> 16
+        .Aes256CbcHmacSha512 -> 16
+        _                    -> 12
     end
 end
 
-/// How many bytes the tag `algorithm` appends is: 16 for each.
+/// How many bytes the tag `algorithm` appends is: half the hash for an
+/// AES-CBC-HMAC algorithm, 16 for the others.
 //! import std::cipher.{self, Algorithm}
 //!
 //! assert cipher.tag_length(Algorithm.ChaCha20Poly1305) == 16
+//! assert cipher.tag_length(Algorithm.Aes256CbcHmacSha512) == 32
 //
-pub fn tag_length(Algorithm) -> PositiveInt
-    16
+pub fn tag_length(algorithm: Algorithm) -> PositiveInt
+    case algorithm
+        .Aes192CbcHmacSha384 -> 24
+        .Aes256CbcHmacSha512 -> 32
+        _                    -> 16
+    end
 end
 
 fn check_nonce(algorithm: Algorithm, nonce: Bytes) -> Result<Unit, Error>
@@ -451,13 +508,17 @@ fn check_nonce(algorithm: Algorithm, nonce: Bytes) -> Result<Unit, Error>
 end
 
 /// An algorithm's construction, as std/cipher/host numbers it: AES-GCM
-/// takes either key length.
+/// takes either key length, and AES-CBC-HMAC picks its AES and its hash by
+/// its key's length.
 fn engine(algorithm: Algorithm) -> Int64
     case algorithm
-        .Aes256Gcm         -> 0
-        .Aes128Gcm         -> 0
-        .ChaCha20Poly1305  -> 1
-        .XChaCha20Poly1305 -> 2
+        .Aes256Gcm           -> 0
+        .Aes128Gcm           -> 0
+        .ChaCha20Poly1305    -> 1
+        .XChaCha20Poly1305   -> 2
+        .Aes128CbcHmacSha256 -> 3
+        .Aes192CbcHmacSha384 -> 3
+        .Aes256CbcHmacSha512 -> 3
     end
 end
 

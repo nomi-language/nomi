@@ -13,3 +13,11 @@ func SignatureTables() (kinds, schemes []string, schemeKind []int64) {
 	}
 	return kinds, schemes, schemeKind
 }
+
+// EncryptionTable is the Encryption table's variant names in code order.
+func EncryptionTable() (names []string) {
+	for _, e := range sigEncryptions {
+		names = append(names, e.variant)
+	}
+	return names
+}

@@ -10,6 +10,7 @@ import
     bool.Bool
     bytes.Bytes
     int.{Int, Int64}
+    option.Option
     results.Result
     strings.String
 end
@@ -73,3 +74,16 @@ pub host fn scheme_kind(scheme: Int64) -> Int
 
 /// A scheme's variant name.
 pub host fn scheme_name(scheme: Int64) -> String
+
+/// `plaintext` encrypted to an RSA public key with RSA-OAEP and `label`, or
+/// why it is too long for the key.
+pub host fn encrypt(
+    der:        Bytes,
+    encryption: Int64,
+    plaintext:  Bytes,
+    label:      Bytes,
+) -> Result<Bytes, String>
+
+/// The plaintext `ciphertext` holds under an RSA private key with RSA-OAEP
+/// and `label`, or `None` for any failure.
+pub host fn decrypt(der: Bytes, encryption: Int64, ciphertext: Bytes, label: Bytes) -> Option<Bytes>

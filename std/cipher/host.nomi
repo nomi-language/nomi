@@ -1,8 +1,9 @@
-//# The Go-backed half of std::cipher: AES-GCM, ChaCha20-Poly1305 and
-//# XChaCha20-Poly1305 sealing and opening, and AES-CTR
+//# The Go-backed half of std::cipher: AES-GCM, ChaCha20-Poly1305,
+//# XChaCha20-Poly1305 and AES-CBC-HMAC sealing and opening, and AES-CTR
 //# (internal/stdcipher). An engine is 0 for AES-GCM, 1 for
-//# ChaCha20-Poly1305 and 2 for XChaCha20-Poly1305. std::cipher checks every
-//# length before it crosses. It is internal; a program imports std::cipher.
+//# ChaCha20-Poly1305, 2 for XChaCha20-Poly1305 and 3 for AES-CBC-HMAC.
+//# std::cipher checks every length before it crosses. It is internal; a
+//# program imports std::cipher.
 
 import
     bytes.Bytes

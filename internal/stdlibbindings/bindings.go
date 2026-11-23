@@ -494,6 +494,10 @@ func RtFuncs() []Binding {
 		{Name: "signatures/host.sign", Fn: stdhttp.SigSign, World: Inside},
 		{Name: "signatures/host.is_valid", Fn: stdhttp.SigIsValid, Pure: true},
 		{Name: "signatures/host.scheme_name", Fn: stdhttp.SigSchemeName, Pure: true},
+		// OAEP draws a random seed for a result whose meaning does not
+		// depend on it, as signing draws a nonce: Inside.
+		{Name: "signatures/host.encrypt", Fn: stdhttp.SigEncrypt, World: Inside},
+		{Name: "signatures/host.decrypt", Fn: stdhttp.SigDecrypt, Pure: true},
 		{Name: "signatures/host.scheme_kind", Fn: stdhttp.SigSchemeKind, Pure: true},
 		{Name: "base64.standard", Fn: rt.Base64Encode, Pure: true},
 		{Name: "base64.decode", Fn: rt.Base64Decode, Pure: true},

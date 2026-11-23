@@ -90,6 +90,61 @@ var sigSchemes = [...]sigSchemeRow{
 	{"RsaPssSha512", sigKindRSA, crypto.SHA512, formPSS},
 }
 
+// sigEncryptions is std/signatures' Encryption in declaration order: each
+// is RSA-OAEP (RFC 8017) with one hash for its digest and its MGF1.
+var sigEncryptions = [...]struct {
+	variant string
+	hash    crypto.Hash
+}{
+	{"RsaOaepSha256", crypto.SHA256},
+	{"RsaOaepSha384", crypto.SHA384},
+	{"RsaOaepSha512", crypto.SHA512},
+}
+
+// sigEncryption is the hash of encryption, a code std/signatures.nomi's
+// `encryption_code` answers and so always in the table.
+func sigEncryption(encryption int64) crypto.Hash {
+	if encryption < 0 || encryption >= int64(len(sigEncryptions)) {
+		panic(fmt.Sprintf("signatures: no encryption has code %d", encryption))
+	}
+	return sigEncryptions[encryption].hash
+}
+
+// SigEncrypt is `std::signatures::host.encrypt`: plaintext encrypted to the
+// RSA public key der with RSA-OAEP, label bound to it, or why it is too long
+// for the key and the hash. std/signatures passes only an RSA key.
+func SigEncrypt(der rt.Bytes, encryption int64, plaintext, label rt.Bytes) rt.Result[rt.Bytes, string] {
+	h := sigEncryption(encryption)
+	key := parsePublic(der).(*rsa.PublicKey)
+	most := key.Size() - 2*h.Size() - 2
+	if len(plaintext) > most {
+		return rt.Err[rt.Bytes](fmt.Sprintf("RSA-OAEP with this key and %s encrypts at most %d bytes, got %d",
+			sigEncryptions[encryption].variant, max(most, 0), len(plaintext)))
+	}
+	out, err := rsa.EncryptOAEP(h.New(), rand.Reader, key, []byte(plaintext), []byte(label))
+	if err != nil {
+		rt.Trap("signatures: encrypting: " + err.Error())
+	}
+	return rt.Ok[rt.Bytes, string](rt.Bytes(out))
+}
+
+// SigDecrypt is `std::signatures::host.decrypt`: the plaintext ciphertext
+// holds under the RSA private key der with RSA-OAEP and label, or None.
+// Every cause of a failure (a ciphertext of the wrong length, a value past
+// the modulus, a bad padding, another label) is the one None, and Go's
+// rsa.DecryptOAEP checks the padding in constant time, so a failure tells
+// nothing about the key or the plaintext. std/signatures passes only an
+// RSA key.
+func SigDecrypt(der rt.Bytes, encryption int64, ciphertext, label rt.Bytes) rt.Option[rt.Bytes] {
+	h := sigEncryption(encryption)
+	key := parsePrivate(der).(*rsa.PrivateKey)
+	out, err := rsa.DecryptOAEP(h.New(), nil, key, []byte(ciphertext), []byte(label))
+	if err != nil {
+		return rt.None[rt.Bytes]()
+	}
+	return rt.Some(rt.Bytes(out))
+}
+
 // Bounds on an RSA key's size in bits. 2048 is the least NIST allows for
 // new keys; 8192 bounds how long generation takes.
 const (

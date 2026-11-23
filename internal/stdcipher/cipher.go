@@ -13,11 +13,12 @@ const (
 	engineAESGCM            = 0
 	engineChaCha20Poly1305  = 1
 	engineXChaCha20Poly1305 = 2
+	engineAESCBCHMAC        = 3
 )
 
 // Seal is `std::cipher::host.seal`: plaintext encrypted under key with
 // nonce by the engine's AEAD, associated authenticated with it, as the
-// ciphertext followed by the 16-byte tag.
+// ciphertext followed by the tag.
 func Seal(engine int64, key, nonce, plaintext, associated []byte) []byte {
 	return aead(engine, key).Seal(nil, nonce, plaintext, associated)
 }
@@ -68,6 +69,8 @@ func aead(engine int64, key []byte) cipher.AEAD {
 		a, err = chacha20poly1305.New(key)
 	case engineXChaCha20Poly1305:
 		a, err = chacha20poly1305.NewX(key)
+	case engineAESCBCHMAC:
+		a, err = newCBCHMAC(key)
 	default:
 		err = fmt.Errorf("no cipher engine %d", engine)
 	}

@@ -19,6 +19,10 @@
 //# assert signatures.is_valid(PrivateKey.public_key(key), message, signature)
 //# ```
 //#
+//# An RSA key also encrypts: `encrypt` seals a short message, such as a
+//# key for `std::cipher`, to a public key with RSA-OAEP, and only its
+//# private key's `decrypt` opens it.
+//#
 //# Keys are read and written as PEM, the `-----BEGIN PRIVATE KEY-----`
 //# text that OpenSSL writes (`openssl genpkey -algorithm ed25519`), or as
 //# DER, its bytes. A `PrivateKey` never shows its bytes: its `Display` and
@@ -121,6 +125,19 @@ impl Scheme
         kind_of(host.scheme_kind(scheme_code(scheme)))
     end
 end
+
+/// How `encrypt` and `decrypt` pad a message: RSA-OAEP (RFC 8017), one hash
+/// for its digest and its mask generation (MGF1), as JWE's `RSA-OAEP-256`
+/// and WebCrypto's RSA-OAEP use them. A message of an RSA key of `n` bytes
+/// is at most `n` minus twice the hash's size minus 2 bytes long: 190 bytes
+/// for a 2048-bit key with SHA-256.
+pub enum Encryption
+    RsaOaepSha256
+    RsaOaepSha384
+    RsaOaepSha512
+end
+
+derive Equatable for Encryption
 
 /// A private key: what signs. Its bytes never print; `Display` and
 /// `Debug` show `PrivateKey(<kind>)`.
@@ -425,6 +442,84 @@ end
 //
 pub fn is_valid_with(key: PublicKey, scheme: Scheme, message: Bytes, signature: Bytes) -> Bool
     host.is_valid(key.der, scheme_code(scheme), message, signature)
+end
+
+/// `plaintext` encrypted to `key`, an RSA public key, with `encryption`, and
+/// `label` bound to it: decrypting needs the same label. Each encryption
+/// of one message differs, and each decrypts. A key of another kind, or a
+/// message too long for the key and the hash, is an `Err`.
+//! import std::signatures.{self, Encryption, PrivateKey}
+//!
+//! private = PrivateKey.generate_rsa()!
+//! key = PrivateKey.public_key(private)
+//! secret = String.to_bytes("a key for std::cipher")
+//! label = String.to_bytes("order 7")
+//!
+//! sealed = signatures.encrypt(key, Encryption.RsaOaepSha256, secret, label)!
+//! assert signatures.decrypt(private, Encryption.RsaOaepSha256, sealed, label) == Ok(secret)
+//!
+//! assert signatures.encrypt(
+//!     key,
+//!     Encryption.RsaOaepSha512,
+//!     String.to_bytes(String.repeat("x", 200)),
+//!     label,
+//! ) == Err("RSA-OAEP with this key and RsaOaepSha512 encrypts at most 126 bytes, got 200")
+//
+pub fn encrypt(
+    key:        PublicKey,
+    encryption: Encryption,
+    plaintext:  Bytes,
+    label:      Bytes = Bytes.from_list([]),
+) -> Result<Bytes, String>
+    if key.kind != .Rsa then return Err("an ${key.kind} key does not encrypt")
+
+    host.encrypt(key.der, encryption_code(encryption), plaintext, label)
+end
+
+/// The plaintext `ciphertext` holds under `key`, an RSA private key, with
+/// `encryption` and `label`, as `encrypt` made it. Every way a ciphertext
+/// can fail to decrypt (another key, another hash or label, a changed
+/// byte) is the same `Err`, so the answer tells nothing about the key or
+/// the plaintext.
+//! import std::signatures.{self, Encryption, PrivateKey}
+//!
+//! private = PrivateKey.generate_rsa()!
+//!
+//! sealed = signatures.encrypt(
+//!     PrivateKey.public_key(private),
+//!     Encryption.RsaOaepSha384,
+//!     String.to_bytes("hi"),
+//!     String.to_bytes("a"),
+//! )!
+//!
+//! assert signatures.decrypt(private, Encryption.RsaOaepSha384, sealed, String.to_bytes("b"))
+//!     == Err("the ciphertext did not decrypt under this key")
+//!
+//! assert signatures.decrypt(private, Encryption.RsaOaepSha256, sealed, String.to_bytes("a"))
+//!     == Err("the ciphertext did not decrypt under this key")
+//
+pub fn decrypt(
+    key:        PrivateKey,
+    encryption: Encryption,
+    ciphertext: Bytes,
+    label:      Bytes = Bytes.from_list([]),
+) -> Result<Bytes, String>
+    if key.kind != .Rsa then return Err("an ${key.kind} key does not decrypt")
+
+    case host.decrypt(key.der, encryption_code(encryption), ciphertext, label)
+        Some(plaintext) -> Ok(plaintext)
+        None            -> Err("the ciphertext did not decrypt under this key")
+    end
+end
+
+/// An encryption as std/signatures/host numbers it: its position in
+/// `Encryption`.
+fn encryption_code(encryption: Encryption) -> Int64
+    case encryption
+        .RsaOaepSha256 -> 0
+        .RsaOaepSha384 -> 1
+        .RsaOaepSha512 -> 2
+    end
 end
 
 /// The scheme `sign` and `is_valid` use for a kind.

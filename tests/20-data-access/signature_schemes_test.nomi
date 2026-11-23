@@ -1,11 +1,12 @@
 // std::signatures' ECDSA P-384 and P-521 and RSA SHA-384, SHA-512 and PSS
-// schemes: each checks a signature OpenSSL 3 made (`openssl dgst -sha384
-// -sign`, PSS with `rsa_padding_mode:pss` and `rsa_pss_saltlen:digest`), the
-// ECDSA ones in DER as OpenSSL wrote them and as r and s, and each signs
-// what it then checks.
+// schemes, and RSA-OAEP. Each scheme checks a signature OpenSSL 3 made
+// (`openssl dgst -sha384 -sign`, PSS with `rsa_padding_mode:pss` and
+// `rsa_pss_saltlen:digest`), the ECDSA ones in DER as OpenSSL wrote them
+// and as r and s, and signs what it then checks. Each OAEP hash decrypts
+// what OpenSSL encrypted and what it encrypted itself.
 import
     std::hex
-    std::signatures.{self, KeyKind, PrivateKey, PublicKey, Scheme}
+    std::signatures.{self, Encryption, KeyKind, PrivateKey, PublicKey, Scheme}
 end
 
 once message = String.to_bytes("Nomi signs this.")
@@ -149,4 +150,96 @@ test "each new scheme signs what it then checks"
 
     assert signatures.sign_with(p384_key, Scheme.EcdsaSha512, message)
         == Err("an ECDSA P-384 key does not sign with EcdsaSha512")
+end
+
+// The private half of `rsa`, a key made for these tests and nothing else.
+once rsa_private = """
+    -----BEGIN PRIVATE KEY-----
+    MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDKecooyQEHzzZG
+    VcX745uYNWDg/vWf/c4kaaQR0J7Y/bmtF4lCM77GXb2gA/OYBdvQlvY7C8BbcRea
+    sbUvWDFc1FH+G+AMC7ZCwXlRpA86uPCiGbUmAE6zjP0j+h82eXpdMvdXlI4SYNhi
+    WEayjmcd1j6CT7hPCmmL990JyI6AQGb4/UiaOJo21/diWF4dG2Et+wX+CYqSvPOI
+    vvvANRzvRbcPe0abYdTrm+Y2Oheif7SdH9ASn5ZPJa/j+9CeEX6O3Q4IBb0xabfT
+    3ay5gzT9vE+zEw/7Pc6T7A/QIgt3bqb8bwxF0buKS8gTXaotek13/Kr8pGGnQLAT
+    BwH6E+m9AgMBAAECggEAES8I4zE77ye82XdKGDiW6fINyMqamft2VUzJ6eEkuhG+
+    glwu//lYRYmLIFt1fv9wSmGlgBldN+V/NVfDosL/XXt/getntl4AF+ZHn5Am4rrz
+    YS6BWzpHc6GRkk4V/A+PPP2oVDx9Wj3x31bSmTDQu42FPJX7dGnTz1c34S6uOWAX
+    IOoPSSm3whxDYVEot7iVXShszy+CzzQW1GWu+p1QPy8O0UarhiNrGS4IuPSz/c16
+    YyHjtPrP7MVNS7CIiuEbh+B/mKzSs5LaBOQjuqzltUihcnreekZwCkB7mH6ySZHA
+    5SFY5NCzAe1KvX3LNJ3GDkhqOtkxiy17VBKnSVaE2QKBgQDz0pkukOXvUVDlD77s
+    jFfGVxuDfO1Vi9pIejQVE5gGAXcbhmDhiVFi8VN2J83Hit4LkiXv6DmGtlYKgOLR
+    oWbwurQeqIcGXJZvd48o/nrjejaggPFtQN0VMuGwXrjICz+9NcFQFhV8xFPQCWQa
+    K1LMojzcK/gYo7ZFajvIr/coCwKBgQDUloyYjaY1oPJt18aMT/2j9urVdlNBVELF
+    LXLnZaCMRh47yOtpLP4R2Lk1GMJuWsNAQhpsgbu4iKU02jjthh4na5YK18oK25DW
+    x1t3LIFZykuoPZ+cyLItPglGc5tleFUYCcY4W9j5Vhw1CMDq8CirRNX4FsCE1NKQ
+    JUApLjqqVwKBgCgAZSE+pHqe3Ka37prga4YexGTOGiHuz+EUK3dJv6c8lk3tvfdC
+    kBergAXigeA66DL9xzuU3ds8DuGqQ4wg7sKP3v0oqP5iMkwXUWVoWsD3S/8JKJLE
+    EYFo154X7Djln49rQkvhU6UkkJuQ7ttcQDlSZKm6jPl94mmBBE3okKQBAoGBAMkU
+    QZZGXVFalBRLxZSQUMRXWFZiXmtrrOBeldHDsbEc3ZoE+I56LTNqP/y2F6pUFVzh
+    aab6qznnngQ46SHZ+wmkXL6Sz5unhP9yf9Rgd1Ub4KYY67FbsBTVGebWkMTQpgRf
+    sms6jSeCSJntVrSiRoWBTbYkpyK9PxFy+pY5EOpvAoGAfUp2r2aR0Rw9Ae9/iW9i
+    eWmzYFz3pNIfqz1IqQ7PPnv88Wctrm/lgQ/5D+YZZBT98AjVHAsjz79NeQtXzlec
+    5eOVa2wo78qS6+xPLUB+GwmTVM7U0U/YO+B2y5FJNkXFO9DUahlAsG/TYJWQUf58
+    TqgaPhXoq+aPE/3tIG0NYgY=
+    -----END PRIVATE KEY-----
+    """
+
+test "each RSA-OAEP hash decrypts what OpenSSL encrypted, and only with its label"
+    key = PrivateKey.from_pem(rsa_private)!
+    secret = String.to_bytes("a secret for ada")
+    none = Bytes.from_list([])
+
+    // `openssl pkeyutl -encrypt` with `rsa_padding_mode:oaep`, the hash as
+    // both `rsa_oaep_md` and `rsa_mgf1_md`, and the label "nomi" for SHA-256.
+    sha256 = hex.decode(
+        "7bb4bddafd2ffb72f9b0b8adf85edce98b3bdf27136c8eaabe71ce51514a8ae35ca2754400e20b37edaa5ff8f3234f66935af97380413eb06c725a095631755a8410e45b131f51c5caaf323fa9990d4b63751e804b55451a322404a0ef0514a210fe8208221b6fe2ba0d85d2cb0df20e27c2eab7389a33b9b0e5b37c5cdd342c23e5bd7f05d5944276fedf657bf86c6dafb14fcd4dfe77d1173085b06bf97176f6f2696983acfcc2eda795cf5adb53ece6de67ca6c698f5410050d76e36c5394c7a7fa67d05d6ea74c2fb2e95394d78601a897b95f463ece3bfe5162d2c9158341f8381685f5ebadf8e7a05f12e6aa1a37fe3f5d7ee78fc3f401c54b033012dc"
+    )!
+
+    sha384 = hex.decode(
+        "b4b42182710d6d5cf0b47cbfe1ad31be2a3f910ecc1b583dee20e651ffbc7347264bea191ce0006e7c53fe0b625176c4212e3bec964af98b7eb3b5f0d38fef9c2764ad260adae7b1f9165286153e0b577f8e8fdb87dd54ec2b1004e622d4036dcab99ae2df30af4ad50aa187a27b31ed318908f63210ce539dfc35c379adc54fbe3ce6cd2fbae94370582b5efe452dec202a0bcb4c0787695b3dcb2c237eb3510aaca30a4978723324fd09058536f5f3c9c1052b36fa6597e121ba1e481defb97d78cdcb6b89fcf68bbd869292c901ac5d7536dd10979f5c75ecf6540058f27822f28594038c48dc3e82a7ec08e908651f9cc78e4effdd67f3d0b7233aed38bc"
+    )!
+
+    sha512 = hex.decode(
+        "662e014e19f0805b0171269209aacc19dce6025d58acf1746cfdc082e635e8e2ce0c13cc2f25d2e4296a4629462aa50f307f410e123c9e1a087d1e30d573b53887c17d9c93a77be14f13a3f1fced1243c83cdd09e08f4244e0fd00efa3f81e1afbb604ca94aaa4d68c29bf1b534ddb40a066f58d1fd23fbc064ce07e446e5e7566cd17e087727cab9fdf769a97a3028f41e461ce4689b7c61f42d2a69796e09526f3fea26b979a44fbb9637131e7f56aafe311bffdcf82955fa8b2a7f2a82a791cd195b32321770331596107407790d54d84de3cfc1b6e1ba0f8eda309653ac7956be24d2006d30d8a92472631f13a4e4dd07c032b7a87eb91677061d69da3fa"
+    )!
+
+    assert signatures.decrypt(key, Encryption.RsaOaepSha256, sha256, String.to_bytes("nomi"))
+        == Ok(secret)
+
+    assert signatures.decrypt(key, Encryption.RsaOaepSha384, sha384, none) == Ok(secret)
+    assert signatures.decrypt(key, Encryption.RsaOaepSha512, sha512, none) == Ok(secret)
+
+    refused = Err("the ciphertext did not decrypt under this key")
+    assert signatures.decrypt(key, Encryption.RsaOaepSha256, sha256, none) == refused
+    assert signatures.decrypt(key, Encryption.RsaOaepSha256, sha384, none) == refused
+
+    assert signatures.decrypt(key, Encryption.RsaOaepSha512, Bytes.slice(sha512, 1, 256), none)
+        == refused
+
+    assert PrivateKey.public_key(key) == PublicKey.from_pem(rsa)!
+end
+
+test "each RSA-OAEP hash decrypts what it encrypted, and other keys refuse"
+    key = PrivateKey.from_pem(rsa_private)!
+    public = PrivateKey.public_key(key)
+    secret = String.to_bytes("a secret for ada")
+    label = String.to_bytes("label")
+
+    round_trips =
+        [Encryption.RsaOaepSha256, Encryption.RsaOaepSha384, Encryption.RsaOaepSha512]
+        |> Iter.map(fn encryption ->
+            sealed = signatures.encrypt(public, encryption, secret, label)!
+            signatures.decrypt(key, encryption, sealed, label)
+        end)
+        |> Iter.to_list()
+
+    assert round_trips == [Ok(secret), Ok(secret), Ok(secret)]
+
+    ed = PrivateKey.generate_ed25519()
+
+    assert signatures.encrypt(PrivateKey.public_key(ed), Encryption.RsaOaepSha256, secret, label)
+        == Err("an Ed25519 key does not encrypt")
+
+    assert signatures.decrypt(ed, Encryption.RsaOaepSha256, secret, label)
+        == Err("an Ed25519 key does not decrypt")
 end

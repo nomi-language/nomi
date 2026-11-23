@@ -39,6 +39,9 @@ func TestSignatureTablesMatchTheEnums(t *testing.T) {
 	if !slices.Equal(declared["KeyKind"], kinds) {
 		t.Fatalf("std/signatures.nomi declares KeyKind as %v, and the table holds %v", declared["KeyKind"], kinds)
 	}
+	if encryptions := stdhttp.EncryptionTable(); !slices.Equal(declared["Encryption"], encryptions) {
+		t.Fatalf("std/signatures.nomi declares Encryption as %v, and the table holds %v", declared["Encryption"], encryptions)
+	}
 	if !slices.Equal(declared["Scheme"], schemes) {
 		t.Fatalf("std/signatures.nomi declares Scheme as %v, and the table holds %v", declared["Scheme"], schemes)
 	}

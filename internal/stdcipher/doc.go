@@ -2,8 +2,12 @@
 // authenticated encryption std::cipher seals and opens with, unauthenticated
 // AES-CTR, and the elliptic-curve Diffie-Hellman std::key_exchange agrees
 // keys with. AES-GCM and AES-CTR are Go's crypto/aes and crypto/cipher,
-// ChaCha20-Poly1305 and XChaCha20-Poly1305 golang.org/x/crypto's, and the
-// key exchange Go's crypto/ecdh.
+// ChaCha20-Poly1305 and XChaCha20-Poly1305 golang.org/x/crypto's, AES-CBC
+// with HMAC (RFC 7518, section 5.2) this package's own cbcHMAC over
+// crypto/aes and crypto/hmac, and the key exchange Go's crypto/ecdh. Each
+// AEAD is a cipher.AEAD that `aead` makes by its engine number, so seal and
+// open have one path for all of them; cbcHMAC checks its tag before it
+// decrypts, and plain CBC never leaves it.
 //
 // This is the one AEAD in the implementation: std::sessions seals its
 // cookies with std::cipher, so nothing else encrypts.
