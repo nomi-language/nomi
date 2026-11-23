@@ -372,6 +372,12 @@ That's why `dbg` has worked on everything in the tour so far.
 To show a type differently, write `impl Debug for Type`. Your impl is
 used in place of the automatic one.
 
+A password, an API key or a token belongs in a
+[`Secret`](/reference/secret/), not a `String`. Its `Debug` prints
+`Secret(<hidden>)`, so `dbg`, a log line and a failed test's report never
+show the text, and it has no `Display`. `Secret.expose` returns the text
+for the one call that needs it.
+
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 

@@ -106,6 +106,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "resources"},
 	{module: "results"},
 	{module: "reverse"},
+	{module: "secret"},
 	{module: "sessions"},
 	{module: "sets"},
 	{module: "sql"},

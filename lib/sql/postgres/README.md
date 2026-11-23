@@ -67,6 +67,9 @@ them into a project's `[effects]` tables.
   is a setting each connection starts with (`application_name`,
   `search_path`, `client_encoding`).
 - A password is sent as the server asks: SCRAM-SHA-256, MD5, or in clear.
+  The parsed `Config` holds it as a `std/secret` `Secret`, so `dbg`, a log
+  line and a failed test's report show `Secret(<hidden>)` in its place. The
+  connection string itself is a `String` and shows it.
 - `Conn.begin_transaction` is `BEGIN` on a connection the transaction
   holds until it commits or rolls back; on a transaction it is a
   savepoint, which `commit` releases and `rollback` rolls back to. A

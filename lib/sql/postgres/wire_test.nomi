@@ -4,6 +4,7 @@ import
     std::hash
     std::io.{Reader, Writer}
     std::net.{self, Connection}
+    std::secret.Secret
     std::sql.{self, Conn}
     std::tasks.Task
     postgres
@@ -192,7 +193,7 @@ fn against(ask: String, given: String) -> Result<(String, String), String>
         host:     "127.0.0.1",
         port:     String.to_int(port)!,
         user:     "ann",
-        password: Some(given),
+        password: Some(Secret.new(given)),
         ssl_mode: SslMode.Disable,
     }
 

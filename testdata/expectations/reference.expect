@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
-records 88
-declared-cases 1291
+records 89
+declared-cases 1297
 failing 0
 C actors
 E 0
@@ -1051,13 +1051,14 @@ H c008be3c7de9225e7a0bceab63db906bfaa863b4f47dbef9aaa91d1a4ff1a9da
 T ok testing.run
 C mail
 E 0
-N 10
-H 94359a37cffee0f223ae406711ae9a21bf9bf648a33679a1fa1c7e78826c17fd
+N 11
+H 5898992d50f93febd4c8968755e68fa8479f9812bf74c4f58cd479f620f2db31
 T ok struct Address
 T ok Address.new
 T ok Address.parse
 T ok Error.is_temporary
 T ok Error.to_string (impl Display for Error)
+T ok struct Credentials
 T ok mail.smtp [not run in the browser: connect listen]
 T ok mail.render
 T ok mail.quoted_printable
@@ -1305,6 +1306,15 @@ E 0
 N 1
 H 1f8a2911d85fc0c2cc46801fd1c76e17bfc099aade578f10dd10c6fab6ee2113
 T ok struct Reverse
+C secret
+E 0
+N 5
+H 3c35d860027e60a29c246bafcc13f252225390cf6797d5b7dd9290ba01b15778
+T ok Secret.new
+T ok Secret.expose
+T ok Secret.inspect (impl Debug for Secret)
+T ok Secret.equal (impl Equatable for Secret)
+T ok Secret.from_json (impl FromJson for Secret)
 C sessions
 E 0
 N 5

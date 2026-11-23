@@ -798,8 +798,8 @@ func declaringOriginOfType(fa *FileAnalysis, name string, primitives map[string]
 // `stdlibFAs` (typically std.StdLib.Files) and gives fa a Program holding it
 // in place of its own. The single-file BuildFileWithStdlib path leaves
 // Program().ImplIndex nil — consumers (checker's implsContext /
-// typeImplementsInterface, derive synthesis's CheckDeriveBounds /
-// hasInterfaceImpl) then miss every stdlib (Type, Iface) pair, which
+// typeImplementsInterface, hasInterfaceImpl) then miss every stdlib
+// (Type, Iface) pair, which
 // surfaces as spurious "X does not implement Y" errors on routine
 // stdlib calls (e.g. `io.inspect(42)` failing because the unifier
 // can't see "Int implements Display"). Call sites that exercise the

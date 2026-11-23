@@ -2308,7 +2308,7 @@
 20-data-access/http_middleware_test.nomi:answer	ran
 20-data-access/http_middleware_test.nomi:from	ran
 20-data-access/http_middleware_test.nomi:gzip_request	ran
-20-data-access/http_middleware_test.nomi:literal Origin"https://app.example.com" at 31:19 failure	ran
+20-data-access/http_middleware_test.nomi:literal Origin"https://app.example.com" at 32:19 failure	ran
 20-data-access/http_middleware_test.nomi:preflight	ran
 20-data-access/jwt_test.nomi:FromJson.from_json for Login	ran
 20-data-access/jwt_test.nomi:ToJson.to_json for Login	ran
@@ -4532,6 +4532,12 @@ std/process/testing.nomi:run	ran
 std/process/testing.nomi:run	ran
 std/reverse.nomi:Comparable.compare for Reverse<Int>	ran
 std/reverse.nomi:Reverse<Int>.of	ran
+std/secret.nomi:Debug.inspect for Secret	ran
+std/secret.nomi:Equatable.equal for Secret	ran
+std/secret.nomi:FromJson.from_json for Secret	ran
+std/secret.nomi:Secret.expose	ran
+std/secret.nomi:Secret.new	ran
+std/secret.nomi:secret.Secret.hash	ran
 std/sessions.nomi:CookieStore.domain default	ran
 std/sessions.nomi:CookieStore.idle_timeout default	ran
 std/sessions.nomi:CookieStore.max_age default	ran

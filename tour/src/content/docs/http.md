@@ -386,7 +386,8 @@ every `/admin` route, before they join the others. std::http has `cors`,
 their options. `http.compress()` gzips a response for a client that
 takes gzip. `http.basic_auth("admin", check)` returns 401, naming the
 realm `admin`, until the browser sends a user and password `check`
-accepts; compare them with
+accepts. The password reaches `check` as a [`Secret`](/reference/secret/);
+compare them with
 `hash.equal_in_constant_time`, never `==`, whose timing shows how much
 of a guess was right.
 
