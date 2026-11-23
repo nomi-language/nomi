@@ -107,11 +107,10 @@ func StdAbstractBodies(module string) []*ir.Module {
 
 // stdUnsharedMonoBody reports a monomorphic std function with a body the
 // shared lowering builds none of, since its signature has no kind the gens
-// share (stdOutsideSubsetWhy: a derived `equal` of `ToJson.Options`, a
-// namespaced type) or has one only in a program (stdProgSigWhy:
-// `Iter.from`). Its abstract body is its instance with no arguments: what
-// it does, whether or not any program calls it.
+// share (stdOutsideSubsetWhy: a function over a type a program declares,
+// a namespaced type). Its abstract body is its instance with no arguments:
+// what it does, whether or not any program calls it.
 func stdUnsharedMonoBody(f *stdFunc) bool {
-	return f != nil && (f.why == stdOutsideSubsetWhy || f.why == stdProgSigWhy) && f.decl != nil &&
+	return f != nil && f.why == stdOutsideSubsetWhy && f.decl != nil &&
 		f.decl.Body != nil && len(f.decl.TypeParams) == 0 && len(f.decl.Decorators) == 0 && f.irBody == nil
 }

@@ -363,9 +363,9 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, types []anal
 		// destructuring parameters included.
 		view.params = append([]kind(nil), f.params...)
 	} else {
-		// A generic signature names the instance's arguments, and an Iter
-		// or a std interface held as a value has no kind outside a program
-		// (stdProgSigWhy).
+		// A generic signature names the instance's arguments, and one the
+		// index resolved no kind for is read in the instance's gen
+		// (stdOutsideSubsetWhy).
 		view.params = make([]kind, len(inst.fd.Params))
 		for i, p := range inst.fd.Params {
 			if p.TypeAnnotation == nil {
@@ -521,7 +521,7 @@ func (s *stdInstances) unretainedMono(f *stdFunc, visiting map[*stdFunc]bool) bo
 	// An abstract lowering also builds a body whose signature no gen
 	// shares (stdUnsharedMonoBody), which nothing runs.
 	unshared := f != nil && f.why == stdOutsideSubsetWhy && s.dc != nil && s.dc.abstract
-	if f == nil || (f.why != "" && f.why != stdProgSigWhy && !unshared) || f.rtCall != "" || f.decl == nil || f.decl.Body == nil ||
+	if f == nil || (f.why != "" && !unshared) || f.rtCall != "" || f.decl == nil || f.decl.Body == nil ||
 		len(f.decl.Decorators) > 0 || len(f.decl.TypeParams) > 0 {
 		return false
 	}
@@ -532,21 +532,13 @@ func (s *stdInstances) unretainedMono(f *stdFunc, visiting map[*stdFunc]bool) bo
 	if c.irBody != nil || visiting[f] {
 		return false
 	}
-	if f.why == stdProgSigWhy || unshared {
+	if unshared {
 		return true
 	}
 	visiting[f] = true
 	defer delete(visiting, f)
 	return s.callsGenericSibling(f, visiting)
 }
-
-// stdProgSigWhy is the why of a monomorphic std function a parameter or
-// the result of which has a kind only inside a program (stdProgSigType):
-// an `Iter<T>` (`Reader.lines`, `Writer.write_all`), which has no shared
-// lowering, so the cache retains no such body and a program builds it as
-// an instance with no arguments (stdUnretainedMonoBody), where the Iter is
-// the builder's own sequence.
-const stdProgSigWhy = "stdlib function whose signature has a kind only in a program"
 
 // stdOutsideSubsetWhy is the why of a monomorphic std function a parameter
 // or the result of which has no kind the gens share (`ToJson.Options`, a
@@ -558,18 +550,10 @@ const stdOutsideSubsetWhy = "stdlib function outside the scalar subset"
 // stdSigPerInstance reports whether an instance of f at the type
 // parameters tps reads its signature in the instance's own gen, rather
 // than keeping the one the index resolved: a generic function's, and a
-// monomorphic one's the index resolved no kind for (stdProgSigWhy,
-// stdOutsideSubsetWhy).
+// monomorphic one's the index resolved no kind for
+// (stdOutsideSubsetWhy).
 func stdSigPerInstance(f *stdFunc, tps []string) bool {
-	return len(tps) != 0 || f.why == stdProgSigWhy || f.why == stdOutsideSubsetWhy
-}
-
-// stdProgSigType reports a parameter or result type of a Nomi-bodied std
-// function that has a kind only inside a program (stdProgSigWhy), from the
-// type the checker recorded for it: std's `Iter<T>`.
-func stdProgSigType(fa *analysis.FileAnalysis, t ast.TypeExpr) bool {
-	it, ok := stdTypeExprType(fa, t).(*analysis.InterfaceType)
-	return ok && it.Name == "Iter" && it.Origin == "std/iter"
+	return len(tps) != 0 || f.why == stdOutsideSubsetWhy
 }
 
 // callsGenericSibling reports whether f's body names, as a bare or
@@ -1125,25 +1109,11 @@ func (bl *irScalarBuilder) stdGenericFileCall(t *ast.Call) (ir.Temp, kind, bool,
 	if id.Owner != "" {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	f := bl.g.stdInsts.stdInstFuncOf(id)
+	f := bl.g.stdInsts.stdTemplateOf(id)
 	if f == nil {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
 	return bl.stdInstCallAt(t, f, kindInvalid, nil)
-}
-
-// stdModuleInstFunc is the function `recv.name` of a std module that a
-// program instantiates for itself: a generic template, or a monomorphic
-// function whose signature names an Iter (`io.lines()`) or a std interface
-// held as a value (`String.split`), stdProgSigWhy.
-func stdModuleInstFunc(v *stdModuleView, recv, name string) *stdFunc {
-	if f := stdModuleGenericTemplate(v, recv, name); f != nil {
-		return f
-	}
-	if f := stdModuleMonoFunc(v, recv, name); f != nil && f.why == stdProgSigWhy {
-		return f
-	}
-	return nil
 }
 
 // stdGenericSiblingCall lowers a bare call inside a stdlib body to a generic
@@ -1164,7 +1134,7 @@ func (bl *irScalarBuilder) stdGenericSiblingCall(t *ast.Call, id analysis.StdFun
 		return v, k, mobile, ok, true
 	}
 	v := g.stdInsts.std.views[stdShortModule(id.Module)]
-	f := g.stdInsts.stdInstFuncOf(id)
+	f := g.stdInsts.stdTemplateOf(id)
 	name := id.Name
 	_, iterOwn := irIterOwnArity(name)
 	iterOwn = iterOwn && id.Owner == "Iter" && f != nil
@@ -1330,12 +1300,6 @@ func (bl *irScalarBuilder) stdReceiverlessImplCall(t *ast.Call, k kind) (ir.Temp
 	f := bl.recordedStdFunc(t)
 	if f == nil {
 		return ir.NoTemp, kindInvalid, false, false, false
-	}
-	if f.why == stdProgSigWhy {
-		// `T.mean(source)` at a Decimal: the impl takes an Iter, which has a
-		// kind only in a program, so the program builds the body as an
-		// instance with no arguments, as `Decimal.mean(xs)` does.
-		return bl.stdInstCallAt(t, f, kindInvalid, nil)
 	}
 	args := bl.irQualLowerArgs(t)
 	plan := bl.stdFuncPlan(t, args, f)

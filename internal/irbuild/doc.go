@@ -820,7 +820,7 @@
 // declaration node is a program's: the std bundle keeps no declaration
 // for a `host fn`, and builds the key from names it holds. A std module's call of a generic sibling
 // (`stdGenericSiblingCall`), a file-qualified or selectively imported
-// generic std function (`stdGenericFileCall`, `stdInstFuncOf`), the bare
+// generic std function (`stdGenericFileCall`, `stdTemplateOf`), the bare
 // callees `callsGenericSibling` scans for, and `testing.check` are found
 // by the triple, and the std functions the builder lowers by a route of
 // its own are one table keyed by it (`stdRoutes`, stdroutes.go).
@@ -1675,7 +1675,7 @@
 // PatternTypes record, or the symbol's type for a parameter typed by its
 // default; `stdTypeExprType`; `onceSymbolType` for an unannotated `once`),
 // so a std signature and a program's are read the same way. A position the
-// projection refuses (a type a program-std module declares, `Iter<T>`, a
+// projection refuses (a type a program-std module declares, a
 // generic std interface's instance) refuses the function as a shared one;
 // TestStdSignaturePositionsProject holds every position to a record and
 // counts those refusals by class. A

@@ -59,15 +59,6 @@ func (g *gen) stdFuncByID(id analysis.StdFunc) *stdFunc {
 	return g.std.byID[id]
 }
 
-// stdInstFuncOf is the std function id names that a program instantiates
-// for itself (stdModuleInstFunc), or nil.
-func (s *stdInstances) stdInstFuncOf(id analysis.StdFunc) *stdFunc {
-	if s == nil || id.IsZero() {
-		return nil
-	}
-	return stdModuleInstFunc(s.std.views[stdShortModule(id.Module)], id.Owner, id.Name)
-}
-
 // stdTemplateOf is the generic std template id names, or nil.
 func (s *stdInstances) stdTemplateOf(id analysis.StdFunc) *stdFunc {
 	if s == nil || id.IsZero() {

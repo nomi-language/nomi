@@ -452,7 +452,15 @@ func (g *gen) project(t analysis.Type) kind {
 		// With no gen (projectShared) only an interface with a process-wide
 		// def has a kind: a stdIfaceSpecs row or one the registry admitted
 		// (stdtypes.go), found by its identity. A program's interface, and a
-		// generic one's instance, are a gen's.
+		// generic one's instance, are a gen's. std's `Iter<T>` is the
+		// lowered sequence over T (seqElemOf), with or without a gen.
+		if elem, isSeq := g.seqElemOf(ty); isSeq {
+			// kindInvalid: propagates — an element with no kind is a sequence with none.
+			if elem == kindInvalid {
+				return kindInvalid
+			}
+			return seqKindIn(g, elem)
+		}
 		if g == nil {
 			return projectSharedStdIface(ty)
 		}
@@ -461,14 +469,6 @@ func (g *gen) project(t analysis.Type) kind {
 		}
 		if k, isStd := g.projectStdIface(ty); isStd {
 			return k
-		}
-		// std's `Iter<T>` is the lowered sequence over T (seqElemOf).
-		if elem, isSeq := g.seqElemOf(ty); isSeq {
-			// kindInvalid: propagates — an element with no kind is a sequence with none.
-			if elem == kindInvalid {
-				return kindInvalid
-			}
-			return seqKindIn(g, elem)
 		}
 		if len(ty.TypeArgs) > 0 {
 			// A GENERIC interface instantiation, `Gets<String>`: the

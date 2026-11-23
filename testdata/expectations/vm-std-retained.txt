@@ -3,6 +3,10 @@
 # TestIRRetainedStdPopulationRuns). A line that leaves `ran` is a regression;
 # name the cause of every moved line. Regenerate with:
 #   NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/irbuild -run '^TestIRRetainedStdPopulationRuns$' -count=1
+averageable.nomi:Decimal.Averageable<Decimal>.mean	ran
+averageable.nomi:Duration.Averageable<Duration>.mean	ran
+averageable.nomi:Float.Averageable<Float>.mean	ran
+averageable.nomi:Int.Averageable<Float>.mean	ran
 base64.nomi:base64.encode default 2	ran
 base64.nomi:base64.encode_url default 2	ran
 base64.nomi:encode	ran
@@ -532,8 +536,10 @@ io.nomi:File.close_quietly	ran
 io.nomi:File.inspect	ran
 io.nomi:File.read	ran
 io.nomi:File.release	ran
+io.nomi:Reader.chunks	ran
 io.nomi:Reader.close_quietly	ran
 io.nomi:Reader.inspect	ran
+io.nomi:Reader.lines	ran
 io.nomi:Reader.read	ran
 io.nomi:Reader.release	ran
 io.nomi:Replayed.failure	ran
@@ -543,11 +549,14 @@ io.nomi:Writer.from_fn	ran
 io.nomi:Writer.inspect	ran
 io.nomi:Writer.print	ran
 io.nomi:Writer.release	ran
+io.nomi:Writer.write_all	ran
 io.nomi:code_text	ran
 io.nomi:io.File.read default 2	ran
+io.nomi:io.Reader.chunks default 2	ran
 io.nomi:io.Reader.read default 2	ran
 io.nomi:io.Writer.from_fn default 1	ran
 io.nomi:io.Writer.from_fn default 2	ran
+io.nomi:lines	ran
 io.nomi:replay_reason	ran
 json.nomi:Bool.from_json	ran
 json.nomi:Bool.to_json	ran
