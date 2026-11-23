@@ -18,11 +18,12 @@
 
 import
     bool.Bool.{self, False, True}
+    bytes.Bytes
     display.Display
     equatable.Equatable
     http::host as http_host
     instant.Instant
-    int.Int
+    int.{Int, NonNegativeInt}
     io.{self, Writer}
     iter.Iter
     lists.List
@@ -756,5 +757,96 @@ pub fn verify_hostname(conn: Connection, host: String) -> Result<Unit, Error>
     case http_host.tls_verify_hostname(Connection.handle_of(conn), host)
         ""     -> Ok(Unit)
         reason -> Err(Error.Verification{reason:, certificates: []})
+    end
+end
+
+/// `length` bytes of keying material exported from the connection's TLS
+/// session (RFC 5705, and RFC 8446 section 7.5 for TLS 1.3), under `label`
+/// and `context`. Both sides of one connection export the same bytes for
+/// the same label and context, and no one else can, so a protocol over TLS
+/// binds its own keys or tokens to this connection with them. `None` and
+/// `Some(Bytes.from_list([]))` are different contexts before TLS 1.3. A
+/// connection that is not TLS, or a label TLS reserves, is an `Err`.
+//! import std::net
+//! import std::tls
+//!
+//! // A connection that is not TLS exports nothing.
+//! (a, _) = net.pipe()
+//!
+//! assert tls.export_keying_material(a, "EXPERIMENTAL-nomi", None, 32)
+//!     == Err("the connection is not TLS")
+//
+pub fn export_keying_material(
+    conn:    Connection,
+    label:   String,
+    context: Option<Bytes>,
+    length:  NonNegativeInt,
+) -> Result<Bytes, String>
+    http_host.tls_export_keying_material(
+        Connection.handle_of(conn),
+        label,
+        Option.with_default(context, Bytes.from_list([])),
+        Option.is_some(context),
+        length,
+    )
+end
+
+/// A kind of TLS channel binding: data both ends of one connection compute
+/// alike, which an authentication protocol over TLS (SCRAM's `-PLUS`
+/// mechanisms, for one) signs so that its exchange cannot be relayed to
+/// another connection.
+pub enum ChannelBinding
+    /// `tls-server-end-point` (RFC 5929): the hash of the server's
+    /// certificate, by the hash its signature names (SHA-256 for MD5 and
+    /// SHA-1). It binds to the server, not to the one connection. A
+    /// certificate signed with Ed25519 names no hash and has none.
+    ServerEndPoint
+    /// `tls-exporter` (RFC 9266): 32 bytes exported under
+    /// `EXPORTER-Channel-Binding` with an empty context, for TLS 1.3 only.
+    Exporter
+end
+
+derive Equatable for ChannelBinding
+
+impl ChannelBinding
+    /// The binding's name, as SCRAM's `p=` attribute and RFC 5056 write it:
+    /// `tls-server-end-point` or `tls-exporter`.
+    //! import std::tls.ChannelBinding
+    //!
+    //! assert ChannelBinding.name(ChannelBinding.Exporter) == "tls-exporter"
+    //
+    pub fn name(binding: ChannelBinding) -> String
+        case binding
+            .ServerEndPoint -> "tls-server-end-point"
+            .Exporter       -> "tls-exporter"
+        end
+    end
+end
+
+/// The connection's channel binding data of kind `binding`, or why it has
+/// none: it is not TLS, `Exporter` over a version before TLS 1.3, or
+/// `ServerEndPoint` with no certificate, or one whose signature names no
+/// hash.
+pub fn channel_binding(conn: Connection, binding: ChannelBinding) -> Result<Bytes, String>
+    case binding
+        .ServerEndPoint ->
+            http_host.tls_server_end_point(Connection.handle_of(conn))
+
+        .Exporter ->
+            case state(conn)
+                None ->
+                    Err("the connection is not TLS")
+
+                Some(s) when s.version != .Tls13 ->
+                    Err("tls-exporter needs TLS 1.3, and the connection is ${s.version}")
+
+                Some(_) ->
+                    export_keying_material(
+                        conn,
+                        "EXPORTER-Channel-Binding",
+                        Some(Bytes.from_list([])),
+                        32,
+                    )
+            end
     end
 end

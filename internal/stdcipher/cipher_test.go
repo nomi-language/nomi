@@ -18,13 +18,18 @@ func unhex(t *testing.T, s string) []byte {
 // Published vectors for each AEAD: AES-GCM from the Go standard library's
 // own tests (crypto/cipher/gcm_test.go, key=16 and key=32 with a 16-byte
 // plaintext), ChaCha20-Poly1305 from RFC 8439, section 2.8.2, and
-// XChaCha20-Poly1305 from draft-irtf-cfrg-xchacha, appendix A.3.1. Each
+// XChaCha20-Poly1305 from draft-irtf-cfrg-xchacha, appendix A.3.1, and
+// AES-CBC with HMAC from RFC 7518, appendix B.1, B.2 and B.3. Each
 // seals to the published ciphertext and tag, opens back, and does not open
 // with any one byte of the sealed bytes, the nonce or the associated data
 // changed.
 func TestAEADKnownAnswers(t *testing.T) {
 	sunscreen := hex.EncodeToString([]byte("Ladies and Gentlemen of the class of '99: " +
 		"If I could offer you only one tip for the future, sunscreen would be it."))
+	kerckhoffs := hex.EncodeToString([]byte("A cipher system must not be required to be secret, " +
+		"and it must be able to fall into the hands of the enemy without inconvenience"))
+	kerckhoffsAD := hex.EncodeToString([]byte("The second principle of Auguste Kerckhoffs"))
+	const kerckhoffsIV = "1af38c2dc2b96ffdd86694092341bc04"
 	for _, c := range []struct {
 		name                                   string
 		engine                                 int64
@@ -48,6 +53,21 @@ func TestAEADKnownAnswers(t *testing.T) {
 			"bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb731c7f1b0b4aa6440bf3a82f4eda7e39" +
 				"ae64c6708c54c216cb96b72e1213b4522f8c9ba40db5d945b11b69b982c1bb9e3f3fac2bc369488f76b2383565d3fff9" +
 				"21f9664c97637da9768812f615c68b13b52ec0875924c1c7987947deafd8780acf49"},
+		{"AES_128_CBC_HMAC_SHA_256", engineAESCBCHMAC, "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+			kerckhoffsIV, kerckhoffs, kerckhoffsAD,
+			"c80edfa32ddf39d5ef00c0b468834279a2e46a1b8049f792f76bfe54b903a9c9a94ac9b47ad2655c5f10f9aef71427e2" +
+				"fc6f9b3f399a221489f16362c703233609d45ac69864e3321cf82935ac4096c86e133314c54019e8ca7980dfa4b9cf1b" +
+				"384c486f3a54c51078158ee5d79de59fbd34d848b3d69550a67646344427ade54b8851ffb598f7f80074b9473c82e2db" + "652c3fa36b0a7c5b3219fab3a30bc1c4"},
+		{"AES_192_CBC_HMAC_SHA_384", engineAESCBCHMAC, "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f",
+			kerckhoffsIV, kerckhoffs, kerckhoffsAD,
+			"ea65da6b59e61edb419be62d19712ae5d303eeb50052d0dfd6697f77224c8edb000d279bdc14c1072654bd30944230c6" +
+				"57bed4ca0c9f4a8466f22b226d1746214bf8cfc2400add9f5126e479663fc90b3bed787a2f0ffcbf3904be2a641d5c21" +
+				"05bfe591bae23b1d7449e532eef60a9ac8bb6c6b01d35d49787bcd57ef484927f280adc91ac0c4e79c7b11efc60054e3" + "8490ac0e58949bfe51875d733f93ac2075168039ccc733d7"},
+		{"AES_256_CBC_HMAC_SHA_512", engineAESCBCHMAC, "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+			kerckhoffsIV, kerckhoffs, kerckhoffsAD,
+			"4affaaadb78c31c5da4b1b590d10ffbd3dd8d5d302423526912da037ecbcc7bd822c301dd67c373bccb584ad3e9279c2" +
+				"e6d12a1374b77f077553df829410446b36ebd97066296ae6427ea75c2e0846a11a09ccf5370dc80bfecbad28c73f09b3" +
+				"a3b75e662a2594410ae496b2e2e6609e31e6e02cc837f053d21f37ff4f51950bbe2638d09dd7a4930930806d0703b1f6" + "4dd3b4c088a7f45c216839645b2012bf2e6269a8c56a816dbc1b267761955bc5"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			key, nonce := unhex(t, c.key), unhex(t, c.nonce)

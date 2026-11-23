@@ -1,6 +1,7 @@
 package stdsystem
 
 import (
+	"math"
 	"runtime"
 	"runtime/metrics"
 
@@ -43,6 +44,50 @@ func Memory() (int64, int64) {
 		return int64(min(s.Value.Uint64(), uint64(1)<<62))
 	}
 	return read(samples[0]), read(samples[1])
+}
+
+// gcSamples are the runtime/metrics readings `runtime` answers for the
+// garbage collector: its finished cycles, and the histogram of the pauses
+// it stopped the program for.
+var gcSamples = [...]string{
+	"/gc/cycles/total:gc-cycles",
+	"/sched/pauses/total/gc:seconds",
+}
+
+// Runtime is std/system/host's `runtime`: the process's live tasks, the
+// tasks it ever started and its supervisors (rt.RuntimeCounts), the
+// garbage collector's finished cycles, and the nanoseconds its pauses
+// took. The runtime keeps each pause in a histogram bucket, not its exact
+// length, so the total sums each bucket's count times its midpoint (its
+// lower bound for the last, open one): an estimate within a bucket's
+// width per pause. Nothing here stops the program, as runtime.ReadMemStats
+// would.
+func Runtime() (live, started, supervisorCount, cycles, pauseNanos int64) {
+	live, started, supervisorCount = rt.RuntimeCounts()
+	samples := make([]metrics.Sample, len(gcSamples))
+	for i, name := range gcSamples {
+		samples[i].Name = name
+	}
+	metrics.Read(samples)
+	if samples[0].Value.Kind() == metrics.KindUint64 {
+		cycles = int64(min(samples[0].Value.Uint64(), uint64(1)<<62))
+	}
+	if samples[1].Value.Kind() == metrics.KindFloat64Histogram {
+		h := samples[1].Value.Float64Histogram()
+		var seconds float64
+		for i, n := range h.Counts {
+			lo, hi := h.Buckets[i], h.Buckets[i+1]
+			mid := lo
+			if !math.IsInf(lo, -1) && !math.IsInf(hi, 1) {
+				mid = (lo + hi) / 2
+			} else if math.IsInf(lo, -1) {
+				mid = 0
+			}
+			seconds += float64(n) * mid
+		}
+		pauseNanos = int64(min(seconds*1e9, float64(int64(1)<<62)))
+	}
+	return live, started, supervisorCount, cycles, pauseNanos
 }
 
 // unsupported is the parts of std/system's `Error.Unsupported` for

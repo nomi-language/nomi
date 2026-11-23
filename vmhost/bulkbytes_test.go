@@ -28,13 +28,18 @@ var bulkProbes = []struct{ name, body string }{
 	{"xor_repeating", "Bytes.length(Bytes.xor_repeating(data, Bytes.from_list([1, 2, 3, 4])))"},
 	{"reverse", "Bytes.length(Bytes.reverse(data))"},
 	{"code_point_at", "Bytes.code_point_at(data, Bytes.length(data) - 1) |> Option.map(.second) |> Option.with_default(0)"},
+	{"index_of_stop", "Bytes.index_of(data, String.to_bytes(\"b\"), stop: Bytes.length(data) - 1) |> Option.with_default(-1)"},
+	{"index_of_none", "Bytes.index_of_none(data, String.to_bytes(\"a\")) |> Option.with_default(-1)"},
+	{"last_index_of_none", "Bytes.last_index_of_none(data, String.to_bytes(\"a\")) |> Option.with_default(-1)"},
+	{"hex_decode_bytes", "hex.decode_bytes(data) |> Result.map(Bytes.length) |> Result.with_default(-1)"},
+	{"base64_decode_bytes", "base64.decode_bytes(data) |> Result.map(Bytes.length) |> Result.with_default(-1)"},
 }
 
 // bulkProgram is a program whose `data` is n bytes, with a function per
 // probe.
 func bulkProgram(n int) string {
 	var b strings.Builder
-	b.WriteString("import\n    std::checksum\n    std::hash.{self, Algorithm, Hasher}\n    std::io\nend\n\n")
+	b.WriteString("import\n    std::base64\n    std::checksum\n    std::hash.{self, Algorithm, Hasher}\n    std::hex\n    std::io\nend\n\n")
 	fmt.Fprintf(&b, "once data = String.to_bytes(%q)\n\n", strings.Repeat("a", n))
 	var calls []string
 	for _, p := range bulkProbes {

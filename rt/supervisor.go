@@ -442,8 +442,10 @@ func supervisorEnrol(fr *Frame, sup Supervisor, body func(*Frame) Unit) Task[Uni
 		}
 	}
 
+	taskBegan()
 	go func() {
 		defer g.leave()
+		defer taskEnded()
 		defer close(t.done)
 		defer stopWithSupervisor()
 		defer taskCancel()

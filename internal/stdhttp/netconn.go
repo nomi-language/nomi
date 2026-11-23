@@ -2,8 +2,13 @@ package stdhttp
 
 import (
 	"context"
+	"crypto"
+	_ "crypto/sha256" // the hashes tls-server-end-point names
+	_ "crypto/sha512"
 	"crypto/tls"
+	"crypto/x509"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
@@ -44,6 +49,10 @@ type conn struct {
 	// which a receive stopped with its task gives back to the socket.
 	mu           sync.Mutex
 	readDeadline time.Time
+
+	// tlsServer is whether c is the server side of a TLS connection, which
+	// its channel binding's certificate is (TLSServerEndPoint).
+	tlsServer bool
 }
 
 func connOf(c rt.NetConn) *conn {
@@ -419,18 +428,18 @@ func TLSDial(fr *rt.Frame, address string, timeoutArg, keepAliveArg rt.Int, loca
 // (STARTTLS), its handshake finished before it answers.
 func TLSClient(fr *rt.Frame, c rt.NetConn, cfg rt.TLSConfig) rt.Result[rt.NetConn, *rt.List[string]] {
 	conf := confOf(cfg)
-	return handshake(fr, conf, tls.Client(connOf(c).c, conf.c))
+	return handshake(fr, conf, tls.Client(connOf(c).c, conf.c), false)
 }
 
 // TLSServer is `std::http::host.tls_server`: the server side of TLSClient.
 func TLSServer(fr *rt.Frame, c rt.NetConn, cfg rt.TLSConfig) rt.Result[rt.NetConn, *rt.List[string]] {
 	conf := confOf(cfg)
-	return handshake(fr, conf, tls.Server(connOf(c).c, conf.c))
+	return handshake(fr, conf, tls.Server(connOf(c).c, conf.c), true)
 }
 
 // handshake runs t's handshake while the calling task serves the
-// configuration's hooks.
-func handshake(fr *rt.Frame, conf *tlsConf, t *tls.Conn) rt.Result[rt.NetConn, *rt.List[string]] {
+// configuration's hooks. server is whether t is the server side.
+func handshake(fr *rt.Frame, conf *tlsConf, t *tls.Conn, server bool) rt.Result[rt.NetConn, *rt.List[string]] {
 	ctx := frameContext(fr)
 	if conf.b == nil {
 		conf.b = newBroker()
@@ -445,7 +454,9 @@ func handshake(fr *rt.Frame, conf *tlsConf, t *tls.Conn) rt.Result[rt.NetConn, *
 	if err != nil {
 		return rt.Err[rt.NetConn](listOf(tlsErrorParts(err)))
 	}
-	return rt.Ok[rt.NetConn, *rt.List[string]](newConn(ctx, t))
+	x := connWith(ctx, t)
+	x.tlsServer = server
+	return rt.Ok[rt.NetConn, *rt.List[string]](rt.NewNetConn(x))
 }
 
 // ConnReader is `std::http::host.conn_reader`: the connection's Reader.
@@ -516,6 +527,81 @@ func TLSStateParts(c rt.NetConn) rt.Option[*rt.List[*rt.List[string]]] {
 		return rt.None[*rt.List[*rt.List[string]]]()
 	}
 	return rt.Some(stateParts(t.ConnectionState()))
+}
+
+// TLSExportKeyingMaterial is `std::http::host.tls_export_keying_material`:
+// length bytes of keying material exported from the connection's TLS
+// session under label and, when hasContext, context (RFC 5705, and RFC
+// 8446 section 7.5 for TLS 1.3), Go's ConnectionState.ExportKeyingMaterial;
+// or why not: the connection is not TLS, or Go refuses the label or the
+// length.
+func TLSExportKeyingMaterial(c rt.NetConn, label string, context rt.Bytes, hasContext bool, length rt.Int) rt.Result[rt.Bytes, string] {
+	t, ok := connOf(c).c.(*tls.Conn)
+	if !ok {
+		return rt.Err[rt.Bytes]("the connection is not TLS")
+	}
+	n := length.Saturated()
+	if n > maxExported {
+		return rt.Err[rt.Bytes](fmt.Sprintf("at most %d bytes of keying material are exported, got %s", maxExported, length))
+	}
+	var ctx []byte
+	if hasContext {
+		ctx = append([]byte{}, context...)
+	}
+	state := t.ConnectionState()
+	out, err := state.ExportKeyingMaterial(label, ctx, int(n))
+	if err != nil {
+		return rt.Err[rt.Bytes](err.Error())
+	}
+	return rt.Ok[rt.Bytes, string](rt.Bytes(out))
+}
+
+// maxExported bounds what TLSExportKeyingMaterial answers: TLS 1.3's
+// exporter gives at most 255 hashes' worth, and no protocol asks for more
+// than a few hundred bytes.
+const maxExported = 1 << 16
+
+// TLSServerEndPoint is `std::http::host.tls_server_end_point`: the
+// `tls-server-end-point` channel binding of RFC 5929, the hash of the
+// server's certificate (the peer's on a client, this side's on a server)
+// by the hash its signature algorithm names, SHA-256 for MD5 and SHA-1; or
+// why there is none: the connection is not TLS, the server presented no
+// certificate, or its signature names no hash (Ed25519).
+func TLSServerEndPoint(c rt.NetConn) rt.Result[rt.Bytes, string] {
+	x := connOf(c)
+	t, ok := x.c.(*tls.Conn)
+	if !ok {
+		return rt.Err[rt.Bytes]("the connection is not TLS")
+	}
+	state := t.ConnectionState()
+	var raw []byte
+	switch {
+	case x.tlsServer && len(state.LocalCertificate) > 0:
+		raw = state.LocalCertificate[0]
+	case !x.tlsServer && len(state.PeerCertificates) > 0:
+		raw = state.PeerCertificates[0].Raw
+	default:
+		return rt.Err[rt.Bytes]("the server presented no certificate")
+	}
+	cert, err := x509.ParseCertificate(raw)
+	if err != nil {
+		return rt.Err[rt.Bytes](err.Error())
+	}
+	var h crypto.Hash
+	switch cert.SignatureAlgorithm {
+	case x509.MD5WithRSA, x509.SHA1WithRSA, x509.ECDSAWithSHA1, x509.DSAWithSHA1,
+		x509.SHA256WithRSA, x509.ECDSAWithSHA256, x509.SHA256WithRSAPSS, x509.DSAWithSHA256:
+		h = crypto.SHA256
+	case x509.SHA384WithRSA, x509.ECDSAWithSHA384, x509.SHA384WithRSAPSS:
+		h = crypto.SHA384
+	case x509.SHA512WithRSA, x509.ECDSAWithSHA512, x509.SHA512WithRSAPSS:
+		h = crypto.SHA512
+	default:
+		return rt.Err[rt.Bytes](fmt.Sprintf("the server's certificate is signed with %s, which names no hash for tls-server-end-point", cert.SignatureAlgorithm))
+	}
+	d := h.New()
+	d.Write(raw)
+	return rt.Ok[rt.Bytes, string](rt.Bytes(d.Sum(nil)))
 }
 
 // TLSVerifyHostname is `std::http::host.tls_verify_hostname`: Go's
@@ -652,7 +738,7 @@ func NetAccept(fr *rt.Frame, l rt.NetListener) rt.Result[rt.NetConn, *rt.List[st
 			// the accepting task; a failed one closes the connection, and
 			// the accept waits for the next.
 			t := tls.Server(c, v.tls.c)
-			r := handshake(fr, v.tls, t)
+			r := handshake(fr, v.tls, t, true)
 			if r.Tag != rt.TagOk {
 				_ = c.Close()
 				return NetAccept(fr, l)

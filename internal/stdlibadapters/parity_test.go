@@ -359,7 +359,7 @@ func passwordsCases() map[string][]argSet {
 func systemCases() map[string][]argSet {
 	c := map[string][]argSet{}
 	for _, name := range []string{"os", "arch", "cpu_count", "hostname", "executable", "home_dir", "cache_dir",
-		"config_dir", "data_dir", "user", "memory"} {
+		"config_dir", "data_dir", "user", "memory", "runtime"} {
 		c["system/host."+name] = []argSet{{args: a(), shapeOnly: true}}
 	}
 	return c
@@ -384,10 +384,14 @@ func cipherCases() map[string][]argSet {
 	return map[string][]argSet{
 		"cipher/host.seal": sets(a(i(1), h(key32), h(nonce12), sunscreen, h(aad)),
 			a(i(0), h(key32), h(nonce12), b("hi"), b("")), a(i(0), h(key32[:32]), h(nonce12), b(""), b("label")),
-			a(i(2), h(key32), h(nonce24), b("hi"), b("label"))),
+			a(i(2), h(key32), h(nonce24), b("hi"), b("label")),
+			a(i(3), h(key32), h(nonce24[:32]), b("hi"), b("label")),
+			a(i(3), h(key32+key32[:32]), h(nonce24[:32]), b(""), b("")),
+			a(i(3), h(key32+key32), h(nonce24[:32]), b("sixteen bytes!!!"), b("label"))),
 		"cipher/host.open": sets(a(i(1), h(key32), h(nonce12), h(chachaCT), h(aad)),
 			a(i(1), h(key32), h(nonce12), h(chachaCT), b("")),
-			a(i(1), h(key32), h(nonce12), h(chachaCT[:len(chachaCT)-2]+"00"), h(aad))),
+			a(i(1), h(key32), h(nonce12), h(chachaCT[:len(chachaCT)-2]+"00"), h(aad)),
+			a(i(3), h(key32), h(nonce24[:32]), h(chachaCT[:64]), b("label"))),
 		"cipher/host.aes_ctr": sets(a(h("2b7e151628aed2a6abf7158809cf4f3c"), h("f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"),
 			h("6bc1bee22e409f96e93d7e117393172a")), a(b("short"), h("f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"), b("x"))),
 		"key_exchange/host.generate": {{args: a(i(0)), shapeOnly: true}, {args: a(i(3)), shapeOnly: true}},
@@ -422,7 +426,7 @@ func compressCases() map[string][]argSet {
 		"compress/host.decode_at": sets(a(i(0), b(hi+hi), i(0), i(100), none), a(i(0), b(hi+hi), i(int64(len(hi))), i(100), none),
 			a(i(0), b(hi), i(0), i(1), none), a(i(2), b(rawOf("hi")+"after"), i(0), i(100), none),
 			a(i(1), b(hi+"after"), i(0), i(100), none)),
-		"compress/host.reader":      {{args: a(i(0), rt.ReaderFromBytes(rt.Bytes(hi)), none), shapeOnly: true}},
+		"compress/host.reader": {{args: a(i(0), rt.ReaderFromBytes(rt.Bytes(hi)), none), shapeOnly: true}},
 		"compress/host.writer": {{args: a(i(0), rt.WriterToMemory(), i(-1), s(""), s(""), i(0), i(255), none),
 			shapeOnly: true}},
 		"compress/host.encoding_reader": {{args: a(i(1), rt.ReaderFromText("hi"), i(-1), s(""), s(""), i(0), i(255), dict),

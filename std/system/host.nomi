@@ -44,3 +44,7 @@ pub host fn user() -> Result<List<String>, List<String>>
 /// The bytes the heap's values occupy, and the bytes the runtime obtained
 /// from the operating system.
 pub host fn memory() -> (Int, Int)
+
+/// The live tasks, the tasks ever started, the supervisors, the
+/// collector's finished cycles and the nanoseconds of its pauses.
+pub host fn runtime() -> (Int, Int, Int, Int, Int)

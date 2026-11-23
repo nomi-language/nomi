@@ -34,8 +34,8 @@ import
     std::random
     std::secret.Secret
     std::sql
-    std::tls.{self, Certificate, ClientConfig, Roots}
-    postgres::auth.{self, Scram, ScramProof}
+    std::tls.{self, Certificate, ChannelBinding, ClientConfig, Roots}
+    postgres::auth.{self, Binding, Scram, ScramProof}
     postgres::cell.Cell
     postgres::config.Config
     postgres::messages.{self, Field, Message, TxStatus}
@@ -375,9 +375,19 @@ fn answer(link: Link, config: Config, message: Message, at: Opening) -> Result<O
                 )
             end
 
-            started = Scram.start(base64.encode(random.secure_bytes(18)))
+            started = Scram.start(
+                base64.encode(random.secure_bytes(18)),
+                binding(link.conn, mechanisms),
+            )
+
             _ = password(config)?
-            send(link, messages.sasl_initial(scram_mechanism, Scram.first_message(started)), 0)?
+
+            send(
+                link,
+                messages.sasl_initial(Scram.mechanism(started), Scram.first_message(started)),
+                0,
+            )?
+
             Ok({..at, scram: Some(started)})
 
         .AuthenticationSaslContinue{data:} ->
@@ -426,6 +436,21 @@ fn answer(link: Link, config: Config, message: Message, at: Opening) -> Result<O
 end
 
 once scram_mechanism = "SCRAM-SHA-256"
+
+// How SCRAM binds to `conn`, as libpq chooses: SCRAM-SHA-256-PLUS over
+// `tls-server-end-point` when the connection is TLS and the server offers
+// it, `y` when the connection is TLS and the server does not, and `n` on a
+// plain connection, or when the server's certificate gives no binding data
+// (one signed with Ed25519 names no hash for it).
+fn binding(conn: Connection, mechanisms: List<String>) -> Binding
+    if Option.is_none(tls.state(conn)) then return Binding.Unsupported
+    if not Iter.contains(mechanisms, "SCRAM-SHA-256-PLUS") then return Binding.NotOffered
+
+    case tls.channel_binding(conn, ChannelBinding.ServerEndPoint)
+        Ok(data) -> Binding.Bound{name: ChannelBinding.name(ChannelBinding.ServerEndPoint), data:}
+        Err(_)   -> Binding.Unsupported
+    end
+end
 
 fn refused(config: Config, reason: String) -> sql.Error
     sql.Error.Connection{message: "${Config.address(config)} refused ${config.user}: ${reason}"}

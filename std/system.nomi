@@ -1,6 +1,7 @@
 //# Facts about the machine and the process: the operating system and the
 //# processor, the CPUs, the machine's name, the running program's path,
-//# the user and the user's directories, and the memory the program holds.
+//# the user and the user's directories, the memory the program holds, and
+//# its tasks and garbage collector.
 //#
 //# ```nomi
 //# workers = system.cpu_count()
@@ -17,11 +18,13 @@
 //# A js/wasm or wasip1 module has no machine name, program path, user or
 //# directories: those functions answer `Error.Unsupported` there, when they
 //# are called, so a program that reads one still builds for the browser.
-//# `os`, `arch`, `cpu_count` (1 there) and `memory` answer on every target.
+//# `os`, `arch`, `cpu_count` (1 there), `memory` and `runtime` answer on
+//# every target.
 //# Every function here has an effect, `std::system` in an effects list.
 
 import
     display.Display
+    duration.Duration
     equatable.Equatable
     int.{Int, PositiveInt}
     lists.List
@@ -113,6 +116,26 @@ pub struct Memory
 end
 
 derive Equatable for Memory
+
+/// The program's tasks and its garbage collector, for a metrics exporter.
+/// Reading it does not pause the program.
+pub struct Runtime
+    /// The tasks running now: spawned by `Task.spawn`, `Task.spawn_all` or
+    /// a supervisor and not yet finished, those waiting for a supervisor's
+    /// `max_running` included.
+    tasks: Int
+    /// Every task the process has started.
+    tasks_started: Int
+    /// The supervisors the program made, each kept for its life.
+    supervisors: Int
+    /// The garbage collector's finished cycles.
+    gc_cycles: Int
+    /// How long the collector has stopped the program in all, estimated
+    /// from the runtime's histogram of its pauses.
+    gc_pause: Duration
+end
+
+derive Equatable for Runtime
 
 /// Why a function could not answer.
 pub enum Error
@@ -258,4 +281,30 @@ end
 pub fn memory() -> Memory
     (heap, obtained) = host.memory()
     Memory{heap:, obtained:}
+end
+
+/// The program's tasks and garbage collector now. Each count only grows but
+/// `tasks`, which falls as tasks finish.
+//! import std::duration.Duration
+//! import std::system
+//! import std::tasks.Task
+//!
+//! before = system.runtime()
+//!
+//! sum =
+//!     concurrent
+//!         Task.spawn(fn -> 1 + 1) |> Task.await()
+//!     end
+//!
+//! assert sum == 2
+//! after = system.runtime()
+//! assert after.tasks_started == before.tasks_started + 1
+//! assert after.tasks == before.tasks
+//! assert after.gc_cycles >= before.gc_cycles
+//! assert after.gc_pause >= Duration.nanoseconds(0)
+//
+pub fn runtime() -> Runtime
+    (tasks, tasks_started, supervisors, gc_cycles, pause) = host.runtime()
+
+    Runtime{tasks:, tasks_started:, supervisors:, gc_cycles:, gc_pause: Duration.nanoseconds(pause)}
 end
