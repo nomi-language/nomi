@@ -330,10 +330,11 @@ func (c *checker) mismatchHint(want, have Type) string {
 				_, help := c.typeParamBoundOwner(tp, iface.String())
 				return help
 			}
-		case *StructType, *EnumType, *DistinctType, *PrimitiveType:
+		case *StructType, *EnumType, *DistinctType, *PrimitiveType, *ListType, *MapType:
 			// A value of a type that does not implement the interface: the
-			// help a bound gives the same type (`derive`, an impl block, or
-			// the types that implement a std interface), so a parameter
+			// help a bound gives the same type (`derive`, an impl block, the
+			// types that implement a std interface, or the part its impl
+			// asks the interface of, as an `Option<Foo>`'s), so a parameter
 			// written as an interface value explains a wrong argument as a
 			// type parameter bounded by it does.
 			if h := mismatchHint(want, have); h != "" {

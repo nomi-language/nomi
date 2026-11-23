@@ -2252,3 +2252,141 @@ a test cannot replace it, and a read of it is a value, which the editor does
 not mark. `io.stdout`, `io.stderr` and `io.stdin` are the exceptions: the
 standard streams are std's `once` values, and a program reads them where it
 starts, as in `report(io.stdout, 3)`.
+
+## Building a value step by step
+
+Every value is immutable, so a loop that builds a collection makes a new
+value at each step. What each step copies decides whether the loop takes
+time linear in what it builds or quadratic. The costs below are
+measurements of one build on one machine, not promises.
+
+### 54. Grow text, bytes and lists with the tool that appends
+
+`Vector.push`, `Map.put`, `Set.insert` and a bytes `Builder`'s pushes cost
+about the same at every step, however large the value has grown. A Vector,
+Map or Set copies at most one path of a 32-way tree, and a Builder writes
+into spare room after its bytes ([std::bytes](/reference/bytes/)). A String
+or Bytes `+`, an interpolation that holds the text so far
+(`"${text}${line}"`) and a List's `[..xs, x]` copy the whole value at each
+step, so building n pieces one at a time copies about n²/2 of them.
+`Iter.sum` over Strings or Bytes adds with `+`, so it is quadratic too.
+
+| Building | Write | Not, one piece per step |
+|---|---|---|
+| text | `String.join` once over the parts | `text + part`, `"${text}${part}"`, `Iter.sum` |
+| bytes | a `Builder` and `Builder.to_bytes`, or `Bytes.concat_all` | `bytes + part` |
+| a list in order | `[x, ..xs]` and one `Iter.reverse` (§36), or a Vector | `[..xs, x]` |
+
+```nomi
+// yes: the lines are joined once
+fn to_csv(rows: List<List<String>>) -> String
+    rows |> Iter.map(&String.join(&1, ",")) |> String.join("\n")
+end
+
+// no: each step copies the text built so far
+fn to_csv(rows: List<List<String>>) -> String
+    Iter.reduce(rows, "", fn text, row -> "${text}${String.join(row, ",")}\n")
+end
+```
+
+When each element of a source gives one entry, collect them:
+`Iter.to_vector`, `to_list`, `to_map`, `to_set` and `String.join` build the
+result in one pass, faster than a fold that adds one entry per step (the
+table in §55).
+
+A Builder fills one buffer as long as each push starts from the Builder the
+last push answered. Pushing twice from one Builder (keeping `b` after
+`Builder.push(b, x)` and pushing to `b` again) copies its bytes into a
+buffer of its own, so a loop that does it at every step is quadratic.
+
+### 55. Hand the value being built to the next step, and read the old one no more
+
+`Vector.push(v, x)` answers a new vector and leaves `v` as it was. When the
+compiler proves that nothing reads `v` again, the machine writes the new
+value into `v`'s storage instead of copying it. No program can tell the
+difference except by its speed. The proof looks at one function at a time:
+
+- The value was built in the function (a literal, an update, a Vector, Map
+  or Set operation, `Iter.to_vector` and its siblings), or arrived as a
+  parameter of a direct call whose caller held it the same way and does not
+  read it again.
+- Each update is the last read of the value it updates. A lookup before it
+  (`Map.get`, `Map.size`, `Vector.get`, `Vector.length`, `in` on a Map)
+  keeps nothing and does not count.
+
+These shapes write in place: a tail call that passes the updated value on;
+`Iter.reduce` and `Iter.map_reduce` whose step is a lambda or a capture;
+`Iter.loop`; a pipeline of updates, `v |> Vector.push(a) |> Vector.push(b)`;
+a binding updated again, `acc = Map.put(acc, key, n)`; and a field updated
+through its struct, `{..state, seen: Map.put(state.seen, key, at)}`.
+
+These copy at each update:
+
+- the old value read after the update, as `seen` is below; ask before the
+  update instead;
+- a value a closure captured before the update;
+- a Vector, Map or Set the function neither built nor was handed: an app
+  field, a `once`, an element taken out of a collection, a channel's
+  message, a closure's capture, or a parameter whose caller keeps the value
+  or calls through a function value or an interface. It is copied at every
+  update, in this function and in the functions it hands the result to. A
+  struct from one of these is copied by its first update only.
+
+```nomi
+// in place: a word already seen is asked about before the put, and each
+// step hands the map on
+fn first_seen(words: List<String>, at: Int, seen: Map<String, Int>) -> Map<String, Int>
+    case words
+        []                               -> seen
+        [word, ..rest] when word in seen -> first_seen(rest, at + 1, seen)
+        [word, ..rest]                   -> first_seen(rest, at + 1, Map.put(seen, word, at))
+    end
+end
+
+// copies at each step: the old map is read after the put
+fn first_seen(words: List<String>, at: Int, seen: Map<String, Int>) -> Map<String, Int>
+    case words
+        [] ->
+            seen
+
+        [word, ..rest] ->
+            next = Map.put(seen, word, at)
+            first_seen(rest, at + 1, if Map.size(next) > Map.size(seen) then next else seen)
+    end
+end
+```
+
+A step that copies costs a constant factor more, never a factor that grows
+with the value. A copying `Vector.push` copies the last block of up to 32
+elements; a copying `Vector.set`, `Map.put` or `Set.insert` copies one path
+from the root, a node of up to 32 entries per level; a copying struct
+update copies the struct's fields. A loop that copies at each step is
+slower by the factors in the table, and still linear.
+
+Measured on the machine `nomi run` uses, built from source, on an Apple M2
+Max (12 cores, load average 6 to 8), 2026-11-23: the median of five runs of
+`main` after one warm-up, as nanoseconds per step at each size, and the
+bytes the run allocated per step at the largest. The smallest size includes the run's
+fixed cost of about 0.3 ms.
+
+| Each step | 10³ | 10⁵ | 10⁶ | Bytes per step |
+|---|---:|---:|---:|---:|
+| `Iter.to_vector` of a range | 232 | 10 | 9 | 27 |
+| `Vector.push`, passed on in a tail call | 350 | 91 | 90 | 51 |
+| the same, every update copying | 380 | 155 | 197 | 432 |
+| `Map.put`, passed on in a tail call | 399 | 187 | 188 | 162 |
+| the same, every update copying | 596 | 490 | 919 | 1,905 |
+| struct update, passed on in a tail call | 320 | 45 | 43 | 0.4 |
+| the same, every update copying | 345 | 66 | 74 | 128 |
+| `Builder.push` of one byte | 318 | 53 | 51 | 19 |
+| `String.join` of one-letter strings | 300 | 71 | 69 | 30 |
+| `[x, ..xs]`, then one `Iter.reverse` | 301 | 61 | 64 | 72 |
+
+| Each step, quadratic | 10³ | 10⁴ | 10⁵ | Bytes per step |
+|---|---:|---:|---:|---:|
+| String `+` of one letter | 443 | 483 | 3,982 | 53,124 |
+| Bytes `+` of one byte | 425 | 518 | 4,043 | 53,124 |
+| `Builder.push` twice from one Builder | 516 | 920 | 6,370 | 103,677 |
+
+`[..xs, x]` takes 5,835, 19,792 and 63,395 ns per step at 10³, 3·10³ and
+10⁴ elements.
