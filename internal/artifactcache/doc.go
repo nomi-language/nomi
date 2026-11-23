@@ -36,9 +36,14 @@
 //     std bundle, when a build writes its own entry.
 //   - artifacts/programs: internal/progcache, at most once an hour, when
 //     it writes a record.
+//   - artifacts/wasm: internal/stdwasm's compiled WebAssembly modules, at
+//     most once a day, when a module compiles.
 //   - builds/ (os.UserCacheDir()/nomi/builds, or NOMI_RUNNER_CACHE_ROOT):
 //     internal/runners' runner builds, whose eviction (internal/runners) adds this rule to its own,
 //     once a day or when the count is over its bound.
+//   - builds/nomi-vm: internal/runners' runners a release unpacks or
+//     downloads, one directory per release, at most once a day, when a
+//     release answers a runner.
 //   - ~/.cache/nomi/std (or NOMI_STD_CACHE_ROOT/std): internal/stdcache's
 //     std sources, once per language server.
 //

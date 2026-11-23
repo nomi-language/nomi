@@ -63,6 +63,16 @@
 // for artifactcache.Unused, is removed, and the count is bounded by
 // NOMI_RUNNER_CACHE_MAX_ENTRIES (evict.go).
 //
+// A release's directory, nomi-vm/<version>/, follows the artifact cache's
+// rule (internal/artifactcache package doc, "Pruning"): answering one of its
+// runners marks it used (artifactcache.Touch), and at most once a day that
+// answer removes every other release's directory nothing has used for
+// artifactcache.Unused (useRelease). The running release's own directory is
+// never a candidate, so a removed release is one that is not building, and
+// it unpacks the runners it carries, or downloads the others, again when it
+// next builds. A prune leaves what it cannot remove, as Windows refuses to
+// remove a file another process holds open.
+//
 // The `go` every build runs is findGo's: the one NOMI_GO names, else the one
 // on PATH. With neither, the error names the PATH entries it searched.
 package runners

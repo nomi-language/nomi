@@ -81,6 +81,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nomi-language/nomi/internal/artifactcache"
 	"github.com/nomi-language/nomi/internal/gobuildinfo"
 )
 
@@ -325,7 +326,8 @@ var unpackRunner = func(gz []byte, bin string) error {
 
 // releaseRunner answers the runner of variant v for target from this
 // `nomi`'s release: the cached one when there is one, otherwise the one this
-// `nomi` carries, unpacked, or a fresh download.
+// `nomi` carries, unpacked, or a fresh download. Answering one marks the
+// release's directory used (useRelease).
 func releaseRunner(target Target, v Variant, progress io.Writer) (string, error) {
 	version := ReleaseVersion
 	if version == "" {
@@ -341,7 +343,38 @@ func releaseRunner(target Target, v Variant, progress io.Writer) (string, error)
 	if err != nil {
 		return "", err
 	}
-	dir := filepath.Join(root, "nomi-vm", version, target.GOOS+"_"+target.GOARCH)
+	releases := filepath.Join(root, "nomi-vm")
+	bin, err := releaseRunnerIn(filepath.Join(releases, version, target.GOOS+"_"+target.GOARCH), version, target, v, progress)
+	if err != nil {
+		return "", err
+	}
+	useRelease(releases, version)
+	return bin, nil
+}
+
+// useRelease marks version's directory under releases used
+// (artifactcache.Touch), and at most once a day (sweepEvery,
+// artifactcache.Due) removes the other releases' directories nothing has
+// used for artifactcache.Unused (artifactcache.Prune). A release whose
+// directory is removed unpacks or downloads its runners again the next time
+// a build needs one. Windows removes no file another process holds open,
+// such as a runner a build of that release is copying: the prune leaves
+// what it cannot remove, and that release unpacks or downloads what is
+// missing when it next needs it.
+func useRelease(releases, version string) {
+	dir := filepath.Join(releases, version)
+	if info, err := os.Stat(dir); err == nil {
+		artifactcache.Touch(dir, info)
+	}
+	if artifactcache.Due(releases, sweepEvery) {
+		artifactcache.Prune(releases, version, artifactcache.Unused)
+	}
+}
+
+// releaseRunnerIn answers the runner of variant v for target in dir, the
+// cache's directory for target under version: the one there, else the one
+// this `nomi` carries, unpacked, else a fresh download.
+func releaseRunnerIn(dir, version string, target Target, v Variant, progress io.Writer) (string, error) {
 	bin := filepath.Join(dir, exeName(v.BinaryName(), target.GOOS))
 	self := selfIdentity()
 	if _, err := os.Stat(bin); err == nil {

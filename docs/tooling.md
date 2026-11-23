@@ -1921,6 +1921,8 @@ nomi build: 1 todo and 2 dbgs remain:
 4. A `nomi-vm` unpacked or downloaded earlier for this release and target.
 5. Download: the platform's runners archive, `nomi_<version>_<os>_<arch>_runners.tar.gz`, from the release this `nomi` was cut as, verified against the release's checksum file, with only that `nomi-vm` extracted and cached. `nomi build` prints the URL it downloads, and with no network the error names it.
 
+A release keeps the runners it unpacks or downloads in the runner cache, one directory per release. A release's directory that no build has used for two weeks is removed by a build of another release, which looks at most once a day. If that release builds again, it unpacks or downloads its runners again.
+
 A program importing `std::compiler` is appended to `nomi-vm-compiler`, which links the front end and has no lean build. A release ships it in an archive of its own per target, `nomi_<version>_<os>_<arch>_compiler.tar.gz`. Unpack it beside `nomi`, or let `nomi build` download it.
 
 A prebuilt `nomi-vm` must come from the same commit as `nomi` and be the kind asked for. Both are in its build information, and `nomi build` refuses a `nomi-vm` from another commit, or a plain one where a program needs `nomi-vm-compiler`. So a release builds executables for every platform and every program with no Go toolchain, and a built binary needs nothing at all.
