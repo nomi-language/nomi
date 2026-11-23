@@ -150,8 +150,12 @@ end
 
 /// A link to the server `config` names, opened now: TLS as its `sslmode`
 /// says, then the startup message and the password the server asks for.
+/// Over a Unix socket there is no TLS, whatever `sslmode` says, as libpq
+/// does.
 pub fn open(config: Config) -> Result<Link, sql.Error>
     deadline = Instant.now() + Option.with_default(config.connect_timeout, open_timeout)
+
+    if Config.is_socket(config) then return start(config, plain(config)?, False, deadline)
 
     case config.ssl_mode
         .Disable ->
@@ -180,8 +184,14 @@ end
 fn plain(config: Config) -> Result<Connection, sql.Error>
     options = DialOptions{timeout: Some(Option.with_default(config.connect_timeout, open_timeout))}
 
-    net.dial(Config.address(config), options)
-    |> Result.map_err(fn e -> unreachable_server(config, "${e}"))
+    dialed =
+        if Config.is_socket(config) then
+            net.dial_unix(Config.address(config), options)
+        else
+            net.dial(Config.address(config), options)
+        end
+
+    dialed |> Result.map_err(fn e -> unreachable_server(config, "${e}"))
 end
 
 // A TLS connection: the request that asks the server whether it speaks
