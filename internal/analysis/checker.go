@@ -8914,6 +8914,10 @@ func (c *checker) siteOf(n *ast.Call, head *pipedHead) callSite {
 // value as head. Both forms reach this one path, so a stage is checked as
 // the call it means.
 func (c *checker) checkCallOf(n *ast.Call, ft *FuncType, expected Type, skipReturnInfer, flatVariant, isDispatch bool, head *pipedHead) Type {
+	if c.unnamedImplementorInstance(n, ft) {
+		c.checkArgs(n.Args)
+		return nil
+	}
 	if c.callIsGeneric(n, ft) {
 		return c.checkGenericCall(n, ft, skipReturnInfer, expected, flatVariant, head)
 	}

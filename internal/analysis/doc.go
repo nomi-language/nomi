@@ -324,7 +324,12 @@
 // the block in its body, whatever its signature names, since a call
 // through the interface names the implementor; a function of an inherent
 // block names only those its signature does (ownerTypeParams,
-// owner_type_params.go).
+// owner_type_params.go). A call through the implementor's name
+// (`Wrap.symbol()`) writes no instance, so when the signature names
+// neither `self` nor the implementor and the impl is for a generic
+// instance, nothing determines that instance, and the call is an error
+// whose help writes the call through the interface
+// (unnamedImplementorInstance).
 //
 // # Elaboration
 //

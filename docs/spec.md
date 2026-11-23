@@ -3098,7 +3098,11 @@ function of an interface impl may use the block's `T` whatever its
 signature names, since a call through the interface names the implementor,
 and so `T`: in `impl Unit for Wrap<T> where T: Unit`, `fn symbol() -> String`
 may call `T.symbol()`, and `Unit.symbol<Wrap<Meters>>()` runs it with `T` as
-`Meters`.
+`Meters`. A call through the implementor's name writes no instance of it,
+so when the signature names neither `self` nor `Wrap`, `Wrap.symbol()` is
+`` `Wrap.symbol` names no instance of `Wrap`, and its impl is for every `Wrap<T>`, so this call does not say which one it runs for ``,
+whose help writes the call through the interface. An impl for one instance
+(`impl Unit for Box<Meters>`) is that instance, so `Box.symbol()` runs it.
 
 A generic function is instantiated for each tuple of type arguments it is
 called with. A generic function that reaches itself, directly or through
