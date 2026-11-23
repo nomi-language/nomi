@@ -756,7 +756,8 @@ func badTarget() *rt.List[string] { return listOf([]string{"answer", "400", "inv
 // answering the ranges and conditional headers of the request. set is
 // the response's headers before ServeContent runs, name and value
 // alternating: an ETag there is what If-None-Match and If-Range are
-// checked against, and a Content-Type there is kept.
+// checked against, and a Content-Type there is kept; with none, the type is
+// contentTypeOf's.
 func AnswerContent(method, target string, headers *rt.List[string], name string, modifiedArg rt.Int, set *rt.List[string], data rt.Bytes) *rt.List[string] {
 	modified := modifiedArg.Saturated()
 	req, ok := synthetic(method, target, headers)
@@ -780,6 +781,9 @@ func AnswerContent(method, target string, headers *rt.List[string], name string,
 	rec := &matchRecorder{header: http.Header{}, status: http.StatusOK}
 	for l := set; l != nil && l.Tail != nil; l = l.Tail.Tail {
 		rec.header.Add(l.Head, l.Tail.Head)
+	}
+	if _, typed := rec.header["Content-Type"]; !typed {
+		rec.header.Set("Content-Type", contentTypeOf(name, []byte(data)))
 	}
 	http.ServeContent(rec, req, name, mod, bytes.NewReader([]byte(data)))
 	return answered(rec)

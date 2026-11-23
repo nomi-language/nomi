@@ -107,7 +107,10 @@
 //
 // `Response.redirect` and `Response.content` run Go's `Redirect` and
 // `ServeContent` on a recorder; `http.serve_file` reads through std/fs and
-// hands the bytes to `ServeContent`. Go's Header is a map, so every header
+// hands the bytes to `ServeContent`. A response with no `Content-Type` gets
+// one before ServeContent runs (contentTypeOf): Go's own table for the
+// name's extension, else the data's sniffed type, never the machine's mime
+// tables, which ServeContent would read. Go's Header is a map, so every header
 // list that crosses to Nomi (a response, a request, a recorder's, a
 // multipart part's) is sorted by name, each name's values in order
 // (`flatHeader`), and the same header always crosses as the same list,

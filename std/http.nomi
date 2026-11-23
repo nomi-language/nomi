@@ -1384,12 +1384,12 @@ impl Response
     end
 
     /// `data` as the response to `request`. Its `Content-Type` comes from
-    /// the extension of `name`, or from the data itself, unless `headers`
-    /// sets one. A `Range` gets 206 and the parts asked for, and
-    /// the `If-*` conditional headers are checked against `modified` and
-    /// the `ETag` in `headers`, so an `If-None-Match` that names it is a
-    /// 304. The response carries `headers`. It responds as Go's
-    /// `ServeContent` does.
+    /// the extension of `name` by Go's built-in table, the same on every
+    /// machine, or from the data itself, unless `headers` sets one. A
+    /// `Range` gets 206 and the parts asked for, and the `If-*` conditional
+    /// headers are checked against `modified` and the `ETag` in `headers`,
+    /// so an `If-None-Match` that names it is a 304. The response carries
+    /// `headers`. It responds as Go's `ServeContent` does.
     //! import std::http.{Method, Response, Status}
     //! import std::http::testing
     //!
