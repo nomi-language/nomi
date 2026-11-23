@@ -215,30 +215,25 @@ func readLimited(dec io.Reader, max, format int64, start []byte) ([]byte, int64,
 	return out.Bytes(), kindNone, noFormat, ""
 }
 
-// memberAt is a gzip reader of the member at offset in data, its header
-// read, and the reader of the bytes from offset on; or nil and a failure
-// as Decode's.
-func memberAt(data rt.Bytes, offsetArg rt.Int) (*gzip.Reader, *strings.Reader, int64, int64, string) {
+// clampOffset is offset as an index into data: one outside it is data's
+// end, where a stream reads as empty.
+func clampOffset(data rt.Bytes, offsetArg rt.Int) int64 {
 	offset := offsetArg.Saturated()
 	if offset < 0 || offset > int64(len(data)) {
-		offset = int64(len(data))
+		return int64(len(data))
 	}
-	rest := strings.NewReader(string(data[offset:]))
-	z, err := gzip.NewReader(rest)
-	if err != nil {
-		kind, found, reason := failure(err, formatGzip, []byte(data[offset:min(int64(len(data)), offset+2)]))
-		return nil, nil, kind, found, reason
-	}
-	return z, rest, kindNone, noFormat, ""
+	return offset
 }
 
 // GzipHeader is `std::compress::host.gzip_header`: the name, comment,
 // modification time in Unix seconds (0 for none) and OS of the gzip
 // member at offset in data, read without decoding its data, and a failure
 // as Decode's.
-func GzipHeader(data rt.Bytes, offset rt.Int) (string, string, int64, int64, int64, int64, string) {
-	z, _, kind, found, reason := memberAt(data, offset)
-	if z == nil {
+func GzipHeader(data rt.Bytes, offsetArg rt.Int) (string, string, int64, int64, int64, int64, string) {
+	offset := clampOffset(data, offsetArg)
+	z, err := gzip.NewReader(strings.NewReader(string(data[offset:])))
+	if err != nil {
+		kind, found, reason := failure(err, formatGzip, []byte(data[offset:min(int64(len(data)), offset+2)]))
 		return "", "", 0, 0, kind, found, reason
 	}
 	var modified int64
@@ -248,20 +243,27 @@ func GzipHeader(data rt.Bytes, offset rt.Int) (string, string, int64, int64, int
 	return z.Name, z.Comment, modified, int64(z.OS), kindNone, noFormat, ""
 }
 
-// GzipMember is `std::compress::host.gzip_member`: the data of the gzip
-// member at offset in data, decoded up to max bytes, the offset just past
-// it, and a failure as Decode's.
-func GzipMember(data rt.Bytes, offset, maxArg rt.Int) (rt.Bytes, int64, int64, int64, string) {
-	z, rest, kind, found, reason := memberAt(data, offset)
-	if z == nil {
+// DecodeAt is `std::compress::host.decode_at`: the stream at offset in
+// data, in format, decoded with dict up to max bytes (a gzip stream's
+// first member only), the offset just past the stream's end, and a
+// failure as Decode's. The decoders read a strings.Reader, an
+// io.ByteReader, so none reads a byte past the stream's end: gzip's
+// trailer, zlib's checksum or raw deflate's final block.
+func DecodeAt(format int64, data rt.Bytes, offsetArg, maxArg rt.Int, dict rt.Option[rt.Bytes]) (rt.Bytes, int64, int64, int64, string) {
+	offset := clampOffset(data, offsetArg)
+	start := []byte(data[offset:min(int64(len(data)), offset+2)])
+	rest := strings.NewReader(string(data[offset:]))
+	dec, err := newDecoder(rest, format, dict)
+	if err != nil {
+		kind, found, reason := failure(err, format, start)
 		return "", 0, kind, found, reason
 	}
-	z.Multistream(false)
-	out, kind, found, reason := readLimited(z, maxArg.Saturated(), formatGzip, []byte{0x1f, 0x8b})
+	if z, ok := dec.(*gzip.Reader); ok {
+		z.Multistream(false)
+	}
+	out, kind, found, reason := readLimited(dec, maxArg.Saturated(), format, start)
 	if kind != kindNone {
 		return "", 0, kind, found, reason
 	}
-	// strings.Reader is an io.ByteReader, so gzip read no byte past the
-	// member's trailer.
 	return rt.Bytes(out), int64(len(data)) - int64(rest.Len()), kindNone, noFormat, ""
 }

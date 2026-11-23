@@ -33,6 +33,7 @@ package stdlibadapters
 
 import (
 	"bytes"
+	"compress/flate"
 	"compress/gzip"
 	"context"
 	"fmt"
@@ -284,6 +285,15 @@ func gzipOf(text string) string {
 	gz := gzip.NewWriter(&out)
 	_, _ = gz.Write([]byte(text))
 	_ = gz.Close()
+	return out.String()
+}
+
+// rawOf is text compressed as raw deflate.
+func rawOf(text string) string {
+	var out bytes.Buffer
+	fw, _ := flate.NewWriter(&out, flate.DefaultCompression)
+	_, _ = fw.Write([]byte(text))
+	_ = fw.Close()
 	return out.String()
 }
 
@@ -549,6 +559,7 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"code_points.Codepoint.is_separator":   unary(classified...),
 		"code_points.Codepoint.is_control":     unary(classified...),
 		"instant.Instant.now":                  {{args: args(), shapeOnly: true}},
+		"instant.Monotonic.now":                {{args: args(), shapeOnly: true}},
 	}
 	return c
 }

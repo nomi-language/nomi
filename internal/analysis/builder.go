@@ -319,21 +319,23 @@ func implItemClaimsInterface(scope *Scope, item ast.Node, ifaceName string) bool
 
 // RecordingKind classifies where a (Iface, Type) recording originated.
 // Surfaced through Recording.Kind so the missing-impl diagnostic can
-// describe the demand site in user-relevant terms ("required by a tagged
-// literal slot", "required by `@derive Display` on …") instead of just
-// dumping a position. The checker stores the kind; DetectMissingImpls
-// renders it.
+// describe the demand site in the program's terms ("required by parameter
+// `x` of `shown`", "required via `derive Display for Wrapper`, field `u`")
+// instead of just dumping a position. The checker stores the kind;
+// requiredClause renders it.
 type RecordingKind int
 
 const (
-	// RecordingKindCallSite is the catch-all for plain call-site
-	// recordings — argMatchesParam, recordInterfaceConformanceFromParam,
-	// etc. The Recording's
-	// Pos is the call expression's source position.
+	// RecordingKindCallSite is the catch-all for a demand no other kind
+	// names: a qualified interface call (`Display.to_string(m)`), `dbg`, a
+	// collection literal's element. The Recording's Pos is the site's
+	// source position.
 	RecordingKindCallSite RecordingKind = iota
 	// RecordingKindTypedLiteralSlot marks a recording produced inside
 	// a `<tag>"..."` Dynamic slot's conformance check against the tag
-	// module's per-slot interface. Pos is the slot expression's site.
+	// module's per-slot interface, or by the value of an `Html` template's
+	// slot (argSite). Tag is the literal's tag as written (slotSite). Pos
+	// is the slot expression's site.
 	RecordingKindTypedLiteralSlot
 	// RecordingKindGenericBoundCheck marks a recording produced when a
 	// generic call's solved type-param binding is checked against the
@@ -342,10 +344,10 @@ const (
 	// expression.
 	RecordingKindGenericBoundCheck
 	// RecordingKindInterfaceTypedParam marks a recording produced when
-	// a concrete value flows into an interface-typed parameter or
-	// interface-typed struct field (`Effects{ logger: ProdLogger{} }`,
-	// `Iter.to_list(xs)` where to_list takes `Iter<T>`). Pos is the
-	// argument or field-value expression.
+	// a concrete value flows into a place declared with an interface type
+	// other than an argument (RecordingKindArgument): a struct field
+	// (`Effects{ logger: ProdLogger{} }`), a returned value, an annotated
+	// binding, a default. Pos is the value's expression.
 	RecordingKindInterfaceTypedParam
 	// RecordingKindDeriveSynth marks a derive's demand of its interface at
 	// a part of the type it is for (checkDerivedParts): a struct's field,
@@ -394,6 +396,20 @@ const (
 	// types. The interface impl determines both the accepted right-hand
 	// operand type and the result type.
 	RecordingKindOperator
+	// RecordingKindArgument marks a recording produced when an argument
+	// flows into a parameter of an interface type (`shown(m)` with `fn
+	// shown(x: Display)`, `log.any("k", m)`). The Recording's Callee,
+	// Param and Arg name the function and the parameter (argSite). Pos is
+	// the argument's position.
+	RecordingKindArgument
+	// RecordingKindInterpolation marks the demand of Display a string
+	// interpolation makes of each value it interpolates (`"${m}"`). Pos is
+	// the interpolated expression's.
+	RecordingKindInterpolation
+
+	// recordingKinds is the number of kinds, for the test that holds
+	// requiredClause to each (TestEveryRecordingKindSaysWhatRequiredIt).
+	recordingKinds
 )
 
 // DeriveCtx attaches `@derive`-specific provenance to a Recording. It
@@ -461,6 +477,39 @@ type Recording struct {
 	// the impl block to write (`impl Scale<N> for Other`) from the stored
 	// demand alone.
 	IfaceTypeParams string
+	// Callee, Param and Arg name what an argument's demand is made by
+	// (RecordingKindArgument): the function as the call writes it
+	// (`shown`, `log.any`), the parameter the argument fills by its
+	// declared name, or "" for a parameter with none, and the parameter's
+	// 1-based position.
+	Callee string
+	Param  string
+	Arg    int
+	// Tag is the tag of the typed literal whose slot holds the value, as
+	// the literal writes it (`Sql`, `Html`) (RecordingKindTypedLiteralSlot).
+	Tag string
+	// Bound is the where bound of an impl that asked this demand of a part
+	// of the value the site holds (recordImplReceiverBoundConformances):
+	// `Measure<P>`'s `Display` impl asking `P: Unit2` of the Bare in a
+	// Measure<Bare>. Zero for a demand the site makes itself.
+	Bound ImplBound
+}
+
+// ImplBound is a where bound of an impl, as the impl block writes it: the
+// receiver (`Measure<P>`), the interface it implements (`Display`), the
+// bounded parameter (`P`) and the bound (`Unit2`).
+type ImplBound struct {
+	Receiver string
+	Iface    string
+	Param    string
+	Bound    string
+}
+
+// demand is r with the nominal identities of a demand's two halves: the
+// type it is for and the interface it is of (TypeOrigin, IfaceOrigin).
+func (r Recording) demand(typeOrigin, ifaceOrigin string) Recording {
+	r.TypeOrigin, r.IfaceOrigin = typeOrigin, ifaceOrigin
+	return r
 }
 
 // LookupTypeMethod returns the impl-block method symbol for (typeName,

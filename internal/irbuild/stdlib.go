@@ -272,6 +272,7 @@ var hostPackages = [...]struct{ path, local string }{
 	{passwordsHostPath, "stdpasswords"},
 	{hashHostPath, "stdhash"},
 	{cipherHostPath, "stdcipher"},
+	{systemHostPath, "stdsystem"},
 	{compressHostPath, "stdcompress"},
 	{wasmHostPath, "stdwasm"},
 }
@@ -298,6 +299,12 @@ const passwordsHostPath = "github.com/nomi-language/nomi/internal/stdpasswords"
 // packages and golang.org/x/crypto. Its boundary is Bytes, Int, Bool and
 // Option<Bytes>.
 const cipherHostPath = "github.com/nomi-language/nomi/internal/stdcipher"
+
+// systemHostPath is std/system/host's implementation: facts about the
+// machine and the process, over Go's os, os/user, runtime and
+// runtime/metrics. Its boundary is String, Int, PositiveInt, List<String>
+// and Result<String, List<String>>.
+const systemHostPath = "github.com/nomi-language/nomi/internal/stdsystem"
 
 // compressHostPath is std/compress/host's implementation: gzip, zlib and
 // raw deflate over Go's compress packages. Its boundary is Bytes, String,

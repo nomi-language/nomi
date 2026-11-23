@@ -93,7 +93,10 @@ dbg line 13: leap + Years(1) = 2025-02-28
 An [`Instant`](/reference/instant/) is a point in time, stored as
 nanoseconds since the Unix epoch. It has no calendar and no time zone.
 [`Instant.now()`](/reference/instant/#instantnow) returns one. Store an
-`Instant` when you need a moment that doesn't depend on any zone.
+`Instant` when you need a moment that doesn't depend on any zone. To
+measure how long something takes, read [`Monotonic.now()`](/reference/instant/#monotonicnow)
+instead: `Monotonic.elapsed(started)` stays right when the system clock is
+set while the work runs.
 
 A [`Duration`](/reference/duration/) is an exact number of nanoseconds. You
 add it to an instant, subtract it from one, get it back from

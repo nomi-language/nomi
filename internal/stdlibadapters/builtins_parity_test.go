@@ -104,6 +104,7 @@ var contextCheckedRows = map[string]bool{
 	"process/host.kill": true, "process/host.new_fake": true, "process/host.fake_answer": true,
 	"process/host.fake_refuse": true, "process/host.fake_calls": true, "process/host.fake_command": true,
 	"process/host.fake_dir": true, "process/host.fake_env": true, "process/host.fake_input": true,
+	"process/host.child_id": true, "process/host.signal": true, "process/host.id": true,
 }
 
 // TestRtFuncs_ReadLineReadsTheFramesInput: `io.read_line` answers each line of

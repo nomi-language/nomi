@@ -1,6 +1,7 @@
 // Package stdhash is std/hash's digests and MACs: the hash functions behind
-// `Algorithm`, one-shot and streaming (`Hasher`), HMAC over each, and the
-// SHAKE extendable-output functions. SHA-2, SHA-3, SHA-1 and MD5 are Go's
+// `Algorithm`, one-shot and streaming (`Hasher`), HMAC and HKDF (RFC 5869,
+// over Go's crypto/hkdf) over each, and the SHAKE extendable-output
+// functions. SHA-2, SHA-3, SHA-1 and MD5 are Go's
 // crypto packages; BLAKE2 is golang.org/x/crypto's, which is why this is not
 // in rt. std/hash's PBKDF2 and constant-time comparison are rt's
 // (rt/digest.go).
@@ -10,8 +11,9 @@
 // std/hash.nomi passes an `Algorithm` across as its position in the enum's
 // declaration (its private `code`), and algorithms is the table it indexes:
 // the one place a code becomes a hash function. Every entry point here,
-// one-shot or streaming, plain or HMAC, makes its hash from that table, so a
-// digest, an HMAC and a Hasher of one algorithm cannot disagree.
+// one-shot or streaming, plain, HMAC or HKDF, makes its hash from that
+// table, so a digest, an HMAC, an HKDF key and a Hasher of one algorithm
+// cannot disagree.
 // TestAlgorithmsMatchTheEnum holds the table to the declaration, name by name.
 //
 // # A Hasher is a value
@@ -36,5 +38,6 @@
 // Every function here computes its answer from its operands alone, so every
 // row is Pure, and none is Seeded: these are fixed functions, the same in
 // every run. Their cost grows with an operand's size, which is not what
-// Unbounded marks, except SHAKE's, whose length is a value.
+// Unbounded marks, except SHAKE's, whose length is a value. HKDF's length
+// is a value too, but one past 255 blocks is an Err, so its cost is bounded.
 package stdhash
