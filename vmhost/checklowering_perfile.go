@@ -22,9 +22,10 @@ import (
 // interface, by the document's path. The next lowering of the document,
 // when the program holds the same files and at most maxAnalyzedRelowered
 // of them changed text, lowers those files on their own from the analysis,
-// with the files their interface or impl changes reach (importersToo), and
+// with the files their interface or impl changes reach (readersToo), and
 // links them with the kept objects of the others (irbuild.LowerFileAmong),
-// as `nomi check` relinks a kept program after an edit (filerecord.go). The analysis already checked the
+// as `nomi check` relinks a kept program after an edit (filerecord.go).
+// The analysis already checked the
 // whole program, so the program's reductions over bodies are in its
 // diagnostics, and a program with any diagnostic is not lowered from its
 // analysis at all.
@@ -246,7 +247,12 @@ func relowerAnalyzed(cfg config, abs, src string, a *analyzedlowering.Analyzed, 
 		moved[path] = !bytes.Equal(was, now)
 		oldDecls[path] = irbuild.DeclFingerprints(wasNodes)
 	}
-	paths, ok := importersToo(prog, changed, signature, seersOf(prog, movedImpls))
+	paths, ok := readersToo(prog, changed, signature, movedImpls, func() map[string][]analysis.ImplHeader {
+		if nowHeaders == nil {
+			nowHeaders = implHeadersOf(prog)
+		}
+		return nowHeaders
+	})
 	if !ok {
 		return nil, false
 	}

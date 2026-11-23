@@ -3,10 +3,28 @@
 # TestIRRetainedStdPopulationRuns). A line that leaves `ran` is a regression;
 # name the cause of every moved line. Regenerate with:
 #   NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/irbuild -run '^TestIRRetainedStdPopulationRuns$' -count=1
+averageable.nomi:Decimal.Averageable<Decimal>.mean	ran
+averageable.nomi:Duration.Averageable<Duration>.mean	ran
+averageable.nomi:Float.Averageable<Float>.mean	ran
+averageable.nomi:Int.Averageable<Float>.mean	ran
 base64.nomi:base64.encode default 2	ran
 base64.nomi:base64.encode_url default 2	ran
 base64.nomi:encode	ran
 base64.nomi:encode_url	ran
+bits.nomi:Bits.equal	ran
+bits.nomi:Bits.field	ran
+bits.nomi:Bits.from_fragments	ran
+bits.nomi:Bits.inspect	ran
+bits.nomi:Bits.mask	ran
+bits.nomi:Bits.matches	ran
+bits.nomi:Bits.parse	ran
+bits.nomi:Bits.value	ran
+bits.nomi:Bits.width	ran
+bits.nomi:Error.equal	ran
+bits.nomi:Error.to_string	ran
+bits.nomi:FieldBits.try_from	ran
+bits.nomi:FieldBits.unchecked	ran
+bits.nomi:read_bit	ran
 bool.nomi:Bool.compare	ran
 bool.nomi:Bool.equal	ran
 bool.nomi:Bool.hash	ran
@@ -532,8 +550,10 @@ io.nomi:File.close_quietly	ran
 io.nomi:File.inspect	ran
 io.nomi:File.read	ran
 io.nomi:File.release	ran
+io.nomi:Reader.chunks	ran
 io.nomi:Reader.close_quietly	ran
 io.nomi:Reader.inspect	ran
+io.nomi:Reader.lines	ran
 io.nomi:Reader.read	ran
 io.nomi:Reader.release	ran
 io.nomi:Replayed.failure	ran
@@ -543,11 +563,14 @@ io.nomi:Writer.from_fn	ran
 io.nomi:Writer.inspect	ran
 io.nomi:Writer.print	ran
 io.nomi:Writer.release	ran
+io.nomi:Writer.write_all	ran
 io.nomi:code_text	ran
 io.nomi:io.File.read default 2	ran
+io.nomi:io.Reader.chunks default 2	ran
 io.nomi:io.Reader.read default 2	ran
 io.nomi:io.Writer.from_fn default 1	ran
 io.nomi:io.Writer.from_fn default 2	ran
+io.nomi:lines	ran
 io.nomi:replay_reason	ran
 json.nomi:Bool.from_json	ran
 json.nomi:Bool.to_json	ran
@@ -566,6 +589,7 @@ json.nomi:Json.Case.to_string	ran
 json.nomi:Json.DecodeError.to_string	ran
 json.nomi:Json.Error.to_string	ran
 json.nomi:Json.ShapeError.to_string	ran
+json.nomi:Json.encode_as	LINKING: a declaration this module did not retain
 json.nomi:Json.equal	ran
 json.nomi:Json.from_json	ran
 json.nomi:Json.inspect	ran
@@ -629,11 +653,16 @@ passwords/host.nomi:Passes.try_from	ran
 passwords/host.nomi:Passes.unchecked	ran
 passwords/host.nomi:ScryptFactor.try_from	ran
 passwords/host.nomi:ScryptFactor.unchecked	ran
+path.nomi:has_drive	ran
+path.nomi:in_set	ran
+path.nomi:match_name	ran
+path.nomi:set_items	ran
 phrase/format.nomi:format	ran
 phrase/format.nomi:load	ran
 phrase/format.nomi:noun_text	ran
 plural.nomi:Decimal.plural_operand	ran
 plural.nomi:Int.plural_operand	ran
+plural.nomi:PluralCategory.cardinal	LINKING: a declaration this module did not retain
 plural.nomi:PluralCategory.cardinals	ran
 plural.nomi:PluralCategory.equal	ran
 plural.nomi:PluralCategory.hash	ran

@@ -8178,7 +8178,8 @@ end
   `Wrap` also implements ``. Two impls at the same arguments are `` duplicate
   impl: `Holds<Int>` is implemented for `Box` by modules ...; a type
   implements an interface once at each set of type arguments ``, which names
-  the modules that declare them and points at the other block.
+  the modules that declare them, or says `twice in this module` when one
+  module declares both, and points at the other block.
 - The orphan rule applies to each impl (*Foreign Types*).
 - **A call takes the impl its arguments' types choose,** statically, in every
   call form: type- or interface-qualified, a pipe stage, a partial capture, an

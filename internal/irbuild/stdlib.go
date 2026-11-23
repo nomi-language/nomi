@@ -1612,18 +1612,19 @@ func (x *stdlibIndex) add(f *stdFunc) {
 // precedence contest is not one nobody can choose between.
 //
 // Exactly ONE spelling in the whole stdlib has an inherent/interface-impl
-// collision, and it is `Bytes.to_string`. The other two
-// same-signature collisions are same-class (`Error.inspect` and
-// `Error.to_string`, each two modules' `Error`) and are untouched by this rule.
+// collision, and it is `Bytes.to_string`.
 func addOverload(fs []*stdFunc, f *stdFunc, reason string) []*stdFunc {
 	out := append(fs, f)
 	// The whole GROUP f joins, not the pairs it forms. A pairwise walk gets the
 	// two-member case right and would decide a three-member one arrival by
 	// arrival, which is how a rule and its guard drift into agreeing about
 	// nothing — stdPrecedenceWinner is the single predicate both use.
+	// A group is one module's: two modules' declarations of one spelling
+	// (`Error.from_parts` in std/net and std/tls) are two identities, and
+	// a call reaches each by its record (byID), never by the spelling.
 	var group []*stdFunc
 	for _, g := range out {
-		if sameParamKinds(g.params, f.params) {
+		if g.module == f.module && sameParamKinds(g.params, f.params) {
 			group = append(group, g)
 		}
 	}
@@ -2115,7 +2116,6 @@ func collectStdCandidates(module string, nodes []ast.Node, fa *analysis.FileAnal
 // *ast.ExternFunc or an interface's *ast.InterfaceMethod for a `host fn`.
 func stdCandidateFor(module, recv string, iface analysis.StdType, ifaceKey, name string, params []ast.Param, ret ast.TypeExpr, generic, blocked bool, decl ast.Node, fa *analysis.FileAnalysis) *stdCandidate {
 	fd, _ := decl.(*ast.FuncDef)
-	progSig := false
 	f := &stdFunc{
 		key:     stdKey(module, recv, ifaceKey, name),
 		module:  module,
@@ -2136,11 +2136,7 @@ func stdCandidateFor(module, recv string, iface analysis.StdType, ifaceKey, name
 		}
 		// kindInvalid: no-position — classifies a stdlib declaration into f.why; no Nomi position.
 		if k == kindInvalid {
-			if fd != nil && fd.Body != nil && stdProgSigType(fa, p.TypeAnnotation) {
-				progSig = true
-			} else {
-				blocked = true
-			}
+			blocked = true
 		}
 		// A DEFAULT is noted, not folded into `blocked`: a default says
 		// nothing about the SIGNATURE. `stdcalendar.DateTime.in_zone` projects
@@ -2155,11 +2151,7 @@ func stdCandidateFor(module, recv string, iface analysis.StdType, ifaceKey, name
 		f.result = projectShared(stdTypeExprType(fa, ret))
 		// kindInvalid: no-position — classifies a stdlib declaration into f.why; no Nomi position.
 		if f.result == kindInvalid {
-			if fd != nil && fd.Body != nil && stdProgSigType(fa, ret) {
-				progSig = true
-			} else {
-				blocked = true
-			}
+			blocked = true
 		}
 	}
 	c := &stdCandidate{f: f, fd: fd, decl: decl}
@@ -2176,8 +2168,6 @@ func stdCandidateFor(module, recv string, iface analysis.StdType, ifaceKey, name
 		f.why = "stdlib generic function"
 	case blocked:
 		f.why = stdOutsideSubsetWhy
-	case progSig:
-		f.why = stdProgSigWhy
 	case fd == nil && defaulted:
 		// A `host fn` whose declared default THIS BUILDER MAY NOT READ, and the
 		// reason is which side owns the value.

@@ -30,8 +30,16 @@
 // An edit that leaves each edited file's interface fingerprint unchanged
 // rebuilds only those files' bodies, in place. A `once`'s value counts as a
 // body; an unannotated one is inferred again and must keep its type (early
-// cutoff). Any other edit checks the edited files and their transitive
-// importers afresh and keeps every other file's analysis.
+// cutoff). Any other edit checks afresh the edited files and the files
+// whose checks read one of them, and keeps every other file's analysis. A
+// file's check reads its transitive imports, and, for each impl it sees
+// that another file declares, the files the impl's header names (its
+// interface, which the file need not import), each with its transitive
+// imports ([ProgramReads]). So a default added to an interface reaches a
+// file that sees an impl of it through a third file. One rule
+// ([ProgramReads.Readers]) answers which files an edit reaches, for a
+// recheck, an edit of a program opened from its record, a check from an
+// installed check, and vmhost's lowerings per file and relinks.
 //
 // An edit that changes a file's impls is checked the same way when only
 // those files can see each impl it added, removed or changed. A file sees

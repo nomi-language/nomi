@@ -1251,9 +1251,15 @@ func implCollisionError(group []implBlockAt, names receiverNames, pathOf func(ke
 		}
 	}
 	sort.Strings(mods)
+	where := "by modules " + strings.Join(mods, ", ")
+	if len(mods) == 1 {
+		// Every block is in one module, which the error's file names; the
+		// related location is the other block.
+		where = "twice in this module"
+	}
 	msg := fmt.Sprintf(
-		"duplicate impl: `%s` is implemented for `%s` by modules %s; a type implements an interface once at each set of type arguments",
-		label, recv, strings.Join(mods, ", "))
+		"duplicate impl: `%s` is implemented for `%s` %s; a type implements an interface once at each set of type arguments",
+		label, recv, where)
 	// A derive beside a hand-written impl in its own module (spec §12
 	// *Derive*): the derive sits in the type's file, so the two are one
 	// author's. A derived impl in another module, std's derived Equatable

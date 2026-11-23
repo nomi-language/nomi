@@ -116,7 +116,7 @@ func (g *gen) ifaceInstAtTyped(tpl *ast.InterfaceDef, subst map[string]kind, typ
 		// that file (ifacedefault.go), which it reaches through these.
 		d.foreign, d.unit = o.fileKey, o.unit
 	}
-	if t := g.stdProgIfaces[tpl]; t != nil {
+	if t := g.stdRegistryIface(tpl); t != nil {
 		// A std generic interface's instance (stdprogiface.go).
 		d.stdOrigin = t.stdOrigin
 	}
