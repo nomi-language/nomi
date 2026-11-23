@@ -8700,8 +8700,8 @@ Variants ``.
   `Display` (and, for a tuple, `Comparable`) when each part does:
   `f: (Int, P)` is ``no impl of `Hashable` for `P` (required via `derive
   Hashable for W`, field `f`)``. An interface-typed field is not checked there,
-  since its concrete type is known only at run time. A function has no
-  equality, so a field that is or holds one cannot take a derived
+  since its concrete type is known only at run time. A function and an `Iter`
+  have no equality, so a field that is or holds one cannot take a derived
   `Equatable`, `Hashable` or `Comparable`: ``no impl of `Equatable` for `(Int)
   -> Int` (required via `derive Equatable for W`, field `f`)``, with the help
   to write an impl that leaves the field out.
@@ -8764,13 +8764,15 @@ Variants ``.
   error at the field: ``no impl of `ToJson` for `Map<Int, Int>` (required via
   `derive ToJson for W`, field `m`)``.
 
-`derive Debug` and `derive Display` write an impl with no function: the type
-renders by its shape, the literal that builds it, each part through its own
-impl. `derive Debug` on a type that is neither opaque nor a host type is
+`derive Equatable`, `derive Debug` and `derive Display` write an impl with no
+function. A derived Equatable compares by shape, as `==` compares a type with
+no impl (§5 *Equality*), each part through its own impl. Debug and Display
+render the type by its shape, the literal that builds it, each part through its
+own impl. `derive Debug` on a type that is neither opaque nor a host type is
 redundant, since the type renders so with no derive, and it is accepted.
 `derive Display` is what gives a type Display. Each is an impl all the same: a
 hand-written impl of the interface beside it is the conflict above, and `T:
-Display` is met by `derive Display for T`.
+Equatable` and `T: Display` are met by the derive.
 
 #### Generic types
 

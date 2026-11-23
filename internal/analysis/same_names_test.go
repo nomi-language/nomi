@@ -95,9 +95,10 @@ func TestSameNamedDeclarationsInTwoFilesStayApart(t *testing.T) {
 // TestOnlyOneFileDerivesForASameNamedType: the entry derives Equatable for
 // its Box and the other file's Box has none, so the other file's `==` is
 // structural and names no impl, though the entry's is the only Equatable
-// for a Box in the program. It once named the entry's, which compares the
-// other type, and a check of the file against interfaces, which does not
-// see the entry's impl, named none.
+// for a Box in the program; a derived Equatable writes no function, so the
+// entry's names none either. The other file's once named the entry's,
+// which compares the other type, and a check of the file against
+// interfaces, which does not see the entry's impl, named none.
 func TestOnlyOneFileDerivesForASameNamedType(t *testing.T) {
 	p := incrementalProject{name: "one derive", entry: "main", texts: map[string]string{
 		"main": `import
@@ -132,11 +133,8 @@ end
 		t.Fatalf("the project does not check: %v", errs)
 	}
 	dump := analysis.DumpProgramForTest(full)
-	if n := strings.Count(dump, `= Equatable<> for Box at "`); n != 1 {
-		t.Errorf("%d `==` name an Equatable for Box, want the entry's one:\n%s", n, dump)
-	}
-	if !strings.Contains(dump, `= Equatable<> for Box at "" `) {
-		t.Errorf("the entry's `==` does not name its derived Equatable:\n%s", dump)
+	if n := strings.Count(dump, `= Equatable<> for Box at "`); n != 0 {
+		t.Errorf("%d `==` name an Equatable for Box, want none:\n%s", n, dump)
 	}
 	if diff := fromInterfacesDiff(p, p.texts); diff != "" {
 		t.Errorf("checked against interfaces, the program differs:\n%s", diff)

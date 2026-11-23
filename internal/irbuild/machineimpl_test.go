@@ -158,10 +158,7 @@ func TestMachineImplsAreComplete(t *testing.T) {
 		t.Fatalf("found %d unbound host fns and %d self-operator bodies, which is too few to check anything", hosts, selves)
 	}
 	t.Logf("%d std operator and rendering impls: %d unbound host fns, %d self-operator bodies", len(impls), hosts, selves)
-	for row, route := range machineImpls {
-		if row.std.IsZero() || route == routeImpl {
-			continue
-		}
+	for row := range machineImpls {
 		if _, declared := impls[row.std]; !declared {
 			t.Errorf("machineImpls has a row for %+v, which no std module declares as an impl of an operator's or a rendering's interface", row.std)
 		}
@@ -189,9 +186,6 @@ func (c machineCase) task() bool {
 
 // rowIface is the interface of row's impl.
 func rowIface(row machineImpl) string {
-	if row.std.IsZero() {
-		return row.derived.iface
-	}
 	iface, _, _ := strings.Cut(row.std.Impl, "<")
 	return iface
 }
@@ -230,7 +224,6 @@ var machineCases = []machineCase{
 	{stdRow("std/float", "Float", "Comparable", "compare"), "Float", "Float.compare", []string{"-0.5", "0.0", "2.5", "Float.positive_infinity()"}},
 	{stdRow("std/float", "Float", "Equatable", "equal"), "Float", "Float.equal", []string{"0.5", "Float.nan()"}},
 	{stdRow("std/strings", "String", "Equatable", "equal"), "String", "String.equal", []string{`"a"`, `"b"`}},
-	{stdRow("std/bool", "Bool", "Equatable", "equal"), "Bool", "Bool.equal", []string{"False", "True"}},
 	{stdRow("std/bool", "Bool", "Comparable", "compare"), "Bool", "Bool.compare", []string{"False", "True"}},
 	{stdRow("std/unit", "Unit", "Equatable", "equal"), "Unit", "Unit.equal", []string{"Unit"}},
 	{stdRow("std/lists", "List", "Equatable", "equal"), "List<Int>", "List.equal", []string{"[]", "[1]", "[1, 2]"}},
@@ -238,24 +231,6 @@ var machineCases = []machineCase{
 	{stdRow("std/maps", "Map", "Equatable", "equal"), "Map<String, Int>", "Map.equal", []string{`{}`, `{"a" => 1}`, `{"a" => 2}`}},
 	{stdRow("std/bytes", "Bytes", "Equatable", "equal"), "Bytes", "Bytes.equal", []string{`String.to_bytes("a")`, `String.to_bytes("b")`}},
 	{stdRow("std/decimal", "Decimal", "Equatable", "equal"), "Decimal", "Decimal.equal", []string{"1.5d", "1.50d", "-1.5d", "0d", "0.000d", "2d"}},
-	{machineImpl{derived: derivedImpl{"Equatable", derivedStruct}}, "Spot", "Spot.equal",
-		[]string{
-			"Spot{name: Name{text: \"a\"}, at: 1.0, cost: 1.5d, tag: Tag.Plain}",
-			"Spot{name: Name{text: \"A\"}, at: 1.0, cost: 1.50d, tag: Tag.Plain}",
-			"Spot{name: Name{text: \"b\"}, at: 1.0, cost: 1.5d, tag: Tag.Plain}",
-			"Spot{name: Name{text: \"a\"}, at: Float.nan(), cost: 1.5d, tag: Tag.Plain}",
-			"Spot{name: Name{text: \"a\"}, at: 1.0, cost: 2d, tag: Tag.Plain}",
-			"Spot{name: Name{text: \"a\"}, at: 1.0, cost: 1.5d, tag: Tag.Named(Name{text: \"x\"})}",
-		}},
-	{machineImpl{derived: derivedImpl{"Equatable", derivedStruct}}, "Cell<Name>", "Cell.equal",
-		[]string{"Cell{item: Name{text: \"a\"}, n: 1}", "Cell{item: Name{text: \"A\"}, n: 1}", "Cell{item: Name{text: \"a\"}, n: 2}"}},
-	{machineImpl{derived: derivedImpl{"Equatable", derivedEnum}}, "Tag", "Tag.equal",
-		[]string{"Tag.Plain", "Tag.Named(Name{text: \"a\"})", "Tag.Named(Name{text: \"A\"})", "Tag.Named(Name{text: \"b\"})", "Tag.Measured(Float.nan())", "Tag.Measured(1.0)"}},
-	{machineImpl{derived: derivedImpl{"Equatable", derivedDistinct}}, "Alias", "Alias.equal",
-		[]string{"Alias(Name{text: \"a\"})", "Alias(Name{text: \"A\"})", "Alias(Name{text: \"b\"})"}},
-	{machineImpl{derived: derivedImpl{"Equatable", derivedWrapping}}, "Meters", "Meters.equal", []string{"Meters(1)", "Meters(2)"}},
-	{machineImpl{derived: derivedImpl{"Equatable", derivedMarker}}, "Done", "Done.equal", []string{"Done"}},
-	{machineImpl{derived: derivedImpl{"Equatable", derivedEnum}}, "Option<Float>", "Option.equal", []string{"None", "Some(1.0)", "Some(Float.nan())"}},
 
 	{debugRow("std/int", "Int"), "Int", "Int.inspect",
 		[]string{"0", "-7", "9223372036854775807", "92233720368547758070", "-92233720368547758070"}},
@@ -334,49 +309,11 @@ struct Name
     text: String
 end
 
-impl Equatable for Name
-    fn equal(a: Name, b: Name) -> Bool
-        String.lowercase(a.text) == String.lowercase(b.text)
-    end
-end
-
-enum Tag
-    Plain
-    Named(Name)
-    Measured(Float)
-end
-
-derive Equatable for Tag
-
-type Alias Name
-
-derive Equatable for Alias
-
-struct Spot
-    name: Name
-    at: Float
-    cost: Decimal
-    tag: Tag
-end
-
-derive Equatable for Spot
-
-struct Cell<T>
-    item: T
-    n: Int
-end
-
-derive Equatable for Cell
-
 type Meters Int
-
-derive Equatable for Meters
 
 derive Debug for Meters
 
 type Done
-
-derive Equatable for Done
 
 derive Debug for Done
 
@@ -455,17 +392,6 @@ func machineCaseProgram() string {
 	return b.String()
 }
 
-// uncalledMachineRows are the rows machineCases cannot run, with the
-// reason. A value of std's `True` or `False`, Bool's variant types, is
-// not lowered on its own (a binding `a: True = True` declines), so the
-// derived equal of either has nothing to be called with; `True == True`
-// compares two constants, and a derived equal of a type with one value
-// answers True.
-var uncalledMachineRows = map[machineImpl]string{
-	stdRow("std/bool", "True", "Equatable", "equal"):  "a True value is not lowered on its own",
-	stdRow("std/bool", "False", "Equatable", "equal"): "a False value is not lowered on its own",
-}
-
 // machineCaseRows are the rows of machineImpls the machine computes
 // whose impl has a body other than its own operator, or is a `host fn` a
 // host table binds: the rows whose equivalence with the machine's
@@ -477,10 +403,6 @@ func machineCaseRows(t *testing.T) []machineImpl {
 	var rows []machineImpl
 	for row, route := range machineImpls {
 		if !machineComputed(route) {
-			continue
-		}
-		if row.std.IsZero() {
-			rows = append(rows, row)
 			continue
 		}
 		switch d := impls[row.std].(type) {
@@ -501,8 +423,8 @@ func machineCaseRows(t *testing.T) []machineImpl {
 // over a sample of values, each operator answers as a call of the impl's
 // function does, and the machine's rendering of each value is the text a
 // call of the impl's inspect answers. Every row whose impl has a body of
-// its own (Int's compare, Unit's equal, List's `+`, Bool's and a derived
-// struct's, enum's, distinct's and marker's impls, std's Debug of Int,
+// its own (Int's compare, Unit's equal, List's `+`, Bool's derived
+// Comparable, std's Debug of Int,
 // String, List and the others, and Unit's name-only Debug) or is a bound `host fn` (Decimal's equal, over values equal at
 // different scales) is in the sample, which holds the values the stage-1
 // probe of item 14 compared at every Debug site: big Ints, Float edge
@@ -526,13 +448,8 @@ func TestMachineImplsComputeTheirBodies(t *testing.T) {
 		}
 		covered[c.row] = true
 	}
-	for row := range uncalledMachineRows {
-		if !machineComputed(machineImpls[row]) {
-			t.Errorf("uncalledMachineRows names %+v, which machineImpls does not compute", row)
-		}
-	}
 	for _, row := range machineCaseRows(t) {
-		if _, uncalled := uncalledMachineRows[row]; !covered[row] && !uncalled {
+		if !covered[row] {
 			t.Errorf("no case runs %+v, whose body machineImpls claims the machine computes", row)
 		}
 	}

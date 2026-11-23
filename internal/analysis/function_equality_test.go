@@ -7,8 +7,8 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 )
 
-// A function value has no equality, so no hash or order. A derive that
-// would compare a function-typed component, and a `where T: Equatable`
+// A function value and an Iter have no equality, so no hash or order. A
+// derive over a component that is or holds one, and a `where T: Equatable`
 // bound met by a function or a value holding one, are rejected; they used
 // to pass the checker and stop the program with "not supported yet" (spec
 // §5 *Equality*).
@@ -34,6 +34,12 @@ func TestFunctionEquality_DerivesAndBoundsAreRejected(t *testing.T) {
 		{"derived Comparable on an enum payload", derive, "enum E\n    Step((Int) -> Int)\nend\n\nderive Comparable for E\n",
 			"no impl of `Comparable` for `(Int) -> Int` (required via `derive Comparable for E`, field `Step`)",
 			"a function value has no equality; write an `impl Comparable for E` that leaves the field out"},
+		{"derived Equatable over an Iter", derive, "struct W\n    xs: Iter<Int>\nend\n\nderive Equatable for W\n",
+			"no impl of `Equatable` for `Iter<Int>` (required via `derive Equatable for W`, field `xs`)",
+			"an Iter has no equality; write an `impl Equatable for W` that leaves the field out"},
+		{"derived Equatable over a list of Iters", derive, "struct W\n    xs: List<Iter<Int>>\nend\n\nderive Equatable for W\n",
+			"no impl of `Equatable` for `Iter<Int>` (required via `derive Equatable for W`, field `xs`)",
+			"an Iter has no equality; write an `impl Equatable for W` that leaves the field out"},
 		{"bound met by a function", bound, "fn same<T>(a: T, b: T) -> Bool where T: Equatable\n    a == b\nend\n\nfn main()\n    g = fn x: Int -> x\n    _ = same(g, g)\nend\n",
 			"(Int) -> Int does not implement Equatable (required by `where T: Equatable`)",
 			"a function value has no equality"},

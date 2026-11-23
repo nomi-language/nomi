@@ -106,36 +106,48 @@ func (m *Machine) addOnceCells(mod *ir.Module) {
 	}
 }
 
+// shapeOp is how the machine answers an interface function by its
+// arguments' shape: the instruction over the function's arity arguments.
+type shapeOp struct {
+	arity int
+	instr func(f *ir.Func, pos ir.Pos, args []ir.Temp) ir.Instr
+}
+
 // shapeOps are the interface functions the machine answers by a value's
-// shape, by interface and function name, each as the instruction that
-// answers it over the function's one argument: Debug's inspect is the
-// rendering a type with no written inspect gets (ir.Render at RenderDebug,
-// rt.DebugText), and Display's to_string a derived Display's (ir.Render at
-// RenderDisplay, rt.DisplayShapeText).
-var shapeOps = map[[2]string]func(f *ir.Func, pos ir.Pos, arg ir.Temp) ir.Instr{
-	{"Debug", "inspect"}: func(f *ir.Func, pos ir.Pos, arg ir.Temp) ir.Instr {
-		return ir.NewRenderDebug(pos, f.NewTemp(), arg)
-	},
-	{"Display", "to_string"}: func(f *ir.Func, pos ir.Pos, arg ir.Temp) ir.Instr {
-		return ir.NewRenderDisplay(pos, f.NewTemp(), arg)
-	},
+// shape, by interface and function name: Equatable's equal is the
+// comparison a derived Equatable's `==` is (ir.Compare at ValIface,
+// rt.Equal through the key table), Debug's inspect the rendering a type
+// with no written inspect gets (ir.Render at RenderDebug, rt.DebugText),
+// and Display's to_string a derived Display's (ir.Render at RenderDisplay,
+// rt.DisplayShapeText).
+var shapeOps = map[[2]string]shapeOp{
+	{"Equatable", "equal"}: {2, func(f *ir.Func, pos ir.Pos, args []ir.Temp) ir.Instr {
+		return ir.NewCompare(pos, f.NewTemp(), ir.OpEq, ir.ValIface, args[0], args[1])
+	}},
+	{"Debug", "inspect"}: {1, func(f *ir.Func, pos ir.Pos, args []ir.Temp) ir.Instr {
+		return ir.NewRenderDebug(pos, f.NewTemp(), args[0])
+	}},
+	{"Display", "to_string"}: {1, func(f *ir.Func, pos ir.Pos, args []ir.Temp) ir.Instr {
+		return ir.NewRenderDisplay(pos, f.NewTemp(), args[0])
+	}},
 }
 
 // ByShape is the machine's own function for the interface function old
-// implements, answering it by the value's shape, or nil when the machine
-// has none for it: the target Redirect gives an impl function whose type's
-// later impl writes no function for it, as a derived Debug writes no
-// inspect and a derived Display no to_string (vmhost.Session.Supersede).
-// One function serves every type, and a rendering inside it renders a
-// part through the impl the machine holds for the part's type
-// (debugImplHook, displayShape).
+// implements, answering it by its arguments' shape, or nil when the
+// machine has none for it: the target Redirect gives an impl function
+// whose type's later impl writes no function for it, as a derived
+// Equatable writes no equal, a derived Debug no inspect and a derived
+// Display no to_string (vmhost.Session.Supersede). One function serves
+// every type, and a comparison or a rendering inside it reaches a part
+// through the impl the machine holds for the part's type (keysFor,
+// debugImplHook, displayShape).
 func (m *Machine) ByShape(old *ir.Func) *ir.Func {
 	if old == nil {
 		return nil
 	}
 	impl, ok := old.Sym().Impl()
-	op := shapeOps[[2]string{impl.Interface, impl.Func}]
-	if !ok || op == nil || len(old.Params()) != 1 {
+	op, known := shapeOps[[2]string{impl.Interface, impl.Func}]
+	if !ok || !known || len(old.Params()) != op.arity {
 		return nil
 	}
 	key := impl.Interface + "." + impl.Func
@@ -144,9 +156,12 @@ func (m *Machine) ByShape(old *ir.Func) *ir.Func {
 	}
 	pos := old.Pos()
 	f := ir.NewFunc(pos, key+" by shape")
-	arg := f.AddParam(ir.NewSymbol("value"), ir.ValUnknown)
+	args := make([]ir.Temp, op.arity)
+	for i := range args {
+		args[i] = f.AddParam(ir.NewSymbol("value"), ir.ValUnknown)
+	}
 	b := f.NewBlock(pos, "entry")
-	in := op(f, pos, arg)
+	in := op.instr(f, pos, args)
 	b.Append(in)
 	b.SetTerm(ir.NewReturn(pos, in.Dst()))
 	if m.shapeFuncs == nil {

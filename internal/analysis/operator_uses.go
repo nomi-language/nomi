@@ -210,8 +210,8 @@ func operatorUseOf(fa *FileAnalysis, n ast.Node) *OperatorUse {
 //     The answer is OperatorByImpl whatever recv's shape: a primitive, a
 //     List or a Map has std's block, a derived type its derived one. A
 //     derive's block that writes no function (derivesByShape, a derived
-//     Debug or Display) is answered structurally: the type renders by its
-//     shape.
+//     Equatable, Debug or Display) is answered structurally: the type
+//     compares or renders by its shape.
 //   - recv's shape (shapeUse): per instance for a type parameter, by
 //     dispatch for an interface value, structurally for a tuple, an
 //     anonymous struct, a function value and a collection with no block.
@@ -233,8 +233,8 @@ func (fa *FileAnalysis) interfaceUse(iface, method, origin string, recv Type, ar
 		b = fa.implBlockFor(recv, iface, origin, args)
 	}
 	if b != nil && derivesByShape(b) {
-		// A derived Debug or Display writes no function: the type renders
-		// by its shape.
+		// A derived Equatable, Debug or Display writes no function: the
+		// type compares or renders by its shape.
 		return &OperatorUse{Form: OperatorStructural}, nil
 	}
 	if b != nil {

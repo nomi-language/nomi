@@ -335,17 +335,14 @@
 07-structs-and-enums/anonymous_structs/test_helpers.nomi:has_diagnostic	ran
 07-structs-and-enums/anonymous_structs/test_helpers.nomi:hover_signature	ran
 07-structs-and-enums/distinct_equatable_impl/distinct_equatable_impl_test.nomi:Debug.inspect for Marker	ran
-07-structs-and-enums/distinct_equatable_impl/distinct_equatable_impl_test.nomi:Equatable.equal for Derived	ran
 07-structs-and-enums/distinct_equatable_impl/distinct_equatable_impl_test.nomi:Equatable.equal for Marker	ran
 07-structs-and-enums/distinct_equatable_impl/distinct_equatable_impl_test.nomi:Equatable.equal for Slug	ran
 07-structs-and-enums/embeds_positional_match_test.nomi:positional	ran
 07-structs-and-enums/embeds_positional_match_test.nomi:struct_form	ran
-07-structs-and-enums/enum_equatable_impl/enum_equatable_impl_test.nomi:Equatable.equal for Color	ran
 07-structs-and-enums/enum_equatable_impl/enum_equatable_impl_test.nomi:Equatable.equal for Sign	ran
 07-structs-and-enums/enum_equatable_impl/enum_equatable_impl_test.nomi:is_positive	ran
 07-structs-and-enums/field_default_types/field_default_types_test.nomi:Clock.at for FakeClock	ran
 07-structs-and-enums/field_default_types/field_default_types_test.nomi:has_diagnostic	ran
-07-structs-and-enums/field_types_from_defaults/field_types_from_defaults_test.nomi:Equatable.equal for Game	ran
 07-structs-and-enums/field_types_from_defaults/field_types_from_defaults_test.nomi:has_diagnostic	ran
 07-structs-and-enums/field_types_from_defaults/models.nomi:Settings.home default	ran
 07-structs-and-enums/field_types_from_defaults/models.nomi:Settings.limit default	ran
@@ -357,7 +354,6 @@
 07-structs-and-enums/field_types_from_defaults/models.nomi:default_limit	ran
 07-structs-and-enums/nested_update/nested_update_test.nomi:ada	ran
 07-structs-and-enums/nested_update/nested_update_test.nomi:at	ran
-07-structs-and-enums/recursive_structs_test.nomi:Equatable.equal for Node	ran
 07-structs-and-enums/recursive_structs_test.nomi:leaf	ran
 07-structs-and-enums/recursive_structs_test.nomi:length	ran
 07-structs-and-enums/recursive_structs_test.nomi:size	ran
@@ -374,8 +370,6 @@
 07-structs-and-enums/variant_field_defaults/policy.nomi:Backoff.Exponential.max_restarts default	ran
 07-structs-and-enums/variant_field_defaults/policy/nested.nomi:Timeout.After.seconds default	ran
 07-structs-and-enums/variant_field_defaults/variant_field_defaults_test.nomi:describe	ran
-07-structs-and-enums/vector_trees_test.nomi:Equatable.equal for Dir	ran
-07-structs-and-enums/vector_trees_test.nomi:Equatable.equal for Tree	ran
 07-structs-and-enums/vector_trees_test.nomi:Hashable.hash for Tree	ran
 07-structs-and-enums/vector_trees_test.nomi:depth	ran
 07-structs-and-enums/vector_trees_test.nomi:eval	ran
@@ -666,8 +660,6 @@
 10-generics-and-type-wrappers/expansive_impl_member_test.nomi:twice	ran
 10-generics-and-type-wrappers/generic_distinct_test.nomi:Display.to_string for Wrap<Int>	ran
 10-generics-and-type-wrappers/generic_distinct_test.nomi:Display.to_string for Wrap<String>	ran
-10-generics-and-type-wrappers/generic_distinct_test.nomi:Equatable.equal for Wrap<Int>	ran
-10-generics-and-type-wrappers/generic_distinct_test.nomi:Equatable.equal for Wrap<String>	ran
 10-generics-and-type-wrappers/generic_distinct_test.nomi:Hashable.hash for Wrap<Int>	ran
 10-generics-and-type-wrappers/generic_distinct_test.nomi:Hashable.hash for Wrap<String>	ran
 10-generics-and-type-wrappers/generic_distinct_test.nomi:Tagged<Int>.tag	ran
@@ -778,7 +770,6 @@
 10-generics-and-type-wrappers/std_refinements_test.nomi:literal Duration"1m30s" at 81:31 failure	ran
 10-generics-and-type-wrappers/std_refinements_test.nomi:paced	ran
 10-generics-and-type-wrappers/type_argument_conversion/routes.nomi:serve	ran
-10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:Equatable.equal for Pt	ran
 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:Hashable.hash for Pt	ran
 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:Int.hash	ran
 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:Named.name for Pt	ran
@@ -980,7 +971,6 @@
 11-interfaces-and-impls/existential_equality/existential_equality_test.nomi:circle_shape	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Debug.inspect for Point	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Equatable.equal for Glyph	ran
-11-interfaces-and-impls/existential_equality/protocols.nomi:Equatable.equal for Labeled	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Equatable.equal for Name	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Equatable.equal for Tag	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Hashable.hash for Labeled	ran
@@ -999,7 +989,6 @@
 11-interfaces-and-impls/impl_blocks_test.nomi:Describe.describe for Point	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:Describe.describe for Wrapped<Point>	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:Display.to_string for Status	ran
-11-interfaces-and-impls/impl_blocks_test.nomi:Equatable.equal for Dog	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:Hashable.hash for Dog	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:Literal.from_fragments for Sql	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:Speech.speak for Cat	ran
@@ -1014,8 +1003,6 @@
 11-interfaces-and-impls/interface_conjunctions_test.nomi:Costed.cost for Tea	ran
 11-interfaces-and-impls/interface_conjunctions_test.nomi:Display.to_string for Coffee	ran
 11-interfaces-and-impls/interface_conjunctions_test.nomi:Display.to_string for Tea	ran
-11-interfaces-and-impls/interface_conjunctions_test.nomi:Equatable.equal for Coffee	ran
-11-interfaces-and-impls/interface_conjunctions_test.nomi:Equatable.equal for Tea	ran
 11-interfaces-and-impls/interface_conjunctions_test.nomi:Hashable.hash for Coffee	ran
 11-interfaces-and-impls/interface_conjunctions_test.nomi:Hashable.hash for Tea	ran
 11-interfaces-and-impls/interface_conjunctions_test.nomi:Priced.price for Coffee	ran
@@ -1079,7 +1066,6 @@
 11-interfaces-and-impls/missing_impls/test_helpers.nomi:hover_signature	ran
 11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:Debug.inspect for Admin	ran
 11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:Debug.inspect for User	ran
-11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:Equatable.equal for User	ran
 11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:FromJson.from_json for User	ran
 11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:ToJson.to_json for User	ran
 11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:admin	ran
@@ -1168,15 +1154,10 @@
 12-derives-and-standard-interfaces/add_test.nomi:score_value	ran
 12-derives-and-standard-interfaces/add_test.nomi:times	ran
 12-derives-and-standard-interfaces/add_test.nomi:weeks_value	ran
-12-derives-and-standard-interfaces/collections_test.nomi:Equatable.equal for Bag	ran
-12-derives-and-standard-interfaces/collections_test.nomi:Equatable.equal for Holder	ran
 12-derives-and-standard-interfaces/collections_test.nomi:Hashable.hash for Bag	ran
 12-derives-and-standard-interfaces/cross_file_debug/cross_file_debug_test.nomi:Debug.inspect for Box	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Comparable.compare for Purse	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Comparable.compare for Wallet	ran
-12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Equatable.equal for Purse	ran
-12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Equatable.equal for Spare	ran
-12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Equatable.equal for Wallet	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:FromJson.from_json for Purse	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:FromJson.from_json for Spare	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:FromJson.from_json for Wallet	ran
@@ -1197,9 +1178,6 @@
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Comparable.compare for Tally	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Debug.inspect for Tally	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Display.to_string for Tally	ran
-12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Equatable.equal for Cents	ran
-12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Equatable.equal for Coin	ran
-12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Equatable.equal for Money	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Equatable.equal for Tally	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:FromJson.from_json for Cents	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:FromJson.from_json for Coin	ran
@@ -1230,18 +1208,6 @@
 12-derives-and-standard-interfaces/derives_test.nomi:Comparable.compare for Shape	ran
 12-derives-and-standard-interfaces/derives_test.nomi:Comparable.compare for Switch	ran
 12-derives-and-standard-interfaces/derives_test.nomi:Comparable.compare for Worker	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Equatable.equal for Coord	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Equatable.equal for Empty	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Equatable.equal for Expired	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Equatable.equal for Id	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Equatable.equal for Leaf	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Equatable.equal for Node	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Equatable.equal for Off	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Equatable.equal for On	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Equatable.equal for Point	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Equatable.equal for Shape	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Equatable.equal for Switch	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Equatable.equal for Worker	ran
 12-derives-and-standard-interfaces/derives_test.nomi:Hashable.hash for Coord	ran
 12-derives-and-standard-interfaces/derives_test.nomi:Hashable.hash for Expired	ran
 12-derives-and-standard-interfaces/derives_test.nomi:Hashable.hash for Id	ran
@@ -1257,7 +1223,6 @@
 12-derives-and-standard-interfaces/derives_test.nomi:use_off	ran
 12-derives-and-standard-interfaces/display_debug_test.nomi:Display.to_string for Greeter	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:Equatable.equal for Tag	ran
-12-derives-and-standard-interfaces/equality_bounds_test.nomi:Equatable.equal for Wrap	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:Hashable.hash for Wrap	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:boxed	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
@@ -1284,7 +1249,6 @@
 12-derives-and-standard-interfaces/ordering/ordering_test.nomi:Comparable.compare for OrderedPoint	ran
 12-derives-and-standard-interfaces/ordering/test_helpers.nomi:has_diagnostic	ran
 12-derives-and-standard-interfaces/ordering/test_helpers.nomi:hover_signature	ran
-12-derives-and-standard-interfaces/refinement_fields_test.nomi:Equatable.equal for Pace	ran
 12-derives-and-standard-interfaces/refinement_fields_test.nomi:Hashable.hash for Pace	ran
 12-derives-and-standard-interfaces/refinement_fields_test.nomi:literal Duration"1m" at 18:31 failure	ran
 12-derives-and-standard-interfaces/refinement_fields_test.nomi:literal Duration"1m" at 19:39 failure	ran
@@ -1292,7 +1256,6 @@
 12-derives-and-standard-interfaces/refinement_fields_test.nomi:literal Duration"5s" at 20:36 failure	ran
 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Comparable.compare for Rev	ran
 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Equatable.equal for Loose	ran
-12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Equatable.equal for Pt	ran
 12-derives-and-standard-interfaces/summable_test.nomi:Add.add for Cents	ran
 12-derives-and-standard-interfaces/summable_test.nomi:Summable.empty_sum for Cents	ran
 12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
@@ -1306,7 +1269,6 @@
 12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
 12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
 12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
-12-derives-and-standard-interfaces/unit_hashable_test.nomi:Equatable.equal for Tagged	ran
 12-derives-and-standard-interfaces/unit_hashable_test.nomi:Hashable.hash for Tagged	ran
 12-derives-and-standard-interfaces/unit_hashable_test.nomi:digest	ran
 12-derives-and-standard-interfaces/unit_hashable_test.nomi:digest	ran
@@ -1419,7 +1381,6 @@
 14-modules-and-packaging/explicit_item_imports/helper.nomi:ok	ran
 14-modules-and-packaging/file_import_display/main.nomi:main	ran
 14-modules-and-packaging/file_import_display/shapes.nomi:Display.to_string for Money	ran
-14-modules-and-packaging/file_import_display/shapes.nomi:Equatable.equal for Point	ran
 14-modules-and-packaging/file_import_display/shapes.nomi:origin	ran
 14-modules-and-packaging/file_import_display/shapes.nomi:price	ran
 14-modules-and-packaging/file_import_display/shapes.nomi:red	ran
@@ -1440,7 +1401,6 @@
 14-modules-and-packaging/partner_test_derive/todos.nomi:encoded	ran
 14-modules-and-packaging/partner_test_derive/todos.nomi:todos.Tag.to_json_field	ran
 14-modules-and-packaging/partner_test_derive/todos.nomi:todos.TodoJson.to_json_field	ran
-14-modules-and-packaging/partner_test_derive/todos_test.nomi:Equatable.equal for TodoJson	ran
 14-modules-and-packaging/partner_test_derive/todos_test.nomi:FromJson.from_json for TodoJson	ran
 14-modules-and-packaging/partner_test_derive/todos_test.nomi:`!` failure Json.Error	ran
 14-modules-and-packaging/partner_test_file/shapes.nomi:Debug.inspect for Area	ran
@@ -1540,8 +1500,6 @@
 15-app-and-defer/exit_status/silent_exit.nomi:main failure	ran
 15-app-and-defer/file_store_pattern_test.nomi:Display.to_string for Priority	ran
 15-app-and-defer/file_store_pattern_test.nomi:Display.to_string for Status	ran
-15-app-and-defer/file_store_pattern_test.nomi:Equatable.equal for Priority	ran
-15-app-and-defer/file_store_pattern_test.nomi:Equatable.equal for Status	ran
 15-app-and-defer/file_store_pattern_test.nomi:Store.delete for FileStore	ran
 15-app-and-defer/file_store_pattern_test.nomi:Store.load for FileStore	ran
 15-app-and-defer/file_store_pattern_test.nomi:Store.save for FileStore	ran
@@ -1734,8 +1692,6 @@
 17-typed-literals/without_slots_test.nomi:literal Date"2026-05-04" at 28:17 failure	ran
 17-typed-literals/without_slots_test.nomi:literal Date"2026-05-04" at 30:12 failure	ran
 17-typed-literals/without_slots_test.nomi:literal Date`2026-05-04` at 30:32 failure	ran
-18-json-and-dynamic/json_anon_struct_test.nomi:Equatable.equal for Pinned	ran
-18-json-and-dynamic/json_anon_struct_test.nomi:Equatable.equal for User	ran
 18-json-and-dynamic/json_anon_struct_test.nomi:FromJson.from_json for Pinned	ran
 18-json-and-dynamic/json_anon_struct_test.nomi:FromJson.from_json for User	ran
 18-json-and-dynamic/json_anon_struct_test.nomi:List<{x: Int}>.to_json	ran
@@ -1771,17 +1727,12 @@
 18-json-and-dynamic/json_container_decode_test.nomi:decode	ran
 18-json-and-dynamic/json_container_decode_test.nomi:decode	ran
 18-json-and-dynamic/json_decode_error_text_test.nomi:decode_error	ran
-18-json-and-dynamic/json_derive_defaults_test.nomi:Equatable.equal for Game	ran
-18-json-and-dynamic/json_derive_defaults_test.nomi:Equatable.equal for Shape	ran
 18-json-and-dynamic/json_derive_defaults_test.nomi:FromJson.from_json for Game	ran
 18-json-and-dynamic/json_derive_defaults_test.nomi:FromJson.from_json for Shape	ran
 18-json-and-dynamic/json_derive_defaults_test.nomi:ToJson.to_json for Game	ran
 18-json-and-dynamic/json_derive_defaults_test.nomi:ToJson.to_json for Shape	ran
 18-json-and-dynamic/json_derive_defaults_test.nomi:json_derive_defaults_test.Game.to_json_field	ran
 18-json-and-dynamic/json_derive_defaults_test.nomi:json_derive_defaults_test.Shape.to_json_field	ran
-18-json-and-dynamic/json_derive_test.nomi:Equatable.equal for Account	ran
-18-json-and-dynamic/json_derive_test.nomi:Equatable.equal for Address	ran
-18-json-and-dynamic/json_derive_test.nomi:Equatable.equal for User	ran
 18-json-and-dynamic/json_derive_test.nomi:FromJson.from_json for Account	ran
 18-json-and-dynamic/json_derive_test.nomi:FromJson.from_json for Address	ran
 18-json-and-dynamic/json_derive_test.nomi:FromJson.from_json for User	ran
@@ -1791,8 +1742,6 @@
 18-json-and-dynamic/json_derive_test.nomi:json_derive_test.Account.to_json_field	ran
 18-json-and-dynamic/json_derive_test.nomi:json_derive_test.Address.to_json_field	ran
 18-json-and-dynamic/json_derive_test.nomi:json_derive_test.User.to_json_field	ran
-18-json-and-dynamic/json_enum_derive_test.nomi:Equatable.equal for Circle	ran
-18-json-and-dynamic/json_enum_derive_test.nomi:Equatable.equal for Shape	ran
 18-json-and-dynamic/json_enum_derive_test.nomi:FromJson.from_json for Circle	ran
 18-json-and-dynamic/json_enum_derive_test.nomi:FromJson.from_json for Shape	ran
 18-json-and-dynamic/json_enum_derive_test.nomi:Set<String>.to_json	ran
@@ -2365,7 +2314,6 @@
 20-data-access/http_middleware_test.nomi:gzip_request	ran
 20-data-access/http_middleware_test.nomi:literal Origin"https://app.example.com" at 31:19 failure	ran
 20-data-access/http_middleware_test.nomi:preflight	ran
-20-data-access/jwt_test.nomi:Equatable.equal for Login	ran
 20-data-access/jwt_test.nomi:FromJson.from_json for Login	ran
 20-data-access/jwt_test.nomi:ToJson.to_json for Login	ran
 20-data-access/jwt_test.nomi:`!` failure JwtError	ran
@@ -3412,7 +3360,6 @@ std/actors.nomi:Debug.inspect for Actor<Room>	ran
 std/actors.nomi:Debug.inspect for Reply<Int>	ran
 std/actors.nomi:Debug.inspect for Reply<Unit>	ran
 std/actors.nomi:Display.to_string for CallError	ran
-std/actors.nomi:Equatable.equal for CallError	ran
 std/actors.nomi:Reply<Int>.send	ran
 std/actors.nomi:Reply<Unit>.send	ran
 std/actors.nomi:serve	ran
@@ -3420,9 +3367,6 @@ std/actors.nomi:serve	ran
 std/csv.nomi:Delimiter.try_from	ran
 std/csv.nomi:Delimiter.unchecked	ran
 std/csv.nomi:Display.to_string for Error	ran
-std/csv.nomi:Equatable.equal for Error	ran
-std/csv.nomi:Equatable.equal for FieldCount	ran
-std/csv.nomi:Equatable.equal for Row	ran
 std/csv.nomi:Iter.each_while for RecordIter	ran
 std/csv.nomi:Iter.each_while for RowIter	ran
 std/csv.nomi:Options.comment default	ran
@@ -3517,13 +3461,6 @@ std/fs.nomi:Dir.write	ran
 std/fs.nomi:Dir.write default 4	ran
 std/fs.nomi:Dir.write_text	ran
 std/fs.nomi:Dir.write_text default 4	ran
-std/fs.nomi:Equatable.equal for Access	ran
-std/fs.nomi:Equatable.equal for Entry	ran
-std/fs.nomi:Equatable.equal for Kind	ran
-std/fs.nomi:Equatable.equal for LockAttempt	ran
-std/fs.nomi:Equatable.equal for LockMode	ran
-std/fs.nomi:Equatable.equal for Metadata	ran
-std/fs.nomi:Equatable.equal for WriteMode	ran
 std/fs.nomi:Iter.each_while for Chunks	ran
 std/fs.nomi:Iter.each_while for Lines	ran
 std/fs.nomi:Iter.each_while for Walk	ran
@@ -3591,7 +3528,6 @@ std/fs.nomi:write	ran
 std/fs.nomi:write default 3	ran
 std/fs.nomi:write_text	ran
 std/fs.nomi:write_text default 3	ran
-std/fs/testing.nomi:Equatable.equal for Operation	ran
 std/fs/testing.nomi:Failure.nth default	ran
 std/fs/testing.nomi:Sandbox.binary default	ran
 std/fs/testing.nomi:Sandbox.cwd default	ran
@@ -3718,7 +3654,6 @@ std/html.nomi:CssValue.to_css for Int	ran
 std/html.nomi:CssValue.to_css for Option<Css>	ran
 std/html.nomi:CssValue.to_css for Option<Int>	ran
 std/html.nomi:Debug.inspect for Html	ran
-std/html.nomi:Equatable.equal for Html	ran
 std/html.nomi:Html.concat	ran
 std/html.nomi:Html.each	ran
 std/html.nomi:Html.each	ran
@@ -3830,20 +3765,6 @@ std/http.nomi:Display.to_string for Route<Unit>	NETWORK: declared in std/http, s
 std/http.nomi:Display.to_string for Route<{id: Uuid}>	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Display.to_string for Route<{key: String}>	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Display.to_string for Status	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Equatable.equal for ConnState	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Equatable.equal for Cookie	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Equatable.equal for Error	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Equatable.equal for Headers	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Equatable.equal for MaxAge	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Equatable.equal for Method	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Equatable.equal for Origin	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Equatable.equal for Protocol	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Equatable.equal for Protocols	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Equatable.equal for Route<Unit>	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Equatable.equal for Route<{id: Uuid}>	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Equatable.equal for Route<{key: String}>	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Equatable.equal for SameSite	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Equatable.equal for Status	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Error.from_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Error.is_timeout	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:FormFile.open	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4165,18 +4086,6 @@ std/jobs.nomi:Display.to_string for Cron	ran
 std/jobs.nomi:Display.to_string for CronError	ran
 std/jobs.nomi:Display.to_string for Failure	ran
 std/jobs.nomi:Display.to_string for JobId	ran
-std/jobs.nomi:Equatable.equal for Claimed	ran
-std/jobs.nomi:Equatable.equal for Cron	ran
-std/jobs.nomi:Equatable.equal for CronError	ran
-std/jobs.nomi:Equatable.equal for Enqueued	ran
-std/jobs.nomi:Equatable.equal for Failure	ran
-std/jobs.nomi:Equatable.equal for JobId	ran
-std/jobs.nomi:Equatable.equal for Missed	ran
-std/jobs.nomi:Equatable.equal for NewJob	ran
-std/jobs.nomi:Equatable.equal for Rate	ran
-std/jobs.nomi:Equatable.equal for Settle	ran
-std/jobs.nomi:Equatable.equal for Unique	ran
-std/jobs.nomi:Equatable.equal for UniqueStates	ran
 std/jobs.nomi:Handler.kind for Job<Greeting>	ran
 std/jobs.nomi:Handler.kind for Job<Int>	ran
 std/jobs.nomi:Handler.run for Job<Greeting>	ran
@@ -4287,11 +4196,6 @@ std/jobs.nomi:weekday_field	ran
 std/jobs.nomi:weekday_of	ran
 std/jobs/testing.nomi:Debug.inspect for Inline	ran
 std/jobs/testing.nomi:Display.to_string for Broken	ran
-std/jobs/testing.nomi:Equatable.equal for Broken	ran
-std/jobs/testing.nomi:Equatable.equal for JobError	ran
-std/jobs/testing.nomi:Equatable.equal for JobState	ran
-std/jobs/testing.nomi:Equatable.equal for Ran	ran
-std/jobs/testing.nomi:Equatable.equal for StoredJob	ran
 std/jobs/testing.nomi:Inline.jobs	ran
 std/jobs/testing.nomi:Inline.new	ran
 std/jobs/testing.nomi:Inline.new default 1	ran
@@ -4346,8 +4250,6 @@ std/jwt.nomi:Display.to_string for Algorithm	ran
 std/jwt.nomi:Display.to_string for JwtError	ran
 std/jwt.nomi:Display.to_string for SigningKey	ran
 std/jwt.nomi:Display.to_string for VerifyingKey	ran
-std/jwt.nomi:Equatable.equal for Algorithm	ran
-std/jwt.nomi:Equatable.equal for JwtError	ran
 std/jwt.nomi:SigningKey.algorithm	ran
 std/jwt.nomi:SigningKey.eddsa	ran
 std/jwt.nomi:SigningKey.es256	ran
@@ -4386,9 +4288,6 @@ std/jwt.nomi:verify_as	ran
 std/jwt.nomi:verify_as default 3	ran
 std/log.nomi:Debug.inspect for Logger	ran
 std/log.nomi:Display.to_string for Level	ran
-std/log.nomi:Equatable.equal for Field	ran
-std/log.nomi:Equatable.equal for Level	ran
-std/log.nomi:Equatable.equal for Value	ran
 std/log.nomi:Level.is_at_least	ran
 std/log.nomi:Level.rank	ran
 std/log.nomi:Logger.discard	ran
@@ -4428,7 +4327,6 @@ std/log.nomi:value_kind	ran
 std/log.nomi:warn	ran
 std/log.nomi:warn default 3	ran
 std/log.nomi:write	ran
-std/log/testing.nomi:Equatable.equal for Record	ran
 std/log/testing.nomi:field	ran
 std/log/testing.nomi:level_named	ran
 std/log/testing.nomi:messages	ran
@@ -4439,11 +4337,6 @@ std/log/testing.nomi:run default 1	ran
 std/money.nomi:Display.to_string for CurrencyMismatch	ran
 std/money.nomi:Display.to_string for Error	ran
 std/money.nomi:Display.to_string for Money	ran
-std/money.nomi:Equatable.equal for CurrencyDisplay	ran
-std/money.nomi:Equatable.equal for CurrencyMismatch	ran
-std/money.nomi:Equatable.equal for CurrencySign	ran
-std/money.nomi:Equatable.equal for Error	ran
-std/money.nomi:Equatable.equal for Money	ran
 std/money.nomi:Hashable.hash for Money	ran
 std/money.nomi:Literal.from_fragments for Money	ran
 std/money.nomi:Localize.localize for Money	ran
@@ -4493,7 +4386,6 @@ std/net.nomi:DialOptions.local_address default	NETWORK: declared in std/http, st
 std/net.nomi:DialOptions.multipath default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:DialOptions.timeout default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Display.to_string for Error	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/net.nomi:Equatable.equal for Error	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Error.from_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Error.is_timeout	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Error.of_tls	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4577,8 +4469,6 @@ std/phrase.nomi:Debug.inspect for Noun	ran
 std/phrase.nomi:Debug.inspect for Phrase	ran
 std/phrase.nomi:Equatable.equal for Argument	ran
 std/phrase.nomi:Equatable.equal for Noun	ran
-std/phrase.nomi:Equatable.equal for Phrase	ran
-std/phrase.nomi:Equatable.equal for Rejected	ran
 std/phrase.nomi:Localize.localize for Noun	ran
 std/phrase.nomi:Localize.localize for Phrase	ran
 std/phrase.nomi:Phrase.format	ran
@@ -4619,8 +4509,6 @@ std/process.nomi:Command.env default	ran
 std/process.nomi:Command.stdin default	ran
 std/process.nomi:Debug.inspect for Child	ran
 std/process.nomi:Display.to_string for Status	ran
-std/process.nomi:Equatable.equal for Output	ran
-std/process.nomi:Equatable.equal for Status	ran
 std/process.nomi:Exit.code default	ran
 std/process.nomi:Exit.message default	ran
 std/process.nomi:ExitCode.try_from	ran
@@ -4643,7 +4531,6 @@ std/process/testing.nomi:Call.args default	ran
 std/process/testing.nomi:Call.dir default	ran
 std/process/testing.nomi:Call.env default	ran
 std/process/testing.nomi:Call.input default	ran
-std/process/testing.nomi:Equatable.equal for Call	ran
 std/process/testing.nomi:run	ran
 std/process/testing.nomi:run	ran
 std/process/testing.nomi:run	ran
@@ -4687,9 +4574,6 @@ std/signatures.nomi:Debug.inspect for PublicKey	ran
 std/signatures.nomi:Display.to_string for KeyKind	ran
 std/signatures.nomi:Display.to_string for PrivateKey	ran
 std/signatures.nomi:Display.to_string for PublicKey	ran
-std/signatures.nomi:Equatable.equal for KeyKind	ran
-std/signatures.nomi:Equatable.equal for PublicKey	ran
-std/signatures.nomi:Equatable.equal for Scheme	ran
 std/signatures.nomi:PrivateKey.ed25519_seed	ran
 std/signatures.nomi:PrivateKey.from_der	ran
 std/signatures.nomi:PrivateKey.from_ed25519_seed	ran
@@ -4726,12 +4610,6 @@ std/sql.nomi:Display.to_string for ConstraintKind	ran
 std/sql.nomi:Display.to_string for Dialect	ran
 std/sql.nomi:Display.to_string for Error	ran
 std/sql.nomi:Display.to_string for Statement	ran
-std/sql.nomi:Equatable.equal for ConstraintKind	ran
-std/sql.nomi:Equatable.equal for Dialect	ran
-std/sql.nomi:Equatable.equal for Error	ran
-std/sql.nomi:Equatable.equal for Row	ran
-std/sql.nomi:Equatable.equal for Statement	ran
-std/sql.nomi:Equatable.equal for Value	ran
 std/sql.nomi:FromSql.from_sql for Bool	ran
 std/sql.nomi:FromSql.from_sql for Bytes	ran
 std/sql.nomi:FromSql.from_sql for Date	ran
@@ -4818,7 +4696,6 @@ std/sql/testing.nomi:Conn.query for Fake	ran
 std/sql/testing.nomi:Conn.rollback for Fake	ran
 std/sql/testing.nomi:Debug.inspect for Fake	ran
 std/sql/testing.nomi:Display.to_string for Failure	ran
-std/sql/testing.nomi:Equatable.equal for Failure	ran
 std/sql/testing.nomi:Fake.committed	ran
 std/sql/testing.nomi:Fake.is_closed	ran
 std/sql/testing.nomi:Fake.log	ran
@@ -4891,12 +4768,6 @@ std/sql/testing.nomi:times_table	ran
 std/sql/testing.nomi:violation	ran
 std/sql/testing.nomi:with_effect	ran
 std/storage.nomi:Display.to_string for Error	ran
-std/storage.nomi:Equatable.equal for Entry	ran
-std/storage.nomi:Equatable.equal for Error	ran
-std/storage.nomi:Equatable.equal for Info	ran
-std/storage.nomi:Equatable.equal for ListOptions	ran
-std/storage.nomi:Equatable.equal for Listing	ran
-std/storage.nomi:Equatable.equal for Object	ran
 std/storage.nomi:ListOptions.continuation default	ran
 std/storage.nomi:ListOptions.delimiter default	ran
 std/storage.nomi:ListOptions.limit default	ran
@@ -4953,7 +4824,6 @@ std/storage.nomi:missing	ran
 std/storage.nomi:page	ran
 std/storage/testing.nomi:Debug.inspect for Memory	ran
 std/storage/testing.nomi:Display.to_string for Broken	ran
-std/storage/testing.nomi:Equatable.equal for Broken	ran
 std/storage/testing.nomi:Memory.keys	ran
 std/storage/testing.nomi:Memory.new	ran
 std/storage/testing.nomi:Memory.new default 1	ran
@@ -5023,13 +4893,6 @@ std/tls.nomi:Display.to_string for ClientAuth	NETWORK: declared in std/http, std
 std/tls.nomi:Display.to_string for Curve	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Display.to_string for Error	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Display.to_string for Version	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/tls.nomi:Equatable.equal for CertificateInfo	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/tls.nomi:Equatable.equal for CipherSuite	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/tls.nomi:Equatable.equal for ClientAuth	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/tls.nomi:Equatable.equal for Curve	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/tls.nomi:Equatable.equal for Error	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/tls.nomi:Equatable.equal for Renegotiation	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/tls.nomi:Equatable.equal for Version	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Error.from_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ServerConfig.certificate_for default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ServerConfig.cipher_suites default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -5064,8 +4927,6 @@ std/toml.nomi:CheckedLiteral.build for Toml	ran
 std/toml.nomi:CheckedLiteral.check for Toml	ran
 std/toml.nomi:Display.to_string for Toml.DecodeError	ran
 std/toml.nomi:Display.to_string for Toml.Error	ran
-std/toml.nomi:Equatable.equal for Toml.DecodeError	ran
-std/toml.nomi:Equatable.equal for Toml.Value	ran
 std/toml.nomi:ToJson.to_json for Toml.Value	ran
 std/toml.nomi:ToToml.to_toml for Bool	ran
 std/toml.nomi:ToToml.to_toml for Date	ran
@@ -5100,10 +4961,6 @@ std/url.nomi:Display.to_string for Query	ran
 std/url.nomi:Display.to_string for Url	ran
 std/url.nomi:Display.to_string for UrlError	ran
 std/url.nomi:Display.to_string for Userinfo	ran
-std/url.nomi:Equatable.equal for Query	ran
-std/url.nomi:Equatable.equal for Url	ran
-std/url.nomi:Equatable.equal for UrlError	ran
-std/url.nomi:Equatable.equal for Userinfo	ran
 std/url.nomi:Hashable.hash for Query	ran
 std/url.nomi:Hashable.hash for Url	ran
 std/url.nomi:Hashable.hash for Userinfo	ran
@@ -5149,8 +5006,6 @@ std/uuid.nomi:Comparable.compare for Uuid	ran
 std/uuid.nomi:Debug.inspect for Uuid	ran
 std/uuid.nomi:Display.to_string for Error	ran
 std/uuid.nomi:Display.to_string for Uuid	ran
-std/uuid.nomi:Equatable.equal for Error	ran
-std/uuid.nomi:Equatable.equal for Uuid	ran
 std/uuid.nomi:FromJson.from_json for Uuid	ran
 std/uuid.nomi:Hashable.hash for Uuid	ran
 std/uuid.nomi:Literal.from_fragments for Uuid	ran
@@ -5181,8 +5036,6 @@ std/websocket.nomi:AcceptOptions.ping_interval default	ran
 std/websocket.nomi:AcceptOptions.protocols default	ran
 std/websocket.nomi:Debug.inspect for WebSocket	ran
 std/websocket.nomi:Display.to_string for Error	ran
-std/websocket.nomi:Equatable.equal for Error	ran
-std/websocket.nomi:Equatable.equal for Message	ran
 std/websocket.nomi:WebSocket.close	ran
 std/websocket.nomi:WebSocket.close default 2	ran
 std/websocket.nomi:WebSocket.close default 3	ran
@@ -5225,13 +5078,6 @@ std/xml.nomi:Element.namespaces default	ran
 std/xml.nomi:Element.new	ran
 std/xml.nomi:Element.new default 2	ran
 std/xml.nomi:Element.text	ran
-std/xml.nomi:Equatable.equal for Attribute	ran
-std/xml.nomi:Equatable.equal for Element	ran
-std/xml.nomi:Equatable.equal for Error	ran
-std/xml.nomi:Equatable.equal for Name	ran
-std/xml.nomi:Equatable.equal for Namespace	ran
-std/xml.nomi:Equatable.equal for Node	ran
-std/xml.nomi:Equatable.equal for Token	ran
 std/xml.nomi:Iter.each_while for TokenIter	ran
 std/xml.nomi:Name.prefix default	ran
 std/xml.nomi:Name.space default	ran
