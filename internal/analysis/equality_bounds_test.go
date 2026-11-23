@@ -96,7 +96,7 @@ func TestEqualityBoundRefusesATypeWithoutEquality(t *testing.T) {
 		"Equatable.equal of a list": {"Equatable.equal([fn x: Int -> x], [])",
 			"List<(Int) -> Int> does not implement Equatable (required by `Equatable.equal`) | `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality"},
 		"a list's in": {"Op{f: fn x -> x} in [Op{f: fn x -> x}]",
-			"no impl of `Equatable` for `Op` (required via membership test `in`) | `Op` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for Op` block that leaves it out"},
+			"no impl of `Equatable` for `Op` (required via membership test `in`) | `List<T>`'s `Contains` impl requires `T: Equatable` | `Op` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for Op` block that leaves it out"},
 	} {
 		src := equalityBoundDecls + "fn f() -> Bool\n    " + tc.body + "\nend\n"
 		got := equalityBoundErrors(src)

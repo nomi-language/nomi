@@ -87,7 +87,11 @@ fn main()
 // interface of its parts), or its impl's own where clause is unmet. Each
 // refused entry is the message and hints of the one error the value draws.
 // A position that takes a value says what it takes of the whole value for
-// the first two; an unmet where clause names its bound.
+// the first two, with the same help in a generic function as in a plain
+// one; an unmet where clause names its bound, what the program wrote that
+// required it (the parameter and the function, the template's or the
+// literal's slot, the interpolation), and the impl whose where clause
+// asked it.
 var interfacePositionCases = []struct{ position, cause, expr, refused string }{
 	{"plain call", "no impl", "shown(f)",
 		"argument 1: expected Display, got Foo | add `derive Display` to `Foo` or write an `impl Display for Foo` block with `fn to_string(value: Foo) -> String`"},
@@ -98,16 +102,16 @@ var interfacePositionCases = []struct{ position, cause, expr, refused string }{
 	{"plain call", "part with no impl", "shown([[f]])",
 		"argument 1: expected Display, got List<List<Foo>> | `List<List<Foo>>` is Display when `List<Foo>` is, and `List<Foo>` is not: `List<Foo>` is Display when `Foo` is, and `Foo` is not: add `derive Display` to `Foo` or write an `impl Display for Foo` block with `fn to_string(value: Foo) -> String`"},
 	{"plain call", "unmet where clause", "shown(m)",
-		"no impl of `Unit2` for `Bare` (required via interface-typed param/field) | write an `impl Unit2 for Bare` block"},
+		"no impl of `Unit2` for `Bare` (required by parameter `x` of `shown`) | `Measure<P>`'s `Display` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 	{"plain call", "unmet where clause", "shown([m])",
-		"no impl of `Unit2` for `Bare` (required via interface-typed param/field) | write an `impl Unit2 for Bare` block"},
+		"no impl of `Unit2` for `Bare` (required by parameter `x` of `shown`) | `Measure<P>`'s `Display` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 
 	{"generic call", "no impl", "gshown(f, 1)",
-		"argument 1: Foo does not implement Display"},
+		"argument 1: Foo does not implement Display | add `derive Display` to `Foo` or write an `impl Display for Foo` block with `fn to_string(value: Foo) -> String`"},
 	{"generic call", "part with no impl", "gshown(Some(f), 1)",
-		"argument 1: Option<Foo> does not implement Display"},
+		"argument 1: Option<Foo> does not implement Display | `Option<Foo>` is Display when `Foo` is, and `Foo` is not: add `derive Display` to `Foo` or write an `impl Display for Foo` block with `fn to_string(value: Foo) -> String`"},
 	{"generic call", "unmet where clause", "gshown([m], 1)",
-		"no impl of `Unit2` for `Bare` (required via interface-typed param/field) | write an `impl Unit2 for Bare` block"},
+		"no impl of `Unit2` for `Bare` (required by parameter `x` of `gshown`) | `Measure<P>`'s `Display` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 
 	{"Html content slot", "no impl", `Html"<p>${f}</p>"`,
 		"this slot takes a `ToHtml` or a `Display`, and a `Foo` is neither | an element's content takes a value that renders itself (`ToHtml`: a `String`, a number, an `Html`, a `List<Html>`, an `Option` of one), or any other `Display` value, escaped as text"},
@@ -116,7 +120,7 @@ var interfacePositionCases = []struct{ position, cause, expr, refused string }{
 	{"Html content slot", "part with no impl", `Html"<p>${Some(f)}</p>"`,
 		"element content does not show an `Option<Foo>` | an `Option` or a `Result` would show as `Some(...)` or `Ok(...)`: unwrap it; an `Option` of a `ToHtml` value shows its value, and `None` nothing"},
 	{"Html content slot", "unmet where clause", `Html"<p>${m}</p>"`,
-		"no impl of `Unit2` for `Bare` (required via interface-typed param/field) | write an `impl Unit2 for Bare` block"},
+		"no impl of `Unit2` for `Bare` (required by this `Html` slot) | `Measure<P>`'s `ToHtml` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 
 	{"Html attribute slot", "no impl", `Html"<p class='${h}'></p>"`,
 		"this slot takes a `Display`, and an `Html` is not one | an attribute's value is text: pass a `String` or another `Display` value, or an `Option` of one, which writes nothing for `None`"},
@@ -125,25 +129,75 @@ var interfacePositionCases = []struct{ position, cause, expr, refused string }{
 	{"Html attribute slot", "part with no impl", `Html"<p class='${[h]}'></p>"`,
 		"this slot takes a `Display`, and a `List<Html>` is not one | an attribute's value is text: pass a `String` or another `Display` value, or an `Option` of one, which writes nothing for `None`"},
 	{"Html attribute slot", "unmet where clause", `Html"<p class='${m}'></p>"`,
-		"no impl of `Unit2` for `Bare` (required via interface-typed param/field) | write an `impl Unit2 for Bare` block"},
+		"no impl of `Unit2` for `Bare` (required by this `Html` slot) | `Measure<P>`'s `Display` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 
 	{"interpolation", "no impl", `"${f}"`,
-		"no impl of `Display` for `Foo` (required via call site) | add `derive Display` to `Foo` or write an `impl Display for Foo` block"},
+		"no impl of `Display` for `Foo` (required to interpolate it) | add `derive Display` to `Foo` or write an `impl Display for Foo` block"},
 	{"interpolation", "part with no impl", `"${[f]}"`,
-		"no impl of `Display` for `Foo` (required via call site) | add `derive Display` to `Foo` or write an `impl Display for Foo` block"},
+		"no impl of `Display` for `Foo` (required to interpolate it) | add `derive Display` to `Foo` or write an `impl Display for Foo` block"},
 	{"interpolation", "unmet where clause", `"${m}"`,
-		"no impl of `Unit2` for `Bare` (required via call site) | write an `impl Unit2 for Bare` block"},
+		"no impl of `Unit2` for `Bare` (required to interpolate it) | `Measure<P>`'s `Display` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 	{"interpolation", "unmet where clause", `"${[m]}"`,
-		"no impl of `Unit2` for `Bare` (required via call site) | write an `impl Unit2 for Bare` block"},
+		"no impl of `Unit2` for `Bare` (required to interpolate it) | `Measure<P>`'s `Display` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 
 	{"Sql slot", "no impl", `Sql"SELECT ${f}"`,
 		"slot expression of type 'Foo' does not implement 'ToSql' (required by tag 'Sql')"},
 	{"Sql slot", "part with no impl", `Sql"SELECT ${Some(f)}"`,
 		"slot expression of type 'Option<Foo>' does not implement 'ToSql' (required by tag 'Sql')"},
 	{"Sql slot", "unmet where clause", `Sql"SELECT ${m}"`,
-		"no impl of `Unit2` for `Bare` (required via typed-literal slot) | write an `impl Unit2 for Bare` block"},
+		"no impl of `Unit2` for `Bare` (required by this `Sql` slot) | `Measure<P>`'s `ToSql` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 	{"Sql slot", "unmet where clause", `Sql"SELECT ${[m]}"`,
-		"no impl of `Unit2` for `Bare` (required via typed-literal slot) | write an `impl Unit2 for Bare` block"},
+		"no impl of `Unit2` for `Bare` (required by this `Sql` slot) | `Measure<P>`'s `ToSql` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
+}
+
+// A log field's value is an argument of std/log's `any`, called as the
+// program writes it: an unmet where clause names that parameter, and the
+// impl whose where clause asked it.
+func TestInterfacePosition_ALogFieldNamesTheParameterItFills(t *testing.T) {
+	src := `import std::log
+
+interface Unit2
+    fn symbol(unit: self) -> String
+end
+
+struct Bare
+    n: Int
+end
+
+struct Measure<P>
+    amount: Int
+    unit: P
+end
+
+impl Display for Measure<P> where P: Unit2
+    fn to_string(m: Measure<P>) -> String
+        "${m.amount} ${Unit2.symbol(m.unit)}"
+    end
+end
+
+fn main()
+    m = Measure{amount: 1, unit: Bare{n: 0}}
+    _ = log.any("size", m)
+end
+`
+	err := checkSource(t, src)
+	if err == nil {
+		t.Fatal("the program is admitted; want the unmet where clause")
+	}
+	var ds frontend.Diagnostics
+	if !errors.As(err, &ds) {
+		t.Fatalf("not diagnostics: %v", err)
+	}
+	var got []string
+	for _, d := range ds {
+		if !d.Warning && !d.Hint {
+			got = append(got, strings.Join(append([]string{d.Message}, d.Hints...), " | "))
+		}
+	}
+	want := []string{"no impl of `Unit2` for `Bare` (required by parameter `value` of `log.any`) | `Measure<P>`'s `Display` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
 }
 
 // interfacePositionErrors checks expr as the last statement of
