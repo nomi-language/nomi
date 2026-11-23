@@ -143,12 +143,15 @@ pub struct Session<T>
 end
 
 /// What a `Session` carries besides its value: its store, when it began
-/// and was last written, and the flash messages to write.
+/// and was last written, the flash messages to write, and the time its
+/// request read the clock, which every step of the request's session work
+/// takes as now.
 pub opaque struct SessionState
     store:    CookieStore
     created:  Int
     seen:     Int
     outgoing: List<String>
+    now:      Int
 end
 
 impl Session<T>
@@ -171,7 +174,7 @@ impl Session<T>
         state =
             case session.value
                 Some(_) -> session.state
-                None    -> {..session.state, created: now()}
+                None    -> {..session.state, created: session.state.now}
             end
 
         {..session, value: Some(value), state:}
@@ -193,7 +196,7 @@ impl Session<T>
     /// The session with its `max_age` started again now, as at signing in
     /// when a session already held a value.
     pub fn renew<T>(session: Session<T>) -> Session<T>
-        {..session, state: {.., created: now()}}
+        {..session, state: {.., created: session.state.now}}
     end
 end
 
@@ -265,7 +268,7 @@ end
 pub fn write<T>(response: Response, session: Session<T>) -> Response where T: ToJson
     state = session.state
     store = state.store
-    at = now()
+    at = state.now
     left = state.created + Duration.as_seconds(store.max_age) - at
 
     lifetime =
@@ -339,7 +342,7 @@ fn empty<T>(store: CookieStore, at: Int) -> Session<T>
     Session{
         value: None,
         flash: [],
-        state: SessionState{store:, created: at, seen: at, outgoing: []},
+        state: SessionState{store:, created: at, seen: at, outgoing: [], now: at},
     }
 end
 
@@ -378,7 +381,7 @@ fn open<T>(store: CookieStore, text: String, at: Int) -> Option<Session<T>> wher
     Some(Session{
         value:,
         flash:,
-        state: SessionState{store:, created:, seen:, outgoing: []},
+        state: SessionState{store:, created:, seen:, outgoing: [], now: at},
     })
 end
 
@@ -414,7 +417,7 @@ end
 fn idle_due<T>(session: Session<T>) -> Bool
     session.value != None
         and session.state.store.idle_timeout != None
-        and now() - session.state.seen >= 60
+        and session.state.now - session.state.seen >= 60
 end
 
 // Whether `response` already sets the cookie `name`.

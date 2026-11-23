@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 739
-declared-cases 4206
+declared-cases 4207
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -4745,8 +4745,8 @@ T test result: ok. 5 passed, 0 failed
 T
 C 20-data-access/sessions_test.nomi
 E 0
-N 13
-H ba29e83cf41d46a64927e957bebeb6fbf8594ae48b7f8df38daefbb614b1ace6
+N 14
+H 0f9ddbf49a36215839745026b9729a24e948c9432a7b6c665c0672538e76cda3
 T ok <root>/tests/20-data-access/sessions_test.nomi :: a session written by one request is read by the next
 T ok <root>/tests/20-data-access/sessions_test.nomi :: a request with no cookie has no session and gets no cookie
 T ok <root>/tests/20-data-access/sessions_test.nomi :: an unchanged session writes no cookie
@@ -4760,7 +4760,8 @@ T ok <root>/tests/20-data-access/sessions_test.nomi :: a session too large for a
 T ok <root>/tests/20-data-access/sessions_test.nomi :: a cross-site post never reaches the session
 T ok <root>/tests/20-data-access/sessions_test.nomi :: expiry / a session ends at max_age however busy it is
 T ok <root>/tests/20-data-access/sessions_test.nomi :: expiry / an idle session ends, and a request moves its timeout along
-T test result: ok. 13 passed, 0 failed
+T ok <root>/tests/20-data-access/sessions_test.nomi :: expiry / a request's session work takes one time, however long its handler runs
+T test result: ok. 14 passed, 0 failed
 T
 C 20-data-access/signatures_test.nomi
 E 0
