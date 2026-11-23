@@ -11,6 +11,20 @@ base64.nomi:base64.encode default 2	ran
 base64.nomi:base64.encode_url default 2	ran
 base64.nomi:encode	ran
 base64.nomi:encode_url	ran
+bits.nomi:Bits.equal	ran
+bits.nomi:Bits.field	ran
+bits.nomi:Bits.from_fragments	ran
+bits.nomi:Bits.inspect	ran
+bits.nomi:Bits.mask	ran
+bits.nomi:Bits.matches	ran
+bits.nomi:Bits.parse	ran
+bits.nomi:Bits.value	ran
+bits.nomi:Bits.width	ran
+bits.nomi:Error.equal	ran
+bits.nomi:Error.to_string	ran
+bits.nomi:FieldBits.try_from	ran
+bits.nomi:FieldBits.unchecked	ran
+bits.nomi:read_bit	ran
 bool.nomi:Bool.compare	ran
 bool.nomi:Bool.equal	ran
 bool.nomi:Bool.hash	ran
@@ -639,6 +653,10 @@ passwords/host.nomi:Passes.try_from	ran
 passwords/host.nomi:Passes.unchecked	ran
 passwords/host.nomi:ScryptFactor.try_from	ran
 passwords/host.nomi:ScryptFactor.unchecked	ran
+path.nomi:has_drive	ran
+path.nomi:in_set	ran
+path.nomi:match_name	ran
+path.nomi:set_items	ran
 phrase/format.nomi:format	ran
 phrase/format.nomi:load	ran
 phrase/format.nomi:noun_text	ran

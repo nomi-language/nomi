@@ -1612,18 +1612,19 @@ func (x *stdlibIndex) add(f *stdFunc) {
 // precedence contest is not one nobody can choose between.
 //
 // Exactly ONE spelling in the whole stdlib has an inherent/interface-impl
-// collision, and it is `Bytes.to_string`. The other two
-// same-signature collisions are same-class (`Error.inspect` and
-// `Error.to_string`, each two modules' `Error`) and are untouched by this rule.
+// collision, and it is `Bytes.to_string`.
 func addOverload(fs []*stdFunc, f *stdFunc, reason string) []*stdFunc {
 	out := append(fs, f)
 	// The whole GROUP f joins, not the pairs it forms. A pairwise walk gets the
 	// two-member case right and would decide a three-member one arrival by
 	// arrival, which is how a rule and its guard drift into agreeing about
 	// nothing — stdPrecedenceWinner is the single predicate both use.
+	// A group is one module's: two modules' declarations of one spelling
+	// (`Error.from_parts` in std/net and std/tls) are two identities, and
+	// a call reaches each by its record (byID), never by the spelling.
 	var group []*stdFunc
 	for _, g := range out {
-		if sameParamKinds(g.params, f.params) {
+		if g.module == f.module && sameParamKinds(g.params, f.params) {
 			group = append(group, g)
 		}
 	}
