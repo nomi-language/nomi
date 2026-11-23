@@ -8774,31 +8774,40 @@ Equatable, Hashable, Comparable, Debug, Display, ToJson, FromJson,
 Variants ``.
 
 - **Fields.** Each field's type must implement the interface, checked at the
-  derive: ``no impl of `Display` for `User` (required via `derive Display
-  for Wrapper`, field `id`)``, with the help to derive or implement it on
-  `User`. For `Equatable` and `Hashable` a field's type implements the
-  interface when it meets the bound (§5 *Equality bounds*): a struct `P`
-  with no impl of its own is accepted when it has equality. A variant's payload is checked the same way, named by its variant.
-  When the field's type is a std type, which a program cannot derive or
-  implement an interface for, the help says so: ``only std can implement
-  `Equatable` for `Json.ShapeError`; wrap it in a type of your own that
-  implements `Equatable` ``. Every derivable interface but `Debug`, which
-  every type has, is checked. A field of a tuple or anonymous struct type
-  is checked part by part, since it implements `Equatable`, `Hashable`,
-  `Display` (and, for a tuple, `Comparable`) when each part does:
-  `f: (Int, P)` is ``no impl of `Hashable` for `P` (required via `derive
-  Hashable for W`, field `f`)``. An interface-typed field holds a value of any
-  implementor, and an interface requires nothing else of its implementors, so
-  it implements the derived interface only when it is that interface or the
-  interface holds of every value: `Debug`, and `Equatable` and `Hashable`,
-  which compare and hash the held value by its type (§5 *Equality*); no
-  interface field takes a derived `Comparable`, since values of two types
-  have no order. A field `g: Debug` is ``no impl of `Display` for `Debug` (required via `derive
-  Display for H`, field `g`)``, and `g: Display` is accepted. A function and an `Iter`
-  have no equality, so a field that is or holds one cannot take a derived
-  `Equatable`, `Hashable` or `Comparable`: ``no impl of `Equatable` for `(Int)
-  -> Int` (required via `derive Equatable for W`, field `f`)``, with the help
-  to write an impl that leaves the field out.
+  derive as any use of the interface at that type is checked: ``no impl of
+  `Display` for `User` (required via `derive Display for Wrapper`, field
+  `id`)``, with the help to derive or implement it on `User`. A variant's
+  payload is checked the same way, named by its variant. For `Equatable`
+  and `Hashable` a field's type implements the interface when it meets the
+  bound (§5 *Equality bounds*): a struct `P` with no impl of its own is
+  accepted when it has equality. A field whose type has a hand-written impl
+  asks only that impl's `where` clause of its type arguments: with `impl
+  Equatable for Measure<P> where P: Unit2`, a field `m: Measure<Feet>` meets
+  a derived `Equatable` when `Feet` implements `Unit2`, whatever else `Feet`
+  holds, and `m: Measure<Bare>` is ``no impl of `Unit2` for `Bare`
+  (required via `derive Equatable for Holder`, field `m`)``. When the
+  field's type is a std type, which a program cannot derive or implement an
+  interface for, the help says so: ``only std can implement `Equatable` for
+  `Json.ShapeError`; wrap it in a type of your own that implements
+  `Equatable` ``. Every derivable interface is checked, and so is `Debug`
+  where a field's type has a written `impl Debug` with a `where` clause. A
+  field of a tuple or anonymous struct type is checked part by part, since
+  it implements `Equatable`, `Hashable`, `Display` (and, for a tuple,
+  `Comparable`) when each part does: `f: (Int, P)` is ``no impl of
+  `Hashable` for `P` (required via `derive Hashable for W`, field `f`)``.
+  An interface-typed field holds a value of any implementor, and an
+  interface requires nothing else of its implementors, so it implements the
+  derived interface only when it is that interface or the interface holds
+  of every value: `Debug`, and `Equatable` and `Hashable`, which compare and
+  hash the held value by its type (§5 *Equality*); no interface field takes
+  a derived `Comparable`, since values of two types have no order. A field
+  `g: Debug` is ``` `derive Display for H`: field `g` holds values of
+  `Debug`, and Debug does not require Display of its implementors ```, and
+  `g: Display` is accepted. A function and an `Iter` have no equality, so a
+  field that is or holds one cannot take a derived `Equatable`, `Hashable`
+  or `Comparable`: ``no impl of `Equatable` for `(Int) -> Int` (required
+  via `derive Equatable for W`, field `f`)``, with the help to write an
+  impl that leaves the field out. A function has no `Display` either.
 - **With a hand-written impl.** A derive beside an impl of the same interface
   for the same type, whichever spelling each names it by (`ToJson`,
   `json.ToJson`), is the error `` `derive Equatable for P` conflicts with a
@@ -8875,6 +8884,15 @@ use. The implied bound for `Debug` is always met. The type may be named bare,
 `derive FromJson for Box`, and the derive applies it to the declaration's own
 parameters: decoding a `Box<Int>` needs `Int: FromJson`, as a hand-written
 `impl FromJson for Box<T> where T: FromJson` does.
+
+A field whose type's impl asks more of `T` than the implied bound, as
+`m: Measure<T>` does under `impl Equatable for Measure<P> where P: Unit2`,
+needs that bound on the derive: `derive Equatable for Hold` is
+``` `derive Equatable for Hold`: field `m` holds values of `T`, and the
+derive does not require Unit2 of `T` ```, with the help to write `derive
+Equatable for Hold<T> where T: Equatable and Unit2`. A `where` clause on a
+derive is checked at each use as the implied bound is: with it, `a == a`
+over a `Hold<Bare>` is ``no impl of `Unit2` for `Bare` ``.
 
 #### Distinct types
 

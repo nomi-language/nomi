@@ -886,20 +886,14 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		}
 	}
 
-	// Sweep B-bounds: the derive field/payload bound check (spec §12
-	// *Derive*). Runs
-	// after Sweep B-ann so every file's own Impls is fully
-	// populated, and AFTER the project impl index has been built
-	// so CheckDeriveBounds can consult it
-	// for cross-file / stdlib impl knowledge. The (T, Iface) entries
-	// for the @derive'd types themselves are also present (registered
-	// by defineImplBlockStub on the synthesizer's emitted
-	// impl block during Sweep A/B-ann), letting recursive types
-	// pass their own self-reference check naturally.
+	// Sweep B-bounds: the JSON derive gates (CheckDeriveBounds), which read
+	// a part's written type through the aliases of every file of the
+	// build. That each part has the derived interface is the checker's
+	// demand (checkDerivedParts).
 	fileOf := buildDeclFiles(filesByKey)
 	for _, fb := range built {
-		fb.fa.TypeErrors = append(fb.fa.TypeErrors, CheckDeriveBounds(fb.fa, fb.nodes, implIndex, fileOf)...)
-		fb.fa.TypeErrors = append(fb.fa.TypeErrors, CheckForeignDeriveBounds(fb.fa, fb.nodes, implIndex, fileOf)...)
+		fb.fa.TypeErrors = append(fb.fa.TypeErrors, CheckDeriveBounds(fb.fa, fb.nodes, fileOf)...)
+		fb.fa.TypeErrors = append(fb.fa.TypeErrors, CheckForeignDeriveBounds(fb.fa, fb.nodes, fileOf)...)
 	}
 
 	// The declarations are done. Each of the build's own files keeps what
@@ -1004,8 +998,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	// The build's files now have their types, and with them the primitives
 	// they declare. One declared under a name the stdlib's identity passes
 	// resolve would change the stdlib's answers, so such a build folds every
-	// file itself after all. The index fold answered holds the same impls,
-	// which is all CheckDeriveBounds read from it.
+	// file itself after all, into the index the fold answered.
 	if share != nil && !share.identitiesFit() {
 		*implIndex = *buildProjectImplIndex(filesByKey, own, owned)
 		share = nil

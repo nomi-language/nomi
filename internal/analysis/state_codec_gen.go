@@ -77,7 +77,6 @@ func stateGlobalValues() []any {
 		iterPassThrough,
 		membershipNames,
 		methodAliases,
-		noEqualityIface,
 		noProgram,
 		nonEmptyCounts,
 		nullNames,
@@ -9877,4 +9876,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "6f6c04a501e968dd"
+const stateCodecDigest = "18351016d2f902a8"
