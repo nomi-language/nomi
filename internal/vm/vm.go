@@ -485,8 +485,8 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"vm.refinement_rule": {fn: refinementRuleHost, pure: true},
 		// `String.captures`' groups as the regex's capture type (captureshape.go).
 		captureShapeKey: {fn: captureShapeHost, pure: true},
-		// `Hashable.hash` of an interface value (keys.go).
-		"vm.hash_value": {fn: hashValueHost, pure: true},
+		// `Hashable.hash` of a value hashed by its shape (keys.go).
+		hashValueName: {fn: hashValueHost, pure: true},
 		// std/phrase/format's `variant_name`: an enum value's variant.
 		"phrase/format.variant_name": {fn: variantNameHost, pure: true},
 		"List.compare":               {fn: containerCompareHost("List.compare"), pure: true},

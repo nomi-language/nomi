@@ -370,12 +370,12 @@
 07-structs-and-enums/variant_field_defaults/policy.nomi:Backoff.Exponential.max_restarts default	ran
 07-structs-and-enums/variant_field_defaults/policy/nested.nomi:Timeout.After.seconds default	ran
 07-structs-and-enums/variant_field_defaults/variant_field_defaults_test.nomi:describe	ran
-07-structs-and-enums/vector_trees_test.nomi:Hashable.hash for Tree	ran
 07-structs-and-enums/vector_trees_test.nomi:depth	ran
 07-structs-and-enums/vector_trees_test.nomi:eval	ran
 07-structs-and-enums/vector_trees_test.nomi:sample	ran
 07-structs-and-enums/vector_trees_test.nomi:sum	ran
 07-structs-and-enums/vector_trees_test.nomi:total	ran
+07-structs-and-enums/vector_trees_test.nomi:vector_trees_test.Tree.hash	ran
 08-pattern-matching/as_patterns_test.nomi:change	ran
 08-pattern-matching/as_patterns_test.nomi:first_of	ran
 08-pattern-matching/as_patterns_test.nomi:sum_with	ran
@@ -660,8 +660,6 @@
 10-generics-and-type-wrappers/expansive_impl_member_test.nomi:twice	ran
 10-generics-and-type-wrappers/generic_distinct_test.nomi:Display.to_string for Wrap<Int>	ran
 10-generics-and-type-wrappers/generic_distinct_test.nomi:Display.to_string for Wrap<String>	ran
-10-generics-and-type-wrappers/generic_distinct_test.nomi:Hashable.hash for Wrap<Int>	ran
-10-generics-and-type-wrappers/generic_distinct_test.nomi:Hashable.hash for Wrap<String>	ran
 10-generics-and-type-wrappers/generic_distinct_test.nomi:Tagged<Int>.tag	ran
 10-generics-and-type-wrappers/generic_distinct_test.nomi:Tagged<String>.tag	ran
 10-generics-and-type-wrappers/generic_distinct_test.nomi:first	ran
@@ -770,7 +768,6 @@
 10-generics-and-type-wrappers/std_refinements_test.nomi:literal Duration"1m30s" at 81:31 failure	ran
 10-generics-and-type-wrappers/std_refinements_test.nomi:paced	ran
 10-generics-and-type-wrappers/type_argument_conversion/routes.nomi:serve	ran
-10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:Hashable.hash for Pt	ran
 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:Int.hash	ran
 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:Named.name for Pt	ran
 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:Reply.text for Page	ran
@@ -785,6 +782,7 @@
 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:on_ints	ran
 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:shown	ran
 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:total	ran
+10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:type_argument_conversion_test.Pt.hash	ran
 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:widened	ran
 10-generics-and-type-wrappers/type_parameter_fields/test_helpers.nomi:has_diagnostic	ran
 10-generics-and-type-wrappers/type_parameter_fields/test_helpers.nomi:hover_signature	ran
@@ -973,7 +971,6 @@
 11-interfaces-and-impls/existential_equality/protocols.nomi:Equatable.equal for Glyph	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Equatable.equal for Name	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Equatable.equal for Tag	ran
-11-interfaces-and-impls/existential_equality/protocols.nomi:Hashable.hash for Labeled	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Hashable.hash for Name	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Show.show for Circle	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Show.show for Glyph	ran
@@ -986,15 +983,16 @@
 11-interfaces-and-impls/existential_equality/protocols.nomi:Show.show for Spot	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Show.show for String	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Show.show for Tag	ran
+11-interfaces-and-impls/existential_equality/protocols.nomi:protocols.Labeled.hash	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:Describe.describe for Point	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:Describe.describe for Wrapped<Point>	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:Display.to_string for Status	ran
-11-interfaces-and-impls/impl_blocks_test.nomi:Hashable.hash for Dog	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:Literal.from_fragments for Sql	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:Speech.speak for Cat	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:Speech.speak for Dog	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:describe	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:get	ran
+11-interfaces-and-impls/impl_blocks_test.nomi:impl_blocks_test.Dog.hash	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:is_active	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:loud_name	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:rename	ran
@@ -1003,11 +1001,11 @@
 11-interfaces-and-impls/interface_conjunctions_test.nomi:Costed.cost for Tea	ran
 11-interfaces-and-impls/interface_conjunctions_test.nomi:Display.to_string for Coffee	ran
 11-interfaces-and-impls/interface_conjunctions_test.nomi:Display.to_string for Tea	ran
-11-interfaces-and-impls/interface_conjunctions_test.nomi:Hashable.hash for Coffee	ran
-11-interfaces-and-impls/interface_conjunctions_test.nomi:Hashable.hash for Tea	ran
 11-interfaces-and-impls/interface_conjunctions_test.nomi:Priced.price for Coffee	ran
 11-interfaces-and-impls/interface_conjunctions_test.nomi:Priced.price for List<Int>	ran
 11-interfaces-and-impls/interface_conjunctions_test.nomi:Priced.price for Tea	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:interface_conjunctions_test.Coffee.hash	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:interface_conjunctions_test.Tea.hash	ran
 11-interfaces-and-impls/interface_conjunctions_test.nomi:label	ran
 11-interfaces-and-impls/interface_conjunctions_test.nomi:margin	ran
 11-interfaces-and-impls/interface_conjunctions_test.nomi:pick	ran
@@ -1154,22 +1152,22 @@
 12-derives-and-standard-interfaces/add_test.nomi:score_value	ran
 12-derives-and-standard-interfaces/add_test.nomi:times	ran
 12-derives-and-standard-interfaces/add_test.nomi:weeks_value	ran
-12-derives-and-standard-interfaces/collections_test.nomi:Hashable.hash for Bag	ran
+12-derives-and-standard-interfaces/collections_test.nomi:collections_test.Bag.hash	ran
 12-derives-and-standard-interfaces/cross_file_debug/cross_file_debug_test.nomi:Debug.inspect for Box	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Comparable.compare for Purse	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Comparable.compare for Wallet	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:FromJson.from_json for Purse	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:FromJson.from_json for Spare	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:FromJson.from_json for Wallet	ran
-12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Hashable.hash for Purse	ran
-12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Hashable.hash for Spare	ran
-12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:Hashable.hash for Wallet	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:ToJson.to_json for Purse	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:ToJson.to_json for Spare	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:ToJson.to_json for Wallet	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:counted	ran
+12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:cross_file_derives_test.Purse.hash	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:cross_file_derives_test.Purse.to_json_field	ran
+12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:cross_file_derives_test.Spare.hash	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:cross_file_derives_test.Spare.to_json_field	ran
+12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:cross_file_derives_test.Wallet.hash	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:cross_file_derives_test.Wallet.to_json_field	ran
 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi:wallet	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Comparable.compare for Cents	ran
@@ -1183,17 +1181,17 @@
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:FromJson.from_json for Coin	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:FromJson.from_json for Money	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:FromJson.from_json for Tally	ran
-12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Hashable.hash for Cents	ran
-12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Hashable.hash for Coin	ran
-12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Hashable.hash for Money	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Hashable.hash for Tally	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:ToJson.to_json for Cents	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:ToJson.to_json for Coin	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:ToJson.to_json for Money	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:ToJson.to_json for Tally	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Variants.variants for Coin	ran
+12-derives-and-standard-interfaces/cross_file_derives/money.nomi:money.Cents.hash	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:money.Cents.to_json_field	ran
+12-derives-and-standard-interfaces/cross_file_derives/money.nomi:money.Coin.hash	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:money.Coin.to_json_field	ran
+12-derives-and-standard-interfaces/cross_file_derives/money.nomi:money.Money.hash	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:money.Money.to_json_field	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:money.Tally.to_json_field	ran
 12-derives-and-standard-interfaces/derives_test.nomi:Comparable.compare for Coord	ran
@@ -1208,22 +1206,19 @@
 12-derives-and-standard-interfaces/derives_test.nomi:Comparable.compare for Shape	ran
 12-derives-and-standard-interfaces/derives_test.nomi:Comparable.compare for Switch	ran
 12-derives-and-standard-interfaces/derives_test.nomi:Comparable.compare for Worker	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Hashable.hash for Coord	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Hashable.hash for Expired	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Hashable.hash for Id	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Hashable.hash for Leaf	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Hashable.hash for Node	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Hashable.hash for Off	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Hashable.hash for On	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Hashable.hash for Point	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Hashable.hash for Shape	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Hashable.hash for Switch	ran
-12-derives-and-standard-interfaces/derives_test.nomi:Hashable.hash for Worker	ran
+12-derives-and-standard-interfaces/derives_test.nomi:derives_test.Coord.hash	ran
+12-derives-and-standard-interfaces/derives_test.nomi:derives_test.Expired.hash	ran
+12-derives-and-standard-interfaces/derives_test.nomi:derives_test.Id.hash	ran
+12-derives-and-standard-interfaces/derives_test.nomi:derives_test.Leaf.hash	ran
+12-derives-and-standard-interfaces/derives_test.nomi:derives_test.Off.hash	ran
+12-derives-and-standard-interfaces/derives_test.nomi:derives_test.On.hash	ran
+12-derives-and-standard-interfaces/derives_test.nomi:derives_test.Point.hash	ran
+12-derives-and-standard-interfaces/derives_test.nomi:derives_test.Shape.hash	ran
+12-derives-and-standard-interfaces/derives_test.nomi:derives_test.Worker.hash	ran
 12-derives-and-standard-interfaces/derives_test.nomi:show_order	ran
 12-derives-and-standard-interfaces/derives_test.nomi:use_off	ran
 12-derives-and-standard-interfaces/display_debug_test.nomi:Display.to_string for Greeter	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:Equatable.equal for Tag	ran
-12-derives-and-standard-interfaces/equality_bounds_test.nomi:Hashable.hash for Wrap	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:boxed	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
@@ -1240,6 +1235,7 @@
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:equality_bounds_test.Wrap.hash	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:same	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:same	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:same	ran
@@ -1249,11 +1245,11 @@
 12-derives-and-standard-interfaces/ordering/ordering_test.nomi:Comparable.compare for OrderedPoint	ran
 12-derives-and-standard-interfaces/ordering/test_helpers.nomi:has_diagnostic	ran
 12-derives-and-standard-interfaces/ordering/test_helpers.nomi:hover_signature	ran
-12-derives-and-standard-interfaces/refinement_fields_test.nomi:Hashable.hash for Pace	ran
 12-derives-and-standard-interfaces/refinement_fields_test.nomi:literal Duration"1m" at 18:31 failure	ran
 12-derives-and-standard-interfaces/refinement_fields_test.nomi:literal Duration"1m" at 19:39 failure	ran
 12-derives-and-standard-interfaces/refinement_fields_test.nomi:literal Duration"1m" at 21:68 failure	ran
 12-derives-and-standard-interfaces/refinement_fields_test.nomi:literal Duration"5s" at 20:36 failure	ran
+12-derives-and-standard-interfaces/refinement_fields_test.nomi:refinement_fields_test.Pace.hash	ran
 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Comparable.compare for Rev	ran
 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Equatable.equal for Loose	ran
 12-derives-and-standard-interfaces/summable_test.nomi:Add.add for Cents	ran
@@ -1269,10 +1265,10 @@
 12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
 12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
 12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
-12-derives-and-standard-interfaces/unit_hashable_test.nomi:Hashable.hash for Tagged	ran
 12-derives-and-standard-interfaces/unit_hashable_test.nomi:digest	ran
 12-derives-and-standard-interfaces/unit_hashable_test.nomi:digest	ran
 12-derives-and-standard-interfaces/unit_hashable_test.nomi:same	ran
+12-derives-and-standard-interfaces/unit_hashable_test.nomi:unit_hashable_test.Tagged.hash	ran
 12-derives-and-standard-interfaces/universal_debug/token.nomi:Debug.inspect for Token	ran
 12-derives-and-standard-interfaces/universal_debug/token.nomi:make	ran
 12-derives-and-standard-interfaces/universal_debug/universal_debug_test.nomi:Named.name_of for UniversalDog	ran
@@ -3771,12 +3767,6 @@ std/http.nomi:FormFile.open	NETWORK: declared in std/http, std/net or std/tls, s
 std/http.nomi:FormPart.encode	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:FormPart.file_disposition	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:FormPart.flat	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Hashable.hash for Method	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Hashable.hash for Origin	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Hashable.hash for Route<Unit>	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Hashable.hash for Route<{id: Uuid}>	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Hashable.hash for Route<{key: String}>	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Hashable.hash for Status	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Headers.add	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Headers.canonical_key	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Headers.get	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -3975,6 +3965,9 @@ std/http.nomi:get	NETWORK: declared in std/http, std/net or std/tls, so it is no
 std/http.nomi:gzip_response	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:head	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:html_page	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:http.Method.hash	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:http.Origin.hash	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:http.Status.hash	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:http2_flags	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:http2_numbers	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ignore_text	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4337,7 +4330,6 @@ std/log/testing.nomi:run default 1	ran
 std/money.nomi:Display.to_string for CurrencyMismatch	ran
 std/money.nomi:Display.to_string for Error	ran
 std/money.nomi:Display.to_string for Money	ran
-std/money.nomi:Hashable.hash for Money	ran
 std/money.nomi:Literal.from_fragments for Money	ran
 std/money.nomi:Localize.localize for Money	ran
 std/money.nomi:Money.abs	ran
@@ -4364,6 +4356,7 @@ std/money.nomi:Money.split	ran
 std/money.nomi:Money.subtract	ran
 std/money.nomi:Money.sum	ran
 std/money.nomi:Multiply.multiply for Money	ran
+std/money.nomi:money.Money.hash	ran
 std/net.nomi:Connection.close	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.close_read	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.close_write	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4926,9 +4919,6 @@ std/url.nomi:Display.to_string for Query	ran
 std/url.nomi:Display.to_string for Url	ran
 std/url.nomi:Display.to_string for UrlError	ran
 std/url.nomi:Display.to_string for Userinfo	ran
-std/url.nomi:Hashable.hash for Query	ran
-std/url.nomi:Hashable.hash for Url	ran
-std/url.nomi:Hashable.hash for Userinfo	ran
 std/url.nomi:Query.add	ran
 std/url.nomi:Query.encode	ran
 std/url.nomi:Query.get	ran
@@ -4967,12 +4957,14 @@ std/url.nomi:slot_text	ran
 std/url.nomi:to_parts	ran
 std/url.nomi:unescape_path_segment	ran
 std/url.nomi:unescape_query	ran
+std/url.nomi:url.Query.hash	ran
+std/url.nomi:url.Url.hash	ran
+std/url.nomi:url.Userinfo.hash	ran
 std/uuid.nomi:Comparable.compare for Uuid	ran
 std/uuid.nomi:Debug.inspect for Uuid	ran
 std/uuid.nomi:Display.to_string for Error	ran
 std/uuid.nomi:Display.to_string for Uuid	ran
 std/uuid.nomi:FromJson.from_json for Uuid	ran
-std/uuid.nomi:Hashable.hash for Uuid	ran
 std/uuid.nomi:Literal.from_fragments for Uuid	ran
 std/uuid.nomi:Parse.parse for Uuid	ran
 std/uuid.nomi:ToJson.to_json for Uuid	ran
@@ -4990,6 +4982,7 @@ std/uuid.nomi:random_int	ran
 std/uuid.nomi:read_char	ran
 std/uuid.nomi:read_half	ran
 std/uuid.nomi:unsigned_key	ran
+std/uuid.nomi:uuid.Uuid.hash	ran
 std/uuid.nomi:uuid.Uuid.to_json_field	ran
 std/uuid.nomi:with_variant	ran
 std/uuid.nomi:with_version	ran

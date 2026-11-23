@@ -112,7 +112,7 @@
 // each old impl function is redirected to the new one (Session.Supersede,
 // vm.Machine.Redirect, matched by linkage name with the file key changed),
 // so code earlier inputs compiled calls the new impl. An old function the
-// new impl does not write, as a derived Equatable, Debug or Display writes
+// new impl does not write, as a derived Equatable, Hashable, Debug or Display writes
 // none, is redirected to the machine's function that answers it by the
 // value's shape
 // (vm.Machine.ByShape), which drops the type's hand-written body from the

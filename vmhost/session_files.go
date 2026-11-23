@@ -227,7 +227,7 @@ func (s *Session) Commit(p *Program) {
 // The later impl is the type's impl of the interface from then on, so a
 // function the earlier impl wrote and the later one does not is answered
 // as the later block answers it: a block that writes no function (a
-// derived Equatable, Debug or Display) is the machine's by the value's
+// derived Equatable, Hashable, Debug or Display) is the machine's by the value's
 // shape, and the earlier
 // function is redirected to the machine's by-shape function for it
 // (vm.Machine.ByShape). A later impl that writes the function again takes

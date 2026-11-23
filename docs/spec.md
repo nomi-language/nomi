@@ -3780,11 +3780,17 @@ one key. A key of a type with a hand-written `impl Equatable` matches
 through it at any depth. The bucket comes from the type's hand-written
 `impl Hashable` when it has one; a type whose `Equatable` is hand-written and
 whose `Hashable` is not hashes by its type alone, so all its keys share a
-bucket. Every other value hashes structurally, as a derived `Hashable` does
-(§12 *Derive*): a tuple mixes its slots in order, so
-`Hashable.hash((1, 2)) == 33`, and an anonymous record its fields in name
-order, so `{b: 2, a: 1}` hashes as `(1, 2)` does. Map equality and hashing
-ignore order. An `impl Hashable` must give equal values equal hashes.
+bucket. Every other value hashes structurally, by its shape and each part's
+hash, as a derived `Hashable` does (§12 *Derive*). An anonymous record
+hashes alike whatever order its fields are written in, and Map equality and
+hashing ignore order. An `impl Hashable` must give equal values equal
+hashes.
+
+`Hashable.hash` promises only that: equal values hash equal, and a value
+hashes the same each time within one run. Which Int it gives for a value
+with no hand-written impl is not specified, and may differ between runs
+and between versions of Nomi, so no program may depend on a particular
+hash.
 
 A key or element needs equality, not an impl: `{p => 1}`, `Set[p]`,
 `Iter.to_set` and `Iter.group_by` take a struct `P` with no `Equatable` or
@@ -5034,7 +5040,7 @@ end
 
 `Int.wrapping_add`, `Int.wrapping_sub` and `Int.wrapping_mul` return the low
 64 bits of the exact result as a signed 64-bit `Int`, for arithmetic defined
-over 64 bits (a hash, a checksum). `derive Hashable` mixes with them. Their
+over 64 bits (a hash, a checksum). Their
 32-bit siblings (`Int.wrapping_add_32` and the rest), and the rotations, zero
 counts and byte swaps at 32 and 64 bits (`Int.rotate_left_32`,
 `Int.leading_zeros_64`, `Int.swap_bytes_32`), read the low bits of their
@@ -8611,8 +8617,9 @@ derive Equatable for Point
 derive Hashable for Point
 
 fn main()
-    dbg Point{x: 1, y: 2} == Point{x: 1, y: 2} // True
-    dbg Hashable.hash(Point{x: 1, y: 2})       // 33
+    p = Point{x: 1, y: 2}
+    dbg p == Point{x: 1, y: 2}                               // True
+    dbg Hashable.hash(p) == Hashable.hash(Point{x: 1, y: 2}) // True
 end
 ```
 
@@ -8729,7 +8736,7 @@ Variants ``.
 | Interface | Declared in | Synthesized impl |
 |---|---|---|
 | `Equatable` | `std::equatable` | Field by field with `==`, stopping at the first difference. Enum values are equal when the variants match and then the payloads. |
-| `Hashable` | `std::hashable` | `Hashable.hash(f0) * 31 + Hashable.hash(f1)`, folded left over the fields with wrapping arithmetic. An enum mixes its variant's declaration index ahead of the payload. |
+| `Hashable` | `std::hashable` | By shape, as a `Map` key of the type hashes (§5 *Hashing and keys*): the type, the variant and each field's or payload's own hash. Equal values hash equal; the Int itself is not specified. |
 | `Comparable` | `std::comparable` | Lexicographic in field declaration order. An earlier-declared variant is less than a later one, and ties compare the payloads. |
 | `Debug` | `std::debug` | The literal shape: `Point{x: 3, y: 4}`, `Circle(5.0)` (the variant, with no enum prefix). |
 | `Display` | `std::display` | `Debug`'s shape with nested strings unquoted: `C{name: bob}` where `Debug` gives `C{name: "bob"}`. |
@@ -8737,9 +8744,6 @@ Variants ``.
 | `FromJson` | `std::json` | The inverse of derived `ToJson`. A missing key reads as its field type's `FromJson.from_missing()`: `Some(v)` is the field's value, as `Option<T>`'s `None` and `Presence<T>`'s `Absent` are. The default answers `None`, and then a defaulted field takes its default and any other is the error `title: expected String, got missing`. A bare variant reads only its name as a string. A payload variant reads only an object with exactly one key, its name, as `Result`'s `{"Ok": value}`: an object with no key, several keys or a key no payload variant has is an error naming its keys, `expected Shape, got object with keys "Circle", "Rect"`. A mismatch names the variant and field. Every shape error names the Nomi type it expected and the JSON kind it got (`Json.kind`): `title: expected String, got null`, `expected Todo, got array`. `FromJson.Options{rename_all: ...}` sets the key case. |
 | `Variants` | `std::variants` | Only for an enum without type parameters whose variants carry no data. `variants()` lists every variant in declaration order: `Coin.variants() == [Coin.Penny, Coin.Nickel]`. |
 
-- The `Hashable` mix collides easily: `Hashable.hash(Point{x: 0, y: 31}) ==
-  Hashable.hash(Point{x: 1, y: 0}) == 31`. It is meant for in-process
-  bucketing.
 - `derive Display` and `derive Debug` give the same output for a type with no
   `String` inside it. Each variant shape renders as follows (`D` is the derived
   interface applied to the part): a struct as `T{f1: D(v1), ...}` (`T{}`
@@ -8770,15 +8774,18 @@ Variants ``.
   error at the field: ``no impl of `ToJson` for `Map<Int, Int>` (required via
   `derive ToJson for W`, field `m`)``.
 
-`derive Equatable`, `derive Debug` and `derive Display` write an impl with no
-function. A derived Equatable compares by shape, as `==` compares a type with
-no impl (§5 *Equality*), each part through its own impl. Debug and Display
-render the type by its shape, the literal that builds it, each part through its
-own impl. `derive Debug` on a type that is neither opaque nor a host type is
+`derive Equatable`, `derive Hashable`, `derive Debug` and `derive Display`
+write an impl with no function. A derived Equatable compares by shape, as
+`==` compares a type with no impl (§5 *Equality*), each part through its own
+impl. A derived Hashable hashes by shape, as a `Map` key of the type hashes
+(§5 *Hashing and keys*), each part through its own impl, so it agrees with
+the type's equality: beside a hand-written `impl Equatable`, it hashes every
+value of the type alike. Debug and Display render the type by its shape, the
+literal that builds it, each part through its own impl. `derive Debug` on a type that is neither opaque nor a host type is
 redundant, since the type renders so with no derive, and it is accepted.
 `derive Display` is what gives a type Display. Each is an impl all the same: a
 hand-written impl of the interface beside it is the conflict above, and `T:
-Equatable` and `T: Display` are met by the derive.
+Equatable`, `T: Hashable` and `T: Display` are met by the derive.
 
 #### Generic types
 
@@ -8790,8 +8797,8 @@ parameters: decoding a `Box<Int>` needs `Int: FromJson`, as a hand-written
 
 #### Distinct types
 
-A derive delegates to the inner type: with `type Id Int` and `derive Hashable
-for Id`, `Hashable.hash(Id(n)) == Hashable.hash(n)`.
+A derive goes through the inner value: with `type Id Int` and `derive
+Equatable for Id`, `Id(m) == Id(n)` exactly when `m == n`.
 
 #### Opaque types
 
@@ -8803,8 +8810,8 @@ structural output in place of `<opaque Token>`.
 
 A derive on a `host type` asserts the type has one inhabitant.
 `Equatable.equal` returns `True`, `Comparable.compare` returns `Equal`,
-`Hashable.hash` returns `0`, and `Debug` and `Display` render the bare type
-name. There are no fields to check. A host type that carries a value (such as
+`Hashable.hash` gives every value one hash, and `Debug` and `Display` render
+the bare type name. There are no fields to check. A host type that carries a value (such as
 `Instant`) writes its impls with `host fn` items instead.
 
 ## 13. Iteration

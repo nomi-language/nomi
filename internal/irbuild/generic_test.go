@@ -135,8 +135,8 @@ func TestGeneric_TheBoundFreeLineIsOneImplementation(t *testing.T) {
 	// is non-empty rather than assumed. `derive ToJson` on a generic struct
 	// synthesizes `impl ToJson for Pair<A, B>` whose `to_json` carries
 	// `A: ToJson, B: ToJson` in TypeParam.Bounds and nothing in WhereClauses.
-	// (Derived Equatable, Hashable and Comparable bodies carry bounds the
-	// same way today; derived Debug writes no body.)
+	// (A derived Comparable body carries bounds the same way; a derived
+	// Equatable, Hashable, Debug or Display writes no body.)
 	src := "import std::json.ToJson\n\nstruct Pair<A, B>\n  first: A\n  second: B\nend\n\n" +
 		"derive ToJson for Pair\n\n" +
 		"fn main()\n  _ = Pair{first: 1, second: \"a\"}\nend\n"

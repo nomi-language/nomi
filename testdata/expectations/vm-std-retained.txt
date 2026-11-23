@@ -24,13 +24,10 @@ bits.nomi:FieldBits.try_from	ran
 bits.nomi:FieldBits.unchecked	ran
 bits.nomi:read_bit	ran
 bool.nomi:Bool.compare	ran
-bool.nomi:Bool.hash	ran
 bool.nomi:Bool.inspect	ran
 bool.nomi:False.compare	ran
-bool.nomi:False.hash	ran
 bool.nomi:False.inspect	ran
 bool.nomi:True.compare	ran
-bool.nomi:True.hash	ran
 bool.nomi:True.inspect	ran
 bytes.nomi:Builder.inspect	ran
 bytes.nomi:Builder.new	ran
@@ -84,7 +81,6 @@ calendar.nomi:Date.fields_of	ran
 calendar.nomi:Date.format	ran
 calendar.nomi:Date.format_fields	ran
 calendar.nomi:Date.from_fragments	ran
-calendar.nomi:Date.hash	ran
 calendar.nomi:Date.inspect	ran
 calendar.nomi:Date.is_leap_year	ran
 calendar.nomi:Date.localize	ran
@@ -155,19 +151,13 @@ calendar.nomi:DateTimePattern.from_fragments	ran
 calendar.nomi:DateTimePattern.inspect	ran
 calendar.nomi:DateTimePattern.parse	ran
 calendar.nomi:Days.compare	ran
-calendar.nomi:Days.hash	ran
 calendar.nomi:Error.of	ran
 calendar.nomi:Error.to_string	ran
 calendar.nomi:Hours.compare	ran
-calendar.nomi:Hours.hash	ran
 calendar.nomi:Microseconds.compare	ran
-calendar.nomi:Microseconds.hash	ran
 calendar.nomi:Milliseconds.compare	ran
-calendar.nomi:Milliseconds.hash	ran
 calendar.nomi:Minutes.compare	ran
-calendar.nomi:Minutes.hash	ran
 calendar.nomi:Months.compare	ran
-calendar.nomi:Months.hash	ran
 calendar.nomi:NaiveDateTime.Add<Days, NaiveDateTime>.add	ran
 calendar.nomi:NaiveDateTime.Add<Duration, NaiveDateTime>.add	ran
 calendar.nomi:NaiveDateTime.Add<Hours, NaiveDateTime>.add	ran
@@ -199,7 +189,6 @@ calendar.nomi:NaiveDateTime.format	ran
 calendar.nomi:NaiveDateTime.format_fields	ran
 calendar.nomi:NaiveDateTime.from_fragments	ran
 calendar.nomi:NaiveDateTime.from_instant	ran
-calendar.nomi:NaiveDateTime.hash	ran
 calendar.nomi:NaiveDateTime.hour	ran
 calendar.nomi:NaiveDateTime.inspect	ran
 calendar.nomi:NaiveDateTime.localize	ran
@@ -217,7 +206,6 @@ calendar.nomi:NaiveDateTime.to_string_with	ran
 calendar.nomi:NaiveDateTime.utc_now	ran
 calendar.nomi:NaiveDateTime.year	ran
 calendar.nomi:Nanoseconds.compare	ran
-calendar.nomi:Nanoseconds.hash	ran
 calendar.nomi:OffsetDateTime.Add<Days, OffsetDateTime>.add	ran
 calendar.nomi:OffsetDateTime.Add<Duration, OffsetDateTime>.add	ran
 calendar.nomi:OffsetDateTime.Add<Hours, OffsetDateTime>.add	ran
@@ -252,7 +240,6 @@ calendar.nomi:OffsetDateTime.parse	ran
 calendar.nomi:OffsetDateTime.to_instant	ran
 calendar.nomi:OffsetDateTime.with_offset	ran
 calendar.nomi:Seconds.compare	ran
-calendar.nomi:Seconds.hash	ran
 calendar.nomi:Time.Add<Duration, Time>.add	ran
 calendar.nomi:Time.Subtract<Duration, Time>.subtract	ran
 calendar.nomi:Time.between	ran
@@ -261,7 +248,6 @@ calendar.nomi:Time.fields_of	ran
 calendar.nomi:Time.format	ran
 calendar.nomi:Time.format_fields	ran
 calendar.nomi:Time.from_fragments	ran
-calendar.nomi:Time.hash	ran
 calendar.nomi:Time.hour	ran
 calendar.nomi:Time.inspect	ran
 calendar.nomi:Time.localize	ran
@@ -281,12 +267,9 @@ calendar.nomi:TimePattern.inspect	ran
 calendar.nomi:TimePattern.parse	ran
 calendar.nomi:TimeStyle.name	ran
 calendar.nomi:TimeUnit.format_relative	ran
-calendar.nomi:Weekday.hash	ran
 calendar.nomi:Weekday.to_string	ran
 calendar.nomi:Weeks.compare	ran
-calendar.nomi:Weeks.hash	ran
 calendar.nomi:Years.compare	ran
-calendar.nomi:Years.hash	ran
 calendar.nomi:calendar.Date.format default 3	ran
 calendar.nomi:calendar.Date.parse_in default 3	ran
 calendar.nomi:calendar.Date.parse_in default 4	ran
@@ -310,7 +293,6 @@ calendar.nomi:day_nanos	ran
 calendar.nomi:offset_in_range	ran
 code_points.nomi:Codepoint.TryFrom<base(Codepoint)>.try_from	ran
 code_points.nomi:Codepoint.compare	ran
-code_points.nomi:Codepoint.hash	ran
 code_points.nomi:Codepoint.inspect	ran
 code_points.nomi:Codepoint.is_digit	ran
 code_points.nomi:Codepoint.next	ran
@@ -320,7 +302,6 @@ code_points.nomi:Codepoint.to_digit	ran
 code_points.nomi:Codepoint.to_int	ran
 code_points.nomi:Codepoint.unchecked	ran
 collation.nomi:Collator.compare	ran
-collation.nomi:Collator.hash	ran
 collation.nomi:Collator.inspect	ran
 collation.nomi:Collator.new	ran
 collation.nomi:Collator.sort_key	ran
@@ -334,7 +315,6 @@ csv/host.nomi:Records.inspect	ran
 currency.nomi:Currency.code	ran
 currency.nomi:Currency.custom	ran
 currency.nomi:Currency.from_fragments	ran
-currency.nomi:Currency.hash	ran
 currency.nomi:Currency.inspect	ran
 currency.nomi:Currency.is_iso	ran
 currency.nomi:Currency.iso	ran
@@ -379,7 +359,6 @@ duration.nomi:Duration.compare	ran
 duration.nomi:Duration.empty_sum	ran
 duration.nomi:Duration.format	ran
 duration.nomi:Duration.from_fragments	ran
-duration.nomi:Duration.hash	ran
 duration.nomi:Duration.hours	ran
 duration.nomi:Duration.inspect	ran
 duration.nomi:Duration.localize	ran
@@ -569,7 +548,6 @@ locale.nomi:Locale.available	ran
 locale.nomi:Locale.fallbacks	ran
 locale.nomi:Locale.from_fragments	ran
 locale.nomi:Locale.from_posix	ran
-locale.nomi:Locale.hash	ran
 locale.nomi:Locale.inspect	ran
 locale.nomi:Locale.language	ran
 locale.nomi:Locale.lift	ran
@@ -611,7 +589,6 @@ plural.nomi:Decimal.plural_operand	ran
 plural.nomi:Int.plural_operand	ran
 plural.nomi:PluralCategory.cardinal	LINKING: a declaration this module did not retain
 plural.nomi:PluralCategory.cardinals	ran
-plural.nomi:PluralCategory.hash	ran
 plural.nomi:PluralCategory.of	ran
 plural.nomi:PluralCategory.ordinal	ran
 plural.nomi:PluralCategory.ordinals	ran

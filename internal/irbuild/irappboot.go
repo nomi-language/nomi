@@ -440,10 +440,11 @@ func (g *gen) irRecordImpls() {
 		}
 		for _, m := range iface.order {
 			it := d.items[m.name]
-			if it == nil && d.iface == nil && typ != nil && stdProgInheritsDefault(m) {
-				// A std interface's default the block does not write
-				// (`ToJson.to_json_field`): the thunk that instantiates
-				// it at the receiver (stdProgThunk).
+			if it == nil && d.iface == nil && typ != nil && g.stdProgThunked(iface, m, d.recvType) {
+				// A std interface's function the block does not write, a
+				// default (`ToJson.to_json_field`) or one the receiver
+				// answers by its shape (a derived `Hashable.hash`): the
+				// thunk of the direct call at the receiver (stdProgThunk).
 				method := g.irIfaceMethodSym(iface, m)
 				if method == nil {
 					continue
@@ -492,8 +493,9 @@ func (g *gen) irRecordImpls() {
 }
 
 // irBuildStdDefaultThunks builds, for each of this unit's blocks of a std
-// interface, the thunk of each Nomi default the block does not write
-// (stdProgThunk), which irRecordImpls records as its dispatch entry. It
+// interface, the thunk of each function the block does not write and
+// answers through one (stdProgThunked), which irRecordImpls records as its
+// dispatch entry. It
 // runs before the program's std instances are collected, since a thunk
 // instantiates the default.
 func (g *gen) irBuildStdDefaultThunks() {
@@ -507,7 +509,7 @@ func (g *gen) irBuildStdDefaultThunks() {
 			continue
 		}
 		for _, m := range iface.order {
-			if d.items[m.name] == nil && stdProgInheritsDefault(m) {
+			if d.items[m.name] == nil && g.stdProgThunked(iface, m, d.recvType) {
 				g.stdProgThunk(iface, m, d.recv, d.recvType, typ.Name())
 			}
 		}

@@ -402,7 +402,7 @@
 // names its owner; only `stdIfacePlan` still picks among
 // std's overloads by the operands' kinds (`stdPick`). A std function a program
 // instantiates for itself (a generic one, or one whose body std does not
-// retain: `Generator.bool()`, `Option.hash(x)`) is instantiated from the
+// retain: `Generator.bool()`, `List.hash(x)`) is instantiated from the
 // function the record names (`stdGenericQualCall` over
 // `recordedStdTemplate`), as a module's function is (`stdGenericFileCall`);
 // a call its record qualifies with an interface that reaches an impl's
@@ -414,7 +414,7 @@
 // for another gen's generic instance, `siblingSitePlan` and
 // `siblingOwnerPlanFor` for another file's, `callerItemPlan` for a
 // program's item called from a std instance built for the program (a
-// derived `Option<Written>.hash` calling `Written`'s), `siblingMethodPlan` for another
+// `List<Written>.hash` calling `Written`'s), `siblingMethodPlan` for another
 // gen's withheld function, `stdRecvItemPlan` for another file's impl on a
 // receiver no file declares (`impl Multiply<Shares, Decimal> for
 // Decimal`), `stdFuncPlan` and `stdSiblingShortPlan` for std's.
@@ -584,8 +584,8 @@
 // Task, which the machine renders, and std's
 // Display of Int, Float, String and Decimal, which
 // `Display.to_string` renders as an interpolation hole does:
-// `displayCall`). A derived Equatable, Debug or Display writes no
-// function, and the checker records its uses by shape, so no row names
+// `displayCall`). A derived Equatable, Hashable, Debug or Display writes
+// no function, and the checker records its uses by shape, so no row names
 // one.
 // List's `+` is native too: its impl calls `List.concat`, whose host
 // operation `arithmetic` lowers. `machineRouteOf` reads it for an
@@ -666,7 +666,8 @@
 // switch plan (`recordedCallPlan`); by shape, Equatable's as `==` by
 // shape, Hashable's as a tuple's or a
 // record's mix (`tupleHashCall`) or the hash a Map key of the type takes
-// (`hashValue`), Comparable's as a tuple's lexicographic compare
+// (`hashValue`: a derived Hashable among them, which writes no function),
+// Comparable's as a tuple's lexicographic compare
 // (`tupleCompareCall`); by dispatch, Equatable's as `==` over interface
 // values, Hashable's as the Map key hash of the held value, or on a value
 // held as std's Hashable itself, the dispatched call
@@ -1824,9 +1825,13 @@
 // function). The call carries the record the checker makes for it
 // written at the held value's type (`stdIfaceCallRecord`): the boxed
 // value's coercion's Value (`intoExistential`, `irBoxPlanFor`), or for a
-// std default a program's block does not write, the block's receiver
+// function a program's block does not write and answers through a thunk
+// (`stdProgThunked`: a std default, or one the checker answers by the
+// receiver's shape, as a derived Hashable's `hash`), the block's receiver
 // (`implDef.recvType`), so the instances it reaches are entered with that
-// type. A thunk is keyed by the box's type name, so the first value to
+// type. A thunk of `Hashable.hash` at a type its record answers by shape
+// is the VM's `hash_value` over the value (`hashValueOf`), as the direct
+// call is. A thunk is keyed by the box's type name, so the first value to
 // ask for it gives its type, and two checker types of one kind share it:
 // what projection drops never changes which body a value reaches, since
 // a refinement has its base's impls (spec §4 *Refinements*), an alias is its
@@ -1873,11 +1878,11 @@
 // the recorded function (`recordedImplItem`). An operator over a type
 // parameter is read at its instance's types (`operatorUseAt`).
 //
-// A call of `Equatable.equal` or `Hashable.hash` over such a type is
-// answered by shape (analysis.Callee.Form), and `interfaceCall`
-// (ifacecall.go) lowers it from that record: `Equatable.equal` as `==` by
-// shape, `Hashable.hash` as the VM's `hash_value`, the hash a Map key of
-// the type takes.
+// A call of `Equatable.equal` or `Hashable.hash` over such a type, or over
+// a type whose Equatable or Hashable is derived, is answered by shape
+// (analysis.Callee.Form), and `interfaceCall` (ifacecall.go) lowers it
+// from that record: `Equatable.equal` as `==` by shape, `Hashable.hash` as
+// the VM's `hash_value`, the hash a Map key of the type takes.
 //
 // # Interface defaults
 //

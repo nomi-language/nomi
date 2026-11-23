@@ -166,249 +166,12 @@ func synthMethodForSource(t *testing.T, src, method, iface, typeName string) *as
 }
 
 // ---------------------------------------------------------------------------
-// Hashable synthesis tests
-// ---------------------------------------------------------------------------
-
-// synthHashForSource locates the synthesized `impl Hashable for T { fn hash }`
-// FuncDef whose first param's declared type matches typeName.
-func synthHashForSource(t *testing.T, src, typeName string) *ast.FuncDef {
-	t.Helper()
-	return synthMethodForSource(t, src, "hash", "Hashable", typeName)
-}
-
-// TestDeriveHashableOnStructSynthesizes pins the struct path: `@derive
-// Hashable struct Point { x: Int; y: Int }` produces an `impl Hashable for Point { fn
-// hash(value: Point): Int { Hashable.hash(value.x) * 31 + Hashable.hash(value.y) } }`.
-// The body is a left-fold mix expressed as Binary(+, Binary(*, Hashable.hash(.x), 31), Hashable.hash(.y)).
-func TestDeriveHashableOnStructSynthesizes(t *testing.T) {
-	src := `struct Point
-    x: Int
-    y: Int
-end
-derive Hashable for Point`
-
-	fn := synthHashForSource(t, src, "Point")
-	if fn == nil {
-		t.Fatal("no synthesized Hashable impl (fn hash) found for Point")
-	}
-	if len(fn.Params) != 1 {
-		t.Errorf("expected 1 param, got %d", len(fn.Params))
-	}
-	ret, ok := fn.ReturnTypeExpr.(*ast.SimpleType)
-	if !ok || ret.Name != "Int" {
-		t.Errorf("expected return type Int, got %v", fn.ReturnTypeExpr)
-	}
-	if fn.Body == nil || len(fn.Body.Stmts) != 1 {
-		t.Fatalf("expected 1-stmt body, got %d", len(fn.Body.Stmts))
-	}
-	es, ok := fn.Body.Stmts[0].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("expected ExprStmt, got %T", fn.Body.Stmts[0])
-	}
-	// Body shape (2 fields): Binary(+, Binary(*, Call(Hashable.hash, value.x), 31), Call(Hashable.hash, value.y))
-	plus, ok := es.Expr.(*ast.Binary)
-	if !ok || plus.Op != "+" {
-		t.Fatalf("expected outer Binary(+), got %T %v", es.Expr, es.Expr)
-	}
-	mul, ok := plus.Left.(*ast.Binary)
-	if !ok || mul.Op != "*" {
-		t.Fatalf("expected left == Binary(*), got %T %v", plus.Left, plus.Left)
-	}
-	intLit, ok := mul.Right.(*ast.IntLit)
-	if !ok || intLit.Value != 31 {
-		t.Errorf("expected mix multiplier 31 as IntLit, got %T %v", mul.Right, mul.Right)
-	}
-	// Both Hashable.hash calls live at mul.Left and plus.Right.
-	for _, side := range []ast.Node{mul.Left, plus.Right} {
-		c, ok := side.(*ast.Call)
-		if !ok {
-			t.Fatalf("expected Call (Hashable.hash) on each hash position, got %T", side)
-		}
-		fa, ok := c.Func.(*ast.FieldAccess)
-		if !ok {
-			t.Fatalf("expected FieldAccess as Call.Func, got %T", c.Func)
-		}
-		if fa.Field == nil || fa.Field.Name != "hash" {
-			t.Errorf("expected FieldAccess.Field.Name == 'hash', got %v", fa.Field)
-		}
-		ti, ok := fa.Object.(*ast.TypeIdent)
-		if !ok || ti.Name != "Hashable" {
-			t.Errorf("expected TypeIdent(Hashable), got %T %v", fa.Object, fa.Object)
-		}
-	}
-}
-
-// TestDeriveHashableOnEmptyStructIsZero pins the 0-field special case:
-// `@derive Hashable struct Empty {}` yields a body of bare `IntLit(0)`.
-func TestDeriveHashableOnEmptyStructIsZero(t *testing.T) {
-	src := `struct Empty end
-derive Hashable for Empty`
-
-	fn := synthHashForSource(t, src, "Empty")
-	if fn == nil {
-		t.Fatal("no synthesized fn for Empty")
-	}
-	if len(fn.Body.Stmts) != 1 {
-		t.Fatalf("expected 1-stmt body, got %d", len(fn.Body.Stmts))
-	}
-	es, ok := fn.Body.Stmts[0].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("expected ExprStmt, got %T", fn.Body.Stmts[0])
-	}
-	il, ok := es.Expr.(*ast.IntLit)
-	if !ok || il.Value != 0 {
-		t.Errorf("expected body == IntLit(0), got %T %v", es.Expr, es.Expr)
-	}
-}
-
-// TestDeriveHashableOnEnumSynthesizes pins the enum path: bare and
-// payload variants produce a `case value { ... }` outer dispatch with one
-// branch per variant. Bare branches are bare IntLit(index); payload
-// branches are mix(index, payload-hash).
-func TestDeriveHashableOnEnumSynthesizes(t *testing.T) {
-	src := `enum Shape
-    Circle Float
-    None
-end
-derive Hashable for Shape`
-
-	fn := synthHashForSource(t, src, "Shape")
-	if fn == nil {
-		t.Fatal("no synthesized fn for Shape")
-	}
-	if len(fn.Body.Stmts) != 1 {
-		t.Fatalf("expected 1-stmt body, got %d", len(fn.Body.Stmts))
-	}
-	es, ok := fn.Body.Stmts[0].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("expected ExprStmt, got %T", fn.Body.Stmts[0])
-	}
-	outer, ok := es.Expr.(*ast.Case)
-	if !ok {
-		t.Fatalf("expected outer Case, got %T", es.Expr)
-	}
-	id, ok := outer.Value.(*ast.Ident)
-	if !ok || id.Name != "value" {
-		t.Errorf("outer case scrutinee: expected Ident(value), got %T %v", outer.Value, outer.Value)
-	}
-	if len(outer.Branches) != 2 {
-		t.Fatalf("expected 2 outer branches (one per variant), got %d", len(outer.Branches))
-	}
-	// First variant Circle (positional): body is mix(0, Hashable.hash(v0)).
-	circleBody, ok := outer.Branches[0].Body.(*ast.Binary)
-	if !ok || circleBody.Op != "+" {
-		t.Fatalf("Circle branch body: expected Binary(+), got %T %v", outer.Branches[0].Body, outer.Branches[0].Body)
-	}
-	// Second variant None (bare): body is bare IntLit(1).
-	noneBody, ok := outer.Branches[1].Body.(*ast.IntLit)
-	if !ok || noneBody.Value != 1 {
-		t.Errorf("None branch body: expected IntLit(1), got %T %v", outer.Branches[1].Body, outer.Branches[1].Body)
-	}
-}
-
-// TestDeriveHashableOnDistinctTypeSynthesizes pins the primitive distinct
-// path: `type Id Int` produces `Id(inner) = value; Hashable.hash(inner)`.
-func TestDeriveHashableOnDistinctTypeSynthesizes(t *testing.T) {
-	src := `type Id Int
-derive Hashable for Id`
-
-	fn := synthHashForSource(t, src, "Id")
-	if fn == nil {
-		t.Fatal("no synthesized fn for Id")
-	}
-	if len(fn.Body.Stmts) != 2 {
-		t.Fatalf("expected 2 stmts (1 destructure + 1 hash), got %d", len(fn.Body.Stmts))
-	}
-	if head := distinctUnwrapHead(fn.Body.Stmts[0]); head != "Id" {
-		t.Fatalf("stmt 0: expected `Id(...) = ...`, got %#v", fn.Body.Stmts[0])
-	}
-	es, ok := fn.Body.Stmts[1].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("stmt 1: expected ExprStmt, got %T", fn.Body.Stmts[1])
-	}
-	c, ok := es.Expr.(*ast.Call)
-	if !ok {
-		t.Fatalf("stmt 1 expr: expected Call, got %T", es.Expr)
-	}
-	fa, ok := c.Func.(*ast.FieldAccess)
-	if !ok || fa.Field == nil || fa.Field.Name != "hash" {
-		t.Errorf("stmt 1 callee: expected FieldAccess(hash), got %T %v", c.Func, c.Func)
-	}
-	ti, ok := fa.Object.(*ast.TypeIdent)
-	if !ok || ti.Name != "Hashable" {
-		t.Errorf("stmt 1 callee object: expected TypeIdent(Hashable), got %T %v", fa.Object, fa.Object)
-	}
-}
-
-// TestDeriveHashableOnPositionalArity2VariantUsesNestedTuple pins the
-// arity-≥2 positional-variant case for Hashable: same Flat: false invariant
-// as the Equatable test. The synthesized variant pattern's payload must be
-// a *ast.TuplePattern with Flat == false; the analyzer rejects flat-form
-// variant patterns. The Hashable synthesizer reuses enumVariantPattern and must
-// inherit the canonical nested-tuple shape.
-func TestDeriveHashableOnPositionalArity2VariantUsesNestedTuple(t *testing.T) {
-	src := `enum Pair
-    Both(Int, Int)
-    None
-end
-derive Hashable for Pair`
-
-	fn := synthHashForSource(t, src, "Pair")
-	if fn == nil {
-		t.Fatal("no synthesized fn for Pair")
-	}
-	if fn.Body == nil || len(fn.Body.Stmts) != 1 {
-		t.Fatalf("expected 1-stmt body, got %d", len(fn.Body.Stmts))
-	}
-	es, ok := fn.Body.Stmts[0].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("expected ExprStmt, got %T", fn.Body.Stmts[0])
-	}
-	outer, ok := es.Expr.(*ast.Case)
-	if !ok {
-		t.Fatalf("expected outer Case, got %T", es.Expr)
-	}
-	var bothBranch *ast.CaseBranch
-	for i := range outer.Branches {
-		br := &outer.Branches[i]
-		ep, ok := br.Pattern.(*ast.EnumPattern)
-		if !ok {
-			continue
-		}
-		qt, ok := ep.Variant.(*ast.QualifiedType)
-		if !ok {
-			continue
-		}
-		mem, ok := qt.Member.(*ast.SimpleType)
-		if !ok || mem.Name != "Both" {
-			continue
-		}
-		bothBranch = br
-		break
-	}
-	if bothBranch == nil {
-		t.Fatal("outer Case has no branch for variant Both")
-	}
-	bothPat, ok := bothBranch.Pattern.(*ast.EnumPattern)
-	if !ok {
-		t.Fatalf("Both pattern: expected EnumPattern, got %T", bothBranch.Pattern)
-	}
-	tup, ok := bothPat.Payload.(*ast.TuplePattern)
-	if !ok {
-		t.Fatalf("Both payload: expected *ast.TuplePattern, got %T", bothPat.Payload)
-	}
-	if len(tup.Patterns) != 2 {
-		t.Errorf("Both payload arity: expected 2 bindings, got %d", len(tup.Patterns))
-	}
-}
-
-// ---------------------------------------------------------------------------
 // Comparable synthesis tests
 // ---------------------------------------------------------------------------
 
 // synthCompareForSource locates the synthesized `impl Comparable for T { fn compare }`
 // FuncDef whose first param's declared type matches typeName. Mirrors
-// synthHashForSource above.
+// synthMethodForSource.
 func synthCompareForSource(t *testing.T, src, typeName string) *ast.FuncDef {
 	t.Helper()
 	return synthMethodForSource(t, src, "compare", "Comparable", typeName)
@@ -696,12 +459,11 @@ derive Comparable for Expired`
 }
 
 // TestDeriveComparableOnPositionalArity2VariantUsesNestedTuple pins the
-// arity-≥2 positional-variant case for Comparable: same Flat: false
-// invariant as the Equatable / Hashable tests. The synthesized variant
-// pattern's payload must be a *ast.TuplePattern with Flat == false; the
-// analyzer rejects flat-form variant patterns. Comparable reuses
-// enumVariantPattern (same helper as Equatable / Hashable), so the
-// canonical nested-tuple shape is inherited — this test pins it.
+// arity-≥2 positional-variant case for Comparable. The synthesized
+// variant pattern's payload must be a *ast.TuplePattern with Flat ==
+// false; the analyzer rejects flat-form variant patterns. Comparable uses
+// enumVariantPattern, so the canonical nested-tuple shape is inherited —
+// this test pins it.
 func TestDeriveComparableOnPositionalArity2VariantUsesNestedTuple(t *testing.T) {
 	src := `enum Pair
     Both(Int, Int)
@@ -762,17 +524,17 @@ derive Comparable for Pair`
 // Derives that write no function
 // ---------------------------------------------------------------------------
 
-// TestDeriveEquatableDebugAndDisplayWriteABlockWithNoFunction: `derive
-// Equatable`, `derive Debug` and `derive Display` lower to an impl block
-// of the interface that writes no function, for every shape a derive
+// TestDeriveByShapeWritesABlockWithNoFunction: `derive Equatable`,
+// `derive Hashable`, `derive Debug` and `derive Display` lower to an impl
+// block of the interface that writes no function, for every shape a derive
 // takes (a struct, an empty struct, an enum, a distinct, a marker, a
 // generic struct, a host type), in the synthesized band, with its header
 // at the derive and the receiver applied to a generic type's parameters,
 // each bounded by the interface where the derive implies the bound
-// (Equatable and Display). The interface answers for such a type by its
-// shape (derivesByShape).
-func TestDeriveEquatableDebugAndDisplayWriteABlockWithNoFunction(t *testing.T) {
-	for _, iface := range []string{"Equatable", "Debug", "Display"} {
+// (Equatable, Hashable and Display). The interface answers for such a type
+// by its shape (derivesByShape).
+func TestDeriveByShapeWritesABlockWithNoFunction(t *testing.T) {
+	for _, iface := range []string{"Equatable", "Hashable", "Debug", "Display"} {
 		for _, c := range []struct{ name, src, recv string }{
 			{"Point", "struct Point\n    x: Int\nend\n", "Point"},
 			{"Empty", "struct Empty\nend\n", "Empty"},
@@ -828,7 +590,7 @@ func TestDeriveEquatableDebugAndDisplayWriteABlockWithNoFunction(t *testing.T) {
 
 // synthFnBy locates the synthesized FuncDef whose `impl <ifaceName> for T`
 // block targets the named first-param type. It parameterizes over interface and method name so the Gap-2 tests can
-// pin Hashable / Comparable / Debug bounds with the same helper. Returns
+// pin Comparable bounds with the same helper. Returns
 // nil when no matching fn is found.
 func synthFnBy(t *testing.T, src, fnName, ifaceName, typeName string) *ast.FuncDef {
 	t.Helper()
@@ -877,18 +639,18 @@ derive Comparable for Box<T>`
 }
 
 // TestDeriveOnMultiParamGenericStruct pins the multi-arg generic case:
-// `@derive Hashable struct Pair<A, B> { left: A; right: B }` produces both
-// `A: Hashable` and `B: Hashable` bounds on the synthesized hash fn.
+// `derive Comparable for Pair<A, B>` over `left: A; right: B` produces both
+// `A: Comparable` and `B: Comparable` bounds on the synthesized compare fn.
 func TestDeriveOnMultiParamGenericStruct(t *testing.T) {
 	src := `struct Pair<A, B>
     left: A
     right: B
 end
-derive Hashable for Pair<A, B>`
+derive Comparable for Pair<A, B>`
 
-	fn := synthFnBy(t, src, "hash", "Hashable", "Pair")
+	fn := synthFnBy(t, src, "compare", "Comparable", "Pair")
 	if fn == nil {
-		t.Fatal("no synthesized Hashable impl (fn hash) for Pair found")
+		t.Fatal("no synthesized Comparable impl (fn compare) for Pair found")
 	}
 	if len(fn.TypeParams) != 2 {
 		t.Fatalf("expected 2 TypeParams, got %d", len(fn.TypeParams))
@@ -902,8 +664,8 @@ derive Hashable for Pair<A, B>`
 			t.Fatalf("TypeParam %d: expected 1 bound, got %d", i, len(tp.Bounds))
 		}
 		bound, ok := tp.Bounds[0].(*ast.SimpleType)
-		if !ok || bound.Name != "Hashable" {
-			t.Errorf("TypeParam %d: expected bound SimpleType(Hashable), got %T %v", i, tp.Bounds[0], tp.Bounds[0])
+		if !ok || bound.Name != "Comparable" {
+			t.Errorf("TypeParam %d: expected bound SimpleType(Comparable), got %T %v", i, tp.Bounds[0], tp.Bounds[0])
 		}
 	}
 }

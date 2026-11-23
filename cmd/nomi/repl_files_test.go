@@ -202,6 +202,31 @@ func TestReplVM_ADeriveAfterAWrittenEquatableReachesEarlierComparisons(t *testin
 			"\"True True True True True 1\"\n\"True True True True True 1\"\n")
 }
 
+// A derive that replaces a written Hashable writes no function, and the
+// hashes an earlier input compiled while the written impl was in force
+// hash the type by its shape from then on: `Hashable.hash`, `R.hash`, a
+// List, a struct field, an Option and a value held as Hashable. The
+// written impl gives every value one hash, and the shape tells R{x: 1}
+// from R{x: 2}. A written impl after the derive is the type's hash again
+// for both.
+func TestReplVM_ADeriveAfterAWrittenHashableReachesEarlierHashes(t *testing.T) {
+	parts := "\"${Hashable.hash(a) == Hashable.hash(b)} ${R.hash(a) == R.hash(b)} ${Hashable.hash([a]) == Hashable.hash([b])} " +
+		"${Hashable.hash(S{r: a}) == Hashable.hash(S{r: b})} ${Hashable.hash(Some(a)) == Hashable.hash(Some(b))} ${held(a) == held(b)}\""
+	replExpect(t, "struct R\n  x: Int\nend\nstruct S\n  r: R\nend\n"+
+		"impl Hashable for R\n  fn hash(_r: R) -> Int\n    7\n  end\nend\n"+
+		"fn held(h: Hashable) -> Int\n  Hashable.hash(h)\nend\n"+
+		"fn early(a: R, b: R) -> String\n  "+parts+"\nend\n"+
+		"early(R{x: 1}, R{x: 2})\n"+
+		"derive Hashable for R\n"+
+		"fn later(a: R, b: R) -> String\n  "+parts+"\nend\n"+
+		"early(R{x: 1}, R{x: 2})\nlater(R{x: 1}, R{x: 2})\n"+
+		"impl Hashable for R\n  fn hash(_r: R) -> Int\n    9\n  end\nend\n"+
+		"early(R{x: 1}, R{x: 2})\nlater(R{x: 1}, R{x: 2})\n",
+		"\"True True True True True True\"\n"+
+			"\"False False False False False False\"\n\"False False False False False False\"\n"+
+			"\"True True True True True True\"\n\"True True True True True True\"\n")
+}
+
 // An undefined name's hint offers every name the session has in scope, not
 // only the ones the input's file imports: a value, a function, a once and a
 // type of earlier inputs.

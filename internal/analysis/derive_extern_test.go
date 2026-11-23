@@ -11,9 +11,9 @@ import (
 // Tests for `@derive` on host type declarations (derive-as-assertion,
 // spec §12 *Host types*): the decorator asserts the type has trivial
 // structure (a zero-sized singleton), and the synthesizers emit constant
-// bodies (`0`, `Equal`, the bare type name) rather than recursing into
-// structure the declaration doesn't carry. Equatable, Debug and Display
-// write no function.
+// bodies (`Equal`, the bare type name) rather than recursing into
+// structure the declaration doesn't carry. Equatable, Hashable, Debug and
+// Display write no function.
 
 const externDeriveSrc = `pub host type Tok
 derive Equatable for Tok
@@ -30,24 +30,12 @@ func TestDeriveExternTypeEquatableWritesNoFunction(t *testing.T) {
 	}
 }
 
-// TestDeriveExternTypeHashableIsZero pins the Hashable body: the constant
-// `0` — all values of a trivial-structure type are equal, so they share one
-// hash bucket and the equals/hash law holds.
-func TestDeriveExternTypeHashableIsZero(t *testing.T) {
-	fn := synthMethodForSource(t, externDeriveSrc, "hash", "Hashable", "Tok")
-	if fn == nil {
-		t.Fatal("no synthesized Hashable impl (fn hash) for host type Tok")
-	}
-	if len(fn.Body.Stmts) != 1 {
-		t.Fatalf("expected 1-stmt body, got %d", len(fn.Body.Stmts))
-	}
-	es, ok := fn.Body.Stmts[0].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("expected ExprStmt, got %T", fn.Body.Stmts[0])
-	}
-	il, ok := es.Expr.(*ast.IntLit)
-	if !ok || il.Value != 0 {
-		t.Errorf("expected body == IntLit(0), got %T %v", es.Expr, es.Expr)
+// TestDeriveExternTypeHashableWritesNoFunction: a derived Hashable on a
+// host type writes no function, as on any other type: a value hashes as
+// the machine hashes the host's handle (rt.Hash).
+func TestDeriveExternTypeHashableWritesNoFunction(t *testing.T) {
+	if fn := synthMethodForSource(t, externDeriveSrc, "hash", "Hashable", "Tok"); fn != nil {
+		t.Errorf("derive Hashable for host type Tok writes `fn hash`, want no function")
 	}
 }
 

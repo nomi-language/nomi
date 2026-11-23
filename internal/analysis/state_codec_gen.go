@@ -52,6 +52,7 @@ func stateGlobalValues() []any {
 		callbackParamNames,
 		conversions,
 		decimalFamily,
+		deriveByShape,
 		deriveProtocolHomeModule,
 		deriveSupported,
 		durationCounts,
@@ -9876,4 +9877,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "8c432a48bc4756d0"
+const stateCodecDigest = "6f6c04a501e968dd"
