@@ -112,22 +112,24 @@ func distinctImpls(infos []*ImplTypeArgs) []*ImplTypeArgs {
 	return out
 }
 
-// candidateLabel renders a candidate's type arguments as the error text
-// names them: `Regex`, or `Days, Day` for two.
-func candidateLabel(args []Type) string {
-	parts := make([]string, len(args))
-	for i, a := range args {
-		parts[i] = a.String()
+// candidateList names each candidate by its type arguments, as the error
+// text does: `Regex`, or `Days, Day` for two, and renders also, the other
+// types the message names. All are rendered together (distinctTypeTexts),
+// so two that print alike are qualified by their files: `a.Error` and
+// `b.Error`.
+func candidateList(cands []implCandidate, also ...Type) (string, []string) {
+	var all []Type
+	for _, cand := range cands {
+		all = append(all, cand.args...)
 	}
-	return strings.Join(parts, ", ")
-}
-
-func candidateList(cands []implCandidate) string {
+	texts := distinctTypeTexts("", append(all, also...), nil)
 	labels := make([]string, len(cands))
+	at := 0
 	for i, cand := range cands {
-		labels[i] = "`" + candidateLabel(cand.args) + "`"
+		labels[i] = "`" + strings.Join(texts[at:at+len(cand.args)], ", ") + "`"
+		at += len(cand.args)
 	}
-	return quotedAnd(labels)
+	return quotedAnd(labels), texts[at:]
 }
 
 // quotedAnd joins already quoted items: `a`, `a and b`, `a, b and c`.
@@ -365,7 +367,8 @@ func distinguishedByParams(cands []implCandidate, iface *InterfaceType, m *Metho
 // type do not choose one of several impls. callee names the interface
 // function called (implCalleeLabel).
 func ambiguousImplMessage(callee string, recv Type, cands []implCandidate, byParams bool) string {
-	head := fmt.Sprintf("%s for `%s` has impls at %s", callee, recv, candidateList(cands))
+	list, _ := candidateList(cands)
+	head := fmt.Sprintf("%s for `%s` has impls at %s", callee, recv, list)
 	if byParams {
 		return head + "; the argument's type does not choose one: annotate it"
 	}
@@ -374,14 +377,19 @@ func ambiguousImplMessage(callee string, recv Type, cands []implCandidate, byPar
 
 // noImplMessage is the error at a call none of several impls takes.
 func noImplMessage(callee string, recv Type, cands []implCandidate, argTys []Type, recvAt int) string {
-	var got []string
+	var args []Type
 	for i, at := range argTys {
 		if at == nil || i == recvAt {
 			continue
 		}
-		got = append(got, "`"+at.String()+"`")
+		args = append(args, at)
 	}
-	head := fmt.Sprintf("%s for `%s` has impls at %s", callee, recv, candidateList(cands))
+	list, argTexts := candidateList(cands, args...)
+	got := make([]string, len(argTexts))
+	for i, text := range argTexts {
+		got[i] = "`" + text + "`"
+	}
+	head := fmt.Sprintf("%s for `%s` has impls at %s", callee, recv, list)
 	if len(got) == 0 {
 		return head + ", and none takes these arguments"
 	}

@@ -1348,26 +1348,13 @@ func implCollisionError(group []implBlockAt, insts [][]implBlockAt, names receiv
 // instantiationLabel is the interface at info's type arguments as a
 // collision names it, `From<Error>`, with a type qualified by its module
 // (`From<a.Error>`) where another instantiation among insts prints the same
-// with another declaration of its name (ambiguousNominalNames).
+// with another declaration of its name (distinctTypeTexts).
 func instantiationLabel(info *ImplTypeArgs, insts [][]implBlockAt) string {
-	it := &InterfaceType{Name: info.Interface, TypeArgs: info.Args}
-	text := it.String()
-	amb := map[string]bool{}
-	for _, inst := range insts {
-		other := &InterfaceType{Name: info.Interface, TypeArgs: inst[0].info.Args}
-		if other.String() != text {
-			continue
-		}
-		for name := range ambiguousNominalNames(it, other) {
-			amb[name] = true
-		}
+	others := make([]Type, len(insts))
+	for i, inst := range insts {
+		others[i] = &InterfaceType{Name: info.Interface, TypeArgs: inst[0].info.Args}
 	}
-	if len(amb) == 0 {
-		return text
-	}
-	var sb strings.Builder
-	writeQualifiedType(&sb, it, func(name, _ string) bool { return amb[name] }, "")
-	return sb.String()
+	return distinctTypeTexts("", []Type{&InterfaceType{Name: info.Interface, TypeArgs: info.Args}}, others)[0]
 }
 
 // fileAt is the path of the file with module key key, which a program-level

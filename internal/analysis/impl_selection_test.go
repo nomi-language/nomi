@@ -606,3 +606,85 @@ end
 		}
 	}
 }
+
+// failureFromA is an error type that converts from a.Error, one of two
+// libraries' errors that are each called `Error`.
+const failureFromA = `import
+    a
+    b
+end
+
+enum Failure
+    A a.Error
+    B b.Error
+end
+
+impl From<a.Error> for Failure
+    fn from(e: a.Error) -> Failure
+        Failure.A(e)
+    end
+end
+
+fn fail_b() -> Result<Int, b.Error>
+    Err(b.Error{code: 7})
+end
+`
+
+// A message that names a type beside another that prints the same names
+// each by its file (distinctTypeTexts). These printed `From<Error>` for both.
+func TestImplSelection_TypesThatPrintAlikeAreNamedByTheirFiles(t *testing.T) {
+	for _, tc := range []struct{ name, src, want string }{
+		{"a `?` beside the impl the boundary has",
+			"fn via_b() -> Result<Int, Failure>\n    n = fail_b()?\n    Ok(n)\nend\n\nfn main()\n    _ = via_b()\nend\n",
+			"`?` error type mismatch: expected Failure, got b.Error (the enclosing function returns Result<Int, Failure>); write `impl From<b.Error> for Failure` and the `?` converts the error"},
+		{"a bound beside the impl the type has",
+			"fn convert<T>(e: b.Error) -> T where T: From<b.Error>\n    T.from(e)\nend\n\nfn main()\n    f: Failure = convert(b.Error{code: 7})\n    _ = f\nend\n",
+			"Failure does not implement From<b.Error> (required by `where T: From<b.Error>`)\nhelp: `Failure` implements `From<a.Error>`"},
+		{"the impls a call chooses among",
+			"impl From<b.Error> for Failure\n    fn from(e: b.Error) -> Failure\n        Failure.B(e)\n    end\nend\n\nfn main()\n    f = Failure.from(3)\n    _ = f\nend\n",
+			"`From.from` for `Failure` has impls at `a.Error` and `b.Error`, and none takes `Int`"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			errs := buildProjectExpectingErrors(t, failureFromA+"\n"+tc.src, twoErrors)
+			expectRejected(t, errs, tc.want)
+		})
+	}
+}
+
+// The argument none of the impls takes is rendered with the candidates, so
+// a third file's `Error` is named by its file too.
+func TestImplSelection_AnArgumentNoImplTakesIsNamedBesideTheCandidates(t *testing.T) {
+	errs := buildProjectExpectingErrors(t, `import
+    a
+    b
+    c
+end
+
+enum Failure
+    A a.Error
+    B b.Error
+end
+
+impl From<a.Error> for Failure
+    fn from(e: a.Error) -> Failure
+        Failure.A(e)
+    end
+end
+
+impl From<b.Error> for Failure
+    fn from(e: b.Error) -> Failure
+        Failure.B(e)
+    end
+end
+
+fn main()
+    f = Failure.from(c.Error{ok: True})
+    _ = f
+end
+`, map[string]string{
+		"a": twoErrors["a"],
+		"b": twoErrors["b"],
+		"c": "pub struct Error\n    ok: Bool\nend\n",
+	})
+	expectRejected(t, errs, "`From.from` for `Failure` has impls at `a.Error` and `b.Error`, and none takes `c.Error`")
+}

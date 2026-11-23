@@ -8594,11 +8594,21 @@ func interfaceBoundNames(bounds []*InterfaceType) string {
 // shownInterfaceFor is ProjectImplIndex.shownInterfaceFor over the
 // program's impl index.
 func (c *checker) shownInterfaceFor(recv Type, it *InterfaceType, withArgs bool) string {
-	var idx *ProjectImplIndex
+	return c.implIndex().shownInterfaceFor(recv, it, withArgs)
+}
+
+// shownInterfaceAs is ProjectImplIndex.shownInterfaceAs over the program's
+// impl index.
+func (c *checker) shownInterfaceAs(recv Type, it *InterfaceType, text string) string {
+	return c.implIndex().shownInterfaceAs(recv, it, text)
+}
+
+// implIndex is the program's impl index, or nil.
+func (c *checker) implIndex() *ProjectImplIndex {
 	if p := c.fa.Program(); p != nil {
-		idx = p.ImplIndex
+		return p.ImplIndex
 	}
-	return idx.shownInterfaceFor(recv, it, withArgs)
+	return nil
 }
 
 // arityError is msg, a wrong argument count at call, placed where the
@@ -15518,9 +15528,15 @@ func (c *checker) checkTryBoundary(operand *EnumType, at ast.Node) {
 	if c.applyTryFrom(want, got, line, col) {
 		return
 	}
-	msg := c.typef("`?` error type mismatch: expected %s, got %s (the enclosing function returns %s); convert the error before the `?`, for example with Result.map_err", want, got, boundary)
+	// The message is read beside the errors want converts from already:
+	// with `impl From<a.Error> for F`, a `b.Error` is named by its file.
+	var converts []Type
+	for _, cand := range c.implCandidates(want, "From", fromInterfaceOrigin) {
+		converts = append(converts, cand.args...)
+	}
+	msg := c.typefBeside(converts, "`?` error type mismatch: expected %s, got %s (the enclosing function returns %s); convert the error before the `?`, for example with Result.map_err", want, got, boundary)
 	if _, _, down := embedsDowncast(want, got); !down && fromImplAdmissible(want, got) {
-		msg = c.typef("`?` error type mismatch: expected %s, got %s (the enclosing function returns %s); write `impl From<%s> for %s` and the `?` converts the error, or convert it before the `?` with Result.map_err", want, got, boundary, got, want)
+		msg = c.typefBeside(converts, "`?` error type mismatch: expected %s, got %s (the enclosing function returns %s); write `impl From<%s> for %s` and the `?` converts the error, or convert it before the `?` with Result.map_err", want, got, boundary, got, want)
 	}
 	c.report(TypeError{Line: line, Col: col, Message: msg}.WithHint(c.tryConversionHint(want, got)).WithHint(c.mismatchHint(want, got)))
 }
