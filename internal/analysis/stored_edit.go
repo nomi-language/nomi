@@ -164,15 +164,13 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 			return "the program's files changed"
 		}
 	}
-	// The files to check again.
+	// The files to check again: the edited ones and the files whose checks
+	// read a changed interface or see a changed impl (Readers).
 	recheck := map[string]bool{}
 	for _, key := range keys {
 		recheck[key] = true
 	}
 	ifaceKeys := slices.Sorted(maps.Keys(ifaceChanged))
-	for key := range pi.Importers(ifaceKeys) {
-		recheck[key] = true
-	}
 	implsChanged := false
 	var headers []ImplHeader
 	for _, key := range ifaceKeys {
@@ -182,22 +180,18 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 			headers = append(append(headers, was...), now...)
 		}
 	}
-	if len(headers) > 0 {
-		for key := range reach {
-			visible := pi.ImportClosure(key)
-			for _, h := range headers {
-				if h.RelevantTo(visible) {
-					recheck[key] = true
-					break
-				}
-			}
+	for key := range pi.Readers(ifaceKeys, headers) {
+		if reach[key] {
+			recheck[key] = true
 		}
 	}
 	if len(recheck) > maxStoredRechecked && len(recheck)*4 > len(reach) {
 		return fmt.Sprintf("the edit reaches %d of the program's %d files", len(recheck), len(reach))
 	}
 	// An open document rechecked must be analyzed again by the edit's
-	// propagation, which reaches the files that import a changed file.
+	// propagation, which reaches the files that import a changed file, not
+	// one that reads it, or sees a changed impl, through another file's
+	// impl alone.
 	open := dm.openKeys(rec.Root)
 	for key := range recheck {
 		if !open[key] || key == building || changed[key] != "" {
@@ -209,7 +203,7 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 			reaches = reaches || closure[k]
 		}
 		if !reaches {
-			return "an open document that imports no changed file sees a changed impl"
+			return "an open document that imports no changed file reads what the edit changed through an impl"
 		}
 	}
 	appTypes := len(rec.AppTypes) > 0
@@ -409,10 +403,11 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 		}
 		next.Files[key] = f
 	}
-	// A document's lowering reads every file it imports.
+	// A document's lowering reads every file its check reads whole.
+	reads := pi.programReads("")
 	next.Lowered = map[string]bool{}
 	for doc := range rec.Lowered {
-		closure := pi.ImportClosure(doc)
+		closure := reads.Closure(doc)
 		reached := false
 		for key := range checks {
 			reached = reached || closure[key]

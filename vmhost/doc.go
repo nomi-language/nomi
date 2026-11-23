@@ -296,14 +296,17 @@
 // maxAnalyzedRelowered of them changed, lowers only the files the edit
 // reaches and links them with the kept objects (irbuild.LowerFileAmong),
 // as `nomi check` relinks a kept program. Each file is lowered after the
-// files it imports. The set grows by two rules:
+// files it imports. The set grows by the rule every recheck and relink
+// shares (analysis.ProgramReads.Readers, from readersToo):
 //
 //   - a file whose interface hash or unannotated `once` values changed
-//     brings every file that imports it, directly or not (importersToo);
+//     brings every file whose check reads it: one that imports it,
+//     directly or not, and one that sees an impl whose header names it or
+//     a file that imports it, such as the impl's interface;
 //   - a file whose impl headers name other receivers or files than before
 //     brings every file that sees one of its old or new impls, imported or
-//     not (seersOf, over the headers analysis.FileImplHeaders reads, kept
-//     with the lowering).
+//     not (over the headers analysis.FileImplHeaders reads, kept with the
+//     lowering).
 //
 // More than maxRelowered files and a quarter of the program lowers the
 // whole program instead. Interface and declaration changes are read from
