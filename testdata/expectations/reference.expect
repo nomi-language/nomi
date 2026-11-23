@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
-records 95
-declared-cases 1409
+records 97
+declared-cases 1465
 failing 0
 C actors
 E 0
@@ -31,12 +31,14 @@ H cfa5368eb0bd9ab3c4ab1fd3a7dcbb8f9c859baf107c74a5335c1c4058d45b5b
 T ok interface Averageable
 C base64
 E 0
-N 4
-H 7dfb337b4b6cf525575a7d1403d5def7e43961fe0acd678e4243b1575bf3a207
+N 6
+H 58e938630576f255f2e014cc9f08101497f7ed95b799be099610cf8f654119ee
 T ok base64.encode
 T ok base64.decode
+T ok base64.decode_bytes
 T ok base64.encode_url
 T ok base64.decode_url
+T ok base64.decode_url_bytes
 C bits
 E 0
 N 8
@@ -57,9 +59,11 @@ T ok enum Bool
 T ok Bool.inspect (impl Debug for Bool)
 C bytes
 E 0
-N 81
-H 03d8c23b47d944ec759da3817eefe54cebb035c1b50e34a4f3bac11c71ef3d7c
+N 85
+H f9e995ba9e445aa60b6ccd06ed7ce84dfb6c4d129aab532e21814cc1c12cf94c
 T ok Byte.to_int
+T ok Byte.wrapping_shift_left
+T ok Byte.wrapping_shift_right
 T ok Byte.to_string (impl Display for Byte)
 T ok Byte.inspect (impl Debug for Byte)
 T ok Byte.bitwise_and (impl BitwiseAnd<Byte, Byte> for Byte)
@@ -79,9 +83,11 @@ T ok Bytes.concat_all
 T ok Bytes.index_of
 T ok Bytes.index_of_byte
 T ok Bytes.index_of_any
+T ok Bytes.index_of_none
 T ok Bytes.last_index_of
 T ok Bytes.last_index_of_byte
 T ok Bytes.last_index_of_any
+T ok Bytes.last_index_of_none
 T ok Bytes.contains_bytes
 T ok Bytes.starts_with
 T ok Bytes.ends_with
@@ -299,8 +305,8 @@ T ok checksum.fnv1a_64
 T ok checksum.fnv1a_64_update
 C cipher
 E 0
-N 14
-H 482fc465dc967ee04cc209951bfadfa50cbef660df5c860d64f09338f81486c9
+N 15
+H 51c0c5832fa8d742e871ca6fd624e5b750320b6f2fc0f1f161e8dcec8c74d93d
 T ok Error.to_string (impl Display for Error)
 T ok Key.generate
 T ok Key.from_bytes
@@ -310,6 +316,7 @@ T ok cipher.seal
 T ok cipher.seal #2
 T ok cipher.open
 T ok cipher.seal_with_nonce
+T ok cipher.seal_with_nonce #2
 T ok cipher.open_with_nonce
 T ok cipher.aes_ctr_unauthenticated
 T ok cipher.key_length
@@ -572,8 +579,8 @@ T ok type NonNegativeFloat
 T ok type PositiveFloat
 C fs
 E 0
-N 64
-H 02a8f8892b45dd19056d30f62520e71937e5e789c981c7eafa2970883fb89f06
+N 84
+H e2c68093404eb06485a5b315b9098b8f6bbba895b44e664a5d1e872fe7bcbe04
 T ok enum WriteMode
 T ok fs.read
 T ok fs.read_text
@@ -603,6 +610,16 @@ T ok fs.link_metadata
 T ok fs.create_symlink
 T ok fs.read_link
 T ok fs.set_mode
+T ok fs.set_times
+T ok fs.touch
+T ok fs.create_link
+T ok fs.set_owner
+T ok fs.set_link_owner
+T ok fs.user_name
+T ok fs.group_name
+T ok fs.disk_usage
+T ok fs.truncate
+T ok fs.same_file
 T ok fs.exists
 T ok fs.temp_dir
 T ok fs.make_temp_dir
@@ -633,11 +650,21 @@ T ok Dir.link_metadata
 T ok Dir.create_symlink
 T ok Dir.read_link
 T ok Dir.set_mode
+T ok Dir.set_times
+T ok Dir.touch
+T ok Dir.create_link
+T ok Dir.set_owner
+T ok Dir.set_link_owner
+T ok Dir.disk_usage
+T ok Dir.truncate
+T ok Dir.same_file
 T ok Dir.exists
 T ok Dir.make_temp_dir
 T ok Dir.make_temp_file
 T ok Dir.subdir
 T ok Dir.close
+T ok Dir.watch_each
+T ok fs.watch_each
 C fs/testing
 E 0
 N 5
@@ -686,10 +713,11 @@ T ok hash.hkdf_sha256
 T ok hash.hkdf_sha512
 C hex
 E 0
-N 2
-H 28e33cf39d24ca75107c3747b15aff1c5a0b49742f2edc42c4ca3049804b2500
+N 3
+H b8fcd06d400f6fae83f8c221af9397ca029dfc48ce759cdb4b5f35c074d417a7
 T ok hex.encode
 T ok hex.decode
+T ok hex.decode_bytes
 C html
 E 0
 N 16
@@ -886,8 +914,8 @@ T ok type Radix
 T ok type Int64
 C io
 E 0
-N 36
-H ae8aa59b511d76617b68e792d70cef90aa08e691a7ea530ffdc0454dc654f4a5
+N 38
+H 0f9ec06c5bda7cbb90e7cdd88fa68bc33341e9d0116ea5a5db12828023334a95
 T ok enum Error
 T ok io.print
 T ok io.write
@@ -922,6 +950,8 @@ T ok Writer.write_lines
 T ok Writer.from_fn
 T ok Writer.collect
 T ok io.stdout
+T ok Stream.descriptor
+T ok io.is_terminal
 T ok io.capture
 T ok io.replay
 C iter
@@ -1034,10 +1064,11 @@ T ok interface ToJson
 T ok interface FromJson
 C jwt
 E 0
-N 6
-H 7d2b88112dd2c2c86e0ae96833a42e95b99db67fc570f953f7b1de84d82dccc7
+N 7
+H 6a19b075651c60534f8263ef9e1db0f603b6b2756c21d3f0cefdcc78ed279e8a
 T ok SigningKey.hs256
 T ok SigningKey.eddsa
+T ok SigningKey.with_private
 T ok jwt.sign
 T ok jwt.sign_as
 T ok jwt.verify
@@ -1451,12 +1482,23 @@ T ok NonEmptySet.map
 T ok NonEmptySet.to_list
 T ok NonEmptySet.insert
 T ok NonEmptySet.union
+C signals
+E 0
+N 3
+H 5295a1d1c4b1427b98a149321e26d8bd70197a8b3838fab334778946be8c3ca4
+T ok Signal.to_string (impl Display for Signal)
+T ok Error.to_string (impl Display for Error)
+T ok signals.receiver
 C signatures
 E 0
-N 11
-H eedfc1142d0323e16ac8d7194b2e74f0356804b01593d73c94490961ba2207f6
+N 17
+H a78244797a1dde3e4917314289de6ae587862852afb688cf3758d8b47fd5a240
+T ok KeyKind.to_string (impl Display for KeyKind)
+T ok Scheme.key_kind
 T ok PrivateKey.generate_ed25519
 T ok PrivateKey.generate_ecdsa_p256
+T ok PrivateKey.generate_ecdsa_p384
+T ok PrivateKey.generate_ecdsa_p521
 T ok PrivateKey.generate_rsa
 T ok PrivateKey.from_pem
 T ok PrivateKey.from_ed25519_seed
@@ -1466,6 +1508,8 @@ T ok signatures.sign
 T ok signatures.sign_with
 T ok signatures.is_valid
 T ok signatures.is_valid_with
+T ok signatures.encrypt
+T ok signatures.decrypt
 C sql
 E 0
 N 20
@@ -1529,8 +1573,8 @@ T ok testing.invalid_keys
 T ok testing.odd_keys
 C strings
 E 0
-N 52
-H c2de30045d6fd132d4681b3885568620afcb14fc9d478f6dc4e31b574b6945a8
+N 56
+H 82dfd68cdfed92e93a79e3eee520bde08e9071e966b95113552e623114fcacdc
 T ok String.contains Contains<String> (impl Contains<String> for String)
 T ok String.contains Contains<Regex<C>> (impl Contains<Regex<C>> for String)
 T ok String.contains Contains<Codepoint> (impl Contains<Codepoint> for String)
@@ -1566,6 +1610,10 @@ T ok String.find
 T ok String.captures
 T ok String.captures_all
 T ok String.words
+T ok String.word_segments
+T ok String.sentences
+T ok String.display_width
+T ok String.wrap
 T ok String.lines
 T ok String.trim
 T ok String.to_int
@@ -1590,8 +1638,8 @@ H 57e0560ff1b64382f11ec0b75f1ffccd8a59ff54c9c93390556f7c5a784c51ac
 T ok interface Summable
 C system
 E 0
-N 14
-H fba2dc34b7ba8abc108025ff3277c2ad6246f6c1f4dadc3d00fa1d83c298269f
+N 15
+H 1c5645cfc6a302ae27afde73055ce4bdd67988f4570aa812bd6172933a3de472
 T ok Os.to_string (impl Display for Os)
 T ok Arch.to_string (impl Display for Arch)
 T ok Error.to_string (impl Display for Error)
@@ -1606,6 +1654,7 @@ T ok system.config_dir
 T ok system.data_dir
 T ok system.user
 T ok system.memory
+T ok system.runtime
 C tasks
 E 0
 N 6
@@ -1616,6 +1665,18 @@ T ok Task.spawn_all
 T ok Task.await_all
 T ok Task.outcome
 T ok Task.inspect (impl Debug for Task<T>)
+C terminal
+E 0
+N 8
+H 9d2ab240303118ff592a718832061cd5d9b2c22c8941d5f489180928ce01b3b0
+T ok Error.to_string (impl Display for Error)
+T ok terminal.size
+T ok terminal.size_of
+T ok terminal.supports_color
+T ok terminal.read_password
+T ok terminal.raw_mode
+T ok terminal.read_key
+T ok terminal.read_key_within
 C testing
 E 0
 N 1
@@ -1628,13 +1689,15 @@ H d32ee0ffb81943e76ef7703be67e41e793ba900ec933672de8b19741ddfeb05f
 T ok timer.sleep
 C tls
 E 0
-N 5
-H ef26942a2c7dea3ac4df7170edc49a9f864eee07ab2b073e2f07866812a3ff9d
+N 7
+H 22a423dd49812eb4333203f5c4d2d528172c0de3e034640ed3215993fdd6e87d
 T ok Version.to_string (impl Display for Version)
 T ok Curve.to_string (impl Display for Curve)
 T ok CipherSuite.secure
 T ok CipherSuite.name_of
 T ok Error.to_string (impl Display for Error)
+T ok tls.export_keying_material
+T ok ChannelBinding.name
 C toml
 E 0
 N 10
@@ -1774,14 +1837,15 @@ T ok wasm.instantiate
 T ok wasm.run
 C websocket
 E 0
-N 6
-H ae072e861ace1b3ac51c19fdc97607f14b2d05745e59c64ff9dc619609b65c25
+N 7
+H 546b09058307acea3dbe0bc6c49f176fd088a6b63b0fe6ccd46720a6d4305d86
 T ok Error.to_string (impl Display for Error)
 T ok WebSocket.each
 T ok WebSocket.close
 T ok websocket.accept
 T ok websocket.is_upgrade
 T ok websocket.connect [not run in the browser: connect listen]
+T ok websocket.connect #2 [not run in the browser: connect listen]
 C xml
 E 0
 N 17

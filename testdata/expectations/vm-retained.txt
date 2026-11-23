@@ -2310,6 +2310,8 @@
 20-data-access/http_middleware_test.nomi:gzip_request	ran
 20-data-access/http_middleware_test.nomi:literal Origin"https://app.example.com" at 32:19 failure	ran
 20-data-access/http_middleware_test.nomi:preflight	ran
+20-data-access/jwt_algorithms_test.nomi:`!` failure JwtError	ran
+20-data-access/jwt_algorithms_test.nomi:tokens	ran
 20-data-access/jwt_test.nomi:FromJson.from_json for Login	ran
 20-data-access/jwt_test.nomi:ToJson.to_json for Login	ran
 20-data-access/jwt_test.nomi:`!` failure JwtError	ran
@@ -2338,6 +2340,7 @@
 20-data-access/sessions_test.nomi:sign_in	ran
 20-data-access/sessions_test.nomi:sign_out	ran
 20-data-access/sessions_test.nomi:signed_in	ran
+20-data-access/signature_schemes_test.nomi:fixtures	ran
 20-data-access/sql_test.nomi:literal Date"2026-10-19" at 119:24 failure	ran
 20-data-access/sql_test.nomi:literal Date"2026-10-19" at 136:25 failure	ran
 20-data-access/sql_test.nomi:literal Date"2026-10-19" at 136:57 failure	ran
@@ -2420,6 +2423,10 @@
 20-data-access/websocket_chat/chat.nomi:hold	ran
 20-data-access/websocket_chat/chat.nomi:join	ran
 20-data-access/websocket_chat/chat.nomi:main	ran
+20-data-access/websocket_compression_test.nomi:`!` failure Error	ran
+20-data-access/websocket_compression_test.nomi:`!` failure Error	ran
+20-data-access/websocket_compression_test.nomi:echo	ran
+20-data-access/websocket_compression_test.nomi:handshake	ran
 20-data-access/websocket_test.nomi:echo	ran
 20-data-access/websocket_test.nomi:handshake	ran
 20-data-access/websocket_test.nomi:literal Origin"https://app.example.com" at 61:55 failure	ran
@@ -3472,6 +3479,7 @@ std/embed.nomi:tree	ran
 std/embed.nomi:walk_dir	ran
 std/embed.nomi:walk_entries	ran
 std/fs.nomi:Debug.inspect for Dir	ran
+std/fs.nomi:Debug.inspect for Watcher	ran
 std/fs.nomi:Dir.chunks	ran
 std/fs.nomi:Dir.chunks default 3	ran
 std/fs.nomi:Dir.close	ran
@@ -3480,7 +3488,9 @@ std/fs.nomi:Dir.create	ran
 std/fs.nomi:Dir.create default 3	ran
 std/fs.nomi:Dir.create_dir	ran
 std/fs.nomi:Dir.create_dir default 3	ran
+std/fs.nomi:Dir.create_link	ran
 std/fs.nomi:Dir.create_symlink	ran
+std/fs.nomi:Dir.disk_usage	ran
 std/fs.nomi:Dir.exists	ran
 std/fs.nomi:Dir.glob	ran
 std/fs.nomi:Dir.lines	ran
@@ -3499,10 +3509,22 @@ std/fs.nomi:Dir.remove	ran
 std/fs.nomi:Dir.remove_all	ran
 std/fs.nomi:Dir.remove_all_quietly	ran
 std/fs.nomi:Dir.rename	ran
+std/fs.nomi:Dir.same_file	ran
+std/fs.nomi:Dir.set_link_owner	ran
 std/fs.nomi:Dir.set_mode	ran
+std/fs.nomi:Dir.set_owner	ran
+std/fs.nomi:Dir.set_times	ran
+std/fs.nomi:Dir.set_times default 3	ran
+std/fs.nomi:Dir.set_times default 4	ran
 std/fs.nomi:Dir.subdir	ran
 std/fs.nomi:Dir.sync_dir	ran
+std/fs.nomi:Dir.touch	ran
+std/fs.nomi:Dir.truncate	ran
 std/fs.nomi:Dir.walk	ran
+std/fs.nomi:Dir.watch	ran
+std/fs.nomi:Dir.watch default 4	ran
+std/fs.nomi:Dir.watch_each	ran
+std/fs.nomi:Dir.watch_each default 3	ran
 std/fs.nomi:Dir.write	ran
 std/fs.nomi:Dir.write default 4	ran
 std/fs.nomi:Dir.write_text	ran
@@ -3510,7 +3532,16 @@ std/fs.nomi:Dir.write_text default 4	ran
 std/fs.nomi:Iter.each_while for Chunks	ran
 std/fs.nomi:Iter.each_while for Lines	ran
 std/fs.nomi:Iter.each_while for Walk	ran
+std/fs.nomi:Metadata.accessed default	ran
+std/fs.nomi:Metadata.changed default	ran
+std/fs.nomi:Metadata.created default	ran
+std/fs.nomi:Metadata.device default	ran
+std/fs.nomi:Metadata.inode default	ran
+std/fs.nomi:Metadata.links default	ran
+std/fs.nomi:Metadata.owner default	ran
 std/fs.nomi:Release.release for Dir	ran
+std/fs.nomi:Watcher.events	ran
+std/fs.nomi:Watcher.stop	ran
 std/fs.nomi:chunks	ran
 std/fs.nomi:chunks default 2	ran
 std/fs.nomi:copy	ran
@@ -3518,13 +3549,19 @@ std/fs.nomi:create	ran
 std/fs.nomi:create default 2	ran
 std/fs.nomi:create_dir	ran
 std/fs.nomi:create_dir default 2	ran
+std/fs.nomi:create_link	ran
 std/fs.nomi:create_symlink	ran
 std/fs.nomi:current_dir	ran
 std/fs.nomi:decoded	ran
+std/fs.nomi:disk_usage	ran
+std/fs.nomi:drain	ran
+std/fs.nomi:event_at	ran
+std/fs.nomi:event_order	ran
 std/fs.nomi:exists	ran
 std/fs.nomi:glob	ran
 std/fs.nomi:glob_split	ran
 std/fs.nomi:globbed	ran
+std/fs.nomi:group_name	ran
 std/fs.nomi:is_wild	ran
 std/fs.nomi:kind_at	ran
 std/fs.nomi:length_code	ran
@@ -3541,10 +3578,12 @@ std/fs.nomi:make_temp_dir	ran
 std/fs.nomi:metadata	ran
 std/fs.nomi:metadata_of	ran
 std/fs.nomi:mode_code	ran
+std/fs.nomi:offer	ran
 std/fs.nomi:open	ran
 std/fs.nomi:open_dir	ran
 std/fs.nomi:open_file	ran
 std/fs.nomi:open_file default 2	ran
+std/fs.nomi:poll	ran
 std/fs.nomi:read	ran
 std/fs.nomi:read_link	ran
 std/fs.nomi:read_text	ran
@@ -3552,19 +3591,37 @@ std/fs.nomi:remove	ran
 std/fs.nomi:remove_all	ran
 std/fs.nomi:remove_all_quietly	ran
 std/fs.nomi:rename	ran
+std/fs.nomi:same_file	ran
+std/fs.nomi:set_link_owner	ran
 std/fs.nomi:set_mode	ran
+std/fs.nomi:set_owner	ran
+std/fs.nomi:set_times	ran
+std/fs.nomi:set_times default 2	ran
+std/fs.nomi:set_times default 3	ran
+std/fs.nomi:settled	ran
+std/fs.nomi:snapshot	ran
+std/fs.nomi:stamp_of	ran
 std/fs.nomi:sync_dir	ran
 std/fs.nomi:temp_dir	ran
+std/fs.nomi:touch	ran
+std/fs.nomi:truncate	ran
 std/fs.nomi:try_lock	ran
 std/fs.nomi:try_lock default 3	ran
 std/fs.nomi:try_lock default 4	ran
 std/fs.nomi:unlock	ran
 std/fs.nomi:unlock default 2	ran
 std/fs.nomi:unlock default 3	ran
+std/fs.nomi:user_name	ran
 std/fs.nomi:walk	ran
 std/fs.nomi:walk_dir	ran
 std/fs.nomi:walk_entries	ran
 std/fs.nomi:walk_matches	ran
+std/fs.nomi:watch	ran
+std/fs.nomi:watch default 3	ran
+std/fs.nomi:watch_each	ran
+std/fs.nomi:watch_each default 2	ran
+std/fs.nomi:watch_loop	ran
+std/fs.nomi:watching	ran
 std/fs.nomi:within	ran
 std/fs.nomi:within	ran
 std/fs.nomi:within	ran
@@ -3605,6 +3662,9 @@ std/fs/testing.nomi:check	ran
 std/fs/testing.nomi:check	ran
 std/fs/testing.nomi:check	ran
 std/fs/testing.nomi:check	ran
+std/fs/testing.nomi:check	ran
+std/fs/testing.nomi:check	ran
+std/fs/testing.nomi:check	ran
 std/fs/testing.nomi:conformance	ran
 std/fs/testing.nomi:dir	ran
 std/fs/testing.nomi:first	ran
@@ -3621,12 +3681,14 @@ std/fs/testing.nomi:rule_closed	ran
 std/fs/testing.nomi:rule_copy	ran
 std/fs/testing.nomi:rule_copy_rename_link	ran
 std/fs/testing.nomi:rule_create_dir	ran
+std/fs/testing.nomi:rule_create_link	ran
 std/fs/testing.nomi:rule_dangling	ran
 std/fs/testing.nomi:rule_dir	ran
 std/fs/testing.nomi:rule_dir_closed	ran
 std/fs/testing.nomi:rule_dir_escape	ran
 std/fs/testing.nomi:rule_dir_reach	ran
 std/fs/testing.nomi:rule_dir_temp	ran
+std/fs/testing.nomi:rule_disk_usage	ran
 std/fs/testing.nomi:rule_exists	ran
 std/fs/testing.nomi:rule_file	ran
 std/fs/testing.nomi:rule_file_missing	ran
@@ -3644,6 +3706,7 @@ std/fs/testing.nomi:rule_lock_read_only	ran
 std/fs/testing.nomi:rule_lock_shared	ran
 std/fs/testing.nomi:rule_lock_timeout	ran
 std/fs/testing.nomi:rule_metadata	ran
+std/fs/testing.nomi:rule_metadata_fields	ran
 std/fs/testing.nomi:rule_missing_parent	ran
 std/fs/testing.nomi:rule_new	ran
 std/fs/testing.nomi:rule_read_dir	ran
@@ -3657,9 +3720,13 @@ std/fs/testing.nomi:rule_rename	ran
 std/fs/testing.nomi:rule_rename_missing	ran
 std/fs/testing.nomi:rule_replace	ran
 std/fs/testing.nomi:rule_set_mode	ran
+std/fs/testing.nomi:rule_set_owner	ran
+std/fs/testing.nomi:rule_set_times	ran
 std/fs/testing.nomi:rule_sorted	ran
 std/fs/testing.nomi:rule_symlink	ran
 std/fs/testing.nomi:rule_sync	ran
+std/fs/testing.nomi:rule_touch	ran
+std/fs/testing.nomi:rule_truncate	ran
 std/fs/testing.nomi:rule_walk	ran
 std/fs/testing.nomi:rule_walk_missing	ran
 std/fs/testing.nomi:rule_within	ran
@@ -4116,6 +4183,8 @@ std/http/testing.nomi:open_websocket default 2	ran
 std/http/testing.nomi:open_websocket default 3	ran
 std/http/testing.nomi:request	ran
 std/http/testing.nomi:with_server	ran
+std/http/testing.nomi:with_server	ran
+std/http/testing.nomi:with_server	ran
 std/http/testing.nomi:with_server default 2	ran
 std/http/testing.nomi:with_server default 3	ran
 std/http/testing.nomi:with_server default 4	ran
@@ -4302,6 +4371,7 @@ std/jwt.nomi:SigningKey.hs256	ran
 std/jwt.nomi:SigningKey.ps256	ran
 std/jwt.nomi:SigningKey.rs256	ran
 std/jwt.nomi:SigningKey.verifying_key	ran
+std/jwt.nomi:SigningKey.with_private	ran
 std/jwt.nomi:Validation.audience default	ran
 std/jwt.nomi:Validation.issuer default	ran
 std/jwt.nomi:Validation.leeway default	ran
@@ -4313,12 +4383,12 @@ std/jwt.nomi:VerifyingKey.es256	ran
 std/jwt.nomi:VerifyingKey.hs256	ran
 std/jwt.nomi:VerifyingKey.ps256	ran
 std/jwt.nomi:VerifyingKey.rs256	ran
+std/jwt.nomi:VerifyingKey.with_public	ran
 std/jwt.nomi:check_claims	ran
 std/jwt.nomi:check_header	ran
 std/jwt.nomi:checked_secret	ran
 std/jwt.nomi:decoded	ran
 std/jwt.nomi:keyed	ran
-std/jwt.nomi:kind	ran
 std/jwt.nomi:kind_check	ran
 std/jwt.nomi:object	ran
 std/jwt.nomi:part	ran
@@ -4904,6 +4974,7 @@ std/tls.nomi:Certificate.from_pem	NETWORK: declared in std/http, std/net or std/
 std/tls.nomi:Certificate.info	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Certificate.load	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:CertificateInfo.of_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ChannelBinding.name	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:CipherSuite.insecure	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:CipherSuite.name_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:CipherSuite.of_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4948,11 +5019,13 @@ std/tls.nomi:ServerConfig.session_tickets default	NETWORK: declared in std/http,
 std/tls.nomi:ServerConfig.verify default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Version.number	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Version.of_number	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:channel_binding	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:client	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:curve_names	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:dial	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:dial default 2	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:dial default 3	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:export_keying_material	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:listen	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:roots_files	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:roots_kind	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -5069,6 +5142,7 @@ std/uuid.nomi:uuid.Uuid.to_json_field	ran
 std/uuid.nomi:with_variant	ran
 std/uuid.nomi:with_version	ran
 std/websocket.nomi:AcceptOptions.allowed_origins default	ran
+std/websocket.nomi:AcceptOptions.compress default	ran
 std/websocket.nomi:AcceptOptions.headers default	ran
 std/websocket.nomi:AcceptOptions.idle_timeout default	ran
 std/websocket.nomi:AcceptOptions.max_message_size default	ran
@@ -5084,6 +5158,7 @@ std/websocket.nomi:WebSocket.id	ran
 std/websocket.nomi:WebSocket.over	ran
 std/websocket.nomi:WebSocket.over default 3	ran
 std/websocket.nomi:WebSocket.over default 4	ran
+std/websocket.nomi:WebSocket.over default 5	ran
 std/websocket.nomi:WebSocket.ping	ran
 std/websocket.nomi:WebSocket.ping default 2	ran
 std/websocket.nomi:WebSocket.protocol	ran

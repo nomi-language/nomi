@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 739
-declared-cases 4207
+records 742
+declared-cases 4217
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -4716,6 +4716,15 @@ T ok <root>/tests/20-data-access/http_middleware_test.nomi :: method_override le
 T ok <root>/tests/20-data-access/http_middleware_test.nomi :: method_override reads only a POST, and only within the body limit
 T test result: ok. 23 passed, 0 failed
 T
+C 20-data-access/jwt_algorithms_test.nomi
+E 0
+N 3
+H b8ea745f6f57d8f787441811228d949e455ac0e893e9624ada34c1d682b92306
+T ok <root>/tests/20-data-access/jwt_algorithms_test.nomi :: each algorithm verifies a token OpenSSL signed
+T ok <root>/tests/20-data-access/jwt_algorithms_test.nomi :: a token is refused under a key of another algorithm, even of its kind
+T ok <root>/tests/20-data-access/jwt_algorithms_test.nomi :: each algorithm signs a token it then verifies
+T test result: ok. 3 passed, 0 failed
+T
 C 20-data-access/jwt_test.nomi
 E 0
 N 10
@@ -4762,6 +4771,17 @@ T ok <root>/tests/20-data-access/sessions_test.nomi :: expiry / a session ends a
 T ok <root>/tests/20-data-access/sessions_test.nomi :: expiry / an idle session ends, and a request moves its timeout along
 T ok <root>/tests/20-data-access/sessions_test.nomi :: expiry / a request's session work takes one time, however long its handler runs
 T test result: ok. 14 passed, 0 failed
+T
+C 20-data-access/signature_schemes_test.nomi
+E 0
+N 5
+H a3448d3f18952a73607a899bbd41f93120d6fe2729e8636c82b861467f700a89
+T ok <root>/tests/20-data-access/signature_schemes_test.nomi :: each scheme checks a signature OpenSSL made, and only for its message
+T ok <root>/tests/20-data-access/signature_schemes_test.nomi :: an ECDSA key's usual scheme is its curve's, and a signature of another hash fails
+T ok <root>/tests/20-data-access/signature_schemes_test.nomi :: each new scheme signs what it then checks
+T ok <root>/tests/20-data-access/signature_schemes_test.nomi :: each RSA-OAEP hash decrypts what OpenSSL encrypted, and only with its label
+T ok <root>/tests/20-data-access/signature_schemes_test.nomi :: each RSA-OAEP hash decrypts what it encrypted, and other keys refuse
+T test result: ok. 5 passed, 0 failed
 T
 C 20-data-access/signatures_test.nomi
 E 0
@@ -4876,6 +4896,14 @@ N 2
 H 7f35e7aad80380c6b32e67768132b051338f8303387687732bc29616fa200392
 T ok <root>/tests/20-data-access/websocket_chat/chat_test.nomi :: a chat room / a message reaches every member
 T ok <root>/tests/20-data-access/websocket_chat/chat_test.nomi :: a chat room / a member alone hears their own message
+T test result: ok. 2 passed, 0 failed
+T
+C 20-data-access/websocket_compression_test.nomi
+E 0
+N 2
+H 650e4d95ed9da471c5ea551e2868a114e2dca57bd2fd8db9f3295b3d37b7c860
+T ok <root>/tests/20-data-access/websocket_compression_test.nomi :: a server that compresses takes a browser's offer, and messages cross compressed
+T ok <root>/tests/20-data-access/websocket_compression_test.nomi :: a server that does not compress takes no offer
 T test result: ok. 2 passed, 0 failed
 T
 C 20-data-access/websocket_test.nomi

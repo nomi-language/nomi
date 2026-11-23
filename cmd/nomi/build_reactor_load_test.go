@@ -67,9 +67,17 @@ end
 // reactor already had through crypto/tls; std::compress 35 KB and 128 KB;
 // UDP, Unix and inherited sockets 38 KB, full only; and compiler work the
 // rest.
+//
+// Later the same day the rest of std's host capabilities merged together:
+// std::terminal, std::system, the monotonic clock, process signals,
+// std::signals, file times, links and owners, the polling watcher, more
+// signature and cipher algorithms, TLS channel binding, WebSocket
+// compression and the byte and text helpers. Both reactors then declared
+// 384 KiB more, 16.56 MiB and 13.31 MiB. That growth was measured as one
+// sum and not per capability.
 const (
-	reactorMemoryBound     = 16_973_824 + 256<<10
-	leanReactorMemoryBound = 13_565_952 + 256<<10
+	reactorMemoryBound     = 17_367_040 + 256<<10
+	leanReactorMemoryBound = 13_959_168 + 256<<10
 )
 
 // wasmMemoryMinimum is the initial size in bytes the module's memory

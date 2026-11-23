@@ -46,12 +46,18 @@ bytes.nomi:Bytes.equal	ran
 bytes.nomi:Bytes.index_of	ran
 bytes.nomi:Bytes.index_of_any	ran
 bytes.nomi:Bytes.index_of_byte	ran
+bytes.nomi:Bytes.index_of_none	ran
 bytes.nomi:Bytes.inspect	ran
 bytes.nomi:Display.to_string for Bytes	ran
 bytes.nomi:bytes.Builder.new default 1	ran
 bytes.nomi:bytes.Bytes.index_of default 3	ran
+bytes.nomi:bytes.Bytes.index_of default 4	ran
 bytes.nomi:bytes.Bytes.index_of_any default 3	ran
+bytes.nomi:bytes.Bytes.index_of_any default 4	ran
 bytes.nomi:bytes.Bytes.index_of_byte default 3	ran
+bytes.nomi:bytes.Bytes.index_of_byte default 4	ran
+bytes.nomi:bytes.Bytes.index_of_none default 3	ran
+bytes.nomi:bytes.Bytes.index_of_none default 4	ran
 bytes.nomi:join_debug_parts	ran
 bytes/cursor.nomi:Cursor.inspect	ran
 bytes/cursor.nomi:Cursor.is_at_end	ran
@@ -650,6 +656,11 @@ results.nomi:Infallible.equal	NEVER: a parameter is Infallible, so nothing can c
 results.nomi:Infallible.hash	NEVER: a parameter is Infallible, so nothing can call it
 results.nomi:Infallible.inspect	NEVER: a parameter is Infallible, so nothing can call it
 results.nomi:Infallible.to_string	NEVER: a parameter is Infallible, so nothing can call it
+signals.nomi:Error.to_string	ran
+signals.nomi:Signal.to_string	ran
+signals.nomi:each	ran
+signals.nomi:handle_each	ran
+signals.nomi:receiver	ran
 signatures.nomi:KeyKind.to_string	ran
 signatures.nomi:PrivateKey.inspect	ran
 signatures.nomi:PrivateKey.kind	ran
@@ -659,10 +670,10 @@ signatures.nomi:PublicKey.inspect	ran
 signatures.nomi:PublicKey.kind	ran
 signatures.nomi:PublicKey.to_der	ran
 signatures.nomi:PublicKey.to_string	ran
+signatures.nomi:encryption_code	ran
+signatures.nomi:kind_code	ran
 signatures.nomi:kind_of	ran
-signatures.nomi:scheme_kind	ran
-signatures.nomi:scheme_name	ran
-signatures.nomi:scheme_number	ran
+signatures.nomi:scheme_code	ran
 signatures.nomi:usual_scheme	ran
 strings.nomi:Codepoint.find_all_in	ran
 strings.nomi:Codepoint.find_in	ran
