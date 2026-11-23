@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"net/http/httptrace"
@@ -303,20 +304,30 @@ func Send(
 	ex := &exchange{resp: resp}
 	if !stream {
 		defer resp.Body.Close()
-		r := io.Reader(resp.Body)
-		if maxBody >= 0 {
-			r = io.LimitReader(resp.Body, maxBody+1)
-		}
-		b, err := io.ReadAll(r)
+		b, tooLarge, err := readAtMost(resp.Body, maxBody)
 		if err != nil {
 			return fail(errorParts(ctx, req, err)...)
 		}
-		if maxBody >= 0 && int64(len(b)) > maxBody {
+		if tooLarge {
 			return fail("BodyTooLarge", fmt.Sprint(maxBody))
 		}
 		ex.body, ex.read = b, true
 	}
 	return rt.Ok[rt.HTTPExchange, *rt.List[string]](rt.NewHTTPExchange(ex))
+}
+
+// readAtMost reads body to its end, or, when max is not negative, to max
+// bytes and one more, which is too large. It never asks body for more, so
+// a response Go's transport decodes, a gzip body of a few kilobytes that
+// expands to gigabytes, is decoded no further than that. A max past what
+// int64 counts, saturated, is no limit.
+func readAtMost(body io.Reader, max int64) ([]byte, bool, error) {
+	if max < 0 || max == math.MaxInt64 {
+		b, err := io.ReadAll(body)
+		return b, false, err
+	}
+	b, err := io.ReadAll(io.LimitReader(body, max+1))
+	return b, err == nil && int64(len(b)) > max, err
 }
 
 // errorParts names the http.Error variant a failed request is, and its

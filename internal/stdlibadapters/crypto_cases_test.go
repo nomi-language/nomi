@@ -90,27 +90,29 @@ func cryptoCases() map[string][]hostCase {
 			args(hBytes(""), hBytes(""), hInt(2), hInt(16)),
 			args(hBytes("p"), hBytes("s"), hInt(1), hInt(33)),
 		),
-		// RFC 5869, appendix A.1's inputs, the limit's edge, and a length
-		// past int64.
-		"hash.hkdf_sha256": cases(
-			args(hBytes(hkdfSecret), hBytes(hkdfSalt), hBytes(hkdfInfo), hInt(42)),
-			args(hBytes(""), hBytes(""), hBytes(""), hInt(8160)),
-			args(hBytes("s"), hBytes(""), hBytes(""), hInt(8161)),
-			args(hBytes("s"), hBytes(""), hBytes(""), hBig("100000000000000000000000")),
+		// RFC 5869, appendix A.1's inputs over SHA-256, SHA-512, SHA3-256
+		// and BLAKE2s, the limit's edge, and a length past int64.
+		"hash.hkdf_by": cases(
+			args(hInt(0), hBytes(hkdfSecret), hBytes(hkdfSalt), hBytes(hkdfInfo), hInt(42)),
+			args(hInt(1), hBytes(hkdfSecret), hBytes(hkdfSalt), hBytes(hkdfInfo), hInt(42)),
+			args(hInt(7), hBytes(hkdfSecret), hBytes(hkdfSalt), hBytes(hkdfInfo), hInt(42)),
+			args(hInt(12), hBytes(hkdfSecret), hBytes(hkdfSalt), hBytes(hkdfInfo), hInt(42)),
+			args(hInt(0), hBytes(""), hBytes(""), hBytes(""), hInt(8160)),
+			args(hInt(0), hBytes("s"), hBytes(""), hBytes(""), hInt(8161)),
+			args(hInt(1), hBytes("s"), hBytes(""), hBytes(""), hInt(16321)),
+			args(hInt(0), hBytes("s"), hBytes(""), hBytes(""), hBig("100000000000000000000000")),
 		),
-		"hash.hkdf_sha512": cases(
-			args(hBytes(hkdfSecret), hBytes(hkdfSalt), hBytes(hkdfInfo), hInt(42)),
-			args(hBytes("s"), hBytes(""), hBytes(""), hInt(16321)),
+		"hash.hkdf_extract_by": cases(
+			args(hInt(0), hBytes(hkdfSecret), hBytes(hkdfSalt)),
+			args(hInt(1), hBytes(hkdfSecret), hBytes(hkdfSalt)),
+			args(hInt(2), hBytes(""), hBytes("")),
+			args(hInt(11), hBytes(""), hBytes("")),
 		),
-		"hash.hkdf_extract_sha256": cases(args(hBytes(hkdfSecret), hBytes(hkdfSalt)), args(hBytes(""), hBytes(""))),
-		"hash.hkdf_extract_sha512": cases(args(hBytes(hkdfSecret), hBytes(hkdfSalt)), args(hBytes(""), hBytes(""))),
-		"hash.hkdf_expand_sha256": cases(
-			args(hBytes(mustHex("077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5")), hBytes(hkdfInfo), hInt(42)),
-			args(hBytes("k"), hBytes(""), hInt(8161)),
-		),
-		"hash.hkdf_expand_sha512": cases(
-			args(hBytes(strings.Repeat("k", 64)), hBytes(hkdfInfo), hInt(100)),
-			args(hBytes("k"), hBytes(""), hInt(16321)),
+		"hash.hkdf_expand_by": cases(
+			args(hInt(0), hBytes(mustHex("077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5")), hBytes(hkdfInfo), hInt(42)),
+			args(hInt(1), hBytes(strings.Repeat("k", 64)), hBytes(hkdfInfo), hInt(100)),
+			args(hInt(0), hBytes("k"), hBytes(""), hInt(8161)),
+			args(hInt(1), hBytes("k"), hBytes(""), hInt(16321)),
 		),
 		"signatures/host.generate_ed25519": {{args: args(), shapeOnly: true}},
 		"signatures/host.generate_p256":    {{args: args(), shapeOnly: true}},
