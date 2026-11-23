@@ -11795,7 +11795,7 @@ func (c *checker) callIsGeneric(n *ast.Call, ft *FuncType) bool {
 // call n bind, in the order the call writes them (spec §5
 // *Locally-determined bindings and turbofish*, §8 *Calls and
 // qualification*), and whether they are a type's own, which take their
-// declared defaults (§5 *Default type arguments*). callee is the function
+// declared defaults (§4 *Default type arguments*). callee is the function
 // the call reaches or, for a construction, the type it builds.
 //
 //   - A constructor takes its type's own parameters in declaration order: a
