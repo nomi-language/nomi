@@ -289,7 +289,7 @@ func lowerTopLevelDerive(conf *ast.ImplConformance, nodes []ast.Node, index int,
 		// position in the pre-lowering node list), but the origin a
 		// diagnostic reports is the declaration it names — that is the
 		// source the programmer navigates to.
-		site := synthSite{origin: synthOriginConformance, index: index, wrapping: wrappingDistincts(decls)}
+		site := synthSite{origin: synthOriginConformance, index: index}
 		site.line, site.col = declPos(decl)
 		foreign := typeDeclsInNodeList(nodes)[recvName] != decl
 		if foreign {

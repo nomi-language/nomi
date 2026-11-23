@@ -9827,7 +9827,7 @@ H 35acb010380e426fc3b27cc2e71d0bbda566f541b00832d9e8a3a77839c69ee2
 T ok <dir>/generics_test.nomi :: generic structs enums interfaces and functions preserve types
 T test result: ok. 1 passed, 0 failed
 T
-C tests/11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi@fe195bf478e3b5ba
+C tests/11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi@249ff7b0af8a0d7d
 E 0
 N 0
 H 06b4791bfbd074593fb0d61aa7018e23008fe76120aeb437fb42ab7dc805b2ec

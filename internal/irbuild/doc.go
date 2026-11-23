@@ -582,7 +582,7 @@
 // Dynamic and the collections, and std's Debug of the scalars, the
 // collections, Dynamic, Context, Unit, a channel's halves, an Arm and a
 // Task, which the machine renders, and std's
-// Display of Int, Float, Bool, True, False, String and Decimal, which
+// Display of Int, Float, String and Decimal, which
 // `Display.to_string` renders as an interpolation hole does:
 // `displayCall`), and a
 // derived impl by its interface and the form of its type (a struct's, an
@@ -1037,7 +1037,18 @@
 // part by its own record and lays the texts out structurally, a std
 // container calls std's instance, and a declared type calls the impl
 // function the record names, reached from its declaration as a recorded
-// call's function is (`displayImpl`, `recordedCallPlan`). The route is the
+// call's function is (`displayImpl`, `recordedCallPlan`). A declared type
+// whose Display is derived writes no function (analysis's
+// derivesByShape): the record says it renders by its shape, and it is an
+// `ir.Render` that names the Display body of each nominal part at any
+// depth, each read from the record of the part's type
+// (`nestedDisplayImpls`, `recordedRenderBody`, which reads Debug's nested
+// bodies too); the machine renders the value by its shape
+// (rt.DisplayShapeText) through them, a std container part as std's impl
+// writes it (`machineDisplays`). `T.to_string(x)` for such a type names
+// Display's own function and lowers as `Display.to_string(x)` does
+// (`displayCall`), and so does a box's thunk for a std container whose
+// Display is derived (Option, Result: `irStdBoxPlan`, `stdProgThunk`). The route is the
 // record's; the builder declines a record its lowered kind does not fit.
 // In an instance, the rendering of a type parameter is the checker's at
 // the instance's types (`displayAt`, analysis.FileAnalysis.DisplayAt).
@@ -1801,7 +1812,7 @@
 // `Hashable.hash` thunk is the derive mix a direct call lowers
 // (`tupleHashOf`, irtuplehash.go), whose Display is a container's
 // structural rendering (`irDisplayErasedContainer`, the VM's
-// `displayStructural`), and whose `ToJson.to_json` thunk is the object of
+// `displayShape`), and whose `ToJson.to_json` thunk is the object of
 // its fields a direct call lowers (`recordToJsonOf`, irrecordjson.go, which
 // also lowers a bounded `T.from_json` at a record).
 //

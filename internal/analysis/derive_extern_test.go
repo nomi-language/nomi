@@ -86,33 +86,15 @@ func TestDeriveExternTypeComparableIsEqual(t *testing.T) {
 }
 
 // TestDeriveExternTypeDebugAndDisplayAreNameOnly pins a host type's
-// derived Display, whose body is the static bare type name (the
-// declaration carries no payload shape), and its derived Debug, which
-// writes no function and renders as the bare name too.
+// derived Debug and Display: each writes no function, and rt renders a
+// host value with no body by its bare type name.
 func TestDeriveExternTypeDebugAndDisplayAreNameOnly(t *testing.T) {
 	src := `pub host type Tok
 derive Debug for Tok
 derive Display for Tok`
-	// A derived Debug writes no function: rt renders a host value with no
-	// body by its bare type name.
-	if fn := synthMethodForSource(t, src, "inspect", "Debug", "Tok"); fn != nil {
-		t.Errorf("derive Debug for host type Tok writes `fn inspect`, want no function")
-	}
-	for method, iface := range map[string]string{"to_string": "Display"} {
-		fn := synthMethodForSource(t, src, method, iface, "Tok")
-		if fn == nil {
-			t.Fatalf("no synthesized %s impl (fn %s) for host type Tok", iface, method)
-		}
-		if len(fn.Body.Stmts) != 1 {
-			t.Fatalf("%s: expected 1-stmt body, got %d", iface, len(fn.Body.Stmts))
-		}
-		es, ok := fn.Body.Stmts[0].(*ast.ExprStmt)
-		if !ok {
-			t.Fatalf("%s: expected ExprStmt, got %T", iface, fn.Body.Stmts[0])
-		}
-		sl, ok := es.Expr.(*ast.StringLit)
-		if !ok || sl.Value != "Tok" {
-			t.Errorf("%s: expected body == StringLit(\"Tok\"), got %T %v", iface, es.Expr, es.Expr)
+	for method, iface := range map[string]string{"inspect": "Debug", "to_string": "Display"} {
+		if fn := synthMethodForSource(t, src, method, iface, "Tok"); fn != nil {
+			t.Errorf("derive %s for host type Tok writes `fn %s`, want no function", iface, method)
 		}
 	}
 }

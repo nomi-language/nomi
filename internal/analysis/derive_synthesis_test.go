@@ -1047,54 +1047,57 @@ derive Comparable for Pair`
 }
 
 // ---------------------------------------------------------------------------
-// Debug derive
+// Debug and Display derives
 // ---------------------------------------------------------------------------
 
-// TestDeriveDebugWritesABlockWithNoFunction: `derive Debug` lowers to an
-// `impl Debug for T` block that writes no function, for every shape a
-// derive takes (a struct, an empty struct, an enum, a distinct, a marker,
-// a generic struct, a host type), in the synthesized band, with its
-// header at the derive and the receiver applied to a generic type's
-// parameters. Debug renders such a type by its shape (derivesByShape).
-func TestDeriveDebugWritesABlockWithNoFunction(t *testing.T) {
-	for _, c := range []struct{ name, src, recv string }{
-		{"Point", "struct Point\n    x: Int\nend\nderive Debug for Point", "Point"},
-		{"Empty", "struct Empty\nend\nderive Debug for Empty", "Empty"},
-		{"Shape", "enum Shape\n    Dot\n    Circle(Float)\n    Rect{w: Int}\nend\nderive Debug for Shape", "Shape"},
-		{"Id", "type Id Int\nderive Debug for Id", "Id"},
-		{"Expired", "type Expired\nderive Debug for Expired", "Expired"},
-		{"Box", "struct Box<T>\n    value: T\nend\nderive Debug for Box", "Box<T>"},
-		{"Tok", "pub host type Tok\nderive Debug for Tok", "Tok"},
-	} {
-		nodes, err := parser.Parse(lexer.Lex(c.src))
-		if err != nil {
-			t.Fatalf("%s: parse: %v", c.name, err)
-		}
-		nodes, errs := LowerDerives(nodes)
-		if len(errs) > 0 {
-			t.Fatalf("%s: %v", c.name, errs)
-		}
-		var blocks []*ast.ImplBlock
-		for _, n := range nodes {
-			if blk, ok := n.(*ast.ImplBlock); ok && TypeExprBaseName(blk.Interface) == "Debug" {
-				blocks = append(blocks, blk)
+// TestDeriveDebugAndDisplayWriteABlockWithNoFunction: `derive Debug` and
+// `derive Display` lower to an impl block of the interface that writes no
+// function, for every shape a derive takes (a struct, an empty struct, an
+// enum, a distinct, a marker, a generic struct, a host type), in the
+// synthesized band, with its header at the derive and the receiver
+// applied to a generic type's parameters. The interface renders such a
+// type by its shape (derivesByShape).
+func TestDeriveDebugAndDisplayWriteABlockWithNoFunction(t *testing.T) {
+	for _, iface := range []string{"Debug", "Display"} {
+		for _, c := range []struct{ name, src, recv string }{
+			{"Point", "struct Point\n    x: Int\nend\n", "Point"},
+			{"Empty", "struct Empty\nend\n", "Empty"},
+			{"Shape", "enum Shape\n    Dot\n    Circle(Float)\n    Rect{w: Int}\nend\n", "Shape"},
+			{"Id", "type Id Int\n", "Id"},
+			{"Expired", "type Expired\n", "Expired"},
+			{"Box", "struct Box<T>\n    value: T\nend\n", "Box<T>"},
+			{"Tok", "pub host type Tok\n", "Tok"},
+		} {
+			nodes, err := parser.Parse(lexer.Lex(c.src + "derive " + iface + " for " + c.name))
+			if err != nil {
+				t.Fatalf("%s %s: parse: %v", iface, c.name, err)
 			}
-		}
-		if len(blocks) != 1 {
-			t.Fatalf("%s: %d Debug blocks, want 1", c.name, len(blocks))
-		}
-		blk := blocks[0]
-		if len(blk.Items) != 0 {
-			t.Errorf("%s: the derived Debug block writes %d items, want none", c.name, len(blk.Items))
-		}
-		if !IsSynthesizedLine(blk.Line) || IsSynthesizedLine(blk.Interface.LineNum()) {
-			t.Errorf("%s: the block is at line %d with its header at line %d, want the band and the derive", c.name, blk.Line, blk.Interface.LineNum())
-		}
-		if got := blk.Receiver.TypeString(); got != c.recv {
-			t.Errorf("%s: receiver %s, want %s", c.name, got, c.recv)
-		}
-		if !derivesByShape(blk) {
-			t.Errorf("%s: derivesByShape does not answer for the derived block", c.name)
+			nodes, errs := LowerDerives(nodes)
+			if len(errs) > 0 {
+				t.Fatalf("%s %s: %v", iface, c.name, errs)
+			}
+			var blocks []*ast.ImplBlock
+			for _, n := range nodes {
+				if blk, ok := n.(*ast.ImplBlock); ok && TypeExprBaseName(blk.Interface) == iface {
+					blocks = append(blocks, blk)
+				}
+			}
+			if len(blocks) != 1 {
+				t.Fatalf("%s %s: %d %s blocks, want 1", iface, c.name, len(blocks), iface)
+			}
+			blk := blocks[0]
+			if len(blk.Items) != 0 {
+				t.Errorf("%s %s: the derived block writes %d items, want none", iface, c.name, len(blk.Items))
+			}
+			if !IsSynthesizedLine(blk.Line) || IsSynthesizedLine(blk.Interface.LineNum()) {
+				t.Errorf("%s %s: the block is at line %d with its header at line %d, want the band and the derive", iface, c.name, blk.Line, blk.Interface.LineNum())
+			}
+			if got := blk.Receiver.TypeString(); got != c.recv {
+				t.Errorf("%s %s: receiver %s, want %s", iface, c.name, got, c.recv)
+			}
+			if !derivesByShape(blk) {
+				t.Errorf("%s %s: derivesByShape does not answer for the derived block", iface, c.name)
+			}
 		}
 	}
 }

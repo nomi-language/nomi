@@ -23,7 +23,7 @@ func TestUniversalDebug_FunctionTypedPositionalPayloadChecks(t *testing.T) {
 }
 
 func TestUniversalDebug_PayloadBindingHasItsOwnPosition(t *testing.T) {
-	nodes, err := parser.Parse(lexer.Lex("enum Handler\n  Num Int\n  Other\nend\n\nderive Display for Handler\n"))
+	nodes, err := parser.Parse(lexer.Lex("enum Handler\n  Num Int\n  Other\nend\n\nderive Hashable for Handler\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +35,7 @@ func TestUniversalDebug_PayloadBindingHasItsOwnPosition(t *testing.T) {
 		}
 	}
 	if fn == nil {
-		t.Fatal("no Display impl derived")
+		t.Fatal("no Hashable impl derived")
 	}
 	var bindings int
 	for _, s := range fn.Body.Stmts {

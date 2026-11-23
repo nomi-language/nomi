@@ -437,7 +437,7 @@ func irScalarRangeElem(elem kind) bool {
 // (irErases), and renders as itself. A box whose value holds k itself (a
 // `List<Display>` boxed into Display) names k's implementers once: the
 // walk that reaches k again inside them adds nothing.
-func (bl *irScalarBuilder) existentialDebugImpls(k kind) ([]ir.DebugImpl, bool) {
+func (bl *irScalarBuilder) existentialDebugImpls(k kind) ([]ir.PartImpl, bool) {
 	if irConjKind(k) {
 		// A conjunction holds a value of a type implementing every member,
 		// so the implementers of one name its Debug.
@@ -456,8 +456,8 @@ func (bl *irScalarBuilder) existentialDebugImpls(k kind) ([]ir.DebugImpl, bool) 
 		// A std instance's body at a program's interface or at std's
 		// Display or Debug (`List.inspect<Show>`, `List.inspect<Debug>`):
 		// the implementers and boxes are the program's, in every unit.
-		var impls []ir.DebugImpl
-		seen := map[ir.DebugImpl]bool{}
+		var impls []ir.PartImpl
+		seen := map[ir.PartImpl]bool{}
 		held := false
 		for _, og := range s.program {
 			if og == nil {
@@ -485,7 +485,7 @@ func (bl *irScalarBuilder) existentialDebugImpls(k kind) ([]ir.DebugImpl, bool) 
 		// The program's other files implement and box into the interface
 		// too: `struct Pool { conn: Conn }` in the file that declares
 		// Conn, and `impl Conn for Memory` in the file that builds one.
-		seen := make(map[ir.DebugImpl]bool, len(impls))
+		seen := make(map[ir.PartImpl]bool, len(impls))
 		for _, im := range impls {
 			seen[im] = true
 		}
@@ -514,7 +514,7 @@ func (bl *irScalarBuilder) existentialDebugImpls(k kind) ([]ir.DebugImpl, bool) 
 // impl of the interface is one of its declaration at k's arguments. found
 // says the unit implements or boxes into the interface; ok is false when
 // some implementer's Debug cannot be named.
-func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls []ir.DebugImpl, found, ok bool) {
+func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls []ir.PartImpl, found, ok bool) {
 	of := func(d *ifaceDef) bool {
 		if same {
 			return d == k.iface

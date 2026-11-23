@@ -29,17 +29,14 @@ bool.nomi:Bool.compare	ran
 bool.nomi:Bool.equal	ran
 bool.nomi:Bool.hash	ran
 bool.nomi:Bool.inspect	ran
-bool.nomi:Bool.to_string	ran
 bool.nomi:False.compare	ran
 bool.nomi:False.equal	ran
 bool.nomi:False.hash	ran
 bool.nomi:False.inspect	ran
-bool.nomi:False.to_string	ran
 bool.nomi:True.compare	ran
 bool.nomi:True.equal	ran
 bool.nomi:True.hash	ran
 bool.nomi:True.inspect	ran
-bool.nomi:True.to_string	ran
 bytes.nomi:Builder.inspect	ran
 bytes.nomi:Builder.new	ran
 bytes.nomi:Byte.BitwiseAnd<Byte, Byte>.bitwise_and	ran
@@ -172,30 +169,24 @@ calendar.nomi:DateTimePattern.parse	ran
 calendar.nomi:Days.compare	ran
 calendar.nomi:Days.equal	ran
 calendar.nomi:Days.hash	ran
-calendar.nomi:Days.to_string	ran
 calendar.nomi:Error.equal	ran
 calendar.nomi:Error.of	ran
 calendar.nomi:Error.to_string	ran
 calendar.nomi:Hours.compare	ran
 calendar.nomi:Hours.equal	ran
 calendar.nomi:Hours.hash	ran
-calendar.nomi:Hours.to_string	ran
 calendar.nomi:Microseconds.compare	ran
 calendar.nomi:Microseconds.equal	ran
 calendar.nomi:Microseconds.hash	ran
-calendar.nomi:Microseconds.to_string	ran
 calendar.nomi:Milliseconds.compare	ran
 calendar.nomi:Milliseconds.equal	ran
 calendar.nomi:Milliseconds.hash	ran
-calendar.nomi:Milliseconds.to_string	ran
 calendar.nomi:Minutes.compare	ran
 calendar.nomi:Minutes.equal	ran
 calendar.nomi:Minutes.hash	ran
-calendar.nomi:Minutes.to_string	ran
 calendar.nomi:Months.compare	ran
 calendar.nomi:Months.equal	ran
 calendar.nomi:Months.hash	ran
-calendar.nomi:Months.to_string	ran
 calendar.nomi:NaiveDateTime.Add<Days, NaiveDateTime>.add	ran
 calendar.nomi:NaiveDateTime.Add<Duration, NaiveDateTime>.add	ran
 calendar.nomi:NaiveDateTime.Add<Hours, NaiveDateTime>.add	ran
@@ -248,7 +239,6 @@ calendar.nomi:NaiveDateTime.year	ran
 calendar.nomi:Nanoseconds.compare	ran
 calendar.nomi:Nanoseconds.equal	ran
 calendar.nomi:Nanoseconds.hash	ran
-calendar.nomi:Nanoseconds.to_string	ran
 calendar.nomi:OffsetDateTime.Add<Days, OffsetDateTime>.add	ran
 calendar.nomi:OffsetDateTime.Add<Duration, OffsetDateTime>.add	ran
 calendar.nomi:OffsetDateTime.Add<Hours, OffsetDateTime>.add	ran
@@ -285,7 +275,6 @@ calendar.nomi:OffsetDateTime.with_offset	ran
 calendar.nomi:Seconds.compare	ran
 calendar.nomi:Seconds.equal	ran
 calendar.nomi:Seconds.hash	ran
-calendar.nomi:Seconds.to_string	ran
 calendar.nomi:Time.Add<Duration, Time>.add	ran
 calendar.nomi:Time.Subtract<Duration, Time>.subtract	ran
 calendar.nomi:Time.between	ran
@@ -325,11 +314,9 @@ calendar.nomi:Weekday.to_string	ran
 calendar.nomi:Weeks.compare	ran
 calendar.nomi:Weeks.equal	ran
 calendar.nomi:Weeks.hash	ran
-calendar.nomi:Weeks.to_string	ran
 calendar.nomi:Years.compare	ran
 calendar.nomi:Years.equal	ran
 calendar.nomi:Years.hash	ran
-calendar.nomi:Years.to_string	ran
 calendar.nomi:calendar.Date.format default 3	ran
 calendar.nomi:calendar.Date.parse_in default 3	ran
 calendar.nomi:calendar.Date.parse_in default 4	ran
@@ -375,9 +362,7 @@ collation.nomi:collation.Collator.new default 2	ran
 collation.nomi:collation.Collator.new default 3	ran
 collation.nomi:collation.Collator.new default 4	ran
 collation.nomi:collation.Collator.new default 5	ran
-comparable.nomi:Direction.to_string	ran
 comparable.nomi:Ordering.chain	ran
-comparable.nomi:Ordering.to_string	ran
 comparable.nomi:Ordering.variants	ran
 csv/host.nomi:Records.inspect	ran
 currency.nomi:Currency.code	ran
@@ -412,7 +397,6 @@ decimal.nomi:PositiveDecimal.try_from	ran
 decimal.nomi:PositiveDecimal.unchecked	ran
 decimal.nomi:Ratios.try_from	ran
 decimal.nomi:Ratios.unchecked	ran
-decimal.nomi:RoundingMode.to_string	ran
 decimal.nomi:decimal.Decimal.parse_in default 3	ran
 decimal.nomi:decimal.Decimal.parse_percent_in default 3	ran
 duration.nomi:Duration.Add<Duration, Duration>.add	ran
@@ -464,7 +448,6 @@ duration.nomi:unexpected	ran
 duration.nomi:unit	ran
 dynamic.nomi:Dynamic.equal	ran
 dynamic.nomi:Error.to_string	ran
-dynamic.nomi:PathSegment.to_string	ran
 float.nomi:Float.abs	ran
 float.nomi:Float.clamp	ran
 float.nomi:Float.compare	ran
@@ -599,7 +582,6 @@ json.nomi:Instant.to_json	ran
 json.nomi:Int.from_json	ran
 json.nomi:Int.to_json	ran
 json.nomi:Json.Case.equal	ran
-json.nomi:Json.Case.to_string	ran
 json.nomi:Json.DecodeError.to_string	ran
 json.nomi:Json.Error.to_string	ran
 json.nomi:Json.ShapeError.to_string	ran
@@ -734,7 +716,6 @@ strings.nomi:ListStyle.equal	ran
 strings.nomi:ListWidth.equal	ran
 strings.nomi:NonEmptyString.try_from	ran
 strings.nomi:NonEmptyString.unchecked	ran
-strings.nomi:NormalForm.to_string	ran
 strings.nomi:String.Contains<Codepoint>.contains	ran
 strings.nomi:String.Contains<Regex<C>>.contains	ran
 strings.nomi:String.Contains<String>.contains	ran
