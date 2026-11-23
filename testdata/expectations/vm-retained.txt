@@ -3688,6 +3688,7 @@ std/fs/testing.nomi:dir	ran
 std/fs/testing.nomi:first	ran
 std/fs/testing.nomi:in_subdir	ran
 std/fs/testing.nomi:names	ran
+std/fs/testing.nomi:on_a_windows_disk	ran
 std/fs/testing.nomi:on_site	ran
 std/fs/testing.nomi:on_two_handles	ran
 std/fs/testing.nomi:operation_code	ran
