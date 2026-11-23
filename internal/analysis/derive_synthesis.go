@@ -1455,281 +1455,67 @@ func receiverTypeExpr(typeName string, typeParams []ast.TypeParam, line, col int
 	return &ast.GenericType{Name: typeName, Params: params, Line: line, Col: col}
 }
 
-// CheckDeriveBounds walks the file's top-level type decls and, for every
-// `@derive Iface` decorator, verifies that each component type the derived
-// impl will recurse into (struct field, enum variant payload, distinct
-// inner type) has an `Iface` impl visible from this file. Without this
-// check the structural-eq / hash / compare / debug body emitted by the
-// synthesizer compiles fine but blows up at runtime with `Iface.method:
-// no implementation for type 'X'` pointing at a synth-band position —
-// useless for diagnosing the user's actual mistake.
-//
-// The check is run AFTER `defineTopLevel` completes so b.file.Impls is
-// fully populated. By that point, the (T, Iface) entries for the
-// @derive'd types themselves are in b.file.Impls (registered by
-// recordInterfaceImpl via the synthesizer's emitted impl block),
-// which means recursive types
-// (`struct List { head: Int, tail: List }`) and mutually-recursive types
-// (`struct A { b: B }` / `struct B { a: A }` both `@derive Iface`) just
-// look themselves up in the impl table and pass.
-//
-// Type-parameter references (`T` in `struct Box<T> { value: T }`) are
-// recognized by name match against the source decl's TypeParams and
-// skipped — the synthesized fn carries an implicit
-// `T: Iface` bound that the call-site's interface-bound enforcement
-// catches.
-//
-// When impls is nil (typical for `buildTypesFromSource` /
-// BuildFileWithStdlib unit tests that skip the project pipeline), the
-// check is a no-op: we can't tell whether Int / String / Bool genuinely
-// lack impls or are simply missing because no project-level index was
-// built. Returning no errors in that case lets stdlib-less tests
-// continue to exercise the @derive validation pass without false
-// positives.
-//
-// BuildProjectWithCache passes the impl index it is assembling, which is
-// complete for impls by Sweep B-bounds, so the project path gets full
-// project-wide impl knowledge here.
-//
-// Errors are appended to fa.TypeErrors at the @derive arg's position so
-// the squiggle lands on the offending interface name rather than on the
-// type decl. The message names the field/variant/payload so the user
-// knows exactly which component type lacks the impl.
-func CheckDeriveBounds(fa *FileAnalysis, nodes []ast.Node, impls *ProjectImplIndex, fileOf declFiles) []TypeError {
-	if fa == nil || impls == nil {
-		// Single-file path (BuildFileWithStdlib / buildTypesFromSource):
-		// no project-level impl index was built. The check would flag
-		// every primitive-typed field as missing; skip rather than
-		// surface false positives. See doc comment above.
+// CheckDeriveBounds reports, for each `derive ToJson` or `derive FromJson`
+// of a type nodes declare, the parts whose shape std's impls of either do
+// not cover (jsonFieldGap) and a field whose type comes from its default
+// under FromJson (untypedFieldDerive), each at the part. That each part has
+// the derived interface is the checker's demand (checkDerivedParts), which
+// these do not ask: std's `impl ToJson for Map<String, V>` meets a demand of
+// ToJson at a `Map<Int, Int>` by the type's name, and a tuple has no name to
+// demand an impl of. fileOf finds the file that declares an alias a part
+// names.
+func CheckDeriveBounds(fa *FileAnalysis, nodes []ast.Node, fileOf declFiles) []TypeError {
+	if fa == nil {
 		return nil
 	}
 	var errs []TypeError
 	for _, n := range nodes {
-		var typeName string
+		typeName, ok := typeDeclName(n)
+		if !ok {
+			continue
+		}
 		var decorators []ast.Decorator
-		var typeParams []ast.TypeParam
 		switch d := n.(type) {
 		case *ast.StructDef:
-			typeName, decorators, typeParams = d.Name, d.Decorators, d.TypeParams
+			decorators = d.Decorators
 		case *ast.EnumDef:
-			typeName, decorators, typeParams = d.Name, d.Decorators, d.TypeParams
+			decorators = d.Decorators
 		case *ast.TypeDef:
-			typeName, decorators, typeParams = d.Name, d.Decorators, d.TypeParams
-		case *ast.ExternType:
-			// `@derive` on an host type is vacuously satisfied: the
-			// declaration has no components (fields / variant payloads /
-			// inner type) for the synthesized body to recurse into — the
-			// trivial constant bodies dispatch on nothing — so there are
-			// no component-impl requirements to check and no payload
-			// manifest demands to record.
-			continue
-		default:
-			continue
+			decorators = d.Decorators
 		}
-		if len(decorators) == 0 {
-			continue
-		}
-		typeParamSet := make(map[string]bool, len(typeParams))
-		for _, tp := range typeParams {
-			typeParamSet[tp.Name] = true
-		}
-		for i := range decorators {
-			dec := &decorators[i]
+		for _, dec := range decorators {
 			if dec.Name != "derive" {
 				continue
 			}
 			for _, arg := range dec.Args {
-				te, ok := arg.(ast.TypeExpr)
-				if !ok || !deriveSupported[TypeExprBaseName(te)] || !derivesStdInterface(fa, te) {
-					// A derive naming an interface derive does not
-					// write is checkDerivedInterface's one error.
-					continue
+				if te, ok := arg.(ast.TypeExpr); ok && derivesStdInterface(fa, te) {
+					errs = append(errs, checkJsonDeriveParts(fa, fileOf, n, typeName, TypeExprBaseName(te))...)
 				}
-				ifaceName := TypeExprBaseName(te)
-				ifaceLine, ifaceCol := typeExprPos(te, dec.Line, dec.Col)
-				derivePos := Pos{File: fa.FilePath, Line: ifaceLine, Col: ifaceCol}
-				errs = append(errs, checkDeriveComponentTypes(fa, fa, impls, fileOf, n, typeName, ifaceName, derivePos, typeParamSet)...)
 			}
 		}
 	}
 	return errs
 }
 
-// checkDeriveComponentTypes walks one (typeNode, ifaceName) pair and
-// reports each component type that lacks an Iface impl. Component types
-// are: struct fields (StructDef.Fields), enum variant payloads
-// (EnumDef.Variants — DataTypeExpr for positional, Fields for struct
-// variants, EmbeddedTypeExpr for embedded), or the distinct inner
-// (TypeDef.InnerTypeExpr).
-//
-// Each component report names the field/variant/payload so the diagnostic
-// is actionable. Position of the *error* is the @derive arg's site
-// (`derivePos`), not the field's, because that's where the user adds or
-// removes the derive. Recordings, however, carry richer context via
-// DeriveCtx: the @derive position, the offending field's name, and the
-// field's source position. The component's own position drives the
-// Recording.Pos so the missing-impl diagnostic can render "Holder.w on
-// foo.nomi:7" instead of pointing at the bare `@derive` line.
-//
-// Generic-instantiation recursion: when a component's base type itself
-// has an Iface impl AND carries type arguments (e.g. `w: Wrapper<C>`
-// where Wrapper @derives Display), the synthesized Display body on
-// Wrapper will recursively dispatch Display.to_string on its inner
-// C-typed field at runtime. To pre-register that dispatch entry, each
-// TypeArg gets its own Recording attributed to the *current* field
-// (Holder.w), not Wrapper's synth body. Without this, a (Display, C)
-// demand from Holder's perspective is unrecorded and the runtime
-// fails with "Display.to_string: no implementation for type 'C'" at
-// a synth-band position. The recursion uses the same DeriveCtx as the
-// outer field — the user's actionable fix is on Holder's `w` field,
-// not Wrapper's synthesizer.
-//
-// fa is the analysis of the file that declares typeNode, which names the
-// component types; into is that of the file the derived impl belongs to,
-// whose manifest the demands go in. They differ for a derive written for
-// another file's type (CheckForeignDeriveBounds): the impl, and so what its
-// body demands, is the deriving file's, and a check that rebuilds one file
-// and keeps the other must find each demand once, in the file it rebuilt.
-func checkDeriveComponentTypes(fa, into *FileAnalysis, impls *ProjectImplIndex, fileOf declFiles, typeNode ast.Node, typeName, ifaceName string, derivePos Pos, typeParamSet map[string]bool) []TypeError {
-	var errs []TypeError
-	declFA := fa
-	var report func(fa *FileAnalysis, fieldName string, fieldPos Pos, te ast.TypeExpr)
-	report = func(fa *FileAnalysis, fieldName string, fieldPos Pos, te ast.TypeExpr) {
-		if te == nil {
-			return
-		}
-		if target, targetFA := deriveAliasTarget(fa, fileOf, te, map[*Symbol]bool{}); target != te {
-			// `m: Map<Key, Int>` under `typealias Key String`, or
-			// `m: counts.Counts` under another file's alias: the field's
-			// type is the alias's target, read in the file that declares
-			// it, whose impls the body reaches.
-			report(targetFA, fieldName, fieldPos, target)
-			return
-		}
-		if part, what := noEqualityTypeIn(fa, te); part != nil && noEqualityIface[ifaceName] {
-			// A function value and an Iter have no equality, so no hash
-			// or order: the derived impl would compare it.
-			errs = append(errs, TypeError{
-				Line: fieldPos.Line, Col: fieldPos.Col, File: fieldPos.File,
-				Message: fmt.Sprintf("no impl of `%s` for `%s` (required via `derive %s for %s`, field `%s`)",
-					ifaceName, part.TypeString(), ifaceName, typeName, fieldName),
-			}.WithHint(fmt.Sprintf("%s has no equality; write an `impl %s for %s` that leaves the field out", what, ifaceName, typeName)))
-			return
-		}
-		if ifaceName == "ToJson" || ifaceName == "FromJson" {
-			if bad, help := jsonFieldGap(fa, fileOf, te, map[*Symbol]bool{}); bad != nil {
-				errs = append(errs, TypeError{
-					Line: fieldPos.Line, Col: fieldPos.Col, File: fieldPos.File,
-					Message: fmt.Sprintf("no impl of `%s` for `%s` (required via `derive %s for %s`, field `%s`)",
-						ifaceName, bad.TypeString(), ifaceName, typeName, fieldName),
-				}.WithHint(help))
-				return
-			}
-		}
-		if parts, ok := structuralDeriveParts(te, ifaceName); ok {
-			// A tuple or anonymous struct implements the interface when
-			// each part does (spec §12 *Tuples, anonymous structs and
-			// functions*), so the derived body's demand is each part's.
-			for _, p := range parts {
-				report(fa, fieldName, fieldPos, p)
-			}
-			return
-		}
-		baseName := TypeExprBaseName(te)
-		if baseName == "" {
-			// Function/anonymous types — synthesizer doesn't recurse into
-			// these as `Iface.method` callees today; skipping matches what
-			// the runtime would do and avoids a confusing "function type
-			// has no impl" error.
-			return
-		}
-		if typeParamSet[baseName] {
-			// Type-param reference — the implicit `T: Iface` bound carries the
-			// requirement to the call site.
-			return
-		}
-		if base, baseFA, ok := deriveRefinementBase(fa, fileOf, baseName); ok {
-			// A refinement's value is its base's and has the base's impls
-			// (spec §4 *Refinements*), so the derived body's demand is the
-			// base's: `year: Int64` is Int's Comparable. The one derivable
-			// interface that makes a value, FromJson, reads a refinement at
-			// its base and checks its rules (refinement_reads.go), so its
-			// demand is the base's too.
-			report(baseFA, fieldName, fieldPos, base)
-			return
-		}
-		if isInterfaceTypeName(fa, baseName) {
-			// Interface-typed field or payload: the value it holds meets
-			// the interface only as existentialDeriveGap says.
-			errs = append(errs, existentialDeriveGap(fa, te, baseName, ifaceName, typeName, fieldName, fieldPos)...)
-			return
-		}
-		// Build the DeriveCtx once; both the outer-component recording and
-		// any inner type-arg recursions share the same provenance shape:
-		// the user's fix point is the field, not the synthesizer.
-		ctx := &DeriveCtx{
-			Iface:     ifaceName,
-			TypeName:  typeName,
-			DerivePos: derivePos,
-			FieldName: fieldName,
-			FieldPos:  fieldPos,
-		}
-		// Record (component, iface) unconditionally. When the impl
-		// exists, this gives the manifest an entry for the impl that
-		// the synthesized derive body will dispatch through. When the impl is MISSING, DetectMissingImpls
-		// (run later by FinalizeCoherence) consumes the same manifest
-		// entry to surface a "no impl of `Iface` for T" diagnostic with
-		// the field's DeriveCtx provenance. Both consumers want the
-		// recording; the legacy gate that skipped recording for the
-		// missing case forced CheckDeriveBounds to emit its own terser
-		// error and left FinalizeCoherence with nothing to diagnose.
-		//
-		// CheckDeriveBounds no longer emits its own field-impl error
-		// for the missing case. The FinalizeCoherence path
-		// (DetectMissingImpls) renders the richer "no impl of `Iface`
-		// for T" diagnostic with full DeriveCtx provenance. Emitting
-		// both produced two reports for one fix. CheckDeriveBounds's
-		// outer Program().ImplIndex-nil guard already short-circuits the
-		// whole pass for raw-test callers (BuildFile without an
-		// AttachStdlibProjectImpls), so no graceful-degradation branch
-		// is needed here — if we got past that guard, FinalizeCoherence
-		// is the diagnostic owner.
-		if deriveComponentHasEquality(fa, impls, fileOf, baseName, ifaceName) {
-			// A declared type with equality and no impl of its own meets
-			// Equatable and Hashable by it, as a bound does
-			// (structural_bounds.go); its type arguments still must.
-			for _, ta := range typeArgs(te) {
-				errs = append(errs, recordDeriveTypeArg(fa, into, impls, fileOf, ifaceName, ta, ctx, typeParamSet)...)
-			}
-			return
-		}
-		ctx.NoEquality = deriveDemandNoEquality(fa, impls, fileOf, baseName, ifaceName)
-		rec := Recording{
-			Pos:        fieldPos,
-			Kind:       RecordingKindDeriveSynth,
-			Derive:     ctx,
-			TypeOrigin: deriveComponentOrigin(fa, baseName),
-		}
-		into.RecordManifest(baseName, ifaceName, rec)
-		errs = append(errs, stdDeriveGap(fa, impls, baseName, ifaceName, rec)...)
-		if hasInterfaceImpl(fa, impls, baseName, ifaceName) && !phantomTypeArgs(baseName) {
-			// Generic-instantiation recursion: when the base type itself
-			// implements `ifaceName` and is being instantiated with type
-			// arguments, the base type's @derive'd body will dispatch
-			// Iface.method on each TypeArg slot. Attribute those nested
-			// recordings to the *current* field so the diagnostic points
-			// at the user's `w: Wrapper<C>` site, not Wrapper's synth.
-			for _, ta := range typeArgs(te) {
-				errs = append(errs, recordDeriveTypeArg(fa, into, impls, fileOf, ifaceName, ta, ctx, typeParamSet)...)
-			}
-		}
+// checkJsonDeriveParts is CheckDeriveBounds for one derive of ifaceName for
+// typeNode, named typeName, which fa declares.
+func checkJsonDeriveParts(fa *FileAnalysis, fileOf declFiles, typeNode ast.Node, typeName, ifaceName string) []TypeError {
+	if ifaceName != "ToJson" && ifaceName != "FromJson" {
+		return nil
 	}
+	var errs []TypeError
 	eachDeclPart(typeNode, func(p declPart) {
 		if p.te == nil {
 			errs = append(errs, untypedFieldDerive(fa, *p.field, typeName, ifaceName)...)
 			return
 		}
-		report(declFA, p.name, Pos{File: fa.FilePath, Line: p.line, Col: p.col}, p.te)
+		if bad, help := jsonFieldGap(fa, fileOf, p.te, map[*Symbol]bool{}); bad != nil {
+			errs = append(errs, TypeError{
+				Line: p.line, Col: p.col, File: fa.FilePath,
+				Message: fmt.Sprintf("no impl of `%s` for `%s` (required via `derive %s for %s`, field `%s`)",
+					ifaceName, bad.TypeString(), ifaceName, typeName, p.name),
+			}.WithHint(help))
+		}
 	})
 	return errs
 }
@@ -1806,48 +1592,6 @@ func untypedFieldDerive(fa *FileAnalysis, f ast.StructField, typeName, ifaceName
 		Line: f.Line, Col: f.Col, File: fa.FilePath,
 		Message: fmt.Sprintf("`derive FromJson for %s` needs field '%s' to have a written type", typeName, f.Name),
 	}.WithHint(fmt.Sprintf("write its type: `%s: T = %s`", f.Name, format.RenderNode(f.Default)))}
-}
-
-// structuralDeriveParts answers the parts of te when te is a tuple or
-// anonymous struct type that implements std's interface ifaceName when
-// each part implements it, as structuralNeeds decides for the type's
-// checked form (spec §12 *Tuples, anonymous structs and functions*).
-func structuralDeriveParts(te ast.TypeExpr, ifaceName string) ([]ast.TypeExpr, bool) {
-	var parts []ast.TypeExpr
-	anon := false
-	switch t := te.(type) {
-	case *ast.FuncType:
-		if t.Return != nil {
-			return nil, false
-		}
-		parts = t.Params
-	case *ast.AnonStructType:
-		anon = true
-		parts = make([]ast.TypeExpr, len(t.Fields))
-		for i, f := range t.Fields {
-			parts[i] = f.TypeAnnotation
-		}
-	default:
-		return nil, false
-	}
-	iface := stdDerivedIface(ifaceName)
-	needs, meets, decided := structuralNeeds(iface, anon)
-	if !meets || !decided || len(needs) != 1 || needs[0] != iface {
-		return nil, false
-	}
-	return parts, true
-}
-
-// stdDerivedIface is std's interface a `derive` of ifaceName names, as
-// isStdInterfaceNamed and isStdJsonIface identify it.
-func stdDerivedIface(ifaceName string) *InterfaceType {
-	switch ifaceName {
-	case stdToJsonType.Name:
-		return &InterfaceType{Name: ifaceName, Origin: stdToJsonType.Module}
-	case stdFromJsonType.Name:
-		return &InterfaceType{Name: ifaceName, Origin: stdFromJsonType.Module}
-	}
-	return &InterfaceType{Name: ifaceName, Origin: "std/" + strings.ToLower(ifaceName)}
 }
 
 // jsonFieldGap answers the part of te, a field type under a derived ToJson
@@ -1954,472 +1698,6 @@ func isStringTypeExpr(te ast.TypeExpr) bool {
 	return ok && st.Name == "String"
 }
 
-// noEqualityIface is the derivable interfaces whose derived body compares
-// each component, so a component with no equality cannot have one.
-var noEqualityIface = map[string]bool{"Equatable": true, "Hashable": true, "Comparable": true}
-
-// functionTypeIn answers the first function type te is or holds, through
-// tuples, type arguments and a module qualifier, or nil.
-func functionTypeIn(te ast.TypeExpr) *ast.FuncType {
-	switch t := te.(type) {
-	case *ast.FuncType:
-		if t.Return != nil {
-			return t
-		}
-		for _, p := range t.Params {
-			if fn := functionTypeIn(p); fn != nil {
-				return fn
-			}
-		}
-	case *ast.GenericType:
-		for _, p := range t.Params {
-			if fn := functionTypeIn(p); fn != nil {
-				return fn
-			}
-		}
-	case *ast.QualifiedType:
-		return functionTypeIn(t.Member)
-	}
-	return nil
-}
-
-// noEqualityTypeIn is the first part te is or holds as a parameter or a
-// type argument that has no equality, and what it is: a function value, or
-// std's `Iter<T>`, a function over its source (spec §5 *Equality*). Nil
-// for any other te.
-func noEqualityTypeIn(fa *FileAnalysis, te ast.TypeExpr) (ast.TypeExpr, string) {
-	if fn := functionTypeIn(te); fn != nil {
-		return fn, "a function value"
-	}
-	switch t := te.(type) {
-	case *ast.GenericType:
-		if t.Name == "Iter" && isInterfaceTypeName(fa, t.Name) {
-			return t, "an Iter"
-		}
-		for _, p := range t.Params {
-			if part, what := noEqualityTypeIn(fa, p); part != nil {
-				return part, what
-			}
-		}
-	case *ast.QualifiedType:
-		return noEqualityTypeIn(fa, t.Member)
-	}
-	return nil, ""
-}
-
-// existentialDeriveGap is the error a derive of ifaceName for typeName
-// reports at its field fieldName, whose type is or holds te, the interface
-// baseName names, when a value of te may hold a type with no impl of
-// ifaceName. Nomi has no supertraits, so an interface value meets ifaceName
-// only when ifaceName is among its interfaces or holds of every value
-// (existentialSatisfies: Debug, and Equatable and Hashable, which compare
-// and hash the held value by its type): a `Debug` field cannot take a
-// derived Display, and a `Display` field can. Only a derive whose block
-// writes no function (deriveByShape) asks here; a synthesized body's own
-// call at the field reports the others (existential_demand.go).
-func existentialDeriveGap(fa *FileAnalysis, te ast.TypeExpr, baseName, ifaceName, typeName, fieldName string, fieldPos Pos) []TypeError {
-	if _, byShape := deriveByShape[ifaceName]; !byShape || fa == nil {
-		return nil
-	}
-	sym := typeExprSymbol(fa, te)
-	if sym == nil && fa.ModuleScope != nil {
-		sym = fa.ModuleScope.Lookup(baseName)
-	}
-	if sym != nil && sym.Resolved != nil {
-		sym = sym.Resolved
-	}
-	if sym == nil {
-		return nil
-	}
-	it, ok := sym.Type.(*InterfaceType)
-	if !ok || it == nil {
-		def, declared := sym.Node.(*ast.InterfaceDef)
-		if !declared {
-			return nil
-		}
-		// An interface of the program, whose type is not resolved when
-		// derives are checked: one interface, named by its declaration.
-		it = &InterfaceType{Name: def.Name, Origin: OriginUnresolved}
-	}
-	origin := deriveProtocolHomeModule[ifaceName]
-	members := InterfaceMembers(it)
-	all := len(members) > 0
-	for _, m := range members {
-		if sameNominalIdentity(m.Origin, m.Name, origin, ifaceName) {
-			return nil
-		}
-		all = all && existentialSatisfies(m, ifaceName, origin)
-	}
-	if all {
-		return nil
-	}
-	shown := te.TypeString()
-	return []TypeError{TypeError{
-		Line: fieldPos.Line, Col: fieldPos.Col, File: fieldPos.File,
-		Message: fmt.Sprintf("no impl of `%s` for `%s` (required via `derive %s for %s`, field `%s`)",
-			ifaceName, shown, ifaceName, typeName, fieldName),
-	}.WithHint(fmt.Sprintf("a `%s` value may hold a type with no %s, since %s does not require it of its implementors; type the field `%s`, or write an `impl %s for %s`",
-		shown, ifaceName, baseName, ifaceName, ifaceName, typeName))}
-}
-
-// typeArgs returns the type-argument list of a TypeExpr — non-empty for
-// GenericType, empty otherwise. Used by checkDeriveComponentTypes to
-// recurse into nested generic instantiations the parent type's @derive
-// will dispatch through.
-func typeArgs(te ast.TypeExpr) []ast.TypeExpr {
-	switch t := te.(type) {
-	case *ast.GenericType:
-		return t.Params
-	case *ast.QualifiedType:
-		return typeArgs(t.Member)
-	}
-	return nil
-}
-
-// phantomTypeArgs reports whether a type's arguments are phantom, so no
-// derived body dispatches on them: std/regex's `Regex<C>`, whose C only
-// types what `String.captures` answers (regex_literal.go). The walk here
-// keys types by bare name, as the impl manifest does.
-func phantomTypeArgs(baseName string) bool {
-	return baseName == regexName
-}
-
-// recordDeriveTypeArg records (typeArg's base name, ifaceName) in into's
-// manifest, attributed to the same DeriveCtx as the parent field, with te
-// resolved in fa (checkDeriveComponentTypes). Recurses into the type-arg's
-// own TypeArgs when the base type itself has an impl — same rationale as
-// the outer report closure's generic-instantiation recursion: the impl's
-// synth body will dispatch through each TypeArg slot too.
-func recordDeriveTypeArg(fa, into *FileAnalysis, impls *ProjectImplIndex, fileOf declFiles, ifaceName string, te ast.TypeExpr, ctx *DeriveCtx, typeParamSet map[string]bool) []TypeError {
-	if te == nil {
-		return nil
-	}
-	// A type argument naming an alias (`Map<Key, V>` under `typealias Key
-	// String`) is the alias's target, read in the file that declares it.
-	te, fa = deriveAliasTarget(fa, fileOf, te, map[*Symbol]bool{})
-	baseName := TypeExprBaseName(te)
-	if baseName == "" {
-		return nil
-	}
-	if typeParamSet[baseName] {
-		// Type-param at the inner position — the outer @derive's
-		// implicit bound carries the requirement.
-		return nil
-	}
-	if isInterfaceTypeName(fa, baseName) {
-		// An interface value at the inner position meets the interface
-		// only as existentialDeriveGap says.
-		return existentialDeriveGap(fa, te, baseName, ifaceName, ctx.TypeName, ctx.FieldName, ctx.FieldPos)
-	}
-	if base, baseFA, ok := deriveRefinementBase(fa, fileOf, baseName); ok {
-		// A refinement at the inner position demands its base's impl, as one
-		// of the field itself does (checkDeriveComponentTypes).
-		return recordDeriveTypeArg(baseFA, into, impls, fileOf, ifaceName, base, ctx, typeParamSet)
-	}
-	if deriveComponentHasEquality(fa, impls, fileOf, baseName, ifaceName) {
-		var errs []TypeError
-		for _, ta := range typeArgs(te) {
-			errs = append(errs, recordDeriveTypeArg(fa, into, impls, fileOf, ifaceName, ta, ctx, typeParamSet)...)
-		}
-		return errs
-	}
-	recCtx := ctx
-	if holds := deriveDemandNoEquality(fa, impls, fileOf, baseName, ifaceName); holds != ctx.NoEquality {
-		// The field's context, saying what this type argument holds.
-		argCtx := *ctx
-		argCtx.NoEquality = holds
-		recCtx = &argCtx
-	}
-	rec := Recording{
-		Pos:        ctx.FieldPos,
-		Kind:       RecordingKindDeriveSynth,
-		Derive:     recCtx,
-		TypeOrigin: deriveComponentOrigin(fa, baseName),
-	}
-	into.RecordManifest(baseName, ifaceName, rec)
-	errs := stdDeriveGap(fa, impls, baseName, ifaceName, rec)
-	// Recurse further: an impl on a generic type will dispatch through
-	// each layer of its TypeArgs in turn.
-	if hasInterfaceImpl(fa, impls, baseName, ifaceName) && !phantomTypeArgs(baseName) {
-		for _, inner := range typeArgs(te) {
-			errs = append(errs, recordDeriveTypeArg(fa, into, impls, fileOf, ifaceName, inner, ctx, typeParamSet)...)
-		}
-	}
-	return errs
-}
-
-// deriveComponentHasEquality reports whether baseName, a derive's component
-// type, meets ifaceName (Equatable or Hashable) by its equality, as a bound
-// does (structuralEqualityConformance): a struct, enum or distinct type the
-// file can name, with no impl of the interface, whose components all have
-// equality. Types are not resolved when derives are checked, so this reads
-// the declarations: a component has equality when it is no function type,
-// no Iter and no host type without an `impl Equatable`, at any depth.
-func deriveComponentHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, fileOf declFiles, baseName, ifaceName string) bool {
-	if ifaceName != "Equatable" && ifaceName != "Hashable" || hasInterfaceImpl(fa, impls, baseName, ifaceName) {
-		return false
-	}
-	return deriveDeclHasEquality(fa, impls, fileOf, baseName, map[string]bool{})
-}
-
-// deriveDeclHasEquality reports whether the declaration baseName names has
-// equality: its own `impl Equatable`, or components that all have it.
-func deriveDeclHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, fileOf declFiles, baseName string, seen map[string]bool) bool {
-	_, has := deriveDeclEquality(fa, impls, fileOf, baseName, seen)
-	return has
-}
-
-// deriveNoEquality is what deriveComponentHasEquality found with no
-// equality in baseName, for the help of the derive's missing impl: a part
-// it holds (`(Int) -> Int`, a function value), or "" when baseName is
-// itself the type with none, or the walk could not read its declaration.
-// A derive's demand reaches the missing-impl diagnostic by names alone, so
-// the recording carries it (DeriveCtx.NoEquality).
-func deriveNoEquality(fa *FileAnalysis, impls *ProjectImplIndex, fileOf declFiles, baseName string) string {
-	holds, has := deriveDeclEquality(fa, impls, fileOf, baseName, map[string]bool{})
-	if has || strings.HasPrefix(holds, "`"+baseName+"`,") {
-		return ""
-	}
-	return holds
-}
-
-// deriveDemandNoEquality is deriveNoEquality for a derive's demand of
-// ifaceName on baseName: "" unless the demand is Equatable or Hashable,
-// which baseName has no impl of.
-func deriveDemandNoEquality(fa *FileAnalysis, impls *ProjectImplIndex, fileOf declFiles, baseName, ifaceName string) string {
-	if ifaceName != "Equatable" && ifaceName != "Hashable" || hasInterfaceImpl(fa, impls, baseName, ifaceName) {
-		return ""
-	}
-	return deriveNoEquality(fa, impls, fileOf, baseName)
-}
-
-// deriveDeclEquality is deriveDeclHasEquality, and when the declaration has
-// no equality, the part of it that has none (deriveNoEquality), or "" when
-// it is a host type or a name the walk cannot read.
-func deriveDeclEquality(fa *FileAnalysis, impls *ProjectImplIndex, fileOf declFiles, baseName string, seen map[string]bool) (string, bool) {
-	if hasInterfaceImpl(fa, impls, baseName, "Equatable") || seen[baseName] {
-		return "", true
-	}
-	seen[baseName] = true
-	if fa == nil || fa.ModuleScope == nil {
-		return "", false
-	}
-	sym := fa.ModuleScope.Lookup(baseName)
-	if sym == nil {
-		return "", false
-	}
-	if sym.Resolved != nil {
-		sym = sym.Resolved
-	}
-	if sym.Type != nil && IsRefinement(sym.Type) {
-		// A refinement's values are its base's (spec §4 *Refinements*), so it
-		// has the base's equality. Its parents are named in its declaring
-		// file, which a std refinement's deriving file may not import
-		// (`PositiveDuration` over `NonNegativeDuration`), so the base is
-		// read from the resolved type rather than from the declaration.
-		base := RefinementBase(sym.Type)
-		if name := concreteTypeName(base); name != "" && name != baseName {
-			if hasInterfaceImpl(fa, impls, name, "Equatable") {
-				return "", true
-			}
-			if _, isPrim := base.(*PrimitiveType); isPrim {
-				return "", true
-			}
-		}
-	}
-	if td, isRefinement := sym.Node.(*ast.TypeDef); isRefinement && td.Refinement && sym.Type == nil && sym.SourceFile == "" {
-		// A std refinement read before std's types are resolved, whose
-		// declaring file this pass cannot reach. Every std refinement is over
-		// a type with equality (a number, a Duration, a collection, a
-		// range, a string, Json), and the caller checks its type
-		// arguments.
-		return "", true
-	}
-	// The declaration's parts name types in the file that declares it,
-	// which the deriving file may not import: an `embeds Spot` of another
-	// file's enum is that file's Spot.
-	declFA, known := declaringFile(fa, fileOf, sym)
-	if !known && sym.Type != nil {
-		// A declaration out of reach (a std type seen from another file)
-		// whose type is resolved: its equality is the type's, as `==`
-		// decides it, over the impl blocks std's index records.
-		own := func(t Type) ownEquality {
-			name := concreteTypeName(t)
-			has := name != "" && hasInterfaceImpl(fa, impls, name, "Equatable")
-			return ownEqualityNamed(has, name, "Equatable", []map[string]map[string][]*ImplTypeArgs{impls.ImplTypeArgSets})
-		}
-		if part, none := noEqualityPartWith(sym.Type, own, map[Type]bool{}); none {
-			return fmt.Sprintf("`%s`, %s", part, noEqualityWhat(part)), false
-		}
-		return "", true
-	}
-	fa = declFA
-	params := map[string]bool{}
-	var parts []ast.TypeExpr
-	switch d := sym.Node.(type) {
-	case *ast.StructDef:
-		for _, tp := range d.TypeParams {
-			params[tp.Name] = true
-		}
-		for _, f := range d.Fields {
-			parts = append(parts, f.TypeAnnotation)
-		}
-	case *ast.EnumDef:
-		for _, tp := range d.TypeParams {
-			params[tp.Name] = true
-		}
-		for _, v := range d.Variants {
-			parts = append(parts, v.DataTypeExpr, v.EmbeddedTypeExpr)
-			for _, f := range v.Fields {
-				parts = append(parts, f.TypeAnnotation)
-			}
-		}
-	case *ast.TypeDef:
-		for _, tp := range d.TypeParams {
-			params[tp.Name] = true
-		}
-		parts = append(parts, d.InnerTypeExpr)
-	case *ast.ExternType:
-		// A host type, whose equality only its own impl gives.
-		return fmt.Sprintf("`%s`, a host type with no `impl Equatable`", baseName), false
-	default:
-		// A name that is no declared type.
-		return "", false
-	}
-	for _, te := range parts {
-		if holds, has := deriveTypeEquality(fa, impls, fileOf, te, params, seen); !has {
-			return holds, false
-		}
-	}
-	return "", true
-}
-
-// deriveRefinementBase is a parent of the non-generic refinement baseName names
-// in fa, written as a type the returned file resolves, or false when
-// baseName is no such refinement. A refinement's values are its base's, so any
-// parent stands for it (spec §4 *Refinements*). Types may not be resolved when
-// derives are checked, so it reads the declaration when the file that
-// declares it is in reach, and otherwise the resolved type. A generic
-// refinement (`NonEmptyList<String>`) is one too, with no parent written: its
-// parent is at the field's type arguments, which the derived body's call
-// of the interface at the field's type reaches and checks.
-func deriveRefinementBase(fa *FileAnalysis, fileOf declFiles, baseName string) (ast.TypeExpr, *FileAnalysis, bool) {
-	if fa == nil || fa.ModuleScope == nil {
-		return nil, nil, false
-	}
-	sym := fa.ModuleScope.Lookup(baseName)
-	if sym == nil {
-		return nil, nil, false
-	}
-	if sym.Resolved != nil {
-		sym = sym.Resolved
-	}
-	if dt, ok := sym.Type.(*DistinctType); ok && dt.Refinement && dt.Inner != nil && len(dt.TypeParams) != 0 {
-		return nil, nil, true
-	}
-	td, ok := sym.Node.(*ast.TypeDef)
-	if !ok {
-		// A symbol read from a module's interface carries its type and no
-		// declaration.
-		return refinementBaseFromType(fa, sym)
-	}
-	if !td.Refinement || td.InnerTypeExpr == nil {
-		return nil, nil, false
-	}
-	if len(td.TypeParams) != 0 {
-		return nil, nil, true
-	}
-	declFA, known := declaringFile(fa, fileOf, sym)
-	if known && (typeExprSymbol(declFA, td.InnerTypeExpr) != nil || isGenericTypeIn(declFA, td.InnerTypeExpr)) {
-		return td.InnerTypeExpr, declFA, true
-	}
-	if sym.Type != nil || known {
-		// The parent is written in a file out of reach: a std refinement
-		// (`PositiveInt` over `NonNegativeInt`, in std/int) seen from
-		// another file. The declaration's positions mean nothing in fa, and
-		// its parent's name may not resolve there, so the parent is read
-		// from the resolved type.
-		return refinementBaseFromType(fa, sym)
-	}
-	// Std's own types are not resolved yet, and the file declaring sym is
-	// out of reach: the parent is looked up in fa by its name alone, as
-	// `Int64`'s `Int` is everywhere. One fa cannot name leaves the
-	// component checked as the refinement itself (deriveDeclHasEquality).
-	if st, ok := td.InnerTypeExpr.(*ast.SimpleType); ok && fa.ModuleScope.Lookup(st.Name) != nil {
-		return &ast.SimpleType{Name: st.Name}, fa, true
-	}
-	return nil, nil, false
-}
-
-// isGenericTypeIn reports whether te is a generic type fa's scope names
-// (`List<Int>`, the parent of `refine Two List<Int> when ...`).
-func isGenericTypeIn(fa *FileAnalysis, te ast.TypeExpr) bool {
-	gt, ok := te.(*ast.GenericType)
-	return ok && fa != nil && fa.ModuleScope != nil && fa.ModuleScope.Lookup(gt.Name) != nil
-}
-
-// refinementBaseFromType is deriveRefinementBase from sym's resolved type: the
-// nearest ancestor of the non-generic refinement that fa names as the same
-// type. `PositiveInt` seen from a file that names neither `NonNegativeInt`
-// nor `NonZeroInt` is `Int`, the base every parent reaches.
-func refinementBaseFromType(fa *FileAnalysis, sym *Symbol) (ast.TypeExpr, *FileAnalysis, bool) {
-	dt, ok := sym.Type.(*DistinctType)
-	if !ok || !dt.Refinement || dt.Inner == nil || len(dt.TypeParams) != 0 {
-		return nil, nil, false
-	}
-	seen := map[Type]bool{dt: true}
-	queue := RefinementParents(dt)
-	for len(queue) > 0 {
-		p := resolveTypeVar(queue[0])
-		queue = queue[1:]
-		if p == nil || seen[p] {
-			continue
-		}
-		seen[p] = true
-		if te := typeNamedIn(fa, p); te != nil {
-			return te, fa, true
-		}
-		queue = append(queue, RefinementParents(p)...)
-	}
-	return nil, nil, false
-}
-
-// typeNamedIn is a type expression naming t, a non-generic nominal type, by
-// its name when fa's scope resolves that name to t, or nil.
-func typeNamedIn(fa *FileAnalysis, t Type) ast.TypeExpr {
-	var name string
-	switch ty := t.(type) {
-	case *PrimitiveType:
-		name = ty.Name_
-	case *DistinctType:
-		if len(ty.TypeArgs) == 0 && !ty.Intersection {
-			name = ty.Name
-		}
-	case *StructType:
-		if len(ty.TypeArgs) == 0 {
-			name = ty.Name
-		}
-	case *EnumType:
-		if len(ty.TypeArgs) == 0 {
-			name = ty.Name
-		}
-	}
-	if name == "" || fa == nil || fa.ModuleScope == nil {
-		return nil
-	}
-	sym := fa.ModuleScope.Lookup(name)
-	if sym == nil {
-		return nil
-	}
-	if sym.Resolved != nil {
-		sym = sym.Resolved
-	}
-	if sym.Type != t {
-		return nil
-	}
-	return &ast.SimpleType{Name: name}
-}
-
 // declFiles finds the analysis of a file of the build that declares sym:
 // by path, the SourceFile of a symbol of the program's own files, or for a
 // symbol with none, a std module's, the build's file whose definitions
@@ -2480,67 +1758,6 @@ func declaringFile(fa *FileAnalysis, fileOf declFiles, sym *Symbol) (*FileAnalys
 	return fa, false
 }
 
-// deriveTypeEquality reports whether te, a component type written in a
-// declaration whose type parameters are params, has equality, and when it
-// has none, the part that has none (deriveNoEquality).
-func deriveTypeEquality(fa *FileAnalysis, impls *ProjectImplIndex, fileOf declFiles, te ast.TypeExpr, params map[string]bool, seen map[string]bool) (string, bool) {
-	if te == nil {
-		return "", true
-	}
-	if fn := functionTypeIn(te); fn != nil {
-		return fmt.Sprintf("`%s`, a function value", fn.TypeString()), false
-	}
-	if parts, ok := structuralDeriveParts(te, "Equatable"); ok {
-		for _, p := range parts {
-			if holds, has := deriveTypeEquality(fa, impls, fileOf, p, params, seen); !has {
-				return holds, false
-			}
-		}
-		return "", true
-	}
-	baseName := TypeExprBaseName(te)
-	if baseName == "" || params[baseName] {
-		return "", true
-	}
-	for _, ta := range typeArgs(te) {
-		if holds, has := deriveTypeEquality(fa, impls, fileOf, ta, params, seen); !has {
-			return holds, false
-		}
-	}
-	if isInterfaceTypeName(fa, baseName) {
-		if baseName == "Iter" {
-			return "an Iter", false
-		}
-		return "", true
-	}
-	return deriveDeclEquality(fa, impls, fileOf, baseName, seen)
-}
-
-// deriveComponentOrigin is the build key of the file that declares the
-// component type named baseName as fa sees it (`std/json` for
-// `Json.ShapeError`), or "" when the name resolves to no nominal type. A
-// derive demand carries it so the missing-impl diagnostic can tell a std
-// type, which the program cannot derive or implement, from its own.
-func deriveComponentOrigin(fa *FileAnalysis, baseName string) string {
-	if fa == nil || fa.ModuleScope == nil {
-		return ""
-	}
-	sym := fa.ModuleScope.Lookup(baseName)
-	if sym == nil {
-		return ""
-	}
-	if sym.Resolved != nil {
-		sym = sym.Resolved
-	}
-	if sym.Type == nil {
-		return ""
-	}
-	if origin, ok := nominalOrigin(sym.Type); ok {
-		return origin
-	}
-	return ""
-}
-
 // stdDeriveGap is the error for a derive in a std file whose component
 // rec names has no impl of iface. DetectMissingImpls leaves out a demand
 // every recording of which is the stdlib's (its hands-off rule), so a std
@@ -2558,19 +1775,9 @@ func stdDeriveGap(fa *FileAnalysis, impls *ProjectImplIndex, baseName, iface str
 }
 
 // hasInterfaceImpl reports whether the named type has an Iface impl
-// visible from this file's analysis. Consults two sources in order:
-//
-//   - fa.Impls — the file's own impl table, which carries the @derive
-//     synthesizer's own emitted entries from the earlier build pass.
-//   - impls.Impls — the project-level impl index built by
-//     buildProjectImplIndex (covers stdlib + sibling impls). In
-//     BuildProjectWithCache it is built BEFORE CheckDeriveBounds
-//     runs, so this branch is the load-bearing
-//     source for cross-file / stdlib impl knowledge here.
-//
-// Caller treats `false` as "no impl found, error" — boolean is sufficient
-// because the per-component report names both the type and the missing
-// interface.
+// visible from this file's analysis, by name: in fa.Impls, the file's own
+// impl table, which holds its derives' blocks, or in impls.Impls, the
+// project's impl index (std's and every file's impls).
 func hasInterfaceImpl(fa *FileAnalysis, impls *ProjectImplIndex, typeName, ifaceName string) bool {
 	if fa != nil && fa.Impls != nil {
 		if ifaces, ok := fa.Impls[typeName]; ok && ifaces[ifaceName] {
@@ -2583,28 +1790,6 @@ func hasInterfaceImpl(fa *FileAnalysis, impls *ProjectImplIndex, typeName, iface
 		}
 	}
 	return false
-}
-
-// isInterfaceTypeName reports whether the named symbol resolves to an
-// interface in the file's scope chain. Used by checkDeriveComponentTypes
-// to skip interface-typed field slots — those are existentials whose
-// runtime value carries a concrete impl that the static check can't
-// verify (and shouldn't try to). Unrecognised names also return false,
-// landing the caller in the "concrete type without impl" error path,
-// which is correct: a name that resolves to nothing in scope already
-// surfaces as an undefined-type error elsewhere.
-func isInterfaceTypeName(fa *FileAnalysis, name string) bool {
-	if fa == nil || fa.ModuleScope == nil {
-		return false
-	}
-	sym := fa.ModuleScope.Lookup(name)
-	if sym == nil {
-		return false
-	}
-	if sym.Resolved != nil {
-		sym = sym.Resolved
-	}
-	return sym.Kind == SymbolInterface
 }
 
 // boundedTypeParams mirrors the source type's TypeParams onto a synthesized

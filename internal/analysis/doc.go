@@ -441,7 +441,8 @@
 // Every site that demands an interface of a type records it through one
 // function, recordConformanceRecording: `==` and `!=`, an ordering, `in`,
 // a Set element or Map key, an interpolation, `dbg`, a qualified call, a
-// generic call's bound and an argument for an interface-typed parameter.
+// generic call's bound, an argument for an interface-typed parameter, and
+// a derive's demand of its interface at each part of the type it is for.
 // It records the demand at the type itself, a tuple's and an anonymous
 // struct's at its parts, with the where bounds of the impl the type
 // reaches at the arguments they bind (recordImplReceiverBoundConformances).
@@ -453,10 +454,31 @@
 // Bare's missing Unit2. std's containers state what their bodies ask of
 // their elements, as `impl Debug for List<T> where T: Debug` does.
 //
+// A derive's parts are demanded when the checker meets the derive's impl
+// block (checkDerivedParts), after types and impl templates are built: at
+// each part's type (eachDeclPart, partType) over the block's own type
+// parameters, which carry the bound the derive implies and its where
+// clause. Each demand names the derive and the part (DeriveCtx), and the
+// shared route's diagnostics say so where they are made at the demand, so
+// `derive Equatable for Holder` over `m: Measure<Bare>` is `no impl of
+// `Unit2` for `Bare` (required via `derive Equatable for Holder`, field
+// `m`)`, and a generic derive whose part asks its parameter a bound the
+// derive does not state is the error at the part that says to write it on
+// the derive. A body a derive writes (Comparable's, ToJson's, FromJson's)
+// calls the interface at the same parts, and those calls record no demand
+// of their own (derivedBodyCall), so each cause is one error. In a std
+// file, whose demands DetectMissingImpls leaves out, the checker reports a
+// part's missing impl itself (reportStdDeriveGaps). CheckDeriveBounds keeps
+// only the JSON gates the recorder does not ask: a tuple and a Map not
+// keyed by String, which std's JSON impls do not cover though the impls'
+// names match, and FromJson's field typed only by its default.
+//
 // `==` asks no impl of the type it compares, and neither does a key, which
 // the machine finds by `==` and its hash (RecordingKindEqualityOperator): a
-// type with no impl compares by its shape. The where bounds of an impl
-// with a body that either reaches are an ordinary demand all the same.
+// type with no impl compares by its shape. A by-shape impl's bound of the
+// interface itself, the bound a derive implies, is asked so too. The where
+// bounds of an impl with a body that either reaches, and a derive's own
+// where clause, are an ordinary demand all the same.
 //
 // An impl block whose header writes no type arguments for a generic
 // interface (`impl Gets for Box`) has a record of the ones it implements

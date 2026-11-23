@@ -381,7 +381,7 @@ end`
 }
 
 // @derive proves every component type satisfies the derived interface
-// (CheckDeriveBounds → hasInterfaceImpl). The synthesized impl invokes
+// (checkDerivedParts). The synthesized impl invokes
 // Iface.method on those components at runtime, so each (component, iface)
 // must land in the manifest.
 func TestManifestRecordsDerivePayloadConformance(t *testing.T) {

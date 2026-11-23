@@ -20,8 +20,7 @@ import (
 // every identity pass and impl type-argument template included, so before any
 // CheckTypes runs. Nothing writes a Program's fields or maps after that. The
 // passes inside a build that need part of it earlier (the builder, BuildTypes,
-// CheckDeriveBounds, the boot signature check) are given what they read as
-// arguments.
+// the boot signature check) are given what they read as arguments.
 //
 // The one part that changes after that is Onces' inference state, and only
 // in the phase the program's first CheckTypes runs before it checks
