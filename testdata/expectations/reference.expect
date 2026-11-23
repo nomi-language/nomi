@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
-records 89
-declared-cases 1298
+records 90
+declared-cases 1329
 failing 0
 C actors
 E 0
@@ -57,8 +57,8 @@ T ok enum Bool
 T ok Bool.inspect (impl Debug for Bool)
 C bytes
 E 0
-N 76
-H 5e6502d9139dc49a96e1d315d65421a67a38d266d6b772d2e458fd47e1076aa7
+N 81
+H 03d8c23b47d944ec759da3817eefe54cebb035c1b50e34a4f3bac11c71ef3d7c
 T ok Byte.to_int
 T ok Byte.to_string (impl Display for Byte)
 T ok Byte.inspect (impl Debug for Byte)
@@ -107,6 +107,11 @@ T ok Bytes.float64_be_at
 T ok Bytes.float64_le_at
 T ok Bytes.uvarint_at
 T ok Bytes.varint_at
+T ok Bytes.code_point_at
+T ok Bytes.xor
+T ok Bytes.xor_repeating
+T ok Bytes.fill
+T ok Bytes.reverse
 T ok Bytes.each_while (impl Iter for Bytes)
 T ok Bytes.contains (impl Contains for Bytes)
 T ok Bytes.add (impl Add<Bytes, Bytes> for Bytes)
@@ -274,6 +279,24 @@ T ok Arm.receive
 T ok Arm.send
 T ok Arm.after
 T ok Arm.inspect (impl Debug for Arm<R>)
+C checksum
+E 0
+N 14
+H 931d3fce8ab2cef9960f1423fb30df7b4731c586d95891da19f16b325d6661a6
+T ok checksum.crc32
+T ok checksum.crc32_update
+T ok checksum.crc32c
+T ok checksum.crc32c_update
+T ok checksum.crc64_iso
+T ok checksum.crc64_iso_update
+T ok checksum.crc64_ecma
+T ok checksum.crc64_ecma_update
+T ok checksum.adler32
+T ok checksum.adler32_update
+T ok checksum.fnv1a_32
+T ok checksum.fnv1a_32_update
+T ok checksum.fnv1a_64
+T ok checksum.fnv1a_64_update
 C code_points
 E 0
 N 19
@@ -592,8 +615,18 @@ T ok testing.text
 T ok testing.conformance
 C hash
 E 0
-N 15
-H d2a96f502c7404fd4e4c7f9514a44cd2019f64e72c6ca7f205cceb1fd071325e
+N 27
+H dca27908c6fd0acc4ba2c9bf558aa1e4c9486c3cce8edd4163b2964534603979
+T ok enum Algorithm
+T ok hash.digest
+T ok hash.digest_hex
+T ok hash.hmac
+T ok hash.of_reader
+T ok type Hasher
+T ok Hasher.new
+T ok Hasher.new_hmac
+T ok Hasher.update
+T ok Hasher.finish
 T ok hash.sha256
 T ok hash.sha256_hex
 T ok hash.sha512
@@ -607,6 +640,8 @@ T ok hash.hmac_sha256
 T ok hash.hmac_sha256 #2
 T ok hash.hmac_sha512
 T ok hash.hmac_sha512 #2
+T ok hash.shake128
+T ok hash.shake256
 T ok hash.equal_in_constant_time
 T ok hash.pbkdf2_sha256
 C hex
