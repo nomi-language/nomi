@@ -153,6 +153,14 @@ func TestEveryScalarHostFnIsBoundOrDeclared(t *testing.T) {
 			"as `Iter.each_while` over it (irqualcall.go); TestRunCommand_EachWhileRunsDirectly",
 		"iter.from_each": "file-private to std/iter, and its one caller `Iter.from` lowers to the VM's " +
 			"ir.IterFrom driver (iriterbody.go), so no program reaches the crossing",
+
+		// Hosts over an `Iter`, which count here because a sequence over a
+		// shared kind projects with no gen. Each call is lowered by a route of
+		// its own, never through a registry row.
+		"io.Reader.from_chunks": "lowered by call's Reader arm (irreader.go, readerFromChunks), which drives " +
+			"the Iter into the reader",
+		"io.Reader.from_text_chunks": "lowered by call's Reader arm (irreader.go, readerFromChunks); see io.Reader.from_chunks",
+		"strings.String.join":        "lowered as `Iter.join` over its source (stdroutes.go's routeStringJoin, iriterbody.go)",
 	}
 
 	idx := stdlibLowering()

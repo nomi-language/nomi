@@ -29,7 +29,7 @@ fn main()
     dbg P{x: 1}
 end
 `, nil)
-	expectRejected(t, errs, "duplicate impl: `Marked` is implemented for `P` by modules <project entry>; a type implements an interface once at each set of type arguments")
+	expectRejected(t, errs, "duplicate impl: `Marked` is implemented for `P` twice in this module; a type implements an interface once at each set of type arguments")
 	e := duplicateImplError(t, errs)
 	if e.Line != 11 || e.Col != 1 {
 		t.Errorf("the duplicate is reported at %d:%d, want the second block's header, 11:1", e.Line, e.Col)
@@ -163,7 +163,7 @@ fn main()
     dbg P{x: 1}
 end
 `, nil)
-	expectRejected(t, errs, "duplicate impl: `Tag<Int>` is implemented for `P` by modules <project entry>")
+	expectRejected(t, errs, "duplicate impl: `Tag<Int>` is implemented for `P` twice in this module")
 }
 
 // Blocks that differ only in their `where` clauses implement one
@@ -194,7 +194,7 @@ fn main()
     dbg Show.show(Box{v: 1})
 end
 `, nil)
-	expectRejected(t, errs, "duplicate impl: `Show` is implemented for `Box` by modules <project entry>")
+	expectRejected(t, errs, "duplicate impl: `Show` is implemented for `Box` twice in this module")
 }
 
 // A derive beside a hand-written impl of the same interface in the type's
