@@ -141,6 +141,9 @@ func datagramOf(c rt.NetConn) (net.PacketConn, bool) {
 // back the deadline the program set, so the receives of other tasks,
 // which the same deadline woke, wait again.
 func UDPReceive(fr *rt.Frame, c rt.NetConn, maxArg rt.Int) (rt.Bytes, bool, *rt.List[string]) {
+	if !hasSockets {
+		return "", false, netErr("receive", "", errors.New(noSocketsMessage))
+	}
 	x := connOf(c)
 	local := addrString(x.c.LocalAddr())
 	pc, ok := datagramOf(c)
@@ -196,6 +199,9 @@ func (x *conn) readDeadlinePassed() bool {
 // socket's peer when address is "" and unix False, else to address, a Unix
 // socket's path when unix is set and host:port otherwise.
 func UDPSend(c rt.NetConn, data rt.Bytes, unix bool, address string) rt.Result[rt.Unit, *rt.List[string]] {
+	if !hasSockets {
+		return rt.Err[rt.Unit](netErr("send", address, errors.New(noSocketsMessage)))
+	}
 	x := connOf(c)
 	pc, ok := datagramOf(c)
 	if !ok {
@@ -228,6 +234,9 @@ func UDPSend(c rt.NetConn, data rt.Bytes, unix bool, address string) rt.Result[r
 // or its peer's when remote is set, as addrParts lists it; none for an
 // unconnected socket's peer.
 func UDPAddress(c rt.NetConn, remote bool) *rt.List[string] {
+	if !hasSockets {
+		return listOf(nil)
+	}
 	x := connOf(c).c
 	if remote {
 		return listOf(addrParts(x.RemoteAddr()))

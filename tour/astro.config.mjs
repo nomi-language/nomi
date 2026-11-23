@@ -44,6 +44,7 @@ const referenceItems = [
 		'collation',
 		'comparable',
 		'compiler',
+		'compress',
 		'contains',
 		'context',
 		'convert',

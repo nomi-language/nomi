@@ -2045,7 +2045,7 @@ H 4166934e3bf93cd9b82afe636b758db9cb6babaa3064da3cfe94390b2a391c90
 T ok a todo is created from its JSON
 T test result: ok. 1 passed, 0 failed
 T
-C http.md:L404
+C http.md:L405
 E 0
 N 0
 H fa7c0a4b266055670a16117a78e46652eb4d425fea2f5a7f412aa189f82d1a47
@@ -2055,7 +2055,7 @@ T dbg line 65: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
 T dbg line 66: app(testing.request(.Get, "/dashboard")).status = Status(401)
 T dbg line 67: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
 T
-C http.md:L499
+C http.md:L500
 E 0
 N 0
 H 65f1266a808201818d86186e7a2c072f17223fa6ed8e53e4a3e6716eee125d17
@@ -2063,7 +2063,7 @@ T dbg line 64: Response.text(app(Request.add_cookie(testing.request(.Get, "/dash
 T dbg line 65: app(testing.request(.Get, "/dashboard")).status = Status(303)
 T dbg line 72: app(Request.add_cookie(forged, cookie)).status = Status(403)
 T
-C http.md:L616
+C http.md:L617
 E 0
 N 0
 H acd2e735722a17969ba3fa0292bb232a2a0f5c51cd32884fde310ee1a906f14f
@@ -2078,7 +2078,7 @@ T dbg line 14: Response.text(found) = Ok("user 7")
 T dbg line 15: Router.serve(router, testing.request(.Get, "/users/ann")).status = Status(404)
 T dbg line 16: "${Route.path_with(user, {id: 8})}" = "/users/8"
 T
-C http.md:L735
+C http.md:L736
 E 0
 N 1
 H b15893906451bcb5240d4d6eef8c96b3a7a0215aa35368c9214a36d2814ef0b4

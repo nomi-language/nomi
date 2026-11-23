@@ -131,7 +131,7 @@ func deriveVia(rec Recording) string {
 	if rec.Derive == nil {
 		return ""
 	}
-	return " (required via " + formatRecordingVia(rec) + ")"
+	return " (" + requiredClause(rec) + ")"
 }
 
 // withDeriveFix is help, the help for a demand of ifaceName that no impl

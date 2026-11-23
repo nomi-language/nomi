@@ -93,6 +93,10 @@ type checker struct {
 	// with their types (checkHtmlLiteral), so checking the slot's call
 	// does not check its argument a second time.
 	checkedSlots map[ast.Node]Type
+	// htmlSlotTags holds each `Html` literal slot expression with the tag
+	// its literal is written with (checkHtmlLiteral), so a demand its
+	// value makes is the template slot's (argSite).
+	htmlSlotTags map[ast.Node]string
 	// discardsReported holds the `_`s read as values that an error at
 	// another `_` of the same call already covers (checkDiscardRead).
 	discardsReported map[*ast.Ident]bool
@@ -1362,6 +1366,39 @@ func (c *checker) recPos(line, col int) Pos {
 	return Pos{File: file, Line: line, Col: col}
 }
 
+// site is the demand site of the kind kind at (line, col): the Recording a
+// check of an interface at a type is made with, which every demand it
+// records starts from. A site that names more (an argument's parameter, a
+// typed literal's tag) is argSite's or slotSite's.
+func (c *checker) site(line, col int, kind RecordingKind) Recording {
+	return Recording{Pos: c.recPos(line, col), Kind: kind}
+}
+
+// argSite is the demand site of arg, at (line, col), an argument of the
+// call n that fills the parameter at slot (0-based): that parameter, by its
+// name, of the function as the call writes it. The argument of a slot's
+// call in an `Html` template's expansion is the template's slot
+// (htmlSlotTags), which the reader wrote where the call is std's.
+func (c *checker) argSite(n *ast.Call, slot int, arg ast.Node, line, col int) Recording {
+	if tag, ok := c.htmlSlotTags[arg]; ok {
+		return c.slotSite(tag, line, col)
+	}
+	rec := c.site(line, col, RecordingKindArgument)
+	rec.Callee, rec.Arg = elabCalleeText(ungroupExpr(n.Func)), slot+1
+	if params := c.calleeParams(n.Func); slot >= 0 && slot < len(params) {
+		rec.Param = params[slot].Name
+	}
+	return rec
+}
+
+// slotSite is the demand site of the value at (line, col) in a slot of a
+// typed literal whose tag the literal writes as tag.
+func (c *checker) slotSite(tag string, line, col int) Recording {
+	rec := c.site(line, col, RecordingKindTypedLiteralSlot)
+	rec.Tag = tag
+	return rec
+}
+
 // nodeLineCol returns a best-effort (line, col) for any AST node that
 // carries position fields. The Node interface only guarantees
 // LineNum(); column extraction is per-node-type. Returns (0, 0) for
@@ -2538,7 +2575,7 @@ func (c *checker) checkFunc(fn *ast.FuncDef) {
 			// don't allow arbitrary concrete-where-interface elsewhere,
 			// only at function return positions.
 			if !matched {
-				if c.argMatchesParam(bodyTy, c.returnTy, c.recPos(fn.Line, fn.Col), RecordingKindInterfaceTypedParam) {
+				if c.argMatchesParam(bodyTy, c.returnTy, c.site(fn.Line, fn.Col, RecordingKindInterfaceTypedParam)) {
 					matched = true
 				}
 			}
@@ -2645,7 +2682,7 @@ func (c *checker) checkWith(n *ast.With) Type {
 	}
 	valTy := c.checkNodeExpecting(n.Value, ty)
 	if ty != nil && valTy != nil {
-		if !c.argMatchesParam(valTy, ty, c.recPos(n.Line, n.Col), RecordingKindInterfaceTypedParam) {
+		if !c.argMatchesParam(valTy, ty, c.site(n.Line, n.Col, RecordingKindInterfaceTypedParam)) {
 			c.addError(n.Line, n.Col, c.typef("%s replacement expects %s, got %s", withTargetText(n.Target), ty, valTy))
 		}
 	}
@@ -3903,7 +3940,7 @@ func (c *checker) assertionSuccessType(ty Type, refute bool, line, col int) (Typ
 			}
 		}
 	}
-	if c.typeImplementsInterface(ty, "Assertable", OriginUnresolved, c.recPos(line, col), RecordingKindInterfaceTypedParam) {
+	if c.typeImplementsInterface(ty, "Assertable", OriginUnresolved, c.site(line, col, RecordingKindInterfaceTypedParam)) {
 		return ty, true
 	}
 	return TypeUnit, false
@@ -3951,7 +3988,7 @@ func (c *checker) checkDbgExpecting(n *ast.Dbg, expected Type) Type {
 // a written `impl Debug` it reaches are met.
 func (c *checker) noteDbg(n *ast.Dbg, t Type) Type {
 	c.operatorUses = append(c.operatorUses, n)
-	c.recordBoundConformance(t, "Debug", OriginUnresolved, c.recPos(n.Line, n.Col), RecordingKindCallSite)
+	c.recordBoundConformance(t, "Debug", OriginUnresolved, c.site(n.Line, n.Col, RecordingKindCallSite))
 	return t
 }
 
@@ -5206,7 +5243,7 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 				// The demand recurses into type arguments as `io.print`'s
 				// `where T: Display` does: `"${[q]}"` renders q through Display.
 				restoreSubjects := c.enterSelfDemandSubjects([]ast.Node{se.Expr})
-				c.recordBoundConformance(partTy, "Display", OriginUnresolved, c.recPos(line, col), RecordingKindCallSite)
+				c.recordBoundConformance(partTy, "Display", OriginUnresolved, c.site(line, col, RecordingKindInterpolation))
 				restoreSubjects()
 			}
 		}
@@ -6590,7 +6627,7 @@ func (c *checker) checkInterfaceDefaults(n *ast.InterfaceDef) {
 			if !matched && c.unifiesAsResult(ft.Return, bodyTy, collectTypeParamsByName(ft)) {
 				matched = true
 			}
-			if !matched && c.argMatchesParam(bodyTy, ft.Return, c.recPos(m.Line, m.Col), RecordingKindInterfaceTypedParam) {
+			if !matched && c.argMatchesParam(bodyTy, ft.Return, c.site(m.Line, m.Col, RecordingKindInterfaceTypedParam)) {
 				matched = true
 			}
 			if !matched {
@@ -6639,7 +6676,7 @@ func (c *checker) recordWhereBoundDemands(ft *FuncType, subs map[*TypeParam_]Typ
 			continue
 		}
 		for _, bound := range wb.Bounds {
-			if !typeImplementsInterface(c, concrete, bound, c.recPos(line, col), RecordingKindGenericBoundCheck) {
+			if !typeImplementsInterface(c, concrete, bound, c.site(line, col, RecordingKindGenericBoundCheck)) {
 				c.callBoundError(c.recPos(line, col), line, errCol, concrete, bound, wb.Param.Name_)
 				continue
 			}
@@ -6650,7 +6687,7 @@ func (c *checker) recordWhereBoundDemands(ft *FuncType, subs map[*TypeParam_]Typ
 			if c.boundArgsAmbiguous(line, errCol, concrete, bound, subs) {
 				continue
 			}
-			c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.recPos(line, col), RecordingKindGenericBoundCheck)
+			c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.site(line, col, RecordingKindGenericBoundCheck))
 		}
 	}
 }
@@ -6922,10 +6959,10 @@ func (c *checker) checkRangeLit(n *ast.RangeLit, expected Type) Type {
 	}
 
 	if iface := lookupInterfaceType(c.fa, c.reg, "Comparable"); iface != nil {
-		if !typeImplementsInterface(c, elemTy, iface, c.recPos(n.Line, n.Col), RecordingKindGenericBoundCheck) {
+		if !typeImplementsInterface(c, elemTy, iface, c.site(n.Line, n.Col, RecordingKindGenericBoundCheck)) {
 			c.addError(n.Line, n.Col, fmt.Sprintf("range endpoint type %s does not implement Comparable", elemTy))
 		} else {
-			c.recordBoundConformance(elemTy, "Comparable", OriginUnresolved, c.recPos(n.Line, n.Col), RecordingKindGenericBoundCheck)
+			c.recordBoundConformance(elemTy, "Comparable", OriginUnresolved, c.site(n.Line, n.Col, RecordingKindGenericBoundCheck))
 		}
 	}
 	return c.instantiateRangeType(elemTy)
@@ -8934,7 +8971,7 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 	if head != nil {
 		posSlots, shift = head.slots, 1
 		if len(ft.Params) > 0 && head.ty != nil && ft.Params[0] != nil &&
-			!c.argMatchesParam(head.ty, ft.Params[0], c.recPos(head.pipe.Line, head.pipe.Col), RecordingKindInterfaceTypedParam) {
+			!c.argMatchesParam(head.ty, ft.Params[0], c.argSite(n, 0, head.pipe.Left, head.pipe.Line, head.pipe.Col)) {
 			c.report(c.pipeHeadMismatch(newPipeHead(head.pipe, n, pipeFill{slot: 0}), ft.Params[0], head.ty).WithHint(c.defaultedFuncValueHint(ft.Params[0], head.ty, head.pipe.Left)).WithHint(c.typedLiteralHint(ft.Params[0], head.ty, head.pipe.Left)).WithHint(c.mismatchHint(ft.Params[0], head.ty)))
 		}
 	} else {
@@ -9030,7 +9067,7 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 			argTy := c.checkNodeExpecting(a.Value, expectedParamTy)
 			if !isDispatch && expectedParamTy != nil && argTy != nil {
 				argLine, argCol := nodeLineCol(a.Value)
-				if !c.argMatchesParam(argTy, expectedParamTy, c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam) {
+				if !c.argMatchesParam(argTy, expectedParamTy, c.argSite(n, slot, a.Value, argLine, argCol)) {
 					c.report(c.argMismatch(errAt(a.Value, ""), namedArgLabel(a.Name), expectedParamTy, argTy).WithHint(c.defaultedFuncValueHint(expectedParamTy, argTy, a.Value)).WithHint(c.wholeResultHint(expectedParamTy, argTy, a.Value)).WithHint(c.unwrappedOneShortHint(expectedParamTy, argTy, a.Value)).WithHint(c.typedLiteralHint(expectedParamTy, argTy, a.Value)).WithHint(numberLiteralHint(expectedParamTy, argTy, a.Value)).WithHint(c.mismatchHint(expectedParamTy, argTy)))
 				}
 			}
@@ -9062,7 +9099,7 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 			argTy := c.checkNodeExpecting(arg, expectedParamTy)
 			if !isDispatch && slot >= 0 && slot < len(ft.Params) && ft.Params[slot] != nil && argTy != nil {
 				argLine, argCol := nodeLineCol(arg)
-				if !c.argMatchesParam(argTy, ft.Params[slot], c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam) {
+				if !c.argMatchesParam(argTy, ft.Params[slot], c.argSite(n, slot, arg, argLine, argCol)) {
 					c.report(c.argMismatch(errAt(arg, ""), c.argLabel(n, i+shift), ft.Params[slot], argTy).WithHint(c.routeCallHint(n, ft.Params[slot], argTy)).WithHint(c.defaultedFuncValueHint(ft.Params[slot], argTy, arg)).WithHint(c.wholeResultHint(ft.Params[slot], argTy, arg)).WithHint(c.unwrappedOneShortHint(ft.Params[slot], argTy, arg)).WithHint(c.typedLiteralHint(ft.Params[slot], argTy, arg)).WithHint(numberLiteralHint(ft.Params[slot], argTy, arg)).WithHint(c.mismatchHint(ft.Params[slot], argTy)))
 				}
 			}
@@ -9631,29 +9668,44 @@ func (c *checker) typeQualifierName(n ast.Node) string {
 	}
 }
 
-// isTestingCheckCall reports whether n is `q.check(e)` with q the module
-// std/testing, by the declaration the checker bound q to (qualifierOf),
-// whatever q is spelled: `import std::testing as t` makes `t.check(e)` it.
-// A project's own module named `testing` is not std's, and a local,
-// parameter or pattern binding of that name shadows the import, so
-// `testing.check(e)` over either calls that module's function or the
-// value's field.
+// StdTestingCheck is std/testing's `check`, whose call is the assertion
+// judgement delivered as a value (checkTestingCheckCall).
+var StdTestingCheck = StdFunc{Module: "std/testing", Name: "check"}
+
+// isTestingCheckCall reports whether n calls std/testing's `check`, by the
+// declaration its callee names (stdFuncNamed), however it is spelled:
+// `testing.check(e)`, `t.check(e)` after `import std::testing as t`, and
+// `check(e)` or `verify(e)` after `import std::testing.{check}` or
+// `{check as verify}`. A project's own module named `testing` is not
+// std's, and a local, parameter or pattern binding of that name shadows
+// the import, so `testing.check(e)` over either calls that module's
+// function or the value's field.
 func (c *checker) isTestingCheckCall(n *ast.Call) bool {
-	fa, ok := n.Func.(*ast.FieldAccess)
-	if !ok || fa.Field == nil || fa.Field.Name != "check" {
-		return false
-	}
-	return c.fa.qualifierOf(fa.Object) == Qualifier{Kind: QualModule, Std: StdType{Module: "std/testing"}}
+	return c.fa.stdFuncNamed(n.Func) == StdTestingCheck
 }
 
-// checkTestingCheckCall checks `testing.check(e)`, or the stage `e |>
-// testing.check()` (head), whose piped value is its argument.
+// testingCheckSubjectError is the report of a subject std/testing's
+// `check` cannot judge, at a call (checkTestingCheckCall) and at a
+// reference instantiated at the subject's type (instantiateFuncRef).
+func testingCheckSubjectError(ty Type) string {
+	return fmt.Sprintf("testing.check expects Bool, Result, Option, or Assertable, got %s", ty)
+}
+
+// checkTestingCheckCall checks a call of std/testing's `check`
+// (isTestingCheckCall), or the stage `e |> testing.check()` (head), whose
+// piped value is its argument.
 func (c *checker) checkTestingCheckCall(n *ast.Call, head *pipedHead) Type {
 	c.recordPositional(n, head != nil)
-	line, col := testingCheckKeywordPos(n)
+	line, col, span := testingCheckKeywordPos(n)
 	shift, counting := 0, ""
 	if head != nil {
 		shift, counting = 1, " (counting the piped value)"
+	}
+	if len(n.TypeArgs) > 0 {
+		// The check takes its subject's type: there is no instance to name.
+		written := elabCalleeText(ungroupExpr(n.Func))
+		c.report(errAt(n.TypeArgs[0], fmt.Sprintf("`%s` takes no type arguments: write `%s(subject)`", written, written)))
+		return c.resultType(TypeUnit, c.assertionFailureType())
 	}
 	if got := len(n.Args) + shift; got != 1 {
 		c.report(arityError(n, n.Args, 1, shift, fmt.Sprintf("testing.check expects 1 argument, got %d%s", got, counting)))
@@ -9670,19 +9722,31 @@ func (c *checker) checkTestingCheckCall(n *ast.Call, head *pipedHead) Type {
 	}
 	successTy, ok := c.assertionSuccessType(inputTy, false, line, col)
 	if !ok {
-		c.addError(n.Line, n.Col, fmt.Sprintf(
-			"testing.check expects Bool, Result, Option, or Assertable, got %s", inputTy))
+		c.addError(n.Line, n.Col, testingCheckSubjectError(inputTy))
 	}
 	resultTy := c.resultType(successTy, c.assertionFailureType())
 	c.registerAssertionHoverAt(line, col, n, "check", inputTy, successTy, resultTy)
+	if sym := c.fa.References[Pos{Line: line, Col: col}]; sym != nil {
+		// The hover covers the name as written: `verify` after `import
+		// std::testing.{check as verify}`.
+		sym.Span = span
+	}
 	return resultTy
 }
 
-func testingCheckKeywordPos(n *ast.Call) (int, int) {
-	if fa, ok := n.Func.(*ast.FieldAccess); ok && fa.Field != nil {
-		return fa.Field.Line, fa.Field.Col
+// testingCheckKeywordPos is where a call of std/testing's `check` names
+// it, and the name's length as written: the field of `testing.check`, or
+// the name a selective import binds.
+func testingCheckKeywordPos(n *ast.Call) (line, col, span int) {
+	switch f := ungroupExpr(n.Func).(type) {
+	case *ast.FieldAccess:
+		if f.Field != nil {
+			return f.Field.Line, f.Field.Col, len(f.Field.Name)
+		}
+	case *ast.Ident:
+		return f.Line, f.Col, len(f.Name)
 	}
-	return n.Line, n.Col
+	return n.Line, n.Col, len("check")
 }
 
 // callDefParamHasDefault returns a parallel-to-Params bool slice telling
@@ -9931,11 +9995,10 @@ func (c *checker) callDefParams(funcNode ast.Node) []string {
 // argMatchesParam reports whether argTy is acceptable where paramTy is expected.
 // For interface-typed params it consults the impl registry so concrete
 // implementers are accepted (e.g. List<Int> where Iter<Int> is expected).
-// recPos / recKind are forwarded to recordBoundConformance
-// when an interface-typed param triggers a recording. Callers pass the
-// argument or call expression's source position so the demand site is
-// preserved in the manifest.
-func (c *checker) argMatchesParam(argTy, paramTy Type, recPos Pos, recKind RecordingKind) bool {
+// site is the demand site a recording an interface-typed param triggers
+// is made with (recordBoundConformance): an argument's is argSite's, so
+// the manifest keeps the parameter and the function it fills.
+func (c *checker) argMatchesParam(argTy, paramTy Type, site Recording) bool {
 	if TypeAssignable(paramTy, argTy) {
 		return true
 	}
@@ -9943,7 +10006,7 @@ func (c *checker) argMatchesParam(argTy, paramTy Type, recPos Pos, recKind Recor
 		// A refinement's value is its parent's (refinement.go), and a
 		// generic one's type arguments convert as its parents' do
 		// (`NonEmptyList<Circle>` to `NonEmptyList<Shape>`, below).
-		if c.argMatchesParam(DistinctInner(dt), paramTy, recPos, recKind) {
+		if c.argMatchesParam(DistinctInner(dt), paramTy, site) {
 			return true
 		}
 		if len(dt.TypeArgs) == 0 {
@@ -9967,7 +10030,7 @@ func (c *checker) argMatchesParam(argTy, paramTy Type, recPos Pos, recKind Recor
 		}
 		for _, field := range expected.Fields {
 			value, found := scopedField(actual, field.Name)
-			if !found || !c.argMatchesParam(value.Type, field.Type, recPos, recKind) {
+			if !found || !c.argMatchesParam(value.Type, field.Type, site) {
 				return false
 			}
 		}
@@ -9982,7 +10045,7 @@ func (c *checker) argMatchesParam(argTy, paramTy Type, recPos Pos, recKind Recor
 			return false
 		}
 		for i, elem := range expected.Elems {
-			if !c.argMatchesParam(actual.Elems[i], elem, recPos, recKind) {
+			if !c.argMatchesParam(actual.Elems[i], elem, site) {
 				return false
 			}
 		}
@@ -9994,10 +10057,10 @@ func (c *checker) argMatchesParam(argTy, paramTy Type, recPos Pos, recKind Recor
 	// `Partial<ConcreteType>` parameter, keeping the built-in coherent wherever
 	// it's written.
 	if pt, ok := paramTy.(*PartialType); ok {
-		return c.partialPatchOK(argTy, pt.Inner, recPos.Line, recPos.Col)
+		return c.partialPatchOK(argTy, pt.Inner, site.Pos.Line, site.Pos.Col)
 	}
 	if iface, ok := paramTy.(*InterfaceType); ok {
-		return c.ifaceParamAdmits(argTy, iface, recPos, recKind)
+		return c.ifaceParamAdmits(argTy, iface, site)
 	}
 	if conj, ok := paramTy.(*ConjunctionType); ok {
 		// A conjunction admits what every member admits (spec §5
@@ -10007,7 +10070,7 @@ func (c *checker) argMatchesParam(argTy, paramTy Type, recPos Pos, recKind Recor
 			return false
 		}
 		for _, member := range conj.Members {
-			if !c.ifaceParamAdmits(argTy, member, recPos, recKind) {
+			if !c.ifaceParamAdmits(argTy, member, site) {
 				return false
 			}
 		}
@@ -10073,7 +10136,7 @@ func (c *checker) argMatchesParam(argTy, paramTy Type, recPos Pos, recKind Recor
 //
 // Callers pass the argument or patch position so the manifest keeps the
 // demand site.
-func (c *checker) ifaceParamAdmits(argTy Type, iface *InterfaceType, recPos Pos, recKind RecordingKind) bool {
+func (c *checker) ifaceParamAdmits(argTy Type, iface *InterfaceType, site Recording) bool {
 	if c.defaultSelfConforms(argTy, iface) {
 		return true
 	}
@@ -10101,7 +10164,7 @@ func (c *checker) ifaceParamAdmits(argTy Type, iface *InterfaceType, recPos Pos,
 			// `where P: Unit2`: the demand names Bare's missing Unit2. An
 			// `Option<Foo>` whose Foo has no Display is the argument's own
 			// error, which names the whole value.
-			c.recordBoundConformance(argTy, iface.Name, iface.Origin, recPos, recKind)
+			c.recordBoundConformance(argTy, iface.Name, iface.Origin, site)
 			return true
 		}
 		// A type with a part of no type is admitted, as a type of no type
@@ -10111,7 +10174,7 @@ func (c *checker) ifaceParamAdmits(argTy Type, iface *InterfaceType, recPos Pos,
 	// Record (concrete, iface) when a concrete arg flows into an
 	// interface param. Existential args (interface, type param, type
 	// var) are skipped — concrete type isn't statically known.
-	c.recordBoundConformance(argTy, iface.Name, iface.Origin, recPos, recKind)
+	c.recordBoundConformance(argTy, iface.Name, iface.Origin, site)
 	return true
 }
 
@@ -10187,10 +10250,8 @@ func (c *checker) argSatisfiesConcreteParam(argTy, concreteParam Type, line, col
 // multi-occurrence conflicts. callee is the called function as written,
 // for a diagnostic that names it. pipe is the stage slot when arg is the
 // value a pipe passes, nil otherwise: the error is then the stage's, placed
-// on it. lacksImpl reports that the error it reported, the checker's last,
-// is that a plain argument's type does not implement the interface the
-// parameter is, with no help yet.
-func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, subs map[*TypeParam_]Type, arg ast.Node, label string, line, col int, pipe *pipeHead) (lacksImpl bool) {
+// on it. site is the argument's demand site (argSite).
+func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, subs map[*TypeParam_]Type, arg ast.Node, label string, line, col int, pipe *pipeHead, site Recording) {
 	expectedGot := func(want Type) TypeError {
 		if pipe != nil {
 			return c.pipeHeadMismatch(pipe, want, argTy)
@@ -10210,22 +10271,25 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 		return
 	}
 	if iface, ok := param.(*InterfaceType); ok {
-		if !c.typeImplementsInterface(argTy, iface.Name, iface.Origin, c.recPos(line, col), RecordingKindInterfaceTypedParam) {
+		if !c.typeImplementsInterface(argTy, iface.Name, iface.Origin, site) {
 			if c.boundsMissOf(argTy, iface) == missByAnotherBound {
 				// `List<P>` has Contains only where P is Equatable: the
 				// argument's demand, recorded with the call's, reaches P,
 				// and the missing-impl report names P with its own help.
 				// Saying List<P> lacks Contains too would be a second,
 				// vaguer error for the one missing impl.
-				return false
+				return
 			}
 			if pipe != nil {
 				c.report(c.pipeHeadNotImplemented(pipe, c.shownInterfaceFor(argTy, iface, false), argTy))
-				return false
+				return
 			}
-			c.addError(line, col, fmt.Sprintf(
-				"%s: %s does not implement %s", label, argTy, c.shownInterfaceFor(argTy, iface, false)))
-			return true
+			// The help is a plain call's for the same argument (argMismatch's
+			// callers): what the type, or the part its impl asks the
+			// interface of, lacks.
+			c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+				"%s: %s does not implement %s", label, argTy, c.shownInterfaceFor(argTy, iface, false))}.WithHint(c.mismatchHint(iface, argTy)))
+			return
 		}
 	}
 	substituted := Substitute(param, subs)
@@ -10255,7 +10319,6 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 	// fit (`(Float, T)` given `(Int, String)`, `Set<T>` given Unit,
 	// `Option<T>` given a function), so the call could never be lowered.
 	c.report(expectedGot(substituted).WithHint(c.routeCalleeHint(callee, substituted, argTy)).WithHint(c.defaultedFuncValueHint(substituted, argTy, arg)).WithHint(c.typedLiteralHint(substituted, argTy, arg)).WithHint(numberLiteralHint(substituted, argTy, arg)).WithHint(c.mismatchHint(substituted, argTy)))
-	return false
 }
 
 // functionJoinHint explains a rejected argument whose function type would be
@@ -10692,11 +10755,11 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		instArgs = append(instArgs, [2]Type{ft.Params[0], head.ty})
 		before := len(c.errors)
 		if err := solving.solve(ft.Params[0], head.ty, subs, head.pipe.Left); err != nil {
-			c.reportGenericArgMismatch(n.Func, ft.Params[0], head.ty, subs, head.pipe.Left, positionalArgLabel(0), head.pipe.Line, head.pipe.Col, newPipeHead(head.pipe, n, pipeFill{slot: 0}))
+			c.reportGenericArgMismatch(n.Func, ft.Params[0], head.ty, subs, head.pipe.Left, positionalArgLabel(0), head.pipe.Line, head.pipe.Col, newPipeHead(head.pipe, n, pipeFill{slot: 0}), c.argSite(n, 0, head.pipe.Left, head.pipe.Line, head.pipe.Col))
 		}
 		if len(c.errors) == before {
 			// A value the stage refused is its one error, not also a demand.
-			c.recordInterfaceConformanceFromParam(head.ty, ft.Params[0], c.recPos(head.pipe.Line, head.pipe.Col), RecordingKindInterfaceTypedParam)
+			c.recordInterfaceConformanceFromParam(head.ty, ft.Params[0], c.argSite(n, 0, head.pipe.Left, head.pipe.Line, head.pipe.Col))
 		}
 	}
 
@@ -10857,7 +10920,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// vs a List of non-tuple values), surface the mismatch as a type error.
 		before := len(c.errors)
 		if err := solving.solve(ft.Params[slot], argTy, subs, arg); err != nil {
-			c.reportGenericArgMismatch(n.Func, ft.Params[slot], argTy, subs, arg, label, errLine, errCol, nil)
+			c.reportGenericArgMismatch(n.Func, ft.Params[slot], argTy, subs, arg, label, errLine, errCol, nil, c.argSite(n, slot, arg, errLine, errCol))
 		}
 
 		// Conformance recording for concrete-arg-into-interface-param. The
@@ -10871,7 +10934,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// as in ifaceParamAdmits.
 		if len(c.errors) == before {
 			argLine, argCol := nodeLineCol(arg)
-			c.recordInterfaceConformanceFromParam(argTy, ft.Params[slot], c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam)
+			c.recordInterfaceConformanceFromParam(argTy, ft.Params[slot], c.argSite(n, slot, arg, argLine, argCol))
 		}
 	}
 
@@ -11057,11 +11120,11 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	restoreSubjects := c.enterSelfDemandSubjects(site.subjects)
 	for tp, concrete := range subs {
 		for _, bound := range tp.Bounds {
-			if !typeImplementsInterface(c, concrete, bound, c.recPos(site.line, site.col), RecordingKindGenericBoundCheck) {
+			if !typeImplementsInterface(c, concrete, bound, c.site(site.line, site.col, RecordingKindGenericBoundCheck)) {
 				c.callBoundError(c.recPos(site.line, site.col), site.line, callCol(n), concrete, bound, tp.Name_, n.Func)
 				continue
 			}
-			c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.recPos(site.line, site.col), RecordingKindGenericBoundCheck)
+			c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.site(site.line, site.col, RecordingKindGenericBoundCheck))
 		}
 	}
 
@@ -12122,7 +12185,7 @@ func (c *checker) recordInferredBoundOnTypeParam(concrete Type, ifaceName string
 // (file-local + stdlib). Skips the check when concrete still has TypeParams
 // or TypeVars — leftover inference bits get a free pass and downstream
 // checks surface the real mismatch.
-func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, recPos Pos, recKind RecordingKind) bool {
+func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, site Recording) bool {
 	if iface == nil {
 		return true
 	}
@@ -12141,11 +12204,11 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 		if refinementLacksImpl(dt, iface) {
 			return false
 		}
-		return typeImplementsInterface(c, DistinctInner(dt), iface, recPos, recKind)
+		return typeImplementsInterface(c, DistinctInner(dt), iface, site)
 	}
 	if c != nil && !c.closing && containsTypeVar(concrete) {
 		c.openBounds = append(c.openBounds, openBound{t: concrete, meets: func(closed Type) bool {
-			return typeImplementsInterface(c, closed, iface, recPos, recKind)
+			return typeImplementsInterface(c, closed, iface, site)
 		}})
 	}
 	if ContainsTypeParam(concrete) {
@@ -12171,7 +12234,7 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 	}
 	if iface.Name == "Display" {
 		implements, decided := structuralDisplay(concrete, func(p Type) bool {
-			return typeImplementsInterface(c, p, iface, recPos, recKind)
+			return typeImplementsInterface(c, p, iface, site)
 		})
 		if decided {
 			return implements
@@ -12179,7 +12242,7 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 	}
 	if iface.Name == "Comparable" {
 		implements, decided := structuralComparable(concrete, func(p Type) bool {
-			return typeImplementsInterface(c, p, iface, recPos, recKind)
+			return typeImplementsInterface(c, p, iface, site)
 		})
 		if decided {
 			return implements
@@ -12197,14 +12260,14 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 	// A tuple, an anonymous struct or a function has no impls of its own
 	// (structural_bounds.go).
 	if implements, decided := structuralConformance(concrete, iface, func(p Type, need *InterfaceType) bool {
-		return typeImplementsInterface(c, p, need, recPos, recKind)
+		return typeImplementsInterface(c, p, need, site)
 	}); decided {
 		return implements
 	}
 	// A declared type with equality and no Equatable or Hashable of its
 	// own meets either bound structurally (structural_bounds.go).
 	if implements, decided := structuralEqualityConformance(concrete, iface, c.ownEquality, func(p Type) bool {
-		return typeImplementsInterface(c, p, iface, recPos, recKind)
+		return typeImplementsInterface(c, p, iface, site)
 	}); decided {
 		return implements
 	}
@@ -12232,7 +12295,7 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 			return false
 		}
 		if c != nil && c.fa != nil {
-			c.fa.RecordManifest(concreteName, iface.Name, Recording{Pos: recPos, Kind: recKind, IfaceOrigin: iface.Origin})
+			c.fa.RecordManifest(concreteName, iface.Name, site.demand("", iface.Origin))
 		}
 		return true
 	}
@@ -12403,7 +12466,7 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 	if len(n.Args) == 1 {
 		argTy := c.checkNodeExpecting(n.Args[0], inner)
 		argLine, argCol := nodeLineCol(n.Args[0])
-		if argTy != nil && c.argMatchesParam(argTy, inner, c.recPos(argLine, argCol), RecordingKindCallSite) {
+		if argTy != nil && c.argMatchesParam(argTy, inner, c.site(argLine, argCol, RecordingKindCallSite)) {
 			return
 		}
 		// If the user passed a tuple-typed arg, they're in call-form: surface
@@ -12430,7 +12493,7 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 			want := inner.Elems[i]
 			argTy := c.checkNodeExpecting(arg, want)
 			line, col := nodeLineCol(arg)
-			if argTy != nil && !c.argMatchesParam(argTy, want, c.recPos(line, col), RecordingKindCallSite) {
+			if argTy != nil && !c.argMatchesParam(argTy, want, c.site(line, col, RecordingKindCallSite)) {
 				c.addMismatch(line, col, want, argTy, c.typef("element %d of %s: expected %s, got %s", i+1, dt.Name, want, argTy))
 			}
 		}
@@ -12632,7 +12695,7 @@ func (c *checker) checkAnonStructTypeAgainstStruct(at ast.Node, anon *AnonStruct
 			_ = c.unifyInto(declared, f.Type, subs)
 			continue
 		}
-		if !c.argMatchesParam(f.Type, declared, c.recPos(line, col), RecordingKindInterfaceTypedParam) {
+		if !c.argMatchesParam(f.Type, declared, c.site(line, col, RecordingKindInterfaceTypedParam)) {
 			c.addMismatch(line, col, declared, f.Type, c.typef("field '%s' of %s: expected %s, got %s", f.Name, st.Name, declared, f.Type))
 		}
 	}
@@ -12771,7 +12834,7 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 			if valLine == 0 {
 				valLine, valCol = lit.Line, lit.Col
 			}
-			if !c.argMatchesParam(valTy, declared, c.recPos(valLine, valCol), RecordingKindInterfaceTypedParam) {
+			if !c.argMatchesParam(valTy, declared, c.site(valLine, valCol, RecordingKindInterfaceTypedParam)) {
 				err := TypeError{Line: valLine, Col: valCol, Message: c.typef("field '%s' of %s: expected %s, got %s", f.Name, st.Name, declared, valTy)}.
 					Spanning(f.Value).WithHint(c.typedLiteralHint(declared, valTy, f.Value)).WithHint(numberLiteralHint(declared, valTy, f.Value)).WithHint(c.mismatchHint(declared, valTy))
 				if nested, ok := f.Value.(*ast.StructLit); ok {
@@ -15633,7 +15696,7 @@ func (c *checker) tryErrTypesAgree(want, got Type, line, col int) bool {
 			return true
 		}
 	}
-	return c.argMatchesParam(got, want, c.recPos(line, col), RecordingKindInterfaceTypedParam)
+	return c.argMatchesParam(got, want, c.site(line, col, RecordingKindInterfaceTypedParam))
 }
 
 // unifiesAsResult reports whether a function's result of type got fits its
@@ -15684,7 +15747,7 @@ func (c *checker) checkReturn(n *ast.Return) Type {
 		if c.unifiesAsResult(c.returnTy, valTy, c.fnTypeParams) {
 			return TypeInfallible
 		}
-		if !c.argMatchesParam(valTy, c.returnTy, c.recPos(n.Line, n.Col), RecordingKindInterfaceTypedParam) {
+		if !c.argMatchesParam(valTy, c.returnTy, c.site(n.Line, n.Col, RecordingKindInterfaceTypedParam)) {
 			c.report(errAt(n.Value, c.typef(
 				"return type mismatch: expected %s, got %s", c.returnTy, valTy)).WithHint(c.wholeResultHint(c.returnTy, valTy, n.Value)).WithHint(c.typedLiteralHint(c.returnTy, valTy, n.Value)).WithHint(numberLiteralHint(c.returnTy, valTy, n.Value)).WithHint(c.mismatchHint(c.returnTy, valTy)))
 		}
@@ -15810,7 +15873,7 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 				continue
 			}
 			itemLine, itemCol := nodeLineCol(item)
-			if !c.argMatchesParam(ty, lt.Elem, c.recPos(itemLine, itemCol), RecordingKindCallSite) {
+			if !c.argMatchesParam(ty, lt.Elem, c.site(itemLine, itemCol, RecordingKindCallSite)) {
 				c.addMismatchAt(item, lt.Elem, ty, c.typef("%s element type: expected %s, got %s", typeName, lt.Elem, ty))
 			}
 		}
@@ -16296,7 +16359,7 @@ func holdsAnonStructLit(item ast.Node) bool {
 // where an `Option<Int>` is expected; argMatchesParam).
 func (c *checker) litElemFits(want, ty Type, item ast.Node) bool {
 	line, col := nodeLineCol(item)
-	return TypeAssignable(want, ty) || c.argMatchesParam(ty, want, c.recPos(line, col), RecordingKindCallSite)
+	return TypeAssignable(want, ty) || c.argMatchesParam(ty, want, c.site(line, col, RecordingKindCallSite))
 }
 
 // litOpenElemFits reports whether a map key or value of type ty fits the
@@ -16730,12 +16793,12 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 		for _, entry := range n.Entries {
 			kt := c.checkNodeExpecting(entry.Key, mt.Key)
 			keyLine, keyCol := nodeLineCol(entry.Key)
-			if kt != nil && !c.argMatchesParam(kt, mt.Key, c.recPos(keyLine, keyCol), RecordingKindCallSite) {
+			if kt != nil && !c.argMatchesParam(kt, mt.Key, c.site(keyLine, keyCol, RecordingKindCallSite)) {
 				c.addMismatchAt(entry.Key, mt.Key, kt, c.typef("%s key type: expected %s, got %s", typeName, mt.Key, kt))
 			}
 			vt := c.checkNodeExpecting(entry.Value, mt.Val)
 			valLine, valCol := nodeLineCol(entry.Value)
-			if vt != nil && !c.argMatchesParam(vt, mt.Val, c.recPos(valLine, valCol), RecordingKindCallSite) {
+			if vt != nil && !c.argMatchesParam(vt, mt.Val, c.site(valLine, valCol, RecordingKindCallSite)) {
 				c.addMismatchAt(entry.Value, mt.Val, vt, c.typef("%s value type: expected %s, got %s", typeName, mt.Val, vt))
 			}
 		}
@@ -18906,7 +18969,7 @@ func (c *checker) checkParamDefault(p ast.Param, declared Type, set func(Type)) 
 	defTy := c.checkExitless(paramDefaultExitless(p), func() Type {
 		return c.checkNodeExpecting(p.Default, declared)
 	})
-	if defTy == nil || c.argMatchesParam(defTy, declared, c.recPos(p.Line, p.Col), RecordingKindInterfaceTypedParam) {
+	if defTy == nil || c.argMatchesParam(defTy, declared, c.site(p.Line, p.Col, RecordingKindInterfaceTypedParam)) {
 		return
 	}
 	c.addError(p.Line, p.Col, c.typef(
@@ -19817,7 +19880,7 @@ func (c *checker) checkVariantPayloadValue(item ast.Node, declared Type, subs ma
 		}
 		return
 	}
-	if !c.argMatchesParam(ty, want, c.recPos(line, col), RecordingKindCallSite) {
+	if !c.argMatchesParam(ty, want, c.site(line, col, RecordingKindCallSite)) {
 		c.addMismatch(line, col, want, ty, c.typef("%s: expected %s, got %s", what, want, ty))
 	}
 }
@@ -20148,7 +20211,7 @@ func anonStructLitOf(node ast.Node) *ast.StructLit {
 //     interface in this file's local Impls or the project-wide union
 //     (c.fa.Program().ImplIndex.Impls, built by buildProjectImplIndex over
 //     filesByKey — covers stdlib + every reachable sibling).
-func (c *checker) typeImplementsInterface(valTy Type, ifaceName, ifaceOrigin string, recPos Pos, recKind RecordingKind) bool {
+func (c *checker) typeImplementsInterface(valTy Type, ifaceName, ifaceOrigin string, site Recording) bool {
 	valTy = resolveTypeVar(valTy)
 	if valTy == nil {
 		return true
@@ -20159,7 +20222,7 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName, ifaceOrigin str
 		if c.fa.refinementLacksImplNamed(dt, ifaceName, ifaceOrigin) {
 			return false
 		}
-		return c.typeImplementsInterface(DistinctInner(dt), ifaceName, ifaceOrigin, recPos, recKind)
+		return c.typeImplementsInterface(DistinctInner(dt), ifaceName, ifaceOrigin, site)
 	}
 	// Universal default Debug — satisfied by every type (see the free
 	// function typeImplementsInterface above and the design doc). No
@@ -20169,7 +20232,7 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName, ifaceOrigin str
 	}
 	if !c.closing && containsTypeVar(valTy) {
 		c.openBounds = append(c.openBounds, openBound{t: valTy, meets: func(closed Type) bool {
-			return c.typeImplementsInterface(closed, ifaceName, ifaceOrigin, recPos, recKind)
+			return c.typeImplementsInterface(closed, ifaceName, ifaceOrigin, site)
 		}})
 	}
 	// Interface-typed values, type parameters, and type variables are
@@ -20200,12 +20263,12 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName, ifaceOrigin str
 	// A tuple, an anonymous struct or a function has no impls of its own
 	// (structural_bounds.go).
 	if implements, decided := structuralConformance(valTy, &InterfaceType{Name: ifaceName, Origin: ifaceOrigin}, func(p Type, need *InterfaceType) bool {
-		return c.typeImplementsInterface(p, need.Name, need.Origin, recPos, recKind)
+		return c.typeImplementsInterface(p, need.Name, need.Origin, site)
 	}); decided {
 		return implements
 	}
 	if implements, decided := structuralEqualityConformance(valTy, &InterfaceType{Name: ifaceName}, c.ownEquality, func(p Type) bool {
-		return c.typeImplementsInterface(p, ifaceName, ifaceOrigin, recPos, recKind)
+		return c.typeImplementsInterface(p, ifaceName, ifaceOrigin, site)
 	}); decided {
 		return implements
 	}
@@ -20225,8 +20288,8 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName, ifaceOrigin str
 	if !c.hasOwnImpl(valTy, ifaceOrigin, ifaceName) || !c.implReceiverMatches(valTy, ifaceName) {
 		return false
 	}
-	c.fa.RecordManifest(name, ifaceName, Recording{Pos: recPos, Kind: recKind, TypeOrigin: recOrigin, IfaceOrigin: ifaceOrigin})
-	c.recordImplReceiverBoundConformances(valTy, ifaceName, Recording{Pos: recPos, Kind: recKind})
+	c.fa.RecordManifest(name, ifaceName, site.demand(recOrigin, ifaceOrigin))
+	c.recordImplReceiverBoundConformances(valTy, ifaceName, site.demand("", ""))
 	return true
 }
 
@@ -20250,7 +20313,7 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 		// is closed at a type that meets the demand (closed_vars.go): the
 		// impl the demand reaches dispatches on it.
 		c.openBounds = append(c.openBounds, openBound{t: v, meets: func(closed Type) bool {
-			return c.typeImplementsInterface(closed, ifaceName, rec.IfaceOrigin, rec.Pos, rec.Kind)
+			return c.typeImplementsInterface(closed, ifaceName, rec.IfaceOrigin, rec)
 		}})
 	}
 	c.recordDemandAt(resolved, ifaceName, rec)
@@ -20279,7 +20342,7 @@ func (c *checker) recordDemandAt(resolved Type, ifaceName string, rec Recording)
 	}
 	if c.demandWithoutEquality(resolved, ifaceName, rec) {
 		iface := &InterfaceType{Name: ifaceName}
-		msg := fmt.Sprintf("no impl of `%s` for `%s` (required via %s)", ifaceName, resolved, formatRecordingVia(rec))
+		msg := fmt.Sprintf("no impl of `%s` for `%s` (%s)", ifaceName, resolved, requiredClause(rec))
 		c.reportOnce(rec.Pos.Line, rec.Pos.Col, msg, withDeriveFix(c.boundHelp(resolved, iface), rec, ifaceName))
 		return
 	}
@@ -20405,6 +20468,12 @@ func (c *checker) recordImplReceiverBoundConformances(concrete Type, ifaceName s
 			c.checkExistentialBound(boundConcrete, b, rec)
 			bound := rec
 			bound.TypeOrigin, bound.IfaceOrigin = OriginUnresolved, b.Origin
+			if b.Name != ifaceName {
+				// A bound of another interface than the demand's is the
+				// step a report of its miss names (implBoundNote): the
+				// demand of Display at a Measure<Bare> asks Unit2 of Bare.
+				bound.Bound = ImplBound{Receiver: info.Receiver.String(), Iface: ifaceName, Param: tp.Name_, Bound: b.String()}
+			}
 			if bound.Kind == RecordingKindEqualityOperator && (!byShape || b.Name != ifaceName) {
 				bound.Kind, bound.Op = RecordingKindGenericBoundCheck, ""
 			}
@@ -20427,20 +20496,19 @@ func (c *checker) recordImplReceiverBoundConformances(concrete Type, ifaceName s
 // iface). Container shapes (`List<Iter<T>>` etc.) aren't on any
 // stdlib API today; if they arise, extend this helper to descend into
 // matching positions of paramTy / argTy in lockstep.
-func (c *checker) recordInterfaceConformanceFromParam(argTy, paramTy Type, recPos Pos, recKind RecordingKind) {
+func (c *checker) recordInterfaceConformanceFromParam(argTy, paramTy Type, site Recording) {
 	if c == nil || c.fa == nil || paramTy == nil || argTy == nil {
 		return
 	}
 	if iface, ok := paramTy.(*InterfaceType); ok {
-		c.recordBoundConformance(argTy, iface.Name, iface.Origin, recPos, recKind)
+		c.recordBoundConformance(argTy, iface.Name, iface.Origin, site)
 	}
 }
 
 // recordBoundConformance is recordConformanceRecording for a demand of the
-// interface ifaceOrigin declares, made at recPos by a site of the kind
-// recKind.
-func (c *checker) recordBoundConformance(t Type, ifaceName, ifaceOrigin string, recPos Pos, recKind RecordingKind) {
-	c.recordConformanceRecording(t, ifaceName, Recording{Pos: recPos, Kind: recKind, IfaceOrigin: ifaceOrigin})
+// interface ifaceOrigin declares, made by site.
+func (c *checker) recordBoundConformance(t Type, ifaceName, ifaceOrigin string, site Recording) {
+	c.recordConformanceRecording(t, ifaceName, site.demand("", ifaceOrigin))
 }
 
 // recordPartDemands records, for a demand of Debug, Display, Equatable,
@@ -22040,19 +22108,19 @@ func (c *checker) checkTaggedStringSlot(n *ast.TaggedString, se ast.StringExpr, 
 		// (existential_demand.go). typeImplementsInterface answers yes for
 		// every interface-typed value.
 		if it, isIface := resolveTypeVar(slotTy).(*InterfaceType); isIface && !it.DefaultSelf {
-			c.checkExistentialDemand(it, iface.Name, Recording{Pos: c.recPos(slotLine, slotCol), Kind: RecordingKindTypedLiteralSlot})
+			c.checkExistentialDemand(it, iface.Name, c.slotSite(n.Tag, slotLine, slotCol))
 			return
 		}
 		if conj, isConj := resolveTypeVar(slotTy).(*ConjunctionType); isConj {
-			c.checkExistentialDemand(conj, iface.Name, Recording{Pos: c.recPos(slotLine, slotCol), Kind: RecordingKindTypedLiteralSlot})
+			c.checkExistentialDemand(conj, iface.Name, c.slotSite(n.Tag, slotLine, slotCol))
 			return
 		}
-		if !c.typeImplementsInterface(slotTy, iface.Name, iface.Origin, c.recPos(slotLine, slotCol), RecordingKindTypedLiteralSlot) {
+		if !c.typeImplementsInterface(slotTy, iface.Name, iface.Origin, c.slotSite(n.Tag, slotLine, slotCol)) {
 			if c.boundsMissOf(slotTy, iface) == missByAnotherBound {
 				// The value's impl of iface is unmet at this instance:
 				// the demand names the bound, as an argument's does
 				// (ifaceParamAdmits).
-				c.recordBoundConformance(slotTy, iface.Name, iface.Origin, c.recPos(slotLine, slotCol), RecordingKindTypedLiteralSlot)
+				c.recordBoundConformance(slotTy, iface.Name, iface.Origin, c.slotSite(n.Tag, slotLine, slotCol))
 				return
 			}
 			c.errors = append(c.errors, TypeError{
