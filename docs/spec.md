@@ -3734,11 +3734,11 @@ or to a resource outside the program. The handles are std's `Task`, `Sender`,
 `Receiver`, `Arm`, `Context` and `Supervisor`; std::io's `Reader`, `Writer`
 and `File`; std::fs's `FileSystem`; std::process's `Child` and `Fake`;
 std::http's `Client`, `Exchange`, `Listener`, `Incoming`, `Mux`, `Jar` and
-`Handle`, and std::tls and std::net's `Certificate`, `TlsConfig`, `Conn` and
-`TcpListener`; std::csv's `Records` and std::xml's `Tokens`. A function's
-only identity is its closure, an `Iter` is a function over its source, and a
-handle names something running or held outside the program. `==` or `!=` on
-one is a compile error:
+`Handle`, and std::tls, std::net and std::udp's `Certificate`, `TlsConfig`,
+`Conn` and `TcpListener`; std::csv's `Records` and std::xml's `Tokens`. A
+function's only identity is its closure, an `Iter` is a function over its
+source, and a handle names something running or held outside the program.
+`==` or `!=` on one is a compile error:
 
 - `` `==` cannot compare `(Int) -> Int`: a function value has no equality ``;
 - `` `==` cannot compare `Sender<Int>`: a handle to running state has no equality ``.
@@ -7894,10 +7894,13 @@ end
   implements `Scale`, though `Op` holds a function (§5 *Equality*). Every
   use of the impl asks them, alone or with the value inside a list, an
   `Option`, a tuple or a record: `==`, `!=`, `in`, an ordering, a `Set`
-  element or `Map` key, an interpolation, `dbg`, a bound and a parameter
-  typed with the interface. With a `Measure<Bare>` whose `Bare` does not
-  implement `Scale`, `[m] == [m]` is the error
-  ``no impl of `Scale` for `Bare` ``.
+  element or `Map` key, an interpolation, `dbg`, a bound, a parameter
+  typed with the interface and a typed literal's slot. With a
+  `Measure<Bare>` whose `Bare` does not implement `Scale`, `[m] == [m]` is
+  the error ``no impl of `Scale` for `Bare` ``. A value whose part lacks the
+  interface a parameter or slot takes is that position's error, which
+  names the whole value: an `Option<Bool>` in an `Html` element's content
+  is ``element content does not show an `Option<Bool>` ``.
 - An interface whose functions all have defaults, or that declares none, is
   implemented by the one-line `impl Iface for Type end`.
 - One impl block per interface, type and type arguments, program-wide, whatever

@@ -820,6 +820,7 @@ A call to one of these public std functions has the effect its row names, the na
 | `std::actors` | `Actor.call`, `Actor.start` |
 | `std::calendar` | `DateTime.local_zone`, `DateTime.now_in`, `DateTime.now_local`, `NaiveDateTime.utc_now` |
 | `std::channels` | `Arm.after`, `Channel.buffered`, `Channel.unbuffered`, `Receiver.receive_within` |
+| `std::cipher` | `Key.generate`, `cipher.seal` |
 | `std::compiler` | `compiler.check`, `compiler.check_project`, `compiler.hover`, `compiler.run`, `compiler.run_file` |
 | `std::context` | `Context.deadline_remaining`, `Context.with_timeout` |
 | `std::fs` | `fs.chunks`, `fs.copy`, `fs.create`, `fs.create_dir`, `fs.create_symlink`, `fs.current_dir`, `fs.exists`, `fs.glob`, `fs.lines`, `fs.link_metadata`, `fs.list`, `fs.make_temp_dir`, `fs.metadata`, `fs.open`, `fs.open_dir`, `fs.open_file`, `fs.read`, `fs.read_link`, `fs.read_text`, `fs.remove`, `fs.remove_all`, `fs.remove_all_quietly`, `fs.rename`, `fs.set_mode`, `fs.sync_dir`, `fs.temp_dir`, `fs.walk`, `fs.within`, `fs.write`, `fs.write_text` |
@@ -831,12 +832,13 @@ A call to one of these public std functions has the effect its row names, the na
 | `std::jobs` | `Worker.new`, `Worker.start`, `jobs.enqueue`, `jobs.run_one`, `jobs.wake` |
 | `std::jobs::testing` | `Inline.claim`, `Inline.insert`, `Inline.new`, `Inline.prune`, `Inline.record_tick`, `Inline.release`, `Inline.renew`, `Inline.rescue`, `Inline.settle`, `testing.conformance`, `testing.rules`, `testing.run_queued` |
 | `std::jwt` | `jwt.sign`, `jwt.sign_as`, `jwt.verify`, `jwt.verify_as` |
+| `std::key_exchange` | `PrivateKey.generate` |
 | `std::locale` | `Locale.load`, `Locale.loaded` |
 | `std::log` | `Logger.json`, `Logger.text`, `log.debug`, `log.error`, `log.info`, `log.log`, `log.warn` |
 | `std::log::testing` | `testing.run` |
 | `std::mail` | `Smtp.send`, `mail.deliver`, `mail.render`, `mail.smtp` |
 | `std::mail::testing` | `Memory.new`, `Memory.send`, `testing.with_smtp_server` |
-| `std::net` | `net.dial`, `net.listen`, `net.lookup_address`, `net.lookup_cname`, `net.lookup_host`, `net.lookup_ip`, `net.lookup_mx`, `net.lookup_ns`, `net.lookup_port`, `net.lookup_srv`, `net.lookup_txt`, `net.pipe`, `net.serve` |
+| `std::net` | `net.dial`, `net.dial_unix`, `net.listen`, `net.listen_unix`, `net.lookup_address`, `net.lookup_cname`, `net.lookup_host`, `net.lookup_ip`, `net.lookup_mx`, `net.lookup_ns`, `net.lookup_port`, `net.lookup_srv`, `net.lookup_txt`, `net.pipe`, `net.serve` |
 | `std::passwords` | `Argon2id.hash`, `Bcrypt.hash`, `Pbkdf2.hash`, `Scrypt.hash`, `passwords.hash`, `passwords.needs_rehash`, `passwords.verify` |
 | `std::phrase` | `Catalog.load`, `Noun.localize` |
 | `std::process` | `process.output`, `process.run`, `process.spawn` |
@@ -851,6 +853,7 @@ A call to one of these public std functions has the effect its row names, the na
 | `std::tasks` | `Task.spawn`, `Task.spawn_all` |
 | `std::timer` | `timer.sleep` |
 | `std::tls` | `Certificate.load`, `ClientConfig.host`, `ServerConfig.host`, `tls.client`, `tls.dial`, `tls.listen`, `tls.server`, `tls.wrap_listener` |
+| `std::udp` | `udp.bind`, `udp.bind_unix`, `udp.dial`, `udp.dial_unix`, `udp.serve` |
 | `std::uuid` | `Uuid.v4`, `Uuid.v7` |
 | `std::wasm` | `wasm.instantiate` |
 | `std::websocket` | `websocket.connect` |
@@ -1983,7 +1986,7 @@ export default defineConfig({
 
 ### Effect classes
 
-A std host function that acts outside the program in a way some target cannot has an effect class: `files` for std::fs's, `processes` for std::process's, `network` for std::http's requests, `connect` for std::net's and std::tls's dials and std::net's lookups, and `listen` for a server or listener. Every target has `files`, a `js/wasm` module's in memory. A `js/wasm` module sends HTTP requests through the browser's `fetch` but cannot open other connections, start programs or serve; a `wasip1/wasm` module has none of the four.
+A std host function that acts outside the program in a way some target cannot has an effect class: `files` for std::fs's, `processes` for std::process's, `network` for std::http's requests, `connect` for std::net's, std::tls's and std::udp's dials, a Unix socket's included, and std::net's lookups, and `listen` for a server, a listener or a bound datagram socket. Every target has `files`, a `js/wasm` module's in memory. A `js/wasm` module sends HTTP requests through the browser's `fetch` but cannot open other connections, start programs or serve; a `wasip1/wasm` module has none of the four.
 
 `nomi build` walks what `main`, the boot and the exported functions can reach, and refuses a program that reaches a call of a class its target lacks. It writes nothing and lists each call in the program's own code that reaches the class, at that call: the std function it calls (`fs.read_text`), the host function that one reaches (`fs/host.read_text`), and the functions the call is reached through. A hint follows, to build for another target or pass `--allow-unsupported <class>`.
 
@@ -2015,7 +2018,7 @@ A `.nomic` file is a header followed by the program's image:
 | 18 + `n` | 8 | `L`, the image's length, a little-endian u64 |
 | 26 + `n` | `L` | The image, the same bytes `nomi build` appends to `nomi-vm` |
 
-`nomi build-vm [--target <goos>/<goarch>] [--compiler | --no-network] [-o <out>]` writes a copy of the `nomi-vm` that `nomi build` appends programs to, with no program: `nomi-vm` by default, with `.exe` or `.wasm` as the target needs. `--no-network` writes the smaller `nomi-vm` that `nomi build` uses for a program that never uses std::http, std::net, std::tls or std::wasm: it runs any other program, and refuses one that reaches the network or a WebAssembly module before running it. It comes from where `nomi build` gets one, so a release needs no Go toolchain for it. For `js/wasm` it also writes the matching `wasm_exec.js` beside it. For `wasip1/wasm` it writes the command module.
+`nomi build-vm [--target <goos>/<goarch>] [--compiler | --no-network] [-o <out>]` writes a copy of the `nomi-vm` that `nomi build` appends programs to, with no program: `nomi-vm` by default, with `.exe` or `.wasm` as the target needs. `--no-network` writes the smaller `nomi-vm` that `nomi build` uses for a program that never uses std::http, std::net, std::tls, std::udp or std::wasm: it runs any other program, and refuses one that reaches the network or a WebAssembly module before running it. It comes from where `nomi build` gets one, so a release needs no Go toolchain for it. For `js/wasm` it also writes the matching `wasm_exec.js` beside it. For `wasip1/wasm` it writes the command module.
 
 `nomi build-vm --reactor [--compiler | --no-network] [-o <out>]` writes `nomi-vm-reactor` with no program instead (`nomi-vm-reactor.wasm` by default), which takes its program through `nomi_load` ([Calling exported functions](#calling-exported-functions)). It writes `nomi-wasi.js` and `nomi-wasi.d.ts` beside it, the JavaScript host that runs it in a browser or Node, creating the folder they go in if it does not exist. The reactor exists only for `wasip1/wasm`, so that is its target, and `--target` with any other value is a usage error.
 

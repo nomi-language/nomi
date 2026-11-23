@@ -3,6 +3,7 @@ package stdlibbindings
 import (
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/stdcalendar"
+	"github.com/nomi-language/nomi/internal/stdcipher"
 	"github.com/nomi-language/nomi/internal/stdcsv"
 	"github.com/nomi-language/nomi/internal/stdformat"
 	"github.com/nomi-language/nomi/internal/stdhttp"
@@ -123,12 +124,16 @@ const ClassNetwork = "network"
 
 // ClassConnect is the effect class of a function that opens a
 // connection or asks a name resolver itself, below HTTP: std/net's dial
-// and lookups, std/tls's dial. A js/wasm or wasip1 module lacks it, since
-// a browser offers a program only fetch.
+// and lookups, std/tls's dial, std/udp's dial. A Unix socket's dial is
+// one too: it is the same call to the system, and no target that lacks
+// network sockets has Unix ones. A js/wasm or wasip1 module lacks it,
+// since a browser offers a program only fetch.
 const ClassConnect = "connect"
 
 // ClassListen is the effect class of a function that accepts network
-// connections, as a server does. A js/wasm or wasip1 module lacks it.
+// connections or receives datagrams sent to an address it binds, as a
+// server does: std/net's listen, std/udp's bind, on IP or a Unix
+// socket's path. A js/wasm or wasip1 module lacks it.
 const ClassListen = "listen"
 
 // Classes is the effect class of every host function that has one, by
@@ -332,6 +337,17 @@ func Funcs() []Binding {
 		{Name: "passwords/host.bcrypt_hash", Fn: stdpasswords.BcryptHash, World: Inside},
 		{Name: "passwords/host.bcrypt_verify", Fn: stdpasswords.BcryptVerify, Pure: true, Unbounded: true},
 		{Name: "passwords/host.bcrypt_cost", Fn: stdpasswords.BcryptCost, Pure: true},
+		// std/cipher draws a seal's random nonce with random.secure_bytes,
+		// so the AEAD rows compute from their operands alone. A new
+		// key-exchange key reads the system's entropy: Outside.
+		{Name: "cipher/host.seal", Fn: stdcipher.Seal, Pure: true},
+		{Name: "cipher/host.open", Fn: stdcipher.Open, Pure: true},
+		{Name: "cipher/host.aes_ctr", Fn: stdcipher.AESCTR, Pure: true},
+		{Name: "key_exchange/host.generate", Fn: stdcipher.Generate, World: Outside},
+		{Name: "key_exchange/host.private_is_valid", Fn: stdcipher.PrivateIsValid, Pure: true},
+		{Name: "key_exchange/host.public_is_valid", Fn: stdcipher.PublicIsValid, Pure: true},
+		{Name: "key_exchange/host.public_of", Fn: stdcipher.PublicOf, Pure: true},
+		{Name: "key_exchange/host.shared_secret", Fn: stdcipher.SharedSecret, Pure: true},
 		{Name: "strings.capture_groups", Fn: stdstrings.HostCaptures, Pure: true},
 		{Name: "strings.capture_groups_all", Fn: stdstrings.HostCapturesAll, Pure: true},
 		{Name: "String.capitalize", Fn: stdstrings.HostCapitalize, Pure: true},
@@ -433,6 +449,12 @@ func RtFuncs() []Binding {
 		{Name: "hash.hmac_sha512", Fn: rt.HMACSHA512, Pure: true},
 		{Name: "hash.equal_in_constant_time", Fn: rt.EqualInConstantTime, Pure: true},
 		{Name: "hash.pbkdf2_sha256", Fn: rt.PBKDF2SHA256, Pure: true, Unbounded: true},
+		{Name: "hash.hkdf_sha256", Fn: rt.HKDFSHA256, Pure: true},
+		{Name: "hash.hkdf_sha512", Fn: rt.HKDFSHA512, Pure: true},
+		{Name: "hash.hkdf_extract_sha256", Fn: rt.HKDFExtractSHA256, Pure: true},
+		{Name: "hash.hkdf_extract_sha512", Fn: rt.HKDFExtractSHA512, Pure: true},
+		{Name: "hash.hkdf_expand_sha256", Fn: rt.HKDFExpandSHA256, Pure: true},
+		{Name: "hash.hkdf_expand_sha512", Fn: rt.HKDFExpandSHA512, Pure: true},
 		{Name: "signatures/host.generate_ed25519", Fn: stdhttp.SigGenerateEd25519, World: Outside},
 		{Name: "signatures/host.generate_p256", Fn: stdhttp.SigGenerateP256, World: Outside},
 		{Name: "signatures/host.generate_rsa", Fn: stdhttp.SigGenerateRSA, World: Outside},
@@ -451,8 +473,6 @@ func RtFuncs() []Binding {
 		{Name: "signatures/host.ed25519_public_bytes", Fn: stdhttp.SigEd25519PublicBytes, Pure: true},
 		{Name: "signatures/host.sign", Fn: stdhttp.SigSign, World: Inside},
 		{Name: "signatures/host.is_valid", Fn: stdhttp.SigIsValid, Pure: true},
-		{Name: "http/host.seal", Fn: rt.Seal, World: Inside},
-		{Name: "http/host.open_sealed", Fn: rt.Open, Pure: true},
 		{Name: "base64.standard", Fn: rt.Base64Encode, Pure: true},
 		{Name: "base64.decode", Fn: rt.Base64Decode, Pure: true},
 		{Name: "base64.url_safe", Fn: rt.Base64URLEncode, Pure: true},
@@ -714,6 +734,14 @@ func RtFuncs() []Binding {
 		{Name: "http/host.conn_linger", Fn: stdhttp.ConnLinger, World: Inside, Held: true},
 		{Name: "http/host.conn_keep_alive", Fn: stdhttp.ConnKeepAlive, World: Inside, Held: true},
 		{Name: "http/host.conn_multipath", Fn: stdhttp.ConnMultipath, World: Inside, Held: true},
+		{Name: "http/host.socket_set", Fn: stdhttp.SocketSet, World: Inside, Held: true},
+		{Name: "http/host.socket_get", Fn: stdhttp.SocketGet, World: Inside, Held: true},
+		{Name: "http/host.socket_group", Fn: stdhttp.SocketGroup, World: Inside, Held: true},
+		{Name: "http/host.udp_bind", Fn: stdhttp.UDPBind, Class: ClassListen, World: Outside},
+		{Name: "http/host.udp_dial", Fn: stdhttp.UDPDial, Class: ClassConnect, World: Outside},
+		{Name: "http/host.udp_receive", Fn: stdhttp.UDPReceive, World: Inside, Held: true},
+		{Name: "http/host.udp_send", Fn: stdhttp.UDPSend, World: Inside, Held: true},
+		{Name: "http/host.udp_address", Fn: stdhttp.UDPAddress, World: Inside, Held: true},
 		{Name: "http/host.tls_dial", Fn: stdhttp.TLSDial, Class: ClassConnect, World: Outside},
 		{Name: "http/host.tls_client", Fn: stdhttp.TLSClient, World: Inside, Held: true},
 		{Name: "http/host.tls_server", Fn: stdhttp.TLSServer, World: Inside, Held: true},

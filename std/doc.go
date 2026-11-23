@@ -13,7 +13,8 @@
 // std holds what Go's standard library and a few small libraries the
 // compiler's module requires can back (std/fs, std/sql's vocabulary,
 // std/http over net/http, std/toml over BurntSushi/toml, std/passwords'
-// Argon2id, scrypt and bcrypt over golang.org/x/crypto). lib/ holds
+// Argon2id, scrypt and bcrypt and std/cipher's ChaCha20-Poly1305 over
+// golang.org/x/crypto). lib/ holds
 // first-party modules that carry an engine of their own or are
 // opinionated layers over std: lib/sql/sqlite (SQLite) and lib/image
 // (C image codecs), each compiled to WebAssembly in the module and run by
@@ -197,9 +198,9 @@
 //
 // # Sessions
 //
-// std/sessions is Nomi. Its two crossings in std/http/host, `seal` and
-// `open_sealed`, are AES-256-GCM (rt/seal.go) with a random 12-byte nonce
-// before the ciphertext. A cookie's value is that, in unpadded base64url,
+// std/sessions is Nomi. It seals with std::cipher: a `SessionKey` holds an
+// AES-256-GCM `Key`, and `cipher.seal` puts a random 12-byte nonce before
+// the ciphertext and tag. A cookie's value is that, in unpadded base64url,
 // over a JSON object: `c` and `s` (Unix seconds the session began and was
 // last written), `f` (flash messages for the next request) and `v` (the
 // app's value through `ToJson`, absent for none). The additional data is
@@ -235,6 +236,20 @@
 // "Signatures"). jwt uses `hash.hmac_sha256` for HS256 and
 // `signatures.sign_with` and `is_valid_with` for the rest; a key holds the one
 // algorithm it was made for, which a token's `alg` must name.
+//
+// # Encryption and key exchange
+//
+// std/cipher and std/key_exchange are Nomi over their internal host
+// modules, both internal/stdcipher (its package doc): AES-GCM and AES-CTR
+// over Go's crypto/aes, ChaCha20-Poly1305 and XChaCha20-Poly1305 over
+// golang.org/x/crypto, and ECDH over Go's crypto/ecdh. They are the one
+// AEAD and the one key agreement in the implementation; std/sessions seals
+// with std::cipher. The Nomi side holds each algorithm's lengths, checks
+// keys and nonces, and draws a seal's nonce and a cipher key with
+// `random.secure_bytes`, so every crossing but a key-exchange key's
+// generation is a Pure row. HKDF is `hash.hkdf_*` over Go's crypto/hkdf in
+// rt/digest.go. None is in a family, so a program that encrypts runs on the
+// lean runner.
 //
 // # Object storage
 //

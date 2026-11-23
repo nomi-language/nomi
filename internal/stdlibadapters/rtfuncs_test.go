@@ -277,10 +277,6 @@ func hFloat(x float64) any { return x }
 func hStr(s string) any    { return s }
 func hBytes(s string) any  { return rt.Bytes(s) }
 
-// sealedVector is "hi" sealed by AES-256-GCM under "k"*32, nonce
-// "0123456789ab", additional data "label": std::http::host.open_sealed's input.
-const sealedVector = "0123456789abiv\xb3\xffQ\x96lS\tˀ\xf4\x86\x8dG\xb5L\xcb"
-
 // gzipOf is text compressed with gzip: std::http::host.gunzip's input.
 func gzipOf(text string) string {
 	var out bytes.Buffer
@@ -467,22 +463,7 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"hash.hmac_sha256":               pairs(blobs...),
 		"hash.hmac_sha512":               pairs(blobs...),
 		"hash.equal_in_constant_time":    pairs(blobs...),
-		// A sealed value has a random nonce, so a good key is recorded by
-		// shape; the vector below was sealed under "k"*32 with the nonce
-		// "0123456789ab", "hi" as data and "label" as additional data.
-		"http/host.seal": {
-			{args: args(hBytes(strings.Repeat("k", 32)), hBytes("hi"), hBytes("label")), shapeOnly: true},
-			{args: args(hBytes("short"), hBytes("hi"), hBytes("label"))},
-		},
-		"http/host.open_sealed": cases(
-			args(hBytes(strings.Repeat("k", 32)), hBytes(sealedVector), hBytes("label")),
-			args(hBytes(strings.Repeat("k", 32)), hBytes(sealedVector), hBytes("other")),
-			args(hBytes(strings.Repeat("j", 32)), hBytes(sealedVector), hBytes("label")),
-			args(hBytes(strings.Repeat("k", 32)), hBytes(sealedVector[:len(sealedVector)-1]+"\x00"), hBytes("label")),
-			args(hBytes(strings.Repeat("k", 32)), hBytes("short"), hBytes("label")),
-			args(hBytes("short"), hBytes(sealedVector), hBytes("label")),
-		),
-		"base64.standard":                    padded,
+		"base64.standard":                   padded,
 		"base64.url_safe":                    padded,
 		"base64.decode":                      unary(hStr(""), hStr("Zm9vYmE="), hStr("Zm9vYmE"), hStr("+/+/"), hStr("-_-_"), hStr("Zm9v!mE="), hStr("Zg="), hStr("Zm9v\nYmFy")),
 		"base64.decode_url":                  unary(hStr(""), hStr("Zm9vYmE="), hStr("Zm9vYmE"), hStr("+/+/"), hStr("-_-_"), hStr("Zg")),
@@ -774,6 +755,13 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 		"net_listen_with", "tls_listen", "net_listener_address", "net_accept", "net_listener_close",
 		"net_listener_deadline", "conn_close_read", "conn_no_delay", "conn_linger", "conn_keep_alive",
 		"conn_multipath", "pipe", "split_host_port", "join_host_port", "lookup", "test_certificate"} {
+		elsewhere["http/host."+k] = true
+	}
+	// Its datagram crossings for std/udp, and the socket options std/net
+	// and std/udp share, open sockets; TestDatagram_* run each through Nomi
+	// programs on 127.0.0.1 and over Unix sockets.
+	for _, k := range []string{"udp_bind", "udp_dial", "udp_receive", "udp_send", "udp_address",
+		"socket_set", "socket_get", "socket_group"} {
 		elsewhere["http/host."+k] = true
 	}
 	// The hooks Go calls into a program, the TLS state a request or

@@ -66,6 +66,10 @@ them into a project's `[effects]` tables.
   `sslkey`, `connect_timeout` (seconds) and the pool's three; any other key
   is a setting each connection starts with (`application_name`,
   `search_path`, `client_encoding`).
+- A `host` that starts with `/` is a directory, and the driver connects
+  over the Unix socket in it, `<host>/.s.PGSQL.<port>`, as libpq does:
+  `postgres:///notes?host=/var/run/postgresql`. Such a connection uses no
+  TLS, whatever `sslmode` says.
 - A password is sent as the server asks: SCRAM-SHA-256, MD5, or in clear.
   The parsed `Config` holds it as a `std/secret` `Secret`, so `dbg`, a log
   line and a failed test's report show `Secret(<hidden>)` in its place. The
@@ -199,8 +203,8 @@ examples.
 - SCRAM-SHA-256-PLUS: std::tls gives no channel-binding data.
   `sslmode=verify-ca` checks the server's host name too, as `verify-full`
   does.
-- Unix-domain sockets, a URL naming several hosts, the `PG*` environment
-  variables and `.pgpass`.
+- A URL naming several hosts, the `PG*` environment variables and
+  `.pgpass`.
 - `postgres.scratch()` on Windows.
 
 ## Tests

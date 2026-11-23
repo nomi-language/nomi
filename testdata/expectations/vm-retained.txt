@@ -3360,6 +3360,29 @@ std/actors.nomi:Reply<Int>.send	ran
 std/actors.nomi:Reply<Unit>.send	ran
 std/actors.nomi:serve	ran
 std/actors.nomi:serve	ran
+std/cipher.nomi:Debug.inspect for Key	ran
+std/cipher.nomi:Display.to_string for Algorithm	ran
+std/cipher.nomi:Display.to_string for Error	ran
+std/cipher.nomi:Equatable.equal for Key	ran
+std/cipher.nomi:Key.algorithm	ran
+std/cipher.nomi:Key.expose	ran
+std/cipher.nomi:Key.from_bytes	ran
+std/cipher.nomi:Key.generate	ran
+std/cipher.nomi:aes_ctr_unauthenticated	ran
+std/cipher.nomi:check_nonce	ran
+std/cipher.nomi:engine	ran
+std/cipher.nomi:key_length	ran
+std/cipher.nomi:lengths	ran
+std/cipher.nomi:nonce_length	ran
+std/cipher.nomi:open	ran
+std/cipher.nomi:open default 3	ran
+std/cipher.nomi:open_with_nonce	ran
+std/cipher.nomi:open_with_nonce default 4	ran
+std/cipher.nomi:seal	ran
+std/cipher.nomi:seal default 3	ran
+std/cipher.nomi:seal_with_nonce	ran
+std/cipher.nomi:seal_with_nonce default 4	ran
+std/cipher.nomi:tag_length	ran
 std/csv.nomi:Delimiter.try_from	ran
 std/csv.nomi:Delimiter.unchecked	ran
 std/csv.nomi:Display.to_string for Error	ran
@@ -4556,7 +4579,7 @@ std/sessions.nomi:base_cookie	ran
 std/sessions.nomi:empty	ran
 std/sessions.nomi:idle_due	ran
 std/sessions.nomi:int_field	ran
-std/sessions.nomi:key_bytes	ran
+std/sessions.nomi:key_of	ran
 std/sessions.nomi:label	ran
 std/sessions.nomi:now	ran
 std/sessions.nomi:open	ran
