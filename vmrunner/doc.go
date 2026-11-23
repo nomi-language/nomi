@@ -52,7 +52,7 @@
 // them, since importing net/http keeps its client transport alive through
 // DefaultTransport; the wasip1 reactor goes from 27.9 to 17.9 MB stripped.
 // No wasip1 runner has WebAssembly modules, whatever its tags: with wazero
-// the reactor would declare 17.3 MiB of initial memory, past its 16 MiB.
+// the reactor would declare 16.9 MiB of initial memory, past its 16.4 MiB.
 //
 // `go generate ./internal/stdlibadapters` writes the split by family
 // (internal/hostgen/stdtable/familysplit.go, Families): adapters_gen.go holds
