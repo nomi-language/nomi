@@ -7848,7 +7848,10 @@ end
   `Box` is `` `Box` expects 1 type argument, got 0 ``, whose hint is the header
   to write.
 - Constraints on the type's declaration apply to its impls. An impl's `where`
-  only adds constraints: `impl Iter for Range<T> where T: Discrete`.
+  only adds constraints: `impl Iter for Range<T> where T: Discrete`. They are
+  all a use of the impl asks of the type arguments: with `impl Display for
+  Measure<P> where P: Scale`, a `Measure<Feet>` is Display when `Feet`
+  implements `Scale`, whether or not `Feet` is Display.
 - An interface whose functions all have defaults, or that declares none, is
   implemented by the one-line `impl Iface for Type end`.
 - One impl block per interface, type and type arguments, program-wide, whatever

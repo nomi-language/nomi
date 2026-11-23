@@ -409,6 +409,17 @@
 // conjunction of interfaces meets either bound by the value it holds
 // (existentialMeets).
 //
+// A demand of Debug, Display, Equatable, Hashable or Comparable at a type
+// is also recorded at its type arguments (recordBoundConformanceRecording),
+// for the impl that answers through its parts: a derive's block that
+// writes no function, or a type with no block. A block that writes
+// functions asks only its where bounds (implWritesPartDemands), which the
+// demand records at the arguments they bind
+// (recordImplReceiverBoundConformances), so `impl Display for Measure<P>
+// where P: Unit2` renders a Measure<Feet> with no Display of Feet.
+// Equatable and Hashable reach every part whatever the block writes, since
+// equality does.
+//
 // An impl block whose header writes no type arguments for a generic
 // interface (`impl Gets for Box`) has a record of the ones it implements
 // (ImplTypeArgs, read through [ImplBlockTypeArgs]), solved by the type
