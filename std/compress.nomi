@@ -11,7 +11,9 @@
 //# `decode` takes a limit on what the data decompresses to, with no
 //# default, since a few kilobytes of compressed data can expand to
 //# gigabytes. Data that decompresses past it is `TooLarge`, found once the
-//# limit is passed, before the rest is made.
+//# limit is passed, before the rest is made. `decode_prefix` decodes the
+//# stream data starts with and says how many bytes it took, for data that
+//# goes on after the stream, as a zip entry's does.
 //#
 //# `reader`, `writer` and `encoding_reader` work on streams too large to
 //# hold: `reader` decompresses a `Reader` as it is read, `writer`
@@ -138,6 +140,15 @@ end
 
 derive Equatable for GzipMember
 
+/// What `decode_prefix` read: the stream's data, and how many bytes of the
+/// input the stream took.
+pub struct Decoded
+    data:     Bytes
+    consumed: Int
+end
+
+derive Equatable for Decoded
+
 /// Why compressed data could not be decoded.
 pub enum Error
     /// The data is not valid: a bad header, block or checksum, or a zlib
@@ -258,6 +269,53 @@ pub fn decode(
     end
 end
 
+/// What the stream `data` starts with, compressed in `format`,
+/// decompresses to, and how many bytes of `data` the stream takes, for data
+/// that goes on after it: a zip entry whose size is written after its
+/// data, or a protocol message followed by the next. A gzip stream is its
+/// first member. Otherwise as `decode`: `TooLarge` past `max_length`, and
+/// `dictionary` for a stream written with a preset one.
+//! import std::compress.{self, Decoded, Error, Format}
+//!
+//! text = String.to_bytes("the entry's data")
+//! after = String.to_bytes("and what follows the stream")
+//!
+//! raw = compress.encode(Format.Deflate, text)
+//!
+//! assert compress.decode_prefix(Format.Deflate, Bytes.concat(raw, after), max_length: 100)
+//!     == Ok(Decoded{data: text, consumed: Bytes.length(raw)})
+//!
+//! zlib = compress.encode(Format.Zlib, text)
+//!
+//! assert compress.decode_prefix(Format.Zlib, Bytes.concat(zlib, after), max_length: 100)
+//!     == Ok(Decoded{data: text, consumed: Bytes.length(zlib)})
+//!
+//! gz = compress.encode(Format.Gzip, text)
+//!
+//! assert compress.decode_prefix(Format.Gzip, Bytes.concat(gz, after), max_length: 100)
+//!     == Ok(Decoded{data: text, consumed: Bytes.length(gz)})
+//!
+//! assert compress.decode_prefix(Format.Deflate, raw, max_length: 4)
+//!     == Err(Error.TooLarge{max_length: 4})
+//
+pub fn decode_prefix(
+    format:     Format,
+    data:       Bytes,
+    max_length: NonNegativeInt,
+    dictionary: Option<Bytes> = None,
+) -> Result<Decoded, Error>
+    (out, next, kind, found, reason) = host.decode_at(
+        format_number(format),
+        data,
+        0,
+        max_length,
+        dictionary,
+    )
+
+    if kind != 0 then return Err(failure(format, kind, found, reason, max_length))
+    Ok(Decoded{data: out, consumed: next})
+end
+
 /// The header of the gzip member `data` starts with, read without
 /// decompressing its data.
 //! import std::compress.{self, Error, Format, GzipHeader}
@@ -315,7 +373,7 @@ fn members(
 ) -> Result<List<GzipMember>, Error>
     if offset >= Bytes.length(data) and taken != [] then return Ok(taken)
     header = header_at(data, offset)?
-    (out, next, kind, found, reason) = host.gzip_member(data, offset, left)
+    (out, next, kind, found, reason) = host.decode_at(0, data, offset, left, None)
     if kind != 0 then return Err(failure(.Gzip, kind, found, reason, max_length))
 
     members(

@@ -247,9 +247,9 @@
 // with std::cipher. The Nomi side holds each algorithm's lengths, checks
 // keys and nonces, and draws a seal's nonce and a cipher key with
 // `random.secure_bytes`, so every crossing but a key-exchange key's
-// generation is a Pure row. HKDF is `hash.hkdf_*` over Go's crypto/hkdf in
-// rt/digest.go. None is in a family, so a program that encrypts runs on the
-// lean runner.
+// generation is a Pure row. HKDF is `hash.hkdf` over Go's crypto/hkdf in
+// internal/stdhash, with the HMAC of any `hash.Algorithm`. None is in a
+// family, so a program that encrypts runs on the lean runner.
 //
 // # Compression
 //

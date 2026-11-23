@@ -1984,9 +1984,15 @@ pub struct ClientOptions
     transport: Transport = Transport.default
     /// Replaces the transport: every request goes to this function.
     round_trip: Option<(Request) -> Result<Response, Error>> = None
-    /// `fetch` refuses a body past this many bytes (`Error.BodyTooLarge`);
-    /// `stream` streams any size.
-    max_body: Option<Int> = Some(67_108_864)
+    /// The largest response body `fetch` reads into memory, in bytes,
+    /// counted after the body is decompressed: past it, having read the
+    /// limit and one byte, `fetch` returns `Error.BodyTooLarge`, so a few
+    /// kilobytes of gzip that expand to gigabytes stop there. 64 MiB by
+    /// default; raise it for some requests with `{..client, options: {..,
+    /// max_body: Some(n)}}`, which shares the client's connections. `None`
+    /// reads any size, and `stream` streams any size, as much as its
+    /// reader reads.
+    max_body: Option<NonNegativeInt> = Some(67_108_864)
     /// Where the client keeps cookies: it sends a jar's cookies with each
     /// request and stores those each response sets. `None` keeps none.
     cookies: Option<CookieJar> = None
