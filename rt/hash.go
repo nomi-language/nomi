@@ -7,7 +7,8 @@ import (
 
 // The structural hash that buckets Map keys, and the hash `Hashable.hash`
 // answers for a value the machine hashes by its shape: a type with a
-// derived Hashable or with none (Hash, Keys.Hash).
+// derived Hashable or with none, and std's List, Vector, Map and Set (Hash,
+// Keys.Hash).
 //
 // # A written impl decides for its own type
 //
@@ -117,7 +118,8 @@ const HashTupleSeed = uint64(0x9e3779b97f4a7c15)
 // HashUnit is the structural hash of Unit — one inhabitant, one bucket.
 func HashUnit(Unit) uint64 { return 0x1 }
 
-// HashVector is the structural hash of a Vector. It seeds 0x200 where HashListCells seeds 0x100 and is otherwise the
+// HashVector is the structural hash of a Vector, and `Hashable.hash` of
+// one. It seeds 0x200 where HashListCells seeds 0x100 and is otherwise the
 // same fold. One constant apart, and the constant is what keeps a List and
 // a Vector of the same elements in different buckets.
 //
