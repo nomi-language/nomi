@@ -934,7 +934,7 @@ func typeSatisfiesInterfaceForImplMatch(concrete Type, iface *InterfaceType, imp
 	}); decided {
 		return implements
 	}
-	if implements, decided := structuralEqualityConformance(concrete, iface, implementedIn(impls), func(p Type) bool {
+	if implements, decided := structuralEqualityConformance(concrete, iface, ownEqualityIn(impls, implTypeArgs), func(p Type) bool {
 		return typeSatisfiesInterfaceForImplMatch(p, iface, impls, implTypeArgs, seen)
 	}); decided {
 		return implements

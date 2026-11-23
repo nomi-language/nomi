@@ -3732,7 +3732,12 @@ one is a compile error:
 A value that holds one, in a field, a tuple or record part, an element or a
 payload, has no equality either:
 `` `==` cannot compare `Feed`: it holds `Iter<Int>`, and an Iter has no equality; collect it into a list with `Iter.to_list` to compare its elements ``.
-A struct or enum with its own `impl Equatable` compares through it instead.
+A struct, enum or distinct type whose own `impl Equatable` gives `equal` a body
+compares through it instead, whatever its fields and type arguments hold: it asks of
+them only what the impl's `where` clause says. A derived `Equatable`, and
+std's `List`, `Map`, `Set` and `Vector`, compare every part, so `[f] == [f]`,
+`Some(f) == Some(f)` and a `derive Equatable` over a function field stay
+errors. `Hashable` follows the same rule.
 
 #### Equality bounds
 
@@ -7867,7 +7872,9 @@ end
   only adds constraints: `impl Iter for Range<T> where T: Discrete`. They are
   all a use of the impl asks of the type arguments: with `impl Display for
   Measure<P> where P: Scale`, a `Measure<Feet>` is Display when `Feet`
-  implements `Scale`, whether or not `Feet` is Display.
+  implements `Scale`, whether or not `Feet` is Display. The same holds for a
+  written `Equatable` or `Hashable`: a `Measure<Op>` has equality when `Op`
+  implements `Scale`, though `Op` holds a function (§5 *Equality*).
 - An interface whose functions all have defaults, or that declares none, is
   implemented by the one-line `impl Iface for Type end`.
 - One impl block per interface, type and type arguments, program-wide, whatever

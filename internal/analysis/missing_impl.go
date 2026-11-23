@@ -721,7 +721,7 @@ func (c *checker) boundError(line, col int, concrete Type, bound *InterfaceType,
 		c.report(refinementMakesBaseError(line, col, sub, bound, required))
 		return true
 	}
-	noEquality := (bound.Name == "Equatable" || bound.Name == "Hashable") && holdsNoEqualityOutsideDeclaredTypes(concrete)
+	noEquality := (bound.Name == "Equatable" || bound.Name == "Hashable") && c.holdsNoEqualityOutsideDeclaredTypes(concrete)
 	if !noEquality && c.implBoundsUnmetByNamedTypes(concrete, bound) {
 		// `List<Foo>` has Display only where Foo does: the demand is Foo's,
 		// and the missing-impl report names Foo with its own help. A type
@@ -882,7 +882,7 @@ func (c *checker) unmetDemandReachesNamedTypes(t Type, bound *InterfaceType) boo
 	if concreteTypeName(resolved) != "" {
 		return true
 	}
-	if (bound.Name == "Equatable" || bound.Name == "Hashable") && holdsNoEqualityOutsideDeclaredTypes(resolved) {
+	if (bound.Name == "Equatable" || bound.Name == "Hashable") && c.holdsNoEqualityOutsideDeclaredTypes(resolved) {
 		return true
 	}
 	var parts []Type

@@ -2,6 +2,7 @@ package irbuild
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -35,7 +36,7 @@ func machineFunctions() map[[2]string]string {
 }
 
 // selfOperatorBody reports whether fd's body is its operator op over its
-// own two parameters, as `fn equal(a: List<T>, b: List<T>) -> Bool` is
+// own two parameters, as `fn equal(a: Int, b: Int) -> Bool` is
 // `a == b`: a call of it reaches the operator again. For an interface
 // function with no operator, it is whether the body renders its own
 // parameter (selfRenderBody).
@@ -163,6 +164,52 @@ func TestMachineImplsAreComplete(t *testing.T) {
 		if _, declared := impls[row.std]; !declared {
 			t.Errorf("machineImpls has a row for %+v, which no std module declares as an impl of an operator's or a rendering's interface", row.std)
 		}
+	}
+}
+
+// Every structural row over a generic type is an impl whose uses the
+// checker holds to its parts (analysis.ImplAsksParts: std writes it as a
+// `host fn`), since the machine compares, hashes or renders each element
+// of the type by its shape: List's, Map's, Set's and Vector's Equatable and
+// Hashable. A body written in Nomi would tell the checker to ask only the
+// impl's where clause, and a List of functions would reach the machine's
+// comparison. Debug is left out: every type has it, so asking it of the
+// parts refuses nothing.
+func TestMachineImpls_ShapeRowsAskTheirParts(t *testing.T) {
+	impls := stdMachineImpls(t)
+	lib := std.All()
+	checked := 0
+	for row, route := range machineImpls {
+		iface := rowIface(row)
+		if route != routeStructural || iface == "Debug" {
+			continue
+		}
+		fn := impls[row.std]
+		var block *analysis.ImplTypeArgs
+		for _, fa := range lib.Files {
+			if _, declares := fa.StdFuncs()[fn]; !declares {
+				continue
+			}
+			for _, info := range fa.ImplBlocks[row.std.Owner][iface] {
+				if info != nil && info.Block != nil && slices.Contains(info.Block.Items, fn) {
+					block = info
+				}
+			}
+		}
+		if block == nil {
+			t.Errorf("no impl block of %+v holds its function", row.std)
+			continue
+		}
+		if len(block.TypeParamDefs) == 0 {
+			continue
+		}
+		checked++
+		if !analysis.ImplAsksParts(block.Block) {
+			t.Errorf("%+v: the machine answers it by its shape, and its block writes a body, so the checker asks nothing of its parts", row.std)
+		}
+	}
+	if checked < 8 {
+		t.Fatalf("checked %d structural rows over a generic type, which is too few to check anything", checked)
 	}
 }
 

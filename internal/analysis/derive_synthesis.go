@@ -2242,12 +2242,13 @@ func deriveDeclEquality(fa *FileAnalysis, impls *ProjectImplIndex, fileOf declFi
 	if !known && sym.Type != nil {
 		// A declaration out of reach (a std type seen from another file)
 		// whose type is resolved: its equality is the type's, as `==`
-		// decides it.
-		hasImpl := func(t Type) bool {
+		// decides it, over the impl blocks std's index records.
+		own := func(t Type) ownEquality {
 			name := concreteTypeName(t)
-			return name != "" && hasInterfaceImpl(fa, impls, name, "Equatable")
+			has := name != "" && hasInterfaceImpl(fa, impls, name, "Equatable")
+			return ownEqualityNamed(has, name, "Equatable", []map[string]map[string][]*ImplTypeArgs{impls.ImplTypeArgSets})
 		}
-		if part, none := noEqualityPartWith(sym.Type, hasImpl, map[Type]bool{}); none {
+		if part, none := noEqualityPartWith(sym.Type, own, map[Type]bool{}); none {
 			return fmt.Sprintf("`%s`, %s", part, noEqualityWhat(part)), false
 		}
 		return "", true

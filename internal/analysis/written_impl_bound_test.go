@@ -64,7 +64,7 @@ end
 
 // The demand a use records of a type with a written impl stops at that
 // impl, whose where bounds are its demands of the type arguments
-// (implWritesPartDemands): a Measure<Feet> is Display and Comparable at
+// (analysis.ImplAsksParts): a Measure<Feet> is Display and Comparable at
 // every route with no Display or Comparable of Feet, and a Measure<Bare>
 // is one error, its Bare's missing Unit2. A derived Display that writes no
 // function still demands Display of its part.
