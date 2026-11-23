@@ -18,10 +18,13 @@
 // it reads the decoder through a limit one byte past it, so a stream that
 // expands past the limit stops there, having made at most the limit, one
 // byte and what the decoder holds (its 32 KiB window), and answers TooLarge.
-// `gzip_member` reads one gzip member from an offset, with the bytes it used,
-// so std::compress lists a multi-member file's members; `decode` reads every
-// member as one stream, as Go does. A failure crosses as a kind, the format
-// the data's header shows when that is another, and a reason.
+// `decode_at` reads one stream from an offset, a gzip stream's first member
+// only, with the offset just past its end: std::compress's `decode_prefix`
+// and `gzip_members` are it. Its decoder reads a strings.Reader, which is
+// an io.ByteReader, so Go's decoders read no byte past the stream's end.
+// `decode` reads every gzip member as one stream, as Go does. A failure
+// crosses as a kind, the format the data's header shows when that is
+// another, and a reason.
 //
 // # Streams
 //
@@ -43,7 +46,7 @@
 // error as it is; a stream that is not valid is `io.Error.Corrupt` with a
 // reason, or `Truncated` when it ends early.
 //
-// Every whole-value row is Pure. `decode` and `gzip_member` are also
+// Every whole-value row is Pure. `decode` and `decode_at` are also
 // Unbounded, since their cost grows with the limit they are given, a value;
 // `encode`'s grows with its data's size only. The stream rows are Held: they
 // act through the Reader or Writer they are given (internal/stdlibbindings

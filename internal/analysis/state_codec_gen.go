@@ -659,6 +659,20 @@ func (d *stateDecoder) stFuncType(x *FuncType) {
 	x.WhereBounds = d.stSWhereBound()
 }
 
+func (e *stateEncoder) stImplBound(x *ImplBound) {
+	e.str(string(x.Receiver))
+	e.str(string(x.Iface))
+	e.str(string(x.Param))
+	e.str(string(x.Bound))
+}
+
+func (d *stateDecoder) stImplBound(x *ImplBound) {
+	x.Receiver = string(d.str())
+	x.Iface = string(d.str())
+	x.Param = string(d.str())
+	x.Bound = string(d.str())
+}
+
 func (e *stateEncoder) stImplIdentityKey(x *ImplIdentityKey) {
 	e.str(string(x.Origin))
 	e.str(string(x.Type))
@@ -6714,6 +6728,11 @@ func (e *stateEncoder) stRecording(x *Recording) {
 	e.str(string(x.TypeOrigin))
 	e.str(string(x.IfaceOrigin))
 	e.str(string(x.IfaceTypeParams))
+	e.str(string(x.Callee))
+	e.str(string(x.Param))
+	e.w.Int(int64(x.Arg))
+	e.str(string(x.Tag))
+	e.stImplBound(&x.Bound)
 }
 
 func (d *stateDecoder) stRecording(x *Recording) {
@@ -6724,6 +6743,11 @@ func (d *stateDecoder) stRecording(x *Recording) {
 	x.TypeOrigin = string(d.str())
 	x.IfaceOrigin = string(d.str())
 	x.IfaceTypeParams = string(d.str())
+	x.Callee = string(d.str())
+	x.Param = string(d.str())
+	x.Arg = int(d.w.Int())
+	x.Tag = string(d.str())
+	d.stImplBound(&x.Bound)
 }
 
 func (e *stateEncoder) stRefinedLiteral(x *RefinedLiteral) {
@@ -9876,4 +9900,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "18351016d2f902a8"
+const stateCodecDigest = "3f84a816753b7a54"

@@ -495,8 +495,10 @@ type FileBodies struct {
 	// methods by their receiver type.
 	//
 	// Each Recording carries the source Pos of the demand site, a
-	// RecordingKind that classifies the site (plain call, typed-literal
-	// slot, generic where bound check, derive synth, …), and — when the
+	// RecordingKind that classifies the site (an argument, an
+	// interpolation, a typed literal's slot, a where bound, a derive, …),
+	// what the site names (Callee, Param, Tag), the impl bound that asked
+	// it of a part (Bound), and — when the
 	// recording was triggered by `@derive Iface` walking a component
 	// type — a DeriveCtx with the @derive decorator's position and the
 	// offending field's name+position. The recording list is preserved

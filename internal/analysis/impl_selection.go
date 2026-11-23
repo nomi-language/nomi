@@ -675,7 +675,7 @@ func (c *checker) recordSelectedImpl(n *ast.Call, sel *implCallSelection) {
 	if !ok || fa.Field == nil || sel == nil || sel.chosen == nil {
 		return
 	}
-	c.recordBoundConformance(sel.recv, sel.iface.Name, sel.iface.Origin, c.recPos(n.Line, n.Col), RecordingKindCallSite)
+	c.recordBoundConformance(sel.recv, sel.iface.Name, sel.iface.Origin, c.site(n.Line, n.Col, RecordingKindCallSite))
 	pos := Pos{Line: fa.Field.Line, Col: fa.Field.Col}
 	existing := c.fa.References[pos]
 	if existing == nil {

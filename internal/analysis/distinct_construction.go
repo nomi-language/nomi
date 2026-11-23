@@ -160,7 +160,7 @@ func (c *checker) checkDistinctInner(at ast.Node, argTy Type, ctor string, dt *D
 		}
 		return
 	}
-	if !c.argMatchesParam(argTy, inner, c.recPos(line, col), RecordingKindCallSite) {
+	if !c.argMatchesParam(argTy, inner, c.site(line, col, RecordingKindCallSite)) {
 		c.addError(line, col, distinctArgMessage(ctor, dt, argTy))
 	}
 }

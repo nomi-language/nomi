@@ -92,6 +92,8 @@ var stdlibInventory = []stdModuleRow{
 	{module: "compress/host"},
 	{module: "key_exchange"},
 	{module: "key_exchange/host"},
+	{module: "system"},
+	{module: "system/host"},
 	{module: "path"},
 	{module: "productable"},
 	{module: "signatures"},

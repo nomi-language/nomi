@@ -213,17 +213,93 @@ func TestGzipHeader_ReadsEachField(t *testing.T) {
 
 // A file of two members reads one member at a time, each ending where the
 // next begins.
-func TestGzipMember_ReadsOneMemberAtATime(t *testing.T) {
+func TestDecodeAt_ReadsOneGzipMemberAtATime(t *testing.T) {
 	data := fixture(t, "two-members.gz")
-	first, next, kind, _, _ := GzipMember(data, rt.SmallInt(0), rt.SmallInt(1000))
+	first, next, kind, _, _ := DecodeAt(formatGzip, data, rt.SmallInt(0), rt.SmallInt(1000), noDict)
 	if kind != kindNone || string(first) != string(fixture(t, "fox.txt")) || next != int64(len(fixture(t, "fox.txt.gz"))) {
 		t.Fatalf("first member: %q, next %d, kind %d", first, next, kind)
 	}
-	second, end, kind, _, _ := GzipMember(data, rt.SmallInt(next), rt.SmallInt(1000))
+	second, end, kind, _, _ := DecodeAt(formatGzip, data, rt.SmallInt(next), rt.SmallInt(1000), noDict)
 	if kind != kindNone || second != "second member\n" || end != int64(len(data)) {
 		t.Fatalf("second member: %q, end %d, kind %d", second, end, kind)
 	}
-	if _, _, kind, _, _ := GzipMember(data, rt.SmallInt(0), rt.SmallInt(10)); kind != kindTooLarge {
+	if _, _, kind, _, _ := DecodeAt(formatGzip, data, rt.SmallInt(0), rt.SmallInt(10), noDict); kind != kindTooLarge {
 		t.Errorf("a member past the limit: kind %d", kind)
+	}
+}
+
+// A stream of each format followed by other bytes decodes to its data and
+// ends where the stream does, read from the start of the data or from an
+// offset into it: streams this package encoded, at each level and with a
+// preset dictionary, and streams the system's gzip and Python's zlib wrote.
+// The bytes after it are never read.
+func TestDecodeAt_EndsWhereTheStreamEnds(t *testing.T) {
+	const after = "PK\x07\x08 and the rest of the archive"
+	dict := rt.Some(rt.Bytes("The quick brown fox jumps over the lazy dog."))
+	fox := string(fixture(t, "fox.txt"))
+	type stream struct {
+		name   string
+		format int64
+		packed rt.Bytes
+		dict   rt.Option[rt.Bytes]
+		want   string
+	}
+	streams := []stream{
+		{"fox.txt.gz", formatGzip, fixture(t, "fox.txt.gz"), noDict, fox},
+		{"fox.zlib", formatZlib, fixture(t, "fox.zlib"), noDict, fox},
+		{"fox.deflate", formatDeflate, fixture(t, "fox.deflate"), noDict, fox},
+		{"fox-dict.zlib", formatZlib, fixture(t, "fox-dict.zlib"), dict, fox},
+	}
+	for format := int64(formatGzip); format <= formatDeflate; format++ {
+		for _, level := range []int64{-1, 0, 1, 9} {
+			for _, in := range []string{"", "x", mixed(200 << 10)} {
+				streams = append(streams, stream{"encoded", format, encodePlain(format, level, in), noDict, in})
+			}
+		}
+		if format != formatGzip {
+			packed := Encode(format, rt.Bytes(fox), -1, "", "", rt.SmallInt(0), rt.SmallInt(255), dict)
+			streams = append(streams, stream{"encoded with a dictionary", format, packed, dict, fox})
+		}
+	}
+	cases := 0
+	for _, s := range streams {
+		for _, prefix := range []string{"", "header"} {
+			data := rt.Bytes(prefix + string(s.packed) + after)
+			out, end, kind, _, reason := DecodeAt(s.format, data, rt.SmallInt(int64(len(prefix))), rt.SmallInt(int64(len(s.want))), s.dict)
+			if kind != kindNone || string(out) != s.want || end != int64(len(prefix)+len(s.packed)) {
+				t.Errorf("%s (format %d, %d bytes) after %q: kind %d (%s), %d bytes back, end %d, want %d",
+					s.name, s.format, len(s.want), prefix, kind, reason, len(out), end, len(prefix)+len(s.packed))
+			}
+			cases++
+		}
+	}
+	t.Logf("%d streams ended where they end", cases)
+}
+
+// A stream that fails fails as Decode's does: cut short, or another
+// format's, or past the limit.
+func TestDecodeAt_FailsAsDecodeDoes(t *testing.T) {
+	gz := fixture(t, "fox.txt.gz")
+	for _, c := range []struct {
+		name   string
+		format int64
+		data   rt.Bytes
+		max    int64
+		kind   int64
+	}{
+		{"raw deflate cut short", formatDeflate, fixture(t, "fox.deflate")[:10], 1000, kindTruncated},
+		{"zlib read as gzip", formatGzip, fixture(t, "fox.zlib"), 1000, kindWrongFormat},
+		{"gzip read as zlib", formatZlib, gz, 1000, kindWrongFormat},
+		{"past the limit", formatZlib, fixture(t, "fox.zlib"), 10, kindTooLarge},
+		{"an offset past the end", formatGzip, gz, 1000, kindTruncated},
+	} {
+		offset := int64(0)
+		if c.name == "an offset past the end" {
+			offset = int64(len(gz)) + 5
+		}
+		out, end, kind, _, _ := DecodeAt(c.format, c.data, rt.SmallInt(offset), rt.SmallInt(c.max), noDict)
+		if kind != c.kind || out != "" || end != 0 {
+			t.Errorf("%s: kind %d, %d bytes, end %d, want kind %d", c.name, kind, len(out), end, c.kind)
+		}
 	}
 }

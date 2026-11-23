@@ -57,8 +57,12 @@ func socketOf(c rt.NetConn) net.Conn {
 }
 
 // rawOf is the socket c holds and its family: 4 or 6 by the address it is
-// bound to, or 0 for a Unix socket.
+// bound to, or 0 for a Unix socket. Where there are no sockets, no
+// connection is one.
 func rawOf(c rt.NetConn) (syscall.RawConn, int, error) {
+	if !hasSockets {
+		return nil, 0, unsupported("the connection is not a socket")
+	}
 	inner := socketOf(c)
 	sc, ok := inner.(syscall.Conn)
 	if !ok {
@@ -146,6 +150,9 @@ func SocketGroup(c rt.NetConn, join bool, group, ifname string) rt.Result[rt.Uni
 		op = "leave_group"
 	}
 	fail := func(err error) rt.Result[rt.Unit, *rt.List[string]] { return rt.Err[rt.Unit](netErr(op, group, err)) }
+	if !hasSockets {
+		return fail(errors.New(noSocketsMessage))
+	}
 	ip := net.ParseIP(group)
 	if ip == nil || !ip.IsMulticast() {
 		return rt.Err[rt.Unit](listOf([]string{"InvalidAddress", group, "not a multicast address"}))
@@ -175,7 +182,7 @@ func SocketGroup(c rt.NetConn, join bool, group, ifname string) rt.Result[rt.Uni
 // one the system picks for "" (IP_MULTICAST_IF, IPV6_MULTICAST_IF).
 func SocketMulticastInterface(c rt.NetConn, ifname string) rt.Result[rt.Unit, *rt.List[string]] {
 	_, family, err := rawOf(c)
-	if err == nil {
+	if hasSockets && err == nil {
 		err = onMulticast(c, ifname, family == 4, func(fd uintptr, local [4]byte) error {
 			return sysSetInet4(fd, ipMulticastIf, local)
 		}, func(fd uintptr, index int) error {
