@@ -21,10 +21,10 @@ import (
 //     call's record carried onto it. `a == b` and `Equatable.equal(a, b)`
 //     end in one arm. Any other impl is the call of it the record names,
 //     which the routes after the switch plan (recordedCallPlan).
-//   - by shape: Equatable's as `==` by shape (equality), Hashable's as a
-//     tuple's or a record's mix (tupleHashCall) or the hash a Map key of
-//     the type takes (irHashValueHost), Comparable's as a tuple's
-//     lexicographic compare (tupleCompareCall).
+//   - by shape: Equatable's as `==` by shape (equality), Hashable's as the
+//     hash a Map key of the type takes (irHashValueHost), a tuple's and a
+//     record's too, Comparable's as a tuple's lexicographic compare
+//     (tupleCompareCall).
 //   - by dispatch: Equatable's as `==` over two interface values
 //     (equality), Hashable's as the Map key hash of the held value, or,
 //     on a value held as std's Hashable itself, the dispatched call the
@@ -95,9 +95,6 @@ func (bl *irScalarBuilder) interfaceCall(t *ast.Call) (v ir.Temp, k kind, mobile
 			v, k, mobile, ok = bl.asOperator(t, oi, &analysis.OperatorUse{Form: c.Form})
 			return v, k, mobile, ok, true
 		case stdHashable:
-			if v, k, mobile, ok, handled := bl.tupleHashCall(t); handled {
-				return v, k, mobile, ok, true
-			}
 			v, ok = bl.hashValue(t)
 			return v, kindInt, false, ok, true
 		case stdComparable:

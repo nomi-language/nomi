@@ -33,21 +33,6 @@ type typeOpGap struct {
 // same change.
 var knownTypeOpGaps = []typeOpGap{
 	{
-		name: "a function returning an Option of an Option widened to one returning Display",
-		kind: "declines",
-		fix: "internal/irbuild: a function value whose result is an Option<Option<Int>> enters a `() -> Display` " +
-			"position through an adapter, as one returning an Option<Int> does",
-		cells:  regexp.MustCompile(`^option option × into a function returning Display$`),
-		detail: regexp.MustCompile(`a value of kind \(\) -> Option<Option<Int>> where \(\) -> Display is expected`),
-		src: `fn main()
-    v = Some(Some(1))
-    f = fn -> v
-    g: () -> Display = f
-    dbg "${g()}"
-end
-`,
-	},
-	{
 		name: "in over a container of functions",
 		kind: "should reject",
 		fix: "the checker: List's `T: Equatable` at a List or Map that holds a function is met at the impl match " +

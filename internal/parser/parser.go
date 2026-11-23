@@ -9159,7 +9159,8 @@ func (p *Parser) parseListPatternBody(typeName ast.TypeExpr, line, col int) (ast
 			bare := !p.atEnd() && (p.peek().Type == token.RBRACKET || p.peek().Type == token.COMMA)
 			if bare {
 				// `[first, ..]` or `[first, .., last]`: the rest is
-				// ignored.
+				// ignored. The wildcard at the `..` is the list's item
+				// there, which takes the comments written at the `..`.
 				rest = &ast.WildcardPattern{Line: spreadTok.Line, Col: spreadTok.Col}
 			} else {
 				if err := p.discardedRest("list"); err != nil {
@@ -9169,9 +9170,9 @@ func (p *Parser) parseListPatternBody(typeName ast.TypeExpr, line, col int) (ast
 				if err != nil {
 					return nil, err
 				}
-				lc.item(nodeComments(tail))
 				rest = tail
 			}
+			lc.item(nodeComments(rest))
 			p.listAfter(&lc)
 			p.skipListBreaks()
 			if !p.atEnd() && p.peek().Type == token.RBRACKET {

@@ -375,8 +375,8 @@ end
 }
 
 func TestHeaderProject_SameInterfaceSameMethodCollides(t *testing.T) {
-	// Two functions for the same interface implementation collide on the
-	// (Iface, method, receiver) dispatch slot.
+	// A function written twice in one impl block is no second impl but a
+	// name declared twice in the block.
 	src := `interface A
   fn foo(x: self) -> Int
 end
@@ -396,7 +396,7 @@ impl A for T
 end
 
 `
-	expectErrContaining(t, checkUniversalDebugProject(t, src), "duplicate impl")
+	expectErrContaining(t, checkUniversalDebugProject(t, src), "function 'foo' is declared twice in `impl A for T`")
 }
 
 func TestHeaderProject_TwoModuleFunctionsCollide(t *testing.T) {

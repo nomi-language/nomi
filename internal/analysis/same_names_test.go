@@ -8,7 +8,7 @@ import (
 )
 
 // sameNamesText declares an interface, a type, an impl of one for the
-// other and a derived Equatable, and uses each; imports opens the file and
+// other and a derived Comparable, which writes a function, and uses each; imports opens the file and
 // call opens the function that uses them.
 func sameNamesText(imports, call string) string {
 	return imports + `
@@ -40,14 +40,14 @@ impl Labeled for Box
     end
 end
 
-derive Equatable for Box
+derive Comparable for Box
 
 ` + call + `
     b = Box{value: 7}
     io.print(Announcer.announce(b))
     io.inspect(Announcer.item(b))
     io.print(Labeled.label(b))
-    io.inspect(b == Box{value: 7})
+    io.inspect(b < Box{value: 8})
 end
 `
 }
@@ -67,7 +67,7 @@ func sameNamesProject() incrementalProject {
 // same names, check, and each file's uses reach its own declarations. The
 // conformance check once read one recorded interface per receiver and
 // interface name, so one file's `Announcer.announce(b)` was refused, and a
-// call's dispatch and an `==`'s impl were left unnamed as ambiguous.
+// call's dispatch and a `<`'s impl were left unnamed as ambiguous.
 func TestSameNamedDeclarationsInTwoFilesStayApart(t *testing.T) {
 	p := sameNamesProject()
 	full := fullCheck(p, p.texts)
@@ -86,8 +86,8 @@ func TestSameNamedDeclarationsInTwoFilesStayApart(t *testing.T) {
 	}
 	// The entry's impls are its file's, "" in the program's impl index.
 	for _, file := range []string{"", "other"} {
-		if !strings.Contains(dump, `= Equatable<> for Box at "`+file+`"`) {
-			t.Errorf("file %q's `==` does not name its own derived Equatable:\n%s", file, dump)
+		if !strings.Contains(dump, `= Comparable<> for Box at "`+file+`"`) {
+			t.Errorf("file %q's `<` does not name its own derived Comparable:\n%s", file, dump)
 		}
 	}
 }

@@ -22,8 +22,11 @@ func TestUniversalDebug_FunctionTypedPositionalPayloadChecks(t *testing.T) {
 	}
 }
 
-func TestUniversalDebug_PayloadBindingHasItsOwnPosition(t *testing.T) {
-	nodes, err := parser.Parse(lexer.Lex("enum Handler\n  Num Int\n  Other\nend\n\nderive Hashable for Handler\n"))
+// A derive that synthesizes a body (ToJson here; a derived Debug, Display,
+// Equatable or Hashable writes no function) binds each payload at a
+// position of its own.
+func TestDerivedBody_PayloadBindingHasItsOwnPosition(t *testing.T) {
+	nodes, err := parser.Parse(lexer.Lex("enum Handler\n  Num Int\n  Other\nend\n\nderive ToJson for Handler\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,11 +34,15 @@ func TestUniversalDebug_PayloadBindingHasItsOwnPosition(t *testing.T) {
 	var fn *ast.FuncDef
 	for _, n := range nodes {
 		if ib, ok := n.(*ast.ImplBlock); ok {
-			fn = ib.Items[0].(*ast.FuncDef)
+			for _, item := range ib.Items {
+				if f, ok := item.(*ast.FuncDef); ok {
+					fn = f
+				}
+			}
 		}
 	}
 	if fn == nil {
-		t.Fatal("no Hashable impl derived")
+		t.Fatal("no ToJson function derived")
 	}
 	var bindings int
 	for _, s := range fn.Body.Stmts {

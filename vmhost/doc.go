@@ -254,8 +254,9 @@
 // loaded, which of its functions a call to has an effect, and which of
 // its `once` values a read of, and by what name, by the same walk started
 // from each function and `once` initializer the module's lowering holds
-// (vm.StdEffectCrossings), each generic function's
-// abstract body (irbuild.StdAbstractBodies, or for a module lowered with
+// (vm.StdEffectCrossings), each generic function's abstract body and each
+// body the shared lowering leaves to programs
+// (irbuild.StdAbstractBodies, or for a module lowered with
 // each program the program's own, Result.Abstract), and each `host fn`'s
 // crossing, and which functions the walk answers for at all: the stdlib
 // reference marks them. A function every call of which the builder lowers
