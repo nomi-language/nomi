@@ -189,6 +189,55 @@ func TestSeededHash_AKeyWhoseHashReadsAHashIsRefused(t *testing.T) {
 	}
 }
 
+// seededHashTag is a struct whose hand-written Hashable reads a String's
+// hash, beside a written Equatable that agrees with it.
+const seededHashTag = "struct Tag\n    name: String\nend\n\n" +
+	"impl Equatable for Tag\n    fn equal(a: Tag, b: Tag) -> Bool\n        a.name == b.name\n    end\nend\n\n" +
+	"impl Hashable for Tag\n    fn hash(tag: Tag) -> Int\n        Hashable.hash(tag.name)\n    end\nend\n\n"
+
+// A type whose hand-written Hashable reads a String's hash is refused only
+// in a literal's handler that can hash a value of it. A `Sql` literal's
+// handler keys nothing of the program's: it hands a List of std::sql's
+// Value, which holds itself through its Array variant, to a crossing, and
+// the walk reads that List as holding Value and what Value's fields hold.
+// A handler of the program's own over a type that holds itself the same
+// way is checked alike.
+func TestSeededHash_AWrittenHashElsewhereLeavesLiteralsAlone(t *testing.T) {
+	src := "import\n    std::io\n    std::literals.{Fragment, Literal}\n    std::sql.Sql\nend\n\n" + seededHashTag +
+		"enum Node\n    Text String\n    Group List<Node>\nend\n\n" +
+		"struct Doc\n    nodes: List<Node>\nend\n\n" +
+		"impl Literal for Doc\n" +
+		"    fn from_fragments(fragments: List<Fragment<String>>) -> Doc\n" +
+		"        nodes: List<Node> = [Node.Text(\"${Iter.count(fragments)}\")]\n" +
+		"        Doc{nodes: nodes + [Node.Group(nodes)]}\n" +
+		"    end\nend\n\n" +
+		"fn main()\n" +
+		"    io.print(Sql\"SELECT 1\")\n" +
+		"    io.print(Iter.count(Doc`x`.nodes))\n" +
+		"    io.print(Set.size(Set[Tag{name: \"a\"}, Tag{name: \"a\"}]))\n" +
+		"end\n"
+	if got, want := runSeededHashProgram(t, src), "SELECT 1\n2\n1"; got != want {
+		t.Errorf("the program prints %q, want %q", got, want)
+	}
+}
+
+// A literal's handler that does hash a value of a type whose hand-written
+// Hashable reads a String's hash is refused, and the message names the
+// String hash that impl reads.
+func TestSeededHash_AHandlerThatHashesAWrittenHashIsRefused(t *testing.T) {
+	src := "import\n    std::io\n    std::literals.{Fragment, Literal}\nend\n\n" + seededHashTag +
+		"struct Count\n    n: Int\nend\n\n" +
+		"impl Literal for Count\n" +
+		"    fn from_fragments(fragments: List<Fragment<String>>) -> Count\n" +
+		"        Count{n: Iter.count(fragments) + Set.size(Set[Tag{name: \"a\"}, Tag{name: \"b\"}])}\n" +
+		"    end\nend\n\n" +
+		"fn main()\n    io.print(Count`x`.n)\nend\n"
+	msg := wantSeeded(t, "a typed literal's handler that builds a Set of a written hash", src)
+	if !strings.Contains(msg, "Hashable.hash for Tag calls strings.String.hash") {
+		t.Errorf("the message does not name the String hash Tag's impl reads: %s", msg)
+	}
+}
+
 // runSeededHashProgram loads and runs src and answers its output's one
 // line.
 func runSeededHashProgram(t *testing.T, src string) string {
