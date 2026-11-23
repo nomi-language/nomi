@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -110,6 +111,74 @@ func (c *checker) undeterminedOwnerQualifier(fa *ast.FieldAccess) bool {
 	}
 	msg, hints := ownerTypeParamText(ti.Name, TypeExprBaseName(ib.Receiver), fn.Name)
 	c.report(TypeError{Line: ti.Line, Col: ti.Col, EndLine: ti.Line, EndCol: ti.Col + len(ti.Name), Message: msg, Hints: hints})
+	return true
+}
+
+// unnamedImplementorInstance reports a call of an interface's function
+// through the name of a generic implementor whose impl is for a generic
+// instance, when nothing in the call names that instance: `Wrap.symbol()`
+// for `fn symbol() -> String` in `impl Unit2 for Wrap<T>`. The function's
+// body may name `T` (ownerTypeParams), so it runs at one instance of
+// `Wrap`, and a call through the type's name writes no type arguments on
+// its qualifier. A signature that names `self` or the implementor (`fn
+// show(w: Wrap<T>)`) takes the instance from the arguments or the result,
+// as any generic call does, and an impl for one instance (`impl Sized for
+// List<Int>`) is that instance; any other signature names none, nor can
+// an expected type. The call through the interface names it:
+// `Unit2.symbol<Wrap<Meters>>()`. An inherent function needs no instance:
+// its body cannot name a parameter its signature does not.
+func (c *checker) unnamedImplementorInstance(n *ast.Call, ft *FuncType) bool {
+	fa, ok := n.Func.(*ast.FieldAccess)
+	if !ok || fa.Field == nil || ft == nil || c.throughInterface(n) != nil {
+		return false
+	}
+	ref := c.fa.qualifierRef(fa.Object)
+	if ref == nil {
+		return false
+	}
+	decl := resolveTypeVar(resolveRef(ref).Type)
+	defs, ok := typeParamDefsOf(decl)
+	if !ok || len(defs) == 0 {
+		return false
+	}
+	owner := typeQualifiedOwnerBaseName(c, fa.Object)
+	providers := c.interfacesDeclaringMethod(owner, c.receiverOriginForReceiver(fa.Object, owner), fa.Field.Name)
+	if len(providers) != 1 {
+		return false
+	}
+	named := false
+	for _, t := range append(slices.Clone(ft.Params), ft.Return) {
+		walkType(t, func(p Type) bool {
+			if tp, isParam := p.(*TypeParam_); isParam && tp.Name_ == "self" || interfaceImplName(p) == interfaceImplName(decl) {
+				named = true
+			}
+			return !named
+		})
+	}
+	if named {
+		return false
+	}
+	generic := false
+	for _, info := range lookupImplTypeArgSets(interfaceImplName(decl), providers[0].Name, c.implTypeArgsContext()) {
+		generic = generic || info != nil && ContainsTypeParam(info.Receiver)
+	}
+	if !generic {
+		return false
+	}
+	names := make([]string, len(defs))
+	for i, d := range defs {
+		names[i] = d.Name_
+	}
+	placeholders := strings.TrimSuffix(strings.Repeat("_, ", len(defs)), ", ")
+	args := "(...)"
+	if len(ft.Params) == 0 {
+		args = "()"
+	}
+	c.report(errAt(n.Func, fmt.Sprintf(
+		"`%s.%s` names no instance of `%s`, and its impl is for every `%s<%s>`, so this call does not say which one it runs for",
+		owner, fa.Field.Name, owner, owner, strings.Join(names, ", "))).WithHint(fmt.Sprintf(
+		"call it through the interface with the instance as its type argument: `%s.%s<%s<%s>>%s`, with the type for each `_`",
+		providers[0].Name, fa.Field.Name, owner, placeholders, args)))
 	return true
 }
 

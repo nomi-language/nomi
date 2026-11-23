@@ -277,8 +277,8 @@
 // # Generic calls and the expected type
 //
 // A generic call's type arguments come from its arguments first (spec §5
-// *Type arguments from the arguments*). checkGenericCall and checkPipe
-// still solve what the call's expected type would give, but hold that
+// *Type arguments from the arguments*). checkGenericCall still solves what
+// the call's expected type would give, but holds that
 // seed back and hand each argument, before checking it, only the seed's
 // solutions for the type parameters its slot names that it cannot type
 // itself (a dot-leading variant, an empty literal, an unannotated lambda's
@@ -297,20 +297,39 @@
 // from its type argument and records the impl it reaches, as a call whose
 // argument is a `self` does.
 //
+// A pipe stage is the call it means: `x |> f(a)` is `f(x, a)`. checkPipe
+// does what is about the pipe alone (the callee's form, the arity that
+// counts the piped value, the placement after it) and then hands the stage
+// to the direct call's code (checkCallOf, checkGenericCall,
+// checkPlainCall) with the piped value as a checked first argument
+// (pipedHead), which differs from a written one only in where its errors
+// and demands point (callSite) and in that a pipe stage's `&1` is no
+// partial application.
+//
 // Explicit type arguments are bound by one function, bindTypeArgs, for
-// every form of call: checkGenericCall, checkPipe's generic stage, the
-// non-generic paths of both, and the operator-interface routes. The type
-// parameters they bind are callTypeParams': through an interface the
-// implementor first, then the function's own, with the implementor alone
-// allowed; for any other declared function its own; for a function value
-// none, since a value is never generic. A wrong count or a name that is no
-// type is reported there once, and the call then has no type.
+// every form of call: checkGenericCall, the non-generic path
+// (checkCallOf), the operator-interface routes
+// (operatorImplementor, whose implementor the left operand must be), and
+// every construction (constructorInstance). The type parameters they bind
+// are callTypeParams': for a construction its type's own, a variant's
+// being its enum's, in declared order, with those that declare a default
+// allowed to be left out; through an interface the implementor first,
+// then the function's own, with the implementor alone allowed; for any
+// other declared function its own; for a function value none, since a
+// value is never generic. A wrong count or a name that is no type is
+// reported there once, and the call then has no type. A construction's
+// argument is checked against the instance its type arguments name.
 //
 // A function of an interface impl block may name every type parameter of
 // the block in its body, whatever its signature names, since a call
 // through the interface names the implementor; a function of an inherent
 // block names only those its signature does (ownerTypeParams,
-// owner_type_params.go).
+// owner_type_params.go). A call through the implementor's name
+// (`Wrap.symbol()`) writes no instance, so when the signature names
+// neither `self` nor the implementor and the impl is for a generic
+// instance, nothing determines that instance, and the call is an error
+// whose help writes the call through the interface
+// (unnamedImplementorInstance).
 //
 // # Elaboration
 //
