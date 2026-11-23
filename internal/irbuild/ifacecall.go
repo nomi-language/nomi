@@ -83,6 +83,13 @@ func (bl *irScalarBuilder) interfaceCall(t *ast.Call) (v ir.Temp, k kind, mobile
 	}
 	switch c.Form {
 	case analysis.OperatorByImpl:
+		if oi.iface == stdHashable {
+			if !bl.g.hashByMachine(c, bl.g.firstOperandType(t)) {
+				return ir.NoTemp, kindInvalid, false, false, false
+			}
+			v, ok = bl.hashValue(t)
+			return v, kindInt, false, ok, true
+		}
 		use := operatorUseOfCall(oi.iface, c, bl.g.firstOperandType(t))
 		if oi.family == "" || bl.g.machineRouteOf(use) == routeUnset {
 			return ir.NoTemp, kindInvalid, false, false, false
@@ -207,8 +214,24 @@ func operatorArity(t *ast.Call, args irQualArgs, n int) {
 // value structurally. Two values `==` calls equal hash alike.
 const irHashValueHost = "vm.hash_value"
 
-// hashValue lowers t, a call of `Hashable.hash(x)` answered by shape or by
-// dispatch, as the irHashValueHost call over its one operand.
+// hashByMachine reports whether c, the record of a call of `Hashable.hash`
+// on a value of checker type recv, is answered by the machine's hash of
+// the value (irHashValueHost): by its shape (a tuple, a record, a derived
+// Hashable), or by a std impl whose machineImpls row is routeStructural
+// (List's, Map's, Set's and Vector's, whose `host fn` no host table binds).
+func (g *gen) hashByMachine(c analysis.Callee, recv analysis.Type) bool {
+	switch c.Form {
+	case analysis.OperatorStructural:
+		return true
+	case analysis.OperatorByImpl:
+		return g.machineRouteOf(operatorUseOfCall(stdHashable, c, recv)) == routeStructural
+	}
+	return false
+}
+
+// hashValue lowers t, a call of `Hashable.hash(x)` answered by the
+// machine's hash (hashByMachine) or by dispatch, as the irHashValueHost
+// call over its one operand.
 func (bl *irScalarBuilder) hashValue(t *ast.Call) (ir.Temp, bool) {
 	args := bl.qualCallArgs(t)
 	if !args.ok {

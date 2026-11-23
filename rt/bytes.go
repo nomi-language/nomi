@@ -146,8 +146,8 @@ func bytesDecodeString(data string) (string, bool) {
 	return data, true
 }
 
-// BytesHash is `Hashable.hash` for Bytes: FNV-1a 64-bit over the octets, as
-// StringHash is over a String's. Equal Bytes hash equally, which is all the
+// BytesHash is `Hashable.hash` for Bytes: StringHash over the octets, as
+// over a String's. Equal Bytes hash equally, which is all the
 // Hashable contract asks; a Map key or Set element of Bytes is bucketed by
 // HashBytes, the kernel's own hash.
 func BytesHash(data Bytes) int64 { return StringHash(string(data)) }
@@ -262,8 +262,6 @@ func BytesFromList(items *List[Byte]) Bytes {
 // same byte equality Equal uses.
 func HashByte(b Byte) uint64 { return uint64(b) }
 
-// HashBytes is FNV-1a over the octets. Routed through StringHash — Nomi's `String.hash`, the same
-// FNV — because a second FNV loop in this package is the "one FNV, not two"
-// rule rt/hash.go states. `rt.Bytes` is a Go string, so this is not a
-// conversion.
+// HashBytes is StringHash over the octets, the one string hash rt/hash.go
+// names. `rt.Bytes` is a Go string, so this is not a conversion.
 func HashBytes(data Bytes) uint64 { return uint64(StringHash(string(data))) }
