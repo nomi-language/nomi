@@ -139,6 +139,65 @@ end
 	}
 }
 
+// The same phantom instances, each choosing its unit's function by the
+// impl's type parameter alone: `Unit2.symbol<P>()` takes no value, so the
+// type argument is the only thing that names the implementor, in each
+// instance's body. The checker checked the call as one that names no
+// `self`, recorded no implementor, and the builder refused it.
+func TestGenericInstanceDispatch_PhantomInstancesChooseByTheTypeArgument(t *testing.T) {
+	got := runSourceOutput(t, `import std::io
+
+type Tagged<P> Int
+
+struct Meters
+end
+
+struct Feet
+end
+
+interface Unit2
+    fn symbol() -> String
+end
+
+impl Unit2 for Meters
+    fn symbol() -> String
+        "m"
+    end
+end
+
+impl Unit2 for Feet
+    fn symbol() -> String
+        "ft"
+    end
+end
+
+interface Named
+    fn name(value: self) -> String
+end
+
+impl Named for Tagged<P> where P: Unit2
+    fn name(t: Tagged<P>) -> String
+        Tagged(n) = t
+        "${n} ${Unit2.symbol<P>()}"
+    end
+end
+
+fn names(xs: List<Named>) -> List<String>
+    xs |> Iter.map(&Named.name(&1)) |> Iter.to_list()
+end
+
+fn main()
+    a: Tagged<Meters> = Tagged(5)
+    b: Tagged<Feet> = Tagged(6)
+    io.inspect(names([a, b, a]))
+end
+`)
+	want := "[\"5 m\", \"6 ft\", \"5 m\"]\n"
+	if got != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 // A Map key of a generic type with a written Hashable and Equatable hashes
 // and compares through its own instance's bodies when another instance of
 // the type has them too. They were recorded under the type's name alone,

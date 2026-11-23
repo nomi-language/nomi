@@ -5579,8 +5579,12 @@ names a file, a type, an interface or a bounded type parameter:
 
 An interface-qualified call selects the impl for the concrete type bound to
 `self` by the arguments, or by an explicit type argument for a function with
-no `self` parameter (`FromJson.from_json<User>(json)`). A pipe chains qualified
-calls: `x |> Shape.area() |> Display.to_string()`.
+no `self` parameter (`FromJson.from_json<User>(json)`). A function whose
+signature names neither `self` nor a type parameter of its own takes the
+implementor as its one type argument (`Unit.symbol<Meters>()` for `fn symbol()
+-> String`), and in a generic body that may be a type parameter
+(`Unit.symbol<P>()` under `where P: Unit`). A pipe chains qualified calls:
+`x |> Shape.area() |> Display.to_string()`.
 
 ### Pipes
 
@@ -8351,9 +8355,10 @@ a `Scale` value can be used at are `Scale`, `Debug`, `Equatable` and
   that has the interface as a member: `` `Sized.same` cannot be called on
   `e`, a `Sized`: its result is `self`, the implementor's own type, and a
   `Sized` value does not say which implementor it holds ``. A function with
-  no `self` parameter called through the interface is an error unless the
-  expected type names the implementor (`p: Pot = Sized.make(1)`) or the call
-  is in one of the interface's defaults: `` `Sized.make` has no `self`
+  no `self` parameter called through the interface is an error unless a type
+  argument names the implementor (`Sized.make<Pot>(1)`), the expected type
+  does (`p: Pot = Sized.make(1)`), or the call is in one of the interface's
+  defaults: `` `Sized.make` has no `self`
   parameter, so this call does not say which implementor of Sized runs ``.
   Through the implementing type or a bounded type parameter every such call is
   accepted.
