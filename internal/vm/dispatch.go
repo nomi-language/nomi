@@ -59,35 +59,15 @@ func (m *Machine) addImpls(mod *ir.Module) {
 // rowText is how v reads in a failed test's report, an assertion's `values:`
 // row, a subtest's row and what ended a case early (returnedText):
 // rt.RowText, with a value whose type has a hand-written `impl Debug`
-// rendered by that impl at any depth, as `dbg` renders it. The impl runs as
-// a callee of fr.
+// rendered by that impl at any depth, as `dbg` renders it. The impl is
+// found and called as a Debug rendering's held impl is (renderHook): a box
+// selects the impl recorded under its name and the impl receives the value
+// inside. The impl runs as a callee of fr.
 func (m *Machine) rowText(fr *frame, v any) (string, error) {
 	if len(m.rowDebugs) == 0 {
 		return rt.RowText(v), nil
 	}
-	return rt.RowTextWith(v, rt.HookFunc(func(x any) (string, bool, error) {
-		rec, isRecord := x.(*rt.Record)
-		if !isRecord || rec == nil {
-			return "", false, nil
-		}
-		sym := m.rowDebugs[rec.Desc.Name]
-		if sym == nil {
-			return "", false, nil
-		}
-		fn, err := m.resolveFunc(sym, fr.fn.Name())
-		if err != nil {
-			return "", true, err
-		}
-		out, err := m.callFrom(fr, fn, []any{x})
-		if err != nil {
-			return "", true, err
-		}
-		text, ok := out.(string)
-		if !ok {
-			return "", true, fmt.Errorf("Debug impl %s returned %T, not a String", sym.Name(), out)
-		}
-		return text, true, nil
-	}))
+	return rt.RowTextWith(v, m.renderHook(fr, nil, m.rowDebugs, nil))
 }
 
 // displayErased renders a Display existential's value through its own impl:
