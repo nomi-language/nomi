@@ -457,13 +457,25 @@
 // conjunction of interfaces meets either bound by the value it holds
 // (existentialMeets).
 //
-// A demand of Debug, Display, Equatable, Hashable or Comparable at a type
-// is also recorded at its type arguments (recordBoundConformanceRecording)
-// where the type's impl asks it of its parts (ImplAsksParts). Where it
-// does not, the demand records the impl's where bounds at the arguments
-// they bind (recordImplReceiverBoundConformances), so `impl Display for
-// Measure<P> where P: Unit2` renders a Measure<Feet> with no Display of
-// Feet.
+// Every site that demands an interface of a type records it through one
+// function, recordConformanceRecording: `==` and `!=`, an ordering, `in`,
+// a Set element or Map key, an interpolation, `dbg`, a qualified call, a
+// generic call's bound and an argument for an interface-typed parameter.
+// It records the demand at the type itself, a tuple's and an anonymous
+// struct's at its parts, with the where bounds of the impl the type
+// reaches at the arguments they bind (recordImplReceiverBoundConformances).
+// A demand of Debug, Display, Equatable, Hashable or Comparable is then
+// recorded at the type's arguments where its impl asks it of its parts
+// (ImplAsksParts, recordPartDemands). So `impl Display for Measure<P>
+// where P: Unit2` renders a Measure<Feet> with no Display of Feet, and
+// `[m] == [m]`, `{m => 1}` and `dbg [m]` over a Measure<Bare> each report
+// Bare's missing Unit2. std's containers state what their bodies ask of
+// their elements, as `impl Debug for List<T> where T: Debug` does.
+//
+// `==` asks no impl of the type it compares, and neither does a key, which
+// the machine finds by `==` and its hash (RecordingKindEqualityOperator): a
+// type with no impl compares by its shape. The where bounds of an impl
+// with a body that either reaches are an ordinary demand all the same.
 //
 // An impl block whose header writes no type arguments for a generic
 // interface (`impl Gets for Box`) has a record of the ones it implements

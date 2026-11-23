@@ -263,6 +263,10 @@ func isStdIterType(t Type) bool {
 // the first Set or Map a literal, call or pipe builds whose element or key
 // has no equality. Other nodes only pass such a value along, so reporting at
 // the node that built it, once per collection type per body, is enough.
+// Where every key has equality, the node demands Equatable and Hashable at
+// each as `==` demands Equatable at its operand (RecordingKindEqualityOperator),
+// which asks no impl of a key's type and the where bounds of a written impl
+// the machine compares or hashes it through.
 
 // keyWithoutEqualityReport identifies one reported collection type in one
 // body.
@@ -289,6 +293,12 @@ func (c *checker) rejectKeyWithoutEquality(node ast.Node, ty Type) Type {
 	}
 	coll, key, part, ok := c.keyWithoutEquality(ty)
 	if !ok {
+		line, col := nodeLineCol(node)
+		for _, k := range keysIn(ty) {
+			for _, iface := range [...]string{"Equatable", "Hashable"} {
+				c.recordConformanceRecording(k, iface, Recording{Pos: c.recPos(line, col), Kind: RecordingKindEqualityOperator, Op: "=="})
+			}
+		}
 		return ty
 	}
 	report := keyWithoutEqualityReport{body: c.currentFnDecl, coll: coll.String()}
@@ -329,8 +339,31 @@ func (c *checker) keyWithoutEqualityMessage(coll, key, part Type) string {
 // key has no equality: the collection, its element or key, and the part of
 // that with no equality.
 func (c *checker) keyWithoutEquality(t Type) (coll, key, part Type, ok bool) {
+	eachKeyIn(t, func(p, k Type) bool {
+		if without, bad := c.noEqualityPart(k, map[Type]bool{}); bad {
+			coll, key, part, ok = p, resolveTypeVar(k), without, true
+		}
+		return !ok
+	})
+	return coll, key, part, ok
+}
+
+// keysIn is the element of each Set and the key of each Map within t.
+func keysIn(t Type) []Type {
+	var keys []Type
+	eachKeyIn(t, func(_, k Type) bool {
+		keys = append(keys, k)
+		return true
+	})
+	return keys
+}
+
+// eachKeyIn calls each with every Set or Map coll within t and its element
+// or key k, until each answers false.
+func eachKeyIn(t Type, each func(coll, k Type) bool) {
+	more := true
 	walkType(t, func(p Type) bool {
-		if ok {
+		if !more {
 			return false
 		}
 		var k Type
@@ -348,13 +381,10 @@ func (c *checker) keyWithoutEquality(t Type) (coll, key, part Type, ok bool) {
 			}
 		}
 		if k != nil {
-			if without, bad := c.noEqualityPart(k, map[Type]bool{}); bad {
-				coll, key, part, ok = p, resolveTypeVar(k), without, true
-			}
+			more = each(p, k)
 		}
-		return !ok
+		return more
 	})
-	return coll, key, part, ok
 }
 
 // isStdSetType reports whether t is std's `Set<T>`.

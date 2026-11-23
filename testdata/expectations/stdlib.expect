@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 90
-declared-cases 1320
+declared-cases 1321
 failing 0
 C actors
 E 0
@@ -1063,7 +1063,7 @@ T
 C lists
 E 0
 N 34
-H 913e4f0738601ac58774fa51584113fd4d3d2e6761f8f8e4d8f456581413166b
+H abbfa9d9871d2d98618874a9a7ad4fbaff603240829b13257a6bc1580e493030
 T ok <root>/std/lists.nomi :: List //! test lines 63-83
 T ok <root>/std/lists.nomi :: impl / next_item //! test lines 97-98
 T ok <root>/std/lists.nomi :: impl / length //! test lines 106-107
@@ -1079,25 +1079,25 @@ T ok <root>/std/lists.nomi :: impl / ends_with //! test lines 224-227
 T ok <root>/std/lists.nomi :: impl / split_while //! test lines 244-246
 T ok <root>/std/lists.nomi :: impl / contains //! test lines 316-318
 T ok <root>/std/lists.nomi :: impl / empty_sum //! test lines 331-334
-T ok <root>/std/lists.nomi :: NonEmptyList //! test lines 413-420
-T ok <root>/std/lists.nomi :: impl / of //! test lines 427-428
-T ok <root>/std/lists.nomi :: impl / first //! test line 435
-T ok <root>/std/lists.nomi :: impl / last //! test line 442
-T ok <root>/std/lists.nomi :: impl / tail //! test lines 449-450
-T ok <root>/std/lists.nomi :: impl / length //! test line 457
-T ok <root>/std/lists.nomi :: impl / max //! test line 464
-T ok <root>/std/lists.nomi :: impl / min //! test line 471
-T ok <root>/std/lists.nomi :: impl / max_by //! test line 478
-T ok <root>/std/lists.nomi :: impl / min_by //! test line 485
-T ok <root>/std/lists.nomi :: impl / mean //! test lines 493-494
-T ok <root>/std/lists.nomi :: impl / reduce //! test lines 502-503
-T ok <root>/std/lists.nomi :: impl / map //! test line 510
-T ok <root>/std/lists.nomi :: impl / with_index //! test line 520
-T ok <root>/std/lists.nomi :: impl / reverse //! test line 530
-T ok <root>/std/lists.nomi :: impl / sort //! test line 537
-T ok <root>/std/lists.nomi :: impl / prepend //! test lines 544-545
-T ok <root>/std/lists.nomi :: impl / push //! test lines 552-553
-T ok <root>/std/lists.nomi :: impl / concat //! test lines 560-561
+T ok <root>/std/lists.nomi :: NonEmptyList //! test lines 412-419
+T ok <root>/std/lists.nomi :: impl / of //! test lines 426-427
+T ok <root>/std/lists.nomi :: impl / first //! test line 434
+T ok <root>/std/lists.nomi :: impl / last //! test line 441
+T ok <root>/std/lists.nomi :: impl / tail //! test lines 448-449
+T ok <root>/std/lists.nomi :: impl / length //! test line 456
+T ok <root>/std/lists.nomi :: impl / max //! test line 463
+T ok <root>/std/lists.nomi :: impl / min //! test line 470
+T ok <root>/std/lists.nomi :: impl / max_by //! test line 477
+T ok <root>/std/lists.nomi :: impl / min_by //! test line 484
+T ok <root>/std/lists.nomi :: impl / mean //! test lines 492-493
+T ok <root>/std/lists.nomi :: impl / reduce //! test lines 501-502
+T ok <root>/std/lists.nomi :: impl / map //! test line 509
+T ok <root>/std/lists.nomi :: impl / with_index //! test line 519
+T ok <root>/std/lists.nomi :: impl / reverse //! test line 529
+T ok <root>/std/lists.nomi :: impl / sort //! test line 536
+T ok <root>/std/lists.nomi :: impl / prepend //! test lines 543-544
+T ok <root>/std/lists.nomi :: impl / push //! test lines 551-552
+T ok <root>/std/lists.nomi :: impl / concat //! test lines 559-560
 T test result: ok. 34 passed, 0 failed
 T
 C literals
@@ -1193,7 +1193,7 @@ T
 C maps
 E 0
 N 28
-H 87467b9db9a381aa3b0d6ebce3ed72b07e95727a064e37d6210251a5def55cff
+H 511db5de2414130071fc4b4e45f5e54b5af17fba602d1b799805f994e3ff65b3
 T ok <root>/std/maps.nomi :: Map //! test lines 41-50
 T ok <root>/std/maps.nomi :: impl / get //! test lines 59-61
 T ok <root>/std/maps.nomi :: impl / put //! test lines 67-68
@@ -1208,20 +1208,20 @@ T ok <root>/std/maps.nomi :: impl / values //! test line 141
 T ok <root>/std/maps.nomi :: impl / map_values //! test line 148
 T ok <root>/std/maps.nomi :: impl / map_keys //! test lines 156-157
 T ok <root>/std/maps.nomi :: impl / contains //! test lines 166-170
-T ok <root>/std/maps.nomi :: impl / add //! test lines 240-242
-T ok <root>/std/maps.nomi :: impl / empty_sum //! test lines 252-255
-T ok <root>/std/maps.nomi :: NonEmptyMap //! test lines 269-275
-T ok <root>/std/maps.nomi :: impl / of //! test line 282
-T ok <root>/std/maps.nomi :: impl / size //! test line 289
-T ok <root>/std/maps.nomi :: impl / first_entry //! test line 296
-T ok <root>/std/maps.nomi :: impl / last_entry //! test line 303
-T ok <root>/std/maps.nomi :: impl / max_by //! test line 310
-T ok <root>/std/maps.nomi :: impl / min_by //! test line 317
-T ok <root>/std/maps.nomi :: impl / keys //! test line 324
-T ok <root>/std/maps.nomi :: impl / values //! test line 331
-T ok <root>/std/maps.nomi :: impl / map_values //! test line 338
-T ok <root>/std/maps.nomi :: impl / put //! test lines 345-347
-T ok <root>/std/maps.nomi :: impl / merge //! test line 355
+T ok <root>/std/maps.nomi :: impl / add //! test lines 239-241
+T ok <root>/std/maps.nomi :: impl / empty_sum //! test lines 251-254
+T ok <root>/std/maps.nomi :: NonEmptyMap //! test lines 268-274
+T ok <root>/std/maps.nomi :: impl / of //! test line 281
+T ok <root>/std/maps.nomi :: impl / size //! test line 288
+T ok <root>/std/maps.nomi :: impl / first_entry //! test line 295
+T ok <root>/std/maps.nomi :: impl / last_entry //! test line 302
+T ok <root>/std/maps.nomi :: impl / max_by //! test line 309
+T ok <root>/std/maps.nomi :: impl / min_by //! test line 316
+T ok <root>/std/maps.nomi :: impl / keys //! test line 323
+T ok <root>/std/maps.nomi :: impl / values //! test line 330
+T ok <root>/std/maps.nomi :: impl / map_values //! test line 337
+T ok <root>/std/maps.nomi :: impl / put //! test lines 344-346
+T ok <root>/std/maps.nomi :: impl / merge //! test line 354
 T test result: ok. 28 passed, 0 failed
 T
 C matcher
@@ -1476,18 +1476,19 @@ T test result: ok. 1 passed, 0 failed
 T
 C sessions
 E 0
-N 4
-H 16135f299f5836f8ba997c158ad601f7ba927f5cc7e43dc2a4cbbb0e46c95b75
-T ok <root>/std/sessions.nomi :: impl / derive //! test lines 85-88
-T ok <root>/std/sessions.nomi :: impl / new //! test lines 161-165
-T ok <root>/std/sessions.nomi :: with_session //! test lines 207-227
-T ok <root>/std/sessions.nomi :: write //! test lines 253-266
-T test result: ok. 4 passed, 0 failed
+N 5
+H 77307957ab31a7b6a729485908ebb3aaba6f5de8804234992ec5c232359d20fe
+T ok <root>/std/sessions.nomi :: impl / derive //! test lines 87-90
+T ok <root>/std/sessions.nomi :: impl / inspect //! test lines 107-127
+T ok <root>/std/sessions.nomi :: impl / new //! test lines 193-197
+T ok <root>/std/sessions.nomi :: with_session //! test lines 239-259
+T ok <root>/std/sessions.nomi :: write //! test lines 285-298
+T test result: ok. 5 passed, 0 failed
 T
 C sets
 E 0
 N 21
-H 8c483eeb8eab1af4fef8653db3400af6ce19cf991457ed916e293a1ba57056e7
+H ce98ddd356a4556498373cbf1ecee2a14bdfced28ac6b4a05a1bd79cb7ef7f80
 T ok <root>/std/sets.nomi :: Set //! test lines 29-34
 T ok <root>/std/sets.nomi :: impl / insert //! test lines 43-44
 T ok <root>/std/sets.nomi :: impl / remove //! test lines 52-53
@@ -1497,18 +1498,18 @@ T ok <root>/std/sets.nomi :: impl / intersection //! test lines 78-79
 T ok <root>/std/sets.nomi :: impl / difference //! test line 86
 T ok <root>/std/sets.nomi :: impl / is_subset_of //! test lines 94-96
 T ok <root>/std/sets.nomi :: impl / contains //! test lines 105-108
-T ok <root>/std/sets.nomi :: impl / add //! test lines 168-169
-T ok <root>/std/sets.nomi :: impl / empty_sum //! test lines 178-181
-T ok <root>/std/sets.nomi :: impl / subtract //! test lines 190-191
-T ok <root>/std/sets.nomi :: NonEmptySet //! test lines 204-209
-T ok <root>/std/sets.nomi :: impl / of //! test line 216
-T ok <root>/std/sets.nomi :: impl / size //! test line 223
-T ok <root>/std/sets.nomi :: impl / max //! test line 230
-T ok <root>/std/sets.nomi :: impl / min //! test line 237
-T ok <root>/std/sets.nomi :: impl / map //! test line 244
-T ok <root>/std/sets.nomi :: impl / to_list //! test line 254
-T ok <root>/std/sets.nomi :: impl / insert //! test lines 261-263
-T ok <root>/std/sets.nomi :: impl / union //! test line 270
+T ok <root>/std/sets.nomi :: impl / add //! test lines 169-170
+T ok <root>/std/sets.nomi :: impl / empty_sum //! test lines 179-182
+T ok <root>/std/sets.nomi :: impl / subtract //! test lines 191-192
+T ok <root>/std/sets.nomi :: NonEmptySet //! test lines 205-210
+T ok <root>/std/sets.nomi :: impl / of //! test line 217
+T ok <root>/std/sets.nomi :: impl / size //! test line 224
+T ok <root>/std/sets.nomi :: impl / max //! test line 231
+T ok <root>/std/sets.nomi :: impl / min //! test line 238
+T ok <root>/std/sets.nomi :: impl / map //! test line 245
+T ok <root>/std/sets.nomi :: impl / to_list //! test line 255
+T ok <root>/std/sets.nomi :: impl / insert //! test lines 262-264
+T ok <root>/std/sets.nomi :: impl / union //! test line 271
 T test result: ok. 21 passed, 0 failed
 T
 C signatures
@@ -1789,7 +1790,7 @@ T
 C vectors
 E 0
 N 26
-H 98f2bc52f9ae541c09f081fe8cacbd03eae7957c4c567508907baaef6a87cb2d
+H eecaa10a9dd644ffff8b2e383245cb0002c0eecd6388fda915bc08318c50ae4a
 T ok <root>/std/vectors.nomi :: impl / length //! test line 32
 T ok <root>/std/vectors.nomi :: impl / get //! test lines 40-43
 T ok <root>/std/vectors.nomi :: impl / push //! test line 48
@@ -1803,19 +1804,19 @@ T ok <root>/std/vectors.nomi :: impl / remove_at //! test lines 119-121
 T ok <root>/std/vectors.nomi :: impl / contains //! test lines 144-147
 T ok <root>/std/vectors.nomi :: impl / add //! test lines 154-155
 T ok <root>/std/vectors.nomi :: impl / empty_sum //! test lines 165-168
-T ok <root>/std/vectors.nomi :: NonEmptyVector //! test lines 240-246
-T ok <root>/std/vectors.nomi :: impl / of //! test line 253
-T ok <root>/std/vectors.nomi :: impl / first //! test line 260
-T ok <root>/std/vectors.nomi :: impl / last //! test line 267
-T ok <root>/std/vectors.nomi :: impl / length //! test line 274
-T ok <root>/std/vectors.nomi :: impl / max //! test line 281
-T ok <root>/std/vectors.nomi :: impl / min //! test line 288
-T ok <root>/std/vectors.nomi :: impl / mean //! test line 296
-T ok <root>/std/vectors.nomi :: impl / reduce //! test line 304
-T ok <root>/std/vectors.nomi :: impl / map //! test line 311
-T ok <root>/std/vectors.nomi :: impl / with_index //! test line 321
-T ok <root>/std/vectors.nomi :: impl / push //! test lines 331-333
-T ok <root>/std/vectors.nomi :: impl / concat //! test line 340
+T ok <root>/std/vectors.nomi :: NonEmptyVector //! test lines 241-247
+T ok <root>/std/vectors.nomi :: impl / of //! test line 254
+T ok <root>/std/vectors.nomi :: impl / first //! test line 261
+T ok <root>/std/vectors.nomi :: impl / last //! test line 268
+T ok <root>/std/vectors.nomi :: impl / length //! test line 275
+T ok <root>/std/vectors.nomi :: impl / max //! test line 282
+T ok <root>/std/vectors.nomi :: impl / min //! test line 289
+T ok <root>/std/vectors.nomi :: impl / mean //! test line 297
+T ok <root>/std/vectors.nomi :: impl / reduce //! test line 305
+T ok <root>/std/vectors.nomi :: impl / map //! test line 312
+T ok <root>/std/vectors.nomi :: impl / with_index //! test line 322
+T ok <root>/std/vectors.nomi :: impl / push //! test lines 332-334
+T ok <root>/std/vectors.nomi :: impl / concat //! test line 341
 T test result: ok. 26 passed, 0 failed
 T
 C wasm

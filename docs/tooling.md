@@ -842,7 +842,7 @@ A call to one of these public std functions has the effect its row names, the na
 | `std::process` | `process.output`, `process.run`, `process.spawn` |
 | `std::process::testing` | `testing.run` |
 | `std::random` | `Seed.from_os`, `random.secure_bytes` |
-| `std::sessions` | `Session.new`, `Session.renew`, `Session.set`, `sessions.with_session`, `sessions.write` |
+| `std::sessions` | `Session.new`, `sessions.with_session`, `sessions.write` |
 | `std::signatures` | `PrivateKey.generate_ecdsa_p256`, `PrivateKey.generate_ed25519`, `PrivateKey.generate_rsa`, `signatures.sign`, `signatures.sign_with` |
 | `std::sql::testing` | `Fake.new`, `testing.conformance`, `testing.conformance_answer`, `testing.rules` |
 | `std::storage` | `storage.handler`, `storage.local`, `storage.local_dir` |

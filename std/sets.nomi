@@ -139,7 +139,7 @@ impl Display for Set<T> where T: Display
     end
 end
 
-impl Debug for Set<T>
+impl Debug for Set<T> where T: Debug
     fn inspect(s: Set<T>) -> String
         inner =
             Iter.map(s, &Debug.inspect(&1))

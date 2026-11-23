@@ -712,12 +712,7 @@ func (c *checker) boundError(line, col int, concrete Type, bound *InterfaceType,
 		c.report(refinementMakesBaseError(line, col, sub, bound, required))
 		return true
 	}
-	noEquality := (bound.Name == "Equatable" || bound.Name == "Hashable") && c.holdsNoEqualityOutsideDeclaredTypes(concrete)
-	if !noEquality && c.implBoundsUnmetByNamedTypes(concrete, bound) {
-		// `List<Foo>` has Display only where Foo does: the demand is Foo's,
-		// and the missing-impl report names Foo with its own help. A type
-		// that holds a function, an Iter or a handle is the bound's error
-		// here, whose help names what it holds.
+	if c.implBoundsAreTheDemand(concrete, bound) {
 		c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.recPos(line, col), RecordingKindGenericBoundCheck)
 		return false
 	}
@@ -822,6 +817,21 @@ func formatRecordingVia(rec Recording) string {
 	default:
 		return "unknown"
 	}
+}
+
+// implBoundsAreTheDemand reports whether concrete misses bound only by the
+// where bounds of its impl of bound, at type arguments the demand reports
+// by name (implBoundsUnmetByNamedTypes). Recording the demand is then the
+// one error: `List<Foo>` has Display only where Foo does, and a
+// `Measure<Bare>` whose `impl Display` says `where P: Unit2` only where
+// Bare implements Unit2, so the missing-impl report names Foo or Bare with
+// its own help. A type that holds a function, an Iter or a handle is the
+// bound's own error, whose help names what it holds. A call's bound
+// (boundError) and an argument for an interface-typed parameter
+// (ifaceParamAdmits) ask it.
+func (c *checker) implBoundsAreTheDemand(concrete Type, bound *InterfaceType) bool {
+	noEquality := (bound.Name == "Equatable" || bound.Name == "Hashable") && c.holdsNoEqualityOutsideDeclaredTypes(concrete)
+	return !noEquality && c.implBoundsUnmetByNamedTypes(concrete, bound)
 }
 
 // implBoundsUnmetByNamedTypes reports whether concrete's type has an impl of

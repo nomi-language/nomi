@@ -263,7 +263,7 @@ func (bl *irScalarBuilder) structuralEqual(t *ast.Binary, lhs, rhs ir.Temp, k ki
 // false where the record answers by shape (a derived impl among them,
 // which writes no function) or by dispatch, by an impl machineImpls
 // computes, or by std's own impl, which rt reaches through the key table
-// (irRecordStdKey): the part is then compared by its shape. ok is false
+// (irRecordStdWritten): the part is then compared by its shape. ok is false
 // for an impl the builder cannot call. A part with no checker type, or
 // with a record its instance leaves unresolved, is compared by its shape
 // and counted (noteElemImpl).

@@ -3931,8 +3931,7 @@ func (c *checker) checkDbg(n *ast.Dbg) Type {
 		c.addError(n.Line, n.Col, "`dbg` requires an expression unless it is used as a pipe stage")
 		return nil
 	}
-	c.operatorUses = append(c.operatorUses, n)
-	return c.checkNode(n.Expr)
+	return c.noteDbg(n, c.checkNode(n.Expr))
 }
 
 func (c *checker) checkDbgExpecting(n *ast.Dbg, expected Type) Type {
@@ -3940,8 +3939,17 @@ func (c *checker) checkDbgExpecting(n *ast.Dbg, expected Type) Type {
 		c.addError(n.Line, n.Col, "`dbg` requires an expression unless it is used as a pipe stage")
 		return nil
 	}
+	return c.noteDbg(n, c.checkNodeExpecting(n.Expr, expected))
+}
+
+// noteDbg notes n, a `dbg` that renders a value of type t as
+// `Debug.inspect` does (operatorSubject), and answers t: its operator use,
+// and the demand of Debug at t that the call makes, so the where bounds of
+// a written `impl Debug` it reaches are met.
+func (c *checker) noteDbg(n *ast.Dbg, t Type) Type {
 	c.operatorUses = append(c.operatorUses, n)
-	return c.checkNodeExpecting(n.Expr, expected)
+	c.recordBoundConformance(t, "Debug", OriginUnresolved, c.recPos(n.Line, n.Col), RecordingKindCallSite)
+	return t
 }
 
 func (c *checker) checkAssertionBoundary(n *ast.Assertion, kw string) {
@@ -7114,9 +7122,8 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			// The stage is the value piped in, which it renders as
 			// `Debug.inspect` does (operatorSubject).
 			pipeDbg = true
-			right = left
+			right = c.noteDbg(dbg, left)
 			c.fa.recordExprType(dbg, left)
-			c.operatorUses = append(c.operatorUses, dbg)
 		}
 		if try, ok := ungroupExpr(rhs).(*ast.TryOp); ok {
 			pipeTry = try
@@ -7293,7 +7300,9 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		// see RecordingKindEqualityOperator — so a `==` on a distinct
 		// type without an `impl Equatable` (e.g. `pub type Id Int`)
 		// doesn't trigger a missing-impl diagnostic; equality
-		// falls back to structural `rt.Equal`.
+		// falls back to structural `rt.Equal`. The where bounds of the
+		// impl it reaches, at the operand and at each type argument the
+		// comparison reaches (recordPartDemands), are ordinary demands.
 		_, compared := comparedOperand(n, left, right)
 		c.recordConformanceRecording(compared, "Equatable",
 			Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindEqualityOperator, Op: n.Op})
@@ -7328,17 +7337,12 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			// evalComparison routes StructVal comparisons through
 			// `impl Comparable fn compare` so `<` / `>` agree with `==`
 			// for types like `DateTime` that override equality semantics.
-			// Recursing (recordBoundConformanceRecording, not
-			// recordConformanceRecording): a container's `impl
-			// Comparable` body dispatches Comparable on its ELEMENTS,
-			// so `["a"] < ["b"]` needs (Comparable, String) as well
-			// as (Comparable, Vector). Without the recursion it
-			// recorded only the container and faulted at dispatch —
-			// the same shape as the type-qualified call site in
-			// impl_call_demand.go, reached by a different route.
+			// The demand reaches the type arguments a container's `impl
+			// Comparable` orders by (recordPartDemands): `["a"] < ["b"]`
+			// needs (Comparable, String) as well as (Comparable, Vector).
 			subject, compared := comparedOperand(n, left, right)
 			restoreSubjects := c.enterSelfDemandSubjects([]ast.Node{subject})
-			c.recordBoundConformanceRecording(compared, "Comparable",
+			c.recordConformanceRecording(compared, "Comparable",
 				Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindOrderingOperator, Op: n.Op})
 			restoreSubjects()
 			c.checkExistentialOrdering(n, compared)
@@ -9886,7 +9890,7 @@ func (c *checker) callDefParams(funcNode ast.Node) []string {
 // argMatchesParam reports whether argTy is acceptable where paramTy is expected.
 // For interface-typed params it consults the impl registry so concrete
 // implementers are accepted (e.g. List<Int> where Iter<Int> is expected).
-// recPos / recKind are forwarded to the underlying recordConformanceIfConcrete
+// recPos / recKind are forwarded to recordBoundConformance
 // when an interface-typed param triggers a recording. Callers pass the
 // argument or call expression's source position so the demand site is
 // preserved in the manifest.
@@ -10011,7 +10015,7 @@ func (c *checker) argMatchesParam(argTy, paramTy Type, recPos Pos, recKind Recor
 //     rather than in the unifier. See partial.go's header.
 //
 // The recording is the part a second copy of this rule would most plausibly
-// drop: `recordConformanceIfConcrete` is what puts a (Type, Iface) pair in the
+// drop: `recordBoundConformance` is what puts a (Type, Iface) pair in the
 // impl manifest, and a reimplementation that
 // returned the right verdict and skipped the recording would type check clean
 // with a manifest entry missing.
@@ -10051,6 +10055,12 @@ func (c *checker) ifaceParamAdmits(argTy Type, iface *InterfaceType, recPos Pos,
 		return c.distinctSatisfies(argTy, iface)
 	}
 	if c.unify(iface, argTy, nil) != nil {
+		if c.implBoundsAreTheDemand(argTy, iface) {
+			// `show(m)` for a `Measure<Bare>` whose `impl Display` says
+			// `where P: Unit2`: the demand names Bare's missing Unit2.
+			c.recordBoundConformance(argTy, iface.Name, iface.Origin, recPos, recKind)
+			return true
+		}
 		// A type with a part of no type is admitted, as a type of no type
 		// is: the part's error is the one error (hasPartOfNoType).
 		return hasPartOfNoType(argTy)
@@ -10058,7 +10068,7 @@ func (c *checker) ifaceParamAdmits(argTy Type, iface *InterfaceType, recPos Pos,
 	// Record (concrete, iface) when a concrete arg flows into an
 	// interface param. Existential args (interface, type param, type
 	// var) are skipped — concrete type isn't statically known.
-	c.recordConformanceIfConcrete(argTy, iface.Name, iface.Origin, recPos, recKind)
+	c.recordBoundConformance(argTy, iface.Name, iface.Origin, recPos, recKind)
 	return true
 }
 
@@ -10827,8 +10837,8 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// Pusher. Existential self bindings (interface, type param, type var)
 	// are skipped.
 	//
-	// Use recordBoundConformance (not recordConformanceIfConcrete) so the
-	// recursion into TypeArgs picks up nested concrete types. A `@derive
+	// recordBoundConformance's demand reaches the type arguments, which
+	// picks up nested concrete types. A `@derive
 	// Debug pub type Kvs Map<String, Int>` synth body calls
 	// `Debug.inspect(inner)` where inner: Map<String, Int>; the Map's
 	// own Debug body iterates and calls `Debug.inspect` on each key
@@ -11600,7 +11610,7 @@ func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *I
 		return true
 	}
 	restoreSubjects := c.enterSelfDemandSubjects(site.subjects)
-	c.recordBoundConformanceRecording(concrete, iface.Name, rec)
+	c.recordConformanceRecording(concrete, iface.Name, rec)
 	restoreSubjects()
 	c.recordInferredBoundOnTypeParam(concrete, iface.Name)
 	c.attachDispatchImpl(fa, iface, concrete)
@@ -20158,29 +20168,39 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName, ifaceOrigin str
 	return true
 }
 
-// recordConformanceIfConcrete records a (typeName, ifaceName) entry in
-// the file's ImplManifest when t resolves to a concrete type. Existential
-// types (*InterfaceType, *TypeParam_, *TypeVar) are skipped — the
-// concrete type isn't statically known and the runtime will resolve
-// dispatch when the value materializes. Used by every conformance-check
-// site that records which (Type, Iface) pairs the program demands, where the
-// recording is unconditional given a
-// concrete type (i.e. the impl-existence check happens elsewhere). Sites
-// that gate recording on a successful impl-table lookup keep their
-// direct RecordManifest calls.
-func (c *checker) recordConformanceIfConcrete(t Type, ifaceName, ifaceOrigin string, recPos Pos, recKind RecordingKind) {
-	c.recordConformanceRecording(t, ifaceName, Recording{Pos: recPos, Kind: recKind, IfaceOrigin: ifaceOrigin})
-}
-
-// recordConformanceRecording is recordConformanceIfConcrete with a
-// caller-built Recording, for sites that attach extra provenance —
-// the operator sites set Recording.Op so the missing-impl diagnostic
-// can name the operator token.
+// recordConformanceRecording records the demand rec makes that t implement
+// the interface ifaceName, declared at rec.IfaceOrigin (OriginUnresolved
+// where the site knows only the name): an entry in the file's
+// ImplManifest for a concrete type, which DetectMissingImpls reads, or a
+// check of a type parameter's or an interface value's own bounds. It is
+// the one recorder of a demand, which every site that demands an
+// interface of a type calls: the demand at t itself (recordDemandAt),
+// then what a use of t's impl asks of t's type arguments
+// (recordPartDemands). Operator sites set Recording.Op so the
+// missing-impl diagnostic can name the operator token.
 func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recording) {
 	if c == nil || c.fa == nil || ifaceName == "" {
 		return
 	}
 	resolved := resolveTypeVar(t)
+	if v, open := resolved.(*TypeVar); open && !c.closing {
+		// A variable left open here (`Display.to_string(Err("x"))`'s T)
+		// is closed at a type that meets the demand (closed_vars.go): the
+		// impl the demand reaches dispatches on it.
+		c.openBounds = append(c.openBounds, openBound{t: v, meets: func(closed Type) bool {
+			return c.typeImplementsInterface(closed, ifaceName, rec.IfaceOrigin, rec.Pos, rec.Kind)
+		}})
+	}
+	c.recordDemandAt(resolved, ifaceName, rec)
+	c.recordPartDemands(resolved, ifaceName, rec)
+}
+
+// recordDemandAt records the demand rec makes of resolved itself
+// (recordConformanceRecording): a refinement's is its base's, a tuple's
+// and an anonymous struct's its parts', and a concrete type's is its
+// manifest entry with the where bounds of the impl it reaches
+// (recordImplReceiverBoundConformances).
+func (c *checker) recordDemandAt(resolved Type, ifaceName string, rec Recording) {
 	if dt := refinementOf(resolved); dt != nil && dt.Inner != nil {
 		// A refinement's demand is its base's (refinement.go), save one
 		// of an interface whose impl makes a value of its type, which the
@@ -20292,7 +20312,13 @@ func (c *checker) demandWithoutEquality(t Type, ifaceName string, rec Recording)
 
 // recordImplReceiverBoundConformances records, for each bound of the impl of
 // ifaceName that concrete matches, the demand at the type argument it binds,
-// at rec's site and with rec's kind and operator.
+// at rec's site and with rec's operator and provenance. `==` and a key
+// ask no impl of the type they compare (RecordingKindEqualityOperator), and
+// an impl that answers by the type's shape (ImplAsksParts) asks the same of
+// the parts its bounds name. An impl that writes a body asks its where
+// bounds as any use of it does, so there each is a where bound's ordinary
+// demand: `a == a` over a `Measure<Bare>` whose `impl Equatable` says
+// `where P: Unit2` reports Bare's missing Unit2.
 func (c *checker) recordImplReceiverBoundConformances(concrete Type, ifaceName string, rec Recording) {
 	if c == nil || concrete == nil || ifaceName == "" {
 		return
@@ -20309,10 +20335,16 @@ func (c *checker) recordImplReceiverBoundConformances(concrete Type, ifaceName s
 	if unifyFull(info.Receiver, concrete, subs, c.implsContext(), c.implTypeArgsContext()) != nil {
 		return
 	}
+	bound := rec
+	bound.TypeOrigin = OriginUnresolved
+	if bound.Kind == RecordingKindEqualityOperator && !ImplAsksParts(info.Block) {
+		bound.Kind, bound.Op = RecordingKindGenericBoundCheck, ""
+	}
 	for tp, boundConcrete := range subs {
-		for _, bound := range tp.Bounds {
-			c.checkExistentialBound(boundConcrete, bound, rec)
-			c.recordBoundConformanceRecording(boundConcrete, bound.Name, Recording{Pos: rec.Pos, Kind: rec.Kind, Op: rec.Op, IfaceOrigin: bound.Origin})
+		for _, b := range tp.Bounds {
+			c.checkExistentialBound(boundConcrete, b, rec)
+			bound.IfaceOrigin = b.Origin
+			c.recordConformanceRecording(boundConcrete, b.Name, bound)
 		}
 	}
 }
@@ -20336,84 +20368,47 @@ func (c *checker) recordInterfaceConformanceFromParam(argTy, paramTy Type, recPo
 		return
 	}
 	if iface, ok := paramTy.(*InterfaceType); ok {
-		c.recordConformanceIfConcrete(argTy, iface.Name, iface.Origin, recPos, recKind)
+		c.recordBoundConformance(argTy, iface.Name, iface.Origin, recPos, recKind)
 	}
 }
 
-// recordBoundConformance records (typeName, ifaceName) for `t`, a demand
-// for the interface ifaceOrigin declares (Recording.IfaceOrigin;
-// OriginUnresolved where the site knows only the name), and
-// recurses into its TypeArgs (for generic containers like List<E>,
-// Map<K, V>, generic host/opaque types like Vector<E> / Set<E>, and
-// enum types like Result<T, E> / Option<T>) so the manifest demands
-// (T, Iface) for every type the container's stdlib impl
-// will dispatch through. It stops at a type whose impl writes a function
-// with a body (ImplAsksParts): that impl's where bounds are its demands of
-// the type arguments. Existential types at any level skip via
-// recordConformanceIfConcrete.
-//
-// The *DistinctType arm covers a generic `host type` / `opaque type`,
-// which is how `Vector<T>` and `Set<T>` are declared. It was missing,
-// and the omission was NOT specific to any one recording site: with it
-// absent, `["a"] < ["b"]` (the ordering-operator recorder) and
-// `Iter.sort([["a"], ["b"]])` (the declared-`<T: Comparable>`-bound
-// recorder) BOTH recorded (Comparable, Vector) and stopped, so both
-// faulted at dispatch on the element type. Only TypeArgs are walked,
-// not Inner: a newtype's impl delegating to its representation is a
-// different rule, and widening the demand set is how a recorded pair
-// with no impl becomes a false DetectMissingImpls report.
+// recordBoundConformance is recordConformanceRecording for a demand of the
+// interface ifaceOrigin declares, made at recPos by a site of the kind
+// recKind.
 func (c *checker) recordBoundConformance(t Type, ifaceName, ifaceOrigin string, recPos Pos, recKind RecordingKind) {
-	c.recordBoundConformanceRecording(t, ifaceName, Recording{Pos: recPos, Kind: recKind, IfaceOrigin: ifaceOrigin})
+	c.recordConformanceRecording(t, ifaceName, Recording{Pos: recPos, Kind: recKind, IfaceOrigin: ifaceOrigin})
 }
 
-// recordBoundConformanceRecording is recordBoundConformance with a
-// caller-built Recording, for the operator sites that attach extra
-// provenance (Recording.Op, so the missing-impl diagnostic can name the
-// operator token). Splitting it out is what lets the ORDERING operator
-// recurse without losing its `Op`: `["a"] < ["b"]` desugars to
-// Comparable.compare on Vector<String>, whose std impl body raises the
-// Comparable demand at the bare element `T`, so the element pair is as
-// necessary here as at any other Comparable site.
-func (c *checker) recordBoundConformanceRecording(t Type, ifaceName string, rec Recording) {
-	if c == nil || c.fa == nil || ifaceName == "" {
+// recordPartDemands records, for a demand of Debug, Display, Equatable,
+// Hashable or Comparable at resolved, the demand of the same interface at
+// each of its type arguments where a use of resolved's impl asks it of
+// them (ImplAsksParts): a type with no impl, a derive that writes no
+// function, and std's containers, whose impls compare, hash, order and
+// render every element. A block that writes a body asks only its where
+// bounds, which recordDemandAt recorded at the arguments they bind. A
+// demand of the whole that is already its one error (demandWithoutEquality)
+// asks nothing more.
+//
+// The *DistinctType arm covers a generic `host type` / `opaque type`, which
+// is how `Vector<T>` and `Set<T>` are declared: `["a"] < ["b"]` and
+// `Iter.sort([["a"], ["b"]])` reach Comparable at String through it. Only
+// TypeArgs are walked, not Inner: a newtype's impl delegating to its
+// representation is a different rule, and widening the demand set is how a
+// recorded pair with no impl becomes a false DetectMissingImpls report.
+func (c *checker) recordPartDemands(resolved Type, ifaceName string, rec Recording) {
+	if !boundConformanceRecurses(ifaceName) || c.demandWithoutEquality(resolved, ifaceName, rec) || !c.implAsksPartsAt(resolved, ifaceName, rec.IfaceOrigin) {
 		return
 	}
-	resolved := resolveTypeVar(t)
-	if v, open := resolved.(*TypeVar); open && !c.closing {
-		// A variable left open here (`Display.to_string(Err("x"))`'s T)
-		// is closed at a type that meets the demand (closed_vars.go): the
-		// impl the demand reaches dispatches on it.
-		c.openBounds = append(c.openBounds, openBound{t: v, meets: func(closed Type) bool {
-			return c.typeImplementsInterface(closed, ifaceName, rec.IfaceOrigin, rec.Pos, rec.Kind)
-		}})
-	}
-	c.recordConformanceRecording(resolved, ifaceName, rec)
-	if !boundConformanceRecurses(ifaceName) {
-		return
-	}
-	if c.demandWithoutEquality(resolved, ifaceName, rec) {
-		// The demand of the whole is its one error.
-		return
-	}
-	if !c.implAsksPartsAt(resolved, ifaceName, rec.IfaceOrigin) {
-		// The impl's own bounds are what it asks of the type arguments,
-		// and recordConformanceRecording recorded them.
-		return
-	}
+	var parts []Type
 	switch ty := resolved.(type) {
 	case *ListType:
-		c.recordBoundConformanceRecording(ty.Elem, ifaceName, rec)
+		parts = []Type{ty.Elem}
 	case *MapType:
-		c.recordBoundConformanceRecording(ty.Key, ifaceName, rec)
-		c.recordBoundConformanceRecording(ty.Val, ifaceName, rec)
+		parts = []Type{ty.Key, ty.Val}
 	case *EnumType:
-		for _, arg := range ty.TypeArgs {
-			c.recordBoundConformanceRecording(arg, ifaceName, rec)
-		}
+		parts = ty.TypeArgs
 	case *StructType:
-		for _, arg := range ty.TypeArgs {
-			c.recordBoundConformanceRecording(arg, ifaceName, rec)
-		}
+		parts = ty.TypeArgs
 	case *DistinctType:
 		if isRegexType(ty) {
 			// `Regex<C>`'s C is phantom: no impl of Regex reads a C
@@ -20425,9 +20420,10 @@ func (c *checker) recordBoundConformanceRecording(t Type, ifaceName string, rec 
 			// functions bounded by ParseFields read P.
 			return
 		}
-		for _, arg := range ty.TypeArgs {
-			c.recordBoundConformanceRecording(arg, ifaceName, rec)
-		}
+		parts = ty.TypeArgs
+	}
+	for _, p := range parts {
+		c.recordConformanceRecording(p, ifaceName, rec)
 	}
 }
 
