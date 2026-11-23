@@ -2306,31 +2306,38 @@ compiler proves that nothing reads `v` again, the machine writes the new
 value into `v`'s storage instead of copying it. No program can tell the
 difference except by its speed. The proof looks at one function at a time:
 
-- The value was built in the function (a literal, an update, a Vector, Map
-  or Set operation, `Iter.to_vector` and its siblings), or arrived as a
-  parameter of a direct call whose caller held it the same way and does not
-  read it again.
+- The value was built in the function (a literal, `Vector[]` and `Set[]`
+  and `{}` among them, an update, a Vector, Map or Set operation,
+  `Iter.to_vector` and its siblings), or arrived as a parameter of a direct
+  call whose caller held it the same way and does not read it again.
 - Each update is the last read of the value it updates. A lookup before it
   (`Map.get`, `Map.size`, `Vector.get`, `Vector.length`, `in` on a Map)
   keeps nothing and does not count.
 
 These shapes write in place: a tail call that passes the updated value on;
-`Iter.reduce` and `Iter.map_reduce` whose step is a lambda or a capture;
-`Iter.loop`; a pipeline of updates, `v |> Vector.push(a) |> Vector.push(b)`;
-a binding updated again, `acc = Map.put(acc, key, n)`; and a field updated
-through its struct, `{..state, seen: Map.put(state.seen, key, at)}`.
+`Iter.reduce` and `Iter.map_reduce` whose step is a lambda, a capture or a
+named function passed itself (§33); `Iter.loop`; a pipeline of updates,
+`v |> Vector.push(a) |> Vector.push(b)`; a binding updated again,
+`acc = Map.put(acc, key, n)`; and a field updated through its struct,
+`{..state, seen: Map.put(state.seen, key, at)}`.
 
-These copy at each update:
+A value the function neither built nor was handed is copied by its first
+update, and the copy is the function's own, so the updates after it write
+in place, in this function and in the functions it hands the copy to.
+Such a value is an app field, a `once`, an element taken out of a
+collection, a channel's message, a closure's capture, or a parameter whose
+caller keeps the value or calls through a function value or an interface.
+A `Map.remove` or `Set.remove` of an element the value lacks answers the
+value it was given, so the update after it copies again.
 
-- the old value read after the update, as `seen` is below; ask before the
-  update instead;
-- a value a closure captured before the update;
-- a Vector, Map or Set the function neither built nor was handed: an app
-  field, a `once`, an element taken out of a collection, a channel's
-  message, a closure's capture, or a parameter whose caller keeps the value
-  or calls through a function value or an interface. It is copied at every
-  update, in this function and in the functions it hands the result to. A
-  struct from one of these is copied by its first update only.
+These updates copy:
+
+- an update of a value read again after it, as `seen` is below; ask before
+  the update instead;
+- an update of a value a closure captured;
+- every step's update of a fold's accumulator, when the step is a function
+  value the function was passed or took out of a value, as
+  `Iter.try_reduce`'s step is, or uses `break` or `continue`.
 
 ```nomi
 // in place: a word already seen is asked about before the put, and each
@@ -2374,8 +2381,11 @@ fixed cost of about 0.3 ms.
 | `Iter.to_vector` of a range | 232 | 10 | 9 | 27 |
 | `Vector.push`, passed on in a tail call | 350 | 91 | 90 | 51 |
 | the same, every update copying | 380 | 155 | 197 | 432 |
+| the same, the first update copying a vector the caller keeps* | 389 | 96 | 94 | 51 |
+| `Vector.push` in an `Iter.reduce` step, from `Vector[]`* | 402 | 143 | 157 | 59 |
 | `Map.put`, passed on in a tail call | 399 | 187 | 188 | 162 |
 | the same, every update copying | 596 | 490 | 919 | 1,905 |
+| `Map.put` in an `Iter.reduce` step, from `{}`* | 888 | 241 | 297 | 170 |
 | struct update, passed on in a tail call | 320 | 45 | 43 | 0.4 |
 | the same, every update copying | 345 | 66 | 74 | 128 |
 | `Builder.push` of one byte | 318 | 53 | 51 | 19 |
@@ -2390,3 +2400,9 @@ fixed cost of about 0.3 ms.
 
 `[..xs, x]` takes 5,835, 19,792 and 63,395 ns per step at 10³, 3·10³ and
 10⁴ elements.
+
+The rows marked * were measured later the same day on the same machine,
+under a load average of 12 to 15. Their bytes compare with the other
+rows'; their times run about 1.5 times high, as the tail call's push did
+in the same run (148 ns per step at 10⁵). A named function as the fold's
+step measures as the lambda does.

@@ -352,6 +352,11 @@ var stdHostSpecs = []stdHostSpec{
 	// only its host calls look inside (rt/bytesbuilder.go). It is a value
 	// with no equality, not a handle to running state.
 	{origin: "std/bytes", nomi: "Builder", goType: reflect.TypeFor[rt.BytesBuilder]()},
+	// `Hasher`, std/hash's digest part way through its input, for the
+	// reason `Builder` is: rt's struct over a state internal/stdhash builds
+	// and never writes once the value exists (rt/hasher.go). A value with
+	// no equality, not a handle to running state.
+	{origin: "std/hash", nomi: "Hasher", goType: reflect.TypeFor[rt.Hasher]()},
 }
 
 // stdHostDefs is the process-wide *typeDef per spec, keyed by spec index.

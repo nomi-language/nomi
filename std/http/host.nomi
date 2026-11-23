@@ -29,12 +29,14 @@ pub host type Handle
 /// A client made from options. A duration is in nanoseconds and a count of
 /// 0 is Go's default; `redirects` is -1 to follow none, else the most to
 /// follow; `proxy` is 0 for the environment's, 1 for none and 2 for
-/// `proxy_url`.
+/// `proxy_url`; `unix_socket`, "" for none, is the path every connection
+/// goes to.
 pub host fn new_client(
     timeout:                   Int,
     redirects:                 Int,
     proxy:                     Int,
     proxy_url:                 String,
+    unix_socket:               String,
     tls_handshake_timeout:     Int,
     keep_alives:               Bool,
     compression:               Bool,
@@ -141,7 +143,8 @@ pub host type Listener
 /// One request a server received, waiting for its response.
 pub host type Incoming
 
-/// Binds `address` and starts serving. `durations` are the read,
+/// Binds `address`, or takes `listener` when it is given, and starts
+/// serving. `durations` are the read,
 /// read-header, write, idle and shutdown timeouts in nanoseconds, 0 for
 /// Go's default (none); `limits` the most header bytes and header values,
 /// 0 for Go's; `flags` keep-alives, responding to `OPTIONS *`, and client
@@ -152,6 +155,7 @@ pub host type Incoming
 /// `Err` is an `http.Error` variant's name and its fields.
 pub host fn listen(
     address:            String,
+    listener:           Option<TcpListener>,
     durations:          List<Int>,
     limits:             List<Int>,
     flags:              List<Bool>,
@@ -534,6 +538,22 @@ pub host fn conn_linger(conn: Conn, seconds: Int) -> Unit
 pub host fn conn_keep_alive(conn: Conn, enabled: Bool, idle: Int, interval: Int, count: Int) -> Unit
 pub host fn conn_multipath(conn: Conn) -> Bool
 
+/// The listening stream sockets the process was started with (systemd's
+/// socket activation), in order, those named `name` alone when it is
+/// given; each is wrapped once for the process.
+pub host fn inherited_listeners(name: Option<String>) -> Result<List<TcpListener>, List<String>>
+
+/// The datagram sockets the process was started with, as
+/// `inherited_listeners`.
+pub host fn inherited_sockets(name: Option<String>) -> Result<List<Conn>, List<String>>
+
+/// Sends the socket's multicast datagrams out of the interface named, ""
+/// for the one the system picks.
+pub host fn socket_multicast_interface(
+    conn:           Conn,
+    interface_name: String,
+) -> Result<Unit, List<String>>
+
 /// Sets the socket option `name` (broadcast, read_buffer, write_buffer,
 /// ttl, multicast_ttl, multicast_loopback) to `value`, a Bool as 0 or 1.
 pub host fn socket_set(conn: Conn, name: String, value: Int) -> Result<Unit, List<String>>
@@ -608,6 +628,7 @@ pub host fn net_listener_close(listener: TcpListener) -> Unit
 /// `listen`, serving HTTPS with `config`.
 pub host fn listen_tls(
     address:            String,
+    listener:           Option<TcpListener>,
     durations:          List<Int>,
     limits:             List<Int>,
     flags:              List<Bool>,

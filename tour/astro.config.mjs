@@ -38,6 +38,7 @@ const referenceItems = [
 		'bytes/cursor',
 		'calendar',
 		'channels',
+		'checksum',
 		'cipher',
 		'code_points',
 		'collation',

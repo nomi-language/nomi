@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 95
-declared-cases 1374
+records 96
+declared-cases 1409
 failing 0
 C actors
 E 0
@@ -73,85 +73,90 @@ T test result: ok. 2 passed, 0 failed
 T
 C bytes
 E 0
-N 76
-H 2ddc2d623dc60273b85329a1a99f90729caf03592f746b38e7b8f3d1d8adc754
-T ok <root>/std/bytes.nomi :: impl / to_int //! test lines 75-76
-T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 83-84
-T ok <root>/std/bytes.nomi :: impl / inspect //! test lines 93-94
-T ok <root>/std/bytes.nomi :: impl / bitwise_and //! test lines 118-120
-T ok <root>/std/bytes.nomi :: impl / bitwise_or //! test lines 129-131
-T ok <root>/std/bytes.nomi :: impl / bitwise_xor //! test lines 140-142
-T ok <root>/std/bytes.nomi :: impl / bitwise_not //! test lines 151-154
-T ok <root>/std/bytes.nomi :: impl / length //! test line 166
-T ok <root>/std/bytes.nomi :: impl / get //! test lines 173-178
-T ok <root>/std/bytes.nomi :: impl / slice //! test lines 185-191
-T ok <root>/std/bytes.nomi :: impl / concat //! test lines 198-204
-T ok <root>/std/bytes.nomi :: impl / to_list //! test lines 209-215
-T ok <root>/std/bytes.nomi :: impl / from_list //! test lines 220-222
-T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 228-229
-T ok <root>/std/bytes.nomi :: impl / to_string_lossy //! test lines 239-241
-T ok <root>/std/bytes.nomi :: impl / valid_utf8_length //! test lines 249-250
-T ok <root>/std/bytes.nomi :: impl / concat_all //! test lines 256-259
-T ok <root>/std/bytes.nomi :: impl / index_of //! test lines 266-270
-T ok <root>/std/bytes.nomi :: impl / index_of_byte //! test lines 278-281
-T ok <root>/std/bytes.nomi :: impl / index_of_any //! test lines 294-298
-T ok <root>/std/bytes.nomi :: impl / last_index_of //! test lines 307-310
-T ok <root>/std/bytes.nomi :: impl / last_index_of_byte //! test lines 315-316
-T ok <root>/std/bytes.nomi :: impl / last_index_of_any //! test lines 322-324
-T ok <root>/std/bytes.nomi :: impl / contains_bytes //! test lines 330-332
-T ok <root>/std/bytes.nomi :: impl / starts_with //! test lines 337-339
-T ok <root>/std/bytes.nomi :: impl / ends_with //! test lines 344-345
-T ok <root>/std/bytes.nomi :: impl / split //! test lines 353-356
-T ok <root>/std/bytes.nomi :: impl / count //! test lines 363-364
-T ok <root>/std/bytes.nomi :: impl / uint8_at //! test lines 380-382
-T ok <root>/std/bytes.nomi :: impl / int8_at //! test line 388
-T ok <root>/std/bytes.nomi :: impl / uint16_be_at //! test lines 394-395
-T ok <root>/std/bytes.nomi :: impl / uint16_le_at //! test line 400
-T ok <root>/std/bytes.nomi :: impl / int16_be_at //! test line 405
-T ok <root>/std/bytes.nomi :: impl / int16_le_at //! test line 410
-T ok <root>/std/bytes.nomi :: impl / uint32_be_at //! test line 415
-T ok <root>/std/bytes.nomi :: impl / uint32_le_at //! test line 420
-T ok <root>/std/bytes.nomi :: impl / int32_be_at //! test line 425
-T ok <root>/std/bytes.nomi :: impl / int32_le_at //! test line 430
-T ok <root>/std/bytes.nomi :: impl / uint64_be_at //! test lines 436-437
-T ok <root>/std/bytes.nomi :: impl / uint64_le_at //! test line 442
-T ok <root>/std/bytes.nomi :: impl / int64_be_at //! test lines 447-448
-T ok <root>/std/bytes.nomi :: impl / int64_le_at //! test lines 453-454
-T ok <root>/std/bytes.nomi :: impl / float32_be_at //! test line 460
-T ok <root>/std/bytes.nomi :: impl / float32_le_at //! test line 465
-T ok <root>/std/bytes.nomi :: impl / float64_be_at //! test line 470
-T ok <root>/std/bytes.nomi :: impl / float64_le_at //! test line 475
-T ok <root>/std/bytes.nomi :: impl / uvarint_at //! test lines 487-490
-T ok <root>/std/bytes.nomi :: impl / varint_at //! test lines 497-498
-T ok <root>/std/bytes.nomi :: impl / each_while //! test lines 514-519
-T ok <root>/std/bytes.nomi :: impl / contains //! test lines 526-531
-T ok <root>/std/bytes.nomi :: impl / add //! test lines 538-542
-T ok <root>/std/bytes.nomi :: impl / empty_sum //! test lines 552-556
-T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 565-567
-T ok <root>/std/bytes.nomi :: impl / inspect //! test lines 576-579
-T ok <root>/std/bytes.nomi :: impl / compare //! test lines 611-614
-T ok <root>/std/bytes.nomi :: impl / hash //! test lines 634-635
-T ok <root>/std/bytes.nomi :: Builder //! test lines 657-659
-T ok <root>/std/bytes.nomi :: impl / new //! test lines 666-667
-T ok <root>/std/bytes.nomi :: impl / length //! test line 674
-T ok <root>/std/bytes.nomi :: impl / to_bytes //! test line 679
-T ok <root>/std/bytes.nomi :: impl / push //! test line 684
-T ok <root>/std/bytes.nomi :: impl / push_bytes //! test lines 689-694
-T ok <root>/std/bytes.nomi :: impl / push_string //! test lines 700-702
-T ok <root>/std/bytes.nomi :: impl / push_int8 //! test lines 715-716
-T ok <root>/std/bytes.nomi :: impl / push_int16_be //! test lines 722-728
-T ok <root>/std/bytes.nomi :: impl / push_int16_le //! test lines 733-735
-T ok <root>/std/bytes.nomi :: impl / push_int32_be //! test lines 740-741
-T ok <root>/std/bytes.nomi :: impl / push_int32_le //! test lines 746-747
-T ok <root>/std/bytes.nomi :: impl / push_int64_be //! test lines 752-753
-T ok <root>/std/bytes.nomi :: impl / push_int64_le //! test lines 758-759
-T ok <root>/std/bytes.nomi :: impl / push_float32_be //! test lines 766-767
-T ok <root>/std/bytes.nomi :: impl / push_float32_le //! test lines 772-773
-T ok <root>/std/bytes.nomi :: impl / push_float64_be //! test lines 779-780
-T ok <root>/std/bytes.nomi :: impl / push_float64_le //! test lines 785-786
-T ok <root>/std/bytes.nomi :: impl / push_uvarint //! test lines 795-799
-T ok <root>/std/bytes.nomi :: impl / push_varint //! test lines 807-811
-T test result: ok. 76 passed, 0 failed
+N 81
+H e78021f4efe1f1e9a9014bd0b05471651897233458a20ec5685b6a10d25c1caa
+T ok <root>/std/bytes.nomi :: impl / to_int //! test lines 76-77
+T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 84-85
+T ok <root>/std/bytes.nomi :: impl / inspect //! test lines 94-95
+T ok <root>/std/bytes.nomi :: impl / bitwise_and //! test lines 119-121
+T ok <root>/std/bytes.nomi :: impl / bitwise_or //! test lines 130-132
+T ok <root>/std/bytes.nomi :: impl / bitwise_xor //! test lines 141-143
+T ok <root>/std/bytes.nomi :: impl / bitwise_not //! test lines 152-155
+T ok <root>/std/bytes.nomi :: impl / length //! test line 167
+T ok <root>/std/bytes.nomi :: impl / get //! test lines 174-179
+T ok <root>/std/bytes.nomi :: impl / slice //! test lines 186-192
+T ok <root>/std/bytes.nomi :: impl / concat //! test lines 199-205
+T ok <root>/std/bytes.nomi :: impl / to_list //! test lines 210-216
+T ok <root>/std/bytes.nomi :: impl / from_list //! test lines 221-223
+T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 229-230
+T ok <root>/std/bytes.nomi :: impl / to_string_lossy //! test lines 240-242
+T ok <root>/std/bytes.nomi :: impl / valid_utf8_length //! test lines 250-251
+T ok <root>/std/bytes.nomi :: impl / concat_all //! test lines 257-260
+T ok <root>/std/bytes.nomi :: impl / index_of //! test lines 267-271
+T ok <root>/std/bytes.nomi :: impl / index_of_byte //! test lines 279-282
+T ok <root>/std/bytes.nomi :: impl / index_of_any //! test lines 295-299
+T ok <root>/std/bytes.nomi :: impl / last_index_of //! test lines 308-311
+T ok <root>/std/bytes.nomi :: impl / last_index_of_byte //! test lines 316-317
+T ok <root>/std/bytes.nomi :: impl / last_index_of_any //! test lines 323-325
+T ok <root>/std/bytes.nomi :: impl / contains_bytes //! test lines 331-333
+T ok <root>/std/bytes.nomi :: impl / starts_with //! test lines 338-340
+T ok <root>/std/bytes.nomi :: impl / ends_with //! test lines 345-346
+T ok <root>/std/bytes.nomi :: impl / split //! test lines 354-357
+T ok <root>/std/bytes.nomi :: impl / count //! test lines 364-365
+T ok <root>/std/bytes.nomi :: impl / uint8_at //! test lines 381-383
+T ok <root>/std/bytes.nomi :: impl / int8_at //! test line 389
+T ok <root>/std/bytes.nomi :: impl / uint16_be_at //! test lines 395-396
+T ok <root>/std/bytes.nomi :: impl / uint16_le_at //! test line 401
+T ok <root>/std/bytes.nomi :: impl / int16_be_at //! test line 406
+T ok <root>/std/bytes.nomi :: impl / int16_le_at //! test line 411
+T ok <root>/std/bytes.nomi :: impl / uint32_be_at //! test line 416
+T ok <root>/std/bytes.nomi :: impl / uint32_le_at //! test line 421
+T ok <root>/std/bytes.nomi :: impl / int32_be_at //! test line 426
+T ok <root>/std/bytes.nomi :: impl / int32_le_at //! test line 431
+T ok <root>/std/bytes.nomi :: impl / uint64_be_at //! test lines 437-438
+T ok <root>/std/bytes.nomi :: impl / uint64_le_at //! test line 443
+T ok <root>/std/bytes.nomi :: impl / int64_be_at //! test lines 448-449
+T ok <root>/std/bytes.nomi :: impl / int64_le_at //! test lines 454-455
+T ok <root>/std/bytes.nomi :: impl / float32_be_at //! test line 461
+T ok <root>/std/bytes.nomi :: impl / float32_le_at //! test line 466
+T ok <root>/std/bytes.nomi :: impl / float64_be_at //! test line 471
+T ok <root>/std/bytes.nomi :: impl / float64_le_at //! test line 476
+T ok <root>/std/bytes.nomi :: impl / uvarint_at //! test lines 488-491
+T ok <root>/std/bytes.nomi :: impl / varint_at //! test lines 498-499
+T ok <root>/std/bytes.nomi :: impl / code_point_at //! test lines 509-515
+T ok <root>/std/bytes.nomi :: impl / xor //! test lines 521-524
+T ok <root>/std/bytes.nomi :: impl / xor_repeating //! test lines 533-539
+T ok <root>/std/bytes.nomi :: impl / fill //! test lines 544-545
+T ok <root>/std/bytes.nomi :: impl / reverse //! test line 551
+T ok <root>/std/bytes.nomi :: impl / each_while //! test lines 567-572
+T ok <root>/std/bytes.nomi :: impl / contains //! test lines 579-584
+T ok <root>/std/bytes.nomi :: impl / add //! test lines 591-595
+T ok <root>/std/bytes.nomi :: impl / empty_sum //! test lines 605-609
+T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 618-620
+T ok <root>/std/bytes.nomi :: impl / inspect //! test lines 629-632
+T ok <root>/std/bytes.nomi :: impl / compare //! test lines 664-667
+T ok <root>/std/bytes.nomi :: impl / hash //! test lines 687-688
+T ok <root>/std/bytes.nomi :: Builder //! test lines 710-712
+T ok <root>/std/bytes.nomi :: impl / new //! test lines 719-720
+T ok <root>/std/bytes.nomi :: impl / length //! test line 727
+T ok <root>/std/bytes.nomi :: impl / to_bytes //! test line 732
+T ok <root>/std/bytes.nomi :: impl / push //! test line 737
+T ok <root>/std/bytes.nomi :: impl / push_bytes //! test lines 742-747
+T ok <root>/std/bytes.nomi :: impl / push_string //! test lines 753-755
+T ok <root>/std/bytes.nomi :: impl / push_int8 //! test lines 768-769
+T ok <root>/std/bytes.nomi :: impl / push_int16_be //! test lines 775-781
+T ok <root>/std/bytes.nomi :: impl / push_int16_le //! test lines 786-788
+T ok <root>/std/bytes.nomi :: impl / push_int32_be //! test lines 793-794
+T ok <root>/std/bytes.nomi :: impl / push_int32_le //! test lines 799-800
+T ok <root>/std/bytes.nomi :: impl / push_int64_be //! test lines 805-806
+T ok <root>/std/bytes.nomi :: impl / push_int64_le //! test lines 811-812
+T ok <root>/std/bytes.nomi :: impl / push_float32_be //! test lines 819-820
+T ok <root>/std/bytes.nomi :: impl / push_float32_le //! test lines 825-826
+T ok <root>/std/bytes.nomi :: impl / push_float64_be //! test lines 832-833
+T ok <root>/std/bytes.nomi :: impl / push_float64_le //! test lines 838-839
+T ok <root>/std/bytes.nomi :: impl / push_uvarint //! test lines 848-852
+T ok <root>/std/bytes.nomi :: impl / push_varint //! test lines 860-864
+T test result: ok. 81 passed, 0 failed
 T
 C bytes/cursor
 E 0
@@ -297,6 +302,26 @@ T ok <root>/std/channels.nomi :: impl / receive //! test lines 273-275
 T ok <root>/std/channels.nomi :: impl / send //! test lines 282-285
 T ok <root>/std/channels.nomi :: impl / after //! test lines 297-304
 T ok <root>/std/channels.nomi :: impl / inspect //! test lines 311-312
+T test result: ok. 14 passed, 0 failed
+T
+C checksum
+E 0
+N 14
+H 883068a97bc0e4d0eb55d710649c1ea7e8dc069d0178f0287d4563d4ab404ebf
+T ok <root>/std/checksum.nomi :: crc32 //! test lines 31-35
+T ok <root>/std/checksum.nomi :: crc32_update //! test lines 42-46
+T ok <root>/std/checksum.nomi :: crc32c //! test lines 53-55
+T ok <root>/std/checksum.nomi :: crc32c_update //! test lines 62-67
+T ok <root>/std/checksum.nomi :: crc64_iso //! test lines 73-75
+T ok <root>/std/checksum.nomi :: crc64_iso_update //! test lines 83-88
+T ok <root>/std/checksum.nomi :: crc64_ecma //! test lines 95-97
+T ok <root>/std/checksum.nomi :: crc64_ecma_update //! test lines 105-110
+T ok <root>/std/checksum.nomi :: adler32 //! test lines 117-120
+T ok <root>/std/checksum.nomi :: adler32_update //! test lines 127-132
+T ok <root>/std/checksum.nomi :: fnv1a_32 //! test lines 138-141
+T ok <root>/std/checksum.nomi :: fnv1a_32_update //! test lines 149-154
+T ok <root>/std/checksum.nomi :: fnv1a_64 //! test lines 161-164
+T ok <root>/std/checksum.nomi :: fnv1a_64_update //! test lines 172-177
 T test result: ok. 14 passed, 0 failed
 T
 C cipher
@@ -686,27 +711,39 @@ T test result: ok. 5 passed, 0 failed
 T
 C hash
 E 0
-N 18
-H a9e5885a797e27fcd5155a5ab8e3c19276f602f4415365f99fcfd15e837f4d55
-T ok <root>/std/hash.nomi :: sha256 //! test lines 50-52
-T ok <root>/std/hash.nomi :: sha256_hex //! test lines 57-63
-T ok <root>/std/hash.nomi :: sha512 //! test lines 70-72
-T ok <root>/std/hash.nomi :: sha512_hex //! test lines 77-85
-T ok <root>/std/hash.nomi :: md5 //! test lines 96-98
-T ok <root>/std/hash.nomi :: md5_hex //! test lines 104-110
-T ok <root>/std/hash.nomi :: md5_hex //! test lines 112-117
-T ok <root>/std/hash.nomi :: sha1 //! test lines 127-129
-T ok <root>/std/hash.nomi :: sha1_hex //! test lines 135-142
-T ok <root>/std/hash.nomi :: hmac_sha256 //! test lines 151-157
-T ok <root>/std/hash.nomi :: hmac_sha256 //! test lines 159-172
-T ok <root>/std/hash.nomi :: hmac_sha512 //! test lines 177-180
-T ok <root>/std/hash.nomi :: hmac_sha512 //! test lines 182-197
-T ok <root>/std/hash.nomi :: equal_in_constant_time //! test lines 205-211
-T ok <root>/std/hash.nomi :: pbkdf2_sha256 //! test lines 221-235
-T ok <root>/std/hash.nomi :: hkdf_sha256 //! test lines 251-263
-T ok <root>/std/hash.nomi :: hkdf_sha512 //! test lines 274-283
-T ok <root>/std/hash.nomi :: hkdf_extract_sha256 //! test lines 296-306
-T test result: ok. 18 passed, 0 failed
+N 30
+H 8e4b98938d1d92c78a0c57c3cc63e4d896613f7a24a3d66f2aae42ea277a62ed
+T ok <root>/std/hash.nomi :: Algorithm //! test lines 73-77
+T ok <root>/std/hash.nomi :: digest //! test lines 141-176
+T ok <root>/std/hash.nomi :: digest_hex //! test lines 183-186
+T ok <root>/std/hash.nomi :: hmac //! test lines 194-203
+T ok <root>/std/hash.nomi :: of_reader //! test lines 212-218
+T ok <root>/std/hash.nomi :: Hasher //! test lines 242-250
+T ok <root>/std/hash.nomi :: impl / new //! test lines 256-258
+T ok <root>/std/hash.nomi :: impl / new_hmac //! test lines 266-276
+T ok <root>/std/hash.nomi :: impl / update //! test lines 284-291
+T ok <root>/std/hash.nomi :: impl / finish //! test lines 297-301
+T ok <root>/std/hash.nomi :: sha256 //! test lines 307-309
+T ok <root>/std/hash.nomi :: sha256_hex //! test lines 316-322
+T ok <root>/std/hash.nomi :: sha512 //! test lines 329-331
+T ok <root>/std/hash.nomi :: sha512_hex //! test lines 338-346
+T ok <root>/std/hash.nomi :: md5 //! test lines 357-359
+T ok <root>/std/hash.nomi :: md5_hex //! test lines 367-373
+T ok <root>/std/hash.nomi :: md5_hex //! test lines 375-380
+T ok <root>/std/hash.nomi :: sha1 //! test lines 390-392
+T ok <root>/std/hash.nomi :: sha1_hex //! test lines 400-407
+T ok <root>/std/hash.nomi :: hmac_sha256 //! test lines 416-422
+T ok <root>/std/hash.nomi :: hmac_sha256 //! test lines 424-437
+T ok <root>/std/hash.nomi :: hmac_sha512 //! test lines 444-447
+T ok <root>/std/hash.nomi :: hmac_sha512 //! test lines 449-464
+T ok <root>/std/hash.nomi :: shake128 //! test lines 474-481
+T ok <root>/std/hash.nomi :: shake256 //! test lines 487-492
+T ok <root>/std/hash.nomi :: equal_in_constant_time //! test lines 500-506
+T ok <root>/std/hash.nomi :: pbkdf2_sha256 //! test lines 516-530
+T ok <root>/std/hash.nomi :: hkdf_sha256 //! test lines 546-558
+T ok <root>/std/hash.nomi :: hkdf_sha512 //! test lines 569-578
+T ok <root>/std/hash.nomi :: hkdf_extract_sha256 //! test lines 591-601
+T test result: ok. 30 passed, 0 failed
 T
 C hex
 E 0
@@ -744,7 +781,7 @@ T
 C http
 E 0
 N 77
-H ead7feb3edfc2a73a3c9c6287cbe97ed0b3b1eeda82362afb0be46055c38516f
+H d3fc17ce6434ac13ee96a2eb49e242401e76a14429fbeada3a325b1ef2774286
 T ok <root>/std/http.nomi :: impl / text //! test lines 102-105
 T ok <root>/std/http.nomi :: impl / parse //! test lines 123-126
 T ok <root>/std/http.nomi :: impl / from_code //! test lines 222-225
@@ -782,46 +819,46 @@ T ok <root>/std/http.nomi :: impl / with_default_headers //! test lines 1463-147
 T ok <root>/std/http.nomi :: impl / json_as //! test lines 1505-1510
 T ok <root>/std/http.nomi :: ToResponse //! test lines 1550-1569
 T ok <root>/std/http.nomi :: impl //! test lines 1618-1628
-T ok <root>/std/http.nomi :: impl / to_string //! test lines 1858-1860
-T ok <root>/std/http.nomi :: impl / with_tls //! test lines 2072-2075
-T ok <root>/std/http.nomi :: stream //! test lines 2167-2181
-T ok <root>/std/http.nomi :: Route //! test lines 2818-2822
-T ok <root>/std/http.nomi :: impl / parse //! test lines 2835-2858
-T ok <root>/std/http.nomi :: impl / with_method //! test lines 2873-2887
-T ok <root>/std/http.nomi :: impl / path //! test lines 2911-2912
-T ok <root>/std/http.nomi :: impl / path_with //! test lines 2922-2924
-T ok <root>/std/http.nomi :: impl / to_with //! test lines 2968-2979
-T ok <root>/std/http.nomi :: Router //! test lines 3391-3411
-T ok <root>/std/http.nomi :: impl / new //! test lines 3424-3430
-T ok <root>/std/http.nomi :: strip_prefix //! test lines 3539-3547
-T ok <root>/std/http.nomi :: allow_query_semicolons //! test lines 3571-3580
-T ok <root>/std/http.nomi :: timeout //! test lines 3600-3620
-T ok <root>/std/http.nomi :: Origin //! test lines 3650-3654
-T ok <root>/std/http.nomi :: impl / parse //! test lines 3664-3668
-T ok <root>/std/http.nomi :: impl / check //! test lines 3733-3750
-T ok <root>/std/http.nomi :: cross_origin_protection //! test lines 3768-3780
-T ok <root>/std/http.nomi :: limit_body //! test lines 3819-3823
-T ok <root>/std/http.nomi :: wrap_routes //! test lines 3832-3856
-T ok <root>/std/http.nomi :: cors //! test lines 3916-3952
-T ok <root>/std/http.nomi :: log_requests //! test lines 4045-4064
-T ok <root>/std/http.nomi :: security_headers //! test lines 4138-4169
-T ok <root>/std/http.nomi :: request_id //! test lines 4200-4220
-T ok <root>/std/http.nomi :: compress //! test lines 4299-4324
-T ok <root>/std/http.nomi :: basic_auth //! test lines 4508-4542
-T ok <root>/std/http.nomi :: method_override //! test lines 4577-4600
-T ok <root>/std/http.nomi :: serve_file //! test lines 4652-4675
-T ok <root>/std/http.nomi :: file_server //! test lines 4770-4785
-T ok <root>/std/http.nomi :: serve_embedded //! test lines 4833-4880
-T ok <root>/std/http.nomi :: file_server_embedded //! test lines 4954-4988
-T ok <root>/std/http.nomi :: is_page_route //! test lines 5016-5031
-T ok <root>/std/http.nomi :: detect_content_type //! test line 5187
-T ok <root>/std/http.nomi :: format_time //! test lines 5195-5197
-T ok <root>/std/http.nomi :: impl / parse_header //! test lines 5265-5268
-T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 5278-5283
-T ok <root>/std/http.nomi :: impl / cookies //! test lines 5413-5422
-T ok <root>/std/http.nomi :: impl / to_string //! test lines 5452-5454
-T ok <root>/std/http.nomi :: chunked_reader //! test lines 5918-5922
-T ok <root>/std/http.nomi :: multipart_parts //! test lines 5964-5975
+T ok <root>/std/http.nomi :: impl / to_string //! test lines 1862-1864
+T ok <root>/std/http.nomi :: impl / with_tls //! test lines 2077-2080
+T ok <root>/std/http.nomi :: stream //! test lines 2172-2186
+T ok <root>/std/http.nomi :: Route //! test lines 2833-2837
+T ok <root>/std/http.nomi :: impl / parse //! test lines 2850-2873
+T ok <root>/std/http.nomi :: impl / with_method //! test lines 2888-2902
+T ok <root>/std/http.nomi :: impl / path //! test lines 2926-2927
+T ok <root>/std/http.nomi :: impl / path_with //! test lines 2937-2939
+T ok <root>/std/http.nomi :: impl / to_with //! test lines 2983-2994
+T ok <root>/std/http.nomi :: Router //! test lines 3406-3426
+T ok <root>/std/http.nomi :: impl / new //! test lines 3439-3445
+T ok <root>/std/http.nomi :: strip_prefix //! test lines 3554-3562
+T ok <root>/std/http.nomi :: allow_query_semicolons //! test lines 3586-3595
+T ok <root>/std/http.nomi :: timeout //! test lines 3615-3635
+T ok <root>/std/http.nomi :: Origin //! test lines 3665-3669
+T ok <root>/std/http.nomi :: impl / parse //! test lines 3679-3683
+T ok <root>/std/http.nomi :: impl / check //! test lines 3748-3765
+T ok <root>/std/http.nomi :: cross_origin_protection //! test lines 3783-3795
+T ok <root>/std/http.nomi :: limit_body //! test lines 3834-3838
+T ok <root>/std/http.nomi :: wrap_routes //! test lines 3847-3871
+T ok <root>/std/http.nomi :: cors //! test lines 3931-3967
+T ok <root>/std/http.nomi :: log_requests //! test lines 4060-4079
+T ok <root>/std/http.nomi :: security_headers //! test lines 4153-4184
+T ok <root>/std/http.nomi :: request_id //! test lines 4215-4235
+T ok <root>/std/http.nomi :: compress //! test lines 4314-4339
+T ok <root>/std/http.nomi :: basic_auth //! test lines 4523-4557
+T ok <root>/std/http.nomi :: method_override //! test lines 4592-4615
+T ok <root>/std/http.nomi :: serve_file //! test lines 4667-4690
+T ok <root>/std/http.nomi :: file_server //! test lines 4785-4800
+T ok <root>/std/http.nomi :: serve_embedded //! test lines 4848-4895
+T ok <root>/std/http.nomi :: file_server_embedded //! test lines 4969-5003
+T ok <root>/std/http.nomi :: is_page_route //! test lines 5031-5046
+T ok <root>/std/http.nomi :: detect_content_type //! test line 5202
+T ok <root>/std/http.nomi :: format_time //! test lines 5210-5212
+T ok <root>/std/http.nomi :: impl / parse_header //! test lines 5280-5283
+T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 5293-5298
+T ok <root>/std/http.nomi :: impl / cookies //! test lines 5428-5437
+T ok <root>/std/http.nomi :: impl / to_string //! test lines 5467-5469
+T ok <root>/std/http.nomi :: chunked_reader //! test lines 5933-5937
+T ok <root>/std/http.nomi :: multipart_parts //! test lines 5979-5990
 T test result: ok. 77 passed, 0 failed
 T
 C http/testing
@@ -1316,16 +1353,17 @@ T test result: ok. 22 passed, 0 failed
 T
 C net
 E 0
-N 7
-H 564dfa610a8d28c312fe797481839e9ebab8e49724641b4023406c9b27c86879
-T ok <root>/std/net.nomi :: impl / to_string //! test line 307
-T ok <root>/std/net.nomi :: pipe //! test lines 376-378
-T ok <root>/std/net.nomi :: split_host_port //! test line 389
-T ok <root>/std/net.nomi :: join_host_port //! test line 400
-T ok <root>/std/net.nomi :: lookup_host //! test lines 429-430
-T ok <root>/std/net.nomi :: lookup_port //! test line 477
-T ok <root>/std/net.nomi :: listen_unix //! test lines 566-584
-T test result: ok. 7 passed, 0 failed
+N 8
+H d3a394a33f6bdc23dccd2f57a7b491d25c580727b40878cdb82da9aaa6427717
+T ok <root>/std/net.nomi :: impl / to_string //! test line 322
+T ok <root>/std/net.nomi :: pipe //! test lines 391-393
+T ok <root>/std/net.nomi :: split_host_port //! test line 404
+T ok <root>/std/net.nomi :: join_host_port //! test line 415
+T ok <root>/std/net.nomi :: lookup_host //! test lines 444-445
+T ok <root>/std/net.nomi :: lookup_port //! test line 492
+T ok <root>/std/net.nomi :: listen_unix //! test lines 581-599
+T ok <root>/std/net.nomi :: inherited_listeners //! test lines 645-646
+T test result: ok. 8 passed, 0 failed
 T
 C option
 E 0
@@ -1796,18 +1834,21 @@ T test result: ok. 1 passed, 0 failed
 T
 C udp
 E 0
-N 9
-H b4c74b43e302133373110c866ff7ef3d9468f617145662c9c59caa0f4177a55a
-T ok <root>/std/udp.nomi :: impl / to_string //! test lines 51-52
-T ok <root>/std/udp.nomi :: impl / send_to //! test lines 89-95
-T ok <root>/std/udp.nomi :: impl / receive //! test lines 117-121
-T ok <root>/std/udp.nomi :: impl / set_broadcast //! test lines 181-186
-T ok <root>/std/udp.nomi :: impl / set_ttl //! test lines 198-201
-T ok <root>/std/udp.nomi :: impl / set_multicast_ttl //! test lines 213-216
-T ok <root>/std/udp.nomi :: impl / set_multicast_loopback //! test lines 229-232
-T ok <root>/std/udp.nomi :: dial //! test lines 319-321
-T ok <root>/std/udp.nomi :: bind_unix //! test lines 333-354
-T test result: ok. 9 passed, 0 failed
+N 12
+H 5426a3dc2410e2e2b161843b28ff2caff45afae364126090cb65c26995d27436
+T ok <root>/std/udp.nomi :: impl / to_string //! test lines 54-55
+T ok <root>/std/udp.nomi :: impl / send_to //! test lines 92-98
+T ok <root>/std/udp.nomi :: impl / receive //! test lines 120-124
+T ok <root>/std/udp.nomi :: impl / read_buffer //! test lines 185-189
+T ok <root>/std/udp.nomi :: impl / set_broadcast //! test lines 203-208
+T ok <root>/std/udp.nomi :: impl / set_ttl //! test lines 220-223
+T ok <root>/std/udp.nomi :: impl / set_multicast_ttl //! test lines 235-238
+T ok <root>/std/udp.nomi :: impl / set_multicast_loopback //! test lines 251-254
+T ok <root>/std/udp.nomi :: impl / set_multicast_interface //! test lines 267-270
+T ok <root>/std/udp.nomi :: dial //! test lines 360-362
+T ok <root>/std/udp.nomi :: bind_unix //! test lines 374-395
+T ok <root>/std/udp.nomi :: inherited_sockets //! test line 415
+T test result: ok. 12 passed, 0 failed
 T
 C unit
 E 0

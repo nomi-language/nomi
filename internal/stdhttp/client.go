@@ -44,6 +44,8 @@ func dur(ns int64) time.Duration { return time.Duration(ns) }
 // NewClient is `std::http::host.new_client`. A duration or count of 0 is Go's
 // default (none); redirects is -1 for never following one, else the most
 // it follows. proxy is 0 for the environment's, 1 for none, 2 for proxyURL.
+// A unixSocket path, "" for none, is where every connection goes: the
+// URL's host is then only the Host header, and no proxy is used.
 //
 // protocols is HTTP/1, HTTP/2 and unencrypted HTTP/2, used when
 // hasProtocols; http2 and http2Flags are an Http2Options' parts
@@ -53,6 +55,7 @@ func dur(ns int64) time.Duration { return time.Duration(ns) }
 func NewClient(
 	timeoutArg, redirectsArg, proxyArg rt.Int,
 	proxyURL string,
+	unixSocket string,
 	tlsHandshakeTimeoutArg rt.Int,
 	keepAlives, compression bool,
 	maxIdleArg, maxIdlePerHostArg, maxPerHostArg, idleTimeoutArg, responseHeaderTimeoutArg, expectContinueTimeoutArg, maxResponseHeaderBytesArg, writeBufferSizeArg, readBufferSizeArg rt.Int,
@@ -137,6 +140,10 @@ func NewClient(
 		tr.Proxy = http.ProxyURL(u)
 	}
 	browserTransport(tr)
+	if unixSocket != "" {
+		tr.Proxy = nil
+		tr.DialContext = unixDial(unixSocket)
+	}
 	c := &http.Client{Transport: tr, Timeout: dur(timeout)}
 	switch {
 	case redirects < 0:
@@ -155,9 +162,21 @@ func NewClient(
 
 var defaultClient = sync.OnceValue(func() rt.HTTPClient {
 	n := rt.SmallInt
-	return NewClient(n(0), n(10), n(0), "", n(int64(10*time.Second)), true, true, n(100), n(2), n(0), n(int64(90*time.Second)), n(0), n(int64(time.Second)), n(0), n(0), n(0), true,
+	return NewClient(n(0), n(10), n(0), "", "", n(int64(10*time.Second)), true, true, n(100), n(2), n(0), n(int64(90*time.Second)), n(0), n(int64(time.Second)), n(0), n(0), n(0), true,
 		nil, false, nil, nil, nil, nil, false, nil, false)
 })
+
+// unixDial is a transport's dial function that connects to the Unix
+// socket at path whatever address a request names.
+func unixDial(path string) func(context.Context, string, string) (net.Conn, error) {
+	return func(ctx context.Context, _, _ string) (net.Conn, error) {
+		if !hasSockets {
+			return nil, errors.New(noSocketsMessage)
+		}
+		d := &net.Dialer{Timeout: 30 * time.Second}
+		return d.DialContext(ctx, "unix", path)
+	}
+}
 
 // DefaultClient is `std::http::host.default_client`: one client for the process,
 // with std/http's default options, as Go's DefaultClient is one.

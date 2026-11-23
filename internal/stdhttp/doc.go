@@ -33,7 +33,9 @@
 // which owns the pool; `http.default_client()` is one Go client per
 // process. `send` carries the `network` class, which wasip1 lacks. On
 // js/wasm the transport sets no dial function so Go keeps its `fetch` path
-// (transport_js.go).
+// (transport_js.go). A transport's `unix_socket` replaces the dial function
+// with one that connects to that path whatever host a request names
+// (unixDial), and drops the proxy.
 //
 // `std::http::testing.run` is three VM crossings (internal/vm/network.go):
 // `run_on` installs the `answer` function on the frame (rt.EnterNetwork),
@@ -70,7 +72,12 @@
 // absolute-form target and `OPTIONS *` are left as Go read them.
 //
 // `std::http::host.listen` carries the `listen` class (not on js/wasm or
-// wasip1). A listener registers a drain hook (rt.OnDrain), so draining runs
+// wasip1). It binds the server's address, or serves on the std::net
+// `Listener` a `Server.listener` gives (a Unix one, or one the process
+// inherited): a netListener is a net.Listener whose Accept takes the
+// connections its own goroutine accepted, so Go's server and
+// `Listener.accept` share one listener, and a TLS one's configuration
+// serves HTTPS. A listener registers a drain hook (rt.OnDrain), so draining runs
 // `Server.Shutdown` before any grace period: accepting stops, taken requests
 // finish, `serve` returns and the drain ends. Go's Shutdown waits for no
 // request whose connection is hijacked, so the listener holds each request
@@ -197,12 +204,28 @@
 // A receive reads into max+1 bytes, so a datagram longer than max is
 // `Truncated` rather than cut short.
 //
+// The sockets a service manager starts the process with (systemd's socket
+// activation: LISTEN_PID, LISTEN_FDS, LISTEN_FDNAMES, read from the
+// process's environment) are wrapped on the first `inherited_listeners` or
+// `inherited_sockets` call, once for the process (inheritedSockets): each
+// descriptor from 3 on becomes a listener (net.FileListener) or a bound
+// datagram socket (net.FilePacketConn, boundSocket) over a copy, and the
+// original is closed. Every call answers those same values, so no
+// descriptor is wrapped twice. A Unix one's file stays when it closes,
+// since the service manager made it. The environment read is the
+// process's, not the program's `Startup.env`, since the descriptors are
+// the process's state. Windows has no such protocol and answers none.
+//
 // Socket options (sockopt.go) are a table of the system's numbers per
 // option and family, set and read through the socket's syscall.RawConn
 // with golang.org/x/sys (sockopt_unix.go, sockopt_windows.go; none on
 // js/wasm, wasip1 or Solaris). The same table gives a listener, a dialer
 // and a bound datagram socket SO_REUSEADDR and SO_REUSEPORT before they
-// bind (bindControl). What a system or a kind of socket lacks (Windows'
+// bind (bindControl). A buffer size is read back through the same rows
+// that set it. The multicast options that name an interface (a group's
+// membership, the interface sends go out of) name it by its first IPv4
+// address on an IPv4 socket and by its index on an IPv6 one
+// (onMulticast). What a system or a kind of socket lacks (Windows'
 // SO_REUSEPORT and Unix datagram sockets, a TTL on a Unix socket) is
 // `net.Error.Unsupported`.
 //
@@ -210,8 +233,8 @@
 // it, which names a Windows code by the Unix errno for the same failure,
 // so a refused or reset connection is the same variant on every system.
 // `dial_with`, `tls_dial`, `udp_dial` and `lookup` carry the `connect`
-// class and `net_listen_with`, `tls_listen` and `udp_bind` the `listen`
-// class, for a Unix socket as for an IP one (not on js/wasm, which offers
+// class and `net_listen_with`, `tls_listen`, `udp_bind`,
+// `inherited_listeners` and `inherited_sockets` the `listen` class, for a Unix socket as for an IP one (not on js/wasm, which offers
 // only `fetch`, or wasip1), where each returns the no-sockets error
 // (`noSocketsMessage`).
 //

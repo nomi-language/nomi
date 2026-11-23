@@ -1840,6 +1840,10 @@ pub struct Transport
     /// Sees each proxy's response to `CONNECT`; an `Err` fails the request.
     /// Go's `OnProxyConnectResponse`. It runs on the task sending.
     on_proxy_connect: Option<(Url, Response) -> Result<Unit, Error>> = None
+    /// Every connection goes to the Unix socket at this path, as the Docker
+    /// API and other local daemons take requests: the URL's host is then
+    /// only the `Host` header, and no proxy is used.
+    unix_socket: Option<String> = None
 end
 
 /// The HTTP protocols a server accepts or a transport speaks: Go's
@@ -2016,6 +2020,7 @@ impl Client
             end,
             proxy,
             proxy_url,
+            Option.with_default(t.unix_socket, ""),
             wait_nanos(t.tls_handshake_timeout),
             t.keep_alives,
             t.compression,
@@ -2428,6 +2433,12 @@ pub struct Server
     /// `:http` is port 80 on every interface. Port 0 picks a free one,
     /// which `Listener.address` reports.
     address: String = ":http"
+    /// Serves on this listener instead of binding `address`: a Unix
+    /// socket's from `net.listen_unix`, or one a service manager started
+    /// the program with, from `net.inherited_listeners`. A listener from
+    /// `tls.listen` serves HTTPS with its configuration when `tls` is
+    /// `None`. `serve` closes it when it returns.
+    listener: Option<net.Listener> = None
     /// The longest a client may take to send a whole request.
     read_timeout: Option<Duration> = None
     /// The longest a client may take to send a request's headers.
@@ -2513,8 +2524,8 @@ impl Listener
     end
 end
 
-/// Binds the server's address. The server accepts connections from here
-/// on; `serve` responds to the requests they send.
+/// Binds the server's address, or takes its `listener`. The server accepts
+/// connections from here on; `serve` responds to the requests they send.
 pub fn listen(server: Server = Server{}) -> Result<Listener, Error>
     durations = [
         nanos(server.read_timeout),
@@ -2537,11 +2548,14 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error>
     on_shutdown = Option.with_default(server.on_shutdown, fn -> Unit)
     on_count = Option.with_default(server.http2.on_error_count, ignore_text)
 
+    listener = Option.map(server.listener, net.Listener.handle_of)
+
     handle =
         case server.tls
             None ->
                 http_host.listen(
                     server.address,
+                    listener,
                     durations,
                     limits,
                     flags,
@@ -2566,6 +2580,7 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error>
 
                 http_host.listen_tls(
                     server.address,
+                    listener,
                     durations,
                     limits,
                     flags,

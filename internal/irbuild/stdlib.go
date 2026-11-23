@@ -270,6 +270,7 @@ var hostPackages = [...]struct{ path, local string }{
 	{csvHostPath, "stdcsv"},
 	{xmlHostPath, "stdxml"},
 	{passwordsHostPath, "stdpasswords"},
+	{hashHostPath, "stdhash"},
 	{cipherHostPath, "stdcipher"},
 	{compressHostPath, "stdcompress"},
 	{wasmHostPath, "stdwasm"},
@@ -280,6 +281,11 @@ var hostPackages = [...]struct{ path, local string }{
 // handles, Bytes, String, Int, List<Int64>, List<String> and the import
 // functions over them.
 const wasmHostPath = "github.com/nomi-language/nomi/internal/stdwasm"
+
+// hashHostPath is std/hash's digests, MACs and Hasher, over Go's crypto
+// packages and golang.org/x/crypto's BLAKE2. Its boundary is the Hasher
+// handle, Bytes, Int and Int64.
+const hashHostPath = "github.com/nomi-language/nomi/internal/stdhash"
 
 // passwordsHostPath is std/passwords/host's implementation: the Argon2id and
 // scrypt key derivations and bcrypt, over golang.org/x/crypto. Its boundary

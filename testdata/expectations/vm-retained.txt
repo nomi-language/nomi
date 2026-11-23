@@ -3941,6 +3941,7 @@ std/http.nomi:Server.client_priority default	NETWORK: declared in std/http, std/
 std/http.nomi:Server.http2 default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Server.idle_timeout default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Server.keep_alives default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.listener default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Server.max_body default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Server.max_header_bytes default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Server.max_header_value_count default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4413,6 +4414,7 @@ std/net.nomi:Connection.handle_of	NETWORK: declared in std/http, std/net or std/
 std/net.nomi:Connection.is_multipath	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.local_address	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.of_handle	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/net.nomi:Connection.read_buffer	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.reader	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.remote_address	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.set_deadline	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4423,6 +4425,7 @@ std/net.nomi:Connection.set_read_buffer	NETWORK: declared in std/http, std/net o
 std/net.nomi:Connection.set_read_deadline	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.set_write_buffer	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.set_write_deadline	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/net.nomi:Connection.write_buffer	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.writer	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:DialOptions.fallback_delay default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:DialOptions.keep_alive default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4447,6 +4450,8 @@ std/net.nomi:dial default 2	NETWORK: declared in std/http, std/net or std/tls, s
 std/net.nomi:dial_on	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:dial_unix	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:dial_unix default 2	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/net.nomi:inherited_listeners	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/net.nomi:inherited_listeners default 1	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:int	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:join_host_port	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:listen	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments

@@ -15,7 +15,9 @@
 //# `udp.bind` makes a socket that receives what is sent to its address, as
 //# a server's does, and `udp.dial` one connected to a single peer, which
 //# `Socket.send` sends to; `udp.bind_unix` and `udp.dial_unix` do the same
-//# over a Unix socket's path, as syslog and systemd's notify socket take.
+//# over a Unix socket's path, as syslog and systemd's notify socket take,
+//# and `udp.inherited_sockets` gives the sockets a service manager started
+//# the program with.
 //# `udp.serve` handles each datagram that arrives as a task of a
 //# supervisor. A socket's errors are std::net's `Error`.
 
@@ -27,6 +29,7 @@ import
     http::host as http_host
     instant.Instant
     int.Int
+    iter.Iter
     lists.List
     net.{self, Connection, Error}
     option.Option.{self, None, Some}
@@ -176,6 +179,25 @@ impl Socket
         Connection.set_write_buffer(socket.conn, bytes)
     end
 
+    /// How many bytes of datagrams the system holds before they are
+    /// received (`SO_RCVBUF`). It may differ from what `set_read_buffer`
+    /// asked: Linux doubles it.
+    //! socket = udp.bind("127.0.0.1:0")!
+    //! assert Socket.set_read_buffer(socket, 65_536) == Ok(Unit)
+    //! assert Socket.read_buffer(socket) |> Result.map(fn n -> n >= 65_536) == Ok(True)
+    //! assert Socket.write_buffer(socket) |> Result.map(fn n -> n > 0) == Ok(True)
+    //! Socket.close(socket)
+    //
+    pub fn read_buffer(socket: Socket) -> Result<Int, Error>
+        Connection.read_buffer(socket.conn)
+    end
+
+    /// How many bytes of datagrams sent the system holds before they leave
+    /// (`SO_SNDBUF`), as `read_buffer` reads.
+    pub fn write_buffer(socket: Socket) -> Result<Int, Error>
+        Connection.write_buffer(socket.conn)
+    end
+
     /// Whether the socket may send to a broadcast address
     /// (`SO_BROADCAST`). A UDP socket starts with it on.
     //! socket = udp.bind("127.0.0.1:0")!
@@ -237,6 +259,25 @@ impl Socket
 
     pub fn multicast_loopback(socket: Socket) -> Result<Bool, Error>
         option(socket, "multicast_loopback") |> Result.map(fn v -> v != 0)
+    end
+
+    /// Sends the socket's multicast datagrams out of the network interface
+    /// named (`"en0"`), or the one the system picks for `None`, as it does
+    /// until this is set.
+    //! socket = udp.bind("127.0.0.1:0")!
+    //! assert Socket.set_multicast_interface(socket, None) == Ok(Unit)
+    //! assert Socket.set_multicast_interface(socket, Some("no-such-interface")) |> Result.is_err()
+    //! Socket.close(socket)
+    //
+    pub fn set_multicast_interface(
+        socket:         Socket,
+        interface_name: Option<String>,
+    ) -> Result<Unit, Error>
+        http_host.socket_multicast_interface(
+            handle(socket),
+            Option.with_default(interface_name, ""),
+        )
+        |> Result.map_err(Error.from_parts)
     end
 
     /// Receives the datagrams sent to the multicast `group`, such as
@@ -363,6 +404,22 @@ end
 /// that.
 pub fn dial_unix(path: String) -> Result<Socket, Error>
     opened(http_host.udp_dial("unixgram", path))
+end
+
+/// The datagram sockets a service manager started the program with, in the
+/// order it passed them, with `name` only those named so, as
+/// `net.inherited_listeners` reads them: an empty list when none were
+/// passed, and always on Windows. Each is taken once for the process, so
+/// every call returns the same sockets. A bound socket's drain closes one,
+/// and a Unix socket's file stays when it closes.
+//! assert udp.inherited_sockets() |> Result.map(List.length) == Ok(0)
+//
+pub fn inherited_sockets(name: Option<String> = None) -> Result<List<Socket>, Error>
+    http_host.inherited_sockets(name)
+    |> Result.map(fn handles ->
+        handles |> Iter.map(fn h -> Socket{conn: Connection.of_handle(h)}) |> Iter.to_list()
+    end)
+    |> Result.map_err(Error.from_parts)
 end
 
 /// Handles each datagram `socket` receives, at most `max` bytes, with

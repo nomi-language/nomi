@@ -46,7 +46,9 @@ literal](/typed-literals/#checked-literals): it is a `Url`, not a `Result`,
 and it escapes each `${...}` for where it stands. `ann b` goes out as the
 path segment `ann%20b`, and the handler's `request.url.path` reads it back
 decoded. A request runs under the context in force, so a deadline or a
-cancelled task stops it.
+cancelled task stops it. A `Client` made from `ClientOptions` connects as
+its `Transport` says, and a transport's `unix_socket` sends every request
+to a Unix socket, as Docker's API takes them.
 
 ## Handlers and routes
 
@@ -305,7 +307,9 @@ end
 ```
 
 The page cannot listen on a port, so this one does not run here.
-`nomi run` serves it on port 8080.
+`nomi run` serves it on port 8080. `Server{listener: Some(l)}` serves on a
+`net.Listener` instead: a Unix socket's, or one systemd's socket
+activation passed (`net.inherited_listeners`).
 
 `http.file_server(dir)` serves a folder from the disk.
 `http.file_server_embedded(files)` serves files the program

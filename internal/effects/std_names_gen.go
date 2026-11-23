@@ -17,6 +17,7 @@ var stdNames = []string{
 	"std::bytes::cursor",
 	"std::calendar",
 	"std::channels",
+	"std::checksum",
 	"std::cipher",
 	"std::code_points",
 	"std::collation",
