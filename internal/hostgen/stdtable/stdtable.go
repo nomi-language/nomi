@@ -84,10 +84,10 @@ func stdRowModule(row hostgen.FuncRow) (string, error) {
 // crypto/x509, which only the runner with the network links;
 // internal/stdpasswords is std/passwords/host's; internal/stdcipher is
 // std/cipher/host's and std/key_exchange/host's; internal/stdcompress is
-// std/compress/host's; internal/stdwasm is
-// std/wasm/host's.
+// std/compress/host's; internal/stdsystem is std/system/host's;
+// internal/stdwasm is std/wasm/host's.
 var alsoImplements = map[string][]string{"io": {"fs/host"}, "process": {"process/host"}, "http": {"http/host", "signatures/host"}, "toml": {"toml/host"},
-	"csv": {"csv/host"}, "xml": {"xml/host"}, "passwords": {"passwords/host"}, "cipher": {"cipher/host", "key_exchange/host"}, "compress": {"compress/host"}, "wasm": {"wasm/host"}}
+	"csv": {"csv/host"}, "xml": {"xml/host"}, "passwords": {"passwords/host"}, "cipher": {"cipher/host", "key_exchange/host"}, "compress": {"compress/host"}, "system": {"system/host"}, "wasm": {"wasm/host"}}
 
 const (
 	rtPackage     = "github.com/nomi-language/nomi/rt"

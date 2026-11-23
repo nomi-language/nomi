@@ -559,6 +559,7 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"code_points.Codepoint.is_separator":   unary(classified...),
 		"code_points.Codepoint.is_control":     unary(classified...),
 		"instant.Instant.now":                  {{args: args(), shapeOnly: true}},
+		"instant.Monotonic.now":                {{args: args(), shapeOnly: true}},
 	}
 	return c
 }

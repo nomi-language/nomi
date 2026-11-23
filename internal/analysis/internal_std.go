@@ -43,6 +43,7 @@ var internalStdModules = map[string]string{
 	"cipher/host":       "cipher",
 	"compress/host":     "compress",
 	"key_exchange/host": "key_exchange",
+	"system/host":       "system",
 	"signatures/host":   "signatures",
 	"wasm/host":         "wasm",
 }

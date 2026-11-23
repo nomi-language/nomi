@@ -473,7 +473,7 @@ T ok the shop / a second user with the same email breaks the unique constraint
 T ok generated sql is current
 T test result: ok. 3 passed, 0 failed
 T
-C dates-and-times.md:L106
+C dates-and-times.md:L109
 E 0
 N 0
 H 61fdffd91870b3a00b51c2c3d94a39e24d387b884087f179acdb826320534a16
@@ -481,7 +481,7 @@ T dbg line 10: Duration.as_minutes(five_minutes) = 5
 T dbg line 13: Instant.to_seconds(later) = 1700000300
 T dbg line 14: later - start = 5m
 T
-C dates-and-times.md:L148
+C dates-and-times.md:L151
 E 0
 N 0
 H 067c8897998492851e82398e8790f3b02a4938e69b9cd704f0107053b72720bd
@@ -489,14 +489,14 @@ T dbg line 7: ny == paris = True
 T dbg line 8: ny = 2026-06-15T12:00:00-04:00[America/New_York]
 T dbg line 9: paris = 2026-06-15T18:00:00+02:00[Europe/Paris]
 T
-C dates-and-times.md:L172
+C dates-and-times.md:L175
 E 0
 N 0
 H 38794e768781e37f66fc93601ee066dcd6f6796e72c100a43db2f54839a964a0
 T dbg line 6: tokyo = 2026-06-16T01:00:00+09:00[Asia/Tokyo]
 T dbg line 7: ny == tokyo = True
 T
-C dates-and-times.md:L194
+C dates-and-times.md:L197
 E 0
 N 0
 H 9a6bb79f254cb5c20ba744908254ebe58f76c8771cca242458f175ff6fb1d032
@@ -504,7 +504,7 @@ T dbg line 11: start = 2026-03-07T12:00:00-05:00[America/New_York]
 T dbg line 12: civil = 2026-03-08T12:00:00-04:00[America/New_York]
 T dbg line 13: physical = 2026-03-08T13:00:00-04:00[America/New_York]
 T
-C dates-and-times.md:L230
+C dates-and-times.md:L233
 E 0
 N 0
 H 8cdc422a57b9d3eedcd8cc4099cec1027a0a1621697bf2cf8ace0f4051ae9fc3
@@ -513,7 +513,7 @@ T dbg line 12: later = 2026-11-01T01:30:00-05:00[America/New_York]
 T dbg line 15: DateTime.to_instant(later) - DateTime.to_instant(earlier) = 1h
 T dbg line 18: earlier == later = False
 T
-C dates-and-times.md:L273
+C dates-and-times.md:L276
 E 0
 N 0
 H 559f22bc589acff68e8287339c3fe15d39eb8e197f9d7bea3e2bb55b3724f0a6
