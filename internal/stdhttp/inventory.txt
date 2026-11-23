@@ -284,7 +284,7 @@ Server.Close | mapped | phase 3 | `Listener.shutdown` closes the connections sti
 Server.Shutdown | covered | phase 3 | `Listener.shutdown(listener)`: stop accepting, wait for requests in flight up to `Server.shutdown_timeout`, then close what is left; `http.serve` calls it when its task is stopped
 Server.RegisterOnShutdown | covered | phase 6 | `Server.on_shutdown: Option<() -> Unit>`
 Server.ListenAndServe | covered | phase 3 | `http.serve`
-Server.Serve | covered | phase 3 | `http.serve(listener, handler, supervisor)`
+Server.Serve | covered | phase 3 | `http.serve(listener, handler, supervisor)`, on a std::net `Listener` (a Unix or inherited one) through `Server.listener`
 Server.ServeTLS | covered | phase 5 | `http.listen` with `Server.tls`
 Server.SetKeepAlivesEnabled | covered | phase 3 | `Server.keep_alives: Bool = True`
 Server.ListenAndServeTLS | covered | phase 5 | `http.listen` with `Server.tls`, then `http.serve`
@@ -296,7 +296,7 @@ TimeoutHandler | covered | phase 4 | `http.timeout(handler, after, message)`, wh
 Transport | covered | phase 2 | `Transport` options struct, inside `ClientOptions`
 Transport.Proxy | covered | phase 2 | `Transport.proxy: Proxy` (`.FromEnvironment`, `.None`, `.Fixed(Url)`, `.Choose(fn)`)
 Transport.OnProxyConnectResponse | covered | phase 6 | `Transport.on_proxy_connect: Option<(Url, Response) -> Result<Unit, Error>>`
-Transport.DialContext | mapped | phase 2 | `Transport.dial: DialOptions` (std/net's timeout and keep-alive); a custom dial function is not offered
+Transport.DialContext | mapped | phase 2 | `Transport.dial: DialOptions` (std/net's timeout and keep-alive), and `Transport.unix_socket` to send every request to a Unix socket; a custom dial function is not offered
 Transport.Dial | skipped | Deprecated in Go.
 Transport.DialTLSContext | skipped | A custom TLS dial function. `Transport.tls` configures TLS; revisit with a use.
 Transport.DialTLS | skipped | Deprecated in Go.
@@ -776,8 +776,8 @@ Error | mapped | phase 5 | `net.Error` enum
 Error.Temporary | skipped | Deprecated meaning in Go.
 Error.Timeout | covered | phase 5 | `net.Error.Timeout`
 FileConn | skipped | Wraps an OS file descriptor; none in Nomi.
-FileListener | skipped | Wraps an OS file descriptor.
-FilePacketConn | skipped | Wraps an OS file descriptor.
+FileListener | mapped | phase 5 | `net.inherited_listeners()`: the listening sockets a service manager passed (systemd's LISTEN_FDS), each wrapped once for the process; no descriptor is a Nomi value
+FilePacketConn | mapped | phase 5 | `udp.inherited_sockets()`: the datagram sockets a service manager passed, as `net.inherited_listeners`
 Flags | skipped | Network interfaces; later.
 Flags.String | skipped | Network interfaces; later.
 Flag* | skipped | Network interfaces; later.
@@ -915,7 +915,7 @@ UDPAddr | covered | phase 5 | `udp.Address.Ip{host, port}`
 UDPAddr.* | mapped | phase 5 | `udp.Address.Ip`'s `host` and `port`, and `Display for Address`
 UDPAddrFromAddrPort | skipped | Takes a `netip.AddrPort`; later, with `std/netip`.
 UDPConn | covered | phase 5 | `udp.Socket`
-UDPConn.* | mapped | phase 5 | `Socket`'s functions: `send`, `send_to`, `receive`, the deadlines, `set_read_buffer`, `set_write_buffer`, `close`; no file descriptors or ancillary data
+UDPConn.* | mapped | phase 5 | `Socket`'s functions: `send`, `send_to`, `receive`, the deadlines, `set_read_buffer`, `set_write_buffer`, `read_buffer`, `write_buffer`, `set_multicast_interface`, `close`; no file descriptors or ancillary data
 UnixAddr | covered | phase 5 | `udp.Address.Unix{path}`, and a path string in std/net
 UnixAddr.* | mapped | phase 5 | The path
 UnixConn | covered | phase 5 | `Connection` (stream) and `udp.Socket` (datagram)

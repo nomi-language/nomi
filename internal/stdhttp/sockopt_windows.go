@@ -15,11 +15,13 @@ var (
 	ipTTL             = sockopt{windows.IPPROTO_IP, windows.IP_TTL}
 	ipMulticastTTL    = sockopt{windows.IPPROTO_IP, windows.IP_MULTICAST_TTL}
 	ipMulticastLoop   = sockopt{windows.IPPROTO_IP, windows.IP_MULTICAST_LOOP}
+	ipMulticastIf     = sockopt{windows.IPPROTO_IP, windows.IP_MULTICAST_IF}
 	ipAddMembership   = sockopt{windows.IPPROTO_IP, windows.IP_ADD_MEMBERSHIP}
 	ipDropMembership  = sockopt{windows.IPPROTO_IP, windows.IP_DROP_MEMBERSHIP}
 	ipv6UnicastHops   = sockopt{windows.IPPROTO_IPV6, windows.IPV6_UNICAST_HOPS}
 	ipv6MulticastHops = sockopt{windows.IPPROTO_IPV6, windows.IPV6_MULTICAST_HOPS}
 	ipv6MulticastLoop = sockopt{windows.IPPROTO_IPV6, windows.IPV6_MULTICAST_LOOP}
+	ipv6MulticastIf   = sockopt{windows.IPPROTO_IPV6, windows.IPV6_MULTICAST_IF}
 	ipv6JoinGroup     = sockopt{windows.IPPROTO_IPV6, windows.IPV6_JOIN_GROUP}
 	ipv6LeaveGroup    = sockopt{windows.IPPROTO_IPV6, windows.IPV6_LEAVE_GROUP}
 )
@@ -30,6 +32,10 @@ func sysSetInt(fd uintptr, o sockopt, v int) error {
 
 func sysGetInt(fd uintptr, o sockopt) (int, error) {
 	return windows.GetsockoptInt(windows.Handle(fd), o.level, o.name)
+}
+
+func sysSetInet4(fd uintptr, o sockopt, v [4]byte) error {
+	return windows.SetsockoptInet4Addr(windows.Handle(fd), o.level, o.name, v)
 }
 
 func sysSetMreq4(fd uintptr, o sockopt, group, local [4]byte) error {

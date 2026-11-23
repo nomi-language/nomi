@@ -221,8 +221,9 @@ end
 
 // A WebAssembly module has no datagram or Unix sockets, as it has no TCP
 // ones: a build for js/wasm or wasip1 refuses a program that binds or dials
-// a UDP or Unix socket, naming the call, through the listen and connect
-// classes a TCP listener and dial carry. A native target builds each.
+// a UDP or Unix socket or takes an inherited one, naming the call, through
+// the listen and connect classes a TCP listener and dial carry. A native
+// target builds each.
 func TestCheckTarget_WebAssemblyRefusesDatagramsAndUnixSockets(t *testing.T) {
 	for _, c := range []struct{ call, imports, crossing, class string }{
 		{`udp.bind("127.0.0.1:0")`, "std::udp", "`udp.bind` calls `http/host.udp_bind`", "this program serves network requests"},
@@ -230,6 +231,8 @@ func TestCheckTarget_WebAssemblyRefusesDatagramsAndUnixSockets(t *testing.T) {
 		{`udp.bind_unix("/tmp/a.sock")`, "std::udp", "`udp.bind_unix` calls `http/host.udp_bind`", "this program serves network requests"},
 		{`net.dial_unix("/tmp/a.sock")`, "std::net", "`net.dial_unix` calls `http/host.dial_with`", "this program opens network connections"},
 		{`net.listen_unix("/tmp/a.sock")`, "std::net", "`net.listen_unix` calls `http/host.net_listen_with`", "this program serves network requests"},
+		{`net.inherited_listeners()`, "std::net", "`net.inherited_listeners` calls `http/host.inherited_listeners`", "this program serves network requests"},
+		{`udp.inherited_sockets()`, "std::udp", "`udp.inherited_sockets` calls `http/host.inherited_sockets`", "this program serves network requests"},
 	} {
 		src := "import\n    " + c.imports + "\n    std::io\nend\n\nfn main()\n    io.print(" + c.call + " |> Result.is_ok())\nend\n"
 		path := filepath.Join(t.TempDir(), "sockets.nomi")

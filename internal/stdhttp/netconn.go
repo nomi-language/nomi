@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"os"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -614,6 +616,26 @@ func (x *netListener) close() {
 	})
 }
 
+// A netListener is a net.Listener over the connections its goroutine
+// accepts, so an HTTP server serves on a std::net Listener (`Server.listener`)
+// as `Listener.accept` does. Closing it takes its drain hook off.
+func (x *netListener) Accept() (net.Conn, error) {
+	select {
+	case c := <-x.conns:
+		return c, nil
+	case <-x.closed:
+		return nil, net.ErrClosed
+	}
+}
+
+func (x *netListener) Close() error {
+	x.unhook()
+	x.close()
+	return nil
+}
+
+func (x *netListener) Addr() net.Addr { return x.ln.Addr() }
+
 // NetListenerAddress is `std::http::host.net_listener_address`.
 func NetListenerAddress(l rt.NetListener) string { return netListenerOf(l).ln.Addr().String() }
 
@@ -673,10 +695,141 @@ func NetListenerDeadline(l rt.NetListener, atArg rt.Int) rt.Unit {
 
 // NetListenerClose is `std::http::host.net_listener_close`.
 func NetListenerClose(l rt.NetListener) rt.Unit {
-	x := netListenerOf(l)
-	x.unhook()
-	x.close()
+	_ = netListenerOf(l).Close()
 	return rt.Unit{}
+}
+
+// The sockets a service manager starts the process with (stdhttp package
+// doc, "TLS and sockets"). A descriptor that is neither a stream listener
+// nor a datagram socket is left open and unlisted.
+
+// listenFDsStart is the first descriptor the protocol passes.
+const listenFDsStart = 3
+
+// inheritedSocket is one passed descriptor and the name LISTEN_FDNAMES
+// gives it: a listener, a datagram socket, or a file held open, being
+// neither.
+type inheritedSocket struct {
+	name     string
+	listener *rt.NetListener
+	socket   *rt.NetConn
+	file     *os.File
+}
+
+var inherited struct {
+	once    sync.Once
+	sockets []inheritedSocket
+	err     error
+}
+
+// inheritedSockets is every socket the process was started with, wrapped
+// on the first call.
+func inheritedSockets() ([]inheritedSocket, error) {
+	inherited.once.Do(func() {
+		if runtime.GOOS == "windows" {
+			return
+		}
+		var names []string
+		if names, inherited.err = listenFDNames(os.Getenv, os.Getpid()); inherited.err != nil {
+			return
+		}
+		for i, name := range names {
+			inherited.sockets = append(inherited.sockets, wrapInherited(os.NewFile(uintptr(listenFDsStart+i), name), name))
+		}
+	})
+	return inherited.sockets, inherited.err
+}
+
+// listenFDNames is the name of each descriptor the environment getenv
+// reads passes to the process pid: none when LISTEN_PID is unset or names
+// another process, and "unknown" for each when LISTEN_FDNAMES is unset or
+// empty, as systemd's sd_listen_fds_with_names answers.
+func listenFDNames(getenv func(string) string, pid int) ([]string, error) {
+	listenPID := getenv("LISTEN_PID")
+	if listenPID == "" {
+		return nil, nil
+	}
+	p, err := strconv.Atoi(listenPID)
+	if err != nil {
+		return nil, errors.New("LISTEN_PID is not a process id: " + listenPID)
+	}
+	if p != pid {
+		return nil, nil
+	}
+	n, err := strconv.Atoi(getenv("LISTEN_FDS"))
+	if err != nil || n < 0 {
+		return nil, errors.New("LISTEN_FDS is not a count: " + getenv("LISTEN_FDS"))
+	}
+	names := make([]string, n)
+	for i := range names {
+		names[i] = "unknown"
+	}
+	if given := getenv("LISTEN_FDNAMES"); given != "" {
+		parts := strings.Split(given, ":")
+		if len(parts) != n {
+			return nil, errors.New("LISTEN_FDNAMES names " + strconv.Itoa(len(parts)) + " descriptors and LISTEN_FDS passes " + strconv.Itoa(n))
+		}
+		names = parts
+	}
+	return names, nil
+}
+
+// wrapInherited is the socket f holds: a stream listener, a datagram
+// socket, or f itself, held open, for anything else. A Unix datagram
+// socket reads to net.FileListener as a Unix listener, so the network its
+// address names decides.
+func wrapInherited(f *os.File, name string) inheritedSocket {
+	s := inheritedSocket{name: name}
+	if ln, err := net.FileListener(f); err == nil {
+		if network := ln.Addr().Network(); network == "tcp" || network == "unix" {
+			_ = f.Close()
+			l := rt.NewNetListener(&listenerView{netListener: serveListener(ln)})
+			s.listener = &l
+			return s
+		}
+		_ = ln.Close()
+	}
+	if pc, err := net.FilePacketConn(f); err == nil {
+		_ = f.Close()
+		c := rt.NewNetConn(boundSocket(pc.(net.Conn), ""))
+		s.socket = &c
+		return s
+	}
+	s.file = f
+	return s
+}
+
+// inheritedOf is each inherited socket that pick answers, among those
+// named name, or every one for None.
+func inheritedOf[T any](name rt.Option[string], pick func(inheritedSocket) *T) rt.Result[*rt.List[T], *rt.List[string]] {
+	if !hasSockets {
+		return rt.Err[*rt.List[T]](netErr("inherit", "", errors.New(noSocketsMessage)))
+	}
+	osreach.Note("listen")
+	all, err := inheritedSockets()
+	if err != nil {
+		return rt.Err[*rt.List[T]](listOf([]string{"Other", "inherit", "LISTEN_FDS", err.Error()}))
+	}
+	var out *rt.List[T]
+	for i := len(all) - 1; i >= 0; i-- {
+		if v := pick(all[i]); v != nil && (name.Tag != rt.TagSome || all[i].name == name.Some) {
+			out = rt.Cons(*v, out)
+		}
+	}
+	return rt.Ok[*rt.List[T], *rt.List[string]](out)
+}
+
+// InheritedListeners is `std::http::host.inherited_listeners`: the
+// listening stream sockets the process was started with, in the order
+// passed, those named name alone when it is given.
+func InheritedListeners(name rt.Option[string]) rt.Result[*rt.List[rt.NetListener], *rt.List[string]] {
+	return inheritedOf(name, func(s inheritedSocket) *rt.NetListener { return s.listener })
+}
+
+// InheritedSockets is `std::http::host.inherited_sockets`: the datagram
+// sockets the process was started with, as InheritedListeners.
+func InheritedSockets(name rt.Option[string]) rt.Result[*rt.List[rt.NetConn], *rt.List[string]] {
+	return inheritedOf(name, func(s inheritedSocket) *rt.NetConn { return s.socket })
 }
 
 // WithTLS is `std::http::host.with_tls`: a client sharing c's options whose

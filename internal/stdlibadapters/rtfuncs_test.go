@@ -761,7 +761,14 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	// and std/udp share, open sockets; TestDatagram_* run each through Nomi
 	// programs on 127.0.0.1 and over Unix sockets.
 	for _, k := range []string{"udp_bind", "udp_dial", "udp_receive", "udp_send", "udp_address",
-		"socket_set", "socket_get", "socket_group"} {
+		"socket_set", "socket_get", "socket_group", "socket_multicast_interface"} {
+		elsewhere["http/host."+k] = true
+	}
+	// The sockets a process was started with are wrapped once for the
+	// process; TestInheritedSockets_* (cmd/nomi) pass a child `nomi` real
+	// sockets as systemd does, and std/net's and std/udp's attached tests
+	// read the empty lists of a process started with none.
+	for _, k := range []string{"inherited_listeners", "inherited_sockets"} {
 		elsewhere["http/host."+k] = true
 	}
 	// The hooks Go calls into a program, the TLS state a request or

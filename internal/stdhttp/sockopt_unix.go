@@ -15,11 +15,13 @@ var (
 	ipTTL             = sockopt{unix.IPPROTO_IP, unix.IP_TTL}
 	ipMulticastTTL    = sockopt{unix.IPPROTO_IP, unix.IP_MULTICAST_TTL}
 	ipMulticastLoop   = sockopt{unix.IPPROTO_IP, unix.IP_MULTICAST_LOOP}
+	ipMulticastIf     = sockopt{unix.IPPROTO_IP, unix.IP_MULTICAST_IF}
 	ipAddMembership   = sockopt{unix.IPPROTO_IP, unix.IP_ADD_MEMBERSHIP}
 	ipDropMembership  = sockopt{unix.IPPROTO_IP, unix.IP_DROP_MEMBERSHIP}
 	ipv6UnicastHops   = sockopt{unix.IPPROTO_IPV6, unix.IPV6_UNICAST_HOPS}
 	ipv6MulticastHops = sockopt{unix.IPPROTO_IPV6, unix.IPV6_MULTICAST_HOPS}
 	ipv6MulticastLoop = sockopt{unix.IPPROTO_IPV6, unix.IPV6_MULTICAST_LOOP}
+	ipv6MulticastIf   = sockopt{unix.IPPROTO_IPV6, unix.IPV6_MULTICAST_IF}
 	ipv6JoinGroup     = sockopt{unix.IPPROTO_IPV6, unix.IPV6_JOIN_GROUP}
 	ipv6LeaveGroup    = sockopt{unix.IPPROTO_IPV6, unix.IPV6_LEAVE_GROUP}
 )
@@ -30,6 +32,10 @@ func sysSetInt(fd uintptr, o sockopt, v int) error {
 
 func sysGetInt(fd uintptr, o sockopt) (int, error) {
 	return unix.GetsockoptInt(int(fd), o.level, o.name)
+}
+
+func sysSetInet4(fd uintptr, o sockopt, v [4]byte) error {
+	return unix.SetsockoptInet4Addr(int(fd), o.level, o.name, v)
 }
 
 func sysSetMreq4(fd uintptr, o sockopt, group, local [4]byte) error {
