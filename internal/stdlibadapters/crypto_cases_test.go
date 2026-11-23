@@ -26,6 +26,13 @@ var (
 	sigP256Pub = string(stdhttp.SigPublicOf(rt.Bytes(sigP256)))
 )
 
+// RFC 5869, appendix A.1's input keying material, salt and info.
+var (
+	hkdfSecret = mustHex("0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b")
+	hkdfSalt   = mustHex("000102030405060708090a0b0c")
+	hkdfInfo   = mustHex("f0f1f2f3f4f5f6f7f8f9")
+)
+
 func mustHex(s string) string {
 	b, err := hex.DecodeString(s)
 	if err != nil {
@@ -82,6 +89,28 @@ func cryptoCases() map[string][]hostCase {
 			args(hBytes("passwd"), hBytes("salt"), hInt(1), hInt(64)),
 			args(hBytes(""), hBytes(""), hInt(2), hInt(16)),
 			args(hBytes("p"), hBytes("s"), hInt(1), hInt(33)),
+		),
+		// RFC 5869, appendix A.1's inputs, the limit's edge, and a length
+		// past int64.
+		"hash.hkdf_sha256": cases(
+			args(hBytes(hkdfSecret), hBytes(hkdfSalt), hBytes(hkdfInfo), hInt(42)),
+			args(hBytes(""), hBytes(""), hBytes(""), hInt(8160)),
+			args(hBytes("s"), hBytes(""), hBytes(""), hInt(8161)),
+			args(hBytes("s"), hBytes(""), hBytes(""), hBig("100000000000000000000000")),
+		),
+		"hash.hkdf_sha512": cases(
+			args(hBytes(hkdfSecret), hBytes(hkdfSalt), hBytes(hkdfInfo), hInt(42)),
+			args(hBytes("s"), hBytes(""), hBytes(""), hInt(16321)),
+		),
+		"hash.hkdf_extract_sha256": cases(args(hBytes(hkdfSecret), hBytes(hkdfSalt)), args(hBytes(""), hBytes(""))),
+		"hash.hkdf_extract_sha512": cases(args(hBytes(hkdfSecret), hBytes(hkdfSalt)), args(hBytes(""), hBytes(""))),
+		"hash.hkdf_expand_sha256": cases(
+			args(hBytes(mustHex("077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5")), hBytes(hkdfInfo), hInt(42)),
+			args(hBytes("k"), hBytes(""), hInt(8161)),
+		),
+		"hash.hkdf_expand_sha512": cases(
+			args(hBytes(strings.Repeat("k", 64)), hBytes(hkdfInfo), hInt(100)),
+			args(hBytes("k"), hBytes(""), hInt(16321)),
 		),
 		"signatures/host.generate_ed25519": {{args: args(), shapeOnly: true}},
 		"signatures/host.generate_p256":    {{args: args(), shapeOnly: true}},

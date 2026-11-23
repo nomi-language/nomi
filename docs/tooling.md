@@ -820,6 +820,7 @@ A call to one of these public std functions has the effect its row names, the na
 | `std::actors` | `Actor.call`, `Actor.start` |
 | `std::calendar` | `DateTime.local_zone`, `DateTime.now_in`, `DateTime.now_local`, `NaiveDateTime.utc_now` |
 | `std::channels` | `Arm.after`, `Channel.buffered`, `Channel.unbuffered`, `Receiver.receive_within` |
+| `std::cipher` | `Key.generate`, `cipher.seal` |
 | `std::compiler` | `compiler.check`, `compiler.check_project`, `compiler.hover`, `compiler.run`, `compiler.run_file` |
 | `std::context` | `Context.deadline_remaining`, `Context.with_timeout` |
 | `std::fs` | `fs.chunks`, `fs.copy`, `fs.create`, `fs.create_dir`, `fs.create_symlink`, `fs.current_dir`, `fs.exists`, `fs.glob`, `fs.lines`, `fs.link_metadata`, `fs.list`, `fs.make_temp_dir`, `fs.metadata`, `fs.open`, `fs.open_dir`, `fs.open_file`, `fs.read`, `fs.read_link`, `fs.read_text`, `fs.remove`, `fs.remove_all`, `fs.remove_all_quietly`, `fs.rename`, `fs.set_mode`, `fs.sync_dir`, `fs.temp_dir`, `fs.walk`, `fs.within`, `fs.write`, `fs.write_text` |
@@ -831,6 +832,7 @@ A call to one of these public std functions has the effect its row names, the na
 | `std::jobs` | `Worker.new`, `Worker.start`, `jobs.enqueue`, `jobs.run_one`, `jobs.wake` |
 | `std::jobs::testing` | `Inline.claim`, `Inline.insert`, `Inline.new`, `Inline.prune`, `Inline.record_tick`, `Inline.release`, `Inline.renew`, `Inline.rescue`, `Inline.settle`, `testing.conformance`, `testing.rules`, `testing.run_queued` |
 | `std::jwt` | `jwt.sign`, `jwt.sign_as`, `jwt.verify`, `jwt.verify_as` |
+| `std::key_exchange` | `PrivateKey.generate` |
 | `std::locale` | `Locale.load`, `Locale.loaded` |
 | `std::log` | `Logger.json`, `Logger.text`, `log.debug`, `log.error`, `log.info`, `log.log`, `log.warn` |
 | `std::log::testing` | `testing.run` |

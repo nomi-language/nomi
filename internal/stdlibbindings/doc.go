@@ -110,7 +110,9 @@
 //     `supervisors.Supervisor.new_exact`, `wasm/host.instantiate`), what
 //     reads state the program
 //     installed (`locale.locale_loaded_raw`, `phrase/format.noun_raw`), and
-//     a nonce drawn for a result (`signatures/host.sign`, `http/host.seal`).
+//     a nonce drawn for a result (`signatures/host.sign`). std/cipher draws
+//     a seal's nonce in Nomi with `random.secure_bytes`, so its crossings
+//     are Pure and the effect is that row's.
 //
 // The VM's intrinsics say the same in their own table (internal/vm's
 // vm.go: `pure` and `held`, held by TestEveryIntrinsicDecidesItsWorld:
@@ -160,10 +162,10 @@
 //   - Reading the system's entropy is Outside when it is the value the
 //     program gets: `random.os_state` and `secure_bytes`, and generating a
 //     key or a certificate (`signatures/host.generate_*`,
-//     `http/host.test_certificate`). A seeded generator is Inside. A
-//     cryptographic operation that draws a nonce or salt and answers a
-//     result whose meaning does not depend on it is Inside (`sign`,
-//     `http/host.seal`).
+//     `key_exchange/host.generate`, `http/host.test_certificate`). A
+//     seeded generator is Inside. A cryptographic operation that draws a
+//     nonce or salt and answers a result whose meaning does not depend on it
+//     is Inside (`sign`, `passwords/host.bcrypt_hash`).
 //   - A read of files a row does on its own is Outside without a class
 //     where the target check has none for it: `http/host.tls_config` reads
 //     the PEM files its roots name. `http/host.ws_connect` dials.

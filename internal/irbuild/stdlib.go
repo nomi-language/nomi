@@ -271,6 +271,7 @@ var hostPackages = [...]struct{ path, local string }{
 	{xmlHostPath, "stdxml"},
 	{passwordsHostPath, "stdpasswords"},
 	{hashHostPath, "stdhash"},
+	{cipherHostPath, "stdcipher"},
 	{wasmHostPath, "stdwasm"},
 }
 
@@ -289,6 +290,13 @@ const hashHostPath = "github.com/nomi-language/nomi/internal/stdhash"
 // scrypt key derivations and bcrypt, over golang.org/x/crypto. Its boundary
 // is Bytes, String, Int and Bool.
 const passwordsHostPath = "github.com/nomi-language/nomi/internal/stdpasswords"
+
+// cipherHostPath is std/cipher/host's and std/key_exchange/host's
+// implementation: AES-GCM, ChaCha20-Poly1305 and XChaCha20-Poly1305
+// sealing, AES-CTR, and elliptic-curve Diffie-Hellman, over Go's crypto
+// packages and golang.org/x/crypto. Its boundary is Bytes, Int, Bool and
+// Option<Bytes>.
+const cipherHostPath = "github.com/nomi-language/nomi/internal/stdcipher"
 
 // csvHostPath is std/csv/host's implementation: a CSV reader over a
 // Reader, over Go's encoding/csv, and one record written as CSV. Its
