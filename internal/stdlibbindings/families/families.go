@@ -6,9 +6,11 @@
 // generated adapters (internal/stdlibadapters, whose Families adds each
 // family's crossings and whether a build links it) read the one table.
 //
-// The lean runner, nomi-vm-nonet, is built with every family's tag
-// (LeanTags). A family is absent on a GOOS when no runner for it has the
-// family, whatever its tags.
+// The runners come in two tiers, never a combination: the lean runner,
+// nomi-vm-nonet, is built with every family's tag (LeanTags) and has none,
+// and the full one, nomi-vm, has every family. A new family joins the full
+// tier and adds no runner. A family is absent on a GOOS when no runner for
+// it has the family, whatever its tags.
 package families
 
 import (

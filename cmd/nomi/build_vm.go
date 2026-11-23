@@ -21,8 +21,8 @@ import (
 // built without the network and WebAssembly modules, whose crossings of
 // those answer an error.
 
-const buildVMUsage = "usage: nomi build-vm [--target <goos>/<goarch>] [--compiler] [--no-network] [-o <out>]\n" +
-	"       nomi build-vm --reactor [--compiler] [--no-network] [-o <out>]"
+const buildVMUsage = "usage: nomi build-vm [--target <goos>/<goarch>] [--compiler | --no-network] [-o <out>]\n" +
+	"       nomi build-vm --reactor [--compiler | --no-network] [-o <out>]"
 
 // wasiLoaderJS and wasiLoaderDTS are nomi-wasi.js and its types, which
 // `--reactor` writes beside the reactor: the JavaScript that

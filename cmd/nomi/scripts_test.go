@@ -155,13 +155,14 @@ func TestReleaseScriptNamesGoPackagesThatExist(t *testing.T) {
 		}
 	}
 
-	// A release carries `nomi`, `nomi-vm` and `nomi-vm-nonet`, the runner
-	// without the network that `nomi build` picks for a program that never
-	// reaches it. Pinning the count, not just "more than zero", is
-	// what catches the list being emptied or a row being dropped — either
-	// would leave the loop above passing while shipping less than a release is.
+	// A release builds `nomi-vm`, `nomi-vm-nonet` (the runner without the
+	// network that `nomi build` picks for a program that never reaches it)
+	// and `nomi`, which carries the other two. Pinning the count, not just
+	// "more than zero", is what catches the list being emptied or a row
+	// being dropped — either would leave the loop above passing while
+	// shipping less than a release is.
 	if checked != 3 {
-		t.Fatalf("found %d binary row(s) in release.sh's binaries=(...), want 3 (nomi, nomi-vm, nomi-vm-nonet)", checked)
+		t.Fatalf("found %d binary row(s) in release.sh's binaries=(...), want 3 (nomi-vm, nomi-vm-nonet, nomi)", checked)
 	}
 }
 

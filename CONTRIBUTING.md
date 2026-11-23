@@ -77,10 +77,13 @@ script can be run by hand too:
 ./scripts/release.sh v0.1.0
 ```
 
-It writes `dist/nomi_<version>_<os>_<arch>.{tar.gz,zip}`, beside each a
-`_compiler` archive of std::compiler's runners, and
+It writes `dist/nomi_<version>_<os>_<arch>.{tar.gz,zip}`, which holds
+`nomi` alone, carrying the platform's runners; beside each a `_runners`
+archive of those runners, for `nomi build --target` on another platform,
+and a `_compiler` archive of std::compiler's runners; and
 `dist/nomi_<version>_checksums.txt` (`NOMI_RELEASE_DIST=<dir>` writes them
-elsewhere, for a dry run). The version must be the release's tag: it is
+elsewhere, and `NOMI_RELEASE_TARGETS="darwin/arm64"` builds only the
+targets it lists, for a dry run). The version must be the release's tag: it is
 stamped into `nomi` (`-X github.com/nomi-language/nomi/internal/runners.ReleaseVersion=<version>`), and
 `nomi build` downloads a runner it does not have from that tag. The script
 reads each binary's platform, build tags and commit back from its build

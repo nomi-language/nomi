@@ -254,12 +254,14 @@ func build(b buildArgs, stderr io.Writer) error {
 		return writeImageFile(b.out, image, sources, kept.UsesCompiler)
 	}
 	// A program that reaches no optional family's crossing is appended to
-	// the lean runner, a third smaller (runners.Variant); one that reaches a
+	// the lean runner, a third smaller (runners.Variant), unless it imports
+	// std/compiler, whose runner has no lean variant; one that reaches a
 	// family its target's runners never have has no runner.
 	if err := runners.FamiliesOnTarget(kept.Families, b.target); err != nil {
 		return fmt.Errorf("nomi build: %w", err)
 	}
-	variant := runners.Variant{Compiler: kept.UsesCompiler, Reactor: reactor, NoNetwork: len(kept.Families) == 0}
+	variant := runners.Variant{Compiler: kept.UsesCompiler, Reactor: reactor,
+		NoNetwork: !kept.UsesCompiler && len(kept.Families) == 0}
 	runner, err := runners.Runner(b.target, variant, stderr)
 	if err != nil {
 		return fmt.Errorf("nomi build: %w", err)
