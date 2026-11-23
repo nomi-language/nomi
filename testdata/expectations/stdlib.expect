@@ -1477,11 +1477,11 @@ T
 C sessions
 E 0
 N 4
-H 82190d753af1668cc86363dee6ecd53537b98ad51b8037937e5c95572520acc3
+H 16135f299f5836f8ba997c158ad601f7ba927f5cc7e43dc2a4cbbb0e46c95b75
 T ok <root>/std/sessions.nomi :: impl / derive //! test lines 85-88
-T ok <root>/std/sessions.nomi :: impl / new //! test lines 158-162
-T ok <root>/std/sessions.nomi :: with_session //! test lines 204-224
-T ok <root>/std/sessions.nomi :: write //! test lines 250-263
+T ok <root>/std/sessions.nomi :: impl / new //! test lines 161-165
+T ok <root>/std/sessions.nomi :: with_session //! test lines 207-227
+T ok <root>/std/sessions.nomi :: write //! test lines 253-266
 T test result: ok. 4 passed, 0 failed
 T
 C sets
