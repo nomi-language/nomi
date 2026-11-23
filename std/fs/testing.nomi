@@ -1347,6 +1347,16 @@ fn rule_dir_escape(dir: String) -> Option<String>
             }
         end
 
+    // A Windows disk takes the `..` that follows the link `up` off the
+    // path's text before it follows the link, so the path names
+    // `sub/secret.txt`, under the directory and missing.
+    up_and_out =
+        if on_a_windows_disk() then
+            Error.NotFound{path: "sub/up/../secret.txt"}
+        else
+            escape("sub/up/../secret.txt")
+        end
+
     opened = fn r: Result<File, Error> -> Result.map(r, fn f -> File.close(f))
     size = fn r: Result<Metadata, Error> -> Result.map(r, fn m -> m.size)
 
@@ -1382,11 +1392,7 @@ fn rule_dir_escape(dir: String) -> Option<String>
             check("an absolute link", Dir.read_text(d, "abs"), Err(escape("abs"))),
             check("an absolute path outside", Dir.read_text(d, secret), Err(escape(secret))),
             check("a link out below", Dir.read_text(d, "sub/out"), Err(escape("sub/out"))),
-            check(
-                "a link up and out",
-                Dir.read_text(d, "sub/up/../secret.txt"),
-                Err(escape("sub/up/../secret.txt")),
-            ),
+            check("a link up and out", Dir.read_text(d, "sub/up/../secret.txt"), Err(up_and_out)),
             check("a link up and in", Dir.read_text(d, "sub/up/index.txt"), Ok("i")),
             check("write", Dir.write_text(d, "../x.txt", "x"), Err(escape("../x.txt"))),
             check(
@@ -1428,6 +1434,13 @@ fn rule_dir_escape(dir: String) -> Option<String>
             check("index.txt where it was",  fs.read_text(path.join(site, "index.txt")), Ok("i")),
         ])
     end)
+end
+
+/// Whether the rules run on a Windows disk: its temporary directory starts
+/// with a drive (`C:/`), where the sandbox's is `/tmp` on every platform.
+fn on_a_windows_disk() -> Bool
+    temp = fs.temp_dir()
+    path.is_absolute(temp) and not String.starts_with(temp, "/")
 end
 
 fn rule_dir_closed(dir: String) -> Option<String>
