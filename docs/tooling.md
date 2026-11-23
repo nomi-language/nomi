@@ -32,6 +32,7 @@ usage, and `nomi help` lists them all:
 | `nomi tool <module> <name>` | Run a module's tool ([Tools](#tools-nomi-tool)). |
 | `nomi types <paths>` | Write TypeScript declarations of the JSON a backend's types cross as ([TypeScript types](#typescript-types-nomi-types)). |
 | `nomi phrases accept <locale> <phrase>` | Mark a translation current ([`[i18n]`](#i18n)). |
+| `nomi lsp` | The language server editors start ([The language server](#the-language-server)). |
 | `nomi dap` | The debugger editors start ([Debugging](#debugging)). |
 | `nomi mcp` | The compiler as tools for a coding agent ([Coding agents](#coding-agents-nomi-mcp)). |
 | `nomi help [command]` | List the commands, or print one's usage. |
@@ -1641,7 +1642,7 @@ wherever `nomi test` runs.
 result to each file, `-l` lists the files that would change, and `-d` shows a
 diff. `-check` lists them as `-l` does and exits 1 when there are any, which is
 the check a CI step runs (`-l` exits 0). Editors format on save through
-`nomi-lsp`.
+`nomi lsp`.
 
 `nomi fmt` gives every program one layout and has no options. It indents 4
 spaces per level and breaks lines at 100 columns. It keeps a few layout
@@ -2557,13 +2558,19 @@ Each editor's setup is in its README:
 [`editors/zed`](../editors/zed/extension.toml). An editor formats on save
 with `nomi fmt` ([Formatting](#formatting)), reports what `nomi check`
 reports ([Checking](#checking-nomi-check)) through the language server
-`nomi-lsp`, debugs through `nomi dap` ([Debugging](#debugging)), and a
+`nomi lsp`, debugs through `nomi dap` ([Debugging](#debugging)), and a
 coding agent asks the compiler through `nomi mcp`
 ([Coding agents](#coding-agents-nomi-mcp)).
 
 ### The language server
 
-`nomi-lsp` gives diagnostics, hover, go-to-definition, completion, rename
+`nomi lsp` serves the Language Server Protocol on stdin and stdout until the
+editor sends `exit` or closes its input. Every editor starts it from the
+`nomi` on `PATH`, so installing `nomi` is all editor support needs. It
+takes no argument but `--stdio`, the transport it always uses, which
+VS Code's client adds. It logs to standard error.
+
+It gives diagnostics, hover, go-to-definition, completion, rename
 and code actions. Its diagnostics are `nomi check`'s, including code the
 program reaches that type-checks but cannot be compiled to run yet, and it
 reports each `todo` and `dbg` as a warning, and each string that writes

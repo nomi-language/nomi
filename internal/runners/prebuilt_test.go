@@ -210,9 +210,8 @@ func sha(data []byte) string {
 func TestDownloadRunner(t *testing.T) {
 	const v = "v9.9.9"
 	linux := tarGz(t, map[string][]byte{
-		"./nomi":     []byte("the cli"),
-		"./nomi-lsp": []byte("the lsp"),
-		"./nomi-vm":  []byte("the linux runner"),
+		"./nomi":    []byte("the cli"),
+		"./nomi-vm": []byte("the linux runner"),
 	})
 	windows := zipOf(t, map[string][]byte{
 		"nomi.exe":    []byte("the cli"),

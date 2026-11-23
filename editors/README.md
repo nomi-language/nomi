@@ -10,15 +10,15 @@ in `tree-sitter-nomi/README.md`.
 
 ## All editors
 
-`make dev-editors` (`scripts/dev-editors.sh`) installs `nomi` and `nomi-lsp`
-from this checkout, runs the Neovim and Helix dev setups, syncs Zed's grammar
+`make dev-editors` (`scripts/dev-editors.sh`) installs `nomi` from this
+checkout, runs the Neovim and Helix dev setups, syncs Zed's grammar
 checkout, says when Zed's dev extension must be reinstalled, and rebuilds and
 installs the VS Code extension when `code` is on PATH. An editor that is not
 installed is skipped; `make dev-nvim`, `make dev-helix` and `make dev-zed` run
 one.
 
-Every editor sends a module's `nomi.toml` to `nomi-lsp` beside the `.nomi`
-files, and keeps its own TOML highlighting for it: Zed sends every TOML
+Every editor starts the language server as `nomi lsp`, from the `nomi` on
+PATH, and sends a module's `nomi.toml` to it beside the `.nomi` files, and keeps its own TOML highlighting for it: Zed sends every TOML
 buffer, VS Code's client and Neovim's `root_dir` select `nomi.toml` by name,
 and Helix's `nomi-catalog` language, over Helix's TOML grammar, globs it.
 The server answers only a `nomi.toml` and a module's phrase catalogs.
@@ -56,8 +56,8 @@ Helix's and Neovim's highlights are generated from Zed's, so `make
 build-helix` and `make build-nvim` run this first.
 
 Then run "zed: install dev extension" and select the `editors/zed/` directory
-itself. Install the language server with `go install ./cmd/nomi-lsp`; Zed
-launches `nomi-lsp` from PATH. `cargo test --manifest-path
+itself. Install `nomi` with `go install ./cmd/nomi`; Zed launches
+`nomi lsp` from PATH. `cargo test --manifest-path
 editors/zed/Cargo.toml` tests the extension's task locator.
 
 ## Helix

@@ -2,12 +2,11 @@
 #
 # Build the per-platform release artifacts for the `nomi` toolchain.
 #
-# A release carries THREE binaries per platform: `nomi` (the CLI), `nomi-lsp`
-# (the editor language server) and `nomi-vm` (the VM: `nomi build`
-# appends a program to it, and it runs a .nomic file). The editor integrations name `nomi-lsp` —
-# editors/helix/languages.toml runs it by name and the Zed extension does
-# `worktree.which("nomi-lsp")` — so shipping only `nomi` would leave every
-# editor on the from-source path. `nomi build` looks for `nomi-vm` beside
+# A release carries three binaries per platform: `nomi` (the CLI, whose
+# `nomi lsp` is the language server every editor integration launches),
+# `nomi-vm` (the VM: `nomi build` appends a program to it, and it runs a
+# .nomic file) and `nomi-vm-nonet` (the VM without the network and
+# WebAssembly families). `nomi build` looks for each runner beside
 # `nomi` (internal/runners/prebuilt.go). A release `nomi` never builds a
 # runner, so the release ships every runner `nomi build` can
 # ask for. nomi-vm must come from the same commit as `nomi`, which `nomi build`
@@ -101,7 +100,7 @@ targets=(
 )
 
 # The WebAssembly targets ship only nomi-vm (and for wasip1 its reactor):
-# `nomi` and `nomi-lsp` do not run there.
+# `nomi` does not run there.
 vm_targets=(
 	"js/wasm"
 	"wasip1/wasm"
@@ -112,13 +111,12 @@ vm_targets=(
 wasip1_reactor="nomi-vm-reactor:./cmd/nomi-vm-reactor"
 wasip1_reactor_nonet="nomi-vm-reactor-nonet:./cmd/nomi-vm-reactor"
 
-# The three commands. `nomi-wasm` and `nomi-docgen` are deliberately absent:
+# The binaries. `nomi-wasm` and `nomi-docgen` are deliberately absent:
 # nomi-wasm is a browser artifact built by scripts/build-tour-wasm.sh for the
 # tour, and nomi-docgen generates reference pages at build time and is never
 # installed by a user.
 binaries=(
 	"nomi:./cmd/nomi"
-	"nomi-lsp:./cmd/nomi-lsp"
 	"nomi-vm:./cmd/nomi-vm"
 	"nomi-vm-nonet:./cmd/nomi-vm"
 )
@@ -143,10 +141,10 @@ buildinfo() {
 	"$tools_dir/gobuildinfo" "$1"
 }
 
-# `nomi` and `nomi-lsp` embed the stdlib's lowering (internal/irbuild's std
-# bundle), its interfaces and facts (std/shared.go) and its base modules'
-# state (std/state.go), so they never analyze or lower std at startup and
-# do not build the base modules on their first run. stdbundlegen makes all
+# `nomi` embeds the stdlib's lowering (internal/irbuild's std bundle), its
+# interfaces and facts (std/shared.go) and its base modules' state
+# (std/state.go), so it never analyzes or lowers std at startup and does not
+# build the base modules on its first run. stdbundlegen makes all
 # three once, natively, from this tree, and writes a `go build -overlay`
 # file that supplies them under the nomi_stdbundle tag. None depends on the
 # target platform; each records the stdlib's digest, the bundle the
@@ -281,7 +279,7 @@ for target in "${all_targets[@]}"; do
 		overlay=()
 		case "$name" in
 		*-nonet) tags="nomi_nonet,nomi_nowasm" ;;
-		nomi | nomi-lsp)
+		nomi)
 			tags="nomi_stdbundle"
 			overlay=(-overlay "$bundle_dir/overlay.json")
 			;;
