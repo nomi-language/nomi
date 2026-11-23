@@ -505,6 +505,11 @@ func (c *checker) boundHelp(concrete Type, bound *InterfaceType) string {
 	if help, ok := c.structuralBoundHelp(concrete, bound); ok {
 		return help
 	}
+	if part := c.partLackingBound(concrete, bound); part != nil {
+		// Its impl asks bound of a part that lacks it, so the help is the
+		// part's: an `Option<Foo>` is Display only where Foo is.
+		return fmt.Sprintf("`%s` is %s when `%s` is, and `%s` is not: %s", name, bound.Name, part, part, c.boundHelp(part, bound))
+	}
 	ownsType := programDeclares(concrete)
 	origin, _ := nominalOrigin(resolveTypeVar(concrete))
 	if !ownsType && IsStdlibKey(bound.Origin) {
@@ -991,4 +996,18 @@ func (c *checker) unmetDemandMiss(t Type, bound, taken *InterfaceType) boundsMis
 		}
 	}
 	return miss
+}
+
+// partLackingBound is the type argument of which concrete's impl of bound
+// asks bound itself and which lacks it (missAtOwnParts), for the help that
+// names it: an `Option<Foo>` is Display only where Foo is. Nil where no
+// unmet where bound of the impl names bound.
+func (c *checker) partLackingBound(concrete Type, bound *InterfaceType) Type {
+	unmet, _ := c.unmetImplBounds(concrete, bound)
+	for _, u := range unmet {
+		if sameNominalIdentity(u.bound.Origin, u.bound.Name, bound.Origin, bound.Name) {
+			return u.arg
+		}
+	}
+	return nil
 }
