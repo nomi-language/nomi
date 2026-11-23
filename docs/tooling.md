@@ -845,6 +845,7 @@ A call to one of these public std functions has the effect its row names, the na
 | `std::process::testing` | `testing.run` |
 | `std::random` | `Seed.from_os`, `random.secure_bytes` |
 | `std::sessions` | `Session.new`, `sessions.with_session`, `sessions.write` |
+| `std::signals` | `signals.each`, `signals.receiver` |
 | `std::signatures` | `PrivateKey.generate_ecdsa_p256`, `PrivateKey.generate_ed25519`, `PrivateKey.generate_rsa`, `signatures.sign`, `signatures.sign_with` |
 | `std::sql::testing` | `Fake.new`, `testing.conformance`, `testing.conformance_answer`, `testing.rules` |
 | `std::storage` | `storage.handler`, `storage.local`, `storage.local_dir` |
@@ -1986,7 +1987,7 @@ export default defineConfig({
 
 ### Effect classes
 
-A std host function that acts outside the program in a way some target cannot has an effect class: `files` for std::fs's, `processes` for std::process's, `network` for std::http's requests, `connect` for std::net's, std::tls's and std::udp's dials, a Unix socket's included, and std::net's lookups, and `listen` for a server, a listener or a bound datagram socket. Every target has `files`, a `js/wasm` module's in memory. A `js/wasm` module sends HTTP requests through the browser's `fetch` but cannot open other connections, start programs or serve; a `wasip1/wasm` module has none of the four.
+A std host function that acts outside the program in a way some target cannot has an effect class: `files` for std::fs's, `processes` for std::process's, `network` for std::http's requests, `connect` for std::net's, std::tls's and std::udp's dials, a Unix socket's included, and std::net's lookups, and `listen` for a server, a listener or a bound datagram socket. Every target has `files`, a `js/wasm` module's in memory. A `js/wasm` module sends HTTP requests through the browser's `fetch` but cannot open other connections, start programs or serve; a `wasip1/wasm` module has none of the four. std::signals has no class: a program that receives signals builds for every target, and where none arrives (Windows, a browser, WASI) `signals.receiver` answers `Err(Unsupported)`, so a command line tool subscribes where it can.
 
 `nomi build` walks what `main`, the boot and the exported functions can reach, and refuses a program that reaches a call of a class its target lacks. It writes nothing and lists each call in the program's own code that reaches the class, at that call: the std function it calls (`fs.read_text`), the host function that one reaches (`fs/host.read_text`), and the functions the call is reached through. A hint follows, to build for another target or pass `--allow-unsupported <class>`.
 

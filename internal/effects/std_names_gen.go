@@ -90,6 +90,7 @@ var stdNames = []string{
 	"std::secret",
 	"std::sessions",
 	"std::sets",
+	"std::signals",
 	"std::signatures",
 	"std::sql",
 	"std::sql::testing",

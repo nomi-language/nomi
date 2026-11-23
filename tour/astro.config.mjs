@@ -111,6 +111,7 @@ const referenceItems = [
 		'secret',
 		'sessions',
 		'sets',
+		'signals',
 		'signatures',
 		'sql',
 		'sql/testing',
