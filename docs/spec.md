@@ -3093,7 +3093,12 @@ declare its own, which shadows it. A function whose signature does not name
 the block's `T` does not depend on it, and a call to it names no instance
 (`Span.seven()`). Its body may not name that `T` either:
 `` `T` is `Span`'s type parameter, and `seven`'s signature does not determine it ``.
-The same holds in an inherent block on an interface (`impl Iter<T>`).
+The same holds in an inherent block on an interface (`impl Iter<T>`). A
+function of an interface impl may use the block's `T` whatever its
+signature names, since a call through the interface names the implementor,
+and so `T`: in `impl Unit for Wrap<T> where T: Unit`, `fn symbol() -> String`
+may call `T.symbol()`, and `Unit.symbol<Wrap<Meters>>()` runs it with `T` as
+`Meters`.
 
 A generic function is instantiated for each tuple of type arguments it is
 called with. A generic function that reaches itself, directly or through
@@ -3438,7 +3443,12 @@ f1 = Some<Int>(42)
 
 A type argument is a type annotation: a name that is no type is
 `unknown type "Nope"` at the name (`ident<Nope>(1)`). Explicit type
-arguments are an ordinary call form, usable on any call.
+arguments are an ordinary call form, a pipe stage's included
+(`2 |> pick<String>()`). A call writes one for each type parameter its
+function takes, so a function with no type parameters takes none:
+`g<Int>()` for `fn g() -> Int` is `expected 0 type argument(s), got 1`. A
+function value, a lambda bound to a name included, is never generic and
+takes none either.
 
 A binding whose type carries any concrete information is determined, even
 with a parameter still open: `x = Ok(42)` is a `Result<Int, ?>`, and
@@ -5584,11 +5594,17 @@ names a file, a type, an interface or a bounded type parameter:
 
 An interface-qualified call selects the impl for the concrete type bound to
 `self` by the arguments, or by an explicit type argument for a function with
-no `self` parameter (`FromJson.from_json<User>(json)`). A function whose
-signature names neither `self` nor a type parameter of its own takes the
-implementor as its one type argument (`Unit.symbol<Meters>()` for `fn symbol()
--> String`), and in a generic body that may be a type parameter
-(`Unit.symbol<P>()` under `where P: Unit`). A pipe chains qualified calls:
+no `self` parameter (`FromJson.from_json<User>(json)`). Its type arguments
+name the implementor first, then the function's own type parameters in
+order, and the implementor may stand alone when the arguments determine the
+rest: for `fn conv<U>(u: U) -> String`, `Conv.conv<Money, Int>(5)` and
+`Conv.conv<Money>(5)` both run Money's `conv` at `Int`, and
+`Conv.conv<Money, Int, Int>(5)` is
+`expected 1 or 2 type argument(s), got 3`. So a function whose signature names neither `self` nor a type parameter
+of its own takes the implementor as its one type argument
+(`Unit.symbol<Meters>()` for `fn symbol() -> String`), and in a generic body
+that may be a type parameter (`Unit.symbol<P>()` under `where P: Unit`). A
+pipe chains qualified calls:
 `x |> Shape.area() |> Display.to_string()`.
 
 ### Pipes
@@ -8364,7 +8380,8 @@ a `Scale` value can be used at are `Scale`, `Debug`, `Equatable` and
   `e`, a `Sized`: its result is `self`, the implementor's own type, and a
   `Sized` value does not say which implementor it holds ``. A function with
   no `self` parameter called through the interface is an error unless a type
-  argument names the implementor (`Sized.make<Pot>(1)`), the expected type
+  argument names the implementor (`Sized.make<Pot>(1)`; it comes before the
+  function's own, as in `Conv.conv<Money, Int>(5)`), the expected type
   does (`p: Pot = Sized.make(1)`), or the call is in one of the interface's
   defaults: `` `Sized.make` has no `self`
   parameter, so this call does not say which implementor of Sized runs ``.

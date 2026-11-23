@@ -293,9 +293,24 @@
 // converts below its top. The rules and their reasons are in
 // expected_seed.go. An interface's function called through the interface
 // is a generic call in `self` even where its signature names no `self`
-// (unnamedSelfOf), so `Unit.symbol<Meters>()` solves `self` from its one
-// type argument and records the impl it reaches, as a call whose argument
-// is a `self` does.
+// (unnamedSelfOf, callIsGeneric), so `Unit.symbol<Meters>()` solves `self`
+// from its type argument and records the impl it reaches, as a call whose
+// argument is a `self` does.
+//
+// Explicit type arguments are bound by one function, bindTypeArgs, for
+// every form of call: checkGenericCall, checkPipe's generic stage, the
+// non-generic paths of both, and the operator-interface routes. The type
+// parameters they bind are callTypeParams': through an interface the
+// implementor first, then the function's own, with the implementor alone
+// allowed; for any other declared function its own; for a function value
+// none, since a value is never generic. A wrong count or a name that is no
+// type is reported there once, and the call then has no type.
+//
+// A function of an interface impl block may name every type parameter of
+// the block in its body, whatever its signature names, since a call
+// through the interface names the implementor; a function of an inherent
+// block names only those its signature does (ownerTypeParams,
+// owner_type_params.go).
 //
 // # Elaboration
 //
