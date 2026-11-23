@@ -664,9 +664,8 @@
 // as `==` does), and `Int.add(a, b)` in `arithmetic`'s; by any other
 // impl, the call of it the record names, which the routes after the
 // switch plan (`recordedCallPlan`); by shape, Equatable's as `==` by
-// shape, Hashable's as a tuple's or a
-// record's mix (`tupleHashCall`) or the hash a Map key of the type takes
-// (`hashValue`: a derived Hashable among them, which writes no function),
+// shape, Hashable's as the hash a Map key of the type takes (`hashValue`:
+// a tuple, a record and a derived Hashable, which writes no function),
 // Comparable's as a tuple's lexicographic compare
 // (`tupleCompareCall`); by dispatch, Equatable's as `==` over interface
 // values, Hashable's as the Map key hash of the held value, or on a value
@@ -1811,8 +1810,8 @@
 // its type; a std container or leaf (`List<Int>`, `Range`, `Regex`,
 // `Bytes`) is boxed under its type's name (`irBoxPlan`), and so is a tuple
 // or anonymous record (`h: Hashable = (1, 2)`, `irStructuralBoxes`), whose
-// `Hashable.hash` thunk is the derive mix a direct call lowers
-// (`tupleHashOf`, irtuplehash.go), whose Display is a container's
+// `Hashable.hash` thunk is the VM's `hash_value` a direct call lowers
+// (`hashValueOf`), whose Display is a container's
 // structural rendering (`irDisplayErasedContainer`, the VM's
 // `displayShape`), and whose `ToJson.to_json` thunk is the object of
 // its fields a direct call lowers (`recordToJsonOf`, irrecordjson.go, which
