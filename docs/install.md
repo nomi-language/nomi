@@ -75,13 +75,14 @@ Nomi source binds no Go code. The first-party `lib/` modules, the SQLite
 driver and image among them, run their C engines as WebAssembly, so a
 project of them needs no Go either.
 
-A release `nomi` needs no Go, except to download a private module its
-proxies send `direct`, which the `go` on `PATH` downloads (the tooling
-reference's "Private modules"). Its release ships every
-`nomi-vm` `nomi build` appends a program to, for every target, and a
-program importing `std::compiler` gets one from a second archive per
-target. `nomi build` downloads a `nomi-vm` that is not installed beside
-`nomi` from the release and checks it against the release's checksums.
+A release is one file per platform, `nomi`, which needs no Go, except to
+download a private module its proxies send `direct`, which the `go` on
+`PATH` downloads (the tooling reference's "Private modules"). It carries
+the `nomi-vm` builds `nomi build` appends a program to for its own
+platform, so building an executable there needs nothing else and no
+network. For another platform, and for a program importing
+`std::compiler`, `nomi build` downloads the `nomi-vm` it needs from the
+release and checks it against the release's checksums.
 A release is also a set of git tags: one for the compiler and one per
 `lib/` module (`lib/markdown/v0.5.0`), since the Go module proxy serves a
 module in a subdirectory only from a tag with its directory in front. A

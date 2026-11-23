@@ -13202,10 +13202,13 @@ type Family struct {
 	Names []string
 }
 
-// Families are the optional families. `nomi build` appends a program that
-// reaches none of their crossings to the lean runner, built with every
-// family's tag (families.LeanTags), and a runner refuses before it runs
-// a program that reaches a family it does not link.
+// Families are the optional families. The runners come in two tiers,
+// never a combination: the lean one, built with every family's tag
+// (families.LeanTags), has none, and the full one has every family, so
+// a new family joins the full tier and adds no runner. `nomi build`
+// appends a program that reaches none of their crossings to the lean
+// runner, and a runner refuses before it runs a program that reaches a
+// family it does not link.
 func Families() []Family {
 	return []Family{
 		{Family: families.All[0], Linked: hasNet, Names: []string{

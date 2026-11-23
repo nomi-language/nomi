@@ -269,10 +269,13 @@ func familiesFunc(rows string) []byte {
 		"\t// with their adapters.\n\tLinked bool\n" +
 		"\t// Names is every crossing whose adapter calls the family's package,\n" +
 		"\t// sorted.\n\tNames []string\n}\n\n" +
-		"// Families are the optional families. `nomi build` appends a program that\n" +
-		"// reaches none of their crossings to the lean runner, built with every\n" +
-		"// family's tag (families.LeanTags), and a runner refuses before it runs\n" +
-		"// a program that reaches a family it does not link.\n" +
+		"// Families are the optional families. The runners come in two tiers,\n" +
+		"// never a combination: the lean one, built with every family's tag\n" +
+		"// (families.LeanTags), has none, and the full one has every family, so\n" +
+		"// a new family joins the full tier and adds no runner. `nomi build`\n" +
+		"// appends a program that reaches none of their crossings to the lean\n" +
+		"// runner, and a runner refuses before it runs a program that reaches a\n" +
+		"// family it does not link.\n" +
 		"func Families() []Family {\n\treturn []Family{\n" + rows + "\t}\n}\n")
 }
 

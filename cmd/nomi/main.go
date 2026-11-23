@@ -124,7 +124,7 @@ const usage = `usage:
                                         build a folder that runs the program in a browser,
                                         with the files of its web/ folder (or --static's)
                                         copied in
-  nomi build-vm [--target <goos>/<goarch>] [--compiler] [--no-network] [-o <out>]
+  nomi build-vm [--target <goos>/<goarch>] [--compiler | --no-network] [-o <out>]
                                         write nomi-vm itself, with no program (default nomi-vm);
                                         --no-network writes the smaller one for programs
                                         that never use std::http, std::net, std::tls or std::wasm
