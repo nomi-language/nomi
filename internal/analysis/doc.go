@@ -896,11 +896,15 @@
 // each writes: written, derived, or the universal Debug the front end
 // writes for an opaque or host type. detectImplCollisions groups every
 // block of the program (programImplBlocks, each file's ImplBlocks) by its
-// record: the interface's identity, the receiver's declaration and the
-// interface's type arguments (implBlockGroupKey). So two empty `impl
-// Marked for P` blocks are a duplicate, `impl From<A> for T` and `impl
-// From<B> for T` are not, and neither are impls of two interfaces of one
-// name. The universal Debug yields to an explicit one in its group
+// record: the interface's identity and the receiver's declaration
+// (implBlockGroupKey), then by the interface's type arguments compared as
+// types (instantiationsOf), never by their names. So two empty `impl
+// Marked for P` blocks are a duplicate. `impl From<A> for T` and `impl
+// From<B> for T` are not, `impl From<a.Error> for T` and `impl
+// From<b.Error> for T` for two files' `Error` are not, and impls of two
+// interfaces of one name are not. The error names a type argument by its
+// module (`From<a.Error>`) where another instantiation prints the same.
+// The universal Debug yields to an explicit one in its group
 // (ImplPrecedence). A derive beside a hand-written impl in one module is
 // the derive conflict. A build over the stdlib's base groups its own
 // blocks with the base's blocks of the same keys
