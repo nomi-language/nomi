@@ -43,6 +43,7 @@ func TestStdObjects_HowListedBodiesLowerShared(t *testing.T) {
 		}
 	}()
 	idx := buildStdlibIndex()
+	insts := newStdInstances(idx, newDeclineCensus(DeclineHooks{}))
 	total := map[string]int{}
 	lowered, all := 0, 0
 	for _, module := range moved {
@@ -64,6 +65,11 @@ func TestStdObjects_HowListedBodiesLowerShared(t *testing.T) {
 				// Recorded as "key|reason" (emitStdFunc).
 				_, why, _ := strings.Cut(rec, "|")
 				class = "body: " + why
+				if insts.stdUnretainedMonoBody(f) {
+					// Not a decline: it reaches a generic template, and each
+					// program builds it as an instance with no arguments.
+					class = "built per program: " + why
+				}
 			}
 			classes[class] = append(classes[class], f.key)
 		}
