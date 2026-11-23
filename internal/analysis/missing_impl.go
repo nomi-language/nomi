@@ -259,16 +259,12 @@ func (idx *ProjectImplIndex) missingImplError(iface, typeName string, recs []Rec
 		shown = throughFile(primary.TypeOrigin, typeName)
 	}
 
-	var b strings.Builder
-	fmt.Fprintf(&b, "no impl of `%s` for `%s` (required via %s)",
-		shownIface, shown, formatRecordingVia(primary))
-
 	e := TypeError{
 		Line:    primary.Pos.Line,
 		Col:     primary.Pos.Col,
-		Message: b.String(),
+		Message: fmt.Sprintf("no impl of `%s` for `%s` (%s)", shownIface, shown, requiredClause(primary)),
 		File:    primary.Pos.File,
-	}
+	}.WithHint(implBoundNote(primary))
 
 	// Every other Recording in the program's own code is a related
 	// location. A std one is not: it is a site inside std's own bodies or
@@ -280,7 +276,7 @@ func (idx *ProjectImplIndex) missingImplError(iface, typeName string, recs []Rec
 			continue
 		}
 		e = e.WithRelated(RelatedInfo{File: rec.Pos.File, Line: rec.Pos.Line, Col: rec.Pos.Col,
-			Message: "also required here via " + formatRecordingVia(rec)})
+			Message: "also required here " + requiredBy(rec)})
 	}
 
 	if typeDecls != nil && shown == typeName {
@@ -718,7 +714,7 @@ func (c *checker) boundError(line, col int, concrete Type, bound *InterfaceType,
 		return true
 	}
 	if c.boundsMissOf(concrete, bound) != missNotByBounds {
-		c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.recPos(line, col), RecordingKindGenericBoundCheck)
+		c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.site(line, col, RecordingKindGenericBoundCheck))
 		return false
 	}
 	end := TypeError{}
@@ -768,60 +764,87 @@ func boundAt(bound *InterfaceType, param string, concrete Type) *InterfaceType {
 	return &InterfaceType{Name: bound.Name, TypeArgs: args}
 }
 
-// formatRecordingVia renders the demand-site kind in user-relevant
-// terms. For derive-sourced Recordings, unpacks the DeriveCtx into the
-// "via" clause naming the derive declaration and (when known) the
-// offending field.
-func formatRecordingVia(rec Recording) string {
+// requiredClause is what a missing-impl report says made the demand rec
+// records, in the program's terms: "required by parameter `x` of
+// `shown`", "required to interpolate it", "required via `derive Display
+// for Wrapper`, field `u`". The one rendering of a RecordingKind;
+// TestEveryRecordingKindSaysWhatRequiredIt holds it to every kind.
+func requiredClause(rec Recording) string {
+	return "required " + requiredBy(rec)
+}
+
+// requiredBy is requiredClause after its "required ".
+func requiredBy(rec Recording) string {
 	switch rec.Kind {
 	case RecordingKindCallSite:
-		return "call site"
+		return "via call site"
+	case RecordingKindInterpolation:
+		return "to interpolate it"
+	case RecordingKindArgument:
+		if rec.Param != "" {
+			return fmt.Sprintf("by parameter `%s` of `%s`", rec.Param, rec.Callee)
+		}
+		return fmt.Sprintf("by argument %d of `%s`", rec.Arg, rec.Callee)
 	case RecordingKindTypedLiteralSlot:
-		return "typed-literal slot"
+		if rec.Tag != "" {
+			return fmt.Sprintf("by this `%s` slot", rec.Tag)
+		}
+		return "by a typed literal's slot"
 	case RecordingKindGenericBoundCheck:
-		return "generic where bound check"
+		return "by a `where` bound"
 	case RecordingKindInterfaceTypedParam:
-		return "interface-typed param/field"
+		return "by the interface type declared for it"
 	case RecordingKindDeriveSynth:
 		if rec.Derive != nil {
 			if rec.Derive.FieldName != "" {
-				return fmt.Sprintf("`derive %s for %s`, field `%s`",
+				return fmt.Sprintf("via `derive %s for %s`, field `%s`",
 					rec.Derive.Iface, rec.Derive.TypeName, rec.Derive.FieldName)
 			}
-			return fmt.Sprintf("`derive %s for %s`",
+			return fmt.Sprintf("via `derive %s for %s`",
 				rec.Derive.Iface, rec.Derive.TypeName)
 		}
-		return "a derive"
+		return "via a derive"
 	case RecordingKindDerivePayload:
 		if rec.Derive != nil {
-			return fmt.Sprintf("`derive %s for %s` (an interpolated payload)",
+			return fmt.Sprintf("via `derive %s for %s` (an interpolated payload)",
 				rec.Derive.Iface, rec.Derive.TypeName)
 		}
-		return "a derive's interpolated payload"
+		return "via a derive's interpolated payload"
 	case RecordingKindEqualityOperator:
 		if rec.Op != "" {
-			return fmt.Sprintf("equality operator `%s`", rec.Op)
+			return fmt.Sprintf("via equality operator `%s`", rec.Op)
 		}
-		return "equality operator"
+		return "via equality operator"
 	case RecordingKindOrderingOperator:
 		if rec.Op != "" {
-			return fmt.Sprintf("ordering operator `%s`", rec.Op)
+			return fmt.Sprintf("via ordering operator `%s`", rec.Op)
 		}
-		return "ordering operator"
+		return "via ordering operator"
 	case RecordingKindOperator:
 		if rec.Op == "in" {
-			return "membership test `in`"
+			return "via membership test `in`"
 		}
 		if rec.Op != "" {
 			if opIface, ok := operatorInterfaceForOp(rec.Op); ok {
-				return fmt.Sprintf("%s operator `%s`", opIface.Verb, rec.Op)
+				return fmt.Sprintf("via %s operator `%s`", opIface.Verb, rec.Op)
 			}
-			return fmt.Sprintf("operator `%s`", rec.Op)
+			return fmt.Sprintf("via operator `%s`", rec.Op)
 		}
-		return "operator"
+		return "via operator"
 	default:
-		return "unknown"
+		return "via an unknown site"
 	}
+}
+
+// implBoundNote says which impl's where bound asked the demand rec
+// records, when one did (Recording.Bound): "`Measure<P>`'s `Display` impl
+// requires `P: Unit2`". "" for a demand the site made itself.
+func implBoundNote(rec Recording) string {
+	b := rec.Bound
+	if b.Iface == "" {
+		return ""
+	}
+	return fmt.Sprintf("`%s`'s `%s` impl requires `%s: %s`", b.Receiver, b.Iface, b.Param, b.Bound)
 }
 
 // boundsMiss is how a type misses an interface by the where bounds of its

@@ -185,11 +185,11 @@ func (c *checker) instantiateFuncRef(node ast.Node, ty, expected Type) Type {
 		concrete := resolveTypeVar(subs[tp])
 		subs[tp] = concrete
 		for _, bound := range tp.Bounds {
-			if !typeImplementsInterface(c, concrete, bound, c.recPos(line, col), RecordingKindGenericBoundCheck) {
+			if !typeImplementsInterface(c, concrete, bound, c.site(line, col, RecordingKindGenericBoundCheck)) {
 				c.boundError(line, col, concrete, bound, tp.Name_)
 				continue
 			}
-			c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.recPos(line, col), RecordingKindGenericBoundCheck)
+			c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.site(line, col, RecordingKindGenericBoundCheck))
 		}
 	}
 	c.recordWhereBoundDemands(ft, subs, line, col, col)

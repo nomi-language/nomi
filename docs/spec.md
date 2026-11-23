@@ -466,7 +466,7 @@ and no `\'`.
 `${expr}` interpolates the value of `expr`, which runs when the string is
 built. Interpolation calls `Display.to_string` on the value, so its type must
 implement `Display` (§12); `"${Unit}"` is
-`` no impl of `Display` for `Unit` (required via call site) ``. A `$` not
+`` no impl of `Display` for `Unit` (required to interpolate it) ``. A `$` not
 followed by `{` is text (`$5`, `$$`), and `$${n}` is a `$` followed by an
 interpolation. `#`, `#{` and braces are text.
 
@@ -7897,7 +7897,13 @@ end
   element or `Map` key, an interpolation, `dbg`, a bound, a parameter
   typed with the interface and a typed literal's slot. With a
   `Measure<Bare>` whose `Bare` does not implement `Scale`, `[m] == [m]` is
-  the error ``no impl of `Scale` for `Bare` ``. A value whose part lacks the
+  the error ``no impl of `Scale` for `Bare` ``. The error says what the
+  program wrote that required it and which impl asked it: passed to `fn
+  shown(x: Display)`, `m` is ``no impl of `Scale` for `Bare` (required by
+  parameter `x` of `shown`)``, with the note `` `Measure<P>`'s `Display`
+  impl requires `P: Scale` ``; in an `Html` template's slot it is ``(required by
+  this `Html` slot)``, and interpolated, ``(required to interpolate it)``.
+  A value whose part lacks the
   interface a parameter or slot takes is that position's error, which
   names the whole value: an `Option<Bool>` in an `Html` element's content
   is ``element content does not show an `Option<Bool>` ``.
@@ -8612,7 +8618,7 @@ and `dbg` call `Debug.inspect`.
 
 **`Display` is opt-in.** A type has it through an impl or `derive Display`.
 Rendering a value without it is a compile error: `"${p}"` is ``no impl of
-`Display` for `P` (required via call site)``, with the help ``add `derive
+`Display` for `P` (required to interpolate it)``, with the help ``add `derive
 Display` to `P` or write an `impl Display for P` block``, and `io.print(p)` is ``P does not implement Display
 (required by `where T: Display`)``. A function value has no `Display`: ``no impl
 of `Display` for `(Int) -> Int`; a function value has no `Display` ``. A tuple

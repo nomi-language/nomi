@@ -503,6 +503,18 @@
 // ToHtml is taken), the error is the position's own, naming the whole
 // value and what the position takes, and no demand is recorded beside it.
 //
+// A demand's Recording says what the program wrote that made it, which a
+// missing-impl report renders (requiredClause): an argument's parameter
+// and the function as the call writes it (argSite), an `Html` template's
+// or a typed literal's slot by its tag (slotSite), an interpolation. The
+// slot of a template's expansion is the template's, not the parameter of
+// the std/html function it calls (htmlSlotTags). The bound an impl's
+// where clause asks of a part of another interface than the demand's
+// rides on the demand it records (Recording.Bound), so a Measure<Bare>
+// passed to `fn shown(x: Display)` is `no impl of `Unit2` for `Bare`
+// (required by parameter `x` of `shown`)`, with the note that
+// `Measure<P>`'s `Display` impl requires `P: Unit2`.
+//
 // A derive's parts are demanded when the checker meets the derive's impl
 // block (checkDerivedParts), after types and impl templates are built: at
 // each part's type (eachDeclPart, partType) over the block's own type
