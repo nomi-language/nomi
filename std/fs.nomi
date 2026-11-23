@@ -113,7 +113,20 @@ end
 
 derive Equatable for Entry
 
-/// What `fs.metadata` returns about a path.
+/// What `fs.metadata` returns about a path. The fields after `mode` are
+/// what a file system may not keep, each `None` where it keeps none:
+///
+/// | Field | macOS | Linux | Windows | wasip1 | Memory |
+/// |---|---|---|---|---|---|
+/// | `accessed` | yes | yes | yes | yes | yes |
+/// | `changed` | yes | yes | no | yes | yes |
+/// | `created` | yes | no | yes | no | yes |
+/// | `links` | yes | yes | yes | yes | not for a directory |
+/// | `device`, `inode` | yes | yes | yes | yes | yes |
+/// | `owner` | yes | yes | no | no | once `fs.set_owner` sets it |
+///
+/// On Windows a symlink that `fs.link_metadata` describes as itself has
+/// no `links`, `device` or `inode`.
 pub struct Metadata
     kind: Kind
     /// The size in bytes. A directory's is what its file system reports:
@@ -121,11 +134,55 @@ pub struct Metadata
     size: Int
     /// When the contents last changed.
     modified: Instant
-    /// The permission bits, such as `0o644`.
+    /// The permission bits, such as `0o644`, with the setuid (`0o4000`),
+    /// setgid (`0o2000`) and sticky (`0o1000`) bits when they are set.
     mode: Int
+    /// When the contents were last read. A disk may not note every read:
+    /// Linux by default notes one only when the time it holds is before
+    /// the last change or a day old. Memory notes none, and only
+    /// `fs.set_times` and `fs.touch` set it there.
+    accessed: Option<Instant> = None
+    /// When the contents or the metadata (the mode, the owner, the times,
+    /// the names) last changed.
+    changed: Option<Instant> = None
+    /// When the file was made. Linux keeps it, but only `statx` reads it,
+    /// which Go's syscall package does not call.
+    created: Option<Instant> = None
+    /// How many names the file has: 1, and more once `fs.create_link`
+    /// gives it another.
+    links: Option<Int> = None
+    /// The device the file is on: on Windows, the volume's serial number.
+    device: Option<Int> = None
+    /// The file's number on its device, which every name of one file
+    /// shares: on Windows, the file index. `fs.same_file` compares the two.
+    inode: Option<Int> = None
+    /// The numbers of the user and group that own the file. Windows owns a
+    /// file by a security identifier, which is no number.
+    owner: Option<Owner> = None
 end
 
 derive Equatable for Metadata
+
+/// The user and group that own a file, by number, as a tar header records
+/// them. `fs.user_name` and `fs.group_name` look up their names.
+pub struct Owner
+    user_id:  Int
+    group_id: Int
+end
+
+derive Equatable for Owner
+
+/// What `fs.disk_usage` answers about a file system, in bytes.
+pub struct DiskUsage
+    /// The file system's size.
+    total: Int
+    /// What is free, the part kept back for the administrator included.
+    free: Int
+    /// What of `free` this program's user may still write.
+    available: Int
+end
+
+derive Equatable for DiskUsage
 
 /// The write mode as its crossing carries it.
 fn mode_code(mode: WriteMode) -> Int64
@@ -1213,10 +1270,41 @@ pub fn link_metadata(path: String) -> Result<Metadata, Error>
 end
 
 // The Metadata of a crossing's fields.
-fn metadata_of(path: String, fields: List<Int>) -> Result<Metadata, Error>
+fn metadata_of(path: String, fields: List<Option<Int>>) -> Result<Metadata, Error>
     case fields
-        [kind, size, modified, mode] ->
-            Ok(Metadata{kind: kind_at(kind), size:, modified: Instant.from_nanos(modified), mode:})
+        [
+            Some(kind),
+            Some(size),
+            Some(modified),
+            Some(mode),
+            accessed,
+            changed,
+            created,
+            links,
+            device,
+            inode,
+            user_id,
+            group_id,
+        ] ->
+            owner =
+                case (user_id, group_id)
+                    (Some(user_id), Some(group_id)) -> Some(Owner{user_id:, group_id:})
+                    _                               -> None
+                end
+
+            Ok(Metadata{
+                kind: kind_at(kind),
+                size:,
+                modified: Instant.from_nanos(modified),
+                mode:,
+                accessed: Option.map(accessed, Instant.from_nanos),
+                changed:  Option.map(changed, Instant.from_nanos),
+                created:  Option.map(created, Instant.from_nanos),
+                links:,
+                device:,
+                inode:,
+                owner:,
+            })
 
         _ ->
             Err(Error.Other{operation: "metadata", path:, code: "EINVAL"})
@@ -1285,6 +1373,221 @@ end
 //
 pub fn set_mode(path: String, mode: Int) -> Result<Unit, Error>
     Dir.set_mode(Dir{files: host.here()}, path, mode)
+end
+
+/// Sets when what `path` names was last modified and last read, following
+/// a symlink: what an archive's extractor restores. A time left `None`
+/// stays as it is. A file system keeps a time as finely as it can: to the
+/// nanosecond on APFS, ext4 and in memory, to 100 nanoseconds on NTFS, and
+/// `fs.metadata` reads back what it kept.
+///
+/// ```nomi
+/// fs.set_times("out/notes.txt", modified: Some(entry.modified))?
+/// ```
+//! import std::fs::testing.{self, Sandbox}
+//!
+//! stamp = Instant.from_seconds(1_700_000_000)
+//!
+//! ran = testing.run(Sandbox{files: {"a.txt" => ""}}, fn ->
+//!     set_times("a.txt", modified: Some(stamp), accessed: Some(stamp))?
+//!     m = metadata("a.txt")?
+//!     Ok((m.modified, m.accessed))
+//! end)
+//!
+//! assert ran.value == Ok((stamp, Some(stamp)))
+//
+pub fn set_times(
+    path:     String,
+    modified: Option<Instant> = None,
+    accessed: Option<Instant> = None,
+) -> Result<Unit, Error>
+    Dir.set_times(Dir{files: host.here()}, path, modified:, accessed:)
+end
+
+/// Sets when what `path` names was last modified and last read to now,
+/// following a symlink, and makes an empty file there first when nothing
+/// is, as the `touch` command does. A missing directory above it is
+/// `NotFound` naming the directory. A build tool marks a target done with
+/// it.
+///
+/// ```nomi
+/// fs.touch("build/.stamp")?
+/// ```
+//! import std::fs::testing.{self, Sandbox}
+//!
+//! ran = testing.run(Sandbox{}, fn ->
+//!     touch("stamp")?
+//!     Ok((metadata("stamp")?).size)
+//! end)
+//!
+//! assert ran.value == Ok(0)
+//! assert testing.text(ran, "/work/stamp") == Some("")
+//
+pub fn touch(path: String) -> Result<Unit, Error>
+    Dir.touch(Dir{files: host.here()}, path)
+end
+
+/// Makes `path` a second name of the file at `target`: a hard link. Both
+/// names are one file, so a write through either is read through the
+/// other, `fs.metadata` answers the same `inode` and a `links` of 2 for
+/// each, and removing one name leaves the file under the other. A symlink
+/// at `target` gets the second name itself, not what it points to. A
+/// missing `target` is `NotFound`, a directory there `PermissionDenied`,
+/// and something already at `path` `AlreadyExists`. The two names must be
+/// on one file system: across two it is `Other` with the code `EXDEV`, as
+/// `fs.rename` answers.
+///
+/// ```nomi
+/// fs.create_link("backup/2026/photo.jpg", target: "backup/2025/photo.jpg")?
+/// ```
+//! import std::fs::testing.{self, Sandbox}
+//!
+//! ran = testing.run(Sandbox{files: {"a.txt" => "a"}}, fn ->
+//!     create_link("b.txt", target: "a.txt")?
+//!     write_text("b.txt", "b")?
+//!     Ok((read_text("a.txt")?, (metadata("a.txt")?).links, same_file("a.txt", "b.txt")?))
+//! end)
+//!
+//! assert ran.value == Ok(("b", Some(2), True))
+//
+pub fn create_link(path: String, target: String) -> Result<Unit, Error>
+    Dir.create_link(Dir{files: host.here()}, path, target:)
+end
+
+/// Sets the user and group that own what `path` names, by number,
+/// following a symlink: what an archive's extractor run as root restores.
+/// A user who is not root may give a file they own only a group they are
+/// in, and is otherwise refused with `PermissionDenied`. A number below 0
+/// or past 32 bits is `Other` with the code `EINVAL`. Windows owns a file
+/// by a security
+/// identifier, and WASI has no owners, so there it is
+/// `Unsupported{operation: "fs.set_owner", target: "windows"}` (or
+/// `"wasip1/wasm"`). In memory any owner is kept, and `fs.metadata` answers
+/// it.
+///
+/// ```nomi
+/// fs.set_owner("srv/data", user_id: 1000, group_id: 1000)?
+/// ```
+//! import std::fs::testing.{self, Sandbox}
+//!
+//! ran = testing.run(Sandbox{files: {"a.txt" => ""}}, fn ->
+//!     set_owner("a.txt", user_id: 1000, group_id: 100)?
+//!     Ok((metadata("a.txt")?).owner)
+//! end)
+//!
+//! assert ran.value == Ok(Some(Owner{user_id: 1000, group_id: 100}))
+//
+pub fn set_owner(path: String, user_id: Int, group_id: Int) -> Result<Unit, Error>
+    Dir.set_owner(Dir{files: host.here()}, path, user_id:, group_id:)
+end
+
+/// Sets the owner of the symlink at `path` itself, as `fs.set_owner` sets
+/// what a path names, without following it. Something that is not a
+/// symlink gets the owner as `fs.set_owner` gives it.
+///
+/// ```nomi
+/// fs.set_link_owner("current", user_id: 0, group_id: 0)?
+/// ```
+//! import std::fs::testing.{self, Sandbox}
+//!
+//! ran = testing.run(Sandbox{files: {"a.txt" => ""}, links: {"l" => "a.txt"}}, fn ->
+//!     set_link_owner("l", user_id: 7, group_id: 7)?
+//!     Ok(((link_metadata("l")?).owner, (metadata("l")?).owner))
+//! end)
+//!
+//! assert ran.value == Ok((Some(Owner{user_id: 7, group_id: 7}), None))
+//
+pub fn set_link_owner(path: String, user_id: Int, group_id: Int) -> Result<Unit, Error>
+    Dir.set_link_owner(Dir{files: host.here()}, path, user_id:, group_id:)
+end
+
+/// The name of the user numbered `id`, as the system's user database gives
+/// it, or `None` when it gives none. Each call looks it up again: on Linux
+/// it reads `/etc/passwd`, so a user only a directory service knows (LDAP)
+/// has no name there, and on macOS it asks the system's directory
+/// services. Windows numbers no users, and in memory, in a wasip1 module
+/// and inside `fs.within` no user has a name.
+///
+/// ```nomi
+/// owner = fs.user_name(id) |> Option.with_default("${id}")
+/// ```
+//! import std::fs::testing.{self, Sandbox}
+//!
+//! assert testing.run(Sandbox{}, fn -> user_name(0)).value == None
+//
+pub fn user_name(id: Int) -> Option<String>
+    host.owner_name(host.here(), id, False)
+end
+
+/// The name of the group numbered `id`, as `fs.user_name` names a user:
+/// from `/etc/group` on Linux.
+///
+/// ```nomi
+/// group = fs.group_name(id) |> Option.with_default("${id}")
+/// ```
+//! import std::fs::testing.{self, Sandbox}
+//!
+//! assert testing.run(Sandbox{}, fn -> group_name(0)).value == None
+//
+pub fn group_name(id: Int) -> Option<String>
+    host.owner_name(host.here(), id, True)
+end
+
+/// The size of the file system `path` is on, what is free on it and what
+/// this program's user may write, in bytes: `available` is at most `free`,
+/// which is at most `total`. Memory reports a size of 1 GiB, less what its
+/// files hold, and refuses nothing for space. WASI has no call that asks,
+/// so in a wasip1 module it is `Unsupported`.
+///
+/// ```nomi
+/// room = (fs.disk_usage(".")?).available
+/// ```
+//! import std::fs::testing.{self, Sandbox}
+//!
+//! ran = testing.run(Sandbox{files: {"a.txt" => "four"}}, fn -> disk_usage("."))
+//! gib = 1024 * 1024 * 1024
+//! assert ran.value == Ok(DiskUsage{total: gib, free: gib - 4, available: gib - 4})
+//
+pub fn disk_usage(path: String) -> Result<DiskUsage, Error>
+    Dir.disk_usage(Dir{files: host.here()}, path)
+end
+
+/// Makes the file at `path` `length` bytes long, dropping what is past it
+/// or adding zero bytes, as `File.truncate` does to an open file. A
+/// missing file is `NotFound`.
+///
+/// ```nomi
+/// fs.truncate("log.txt", 0)?
+/// ```
+//! import std::fs::testing.{self, Sandbox}
+//!
+//! ran = testing.run(Sandbox{files: {"a.txt" => "abcdef"}}, fn -> truncate("a.txt", 2))
+//! assert ran.value == Ok(Unit)
+//! assert testing.text(ran, "/work/a.txt") == Some("ab")
+//
+pub fn truncate(path: String, length: NonNegativeInt) -> Result<Unit, Error>
+    Dir.truncate(Dir{files: host.here()}, path, length)
+end
+
+/// Whether `a` and `b` name one file, following symlinks: two hard links,
+/// or a symlink and its target, are; a copy is not. It compares their
+/// `device` and `inode`, and is `Unsupported` on a file system that keeps
+/// neither.
+///
+/// ```nomi
+/// if fs.same_file(source, dest)? then return Ok(Unit)
+/// ```
+//! import std::fs::testing.{self, Sandbox}
+//!
+//! ran = testing.run(Sandbox{files: {"a.txt" => "a"}, links: {"l" => "a.txt"}}, fn ->
+//!     copy("a.txt", "c.txt")?
+//!     Ok((same_file("a.txt", "l")?, same_file("a.txt", "c.txt")?))
+//! end)
+//!
+//! assert ran.value == Ok((True, False))
+//
+pub fn same_file(a: String, b: String) -> Result<Bool, Error>
+    Dir.same_file(Dir{files: host.here()}, a, b)
 end
 
 fn kind_at(position: Int) -> Kind
@@ -1827,6 +2130,146 @@ impl Dir
     //
     pub fn set_mode(dir: Dir, path: String, mode: Int) -> Result<Unit, Error>
         host.set_mode(dir.files, path, mode)
+    end
+
+    /// Sets when what `path` under `dir` was last modified and last read,
+    /// as `fs.set_times` sets them.
+    //! import std::fs::testing.{self, Sandbox}
+    //!
+    //! d = testing.dir(Sandbox{files: {"a.txt" => ""}})
+    //! defer Dir.close(d)
+    //! stamp = Instant.from_seconds(1_700_000_000)
+    //! assert Dir.set_times(d, "a.txt", modified: Some(stamp)) == Ok(Unit)
+    //! assert Result.map(Dir.metadata(d, "a.txt"), fn m -> m.modified) == Ok(stamp)
+    //
+    pub fn set_times(
+        dir:      Dir,
+        path:     String,
+        modified: Option<Instant> = None,
+        accessed: Option<Instant> = None,
+    ) -> Result<Unit, Error>
+        host.set_times(
+            dir.files,
+            path,
+            Option.map(modified, Instant.as_nanos),
+            Option.map(accessed, Instant.as_nanos),
+        )
+    end
+
+    /// Sets the times of what `path` under `dir` names to now, making an
+    /// empty file there first when nothing is, as `fs.touch` does.
+    //! import std::fs::testing.{self, Sandbox}
+    //!
+    //! d = testing.dir(Sandbox{})
+    //! defer Dir.close(d)
+    //! assert Dir.touch(d, "stamp") == Ok(Unit)
+    //! assert Dir.read_text(d, "stamp") == Ok("")
+    //
+    pub fn touch(dir: Dir, path: String) -> Result<Unit, Error>
+        host.touch(dir.files, path)
+    end
+
+    /// Makes `path` under `dir` a second name of the file at `target`
+    /// under it, as `fs.create_link` does.
+    //! import std::fs::testing.{self, Sandbox}
+    //!
+    //! d = testing.dir(Sandbox{files: {"a.txt" => "a"}})
+    //! defer Dir.close(d)
+    //! assert Dir.create_link(d, "b.txt", target: "a.txt") == Ok(Unit)
+    //! assert Dir.same_file(d, "a.txt", "b.txt") == Ok(True)
+    //
+    pub fn create_link(dir: Dir, path: String, target: String) -> Result<Unit, Error>
+        host.create_link(dir.files, path, target)
+    end
+
+    /// Sets the user and group that own what `path` under `dir` names, as
+    /// `fs.set_owner` sets them.
+    //! import std::fs::testing.{self, Sandbox}
+    //!
+    //! d = testing.dir(Sandbox{files: {"a.txt" => ""}})
+    //! defer Dir.close(d)
+    //! assert Dir.set_owner(d, "a.txt", user_id: 1000, group_id: 100) == Ok(Unit)
+    //!
+    //! assert Result.map(Dir.metadata(d, "a.txt"), fn m -> m.owner)
+    //!     == Ok(Some(Owner{user_id: 1000, group_id: 100}))
+    //
+    pub fn set_owner(dir: Dir, path: String, user_id: Int, group_id: Int) -> Result<Unit, Error>
+        host.set_owner(dir.files, path, user_id, group_id, True)
+    end
+
+    /// Sets the owner of the symlink at `path` under `dir` itself, as
+    /// `fs.set_link_owner` does.
+    //! import std::fs::testing.{self, Sandbox}
+    //!
+    //! d = testing.dir(Sandbox{files: {"a.txt" => ""}, links: {"l" => "a.txt"}})
+    //! defer Dir.close(d)
+    //! assert Dir.set_link_owner(d, "l", user_id: 7, group_id: 7) == Ok(Unit)
+    //! assert Result.map(Dir.metadata(d, "a.txt"), fn m -> m.owner) == Ok(None)
+    //
+    pub fn set_link_owner(
+        dir:      Dir,
+        path:     String,
+        user_id:  Int,
+        group_id: Int,
+    ) -> Result<Unit, Error>
+        host.set_owner(dir.files, path, user_id, group_id, False)
+    end
+
+    /// The size, free bytes and available bytes of the file system `path`
+    /// under `dir` is on, as `fs.disk_usage` answers them.
+    //! import std::fs::testing.{self, Sandbox}
+    //!
+    //! d = testing.dir(Sandbox{})
+    //! defer Dir.close(d)
+    //! assert Result.map(Dir.disk_usage(d, "."), fn u -> u.total) == Ok(1024 * 1024 * 1024)
+    //
+    pub fn disk_usage(dir: Dir, path: String) -> Result<DiskUsage, Error>
+        case host.disk_usage(dir.files, path)?
+            [total, free, available] -> Ok(DiskUsage{total:, free:, available:})
+            _                        -> Err(Error.Other{operation: "statfs", path:, code: "EINVAL"})
+        end
+    end
+
+    /// Makes the file at `path` under `dir` `length` bytes long, as
+    /// `fs.truncate` does.
+    //! import std::fs::testing.{self, Sandbox}
+    //!
+    //! d = testing.dir(Sandbox{files: {"a.txt" => "abcdef"}})
+    //! defer Dir.close(d)
+    //! assert Dir.truncate(d, "a.txt", 2) == Ok(Unit)
+    //! assert Dir.read_text(d, "a.txt") == Ok("ab")
+    //
+    pub fn truncate(dir: Dir, path: String, length: NonNegativeInt) -> Result<Unit, Error>
+        f = Dir.open_file(dir, path, access: Access.ReadWrite)?
+        defer File.close_quietly(f)
+        File.truncate(f, length)?
+        File.close(f)
+    end
+
+    /// Whether `a` and `b` under `dir` name one file, as `fs.same_file`
+    /// answers.
+    //! import std::fs::testing.{self, Sandbox}
+    //!
+    //! d = testing.dir(Sandbox{files: {"a.txt" => "a", "b.txt" => "a"}})
+    //! defer Dir.close(d)
+    //! assert Dir.same_file(d, "a.txt", "b.txt") == Ok(False)
+    //
+    pub fn same_file(dir: Dir, a: String, b: String) -> Result<Bool, Error>
+        first = Dir.metadata(dir, a)?
+        second = Dir.metadata(dir, b)?
+
+        case (first.device, first.inode, second.device, second.inode)
+            (Some(d1), Some(i1), Some(d2), Some(i2)) ->
+                Ok(d1 == d2 and i1 == i2)
+
+            _ ->
+                Err(
+                    Error.Unsupported{
+                        operation: "fs.same_file",
+                        target:    "this program's file system",
+                    }
+                )
+        end
     end
 
     /// Whether something is at `path` under `dir`, as `fs.exists` answers.

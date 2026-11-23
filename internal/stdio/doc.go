@@ -38,7 +38,8 @@
 // point, a Linux bind mount, `/proc`'s links or a device file under the
 // directory; on Windows it refuses reserved device names; on Unix its Chmod
 // (`Dir.set_mode`) can be raced onto a symlink's target; on wasip1 it has
-// no Chmod. A path through more than 8 symlinks is refused on the disk
+// no Chmod. Its Chtimes, Link, Chown and Lchown serve `Dir.set_times`,
+// `Dir.create_link`, `Dir.set_owner` and `Dir.set_link_owner`. A path through more than 8 symlinks is refused on the disk
 // (Go's limit) and 40 in memory (loopLimit). A js/wasm build reaches only
 // memory, so Go's js Root, which checks symlinks without the race safety,
 // is never used.
@@ -93,6 +94,35 @@
 //     and macOS; `testing.conformance` holds the two to the same rules.
 //     Memory has nothing to make durable, and a sync there fails only as a
 //     Failure on `Operation.Sync` says.
+//
+// # Metadata, links and owners
+//
+// A metadata crossing answers Info, whose fields past the kind, size,
+// modification time and mode are what a file system may not keep: the
+// access, status change and birth times, the link count, the device and
+// inode, and the numeric owner. The disk reads them from the stat record
+// Go already holds (sysInfo, stat_<os>.go), with no call of its own on
+// macOS, Linux and wasip1, where an *os.Root's stat answers the same
+// record; on Windows it opens the file again for GetFileInformationByHandle.
+// Linux's birth time is statx's alone and is left out; Windows keeps no
+// status change time and owns files by SID, so it answers no owner and
+// `set_owner` is Unsupported there (ownerTarget), as it is on wasip1. The
+// mode carries the setuid, setgid and sticky bits as Unix numbers them
+// (ModeBits). Memory keeps every time, numbers each node (its inode on
+// device 0), counts a node's names once it has a second (linksOf), and has
+// an owner only once `set_owner` gives one.
+//
+// `create_link` never follows a symlink at its target, as an *os.Root's
+// Link and Linux's link(2) do not; on macOS, whose link(2) does, the disk
+// calls linkat (link_darwin.go). `disk_usage` opens its path, under a root
+// as any other path, and asks about the open file's file system (fstatfs,
+// or GetDiskFreeSpaceEx of the handle's volume), so no path is joined
+// outside a root. Memory reports 1 GiB, less what its files hold.
+// `same_file` is std/fs's own comparison of two metadata answers' device
+// and inode, and `truncate` opens the file and truncates the File, so
+// neither has a crossing. `user_name` and `group_name` cross through the
+// frame's file system: the disk's asks os/user, and memory, a root and
+// Windows name no one.
 //
 // # Paths
 //
