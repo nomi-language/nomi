@@ -442,6 +442,15 @@ func (g *gen) buildStdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, haveType
 		v, rk, ok = bl.recordToJsonFieldOf(at, sh.paramTemps[0], have, haveType, m.result)
 		handled = true
 	}
+	if d.nomi == "Display" && m.name == "to_string" && len(params) == 1 {
+		// A type whose Display is derived renders by its shape, as a
+		// direct `Display.to_string` of it lowers (displayCall); any other
+		// is left to the routes below. Display is a prelude interface no
+		// program may redeclare, so the name is its identity
+		// (irStdDisplayExistential).
+		v, ok, handled = bl.displayCall(at, args)
+		rk = kindString
+	}
 	if !handled {
 		// A std container's impl is a template instantiated at the call.
 		v, rk, _, ok, handled = bl.ifaceContainerCall(at, args, m.name, haveType)

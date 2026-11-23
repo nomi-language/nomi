@@ -98,7 +98,7 @@ func BuildStdBase(byName map[string]*FileAnalysis) *StdBase {
 	b.primitives = primitiveOriginIndex(b.files)
 	populateQualifiedReceivers(idx, b.files, b.primitives)
 	PopulateImplIfaceOrigins(idx, b.files)
-	b.covered, b.blocked = recordImplsByIdentity(idx, b.files, b.primitives)
+	b.covered, b.blocked = recordImplsByIdentity(idx, b.files, b.files, b.primitives)
 	idx.implNamesWithIdentity = coveredNotBlocked(b.covered, b.blocked)
 	addImplTypeArgs(idx, b.filesInKeyOrder())
 	PopulateProjectImplFuncTypes(idx, b.files)
@@ -519,7 +519,7 @@ func (s *programShare) populate(idx *ProjectImplIndex, filesByKey map[string]*Fi
 	u := s.index
 	populateQualifiedReceivers(u, filesByKey, s.primitives)
 	PopulateImplIfaceOrigins(u, filesByKey)
-	s.covered, s.blocked = recordImplsByIdentity(u, filesByKey, s.primitives)
+	s.covered, s.blocked = recordImplsByIdentity(u, filesByKey, s.files, s.primitives)
 	addImplTypeArgs(u, typeArgFiles)
 	PopulateProjectImplFuncTypes(u, filesByKey)
 	PopulateProjectTypeMethodSymbols(u, s.files)

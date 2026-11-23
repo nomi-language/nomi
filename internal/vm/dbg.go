@@ -98,22 +98,29 @@ func dbgHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 	return rt.Unit{}, nil
 }
 
-// debugImplHook calls the Debug impls a rendering names for the struct, enum,
-// marker and host-handle values nested in its operand, preserving the caller's
-// runtime frame. A host handle is keyed by its TypeName, which is the same
-// runtime type name (`regex.Regex`) the builder names the impl under.
-//
-// On an extended machine (Extend, the REPL's) a value none of the
-// rendering's impls owns renders through the hand-written `impl Debug` the
-// machine holds for its type (rowDebugs): the rendering was compiled by an
-// earlier input, before a later one wrote that impl, and named no body for
-// a type whose Debug was then its shape. A derived Debug renders as the
-// shape does. A machine no later lowering extended renders as the
-// rendering says.
+// debugImplHook is renderHook for a Debug rendering. On an extended machine
+// (Extend, the REPL's) a value none of the rendering's impls owns renders
+// through the hand-written `impl Debug` the machine holds for its type
+// (rowDebugs): the rendering was compiled by an earlier input, before a
+// later one wrote that impl, and named no body for a type whose Debug was
+// then its shape. A derived Debug renders as the shape does. A machine no
+// later lowering extended renders as the rendering says.
 func (m *Machine) debugImplHook(fr *frame, n *ir.Render) rt.DebugHook {
-	impls := n.DebugImpls()
-	later := m.extended && len(m.rowDebugs) > 0
-	if len(impls) == 0 && !later {
+	var held map[string]*ir.Symbol
+	if m.extended && len(m.rowDebugs) > 0 {
+		held = m.rowDebugs
+	}
+	return m.renderHook(fr, n.PartImpls(), held)
+}
+
+// renderHook calls the impls a rendering by shape names for the struct,
+// enum, marker, Bytes and host-handle values nested in its operand,
+// preserving the caller's runtime frame. A host handle is keyed by its
+// TypeName and a Bytes by rt.BytesTypeName, the runtime type names the
+// builder names an impl under. A value none of impls owns renders through
+// the body held names for its type (implOf), if any, else by its shape.
+func (m *Machine) renderHook(fr *frame, impls []ir.PartImpl, held map[string]*ir.Symbol) rt.DebugHook {
+	if len(impls) == 0 && len(held) == 0 {
 		return nil
 	}
 	// An impl is selected by the value's runtime type name and instance key:
@@ -155,6 +162,8 @@ func (m *Machine) debugImplHook(fr *frame, n *ir.Render) rt.DebugHook {
 			}
 		case rt.HostHandle:
 			typeName = x.TypeName
+		case rt.Bytes:
+			typeName = rt.BytesTypeName
 		default:
 			return "", false, nil
 		}
@@ -162,8 +171,13 @@ func (m *Machine) debugImplHook(fr *frame, n *ir.Render) rt.DebugHook {
 		if !owned && bodies[typeName] == 1 {
 			sym, owned = byName[typeName]
 		}
-		if !owned && later {
-			sym = m.rowDebugs[typeName]
+		if !owned && held != nil {
+			if inst != "" {
+				sym = held[inst]
+			}
+			if sym == nil {
+				sym = held[typeName]
+			}
 			owned = sym != nil
 		}
 		if !owned {
@@ -173,13 +187,20 @@ func (m *Machine) debugImplHook(fr *frame, n *ir.Render) rt.DebugHook {
 		if err != nil {
 			return "", true, err
 		}
+		if fn == fr.fn {
+			// The rendering is the body of the impl it found: one that
+			// renders its value by shape (a box's `Display.to_string` of a
+			// type whose Display is derived, stdProgThunk), which renders
+			// the value so rather than call itself.
+			return "", false, nil
+		}
 		out, err := m.callFrom(fr, fn, []any{v})
 		if err != nil {
 			return "", true, err
 		}
 		text, ok := out.(string)
 		if !ok {
-			return "", true, fmt.Errorf("Debug impl %s returned %T, not a String", sym.Name(), out)
+			return "", true, fmt.Errorf("impl %s returned %T, not a String", sym.Name(), out)
 		}
 		return text, true, nil
 	}

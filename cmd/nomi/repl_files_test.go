@@ -158,6 +158,29 @@ func TestReplVM_ADeriveAfterAWrittenDebugReachesEarlierRenderings(t *testing.T) 
 			"\"two 3 [two 3] S{r: two 3} Some(two 3)\"\n\"two 3 [two 3] S{r: two 3} Some(two 3)\"\ndbg line 4: r = two 3\n")
 }
 
+// A derive that replaces a written Display writes no function, and the
+// renderings an earlier input compiled while the written impl was in force
+// print the type's shape from then on, alone, in a List, as a derived
+// type's field and in an Option. One compiled while the derive was in
+// force names no body for the type, and a written impl after the derive
+// is the type's Display again for both.
+func TestReplVM_ADeriveAfterAWrittenDisplayReachesEarlierRenderings(t *testing.T) {
+	parts := "\"${r} ${[r]} ${S{r:}} ${Some(r)}\""
+	replExpect(t, "struct R\n  x: Int\nend\nstruct S\n  r: R\nend\n"+
+		"impl Display for R\n  fn to_string(r: R) -> String\n    \"one ${r.x}\"\n  end\nend\n"+
+		"derive Display for S\n"+
+		"fn early(r: R) -> String\n  "+parts+"\nend\n"+
+		"early(R{x: 1})\n"+
+		"derive Display for R\n"+
+		"fn later(r: R) -> String\n  "+parts+"\nend\n"+
+		"early(R{x: 2})\nlater(R{x: 2})\n"+
+		"impl Display for R\n  fn to_string(r: R) -> String\n    \"two ${r.x}\"\n  end\nend\n"+
+		"early(R{x: 3})\nlater(R{x: 3})\n",
+		"\"one 1 [one 1] S{r: one 1} Some(one 1)\"\n"+
+			"\"R{x: 2} [R{x: 2}] S{r: R{x: 2}} Some(R{x: 2})\"\n\"R{x: 2} [R{x: 2}] S{r: R{x: 2}} Some(R{x: 2})\"\n"+
+			"\"two 3 [two 3] S{r: two 3} Some(two 3)\"\n\"two 3 [two 3] S{r: two 3} Some(two 3)\"\n")
+}
+
 // An undefined name's hint offers every name the session has in scope, not
 // only the ones the input's file imports: a value, a function, a once and a
 // type of earlier inputs.

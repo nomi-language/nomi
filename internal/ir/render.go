@@ -47,7 +47,7 @@ package ir
 //
 // What is below this node is which function spells a discipline at a kind,
 // and that function's body. The VM renders by walking its own values (rt.RowText,
-// rt.DisplayText, rt.DebugText). So the discipline is above the line and the
+// rt.DisplayShapeText, rt.DebugText). So the discipline is above the line and the
 // renderer is below it, as iteration's push protocol and a call's calling
 // convention are below theirs.
 
@@ -92,21 +92,21 @@ type Render struct {
 	dst   Temp
 	src   Temp
 	kind  RenderKind
-	impls []DebugImpl
+	impls []PartImpl
 	// erased marks a Display rendering of an existential: its operand is any
 	// value the program's Display impls cover, so the consumer selects the
 	// value's own impl by its runtime type. See NewRenderDisplayErased.
 	erased bool
 }
 
-// DebugImpl names the Debug implementation a Debug rendering calls for values
-// of one nominal type nested in its operand. Type is the type's runtime
-// identity, the name construction stamps on its values. Inst is the
+// PartImpl names the implementation a Debug or Display rendering calls for
+// values of one nominal type nested in its operand. Type is the type's
+// runtime identity, the name construction stamps on its values. Inst is the
 // instance's ValType.InstanceKey for a generic type and empty otherwise: two
 // instances of one generic type (`Box<Bool>`, `Box<String>`) share Type, and
 // each value's descriptor carries the key its construction's type gave it, so
 // the consumer selects the body by both.
-type DebugImpl struct {
+type PartImpl struct {
 	Type string
 	Inst string
 	Fn   *Symbol
@@ -117,9 +117,20 @@ func NewRenderRow(pos Pos, dst, src Temp) *Render {
 	return newRender(pos, dst, src, RenderRow, "ir.NewRenderRow")
 }
 
-// NewRenderDisplay renders src through its `impl Display`.
+// NewRenderDisplay renders src by its shape: a scalar as its text, a
+// tuple, an anonymous record, a collection and a declared type whose
+// Display is derived as the literal that builds it, each part by its own
+// Display.
 func NewRenderDisplay(pos Pos, dst, src Temp) *Render {
 	return newRender(pos, dst, src, RenderDisplay, "ir.NewRenderDisplay")
+}
+
+// NewRenderDisplayWith is NewRenderDisplay calling the named impls for the
+// nominal values nested in src.
+func NewRenderDisplayWith(pos Pos, dst, src Temp, impls []PartImpl) *Render {
+	r := newRender(pos, dst, src, RenderDisplay, "ir.NewRenderDisplayWith")
+	r.impls = append([]PartImpl(nil), impls...)
+	return r
 }
 
 // NewRenderDisplayErased renders src, a `Display` existential, through the
@@ -143,14 +154,15 @@ func NewRenderDebug(pos Pos, dst, src Temp) *Render {
 
 // NewRenderDebugWith renders src through Debug, calling the named impls for
 // the nominal values nested in it.
-func NewRenderDebugWith(pos Pos, dst, src Temp, impls []DebugImpl) *Render {
+func NewRenderDebugWith(pos Pos, dst, src Temp, impls []PartImpl) *Render {
 	r := newRender(pos, dst, src, RenderDebug, "ir.NewRenderDebugWith")
-	r.impls = append([]DebugImpl(nil), impls...)
+	r.impls = append([]PartImpl(nil), impls...)
 	return r
 }
 
-// DebugImpls are the nominal Debug implementations this rendering calls.
-func (r *Render) DebugImpls() []DebugImpl { return r.impls }
+// PartImpls are the implementations this rendering calls for the nominal
+// values nested in its operand.
+func (r *Render) PartImpls() []PartImpl { return r.impls }
 
 func newRender(pos Pos, dst, src Temp, kind RenderKind, who string) *Render {
 	requirePos(pos, who)

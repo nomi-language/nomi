@@ -884,7 +884,7 @@ func (m *Machine) irInstr(fr *frame, in ir.Instr) error {
 				fr.write(n.Dst(), s)
 				return nil
 			}
-			s, err := m.displayStructural(fr, v)
+			s, err := m.displayShape(fr, v, n.PartImpls())
 			if err != nil {
 				return err
 			}

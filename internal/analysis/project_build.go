@@ -1394,7 +1394,7 @@ func populateProgramIndex(idx *ProjectImplIndex, filesByKey map[string]*FileAnal
 	// `DetectMissingImpls` judges an `Equatable` demand on a user's own
 	// `Error` satisfied by std/calendar's `derive Equatable for Error`, and
 	// accepts a program with no impl of its own. See missing_impl_identity.go.
-	covered, blocked := recordImplsByIdentity(idx, filesByKey, primitives)
+	covered, blocked := recordImplsByIdentity(idx, filesByKey, filesByKey, primitives)
 	idx.implNamesWithIdentity = coveredNotBlocked(covered, blocked)
 	addImplTypeArgs(idx, typeArgFiles)
 	// Now that BuildTypes has populated sym.Type on every impl's owning
