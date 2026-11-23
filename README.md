@@ -167,7 +167,7 @@ Helix's `languages.toml` adds a `nomi-catalog` language for `nomi.toml` and
 `locales/**/*.toml`, using Helix's TOML grammar. Zed attaches a server by
 language, not by path, so the server is sent every TOML buffer and responds
 only for a `nomi.toml` and catalogs; `"languages": { "TOML": {
-"language_servers": ["!nomi-lsp", "..."] } }` turns that off.
+"language_servers": ["!nomi", "..."] } }` turns that off.
 
 Comments wrap at 100 columns, `nomi fmt`'s line width. Neovim sets
 `textwidth=100`, so a comment breaks as you type and `gw` reflows it (`gq`
