@@ -608,7 +608,9 @@ func programEntry(cmd, path string) (string, error) {
 		return "", fmt.Errorf("nomi %s: %s is a test file; use `nomi test %s`",
 			cmd, vmhost.DisplayPath(absPath), vmhost.DisplayPath(absPath))
 	}
-	if _, _, inStd := frontend.StdlibFile(absPath); inStd {
+	if _, _, inStd, err := frontend.StdlibFile(absPath); err != nil {
+		return "", fmt.Errorf("nomi %s: %w", cmd, err)
+	} else if inStd {
 		// A stdlib file is a module, not a program: it has no `main`, and
 		// its `//!` prompts are tests.
 		return "", fmt.Errorf("nomi %s: %s is a stdlib module, not a program; to run its tests, use `nomi test %s`",

@@ -297,16 +297,31 @@
 // from its type argument and records the impl it reaches, as a call whose
 // argument is a `self` does.
 //
-// A pipe stage is the call it means: `x |> f(a)` is `f(x, a)`. checkPipe
-// does what is about the pipe alone (the callee's form, the arity that
-// counts the piped value, the placement after it, and an interface
-// method's specialisation from the piped value, which specializeInterfaceMethod
-// does for a written first argument too) and then hands the stage
-// to the direct call's code (checkCallOf, checkGenericCall,
+// A pipe stage is the call it means: `x |> f(a)` is `f(x, a)`. Each step
+// checkCallExpr takes before a direct call reaches the shared path, a
+// stage takes through the same function: the callee's type (callCallee,
+// which makes an open inference variable a function of the arguments, the
+// piped value counted), `testing.check` (checkTestingCheckCall), an opaque
+// enum's variant (checkOpaqueEnumVariantCall), the function a
+// function-wrapping distinct value calls (calledFunction), a callee that
+// is no function or a variant with no payload (checkCallOfNoFunction), a
+// positional variant's named payload (rejectNamedVariantArgs), a bare
+// interface function's name (rejectBareNameDispatch), an interface
+// method's specialisation (specializeInterfaceMethod, from the piped
+// value's type) and impl selection (selectCallImpl). A constructor's call
+// form, a type name and an operator interface's function have a piped
+// sibling of the direct call's check (checkPipedVariantCtor,
+// checkPipedDistinctCtor, checkPipedTypeNameCall,
+// checkPipedOperatorInterfaceCall), where the piped value is the one
+// argument or the left operand. checkPipe counts the arity with the piped
+// value and places the stage's arguments after it, and then hands the
+// stage to the direct call's code (checkCallOf, checkGenericCall,
 // checkPlainCall) with the piped value as a checked first argument
 // (pipedHead), which differs from a written one only in where its errors
-// and demands point (callSite) and in that a pipe stage's `&1` is no
-// partial application.
+// and demands point (callSite), in their wording (spec §8 *Pipes*), and in
+// that a pipe stage's `&1` is no partial application.
+// TestPipeStage_RecordsWhatTheDirectCallRecords holds each step to the
+// direct call's records and diagnostics.
 //
 // Explicit type arguments are bound by one function, bindTypeArgs, for
 // every form of call: checkGenericCall, the non-generic path

@@ -210,7 +210,7 @@ func (s *Server) prepare(args launchArgs) (*session, error) {
 		localsRefs: map[int]int{}, frames: map[int]frameKind{}, bps: map[string][]breakpoint{},
 		exceptions: map[int]vm.Stop{}, locIndex: map[ir.Pos]int{}}
 	sess.io.console(s)
-	_, _, inStd := frontend.StdlibFile(path)
+	_, _, inStd, _ := frontend.StdlibFile(path)
 	stdlib := sess.test && inStd
 	if _, err := vmhost.ParseTestFormat(args.Format); args.Format != "" && err != nil {
 		return nil, err

@@ -249,7 +249,7 @@ func TestIRImage_StdlibTestIRRoundTrips(t *testing.T) {
 // its cases are in and the lowering, or a nil module when path declares no
 // tests or the lowering is refused.
 func stdlibTestUnit(path string) (string, *ir.Module, *irbuild.Result) {
-	key, _, ok := frontend.StdlibFile(path)
+	key, _, ok, _ := frontend.StdlibFile(path)
 	if !ok {
 		return "", nil, nil
 	}
