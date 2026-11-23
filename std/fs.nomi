@@ -1425,14 +1425,19 @@ end
 /// is outside or absolute, or as an absolute path elsewhere, is
 /// `InvalidPath` with the reason `the path leads outside the directory it
 /// is confined to`, and reaches nothing. The rules are the same on the
-/// disk and in memory. On the disk the directory is Go's `os.Root`: each
-/// name is opened under the one before it, relative to the open directory,
-/// so a symlink swapped in while a call runs cannot lead out, and a `Dir`
-/// whose directory is renamed still reaches it. What is under the
-/// directory is reached whatever it is: a mount point, a device file, a
-/// Linux bind mount or `/proc` entry. On Windows a reserved device name
-/// (`NUL`, `COM1`) is refused, and on Unix `Dir.set_mode` of a path that
-/// is changed to a symlink while it runs may set the link's target's mode.
+/// disk and in memory, except for a `..` after a symlink on a Windows
+/// disk: with `up` a link, Windows reads `sub/up/../a.txt` as `sub/a.txt`,
+/// which is `NotFound` when missing, where macOS, Linux and memory follow
+/// `up` first and refuse the path as `InvalidPath` when its `..` then leads
+/// outside. Neither answer leaves the directory. On the disk the directory
+/// is Go's `os.Root`: each name is opened under the one before it,
+/// relative to the open directory, so a symlink swapped in while a call
+/// runs cannot lead out, and a `Dir` whose directory is renamed still
+/// reaches it. What is under the directory is reached whatever it is: a
+/// mount point, a device file, a Linux bind mount or `/proc` entry. On
+/// Windows a reserved device name (`NUL`, `COM1`) is refused, and on Unix
+/// `Dir.set_mode` of a path that is changed to a symlink while it runs may
+/// set the link's target's mode.
 ///
 /// A `Dir` holds its directory open until `Dir.close`, and a call through
 /// it after that is `Closed`. A `File`, `Reader` or `Writer` opened through

@@ -110,5 +110,11 @@ Where Windows differs:
 - `nomi build` with no `-o` writes `<entry>.exe`.
 - Paths in a Nomi program use `/`, and std::fs also takes `\`; a drive is
   `C:/Users`.
+- Through a std::fs `Dir` on the disk, a `..` after a symlink is taken off
+  the path's text before the link is followed. With `up` a link,
+  `sub/up/../a.txt` is `sub/a.txt`, which is `NotFound` when missing. On
+  macOS, Linux and in memory the link is followed first, and the path is
+  `InvalidPath` when its `..` then leads outside. Neither answer leaves the
+  directory.
 - The debugger's integrated terminal needs Windows 10 version 1803 or later
   (it connects over a Unix socket).
