@@ -177,6 +177,7 @@ func stdTypesFingerprint(t *testing.T, path string) {
 var listedModuleStops = map[string]string{
 	"actors":           "declares a generic type",
 	"cipher":           "none",
+	"compress":         "none",
 	"csv":              "none",
 	"embed":            "none",
 	"fs":               "none",

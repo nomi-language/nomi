@@ -68,6 +68,7 @@ var programStdModules = map[string]bool{
 	"net":              true,
 	"passwords":        true,
 	"cipher":           true,
+	"compress":         true,
 	"key_exchange":     true,
 	"system":           true,
 	"parse":            true,

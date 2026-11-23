@@ -4,6 +4,7 @@ import (
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/stdcalendar"
 	"github.com/nomi-language/nomi/internal/stdcipher"
+	"github.com/nomi-language/nomi/internal/stdcompress"
 	"github.com/nomi-language/nomi/internal/stdcsv"
 	"github.com/nomi-language/nomi/internal/stdformat"
 	"github.com/nomi-language/nomi/internal/stdhash"
@@ -61,9 +62,10 @@ type Binding struct {
 	// (its count), `decimal.Decimal.divide`, `round`, `round_exact`, `sqrt`
 	// and `sqrt_exact` (their scale), `decimal.Decimal.pow` (its exponent),
 	// `hash.pbkdf2_sha256` (its iterations), `hash.shake128`, `shake256`
-	// and `bytes.Bytes.fill` (the length asked for), `http/host.gunzip` (what the
-	// data expands to), and `wasm/host.compile` and `wasm/host.run` (what
-	// the module's code does). A call into Go is not interrupted, and an
+	// and `bytes.Bytes.fill` (the length asked for), `compress/host.decode`
+	// and `gzip_member` (the limit the data may expand to), and
+	// `wasm/host.compile` and `wasm/host.run` (what the module's code
+	// does). A call into Go is not interrupted, and an
 	// evaluation's steps bound only the size of what it builds, so an
 	// evaluation that must end (a refinement rule, a typed literal's
 	// handler, a `check`, an editor's or a debugger's evaluation) refuses a
@@ -366,6 +368,16 @@ func Funcs() []Binding {
 		{Name: "system/host.data_dir", Fn: stdsystem.DataDir, World: Outside},
 		{Name: "system/host.user", Fn: stdsystem.User, World: Outside},
 		{Name: "system/host.memory", Fn: stdsystem.Memory, World: Outside},
+		// A whole-value decode costs what its limit lets the data expand to, a
+		// value: Unbounded. An encode costs what its data's size does. The
+		// streams act through the Reader or Writer they wrap: Held.
+		{Name: "compress/host.encode", Fn: stdcompress.Encode, Pure: true},
+		{Name: "compress/host.decode", Fn: stdcompress.Decode, Pure: true, Unbounded: true},
+		{Name: "compress/host.gzip_header", Fn: stdcompress.GzipHeader, Pure: true},
+		{Name: "compress/host.gzip_member", Fn: stdcompress.GzipMember, Pure: true, Unbounded: true},
+		{Name: "compress/host.reader", Fn: stdcompress.Reader, World: Inside, Held: true},
+		{Name: "compress/host.writer", Fn: stdcompress.Writer, World: Inside, Held: true},
+		{Name: "compress/host.encoding_reader", Fn: stdcompress.EncodingReader, World: Inside, Held: true},
 		{Name: "strings.capture_groups", Fn: stdstrings.HostCaptures, Pure: true},
 		{Name: "strings.capture_groups_all", Fn: stdstrings.HostCapturesAll, Pure: true},
 		{Name: "String.capitalize", Fn: stdstrings.HostCapitalize, Pure: true},
@@ -795,10 +807,6 @@ func RtFuncs() []Binding {
 		{Name: "http/host.wire_response", Fn: stdhttp.WireResponse, World: Inside, Held: true},
 		{Name: "http/host.chunked_reader", Fn: stdhttp.ChunkedReader, World: Inside, Held: true},
 		{Name: "http/host.chunked_writer", Fn: stdhttp.ChunkedWriter, World: Inside, Held: true},
-		{Name: "http/host.gzip_bytes", Fn: stdhttp.GzipBytes, Pure: true},
-		{Name: "http/host.gunzip", Fn: stdhttp.Gunzip, Pure: true, Unbounded: true},
-		{Name: "http/host.gzip_writer", Fn: stdhttp.GzipWriter, World: Inside, Held: true},
-		{Name: "http/host.gzip_reader", Fn: stdhttp.GzipReader, World: Inside, Held: true},
 		{Name: "http/host.multipart_reader", Fn: stdhttp.MultipartReader, World: Inside, Held: true},
 		{Name: "http/host.next_part", Fn: stdhttp.NextPart, World: Inside, Held: true},
 		{Name: "http/host.part_headers", Fn: stdhttp.PartHeaders, World: Inside, Held: true},
