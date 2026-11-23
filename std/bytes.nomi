@@ -192,7 +192,9 @@ impl Bytes
     //
     pub host fn slice(data: Bytes, start: Int, stop: Int) -> Bytes
 
-    /// Concatenates two byte buffers.
+    /// Concatenates two byte buffers. It copies both, so appending a piece at
+    /// a time this way is quadratic: build with a `Builder`, or join the
+    /// pieces once with `Bytes.concat_all`.
     //! a: Byte = 97
     //! b: Byte = 98
     //! c: Byte = 99
