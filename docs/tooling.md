@@ -32,6 +32,7 @@ usage, and `nomi help` lists them all:
 | `nomi tool <module> <name>` | Run a module's tool ([Tools](#tools-nomi-tool)). |
 | `nomi types <paths>` | Write TypeScript declarations of the JSON a backend's types cross as ([TypeScript types](#typescript-types-nomi-types)). |
 | `nomi phrases accept <locale> <phrase>` | Mark a translation current ([`[i18n]`](#i18n)). |
+| `nomi editor install <editor>` | Set up Helix, Neovim, VS Code or Zed from the files `nomi` carries ([Setting up an editor](#setting-up-an-editor-nomi-editor)). |
 | `nomi lsp` | The language server editors start ([The language server](#the-language-server)). |
 | `nomi dap` | The debugger editors start ([Debugging](#debugging)). |
 | `nomi mcp` | The compiler as tools for a coding agent ([Coding agents](#coding-agents-nomi-mcp)). |
@@ -2559,7 +2560,9 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 
 ## Editors and debugger
 
-Each editor's setup is in its README:
+`nomi editor install <editor>` sets up an editor
+([Setting up an editor](#setting-up-an-editor-nomi-editor)). Each
+editor's README has the rest:
 [VS Code](../editors/vscode/README.md),
 [Neovim](../editors/nvim/README.md) and
 [Helix](../editors/helix/README.md). The Zed extension is
@@ -2570,11 +2573,56 @@ reports ([Checking](#checking-nomi-check)) through the language server
 coding agent asks the compiler through `nomi mcp`
 ([Coding agents](#coding-agents-nomi-mcp)).
 
+### Setting up an editor: `nomi editor`
+
+`nomi` carries each editor's Nomi support and writes it where the editor
+reads it, so the editor's files match the compiler's version and need no
+clone of the repository:
+
+```console
+$ nomi editor install helix
+$ nomi editor install nvim
+$ nomi editor install vscode
+$ nomi editor install zed
+```
+
+| Editor | What `install` does |
+|---|---|
+| `helix` | Writes the queries and the grammar's C into Helix's configuration directory (`~/.config/helix`, `$XDG_CONFIG_HOME/helix`, or `%AppData%\helix` on Windows), and Nomi's entries into its `languages.toml` between `# BEGIN NOMI HELIX SUPPORT` and `# END NOMI HELIX SUPPORT`, with the grammar's source that copy. Then it builds only Nomi's grammar with `hx --grammar build` and runs `hx --health nomi`. |
+| `nvim` | Writes the plugin into `site/pack/nomi/start/nomi` in Neovim's data directory (`~/.local/share/nvim`, `$XDG_DATA_HOME/nvim`, or `%LocalAppData%\nvim-data` on Windows), and compiles the parser into it with `$CC`, else `cc`. |
+| `vscode` | Installs the extension with `code --install-extension`. |
+| `zed` | Writes the extension into `extensions/installed/nomi` in Zed's data directory (`~/Library/Application Support/Zed` on macOS, `~/.local/share/zed` or `$XDG_DATA_HOME/zed` on Linux, `%LocalAppData%\Zed` on Windows). Restart Zed to load it. |
+
+A release `nomi` carries the VS Code extension and the Zed extension's
+compiled WebAssembly. A `nomi` built from source carries neither, since
+they are built with Node and with Rust; from a clone, `make
+install-vscode` and `make install-zed` build them and install them the
+same way.
+
+The Zed install writes the layout Zed unpacks a registry extension into.
+That layout is Zed's own and not a documented interface, and whether
+Zed's extension update check ever removes an extension its registry does
+not list has not been checked. An `extensions/installed/nomi` that `nomi`
+did not write, a dev extension's link or a registry install, is left alone
+unless `install` is given `--force`.
+
+`nomi editor` with no words lists each editor, whether its support is
+installed and from which version, and where it goes. `nomi editor
+uninstall <editor>` removes what `install` wrote, and in Helix's
+`languages.toml` only the marked block. `--dry-run` on either prints
+every path it would write or remove and every command it would run, and
+changes nothing. When a step cannot run, because `hx`, a C compiler or
+`code` is missing, the rest is installed, the command says what is
+missing and the command to run again, and it exits 1.
+
+Each install writes `nomi-version` into the directory it owns. Run it
+again after updating `nomi`.
+
 ### The language server
 
 `nomi lsp` serves the Language Server Protocol on stdin and stdout until the
 editor sends `exit` or closes its input. Every editor starts it from the
-`nomi` on `PATH`, so installing `nomi` is all editor support needs. It
+`nomi` on `PATH`, so it needs nothing else from the install. It
 takes no argument but `--stdio`, the transport it always uses, which
 VS Code's client adds. It logs to standard error.
 

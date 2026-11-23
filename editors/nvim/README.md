@@ -28,33 +28,29 @@ installs them. Without one, the literal stays a plain string.
 
 ## Install
 
-From the repository root, install `nomi` and put it on `PATH`. The plugin
-starts the language server as `nomi lsp`, and the test commands and the
-debugger run `nomi` too:
-
-```sh
-go install ./cmd/nomi
-```
+Install `nomi` and put it on `PATH` ([install](../../docs/install.md)). The
+plugin starts the language server as `nomi lsp`, and the test commands and
+the debugger run `nomi` too.
 
 ### Package directory (recommended)
 
-This needs `make`, `python3` and a C compiler (`cc`). From the repository
-root:
+This needs a C compiler (`cc`, or the one `$CC` names):
 
 ```sh
-make install-nvim
+nomi editor install nvim
 ```
 
-This regenerates the queries, copies this directory to
-`${XDG_DATA_HOME:-~/.local/share}/nvim/site/pack/nomi/start/nomi`, and compiles
-`tree-sitter-nomi/src/*.c` into `parser/nomi.so` inside it with
-`cc -shared -fPIC -O2`. Neovim loads everything under `pack/*/start` on
-startup. Re-run it after a grammar or query change. Remove the directory to
-uninstall.
+This writes the plugin `nomi` carries to
+`${XDG_DATA_HOME:-~/.local/share}/nvim/site/pack/nomi/start/nomi`
+(`%LocalAppData%\nvim-data\site\...` on Windows), and compiles the
+grammar's C into `parser/nomi.so` inside it with `cc -shared -fPIC -O2`.
+Neovim loads everything under `pack/*/start` on startup. Run it again after
+updating `nomi`. `nomi editor uninstall nvim` removes it. From a checkout,
+`make install-nvim` regenerates the queries and runs it from the checkout.
 
 ### lazy.nvim, from a local checkout
 
-Use this under lazy.nvim (including LazyVim) rather than `make install-nvim`:
+Use this under lazy.nvim (including LazyVim) rather than `nomi editor install nvim`:
 lazy.nvim resets `packpath` by default, so a copy under `pack/*/start` never
 loads.
 
