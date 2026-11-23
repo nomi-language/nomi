@@ -111,15 +111,13 @@ end
 /// or `concurrent` block that made it ends and when the program starts
 /// shutting down, which drops a signal that arrives during the drain. Its
 /// signals then end the program again, unless another receiver still
-/// wants them; each receiver gets each arrival.
+/// wants them; each receiver gets each arrival. A receiver that wants no
+/// signal is closed at once, since nothing will arrive on it.
 ///
 /// `Err(Error.Unsupported)` on Windows, in a browser and on WASI, whatever
 /// `wanted` holds, so `receiver([])` asks whether this system has signals.
-//! import std::channels.TimedOut
-//! import std::duration.Duration
-//!
 //! case signals.receiver([])
-//!     Ok(none) -> assert Receiver.receive_within(none, Duration.seconds(0)) == Err(TimedOut)
+//!     Ok(none) -> assert Receiver.receive(none) == None
 //!     Err(e)   -> assert String.starts_with("${e}", "signals are unsupported: ")
 //! end
 //

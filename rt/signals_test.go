@@ -180,3 +180,13 @@ func TestSignals_NamesAreTheSystems(t *testing.T) {
 		t.Errorf("SIGTERM, which is shutdown's, answered %q", why)
 	}
 }
+
+// A feed that wants no signal is closed at once.
+func TestSignals_AFeedOfNoSignalIsClosed(t *testing.T) {
+	fr := NewFrame(context.Background())
+	ch := ChannelUnbuffered[string]()
+	SubscribeSignals(fr, ch.Sender, map[os.Signal]func() string{})
+	if got := within(fr, ch.Receiver, 10*time.Second); got != "closed" {
+		t.Fatalf("a feed of no signal answered %q", got)
+	}
+}

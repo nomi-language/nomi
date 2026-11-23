@@ -133,8 +133,13 @@ var detachedFrame = &Frame{ctx: context.Background()}
 // waits on s until it is received, and an arrival of a signal whose value
 // is still waiting is dropped (the file header, "Coalescing"). The feed
 // closes s when fr's context ends or the program starts draining, and the
-// signals no other feed wants get their default action back.
+// signals no other feed wants get their default action back. A feed that
+// wants no signal closes s at once, since nothing will arrive on it.
 func SubscribeSignals[T any](fr *Frame, s Sender[T], wanted map[os.Signal]func() T) {
+	if len(wanted) == 0 {
+		SenderClose(s)
+		return
+	}
 	c := s.c
 	ports := make(map[os.Signal]*signalPort, len(wanted))
 	signalRegistry.mu.Lock()
