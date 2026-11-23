@@ -728,7 +728,7 @@ Spec: [Derive](/spec/interfaces-implementations-and-derive/#derive),
 
 A type can implement an interface only once in a whole program. Two
 `impl Display for User` blocks anywhere in the program are a compile
-error, reported before anything runs.
+error, even empty ones, reported before anything runs.
 
 A generic interface is the one exception: a type may implement it once at
 each set of type arguments. `String` implements `Contains<String>`,

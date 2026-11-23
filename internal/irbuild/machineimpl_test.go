@@ -291,12 +291,6 @@ var machineCases = []machineCase{
 	{debugRow("std/context", "Context"), "Context", "Context.inspect",
 		[]string{"Context.root()", "Context.with_value(Context.root(), 1)"}},
 	{debugRow("std/unit", "Unit"), "Unit", "Unit.inspect", []string{"Unit"}},
-	{machineImpl{derived: derivedImpl{"Debug", derivedMarker}}, "Done", "Done.inspect", []string{"Done"}},
-	{machineImpl{derived: derivedImpl{"Debug", derivedWrapping}}, "Meters", "Meters.inspect", []string{"Meters(0)", "Meters(-92233720368547758070)"}},
-	{machineImpl{derived: derivedImpl{"Debug", derivedWrapping}}, "Label", "Label.inspect", []string{`Label("")`, `Label("a\"b\n")`, `Label("\u{0}")`}},
-	{machineImpl{derived: derivedImpl{"Debug", derivedWrapping}}, "Ratio", "Ratio.inspect", []string{"Ratio(0.1)", "Ratio(-0.0)", "Ratio(Float.nan())", "Ratio(1.0e21)"}},
-	{machineImpl{derived: derivedImpl{"Debug", derivedWrapping}}, "Flag", "Flag.inspect", []string{"Flag(True)", "Flag(False)"}},
-	{machineImpl{derived: derivedImpl{"Debug", derivedWrapping}}, "Shown", "Shown.inspect", []string{"Shown(3)"}},
 	{debugRow("std/channels", "Sender"), "Sender<Int>", "Sender.inspect", []string{"Channel.buffered<Int>(1).sender"}},
 	{debugRow("std/channels", "Receiver"), "Receiver<String>", "Receiver.inspect", []string{"Channel.buffered<String>(1).receiver"}},
 	{debugRow("std/channels", "Arm"), "Arm<Int>", "Arm.inspect", []string{"Arm.after(Duration.seconds(0), fn -> 1)"}},
@@ -326,7 +320,8 @@ func debugRow(module, owner string) machineImpl {
 // whose hand-written Equatable ignores case, an enum, a distinct, a
 // struct and a generic struct that derive theirs over it (the struct over
 // a Float and a Decimal too), and distincts over an Int, a String, a
-// Float and a Bool and a marker, each of which derives its Debug.
+// Float and a Bool and a marker, each of which derives its Debug, which
+// the machine renders by its shape (TestMachineImpls_ADerivedDebugIsTheShape).
 const machineCaseTypes = `import
     std::channels.{Arm, Channel, Receiver, Sender}
     std::duration.Duration

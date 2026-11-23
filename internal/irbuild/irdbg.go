@@ -399,9 +399,9 @@ func (bl *irScalarBuilder) debugImplSym(k kind) (sym *ir.Symbol, synth, ok bool)
 // existential: the box names the enum (irBoxPlan), and the renderer offers
 // the box to the impl recorded under that name before it looks inside
 // (rt.DebugText), so a value widened into an `embeds` variant renders
-// through the enum's impl and not the embedded type's. A synthesized Debug
-// renders each embedded value through its own impl, which nestedDebugImpls
-// names.
+// through the enum's impl and not the embedded type's. An enum whose Debug
+// is its shape or synthesized renders each embedded value through its own
+// impl, which nestedDebugImpls names.
 func (bl *irScalarBuilder) boxedEnumDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 	if !irBoxedEnum(k) {
 		return nil, false
@@ -417,8 +417,10 @@ func (bl *irScalarBuilder) boxedEnumDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 // Native container Debug renders each struct or enum element through its own
 // impl, so the VM is told which retained body renders which runtime type.
 // A value widened into an `embeds` variant keeps the embedded value's runtime
-// type, so an enum whose derived Debug delegates to its embedded values names
-// their impls too; a written enum Debug has no such delegation and declines.
+// type, so an enum whose Debug is its shape names their impls among its
+// parts, and so does one whose Debug the front end synthesized (the
+// name-only Debug of an opaque enum); a written enum Debug has no such
+// delegation and declines.
 // A declared type whose Debug is its shape names no body, and its fields'
 // and payloads' bodies are named (debugByShape). It answers false for any leaf
 // outside that domain or with no nominal leaf.
@@ -721,27 +723,39 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 }
 
 // debugByShape reports whether k, a declared type, has a Debug that is its
-// shape: it is not opaque and has no written or derived Debug, and the
-// machine renders it as the literal that builds it (rt.DebugText). kt is
-// its checker type, whose record of `Debug.inspect` answers so
-// structurally (analysis's noImplUse). With no checker type there is no
-// record to ask, and the declaration says (debugBlockless). The Debug
-// renderer asks it of a part none of whose bodies it can name
-// (nestedDebugImpls), and a box asks it of a value entering std's Debug
-// (bindsImpl).
+// shape: no Debug block of it writes `inspect`, and the machine renders it
+// as the literal that builds it (rt.DebugText). A written Debug writes
+// one, and so does the name-only Debug of an opaque or host type with no
+// derive; a derived Debug's block writes none (analysis's
+// derivesByShape), an opaque type's included. kt is its checker type,
+// whose record of `Debug.inspect` answers so structurally (analysis's
+// noImplUse); the blocks still decide where the record could not read the
+// name-only Debug of an opaque type declared in a body (a file lowered
+// from its interface). With no checker type there is no record to ask,
+// and the blocks alone decide. The Debug renderer asks it of a part none
+// of whose bodies it can name (nestedDebugImpls), and a box asks it of a
+// value entering std's Debug (bindsImpl).
 func (g *gen) debugByShape(k kind, kt analysis.Type) bool {
-	if k.tag != tagNamed || k.def == nil || k.def.preludeOf != nil || opaqueType(kt) {
+	if k.tag != tagNamed || k.def == nil || k.def.preludeOf != nil {
 		return false
 	}
 	if kt != nil {
-		return g.stdIfaceCallRecord(stdDebug, "inspect", 1, kt).Callee.Form == analysis.OperatorStructural
+		return g.stdIfaceCallRecord(stdDebug, "inspect", 1, kt).Callee.Form == analysis.OperatorStructural && !g.debugInspectWritten(k.def)
 	}
-	return k.def.decl != nil && !declOpaque(k.def.decl) && g.debugBlockless(k.def)
+	return k.def.decl != nil && !g.debugInspectWritten(k.def)
 }
 
-// debugBlockless reports whether d, a declared type, has no Debug block in
-// any unit of the program this gen lowers with, its instances' among them.
-func (g *gen) debugBlockless(d *typeDef) bool {
+// debugInspectWritten reports whether a Debug block of d, a declared type,
+// writes `inspect`, in any unit of the program this gen lowers with, its
+// instances' among them.
+func (g *gen) debugInspectWritten(d *typeDef) bool {
+	decl := d.decl
+	if d.instOrigin != nil {
+		decl = d.instOrigin.decl
+	}
+	if decl == nil {
+		return false
+	}
 	gens := []*gen{g}
 	if g.reg != nil {
 		gens = append(gens, g.reg.gens...)
@@ -753,13 +767,25 @@ func (g *gen) debugBlockless(d *typeDef) bool {
 		if og == nil {
 			continue
 		}
-		for k := range og.implsByIface[stdIfaceImplKey(stdDebug)] {
-			if k.def != nil && (k.def.decl == d.decl || k.def.instOrigin != nil && k.def.instOrigin.decl == d.decl) {
-				return false
+		for k, impl := range og.implsByIface[stdIfaceImplKey(stdDebug)] {
+			if k.def == nil || (k.def.decl != decl && (k.def.instOrigin == nil || k.def.instOrigin.decl != decl)) {
+				continue
+			}
+			for _, item := range impl.decl.Items {
+				switch fn := item.(type) {
+				case *ast.FuncDef:
+					if fn.Name == "inspect" {
+						return true
+					}
+				case *ast.ExternFunc:
+					if fn.Name == "inspect" {
+						return true
+					}
+				}
 			}
 		}
 	}
-	return true
+	return false
 }
 
 // stdInstDebugSym is the instance of std's generic `impl Debug` for the
