@@ -490,6 +490,18 @@
 // Bare's missing Unit2. std's containers state what their bodies ask of
 // their elements, as `impl Debug for List<T> where T: Debug` does.
 //
+// Which error a type that misses an interface draws, where it has an impl
+// of it whose where bounds are unmet, is one answer (boundsMissOf). A
+// call's where bound records the demand for any such miss, so `List<Foo>`
+// at `where T: Display` names Foo, as an interpolation of it does. A
+// position that takes a value of an interface type (a parameter or field,
+// an `Html` template's slot, a typed literal's slot) records the demand
+// only where every miss ends at a bound of another interface, as a
+// Measure<Bare>, alone or in a List, misses Display by `P: Unit2`. Where a
+// part lacks the interface the position takes (an `Option<Bool>` where
+// ToHtml is taken), the error is the position's own, naming the whole
+// value and what the position takes, and no demand is recorded beside it.
+//
 // A derive's parts are demanded when the checker meets the derive's impl
 // block (checkDerivedParts), after types and impl templates are built: at
 // each part's type (eachDeclPart, partType) over the block's own type

@@ -7894,10 +7894,13 @@ end
   implements `Scale`, though `Op` holds a function (§5 *Equality*). Every
   use of the impl asks them, alone or with the value inside a list, an
   `Option`, a tuple or a record: `==`, `!=`, `in`, an ordering, a `Set`
-  element or `Map` key, an interpolation, `dbg`, a bound and a parameter
-  typed with the interface. With a `Measure<Bare>` whose `Bare` does not
-  implement `Scale`, `[m] == [m]` is the error
-  ``no impl of `Scale` for `Bare` ``.
+  element or `Map` key, an interpolation, `dbg`, a bound, a parameter
+  typed with the interface and a typed literal's slot. With a
+  `Measure<Bare>` whose `Bare` does not implement `Scale`, `[m] == [m]` is
+  the error ``no impl of `Scale` for `Bare` ``. A value whose part lacks the
+  interface a parameter or slot takes is that position's error, which
+  names the whole value: an `Option<Bool>` in an `Html` element's content
+  is ``element content does not show an `Option<Bool>` ``.
 - An interface whose functions all have defaults, or that declares none, is
   implemented by the one-line `impl Iface for Type end`.
 - One impl block per interface, type and type arguments, program-wide, whatever
