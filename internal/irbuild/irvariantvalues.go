@@ -9,15 +9,18 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// irRetainedEnumKind reports whether the VM carries values of enum d.
-// irSlotlessPayload is a payload of a type with one value, Unit or a
-// zero-sized marker (`Ping(Unit)`, `Marked(Mark)`, `Tagged{m: Mark}`): it
-// is stored nowhere (assignSlots) and read back from its type alone
-// (irSlotlessValue).
+// irSlotlessPayload is a payload of Unit or of a zero-sized marker
+// (`Ping(Unit)`, `Marked(Mark)`, `Tagged{m: Mark}`): it is stored nowhere
+// (assignSlots) and read back from its type alone (irSlotlessValue). It is
+// the one rule for which payloads have no slot, so the layout, the
+// retention walk below and every read agree. Any other payload has a slot,
+// a field-less struct or a tuple of Units included: the VM builds that value
+// as it builds any record.
 func irSlotlessPayload(k kind) bool {
 	return k == kindUnit || k.tag == tagNamed && irRetainedMarker(k.def)
 }
 
+// irRetainedEnumKind reports whether the VM carries values of enum d.
 func irRetainedEnumKind(d *typeDef) bool {
 	if d == nil {
 		return false

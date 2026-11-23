@@ -361,9 +361,6 @@ func (g *gen) genericInstance(tpl *genericTemplate, args []kind, types []analysi
 	// exactly as it is in buildTypes, where the identical loop runs over every
 	// def. Two passes over one list, each doing the half that is its own.
 	d.boxFields()
-	// After the field boxing, which is buildTypes' order, for a reason that
-	// applies here unchanged: a boxed field is never zero-sized, and
-	// zero-sizedness decides whether a payload gets a slot at all.
 	d.assignSlots()
 	g.settleLowerable([]*typeDef{d})
 	if !d.lowerable {

@@ -109,8 +109,8 @@ type stdHostSpec struct {
 	// rather than a leaf whose payload rt owns.
 	//
 	// It flips exactly one bit of the def below, `rtOpaque`, and that bit
-	// decides whether `zeroSized()` answers true (types.go asks `rtOpaque`
-	// FIRST, before the marker arm). The two answers are not
+	// decides whether `irRetainedMarker` answers true (it asks `rtOpaque`
+	// before the marker's shape). The two answers are not
 	// interchangeable in either direction: a marker read as a leaf cannot be
 	// MATERIALIZED, so `case b { Bool.False(x) -> … }` has nowhere to get `x`
 	// from; a leaf read as a marker is equal to every other and takes the unit
@@ -368,8 +368,9 @@ var stdHostDefs = sync.OnceValue(func() []*typeDef {
 			//
 			// A `marker` row is the other answer, and it is the one case where
 			// `isDistinct && inner == kindInvalid` means what it looks like:
-			// there is genuinely nothing inside, so `zeroSized()` must answer
-			// true and the value must be materializable from its type alone.
+			// there is genuinely nothing inside, so `irRetainedMarker` must
+			// answer true and the value must be materializable from its type
+			// alone.
 			isDistinct: true, inner: kindInvalid, rtOpaque: !s.marker, lowerable: true, // rtDeclared: rt declares the type, so the def is process-wide and
 			// package-neutral.
 			rtDeclared: true}

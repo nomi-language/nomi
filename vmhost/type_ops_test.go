@@ -195,6 +195,7 @@ var toTypes = []toType{
 	{name: "embeds enum written display", decls: toRing, typ: "Ring", expr: "ring(1)", want: "Circ{r: 1}", shown: "ring 1"},
 	{name: "recursive enum", decls: toChain, typ: "Chain", expr: "Chain.Link(1, .Link(2, .End))", want: "Link(1, Link(2, End))"},
 	{name: "struct", decls: toPoint, typ: "Point", expr: "Point{x: 1, y: 2}", want: "Point{x: 1, y: 2}"},
+	{name: "fieldless struct", decls: "struct Feet end", typ: "Feet", expr: "Feet{}", want: "Feet{}"},
 	{name: "recursive struct", decls: toTree, typ: "Tree", expr: "Tree{v: 1, kids: [Tree{v: 2, kids: []}]}",
 		want: "Tree{v: 1, kids: [Tree{v: 2, kids: []}]}"},
 	{name: "anonymous struct", typ: "{a: Int, b: String}", expr: `{a: 1, b: "x"}`, want: `{a: 1, b: "x"}`, core: true, shown: "{a: 1, b: x}"},

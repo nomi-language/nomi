@@ -156,50 +156,6 @@ func (k kind) key() string {
 	return fmt.Sprintf("%d/%p/%p/%p/%p", k.tag, k.def, k.comp, k.iface, k.tp)
 }
 
-// zeroSized reports whether values of this kind occupy no storage, which is
-// what lets a zero-sized enum payload be stored nowhere at all.
-//
-// Each structural tag answers for itself: a function value always stores
-// something, while a `(Unit, Unit)` stores nothing.
-func (k kind) zeroSized() bool {
-	return k.zeroSizedOn(nil)
-}
-
-// zeroSizedOn is zeroSized inside a walk already standing on path. See
-// types.go's typePath for why the guard is a parameter and not a field.
-func (k kind) zeroSizedOn(path typePath) bool {
-	switch k.tag {
-	case tagUnit:
-		return true
-	case tagNever:
-		// No value of it exists to store, but a payload of it keeps its
-		// slot: the variant is declared with the field, and an Infallible
-		// field is a field no construction fills.
-		return false
-	case tagNamed:
-		return k.def.zeroSizedOn(path)
-	case tagFunc:
-		return false
-	case tagList:
-		return false
-	case tagMap:
-		return false
-	case tagSeq:
-		return false
-	case tagTuple, tagAnonStruct:
-		// A tuple or record of nothing but zero-sized parts stores nothing.
-		// Field names cost no storage, so the record answers by the same
-		// walk.
-		for _, p := range k.comp.parts {
-			if !p.zeroSizedOn(path) {
-				return false
-			}
-		}
-		return true
-	}
-	return false
-}
-
 // nomi is the type's Nomi name, for a refusal's detail text.
 func (k kind) nomi() string {
 	if k.comp != nil {
