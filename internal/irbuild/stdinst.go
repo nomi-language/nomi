@@ -518,8 +518,8 @@ func (s *stdInstances) stdUnretainedMonoBody(f *stdFunc) bool {
 // unretainedMono is stdUnretainedMonoBody with the functions whose answer is
 // being worked out, which answer false so a recursive pair terminates.
 func (s *stdInstances) unretainedMono(f *stdFunc, visiting map[*stdFunc]bool) bool {
-	// An abstract lowering also builds a body whose signature no gen
-	// shares (stdUnsharedMonoBody), which nothing runs.
+	// An abstract lowering (StdAbstractBodies) also builds a body whose
+	// signature no gen shares (stdOutsideSubsetWhy), which nothing runs.
 	unshared := f != nil && f.why == stdOutsideSubsetWhy && s.dc != nil && s.dc.abstract
 	if f == nil || (f.why != "" && !unshared) || f.rtCall != "" || f.decl == nil || f.decl.Body == nil ||
 		len(f.decl.Decorators) > 0 || len(f.decl.TypeParams) > 0 {

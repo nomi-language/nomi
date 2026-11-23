@@ -110,10 +110,13 @@
 // function a shared module declares, its abstract body (abstract.go): the
 // instance at its own type parameters, left open and held as their
 // bounds, through the same instance table a program's calls use, from the
-// module's own gen. Its instances are linked into no program: the effects
-// walk reads them for what a body does whatever its type arguments are
-// (vmhost.Program.StdEffects). One whose closure declines is left out, its
-// declines noted nowhere. A function every call of which a family arm
+// module's own gen, and of each monomorphic function the shared lowering
+// builds no body of (one a program builds for itself,
+// `stdUnretainedMonoBody`), its instance with no arguments. Its instances
+// are linked into no program: the effects walk reads them for what a body
+// does whatever its type arguments are (vmhost.Program.StdEffects). One
+// whose closure declines is left out, its declines noted nowhere. A
+// function every call of which a family arm
 // lowers to an operation of the machine (an Iter stage, a Range or Set
 // function; `StdLowersToMachine`, machineop.go) has a body no program runs,
 // and the effects walk answers it by the operation instead.
