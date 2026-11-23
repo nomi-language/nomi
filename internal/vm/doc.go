@@ -488,7 +488,9 @@
 // rendered). A rendering's Debug bodies are the list the builder attached
 // to it. A failed test's report renders a value through one function,
 // rowText, which runs the hand-written Debug body of each declared type
-// the value is or holds: an assertion's `values:` rows, a subtest's row,
+// the value is or holds, found and called by renderHook as a Debug
+// rendering's held bodies are (a box selects the body by its name and
+// passes the value inside): an assertion's `values:` rows, a subtest's row,
 // and the `returned:` block of a case a `?` or its group's boot ended
 // early (returnedText, on a frame detached from the case's activation).
 // So an assertion reaches the hand-written Debug bodies of the declared

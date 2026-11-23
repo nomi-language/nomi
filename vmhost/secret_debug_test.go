@@ -105,6 +105,112 @@ SessionKey(<hidden>)
 	}
 }
 
+// A list of Dates converted to `List<Display>` runs where an assertion
+// records its values. A Date enters Display boxed under its own type's
+// name, and the shared calendar module records Date's written Debug under
+// that name too, so an assertion's `values:` row offers the box to the
+// row's hook: the impl the box names receives the Date inside it, not the
+// box.
+func TestSecretDebug_AStdValueHeldAsDisplayRunsWhereAnAssertionRecordsIt(t *testing.T) {
+	got := runSourceOutput(t, `import
+    std::io
+    std::assertions.AssertionFailure
+    std::calendar.Date
+end
+
+fn main() -> Result<Unit, AssertionFailure>
+    xs = [Date`+"`2026-01-05`"+`, Date`+"`2026-01-05`"+`]
+    ds: List<Display> = xs
+    assert (Iter.map(ds, Display.to_string) |> Iter.to_list()) == ["2026-01-05", "2026-01-05"]
+    out = Date`+"`2026-01-05`"+`
+    io.print(Debug.inspect(out))
+    Ok(Unit)
+end
+`)
+	if want := "2026-01-05\n"; got != want {
+		t.Fatalf("output:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// A failed assertion's `values:` rows render a std value held as an
+// interface value through its type's written Debug, in each covariant
+// position the value converts through (a List, an Option, a Result, a
+// program's generic enum) and as Display and Debug directly, and so for a
+// program's `embeds` enum held as Debug: each is boxed under its static
+// type's name, and its written Debug receives the value inside the box.
+func TestSecretDebug_AFailedAssertionsRowsRenderStdValuesHeldAsInterfaceValues(t *testing.T) {
+	t.Setenv("NOMI_COLOR", "never")
+	const name = "held_test.nomi"
+	p, err := vmhost.LoadSource(name, `import
+    std::calendar.{Date, DateTime, NaiveDateTime, OffsetDateTime, Time}
+    std::json.Json
+end
+
+struct Circ
+    r: Int
+end
+
+enum Ring
+    embeds Circ
+    Dot
+end
+
+impl Debug for Ring
+    fn inspect(s: Ring) -> String
+        case s
+            .Circ{r:} -> "ring ${r}"
+            .Dot -> "dot"
+        end
+    end
+end
+
+fn ring(r: Int) -> Ring
+    Circ{r:}
+end
+
+enum Held<A>
+    One A
+    No
+end
+
+fn count<A>(_: A) -> Int
+    1
+end
+
+test "held"
+    xs = [Date"2026-01-05", Date"2026-01-06"]
+    ds: List<Display> = xs
+    o: Option<Display> = Some(Time"12:30:00")
+    r: Result<Display, String> = Ok(NaiveDateTime"2026-01-05T12:30:00")
+    h: Held<Display> = Held.One(OffsetDateTime"2026-01-05T12:30:00Z")
+    d: Display = DateTime"2026-01-05T12:30:00-05:00[America/New_York]"
+    bs: List<Debug> = [Json.decode("[1]")!, ring(1)]
+    b: Debug = Date"2026-01-07"
+    assert count((ds, o, r, h, d, bs, b)) == 0
+end
+`)
+	if err != nil {
+		t.Fatalf("the front end rejects the tests: %v", err)
+	}
+	var buf bytes.Buffer
+	rep := vmhost.NewTestReport(&buf)
+	p.Test(&buf, rep, name, vmhost.TestOptions{}, func(n string) string { return vmhost.TestName(name, n) })
+	rep.Summary()
+	want := `FAIL held_test.nomi :: held
+  line 46: assertion failed
+    assert count((ds, o, r, h, d, bs, b)) == 0
+    values:
+      (ds, o, r, h, d, bs, b)
+        = ([2026-01-05, 2026-01-06], Some(12:30:00), Ok(2026-01-05T12:30:00), One(2026-01-05T12:30:00+00:00), 2026-01-05T12:30:00-05:00[America/New_York], [[1], ring 1], 2026-01-07)
+      count((ds, o, r, h, d, bs, b))
+        = 1
+test result: FAILED. 0 passed, 1 failed
+`
+	if got := buf.String(); got != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 // A SessionKey has no Display, so interpolating one is a compile error and
 // no text of it reaches a String that way.
 func TestSecretDebug_ASessionKeyHasNoDisplay(t *testing.T) {
