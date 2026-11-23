@@ -130,7 +130,7 @@ func scalarType(t analysis.Type) bool {
 // type the witness names (`Type<TraceId>`, rt.TypeWitnessInspect), which no
 // Nomi body can spell, and as Unit's name-only Debug does. Its parts
 // render through their own records (nestedDebugImpls). A type with no
-// Debug block (Maybe, Result, a struct of the program's) or a derived
+// Debug block (Option, Result, a struct of the program's) or a derived
 // one, which writes no function, has no row: the record answers it by its
 // shape, and the machine renders it so (debugRender). Every other Debug is
 // called: a struct's, an enum's or a distinct's written one, an opaque

@@ -297,6 +297,9 @@ type gen struct {
 	dc       *declineCensus
 	nomiPath string
 	pkg      string
+	// errorDecls is the program's declarations whose check reported an
+	// error (Program.ErrorDecls), which errorDeclBody leaves unlowered.
+	errorDecls map[ast.Node]bool
 	// stdUnlowered names, for a stdlib gen, each function whose body the IR
 	// did not lower, with the reason. See irnative.go.
 	stdUnlowered map[string]string
@@ -341,6 +344,9 @@ type gen struct {
 	// stdlib positions, as a shared std module's are, so a trap inside it is
 	// reported at the program's call (ownPos).
 	programStd bool
+	// stdTypesBuild is set on the gen that builds a std module's types for
+	// the process (stdtypes.go), which lowers no body.
+	stdTypesBuild bool
 	// stdCases is set on the gen that lowers a shared std module's own
 	// `//!` and `test` cases (stdtests.go): those are a program, which holds
 	// std interfaces as values through its own defs (stdProgBuilds), though
@@ -1415,6 +1421,9 @@ func irSigDomainKind(sig *fnSig, k kind) bool {
 
 func (g *gen) funcDecl(fd *ast.FuncDef) {
 	g.at(fd.Line)
+	if g.errorDeclBody(fd) {
+		return
+	}
 	// Guarded on the declaration POINTER, not just on nil: funcDecl also sees
 	// impl functions, and g.funcs is keyed on a bare name that an impl method
 	// may share with a free `fn`. Without this an impl `foo` would be reported

@@ -39,7 +39,7 @@ func TestProgramOfModulesAnswersEachTab(t *testing.T) {
 	prog := highlight.AnalyzeProgram(src, t.TempDir(), std.Shared())
 
 	got := prog.HoverIn("main.nomi", 7, colOf(t, prog, "main.nomi", 7, "rates"), nil)
-	if !strings.Contains(got, "fn rates(code: String) -> Maybe<Int>") {
+	if !strings.Contains(got, "fn rates(code: String) -> Option<Int>") {
 		t.Errorf("hover on tables.rates in main.nomi = %q; want the function the generator wrote", got)
 	}
 	for _, name := range []string{"main.nomi", "tables.nomi", "csvdata/csvdata.nomi"} {
@@ -410,5 +410,63 @@ func TestProgramTokensMarkWhatHasEffects(t *testing.T) {
 	got := effectTokens(snippet, highlight.SemanticTokens(snippet, std.Shared(), reached, highlight.InFile("main.nomi")))
 	if want := map[[2]int]string{{7, 4}: "main", {8, 8}: "print"}; fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("a single-file block marks %v as having effects; want %v", got, want)
+	}
+}
+
+// dbgReachSrc is a block under effects lists that holds a `dbg` in main,
+// in a function nothing calls, in a generic function nothing instantiates
+// and in a test.
+const dbgReachSrc = `// FILE: main.nomi
+import std::io
+
+fn draft(n: Int) -> Int
+    dbg n
+end
+
+fn first<T>(xs: List<T>) -> Option<T>
+    xs |> dbg |> List.first()
+end
+
+fn main()
+    io.print("${dbg 1 + 1}")
+end
+
+test "two"
+    assert dbg 2 == 2
+end
+
+// FILE: nomi.toml
+[module]
+name = "notes"
+entry_points = ["main"]
+
+[effects.self]
+std = ["std::io"]
+`
+
+// The tour's editors leave the keyword of each `dbg`, the call that
+// prints, plain, as the language server does, and mark the function that
+// holds it; its hover keeps the keyword's text and ends with what it
+// reaches, which no list names and every list allows.
+func TestProgramTokensAndHoverOfADbg(t *testing.T) {
+	if testing.Short() {
+		t.Skip("lowers the stdlib; -short")
+	}
+	reached, err := vmhost.ReachedMarked(dbgReachSrc, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	prog := highlight.AnalyzeProgram(dbgReachSrc, t.TempDir(), std.Shared())
+	f, _ := prog.File("main.nomi")
+	got := effectTokens(f.Source, prog.SemanticTokensIn("main.nomi", reached))
+	want := map[[2]int]string{{3, 4}: "draft", {7, 4}: "first", {11, 4}: "main", {12, 8}: "print"}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("main.nomi marks %v as having effects; want %v", got, want)
+	}
+	for _, line := range []int{4, 8, 12, 16} {
+		hover := prog.HoverIn("main.nomi", line, colOf(t, prog, "main.nomi", line, "dbg")+1, reached)
+		if !strings.Contains(hover, "Debug rendering") || !strings.HasSuffix(hover, "\n\nHas effects: `dbg`.") {
+			t.Errorf("hover on the dbg on line %d = %q; want the keyword's text, then what it reaches", line, hover)
+		}
 	}
 }

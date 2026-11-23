@@ -96,7 +96,7 @@ func irDebugValueKind(k kind) bool {
 	}
 	if k.tag == tagNamed && irRetainedEnumKind(k.def) && k.def.preludeOf != nil {
 		spec := k.def.preludeOf.spec
-		if spec != preludeSpecFor("std/maybe", "Maybe") && spec != preludeSpecFor("std/results", "Result") && spec != preludeSpecFor("std/literals", "Fragment") && spec != preludeSpecFor("std/tasks", "Outcome") {
+		if spec != preludeSpecFor("std/option", "Option") && spec != preludeSpecFor("std/results", "Result") && spec != preludeSpecFor("std/literals", "Fragment") && spec != preludeSpecFor("std/tasks", "Outcome") {
 			return false
 		}
 		for _, v := range k.def.variants {
@@ -647,7 +647,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 		if k.tag == tagNamed && k.def != nil && k.def.preludeOf != nil && irRetainedEnumKind(k.def) {
 			for _, v := range k.def.variants {
 				for _, pl := range v.payloads {
-					if !walk(pl.k, preludePayloadType(kt, k, pl.k)) {
+					if !walk(pl.k, variantPayloadType(kt, v.nomi)) {
 						return false
 					}
 				}

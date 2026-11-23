@@ -227,6 +227,55 @@ Spec: [`with`](/spec/program-execution/#with),
 
 </div>
 
+## App fields are not globals
+
+`Shop.tax_percent` read from anywhere looks like a global, and `with` looks
+like an assignment to one. Neither is the case:
+
+- **Nothing assigns to an app field.** `boot` builds the struct once, and
+  no statement changes it afterwards.
+- **`with` is scoped.** It gives the rest of its block, and the functions
+  that block calls, a value of its own. When the block ends, the earlier
+  value is in force again, and code outside the block never saw the new
+  one.
+- **Tasks cannot race on one.** A task keeps the fields in force where its
+  body was written, as a closure keeps any value. A `with` in one task
+  changes nothing another task reads.
+- **The compiler checks the reads.** Code that reads `Shop.tax_percent`
+  only runs under a `boot` that returns a `Shop`, so a field is never
+  missing at run time.
+
+An app field works like an argument that every function receives without
+writing it down:
+
+```nomi-run
+struct Shop
+    tax_percent: Int
+end
+
+fn boot() -> Result<Shop, String>
+    Ok(Shop{tax_percent: 8})
+end
+
+fn tax_free_total(price: Int) -> Int
+    with Shop.tax_percent = 0
+
+    price + price * Shop.tax_percent / 100
+end
+
+fn main()
+    dbg tax_free_total(200)
+    dbg Shop.tax_percent
+end
+```
+<!-- expect
+dbg line 16: tax_free_total(200) = 200
+dbg line 17: Shop.tax_percent = 8
+-->
+
+`tax_free_total` works with a tax of 0, and `main` still reads 8 after the
+call returns.
+
 ## `defer` runs block-scoped cleanup
 
 `defer` runs a call when the block it is in ends. Several deferred calls run
@@ -392,11 +441,11 @@ fn configure(deployment: String) -> Config
 end
 
 fn boot(startup: Startup) -> Result<Config, String>
-    deployment = Map.get(startup.env, "NOMI_ENV") |> Maybe.with_default("dev")
+    deployment = Map.get(startup.env, "NOMI_ENV") |> Option.with_default("dev")
     configured = configure(deployment)
 
     database_url =
-        Map.get(startup.env, "DATABASE_URL") |> Maybe.with_default(configured.database_url)
+        Map.get(startup.env, "DATABASE_URL") |> Option.with_default(configured.database_url)
 
     Ok({..configured, database_url:})
 end
@@ -460,7 +509,7 @@ struct Config
 end
 
 fn boot(startup: Startup) -> Result<Config, String>
-    Ok(Config{env: Map.get(startup.env, "APP_ENV") |> Maybe.with_default("dev")})
+    Ok(Config{env: Map.get(startup.env, "APP_ENV") |> Option.with_default("dev")})
 end
 
 fn main()
@@ -612,7 +661,7 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    store = Map.get(startup.env, "STORE") |> Maybe.with_default("memory")
+    store = Map.get(startup.env, "STORE") |> Option.with_default("memory")
 
     if store == "postgres" and not ("DATABASE_URL" in startup.env) then
         return Err("STORE=postgres needs DATABASE_URL")

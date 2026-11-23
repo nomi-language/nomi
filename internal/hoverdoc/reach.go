@@ -62,17 +62,19 @@ func AppendReach(content string, reached []analyzedlowering.Reached, inFile func
 	return content
 }
 
-// MarkReaching sets Effect on each of toks, the semantic tokens of the
-// file inFile names, with byte columns (semtokens.Collect), that names the
-// code at a place in reached that the lowering marked (Reached.Marked):
-// the last token of a call's callee, the one that ends where its span
-// ends (the `read_text` of `fs.read_text`, a function's name in its
-// declaration), or, for a place that is a point, the token that starts
-// there. So a token is marked exactly when a hover on it ends with a line
-// saying the call can act, and a qualifier before the name is left plain.
-func MarkReaching(toks []semtokens.Token, reached []analyzedlowering.Reached, inFile func(path string) bool) {
+// MarkReaching is toks, the semantic tokens of the file inFile names, with
+// byte columns (semtokens.Collect), with Effect set
+// on each token that names the code at a place in reached that the
+// lowering marked (Reached.Marked): the last token of a call's callee, the
+// one that ends where its span ends (the `read_text` of `fs.read_text`, a
+// function's name in its declaration), or, for a place that is a point,
+// the token that starts there. So a token is marked exactly when the
+// lowering marked its place, and a qualifier before the name is left
+// plain. The lowering never marks a `dbg` (vmhost's actingCalls): its
+// keyword shows the effect on its line, and its hover names it.
+func MarkReaching(toks []semtokens.Token, reached []analyzedlowering.Reached, inFile func(path string) bool) []semtokens.Token {
 	if len(reached) == 0 {
-		return
+		return toks
 	}
 	type at struct{ line, col int }
 	ends := map[at]at{}
@@ -83,9 +85,9 @@ func MarkReaching(toks []semtokens.Token, reached []analyzedlowering.Reached, in
 		}
 		if r.EndLine == r.Line && r.EndCol == r.Col {
 			points[at{r.Line, r.Col}] = true
-		} else {
-			ends[at{r.EndLine, r.EndCol}] = at{r.Line, r.Col}
+			continue
 		}
+		ends[at{r.EndLine, r.EndCol}] = at{r.Line, r.Col}
 	}
 	for i, t := range toks {
 		start, inSpan := ends[at{t.Line, t.Col + t.Length}]
@@ -94,4 +96,5 @@ func MarkReaching(toks []semtokens.Token, reached []analyzedlowering.Reached, in
 			toks[i].Effect = true
 		}
 	}
+	return toks
 }

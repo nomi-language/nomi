@@ -145,13 +145,13 @@ func (g *gen) project(t analysis.Type) kind {
 		//
 		// ONE arm here rather than one at each projected position, so the
 		// annotation and the inferred position cannot disagree. Without the
-		// frame half, `Maybe.Some(r.slot)` inside `fn recv<T>(r: Half<T>):
-		// Maybe<T>` would refuse `generic enum over a type parameter` in a
+		// frame half, `Option.Some(r.slot)` inside `fn recv<T>(r: Half<T>):
+		// Option<T>` would refuse `generic enum over a type parameter` in a
 		// monomorphized instance, because prelude.go's prelude projection asks
 		// project(): the type argument would be concrete at the annotation and
 		// abstract at the constructor. Without the dictionary half, `fn
-		// wrap<T>(x: T): Maybe<T> where T: Display { Some(x) }` would refuse at
-		// the constructor while its return ANNOTATION `Maybe<T>` lowered.
+		// wrap<T>(x: T): Option<T> where T: Display { Some(x) }` would refuse at
+		// the constructor while its return ANNOTATION `Option<T>` lowered.
 		// types.go's `*ast.SimpleType` arm consults both, and so does this one.
 		//
 		// Same ORDER as types.go's, so the two doors cannot disagree about
@@ -167,10 +167,10 @@ func (g *gen) project(t analysis.Type) kind {
 		// That argument is about the window and says nothing about the
 		// OPERAND. So the rule for a caller: pass a type the ENCLOSING
 		// declaration owns. A CONSTRUCTOR's own declared type parameters —
-		// `Some: (T) -> Maybe<T>` — are a different declaration's and share
+		// `Some: (T) -> Option<T>` — are a different declaration's and share
 		// nothing with the frame but a letter; handing one in would make `fn
-		// wrap<T>(x: T): Maybe<T> { Some(x) }` lower and `fn wrap<A>(x: A):
-		// Maybe<A> { Some(x) }` refuse, on the spelling alone. Every caller
+		// wrap<T>(x: T): Option<T> { Some(x) }` lower and `fn wrap<A>(x: A):
+		// Option<A> { Some(x) }` refuse, on the spelling alone. Every caller
 		// takes its operand from the checker's own solved type at this
 		// position, which satisfies the rule by construction.
 		//
@@ -315,8 +315,8 @@ func (g *gen) project(t analysis.Type) kind {
 		return g.localNamed(ty, func(d *typeDef) bool { return d.isEnum })
 
 	case *analysis.DistinctType:
-		if ty.Subtype {
-			// A subtype is its base (refinement.go), a generic
+		if ty.Refinement {
+			// A refinement is its base (refinement.go), a generic
 			// one's at its type arguments.
 			return g.project(analysis.RefinementBase(ty))
 		}
@@ -355,7 +355,7 @@ func (g *gen) project(t analysis.Type) kind {
 		// so it must be reachable by INFERENCE too.
 		//
 		// A miss here does not name this file or the type: `Some(Days(3))`
-		// would refuse as `non-scalar type argument (Maybe<Days>)` through
+		// would refuse as `non-scalar type argument (Option<Days>)` through
 		// prelude.go's preludeArgs, which calls project() on each type argument
 		// and reports whatever comes back invalid.
 		if k, isStd := g.projectStdOpaque(ty); isStd {
@@ -499,10 +499,12 @@ func (g *gen) project(t analysis.Type) kind {
 
 // localNamed is the kind of a nominal type the analyzer solved that a
 // program file declares: a block of this file, this file, or a sibling FILE,
-// whose def is a mirror (programTypeDef). kindInvalid for any other, and
-// for a def the builder refuses: a refused mirror records its OWN reason,
-// which declRefusal reports, and answering kindInvalid is what routes it
-// there.
+// whose def is a mirror (programTypeDef); or, for one no program file
+// declares, the process's def of a type a shared std module declares in
+// Nomi (stdDeclaredDef), the only answer with no gen. kindInvalid for any
+// other, and for a def the builder refuses: a refused mirror records its OWN
+// reason, which declRefusal reports, and answering kindInvalid is what
+// routes it there.
 //
 // The sibling's def keeps its type reachable by INFERENCE as it is by
 // ANNOTATION. Without it project would answer kindInvalid, and the
@@ -515,11 +517,12 @@ func (g *gen) project(t analysis.Type) kind {
 // upstream, and a refusal is the only answer that does not lower against a
 // layout the analyzer disagrees with.
 func (g *gen) localNamed(t analysis.Type, shape func(*typeDef) bool) kind {
-	if g == nil {
-		// No gen (projectShared): no module's declarations to find it in.
-		return kindInvalid
+	d, program := g.programTypeDef(t)
+	if !program {
+		// A type a shared std module declares, whose def is the process's
+		// (stdtypes.go); with no gen (projectShared) the only one.
+		d = g.stdDeclaredDef(t)
 	}
-	d, _ := g.programTypeDef(t)
 	if d == nil || !d.lowerable || !shape(d) {
 		return kindInvalid
 	}
@@ -569,11 +572,12 @@ func (g *gen) fieldTypeText(f ast.StructField) string {
 // (collectStdCandidates, collectStdOnces), which runs
 // before any gen exists and keeps only kinds every gen shares. It answers a
 // scalar, a type std declares with a process-wide def (a std host, opaque,
-// enum, struct, marker or generic struct or host instance), and a prelude
-// or structural type over those, a std interface with an rt table
-// (`Display`), and `Infallible`. A type parameter, any other interface, a
-// conjunction, and a type a program or a generic template declares, have a
-// kind only in a gen, and answer kindInvalid.
+// enum, struct, marker or generic struct or host instance, or a type std
+// declares in Nomi, stdtypes.go), and a prelude or structural type over
+// those, a std interface with an rt table (`Display`), and `Infallible`. A
+// type parameter, any other interface, a conjunction, and a type a program
+// or a generic template declares, have a kind only in a gen, and answer
+// kindInvalid.
 func projectShared(t analysis.Type) kind {
 	var g *gen
 	k := g.project(t)

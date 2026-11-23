@@ -89,7 +89,7 @@ func TestToPipe_Refused(t *testing.T) {
 }
 
 func TestFromPipe_Stages(t *testing.T) {
-	decls := "fn parse(s: String) -> Result<Int, String>\n    Maybe.with_default(String.to_int(s), 0) |> Ok()\nend\n\nfn divide(a: Int, b: NonZeroInt) -> Int\n    a / b\nend\n\n"
+	decls := "fn parse(s: String) -> Result<Int, String>\n    Option.with_default(String.to_int(s), 0) |> Ok()\nend\n\nfn divide(a: Int, b: NonZeroInt) -> Int\n    a / b\nend\n\n"
 	cases := []struct{ name, body, want string }{
 		{
 			"a then stage's partial capture",
@@ -105,6 +105,11 @@ func TestFromPipe_Stages(t *testing.T) {
 			"case stage",
 			"fn f() -> Int\n    \"4\"\n    |> case pa‸rse()\n        Ok(n)  -> n\n        Err(_) -> 0\n    end\nend\n",
 			"fn f() -> Int\n    case parse(\"4\")\n        Ok(n)  -> n\n        Err(_) -> 0\n    end\nend\n",
+		},
+		{
+			"case stage bound to a name",
+			"fn f() -> Int\n    n = \"4\" |> case pa‸rse()\n        Ok(v)  -> v\n        Err(_) -> 0\n    end\n\n    n + 1\nend\n",
+			"fn f() -> Int\n    n =\n        case parse(\"4\")\n            Ok(v)  -> v\n            Err(_) -> 0\n        end\n\n    n + 1\nend\n",
 		},
 		{
 			"bare case stage",

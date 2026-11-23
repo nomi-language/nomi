@@ -72,7 +72,7 @@ func (bl *irScalarBuilder) tupleHashCall(t *ast.Call) (v ir.Temp, k kind, mobile
 // whose checker type is st: a tuple's i-th element, an anonymous record's
 // field named as sk's i-th, and a std generic container's i-th type
 // argument, in the order stdRecvParts lists sk's (a List's element, a
-// Map's key and value, a Maybe's payload), and an Iter's element. Nil when
+// Map's key and value, an Option's payload), and an Iter's element. Nil when
 // st is nil or not that shape.
 func partCheckerType(st analysis.Type, sk kind, i int) analysis.Type {
 	containerArg := func(args []analysis.Type) analysis.Type {
@@ -108,23 +108,6 @@ func partCheckerType(st analysis.Type, sk kind, i int) analysis.Type {
 					return f.Type
 				}
 			}
-		}
-	}
-	return nil
-}
-
-// preludePayloadType is the checker type of a payload of kind pk of a
-// value of sk, a prelude enum instance whose checker type is st: the type
-// argument the payload is (`Some`'s T, `Err`'s E), by partCheckerType. Nil
-// when st is nil or the payload is no type argument of sk.
-func preludePayloadType(st analysis.Type, sk, pk kind) analysis.Type {
-	_, args, ok := stdRecvParts(sk)
-	if !ok {
-		return nil
-	}
-	for i, a := range args {
-		if a == pk {
-			return partCheckerType(st, sk, i)
 		}
 	}
 	return nil
@@ -226,17 +209,18 @@ func declOpaque(decl ast.Node) bool {
 }
 
 // variantPayloadType is the checker type of the payload of the variant
-// named name of st, a non-generic enum's checker type (Json's `Obj` is
-// `Map<String, Json>`). Nil when st is nil, generic or has no such
+// named name of st, an enum's checker type, at st's type arguments
+// (Json's `Obj` is `Map<String, Json>`, `Outcome<Int>`'s `Completed` is
+// Int and its `Failed` is Failure). Nil when st is nil or has no such
 // variant with a payload.
 func variantPayloadType(st analysis.Type, name string) analysis.Type {
 	et, ok := analysis.ResolveTypeVar(st).(*analysis.EnumType)
-	if !ok || len(et.TypeParams) > 0 {
+	if !ok {
 		return nil
 	}
 	for _, v := range et.Variants {
-		if v.Name == name {
-			return v.DataType
+		if v.Name == name && v.DataType != nil {
+			return typeAtArgs(v.DataType, et.TypeParamDefs, et.TypeArgs)
 		}
 	}
 	return nil
