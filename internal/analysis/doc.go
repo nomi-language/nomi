@@ -291,7 +291,11 @@
 // Coercion record at the call where it enters an interface, an IterViews
 // record where an Iter is relabelled, a Conversions record where it
 // converts below its top. The rules and their reasons are in
-// expected_seed.go.
+// expected_seed.go. An interface's function called through the interface
+// is a generic call in `self` even where its signature names no `self`
+// (unnamedSelfOf), so `Unit.symbol<Meters>()` solves `self` from its one
+// type argument and records the impl it reaches, as a call whose argument
+// is a `self` does.
 //
 // # Elaboration
 //

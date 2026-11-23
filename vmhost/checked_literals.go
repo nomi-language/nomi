@@ -29,7 +29,7 @@ import (
 
 // checkedLiteralHint closes the diagnostic of a check that has effects,
 // reads an app field or is unbounded.
-const checkedLiteralHint = "a checked literal's check runs when the program is checked, so it may not print, read files or the clock, start tasks, read an application field or call a function whose cost grows with its argument"
+const checkedLiteralHint = "a checked literal's check runs when the program is checked, so it may not print, read files or the clock, start tasks, read an application field, read a hash or call a function whose cost grows with its argument"
 
 // checkCheckedLiteral runs one checked literal's check and answers its
 // diagnostic when the literal is a compile error. effectful holds the checks

@@ -3804,7 +3804,12 @@ hash the seed keys: a refinement's rule, a typed literal's handler or a
 checked literal's `check` that can reach one is an error with the code
 `seeded-hash` (§19 *Effects*). Building a `Map` or `Set` there is not
 reading a hash: a Map iterates in insertion order and compares by `==`,
-so its answers are the same under every seed. Neither is the hash of an
+so its answers are the same under every seed. A key of a type with a
+hand-written `impl Hashable` is hashed by running it, so keying a Map
+there by such a type whose `hash` reads a hash is the same error: where
+that hash disagrees with `==`, it decides which keys share an entry, and
+a `hash` that can fail on the value it computes fails under some seeds
+only. Neither is the hash of an
 Int, a Float, a Byte or `Unit`, which no seed keys: `Hashable.hash(n)` of
 an Int is `n`, for an Int past 64 bits too.
 
@@ -5579,8 +5584,12 @@ names a file, a type, an interface or a bounded type parameter:
 
 An interface-qualified call selects the impl for the concrete type bound to
 `self` by the arguments, or by an explicit type argument for a function with
-no `self` parameter (`FromJson.from_json<User>(json)`). A pipe chains qualified
-calls: `x |> Shape.area() |> Display.to_string()`.
+no `self` parameter (`FromJson.from_json<User>(json)`). A function whose
+signature names neither `self` nor a type parameter of its own takes the
+implementor as its one type argument (`Unit.symbol<Meters>()` for `fn symbol()
+-> String`), and in a generic body that may be a type parameter
+(`Unit.symbol<P>()` under `where P: Unit`). A pipe chains qualified calls:
+`x |> Shape.area() |> Display.to_string()`.
 
 ### Pipes
 
@@ -8354,9 +8363,10 @@ a `Scale` value can be used at are `Scale`, `Debug`, `Equatable` and
   that has the interface as a member: `` `Sized.same` cannot be called on
   `e`, a `Sized`: its result is `self`, the implementor's own type, and a
   `Sized` value does not say which implementor it holds ``. A function with
-  no `self` parameter called through the interface is an error unless the
-  expected type names the implementor (`p: Pot = Sized.make(1)`) or the call
-  is in one of the interface's defaults: `` `Sized.make` has no `self`
+  no `self` parameter called through the interface is an error unless a type
+  argument names the implementor (`Sized.make<Pot>(1)`), the expected type
+  does (`p: Pot = Sized.make(1)`), or the call is in one of the interface's
+  defaults: `` `Sized.make` has no `self`
   parameter, so this call does not say which implementor of Sized runs ``.
   Through the implementing type or a bounded type parameter every such call is
   accepted.

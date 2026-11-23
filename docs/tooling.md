@@ -1454,7 +1454,10 @@ test result: ok. 4216 passed, 0 failed; 3 ran, 4213 unchanged
 A test has no effects when everything it can reach computes its results
 from its operands alone: nothing writes output (`dbg` included), reads
 input, the clock, files, the network or the system's randomness, makes a
-channel or a task, starts a process or calls Go. An app field its group's
+channel or a task, starts a process or calls Go. Reading a hash counts as
+an effect here: `String.hash`, or `Hashable.hash` of a String, a collection
+or a struct, is keyed by a seed each run draws, so the next run may hash
+the same value otherwise. An app field its group's
 `boot` publishes is no effect, since the boot is part of the test's code.
 Such a test's result depends on its code alone,
 so code that did not change cannot pass one run and fail the next. A test
@@ -1605,9 +1608,10 @@ summary record comes last:
   each passed or failed test's record carries `decided`: `unchanged` for
   a test that did not run, and for one that ran, why: `new` (no stored
   pass), `changed` (its code or settings differ), `moved` (an assertion
-  whose failure is a value moved), `effects` (it has effects) or `all`
-  (`--all`), and `effects` set to `true` for a test whose code can have
-  effects, as `--reaching` records carry it too. The summary then counts
+  whose failure is a value moved), `effects` (it has effects or reads a
+  hash) or `all` (`--all`), and `effects` set to `true` for a test whose
+  code can have effects or read a hash, as `--reaching` records carry it
+  too. The summary then counts
   the unchanged cases, which `passed` includes, as `unchanged`. These are
   omitted when no cache was used or nothing was unchanged.
 
@@ -1920,6 +1924,8 @@ nomi build: 1 todo and 2 dbgs remain:
 3. Not for a release `nomi`: a source checkout of the compiler. `nomi-vm` is built with `go build` and cached. This is how `go install` and a development tree work.
 4. A `nomi-vm` unpacked or downloaded earlier for this release and target.
 5. Download: the platform's runners archive, `nomi_<version>_<os>_<arch>_runners.tar.gz`, from the release this `nomi` was cut as, verified against the release's checksum file, with only that `nomi-vm` extracted and cached. `nomi build` prints the URL it downloads, and with no network the error names it.
+
+A release keeps the runners it unpacks or downloads in the runner cache, one directory per release. A release's directory that no build has used for two weeks is removed by a build of another release, which looks at most once a day. If that release builds again, it unpacks or downloads its runners again.
 
 A program importing `std::compiler` is appended to `nomi-vm-compiler`, which links the front end and has no lean build. A release ships it in an archive of its own per target, `nomi_<version>_<os>_<arch>_compiler.tar.gz`. Unpack it beside `nomi`, or let `nomi build` download it.
 

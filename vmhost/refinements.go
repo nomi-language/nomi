@@ -55,7 +55,7 @@ const ruleWithoutApp = "a rule is checked with the value alone, and an app field
 
 // ruleHint closes the diagnostic of a rule that cannot run when the program
 // is compiled.
-const ruleHint = "a rule runs when the program is compiled, on each literal checked as the type; it may call pure functions whose cost its value's size bounds and read an effect-free `once`, and nothing else"
+const ruleHint = "a rule runs when the program is compiled, on each literal checked as the type; it may read an effect-free `once` and call pure functions that read no hash and whose cost its value's size bounds, and nothing else"
 
 // checkRefinements answers the diagnostics of the refinement literals that
 // fail their rules, in source order.
