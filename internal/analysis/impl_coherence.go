@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -1016,14 +1017,17 @@ func PopulateProjectTypeMethodSymbols(idx *ProjectImplIndex, filesByKey map[stri
 // the universal Debug the front end writes, and whatever functions it
 // writes. Two empty `impl Marked for P` blocks are a duplicate.
 //
-// Blocks are grouped by implBlockGroupKey: the interface's identity, the
-// receiver's declaration and the interface's type arguments, all read off
-// the block's record (ImplTypeArgs). So `impl json.ToJson for U` and `impl
+// Blocks are grouped by implBlockGroupKey, the interface's identity and
+// the receiver's declaration, and each group is split by the interface's
+// type arguments compared as types (instantiationsOf), all read off the
+// block's record (ImplTypeArgs). So `impl json.ToJson for U` and `impl
 // ToJson for U` in a file whose `ToJson` is std's are one interface's
 // impls, impls of two interfaces of one name are not, and `impl From<A>
-// for T` beside `impl From<B> for T` are two instantiations. `impl
-// Holds<T> for Wrap<T>` beside `impl Holds<Int> for Wrap<T>` is the
-// overlap checkImplInstantiations reports, not a duplicate.
+// for T` beside `impl From<B> for T` are two instantiations, as are `impl
+// From<a.Error> for T` and `impl From<b.Error> for T` for two files'
+// `Error`. `impl Holds<T> for Wrap<T>` beside `impl Holds<Int> for
+// Wrap<T>` is the overlap checkImplInstantiations reports, not a
+// duplicate.
 //
 // The universal Debug of an opaque or host type yields to an explicit
 // Debug for the type (ImplPrecedence), as a call reaches the explicit one:
@@ -1058,24 +1062,53 @@ func detectImplCollisions(blocks []implBlockAt, names receiverNames, pathOf func
 	sort.Strings(keys)
 	var errs []TypeError
 	for _, k := range keys {
-		group := withoutYieldingImpls(groups[k])
-		if len(group) < 2 {
-			continue
+		insts := instantiationsOf(groups[k])
+		for _, inst := range insts {
+			group := withoutYieldingImpls(inst)
+			if len(group) < 2 {
+				continue
+			}
+			sort.SliceStable(group, func(i, j int) bool {
+				if group[i].key != group[j].key {
+					return group[i].key < group[j].key
+				}
+				li, ci := implBlockPos(group[i].info.Block)
+				lj, cj := implBlockPos(group[j].info.Block)
+				if li != lj {
+					return li < lj
+				}
+				return ci < cj
+			})
+			errs = append(errs, implCollisionError(group, insts, names, pathOf))
 		}
-		sort.SliceStable(group, func(i, j int) bool {
-			if group[i].key != group[j].key {
-				return group[i].key < group[j].key
-			}
-			li, ci := implBlockPos(group[i].info.Block)
-			lj, cj := implBlockPos(group[j].info.Block)
-			if li != lj {
-				return li < lj
-			}
-			return ci < cj
-		})
-		errs = append(errs, implCollisionError(group, names, pathOf))
 	}
 	return errs
+}
+
+// instantiationsOf splits group, the blocks of one interface for one
+// receiver, by the interface's type arguments each implements, compared as
+// types (TypesIdentical), so a type argument is its declaration and not
+// its name: `From<a.Error>` and `From<b.Error>` are two instantiations. The
+// parts are in the order of their first blocks in group.
+func instantiationsOf(group []implBlockAt) [][]implBlockAt {
+	var out [][]implBlockAt
+	for _, b := range group {
+		at := slices.IndexFunc(out, func(inst []implBlockAt) bool {
+			return sameTypeArgs(inst[0].info.Args, b.info.Args)
+		})
+		if at < 0 {
+			out = append(out, nil)
+			at = len(out) - 1
+		}
+		out[at] = append(out[at], b)
+	}
+	return out
+}
+
+// sameTypeArgs reports whether a and b, two impls' interface type
+// arguments, are one list of types.
+func sameTypeArgs(a, b []Type) bool {
+	return slices.EqualFunc(a, b, TypesIdentical)
 }
 
 // implBlockAt is an interface impl block's record and the module key of the
@@ -1119,21 +1152,17 @@ func programImplBlocks(files map[string]*FileAnalysis) []implBlockAt {
 }
 
 // implBlockGroupKey is the key detectImplCollisions groups an impl block
-// by, read off its record: the interface's name and declaring origin, the
-// receiver's identity (implReceiverIdentity) and each of the interface's
-// type arguments the block implements, written or solved from its
-// functions. ok is false for a block whose receiver did not resolve.
+// by, read off its record: the interface's name and declaring origin and
+// the receiver's identity (implReceiverIdentity). The interface's type
+// arguments, written or solved from the block's functions, are types, not
+// a key: instantiationsOf compares them. ok is false for a block whose
+// receiver did not resolve.
 func implBlockGroupKey(info *ImplTypeArgs) (string, bool) {
 	recv, _, ok := implReceiverIdentity(info.Receiver, receiverNames{})
 	if !ok || info.Interface == "" {
 		return "", false
 	}
-	parts := make([]string, 0, 3+len(info.Args))
-	parts = append(parts, info.Interface, info.Origin, recv)
-	for _, a := range info.Args {
-		parts = append(parts, a.String())
-	}
-	return strings.Join(parts, "\x00"), true
+	return info.Interface + "\x00" + info.Origin + "\x00" + recv, true
 }
 
 // implReceiverIdentity is an impl block's receiver as coherence keys it,
@@ -1227,16 +1256,17 @@ func receiverBaseName(fn *ast.FuncDef, receivers map[*ast.FuncDef]string) string
 }
 
 // implCollisionError builds the diagnostic for group, two or more impl
-// blocks of one key in source order. It names every home module so the
-// user can find and remove the duplicate, is anchored by collisionAnchor
-// at a block the reader can open, and points at another of the program's
-// blocks of the group.
-func implCollisionError(group []implBlockAt, names receiverNames, pathOf func(key string) string) TypeError {
+// blocks of one instantiation in source order, among insts, every
+// instantiation of the interface for the receiver (instantiationsOf). It
+// names every home module so the user can find and remove the duplicate,
+// is anchored by collisionAnchor at a block the reader can open, and
+// points at another of the program's blocks of the group.
+func implCollisionError(group []implBlockAt, insts [][]implBlockAt, names receiverNames, pathOf func(key string) string) TypeError {
 	first := group[0].info
 	_, recv, _ := implReceiverIdentity(first.Receiver, names)
 	label := first.Interface
 	if first.Written && len(first.Args) > 0 {
-		label = (&InterfaceType{Name: first.Interface, TypeArgs: first.Args}).String()
+		label = instantiationLabel(first, insts)
 	}
 	mods := make([]string, 0, len(group))
 	seen := map[string]bool{}
@@ -1309,6 +1339,31 @@ func implCollisionError(group []implBlockAt, names receiverNames, pathOf func(ke
 		break
 	}
 	return err
+}
+
+// instantiationLabel is the interface at info's type arguments as a
+// collision names it, `From<Error>`, with a type qualified by its module
+// (`From<a.Error>`) where another instantiation among insts prints the same
+// with another declaration of its name (ambiguousNominalNames).
+func instantiationLabel(info *ImplTypeArgs, insts [][]implBlockAt) string {
+	it := &InterfaceType{Name: info.Interface, TypeArgs: info.Args}
+	text := it.String()
+	amb := map[string]bool{}
+	for _, inst := range insts {
+		other := &InterfaceType{Name: info.Interface, TypeArgs: inst[0].info.Args}
+		if other.String() != text {
+			continue
+		}
+		for name := range ambiguousNominalNames(it, other) {
+			amb[name] = true
+		}
+	}
+	if len(amb) == 0 {
+		return text
+	}
+	var sb strings.Builder
+	writeQualifiedType(&sb, it, func(name, _ string) bool { return amb[name] }, "")
+	return sb.String()
 }
 
 // fileAt is the path of the file with module key key, which a program-level
