@@ -111,6 +111,14 @@
 // type or the function's own name reads the ImplFunc and never parses the
 // name.
 //
+// A [ValType] (valtype.go) is what a temporary holds. A declared generic
+// struct's, enum's or distinct type's carries its type arguments (a
+// distinct's after its inner type), and [ValType.InstanceKey] spells the
+// instance by one rule for all three, `main.Box<Int>`, from the arguments
+// alone. Two instances share a runtime type name, so a value's descriptor
+// carries the key too, and a table of impl bodies keyed by type names an
+// instance's under it.
+//
 // # Lint
 //
 // [Lint] checks one function, and [LintModule] one module and every function

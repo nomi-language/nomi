@@ -1283,6 +1283,17 @@
 // exists (`Handler.kind` over an empty `List<Handler>`), and a reached call
 // would stop with the VM's dispatch miss.
 //
+// The instances of a generic struct, enum or distinct type share a runtime
+// type name, so an instance's impls are recorded under its instance key
+// ([ir.ValType.InstanceKey]: the name and the type arguments,
+// `main.Wrap<Int>`, never the representation, so a phantom `Tagged<A>`
+// and `Tagged<B>` over one Int are two), which its values' descriptors
+// carry (`irImplTypeSym`). That holds for the dispatch entries of each
+// instance some file holds erased (`irInstanceImpls`), for its Display
+// entries (`irRecordDisplayImpls`) and for its hand-written Equatable and
+// Hashable bodies, which a Map key, a Set element and `==` over a
+// container answer through (`irRecordKeyImpls`).
+//
 // # The kind memo
 //
 // `irRetainedStructKind` and `irRetainedEnumKind` keep each typeDef's last
