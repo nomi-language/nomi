@@ -414,7 +414,7 @@ func compressCases() map[string][]argSet {
 		"compress/host.decode_at": sets(a(i(0), b(hi+hi), i(0), i(100), none), a(i(0), b(hi+hi), i(int64(len(hi))), i(100), none),
 			a(i(0), b(hi), i(0), i(1), none), a(i(2), b(rawOf("hi")+"after"), i(0), i(100), none),
 			a(i(1), b(hi+"after"), i(0), i(100), none)),
-		"compress/host.reader":      {{args: a(i(0), rt.ReaderFromBytes(rt.Bytes(hi)), none), shapeOnly: true}},
+		"compress/host.reader": {{args: a(i(0), rt.ReaderFromBytes(rt.Bytes(hi)), none), shapeOnly: true}},
 		"compress/host.writer": {{args: a(i(0), rt.WriterToMemory(), i(-1), s(""), s(""), i(0), i(255), none),
 			shapeOnly: true}},
 		"compress/host.encoding_reader": {{args: a(i(1), rt.ReaderFromText("hi"), i(-1), s(""), s(""), i(0), i(255), dict),
