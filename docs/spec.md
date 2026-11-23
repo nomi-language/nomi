@@ -8889,10 +8889,14 @@ parameters: decoding a `Box<Int>` needs `Int: FromJson`, as a hand-written
 
 A field whose type's impl asks more of `T` than the implied bound, as
 `m: Measure<T>` does under `impl Equatable for Measure<P> where P: Unit2`,
-needs that bound on the derive: `derive Equatable for Hold` is
-``` `derive Equatable for Hold`: field `m` holds values of `T`, and the
-derive does not require Unit2 of `T` ```, with the help to write `derive
-Equatable for Hold<T> where T: Equatable and Unit2`. A `where` clause on a
+needs that bound on the derive. `derive Equatable for Hold` is an error:
+
+```console
+`derive Equatable for Hold`: field `m` holds values of `T`, and the derive does not require Unit2 of `T`
+```
+
+Its help says to write `derive Equatable for Hold<T> where T: Equatable and
+Unit2`. A `where` clause on a
 derive is checked at each use as the implied bound is: with it, `a == a`
 over a `Hold<Bare>` is ``no impl of `Unit2` for `Bare` ``.
 
