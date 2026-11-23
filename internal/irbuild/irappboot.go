@@ -659,8 +659,11 @@ func (g *gen) irRecordRowDebugImpls() {
 
 // irRecordKeyImpls records every retained HAND-WRITTEN `impl Equatable` and
 // `impl Hashable` body of a declared record type of this unit, a generic
-// instance's among them (ir.Module.ImplementEquatable). A Map key, a Set
-// element and `==` over a container answer through them at any depth. A
+// instance's among them under its instance key (irImplTypeSym), so two
+// instances' bodies stay apart (ir.Module.ImplementEquatable). A Map key, a
+// Set element and `==` over a container answer through them at any depth,
+// selecting a body by the value's instance key and then its type name (the
+// VM's implOf). A
 // derived impl is structural, which is what the machine answers without an
 // entry, so it is not recorded.
 //
@@ -689,7 +692,7 @@ func (g *gen) irRecordKeyImpls() {
 			if g.irMod.FuncFor(fn) == nil {
 				continue
 			}
-			entries = append(entries, entry{g.irTypeSym(recv.def), fn})
+			entries = append(entries, entry{g.irImplTypeSym(recv), fn})
 		}
 		sort.Slice(entries, func(i, j int) bool { return entries[i].typ.Name() < entries[j].typ.Name() })
 		for _, e := range entries {

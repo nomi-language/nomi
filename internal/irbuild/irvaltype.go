@@ -210,7 +210,7 @@ func (g *gen) irNamedValType(k kind) *ir.ValType {
 		if inner == nil {
 			return nil
 		}
-		v := ir.NewDistinctType(g.irTypeSym(d), inner)
+		v := ir.NewDistinctType(g.irTypeSym(d), inner, as...)
 		if d.spread && inner.Kind() == ir.KindTuple {
 			v.SetSpread()
 		}

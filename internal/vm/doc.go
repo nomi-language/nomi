@@ -373,7 +373,13 @@
 // # Interface dispatch and boxes
 //
 // A dispatched call selects an impl body by the runtime type name of its
-// declared `self` operand (dispatch.go). A value whose runtime type names no
+// declared `self` operand (dispatch.go). The instances of a generic struct,
+// enum or distinct type share that name, so the descriptor a value is built
+// with also carries its type's ir.ValType.InstanceKey, its name and type
+// arguments (rt.TypeDesc.Inst, `main.Wrap<Int>`), and a dispatch, an erased
+// Display or Debug rendering, and a Map key's or Set element's Equatable
+// and Hashable select the body recorded under that key before the one
+// recorded under the name (implOf). A value whose runtime type names no
 // impl (a std container, a value widened into an `embeds` variant) is boxed
 // where it becomes an interface value (rt/boxed.go): the box names the
 // static type, dispatch selects by that name and opens the box for a body
