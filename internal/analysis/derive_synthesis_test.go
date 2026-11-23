@@ -1047,339 +1047,54 @@ derive Comparable for Pair`
 }
 
 // ---------------------------------------------------------------------------
-// Debug synthesis tests
+// Debug derive
 // ---------------------------------------------------------------------------
 
-// synthDebugForSource locates the synthesized `impl Debug for T { fn inspect }`
-// FuncDef whose first param's declared type matches typeName. Mirrors the
-// per-protocol helpers above.
-func synthDebugForSource(t *testing.T, src, typeName string) *ast.FuncDef {
-	t.Helper()
-	return synthMethodForSource(t, src, "inspect", "Debug", typeName)
-}
-
-// debugStringPartsContain returns true if the StringInterp's Parts contain
-// a StringText whose Value contains substr. Used to spot-check that the
-// rendered template carries the expected static fragments (type name,
-// braces, separators).
-func debugStringPartsContain(parts []ast.StringPart, substr string) bool {
-	for _, p := range parts {
-		if st, ok := p.(ast.StringText); ok && strings.Contains(st.Value, substr) {
-			return true
+// TestDeriveDebugWritesABlockWithNoFunction: `derive Debug` lowers to an
+// `impl Debug for T` block that writes no function, for every shape a
+// derive takes (a struct, an empty struct, an enum, a distinct, a marker,
+// a generic struct, a host type), in the synthesized band, with its
+// header at the derive and the receiver applied to a generic type's
+// parameters. Debug renders such a type by its shape (derivesByShape).
+func TestDeriveDebugWritesABlockWithNoFunction(t *testing.T) {
+	for _, c := range []struct{ name, src, recv string }{
+		{"Point", "struct Point\n    x: Int\nend\nderive Debug for Point", "Point"},
+		{"Empty", "struct Empty\nend\nderive Debug for Empty", "Empty"},
+		{"Shape", "enum Shape\n    Dot\n    Circle(Float)\n    Rect{w: Int}\nend\nderive Debug for Shape", "Shape"},
+		{"Id", "type Id Int\nderive Debug for Id", "Id"},
+		{"Expired", "type Expired\nderive Debug for Expired", "Expired"},
+		{"Box", "struct Box<T>\n    value: T\nend\nderive Debug for Box", "Box<T>"},
+		{"Tok", "pub host type Tok\nderive Debug for Tok", "Tok"},
+	} {
+		nodes, err := parser.Parse(lexer.Lex(c.src))
+		if err != nil {
+			t.Fatalf("%s: parse: %v", c.name, err)
 		}
-	}
-	return false
-}
-
-// TestDeriveDebugOnStructSynthesizes pins the struct path: a non-empty
-// `@derive Debug struct ...` produces a single `impl Debug for T { fn
-// to_string(value: T): String { ... } }` whose body is a StringInterp
-// containing the type name, `{`, each field name + `: ` static fragments,
-// `, ` separators, `}`, and one Debug.to_string Call per field as
-// dynamic StringExpr parts.
-func TestDeriveDebugOnStructSynthesizes(t *testing.T) {
-	src := `struct Point
-    x: Int
-    y: Int
-end
-derive Debug for Point`
-
-	fn := synthDebugForSource(t, src, "Point")
-	if fn == nil {
-		t.Fatal("no synthesized Debug impl (fn inspect) found for Point")
-	}
-	if len(fn.Params) != 1 {
-		t.Errorf("expected 1 param, got %d", len(fn.Params))
-	}
-	ret, ok := fn.ReturnTypeExpr.(*ast.SimpleType)
-	if !ok || ret.Name != "String" {
-		t.Errorf("expected return type String, got %v", fn.ReturnTypeExpr)
-	}
-	if fn.Body == nil || len(fn.Body.Stmts) != 1 {
-		t.Fatalf("expected 1-stmt body, got %d", len(fn.Body.Stmts))
-	}
-	es, ok := fn.Body.Stmts[0].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("expected ExprStmt, got %T", fn.Body.Stmts[0])
-	}
-	si, ok := es.Expr.(*ast.StringInterp)
-	if !ok {
-		t.Fatalf("expected StringInterp body, got %T", es.Expr)
-	}
-	// Static fragments must include the type-and-first-field opener
-	// `Point{x: ` and the closing `}`. The intermediate `, y: ` is the
-	// separator between the two fields.
-	for _, want := range []string{"Point{x: ", ", y: ", "}"} {
-		if !debugStringPartsContain(si.Parts, want) {
-			t.Errorf("StringInterp parts missing static fragment %q; parts: %v", want, si.Parts)
+		nodes, errs := LowerDerives(nodes)
+		if len(errs) > 0 {
+			t.Fatalf("%s: %v", c.name, errs)
 		}
-	}
-	// Two dynamic slots — one per field — each a Debug.to_string Call.
-	dynCount := 0
-	for _, p := range si.Parts {
-		se, ok := p.(ast.StringExpr)
-		if !ok {
-			continue
+		var blocks []*ast.ImplBlock
+		for _, n := range nodes {
+			if blk, ok := n.(*ast.ImplBlock); ok && TypeExprBaseName(blk.Interface) == "Debug" {
+				blocks = append(blocks, blk)
+			}
 		}
-		dynCount++
-		c, ok := se.Expr.(*ast.Call)
-		if !ok {
-			t.Fatalf("dynamic part: expected Call, got %T", se.Expr)
+		if len(blocks) != 1 {
+			t.Fatalf("%s: %d Debug blocks, want 1", c.name, len(blocks))
 		}
-		fa, ok := c.Func.(*ast.FieldAccess)
-		if !ok || fa.Field == nil || fa.Field.Name != "inspect" {
-			t.Errorf("dynamic part callee: expected FieldAccess(inspect), got %T %v", c.Func, c.Func)
+		blk := blocks[0]
+		if len(blk.Items) != 0 {
+			t.Errorf("%s: the derived Debug block writes %d items, want none", c.name, len(blk.Items))
 		}
-		ti, ok := fa.Object.(*ast.TypeIdent)
-		if !ok || ti.Name != "Debug" {
-			t.Errorf("dynamic part callee object: expected TypeIdent(Debug), got %T %v", fa.Object, fa.Object)
+		if !IsSynthesizedLine(blk.Line) || IsSynthesizedLine(blk.Interface.LineNum()) {
+			t.Errorf("%s: the block is at line %d with its header at line %d, want the band and the derive", c.name, blk.Line, blk.Interface.LineNum())
 		}
-	}
-	if dynCount != 2 {
-		t.Errorf("expected 2 dynamic StringExpr slots (one per field), got %d", dynCount)
-	}
-}
-
-// TestDeriveDebugOnEmptyStructIsBareName pins the 0-field special case:
-// the body is a static StringLit `"TypeName{}"` with no interpolation
-// slots, since there are no fields to render.
-func TestDeriveDebugOnEmptyStructIsBareName(t *testing.T) {
-	src := `struct Empty end
-derive Debug for Empty`
-
-	fn := synthDebugForSource(t, src, "Empty")
-	if fn == nil {
-		t.Fatal("no synthesized fn for Empty")
-	}
-	if len(fn.Body.Stmts) != 1 {
-		t.Fatalf("expected 1-stmt body, got %d", len(fn.Body.Stmts))
-	}
-	es, ok := fn.Body.Stmts[0].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("expected ExprStmt, got %T", fn.Body.Stmts[0])
-	}
-	sl, ok := es.Expr.(*ast.StringLit)
-	if !ok {
-		t.Fatalf("expected body == StringLit, got %T %v", es.Expr, es.Expr)
-	}
-	if sl.Value != "Empty{}" {
-		t.Errorf("expected StringLit.Value == \"Empty{}\", got %q", sl.Value)
-	}
-}
-
-// TestDeriveDebugOnEnumSynthesizes pins the enum path: bare and payload
-// variants produce a `case value { ... }` outer dispatch with one branch
-// per variant. Bare branches' bodies are static StringLit; payload
-// branches are StringInterp with Debug.to_string calls in dynamic slots.
-// Variant names in the rendered text must be BARE (not enum-qualified).
-func TestDeriveDebugOnEnumSynthesizes(t *testing.T) {
-	src := `enum Shape
-    Circle Float
-    None
-end
-derive Debug for Shape`
-
-	fn := synthDebugForSource(t, src, "Shape")
-	if fn == nil {
-		t.Fatal("no synthesized fn for Shape")
-	}
-	if len(fn.Body.Stmts) != 1 {
-		t.Fatalf("expected 1-stmt body, got %d", len(fn.Body.Stmts))
-	}
-	es, ok := fn.Body.Stmts[0].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("expected ExprStmt, got %T", fn.Body.Stmts[0])
-	}
-	outer, ok := es.Expr.(*ast.Case)
-	if !ok {
-		t.Fatalf("expected outer Case, got %T", es.Expr)
-	}
-	id, ok := outer.Value.(*ast.Ident)
-	if !ok || id.Name != "value" {
-		t.Errorf("outer case scrutinee: expected Ident(value), got %T %v", outer.Value, outer.Value)
-	}
-	if len(outer.Branches) != 2 {
-		t.Fatalf("expected 2 outer branches (one per variant), got %d", len(outer.Branches))
-	}
-	// First variant Circle (positional): body is StringInterp containing
-	// `Circle(`, `)`, plus one dynamic Debug.to_string slot.
-	circleBody, ok := outer.Branches[0].Body.(*ast.StringInterp)
-	if !ok {
-		t.Fatalf("Circle branch body: expected StringInterp, got %T %v", outer.Branches[0].Body, outer.Branches[0].Body)
-	}
-	for _, want := range []string{"Circle(", ")"} {
-		if !debugStringPartsContain(circleBody.Parts, want) {
-			t.Errorf("Circle StringInterp missing static %q; parts: %v", want, circleBody.Parts)
+		if got := blk.Receiver.TypeString(); got != c.recv {
+			t.Errorf("%s: receiver %s, want %s", c.name, got, c.recv)
 		}
-	}
-	// Variant names must be BARE (not enum-qualified) — `Circle(`, never
-	// `Shape.Circle(`.
-	for _, p := range circleBody.Parts {
-		if st, ok := p.(ast.StringText); ok && strings.Contains(st.Value, "Shape.") {
-			t.Errorf("Circle variant rendered with enum qualifier (%q); Debug expects bare variant names", st.Value)
-		}
-	}
-	// Second variant None (bare): body is bare StringLit("None").
-	noneBody, ok := outer.Branches[1].Body.(*ast.StringLit)
-	if !ok {
-		t.Fatalf("None branch body: expected StringLit, got %T %v", outer.Branches[1].Body, outer.Branches[1].Body)
-	}
-	if noneBody.Value != "None" {
-		t.Errorf("None branch body: expected StringLit(\"None\"), got %q", noneBody.Value)
-	}
-}
-
-// TestDeriveDebugOnDistinctTypeSynthesizes pins the primitive-distinct
-// path: `type Id Int` produces `Id(inner) = value;
-// "Id(${Debug.to_string(inner)})"`.
-func TestDeriveDebugOnDistinctTypeSynthesizes(t *testing.T) {
-	src := `type Id Int
-derive Debug for Id`
-
-	fn := synthDebugForSource(t, src, "Id")
-	if fn == nil {
-		t.Fatal("no synthesized fn for Id")
-	}
-	if len(fn.Body.Stmts) != 2 {
-		t.Fatalf("expected 2 stmts (1 destructure + 1 interp), got %d", len(fn.Body.Stmts))
-	}
-	if head := distinctUnwrapHead(fn.Body.Stmts[0]); head != "Id" {
-		t.Fatalf("stmt 0: expected `Id(...) = ...`, got %#v", fn.Body.Stmts[0])
-	}
-	es, ok := fn.Body.Stmts[1].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("stmt 1: expected ExprStmt, got %T", fn.Body.Stmts[1])
-	}
-	si, ok := es.Expr.(*ast.StringInterp)
-	if !ok {
-		t.Fatalf("stmt 1 expr: expected StringInterp, got %T", es.Expr)
-	}
-	for _, want := range []string{"Id(", ")"} {
-		if !debugStringPartsContain(si.Parts, want) {
-			t.Errorf("Id StringInterp missing static %q; parts: %v", want, si.Parts)
-		}
-	}
-	// Dynamic slot must be a Debug.to_string call.
-	dynCount := 0
-	for _, p := range si.Parts {
-		se, ok := p.(ast.StringExpr)
-		if !ok {
-			continue
-		}
-		dynCount++
-		c, ok := se.Expr.(*ast.Call)
-		if !ok {
-			t.Fatalf("dynamic part: expected Call, got %T", se.Expr)
-		}
-		fa, ok := c.Func.(*ast.FieldAccess)
-		if !ok || fa.Field == nil || fa.Field.Name != "inspect" {
-			t.Errorf("dynamic part callee: expected FieldAccess(inspect), got %T %v", c.Func, c.Func)
-		}
-		ti, ok := fa.Object.(*ast.TypeIdent)
-		if !ok || ti.Name != "Debug" {
-			t.Errorf("dynamic part callee object: expected TypeIdent(Debug), got %T %v", fa.Object, fa.Object)
-		}
-	}
-	if dynCount != 1 {
-		t.Errorf("expected 1 dynamic slot, got %d", dynCount)
-	}
-}
-
-// TestDeriveDebugOnZeroSizedDistinctIsBareName pins zero-sized distincts:
-// `type Expired` (no inner) yields a body of bare `StringLit("Expired")`.
-func TestDeriveDebugOnZeroSizedDistinctIsBareName(t *testing.T) {
-	src := `type Expired
-derive Debug for Expired`
-
-	fn := synthDebugForSource(t, src, "Expired")
-	if fn == nil {
-		t.Fatal("no synthesized fn for Expired")
-	}
-	if len(fn.Body.Stmts) != 1 {
-		t.Fatalf("expected 1-stmt body, got %d", len(fn.Body.Stmts))
-	}
-	es, ok := fn.Body.Stmts[0].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("expected ExprStmt, got %T", fn.Body.Stmts[0])
-	}
-	sl, ok := es.Expr.(*ast.StringLit)
-	if !ok {
-		t.Fatalf("expected body == StringLit, got %T %v", es.Expr, es.Expr)
-	}
-	if sl.Value != "Expired" {
-		t.Errorf("expected StringLit.Value == \"Expired\", got %q", sl.Value)
-	}
-}
-
-// TestDeriveDebugOnPositionalArity2VariantUsesNestedTuple pins the
-// arity-≥2 positional-variant case for Debug: same Flat: false invariant
-// the other synthesizers test. The synthesized variant pattern's payload
-// must be a *ast.TuplePattern with Flat == false; the analyzer rejects
-// flat-form variant patterns.
-func TestDeriveDebugOnPositionalArity2VariantUsesNestedTuple(t *testing.T) {
-	src := `enum Pair
-    Both(Int, Int)
-    None
-end
-derive Debug for Pair`
-
-	fn := synthDebugForSource(t, src, "Pair")
-	if fn == nil {
-		t.Fatal("no synthesized fn for Pair")
-	}
-	if fn.Body == nil || len(fn.Body.Stmts) != 1 {
-		t.Fatalf("expected 1-stmt body, got %d", len(fn.Body.Stmts))
-	}
-	es, ok := fn.Body.Stmts[0].(*ast.ExprStmt)
-	if !ok {
-		t.Fatalf("expected ExprStmt, got %T", fn.Body.Stmts[0])
-	}
-	outer, ok := es.Expr.(*ast.Case)
-	if !ok {
-		t.Fatalf("expected outer Case, got %T", es.Expr)
-	}
-	var bothBranch *ast.CaseBranch
-	for i := range outer.Branches {
-		br := &outer.Branches[i]
-		ep, ok := br.Pattern.(*ast.EnumPattern)
-		if !ok {
-			continue
-		}
-		qt, ok := ep.Variant.(*ast.QualifiedType)
-		if !ok {
-			continue
-		}
-		mem, ok := qt.Member.(*ast.SimpleType)
-		if !ok || mem.Name != "Both" {
-			continue
-		}
-		bothBranch = br
-		break
-	}
-	if bothBranch == nil {
-		t.Fatal("outer Case has no branch for variant Both")
-	}
-	bothPat, ok := bothBranch.Pattern.(*ast.EnumPattern)
-	if !ok {
-		t.Fatalf("Both pattern: expected EnumPattern, got %T", bothBranch.Pattern)
-	}
-	tup, ok := bothPat.Payload.(*ast.TuplePattern)
-	if !ok {
-		t.Fatalf("Both payload: expected *ast.TuplePattern, got %T", bothPat.Payload)
-	}
-	if len(tup.Patterns) != 2 {
-		t.Errorf("Both payload arity: expected 2 bindings, got %d", len(tup.Patterns))
-	}
-	// Both branch body should be a StringInterp rendering
-	// `Both(<dbg>, <dbg>)` — bare variant name, comma-separated dbg
-	// slots, no extra outer parens.
-	si, ok := bothBranch.Body.(*ast.StringInterp)
-	if !ok {
-		t.Fatalf("Both branch body: expected StringInterp, got %T", bothBranch.Body)
-	}
-	for _, want := range []string{"Both(", ", ", ")"} {
-		if !debugStringPartsContain(si.Parts, want) {
-			t.Errorf("Both StringInterp missing static %q; parts: %v", want, si.Parts)
+		if !derivesByShape(blk) {
+			t.Errorf("%s: derivesByShape does not answer for the derived block", c.name)
 		}
 	}
 }
@@ -1503,27 +1218,11 @@ derive Equatable for Option<T>`
 	}
 }
 
-// TestDeriveOnGenericStructDebugAndComparable spot-checks that the bound
+// TestDeriveOnGenericStructComparable spot-checks that the bound
 // propagation routes through every per-protocol synthesizer, not just
-// Equatable + Hashable. `@derive Debug struct Box<T>` and `@derive
-// Comparable struct Box<T>` should both stamp `T: <Iface>` onto their
-// synthesized fns.
-func TestDeriveOnGenericStructDebugAndComparable(t *testing.T) {
-	srcDebug := `struct Box<T>
-    value: T
-end
-derive Debug for Box<T>`
-	fn := synthFnBy(t, srcDebug, "inspect", "Debug", "Box")
-	if fn == nil {
-		t.Fatal("no synthesized Debug impl (fn inspect) for Box found")
-	}
-	if len(fn.TypeParams) != 1 || len(fn.TypeParams[0].Bounds) != 1 {
-		t.Fatalf("Debug: expected 1 TypeParam with 1 bound, got %v", fn.TypeParams)
-	}
-	if b, ok := fn.TypeParams[0].Bounds[0].(*ast.SimpleType); !ok || b.Name != "Debug" {
-		t.Errorf("Debug: expected bound Debug, got %T %v", fn.TypeParams[0].Bounds[0], fn.TypeParams[0].Bounds[0])
-	}
-
+// Equatable + Hashable: `derive Comparable for Box<T>` stamps
+// `T: Comparable` onto its synthesized fn.
+func TestDeriveOnGenericStructComparable(t *testing.T) {
 	srcComparable := `struct Box<T>
     value: T
 end

@@ -346,9 +346,14 @@
 // written or derived Debug, declared at module level or in a body, has no
 // block of it: a use of Debug's function at it, `Debug.inspect(x)` or
 // `T.inspect(x)`, is answered by its shape (noImplUse), which rt renders as
-// the literal that builds it. `T.inspect` names Debug's own function there,
-// since Debug is among the interfaces that give every declared type a
-// member of the name (universalDebugFor), and a value of any type enters a
+// the literal that builds it. A derived Debug is a block that writes no
+// function (derivedDebugBlock), answered the same way (derivesByShape),
+// an opaque type's included: the block is there for coherence, so a
+// written `impl Debug` beside it conflicts, for the derive's identity
+// check, and to rank over an opaque type's name-only Debug. `T.inspect`
+// names Debug's own function there, since Debug is among the interfaces
+// that give every declared type a member of the name (universalDebugFor),
+// and a value of any type enters a
 // `Debug` interface value (unifyInterfaceAgainstConcrete), as it meets a
 // `where T: Debug` bound. An opaque type and a host type render other
 // than by their shape, by the name-only block the front end writes for
@@ -758,6 +763,25 @@
 //	NOMI_ELAB_DIR=<project> go test ./vmhost -run TestElaborationCensus -count=1 -v
 //
 // NOMI_ELAB_OUT=<file> writes every violation, one per line.
+//
+// # Impl coherence
+//
+// A type implements an interface once at each set of type arguments
+// (spec §12 *Implementations*), counted in impl blocks, whatever functions
+// each writes: written, derived, or the universal Debug the front end
+// writes for an opaque or host type. detectImplCollisions groups every
+// block of the program (programImplBlocks, each file's ImplBlocks) by its
+// record: the interface's identity, the receiver's declaration and the
+// interface's type arguments (implBlockGroupKey). So two empty `impl
+// Marked for P` blocks are a duplicate, `impl From<A> for T` and `impl
+// From<B> for T` are not, and neither are impls of two interfaces of one
+// name. The universal Debug yields to an explicit one in its group
+// (ImplPrecedence). A derive beside a hand-written impl in one module is
+// the derive conflict. A build over the stdlib's base groups its own
+// blocks with the base's blocks of the same keys
+// (StdBase.implBlockGroups), since the stdlib's blocks alone collide
+// nowhere (StdBase.fits). A function written twice in one block is no
+// second impl but a name declared twice (CheckRepeatedFields).
 //
 // # References from a record
 //

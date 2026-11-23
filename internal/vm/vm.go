@@ -57,6 +57,11 @@ type Machine struct {
 	// declared type name, which assertion rows render through (rowText),
 	// and on an extended machine a Debug rendering too (debugImplHook).
 	rowDebugs map[string]*ir.Symbol
+	// shapeFuncs holds the machine's own function for each interface
+	// function it answers by a value's shape (ByShape), by the interface
+	// function, and shapes the same functions as a set.
+	shapeFuncs map[string]*ir.Func
+	shapes     map[*ir.Func]bool
 	// extended says Extend linked a later lowering into this machine, as
 	// the REPL does for each input.
 	extended bool
