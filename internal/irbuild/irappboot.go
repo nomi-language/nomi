@@ -199,8 +199,9 @@ func irDispatchEnum(d *typeDef) bool {
 	return true
 }
 
-// irDisplayErasedContainer reports whether have is a list, vector or map
-// whose every element (and key) enters Display's existential want itself
+// irDisplayErasedContainer reports whether have is a list, vector, map,
+// tuple, anonymous record, Option or Result whose every part enters
+// Display's existential want itself
 // (irErases), so the erased rendering can answer it structurally.
 func (g *gen) irDisplayErasedContainer(want, have kind) bool {
 	var parts []kind
@@ -213,6 +214,14 @@ func (g *gen) irDisplayErasedContainer(want, have kind) bool {
 		// A tuple or an anonymous record renders as its shape around each
 		// part's Display text, as `"${t}"` renders it.
 		parts = have.comp.parts
+	case have.tag == tagNamed && have.def != nil && have.def.preludeOf != nil && have.def.isEnum:
+		// An Option or a Result, whose Display is derived: its shape
+		// around its payload's Display text.
+		_, ps, container := stdRecvParts(have)
+		if !container {
+			return false
+		}
+		parts = ps
 	default:
 		elem, vector := vectorElem(have)
 		if !vector {

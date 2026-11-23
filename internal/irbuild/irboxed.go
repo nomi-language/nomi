@@ -390,7 +390,8 @@ func irHoldsBoxedEnum(k kind) bool {
 // irDisplayInstanceContainer reports whether have is a std container whose
 // Display std answers with an impl instantiated at have, and whose text is
 // not structural (irDisplayErasedContainer): a Set. An Option's and a
-// Result's Display is derived and has no instance; a box renders them
+// Result's Display is derived and has no instance: one whose payload
+// enters Display itself is structural, and a box renders any other
 // through a thunk (irStdBoxPlan).
 func (g *gen) irDisplayInstanceContainer(have kind, haveType analysis.Type) bool {
 	if _, _, container := stdRecvParts(have); !container || g.stdModule != "" {

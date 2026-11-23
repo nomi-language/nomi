@@ -407,8 +407,9 @@ func TestStdlibIndexKeysCarryTheirReceiver(t *testing.T) {
 		"channels.Sender.send":  "Sender",
 		"tasks.Task.spawn":      "Task",
 		"random.Generator.int":  "Generator",
-		// A QUALIFIED receiver.
-		"json.Json.Case.to_string": "Json.Case",
+		// A QUALIFIED receiver, of a written impl: a derived one writes
+		// no function to file.
+		"json.Json.ShapeError.to_string": "Json.ShapeError",
 		// Three impls of one interface method, which a receiverless key would
 		// merge into one `json.to_json` entry.
 		"json.List.to_json":   "List",

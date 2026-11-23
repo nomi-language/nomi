@@ -160,6 +160,12 @@ const (
 	toNamed       = "interface Named\n    fn name(value: self) -> String\nend\n\nstruct Pt\n    x: Int\nend\n\nimpl Named for Pt\n    fn name(p: Pt) -> String\n        \"pt${p.x}\"\n    end\nend"
 	toNamedTagged = toNamed + "\n\ninterface Tagged\n    fn tag(value: self) -> String\nend\n\nimpl Tagged for Pt\n    fn tag(p: Pt) -> String\n        \"t${p.x}\"\n    end\nend"
 	toChans       = "std::channels.Channel std::channels.Sender std::channels.Receiver"
+	// An `embeds` enum with a written Display: a Ring that holds a Circ is
+	// the Circ at run time, and renders through Ring's impl wherever it
+	// sits.
+	toRing = "struct Circ\n    r: Int\nend\n\nenum Ring\n    embeds Circ\n    Dot\nend\n\n" +
+		"impl Display for Ring\n    fn to_string(s: Ring) -> String\n        case s\n            .Circ{r:} -> \"ring ${r}\"\n            .Dot -> \"dot\"\n        end\n    end\nend\n\n" +
+		"fn ring(r: Int) -> Ring\n    Circ{r:}\nend"
 	// A program's distinct type read from text and written as text, as a
 	// route parameter's type is.
 	toCode = "type Code Int\n\n" +
@@ -186,6 +192,7 @@ var toTypes = []toType{
 	{name: "user marker", decls: "type Done", typ: "Done", expr: "Done", want: "Done", core: true},
 	{name: "plain enum", decls: toColor, typ: "Color", expr: "Color.Green", want: "Green"},
 	{name: "payload enum", decls: toShape, typ: "Shape", expr: "Shape.Rect{w: 1, h: 2}", want: "Rect{w: 1, h: 2}", core: true},
+	{name: "embeds enum written display", decls: toRing, typ: "Ring", expr: "ring(1)", want: "Circ{r: 1}", shown: "ring 1"},
 	{name: "recursive enum", decls: toChain, typ: "Chain", expr: "Chain.Link(1, .Link(2, .End))", want: "Link(1, Link(2, End))"},
 	{name: "struct", decls: toPoint, typ: "Point", expr: "Point{x: 1, y: 2}", want: "Point{x: 1, y: 2}"},
 	{name: "recursive struct", decls: toTree, typ: "Tree", expr: "Tree{v: 1, kids: [Tree{v: 2, kids: []}]}",
@@ -365,6 +372,7 @@ var toOps = []toOp{
 	{name: "equality in option", body: "assert Some($E) == Some($E)\nout = $E", needs: needEq},
 	{name: "hash", body: "assert Hashable.hash($E) == Hashable.hash($E)\nout = $E", needs: needEq},
 	{name: "interpolation", body: "s = \"<${$E}>\"\nassert s == \"<$S>\"\nout = $E", needs: needDisplay, core: true},
+	{name: "interpolation in an option", body: "s = \"${Some($E)}\"\nassert s == \"Some($S)\"\nout = $E", needs: needDisplay},
 	{name: "inspect", body: "assert Debug.inspect($E) == \"$I\"\nassert Debug.inspect([$E]) == \"[$I]\"\nout = $E", core: true},
 	{name: "display to_string", body: "assert Display.to_string($E) == \"$S\"\nout = $E", needs: needDisplay},
 	// A record of the value written as named texts and read back, as a

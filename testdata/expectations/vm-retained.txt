@@ -623,7 +623,6 @@
 10-generics-and-type-wrappers/covariant_conversion_test.nomi:heads	ran
 10-generics-and-type-wrappers/covariant_conversion_test.nomi:opened	ran
 10-generics-and-type-wrappers/covariant_conversion_test.nomi:option.Option<Int>.hash	ran
-10-generics-and-type-wrappers/covariant_conversion_test.nomi:option.Option<Int>.to_string	ran
 10-generics-and-type-wrappers/covariant_conversion_test.nomi:shown	ran
 10-generics-and-type-wrappers/covariant_conversion_test.nomi:sizes	ran
 10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:check Route literal at 33:19 failure	ran
@@ -1281,7 +1280,6 @@
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:same	ran
 12-derives-and-standard-interfaces/generic_debug/generic_debug_test.nomi:Debug.inspect for Labeled<Int>	ran
 12-derives-and-standard-interfaces/generic_debug/main.nomi:main	ran
-12-derives-and-standard-interfaces/host_values_as_display_test.nomi:option.Option<Bytes>.to_string	ran
 12-derives-and-standard-interfaces/host_values_as_display_test.nomi:shown	ran
 12-derives-and-standard-interfaces/ordering/ordering_test.nomi:Comparable.compare for OrderedPoint	ran
 12-derives-and-standard-interfaces/ordering/test_helpers.nomi:has_diagnostic	ran
@@ -1382,7 +1380,6 @@
 13-iterators-and-pipes/pipes_test.nomi:double	ran
 13-iterators-and-pipes/sort_keys_test.nomi:names	ran
 13-iterators-and-pipes/sort_keys_test.nomi:row	ran
-13-iterators-and-pipes/tuples_of_display_test.nomi:option.Option<Int>.to_string	ran
 13-iterators-and-pipes/tuples_of_display_test.nomi:pair	ran
 14-modules-and-packaging/block_import_alias_test.nomi:hexed	ran
 14-modules-and-packaging/block_import_alias_types/block_import_alias_types_test.nomi:right_box	ran
