@@ -27,8 +27,7 @@ version.
 
 ```sh
 go build -o nomi ./cmd/nomi   # the CLI, at ./nomi (gitignored)
-go install ./cmd/nomi         # `nomi` on your PATH
-go install ./cmd/nomi-lsp     # the language server
+go install ./cmd/nomi         # `nomi` on your PATH, with the language server as `nomi lsp`
 ```
 
 ## Test

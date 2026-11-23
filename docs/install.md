@@ -15,7 +15,7 @@ set `GOTOOLCHAIN=local`.
 
 ```console
 $ git clone https://github.com/nomi-language/nomi.git
-$ go install -C nomi ./cmd/nomi ./cmd/nomi-lsp
+$ go install -C nomi ./cmd/nomi
 $ nomi --version
 ```
 
@@ -23,15 +23,15 @@ On a Mac with Xcode's command line tools, `nomi` starts about 1 ms faster
 linked by the system linker, which `make build` and `make dev-editors` do:
 
 ```console
-$ CGO_ENABLED=1 go install -C nomi -ldflags=-linkmode=external ./cmd/nomi ./cmd/nomi-lsp
+$ CGO_ENABLED=1 go install -C nomi -ldflags=-linkmode=external ./cmd/nomi
 ```
 
-`go install` writes `nomi` and `nomi-lsp` to `$(go env GOPATH)/bin`, usually
-`~/go/bin`, which must be on `PATH`. Editors find the language server as
-`nomi-lsp` and the debugger as `nomi dap`, so these two binaries are all an
-editor needs from the install (Neovim also needs the nvim-dap plugin to
-debug). A source build's `nomi --version` prints
-the commit, with `-dirty` appended when the checkout had uncommitted changes:
+`go install` writes `nomi` to `$(go env GOPATH)/bin`, usually `~/go/bin`,
+which must be on `PATH`. Editors start the language server as `nomi lsp` and
+the debugger as `nomi dap`, so `nomi` is all an editor needs from the
+install (Neovim also needs the nvim-dap plugin to debug). A source build's
+`nomi --version` prints the commit, with `-dirty` appended when the checkout
+had uncommitted changes:
 
 ```console
 nomi 0123456789ab (go1.27.0 darwin/arm64)
@@ -50,7 +50,7 @@ reinstalling.
 With Go 1.21 or newer, install without cloning:
 
 ```console
-$ go install github.com/nomi-language/nomi/cmd/nomi@latest github.com/nomi-language/nomi/cmd/nomi-lsp@latest
+$ go install github.com/nomi-language/nomi/cmd/nomi@latest
 ```
 
 With no tagged versions, `@latest` is the newest commit on `main`; `@<commit>`
@@ -100,9 +100,8 @@ commands need no network.
 Nomi builds for Windows (amd64) and has not yet been run there. Every
 package cross-compiles, and CI has Windows jobs that run the whole test
 suite, which have not reported yet; treat Windows as untested. The commands
-above are the same in PowerShell, and install `nomi.exe` and
-`nomi-lsp.exe` to `%USERPROFILE%\go\bin`. Set Git's `core.autocrlf` to
-`false` before cloning if you will run the tests, since their recorded
+above are the same in PowerShell, and install `nomi.exe` to
+`%USERPROFILE%\go\bin`. Set Git's `core.autocrlf` to `false` before cloning if you will run the tests, since their recorded
 output has LF line ends; Nomi itself reads source with either.
 
 Where Windows differs:

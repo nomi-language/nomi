@@ -389,7 +389,6 @@ func localRelease(t *testing.T, b fakeReleaseBuild, corruptSum bool) (*httptest.
 	archive := fmt.Sprintf("nomi_%s_%s_%s.tar.gz", releaseTestVersion, goos, goarch)
 	data := tarGzFiles(t, map[string][]byte{
 		"./nomi":          []byte("not the cli"),
-		"./nomi-lsp":      []byte("not the lsp"),
 		"./nomi-vm":       runner,
 		"./nomi-vm-nonet": runnerNoNet,
 	})
