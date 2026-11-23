@@ -631,11 +631,10 @@ func (g *gen) irRecordDisplayImpls() {
 }
 
 // irRecordRowDebugImpls records every retained HAND-WRITTEN `impl Debug` body
-// of a user's declared, non-generic type (ir.Module.ImplementRowDebug), which
-// an assertion's `values:` rows render such a value through. A derived or
-// name-only Debug is synthesized and not recorded, and neither is a std
-// type's: those values keep their structural row (a Decimal reads `1.50`, not
-// Debug's `1.50d`).
+// of a program's declared, non-generic type (ir.Module.ImplementRowDebug),
+// which an assertion's `values:` rows render such a value through. A derived
+// or name-only Debug is synthesized and not recorded. A std module records
+// its own where it is lowered (irRecordStdWritten).
 func (g *gen) irRecordRowDebugImpls() {
 	if g.stdModule != "" {
 		return

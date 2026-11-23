@@ -1021,7 +1021,7 @@ T
 C control_test.nomi@8793e47d54f1510e
 E 1
 N 0
-H 7b737a4b721f474087a7d3508b2f622bc13b3d7a70ee447150437238298a8a10
+H ab2ffc38b40483d18c24d5fdaf00e03372f1a88633ebfbde540ed6cea153d4ee
 S -- control_test.nomi 429 --
 S struct Duration
 S     ms: Int
@@ -1050,7 +1050,7 @@ T   line 15: assertion failed
 T     assert Duration.as_millis(d) == 999
 T     values:
 T       d
-T         = Duration(1000000000)
+T         = 1s
 T       Duration.as_millis(d)
 T         = 1000
 T ok <dir>/control_test.nomi :: the module-level name outside the block
@@ -1416,7 +1416,7 @@ T
 C control_test.nomi@de91421c50d56f47
 E 1
 N 0
-H 9df82e32d8b8e995c20e487a7f1cee612f7eb5b6bed0d12fc9af444d13cef4ba
+H f0d9ef8d31455385fd4f04313a20795c7177c7458e4c23f95dfbddb0c466a711
 S -- control_test.nomi 235 --
 S import std::calendar.Date
 S
@@ -1439,7 +1439,7 @@ T   line 12: assertion failed
 T     assert Date.to_string(d) == "2026-05-05"
 T     values:
 T       d
-T         = Date{day: 4, month: 5, year: 2026}
+T         = 2026-05-04
 T       Date.to_string(d)
 T         = "2026-05-04"
 T test result: FAILED. 1 passed, 1 failed
@@ -2548,7 +2548,7 @@ T
 C group_test.nomi@c2513f46f6d279a1
 E 1
 N 0
-H 2e7cbd02625b424f2f68da1c20fb11a74804c9ebb4ccb0a218f8a5d705114678
+H ccc7d6450908189c1fc87bc6481d33b75cc441131ad7c95a145397dda5c94688
 S -- group_test.nomi 1162 --
 S import
 S   std::channels.{Channel, Receiver, Sender}
@@ -2628,9 +2628,9 @@ T   line 42: assertion failed
 T     assert d == Duration.seconds(1)
 T     values:
 T       d
-T         = Duration(2000000000)
+T         = 2s
 T       Duration.seconds(1)
-T         = Duration(1000000000)
+T         = 1s
 T ok <dir>/group_test.nomi :: channel equality / a closed channel answers None
 T test result: FAILED. 2 passed, 4 failed
 T

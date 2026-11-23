@@ -57,6 +57,7 @@ import
     base64
     bool.Bool.{self, False, True}
     bytes.Bytes
+    debug.Debug
     duration.Duration
     hash
     http.{self, Cookie, Headers, MaxAge, Request, Response, SameSite, Status, ToResponse}
@@ -73,7 +74,8 @@ import
 end
 
 /// A 32-byte AES-256 key that seals session cookies. Its `Debug` shows
-/// nothing of it.
+/// nothing of it: `dbg`, `Debug.inspect` and a failed assertion's report
+/// all read `SessionKey(<hidden>)`. It has no `Display`.
 pub opaque type SessionKey Bytes
 
 impl SessionKey
@@ -96,6 +98,36 @@ impl SessionKey
         else
             Ok(SessionKey(hash.hmac_sha256(data, String.to_bytes("nomi session key"))))
         end
+    end
+end
+
+impl Debug for SessionKey
+    /// `SessionKey(<hidden>)`, alone, inside another value and in a failed
+    /// assertion's report.
+    //! import std::assertions.AssertionFailure
+    //! import std::testing
+    //!
+    //! key = SessionKey.derive("a test secret of 32 bytes or more")!
+    //! other = SessionKey.derive("another secret of 32 bytes or more")!
+    //! store = CookieStore{key:, previous_keys: [other]}
+    //!
+    //! assert Debug.inspect(key) == "SessionKey(<hidden>)"
+    //!
+    //! assert Debug.inspect((Some(key), [other], {1 => key}))
+    //!     == "(Some(SessionKey(<hidden>)), [SessionKey(<hidden>)], {1 => SessionKey(<hidden>)})"
+    //!
+    //! assert Err(failure) = testing.check([store] == [])
+    //! report = AssertionFailure.format(failure)
+    //!
+    //! assert String.contains(
+    //!     report,
+    //!     "[CookieStore{domain: None, idle_timeout: None, key: SessionKey(<hidden>),",
+    //! )
+    //!
+    //! refute String.contains(report, "<<")
+    //
+    fn inspect(SessionKey) -> String
+        "SessionKey(<hidden>)"
     end
 end
 

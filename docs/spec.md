@@ -8616,7 +8616,12 @@ type with neither.
 
 - **Opaque types** get the name-only default, so the floor never shows hidden
   internals. The owning file writes `impl Debug` or `derive Debug` to show
-  structure (*Derive*).
+  structure (*Derive*). A failed test's report, its `values:` rows and
+  `returned:` block, shows a value without a written `impl Debug` by its
+  shape, an opaque one too (§17 *Failure reports*). A type that holds a
+  secret writes `impl Debug`, as std's `SessionKey` does with
+  `SessionKey(<hidden>)`, and `dbg`, `Debug.inspect` and the report all
+  print that text.
 - **Host types** get the bare type name: `Bool`'s `embeds True` inspects as
   `True`, and `Unit` as `Unit`. A host type whose values are Go handles (std's
   `Regex`) renders by its own `impl Debug` when it declares
@@ -10177,7 +10182,7 @@ When a `?` exits a test early, the report shows the `?`'s source and the value i
 
 ### Failure reports
 
-A failed assertion's report shows the assertion and, under `values:`, each operand it compared with its value. A value reads structurally: a `String` is quoted, a struct's fields are sorted by name, and a type's `impl Display` is not used. A type with a hand-written `impl Debug` reads as that impl renders it, at any depth, as `dbg` prints it; a derived or universal `Debug` changes nothing. A literal operand has no row, nor does a function named by its own name. A name bound to a function keeps its row (`g = <func: double>`).
+A failed assertion's report shows the assertion and, under `values:`, each operand it compared with its value. A value reads structurally: a `String` is quoted, a struct's fields are sorted by name, and a type's `impl Display` is not used. A type with a hand-written `impl Debug` reads as that impl renders it, at any depth, as `dbg` prints it; a derived or universal `Debug` changes nothing. A literal operand has no row, nor does a function named by its own name. A name bound to a function keeps its row (`g = <func: double>`). A test that a `?` ends early, or whose group's `boot` returns `Err`, reports that line and, under `returned:`, the `Err` or `None` it returned, rendered as a row is.
 
 **Line diffs.** When `assert a == b` fails and both operands are Strings, at least one with a line break, the report shows a line diff in place of their two rows, the left operand as the actual value and the right as the expected. The [tooling reference](/tooling/running-tests/#line-diffs) shows its layout.
 
