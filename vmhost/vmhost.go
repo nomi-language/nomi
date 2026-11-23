@@ -593,7 +593,7 @@ func (p *Program) entryCases(out io.Writer, opts TestOptions, passes *passStore)
 			outcomes[i].blocked = p.blocked(reach.Unretained)
 			continue
 		}
-		outcomes[i].effects = len(reach.Effects) > 0
+		outcomes[i].effects = !reach.Pure()
 		if passes != nil {
 			sum := p.caseFingerprint(c, reach.Parts)
 			pass, decided := passes.decide(c.Name(), sum, reach)

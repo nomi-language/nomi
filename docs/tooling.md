@@ -1454,7 +1454,10 @@ test result: ok. 4216 passed, 0 failed; 3 ran, 4213 unchanged
 A test has no effects when everything it can reach computes its results
 from its operands alone: nothing writes output (`dbg` included), reads
 input, the clock, files, the network or the system's randomness, makes a
-channel or a task, starts a process or calls Go. An app field its group's
+channel or a task, starts a process or calls Go. Reading a hash counts as
+an effect here: `String.hash`, or `Hashable.hash` of a String, a collection
+or a struct, is keyed by a seed each run draws, so the next run may hash
+the same value otherwise. An app field its group's
 `boot` publishes is no effect, since the boot is part of the test's code.
 Such a test's result depends on its code alone,
 so code that did not change cannot pass one run and fail the next. A test
@@ -1605,9 +1608,10 @@ summary record comes last:
   each passed or failed test's record carries `decided`: `unchanged` for
   a test that did not run, and for one that ran, why: `new` (no stored
   pass), `changed` (its code or settings differ), `moved` (an assertion
-  whose failure is a value moved), `effects` (it has effects) or `all`
-  (`--all`), and `effects` set to `true` for a test whose code can have
-  effects, as `--reaching` records carry it too. The summary then counts
+  whose failure is a value moved), `effects` (it has effects or reads a
+  hash) or `all` (`--all`), and `effects` set to `true` for a test whose
+  code can have effects or read a hash, as `--reaching` records carry it
+  too. The summary then counts
   the unchanged cases, which `passed` includes, as `unchanged`. These are
   omitted when no cache was used or nothing was unchanged.
 
