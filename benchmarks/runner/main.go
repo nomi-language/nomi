@@ -169,8 +169,14 @@ func main() {
 		report := r.report(results)
 		if *out == "-" {
 			fmt.Print(report)
-		} else if err := os.WriteFile(filepath.Join(root, *out), []byte(report), 0o644); err != nil {
-			failAfterWork(err)
+		} else {
+			path := *out
+			if !filepath.IsAbs(path) {
+				path = filepath.Join(root, path)
+			}
+			if err := os.WriteFile(path, []byte(report), 0o644); err != nil {
+				failAfterWork(err)
+			}
 		}
 	}
 	if failed {

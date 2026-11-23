@@ -48,7 +48,7 @@ Added by hand beside the generated tables above, which are the run of
 2026-11-13 on the persistent vector (6561310c1, load average about 9).
 This run timed the installed `nomi b3c982aabf98`, built from `next`, with
 `benchmarks/run -nomi`, on the programs at 559055d16: the same programs
-with the changes that `next` requires (`Vector.set` returns an `Option`;
+with the changes that `next` requires (`Vector.set` returns a `Maybe`;
 `/`, `%` and `<<<` take an operand the checker knows is off zero or not
 negative; `Iter.windows` takes a `PositiveInt`; `Float.format` takes its
 digits as a range). Median of 5 runs after a warm-up, in seconds; load
@@ -129,3 +129,66 @@ named (7136827ff, an irbuild-only change) is not a cause. A ratio of 1.05
 to 1.15 on this probe is not a regression signal; a step needs to clear
 about 1.15 against the same reference, or to be measured by instruction
 counts rather than wall time.
+
+## 2026-11-23: rerun on next at 6ec7af79f
+
+`next` merged into this branch (ddb4e297c) and timed with `nomi ddb4e297c527`
+built from it, by `benchmarks/run -nomi`. Since b3c982aab, `Maybe` is
+`Option`, and hashing changed: every hash is keyed by a seed chosen at
+process start, strings hash with SipHash-1-3, and List, Vector, Map and Set
+hash in the runtime. No program needed more than the rename (the string_case
+probe; next had already renamed the rest), and every output check passed.
+Load average 5.6 at the start and 5 to 9 during the run, so the suite's
+medians are noisy; the column after the program's arguments is the
+b3c982aab `nomi run` median from the section above.
+
+| benchmark | b3c982aab run | run | built | Go |
+|---|---:|---:|---:|---:|
+| binary-trees | 4.705 | 4.670 | 4.677 | 0.329 |
+| fannkuch-redux | 1.587 | 1.711 | 1.622 | 0.011 |
+| fasta | 1.499 | 1.484 | 1.463 | 0.039 |
+| k-nucleotide | 0.870 | 0.893 | 0.978 | 0.028 |
+| mandelbrot | 1.553 | 1.716 | 1.519 | 0.014 |
+| n-body | 1.714 | 1.835 | 1.850 | 0.018 |
+| pidigits | 1.959 | 2.009 | 1.989 | 0.847 |
+| regex-redux | 2.218 | 2.328 | 2.262 | 1.072 |
+| reverse-complement | 3.989 | 3.029 | 2.989 | 0.012 |
+| spectral-norm | 1.350 | 1.363 | 1.357 | 0.025 |
+| Bounce | 0.785 | 0.817 | 0.764 | - |
+| List | 0.582 | 0.573 | 0.594 | - |
+| Mandelbrot | 1.185 | 1.227 | 1.224 | - |
+| NBody | 2.874 | 2.948 | 2.825 | - |
+| Permute | 1.233 | 1.203 | 1.507 | - |
+| Queens | 0.434 | 0.494 | 0.414 | - |
+| Sieve | 0.031 | 0.034 | 0.028 | - |
+| Storage | 0.857 | 0.980 | 1.020 | - |
+| Towers | 0.620 | 0.691 | 0.662 | - |
+| CD | 5.534 | 6.208 | 5.797 | - |
+| DeltaBlue | 1.692 | 1.150 | 1.145 | - |
+| Havlak | 5.754 | 5.317 | 5.384 | - |
+| Json | 1.515 | 1.454 | 1.488 | - |
+| Richards | 1.751 | 1.760 | 1.664 | - |
+
+The one real move is reverse-complement, 3.99 s to 3.03 s, from 6cc821ef7
+(hoisting only in functions with a self tail call). The suite's other moves
+of 8 to 15% (CD, Storage, Towers, Queens, mandelbrot, fannkuch-redux,
+DeltaBlue) did not hold when the b3c982aab binary, on the programs as of
+559055d16, and this build ran alternately, minimum of 5 runs (7 for the
+last two):
+
+| program | b3c982aab | ddb4e297c | ratio |
+|---|---:|---:|---:|
+| CD | 5.312 | 5.270 | 0.99 |
+| Storage | 0.894 | 0.885 | 0.99 |
+| Towers | 0.587 | 0.577 | 0.98 |
+| Queens | 0.430 | 0.408 | 0.95 |
+| DeltaBlue | 1.032 | 1.024 | 0.99 |
+| fannkuch-redux | 1.803 | 1.726 | 0.96 |
+| mandelbrot | 1.585 | 1.533 | 0.97 |
+| n-body | 1.746 | 1.727 | 0.99 |
+| Havlak | 5.297 | 5.336 | 1.01 |
+| k-nucleotide | 0.874 | 0.887 | 1.02 |
+
+k-nucleotide is the one program here keyed by strings (a `Map` of
+k-mers); under SipHash it is within noise at this size (fasta 25,000).
+Havlak's Sets and Maps are keyed by Ints.
