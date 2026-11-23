@@ -569,7 +569,7 @@ T
 C fs
 E 0
 N 64
-H 2170dbffc3f6f05c6dd2492109b6b97f7d86fd1fb04adec8f5b5549ed97c7b80
+H aa1608e746f213a7444b4cf89ae57372d6e46ac31c669d36d2ab5aef870f0bae
 T ok <root>/std/fs.nomi :: WriteMode //! test lines 63-71
 T ok <root>/std/fs.nomi :: read //! test lines 145-148
 T ok <root>/std/fs.nomi :: read_text //! test lines 166-172
@@ -604,36 +604,36 @@ T ok <root>/std/fs.nomi :: temp_dir //! test lines 1326-1328
 T ok <root>/std/fs.nomi :: make_temp_dir //! test lines 1349-1361
 T ok <root>/std/fs.nomi :: current_dir //! test lines 1375-1377
 T ok <root>/std/fs.nomi :: open_dir //! test lines 1398-1409
-T ok <root>/std/fs.nomi :: Dir //! test lines 1440-1459
-T ok <root>/std/fs.nomi :: impl / read //! test lines 1473-1477
-T ok <root>/std/fs.nomi :: impl / read_text //! test lines 1485-1490
-T ok <root>/std/fs.nomi :: impl / write //! test lines 1497-1502
-T ok <root>/std/fs.nomi :: impl / write_text //! test lines 1515-1520
-T ok <root>/std/fs.nomi :: impl / lines //! test lines 1533-1537
-T ok <root>/std/fs.nomi :: impl / chunks //! test lines 1545-1551
-T ok <root>/std/fs.nomi :: impl / open //! test lines 1559-1570
-T ok <root>/std/fs.nomi :: impl / create //! test lines 1579-1593
-T ok <root>/std/fs.nomi :: impl / open_file //! test lines 1602-1617
-T ok <root>/std/fs.nomi :: impl / list //! test lines 1632-1638
-T ok <root>/std/fs.nomi :: impl / walk //! test lines 1646-1655
-T ok <root>/std/fs.nomi :: impl / glob //! test lines 1663-1667
-T ok <root>/std/fs.nomi :: impl / create_dir //! test lines 1674-1679
-T ok <root>/std/fs.nomi :: impl / remove //! test lines 1687-1692
-T ok <root>/std/fs.nomi :: impl / remove_all //! test lines 1700-1705
-T ok <root>/std/fs.nomi :: impl / remove_all_quietly //! test lines 1713-1718
-T ok <root>/std/fs.nomi :: impl / rename //! test lines 1725-1730
-T ok <root>/std/fs.nomi :: impl / sync_dir //! test lines 1738-1743
-T ok <root>/std/fs.nomi :: impl / copy //! test lines 1751-1756
-T ok <root>/std/fs.nomi :: impl / metadata //! test lines 1764-1768
-T ok <root>/std/fs.nomi :: impl / link_metadata //! test lines 1777-1781
-T ok <root>/std/fs.nomi :: impl / create_symlink //! test lines 1792-1797
-T ok <root>/std/fs.nomi :: impl / read_link //! test lines 1804-1808
-T ok <root>/std/fs.nomi :: impl / set_mode //! test lines 1816-1821
-T ok <root>/std/fs.nomi :: impl / exists //! test lines 1828-1832
-T ok <root>/std/fs.nomi :: impl / make_temp_dir //! test lines 1845-1858
-T ok <root>/std/fs.nomi :: impl / make_temp_file //! test lines 1867-1883
-T ok <root>/std/fs.nomi :: impl / subdir //! test lines 1892-1901
-T ok <root>/std/fs.nomi :: impl / close //! test lines 1910-1916
+T ok <root>/std/fs.nomi :: Dir //! test lines 1445-1464
+T ok <root>/std/fs.nomi :: impl / read //! test lines 1478-1482
+T ok <root>/std/fs.nomi :: impl / read_text //! test lines 1490-1495
+T ok <root>/std/fs.nomi :: impl / write //! test lines 1502-1507
+T ok <root>/std/fs.nomi :: impl / write_text //! test lines 1520-1525
+T ok <root>/std/fs.nomi :: impl / lines //! test lines 1538-1542
+T ok <root>/std/fs.nomi :: impl / chunks //! test lines 1550-1556
+T ok <root>/std/fs.nomi :: impl / open //! test lines 1564-1575
+T ok <root>/std/fs.nomi :: impl / create //! test lines 1584-1598
+T ok <root>/std/fs.nomi :: impl / open_file //! test lines 1607-1622
+T ok <root>/std/fs.nomi :: impl / list //! test lines 1637-1643
+T ok <root>/std/fs.nomi :: impl / walk //! test lines 1651-1660
+T ok <root>/std/fs.nomi :: impl / glob //! test lines 1668-1672
+T ok <root>/std/fs.nomi :: impl / create_dir //! test lines 1679-1684
+T ok <root>/std/fs.nomi :: impl / remove //! test lines 1692-1697
+T ok <root>/std/fs.nomi :: impl / remove_all //! test lines 1705-1710
+T ok <root>/std/fs.nomi :: impl / remove_all_quietly //! test lines 1718-1723
+T ok <root>/std/fs.nomi :: impl / rename //! test lines 1730-1735
+T ok <root>/std/fs.nomi :: impl / sync_dir //! test lines 1743-1748
+T ok <root>/std/fs.nomi :: impl / copy //! test lines 1756-1761
+T ok <root>/std/fs.nomi :: impl / metadata //! test lines 1769-1773
+T ok <root>/std/fs.nomi :: impl / link_metadata //! test lines 1782-1786
+T ok <root>/std/fs.nomi :: impl / create_symlink //! test lines 1797-1802
+T ok <root>/std/fs.nomi :: impl / read_link //! test lines 1809-1813
+T ok <root>/std/fs.nomi :: impl / set_mode //! test lines 1821-1826
+T ok <root>/std/fs.nomi :: impl / exists //! test lines 1833-1837
+T ok <root>/std/fs.nomi :: impl / make_temp_dir //! test lines 1850-1863
+T ok <root>/std/fs.nomi :: impl / make_temp_file //! test lines 1872-1888
+T ok <root>/std/fs.nomi :: impl / subdir //! test lines 1897-1906
+T ok <root>/std/fs.nomi :: impl / close //! test lines 1915-1921
 T test result: ok. 64 passed, 0 failed
 T
 C fs/testing
