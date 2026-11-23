@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 89
-declared-cases 1297
+declared-cases 1298
 failing 0
 C actors
 E 0
@@ -1308,12 +1308,13 @@ H 1f8a2911d85fc0c2cc46801fd1c76e17bfc099aade578f10dd10c6fab6ee2113
 T ok struct Reverse
 C secret
 E 0
-N 5
-H 3c35d860027e60a29c246bafcc13f252225390cf6797d5b7dd9290ba01b15778
+N 6
+H 31aeb415cd868246ca0b803bdd9db95687a72532821cc57d9a9d4864730f1b3c
 T ok Secret.new
 T ok Secret.expose
 T ok Secret.inspect (impl Debug for Secret)
 T ok Secret.equal (impl Equatable for Secret)
+T ok Secret.hash (impl Hashable for Secret)
 T ok Secret.from_json (impl FromJson for Secret)
 C sessions
 E 0

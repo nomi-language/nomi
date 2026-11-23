@@ -4535,9 +4535,9 @@ std/reverse.nomi:Reverse<Int>.of	ran
 std/secret.nomi:Debug.inspect for Secret	ran
 std/secret.nomi:Equatable.equal for Secret	ran
 std/secret.nomi:FromJson.from_json for Secret	ran
+std/secret.nomi:Hashable.hash for Secret	ran
 std/secret.nomi:Secret.expose	ran
 std/secret.nomi:Secret.new	ran
-std/secret.nomi:secret.Secret.hash	ran
 std/sessions.nomi:CookieStore.domain default	ran
 std/sessions.nomi:CookieStore.idle_timeout default	ran
 std/sessions.nomi:CookieStore.max_age default	ran

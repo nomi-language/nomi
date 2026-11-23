@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 91
-declared-cases 1327
+declared-cases 1328
 failing 0
 C actors
 E 0
@@ -1477,14 +1477,15 @@ T test result: ok. 1 passed, 0 failed
 T
 C secret
 E 0
-N 5
-H e859834d8d14b094cbe63e325ce8acca8762d0bd707e2a3a7693261081abe1f7
+N 6
+H 6730ddeb833d9f1ed838f2cea56f880018b90fc666bb77cad4ec9499db4029f3
 T ok <root>/std/secret.nomi :: impl / new //! test lines 43-48
 T ok <root>/std/secret.nomi :: impl / expose //! test lines 56-58
 T ok <root>/std/secret.nomi :: impl / inspect //! test lines 68-83
 T ok <root>/std/secret.nomi :: impl / equal //! test lines 94-102
-T ok <root>/std/secret.nomi :: impl / from_json //! test lines 119-126
-T test result: ok. 5 passed, 0 failed
+T ok <root>/std/secret.nomi :: impl / hash //! test lines 111-113
+T ok <root>/std/secret.nomi :: impl / from_json //! test lines 123-130
+T test result: ok. 6 passed, 0 failed
 T
 C sessions
 E 0
