@@ -9839,6 +9839,8 @@ end
 
 The context is a field rather than an ambient value so that each `with` line is the one place a deadline is fixed: the runtime derives one wait context there for every blocking operation in its extent, not one per read. An embedder's cancellation and an inherited deadline stay in force when a program replaces its context field.
 
+A deadline is a timeout or a moment. `Context.with_timeout(c, d)` ends `d` of elapsed time after it is made, counted on the monotonic clock, so setting the system clock (by NTP, a resumed laptop or a user) neither ends it early nor holds it late. `Context.with_deadline(c, at)` ends when the wall clock reads `at`, and it is measured against the wall clock each time it is read, so setting the system clock moves it as it moves that moment. The deadline with the least time left anywhere along the chain is in force. `Context.deadline_remaining` is that time, and `Context.deadline` the `Instant` it ends at: the one named, or for a timeout the wall clock's reading plus the time left. The `with` line turns the deadline into time left, and the waits in its extent count that time down on the monotonic clock.
+
 #### Context values
 
 A context value is metadata that follows the current unit of work: a trace ID, an auth subject, a request ID. It is not how a program passes dependencies (use application fields such as `App.store`) or a locale (pass a `Locale`, [std::locale](/reference/locale/#how-code-gets-a-locale)).

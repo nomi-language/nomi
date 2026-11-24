@@ -141,6 +141,9 @@ type Machine struct {
 	// caseLimit is how long each test case RunCases runs may take, or zero
 	// for no limit. See caselimit.go.
 	caseLimit time.Duration
+	// crossings are the calls into Go a test case under a virtual clock
+	// is in, on the view the case runs on, or nil. See caselimit.go.
+	crossings *crossings
 	// dbg is the debugger this machine reports to, or nil. A machine with
 	// one compiles its functions with statement hooks (debug.go).
 	dbg *Debugger
@@ -1150,7 +1153,7 @@ func (m *Machine) crossOver(fr *frame, n *ir.Call, name string, args []any) (any
 		return nil, err
 	}
 	if fn != nil {
-		return callAdapter(fn, fr.runtime, args)
+		return callAdapter(m.crossings, fr, n.Pos(), fn, args)
 	}
 	return nil, fmt.Errorf("vm: %s: %s is a host function, and this machine binds no "+
 		"implementation for it", fr.fn.Name(), hostadapt.DisplayName(name))

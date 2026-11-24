@@ -64,16 +64,26 @@
 // case's real time runs around the bubble (internal/vm's caselimit.go) and
 // stops the case's work, which ends the bubble.
 //
+// One wait the stop cannot reach: a wait outside the program, a socket or a
+// process. Nothing outside a bubble may touch its channels, and nothing in
+// it can run while its clock stands still, so such a bubble cannot end. Its
+// caller, rt.RunBubbled, runs RunCase on a goroutine of its own and gives up
+// on a bubble that has not ended shortly after the case's time ran out: the
+// case fails as waiting outside the program, RunCase's goroutine stays where
+// it is, and no case starts in the process after it, since a bubble beside
+// it could close one of its channels. `nomi test` reports the cases it did
+// not run and exits.
+//
 // # What a bubble changes
 //
 // It is opt-in — a `group` says `clock Clock.Virtual`, and its tests
 // run in a bubble — rather than the default, because a bubble genuinely
 // changes semantics:
 //
-//   - Anything blocking on the outside world — reading stdin, a real network
-//     call through a host function — is not "durably blocked", so the clock
-//     does not advance while it waits, and a case that waits on it forever
-//     does not end.
+//   - Anything blocking on the outside world — a socket, a process, any
+//     host function that waits on it — is not "durably blocked", so the clock
+//     does not advance while it waits, and a case that waits on it until
+//     its time runs out ends the run (above).
 //   - Every goroutine must finish before the test does. Background work a test
 //     starts and abandons is an error rather than a leak.
 //   - `Instant.now` inside a bubble reads the fake clock, which starts at

@@ -814,7 +814,7 @@ A call to one of these public std functions has the effect its row names, the na
 | `std::channels` | `Arm.after`, `Channel.buffered`, `Channel.unbuffered`, `Receiver.receive_within` |
 | `std::cipher` | `Key.generate`, `cipher.seal` |
 | `std::compiler` | `compiler.check`, `compiler.check_project`, `compiler.hover`, `compiler.run`, `compiler.run_file` |
-| `std::context` | `Context.deadline_remaining`, `Context.with_timeout` |
+| `std::context` | `Context.deadline`, `Context.deadline_remaining`, `Context.with_timeout` |
 | `std::fs` | `Dir.watch`, `Dir.watch_each`, `fs.chunks`, `fs.copy`, `fs.create`, `fs.create_dir`, `fs.create_link`, `fs.create_symlink`, `fs.current_dir`, `fs.disk_usage`, `fs.exists`, `fs.glob`, `fs.group_name`, `fs.lines`, `fs.link_metadata`, `fs.list`, `fs.make_temp_dir`, `fs.metadata`, `fs.open`, `fs.open_dir`, `fs.open_file`, `fs.read`, `fs.read_link`, `fs.read_text`, `fs.remove`, `fs.remove_all`, `fs.remove_all_quietly`, `fs.rename`, `fs.same_file`, `fs.set_link_owner`, `fs.set_mode`, `fs.set_owner`, `fs.set_times`, `fs.sync_dir`, `fs.temp_dir`, `fs.touch`, `fs.truncate`, `fs.user_name`, `fs.walk`, `fs.watch`, `fs.watch_each`, `fs.within`, `fs.write`, `fs.write_text` |
 | `std::fs::testing` | `testing.conformance`, `testing.dir`, `testing.run` |
 | `std::http` | `Body.reader`, `Client.new`, `Client.stream`, `Client.with_tls`, `CookieJar.new`, `FormFile.open`, `Request.dump`, `Request.dump_outgoing`, `Request.limit_body`, `Request.parts`, `Response.content`, `Response.dump`, `ReverseProxy.to`, `Tracer.new`, `http.default_client`, `http.fetch`, `http.file_server`, `http.file_server_embedded`, `http.get`, `http.head`, `http.limit_body`, `http.listen`, `http.log_requests`, `http.post`, `http.post_form`, `http.request_id`, `http.reverse_proxy`, `http.serve`, `http.serve_embedded`, `http.serve_file`, `http.serve_here`, `http.stream`, `http.timeout` |
@@ -1805,6 +1805,26 @@ A `subtests` table is one test, so its rows share the limit. `nomi run` has
 no limit, and neither has a test run under the debugger (`nomi dap`), where
 a paused test must not time out. Work inside a single host function call
 cannot be stopped until the call returns.
+
+A test under `clock Clock.Virtual` that is still waiting outside the
+program when its limit passes, on a socket or a process, cannot be stopped:
+the virtual clock cannot wake such a wait. The test fails, naming where it
+waits, and no test after it starts in that run, since a virtual-clock test
+beside it is not safe. `nomi test` reports the tests before it, reports
+each test after it as not run, and exits non-zero:
+
+```console
+FAIL server_test.nomi :: waits for a client
+  did not finish within 10s and could not be stopped: it was waiting outside the program
+  it was waiting at:
+    std/net.nomi:545 in Listener.accept
+  help: `nomi test --timeout <duration>` sets how long a case may run (10s unless given), and `--timeout 0` removes the limit
+FAIL server_test.nomi :: answers
+  did not run: a case before it was still waiting outside the program when its time ran out, and no other case can start beside it
+```
+
+Under the real clock the same wait is stopped like any other, and the
+tests after it run.
 
 ### Output
 
