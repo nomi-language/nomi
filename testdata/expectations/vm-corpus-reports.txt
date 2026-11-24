@@ -199,6 +199,7 @@
 16-concurrency/supervisors/supervisors_test.nomi
 16-concurrency/task_helpers_test.nomi
 16-concurrency/task_stream_test.nomi
+16-concurrency/task_stream_unordered_test.nomi
 17-typed-literals/fragments_test.nomi
 17-typed-literals/html_templates_test.nomi
 17-typed-literals/toml_literal_test.nomi

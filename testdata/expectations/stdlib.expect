@@ -435,14 +435,14 @@ T
 C context
 E 0
 N 7
-H cd898599b5d67e836c84b944267276658e76414b28eb3214a27038d1b9e65dfc
-T ok <root>/std/context.nomi :: impl / root //! test lines 43-44
-T ok <root>/std/context.nomi :: impl / deadline //! test line 49
-T ok <root>/std/context.nomi :: impl / deadline_remaining //! test line 55
-T ok <root>/std/context.nomi :: impl / with_deadline //! test lines 64-65
-T ok <root>/std/context.nomi :: impl / with_timeout //! test lines 74-78
-T ok <root>/std/context.nomi :: impl / with_value //! test lines 88-90
-T ok <root>/std/context.nomi :: impl / value //! test lines 100-102
+H 399ea5200933eb69c99ff6960e7483c4d0702155c555002dde75906f9cbd226e
+T ok <root>/std/context.nomi :: impl / root //! test lines 51-52
+T ok <root>/std/context.nomi :: impl / deadline //! test line 58
+T ok <root>/std/context.nomi :: impl / deadline_remaining //! test line 64
+T ok <root>/std/context.nomi :: impl / with_deadline //! test lines 74-75
+T ok <root>/std/context.nomi :: impl / with_timeout //! test lines 84-88
+T ok <root>/std/context.nomi :: impl / with_value //! test lines 98-100
+T ok <root>/std/context.nomi :: impl / value //! test lines 110-112
 T test result: ok. 7 passed, 0 failed
 T
 C csv
@@ -640,7 +640,7 @@ T
 C fs
 E 0
 N 89
-H e5a7addd865623751517ac964b35bf3366c87806b2d12a215046320c18b4d01a
+H fa53da26a66c8a1fa394e04ac6f07773316f37ec7f0f51e71488c0402224e663
 T ok <root>/std/fs.nomi :: WriteMode //! test lines 110-118
 T ok <root>/std/fs.nomi :: read //! test lines 249-252
 T ok <root>/std/fs.nomi :: read_text //! test lines 270-276
@@ -670,66 +670,66 @@ T ok <root>/std/fs.nomi :: link_metadata //! test lines 1305-1313
 T ok <root>/std/fs.nomi :: create_symlink //! test lines 1369-1376
 T ok <root>/std/fs.nomi :: read_link //! test lines 1388-1397
 T ok <root>/std/fs.nomi :: set_mode //! test lines 1417-1424
-T ok <root>/std/fs.nomi :: set_times //! test lines 1439-1449
-T ok <root>/std/fs.nomi :: touch //! test lines 1468-1476
-T ok <root>/std/fs.nomi :: create_link //! test lines 1495-1503
-T ok <root>/std/fs.nomi :: set_owner //! test lines 1523-1530
-T ok <root>/std/fs.nomi :: set_link_owner //! test lines 1543-1550
-T ok <root>/std/fs.nomi :: user_name //! test lines 1566-1568
-T ok <root>/std/fs.nomi :: group_name //! test lines 1580-1582
-T ok <root>/std/fs.nomi :: disk_usage //! test lines 1597-1601
-T ok <root>/std/fs.nomi :: truncate //! test lines 1614-1618
-T ok <root>/std/fs.nomi :: same_file //! test lines 1632-1639
-T ok <root>/std/fs.nomi :: exists //! test lines 1660-1666
-T ok <root>/std/fs.nomi :: temp_dir //! test lines 1681-1683
-T ok <root>/std/fs.nomi :: make_temp_dir //! test lines 1704-1716
-T ok <root>/std/fs.nomi :: current_dir //! test lines 1730-1732
-T ok <root>/std/fs.nomi :: open_dir //! test lines 1753-1764
-T ok <root>/std/fs.nomi :: Dir //! test lines 1800-1819
-T ok <root>/std/fs.nomi :: impl / read //! test lines 1833-1837
-T ok <root>/std/fs.nomi :: impl / read_text //! test lines 1845-1850
-T ok <root>/std/fs.nomi :: impl / write //! test lines 1857-1862
-T ok <root>/std/fs.nomi :: impl / write_text //! test lines 1875-1880
-T ok <root>/std/fs.nomi :: impl / lines //! test lines 1893-1897
-T ok <root>/std/fs.nomi :: impl / chunks //! test lines 1905-1911
-T ok <root>/std/fs.nomi :: impl / open //! test lines 1919-1930
-T ok <root>/std/fs.nomi :: impl / create //! test lines 1939-1953
-T ok <root>/std/fs.nomi :: impl / open_file //! test lines 1962-1977
-T ok <root>/std/fs.nomi :: impl / list //! test lines 1992-1998
-T ok <root>/std/fs.nomi :: impl / walk //! test lines 2006-2015
-T ok <root>/std/fs.nomi :: impl / glob //! test lines 2023-2027
-T ok <root>/std/fs.nomi :: impl / create_dir //! test lines 2034-2039
-T ok <root>/std/fs.nomi :: impl / remove //! test lines 2047-2052
-T ok <root>/std/fs.nomi :: impl / remove_all //! test lines 2060-2065
-T ok <root>/std/fs.nomi :: impl / remove_all_quietly //! test lines 2073-2078
-T ok <root>/std/fs.nomi :: impl / rename //! test lines 2085-2090
-T ok <root>/std/fs.nomi :: impl / sync_dir //! test lines 2098-2103
-T ok <root>/std/fs.nomi :: impl / copy //! test lines 2111-2116
-T ok <root>/std/fs.nomi :: impl / metadata //! test lines 2124-2128
-T ok <root>/std/fs.nomi :: impl / link_metadata //! test lines 2137-2141
-T ok <root>/std/fs.nomi :: impl / create_symlink //! test lines 2152-2157
-T ok <root>/std/fs.nomi :: impl / read_link //! test lines 2164-2168
-T ok <root>/std/fs.nomi :: impl / set_mode //! test lines 2176-2181
-T ok <root>/std/fs.nomi :: impl / set_times //! test lines 2189-2195
-T ok <root>/std/fs.nomi :: impl / touch //! test lines 2213-2218
-T ok <root>/std/fs.nomi :: impl / create_link //! test lines 2226-2231
-T ok <root>/std/fs.nomi :: impl / set_owner //! test lines 2239-2246
-T ok <root>/std/fs.nomi :: impl / set_link_owner //! test lines 2254-2259
-T ok <root>/std/fs.nomi :: impl / disk_usage //! test lines 2272-2276
-T ok <root>/std/fs.nomi :: impl / truncate //! test lines 2287-2292
-T ok <root>/std/fs.nomi :: impl / same_file //! test lines 2303-2307
-T ok <root>/std/fs.nomi :: impl / exists //! test lines 2328-2332
-T ok <root>/std/fs.nomi :: impl / make_temp_dir //! test lines 2345-2358
-T ok <root>/std/fs.nomi :: impl / make_temp_file //! test lines 2367-2383
-T ok <root>/std/fs.nomi :: impl / subdir //! test lines 2392-2401
-T ok <root>/std/fs.nomi :: impl / close //! test lines 2410-2416
-T ok <root>/std/fs.nomi :: impl / watch_each //! test lines 2449-2454
-T ok <root>/std/fs.nomi :: watch_each //! test lines 2562-2565
-T ok <root>/std/fs.nomi :: poll //! test lines 2714-2856
-T ok <root>/std/fs.nomi :: poll //! test lines 2858-2884
-T ok <root>/std/fs.nomi :: poll //! test lines 2886-2903
-T ok <root>/std/fs.nomi :: event_at //! test lines 2975-2982
-T ok <root>/std/fs.nomi :: offer //! test lines 3007-3016
+T ok <root>/std/fs.nomi :: set_times //! test lines 1441-1451
+T ok <root>/std/fs.nomi :: touch //! test lines 1470-1478
+T ok <root>/std/fs.nomi :: create_link //! test lines 1497-1505
+T ok <root>/std/fs.nomi :: set_owner //! test lines 1525-1532
+T ok <root>/std/fs.nomi :: set_link_owner //! test lines 1545-1552
+T ok <root>/std/fs.nomi :: user_name //! test lines 1568-1570
+T ok <root>/std/fs.nomi :: group_name //! test lines 1582-1584
+T ok <root>/std/fs.nomi :: disk_usage //! test lines 1599-1603
+T ok <root>/std/fs.nomi :: truncate //! test lines 1616-1620
+T ok <root>/std/fs.nomi :: same_file //! test lines 1634-1641
+T ok <root>/std/fs.nomi :: exists //! test lines 1662-1668
+T ok <root>/std/fs.nomi :: temp_dir //! test lines 1683-1685
+T ok <root>/std/fs.nomi :: make_temp_dir //! test lines 1706-1718
+T ok <root>/std/fs.nomi :: current_dir //! test lines 1732-1734
+T ok <root>/std/fs.nomi :: open_dir //! test lines 1755-1766
+T ok <root>/std/fs.nomi :: Dir //! test lines 1802-1821
+T ok <root>/std/fs.nomi :: impl / read //! test lines 1835-1839
+T ok <root>/std/fs.nomi :: impl / read_text //! test lines 1847-1852
+T ok <root>/std/fs.nomi :: impl / write //! test lines 1859-1864
+T ok <root>/std/fs.nomi :: impl / write_text //! test lines 1877-1882
+T ok <root>/std/fs.nomi :: impl / lines //! test lines 1895-1899
+T ok <root>/std/fs.nomi :: impl / chunks //! test lines 1907-1913
+T ok <root>/std/fs.nomi :: impl / open //! test lines 1921-1932
+T ok <root>/std/fs.nomi :: impl / create //! test lines 1941-1955
+T ok <root>/std/fs.nomi :: impl / open_file //! test lines 1964-1979
+T ok <root>/std/fs.nomi :: impl / list //! test lines 1994-2000
+T ok <root>/std/fs.nomi :: impl / walk //! test lines 2008-2017
+T ok <root>/std/fs.nomi :: impl / glob //! test lines 2025-2029
+T ok <root>/std/fs.nomi :: impl / create_dir //! test lines 2036-2041
+T ok <root>/std/fs.nomi :: impl / remove //! test lines 2049-2054
+T ok <root>/std/fs.nomi :: impl / remove_all //! test lines 2062-2067
+T ok <root>/std/fs.nomi :: impl / remove_all_quietly //! test lines 2075-2080
+T ok <root>/std/fs.nomi :: impl / rename //! test lines 2087-2092
+T ok <root>/std/fs.nomi :: impl / sync_dir //! test lines 2100-2105
+T ok <root>/std/fs.nomi :: impl / copy //! test lines 2113-2118
+T ok <root>/std/fs.nomi :: impl / metadata //! test lines 2126-2130
+T ok <root>/std/fs.nomi :: impl / link_metadata //! test lines 2139-2143
+T ok <root>/std/fs.nomi :: impl / create_symlink //! test lines 2154-2159
+T ok <root>/std/fs.nomi :: impl / read_link //! test lines 2166-2170
+T ok <root>/std/fs.nomi :: impl / set_mode //! test lines 2178-2183
+T ok <root>/std/fs.nomi :: impl / set_times //! test lines 2191-2197
+T ok <root>/std/fs.nomi :: impl / touch //! test lines 2215-2220
+T ok <root>/std/fs.nomi :: impl / create_link //! test lines 2228-2233
+T ok <root>/std/fs.nomi :: impl / set_owner //! test lines 2241-2248
+T ok <root>/std/fs.nomi :: impl / set_link_owner //! test lines 2256-2261
+T ok <root>/std/fs.nomi :: impl / disk_usage //! test lines 2274-2278
+T ok <root>/std/fs.nomi :: impl / truncate //! test lines 2289-2294
+T ok <root>/std/fs.nomi :: impl / same_file //! test lines 2305-2309
+T ok <root>/std/fs.nomi :: impl / exists //! test lines 2330-2334
+T ok <root>/std/fs.nomi :: impl / make_temp_dir //! test lines 2347-2360
+T ok <root>/std/fs.nomi :: impl / make_temp_file //! test lines 2369-2385
+T ok <root>/std/fs.nomi :: impl / subdir //! test lines 2394-2403
+T ok <root>/std/fs.nomi :: impl / close //! test lines 2412-2418
+T ok <root>/std/fs.nomi :: impl / watch_each //! test lines 2451-2456
+T ok <root>/std/fs.nomi :: watch_each //! test lines 2564-2567
+T ok <root>/std/fs.nomi :: poll //! test lines 2716-2858
+T ok <root>/std/fs.nomi :: poll //! test lines 2860-2886
+T ok <root>/std/fs.nomi :: poll //! test lines 2888-2905
+T ok <root>/std/fs.nomi :: event_at //! test lines 2977-2984
+T ok <root>/std/fs.nomi :: offer //! test lines 3009-3018
 T test result: ok. 89 passed, 0 failed
 T
 C fs/testing
@@ -1002,45 +1002,45 @@ T
 C io
 E 0
 N 38
-H 213e5cb8f46a2d2c6152704017b6de258c3568fb8ba811211663ccc11ce9c08f
+H 99ab3a77c14020110a9d1de5252a150b88c96d00ea3fc3594d325d196006ddb2
 T ok <root>/std/io.nomi :: Error //! test lines 116-127
-T ok <root>/std/io.nomi :: print //! test lines 281-287
-T ok <root>/std/io.nomi :: write //! test lines 301-307
-T ok <root>/std/io.nomi :: inspect //! test lines 325-330
-T ok <root>/std/io.nomi :: eprint //! test lines 342-348
-T ok <root>/std/io.nomi :: ewrite //! test lines 358-363
-T ok <root>/std/io.nomi :: read_line //! test lines 383-384
-T ok <root>/std/io.nomi :: lines //! test lines 403-408
-T ok <root>/std/io.nomi :: stdout //! test lines 432-437
-T ok <root>/std/io.nomi :: impl / descriptor //! test lines 467-468
-T ok <root>/std/io.nomi :: is_terminal //! test lines 489-490
-T ok <root>/std/io.nomi :: impl / read_line //! test lines 513-527
-T ok <root>/std/io.nomi :: impl / read //! test lines 542-545
-T ok <root>/std/io.nomi :: impl / read_all //! test lines 556-559
-T ok <root>/std/io.nomi :: impl / read_all_text //! test lines 570-576
-T ok <root>/std/io.nomi :: impl / lines //! test lines 593-604
-T ok <root>/std/io.nomi :: impl / chunks //! test lines 627-633
-T ok <root>/std/io.nomi :: impl / copy_to //! test lines 653-657
-T ok <root>/std/io.nomi :: impl / close //! test lines 667-670
-T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 683-686
-T ok <root>/std/io.nomi :: impl / from_bytes //! test lines 698-699
-T ok <root>/std/io.nomi :: impl / from_text //! test lines 708-709
-T ok <root>/std/io.nomi :: impl / from_fn //! test lines 724-731
-T ok <root>/std/io.nomi :: impl / from_chunks //! test lines 742-749
-T ok <root>/std/io.nomi :: impl / from_text_chunks //! test lines 759-764
-T ok <root>/std/io.nomi :: impl / write //! test lines 785-789
-T ok <root>/std/io.nomi :: impl / write_text //! test lines 798-801
-T ok <root>/std/io.nomi :: impl / print //! test lines 811-820
-T ok <root>/std/io.nomi :: impl / flush //! test lines 832-834
-T ok <root>/std/io.nomi :: impl / close //! test lines 846-848
-T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 863-866
-T ok <root>/std/io.nomi :: impl / discard //! test lines 894-907
-T ok <root>/std/io.nomi :: impl / write_all //! test lines 918-923
-T ok <root>/std/io.nomi :: impl / write_lines //! test lines 941-952
-T ok <root>/std/io.nomi :: impl / from_fn //! test lines 983-997
-T ok <root>/std/io.nomi :: impl / collect //! test lines 1016-1026
-T ok <root>/std/io.nomi :: capture //! test lines 1260-1283
-T ok <root>/std/io.nomi :: replay //! test lines 1410-1519
+T ok <root>/std/io.nomi :: print //! test lines 289-295
+T ok <root>/std/io.nomi :: write //! test lines 309-315
+T ok <root>/std/io.nomi :: inspect //! test lines 333-338
+T ok <root>/std/io.nomi :: eprint //! test lines 350-356
+T ok <root>/std/io.nomi :: ewrite //! test lines 366-371
+T ok <root>/std/io.nomi :: read_line //! test lines 391-392
+T ok <root>/std/io.nomi :: lines //! test lines 411-416
+T ok <root>/std/io.nomi :: stdout //! test lines 440-445
+T ok <root>/std/io.nomi :: impl / descriptor //! test lines 475-476
+T ok <root>/std/io.nomi :: is_terminal //! test lines 497-498
+T ok <root>/std/io.nomi :: impl / read_line //! test lines 521-535
+T ok <root>/std/io.nomi :: impl / read //! test lines 550-553
+T ok <root>/std/io.nomi :: impl / read_all //! test lines 564-567
+T ok <root>/std/io.nomi :: impl / read_all_text //! test lines 578-584
+T ok <root>/std/io.nomi :: impl / lines //! test lines 601-612
+T ok <root>/std/io.nomi :: impl / chunks //! test lines 635-641
+T ok <root>/std/io.nomi :: impl / copy_to //! test lines 661-665
+T ok <root>/std/io.nomi :: impl / close //! test lines 675-678
+T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 691-694
+T ok <root>/std/io.nomi :: impl / from_bytes //! test lines 706-707
+T ok <root>/std/io.nomi :: impl / from_text //! test lines 716-717
+T ok <root>/std/io.nomi :: impl / from_fn //! test lines 732-739
+T ok <root>/std/io.nomi :: impl / from_chunks //! test lines 750-757
+T ok <root>/std/io.nomi :: impl / from_text_chunks //! test lines 767-772
+T ok <root>/std/io.nomi :: impl / write //! test lines 793-797
+T ok <root>/std/io.nomi :: impl / write_text //! test lines 806-809
+T ok <root>/std/io.nomi :: impl / print //! test lines 819-828
+T ok <root>/std/io.nomi :: impl / flush //! test lines 840-842
+T ok <root>/std/io.nomi :: impl / close //! test lines 854-856
+T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 871-874
+T ok <root>/std/io.nomi :: impl / discard //! test lines 902-915
+T ok <root>/std/io.nomi :: impl / write_all //! test lines 926-931
+T ok <root>/std/io.nomi :: impl / write_lines //! test lines 949-960
+T ok <root>/std/io.nomi :: impl / from_fn //! test lines 991-1005
+T ok <root>/std/io.nomi :: impl / collect //! test lines 1024-1034
+T ok <root>/std/io.nomi :: capture //! test lines 1268-1291
+T ok <root>/std/io.nomi :: replay //! test lines 1418-1527
 T test result: ok. 38 passed, 0 failed
 T
 C iter
@@ -1402,15 +1402,15 @@ T
 C net
 E 0
 N 8
-H d3a394a33f6bdc23dccd2f57a7b491d25c580727b40878cdb82da9aaa6427717
-T ok <root>/std/net.nomi :: impl / to_string //! test line 322
-T ok <root>/std/net.nomi :: pipe //! test lines 391-393
-T ok <root>/std/net.nomi :: split_host_port //! test line 404
-T ok <root>/std/net.nomi :: join_host_port //! test line 415
-T ok <root>/std/net.nomi :: lookup_host //! test lines 444-445
-T ok <root>/std/net.nomi :: lookup_port //! test line 492
-T ok <root>/std/net.nomi :: listen_unix //! test lines 581-599
-T ok <root>/std/net.nomi :: inherited_listeners //! test lines 645-646
+H a128f75e33a1045b4b6ebd705f9348601f851228041f073348f6a46a84ed81fb
+T ok <root>/std/net.nomi :: impl / to_string //! test line 325
+T ok <root>/std/net.nomi :: pipe //! test lines 394-396
+T ok <root>/std/net.nomi :: split_host_port //! test line 407
+T ok <root>/std/net.nomi :: join_host_port //! test line 418
+T ok <root>/std/net.nomi :: lookup_host //! test lines 447-448
+T ok <root>/std/net.nomi :: lookup_port //! test line 495
+T ok <root>/std/net.nomi :: listen_unix //! test lines 584-602
+T ok <root>/std/net.nomi :: inherited_listeners //! test lines 648-649
 T test result: ok. 8 passed, 0 failed
 T
 C option
@@ -1747,7 +1747,7 @@ T
 C storage
 E 0
 N 11
-H 206caa6bec05519647c5353ff55b6e21ac52c956dee83ffd3fc221736f811ffb
+H 00b2755a23a0a1a75e508b89706f6f6af3feb60e817a012e131ef63e409618d1
 T ok <root>/std/storage.nomi :: Error //! test line 90
 T ok <root>/std/storage.nomi :: Store //! test lines 220-225
 T ok <root>/std/storage.nomi :: check_key //! test lines 255-267
@@ -1758,7 +1758,7 @@ T ok <root>/std/storage.nomi :: join_key //! test lines 448-450
 T ok <root>/std/storage.nomi :: check_content_type //! test lines 461-464
 T ok <root>/std/storage.nomi :: local //! test lines 520-530
 T ok <root>/std/storage.nomi :: local_dir //! test lines 541-576
-T ok <root>/std/storage.nomi :: handler //! test lines 935-952
+T ok <root>/std/storage.nomi :: handler //! test lines 936-953
 T test result: ok. 11 passed, 0 failed
 T
 C storage/testing
@@ -1868,7 +1868,7 @@ T
 C tasks
 E 0
 N 10
-H a82901f619eb495ac01fc88dd5d205845030aa5d78fdb4c1c2081810da0cb61c
+H 701ecddd9faf22f4314f5442db3d96e5a2d105b75ff2775f59f8a98836264649
 T ok <root>/std/tasks.nomi :: impl / spawn //! test lines 71-77
 T ok <root>/std/tasks.nomi :: impl / await //! test lines 90-96
 T ok <root>/std/tasks.nomi :: impl / spawn_all //! test lines 111-118
@@ -1876,9 +1876,9 @@ T ok <root>/std/tasks.nomi :: impl / await_all //! test lines 137-144
 T ok <root>/std/tasks.nomi :: impl / try_await_all //! test lines 158-174
 T ok <root>/std/tasks.nomi :: impl / race //! test lines 192-200
 T ok <root>/std/tasks.nomi :: impl / within //! test lines 234-237
-T ok <root>/std/tasks.nomi :: impl / stream //! test lines 256-269
-T ok <root>/std/tasks.nomi :: impl / outcome //! test lines 281-303
-T ok <root>/std/tasks.nomi :: impl / inspect //! test lines 323-329
+T ok <root>/std/tasks.nomi :: impl / stream //! test lines 259-280
+T ok <root>/std/tasks.nomi :: impl / outcome //! test lines 297-319
+T ok <root>/std/tasks.nomi :: impl / inspect //! test lines 339-345
 T test result: ok. 10 passed, 0 failed
 T
 C terminal

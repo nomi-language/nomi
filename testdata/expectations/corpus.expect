@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 746
-declared-cases 4248
+records 747
+declared-cases 4255
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -4286,6 +4286,19 @@ T ok <root>/tests/16-concurrency/task_stream_test.nomi :: Task.stream / a consum
 T ok <root>/tests/16-concurrency/task_stream_test.nomi :: Task.stream / a consumer that stops after the source ends cancels the rest too
 T ok <root>/tests/16-concurrency/task_stream_test.nomi :: Task.stream / a task that traps ends the walk with its fault
 T test result: ok. 6 passed, 0 failed
+T
+C 16-concurrency/task_stream_unordered_test.nomi
+E 0
+N 7
+H 887c6a2db6b4c75f79a4b92c8e5def304025faa0908b045be2383200ec33496e
+T ok <root>/tests/16-concurrency/task_stream_unordered_test.nomi :: Task.stream with ordered: False / results come in the order the calls finish
+T ok <root>/tests/16-concurrency/task_stream_unordered_test.nomi :: Task.stream with ordered: False / a quick call never waits behind a slow one, and at most max_running run
+T ok <root>/tests/16-concurrency/task_stream_unordered_test.nomi :: Task.stream with ordered: False / a trailing capture is the function
+T ok <root>/tests/16-concurrency/task_stream_unordered_test.nomi :: Task.stream with ordered: False / a slow consumer holds the source back
+T ok <root>/tests/16-concurrency/task_stream_unordered_test.nomi :: Task.stream with ordered: False / a consumer that stops early cancels the tasks still running
+T ok <root>/tests/16-concurrency/task_stream_unordered_test.nomi :: Task.stream with ordered: False / a task that traps ends the walk when it traps
+T ok <root>/tests/16-concurrency/task_stream_unordered_test.nomi :: Task.stream with ordered: False / without ordered, results come in the source's order
+T test result: ok. 7 passed, 0 failed
 T
 C 17-typed-literals/fragments_test.nomi
 E 0

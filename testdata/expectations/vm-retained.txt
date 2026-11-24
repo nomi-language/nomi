@@ -907,8 +907,6 @@
 11-interfaces-and-impls/cross_file_impls/impls.nomi:Add.add for Num	ran
 11-interfaces-and-impls/cross_file_impls/impls.nomi:Gets.got for Wrap	ran
 11-interfaces-and-impls/cross_file_impls/impls.nomi:Gets.got for Wrap	ran
-11-interfaces-and-impls/cross_file_impls/impls.nomi:Gets.got for Wrap	ran
-11-interfaces-and-impls/cross_file_impls/impls.nomi:Gets.twice for Wrap	ran
 11-interfaces-and-impls/cross_file_impls/impls.nomi:Gets.twice for Wrap	ran
 11-interfaces-and-impls/cross_file_impls/impls.nomi:Gets.twice for Wrap	ran
 11-interfaces-and-impls/cross_file_impls/impls.nomi:Holds.held for Bag	ran
@@ -921,7 +919,6 @@
 11-interfaces-and-impls/cross_file_impls/impls.nomi:Holds.shout for Wrap	ran
 11-interfaces-and-impls/cross_file_impls/protocols.nomi:Gets.twice for Bag	ran
 11-interfaces-and-impls/cross_file_impls/protocols.nomi:Gets.twice for Tally	ran
-11-interfaces-and-impls/cross_file_impls/protocols.nomi:Gets.twice for Wrap	ran
 11-interfaces-and-impls/cross_file_impls/protocols.nomi:Gets.twice for Wrap	ran
 11-interfaces-and-impls/cross_file_impls/protocols.nomi:Gets.twice for Wrap	ran
 11-interfaces-and-impls/cross_file_impls/protocols.nomi:Holds.held for Crate	ran
@@ -1653,6 +1650,18 @@
 16-concurrency/task_stream_test.nomi:tell	ran
 16-concurrency/task_stream_test.nomi:tell	ran
 16-concurrency/task_stream_test.nomi:trap_after	ran
+16-concurrency/task_stream_unordered_test.nomi:after	ran
+16-concurrency/task_stream_unordered_test.nomi:after	ran
+16-concurrency/task_stream_unordered_test.nomi:drained	ran
+16-concurrency/task_stream_unordered_test.nomi:drained	ran
+16-concurrency/task_stream_unordered_test.nomi:elapsed_seconds	ran
+16-concurrency/task_stream_unordered_test.nomi:job	ran
+16-concurrency/task_stream_unordered_test.nomi:logged	ran
+16-concurrency/task_stream_unordered_test.nomi:starts_at_each_take	ran
+16-concurrency/task_stream_unordered_test.nomi:take_slowly	ran
+16-concurrency/task_stream_unordered_test.nomi:tell	ran
+16-concurrency/task_stream_unordered_test.nomi:tell	ran
+16-concurrency/task_stream_unordered_test.nomi:trap_after	ran
 17-typed-literals/fragments_test.nomi:Literal.from_fragments for Count	ran
 17-typed-literals/fragments_test.nomi:Literal.from_fragments for Shape	ran
 17-typed-literals/html_templates_test.nomi:Display.to_string for Badge	ran
