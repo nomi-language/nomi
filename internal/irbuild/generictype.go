@@ -1,6 +1,7 @@
 package irbuild
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -274,6 +275,26 @@ func implReceiverBaseName(te ast.TypeExpr) string {
 
 // --- the per-gen intern table ------------------------------------------------
 
+// typeInstCap is how many generic type instances genericInstance may build
+// inside one another before it refuses the next, with the reason
+// `generic instantiation depth` naming the instance. An instance is built
+// inside another when the outer one's fields or impl signatures name it,
+// and a type whose declaration or impls name itself at a strictly larger
+// argument makes that chain endless:
+//
+//	struct Nested<T>
+//	    value: T
+//	    inner: Option<Nested<List<T>>>
+//	end
+//
+// needs `Nested<List<Int>>` to lay out `Nested<Int>`, and so on without end.
+// So would a builder that resolved an impl's signature at the wrong
+// arguments. A same-argument mention (`next: Option<Node<T>>`) re-finds the
+// interned instance and costs nothing. The value is a fence, as
+// monoInstCap's is: across `std/` and `tests/` no instance is built inside
+// more than two others.
+const typeInstCap = 32
+
 // genericInstance is the def for `tpl<args>`, interned per gen.
 //
 // Inserted into the table BEFORE its fields are resolved, so a self-referential
@@ -327,6 +348,16 @@ func (g *gen) genericInstance(tpl *genericTemplate, args []kind, types []analysi
 	}
 	g.genericInsts[key] = append(g.genericInsts[key], d)
 	g.genericInstOrder = append(g.genericInstOrder, d)
+	if g.genericInstNesting >= typeInstCap {
+		// Interned refused, so a second mention gets the same answer.
+		d.lowerable = false
+		d.why = "generic instantiation depth"
+		d.whyDetail = fmt.Sprintf("%s<%s> is built inside %d other instances; the chain does not terminate",
+			tpl.nomi, kindsNomi(args), g.genericInstNesting)
+		return kindInvalid, false
+	}
+	g.genericInstNesting++
+	defer func() { g.genericInstNesting-- }()
 
 	g.pushGenericSubst(substType, tpl, args, types)
 	switch decl := tpl.decl.(type) {
@@ -537,8 +568,10 @@ const (
 	// resolves (ifaceInstAtTyped).
 	substIface
 	// substIfaceImpl is the generic interface an impl block implements
-	// (`impl Holds<Int> for Box`), at the block's arguments, over the
-	// block's own frame.
+	// (`impl Holds<Int> for Box`), at the block's arguments, around the code
+	// the block takes from the interface's declaration: the defaults it
+	// inherits (enterIfaceCode). The block's own functions cannot name the
+	// interface's parameters and are never under it.
 	substIfaceImpl
 	// substIfaceDefault is an interface default instantiated per receiver.
 	substIfaceDefault
@@ -571,6 +604,10 @@ const (
 // mk's frame is below the block's. Box's block declares `fn make<S>`,
 // whose `S` no frame of the block binds, and mk's `S` must not answer for
 // it. So an entry that opens a declaration hides the frames below it.
+// The same holds within one impl block: `impl Holds<List<T>> for Box<T>`
+// binds the block's `T` to Int and the interface's `T` to List<Int>, and
+// only the interface's defaults are written where the interface's `T` is
+// in scope, so its frame opens too.
 type substScope uint8
 
 const (
@@ -581,8 +618,7 @@ const (
 	substOpens
 	// substNests: the frame binds the parameters of a declaration written
 	// inside the one whose frames are below it, which it can name: a
-	// nested fn inside its enclosing fn, the interface an impl block
-	// implements over the block.
+	// nested fn inside its enclosing fn.
 	substNests
 )
 
@@ -598,7 +634,7 @@ var substEntryInfo = [substEntries]struct {
 	substImpl:         {"impl of a generic type", substOpens},
 	substMethod:       {"generic impl fn", substOpens},
 	substIface:        {"generic interface", substOpens},
-	substIfaceImpl:    {"generic interface of an impl", substNests},
+	substIfaceImpl:    {"generic interface of an impl", substOpens},
 	substIfaceDefault: {"interface default", substOpens},
 	substParamDefault: {"parameter default at a call", substOpens},
 	substStd:          {"std generic fn", substOpens},
