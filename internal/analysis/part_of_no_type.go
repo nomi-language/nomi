@@ -165,15 +165,7 @@ func partType(t Type, name string) (Type, bool) {
 	if part == nil {
 		return part, ok
 	}
-	var defs []*TypeParam_
-	switch tt := t.(type) {
-	case *StructType:
-		defs = tt.TypeParamDefs
-	case *EnumType:
-		defs = tt.TypeParamDefs
-	case *DistinctType:
-		defs = tt.TypeParamDefs
-	}
+	_, _, defs, _ := nominalInstance(t)
 	return substituteTypeParamDefs(defs, concreteTypeArgs(t), part), ok
 }
 

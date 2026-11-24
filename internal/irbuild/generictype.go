@@ -278,21 +278,19 @@ func implReceiverBaseName(te ast.TypeExpr) string {
 // typeInstCap is how many generic type instances genericInstance may build
 // inside one another before it refuses the next, with the reason
 // `generic instantiation depth` naming the instance. An instance is built
-// inside another when the outer one's fields or impl signatures name it,
-// and a type whose declaration or impls name itself at a strictly larger
-// argument makes that chain endless:
-//
-//	struct Nested<T>
-//	    value: T
-//	    inner: Option<Nested<List<T>>>
-//	end
-//
-// needs `Nested<List<Int>>` to lay out `Nested<Int>`, and so on without end.
-// So would a builder that resolved an impl's signature at the wrong
-// arguments. A same-argument mention (`next: Option<Node<T>>`) re-finds the
-// interned instance and costs nothing. The value is a fence, as
-// monoInstCap's is: across `std/` and `tests/` no instance is built inside
-// more than two others.
+// inside another when the outer one's fields or impl signatures name it.
+// A type whose parts hold itself at a strictly larger argument
+// (`inner: Option<Nested<List<T>>>` in `struct Nested<T>`) would make that
+// chain endless, and the checker rejects it (polymorphic recursion,
+// internal/analysis's instantiation_cycle.go), so the bound refuses only
+// what the checker cannot see: an impl of a generic interface at a larger
+// instance of its receiver (`impl Deeper<Box<Box<T>>> for Box<T>`), a cycle
+// through a type whose declaration the checker's walk does not find, or a
+// builder that resolved an impl's signature at the wrong arguments. A
+// same-argument mention (`next: Option<Node<T>>`) re-finds the interned
+// instance and costs nothing. The value is a fence, as monoInstCap's is:
+// across `std/` and `tests/` no instance is built inside more than two
+// others.
 const typeInstCap = 32
 
 // genericInstance is the def for `tpl<args>`, interned per gen.

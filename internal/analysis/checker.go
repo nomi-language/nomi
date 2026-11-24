@@ -170,9 +170,14 @@ type checker struct {
 	// by fileTypeOnceSymbol. An owner symbol's Members holds only the public
 	// ones, because Members is what other files see.
 	ownTypeOnces map[string]map[string]*Symbol
-	// instEdges are the instantiations generic bodies make, checked for
-	// polymorphic recursion at the end (instantiation_cycle.go).
-	instEdges []instEdge
+	// instEdges are the instantiations generic bodies and generic type
+	// declarations make, checked for polymorphic recursion at the end
+	// (instantiation_cycle.go). typeDeclsWalked holds each type
+	// declaration whose parts' edges are added, by its first type
+	// parameter, and typeInstSteps counts the types those walks visit.
+	instEdges       []instEdge
+	typeDeclsWalked map[*TypeParam_]bool
+	typeInstSteps   int
 	// undetermined is the generic calls whose type arguments are checked
 	// for being determined once every body is checked, and
 	// undeterminedReported the bound values a binding error already called
@@ -1694,11 +1699,14 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 			c.fileLevelStatement(n)
 		case *ast.StructDef:
 			c.checkStructDefFieldDefaults(n)
+			c.recordTypeInstantiations(n)
 		case *ast.EnumDef:
 			c.checkEnumDefFieldDefaults(n)
+			c.recordTypeInstantiations(n)
 		case *ast.TypeDef:
 			c.checkRefinementParents(n)
 			c.recordRefinementRuleCheck(n)
+			c.recordTypeInstantiations(n)
 		case *ast.InterfaceDef:
 			c.checkInterfaceDefaults(n)
 		case *ast.KeywordDecl:
@@ -5456,17 +5464,23 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 	case *ast.StructDef:
 		// A `struct` declared inside a body. Beside the FuncDef arm above and
 		// for the same reason: CheckTypes's walk sees only top-level nodes, so
-		// a block-local declaration's field defaults reach the rule only here.
-		// Without this arm `fn f() { struct Cfg { port: Int = "x" } ... }` is
-		// the bypass for the whole check.
+		// a block-local declaration's field defaults and parts reach the
+		// rules only here. Without this arm `fn f() { struct Cfg { port: Int
+		// = "x" } ... }` is the bypass for the whole check.
 		c.checkStructDefFieldDefaults(n)
+		c.recordTypeInstantiations(n)
 		return TypeUnit
 
 	case *ast.EnumDef:
 		c.checkEnumDefFieldDefaults(n)
+		c.recordTypeInstantiations(n)
 		return TypeUnit
 
-	case *ast.TypeDef, *ast.TypeAlias, *ast.InterfaceDef, *ast.ImportStmt:
+	case *ast.TypeDef:
+		c.recordTypeInstantiations(n)
+		return TypeUnit
+
+	case *ast.TypeAlias, *ast.InterfaceDef, *ast.ImportStmt:
 		// A declaration in a body is a statement, and a statement's value
 		// is Unit: a body that ends in one returns Unit, as one ending in
 		// a binding or a `defer` does (spec §9 *Statements and the Unit

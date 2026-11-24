@@ -461,9 +461,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 			// value (ownerfuncref.go).
 			return bl.ctorFuncRef(t)
 		}
-		c := ir.NewBool(bl.g.irPos(line, col), bl.f.NewTemp(), v)
-		bl.b.Append(c)
-		return c.Dst(), kindBool, true, true
+		return bl.boolConst(line, col, v)
 
 	case *ast.Lambda:
 		return bl.lambda(t)
@@ -567,6 +565,9 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		}
 		if index, ok := bl.g.srcFA().TupleItems[t]; ok {
 			return bl.tupleRead(t, index)
+		}
+		if dst, k, mobile, ok := bl.boolVariant(t); ok {
+			return dst, k, mobile, true
 		}
 		if _, typeOwner := t.Object.(*ast.TypeIdent); typeOwner {
 			if dst, k, mobile, ok := bl.variantBare(t); ok {

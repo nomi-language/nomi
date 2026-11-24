@@ -139,6 +139,12 @@ var explanations = map[string]string{
 		"so it never runs. Remove it or move it before the exit.",
 	"unconditional-recursion": "Every path through the function calls the function itself with its own parameters " +
 		"before it can return, so a call never ends. Add a case that returns without recursing, or change the arguments.",
+	"polymorphic-recursion": "A generic function calls itself, or a generic type holds itself, at a type argument built from " +
+		"its own type parameter (`grow(Box{inner: x})` inside `fn grow<T>`, `inner: Option<Nested<List<T>>>` inside " +
+		"`struct Nested<T>`), directly or through other declarations. Each generic function and type has an instance per type " +
+		"argument, and each such instance needs one at a larger argument, without end. Recurse, or hold the type, at its own " +
+		"type parameters (`Tree<T>` holding `List<Tree<T>>`) or at arguments that do not grow; a function can recurse " +
+		"through a non-generic helper or an interface-typed parameter instead.",
 	"recursive-render": "A `Display` or `Debug` impl renders its own receiver through the function it is defining " +
 		"(`\"${value}\"` inside `to_string(value)`), which never ends. Render the fields instead.",
 	"recursive-protocol": "An `Equatable` `equal`, `Comparable` `compare` or `Hashable` `hash` impl compares or hashes " +
