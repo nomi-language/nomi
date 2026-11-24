@@ -179,12 +179,17 @@ func unixDial(path string) func(context.Context, string, string) (net.Conn, erro
 // its headers name none: `nomi/<version>` from a binary built as a release
 // (buildversion.Release), plain `nomi` from any other. Go's client would
 // send its own name.
-var userAgent = sync.OnceValue(func() string {
-	if v := buildversion.Release(); v != "" {
-		return "nomi/" + v
+var userAgent = sync.OnceValue(func() string { return userAgentOf(buildversion.Release()) })
+
+// userAgentOf is the User-Agent of a build whose release tag is tag, or
+// plain `nomi` for no tag. A product token's version has no `v`
+// (`nomi/0.5.0` for the tag v0.5.0), as other clients write theirs.
+func userAgentOf(tag string) string {
+	if tag == "" {
+		return "nomi"
 	}
-	return "nomi"
-})
+	return "nomi/" + strings.TrimPrefix(tag, "v")
+}
 
 // withUserAgent gives h, the headers of a request the program sends,
 // userAgent when they name no User-Agent, and returns it. A User-Agent of
