@@ -17,7 +17,8 @@ The canonical references:
 | Package docs (`doc.go`) | How the implementation is built and why: each package's doc comment holds its design, the invariants it shares with other packages, and pointers to the harnesses that hold it. Read it (`go doc ./internal/<pkg>`, or the file) before working in a package. |
 | [`docs/feature-status.md`](docs/feature-status.md) | What is not built yet: aspirational spec sections, gaps in shipped features, tooling capabilities, known defects. |
 | [`docs/roadmap.md`](docs/roadmap.md) | Open big-ticket work and its order. Done items leave it. |
-| [`docs/install.md`](docs/install.md) | Installing from source; published as the Tooling section's first page. |
+| [`docs/install.md`](docs/install.md) | Installing from a release or from source; published as the Tooling section's first page. |
+| [`docs/releasing.md`](docs/releasing.md) | The maintainer's checklist for cutting a release. |
 
 ## Pre-release: no compatibility
 
@@ -48,6 +49,7 @@ The repository root is the compiler's Go module,
 | `tests/` | The test corpus. |
 | `testdata/expectations/` | Golden files. |
 | `benchmarks/` | Engine benchmark programs. |
+| `packaging/` | Package manager files: `packaging/homebrew/nomi.rb`, the template of the formula `scripts/homebrew-formula.sh` renders for the tap repository `nomi-language/homebrew-nomi`. |
 | `tree-sitter-nomi/` | The tree-sitter grammar, source of truth for editor parsing. The generated `src/` and `tree-sitter-nomi.wasm` are committed. Published read-only to github.com/nomi-language/tree-sitter-nomi by `scripts/publish-grammar.sh`, which leaves out `embed.go`, the Go package that carries the C and the wasm into `nomi` for `nomi editor install`. |
 | `editors/zed/` | Zed extension (highlighting, LSP launch, the `nomi dap` debug adapter and a locator for the run and test tasks; `cargo test --manifest-path editors/zed/Cargo.toml` tests the locator). |
 | `editors/helix/` | Helix language config and runtime queries. |
@@ -55,7 +57,7 @@ The repository root is the compiler's Go module,
 | `editors/nvim/` | Neovim 0.11+ plugin: filetype, LSP config, generated queries, test runner, neotest adapter, nvim-dap adapter. |
 | `editors/vscode/` | VS Code extension (TypeScript): language configuration, a TextMate grammar derived from the bat syntax, the `nomi lsp` client, run and test commands, the `nomi` debugger. |
 | `editors/bat/` | `bat`/syntect syntax definition. |
-| `scripts/` | Tour wasm build, release and its tags, grammar publish, full check, publish to `main`, the js/wasm test runner, the tree-sitter wrapper, git hooks, and editor sync scripts. |
+| `scripts/` | Tour wasm build, release and its tags, the install script `curl` pipes to `sh` (`install.sh`, which the tour build copies to the site root), the Homebrew formula's renderer, grammar publish, full check, publish to `main`, the js/wasm test runner, the tree-sitter wrapper, git hooks, and editor sync scripts. |
 
 ## Architecture in brief
 
