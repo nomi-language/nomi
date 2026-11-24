@@ -426,7 +426,7 @@ func BodyReader(e rt.HTTPExchange) rt.Reader {
 	if ex.read {
 		return rt.NewReader(rt.ReadSource{Name: "<response>", R: bytes.NewReader(ex.body)})
 	}
-	return rt.NewReader(rt.ReadSource{Name: "<response>", R: ex.resp.Body, Close: ex.resp.Body.Close})
+	return rt.NewReader(rt.ReadSource{Name: "<response>", R: ex.resp.Body, Close: ex.resp.Body.Close, Fail: streamFailure("<response>")})
 }
 
 // CloseBody is `std::http::host.close_body`.

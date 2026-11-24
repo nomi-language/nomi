@@ -24,7 +24,7 @@ $ mv nomi ~/.local/bin/
 $ nomi --version
 ```
 
-A release `nomi` needs nothing else installed. It needs no Go.
+A release `nomi` needs nothing else installed.
 
 ### From source
 
@@ -57,8 +57,12 @@ $ go install github.com/nomi-language/nomi/cmd/nomi@latest
 ```
 
 With no tagged versions, `@latest` is the newest commit on `main`;
-`@<commit>` names another one. `nomi --version` prints the module's
-pseudo-version.
+`@<commit>` names another one. `nomi --version` then names the commit by
+its time and revision:
+
+```console
+nomi v0.0.0-20261123094512-0123456789ab (darwin/arm64)
+```
 
 ## Set up your editor
 
@@ -111,10 +115,6 @@ add`, `nomi fetch`), and writes the project's `nomi.toml` dependencies and
 GitHub, GitLab, Codeberg, Bitbucket and sourcehut, needs `git` on `PATH`
 (the tooling reference's "Private modules").
 
-Nomi source binds no Go code. The first-party `lib/` modules, the SQLite
-driver and image among them, run their C engines as WebAssembly, so a
-project of them needs no Go either.
-
 The editor's language server never downloads modules. Run `nomi fetch` in
 the project once, which downloads every module the project needs, so the
 editor finds them and `--offline` commands need no network.
@@ -129,8 +129,6 @@ executable needs nothing else and no network. For another platform
 (`--target`), for WebAssembly, and for a program importing `std::compiler`,
 `nomi build` downloads the runner it needs from the release and checks it
 against the release's checksums.
-
-A release `nomi` needs no Go at all.
 
 A release is also one git tag of the compiler's repository (`v0.5.0`),
 which versions the `lib/` modules in it too. A release `nomi` takes the
@@ -164,8 +162,9 @@ $ CGO_ENABLED=1 go install -C nomi -ldflags=-linkmode=external ./cmd/nomi
 
 ## Windows
 
-Nomi builds for Windows (amd64), and CI runs the whole test suite there.
-The commands above are the same in PowerShell, and `go install` writes
+Nomi builds for Windows (amd64), and CI runs the compiler's Go tests there
+on every push to `main`; the js/wasm, tour and editor checks run on Linux
+only. The commands above are the same in PowerShell, and `go install` writes
 `nomi.exe` to `%USERPROFILE%\go\bin`. Set Git's `core.autocrlf` to `false`
 before cloning if you will run the tests, since their recorded output has
 LF line ends; Nomi itself reads source with either.

@@ -77,8 +77,8 @@ and `make install-zed` builds with cargo. It leaves a dev extension's link
 alone unless given `--force`. The layout is Zed's internal format, not a
 documented interface, and whether Zed's extension update check ever
 removes an extension its registry does not list has not been checked. The
-user settings an extension cannot set are in the
-repository's README, "Editor support".
+user settings an extension cannot set are in `docs/tooling.md`, "Setting up
+an editor".
 
 ## Helix
 
