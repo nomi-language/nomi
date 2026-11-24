@@ -39,28 +39,8 @@ func GoModText(path string) []byte {
 // written, or left missing, and nomi says nothing about it. A nomi.toml with
 // no path gets no go.mod.
 func goModPlan(root string) (file string, want, have []byte, keep bool, err error) {
-	mf, err := modcache.ReadModuleFile(root)
-	if err != nil || mf == nil || mf.Path == "" {
-		return "", nil, nil, false, err
-	}
-	file = filepath.Join(root, GoModName)
-	have, err = os.ReadFile(file)
-	switch {
-	case errors.Is(err, os.ErrNotExist):
-		have = nil
-	case err != nil:
-		return "", nil, nil, false, err
-	}
-	want = GoModText(mf.Path)
-	if string(have) != string(want) {
-		// Only a go.mod nomi would write decides anything, so the tree is
-		// walked only when the file there is not that text.
-		goCode, err := holdsGo(root)
-		if err != nil || goCode {
-			return "", nil, nil, false, err
-		}
-	}
-	return file, want, have, true, nil
+	// nomi.toml names no published path, so nomi keeps no go.mod.
+	return "", nil, nil, false, nil
 }
 
 // holdsGo reports whether the Go module rooted at root would hold a .go
@@ -125,7 +105,7 @@ func UnreadGoFiles(root string) ([]string, error) {
 		return nil, err
 	}
 	var names []string
-	if _, err := os.Stat(filepath.Join(root, GoModName)); err == nil && mf.Path == "" {
+	if _, err := os.Stat(filepath.Join(root, GoModName)); err == nil {
 		names = append(names, GoModName)
 	}
 	if _, err := os.Stat(filepath.Join(root, GoSumName)); err == nil {

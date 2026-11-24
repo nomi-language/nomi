@@ -144,12 +144,16 @@ func WriteDependencies(data []byte, deps []modcache.Requirement) ([]byte, error)
 }
 
 // dependencyValue is d's entry as WriteDependencies writes it: an inline
-// table of its module, version and dir, each when it has one.
+// table of its repo, subdir, version and dir, each when it has one.
 func dependencyValue(d modcache.Requirement) string {
 	var parts []string
-	if d.Module != "" {
-		parts = append(parts, fmt.Sprintf("module = %q", d.Module))
+	if d.Repo != "" {
+		parts = append(parts, fmt.Sprintf("repo = %q", d.Repo))
 	}
+	if d.Subdir != "" {
+		parts = append(parts, fmt.Sprintf("subdir = %q", d.Subdir))
+	}
+
 	if d.Version != "" {
 		parts = append(parts, fmt.Sprintf("version = %q", d.Version))
 	}

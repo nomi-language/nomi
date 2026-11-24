@@ -27,16 +27,12 @@ var ErrManifestMissing = errors.New("nomi.toml not found")
 //
 //	[module]
 //	name = "..."
-//	path = "..."
 //	entry_points = [...]
 //
 //	[dependencies]
-//	name = { module = "...", version = "..." }
+//	name = { repo = "...", version = "..." }
 type Manifest struct {
 	Name string // [module].name
-	// Path is [module].path, the module path the module is published
-	// under, or "".
-	Path string
 	// Dependencies is the [dependencies] table as modcache.ParseModuleFile
 	// reads it, sorted by name: each module the module's files import, by
 	// the name they import it by.
@@ -300,7 +296,6 @@ const (
 type manifestFile struct {
 	Module struct {
 		Name        string   `toml:"name"`
-		Path        string   `toml:"path"`
 		EntryPoints []string `toml:"entry_points"`
 	} `toml:"module"`
 	Dependencies map[string]modcache.DependencyEntry `toml:"dependencies"`
@@ -639,8 +634,8 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool, tools
 	}
 	m := &Manifest{
 		Name:         raw.Module.Name,
-		Path:         mf.Path,
 		Dependencies: mf.Requires,
+
 		EntryPoints:  append([]string(nil), raw.Module.EntryPoints...),
 		Locales:      locales,
 		SourceLocale: DefaultSourceLocale,

@@ -10,9 +10,6 @@ import (
 	"regexp"
 	"strings"
 
-	"golang.org/x/mod/module"
-	"golang.org/x/mod/semver"
-
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/modcache"
@@ -52,17 +49,19 @@ func takeFlag(c command, flag string, args []string) ([]string, bool) {
 	return out, found
 }
 
-// enableDownloads lets this command download the Nomi modules a project's
+// enableDownloads lets this command fetch the Nomi modules a project's
 // nomi.toml names and theirs (internal/modfetch, run before the front end
-// reads the module cache). Offline, it refuses and names what is missing,
-// and the go command a `nomi` built from source runs to build a runner is
-// held to its module cache with GOPROXY=off. With libNote, each project's
-// fetch first notes the lib/ modules off this release (noteLibRelease).
+// reads the module cache). Offline, it refuses and names what is missing.
+// GOPROXY=off is set then for the go command alone, which a `nomi` built
+// from source runs to build a runner, so it stays within Go's module
+// cache; modfetch reads no Go variable. With libNote, each project's
+// fetch first notes the first-party libraries off this release
+// (noteLibRelease).
 func enableDownloads(offline, libNote bool, log io.Writer) {
 	if offline {
 		_ = os.Setenv("GOPROXY", "off")
 	}
-	// A module download during `run`, `test`, `check` or `build` is named
+	// A module fetch during `run`, `test`, `check` or `build` is named
 	// on a terminal only, so a program's captured stderr carries only what
 	// it wrote. `nomi add` and `nomi fetch` always name theirs.
 	var moduleLog io.Writer
@@ -78,30 +77,31 @@ func enableDownloads(offline, libNote bool, log io.Writer) {
 	})
 }
 
-// libRelease is the version a release `nomi` takes the first-party lib/
-// modules at: the release it was cut as (runners.ReleaseVersion) when that
-// is a release's semantic version, else "". A `nomi` built from source has
-// none, and neither does one stamped with a pseudo-version or with `git
+// libRelease is the version a release `nomi` takes the first-party
+// libraries at: the release it was cut as (runners.ReleaseVersion) when
+// that is a tag's version, else "". A `nomi` built from source has none,
+// and neither does one stamped with a Go pseudo-version or with `git
 // describe`'s name for a commit past a tag (v0.5.0-3-gabc1234, -dirty);
-// those take the lib/ modules at their latest commit.
+// those take the libraries at their repository's latest release.
 func libRelease() string {
 	v := runners.ReleaseVersion
-	if !semver.IsValid(v) || semver.Canonical(v) != v || module.IsPseudoVersion(v) || describedCommit.MatchString(v) {
+	if !modcache.IsVersion(v) || describedCommit.MatchString(v) {
 		return ""
 	}
 	return v
 }
 
 // describedCommit matches the suffix `git describe --tags --dirty` gives a
-// commit that is not a tag, or a tree with changes.
-var describedCommit = regexp.MustCompile(`-[0-9]+-g[0-9a-f]+(-dirty)?$|-dirty$`)
+// commit that is not a tag, or a tree with changes, and the suffix of a Go
+// pseudo-version (v0.0.0-20261120000000-abcdefabcdef).
+var describedCommit = regexp.MustCompile(`-[0-9]+-g[0-9a-f]+(-dirty)?$|-dirty$|[-.][0-9]{14}-[0-9a-f]{12}$`)
 
-// noteLibRelease writes one line to w naming the lib/ modules nomi.lock in
-// the project at root locks at another version than this release takes
-// them at (modfetch.LibOffRelease), and the command that moves them, or
-// nothing for a `nomi` built from source or a project with none. `run`,
-// `test`, `check` and `build` call it before the project's first fetch,
-// so it comes before any diagnostic.
+// noteLibRelease writes one line to w naming the first-party libraries
+// nomi.lock in the project at root locks at another version than this
+// release takes them at (modfetch.LibOffRelease), and the command that
+// moves them, or nothing for a `nomi` built from source or a project with
+// none. `run`, `test`, `check` and `build` call it before the project's
+// first fetch, so it comes before any diagnostic.
 func noteLibRelease(w io.Writer, root string) {
 	release := libRelease()
 	if release == "" {
@@ -113,7 +113,7 @@ func noteLibRelease(w io.Writer, root string) {
 	}
 	mods := make([]string, len(off))
 	for i, m := range off {
-		mods[i] = m.Path + " " + m.Version
+		mods[i] = m.String()
 	}
 	fmt.Fprintf(w, "note: nomi.lock takes %s, and this nomi is release %s, which takes the first-party libraries at %s; run `nomi update` to move them to it\n",
 		joinAnd(mods), release, release)
@@ -127,8 +127,9 @@ func isTerminal(f *os.File) bool {
 const fetchUsage = "usage: nomi fetch [--offline] [dir]"
 
 // runFetch is `nomi fetch`: everything the project needs, so that a later
-// `--offline` command succeeds. It downloads the modules the project needs
-// and writes nomi.lock, their versions and hashes.
+// `--offline` command succeeds. It fetches the repositories of the modules
+// the project needs and writes nomi.lock, their versions, commits and
+// hashes.
 func runFetch(args []string, offline bool) error {
 	dir := "."
 	for _, arg := range args {
@@ -161,22 +162,23 @@ func runFetch(args []string, offline bool) error {
 	return nil
 }
 
-const addUsage = "usage: nomi add [--offline] [<name>=]<module>[@version] | [<name>=]<directory>"
+const addUsage = "usage: nomi add [--offline] [<name>=]<repository>[/<subdir>][@version] | [<name>=]<directory>"
 
 // isLocalPath reports whether `nomi add`'s argument names a directory rather
-// than a module path: a module path never starts with a dot or a slash.
+// than a repository: a repository never starts with a dot or a slash.
 func isLocalPath(arg string) bool {
 	return arg == "." || arg == ".." || filepath.IsAbs(arg) ||
 		strings.HasPrefix(arg, "./") || strings.HasPrefix(arg, "../") ||
 		strings.HasPrefix(arg, `.\`) || strings.HasPrefix(arg, `..\`)
 }
 
-// runAdd is `nomi add <module>[@version]`: name the module in nomi.toml's
-// [dependencies] at that version (its latest release without one),
-// download it and what the project then needs, and write nomi.lock. `nomi
-// add <directory>` names the Nomi module in that directory with a dir
-// entry. The entry's name, the name imports use, is the module's own
-// [module].name, or the name before `=` (`nomi add db=example.com/sqlite`).
+// runAdd is `nomi add <repository>[/<subdir>][@version]`: name the module
+// in nomi.toml's [dependencies] at that version (its repository's latest
+// release without one), fetch it and what the project then needs, and
+// write nomi.lock. `nomi add <directory>` names the Nomi module in that
+// directory with a dir entry. The entry's name, the name imports use, is
+// the module's own [module].name, or the name before `=` (`nomi add
+// db=github.com/owner/sqlite`).
 // Then it prints what the module's own files reach, and what nomi.toml's
 // [effects.deps] table needs for it (dependencyReach).
 func runAdd(args []string, offline bool) error {
@@ -211,7 +213,7 @@ func runAdd(args []string, offline bool) error {
 	if added.Local != "" {
 		fmt.Printf("added %s from %s (import %s)\n", added.Name, added.Local, added.Name)
 	} else {
-		fmt.Printf("added %s, %s %s (import %s)\n", added.Name, added.Module.Path, added.Module.Version, added.Name)
+		fmt.Printf("added %s, %s (import %s)\n", added.Name, added.Module, added.Name)
 	}
 	d := &dependencyReach{root: root}
 	d.reachAfter()
@@ -224,7 +226,7 @@ const removeUsage = "usage: nomi remove <name>"
 
 // runRemove is `nomi remove <name>`: take the dependency's entry out of
 // nomi.toml's [dependencies], and write nomi.lock without it and the
-// modules only it needed. It takes the entry's name or its module path, and
+// modules only it needed. It takes the entry's name or its module, and
 // refuses a dependency a Nomi file of the project still imports, naming the
 // file.
 func runRemove(args []string) error {
@@ -259,11 +261,11 @@ func runRemove(args []string) error {
 	case e.Dir != "":
 		fmt.Printf("removed %s (from %s)\n", e.Name, e.Dir)
 	default:
-		fmt.Printf("removed %s (%s %s)\n", e.Name, e.Module, e.Version)
+		fmt.Printf("removed %s (%s %s)\n", e.Name, e.ID, e.Version)
 	}
 	for _, m := range removed.Unneeded {
-		if m.Path != removed.Entry.Module {
-			fmt.Printf("removed %s %s, which nothing else needs\n", m.Path, m.Version)
+		if m.ID != removed.Entry.ID {
+			fmt.Printf("removed %s, which nothing else needs\n", m)
 		}
 	}
 	noteUnreadGoFiles(os.Stderr, root)
@@ -271,7 +273,7 @@ func runRemove(args []string) error {
 }
 
 // requiredModule answers the entry of the project's [dependencies] that
-// arg names: the entry's name, or the one entry whose module path is arg.
+// arg names: the entry's name, or the one entry whose module is arg.
 func requiredModule(root, arg string) (modcache.Requirement, error) {
 	mf, err := modcache.ReadModuleFile(root)
 	if err != nil {
@@ -284,7 +286,7 @@ func requiredModule(root, arg string) (modcache.Requirement, error) {
 		return r, nil
 	}
 	for _, r := range mf.Requires {
-		if r.Module == arg {
+		if !r.ID.IsZero() && r.ID.String() == arg {
 			return r, nil
 		}
 	}
@@ -346,8 +348,9 @@ func moduleUse(root string, req modcache.Requirement) (string, error) {
 const updateUsage = "usage: nomi update [name]"
 
 // runUpdate is `nomi update [name]`: move one entry of nomi.toml's
-// [dependencies], or every one, to its latest release within its module
-// path, and print each module of the build list that changed, then what
+// [dependencies], or every one, to its repository's latest release within
+// its major version, and print each module of the build list that
+// changed, then what
 // each changed Nomi module's own files reach and how that changed
 // (dependencyReach).
 func runUpdate(args []string) error {
@@ -390,36 +393,34 @@ func runUpdate(args []string) error {
 		}
 		return nil
 	}
-	paths := make([]string, len(changes))
+	ids := make([]modcache.ID, len(changes))
 	for i, c := range changes {
-		paths[i] = c.Path
+		ids[i] = c.ID
 		switch {
 		case c.From == "":
-			fmt.Printf("%s %s (added: an updated module requires it)\n", c.Path, c.To)
+			fmt.Printf("%s %s (added: an updated module requires it)\n", c.ID, c.To)
 			continue
 		case c.To == "":
-			fmt.Printf("%s %s (removed: nothing needs it any more)\n", c.Path, c.From)
+			fmt.Printf("%s %s (removed: nothing needs it any more)\n", c.ID, c.From)
 			continue
 		}
-		fmt.Printf("%s %s -> %s\n", c.Path, c.From, c.To)
+		fmt.Printf("%s %s -> %s\n", c.ID, c.From, c.To)
 	}
-	if nomi := nomiModules(root, paths); len(nomi) > 0 {
+	if nomi := nomiModules(root, ids); len(nomi) > 0 {
 		d.reachAfter()
 		d.write(os.Stdout, nomi, nil)
 	}
 	return nil
 }
 
-const newUsage = "usage: nomi new <name | module path> [dir]"
+const newUsage = "usage: nomi new <name> [dir]"
 
-// runNew is `nomi new <name | module path> [dir]`: start a Nomi module in
-// dir (default: a new directory named for the module) with a nomi.toml
-// naming the module and its path, if it has one (moduleArg), the go.mod nomi
-// keeps for that path (modfetch.WriteGoMod), a main.nomi that prints hello
-// and an AGENTS.md for coding agents, keeping either of the last two, and a
-// go.mod of Go code, already there. It refuses a directory that holds a
-// nomi.toml, which is a project already. It writes nothing until its
-// arguments are checked.
+// runNew is `nomi new <name> [dir]`: start a Nomi module in dir (default:
+// a new directory named for the module) with a nomi.toml naming the
+// module (moduleArg), a main.nomi that prints hello and an AGENTS.md for
+// coding agents, keeping either of the last two when already there. It
+// refuses a directory that holds a nomi.toml, which is a project already.
+// It writes nothing until its arguments are checked.
 func runNew(args []string) error {
 	var pos []string
 	for _, arg := range args {
@@ -431,7 +432,7 @@ func runNew(args []string) error {
 	if len(pos) < 1 || len(pos) > 2 {
 		return errors.New(newUsage)
 	}
-	name, path, err := moduleArg("new", pos[0])
+	name, err := moduleArg("new", pos[0])
 	if err != nil {
 		return err
 	}
@@ -446,9 +447,9 @@ func runNew(args []string) error {
 		return fmt.Errorf("nomi new: %w", err)
 	}
 	files := []struct{ name, text string }{
-		{"nomi.toml", manifestText(name, path, []string{"main"})},
+		{"nomi.toml", manifestText(name, []string{"main"})},
 		{"main.nomi", "import std::io\n\nfn main()\n    io.print(\"hello\")\nend\n"},
-		{"AGENTS.md", agentsText(name, path)},
+		{"AGENTS.md", agentsText(name)},
 	}
 	var wrote, kept []string
 	for _, f := range files {
@@ -461,13 +462,6 @@ func runNew(args []string) error {
 			return fmt.Errorf("nomi new: %w", err)
 		}
 		wrote = append(wrote, filepath.ToSlash(filepath.Join(dir, f.name)))
-	}
-	if wroteGoMod, err := modfetch.WriteGoMod(dir); err != nil {
-		return fmt.Errorf("nomi new: %w", err)
-	} else if wroteGoMod {
-		wrote = append(wrote, filepath.ToSlash(filepath.Join(dir, modfetch.GoModName)))
-	} else if path != "" && isRegular(filepath.Join(dir, modfetch.GoModName)) {
-		kept = append(kept, modfetch.GoModName)
 	}
 	fmt.Printf("wrote %s\n", joinAnd(wrote))
 	if len(kept) > 0 {
@@ -485,14 +479,10 @@ func runNew(args []string) error {
 }
 
 // agentsText is the AGENTS.md nomi new writes for a coding agent, for the
-// module name and its path, "" for none. It names the commands and links
-// the cheat sheet, docs/cheatsheet.md as the site publishes it, rather than
-// holding a copy of its rules.
-func agentsText(name, path string) string {
-	goMod := ""
-	if path != "" {
-		goMod = "- `go.mod` holds only the module line, which `nomi` writes from `nomi.toml` so Go's module proxy can serve the module. Do not edit it.\n"
-	}
+// module name. It names the commands and links the cheat sheet,
+// docs/cheatsheet.md as the site publishes it, rather than holding a copy
+// of its rules.
+func agentsText(name string) string {
 	return "# " + name + "\n\n" +
 		"This is a Nomi project. Nomi is a statically typed language where every value is immutable. " +
 		"It looks like Rust, Go and Elixir in places, and code written from their habits does not compile: " +
@@ -504,35 +494,12 @@ func agentsText(name, path string) string {
 		"- `nomi test` runs every `test` block under this directory.\n" +
 		"- `nomi check .` reports errors without running. `--format json` writes them as JSON Lines, with fixes to apply.\n" +
 		"- `nomi fmt -w .` formats every file. The formatter owns layout.\n" +
-		"- `nomi add <module>` adds a dependency to `nomi.toml` and `nomi.lock`.\n" +
+		"- `nomi add <repository>` adds a dependency to `nomi.toml` and `nomi.lock`, such as `nomi add github.com/owner/name`.\n" +
 		"- `nomi mcp` serves the compiler to a coding agent over the Model Context Protocol: check, types, definitions, std search, tests and formatting.\n\n" +
 		"## Layout\n\n" +
 		"- `nomi.toml` names the module, lists its entry points, the files with a `fn main`, and names its dependencies.\n" +
-		goMod +
 		"- `main.nomi` is the program's entry point.\n" +
 		"- Tests sit beside the code they test, in `test \"name\"` blocks closed by `end`.\n"
-}
-
-// moduleName is the Nomi module name nomi new gives module path: its last
-// element without a /vN suffix, lowercased, with each character an
-// identifier cannot hold written as `_`.
-func moduleName(path string) string {
-	base := strings.ToLower(modcache.PathBase(path))
-	var b strings.Builder
-	for i, r := range base {
-		switch {
-		case r >= 'a' && r <= 'z' || r == '_':
-			b.WriteRune(r)
-		case r >= '0' && r <= '9':
-			if i == 0 {
-				b.WriteString("m")
-			}
-			b.WriteRune(r)
-		default:
-			b.WriteRune('_')
-		}
-	}
-	return strings.Trim(b.String(), "_")
 }
 
 func joinAnd(items []string) string {
