@@ -33,16 +33,6 @@ fn tell(out: Sender<Int>, value: Int)
     _ = Sender.send(out, value)
 end
 
-// What `receiver` holds until it is closed, in the order it was sent.
-fn drain<T>(receiver: Receiver<T>) -> List<T>
-    Iter.loop([], fn seen ->
-        case Receiver.receive(receiver)
-            Some(value) -> List.concat(seen, [value])
-            None        -> break seen
-        end
-    end)
-end
-
 fn elapsed_seconds(start: Monotonic) -> Int
     Duration.as_seconds(Monotonic.elapsed(start))
 end
@@ -94,7 +84,7 @@ group "Task.try_await_all"
         assert elapsed_seconds(start) == 2
         // Each task ran its defer before the answer came back.
         Sender.close(stopped.sender)
-        assert drain(stopped.receiver) |> Iter.sort() == [2, 10, 30]
+        assert Receiver.iter(stopped.receiver) |> Iter.to_list() |> Iter.sort() == [2, 10, 30]
     end
 
     test "no tasks is Ok with no values"
@@ -159,7 +149,7 @@ group "Task.race"
         assert winner == Ok(1)
         assert elapsed_seconds(start) == 1
         Sender.close(stopped.sender)
-        assert drain(stopped.receiver) |> Iter.sort() == [1, 10, 30]
+        assert Receiver.iter(stopped.receiver) |> Iter.to_list() |> Iter.sort() == [1, 10, 30]
     end
 
     test "a body that traps first ends the race with its fault"
@@ -200,7 +190,7 @@ group "Task.race"
         assert ended == Outcome.Cancelled
         assert elapsed_seconds(start) == 1
         Sender.close(stopped.sender)
-        assert drain(stopped.receiver) |> Iter.sort() == [10, 20]
+        assert Receiver.iter(stopped.receiver) |> Iter.to_list() |> Iter.sort() == [10, 20]
     end
 end
 
@@ -221,7 +211,7 @@ group "Task.within"
         assert Task.within(Duration.seconds(3), fn -> job(10, stopped.sender)) == Err(TimedOut)
         assert elapsed_seconds(start) == 3
         Sender.close(stopped.sender)
-        assert drain(stopped.receiver) == [10]
+        assert Receiver.iter(stopped.receiver) |> Iter.to_list() == [10]
     end
 
     test "a body that traps in time ends the call with its fault"
@@ -263,7 +253,7 @@ group "timer.every"
 
         assert every_until(5, 12, fn -> tick(runs.sender, start, 0)) == Outcome.Cancelled
         Sender.close(runs.sender)
-        assert drain(runs.receiver) == [0, 5, 10]
+        assert Receiver.iter(runs.receiver) |> Iter.to_list() == [0, 5, 10]
     end
 
     test "the wait starts when the job ends"
@@ -272,7 +262,7 @@ group "timer.every"
 
         assert every_until(5, 20, fn -> tick(runs.sender, start, 3)) == Outcome.Cancelled
         Sender.close(runs.sender)
-        assert drain(runs.receiver) == [0, 8, 16]
+        assert Receiver.iter(runs.receiver) |> Iter.to_list() == [0, 8, 16]
     end
 
     test "cancelling the caller stops the wait at once"
@@ -296,5 +286,55 @@ group "timer.every"
 
         assert Outcome.Failed(Failure.Errored(fault)) = ended
         assert String.contains(fault, "found nothing")
+    end
+end
+
+// Sends 1, 2 and 3 a second apart, then closes the channel.
+fn count_out(out: Sender<Int>) -> Unit
+    defer Sender.close(out)
+
+    [1, 2, 3]
+    |> Iter.each(fn n ->
+        timer.sleep(Duration.seconds(1))
+        tell(out, n)
+    end)
+end
+
+group "Receiver.iter"
+    clock Clock.Virtual
+
+    test "a walk reads each value as it arrives, until the channel closes"
+        numbers = Channel.unbuffered<Int>()
+        start = Monotonic.now()
+
+        arrivals =
+            concurrent
+                producer = Task.spawn(fn -> count_out(numbers.sender))
+
+                read =
+                    Receiver.iter(numbers.receiver)
+                    |> Iter.map(fn n -> (n, elapsed_seconds(start)))
+                    |> Iter.to_list()
+
+                Task.await(producer)
+                read
+            end
+
+        assert arrivals == [(1, 1), (2, 2), (3, 3)]
+    end
+
+    test "a consumer that stops early leaves the rest on the channel"
+        numbers = Channel.buffered<Int>(3)
+
+        first =
+            concurrent
+                producer = Task.spawn(fn -> count_out(numbers.sender))
+                found = Receiver.iter(numbers.receiver) |> Iter.first()
+                Task.await(producer)
+                found
+            end
+
+        assert first == Some(1)
+        assert Receiver.iter(numbers.receiver) |> Iter.to_list() == [2, 3]
     end
 end
