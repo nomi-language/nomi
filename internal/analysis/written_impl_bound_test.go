@@ -88,10 +88,10 @@ func TestWrittenImplBound_DemandsStopAtTheWrittenImpl(t *testing.T) {
 		})
 	}
 	refused := map[string]string{
-		`Display.to_string(Measure{amount: 1, unit: Bare{n: 0}})`:                     "no impl of `Unit2` for `Bare` (required via call site) | `Measure<P>`'s `Display` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block",
+		`Display.to_string(Measure{amount: 1, unit: Bare{n: 0}})`:                     "no impl of `Unit2` for `Bare` (required by the call `Display.to_string`) | `Measure<P>`'s `Display` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block",
 		`"${[Measure{amount: 1, unit: Bare{n: 0}}]}"`:                                 "no impl of `Unit2` for `Bare` (required to interpolate it) | `Measure<P>`'s `Display` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block",
 		`Measure{amount: 1, unit: Bare{n: 0}} < Measure{amount: 2, unit: Bare{n: 0}}`: "no impl of `Unit2` for `Bare` (required via ordering operator `<`) | `Measure<P>`'s `Comparable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block",
-		`Display.to_string(Box{value: Feet{n: 0}})`:                                   "no impl of `Display` for `Feet` (required via call site) | add `derive Display` to `Feet` or write an `impl Display for Feet` block",
+		`Display.to_string(Box{value: Feet{n: 0}})`:                                   "no impl of `Display` for `Feet` (required by the call `Display.to_string`) | add `derive Display` to `Feet` or write an `impl Display for Feet` block",
 	}
 	for expr, want := range refused {
 		t.Run(expr, func(t *testing.T) {

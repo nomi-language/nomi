@@ -183,7 +183,7 @@ func TestIn_AnElementMissingTheImplsBoundIsOneError(t *testing.T) {
 		"a vector":        {op + "fn f(p: P) -> Bool\n    p in Vector[p]\nend", equatable("Vector<T>"), 6, 10},
 		"a tuple element": {op + "fn f(p: P) -> Bool\n    (1, p) in [(1, p)]\nend", equatable("List<T>"), 6, 15},
 		"the call it stands for": {op + "fn f(p: P) -> Bool\n    Contains.contains([p], p)\nend",
-			"no impl of `Equatable` for `P` (required via call site) | `List<T>`'s `Contains` impl requires `T: Equatable` | " + help, 6, 22},
+			"no impl of `Equatable` for `P` (required by the call `Contains.contains`) | `List<T>`'s `Contains` impl requires `T: Equatable` | " + help, 6, 22},
 		"a program's impl with a bound": {p + `struct Bag<T>
     items: List<T>
 end

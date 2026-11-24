@@ -145,9 +145,7 @@ end
 
 // buildStdFileForDerive analyses src as if it were the std module file
 // std/<name>.nomi, with the stdlib's impl index attached, and answers the
-// check's errors. The missing-impl pass leaves out a demand whose every
-// recording is std's own, so the checker reports a std derive over a
-// component without the impl itself (reportStdDeriveGaps).
+// check's errors, std's own missing-impl check among them (stdMissingImpls).
 func buildStdFileForDerive(t *testing.T, name, src string) []analysis.TypeError {
 	t.Helper()
 	nodes, perrs := parser.ParseWithRecovery(lexer.Lex(src))
