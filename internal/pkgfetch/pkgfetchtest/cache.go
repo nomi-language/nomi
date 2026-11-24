@@ -1,4 +1,4 @@
-package modfetchtest
+package pkgfetchtest
 
 import (
 	"crypto/sha1"

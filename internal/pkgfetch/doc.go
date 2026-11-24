@@ -1,6 +1,6 @@
-// Package modfetch puts the packages a Nomi project needs into the package
+// Package pkgfetch puts the packages a Nomi project needs into the package
 // cache, fetched from their repositories' hosts over HTTPS, with no Go
-// toolchain and no Go variable read (docs/tooling.md, *Modules and
+// toolchain and no Go variable read (docs/tooling.md, *Packages and
 // dependencies*). internal/pkgcache decides which packages a project needs
 // and reads them; this package fetches, verifies and extracts the
 // repositories the cache lacks (fetch.go, host.go), writes nomi.lock, and
@@ -179,4 +179,4 @@
 // through NOMI_TEST_PACKAGE_HOSTS (testHostsEnv), host=URL pairs, which
 // nothing else sets. Only the tests of the git fallback need git on PATH,
 // and they skip without it. No test reads the network.
-package modfetch
+package pkgfetch

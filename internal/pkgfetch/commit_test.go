@@ -1,4 +1,4 @@
-package modfetch
+package pkgfetch
 
 import (
 	"os"
@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
 	"github.com/nomi-language/nomi/internal/pkgcache"
+	"github.com/nomi-language/nomi/internal/pkgfetch/pkgfetchtest"
 )
 
 // A package taken at a commit: `nomi add <repo>@<commit>` writes the
@@ -28,18 +28,18 @@ func TestAdd_AtACommit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Add at a commit: %v", err)
 	}
-	if added.Module.Version != commit || added.Held {
+	if added.Package.Version != commit || added.Held {
 		t.Errorf("Add at a commit answered %+v", added)
 	}
 	if manifest := readFile(t, filepath.Join(app, "nomi.toml")); !strings.HasSuffix(manifest, "greet = { repo = \"example.com/greet\", commit = \""+commit+"\" }\n") {
 		t.Errorf("nomi.toml after Add at a commit:\n%s", manifest)
 	}
-	want := "example.com/greet . commit " + commit + " " + modfetchtest.Hash(files, "") + " direct\n"
+	want := "example.com/greet . commit " + commit + " " + pkgfetchtest.Hash(files, "") + " direct\n"
 	if lock := readFile(t, filepath.Join(app, "nomi.lock")); !strings.Contains(lock, want) {
 		t.Errorf("nomi.lock lacks\n%s\nit is\n%s", want, lock)
 	}
 	if _, err := os.Stat(filepath.Join(pkgcache.RepoDir(cache, "example.com/greet", commit), "greet.nomi")); err != nil {
-		t.Errorf("the commit is not in the module cache: %v", err)
+		t.Errorf("the commit is not in the package cache: %v", err)
 	}
 
 	before := s.Requests()
@@ -140,7 +140,7 @@ func TestAdd_AtACommitThroughGit(t *testing.T) {
 	if _, err := Add(app, "", "git.example/tools@"+commit, Options{}); err != nil {
 		t.Fatalf("Add at a commit through git: %v", err)
 	}
-	want := "git.example/tools . commit " + commit + " " + modfetchtest.Hash(first, "") + " direct\n"
+	want := "git.example/tools . commit " + commit + " " + pkgfetchtest.Hash(first, "") + " direct\n"
 	if lock := readFile(t, filepath.Join(app, "nomi.lock")); !strings.HasSuffix(lock, want) {
 		t.Errorf("nomi.lock is\n%s\nwant it to end\n%s", lock, want)
 	}

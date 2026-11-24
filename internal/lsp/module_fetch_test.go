@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/fileuri"
-	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
 	"github.com/nomi-language/nomi/internal/pkgcache"
+	"github.com/nomi-language/nomi/internal/pkgfetch/pkgfetchtest"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
@@ -17,10 +17,10 @@ import (
 // `nomi fetch`; once the package is in the cache, the import resolves, and
 // go-to-definition on `import greet` opens the package's root file greet.nomi.
 func TestModules_TheServerReportsAMissingModuleAndNeverDownloads(t *testing.T) {
-	host := modfetchtest.New(t)
+	host := pkgfetchtest.New(t)
 	host.Tag("example.com/greet", "v0.1.0", map[string]string{"nomi.toml": "[package]\nname = \"greet\"\n"})
 	t.Setenv("NOMI_TEST_PACKAGE_HOSTS", host.Env("example.com"))
-	cache := modfetchtest.CacheDir(t)
+	cache := pkgfetchtest.CacheDir(t)
 	t.Setenv(pkgcache.CacheEnv, cache)
 
 	dir := t.TempDir()
@@ -65,7 +65,7 @@ func TestModules_TheServerReportsAMissingModuleAndNeverDownloads(t *testing.T) {
 	}
 
 	// `nomi fetch` (here, by hand) puts the package in the cache.
-	modfetchtest.CacheRepo(t, cache, "example.com/greet", "v0.1.0", map[string]string{
+	pkgfetchtest.CacheRepo(t, cache, "example.com/greet", "v0.1.0", map[string]string{
 		"nomi.toml":  "[package]\nname = \"greet\"\n",
 		"greet.nomi": "pub fn hello(name: String) -> String\n    \"hello, ${name}\"\nend\n",
 	})

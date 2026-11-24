@@ -1,10 +1,10 @@
 // Package pkgcache answers which packages a Nomi project needs, at which
 // versions, under which names, and where each one is: a local directory a
 // [dependencies] entry names with `dir`, or its directory in the package
-// cache, where internal/modfetch extracts each repository a project
+// cache, where internal/pkgfetch extracts each repository a project
 // fetches. It reads only the disk and never fetches, so the language
 // server and the checker can use it. A process that may fetch (the `nomi`
-// CLI, cmd/nomi/modules_cmd.go) installs internal/modfetch with
+// CLI, cmd/nomi/modules_cmd.go) installs internal/pkgfetch with
 // SetFetcher, and Load calls it before reading, so `run`, `test`, `check`
 // and `build` fetch a package before the front end reads the cache. The
 // language server installs none and never fetches.
@@ -66,7 +66,7 @@
 // <path>` per regular file of the package's directory at the tag, sorted by
 // path, each sum the file's own SHA-256 and each path from the package's
 // directory, so it carries no repository or version (FilesHash). A file's
-// mode is not hashed. A local package has no line. modfetch writes the
+// mode is not hashed. A local package has no line. pkgfetch writes the
 // lock and checks every package it reads, fetched or in the cache, against
 // it.
 //
@@ -83,7 +83,7 @@
 // `<path>@<tag>+files` lists the commit the tag named, each regular file
 // with its SHA-256 and each link the archive held, which is not installed
 // (Install, ReadRepoFiles), so a package's hash, and whether its directory
-// holds a link (LinkIn), are read without reading its files. modfetch extracts into a
+// holds a link (LinkIn), are read without reading its files. pkgfetch extracts into a
 // temporary directory, writes the list, makes the tree read-only and
 // renames it into place, so a directory there is complete (Cached). A
 // resolve that finds a repository marks it used, and Prune removes the

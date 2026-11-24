@@ -1,4 +1,4 @@
-package modfetch
+package pkgfetch
 
 import (
 	"os"
@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
 	"github.com/nomi-language/nomi/internal/pkgcache"
+	"github.com/nomi-language/nomi/internal/pkgfetch/pkgfetchtest"
 )
 
 // Each known host's archive URL is the form its own server answered for a
-// public repository's tag and for one of its commits (internal/modfetch
+// public repository's tag and for one of its commits (internal/pkgfetch
 // package doc, "Hosts").
 func TestKnownHosts_ArchiveURLs(t *testing.T) {
 	for _, tc := range []struct{ repo, tag, want string }{
@@ -90,7 +90,7 @@ func pkt(s string) string {
 // On a host whose repositories have a fixed number of path elements, Add
 // splits its argument there and asks for no shorter prefix.
 func TestAdd_AFixedDepthHostSplitsThePath(t *testing.T) {
-	s := modfetchtest.New(t)
+	s := pkgfetchtest.New(t)
 	useHosts(t, map[string]host{"example.com": {base: s.URL, archive: knownHosts["github.com"].archive, depth: 2}})
 	s.Tag("example.com/owner/repo", "v0.3.0", map[string]string{
 		"tools/kit/nomi.toml": "[package]\nname = \"kit\"\n",
@@ -100,8 +100,8 @@ func TestAdd_AFixedDepthHostSplitsThePath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if added.Module.ID != (pkgcache.ID{Repo: "example.com/owner/repo", Subdir: "tools/kit"}) {
-		t.Errorf("Add answered %+v", added.Module)
+	if added.Package.ID != (pkgcache.ID{Repo: "example.com/owner/repo", Subdir: "tools/kit"}) {
+		t.Errorf("Add answered %+v", added.Package)
 	}
 	if _, err := Add(app, "", "example.com/owner", Options{}); err == nil ||
 		err.Error() != "example.com/owner names no repository: a repository on example.com has 2 path elements after the host" {
@@ -165,10 +165,10 @@ func TestAdd_ThroughGit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Add through git: %v", err)
 	}
-	if added.Module.Version != "v1.0.0" {
-		t.Errorf("Add answered %+v, want the tag", added.Module)
+	if added.Package.Version != "v1.0.0" {
+		t.Errorf("Add answered %+v, want the tag", added.Package)
 	}
-	want := "git.example/tools . v1.0.0 " + commit + " " + modfetchtest.Hash(files, "") + " direct\n"
+	want := "git.example/tools . v1.0.0 " + commit + " " + pkgfetchtest.Hash(files, "") + " direct\n"
 	if lock := readFile(t, filepath.Join(app, "nomi.lock")); !strings.HasSuffix(lock, want) {
 		t.Errorf("nomi.lock is\n%s\nwant it to end\n%s", lock, want)
 	}

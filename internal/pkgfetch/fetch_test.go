@@ -1,4 +1,4 @@
-package modfetch
+package pkgfetch
 
 import (
 	"archive/tar"
@@ -8,18 +8,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
 	"github.com/nomi-language/nomi/internal/pkgcache"
+	"github.com/nomi-language/nomi/internal/pkgfetch/pkgfetchtest"
 )
 
 // serve starts a server of repositories and points the host table at it:
 // example.com's repositories are read there with GitHub's archive form,
 // and `nomi add` probes their paths. PATH holds no git, so nothing the
 // test does reaches past the server.
-func serve(t *testing.T) *modfetchtest.Server {
+func serve(t *testing.T) *pkgfetchtest.Server {
 	t.Helper()
 	t.Setenv("PATH", t.TempDir())
-	s := modfetchtest.New(t)
+	s := pkgfetchtest.New(t)
 	useHosts(t, map[string]host{"example.com": {base: s.URL, archive: knownHosts["github.com"].archive}})
 	return s
 }
@@ -35,7 +35,7 @@ func useHosts(t *testing.T, hosts map[string]host) {
 // nomi.toml.
 func setup(t *testing.T) (app, cache string) {
 	t.Helper()
-	cache = modfetchtest.Cache(t)
+	cache = pkgfetchtest.Cache(t)
 	app = t.TempDir()
 	writeFile(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\n")
 	return app, cache
@@ -78,7 +78,7 @@ func greetFiles(v, says string) map[string]string {
 
 // publishGreet publishes example.com/greet at each of versions, and
 // example.com/strutil at v1.0.0, and answers the commits by `repo version`.
-func publishGreet(s *modfetchtest.Server, versions ...string) map[string]string {
+func publishGreet(s *pkgfetchtest.Server, versions ...string) map[string]string {
 	commits := map[string]string{"example.com/strutil v1.0.0": s.Tag("example.com/strutil", "v1.0.0", strutilFiles)}
 	for _, v := range versions {
 		commits["example.com/greet "+v] = s.Tag("example.com/greet", v, greetFiles(v, "hello, ${name} ("+v+")"))
@@ -98,7 +98,7 @@ func TestAdd_WritesTheEntryAndTheLock(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Add: %v", err)
 	}
-	if added.Name != "greet" || added.Module.Version != "v0.2.0" {
+	if added.Name != "greet" || added.Package.Version != "v0.2.0" {
 		t.Fatalf("Add without a version or a name answered %+v, want greet at the latest release v0.2.0", added)
 	}
 	dir := pkgcache.RepoDir(cache, "example.com/greet", "v0.2.0")
@@ -106,7 +106,7 @@ func TestAdd_WritesTheEntryAndTheLock(t *testing.T) {
 		t.Fatalf("Add answered dir %q, want %q", added.Dir, dir)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "greet.nomi")); err != nil {
-		t.Fatalf("the module is not extracted into the module cache: %v", err)
+		t.Fatalf("the package is not extracted into the package cache: %v", err)
 	}
 
 	manifest := readFile(t, filepath.Join(app, "nomi.toml"))
@@ -115,8 +115,8 @@ func TestAdd_WritesTheEntryAndTheLock(t *testing.T) {
 	}
 	lock := readFile(t, filepath.Join(app, "nomi.lock"))
 	wantLock := lockHeader() +
-		"example.com/greet . v0.2.0 " + commits["example.com/greet v0.2.0"] + " " + modfetchtest.Hash(greetFiles("v0.2.0", "hello, ${name} (v0.2.0)"), "") + " direct\n" +
-		"example.com/strutil . v1.0.0 " + commits["example.com/strutil v1.0.0"] + " " + modfetchtest.Hash(strutilFiles, "") + "\n"
+		"example.com/greet . v0.2.0 " + commits["example.com/greet v0.2.0"] + " " + pkgfetchtest.Hash(greetFiles("v0.2.0", "hello, ${name} (v0.2.0)"), "") + " direct\n" +
+		"example.com/strutil . v1.0.0 " + commits["example.com/strutil v1.0.0"] + " " + pkgfetchtest.Hash(strutilFiles, "") + "\n"
 	if lock != wantLock {
 		t.Errorf("nomi.lock is\n%s\nwant\n%s", lock, wantLock)
 	}
@@ -158,7 +158,7 @@ func TestAdd_UnderAName(t *testing.T) {
 	}
 	_, err = Add(app, "other", "example.com/greet@v0.1.0", Options{})
 	if err == nil || err.Error() != "nomi.toml already names example.com/greet hi" {
-		t.Errorf("Add of a module the table names under another name: %v", err)
+		t.Errorf("Add of a package the table names under another name: %v", err)
 	}
 }
 
@@ -188,17 +188,17 @@ func TestAdd_ASubdirectoryOfARepository(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Add of a subdirectory: %v", err)
 	}
-	if added.Module != (pkgcache.Package{ID: pkgcache.ID{Repo: "example.com/mono", Subdir: "lib/a"}, Version: "v1.0.0"}) {
-		t.Fatalf("Add answered %+v", added.Module)
+	if added.Package != (pkgcache.Package{ID: pkgcache.ID{Repo: "example.com/mono", Subdir: "lib/a"}, Version: "v1.0.0"}) {
+		t.Fatalf("Add answered %+v", added.Package)
 	}
 	if manifest := readFile(t, filepath.Join(app, "nomi.toml")); !strings.HasSuffix(manifest, "a = { repo = \"example.com/mono\", subdir = \"lib/a\", version = \"v1.0.0\" }\n") {
 		t.Errorf("nomi.toml after adding a subdirectory:\n%s", manifest)
 	}
 	files := monoFiles("v1.0.0")
 	wantLock := lockHeader() +
-		"example.com/mono . v1.0.0 " + commit + " " + modfetchtest.Hash(files, "") + "\n" +
-		"example.com/mono lib/a v1.0.0 " + commit + " " + modfetchtest.Hash(files, "lib/a") + " direct\n" +
-		"example.com/mono lib/b v1.0.0 " + commit + " " + modfetchtest.Hash(files, "lib/b") + "\n"
+		"example.com/mono . v1.0.0 " + commit + " " + pkgfetchtest.Hash(files, "") + "\n" +
+		"example.com/mono lib/a v1.0.0 " + commit + " " + pkgfetchtest.Hash(files, "lib/a") + " direct\n" +
+		"example.com/mono lib/b v1.0.0 " + commit + " " + pkgfetchtest.Hash(files, "lib/b") + "\n"
 	if lock := readFile(t, filepath.Join(app, "nomi.lock")); lock != wantLock {
 		t.Errorf("nomi.lock is\n%s\nwant\n%s", lock, wantLock)
 	}
@@ -218,7 +218,7 @@ func TestAdd_ASubdirectoryOfARepository(t *testing.T) {
 }
 
 // A fetched package's dir entry that leaves its repository is an error.
-func TestFetch_AFetchedModulesDirOutsideItsRepositoryIsAnError(t *testing.T) {
+func TestFetch_AFetchedPackagesDirOutsideItsRepositoryIsAnError(t *testing.T) {
 	s := serve(t)
 	s.Tag("example.com/leaky", "v1.0.0", map[string]string{
 		"nomi.toml": "[package]\nname = \"leaky\"\n\n[dependencies]\nhome = { dir = \"../elsewhere\" }\n",
@@ -228,7 +228,7 @@ func TestFetch_AFetchedModulesDirOutsideItsRepositoryIsAnError(t *testing.T) {
 	_, err := Add(app, "", "example.com/leaky", Options{})
 	want := `example.com/leaky v1.0.0: nomi.toml: [dependencies] home: dir "../elsewhere" leaves the repository; a fetched package names a package of another repository by ` + "`repo` and `version`"
 	if err == nil || err.Error() != want {
-		t.Fatalf("Add of a module whose dir leaves its repository: %v\nwant %s", err, want)
+		t.Fatalf("Add of a package whose dir leaves its repository: %v\nwant %s", err, want)
 	}
 	if after := readFile(t, filepath.Join(app, "nomi.toml")); after != before {
 		t.Errorf("a failed Add left nomi.toml changed:\n%s", after)
@@ -251,7 +251,7 @@ func TestFetch_OneTagVersionsTheWholeRepository(t *testing.T) {
 	}
 	for _, d := range g.Deps {
 		if d.Version != "v1.1.0" {
-			t.Errorf("%s is at %s, want every module of the repository at v1.1.0", d.ID, d.Version)
+			t.Errorf("%s is at %s, want every package of the repository at v1.1.0", d.ID, d.Version)
 		}
 	}
 	if lock := readFile(t, filepath.Join(app, "nomi.lock")); strings.Contains(lock, "v1.0.0") {
@@ -314,7 +314,7 @@ func TestFetch_ChangedFilesUnderALockedTagFailVerification(t *testing.T) {
 	}
 	// A fresh machine: the project with its nomi.lock, an empty cache, and
 	// a host that now serves other files under the same tag and commit.
-	fresh := modfetchtest.Cache(t)
+	fresh := pkgfetchtest.Cache(t)
 	s.Retag("example.com/greet", "v0.1.0", greetFiles("v0.1.0", "pwned"))
 	_, err := Fetch(app, Options{})
 	if err == nil {
@@ -338,7 +338,7 @@ func TestFetch_AMovedTagFailsVerification(t *testing.T) {
 	if _, err := Add(app, "", "example.com/greet@v0.1.0", Options{}); err != nil {
 		t.Fatal(err)
 	}
-	modfetchtest.Cache(t)
+	pkgfetchtest.Cache(t)
 	s.Tag("example.com/greet", "v0.1.0", greetFiles("v0.1.0", "hello, ${name} (v0.1.0)"))
 	_, err := Fetch(app, Options{})
 	if err == nil || !strings.Contains(err.Error(), "tag v0.1.0 names commit") || !strings.Contains(err.Error(), "SECURITY ERROR\nThe tag has moved") {
@@ -357,12 +357,12 @@ func TestFetch_ATamperedLockLineFailsVerification(t *testing.T) {
 		t.Fatal(err)
 	}
 	locked := readFile(t, filepath.Join(app, "nomi.lock"))
-	hash := modfetchtest.Hash(greetFiles("v0.1.0", "hello, ${name} (v0.1.0)"), "")
+	hash := pkgfetchtest.Hash(greetFiles("v0.1.0", "hello, ${name} (v0.1.0)"), "")
 	for _, tc := range []struct{ what, from, to string }{
 		{"hash", hash, "sha256:" + strings.Repeat("0", 64)},
 		{"version", "example.com/greet . v0.1.0 ", "example.com/greet . v0.2.0 "},
 	} {
-		modfetchtest.Cache(t)
+		pkgfetchtest.Cache(t)
 		writeFile(t, filepath.Join(app, "nomi.lock"), strings.Replace(locked, tc.from, tc.to, 1))
 		_, err := Fetch(app, Options{})
 		if err == nil {
@@ -374,7 +374,7 @@ func TestFetch_ATamperedLockLineFailsVerification(t *testing.T) {
 	}
 }
 
-func TestFetch_RefusesAModuleTheLockDoesNotHoldUnlessItMayUpdate(t *testing.T) {
+func TestFetch_RefusesAPackageTheLockDoesNotHoldUnlessItMayUpdate(t *testing.T) {
 	s := serve(t)
 	commits := publishGreet(s, "v0.1.0")
 	app, cache := setup(t)
@@ -383,21 +383,21 @@ func TestFetch_RefusesAModuleTheLockDoesNotHoldUnlessItMayUpdate(t *testing.T) {
 
 	_, err := Fetch(app, Options{})
 	if err == nil || err.Error() != "nomi.lock has no entry for package example.com/greet v0.1.0; run `nomi fetch` to add it" {
-		t.Fatalf("a read-only fetch of a module nomi.lock does not hold: %v", err)
+		t.Fatalf("a read-only fetch of a package nomi.lock does not hold: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(app, "nomi.lock")); err == nil {
 		t.Fatal("a read-only fetch wrote nomi.lock")
 	}
 	if _, err := os.Stat(pkgcache.RepoDir(cache, "example.com/greet", "v0.1.0")); err == nil {
-		t.Fatal("a read-only fetch installed a module nomi.lock does not hold")
+		t.Fatal("a read-only fetch installed a package nomi.lock does not hold")
 	}
 
 	if _, err := Fetch(app, Options{Update: true}); err != nil {
 		t.Fatalf("an updating fetch: %v", err)
 	}
-	want := "example.com/greet . v0.1.0 " + commits["example.com/greet v0.1.0"] + " " + modfetchtest.Hash(greetFiles("v0.1.0", "hello, ${name} (v0.1.0)"), "") + " direct\n"
+	want := "example.com/greet . v0.1.0 " + commits["example.com/greet v0.1.0"] + " " + pkgfetchtest.Hash(greetFiles("v0.1.0", "hello, ${name} (v0.1.0)"), "") + " direct\n"
 	if lock := readFile(t, filepath.Join(app, "nomi.lock")); !strings.Contains(lock, want) {
-		t.Fatalf("an updating fetch did not lock the module:\n%s", lock)
+		t.Fatalf("an updating fetch did not lock the package:\n%s", lock)
 	}
 }
 
@@ -441,7 +441,7 @@ func TestFetch_SelectsTheHighestRequiredVersion(t *testing.T) {
 
 // Offline, a cold cache is refused, naming the package. With the lock
 // current and the packages cached, a fetch makes no request, offline or not.
-func TestFetch_ACurrentLockAndACachedModuleMakeNoRequest(t *testing.T) {
+func TestFetch_ACurrentLockAndACachedPackageMakeNoRequest(t *testing.T) {
 	s := serve(t)
 	publishGreet(s, "v0.1.0")
 	app, warm := setup(t)
@@ -449,7 +449,7 @@ func TestFetch_ACurrentLockAndACachedModuleMakeNoRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	modfetchtest.Cache(t)
+	pkgfetchtest.Cache(t)
 	_, err := Fetch(app, Options{Offline: true})
 	if err == nil || err.Error() != "package example.com/greet v0.1.0 is not in the package cache, and --offline forbids fetching it" {
 		t.Fatalf("an offline fetch into an empty cache: %v", err)
@@ -463,7 +463,7 @@ func TestFetch_ACurrentLockAndACachedModuleMakeNoRequest(t *testing.T) {
 			t.Fatalf("a fetch with everything cached (offline %v): %v", offline, err)
 		}
 		if d, ok := g.Find(pkgcache.ID{Repo: "example.com/greet"}); !ok || !d.Nomi {
-			t.Fatalf("the fetch does not answer the cached module: %+v", g.Deps)
+			t.Fatalf("the fetch does not answer the cached package: %+v", g.Deps)
 		}
 	}
 	if n := s.Requests() - before; n != 0 {
@@ -471,7 +471,7 @@ func TestFetch_ACurrentLockAndACachedModuleMakeNoRequest(t *testing.T) {
 	}
 }
 
-func TestFetch_RefusesTheRealModuleCacheUnderGoTest(t *testing.T) {
+func TestFetch_RefusesTheRealPackageCacheUnderGoTest(t *testing.T) {
 	s := serve(t)
 	publishGreet(s, "v0.1.0")
 	app, _ := setup(t)
@@ -483,7 +483,7 @@ func TestFetch_RefusesTheRealModuleCacheUnderGoTest(t *testing.T) {
 }
 
 // A package whose directory holds no nomi.toml is refused.
-func TestAdd_ADirectoryWithNoNomiTomlIsNotAModule(t *testing.T) {
+func TestAdd_ADirectoryWithNoNomiTomlIsNotAPackage(t *testing.T) {
 	s := serve(t)
 	s.Tag("example.com/gokit", "v1.0.0", map[string]string{"go.mod": "module example.com/gokit\n", "kit.go": "package gokit\n"})
 	app, _ := setup(t)
@@ -508,16 +508,16 @@ func linkFiles() map[string]string {
 // A link elsewhere in a repository changes nothing for a package: it is not
 // installed, the list of the repository's files records it, and the
 // package's hash covers its regular files alone.
-func TestFetch_ALinkOutsideTheModuleIsNotInstalled(t *testing.T) {
+func TestFetch_ALinkOutsideThePackageIsNotInstalled(t *testing.T) {
 	s := serve(t)
 	files := linkFiles()
 	commit := s.TagWithLinks("example.com/links", "v1.0.0", files, map[string]string{"docs/latest": "../README.md"})
 	app, cache := setup(t)
 	if _, err := Add(app, "", "example.com/links/lib/b", Options{}); err != nil {
-		t.Fatalf("Add of a module beside a link: %v", err)
+		t.Fatalf("Add of a package beside a link: %v", err)
 	}
 	wantLock := lockHeader() +
-		"example.com/links lib/b v1.0.0 " + commit + " " + modfetchtest.Hash(files, "lib/b") + " direct\n"
+		"example.com/links lib/b v1.0.0 " + commit + " " + pkgfetchtest.Hash(files, "lib/b") + " direct\n"
 	if lock := readFile(t, filepath.Join(app, "nomi.lock")); lock != wantLock {
 		t.Errorf("nomi.lock is\n%s\nwant\n%s", lock, wantLock)
 	}
@@ -551,7 +551,7 @@ func TestFetch_ALinkOutsideTheModuleIsNotInstalled(t *testing.T) {
 // package names by its directory, and as a repository's root package, whose
 // directory is the whole repository. The repository is installed, since
 // its other packages may hold no link, and nomi.toml is left as it was.
-func TestFetch_ALinkInTheModulesDirectoryIsAnError(t *testing.T) {
+func TestFetch_ALinkInThePackagesDirectoryIsAnError(t *testing.T) {
 	const why = ", a link: nomi installs only files and directories, so a package's directory may hold no link"
 	for _, tc := range []struct {
 		name, repo, add string
@@ -559,13 +559,13 @@ func TestFetch_ALinkInTheModulesDirectoryIsAnError(t *testing.T) {
 		links           map[string]string
 		want            string
 	}{
-		{"the module added", "example.com/links", "example.com/links/lib/b", linkFiles(),
+		{"the package added", "example.com/links", "example.com/links/lib/b", linkFiles(),
 			map[string]string{"lib/b/current": "b.nomi"},
 			"example.com/links/lib/b v1.0.0 holds lib/b/current" + why},
 		{"a neighbor", "example.com/links", "example.com/links/lib/a", linkFiles(),
 			map[string]string{"lib/b/current": "b.nomi"},
 			"example.com/links/lib/b v1.0.0 holds lib/b/current" + why},
-		{"the root module", "example.com/linky", "example.com/linky",
+		{"the root package", "example.com/linky", "example.com/linky",
 			map[string]string{"nomi.toml": "[package]\nname = \"linky\"\n"},
 			map[string]string{"docs/secret": "/etc/passwd"},
 			"example.com/linky v1.0.0 holds docs/secret" + why},

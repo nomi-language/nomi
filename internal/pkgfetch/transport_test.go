@@ -1,4 +1,4 @@
-package modfetch
+package pkgfetch
 
 import (
 	"archive/tar"
@@ -135,9 +135,9 @@ func tarOf(prefix string, files map[string]string) []byte {
 	return buf.Bytes()
 }
 
-// moduleFiles is a package named name that names each of deps on
+// packageFiles is a package named name that names each of deps on
 // git.example at v1.0.0.
-func moduleFiles(name string, deps ...string) map[string]string {
+func packageFiles(name string, deps ...string) map[string]string {
 	toml := "[package]\nname = \"" + name + "\"\n"
 	if len(deps) > 0 {
 		toml += "\n[dependencies]\n"
@@ -162,7 +162,7 @@ func useGitHost(t *testing.T) {
 // A repository git reads over HTTPS is read over HTTPS alone: its tags
 // and its tag's files, with no SSH try.
 func TestGitTransport_HTTPSThatWorksIsTheOnlyTry(t *testing.T) {
-	g := useFakeGit(t, &fakeGit{repos: map[string]map[string]string{httpsA: moduleFiles("a")}})
+	g := useFakeGit(t, &fakeGit{repos: map[string]map[string]string{httpsA: packageFiles("a")}})
 	useGitHost(t)
 	app, _ := setup(t)
 	if _, err := Add(app, "", "git.example/owner/a", Options{}); err != nil {
@@ -179,7 +179,7 @@ func TestGitTransport_HTTPSThatWorksIsTheOnlyTry(t *testing.T) {
 // another of its repositories pays no failed HTTPS try.
 func TestGitTransport_SSHWhenHTTPSWantsCredentials(t *testing.T) {
 	g := useFakeGit(t, &fakeGit{
-		repos: map[string]map[string]string{sshA: moduleFiles("a", "b"), sshB: moduleFiles("b")},
+		repos: map[string]map[string]string{sshA: packageFiles("a", "b"), sshB: packageFiles("b")},
 		fails: map[string]string{httpsA: noUsername, httpsB: noUsername},
 	})
 	useGitHost(t)
@@ -268,7 +268,7 @@ func TestAdd_ThroughGitOverSSHWhenHTTPSWantsCredentials(t *testing.T) {
 	}
 	root := t.TempDir()
 	src := filepath.Join(root, "owner", "tools")
-	files := moduleFiles("tools")
+	files := packageFiles("tools")
 	for name, text := range files {
 		writeFile(t, filepath.Join(src, name), text)
 	}
@@ -323,8 +323,8 @@ func TestAdd_ThroughGitOverSSHWhenHTTPSWantsCredentials(t *testing.T) {
 	if !slices.Equal(urls, want) {
 		t.Errorf("git ran\n%q\nwant\n%q", urls, want)
 	}
-	if added.Module.Version != "v1.0.0" {
-		t.Errorf("Add answered %+v, want the tag", added.Module)
+	if added.Package.Version != "v1.0.0" {
+		t.Errorf("Add answered %+v, want the tag", added.Package)
 	}
 	if got := readFile(t, filepath.Join(added.Dir, "tools.nomi")); got != files["tools.nomi"] {
 		t.Errorf("the fetched tools.nomi is %q", got)

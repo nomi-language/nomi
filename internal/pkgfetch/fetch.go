@@ -1,4 +1,4 @@
-package modfetch
+package pkgfetch
 
 import (
 	"archive/tar"

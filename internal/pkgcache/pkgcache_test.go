@@ -35,7 +35,7 @@ func useCache(t *testing.T) string {
 }
 
 // cached puts repo at tag into cache with files, as a fetch leaves it, and
-// answers its directory. (internal/modfetch/modfetchtest's CacheRepo does
+// answers its directory. (internal/pkgfetch/pkgfetchtest's CacheRepo does
 // the same for other packages' tests, which can import it.)
 func cached(t *testing.T, cache, repo, tag string, files map[string]string) string {
 	t.Helper()

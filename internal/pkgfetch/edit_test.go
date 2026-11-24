@@ -1,4 +1,4 @@
-package modfetch
+package pkgfetch
 
 import (
 	"errors"
@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
 	"github.com/nomi-language/nomi/internal/pkgcache"
+	"github.com/nomi-language/nomi/internal/pkgfetch/pkgfetchtest"
 )
 
 func TestAddLocal_WritesADirEntry(t *testing.T) {
@@ -29,7 +29,7 @@ func TestAddLocal_WritesADirEntry(t *testing.T) {
 		t.Errorf("nomi.toml after AddLocal:\n%s", manifest)
 	}
 	if lock := readFile(t, filepath.Join(app, "nomi.lock")); !strings.Contains(lock, "example.com/strutil . v1.0.0 ") || strings.Contains(lock, "csvdata") {
-		t.Errorf("nomi.lock locks what the local module needs, and not the local module:\n%s", lock)
+		t.Errorf("nomi.lock locks what the local package needs, and not the local package:\n%s", lock)
 	}
 
 	// A sibling directory is written relative to the project root, under
@@ -58,7 +58,7 @@ func TestAddLocal_WritesADirEntry(t *testing.T) {
 	}
 }
 
-func TestAddLocal_RefusesADirectoryThatIsNotANomiModule(t *testing.T) {
+func TestAddLocal_RefusesADirectoryThatIsNotANomiPackage(t *testing.T) {
 	app, _ := setup(t)
 	before := readFile(t, filepath.Join(app, "nomi.toml"))
 
@@ -112,7 +112,7 @@ func TestRemove_DropsTheEntryAndWhatOnlyItNeeded(t *testing.T) {
 	}
 }
 
-func TestRemove_KeepsAModuleAnotherModuleNeeds(t *testing.T) {
+func TestRemove_KeepsAPackageAnotherPackageNeeds(t *testing.T) {
 	s := serve(t)
 	publishGreet(s, "v0.1.0")
 	s.Tag("example.com/loud", "v1.0.0", map[string]string{
@@ -133,11 +133,11 @@ func TestRemove_KeepsAModuleAnotherModuleNeeds(t *testing.T) {
 		t.Fatalf("Remove dropped %v; example.com/loud still needs strutil", removed.Unneeded)
 	}
 	if lock := readFile(t, filepath.Join(app, "nomi.lock")); !strings.Contains(lock, "example.com/strutil . v1.0.0 ") {
-		t.Errorf("nomi.lock lost a module another module needs:\n%s", lock)
+		t.Errorf("nomi.lock lost a package another package needs:\n%s", lock)
 	}
 }
 
-func TestRemove_TakesOutALocalModule(t *testing.T) {
+func TestRemove_TakesOutALocalPackage(t *testing.T) {
 	app, _ := setup(t)
 	lib := filepath.Join(app, "lib")
 	writeFile(t, filepath.Join(lib, "nomi.toml"), "[package]\nname = \"lib\"\n")
@@ -152,7 +152,7 @@ func TestRemove_TakesOutALocalModule(t *testing.T) {
 		t.Errorf("Remove answered %+v", removed)
 	}
 	if manifest := readFile(t, filepath.Join(app, "nomi.toml")); strings.Contains(manifest, "lib") {
-		t.Errorf("nomi.toml after removing a local module:\n%s", manifest)
+		t.Errorf("nomi.toml after removing a local package:\n%s", manifest)
 	}
 }
 
@@ -195,7 +195,7 @@ func TestUpdate_StaysWithinTheLine(t *testing.T) {
 		t.Errorf("Update of a dependency nomi.toml does not name: %v", err)
 	}
 	for _, step := range []struct{ add, to string }{{"v0.2.0", "v0.2.0"}, {"v1.0.0", "v1.1.0"}} {
-		if added, err := Add(app, "", "example.com/greet@"+step.add, Options{}); err != nil || added.Module.Version != step.add {
+		if added, err := Add(app, "", "example.com/greet@"+step.add, Options{}); err != nil || added.Package.Version != step.add {
 			t.Errorf("Add across a line to %s answered %+v, %v", step.add, added, err)
 		}
 		if _, err := Update(app, "greet", Options{}); err != nil {
@@ -245,7 +245,7 @@ func TestUpdate_A000ReleaseIsALineOfItsOwn(t *testing.T) {
 	// lib/a names its repository's root and lib/b by directory, so the
 	// build holds three packages of it.
 	if len(updated.Changes) != 3 || len(updated.Later) != 1 || updated.Later[0].Entry.Version != "v0.0.4" || updated.Later[0].Newest != "v0.0.5" {
-		t.Fatalf("Update from v0.0.4-rc.1 answered %+v; want three modules at v0.0.4 and v0.0.5 named", updated)
+		t.Fatalf("Update from v0.0.4-rc.1 answered %+v; want three packages at v0.0.4 and v0.0.5 named", updated)
 	}
 	for _, c := range updated.Changes {
 		if c.From != "v0.0.4-rc.1" || c.To != "v0.0.4" {
@@ -290,7 +290,7 @@ func TestUpdate_MovesEveryEntryOfARepository(t *testing.T) {
 // One tag versions a repository, so another package of a repository the
 // project takes at a version is added at that version, not at the latest
 // release, which is in another major version here and would conflict.
-func TestAdd_AnotherModuleOfARepositoryTakesTheProjectsVersion(t *testing.T) {
+func TestAdd_AnotherPackageOfARepositoryTakesTheProjectsVersion(t *testing.T) {
 	s := serve(t)
 	for _, v := range []string{"v1.0.0", "v1.1.0", "v2.0.0"} {
 		s.Tag("example.com/mono", v, monoFiles(v))
@@ -301,9 +301,9 @@ func TestAdd_AnotherModuleOfARepositoryTakesTheProjectsVersion(t *testing.T) {
 	}
 	added, err := Add(app, "", "example.com/mono/lib/b", Options{})
 	if err != nil {
-		t.Fatalf("Add of another module of the repository: %v", err)
+		t.Fatalf("Add of another package of the repository: %v", err)
 	}
-	if added.Module.Version != "v1.0.0" || !added.Held || len(added.Moved) != 0 {
+	if added.Package.Version != "v1.0.0" || !added.Held || len(added.Moved) != 0 {
 		t.Errorf("Add answered %+v, want b held at the project's v1.0.0", added)
 	}
 	manifest := readFile(t, filepath.Join(app, "nomi.toml"))
@@ -341,7 +341,7 @@ func TestAdd_AVersionNamedMovesEveryEntryOfTheRepository(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Add %s: %v", step.arg, err)
 		}
-		if added.Module.Version != step.version || added.Held || len(added.Moved) != 1 || added.Moved[0] != step.moved {
+		if added.Package.Version != step.version || added.Held || len(added.Moved) != 1 || added.Moved[0] != step.moved {
 			t.Errorf("Add %s answered %+v, want %s moved to %s with it", step.arg, added, step.moved, step.version)
 		}
 		manifest := readFile(t, filepath.Join(app, "nomi.toml"))
@@ -355,7 +355,7 @@ func TestAdd_AVersionNamedMovesEveryEntryOfTheRepository(t *testing.T) {
 		}
 		lock := readFile(t, filepath.Join(app, "nomi.lock"))
 		if n := strings.Count(lock, " "+step.version+" "); n != 3 {
-			t.Errorf("nomi.lock after Add %s holds %d modules at %s, want the root, a and b:\n%s", step.arg, n, step.version, lock)
+			t.Errorf("nomi.lock after Add %s holds %d packages at %s, want the root, a and b:\n%s", step.arg, n, step.version, lock)
 		}
 	}
 }
@@ -382,9 +382,9 @@ func libFiles(v string) map[string]string {
 
 // serveLib serves the first-party libraries' repository at each of
 // versions, on a github.com that is the test's server.
-func serveLib(t *testing.T, versions ...string) *modfetchtest.Server {
+func serveLib(t *testing.T, versions ...string) *pkgfetchtest.Server {
 	t.Helper()
-	s := modfetchtest.New(t)
+	s := pkgfetchtest.New(t)
 	useHosts(t, map[string]host{"github.com": {base: s.URL, archive: knownHosts["github.com"].archive, depth: 2}})
 	for _, v := range versions {
 		s.Tag(pkgcache.CompilerRepo, v, libFiles(v))
@@ -412,25 +412,25 @@ func TestAdd_AReleaseTakesALibraryAtItsOwnVersion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Add markdown: %v", err)
 	}
-	if added.Module != (pkgcache.Package{ID: pkgcache.ID{Repo: pkgcache.CompilerRepo, Subdir: "lib/markdown"}, Version: "v0.5.0"}) || added.Pinned || added.Held {
+	if added.Package != (pkgcache.Package{ID: pkgcache.ID{Repo: pkgcache.CompilerRepo, Subdir: "lib/markdown"}, Version: "v0.5.0"}) || added.Pinned || added.Held {
 		t.Errorf("a release added %+v, want markdown at its own v0.5.0", added)
 	}
 	for _, query := range []string{"v0.5.1", "latest"} {
 		added, err := Add(app, "", libMarkdown+"@"+query, Options{})
-		if err != nil || added.Module.Version != "v0.5.0" || !added.Pinned {
+		if err != nil || added.Package.Version != "v0.5.0" || !added.Pinned {
 			t.Fatalf("Add markdown@%s answered %+v, %v; want the release's v0.5.0, pinned", query, added, err)
 		}
 		if manifest := readFile(t, filepath.Join(app, "nomi.toml")); !strings.Contains(manifest, `version = "v0.5.0"`) || strings.Contains(manifest, "v0.5.1") {
 			t.Fatalf("Add markdown@%s wrote\n%s\nwant the release's v0.5.0", query, manifest)
 		}
 	}
-	if added, err := Add(app, "", libSqlkit, Options{}); err != nil || added.Module.Version != "v0.5.0" || !added.Held {
+	if added, err := Add(app, "", libSqlkit, Options{}); err != nil || added.Package.Version != "v0.5.0" || !added.Held {
 		t.Fatalf("Add sqlkit to a project that takes the libraries at v0.5.0 answered %+v, %v", added, err)
 	}
 
 	commit := s.Tag(pkgcache.CompilerRepo, "v0.5.2", libFiles("v0.5.2"))
 	added, err = Add(app, "", libMarkdown+"@"+commit, Options{})
-	if err != nil || added.Module.Version != commit || added.Pinned || len(added.Moved) != 1 {
+	if err != nil || added.Package.Version != commit || added.Pinned || len(added.Moved) != 1 {
 		t.Fatalf("Add markdown at a commit answered %+v, %v; want the commit, with sqlkit moved to it", added, err)
 	}
 	if lock := readFile(t, filepath.Join(app, "nomi.lock")); strings.Count(lock, " commit "+commit+" ") != 3 {
@@ -506,7 +506,7 @@ func TestFetch_AReleaseTakesTheCompilersRepositoryAtItsVersion(t *testing.T) {
 	var tooOld *pkgcache.NomiVersionError
 	want := "package example.com/later v1.0.0 needs nomi v0.0.5 or later, and this nomi is v0.0.4; install a newer nomi"
 	if !errors.As(err, &tooOld) || err.Error() != want {
-		t.Errorf("a release fetching a module that needs a later nomi: %v\nwant %s", err, want)
+		t.Errorf("a release fetching a package that needs a later nomi: %v\nwant %s", err, want)
 	}
 
 	if g, err := Fetch(project(entry("commit", commit)), Options{Update: true}); err != nil {

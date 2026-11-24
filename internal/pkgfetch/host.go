@@ -1,4 +1,4 @@
-package modfetch
+package pkgfetch
 
 import (
 	"bytes"
@@ -26,7 +26,7 @@ type host struct {
 	base string
 	// archive is the URL of the tar.gz of repository path p at ref, a tag
 	// or a commit (pkgcache.IsCommit). Each host's answered for a public
-	// repository's tag and for its commit (internal/modfetch package doc,
+	// repository's tag and for its commit (internal/pkgfetch package doc,
 	// "Hosts").
 	archive func(base, p, ref string) string
 	// depth is the number of path elements of a repository on the host,

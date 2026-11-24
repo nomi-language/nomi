@@ -9,9 +9,9 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/lexer"
-	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/pkgcache"
+	"github.com/nomi-language/nomi/internal/pkgfetch/pkgfetchtest"
 	"github.com/nomi-language/nomi/std"
 )
 
@@ -135,7 +135,7 @@ func TestShortNameImport_AModuleWithoutARootFileIsItsRootDirectory(t *testing.T)
 // cache lacks is an import error whose hint says to run `nomi fetch`. Nothing
 // is downloaded: the analysis never fetches.
 func TestShortNameImport_FromTheModuleCacheAndMissingFromIt(t *testing.T) {
-	cache := modfetchtest.CacheDir(t)
+	cache := pkgfetchtest.CacheDir(t)
 	t.Setenv(pkgcache.CacheEnv, cache)
 	src := "import\n    greet\n    std::io\nend\n\nfn main()\n    io.print(greet.hello(\"you\"))\nend\n"
 
@@ -153,7 +153,7 @@ func TestShortNameImport_FromTheModuleCacheAndMissingFromIt(t *testing.T) {
 	}
 
 	// Put greet in the cache as nomi fetch lays it out.
-	modfetchtest.CacheRepo(t, cache, "example.com/greet", "v0.1.0", greetFiles(true))
+	pkgfetchtest.CacheRepo(t, cache, "example.com/greet", "v0.1.0", greetFiles(true))
 	if errs := projectErrors(t, root, entry); len(errs) != 0 {
 		t.Errorf("with greet in the module cache:\n  %s", strings.Join(errs, "\n  "))
 	}

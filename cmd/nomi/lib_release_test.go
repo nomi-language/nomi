@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
+	"github.com/nomi-language/nomi/internal/pkgfetch/pkgfetchtest"
 )
 
 // libTestVersion is the tag the test's host serves the first-party
@@ -40,18 +40,18 @@ func TestLibRelease_AProjectOfLibPackagesNeedsNoGo(t *testing.T) {
 	t.Parallel()
 	b := releaseBuild(t)
 	root := repoRoot(t)
-	host := modfetchtest.New(t)
+	host := pkgfetchtest.New(t)
 	files := libRepoFiles(t, root, libTestModules)
 	commit := host.Tag("github.com/nomi-language/nomi", libTestVersion, files)
 	var lock strings.Builder
 	for _, dir := range libTestModules {
-		fmt.Fprintf(&lock, "github.com/nomi-language/nomi %s %s %s %s direct\n", dir, libTestVersion, commit, modfetchtest.Hash(files, dir))
+		fmt.Fprintf(&lock, "github.com/nomi-language/nomi %s %s %s %s direct\n", dir, libTestVersion, commit, pkgfetchtest.Hash(files, dir))
 	}
 	proj := t.TempDir()
 	libProject(t, proj, lock.String())
 	cacheRoot := t.TempDir()
 	env := releaseEnv(t, cacheRoot,
-		"NOMI_PACKAGE_CACHE="+modfetchtest.CacheDir(t),
+		"NOMI_PACKAGE_CACHE="+pkgfetchtest.CacheDir(t),
 		"NOMI_TEST_PACKAGE_HOSTS="+host.Env("github.com"),
 	)
 	nomi := exe(filepath.Join(b.install, "nomi"))

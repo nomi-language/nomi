@@ -13,9 +13,9 @@ import (
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
-	"github.com/nomi-language/nomi/internal/modfetch"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/pkgcache"
+	"github.com/nomi-language/nomi/internal/pkgfetch"
 	"github.com/nomi-language/nomi/internal/runners"
 	"github.com/nomi-language/nomi/vmhost"
 )
@@ -51,11 +51,11 @@ func takeFlag(c command, flag string, args []string) ([]string, bool) {
 }
 
 // enableDownloads lets this command fetch the packages a project's
-// nomi.toml names and theirs (internal/modfetch, run before the front end
+// nomi.toml names and theirs (internal/pkgfetch, run before the front end
 // reads the package cache). Offline, it refuses and names what is missing.
 // GOPROXY=off is set then for the go command alone, which a `nomi` built
 // from source runs to build a runner, so it stays within Go's module
-// cache; modfetch reads no Go variable.
+// cache; pkgfetch reads no Go variable.
 func enableDownloads(offline bool, log io.Writer) {
 	if offline {
 		_ = os.Setenv("GOPROXY", "off")
@@ -68,7 +68,7 @@ func enableDownloads(offline bool, log io.Writer) {
 		moduleLog = log
 	}
 	pkgcache.SetFetcher(func(root string) error {
-		_, err := modfetch.Fetch(root, modfetch.Options{Offline: offline, Log: moduleLog})
+		_, err := pkgfetch.Fetch(root, pkgfetch.Options{Offline: offline, Log: moduleLog})
 		return err
 	})
 }
@@ -122,7 +122,7 @@ func runFetch(args []string, offline bool) error {
 	if err != nil {
 		return err
 	}
-	g, err := modfetch.Fetch(root, modfetch.Options{Offline: offline, Update: true, Log: os.Stderr})
+	g, err := pkgfetch.Fetch(root, pkgfetch.Options{Offline: offline, Update: true, Log: os.Stderr})
 	if err != nil {
 		return fmt.Errorf("nomi fetch: %w", err)
 	}
@@ -178,12 +178,12 @@ func runAdd(args []string, offline bool) error {
 	if n, rest, ok := strings.Cut(arg, "="); ok && !strings.ContainsAny(n, `/\.@`) {
 		name, arg = n, rest
 	}
-	opts := modfetch.Options{Offline: offline, Log: os.Stderr}
-	var added modfetch.Added
+	opts := pkgfetch.Options{Offline: offline, Log: os.Stderr}
+	var added pkgfetch.Added
 	if isLocalPath(arg) {
-		added, err = modfetch.AddLocal(root, name, arg, opts)
+		added, err = pkgfetch.AddLocal(root, name, arg, opts)
 	} else {
-		added, err = modfetch.Add(root, name, arg, opts)
+		added, err = pkgfetch.Add(root, name, arg, opts)
 	}
 	if err != nil {
 		return fmt.Errorf("nomi add: %w", err)
@@ -192,14 +192,14 @@ func runAdd(args []string, offline bool) error {
 	case added.Local != "":
 		fmt.Printf("added %s from %s (import %s)\n", added.Name, added.Local, added.Name)
 	case added.Held:
-		fmt.Printf("added %s, %s (import %s), at the version the project already takes %s at\n", added.Name, added.Module, added.Name, added.Module.Repo)
+		fmt.Printf("added %s, %s (import %s), at the version the project already takes %s at\n", added.Name, added.Package, added.Name, added.Package.Repo)
 	case added.Pinned:
-		fmt.Printf("added %s, %s (import %s), at this nomi's own release: a release takes the first-party libraries at its version\n", added.Name, added.Module, added.Name)
+		fmt.Printf("added %s, %s (import %s), at this nomi's own release: a release takes the first-party libraries at its version\n", added.Name, added.Package, added.Name)
 	default:
-		fmt.Printf("added %s, %s (import %s)\n", added.Name, added.Module, added.Name)
+		fmt.Printf("added %s, %s (import %s)\n", added.Name, added.Package, added.Name)
 	}
 	for _, name := range added.Moved {
-		fmt.Printf("moved %s to %s with it, since one tag versions %s\n", name, added.Module.Version, added.Module.Repo)
+		fmt.Printf("moved %s to %s with it, since one tag versions %s\n", name, added.Package.Version, added.Package.Repo)
 	}
 	d := &dependencyReach{root: root}
 	d.reachAfter()
@@ -238,7 +238,7 @@ func runRemove(args []string) error {
 	} else if use != "" {
 		return fmt.Errorf("nomi remove: %s; remove the import first", use)
 	}
-	removed, err := modfetch.Remove(root, req.Name, modfetch.Options{Log: os.Stderr})
+	removed, err := pkgfetch.Remove(root, req.Name, pkgfetch.Options{Log: os.Stderr})
 	if err != nil {
 		return fmt.Errorf("nomi remove: %w", err)
 	}
@@ -365,7 +365,7 @@ func runUpdate(args []string) error {
 	// whether or not the project checks.
 	d := &dependencyReach{root: root}
 	d.before, _ = reachOf(root, nil)
-	updated, err := modfetch.Update(root, only, modfetch.Options{Log: os.Stderr})
+	updated, err := pkgfetch.Update(root, only, pkgfetch.Options{Log: os.Stderr})
 	if err != nil {
 		return fmt.Errorf("nomi update: %w", err)
 	}
@@ -414,9 +414,9 @@ func runUpdate(args []string) error {
 }
 
 // printLater writes one line per repository at a 0.0.x version with a
-// later release, which `nomi update` never takes (modfetch.Updated.Later):
+// later release, which `nomi update` never takes (pkgfetch.Updated.Later):
 // the release, and the `nomi add` that takes it.
-func printLater(later []modfetch.Later) {
+func printLater(later []pkgfetch.Later) {
 	for _, l := range later {
 		fmt.Printf("%s has %s, past the %s the project takes; below v0.1.0 each release is a line of its own, which nomi update does not leave: `nomi add %s@%s` takes it\n",
 			l.Entry.Repo, l.Newest, l.Entry.Version, l.Entry.ID, l.Newest)
@@ -429,7 +429,7 @@ const outdatedUsage = "usage: nomi outdated [dir]"
 // project's build that has a later release than the one nomi.lock takes
 // it at, with the latest release in its line (what `nomi update` takes),
 // the latest of all, and whether the project names it or which modules
-// reach it (modfetch.Outdated). It changes nothing, and exits 0 whether or
+// reach it (pkgfetch.Outdated). It changes nothing, and exits 0 whether or
 // not anything is behind. It takes no --offline: a repository's tags are
 // read from its host each time, and nomi keeps no list of them.
 func runOutdated(args []string, _ bool) error {
@@ -447,7 +447,7 @@ func runOutdated(args []string, _ bool) error {
 	if err != nil {
 		return err
 	}
-	behind, err := modfetch.Outdated(root, modfetch.Options{Log: os.Stderr})
+	behind, err := pkgfetch.Outdated(root, pkgfetch.Options{Log: os.Stderr})
 	if err != nil {
 		return fmt.Errorf("nomi outdated: %w", err)
 	}

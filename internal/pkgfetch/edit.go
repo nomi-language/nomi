@@ -1,4 +1,4 @@
-package modfetch
+package pkgfetch
 
 import (
 	"bytes"
@@ -22,9 +22,9 @@ type Added struct {
 	// Name is the dependency's name in [dependencies], the name the
 	// project's files import it by.
 	Name string
-	// Module is its repository, subdirectory and the version selected for
+	// Package is its repository, subdirectory and the version selected for
 	// it; a local package's is its entry's, often none.
-	Module pkgcache.Package
+	Package pkgcache.Package
 	// Dir is the package's directory: its copy in the package cache, or the
 	// directory AddLocal added.
 	Dir string
@@ -190,10 +190,10 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 	if err != nil {
 		return Added{}, restore(root, old, err)
 	}
-	added := Added{Name: name, Module: m, Held: held, Pinned: pinned, Moved: moved}
+	added := Added{Name: name, Package: m, Held: held, Pinned: pinned, Moved: moved}
 	if g != nil {
 		if d, ok := g.Find(id); ok {
-			added.Module, added.Dir = d.Package, d.Dir
+			added.Package, added.Dir = d.Package, d.Dir
 		}
 	}
 	return added, nil
@@ -384,7 +384,7 @@ func AddLocal(root, name, dir string, opts Options) (Added, error) {
 	if _, err := f.fetch(root); err != nil {
 		return Added{}, restore(root, old, err)
 	}
-	return Added{Name: r.Name, Module: pkgcache.Package{ID: r.ID, Version: r.Version}, Dir: abs, Local: r.Dir}, nil
+	return Added{Name: r.Name, Package: pkgcache.Package{ID: r.ID, Version: r.Version}, Dir: abs, Local: r.Dir}, nil
 }
 
 func same(a, b string) bool {

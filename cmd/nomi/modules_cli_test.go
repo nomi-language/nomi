@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
+	"github.com/nomi-language/nomi/internal/pkgfetch/pkgfetchtest"
 )
 
 // moduleCLI runs bin, nomiBin unless a test sets it, with a server of
@@ -18,7 +18,7 @@ import (
 type moduleCLI struct {
 	t     *testing.T
 	bin   string
-	host  *modfetchtest.Server
+	host  *pkgfetchtest.Server
 	cache string
 	env   []string
 }
@@ -26,8 +26,8 @@ type moduleCLI struct {
 func newModuleCLI(t *testing.T) *moduleCLI {
 	t.Helper()
 	tmp := t.TempDir()
-	host := modfetchtest.New(t)
-	cache := modfetchtest.CacheDir(t)
+	host := pkgfetchtest.New(t)
+	cache := pkgfetchtest.CacheDir(t)
 	bin := filepath.Join(tmp, "bin")
 	if err := os.MkdirAll(bin, 0o755); err != nil {
 		t.Fatal(err)
@@ -127,7 +127,7 @@ func TestModules_APureNomiDependencyNeedsNoGo(t *testing.T) {
 	}
 
 	// Another machine: the project as committed, an empty package cache.
-	c.setEnv("NOMI_PACKAGE_CACHE", modfetchtest.CacheDir(t))
+	c.setEnv("NOMI_PACKAGE_CACHE", pkgfetchtest.CacheDir(t))
 	_, stderr, err = c.run(app, "run", "--offline", "main.nomi")
 	if err == nil {
 		t.Fatal("nomi run --offline with a cold module cache succeeded")

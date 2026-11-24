@@ -181,7 +181,7 @@ func (ix ModuleIndex) selfName(module, self string) string {
 // that dependency.
 //
 // It never downloads. In the `nomi` CLI, pkgcache.Load first runs the
-// fetcher the CLI installs (internal/modfetch), so a package the project needs
+// fetcher the CLI installs (internal/pkgfetch), so a package the project needs
 // is in the cache by then, or the fetch's error is this one. Elsewhere (the
 // language server) a package missing from the cache is left out of the
 // index, and an import of it reports the package missing with a hint to run

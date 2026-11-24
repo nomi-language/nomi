@@ -46,7 +46,7 @@
 //     release answers a runner.
 //   - ~/.cache/nomi/std (or NOMI_STD_CACHE_ROOT/std): internal/stdcache's
 //     std sources, once per language server.
-//   - packages/ (or NOMI_PACKAGE_CACHE): the repositories internal/modfetch
+//   - packages/ (or NOMI_PACKAGE_CACHE): the repositories internal/pkgfetch
 //     extracts, each `<path>@<tag>` at any depth under its host, which a
 //     resolve that finds it marks used, at most once a day when a fetch
 //     runs (pkgcache.Prune, which uses Expired).

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
 	"github.com/nomi-language/nomi/internal/pkgcache"
+	"github.com/nomi-language/nomi/internal/pkgfetch/pkgfetchtest"
 )
 
 // writeFile is a small helper that mkdir-p's the parent and writes
@@ -73,7 +73,7 @@ func TestBuildModuleIndex_NoManifest(t *testing.T) {
 // never downloads; an import of it reports it missing
 // (TestShortNameImport_FromTheModuleCacheAndMissingFromIt).
 func TestBuildModuleIndex_NotInTheModuleCache(t *testing.T) {
-	modfetchtest.Cache(t)
+	pkgfetchtest.Cache(t)
 	tmp := t.TempDir()
 	writeFile(t, filepath.Join(tmp, "nomi.toml"),
 		"[package]\nname = \"todo\"\n\n[dependencies]\nremote = { repo = \"example.com/remote\", version = \"v1.2.3\" }\n")
@@ -156,8 +156,8 @@ func TestBuildModuleIndex_NamesArePerModule(t *testing.T) {
 		"pad = { repo = \"example.com/pad\", version = \"v0.1.0\" }\n"+
 		"text = { repo = \"example.com/text\", version = \"v0.1.0\" }\n")
 	writeFile(t, filepath.Join(tmp, "text", "nomi.toml"), "[package]\nname = \"text\"\n")
-	cache := modfetchtest.Cache(t)
-	modfetchtest.CacheRepo(t, cache, "example.com/pad", "v0.1.0", map[string]string{"nomi.toml": "[package]\nname = \"pad\"\n"})
+	cache := pkgfetchtest.Cache(t)
+	pkgfetchtest.CacheRepo(t, cache, "example.com/pad", "v0.1.0", map[string]string{"nomi.toml": "[package]\nname = \"pad\"\n"})
 
 	idx, err := BuildModuleIndex(app)
 	if err != nil {

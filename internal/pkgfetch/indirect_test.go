@@ -1,4 +1,4 @@
-package modfetch
+package pkgfetch
 
 import (
 	"path/filepath"
@@ -61,7 +61,7 @@ func TestUpdate_RaisesTheRepositoriesOnlyADependencyNames(t *testing.T) {
 	for _, want := range []string{"example.com/strutil . v1.1.0 ", "example.com/words . v1.3.0 "} {
 		_, line, found := strings.Cut(lock, want)
 		if line, _, _ = strings.Cut(line, "\n"); !found || strings.HasSuffix(line, " direct") {
-			t.Errorf("nomi.lock lacks %q as a module the project does not name:\n%s", want, lock)
+			t.Errorf("nomi.lock lacks %q as a package the project does not name:\n%s", want, lock)
 		}
 	}
 	if updated, err := Update(app, "", Options{}); err != nil || len(updated.Changes) != 0 || len(updated.Indirect) != 0 {
