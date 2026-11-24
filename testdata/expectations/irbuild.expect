@@ -4276,10 +4276,10 @@ T       r
 T         = Rev{alpha: 2, zeta: 1}
 T test result: FAILED. 1 passed, 1 failed
 T
-C internal/irbuild/testdata/decimal.nomi@68a2f79123c0996c
+C internal/irbuild/testdata/decimal.nomi@d94d10747abde016
 E 1
 N 0
-H d31b156b6528c8fca0b4dcb1973b37804a8b623447926626d62de8a1c9484375
+H 46052556b3ad3bf78a2b9346a6a302cae9e4218688f292b954924c8a173a8f87
 T ok <dir>/decimal.nomi :: literals keep their scale and render it
 T ok <dir>/decimal.nomi :: arithmetic is exact, which is what a Float cannot be
 T ok <dir>/decimal.nomi :: equality is scale-insensitive while scale is significant
@@ -4298,9 +4298,9 @@ T   line 248: assertion failed
 T     assert left == right
 T     values:
 T       left
-T         = 1.50
+T         = 1.50d
 T       right
-T         = 2.25
+T         = 2.25d
 T test result: FAILED. 13 passed, 1 failed
 T
 C internal/irbuild/testdata/decimal_keys.nomi@c394cda5d86f9d25
