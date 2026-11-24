@@ -916,10 +916,10 @@ func (m *Machine) irInstr(fr *frame, in ir.Instr) error {
 			fr.write(n.Dst(), s)
 			return nil
 		}
-		// The Row discipline is `rt.RowText`, which AGREES with Debug on
-		// these four kinds and disagrees on a Decimal, a Dynamic, a struct,
-		// a record and a hand-written impl. render.go's six measured
-		// disagreements are why a consumer must not substitute one for
+		// The Row discipline is `rt.RowText`, which shares Debug's leaves
+		// and disagrees with it on a struct's field order, a host value with
+		// no written impl and a hand-written impl. render.go's recorded
+		// differences are why a consumer must not substitute one for
 		// another, so the one discipline with no assertion surface behind it
 		// in this machine is refused by name rather than approximated.
 		return fmt.Errorf("vm: %s: this machine does not render the %s discipline",

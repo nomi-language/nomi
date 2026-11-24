@@ -11,29 +11,30 @@ import (
 //	DisplayShapeText  a value's Display by its shape (a derived Display's)
 //	DebugText         the structural Debug.inspect
 //
-// They are three functions because they disagree, and the disagreements are
-// the contract. DisplayShapeText and DebugText are one walk of a value's
-// shape (shapeText) with Display's leaves and Debug's: a String raw or
-// quoted, a Decimal `1.50` or `1.50d`. internal/ir/render.go records six
-// differences between the row and Debug:
+// DisplayShapeText and DebugText are one walk of a value's shape
+// (shapeText) with Display's leaves and Debug's: a String raw or quoted, a
+// Decimal `1.50` or `1.50d`. The row's leaves are Debug's: a String reads as
+// its literal, a Decimal as `1.50d` and a Dynamic as the value it holds
+// (DecimalInspect and DynamicInspect, the machine's rendering of std's
+// written `impl Debug` of each), at any depth. RowText holds that leaf
+// rule, and RowTextWith and a debugger's variable (inspectText) render
+// their leaves through it. The row and Debug differ only where the spec
+// says they do, which internal/ir/render.go records:
 //
-//	a Decimal   Row `1.50`               Debug `1.50d`
-//	a Dynamic   Row `<dynamic: string>`  Debug the value it holds (DynamicInspect)
-//	a String    Row and Debug `"a\"b"` (StringLiteral), and Display is raw
-//	a struct    Row sorted fields        Debug declaration order, as the
+//	a struct      Row sorted fields      Debug declaration order, as the
 //	                                     literal that builds it is written
-//	a record    Row Row leaves           Debug Debug leaves (both sorted by name)
-//	a hand impl Row honours a written one Debug honours it, through the hook
-//	            (RowTextWith's hook)
+//	a host value  Row `<Handle>`         Debug `Handle`, when its type has
+//	                                     no written `impl Debug`
+//	a hand impl   RowText ignores it     RowTextWith and Debug honour it,
+//	                                     through the hook
 //
-// Each row is kept by construction below rather than by a special case: Row
-// recurses through RowText, Debug and Display through shapeText, and only
-// shapeText and RowTextWith take a hook. The engine's row hook owns a
+// Row recurses through RowText, Debug and Display through shapeText, and
+// only shapeText and RowTextWith take a hook. The engine's row hook owns a
 // hand-written `impl Debug` of a type whose values are records or host
 // handles (a Regex), a std type's as a program's, and nothing else, so a
-// scalar's or a Decimal's (Decimal's `d`) and a derived or universal one
-// never reach a row. rt/render_test.go pins all six, and the golden files
-// in testdata/expectations pin what programs print.
+// derived or universal one never reaches a row. rt/render_test.go pins the
+// differences and the agreements, and the golden files in
+// testdata/expectations pin what programs print.
 //
 // They agree on a declared type's call form: each writes a payload-carrying
 // variant or a distinct value through callText, so a payload written as a
@@ -41,12 +42,18 @@ import (
 // a Display, a Debug and a debugger's variable alike.
 
 // RowText is how a Value reads in an assertion's `values:` row: a String is
-// its literal (StringLiteral) and everything else is its DisplayText. Nested
-// values render by this same rule, so a String inside a List is quoted too.
+// its literal (StringLiteral), a Decimal its Debug (DecimalInspect, `1.50d`)
+// and everything else its DisplayText. Nested values render by this same
+// rule, so a String or a Decimal inside a List reads as at the top. It is
+// the row's one leaf rule: RowTextWith's elements and a debugger's variable
+// (inspectText) render their leaves through it.
 func RowText(v any) string {
 	v = Unbox(v)
-	if s, ok := v.(string); ok {
-		return StringLiteral(s)
+	switch x := v.(type) {
+	case string:
+		return StringLiteral(x)
+	case Decimal:
+		return DecimalInspect(x)
 	}
 	return DisplayText(v)
 }
@@ -70,21 +77,19 @@ func RowTextWith(v any, hook DebugHook) (string, error) {
 			return s
 		}
 		x = Unbox(x)
-		if s, ok := x.(string); ok {
-			return StringLiteral(s)
-		}
 		switch x.(type) {
 		case *List[any], Vector[any], Map[any, any], *Record:
 			return DisplayTextWith(x, elem)
 		}
-		return DisplayText(x)
+		return RowText(x)
 	}
 	s := elem(v)
 	return s, first
 }
 
-// DisplayText is the row's text of a Value (RowText): a top-level String is
-// itself, a struct's fields are sorted by name, and a container renders its
+// DisplayText is the row's text of a Value (RowText) with Display's leaf at
+// the top: a top-level String is itself and a top-level Decimal its digits,
+// `1.50`. A struct's fields are sorted by name, and a container renders its
 // elements by RowText. A value's Display by its shape is DisplayShapeText.
 func DisplayText(v any) string {
 	v = Unbox(v)
@@ -111,7 +116,7 @@ func DisplayText(v any) string {
 		// A `Type<T>` witness renders as its Debug does, `Type<TraceId>`.
 		return TypeWitnessInspect(x)
 	case Dynamic:
-		return InspectDynamic(x)
+		return DynamicInspect(x)
 	case *List[any]:
 		return FormatListCells[any, List[any]](x, RowText)
 	case Vector[any]:
