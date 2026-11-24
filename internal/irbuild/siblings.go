@@ -119,11 +119,16 @@ func (g *gen) siblingPrivate(f *fileFunc) bool {
 	return true
 }
 
-// anotherFileSees reports whether a file of the program other than g's
-// sees a declaration of level vis in g's file (analysis.FileAnalysis.Sees):
-// a file of its module for an internal one, and none for a private one.
-// Only such a file can call the declaration.
+// anotherFileSees reports whether a file other than g's may call a
+// declaration of level vis in g's file (analysis.FileAnalysis.Sees): any
+// file for a public one, whatever the program holds, a file of the
+// program in its module for an internal one, and none for a private one.
+// A file builds the default accessors of a function, free or of an
+// inherent impl, by this answer (irFileSlotDefaults, irImplSlotDefaults).
 func (g *gen) anotherFileSees(vis ast.Visibility) bool {
+	if vis == ast.Public {
+		return true
+	}
 	x := g.files
 	if x == nil || g.fileUnit < 0 || g.fileUnit >= len(x.units) {
 		return false

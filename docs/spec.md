@@ -9541,7 +9541,7 @@ end // private to this file
 
 ### Visibility consistency
 
-A declaration may not expose a type fewer files see than see the declaration: a public declaration may name no internal or private type, and an internal one no private type, whether the type is its own file's or one it imports or reaches through a qualifier. A private declaration exposes nothing. Each of these is an error, with the type's level in it:
+A declaration may not expose a type fewer files see than see the declaration: a public declaration may name no internal or private type, and an internal one no private type, whether the type is its own file's or one it imports or reaches through a qualifier. A function or `once` of an inherent `impl` block is held to its own level as a top-level one is. A private declaration exposes nothing. Each of these is an error, with the type's level in it:
 
 | Exposure | Error |
 |---|---|

@@ -1273,7 +1273,9 @@
 // as ExposesTypeCode, a signature that names a type fewer files see than
 // see the declaration, the type's level read from its declaration in this
 // file, through an import or a qualifier, or, for an inferred type, in the
-// file its origin names.
+// file its origin names. A top-level declaration and each function and
+// `once` of an inherent impl are held at their own level
+// (checkFunctionExposure, checkOnceExposure).
 //
 // # Diagnostic codes
 //

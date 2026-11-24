@@ -1897,18 +1897,23 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 	}
 	for _, node := range nodes {
 		switch n := node.(type) {
-		case *ast.FuncDef:
-			level := n.Visibility
-			for _, p := range n.Params {
-				c.checkPublicParam(p, exposure{level: level, what: "function parameter", bare: true})
+		case *ast.FuncDef, *ast.ExternFunc:
+			c.checkFunctionExposure(n)
+		case *ast.ImplBlock:
+			// An inherent impl's functions and onces carry their own level;
+			// an interface impl's take the interface's, whose signature the
+			// interface's declaration answers for.
+			if n.Interface != nil || IsSynthesizedLine(n.Line) {
+				continue
 			}
-			c.checkPublicTypeExpr(n.ReturnTypeExpr, exposure{level: level, what: "function return", bare: true})
-		case *ast.ExternFunc:
-			level := n.Visibility
-			for _, p := range n.Params {
-				c.checkPublicParam(p, exposure{level: level, what: "host function parameter", bare: true})
+			for _, item := range n.Items {
+				switch it := item.(type) {
+				case *ast.FuncDef, *ast.ExternFunc:
+					c.checkFunctionExposure(it)
+				case *ast.OnceBinding:
+					c.checkOnceExposure(it)
+				}
 			}
-			c.checkPublicTypeExpr(n.ReturnTypeExpr, exposure{level: level, what: "host function return", bare: true})
 		case *ast.StructDef:
 			level := n.Visibility
 			// Opaque types may have private internals — outside callers
@@ -1965,16 +1970,38 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 				c.checkPublicTypeExpr(parent, exposure{level: level, what: "refinement parent"})
 			}
 		case *ast.OnceBinding:
-			level := n.Visibility
-			if n.TypeAnnotation != nil {
-				c.checkPublicTypeExpr(n.TypeAnnotation, exposure{level: level, what: "once binding"})
-				continue
-			}
-			// An unannotated once's type is its value's, which another
-			// file reads as surely as a written one.
-			c.checkPublicInferredType(n, level)
+			c.checkOnceExposure(n)
 		}
 	}
+}
+
+// checkFunctionExposure is checkVisibilityConsistency for one function, a
+// `fn` or a `host fn`, at the top of a file or in an inherent impl: its
+// parameters and its result, at its own level.
+func (c *checker) checkFunctionExposure(fn ast.Node) {
+	switch n := fn.(type) {
+	case *ast.FuncDef:
+		for _, p := range n.Params {
+			c.checkPublicParam(p, exposure{level: n.Visibility, what: "function parameter", bare: true})
+		}
+		c.checkPublicTypeExpr(n.ReturnTypeExpr, exposure{level: n.Visibility, what: "function return", bare: true})
+	case *ast.ExternFunc:
+		for _, p := range n.Params {
+			c.checkPublicParam(p, exposure{level: n.Visibility, what: "host function parameter", bare: true})
+		}
+		c.checkPublicTypeExpr(n.ReturnTypeExpr, exposure{level: n.Visibility, what: "host function return", bare: true})
+	}
+}
+
+// checkOnceExposure is checkVisibilityConsistency for one `once`: its
+// type, written or, unannotated, its value's, which another file reads as
+// surely as a written one.
+func (c *checker) checkOnceExposure(n *ast.OnceBinding) {
+	if n.TypeAnnotation != nil {
+		c.checkPublicTypeExpr(n.TypeAnnotation, exposure{level: n.Visibility, what: "once binding"})
+		return
+	}
+	c.checkPublicInferredType(n, n.Visibility)
 }
 
 // symbolIsOpaque returns true if the named top-level symbol in the
