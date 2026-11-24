@@ -1717,6 +1717,9 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.recordCoercions(bodies)
 	// The application-field roots and the file's boot errors are reported
 	// by CheckAppRoots, once the program's files are checked.
+	if c.stdFile() {
+		c.errors = append(c.errors, stdMissingImpls(c.fa)...)
+	}
 
 	c.repointSynthDiagnostics(bodies)
 	return slices.DeleteFunc(c.errors, c.atPathError)

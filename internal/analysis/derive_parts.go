@@ -2,8 +2,6 @@ package analysis
 
 import (
 	"fmt"
-	"maps"
-	"slices"
 
 	"github.com/nomi-language/nomi/internal/ast"
 )
@@ -68,9 +66,6 @@ func (c *checker) checkDerivedParts(n *ast.ImplBlock) {
 		parts[ctx] = true
 		c.recordConformanceRecording(t, it.Name, Recording{Pos: pos, Kind: RecordingKindDeriveSynth, Derive: ctx, IfaceOrigin: it.Origin})
 	})
-	if len(parts) > 0 && c.stdFile() {
-		c.reportStdDeriveGaps(parts)
-	}
 }
 
 // derivedBodyCall reports whether n is a call in the body a derive wrote,
@@ -95,28 +90,6 @@ func (c *checker) heldWithoutEquality(t Type) string {
 func (c *checker) stdFile() bool {
 	_, std := stdlibModuleForPath(c.fa.FilePath)
 	return std
-}
-
-// reportStdDeriveGaps reports, in a std file, each demand a derive's parts
-// recorded of a type with no impl of the interface. DetectMissingImpls
-// leaves out a demand every recording of which is the stdlib's, so a std
-// derive over such a part would pass the front end and the builder would
-// then decline the derived body. A program never declares std's derives,
-// so std's own analysis reports it here (stdDeriveGap).
-func (c *checker) reportStdDeriveGaps(parts map[*DeriveCtx]bool) {
-	impls := c.fa.Program().ImplIndex
-	for _, iface := range slices.Sorted(maps.Keys(c.fa.ImplManifest)) {
-		byType := c.fa.ImplManifest[iface]
-		for _, typeName := range slices.Sorted(maps.Keys(byType)) {
-			for _, rec := range byType[typeName] {
-				if parts[rec.Derive] {
-					for _, e := range stdDeriveGap(c.fa, impls, typeName, iface, rec) {
-						c.report(e)
-					}
-				}
-			}
-		}
-	}
 }
 
 // partSubject is how a diagnostic about the part a derive demands an
