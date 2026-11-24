@@ -590,6 +590,7 @@ func (e *stateEncoder) stFileDecls(x *FileDecls) {
 	e.stMAPast_ImportStmt_bool(x.unboundImports)
 	e.stSstring(x.ScopeNames)
 	e.str(string(x.FilePath))
+	e.w.Bool(x.Session)
 	e.str(string(x.Origin))
 	e.str(string(x.Module))
 	e.stMAstring_bool(x.reservedNames)
@@ -623,6 +624,7 @@ func (d *stateDecoder) stFileDecls(x *FileDecls) {
 	x.unboundImports = d.stMAPast_ImportStmt_bool()
 	x.ScopeNames = d.stSstring()
 	x.FilePath = string(d.str())
+	x.Session = bool(d.w.Bool())
 	x.Origin = string(d.str())
 	x.Module = string(d.str())
 	x.reservedNames = d.stMAstring_bool()
@@ -9905,4 +9907,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "12e0f2409121c98c"
+const stateCodecDigest = "a74f1dcf9e62d19e"

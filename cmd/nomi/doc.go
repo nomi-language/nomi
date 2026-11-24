@@ -75,11 +75,17 @@
 // frontend.Checker.CheckSessionFile reports the file's diagnostics as a
 // from-source check reports the entry's; the reductions over every file's
 // bodies are not rerun, since earlier files passed them. A session's
-// program (analysis.SourceProgram.Session) differs from a project in two
-// things one input could do to an earlier one's type: an inherent impl may
-// extend a type another of its files declares, and a `derive` may name
-// one, lowered from that file's declaration (analysis.LowerDerivesWith,
-// ImportedTypeDecl) with the derive as the impl's origin. Each new file's
+// program (analysis.SourceProgram.Session) differs from a project in what
+// makes its files read to the user as one file: an inherent impl may
+// extend a type another of its files declares, a `derive` may name one,
+// lowered from that file's declaration (analysis.LowerDerivesWith,
+// ImportedTypeDecl) with the derive as the impl's origin, and each file is
+// inside every other for `private` and an opaque type's inside
+// (analysis.FileDecls.Session), which the builder asks before it calls a
+// private function or reads a private once of another file
+// (irbuild's gen.sees). The declarations the session writes into a file
+// (a value's host functions and once, a once's forcing function) are
+// `private`, so a value of a private type crosses inputs. Each new file's
 // boot application type joins earlier boots' (Session.Commit adds them to
 // AppTypeNames).
 //

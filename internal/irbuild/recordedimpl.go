@@ -379,7 +379,7 @@ func (bl *irScalarBuilder) recordedWithheldPlan(t *ast.Call, args irQualArgs, re
 			return nil
 		}
 		if og != g {
-			if fileOwnFunc(d, vis) {
+			if og.fileOwnFunc(d, vis) {
 				return nil
 			}
 			return bl.siblingMethodPlan(t, args, og, d, name)

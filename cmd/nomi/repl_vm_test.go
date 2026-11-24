@@ -2,8 +2,13 @@ package main
 
 import (
 	"bytes"
+	"errors"
+	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/vmhost"
 )
 
 // replRun runs script, one REPL input per line (an incomplete line continues
@@ -340,6 +345,60 @@ func TestReplVM_ATodoIsReportedAndTheSessionGoesOn(t *testing.T) {
 		"4\n",
 		"todo reached at repl.nomi:1: now",
 		"todo reached at repl.nomi:2 (an earlier input's declaration): later")
+}
+
+// A session reads to its user as one file: a later input calls an earlier
+// input's private function, from a statement and from a function of its
+// own, takes it as a value, reads its private once, keeps a value of its
+// private type and calls a private function of its inherent impl, and
+// builds, reads and destructures its opaque struct, distinct type and enum.
+func TestReplVM_PrivateAndOpaqueReachLaterInputs(t *testing.T) {
+	replExpect(t, "private fn secret(n: Int) -> Int\n  n * 2\nend\n"+
+		"secret(4)\nf = secret\nf(5)\nfn g() -> Int\n  secret(1)\nend\ng()\n"+
+		"private once p: Int = 5\np\n"+
+		"private struct P\n  x: Int\nend\nprivate once origin: P = P{x: 9}\norigin.x\nq = P{x: 4}\nq\n"+
+		"impl P\n  private fn twice(p: P) -> Int\n    p.x * 2\n  end\nend\nP.twice(origin)\n"+
+		"opaque struct Box\n  v: Int\nend\nb = Box{v: 3}\nb.v\nBox{v:} = b\nv\n"+
+		"opaque type Meters Int\nm = Meters(4)\nMeters(k) = m\nk\n"+
+		"opaque enum Shape\n  Sq(Int)\n  Dot\nend\ns = Shape.Sq(2)\ncase s\n  Shape.Sq(n) -> n\n  Shape.Dot -> 0\nend\n",
+		"8\n10\n2\n5\n9\nP{x: 4}\n18\n3\n3\n4\n2\n")
+}
+
+// The session's files are one file only in a session. The same
+// declarations in a file of a project stay that file's: another file of
+// the project names none of them and does not reach inside the opaque type.
+func TestReplVM_TwoFilesOfAProjectStayApart(t *testing.T) {
+	earlier := "private fn secret(n: Int) -> Int\n  n * 2\nend\n\nprivate once p: Int = 5\n\n" +
+		"opaque struct Box\n  v: Int\nend\n\nfn box() -> Box\n  Box{v: 1}\nend\n"
+	entry := "import earlier.{secret, p, Box}\nimport earlier\n\nfn main()\n  _ = secret(4)\n  _ = p\n" +
+		"  b = Box{v: 3}\n  _ = b.v\n  Box{v:} = earlier.box()\n  _ = v\nend\n"
+	_, err := vmhost.LoadSource("main", entry, vmhost.WithVirtualFiles(map[string]string{"earlier": earlier}))
+	if err == nil {
+		t.Fatal("the front end admits a private declaration and an opaque type's inside named from another file of a project")
+	}
+	var ds vmhost.Diagnostics
+	if !errors.As(err, &ds) {
+		t.Fatalf("the rejection is not diagnostics: %v", err)
+	}
+	var got []string
+	for _, d := range ds {
+		got = append(got, fmt.Sprintf("%d %s %s", d.Line, d.Code, d.Message))
+	}
+	for _, want := range []string{
+		"1 " + analysis.PrivateDeclarationCode + " `secret` is private to `earlier.nomi`",
+		"1 " + analysis.PrivateDeclarationCode + " `p` is private to `earlier.nomi`",
+		"7 " + analysis.OpaqueConstructionCode + " constructor of opaque type 'Box' is private to `earlier.nomi`",
+		"8  cannot access field 'v' of opaque type 'Box' outside `earlier.nomi`",
+		"9  cannot destructure opaque type 'Box' outside `earlier.nomi`",
+	} {
+		found := false
+		for _, g := range got {
+			found = found || strings.HasPrefix(g, want)
+		}
+		if !found {
+			t.Errorf("no diagnostic %q among:\n%s", want, strings.Join(got, "\n"))
+		}
+	}
 }
 
 // The prompt reads a declaration after `private` to its `end`, as it reads

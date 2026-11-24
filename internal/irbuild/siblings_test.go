@@ -95,9 +95,11 @@ func TestSiblingFile_PrivateDeclarationIsNotCallable(t *testing.T) {
 		t.Fatal("a private sibling declaration must be FOUND, so a call site refuses " +
 			"under the reason it was refused for rather than under 'no such function'")
 	}
-	if !priv.private {
-		t.Fatal("a private sibling declaration must not be callable " +
-			"from any other file")
+	for i := range x.units {
+		g := &gen{files: x, fileUnit: i}
+		if i != helpers && g.sees(helpers, priv.vis) {
+			t.Fatalf("a private sibling declaration must not be callable from any other file, and %s's sees it", x.units[i].key)
+		}
 	}
 }
 

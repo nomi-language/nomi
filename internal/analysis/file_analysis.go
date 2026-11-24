@@ -83,6 +83,13 @@ type FileDecls struct {
 	// declarations read it to tell this file apart from every other
 	// (inside).
 	FilePath string
+	// Session marks a file of a REPL session's program
+	// (SourceProgram.Session), whose files read to its user as one file:
+	// each is inside every other, for their private declarations and the
+	// insides of their opaque types (inside). A session reads no user file
+	// but its own, so every path a session file compares is another of
+	// them. False in every other program, whose files stay apart.
+	Session bool
 	// Origin is the nominal-identity key for types this file declares —
 	// the build's own module-path key (`std/calendar`, `shapes`,
 	// `stringkit/pad`, the entry's own key), or OriginEntry for an entry

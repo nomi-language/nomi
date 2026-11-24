@@ -1246,7 +1246,12 @@
 // one answer to "may this file name that declaration": a public one from
 // every file, an internal one from every file of its module, a private one
 // from its own file alone (FileAnalysis.inside). A file named
-// `x_test.nomi` is an ordinary file of its module.
+// `x_test.nomi` is an ordinary file of its module. A REPL session's files
+// are one file (FileDecls.Session, set on each file a session's build
+// makes): each is inside every other, for a private declaration and the
+// inside of an opaque type, since a session reads to its user as one
+// file. The builder asks the same answer before it calls another file's
+// private function or reads its private once (irbuild's gen.sees).
 // SeesDeclaration is the same rule for a declaration the language server
 // knows from a parse. Every place that reaches another file's declaration
 // asks it: a file qualifier (checkModuleMemberVisibility,

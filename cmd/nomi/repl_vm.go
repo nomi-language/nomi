@@ -66,9 +66,11 @@ import (
 //     input K that the input's text names and that is in scope. A type's
 //     earlier inputs with an inherent impl of it are imported whole, since
 //     its members are found through them;
-//   - for each session value the input names, `host fn
-//     nomi_repl_get_<id>() -> T` and `once <name>: T =
-//     nomi_repl_get_<id>()`, which the session answers from its store;
+//   - for each session value the input names, `private host fn
+//     nomi_repl_get_<id>() -> T` and `private once <name>: T =
+//     nomi_repl_get_<id>()`, which the session answers from its store. The
+//     declarations the session writes are `private`, the file's own, so T
+//     may be a private type;
 //   - the input's own declarations as the user wrote them, and its onces, as
 //     `once <name>: T = nomi_repl_once_<id>(fn -> { <initializer> })` with
 //     the modifier the user wrote. The
@@ -971,11 +973,11 @@ func (s *replSession) file(in *replInput, plan *replPlan) *replSource {
 	for _, e := range values {
 		plan.values[e.name] = e
 		get := vmhost.SessionGetName(e.vid)
-		src.gen(fmt.Sprintf("host fn %s() -> %s", get, plan.spell(e.typ)))
-		src.gen(fmt.Sprintf("once %s: %s = %s()", e.name, plan.spell(e.typ), get))
+		src.gen(fmt.Sprintf("private host fn %s() -> %s", get, plan.spell(e.typ)))
+		src.gen(fmt.Sprintf("private once %s: %s = %s()", e.name, plan.spell(e.typ), get))
 	}
 	for _, st := range plan.stores {
-		src.gen(fmt.Sprintf("host fn %s(value: %s) -> Unit", vmhost.SessionPutName(st.id), plan.spell(st.typ)))
+		src.gen(fmt.Sprintf("private host fn %s(value: %s) -> Unit", vmhost.SessionPutName(st.id), plan.spell(st.typ)))
 	}
 	for i, d := range in.decls {
 		if d.isImport || d.same {
@@ -990,7 +992,7 @@ func (s *replSession) file(in *replInput, plan *replPlan) *replSource {
 		}
 		force := vmhost.SessionOnceName(o.ent.vid)
 		typ := plan.spell(o.typ)
-		src.gen(fmt.Sprintf("host fn %s(init: () -> %s) -> %s", force, typ, typ))
+		src.gen(fmt.Sprintf("private host fn %s(init: () -> %s) -> %s", force, typ, typ))
 		header := fmt.Sprintf("once %s: %s = %s(fn ->", o.name, typ, force)
 		if kw := o.vis.Keyword(); kw != "" {
 			header = kw + " " + header

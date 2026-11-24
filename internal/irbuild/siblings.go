@@ -99,24 +99,43 @@ type fileFunc struct {
 	// monomorphic signature exists to call; a call site builds an instance
 	// in the declaring file instead (siblinggeneric.go).
 	generic bool
-	// private marks a `private` declaration: callable only from its own
-	// file (spec §14 *Visibility*). Every other caller refuses it as a
-	// private sibling file function, so a builder that resolves names across
-	// the program never lowers a call the language rejects.
-	private bool
+	// vis is the declaration's level. A caller the checker says does not
+	// see a private one (gen.sees) refuses it as a private sibling file
+	// function, so a builder that resolves names across the program never
+	// lowers a call the language rejects.
+	vis ast.Visibility
 }
 
 func (f *fileFunc) lowerable() bool { return f.why == "" }
 
-// siblingPrivate reports whether g's file may not call another file's
-// function f because f is private to its file. It notes the refusal when
-// it answers true.
-func (g *gen) siblingPrivate(f *fileFunc) bool {
-	if f == nil || !f.private {
+// siblingPrivate reports whether g's file may not call function f of unit
+// to because f is private to a file g's file is not inside (gen.sees). It
+// notes the refusal when it answers true.
+func (g *gen) siblingPrivate(to int, f *fileFunc) bool {
+	if f == nil || g.sees(to, f.vis) {
 		return false
 	}
 	g.dc.note("private sibling file function")
 	return true
+}
+
+// sees reports whether g's file may name a declaration of level vis in
+// unit to. For a private one it is the checker's answer
+// (analysis.FileAnalysis.SeesDeclarationIn): only its own file, or in a
+// REPL session any of the session's files, which read as one
+// (analysis.FileDecls.Session). A declaration of another level is one the
+// checker let the file name before anything lowered, std's internal
+// functions an expansion's hidden import reaches included.
+func (g *gen) sees(to int, vis ast.Visibility) bool {
+	if vis != ast.Private || to == g.fileUnit {
+		return true
+	}
+	x := g.files
+	if x == nil || g.fileUnit < 0 || g.fileUnit >= len(x.units) || to < 0 || to >= len(x.units) ||
+		x.units[g.fileUnit] == nil || x.units[to] == nil {
+		return false
+	}
+	return x.units[g.fileUnit].fa.SeesDeclarationIn(vis, x.units[to].fa)
 }
 
 // anotherFileSees reports whether a file other than g's may call a
@@ -364,9 +383,9 @@ func fileFuncShell(reg *typeRegistry, fd *ast.FuncDef) *fileFunc {
 			f.defaults = true
 		}
 	}
-	// A private function lowers in its own file, and a call from any other
-	// file refuses it (gen.siblingPrivate).
-	f.private = fd.Visibility == ast.Private
+	// A private function lowers in its own file, and a call from a file
+	// that does not see it refuses it (gen.siblingPrivate).
+	f.vis = fd.Visibility
 	if len(fd.TypeParams) > 0 || len(fd.WhereClauses) > 0 {
 		// No monomorphic signature exists to type or call. A call site
 		// instantiates the declaration in its own file's gen at the call's

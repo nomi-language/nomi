@@ -93,9 +93,11 @@ type SourceProgram struct {
 	// Session marks a REPL session's program, typed a file at a time
 	// (frontend.Checker.SessionSource): an inherent impl may extend a type
 	// another of its files declares, as an input could extend a type an
-	// earlier input declared when the inputs were one file, and the
-	// entry's own boot adds its application type to AppTypeNames, since
-	// each new file is the entry while it is checked.
+	// earlier input declared when the inputs were one file, the entry's
+	// own boot adds its application type to AppTypeNames, since each new
+	// file is the entry while it is checked, and the session's files are
+	// one file for `private` and the insides of opaque types
+	// (FileDecls.Session).
 	Session bool
 	// ScopeNames are the names a session's next file has in scope though
 	// it imports only the ones its text names: every function, value,

@@ -148,7 +148,9 @@ func isHiddenImportAlias(alias string) bool {
 // inside reports whether this file is the file at path, the one file that
 // names that file's private declarations and reaches inside its opaque
 // types (spec §14 *Visibility*, §4 *Opaque distinct types*). A file named
-// `x_test.nomi` gains nothing from its name.
+// `x_test.nomi` gains nothing from its name. A REPL session's files are
+// one file (FileDecls.Session): each is inside every other file of the
+// session that has a path, which a stdlib file's declarations lack.
 func (fa *FileAnalysis) inside(path string) bool {
-	return fa != nil && fa.FilePath == path
+	return fa != nil && (fa.FilePath == path || fa.Session && path != "")
 }
