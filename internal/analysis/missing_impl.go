@@ -783,6 +783,12 @@ func requiredClause(rec Recording) string {
 func requiredBy(rec Recording) string {
 	switch rec.Kind {
 	case RecordingKindCallSite:
+		switch {
+		case rec.Callee != "":
+			return fmt.Sprintf("by the call `%s`", rec.Callee)
+		case rec.Tag != "":
+			return fmt.Sprintf("by this `%s` literal", rec.Tag)
+		}
 		return "via call site"
 	case RecordingKindInterpolation:
 		return "to interpolate it"
