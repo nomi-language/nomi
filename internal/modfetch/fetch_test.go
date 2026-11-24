@@ -382,7 +382,7 @@ func TestFetch_RefusesAModuleTheLockDoesNotHoldUnlessItMayUpdate(t *testing.T) {
 		"greet = { repo = \"example.com/greet\", version = \"v0.1.0\" }\n")
 
 	_, err := Fetch(app, Options{})
-	if err == nil || err.Error() != "nomi.lock has no entry for module example.com/greet v0.1.0; run `nomi fetch` to add it" {
+	if err == nil || err.Error() != "nomi.lock has no entry for package example.com/greet v0.1.0; run `nomi fetch` to add it" {
 		t.Fatalf("a read-only fetch of a module nomi.lock does not hold: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(app, "nomi.lock")); err == nil {
@@ -451,7 +451,7 @@ func TestFetch_ACurrentLockAndACachedModuleMakeNoRequest(t *testing.T) {
 
 	modfetchtest.Cache(t)
 	_, err := Fetch(app, Options{Offline: true})
-	if err == nil || err.Error() != "module example.com/greet v0.1.0 is not in the package cache, and --offline forbids fetching it" {
+	if err == nil || err.Error() != "package example.com/greet v0.1.0 is not in the package cache, and --offline forbids fetching it" {
 		t.Fatalf("an offline fetch into an empty cache: %v", err)
 	}
 

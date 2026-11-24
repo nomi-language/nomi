@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -27,7 +28,7 @@ const (
 	ListDeps           = "deps"
 	ListDepsStd        = "deps.std"
 	ListDepsStdInTests = "deps.std_in_tests"
-	ListDepsPackages    = "deps.packages"
+	ListDepsPackages   = "deps.packages"
 )
 
 // EffectChange is one name a list gains or loses from one table to
@@ -35,12 +36,44 @@ const (
 // for one of EntryLists, and Name the std name. Name is "" for a whole
 // table (ListSelf,
 // ListDeps), an entry with no names, and deps.std with no names, whose key
-// one table has and the other lacks.
+// one table has and the other lacks. In JSON the key is `module` for an
+// entry of [effects.self.modules], whose keys are the project's modules,
+// and `package` for one of [effects.deps.packages], whose keys are its
+// dependencies (effectChangeJSON).
 type EffectChange struct {
-	Change string `json:"change"`
-	List   string `json:"list"`
-	Module string `json:"module,omitempty"`
-	Name   string `json:"name"`
+	Change string
+	List   string
+	Module string
+	Name   string
+}
+
+// effectChangeJSON is an EffectChange as JSON writes it, with the entry's
+// key under the word for its table's keys.
+type effectChangeJSON struct {
+	Change  string `json:"change"`
+	List    string `json:"list"`
+	Module  string `json:"module,omitempty"`
+	Package string `json:"package,omitempty"`
+	Name    string `json:"name"`
+}
+
+func (c EffectChange) MarshalJSON() ([]byte, error) {
+	j := effectChangeJSON{Change: c.Change, List: c.List, Name: c.Name}
+	if c.List == ListDepsPackages {
+		j.Package = c.Module
+	} else {
+		j.Module = c.Module
+	}
+	return json.Marshal(j)
+}
+
+func (c *EffectChange) UnmarshalJSON(data []byte) error {
+	var j effectChangeJSON
+	if err := json.Unmarshal(data, &j); err != nil {
+		return err
+	}
+	*c = EffectChange{Change: j.Change, List: j.List, Module: j.Module + j.Package, Name: j.Name}
+	return nil
 }
 
 // Label is the list a change is to, as the report prints it.

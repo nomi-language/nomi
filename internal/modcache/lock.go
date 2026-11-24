@@ -15,8 +15,8 @@ import (
 const LockName = "nomi.lock"
 
 // lockHeader is the comment nomi.lock starts with.
-const lockHeader = "# nomi.lock locks each module this project fetches: its repository, its\n" +
-	"# directory there (. for the root), the tag (or `commit` for a module taken\n" +
+const lockHeader = "# nomi.lock locks each package this project fetches: its repository, its\n" +
+	"# directory there (. for the root), the tag (or `commit` for a package taken\n" +
 	"# at a commit), the commit and the hash of its files. nomi fetch, add,\n" +
 	"# remove and update write it; commit it.\n"
 

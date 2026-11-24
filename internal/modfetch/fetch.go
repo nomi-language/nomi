@@ -239,9 +239,9 @@ func (f *fetcher) verify(m modcache.Module, commit, hash string, fetched bool) e
 // nomi.toml may name another.
 func noEntry(m modcache.Module) error {
 	if pin := modcache.Pinned(m.Repo); pin != "" && m.Version == pin {
-		return fmt.Errorf("nomi.lock has no entry for module %s: this nomi is release %s, and takes the first-party libraries at that version; run `nomi fetch` to add it", m, pin)
+		return fmt.Errorf("nomi.lock has no entry for package %s: this nomi is release %s, and takes the first-party libraries at that version; run `nomi fetch` to add it", m, pin)
 	}
-	return fmt.Errorf("nomi.lock has no entry for module %s; run `nomi fetch` to add it", m)
+	return fmt.Errorf("nomi.lock has no entry for package %s; run `nomi fetch` to add it", m)
 }
 
 // tagsOf answers repo's version tags and the commit each names: from its
@@ -310,7 +310,7 @@ func (f *fetcher) archive(repo, ref string) (io.ReadCloser, bool, error) {
 // tag listing: it names itself.
 func (f *fetcher) download(m modcache.Module) error {
 	if f.offline {
-		return &offlineError{what: "module " + m.String()}
+		return &offlineError{what: "package " + m.String()}
 	}
 	commit := m.Version
 	if !modcache.IsCommit(m.Version) {

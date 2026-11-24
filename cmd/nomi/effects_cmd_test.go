@@ -353,10 +353,33 @@ func TestEffects_CommandJSON(t *testing.T) {
 	if got.Table == nil || got.Table.Refused != 1 || fmt.Sprint(got.Table.Changes) != fmt.Sprint(wantChanges) {
 		t.Errorf("table: %+v", got.Table)
 	}
-	for _, field := range []string{`"self": {`, `"deps": {`, `"std_tests_only"`, `"declared_less": []`, `"problems": []`} {
+	// A change to an entry of [effects.deps.packages] names its key a
+	// package, since the key is a dependency.
+	for _, field := range []string{`"self": {`, `"deps": {`, `"std_tests_only"`, `"declared_less": []`, `"problems": []`, `"package": "pricing"`} {
 		if !strings.Contains(r.stdout, field) {
 			t.Errorf("the output has no %s:\n%s", field, r.stdout)
 		}
+	}
+	if strings.Contains(r.stdout, `"module"`) {
+		t.Errorf("a dependency's entry is named a module:\n%s", r.stdout)
+	}
+}
+
+// A dependency whose own [effects.self] allows less than its code has is
+// in --format json's declared_less, named as the package it is.
+func TestEffects_CommandJSONNamesTheDependencyThatDeclaresLess(t *testing.T) {
+	app := effectsProject(t, effectsApp)
+	mustWrite(t, filepath.Join(filepath.Dir(app), "pricing", "nomi.toml"), "[package]\nname = \"pricing\"\n\n[effects.self]\nstd = []\n")
+	r := runNomiIn(t, app, "off", "effects", "--format", "json")
+	var got struct {
+		DeclaredLess []map[string]string `json:"declared_less"`
+	}
+	if err := json.Unmarshal([]byte(r.stdout), &got); err != nil {
+		t.Fatalf("the output is not JSON: %v\n%s", err, r)
+	}
+	if len(got.DeclaredLess) != 1 || got.DeclaredLess[0]["package"] != "pricing" || got.DeclaredLess[0]["name"] != "std::fs" ||
+		got.DeclaredLess[0]["module"] != "" {
+		t.Errorf("declared_less: %v\n%s", got.DeclaredLess, r)
 	}
 }
 
@@ -509,6 +532,16 @@ func TestEffects_Why(t *testing.T) {
 	want := "1 call has the effect std::fs:\n  rules.nomi:4:5 in pricing\n    reached from `main`; `main` calls `load`\n"
 	if fs.exit != 0 || fs.stdout != want {
 		t.Errorf("--why std::fs:\n%s\nwant stdout:\n%s", fs, want)
+	}
+	// In JSON each call names the package charged for it: here the
+	// dependency pricing, whose file holds it.
+	fsJSON := runNomiIn(t, app, "off", "effects", "--why", "std::fs", "--format", "json")
+	var why struct {
+		Calls []map[string]any `json:"calls"`
+	}
+	if err := json.Unmarshal([]byte(fsJSON.stdout), &why); err != nil || fsJSON.exit != 0 || len(why.Calls) != 1 ||
+		why.Calls[0]["package"] != "pricing" || why.Calls[0]["module"] != nil {
+		t.Errorf("--why std::fs --format json (%v):\n%s", err, fsJSON)
 	}
 	module := runNomiIn(t, app, "off", "effects", "--why", "app")
 	want = "3 calls in this project's own files have effects:\n" +

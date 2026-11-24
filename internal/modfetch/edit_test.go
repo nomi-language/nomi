@@ -600,7 +600,7 @@ func TestUpdate_AReleaseKeepsTheLibrariesAtItsVersion(t *testing.T) {
 	// not what that release takes, and says to run `nomi fetch`.
 	asRelease(t, "v0.5.1")
 	_, err = Fetch(app, Options{})
-	wantErr := "nomi.lock has no entry for module " + libMarkdown + " v0.5.1: this nomi is release v0.5.1, and takes the first-party libraries at that version; run `nomi fetch` to add it"
+	wantErr := "nomi.lock has no entry for package " + libMarkdown + " v0.5.1: this nomi is release v0.5.1, and takes the first-party libraries at that version; run `nomi fetch` to add it"
 	if err == nil || err.Error() != wantErr {
 		t.Errorf("a plain fetch by release v0.5.1 of a lock at v0.5.0: %v\nwant %s", err, wantErr)
 	}
