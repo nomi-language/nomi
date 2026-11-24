@@ -725,8 +725,11 @@ func stdImplBlockOf(nodes []ast.Node, fd *ast.FuncDef) *ast.ImplBlock {
 }
 
 // stdTemplateParams is the type parameters a template's body may name: its
-// own, then its impl block's receiver parameters, in order and deduplicated.
-// It answers the impl block too, for a receiver-driven solve.
+// own, then those of its impl block's parameters it is generic over
+// (analysis.ImplFuncBlockParams: every one in an interface impl block, and
+// in an inherent block those its signature names, which are all a call
+// determines), in order and deduplicated. It answers the impl block too,
+// for a receiver-driven solve.
 func (s *stdInstances) stdTemplateParams(f *stdFunc) ([]string, *ast.ImplBlock) {
 	var names []string
 	seen := map[string]bool{}
@@ -748,11 +751,12 @@ func (s *stdInstances) stdTemplateParams(f *stdFunc) ([]string, *ast.ImplBlock) 
 		return names, nil
 	}
 	declared := stdDeclared(v.fa)
-	for _, n := range analysis.ReceiverTypeParamNames(ib.Receiver, declared) {
-		add(n)
-	}
+	block := analysis.ReceiverTypeParamNames(ib.Receiver, declared)
 	for _, gp := range ib.Generics {
-		add(gp.Name)
+		block = append(block, gp.Name)
+	}
+	for _, n := range analysis.ImplFuncBlockParams(v.fa, f.decl, ib, block) {
+		add(n)
 	}
 	return names, ib
 }

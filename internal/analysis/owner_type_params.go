@@ -35,7 +35,7 @@ import (
 func (c *checker) ownerTypeParams(fn *ast.FuncDef, ft *FuncType) map[string]*TypeParam_ {
 	tps := declaredTypeParamsByName(ft, fn.TypeParams)
 	ib := c.implBlock
-	if ib == nil || ib.Interface == nil || !implBlockOwns(ib, fn) {
+	if !namesEveryBlockParam(ib, fn) {
 		return tps
 	}
 	blockTP, _ := buildImplBlockTypeParams(c.fa, c.reg, ib)
@@ -49,6 +49,45 @@ func (c *checker) ownerTypeParams(fn *ast.FuncDef, ft *FuncType) map[string]*Typ
 		tps[name] = tp
 	}
 	return tps
+}
+
+// namesEveryBlockParam reports whether fn, a function of impl block ib, is
+// generic over every type parameter of the block whatever its signature
+// writes: a function of an interface impl block is, and one of an inherent
+// block is generic over those its signature names.
+func namesEveryBlockParam(ib *ast.ImplBlock, fn *ast.FuncDef) bool {
+	return ib != nil && ib.Interface != nil && implBlockOwns(ib, fn)
+}
+
+// ImplFuncBlockParams is the type parameters of impl block ib, of those
+// named in block, that fd, one of ib's functions, is generic over
+// (ownerTypeParams): all of them for an interface impl block, and for an
+// inherent block those fd's checked signature names. A call of fd
+// determines no other, so the checker records no type argument for one
+// (CallTypeArgs), and fd's body cannot name one. The IR builder builds an
+// instance of a std generic function at these and the function's own
+// (internal/irbuild's stdTemplateParams). block is answered whole when fa
+// holds no signature for fd.
+func ImplFuncBlockParams(fa *FileAnalysis, fd *ast.FuncDef, ib *ast.ImplBlock, block []string) []string {
+	if namesEveryBlockParam(ib, fd) || fa == nil || fd == nil {
+		return block
+	}
+	sym := fa.Definitions[Pos{Line: fd.Line, Col: fd.Col}]
+	if sym == nil || sym.Node != fd {
+		return block
+	}
+	ft, _ := sym.Type.(*FuncType)
+	if ft == nil {
+		return block
+	}
+	named := collectTypeParamsByName(ft)
+	var out []string
+	for _, n := range block {
+		if _, ok := named[n]; ok {
+			out = append(out, n)
+		}
+	}
+	return out
 }
 
 // explainOwnerTypeParams gives each unresolved-name error that fn's body

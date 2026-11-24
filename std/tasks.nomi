@@ -173,7 +173,7 @@ impl Task<T>
     //!
     //! assert all_ok == Ok([10, 30])
     //
-    pub fn try_await_all<T, E>(tasks: List<Task<Result<T, E>>>) -> Result<List<T>, E>
+    pub fn try_await_all<U, E>(tasks: List<Task<Result<U, E>>>) -> Result<List<U>, E>
         case PositiveInt.try_from(List.length(tasks))
             Some(size) -> try_await_each(tasks, size)
             None       -> Ok([])
